@@ -26,7 +26,11 @@ work on jobs. [The new fight](docs/skirmish.md):
    with something of their own on the map: a van, a file, people to walk out.
 4. ~~Places that fight back: cars, drums and pumps that go up, fire that spreads, live wires, and
    shelves to push over on people, for both sides.~~ Built, not yet played. Difficulty waits for that.
-5. Set pieces: bosses, bigger jobs, one or two crew to command.
+5. What the player owns and knows, in four steps, with the balance measured after each:
+   ~~what you buy works~~ (built: [grenades of nine kinds, shields, stun guns, implants and boxes of
+   ammunition](docs/skirmish.md#what-you-own)); weapons and ammunition with character; Skills, Luck
+   and Rank; items and the rest of the chrome.
+6. Set pieces: bosses, bigger jobs, one or two crew to command.
 
 Wanted after the first cut: typed ideas the fight reacts to.
 

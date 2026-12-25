@@ -712,8 +712,10 @@ export function wardrobeOf(state: Skirmish, cast: Casting = partOf): FigurePart[
       partsOf(cast(f, state.who), [
         ...f.guns.map(kindOf),
         ...(f.blade ? [kindOfBlade(f.blade)] : []),
+        ...(f.id === "you" ? (state.arms ?? []).map((a) => kindOfBlade(a.blade)) : []),
         ...(f.id === "you" && state.fitted.includes("wolvers") ? (["claws"] as const) : []),
       ]),
     );
-  return [...new Set([...(THINGS[state.who] ?? []), ...parts])];
+  const shield: FigurePart[] = state.ward === undefined ? [] : ["held-shield"];
+  return [...new Set([...(THINGS[state.who] ?? []), ...shield, ...parts])];
 }

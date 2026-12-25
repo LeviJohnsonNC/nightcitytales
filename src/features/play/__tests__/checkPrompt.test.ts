@@ -58,7 +58,7 @@ describe("a place-scoped check prompt", () => {
       ],
       localExpert,
       "none",
-      { vitals, inventory: [], districtKey },
+      { vitals, inventory: [], cyberware: [], districtKey },
     );
 
   it("promises the Level for the district underfoot", () => {

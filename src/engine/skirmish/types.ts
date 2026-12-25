@@ -7,7 +7,9 @@ import type {
   CharacterId,
   ChromeId,
   FoeRole,
+  CloudKind,
   FriendRole,
+  GrenadeId,
   GunId,
   Injury,
   PersonId,
@@ -79,6 +81,10 @@ export type Fighter = {
 };
 /** A square that is burning, for so many more rounds. */
 export type Fire = { tile: Tile; left: number; by: string };
+/** What a grenade has left hanging in the air, for so many more rounds. */
+export type Cloud = { kind: CloudKind; tiles: Tile[]; left: number };
+/** What somebody has to throw, by kind. */
+export type Bag = Partial<Record<GrenadeId, number>>;
 /** Something alight that will go up once the other side has had a turn to get clear of it. */
 export type Fuse = {
   /** The piece it started with, and everything that goes with it. */
@@ -99,6 +105,7 @@ export type Skirmish = {
   cover: CoverDamage;
   fires: Fire[];
   fuses: Fuse[];
+  clouds: Cloud[];
   round: number;
   /** What the player has left this turn. */
   actions: number;
@@ -129,7 +136,17 @@ export type Skirmish = {
   stash: Tile | null;
   /** What this fight has done to the player for good. */
   injury: Injury | null;
-  grenades: number;
+  /** They have had the pain turned off: nothing staggers them, they go on using an arm or a leg
+   * nobody should, and once a fight what ought to put them down does not, until they have had
+   * another turn. */
+  numb?: true;
+  /** The round that happened in. */
+  stood?: number;
+  /** What is left of the shield on their other arm. Nothing, once it is in pieces. */
+  ward?: number;
+  /** Everything they could go for somebody with, the best of it first. */
+  arms?: Arm[];
+  grenades: Bag;
   fighters: Record<string, Fighter>;
   order: string[];
   /** `left`: they got out while it was still going. */
@@ -146,6 +163,8 @@ export type Skirmish = {
   tally: Tally;
 };
 
+/** Something to hit people with, and how good they are with it. */
+export type Arm = { blade: BladeId; hand: number };
 export type Aware = { spot: number; deflect: number; spotted?: boolean; deflected?: boolean };
 
 export type Tally = {
@@ -177,6 +196,8 @@ export type Impact = {
   hp: number;
   /** The piece that stopped a round meant for whoever is behind it. */
   cover?: { id: string; destroyed: boolean };
+  /** It was the player's shield that took it, and this much of that is left. */
+  ward?: number;
 };
 
 /** What a move did to somebody besides knocking them down. */
@@ -234,7 +255,13 @@ export type SkirmishEvent =
       cover: Broken[];
       /** Thrown by hand, or out of the thing in the stash. */
       by: "hand" | "launcher";
+      kind: GrenadeId;
+      /** Whoever it put to sleep. */
+      slept?: string[];
     }
+  /** Something to hang in the air, and it going again. */
+  | { type: "cloud"; kind: CloudKind; at: Tile; tiles: Tile[] }
+  | { type: "thins"; kind: CloudKind; tiles: Tile[] }
   // What the room does.
   /** Somebody shoots at a thing, not a person. `broken`: what that alone did to it. */
   | { type: "wreck"; id: string; coverId: string; at: Tile; gun: GunId; broken: Broken | null }
@@ -270,6 +297,7 @@ export type SkirmishEvent =
       hurt: Hurt[];
     }
   | { type: "rush"; id: string }
+  | { type: "stood"; id: string }
   | { type: "trouble"; id: string; what: Trouble }
   | { type: "recover"; id: string; what: "dropped" | "jammed" }
   | { type: "injury"; id: string; part: Injury }
@@ -328,7 +356,8 @@ export type SkirmishEvent =
   | { type: "hunker"; id: string }
   | { type: "watch"; id: string; shots: number }
   | { type: "reload"; id: string }
-  | { type: "swap"; id: string; gun: GunId | null }
+  /** `blade`: it was what they hit people with that changed. */
+  | { type: "swap"; id: string; gun: GunId | null; blade?: BladeId }
   | { type: "warning"; at: Tile; count: number }
   | { type: "arrive"; id: string; at: Tile }
   /** They have had enough. `out`: that got them to the way out. */
@@ -360,7 +389,8 @@ export type SkirmishAction =
   | { kind: "shoot"; targetId: string; how?: Way }
   | { kind: "strike"; targetId: string }
   | { kind: "takedown"; targetId: string }
-  | { kind: "throw"; at: Tile }
+  /** `what`: which of them, for somebody with more than one kind. */
+  | { kind: "throw"; at: Tile; what?: GrenadeId }
   /** Shoot something standing about, or put a shoulder to it. */
   | { kind: "wreck"; coverId: string }
   | { kind: "topple"; coverId: string }
@@ -369,7 +399,8 @@ export type SkirmishAction =
   | { kind: "hunker" }
   | { kind: "watch" }
   | { kind: "reload" }
-  | { kind: "swap" }
+  /** The next gun round, or `to`: what to hit people with from now on. */
+  | { kind: "swap"; to?: BladeId }
   /** `piece`: which of it, for somebody with more than one. */
   | { kind: "chrome"; piece?: ChromeId; targetId?: string; at?: Tile }
   | { kind: "role"; targetId?: string; at?: Tile; how?: RoleWay }

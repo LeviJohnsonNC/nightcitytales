@@ -431,6 +431,7 @@ export async function narrate(
         bundle.character,
         bundle.vitals,
         bundle.inventory,
+        bundle.cyberware,
         jobPosition?.districtKey ?? null,
       ),
       ...reputationProp(bundle.reputation, recognition),
@@ -642,6 +643,7 @@ export async function narrate(
     {
       vitals: bundle.vitals,
       inventory: bundle.inventory,
+      cyberware: bundle.cyberware,
       districtKey: jobPosition?.districtKey ?? null,
       reputation: bundle.reputation.level,
     },
@@ -882,7 +884,7 @@ export async function narrate(
       }
     } else if (action.kind === "start_encounter") {
       if (live || !opening) continue;
-      const roleEffects = combatRoleEffects(bundle.campaign, bundle.character);
+      const roleEffects = combatRoleEffects(bundle.campaign, bundle.character, bundle.cyberware);
       const opened = await beginAdventureEncounter({
         ...opening,
         campaignId,
@@ -893,6 +895,7 @@ export async function narrate(
         character: bundle.character,
         vitals: bundle.vitals,
         inventory: kit,
+        cyberware: bundle.cyberware,
         ...(roleEffects ? { roleEffects } : {}),
       });
       // Anyone who beat the player on Initiative has already acted; what they
@@ -1050,6 +1053,7 @@ async function rollWhatIsSmall(before: PlayBundle): Promise<void> {
     {
       vitals: fresh.vitals,
       inventory: fresh.inventory,
+      cyberware: fresh.cyberware,
       districtKey:
         resolvePosition(fresh.campaign.location_key ?? DEFAULT_START)?.districtKey ?? null,
       reputation: fresh.reputation.level,
@@ -1074,6 +1078,7 @@ async function rollWhatIsSmall(before: PlayBundle): Promise<void> {
     character: fresh.character,
     vitals: fresh.vitals,
     inventory: fresh.inventory,
+    cyberware: fresh.cyberware,
     pending: check,
   });
   await resolveCheck(fresh, check, roll, { auto: true });

@@ -25,8 +25,10 @@ import {
   type CombatantRoleEffects,
   type CombatAwarenessAllocation,
   type CombatAwarenessEffects,
+  isNumb,
   type RoleAbilityInfo,
 } from "@/engine";
+import type { Fitted } from "./playModel";
 import type { Campaign, FullCharacter } from "@/lib/backend";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import type { PendingBackup } from "./backupFlow";
@@ -104,10 +106,13 @@ export function combatAwarenessFor(
 export function combatRoleEffects(
   campaign: Campaign,
   character: FullCharacter,
+  cyberware: readonly Fitted[],
 ): CombatantRoleEffects | null {
   const awareness = combatAwarenessFor(campaign, character);
-  if (!awareness) return null;
+  const numb = isNumb(cyberware.map((c) => c.item_id)) && { numb: true as const };
+  if (!awareness) return numb || null;
   return {
+    ...numb,
     initiative: awareness.initiative,
     attack: awareness.attack,
     damageDeflection: awareness.damageDeflection,

@@ -29,6 +29,7 @@ import {
 } from "@/features/campaign/castSeeding";
 import type { GmSuggestedAction } from "@/features/gm/gmResponse";
 import type {
+  CampaignCyberware,
   CampaignEvent,
   CampaignInventoryItem,
   CampaignNpc,
@@ -38,9 +39,14 @@ import type {
 import { seenAsFor } from "@/features/cast/npcLooks";
 import { liveInventory } from "./liveInventory";
 
+/** One piece of chrome, as far as what it does goes. */
+export type Fitted = Pick<CampaignCyberware, "item_id">;
+
 export type CurrentStatsContext = {
   vitals: CampaignVitals;
   inventory: CampaignInventoryItem[];
+  /** What is fitted now, which is not always what they were made with. */
+  cyberware: Fitted[];
   /**
    * The district the campaign has the character standing in, when the caller
    * knows it. Only a place-scoped Skill reads it — Local Expert is worth its
@@ -75,6 +81,7 @@ export function effectiveStatsRecord(
   return currentStats({
     base,
     humanityCurrent: context.vitals.humanity_current,
+    fitted: context.cyberware.map((c) => c.item_id),
     wornArmorIds: liveInventory(context.inventory, { ...full, gear: full.gear ?? [] })
       .filter((row) => row.equipped && (row.slot === "head" || row.slot === "body"))
       .map((row) => row.item_id),
@@ -224,9 +231,15 @@ export function characterSummary(
   full: FullCharacter,
   vitals: CampaignVitals,
   inventory: CampaignInventoryItem[] = [],
+  cyberware: Fitted[] = [],
   districtKey?: string | null,
 ): GmCharacterSummary {
-  const context = { vitals, inventory, ...(districtKey === undefined ? {} : { districtKey }) };
+  const context = {
+    vitals,
+    inventory,
+    cyberware,
+    ...(districtKey === undefined ? {} : { districtKey }),
+  };
   return {
     name: full.character.name,
     role: full.character.role,

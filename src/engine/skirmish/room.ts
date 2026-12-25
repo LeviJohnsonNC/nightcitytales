@@ -144,7 +144,7 @@ function goUp(
   blaze(turn, splash(pieces), at, by);
 }
 /** Fire on every one of these that is floor, and on anything that will go up for it. */
-function blaze(turn: Turn, tiles: Tile[], from: Tile, by: Fighter) {
+export function blaze(turn: Turn, tiles: Tile[], from: Tile, by: Fighter) {
   const { state } = turn;
   const rounds = wetIn(state.arena) ? D.fire.wet : D.fire.rounds;
   const floor = tiles.filter((t) => turn.floor(t));
@@ -211,9 +211,13 @@ export function goOff(turn: Turn, side: Fuse["side"]) {
     fallout(turn, true);
   }
 }
-/** Fires go down a round at a time. */
+/** Fires go down a round at a time, and the air clears. */
 export function burnDown(turn: Turn) {
   const { state } = turn;
+  for (const { kind, tiles, left } of state.clouds)
+    if (left <= 1) turn.say({ type: "thins", kind, tiles });
+  if (state.clouds.length)
+    state.clouds = state.clouds.flatMap((c) => (c.left > 1 ? [{ ...c, left: c.left - 1 }] : []));
   if (!state.fires.length) return;
   const out = state.fires.filter((f) => f.left <= 1).map((f) => f.tile);
   state.fires = state.fires.flatMap((f) => (f.left > 1 ? [{ ...f, left: f.left - 1 }] : []));

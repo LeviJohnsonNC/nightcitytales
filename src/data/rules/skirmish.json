@@ -94,8 +94,8 @@
     "times": 1.5
   },
   "armor": {
-    "note": "Armor takes its number off a hit, and never more than half of it.",
-    "most": 0.5
+    "note": "Armor takes its number off a hit, and never more than this much of it.",
+    "most": 0.75
   },
   "stagger": {
     "note": "A single hit worth this share of somebody's Hit Points knocks the plan out of them.",
@@ -346,6 +346,21 @@
         [40, -3]
       ]
     },
+    "stun_gun": {
+      "name": "Stun gun",
+      "kind": "pistol",
+      "damage": [9, 13],
+      "rounds": 1,
+      "magazine": 8,
+      "ways": ["body"],
+      "spares": true,
+      "bands": [
+        [4, 1],
+        [12, 0],
+        [18, -2],
+        [26, -4]
+      ]
+    },
     "very_heavy_pistol": {
       "name": "Very heavy pistol",
       "kind": "heavyPistol",
@@ -475,7 +490,8 @@
       "name": "Two-handed blade",
       "kind": "sword",
       "damage": [14, 19],
-      "tenths": 7
+      "tenths": 7,
+      "bothHands": true
     },
     "mono_three": {
       "name": "Mono-Three",
@@ -510,13 +526,79 @@
     }
   },
   "grenade": {
-    "name": "Frag grenade",
+    "note": "What is true of all of them. The far side of a blast does this share of the near side, and `cover` is what anything standing in it takes.",
     "carried": 2,
     "range": 14,
-    "radius": 3.2,
-    "damage": [11, 15],
+    "near": 2.1,
     "edge": 0.6,
     "cover": 100
+  },
+  "grenades": {
+    "note": "One of these for each kind of grenade the shops sell, after what the book says each does. `breaks`: takes cover to pieces. `burns`: leaves the floor on fire. `straight`: poison, which armor does nothing about and a machine does not notice; `kills` leaves nobody to be got back up. `blinds`: a poor shot until they have had a turn, and off their stride if it goes off in their face. `cloud`: hangs there for so many rounds; smoke is worth `smoke` tenths off any shot through it, and gas blinds whoever is in it. `chrome`: what it does to a machine or somebody who is mostly chrome, which it also stops, and it jams the gun of anybody else. `sleeps`: anybody with no more than this share of their Hit Points left goes to sleep, and the rest reel.",
+    "smoke": 4,
+    "kinds": {
+      "frag": {
+        "name": "Frag",
+        "what": "Breaks cover.",
+        "radius": 3.2,
+        "damage": [11, 15],
+        "breaks": true
+      },
+      "fire": {
+        "name": "Fire",
+        "what": "Sets people and the floor alight.",
+        "radius": 3.2,
+        "damage": [4, 7],
+        "burns": true
+      },
+      "flash": {
+        "name": "Flashbang",
+        "what": "Blinds. Stops anybody beside it.",
+        "radius": 5.2,
+        "blinds": true
+      },
+      "smoke": {
+        "name": "Smoke",
+        "what": "Hard to shoot into, out of or through.",
+        "radius": 5.2,
+        "cloud": "smoke",
+        "rounds": 2
+      },
+      "gas": {
+        "name": "Teargas",
+        "what": "Blinds whoever is in it.",
+        "radius": 4.2,
+        "cloud": "gas",
+        "rounds": 2
+      },
+      "emp": {
+        "name": "EMP",
+        "what": "Stops chrome and machines. Jams guns.",
+        "radius": 5.2,
+        "chrome": [10, 15]
+      },
+      "sleep": {
+        "name": "Sleep",
+        "what": "Puts the wounded to sleep. The rest reel.",
+        "radius": 4.2,
+        "sleeps": 0.8
+      },
+      "poison": {
+        "name": "Poison",
+        "what": "Goes past armor.",
+        "radius": 3.2,
+        "damage": [6, 9],
+        "straight": true
+      },
+      "biotoxin": {
+        "name": "Biotoxin",
+        "what": "Goes past armor, and hits harder.",
+        "radius": 3.2,
+        "damage": [10, 14],
+        "straight": true,
+        "kills": true
+      }
+    }
   },
   "dangers": {
     "note": "What is standing about that does not break quietly, by what it is drawn as. `blows` goes up there and then, and throws fire. `cooks` burns first, and goes up once the other side has had a turn to get clear. `burns` spills fire over the squares round it. `sparks` jumps to everybody beside it. `tips` can be pushed over onto whoever is on the far side. Shooting one takes an action and a round and never misses.",
@@ -988,7 +1070,7 @@
     },
     "pro": {
       "hp": 40,
-      "armor": 4,
+      "armor": 5,
       "skill": 13,
       "move": 6,
       "gun": "hand_cannon",
@@ -1101,7 +1183,7 @@
     "close_quarters_brawler": "brawler"
   },
   "kit": {
-    "note": "What a character out of the game brings to one of these. Hit Points carry over as they are. Skill is STAT + Skill pulled `share` of the way toward the 12 the chances are worked out from. `aim` is what somebody on the other side is short of that. Armor is this share of the SP worn over the body. A magazine holds what the gun here holds, and what is fired out of it comes out of the real one in proportion. `most`: how many guns come along, the best of them. `third`: three of a kind are a squad, and the third of them is one of these. `launchers`: every round in one of them is a grenade here, and so is every `grenades` somebody bought as one. `without`: what this fight has nothing for; the flamethrower and the three that do no damage.",
+    "note": "What a character out of the game brings to one of these. Hit Points carry over as they are. Skill is STAT + Skill pulled `share` of the way toward the 12 the chances are worked out from. `aim` is what somebody on the other side is short of that. `armor` is what so much SP over the body is worth, as [SP, taken off a hit]; past what a jacket gives, every step up is a bigger one, because that is where the money and the weight are. What is under the skin as well as over it adds `under` of its own, which the book does not have: a person who has paid for both ought to notice. A magazine holds what the gun here holds, and what is fired out of it comes out of the real one in proportion. `most`: how many guns come along, the best of them. `third`: three of a kind are a squad, and the third of them is one of these. `launchers`: every round in one of them is a frag grenade here. `grenades`: which of the kinds each one somebody bought is. `without`: what this fight has nothing for; the flamethrower and the three that do no damage.",
     "most": 4,
     "crowd": { "skill": 8, "move": 5 },
     "third": { "guard": "shield", "cop": "shield" },
@@ -1113,7 +1195,17 @@
       "most": 15,
       "aim": 1
     },
-    "armor": 0.3,
+    "armor": [
+      [0, 0],
+      [2, 1],
+      [5, 2],
+      [9, 3],
+      [12, 4],
+      [13, 5],
+      [15, 7],
+      [18, 10]
+    ],
+    "under": 0.5,
     "move": {
       "share": 0.5,
       "plus": 2.5,
@@ -1136,7 +1228,7 @@
       "dartgun": "medium_pistol",
       "malorian_3516": "very_heavy_pistol",
       "rhinemetall_railgun": "sniper_rifle",
-      "stun_gun": "medium_pistol",
+      "stun_gun": "stun_gun",
       "tsunami_helix": "heavy_smg"
     },
     "blades": {
@@ -1155,8 +1247,25 @@
       "vampyres": "knife"
     },
     "fists": ["fists", "fists", "hard_fists", "heavy_fists", "heavy_fists"],
+    "ward": {
+      "note": "A Bulletproof Shield, or a Popup one: the printed 10 HP, on the arm that is not holding the gun. Whatever hits its owner hits that instead until it comes apart, and the blow that does it goes no further, as the book has it. It is out of the way while they need both hands. The book has it face one way; here it is wherever it is wanted, because nobody can see which way that is. A Popup one that held is as good as new by the next fight, and so is one that did not.",
+      "hp": 10,
+      "carried": ["bulletproof_shield"],
+      "fitted": ["popup_shield"],
+      "bothHands": ["shotgun", "rifle", "sniper", "gatling"]
+    },
     "launchers": ["grenade_launcher", "cowboy_u56", "rocket_launcher"],
-    "grenades": ["ap_ammo", "incendiary_ammo"],
+    "grenades": {
+      "ap_ammo": "frag",
+      "incendiary_ammo": "fire",
+      "flashbang_ammo": "flash",
+      "smoke_ammo": "smoke",
+      "teargas_ammo": "gas",
+      "emp_ammo": "emp",
+      "sleep_ammo": "sleep",
+      "poison_ammo": "poison",
+      "biotoxin_ammo": "biotoxin"
+    },
     "chrome": {
       "sandevistan": "sandevistan",
       "kerenzikov": "reflex",

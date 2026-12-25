@@ -189,6 +189,7 @@ describe("a Facedown", () => {
     const card = describePendingCheck(event, character, "none", {
       vitals: { humanity_current: 50, humanity_max: 50 } as never,
       inventory: [],
+      cyberware: [],
       reputation: 4,
     });
     expect(card).toMatchObject({
@@ -247,6 +248,7 @@ describe("rolling a Facedown card", () => {
       } as never,
       vitals: { wound_state: "serious", luck_current: 5 } as never,
       inventory: [],
+      cyberware: [],
       pending: {
         eventId: "e1",
         skillId: FACEDOWN_CHECK_ID,

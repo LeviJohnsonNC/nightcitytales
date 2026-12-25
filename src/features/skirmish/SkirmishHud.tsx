@@ -9,21 +9,26 @@ import {
   FireExtinguisher,
   Flame,
   RotateCw,
+  Shield,
   ShieldHalf,
   Skull,
   type LucideIcon,
 } from "lucide-react";
 import {
+  bagged,
   bladeOf,
   dangersOf,
+  grenadeOf,
   gunIn,
   gunOf,
   groundOf,
+  inBag,
   leaveBy,
   metresOf,
   nextGun,
   shieldsAt,
   SKIRMISH,
+  wardOf,
   waysAt,
   waysOf,
   youIn,
@@ -33,8 +38,27 @@ import { useMinWidth } from "@/hooks/use-min-width";
 import { faceOf, isThing, nameOf } from "./skirmishCast";
 import { BLADE_ICON, CHROME_ICON, ROLE_ICON } from "./skirmishIcons";
 import { inWords } from "./skirmishWords";
-import { INJURY, kitOf, ROLE_WAY, usesOf, WAYS, type Gear, type GearId } from "./skirmishGear";
-import { gearAction, gearShot, nearlyGone, shielded, shotAt, wayOn } from "./skirmishModel";
+import {
+  bladeDoes,
+  INJURY,
+  kitOf,
+  ROLE_WAY,
+  usesOf,
+  WAYS,
+  type Gear,
+  type GearId,
+} from "./skirmishGear";
+import {
+  blowAt,
+  gearAction,
+  gearShot,
+  inThrow,
+  nearlyGone,
+  shielded,
+  shotAt,
+  throwAt,
+  wayOn,
+} from "./skirmishModel";
 import { NOTHING_NEAR, worthIt } from "./roomModel";
 import { Rigging } from "./SkirmishThings";
 import { Tip } from "./SkirmishTip";
@@ -61,6 +85,8 @@ export function SkirmishHud({ game, face }: { game: Controller; face?: ReactNode
   const you = youIn(told);
   const mine = youIn(state);
   const inHand = gunIn(you);
+  const bombs = inBag(state.grenades);
+  const ward = wardOf(told);
   const near = nearlyGone(state);
   const sides = shieldsAt(groundOf(told.arena, told.cover), you.tile);
   const cover = sides.some((s) => s.level === "full")
@@ -71,6 +97,7 @@ export function SkirmishHud({ game, face }: { game: Controller; face?: ReactNode
   const how = [
     you.pinnedBy ? null : you.hunkered ? "Head down" : cover,
     you.watching > 0 && "Overwatch",
+    you.dazed === "blind" && "Blind",
     you.dodging && "Reflexes up",
     told.lit > 0 && `Live, ${told.lit} more`,
   ].filter(Boolean);
@@ -134,10 +161,36 @@ export function SkirmishHud({ game, face }: { game: Controller; face?: ReactNode
       <div className="sk-me">
         <span className="sk-face">{face ?? <img src={faceOf(state.who)} alt="" />}</span>
         <div>
-          <p className="sk-hp">
+          <div className="sk-hp">
             <strong>{you.hp}</strong>
             <span>/ {you.hpMax} HP</span>
-          </p>
+            {ward && (
+              <Tip
+                title={ward.left ? "Shield" : "Shield gone"}
+                text={
+                  !ward.left
+                    ? "It is in pieces."
+                    : ward.away
+                      ? `Out of the way: the ${inWords(inHand ? gunOf(inHand).name : bladeOf(mine.blade!).name)} takes both hands.`
+                      : "Whatever hits you hits this instead, until it comes apart. A grenade goes round it."
+                }
+              >
+                <span
+                  className="sk-ward"
+                  data-off={!ward.left || ward.away || undefined}
+                  tabIndex={0}
+                  role="img"
+                  aria-label={
+                    ward.left
+                      ? `Shield, ${ward.left} left${ward.away ? ", out of the way" : ""}`
+                      : "Shield gone"
+                  }
+                >
+                  <Shield aria-hidden /> {ward.left}
+                </span>
+              </Tip>
+            )}
+          </div>
           <span
             className="sk-bar sk-bar-big"
             style={{ "--cells": you.hpMax / 5 } as React.CSSProperties}
@@ -236,15 +289,13 @@ export function SkirmishHud({ game, face }: { game: Controller; face?: ReactNode
                 hot: mine.loaded[mine.gun] === 0,
               },
             )}
-          {(state.setup || state.grenades > 0) &&
+          {(state.setup || bombs > 0) &&
             button("5", "Grenade", Bomb, null, {
               on: at.mode === "throw",
-              count: state.grenades,
-              tip: "Goes over cover and blows most of it to pieces. Never misses, and is not fussy about who.",
+              count: bombs,
+              tip: "Goes over cover, never misses, and is not fussy about who. What it does depends on the kind.",
               do: () =>
-                state.grenades
-                  ? setMode(at.mode === "throw" ? "move" : "throw")
-                  : game.say("None left."),
+                bombs ? setMode(at.mode === "throw" ? "move" : "throw") : game.say("None left."),
             })}
           {rooms &&
             button("r", "Surroundings", Flame, null, {
@@ -302,7 +353,9 @@ function InHand({ game: { told, busy, act } }: { game: Controller }) {
   if (!now) return null;
   const rounds = "magazine" in now ? now.magazine : 0;
   const loaded = you.loaded[you.gun] ?? 0;
-  const spare = told.spare && Math.floor(told.spare.rounds / (told.spare.per[you.gun] ?? 1));
+  // A charge and not a round: there is always more where that came from.
+  const per = told.spare?.per[you.gun] ?? 1;
+  const spare = told.spare && per ? Math.floor(told.spare.rounds / per) : null;
   const button = (
     <button
       type="button"
@@ -351,14 +404,58 @@ export function TargetCard({ game }: { game: Controller }) {
   if (busy) return null;
   if (at.mode === "aim") return <Aiming game={game} />;
   if (at.mode === "thing") return <Rigging game={game} />;
-  if (at.mode === "throw" || using?.needs === "square")
+  if (at.mode === "throw") return <Throwing game={game} />;
+  if (using?.needs === "square")
     return (
       <p className="sk-hint">
-        {at.mode === "throw" ? "Pick where it lands." : using!.hint}{" "}
-        <button onClick={() => aimAt(null)}>Never mind</button>
+        {using.hint} <button onClick={() => aimAt(null)}>Never mind</button>
       </p>
     );
   return using ? <Using game={game} gear={using} /> : null;
+}
+
+/** Which of their grenades it is, and what it does. */
+function Throwing({ game }: { game: Controller }) {
+  const { at, act, aimAt, point, state } = game;
+  const now = inThrow(state, at);
+  const { name, what } = grenadeOf(now);
+  return (
+    <section className="sk-target" aria-label="Throwing a grenade">
+      <div className="sk-who">
+        <h2>{name}</h2>
+        <p>{at.tile ? "It lands there" : "Pick where it lands"}</p>
+      </div>
+      <div
+        className="sk-ways"
+        data-many={bagged(state.grenades).length > 4 || undefined}
+        role="group"
+        aria-label="Which grenade"
+      >
+        {bagged(state.grenades).map(({ id, n }) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={id === now}
+            onClick={() => point({ what: id })}
+          >
+            <span>{grenadeOf(id).name}</span>
+            <small>×{n}</small>
+          </button>
+        ))}
+        <p>{what}</p>
+      </div>
+      <button
+        className="sk-fire"
+        disabled={!at.tile || !!game.refuse(throwAt(state, at, at.tile))}
+        onClick={() => at.tile && void act(throwAt(state, at, at.tile))}
+      >
+        Throw <kbd aria-hidden>Enter</kbd>
+      </button>
+      <button className="sk-side" onClick={() => aimAt(null)} aria-label="Never mind">
+        ×
+      </button>
+    </section>
+  );
 }
 
 /** Whoever is being aimed at: the ways to shoot them, and what each is worth. */
@@ -464,6 +561,8 @@ function Using({ game, gear }: { game: Controller; gear: Gear }) {
   const foe = at.person ? state.fighters[at.person] : undefined;
   const does = foe && gearShot(state, foe, gear, at.how);
   const others = gear.can.filter((a) => a.targetId && a.targetId !== at.person).length > 0;
+  const arms = gear.id === "strike" && foe ? (state.arms ?? []) : [];
+  const { blade } = youIn(state);
   return (
     <section className="sk-target" aria-label={gear.name}>
       {others && at.how !== "patch" && (
@@ -496,7 +595,31 @@ function Using({ game, gear }: { game: Controller; gear: Gear }) {
           {at.how && <p>{ROLE_WAY[at.how].does}</p>}
         </div>
       )}
-      {does && (
+      {arms.length > 1 && (
+        <div className="sk-ways" role="group" aria-label="What with">
+          {arms.map((arm) => {
+            const { odds, damage } = blowAt(state, foe!, arm.blade)!;
+            return (
+              <button
+                key={arm.blade}
+                type="button"
+                aria-pressed={arm.blade === blade}
+                onClick={() =>
+                  arm.blade !== blade && void game.act({ kind: "swap", to: arm.blade })
+                }
+              >
+                <span>{bladeOf(arm.blade).name}</span>
+                <strong>{odds.tenths * 10}%</strong>
+                <small data-kills={damage[0] >= foe!.hp || undefined}>
+                  {damage[0]}–{damage[1]}
+                </small>
+              </button>
+            );
+          })}
+          <p>{bladeDoes(blade!, state)}</p>
+        </div>
+      )}
+      {does && arms.length < 2 && (
         <dl className="sk-figures">
           <div>
             <dt>Chance</dt>

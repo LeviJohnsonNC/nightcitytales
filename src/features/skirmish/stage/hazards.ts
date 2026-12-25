@@ -38,6 +38,16 @@ export function* hazard(d: Director, e: SkirmishEvent, after: Skirmish): Beat {
         fires: d.told.fires.filter((f) => !e.tiles.some((t) => tileKey(t) === tileKey(f.tile))),
       });
       return;
+    case "cloud":
+      // It is already coming out. This is it filling the room.
+      d.tell(() => {}, {
+        clouds: [...d.told.clouds, { kind: e.kind, tiles: e.tiles, left: 1 }],
+      });
+      return void (yield 620);
+    case "thins":
+      return d.tell(() => {}, {
+        clouds: d.told.clouds.filter((c) => !sameSquares(c.tiles, e.tiles)),
+      });
     case "alight":
       return yield* alight(d, e.id);
     case "burn":
@@ -48,6 +58,9 @@ export function* hazard(d: Director, e: SkirmishEvent, after: Skirmish): Beat {
       return yield* topple(d, e, after);
   }
 }
+
+const sameSquares = (a: readonly Tile[], b: readonly Tile[]) =>
+  a.length === b.length && a.every((t, i) => tileKey(t) === tileKey(b[i]!));
 
 /** A round into a thing instead of a person. Nobody misses a car. */
 function* wreck(d: Director, e: Of<"wreck">, after: Skirmish): Beat {
@@ -141,7 +154,23 @@ function* boom(d: Director, e: Of<"boom">, after: Skirmish): Beat {
   d.sound.play("fireball");
   yield* d.burst(e, after, at, e.radius * 0.92);
 }
-/** Everything in it, looking for somewhere to go. */
+/** Current looking for somewhere to go, along the floor. */
+export function crawl(d: Director, at: Spot, n: number, far: number, life: number) {
+  for (let i = 0; i < n; i++) {
+    const way = Math.random() * 7,
+      out = far * (0.4 + Math.random() * 0.6);
+    const from = { x: at.x + any(0.5), y: at.y + any(0.5), z: Math.random() * 1.3 };
+    const to = { x: at.x + Math.cos(way) * out, y: at.y + Math.sin(way) * out, z: 0.04 };
+    d.effects?.arc(
+      () => from,
+      () => to,
+      CURRENT,
+      life,
+      0.14,
+    );
+  }
+}
+/** Everything in it, all at once. */
 function* spark(d: Director, e: Of<"spark">): Beat {
   const at = middle(d, e.coverId, 0.9);
   const caught = e.hurt.map((h) => d.troupe.get(h.id));
@@ -149,21 +178,6 @@ function* spark(d: Director, e: Of<"spark">): Beat {
   d.lens?.set({ dark: 0.7, cold: 0.4 });
   d.camera.frame([at, ...caught.map((a) => a.body.at)], 1.9, 380, { snap: true, roll: 2.2 });
   yield 240;
-  const crawl = (n: number, far: number, life: number) => {
-    for (let i = 0; i < n; i++) {
-      const way = Math.random() * 7,
-        out = far * (0.4 + Math.random() * 0.6);
-      const from = { x: at.x + any(0.5), y: at.y + any(0.5), z: Math.random() * 1.3 };
-      const to = { x: at.x + Math.cos(way) * out, y: at.y + Math.sin(way) * out, z: 0.04 };
-      d.effects?.arc(
-        () => from,
-        () => to,
-        CURRENT,
-        life,
-        0.14,
-      );
-    }
-  };
   d.sound.play("current", panOf(d, at));
   d.lens?.hit({ split: 0.09 });
   d.lens?.tint(0.62, 0.86, 1, 0.6);
@@ -171,7 +185,7 @@ function* spark(d: Director, e: Of<"spark">): Beat {
   d.effects?.glow({ ...at, z: 0 }, e.radius * 2.1, 0x4fb8ff, 720, 0.8, true);
   d.effects?.flash(at, [0.5, 0.85, 1], 14, 640);
   d.effects?.chips(at, 0xcdf4ff, 26, true);
-  crawl(6, e.radius, 260);
+  crawl(d, at, 6, e.radius, 260);
   d.camera.shake(12);
   d.freeze(60);
   for (const [i, h] of e.hurt.entries()) {
@@ -192,7 +206,7 @@ function* spark(d: Director, e: Of<"spark">): Beat {
   }
   // It has hold of them.
   for (let i = 0; i < 6; i++) {
-    crawl(3, e.radius, 160);
+    crawl(d, at, 3, e.radius, 160);
     for (const a of caught) {
       if (a.thing) d.effects?.chips(d.troupe.heart(a), 0xcdf4ff, 5, true);
       else

@@ -203,6 +203,7 @@ export async function seedEncounter(options: SeedOptions): Promise<SeedResult> {
     character: sheet,
     vitals: fresh.vitals,
     inventory: fresh.inventory,
+    cyberware: fresh.cyberware,
     enemies: enemiesFrom(members),
     ...(scene ? { scene } : {}),
     arena: arenaKeyOr(options.arena),

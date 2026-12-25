@@ -2,6 +2,7 @@ export * from "./types";
 export * from "./dice";
 export * from "./derived";
 export * from "./effectiveStats";
+export * from "./bodyChrome";
 export * from "./derivedColumns";
 export * from "./rollLog";
 export * from "./rulesData";

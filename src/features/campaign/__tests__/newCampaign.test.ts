@@ -6,8 +6,13 @@ type PlaceUpsert = { placeKey: string; visits: number };
 const startCampaign = vi.fn<(payload: { character_id: string }) => Promise<string>>();
 const updateCampaign = vi.fn<(id: string, patch: CampaignPatch) => Promise<unknown>>();
 const upsertCampaignPlace = vi.fn<(id: string, place: PlaceUpsert) => Promise<unknown>>();
+type Row = { id: string; item_id: string; quantity: number; notes: string | null };
+const getCampaign = vi.fn<() => Promise<{ inventory: Row[] } | null>>();
+const setInventoryQuantity = vi.fn<(id: string, quantity: number) => Promise<unknown>>();
 
 vi.mock("@/lib/backend", () => ({
+  getCampaign: () => getCampaign(),
+  setInventoryQuantity: (id: string, quantity: number) => setInventoryQuantity(id, quantity),
   startCampaign: (payload: { character_id: string }) => startCampaign(payload),
   updateCampaign: (id: string, patch: CampaignPatch) => updateCampaign(id, patch),
   upsertCampaignPlace: (id: string, place: PlaceUpsert) => upsertCampaignPlace(id, place),
@@ -19,6 +24,8 @@ const CHARACTER = { id: "char-1", name: "Vincent Kang", handle: "Switchblade" };
 
 beforeEach(() => {
   startCampaign.mockClear().mockResolvedValue("campaign-1");
+  getCampaign.mockClear().mockResolvedValue({ inventory: [] });
+  setInventoryQuantity.mockClear().mockResolvedValue({});
   updateCampaign.mockClear().mockResolvedValue({});
   upsertCampaignPlace.mockClear().mockResolvedValue({});
 });
@@ -104,5 +111,37 @@ describe("moving the character into their own home", () => {
   it("does not start a second campaign just to place the first", async () => {
     await startCampaignForCharacter(CHARACTER, { homePlaceKey: "w2" });
     expect(startCampaign).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("ammunition from before boxes were opened", () => {
+  it("opens the boxes a character saved a while ago brings, and nothing else", async () => {
+    getCampaign.mockResolvedValue({
+      inventory: [
+        // Two boxes, counted as boxes.
+        {
+          id: "old",
+          item_id: "basic_ammo",
+          quantity: 2,
+          notes: "Basic Ammunition — Bullet (Pistol) (per 10 units)",
+        },
+        // Already counted in rounds, and the printed 50 a Role starts with.
+        { id: "new", item_id: "basic_ammo", quantity: 20, notes: null },
+        { id: "role", item_id: "basic_ammo", quantity: 50, notes: "Role package" },
+        {
+          id: "grenade",
+          item_id: "ap_ammo",
+          quantity: 1,
+          notes: "Armor-Piercing Ammunition — Grenade (each)",
+        },
+      ],
+    });
+    await startCampaignForCharacter(CHARACTER);
+    expect(setInventoryQuantity.mock.calls).toEqual([["old", 20]]);
+  });
+
+  it("starts the campaign even if that cannot be written", async () => {
+    getCampaign.mockRejectedValue(new Error("offline"));
+    await expect(startCampaignForCharacter(CHARACTER)).resolves.toBe("campaign-1");
   });
 });

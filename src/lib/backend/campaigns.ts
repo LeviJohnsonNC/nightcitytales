@@ -3,7 +3,7 @@
  * /src/lib/backend, this is the only layer allowed to touch the Cloud client;
  * features and components call these functions, never the client directly.
  */
-import { slotFor, woundStateFor, type ItemKind } from "@/engine";
+import { sameStack, slotFor, vitalsWith, type ItemKind } from "@/engine";
 import { backendClient } from "./client";
 import type {
   Campaign,
@@ -72,7 +72,7 @@ export async function getCampaign(id: string): Promise<FullCampaign | null> {
   const campaign = unwrap(campaignRes);
   if (!campaign) return null;
 
-  const [vitals, inventory, cyberware, npcs, factions, flags, missions] = await Promise.all([
+  const [vitals, inventory, cyberware, npcs, factions, flags, missions, stats] = await Promise.all([
     backendClient.from("campaign_vitals").select("*").eq("campaign_id", id).maybeSingle(),
     backendClient.from("campaign_inventory").select("*").eq("campaign_id", id),
     backendClient.from("campaign_cyberware").select("*").eq("campaign_id", id),
@@ -80,23 +80,29 @@ export async function getCampaign(id: string): Promise<FullCampaign | null> {
     backendClient.from("campaign_factions").select("*").eq("campaign_id", id),
     backendClient.from("campaign_flags").select("*").eq("campaign_id", id),
     backendClient.from("mission_progress").select("*").eq("campaign_id", id),
+    backendClient
+      .from("character_stats")
+      .select("body,will")
+      .eq("character_id", campaign.character_id)
+      .maybeSingle(),
   ]);
 
   const savedVitals = unwrap(vitals);
+  const fitted = unwrap(cyberware) ?? [];
   return {
     campaign,
     // Older recovery writes updated HP by itself. Derive the wound state on load
-    // so those saves use their current HP in the HUD and in Skill Checks.
-    vitals: savedVitals && {
-      ...savedVitals,
-      wound_state: woundStateFor(
-        savedVitals.hp_current,
-        savedVitals.hp_max,
-        savedVitals.seriously_wounded_threshold,
+    // so those saves use their current HP in the HUD and in Skill Checks. The row also has the
+    // most Hit Points they had when it began, and chrome can have given them more since.
+    vitals:
+      savedVitals &&
+      vitalsWith(
+        savedVitals,
+        unwrap(stats),
+        fitted.map((c) => c.item_id),
       ),
-    },
     inventory: unwrap(inventory) ?? [],
-    cyberware: unwrap(cyberware) ?? [],
+    cyberware: fitted,
     npcs: unwrap(npcs) ?? [],
     factions: unwrap(factions) ?? [],
     flags: unwrap(flags) ?? [],
@@ -212,7 +218,14 @@ export async function saveCampaignNpc(
  */
 export async function addInventoryItem(
   campaignId: string,
-  item: { kind: ItemKind; itemId: string; quantity: number; stack: boolean },
+  item: {
+    kind: ItemKind;
+    itemId: string;
+    quantity: number;
+    stack: boolean;
+    /** What makes this one different from others of its kind: ammunition made up as a grenade. */
+    notes?: string | null;
+  },
 ): Promise<CampaignInventoryItem> {
   // Where it sits on the character, derived once from the catalog. Everything
   // downstream keys off slot — weaponCapabilities skips any row whose slot is
@@ -227,9 +240,9 @@ export async function addInventoryItem(
       .eq("campaign_id", campaignId)
       .eq("kind", item.kind)
       .eq("item_id", item.itemId)
-      .limit(1)
-      .maybeSingle();
-    const row = unwrap(existing);
+      .order("id");
+    const added = { kind: item.kind, item_id: item.itemId, notes: item.notes ?? null };
+    const row = (unwrap(existing) ?? []).find((r) => sameStack(r, added));
     if (row) {
       return unwrap(
         await backendClient
@@ -250,6 +263,7 @@ export async function addInventoryItem(
         item_id: item.itemId,
         quantity: item.quantity,
         slot,
+        ...(item.notes ? { notes: item.notes } : {}),
       })
       .select("*")
       .single(),

@@ -14,11 +14,13 @@ import {
   spotting,
   bladeOf,
   blastArea,
+  caughtBy,
   finishable,
   firesIn,
   groundOf,
   inTheWay,
   gunIn,
+  grenadeOf,
   gunOf,
   metresOf,
   moveCost,
@@ -34,6 +36,7 @@ import {
   soak,
   strikeOdds,
   damageRange,
+  thrown,
   standing,
   wayOf,
   waysAt,
@@ -41,6 +44,7 @@ import {
   youIn,
   type BladeId,
   type Fighter,
+  type GrenadeId,
   type Odds,
   type Plan,
   type RoleWay,
@@ -86,7 +90,15 @@ export type Pointing = {
   /** Something standing about, and what would be done with it. */
   thing: string | null;
   rig: RigWay | null;
+  /** Which of their grenades. */
+  what: GrenadeId | null;
 };
+/** The one a throw would be of. */
+export const inThrow = (state: Skirmish, at: Pick<Pointing, "what">): GrenadeId =>
+  (at.what && state.grenades[at.what] ? at.what : thrown(state)) ?? "frag";
+/** Throwing it there. */
+export const throwAt = (state: Skirmish, at: Pick<Pointing, "what">, tile: Tile) =>
+  ({ kind: "throw", at: tile, what: inThrow(state, at) }) as const;
 export type Shot = {
   foe: Fighter;
   how: Way;
@@ -148,10 +160,11 @@ export const shots = (state: Skirmish, how: Way): Shot[] =>
     .flatMap((foe) => shotAt(state, foe, wayOn(state, foe, how)) ?? [])
     .sort((a, b) => (b.odds?.tenths ?? 0) - (a.odds?.tenths ?? 0));
 
-/** Going for one of them by hand. */
+/** Going for one of them by hand, with whatever they have ready or with something else. */
 export function blowAt(state: Skirmish, foe: Fighter, blade: BladeId | null = youIn(state).blade) {
   if (!blade) return null;
-  const odds = strikeOdds({ ...youIn(state), blade }, foe)!;
+  const arm = state.arms?.find((a) => a.blade === blade);
+  const odds = strikeOdds({ ...youIn(state), blade, ...arm }, foe)!;
   const [least, most] = bladeOf(blade).damage;
   const more = spotting(state);
   return { odds, damage: [soak(least, foe.armor) + more, soak(most, foe.armor) + more] as const };
@@ -258,7 +271,11 @@ export function lookAt(state: Skirmish, at: Pointing, gear: Gear | null = null):
   const over = at.person && shooting ? offerOn(state, at.person, at.way) : null;
   const square = gear?.needs === "square";
   const wide =
-    at.mode === "throw" ? SKIRMISH.grenade.radius : square ? gearRadius(state, gear) : null;
+    at.mode === "throw"
+      ? grenadeOf(inThrow(state, at)).radius
+      : square
+        ? gearRadius(state, gear)
+        : null;
   const picked = square && gear && at.tile ? gearAction(gear, at) : null;
   const rigs =
     at.thing && (at.mode === "move" || at.mode === "thing") ? rigsAt(state, at.thing) : [];
@@ -341,7 +358,7 @@ export function lookAt(state: Skirmish, at: Pointing, gear: Gear | null = null):
           ? {
               at: at.tile,
               radius: wide,
-              ok: at.mode === "throw" ? !refusal(state, { kind: "throw", at: at.tile }) : !!picked,
+              ok: at.mode === "throw" ? !refusal(state, throwAt(state, at, at.tile)) : !!picked,
             }
           : null,
     },
@@ -354,11 +371,12 @@ export function wouldDo(state: Skirmish, at: Pointing, gear: Gear | null): strin
   const wide = gear && gearRadius(state, gear);
   if (mode === "throw" || wide) {
     const action: SkirmishAction =
-      mode === "throw" ? { kind: "throw", at: tile } : { kind: "role", at: tile };
+      mode === "throw" ? throwAt(state, at, tile) : { kind: "role", at: tile };
     const why = refusal(state, action);
     if (why) return [why];
-    const radius = wide || undefined;
-    const ids = blastArea(state, tile, radius).people;
+    const ids = wide
+      ? blastArea(state, tile, wide).people
+      : caughtBy(state, tile, inThrow(state, at));
     const on = (side: Fighter["side"]) =>
       ids.filter((id) => id !== "you" && state.fighters[id]!.side === side).length;
     const [them, others] = [on("them"), on("nobody") + on("you")];

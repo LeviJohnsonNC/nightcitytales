@@ -13,6 +13,7 @@ import {
 import type { RNG } from "@/engine";
 import {
   act,
+  bagged,
   gunIn,
   refusal,
   standing,
@@ -27,6 +28,7 @@ import {
 import { gearOf, kindOfGear, kitOf, type Gear, type GearId } from "./skirmishGear";
 import {
   gearAction,
+  inThrow,
   lookAt,
   sameTile,
   shots,
@@ -63,6 +65,7 @@ const idle = (state: Skirmish): Pointing => ({
   way: usualWay(state),
   how: null,
   rig: null,
+  what: null,
 });
 
 /** A fight as it is walked in on: how it stands, the dice, and who everybody is drawn as. */
@@ -129,9 +132,19 @@ export function useSkirmish(
         return;
       }
       working.current = true;
-      setBusy(true);
       setNo(null);
-      setAt((was) => ({ ...was, mode: "move", tile: null, person: null, thing: null, rig: null }));
+      // Getting another blade ready is part of making up their mind, and changes nothing else.
+      if (action.kind !== "swap" || !action.to) {
+        setBusy(true);
+        setAt((was) => ({
+          ...was,
+          mode: "move",
+          tile: null,
+          person: null,
+          thing: null,
+          rig: null,
+        }));
+      }
       let next: SkirmishAction | null = action;
       while (next) {
         const result: Turned = act(current.current, next, rng.current);
@@ -195,6 +208,7 @@ export function useSkirmish(
         was.how === now.how &&
         was.thing === now.thing &&
         was.rig === now.rig &&
+        was.what === now.what &&
         sameTile(was.tile, now.tile)
         ? was
         : now;
@@ -247,6 +261,17 @@ export function useSkirmish(
         const ways = role.ways.filter((how) => can.includes(how));
         return choose(ways[(ways.indexOf(at.how) + by + ways.length) % ways.length]!);
       }
+      if (at.mode === "strike") {
+        const { arms = [] } = state;
+        const i = arms.findIndex((a) => a.blade === youIn(state).blade);
+        const next = arms[(i + by + arms.length) % arms.length];
+        return next && next !== arms[i] ? void act_({ kind: "swap", to: next.blade }) : undefined;
+      }
+      if (at.mode === "throw") {
+        const kinds = bagged(state.grenades).map((g) => g.id);
+        const i = kinds.indexOf(inThrow(state, at));
+        return point({ what: kinds[(i + by + kinds.length) % kinds.length]! });
+      }
       if (at.mode === "thing") {
         const other = look?.rigs.find((r) => r.how !== look.rig?.how && !r.why);
         return other && point({ rig: other.how });
@@ -260,7 +285,7 @@ export function useSkirmish(
       const now = ways.indexOf(wayOn(state, state.fighters[targetId]!, at.way));
       if (ways.length) point({ way: ways[(now + by + ways.length) % ways.length]! });
     },
-    [at, state, point, gear, choose, look],
+    [at, state, point, gear, choose, look, act_],
   );
   /** The chrome or the Role move: done there and then, or got ready to be pointed. */
   const pick = useCallback(

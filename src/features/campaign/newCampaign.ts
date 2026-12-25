@@ -13,13 +13,16 @@
  * start rather than a failed creation.
  */
 import {
+  getCampaign,
+  setInventoryQuantity,
   startCampaign,
   updateCampaign,
+  updateCampaignVitals,
   upsertCampaignPlace,
   type Character,
   type PlaceUpsert,
 } from "@/lib/backend";
-import { getPlace, recordVisit, startingState } from "@/engine";
+import { getPlace, recordVisit, roundsInBoxes, startingState } from "@/engine";
 
 /** "<handle or name> in Night City". */
 export function defaultCampaignName(character: Pick<Character, "name" | "handle">): string {
@@ -78,6 +81,26 @@ async function moveIn(campaignId: string, homePlaceKey: string): Promise<void> {
   await upsertCampaignPlace(campaignId, plan);
 }
 
+/** A character saved a while ago brings boxes of rounds, counted as boxes, and the Hit Points
+ * they would have without the muscle they paid for. */
+async function unpack(campaignId: string): Promise<void> {
+  try {
+    const { inventory, vitals } = (await getCampaign(campaignId)) ?? {};
+    if (vitals && vitals.hp_current < vitals.hp_max)
+      await updateCampaignVitals(campaignId, {
+        hp_current: vitals.hp_max,
+        hp_max: vitals.hp_max,
+        seriously_wounded_threshold: vitals.seriously_wounded_threshold,
+      });
+    for (const row of inventory ?? []) {
+      const rounds = roundsInBoxes(row);
+      if (rounds) await setInventoryQuantity(row.id, rounds);
+    }
+  } catch {
+    // Short of bullets is not a reason to have no campaign.
+  }
+}
+
 /** Begin a playthrough for a saved character. Returns the new campaign id. */
 export async function startCampaignForCharacter(
   character: Pick<Character, "id" | "name" | "handle">,
@@ -89,6 +112,7 @@ export async function startCampaignForCharacter(
     name,
     ...(options.missionId ? { mission_id: options.missionId } : {}),
   });
+  await unpack(campaignId);
   if (options.homePlaceKey) {
     try {
       await moveIn(campaignId, options.homePlaceKey);

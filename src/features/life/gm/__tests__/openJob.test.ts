@@ -148,6 +148,7 @@ async function press(face: number, luck = 0) {
   const [pending] = pendingChecksFrom(bundle.events, bundle.character, "none", {
     vitals: bundle.vitals,
     inventory: [],
+    cyberware: [],
     districtKey: null,
     reputation: 0,
   });

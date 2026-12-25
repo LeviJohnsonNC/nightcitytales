@@ -16,6 +16,7 @@
  */
 import {
   advanceClock,
+  boughtAs,
   canAfford,
   planFabrication,
   rollFabrication,
@@ -145,7 +146,8 @@ export async function fabricate(input: FabricationInput): Promise<FabricationOut
     await addInventoryItem(input.campaignId, {
       kind: plan.kind,
       itemId: plan.itemId,
-      quantity: 1,
+      // What the price is for is what comes off the bench: ten rounds, not one.
+      ...boughtAs(plan.kind, plan.itemId, 1),
       stack: stacksInInventory(plan.kind),
     });
   }

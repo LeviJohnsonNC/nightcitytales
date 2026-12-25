@@ -135,6 +135,8 @@ export class Body {
   readonly rest: Bones;
   /** What they have not got any more. */
   readonly gone = new Set<Bone>();
+  /** A shield up in front of them. */
+  behind: boolean;
 
   constructor(
     public at: Point,
@@ -146,6 +148,7 @@ export class Body {
   ) {
     this.heading = this.face = heading;
     this.rest = restOf(spec);
+    this.behind = manner === "shield";
     this.now = stance("ready", manner, kind);
     this.wasAt = { ...at };
     const foot = (): Foot => ({ at: [0, 0, 0], toe: [0, 1, 0], step: null });
@@ -157,7 +160,12 @@ export class Body {
   // --- what they are told -----------------------------------------------------------------
   /** Do something from beginning to end, and then go back to waiting. */
   play(move: Move, rate = 1) {
-    let last = stance(this.mode === "ready" ? "aim" : this.mode, this.manner, this.kind);
+    let last = stance(
+      this.mode === "ready" ? "aim" : this.mode,
+      this.manner,
+      this.kind,
+      this.behind,
+    );
     const rows = move.keys.map(([, pose]) => (last = rowOf(pose, last)));
     this.move = { move, rows, t: 0, rate };
   }
@@ -469,9 +477,10 @@ export class Body {
         this.crouched,
         this.manner,
         this.lame ? 1 : 0,
+        this.behind,
       );
     else {
-      row = stance(this.mode, this.manner, this.kind);
+      row = stance(this.mode, this.manner, this.kind, this.behind);
       this.breathe(row);
     }
     if (this.look && !(clip && !this.softLook)) {

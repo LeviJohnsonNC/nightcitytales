@@ -1,13 +1,14 @@
 /** One of the game's own fights with no game round it: any place, anybody in it, and nothing
  * saved. `/test-fight?at=g6&fight=The bouncer:fists,The second bouncer:pistol&crowd=few`, and
  * everything `/scene-review` takes to say where. `who` is a Role, `guns` and `chrome` are
- * catalog ids, `sp`, `rounds`, `seed`, and `kill=1` for somebody who means it.
+ * catalog ids, `carry` is anything else they own (`smoke_ammo:2,bulletproof_shield`), and
+ * there is `sp`, `rounds`, `seed`, and `kill=1` for somebody who means it.
  *
  * The room, the people, the character's sheet becoming what they fight with, and the page at
  * the end are the shipping code. Only the campaign is made up. */
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { composeLifeFight, getPlace, seededRng } from "@/engine";
+import { composeLifeFight, getPlace, resolveItemKind, seededRng, slotFor } from "@/engine";
 import { CHARACTERS } from "@/engine/skirmish";
 import { sceneReviewEncounter } from "@/features/dev/sceneReviewModel";
 import { readReviewQuery } from "@/features/dev/sceneReviewQuery";
@@ -66,7 +67,17 @@ function madeUp(p: URLSearchParams) {
       ammo_loaded: null,
     })),
     { id: "rounds", item_id: "basic_ammo", slot: "ammunition", quantity: rounds },
-    { id: "frags", item_id: "ap_ammo", slot: "ammunition", quantity: 1, notes: "Grenade" },
+    ...list("carry", "ap_ammo").map((entry, i) => {
+      const [item_id, n = "1"] = entry.split(":");
+      const kind = resolveItemKind(item_id!);
+      return {
+        id: `carried_${i}`,
+        item_id,
+        slot: kind ? slotFor(kind, item_id!) : "gear",
+        quantity: Number(n),
+        notes: "Grenade",
+      };
+    }),
   ] as unknown as CampaignInventoryItem[];
   const role = CHARACTERS.find((c) => c === p.get("who")) ?? "solo";
   const saved = openFight({

@@ -165,6 +165,7 @@ async function askFor(
   const actor = actorFor(character, {
     vitals,
     inventory: bundle.inventory,
+    cyberware: bundle.cyberware,
     districtKey: resolvePosition(here)?.districtKey ?? null,
   });
   const finds = kit.items.flatMap((i) => {
@@ -269,7 +270,8 @@ async function askFor(
           .filter((row) => row.quantity > 0 && row.kind !== "cyberware")
           .map(
             (row) =>
-              nameFor(kindOf(row), row.item_id) + (row.quantity > 1 ? ` (${row.quantity})` : ""),
+              nameFor(kindOf(row), row.item_id, row.notes) +
+              (row.quantity > 1 ? ` (${row.quantity})` : ""),
           ),
         PACKET_BUDGET.capabilities,
       ),

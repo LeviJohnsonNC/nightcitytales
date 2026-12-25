@@ -227,7 +227,7 @@ describe("one of the new fights", () => {
     expect(state.fighters["you"]).toMatchObject({ hp: 40, hpMax: 40, role: "you" });
     expect(state.who).toBe("solo");
     expect(saved.from.guns).toMatchObject([{ id: "pistol", loaded: 5, magazine: 8 }]);
-    expect(state.grenades).toBe(2);
+    expect(state.grenades).toEqual({ frag: 2 });
     expect(state.actions).toBe(2);
     expect(attacks()).toEqual([]);
     // One id for each of them, on the rows and in the fight alike.
@@ -266,7 +266,7 @@ describe("one of the new fights", () => {
     const fight = await begin();
     await put(fight, (s) => {
       s.fighters["you"]!.loaded[0]!--;
-      s.grenades = 1;
+      s.grenades = { frag: 1 };
       s.spare!.rounds -= 8;
     });
     // Not until it is settled: until then the fight itself knows.

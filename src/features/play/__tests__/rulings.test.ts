@@ -360,6 +360,7 @@ it.each(["nerve", "observe", "bargain"] as const)(
       vitals: { humanity_current: 70 },
       character: { stats: { emp: 7 }, gear: [], skills: [] },
       inventory: [],
+      cyberware: [],
     } as unknown as CombatBundle;
     const input = { choice, bundle, commandId: command, submittedAt: 200 };
     const accepted: SaveEncounterPayload[] = [];

@@ -19,7 +19,7 @@ import {
   type GunId,
   type Injury,
 } from "./rules";
-import type { Fighter } from "./types";
+import type { Bag, Fighter } from "./types";
 
 const K = SKIRMISH.kit;
 const GUNS = K.guns as Record<string, GunId | undefined>;
@@ -37,7 +37,12 @@ const skilled = (total: number, off = 0) =>
   );
 const mean = ({ damage }: { damage: readonly [number, number] }) => (damage[0] + damage[1]) / 2;
 
-export const plated = (sp: number) => Math.round(sp * K.armor);
+const PLATES = K.armor as [sp: number, off: number][];
+/** What so much SP takes off a hit here, with whatever is under it as well. */
+export const plated = (sp: number, under = 0): number => {
+  const [, off] = PLATES.filter(([least]) => sp >= least).at(-1) ?? [0, 0];
+  return off + (under > 0 ? Math.ceil(plated(under) * K.under) : 0);
+};
 
 /** One gun out of somebody's kit. `id` is theirs, and comes back with whatever is taken. */
 export type Carried = { id: string; itemId: string; loaded: number | null; total: number };
@@ -48,8 +53,10 @@ export type Sheet = {
   tile: Tile;
   hp: number;
   hpMax: number;
-  /** What they are wearing over the body. */
+  /** What stops a shot to the body: the better of what they wear and what is under the skin. */
   sp: number;
+  /** The other of those two, when they have both. */
+  under?: number;
   body: number;
   move: number;
   guns: Carried[];
@@ -60,8 +67,11 @@ export type Sheet = {
   /** Everything fitted, by catalog id. */
   chrome: string[];
   spare: number;
-  grenades: number;
+  grenades: Bag;
   injury: Injury | null;
+  numb?: boolean;
+  /** A shield, carried or built in. */
+  ward?: boolean;
   /** How a Solo has divided their attention: Combat Awareness, as the book has it. */
   awareness?: { attack: number; spot: number; deflect: number } | null;
 };
@@ -86,13 +96,16 @@ export function enlist(sheet: Sheet): { self: Self; guns: { id: string; per: num
     .sort((a, b) => Number(!a.loaded) - Number(!b.loaded) || b.dice - a.dice || b.aim - a.aim)
     .slice(0, K.most);
   const hands = K.fists[brawlingDamageDice(sheet.body) - 1] as BladeId;
-  const [blade] = [
+  const arms = [
     { id: hands, total: sheet.brawl },
     ...sheet.blades.flatMap(({ itemId, total }) => {
       const id = BLADES[itemId];
       return id ? [{ id, total }] : [];
     }),
-  ].sort((a, b) => mean(bladeOf(b.id)) - mean(bladeOf(a.id)));
+  ]
+    .sort((a, b) => mean(bladeOf(b.id)) - mean(bladeOf(a.id)) || b.total - a.total)
+    .filter((a, i, all) => all.findIndex((b) => b.id === a.id) === i)
+    .map(({ id, total }) => ({ blade: id, hand: skilled(total) + attack }));
   const fitted = [...new Set(sheet.chrome.flatMap((id) => CHROME[id] ?? []))];
   return {
     self: {
@@ -101,15 +114,17 @@ export function enlist(sheet: Sheet): { self: Self; guns: { id: string; per: num
       tile: sheet.tile,
       hp: Math.max(1, sheet.hp),
       hpMax: sheet.hpMax,
-      armor: plated(sheet.sp),
+      armor: plated(sheet.sp, sheet.under),
       move: within(Math.round(sheet.move * K.move.share + K.move.plus), K.move.least, K.move.most),
       guns: guns.map(({ id, loaded, aim, per }) => ({ id, loaded, aim, per })),
-      blade: blade!.id,
-      hand: skilled(blade!.total) + attack,
+      ...arms[0]!,
+      arms,
       spare: sheet.spare,
       chrome: fitted,
       grenades: sheet.grenades,
       injury: sheet.injury,
+      ...(sheet.ward && { ward: K.ward.hp }),
+      ...(sheet.numb && { numb: true as const }),
       aware: spot || deflect ? { spot, deflect } : null,
     },
     guns: guns.map(({ row, per }) => ({ id: row, per })),

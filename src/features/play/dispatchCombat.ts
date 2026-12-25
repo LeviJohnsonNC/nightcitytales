@@ -71,7 +71,7 @@ function prepareDispatch(bundle: CombatBundle, plan: DispatchPlan, luckSpend: nu
     { id: live.id, beat_id: bundle.beat?.id ?? null, data: check },
     bundle.character,
     player.woundState,
-    { vitals, inventory: bundle.inventory },
+    { vitals, inventory: bundle.inventory, cyberware: bundle.cyberware },
   );
   if (!pending) return null;
   return {

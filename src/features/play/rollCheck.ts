@@ -28,12 +28,13 @@ import {
   type RNG,
   resolvePosition,
   skillCheckForCharacter,
-  woundActionPenalty,
+  isNumb,
+  woundPenalty,
   type WoundStateCode,
 } from "@/engine";
 import type { Campaign, CampaignInventoryItem, CampaignVitals, FullCharacter } from "@/lib/backend";
 import { oppositionFor, type CheckRoll, type PendingCheck } from "./checkPrompt";
-import { actorFor, statsRecord } from "./playModel";
+import { actorFor, statsRecord, type Fitted } from "./playModel";
 import { roleCheckModifiers } from "./roleAbilityModel";
 
 export type RollCheckInput = {
@@ -41,6 +42,7 @@ export type RollCheckInput = {
   character: FullCharacter;
   vitals: CampaignVitals;
   inventory: CampaignInventoryItem[];
+  cyberware: Fitted[];
   pending: PendingCheck;
   /** Luck the player dedicated. Clamped to what is actually left. */
   luckSpend?: number;
@@ -79,7 +81,10 @@ function checkSetup(input: RollCheckInput): CheckSetup {
   const spend = luckModifier(luckSpent);
   // Being hurt follows you out of the fight: the same −2/−4 the engine already
   // applies to attacks rides on every other Check too.
-  const wounds = woundActionPenalty(vitals.wound_state as WoundStateCode);
+  const wounds = woundPenalty(
+    vitals.wound_state as WoundStateCode,
+    isNumb(input.cyberware.map((c) => c.item_id)),
+  );
   return {
     luckSpent,
     personal: [
@@ -137,10 +142,11 @@ export function previewPendingCheck(input: RollCheckInput): CheckPreview | null 
 
 /** The character as the roll reads them: live stats, and the ground they stand on. */
 function rollingActor(input: RollCheckInput) {
-  const { campaign, character, vitals, inventory } = input;
+  const { campaign, character, vitals, inventory, cyberware } = input;
   return actorFor(character, {
     vitals,
     inventory,
+    cyberware,
     // A Local Expert check is about the neighbourhood the character is
     // standing in, and is worth nothing in one they are not a local in.
     districtKey: resolvePosition(campaign.location_key ?? DEFAULT_START)?.districtKey ?? null,

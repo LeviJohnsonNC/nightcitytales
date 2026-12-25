@@ -8,7 +8,7 @@ import {
   type Point,
   type Tile,
 } from "@/engine";
-import { groundOf, shieldsAt, type Fighter, type Skirmish } from "@/engine/skirmish";
+import { groundOf, shieldsAt, wardUp, type Fighter, type Skirmish } from "@/engine/skirmish";
 import type { StageBoard, StagePerson } from "@/features/play/courtyard/boardStage";
 import { composedUnitMetrics } from "@/features/play/courtyard/courtyardPresentation";
 import { CASTER_HEIGHT } from "@/features/play/courtyard/lampShadow";
@@ -340,6 +340,10 @@ export class Troupe {
     if (actor.thing) return actor.body.spot("chest", [0, 0, 0.72]);
     return actor.body.spot("chest", [0, 0, -0.03]);
   }
+  /** The middle of the shield somebody has up. */
+  guarded(actor: Actor): Point & { z: number } {
+    return actor.body.spot("foreL", [0, 0.12, 0.06]);
+  }
   hand(actor: Actor): Point & { z: number } {
     return actor.body.spot("handR", [0, 0.09, 0]);
   }
@@ -400,6 +404,17 @@ export class Troupe {
     });
   }
   private wears = new WeakMap<Part, Map<HeldKind | null, Dressed[]>>();
+  /** The player's own shield, up in front of them for as long as there is one and a hand to
+   * hold it in. */
+  private guard() {
+    const actor = this.actors.get("you");
+    if (!actor || !(actor.body instanceof Body)) return;
+    const up = wardUp(this.told()) && !actor.down;
+    if (actor.body.behind === up) return;
+    actor.body.behind = up;
+    const { carries: _, ...part } = actor.part;
+    actor.part = up ? { ...part, carries: "held-shield" } : part;
+  }
   private dressed(actor: Actor): Dressed[] {
     const { look, thing, carries } = actor.part;
     if (actor.thing) return [{ part: thing ?? "thing-turret", colors: look.colors }];
@@ -426,6 +441,7 @@ export class Troupe {
   /** `others` is how fast time goes for everybody but the player. */
   step(whole: number, others: number, effects: Effects | null) {
     if (whole <= 0) return;
+    this.guard();
     for (const actor of this.actors.values()) {
       const { body } = actor;
       const ms = actor.id === "you" || actor.down ? whole : whole * others;

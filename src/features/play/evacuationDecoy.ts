@@ -32,7 +32,7 @@ function broadcast(bundle: CombatBundle, plan: DecoyPlan, luckSpend: number) {
     { id: live.id, beat_id: bundle.beat?.id ?? null, data: decoyCheck(layout, plan) },
     bundle.character,
     player.woundState,
-    { vitals, inventory: bundle.inventory },
+    { vitals, inventory: bundle.inventory, cyberware: bundle.cyberware },
   );
   return {
     live,

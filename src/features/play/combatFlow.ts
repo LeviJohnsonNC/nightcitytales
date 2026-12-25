@@ -6,6 +6,7 @@ import { declareWatch, releaseOnMove } from "./heldAction";
 import { pickupReply } from "./crewAppearance";
 import type { SceneAttackIntent } from "@/engine";
 import { battlefieldFor } from "@/engine";
+import type { Fitted } from "./playModel";
 import { samePoint } from "@/engine/grid";
 import { chimePath } from "@/engine/evidenceObjective";
 import { attackImpact, courierBeat } from "./combatBeat";
@@ -153,6 +154,8 @@ export async function beginEncounter(input: {
   vitals: CampaignVitals;
   /** The campaign's kit, so armor bought mid-campaign actually protects. */
   inventory?: CampaignInventoryItem[];
+  /** What is fitted, for the plating under their skin and what it does to their BODY. */
+  cyberware?: Fitted[];
   enemies: GmEnemy[];
   /** Which of the engine's arenas this is happening in. */
   arena?: string;
@@ -200,6 +203,7 @@ export async function beginEncounter(input: {
     crypto.randomUUID(),
     input.inventory,
     arena,
+    input.cyberware,
   );
   if (input.roleEffects) player.combatant.roleEffects = input.roleEffects;
   combatants.push(player.combatant);

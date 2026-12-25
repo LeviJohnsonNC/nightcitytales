@@ -3,6 +3,7 @@ import type { RNG } from "../../types";
 import { rollDie } from "../../dice";
 import { tilesFor } from "../../grid";
 import {
+  bagged,
   dangersOf,
   gunIn,
   reachOf,
@@ -40,7 +41,9 @@ function every(s: Skirmish, kind: SkirmishAction["kind"]): SkirmishAction[] {
         .filter((r) => r.cost)
         .map((r) => ({ kind, to: r.tile }));
     case "throw":
-      return tilesFor(s.arena).map((at) => ({ kind, at }));
+      return bagged(s.grenades).flatMap(({ id: what }) =>
+        tilesFor(s.arena).map((at) => ({ kind, at, what })),
+      );
     case "chrome":
       return s.fitted.flatMap((piece): SkirmishAction[] => [
         { kind, piece },

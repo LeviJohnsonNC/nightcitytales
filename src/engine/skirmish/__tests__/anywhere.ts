@@ -21,7 +21,7 @@ export const SHEET: Omit<Sheet, "tile"> = {
   brawl: 9,
   chrome: ["neural_link", "sandevistan", "wolvers"],
   spare: 30,
-  grenades: 0,
+  grenades: {},
   injury: null,
 };
 export function fightAt(

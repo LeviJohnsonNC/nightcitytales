@@ -160,6 +160,7 @@ export function perceptionFor(bundle: CombatBundle): Perception {
   const stats = effectiveStatsRecord(bundle.character, {
     vitals: bundle.vitals,
     inventory: bundle.inventory,
+    cyberware: bundle.cyberware,
   });
   return {
     emp: stats["emp"] ?? 0,

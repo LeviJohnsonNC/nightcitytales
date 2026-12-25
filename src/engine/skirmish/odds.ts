@@ -4,6 +4,7 @@ import { metresBetween } from "../battlefield";
 import { rollDie } from "../dice";
 import { centreOf, type Tile } from "../grid";
 import type { RNG } from "../types";
+import { smoked } from "./clouds";
 import { groundOf, sees, shieldFrom, type Ground } from "./ground";
 import { bladeOf, gunOf, SKIRMISH, wayOf, waysOf, type GunId, type Way } from "./rules";
 import type { Fighter, Grade, Odds, ShieldLevel, Skirmish } from "./types";
@@ -50,7 +51,10 @@ function shieldOf(
 
 /** The chance of hitting somebody with a gun, or null when it cannot be done from there. */
 export function shotOdds(
-  state: Pick<Skirmish, "arena" | "cover" | "shots" | "lit" | "moved" | "injury">,
+  state: Pick<
+    Skirmish,
+    "arena" | "cover" | "clouds" | "shots" | "lit" | "moved" | "injury" | "numb"
+  >,
   shooter: Fighter,
   target: Fighter,
   as: {
@@ -89,6 +93,7 @@ export function shotOdds(
   if (flies(target)) add("Small and quick", -O.small);
   if (shield.level === "none") add(lit ? "Lit up from above" : "Nothing in the way", O.open);
   else add(shield.level === "half" ? "Half cover" : "Full cover", -O[shield.level]);
+  if (smoked(state, from, at)) add("Smoke", -SKIRMISH.grenades.smoke);
   if (target.hunkered && shield.level !== "none") add("Head down", -O.hunkered);
   if (target.dodging) add("Moving like that", -O.dodging);
   if (shooter.pinnedBy) add("Pinned down", -O.pinned);
@@ -102,7 +107,7 @@ export function shotOdds(
     if (state.moved && gunOf(gun).steady) add("Not settled", -O.unsteady);
     const { arm, eye } = SKIRMISH.injury;
     const pistol = gunOf(gun).kind === "pistol" || gunOf(gun).kind === "heavyPistol";
-    if (state.injury === "arm" && !pistol) add("Ruined arm", -arm.tenths);
+    if (state.injury === "arm" && !pistol && !state.numb) add("Ruined arm", -arm.tenths);
     if (state.injury === "eye") add("One eye", -(metres > eye.past ? eye.far : eye.tenths));
   }
   const tenths = settle(parts.reduce((sum, p) => sum + p.tenths, 0));

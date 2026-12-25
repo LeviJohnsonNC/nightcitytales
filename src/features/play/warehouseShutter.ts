@@ -36,7 +36,7 @@ function shutterAction(bundle: CombatBundle) {
     },
     bundle.character,
     player.woundState,
-    { vitals, inventory: bundle.inventory },
+    { vitals, inventory: bundle.inventory, cyberware: bundle.cyberware },
   );
   const refusal = (() => {
     if (data.warehouseShutterOpen) return "The shutter is already open.";

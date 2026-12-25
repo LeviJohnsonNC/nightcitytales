@@ -6,6 +6,7 @@ import { FIGHTER_KINDS, type FighterKind } from "../../lifeFight";
 import {
   act,
   finishable,
+  GRENADES,
   groundOf,
   leaveBy,
   plans,
@@ -73,7 +74,7 @@ describe("a fight anywhere", () => {
         fightAt(place, kinds, seededRng(i), {
           ...(i % 3 === 0 && { friend: "pistol" as const }),
           ...(i % 4 === 0 && { deadly: 6 }),
-          sheet: { spare: i % 2 ? 12 : 0, grenades: i % 5 === 0 ? 1 : 0 },
+          sheet: { spare: i % 2 ? 12 : 0, grenades: { [GRENADES[i % GRENADES.length]!]: 2 } },
         }),
         i,
         30,

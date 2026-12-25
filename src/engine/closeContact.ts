@@ -2,13 +2,13 @@ import { LAST_CALL_CREW } from "./missions/lastCall";
 import rules from "@/data/rules/close-contact.json";
 import { type Arena, type Point, metresBetween } from "./battlefield";
 import { type CoverDamage, shotObstacles } from "./cover";
-import { woundActionPenalty } from "./combat";
 import {
   type Combatant,
   type EncounterState,
   playerCombatant,
   currentCombatant,
   defeatCombatant,
+  hurting,
   turnDeathSaveOwed,
 } from "./encounter";
 import { centreOf, reachableTiles, samePoint, tileOf } from "./grid";
@@ -95,7 +95,7 @@ function side(
   social = false,
   pressure = false,
 ): OpposedSide {
-  const wound = woundActionPenalty(actor.woundState);
+  const wound = hurting(actor);
   return {
     name: actor.name,
     statLabel: social ? "COOL" : "DEX",

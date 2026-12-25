@@ -212,7 +212,7 @@ export async function applyChatInventory(input: {
           live.inventory.filter((row) => row.kind !== "cyberware"),
           action.item,
           (row) => {
-            const label = nameFor(kindOf(row), row.item_id);
+            const label = nameFor(kindOf(row), row.item_id, row.notes);
             return [row.item_id, label, `${label} ${effectiveSlot(row) ?? ""}`];
           },
         )

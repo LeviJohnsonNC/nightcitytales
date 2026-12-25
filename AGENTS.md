@@ -202,7 +202,10 @@ and `stage/theirs.ts` tells it; each needs something that beats it, shown on the
 happens. The room joins in too: `dangers.ts` says what is dangerous by how it is drawn (`dangers` in
 `skirmish.json`) and what using it would do (`falloutOf`), which the board shows and `room.ts` does,
 `schemes.ts` is them using it, and `stage/hazards.ts` tells it. A new prop that should burn, blow, arc or
-fall over goes in those lists. A place is a floor drawn in text (`clubFloor.ts`) and a row in `skirmishPlaces.ts`. A limb
+fall over goes in those lists. What the player owns comes in through `pocketsOf`
+(`fightState.ts`) and `enlist`, and goes out through `usedUp`: a kind of grenade is a row in `grenades.kinds`
+and a case in `grenades.ts` and `stage/grenades.ts`, what hangs in the air is `clouds.ts`, and the shield is
+`wardOf`. A place is a floor drawn in text (`clubFloor.ts`) and a row in `skirmishPlaces.ts`. A limb
 coming off is a picture and never a rule.
 
 An arena is furnished from a library rather than from scratch.
@@ -577,6 +580,12 @@ ripperdoc ground, every area has a gun counter, each of our places stands inside
 district, and a district whose only ripperdoc ground is a hospital must name it as one that
 takes a walk-in. Coordinates were found by searching `districtAtPoint` near a thematic
 anchor, never typed by eye. The next pass is personality: stock, prices, owners and quirks.
+
+What chrome does to the body it is in (BODY, plating, no pain) is `engine/bodyChrome.ts` over
+`body-chrome.json`, the book's own numbers, and is worked out on every read (`vitalsWith`, `currentStats`,
+`armorLoadout`), never written into the saved character: pass `cyberware` to whatever asks. How ammunition is
+counted is `engine/ammoTypes.ts`: a box is ten rounds, a grenade or a rocket is one, and `boughtAs` is what a
+purchase becomes.
 
 Chrome is put in at a place too. Your ripperdoc is still the one cast member, but they
 work out of their haunts (`hauntsFor`, via `ripperdocPractice` in `lifeModel.ts`, so the

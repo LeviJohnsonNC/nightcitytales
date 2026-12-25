@@ -67,7 +67,7 @@ export async function enterSceneCombat(
     throw new Error("The Job has moved on. Reload the campaign.");
   const character = await getCharacter(full.campaign.character_id);
   if (!character) throw new Error("Character not found.");
-  const effects = combatRoleEffects(full.campaign, character);
+  const effects = combatRoleEffects(full.campaign, character, full.cyberware);
   await beginEncounter({
     campaignId,
     characterId: full.campaign.character_id,
@@ -76,6 +76,7 @@ export async function enterSceneCombat(
     character,
     vitals: full.vitals,
     inventory: full.inventory,
+    cyberware: full.cyberware,
     enemies: [],
     scene: saved.scene,
     sceneRef: { id: saved.id, revision: saved.revision },

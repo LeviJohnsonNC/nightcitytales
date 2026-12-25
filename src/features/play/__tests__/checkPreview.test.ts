@@ -79,6 +79,7 @@ const input = (
   character: char,
   vitals: v,
   inventory: [],
+  cyberware: [],
   pending,
   luckSpend,
 });

@@ -304,7 +304,7 @@ describe("carrying a Solo's division into a fight that was saved and read back",
     }) as unknown as LiveEncounter;
 
   it("hands the combat engine every effect the division bought", () => {
-    const effects = combatRoleEffects(divided, solo);
+    const effects = combatRoleEffects(divided, solo, []);
     expect(effects).toEqual({
       initiative: 0,
       attack: 1,
@@ -317,11 +317,11 @@ describe("carrying a Solo's division into a fight that was saved and read back",
   });
 
   it("is null for every Role that changes nothing in a fight", () => {
-    expect(combatRoleEffects(campaign(), character("fixer", 6))).toBeNull();
+    expect(combatRoleEffects(campaign(), character("fixer", 6), [])).toBeNull();
   });
 
   it("puts the effects back on the player and on nobody else", () => {
-    const restored = withPlayerRoleEffects(live(), combatRoleEffects(divided, solo));
+    const restored = withPlayerRoleEffects(live(), combatRoleEffects(divided, solo, []));
     expect(restored!.state.combatants["pc"]!.roleEffects).toMatchObject({ fumbleRecovery: true });
     expect(restored!.state.combatants["goon"]!.roleEffects).toBeUndefined();
     // Everything else about the fight is untouched.

@@ -83,7 +83,10 @@ export async function loadCombat(campaignId: string) {
     loadLiveEncounter(campaignId),
   ]);
   if (!character) throw new Error("This campaign's character no longer exists.");
-  const encounter = withPlayerRoleEffects(fight, combatRoleEffects(full.campaign, character));
+  const encounter = withPlayerRoleEffects(
+    fight,
+    combatRoleEffects(full.campaign, character, full.cyberware),
+  );
   return { ...full, vitals: full.vitals, character, events, encounter, beat: null };
 }
 
@@ -321,6 +324,7 @@ export async function commitCallShot(
     live,
     bundle.inventory,
     bundle.vitals,
+    bundle.cyberware,
   );
   if (showing?.target.id === target.id && showing.weaponId === weaponItemId) return;
   const campaignId = bundle.campaign.id;
@@ -673,6 +677,7 @@ export async function commitHold(bundle: CombatBundle, choice: HoldChoice, comma
   const stats = effectiveStatsRecord(bundle.character, {
     vitals: bundle.vitals,
     inventory: bundle.inventory,
+    cyberware: bundle.cyberware,
   });
   const ammo = ammoAfterShot(bundle.inventory, weapon.itemId);
   if (weapon.magazine !== null && !ammo) throw new EncounterChangedError();

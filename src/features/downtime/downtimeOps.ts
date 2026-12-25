@@ -11,6 +11,7 @@
 import {
   MINUTES_PER_DAY,
   advanceClock,
+  boughtAs,
   canAfford,
   itemName,
   purchaseCost,
@@ -188,7 +189,7 @@ export async function buy(
   await addInventoryItem(bundle.campaign.id, {
     kind: purchase.kind,
     itemId: purchase.itemId,
-    quantity: purchase.quantity,
+    ...boughtAs(purchase.kind, purchase.itemId, purchase.quantity),
     stack: stacks(purchase.kind),
   });
   await updateCampaignVitals(bundle.campaign.id, { eurobucks: held - cost });

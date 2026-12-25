@@ -534,10 +534,17 @@ const STAGGER: Stand = {
   aim: [0.55, 0.85, 0.06],
 };
 
-export function stance(mode: Mode, manner: Manner, kind: HeldKind | null): Row {
+export function stance(
+  mode: Mode,
+  manner: Manner,
+  kind: HeldKind | null,
+  /** A shield up in front of them, on the arm that is not doing anything else. */
+  behind = manner === "shield",
+): Row {
   const hold = holdIt(kind);
   const grab = grabOf(kind);
-  const shielded = manner === "shield" && hold === "pistol";
+  const shoots = hold === "pistol" || hold === "light";
+  const shielded = behind && hold !== "long" && hold !== "slung";
   const say = (pose: Stand) =>
     rowOf({
       grab,
@@ -545,7 +552,9 @@ export function stance(mode: Mode, manner: Manner, kind: HeldKind | null): Row {
       // Nothing gets them to put it down but falling over.
       ...(shielded && {
         ...BEHIND_IT,
-        ...(mode !== "ready" && mode !== "calm" && { right: gunhand(pose, mode === "aim") }),
+        ...(shoots &&
+          mode !== "ready" &&
+          mode !== "calm" && { right: gunhand(pose, mode === "aim") }),
         left: [
           -0.04,
           0.4,
@@ -582,6 +591,7 @@ export function stance(mode: Mode, manner: Manner, kind: HeldKind | null): Row {
       if (hold === "none") return say(GUARD[manner] ?? GUARD.runner!);
       return say(
         (kind && ARMED[kind]) ??
+          (shielded && shoots ? READY.shield.pistol : undefined) ??
           READY[manner][hold] ??
           READY.runner[hold] ??
           READY.heavy[hold] ??

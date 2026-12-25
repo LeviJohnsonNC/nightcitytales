@@ -154,7 +154,7 @@ export async function proceedAuthoredCombatJob(
       ? (await listCampaignFlags(campaign.id)).find((flag) => flag.flag === GARAGE_PLAYTEST_LAYOUT)
           ?.value
       : undefined;
-  const roleEffects = combatRoleEffects(campaign, character);
+  const roleEffects = combatRoleEffects(campaign, character, bundle.cyberware);
   await beginAdventureEncounter({
     campaignId: campaign.id,
     characterId: campaign.character_id,
@@ -165,6 +165,7 @@ export async function proceedAuthoredCombatJob(
     character,
     vitals,
     inventory,
+    cyberware: bundle.cyberware,
     enemies: [],
     goal: "protect",
     ...(typeof garageSeed === "number" ? { garageSeed } : {}),

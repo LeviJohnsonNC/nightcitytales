@@ -68,6 +68,7 @@ const localExpert = {
 const liveContext = (districtKey: string | null) => ({
   vitals,
   inventory: [],
+  cyberware: [],
   districtKey,
 });
 

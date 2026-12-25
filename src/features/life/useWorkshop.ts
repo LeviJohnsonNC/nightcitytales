@@ -20,7 +20,8 @@ import {
   WEAPONS,
   planFabrication,
   skillLevelFor,
-  woundActionPenalty,
+  isNumb,
+  woundPenalty,
   type FabricationPlan,
   type ItemKind,
   type WoundStateCode,
@@ -109,14 +110,21 @@ export function useWorkshop(bundle: LifeBundle | undefined) {
   const build = useMutation({
     mutationFn: async (item: BenchItem) => {
       if (!bundle) throw new Error("Still loading.");
-      const context = { vitals: bundle.vitals, inventory: bundle.inventory };
+      const context = {
+        vitals: bundle.vitals,
+        inventory: bundle.inventory,
+        cyberware: bundle.cyberware,
+      };
       const stats = effectiveStatsRecord(bundle.character, context);
       // Through the engine's own reader rather than off the rows: a sheet can
       // carry more than one line for a Skill, and the level is the best of them.
       const level = skillLevelFor(actorFor(bundle.character, context), item.plan.skillId);
       // Being hurt follows you to the bench, the same −2/−4 every other Check
       // outside a fight already takes.
-      const wounds = woundActionPenalty(bundle.vitals.wound_state as WoundStateCode);
+      const wounds = woundPenalty(
+        bundle.vitals.wound_state as WoundStateCode,
+        isNumb(bundle.cyberware.map((c) => c.item_id)),
+      );
       return fabricate({
         campaignId: bundle.campaign.id,
         kind: item.plan.kind,

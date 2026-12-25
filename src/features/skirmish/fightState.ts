@@ -5,11 +5,15 @@
  * rows have no place for rides on the player's (`CombatantData.skirmish`). Nothing here
  * writes anything: `fightOps.ts` does. */
 import {
+  ammoFormFor,
+  ammoFormOf,
   battlefieldFor,
   coverDamageFrom,
   getWeapon,
   isAmmoStack,
+  isNumb,
   lifeFightId,
+  platingSp,
   woundStateFor,
   type Arena,
   type Combatant,
@@ -20,19 +24,23 @@ import {
 } from "@/engine";
 import { centreOf, tileOf } from "@/engine/grid";
 import {
+  bagged,
+  grenadeOf,
   enlist,
   exitsOf,
   SKIRMISH,
   startFight,
   theOthers,
   unload,
+  type Bag,
+  type GrenadeId,
   type Injury,
   type Skirmish,
 } from "@/engine/skirmish";
 import { weaponProfile } from "@/engine/weaponProfile";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import { weaponAttackFactors } from "@/features/play/attackPrompt";
-import type { CombatantData } from "@/features/play/encounterModel";
+import { armorLoadout, type CombatantData } from "@/features/play/encounterModel";
 import { liveInventory } from "@/features/play/liveInventory";
 import { effectiveStatsRecord } from "@/features/play/playModel";
 import type {
@@ -43,7 +51,7 @@ import type {
   Json,
 } from "@/lib/backend";
 
-type Burning = "fires" | "fuses";
+type Loose = "fires" | "fuses" | "clouds";
 type Stock = { id: string; n: number };
 /** What the player walked in with, by the row it is on. Everything a fight uses up is worked
  * out from this, so writing it down twice is the same as writing it down once. */
@@ -53,14 +61,19 @@ type Pockets = {
   /** What each gun held when it started, as this fight counts it. */
   was: number[];
   rounds: Stock[];
-  /** Loose ones, then the ones in a launcher. */
-  grenades: (Stock & { launcher?: true })[];
+  /** Loose ones, then the ones in a launcher. One written down before there was more than one
+   * kind says nothing about which it is. */
+  grenades: (Stock & { kind?: GrenadeId; launcher?: true })[];
+  /** The shield they brought, when it is one they could leave behind in pieces. */
+  ward?: Stock;
   injury: Injury | null;
 };
 export type SavedFight = {
   v: 1;
-  /** One from before anything in a room could burn says nothing about it. */
-  state: Omit<Skirmish, "arena" | Burning> & Partial<Pick<Skirmish, Burning>>;
+  /** One from before anything in a room could burn, or hang in the air, says nothing about it,
+   * and one from before there was more than one kind of grenade only says how many. */
+  state: Omit<Skirmish, "arena" | "grenades" | Loose> &
+    Partial<Pick<Skirmish, Loose>> & { grenades: Bag | number };
   /** What has been put on the map since: a car, once somebody drives one in. */
   built: CoverPiece[];
   from: Pockets;
@@ -68,8 +81,7 @@ export type SavedFight = {
 
 const K = SKIRMISH.kit;
 const known = (list: readonly string[], id: string) => list.includes(id);
-/** Bought as something to throw, or for a launcher. Everything else fits every gun. */
-const isThrown = (row: CampaignInventoryItem) => /\b(grenade|rocket)\b/i.test(row.notes ?? "");
+const KINDS = K.grenades as Record<string, GrenadeId | undefined>;
 
 /** Everything of the player's that comes into it, off the same rows the old fights read. */
 export function pocketsOf(input: {
@@ -85,7 +97,11 @@ export function pocketsOf(input: {
 }) {
   const { character, vitals, cyberware, injury } = input;
   const inventory = liveInventory(input.inventory, character);
-  const stats = effectiveStatsRecord(character, { vitals, inventory: input.inventory });
+  const stats = effectiveStatsRecord(character, {
+    vitals,
+    inventory: input.inventory,
+    cyberware: input.cyberware,
+  });
   const total = (itemId: string) => {
     const { statValue, skillValue } = weaponAttackFactors(
       weaponProfile(itemId),
@@ -114,20 +130,32 @@ export function pocketsOf(input: {
   }));
   const loose = inventory.filter((row) => isAmmoStack(row) && row.quantity > 0);
   const launchers = weapons.filter((row) => known(K.launchers, row.item_id));
+  /** What a loose one would do, thrown, or put in whatever they have to fire it from. */
+  const kindOf = (row: CampaignInventoryItem): GrenadeId | undefined => {
+    const form = ammoFormOf(row);
+    if (form === "grenade") return KINDS[row.item_id];
+    const fired = launchers.some((l) => ammoFormFor(l.item_id) === form);
+    return form === "rocket" && fired ? "frag" : undefined;
+  };
   const grenades: Pockets["grenades"] = [
-    ...loose
-      .filter((row) => isThrown(row) && known(K.grenades, row.item_id))
-      .map((row) => ({ id: row.id, n: row.quantity })),
+    ...loose.flatMap((row) => {
+      const kind = kindOf(row);
+      return kind ? [{ id: row.id, n: row.quantity, kind }] : [];
+    }),
     ...launchers.map((row) => ({
       id: row.id,
+      kind: "frag" as const,
       n: row.ammo_loaded ?? weaponProfile(row.item_id).magazine ?? 0,
       launcher: true as const,
     })),
   ];
   const rounds = loose
-    .filter((row) => !isThrown(row))
+    .filter((row) => ammoFormOf(row) === "rounds")
     .map((row) => ({ id: row.id, n: row.quantity }));
   const guns = weapons.filter((row) => row.item_id in K.guns);
+  const ward = inventory.find(
+    (row) => known(K.ward.carried, row.item_id) && row.quantity > 0 && row.condition !== "broken",
+  );
   const sum = (list: Stock[]) => list.reduce((n, s) => n + s.n, 0);
   return {
     guns,
@@ -137,6 +165,7 @@ export function pocketsOf(input: {
       hp: vitals.hp_current,
       hpMax: vitals.hp_max,
       sp: input.sp,
+      under: Math.min(platingSp(fitted), armorLoadout(inventory).body),
       body: stats["body"] ?? 0,
       move: stats["move"] ?? 0,
       guns: guns.map((row) => ({
@@ -149,8 +178,10 @@ export function pocketsOf(input: {
       brawl: (stats["dex"] ?? 0) + Math.max(level("brawling"), level("martial_arts")),
       chrome: fitted,
       spare: sum(rounds),
-      grenades: sum(grenades),
+      grenades: bagOf(grenades),
       injury,
+      numb: isNumb(fitted),
+      ward: !!ward || fitted.some((id) => known(K.ward.fitted, id)),
       awareness: input.roleEffects
         ? {
             attack: input.roleEffects.attack ?? 0,
@@ -161,8 +192,20 @@ export function pocketsOf(input: {
     },
     rounds,
     grenades,
+    // One of those would be the one they put up first, and is still there afterwards.
+    ...(ward &&
+      !fitted.some((id) => known(K.ward.fitted, id)) && {
+        ward: { id: ward.id, n: ward.quantity },
+      }),
   };
 }
+
+/** So many of each. */
+const bagOf = (list: Pockets["grenades"]): Bag => {
+  const bag: Bag = {};
+  for (const { n, kind = "frag" } of list) if (n > 0) bag[kind] = (bag[kind] ?? 0) + n;
+  return bag;
+};
 
 /** The start of one, on the map of the place, with whoever was there. */
 export function openFight(input: {
@@ -184,7 +227,7 @@ export function openFight(input: {
   const actors = Object.values(input.state.combatants);
   const player = actors.find((c) => c.isPlayer)!;
   const on = (c: Combatant) => tileOf(arena, data[c.id]!.position);
-  const { guns: rows, sheet, rounds, grenades } = pocketsOf({ ...input, sp: player.spBody });
+  const { guns: rows, sheet, rounds, grenades, ward } = pocketsOf({ ...input, sp: player.spBody });
   const { self, guns } = enlist({ ...sheet, tile: on(player) });
   const state = startFight({
     arena,
@@ -216,6 +259,7 @@ export function openFight(input: {
     was: self.guns.map((g) => g.loaded),
     rounds,
     grenades,
+    ...(ward && { ward }),
     injury,
   });
 }
@@ -240,10 +284,13 @@ export function savedFight(live: LiveEncounter): SavedFight | null {
 /** The fight as it was left. */
 export function resume(live: LiveEncounter, { state, built }: SavedFight): Skirmish {
   const ground = battlefieldFor(live);
+  const { grenades, ...rest } = structuredClone(state);
   return {
     fires: [],
     fuses: [],
-    ...structuredClone(state),
+    clouds: [],
+    ...rest,
+    grenades: typeof grenades === "number" ? { frag: grenades } : grenades,
     arena: built.length ? { ...ground, cover: [...(ground.cover ?? []), ...built] } : ground,
   };
 }
@@ -328,11 +375,22 @@ export const roundsIn = (from: Pockets, now: Pick<Skirmish, "fighters">, i: numb
     unload(before, now.fighters["you"]!.loaded[i]!, from.was[i]!, gun.per),
   );
 };
+/** The grenades that went, by name. */
+export const thrown = (from: Pick<Pockets, "grenades">, now: Pick<Skirmish, "grenades">) =>
+  bagged(bagOf(from.grenades)).flatMap(({ id, n }) => {
+    const gone = n - (now.grenades[id] ?? 0);
+    return gone > 0 ? [`${grenadeOf(id).name}${gone > 1 ? ` ×${gone}` : ""}`] : [];
+  });
 /** What there is less of, as what every row is left with. Only the rows that changed. */
 export function usedUp(from: Pockets, now: Skirmish) {
   const sum = (list: Stock[]) => list.reduce((n, s) => n + s.n, 0);
   const rounds = sum(from.rounds) - Math.floor(now.spare?.rounds ?? sum(from.rounds));
-  const grenades = drawn(from.grenades, sum(from.grenades) - now.grenades);
+  const grenades = bagged(bagOf(from.grenades)).flatMap(({ id, n }) =>
+    drawn(
+      from.grenades.filter((g) => (g.kind ?? "frag") === id),
+      n - (now.grenades[id] ?? 0),
+    ),
+  );
   return {
     loaded: [
       ...from.guns.flatMap((g, i) => {
@@ -342,7 +400,11 @@ export function usedUp(from: Pockets, now: Skirmish) {
       }),
       ...grenades.filter((g) => g.launcher && g.now !== g.n).map(({ id, now }) => ({ id, now })),
     ],
-    left: [...drawn(from.rounds, rounds), ...grenades.filter((g) => !g.launcher)]
+    left: [
+      ...drawn(from.rounds, rounds),
+      ...grenades.filter((g) => !g.launcher),
+      ...(from.ward ? drawn([from.ward], now.ward === 0 ? 1 : 0) : []),
+    ]
       .filter((r) => r.now !== r.n)
       .map(({ id, now }) => ({ id, now })),
     injury: now.injury !== from.injury ? now.injury : null,

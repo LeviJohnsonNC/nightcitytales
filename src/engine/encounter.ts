@@ -18,7 +18,6 @@ import {
   rollDamage,
   rollDeathSave,
   rollInitiative,
-  woundActionPenalty,
   orderByInitiative,
   type ApplyDamageResult,
   type AttackResult,
@@ -26,6 +25,7 @@ import {
   type DeathSaveResult,
   type InitiativeEntry,
 } from "./combat";
+import { woundPenalty } from "./bodyChrome";
 import { woundStateFor, type WoundStateCode } from "./campaign";
 import type { RollModifier } from "./rollLog";
 import { defaultRng } from "./dice";
@@ -81,6 +81,9 @@ export type CombatantRoleEffects = {
   spotWeakness?: number;
   /** Natural 1s while attacking do not implode. */
   fumbleRecovery?: boolean;
+  /** Being badly hurt costs them nothing: a Pain Editor, which is not a Role's doing but has
+   * to be put back on a loaded fight the same way. */
+  numb?: true;
 };
 
 export type EncounterStatus = "active" | "friendlies_won" | "friendlies_lost" | "resolved";
@@ -301,11 +304,14 @@ export type PerformAttackResult = {
   targetDefeated: boolean;
 };
 
+/** What being hurt costs them. */
+export const hurting = (c: Combatant) => woundPenalty(c.woundState, !!c.roleEffects?.numb);
+
 export function attackModifiers(
   attacker: Combatant,
   situational: RollModifier[] = [],
 ): RollModifier[] {
-  const wound = woundActionPenalty(attacker.woundState);
+  const wound = hurting(attacker);
   const precision = attacker.roleEffects?.attack ?? 0;
   return [
     ...situational,

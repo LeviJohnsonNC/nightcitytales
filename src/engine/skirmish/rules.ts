@@ -20,6 +20,8 @@ export type Gun = {
   chews?: number;
   /** Worse for somebody who has moved this turn. */
   steady?: boolean;
+  /** It puts people on the floor and leaves them breathing. */
+  spares?: boolean;
   /** What the player can do with it, the ordinary one first. */
   ways?: readonly Way[];
   bands: readonly Band[];
@@ -33,6 +35,25 @@ export type Blade = {
   shoves?: number;
   /** It puts people on the floor and leaves them breathing. */
   spares?: boolean;
+  bothHands?: boolean;
+};
+export type GrenadeId = keyof typeof data.grenades.kinds;
+export type CloudKind = "smoke" | "gas";
+export type Grenade = {
+  name: string;
+  /** What it is for, in a few words. */
+  what: string;
+  radius: number;
+  damage?: readonly [number, number];
+  breaks?: boolean;
+  burns?: boolean;
+  straight?: boolean;
+  kills?: boolean;
+  blinds?: boolean;
+  cloud?: CloudKind;
+  rounds?: number;
+  chrome?: readonly [number, number];
+  sleeps?: number;
 };
 export type FoeRole = keyof typeof data.foes;
 export type FriendRole = keyof typeof data.friends;
@@ -82,6 +103,8 @@ export const SKIRMISH_IS_HOUSE_RULE: boolean = data.houseRule;
 export const gunOf = (id: GunId) => data.guns[id] as unknown as Gun;
 export const waysOf = (id: GunId): readonly Way[] => gunOf(id).ways ?? ["body"];
 export const wayOf = (way: Way) => data.ways[way];
+export const grenadeOf = (id: GrenadeId) => data.grenades.kinds[id] as unknown as Grenade;
+export const GRENADES = Object.keys(data.grenades.kinds) as GrenadeId[];
 export const bladeOf = (id: BladeId) => data.blades[id] as unknown as Blade;
 export const specOf = (role: FoeRole | FriendRole) =>
   ({ ...data.foes, ...data.friends })[role] as unknown as FoeSpec;

@@ -3,7 +3,7 @@ import type { ReachField, Tile } from "../grid";
 import { groundOf } from "./ground";
 import { reach } from "./reach";
 import { firesIn } from "./dangers";
-import { mannerOf, SKIRMISH, specOf } from "./rules";
+import { bladeOf, gunOf, mannerOf, SKIRMISH, specOf } from "./rules";
 import type { Fighter, Skirmish } from "./types";
 
 export const youIn = (state: Pick<Skirmish, "fighters">): Fighter => state.fighters["you"]!;
@@ -17,6 +17,22 @@ export const mannerIn = (f: Fighter) =>
   f.role === "you" || f.role === "bystander" ? null : mannerOf(f.role);
 /** Up in the air, over everything but the walls and the tallest of what is standing about. */
 export const flies = (f: Fighter) => !!kindOfFoe(f)?.machine;
+
+/** The shield on the player's other arm: how much of it is left, and whether it is out of the
+ * way because what they are holding takes both of them. Null when there never was one. */
+export function wardOf(state: Skirmish): { left: number; away: boolean } | null {
+  if (state.ward === undefined) return null;
+  const you = youIn(state);
+  const gun = you.guns[you.gun];
+  const away = gun
+    ? SKIRMISH.kit.ward.bothHands.includes(gunOf(gun).kind)
+    : !!you.blade && !!bladeOf(you.blade).bothHands;
+  return { left: state.ward, away };
+}
+export const wardUp = (state: Skirmish) => {
+  const ward = wardOf(state);
+  return !!ward && ward.left > 0 && !ward.away;
+};
 
 /** Every square somebody can get to for so many actions, and the way there. Nobody but the
  * player runs through a fire, and it costs them more to. */

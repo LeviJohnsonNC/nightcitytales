@@ -27,9 +27,10 @@ import {
   type PersonId,
   type Way,
 } from "./rules";
+import { choke } from "./grenades";
 import { burn, burnDown, fallout, goOff, putOut, singe, topple, wreck } from "./room";
 import type { Fighter, Impact, Odds, Plan, Skirmish, SkirmishEvent, Trouble } from "./types";
-import { flies, mannerIn, standing, youIn } from "./who";
+import { flies, mannerIn, standing, wardUp, youIn } from "./who";
 
 /** What is in their hands to shoot with, when anything is. */
 export const gunIn = (f: Fighter): GunId | null => f.guns[f.gun] ?? null;
@@ -111,6 +112,8 @@ export class Turn {
   readonly state: Skirmish;
   /** What has been broken that has not had its say yet, and by whom. */
   readonly due: { id: string; by: Fighter }[] = [];
+  /** Something ought to have put the player down just now, and has not. */
+  private held = false;
   constructor(
     before: Skirmish,
     readonly rng: RNG,
@@ -138,8 +141,13 @@ export class Turn {
 
   /** Take Hit Points off somebody. `settleDown` sees to it if that was the last of them. */
   hurt(target: Fighter, damage: number, by: Fighter) {
-    target.hp = Math.max(0, target.hp - damage);
-    const { tally } = this.state;
+    const { tally, numb, round, stood = round } = this.state;
+    // Somebody who cannot feel it stays up until they have had another turn.
+    if (target.id === "you" && numb && damage >= target.hp && stood === round) {
+      this.held = this.state.stood === undefined;
+      this.state.stood = round;
+      target.hp = 1;
+    } else target.hp = Math.max(0, target.hp - damage);
     if (target.id === "you") tally.taken += damage;
     else if (by.id === "you" && target.side === "them") {
       tally.dealt += damage;
@@ -159,11 +167,22 @@ export class Turn {
     this.state.aware = { ...aware, deflected: true };
     return Math.max(1, damage - aware.deflect);
   }
+  /** The player's own shield, when that is what it hits. Answers what is left of it. */
+  warded(target: Fighter, raw: number): { ward: number } | null {
+    const { state } = this;
+    if (!raw || target.id !== "you" || !wardUp(state)) return null;
+    state.ward = Math.max(0, state.ward! - raw);
+    return { ward: state.ward };
+  }
   settleDown(
     target: Fighter,
     by: Fighter,
     { reaction = false, whole = false }: { reaction?: boolean; whole?: boolean } = {},
   ) {
+    if (target.id === "you" && this.held) {
+      this.held = false;
+      this.say({ type: "stood", id: target.id });
+    }
     if (target.hp > 0 || target.down) return;
     target.down = true;
     target.staggered = false;
@@ -215,6 +234,7 @@ export class Turn {
   }
   stagger(target: Fighter, from: Tile, pushed: boolean) {
     if (target.down || target.role === "turret") return;
+    if (target.id === "you" && this.state.numb) return;
     target.staggered = true;
     target.watching = 0;
     this.rattle(target);
@@ -322,18 +342,22 @@ export class Turn {
       const roll = rollDie(10, this.rng);
       const grade = gradeOf(roll, now, hard);
       const raw = rollDamage(gun.damage, grade, this.rng);
+      const ward = this.warded(target, raw);
       // The book doubles what gets through to a head, not what was fired at it.
-      const through = raw
-        ? Math.max(1, Math.round(soak(raw, target.armor) * (grade === "graze" ? 1 : times)))
-        : 0;
+      const through = ward
+        ? 0
+        : raw
+          ? Math.max(1, Math.round(soak(raw, target.armor) * (grade === "graze" ? 1 : times)))
+          : 0;
       const damage = this.noticed(target, shooter, through);
       const impact: Impact = {
         roll,
         need: now.need,
         grade,
         damage,
-        soaked: Math.max(0, raw - soak(raw || 1, target.armor)),
+        soaked: ward ? 0 : Math.max(0, raw - soak(raw || 1, target.armor)),
         hp: target.hp,
+        ...ward,
       };
       if (damage) {
         this.hurt(target, damage, shooter);
@@ -341,7 +365,7 @@ export class Turn {
         worst = Math.max(worst, damage);
         if (grade === "critical" || best !== "critical") best = grade;
         if (gun.knocks && now.metres <= gun.knocks && grade !== "graze") knocked = true;
-      } else if (now.coverId && now.shield !== "none") {
+      } else if (!ward && now.coverId && now.shield !== "none") {
         // It would have hit but for what is in the way, so what is in the way takes it.
         if (roll + SKIRMISH.odds[now.shield] >= now.need) {
           const cover = this.breakCover(
@@ -389,9 +413,10 @@ export class Turn {
     });
     // A bullet, and not one that takes half of them with it.
     const whole =
-      how !== "head" && gun.kind !== "sniper" && !(gun.kind === "shotgun" && odds.metres <= 6);
+      !!gun.spares ||
+      (how !== "head" && gun.kind !== "sniper" && !(gun.kind === "shotgun" && odds.metres <= 6));
     this.settleDown(target, shooter, { ...(reaction && { reaction }), whole });
-    if (target.down) return;
+    if (target.down) return void (gun.spares && !flies(target) && (target.dozing = true));
     if (worst) this.rattle(target);
     if (best === "hit" || best === "critical") {
       if (how === "arm") {
@@ -419,7 +444,7 @@ export class Turn {
     if (damage < target.hpMax * injury.share || rollDie(10, this.rng) > injury.chance) return;
     const part = (["arm", "leg", "eye"] as Injury[])[Math.ceil(rollDie(6, this.rng) / 2) - 1]!;
     state.injury = part;
-    if (part === "leg") target.move -= injury.leg.move;
+    if (part === "leg" && !state.numb) target.move -= injury.leg.move;
     this.say({ type: "injury", id: target.id, part });
   }
   strike(striker: Fighter, target: Fighter, blade: BladeId = striker.blade!) {
@@ -427,7 +452,8 @@ export class Turn {
     const roll = rollDie(10, this.rng);
     const grade = gradeOf(roll, { ...odds, shield: "half" }, target.dodging);
     const raw = rollDamage(bladeOf(blade).damage, grade, this.rng);
-    const damage = this.noticed(target, striker, raw ? soak(raw, target.armor) : 0);
+    const ward = this.warded(target, raw);
+    const damage = this.noticed(target, striker, raw && !ward ? soak(raw, target.armor) : 0);
     if (damage) this.hurt(target, damage, striker);
     if (damage && target.id === "you") this.state.tally.struck++;
     this.say({
@@ -441,8 +467,9 @@ export class Turn {
         need: odds.need,
         grade,
         damage,
-        soaked: Math.max(0, raw - damage),
+        soaked: ward ? 0 : Math.max(0, raw - damage),
         hp: target.hp,
+        ...ward,
       },
     });
     const { spares } = bladeOf(blade);
@@ -522,6 +549,7 @@ export class Turn {
     const { state } = this;
     this.free(who.id);
     if (who.burning) return putOut(this, who);
+    choke(this, who);
     const plan = planFor(state, who);
     if (who.staggered) {
       who.staggered = who.spent = false;
@@ -666,7 +694,10 @@ export class Turn {
     for (const { id, role } of standing(state, "you")) {
       if (role === "you") continue;
       if (state.outcome) return;
-      if (!state.fighters[id]!.down) this.go(state.fighters[id]!);
+      const friend = state.fighters[id]!;
+      if (friend.down) continue;
+      this.go(friend);
+      friend.dazed = null;
     }
     if (state.outcome) return;
     this.say({ type: "turn", side: "them", round: state.round });
@@ -699,6 +730,7 @@ export class Turn {
     you.watching = 0;
     if (state.aware) state.aware = { spot: state.aware.spot, deflect: state.aware.deflect };
     this.free("you");
+    choke(this, you);
     if (state.lit > 0 && --state.lit === 0) this.say({ type: "dark" });
     const { second } = this;
     if (second && this.coming()) {

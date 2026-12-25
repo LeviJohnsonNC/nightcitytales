@@ -184,7 +184,9 @@ describe("a shot", () => {
   it("always hurts when it lands: armor softens it and never cancels it", () => {
     for (const armor of [0, 2, 5, 40]) {
       const [least, most] = damageRange(gunOf("heavy_pistol").damage, armor);
-      expect(least).toBeGreaterThanOrEqual(gunOf("heavy_pistol").damage[0] / 2);
+      expect(least).toBeGreaterThanOrEqual(
+        gunOf("heavy_pistol").damage[0] * (1 - SKIRMISH.armor.most),
+      );
       expect(most).toBeGreaterThanOrEqual(least);
     }
   });

@@ -15,7 +15,8 @@ import {
   shapeForSkill,
   skillCheckLabel,
   skillLevelFor,
-  woundActionPenalty,
+  isNumb,
+  woundPenalty,
   type WoundStateCode,
   type OpposedCheckResult,
   type Opposition,
@@ -44,6 +45,8 @@ import { actorFor, effectiveStatsRecord, type CurrentStatsContext } from "./play
  * it reads a Facedown at 0 rather than inventing one.
  */
 type LiveCheckContext = CurrentStatsContext & { reputation?: number };
+const numbIn = (context?: LiveCheckContext) =>
+  isNumb((context?.cyberware ?? []).map((c) => c.item_id));
 
 /** The published DV bands, lowest first (src/data/rules/dv-table.json). */
 export const DV_BANDS = [...DIFFICULTY_VALUES].sort((a, b) => a.dv - b.dv);
@@ -288,7 +291,7 @@ export function describePendingCheck(
   const area = areaForCheck(actor, skillId);
   const skillLevel = skillLevelFor(actor, skillId, area);
   const base = statValue + skillLevel;
-  const woundPenalty = woundActionPenalty(woundState);
+  const penalty = woundPenalty(woundState, numbIn(context));
   const dv = opposition || dvRaw === null ? null : snapToPublishedDv(dvRaw);
 
   return {
@@ -301,12 +304,12 @@ export function describePendingCheck(
     statValue,
     skillLevel,
     base,
-    woundPenalty,
+    woundPenalty: penalty,
     dv,
     bandName: dv === null ? null : dvBandName(dv),
     // Being hurt raises the number on the die, not the DV: the difficulty was
     // set by the beat, the penalty is carried by the character.
-    needed: dv === null ? null : checkOutlook(base + woundPenalty, dv).needed,
+    needed: dv === null ? null : checkOutlook(base + penalty, dv).needed,
     opposition,
     target,
     // Offered for either shape of check against a person: what the approach
@@ -344,7 +347,7 @@ function describeFacedown(
     statValue,
     skillLevel,
     base: statValue + skillLevel,
-    woundPenalty: woundActionPenalty(woundState),
+    woundPenalty: woundPenalty(woundState, numbIn(context)),
     dv: null,
     bandName: null,
     needed: null,

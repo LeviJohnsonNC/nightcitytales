@@ -11,12 +11,12 @@ import {
 } from "react";
 import { Volume2, VolumeX } from "lucide-react";
 import type { Point } from "@/engine";
-import { dangerOn, gunIn, moveCost, setupOf, youIn, type Skirmish } from "@/engine/skirmish";
+import { dangerOn, gunIn, inBag, moveCost, setupOf, youIn, type Skirmish } from "@/engine/skirmish";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import { holdMusic, releaseMusic } from "@/features/music/musicDirector";
 import { CourtyardLayer } from "@/features/play/courtyard/CourtyardLayer";
 import { kitOf } from "./skirmishGear";
-import { gearAction, nearlyGone, roomOf, sameTile, wouldDo } from "./skirmishModel";
+import { gearAction, nearlyGone, roomOf, sameTile, throwAt, wouldDo } from "./skirmishModel";
 import { keyOf, SkirmishHud, TargetCard } from "./SkirmishHud";
 import { Mark } from "./SkirmishMark";
 import { DieChip, Plates } from "./SkirmishPlates";
@@ -245,9 +245,7 @@ function Going({ game }: { game: Controller }) {
   if (!lines) return null;
   const ready =
     at.mode === "move" ||
-    (at.mode === "throw"
-      ? !refuse({ kind: "throw", at: tile })
-      : !!using && !!gearAction(using, at));
+    (at.mode === "throw" ? !refuse(throwAt(state, at, tile)) : !!using && !!gearAction(using, at));
   return (
     <div
       ref={node}
@@ -325,7 +323,7 @@ function Board({
       const tile = director.tileAt(p);
       if (!tile) return;
       if (touch && !sameTile(tile, at.tile)) return point({ tile });
-      return at.mode === "throw" ? void act({ kind: "throw", at: tile }) : go({ tile });
+      return at.mode === "throw" ? void act(throwAt(state, at, tile)) : go({ tile });
     }
     if (using) {
       if (!person) return setMode("move");
@@ -500,7 +498,7 @@ function useKeys(game: Controller, live: boolean) {
         "2": () => void act({ kind: "watch" }),
         "3": () => void act({ kind: "hunker" }),
         "4": () => void act({ kind: "reload" }),
-        "5": () => state.grenades > 0 && setMode(at.mode === "throw" ? "move" : "throw"),
+        "5": () => inBag(state.grenades) > 0 && setMode(at.mode === "throw" ? "move" : "throw"),
         ...Object.fromEntries(
           kitOf(state).map((id) => [keyOf(id, state.fitted), () => pick(id)] as const),
         ),
@@ -515,7 +513,7 @@ function useKeys(game: Controller, live: boolean) {
           if (using) go();
           else if (at.mode === "aim" && at.person) shoot(at.person);
           else if (at.thing) workIt(at.thing);
-          else if (at.mode === "throw" && at.tile) void act({ kind: "throw", at: at.tile });
+          else if (at.mode === "throw" && at.tile) void act(throwAt(state, at, at.tile));
           else if (look?.going) void act({ kind: "move", to: look.going.tile });
         },
         " ": () => director.rest(300),

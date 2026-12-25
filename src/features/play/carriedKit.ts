@@ -9,7 +9,7 @@
  * This is the live half — `campaign_inventory`, the same rows combat spends,
  * the shop writes and armor repair patches. Pure: rows in, groups out.
  */
-import { catalogItem, weaponProfile, type ItemKind } from "@/engine";
+import { ammoFormOf, ammoName, catalogItem, weaponProfile, type ItemKind } from "@/engine";
 import type { CampaignCyberware, CampaignInventoryItem } from "@/lib/backend";
 
 export type KitLine = {
@@ -75,8 +75,10 @@ export function detailFor(kind: ItemKind, row: CampaignInventoryItem): string {
 }
 
 /** The name the catalog gives this row, falling back to its id. */
-export function nameFor(kind: ItemKind, itemId: string): string {
+export function nameFor(kind: ItemKind, itemId: string, notes: string | null = null): string {
   try {
+    // A grenade is made up from the same line of the catalog as the bullets are.
+    if (kind === "ammunition") return ammoName(itemId, ammoFormOf({ item_id: itemId, notes }));
     return catalogItem(kind, itemId).name;
   } catch {
     // A row the catalog does not know is still something the character is
@@ -112,7 +114,7 @@ export function carriedKit(
       lines.push({
         id: row.id,
         itemId: row.item_id,
-        name: nameFor(kind, row.item_id),
+        name: nameFor(kind, row.item_id, row.notes),
         detail: detailFor(kind, row),
         quantity: row.quantity,
       });
