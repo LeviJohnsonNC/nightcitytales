@@ -1,10 +1,11 @@
-# Heywood Docks · 25 December 2026 23:45 UTC
+# Heywood Docks · 25 December 2026 23:47 UTC
 
-- LeviJohnsonNC/nightcitytales · codex/heywood-docks from main af8e3aee. Continental #561 merged.
-- Environment checkpoint 8578f4e0 in public and courtyard. Skirmish playback, rain and phone framing ready for review.
-- Freight painter isolated after import cycle. 273 focused tests and typecheck passed. Full suite and captures underway.
-- Next finish validation and push. Music 404 locally. Physical phone and signed-in play unverified.
-- Resume: "Read docs/AI_HANDOFF.md and finish the Heywood Docks combat pass."
+- LeviJohnsonNC/nightcitytales · codex/heywood-docks from main af8e3aee · [PR #563](https://github.com/LeviJohnsonNC/nightcitytales/pull/563) open.
+- Pushed implementation fa716072 in courtyard, skirmish and public/images/combat/heywood. [Guide and captures](heywood.md).
+- At fa716072 all 7,492 tests, typecheck, build and lint (16 warnings) passed after isolating the freight painter.
+- Local Chromium seed 3 through round four, narrow framing, reduced motion fallback and venue isolation checked. Rain heard separately.
+- Next check on a physical phone with music. Local soundtrack 404. Hosted signed-in play unverified.
+- Resume with “Read docs/AI_HANDOFF.md and docs/heywood.md. Review PR #563 against my playtest notes.”
 
 # Continental Brands combat art · 25 December 2026 23:27 UTC
 

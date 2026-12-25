@@ -31,3 +31,15 @@ For the other outcome, use seed 12 and end two turns in a row. The beam cuts on 
   while the engine reports it spent. Reduced motion removes falling rain, moving glints
   and the extra idle steam. The warning and orange barrel stay legible.
 - No rules, saves, campaign data or routes change.
+
+## Browser captures
+
+[Opening on desktop](heywood/02-Desktop.webp) · [Opening at phone width](heywood/04-Phone.webp)
+
+![The beam between Vesper and the player](heywood/05-Marked.webp)
+
+[Marked at phone width](heywood/06-Marked-Phone.webp) · [Aim broken](heywood/07-Interrupted.webp) · [Ox overheats](heywood/08-Hot.webp) · [Ox cools and Vesper marks again](heywood/09-Cooled.webp)
+
+Local Chromium used software WebGL at 1440 × 900 and 390 × 844. The openings use seed 12.
+The warning and its aftermath use seed 3. In a separate reduced motion check the yard reached
+the first turn with all three new images blocked. The club and tower requested none of them.
