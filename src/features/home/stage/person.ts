@@ -28,7 +28,9 @@ import { guitarShape } from "./models/having";
 import type { Live } from "./painter";
 import { unit, type V3 } from "./view";
 
-const PACE = 1.55;
+const PACE = 1.5;
+/** How fast they get going, and pull up, in metres a second every second. */
+const PICK_UP = 5;
 type Phase = "walk" | "in" | "do" | "out";
 type Busy = {
   doing: Doing;
@@ -223,7 +225,9 @@ export class Person {
   who: CharacterId | null = null;
   private busy: Busy | null = null;
   private way: Spot[] = [];
-  private step = 0;
+  private step: number | null = null;
+  /** Metres a second, now. */
+  private speed = 0;
   private idle = 0;
   private bits: Bit[] = [];
   /** The bag, swinging on its chain: how far over, and how fast. */
@@ -258,6 +262,7 @@ export class Person {
       null,
       look.size,
     );
+    next.strolls = true;
     next.as = IDLE(0);
     next.settle();
     this.body = next;
@@ -383,7 +388,7 @@ export class Person {
         this.arrived(busy.doing);
       } else {
         this.idle += dt;
-        body.pace = 0;
+        this.speed = body.pace = 0;
         body.as = IDLE(this.idle);
       }
     }
@@ -392,7 +397,27 @@ export class Person {
   private walk(dt: number) {
     const body = this.body!;
     this.idle = 0;
-    let left = PACE * dt;
+    // They look a little way along the path, so that a corner is a curve.
+    const spots = [body.at, ...this.way];
+    let [far, ahead] = [0, 0.32];
+    let look = spots.at(-1)!;
+    for (let i = 1; i < spots.length; i++) {
+      const [a, b] = [spots[i - 1]!, spots[i]!];
+      const long = Math.hypot(b.x - a.x, b.y - a.y);
+      far += long;
+      if (ahead > 0 && ahead <= long)
+        look = { x: a.x + ((b.x - a.x) * ahead) / long, y: a.y + ((b.y - a.y) * ahead) / long };
+      ahead -= long;
+    }
+    if (far > 0.02) body.face = Math.atan2(look.y - body.at.y, look.x - body.at.x);
+    // Round first and then off, and not all at once; and they slow down to stop.
+    const off = Math.cos(body.face - body.heading);
+    const want = Math.min(
+      PACE * Math.max(0, Math.min(1, off * 1.5 - 0.3)),
+      0.25 + Math.sqrt(far * 5),
+    );
+    this.speed += Math.max(-PICK_UP * 2 * dt, Math.min(PICK_UP * dt, want - this.speed));
+    let left = this.speed * dt;
     while (left > 0 && this.way.length) {
       const to = this.way[0]!;
       const d = { x: to.x - body.at.x, y: to.y - body.at.y };
@@ -404,24 +429,21 @@ export class Person {
         continue;
       }
       body.at = { x: body.at.x + (d.x / far) * left, y: body.at.y + (d.y / far) * left };
-      body.face = Math.atan2(d.y, d.x);
       left = 0;
     }
     body.as = null;
     body.brisk = 9;
-    body.pace = this.way.length ? PACE : 0;
-    this.step += PACE * dt;
-    if (this.step > 0.72) {
-      this.step = 0;
-      this.footstep();
-    }
+    body.pace = this.way.length ? this.speed : 0;
+    const step = body.footfalls;
+    if (step !== null && this.step !== null && step !== this.step) this.footstep();
+    this.step = step;
   }
   private act(busy: Busy, dt: number, home: HomeRoom) {
     const body = this.body!;
     const { doing } = busy;
     const act = ACTS[doing.use];
     busy.t += dt;
-    body.pace = 0;
+    this.speed = body.pace = 0;
     const slow = doing.use === "sleep" ? 0.85 : 0.5;
     const face = Math.atan2(doing.face.y, doing.face.x) + (act.away ? Math.PI : 0);
     const e = (t: number) => t * t * (3 - 2 * t);

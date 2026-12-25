@@ -1,12 +1,14 @@
-# The test home · 25 December 2026
+# Walking at home · 25 December 2026
 
-- claude/quirky-thompson-6irlym from main e89528c, after #557 merged. Step 1 of the owner's [home](home.md).
-- Built: `/test-home`, one container to walk about in, furnish and paint with play money. No account,
-  no campaign, no model call; the room is kept in that browser only.
-- Checked: the suite, types, lint, build, and the page in Chromium by mouse and by touch.
-- NOT checked: a real graphics card or phone, and the sounds by ear.
-- Next: the owner plays it. On the owner's word, plan step 2: real money, saving, shops, moving house.
-- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/home.md. Fix what the owner found."
+- claude/quirky-thompson-6irlym from main 9406661. The owner played the [test home](home.md) (merged as #558) on a
+  phone and loved it, but the walk looked "off". It was the fight's run, played slowly.
+- Built: a real walk (`skirmish/figures/stroll.ts`), setting off, turning and pulling up, hands in pockets
+  in place of crossed arms, elbows down in the other poses, and a long coat that hangs. Fights still run.
+- Checked: `stroll.test.ts` (all ten: arms hang, knees bend one way, feet do not slide), the suite, types,
+  lint, and pictures of every character and pose.
+- Next: the owner looks at it. On the owner's word, plan step 2: real money, saving, shops,
+  moving house.
+- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/home.md. Fix what the owner found, or plan step 2."
 
 # Items and the rest of the chrome · 25 December 2026
 

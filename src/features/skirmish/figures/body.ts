@@ -28,6 +28,7 @@ import {
 } from "@/features/play/people/frames";
 import { skeleton, type Bent, type Skeleton } from "@/features/play/people/skeleton";
 import { gait, strideOf } from "./gait";
+import { AMBLE, stroll, strollOf } from "./stroll";
 import { holdIt, stance, type Hold, type Manner, type Mode, type Move } from "./moves";
 import { AT, CHANNELS, poseOf, rowOf, type Channel, type Row, type Stand } from "./pose";
 import { CUTS, Piece, within, type Limb } from "./gore";
@@ -106,6 +107,10 @@ export class Body {
   /** Metres a second, and how far bent over, while they are running. */
   pace = 0;
   crouched = 0;
+  /** Somebody at home, who walks everywhere: with this they never run. */
+  strolls = false;
+  /** Seconds they have been walking, this time. */
+  private off = 0;
   private turn = 0;
   private now: Row;
   private readonly speed = new Float64Array(CHANNELS);
@@ -346,7 +351,17 @@ export class Body {
     const turned = wrap(this.face - this.heading);
     const by = turned * (1 - Math.exp(-dt * this.brisk));
     this.heading = wrap(this.heading + by);
-    if (this.pace > 0.3) this.turn += (this.pace * dt) / strideOf(this.pace);
+    const running = !this.strolls && this.pace > 0.3,
+      walking = this.strolls && this.pace > AMBLE;
+    if (running) this.turn += (this.pace * dt) / strideOf(this.pace);
+    if (walking) {
+      // Off on whichever foot is behind.
+      if (!this.off)
+        this.turn = this.now[AT.leftFoot + 1]! < this.now[AT.rightFoot + 1]! ? 0.2 : 0.7;
+      this.turn += (this.pace * dt) / (strollOf(this.pace) * this.size);
+    }
+    this.off = walking ? this.off + dt : 0;
+    const going = running ? 1 : Math.min(1, this.off / 0.3);
     if (this.move) {
       this.move.t += ms * this.move.rate;
       if (this.move.t > this.move.move.keys.at(-1)![0]) this.move = null;
@@ -354,22 +369,23 @@ export class Body {
     this.limp = Math.max(0, this.limp - dt);
     const want = this.wanted();
     // Into a corner like a motorbike.
-    if (this.pace > 0.3) want[AT.roll]! += Math.max(-14, Math.min(14, (-by / dt) * 2.2));
-    const running = this.pace > 0.3;
-    const firm = running ? 52 : (this.move?.move.firm ?? 16);
-    const free = running || !!this.move?.move.loose;
+    if (running) want[AT.roll]! += Math.max(-14, Math.min(14, (-by / dt) * 2.2));
+    const firm = running || walking ? 20 + 32 * going : (this.move?.move.firm ?? 16);
+    const free = running || walking || !!this.move?.move.loose;
     if (!free) this.stepOn(want, dt);
     const h = dt / n;
     for (let s = 0; s < n; s++)
       for (let i = 0; i < CHANNELS; i++) {
         if (FEET.has(i)) {
           if (free)
-            this.now[i]! += (want[i]! - this.now[i]!) * (1 - Math.exp(-h * (running ? 95 : 42)));
+            this.now[i]! +=
+              (want[i]! - this.now[i]!) *
+              (1 - Math.exp(-h * (running || walking ? 20 + 75 * going : 42)));
           continue;
         }
         const arm = i >= AT.right && i < AT.right + 6;
         const w = firm * QUICK[i]! * (arm && this.limp ? 0.6 : 1);
-        const damp = running ? 1 : 0.74;
+        const damp = running || walking ? 1 : 0.74;
         this.speed[i]! += (w * w * (want[i]! - this.now[i]!) - 2 * damp * w * this.speed[i]!) * h;
         this.now[i]! += this.speed[i]! * h;
         const most = SPINE[i];
@@ -384,6 +400,10 @@ export class Body {
     if (free) this.plant();
     this.pull(dt);
     if (this.rising) this.rose(this.rising, ms);
+  }
+  /** How many times a foot has come down, walking. */
+  get footfalls() {
+    return this.off ? Math.floor(this.turn * 2) : null;
   }
   private rose(rising: NonNullable<Body["rising"]>, ms: number) {
     rising.t += ms / rising.ms;
@@ -471,7 +491,9 @@ export class Body {
     let row: Row;
     const clip = this.move;
     if (clip) row = along2(clip.move, clip.rows, clip.t);
-    else if (this.pace > 0.3)
+    else if (this.strolls && this.pace > AMBLE)
+      row = stroll(this.turn, this.pace, this.manner, this.spec.build);
+    else if (!this.strolls && this.pace > 0.3)
       row = gait(
         this.turn,
         this.pace,
@@ -621,27 +643,33 @@ export class Body {
       return dot(d, f.y) / Math.max(0.12, -dot(d, f.z));
     };
     const [tr, tl] = [thigh("r"), thigh("l")];
+    // Cloth hangs on somebody walking, and flies on somebody running.
+    const [wind, still, thick, slap, push] = this.off
+      ? [0.05, 11, 0.02, 3, 0.72]
+      : [0.13, 6.5, 0.1, 6, 1];
     for (const name of ["FR", "FL", "BL", "BR"] as const) {
       const front = name[0] === "F",
         leg = name[1] === "R" ? tr : tl,
         out = name[1] === "R" ? 1 : -1;
       const p = this.hem[name],
         v = this.hemSpeed[name];
-      const want = [hang[0] - ahead * 0.13, hang[1] - right * 0.13 + out * 0.03];
+      const want = [hang[0] - ahead * wind, hang[1] - right * wind + out * 0.03];
       const n = Math.max(1, Math.ceil(dt * 120)),
         h = dt / n;
       for (let i = 0; i < n; i++)
         for (const a of [0, 1] as const) {
-          v[a] += (120 * (want[a]! - p[a]) - 6.5 * v[a]) * h;
+          v[a] += (120 * (want[a]! - p[a]) - still * v[a]) * h;
           p[a] += v[a] * h;
         }
       // A leg goes in front of its half of the coat, never through it.
-      const edge = front ? leg + 0.1 : leg - 0.12;
+      const edge = front ? leg * push + thick : leg * push - thick - 0.02;
       if (front ? p[0] < edge : p[0] > edge) {
-        v[0] += (edge - p[0]) * 6;
+        v[0] += (edge - p[0]) * slap;
         p[0] = edge;
       }
-      p[0] = Math.max(-1.9, Math.min(1.9, p[0]));
+      // Sitting down, it goes along with the knees.
+      const most = this.as ? 4 : 1.9;
+      p[0] = Math.max(-1.9, Math.min(most, p[0]));
       p[1] = Math.max(-1, Math.min(1, p[1]));
     }
     this.bones = bonesOf(k, this.hem, WRIST[holdIt(this.kind)]);
