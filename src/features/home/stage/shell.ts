@@ -177,18 +177,6 @@ export function shellOf(
             city,
             THICK - 0.005,
           );
-          wallCard(
-            trim,
-            plan,
-            side,
-            h.at,
-            h.at + h.wide,
-            h.from,
-            h.to,
-            { color: "#9fc0d8", gloss: 1, clear: 0.07 },
-            undefined,
-            0.04,
-          );
         }
       }
   }

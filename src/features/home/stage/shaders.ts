@@ -163,7 +163,7 @@ void main(){
   vec3 to=uAt-s.at; float d2=dot(to,to), d=sqrt(d2); if(d>uReach) discard;
   vec3 l=to/d;
   float k=d/uReach; k=1.0-k*k*k*k; k*=k;
-  float fall=k/(d2+uSize*uSize+0.05);
+  float fall=k/(d2+uSize*uSize+0.42);
   if(uDown>0.5) fall*=mix(0.07,1.0,smoothstep(0.32,0.62,l.z));
   vec3 q=s.at+s.way*(0.012+0.006*d)-uAt; vec3 b=abs(q); float m=max(b.x,max(b.y,b.z));
   float n=0.04, f=uFar; float z=(f+n)/(f-n)-(2.0*f*n)/((f-n)*m);
@@ -239,7 +239,7 @@ export const BRIGHT_FRAGMENT = `${HEAD}
 in vec2 vUv; out vec4 o; uniform sampler2D uSum; uniform float uShare; uniform vec2 uPx;
 void main(){ vec3 c=vec3(0);
   for(int i=0;i<16;i++){ vec3 t=min(texture(uSum,vUv+(vec2(float(i&3),float(i>>2))-1.5)*uPx).rgb*uShare,vec3(9.0));
-    float l=max(t.r,max(t.g,t.b)); c+=t*smoothstep(0.75,2.2,l); }
+    float l=max(t.r,max(t.g,t.b)); c+=t*smoothstep(1.3,3.2,l); }
   o=vec4(c/16.0,1.0); }`;
 export const BLUR_FRAGMENT = `${HEAD}
 in vec2 vUv; out vec4 o; uniform sampler2D uSum; uniform vec2 uPx;
@@ -251,11 +251,11 @@ void main(){ vec3 c=texture(uSum,vUv).rgb*0.2270270;
 export const FINISH_FRAGMENT = `${HEAD}${COLOR}
 in vec2 vUv; out vec4 o; uniform sampler2D uSum, uBloom0, uBloom1, uBloom2; uniform float uShare;
 void main(){ vec4 t=texelFetch(uSum,ivec2(gl_FragCoord.xy),0);
-  vec3 bloom=texture(uBloom0,vUv).rgb*0.5+texture(uBloom1,vUv).rgb*0.55+texture(uBloom2,vUv).rgb*0.7;
+  vec3 bloom=texture(uBloom0,vUv).rgb*0.3+texture(uBloom1,vUv).rgb*0.2+texture(uBloom2,vUv).rgb*0.22;
   float a=t.a*uShare;
   o=vec4(film(t.rgb*uShare+bloom),a);
   // Light in the air shows against the night as well.
-  o.a=max(a,clamp(max(bloom.r,max(bloom.g,bloom.b))*2.0,0.0,1.0)*0.9); }`;
+  o.a=max(a,clamp(max(bloom.r,max(bloom.g,bloom.b))*1.6,0.0,1.0)*0.9); }`;
 
 /** Onto the page: the picture, where the camera has got to, and the night behind it. */
 export const PAGE_FRAGMENT = `${HEAD}${NOISE}
@@ -314,7 +314,7 @@ void main(){
   vec3 f0=mix(vec3(0.045),col,s.metal);
   for(int i=0;i<${LAMPS_LIVE};i++){ if(uLights[i].a<=0.0) continue;
     vec3 to=uAt[i].xyz-vWorld; float d2=dot(to,to), d=sqrt(d2); vec3 l=to/d; float k=min(d/uLights[i].a,1.0); k=1.0-k*k*k*k; k*=k;
-    float fall=k/(d2+0.08); if(uAt[i].w>0.5) fall*=mix(0.07,1.0,smoothstep(0.32,0.62,l.z));
+    float fall=k/(d2+0.42); if(uAt[i].w>0.5) fall*=mix(0.07,1.0,smoothstep(0.32,0.62,l.z));
     vec3 h=normalize(l+uTo); float a=mix(0.85,0.14,s.gloss); a*=a; a*=a; float nh=max(dot(n,h),0.0), q=nh*nh*(a-1.0)+1.0;
     c+=max(dot(n,l),0.0)*fall*uLights[i].rgb*(col*(1.0-0.85*s.metal)+f0*min(a/(q*q)*0.16,8.0)); }
   c+=col*s.glow;

@@ -24,7 +24,7 @@ export function lightOf(hex: string, power: number, pale = 0.22): V3 {
   return c.map((v) => (v / most) * power) as unknown as V3;
 }
 /** How bright a lamp of power one is. */
-const POWER = 3.1;
+const POWER = 7;
 export function lampOf(item: Item): Lamp | null {
   const good = goodOf(item.good)!;
   if (!good.light || !item.on) return null;

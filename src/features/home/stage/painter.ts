@@ -4,7 +4,7 @@
  * and then again and again with every lamp a little to one side of where it was, until the
  * shadows are as soft as they should be. What moves is drawn over it each frame. The picture
  * is bigger than the page, so looking round it costs nothing. */
-import { goodOf, planOf, type HomeRoom, type Item, type Side } from "@/engine/homeRoom";
+import { goodOf, planOf, wallSpan, type HomeRoom, type Item, type Side } from "@/engine/homeRoom";
 import type { MaterialSet } from "@/features/play/courtyard/surfaceMaterials";
 import type { Mesh } from "./build";
 import * as G from "./gl";
@@ -76,6 +76,8 @@ export type Live = {
     at: { x: number; y: number; z: number; turn: number; size?: number },
     how?: How,
   ) => void;
+  /** One of the things in the room, somewhere other than where it was put. */
+  model: (look: Look, matrix: Float32Array, how?: How) => void;
   mesh: (key: string, make: () => Mesh, matrix: Float32Array, how?: How) => void;
   flat: (
     corners: readonly [V3, V3, V3, V3],
@@ -301,6 +303,16 @@ export class Painter {
     this.yaw = yaw;
     this.turning = turning;
     this.dirty = true;
+    const sides = wallsSeen(viewFrom(yaw));
+    if (sides.size === this.sides.size && [...sides].every((s) => this.sides.has(s))) return;
+    this.sides = sides;
+    if (this.home.items.some((it) => goodOf(it.good)!.on === "wall")) this.furnish();
+  }
+  private sides: ReadonlySet<Side> = wallsSeen(viewFrom(0));
+  /** On a wall that is cut down to look over: it still shines, but there is nothing to see. */
+  private gone(it: Item) {
+    const good = goodOf(it.good)!;
+    return good.on === "wall" && !this.sides.has(wallSpan(it, good).side);
   }
   /** Put everything that stays still together again, and note which lamps have changed. */
   private furnish() {
@@ -310,7 +322,7 @@ export class Painter {
     const things: Placed[] = [];
     this.whose = [0];
     for (const it of home.items) {
-      if (this.hidden.has(it.id)) continue;
+      if (this.hidden.has(it.id) || this.gone(it)) continue;
       const { mesh } = this.model(it);
       this.whose.push(it.id);
       things.push({
@@ -973,26 +985,27 @@ export class Painter {
     };
     // Every screen that is on.
     for (const it of this.home.items) {
-      if (!it.on || this.hidden.has(it.id)) continue;
+      if (!it.on || this.hidden.has(it.id) || this.gone(it)) continue;
       this.screens(it, it, flat);
     }
+    const model: Live["model"] = (look, put, how) => {
+      const { mesh } = this.model(look);
+      if (this.pictured !== this.pictures.version) {
+        G.painted(gl, this.pictures.canvas, this.sheet);
+        this.pictured = this.pictures.version;
+      }
+      show(
+        this.keep(lookKey(look), () => mesh),
+        put,
+        how,
+      );
+    };
     return {
       gl,
       view: shot.view,
       matrix,
-      thing: (look, at, how) => {
-        const model = this.model(look);
-        const key = lookKey(look);
-        if (this.pictured !== this.pictures.version) {
-          G.painted(gl, this.pictures.canvas, this.sheet);
-          this.pictured = this.pictures.version;
-        }
-        show(
-          this.keep(key, () => model.mesh),
-          placed(at.x, at.y, at.z, at.turn, at.size),
-          how,
-        );
-      },
+      model,
+      thing: (look, at, how) => model(look, placed(at.x, at.y, at.z, at.turn, at.size), how),
       mesh: (key, make, model, how) => show(this.keep(key, make), model, how),
       flat: (corners, kind, ink) => flat(corners, { ink: 0, screen: 2, shade: 3 }[kind], ink),
       finish: (corners, what, text, uv) => {

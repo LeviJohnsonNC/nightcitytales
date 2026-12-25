@@ -1,0 +1,217 @@
+/** Everything that can be bought for the place, and everything it can be painted. */
+import { useEffect, useRef } from "react";
+import {
+  FLOOR_SURFACES,
+  GOOD_CATEGORIES,
+  GOODS,
+  goodOf,
+  WALL_SURFACES,
+  type Category,
+  type Good,
+} from "@/engine/homeRoom";
+import { colorName } from "./homeWords";
+import { Colors } from "./HomeCard";
+import type { HomeStage, Seen, Tinted } from "./stage/stage";
+
+export type Shelf = Category | "wall" | "floor";
+const SHELVES: readonly (readonly [Shelf, string])[] = [
+  ["wall", "Walls"],
+  ["floor", "Floors"],
+  ...GOOD_CATEGORIES,
+];
+const LISTS = new Map(
+  GOOD_CATEGORIES.map(([cat]) => [
+    cat,
+    GOODS.filter((g) => g.cat === cat).sort((a, b) => a.price - b.price),
+  ]),
+);
+const PLAIN: Tinted = { color: 0, second: 0, glow: 0 };
+
+export function HomeCatalog({
+  stage,
+  seen,
+  shelf,
+  onShelf,
+}: {
+  stage: HomeStage;
+  seen: Seen;
+  shelf: Shelf;
+  onShelf: (shelf: Shelf) => void;
+}) {
+  const { tool, home } = seen;
+  const held = tool.kind === "place" ? goodOf(tool.good) : undefined;
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => void list.current?.scrollTo({ left: 0 }), [shelf]);
+  // A wheel over a row that goes sideways goes sideways.
+  useEffect(() => {
+    const el = list.current;
+    if (!el) return;
+    const go = (e: WheelEvent) => {
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+      e.preventDefault();
+      el.scrollLeft += e.deltaY;
+    };
+    el.addEventListener("wheel", go, { passive: false });
+    return () => el.removeEventListener("wheel", go);
+  }, []);
+  return (
+    <section className="hm-catalog" aria-label="Catalogue">
+      <div className="hm-shelves" role="group" aria-label="What to look at">
+        {SHELVES.map(([id, name]) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={id === shelf}
+            onClick={() => {
+              onShelf(id);
+              stage.drop();
+            }}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+      <div className="hm-goods" ref={list}>
+        {shelf === "wall" || shelf === "floor"
+          ? Object.entries(shelf === "wall" ? WALL_SURFACES : FLOOR_SURFACES).map(([id, s]) => {
+              const on = tool.kind === "paint" && tool.finish.startsWith(`${id}/`);
+              const text = on ? tool.finish : `${id}/${s.colors[0]}`;
+              return (
+                <div key={id} className="hm-good" data-on={on || undefined}>
+                  <button
+                    type="button"
+                    className="hm-take"
+                    aria-pressed={on}
+                    onClick={() => (on ? stage.drop() : stage.brushWith(shelf, text))}
+                  >
+                    <Swatch stage={stage} what={shelf} text={text} />
+                    <span>{s.name}</span>
+                    <b data-poor={s.price > home.eurobucks || undefined}>
+                      {s.price ? `${s.price}eb / m` : "Free"}
+                    </b>
+                  </button>
+                  <div className="hm-tints" role="group" aria-label={`${s.name}: color`}>
+                    {s.colors.map((hex) => (
+                      <button
+                        key={hex}
+                        type="button"
+                        className="hm-dot"
+                        style={{ "--dot": hex } as React.CSSProperties}
+                        aria-label={colorName(hex)}
+                        title={colorName(hex)}
+                        aria-pressed={on && tool.finish === `${id}/${hex}`}
+                        onClick={() => stage.brushWith(shelf, `${id}/${hex}`)}
+                      />
+                    ))}
+                  </div>
+                </div>
+              );
+            })
+          : LISTS.get(shelf)!.map((g) => {
+              const on = held?.id === g.id;
+              return (
+                <div key={g.id} className="hm-good" data-on={on || undefined}>
+                  <button
+                    type="button"
+                    className="hm-take"
+                    aria-pressed={on}
+                    title={g.line}
+                    onClick={() => (on ? stage.drop() : stage.hold(g.id))}
+                  >
+                    <Portrait
+                      stage={stage}
+                      good={g}
+                      colors={on && tool.kind === "place" ? tool : PLAIN}
+                    />
+                    <span>{g.name}</span>
+                    <b data-poor={g.price > home.eurobucks || undefined}>
+                      {g.price.toLocaleString("en-US")}eb
+                    </b>
+                  </button>
+                </div>
+              );
+            })}
+      </div>
+      {held && tool.kind === "place" && (
+        <div className="hm-held">
+          <p>{held.line}</p>
+          <Colors good={held} now={tool} onPick={(c) => stage.tint(c)} />
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** Pictures are taken one a frame, so opening a shelf never stops the room. */
+const queue: (() => void)[] = [];
+let going = false;
+const next = () => {
+  const job = queue.shift();
+  if (!job) return void (going = false);
+  job();
+  requestAnimationFrame(next);
+};
+const soon = (job: () => void) => {
+  queue.push(job);
+  if (!going) {
+    going = true;
+    requestAnimationFrame(next);
+  }
+  return () => {
+    const i = queue.indexOf(job);
+    if (i >= 0) queue.splice(i, 1);
+  };
+};
+const TAKEN = new WeakMap<HomeStage, Map<string, HTMLCanvasElement>>();
+const SIZE = 168;
+function Picture({
+  stage,
+  id,
+  take,
+}: {
+  stage: HomeStage;
+  id: string;
+  take: () => HTMLCanvasElement | null;
+}) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const how = useRef(take);
+  useEffect(() => {
+    how.current = take;
+  });
+  useEffect(() => {
+    let album = TAKEN.get(stage);
+    if (!album) TAKEN.set(stage, (album = new Map()));
+    const show = (from: CanvasImageSource & { width: number; height: number }) => {
+      const ctx = ref.current?.getContext("2d");
+      if (!ctx) return;
+      ctx.clearRect(0, 0, SIZE, SIZE);
+      const side = Math.min(from.width, from.height);
+      ctx.drawImage(from, 0, from.height - side, side, side, 0, 0, SIZE, SIZE);
+    };
+    const had = album.get(id);
+    if (had) return show(had);
+    return soon(() => {
+      const picture = how.current();
+      if (!picture) return;
+      album.set(id, picture);
+      show(picture);
+    });
+  }, [stage, id]);
+  return <canvas ref={ref} width={SIZE} height={SIZE} aria-hidden />;
+}
+const Portrait = ({ stage, good, colors }: { stage: HomeStage; good: Good; colors: Tinted }) => (
+  <Picture
+    stage={stage}
+    id={`${good.id}/${colors.color}/${colors.second}/${colors.glow}`}
+    take={() => stage.portrait(good.id, colors, SIZE)}
+  />
+);
+const Swatch = ({
+  stage,
+  what,
+  text,
+}: {
+  stage: HomeStage;
+  what: "wall" | "floor";
+  text: string;
+}) => <Picture stage={stage} id={`${what}/${text}`} take={() => stage.swatch(what, text)} />;

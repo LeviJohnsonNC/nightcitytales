@@ -1,6 +1,6 @@
 /** What a home says about whoever lives in it: how far it has got, and the next thing it
  * wants. Read off the room every time and never kept. It moves no dice. */
-import { goodOf, GOODS, HOME_RANKS, planOf, WANTS, type Want } from "./goods";
+import { goodOf, GOODS, HOME_RANKS, planOf, WANTS, type Category, type Want } from "./goods";
 import { SIDES, type HomeRoom } from "./room";
 
 export type Standing = {
@@ -11,7 +11,7 @@ export type Standing = {
   /** What the next rank is called, and how much is missing. */
   next: { name: string; at: number } | null;
   /** What it has none of. */
-  missing: { want: Want; words: string; from: number }[];
+  missing: { want: Want; words: string; from: number; cat: Category }[];
 };
 /** The things that come with the place count for less than half of what they should. */
 const POOR = 20;
@@ -31,12 +31,10 @@ export function standingOf(home: HomeRoom): Standing {
     // Something is most of it; something good is the rest.
     score += best === 0 ? 0 : best <= POOR ? 2 : Math.min(5.5, 2.6 + Math.log10(best / 50) * 1.4);
     if (best <= (want === "art" || want === "green" ? 0 : POOR)) {
-      const from = Math.min(
-        ...GOODS.filter(
-          (g) => g.want === want && (g.price > POOR || want === "art" || want === "green"),
-        ).map((g) => g.price),
-      );
-      missing.push({ want, words: WANTS[want], from });
+      const least = GOODS.filter(
+        (g) => g.want === want && (g.price > POOR || want === "art" || want === "green"),
+      ).reduce((a, b) => (b.price < a.price ? b : a));
+      missing.push({ want, words: WANTS[want], from: least.price, cat: least.cat });
     }
   }
   const done = (list: readonly string[], was: string) =>

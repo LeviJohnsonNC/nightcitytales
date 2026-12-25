@@ -8,7 +8,7 @@
   "homes": {
     "container": {
       "name": "Cargo container",
-      "line": "Two freight containers welded side by side, nine storeys up a stack of them.",
+      "line": "Two freight containers welded side by side, nine floors up a stack of them.",
       "width": 9,
       "depth": 5,
       "door": {
@@ -265,9 +265,9 @@
       "line": "A plank, a roll of cotton and no complaints from your back.",
       "want": "sleep",
       "colors": [
+        "#3a4668",
         "#7c2b36",
         "#2f6f73",
-        "#3a4668",
         "#8a6a3c",
         "#5a5f66",
         "#7d4f86",
@@ -287,8 +287,8 @@
       "line": "Two pillows. Optimistic of you.",
       "want": "sleep",
       "colors": [
-        "#7c2b36",
         "#2f6f73",
+        "#7c2b36",
         "#3a4668",
         "#8a6a3c",
         "#5a5f66",
@@ -330,9 +330,9 @@
       "want": "seat",
       "holds": 0.38,
       "colors": [
+        "#2f8f86",
         "#c8452f",
         "#e0a32e",
-        "#2f8f86",
         "#3d5fa8",
         "#d8d2c4",
         "#2a2d33",
@@ -365,14 +365,14 @@
       "line": "Welded, wobbly, and yours.",
       "want": "seat",
       "colors": [
+        "#1f2228",
         "#7c2b36",
         "#2f6f73",
         "#3a4668",
         "#8a6a3c",
         "#5a5f66",
         "#7d4f86",
-        "#c9b9a0",
-        "#1f2228"
+        "#c9b9a0"
       ],
       "uses": ["sit"],
       "sit": [[0, 0, 0.7]]
@@ -387,12 +387,12 @@
       "line": "Easy to fall into. Nobody has ever got out with dignity.",
       "want": "seat",
       "colors": [
+        "#7d4f86",
         "#7c2b36",
         "#2f6f73",
         "#3a4668",
         "#8a6a3c",
         "#5a5f66",
-        "#7d4f86",
         "#c9b9a0",
         "#1f2228"
       ],
@@ -409,10 +409,10 @@
       "line": "The one you point at when people ask where you'll be.",
       "want": "seat",
       "colors": [
+        "#8a6a3c",
         "#7c2b36",
         "#2f6f73",
         "#3a4668",
-        "#8a6a3c",
         "#5a5f66",
         "#7d4f86",
         "#c9b9a0",
@@ -431,8 +431,8 @@
       "line": "Room for you and whatever you brought home.",
       "want": "seat",
       "colors": [
-        "#7c2b36",
         "#2f6f73",
+        "#7c2b36",
         "#3a4668",
         "#8a6a3c",
         "#5a5f66",
@@ -456,13 +456,13 @@
       "line": "Seats five, or one person having a very good evening.",
       "want": "seat",
       "colors": [
+        "#c9b9a0",
         "#7c2b36",
         "#2f6f73",
         "#3a4668",
         "#8a6a3c",
         "#5a5f66",
         "#7d4f86",
-        "#c9b9a0",
         "#1f2228"
       ],
       "uses": ["sit"],
@@ -643,7 +643,7 @@
     },
     {
       "id": "cooker",
-      "name": "Cooker",
+      "name": "Stove",
       "cat": "kitchen",
       "price": 100,
       "size": [0.75, 0.75, 0.9],
@@ -651,11 +651,11 @@
       "line": "Four rings and an oven you'll keep boxes in.",
       "want": "cook",
       "colors": [
+        "#d8d2c4",
         "#c8452f",
         "#e0a32e",
         "#2f8f86",
         "#3d5fa8",
-        "#d8d2c4",
         "#2a2d33",
         "#8a3d7c",
         "#5f8a3c"
@@ -674,9 +674,9 @@
       "want": "surface",
       "holds": 0.9,
       "colors": [
+        "#2f8f86",
         "#c8452f",
         "#e0a32e",
-        "#2f8f86",
         "#3d5fa8",
         "#d8d2c4",
         "#2a2d33",
@@ -696,11 +696,11 @@
       "want": "cook",
       "holds": 1.7,
       "colors": [
+        "#d8d2c4",
         "#c8452f",
         "#e0a32e",
         "#2f8f86",
         "#3d5fa8",
-        "#d8d2c4",
         "#2a2d33",
         "#8a3d7c",
         "#5f8a3c"
@@ -740,7 +740,7 @@
       "on": "floor",
       "line": "Hot water. Say it slowly.",
       "want": "wash",
-      "colors": ["#d5dcdd", "#2a2f38", "#2f6f73"],
+      "colors": ["#a7b2b4", "#2a2f38", "#2f6f73"],
       "glow": ["#bfeaff", "#ffb566"],
       "uses": ["shower"],
       "light": {
@@ -759,10 +759,10 @@
       "line": "In your home. Because you can. It still wants your money.",
       "want": "cook",
       "colors": [
+        "#3d5fa8",
         "#c8452f",
         "#e0a32e",
         "#2f8f86",
-        "#3d5fa8",
         "#d8d2c4",
         "#2a2d33",
         "#8a3d7c",
@@ -785,7 +785,7 @@
       "on": "ceiling",
       "line": "The landlord called it 'industrial'.",
       "want": "light",
-      "glow": ["#ffb566", "#fff0d8", "#ff7a4a", "#ff3d7f", "#35e0ff", "#8a5cff"],
+      "glow": ["#ffcb94", "#fff0d8", "#ff7a4a", "#ff3d7f", "#35e0ff", "#8a5cff"],
       "colors": ["#1b1d22"],
       "light": {
         "at": [0, 0, 2.02],
@@ -803,10 +803,10 @@
       "line": "A moon you can turn off.",
       "want": "light",
       "colors": ["#efe6d2", "#c8452f"],
-      "glow": ["#ffb566", "#fff0d8", "#ff7a4a", "#ff3d7f", "#35e0ff", "#8a5cff"],
+      "glow": ["#ffcb94", "#fff0d8", "#ff7a4a", "#ff3d7f", "#35e0ff", "#8a5cff"],
       "light": {
         "at": [0, 0, 1.95],
-        "power": 1.15,
+        "power": 1.05,
         "reach": 6
       }
     },
@@ -820,8 +820,8 @@
       "line": "Out of a workshop. Makes any table look like a deal.",
       "want": "light",
       "colors": [
-        "#c8452f",
         "#e0a32e",
+        "#c8452f",
         "#2f8f86",
         "#3d5fa8",
         "#d8d2c4",
@@ -829,7 +829,7 @@
         "#8a3d7c",
         "#5f8a3c"
       ],
-      "glow": ["#ffb566", "#fff0d8", "#ff7a4a", "#ff3d7f", "#35e0ff", "#8a5cff"],
+      "glow": ["#ffcb94", "#fff0d8", "#ff7a4a", "#ff3d7f", "#35e0ff", "#8a5cff"],
       "light": {
         "at": [0, 0, 1.72],
         "power": 1.25,
@@ -844,10 +844,10 @@
       "price": 50,
       "size": [0.5, 0.5, 1.6],
       "on": "floor",
-      "line": "The big light stays off. This is civilisation.",
+      "line": "The big light stays off. This is civilization.",
       "want": "light",
       "colors": ["#efe6d2", "#7c2b36", "#2f6f73", "#23272f"],
-      "glow": ["#ffb566", "#fff0d8", "#ff7a4a", "#ff3d7f", "#35e0ff", "#8a5cff"],
+      "glow": ["#ffcb94", "#fff0d8", "#ff7a4a", "#ff3d7f", "#35e0ff", "#8a5cff"],
       "light": {
         "at": [0, 0, 1.45],
         "power": 1.1,
@@ -864,16 +864,16 @@
       "line": "Bends to look at whatever you're doing. Judges you.",
       "want": "light",
       "colors": [
+        "#2f8f86",
         "#c8452f",
         "#e0a32e",
-        "#2f8f86",
         "#3d5fa8",
         "#d8d2c4",
         "#2a2d33",
         "#8a3d7c",
         "#5f8a3c"
       ],
-      "glow": ["#ffb566", "#fff0d8", "#ff7a4a", "#ff3d7f", "#35e0ff", "#8a5cff"],
+      "glow": ["#ffcb94", "#fff0d8", "#ff7a4a", "#ff3d7f", "#35e0ff", "#8a5cff"],
       "light": {
         "at": [0, -0.1, 0.36],
         "power": 0.5,
@@ -922,10 +922,10 @@
       "price": 20,
       "size": [2, 0.1, 0.35],
       "on": "wall",
-      "line": "Out of a skip, untangled over one long night.",
+      "line": "Out of a dumpster, untangled over one long night.",
       "want": "light",
       "colors": ["#1b1d22"],
-      "glow": ["#ffb566", "#fff0d8", "#ff7a4a", "#ff3d7f", "#35e0ff", "#8a5cff"],
+      "glow": ["#ffcb94", "#fff0d8", "#ff7a4a", "#ff3d7f", "#35e0ff", "#8a5cff"],
       "z": 1.9,
       "light": {
         "at": [0, -0.15, 0],
@@ -1024,7 +1024,7 @@
       "price": 50,
       "size": [0.75, 0.5, 0.6],
       "on": "top",
-      "line": "Four hundred channels. Three aren't adverts.",
+      "line": "Four hundred channels. Three aren't ads.",
       "want": "fun",
       "colors": ["#2a2d33", "#6b4528", "#d8d2c4"],
       "glow": ["#7fd8ff"],
@@ -1061,7 +1061,7 @@
       "price": 500,
       "size": [0.5, 0.5, 1.1],
       "on": "floor",
-      "line": "Three chords. Two if the neighbours are in.",
+      "line": "Three chords. Two if the neighbors are in.",
       "want": "fun",
       "colors": [
         "#c8452f",
@@ -1110,12 +1110,12 @@
       "line": "Your initials are still third. You know who's second.",
       "want": "fun",
       "colors": [
+        "#2a2d33",
         "#c8452f",
         "#e0a32e",
         "#2f8f86",
         "#3d5fa8",
         "#d8d2c4",
-        "#2a2d33",
         "#8a3d7c",
         "#5f8a3c"
       ],
@@ -1173,9 +1173,9 @@
       "line": "Hides the stain. You know the one.",
       "want": "soft",
       "colors": [
+        "#3a4668",
         "#7c2b36",
         "#2f6f73",
-        "#3a4668",
         "#8a6a3c",
         "#5a5f66",
         "#7d4f86",
@@ -1185,7 +1185,7 @@
     },
     {
       "id": "rug_persian",
-      "name": "Old carpet",
+      "name": "Persian rug",
       "cat": "decor",
       "price": 500,
       "size": [2.5, 1.75, 0.02],
@@ -1204,10 +1204,10 @@
       "line": "A target, if you squint.",
       "want": "soft",
       "colors": [
+        "#8a6a3c",
         "#7c2b36",
         "#2f6f73",
         "#3a4668",
-        "#8a6a3c",
         "#5a5f66",
         "#7d4f86",
         "#c9b9a0",
@@ -1246,13 +1246,13 @@
       "line": "He's behind you.",
       "want": "art",
       "colors": [
+        "#8a3d7c",
         "#c8452f",
         "#e0a32e",
         "#2f8f86",
         "#3d5fa8",
         "#d8d2c4",
         "#2a2d33",
-        "#8a3d7c",
         "#5f8a3c"
       ],
       "z": 1.5,
@@ -1268,10 +1268,10 @@
       "line": "Half these stops are craters now.",
       "want": "art",
       "colors": [
+        "#3d5fa8",
         "#c8452f",
         "#e0a32e",
         "#2f8f86",
-        "#3d5fa8",
         "#d8d2c4",
         "#2a2d33",
         "#8a3d7c",
@@ -1290,11 +1290,11 @@
       "line": "Work hard. Somebody has added a word.",
       "want": "art",
       "colors": [
+        "#d8d2c4",
         "#c8452f",
         "#e0a32e",
         "#2f8f86",
         "#3d5fa8",
-        "#d8d2c4",
         "#2a2d33",
         "#8a3d7c",
         "#5f8a3c"
@@ -1322,17 +1322,17 @@
       "price": 20,
       "size": [1.5, 0.05, 1],
       "on": "wall",
-      "line": "Of a place that's a car park now.",
+      "line": "Of a place that's a parking lot now.",
       "want": "art",
       "colors": [
+        "#5f8a3c",
         "#c8452f",
         "#e0a32e",
         "#2f8f86",
         "#3d5fa8",
         "#d8d2c4",
         "#2a2d33",
-        "#8a3d7c",
-        "#5f8a3c"
+        "#8a3d7c"
       ],
       "z": 1.55,
       "picture": 5
@@ -1372,11 +1372,11 @@
       "line": "Four minutes slow. So are the trains.",
       "want": "art",
       "colors": [
+        "#d8d2c4",
         "#c8452f",
         "#e0a32e",
         "#2f8f86",
         "#3d5fa8",
-        "#d8d2c4",
         "#2a2d33",
         "#8a3d7c",
         "#5f8a3c"
@@ -1385,7 +1385,7 @@
     },
     {
       "id": "plant_small",
-      "name": "Pot plant",
+      "name": "Potted plant",
       "cat": "decor",
       "price": 20,
       "size": [0.25, 0.25, 0.4],
@@ -1428,8 +1428,8 @@
       "on": "top",
       "line": "Three you've read and four you'll say you have.",
       "colors": [
-        "#7c2b36",
         "#2f6f73",
+        "#7c2b36",
         "#3a4668",
         "#8a6a3c",
         "#5a5f66",
@@ -1446,7 +1446,7 @@
       "price": 10,
       "size": [0.5, 0.25, 0.32],
       "on": "top",
-      "line": "Not rubbish. A display.",
+      "line": "Not trash. A display.",
       "colors": ["#3f6a3a", "#6b4528", "#2f5a68"]
     },
     {
