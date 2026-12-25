@@ -2,7 +2,8 @@
 
 - claude/quirky-thompson-6irlym from main add8961, after #556 merged. The last of the owner's four steps.
 - Built: [what you carry](skirmish.md#what-you-carry). One Items button, three blades that are in nobody's
-  hand, twenty implants and bits of gear that just work, and dark places. Nothing migrated, no paid call.
+  hand, twenty implants and bits of gear that just work, dark places, and a line in the shop and at the
+  ripperdoc on what something does in a fight. Nothing migrated, no paid call.
 - Checked: the suite, types, lint, build, the test fight in Chromium, simulated fights with most of them,
   and one in a local copy of the game with a SCRIPTED Game Master.
 - NOT checked: a live Game Master, the hosted site, a real graphics card or phone.
