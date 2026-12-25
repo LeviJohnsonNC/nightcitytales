@@ -42,7 +42,9 @@ function noticedBy(
   playerName: string,
 ): { reports: ObservationReport[]; armed: boolean } {
   const factionId = whoseAre(fight);
-  const armed = settlementAttackCounts(events).shots > 0 || result.dead.length > 0;
+  // Shooting up the furniture is as loud as shooting at people.
+  const { shots, cover } = settlementAttackCounts(events);
+  const armed = shots + cover > 0 || result.dead.length > 0;
   if (!armed && !factionId) return { reports: [], armed };
   const counts = new Map<Observation, number>([["killed", result.dead.length]]);
   for (const { observation, count } of readSettlement({ events, playerName }))

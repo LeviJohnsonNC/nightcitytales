@@ -257,7 +257,7 @@ export type SkirmishEvent =
   /** And burns out on these. */
   | { type: "embers"; tiles: Tile[] }
   | { type: "alight"; id: string }
-  | { type: "burn"; id: string; damage: number; hp: number }
+  | { type: "burn"; id: string; by: string; damage: number; hp: number }
   | { type: "douse"; id: string }
   | {
       type: "topple";

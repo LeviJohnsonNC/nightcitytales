@@ -130,14 +130,32 @@ describe("what the room does", () => {
 
   it("sets off whatever it reaches", () => {
     const { s, foe } = yard();
-    const all = [...dangersOf(s.arena).values()].filter((d) => d.kind === "blows");
-    const pair = all.find((d) =>
-      all.some((o) => o !== d && metresOf(o.pieces[0]!.tile, d.pieces[0]!.tile) <= 4),
-    );
-    if (!pair) return;
-    const { at } = beside(s, foe, "blows");
-    const said = falloutOf(at, [pair]);
-    expect(said.others.length + said.later.length).toBeGreaterThan(0);
+    const { at, id, danger } = beside(s, foe, "blows");
+    // Another of them, two squares along.
+    const from = danger.pieces[0]!.tile;
+    const to = open(at).find(
+      (t) => metresOf(t, from) === 4 && !Object.values(at.fighters).some((f) => near(f.tile, t)),
+    )!;
+    const { arena } = at;
+    const env = arena.environment!;
+    const piece = arena.cover!.find((c) => c.id === id)!;
+    const prop = env.props.find((p) => p.coverId === id)!;
+    const rect = { ...piece.rect, x: to.col * 2, y: to.row * 2 };
+    const two: Skirmish = {
+      ...at,
+      arena: {
+        ...arena,
+        cover: [...arena.cover!, { ...piece, id: "another", rect }],
+        environment: {
+          ...env,
+          props: [...env.props, { ...prop, coverId: "another", clusterId: "another" }],
+        },
+      },
+    };
+    expect(falloutOf(two, [dangerAt(two, id)!]).others.map((d) => d.id)).toContain("another");
+    const { state, events } = act(two, { kind: "wreck", coverId: id }, seededRng(1));
+    expect(only(events, "boom").map((e) => e.coverId)).toEqual([id, "another"]);
+    expect(dangerAt(state, "another")).toBeNull();
   });
 
   it("gives everybody a turn to get clear of a car, whoever shot it", () => {
@@ -230,9 +248,6 @@ describe("what the room does", () => {
   });
 
   it("does more to metal than to flesh, and leaves flesh unable to see straight", () => {
-    const { s, foe } = yard();
-    const [any] = dangersOf(s.arena).values();
-    expect(any).toBeTruthy();
     const inside = startSkirmish("club", seededRng(3));
     const [one] = standing(inside, "them");
     const { at, id } = beside(inside, one!.id, "sparks");
@@ -247,7 +262,6 @@ describe("what the room does", () => {
     expect(did(chromed)).toBe(did(plain) * SKIRMISH.dangers.sparks.metal);
     expect(plain.state.fighters[one!.id]!.dazed).toBe("blind");
     expect(chromed.state.fighters[one!.id]!.staggered).toBe(true);
-    void foe;
   });
 });
 

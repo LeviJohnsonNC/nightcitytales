@@ -43,6 +43,7 @@ import type {
   Json,
 } from "@/lib/backend";
 
+type Burning = "fires" | "fuses";
 type Stock = { id: string; n: number };
 /** What the player walked in with, by the row it is on. Everything a fight uses up is worked
  * out from this, so writing it down twice is the same as writing it down once. */
@@ -58,7 +59,8 @@ type Pockets = {
 };
 export type SavedFight = {
   v: 1;
-  state: Omit<Skirmish, "arena">;
+  /** One from before anything in a room could burn says nothing about it. */
+  state: Omit<Skirmish, "arena" | Burning> & Partial<Pick<Skirmish, Burning>>;
   /** What has been put on the map since: a car, once somebody drives one in. */
   built: CoverPiece[];
   from: Pockets;
@@ -239,6 +241,8 @@ export function savedFight(live: LiveEncounter): SavedFight | null {
 export function resume(live: LiveEncounter, { state, built }: SavedFight): Skirmish {
   const ground = battlefieldFor(live);
   return {
+    fires: [],
+    fuses: [],
     ...structuredClone(state),
     arena: built.length ? { ...ground, cover: [...(ground.cover ?? []), ...built] } : ground,
   };

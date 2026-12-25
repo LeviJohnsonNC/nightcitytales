@@ -179,7 +179,7 @@ export function burn(turn: Turn, who: Fighter) {
   const by = turn.state.fighters[who.burning!] ?? who;
   const damage = turn.between(D.fire.burn);
   turn.hurt(who, damage, by);
-  turn.say({ type: "burn", id: who.id, damage, hp: who.hp });
+  turn.say({ type: "burn", id: who.id, by: by.id, damage, hp: who.hp });
   turn.settleDown(who, by, { reaction: true });
 }
 /** Somebody else's turn, spent on nothing but that. */

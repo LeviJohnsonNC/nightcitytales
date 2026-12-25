@@ -295,6 +295,63 @@ describe("one of the new fights", () => {
     expect(player.spBody).toBe(4);
   });
 
+  it("writes down what the room did, and whose doing it was", async () => {
+    const fight = await begin();
+    const [one, two] = Object.values(fight.state.fighters).filter((f) => f.side === "them");
+    const { id: coverId } = fight.state.arena.cover![0]!;
+    const [at, from] = [one!.tile, [one!.tile]];
+    const mine = fight.state.fighters["you"]!.name ?? "";
+    await put(
+      fight,
+      (s) => {
+        s.fighters[one!.id]!.hp = 6;
+        s.fighters[two!.id]!.hp = 9;
+        s.fighters["you"]!.hp = 25;
+      },
+      [
+        { type: "wreck", id: "you", coverId, at, gun: "heavy_pistol", broken: null },
+        {
+          ...{ type: "boom", coverId, from, kind: "blows", radius: 4.2, by: "you", cover: [] },
+          hurt: [
+            { id: one!.id, damage: 14, hp: 12 },
+            { id: "you", damage: 10, hp: 30 },
+          ],
+        },
+        { type: "burn", id: one!.id, by: "you", damage: 6, hp: 6 },
+        {
+          ...{ type: "topple", id: two!.id, coverId, pieces: [coverId], dir: at, tiles: from },
+          hurt: [{ id: "you", damage: 5, hp: 25 }],
+        },
+        { type: "burn", id: "you", by: "you", damage: 0, hp: 25 },
+      ] as SkirmishEvent[],
+    );
+    const [boom, own, fire, shelf, burning] = attacks();
+    expect(boom).toMatchObject({ playerAttack: true, damage: 14, hpAfter: 12 });
+    expect(boom!.weapon).toMatch(/^Exploding /);
+    // Caught in it themselves: that was the thing, and not a shot of their own.
+    expect(own).toMatchObject({ playerAttack: false, playerTarget: true, weapon: null });
+    expect(own!.attacker).toMatch(/^The exploding /);
+    expect(fire).toMatchObject({ weapon: "Fire", attackStyle: "melee", hpAfter: 6 });
+    expect(shelf).toMatchObject({ attacker: two!.name, playerTarget: true });
+    expect(shelf!.weapon).toMatch(/^Falling /);
+    expect(burning!.attacker).toBe("The fire");
+    expect(attacks().some((a) => a!.attacker === mine && a!.target === mine)).toBe(false);
+    expect(since("cover_damaged").map((e) => e.data)).toMatchObject([
+      { player_attack: true, cover: coverId, destroyed: false },
+    ]);
+  });
+
+  it("carries on with one saved before anything could burn", async () => {
+    const fight = await begin();
+    const older = structuredClone(fight.saved);
+    delete older.state.fires;
+    delete older.state.fuses;
+    const again = { ...fight, state: resume(fight.live, older) };
+    expect([again.state.fires, again.state.fuses]).toEqual([[], []]);
+    await turn(again, { kind: "end" });
+    expect(again.keeper.status).toBe("kept");
+  });
+
   it("hands the GM who died, who is only down and who ran, and Life carries on", async () => {
     const fight = await begin();
     const id = (name: string) =>
