@@ -352,7 +352,7 @@ function Over({
 function InHand({ stage, seen }: { stage: HomeStage; seen: Seen }) {
   const { tool } = seen;
   if (tool.kind === "hand")
-    return <p className="hm-help">{press} or drag what is already here to change it.</p>;
+    return <p className="hm-help">{press()} or drag what is already here to change it.</p>;
   if (tool.kind === "paint")
     return (
       <div className="hm-inhand">
@@ -421,7 +421,7 @@ function Purse({
           <i style={{ transform: `scaleX(${along})` }} />
         </div>
         {home.mess.length > 0 ? (
-          <p className="hm-wants">There's trash on the floor. {press} it to pick it up.</p>
+          <p className="hm-wants">There's trash on the floor. {press()} it to pick it up.</p>
         ) : standing.missing.length > 0 ? (
           <p className="hm-wants">
             Wants{" "}
