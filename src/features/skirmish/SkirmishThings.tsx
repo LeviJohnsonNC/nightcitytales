@@ -8,9 +8,11 @@ import {
   CarFront,
   Flame,
   Timer,
+  Undo2,
   Zap,
   type LucideIcon,
 } from "lucide-react";
+import { grenadeOf, returnRefusal } from "@/engine/skirmish";
 import { nameOf } from "./skirmishCast";
 import {
   burningDown,
@@ -48,6 +50,26 @@ export function Things({ game }: { game: Controller }) {
             <Timer aria-hidden />
             {now ? "Blows after your turn" : "Blows next turn"}
           </span>
+        </Over>
+      ))}
+      {(state.lobs ?? []).map(({ id, kind }) => (
+        <Over key={id} game={game} id={id}>
+          {returnRefusal(state, id) ? (
+            <span className="sk-tag" data-fuse="now">
+              <Timer aria-hidden />
+              {grenadeOf(kind).name}, after your turn
+            </span>
+          ) : (
+            <button
+              type="button"
+              className="sk-tag"
+              data-fuse="now"
+              onClick={() => void game.act({ kind: "return", lob: id })}
+            >
+              <Undo2 aria-hidden />
+              Throw it back
+            </button>
+          )}
         </Over>
       ))}
       {worthy.map((r) => {

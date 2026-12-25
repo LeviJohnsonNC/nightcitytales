@@ -16,7 +16,16 @@ import type { LiveEncounter } from "@/features/campaign/encounterState";
 import { holdMusic, releaseMusic } from "@/features/music/musicDirector";
 import { CourtyardLayer } from "@/features/play/courtyard/CourtyardLayer";
 import { kitOf } from "./skirmishGear";
-import { gearAction, nearlyGone, roomOf, sameTile, throwAt, wouldDo } from "./skirmishModel";
+import {
+  gearAction,
+  inLoad,
+  nearlyGone,
+  roomOf,
+  sameTile,
+  throwAt,
+  underfoot,
+  wouldDo,
+} from "./skirmishModel";
 import { keyOf, SkirmishHud, TargetCard } from "./SkirmishHud";
 import { Mark } from "./SkirmishMark";
 import { DieChip, Plates } from "./SkirmishPlates";
@@ -289,6 +298,8 @@ function Board({
   const { director, busy, at, look, act, point, engage, setMode, state, refuse } = game;
   const { using, go, shoot, workIt } = game;
   const placing = at.mode === "throw" || using?.needs === "square";
+  /** There is a card up about somebody or something, and the pointer is on its way to it. */
+  const picking = at.mode === "aim" || at.mode === "thing" || at.mode === "load";
   const board = useRef<HTMLDivElement>(null);
   const press = useRef<{ id: number; from: Point; last: Point; moved: boolean } | null>(null);
   const fingers = useRef(new Map<number, Point>());
@@ -312,7 +323,7 @@ function Board({
   const hover = (p: Point, e: React.PointerEvent) => {
     const person = under(p, e, 14);
     const tile = director.tileAt(p);
-    if (at.mode === "aim" || at.mode === "thing" || using?.needs === "person") return;
+    if (picking || using?.needs === "person") return;
     if (placing) return point({ tile, person: null });
     const thing = person ? null : thingAt(p, e);
     point({ person, thing, tile: person || thing ? null : tile });
@@ -337,7 +348,7 @@ function Board({
     }
     const thing = thingAt(p, e);
     if (thing) return workIt(thing);
-    if (at.mode === "aim" || at.mode === "thing") return setMode("move");
+    if (picking) return setMode("move");
     const tile = director.tileAt(p);
     if (!tile) return;
     // A finger cannot hover, so the first tap shows and the second goes.
@@ -410,7 +421,7 @@ function Board({
       }}
       onPointerLeave={(e) => {
         if (press.current || e.pointerType !== "mouse") return;
-        if (at.mode === "aim" || at.mode === "thing") return;
+        if (picking) return;
         point(
           using?.needs === "person" ? { tile: null } : { tile: null, person: null, thing: null },
         );
@@ -452,7 +463,7 @@ function useKeys(game: Controller, live: boolean) {
     const down = (e: KeyboardEvent) => {
       const { busy, at, state, act, aimAt, nextTarget, setMode, point, director, look } =
         latest.current;
-      const { using, pick, go, nextWay, shoot, nextThing, workIt } = latest.current;
+      const { using, pick, go, nextWay, shoot, nextThing, workIt, reload } = latest.current;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (busy) {
         if (e.key === " ") {
@@ -497,7 +508,11 @@ function useKeys(game: Controller, live: boolean) {
         p: () => youIn(state).burning && void act({ kind: "douse" }),
         "2": () => void act({ kind: "watch" }),
         "3": () => void act({ kind: "hunker" }),
-        "4": () => void act({ kind: "reload" }),
+        "4": () => reload(),
+        t: () => {
+          const lob = underfoot(state);
+          if (lob) void act({ kind: "return", lob: lob.id });
+        },
         "5": () => inBag(state.grenades) > 0 && setMode(at.mode === "throw" ? "move" : "throw"),
         ...Object.fromEntries(
           kitOf(state).map((id) => [keyOf(id, state.fitted), () => pick(id)] as const),
@@ -510,7 +525,9 @@ function useKeys(game: Controller, live: boolean) {
         escape: () => aimAt(null),
         backspace: () => void act({ kind: "end" }),
         enter: () => {
+          const round = at.mode === "load" ? inLoad(state, at) : null;
           if (using) go();
+          else if (round) void act({ kind: "reload", with: round });
           else if (at.mode === "aim" && at.person) shoot(at.person);
           else if (at.thing) workIt(at.thing);
           else if (at.mode === "throw" && at.tile) void act(throwAt(state, at, at.tile));

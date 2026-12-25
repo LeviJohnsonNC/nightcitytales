@@ -219,6 +219,24 @@
       }
     }
   },
+  "shelf": {
+    "note": "What there is to try in a test fight that nobody in it owns.",
+    "guns": [
+      "shotgun",
+      "assault_rifle",
+      "sniper_rifle",
+      "crossbow",
+      "hurricane",
+      "malorian",
+      "helix",
+      "railgun",
+      "flamethrower",
+      "dartgun",
+      "microwaver",
+      "shrieker",
+      "air_pistol"
+    ]
+  },
   "guns": {
     "note": "`stream`: it never misses, and it is not one person it hits but everybody within so many metres down a widening line, whatever they are behind. `rails`: neither armor, nor cover, nor a shield does anything about it, and it goes through to whoever is behind them for `through` of the damage; a wall still stops it. `fast`: there is no such thing as a second shot with it. `slow`: a reload is the whole turn. `does`: it does no damage, and this instead; `fry` stops a machine or chrome and jams anybody else's gun, `scream` deafens everybody round whoever it hits and takes their next turn off them, `acid` eats armor. `takes`: what goes in it, when that is not what goes in most of them.",
     "heavy_pistol": {
@@ -1445,7 +1463,7 @@
       "guard": "shield",
       "cop": "shield",
       "scavver": "burner",
-      "knifer": "burner"
+      "chromer": "burner"
     },
     "rounds": {
       "basic_ammo": "basic",

@@ -7,9 +7,11 @@ import {
   CHARACTERS,
   gunOf,
   roleMoveOf,
+  SHELF,
   standing,
   youIn,
   type CharacterId,
+  type GunId,
   type SetupId,
   type Skirmish,
 } from "@/engine/skirmish";
@@ -71,17 +73,23 @@ function Carries({
 export function Brief({
   who,
   setup,
+  shelf,
+  onShelf,
   onWho,
   onPlace,
   onBegin,
 }: {
   who: CharacterId;
   setup: SetupId;
+  /** Something they do not own, to see what it is like. */
+  shelf: GunId | null;
+  onShelf: (gun: GunId | null) => void;
   onWho: (who: CharacterId) => void;
   onPlace: (setup: SetupId) => void;
   onBegin: (setup: SetupId) => void;
 }) {
-  const { guns, chrome, hp } = characterOf(who);
+  const { guns: own, chrome, hp } = characterOf(who);
+  const guns = shelf ? [shelf, ...own.filter((g) => g !== shelf)].slice(0, 2) : own;
   const here = floorOf(setup);
   return (
     <div className="sk-memo-wrap">
@@ -151,6 +159,25 @@ export function Brief({
             </label>
           ))}
         </fieldset>
+        <label className="sk-shelf">
+          <span>Try something else</span>
+          <select
+            value={shelf ?? ""}
+            onChange={(e) => onShelf(SHELF.find((g) => g === e.target.value) ?? null)}
+          >
+            <option value="">Your own guns</option>
+            {SHELF.map((id) => (
+              <option key={id} value={id}>
+                {gunOf(id).name}
+              </option>
+            ))}
+          </select>
+          <small>
+            {shelf
+              ? "With two loads of every round that fits it, and one of every grenade."
+              : "Any gun in the city, with every round that fits it and one of every grenade."}
+          </small>
+        </label>
         <div className="sk-memo-go">
           {fightsAt(here).map((id, i) => (
             <button

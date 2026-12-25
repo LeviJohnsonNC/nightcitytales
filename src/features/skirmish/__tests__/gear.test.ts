@@ -39,6 +39,7 @@ const nowhere: Pointing = {
   how: null,
   rig: null,
   what: null,
+  round: null,
 };
 
 describe("who the player can be", () => {

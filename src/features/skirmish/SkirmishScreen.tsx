@@ -5,8 +5,10 @@ import { seededRng } from "@/engine";
 import {
   CHARACTERS,
   SETUPS,
+  SHELF,
   startSkirmish,
   type CharacterId,
+  type GunId,
   type SetupId,
 } from "@/engine/skirmish";
 import { keep, remembered, SkirmishFight, useFightSound } from "./SkirmishFight";
@@ -26,6 +28,10 @@ const somewhere = (): SetupId => {
   const id = new URLSearchParams(location.search).get("fight") ?? remembered("skirmish-fight");
   return SETUPS.find((s) => s === id) ?? "club";
 };
+const something = (): GunId | null => {
+  const id = new URLSearchParams(location.search).get("gun");
+  return SHELF.find((g) => g === id) ?? null;
+};
 const fresh = () => asked() ?? 1 + Math.floor(Math.random() * 1e6);
 
 export function SkirmishScreen() {
@@ -36,6 +42,7 @@ export function SkirmishScreen() {
   }));
   const [started, setStarted] = useState(false);
   const [who, setWho] = useState(somebody);
+  const [shelf, setShelf] = useState(something);
   const { sound, button } = useFightSound();
   /** The same person, somewhere else: the room behind the paperwork is the one picked. */
   const place = (setup: SetupId) => setGame((was) => ({ setup, seed: fresh(), key: was.key + 1 }));
@@ -57,10 +64,10 @@ export function SkirmishScreen() {
       <h1 className="sr-only">Test fight</h1>
       <SkirmishFight
         key={game.key}
-        as={who}
+        as={`${who} ${shelf}`}
         open={() => {
           const rng = seededRng(game.seed);
-          return { state: startSkirmish(game.setup, rng, who), rng };
+          return { state: startSkirmish(game.setup, rng, who, shelf), rng };
         }}
         sound={sound}
         started={started}
@@ -72,6 +79,8 @@ export function SkirmishScreen() {
         <Brief
           who={who}
           setup={game.setup}
+          shelf={shelf}
+          onShelf={setShelf}
           onPlace={place}
           onWho={(id) => {
             setWho(id);

@@ -110,6 +110,7 @@ export function yardFloor(): SkirmishFloor {
     posts: postsOf(MAP, {
       sniper: "s",
       heavy: "g",
+      burner: "g",
       flanker: "f",
       rusher: "r",
       medic: "h",

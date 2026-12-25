@@ -38,7 +38,16 @@ type Puff = Spot & {
   turn: number;
   spin: number;
 };
-type Line = { a: Spot; b: Spot; age: number; life: number; width: number; color: number };
+type Line = {
+  a: Spot;
+  b: Spot;
+  age: number;
+  life: number;
+  width: number;
+  color: number;
+  /** All of it at once, end to end, and then none of it. */
+  bolt?: true;
+};
 type Star = { at: () => Spot; way: Spot; big: number; age: number; life: number; turn: number };
 type Glow = Spot & {
   r: number;
@@ -119,6 +128,8 @@ export const COLORS = {
   smoke: 0x9aa0ad,
   soot: 0x2b2528,
 } as const;
+/** What comes out of a nozzle: there is so much of it that any whiter is only white. */
+const JET = [0xffb452, 0xff7a18, 0xf24a08, 0xb02808, 0x401008] as const;
 const FLAME = [0xfff6d8, 0xffc24a, 0xff7a1c, 0xc83410, 0x5a1a10] as const;
 /** What hangs in the air: its color, how much of it there is over each square, and how hard it
  * is to see through. Smoke is there to be hidden in. */
@@ -335,6 +346,10 @@ export class Effects {
   /** One round, drawn as the streak it leaves. */
   tracer(a: Spot, b: Spot, color: number, life: number, width = 0.05) {
     this.lines.push({ a, b, age: 0, life, width, color });
+  }
+  /** The same, but it is already there. */
+  bolt(a: Spot, b: Spot, color: number, life: number, width = 0.05) {
+    this.lines.push({ a, b, age: 0, life, width, color, bolt: true });
   }
   /** Out of the far side of them, the way it was going. */
   blood(at: Spot, toward: Point, much: number) {
@@ -900,12 +915,12 @@ export class Effects {
     for (const j of this.jets) {
       j.next -= ms;
       if (j.next > 0) continue;
-      j.next = 11;
+      j.next = 13;
       const at = j.from();
       const [dx, dy] = unit(at, j.to);
       const long = Math.hypot(j.to.x - at.x, j.to.y - at.y);
       for (let i = 0; i < 3; i++) {
-        const life = 420 + this.random() * 240;
+        const life = 400 + this.random() * 260;
         // What it slows down by on the way is made up for at the start.
         const speed = (long * 4.2 * (0.72 + this.random() * 0.42)) / (1 - Math.exp(-0.0042 * life));
         const side = this.spread(j.wide * 3.4);
@@ -915,10 +930,10 @@ export class Effects {
           vy: dy * speed + dx * side,
           vz: ((j.to.z - at.z) * 1000) / life + this.spread(1.1),
           life,
-          from: 0.1,
-          to: 0.42 + j.wide * (0.42 + this.random() * 0.4),
-          colors: FLAME,
-          alpha: 0.72,
+          from: 0.07,
+          to: 0.34 + j.wide * (0.34 + this.random() * 0.36),
+          colors: JET,
+          alpha: 0.44,
           hot: true,
           spin: this.spread(260),
         });
@@ -1196,6 +1211,18 @@ export class Effects {
       const t = l.age / l.life;
       const a = this.at(l.a),
         b = this.at(l.b);
+      if (l.bolt) {
+        const thin = (1 - t) ** 1.4;
+        for (const [w, alpha] of [
+          [4.5, 0.12],
+          [2.2, 0.3],
+          [1, 1],
+        ] as const)
+          bright
+            .lineStyle(l.width * w * thin * m, l.color, alpha * (1 - t * 0.6))
+            .lineBetween(a.x, a.y, b.x, b.y);
+        continue;
+      }
       // The tail burns off first, so it reads as going somewhere.
       const tail = Math.min(1, t * 1.25);
       const head = Math.min(1, l.life > 100 ? t * 1.6 + 0.12 : 1);

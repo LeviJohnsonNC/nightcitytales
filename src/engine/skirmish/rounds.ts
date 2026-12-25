@@ -9,7 +9,14 @@ import { youIn } from "./who";
 export const inGun = (f: Pick<Fighter, "gun" | "guns" | "holds">, i = f.gun): RoundId =>
   f.holds?.[i] ?? takesOf(f.guns[i]!)[0]!;
 
-/** What an ordinary hit does to somebody before armor, and how much their armor counts. */
+/** What an ordinary hit does before anybody's armor. Nothing at all, for some of them. */
+export function dealt(gun: GunId, round: RoundId): readonly [number, number] {
+  const { damage, does, rails, stream } = gunOf(gun);
+  if (does) return [0, 0];
+  const { times = 1 } = roundOf(round);
+  return rails || stream ? damage : [Math.round(damage[0] * times), Math.round(damage[1] * times)];
+}
+/** The same to somebody in particular, and how much their armor counts. */
 export function bite(
   gun: GunId,
   round: RoundId,
@@ -21,11 +28,8 @@ export function bite(
   if (does) return { range: [0, 0], armor: 0 };
   if (rails) return { range: damage, armor: 0 };
   if (stream) return { range: damage, armor: target.armor };
-  const { times = 1, armor = 1, pierces } = roundOf(round);
-  return {
-    range: [Math.round(damage[0] * times), Math.round(damage[1] * times)],
-    armor: pierces ? 0 : target.armor * armor,
-  };
+  const { armor = 1, pierces } = roundOf(round);
+  return { range: dealt(gun, round), armor: pierces ? 0 : target.armor * armor };
 }
 /** Whether that would do anything at all to them, and why not when it would not. */
 export function wastedOn(gun: GunId, round: RoundId, target: Fighter): string | null {

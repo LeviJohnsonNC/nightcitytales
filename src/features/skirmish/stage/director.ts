@@ -309,6 +309,11 @@ export class Director implements Stage {
     return [on(w, 0), on(w, h), on(w, h, up), on(0, h, up), on(0, 0, up), on(0, 0)];
   }
   boxOfThing(id: string) {
+    const lying = this.told.lobs?.find((l) => l.id === id);
+    if (lying) {
+      const [p, r] = [this.camera.toScreen(centreOf(lying.at), 0.5), 0];
+      return { ...p, width: r, height: r };
+    }
     const hull = this.hullOf(id);
     if (!hull) return null;
     const [xs, ys] = [hull.map((p) => p.x), hull.map((p) => p.y)];
@@ -1533,7 +1538,8 @@ export class Director implements Stage {
     this.sound.play("reload", this.pan(id));
     body.play(RELOAD[holdIt(body.kind) === "pistol" ? "pistol" : "long"]);
     yield 640;
-    this.tell((f) => (f[id]!.loaded = after.fighters[id]!.loaded));
+    const { loaded, holds } = after.fighters[id]!;
+    this.tell((f) => Object.assign(f[id]!, { loaded, holds }), { spare: after.spare });
     this.sound.play("cock", this.pan(id));
     yield 240;
   }

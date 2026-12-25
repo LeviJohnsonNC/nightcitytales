@@ -22,12 +22,14 @@ import {
   bladeOf,
   characterOf,
   chromeOf,
+  GRENADES,
   grenadeOf,
   gunOf,
   plainWay,
   roleMoveOf,
   roleOf,
   roundOf,
+  ROUNDS,
   setupOf,
   SKIRMISH,
   specOf,
@@ -57,6 +59,7 @@ import type {
 } from "./types";
 import { flies, reachOf, standing, youIn } from "./who";
 
+export const TOO_FAR = "Too far for this.";
 const NOTHING: Tally = {
   fired: 0,
   hits: 0,
@@ -107,13 +110,18 @@ function opened(
   };
 }
 
-/** One of the test fights. */
+/** One of the test fights. With something off the shelf it comes with a magazine of everything
+ * that goes in it, something in the eye to steer the clever ones, and one of every grenade. */
 export function startSkirmish(
   setup: SetupId = "club",
   rng: RNG = defaultRng,
   who: CharacterId = "solo",
+  shelf: GunId | null = null,
 ): Skirmish {
-  const spec = characterOf(who);
+  const own = characterOf(who);
+  const spec = shelf
+    ? { ...own, guns: [shelf, ...own.guns.filter((g) => g !== shelf)].slice(0, 2) }
+    : own;
   const floor = FLOORS[setupOf(setup).floor]();
   const you: Fighter = {
     ...fresh("you", "you", "you", floor.start, spec),
@@ -136,7 +144,18 @@ export function startSkirmish(
     setup,
     who,
     fitted: [spec.chrome],
-    grenades: { frag: SKIRMISH.grenade.carried },
+    grenades: shelf
+      ? Object.fromEntries(GRENADES.flatMap((id) => (id === "tank" ? [] : [[id, 1]])))
+      : { frag: SKIRMISH.grenade.carried },
+    ...(shelf && {
+      scope: true as const,
+      spare: {
+        rounds: Object.fromEntries(
+          ROUNDS.map((id) => [id, gunOf(shelf).magazine * (id === "basic" ? 9 : 2)]),
+        ),
+        per: spec.guns.map(() => 1),
+      },
+    }),
     people: [you, ...foes],
     door: floor.door,
     street: floor.start,
@@ -354,7 +373,7 @@ export function refusal(state: Skirmish, action: SkirmishAction): string | null 
       const wasted = wastedOn(gun, inGun(you), target);
       if (wasted) return wasted;
       if (shotOdds(state, you, target, { how })) return null;
-      if (!hitsAt(gun, you.tile, target.tile)) return "Too far for this.";
+      if (!hitsAt(gun, you.tile, target.tile)) return TOO_FAR;
       if (how === "tank") return "Get round behind them for that.";
       if (!behindShield(target, you.tile) || !shotOdds(state, you, target, { how: "leg" }))
         return "No line to them from here.";

@@ -18,6 +18,7 @@ const DOES: Partial<Record<Fighter["role"], string>> = {
   enforcer: "Rifle. Keeps your head down.",
   pro: "A professional. Goes round your cover, and hits hard.",
   shield: CAST.aegis.does,
+  burner: CAST.kiln.does,
   sniper: "Sniper. First a red line, then the shot.",
 };
 const MANNERS: Partial<Record<ReturnType<typeof mannerOf>, Manner>> = {
@@ -26,6 +27,7 @@ const MANNERS: Partial<Record<ReturnType<typeof mannerOf>, Manner>> = {
   gunner: "heavy",
   sniper: "ghost",
   shield: "shield",
+  burner: "heavy",
   guard: "suit",
   cop: "heavy",
   pro: "ghost",
@@ -59,6 +61,7 @@ export function lifeCast(
       does: actor.side === "friendly" ? "On your side." : (DOES[role] ?? ""),
       manner: MANNERS[mannerOf(role)] ?? "runner",
       ...(role === "shield" && { carries: "held-shield" as const }),
+      ...(role === "burner" && { carries: "held-tank" as const }),
     };
   };
 }

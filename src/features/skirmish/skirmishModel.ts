@@ -11,7 +11,9 @@ import {
 import {
   aboutToGo,
   behindShield,
+  behindThem,
   bite,
+  choices,
   inGun,
   spotting,
   bladeOf,
@@ -25,21 +27,27 @@ import {
   grenadeOf,
   gunOf,
   metresOf,
+  lobArea,
   moveCost,
+  nextRound,
   plans,
   plansFrom,
   reachOf,
   refusal,
+  returnRefusal,
   ridePath,
+  roundOf,
   shieldsAt,
   shotOdds,
   sightLine,
   SKIRMISH,
   soak,
+  sprayOf,
   strikeOdds,
   damageRange,
   thrown,
   standing,
+  TOO_FAR,
   wayOf,
   waysAt,
   waysOf,
@@ -50,6 +58,7 @@ import {
   type Odds,
   type Plan,
   type RoleWay,
+  type RoundId,
   type Skirmish,
   type SkirmishAction,
   type Way,
@@ -79,7 +88,7 @@ export const roomOf = (arena: Arena, cover: CoverDamage): LiveEncounter =>
   }) as unknown as LiveEncounter;
 
 /** What the pointer is for: walking, a gun, a grenade, or something only this one has. */
-export type Mode = "move" | "aim" | "throw" | "thing" | GearId;
+export type Mode = "move" | "aim" | "throw" | "thing" | "load" | GearId;
 export type Pointing = {
   mode: Mode;
   /** Where on them a shot is meant to go, or which of the things a Role can do. */
@@ -94,7 +103,23 @@ export type Pointing = {
   rig: RigWay | null;
   /** Which of their grenades. */
   what: GrenadeId | null;
+  /** Which of their rounds. */
+  round: RoundId | null;
 };
+/** Every kind there is to put in what they have out, and why not where not. */
+export const loads = (state: Skirmish) =>
+  choices(state).map((c) => ({ ...c, why: refusal(state, { kind: "reload", with: c.id }) }));
+/** The one a reload would be of. */
+export function inLoad(state: Skirmish, at: Pick<Pointing, "round">): RoundId | null {
+  const can = loads(state).filter((c) => !c.why);
+  const usual = nextRound(state);
+  return (
+    (can.find((c) => c.id === at.round) ?? can.find((c) => c.id === usual) ?? can[0])?.id ?? null
+  );
+}
+/** One of theirs, near enough to do something about. */
+export const underfoot = (state: Skirmish) =>
+  state.lobs?.find((l) => !returnRefusal(state, l.id)) ?? null;
 /** The one a throw would be of. */
 export const inThrow = (state: Skirmish, at: Pick<Pointing, "what">): GrenadeId =>
   (at.what && state.grenades[at.what] ? at.what : thrown(state)) ?? "frag";
@@ -111,7 +136,21 @@ export type Shot = {
   damage: readonly [number, number];
   /** What it would do on a good one, for the bar over their head. */
   kills: boolean;
+  /** What it does to them instead of hurting them. */
+  instead: string | null;
+  /** Everybody else who would have some of it. */
+  also: string[];
 };
+/** What the ones that do not hurt anybody do, in a word or two. */
+function insteadOf(state: Skirmish, foe: Fighter, how: Way): string {
+  const you = youIn(state);
+  const { does } = gunOf(gunIn(you)!);
+  if (how === "tank") return "Blows up";
+  if (does === "acid") return "Eats armor";
+  if (does === "scream") return "Deafens";
+  if (does === "fry") return "Jams it";
+  return foe.hp <= foe.hpMax * (roundOf(inGun(you)).sleeps ?? 0) ? "Sleeps" : "Reels";
+}
 
 /** The way a gun is fired when nobody has said otherwise. */
 export const usualWay = (state: Skirmish): Way => {
@@ -157,6 +196,12 @@ export function shotAt(state: Skirmish, foe: Fighter, how: Way): Shot | null {
     rounds,
     damage,
     kills: how === "tank" || damage[0] >= foe.hp,
+    instead: none ? insteadOf(state, foe, how) : null,
+    also: gun.stream
+      ? sprayOf(state, you.tile, foe.tile, id).people.filter((p) => p !== foe.id && p !== "you")
+      : gun.rails
+        ? behindThem(state, you, foe).map((f) => f.id)
+        : [],
   };
 }
 /** Everybody standing, and the chance of hitting each from here with what is in hand. */
@@ -179,6 +224,17 @@ export const nearlyGone = (state: Skirmish): Fighter | null =>
   standing(state, "them").find((f) => !refusal(state, { kind: "takedown", targetId: f.id })) ??
   null;
 
+/** Who else, in a few words, for a shot that does not stop at one of them. */
+export function alsoIn(state: Skirmish, ids: readonly string[] = []): string {
+  const them = ids.filter((id) => state.fighters[id]!.side === "them").length;
+  const others = ids.length - them;
+  return [
+    them ? `${them} more of them` : "",
+    others ? `${others} who ${others > 1 ? "aren’t" : "isn’t"} fighting you` : "",
+  ]
+    .filter(Boolean)
+    .join(" and ");
+}
 /** What clicking on somebody would do, and what would come of it. */
 export type Offer = {
   id: string;
@@ -186,6 +242,8 @@ export type Offer = {
   odds: Odds | null;
   damage: readonly [number, number];
   why: string | null;
+  instead?: string | null;
+  also?: string[];
 };
 export function offerOn(state: Skirmish, id: string, as: Way = usualWay(state)): Offer | null {
   const foe = standing(state, "them").find((f) => f.id === id);
@@ -202,11 +260,13 @@ export function offerOn(state: Skirmish, id: string, as: Way = usualWay(state)):
     return { id, does: why ? null : "strike", odds, damage, why };
   }
   const ground = groundOf(state.arena, state.cover);
+  const told = refusal(state, { kind: "shoot", targetId: id, how });
   const why =
-    !odds && !shielded(state, foe)
+    !odds && told !== TOO_FAR && !shielded(state, foe)
       ? thingAt(state, inTheWay(ground, you.tile, shot.foe.tile))
-      : refusal(state, { kind: "shoot", targetId: id, how });
-  return { id, does: why ? null : "shoot", odds, damage, why };
+      : told;
+  const { instead, also } = shot;
+  return { id, does: why ? null : "shoot", odds, damage, why, instead, also };
 }
 
 /** What pressing the button, or the square, or the person, would do as things are pointed. */
@@ -287,6 +347,13 @@ export function lookAt(state: Skirmish, at: Pointing, gear: Gear | null = null):
   const rig = rigs.find((r) => r.how === at.rig) ?? rigs.find((r) => !r.why) ?? rigs[0] ?? null;
   const path = to ? (pathTo(field, to) ?? [you.tile, to]) : [];
   const seen = over?.odds && over.does !== "strike" ? state.fighters[over.id] : null;
+  const held = gunIn(you);
+  const on = target ?? seen;
+  // Fire goes over a piece of the floor, and that is what there is to see about it.
+  const spray =
+    held && gunOf(held).stream && on && (target ? odds : over?.does === "shoot")
+      ? sprayOf(state, you.tile, on.tile, held).tiles
+      : [];
   return {
     over,
     plans: next,
@@ -326,7 +393,20 @@ export function lookAt(state: Skirmish, at: Pointing, gear: Gear | null = null):
         from: rig.how === "wreck" ? you.tile : null,
         dir: rig.how === "topple",
       },
-      fuses: burningDown(state),
+      fuses: [
+        ...burningDown(state),
+        ...(state.lobs ?? []).map((l) => ({
+          id: l.id,
+          pieces: [],
+          tiles: [...lobArea(state, l).values()],
+          now: true,
+        })),
+      ],
+      spray,
+      caught:
+        (target
+          ? shotAt(state, target, wayOn(state, target, at.way))?.also
+          : seen && over?.does === "shoot" && over.also) || [],
       // Where it could go: everywhere a throw could reach is most of the room, so not that.
       spots: square && !wide ? gear!.can.flatMap((a) => ("at" in a && a.at) || []) : [],
       lane:

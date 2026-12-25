@@ -112,9 +112,9 @@ export function beam(d: Director, from: Spot, at: Spot, past: number, casts = tr
   const [dx, dy] = unit(from, at);
   const to = { x: at.x + dx * past, y: at.y + dy * past, z: at.z };
   const fx = d.effects;
-  fx?.tracer(from, to, 0xffffff, 230, 0.07);
-  fx?.tracer(from, to, COLD, 460, 0.2);
-  fx?.tracer(from, to, 0x3f8cff, 720, 0.05);
+  fx?.bolt(from, to, 0x3f8cff, 620, 0.2);
+  fx?.bolt(from, to, COLD, 420, 0.1);
+  fx?.bolt(from, to, 0xffffff, 300, 0.045);
   const long = Math.hypot(to.x - from.x, to.y - from.y);
   for (let m = 0.6; m < long; m += 0.7) {
     const p = { x: from.x + dx * m, y: from.y + dy * m, z: from.z + (to.z - from.z) * (m / long) };

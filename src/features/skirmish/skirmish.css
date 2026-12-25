@@ -1024,7 +1024,38 @@ button.sk-tag::after {
   background: rgb(148 170 205 / 0.2);
 }
 .sk-rounds i[data-left] {
-  background: var(--sk-amber);
+  background: var(--sk-round, var(--sk-amber));
+}
+.sk-rounds[data-round="ap"] {
+  --sk-round: #e6f6ff;
+}
+.sk-rounds[data-round="hollow"] {
+  --sk-round: #ff7a6a;
+}
+.sk-rounds[data-round="fire"] {
+  --sk-round: #ff8a34;
+}
+.sk-rounds[data-round="rubber"] {
+  --sk-round: #b8c0c8;
+}
+.sk-rounds[data-round="smart"] {
+  --sk-round: #ff5ad8;
+}
+.sk-rounds:is([data-round="poison"], [data-round="biotoxin"]) {
+  --sk-round: #9dff5a;
+}
+.sk-rounds[data-round="sleep"] {
+  --sk-round: #9fb4ff;
+}
+.sk-loaded {
+  margin-left: 5px;
+  font-weight: 700;
+  color: var(--sk-round);
+}
+.sk-also {
+  font-style: normal;
+  font-weight: 700;
+  color: var(--sk-amber);
 }
 .sk-end {
   display: flex;
@@ -1294,6 +1325,34 @@ button.sk-tag::after {
 .sk-memo .sk-memo-tally > div {
   grid-template-columns: 1fr auto;
   border-bottom: 1px solid #ccd2d9;
+}
+.sk-shelf {
+  display: grid;
+  grid-template-columns: auto minmax(150px, 1fr) minmax(0, 2fr);
+  gap: 4px 12px;
+  align-items: center;
+  margin-top: 16px;
+  font-size: 14px;
+  color: #15191f;
+}
+.sk-shelf span {
+  font-weight: 700;
+}
+.sk-shelf select {
+  height: 40px;
+  padding: 0 10px;
+  font: inherit;
+  color: #15191f;
+  background: transparent;
+  border: 1px solid #7b8590;
+}
+.sk-shelf select:focus-visible {
+  outline: 3px solid #15191f;
+  outline-offset: 2px;
+}
+.sk-shelf small {
+  font-size: 13px;
+  color: #4b545f;
 }
 .sk-memo-go {
   display: grid;

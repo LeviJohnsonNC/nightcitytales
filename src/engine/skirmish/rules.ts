@@ -163,6 +163,8 @@ export const plainWay = (id: GunId): Way => (waysOf(id).includes("body") ? "body
 export const roundOf = (id: RoundId) => data.rounds.kinds[id] as unknown as Round;
 export const ROUNDS = Object.keys(data.rounds.kinds) as RoundId[];
 /** What goes in one, what it comes with first. */
+/** What there is to try in a test fight. */
+export const SHELF = data.shelf.guns as GunId[];
 export const takesOf = (id: GunId): readonly RoundId[] =>
   gunOf(id).takes ?? (data.rounds.fits as RoundId[]);
 /** Fired from one hand: a bad arm does not matter to it. */
