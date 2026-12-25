@@ -57,7 +57,10 @@ import {
   pushHook,
   setPinnedGoals,
   settleLifeIp,
+  sleepAtHome,
 } from "./lifeOps";
+import type { KeptHome, Writing } from "@/engine/homeRoom";
+import { noteHome, saveHome } from "@/features/campaign/homeRoom";
 import type { IpTally, Playstyles } from "@/features/campaign/ipAward";
 import { commitMove } from "@/features/campaign/moving";
 import { askTagFrom } from "./hookOffer";
@@ -247,6 +250,38 @@ export function useLife(campaignId: string) {
     onSuccess: invalidate,
   });
 
+  const sleep = useMutation({
+    mutationFn: () => sleepAtHome(campaignId),
+    onSettled: invalidate,
+  });
+  /** The room at home. It is saved as it is done up, too often to read the campaign back each time. */
+  const home = {
+    save: (now: Writing) => saveHome(campaignId, now),
+    /** What was just saved is what everything else on the page goes by. */
+    saved: (kept: KeptHome) =>
+      queryClient.setQueryData<typeof bundle>(
+        ["life", campaignId],
+        (was) =>
+          was && {
+            ...was,
+            vitals: { ...was.vitals, eurobucks: kept.room.eurobucks },
+            homeRoom: was.homeRoom && { room: kept.room, rev: kept.rev },
+          },
+      ),
+    note: async (kept: KeptHome, things: string[]) => {
+      const day = queryClient.getQueryData<typeof bundle>(["life", campaignId])?.clock.day ?? 1;
+      const next = await noteHome(campaignId, day, kept, things);
+      void invalidate();
+      return next;
+    },
+    /** As the campaign has it now. */
+    again: async () => {
+      await invalidate();
+      return queryClient.getQueryData<typeof bundle>(["life", campaignId])?.homeRoom ?? null;
+    },
+    sleep: () => sleep.mutateAsync(),
+  };
+
   const fixedNarration = useMutation({
     mutationFn: async (resolved: string) => {
       // Installation has already moved money, Humanity, phase, and the clock.
@@ -428,6 +463,7 @@ export function useLife(campaignId: string) {
       decline.isPending ||
       push.isPending ||
       travel.isPending ||
+      sleep.isPending ||
       fixedNarration.isPending,
     awaitingReply: turn.isPending && !!turn.variables.input && !turn.variables.options,
     actionError:
@@ -441,6 +477,7 @@ export function useLife(campaignId: string) {
         decline.error ??
         push.error ??
         travel.error ??
+        sleep.error ??
         fixedNarration.error) as Error | null) ?? null,
     /**
      * Act on what the player typed. How long it took is the model's report of
@@ -514,6 +551,13 @@ export function useLife(campaignId: string) {
     pinsError: (pins.error as Error | null) ?? null,
     /** Cross the city. The engine prices the trip; the clock pays for it. */
     travelTo: (to: string) => travel.mutate(to),
+    /** The same, for whoever has something to do when they get there. */
+    arriveAt: (to: string) =>
+      travel.mutateAsync(to).then(
+        () => true,
+        () => false,
+      ),
+    home,
     /** Whatever is out of the Family Motorpool, so the map quotes the real minutes. */
     vehicleRule,
     // Nobody leaves between the end of a fight and what it cost them, which would go unpaid.

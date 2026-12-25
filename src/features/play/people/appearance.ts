@@ -227,6 +227,18 @@ function staged(actor: Person, data: CombatantData, live: LiveEncounter): Appear
   };
 }
 
+/** The player's own character, the same in a fight and out of one. */
+export function playerAppearance(
+  name: string,
+  look: CombatantData["look"],
+  fight = 0,
+  taken: Taken = { outfits: new Set(), heads: new Set(), glows: [] },
+): Appearance {
+  const full = fullLook({ name: "", key: "", look, otherwise: "solo" });
+  const made = dress(`player ${name}`, full, name, fight, taken);
+  return { ...made, size: 1, colors: { ...made.colors, glow: looks.player.glow } };
+}
+
 /** Everybody in a fight, by id. `before` is anybody already drawn, who stays as they are. */
 export function appearances(
   live: Pick<LiveEncounter, "id" | "state" | "data" | "sceneContext">,
@@ -264,17 +276,17 @@ export function appearances(
       out.set(id, written);
       continue;
     }
+    if (isPlayer) {
+      out.set(id, playerAppearance(name, data.look, fight, taken));
+      continue;
+    }
     const look = fullLook({
-      name: isPlayer ? "" : name,
-      key: isPlayer ? "" : data.key,
+      name,
+      key: data.key,
       look: data.look,
-      otherwise: isPlayer ? "solo" : side === "neutral" ? "street" : "tough",
+      otherwise: side === "neutral" ? "street" : "tough",
     });
-    const made = dress(isPlayer ? `player ${name}` : data.key, look, name, fight, taken);
-    out.set(
-      id,
-      isPlayer ? { ...made, size: 1, colors: { ...made.colors, glow: looks.player.glow } } : made,
-    );
+    out.set(id, dress(data.key, look, name, fight, taken));
   }
   return out;
 }

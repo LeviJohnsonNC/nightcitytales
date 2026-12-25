@@ -275,7 +275,17 @@ describe("a home that was kept", () => {
     expect(readHome({ ...home, eurobucks: -5 })).toBeNull();
     expect(readHome({ ...home, floors: ["x"] })).toBeNull();
     expect(readHome({ ...home, plan: "constructor" })).toBeNull();
-    expect(readHome({ ...home, items: [{ ...home.items[0]!, good: "toString" }] })).toBeNull();
-    expect(readHome({ ...home, items: [home.items[0]!, home.items[0]!] })).toBeNull();
+  });
+  it("loses only what nobody makes any more", () => {
+    const { home } = put(put(rich(), "table", 4, 2.5).home, "books", 4, 2.5);
+    const table = home.items.find((it) => it.good === "table")!;
+    const kept = home.items.filter((it) => it.id !== table.id && it.under !== table.id);
+    const gone = home.items.map((it) => (it === table ? { ...it, good: "toString" } : it));
+    // The books that were on it go too.
+    expect(home.items.length - kept.length).toBe(2);
+    expect(readHome({ ...home, items: gone })!.items).toEqual(kept);
+    expect(readHome({ ...home, items: [...home.items, home.items[0]!] })).toEqual(home);
+    const floors = home.floors.map((f, i) => (i ? f : "fur/#ffffff"));
+    expect(readHome({ ...home, floors })).toEqual(home);
   });
 });

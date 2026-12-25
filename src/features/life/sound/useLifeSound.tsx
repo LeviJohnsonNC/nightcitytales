@@ -4,8 +4,9 @@ import type { useLife } from "../useLife";
 import { lifeCues, lifeSpace } from "./lifeSound";
 import { LifeMixer, quietMix, savedMix, saveMix, type LifeMix } from "./lifeMixer";
 
-/** The audio context belongs to this Life visit, even when the radio is collapsed. */
-export function useLifeSound(life: ReturnType<typeof useLife>) {
+/** The audio context belongs to this Life visit, even when the radio is collapsed. `away` is
+ * while something else has the screen, and makes its own noise. */
+export function useLifeSound(life: ReturnType<typeof useLife>, away = false) {
   const [preferences, setPreferences] = useState(quietMix);
   const [visible, setVisible] = useState(true);
   const [cues] = useState(() => lifeCues());
@@ -30,6 +31,7 @@ export function useLifeSound(life: ReturnType<typeof useLife>) {
     !!bundle &&
     preferences.enabled &&
     visible &&
+    !away &&
     !fight &&
     (life.phase === "life" || life.phase === "hook");
   useEffect(() => {

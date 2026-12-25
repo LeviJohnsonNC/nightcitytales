@@ -41,8 +41,9 @@ Wanted after the first cut: typed ideas the fight reacts to.
 [A home](docs/home.md) the player walks about in, furnishes and paints: a reason to earn money that
 is not a gun. In order, each on the owner's word:
 
-1. ~~A test home at `/test-home`: one bare container, play money.~~ Built, not yet played.
-2. In the game: real money, saved, moving house, furniture shops, trophies, Role things.
+1. ~~A test home at `/test-home`: one bare container, play money.~~ Played and liked.
+2. In the game. ~~The container: real money, saved, real nights.~~ Built, not yet played. Then the other
+   homes and moving, furniture shops, trophies and Role things.
 3. A home that lives: some Humanity back, one preparation before a job, a pet, visitors.
 4. Break-ins, in the player's own room, after a warning. Trophies always survive.
 

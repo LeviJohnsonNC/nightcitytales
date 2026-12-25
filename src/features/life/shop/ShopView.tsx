@@ -10,7 +10,8 @@ import { uploadedAsset } from "@/features/chargen/art";
 import { PLACE_DOSSIERS } from "@/features/atlas/placeDossiers";
 import type { LifeBundle } from "../lifeOps";
 import { useShop } from "../useShop";
-import { CounterView, type CounterTalk } from "./CounterView";
+import { CounterView } from "./CounterView";
+import type { Talk } from "../TalkAcross";
 
 /** A place's painting, the wide cut, or null when it has none. */
 export function placeImage(placeKey: string): string | null {
@@ -38,7 +39,7 @@ export function ShopView({
   /** The seller to open on, when the story asked for one. */
   vendorId?: string | null;
   /** Talk across the counter without leaving it. */
-  talk?: CounterTalk | undefined;
+  talk?: Talk | undefined;
   onClose: () => void;
   onTravel?: ((placeKey: string) => void) | undefined;
   travelBusy?: boolean;

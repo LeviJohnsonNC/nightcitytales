@@ -64,6 +64,8 @@ import {
   type FullCharacter,
   type Json,
 } from "@/lib/backend";
+import { campaignHome } from "@/features/campaign/home";
+import { livedIn, settleHomeBill, type LivedIn } from "@/features/campaign/homeRoom";
 import { readInjury, type LastingInjury } from "@/features/campaign/injury";
 import { latestClosingFrame, type LatestFrame } from "@/features/campaign/previously";
 import { localExpertIn } from "@/features/play/playModel";
@@ -113,6 +115,8 @@ export type LifeBundle = {
   /** What a fight left them with, until a ripperdoc sees to it. */
   injury: LastingInjury | null;
   neighborhood: Neighborhood;
+  /** The room they live in, or null where it has not been drawn yet. */
+  homeRoom: LivedIn | null;
   campaign: Campaign;
   vitals: CampaignVitals;
   character: FullCharacter;
@@ -199,8 +203,9 @@ export type LifeBundle = {
 };
 
 export async function loadLife(campaignId: string, reconcileOffer = true): Promise<LifeBundle> {
-  const full = await getCampaign(campaignId);
-  if (!full) throw new Error("Campaign not found.");
+  const found = await getCampaign(campaignId);
+  if (!found) throw new Error("Campaign not found.");
+  const full = await settleHomeBill(found);
   if (!full.vitals) throw new Error("Campaign has no vitals to live with.");
 
   const character = await getCharacter(full.campaign.character_id);
@@ -348,6 +353,11 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     ...input,
     events,
     injury: readInjury(full.flags),
+    homeRoom: livedIn(
+      full.flags,
+      campaignHome(full.campaign, character).housingId,
+      full.vitals.eurobucks,
+    ),
     phase: campaignPhase(full.campaign),
     clock,
     situations: merged,

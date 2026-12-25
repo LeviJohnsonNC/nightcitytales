@@ -1,13 +1,15 @@
 {
   "houseRule": true,
-  "note": "A home the player can walk round and furnish: what can be bought for it, what its walls and floors can be done in, and the one it starts as. None of it is printed in the book, and none of it has been playtested; prices sit on the book's own price steps (10, 20, 50, 100, 500, 1,000 and 5,000eb). `size` is across, deep and high in metres with its back to the wall. `on` is where it goes: on the floor, on top of something, on a wall, on the ceiling, or underneath everything. `holds` is how high the top of it is, if things can be put there. `want` is what it does for a home. Money, walking and what fits are the engine's; the rest is a picture.",
+  "note": "A home the player can walk round and furnish: what can be bought for it, what its walls and floors can be done in, and the one it starts as. `night` is about sleeping there: how many hours, from when in the evening it is till the morning, and when it is light outside, all in minutes past midnight. None of it is printed in the book, and none of it has been playtested; prices sit on the book's own price steps (10, 20, 50, 100, 500, 1,000 and 5,000eb). `size` is across, deep and high in metres with its back to the wall. `on` is where it goes: on the floor, on top of something, on a wall, on the ceiling, or underneath everything. `holds` is how high the top of it is, if things can be put there. `want` is what it does for a home. Money, walking and what fits are the engine's; the rest is a picture.",
   "sellShare": 0.5,
   "fallbackPay": 900,
   "step": 0.25,
   "tall": 2.6,
+  "night": { "hours": 8, "evening": 1080, "morning": 420, "dawn": 390, "dusk": 1140 },
   "homes": {
     "container": {
       "name": "Cargo container",
+      "housing": "cargo_container",
       "line": "Two freight containers welded side by side, nine floors up a stack of them.",
       "width": 9,
       "depth": 5,

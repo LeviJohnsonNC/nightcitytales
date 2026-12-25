@@ -1,14 +1,14 @@
-# Walking at home · 25 December 2026
+# Home in the game, part 1 · 25 December 2026
 
-- claude/quirky-thompson-6irlym from main 9406661. The owner played the [test home](home.md) (merged as #558) on a
-  phone and loved it, but the walk looked "off". It was the fight's run, played slowly.
-- Built: a real walk (`skirmish/figures/stroll.ts`), setting off, turning and pulling up, hands in pockets
-  in place of crossed arms, elbows down in the other poses, and a long coat that hangs. Fights still run.
-- Checked: `stroll.test.ts` (all ten: arms hang, knees bend one way, feet do not slide), the suite, types,
-  lint, and pictures of every character and pose.
-- Next: the owner looks at it. On the owner's word, plan step 2: real money, saving, shops,
-  moving house.
-- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/home.md. Fix what the owner found, or plan step 2."
+- claude/quirky-thompson-6irlym from main 0f6caac. The walk was merged as #559. The owner approved step 2 in four
+  parts ([the list](home.md)) and said to start.
+- Built: [the container in the real game](home.md#in-the-game). Real money, saved with the campaign, own
+  character, real nights, the text box under the room, a line for the Game Master, and the player's own
+  room as the scene's picture. No migration and no prompt change.
+- Checked: dropped connections and two devices in tests, and a visit played through `/play` on a local copy of
+  the database with a scripted Game Master, at desk and phone size.
+- Next: the owner plays it. Then part 2: the other homes, moving, buying outright, first homes by creation.
+- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/home.md. Fix what the owner found, or build part 2."
 
 # Items and the rest of the chrome · 25 December 2026
 

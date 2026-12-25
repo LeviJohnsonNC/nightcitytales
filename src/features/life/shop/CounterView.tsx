@@ -11,19 +11,9 @@
  * price or consequence. `/shop-review` renders it from fixtures.
  */
 import { useMemo, useState, type ReactNode } from "react";
-import {
-  ArrowLeft,
-  ChevronDown,
-  DoorClosed,
-  MapPin,
-  MessageSquare,
-  Phone,
-  Store,
-  X,
-} from "lucide-react";
+import { ArrowLeft, ChevronDown, DoorClosed, MapPin, Phone, Store, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { Textarea } from "@/components/ui/textarea";
 import {
   HOLD_DAYS,
   MAX_SHOP_INTERESTS,
@@ -46,6 +36,7 @@ import {
 import type { StockedItem } from "@/features/campaign/shopping";
 import { worthInAFight } from "@/features/skirmish/worthInAFight";
 import { cn } from "@/lib/utils";
+import { TalkAcross, type Talk } from "../TalkAcross";
 import type { ShopController } from "../useShop";
 import { ItemThumb } from "./ItemThumb";
 import { ModeSwitch } from "./ModeSwitch";
@@ -251,22 +242,6 @@ function Storefront({
   );
 }
 
-// ---------------------------------------------------------------------------
-// Talking across the counter, without leaving it.
-// ---------------------------------------------------------------------------
-
-/** What the Counter needs to let the player say something without leaving it. */
-export type CounterTalk = {
-  /** Send what they said as an ordinary turn. False keeps the text in the box. */
-  onSay: (text: string) => Promise<boolean> | void;
-  busy: boolean;
-  /** The latest narration, which is what they said back. */
-  last: string | null;
-  /** The turn called for dice, which are rolled in the scene. */
-  waitingOnRoll: boolean;
-  onScene: () => void;
-};
-
 function CheckStock({ shelf }: { shelf: StockedItem[] }) {
   const [item, setItem] = useState("");
   return (
@@ -288,73 +263,6 @@ function CheckStock({ shelf }: { shelf: StockedItem[] }) {
           : "Look at this shelf without speaking, spending time or buying."}
       </p>
     </details>
-  );
-}
-
-function TalkAcross({ talk, seller }: { talk: CounterTalk; seller: string }) {
-  const [text, setText] = useState("");
-  const [expanded, setExpanded] = useState(false);
-  const send = async () => {
-    const said = text.trim();
-    if (!said || talk.busy) return;
-    const result = await talk.onSay(said);
-    if (result !== false) setText("");
-  };
-  return (
-    <section className="space-y-2 border border-hairline bg-surface/60 p-3">
-      {talk.last && (
-        <div>
-          <p
-            className={cn(
-              "whitespace-pre-wrap text-sm leading-relaxed text-text",
-              !expanded && "line-clamp-4",
-            )}
-          >
-            {talk.last}
-          </p>
-          {talk.last.length > 320 && (
-            <button
-              type="button"
-              className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-text-muted hover:text-foreground"
-              onClick={() => setExpanded((e) => !e)}
-            >
-              {expanded ? "Less" : "More"}
-            </button>
-          )}
-        </div>
-      )}
-      {talk.waitingOnRoll ? (
-        <button
-          type="button"
-          onClick={talk.onScene}
-          className="flex w-full items-center gap-2 border border-amber/50 bg-amber/10 px-3 py-2 text-left text-sm hover:bg-amber/15"
-        >
-          <MessageSquare aria-hidden className="size-4 text-amber" />
-          That calls for a roll. Make it in the scene.
-        </button>
-      ) : (
-        <div className="flex gap-2">
-          <Textarea
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                void send();
-              }
-            }}
-            placeholder={`Say something to ${seller}…`}
-            aria-label="Say something across the counter"
-            rows={1}
-            className="min-h-9 flex-1 resize-none"
-            disabled={talk.busy}
-          />
-          <Button onClick={() => void send()} disabled={talk.busy || !text.trim()}>
-            {talk.busy ? "…" : "Say"}
-          </Button>
-        </div>
-      )}
-    </section>
   );
 }
 
@@ -1075,7 +983,7 @@ export function CounterView({
   /** Leave the counter for the scene. */
   onTalk?: (() => void) | undefined;
   /** Talk across the counter without leaving it. Absent in the review page. */
-  talk?: CounterTalk | undefined;
+  talk?: Talk | undefined;
 }) {
   const [open, setOpen] = useState<string | null>(null);
   const [tab, setTab] = useState<"buy" | "sell">("buy");
@@ -1123,7 +1031,13 @@ export function CounterView({
           )}
           <Storefront shop={shop} image={image} onClose={onClose} />
           <CheckStock key={"stock/" + shop.vendor.id + "/" + shop.day} shelf={shop.shelf} />
-          {talk && <TalkAcross talk={talk} seller={shop.vendor.place ? "them" : "your fixer"} />}
+          {talk && (
+            <TalkAcross
+              talk={talk}
+              ask={`Say something to ${shop.vendor.place ? "them" : "your fixer"}…`}
+              label="Say something across the counter"
+            />
+          )}
 
           {shop.vendors.length > 1 && (
             <nav className="-mt-2 flex flex-wrap gap-1.5" aria-label="Who you deal with">
