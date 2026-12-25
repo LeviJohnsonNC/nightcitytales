@@ -1,6 +1,13 @@
+# Heywood Docks · 25 December 2026 23:40 UTC
+
+- LeviJohnsonNC/nightcitytales · codex/heywood-docks from main af8e3aee. Continental #561 merged.
+- Local art in public and courtyard. Skirmish playback, heat, rain and lock added. Typecheck passed.
+- Baseline and first pass captured. Seed 3 browser check in progress. Next test mark, unmark, snipe, heat and cool.
+- Resume: "Read docs/AI_HANDOFF.md and finish the Heywood Docks combat pass."
+
 # Continental Brands combat art · 25 December 2026 23:27 UTC
 
-- LeviJohnsonNC/nightcitytales · codex/continental-after-hours from main 15e38559 · [PR #561](https://github.com/LeviJohnsonNC/nightcitytales/pull/561) open.
+- LeviJohnsonNC/nightcitytales · codex/continental-after-hours from main 15e38559 · [PR #561](https://github.com/LeviJohnsonNC/nightcitytales/pull/561) merged.
 - Pushed implementation 3142e562. [Tower and Magpie](continental.md) in public, place looks, courtyard, skirmish and tools/art.
 - Typecheck, build, lint (16 warnings) and 7,486 tests passed. Seed 12 takeover and expiry, fallback, venue isolation and narrow layout checked.
 - Next play on a physical phone. Signed-in campaign and audio unverified. Existing local music 404.
@@ -112,10 +119,5 @@
 - Merged as #532: seven kinds of [open ground](place-looks.md). NOT checked with a live GM.
 - `combat-acting.spec.ts` fails 5 of 12, and fails the same 5 on main: typed plans, paused.
 
-# People, and fixes from the owner's playtest · 23 December 2026
-
-- Merged as #531: [everybody drawn as they were written](people.md), faces in the turn order,
-  people beside what they were using, furnished rooms in the cut-down building, a closer picture
-  outside. Prompt one-3.4.0. NOT checked with a live GM. Later: the player's own likeness.
 
 Earlier work is in the history of this file.

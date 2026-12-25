@@ -1,3 +1,4 @@
+import { freightFace } from "./heywood";
 /** What closes open ground in: containers people live in, rigs drawn up round a fire, and the
  * big lit pictures the city hangs on anything tall enough.
  *
@@ -286,10 +287,30 @@ export function paintBoxes(
   ctx: Context,
   face: BackFace,
   tag: (t: BackFace["tags"][number]) => void,
+  freight?: HTMLImageElement,
 ) {
   const seed = seedOf(face.structure);
   const units = boxUnits(face.structure, face.edge);
   for (const u of units) paintUnit(ctx, face, u, seed);
+  if (freight) {
+    for (const u of units)
+      if (!u.end) {
+        const c = steel(face.structure, u);
+        ctx.save();
+        ctx.globalAlpha = 0.88;
+        freightFace(
+          ctx,
+          freight,
+          ["#93402e", "#ad7a32", "#b5aa8c"].includes(c),
+          u.s0,
+          u.z,
+          u.s1 - u.s0,
+          CONTAINER_HEIGHT,
+        );
+        ctx.restore();
+      }
+    return;
+  }
   for (const t of face.tags) tag(t);
   for (const w of face.windows) paintCutWindow(ctx, w, seed);
   for (const [n, u] of units.entries()) {

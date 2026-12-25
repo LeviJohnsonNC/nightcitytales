@@ -402,6 +402,10 @@ export function createCourtyard(
       this.settle();
       this.weather.clear();
       this.flash.clear();
+      const pouring = model.stage
+        ? arena.key === "skirmish:yard"
+        : arena.environment?.outdoors?.weather === "rain";
+      if (pouring && !motion.matches) rainOver(this.weather, this.cameras.main, time);
       if (!model.stage) this.effects(time);
     }
     /** Put everybody where whoever is running the board says. */
@@ -705,8 +709,6 @@ export function createCourtyard(
     private effects(time: number) {
       const frame = model.playback;
       const elapsed = Math.max(0, Date.now() - (frame?.startedAt ?? started));
-      const pouring = arena.environment?.outdoors?.weather === "rain";
-      if (pouring && !motion.matches) rainOver(this.weather, this.cameras.main, time);
       if (!street && !motion.matches) {
         this.weather.lineStyle(0.65, 0xbad8eb, 0.12);
         const count = host.clientWidth < 600 ? 22 : 48;
@@ -1167,6 +1169,7 @@ export function createCourtyard(
           binding.rotation === 90 ? 90 : 0,
           boxPaints.get(binding.clusterId)!,
           !contactShading,
+          tiles.dock?.freight,
         );
       if (isVendorStock(arena.environment, binding))
         texture = vendorStockTexture(current, texture, condition, storefrontArt.awning);

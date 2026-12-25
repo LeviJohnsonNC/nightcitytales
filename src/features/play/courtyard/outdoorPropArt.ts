@@ -8,7 +8,7 @@ import { mix, shade, veil } from "./placeLook";
 type Context = CanvasRenderingContext2D;
 /** Along the section, back from its front, and up: all in metres. */
 type Place = (x: number, y: number, z?: number) => Point;
-export type OutdoorKit = { ctx: Context; at: Place; rotation: 0 | 90 };
+export type OutdoorKit = { freight?: HTMLImageElement; ctx: Context; at: Place; rotation: 0 | 90 };
 
 export const OUTDOOR_PROP_KINDS = [
   "drums",
