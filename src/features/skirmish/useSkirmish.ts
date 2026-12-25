@@ -35,7 +35,7 @@ import {
   type Mode,
   type Pointing,
 } from "./skirmishModel";
-import { rigged, rigsAt, type RigWay } from "./roomModel";
+import { NOTHING_NEAR, rigged, rigsAt, type RigWay } from "./roomModel";
 import { SkirmishSound } from "./sound/skirmishSound";
 import { Director } from "./stage/director";
 import { partOf, type Casting } from "./skirmishCast";
@@ -168,6 +168,10 @@ export function useSkirmish(
   useEffect(() => {
     if (!busy) director.aim(eyed);
   }, [director, eyed, busy]);
+  const picked = at.mode === "thing" ? look?.rig : null;
+  useEffect(() => {
+    if (!busy) director.consider(picked?.id ?? null, picked?.people ?? []);
+  }, [director, picked, busy]);
 
   // The music lets itself in as things go wrong.
   useEffect(() => {
@@ -311,7 +315,7 @@ export function useSkirmish(
   );
   const nextThing = useCallback(
     (by: 1 | -1) => {
-      if (!things.length) return say("Nothing in here would help from where you stand.");
+      if (!things.length) return say(NOTHING_NEAR);
       const i = things.findIndex((r) => r.id === at.thing);
       const next = things[i < 0 ? 0 : (i + by + things.length) % things.length]!;
       point({ mode: "thing", thing: next.id, rig: next.how, tile: null, person: null });

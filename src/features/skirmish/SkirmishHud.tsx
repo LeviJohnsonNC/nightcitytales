@@ -35,7 +35,7 @@ import { BLADE_ICON, CHROME_ICON, ROLE_ICON } from "./skirmishIcons";
 import { inWords } from "./skirmishWords";
 import { INJURY, kitOf, ROLE_WAY, usesOf, WAYS, type Gear, type GearId } from "./skirmishGear";
 import { gearAction, gearShot, nearlyGone, shielded, shotAt, wayOn } from "./skirmishModel";
-import { worthIt } from "./roomModel";
+import { NOTHING_NEAR, worthIt } from "./roomModel";
 import { Rigging } from "./SkirmishThings";
 import { Tip } from "./SkirmishTip";
 import type { Controller } from "./useSkirmish";
@@ -247,10 +247,10 @@ export function SkirmishHud({ game, face }: { game: Controller; face?: ReactNode
                   : game.say("None left."),
             })}
           {rooms &&
-            button("r", "Room", Flame, null, {
+            button("r", "Surroundings", Flame, null, {
               on: at.mode === "thing",
-              tip: "Shoot something that blows up or shorts out, or push something heavy over on them. Or just click on it.",
-              why: things.length ? null : "Nothing in here would help from where you stand.",
+              tip: "Shoot something that burns, blows up or shorts out beside them, or push something heavy over on them. You can also just click on a thing.",
+              why: things.length ? null : NOTHING_NEAR,
               hot: things.some((r) => worthIt(state, r)),
               do: () => (at.mode === "thing" ? setMode("move") : nextThing(1)),
             })}

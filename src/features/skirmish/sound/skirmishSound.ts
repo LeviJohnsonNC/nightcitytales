@@ -78,6 +78,12 @@ export const SOUNDS = {
   punch: 3,
   club: 2,
   scream: 2,
+  ignite: 2,
+  fireball: 1,
+  current: 1,
+  sizzle: 2,
+  topple: 1,
+  fire: 1,
 } as const;
 export type SoundName = keyof typeof SOUNDS;
 export const soundUrl = (name: SoundName, take: number) =>
@@ -148,6 +154,7 @@ export class SkirmishSound {
         }),
       ),
     );
+    this.fire(this.burning);
   }
   private roomTone(context: AudioContext) {
     const long = 0.85;
@@ -204,6 +211,26 @@ export class SkirmishSound {
     this.score.gain.setTargetAtTime(this.level, now, 0.9);
     this.open.frequency.setTargetAtTime(420 * 40 ** much, now, 0.7);
   }
+  private flames: GainNode | null = null;
+  private burning = 0;
+  /** Something burning in the room, for as long as it is: from 0, nothing, to 1, most of it. */
+  fire(much: number) {
+    this.burning = much;
+    const { context } = this;
+    if (!context || (!much && !this.flames)) return;
+    if (!this.flames) {
+      const buffer = this.takes.get("fire/0");
+      if (!buffer) return;
+      const source = context.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+      this.flames = context.createGain();
+      this.flames.gain.value = 0;
+      source.connect(this.flames).connect(this.effects);
+      source.start();
+    }
+    this.flames.gain.setTargetAtTime(much && 0.35 + much * 0.65, context.currentTime, 0.4);
+  }
   heart(on: boolean) {
     if (on === !!this.heartbeat) return;
     if (this.heartbeat) clearInterval(this.heartbeat);
@@ -224,4 +251,12 @@ export class SkirmishSound {
     this.context = null;
   }
 }
-const LOUD = new Set<SoundName>(["heavyPistol", "shotgun", "smg", "rifle", "explosion", "slice"]);
+const LOUD = new Set<SoundName>([
+  "heavyPistol",
+  "shotgun",
+  "smg",
+  "rifle",
+  "explosion",
+  "fireball",
+  "slice",
+]);

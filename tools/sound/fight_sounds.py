@@ -330,6 +330,82 @@ def gatling(i):
     )
 
 
+def flames(long, seed):
+    """Something burning: a low roar that comes and goes, with things snapping in it."""
+    dice = np.random.default_rng(seed)
+    n = int(long * SR)
+    t = np.arange(n) / SR
+    air = lambda low, high: band(dice.standard_normal(n), low, high)
+    gust = 0.62 + 0.38 * np.interp(t, np.linspace(0, long, int(long * 7) + 2), dice.random(int(long * 7) + 2))
+    roar = air(60, 420) * gust * 1.5 + air(500, 3200) * gust**2 * 0.35
+    for _ in range(int(long * 21)):
+        at, wide = int(dice.random() * (n - 900)), int(dice.integers(30, 420))
+        roar[at : at + wide] += dice.standard_normal(wide) * np.exp(-np.arange(wide) / (wide / 5)) * dice.random() ** 2 * 5
+    return roar
+
+
+def fire(_):
+    """Goes round and round: the end of it runs into the beginning."""
+    x, lap = flames(5.0, 3), int(0.6 * SR)
+    k = np.sqrt(np.linspace(0, 1, lap))
+    x[:lap] = x[:lap] * k + x[-lap:] * k[::-1]
+    return x[:-lap]
+
+
+def ignite(i):
+    long = (1.0, 0.75)[i]
+    t = np.arange(int(long * SR)) / SR
+    swell = np.minimum(1, t / 0.07) * np.exp(-np.maximum(0, t - 0.1) * (5, 7)[i])
+    push = band(rng.standard_normal(len(t)), 70, 1500) * swell
+    return mix((push, 1, 0), (tone(130, 42, 0.5, 0.14), 0.7, 0), (shape(flames(long, 11 + i), rise=0.05, fall=0.4), 0.3, 0.05))
+
+
+def fireball(_):
+    """Bigger and lower than a grenade, and it takes longer to be over."""
+    return mix(
+        (shape(drive(pitch(load("dl/boomfar.wav", 0, 3), 0.7), 5), fall=1.4, hold=0.3), 1, 0),
+        (shape(drive(pitch(load("cc0a/explosion.ogg"), 0.55), 4), fall=0.8, hold=0.15), 0.9, 0),
+        (shape(drive(pitch(load("cc0a/explosion.ogg"), 0.8), 3), fall=0.5, hold=0.1), 0.6, 0.13),
+        (tone(80, 20, 2.0, 0.7), 1.2, 0),
+        (shape(hiss(0.3, 700, 12000), fall=0.05, hold=0.01), 0.7, 0),
+        (shape(flames(1.9, 5), rise=0.1, fall=1.2), 0.32, 0.15),
+        (one(brk + "metal_falling_02.ogg", 0.7), 0.42, 0.75),
+        (one(brk + "metal_hit_06.ogg", 0.55), 0.34, 1.05),
+        (shape(load(brk + "glass_falling_01.ogg"), fall=0.3), 0.3, 0.4),
+    )
+
+
+def current(_):
+    """All of it at once, and then letting go in jerks."""
+    long = 1.0
+    t = np.arange(int(long * SR)) / SR
+    gate = np.repeat(rng.random(int(long * 45) + 2) > 0.3 + 0.55 * np.linspace(0, 1, int(long * 45) + 2), SR // 45)[: len(t)]
+    buzz = drive(saw(100, long) + saw(200.7, long) + 0.9 * rng.standard_normal(len(t)), 5) * gate
+    return mix(
+        (shape(hiss(0.12, 900, 13000), fall=0.03, hold=0), 1, 0),
+        (shape(band(buzz, 90, 7500), fall=0.35, hold=0.25), 0.8, 0.02),
+        (tone(150, 38, 0.5, 0.13), 1, 0),
+        (one(brk + "glass_breaking_02.ogg", 1.1, 600), 0.3, 0.05),
+    )
+
+
+def sizzle(i):
+    long = (0.8, 0.6)[i]
+    return mix((shape(hiss(long, 2400, 11000), rise=0.02, fall=0.3, hold=0.12), 1, 0), (shape(flames(long, 21 + i), rise=0.02, fall=0.25), 0.4, 0))
+
+
+def topple(_):
+    return mix(
+        (one("cc0a/slam_03.ogg", 0.55), 1, 0.03),
+        (one(brk + "metal_hit_06.ogg", 0.55), 0.9, 0.03),
+        (one(brk + "wood_breaking_03.ogg", 0.7), 0.7, 0.05),
+        (one(brk + "glass_breaking_04.ogg", 0.9), 0.5, 0.06),
+        (one(brk + "metal_falling_02.ogg", 0.95), 0.4, 0.18),
+        (shape(load(brk + "glass_falling_01.ogg"), fall=0.3), 0.3, 0.2),
+        (tone(92, 28, 0.7, 0.2), 1.1, 0.03),
+    )
+
+
 def servo(a, b, long):
     return shape(band(saw(np.linspace(a, b, int(long * SR)), long), 300, 3600), rise=0.02, fall=0.06)
 
@@ -408,6 +484,12 @@ SOUNDS = {
     "scream": (2, -17, lambda i: mix((voice("dl/female.ogg", *((4.97, 6.1), (11.7, 12.56))[i], 1.16), 1, 0), (voice("dl/female.ogg", 2.09, 2.68, 0.88), 0.55, 0.12), (voice(f"hit5/ogg/hit{(2, 5)[i]}.ogg", 0, 0.45, 1.1), 0.5, 0.26))),
     "revive": (1, -14, lambda _: mix((servo(300, 1900, 0.42), 0.4, 0), *((part, loud, at) for at in (0.24, 0.7) for part, loud in ((zap(1), 0.6), (tone(120, 40, 0.3, 0.09), 1), (punch(26, 0.7), 0.5))))),
     "rotors": (1, -20, rotors),
+    "ignite": (2, -14, ignite),
+    "fireball": (1, -4.5, fireball),
+    "current": (1, -10, current),
+    "sizzle": (2, -20, sizzle),
+    "topple": (1, -8, topple),
+    "fire": (1, -26, fire),
 }  # fmt: skip
 
 os.makedirs(OUT, exist_ok=True)

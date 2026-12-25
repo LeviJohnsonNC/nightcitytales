@@ -68,6 +68,11 @@ type Flying = Spot & {
   down: boolean;
 };
 type Fire = { at: Point; left: number; next: number; big: number };
+/** Something that goes on burning until it is told to stop: a square of floor, a car, somebody.
+ * `at` is asked every time, and need not answer the same twice. */
+type Flame = { at: () => Spot; lit: Spot; big: number; next: number; smoke: number };
+/** Something on its way over. */
+export type Falling = { to: (t: number) => void; lands: () => void };
 type Blade = { a: Spot; b: Spot; age: number; color: Edge };
 /** What a blade leaves behind it, from the edge of it inwards. */
 type Edge = readonly [number, number, number];
@@ -122,6 +127,7 @@ export class Effects {
   private brass: Scrap[] = [];
   private flying: Flying[] = [];
   private fires: Fire[] = [];
+  private readonly flames = new Map<string, Flame>();
   private blade: Blade[] = [];
   private arcs: Arc[] = [];
   private rings: Ring[] = [];
@@ -215,6 +221,17 @@ export class Effects {
   lightOn(at: Point): { color: Lamp["color"]; power: number; at: [number, number, number] } | null {
     let best: { color: Lamp["color"]; power: number; at: [number, number, number] } | null = null;
     let most = 0.03;
+    for (const { big, lit } of this.flames.values()) {
+      const far = Math.hypot(lit.x - at.x, lit.y - at.y);
+      if (far > 4.5) continue;
+      // Never still, and never the same brightness.
+      const flicker = this.calm() ? 0.8 : 0.7 + 0.3 * Math.sin(this.lived * 0.013 + lit.x * 7);
+      const power = 1.5 * big * flicker;
+      const felt = power / (0.9 + far * far);
+      if (felt <= most) continue;
+      most = felt;
+      best = { color: [1, 0.52, 0.2], power, at: [lit.x - at.x, lit.y - at.y, 0.5] };
+    }
     for (const l of this.lights) {
       const power = l.power * (1 - l.age / l.life) ** 1.4 * (this.calm() ? 0.5 : 1);
       const far = Math.hypot(l.x - at.x, l.y - at.y);
@@ -581,6 +598,95 @@ export class Effects {
   burn(at: Point, ms: number, big = 1) {
     this.fires.push({ at, left: ms, next: 0, big });
   }
+  /** Set something going, or leave it as it is if it already is. */
+  flame(key: string, at: () => Spot, big: number, smoke = 0.3) {
+    if (!this.flames.has(key)) this.flames.set(key, { at, lit: at(), big, smoke, next: 0 });
+  }
+  /** Everything that ought to be burning just now: whatever else is goes out. */
+  only(keys: ReadonlySet<string>) {
+    for (const [key, { lit, big }] of this.flames) {
+      if (keys.has(key)) continue;
+      this.flames.delete(key);
+      this.smoke({ ...lit, z: 0.2 }, 5, 1.2 * big, [0x6a6468, 0x3a3638]);
+      if (key.startsWith("floor")) this.stain("soot", lit, 2.1, { alpha: 0.75 });
+    }
+  }
+  /** Light on everybody near, for an instant. */
+  flash(at: Spot, color: Lamp["color"], power: number, life: number) {
+    this.light(at, color, power, life);
+  }
+  /** What is left of a car, coming down again. */
+  wreckage(at: Spot, n: number) {
+    for (let i = 0; i < n; i++) {
+      const way = this.random() * 7,
+        speed = 1.5 + this.random() * 6.5;
+      this.bits.push({
+        ...at,
+        vx: Math.cos(way) * speed,
+        vy: Math.sin(way) * speed,
+        vz: 4 + this.random() * 7,
+        age: 0,
+        life: 4200,
+        size: 0.05 + this.random() * 0.09,
+        color: [0x1c1a1e, 0x3a3640, 0x5a2a1c, 0x72707a][i % 4]!,
+        kind: "chip",
+      });
+    }
+  }
+  /** Something standing about starts to go over, `way` along the floor: its own picture, tipped
+   * further with `to` until it is lying down. */
+  falling(coverId: string, way: Point): Falling | null {
+    const image = this.board.pictureOf(coverId);
+    if (!image || image.getData("destroyed")) return null;
+    const { scene, depth } = this.board;
+    const rect = image.getData("sortRect") as {
+      x: number;
+      y: number;
+      width: number;
+      height: number;
+    };
+    const centre = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+    const [o, on] = [this.map.project({ x: 0, y: 0 }), this.map.project(way)];
+    const across = this.map.project({ x: -way.y, y: way.x });
+    const a = this.map.project({ x: 1, y: 0 }).x - o.x;
+    const m = this.map.pixelsPerMetre;
+    const along = { x: on.x - o.x, y: on.y - o.y };
+    // Whichever way along it does not turn it into its own reflection.
+    const flip = across.x < o.x ? -1 : 1;
+    const wide = {
+      x: (flip * (across.x - o.x)) / (2 * a),
+      y: (flip * (across.y - o.y)) / (2 * a),
+    };
+    const foot = this.map.project(centre);
+    const { displayWidth: w, displayHeight: h } = image;
+    const picture = scene.add
+      .image(0, 0, image.texture.key, image.frame.name)
+      .setOrigin(image.originX + (foot.x - image.x) / w, image.originY + (foot.y - image.y) / h)
+      .setDisplaySize(w, h)
+      .setTint(image.tintTopLeft, image.tintTopRight, image.tintBottomLeft, image.tintBottomRight);
+    const held = scene.add.container(foot.x, foot.y, [picture]).setDepth(depth.over - 3);
+    const to = (t: number) => {
+      const [sin, cos] = [Math.sin((t * Math.PI) / 2), Math.cos((t * Math.PI) / 2)];
+      // Where a pixel across the picture and a pixel down it go now.
+      const x = { x: 1 + (wide.x - 1) * sin, y: wide.y * sin };
+      const y = { x: (-along.x / m) * sin, y: cos - (along.y / m) * sin };
+      const turned = decompose(x, y);
+      held
+        .setPosition(foot.x + along.x * sin, foot.y + along.y * sin)
+        .setRotation(turned.after)
+        .setScale(turned.x, turned.y);
+      picture.setRotation(turned.before);
+    };
+    return {
+      to,
+      lands: () => {
+        to(1);
+        held.setDepth(depth.floor + 0.6);
+        const spot = { x: centre.x + way.x * 2, y: centre.y + way.y * 2 };
+        picture.setTint(this.shaded(spot, 0.8));
+      },
+    };
+  }
   blast(at: Point, radius: number) {
     const middle = { ...at, z: 0.35 };
     this.glow({ ...at, z: 0.6 }, radius * 2.4, 0xfff4dc, 170);
@@ -694,9 +800,62 @@ export class Effects {
     this.waits.push({ left: ms, do: then });
   }
 
+  private lived = 0;
+  /** One lick of it, and now and then smoke, an ember and light on the floor. */
+  private lick(f: Flame) {
+    const { big } = f;
+    const at = (f.lit = f.at());
+    this.puff({
+      ...at,
+      vx: this.spread(0.2),
+      vy: this.spread(0.2),
+      vz: 0.9 + this.random() * 0.8,
+      life: 360 + this.random() * 380,
+      from: (0.2 + this.random() * 0.2) * big,
+      to: 0.07 * big,
+      colors: FLAME.slice(1),
+      alpha: 0.9,
+      hot: true,
+    });
+    if (this.random() < f.smoke)
+      this.puff({
+        ...at,
+        z: at.z + 0.7 * big,
+        vx: this.spread(0.2),
+        vy: this.spread(0.2),
+        vz: 1.1,
+        life: 1500 + this.random() * 900,
+        from: 0.2,
+        to: 0.75 * big,
+        colors: [0x4a3630, 0x26242a],
+        alpha: 0.4,
+      });
+    if (this.random() < 0.3) this.glow({ ...at, z: 0 }, 1.9 * big, 0xff7a2c, 320, 0.3, true);
+    if (this.random() < 0.12)
+      this.bits.push({
+        ...at,
+        z: at.z + 0.3,
+        vx: this.spread(0.7),
+        vy: this.spread(0.7),
+        vz: 2 + this.random() * 2.4,
+        age: 0,
+        life: 1100,
+        size: 0.013,
+        color: 0xff9a3c,
+        kind: "ember",
+      });
+  }
+
   step(ms: number) {
     if (ms <= 0) return;
+    this.lived += ms;
     const s = ms / 1000;
+    for (const f of this.flames.values()) {
+      f.next -= ms;
+      if (f.next > 0) continue;
+      f.next = (this.calm() ? 130 : 58) + this.random() * 50;
+      this.lick(f);
+    }
     this.waits = this.waits.filter((w) => (w.left -= ms) > 0 || (w.do(), false));
     this.bits = this.bits.filter((b) => {
       b.age += ms;
@@ -1084,6 +1243,15 @@ export class Effects {
         .setDepth(g.floor ? depth.floor : depth.over + 2);
     }
   }
+}
+/** Any flat turning, stretching and slanting, as a turn, a stretch and another turn: all that
+ * a picture inside a container can be given. `x` and `y` are where its two edges go. */
+function decompose(x: Point, y: Point) {
+  const [e, f] = [(x.x + y.y) / 2, (x.x - y.y) / 2];
+  const [g, h] = [(x.y + y.x) / 2, (x.y - y.x) / 2];
+  const [q, r] = [Math.hypot(e, h), Math.hypot(f, g)];
+  const [a1, a2] = [Math.atan2(g, f), Math.atan2(h, e)];
+  return { after: (a2 + a1) / 2, before: (a2 - a1) / 2, x: q + r, y: q - r };
 }
 /** Somewhere along a row of colors. */
 function between(colors: readonly number[], t: number): number {

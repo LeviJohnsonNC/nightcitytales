@@ -42,6 +42,9 @@ export type PlanView = {
   /** What is burning and will go up, and whether that is before the player's next turn. */
   fuses: { id: string; pieces: string[]; tiles: Tile[]; now: boolean }[];
 };
+/** How far a hatched line drops for each metre along, to come out slanting on the screen. */
+const SLANT = 0.268;
+const FIRE = 0xff8a34;
 type Pen = Phaser.GameObjects.Graphics;
 export type PlanFloor = { paint: Pen; over: Pen; map: ReturnType<typeof battlefieldProjection> };
 
@@ -153,12 +156,14 @@ export function drawPlan(
   const danger = (tiles: readonly Tile[], color: number, alpha: number) => {
     for (const t of tiles) {
       shape(paint, square(t, 0), color, (0.1 + breath * 0.07) * alpha, 0);
+      // Slanting across the screen, and running on from one square to the next.
       const [x, y] = [t.col * 2, t.row * 2];
-      paint.lineStyle(1.2 * px, color, 0.34 * alpha);
-      for (const k of [0.5, 1.5]) {
-        const [a, b] = [at({ x: x + k, y }), at({ x, y: y + k })];
-        const [c, d] = [at({ x: x + 2, y: y + k }), at({ x: x + k, y: y + 2 })];
-        paint.lineBetween(a.x, a.y, b.x, b.y).lineBetween(c.x, c.y, d.x, d.y);
+      paint.lineStyle(1.4 * px, color, 0.4 * alpha);
+      for (let c = Math.ceil((y + SLANT * x) / 0.8) * 0.8; c < y + 2 + SLANT * (x + 2); c += 0.8) {
+        const from = Math.max(x, (c - y - 2) / SLANT),
+          to = Math.min(x + 2, (c - y) / SLANT);
+        const [a, b] = [at({ x: from, y: c - SLANT * from }), at({ x: to, y: c - SLANT * to })];
+        paint.lineBetween(a.x, a.y, b.x, b.y);
       }
     }
     for (const [a, b] of squaresOutline([...tiles])) {
@@ -179,6 +184,11 @@ export function drawPlan(
     }
   }
 
+  // Where nobody wants to put a foot.
+  for (const [a, b] of squaresOutline(state.fires.map((f) => f.tile))) {
+    const [p, q] = [at(a), at(b)];
+    paint.lineStyle(2 * px, FIRE, 0.55 + breath * 0.3).lineBetween(p.x, p.y, q.x, q.y);
+  }
   for (const fuse of view.fuses) danger(fuse.tiles, fuse.now ? RED : AMBER, 0.9);
 
   // The side of somebody that nothing gets through, for as long as they hold it up.

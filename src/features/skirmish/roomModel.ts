@@ -90,13 +90,15 @@ const worth = (state: Skirmish, { people, late }: Rig) =>
     (late ? 0.5 : 1) -
   (people.includes("you") ? 3 : 0);
 
-/** Everything that could be used from where the player stands, the best of it first, and each
- * car only the once. */
+/** Everything that could be used from where the player stands and would catch one of them, the
+ * best of it first, and each car only the once. Anything else can still be clicked on. */
 export function rigged(state: Skirmish): Rig[] {
   const { tile } = youIn(state);
   const seen = new Set<string>();
   return [...dangersOf(state.arena).keys()]
-    .flatMap((id) => rigsAt(state, id).filter((r) => !r.why))
+    .flatMap((id) =>
+      rigsAt(state, id).filter((r) => !r.why && catches(state, r.people, "them").length),
+    )
     .map((r) => ({
       r,
       worth: worth(state, r),
@@ -111,6 +113,8 @@ export function rigged(state: Skirmish): Rig[] {
 /** Whether it would hurt one of them and nobody else worth worrying about. */
 export const worthIt = (state: Skirmish, r: Rig) =>
   !r.people.includes("you") && catches(state, r.people, "them").length > 0;
+
+export const NOTHING_NEAR = "Nothing in here would catch any of them from where you stand.";
 
 /** Everything about to go up, and when. */
 export const burningDown = (state: Skirmish) =>
