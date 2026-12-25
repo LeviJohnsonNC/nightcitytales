@@ -1,6 +1,7 @@
 /** Upholstered seating: padded, piped and rounded at the corners, so a sofa reads as
  * something to sink into and not as a stack of boards. Same footprint, same height. */
 import type { Point } from "@/engine";
+import { clubFace } from "./totentanz";
 import type { FurnitureKit } from "./roomFurniture";
 import { mix, shade, veil, type Hex } from "./placeLook";
 
@@ -21,6 +22,7 @@ type Part = {
 export function paintSofa(
   kit: FurnitureKit,
   { reverse, waiting }: { reverse: boolean; waiting: boolean },
+  sheet?: HTMLImageElement,
 ) {
   const { ctx, point, rotation, seat, metal } = kit;
   const width = waiting ? 1.2 : 1.8;
@@ -149,6 +151,11 @@ export function paintSofa(
     shape(inset(end), tone(endTone), soft * 0.9);
     shape(inset(front), tone(frontTone), soft * 0.9);
     shape(inset(lid), mix(tone(2), tone(0), 0.25), soft * 0.9);
+    if (sheet && p.colors === seat) {
+      if (w > 0.35) clubFace(ctx, sheet, "vinyl", front, 0.93);
+      if (d > 0.35) clubFace(ctx, sheet, "vinyl", end, 0.6);
+      if (w > 0.35 && d > 0.35) clubFace(ctx, sheet, "vinyl", lid, 0.75);
+    }
     const wash = (points: Point[], from: Point, to: Point, stops: [number, string][]) => {
       const g = ctx.createLinearGradient(from.x, from.y, to.x, to.y);
       for (const [t, c] of stops) g.addColorStop(t, c);

@@ -177,6 +177,7 @@ export class Effects {
   private lines: Line[] = [];
   private stars: Star[] = [];
   private glows: Glow[] = [];
+  private reflections: Phaser.GameObjects.Image[] = [];
   private lights: Lamp[] = [];
   private pools: Pool[] = [];
   private brass: Scrap[] = [];
@@ -1459,6 +1460,9 @@ export class Effects {
   }
   private shine(m: number) {
     const { scene, depth } = this.board;
+    // The same light and lifetime as the shot. Keep it below the plan and props.
+    const { glints } = this.board;
+    let lit = 0;
     while (this.lamps.length < this.glows.length)
       this.lamps.push(scene.add.image(0, 0, GLOW).setBlendMode("ADD"));
     for (const [i, lamp] of this.lamps.entries()) {
@@ -1467,6 +1471,22 @@ export class Effects {
       if (!g) continue;
       const at = this.at(g);
       const fade = (1 - g.age / g.life) ** 1.3;
+      if (glints && g.floor && !this.calm()) {
+        const shine =
+          this.reflections[lit++] ??
+          scene.add
+            .image(0, 0, glints)
+            .setDepth(depth.floor - 2.5)
+            .setBlendMode("ADD");
+        if (lit > this.reflections.length) this.reflections.push(shine);
+        const width = Math.min(2.3, g.r * 0.6) * m;
+        shine
+          .setVisible(true)
+          .setTint(g.color)
+          .setPosition(at.x, at.y)
+          .setDisplaySize(width, width * 1.8)
+          .setAlpha(Math.min(1, g.alpha * fade * 2));
+      }
       lamp
         .setPosition(at.x, at.y)
         .setDisplaySize(g.r * 2 * m, g.r * 2 * m * (g.floor ? 0.577 : 1))
@@ -1474,6 +1494,7 @@ export class Effects {
         .setAlpha(g.alpha * fade * (this.calm() ? 0.45 : 1))
         .setDepth(g.floor ? depth.floor : depth.over + 2);
     }
+    for (let i = lit; i < this.reflections.length; i++) this.reflections[i]!.setVisible(false);
   }
 }
 /** Any flat turning, stretching and slanting, as a turn, a stretch and another turn: all that

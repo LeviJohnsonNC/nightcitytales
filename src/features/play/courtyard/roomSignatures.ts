@@ -2,12 +2,17 @@
  * masks and the bear at Bear's. Neither is cover or a thing to walk into. They hang
  * over furniture that is already there, and are gone with it. */
 import type { Arena, Point, Rect } from "@/engine";
+import { clubWall } from "./totentanz";
 import type { PlaceLook } from "./placeLook";
 import { mix, shade, tones, veil } from "./placeLook";
 
 type Context = CanvasRenderingContext2D;
 type Project = (p: Point) => Point;
-export type SignatureArt = { bear?: HTMLImageElement };
+export type SignatureArt = {
+  bear?: HTMLImageElement;
+  totentanz?: HTMLImageElement;
+  windows?: HTMLImageElement;
+};
 export type Signature = {
   id: string;
   /** The cover it hangs over; when all of it is destroyed, this goes too. */
@@ -49,6 +54,7 @@ export function signaturesFor(
   ppm: number,
   art: SignatureArt = {},
 ): Signature[] {
+  if (art.totentanz) return clubWall(arena, project, ppm, art.totentanz, art.windows);
   if (look?.signature === "masks") return masks(arena, look, project, ppm);
   if (look?.signature === "bear") return bear(arena, look, project, ppm, art.bear);
   return [];

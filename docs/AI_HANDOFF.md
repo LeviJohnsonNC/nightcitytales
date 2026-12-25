@@ -1,3 +1,12 @@
+# Totentanz combat art · 25 December 2026 22:49 UTC
+
+- Goal: the first playable art pass in [Skirmish](skirmish.md), focused on the lighting rack.
+- LeviJohnsonNC/nightcitytales, codex/totentanz-lighting from origin/main 0f6caac6.
+- Implementation checkpoint in public/images/combat/totentanz, place-looks.json, courtyard and skirmish.
+  Three textures, rig lighting, camera and electrical playback built. Typecheck passed. Full validation pending.
+- Next: verify rack playback in seed 5, compare seed 12 desktop and phone, run gates and submit PR.
+- Resume: "Read docs/AI_HANDOFF.md and finish the Totentanz fight review."
+
 # Walking at home · 25 December 2026
 
 - claude/quirky-thompson-6irlym from main 9406661. The owner played the [test home](home.md) (merged as #558) on a
@@ -110,12 +119,5 @@
 - Not yet seen: a live GM making a room up. The risk to watch is it going too far: rooms nobody
   asked for, or grander than a flat ("THE CITY AROUND THEM" in `gm/prompt.ts`).
 - Waiting on: a bear painted for this angle (prompt in art-style.md).
-
-# From Life to a fight and back · 22 December 2026
-
-- Merged as #522 to #526: fights start anywhere in Life and hand back to the GM, bystanders act,
-  what a fight did lasts, evening mode is gone. [How](one-gm.md), "When it turns violent".
-- The owner has played two of them and was impressed. Whether the losses in life-fight.json feel
-  fair is still open.
 
 Earlier work is in the history of this file.

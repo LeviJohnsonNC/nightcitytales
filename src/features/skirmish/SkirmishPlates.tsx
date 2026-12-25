@@ -83,6 +83,10 @@ export function Plates({ game }: { game: Controller }) {
         const over = director.placeOf(id, told.fighters[id]?.role === "turret" ? 1.15 : 2.08);
         if (!over) continue;
         // Somebody out of the picture is still about to do something, so their plate stays in it.
+        // At phone scale the figures have a minimum rendered height. Allow
+        // the plate the same room even when two metres project to less.
+        if (told.fighters[id]?.role !== "turret")
+          over.y -= Math.max(0, 46 - 2.08 * director.camera.seen);
         const p = id === "you" ? over : director.camera.inside(over, 44);
         const away = Math.hypot(p.x - over.x, p.y - over.y) > 30;
         // Two people close together never share a label.
