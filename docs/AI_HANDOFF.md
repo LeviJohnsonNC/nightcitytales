@@ -1,14 +1,19 @@
+# Skills, Luck and Rank · 25 December 2026
+
+- claude/quirky-thompson-6irlym from main 764b1c9, after #555 merged. Step 3 of the owner's four.
+- Built: [what you know](skirmish.md#what-you-know). Luck on a shot, Evasion and Autofire in the odds,
+  hiding and being looked for, quiet takedowns, talking the last one down, and Role moves that grow at
+  Rank 5, 6, 8 and 10. Nothing migrated, no paid call.
+- Checked: the suite, types, lint, build, simulated fights with each of them, and by eye.
+- NOT checked: a live Game Master, the hosted site, a real graphics card or phone.
+- Next: the owner plays it, then step 4: one Items button, and the rest of the chrome.
+- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/skirmish.md. Fix what the owner found."
+
 # Weapons and ammunition with character · 25 December 2026
 
-- claude/quirky-thompson-6irlym from main 81ffcfd, after #554 merged. Step 2 of the owner's four. "Yes please".
-- Built: [what a gun does](skirmish.md#what-a-gun-does). Eight special rounds, picked when you reload and
-  remembered after the fight; a dozen odd guns with a rule each; enemies who throw grenades you can throw
-  back, and one with a flamethrower and a tank to shoot. `/test-fight` lends any gun. Nothing migrated,
-  no paid call.
-- Checked: the suite, types, lint, build, simulated fights with each gun and round, each one by eye.
-- NOT checked: a live Game Master, the hosted site, a real graphics card or phone, the sounds by ear.
-- Next: the owner plays it, then step 3: Luck, Skills and Rank.
-- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/skirmish.md. Fix what the owner found."
+- Merged as #555: [what a gun does](skirmish.md#what-a-gun-does). Eight special rounds, a dozen odd guns
+  with a rule each, enemies who throw grenades you can throw back, and one with a flamethrower. The
+  sounds have not been judged by ear.
 
 # What you buy works · 25 December 2026
 

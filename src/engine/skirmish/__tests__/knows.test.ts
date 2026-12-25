@@ -169,6 +169,21 @@ describe("going out of sight", () => {
     for (const foe of standing(state, "them")) expect(planFor(state, foe).targetId).not.toBe("you");
     expect(standing(state, "them").some((f) => planFor(state, f).kind === "search")).toBe(true);
   });
+  it("sends them to where one of them last had eyes on somebody", () => {
+    let moved = 0;
+    for (let seed = 1; seed < 12; seed++) {
+      const s = { ...startSkirmish("club", seededRng(seed), "solo"), quiet: 2 };
+      for (const to of floor(s)) {
+        if (refusal(s, { kind: "move", to })) continue;
+        const there = act(s, { kind: "move", to }, dice()).state;
+        if (there.actions < 1 || refusal(there, { kind: "hide" })) continue;
+        const { at } = act(there, { kind: "hide" }, dice()).state.hidden!;
+        expect(noticing(but(there, "you", { tile: at })) ?? at).toBeTruthy();
+        if (tileKey(at) !== tileKey(to)) moved++;
+      }
+    }
+    expect(moved).toBeGreaterThan(5);
+  });
   it("never tells whoever is looking where they really are", () => {
     const s = begin();
     const spots = floor(s).filter((t) => !hideRefusal(but(s, "you", { tile: t })));

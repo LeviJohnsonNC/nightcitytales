@@ -430,7 +430,9 @@ describe("one of the new fights", () => {
       s.outcome = "won";
     });
     expect(db.vitals.luck_current).toBe(3);
-    expect(Object.fromEntries(whatHappened(fight.state, fight).tally)["Luck spent"]).toBe("2, with 3 left");
+    expect(Object.fromEntries(whatHappened(fight.state, fight).tally)["Luck spent"]).toBe(
+      "2, with 3 left",
+    );
   });
 
   it("knows somebody who gave themselves up from somebody who died", async () => {
@@ -451,7 +453,9 @@ describe("one of the new fights", () => {
         },
       ],
     );
-    expect(whatHappened(fight.state, fight).people).toContain(`Gave up: ${two!.name!.replace("The", "the")}.`);
+    expect(whatHappened(fight.state, fight).people).toContain(
+      `Gave up: ${two!.name!.replace("The", "the")}.`,
+    );
     turns = [said({ scene: "Nobody is dancing." })];
     await settleLifeFight(CAMPAIGN_ID);
     const told = String(packets.at(-1)!["happened"]);

@@ -208,7 +208,10 @@ and a case in `grenades.ts` and `stage/grenades.ts`, what hangs in the air is `c
 `wardOf`. A kind of round is a row in `rounds` read through `bite` and `inGun` (never `gunOf(gun).damage`), and
 what a gun is loaded with lasts in `features/campaign/gunLoads.ts`; a gun unlike the others is a word on its row
 (`stream`, `rails`, `does`) with a case in `streams.ts` or `turn.ts` and its picture in `stage/arsenal.ts`. Their
-grenades are `lobs.ts`, and lie there for a turn. A place is a floor drawn in text (`clubFloor.ts`) and a row in `skirmishPlaces.ts`. A limb
+grenades are `lobs.ts`, and lie there for a turn. What the player knows comes in through `pocketsOf` too:
+Luck goes on an action (`luck`), Evasion is a tenth off in `shotOdds`, `stealth.ts` is hiding (they look
+where somebody last had eyes on the player, never where the player is), `talk.ts` is talking somebody down,
+and a Role move at a Rank is `roleMoveOf(who, rank)`, never `roleMoves` read straight. A place is a floor drawn in text (`clubFloor.ts`) and a row in `skirmishPlaces.ts`. A limb
 coming off is a picture and never a rule.
 
 An arena is furnished from a library rather than from scratch.

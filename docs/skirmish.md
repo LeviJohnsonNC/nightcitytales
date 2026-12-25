@@ -136,9 +136,9 @@ the skin and a Pain Editor did nothing at all.
   motivated to buy gear and augments etc, so I don't mind if they feel weak in combat without this stuff."
   So the fights are not softened for somebody without it; what is bought has to be felt.
 
-Not yet, and planned as steps 3 and 4: Luck, Evasion, Stealth, Persuasion and Rank; one Items button, and
-the rest of the chrome. INT, TECH, COOL, WILL, LUCK and EMP, and every Skill but the eight for attacking,
-still change nothing here.
+Not yet, and planned as step 4: one Items button, and the rest of the chrome. INT, TECH, WILL and EMP
+still change nothing here, nor does any Skill but the ones for attacking and those in
+[what you know](#what-you-know).
 
 ## What a gun does
 
@@ -193,6 +193,48 @@ Before the shot the card says what it would do ("Jams it", "Eats armor") and who
 
 **To try any of it:** `/test-fight` has a "Try something else" list under the ten people: any gun in the
 city, with every round that fits it and one of every grenade. `?gun=railgun` does the same.
+
+## What you know
+
+The third step: Skills, Luck and Rank. Most of it happens by itself, inside the chance you already see.
+
+- **Luck** goes on a shot, a blow or something said, before the die: a point is 10%, chosen on the corner of
+  the card (`−`, `+`, or U) and only as far as it does any good. It is the same Luck the rest of the game
+  spends, so what goes here is gone until a job is behind them.
+- **Evasion** makes you harder to hit, by gun or by hand: 10% off for every 3 of DEX + Evasion past 9, up to
+  30%. **Autofire** is what a burst is held steady with, not the gun's own Skill.
+- **Hiding** (H) is one action, wherever none of them would notice. The button is there only when it would
+  work, and pointing at a square says "You could hide here". How near somebody has to be to notice depends
+  on what is between you and on DEX + Stealth: with none it takes a wall or a long way, and a good Stealth can
+  do it behind a sofa. Then:
+  - they go and look where one of them **last had eyes on you**, marked in violet, at a walk. Finding you is
+    their whole turn, and the squares where they would are red;
+  - what you do next is 20% surer and hits half as hard again, and gives you away;
+  - or put somebody down by hand from within reach, if they have no more than 30 Hit Points left. Nobody
+    hears it, and you are still out of sight.
+- **Talking somebody down** (Y) is for the last of them standing, or anybody whose gun is on the floor. One
+  go at each, by COOL and the better of Persuasion and Interrogation. It is easier when they are hurt, when
+  they are looking down a barrel and when their friends are on the floor, and harder with people paid to stay.
+  Whoever gives up kneels there with their hands behind their head, and the Game Master is told so.
+- **Rank** makes the Role move grow at 5, 6, 8 and 10 (`roleMoves.ranks`), and its tooltip says what the next
+  one adds:
+
+  | Role      | 5                             | 6                          | 8                        | 10             |
+  | --------- | ----------------------------- | -------------------------- | ------------------------ | -------------- |
+  | Solo      | nothing off the aim           | each shot hits for 2 more  | twice a fight            | 5 more         |
+  | Netrunner | five in the tank              | six, from 30 m             | turning somebody costs 1 | nine           |
+  | Tech      | a tougher, straighter turret  | set down 7 squares off     | two turrets              | plated         |
+  | Medtech   | a dose does more              | three doses                | more again               | four doses     |
+  | Rockerboy | louder                        | twice a fight              | louder again             | three times    |
+  | Media     | lit for 4 turns               | 10% surer of them          | 6 turns                  | 20% surer      |
+  | Lawman    | better officers               | three of them              | in heavy vests           | four           |
+  | Exec      | one action, not the turn      | somebody you have hurt too | two of them              | three          |
+  | Fixer     | something bigger in the stash | a wider blast              | two shots in it          | bigger again   |
+  | Nomad     | something heavier             | no action                  | heavier again            | nobody gets up |
+
+`stealth.ts` is who would notice and where they look, `talk.ts` is what makes somebody listen, `knows` in
+`skirmish.json` is what a Skill is worth, and `stage/unseen.ts` tells all three. To try it with a sheet of
+your own: `/test-fight?at=g6&fight=The bouncer:pistol&stealth=8&evasion=8&persuasion=8&luck=5&rank=8`.
 
 ## In the game
 
@@ -258,6 +300,7 @@ only the picture agreeing with the engine (`keep` in `director.ts`).
 | What a gun does      | `rounds.ts` (what is in it), `streams.ts` (a line of fire), `lobs.ts` (theirs, and sending it back)                               |
 | The room             | `dangers.ts` says what would happen, `room.ts` does it, `schemes.ts` is them using it                                             |
 | Chrome, Role moves   | `kit.ts`: what stops one (`chromeRefusal`, `roleRefusal`) and what it does                                                        |
+| Hiding, talking      | `stealth.ts` and `talk.ts`; told by `stage/unseen.ts`                                                                             |
 | What an enemy wants  | `foes.ts` for the ordinary ones, `tactics.ts` for the six above (`tricks` in the numbers)                                         |
 | The places           | `clubFloor.ts`, `towerFloor.ts`, `yardFloor.ts`, each drawn as a map in text                                                      |
 | What is said of them | `skirmishPlaces.ts`                                                                                                               |
@@ -402,6 +445,6 @@ tilted. It is not the game: Mesa draws the same frames whole. Take pictures with
 
 ## Next
 
-The owner plays it in the game. Then steps 3 and 4 of [what you own](#what-you-own). Then bosses, bigger jobs and a crew; and the jobs still on the old
+The owner plays it in the game. Then step 4 of [what you own](#what-you-own). Then bosses, bigger jobs and a crew; and the jobs still on the old
 board. Typed ideas the fight reacts to are wanted, after the
 first cut.

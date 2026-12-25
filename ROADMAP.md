@@ -28,8 +28,9 @@ work on jobs. [The new fight](docs/skirmish.md):
    shelves to push over on people, for both sides.~~ Built, not yet played. Difficulty waits for that.
 5. What the player owns and knows, in four steps, with the balance measured after each:
    ~~what you buy works~~ (built: [grenades of nine kinds, shields, stun guns, implants and boxes of
-   ammunition](docs/skirmish.md#what-you-own)); weapons and ammunition with character; Skills, Luck
-   and Rank; items and the rest of the chrome.
+   ammunition](docs/skirmish.md#what-you-own)); ~~weapons and ammunition with character~~
+   ([built](docs/skirmish.md#what-a-gun-does)); ~~Skills, Luck and Rank~~
+   ([built](docs/skirmish.md#what-you-know)); items and the rest of the chrome.
 6. Set pieces: bosses, bigger jobs, one or two crew to command.
 
 Wanted after the first cut: typed ideas the fight reacts to.

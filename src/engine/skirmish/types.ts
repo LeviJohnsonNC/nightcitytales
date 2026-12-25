@@ -162,6 +162,8 @@ export type Skirmish = {
   stash: Tile | null;
   /** They have lost sight of the player, and this is where they last saw them. */
   hidden?: { at: Tile } | null;
+  /** The last square any of them had eyes on the player at. */
+  glimpsed?: Tile;
   /** What the player brought that is neither a gun nor chrome: points of Luck left, how quiet
    * they are, in steps, how well they talk, and their Rank. */
   luck?: number;

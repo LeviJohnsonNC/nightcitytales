@@ -261,7 +261,12 @@ export class Turn {
     const { state } = this;
     if (!state.hidden) return;
     state.hidden = null;
+    state.glimpsed = this.you.tile;
     this.say({ type: "seen", id: "you", by: by?.id ?? null });
+  }
+  /** Whether anybody has eyes on them where they are, for when nobody does any more. */
+  glimpse() {
+    if (!this.state.hidden && noticing(this.state)) this.state.glimpsed = this.you.tile;
   }
   /** Whether anybody has caught sight of the player, from wherever everybody is now. */
   spy(foe: Fighter | null = noticing(this.state)) {
@@ -631,6 +636,7 @@ export class Turn {
     for (const tile of path.slice(1)) {
       who.tile = tile;
       leg.push(tile);
+      if (who.id === "you") this.glimpse();
       const eyes = !this.state.hidden
         ? null
         : who.id === "you"

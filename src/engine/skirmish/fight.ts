@@ -617,7 +617,8 @@ export function act(
       break;
     case "hide":
       turn.spend(1);
-      state.hidden = { at: you.tile };
+      // They go by where one of them last saw anybody, which is not always here.
+      state.hidden = { at: state.glimpsed ?? you.tile };
       turn.say({ type: "hide", id: you.id });
       for (const f of standing(state, "them")) if (f.marks === "you") turn.rattle(f);
       break;
@@ -665,6 +666,7 @@ export function act(
   if (loud(before, action)) turn.seen(null);
   fallout(turn);
   if (action.kind !== "end" && action.kind !== "swap") turn.spy();
+  turn.glimpse();
   if (state.outcome) turn.say({ type: "over", won: state.outcome !== "lost" });
   return { state, events: turn.events };
 }

@@ -96,7 +96,8 @@ export function searchFor(state: Skirmish, who: Fighter): Plan {
         .map((t) => ({ t, far: metresOf(t, at) + walk.get(tileKey(t))!.cost * 0.6 }))
         .sort((a, b) => a.far - b.far)[0]?.t
     : at;
-  const far = reachOf(state, who, 2);
+  // Nobody runs round a corner with somebody on the other side of it.
+  const far = reachOf(state, who, 1);
   let path = [who.tile];
   if (goal && !who.pinnedBy) {
     const left = walkTo(state, goal, flies(who));
