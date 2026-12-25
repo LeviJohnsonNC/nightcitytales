@@ -235,9 +235,12 @@ who is dead.
   | two pistols and an SMG  | 56%  | 93%                 | 21%                      |
   | three chromed boosters  | 40%  | not measured        | 16%                      |
 
+- Again with things that burn and blow up in the room, 100 to 320 fights each: bare hands and a pistol
+  98%, two pistols 90%, two pistols and an SMG 61%. No different, within what that many can tell.
 - On a local copy of the whole game, with its real database functions and a scripted Game Master:
   won, lost, killed, walked out of, reloaded halfway, with saves refused and with replies lost; an
-  injury mended; a job fight won and paid for, and one lost and carried on from.
+  injury mended; a job fight won and paid for, and one lost and carried on from; a car set alight, the
+  page refreshed while it burned, and the blast after.
 - Every aimed shot, piece of chrome and Role move by test, and whole fights by all ten doing anything
   at all, through the engine and through the director.
 - Each of the six enemies' moves by eye, frame by frame, in a local browser.

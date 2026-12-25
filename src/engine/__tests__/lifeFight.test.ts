@@ -173,6 +173,8 @@ describe("how it ends", () => {
       objects: [
         { id: "bar_1", name: "bar", destroyed: true },
         { id: "table_1", name: "table", destroyed: false },
+        { id: "car_1", name: "sedan · the engine block", destroyed: true },
+        { id: "car_2", name: "sedan · the cabin and doors", destroyed: true },
       ],
     });
     expect(result).toEqual({
@@ -183,8 +185,8 @@ describe("how it ends", () => {
       standing: [],
       beside: [],
       watched: [{ id: "frozen", name: "frozen" }],
-      broken: ["bar"],
-      wrecked: ["bar_1"],
+      broken: ["bar", "sedan"],
+      wrecked: ["bar_1", "car_1", "car_2"],
     });
   });
 

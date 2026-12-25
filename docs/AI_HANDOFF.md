@@ -7,7 +7,9 @@
   player and for whoever they are fighting. Saved and written down like the rest of a fight. No
   migration, no paid call.
 - Balance was left where it was on purpose: it waits for the owner's play.
-- CHECKED_LINE
+- Checked: the suite, types, lint, build; simulated fights (no harder or easier than before); each kind
+  of danger by eye in a local browser; on a local copy of the whole game with a scripted Game Master, a
+  car shot, the page refreshed while it burned, the blast, and what the GM was then told.
 - NOT checked: a live Game Master, the hosted site, a real graphics card or phone, how the eight new
   sounds sound, whether it is fun.
 - Next: the owner plays it. Then set pieces: bosses, bigger jobs, one or two crew.

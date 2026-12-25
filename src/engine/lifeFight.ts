@@ -157,7 +157,10 @@ export function lifeFightResult(status: string, recap: Recap): LifeFightResult {
       others.filter((a) => a.side === "neutral" && a.disposition === "present" && a.hp > 0),
     ),
     wrecked: recap.objects.flatMap((o) => (o.destroyed && o.id ? [o.id] : [])),
-    broken: [...new Set(recap.objects.filter((o) => o.destroyed).map((o) => o.name))],
+    // A car is a car to anybody telling it, and not the two halves it is hidden behind by.
+    broken: [
+      ...new Set(recap.objects.filter((o) => o.destroyed).map((o) => o.name.split(" · ")[0]!)),
+    ],
   };
 }
 
