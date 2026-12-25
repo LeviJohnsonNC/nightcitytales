@@ -6,6 +6,7 @@ import type { Skirmish, SkirmishEvent } from "@/engine/skirmish";
 import { FLING, FLUNG, HURL, INJECT, JUMP, LEAP, LOB, OFFER } from "../figures/moves";
 import { CALL, PLACE, REACH, RELOAD, SHOUT, STAB, STUMBLE, THROW, WEAVE } from "../figures/moves";
 import { holdIt } from "../figures/moves";
+import { Flying } from "../figures/flying";
 import { Standing } from "../figures/standing";
 import { heldBy, nameOf } from "../skirmishCast";
 import type { Director } from "./director";
@@ -134,8 +135,14 @@ function* trouble(d: Director, e: Of<"trouble">): Beat {
       note("Ears gone");
       break;
     case "turned":
-      about(7, HOT);
-      body.kick({ head: [260, -300], lean: [200], roll: [180] });
+      if (body instanceof Flying) {
+        if (!d.calm() && !d.hurried) body.takeOver();
+        d.effects?.ring(body.at, 1.12, COLD, 400);
+        d.effects?.glow({ ...body.at, z: 0 }, 2.2, COLD, 410, 0.68, true);
+      } else {
+        about(7, HOT);
+        body.kick({ head: [260, -300], lean: [200], roll: [180] });
+      }
       note("Yours for a turn");
       break;
     case "lame":
@@ -406,6 +413,7 @@ function* volley(d: Director, e: Of<"volley">): Beat {
 }
 function* hack(d: Director, e: Of<"hack">): Beat {
   const [you, target] = [d.troupe.get(e.id), d.troupe.get(e.targetId)];
+  const takeover = e.how === "turn" && target.body instanceof Flying;
   const color = e.how === "turn" ? HOT : COLD;
   d.acting = e.id;
   d.cinema(true);
@@ -427,18 +435,19 @@ function* hack(d: Director, e: Of<"hack">): Beat {
       return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t };
     };
     d.effects?.arc(palm, to, color, 150, 0.13);
-    if (i === 4) d.camera.frame([target.body.at], 2.1, 300, { snap: true, roll: -2 });
+    if (i === 4)
+      d.camera.frame([target.body.at], takeover ? 3.2 : 2.1, 300, { snap: true, roll: -2 });
     if (t >= 1) {
       target.body.kick({ head: [(i % 2 ? -1 : 1) * 260, 160], lean: [90] });
       d.effects?.glow(skull(), 0.5, color, 160, 0.9);
       d.stare(e.targetId);
-      d.lens?.hit({ split: 0.06 });
+      if (!takeover) d.lens?.hit({ split: 0.06 });
     }
     yield 72;
   }
   d.sound.play("zap", d.pan(e.targetId));
-  d.effects?.chips(skull(), color, 14, true);
-  d.camera.shake(8);
+  d.effects?.chips(skull(), color, takeover ? 4 : 14, true);
+  if (!takeover) d.camera.shake(8);
   yield 60;
 }
 function* deploy(d: Director, e: Of<"deploy">, after: Skirmish): Beat {

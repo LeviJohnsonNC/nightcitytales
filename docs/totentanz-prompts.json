@@ -1,0 +1,24 @@
+{
+  "tool": "Built-in OpenAI image generation",
+  "directory": "public/images/combat/totentanz/",
+  "assets": [
+    {
+      "file": "wall.webp",
+      "width": 1344,
+      "quality": 89,
+      "prompt": "Use case: stylized-concept. Asset type: flat game texture for a wall. Make a production-ready widescreen 3:1 ultra-wide horizontal panorama front elevation, edge to edge, no perspective, NO floor or ceiling, NO angle. Show ONLY a grimy, nearly black, deeply textured brutal industrial cyberpunk nightclub wall seen straight-on. The entire wall is the artwork. CENTER: The single accurately spelled uppercase word \"TOTENTANZ\" in huge condensed tall glowing RED glass neon tube lettering mounted directly on the wall. Letter height 45 percent of frame, sign occupying middle 56 percent of image width. LEFT side the imposing, striking, dimensional sculpture of a large vicious grinning human skull forged out of rusty scrap metal with cables, bright steel highlights and deep dark eye sockets, from crown to chin takes 80 percent of image height. RIGHT side: tattered blood red hanging fabric banner with a large distressed white crossed bone symbol and hanging iron chains. Secondary details: massed black industrial piping, utility cables, ripped posters, wall slats and dim warm practical metal highlights, red reflected glow and little purple rim lighting. Heavy sculptural details believably physically lit, realistic AAA game environment, deliberate readability when reduced. Near-black at the extreme edges. No border, NO other words, no characters, no UI, no furniture."
+    },
+    {
+      "file": "surfaces.webp",
+      "width": 1024,
+      "quality": 89,
+      "prompt": "Use case: stylized-concept. Asset type: SQUARE texture atlas for a gritty isometric cyberpunk nightclub, orthographic front-on realistic texture scan, flat 2x2 grid of FOUR equal distinct edge-to-edge textures. No margins, no frames, no gutters, no labels, no text or watermarks. Precisely one square texture per quadrant. All viewed absolutely flat head-on. UPPER LEFT: seamless graphite black square ceramic nightclub dance floor tiles in a 6 by 6 grid of tiles, dark crisp thin grout, subtle wet scuffed patchy glossy highlights and scratched-up irregular wear, tiny glints of light on spills. UPPER RIGHT: burgundy red vertical fluted vinyl booth upholstery leather split with tiny tears and exposed foam, 9 ribs filling quadrant, dramatic broad highlights on shiny creases. LOWER LEFT: gunmetal black scratched steel club bar with worn edges and ripped-up black white and red hard punk flyer stickers featuring skulls, barcodes, tape, old band decals. LOWER RIGHT: front of heavy dark concert speaker cabinet with two giant black circular subwoofer cones stacked vertically with thin red rims and metal screws and black perforated mesh over them, heavy metallic highlights. Photorealistic, high detail, severe wear, clear textured surface, no perspective, no objects in front, no drop shadows. "
+    },
+    {
+      "file": "windows.webp",
+      "width": 1728,
+      "quality": 86,
+      "prompt": "Use case: stylized-concept. Production game texture, one ultra panoramic 3:1 wide side wall of a ruined industrial cyberpunk nightclub which occupies an upper floor of a derelict tower. Strictly straight-on orthographic flat front elevation of a wall, no perspective, no corners, no floor, no ceiling. Metal wall fills the entire image. It has huge panoramic broken factory WINDOWS with narrow metal posts and crossbracing across the top two-thirds, looking down over a dense, grimy night megacity skyline full of layers of steel towers and pinpricks of cold turquoise and pale gold electric window light and dark burgundy purple smog. A few dim crimson perched aviation lights. Keep luminance subdued in the skyline. At left and right are clusters of metallic ventilation pipes, thick wires, warm highlights, strung loops of black industrial cables and dangling chains. Lower third is charcoal ribbed metal paneling with ripped tiny old punk poster fragments and practical glowing red tubes reflecting off deep blue black surfaces. A warm little amber sconce either side. Heavy and gritty, ultra-realistic physically lit premium prerendered game texture with striking silhouette shapes, shadows near-black, hints of purple neon, contrast, cinematic cyberpunk art. Everything behind the windows looks far away. No readable writing, no signage, NO skulls, no figures or furniture, NO floor, no labels or UI, no logos, no graphic overlays."
+    }
+  ]
+}

@@ -1017,15 +1017,15 @@
       "why": "Head office with a megamart on the ground floor: blinding white aisles, blue signs, and everything in two sizes.",
       "walls": {
         "finish": "smooth",
-        "color": "#a9b6c0",
-        "lower": "#3f74b4",
-        "trim": "#5ab4ff",
+        "color": "#9daead",
+        "lower": "#2b444b",
+        "trim": "#8bffea",
         "decor": ["screens", "backlit", "screens"]
       },
       "floor": {
         "main": {
           "finish": "tile",
-          "color": "#6e7a82"
+          "color": "#94978e"
         },
         "lounge": {
           "finish": "tile",
@@ -1037,17 +1037,17 @@
         }
       },
       "wood": "#b0b4b4",
-      "metal": "#a0aeb6",
-      "seat": "#2f78c0",
+      "metal": "#839597",
+      "seat": "#233d43",
       "table": "steel",
       "counter": "painted",
       "stools": false,
       "bottles": ["#c9b48a", "#7f9aa0"],
       "lamp": "strip",
-      "light": "#f0f8ff",
-      "door": "#5ab4ff",
-      "ambient": "#667488",
-      "glow": "#5ab4ff",
+      "light": "#d5fff6",
+      "door": "#8bffea",
+      "ambient": "#65837f",
+      "glow": "#8bffea",
       "goods": "food"
     },
     "c3": {
@@ -1408,7 +1408,7 @@
       "door": "#ff2f3c",
       "ambient": "#4a4550",
       "glow": "#ff2f3c",
-      "stage": ["#ff2a38", "#2fc4b4"]
+      "stage": ["#ff2a38", "#9b57ff"]
     },
     "d5": {
       "name": "Dead Reckoning",

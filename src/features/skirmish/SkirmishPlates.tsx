@@ -78,19 +78,51 @@ export function Plates({ game }: { game: Controller }) {
   const plates = useRef(new Map<string, HTMLElement>());
   useLayoutEffect(() => {
     const place = () => {
-      const put: { x: number; y: number }[] = [];
+      const anchors = [];
       for (const [id, node] of plates.current) {
         const over = director.placeOf(id, told.fighters[id]?.role === "turret" ? 1.15 : 2.08);
         if (!over) continue;
         // Somebody out of the picture is still about to do something, so their plate stays in it.
+        // At phone scale the figures have a minimum rendered height. Allow
+        // the plate the same room even when two metres project to less.
+        if (told.fighters[id]?.role !== "turret")
+          over.y -= Math.max(0, 50 - 2.08 * director.camera.seen);
+        if (told.fighters[id]?.role === "drone") over.y -= told.fighters[id]?.turned ? 24 : 6;
         const p = id === "you" ? over : director.camera.inside(over, 44);
         const away = Math.hypot(p.x - over.x, p.y - over.y) > 30;
-        // Two people close together never share a label.
-        for (const q of put)
-          if (Math.abs(q.x - p.x) < 62 && Math.abs(q.y - p.y) < 38)
-            p.y = q.y + (p.y < q.y ? -38 : 38);
-        put.push(p);
+        anchors.push({ p, away, node });
+      }
+      // Give the fighters in view first choice. An edge marker must clear
+      // both their plate and the figure underneath it on a narrow screen.
+      anchors.sort((a, b) => Number(a.away) - Number(b.away));
+      const put: typeof anchors = [];
+      for (const anchor of anchors) {
+        const { p, away, node } = anchor;
+        const near = put.filter(({ p: q }) => Math.abs(q.x - p.x) < 62);
+        if (away && near.length) {
+          const { top, bottom } = director.camera.margin;
+          const low = top + 26,
+            high = director.camera.size.height - bottom;
+          const clear = (y: number) =>
+            near.every(
+              ({ p: q, away: edge }) =>
+                y <= q.y - 38 ||
+                y >= q.y + (edge ? 38 : 38 + Math.max(50, 2.08 * director.camera.seen)),
+            );
+          for (let step = 0; step <= high - low; step += 38) {
+            const y = [p.y - step, p.y + step].find((y) => y >= low && y <= high && clear(y));
+            if (y !== undefined) {
+              p.y = y;
+              break;
+            }
+          }
+        } else {
+          for (const { p: q } of near)
+            if (Math.abs(q.y - p.y) < 38) p.y = q.y + (p.y < q.y ? -38 : 38);
+        }
+        put.push(anchor);
         node.toggleAttribute("data-away", away);
+        node.style.setProperty("--plate-x", Math.round(p.x) + "px");
         node.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px)`;
       }
     };
@@ -133,11 +165,12 @@ export function Plates({ game }: { game: Controller }) {
             type="button"
             className="sk-plate"
             data-id={id}
+            data-captured={(foe.turned && foe.role === "drone") || undefined}
             data-aimed={aimed || undefined}
             data-looked={at.person === id || undefined}
             data-dim={(aiming && !aimed) || undefined}
             disabled={busy}
-            aria-label={`${nameOf(foe)}, ${foe.hp} of ${foe.hpMax} Hit Points${plan ? `. ${intentOf(plan, told)}${plan.odds ? ` ${plan.odds.tenths * 10} percent` : ""}` : ""}. Aim at them.`}
+            aria-label={`${nameOf(foe)}, ${foe.turned ? "Yours for a turn. " : ""}${foe.hp} of ${foe.hpMax} Hit Points${plan ? `. ${intentOf(plan, told)}${plan.odds ? ` ${plan.odds.tenths * 10} percent` : ""}` : ""}. Aim at them.`}
             onClick={() =>
               using && using.needs !== "nothing"
                 ? aimed

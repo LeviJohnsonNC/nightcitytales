@@ -189,6 +189,11 @@ const THING: Record<string, string> = {
 };
 export const thingName = (state: Pick<Skirmish, "arena">, coverId: string) => {
   const art = state.arena.environment?.props.find((p) => p.coverId === coverId)?.art;
+  // A rack runs the club lights or the office network, depending on the room.
+  if (art === "server") {
+    const label = state.arena.cover?.find((c) => c.id === coverId)?.label;
+    if (label) return label.toLowerCase();
+  }
   return THING[art ?? ""] ?? "furniture";
 };
 const { fire, sparks } = SKIRMISH.dangers;

@@ -8,7 +8,7 @@ import { scenePropKeys, streetPropFiles } from "./streetPropArt";
 import { MATERIAL_KEYS, materialUrl, type MaterialSet } from "./surfaceMaterials";
 import { STOREFRONT_ART_FILES, type StorefrontArt } from "./storefront";
 import { ARCHITECTURE_ART_FILES, type ArchitectureArt } from "./architecturePack";
-import { lookFor } from "./placeLook";
+import { lookFor, PLACE_LOOKS } from "./placeLook";
 import type { WeaponKind } from "../people/appearance";
 import { paintPeople, type Figure } from "../people/peopleAtlas";
 import { BEAR_ART, type SignatureArt } from "./roomSignatures";
@@ -99,6 +99,28 @@ export async function loadSceneSources(
       optional(file.url, (image) => {
         sheets.set(file.key, image);
       });
+  }
+  if (look === PLACE_LOOKS["c2"]) {
+    optional("/images/combat/continental/windows.webp", (image) => {
+      signatureArt.windows = image;
+    });
+    optional("/images/combat/continental/sunrise.webp", (image) => {
+      signatureArt.continental = image;
+    });
+    optional("/images/combat/continental/surfaces.webp", (image) => {
+      tiles.continental = image;
+    });
+  }
+  if (look === PLACE_LOOKS["d4"]) {
+    optional("/images/combat/totentanz/windows.webp", (image) => {
+      signatureArt.windows = image;
+    });
+    optional("/images/combat/totentanz/wall.webp", (image) => {
+      signatureArt.totentanz = image;
+    });
+    optional("/images/combat/totentanz/surfaces.webp", (image) => {
+      tiles.totentanz = image;
+    });
   }
   if (look?.signature === "bear")
     optional(BEAR_ART, (image) => {

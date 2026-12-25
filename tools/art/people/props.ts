@@ -178,13 +178,22 @@ export function hunter(): Moving[] {
           ]),
         ),
         ...FANS.flatMap(({ at }) => ring(at)),
-        // One eye, and it is a big one.
-        group(0, [ell(WORLD, [0, 0.41, -0.03], [0.062, 0.05, 0.05], M.dark)]),
-        group(0, [ell(WORLD, [0, 0.447, -0.032], [0.04, 0.026, 0.032], M.glow)]),
+        // A smoked visor across the nose. The two light patterns move independently.
+        group(0, [b([0, 0.398, -0.016], [0.17, 0.081, 0.069], M.dark, 0.03)]),
         group(0, [
           limb([0.05, -0.33, 0.05], [0.08, -0.46, 0.3], 0.007, 0.003, M.dark),
           limb([-0.05, -0.33, 0.05], [-0.08, -0.46, 0.3], 0.007, 0.003, M.dark),
         ]),
+      ],
+    ],
+    ["foreR", [group(0, [ell(WORLD, [0, 0.473, 0.014], [0.067, 0.04, 0.06], M.glow)])]],
+    [
+      "foreL",
+      [
+        group(
+          0,
+          [-1, 1].map((s) => b([s * 0.088, 0.463, 0.035], [0.064, 0.038, 0.024], M.glow, 0.008)),
+        ),
       ],
     ],
     [

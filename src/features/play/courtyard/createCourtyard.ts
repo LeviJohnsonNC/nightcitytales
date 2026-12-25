@@ -15,6 +15,7 @@ import { atlasPropRegistration } from "./atlasPropRegistration";
 import { containerTexture, isInteriorProp } from "./interiorPropArt";
 import { isDead } from "./openFloor";
 import { sceneryOccludes } from "./sceneryOcclusion";
+import { CLUB_GLINTS } from "./clubLighting";
 import { createComposedEnvironment, type ComposedEnvironment } from "./composedEnvironment";
 import { REFLECTION_MODE_DEFAULT, reflectionView, type ReflectionMode } from "./groundReflection";
 import { applyStreetPropArt } from "./streetPropArt";
@@ -352,6 +353,7 @@ export function createCourtyard(
       ready = true;
       model.stage?.begin({
         scene: this,
+        ...(night?.spots ? { glints: CLUB_GLINTS } : {}),
         depth: { floor: GRID_DEPTH, over: 1500 },
         light: (at) => {
           const power = night && (blackout && emergency ? emergency : night);
@@ -934,6 +936,7 @@ export function createCourtyard(
     // the ground's lamp shadows follow the street's complete destruction state
     // (`groundShadows.ts`): never a prop's fading, only what still stands
     const destroyed = destroyedCover();
+    night.spots?.(destroyed, lights, motion.matches ? 0 : performance.now());
     if (night.shadows) {
       night.shadows.sync(destroyed, lights && strength === 1, blackout ? emergencyTint : 0xffffff);
     }

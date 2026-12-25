@@ -53,6 +53,8 @@ export type StageLight = {
 };
 export type StageBoard = {
   scene: Phaser.Scene;
+  /** Optional broken highlights for flashes on a glossy floor. */
+  glints?: string;
   /** Where the floor's own drawing goes, and what is drawn over everybody. */
   depth: { floor: number; over: number };
   light: (at: Point) => StageLight;
