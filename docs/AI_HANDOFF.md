@@ -1,10 +1,8 @@
-# Totentanz combat art · 25 December 2026 22:49 UTC
+# Totentanz combat art · 25 December 2026 22:51 UTC
 
-- Goal: the first playable art pass in [Skirmish](skirmish.md), focused on the lighting rack.
-- LeviJohnsonNC/nightcitytales, codex/totentanz-lighting from origin/main 0f6caac6.
-- Implementation checkpoint in public/images/combat/totentanz, place-looks.json, courtyard and skirmish.
-  Three textures, rig lighting, camera and electrical playback built. Typecheck passed. Full validation pending.
-- Next: verify rack playback in seed 5, compare seed 12 desktop and phone, run gates and submit PR.
+- Goal: [Totentanz lighting rack](totentanz.md). LeviJohnsonNC/nightcitytales, codex/totentanz-lighting from main 0f6caac6.
+- Pushed 6297618c (combat WebPs, place look, courtyard, skirmish). 7,482 tests, typecheck, lint and build passed.
+- Seed 5 shot, seed 12 and missing images checked. Local phone plate spacing follow-up needs validation and PR.
 - Resume: "Read docs/AI_HANDOFF.md and finish the Totentanz fight review."
 
 # Walking at home · 25 December 2026

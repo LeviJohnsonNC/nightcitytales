@@ -7,10 +7,14 @@ and injuries come from the usual Skirmish events. This adds no combat rules or s
 ## Play the exchange
 
 Open `/test-fight?seed=5&fight=club&who=solo` and choose **One team**. With the pointer off the
-board, press Right five times, Up twice, then Enter. On round two, press R and cycle with E to
+board, press Right five times, Up twice, then Enter. On round two, press R and then E three times to select
 **Lighting rack**. Look for **Catches Bulwark**. Press Enter to fire. Check the flash on the floor,
 the arc to Bulwark and the missing stage beams. Check that the next action is still readable.
 Use seed 12 for the wide opening view.
+
+## In the browser
+
+[Opening at 1440 × 900](totentanz/02-Desktop.webp) · [Opening at 390 × 844](totentanz/04-Phone.webp) · [Rack discharge](totentanz/07-Arc.webp)
 
 ## How it is drawn
 
