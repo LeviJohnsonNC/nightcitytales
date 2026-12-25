@@ -302,18 +302,17 @@ function lash(d: Director, striker: Actor, target: Actor) {
     // Out to them by a little under half of it, straight as it lands, and back.
     const out = t < 0.42 ? t / 0.42 : 1 - (t - 0.42) / 0.58;
     const bow = side * (1 - out) * Math.min(1.6, long * 0.35);
-    let was: typeof a | null = null;
+    const line: (typeof a)[] = [];
     for (let i = 0; i <= 10; i++) {
       const k = i / 10;
       const off = bow * Math.sin(Math.PI * k) + 0.12 * (1 - out) * Math.sin(k * 14 + t * 30);
-      const p = {
+      line.push({
         x: a.x + dx * long * out * k - dy * off,
         y: a.y + dy * long * out * k + dx * off,
         z: a.z + (b.z - a.z) * k * out + 0.3 * (1 - out) * Math.sin(Math.PI * k),
-      };
-      if (was) d.effects?.bolt(was, p, i > 7 ? 0xfdf0ff : 0xb23cff, 46, 0.03 + 0.012 * (i / 10));
-      was = p;
+      });
     }
+    d.effects?.wire(line, 0xb23cff, 0.022, true);
   });
 }
 const jaw = (target: Actor) => target.body.spot("head", [0, 0.08, 0.04]);

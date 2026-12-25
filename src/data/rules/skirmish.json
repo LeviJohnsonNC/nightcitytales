@@ -2010,7 +2010,7 @@
     }
   },
   "items": {
-    "note": "Everything under the Items button. `uses` is how many times in one fight something that is not used up is any good; the rest go until there are none, and are gone afterwards. `cost` is actions. An Airhypo or a Medtech Bag puts `heals` back; the Bag does `care` more for every step of TECH + First Aid or Paramedic (`knows.care`). A flare lights everybody within `radius` of it for `rounds` turns: `tenths` surer for whoever shoots at them, the player included. A vial goes on whatever they cut people with, for so many `hits`. The four that are fitted: a Popup Gun fires once a turn on top of everything else, a dart out of the eye makes no noise, a Popup Launcher needs nothing out of the bag, and a Grapple Hand brings somebody out from behind whatever they are behind, to right beside the player.",
+    "note": "Everything under the Items button. `uses` is how many times in one fight something that is not used up is any good; the rest go until there are none, and are gone afterwards. `cost` is actions. An Airhypo or a Medtech Bag puts `heals` back; the Bag does `care` more for every step of TECH + First Aid or Paramedic (`knows.care`). A flare lights everybody within `radius` of it for `rounds` turns: `tenths` surer for whoever shoots at them, the player included, and anybody in it is `glare` worse at whoever is not. A vial goes on whatever they cut people with, for so many `hits`. The four that are fitted: a Popup Gun fires once a turn on top of everything else, a dart out of the eye makes no noise, a Popup Launcher needs nothing out of the bag, and a Grapple Hand brings somebody out from behind whatever they are behind, to right beside the player, reeling.",
     "hypo": {
       "name": "Airhypo",
       "uses": 1,
@@ -2030,7 +2030,8 @@
       "range": 14,
       "radius": 5.2,
       "rounds": 3,
-      "tenths": 2
+      "tenths": 2,
+      "glare": 1
     },
     "grapple": {
       "name": "Grapple gun",
@@ -2040,13 +2041,13 @@
     },
     "poison": {
       "name": "Vial of poison",
-      "cost": 1,
+      "cost": 0,
       "round": "poison",
       "hits": 3
     },
     "biotoxin": {
       "name": "Vial of biotoxin",
-      "cost": 1,
+      "cost": 0,
       "round": "biotoxin",
       "hits": 3
     },

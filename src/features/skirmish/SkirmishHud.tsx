@@ -601,16 +601,16 @@ function Carrying({ game, gear }: { game: Controller; gear: Gear }) {
               key={what}
               type="button"
               aria-pressed={on}
-              disabled={!!why}
+              aria-disabled={!!why || undefined}
               title={why ?? undefined}
               onPointerEnter={(e) => e.pointerType === "mouse" && setOver(it)}
               onPointerLeave={() => setOver(null)}
-              onPointerUp={(e) => {
-                // Nothing to point it at, and the words are there under the mouse: one click.
-                if (e.pointerType === "mouse" && needs === "nothing" && !why && !on)
-                  void game.act(it.can[0]!);
-              }}
-              onClick={() => (on && needs === "nothing" ? go() : pickItem(what!))}
+              onClick={() =>
+                // Nothing to point it at, and what it does is there to read: one click.
+                needs === "nothing" && !why && (on || over?.what === what)
+                  ? void game.act(it.can[0]!)
+                  : pickItem(what!)
+              }
             >
               <span>{it.name}</span>
               {best ? (

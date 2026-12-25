@@ -157,6 +157,8 @@ export function shotOdds(
   add(target.id === "you" ? "You are hard to hit" : "Hard to hit", -(target.evade ?? 0), true);
   const { finds = 0 } = which < 0 ? {} : roundOf(inGun(shooter, which));
   add("Finds its own way", Math.min(finds, dodged));
+  if (flared(state, from) && !flared(state, at) && !sees_)
+    add("A flare in their eyes", -SKIRMISH.items.flare.glare);
   if (shooter.pinnedBy) add("Pinned down", -O.pinned);
   if (shooter.dazed) add(shooter.dazed === "blind" ? "Blind" : "Ears ringing", -O[shooter.dazed]);
   if (as.reaction) {

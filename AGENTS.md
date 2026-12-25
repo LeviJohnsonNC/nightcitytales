@@ -211,7 +211,10 @@ what a gun is loaded with lasts in `features/campaign/gunLoads.ts`; a gun unlike
 grenades are `lobs.ts`, and lie there for a turn. What the player knows comes in through `pocketsOf` too:
 Luck goes on an action (`luck`), Evasion is a tenth off in `shotOdds`, `stealth.ts` is hiding (they look
 where somebody last had eyes on the player, never where the player is), `talk.ts` is talking somebody down,
-and a Role move at a Rank is `roleMoveOf(who, rank)`, never `roleMoves` read straight. A place is a floor drawn in text (`clubFloor.ts`) and a row in `skirmishPlaces.ts`. A limb
+and a Role move at a Rank is `roleMoveOf(who, rank)`, never `roleMoves` read straight. What is in a
+pocket or folded into an arm is one Items button: a row in `items` and `kit.items`, a case in `items.ts`, words in
+`skirmishGear.ts` and a picture in `stage/pockets.ts`; what is always working is a row in `kit.traits`, asked for by
+name where it counts. A place is a floor drawn in text (`clubFloor.ts`) and a row in `skirmishPlaces.ts`. A limb
 coming off is a picture and never a rule.
 
 An arena is furnished from a library rather than from scratch.

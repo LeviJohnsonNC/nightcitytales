@@ -1,14 +1,18 @@
-# Skills, Luck and Rank · 25 December 2026
+# Items and the rest of the chrome · 25 December 2026
 
-- claude/quirky-thompson-6irlym from main 764b1c9, after #555 merged. Step 3 of the owner's four.
-- Built: [what you know](skirmish.md#what-you-know). Luck on a shot, Evasion and Autofire in the odds,
-  hiding and being looked for, quiet takedowns, talking the last one down, and Role moves that grow at
-  Rank 5, 6, 8 and 10. Nothing migrated, no paid call.
-- Checked: the suite, types, lint, build, the test fight in Chromium, simulated fights with each of them,
+- claude/quirky-thompson-6irlym from main add8961, after #556 merged. The last of the owner's four steps.
+- Built: [what you carry](skirmish.md#what-you-carry). One Items button, three blades that are in nobody's
+  hand, twenty implants and bits of gear that just work, and dark places. Nothing migrated, no paid call.
+- Checked: the suite, types, lint, build, the test fight in Chromium, simulated fights with most of them,
   and one in a local copy of the game with a SCRIPTED Game Master.
 - NOT checked: a live Game Master, the hosted site, a real graphics card or phone.
-- Next: the owner plays it, then step 4: one Items button, and the rest of the chrome.
+- Next: the owner plays it. Then, on the owner's word, set pieces: bosses, bigger jobs, one or two crew.
 - Fresh prompt: "Read docs/AI_HANDOFF.md and docs/skirmish.md. Fix what the owner found."
+
+# Skills, Luck and Rank · 25 December 2026
+
+- Merged as #556: [what you know](skirmish.md#what-you-know). Luck, Evasion, Autofire, hiding, talking the
+  last one down, and Role moves that grow with Rank. The owner is to say whether hiding is worth an action.
 
 # Weapons and ammunition with character · 25 December 2026
 
@@ -62,9 +66,7 @@
 
 # The same GM on Jobs, one kind first · 23 December 2026
 
-- claude/quirky-thompson-6irlym from main 0349976. The owner chose this together with people who
-  remember, which is merged as #533.
-- Built: [one kind of job played in Life](one-gm.md), from the offer to the payout: get something
+- Merged as #534: [one kind of job played in Life](one-gm.md), from the offer to the payout: get something
   out of a place and bring it back. Prompt one-3.7.0. No migration, no paid call.
 - Checked: the suite, types, lint, build; every kind of ground fought on in phase `job` through a
   real Postgres; one whole job in a local browser at desktop and phone, with SCRIPTED replies and
@@ -75,9 +77,7 @@
 
 # People who remember · 23 December 2026
 
-- claude/quirky-thompson-6irlym from main b91a48f. The owner chose this and the same GM on Jobs:
-  "can we do both 1 and 2? I'm fine with multiple PRs."
-- Built: [promises, debts, favours and slights last](one-gm.md), strangers become contacts, one
+- Merged as #533: [promises, debts, favours and slights last](one-gm.md), strangers become contacts, one
   person a day is in touch about what was said. Prompt one-3.6.0. No migration, no paid call.
 - Checked: the suite, types, lint, build; a promise, a loan and a new contact over three days in
   a local browser at desktop and phone, with SCRIPTED replies and an in-memory save.

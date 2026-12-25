@@ -301,7 +301,8 @@ const TALK: Words = {
   does: "Tell them it is over. If they believe you, nobody else gets hurt. You get one go at each of them.",
 };
 /** Everything there is under the Items button, as a hand reaching for it would put it. */
-const ITEM: Record<ItemId, (state: Skirmish) => Omit<Words, "label">> = {
+type Hands = Parameters<typeof healsFor>[0];
+const ITEM: Record<ItemId, (state: Hands) => Omit<Words, "label">> = {
   hypo: (s) => ({
     needs: "nothing",
     verb: "Use it",
@@ -316,7 +317,7 @@ const ITEM: Record<ItemId, (state: Skirmish) => Omit<Words, "label">> = {
     needs: "square",
     verb: "Throw it",
     hint: "Pick where it lands.",
-    does: `Whoever it lights is ${I.flare.tenths * 10}% easier to hit for ${I.flare.rounds} turns, you included. Nobody hides in it.`,
+    does: `For ${I.flare.rounds} turns whoever is in the light is ${I.flare.tenths * 10}% easier to hit, and ${I.flare.glare * 10}% worse at hitting anybody who is not.`,
   }),
   grapple: () => ({
     needs: "square",
@@ -353,9 +354,11 @@ const ITEM: Record<ItemId, (state: Skirmish) => Omit<Words, "label">> = {
   hand: () => ({
     needs: "person",
     verb: "Reel them in",
-    does: "Out from behind whatever they are behind, to right beside you.",
+    does: "Out from behind whatever they are behind, to right beside you, with no idea what happened.",
   }),
 };
+/** What one of them does, in hands no better than anybody's. */
+export const itemWords = (what: ItemId): string => ITEM[what]({}).does;
 /** One of the things in their pockets, or fitted to them, and where it can go from here. */
 export function itemGear(state: Skirmish, what: ItemId): Gear {
   const words = ITEM[what](state);

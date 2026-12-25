@@ -30,7 +30,7 @@ export const itemsIn = ({ items = {} }: Pick<Skirmish, "items">) =>
   ITEMS.flatMap((id) => (items[id] === undefined ? [] : [{ id, n: items[id]! }]));
 
 /** What one of them would put back, before it runs out of anything to put back. */
-export function healsFor(state: Skirmish, id: "hypo" | "bag"): number {
+export function healsFor(state: Pick<Skirmish, "care" | "traits">, id: "hypo" | "bag"): number {
   const { hypo, bag } = SKIRMISH.items;
   const heals = id === "hypo" ? hypo.heals : bag.heals + bag.care * (state.care ?? 0);
   return Math.round(heals * (state.traits?.includes("heals") ? SKIRMISH.traits.heals : 1));
@@ -183,13 +183,11 @@ export function doItem(turn: Turn, action: Use, luck = 0) {
       const [from, to] = [foe.tile, besideYou(state, foe)!];
       foe.tile = to;
       foe.hunkered = false;
-      foe.watching = 0;
       foe.pinnedBy = null;
-      turn.rattle(foe);
-      turn.free(foe.id);
       const [col, row] = away(foe.tile, you.tile);
       if (foe.facing) foe.facing = { col, row };
       turn.say({ type: "reel", id: you.id, targetId: foe.id, from, to });
+      turn.stagger(foe, you.tile, false);
       return singe(turn, foe, [to]);
     }
   }

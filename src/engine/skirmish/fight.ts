@@ -13,7 +13,7 @@ import { dangerAt, dangersOf, firesIn, toppleFrom } from "./dangers";
 import { blast, costOfThrow, rangeOf, thrown } from "./grenades";
 import { belts, returnRefusal, sendBack } from "./lobs";
 import { inGun, load, nextRound, refill, wastedOn } from "./rounds";
-import { groundOf, lobs, sees, seesThing, shieldFrom } from "./ground";
+import { groundOf, lobs, sees, seesThing, shieldFrom, straight } from "./ground";
 import { doItem, itemRefusal } from "./items";
 import { chromeRefusal, doChrome, doRole, lungeTo, pieceOf, roleRefusal } from "./kit";
 import { isOut } from "./nerve";
@@ -488,7 +488,7 @@ export const whips = (state: Skirmish, blade: BladeId, target: Fighter): boolean
   const { tile } = youIn(state);
   return (
     metresOf(tile, target.tile) <= (bladeOf(blade).reach ?? 0) * 2 + 0.5 &&
-    sees(groundOf(state.arena, state.cover), tile, target.tile)
+    straight(groundOf(state.arena, state.cover), tile, target.tile)
   );
 };
 /** Whether that is something nobody could miss. */

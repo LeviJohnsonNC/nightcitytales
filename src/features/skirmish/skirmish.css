@@ -1178,7 +1178,7 @@ button.sk-tag::after {
   font-weight: 700;
   color: var(--sk-amber);
 }
-.sk-ways button:hover:not(:disabled) {
+.sk-ways button:hover:not(:disabled, [aria-disabled="true"]) {
   border-color: var(--sk-cyan);
 }
 .sk-ways button[aria-pressed="true"] {
@@ -1189,7 +1189,8 @@ button.sk-tag::after {
 .sk-ways button[aria-pressed="true"] small {
   color: #0d3a42;
 }
-.sk-ways button:disabled {
+.sk-ways button:disabled,
+.sk-ways button[aria-disabled="true"] {
   opacity: 0.42;
 }
 .sk-ways p {

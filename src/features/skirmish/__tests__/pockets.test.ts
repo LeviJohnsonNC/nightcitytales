@@ -5,7 +5,7 @@ import { enlist, SKIRMISH, wardOf, type Skirmish } from "@/engine/skirmish";
 import { fightAt } from "@/engine/skirmish/__tests__/anywhere";
 import { seededRng } from "@/engine";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
-import { pocketsOf, resume, savedOf, thrown, usedUp, type SavedFight } from "../fightState";
+import { pocketsOf, resume, savedOf, spent, thrown, usedUp, type SavedFight } from "../fightState";
 
 const STATS = ["int", "ref", "dex", "tech", "cool", "will", "luck", "move", "body", "emp"];
 type Row = { item_id: string } & Record<string, unknown>;
@@ -133,6 +133,22 @@ describe("what is left of it", () => {
       { id: "row_smoke_ammo", now: 1 },
     ]);
   });
+  it("is a flare and a vial fewer, and every Airhypo they came with", () => {
+    const { s, from } = fight([
+      row("road_flare", "gear", 3),
+      row("vial_of_poison"),
+      row("airhypo", "gear", 2),
+      row("grapple_gun"),
+    ]);
+    expect(s.items).toEqual({ flare: 3, poison: 1, hypo: 1, grapple: 2 });
+    expect(spent(from, s)).toEqual([]);
+    const after = { ...s, items: { flare: 1, poison: 0, hypo: 0, grapple: 0 } };
+    expect(usedUp(from, after).left).toEqual([
+      { id: "row_road_flare", now: 1 },
+      { id: "row_vial_of_poison", now: 0 },
+    ]);
+    expect(spent(from, after)).toEqual(["Road flare ×2", "Vial of poison"]);
+  });
 });
 
 describe("a fight that was saved", () => {
@@ -157,6 +173,22 @@ describe("a fight that was saved", () => {
     expect(back.ward).toBe(4);
     expect(back.arms).toEqual(s.arms);
     expect(back.grenades).toEqual({ smoke: 2 });
+  });
+  it("comes back with what is left in their pockets, and what is lit and coated", () => {
+    const { s, from } = fight(
+      [row("road_flare", "gear", 3), row("airhypo")],
+      ["low_light_infrared_uv"],
+    );
+    const now: Skirmish = {
+      ...s,
+      items: { flare: 2, hypo: 0 },
+      flares: [{ tile: { col: 3, row: 3 }, left: 2 }],
+      coat: { round: "poison", left: 2 },
+    };
+    const back = again(savedOf(now, s.arena, from), s);
+    expect(back).toMatchObject({ items: now.items, flares: now.flares, coat: now.coat });
+    expect(back.traits).toEqual(s.traits);
+    expect(back.traits).toContain("dark");
   });
   it("comes back from before there was any of that", () => {
     const { s, from } = fight([gun("light_melee")]);

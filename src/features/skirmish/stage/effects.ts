@@ -78,6 +78,7 @@ type Flying = Spot & {
 };
 /** Something that goes on burning until it is told to stop: a square of floor, a car, somebody.
  * It burns from each of `from`, which are asked every time, for people do not stand still. */
+type Wire = { points: Spot[]; color: number; width: number; bright: boolean; fresh: boolean };
 export type Burning = {
   from: readonly (() => Spot)[];
   big: number;
@@ -184,6 +185,7 @@ export class Effects {
   private blade: Blade[] = [];
   private arcs: Arc[] = [];
   private rings: Ring[] = [];
+  private wires: Wire[] = [];
   private skids: Scrap[] = [];
   /** What is being lit from above just now. */
   beams: readonly Beam[] = [];
@@ -365,6 +367,10 @@ export class Effects {
   /** The same, but it is already there. */
   bolt(a: Spot, b: Spot, color: number, life: number, width = 0.05) {
     this.lines.push({ a, b, age: 0, life, width, color, bolt: true });
+  }
+  /** Something thin, pulled tight or thrown out in a curve, for as long as it is asked for. */
+  wire(points: Spot[], color: number, width: number, bright = false) {
+    this.wires.push({ points, color, width, bright, fresh: true });
   }
   /** Out of the far side of them, the way it was going. */
   blood(at: Spot, toward: Point, much: number) {
@@ -1036,6 +1042,9 @@ export class Effects {
   step(ms: number) {
     if (ms <= 0) return;
     this.lived += ms;
+    // Only as long as it is asked for again, every frame.
+    this.wires = this.wires.filter((w) => w.fresh);
+    for (const w of this.wires) w.fresh = false;
     const s = ms / 1000;
     for (const [key, f] of this.flames) {
       if ((f.left -= ms) <= 0) f.want = 0;
@@ -1275,6 +1284,8 @@ export class Effects {
           .fillTriangle(from.x, from.y, to.x + ox, to.y + oy, to.x - ox, to.y - oy);
       }
     }
+    const strung = this.wires.at(-1);
+    if (strung) this.strung(strung, m);
     for (const r of this.rings) this.ripple(r, m);
     for (const a of this.arcs) this.crackle(a, m);
     for (const b of this.beams) this.shaft(b, m);
@@ -1366,6 +1377,22 @@ export class Effects {
     }
   }
   /** Among whatever is standing about, and not over the top of it. */
+  private strung({ points, color, width, bright }: Wire, m: number) {
+    const line = points.map((p) => this.at(p));
+    const along = (g: Phaser.GameObjects.Graphics, w: number, c: number, alpha: number) => {
+      g.lineStyle(Math.max(1, w * m), c, alpha)
+        .beginPath()
+        .moveTo(line[0]!.x, line[0]!.y);
+      for (const p of line.slice(1)) g.lineTo(p.x, p.y);
+      g.strokePath();
+    };
+    along(this.over, width * 2.4, 0x05070a, 0.7);
+    along(this.over, width, color, 1);
+    if (bright) {
+      along(this.bright, width * 3.4, color, 0.35);
+      along(this.bright, width * 0.7, 0xffffff, 0.85);
+    }
+  }
   private burns(m: number) {
     for (const f of this.flames.values()) {
       const spots = f.from.map((from) => from());

@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import catalog from "@/data/rules/catalog.json";
 import { seededRng } from "../../dice";
-import { tilesFor, type Tile } from "../../grid";
+import { tileKey, tilesFor, type Tile } from "../../grid";
 import {
   act,
   bladeOf,
@@ -10,6 +10,7 @@ import {
   burnOf,
   dimIn,
   enlist,
+  groundOf,
   healsFor,
   itemOdds,
   itemOf,
@@ -18,11 +19,14 @@ import {
   nextBreach,
   notices,
   refusal,
+  sees,
   shotOdds,
   SKIRMISH,
+  straight,
   talkOdds,
   Turn,
   wardOf,
+  whips,
   youIn,
   type Fighter,
   type ItemId,
@@ -126,6 +130,9 @@ describe("under the button", () => {
     const lit = shotOdds(state, youIn(state), state.fighters["foe_0"]!)!;
     expect(lit.tenths).toBe(Math.min(10, before + I.flare.tenths));
     expect(state.items!.flare).toBe(1);
+    // And nobody sees well out of it, at somebody who is not in it.
+    const back = (x: Skirmish) => shotOdds(x, x.fighters["foe_0"]!, youIn(x))!.tenths;
+    expect(back(state)).toBe(back(s) - I.flare.glare);
     s = { ...state, fighters: { you: youIn(state) }, order: ["you"] };
     const out: SkirmishEvent[] = [];
     for (let i = 0; i < I.flare.rounds; i++) {
@@ -208,6 +215,7 @@ describe("under the button", () => {
     const { state, events } = act(s, use("hand", { targetId: "foe_0" }));
     const foe = state.fighters["foe_0"]!;
     expect(foe).toMatchObject({ tile: at(7), hunkered: false, watching: 0, marks: null });
+    expect(foe.staggered).toBe(true);
     expect(did(events, "reel")).toHaveLength(1);
     expect(refusal(state, use("hand", { targetId: "foe_0" }))).toBe("They are right here.");
   });
@@ -303,6 +311,20 @@ describe("always working", () => {
     // The same with a knife is a run at them.
     const run = act(but(s, "you", { blade: "knife" }), { kind: "strike", targetId: "foe_0" });
     expect(youIn(run.state).tile).not.toEqual(OPEN);
+  });
+  it("does not reach round the corner of a wall somebody could lean out and shoot past", () => {
+    const s = but(fightAt("g6", ["pistol"], seededRng(3)), "you", { blade: "snake", hand: 14 });
+    const ground = groundOf(s.arena, s.cover);
+    const floor = tilesFor(s.arena).filter((t) => !ground.blocked.has(tileKey(t)));
+    const near = (a: Tile, b: Tile) => a !== b && metresOf(a, b) <= bladeOf("snake").reach! * 2;
+    const leaning = floor
+      .flatMap((a) => floor.filter((b) => near(a, b)).map((b) => [a, b] as const))
+      .filter(([a, b]) => sees(ground, a, b) && !straight(ground, a, b));
+    expect(leaning.length).toBeGreaterThan(0);
+    for (const [a, b] of leaning.slice(0, 40)) {
+      const there = but(but(s, "you", { tile: a }), "foe_0", { tile: b });
+      expect(whips(there, "snake", there.fighters["foe_0"]!)).toBe(false);
+    }
   });
   it("leaves every square a flare could light somewhere on the floor", () => {
     const s = having("flare");

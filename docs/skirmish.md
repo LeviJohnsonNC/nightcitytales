@@ -136,7 +136,7 @@ the skin and a Pain Editor did nothing at all.
   motivated to buy gear and augments etc, so I don't mind if they feel weak in combat without this stuff."
   So the fights are not softened for somebody without it; what is bought has to be felt.
 
-Not yet, and planned as step 4: one Items button, and the rest of the chrome. INT, TECH, WILL and EMP
+What is in a pocket, and the rest of the chrome, is [what you carry](#what-you-carry). INT, WILL and EMP
 still change nothing here, nor does any Skill but the ones for attacking and those in
 [what you know](#what-you-know).
 
@@ -235,6 +235,51 @@ The third step: Skills, Luck and Rank. Most of it happens by itself, inside the 
 `stealth.ts` is who would notice and where they look, `talk.ts` is what makes somebody listen, `knows` in
 `skirmish.json` is what a Skill is worth, and `stage/unseen.ts` tells all three. To try it with a sheet of
 your own: `/test-fight?at=g6&fight=The bouncer:pistol&stealth=8&evasion=8&persuasion=8&luck=5&rank=8`.
+
+## What you carry
+
+The fourth step: gear that did nothing, and the rest of the chrome that belongs in a fight. What has to be
+used is under one button, Items (I), which is only there for somebody who has any of it. The rest just works.
+
+| Under the button       | What it does                                                                       |
+| ---------------------- | ---------------------------------------------------------------------------------- |
+| Airhypo                | 10 HP back for an action, once a fight                                             |
+| Medtech bag            | the whole turn, 12 HP back, and up to 12 more in trained hands                     |
+| Road flare             | 3 turns: whoever is in the light is 20% easier to hit and 10% worse at hitting out |
+| Grapple gun            | up a line and down anywhere within 20 m, over people and furniture                 |
+| Vials                  | free: poison or biotoxin on whatever you cut people with, for 3 cuts               |
+| Popup Ranged Weapon    | a shot out of the arm, free, once a turn, three times a fight                      |
+| Cybereye Dartgun       | one quiet dart, and the poison does the rest                                       |
+| Popup Grenade Launcher | a frag grenade that does not come out of the bag                                   |
+| Grapple Hand           | brings somebody out of cover to right beside you, reeling                          |
+
+Flares and vials are spent. The others are there again next fight. Something that needs nobody pointed at
+is used with one click.
+
+**In a hand's place:** a Cybersnake strikes from three squares off with nothing in between, Vampyres stay
+poisoned, and a Talon Foot kicks somebody back a square. All three are on the strike card.
+
+**Always working** (`kit.traits`, `traits`):
+
+- **Aiming:** a Targeting Scope on an aimed shot, TeleOptics a long way off, Image Enhance at somebody in
+  cover. A shoulder mount keeps a shield up whatever is in your hands, and makes a ruined arm one of four.
+- **Knowing:** Amplified Hearing or a Tactile Boost makes Overwatch surer, Radar and Sonar more so,
+  and theirs at you worse.
+- **Not caring:** Anti-Dazzle for flashes; a Level Damper or ear protectors for noise; Nasal Filters, an air
+  supply or a mask for gas; Hardened Shielding for EMPs and netrunners; low-light eyes for the dark and smoke.
+- **The rest:** Enhanced Antibodies heal half as much again, a Medscanner looks after wounds better, Skate
+  Feet go two squares further, and a Voice Stress Analyzer helps to talk somebody down.
+
+**The dark** is new with it: where the light really is `dark`, shots past 8 m lose 10%. Cops may now throw
+flashbangs and gas, and the professionals flashbangs, so there is something for all that to be proof against.
+
+`items.ts` is the button, `dim.ts` the dark and what lights it, `enlist.ts` what comes along, and
+`stage/pockets.ts` tells it. A new item is a row in `items` and `kit.items`, a case in `items.ts`, its words
+in `skirmishGear.ts` and its picture in `pockets.ts`; something always on is a row in `kit.traits` and one
+line where it counts. Left out because they would do nothing in a fight: Toxin Binders, Olfactory Boost, Grip
+Feet, Subdermal Grip, Interface Plugs, a Hidden Holster, Skill Chips, smart glasses, handcuffs, a flashlight
+and glow sticks. To try it: `/test-fight?at=g6&fight=The bouncer:pistol&carry=airhypo,road_flare:3,grapple_gun
+&chrome=popup_ranged,grapple_hand,cybersnake`.
 
 ## In the game
 

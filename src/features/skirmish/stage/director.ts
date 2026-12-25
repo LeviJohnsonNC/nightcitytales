@@ -953,6 +953,16 @@ export class Director implements Stage {
     );
     // Out of an arm, or an eye, with whatever is in their hands still in them.
     if (e.gun === "popgun") shooter.body.play(REACH);
+    if (e.gun === "eyedart") {
+      // All of it is in the look they give them.
+      shooter.aiming = false;
+      shooter.body.mode = "ready";
+      const eye = () => shooter.body.spot("head", [0.035, 0.11, 0.09]);
+      this.camera.frame([line.from], 3, 380, { snap: true, roll: 3.2, creep: 0.12 });
+      this.script.tween(620, (t) => this.effects?.glow(eye(), 0.2 + 0.4 * t, 0xff3b30, 60, 1));
+      yield 460;
+      this.camera.frame([line.from, seat], 1.78, 260, { snap: true, roll: roll * 2.2 });
+    }
     yield e.fitted ? 340 : e.reaction ? 130 : ready ? 120 : 300;
     // The held breath. The number under the die is still turning.
     const hold = e.reaction ? 130 : mine ? 560 : 420;
@@ -1038,7 +1048,7 @@ export class Director implements Stage {
         ? this.troupe.muzzle(shooter)
         : e.gun === "popgun"
           ? shooter.body.spot("foreL", [0, 0.3, 0.05])
-          : shooter.body.spot("head", [0.03, 0.14, 0.1]);
+          : shooter.body.spot("head", [0.035, 0.14, 0.09]);
     const muzzle = end();
     const heart = this.mark(target, e.how);
     const [dx, dy] = unit(shooter.body.at, target.body.at);

@@ -18,6 +18,7 @@ import { GoThere } from "./GoThere";
 import { standingAt } from "@/features/campaign/favours";
 import { MENDING } from "@/features/campaign/injury";
 import { INJURY } from "@/features/skirmish/skirmishGear";
+import { worthInAFight } from "@/features/skirmish/worthInAFight";
 import type { LifeBundle } from "./lifeOps";
 import { quoteCyberware, useRipperdoc } from "./useRipperdoc";
 
@@ -202,6 +203,12 @@ export function RipperdocSheet({
                   <div>
                     <p className="font-semibold">{selected.name}</p>
                     <p className="text-xs text-muted-foreground">{selected.notes}</p>
+                    {worthInAFight(selected.id) && (
+                      <p className="mt-1 text-sm">
+                        <span className="font-semibold">In a fight:</span>{" "}
+                        {worthInAFight(selected.id)}
+                      </p>
+                    )}
                   </div>
                   <span className="num shrink-0 font-bold">{quote.cost}eb</span>
                 </div>

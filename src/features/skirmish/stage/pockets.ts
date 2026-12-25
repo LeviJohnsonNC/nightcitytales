@@ -11,7 +11,7 @@ import { ease, type Beat } from "./script";
 import { done, face } from "./special";
 
 type Of<T extends SkirmishEvent["type"]> = Extract<SkirmishEvent, { type: T }>;
-const CABLE = 0xd6e4f0,
+const CABLE = 0xb4c8d8,
   RED = 0xff4a3a,
   COLD = 0x4ff2ff;
 /** Where a line is tied to, over anybody's head. */
@@ -34,7 +34,7 @@ export function* pockets(d: Director, e: SkirmishEvent, after: Skirmish): Beat {
   }
 }
 /** Both ends of a line, pulled tight, for as long as this is asked for. */
-const cable = (d: Director, a: Spot, b: Spot) => d.effects?.bolt(a, b, CABLE, 34, 0.016);
+const cable = (d: Director, a: Spot, b: Spot) => d.effects?.wire([a, b], CABLE, 0.013);
 
 function* coat(d: Director, e: Of<"coat">, after: Skirmish): Beat {
   const you = d.troupe.get(e.id);
@@ -119,7 +119,7 @@ function* zip(d: Director, e: Of<"zip">, after: Skirmish): Beat {
   you.lean = null;
   face(you, land);
   d.cinema(true);
-  d.camera.frame([from, land], 1.55, 420, { snap: true, roll: -2.2 });
+  d.camera.frame([from, top, land], 1.35, 420, { snap: true, roll: -2.2 });
   body.play(REACH);
   yield 330;
   const hand = () => body.spot("handL", [0, 0.1, 0]);
@@ -150,7 +150,6 @@ function* zip(d: Director, e: Of<"zip">, after: Skirmish): Beat {
     body.lift = Math.sin(Math.PI * Math.min(1, t * 0.96 + 0.02)) * (1.7 + long * 0.06);
     // They let go of it over the top.
     if (t < 0.72) cable(d, hand(), top);
-    d.camera.follow(body.at, 1.45, 16, 110);
   });
   yield ms;
   body.lift = 0;
@@ -204,7 +203,8 @@ function* reel(d: Director, e: Of<"reel">, after: Skirmish): Beat {
   d.script.tween(150, () => cable(d, hand(), chest()));
   yield 140;
   const ms = Math.max(210, (Math.hypot(to.x - from.x, to.y - from.y) / 15) * 1000);
-  body.face = Math.atan2(-way.y, -way.x);
+  // Back first: whatever has hold of them has gone round behind.
+  body.face = Math.atan2(way.y, way.x);
   body.play(FLUNG);
   d.sound.play("spool", d.pan(e.id), 0.8);
   d.camera.frame([you.body.at, to], 2.3, ms + 80, { snap: true, roll: -2.6 });
