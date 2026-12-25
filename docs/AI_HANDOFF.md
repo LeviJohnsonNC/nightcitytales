@@ -2,7 +2,7 @@
 
 - claude/quirky-thompson-6irlym from main 81ffcfd, after #554 merged. Step 2 of the owner's four. "Yes please".
 - Built: [what a gun does](skirmish.md#what-a-gun-does). Eight special rounds, picked when you reload and
-  remembered after the fight; ten odd guns with a rule each; enemies who throw grenades you can throw
+  remembered after the fight; a dozen odd guns with a rule each; enemies who throw grenades you can throw
   back, and one with a flamethrower and a tank to shoot. `/test-fight` lends any gun. Nothing migrated,
   no paid call.
 - Checked: the suite, types, lint, build, simulated fights with each gun and round, each one by eye.
