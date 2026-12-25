@@ -405,7 +405,8 @@ export function createCourtyard(
       const pouring = model.stage
         ? arena.key === "skirmish:yard"
         : arena.environment?.outdoors?.weather === "rain";
-      if (pouring && !motion.matches) rainOver(this.weather, this.cameras.main, time);
+      if (pouring && !motion.matches)
+        rainOver(this.weather, this.cameras.main, time, !!model.stage);
       if (!model.stage) this.effects(time);
     }
     /** Put everybody where whoever is running the board says. */

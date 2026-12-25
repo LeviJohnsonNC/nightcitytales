@@ -34,9 +34,10 @@ work on jobs. [The new fight](docs/skirmish.md):
    ([built](docs/skirmish.md#what-you-carry)). Not yet played.
 6. Set pieces: bosses, bigger jobs, one or two crew to command. Off until the owner asks again.
 
-The first [combat art pass](docs/totentanz.md) tested well. The second is
-[Continental Brands](docs/continental.md). Watch the Magpie change hands and turn
-back after its action. Review this fight before the sniper warning at Heywood Docks.
+The first [combat art pass](docs/totentanz.md) tested well. [Continental Brands](docs/continental.md)
+followed with the Magpie takeover. At [Heywood Docks](docs/heywood.md), Vesper's laser catches
+the rain and Ox's barrel steams between bursts. Check the warning on a phone and listen for
+the rain returning when Vesper loses the shot.
 
 Wanted after the first cut: typed ideas the fight reacts to.
 

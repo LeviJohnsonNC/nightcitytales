@@ -1,9 +1,9 @@
-import { freightFace } from "./heywood";
 /** What stands about in the open: trees, tents, stalls, campers, a fire with logs round it.
  *
  * Painted like the things in an alley (`outdoorPropArt.ts`): each inside its own saved
  * two-metre section, in metres, facing the way the section faces. What is taller than a
  * section, such as the top of a tree, is its own picture (`openTops.ts`). */
+import { freightFace } from "./freightFace";
 import type { Point } from "@/engine";
 import type { PropCondition, PropKind } from "./propPresentation";
 import { flames, pens, ROUND, type OutdoorKit } from "./outdoorPropArt";

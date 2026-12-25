@@ -331,12 +331,12 @@ export function intentOf(plan: Plan, state: Skirmish): string {
 /** A gun's name in the middle of a sentence. */
 export const inWords = (name: string) => (name === name.toUpperCase() ? name : name.toLowerCase());
 /** Everything the matter with them besides being hurt. */
-export const ailing = (f: Fighter): string[] =>
+export const ailing = (f: Fighter, coolingShown = false): string[] =>
   [
     f.burning && "On fire",
     f.sick && "Poisoned",
     f.turned && "Yours",
-    f.spent && "Too hot",
+    f.spent && !coolingShown && "Too hot",
     f.trouble === "jammed" && "Jammed",
     f.trouble === "dropped" && "No gun",
     f.dazed === "blind" && "Blind",

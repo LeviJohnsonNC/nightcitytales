@@ -3,6 +3,7 @@
  *
  * The music is one track that is let in by degrees: far off and muffled while the player is
  * thinking and safe, wide open when it is going badly. */
+import { rainBuffer } from "./rain";
 import music from "@/assets/neon-storm-front.mp3.asset.json";
 
 /** Every sound, and how many takes of it there are, so that nothing is heard twice running. */
@@ -124,6 +125,7 @@ export class SkirmishSound {
     this.master.connect(squeeze).connect(context.destination);
     this.effects = context.createGain();
     this.effects.connect(this.master);
+    this.rain(this.raining);
     // The club gives everything back, a little late and a lot duller.
     this.room = context.createGain();
     this.room.gain.value = 0.32;
@@ -219,6 +221,23 @@ export class SkirmishSound {
     this.open.frequency.setTargetAtTime(420 * 40 ** much, now, 0.7);
   }
   private flames: GainNode | null = null;
+  private raining = 0;
+  private weather: GainNode | null = null;
+  rain(level: number) {
+    this.raining = level;
+    const { context } = this;
+    if (!context || (!level && !this.weather)) return;
+    if (!this.weather) {
+      const source = context.createBufferSource();
+      source.buffer = rainBuffer(context);
+      source.loop = true;
+      this.weather = context.createGain();
+      this.weather.gain.value = 0;
+      source.connect(this.weather).connect(this.effects);
+      source.start();
+    }
+    this.weather.gain.setTargetAtTime(level * 0.16, context.currentTime, 0.12);
+  }
   private burning = 0;
   /** Something burning in the room, for as long as it is: from 0, nothing, to 1, most of it. */
   fire(much: number) {
@@ -256,6 +275,7 @@ export class SkirmishSound {
     if (this.track) this.track.src = "";
     void this.context?.close();
     this.context = null;
+    this.weather = null;
   }
 }
 const LOUD = new Set<SoundName>([

@@ -274,7 +274,9 @@ export function drawPlan(
         over.lineBetween(p.x, p.y, r.x, r.y).lineBetween(q.x, q.y, s.x, s.y);
       }
     }
-    if (plan.kind === "mark" || plan.kind === "breach") {
+    const locked =
+      state.arena.key === "skirmish:yard" && state.fighters[plan.id]?.marks === plan.targetId;
+    if (!locked && (plan.kind === "mark" || plan.kind === "breach")) {
       // Neither of these does anything yet that a chance could be put on.
       const color = plan.kind === "mark" ? RED : VENOM;
       dashes(
@@ -291,7 +293,7 @@ export function drawPlan(
       dashes(paint, [centreOf(end), centreOf(after)], GREEN, alpha * 0.9, 2, now / 600);
       ring(paint, centreOf(after), 0.5 + breath * 0.16, GREEN, 0.4 + alpha * 0.6, 2.6);
     }
-    if (plan.odds && !view.target && !view.line && (looked || !view.focus)) {
+    if (!locked && plan.odds && !view.target && !view.line && (looked || !view.focus)) {
       const [a, b] = [at(centreOf(end), 1.2), at(centreOf(after), 1.1)];
       over.lineStyle((looked ? 2.4 : 1.2) * px, color, alpha * (0.3 + breath * 0.35));
       over.lineBetween(a.x, a.y, b.x, b.y);

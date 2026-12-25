@@ -93,14 +93,18 @@ export class Camera {
       roll = 0,
       creep = 0,
       tight = false,
-    }: { snap?: boolean; roll?: number; creep?: number; tight?: boolean } = {},
+      fitAll = false,
+    }: { fitAll?: boolean; snap?: boolean; roll?: number; creep?: number; tight?: boolean } = {},
   ) {
     const { x, y, scale } = this.around(points, tight);
     this.go(
       {
         x,
         y,
-        scale: Math.max(Math.min(27, this.resting * 0.5), Math.min(this.resting * close, scale)),
+        scale: Math.max(
+          fitAll ? 1 : Math.min(27, this.resting * 0.5),
+          Math.min(this.resting * close, scale),
+        ),
       },
       ms,
       snap ? ease.snap : ease.both,

@@ -6,27 +6,6 @@ import { painter, type Project } from "./composedPainter";
 export type DockArt = Partial<Record<"freight" | "asphalt" | "water", HTMLImageElement>>;
 type Pen = CanvasRenderingContext2D;
 
-/** Metres along and UP. Adjacent pieces cut the same image into exact thirds. */
-export function freightFace(
-  ctx: Pen,
-  image: HTMLImageElement,
-  orange: boolean,
-  x: number,
-  z: number,
-  w: number,
-  h: number,
-  third?: number,
-) {
-  const width = image.naturalWidth / (third === undefined ? 1 : 3);
-  const height = image.naturalHeight / 2;
-  ctx.save();
-  ctx.translate(x, z + h);
-  ctx.scale(1, -1);
-  ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(image, (third ?? 0) * width, orange ? 0 : height, width, height, 0, 0, w, h);
-  ctx.restore();
-}
-
 /** The foreground quay runs outside the last legal row on both sides. Paint
  * water in screen space so reflected lights run down the picture. */
 export function dockEdge(ctx: Pen, arena: Arena, project: Project, water: HTMLImageElement) {
@@ -35,20 +14,24 @@ export function dockEdge(ctx: Pen, arena: Arena, project: Project, water: HTMLIm
   const edge = width + 0.75;
   const foot = -0.75;
   const at = (x: number, y: number) => project({ x, y });
-  const a = at(-20, foot),
+  const a = at(-7, foot),
     b = at(edge, foot),
-    c = at(edge, height + 24);
+    c = at(edge, height + 7);
   const ppm = Math.hypot(at(1, 0).x - at(0, 0).x, at(1, 0).y - at(0, 0).y);
   ctx.save();
-  poly([a, b, c, at(54, 48), at(54, -22), at(-20, -22)], null);
-  ctx.clip();
+  // Narrow phones can see past the back stacks and the old diamond of ground.
+  // Leave only the pier dry, including a foundation behind the containers.
+  poly([a, b, c, at(-7, height + 7)], null);
+  const reach = ppm * 100;
+  ctx.rect(b.x - reach, b.y - reach, 2 * reach, 2 * reach);
+  ctx.clip("evenodd");
   // The base ground is tinted by the night pass.
   ctx.fillStyle = "#12304a";
-  ctx.fill();
+  ctx.fill("evenodd");
   ctx.globalCompositeOperation = "screen";
   const side = ppm * 21;
-  for (let x = -2; x < 3; x++)
-    for (let y = -2; y < 2; y++) {
+  for (let x = -3; x < 4; x++)
+    for (let y = -3; y < 3; y++) {
       ctx.save();
       ctx.translate(b.x + (x - 0.4) * side, b.y + (y - 0.65) * side);
       ctx.scale(x % 2 ? -1 : 1, y % 2 ? -1 : 1);

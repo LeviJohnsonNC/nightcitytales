@@ -1,10 +1,10 @@
-import { freightFace } from "./heywood";
 /** What closes open ground in: containers people live in, rigs drawn up round a fire, and the
  * big lit pictures the city hangs on anything tall enough.
  *
  * Each is one of the map's own solid shapes (`openGround.ts`), painted flat like the back of
  * a building (`backWalls.ts`), so a piece the board cuts down is still the same container.
  * Which face is which door is worked out from the shape and the seed, every time the same. */
+import { freightFace } from "./freightFace";
 import { CONTAINER_HEIGHT, type Point, type SceneStructure } from "@/engine";
 import type { BackFace } from "./backWalls";
 import type { FacePoint } from "./backFittings";

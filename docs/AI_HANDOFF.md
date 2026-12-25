@@ -1,8 +1,9 @@
-# Heywood Docks · 25 December 2026 23:40 UTC
+# Heywood Docks · 25 December 2026 23:45 UTC
 
 - LeviJohnsonNC/nightcitytales · codex/heywood-docks from main af8e3aee. Continental #561 merged.
-- Local art in public and courtyard. Skirmish playback, heat, rain and lock added. Typecheck passed.
-- Baseline and first pass captured. Seed 3 browser check in progress. Next test mark, unmark, snipe, heat and cool.
+- Environment checkpoint 8578f4e0 in public and courtyard. Skirmish playback, rain and phone framing ready for review.
+- Freight painter isolated after import cycle. 273 focused tests and typecheck passed. Full suite and captures underway.
+- Next finish validation and push. Music 404 locally. Physical phone and signed-in play unverified.
 - Resume: "Read docs/AI_HANDOFF.md and finish the Heywood Docks combat pass."
 
 # Continental Brands combat art · 25 December 2026 23:27 UTC
@@ -10,8 +11,7 @@
 - LeviJohnsonNC/nightcitytales · codex/continental-after-hours from main 15e38559 · [PR #561](https://github.com/LeviJohnsonNC/nightcitytales/pull/561) merged.
 - Pushed implementation 3142e562. [Tower and Magpie](continental.md) in public, place looks, courtyard, skirmish and tools/art.
 - Typecheck, build, lint (16 warnings) and 7,486 tests passed. Seed 12 takeover and expiry, fallback, venue isolation and narrow layout checked.
-- Next play on a physical phone. Signed-in campaign and audio unverified. Existing local music 404.
-- Resume: "Read docs/AI_HANDOFF.md and docs/continental.md. Review #561 before the Heywood Docks sniper warning."
+- Physical phone, signed-in campaign and audio unverified. Existing local music 404.
 
 # Totentanz combat art · 25 December 2026 22:53 UTC
 
@@ -19,7 +19,6 @@
 - Pushed through 997d6a9f. [Lighting rack, playback and captures](totentanz.md) in courtyard, skirmish, place looks and public/images/combat/totentanz.
 - At 997d6a9f typecheck, build, lint (16 warnings) and 7,482 tests passed. Seed 12 desktop and narrow view inspected.
 - Seed 5 shock and missing-image fallback checked at 6297618c. Existing music 404 locally. Signed-in play and physical phone unverified.
-- Resume: "Read docs/AI_HANDOFF.md and docs/totentanz.md. Review #560 on a phone before expanding to other venues."
 
 # Walking at home · 25 December 2026
 

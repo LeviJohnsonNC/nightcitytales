@@ -6,6 +6,7 @@ export function rainOver(
   g: Phaser.GameObjects.Graphics,
   camera: Phaser.Cameras.Scene2D.Camera,
   time: number,
+  scattered = false,
 ) {
   const view = camera.worldView;
   const px = 1 / camera.zoom;
@@ -18,8 +19,10 @@ export function rainOver(
     g.lineStyle(width * px, 0xc9e2f2, alpha);
     const [w, h] = [view.width + 80 * px, view.height + 80 * px];
     for (let i = 0; i < count * small; i++) {
-      const y = (i * 97.31 * px + time * speed * px) % h;
-      const x = (((i * 173.7 * px - time * speed * 0.17 * px) % w) + w) % w;
+      // Keep drops from lining up in columns at the wide sniper framing.
+      const phase = scattered ? (i * i * 47.73 + long * 73.51) * px : 0;
+      const y = (i * 97.31 * px + phase + time * speed * px) % h;
+      const x = (((i * 173.7 * px + phase * 0.47 - time * speed * 0.17 * px) % w) + w) % w;
       g.lineBetween(
         view.x + x,
         view.y - 40 * px + y,
