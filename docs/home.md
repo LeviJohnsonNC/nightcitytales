@@ -42,7 +42,9 @@ We go on from the first only if the owner wants to keep playing.
 - `src/features/home/stage/` draws it. `painter.ts` is its own renderer: a still picture of the
   room that gets better for a second or so (soft shadows from every lamp), with what moves drawn over
   it, so looking about costs little. `models/` is every piece of furniture, in code. The person is the
-  same figure the new fight uses, with poses in `acts.ts`. `stage.ts` is what the player is doing.
+  same figure the new fight uses, with poses in `acts.ts`. Here they walk
+  (`figures/stroll.ts`, whenever `body.strolls` is set) and never use the fight's run (`gait.ts`).
+  `stage.ts` is what the player is doing.
 - `HomeScreen`, `HomeCatalog` and `HomeCard` are the page; words are in `homeWords.ts`.
 - `sound/homeSound.ts` is mostly made on the spot. A boombox plays the game's own radio playlist.
 
@@ -55,7 +57,7 @@ the end of it. "Start over" is under the face at the top.
 
 ## Not checked
 
-- A real graphics card or a real phone: Chromium with software graphics only, at 1200 × 800 and at
-  390 × 800 with touch.
+- How smooth it is on many machines. The owner has played it on a phone; the rest was Chromium with
+  software graphics.
 - The sounds have not been judged by ear.
 - Furniture effects, money and saving in the game: that is step 2 on.

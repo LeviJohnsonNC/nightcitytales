@@ -40,15 +40,18 @@ const STANDING: Stand = {
   rightToe: [0.4, 1, 0],
   leftToe: [-0.3, 1, 0],
 };
-const CROSSED: Stand = {
+/** Hands in their pockets, and their weight on one leg. */
+const POCKETS: Stand = {
   ...STANDING,
-  hip: [0.04, -0.01, 0.94],
-  lean: -3,
-  yaw: 6,
-  right: [-0.13, 0.25, 1.2],
-  left: [0.12, 0.22, 1.13],
-  rightElbow: [1, 0.1, -0.5],
-  leftElbow: [-1, 0.1, -0.5],
+  hip: [0.045, 0, 0.94],
+  lean: -2,
+  yaw: 5,
+  roll: -2.5,
+  right: [0.215, 0.075, 0.955],
+  left: [-0.17, 0.085, 0.955],
+  rightElbow: [0.75, -1, 0],
+  leftElbow: [-0.75, -1, 0],
+  aim: [-0.25, 0.3, -1],
 };
 const HIPS: Stand = {
   ...STANDING,
@@ -60,7 +63,7 @@ const HIPS: Stand = {
 };
 /** With nothing to do, and nobody watching. */
 export const IDLE = (t: number): Stand => {
-  const pose = [STANDING, HIPS, STANDING, CROSSED][turns(t, 6.5, 4)]!;
+  const pose = [STANDING, HIPS, STANDING, POCKETS][turns(t, 6.5, 4)]!;
   return { ...pose, head: [wave(t, 0.071) * 34 + wave(t, 0.031, 0.3) * 18, 1 + wave(t, 0.05) * 4] };
 };
 
@@ -159,8 +162,8 @@ const DANCES: readonly ((b: number) => Stand)[] = [
     head: [wave(b, 0.25) * -20, -4 + wave(b, 1) * 7],
     right: [0.3, 0.28 + wave(b, 0.5) * 0.12, 1.16 + wave(b, 0.5) * 0.1],
     left: [-0.3, 0.28 - wave(b, 0.5) * 0.12, 1.16 - wave(b, 0.5) * 0.1],
-    rightElbow: [1, -0.6, -0.6],
-    leftElbow: [-1, -0.6, -0.6],
+    rightElbow: [0.6, -0.8, -1],
+    leftElbow: [-0.6, -0.8, -1],
   }),
   // All shoulders, and one arm for the crowd.
   (b) => ({
@@ -187,7 +190,7 @@ export const ACTS: Record<Use, Act> = {
     beat: { what: "snore", every: 4.4 },
   },
   watch: {
-    pose: (t) => ({ ...CROSSED, head: [wave(t, 0.1) * 5, 2] }),
+    pose: (t) => ({ ...POCKETS, head: [wave(t, 0.1) * 5, 2] }),
   },
   read: { pose: reading, prop: "book", beat: { what: "page", every: 5.2 } },
   play: {
@@ -217,7 +220,7 @@ export const ACTS: Record<Use, Act> = {
       head: [wave(t, 0.09) * 14, -16],
       right: [0.1 + wave(t, 0.9) * 0.06, 0.44 + wave(t, 0.9, 0.25) * 0.05, 1.13],
       left: turns(t, 5, 3) === 1 ? [-0.22, 0.42, 1.02] : [-0.26, 0.06, 0.9],
-      rightElbow: [1, -0.5, -0.5],
+      rightElbow: [0.6, -0.5, -1],
     }),
     prop: "pan",
     puff: { what: "steam", every: 0.16, at: [0.04, 0.6, 1.05] },
@@ -263,10 +266,10 @@ export const ACTS: Record<Use, Act> = {
             ...STANDING,
             lean: 4,
             right: [0.09, 0.14, 1.52],
-            rightElbow: [1, 0, -0.6],
+            rightElbow: [0.6, 0, -1],
             head: [8, 2],
           }
-        : { ...CROSSED, head: [wave(t, 0.12) * 10, 4] },
+        : { ...POCKETS, head: [wave(t, 0.12) * 10, 4] },
     ends: 13,
   },
   drink: {
@@ -274,8 +277,8 @@ export const ACTS: Record<Use, Act> = {
       const up = t % 4.2 > 1.7 && t % 4.2 < 3.1;
       return {
         ...HIPS,
-        right: up ? [0.07, 0.2, 1.5] : [0.2, 0.33, 1.14],
-        rightElbow: up ? [1, 0.1, -0.2] : [0.9, -0.4, -0.8],
+        right: up ? [0.06, 0.2, 1.55] : [0.2, 0.33, 1.14],
+        rightElbow: up ? [0.6, 0, -1] : [0.5, -0.5, -1],
         left: [-0.26, 0.07, 0.88],
         lean: up ? -6 : 0,
         head: [0, up ? 17 : 0],
@@ -305,7 +308,7 @@ export const ACTS: Record<Use, Act> = {
       lean: 12,
       head: [0, -18],
       right: [0.12, 0.4, 1.12 + wave(t, 0.4) * 0.03],
-      rightElbow: [1, -0.4, 0],
+      rightElbow: [0.6, -0.5, -1],
     }),
     prop: "can",
     puff: { what: "drops", every: 0.05, at: [0.08, 0.68, 1.02] },
@@ -322,8 +325,8 @@ export const ACTS: Record<Use, Act> = {
       head: [0, -5],
       right: [0.17 + wave(t, 5.3) * 0.012, 0.42, 1.07 + Math.max(0, wave(t, 5.3)) * 0.02],
       left: [-0.17 + wave(t, 1.7) * 0.035, 0.42 + wave(t, 1.1) * 0.03, 1.09],
-      rightElbow: [1, -0.6, -0.3],
-      leftElbow: [-1, -0.6, -0.3],
+      rightElbow: [0.55, -0.6, -1],
+      leftElbow: [-0.55, -0.6, -1],
     }),
     beat: { what: "button", every: 0.42 },
   },
