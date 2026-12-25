@@ -18,6 +18,10 @@ import {
   playerCombatant,
   turnDeathSaveOwed,
   EMPTY_TURN_ECONOMY,
+  ammoFormFor,
+  ammoFormOf,
+  ammoName,
+  spareRounds,
   effectiveSlot,
   shotObstacles,
   describeWeapon,
@@ -51,7 +55,6 @@ import type {
   CampaignVitals,
   FullCharacter,
 } from "@/lib/backend";
-import { isAmmoStack } from "@/engine/inventorySlot";
 import { liveInventory } from "./liveInventory";
 import { effectiveStatsRecord } from "./playModel";
 import { PACKET_BUDGET, withinBudget } from "@/features/narration/packetBudget";
@@ -61,10 +64,6 @@ const inventoryFor = liveInventory;
 
 /** Every carried weapon, with what is loaded in it and what is spare. */
 export function weaponCapabilities(rows: CampaignInventoryItem[]): WeaponCapability[] {
-  const spareRounds = rows
-    .filter(isAmmoStack)
-    .reduce((sum, row) => sum + Math.max(0, row.quantity), 0);
-
   const out: WeaponCapability[] = [];
   for (const row of rows) {
     if (row.slot !== "weapon" || row.quantity <= 0) continue;
@@ -89,7 +88,7 @@ export function weaponCapabilities(rows: CampaignInventoryItem[]): WeaponCapabil
       rof: profile.rof,
       magazine: profile.magazine,
       roundsLoaded,
-      spareRounds,
+      spareRounds: spareRounds(rows, ammoFormFor(row.item_id)),
       rangeType: profile.rangeType,
       damageDice: profile.damageDice,
       broken: row.condition === "broken",
@@ -107,7 +106,10 @@ export function itemCapabilities(rows: CampaignInventoryItem[]): ItemCapability[
     let name = row.item_id;
     for (const kind of ["gear", "ammunition", "armor", "fashion"] as const) {
       try {
-        name = itemName(kind, row.item_id);
+        name =
+          kind === "ammunition"
+            ? ammoName(row.item_id, ammoFormOf(row))
+            : itemName(kind, row.item_id);
         break;
       } catch {
         // try the next catalog section

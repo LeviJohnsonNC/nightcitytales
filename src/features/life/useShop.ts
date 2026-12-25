@@ -32,6 +32,8 @@ import {
   FIXER_VENDOR,
   getVendor,
   shopsAt,
+  spareRounds,
+  type AmmoForm,
   type ItemKind,
   type Vendor,
 } from "@/engine";
@@ -52,7 +54,6 @@ import {
   reloadWeapon,
   reloadableWeapons,
   spendVisit,
-  spareRounds,
   type StockedItem,
 } from "@/features/campaign/shopping";
 import { standingAt } from "@/features/campaign/favours";
@@ -63,6 +64,8 @@ import { keeperOf } from "@/features/campaign/theDead";
 import { findNpc, npcArtwork } from "@/features/cast/npcDirectory";
 import { keeperImage } from "./shop/keeperArt";
 import type { LifeBundle } from "./lifeOps";
+
+type Buying = { item: StockedItem; quantity: number; form?: AmmoForm };
 
 export type ShopMessage = { tone: "bought" | "refused"; text: string };
 
@@ -215,7 +218,7 @@ export function useShop(
   }, [queryClient, bundle?.campaign.id]);
 
   const buy = useMutation({
-    mutationFn: async ({ item, quantity }: { item: StockedItem; quantity: number }) => {
+    mutationFn: async ({ item, quantity, form }: Buying) => {
       if (!bundle) throw new Error("Still loading.");
       const outcome = await purchase({
         campaignId: bundle.campaign.id,
@@ -223,6 +226,7 @@ export function useShop(
         kind: item.kind as ItemKind,
         itemId: item.itemId,
         quantity,
+        ...(form && { form }),
         isFixer,
         operatorRank,
       });
@@ -240,7 +244,7 @@ export function useShop(
           ? {
               tone: "bought",
               text:
-                `${outcome.quantity > 1 ? `${outcome.quantity}× ` : ""}${outcome.name} — ` +
+                `${outcome.what} — ` +
                 `${outcome.spent}eb` +
                 (outcome.saved > 0 ? `, ${outcome.saved}eb off` : "") +
                 (outcome.stockKey === "reach" ? ", sourced on Reach" : "") +
@@ -564,7 +568,8 @@ export function useShop(
     /** What in the kit this seller would buy, and for how much. */
     offers: bundle ? sellOffers(vendor, bundle.inventory) : [],
     sell: (inventoryId: string) => sellOne.mutate(inventoryId),
-    buy: (item: StockedItem, quantity: number) => buy.mutate({ item, quantity }),
+    buy: (item: StockedItem, quantity: number, form?: AmmoForm) =>
+      buy.mutate({ item, quantity, ...(form && { form }) }),
     reload: (weaponRowId: string) => reload.mutate(weaponRowId),
     reloadable: bundle ? reloadableWeapons(bundle.inventory) : [],
     spareRounds: bundle ? spareRounds(bundle.inventory) : 0,

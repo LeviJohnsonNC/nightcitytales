@@ -10,6 +10,7 @@ import {
   STARTING_LOCATIONS,
   STAT_ORDER,
   WEAPONS,
+  boxesOf,
   getGearPackage,
   isChoice,
   isFashionItem,
@@ -116,6 +117,7 @@ function loadoutFrom(full: FullCharacter, method: CreationMethod | null): Loadou
             : ("free" as const),
         location,
         currentSp: row.current_sp,
+        ...(kind === "ammunition" && boxesOf(row)),
       };
     }),
     ...installed.map((row) => ({

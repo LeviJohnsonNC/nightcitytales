@@ -13,6 +13,7 @@
  * `slot: line.location ?? line.kind`), and this module is that same rule in one
  * named place, so the shop and the sheet cannot drift from chargen.
  */
+import { ammoFormOf, type AmmoForm } from "./ammoTypes";
 import { AMMUNITION, ARMOR, CYBERWARE, GEAR, WEAPONS, getArmor, type ItemKind } from "./catalog";
 
 /**
@@ -95,3 +96,21 @@ export function effectiveSlot(row: { item_id: string; slot: string | null }): st
 export function isAmmoStack(row: { kind: string; slot: string | null; item_id: string }): boolean {
   return row.kind === "ammunition" || row.slot === "ammunition" || row.item_id.endsWith("_ammo");
 }
+
+type AmmoRow = Parameters<typeof isAmmoStack>[0] & { quantity: number; notes?: string | null };
+/** The rows of the kit with loose ammunition of one form on them, and any left. */
+export const ammoRows = <T extends AmmoRow>(rows: readonly T[], form: AmmoForm): T[] =>
+  rows.filter((row) => isAmmoStack(row) && row.quantity > 0 && ammoFormOf(row) === form);
+/** Loose rounds being carried, across every ammunition row. A grenade is not one, unless it
+ * is what is being asked about. */
+export const spareRounds = (rows: readonly AmmoRow[], form: AmmoForm = "rounds"): number =>
+  ammoRows(rows, form).reduce((sum, row) => sum + row.quantity, 0);
+/** Whether two rows of the same catalog line can be one row. A grenade does not go in with the
+ * bullets, whatever it is a grenade of. */
+export const sameStack = (
+  a: { kind: string; item_id: string; notes?: string | null },
+  b: { kind: string; item_id: string; notes?: string | null },
+): boolean =>
+  a.kind === b.kind &&
+  a.item_id === b.item_id &&
+  (a.kind !== "ammunition" || ammoFormOf(a) === ammoFormOf(b));

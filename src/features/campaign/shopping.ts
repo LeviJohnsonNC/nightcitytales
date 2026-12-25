@@ -16,7 +16,12 @@
 import {
   LEDGER_EVENTS,
   haggleEventData,
-  isAmmoStack,
+  ammoCount,
+  ammoFormFor,
+  ammoRows,
+  boughtAs,
+  spareRounds,
+  type AmmoForm,
   haggleOn,
   advanceClock,
   canAfford,
@@ -547,7 +552,10 @@ export type PurchaseInput = {
   vendorId: string;
   kind: ItemKind;
   itemId: string;
+  /** How many times the printed price: a box of ten rounds, or one of anything else. */
   quantity: number;
+  /** Which way to have ammunition that is sold more than one way. */
+  form?: AmmoForm;
   /**
    * The character's Operator Rank, when they are a Fixer. Zero otherwise.
    *
@@ -567,7 +575,8 @@ export type PurchaseOutcome =
       ok: true;
       spent: number;
       quantity: number;
-      name: string;
+      /** What was bought, counted: "20 rounds of Basic Ammunition". */
+      what: string;
       stockKey: string;
       /** Eurobucks the argument saved, when one was won. */
       saved: number;
@@ -680,12 +689,16 @@ export async function purchase(input: PurchaseInput): Promise<PurchaseOutcome> {
     };
   }
 
+  const { form, ...got } = boughtAs(item.kind, item.itemId, allowed, input.form);
   const row = await addInventoryItem(input.campaignId, {
     kind: item.kind,
     itemId: item.itemId,
-    quantity: allowed,
+    ...got,
     stack: stacksInInventory(item.kind),
   });
+  const what = form
+    ? ammoCount(item.itemId, form, got.quantity)
+    : `${allowed > 1 ? `${allowed}× ` : ""}${item.name}`;
 
   // You put armor on when you buy it. Only worn armor gives SP, and asking the
   // player to find a second button before their new vest does anything is how a
@@ -707,7 +720,7 @@ export async function purchase(input: PurchaseInput): Promise<PurchaseOutcome> {
     campaign_id: input.campaignId,
     type: PURCHASE_EVENT,
     summary:
-      `Bought ${allowed > 1 ? `${allowed}× ` : ""}${item.name} for ${cost}eb at ` +
+      `Bought ${what} for ${cost}eb at ` +
       `${vendor.label.toLowerCase()}` +
       (saved > 0 ? `, ${saved}eb off the asking price.` : ".") +
       (stock.key === "reach" ? " Sourced on Reach." : ""),
@@ -746,7 +759,7 @@ export async function purchase(input: PurchaseInput): Promise<PurchaseOutcome> {
     );
   }
 
-  return { ok: true, spent: cost, quantity: allowed, name: item.name, stockKey: stock.key, saved };
+  return { ok: true, spent: cost, quantity: allowed, what, stockKey: stock.key, saved };
 }
 
 // ---------------------------------------------------------------------------
@@ -952,27 +965,22 @@ export async function spendVisit(campaignId: string, vendorId: string): Promise<
 // Reloading.
 // ---------------------------------------------------------------------------
 
-/** Loose rounds the character is carrying, across every ammunition row. */
-export function spareRounds(inventory: CampaignInventoryItem[]): number {
-  return inventory.filter(isAmmoStack).reduce((sum, row) => sum + Math.max(0, row.quantity), 0);
-}
-
 export type ReloadOutcome = { ok: true; summary: string } | { ok: false; reason: string };
 
 /** Plan the magazine and the exact reserve rows from one inventory snapshot. */
 export function prepareReload(inventory: CampaignInventoryItem[], weapon: CampaignInventoryItem) {
+  const form = ammoFormFor(weapon.item_id);
   const plan = planReload({
     itemId: weapon.item_id,
     loaded: weapon.ammo_loaded,
-    spareRounds: spareRounds(inventory),
+    spareRounds: spareRounds(inventory, form),
   });
   if (!plan.possible) return { ok: false as const, reason: plan.reason ?? "Nothing to do." };
 
   let owed = plan.rounds;
   const reserves = [];
-  for (const row of inventory) {
+  for (const row of ammoRows(inventory, form)) {
     if (owed === 0) break;
-    if (!isAmmoStack(row) || row.quantity <= 0) continue;
     const taken = Math.min(owed, row.quantity);
     reserves.push({
       id: row.id,
@@ -1020,7 +1028,6 @@ export function reloadableWeapons(inventory: CampaignInventoryItem[]): {
   loaded: number;
   magazine: number;
 }[] {
-  const spare = spareRounds(inventory);
   const out = [];
   for (const row of inventory) {
     if (row.slot !== "weapon") continue;
@@ -1035,7 +1042,7 @@ export function reloadableWeapons(inventory: CampaignInventoryItem[]): {
     }
     if (magazine === null) continue;
     const loaded = row.ammo_loaded === null ? magazine : Math.max(0, row.ammo_loaded);
-    if (loaded >= magazine || spare <= 0) continue;
+    if (loaded >= magazine || !spareRounds(inventory, ammoFormFor(row.item_id))) continue;
     out.push({ row, name, loaded, magazine });
   }
   return out;

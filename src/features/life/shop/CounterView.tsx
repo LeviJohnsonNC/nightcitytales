@@ -28,6 +28,9 @@ import {
   HOLD_DAYS,
   MAX_SHOP_INTERESTS,
   SHOP_INTEREST_IDS,
+  ammoCount,
+  ammoForms,
+  ammoPerPrice,
   catalogItem,
   getArmor,
   getGear,
@@ -36,6 +39,7 @@ import {
   interestLabel,
   shopGreeting,
   stacksInInventory,
+  type AmmoForm,
   type RangeBand,
   type ShopPlace,
 } from "@/engine";
@@ -123,13 +127,19 @@ function summarize(kind: string, itemId: string): string {
       return `SP ${a.sp ?? "—"}${penalty} · ${a.locations.join(", ")}`;
     }
     if (kind === "ammunition")
-      return (catalogItem("ammunition", itemId) as { unit?: string }).unit ?? "";
+      return ammoForms(itemId)
+        .filter((form) => form !== "rocket")
+        .map((form) => `${ammoWord(form)} ×${ammoPerPrice(form)}`)
+        .join(" or ");
     if (kind === "gear") return getGear(itemId).priceCategory;
   } catch {
     return "";
   }
   return "";
 }
+
+/** One of them, and what the printed price buys of it. */
+const ammoWord = (form: AmmoForm) => (form === "rounds" ? "Rounds" : "Grenade");
 
 /** What a catalog thing does, in its own printed words. */
 function printedText(kind: string, itemId: string): string | null {
@@ -779,6 +789,10 @@ function ItemDetail({
 }) {
   const [quantity, setQuantity] = useState(1);
   const [bands, setBands] = useState<RangeBand[] | null>(null);
+  // Armor-piercing comes by the ten or as one grenade, for the same money.
+  const forms = item.kind === "ammunition" ? ammoForms(item.itemId) : [];
+  const [form, setForm] = useState<AmmoForm | undefined>(forms[0]);
+  const choices = forms.filter((f) => f !== "rocket");
   const card = findCard(item.itemId);
   const mark = stockMark(item);
   const stackable = stacksInInventory(item.kind as never) && item.layer !== "find";
@@ -845,6 +859,22 @@ function ItemDetail({
           )}
 
           <div className="flex flex-wrap items-center gap-2 border-t border-hairline pt-3">
+            {choices.length > 1 && item.available && (
+              <div className="flex basis-full gap-1" role="group" aria-label="Which kind">
+                {choices.map((f) => (
+                  <Button
+                    key={f}
+                    size="sm"
+                    variant={f === form ? "default" : "outline"}
+                    className="h-8"
+                    aria-pressed={f === form}
+                    onClick={() => setForm(f)}
+                  >
+                    {ammoWord(f)} ×{ammoPerPrice(f)}
+                  </Button>
+                ))}
+              </div>
+            )}
             {stackable && item.available && (
               <div className="flex items-center gap-1">
                 <Button
@@ -874,7 +904,7 @@ function ItemDetail({
               <Button
                 className="num"
                 disabled={shop.busy || total > shop.eurobucks}
-                onClick={() => shop.buy(item, quantity)}
+                onClick={() => shop.buy(item, quantity, form)}
               >
                 Buy · {total}eb
               </Button>
@@ -902,7 +932,9 @@ function ItemDetail({
               >
                 {total > shop.eurobucks
                   ? `You have ${shop.eurobucks}eb: ${total - shop.eurobucks}eb short.`
-                  : `You have ${shop.eurobucks}eb · ${shop.eurobucks - total}eb after.`}
+                  : (form
+                      ? `${ammoCount(item.itemId, form, quantity * ammoPerPrice(form))}. `
+                      : "") + `You have ${shop.eurobucks}eb · ${shop.eurobucks - total}eb after.`}
               </p>
             )}
           </div>

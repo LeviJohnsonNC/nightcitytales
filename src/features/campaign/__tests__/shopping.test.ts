@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { atArrival } from "../../life/lifeArrival";
 import type { CampaignEvent, CampaignFlag, CampaignInventoryItem, Json } from "@/lib/backend";
+import { ammoFormOf, sameStack, spareRounds, type AmmoForm } from "@/engine";
 
 /** A campaign's inventory, vitals and ledger, small enough to hold in one hand. */
 const inventory: CampaignInventoryItem[] = [];
@@ -18,11 +19,10 @@ vi.mock("@/lib/backend", () => ({
   addInventoryItem: vi.fn(
     async (
       _campaignId: string,
-      item: { kind: string; itemId: string; quantity: number; stack: boolean },
+      item: { kind: string; itemId: string; quantity: number; stack: boolean; notes?: string },
     ) => {
-      const existing = item.stack
-        ? inventory.find((r) => r.kind === item.kind && r.item_id === item.itemId)
-        : undefined;
+      const added = { kind: item.kind, item_id: item.itemId, notes: item.notes ?? null };
+      const existing = item.stack ? inventory.find((r) => sameStack(r, added)) : undefined;
       if (existing) {
         existing.quantity += item.quantity;
         return existing;
@@ -36,6 +36,7 @@ vi.mock("@/lib/backend", () => ({
         slot: item.kind === "armor" ? "body" : item.kind,
         equipped: false,
         ammo_loaded: null,
+        notes: item.notes ?? null,
       } as unknown as CampaignInventoryItem;
       inventory.push(row);
       return row;
@@ -105,7 +106,6 @@ const {
   purchase,
   reloadWeapon,
   reloadableWeapons,
-  spareRounds,
   spendVisit,
   stockedShelf,
   sell,
@@ -247,7 +247,37 @@ describe("buying something", () => {
       });
     }
     expect(inventory).toHaveLength(1);
-    expect(inventory[0]!.quantity).toBe(6);
+    // Three lots of two boxes of ten.
+    expect(inventory[0]!.quantity).toBe(60);
+  });
+
+  it("hands over what was in the box, and says so", async () => {
+    eurobucks = 5000;
+    const buy = (itemId: string, form?: AmmoForm) =>
+      purchase({
+        campaignId: "c",
+        vendorId: "street",
+        kind: "ammunition",
+        itemId,
+        quantity: 1,
+        ...(form && { form }),
+      });
+    const [rounds, grenade, flash] = [
+      await buy("ap_ammo"),
+      await buy("ap_ammo", "grenade"),
+      // Only ever sold as a grenade, so nobody has to say so.
+      await buy("flashbang_ammo"),
+    ];
+    expect(rounds).toMatchObject({ what: "10 rounds of Armor-Piercing Ammunition" });
+    expect(grenade).toMatchObject({ what: "1 Armor-Piercing Grenade" });
+    expect(flash).toMatchObject({ what: "1 Flashbang Grenade" });
+    expect(inventory.map((r) => [r.item_id, r.quantity, ammoFormOf(r)])).toEqual([
+      ["ap_ammo", 10, "rounds"],
+      ["ap_ammo", 1, "grenade"],
+      ["flashbang_ammo", 1, "grenade"],
+    ]);
+    expect(spareRounds(inventory)).toBe(10);
+    expect(spareRounds(inventory, "grenade")).toBe(2);
   });
 
   it("prices a second purchase against what is left, not a stale balance", async () => {
@@ -646,7 +676,7 @@ describe("buying a find", () => {
       quantity: 3,
     });
     expect(out.ok && out.quantity).toBe(1);
-    expect(out.ok && out.name).toBe(find.name);
+    expect(out.ok && out.what).toBe(find.name);
     expect(inventory.find((r) => r.item_id === find!.itemId)).toBeDefined();
     const again = await purchase({
       campaignId: "c",

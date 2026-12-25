@@ -5,6 +5,7 @@
 import {
   CAST_PLAN_KEY,
   IDENTITY_KEY,
+  boxedAs,
   derivedStatColumns,
   getCyberware,
   isChoice,
@@ -42,6 +43,7 @@ export function savePayload(
         slot: line.location ?? line.kind,
         current_sp: line.currentSp ?? null,
         notes: line.variant ?? null,
+        ...(line.kind === "ammunition" && boxedAs(line)),
       })),
     ...(["weaponsArmor", "gear"] as const).flatMap((field) =>
       (field === "weaponsArmor" ? sheet.packageWeaponsArmor : sheet.packageGear).map(

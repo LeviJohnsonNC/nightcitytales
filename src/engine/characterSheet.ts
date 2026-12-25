@@ -13,6 +13,7 @@ import {
   type CatalogArmor,
   type CatalogCyberware,
 } from "./catalog";
+import { ammoFormOf, ammoName, boxedAs } from "./ammoTypes";
 import { deriveStats } from "./derived";
 import { derivedStatColumns, type DerivedStatColumns } from "./derivedColumns";
 import {
@@ -379,10 +380,21 @@ export function assembleCharacter(build: CharacterBuild): AssembledCharacter {
         notes: a.notes ?? null,
       };
     }),
-    ammunition: simpleLines(
-      build.loadout.lines.filter((l) => l.kind === "ammunition"),
-      (id) => getAmmunition(id),
-    ),
+    // What is in the boxes, which is what is carried, and not how many boxes there were.
+    ammunition: build.loadout.lines
+      .filter((l) => l.kind === "ammunition")
+      .map((line) => {
+        const { quantity: qty } = boxedAs(line);
+        const form = ammoFormOf({ item_id: line.itemId, notes: line.variant });
+        return {
+          lineId: line.lineId,
+          itemId: line.itemId,
+          name: ammoName(line.itemId, form),
+          qty,
+          cost: lineCost(line),
+          notes: getAmmunition(line.itemId).notes ?? null,
+        };
+      }),
     fashion: simpleLines(
       build.loadout.lines.filter((l) => l.kind === "fashion"),
       (id) => getFashion(id),

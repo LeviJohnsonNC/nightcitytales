@@ -3,7 +3,7 @@
  * /src/lib/backend, this is the only layer allowed to touch the Cloud client;
  * features and components call these functions, never the client directly.
  */
-import { slotFor, woundStateFor, type ItemKind } from "@/engine";
+import { sameStack, slotFor, woundStateFor, type ItemKind } from "@/engine";
 import { backendClient } from "./client";
 import type {
   Campaign,
@@ -212,7 +212,14 @@ export async function saveCampaignNpc(
  */
 export async function addInventoryItem(
   campaignId: string,
-  item: { kind: ItemKind; itemId: string; quantity: number; stack: boolean },
+  item: {
+    kind: ItemKind;
+    itemId: string;
+    quantity: number;
+    stack: boolean;
+    /** What makes this one different from others of its kind: ammunition made up as a grenade. */
+    notes?: string | null;
+  },
 ): Promise<CampaignInventoryItem> {
   // Where it sits on the character, derived once from the catalog. Everything
   // downstream keys off slot — weaponCapabilities skips any row whose slot is
@@ -227,9 +234,9 @@ export async function addInventoryItem(
       .eq("campaign_id", campaignId)
       .eq("kind", item.kind)
       .eq("item_id", item.itemId)
-      .limit(1)
-      .maybeSingle();
-    const row = unwrap(existing);
+      .order("id");
+    const added = { kind: item.kind, item_id: item.itemId, notes: item.notes ?? null };
+    const row = (unwrap(existing) ?? []).find((r) => sameStack(r, added));
     if (row) {
       return unwrap(
         await backendClient
@@ -250,6 +257,7 @@ export async function addInventoryItem(
         item_id: item.itemId,
         quantity: item.quantity,
         slot,
+        ...(item.notes ? { notes: item.notes } : {}),
       })
       .select("*")
       .single(),
