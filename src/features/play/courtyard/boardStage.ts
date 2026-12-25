@@ -59,6 +59,9 @@ export type StageBoard = {
   /** Which way shadows fall there, in metres across the floor for each metre up, and how
    * dark. Nothing where no lamp is strong enough to throw one. */
   shadow: (at: Point) => { x: number; y: number; alpha: number } | null;
+  /** Where in the order things are drawn in something on the floor there belongs: in front of
+   * whatever is behind it or under it, and behind the rest. */
+  depthAt: (at: Point) => number;
   /** The picture of something standing about, by the id of the cover it is, for whatever
    * comes off it. */
   pictureOf: (coverId: string) => Phaser.GameObjects.Image | null;

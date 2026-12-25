@@ -9,11 +9,13 @@ import {
   type Tile,
 } from "@/engine";
 import {
+  aboutToGo,
   behindShield,
   spotting,
   bladeOf,
   blastArea,
   finishable,
+  firesIn,
   groundOf,
   inTheWay,
   gunIn,
@@ -48,6 +50,7 @@ import {
 } from "@/engine/skirmish";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import { gearRadius, kindOfGear, type Gear, type GearAction, type GearId } from "./skirmishGear";
+import { burningDown, rigsAt, type Rig, type RigWay } from "./roomModel";
 import { FLOORS, PLACES } from "./skirmishPlaces";
 import { thingAt } from "./skirmishWords";
 import type { PlanView } from "./stage/planning";
@@ -70,7 +73,7 @@ export const roomOf = (arena: Arena, cover: CoverDamage): LiveEncounter =>
   }) as unknown as LiveEncounter;
 
 /** What the pointer is for: walking, a gun, a grenade, or something only this one has. */
-export type Mode = "move" | "aim" | "throw" | GearId;
+export type Mode = "move" | "aim" | "throw" | "thing" | GearId;
 export type Pointing = {
   mode: Mode;
   /** Where on them a shot is meant to go, or which of the things a Role can do. */
@@ -80,6 +83,9 @@ export type Pointing = {
   tile: Tile | null;
   /** Whoever is aimed at, or being looked at. */
   person: string | null;
+  /** Something standing about, and what would be done with it. */
+  thing: string | null;
+  rig: RigWay | null;
 };
 export type Shot = {
   foe: Fighter;
@@ -226,7 +232,14 @@ export type Look = {
     actions: number;
     cover: "none" | "half" | "full";
     finishes: string[];
+    /** They would be on fire by the time they got there. */
+    burns: boolean;
+    /** Something is about to go up there. */
+    doomed: boolean;
   } | null;
+  /** What would come of the thing under the pointer, and both of what could be done with it. */
+  rig: Rig | null;
+  rigs: Rig[];
 };
 export function lookAt(state: Skirmish, at: Pointing, gear: Gear | null = null): Look {
   const you = youIn(state);
@@ -247,10 +260,16 @@ export function lookAt(state: Skirmish, at: Pointing, gear: Gear | null = null):
   const wide =
     at.mode === "throw" ? SKIRMISH.grenade.radius : square ? gearRadius(state, gear) : null;
   const picked = square && gear && at.tile ? gearAction(gear, at) : null;
+  const rigs =
+    at.thing && (at.mode === "move" || at.mode === "thing") ? rigsAt(state, at.thing) : [];
+  const rig = rigs.find((r) => r.how === at.rig) ?? rigs.find((r) => !r.why) ?? rigs[0] ?? null;
+  const path = to ? (pathTo(field, to) ?? [you.tile, to]) : [];
   const seen = over?.odds && over.does !== "strike" ? state.fighters[over.id] : null;
   return {
     over,
     plans: next,
+    rig,
+    rigs,
     going: to
       ? {
           tile: to,
@@ -268,6 +287,8 @@ export function lookAt(state: Skirmish, at: Pointing, gear: Gear | null = null):
               ),
             )
             .map((foe) => foe.id),
+          burns: path.slice(1).some((t) => firesIn(state).has(tileKey(t))),
+          doomed: aboutToGo(state).has(tileKey(to)),
         }
       : null,
     view: {
@@ -275,6 +296,15 @@ export function lookAt(state: Skirmish, at: Pointing, gear: Gear | null = null):
       far,
       quiet: at.mode !== "move",
       stash: state.stash,
+      rig: rig && {
+        tiles: rig.tiles,
+        pieces: rig.pieces,
+        people: rig.people,
+        ok: !rig.why,
+        from: rig.how === "wreck" ? you.tile : null,
+        dir: rig.how === "topple",
+      },
+      fuses: burningDown(state),
       // Where it could go: everywhere a throw could reach is most of the room, so not that.
       spots: square && !wide ? gear!.can.flatMap((a) => ("at" in a && a.at) || []) : [],
       lane:
@@ -282,7 +312,7 @@ export function lookAt(state: Skirmish, at: Pointing, gear: Gear | null = null):
       spot: square && !wide ? at.tile : null,
       going: to
         ? {
-            path: pathTo(field, to) ?? [you.tile, to],
+            path,
             actions: cost!,
             shields,
             open: next

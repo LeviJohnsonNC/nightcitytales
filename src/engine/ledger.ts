@@ -1913,6 +1913,26 @@ export function readCoverAttacker(data: unknown) {
   };
 }
 
+/** What a thing did besides breaking. */
+export const THING_WENT = ["set burning", "blew up", "caught fire", "pushed over"] as const;
+export type ThingWent = (typeof THING_WENT)[number];
+/** Something in the room doing that, and whose doing it was. */
+export function thingWentData(input: {
+  attacker: string;
+  playerAttack: boolean;
+  cover: string;
+  label: string;
+  went: ThingWent;
+}) {
+  const { attacker, playerAttack, ...rest } = input;
+  return { ...coverAttackerData(attacker, playerAttack), ...rest };
+}
+export function readThingWent(data: unknown): { label: string; went: ThingWent } | null {
+  const row = payloadOf({ data });
+  const [label, went] = [str(row["label"]), THING_WENT.find((w) => w === row["went"])];
+  return label && went ? { label, went } : null;
+}
+
 export function readEncounterRecap(data: unknown) {
   return readBattlefieldRecap(payloadOf({ data })["sceneResult"]);
 }

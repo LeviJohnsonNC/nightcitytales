@@ -7,10 +7,18 @@ import {
   generateCast,
   screamsheet,
   successionNews,
+  whatTheRoomDid,
   type LifeFight,
   type LifeFightResult,
 } from "@/engine";
-import { attackEventData, lifeFightSettledEventData, readLifeFightMarks } from "../ledger";
+import {
+  attackEventData,
+  lifeFightSettledEventData,
+  readLifeFightMarks,
+  thingWentData,
+  type ThingWent,
+} from "../ledger";
+import type { SettlementEvent } from "../settlement";
 
 const bouncer = { id: "the_bouncer", name: "The bouncer" };
 const gio = { id: "gio", name: "Gio Katz" };
@@ -75,6 +83,29 @@ describe("what a fight leaves behind", () => {
     expect(heard(after(fight(), result({ watched: [] }), 1))).toEqual(["wounded:"]);
     expect(heard(after(fight(), result({ dead: [bouncer], down: [], watched: [] })))).toEqual([
       "killed:",
+    ]);
+  });
+
+  it("hears a car go up, and not a shelf come down", () => {
+    const went = (how: ThingWent, label: string) => ({
+      type: "cover_damaged",
+      data: thingWentData({ attacker: "V", playerAttack: true, cover: "a", label, went: how }),
+    });
+    const by = (...events: SettlementEvent[]) => {
+      const { reports, police } = fightAftermath({
+        ...{ fight: fight(), result: result({ watched: [] }), events, playerName: "V", at: "g6" },
+        ...{ day: 4, response: districtProfile("the_glen")?.response },
+      });
+      return [reports.map((r) => r.observation), !!police];
+    };
+    expect(by(went("blew up", "car"))).toEqual([["loud"], true]);
+    expect(by(went("pushed over", "shelf"))).toEqual([[], false]);
+    expect(whatTheRoomDid([went("set burning", "car"), went("blew up", "car")])).toEqual([
+      "The car blew up.",
+    ]);
+    expect(whatTheRoomDid([went("set burning", "car"), went("blew up", "oil drums")])).toEqual([
+      "The oil drums blew up.",
+      "The car had been set alight, and had not gone up when it ended.",
     ]);
   });
 

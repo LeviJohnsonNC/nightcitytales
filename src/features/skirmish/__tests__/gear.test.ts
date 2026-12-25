@@ -30,7 +30,15 @@ vi.mock("@/assets/neon-storm-front.mp3.asset.json", () => ({ default: { url: "mu
 
 const begin = (who: (typeof CHARACTERS)[number], seed = 7) =>
   startSkirmish("club", seededRng(seed), who);
-const nowhere: Pointing = { mode: "move", tile: null, person: null, way: "body", how: null };
+const nowhere: Pointing = {
+  mode: "move",
+  tile: null,
+  person: null,
+  thing: null,
+  way: "body",
+  how: null,
+  rig: null,
+};
 
 describe("who the player can be", () => {
   it("has a face, a name and something to wear for each", () => {

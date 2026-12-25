@@ -1,3 +1,20 @@
+# Places that fight back · 25 December 2026
+
+- claude/quirky-thompson-6irlym from main be6812b, after #551 merged. The owner: "Start on places that
+  fight back now". They had not yet played the new fight in the game.
+- Built: [what the room does](skirmish.md#what-the-room-does). Drums, pumps and stoves go up, cars burn
+  and then go up, stalls and fire drums spread fire, machines arc, shelves are pushed over; for the
+  player and for whoever they are fighting. Saved and written down like the rest of a fight. No
+  migration, no paid call.
+- Balance was left where it was on purpose: it waits for the owner's play.
+- Checked: the suite, types, lint, build; simulated fights (no harder or easier than before); each kind
+  of danger by eye in a local browser; on a local copy of the whole game with a scripted Game Master, a
+  car shot, the page refreshed while it burned, the blast, and what the GM was then told.
+- NOT checked: a live Game Master, the hosted site, a real graphics card or phone, how the eight new
+  sounds sound, whether it is fun.
+- Next: the owner plays it. Then set pieces: bosses, bigger jobs, one or two crew.
+- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/skirmish.md. Fix what the owner found."
+
 # Life sound · 25 December 2026 04:36 UTC
 
 - Goal: opt-in non-combat room ambience and cues in Life. Branch `codex/life-sound` from
@@ -14,20 +31,9 @@
 
 # The new fight, in the game · 25 December 2026
 
-- claude/quirky-thompson-6irlym from main d9f4c3c, after #549 and #550 merged. The owner, short of
-  time to test: "I'm leaning towards you putting this into the main game as nobody's playing the
-  game yet, but talk me out of it if you think this is a mistake."
-- Built: [every fight in Life and the ordinary ones on jobs](skirmish.md#in-the-game) on the new board,
-  with the character's own guns, armor, chrome and injury, saved turn by turn on the existing rows.
-  No migration, no paid call. The old board is all still there: `?fights=old`, or `NEW_FIGHTS`.
-- Still on the old board: jobs with something of their own on the map (a van, a file, a parcel, people
-  to walk out) and the handwritten ones.
-- Checked: the suite, types, lint, build; whole fights through the real screen and the real database
-  functions on a local copy, with a scripted Game Master: won, lost, killed, left, reloaded, saves
-  refused, replies lost, a job paid for; simulated fights for balance.
-- NOT checked: a live Game Master, the hosted site, a real graphics card or phone, whether it is fun.
-- Next: the owner plays it in the game. Then places that fight back.
-- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/skirmish.md. Fix what the owner found."
+- Merged as #551: [every fight in Life and the ordinary ones on jobs](skirmish.md#in-the-game) on the
+  new board, saved turn by turn on the existing rows. The old one is all still there: `?fights=old`, or
+  `NEW_FIGHTS`. It still runs jobs with something of their own on the map and the handwritten ones.
 
 # The test fight, first four passes · 24 December 2026
 
@@ -74,15 +80,9 @@
 
 # Step 4, outdoors · 23 December 2026
 
-- claude/quirky-thompson-6irlym-outdoors from main 18cc67f. Asked for by the owner while away.
-- Built: seven kinds of [open ground](place-looks.md), the 42 named places with no roof on them,
-  fourteen more pieces of cover, and looks for the last six named places. Prompt one-3.5.0 (only
-  its closed lists grew). No migration, no paid call.
-- Checked: the suite, types, lint and build; the smallest and fullest fight on every ground through
-  a real Postgres; every ground and the named places by eye; browser specs, SCRIPTED replies only.
-- NOT checked: a live GM choosing one of the new grounds, or a signed-in hosted game.
+- Merged as #532: seven kinds of [open ground](place-looks.md), the 42 named places with no roof on
+  them, and looks for the last six named places. Prompt one-3.5.0. NOT checked with a live GM.
 - `combat-acting.spec.ts` fails 5 of 12, and fails the same 5 on main: typed plans, paused.
-- Next: the owner plays an alley, a roof and a park. Then ROADMAP "Now", item 8.
 
 # People, and fixes from the owner's playtest · 23 December 2026
 

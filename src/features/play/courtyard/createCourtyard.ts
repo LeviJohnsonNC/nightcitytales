@@ -201,6 +201,8 @@ export function createCourtyard(
   let blackout = false;
   let tinted: boolean | null = null;
   let orderKey = "";
+  /** Where everything was put when it was last sorted. */
+  let sorted: { rect: Rect; depth: number }[] = [];
   let foregroundKey = "";
   let automatic = new Set<string>();
   let coverRevision = 0;
@@ -229,6 +231,7 @@ export function createCourtyard(
       };
     });
     const { ordered } = sceneryOrder(items);
+    sorted = ordered.map((index, depth) => ({ rect: items[index]!.rect, depth }));
     ordered.forEach((index, depth) => {
       const object = objects[index]!;
       object.setDepth(depth);
@@ -368,6 +371,13 @@ export function createCourtyard(
           if (!cast) return null;
           const [x, y] = [cast.end.x - at.x, cast.end.y - at.y];
           return { x: x / SCENE_PERSON_HEIGHT, y: y / SCENE_PERSON_HEIGHT, alpha: cast.alpha };
+        },
+        depthAt: ({ x, y }) => {
+          const nearer = sorted.find(
+            ({ rect: r }) =>
+              (r.x > x + 1e-6 && r.y < y) || (r.y + r.height < y - 1e-6 && r.x + r.width > x),
+          );
+          return (nearer?.depth ?? sorted.length) - 0.5;
         },
         pictureOf: (id) => scenery.find((prop) => prop.getData("coverId") === id) ?? null,
       });
@@ -601,10 +611,14 @@ export function createCourtyard(
           const auto = !!s && automatic.has(s.id);
           const role = prop.getData("foregroundRole");
           if (layer === "automatic") {
+            // A door stands only while the wall it is set in does: left to itself, a frame 15 cm
+            // wide hid nobody, and stayed up alone to the roof.
+            const setIn = prop.getData("setIn") as Rect[] | undefined;
             const tall =
               auto &&
               !!prop.getData("hasTallSection") &&
-              retainForegroundSection(s!, prop.getData("sectionRect"), points);
+              retainForegroundSection(s!, prop.getData("sectionRect"), points) &&
+              (!setIn?.length || setIn.some((r) => retainForegroundSection(s!, r, points)));
             prop.setVisible(auto && (role === "high" ? tall : !tall));
           } else
             prop.setVisible(

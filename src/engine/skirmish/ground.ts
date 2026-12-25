@@ -135,6 +135,17 @@ export function sightLine(ground: Ground, a: Tile, b: Tile): { from: Point; to: 
   const peek = eyesAt(ground, b).find((eye) => clear(ground, from, eye));
   return { from, to: peek ?? to };
 }
+/** Whether there is a clear shot at the middle of something standing about. */
+export function seesThing(ground: Ground, from: Tile, tile: Tile): boolean {
+  const key = -1 - pair(from, tile);
+  const known = ground.seen.get(key);
+  if (known !== undefined) return known;
+  const to = centreOf(tile);
+  const others = ground.walls.filter((r) => !inside(to, r));
+  const answer = eyesAt(ground, from).some((eye) => others.every((r) => misses(eye, to, r)));
+  ground.seen.set(key, answer);
+  return answer;
+}
 /** What is in the way of seeing them, when they cannot be seen: the thing standing nearest,
  * or nothing by name when it is a wall. */
 export function inTheWay(ground: Ground, a: Tile, b: Tile): string | null {
@@ -147,7 +158,7 @@ export function inTheWay(ground: Ground, a: Tile, b: Tile): string | null {
   );
 }
 /** Whether something can be thrown there: over anything but a wall. */
-export function lobs(ground: Ground, a: Tile, b: Tile): boolean {
+export function lobs(ground: Pick<Ground, "arena">, a: Tile, b: Tile): boolean {
   const [from, to] = [centreOf(a), centreOf(b)];
   return (ground.arena.environment?.structures ?? [])
     .filter((s) => s.blocksShots)

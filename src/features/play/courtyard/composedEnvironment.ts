@@ -1108,6 +1108,7 @@ export function* createComposedEnvironment(
               .setData("foregroundStructure", s)
               .setData("foregroundRole", role)
               .setData("sectionRect", r)
+              .setData("setIn", part.setIn)
               .setData("hasTallSection", high)
               .setData("sortRect", r)
               .setVisible(false);

@@ -63,6 +63,37 @@ can do. The button bar is the same for everybody; the last two buttons are their
   costs you for the rest of the fight and is on the report. On `/test-fight` it goes no further. In the
   game it lasts until your ripperdoc sees to it: 500eb and four hours, in the chair.
 
+## What the room does
+
+The owner: "Start on places that fight back now". What is standing about can be used, by either side.
+What each kind is made of is `dangers` in `skirmish.json`, by how the thing is drawn, so every place
+has whatever its own map has: 200 of the 203 there are have something.
+
+| Kind     | What does it                                    | What happens                                                                     |
+| -------- | ----------------------------------------------- | -------------------------------------------------------------------------------- |
+| `blows`  | oil drums, a fuel pump, a generator, a stove    | goes up there and then, sets off what is near, and leaves fire                   |
+| `cooks`  | a car, a motorbike, a camper, a boat, an engine | burns, and goes up as the next turn of whoever shot it begins: time to get clear |
+| `burns`  | a fire drum, a stall, a back bar, a tent        | fire over the squares round it                                                   |
+| `sparks` | a server, a vending machine, a wall screen      | jumps to everybody beside it, further in the wet, twice as bad for metal         |
+| `tips`   | a shelf, a locker, a bookcase, a rack           | pushed over onto whoever is behind it, who loses their turn                      |
+
+- **Shooting one takes an action and a round, and never misses.** Pushing one over takes an action and
+  standing beside it.
+- **Fire** burns for three rounds, two in the rain. Whoever stands in it or runs through it is alight:
+  4 to 7 a turn whatever they are wearing, until they spend an action putting it out. It lights cars.
+- **How to use it:** click on the thing, or press R ("Surroundings") for the next one that would catch
+  somebody. The board shows every square it would reach and who is in it, yourself included, and a
+  second click does it. Something nobody is near is not offered.
+- **They use it too.** Somebody whose best shot is poor would sooner shoot what the player is beside, or
+  push it over on them. It is over their head like any other plan ("Shoots the fire drum by you"), with
+  the squares marked, so there is always a turn to move. They get out from beside something burning,
+  go round fire, and put themselves out.
+- **What it would do is worked out once,** by `falloutOf`, which the board shows and `fallout` in
+  `room.ts` then makes happen. A test holds the two together over every danger at eight places.
+- **In the campaign** it is written down as attacks by whoever set it off, with the thing as the weapon.
+  Somebody caught by their own is put down to the thing itself. Shooting up the furniture is loud, and
+  the city hears it.
+
 ## In the game
 
 | What                      | How                                                                                              |
@@ -124,12 +155,14 @@ only the picture agreeing with the engine (`keep` in `director.ts`).
 | -------------------- | ------------------------------------------------------------------------------------------------- |
 | Numbers              | `src/data/rules/skirmish.json`, `houseRule: true`. None comes from the book.                      |
 | Rules, dice, enemies | `src/engine/skirmish/`: `act(state, action, rng)` gives the new state and what happened, in order |
+| The room             | `dangers.ts` says what would happen, `room.ts` does it, `schemes.ts` is them using it             |
 | Chrome, Role moves   | `kit.ts`: what stops one (`chromeRefusal`, `roleRefusal`) and what it does                        |
 | What an enemy wants  | `foes.ts` for the ordinary ones, `tactics.ts` for the six above (`tricks` in the numbers)         |
 | The places           | `clubFloor.ts`, `towerFloor.ts`, `yardFloor.ts`, each drawn as a map in text                      |
 | What is said of them | `skirmishPlaces.ts`                                                                               |
 | Telling it           | `src/features/skirmish/stage/`: `director.ts` plays the events, `troupe.ts` has the people        |
-| Telling those        | `stage/special.ts` for yours, `stage/theirs.ts` for the six                                       |
+| Telling those        | `stage/special.ts` for yours, `stage/theirs.ts` for the six, `stage/hazards.ts` for the room      |
+| Using the room       | `roomModel.ts` (what is worth pointing at), `SkirmishThings.tsx` (its marks and card)             |
 | Who they are         | `skirmishCast.ts` (looks), `skirmishGear.ts` (words and buttons)                                  |
 | The screen           | `src/features/skirmish/`                                                                          |
 | Sounds               | [fight-sounds.md](fight-sounds.md)                                                                |
@@ -160,7 +193,8 @@ frame, so nothing they do is one of a few pictures.
 - **`studio.ts` draws them all** on a picture of its own with WebGL 2, shadows included, and the board
   stands them up in the room, so sorting and lighting are still the board's.
 
-Blood and fire are `stage/effects.ts`, furniture in pieces is `shatter.ts`, and the blur and tilt of
+Blood and fire are `stage/effects.ts` (flames are painted once by `stains.ts`, 16 frames of two kinds,
+and stand among the furniture like people do), furniture in pieces is `shatter.ts`, and the blur and tilt of
 the picture are `lens.ts`. `grime.ts` paints the floor's cracks, spills and litter once, when the room
 opens. None of it decides anything: the engine has already said who was hit and
 who is dead.
@@ -201,9 +235,12 @@ who is dead.
   | two pistols and an SMG  | 56%  | 93%                 | 21%                      |
   | three chromed boosters  | 40%  | not measured        | 16%                      |
 
+- Again with things that burn and blow up in the room, 100 to 320 fights each: bare hands and a pistol
+  98%, two pistols 90%, two pistols and an SMG 61%. No different, within what that many can tell.
 - On a local copy of the whole game, with its real database functions and a scripted Game Master:
   won, lost, killed, walked out of, reloaded halfway, with saves refused and with replies lost; an
-  injury mended; a job fight won and paid for, and one lost and carried on from.
+  injury mended; a job fight won and paid for, and one lost and carried on from; a car set alight, the
+  page refreshed while it burned, and the blast after.
 - Every aimed shot, piece of chrome and Role move by test, and whole fights by all ten doing anything
   at all, through the engine and through the director.
 - Each of the six enemies' moves by eye, frame by frame, in a local browser.
@@ -219,6 +256,6 @@ tilted. It is not the game: Mesa draws the same frames whole. Take pictures with
 
 ## Next
 
-The owner plays it in the game. Then places that fight back; bosses, bigger jobs and a crew; and the
-jobs still on the old board. Typed ideas the fight reacts to are wanted, after the
+The owner plays it in the game. Then bosses, bigger jobs and a crew; and the jobs still on the old
+board. Typed ideas the fight reacts to are wanted, after the
 first cut.

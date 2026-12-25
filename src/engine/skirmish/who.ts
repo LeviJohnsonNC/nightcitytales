@@ -2,7 +2,8 @@
 import type { ReachField, Tile } from "../grid";
 import { groundOf } from "./ground";
 import { reach } from "./reach";
-import { mannerOf, specOf } from "./rules";
+import { firesIn } from "./dangers";
+import { mannerOf, SKIRMISH, specOf } from "./rules";
 import type { Fighter, Skirmish } from "./types";
 
 export const youIn = (state: Pick<Skirmish, "fighters">): Fighter => state.fighters["you"]!;
@@ -17,17 +18,25 @@ export const mannerIn = (f: Fighter) =>
 /** Up in the air, over everything but the walls and the tallest of what is standing about. */
 export const flies = (f: Fighter) => !!kindOfFoe(f)?.machine;
 
-/** Every square somebody can get to for so many actions, and the way there. */
+/** Every square somebody can get to for so many actions, and the way there. Nobody but the
+ * player runs through a fire, and it costs them more to. */
 export function reachOf(state: Skirmish, who: Fighter, actions: number): ReachField {
+  const over = flies(who);
+  const taken = state.order
+    .map((id) => state.fighters[id]!)
+    .filter((f) => f.id !== who.id && !f.down)
+    .map((f) => f.tile);
+  const { fires } = state;
+  const braves = who.id === "you";
   return reach(
     groundOf(state.arena, state.cover),
     who.tile,
     who.move * actions,
-    state.order
-      .map((id) => state.fighters[id]!)
-      .filter((f) => f.id !== who.id && !f.down)
-      .map((f) => f.tile),
-    flies(who),
+    over || braves || !fires.length ? taken : [...taken, ...fires.map((f) => f.tile)],
+    over,
+    braves && fires.length
+      ? { tiles: firesIn(state), cost: SKIRMISH.dangers.fire.slow }
+      : undefined,
   );
 }
 /** How far everywhere is from somebody, people aside. */

@@ -199,7 +199,10 @@ moving figures (`figures/`, cut by `tools/art/people/bakeMesh.ts`), not the draw
 characters are data (`characters` in `skirmish.json`); chrome and Role moves are `kit.ts`, their buttons
 `skirmishGear.ts`, their telling `stage/special.ts`. What the six harder enemies want is `tactics.ts`,
 and `stage/theirs.ts` tells it; each needs something that beats it, shown on the board before it
-happens. A place is a floor drawn in text (`clubFloor.ts`) and a row in `skirmishPlaces.ts`. A limb
+happens. The room joins in too: `dangers.ts` says what is dangerous by how it is drawn (`dangers` in
+`skirmish.json`) and what using it would do (`falloutOf`), which the board shows and `room.ts` does,
+`schemes.ts` is them using it, and `stage/hazards.ts` tells it. A new prop that should burn, blow, arc or
+fall over goes in those lists. A place is a floor drawn in text (`clubFloor.ts`) and a row in `skirmishPlaces.ts`. A limb
 coming off is a picture and never a rule.
 
 An arena is furnished from a library rather than from scratch.

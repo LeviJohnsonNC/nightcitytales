@@ -518,6 +518,103 @@
     "edge": 0.6,
     "cover": 100
   },
+  "dangers": {
+    "note": "What is standing about that does not break quietly, by what it is drawn as. `blows` goes up there and then, and throws fire. `cooks` burns first, and goes up once the other side has had a turn to get clear. `burns` spills fire over the squares round it. `sparks` jumps to everybody beside it. `tips` can be pushed over onto whoever is on the far side. Shooting one takes an action and a round and never misses.",
+    "blows": {
+      "radius": 4.2,
+      "damage": [12, 16],
+      "arts": ["drums", "fuel-pump", "generator", "stove"]
+    },
+    "cooks": {
+      "radius": 4.2,
+      "damage": [17, 23],
+      "arts": [
+        "sedan-engine",
+        "sedan-cabin",
+        "motorcycle",
+        "camper-a",
+        "camper-b",
+        "boat-a",
+        "boat-b",
+        "engine-cab",
+        "engine-pump",
+        "engine-body",
+        "engine-rear",
+        "ambulance-cab",
+        "ambulance-body",
+        "ambulance-rear"
+      ]
+    },
+    "burns": {
+      "radius": 3.2,
+      "arts": [
+        "fire-drum",
+        "campfire",
+        "backbar",
+        "food-cart",
+        "tent",
+        "shelter",
+        "stall-tech",
+        "stall-greens",
+        "stall-cloth",
+        "stock",
+        "furnace"
+      ]
+    },
+    "sparks": {
+      "note": "In the wet it reaches `wet` metres instead. Anything made of metal feels it this many times over, and loses its turn.",
+      "radius": 3.2,
+      "wet": 5.7,
+      "damage": [4, 7],
+      "metal": 2,
+      "arts": [
+        "server",
+        "junction-box",
+        "vending",
+        "console",
+        "arcade",
+        "dj",
+        "speaker",
+        "tv",
+        "camera",
+        "capsule",
+        "lab-bench",
+        "cooler",
+        "surgery-chair"
+      ]
+    },
+    "tips": {
+      "damage": [9, 13],
+      "arts": [
+        "shelf",
+        "cabinet",
+        "locker",
+        "wardrobe",
+        "bookcase",
+        "gear-rack",
+        "mailboxes",
+        "server",
+        "vending",
+        "arcade",
+        "cooler",
+        "speaker"
+      ]
+    },
+    "schemes": {
+      "note": "Somebody whose best shot is worth this many tenths or fewer would sooner put a round into what the player is beside. The better the thing, the better a shot they will give up for it. A car only moves somebody on, so it is for when there is nothing else.",
+      "blows": 7,
+      "burns": 5,
+      "sparks": 5,
+      "cooks": 3
+    },
+    "fire": {
+      "note": "Rounds it burns for, and one fewer in the rain. Whoever stands in it or runs through it is alight: `burn` a turn, armor or not, until they spend something on putting it out. Going through a square of it costs as much as `slow` more.",
+      "rounds": 3,
+      "wet": 2,
+      "slow": 3,
+      "burn": [4, 7]
+    }
+  },
   "chrome": {
     "note": "What each piece does, off the book's own list: Sandevistan, Wolvers, Jump Boosters, a Cyberarm and the Reflex Co-Processor.",
     "sandevistan": {

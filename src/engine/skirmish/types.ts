@@ -74,6 +74,20 @@ export type Fighter = {
   beyond: boolean;
   /** Put down by hand, and only sleeping it off. */
   dozing?: boolean;
+  /** On fire, and whose doing it was. */
+  burning?: string | null;
+};
+/** A square that is burning, for so many more rounds. */
+export type Fire = { tile: Tile; left: number; by: string };
+/** Something alight that will go up once the other side has had a turn to get clear of it. */
+export type Fuse = {
+  /** The piece it started with, and everything that goes with it. */
+  id: string;
+  pieces: string[];
+  kind: "blows" | "cooks";
+  by: string;
+  /** Whoever did it: it goes up as their next turn begins. */
+  side: "you" | "them";
 };
 
 export type Skirmish = {
@@ -83,6 +97,8 @@ export type Skirmish = {
   /** Who the player is. */
   who: CharacterId;
   cover: CoverDamage;
+  fires: Fire[];
+  fuses: Fuse[];
   round: number;
   /** What the player has left this turn. */
   actions: number;
@@ -219,6 +235,40 @@ export type SkirmishEvent =
       /** Thrown by hand, or out of the thing in the stash. */
       by: "hand" | "launcher";
     }
+  // What the room does.
+  /** Somebody shoots at a thing, not a person. `broken`: what that alone did to it. */
+  | { type: "wreck"; id: string; coverId: string; at: Tile; gun: GunId; broken: Broken | null }
+  /** It has caught, and will go up later. */
+  | { type: "fuse"; coverId: string; pieces: string[]; at: Tile; by: string; side: "you" | "them" }
+  | {
+      type: "boom";
+      coverId: string;
+      /** Every square it goes up from. */
+      from: Tile[];
+      kind: "blows" | "cooks";
+      radius: number;
+      by: string;
+      hurt: Hurt[];
+      cover: Broken[];
+    }
+  | { type: "spark"; coverId: string; at: Tile; by: string; radius: number; hurt: Hurt[] }
+  /** Fire takes hold on all of these at once. */
+  | { type: "blaze"; tiles: Tile[]; from: Tile; by: string }
+  /** And burns out on these. */
+  | { type: "embers"; tiles: Tile[] }
+  | { type: "alight"; id: string }
+  | { type: "burn"; id: string; by: string; damage: number; hp: number }
+  | { type: "douse"; id: string }
+  | {
+      type: "topple";
+      id: string;
+      coverId: string;
+      pieces: string[];
+      /** The way it goes over, and the squares it lands on. */
+      dir: Tile;
+      tiles: Tile[];
+      hurt: Hurt[];
+    }
   | { type: "rush"; id: string }
   | { type: "trouble"; id: string; what: Trouble }
   | { type: "recover"; id: string; what: "dropped" | "jammed" }
@@ -311,6 +361,11 @@ export type SkirmishAction =
   | { kind: "strike"; targetId: string }
   | { kind: "takedown"; targetId: string }
   | { kind: "throw"; at: Tile }
+  /** Shoot something standing about, or put a shoulder to it. */
+  | { kind: "wreck"; coverId: string }
+  | { kind: "topple"; coverId: string }
+  /** Put themselves out. */
+  | { kind: "douse" }
   | { kind: "hunker" }
   | { kind: "watch" }
   | { kind: "reload" }
@@ -348,7 +403,13 @@ export type Plan = {
     | "breach"
     | "raise"
     | "mend"
-    | "flee";
+    | "flee"
+    // Shooting what somebody is beside, or pushing it over on them.
+    | "wreck"
+    | "topple"
+    // Out from beside something about to go up, and seeing to themselves.
+    | "clear"
+    | "douse";
   /** The squares they will walk, theirs first. One square when they are staying put. */
   path: Tile[];
   /** The chance they will have from there, when they attack. */
@@ -357,5 +418,8 @@ export type Plan = {
   damage: readonly [number, number] | null;
   /** What they are hiding behind now that will not be there afterwards. */
   breaks?: string;
+  /** What they mean to use, and every square it would reach. */
+  thing?: string;
+  area?: Tile[];
   how?: Breach;
 };

@@ -1,15 +1,26 @@
 /** What a turn of one of the new fights leaves in the campaign's ledger: the same rows an old
  * one leaves, so the city, a job's settling and an obituary read either the same way. */
-import { attackEventData, deathSaveEventData, LEDGER_EVENTS } from "@/engine";
+import {
+  attackEventData,
+  coverAttackerData,
+  deathSaveEventData,
+  LEDGER_EVENTS,
+  readThingWent,
+  thingWentData,
+  type ThingWent,
+} from "@/engine";
 import { bladeOf, gunOf, type Skirmish, type SkirmishEvent } from "@/engine/skirmish";
 import { MORALE_EVENT } from "@/features/campaign/combatLog";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import type { CampaignEventInsert, Json } from "@/lib/backend";
 import { roundsIn, rowOf, type SavedFight } from "./fightState";
+import { thingName } from "./roomModel";
 import { nameOf } from "./skirmishCast";
 
 type Blow = {
   by: string;
+  /** What it was, where nobody else did it to them: "The car". */
+  itself?: string;
   to: string;
   weapon: string;
   /** By hand, or quietly enough that nobody down the street would know. */
@@ -22,6 +33,8 @@ type Blow = {
   soaked?: number;
   hp: number;
 };
+
+const TOLD = { "set burning": "is burning", "blew up": "blows up", "caught fire": "is on fire" };
 
 export function ledgerOf(input: {
   campaignId: string;
@@ -59,7 +72,10 @@ export function ledgerOf(input: {
   const blow = (b: Blow, i: number) => {
     const was = hpOf.get(b.to) ?? b.hp + b.damage;
     hpOf.set(b.to, b.hp);
-    const [mine, me] = [b.by === "you", b.to === "you"];
+    // Somebody caught by what they set off themselves was hurt by that, and not by anybody.
+    const own = b.by === b.to && b.itself;
+    const [mine, me] = [b.by === "you" && !own, b.to === "you"];
+    const by = own || called(b.by);
     // Only what is aimed at them has to come through what they are wearing.
     const through = b.hit && b.damage > 0 && !!b.die;
     const spBefore = me ? sp : 0;
@@ -69,18 +85,18 @@ export function ledgerOf(input: {
     if (ammo) spent = undefined;
     push(
       LEDGER_EVENTS.attack,
-      `${called(b.by)} → ${called(b.to)}, ${b.weapon}.${told} ${
+      `${by} → ${called(b.to)}${own ? "" : `, ${b.weapon}`}.${told} ${
         b.hit ? `${b.damage} damage` : "missed"
       }.`,
       attackEventData({
         encounterId: live.id,
-        attacker: called(b.by),
+        attacker: by,
         target: called(b.to),
         playerAttack: mine,
         playerTarget: me,
         hit: b.hit,
         margin: b.die ? b.die.roll - b.die.need : 0,
-        weapon: b.weapon,
+        ...(own ? {} : { weapon: b.weapon }),
         ...(b.close ? { attackStyle: "melee" as const } : {}),
         ...(ammo ? { ammo } : {}),
         ...(b.hit
@@ -101,6 +117,34 @@ export function ledgerOf(input: {
           : {}),
       }),
       b.die,
+    );
+  };
+  /** Everybody something in the room got at. */
+  const caught = (
+    by: string,
+    hurt: readonly { id: string; damage: number; hp: number }[],
+    weapon: string,
+    i: number,
+    close = false,
+  ) => {
+    const itself = `The ${weapon.toLowerCase()}`;
+    for (const h of hurt)
+      blow({ by, to: h.id, itself, weapon, close, hit: true, damage: h.damage, hp: h.hp }, i);
+  };
+  const went = (by: string, cover: string, how: ThingWent) => {
+    const label = cover ? thingName(now, cover) : "floor";
+    push(
+      LEDGER_EVENTS.coverDamage,
+      how === "pushed over"
+        ? `${called(by)} pushes the ${label} over.`
+        : `The ${label} ${TOLD[how]}.`,
+      thingWentData({
+        attacker: called(by),
+        playerAttack: by === "you",
+        cover,
+        label,
+        went: how,
+      }),
     );
   };
   const gunName = (id: string, fallback: string) => (id === "you" && gun ? gun.name : fallback);
@@ -247,6 +291,33 @@ export function ledgerOf(input: {
           },
           i,
         );
+      case "wreck": {
+        const label = thingName(now, e.coverId);
+        return push(LEDGER_EVENTS.coverDamage, `${called(e.id)} shoots the ${label}.`, {
+          ...coverAttackerData(called(e.id), e.id === "you"),
+          weapon: gunName(e.id, gunOf(e.gun).name),
+          hit: true,
+          cover: e.coverId,
+          label,
+          destroyed: !!e.broken?.destroyed,
+        });
+      }
+      case "fuse":
+        return went(e.by, e.coverId, "set burning");
+      case "blaze":
+        // Where it started is what matters, and not every square of it.
+        if (rows.some((r) => readThingWent(r.data)?.went === "caught fire")) return;
+        return went(e.by, "", "caught fire");
+      case "boom":
+        went(e.by, e.coverId, "blew up");
+        return caught(e.by, e.hurt, `Exploding ${thingName(now, e.coverId)}`, i);
+      case "spark":
+        return caught(e.by, e.hurt, `Live ${thingName(now, e.coverId)}`, i);
+      case "topple":
+        went(e.id, e.coverId, "pushed over");
+        return caught(e.id, e.hurt, `Falling ${thingName(now, e.coverId)}`, i, true);
+      case "burn":
+        return caught(e.by, [e], "Fire", i, true);
       case "raise":
       case "mend":
       case "patch":

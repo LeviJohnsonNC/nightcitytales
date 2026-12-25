@@ -24,7 +24,8 @@ work on jobs. [The new fight](docs/skirmish.md):
    Built, not yet played. Health, ammunition, armor and one lasting injury carry in and out, and a
    fight is saved turn by turn. The old board is still there (`?fights=old`), and still runs the jobs
    with something of their own on the map: a van, a file, people to walk out.
-4. Places that fight back.
+4. ~~Places that fight back: cars, drums and pumps that go up, fire that spreads, live wires, and
+   shelves to push over on people, for both sides.~~ Built, not yet played. Difficulty waits for that.
 5. Set pieces: bosses, bigger jobs, one or two crew to command.
 
 Wanted after the first cut: typed ideas the fight reacts to.

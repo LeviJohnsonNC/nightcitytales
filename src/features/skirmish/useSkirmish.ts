@@ -35,6 +35,7 @@ import {
   type Mode,
   type Pointing,
 } from "./skirmishModel";
+import { NOTHING_NEAR, rigged, rigsAt, type RigWay } from "./roomModel";
 import { SkirmishSound } from "./sound/skirmishSound";
 import { Director } from "./stage/director";
 import { partOf, type Casting } from "./skirmishCast";
@@ -58,8 +59,10 @@ const idle = (state: Skirmish): Pointing => ({
   mode: "move",
   tile: null,
   person: null,
+  thing: null,
   way: usualWay(state),
   how: null,
+  rig: null,
 });
 
 /** A fight as it is walked in on: how it stands, the dice, and who everybody is drawn as. */
@@ -128,7 +131,7 @@ export function useSkirmish(
       working.current = true;
       setBusy(true);
       setNo(null);
-      setAt((was) => ({ ...was, mode: "move", tile: null, person: null }));
+      setAt((was) => ({ ...was, mode: "move", tile: null, person: null, thing: null, rig: null }));
       let next: SkirmishAction | null = action;
       while (next) {
         const result: Turned = act(current.current, next, rng.current);
@@ -158,11 +161,17 @@ export function useSkirmish(
   const using = gear.get(at.mode as GearId) ?? null;
   const look = useMemo(() => (state.outcome ? null : lookAt(state, at, using)), [state, at, using]);
   const targets = useMemo(() => (state.outcome ? [] : shots(state, at.way)), [state, at.way]);
+  /** Everything in the room worth a look from here, the best of it first. */
+  const things = useMemo(() => (state.outcome ? [] : rigged(state)), [state]);
   useEffect(() => director.show(busy || !look ? null : look.view), [director, look, busy]);
   const eyed = at.mode === "aim" || using?.needs === "person" ? at.person : null;
   useEffect(() => {
     if (!busy) director.aim(eyed);
   }, [director, eyed, busy]);
+  const picked = at.mode === "thing" ? look?.rig : null;
+  useEffect(() => {
+    if (!busy) director.consider(picked?.id ?? null, picked?.people ?? []);
+  }, [director, picked, busy]);
 
   // The music lets itself in as things go wrong.
   useEffect(() => {
@@ -184,6 +193,8 @@ export function useSkirmish(
         was.person === now.person &&
         was.way === now.way &&
         was.how === now.how &&
+        was.thing === now.thing &&
+        was.rig === now.rig &&
         sameTile(was.tile, now.tile)
         ? was
         : now;
@@ -191,7 +202,8 @@ export function useSkirmish(
   }, []);
   const say = useCallback((text: string) => setNo({ text, key: Date.now() }), []);
   const setMode = useCallback(
-    (mode: Mode, person: string | null = null) => point({ mode, person, tile: null }),
+    (mode: Mode, person: string | null = null) =>
+      point({ mode, person, tile: null, thing: null, rig: null }),
     [point],
   );
   const aimAt = useCallback(
@@ -235,6 +247,10 @@ export function useSkirmish(
         const ways = role.ways.filter((how) => can.includes(how));
         return choose(ways[(ways.indexOf(at.how) + by + ways.length) % ways.length]!);
       }
+      if (at.mode === "thing") {
+        const other = look?.rigs.find((r) => r.how !== look.rig?.how && !r.why);
+        return other && point({ rig: other.how });
+      }
       if (at.mode !== "aim" || !at.person) return;
       const targetId = at.person;
       const gun = gunIn(youIn(state));
@@ -244,7 +260,7 @@ export function useSkirmish(
       const now = ways.indexOf(wayOn(state, state.fighters[targetId]!, at.way));
       if (ways.length) point({ way: ways[(now + by + ways.length) % ways.length]! });
     },
-    [at, state, point, gear, choose],
+    [at, state, point, gear, choose, look],
   );
   /** The chrome or the Role move: done there and then, or got ready to be pointed. */
   const pick = useCallback(
@@ -283,6 +299,29 @@ export function useSkirmish(
     },
     [using, at, act_, say],
   );
+  /** Get ready to do something with a thing, or do it if they are. */
+  const workIt = useCallback(
+    (id: string) => {
+      const rigs = rigsAt(current.current, id);
+      if (at.mode === "thing" && at.thing === id) {
+        const how = at.rig ?? rigs.find((r) => !r.why)?.how;
+        return how && void act_({ kind: how, coverId: id });
+      }
+      const can = rigs.find((r) => !r.why);
+      if (can) return point({ mode: "thing", thing: id, rig: can.how, tile: null, person: null });
+      if (rigs[0]) say(rigs[0].why!);
+    },
+    [at.mode, at.thing, at.rig, act_, point, say],
+  );
+  const nextThing = useCallback(
+    (by: 1 | -1) => {
+      if (!things.length) return say(NOTHING_NEAR);
+      const i = things.findIndex((r) => r.id === at.thing);
+      const next = things[i < 0 ? 0 : (i + by + things.length) % things.length]!;
+      point({ mode: "thing", thing: next.id, rig: next.how, tile: null, person: null });
+    },
+    [things, at.thing, point, say],
+  );
   const shoot = useCallback(
     (targetId: string) => {
       const { fighters } = current.current;
@@ -319,6 +358,10 @@ export function useSkirmish(
     targets,
     gear,
     using,
+    things,
+    workIt,
+    nextThing,
+    setRig: (rig: RigWay) => point({ rig }),
     act: act_,
     shoot,
     pick,

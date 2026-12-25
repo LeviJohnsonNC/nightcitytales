@@ -10,10 +10,12 @@ import { centreOf, pathTo, tileKey, type Tile } from "../grid";
 import type { RNG } from "../types";
 import { FLOORS } from "./floors";
 import { finishable } from "./foes";
-import { groundOf, lobs, sees, shieldFrom } from "./ground";
+import { dangerAt, dangersOf, firesIn, toppleFrom } from "./dangers";
+import { groundOf, lobs, sees, seesThing, shieldFrom } from "./ground";
 import { chromeRefusal, doChrome, doRole, lungeTo, roleRefusal } from "./kit";
 import { isOut } from "./nerve";
-import { behindShield, metresOf, shotOdds, soak, waysAt } from "./odds";
+import { behindShield, hitsAt, metresOf, shotOdds, soak, waysAt } from "./odds";
+import { fallout, singe, topple, wreck } from "./room";
 import {
   bladeOf,
   characterOf,
@@ -58,6 +60,8 @@ function opened(
   return {
     setup: null,
     cover: {},
+    fires: [],
+    fuses: [],
     round: 1,
     actions: SKIRMISH.actions,
     shots: 0,
@@ -336,6 +340,29 @@ export function refusal(state: Skirmish, action: SkirmishAction): string | null 
       return lobs(groundOf(state.arena, state.cover), you.tile, action.at)
         ? null
         : "There's a wall in the way.";
+    case "wreck": {
+      const danger = dangerAt(state, action.coverId);
+      if (!danger?.kind) return "Shooting that would do nothing.";
+      if (!gun) return you.guns.length ? "Get a gun out first." : "You have no gun.";
+      if (you.loaded[you.gun]! < 1) return "Empty. Reload first.";
+      const { tile } = danger.pieces.find((p) => p.id === danger.id)!;
+      if (!seesThing(groundOf(state.arena, state.cover), you.tile, tile))
+        return "No line to it from here.";
+      return hitsAt(gun, you.tile, tile) ? null : "Too far for this gun.";
+    }
+    case "topple": {
+      if (!dangerAt(state, action.coverId)?.tips) return "That is not going anywhere.";
+      const [thing] = dangersOf(state.arena).get(action.coverId)!.pieces;
+      if (metresOf(you.tile, thing!.tile) > 2) return "Get right beside it first.";
+      return toppleFrom(state, you.tile, action.coverId)
+        ? null
+        : "There is no room for it to fall.";
+    }
+    case "douse":
+      if (!you.burning) return "You are not on fire.";
+      return firesIn(state).has(tileKey(you.tile))
+        ? "You are standing in it. Get out first."
+        : null;
     case "reload":
       if (!gun) return "There is nothing to reload.";
       if (you.loaded[you.gun]! >= gunOf(gun).magazine) return "Already full.";
@@ -379,6 +406,7 @@ export function act(
       const path = lungeTo(state, target, SKIRMISH.strike.squares)!;
       if (path.length > 1) state.moved = true;
       turn.say({ type: "charge", id: you.id, targetId: target.id, path });
+      singe(turn, you, path.slice(1));
       you.tile = path.at(-1)!;
       turn.strike(you, target);
       break;
@@ -408,6 +436,21 @@ export function act(
       turn.spend(1);
       state.grenades--;
       blast(turn, action.at, "hand");
+      break;
+    case "wreck":
+      turn.spend(1);
+      you.loaded[you.gun]!--;
+      state.shots++;
+      wreck(turn, you, action.coverId);
+      break;
+    case "topple":
+      turn.spend(1);
+      topple(turn, you, action.coverId);
+      break;
+    case "douse":
+      turn.spend(1);
+      you.burning = null;
+      turn.say({ type: "douse", id: you.id });
       break;
     case "hunker":
       state.actions = 0;
@@ -444,6 +487,7 @@ export function act(
       turn.newRound();
       break;
   }
+  fallout(turn);
   if (state.outcome) turn.say({ type: "over", won: state.outcome !== "lost" });
   return { state, events: turn.events };
 }
@@ -486,7 +530,7 @@ function blast(turn: Turn, at: Tile, by: "hand" | "launcher") {
     turn.hurt(f, done, you);
     return { id, damage: done, hp: f.hp };
   });
-  const broken = caught.cover.flatMap((c) => turn.breakCover(c.id, grenade.cover) ?? []);
+  const broken = caught.cover.flatMap((c) => turn.breakCover(c.id, grenade.cover, you) ?? []);
   turn.say({ type: "blast", id: you.id, from: you.tile, at, hurt, cover: broken, by });
   for (const { id, damage: done } of hurt) {
     const f = state.fighters[id]!;

@@ -4,7 +4,12 @@ import { buildingHidesGround } from "./activityReveal";
 export interface CutawayWall {
   rect: Rect;
   height: number;
+  /** For a door and its frame, the stretches of wall they are set in. */
+  setIn?: Rect[];
 }
+
+const overlap = (a: Rect, b: Rect) =>
+  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
 /** Independent visual pieces, never new engine obstacles. A building-sized
  * image cannot sort correctly against props along both ends of its frontage.
@@ -36,8 +41,10 @@ export function cutawayWalls(
     add({ x: r.x, y, width: t, height });
     add({ x: r.x + r.width - t, y, width: t, height });
   }
+  const plain = walls.map((w) => w.rect);
   for (const e of entrances ?? []) {
     if (e.structureId !== structure.id) continue;
+    const first = walls.length;
     const q = e.position,
       north = q.y < r.y,
       south = q.y > r.y + r.height;
@@ -54,6 +61,7 @@ export function cutawayWalls(
           : { x: door.x, y: q.y + offset, width: 0.4, height: 0.15 },
         0.95,
       );
+    for (const part of walls.slice(first)) part.setIn = plain.filter((w) => overlap(w, part.rect));
   }
   return walls;
 }

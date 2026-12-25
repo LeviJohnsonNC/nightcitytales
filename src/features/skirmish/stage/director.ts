@@ -5,9 +5,11 @@
  * before a shot and a moment after it. It decides nothing. Hit Points, cover and who is down
  * only change here when the round that did it lands, so what is on the screen is always as
  * far as the story has got (`told`). */
-import { centreOf, tileOf, type CoverPiece, type Point, type Tile } from "@/engine";
+import { centreOf, tileKey, tileOf, type CoverPiece, type Point, type Tile } from "@/engine";
 import {
   bladeOf,
+  dangerAt,
+  dangersOf,
   groundOf,
   gunIn,
   gunOf,
@@ -29,12 +31,13 @@ import { heldBy, kindOf, nameOf, partOf, type Casting } from "../skirmishCast";
 import type { SkirmishSound } from "../sound/skirmishSound";
 import { Camera, type Size } from "./camera";
 import { byHand, going } from "./byHand";
-import { Effects, unit, type Spot } from "./effects";
+import { Effects, unit, type Burning, type Spot } from "./effects";
 import { FALLS, type Fall } from "./falls";
 import { Lens } from "./lens";
 import { drawPlan, type PlanView } from "./planning";
 import { routeOf, SLID } from "./route";
 import { ease, Script, type Beat } from "./script";
+import { hazard } from "./hazards";
 import { special } from "./special";
 import { bash, LASER, theirs } from "./theirs";
 import { tornBy, type Cause } from "./torn";
@@ -42,6 +45,8 @@ import { Troupe, type Actor } from "./troupe";
 import { Words, type PopKind } from "./words";
 
 const TALL = 1.8;
+/** Where the flames come off somebody who is on fire. */
+const ALIGHT = ["chest", "pelvis", "head", "foreR", "foreL", "shinL"] as const;
 /** What a Sandevistan pulls somebody apart into, from one side to the other. */
 const SPLIT: readonly (readonly [number, number, number])[] = [
   [1, 0.05, 0.45],
@@ -88,6 +93,7 @@ export class Director implements Stage {
   /** One shot straight after another, with no time to look at any of them. */
   quick = false;
   private aimAt: string | null = null;
+  private pointed: string | null = null;
   private plan: PlanView | null = null;
   private cine = false;
   /** Held down, the story hurries. */
@@ -164,6 +170,7 @@ export class Director implements Stage {
     if (this.next !== state) return;
     this.told = state;
     this.gather();
+    this.kindle();
     for (const tell of this.tellers) tell();
   }
   private next: Skirmish | null = null;
@@ -192,12 +199,51 @@ export class Director implements Stage {
     this.frames.add(tell);
     return () => void this.frames.delete(tell);
   };
+  /** Whatever is burning burns, and whatever is not is put out: floor, cars, people. */
+  private kindle() {
+    const { effects } = this;
+    if (!effects) return;
+    const { fires, fuses, fighters } = this.told;
+    const all = new Map<string, Burning>();
+    for (const { tile, left } of fires) {
+      const { x, y } = centreOf(tile);
+      // The same places every time, and different ones on the next square.
+      const from = [0, 1, 2, 3, 4].map((n) => {
+        const way = n * 2.4 + tile.col * 2.3 + tile.row * 1.1;
+        const out = 0.15 + 0.16 * n;
+        return () => ({ x: x + Math.cos(way) * out, y: y + Math.sin(way) * out, z: 0 });
+      });
+      all.set(`floor ${tileKey(tile)}`, { from, big: left > 1 ? 0.76 : 0.5, wide: 1.2 });
+    }
+    for (const id of fuses.flatMap((f) => f.pieces)) {
+      const { rect } = this.arena.cover!.find((c) => c.id === id)!;
+      const [x, y] = [rect.x + rect.width / 2, rect.y + rect.height / 2];
+      const from = [
+        { x: x - 0.45, y: y + 0.3, z: 0.62 },
+        { x: x + 0.4, y: y - 0.2, z: 0.75 },
+        { x: x + 0.1, y: y + 0.55, z: 0.5 },
+      ].map((p) => () => p);
+      all.set(`fuse ${id}`, { from, big: 0.95, smoke: 0.8 });
+    }
+    for (const { id, thing, body } of this.troupe.actors.values()) {
+      const f = fighters[id];
+      if (!f?.burning || f.gone || f.hp <= 0 || thing) continue;
+      all.set(`on ${id}`, {
+        from: ALIGHT.map((bone) => () => body.spot(bone)),
+        big: 0.4,
+        wide: 0.7,
+      });
+    }
+    effects.burning(all);
+    this.sound.fire(Math.min(1, all.size / 9));
+  }
   tell(change: (fighters: Skirmish["fighters"]) => void, more: Partial<Skirmish> = {}) {
     const fighters = Object.fromEntries(
       Object.entries(this.told.fighters).map(([id, f]) => [id, { ...f }]),
     );
     change(fighters);
     this.told = { ...this.told, ...more, fighters };
+    this.kindle();
     for (const tell of this.tellers) tell();
   }
   get busy() {
@@ -246,6 +292,41 @@ export class Director implements Stage {
     }
     return best?.id ?? null;
   }
+  /** The outline of something standing about, on the screen: its footprint, stood up. */
+  private hullOf(id: string): Point[] | null {
+    const rect = this.arena.cover?.find((c) => c.id === id)?.rect;
+    if (!rect) return null;
+    const { x, y, width: w, height: h } = rect;
+    const { tall } = groundOf(this.arena, this.told.cover);
+    const up = tall.some((t) => t.id === id) ? 1.9 : 1.05;
+    const on = (dx: number, dy: number, z = 0) => this.camera.toScreen({ x: x + dx, y: y + dy }, z);
+    // Round it from the near corner: the right, over the top of the back, and the left.
+    return [on(w, 0), on(w, h), on(w, h, up), on(0, h, up), on(0, 0, up), on(0, 0)];
+  }
+  boxOfThing(id: string) {
+    const hull = this.hullOf(id);
+    if (!hull) return null;
+    const [xs, ys] = [hull.map((p) => p.x), hull.map((p) => p.y)];
+    const [x, y] = [Math.min(...xs), Math.min(...ys)];
+    return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
+  }
+  /** Whatever is under a pixel that would do something, the nearest of them first. */
+  thingAt(p: Point): string | null {
+    let best: { id: string; low: number } | null = null;
+    for (const id of dangersOf(this.arena).keys()) {
+      if (!dangerAt(this.told, id)) continue;
+      const hull = this.hullOf(id)!;
+      const inside = hull.reduce((was, a, i) => {
+        const b = hull.at(i - 1)!;
+        const crosses =
+          a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x;
+        return crosses ? !was : was;
+      }, false);
+      const low = Math.max(...hull.map((q) => q.y));
+      if (inside && (!best || low > best.low)) best = { id, low };
+    }
+    return best?.id ?? null;
+  }
   /** What to draw on the floor while the player is deciding. */
   show(plan: PlanView | null) {
     this.plan = plan;
@@ -264,6 +345,18 @@ export class Director implements Stage {
       const both = this.camera.fit([a, b]) > 0.55;
       this.camera.frame(both ? [a, b] : [b], both ? 1.5 : 1, 460, { snap: true, roll: -1.1 });
     } else if (!this.busy) this.rest(420);
+  }
+  /** Look at something standing about, and at everybody it would reach, or stop looking. */
+  consider(id: string | null, people: readonly string[]) {
+    if (this.pointed === id) return;
+    this.pointed = id;
+    if (this.busy) return;
+    if (!id) return this.aimAt ? undefined : this.rest(420);
+    const { x, y, width, height } = this.arena.cover!.find((c) => c.id === id)!.rect;
+    const reached = people.map((who) => this.troupe.get(who).body.at);
+    const it = [{ x: x + width / 2, y: y + height / 2 }, ...reached];
+    const all = [...it, this.troupe.get("you").body.at];
+    this.camera.frame(this.camera.fit(all) > 0.62 ? all : it, 1.3, 460, { snap: true, roll: 1.1 });
   }
   /** Nobody is aiming at anybody any more. */
   relax() {
@@ -320,6 +413,7 @@ export class Director implements Stage {
       const f = this.told.fighters[id];
       if (down && body.rag && f && !f.gone && !f.dozing) this.effects.pool(body.spot("chest"), 1.7);
     }
+    this.kindle();
     this.last = performance.now();
     this.camera.scale = this.camera.resting * 0.8;
     this.rest(1400);
@@ -448,14 +542,20 @@ export class Director implements Stage {
     this.words.say(this.troupe.get(id).body.at, text, kind, this.last, up);
   }
 
+  /** Said over something that is not anybody. */
+  shout(at: Spot, text: string, kind: PopKind) {
+    this.words.say(at, text, kind, this.last, at.z);
+  }
+
   // --- the story ----------------------------------------------------------------------------
   /** Tell what happened, and answer when it has all been seen. */
   async play(events: SkirmishEvent[], after: Skirmish): Promise<void> {
-    this.aimAt = null;
+    this.aimAt = this.pointed = null;
     await this.script.run(this.story(events, after));
     this.pace = 1;
     this.acting = null;
     this.told = after;
+    this.kindle();
     this.relax();
     this.cinema(false);
     for (const actor of this.troupe.actors.values()) {
@@ -607,6 +707,7 @@ export class Director implements Stage {
           break;
         default:
           yield* special(this, event, after);
+          yield* hazard(this, event, after);
       }
     }
     if (this.quick) {
@@ -1076,6 +1177,9 @@ export class Director implements Stage {
     actor.busy = true;
     actor.lean = null;
     if (actor.thing) return this.scrap(actor);
+    if (this.told.fighters[actor.id]!.burning)
+      for (const bone of ["chest", "pelvis", "shinL"] as const)
+        this.effects?.burn(() => actor.body.spot(bone), 16000 + Math.random() * 9000, 0.75);
     actor.body.lift = 0;
     actor.body.drop(this.troupe.solid, push, [0, 0, high], how);
     if (this.quick) return;
@@ -1438,7 +1542,7 @@ export class Director implements Stage {
   }
   /** It goes off, and takes the room with it. */
   *burst(
-    e: Extract<SkirmishEvent, { type: "blast" }>,
+    e: Pick<Extract<SkirmishEvent, { type: "blast" }>, "cover" | "hurt">,
     after: Skirmish,
     at: Point,
     wide = 3.2,

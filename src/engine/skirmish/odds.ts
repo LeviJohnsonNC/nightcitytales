@@ -13,6 +13,9 @@ const O = SKIRMISH.odds;
 export const metresOf = (a: Tile, b: Tile) => metresBetween(centreOf(a), centreOf(b));
 export const beside = (a: Tile, b: Tile) =>
   Math.max(Math.abs(a.col - b.col), Math.abs(a.row - b.row)) === 1;
+/** Whether a gun has any business being fired that far. */
+export const hitsAt = (gun: GunId, from: Tile, to: Tile) =>
+  gunOf(gun).bands.some(([far]) => metresOf(from, to) <= far);
 const settle = (tenths: number) => Math.max(O.least, Math.min(10, tenths));
 
 const HELD = Math.cos((SKIRMISH.tricks.shield.degrees * Math.PI) / 180);

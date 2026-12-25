@@ -50,7 +50,8 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   reports without waiting for generated narration.
 - Every fight in Life, and the ordinary ones on jobs, are fought on a [new board](docs/skirmish.md):
   two actions a turn, the chance shown before the shot, moving figures, and one injury that lasts
-  until a ripperdoc sees to it. Jobs with something of their own on the map still use the one above.
+  until a ripperdoc sees to it. What is standing about can be shot, set alight or pushed over on
+  people, by either side. Jobs with something of their own on the map still use the one above.
   `/test-fight` is the new one by itself, with no account and nothing saved.
 - In [Last Call](docs/last-call-opposition.md), a lookout watches three workers
   flee and guesses which pickup to cut off. Change their route over private

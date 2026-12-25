@@ -139,6 +139,9 @@ const LIMBS = new Set<RagPoint>([
   "ankleL",
 ]);
 const G = 9.81;
+/** What it takes to go over onto the other side: as much as lifts the whole of them 23 cm. Any
+ * less, and somebody who came down on their head stays there. */
+const ROLL = 75;
 
 /** How somebody lies when nothing is holding them: to their right, to the front of them and
  * towards their head, in metres from the middle of their hips. Muscle never lets go all at
@@ -251,6 +254,10 @@ export class Ragdoll {
   private readonly standing: Spots;
   private readonly lies: { back: Lying; front: Lying; side: Lying };
   private age = 0;
+  /** How long they have been down since anything last threw them, in seconds. */
+  private down = 0;
+  /** The least there has been in them since then. */
+  private least = Infinity;
   /** Whatever is no longer attached: nothing pulls on it and it holds nothing up. */
   readonly off = new Set<RagPoint>();
 
@@ -258,6 +265,8 @@ export class Ragdoll {
   push(at: V, speed: V, reach = 0.35) {
     this.asleep = false;
     this.still = 0;
+    this.down = 0;
+    this.least = Infinity;
     for (const name of POINTS) {
       const near = Math.exp(-((len(sub(this.at[name] as V, at)) / reach) ** 2));
       for (const i of [0, 1, 2] as const) this.was[name][i] -= (speed[i] * near) / 120;
@@ -279,12 +288,17 @@ export class Ragdoll {
     const whole = [0, 0, 0] as [number, number, number];
     for (const name of POINTS)
       for (const i of [0, 1, 2] as const) whole[i] += (at[name][i] - was[name][i]) / POINTS.length;
+    // What holds a joint in and what keeps two bones apart can want opposite things, and would
+    // go on throwing each other about for good. So a body that is down, on the floor or over
+    // whatever it fell on, runs out of it.
+    if (at.belly[2] < 0.55 || (this.age > 1 && len(whole) < 0.4 * h)) this.down += h;
+    const spent = Math.min(1, Math.max(0, (this.down - 0.7) / 1.1));
     for (const name of POINTS) {
       const [p, q] = [at[name], was[name]];
       // An arm is heavy and joined on: it never whips about on its own for long.
       const own = 0.018;
       for (const i of [0, 1, 2] as const) {
-        let v = (p[i] - q[i]) * 0.9965;
+        let v = (p[i] - q[i]) * (0.9965 - spent * 0.13);
         v += (whole[i] - v) * own;
         q[i] = p[i];
         p[i] += v - (i === 2 ? G * h * h : 0);
@@ -301,8 +315,8 @@ export class Ragdoll {
     for (let n = 0; n < 7; n++) {
       for (const [a, b] of FIXED) this.pull(a, b, this.far.get(a + b)!, false);
       for (const [a, b, least] of APART) this.pull(a, b, least, true);
-      if (n % 2) this.limits();
-      this.joints();
+      if (n % 2) this.limits(1 - spent * 0.85);
+      this.joints(1 - spent * 0.7);
       for (const name of POINTS) {
         const p = at[name],
           q = was[name],
@@ -325,10 +339,33 @@ export class Ragdoll {
         }
       }
     }
+    // Nor may any of that put back what the fall has taken out of them, past what it takes to
+    // roll over: they would spring up off the floor.
+    const [moving, lifted] = this.energy(h);
+    this.least = Math.min(this.least, moving + lifted);
+    const left = this.least + ROLL - lifted;
+    if (moving > left) {
+      const by = Math.sqrt(Math.max(0, left) / moving);
+      for (const name of POINTS)
+        for (const i of [0, 1, 2] as const)
+          was[name][i] = at[name][i] - (at[name][i] - was[name][i]) * by;
+    }
     for (const name of POINTS)
       moved = Math.max(moved, len(sub(at[name] as V, was[name] as V)) * 120);
-    this.still = moved < 0.09 ? this.still + h : 0;
+    this.still = moved < 0.09 + spent * 0.45 ? this.still + h : 0;
     if (this.still > 0.35) this.asleep = true;
+  }
+  /** What is in how fast they are going, and what is in how high up they are. */
+  private energy(h: number) {
+    let moving = 0;
+    let lifted = 0;
+    for (const name of POINTS) {
+      const [p, q] = [this.at[name], this.was[name]];
+      const speed = len(sub(p as V, q as V)) / h;
+      moving += (HEAVY[name] * speed * speed) / 2;
+      lifted += HEAVY[name] * G * p[2];
+    }
+    return [moving, lifted] as const;
   }
   private pull(a: RagPoint, b: RagPoint, want: number, atLeast: boolean) {
     const [p, q] = [this.at[a], this.at[b]];
@@ -378,7 +415,7 @@ export class Ragdoll {
       }
   }
   /** How far a hip, a neck and a back will go. */
-  private limits() {
+  private limits(much: number) {
     const f = this.trunk();
     const { at } = this;
     const hipX = unit(sub(at.hipR as V, at.hipL as V));
@@ -386,7 +423,7 @@ export class Ragdoll {
     const across = unit(sub(at.shoulderR as V, at.shoulderL as V));
     const twist = dot(cross(hipX, across), f.z);
     if (Math.abs(twist) > 0.62) {
-      const by = (Math.abs(twist) - 0.62) * 0.1 * Math.sign(twist);
+      const by = (Math.abs(twist) - 0.62) * 0.1 * Math.sign(twist) * much;
       const [a, b] = [cross(f.z, across), cross(f.z, hipX)];
       for (const i of [0, 1, 2] as const) {
         at.shoulderR[i] -= a[i] * by;
@@ -419,7 +456,7 @@ export class Ragdoll {
         add(mul(fwd, (y / m) * l), mul(f.z, (z / m) * l)),
       );
       for (const i of [0, 1, 2] as const) {
-        const by = (to[i] - d[i]) * 0.4;
+        const by = (to[i] - d[i]) * 0.4 * much;
         at[joint][i] += by * 0.75;
         at[from][i] -= by * 0.25;
       }
@@ -435,14 +472,14 @@ export class Ragdoll {
       const flat = unit(sub(d, mul(chestUp, cos * l)));
       const to = add(mul(chestUp, 0.62 * l), mul(flat, 0.785 * l));
       for (const i of [0, 1, 2] as const) {
-        const by = (to[i] - d[i]) * 0.5;
+        const by = (to[i] - d[i]) * 0.5 * much;
         at.head[i] += by * 0.8;
         at.neck[i] -= by * 0.2;
       }
     }
   }
   /** Knees bend one way and elbows the other. */
-  private joints() {
+  private joints(much: number) {
     const { x, y } = this.trunk();
     const bend = (a: RagPoint, joint: RagPoint, c: RagPoint, way: V, least: number) => {
       const [p, j, q] = [this.at[a], this.at[joint], this.at[c]];
@@ -452,7 +489,7 @@ export class Ragdoll {
       const side = unit(sub(way, mul(line, dot(way, line))));
       const out = dot(off, side);
       if (out >= least) return;
-      const by = (least - out) * 0.5;
+      const by = (least - out) * 0.5 * much;
       for (const i of [0, 1, 2] as const) {
         j[i] += side[i] * by;
         p[i] -= side[i] * by * 0.25;

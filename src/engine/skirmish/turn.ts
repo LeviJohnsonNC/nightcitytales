@@ -8,6 +8,7 @@ import type { RNG } from "../types";
 import { planFor, WRECKS } from "./foes";
 import { isOut } from "./nerve";
 import { groundOf } from "./ground";
+import { dangersOf, firesIn } from "./dangers";
 import { gradeOf, metresOf, rollDamage, shotOdds, soak, strikeOdds } from "./odds";
 import {
   bladeOf,
@@ -26,6 +27,7 @@ import {
   type PersonId,
   type Way,
 } from "./rules";
+import { burn, burnDown, fallout, goOff, putOut, singe, topple, wreck } from "./room";
 import type { Fighter, Impact, Odds, Plan, Skirmish, SkirmishEvent, Trouble } from "./types";
 import { flies, mannerIn, standing, youIn } from "./who";
 
@@ -107,6 +109,8 @@ export const spotting = ({ aware }: Pick<Skirmish, "aware">) =>
 export class Turn {
   readonly events: SkirmishEvent[] = [];
   readonly state: Skirmish;
+  /** What has been broken that has not had its say yet, and by whom. */
+  readonly due: { id: string; by: Fighter }[] = [];
   constructor(
     before: Skirmish,
     readonly rng: RNG,
@@ -279,13 +283,16 @@ export class Turn {
     const id = groundOf(this.state.arena, this.state.cover).shields.get(tileKey(tile))?.coverId;
     return this.state.arena.cover?.find((c) => c.id === id) ?? null;
   }
-  breakCover(id: string, damage: number): { id: string; destroyed: boolean } | null {
+  breakCover(id: string, damage: number, by: Fighter): { id: string; destroyed: boolean } | null {
     const piece = this.state.arena.cover?.find((c) => c.id === id);
     if (!piece) return null;
     const hit = applyCoverDamage(piece, this.state.cover, damage);
     if (!hit.applied) return null;
     this.state.cover = hit.damageMap;
-    if (hit.destroyed) this.state.tally.broken++;
+    if (hit.destroyed) {
+      this.state.tally.broken++;
+      if (dangersOf(this.state.arena).get(id)?.kind) this.due.push({ id, by });
+    }
     return { id, destroyed: hit.destroyed };
   }
   join(fighter: Fighter) {
@@ -337,7 +344,11 @@ export class Turn {
       } else if (now.coverId && now.shield !== "none") {
         // It would have hit but for what is in the way, so what is in the way takes it.
         if (roll + SKIRMISH.odds[now.shield] >= now.need) {
-          const cover = this.breakCover(now.coverId, gun.damage[1] * (rounds > 1 ? 1 : 1.2));
+          const cover = this.breakCover(
+            now.coverId,
+            gun.damage[1] * (rounds > 1 ? 1 : 1.2),
+            shooter,
+          );
           if (cover) {
             impact.cover = cover;
             if (cover.destroyed) now = shotOdds(this.state, shooter, target, as) ?? now;
@@ -346,7 +357,7 @@ export class Turn {
       }
       // A gun like that does not wait to hit anybody: what they are behind comes apart.
       if (gun.chews === i + 1 && now.coverId && !impact.cover) {
-        const cover = this.breakCover(now.coverId, WRECKS);
+        const cover = this.breakCover(now.coverId, WRECKS, shooter);
         if (cover) {
           impact.cover = cover;
           now = shotOdds(this.state, shooter, target, as) ?? now;
@@ -498,13 +509,19 @@ export class Turn {
       }
     }
     flush();
+    singe(this, who, path.slice(1));
     return true;
   }
 
-  /** Somebody does what they meant to. */
+  /** Somebody does what they meant to, and the room has its say about it. */
   go(who: Fighter) {
+    this.acts(who);
+    fallout(this);
+  }
+  private acts(who: Fighter) {
     const { state } = this;
     this.free(who.id);
+    if (who.burning) return putOut(this, who);
     const plan = planFor(state, who);
     if (who.staggered) {
       who.staggered = who.spent = false;
@@ -539,6 +556,12 @@ export class Turn {
       case "strike":
       case "bash":
         return this.strike(who, target);
+      case "wreck":
+        return wreck(this, who, plan.thing!);
+      case "topple":
+        return topple(this, who, plan.thing!);
+      case "clear":
+        return;
       case "mark":
         who.marks = target.id;
         return this.say({ type: "mark", id: who.id, targetId: target.id });
@@ -581,7 +604,10 @@ export class Turn {
   scatter() {
     const { state } = this;
     const moves: Extract<SkirmishEvent, { type: "scatter" }>["moves"] = [];
+    const { fires } = state;
     for (const who of standing(state, "nobody")) {
+      if (who.burning) burn(this, who);
+      if (who.down) continue;
       const others = Object.values(state.fighters).filter((f) => !f.down && f.id !== who.id);
       const { did, path, out } = bystanderStep({
         arena: state.arena,
@@ -590,11 +616,12 @@ export class Turn {
         at: centreOf(who.tile),
         squares: who.move * 2,
         round: state.round,
-        occupied: others.map((f) => centreOf(f.tile)),
+        occupied: [...others, ...fires].map((f) => centreOf(f.tile)),
         fighters: others.filter((f) => f.side !== "nobody").map((f) => centreOf(f.tile)),
       });
       const way = path.map((p) => tileOf(state.arena, p));
       who.tile = way.at(-1)!;
+      if (!firesIn(state).has(tileKey(who.tile))) who.burning = null;
       if (out) this.walkOut(who);
       if (did !== "stayed") moves.push({ id: who.id, path: way, did, out });
     }
@@ -608,6 +635,7 @@ export class Turn {
     target.hp = Math.ceil(target.hpMax * SKIRMISH.tricks.medic.raises);
     target.trouble = target.dazed = target.pinnedBy = null;
     target.turned = target.spent = target.dozing = false;
+    target.burning = null;
     target.marks = null;
     if (this.at(target.tile)?.id !== target.id) target.tile = this.near(target.tile)[0]!;
     target.staggered = true;
@@ -630,6 +658,10 @@ export class Turn {
   everybodyElse() {
     const { state } = this;
     state.locked = false;
+    // The player is still alight, or left something burning behind them.
+    if (this.you.burning) burn(this, this.you);
+    if (!state.outcome) goOff(this, "them");
+    if (state.outcome) return;
     this.scatter();
     for (const { id, role } of standing(state, "you")) {
       if (role === "you") continue;
@@ -655,6 +687,9 @@ export class Turn {
   }
   newRound() {
     const { state, you } = this;
+    if (state.outcome) return;
+    burnDown(this);
+    goOff(this, "you");
     if (state.outcome) return;
     state.round++;
     state.actions = SKIRMISH.actions;

@@ -1,11 +1,14 @@
 /** What floats over people's heads: how they are, and what they are about to do. */
 import { useEffect, useLayoutEffect, useRef } from "react";
 import {
+  ArrowBigDownDash,
   BriefcaseMedical,
   Cpu,
   Crosshair,
   DoorOpen,
   Drill,
+  FireExtinguisher,
+  Flame,
   Footprints,
   HeartPulse,
   Hourglass,
@@ -43,6 +46,10 @@ export const INTENT_ICON = {
   raise: HeartPulse,
   mend: BriefcaseMedical,
   flee: DoorOpen,
+  wreck: Flame,
+  topple: ArrowBigDownDash,
+  clear: Footprints,
+  douse: FireExtinguisher,
 } satisfies Record<Plan["kind"], unknown>;
 /** What nobody would guess from a picture of it. */
 const SAID: ReadonlySet<Plan["kind"]> = new Set([
@@ -52,6 +59,10 @@ const SAID: ReadonlySet<Plan["kind"]> = new Set([
   "raise",
   "mend",
   "flee",
+  "wreck",
+  "topple",
+  "clear",
+  "douse",
 ]);
 
 export function Plates({ game }: { game: Controller }) {
@@ -127,7 +138,7 @@ export function Plates({ game }: { game: Controller }) {
             <Bar
               hp={foe.hp}
               most={foe.hpMax}
-              loses={aimed && !using && shot?.odds ? shot.damage : undefined}
+              loses={aimed && !using && shot?.odds ? shot.damage : look?.rig?.harm[id]}
             />
             {plan && Icon && !aimed && (
               <span
@@ -136,10 +147,12 @@ export function Plates({ game }: { game: Controller }) {
                 data-off={
                   plan.kind === "reel" ||
                   plan.kind === "flee" ||
+                  plan.kind === "clear" ||
+                  plan.kind === "douse" ||
                   plan.targetId !== "you" ||
                   undefined
                 }
-                data-worst={plan.kind === "snipe" || undefined}
+                data-worst={["snipe", "wreck", "topple"].includes(plan.kind) || undefined}
               >
                 <Icon aria-hidden />
                 {plan.odds

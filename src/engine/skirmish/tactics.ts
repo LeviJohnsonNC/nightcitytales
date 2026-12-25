@@ -1,6 +1,7 @@
 /** What each of the harder ones means to do. Every one of these can be seen coming, and
  * every one of them has something that beats it. */
 import { pathTo, type Tile } from "../grid";
+import { stops } from "./dangers";
 import { groundOf, sees, shieldFrom } from "./ground";
 import { beside, damageRange, metresOf, shotOdds, strikeOdds } from "./odds";
 import { bladeOf, gunOf, SKIRMISH, type Breach } from "./rules";
@@ -43,7 +44,7 @@ const sniper: Tactic = (state, who, against, closest) => {
 const shield: Tactic = (state, who, against, closest) => {
   const near = reachOf(state, who, 1);
   for (const target of [...against].sort((a, b) => rank(a) - rank(b))) {
-    const at = [...near.values()]
+    const at = stops(state, who, near)
       .filter((r) => beside(r.tile, target.tile))
       .sort((a, b) => a.cost - b.cost)[0];
     if (at)
@@ -64,7 +65,7 @@ const shield: Tactic = (state, who, against, closest) => {
 const chromer: Tactic = (state, who, against) => {
   const near = reachOf(state, who, 1);
   for (const target of [...against].sort((a, b) => rank(a) - rank(b))) {
-    const at = [...near.values()]
+    const at = stops(state, who, near)
       .filter((r) => beside(r.tile, target.tile))
       .sort((a, b) => a.cost - b.cost)[0];
     if (at && !who.pinnedBy)
@@ -117,7 +118,7 @@ const netrunner: Tactic = (state, who, against, closest) => {
   const ground = groundOf(state.arena, state.cover);
   const wants = wantsOf(who);
   let best: { tile: Tile; score: number } | null = null;
-  for (const { tile, cost } of spotsOf(near, who)) {
+  for (const { tile, cost } of spotsOf(state, near, who)) {
     const metres = metresOf(tile, target.tile);
     if (metres > T.breach.metres) continue;
     const hidden = shieldFrom(ground, tile, target.tile).level;
@@ -144,7 +145,9 @@ const medic: Tactic = (state, who, against) => {
     .map((id) => state.fighters[id]!)
     .filter((f) => f.side === who.side && f.id !== who.id && !f.gone);
   const to = (f: Fighter) =>
-    [...near.values()].filter((r) => beside(r.tile, f.tile)).sort((a, b) => a.cost - b.cost)[0];
+    stops(state, who, near)
+      .filter((r) => beside(r.tile, f.tile))
+      .sort((a, b) => a.cost - b.cost)[0];
   const fallen = friends
     .filter((f) => f.down && !f.beyond)
     .sort((a, b) => metresOf(who.tile, a.tile) - metresOf(who.tile, b.tile));
