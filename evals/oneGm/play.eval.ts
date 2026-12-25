@@ -260,12 +260,16 @@ async function life(visit: Visit): Promise<Played[]> {
       const pending = pendingChecksFrom(b.events, b.character, "none", {
         vitals: b.vitals,
         inventory: b.inventory,
+        cyberware: b.cyberware,
         districtKey: resolvePosition(b.campaign.location_key!)?.districtKey ?? null,
         reputation: b.climb.reputation.level,
       }).find((p) => mine.has(p.eventId));
       if (!pending) break;
-      const { campaign, character, vitals, inventory } = b;
-      const roll = rollPendingCheck({ campaign, character, vitals, inventory, pending }, rng);
+      const { campaign, character, vitals, inventory, cyberware } = b;
+      const roll = rollPendingCheck(
+        { campaign, character, vitals, inventory, cyberware, pending },
+        rng,
+      );
       await commitLifeCheck(b, pending, roll);
     }
     const now = db.events.slice(from);
