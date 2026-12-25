@@ -125,7 +125,10 @@ describe("what a gun is loaded with", () => {
   });
   it("goes on working for three turns, past any armor", () => {
     for (const round of ["poison", "biotoxin"] as const) {
-      let { state } = ((r) => shoot(r.s, r.id))(range("crossbow", { round, armor: 7 }));
+      const first = ((r) => shoot(r.s, r.id))(
+        range("crossbow", { round, armor: 7, hp: 90, hpMax: 90 }),
+      );
+      let { state } = first;
       const id = standing(state, "them")[0]!.id;
       const took: number[] = [];
       for (let i = 0; i < 5 && !state.fighters[id]!.down; i++) {
@@ -135,7 +138,9 @@ describe("what a gun is loaded with", () => {
       }
       expect(took, round).toHaveLength(3);
       const { dose } = SKIRMISH.rounds.kinds[round];
-      for (const n of took) expect(n >= dose[0]! && n <= dose[1]!, round).toBe(true);
+      // The same again, there and then.
+      for (const n of [...hurt(first.events), ...took])
+        expect(n >= dose[0]! && n <= dose[1]!, round).toBe(true);
     }
   });
   it("sends the wounded to sleep, and only makes the rest of them sway", () => {
@@ -269,13 +274,13 @@ describe("the odd ones out", () => {
     expect(done.state.fighters[id]!.staggered).toBe(true);
     const plain = range("microwaver", { role: "tough", guns: ["service_pistol"], gun: 0 });
     const jammed = shoot(plain.s, plain.id);
-    expect(hurt(jammed.events)[0]).toBe(0);
+    expect(hurt(jammed.events)[0]).toBeLessThan(hurt(done.events)[0]!);
     expect(did(jammed.events, "trouble")[0]!.what).toBe("jammed");
   });
   it("eats armor off them, and there has to be some", () => {
-    const { s, id } = range("air_pistol", { armor: 4 });
+    const { s, id } = range("air_pistol", { armor: 7 });
     const { state } = shoot(s, id);
-    expect(state.fighters[id]!.armor).toBe(4 - SKIRMISH.tricks.acid);
+    expect(state.fighters[id]!.armor).toBe(7 - SKIRMISH.tricks.acid);
     expect(state.fighters[id]!.hp).toBe(60);
     const bare = range("air_pistol", { armor: 0 });
     expect(refusal(bare.s, { kind: "shoot", targetId: bare.id })).toMatch(/nothing on/);

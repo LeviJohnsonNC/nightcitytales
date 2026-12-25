@@ -24,6 +24,7 @@ import {
   groundOf,
   inTheWay,
   gunIn,
+  metal,
   grenadeOf,
   gunOf,
   metresOf,
@@ -136,20 +137,21 @@ export type Shot = {
   damage: readonly [number, number];
   /** What it would do on a good one, for the bar over their head. */
   kills: boolean;
-  /** What it does to them instead of hurting them. */
-  instead: string | null;
+  /** What it does to them besides hurting them, or instead of it. */
+  besides: string | null;
   /** Everybody else who would have some of it. */
   also: string[];
 };
-/** What the ones that do not hurt anybody do, in a word or two. */
-function insteadOf(state: Skirmish, foe: Fighter, how: Way): string {
+/** What some of them do besides, in a word or two. */
+function besidesThat(state: Skirmish, foe: Fighter, how: Way): string | null {
   const you = youIn(state);
   const { does } = gunOf(gunIn(you)!);
+  const { sleeps } = roundOf(inGun(you));
   if (how === "tank") return "Blows up";
   if (does === "acid") return "Eats armor";
   if (does === "scream") return "Deafens";
-  if (does === "fry") return "Jams it";
-  return foe.hp <= foe.hpMax * (roundOf(inGun(you)).sleeps ?? 0) ? "Sleeps" : "Reels";
+  if (does === "fry") return metal(foe) ? "Stops it" : "Jams it";
+  return sleeps ? (foe.hp <= foe.hpMax * sleeps ? "Sleeps" : "Reels") : null;
 }
 
 /** The way a gun is fired when nobody has said otherwise. */
@@ -196,7 +198,7 @@ export function shotAt(state: Skirmish, foe: Fighter, how: Way): Shot | null {
     rounds,
     damage,
     kills: how === "tank" || damage[0] >= foe.hp,
-    instead: none ? insteadOf(state, foe, how) : null,
+    besides: besidesThat(state, foe, how),
     also: gun.stream
       ? sprayOf(state, you.tile, foe.tile, id).people.filter((p) => p !== foe.id && p !== "you")
       : gun.rails
@@ -242,7 +244,7 @@ export type Offer = {
   odds: Odds | null;
   damage: readonly [number, number];
   why: string | null;
-  instead?: string | null;
+  besides?: string | null;
   also?: string[];
 };
 export function offerOn(state: Skirmish, id: string, as: Way = usualWay(state)): Offer | null {
@@ -265,8 +267,8 @@ export function offerOn(state: Skirmish, id: string, as: Way = usualWay(state)):
     !odds && told !== TOO_FAR && !shielded(state, foe)
       ? thingAt(state, inTheWay(ground, you.tile, shot.foe.tile))
       : told;
-  const { instead, also } = shot;
-  return { id, does: why ? null : "shoot", odds, damage, why, instead, also };
+  const { besides, also } = shot;
+  return { id, does: why ? null : "shoot", odds, damage, why, besides, also };
 }
 
 /** What pressing the button, or the square, or the person, would do as things are pointed. */

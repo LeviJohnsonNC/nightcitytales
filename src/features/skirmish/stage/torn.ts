@@ -50,6 +50,8 @@ export function tornBy(cause: Cause, any: Any = Math.random): Torn {
     case "knife":
       return { limbs: [any() < 0.4 ? "head" : any() < 0.4 ? "legs" : "armL"], burst: false };
   }
+  // What was in there boils.
+  if (by === "zap") return { limbs: [], burst: any() < 0.7 };
   const big = by === "shotgun" || by === "sniper" || by === "launcher";
   if (how === "head") return { limbs: [], burst: big || !!critical || any() < 0.6 };
   if (how === "arm")

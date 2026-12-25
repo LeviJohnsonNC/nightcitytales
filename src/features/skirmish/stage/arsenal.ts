@@ -267,7 +267,7 @@ function writhe(d: Director, actor: Actor, n: number) {
   });
 }
 
-/** What the ones that do no damage do. */
+/** What some of them do besides. */
 function* effect(d: Director, e: Of<"effect">, after: Skirmish): Beat {
   const [actor, by] = [d.troupe.get(e.id), d.troupe.get(e.by)];
   const [x, y] = unit(by.body.at, actor.body.at);

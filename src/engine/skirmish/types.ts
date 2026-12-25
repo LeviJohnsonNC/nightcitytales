@@ -262,7 +262,7 @@ export type SkirmishEvent =
   /** An arrow that puts people to sleep. */
   | { type: "slept"; id: string; by: string }
   /** What is already in them does a little more. */
-  | { type: "sick"; id: string; by: string; damage: number; hp: number }
+  | { type: "sick"; id: string; by: string; kind: RoundId; damage: number; hp: number }
   | {
       type: "strike";
       id: string;

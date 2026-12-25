@@ -66,8 +66,10 @@ export type Gun = {
   fast?: boolean;
   /** Loading it is the whole turn. */
   slow?: boolean;
-  /** It does no damage, and this instead. */
+  /** This as well as what little damage it does, and armor is no help against it. */
   does?: "fry" | "scream" | "acid";
+  /** What it does to a machine, or to somebody who is mostly chrome. */
+  chrome?: readonly [number, number];
   /** What the player can do with it, the ordinary one first. */
   ways?: readonly Way[];
   takes?: readonly RoundId[];

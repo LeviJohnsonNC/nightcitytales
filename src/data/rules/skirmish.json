@@ -160,7 +160,7 @@
     "ambulance-rear"
   ],
   "rounds": {
-    "note": "What can be put in a gun, after what the book says each kind of ammunition does. A magazine is all of one kind, and changing it is a reload. `pierces`: armor does nothing about it, and whatever is being hidden behind comes apart twice as fast. `times`: what it does to somebody, against an ordinary round. `armor`: how many times over their armor counts. `burns`: whoever it properly hits is on fire. `spares`: it puts people on the floor and leaves them breathing. `plain`: it never does more than it ought to, and breaks nothing. `finds`: up to so many tenths of whatever smoke, cover and quick feet take off a shot, back; it needs something in the eye to be told where to go. `dose`: what it goes on doing at the start of each of their next `turns`, armor or no armor. `sleeps`: anybody with no more than this share of their Hit Points left goes to sleep, and the rest reel. The last three only come as arrows. `fits`: what goes in a gun that does not say otherwise.",
+    "note": "What can be put in a gun, after what the book says each kind of ammunition does. A magazine is all of one kind, and changing it is a reload. `pierces`: armor does nothing about it, and whatever is being hidden behind comes apart twice as fast. `times`: what it does to somebody, against an ordinary round. `armor`: how many times over their armor counts. `burns`: whoever it properly hits is on fire. `spares`: it puts people on the floor and leaves them breathing. `plain`: it never does more than it ought to, and breaks nothing. `finds`: up to so many tenths of whatever smoke, cover and quick feet take off a shot, back; it needs something in the eye to be told where to go. `dose`: what it does instead of hurting them, there and then and again at the start of each of their next `turns`, armor or no armor. `sleeps`: anybody with no more than this share of their Hit Points left goes to sleep, and the rest reel. The last three only come as arrows. `fits`: what goes in a gun that does not say otherwise.",
     "fits": ["basic", "ap", "hollow", "fire", "rubber", "smart"],
     "kinds": {
       "basic": {
@@ -180,8 +180,8 @@
       },
       "fire": {
         "name": "Incendiary",
-        "what": "Sets alight whoever it hits. Does less by itself.",
-        "times": 0.7,
+        "what": "Sets alight whoever it hits. Does a little less by itself.",
+        "times": 0.9,
         "burns": true
       },
       "rubber": {
@@ -198,16 +198,14 @@
       },
       "poison": {
         "name": "Poison",
-        "what": "Works on them for three turns, and armor is no help. Nothing to a machine.",
-        "times": 0.3,
-        "dose": [4, 6],
+        "what": "Bites now, and again on each of their next three turns. Armor is no help.",
+        "dose": [5, 7],
         "turns": 3
       },
       "biotoxin": {
         "name": "Biotoxin",
-        "what": "Three turns, and most people do not have three turns of it in them.",
-        "times": 0.3,
-        "dose": [7, 10],
+        "what": "The same as poison, and most people do not have three turns of it in them.",
+        "dose": [8, 12],
         "turns": 3,
         "kills": true
       },
@@ -238,7 +236,7 @@
     ]
   },
   "guns": {
-    "note": "`stream`: it never misses, and it is not one person it hits but everybody within so many metres down a widening line, whatever they are behind. `rails`: neither armor, nor cover, nor a shield does anything about it, and it goes through to whoever is behind them for `through` of the damage; a wall still stops it. `fast`: there is no such thing as a second shot with it. `slow`: a reload is the whole turn. `does`: it does no damage, and this instead; `fry` stops a machine or chrome and jams anybody else's gun, `scream` deafens everybody round whoever it hits and takes their next turn off them, `acid` eats armor. `takes`: what goes in it, when that is not what goes in most of them.",
+    "note": "`stream`: it never misses, and it is not one person it hits but everybody within so many metres down a widening line, whatever they are behind. `rails`: neither armor, nor cover, nor a shield does anything about it, and it goes through to whoever is behind them for `through` of the damage; a wall still stops it. `fast`: there is no such thing as a second shot with it. `slow`: a reload is the whole turn. `does`: armor is no help against it, it breaks nothing, and it does this as well as what little damage it does; `fry` stops a machine or chrome, which gets `chrome` instead of `damage`, and jams anybody else's gun, `scream` deafens everybody round whoever it hits and takes their next turn off them, `acid` eats armor. `takes`: what goes in it, when that is not what goes in most of them.",
     "heavy_pistol": {
       "name": "Heavy pistol",
       "kind": "heavyPistol",
@@ -322,9 +320,9 @@
     "railgun": {
       "name": "Railgun",
       "kind": "rail",
-      "damage": [19, 26],
+      "damage": [30, 38],
       "rounds": 1,
-      "magazine": 2,
+      "magazine": 4,
       "rails": true,
       "through": 0.7,
       "steady": true,
@@ -339,9 +337,9 @@
     "flamethrower": {
       "name": "Flamethrower",
       "kind": "flame",
-      "damage": [8, 12],
+      "damage": [9, 13],
       "rounds": 1,
-      "magazine": 3,
+      "magazine": 4,
       "stream": 7.2,
       "ways": ["body"],
       "takes": ["fire"],
@@ -365,7 +363,8 @@
     "microwaver": {
       "name": "Microwaver",
       "kind": "zap",
-      "damage": [0, 0],
+      "damage": [5, 8],
+      "chrome": [15, 19],
       "rounds": 1,
       "magazine": 4,
       "does": "fry",
@@ -380,7 +379,7 @@
     "shrieker": {
       "name": "Shrieker",
       "kind": "scream",
-      "damage": [0, 0],
+      "damage": [7, 10],
       "rounds": 1,
       "magazine": 4,
       "does": "scream",
@@ -628,7 +627,7 @@
       "kind": "bow",
       "damage": [13, 18],
       "rounds": 1,
-      "magazine": 1,
+      "magazine": 2,
       "ways": ["body", "head", "leg"],
       "takes": ["basic", "ap", "hollow", "fire", "rubber", "smart", "poison", "biotoxin", "sleep"],
       "bands": [
@@ -1348,7 +1347,7 @@
   },
   "tricks": {
     "stream": { "wide": 0.9, "widens": 0.24, "floor": 2.9, "past": 14, "off": 1.1 },
-    "acid": 3,
+    "acid": 5,
     "scream": 2.9,
     "tank": { "degrees": 100 },
     "note": "`stream`: how wide fire is where it starts and how much it widens a metre, how far round where it is pointed the floor catches, and how far past somebody a rail goes and how near its line anybody has to be. `acid`: armor one of those takes off. `scream`: metres round whoever it hits. `tank`: how far round somebody it is before their back is showing. The rest is what the harder ones do that nobody else does. Somebody with a flamethrower never misses and cannot be hidden from, but they are slow, it does not reach far, and what they are carrying it in is on their back. Each is shown on the floor before it happens, and each has something that beats it. A sniper lines somebody up one turn and fires the next, unless the line is broken. A shield stops everything from in front but a shot at the legs. A machine gun takes whatever is being hidden behind to pieces, then has to cool. A netrunner reaches chrome through any wall within `metres`, one thing after another in `order`. A medic gets somebody back up once, with this share of their Hit Points, unless there is not enough left of them.",
@@ -1476,7 +1475,7 @@
       "biotoxin_ammo": "biotoxin",
       "sleep_ammo": "sleep"
     },
-    "holds": { "flamethrower": 4 },
+    "holds": { "flamethrower": 4, "bows_crossbows": 2 },
     "scopes": ["targeting_scope"],
     "skill": {
       "at": 12,

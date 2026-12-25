@@ -349,7 +349,8 @@ export class Turn {
     /** What it does besides hurting them, or instead of it. */
     const { range, armor } = bite(id, loaded, target);
     const harmless = how === "tank" || !range[1];
-    const breaks = harmless || round.plain ? 0 : gun.damage[1] * (round.pierces ? 2 : 1);
+    const breaks =
+      harmless || round.plain || gun.does ? 0 : gun.damage[1] * (round.pierces ? 2 : 1);
     const impacts: Impact[] = [];
     let now: Odds = odds;
     let knocked = false;
@@ -474,7 +475,7 @@ export class Turn {
       this.say({ type: "pinned", id: target.id, by: shooter.id });
     }
   }
-  /** What the ones that do no damage do instead. */
+  /** What some of them do besides. */
   private effect(
     target: Fighter,
     does: "fry" | "scream" | "acid",
@@ -519,7 +520,7 @@ export class Turn {
     const damage = this.between(round.dose!);
     who.sick = sick.left > 1 ? { ...sick, left: sick.left - 1 } : null;
     this.hurt(who, damage, by);
-    this.say({ type: "sick", id: who.id, by: by.id, damage, hp: who.hp });
+    this.say({ type: "sick", id: who.id, by: by.id, kind: sick.kind, damage, hp: who.hp });
     this.settleDown(who, by, { reaction: true, whole: !round.kills });
   }
   /** The worst of it does not always heal. */

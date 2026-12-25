@@ -27,7 +27,9 @@ export function Mark({ game: { director, look, busy, state, at } }: { game: Cont
     return director.onFrame(place);
   }, [director, id]);
   if (!over) return null;
-  const { does, odds, damage, why, instead } = over;
+  const { does, odds, damage, why, besides } = over;
+  const hurts = damage[1] ? `${damage[0]}–${damage[1]} damage` : "";
+  const worth = hurts && besides ? `${hurts}, ${besides.toLowerCase()}` : hurts || besides;
   const also = does === "shoot" ? alsoIn(state, over.also) : "";
   const Icon = (does && ICON[does]) ?? Ban;
   return (
@@ -49,7 +51,7 @@ export function Mark({ game: { director, look, busy, state, at } }: { game: Cont
               : does === "strike"
                 ? `${damage[0]}–${damage[1]} damage, by hand`
                 : does === "shoot"
-                  ? `${instead ?? `${damage[0]}–${damage[1]} damage`}${odds?.shield === "none" ? ", in the open" : odds?.shield === "full" ? ", behind full cover" : ", behind half cover"}`
+                  ? `${worth}${odds?.shield === "none" ? ", in the open" : odds?.shield === "full" ? ", behind full cover" : ", behind half cover"}`
                   : why}
           </span>
           {also && <span>And {also}</span>}

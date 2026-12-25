@@ -606,8 +606,9 @@ function Aiming({ game }: { game: Controller }) {
               <span>{WAYS[w.how].name}</span>
               <strong>{w.odds ? `${w.odds.tenths * 10}%` : "–"}</strong>
               <small data-kills={(w.odds && w.kills) || undefined}>
-                {w.odds ? (w.instead ?? `${w.each[0]}–${w.each[1]}`) : "Shield"}
+                {w.odds ? (w.each[1] ? `${w.each[0]}–${w.each[1]}` : w.besides) : "Shield"}
                 {w.odds && w.rounds > 1 && ` ×${w.rounds}`}
+                {w.odds && !!w.each[1] && roundOf(loaded).dose && " a turn"}
               </small>
             </button>
           ))}

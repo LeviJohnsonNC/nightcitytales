@@ -1,7 +1,7 @@
 /** What is in a gun, what there is to put in it, and what that does to whoever it hits.
  * `skirmish.json`'s `rounds` says what each kind is. */
 import { burnable, metal } from "./dangers";
-import { grenadeOf, gunOf, roundOf, ROUNDS, takesOf, type GunId, type RoundId } from "./rules";
+import { gunOf, roundOf, ROUNDS, takesOf, type GunId, type RoundId } from "./rules";
 import type { Fighter, Rounds, Skirmish } from "./types";
 import { youIn } from "./who";
 
@@ -9,12 +9,14 @@ import { youIn } from "./who";
 export const inGun = (f: Pick<Fighter, "gun" | "guns" | "holds">, i = f.gun): RoundId =>
   f.holds?.[i] ?? takesOf(f.guns[i]!)[0]!;
 
-/** What an ordinary hit does before anybody's armor. Nothing at all, for some of them. */
+/** What an ordinary hit does before anybody's armor. Nothing at all, for one of them. */
 export function dealt(gun: GunId, round: RoundId): readonly [number, number] {
   const { damage, does, rails, stream } = gunOf(gun);
-  if (does) return [0, 0];
-  const { times = 1 } = roundOf(round);
-  return rails || stream ? damage : [Math.round(damage[0] * times), Math.round(damage[1] * times)];
+  const { times = 1, dose } = roundOf(round);
+  if (dose) return dose;
+  return rails || stream || does
+    ? damage
+    : [Math.round(damage[0] * times), Math.round(damage[1] * times)];
 }
 /** The same to somebody in particular, and how much their armor counts. */
 export function bite(
@@ -22,14 +24,12 @@ export function bite(
   round: RoundId,
   target: Fighter,
 ): { range: readonly [number, number]; armor: number } {
-  const { damage, does, rails, stream } = gunOf(gun);
-  if (does === "fry" && metal(target))
-    return { range: grenadeOf("emp").chrome!, armor: target.armor };
-  if (does) return { range: [0, 0], armor: 0 };
-  if (rails) return { range: damage, armor: 0 };
+  const { damage, does, rails, stream, chrome } = gunOf(gun);
+  if (chrome && metal(target)) return { range: chrome, armor: 0 };
+  if (rails || does) return { range: damage, armor: 0 };
   if (stream) return { range: damage, armor: target.armor };
-  const { armor = 1, pierces } = roundOf(round);
-  return { range: dealt(gun, round), armor: pierces ? 0 : target.armor * armor };
+  const { armor = 1, pierces, dose } = roundOf(round);
+  return { range: dealt(gun, round), armor: pierces || dose ? 0 : target.armor * armor };
 }
 /** Whether that would do anything at all to them, and why not when it would not. */
 export function wastedOn(gun: GunId, round: RoundId, target: Fighter): string | null {
@@ -39,6 +39,7 @@ export function wastedOn(gun: GunId, round: RoundId, target: Fighter): string | 
   if (does === "fry" && !metal(target) && !target.guns.length)
     return "There's nothing on them to fry.";
   if (roundOf(round).sleeps && !burnable(target)) return "It doesn't sleep.";
+  if (roundOf(round).dose && !burnable(target)) return "There's no blood in it to poison.";
   return null;
 }
 

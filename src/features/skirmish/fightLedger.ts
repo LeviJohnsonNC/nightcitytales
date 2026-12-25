@@ -9,7 +9,14 @@ import {
   thingWentData,
   type ThingWent,
 } from "@/engine";
-import { bladeOf, grenadeOf, gunOf, type Skirmish, type SkirmishEvent } from "@/engine/skirmish";
+import {
+  bladeOf,
+  grenadeOf,
+  gunOf,
+  roundOf,
+  type Skirmish,
+  type SkirmishEvent,
+} from "@/engine/skirmish";
 import { MORALE_EVENT } from "@/features/campaign/combatLog";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import type { CampaignEventInsert, Json } from "@/lib/backend";
@@ -32,6 +39,8 @@ type Blow = {
   damage: number;
   soaked?: number;
   hp: number;
+  /** Aimed at them with no die to it, so it still has to come through what they are wearing. */
+  aimed?: boolean;
 };
 
 const TOLD = { "set burning": "is burning", "blew up": "blows up", "caught fire": "is on fire" };
@@ -77,7 +86,7 @@ export function ledgerOf(input: {
     const [mine, me] = [b.by === "you" && !own, b.to === "you"];
     const by = own || called(b.by);
     // Only what is aimed at them has to come through what they are wearing.
-    const through = b.hit && b.damage > 0 && !!b.die;
+    const through = b.hit && b.damage > 0 && (!!b.die || !!b.aimed);
     const spBefore = me ? sp : 0;
     if (me && through) sp = Math.max(0, sp - 1);
     const told = b.die ? ` d10(${b.die.roll}) needed ${b.die.need}:` : "";
@@ -86,7 +95,7 @@ export function ledgerOf(input: {
     push(
       LEDGER_EVENTS.attack,
       `${by} → ${called(b.to)}${own ? "" : `, ${b.weapon}`}.${told} ${
-        b.hit ? `${b.damage} damage` : "missed"
+        b.hit ? (b.damage ? `${b.damage} damage` : "hit") : "missed"
       }.`,
       attackEventData({
         encounterId: live.id,
@@ -147,6 +156,16 @@ export function ledgerOf(input: {
       }),
     );
   };
+  /** Everybody a gun got at without anybody rolling for them. */
+  const sprayed = (
+    e: Extract<SkirmishEvent, { type: "shot" | "torch" }>,
+    hurt: readonly { id: string; damage: number; hp: number }[],
+    i: number,
+  ) => {
+    const weapon = gunName(e.id, gunOf(e.gun).name);
+    for (const h of hurt)
+      blow({ by: e.id, to: h.id, weapon, aimed: true, hit: true, damage: h.damage, hp: h.hp }, i);
+  };
   const gunName = (id: string, fallback: string) => (id === "you" && gun ? gun.name : fallback);
 
   // The one thing that lasts is told after what did it, which is the last thing to land.
@@ -164,20 +183,42 @@ export function ledgerOf(input: {
         const landed = e.impacts.filter((x) => x.damage > 0);
         const last = e.impacts.at(-1)!;
         const [first] = landed.length ? landed : e.impacts;
-        return blow(
+        blow(
           {
             by: e.id,
             to: e.targetId,
             weapon: gunName(e.id, gunOf(e.gun).name),
             die: { roll: first!.roll, need: first!.need },
-            hit: landed.length > 0,
+            // Some of them do something other than damage.
+            hit: landed.length > 0 || e.impacts.some((x) => x.lands),
             damage: landed.reduce((n, x) => n + x.damage, 0),
             soaked: landed.reduce((n, x) => n + x.soaked, 0),
             hp: last.hp,
           },
           i,
         );
+        return sprayed(e, e.through ?? [], i);
       }
+      case "torch":
+        return sprayed(e, e.hurt, i);
+      case "slept": {
+        const damage = hpOf.get(e.id) ?? 0;
+        const weapon = gunName(e.by, "Dart");
+        return blow({ by: e.by, to: e.id, weapon, hit: true, damage, hp: 0 }, i);
+      }
+      case "sick":
+        return blow(
+          {
+            by: e.by,
+            to: e.id,
+            weapon: roundOf(e.kind).name,
+            close: true,
+            hit: true,
+            damage: e.damage,
+            hp: e.hp,
+          },
+          i,
+        );
       case "strike":
         return blow(
           {
@@ -214,7 +255,12 @@ export function ledgerOf(input: {
             {
               by: e.id,
               to: h.id,
-              weapon: e.by === "launcher" ? "Rocket" : `${grenadeOf(e.kind).name} Grenade`,
+              weapon:
+                e.by === "launcher" || grenadeOf(e.kind).flat
+                  ? "Rocket"
+                  : e.by === "tank"
+                    ? "Fuel Tank"
+                    : `${grenadeOf(e.kind).name} Grenade`,
               hit: true,
               damage: h.damage,
               hp: h.hp,

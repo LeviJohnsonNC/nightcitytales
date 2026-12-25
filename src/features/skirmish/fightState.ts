@@ -32,6 +32,7 @@ import {
   roundsLeft,
   SKIRMISH,
   startFight,
+  takesOf,
   theOthers,
   unload,
   type Bag,
@@ -425,9 +426,21 @@ export const roundsIn = (from: Pockets, now: Pick<Skirmish, "fighters">, i: numb
   const was = gun.holds && inGun(you, i) !== gun.holds ? -1 : from.was[i]!;
   return Math.min(gun.magazine, unload(before, you.loaded[i]!, was, gun.per));
 };
-/** Loose rounds there are now, counting whole ones. */
-export const looseIn = (from: Pockets, now: Pick<Skirmish, "spare">) =>
-  Math.floor(now.spare ? roundsLeft(now.spare.rounds) : roundsLeft(roundsOf(from.rounds)));
+/** What is loose now, of each kind. Nothing says what is on the string of a bow, so an arrow that
+ * came out of a box is back in it. */
+function looseNow(from: Pockets, now: Pick<Skirmish, "spare" | "fighters">): Rounds {
+  const has: Rounds = { ...(now.spare?.rounds ?? roundsOf(from.rounds)) };
+  const you = now.fighters["you"]!;
+  for (const [i, { magazine, per }] of from.guns.entries()) {
+    const kind = inGun(you, i);
+    if (!magazine && per && kind !== takesOf(you.guns[i]!)[0])
+      has[kind] = (has[kind] ?? 0) + you.loaded[i]! * per;
+  }
+  return has;
+}
+/** How many of them there are, counting whole ones. */
+export const looseIn = (from: Pockets, now: Pick<Skirmish, "spare" | "fighters">) =>
+  Math.floor(roundsLeft(looseNow(from, now)));
 /** The grenades that went, by name. */
 export const thrown = (from: Pick<Pockets, "grenades">, now: Pick<Skirmish, "grenades">) =>
   bagged(bagOf(from.grenades)).flatMap(({ id, n }) => {
@@ -437,7 +450,7 @@ export const thrown = (from: Pick<Pockets, "grenades">, now: Pick<Skirmish, "gre
 /** What there is less of, as what every row is left with. Only the rows that changed. */
 export function usedUp(from: Pockets, now: Skirmish) {
   const had = roundsOf(from.rounds);
-  const has = now.spare?.rounds ?? had;
+  const has = looseNow(from, now);
   const rounds = [...new Set(from.rounds.map((r) => r.kind ?? "basic"))].flatMap((kind) =>
     drawn(
       from.rounds.filter((r) => (r.kind ?? "basic") === kind),
@@ -446,8 +459,8 @@ export function usedUp(from: Pockets, now: Skirmish) {
   );
   const you = now.fighters["you"]!;
   const loads: GunLoads = {};
-  for (const [i, { id, holds }] of from.guns.entries())
-    if (holds && inGun(you, i) !== holds) loads[id] = inGun(you, i);
+  for (const [i, { id, holds, magazine }] of from.guns.entries())
+    if (magazine && holds && inGun(you, i) !== holds) loads[id] = inGun(you, i);
   const grenades = bagged(bagOf(from.grenades)).flatMap(({ id, n }) =>
     drawn(
       from.grenades.filter((g) => (g.kind ?? "frag") === id),

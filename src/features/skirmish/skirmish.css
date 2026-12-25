@@ -1613,6 +1613,12 @@ button.sk-tag::after {
   }
 }
 @media (max-width: 640px) {
+  .sk-shelf {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .sk-shelf small {
+    grid-column: 1 / -1;
+  }
   .sk-strip {
     padding-inline: 10px;
   }
