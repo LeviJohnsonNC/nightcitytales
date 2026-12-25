@@ -913,12 +913,19 @@ function* ride(d: Director, e: Of<"ride">, after: Skirmish): Beat {
 }
 /** Out of the wall, onto the shoulder. */
 function* launch(d: Director, e: Of<"blast">, after: Skirmish): Beat {
+  d.tell(() => {}, { stash: null });
+  yield* fromTheShoulder(d, e, "There you are");
+  d.tell(() => {}, { special: after.special });
+  yield* d.burst(e, after, centreOf(e.at), 4.2);
+  done(d);
+}
+/** Something out of a launcher, from the ground or off their back, as far as where it lands. */
+export function* fromTheShoulder(d: Director, e: Of<"blast">, says?: string): Beat {
   const you = d.troupe.get(e.id);
   const { body } = you;
   const at = centreOf(e.at);
   const held = body.kind;
   d.acting = e.id;
-  d.tell(() => {}, { stash: null });
   you.busy = true;
   d.camera.frame([body.at], 2.1, 420, { snap: true, roll: -2, creep: 0.06 });
   d.cinema(true);
@@ -926,7 +933,7 @@ function* launch(d: Director, e: Of<"blast">, after: Skirmish): Beat {
   yield 340;
   body.kind = "launcher";
   d.sound.play("grab", d.pan(e.id));
-  d.pop(e.id, "There you are", "good");
+  if (says) d.pop(e.id, says, "good");
   yield 330;
   face(you, at);
   body.mode = "aim";
@@ -966,8 +973,6 @@ function* launch(d: Director, e: Of<"blast">, after: Skirmish): Beat {
     d.effects?.glow(spot, 0.6, 0xffa64a, 130, 0.9);
   });
   yield ms;
-  d.tell(() => {}, { special: after.special });
-  yield* d.burst(e, after, at, 4.2);
+  d.lob = null;
   body.kind = held;
-  done(d);
 }

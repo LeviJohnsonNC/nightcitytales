@@ -1363,6 +1363,7 @@
     "vesper": "sniper",
     "ox": "heavy",
     "hound": "rusher",
+    "kiln": "burner",
     "coyote": "flanker",
     "doc": "medic",
     "boyd": "officer",
@@ -1404,7 +1405,7 @@
     },
     "yard_bad": {
       "floor": "yard",
-      "foes": ["vesper", "coyote", "hound"],
+      "foes": ["vesper", "kiln", "hound"],
       "second": {
         "warned": 3,
         "round": 5,

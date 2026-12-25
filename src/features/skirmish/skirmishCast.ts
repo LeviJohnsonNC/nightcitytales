@@ -35,7 +35,7 @@ export type Part = {
   voice: "low" | "high";
   manner: Manner;
   look: Look;
-  /** On their other arm the whole time. */
+  /** On their other arm the whole time, or on their back. */
   carries?: FigurePart;
   /** What it is, where it is nobody. */
   thing?: FigurePart;
@@ -537,6 +537,33 @@ export const CAST: Record<CastId, Part> = {
       skin: "#7b513a",
       hair: "#d9f23c",
     }),
+  },
+  kiln: {
+    name: "Kiln",
+    does: "Burner. Wants to be close, and there is a tank on their back.",
+    voice: "low",
+    manner: "heavy",
+    carries: "held-tank",
+    look: look(
+      "firefighter",
+      "m",
+      "welder",
+      1.04,
+      {
+        top: "#2a2628",
+        inner: "#6b1a12",
+        bottom: "#1f1c1e",
+        shoes: "#141213",
+        leather: "#7a3b1a",
+        extra: "#e8481c",
+        trim: "#ffb400",
+        glow: "#ff7a1a",
+        metal: "#8a8480",
+        skin: "#a8705a",
+        hair: "#1a1412",
+      },
+      { extra: "#d8c9a8", glow: "#ffb02e" },
+    ),
   },
   coyote: {
     name: "Coyote",

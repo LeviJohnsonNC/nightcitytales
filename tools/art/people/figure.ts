@@ -2,6 +2,7 @@
  * drawn apart and laid over each other on the board, so any head goes on any body. All
  * three hang on the same bones (`skeleton`), which nothing about a person moves but how
  * wide their shoulders are. */
+import type { HeldKind as Held } from "@/features/play/people/figureParts";
 import { MADE } from "@/features/play/people/peopleSheet";
 import { bonesOf } from "@/features/play/people/bones";
 import { skeleton, type Pose } from "@/features/play/people/skeleton";
@@ -1787,7 +1788,8 @@ export const WEAPONS = [
 ] as const;
 export type WeaponKind = (typeof WEAPONS)[number];
 /** What only the moving figures are ever given, so there is no sheet of it. */
-export type HeldKind = WeaponKind | "sniper" | "claws" | "gatling" | "shield";
+/** What there is to hold, and what else there is to carry. */
+export type HeldKind = Held | "shield" | "tank";
 
 function grip(pose: Pose): Frame {
   const { elbow, wrist } = skeleton(pose, {}).arms.r;
@@ -1943,6 +1945,131 @@ export function weapon(kind: HeldKind, pose: Pose): Group[] {
           b([0, 0.34, -0.006], [0.018, 0.055, 0.016], M.leather, 0.008),
           limb(at(g, [0, 0.29, -0.004]), at(g, [0, 0.29, z]), 0.013, 0.013, M.metal),
           limb(at(g, [0, 0.39, -0.004]), at(g, [0, 0.39, z]), 0.013, 0.013, M.metal),
+        ]),
+      ];
+    }
+    case "flame": {
+      // Carried low, as the big guns are: a bottle under it, and a nozzle in a basket at the
+      // far end with a light burning in it.
+      const z = -0.07;
+      const ring = (y: number, r: number, m: number) => tube(y - 0.008, y + 0.008, z, r, m);
+      const bars = Array.from({ length: 5 }, (_, i) => {
+        const a = (i / 5) * Math.PI * 2 + 0.3;
+        const [x, up] = [Math.cos(a) * 0.046, z + Math.sin(a) * 0.046];
+        return limb(at(g, [x, 0.5, up]), at(g, [x, 0.78, up]), 0.0065, 0.0065, M.dark);
+      });
+      return [
+        group(0.006, [
+          b([0, 0.06, z], [0.036, 0.17, 0.042], M.dark, 0.014),
+          b([0, 0.12, z + 0.05], [0.014, 0.16, 0.01], M.trim, 0.005),
+        ]),
+        group(0, [tube(0.2, 0.8, z, 0.017, M.metal), tube(0.78, 0.84, z, 0.026, M.dark)]),
+        group(0, [...bars, ring(0.5, 0.05, M.metal), ring(0.64, 0.05, M.metal)]),
+        group(0, [ring(0.78, 0.053, M.metal)]),
+        group(0, [
+          limb(at(g, [0, 0.72, z - 0.05]), at(g, [0, 0.85, z - 0.034]), 0.008, 0.011, M.glow),
+        ]),
+        // What burns.
+        group(0, [tube(0.02, 0.36, z - 0.115, 0.066, M.extra)]),
+        group(0, [
+          tube(0.36, 0.4, z - 0.115, 0.03, M.metal),
+          tube(0.1, 0.125, z - 0.115, 0.069, M.dark),
+          tube(0.27, 0.295, z - 0.115, 0.069, M.dark),
+          limb(at(g, [0, 0.4, z - 0.115]), at(g, [0.03, 0.47, z - 0.05]), 0.013, 0.013, M.dark),
+          limb(at(g, [0.03, 0.47, z - 0.05]), at(g, [0, 0.5, z]), 0.013, 0.013, M.dark),
+        ]),
+        group(0, [
+          limb(at(g, [0, -0.1, z]), at(g, [0.09, -0.2, z + 0.02]), 0.014, 0.014, M.dark),
+          limb(at(g, [0.09, -0.2, z + 0.02]), at(g, [0.12, -0.32, z + 0.13]), 0.014, 0.013, M.dark),
+        ]),
+        group(0, [
+          b([0, 0.0, -0.02], [0.016, 0.06, 0.014], M.dark, 0.006),
+          b([0, 0.34, -0.006], [0.018, 0.05, 0.015], M.leather, 0.008),
+          limb(at(g, [0, 0.34, -0.01]), at(g, [0, 0.34, z]), 0.013, 0.013, M.metal),
+        ]),
+      ];
+    }
+    case "rail": {
+      // Two rails with the light between them, and coils the whole way up.
+      const coils = [0.3, 0.42, 0.54, 0.66, 0.78].map((y) =>
+        b([0, y, 0.045], [0.034, 0.014, 0.05], M.dark, 0.008),
+      );
+      return [
+        group(0.006, [
+          b([0, 0.06, 0.045], [0.034, 0.2, 0.05], M.extra, 0.016),
+          b([0, -0.24, 0.02], [0.022, 0.12, 0.05], M.dark, 0.016),
+          b([0, -0.08, 0.045], [0.026, 0.06, 0.034], M.dark, 0.012),
+        ]),
+        group(0, [b([0, 0.6, 0.082], [0.016, 0.4, 0.013], M.metal, 0.005)]),
+        group(0, [b([0, 0.6, 0.01], [0.016, 0.4, 0.013], M.metal, 0.005)]),
+        group(0, [b([0, 0.6, 0.046], [0.0075, 0.39, 0.0075], M.glow, 0.004)]),
+        group(0, coils),
+        group(0, [
+          b([0.036, 0.06, 0.055], [0.004, 0.14, 0.008], M.glow, 0.002),
+          b([-0.036, 0.06, 0.055], [0.004, 0.14, 0.008], M.glow, 0.002),
+          b([0, 0.12, -0.035], [0.022, 0.05, 0.05], M.metal, 0.01),
+          b([0, 0.06, 0.115], [0.016, 0.075, 0.02], M.dark, 0.008),
+          b([0, 0.137, 0.118], [0.01, 0.006, 0.011], M.glow, 0.003),
+          b([0, 0.02, -0.02], [0.013, 0.02, 0.045], M.dark, 0.006),
+        ]),
+      ];
+    }
+    case "zap":
+      // A dish on a handle.
+      return [
+        group(0.004, [
+          b([0, 0.05, 0.05], [0.028, 0.1, 0.034], M.extra, 0.014),
+          b([0, -0.012, -0.012], [0.017, 0.028, 0.05], M.dark),
+        ]),
+        group(0, [
+          limb(at(g, [0, 0.14, 0.05]), at(g, [0, 0.2, 0.05]), 0.016, 0.062, M.metal),
+          limb(at(g, [0, 0.2, 0.05]), at(g, [0, 0.215, 0.05]), 0.066, 0.066, M.dark),
+        ]),
+        group(0, [ell(g, [0, 0.216, 0.05], [0.05, 0.008, 0.05], M.glow)]),
+        group(0, [
+          limb(at(g, [0, 0.21, 0.05]), at(g, [0, 0.285, 0.05]), 0.007, 0.005, M.metal),
+          b([0, 0.03, 0.09], [0.012, 0.055, 0.008], M.trim, 0.004),
+        ]),
+      ];
+    case "tank": {
+      // Two of them on a frame, up behind the shoulders, and it says what is in them.
+      const { chest } = bonesOf(skeleton(pose, {}));
+      const back = (x: number, z0: number, z1: number, r: number, m: number, y = -0.235) =>
+        limb(at(chest, [x, y, z0]), at(chest, [x, y, z1]), r, r, m);
+      return [
+        ...[1, -1].map((s) =>
+          group(0, [
+            back(s * 0.092, -0.2, 0.2, 0.079, M.extra),
+            back(s * 0.092, 0.24, 0.3, 0.026, M.metal),
+          ]),
+        ),
+        group(
+          0,
+          [1, -1].flatMap((s) => [
+            back(s * 0.092, -0.13, -0.1, 0.084, M.dark),
+            back(s * 0.092, 0.1, 0.13, 0.084, M.dark),
+          ]),
+        ),
+        group(0, [
+          box(chest, [0, -0.15, 0], [0.12, 0.016, 0.2], 0.01, M.dark),
+          limb(
+            at(chest, [0.092, -0.235, 0.3]),
+            at(chest, [-0.092, -0.235, 0.3]),
+            0.014,
+            0.014,
+            M.metal,
+          ),
+        ]),
+        group(0, [back(0, -0.12, 0.13, 0.012, M.glow, -0.31)]),
+        group(0, [
+          limb(
+            at(chest, [0.092, -0.235, 0.31]),
+            at(chest, [0.2, -0.18, 0.2]),
+            0.017,
+            0.017,
+            M.dark,
+          ),
+          limb(at(chest, [0.2, -0.18, 0.2]), at(chest, [0.225, -0.1, 0.02]), 0.017, 0.017, M.dark),
         ]),
       ];
     }

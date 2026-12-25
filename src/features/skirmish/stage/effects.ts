@@ -889,6 +889,69 @@ export class Effects {
     this.waits.push({ left: ms, do: then });
   }
 
+  private jets: { from: () => Spot; to: Spot; wide: number; left: number; next: number }[] = [];
+  /** Fire out of the end of something, as far as there, for this long. */
+  stream(from: () => Spot, to: Spot, ms: number, wide: number) {
+    this.jets.push({ from, to, wide, left: ms, next: 0 });
+  }
+  /** Another tongue or two of it. It starts thin and white and ends wide and red. */
+  private gush(ms: number) {
+    this.jets = this.jets.filter((j) => (j.left -= ms) > 0);
+    for (const j of this.jets) {
+      j.next -= ms;
+      if (j.next > 0) continue;
+      j.next = 11;
+      const at = j.from();
+      const [dx, dy] = unit(at, j.to);
+      const long = Math.hypot(j.to.x - at.x, j.to.y - at.y);
+      for (let i = 0; i < 3; i++) {
+        const life = 420 + this.random() * 240;
+        // What it slows down by on the way is made up for at the start.
+        const speed = (long * 4.2 * (0.72 + this.random() * 0.42)) / (1 - Math.exp(-0.0042 * life));
+        const side = this.spread(j.wide * 3.4);
+        this.puff({
+          ...at,
+          vx: dx * speed - dy * side,
+          vy: dy * speed + dx * side,
+          vz: ((j.to.z - at.z) * 1000) / life + this.spread(1.1),
+          life,
+          from: 0.1,
+          to: 0.42 + j.wide * (0.42 + this.random() * 0.4),
+          colors: FLAME,
+          alpha: 0.72,
+          hot: true,
+          spin: this.spread(260),
+        });
+      }
+      if (this.random() < 0.35) {
+        const on = this.random() * long;
+        this.glow({ x: at.x + dx * on, y: at.y + dy * on, z: 0 }, 2.8, 0xff7a2c, 200, 0.5, true);
+        this.light({ x: at.x + dx * on, y: at.y + dy * on, z: 0.9 }, [1, 0.55, 0.22], 7, 150);
+      }
+      if (this.random() < 0.5) {
+        const fast = 5 + this.random() * 7;
+        this.bits.push({
+          ...at,
+          vx: dx * fast + this.spread(2.4),
+          vy: dy * fast + this.spread(2.4),
+          vz: this.random() * 3,
+          age: 0,
+          life: 700 + this.random() * 700,
+          size: 0.014 + this.random() * 0.014,
+          color: 0xffa24a,
+          kind: "ember",
+        });
+      }
+      if (this.random() < 0.16)
+        this.smoke(
+          { x: j.to.x + this.spread(1.2), y: j.to.y + this.spread(1.2), z: 1.1 },
+          1,
+          1.4,
+          [0x5a4a44, 0x2c282a],
+        );
+    }
+  }
+
   private lived = 0;
   /** What comes off it: smoke, and now and then an ember. */
   private lick(f: Flame) {
@@ -940,6 +1003,7 @@ export class Effects {
       this.lick(f);
     }
     this.billow(ms);
+    this.gush(ms);
     this.waits = this.waits.filter((w) => (w.left -= ms) > 0 || (w.do(), false));
     this.bits = this.bits.filter((b) => {
       b.age += ms;
