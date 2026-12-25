@@ -1191,8 +1191,8 @@
       "rockerboy": [
         {
           "at": 5,
-          "gives": "Louder: 7 to 11 damage, out to 15 metres.",
-          "damage": [7, 11],
+          "gives": "Louder: 6 to 10 damage, out to 15 metres.",
+          "damage": [6, 10],
           "metres": 15
         },
         {
@@ -1202,8 +1202,8 @@
         },
         {
           "at": 8,
-          "gives": "10 to 15 damage, out to 18 metres.",
-          "damage": [10, 15],
+          "gives": "8 to 12 damage, out to 18 metres.",
+          "damage": [8, 12],
           "metres": 18
         },
         {

@@ -424,6 +424,21 @@ who is dead.
   which that player does not think about. On the test page with the grenades and the burner in: club 91%,
   tower 93%, yard 58%, and on a bad night 43%, 55% and 30% (23 to 42 fights each).
 
+- Skills, Luck and Rank, the same way again, 40 to 75 fights each unless it says otherwise, against 56% to
+  69% with nothing extra:
+
+  | With                         | Won |     | Rank                 | 4   | 8    |
+  | ---------------------------- | --- | --- | -------------------- | --- | ---- |
+  | 3 Luck, 6 Luck               | 82% |     | Solo                 | 78% | 96%  |
+  | DEX + Evasion 18 (19 fights) | 95% |     | Rockerboy            | 61% | 100% |
+  | hiding, DEX + Stealth 9, 12  | 68% |     | Lawman (19 fights)   | 42% | 58%  |
+  | hiding, DEX + Stealth 15, 18 | 66% |     | Tech, Fixer (21, 29) | 48% | 52%  |
+  | COOL + Persuasion 10, 14     | 55% |     | Medtech (16)         | -   | 94%  |
+
+  Talking somebody down ends a fight sooner more than it wins one. That player gets little out of hiding
+  whatever their Stealth, and less out of a turret or a stash than a person would. Rank 8 is meant to walk
+  over three ordinary people with guns; it is what the bosses will be for.
+
 - On a local copy of the whole game, with its real database functions and a scripted Game Master:
   won, lost, killed, walked out of, reloaded halfway, with saves refused and with replies lost; an
   injury mended; a job fight won and paid for, and one lost and carried on from; a car set alight, the
