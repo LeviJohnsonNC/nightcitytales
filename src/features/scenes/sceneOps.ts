@@ -17,6 +17,7 @@ import {
   type Json,
 } from "@/lib/backend";
 import { beginEncounter } from "@/features/play/combatFlow";
+import { theNewWay } from "@/features/skirmish/newFights";
 import { combatRoleEffects } from "@/features/play/roleAbilityModel";
 
 export async function stageScene(
@@ -81,6 +82,7 @@ export async function enterSceneCombat(
     ...(initiatingIntent ? { initiatingIntent } : {}),
     ...(effects ? { roleEffects: effects } : {}),
     goal: goal ?? saved.scene.context?.goal ?? "repel",
+    ...theNewWay(saved.scene, full),
   });
 }
 

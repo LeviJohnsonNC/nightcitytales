@@ -182,11 +182,18 @@ at, and `engine/standingAt.ts` puts them beside it. The faces in the turn order 
 drawings (`people/faces.ts`). `/scene-review?at=l1&fight=The nurse:fists@the desk&also=An old
 man&crowd=few` draws a whole fight.
 
-A new fight is being built beside the old one, at `/test-fight` ([docs/skirmish.md](docs/skirmish.md)):
+There are two fights, side by side ([docs/skirmish.md](docs/skirmish.md)). The new one is
 `src/engine/skirmish/` over `skirmish.json` (`houseRule: true`, not the book's rules) and
-`src/features/skirmish/`. Everything else here about fights is the old one, which the whole game
-still runs on. Don't mix the two, and don't move the new one into the game until the owner says it
-is fun. `act` decides a whole turn before a frame is drawn; `stage/director.ts` only tells it. A
+`src/features/skirmish/`, and the game uses it for every fight in Life and every ordinary one on a job.
+The old one, which everything else here about fights describes, still runs what has something of its own
+on the map, finishes what was started on it, and takes over again with `?fights=old` or `NEW_FIGHTS`
+(`newFights.ts`, `isPlainFight`). Both start from the same saved scene through `beginEncounter` and end
+through the same transaction. Don't mix their rules, and don't take the old one out until the owner has
+played the new one in the game. In a new fight the whole state is on the player's combatant row
+(`data.skirmish`), read by `resume` and written by `writtenOn` (`fightState.ts`) with rows that say the
+same in the old terms; `fightLedger.ts` writes the usual `attack` rows, because settlement, the
+Screamsheet and the Game Master read those; `fightOps.ts` saves each turn once and settles what was
+used up once. A lasting injury is `features/campaign/injury.ts`, a campaign flag. `act` decides a whole turn before a frame is drawn; `stage/director.ts` only tells it. A
 chance is made in `shotOdds` and nowhere else, and an enemy does what `plans` showed. Its people are
 moving figures (`figures/`, cut by `tools/art/people/bakeMesh.ts`), not the drawn poses above. The ten
 characters are data (`characters` in `skirmish.json`); chrome and Role moves are `kit.ts`, their buttons
@@ -821,7 +828,8 @@ Public routes:
 - `/style`
 - `/scene-review` — static composition/targeting review; no auth data or campaign writes
 - `/shop-review` — the shop's Counter from fixtures; no auth data or campaign writes
-- `/test-fight` — the new fight on its own (docs/skirmish.md); no auth data or campaign writes
+- `/test-fight` — the new fight on its own, or `?at=<place>` with the game's own people and maps
+  (docs/skirmish.md); no auth data or campaign writes
 - `/api/generate-portrait` (server HTTP route)
 
 Routes under `src/routes/_authenticated/` require a Supabase user session:

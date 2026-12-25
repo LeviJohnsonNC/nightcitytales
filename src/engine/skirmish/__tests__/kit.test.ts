@@ -19,6 +19,7 @@ import {
   shotOdds,
   standing,
   startSkirmish,
+  spotting,
   youIn,
   type CharacterId,
   type Fighter,
@@ -53,7 +54,7 @@ describe("who the player can be", () => {
     for (const who of CHARACTERS) {
       const s = begin(who);
       expect(youIn(s).guns, who).toHaveLength(2);
-      expect(s.chrome, who).toBe(SKIRMISH.chrome[characterOf(who).chrome].uses);
+      expect(s.chrome, who).toEqual({ [s.fitted[0]!]: SKIRMISH.chrome[s.fitted[0]!].uses });
       expect(s.special, who).toBe(roleMoveOf(who).uses);
     }
   });
@@ -77,6 +78,29 @@ describe("who the player can be", () => {
           [...told].map(([k, r]) => [k, r.cost]).sort(),
         );
       }
+  });
+});
+
+describe("a Solo's Combat Awareness", () => {
+  const s: Skirmish = { ...face("solo"), aware: { spot: 3, deflect: 2 }, actions: 9 };
+  const hit = (from: Skirmish) => act(from, { kind: "shoot", targetId: "foe_2" }, dice(9, 6, 9, 6));
+  it("puts more on the first hit of a round, and says so before the shot", () => {
+    const [plain, first] = [hit({ ...s, aware: null }), hit(s)].map(
+      ({ events }) => did(events, "shot")[0]!.impacts[0]!.damage,
+    );
+    expect(first).toBe(plain! + 3);
+    expect(spotting(s)).toBe(3);
+    expect(spotting(hit(s).state)).toBe(0);
+  });
+  it("takes something off the first to land on them, and starts over with the round", () => {
+    let now: Skirmish = { ...s, aware: { spot: 3, deflect: 2 } };
+    now = but(but(now, "foe_1", { down: true }), "you", { hp: 900, hpMax: 900 });
+    const [bare, ready] = [{ ...now, aware: null }, now].map(
+      (from) => act(from, { kind: "end" }, seededRng(3)).state,
+    );
+    expect(youIn(bare!).hp).toBeLessThan(900);
+    expect(youIn(ready!).hp).toBe(youIn(bare!).hp + 2);
+    expect(ready!.aware).toEqual({ spot: 3, deflect: 2 });
   });
 });
 
@@ -308,7 +332,8 @@ describe("anybody, doing anything", () => {
             up.some((f) => f.hp <= 0) && "somebody standing with nothing left",
             up.some((f) => !flies(f) && blocked.has(tileKey(f.tile))) &&
               "somebody in the furniture",
-            Math.min(state.actions, state.special, state.chrome) < 0 && "more than there was",
+            Math.min(state.actions, state.special, ...Object.values(state.chrome)) < 0 &&
+              "more than there was",
           ].filter(Boolean);
           expect(wrong, action.kind).toEqual([]);
           s = state;

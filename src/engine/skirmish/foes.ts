@@ -10,7 +10,8 @@ import { bladeOf, gunOf, SKIRMISH } from "./rules";
 import { advance, bestShot, wantsOf } from "./spots";
 import { TACTICS } from "./tactics";
 import type { Fighter, Plan, Skirmish } from "./types";
-import { prey, rank, reachOf, rivals, standing, youIn } from "./who";
+import { mannerIn, prey, rank, reachOf, rivals, standing, youIn } from "./who";
+import { flight } from "./nerve";
 
 export function planFor(state: Skirmish, who: Fighter): Plan {
   const against = rivals(state, who);
@@ -29,7 +30,10 @@ export function planFor(state: Skirmish, who: Fighter): Plan {
   if (who.staggered) return stay("reel");
   if (who.trouble) return stay("fetch");
   if (!closest) return stay("wait");
-  const own = TACTICS[who.role]?.(state, who, against, closest);
+  const runs = flight(state, who);
+  if (runs) return runs;
+  const manner = mannerIn(who);
+  const own = manner && TACTICS[manner]?.(state, who, against, closest);
   if (own) return own;
 
   if (who.blade) {
@@ -38,25 +42,19 @@ export function planFor(state: Skirmish, who: Fighter): Plan {
     return advance(state, who, prey(state, who, closest), "close", 0);
   }
   const best = bestShot(state, who, against, {
-    hides: who.role === "gunner" ? 1.6 : 1,
-    open: who.role === "flanker" ? 9 : 0,
+    hides: manner === "gunner" ? 1.6 : 1,
+    open: manner === "flanker" ? 9 : 0,
   });
   const after = best?.target ?? prey(state, who, closest);
   // A poor shot now is worth less than a clear one next turn.
-  if (who.role === "flanker" && !who.pinnedBy && (!best || best.odds.tenths <= 3)) {
+  if (manner === "flanker" && !who.pinnedBy && (!best || best.odds.tenths <= 3)) {
     const round = roundTheSide(state, who, after);
     if (round) return round;
   }
   if (!best)
-    return advance(
-      state,
-      who,
-      after,
-      who.role === "flanker" ? "circle" : "close",
-      wantsOf(who)[0]!,
-    );
-  const pins = who.role === "gunner" && best.odds.shield !== "none" && !who.turned;
-  const flanks = who.role === "flanker" && best.odds.shield === "none" && best.path.length > 1;
+    return advance(state, who, after, manner === "flanker" ? "circle" : "close", wantsOf(who)[0]!);
+  const pins = manner === "gunner" && best.odds.shield !== "none" && !who.turned;
+  const flanks = manner === "flanker" && best.odds.shield === "none" && best.path.length > 1;
   return {
     id: who.id,
     targetId: best.target.id,

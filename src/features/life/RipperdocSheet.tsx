@@ -16,6 +16,8 @@ import {
 } from "@/engine";
 import { GoThere } from "./GoThere";
 import { standingAt } from "@/features/campaign/favours";
+import { MENDING } from "@/features/campaign/injury";
+import { INJURY } from "@/features/skirmish/skirmishGear";
 import type { LifeBundle } from "./lifeOps";
 import { quoteCyberware, useRipperdoc } from "./useRipperdoc";
 
@@ -110,6 +112,31 @@ export function RipperdocSheet({
                   }))}
                 />
               </div>
+            )}
+
+            {clinic.injury && (
+              <section className="space-y-2 border border-destructive bg-card p-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="font-semibold">{INJURY[clinic.injury.part].name}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {INJURY[clinic.injury.part].does} Putting it right takes {MENDING.hours}{" "}
+                      hours.
+                    </p>
+                  </div>
+                  <span className="num shrink-0 font-bold">{MENDING.cost}eb</span>
+                </div>
+                <Button
+                  className="w-full"
+                  disabled={clinic.busy || !!clinic.mendingRefusal}
+                  onClick={clinic.mend}
+                >
+                  {clinic.busy ? "In the chair…" : `Get it fixed for ${MENDING.cost}eb`}
+                </Button>
+                {clinic.mendingRefusal && (
+                  <p className="text-sm text-muted-foreground">{clinic.mendingRefusal}</p>
+                )}
+              </section>
             )}
 
             <Input

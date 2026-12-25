@@ -48,6 +48,15 @@ vi.mock("@/lib/backend/life", async () => {
 });
 vi.mock("@/lib/backend/chatInventory", () => ({ listSceneItems: async () => [] }));
 vi.mock("../../lifeTurn.server", () => ({ lifeTurnFn: vi.fn() }));
+/** What only the old board does is asked of the old board; the rest is true of either. */
+let board: "old" | "new" = "new";
+vi.mock("@/features/skirmish/newFights", async (original) => {
+  const { theNewWay } = await original<typeof import("@/features/skirmish/newFights")>();
+  return {
+    newFights: () => board === "new",
+    theNewWay: (...on: Parameters<typeof theNewWay>) => (board === "new" ? theNewWay(...on) : {}),
+  };
+});
 vi.mock("../gmTurn.server", async () => {
   const { answerGm } = await import("../answer.server");
   const { askSchema } = await import("../schema");
@@ -179,6 +188,7 @@ const roll = () => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
 beforeEach(() => {
+  board = "new";
   dice = 2045;
   vi.spyOn(Math, "random").mockImplementation(roll);
   db = freshDb({ location: "g6" });
@@ -614,6 +624,7 @@ describe("everybody else", () => {
   });
 
   it("leaves the player down the moment they fall, unless it is to kill", async () => {
+    board = "old";
     for (const wants of ["beat", "kill"] as const) {
       db = freshDb({ location: "g6" });
       ground = { scene: null, fight: null };
@@ -642,6 +653,7 @@ describe("everybody else", () => {
   });
 
   it("gets out of the way in one go, and the ones who leave are gone", async () => {
+    board = "old";
     let live = await begin({ crowd: "packed", others: ["the man at the rail"] });
     const crowd = () => Object.values(live.state.combatants).filter((c) => c.side === "neutral");
     /** One more round, with the player too tough for the dice to end it early. */

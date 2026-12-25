@@ -1,23 +1,26 @@
-# Six new enemies and three places, in the test fight · 24 December 2026
+# The new fight, in the game · 25 December 2026
 
-- claude/quirky-thompson-6irlym from main fca25f4, after the first half (ten characters, #549) merged.
-  The owner: "Start on the enemies now please".
-- Built, only at `/test-fight`: [a sniper, a shield, a heavy, a netrunner, a drone and a medic](skirmish.md),
-  each beaten a different way; an ordinary fight and a harder one in a club, an office tower and a
-  container yard; 9 new sounds. Containers now come in five colors and are lit as one piece, in Life's
-  yard fights too. No account, nothing saved, no migration, no paid call.
-- Checked: the suite, types, lint, build; simulated fights for balance; each new move by eye in a
-  local browser; the pick screen on desktop and phone; a whole fight by keyboard.
-- NOT checked: whether it is fun, how smooth it is on a real graphics card or phone, how the new
-  sounds sound.
-- Next: the owner plays it. Then this fight goes into the game in place of the old one.
-- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/skirmish.md. Put the new fight into Life."
+- claude/quirky-thompson-6irlym from main d9f4c3c, after #549 and #550 merged. The owner, short of
+  time to test: "I'm leaning towards you putting this into the main game as nobody's playing the
+  game yet, but talk me out of it if you think this is a mistake."
+- Built: [every fight in Life and the ordinary ones on jobs](skirmish.md#in-the-game) on the new board,
+  with the character's own guns, armor, chrome and injury, saved turn by turn on the existing rows.
+  No migration, no paid call. The old board is all still there: `?fights=old`, or `NEW_FIGHTS`.
+- Still on the old board: jobs with something of their own on the map (a van, a file, a parcel, people
+  to walk out) and the handwritten ones.
+- Checked: the suite, types, lint, build; whole fights through the real screen and the real database
+  functions on a local copy, with a scripted Game Master: won, lost, killed, left, reloaded, saves
+  refused, replies lost, a job paid for; simulated fights for balance.
+- NOT checked: a live Game Master, the hosted site, a real graphics card or phone, whether it is fun.
+- Next: the owner plays it in the game. Then places that fight back.
+- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/skirmish.md. Fix what the owner found."
 
-# The test fight, first three passes · 24 December 2026
+# The test fight, first four passes · 24 December 2026
 
-- Merged as #546, #548 and #549: moving figures, blood, blasts that throw furniture, honest
-  cover, a clear target on mouse-over, tooltips, a closer camera; then ten characters with their own
-  guns, chrome and Role moves, aimed shots, injuries, and limbs that come off.
+- Merged as #546, #548, #549 and #550: moving figures, blood, blasts that throw furniture, honest
+  cover, a clear target on mouse-over, tooltips, a closer camera; ten characters with their own guns,
+  chrome and Role moves, aimed shots, injuries, and limbs that come off; six harder enemies in an
+  office tower and a container yard.
 
 # Illustrated Life art refresh · 24 December 2026
 

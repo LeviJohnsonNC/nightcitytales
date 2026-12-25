@@ -1,6 +1,7 @@
 /** Bind adventure facts to existing recipe ingredients; coordinates stay entirely in the engine. */
 import type { AuthoredScene, SceneActor } from "./authoredScene";
 import type { Point, Rect } from "./battlefield";
+import { composeOutdoors } from "./outdoorScene";
 import { composeRoomPlan, composeScene } from "./sceneComposer";
 import { PLAN_RECIPE, roomPlanForArena } from "./roomPlans";
 import { readSceneFacts, CLUSTER_KINDS, type SceneFacts, type SceneContext } from "./sceneFacts";
@@ -36,11 +37,15 @@ export function sceneRecipeForArena(arena?: string): SceneFacts["locationType"] 
     } as const
   )[arena as "street"];
 }
+/** Ground that is nobody's room and no street either is drawn as open ground (`outdoorScene`). */
+const OPEN_GROUND = { rooftop: "rooftop", open_ground: "lot" } as const;
 function seedFor(s: string) {
   let n = 2166136261;
   for (const c of s) n = Math.imul(n ^ c.charCodeAt(0), 16777619);
   return n >>> 0;
 }
+/** How far off somebody is when nothing says where they were, in metres. */
+const ACROSS = 14;
 const inside = (p: Point, r: Rect) =>
   p.x > r.x && p.x < r.x + r.width && p.y > r.y && p.y < r.y + r.height;
 const gap = (a: Point, b: Point) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
@@ -49,17 +54,18 @@ const fromKey = (key: string) => {
   return centreOf({ col: col!, row: row! });
 };
 
-/** Unsupported legacy arenas stay authored; never turn a rooftop into an office. */
+/** Unsupported legacy arenas stay authored. A rooftop is a rooftop, never an office. */
 export function composeAdventureScene(input: AdventureSceneInput): AuthoredScene | null {
   const facts = readSceneFacts(input.facts ?? {});
   // An ordinary room is drawn in one of the recipes, and the facts are held to that one.
   const plan = facts.locationType ? undefined : roomPlanForArena(input.arena);
   const kind = facts.locationType ?? (plan ? PLAN_RECIPE[plan] : sceneRecipeForArena(input.arena));
-  if (!kind) {
+  const ground = kind ? undefined : OPEN_GROUND[input.arena as keyof typeof OPEN_GROUND];
+  if (!kind && (input.facts || !ground)) {
     if (input.facts) throw new Error("Scene facts need a supported location type.");
     return null;
   }
-  facts.locationType = kind;
+  if (kind) facts.locationType = kind;
   if (
     !input.identity ||
     !input.locationKey ||
@@ -97,7 +103,11 @@ export function composeAdventureScene(input: AdventureSceneInput): AuthoredScene
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       const next = (seed + attempt) >>> 0;
-      const scene = plan ? composeRoomPlan(plan, next) : composeScene(kind, next, requirements);
+      const scene = ground
+        ? composeOutdoors(ground, next)
+        : plan
+          ? composeRoomPlan(plan, next)
+          : composeScene(kind!, next, requirements);
       return bind(scene, input, combined);
     } catch (e) {
       failures.push(e instanceof Error ? e.message : String(e));
@@ -215,10 +225,19 @@ function bind(scene: AuthoredScene, input: AdventureSceneInput, facts: SceneFact
       ]);
     } else {
       const hostileIndex = input.enemies.findIndex((e) => e.key === entity.id);
-      const preferred =
+      const drawn =
         scene.actors[
           hostileIndex >= 0 ? hostileIndex % scene.actors.length : scene.actors.length - 1
-        ]!.position;
+        ]?.position;
+      // Open ground comes with nobody on it to stand in for: across it, then, and in the open.
+      const preferred =
+        drawn ??
+        open.reduce((best, p) =>
+          Math.abs(gap(p, arena.playerStart) - ACROSS) <
+          Math.abs(gap(best, arena.playerStart) - ACROSS)
+            ? p
+            : best,
+        );
       candidates = [
         ...open
           .filter((p) =>

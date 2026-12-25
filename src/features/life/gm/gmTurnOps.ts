@@ -52,6 +52,7 @@ import { kindOf, nameFor } from "@/features/play/carriedKit";
 import type { CheckRoll, PendingCheck } from "@/features/play/checkPrompt";
 import { actorFor } from "@/features/play/playModel";
 import { cityNotices } from "../lifeApplyOps";
+import { injuryLine } from "@/features/campaign/injury";
 import { acquaintanceOf, keyOf, knownAs, peopleRemember } from "@/features/campaign/people";
 import { deadHere, keeperOf } from "@/features/campaign/theDead";
 import { alsoHereAt } from "../alsoHere";
@@ -111,7 +112,7 @@ async function askFor(
   input: string,
   turn: TurnOptions,
 ): Promise<GmAsk> {
-  const { character, vitals, events, clock, dead } = bundle;
+  const { character, vitals, events, clock, dead, injury } = bundle;
   const here = bundle.campaign.location_key ?? DEFAULT_START;
   const { place, wire, hookOnTable } = context;
   // A job on the table is shown whole, as `offered`.
@@ -255,9 +256,12 @@ async function askFor(
       reputation: context.character.reputation,
       home: context.character.home,
       hurt:
-        vitals.hp_current < vitals.hp_max
-          ? `${vitals.hp_current} of ${vitals.hp_max} HP`
-          : undefined,
+        [
+          vitals.hp_current < vitals.hp_max && `${vitals.hp_current} of ${vitals.hp_max} HP`,
+          injury && `${injuryLine(injury)}, since day ${injury.day}`,
+        ]
+          .filter(Boolean)
+          .join("; ") || undefined,
       cash: vitals.eurobucks,
       skills: Object.fromEntries(actor.skills.map((s) => [s.skillId, s.level])),
       carrying: withinBudget(

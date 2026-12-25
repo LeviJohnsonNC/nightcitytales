@@ -62,6 +62,7 @@ export function shotOdds(
 ): Odds | null {
   const gun = as.gun ?? shooter.guns[shooter.gun];
   if (!gun) return null;
+  const skill = shooter.aims?.[shooter.guns.indexOf(gun)] ?? shooter.skill;
   const ground = groundOf(state.arena, state.cover);
   const from = as.from ?? shooter.tile;
   const at = as.at ?? target.tile;
@@ -76,7 +77,7 @@ export function shotOdds(
   const shield = lit
     ? ({ level: "none", coverId: null } as const)
     : shieldOf(ground, [target, at], [shooter, from]);
-  const parts = [{ label: you ? "Your aim" : "Their aim", tenths: O.base + shooter.skill - O.at }];
+  const parts = [{ label: you ? "Your aim" : "Their aim", tenths: O.base + skill - O.at }];
   const add = (label: string, tenths: number) => {
     if (tenths) parts.push({ label, tenths });
   };
@@ -125,8 +126,9 @@ export function strikeOdds(striker: Fighter, target: Fighter): Odds | null {
   if (!striker.blade) return null;
   const tenths = settle(
     bladeOf(striker.blade).tenths +
-      striker.skill -
+      (striker.hand ?? striker.skill) -
       O.at -
+      (target.hunkered ? O.hunkered : 0) -
       (striker.pinnedBy ? O.pinned : 0) -
       (striker.dazed ? O[striker.dazed] : 0) -
       (target.dodging ? O.dodging : 0),

@@ -77,6 +77,7 @@ import { knownWalkOnNames } from "@/features/cast/walkOnNames";
 import { alsoHereAt } from "@/features/life/alsoHere";
 import { chronicleFor } from "@/features/campaign/chronicleModel";
 import { saveLiveEncounter } from "@/features/campaign/encounterState";
+import { injuryLine } from "@/features/campaign/injury";
 import { applyItemUse, gadgetTurn, planItemUse } from "@/features/campaign/itemUse";
 import { logBeatAdvanced } from "@/features/campaign/missionLog";
 import { saveMissionRuntime } from "@/features/campaign/missionState";
@@ -433,6 +434,7 @@ export async function narrate(
         jobPosition?.districtKey ?? null,
       ),
       ...reputationProp(bundle.reputation, recognition),
+      ...(bundle.injury ? { injury: injuryLine(bundle.injury) } : {}),
     },
     objectives: bundle.runtime.objectives,
     // With the day, so somebody who has closed up plays that way on a job too.

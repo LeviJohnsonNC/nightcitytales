@@ -107,12 +107,14 @@ it("returns named casualties, withdrawals and damaged objects without treating z
       combatants: {
         dead: { ...actor, id: "dead", name: "Dead ganger", defeated: true },
         fled: { ...actor, id: "fled", name: "Lookout", defeated: true },
+        ran: { ...actor, id: "ran", name: "A stranger", hp: 20, woundState: "none" },
         p: { ...actor, id: "p", name: "Player", side: "friendly", isPlayer: true, defeated: false },
       },
     } as never,
     data: {
       dead: { key: "rifle_ganger", position: { x: 17, y: 9 }, exitReason: "dead" },
       fled: { key: "lookout", position: { x: 17, y: 13 }, exitReason: "withdrawn" },
+      ran: { key: "crowd_1", position: { x: 19, y: 13 }, exitReason: "withdrawn" },
       p: { key: "player", position: { x: 9, y: 19 } },
     },
   });
@@ -121,6 +123,7 @@ it("returns named casualties, withdrawals and damaged objects without treating z
   const text = battlefieldResultText(result);
   expect(text).toContain("Dead ganger is dead");
   expect(text).toContain("Lookout has withdrawn");
+  expect(text).not.toContain("stranger");
   expect(text).toContain("Player remains here at 0 HP, mortally wounded");
   expect(text).not.toContain("Player is dead");
   const receipt = encounterEndEventData({

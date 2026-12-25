@@ -64,6 +64,7 @@ import {
   type FullCharacter,
   type Json,
 } from "@/lib/backend";
+import { readInjury, type LastingInjury } from "@/features/campaign/injury";
 import { latestClosingFrame, type LatestFrame } from "@/features/campaign/previously";
 import { localExpertIn } from "@/features/play/playModel";
 import type { LifeWireOffer } from "./lifeContext";
@@ -109,6 +110,8 @@ export type { LifeHook };
 const MEMORIES_READ = 800;
 
 export type LifeBundle = {
+  /** What a fight left them with, until a ripperdoc sees to it. */
+  injury: LastingInjury | null;
   neighborhood: Neighborhood;
   campaign: Campaign;
   vitals: CampaignVitals;
@@ -344,6 +347,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
   return {
     ...input,
     events,
+    injury: readInjury(full.flags),
     phase: campaignPhase(full.campaign),
     clock,
     situations: merged,

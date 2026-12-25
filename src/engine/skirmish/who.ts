@@ -2,14 +2,18 @@
 import type { ReachField, Tile } from "../grid";
 import { groundOf } from "./ground";
 import { reach } from "./reach";
-import { specOf } from "./rules";
+import { mannerOf, specOf } from "./rules";
 import type { Fighter, Skirmish } from "./types";
 
 export const youIn = (state: Pick<Skirmish, "fighters">): Fighter => state.fighters["you"]!;
 export const standing = (state: Skirmish, side: Fighter["side"]) =>
   state.order.map((id) => state.fighters[id]!).filter((f) => f.side === side && !f.down);
 /** What they are, for anything that is true of all of their kind. */
-export const kindOfFoe = (f: Fighter) => (f.role === "you" ? null : specOf(f.role));
+export const kindOfFoe = (f: Fighter) =>
+  f.role === "you" || f.role === "bystander" ? null : specOf(f.role);
+/** How they go about it. */
+export const mannerIn = (f: Fighter) =>
+  f.role === "you" || f.role === "bystander" ? null : mannerOf(f.role);
 /** Up in the air, over everything but the walls and the tallest of what is standing about. */
 export const flies = (f: Fighter) => !!kindOfFoe(f)?.machine;
 

@@ -1,8 +1,10 @@
 import { SceneContact } from "@/features/scenes/SceneContact";
 import { campaignScreen } from "@/features/play/campaignScreen";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { PlayScreen } from "@/features/play/PlayScreen";
+import { CampaignFight } from "@/features/skirmish/CampaignFight";
 import { LifeScreen } from "@/features/life/LifeScreen";
 import { isOpenRun } from "@/features/life/lifeJob";
 import { OpeningScreen } from "@/features/opening/OpeningScreen";
@@ -33,6 +35,9 @@ function PlayPage() {
   // Here, once, rather than on each screen below: Life, a job and the cold open
   // trade places inside this route, and none of those moves should touch the music.
   useGameMusic();
+  const queryClient = useQueryClient();
+  // A fight stays up until its last page has been read, though the campaign is out of it.
+  const [reading, setReading] = useState<string | null>(null);
   const { data, isPending, error } = useQuery({
     queryKey: ["campaign-phase", id],
     queryFn: async () => {
@@ -77,6 +82,20 @@ function PlayPage() {
   }
   // An active fight temporarily owns the screen. Otherwise the original
   // campaign phase (or its cold opening) resumes; combat never changes phase.
+  if (reading === id || (data.combat && data.status === "active"))
+    return (
+      <CampaignFight
+        key={id}
+        campaignId={id}
+        onHold={() => setReading(id)}
+        onOver={() => {
+          setReading(null);
+          for (const key of ["life", "play", "campaign-phase", "scene"])
+            void queryClient.invalidateQueries({ queryKey: [key, id] });
+        }}
+        old={<PlayScreen campaignId={id} />}
+      />
+    );
   const screen = campaignScreen(data);
   if (screen === "opening")
     return <OpeningScreen key={id} campaignId={id} quick={data.quickOpening} />;

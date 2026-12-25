@@ -1,0 +1,285 @@
+/** What a turn of one of the new fights leaves in the campaign's ledger: the same rows an old
+ * one leaves, so the city, a job's settling and an obituary read either the same way. */
+import { attackEventData, deathSaveEventData, LEDGER_EVENTS } from "@/engine";
+import { bladeOf, gunOf, type Skirmish, type SkirmishEvent } from "@/engine/skirmish";
+import { MORALE_EVENT } from "@/features/campaign/combatLog";
+import type { LiveEncounter } from "@/features/campaign/encounterState";
+import type { CampaignEventInsert, Json } from "@/lib/backend";
+import { roundsIn, rowOf, type SavedFight } from "./fightState";
+import { nameOf } from "./skirmishCast";
+
+type Blow = {
+  by: string;
+  to: string;
+  weapon: string;
+  /** By hand, or quietly enough that nobody down the street would know. */
+  close?: boolean;
+  /** The die and what it had to beat, for whatever was rolled. */
+  die?: { roll: number; need: number };
+  hit: boolean;
+  /** What it did to them, and what their armor kept out. */
+  damage: number;
+  soaked?: number;
+  hp: number;
+};
+
+export function ledgerOf(input: {
+  campaignId: string;
+  live: LiveEncounter;
+  from: SavedFight["from"];
+  before: Skirmish;
+  now: Skirmish;
+  events: readonly SkirmishEvent[];
+}): CampaignEventInsert[] {
+  const { live, from, before, now, events } = input;
+  const rows: CampaignEventInsert[] = [];
+  const called = (id: string) => {
+    const row = rowOf(live, id);
+    return row ? live.state.combatants[row]!.name : nameOf(now.fighters[id]!);
+  };
+  const hpOf = new Map(Object.values(before.fighters).map((f) => [f.id, f.hp]));
+  let sp = Math.max(0, from.sp - before.tally.struck);
+  const you = before.fighters["you"]!;
+  // One magazine a turn: the gun in hand is the only one that is fired.
+  const gun = from.guns[you.gun];
+  let spent = gun && {
+    inventoryId: gun.id,
+    before: roundsIn(from, before, you.gun),
+    after: roundsIn(from, now, you.gun),
+  };
+
+  const push = (type: string, summary: string, data: unknown, roll?: unknown) =>
+    rows.push({
+      campaign_id: input.campaignId,
+      type,
+      summary,
+      data: data as Json,
+      ...(roll ? { roll: roll as Json } : {}),
+    });
+  const blow = (b: Blow, i: number) => {
+    const was = hpOf.get(b.to) ?? b.hp + b.damage;
+    hpOf.set(b.to, b.hp);
+    const [mine, me] = [b.by === "you", b.to === "you"];
+    // Only what is aimed at them has to come through what they are wearing.
+    const through = b.hit && b.damage > 0 && !!b.die;
+    const spBefore = me ? sp : 0;
+    if (me && through) sp = Math.max(0, sp - 1);
+    const told = b.die ? ` d10(${b.die.roll}) needed ${b.die.need}:` : "";
+    const ammo = mine && !b.close && spent && spent.before > spent.after ? spent : undefined;
+    if (ammo) spent = undefined;
+    push(
+      LEDGER_EVENTS.attack,
+      `${called(b.by)} → ${called(b.to)}, ${b.weapon}.${told} ${
+        b.hit ? `${b.damage} damage` : "missed"
+      }.`,
+      attackEventData({
+        encounterId: live.id,
+        attacker: called(b.by),
+        target: called(b.to),
+        playerAttack: mine,
+        playerTarget: me,
+        hit: b.hit,
+        margin: b.die ? b.die.roll - b.die.need : 0,
+        weapon: b.weapon,
+        ...(b.close ? { attackStyle: "melee" as const } : {}),
+        ...(ammo ? { ammo } : {}),
+        ...(b.hit
+          ? {
+              damage: b.damage + (b.soaked ?? 0),
+              applied: {
+                damageThroughArmor: b.damage,
+                bonusDamage: 0,
+                hpAfter: b.hp,
+                totalHpLoss: Math.max(0, was - b.hp),
+                spBefore,
+                spAfter: me ? sp : 0,
+                ablated: me && through && spBefore > sp,
+                criticalInjury: me && i === lasting,
+                armorLocation: "body" as const,
+              },
+            }
+          : {}),
+      }),
+      b.die,
+    );
+  };
+  const gunName = (id: string, fallback: string) => (id === "you" && gun ? gun.name : fallback);
+
+  // The one thing that lasts is told after what did it, which is the last thing to land.
+  const ruined = events.findIndex((e) => e.type === "injury");
+  const lasting = events.reduce((last, e, i) => {
+    const landed =
+      (e.type === "shot" && e.impacts.some((x) => x.damage > 0)) ||
+      (e.type === "strike" && e.impact.damage > 0);
+    return landed && e.targetId === "you" && i < ruined ? i : last;
+  }, -1);
+
+  events.forEach((e, i) => {
+    switch (e.type) {
+      case "shot": {
+        const landed = e.impacts.filter((x) => x.damage > 0);
+        const last = e.impacts.at(-1)!;
+        const [first] = landed.length ? landed : e.impacts;
+        return blow(
+          {
+            by: e.id,
+            to: e.targetId,
+            weapon: gunName(e.id, gunOf(e.gun).name),
+            die: { roll: first!.roll, need: first!.need },
+            hit: landed.length > 0,
+            damage: landed.reduce((n, x) => n + x.damage, 0),
+            soaked: landed.reduce((n, x) => n + x.soaked, 0),
+            hp: last.hp,
+          },
+          i,
+        );
+      }
+      case "strike":
+        return blow(
+          {
+            by: e.id,
+            to: e.targetId,
+            weapon: bladeOf(e.blade).name,
+            close: true,
+            die: { roll: e.impact.roll, need: e.impact.need },
+            hit: e.impact.damage > 0,
+            damage: e.impact.damage,
+            soaked: e.impact.soaked,
+            hp: e.impact.hp,
+          },
+          i,
+        );
+      case "takedown": {
+        const hands = you.gun < 0 || !gun;
+        return blow(
+          {
+            by: e.id,
+            to: e.targetId,
+            weapon: hands ? (you.blade ? bladeOf(you.blade).name : "Hands") : gun.name,
+            close: hands,
+            hit: true,
+            damage: hpOf.get(e.targetId) ?? 0,
+            hp: 0,
+          },
+          i,
+        );
+      }
+      case "blast":
+        for (const h of e.hurt)
+          blow(
+            {
+              by: e.id,
+              to: h.id,
+              weapon: e.by === "launcher" ? "Rocket" : "Grenade",
+              hit: true,
+              damage: h.damage,
+              hp: h.hp,
+            },
+            i,
+          );
+        return;
+      case "noise":
+      case "ride":
+        for (const h of e.hit)
+          blow(
+            {
+              by: e.id,
+              to: h.id,
+              weapon: e.type === "ride" ? "Car" : "Amplifier",
+              hit: true,
+              damage: h.damage,
+              hp: h.hp,
+            },
+            i,
+          );
+        return;
+      case "dose":
+        return blow(
+          {
+            by: e.id,
+            to: e.targetId,
+            weapon: "Injector",
+            close: true,
+            hit: true,
+            damage: e.damage,
+            hp: e.hp,
+          },
+          i,
+        );
+      case "hurl":
+        blow(
+          {
+            by: e.id,
+            to: e.targetId,
+            weapon: "Cyberarm",
+            close: true,
+            hit: true,
+            damage: e.damage,
+            hp: e.hp,
+          },
+          i,
+        );
+        if (e.other)
+          blow(
+            {
+              by: e.id,
+              to: e.other.id,
+              weapon: "Cyberarm",
+              close: true,
+              hit: true,
+              damage: e.other.damage,
+              hp: e.other.hp,
+            },
+            i,
+          );
+        return;
+      case "breach":
+        if (!e.damage) return;
+        return blow(
+          {
+            by: e.id,
+            to: e.targetId,
+            weapon: "Black ICE",
+            close: true,
+            hit: true,
+            damage: e.damage,
+            hp: e.hp,
+          },
+          i,
+        );
+      case "raise":
+      case "mend":
+      case "patch":
+        hpOf.set("targetId" in e ? e.targetId : e.id, e.hp);
+        return;
+      case "down":
+        if (e.id === "you" || !e.beyond || !rowOf(live, e.id)) return;
+        return push(
+          LEDGER_EVENTS.deathSave,
+          `${called(e.id)} is dead.`,
+          deathSaveEventData({ combatant: called(e.id), died: true }),
+        );
+      case "deathsave":
+        return push(
+          LEDGER_EVENTS.deathSave,
+          `${called(e.id)} Death Save: d10(${e.roll}) vs BODY ${e.body} — ${e.died ? "DEAD" : "survives"}`,
+          deathSaveEventData({ combatant: called(e.id), died: e.died }),
+          {
+            roll: e.roll,
+            penalty: 0,
+            effective: e.roll,
+            autoFail: e.roll === 10,
+            survived: !e.died,
+          },
+        );
+      case "flee":
+        // Once: they run for as long as it takes them to get there.
+        if (before.fighters[e.id]?.broken) return;
+        return push(MORALE_EVENT, `${called(e.id)} has had enough, and runs for it.`, {
+          combatant: called(e.id),
+          broke: true,
+        });
+    }
+  });
+  return rows;
+}

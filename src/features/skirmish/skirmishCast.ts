@@ -1,14 +1,16 @@
-/** Who everybody in the test fight is: what they are called, and what they look like.
+/** Who everybody in a fight is: what they are called, and what they look like. The people of
+ * the test fights are written down here; anybody else is dressed by `lifeCast.ts`.
  *
  * Each has an outline and a color nobody else on the floor has, because telling who is who
  * at a glance is half of playing well. */
 import {
   bladeOf,
-  characterOf,
+  gunIn,
   gunOf,
   lateFoe,
   setupOf,
   specOf,
+  type BladeId,
   type CharacterId,
   type Fighter,
   type GunId,
@@ -19,7 +21,7 @@ import type { Appearance } from "@/features/play/people/appearance";
 import { FIGURE_PARTS, type FigurePart, type HeldKind } from "@/features/play/people/figureParts";
 import type { Manner } from "./figures/moves";
 
-type Who = Pick<Fighter, "id" | "role" | "as">;
+export type Who = Pick<Fighter, "id" | "role" | "as" | "name">;
 /** Everybody there is a drawing of. */
 export type CastId = CharacterId | PersonId;
 /** Clothes nobody wears who does not move (`tools/art/people/wardrobe.ts`). */
@@ -641,70 +643,77 @@ export const CAST: Record<CastId, Part> = {
     ),
   },
 };
-/** Which of them somebody in a fight is. `who` is who the player is. */
-export const castOf = (f: Who, who: CharacterId): CastId => f.as ?? who;
-export const partOf = (f: Who, who: CharacterId): Part => CAST[castOf(f, who)];
+/** Who somebody in a fight is drawn as. `who` is what the player is. */
+export type Casting = (f: Who, who: CharacterId) => Part;
+/** The people above: the ones a test fight has. */
+export const partOf: Casting = (f, who) => CAST[f.as ?? who];
 export const nameOf = (f: Who) =>
-  f.role === "you" ? "You" : f.role === "turret" ? "Your turret" : partOf(f, "solo").name;
+  f.role === "you"
+    ? "You"
+    : f.role === "turret"
+      ? "Your turret"
+      : (f.name ?? partOf(f, "solo").name);
 /** Whether there is nobody in there. */
-export const isThing = (f: Who) => f.role === "turret" || f.role === "drone";
+export const isThing = (f: Pick<Fighter, "role">) => f.role === "turret" || f.role === "drone";
 /** The small picture of each of the ten, out of `tools/scenes/skirmish-faces.mjs`. */
 export const faceOf = (who: CharacterId) =>
   `${import.meta.env.BASE_URL}images/people/skirmish/${who}.webp`;
 export const kindOf = (id: GunId): HeldKind => gunOf(id).kind;
-export const heldBy = (f: Fighter): HeldKind | null =>
-  isThing(f)
-    ? null
-    : f.guns.length
-      ? kindOf(f.guns[f.gun]!)
-      : f.blade
-        ? bladeOf(f.blade).kind
-        : null;
+/** What a blade is drawn as. There is nothing to draw in a fist. */
+export const kindOfBlade = (id: BladeId): HeldKind | null => {
+  const { kind } = bladeOf(id);
+  return kind === "fists" ? null : kind;
+};
+export const heldBy = (f: Fighter): HeldKind | null => {
+  const gun = gunIn(f);
+  return isThing(f) ? null : gun ? kindOf(gun) : f.blade ? kindOfBlade(f.blade) : null;
+};
+const KNOWN: ReadonlySet<string> = new Set(FIGURE_PARTS);
 /** Which figures somebody is put together from: what they wear, their head, and what is in
- * their hands. */
-export function figureOf(id: CastId, kind: HeldKind | null) {
-  const { wear, head, build } = CAST[id].look;
-  const known = (name: string) => {
-    const part = FIGURE_PARTS.find((p) => p === name);
-    if (!part) throw new Error(`There is no figure ${name}`);
-    return part;
-  };
+ * their hands. Anything there is no figure of is drawn as the nearest thing there is one of,
+ * because a fight nobody can see is worse than a wrong hat. */
+export function figureOf({ wear, head, build }: Look, kind: HeldKind | null) {
+  const one = (name: string, other: FigurePart) => (KNOWN.has(name) ? (name as FigurePart) : other);
   return {
-    body: known(`body-${wear}-${build}`),
-    head: known(`head-${head}-${build}`),
-    held: kind && known(`held-${kind}`),
+    body: one(`body-${wear}-${build}`, `body-merc-${build}`),
+    head: one(`head-${head}-${build}`, build === "w" ? "head-undercut-w" : "head-shades-m"),
+    held: kind && one(`held-${kind}`, "held-heavyPistol"),
   };
 }
-const partsOf = (id: CastId, kinds: readonly (HeldKind | null)[]): FigurePart[] => {
-  const { thing, carries } = CAST[id];
+const partsOf = (
+  { thing, carries, look }: Part,
+  kinds: readonly (HeldKind | null)[],
+): FigurePart[] => {
   if (thing) return [thing];
   return (kinds.length ? kinds : [null]).flatMap((kind) => {
-    const { body, head, held } = figureOf(id, kind);
+    const { body, head, held } = figureOf(look, kind);
     return [body, head, ...(held ? [held] : []), ...(carries ? [carries] : [])];
   });
 };
-/** What it takes to draw one of the ten, with everything they carry. */
-export const kitOf = (who: CharacterId): FigurePart[] => {
-  const { guns, chrome } = characterOf(who);
-  return [
-    ...partsOf(who, [...guns.map(kindOf), ...(chrome === "wolvers" ? ["claws" as const] : [])]),
-    ...(who === "tech" ? ["thing-turret" as const] : []),
-    ...(who === "media" ? ["thing-drone" as const] : []),
-    ...(who === "fixer" ? ["held-launcher" as const] : []),
-    ...(who === "nomad" ? ["thing-car" as const] : []),
-    ...(who === "lawman"
-      ? (["boyd", "reyes"] as const).flatMap((id) => partsOf(id, [kindOf(specOf("officer").gun!)]))
-      : []),
-  ];
+/** What only one Role ever puts on the floor. */
+const THINGS: Partial<Record<CharacterId, readonly FigurePart[]>> = {
+  tech: ["thing-turret"],
+  media: ["thing-drone"],
+  fixer: ["held-launcher"],
+  nomad: ["thing-car"],
+  lawman: (["boyd", "reyes"] as const).flatMap((id) =>
+    partsOf(CAST[id], [kindOf(specOf("officer").gun!)]),
+  ),
 };
 /** Everything anybody in this fight could be wearing or holding, whoever may turn up later
  * included, so that nobody stands at the door waiting for it. */
-export function wardrobeOf(state: Skirmish): FigurePart[] {
-  const later = setupOf(state.setup).second?.foes.map((as, i) => lateFoe(as, i)) ?? [];
+export function wardrobeOf(state: Skirmish, cast: Casting = partOf): FigurePart[] {
+  const later = state.setup
+    ? (setupOf(state.setup).second?.foes ?? []).map((as, i) => lateFoe(as, i))
+    : [];
   const parts = [...Object.values(state.fighters), ...later]
-    .filter((f) => f.side === "them")
+    .filter((f) => f.role !== "turret" && f.role !== "officer")
     .flatMap((f) =>
-      partsOf(castOf(f, state.who), f.guns.length ? f.guns.map(kindOf) : [heldBy(f)]),
+      partsOf(cast(f, state.who), [
+        ...f.guns.map(kindOf),
+        ...(f.blade ? [kindOfBlade(f.blade)] : []),
+        ...(f.id === "you" && state.fitted.includes("wolvers") ? (["claws"] as const) : []),
+      ]),
     );
-  return [...new Set([...kitOf(state.who), ...parts])];
+  return [...new Set([...(THINGS[state.who] ?? []), ...parts])];
 }

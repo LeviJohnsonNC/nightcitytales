@@ -91,6 +91,7 @@ export const LEDGER_EVENTS = {
   milestone: "milestone",
   placeChanged: "place_changed",
   favourCalled: "favour_called",
+  injuryMended: "injury_mended",
   purchase: "purchase",
   shopSeen: "shop_seen",
   shopBrowsed: "shop_browsed",

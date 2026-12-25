@@ -20,7 +20,10 @@ work on jobs. [The new fight](docs/skirmish.md):
 2. ~~More toys, in two halves: ten characters with a gun choice, chrome and a Role move each, aimed
    shots, injuries, and gore with no toggle; then six more kinds of enemy, an office tower and a
    container yard.~~ Built. The second half is not yet played.
-3. Next: into the game, in place of every fight in Life and on Jobs, phones too.
+3. ~~Into the game, in place of every fight in Life and the ordinary ones on Jobs, phones too.~~
+   Built, not yet played. Health, ammunition, armor and one lasting injury carry in and out, and a
+   fight is saved turn by turn. The old board is still there (`?fights=old`), and still runs the jobs
+   with something of their own on the map: a van, a file, people to walk out.
 4. Places that fight back.
 5. Set pieces: bosses, bigger jobs, one or two crew to command.
 

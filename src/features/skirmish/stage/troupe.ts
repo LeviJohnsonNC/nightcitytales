@@ -17,7 +17,15 @@ import type { Bone, Bones } from "@/features/play/people/bones";
 import { BUILT, type HeldKind } from "@/features/play/people/figureParts";
 import type { V } from "@/features/play/people/frames";
 import type { Colors } from "@/features/play/people/peoplePaint";
-import { CAST, castOf, figureOf, heldBy, isThing, wardrobeOf, type CastId } from "../skirmishCast";
+import {
+  figureOf,
+  heldBy,
+  isThing,
+  partOf,
+  wardrobeOf,
+  type Casting,
+  type Part,
+} from "../skirmishCast";
 import { Body, SQUARE } from "../figures/body";
 import { CUTS, type Limb, type Piece } from "../figures/gore";
 import type { Mode } from "../figures/moves";
@@ -33,7 +41,7 @@ export type Actor = {
   id: string;
   side: Fighter["side"];
   /** Who they are drawn as. */
-  cast: CastId;
+  part: Part;
   /** Nobody: a gun on legs, or one that flies. */
   thing: boolean;
   body: Body;
@@ -105,6 +113,7 @@ export class Troupe {
     private readonly room: Arena,
     /** The fight, as far as it has been told. */
     private readonly told: () => Skirmish,
+    private readonly cast: Casting = partOf,
   ) {}
   private get arena() {
     return this.told().arena;
@@ -116,13 +125,13 @@ export class Troupe {
   /** And what somebody else would be, on top of that. */
   async fetch(state: Skirmish) {
     await this.loading;
-    await this.studio?.load(wardrobeOf(state));
+    await this.studio?.load(wardrobeOf(state, this.cast));
   }
   private async open(state: Skirmish) {
     this.closed = false;
     const studio = new Studio();
     try {
-      await studio.load(wardrobeOf(state));
+      await studio.load(wardrobeOf(state, this.cast));
     } catch (error) {
       studio.dispose();
       throw error;
@@ -140,14 +149,14 @@ export class Troupe {
   }
 
   enter(f: Fighter, at?: Point): Actor {
-    const cast = castOf(f, this.told().who);
-    const { body } = figureOf(cast, null);
-    const { manner, look } = CAST[cast];
+    const part = this.cast(f, this.told().who);
+    const { body } = figureOf(part.look, null);
+    const { manner, look } = part;
     const [stand, heading] = [at ?? this.spot(f.tile), f.side === "you" ? 0 : Math.PI];
     const actor: Actor = {
       id: f.id,
       side: f.side,
-      cast,
+      part,
       thing: isThing(f),
       body:
         f.role === "turret"
@@ -204,7 +213,7 @@ export class Troupe {
     let best: Actor | null = null,
       least = Infinity;
     for (const o of this.actors.values()) {
-      if (o.down || o.side === actor.side) continue;
+      if (o.down || o.side === actor.side || o.side === "nobody") continue;
       const far = Math.hypot(o.body.at.x - actor.body.at.x, o.body.at.y - actor.body.at.y);
       if (far < least) [best, least] = [o, far];
     }
@@ -219,11 +228,12 @@ export class Troupe {
       this.minds(actor);
     const look = other && !other.down ? other.body.at : null;
     const face = look ? angle(actor.body.at, look) : null;
+    if (f?.side === "nobody") return { mode: f.hunkered ? "hunker" : "fright", face, look };
     if (!f || !other) return { mode: "calm", face, look };
     if (f.staggered) return { mode: "stagger", face, look: null };
     if (actor.body instanceof Flying) return { mode: "ready", face, look };
     // A shield points where the rules say it does, whoever is walking round it.
-    if (f.facing && CAST[actor.cast].manner === "shield")
+    if (f.facing && actor.part.manner === "shield")
       return {
         mode: actor.aiming ? "aim" : "ready",
         face: Math.atan2(f.facing.row, f.facing.col),
@@ -303,7 +313,7 @@ export class Troupe {
 
   // --- parts of them ------------------------------------------------------------------------
   private gripLong(actor: Actor) {
-    const { held } = figureOf(actor.cast, actor.body.kind);
+    const { held } = figureOf(actor.part.look, actor.body.kind);
     return held && this.studio ? this.studio.tip(held) : actor.body.kind === "sword" ? 0.8 : 0.4;
   }
   muzzle(actor: Actor): Point & { z: number } {
@@ -348,7 +358,7 @@ export class Troupe {
     if (actor.thing) return null;
     // A shield is strapped to the arm it goes with.
     const parts = this.dressed(actor).filter(
-      ({ part }) => !part.startsWith("held-") || part === CAST[actor.cast].carries,
+      ({ part }) => !part.startsWith("held-") || part === actor.part.carries,
     );
     const any = (by: number) => (Math.random() - 0.5) * 2 * by;
     const piece = actor.body.sever(limb, speed, [any(9), any(6), any(16)], this.solid);
@@ -389,15 +399,16 @@ export class Troupe {
       },
     });
   }
-  private wears = new Map<string, Dressed[]>();
+  private wears = new WeakMap<Part, Map<HeldKind | null, Dressed[]>>();
   private dressed(actor: Actor): Dressed[] {
-    const { look, thing, carries } = CAST[actor.cast];
+    const { look, thing, carries } = actor.part;
     if (actor.thing) return [{ part: thing ?? "thing-turret", colors: look.colors }];
     const kind: HeldKind | null = actor.empty || actor.body.dropped ? null : actor.body.kind;
-    const key = `${actor.cast} ${kind}`;
-    let list = this.wears.get(key);
+    let worn = this.wears.get(actor.part);
+    if (!worn) this.wears.set(actor.part, (worn = new Map()));
+    let list = worn.get(kind);
     if (!list) {
-      const { body, head, held } = figureOf(actor.cast, kind);
+      const { body, head, held } = figureOf(look, kind);
       const { colors, hat } = look;
       const topped = { ...colors, ...hat };
       list = [
@@ -406,7 +417,7 @@ export class Troupe {
         ...(held ? [{ part: held, colors }] : []),
         ...(carries ? [{ part: carries, colors }] : []),
       ];
-      this.wears.set(key, list);
+      worn.set(kind, list);
     }
     return list;
   }
@@ -576,13 +587,13 @@ export class Troupe {
         shades.set(id, shades.get(actor.id)! * 0.9);
       });
       const loose = body.dropped;
-      const held = loose && figureOf(actor.cast, loose.kind).held;
+      const held = loose && figureOf(actor.part.look, loose.kind).held;
       if (!loose || !held) continue;
       const id = `${actor.id} gun`;
       people[id] = { at: body.at, patch: null, of: actor.id };
       sitters.push({
         id,
-        parts: [{ part: held, colors: CAST[actor.cast].look.colors }],
+        parts: [{ part: held, colors: actor.part.look.colors }],
         bones: { ...body.bones, grip: loose.frame },
         rest: body.rest,
         only: ["grip"],

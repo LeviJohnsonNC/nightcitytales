@@ -7,8 +7,9 @@
  * far as the story has got (`told`). */
 import { centreOf, tileOf, type CoverPiece, type Point, type Tile } from "@/engine";
 import {
-  characterOf,
+  bladeOf,
   groundOf,
+  gunIn,
   gunOf,
   setupOf,
   roleOf,
@@ -22,24 +23,14 @@ import type { Stage, StageBoard, StageFrame } from "@/features/play/courtyard/bo
 import { battlefieldProjection } from "@/features/play/battlefieldProjection";
 import type { V } from "@/features/play/people/frames";
 import { paceOf, strideOf } from "../figures/gait";
-import {
-  CUT,
-  FINISH,
-  holdIt,
-  JACK,
-  LOB,
-  RELOAD,
-  RIP,
-  SLIDE,
-  STUMBLE,
-  SWAP,
-  THROW,
-} from "../figures/moves";
+import { holdIt, JACK, LOB, RELOAD, SLIDE, STUMBLE, SWAP, THROW } from "../figures/moves";
 import { Flying } from "../figures/flying";
-import { CAST, heldBy, kindOf, nameOf } from "../skirmishCast";
+import { heldBy, kindOf, nameOf, partOf, type Casting } from "../skirmishCast";
 import type { SkirmishSound } from "../sound/skirmishSound";
 import { Camera, type Size } from "./camera";
-import { EDGE, Effects, unit, type Spot } from "./effects";
+import { byHand, going } from "./byHand";
+import { Effects, unit, type Spot } from "./effects";
+import { FALLS, type Fall } from "./falls";
 import { Lens } from "./lens";
 import { drawPlan, type PlanView } from "./planning";
 import { routeOf, SLID } from "./route";
@@ -62,18 +53,14 @@ const SPLIT: readonly (readonly [number, number, number])[] = [
 ];
 /** Metres a second with the world slowed down round them. */
 const RUSH = 19;
-/** What each kind of thing does to somebody it puts down: how it pushes them (on past, across,
- * and up), at what height, and how much of them goes with it. */
-type Fall = { push: V; at: number; slack: number; reach: number; spin: number; jolt: number };
-const FALLS = {
-  /** Straight down where they stood, with nobody in it any more. */
-  head: { push: [0.5, 0.4, 0], at: 1.62, slack: 0.12, reach: 0.3, spin: 0, jolt: 0.4 },
-  back: { push: [2.6, 0.5, 0.4], at: 1.28, slack: 0.35, reach: 0.36, spin: 2, jolt: 0.75 },
-  round: { push: [2, 1.4, 0.4], at: 1.28, slack: 0.5, reach: 0.4, spin: 6, jolt: 0.9 },
-  double: { push: [1.6, 0, 0], at: 0.95, slack: 0.6, reach: 0.25, spin: 0, jolt: 0.7 },
-  /** Off their feet. */
-  thrown: { push: [6.4, 0, 2.6], at: 1.15, slack: 0.1, reach: 0.6, spin: 2, jolt: 0.9 },
-} as const satisfies Record<string, Fall>;
+/** What there is no time to look at while several of them are being shot at once. */
+const QUICK: ReadonlySet<SkirmishEvent["type"]> = new Set([
+  "shot",
+  "down",
+  "stagger",
+  "rush",
+  "freed",
+]);
 type Shot = Extract<SkirmishEvent, { type: "shot" }>;
 type Told = {
   id: string;
@@ -118,18 +105,51 @@ export class Director implements Stage {
     private readonly layer: () => HTMLElement | null,
     readonly sound: SkirmishSound,
     readonly calm: () => boolean,
+    /** Who everybody is drawn as. */
+    cast: Casting = partOf,
   ) {
     this.told = state;
     this.map = battlefieldProjection(state.arena.extent.width, state.arena.extent.height);
     this.camera = new Camera(this.map, centreOf(state.fighters["you"]!.tile), calm);
     this.words = new Words(layer, this.camera);
-    this.troupe = new Troupe(state.arena, () => this.told);
+    this.troupe = new Troupe(state.arena, () => this.told, cast);
     this.gather();
   }
   private gather() {
     this.troupe.actors.clear();
     for (const id of this.told.order) this.troupe.enter(this.told.fighters[id]!);
     for (const actor of this.troupe.actors.values()) this.settle(actor);
+    // Picked up again halfway through: whoever is out of it lies where they fell.
+    for (const actor of this.troupe.actors.values()) {
+      const f = this.told.fighters[actor.id]!;
+      if (!f.down) continue;
+      actor.down = true;
+      if (f.gone || actor.thing) {
+        actor.alpha = 0;
+        continue;
+      }
+      // Away from whoever is watching, so that nobody ends up under the near wall.
+      const way = Math.PI * (0.5 + ((f.tile.col * 7 + f.tile.row * 3) % 10) / 20);
+      const push: V = [Math.cos(way) * 1.1, Math.sin(way) * 1.1, 0];
+      actor.body.drop(this.troupe.solid, push, [0, 0, 1.2], { slack: 0.6 });
+      actor.body.update(2800);
+    }
+    const car = this.arena.cover?.filter((c) => c.id.startsWith("ride")) ?? [];
+    if (car.length)
+      this.troupe.props.set("ride", {
+        kind: "car",
+        at: {
+          x: car.reduce((n, c) => n + c.rect.x + c.rect.width / 2, 0) / car.length,
+          y: car.reduce((n, c) => n + c.rect.y + c.rect.height / 2, 0) / car.length,
+        },
+        heading: Math.PI + 0.07,
+        colors: this.troupe.get("you").part.look.colors,
+        alpha: 1,
+        spin: 0,
+        high: 0,
+        tip: [0, 0],
+        steer: 0.4,
+      });
   }
   /** Somebody else walks in instead, in the same room and before anything has happened. They
    * change places once whoever it is can be drawn. */
@@ -214,7 +234,7 @@ export class Director implements Stage {
   personAt(p: Point, reach: number): string | null {
     let best: { id: string; far: number } | null = null;
     for (const { id, down, side } of this.troupe.actors.values()) {
-      if (down || side === "you" || this.told.fighters[id]?.down) continue;
+      if (down || side !== "them" || this.told.fighters[id]?.down) continue;
       const foot = this.placeOf(id)!,
         head = this.placeOf(id, TALL)!;
       const half = Math.max(reach, this.camera.scale * 0.36);
@@ -276,7 +296,7 @@ export class Director implements Stage {
   rest(ms = 620) {
     const you = this.troupe.get("you").body.at;
     const others = [...this.troupe.actors.values()]
-      .filter((a) => !a.down && a.id !== "you")
+      .filter((a) => !a.down && a.id !== "you" && a.side !== "nobody")
       .map((a) => a.body.at)
       .sort((a, b) => Math.hypot(a.x - you.x, a.y - you.y) - Math.hypot(b.x - you.x, b.y - you.y));
     // Big enough to make out, on a screen with the room for it, is far enough away.
@@ -295,6 +315,11 @@ export class Director implements Stage {
       over: board.scene.add.graphics().setDepth(board.depth.over - 1),
       map: this.map,
     };
+    // Whoever went down before anybody was looking has been bleeding since.
+    for (const { id, down, body } of this.troupe.actors.values()) {
+      const f = this.told.fighters[id];
+      if (down && body.rag && f && !f.gone && !f.dozing) this.effects.pool(body.spot("chest"), 1.7);
+    }
     this.last = performance.now();
     this.camera.scale = this.camera.resting * 0.8;
     this.rest(1400);
@@ -457,12 +482,18 @@ export class Director implements Stage {
   /** Whoever goes down with enough left of them to be got up again, while there is somebody
    * about to do it. Nothing comes off them. */
   private readonly whole = new Set<string>();
+  /** Whoever is only out cold. There is nothing to clean up after them. */
+  private readonly dozing = new Set<string>();
   private keep(events: SkirmishEvent[]) {
     this.whole.clear();
+    this.dozing.clear();
+    for (const e of events)
+      if ((e.type === "takedown" && e.spares) || (e.type === "strike" && bladeOf(e.blade).spares))
+        this.dozing.add(e.targetId);
     const { fighters, setup } = this.told;
     const medic =
       Object.values(fighters).some((f) => f.role === "medic" && !f.down) ||
-      !!setupOf(setup).second?.foes.some(
+      !!(setup && setupOf(setup).second)?.foes.some(
         (as, i) => roleOf(as) === "medic" && !fighters[`late_${i + 1}`],
       );
     if (!medic) return;
@@ -472,7 +503,7 @@ export class Director implements Stage {
     this.keep(events);
     for (const [i, event] of events.entries()) {
       const next = events[i + 1];
-      if (this.quick && !["shot", "down", "stagger", "rush", "freed"].includes(event.type)) {
+      if (this.quick && !QUICK.has(event.type)) {
         this.quick = false;
         yield* this.after();
       }
@@ -492,10 +523,18 @@ export class Director implements Stage {
         case "strike":
           yield* event.blade === "shield"
             ? bash(this, event, then(event.targetId) === "down")
-            : this.strike(event, then(event.targetId) === "down");
+            : byHand(this, event, then(event.targetId) === "down");
           break;
         case "takedown":
-          yield* this.takedown(event);
+        case "charge":
+        case "parry":
+          yield* byHand(this, event, true);
+          break;
+        case "flee":
+        case "scatter":
+        case "leave":
+        case "deathsave":
+          yield* going(this, event);
           break;
         case "blast":
           yield* this.blast(event, after);
@@ -1088,7 +1127,7 @@ export class Director implements Stage {
     });
   }
   voiceOf(actor: Actor, last: boolean) {
-    const high = CAST[actor.cast].voice === "high";
+    const high = actor.part.voice === "high";
     return last ? (high ? "die_high" : "die_low") : high ? "hurt_high" : "hurt_low";
   }
   /** Which way across the screen a direction on the floor goes. */
@@ -1158,178 +1197,6 @@ export class Director implements Stage {
     if (breaks) this.sound.play("break", pan);
   }
 
-  private *strike(e: Extract<SkirmishEvent, { type: "strike" }>, kills: boolean): Beat {
-    const [striker, target] = [this.troupe.get(e.id), this.troupe.get(e.targetId)];
-    this.acting = e.id;
-    const { body } = striker;
-    const home = { ...body.at };
-    const [dx, dy] = unit(home, target.body.at);
-    const claws = e.blade === "wolvers";
-    striker.busy = true;
-    body.face = Math.atan2(dy, dx);
-    body.look = target.body.at;
-    target.eye = striker.id;
-    this.cinema(true);
-    this.lens?.set({ dark: 0.6 });
-    this.camera.frame([home, target.body.at], 2.7, claws ? 260 : 420, {
-      snap: true,
-      tight: true,
-      roll: 3.2,
-      creep: 0.08,
-    });
-    const about = { id: e.targetId, tenths: e.tenths, need: e.impact.need, mine: e.id === "you" };
-    this.chance?.({ ...about, roll: null });
-    if (!claws) this.sound.play("blade_out", this.pan(e.id));
-    yield claws ? 90 : 170;
-    body.play(claws ? RIP : CUT);
-    const [wait, step] = claws ? [105, 110] : [262, 122];
-    yield wait;
-    const reach = Math.max(
-      0,
-      Math.hypot(target.body.at.x - home.x, target.body.at.y - home.y) - (claws ? 0.98 : 1.12),
-    );
-    this.script.tween(step - 2, (t) => {
-      body.at = { x: home.x + dx * reach * ease.in(t), y: home.y + dy * reach * ease.in(t) };
-    });
-    // The blade leaves its own light behind it.
-    this.script.tween(claws ? 210 : 330, () =>
-      claws
-        ? this.effects?.slash(...this.troupe.claw(striker, "handR"), EDGE.claw)
-        : this.effects?.slash(...this.troupe.edge(striker)),
-    );
-    this.sound.play("swing", this.pan(e.id));
-    yield step;
-    const { impact } = e;
-    this.chance?.({ ...about, need: impact.need, roll: impact.roll, grade: impact.grade });
-    if (impact.damage) {
-      // Across them, not through them.
-      const way = { x: dx * 0.75 - dy * 0.66, y: dy * 0.75 + dx * 0.66 };
-      const dies = kills && !claws;
-      this.sound.play("slice", this.pan(e.targetId));
-      this.land(target, impact, way, true, dies ? FALLS.round.jolt : null);
-      this.freeze(dies ? 130 : 100);
-      this.camera.shake(17);
-      if (dies) {
-        this.tear(target, { by: body.kind ?? "sword" }, way);
-        this.drop(target, { ...FALLS.round, push: [3, 1, 0.7] }, way);
-      }
-      if (claws) {
-        // And back the other way.
-        yield 95;
-        this.effects?.sheathe();
-        const back = { x: dx * 0.75 + dy * 0.66, y: dy * 0.75 - dx * 0.66 };
-        this.script.tween(190, () =>
-          this.effects?.slash(...this.troupe.claw(striker, "handL"), EDGE.claw),
-        );
-        this.sound.play("swing", this.pan(e.id));
-        yield 95;
-        this.sound.play("slice", this.pan(e.targetId));
-        this.effects?.blood(this.troupe.heart(target), back, 1);
-        this.troupe.wound(target, back, true);
-        this.camera.shake(19);
-        this.freeze(kills ? 150 : 90);
-        if (kills) {
-          this.tear(target, { by: "claws" }, back);
-          this.drop(target, { ...FALLS.round, push: [3.4, 1, 0.9] }, back);
-        } else target.body.jolt(back, 1, 1);
-      }
-    } else {
-      this.pop(e.targetId, about.mine ? "Miss" : "Missed you", "miss");
-      target.body.kick({ hip: [0, -3, -0.8], lean: [-420], head: [0, -200], roll: [220] });
-      const { at } = target.body;
-      target.body.at = { x: at.x + dx * 0.24, y: at.y + dy * 0.24 };
-    }
-    yield kills ? 60 : 480;
-    this.script.tween(260, (t) => {
-      const back = reach * (1 - ease.both(t));
-      body.at = { x: home.x + dx * back, y: home.y + dy * back };
-    });
-    if (claws)
-      this.script.tween(700, (t) => {
-        if (t >= 1) body.kind = heldBy(this.told.fighters[e.id]!);
-      });
-    if (kills) return;
-    yield 260;
-    this.relax();
-    striker.busy = false;
-    this.cinema(false);
-    this.mood();
-    this.chance?.(null);
-  }
-
-  /** Close, quiet and certain. */
-  private *takedown(e: { id: string; targetId: string }): Beat {
-    const [you, target] = [this.troupe.get(e.id), this.troupe.get(e.targetId)];
-    this.acting = e.id;
-    const { body } = you;
-    const home = { ...body.at };
-    const [dx, dy] = unit(home, target.body.at);
-    const held = body.kind;
-    // Whoever has blades does it with them.
-    const claws = characterOf(this.told.who).chrome === "wolvers";
-    if (claws) body.kind = "claws";
-    const long = !claws && holdIt(body.kind) !== "pistol";
-    you.busy = target.busy = true;
-    body.face = Math.atan2(dy, dx);
-    target.body.face = Math.atan2(-dy, -dx);
-    target.body.mode = "stagger";
-    this.cinema(true);
-    this.lens?.set({ dark: 0.85, split: 0.01, ...(this.told.boosted && { cold: 0.5 }) });
-    this.camera.frame([home, target.body.at], 3, 640, {
-      snap: true,
-      tight: true,
-      roll: -3.6,
-      creep: 0.09,
-    });
-    const near = Math.max(
-      0,
-      Math.hypot(target.body.at.x - home.x, target.body.at.y - home.y) - (long ? 1.12 : 0.92),
-    );
-    body.pace = near > 0.4 ? 3.4 : 0;
-    this.script.tween(300, (t) => {
-      body.at = { x: home.x + dx * near * ease.both(t), y: home.y + dy * near * ease.both(t) };
-      if (t >= 1) body.pace = 0;
-    });
-    this.sound.play("cloth", this.pan(e.id));
-    yield 250;
-    const way = { x: dx, y: dy };
-    if (claws) {
-      this.sound.play("blade_out", this.pan(e.id));
-      this.sound.play("breath");
-      yield 420;
-      body.play(RIP);
-      yield 105;
-      this.sound.play("swing", this.pan(e.id));
-      this.script.tween(210, () =>
-        this.effects?.slash(...this.troupe.claw(you, "handR"), EDGE.claw),
-      );
-      yield 110;
-    } else {
-      body.play(FINISH[long ? "long" : "pistol"], 1);
-      yield 420;
-      this.sound.play("cock", this.pan(e.id));
-      this.sound.play("breath");
-      yield 420;
-      this.effects?.muzzle(() => this.troupe.muzzle(you), target.body.at, 1.4);
-      this.sound.play(body.kind === "shotgun" ? "shotgun" : "heavyPistol", this.pan(e.id));
-      body.recoil(1.2);
-    }
-    this.sound.play("flesh_big", this.pan(e.targetId));
-    const head = target.body.spot("head", [0, 0, 0.05]);
-    this.effects?.blood(head, way, 1);
-    this.troupe.wound(target, way, true);
-    this.tear(target, claws ? { by: "claws" } : { by: "shotgun", how: "head" }, way);
-    this.stare(e.targetId);
-    this.camera.shake(16);
-    this.camera.thump(0.05);
-    this.freeze(140);
-    this.tell((f) => (f[target.id]!.hp = 0));
-    this.pop(e.targetId, "Finished", "critical");
-    this.collapse(target, [dx * 3.2, dy * 3.2, 0.2], head.z, { slack: 0.1, reach: 0.3 }, 2.7);
-    yield 60;
-    body.kind = held;
-  }
-
   /** They are down. Whatever did it has already taken their legs away. */
   private *fall(id: string): Beat {
     const actor = this.troupe.get(id);
@@ -1341,7 +1208,7 @@ export class Director implements Stage {
         f[id]!.staggered = false;
       });
       this.script.tween(1, () => {});
-      if (rag) this.effects?.pool(actor.body.at, 1.7);
+      if (rag && !this.dozing.has(id)) this.effects?.pool(actor.body.at, 1.7);
       this.sound.play(rag ? "body" : "break", this.pan(id));
       return void (yield rag ? 60 : 700);
     }
@@ -1363,7 +1230,7 @@ export class Director implements Stage {
       f[id]!.staggered = false;
     });
     const chest = actor.body.spot("chest");
-    this.effects?.pool(chest, id === "you" ? 2 : 1.7);
+    if (!this.dozing.has(id)) this.effects?.pool(chest, id === "you" ? 2 : 1.7);
     this.pace = 1;
     if (id !== "you") this.sound.play("down");
     yield id === "you" ? 1100 : 330;
@@ -1481,7 +1348,7 @@ export class Director implements Stage {
     yield 135;
     body.kind = heldBy(after.fighters[id]!);
     this.tell((f) => (f[id]!.gun = after.fighters[id]!.gun));
-    this.sound.play("cock", this.pan(id));
+    if (gunIn(after.fighters[id]!)) this.sound.play("cock", this.pan(id));
     yield 170;
   }
   private *warning(e: { at: Tile; count: number }): Beat {

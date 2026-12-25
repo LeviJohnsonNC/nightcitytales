@@ -261,6 +261,7 @@ describe("turn operations are free of React", () => {
       "features/play/playTruthOps.ts",
       "features/play/playTurnOps.ts",
       "features/scenes/sceneOps.ts",
+      "features/skirmish/fightOps.ts",
     ]);
   });
 

@@ -5,6 +5,7 @@ import type {
   BladeId,
   Breach,
   CharacterId,
+  ChromeId,
   FoeRole,
   FriendRole,
   GunId,
@@ -16,19 +17,26 @@ import type {
 
 export type Fighter = {
   id: string;
-  side: "you" | "them";
-  role: "you" | FoeRole | FriendRole;
+  /** `nobody`: they were only there when it started. */
+  side: "you" | "them" | "nobody";
+  role: "you" | "bystander" | FoeRole | FriendRole;
   /** Which of the people who do that. */
   as: PersonId | null;
+  /** What they are called, when they are not one of those. */
+  name?: string;
   tile: Tile;
   hp: number;
   hpMax: number;
   armor: number;
   /** STAT + Skill, as the book adds them up. */
   skill: number;
+  /** The same for each gun they carry, and by hand, when they are not all the one. */
+  aims?: number[];
+  hand?: number;
   /** Squares one action covers. */
   move: number;
   guns: GunId[];
+  /** Which of those is out. Under nothing, none of them is. */
   gun: number;
   loaded: number[];
   blade: BladeId | null;
@@ -52,6 +60,8 @@ export type Fighter = {
   maimed: boolean;
   /** Not down: walked out. */
   gone: boolean;
+  /** They have had enough, and are on their way there. */
+  broken: boolean;
   /** The way a shield is held, as squares off theirs. Nothing gets past it from there. */
   facing: Tile | null;
   /** Whoever they have lined up, and fire at next. */
@@ -62,11 +72,14 @@ export type Fighter = {
   breaches: number;
   /** Not enough left of them to get back up, or they have been got up once already. */
   beyond: boolean;
+  /** Put down by hand, and only sleeping it off. */
+  dozing?: boolean;
 };
 
 export type Skirmish = {
   arena: Arena;
-  setup: SetupId;
+  /** Which of the test fights this is, when it is one. */
+  setup: SetupId | null;
   /** Who the player is. */
   who: CharacterId;
   cover: CoverDamage;
@@ -81,9 +94,17 @@ export type Skirmish = {
   boosted: boolean;
   /** Whether the player has shifted their feet this turn. */
   moved: boolean;
-  /** Uses left of their chrome, and of what only their Role can do. */
-  chrome: number;
+  /** What chrome they have that is any use here, and what is left of each of it. */
+  fitted: ChromeId[];
+  chrome: Partial<Record<ChromeId, number>>;
+  /** Uses left of what only their Role can do. */
   special: number;
+  /** What a Solo has set themselves to notice: more on the first hit they land in a round,
+   * and less off the first they take. */
+  aware: Aware | null;
+  /** Loose rounds, and how many of them go into one of these guns for every round it has.
+   * Null for somebody who never runs out. */
+  spare: { rounds: number; per: number[] } | null;
   /** Somebody has locked them out of both, for this turn. */
   locked: boolean;
   /** Turns left of everybody being lit up from above, with nowhere to hide. */
@@ -95,13 +116,21 @@ export type Skirmish = {
   grenades: number;
   fighters: Record<string, Fighter>;
   order: string[];
-  outcome: "won" | "lost" | null;
+  /** `left`: they got out while it was still going. */
+  outcome: "won" | "lost" | "left" | null;
+  /** Where anybody can get out, and whether the player may. */
+  exit: { label: string; tiles: Tile[]; yours: boolean } | null;
+  /** Going down here could be the end of them: the BODY it is rolled against. */
+  deadly: number | null;
+  died: boolean;
   /** Where the second lot come in, if there is one. */
   door: Tile;
   /** The way the player came in. */
   street: Tile;
   tally: Tally;
 };
+
+export type Aware = { spot: number; deflect: number; spotted?: boolean; deflected?: boolean };
 
 export type Tally = {
   fired: number;
@@ -114,6 +143,8 @@ export type Tally = {
   /** Shots taken at somebody with nothing between them. */
   exposed: number;
   takedowns: number;
+  /** Attacks that got through what the player is wearing. */
+  struck: number;
 };
 
 export type Grade = "miss" | "graze" | "hit" | "critical";
@@ -161,7 +192,17 @@ export type SkirmishEvent =
       tenths: number;
       impact: Impact;
     }
-  | { type: "takedown"; id: string; targetId: string }
+  | {
+      type: "takedown";
+      id: string;
+      targetId: string;
+      /** Put out, and not finished off. */
+      spares?: boolean;
+    }
+  /** The player runs at somebody to hit them. */
+  | { type: "charge"; id: string; targetId: string; path: Tile[] }
+  /** Somebody swung at somebody who was ready for it. */
+  | { type: "parry"; id: string; by: string }
   | { type: "stagger"; id: string; to: Tile | null }
   | { type: "steady"; id: string }
   | { type: "pinned"; id: string; by: string }
@@ -237,9 +278,19 @@ export type SkirmishEvent =
   | { type: "hunker"; id: string }
   | { type: "watch"; id: string; shots: number }
   | { type: "reload"; id: string }
-  | { type: "swap"; id: string; gun: GunId }
+  | { type: "swap"; id: string; gun: GunId | null }
   | { type: "warning"; at: Tile; count: number }
   | { type: "arrive"; id: string; at: Tile }
+  /** They have had enough. `out`: that got them to the way out. */
+  | { type: "flee"; id: string; path: Tile[]; out: boolean }
+  /** Everybody with no part in it, all at once. */
+  | {
+      type: "scatter";
+      moves: { id: string; path: Tile[]; did: "ran" | "hid" | "froze"; out: boolean }[];
+    }
+  | { type: "leave"; id: string }
+  /** What the book makes somebody roll who might not get up. */
+  | { type: "deathsave"; id: string; roll: number; body: number; died: boolean }
   | { type: "over"; won: boolean };
 
 /** A chance, and what it is made of, in tenths. */
@@ -257,14 +308,18 @@ export type Odds = {
 export type SkirmishAction =
   | { kind: "move"; to: Tile }
   | { kind: "shoot"; targetId: string; how?: Way }
+  | { kind: "strike"; targetId: string }
   | { kind: "takedown"; targetId: string }
   | { kind: "throw"; at: Tile }
   | { kind: "hunker" }
   | { kind: "watch" }
   | { kind: "reload" }
   | { kind: "swap" }
-  | { kind: "chrome"; targetId?: string; at?: Tile }
+  /** `piece`: which of it, for somebody with more than one. */
+  | { kind: "chrome"; piece?: ChromeId; targetId?: string; at?: Tile }
   | { kind: "role"; targetId?: string; at?: Tile; how?: RoleWay }
+  /** Out of it, by whatever way out there is. */
+  | { kind: "leave" }
   | { kind: "end" };
 /** The ones that can be done more than one way. */
 export type RoleWay = "jam" | "blind" | "turn" | "patch" | "dose";
@@ -292,7 +347,8 @@ export type Plan = {
     | "cool"
     | "breach"
     | "raise"
-    | "mend";
+    | "mend"
+    | "flee";
   /** The squares they will walk, theirs first. One square when they are staying put. */
   path: Tile[];
   /** The chance they will have from there, when they attack. */

@@ -1,24 +1,30 @@
 /** The fight as the screen holds it: the engine's answer, the telling of it, and what the
- * player is pointing at meanwhile. Nothing here is saved anywhere. */
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { seededRng } from "@/engine";
+ * player is pointing at meanwhile. Whoever started it is told what each turn came to, and
+ * keeps it if it is worth keeping. */
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import type { RNG } from "@/engine";
 import {
   act,
   gunIn,
   refusal,
   standing,
-  startSkirmish,
   waysOf,
   youIn,
-  type CharacterId,
   type RoleWay,
-  type SetupId,
   type Skirmish,
   type SkirmishAction,
   type SkirmishEvent,
   type Way,
 } from "@/engine/skirmish";
-import { gearOf, type Gear, type GearId } from "./skirmishGear";
+import { gearOf, kindOfGear, kitOf, type Gear, type GearId } from "./skirmishGear";
 import {
   gearAction,
   lookAt,
@@ -31,6 +37,7 @@ import {
 } from "./skirmishModel";
 import { SkirmishSound } from "./sound/skirmishSound";
 import { Director } from "./stage/director";
+import { partOf, type Casting } from "./skirmishCast";
 import { wordsFor } from "./skirmishWords";
 
 const calmly = () =>
@@ -55,14 +62,24 @@ const idle = (state: Skirmish): Pointing => ({
   how: null,
 });
 
+/** A fight as it is walked in on: how it stands, the dice, and who everybody is drawn as. */
+export type Opening = { state: Skirmish; rng: RNG; cast?: Casting };
+/** What one thing the player did came to. */
+export type Turned = { state: Skirmish; events: SkirmishEvent[] };
+
 export function useSkirmish(
-  { setup, who, seed }: { setup: SetupId; who: CharacterId; seed: number },
+  open: () => Opening,
   sound: SkirmishSound,
+  /** Told as soon as it is decided, before any of it has been seen. */
+  onTurned?: (turned: Turned) => void,
 ) {
   const layer = useRef<HTMLDivElement>(null);
-  const [rng, setRng] = useState(() => seededRng(seed));
-  const [state, setState] = useState<Skirmish>(() => startSkirmish(setup, rng, who));
-  const [director] = useState(() => new Director(state, () => layer.current, sound, calmly));
+  const [first] = useState(open);
+  const rng = useRef(first.rng);
+  const [state, setState] = useState<Skirmish>(first.state);
+  const [director] = useState(
+    () => new Director(first.state, () => layer.current, sound, calmly, first.cast),
+  );
   const told = useSyncExternalStore(
     director.onTold,
     () => director.told,
@@ -84,18 +101,20 @@ export function useSkirmish(
   }, [director]);
 
   /** Somebody else is going to have this fight, and nothing has happened in it yet. */
-  const cast = useRef(who);
-  useEffect(() => {
-    if (cast.current === who) return;
-    cast.current = who;
-    const dice = seededRng(seed);
-    const next = startSkirmish(setup, dice, who);
-    current.current = next;
-    setRng(() => dice);
-    setState(next);
-    setAt(idle(next));
-    void director.recast(next);
-  }, [director, who, setup, seed]);
+  const recast = useCallback(
+    (next: Opening) => {
+      current.current = next.state;
+      rng.current = next.rng;
+      setState(next.state);
+      setAt(idle(next.state));
+      void director.recast(next.state);
+    },
+    [director],
+  );
+  const turned = useRef(onTurned);
+  useLayoutEffect(() => {
+    turned.current = onTurned;
+  }, [onTurned]);
 
   const act_ = useCallback(
     async (action: SkirmishAction) => {
@@ -112,12 +131,9 @@ export function useSkirmish(
       setAt((was) => ({ ...was, mode: "move", tile: null, person: null }));
       let next: SkirmishAction | null = action;
       while (next) {
-        const result: { state: Skirmish; events: SkirmishEvent[] } = act(
-          current.current,
-          next,
-          rng,
-        );
+        const result: Turned = act(current.current, next, rng.current);
         current.current = result.state;
+        turned.current?.(result);
         setState(result.state);
         setLog((lines) => [...lines, ...wordsFor(result.events, result.state)].slice(-60));
         await director.play(result.events, result.state);
@@ -131,15 +147,15 @@ export function useSkirmish(
       working.current = false;
       setBusy(false);
     },
-    [director, rng, sound],
+    [director, sound],
   );
 
   const gear = useMemo(
-    (): Record<GearId, Gear> => ({ chrome: gearOf(state, "chrome"), role: gearOf(state, "role") }),
+    () => new Map<GearId, Gear>(kitOf(state).map((id) => [id, gearOf(state, id)])),
     [state],
   );
   /** Whatever is out and waiting to be pointed at something. */
-  const using = at.mode === "chrome" || at.mode === "role" ? gear[at.mode] : null;
+  const using = gear.get(at.mode as GearId) ?? null;
   const look = useMemo(() => (state.outcome ? null : lookAt(state, at, using)), [state, at, using]);
   const targets = useMemo(() => (state.outcome ? [] : shots(state, at.way)), [state, at.way]);
   useEffect(() => director.show(busy || !look ? null : look.view), [director, look, busy]);
@@ -203,7 +219,7 @@ export function useSkirmish(
   /** Which of the things a Role can do, and whoever it could be done to. */
   const choose = useCallback(
     (how: RoleWay) => {
-      const all = gear.role.can.filter((a) => a.kind === "role" && a.how === how);
+      const all = gear.get("role")!.can.filter((a) => a.kind === "role" && a.how === how);
       const same = all.find((a) => a.targetId === at.person) ?? all[0];
       if (same) point({ how, person: same.targetId ?? null });
     },
@@ -214,13 +230,15 @@ export function useSkirmish(
   const nextWay = useCallback(
     (by: 1 | -1) => {
       if (at.mode === "role" && at.how) {
-        const can = gear.role.can.flatMap((a) => (a.kind === "role" ? (a.how ?? []) : []));
-        const ways = gear.role.ways.filter((how) => can.includes(how));
+        const role = gear.get("role")!;
+        const can = role.can.flatMap((a) => (a.kind === "role" ? (a.how ?? []) : []));
+        const ways = role.ways.filter((how) => can.includes(how));
         return choose(ways[(ways.indexOf(at.how) + by + ways.length) % ways.length]!);
       }
       if (at.mode !== "aim" || !at.person) return;
       const targetId = at.person;
-      const ways = waysOf(gunIn(youIn(state))).filter(
+      const gun = gunIn(youIn(state));
+      const ways = (gun ? waysOf(gun) : []).filter(
         (how) => !refusal(state, { kind: "shoot", targetId, how }),
       );
       const now = ways.indexOf(wayOn(state, state.fighters[targetId]!, at.way));
@@ -230,8 +248,9 @@ export function useSkirmish(
   );
   /** The chrome or the Role move: done there and then, or got ready to be pointed. */
   const pick = useCallback(
-    (id: GearId) => {
-      const it = gear[id];
+    (id: GearId, person: string | null = null) => {
+      const it = gear.get(id);
+      if (!it) return;
       if (at.mode === id) return setMode("move");
       if (it.why) return say(it.why);
       const [first] = it.can;
@@ -239,7 +258,7 @@ export function useSkirmish(
       point({
         mode: id,
         tile: null,
-        person: it.needs === "person" ? (first!.targetId ?? null) : null,
+        person: it.needs === "person" ? (person ?? first!.targetId ?? null) : null,
         how: first!.kind === "role" ? (first!.how ?? null) : null,
       });
     },
@@ -254,7 +273,8 @@ export function useSkirmish(
       if (action) return void act_(action);
       say(
         refusal(current.current, {
-          kind: using.id,
+          kind: kindOfGear(using.id),
+          ...(kindOfGear(using.id) === "chrome" && { piece: using.id }),
           ...(now.person && { targetId: now.person }),
           ...(now.tile && { at: now.tile }),
           ...(using.id === "role" && now.how && { how: now.how }),
@@ -271,10 +291,24 @@ export function useSkirmish(
     },
     [act_, at.way],
   );
+  /** Get ready to do whatever makes sense to somebody: shoot them, or go for them. */
+  const engage = useCallback(
+    (id: string) => {
+      if (gunIn(youIn(state))) return aimAt(id);
+      const why = refusal(state, { kind: "strike", targetId: id });
+      if (why) say(why);
+      else pick("strike", id);
+    },
+    [state, aimAt, pick, say],
+  );
   return {
     layer,
     director,
+    engage,
+    recast,
     state,
+    /** Who everybody is drawn as. */
+    cast: first.cast ?? partOf,
     told,
     busy,
     at,

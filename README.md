@@ -48,8 +48,10 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   and freeform intent stay within reach. Saved actions play in sequence with
   skippable movement and shot feedback; routine exchanges use engine-written
   reports without waiting for generated narration.
-- A [new fight](docs/skirmish.md) is being built beside this one, to replace it once it is fun.
-  It is playable on its own at `/test-fight`, with no account and nothing saved.
+- Every fight in Life, and the ordinary ones on jobs, are fought on a [new board](docs/skirmish.md):
+  two actions a turn, the chance shown before the shot, moving figures, and one injury that lasts
+  until a ripperdoc sees to it. Jobs with something of their own on the map still use the one above.
+  `/test-fight` is the new one by itself, with no account and nothing saved.
 - In [Last Call](docs/last-call-opposition.md), a lookout watches three workers
   flee and guesses which pickup to cut off. Change their route over private
   radio or bluff the enforcer over the venue's PA. The field report remembers

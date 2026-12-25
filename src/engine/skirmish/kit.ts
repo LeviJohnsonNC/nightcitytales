@@ -3,7 +3,7 @@ import type { CoverPiece } from "../battlefield";
 import { centreOf, pathTo, tileKey, tilesFor, type Tile } from "../grid";
 import { groundOf, lobs, sees, shieldFrom } from "./ground";
 import { beside, metresOf, shotOdds, soak } from "./odds";
-import { characterOf, chromeOf, roleCostOf, SKIRMISH } from "./rules";
+import { chromeOf, roleCostOf, SKIRMISH, type ChromeId } from "./rules";
 import { away, gunIn, made, person, type Turn } from "./turn";
 import type { Fighter, Skirmish, SkirmishAction } from "./types";
 import { flies, reachOf, standing, walkTo, youIn } from "./who";
@@ -25,11 +25,16 @@ export const foesInView = (state: Skirmish) =>
 export const heardBy = (state: Skirmish) =>
   standing(state, "them").filter((f) => metresOf(youIn(state).tile, f.tile) <= R.rockerboy.metres);
 
-/** Every square beside somebody that a lunge would reach, and the way there. */
-function lungeTo(state: Skirmish, foe: Fighter): Tile[] | null {
+/** Every square beside somebody that so many squares of running would reach, and the way
+ * there. */
+export function lungeTo(
+  state: Skirmish,
+  foe: Fighter,
+  squares: number = C.wolvers.squares,
+): Tile[] | null {
   const you = youIn(state);
   if (beside(you.tile, foe.tile)) return [you.tile];
-  const field = reachOf(state, { ...you, move: C.wolvers.squares }, 1);
+  const field = reachOf(state, { ...you, move: squares }, 1);
   const at = [...field.values()]
     .filter((r) => beside(r.tile, foe.tile))
     .sort((a, b) => a.cost - b.cost)[0];
@@ -62,9 +67,13 @@ export const turretSpots = (state: Skirmish) => {
     .map((r) => r.tile);
 };
 
+/** Which piece it is: the one asked for, or the first of what they have. */
+export const pieceOf = (state: Skirmish, action: Chrome): ChromeId | null =>
+  state.fitted.find((id) => id === (action.piece ?? state.fitted[0])) ?? null;
 export function chromeRefusal(state: Skirmish, action: Chrome): string | null {
-  const { chrome } = characterOf(state.who);
-  if (state.chrome < 1) return SPENT;
+  const chrome = pieceOf(state, action);
+  if (!chrome) return "You have nothing like that in you.";
+  if (!state.chrome[chrome]) return SPENT;
   if (state.locked) return LOCKED;
   if (state.actions < chromeOf(chrome).cost) return "No actions left.";
   const foe = foeAt(state, action.targetId);
@@ -86,9 +95,9 @@ export function chromeRefusal(state: Skirmish, action: Chrome): string | null {
 }
 export function doChrome(turn: Turn, action: Chrome) {
   const { state, you } = turn;
-  const { chrome } = characterOf(state.who);
+  const chrome = pieceOf(state, action)!;
   turn.spend(chromeOf(chrome).cost);
-  state.chrome--;
+  state.chrome = { ...state.chrome, [chrome]: state.chrome[chrome]! - 1 };
   const foe = foeAt(state, action.targetId)!;
   switch (chrome) {
     case "sandevistan":
@@ -183,6 +192,7 @@ export function roleRefusal(state: Skirmish, action: Role): string | null {
   const foe = foeAt(state, action.targetId);
   switch (state.who) {
     case "solo":
+      if (!gunIn(you)) return "Get a gun out first.";
       if (you.loaded[you.gun]! < 1) return "Empty. Reload first.";
       return foesInView(state).some((f) => shotOdds(state, you, f)) ? null : "Nobody in sight.";
     case "netrunner": {
@@ -230,6 +240,7 @@ export function roleRefusal(state: Skirmish, action: Role): string | null {
         : "There's a wall in the way.";
     case "nomad":
       if (!action.at) return "Pick where it stops.";
+      if (upstairs(state)) return "Not up here.";
       return ridePath(state, action.at)
         ? ridePath(state, action.at)!.some((t) => tileKey(t) === tileKey(you.tile))
           ? "You're standing in the way."
@@ -237,6 +248,8 @@ export function roleRefusal(state: Skirmish, action: Role): string | null {
         : "It can't get there.";
   }
 }
+/** Somewhere no car is getting to. */
+const upstairs = (state: Skirmish) => state.arena.environment?.outdoors?.ground === "rooftop";
 /** Everything it drives over: in through the near wall, along one row, to where it stops. */
 export function ridePath(state: Skirmish, at: Tile): Tile[] | null {
   const wide = state.arena.extent.width / 2;

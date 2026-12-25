@@ -9,9 +9,10 @@ After the first version: "the first combat I actually wanted to play again". Aft
 needed"), grittier, and with injuries that last. That came in two halves: **the player's side** (ten
 characters), and **theirs** (six new enemies and three places to meet them).
 
-So this is a new fight beside the old one, not a repair of it. It is one page, `/test-fight`: three
-places, no account, no campaign, no model call and nothing saved. **Every other fight in the game
-still runs on the old rules.** Nothing moves into the game until the owner says this one is fun.
+Then, with nobody playing yet, "I'm leaning towards you putting this into the main game". So it is a
+new fight beside the old one, and **the game now uses the new one**: every fight in Life, and the
+ordinary fights on jobs. [In the game](#in-the-game) says what that joins up and what still runs on
+the old board. `/test-fight` is still there: three places, no account, nothing saved.
 
 ## How it plays
 
@@ -58,9 +59,39 @@ can do. The button bar is the same for everybody; the last two buttons are their
 - **What is wrong with somebody is written under them:** Jammed, No gun, Blind, Deaf, One arm, Lame,
   and Yours for one who has been turned.
 - **One injury a fight, at most.** A critical worth a quarter of your Hit Points that leaves you
-  standing ruins an arm, a leg or an eye, after the book's Critical Injuries. It costs you for the rest
-  of the fight and is on the report. Here it goes no further; in the game it is meant to last until a
-  ripperdoc sees to it.
+  standing ruins an arm, a leg or an eye three times in ten, after the book's Critical Injuries. It
+  costs you for the rest of the fight and is on the report. On `/test-fight` it goes no further. In the
+  game it lasts until your ripperdoc sees to it: 500eb and four hours, in the chair.
+
+## In the game
+
+| What                      | How                                                                                              |
+| ------------------------- | ------------------------------------------------------------------------------------------------ |
+| Which board               | `newFights.ts`. `isPlainFight` says whether there is nothing to a fight but the people in it     |
+| The player                | `enlist.ts` reads the character's own guns, armor, chrome, Skills, HP, injury and loose rounds   |
+| A Solo's Combat Awareness | Precision is on every attack; Spot Weakness and Deflection are the first hit each way in a round |
+| Everybody else            | `theOthers`, from the kind the GM or the job gave them. Bystanders run, hide or freeze as before |
+| The place                 | the same saved map, with the ways out as squares (`exits.ts`)                                    |
+| Their looks               | `lifeCast.ts`: dressed as the GM described them, in the outfits of [people.md](people.md)        |
+| Keeping it                | `fightOps.ts`. Every turn is saved as it is decided, on the encounter's existing rows            |
+| What the ledger says      | `fightLedger.ts` writes the same `attack` and `death_save` rows the old fights do                |
+| The screen                | `CampaignFight.tsx`, in place of the board on `/play/:id`; `fightReport.ts` is the card after    |
+
+- **It can be left and come back to.** The whole fight is on the player's own combatant row
+  (`data.skirmish`), beside rows that say the same thing in the game's own terms, so no migration.
+- **A save that will not go says so and waits.** Three tries, then "Try again". Sending the same turn
+  twice is one turn. A fight that has gone on in another window offers to load it.
+- **What is used up is settled once,** before the fight is closed: rounds, grenades, armor, injury.
+- **Losing in Life** costs what it always did, and the Game Master says where they come round. **On a
+  job** they come round on 1 HP with the job still to finish. **Dying** needs somebody who means to
+  kill, and one roll of a d10 against BODY.
+- **The old board still runs** what has something of its own on the map: a van to mend, a file or a
+  parcel to take, people to walk out, and the jobs written by hand. It also finishes any fight that was
+  started on it.
+- **To go back:** open the game once with `?fights=old` on the end of its address, in that browser
+  (`?fights=new` undoes it), or turn `NEW_FIGHTS` off in `newFights.ts` for everybody.
+- `/test-fight?at=g2&fight=the bouncer:fists&crowd=few` puts any place's fight on that page, with no
+  account.
 
 ## Who they are
 
@@ -159,6 +190,20 @@ who is dead.
   | looks one step ahead                | 82%  | 70%             | 92%   | 58%              | 93%  | 95%             |
   | runs, shoots, wrong a third of time | 62%  | 19%             | 72%   | 24%              | 49%  | 28%             |
 
+- In the game, the second of those players, at four places, 40 to 80 fights each. "New" is a
+  character with one pistol, light armor and average Skills, alone:
+
+  | Against                 | New  | A Solo with a rifle | New, left with an injury |
+  | ----------------------- | ---- | ------------------- | ------------------------ |
+  | one, bare hands         | 100% | 100%                | 0%                       |
+  | bare hands and a pistol | 94%  | 100%                | not measured since       |
+  | two pistols             | 85%  | 98%                 | 15%                      |
+  | two pistols and an SMG  | 56%  | 93%                 | 21%                      |
+  | three chromed boosters  | 40%  | not measured        | 16%                      |
+
+- On a local copy of the whole game, with its real database functions and a scripted Game Master:
+  won, lost, killed, walked out of, reloaded halfway, with saves refused and with replies lost; an
+  injury mended; a job fight won and paid for, and one lost and carried on from.
 - Every aimed shot, piece of chrome and Role move by test, and whole fights by all ten doing anything
   at all, through the engine and through the director.
 - Each of the six enemies' moves by eye, frame by frame, in a local browser.
@@ -174,6 +219,6 @@ tilted. It is not the game: Mesa draws the same frames whole. Take pictures with
 
 ## Next
 
-Into the game, in place of every fight in Life and on Jobs, once the owner has played this; then places
-that fight back; bosses, bigger jobs and a crew. Typed ideas the fight reacts to are wanted, after the
+The owner plays it in the game. Then places that fight back; bosses, bigger jobs and a crew; and the
+jobs still on the old board. Typed ideas the fight reacts to are wanted, after the
 first cut.

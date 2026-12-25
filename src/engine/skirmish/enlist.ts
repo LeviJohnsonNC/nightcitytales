@@ -1,0 +1,165 @@
+/** What a character out of the game, and the people of the printed tables, bring to one of
+ * these. `skirmish.json`'s `kit` and `threats` say how one becomes the other. Pure: who they
+ * are is read off the campaign by `features/skirmish/fightState.ts`. */
+import { brawlingDamageDice } from "../melee";
+import type { ThreatProfile } from "../threats";
+import type { Tile } from "../grid";
+import { weaponProfile } from "../weaponProfile";
+import type { Other, Self } from "./fight";
+import {
+  bladeOf,
+  CHARACTERS,
+  gunOf,
+  roleOfThreat,
+  SKIRMISH,
+  type BladeId,
+  type CharacterId,
+  type ChromeId,
+  type FoeRole,
+  type GunId,
+  type Injury,
+} from "./rules";
+import type { Fighter } from "./types";
+
+const K = SKIRMISH.kit;
+const GUNS = K.guns as Record<string, GunId | undefined>;
+const BLADES = K.blades as Record<string, BladeId | undefined>;
+const CHROME = K.chrome as Record<string, ChromeId | undefined>;
+const THIRD = K.third as Record<string, FoeRole | undefined>;
+
+const within = (n: number, least: number, most: number) => Math.max(least, Math.min(most, n));
+/** STAT + Skill, pulled toward the middle the chances are worked out from. */
+const skilled = (total: number, off = 0) =>
+  within(
+    Math.round(K.skill.at + (total - K.skill.at) * K.skill.share) - off,
+    K.skill.least,
+    K.skill.most,
+  );
+const mean = ({ damage }: { damage: readonly [number, number] }) => (damage[0] + damage[1]) / 2;
+
+export const plated = (sp: number) => Math.round(sp * K.armor);
+
+/** One gun out of somebody's kit. `id` is theirs, and comes back with whatever is taken. */
+export type Carried = { id: string; itemId: string; loaded: number | null; total: number };
+
+export type Sheet = {
+  role: string;
+  name: string;
+  tile: Tile;
+  hp: number;
+  hpMax: number;
+  /** What they are wearing over the body. */
+  sp: number;
+  body: number;
+  move: number;
+  guns: Carried[];
+  /** What they could cut or hit somebody with, fitted or carried, and how well. */
+  blades: { itemId: string; total: number }[];
+  /** The better of what they know about using their hands. */
+  brawl: number;
+  /** Everything fitted, by catalog id. */
+  chrome: string[];
+  spare: number;
+  grenades: number;
+  injury: Injury | null;
+  /** How a Solo has divided their attention: Combat Awareness, as the book has it. */
+  awareness?: { attack: number; spot: number; deflect: number } | null;
+};
+
+/** The player, and which of their guns came along, in the order this fight has them. */
+export function enlist(sheet: Sheet): { self: Self; guns: { id: string; per: number }[] } {
+  const { attack = 0, spot = 0, deflect = 0 } = sheet.awareness ?? {};
+  const guns = sheet.guns
+    .flatMap((g) => {
+      const id = GUNS[g.itemId];
+      if (!id) return [];
+      const { magazine, damageDice } = weaponProfile(g.itemId);
+      const holds = gunOf(id).magazine;
+      // Something the catalog gives no magazine is never short of what goes in it.
+      const per = magazine ? magazine / holds : 0;
+      const loaded = per ? Math.ceil(Math.min(magazine!, g.loaded ?? magazine!) / per) : holds;
+      return [
+        { row: g.id, id, per, loaded, aim: skilled(g.total) + attack, dice: damageDice ?? 0 },
+      ];
+    })
+    // The best of them first, unless it has nothing in it.
+    .sort((a, b) => Number(!a.loaded) - Number(!b.loaded) || b.dice - a.dice || b.aim - a.aim)
+    .slice(0, K.most);
+  const hands = K.fists[brawlingDamageDice(sheet.body) - 1] as BladeId;
+  const [blade] = [
+    { id: hands, total: sheet.brawl },
+    ...sheet.blades.flatMap(({ itemId, total }) => {
+      const id = BLADES[itemId];
+      return id ? [{ id, total }] : [];
+    }),
+  ].sort((a, b) => mean(bladeOf(b.id)) - mean(bladeOf(a.id)));
+  const fitted = [...new Set(sheet.chrome.flatMap((id) => CHROME[id] ?? []))];
+  return {
+    self: {
+      who: (CHARACTERS as string[]).includes(sheet.role) ? (sheet.role as CharacterId) : "solo",
+      name: sheet.name,
+      tile: sheet.tile,
+      hp: Math.max(1, sheet.hp),
+      hpMax: sheet.hpMax,
+      armor: plated(sheet.sp),
+      move: within(Math.round(sheet.move * K.move.share + K.move.plus), K.move.least, K.move.most),
+      guns: guns.map(({ id, loaded, aim, per }) => ({ id, loaded, aim, per })),
+      blade: blade!.id,
+      hand: skilled(blade!.total) + attack,
+      spare: sheet.spare,
+      chrome: fitted,
+      grenades: sheet.grenades,
+      injury: sheet.injury,
+      aware: spot || deflect ? { spot, deflect } : null,
+    },
+    guns: guns.map(({ row, per }) => ({ id: row, per })),
+  };
+}
+
+/** Rounds left in the real thing, from what is left in the one this fight has. */
+export const unload = (before: number, now: number, was: number, per: number) =>
+  now === was ? before : Math.round(now * per);
+
+/** Everybody else, by what the printed tables say they are. */
+export function theOthers(
+  people: {
+    id: string;
+    name: string;
+    side: Fighter["side"];
+    tile: Tile;
+    hp: number;
+    hpMax: number;
+    sp: number;
+    /** Nothing for somebody with no part in it. */
+    profile: Pick<ThreatProfile, "key" | "ref" | "dex" | "attackSkill" | "move"> | null;
+  }[],
+): Other[] {
+  const seen = new Map<string, number>();
+  return people.map(({ profile, sp, ...p }) => {
+    if (!profile || p.side === "nobody")
+      return {
+        ...p,
+        side: "nobody",
+        role: null,
+        armor: 0,
+        skill: K.crowd.skill,
+        move: K.crowd.move,
+      };
+    let role = roleOfThreat(profile.key);
+    const nth = (seen.get(role) ?? 0) + (p.side === "them" ? 1 : 0);
+    if (p.side === "them") seen.set(role, nth);
+    // Three of them make a squad, and a squad brings one of these.
+    if (nth === 3) role = THIRD[role] ?? role;
+    return {
+      ...p,
+      role,
+      armor: plated(sp),
+      skill: skilled((profile.dex ?? profile.ref) + profile.attackSkill, K.skill.aim),
+      move: within(
+        Math.round(profile.move * K.move.metres + K.move.metresPlus),
+        K.move.least,
+        K.move.most,
+      ),
+    };
+  });
+}

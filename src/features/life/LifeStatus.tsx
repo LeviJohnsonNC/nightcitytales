@@ -11,6 +11,7 @@ import type { StatChip } from "@/features/play/mobileShell";
 export function LifeStatus({
   character,
   wound,
+  injury,
   chips,
   open,
   onOpenChange,
@@ -18,6 +19,8 @@ export function LifeStatus({
 }: {
   character: FullCharacter["character"];
   wound: string | null;
+  /** What a fight left them with until a ripperdoc sees to it. */
+  injury?: string | undefined;
   chips: StatChip[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -44,6 +47,7 @@ export function LifeStatus({
             </span>
           ))}
           {badge && <span className="life-hp-wounded">{badge.label}</span>}
+          {injury && <span className="life-hp-wounded">{injury}</span>}
         </div>
         <SheetTrigger asChild>
           <button

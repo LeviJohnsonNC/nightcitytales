@@ -14,16 +14,23 @@ import {
 } from "..";
 
 const KINDS = ["shoot", "role", "chrome", "shoot", "role", "chrome"] as const;
-const REST = ["move", "throw", "takedown", "reload", "swap", "hunker", "watch", "end"] as const;
+const REST = [
+  ...(["move", "throw", "takedown", "reload", "swap", "hunker", "watch", "end"] as const),
+];
+/** Only where there is something to hit with, or somewhere to go: the test fights have neither. */
+const ALSO = ["strike", "strike", "leave"] as const;
 
 function every(s: Skirmish, kind: SkirmishAction["kind"]): SkirmishAction[] {
   const you = youIn(s);
   const foes = standing(s, "them");
   switch (kind) {
-    case "shoot":
+    case "shoot": {
+      const gun = gunIn(you);
       return foes.flatMap((f) =>
-        waysOf(gunIn(you)).map((how) => ({ kind, targetId: f.id, how }) as const),
+        (gun ? waysOf(gun) : []).map((how) => ({ kind, targetId: f.id, how }) as const),
       );
+    }
+    case "strike":
     case "takedown":
       return foes.map((f) => ({ kind, targetId: f.id }));
     case "move":
@@ -33,11 +40,11 @@ function every(s: Skirmish, kind: SkirmishAction["kind"]): SkirmishAction[] {
     case "throw":
       return tilesFor(s.arena).map((at) => ({ kind, at }));
     case "chrome":
-      return [
-        { kind },
-        ...foes.map((f) => ({ kind, targetId: f.id })),
-        ...tilesFor(s.arena).map((at) => ({ kind, at })),
-      ];
+      return s.fitted.flatMap((piece): SkirmishAction[] => [
+        { kind, piece },
+        ...foes.map((f) => ({ kind, piece, targetId: f.id })),
+        ...tilesFor(s.arena).map((at) => ({ kind, piece, at })),
+      ]);
     case "role":
       return [
         { kind },
@@ -56,7 +63,11 @@ function every(s: Skirmish, kind: SkirmishAction["kind"]): SkirmishAction[] {
 }
 /** One of them, by its kind first: there are a great many squares and only one trigger. */
 export function anything(s: Skirmish, rng: RNG): SkirmishAction {
-  const kinds: SkirmishAction["kind"][] = [...KINDS, ...REST];
+  const kinds: SkirmishAction["kind"][] = [
+    ...KINDS,
+    ...REST,
+    ...ALSO.filter((k) => (k === "leave" ? s.exit?.yours : youIn(s).blade)),
+  ];
   while (kinds.length) {
     const [kind] = kinds.splice(rollDie(kinds.length, rng) - 1, 1);
     const of = every(s, kind!).filter((a) => !refusal(s, a));

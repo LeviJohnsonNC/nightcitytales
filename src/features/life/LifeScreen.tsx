@@ -119,6 +119,7 @@ import { useLife } from "./useLife";
 import { CityTurns } from "./CityTurns";
 import { SceneHero } from "./SceneHero";
 import { hauntPeople } from "./lifeModel";
+import { injuryName } from "@/features/campaign/injury";
 import { placeHistory } from "@/features/campaign/placeState";
 import { ShopView } from "./shop/ShopView";
 import { browseLinkFor, newestBrowse } from "./browseIntent";
@@ -761,6 +762,7 @@ function LifeRail({
         humanity={{ current: bundle.vitals.humanity_current, max: bundle.vitals.humanity_max }}
         luck={{ left: luckLeft, max: luckMax }}
         wound={bundle.vitals.wound_state}
+        injury={bundle.injury ? injuryName(bundle.injury) : undefined}
         cash={compact ? formatMoney(status.money.eurobucks) : undefined}
       />
 
@@ -1462,6 +1464,7 @@ function CampaignLife({
                 character={bundle.character.character}
                 chips={chips}
                 wound={bundle.vitals.wound_state}
+                injury={bundle.injury ? injuryName(bundle.injury) : undefined}
                 open={statusOpen}
                 onOpenChange={setStatusOpen}
               >

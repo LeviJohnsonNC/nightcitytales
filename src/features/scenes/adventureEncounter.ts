@@ -18,7 +18,8 @@ import {
 } from "@/engine";
 import { beginEncounter } from "@/features/play/combatFlow";
 import { loadLiveEncounter } from "@/features/campaign/encounterState";
-import { stageAdventureScene } from "@/lib/backend";
+import { theNewWay } from "@/features/skirmish/newFights";
+import { getCampaign, stageAdventureScene } from "@/lib/backend";
 import { loadCurrentScene } from "./sceneOps";
 import type { GmProposedAction } from "@/features/gm/gmResponse";
 
@@ -99,8 +100,10 @@ export async function beginAdventureEncounter(input: Input): ReturnType<typeof b
       throw new Error("The scene changed. Reload the campaign.");
     return { live, lines: [] };
   }
+  const full = await getCampaign(input.campaignId);
   return beginEncounter({
     ...input,
+    ...(full ? theNewWay(saved.scene, full) : {}),
     ...(saved.scene.context?.goal ? { goal: saved.scene.context.goal } : {}),
     name: saved.scene.layout.arena.label,
     enemies: [],

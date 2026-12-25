@@ -59,8 +59,14 @@
     "least": 2
   },
   "injury": {
-    "note": "A critical worth this share of your Hit Points that leaves you standing leaves something behind, once a fight. After the book's Critical Injuries: Broken Arm, Broken Leg, Lost Eye.",
+    "note": "A critical worth this share of your Hit Points that leaves you standing leaves something behind, this many times in ten and once a fight. After the book's Critical Injuries: Broken Arm, Broken Leg, Lost Eye.",
     "share": 0.24,
+    "chance": 3,
+    "mending": {
+      "note": "What a ripperdoc asks to put it right, in eurobucks, and how long it takes, in hours.",
+      "cost": 500,
+      "hours": 4
+    },
     "arm": {
       "name": "Ruined arm",
       "tenths": 2
@@ -325,6 +331,76 @@
         [18, -2],
         [40, -4]
       ]
+    },
+    "medium_pistol": {
+      "name": "Medium pistol",
+      "kind": "pistol",
+      "damage": [7, 10],
+      "rounds": 1,
+      "magazine": 9,
+      "ways": ["body", "head", "arm", "leg"],
+      "bands": [
+        [4, 1],
+        [12, 0],
+        [18, -1],
+        [40, -3]
+      ]
+    },
+    "very_heavy_pistol": {
+      "name": "Very heavy pistol",
+      "kind": "heavyPistol",
+      "damage": [13, 18],
+      "rounds": 1,
+      "magazine": 4,
+      "ways": ["body", "head", "arm", "leg"],
+      "bands": [
+        [4, 0],
+        [14, 0],
+        [20, -1],
+        [40, -3]
+      ]
+    },
+    "heavy_smg": {
+      "name": "Heavy SMG",
+      "kind": "smg",
+      "damage": [8, 11],
+      "rounds": 1,
+      "burst": 3,
+      "magazine": 12,
+      "ways": ["burst", "body", "leg", "pin"],
+      "bands": [
+        [5, 1],
+        [12, 0],
+        [18, -1],
+        [26, -3]
+      ]
+    },
+    "crossbow": {
+      "name": "Crossbow",
+      "kind": "rifle",
+      "damage": [13, 18],
+      "rounds": 1,
+      "magazine": 1,
+      "ways": ["body", "head", "leg"],
+      "bands": [
+        [4, 0],
+        [16, 0],
+        [24, -1],
+        [40, -3]
+      ]
+    },
+    "hand_cannon": {
+      "name": "Hand cannon",
+      "kind": "heavyPistol",
+      "damage": [10, 14],
+      "rounds": 1,
+      "magazine": 8,
+      "bands": [
+        [4, 1],
+        [14, 0],
+        [22, -1],
+        [40, -3]
+      ]
     }
   },
   "blades": {
@@ -345,7 +421,92 @@
       "kind": "club",
       "damage": [6, 9],
       "tenths": 8,
-      "shoves": 2
+      "shoves": 2,
+      "spares": true
+    },
+    "fists": {
+      "name": "Fists",
+      "kind": "fists",
+      "damage": [4, 6],
+      "tenths": 9,
+      "spares": true
+    },
+    "hard_fists": {
+      "name": "Fists",
+      "kind": "fists",
+      "damage": [5, 8],
+      "tenths": 9,
+      "spares": true
+    },
+    "heavy_fists": {
+      "name": "Fists",
+      "kind": "fists",
+      "damage": [7, 10],
+      "tenths": 9,
+      "spares": true
+    },
+    "knife": {
+      "name": "Knife",
+      "kind": "knife",
+      "damage": [7, 10],
+      "tenths": 9
+    },
+    "club": {
+      "name": "Club",
+      "kind": "club",
+      "damage": [8, 11],
+      "tenths": 8,
+      "spares": true
+    },
+    "baton": {
+      "name": "Stun baton",
+      "kind": "club",
+      "damage": [8, 11],
+      "tenths": 8,
+      "spares": true
+    },
+    "sword": {
+      "name": "Sword",
+      "kind": "sword",
+      "damage": [10, 14],
+      "tenths": 8
+    },
+    "great_sword": {
+      "name": "Two-handed blade",
+      "kind": "sword",
+      "damage": [14, 19],
+      "tenths": 7
+    },
+    "mono_three": {
+      "name": "Mono-Three",
+      "kind": "sword",
+      "damage": [13, 17],
+      "tenths": 8
+    },
+    "claws": {
+      "name": "Claws",
+      "kind": "claws",
+      "damage": [9, 12],
+      "tenths": 9
+    },
+    "knuckles": {
+      "name": "Fists",
+      "kind": "fists",
+      "damage": [3, 6],
+      "tenths": 8,
+      "spares": true
+    },
+    "shiv": {
+      "name": "Knife",
+      "kind": "knife",
+      "damage": [5, 8],
+      "tenths": 8
+    },
+    "spurs": {
+      "name": "Claws",
+      "kind": "claws",
+      "damage": [7, 11],
+      "tenths": 8
     }
   },
   "grenade": {
@@ -645,6 +806,97 @@
       "move": 5,
       "gun": "service_pistol",
       "wants": [9, 18]
+    },
+    "brawler": {
+      "hp": 25,
+      "armor": 1,
+      "skill": 10,
+      "move": 6,
+      "blade": "knuckles",
+      "like": "rusher",
+      "nerve": 0.35
+    },
+    "knifer": {
+      "hp": 25,
+      "armor": 1,
+      "skill": 10,
+      "move": 6,
+      "blade": "shiv",
+      "like": "rusher",
+      "nerve": 0.35
+    },
+    "tough": {
+      "hp": 20,
+      "armor": 2,
+      "skill": 9,
+      "move": 5,
+      "gun": "service_pistol",
+      "wants": [6, 14],
+      "nerve": 0.35
+    },
+    "ganger": {
+      "hp": 25,
+      "armor": 2,
+      "skill": 10,
+      "move": 5,
+      "gun": "machine_pistol",
+      "wants": [4, 12],
+      "like": "flanker",
+      "nerve": 0.3
+    },
+    "scavver": {
+      "hp": 25,
+      "armor": 2,
+      "skill": 9,
+      "move": 5,
+      "gun": "riot_gun",
+      "wants": [2, 7],
+      "like": "handler",
+      "nerve": 0.3
+    },
+    "chromer": {
+      "hp": 30,
+      "armor": 3,
+      "skill": 11,
+      "move": 6,
+      "gun": "service_pistol",
+      "blade": "spurs",
+      "nerve": 0.2
+    },
+    "guard": {
+      "hp": 20,
+      "armor": 2,
+      "skill": 9,
+      "move": 4,
+      "gun": "service_pistol",
+      "wants": [8, 16],
+      "nerve": 0.25
+    },
+    "cop": {
+      "hp": 25,
+      "armor": 2,
+      "skill": 10,
+      "move": 5,
+      "gun": "service_pistol",
+      "wants": [6, 14]
+    },
+    "enforcer": {
+      "hp": 35,
+      "armor": 3,
+      "skill": 11,
+      "move": 5,
+      "gun": "carbine",
+      "wants": [8, 16],
+      "like": "gunner"
+    },
+    "pro": {
+      "hp": 40,
+      "armor": 4,
+      "skill": 13,
+      "move": 6,
+      "gun": "hand_cannon",
+      "wants": [5, 12],
+      "like": "flanker"
     }
   },
   "tricks": {
@@ -725,6 +977,95 @@
         "round": 5,
         "foes": ["ox", "doc"]
       }
+    }
+  },
+  "nerve": {
+    "note": "Ordinary people do not fight to the death. One of them runs for the way out under this share of their Hit Points (`nerve`, on what each of them is). Somebody with nothing but their hands, looking down a gun, breaks this many times sooner; so does whoever is left when the rest of theirs are gone. Police, soldiers and professionals stay.",
+    "unarmed": 1.7,
+    "alone": 1.4
+  },
+  "strike": {
+    "note": "Going for somebody by hand takes one action, from this many squares off. Somebody with their guard up is harder to land one on, and whoever swings at them and misses is wide open.",
+    "squares": 3
+  },
+  "threats": {
+    "note": "Which of these each of the printed opponents fights as (threats.json). Their Hit Points are the printed ones; armor, aim and legs are worked out from theirs the way the player's are, a little worse.",
+    "street_thug": "tough",
+    "scavver": "scavver",
+    "ganger": "ganger",
+    "booster": "chromer",
+    "corp_security": "guard",
+    "beat_cop": "cop",
+    "enforcer": "enforcer",
+    "contractor": "enforcer",
+    "solo": "pro",
+    "sniper": "sniper",
+    "close_quarters_raider": "knifer",
+    "close_quarters_brawler": "brawler"
+  },
+  "kit": {
+    "note": "What a character out of the game brings to one of these. Hit Points carry over as they are. Skill is STAT + Skill pulled `share` of the way toward the 12 the chances are worked out from. `aim` is what somebody on the other side is short of that. Armor is this share of the SP worn over the body. A magazine holds what the gun here holds, and what is fired out of it comes out of the real one in proportion. `most`: how many guns come along, the best of them. `third`: three of a kind are a squad, and the third of them is one of these. `launchers`: every round in one of them is a grenade here, and so is every `grenades` somebody bought as one. `without`: what this fight has nothing for; the flamethrower and the three that do no damage.",
+    "most": 4,
+    "crowd": { "skill": 8, "move": 5 },
+    "third": { "guard": "shield", "cop": "shield" },
+    "without": ["flamethrower", "air_pistol", "microwaver", "shrieker"],
+    "skill": {
+      "at": 12,
+      "share": 0.5,
+      "least": 9,
+      "most": 15,
+      "aim": 1
+    },
+    "armor": 0.3,
+    "move": {
+      "share": 0.5,
+      "plus": 2.5,
+      "least": 3,
+      "most": 7,
+      "metres": 0.5,
+      "metresPlus": 2
+    },
+    "guns": {
+      "medium_pistol": "medium_pistol",
+      "heavy_pistol": "heavy_pistol",
+      "very_heavy_pistol": "very_heavy_pistol",
+      "smg": "smg",
+      "heavy_smg": "heavy_smg",
+      "shotgun": "shotgun",
+      "assault_rifle": "assault_rifle",
+      "sniper_rifle": "sniper_rifle",
+      "bows_crossbows": "crossbow",
+      "hurricane_assault": "shotgun",
+      "dartgun": "medium_pistol",
+      "malorian_3516": "very_heavy_pistol",
+      "rhinemetall_railgun": "sniper_rifle",
+      "stun_gun": "medium_pistol",
+      "tsunami_helix": "heavy_smg"
+    },
+    "blades": {
+      "light_melee": "knife",
+      "medium_melee": "club",
+      "heavy_melee": "sword",
+      "very_heavy_melee": "great_sword",
+      "kendachi_mono_three": "mono_three",
+      "stun_baton": "baton",
+      "battleglove": "heavy_fists",
+      "rippers": "claws",
+      "scratchers": "claws",
+      "slice_n_dice": "claws",
+      "big_knucks": "heavy_fists",
+      "popup_melee": "knife",
+      "vampyres": "knife"
+    },
+    "fists": ["fists", "fists", "hard_fists", "heavy_fists", "heavy_fists"],
+    "launchers": ["grenade_launcher", "cowboy_u56", "rocket_launcher"],
+    "grenades": ["ap_ammo", "incendiary_ammo"],
+    "chrome": {
+      "sandevistan": "sandevistan",
+      "kerenzikov": "reflex",
+      "wolvers": "wolvers",
+      "jump_booster": "boosters",
+      "cyberarm": "cyberarm"
     }
   }
 }

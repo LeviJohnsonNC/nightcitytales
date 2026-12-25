@@ -71,7 +71,12 @@ function thing(id: keyof typeof THINGS): Mesh {
   return { ...made, place: made.place.map((v) => v * by) };
 }
 /** A great deal of thin cloth, cut a little less finely than the rest to keep the file small. */
-const COARSER: Record<string, number> = { sawbones: 1.32, robe: 1.16 };
+const COARSER: Record<string, number> = {
+  sawbones: 1.32,
+  robe: 1.16,
+  nurse: 1.16,
+  firefighter: 1.1,
+};
 const only = process.argv.slice(2);
 for (const name of FIGURE_PARTS) {
   if (only.length && !only.includes(name)) continue;

@@ -1,0 +1,117 @@
+/** Keeping one of the new fights: every turn of it written down as soon as it is decided,
+ * while it is still being watched, and the player's pockets settled when it is over. */
+import { setInjury } from "@/features/campaign/injury";
+import {
+  EncounterChangedError,
+  loadLiveEncounter,
+  saveLiveEncounter,
+  type LiveEncounter,
+} from "@/features/campaign/encounterState";
+import { getCampaign, getCharacter, setInventoryAmmo, setInventoryQuantity } from "@/lib/backend";
+import type { Skirmish, SkirmishEvent } from "@/engine/skirmish";
+import { ledgerOf } from "./fightLedger";
+import { resume, savedFight, usedUp, writtenOn, type SavedFight } from "./fightState";
+
+type Turned = { state: Skirmish; events: readonly SkirmishEvent[] };
+/** `kept`: everything so far is written down. `stuck`: it would not go, and waits to be told
+ * to try again. `moved`: this fight went on somewhere else, and what is here is out of date. */
+export type Keeping = "kept" | "keeping" | "stuck" | "moved";
+
+const WAITS = [400, 1200, 3000];
+
+export class FightKeeper {
+  status: Keeping = "kept";
+  private at: Skirmish;
+  private readonly from: SavedFight["from"];
+  private readonly waiting: Turned[] = [];
+  private busy = false;
+  constructor(
+    private readonly campaignId: string,
+    private readonly day: number,
+    private live: LiveEncounter,
+    saved: SavedFight,
+    private readonly told: (status: Keeping) => void = () => undefined,
+    private readonly wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms)),
+  ) {
+    this.at = resume(live, saved);
+    this.from = saved.from;
+  }
+  /** Somebody has done something. Written after whatever came before it, and never out of
+   * order: a turn is worked out from the one it followed. */
+  keep(turned: Turned): Promise<void> {
+    this.waiting.push(turned);
+    return this.run();
+  }
+  retry(): Promise<void> {
+    return this.run();
+  }
+  private say(status: Keeping) {
+    if (status === this.status) return;
+    this.status = status;
+    this.told(status);
+  }
+  private async run(): Promise<void> {
+    if (this.busy || this.status === "moved") return;
+    this.busy = true;
+    this.say("keeping");
+    try {
+      while (this.waiting.length) {
+        await this.trying(this.waiting[0]!);
+        this.waiting.shift();
+      }
+      this.say("kept");
+    } catch (error) {
+      this.say(error instanceof EncounterChangedError ? "moved" : "stuck");
+    } finally {
+      this.busy = false;
+    }
+  }
+  private async trying(turned: Turned): Promise<void> {
+    for (let i = 0; ; i++) {
+      try {
+        return await this.write(turned);
+      } catch (error) {
+        // The same words sent again are the same turn, not another one, so this is safe.
+        if (error instanceof EncounterChangedError || i >= WAITS.length) throw error;
+        await this.wait(WAITS[i]!);
+      }
+    }
+  }
+  private async write({ state: now, events }: Turned): Promise<void> {
+    const { live, from, at: before, campaignId } = this;
+    if (now.outcome) await this.settle(now);
+    this.live = await saveLiveEncounter(
+      writtenOn(live, now, from),
+      null,
+      ledgerOf({ campaignId, live, from, before, now, events }),
+    );
+    this.at = now;
+  }
+  /** What was used up, before the fight is closed, so that it can never close without it. */
+  private async settle(now: Skirmish): Promise<void> {
+    const { loaded, left, injury } = usedUp(this.from, now);
+    await Promise.all([
+      ...loaded.map((row) => setInventoryAmmo(row.id, row.now)),
+      ...left.map((row) => setInventoryQuantity(row.id, row.now)),
+      ...(injury ? [setInjury(this.campaignId, { part: injury, day: this.day })] : []),
+    ]);
+  }
+}
+
+/** The fight a campaign is in: one of these, one on the old board, or none. */
+export async function loadFight(campaignId: string) {
+  const [full, live] = await Promise.all([getCampaign(campaignId), loadLiveEncounter(campaignId)]);
+  if (!full || !live) return { kind: "none" } as const;
+  const saved = savedFight(live);
+  const character = saved && (await getCharacter(full.campaign.character_id));
+  if (!saved || !character) return { kind: "old" } as const;
+  const { portrait_path, portrait_id } = character.character;
+  return {
+    kind: "new",
+    live,
+    saved,
+    day: full.campaign.day,
+    portrait: { path: portrait_path, id: portrait_id },
+  } as const;
+}
+export type CampaignFightData = Extract<Awaited<ReturnType<typeof loadFight>>, { kind: "new" }>;
