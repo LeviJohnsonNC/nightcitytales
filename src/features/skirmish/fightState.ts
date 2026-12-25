@@ -13,6 +13,7 @@ import {
   isAmmoStack,
   isNumb,
   lifeFightId,
+  platingSp,
   woundStateFor,
   type Arena,
   type Combatant,
@@ -38,7 +39,7 @@ import {
 import { weaponProfile } from "@/engine/weaponProfile";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import { weaponAttackFactors } from "@/features/play/attackPrompt";
-import type { CombatantData } from "@/features/play/encounterModel";
+import { armorLoadout, type CombatantData } from "@/features/play/encounterModel";
 import { liveInventory } from "@/features/play/liveInventory";
 import { effectiveStatsRecord } from "@/features/play/playModel";
 import type {
@@ -163,6 +164,7 @@ export function pocketsOf(input: {
       hp: vitals.hp_current,
       hpMax: vitals.hp_max,
       sp: input.sp,
+      under: Math.min(platingSp(fitted), armorLoadout(inventory).body),
       body: stats["body"] ?? 0,
       move: stats["move"] ?? 0,
       guns: guns.map((row) => ({

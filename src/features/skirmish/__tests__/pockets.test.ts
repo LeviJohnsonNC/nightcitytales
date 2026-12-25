@@ -77,6 +77,14 @@ describe("what the player brings", () => {
     expect(ward).toBeUndefined();
     expect(pockets([row("bulletproof_shield")], ["popup_shield"]).ward).toBeUndefined();
   });
+  it("is better off with something under the skin and something over it", () => {
+    const coat = row("light_armorjack", "body", 1, { equipped: true, current_sp: 11 });
+    const under = (inventory: Row[], fitted: string[]) => pockets(inventory, fitted).sheet.under;
+    expect(under([coat], ["skin_weave"])).toBe(7);
+    expect(under([coat], ["subdermal_armor"])).toBe(11);
+    expect(under([coat], [])).toBe(0);
+    expect(under([], ["skin_weave"])).toBe(0);
+  });
   it("feels nothing with a Pain Editor in", () => {
     expect(pockets([], ["pain_editor"]).sheet.numb).toBe(true);
     expect(pockets([]).sheet.numb).toBe(false);

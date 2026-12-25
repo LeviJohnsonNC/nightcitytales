@@ -94,8 +94,8 @@
     "times": 1.5
   },
   "armor": {
-    "note": "Armor takes its number off a hit, and never more than half of it.",
-    "most": 0.5
+    "note": "Armor takes its number off a hit, and never more than this much of it.",
+    "most": 0.75
   },
   "stagger": {
     "note": "A single hit worth this share of somebody's Hit Points knocks the plan out of them.",
@@ -574,14 +574,14 @@
       "emp": {
         "name": "EMP",
         "what": "Stops chrome and machines. Jams guns.",
-        "radius": 4.2,
+        "radius": 5.2,
         "chrome": [10, 15]
       },
       "sleep": {
         "name": "Sleep",
-        "what": "Puts the hurt to sleep. The rest reel.",
-        "radius": 3.2,
-        "sleeps": 0.6
+        "what": "Puts the wounded to sleep. The rest reel.",
+        "radius": 4.2,
+        "sleeps": 0.8
       },
       "poison": {
         "name": "Poison",
@@ -592,7 +592,7 @@
       },
       "biotoxin": {
         "name": "Biotoxin",
-        "what": "Goes past armor.",
+        "what": "Goes past armor, and hits harder.",
         "radius": 3.2,
         "damage": [10, 14],
         "straight": true,
@@ -1070,7 +1070,7 @@
     },
     "pro": {
       "hp": 40,
-      "armor": 4,
+      "armor": 5,
       "skill": 13,
       "move": 6,
       "gun": "hand_cannon",
@@ -1183,7 +1183,7 @@
     "close_quarters_brawler": "brawler"
   },
   "kit": {
-    "note": "What a character out of the game brings to one of these. Hit Points carry over as they are. Skill is STAT + Skill pulled `share` of the way toward the 12 the chances are worked out from. `aim` is what somebody on the other side is short of that. Armor is this share of the SP worn over the body. A magazine holds what the gun here holds, and what is fired out of it comes out of the real one in proportion. `most`: how many guns come along, the best of them. `third`: three of a kind are a squad, and the third of them is one of these. `launchers`: every round in one of them is a frag grenade here. `grenades`: which of the kinds each one somebody bought is. `without`: what this fight has nothing for; the flamethrower and the three that do no damage.",
+    "note": "What a character out of the game brings to one of these. Hit Points carry over as they are. Skill is STAT + Skill pulled `share` of the way toward the 12 the chances are worked out from. `aim` is what somebody on the other side is short of that. `armor` is what so much SP over the body is worth, as [SP, taken off a hit]; past what a jacket gives, every step up is a bigger one, because that is where the money and the weight are. What is under the skin as well as over it adds `under` of its own, which the book does not have: a person who has paid for both ought to notice. A magazine holds what the gun here holds, and what is fired out of it comes out of the real one in proportion. `most`: how many guns come along, the best of them. `third`: three of a kind are a squad, and the third of them is one of these. `launchers`: every round in one of them is a frag grenade here. `grenades`: which of the kinds each one somebody bought is. `without`: what this fight has nothing for; the flamethrower and the three that do no damage.",
     "most": 4,
     "crowd": { "skill": 8, "move": 5 },
     "third": { "guard": "shield", "cop": "shield" },
@@ -1195,7 +1195,17 @@
       "most": 15,
       "aim": 1
     },
-    "armor": 0.3,
+    "armor": [
+      [0, 0],
+      [2, 1],
+      [5, 2],
+      [9, 3],
+      [12, 4],
+      [13, 5],
+      [15, 7],
+      [18, 10]
+    ],
+    "under": 0.5,
     "move": {
       "share": 0.5,
       "plus": 2.5,

@@ -38,6 +38,11 @@ describe("a character out of the game", () => {
     expect(me()).toMatchObject({ hp: 35, hpMax: 40, armor: 3, name: "Vex", who: "solo" });
     expect(me({ hp: 0 }).hp).toBe(1);
     expect(me({ sp: 0 }).armor).toBe(0);
+    // Every step up in the shop is worth having, and so is having some under the skin as well.
+    const steps = [0, 4, 7, 11, 12, 13, 15, 18].map((sp) => me({ sp }).armor);
+    expect(steps).toEqual([...new Set(steps)].sort((a, b) => a - b));
+    expect(me({ sp: 11, under: 7 }).armor).toBeGreaterThan(me({ sp: 11 }).armor);
+    expect(me({ sp: 11, under: 11 }).armor).toBeGreaterThan(me({ sp: 11, under: 7 }).armor);
     expect(me({ role: "somebody_else" }).who).toBe("solo");
   });
   it("is better for having trained, and never past what a die can carry", () => {

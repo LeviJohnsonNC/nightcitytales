@@ -665,6 +665,11 @@ export class Director implements Stage {
         case "freed":
           this.tell((f) => (f[event.id]!.pinnedBy = null));
           break;
+        case "stood":
+          this.sound.play("rush");
+          this.pop(event.id, "Still standing", "good");
+          yield 420;
+          break;
         case "rush":
           this.sound.play("rush");
           this.pop(event.id, "+1 action", "good");

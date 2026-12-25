@@ -112,6 +112,8 @@ export class Turn {
   readonly state: Skirmish;
   /** What has been broken that has not had its say yet, and by whom. */
   readonly due: { id: string; by: Fighter }[] = [];
+  /** Something ought to have put the player down just now, and has not. */
+  private held = false;
   constructor(
     before: Skirmish,
     readonly rng: RNG,
@@ -139,8 +141,13 @@ export class Turn {
 
   /** Take Hit Points off somebody. `settleDown` sees to it if that was the last of them. */
   hurt(target: Fighter, damage: number, by: Fighter) {
-    target.hp = Math.max(0, target.hp - damage);
-    const { tally } = this.state;
+    const { tally, numb, round, stood = round } = this.state;
+    // Somebody who cannot feel it stays up until they have had another turn.
+    if (target.id === "you" && numb && damage >= target.hp && stood === round) {
+      this.held = this.state.stood === undefined;
+      this.state.stood = round;
+      target.hp = 1;
+    } else target.hp = Math.max(0, target.hp - damage);
     if (target.id === "you") tally.taken += damage;
     else if (by.id === "you" && target.side === "them") {
       tally.dealt += damage;
@@ -172,6 +179,10 @@ export class Turn {
     by: Fighter,
     { reaction = false, whole = false }: { reaction?: boolean; whole?: boolean } = {},
   ) {
+    if (target.id === "you" && this.held) {
+      this.held = false;
+      this.say({ type: "stood", id: target.id });
+    }
     if (target.hp > 0 || target.down) return;
     target.down = true;
     target.staggered = false;

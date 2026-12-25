@@ -24,7 +24,7 @@ the old board. `/test-fight` is still there: three places, no account, nothing s
   head (`sight.lean`) and no more. Something off the corner is half cover when the shot really
   crosses it. Whatever can be hidden behind is solid: nobody stands in a planter.
 - **Pointing at an enemy says what a click will do:** the chance and damage, or what is in the way.
-- **Every hit that lands hurts.** Armor takes its number off, never more than half.
+- **Every hit that lands hurts.** Armor takes its number off, never more than three quarters.
 - **What they mean to do is on the board,** and changes as you point at a square. The rusher wants
   to be next to you, the gunner pins you, the flanker goes round.
 - **The chance is shown before the shot,** the die as it fires, and the sum only under "Why 60%?".
@@ -93,6 +93,52 @@ has whatever its own map has: 200 of the 203 there are have something.
 - **In the campaign** it is written down as attacks by whoever set it off, with the thing as the weapon.
   Somebody caught by their own is put down to the thing itself. Shooting up the furniture is loud, and
   the city hears it.
+
+## What you own
+
+The owner asked what the fights did not support, and agreed to four steps. The first is **what you buy
+works**: a box of ammunition was one bullet, a grenade from a shop was a bullet, and a shield, armor under
+the skin and a Pain Editor did nothing at all.
+
+- **Ammunition** is sold, packed and counted in the book's tens (`ammoTypes.ts`), everywhere it can be
+  bought, made or found. A grenade or a rocket is one.
+- **Nine kinds of grenade,** each what its box says (`grenades.kinds` in `skirmish.json`):
+
+  | Kind             | What it does                                                                    |
+  | ---------------- | ------------------------------------------------------------------------------- |
+  | Frag             | hurts, and takes cover to pieces                                                |
+  | Fire             | sets the floor and whoever is on it alight                                      |
+  | Flashbang        | blinds, and stops anybody beside it                                             |
+  | Smoke            | two rounds of it: 40 points harder to shoot into, out of or through             |
+  | Teargas          | two rounds of it: blinds whoever is in it                                       |
+  | EMP              | stops machines and the heavily chromed, jams everybody else's gun               |
+  | Sleep            | anybody with four fifths of their Hit Points or less goes to sleep, others reel |
+  | Poison, Biotoxin | straight past armor; nobody a Biotoxin finishes can be got back up              |
+
+  With more than one kind, the Grenade button asks which (W and S, or a tap). `clouds.ts` is what hangs in
+  the air, `grenades.ts` is what each does to somebody, and their plans allow for both.
+
+- **A shield** takes whatever would have hit you, all of it, for its printed 10 HP. The blow that breaks it
+  goes no further. Grenades and fire go round it, and it is out of the way while a gun or a blade takes both
+  hands (`kit.ward`). Its Hit Points are beside yours. One you carried and lost is gone from your kit; a
+  Popup Shield is there again next fight.
+- **A stun gun** puts people out and leaves them breathing, like fists, clubs and batons.
+- **What you swing is up to you.** The strike card lists every blade you brought and your fists, with the
+  chance and the damage of each. Changing costs nothing.
+- **Implants count everywhere,** old fights included: `bodyChrome.ts` over `body-chrome.json`, which is the
+  book's own numbers. Skin Weave (SP 7) and Subdermal Armor (SP 11) stop shots by themselves, and add half
+  as much again under a coat, which the book does not give. Grafted Muscle and the linear frames raise BODY, and so Hit Points and fists. With a Pain Editor
+  nothing makes you reel, a ruined arm or leg costs you nothing, and once a fight what should have put you
+  down leaves you on 1 Hit Point until you have had another turn.
+- **Heavier armor is a bigger step each time** (`kit.armor`): a jacket takes 3 off a hit, a heavy armorjack 5,
+  flak 7, Metalgear 10. All but the jacket cost REF, DEX and MOVE, as the book has it.
+- **Being badly equipped is meant to be hard.** The owner, 25 December 2026: "I want the player to be
+  motivated to buy gear and augments etc, so I don't mind if they feel weak in combat without this stuff."
+  So the fights are not softened for somebody without it; what is bought has to be felt.
+
+Not yet, and planned as steps 2 to 4: special rounds for a gun, a real flamethrower, rocket launcher and
+railgun; Luck, Evasion, Stealth, Persuasion and Rank; one Items button, and the rest of the chrome. INT,
+TECH, COOL, WILL, LUCK and EMP, and every Skill but the eight for attacking, still change nothing here.
 
 ## In the game
 
@@ -237,6 +283,29 @@ who is dead.
 
 - Again with things that burn and blow up in the room, 100 to 320 fights each: bare hands and a pistol
   98%, two pistols 90%, two pistols and an SMG 61%. No different, within what that many can tell.
+- What buying something is worth: the second player again, alone against two pistols and an SMG with a
+  heavy pistol and a light armorjack, and one thing changed. 45 to 170 fights each, so good to about 12
+  either way. A few were measured before the last change to armor.
+
+  | With                               | Won |     | With one grenade | Won |
+  | ---------------------------------- | --- | --- | ---------------- | --- |
+  | a medium pistol instead            | 27% |     | Flashbang        | 56% |
+  | no armor                           | 43% |     | Poison           | 64% |
+  | **nothing extra**                  | 58% |     | EMP              | 66% |
+  | Skin Weave, and no jacket          | 59% |     | Sleep            | 72% |
+  | heavy armorjack                    | 60% |     | Frag             | 81% |
+  | stun gun                           | 64% |     | Biotoxin         | 82% |
+  | Pain Editor                        | 65% |     | Fire             | 91% |
+  | flak, Sandevistan                  | 69% |     |                  |     |
+  | shotgun, shield, very heavy pistol | 74% |     |                  |     |
+  | Subdermal Armor under the jacket   | 77% |     |                  |     |
+  | implanted linear frame, Metalgear  | 80% |     |                  |     |
+  | Wolvers                            | 82% |     |                  |     |
+  | assault rifle                      | 86% |     |                  |     |
+
+  Smoke and teargas are for somebody who thinks two turns ahead, which that player does not. A Fire
+  grenade is the one to watch: it may be too good for 100eb.
+
 - On a local copy of the whole game, with its real database functions and a scripted Game Master:
   won, lost, killed, walked out of, reloaded halfway, with saves refused and with replies lost; an
   injury mended; a job fight won and paid for, and one lost and carried on from; a car set alight, the
@@ -256,6 +325,6 @@ tilted. It is not the game: Mesa draws the same frames whole. Take pictures with
 
 ## Next
 
-The owner plays it in the game. Then bosses, bigger jobs and a crew; and the jobs still on the old
+The owner plays it in the game. Then steps 2 to 4 of [what you own](#what-you-own). Then bosses, bigger jobs and a crew; and the jobs still on the old
 board. Typed ideas the fight reacts to are wanted, after the
 first cut.

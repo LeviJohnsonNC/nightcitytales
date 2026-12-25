@@ -136,9 +136,12 @@ export type Skirmish = {
   stash: Tile | null;
   /** What this fight has done to the player for good. */
   injury: Injury | null;
-  /** They have had the pain turned off: nothing staggers them, and they go on using an arm or
-   * a leg nobody should. */
+  /** They have had the pain turned off: nothing staggers them, they go on using an arm or a leg
+   * nobody should, and once a fight what ought to put them down does not, until they have had
+   * another turn. */
   numb?: true;
+  /** The round that happened in. */
+  stood?: number;
   /** What is left of the shield on their other arm. Nothing, once it is in pieces. */
   ward?: number;
   /** Everything they could go for somebody with, the best of it first. */
@@ -294,6 +297,7 @@ export type SkirmishEvent =
       hurt: Hurt[];
     }
   | { type: "rush"; id: string }
+  | { type: "stood"; id: string }
   | { type: "trouble"; id: string; what: Trouble }
   | { type: "recover"; id: string; what: "dropped" | "jammed" }
   | { type: "injury"; id: string; part: Injury }

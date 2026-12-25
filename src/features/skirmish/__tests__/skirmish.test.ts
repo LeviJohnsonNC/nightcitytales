@@ -44,7 +44,11 @@ describe("the director", () => {
   /** Runs a stage as a browser would, without waiting for one. */
   function run(setup: SetupId, seed: number) {
     const rng = seededRng(seed);
-    let s: Skirmish = startSkirmish(setup, rng);
+    let s: Skirmish = {
+      ...startSkirmish(setup, rng),
+      // Somebody with a shield who feels nothing, one time in three.
+      ...(seed === 5 && { numb: true, ward: SKIRMISH.kit.ward.hp }),
+    };
     const director = new Director(
       s,
       () => null,
@@ -118,6 +122,7 @@ describe("the director", () => {
           expect(told.cover).toEqual(fight.state.cover);
           expect(told.actions).toBe(fight.state.actions);
           expect(told.locked).toBe(fight.state.locked);
+          expect(told.ward).toBe(fight.state.ward);
         }
         expect(fight.state.outcome).not.toBeNull();
         expect(fight.spots.every(Number.isFinite)).toBe(true);

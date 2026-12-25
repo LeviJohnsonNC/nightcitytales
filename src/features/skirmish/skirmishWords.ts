@@ -116,6 +116,8 @@ export function wordsFor(events: SkirmishEvent[], after: Skirmish): string[] {
         return [`${e.kind === "gas" ? "Gas" : "Smoke"} fills the room around it.`];
       case "thins":
         return [`The ${e.kind} clears.`];
+      case "stood":
+        return ["That should have put you down. You do not feel it."];
       case "rush":
         return ["You have one more action."];
       case "warning":

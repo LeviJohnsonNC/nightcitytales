@@ -37,7 +37,12 @@ const skilled = (total: number, off = 0) =>
   );
 const mean = ({ damage }: { damage: readonly [number, number] }) => (damage[0] + damage[1]) / 2;
 
-export const plated = (sp: number) => Math.round(sp * K.armor);
+const PLATES = K.armor as [sp: number, off: number][];
+/** What so much SP takes off a hit here, with whatever is under it as well. */
+export const plated = (sp: number, under = 0): number => {
+  const [, off] = PLATES.filter(([least]) => sp >= least).at(-1) ?? [0, 0];
+  return off + (under > 0 ? Math.ceil(plated(under) * K.under) : 0);
+};
 
 /** One gun out of somebody's kit. `id` is theirs, and comes back with whatever is taken. */
 export type Carried = { id: string; itemId: string; loaded: number | null; total: number };
@@ -48,8 +53,10 @@ export type Sheet = {
   tile: Tile;
   hp: number;
   hpMax: number;
-  /** What they are wearing over the body. */
+  /** What stops a shot to the body: the better of what they wear and what is under the skin. */
   sp: number;
+  /** The other of those two, when they have both. */
+  under?: number;
   body: number;
   move: number;
   guns: Carried[];
@@ -107,7 +114,7 @@ export function enlist(sheet: Sheet): { self: Self; guns: { id: string; per: num
       tile: sheet.tile,
       hp: Math.max(1, sheet.hp),
       hpMax: sheet.hpMax,
-      armor: plated(sheet.sp),
+      armor: plated(sheet.sp, sheet.under),
       move: within(Math.round(sheet.move * K.move.share + K.move.plus), K.move.least, K.move.most),
       guns: guns.map(({ id, loaded, aim, per }) => ({ id, loaded, aim, per })),
       ...arms[0]!,

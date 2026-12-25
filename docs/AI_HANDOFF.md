@@ -1,19 +1,19 @@
+# What you buy works · 25 December 2026
+
+- claude/quirky-thompson-6irlym from main f6113fb, after #553 merged. The owner asked what the fights
+  did not support, got a list and four steps, and said "Yes please" to the first. Steps 2 to 4 wait.
+- Built: [what you own](skirmish.md#what-you-own). Ammunition in tens, nine kinds of grenade, shields,
+  a stun gun that spares, a choice of blade, and implants that count in every fight and on the sheet.
+  What costs more now does more in a fight: heavy armor, plating under a coat, a Pain Editor, EMP and
+  Sleep. The owner wants somebody without gear to feel it. Nothing migrated, no paid call. Ammunition bought before this cannot be topped up.
+- NOT checked: a live Game Master, the hosted site, a real graphics card or phone, whether it is fun.
+- Next: the owner plays it, then step 2, weapons and ammunition with character.
+- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/skirmish.md. Fix what the owner found."
+
 # Places that fight back · 25 December 2026
 
-- claude/quirky-thompson-6irlym from main be6812b, after #551 merged. The owner: "Start on places that
-  fight back now". They had not yet played the new fight in the game.
-- Built: [what the room does](skirmish.md#what-the-room-does). Drums, pumps and stoves go up, cars burn
-  and then go up, stalls and fire drums spread fire, machines arc, shelves are pushed over; for the
-  player and for whoever they are fighting. Saved and written down like the rest of a fight. No
-  migration, no paid call.
-- Balance was left where it was on purpose: it waits for the owner's play.
-- Checked: the suite, types, lint, build; simulated fights (no harder or easier than before); each kind
-  of danger by eye in a local browser; on a local copy of the whole game with a scripted Game Master, a
-  car shot, the page refreshed while it burned, the blast, and what the GM was then told.
-- NOT checked: a live Game Master, the hosted site, a real graphics card or phone, how the eight new
-  sounds sound, whether it is fun.
-- Next: the owner plays it. Then set pieces: bosses, bigger jobs, one or two crew.
-- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/skirmish.md. Fix what the owner found."
+- Merged as #553: [what the room does](skirmish.md#what-the-room-does), for the player and for whoever
+  they are fighting. Not yet played by the owner; balance waits for that.
 
 # Life sound · 25 December 2026 04:36 UTC
 

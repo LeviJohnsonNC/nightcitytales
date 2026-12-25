@@ -198,3 +198,39 @@ describe("what they swing", () => {
     expect(() => act(old, { kind: "end" }, seededRng(1))).not.toThrow();
   });
 });
+
+describe("a Pain Editor", () => {
+  const brink = (numb: boolean, hp = 3) => {
+    const s = bare(stand({ sheet: { guns: [PISTOL], numb } }));
+    return but(s, "you", { hp });
+  };
+  /** The first thing to land on somebody with next to nothing left. */
+  const first = (numb: boolean) => {
+    for (let seed = 1; seed < 40; seed++) {
+      const { s, events, at } = endure(brink(numb), 1, seed);
+      if (landed(events).some((i) => i.damage >= 3)) return { s, events, at };
+    }
+    throw new Error("nobody ever hit them");
+  };
+  it("keeps them up through what should have put them down, once", () => {
+    expect(first(false).s.outcome).toBe("lost");
+    const { s, events } = first(true);
+    expect(s.outcome).toBeNull();
+    expect(youIn(s).hp).toBe(1);
+    expect(only(events, "stood")).toHaveLength(1);
+    // It is said after whatever did it, and what did it says how they are left.
+    expect(landed(events).at(-1)!.hp).toBe(1);
+    const again = endure(JSON.parse(JSON.stringify(s)) as Skirmish, 12, 3);
+    expect(only(again.events, "stood")).toHaveLength(0);
+    expect(again.s.outcome).toBe("lost");
+  });
+  it("is nothing to do with anybody else", () => {
+    const s = brink(true, 30);
+    const foe = standing(s, "them")[0]!;
+    const near = but(s, foe.id, { hp: 1, armor: 0 });
+    for (let seed = 1; seed < 20; seed++) {
+      const done = act(near, { kind: "shoot", targetId: foe.id }, seededRng(seed));
+      expect(only(done.events, "stood")).toHaveLength(0);
+    }
+  });
+});
