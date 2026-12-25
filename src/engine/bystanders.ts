@@ -23,7 +23,7 @@ export function bystanderMood(who: string): BystanderMood {
 
 /** The squares somebody can leave from: at a street door, on the edge of the street, or
  * wherever open ground carries on. */
-function waysOut(arena: Arena): (at: Point) => boolean {
+export function leavesBy(arena: Arena): (at: Point) => boolean {
   const { environment, extent } = arena;
   const doors = (environment?.interior?.connections ?? []).flatMap((c) =>
     c.to === "outside" ? (environment!.zones.find((z) => z.id === c.zoneId)?.rect ?? []) : [],
@@ -66,7 +66,7 @@ export function bystanderStep(input: {
   const field = reachableTiles({ arena, cover, from, allowance: 1000, occupied: input.occupied });
   const walk = (to: Tile) => (pathTo(field, to) ?? []).map(centreOf);
   if (mood !== "hide") {
-    const isOut = waysOut(arena);
+    const isOut = leavesBy(arena);
     const exit = [...field.values()]
       .filter(({ tile }) => isOut(centreOf(tile)))
       .sort((a, b) => a.cost - b.cost)[0];

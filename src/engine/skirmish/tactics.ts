@@ -60,6 +60,28 @@ const shield: Tactic = (state, who, against, closest) => {
     : advance(state, who, target, "close", 0);
 };
 
+/** Cuts whoever is near enough to reach, and shoots at them on the way when nobody is. */
+const chromer: Tactic = (state, who, against) => {
+  const near = reachOf(state, who, 1);
+  for (const target of [...against].sort((a, b) => rank(a) - rank(b))) {
+    const at = [...near.values()]
+      .filter((r) => beside(r.tile, target.tile))
+      .sort((a, b) => a.cost - b.cost)[0];
+    if (at && !who.pinnedBy)
+      return does(who, target, "strike", pathTo(near, at.tile) ?? [who.tile], {
+        odds: strikeOdds(who, target),
+        damage: damageRange(bladeOf(who.blade!).damage, target.armor),
+      });
+  }
+  const best = bestShot(state, who, against, { hides: 0.6, open: 4 });
+  return best
+    ? does(who, best.target, "shoot", best.path, {
+        odds: best.odds,
+        damage: fires(who, best.target),
+      })
+    : null;
+};
+
 /** Takes whatever is in the way to pieces along with whoever is behind it, and then has to
  * let the gun cool. */
 const heavy: Tactic = (state, who, against, closest) => {
@@ -82,7 +104,7 @@ export function nextBreach(state: Skirmish, who: Fighter, target: Fighter): Brea
   for (let i = 0; i < order.length; i++) {
     const how = order[(who.breaches + i) % order.length] as Breach;
     if (how === "eject" && !you.loaded[you.gun]) continue;
-    if (how === "lock" && state.chrome + state.special < 1) continue;
+    if (how === "lock" && state.special < 1 && !Object.values(state.chrome).some(Boolean)) continue;
     return how;
   }
   return "burn";
@@ -152,6 +174,7 @@ const flying = (f: Fighter) => f.role === "drone";
 export const TACTICS: Partial<Record<Fighter["role"], Tactic>> = {
   sniper,
   shield,
+  chromer,
   heavy,
   netrunner,
   medic,

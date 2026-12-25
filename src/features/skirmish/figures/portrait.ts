@@ -27,7 +27,10 @@ const FLOURISH: Record<CharacterId, Move> = {
 };
 const partsOf = (who: CharacterId, armed: boolean) => {
   const { colors, hat } = CAST[who].look;
-  const { body, head, held } = figureOf(who, armed ? kindOf(characterOf(who).guns[0]!) : null);
+  const { body, head, held } = figureOf(
+    CAST[who].look,
+    armed ? kindOf(characterOf(who).guns[0]!) : null,
+  );
   return [
     { part: body, colors },
     { part: head, colors: { ...colors, ...hat } },
@@ -39,7 +42,7 @@ const bodyOf = (who: CharacterId, armed: boolean, turned: number) => {
   const body = new Body(
     { x: 0, y: 0 },
     FACING + turned,
-    BUILT[figureOf(who, null).body]!,
+    BUILT[figureOf(look, null).body]!,
     manner,
     armed ? kindOf(characterOf(who).guns[0]!) : null,
     look.size,

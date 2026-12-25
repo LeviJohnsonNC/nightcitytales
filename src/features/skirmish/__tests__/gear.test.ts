@@ -17,7 +17,7 @@ import { anything } from "@/engine/skirmish/__tests__/fixtures";
 import { FIGURE_PARTS } from "@/features/play/people/figureParts";
 import { CUTS } from "../figures/gore";
 import { CAST, nameOf, wardrobeOf } from "../skirmishCast";
-import { gearOf } from "../skirmishGear";
+import { gearOf, kitOf } from "../skirmishGear";
 import { gearAction, wouldDo, type Pointing } from "../skirmishModel";
 import { FLOORS, PLACES, fightsAt, fightWords } from "../skirmishPlaces";
 import { ailing, intentOf, inWords, wordsFor } from "../skirmishWords";
@@ -42,13 +42,13 @@ describe("who the player can be", () => {
   });
   it("says what each button does, what it costs, and why it can't be pressed", () => {
     for (const who of CHARACTERS)
-      for (const id of ["chrome", "role"] as const) {
+      for (const id of kitOf(begin(who))) {
         const s = begin(who);
         const gear = gearOf(s, id);
         expect(gear.does, who).toBeTruthy();
         expect(gear.cost).toMatch(/free|action|turn/i);
         expect(!!gear.why, who).toBe(gear.can.length === 0);
-        const spent = gearOf({ ...s, chrome: 0, special: 0 }, id);
+        const spent = gearOf({ ...s, chrome: {}, special: 0 }, id);
         expect(spent.why, who).toBeTruthy();
       }
   });
@@ -57,7 +57,7 @@ describe("who the player can be", () => {
       const rng = seededRng(4);
       let s = begin(who, 4);
       for (let i = 0; i < 25 && !s.outcome; i++) {
-        for (const id of ["chrome", "role"] as const) {
+        for (const id of kitOf(s)) {
           const gear = gearOf(s, id);
           for (const person of [null, ...standing(s, "them").map((f) => f.id)])
             for (const how of [null, ...gear.ways]) {

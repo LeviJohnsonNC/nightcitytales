@@ -4,6 +4,7 @@ import {
   BriefcaseMedical,
   Cpu,
   Crosshair,
+  DoorOpen,
   Drill,
   Footprints,
   HeartPulse,
@@ -41,12 +42,20 @@ export const INTENT_ICON = {
   breach: Cpu,
   raise: HeartPulse,
   mend: BriefcaseMedical,
+  flee: DoorOpen,
 } satisfies Record<Plan["kind"], unknown>;
 /** What nobody would guess from a picture of it. */
-const SAID: ReadonlySet<Plan["kind"]> = new Set(["mark", "cool", "breach", "raise", "mend"]);
+const SAID: ReadonlySet<Plan["kind"]> = new Set([
+  "mark",
+  "cool",
+  "breach",
+  "raise",
+  "mend",
+  "flee",
+]);
 
 export function Plates({ game }: { game: Controller }) {
-  const { director, told, look, targets, at, busy, aimAt, shoot, using, go, point } = game;
+  const { director, told, look, targets, at, busy, engage, shoot, using, go, point } = game;
   const plates = useRef(new Map<string, HTMLElement>());
   useLayoutEffect(() => {
     const place = () => {
@@ -83,7 +92,7 @@ export function Plates({ game }: { game: Controller }) {
       )}
       {told.order.map((id) => {
         const foe = told.fighters[id]!;
-        if (id === "you" || foe.down || foe.hp <= 0) return null;
+        if (id === "you" || foe.down || foe.hp <= 0 || foe.side === "nobody") return null;
         if (foe.side === "you")
           return (
             <div key={id} ref={hold(id)} className="sk-plate sk-you" aria-hidden>
@@ -111,7 +120,7 @@ export function Plates({ game }: { game: Controller }) {
             disabled={busy}
             aria-label={`${nameOf(foe)}, ${foe.hp} of ${foe.hpMax} Hit Points${plan ? `. ${intentOf(plan, told)}${plan.odds ? ` ${plan.odds.tenths * 10} percent` : ""}` : ""}. Aim at them.`}
             onClick={() =>
-              using ? (aimed ? go() : point({ person: id })) : aimed ? shoot(id) : aimAt(id)
+              using ? (aimed ? go() : point({ person: id })) : aimed ? shoot(id) : engage(id)
             }
           >
             <span className="sk-name">{nameOf(foe)}</span>
@@ -124,7 +133,12 @@ export function Plates({ game }: { game: Controller }) {
               <span
                 className="sk-intent"
                 data-open={open || undefined}
-                data-off={plan.kind === "reel" || plan.targetId !== "you" || undefined}
+                data-off={
+                  plan.kind === "reel" ||
+                  plan.kind === "flee" ||
+                  plan.targetId !== "you" ||
+                  undefined
+                }
                 data-worst={plan.kind === "snipe" || undefined}
               >
                 <Icon aria-hidden />

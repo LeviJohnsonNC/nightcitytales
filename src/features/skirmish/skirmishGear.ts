@@ -1,7 +1,7 @@
 /** What each gun, each piece of chrome and each Role's own move is in words, and what it
  * needs pointing at. What any of it does is the engine's; nothing here is a rule. */
 import {
-  characterOf,
+  bladeOf,
   chromeOf,
   gunOf,
   refusal,
@@ -10,6 +10,7 @@ import {
   SKIRMISH,
   standing,
   youIn,
+  type Blade,
   type CharacterId,
   type ChromeId,
   type GunId,
@@ -60,6 +61,12 @@ export const GUN: Partial<Record<GunId, string>> = {
   smg: "Sprays. Best across a table.",
   sniper_rifle: "Stand still and nobody is far enough away.",
 };
+/** Everything of theirs there is a button for, in the order the buttons come. */
+export const kitOf = (state: Skirmish): GearId[] => [
+  ...(youIn(state).blade ? (["strike"] as const) : []),
+  ...state.fitted,
+  "role",
+];
 /** What a wound that stays does, once there is a ripperdoc bill for it. */
 export const INJURY: Record<Injury, { name: string; does: string }> = {
   arm: { name: "Ruined arm", does: "Anything bigger than a pistol shakes in it." },
@@ -67,7 +74,8 @@ export const INJURY: Record<Injury, { name: string; does: string }> = {
   eye: { name: "Lost eye", does: "Far away is a guess." },
 };
 
-export type GearId = "chrome" | "role";
+/** A piece of chrome, the Role's own move, or whatever they hit people with. */
+export type GearId = ChromeId | "role" | "strike";
 /** What it has to be pointed at before it does anything. */
 type Needs = "nothing" | "person" | "square";
 type Words = {
@@ -183,7 +191,8 @@ export type Gear = Words & {
   id: GearId;
   /** Its proper name. */
   name: string;
-  left: number;
+  /** Uses, for what runs out. */
+  left: number | null;
   cost: string;
   /** Everything it could be used for now. */
   can: GearAction[];
@@ -191,7 +200,10 @@ export type Gear = Words & {
   why: string | null;
   ways: RoleWay[];
 };
-export type GearAction = Extract<SkirmishAction, { kind: GearId }>;
+export type GearAction = Extract<SkirmishAction, { kind: "chrome" | "role" | "strike" }>;
+export type GearKind = GearAction["kind"];
+export const kindOfGear = (id: GearId): GearKind =>
+  id === "role" || id === "strike" ? id : "chrome";
 const WAYS_OF: Partial<Record<CharacterId, RoleWay[]>> = {
   netrunner: ["jam", "blind", "turn"],
   medtech: ["patch", "dose"],
@@ -199,33 +211,56 @@ const WAYS_OF: Partial<Record<CharacterId, RoleWay[]>> = {
 export const usesOf = (how: RoleWay) =>
   how === "jam" || how === "blind" || how === "turn" ? R.netrunner[how].uses : 1;
 
-/** The chrome or the Role move of whoever the player is, and where it can go from here. */
+/** What going for somebody by hand is called, by what it is done with. */
+const BY_HAND: Record<Blade["kind"], { label: string; verb: string }> = {
+  fists: { label: "Hit", verb: "Hit them" },
+  club: { label: "Hit", verb: "Hit them" },
+  knife: { label: "Stab", verb: "Stab them" },
+  sword: { label: "Cut", verb: "Cut them" },
+  claws: { label: "Cut", verb: "Cut them" },
+};
+const strikeWords = (state: Skirmish): Words => {
+  const blade = bladeOf(youIn(state).blade ?? "fists");
+  return {
+    ...BY_HAND[blade.kind],
+    needs: "person",
+    does: `Go for somebody within ${SKIRMISH.strike.squares} squares. ${blade.spares ? "It puts them out, and leaves them breathing." : "Whoever that finishes does not get up."}`,
+  };
+};
+/** Everything they have besides a gun, and where it can go from here. */
 export function gearOf(state: Skirmish, id: GearId): Gear {
-  const { chrome } = characterOf(state.who);
-  const words = id === "chrome" ? CHROME[chrome] : ROLE_MOVE[state.who];
+  const words =
+    id === "role" ? ROLE_MOVE[state.who] : id === "strike" ? strikeWords(state) : CHROME[id];
+  const kind = kindOfGear(id);
+  const base = { kind, ...(kind === "chrome" && { piece: id as ChromeId }) } as GearAction;
   const ways = id === "role" ? (WAYS_OF[state.who] ?? []) : [];
   const foes = standing(state, "them");
   const all: GearAction[] =
     words.needs === "nothing"
-      ? [{ kind: id }]
+      ? [base]
       : words.needs === "square"
-        ? tilesFor(state.arena).map((at) => ({ kind: id, at }))
+        ? tilesFor(state.arena).map((at) => ({ ...base, at }) as GearAction)
         : ways.length
           ? ways.flatMap((how): GearAction[] =>
               how === "patch"
                 ? [{ kind: "role", how }]
                 : foes.map((f) => ({ kind: "role", how, targetId: f.id })),
             )
-          : foes.map((f) => ({ kind: id, targetId: f.id }));
+          : foes.map((f) => ({ ...base, targetId: f.id }));
   const can = all.filter((a) => !refusal(state, a));
-  const free = id === "chrome" && chromeOf(chrome).cost === 0;
+  const free = kind === "chrome" && chromeOf(id as ChromeId).cost === 0;
   return {
     ...words,
     id,
     ways,
     can,
-    name: id === "chrome" ? chromeOf(chrome).name : roleMoveOf(state.who).name,
-    left: id === "chrome" ? state.chrome : state.special,
+    name:
+      id === "role"
+        ? roleMoveOf(state.who).name
+        : id === "strike"
+          ? bladeOf(youIn(state).blade ?? "fists").name
+          : chromeOf(id).name,
+    left: id === "role" ? state.special : id === "strike" ? null : (state.chrome[id] ?? 0),
     cost: free
       ? "Free"
       : id === "role" && roleCostOf(state.who) > 1
@@ -239,9 +274,11 @@ export function gearOf(state: Skirmish, id: GearId): Gear {
 function nearest(state: Skirmish, all: GearAction[]): GearAction {
   const { tile } = youIn(state);
   const far = (a: GearAction) => {
-    const at = a.targetId ? state.fighters[a.targetId]!.tile : a.at;
+    const at = a.targetId ? state.fighters[a.targetId]!.tile : "at" in a ? a.at : undefined;
     return at ? Math.hypot(at.col - tile.col, at.row - tile.row) || 99 : 0;
   };
   return [...all].sort((a, b) => far(a) - far(b))[0]!;
 }
-export const gearRadius = (state: Skirmish) => (state.who === "fixer" ? R.fixer.radius : null);
+/** How far round where it lands it reaches, for the one thing of theirs that goes off. */
+export const gearRadius = (state: Skirmish, gear: Pick<Gear, "id">) =>
+  gear.id === "role" && state.who === "fixer" ? R.fixer.radius : null;

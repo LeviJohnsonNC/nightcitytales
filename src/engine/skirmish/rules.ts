@@ -26,11 +26,13 @@ export type Gun = {
 };
 export type Blade = {
   name: string;
-  kind: "sword" | "knife" | "club" | "claws";
+  kind: "sword" | "knife" | "club" | "claws" | "fists";
   damage: readonly [number, number];
   tenths: number;
   /** Squares it puts whoever it lands on back. */
   shoves?: number;
+  /** It puts people on the floor and leaves them breathing. */
+  spares?: boolean;
 };
 export type FoeRole = keyof typeof data.foes;
 export type FriendRole = keyof typeof data.friends;
@@ -45,6 +47,10 @@ export type FoeSpec = {
   wants?: readonly [number, number];
   /** Nothing in it to inject, to pay, or to aim at by the head. It flies, too. */
   machine?: boolean;
+  /** Fights the way one of the others does. */
+  like?: FoeRole;
+  /** The share of their Hit Points they run under. Somebody without one never does. */
+  nerve?: number;
 };
 /** One of the people there are to fight, or to fight beside. */
 export type PersonId = Exclude<keyof typeof data.people, "note">;
@@ -79,6 +85,11 @@ export const wayOf = (way: Way) => data.ways[way];
 export const bladeOf = (id: BladeId) => data.blades[id] as unknown as Blade;
 export const specOf = (role: FoeRole | FriendRole) =>
   ({ ...data.foes, ...data.friends })[role] as unknown as FoeSpec;
+/** How somebody goes about it: their own way, or the way one of the others does. */
+export const mannerOf = (role: FoeRole | FriendRole) => specOf(role).like ?? role;
+/** What one of the printed opponents fights as. */
+export const roleOfThreat = (key: string): FoeRole =>
+  ((data.threats as Record<string, string>)[key] as FoeRole | undefined) ?? "tough";
 /** What one of them does. */
 export const roleOf = (id: PersonId) => data.people[id] as FoeRole | FriendRole;
 export const setupOf = (id: SetupId) => data.setups[id] as unknown as Setup;

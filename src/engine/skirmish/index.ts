@@ -7,5 +7,7 @@ export * from "./turn";
 export * from "./kit";
 export * from "./fight";
 export * from "./floors";
+export * from "./nerve";
+export * from "./exits";
 export * from "./tactics";
 export * from "./who";

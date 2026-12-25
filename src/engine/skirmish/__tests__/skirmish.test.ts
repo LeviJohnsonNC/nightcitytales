@@ -358,7 +358,7 @@ describe("the rest of it", () => {
 
 describe("whole fights", () => {
   it("end, stay on the floor, and never leave anybody at less than nothing", () => {
-    const ended = { won: 0, lost: 0 };
+    const ended = { won: 0, lost: 0, left: 0 };
     for (const setup of SETUPS)
       for (let seed = 1; seed <= 15; seed++) {
         const { s, states } = whole(setup, seed);

@@ -53,7 +53,7 @@ describe("who the player can be", () => {
     for (const who of CHARACTERS) {
       const s = begin(who);
       expect(youIn(s).guns, who).toHaveLength(2);
-      expect(s.chrome, who).toBe(SKIRMISH.chrome[characterOf(who).chrome].uses);
+      expect(s.chrome, who).toEqual({ [s.fitted[0]!]: SKIRMISH.chrome[s.fitted[0]!].uses });
       expect(s.special, who).toBe(roleMoveOf(who).uses);
     }
   });
@@ -308,7 +308,7 @@ describe("anybody, doing anything", () => {
             up.some((f) => f.hp <= 0) && "somebody standing with nothing left",
             up.some((f) => !flies(f) && blocked.has(tileKey(f.tile))) &&
               "somebody in the furniture",
-            Math.min(state.actions, state.special, state.chrome) < 0 && "more than there was",
+            Math.min(state.actions, state.special, ...Object.values(state.chrome)) < 0 && "more than there was",
           ].filter(Boolean);
           expect(wrong, action.kind).toEqual([]);
           s = state;

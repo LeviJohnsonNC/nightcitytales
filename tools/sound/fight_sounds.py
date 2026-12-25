@@ -403,6 +403,9 @@ SOUNDS = {
     "vent": (1, -19, lambda _: mix((shape(hiss(0.9, 1500, 9500), rise=0.02, fall=0.26, hold=0.16), 1, 0), (servo(520, 70, 0.7), 0.5, 0), (shape(hiss(0.3, 200, 1100), fall=0.1, hold=0.02), 0.5, 0))),
     "bash": (1, -9, lambda _: mix((one(brk + "metal_hit_02.ogg", 0.55), 1, 0), (punch(9, 0.6), 1, 0), (tone(96, 36, 0.4, 0.12), 1, 0), (shape(band(pitch(load("ding/ding.1.ogg"), 0.55), 200)[: int(0.9 * SR)], fall=0.3, hold=0.03), 0.4, 0.01))),
     "breach": (1, -15, lambda _: mix((pitch(one("scifi/terminal_06.ogg", 0.8, 200, long=0.9), 1.4, 0.6), 0.8, 0), (shape(band(np.sign(tone(1900, 160, 0.7, 9, 0.8)), 250, 3600), rise=0.02, fall=0.1), 0.34, 0.1), (zap(0), 0.5, 0.36), (tone(64, 44, 0.9, 0.3), 0.9, 0.1))),
+    "punch": (3, -12, lambda i: mix((punch((6, 18, 33)[i], 0.92), 1, 0), (tone(130, 48, 0.16, 0.04), 0.6, 0), (wet((1, 3, 0)[i], 1.3, 0.16), 0.22, 0.01))),
+    "club": (2, -11, lambda i: mix((punch((9, 22)[i], 0.75), 1, 0), (one(brk + f"wood_breaking_0{i + 1}.ogg", 1.25, 300, 5000, long=0.2), 0.45, 0), (tone(105, 40, 0.28, 0.07), 0.8, 0))),
+    "scream": (2, -17, lambda i: mix((voice("dl/female.ogg", *((4.97, 6.1), (11.7, 12.56))[i], 1.16), 1, 0), (voice("dl/female.ogg", 2.09, 2.68, 0.88), 0.55, 0.12), (voice(f"hit5/ogg/hit{(2, 5)[i]}.ogg", 0, 0.45, 1.1), 0.5, 0.26))),
     "revive": (1, -14, lambda _: mix((servo(300, 1900, 0.42), 0.4, 0), *((part, loud, at) for at in (0.24, 0.7) for part, loud in ((zap(1), 0.6), (tone(120, 40, 0.3, 0.09), 1), (punch(26, 0.7), 0.5))))),
     "rotors": (1, -20, rotors),
 }  # fmt: skip

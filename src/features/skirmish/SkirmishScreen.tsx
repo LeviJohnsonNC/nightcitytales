@@ -5,20 +5,22 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { Link } from "@tanstack/react-router";
 import { Volume2, VolumeX } from "lucide-react";
-import type { Point } from "@/engine";
+import { seededRng, type Point } from "@/engine";
 import {
   CHARACTERS,
   gunIn,
   setupOf,
   SETUPS,
+  startSkirmish,
   youIn,
   type CharacterId,
   type SetupId,
 } from "@/engine/skirmish";
 import { CourtyardLayer } from "@/features/play/courtyard/CourtyardLayer";
 import { holdMusic, releaseMusic } from "@/features/music/musicDirector";
-import { gearAction, roomOf, sameTile, wouldDo } from "./skirmishModel";
-import { SkirmishHud, TargetCard } from "./SkirmishHud";
+import { kitOf } from "./skirmishGear";
+import { gearAction, nearlyGone, roomOf, sameTile, wouldDo } from "./skirmishModel";
+import { keyOf, SkirmishHud, TargetCard } from "./SkirmishHud";
 import { Mark } from "./SkirmishMark";
 import { DieChip, Plates } from "./SkirmishPlates";
 import { Brief, Report } from "./SkirmishMemo";
@@ -151,7 +153,17 @@ function Fight({
   onAgain: (setup: SetupId) => void;
   onFile: () => void;
 }) {
-  const game = useSkirmish({ setup, seed, who }, sound);
+  const opening = () => {
+    const rng = seededRng(seed);
+    return { state: startSkirmish(setup, rng, who), rng };
+  };
+  const game = useSkirmish(opening, sound);
+  const cast = useRef(who);
+  useEffect(() => {
+    if (cast.current === who) return;
+    cast.current = who;
+    game.recast(opening());
+  });
   const { director, state, told, busy, layer } = game;
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -230,7 +242,7 @@ function Fight({
 /** Whose turn it is, and what is about to come through the door. */
 function Banner({ game: { told, busy, director, no } }: { game: Controller }) {
   const theirs = busy && director.theirs;
-  const second = setupOf(told.setup).second;
+  const second = told.setup && setupOf(told.setup).second;
   const coming =
     second && told.round >= second.warned && !told.order.some((id) => id.startsWith("late_"))
       ? Math.max(1, second.round - told.round)
@@ -317,8 +329,8 @@ function Board({
   live: boolean;
   children: React.ReactNode;
 }) {
-  const { director, busy, at, look, act, point, aimAt, setMode, state, refuse, using, go, shoot } =
-    game;
+  const { director, busy, at, look, act, point, engage, setMode, state, refuse } = game;
+  const { using, go, shoot } = game;
   const placing = at.mode === "throw" || using?.needs === "square";
   const board = useRef<HTMLDivElement>(null);
   const press = useRef<{ id: number; from: Point; last: Point; moved: boolean } | null>(null);
@@ -355,7 +367,7 @@ function Board({
       const end = { kind: "takedown", targetId: person } as const;
       if (!touch && !refuse(end)) return void act(end);
       if (at.mode === "aim" && at.person === person) return shoot(person);
-      return aimAt(person);
+      return engage(person);
     }
     if (at.mode === "aim") return setMode("move");
     const tile = director.tileAt(p);
@@ -488,23 +500,23 @@ function useKeys(game: Controller, live: boolean) {
         const placing = at.mode === "throw" || using?.needs === "square";
         return point({ mode: placing ? at.mode : "move", tile, person: null });
       }
-      const near = latest.current.targets.find(
-        ({ foe }) => !latest.current.refuse({ kind: "takedown", targetId: foe.id }),
-      );
+      const near = nearlyGone(state);
       const does: Record<string, () => void> = {
-        "1": () => nextTarget(1),
+        "1": () => (gunIn(youIn(state)) ? nextTarget(1) : void act({ kind: "swap" })),
         q: () => nextTarget(-1),
         e: () => nextTarget(1),
         "2": () => void act({ kind: "watch" }),
         "3": () => void act({ kind: "hunker" }),
         "4": () => void act({ kind: "reload" }),
-        "5": () => (at.mode === "throw" ? setMode("move") : setMode("throw")),
-        "6": () => pick("chrome"),
-        "7": () => pick("role"),
+        "5": () => state.grenades > 0 && setMode(at.mode === "throw" ? "move" : "throw"),
+        ...Object.fromEntries(
+          kitOf(state).map((id) => [keyOf(id, state.fitted), () => pick(id)] as const),
+        ),
+        l: () => state.exit?.yours && void act({ kind: "leave" }),
         w: () => nextWay(1),
         s: () => nextWay(-1),
         x: () => void act({ kind: "swap" }),
-        f: () => near && void act({ kind: "takedown", targetId: near.foe.id }),
+        f: () => near && void act({ kind: "takedown", targetId: near.id }),
         escape: () => aimAt(null),
         backspace: () => void act({ kind: "end" }),
         enter: () => {

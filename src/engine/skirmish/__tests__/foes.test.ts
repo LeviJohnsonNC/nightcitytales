@@ -242,7 +242,7 @@ describe("the netrunner", () => {
     const s = hidden();
     const you = youIn(s);
     expect(plans(but(s, "you", { loaded: you.loaded.map(() => 0) }))[0]!.how).toBe("burn");
-    expect(plans({ ...hidden({ breaches: 2 }), chrome: 0, special: 0 })[0]!.how).toBe("burn");
+    expect(plans({ ...hidden({ breaches: 2 }), chrome: {}, special: 0 })[0]!.how).toBe("burn");
   });
 });
 

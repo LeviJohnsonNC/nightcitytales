@@ -1,8 +1,11 @@
 /** Brackets round whoever the pointer is on, and what clicking on them would do. */
 import { useLayoutEffect, useRef } from "react";
-import { Ban, Crosshair, Skull } from "lucide-react";
+import { Ban, Crosshair, Skull, Swords } from "lucide-react";
 import { nameOf } from "./skirmishCast";
 import type { Controller } from "./useSkirmish";
+
+const ICON = { finish: Skull, shoot: Crosshair, strike: Swords } as const;
+const LABEL = { finish: "Finish", shoot: "Shoot", strike: "Go for them" } as const;
 
 export function Mark({ game: { director, look, busy, state, at } }: { game: Controller }) {
   const node = useRef<HTMLDivElement>(null);
@@ -24,7 +27,7 @@ export function Mark({ game: { director, look, busy, state, at } }: { game: Cont
   }, [director, id]);
   if (!over) return null;
   const { does, odds, damage, why } = over;
-  const Icon = does === "finish" ? Skull : does === "shoot" ? Crosshair : Ban;
+  const Icon = (does && ICON[does]) ?? Ban;
   return (
     <div ref={node} key={over.id} className="sk-mark" data-does={does ?? "nothing"} aria-hidden>
       <i />
@@ -35,15 +38,17 @@ export function Mark({ game: { director, look, busy, state, at } }: { game: Cont
         <div className="sk-offer">
           <strong>
             <Icon />
-            {does === "finish" ? "Finish" : does === "shoot" ? "Shoot" : "No shot"}
-            {does === "shoot" && odds && <b>{odds.tenths * 10}%</b>}
+            {does ? LABEL[does] : "No shot"}
+            {does && does !== "finish" && odds && <b>{odds.tenths * 10}%</b>}
           </strong>
           <span>
             {does === "finish"
               ? `Ends it for ${nameOf(state.fighters[over.id]!)}`
-              : does === "shoot"
-                ? `${damage[0]}–${damage[1]} damage${odds?.shield === "none" ? ", in the open" : odds?.shield === "full" ? ", behind full cover" : ", behind half cover"}`
-                : why}
+              : does === "strike"
+                ? `${damage[0]}–${damage[1]} damage, by hand`
+                : does === "shoot"
+                  ? `${damage[0]}–${damage[1]} damage${odds?.shield === "none" ? ", in the open" : odds?.shield === "full" ? ", behind full cover" : ", behind half cover"}`
+                  : why}
           </span>
         </div>
       )}
