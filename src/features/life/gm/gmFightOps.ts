@@ -41,10 +41,12 @@ import {
   lifeFightSettledEventData,
   readBattlefieldRecap,
   readGmNotes,
+  readAttackEventData,
   readLifeFightSettled,
 } from "@/engine/ledger";
 import { enterSceneCombat, stageScene } from "@/features/scenes/sceneOps";
 import { GRUDGE_DUE_DAYS } from "@/features/campaign/aftermath";
+import { injuryLine, type LastingInjury } from "@/features/campaign/injury";
 import { acquaintanceOf, keyOf } from "@/features/campaign/people";
 import { notePlaceVisit } from "@/features/campaign/placeState";
 import { addToTally } from "@/features/campaign/tally";
@@ -188,8 +190,10 @@ export function fightReport(input: {
   outside?: boolean;
   /** Who has been called, if anybody has. */
   police?: string;
+  /** What it did to the player that a night’s sleep will not put right. */
+  injury?: LastingInjury | null;
 }): string {
-  const { fight, result, hp, loss, wokeAt, police, outside } = input;
+  const { fight, result, hp, loss, wokeAt, police, outside, injury } = input;
   const { ending, dead, down, ran, standing, beside, broken } = result;
   const fought = new Set([...fight.fight.against, ...beside].map((p) => p.id));
   const hurt = [...dead, ...down].filter((p) => !fought.has(p.id));
@@ -218,10 +222,18 @@ export function fightReport(input: {
     loss &&
       `It is ${loss.hours === 1 ? "an hour" : `${loss.hours} hours`} later. They are at ${wokeAt} now.`,
     `They have ${hp.now} of ${hp.max} HP.`,
+    injury && `It left them with ${injuryLine(injury)}.`,
   ]
     .filter(Boolean)
     .join(" ");
 }
+
+/** Whether something in these rows did the player harm that stays. */
+const hurtIn = (events: readonly Row[]) =>
+  events.some((e) => {
+    const hit = e.type === "attack" ? readAttackEventData(e.data) : null;
+    return !!hit?.playerTarget && hit.criticalInjury;
+  });
 
 /** What a fight does to people and to the job on the table, which are both facts: asked
  * for twice, they come out the same. */
@@ -303,6 +315,7 @@ async function settle(
       wokeAt: describePosition(wokeAt),
       outside,
       police: after.police,
+      injury: hurtIn(bundle.events.slice(Math.max(0, from))) ? bundle.injury : null,
     }),
     ...(onJob ? [onJob] : []),
   ].join(" ");

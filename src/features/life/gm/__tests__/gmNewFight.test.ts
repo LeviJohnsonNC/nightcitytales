@@ -11,6 +11,7 @@ import { readAttackEventData, readDeathSaveEventData } from "@/engine/ledger";
 import {
   act,
   exitsOf,
+  SKIRMISH,
   type Skirmish,
   type SkirmishAction,
   type SkirmishEvent,
@@ -78,7 +79,7 @@ vi.mock("@/features/campaign/worldTick", async (original) => ({
 const { liveTurn, loadLife } = await import("../../lifeOps");
 const { settleLifeFight, startLifeFight } = await import("../gmFightOps");
 const { loadLiveEncounter } = await import("@/features/campaign/encounterState");
-const { readInjury, setInjury } = await import("@/features/campaign/injury");
+const { mendInjury, readInjury } = await import("@/features/campaign/injury");
 const { FightKeeper } = await import("@/features/skirmish/fightOps");
 const { resume, savedFight } = await import("@/features/skirmish/fightState");
 
@@ -180,9 +181,21 @@ async function put(fight: Fight, over: (s: Skirmish) => void, events: SkirmishEv
   fight.state = but(fight.state, over);
   await fight.keeper.keep({ state: fight.state, events });
 }
+/** Two of them get to the player, and the second is the one that ruins something. */
+const hurtBy = ({ fighters }: Skirmish): SkirmishEvent[] => {
+  const by = Object.values(fighters).filter((f) => f.side === "them");
+  const impact = { roll: 10, need: 4, grade: "critical", damage: 9, soaked: 2 };
+  const [first, second] = [30, 21].map((hp, i) => ({
+    ...{ type: "strike", id: by[i]!.id, targetId: "you", blade: "fists", tenths: 7 },
+    impact: { ...impact, hp },
+  }));
+  return [first, second, { type: "injury", id: "you", part: "arm" }] as SkirmishEvent[];
+};
 const since = (type: string) => db.events.filter((e) => e.type === type);
 const attacks = () => since("attack").map((e) => readAttackEventData(e.data));
 
+// Whole fights, with the whole campaign round them.
+vi.setConfig({ testTimeout: 30_000 });
 beforeEach(() => {
   const dice = seededRng(2045);
   vi.spyOn(Math, "random").mockImplementation(dice);
@@ -246,7 +259,7 @@ describe("one of the new fights", () => {
         if (i % 4 === 3) fight = again;
       }
     }
-  }, 30_000);
+  });
 
   it("takes the rounds and the grenades out of what they own, once, when it is over", async () => {
     const fight = await begin();
@@ -366,14 +379,25 @@ describe("one of the new fights", () => {
 
   it("remembers an injury until it is seen to, and takes it into the next one", async () => {
     const fight = await begin();
-    await put(fight, (s) => {
-      s.injury = "arm";
-      s.outcome = "won";
-      for (const f of Object.values(s.fighters)) if (f.side === "them") f.down = true;
-    });
+    const { arm } = SKIRMISH.injury;
+    await put(
+      fight,
+      (s) => {
+        s.injury = "arm";
+        s.outcome = "won";
+        for (const f of Object.values(s.fighters)) if (f.side === "them") f.down = true;
+      },
+      hurtBy(fight.state),
+    );
     expect(readInjury(db.flags)).toEqual({ part: "arm", day: 3 });
+    expect(attacks().map((a) => a!.criticalInjury)).toEqual([false, true]);
     turns = [said({ scene: "It hurts." })];
     await settleLifeFight(CAMPAIGN_ID);
+    // Told as it happens, and there to be seen from then on.
+    expect(String(packets.at(-1)!["happened"])).toContain(
+      `It left them with a ${arm.name.toLowerCase()}`,
+    );
+    expect((packets.at(-1)!["you"] as { hurt: string }).hurt).toContain(arm.name.toLowerCase());
     ground = { scene: null, fight: null };
     const next = await begin();
     expect(next.state.injury).toBe("arm");
@@ -384,8 +408,24 @@ describe("one of the new fights", () => {
     // The same one, on the day it happened.
     db.campaign.day = 9;
     expect(readInjury(db.flags)).toEqual({ part: "arm", day: 3 });
-    await setInjury(CAMPAIGN_ID, null);
+    turns = [said({ scene: "Quiet, after." })];
+    await settleLifeFight(CAMPAIGN_ID);
+    // An old one is not this fight's doing.
+    expect(String(packets.at(-1)!["happened"])).not.toContain("left them with");
+
+    const { mending } = SKIRMISH.injury;
+    const chair = { campaignId: CAMPAIGN_ID, practice: ["g6"] };
+    db.vitals.eurobucks = mending.cost - 1;
+    await expect(mendInjury(chair)).rejects.toThrow("on hand");
+    db.vitals.eurobucks = mending.cost + 20;
+    await expect(mendInjury({ ...chair, practice: ["l1"] })).rejects.toThrow("chair");
+    const before = db.campaign.minute!;
+    await mendInjury(chair);
     expect(readInjury(db.flags)).toBeNull();
+    expect(db.vitals.eurobucks).toBe(20);
+    expect((db.campaign.minute! - before + 1440) % 1440).toBe(mending.hours * 60);
+    await expect(mendInjury(chair)).rejects.toThrow("nothing left");
+    expect(db.vitals.eurobucks).toBe(20);
   });
 });
 

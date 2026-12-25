@@ -781,6 +781,9 @@
   font-size: 13px;
   color: var(--sk-soft);
 }
+.sk-hurt {
+  margin-left: 8px;
+}
 .sk-state em {
   font-style: normal;
   font-weight: 700;

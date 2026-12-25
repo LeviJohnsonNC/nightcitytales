@@ -94,8 +94,7 @@ export function ledgerOf(input: {
                 spBefore,
                 spAfter: me ? sp : 0,
                 ablated: me && through && spBefore > sp,
-                // The one thing that lasts, and it is told straight after what did it.
-                criticalInjury: me && events.slice(i).some((e) => e.type === "injury"),
+                criticalInjury: me && i === lasting,
                 armorLocation: "body" as const,
               },
             }
@@ -105,6 +104,15 @@ export function ledgerOf(input: {
     );
   };
   const gunName = (id: string, fallback: string) => (id === "you" && gun ? gun.name : fallback);
+
+  // The one thing that lasts is told after what did it, which is the last thing to land.
+  const ruined = events.findIndex((e) => e.type === "injury");
+  const lasting = events.reduce((last, e, i) => {
+    const landed =
+      (e.type === "shot" && e.impacts.some((x) => x.damage > 0)) ||
+      (e.type === "strike" && e.impact.damage > 0);
+    return landed && e.targetId === "you" && i < ruined ? i : last;
+  }, -1);
 
   events.forEach((e, i) => {
     switch (e.type) {

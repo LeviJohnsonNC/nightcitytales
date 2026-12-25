@@ -98,6 +98,7 @@ export function CharacterCard({
   humanity,
   luck,
   wound,
+  injury,
   cash,
 }: {
   name: string;
@@ -109,6 +110,8 @@ export function CharacterCard({
   humanity: { current: number; max: number };
   luck: { left: number; max: number };
   wound: string | null | undefined;
+  /** What a fight left them with until a ripperdoc sees to it. */
+  injury?: string | undefined;
   /** The job offer pairs cash with Luck; Humanity is in the expanded status. */
   cash?: string | undefined;
 }) {
@@ -173,6 +176,11 @@ export function CharacterCard({
               )}
             >
               {badge.label}
+            </span>
+          )}
+          {injury && (
+            <span className="mt-1.5 inline-block border border-destructive px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-destructive [&:nth-of-type(2)]:ml-1.5">
+              {injury}
             </span>
           )}
         </div>

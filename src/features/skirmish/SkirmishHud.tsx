@@ -137,7 +137,7 @@ export function SkirmishHud({ game, face }: { game: Controller; face?: ReactNode
           <p className="sk-state">
             {you.pinnedBy && <em>Pinned</em>}
             {how.join(" · ")}
-            {told.injury && <em>{INJURY[told.injury].name}</em>}
+            {told.injury && <em className="sk-hurt">{INJURY[told.injury].name}</em>}
           </p>
         </div>
       </div>

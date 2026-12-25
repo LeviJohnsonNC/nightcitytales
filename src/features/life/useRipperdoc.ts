@@ -10,6 +10,7 @@ import {
   planCyberwarePlacement,
 } from "@/engine";
 import { castMemberInRole } from "@/features/campaign/castSeeding";
+import { injuryName, MENDING, mendInjury, mendingRefusal } from "@/features/campaign/injury";
 import { standingAt } from "@/features/campaign/favours";
 import {
   commitRipperdocInstall,
@@ -139,14 +140,42 @@ export function useRipperdoc(bundle: LifeBundle, narrate: (facts: string) => Pro
   });
 
   const practice = practiceOf(bundle);
+  const mending = useMutation({
+    mutationFn: () => mendInjury({ campaignId: bundle.campaign.id, practice }),
+    onSuccess: async (mended) => {
+      setMessage(`${injuryName(mended)} put right.`);
+      await Promise.all(
+        ["life", "play", "campaign-phase"].map((key) =>
+          queryClient.invalidateQueries({ queryKey: [key, bundle.campaign.id] }),
+        ),
+      );
+      const { cost, hours } = MENDING;
+      await narrate(
+        `${ripperdoc?.name ?? "The ripperdoc"} has spent ${hours} hours on the player’s ${injuryName(mended).toLowerCase()} and put it right. It works again, and it cost ${cost}eb, already paid.`,
+      );
+    },
+    onError: (error: Error) => {
+      setMessage(error.message);
+      void queryClient.invalidateQueries({ queryKey: ["life", bundle.campaign.id] });
+    },
+  });
   return {
+    /** What a fight left them with, and why nobody can see to it from here. */
+    injury: bundle.injury,
+    mendingRefusal: mendingRefusal({
+      phase: bundle.phase,
+      eurobucks: bundle.vitals.eurobucks,
+      practice,
+      standing: standingAt(bundle.campaign),
+    }),
+    mend: () => mending.mutate(),
     ripperdoc,
     /** The places they work out of, and whether the character is standing in one. */
     practice,
     atPractice: atPractice(practice, standingAt(bundle.campaign)),
     message,
     clearMessage: () => setMessage(null),
-    busy: mutation.isPending,
+    busy: mutation.isPending || mending.isPending,
     install: (itemId: string) => mutation.mutate(itemId),
   };
 }
