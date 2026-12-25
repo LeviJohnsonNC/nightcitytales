@@ -353,7 +353,9 @@ function InHand({ game: { told, busy, act } }: { game: Controller }) {
   if (!now) return null;
   const rounds = "magazine" in now ? now.magazine : 0;
   const loaded = you.loaded[you.gun] ?? 0;
-  const spare = told.spare && Math.floor(told.spare.rounds / (told.spare.per[you.gun] ?? 1));
+  // A charge and not a round: there is always more where that came from.
+  const per = told.spare?.per[you.gun] ?? 1;
+  const spare = told.spare && per ? Math.floor(told.spare.rounds / per) : null;
   const button = (
     <button
       type="button"
@@ -423,7 +425,12 @@ function Throwing({ game }: { game: Controller }) {
         <h2>{name}</h2>
         <p>{at.tile ? "It lands there" : "Pick where it lands"}</p>
       </div>
-      <div className="sk-ways" role="group" aria-label="Which grenade">
+      <div
+        className="sk-ways"
+        data-many={bagged(state.grenades).length > 4 || undefined}
+        role="group"
+        aria-label="Which grenade"
+      >
         {bagged(state.grenades).map(({ id, n }) => (
           <button
             key={id}

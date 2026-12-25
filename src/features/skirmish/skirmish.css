@@ -1103,6 +1103,9 @@ button.sk-tag::after {
   gap: 5px;
   max-width: 340px;
 }
+.sk-ways[data-many] {
+  max-width: 420px;
+}
 .sk-ways button {
   display: grid;
   gap: 3px;
@@ -1650,6 +1653,9 @@ button.sk-tag::after {
     flex: 1 1 0;
     min-width: 0;
     padding: 5px 7px;
+  }
+  .sk-ways[data-many] button {
+    min-width: 78px;
   }
   .sk-ways p {
     text-align: center;
