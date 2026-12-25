@@ -66,6 +66,7 @@ export type TileSource = { width: number; height: number } & CanvasImageSource;
 /** A material ready to paint with: a tile no larger than the density needs. */
 export type MaterialSet = Partial<Record<MaterialKey, TileSource>> & {
   totentanz?: HTMLImageElement;
+  continental?: HTMLImageElement;
 };
 
 /**
@@ -79,6 +80,7 @@ export function prepareMaterials(
   makeCanvas: () => HTMLCanvasElement = () => document.createElement("canvas"),
 ): MaterialSet {
   const set: MaterialSet = {};
+  if (images.continental) set.continental = images.continental;
   if (images.totentanz) set.totentanz = images.totentanz;
   for (const key of MATERIAL_KEYS) {
     const image = images[key];

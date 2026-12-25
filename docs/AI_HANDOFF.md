@@ -1,6 +1,14 @@
+# Continental Brands combat art · 25 December 2026 23:25 UTC
+
+- LeviJohnsonNC/nightcitytales · codex/continental-after-hours from main 15e38559. Totentanz #560 merged and tested well.
+- Local [Continental Brands](continental.md) checkpoint. Art in public, place looks and courtyard. Magpie in tools/art and skirmish.
+- Ten focused tests and typecheck passed. Seed 12 takeover and expiry seen, fallback and isolation passed.
+  Next inspect the final narrow view, finish full tests, lint and build, then open a PR.
+- Resume: "Read docs/AI_HANDOFF.md and finish the Continental Brands visual pass."
+
 # Totentanz combat art · 25 December 2026 22:53 UTC
 
-- LeviJohnsonNC/nightcitytales · codex/totentanz-lighting from main 0f6caac6 · [PR #560](https://github.com/LeviJohnsonNC/nightcitytales/pull/560) open.
+- LeviJohnsonNC/nightcitytales · codex/totentanz-lighting from main 0f6caac6 · [PR #560](https://github.com/LeviJohnsonNC/nightcitytales/pull/560) merged.
 - Pushed through 997d6a9f. [Lighting rack, playback and captures](totentanz.md) in courtyard, skirmish, place looks and public/images/combat/totentanz.
 - At 997d6a9f typecheck, build, lint (16 warnings) and 7,482 tests passed. Seed 12 desktop and narrow view inspected.
 - Seed 5 shock and missing-image fallback checked at 6297618c. Existing music 404 locally. Signed-in play and physical phone unverified.
@@ -109,14 +117,5 @@
 - Merged as #531: [everybody drawn as they were written](people.md), faces in the turn order,
   people beside what they were using, furnished rooms in the cut-down building, a closer picture
   outside. Prompt one-3.4.0. NOT checked with a live GM. Later: the player's own likeness.
-
-# Where a fight is, steps 1 to 3 of 5 · 22 December 2026
-
-- Merged: #527 [own look](place-looks.md) for the 44 bars, clubs and restaurants, #528 alleys and
-  streets, #529 everywhere else indoors, #530 [rooms the GM makes up](one-gm.md). The five
-  steps are ROADMAP "Now", item 7. Checked with scripted replies only.
-- Not yet seen: a live GM making a room up. The risk to watch is it going too far: rooms nobody
-  asked for, or grander than a flat ("THE CITY AROUND THEM" in `gm/prompt.ts`).
-- Waiting on: a bear painted for this angle (prompt in art-style.md).
 
 Earlier work is in the history of this file.

@@ -207,12 +207,14 @@ export class Effects {
       .setScale((x.x - o.x) * SQRT2, (x.y - o.y) * SQRT2)
       .setDepth(depth.floor - 1);
     // Not one of the stains: what a fight leaves is counted and cleared away, and this is not.
-    layGrime(
-      scene,
-      arena,
-      (p) => map.project(p),
-      (p) => board.light(p).low,
-    ).setDepth(depth.floor - 2);
+    // The tower starts its shift spotless. The fight leaves its own marks.
+    if (arena.key !== "skirmish:tower")
+      layGrime(
+        scene,
+        arena,
+        (p) => map.project(p),
+        (p) => board.light(p).low,
+      ).setDepth(depth.floor - 2);
     this.scraps = scene.add.graphics().setDepth(depth.floor - 0.5);
     this.over = scene.add.graphics().setDepth(depth.over);
     this.bright = scene.add

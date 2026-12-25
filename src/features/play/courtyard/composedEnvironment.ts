@@ -549,7 +549,8 @@ export function* createComposedEnvironment(
     night && look === PLACE_LOOKS["d4"]
       ? clubLighting(scene, arena, fixtures, project, metre)
       : undefined;
-  for (const light of spots ? [] : fixtures) {
+  // The corporate ceiling is above the cutaway. Keep its lighting on the room.
+  for (const light of spots || materials?.continental ? [] : fixtures) {
     yield;
     // A strip or a tube is the light the room already hangs; any other lamp is the place's.
     const own = look && !["strip", "tube"].includes(look.lamp) ? look : undefined;

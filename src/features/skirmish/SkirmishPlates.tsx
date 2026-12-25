@@ -87,6 +87,7 @@ export function Plates({ game }: { game: Controller }) {
         // the plate the same room even when two metres project to less.
         if (told.fighters[id]?.role !== "turret")
           over.y -= Math.max(0, 50 - 2.08 * director.camera.seen);
+        if (told.fighters[id]?.role === "drone") over.y -= told.fighters[id]?.turned ? 24 : 6;
         const p = id === "you" ? over : director.camera.inside(over, 44);
         const away = Math.hypot(p.x - over.x, p.y - over.y) > 30;
         anchors.push({ p, away, node });
@@ -121,6 +122,7 @@ export function Plates({ game }: { game: Controller }) {
         }
         put.push(anchor);
         node.toggleAttribute("data-away", away);
+        node.style.setProperty("--plate-x", Math.round(p.x) + "px");
         node.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px)`;
       }
     };
@@ -163,11 +165,12 @@ export function Plates({ game }: { game: Controller }) {
             type="button"
             className="sk-plate"
             data-id={id}
+            data-captured={(foe.turned && foe.role === "drone") || undefined}
             data-aimed={aimed || undefined}
             data-looked={at.person === id || undefined}
             data-dim={(aiming && !aimed) || undefined}
             disabled={busy}
-            aria-label={`${nameOf(foe)}, ${foe.hp} of ${foe.hpMax} Hit Points${plan ? `. ${intentOf(plan, told)}${plan.odds ? ` ${plan.odds.tenths * 10} percent` : ""}` : ""}. Aim at them.`}
+            aria-label={`${nameOf(foe)}, ${foe.turned ? "Yours for a turn. " : ""}${foe.hp} of ${foe.hpMax} Hit Points${plan ? `. ${intentOf(plan, told)}${plan.odds ? ` ${plan.odds.tenths * 10} percent` : ""}` : ""}. Aim at them.`}
             onClick={() =>
               using && using.needs !== "nothing"
                 ? aimed

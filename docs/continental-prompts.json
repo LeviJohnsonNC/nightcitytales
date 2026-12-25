@@ -1,0 +1,24 @@
+{
+  "tool": "Built-in OpenAI image generation",
+  "directory": "public/images/combat/continental/",
+  "assets": [
+    {
+      "file": "sunrise.webp",
+      "width": 1100,
+      "quality": 89,
+      "prompt": "Use case: product mockup. A flat landscape 2.5:1 backlit advertising poster image for the wall of an isometric cyberpunk video game, no surroundings. Full bleed edge to edge near white background. High-end luxury citrus drink commercial, striking Swiss art direction, fresh futuristic feel. Exactly one anonymous slender cylindrical bottle glowing with juicy tangerine orange liquid with condensation and a silver cap very large on the RIGHT half, perfect real orange with a green leaf and a juicy orange wedge beside it, on brilliant white reflective seamless surface. The left half features a very bold, wide ultra clean black modernist sans serif type logo, precisely two tight left-aligned lines \"CONTINENTAL\" and \"BRANDS\" in all caps, huge enough to read as a tiny game texture. Make the lettering fill the LEFT half. Absolutely no other words, marks, UI, label on bottle, symbols, footer or watermark. No frame. Soft cold white studio lighting with one beautiful amber reflection underneath the orange. Strictly straight-on orthographic graphic, no skew. No people. Commercial product photography quality."
+    },
+    {
+      "file": "windows.webp",
+      "width": 1728,
+      "quality": 88,
+      "prompt": "Use case: stylized-concept. Production game texture. Wide panoramic 3:1 ratio. The full image is a gorgeous luminous floor-to-ceiling office glass curtain wall, viewed perfectly flat orthographic straight-on at night. An uninterrupted regular series of 9 very tall dark steel thin vertical mullions, with narrow brushed aluminum sill. The windows fill the entire image. Through the glazing looking out across the street are very close layered futuristic high rise towers, inky midnight blue skyscrapers with rows of scattered cold white, pale cyan and icy mint office lights, a few tiny signal red aircraft blinkers, a little atmospheric fog, sky not visible. Faint tasteful diagonal reflections of overhead long pale mint fluorescent ceiling strips on the glass, very subtle. High-end believable dystopian corporate noir, painterly photographic detail, sharp graphic forms readable at small size. Predominantly rich navy dark glass punctuated by city lights. No room interior, no floor, no ceiling, no text or people, no signage. NO perspective, straight parallel edges, texture extends from edge to edge."
+    },
+    {
+      "file": "surfaces.webp",
+      "width": 1024,
+      "quality": 87,
+      "prompt": "Use case: stylized-concept. Production game material sheet for a luxury dystopian corporate office interior. SQUARE, four equal precise square quadrants in a tight 2x2 grid. Orthographic flat albedo textures, evenly exposed. No spacing, edges touching, borderless and full bleed with NO labels or text whatsoever. TOP LEFT: expensive polished pale ivory terrazzo with numerous tiny varied dark chips in warm white stone. TOP RIGHT: tightly woven charcoal office carpet with a very subtle commercial textile striated pattern, black graphite. BOTTOM LEFT: elegant pale silver brushed stainless steel with very fine horizontal grain, satin sheen, faint streaks, no bolts. BOTTOM RIGHT: the entire square filled with the very dark front face of a sci-fi black server cabinet, stacked black perforated steel server blades with many tiny mint green status lights in columns, meticulous high contrast, vent holes, brushed gunmetal handle highlights. Exactly four quadrants, straight-on macro photography, no bevels around squares, no perspective, no edges on the first three surfaces. The first three materials should tile seamlessly on all sides, very consistent colors. No light gradients on carpet or stone."
+    }
+  ]
+}
