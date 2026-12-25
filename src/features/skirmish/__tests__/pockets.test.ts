@@ -5,7 +5,7 @@ import { enlist, SKIRMISH, wardOf, type Skirmish } from "@/engine/skirmish";
 import { fightAt } from "@/engine/skirmish/__tests__/anywhere";
 import { seededRng } from "@/engine";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
-import { pocketsOf, resume, savedOf, usedUp, type SavedFight } from "../fightState";
+import { pocketsOf, resume, savedOf, thrown, usedUp, type SavedFight } from "../fightState";
 
 const STATS = ["int", "ref", "dex", "tech", "cool", "will", "luck", "move", "body", "emp"];
 type Row = { item_id: string } & Record<string, unknown>;
@@ -93,6 +93,12 @@ describe("what the player brings", () => {
     const strong = (fitted: string[]) => pockets([gun("light_melee")], fitted).sheet;
     expect(strong(["grafted_muscle_bone_lace"]).body).toBe(strong([]).body + 2);
     expect(strong(["wolvers"]).blades.map((b) => b.itemId)).toEqual(["light_melee"]);
+  });
+  it("says which grenades went, and nothing of the ones that did not", () => {
+    const { s, from } = fight([box("smoke_ammo", 3), box("flashbang_ammo"), box("emp_ammo", 2)]);
+    expect(thrown(from, s)).toEqual([]);
+    const after = { ...s, grenades: { smoke: 1, emp: 2 } };
+    expect(new Set(thrown(from, after))).toEqual(new Set(["Smoke ×2", "Flashbang"]));
   });
   it("knows every shield, blade and grenade it names", () => {
     const all = new Set(

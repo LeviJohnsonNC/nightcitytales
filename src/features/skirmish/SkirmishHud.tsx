@@ -161,7 +161,7 @@ export function SkirmishHud({ game, face }: { game: Controller; face?: ReactNode
       <div className="sk-me">
         <span className="sk-face">{face ?? <img src={faceOf(state.who)} alt="" />}</span>
         <div>
-          <p className="sk-hp">
+          <div className="sk-hp">
             <strong>{you.hp}</strong>
             <span>/ {you.hpMax} HP</span>
             {ward && (
@@ -190,7 +190,7 @@ export function SkirmishHud({ game, face }: { game: Controller; face?: ReactNode
                 </span>
               </Tip>
             )}
-          </p>
+          </div>
           <span
             className="sk-bar sk-bar-big"
             style={{ "--cells": you.hpMax / 5 } as React.CSSProperties}

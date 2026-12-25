@@ -25,6 +25,7 @@ import {
 import { centreOf, tileOf } from "@/engine/grid";
 import {
   bagged,
+  grenadeOf,
   enlist,
   exitsOf,
   SKIRMISH,
@@ -374,6 +375,12 @@ export const roundsIn = (from: Pockets, now: Pick<Skirmish, "fighters">, i: numb
     unload(before, now.fighters["you"]!.loaded[i]!, from.was[i]!, gun.per),
   );
 };
+/** The grenades that went, by name. */
+export const thrown = (from: Pick<Pockets, "grenades">, now: Pick<Skirmish, "grenades">) =>
+  bagged(bagOf(from.grenades)).flatMap(({ id, n }) => {
+    const gone = n - (now.grenades[id] ?? 0);
+    return gone > 0 ? [`${grenadeOf(id).name}${gone > 1 ? ` ×${gone}` : ""}`] : [];
+  });
 /** What there is less of, as what every row is left with. Only the rows that changed. */
 export function usedUp(from: Pockets, now: Skirmish) {
   const sum = (list: Stock[]) => list.reduce((n, s) => n + s.n, 0);

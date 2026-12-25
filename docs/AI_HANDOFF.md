@@ -6,6 +6,8 @@
   a stun gun that spares, a choice of blade, and implants that count in every fight and on the sheet.
   What costs more now does more in a fight: heavy armor, plating under a coat, a Pain Editor, EMP and
   Sleep. The owner wants somebody without gear to feel it. Nothing migrated, no paid call. Ammunition bought before this cannot be topped up.
+- Checked: the suite, types, lint, build, simulated fights with and without each thing, and two whole
+  fights on a local copy of the game with its real database functions and a scripted Game Master.
 - NOT checked: a live Game Master, the hosted site, a real graphics card or phone, whether it is fun.
 - Next: the owner plays it, then step 2, weapons and ammunition with character.
 - Fresh prompt: "Read docs/AI_HANDOFF.md and docs/skirmish.md. Fix what the owner found."
