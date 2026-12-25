@@ -444,7 +444,8 @@ who is dead.
   injury mended; a job fight won and paid for, and one lost and carried on from; a car set alight, the
   page refreshed while it burned, and the blast after. Then two fights with a shield,
   smoke, a sword, a stun gun, Skin Weave and a Pain Editor from the character's own kit, one won and one
-  lost, with a refresh halfway: what was used up came off the real rows.
+  lost, with a refresh halfway: what was used up came off the real rows. Then one with Luck on a shot, a
+  refresh, and somebody told to give up who would not: the Luck came off the character once.
 - Every aimed shot, piece of chrome and Role move by test, and whole fights by all ten doing anything
   at all, through the engine and through the director.
 - Each of the six enemies' moves by eye, frame by frame, in a local browser.

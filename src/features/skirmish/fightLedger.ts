@@ -392,7 +392,7 @@ export function ledgerOf(input: {
       case "talk":
         return push(
           MORALE_EVENT,
-          `You tell ${called(e.targetId)} to give up. ${e.won ? "They do." : "They will not."}`,
+          `${called(e.targetId)} is told to give up. ${e.won ? "They do." : "They will not."}`,
           { combatant: called(e.targetId), broke: e.won, gaveUp: e.won },
           { roll: e.roll, need: e.need },
         );
