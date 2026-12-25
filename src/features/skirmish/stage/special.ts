@@ -7,7 +7,7 @@ import { FLING, FLUNG, HURL, INJECT, JUMP, LEAP, LOB, OFFER } from "../figures/m
 import { CALL, PLACE, REACH, RELOAD, SHOUT, STAB, STUMBLE, THROW, WEAVE } from "../figures/moves";
 import { holdIt } from "../figures/moves";
 import { Standing } from "../figures/standing";
-import { CAST, heldBy, nameOf } from "../skirmishCast";
+import { heldBy, nameOf } from "../skirmishCast";
 import type { Director } from "./director";
 import { unit, type Spot } from "./effects";
 import { ease, type Beat } from "./script";
@@ -644,7 +644,7 @@ function* live(d: Director, id: string, after: Skirmish): Beat {
     kind: "drone" as const,
     at: from,
     heading: Math.atan2(to.y - from.y, to.x - from.x),
-    colors: CAST.media.look.colors,
+    colors: you.part.look.colors,
     alpha: 0,
     spin: 0,
     high: 1.3,
@@ -814,7 +814,7 @@ function* ride(d: Director, e: Of<"ride">, after: Skirmish): Beat {
     kind: "car" as const,
     at: { ...start },
     heading: Math.PI,
-    colors: CAST.nomad.look.colors,
+    colors: you.part.look.colors,
     alpha: 1,
     spin: 0,
     high: 0,

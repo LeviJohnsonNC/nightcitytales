@@ -266,9 +266,9 @@ export function refill(state: Skirmish): number {
   const gun = gunIn(you);
   if (!gun) return 0;
   const want = gunOf(gun).magazine - you.loaded[you.gun]!;
-  if (!state.spare) return want;
-  const { rounds, per } = state.spare;
-  return Math.min(want, Math.ceil(rounds / per[you.gun]! - 1e-6));
+  const per = state.spare?.per[you.gun];
+  // Nothing counts what some of them take.
+  return per ? Math.min(want, Math.max(0, Math.ceil(state.spare!.rounds / per - 1e-6))) : want;
 }
 /** Whatever is in the player's other hand, or on their back: the next one round. */
 export function nextGun(f: Fighter): number {

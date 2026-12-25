@@ -1,0 +1,64 @@
+/** Who everybody in a fight out of the game is drawn as: the clothes, faces and colors the
+ * drawn people of that same fight would have had (`play/people/appearance.ts`). */
+import { mannerOf, type Fighter, type FoeRole } from "@/engine/skirmish";
+import type { LiveEncounter } from "@/features/campaign/encounterState";
+import { appearances, type Appearance } from "@/features/play/people/appearance";
+import type { Manner } from "./figures/moves";
+import { CAST, partOf, type Casting, type Part } from "./skirmishCast";
+
+const DOES: Partial<Record<Fighter["role"], string>> = {
+  brawler: "Fists. Comes straight at you.",
+  knifer: "Something sharp. Comes straight at you.",
+  tough: "Handgun. Not paid enough to die here.",
+  ganger: "Submachine gun. Goes round your cover.",
+  scavver: "Shotgun. Wants to be close.",
+  chromer: "Handgun, and chrome for when you get close.",
+  guard: "Handgun. Keeps their distance.",
+  cop: "Handgun. Won't run.",
+  enforcer: "Rifle. Keeps your head down.",
+  pro: "A professional. Goes round your cover, and hits hard.",
+  shield: CAST.aegis.does,
+  sniper: "Sniper. First a red line, then the shot.",
+};
+const MANNERS: Partial<Record<ReturnType<typeof mannerOf>, Manner>> = {
+  rusher: "rusher",
+  flanker: "ghost",
+  gunner: "heavy",
+  sniper: "ghost",
+  shield: "shield",
+  guard: "suit",
+  cop: "heavy",
+  pro: "ghost",
+};
+
+const partFor = (name: string, look: Appearance): Pick<Part, "name" | "voice" | "look"> => ({
+  name,
+  look,
+  voice: look.build === "w" ? "high" : "low",
+});
+
+/** The looks are worked out once: nobody changes clothes halfway through. */
+export function lifeCast(
+  live: Pick<LiveEncounter, "id" | "state" | "data" | "sceneContext">,
+): Casting {
+  const looks = appearances(live);
+  return (f, who) => {
+    const actor = Object.values(live.state.combatants).find((c) =>
+      f.id === "you" ? c.isPlayer : c.id === f.id,
+    );
+    const look = actor && looks.get(actor.id);
+    // Whoever turned up during it: backup, or what a Tech set down.
+    if (!look) return partOf(f, who);
+    const part = partFor(actor.name, look);
+    if (f.id === "you") return { ...part, does: "", manner: CAST[who].manner };
+    const role = f.role as FoeRole;
+    if (f.role === "bystander")
+      return { ...part, does: "Nothing to do with this.", manner: "runner" };
+    return {
+      ...part,
+      does: actor.side === "friendly" ? "On your side." : (DOES[role] ?? ""),
+      manner: MANNERS[mannerOf(role)] ?? "runner",
+      ...(role === "shield" && { carries: "held-shield" as const }),
+    };
+  };
+}

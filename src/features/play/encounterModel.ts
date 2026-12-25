@@ -174,6 +174,9 @@ export type CombatantData = {
    * exactly as it did.
    */
   combatGoal?: CombatGoal;
+  /** The new fight, on the player's row: everything about it the old rows have no place for
+   * (`features/skirmish/fightState.ts`). Nothing here means a fight on the old rules. */
+  skirmish?: Json;
   /** Presentation receipt of an engine-confirmed exit, not another defeat rule. */
   exitReason?: "dead" | "withdrawn";
   /** Why an actor stopped fighting; absent on older saved encounters. */
@@ -311,6 +314,7 @@ export function combatantDataOf(row: EncounterCombatant): CombatantData {
       : {}),
     ...(!row.is_player && raw.evidenceSeen === true ? { evidenceSeen: true as const } : {}),
     ...(raw.manifestSeen === true ? { manifestSeen: true as const } : {}),
+    ...(row.is_player && raw.skirmish ? { skirmish: raw.skirmish } : {}),
     ...(row.is_player &&
     typeof raw.garageRepairRounds === "number" &&
     Number.isInteger(raw.garageRepairRounds) &&

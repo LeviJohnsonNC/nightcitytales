@@ -126,6 +126,7 @@ import {
   type FullCharacter,
   type Json,
 } from "@/lib/backend";
+import { openFight } from "@/features/skirmish/fightState";
 import { arriveBackup, type PendingBackup } from "./backupFlow";
 import { deathSaveOwed } from "./deathSavePrompt";
 import {
@@ -171,6 +172,8 @@ export async function beginEncounter(input: {
    * their own attacks AND on the ones they take.
    */
   roleEffects?: CombatantRoleEffects;
+  /** Fought the new way (`features/skirmish`): what the player's body brings to it. */
+  skirmish?: Pick<Parameters<typeof openFight>[0], "cyberware" | "injury">;
 }): Promise<{ live: LiveEncounter; lines: string[] }> {
   const data: Record<string, CombatantData> = {};
   const combatants: Combatant[] = [];
@@ -221,6 +224,22 @@ export async function beginEncounter(input: {
   }
 
   const state = rollInitiativeOrder(combatants);
+  if (input.skirmish)
+    data[player.combatant.id]!.skirmish = openFight({
+      ...input.skirmish,
+      character: input.character,
+      vitals: input.vitals,
+      inventory: input.inventory ?? [],
+      arena,
+      state,
+      data,
+      profiles: new Map(
+        input.scene
+          ? input.scene.actors.flatMap((a) => (a.profile ? [[a.id, a.profile] as const] : []))
+          : input.enemies.map((e) => [e.key, threatFor(e.profile)] as const),
+      ),
+      toKill: goal === "kill",
+    }) as unknown as Json;
   const live = await createLiveEncounter({
     campaignId: input.campaignId,
     characterId: input.characterId,
@@ -255,7 +274,10 @@ export async function beginEncounter(input: {
   //
   // Handing over HERE means a fight always arrives at the player's own Turn
   // with the initiative order already honoured, whoever rolled highest.
-  const opened = await runNpcTurns(input.campaignId, input.beatId, live, "current");
+  // The new fight has no initiative: whoever walked in goes first.
+  const opened = input.skirmish
+    ? { live, lines: [] as string[] }
+    : await runNpcTurns(input.campaignId, input.beatId, live, "current");
 
   // What the player has walked into, weighed against what one Edgerunner can
   // take, and said OUT LOUD.
@@ -307,7 +329,7 @@ export async function beginEncounter(input: {
   // board said it was their Turn and every action was refused, with no card and
   // no explanation. Seed a mortal character from /combat and it is the first
   // thing that happens.
-  await settleNpcTurns(input.campaignId, input.beatId, opened.live);
+  if (!input.skirmish) await settleNpcTurns(input.campaignId, input.beatId, opened.live);
 
   return opened;
 }

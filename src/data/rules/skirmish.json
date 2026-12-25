@@ -61,6 +61,7 @@
   "injury": {
     "note": "A critical worth this share of your Hit Points that leaves you standing leaves something behind, once a fight. After the book's Critical Injuries: Broken Arm, Broken Leg, Lost Eye.",
     "share": 0.24,
+    "mending": { "note": "What a ripperdoc asks to put it right, in eurobucks, and how long it takes, in hours.", "cost": 500, "hours": 4 },
     "arm": {
       "name": "Ruined arm",
       "tenths": 2
@@ -803,18 +804,18 @@
     },
     "brawler": {
       "hp": 25,
-      "armor": 0,
-      "skill": 9,
-      "move": 5,
+      "armor": 1,
+      "skill": 10,
+      "move": 6,
       "blade": "knuckles",
       "like": "rusher",
       "nerve": 0.35
     },
     "knifer": {
       "hp": 25,
-      "armor": 0,
-      "skill": 9,
-      "move": 5,
+      "armor": 1,
+      "skill": 10,
+      "move": 6,
       "blade": "shiv",
       "like": "rusher",
       "nerve": 0.35
@@ -851,7 +852,7 @@
     "chromer": {
       "hp": 30,
       "armor": 3,
-      "skill": 10,
+      "skill": 11,
       "move": 6,
       "gun": "service_pistol",
       "blade": "spurs",
@@ -877,7 +878,7 @@
     "enforcer": {
       "hp": 35,
       "armor": 3,
-      "skill": 10,
+      "skill": 11,
       "move": 5,
       "gun": "carbine",
       "wants": [8, 16],
@@ -886,7 +887,7 @@
     "pro": {
       "hp": 40,
       "armor": 4,
-      "skill": 12,
+      "skill": 13,
       "move": 6,
       "gun": "hand_cannon",
       "wants": [5, 12],
@@ -998,7 +999,11 @@
     "close_quarters_brawler": "brawler"
   },
   "kit": {
-    "note": "What a character out of the game brings to one of these. Hit Points carry over as they are. Skill is STAT + Skill pulled `share` of the way toward the 12 the chances are worked out from. `aim` is what somebody on the other side is short of that. Armor is this share of the SP worn over the body. A magazine holds what the gun here holds, and what is fired out of it comes out of the real one in proportion.",
+    "note": "What a character out of the game brings to one of these. Hit Points carry over as they are. Skill is STAT + Skill pulled `share` of the way toward the 12 the chances are worked out from. `aim` is what somebody on the other side is short of that. Armor is this share of the SP worn over the body. A magazine holds what the gun here holds, and what is fired out of it comes out of the real one in proportion. `most`: how many guns come along, the best of them. `third`: three of a kind are a squad, and the third of them is one of these. `launchers`: every round in one of them is a grenade here, and so is every `grenades` somebody bought as one. `without`: what this fight has nothing for; the flamethrower and the three that do no damage.",
+    "most": 4,
+    "crowd": { "skill": 8, "move": 5 },
+    "third": { "guard": "shield", "cop": "shield" },
+    "without": ["flamethrower", "air_pistol", "microwaver", "shrieker"],
     "skill": {
       "at": 12,
       "share": 0.5,
@@ -1044,10 +1049,12 @@
       "scratchers": "claws",
       "slice_n_dice": "claws",
       "big_knucks": "heavy_fists",
-      "popup_melee": "knife"
+      "popup_melee": "knife",
+      "vampyres": "knife"
     },
     "fists": ["fists", "fists", "hard_fists", "heavy_fists", "heavy_fists"],
     "launchers": ["grenade_launcher", "cowboy_u56", "rocket_launcher"],
+    "grenades": ["ap_ammo", "incendiary_ammo"],
     "chrome": {
       "sandevistan": "sandevistan",
       "kerenzikov": "reflex",

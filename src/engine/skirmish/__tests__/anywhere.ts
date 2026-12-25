@@ -1,0 +1,79 @@
+/** The new fight in a real place, with whoever the Game Master said was there. */
+import { composeLifeFight } from "../../lifeFightScene";
+import type { FighterKind, LifeFight } from "../../lifeFight";
+import { tileOf } from "../../grid";
+import type { RNG } from "../../types";
+import { enlist, exitsOf, startFight, theOthers, type Sheet, type Skirmish } from "..";
+
+export const SHEET: Omit<Sheet, "tile"> = {
+  role: "solo",
+  name: "Vex",
+  hp: 35,
+  hpMax: 40,
+  sp: 11,
+  body: 6,
+  move: 6,
+  guns: [
+    { id: "row_pistol", itemId: "heavy_pistol", loaded: 8, total: 12 },
+    { id: "row_rifle", itemId: "assault_rifle", loaded: null, total: 14 },
+  ],
+  blades: [{ itemId: "light_melee", total: 11 }],
+  brawl: 9,
+  chrome: ["neural_link", "sandevistan", "wolvers"],
+  spare: 30,
+  grenades: 0,
+  injury: null,
+};
+export function fightAt(
+  place: string,
+  kinds: FighterKind[],
+  rng: RNG,
+  {
+    sheet = {},
+    ground,
+    friend,
+    deadly = null,
+  }: {
+    sheet?: Partial<Sheet>;
+    ground?: LifeFight["ground"];
+    friend?: FighterKind;
+    deadly?: number | null;
+  } = {},
+): Skirmish {
+  const { layout, actors } = composeLifeFight({
+    id: "narration",
+    locationKey: place,
+    name: "Somewhere",
+    where: "at the bar",
+    fight: {
+      against: kinds.map((kind, i) => ({ id: `foe_${i}`, name: `Dex ${i}`, kind })),
+      others: [{ id: "keeper", name: "Olin" }],
+      crowd: "few",
+      wants: deadly ? "kill" : "beat",
+      ...(ground && { ground }),
+    },
+    ...(friend && { beside: { id: "friend", name: "Rook", kind: friend } }),
+  });
+  const { arena } = layout;
+  return startFight(
+    {
+      arena,
+      you: enlist({ ...SHEET, tile: tileOf(arena, arena.playerStart), ...sheet }).self,
+      others: theOthers(
+        actors.map((a) => ({
+          id: a.id,
+          name: a.name,
+          side: a.side === "hostile" ? "them" : a.side === "friendly" ? "you" : "nobody",
+          tile: tileOf(arena, a.position),
+          hp: a.profile?.hp ?? 20,
+          hpMax: a.profile?.hp ?? 20,
+          sp: a.profile?.sp ?? 0,
+          profile: a.profile,
+        })),
+      ),
+      exit: { ...exitsOf(arena), yours: true },
+      deadly,
+    },
+    rng,
+  );
+}
