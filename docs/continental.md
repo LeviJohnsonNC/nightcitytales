@@ -26,3 +26,11 @@ The drone acts against its own side. In round two check that it has lost **Yours
   on a new takeover at normal speed. Resuming a captured drone shows the new visor immediately.
   It follows the engine's shot plan while waiting. The plan can change before the enemy acts.
   The UI does not roll, choose a victim or persist any animation state.
+
+## Browser captures
+
+[Opening at 1440 × 900](continental/02-Desktop.webp) · [Opening at 390 × 844](continental/04-Phone.webp) · [Taking control](continental/07-Takeover.webp) · [Next action](continental/09-Yours.webp)
+
+These came from Chromium with software WebGL. The phone view was a resized browser.
+The tower reached the first turn under reduced motion with all three new images blocked.
+Neither the club nor the yard requested those images.

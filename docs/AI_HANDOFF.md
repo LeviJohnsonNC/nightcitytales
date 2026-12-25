@@ -1,10 +1,10 @@
-# Continental Brands combat art · 25 December 2026 23:25 UTC
+# Continental Brands combat art · 25 December 2026 23:27 UTC
 
-- LeviJohnsonNC/nightcitytales · codex/continental-after-hours from main 15e38559. Totentanz #560 merged and tested well.
-- Local [Continental Brands](continental.md) checkpoint. Art in public, place looks and courtyard. Magpie in tools/art and skirmish.
-- Ten focused tests and typecheck passed. Seed 12 takeover and expiry seen, fallback and isolation passed.
-  Next inspect the final narrow view, finish full tests, lint and build, then open a PR.
-- Resume: "Read docs/AI_HANDOFF.md and finish the Continental Brands visual pass."
+- LeviJohnsonNC/nightcitytales · codex/continental-after-hours from main 15e38559 · [PR #561](https://github.com/LeviJohnsonNC/nightcitytales/pull/561) open.
+- Pushed implementation 3142e562. [Tower and Magpie](continental.md) in public, place looks, courtyard, skirmish and tools/art.
+- Typecheck, build, lint (16 warnings) and 7,486 tests passed. Seed 12 takeover and expiry, fallback, venue isolation and narrow layout checked.
+- Next play on a physical phone. Signed-in campaign and audio unverified. Existing local music 404.
+- Resume: "Read docs/AI_HANDOFF.md and docs/continental.md. Review #561 before the Heywood Docks sniper warning."
 
 # Totentanz combat art · 25 December 2026 22:53 UTC
 
