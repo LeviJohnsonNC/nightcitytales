@@ -1,0 +1,751 @@
+/** Whoever lives here: walking about, using what there is, and lit by the room they are in. */
+import type { CharacterId } from "@/engine/skirmish";
+import {
+  goodOf,
+  HOME_TALL,
+  wayTo,
+  type Doing,
+  type HomeRoom,
+  type Item,
+  type Spot,
+} from "@/engine/homeRoom";
+import { BUILT } from "@/features/play/people/figureParts";
+import type { Bone } from "@/features/play/people/bones";
+import { Body, SQUARE, turnBy } from "@/features/skirmish/figures/body";
+import { HOOK, KICK, PUNCH, UPPERCUT } from "@/features/skirmish/figures/moves";
+import {
+  Studio,
+  spotOn,
+  type Dressed,
+  type Rgb,
+  type Sitter,
+} from "@/features/skirmish/figures/studio";
+import { CAST, figureOf } from "@/features/skirmish/skirmishCast";
+import { ACTS, IDLE, type Heard, type Puff } from "./acts";
+import { Builder, type Mesh } from "./build";
+import { chrome, cloth, curve, enamel, lit, matt, shaded, steel } from "./models/kit";
+import { guitarShape } from "./models/having";
+import type { Live } from "./painter";
+import { unit, type V3 } from "./view";
+
+const PACE = 1.55;
+type Phase = "walk" | "in" | "do" | "out";
+type Busy = {
+  doing: Doing;
+  phase: Phase;
+  t: number;
+  from: Spot & { z: number };
+  beat: number;
+  puff: number;
+  blow: number;
+};
+type Bit = { what: Puff; at: V3; speed: V3; t: number; life: number; size: number };
+const COLORS = ["#ff3d7f", "#35e0ff", "#ffb02e", "#5dff9b"] as const;
+
+/** Things in their hands, and things in the air. */
+const PROPS: Record<string, () => Mesh> = {
+  book: () => {
+    const b = new Builder();
+    for (const s of [-1, 1])
+      b.at(
+        0,
+        0,
+        0,
+        () => {
+          b.box(s * 0.075, 0, 0, 0.15, 0.21, 0.012, matt("#7a2f2a"), 0.003);
+          b.box(s * 0.072, 0, 0.011, 0.14, 0.2, 0.012, matt("#e6dcc4"), 0.003);
+        },
+        { roll: s * -16 },
+      );
+    return b.done();
+  },
+  cup: () => {
+    const b = new Builder();
+    b.lathe(
+      0,
+      0,
+      -0.045,
+      [
+        [0, 0],
+        [0.034, 0],
+        [0.038, 0.09],
+        [0.034, 0.088],
+        [0.03, 0.012],
+        [0, 0.012],
+      ],
+      enamel("#e8e1d1"),
+      16,
+    );
+    b.drum(0, 0, 0.026, 0.033, 0.004, matt("#3a2418"), { sides: 16 });
+    b.tube(
+      curve(
+        [
+          [0.036, 0, 0.025],
+          [0.066, 0, 0.012],
+          [0.062, 0, -0.022],
+          [0.036, 0, -0.03],
+        ],
+        false,
+        4,
+      ),
+      0.006,
+      enamel("#e8e1d1"),
+    );
+    return b.done();
+  },
+  can: () => {
+    const b = new Builder();
+    b.lathe(
+      0,
+      0,
+      -0.16,
+      [
+        [0, 0],
+        [0.07, 0],
+        [0.075, 0.01],
+        [0.062, 0.13],
+        [0.03, 0.14],
+        [0, 0.14],
+      ],
+      enamel("#2f8f86"),
+      18,
+    );
+    b.tube(
+      curve(
+        [
+          [0, 0.06, -0.14],
+          [0, 0.16, -0.08],
+          [0, 0.26, -0.01],
+        ],
+        false,
+        5,
+      ),
+      0.009,
+      enamel("#2f8f86"),
+    );
+    b.lathe(
+      0,
+      0.27,
+      -0.012,
+      [
+        [0, 0],
+        [0.024, 0.004],
+        [0.012, 0.03],
+      ],
+      chrome,
+      12,
+    );
+    b.tube(
+      curve(
+        [
+          [0, 0.05, -0.03],
+          [0, 0.03, 0.02],
+          [0, -0.06, 0],
+          [0, -0.075, -0.1],
+        ],
+        false,
+        5,
+      ),
+      0.008,
+      enamel("#2f8f86"),
+    );
+    return b.done();
+  },
+  pan: () => {
+    const b = new Builder();
+    b.tube(
+      [
+        [0, 0.01, 0.03],
+        [0, 0.1, -0.12],
+      ],
+      0.007,
+      steel("#8d7a4a"),
+    );
+    b.cushion(0, 0.115, -0.15, 0.055, 0.014, 0.06, steel("#8d959d"), 2.6);
+    return b.done();
+  },
+  guitar: () => {
+    const b = new Builder();
+    guitarShape(b, "#c8452f");
+    return b.done();
+  },
+  blanket: () => {
+    const b = new Builder();
+    b.cushion(0, 0.27, 0.0, 0.88, 1.42, 0.37, cloth("#5b6456"), 3);
+    b.cushion(0, -0.4, 0.12, 0.84, 0.2, 0.17, cloth(shaded("#5b6456", 1.4)), 3);
+    return b.done();
+  },
+  zed: () => {
+    const b = new Builder();
+    b.tube(
+      [
+        [-0.05, 0, 0.06],
+        [0.05, 0, 0.06],
+        [-0.05, 0, -0.06],
+        [0.05, 0, -0.06],
+      ],
+      0.011,
+      lit({ glow: "#9fd8ff", on: true }, 2.2),
+    );
+    return b.done();
+  },
+  ...Object.fromEntries(
+    COLORS.map((c, i) => [
+      `note${i}`,
+      () => {
+        const b = new Builder();
+        const skin = lit({ glow: c, on: true }, 2.4);
+        b.ball(-0.03, 0, -0.05, 0.026, skin, 0.75);
+        b.tube(
+          curve(
+            [
+              [-0.006, 0, -0.045],
+              [-0.006, 0, 0.06],
+              [0.05, 0, 0.03],
+              [0.045, 0, 0.0],
+            ],
+            false,
+            3,
+          ),
+          0.008,
+          skin,
+        );
+        return b.done();
+      },
+    ]),
+  ),
+};
+
+export class Person {
+  private readonly studio: Studio;
+  private body: Body | null = null;
+  private parts: Dressed[] = [];
+  who: CharacterId | null = null;
+  private busy: Busy | null = null;
+  private way: Spot[] = [];
+  private step = 0;
+  private idle = 0;
+  private bits: Bit[] = [];
+  /** The bag, swinging on its chain: how far over, and how fast. */
+  private readonly swing = { x: 0, y: 0, vx: 0, vy: 0 };
+  private bag: number | null = null;
+  private high = 0;
+  /** Told each time a foot comes down, and when there is something to hear. */
+  hear: Heard = () => {};
+  footstep: () => void = () => {};
+  /** They have got to it. */
+  arrived: (doing: Doing) => void = () => {};
+  done: () => void = () => {};
+
+  constructor(gl: WebGL2RenderingContext) {
+    this.studio = new Studio(0, 0, gl);
+    this.studio.rims = [
+      [0.1, 0.03, 0.07],
+      [0.02, 0.09, 0.12],
+    ];
+  }
+  /** Come in as this person, or turn into them on the spot. */
+  async become(who: CharacterId, at: Spot) {
+    const { look, manner } = CAST[who];
+    const { body, head } = figureOf(look, null);
+    await this.studio.load([body, head]);
+    const was = this.body;
+    const next = new Body(
+      was ? { ...was.at } : { ...at },
+      was?.heading ?? SQUARE,
+      BUILT[body]!,
+      manner,
+      null,
+      look.size,
+    );
+    next.as = IDLE(0);
+    next.settle();
+    this.body = next;
+    this.who = who;
+    this.parts = [
+      { part: body, colors: look.colors },
+      { part: head, colors: { ...look.colors, ...look.hat } },
+    ];
+    if (this.busy) this.stop();
+  }
+  get at(): Spot {
+    return this.busy && this.busy.phase !== "walk"
+      ? this.busy.doing.stand
+      : (this.body?.at ?? { x: 0, y: 0 });
+  }
+  /** What they are in the middle of, if it is anything. */
+  get doing(): Doing | null {
+    return this.busy?.doing ?? null;
+  }
+  get using() {
+    return this.busy && this.busy.phase === "do" ? this.busy.doing : null;
+  }
+  get walking() {
+    return this.way.length > 0;
+  }
+  get resting() {
+    return this.idle;
+  }
+  /** Things in the room that they are holding, or knocking about, and so are not where they were. */
+  hides(home: HomeRoom): number[] {
+    const { busy } = this;
+    const out: number[] = [];
+    if (busy && busy.phase !== "walk" && busy.doing.use === "play") out.push(busy.doing.item);
+    if (this.bag !== null && home.items.some((it) => it.id === this.bag)) out.push(this.bag);
+    return out;
+  }
+  goTo(home: HomeRoom, to: Spot): boolean {
+    const way = wayTo(home, this.at, to);
+    if (!way) return false;
+    if (this.busy) this.leave(null, way);
+    else this.way = way.slice(1);
+    this.idle = 0;
+    return true;
+  }
+  use(doing: Doing) {
+    this.idle = 0;
+    if (this.busy && this.busy.phase !== "walk") return this.leave(doing, doing.way);
+    this.start(doing);
+  }
+  private next: { doing: Doing | null; way: Spot[] } | null = null;
+  private start(doing: Doing) {
+    this.busy = {
+      doing,
+      phase: "walk",
+      t: 0,
+      from: { ...doing.stand, z: 0 },
+      beat: 0,
+      puff: 0,
+      blow: 0,
+    };
+    this.way = doing.way.slice(1);
+  }
+  /** Up, and out of whatever it was. */
+  stop() {
+    if (this.busy) this.leave(null, []);
+    this.way = [];
+  }
+  /** The room is not what it was: go on only if that can still be done. */
+  check(home: HomeRoom) {
+    const { busy, body } = this;
+    if (busy && !home.items.some((it) => it.id === busy.doing.item)) {
+      if (busy.phase === "walk") {
+        this.busy = null;
+        this.way = [];
+      } else this.leave(null, []);
+    }
+    if (!body || !this.way.length || busy) return;
+    const way = wayTo(home, body.at, this.way.at(-1)!);
+    this.way = way?.slice(1) ?? [];
+  }
+  /** Something heavy has been put down where they are standing. */
+  shove(home: HomeRoom) {
+    const { body } = this;
+    if (!body || (this.busy && this.busy.phase !== "walk")) return;
+    const way = wayTo(home, body.at, body.at);
+    const to = way?.at(-1);
+    if (to && Math.hypot(to.x - body.at.x, to.y - body.at.y) > 0.05 && !this.way.length)
+      this.way = [to];
+  }
+  private leave(doing: Doing | null, way: Spot[]) {
+    const { busy } = this;
+    if (!busy) return;
+    if (busy.phase === "walk") {
+      this.busy = null;
+      this.way = way.slice(1);
+      if (doing) this.start(doing);
+      return;
+    }
+    this.next = { doing, way };
+    if (busy.phase !== "out") {
+      busy.phase = "out";
+      busy.t = 0;
+      this.done();
+    }
+  }
+
+  update(ms: number, home: HomeRoom) {
+    const { body } = this;
+    if (!body) return;
+    const dt = Math.min(0.05, ms / 1000);
+    this.air(dt);
+    this.swinging(dt);
+    const { busy } = this;
+    if (busy && busy.phase !== "walk") this.act(busy, dt, home);
+    else {
+      this.high += (0 - this.high) * Math.min(1, dt * 9);
+      if (this.way.length) this.walk(dt);
+      else if (busy) {
+        // There.
+        busy.phase = "in";
+        busy.t = 0;
+        busy.from = { ...body.at, z: 0 };
+        this.arrived(busy.doing);
+      } else {
+        this.idle += dt;
+        body.pace = 0;
+        body.as = IDLE(this.idle);
+      }
+    }
+    body.update(dt * 1000);
+  }
+  private walk(dt: number) {
+    const body = this.body!;
+    this.idle = 0;
+    let left = PACE * dt;
+    while (left > 0 && this.way.length) {
+      const to = this.way[0]!;
+      const d = { x: to.x - body.at.x, y: to.y - body.at.y };
+      const far = Math.hypot(d.x, d.y);
+      if (far <= left) {
+        body.at = { x: to.x, y: to.y };
+        this.way.shift();
+        left -= far;
+        continue;
+      }
+      body.at = { x: body.at.x + (d.x / far) * left, y: body.at.y + (d.y / far) * left };
+      body.face = Math.atan2(d.y, d.x);
+      left = 0;
+    }
+    body.as = null;
+    body.brisk = 9;
+    body.pace = this.way.length ? PACE : 0;
+    this.step += PACE * dt;
+    if (this.step > 0.72) {
+      this.step = 0;
+      this.footstep();
+    }
+  }
+  private act(busy: Busy, dt: number, home: HomeRoom) {
+    const body = this.body!;
+    const { doing } = busy;
+    const act = ACTS[doing.use];
+    busy.t += dt;
+    body.pace = 0;
+    const slow = doing.use === "sleep" ? 0.85 : 0.5;
+    const face = Math.atan2(doing.face.y, doing.face.x) + (act.away ? Math.PI : 0);
+    const e = (t: number) => t * t * (3 - 2 * t);
+    body.brisk = 7;
+    if (busy.phase === "in") {
+      const t = Math.min(1, busy.t / slow);
+      body.face = face;
+      body.at = {
+        x: busy.from.x + (doing.at.x - busy.from.x) * e(t),
+        y: busy.from.y + (doing.at.y - busy.from.y) * e(t),
+      };
+      this.high = doing.at.z * e(t);
+      body.as = act.pose(0, doing.at.z);
+      if (t >= 1) {
+        busy.phase = "do";
+        busy.t = 0;
+      }
+      return;
+    }
+    if (busy.phase === "out") {
+      const t = Math.min(1, busy.t / slow);
+      body.at = {
+        x: doing.at.x + (doing.stand.x - doing.at.x) * e(t),
+        y: doing.at.y + (doing.stand.y - doing.at.y) * e(t),
+      };
+      body.as = IDLE(0);
+      this.high = doing.at.z * (1 - t);
+      if (t >= 1) {
+        this.busy = null;
+        const { next } = this;
+        this.next = null;
+        if (next?.doing) {
+          const way = wayTo(home, body.at, next.doing.stand, true) ?? next.way;
+          this.start({ ...next.doing, way });
+        } else this.way = next?.way.slice(1) ?? [];
+      }
+      return;
+    }
+    body.face = face;
+    const pose = act.pose(busy.t, doing.at.z);
+    body.as = pose;
+    if (doing.use === "punch") this.box(busy, dt, home);
+    if (act.beat && busy.t >= busy.beat) {
+      this.hear(act.beat.what, busy.beat ? 1 : 0.6);
+      busy.beat += act.beat.every;
+    }
+    if (act.puff && busy.t >= busy.puff) {
+      busy.puff = busy.t + act.puff.every * (0.7 + Math.random() * 0.6);
+      this.puff(act.puff.what, act.puff.at, doing.use === "sleep" ? doing.at.z : 0);
+    }
+    if (act.ends && busy.t > act.ends) this.leave(null, []);
+  }
+  private box(busy: Busy, dt: number, home: HomeRoom) {
+    const body = this.body!;
+    this.bag = busy.doing.item;
+    busy.blow -= dt;
+    if (busy.blow > 0 || body.playing) return;
+    const move = [PUNCH, HOOK, PUNCH, UPPERCUT, PUNCH, KICK][Math.floor(Math.random() * 6)]!;
+    const hits = move.keys[Math.floor(move.keys.length * 0.45)]![0];
+    body.play(move, 1);
+    busy.blow = 0.75 + Math.random() * 0.7;
+    const bag = home.items.find((it) => it.id === busy.doing.item);
+    if (!bag) return;
+    const d = { x: bag.x - body.at.x, y: bag.y - body.at.y };
+    const far = Math.hypot(d.x, d.y) || 1;
+    window.setTimeout(() => {
+      const hard = 1.1 + Math.random() * 0.7;
+      this.swing.vx += (d.x / far) * hard;
+      this.swing.vy += (d.y / far) * hard;
+      this.hear("punch", hard);
+    }, hits);
+  }
+  private swinging(dt: number) {
+    const s = this.swing;
+    if (this.bag === null) return;
+    s.vx += (-9 * s.x - 0.7 * s.vx) * dt;
+    s.vy += (-9 * s.y - 0.7 * s.vy) * dt;
+    s.x = Math.max(-0.34, Math.min(0.34, s.x + s.vx * dt));
+    s.y = Math.max(-0.34, Math.min(0.34, s.y + s.vy * dt));
+    const still = Math.abs(s.x) + Math.abs(s.y) + Math.abs(s.vx) + Math.abs(s.vy) < 0.012;
+    if (still && this.busy?.doing.item !== this.bag) {
+      this.bag = null;
+      s.x = s.y = s.vx = s.vy = 0;
+    }
+  }
+  private puff(what: Puff, at: V3, z: number) {
+    const body = this.body!;
+    const r = (n: number) => (Math.random() - 0.5) * n;
+    const p = turnBy(body.heading)([at[0] + r(0.05), at[1] + r(0.05), at[2] + z]);
+    const wide = what === "water" ? 0.34 : 0;
+    const bit: Bit = {
+      what,
+      at: [body.at.x + p[0] + r(wide), body.at.y + p[1] + r(wide), p[2]],
+      speed: [0, 0, 0],
+      t: 0,
+      life: 1,
+      size: 0.05,
+    };
+    if (what === "steam")
+      Object.assign(bit, { speed: [r(0.1), r(0.1), 0.42], life: 1.7, size: 0.09 });
+    else if (what === "water") Object.assign(bit, { speed: [0, 0, -3.4], life: 0.6, size: 0.012 });
+    else if (what === "drops")
+      Object.assign(bit, { speed: [r(0.2), r(0.2), -0.4], life: 0.34, size: 0.012 });
+    else if (what === "sweat")
+      Object.assign(bit, { speed: [r(1.2), r(1.2), 1.1], life: 0.6, size: 0.012 });
+    else
+      Object.assign(bit, {
+        speed: [r(0.16), r(0.16), 0.34],
+        life: 2.4,
+        size: 0.8 + Math.random() * 0.5,
+      });
+    this.bits.push(bit);
+    if (what === "water" && Math.random() < 0.18)
+      this.puff("steam", [0, 0, 0.3 + Math.random() * 1.2], 0);
+  }
+  private air(dt: number) {
+    for (const b of this.bits) {
+      b.t += dt / b.life;
+      const fall = b.what === "drops" || b.what === "sweat" ? -7 * dt : 0;
+      b.speed = [b.speed[0], b.speed[1], b.speed[2] + fall];
+      b.at = [
+        b.at[0] + b.speed[0] * dt,
+        b.at[1] + b.speed[1] * dt,
+        Math.max(0.01, b.at[2] + b.speed[2] * dt),
+      ];
+    }
+    this.bits = this.bits.filter((b) => b.t < 1);
+  }
+
+  /** Light as the room has it at this height, put the way the figures are painted. */
+  private shine(live: Live, z: number) {
+    const body = this.body!;
+    const at: V3 = [body.at.x, body.at.y, z];
+    const { lamps, low, high } = live.lampsNear(at);
+    const sum = [0, 1, 2].map((i) => (low[i as 0] + high[i as 0]) * 0.75);
+    const way: [number, number, number] = [0, 0, 0.35];
+    const each: { to: V3; power: number }[] = [];
+    for (const l of lamps) {
+      const d: V3 = [l.at[0] - at[0], l.at[1] - at[1], l.at[2] - at[2]];
+      const far = Math.hypot(...d);
+      const k = Math.max(0, 1 - (far / (l.reach * 1.25)) ** 4) ** 2 / (far * far + 0.42);
+      const cone = l.down ? Math.max(0.07, Math.min(1, (d[2] / (far || 1) - 0.32) / 0.3)) : 1;
+      const power = k * cone;
+      l.color.forEach((c, i) => (sum[i]! += c * power * 0.42));
+      const p = Math.max(...l.color) * power;
+      d.forEach((v, i) => (way[i]! += (v / (far || 1)) * p));
+      each.push({ to: l.at, power: p });
+    }
+    const tone = sum.map((v) =>
+      Math.min(1.5, 1.16 * Math.pow(Math.max(0, v), 0.5) + 0.05),
+    ) as unknown as Rgb;
+    return { tone, way: unit(way), each };
+  }
+  draw(live: Live, home: HomeRoom, now: number) {
+    this.drawBag(live, home);
+    const { body } = this;
+    if (!body) return;
+    const { gl, view } = live;
+    const sitter: Sitter = {
+      id: "you",
+      parts: this.parts,
+      bones: body.bones,
+      rest: body.rest,
+      heading: body.heading,
+      size: body.size,
+      low: [1, 1, 1],
+      high: [1, 1, 1],
+    };
+    const [foot, head] = [this.shine(live, 0.35), this.shine(live, 1.45)];
+    const at: V3 = [body.at.x, body.at.y, 0];
+    const from = {
+      to: view.to,
+      right: view.right,
+      up: view.up,
+      key: unit([
+        head.way[0] + view.to[0] * 0.5,
+        head.way[1] + view.to[1] * 0.5,
+        head.way[2] + view.to[2] * 0.5 + 0.2,
+      ]),
+    } as const;
+    // Down onto whatever they are on, away from the two lamps that matter most.
+    const on =
+      this.busy && this.busy.phase !== "walk" && this.busy.doing.use === "sleep"
+        ? this.busy.doing.at.z + 0.02
+        : 0.02;
+    gl.disable(gl.CULL_FACE);
+    gl.enable(gl.STENCIL_TEST);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(false);
+    let mark = 1;
+    const total = head.each.reduce((n, l) => n + l.power, 0.5);
+    for (const l of head.each
+      .slice()
+      .sort((a, b) => b.power - a.power)
+      .slice(0, 2)) {
+      const dark = Math.min(0.62, (l.power / total) * 0.75);
+      if (dark < 0.06) continue;
+      const many = 5;
+      for (let i = 0; i < many; i++) {
+        const a = (i / many) * Math.PI * 2;
+        const [lx, ly] = [l.to[0] + Math.cos(a) * 0.1, l.to[1] + Math.sin(a) * 0.1];
+        const up = Math.max(0.7, l.to[2] - 0.6);
+        const falls = { x: (at[0] - lx) / up, y: (at[1] - ly) / up };
+        const long = Math.hypot(falls.x, falls.y);
+        const k = Math.min(1, 1.35 / (long || 1));
+        gl.stencilFunc(gl.NOTEQUAL, mark, 0xff);
+        gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
+        this.studio.into(
+          {
+            ...sitter,
+            falls: { x: falls.x * k, y: falls.y * k },
+            flat: { color: [0, 0, 0], by: 1 },
+          },
+          live.matrix,
+          [at[0], at[1], on],
+          from,
+          1 - (1 - dark) ** (1 / many),
+        );
+        mark++;
+      }
+    }
+    gl.disable(gl.STENCIL_TEST);
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+    this.studio.into({ ...sitter, low: foot.tone, high: head.tone }, live.matrix, at, from);
+    this.drawProp(live);
+    this.drawBits(live, now);
+  }
+  private world(p: V3): V3 {
+    const body = this.body!;
+    const q = turnBy(body.heading)(p);
+    return [body.at.x + q[0] * body.size, body.at.y + q[1] * body.size, q[2] * body.size];
+  }
+  /** Set down on them: where, and which ways its own x, y and z go, as they would call them. */
+  private held(o: V3, x: V3, y: V3, z: V3): Float32Array {
+    const to = turnBy(this.body!.heading);
+    const [a, b, c] = [to(x), to(y), to(z)];
+    const p = this.world(o);
+    // prettier-ignore
+    return new Float32Array([...a, 0, ...b, 0, ...c, 0, ...p, 1]);
+  }
+  private drawProp(live: Live) {
+    const { busy } = this;
+    const body = this.body!;
+    if (!busy || busy.phase === "walk") return;
+    const { prop } = ACTS[busy.doing.use];
+    if (!prop) return;
+    const put = (matrix: Float32Array) => live.mesh(`prop/${prop}`, PROPS[prop]!, matrix);
+    const hand = (name: Bone, p: V3) => spotOn(body.bones[name], p);
+    if (prop === "blanket") {
+      if (busy.phase === "do")
+        put(this.held([0, 0, busy.doing.at.z + 0.01], [1, 0, 0], [0, 1, 0], [0, 0, 1]));
+      return;
+    }
+    if (prop === "guitar") {
+      const neck = unit([-0.91, 0.04, 0.41]);
+      const y: V3 = [0, -1, 0];
+      const c = body.bones.chest;
+      return put(
+        this.held([c.o[0] + 0.1, c.o[1] + 0.2, c.o[2] - 0.34], unit([-0.41, 0, -0.91]), y, neck),
+      );
+    }
+    if (prop === "book") {
+      const [r, l] = [hand("handR", [0, 0.07, 0]), hand("handL", [0, 0.07, 0])];
+      return put(
+        this.held(
+          [(r[0] + l[0]) / 2, (r[1] + l[1]) / 2, (r[2] + l[2]) / 2 + 0.01],
+          [1, 0, 0],
+          unit([0, 0.8, 0.6]),
+          unit([0, -0.6, 0.8]),
+        ),
+      );
+    }
+    const o = hand("handR", [0, 0.075, 0.02]);
+    const tip = prop === "cup" ? body.bones.head.z[1] * -0.6 : prop === "can" ? 0.5 : 0;
+    const z = unit([0, tip, 1]);
+    put(this.held(o, [1, 0, 0], unit([0, 1, -tip]), z));
+  }
+  private drawBits(live: Live, now: number) {
+    const { view } = live;
+    this.bits.forEach((b, i) => {
+      const fade = Math.sin(Math.PI * Math.min(1, b.t * 1.05)) ** 0.7;
+      if (b.what === "steam")
+        return live.spot(b.at, b.size * (1 + b.t * 1.8), [0.8, 0.86, 0.92, 0.13 * fade]);
+      if (b.what === "water" || b.what === "drops" || b.what === "sweat")
+        return live.spot(b.at, b.size, [0.72, 0.9, 1, 0.75]);
+      const k = b.size * (b.what === "zed" ? 0.6 + b.t * 0.9 : 1);
+      const lean = Math.sin(now / 420 + i) * 0.25;
+      const { right, up, to } = view;
+      const [c, s] = [Math.cos(lean) * k, Math.sin(lean) * k];
+      const m = new Float32Array(16);
+      for (let j = 0; j < 3; j++) {
+        m[j] = right[j as 0] * c + up[j as 0] * s;
+        m[4 + j] = -to[j as 0] * k;
+        m[8 + j] = up[j as 0] * c - right[j as 0] * s;
+        m[12 + j] = b.at[j as 0];
+      }
+      m[15] = 1;
+      const key = b.what === "zed" ? "zed" : `note${i % COLORS.length}`;
+      live.mesh(`prop/${key}`, PROPS[key]!, m, { clear: Math.min(1, fade * 1.4) });
+    });
+  }
+  private drawBag(live: Live, home: HomeRoom) {
+    const bag = this.bag !== null && home.items.find((it: Item) => it.id === this.bag);
+    if (!bag) return;
+    const tall = HOME_TALL;
+    const { x, y } = this.swing;
+    const z = unit([-x, -y, 1]);
+    const right = unit([1, 0, x]);
+    const ahead: V3 = [
+      z[1] * right[2] - z[2] * right[1],
+      z[2] * right[0] - z[0] * right[2],
+      z[0] * right[1] - z[1] * right[0],
+    ];
+    // It hangs from the ceiling, so that is what stays put.
+    const o: V3 = [bag.x - z[0] * tall, bag.y - z[1] * tall, tall - z[2] * tall];
+    // prettier-ignore
+    const m = new Float32Array([...right, 0, ...ahead, 0, ...z, 0, ...o, 1]);
+    live.model(bag, m);
+  }
+  dispose() {
+    this.body = null;
+  }
+}
+/** Whether somebody could be told to do anything with it at all. */
+export const usable = (it: Item) => !!goodOf(it.good)?.uses?.length;

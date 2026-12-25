@@ -1,0 +1,357 @@
+/** What the card is told. The still room is drawn in layers (what each spot is, then each
+ * light on it in turn, many times over from slightly different places), so its shadows have
+ * soft edges; whatever moves is drawn over the top each frame. */
+export const LAMPS_LIVE = 6;
+
+const HEAD = `#version 300 es
+precision highp float;
+precision highp int;
+precision highp sampler2D;
+precision highp sampler2DShadow;
+precision highp samplerCubeShadow;
+`;
+const COLOR = `
+vec3 lin(vec3 c){ return c*(c*(c*0.305306011+0.682171111)+0.012522878); }
+vec3 gam(vec3 c){ return max(1.055*pow(max(c,0.0),vec3(0.416666667))-0.055,0.0); }
+/** Rolled off the way film does it: bright neon goes white in the middle and keeps its edges. */
+vec3 film(vec3 x){
+  x*=0.92;
+  vec3 y=(x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14);
+  float l=dot(y,vec3(0.3,0.59,0.11));
+  return gam(clamp(mix(vec3(l),y,1.06),0.0,1.0));
+}`;
+const NOISE = `
+float hash(vec2 p){ vec3 q=fract(vec3(p.xyx)*0.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+float hash3(vec3 p){ p=fract(p*0.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
+float noise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y); }
+float noise3(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f);
+  float a=mix(mix(hash3(i),hash3(i+vec3(1,0,0)),f.x),mix(hash3(i+vec3(0,1,0)),hash3(i+vec3(1,1,0)),f.x),f.y);
+  i.z+=1.0;
+  float b=mix(mix(hash3(i),hash3(i+vec3(1,0,0)),f.x),mix(hash3(i+vec3(0,1,0)),hash3(i+vec3(1,1,0)),f.x),f.y);
+  return mix(a,b,f.z); }`;
+
+export const SCENE_VERTEX = `${HEAD}
+layout(location=0) in vec3 aPlace;
+layout(location=1) in vec2 aUv;
+layout(location=2) in vec4 aWay;   // which way it faces, and its pattern
+layout(location=3) in vec4 aColor; // and its gloss
+layout(location=4) in vec4 aMade;  // metal, glow, how solid, and whose it is
+layout(location=5) in vec3 aAt;    // where it is on the thing itself
+uniform mat4 uView, uModel;
+out vec3 vAt, vWorld, vWay, vLie; out vec2 vUv; out vec4 vColor; out vec4 vMade;
+flat out int vPattern;
+void main(){
+  vAt=aAt; vec4 w=uModel*vec4(aPlace,1.0); vWorld=w.xyz;
+  vWay=mat3(uModel)*aWay.xyz; vUv=aUv; vColor=aColor; vMade=aMade; 
+  // A thing turned a quarter round still has its grain the way it was cut.
+  int p=int(aWay.w*127.0+0.5); vLie=abs(aWay.xyz); if(p>=64) vLie=vLie.yxz; vPattern=p&63;
+  gl_Position=uView*w;
+}`;
+
+/** What a surface is made of, worked out where it is: shared by the still room and the live. */
+const SURFACE = `
+in vec3 vAt, vWorld, vWay, vLie; in vec2 vUv; in vec4 vColor; in vec4 vMade; flat in int vPattern;
+uniform sampler2D uPictures; uniform sampler2D uPaint; uniform vec3 uTo; uniform float uTime;
+struct Skin { vec3 color; vec3 way; float gloss; float metal; float glow; };
+Skin skin(){
+  Skin s; s.color=vColor.rgb; s.gloss=vColor.a; s.metal=vMade.x; s.glow=vMade.y*8.0;
+  vec3 g=cross(dFdx(vWorld),dFdy(vWorld)); g*=sign(dot(g,uTo));
+  vec3 n=normalize(vWay); if(dot(g,n)<0.0) n=-n; s.way=n;
+  vec3 a=vLie;
+  if(vPattern>=1 && vPattern<=3){
+    // Grain, along whichever way the board was cut.
+    vec3 p=vPattern==1?vAt.xyz:vPattern==2?vAt.yxz:vAt.zxy;
+    float w=noise(vec2(p.x*2.3,p.y*9.0+p.z*11.0))*2.6;
+    float ring=0.5+0.5*sin((p.y*46.0+p.z*39.0)+w*3.4);
+    float fine=noise(vec2(p.x*9.0,(p.y+p.z*1.3)*150.0));
+    s.color*=0.74+0.24*ring+0.18*fine; s.gloss*=0.75+0.35*fine;
+  } else if(vPattern==4){
+    vec2 p=(a.z>0.5?vAt.xy:a.x>0.5?vAt.yz:vAt.xz)*190.0;
+    float weave=sin(p.x)*sin(p.y);
+    float fluff=noise3(vAt*26.0);
+    s.color*=0.86+0.07*weave+0.2*fluff; s.gloss*=0.4;
+  } else if(vPattern==5){
+    float c=noise3(vAt*70.0), d=noise3(vAt*9.0);
+    s.color*=0.8+0.16*c+0.18*d; s.gloss*=0.7+0.4*c;
+  } else if(vPattern==6){
+    float l=noise(vec2((vAt.x+vAt.y)*4.0,vAt.z*160.0));
+    s.color*=0.88+0.2*l; s.gloss*=0.8+0.3*l;
+  } else if(vPattern==7){
+    float r=smoothstep(0.42,0.72,noise3(vAt*7.0)*0.65+noise3(vAt*31.0)*0.35);
+    s.color=mix(s.color*(0.85+0.2*noise3(vAt*18.0)),vec3(0.36,0.17,0.09)*(0.6+0.8*noise3(vAt*60.0)),r*0.85);
+    s.metal*=1.0-r; s.gloss*=1.0-0.7*r;
+  } else if(vPattern==8){
+    vec4 t=texture(uPictures,vUv); s.color=t.rgb; if(t.a<0.5) discard;
+  } else if(vPattern==9){
+    // Pressed sheet: ribs up and down it, lit on one side.
+    float along=a.x>a.y?vAt.y:vAt.x; if(a.z>0.8) along=vAt.x;
+    float k=along*5.2, c=cos(k*6.2831853);
+    float slope=clamp(c*1.5,-1.0,1.0)*0.55;
+    vec3 t=a.x>a.y?vec3(0,1,0):vec3(1,0,0);
+    if(a.z<0.8) s.way=normalize(s.way-t*slope);
+    s.color*=0.84+0.14*sin(k*6.2831853);
+    float r=smoothstep(0.55,0.8,noise3(vAt*vec3(3.0,3.0,1.4))*0.7+noise3(vAt*22.0)*0.3);
+    s.color=mix(s.color,vec3(0.35,0.16,0.08)*(0.6+0.7*noise3(vAt*44.0)),r*0.8);
+  } else if(vPattern==11){
+    // The floor and walls, as they have been done. The gloss is painted in with the color.
+    vec4 t=texture(uPaint,vUv); s.color=t.rgb; s.gloss=(1.0-t.a)*2.0;
+    vec2 px=1.2/vec2(textureSize(uPaint,0));
+    vec3 lum=vec3(0.3,0.59,0.11);
+    float h=dot(t.rgb,lum);
+    float du=dot(texture(uPaint,vUv+vec2(px.x,0)).rgb,lum)-h, dv=dot(texture(uPaint,vUv+vec2(0,px.y)).rgb,lum)-h;
+    vec3 along=a.x>0.5?vec3(0,1,0):vec3(1,0,0), up=a.z>0.5?vec3(0,-1,0):vec3(0,0,-1);
+    s.way=normalize(s.way-(along*du+up*dv)*0.9);
+  }
+  return s;
+}`;
+
+/** The still room: what each spot of the picture is. */
+export const STILL_FRAGMENT = `${HEAD}${NOISE}${SURFACE}
+uniform float uRound;
+layout(location=0) out vec4 oColor; layout(location=1) out vec4 oWay;
+layout(location=2) out vec4 oShine; layout(location=3) out vec4 oId;
+void main(){
+  Skin s=skin();
+  // Seen through as often as it is clear, and over many goes that is a pane of glass.
+  if(vMade.z<0.99){
+    float n=uRound<0.5?fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715)))):hash(gl_FragCoord.xy+uRound*17.3);
+    if(n>vMade.z) discard;
+  }
+  oColor=vec4(s.color,s.gloss); oWay=vec4(s.way*0.5+0.5,s.metal);
+  oShine=vec4(s.color,s.glow/8.0); oId=vec4(vMade.w,0,0,1);
+}`;
+
+export const SHADE_VERTEX = `${HEAD}
+layout(location=0) in vec3 aPlace; layout(location=4) in vec4 aMade;
+uniform mat4 uView;
+// What shines or can be seen through throws no shade: it is put where nobody looks.
+void main(){ gl_Position=(aMade.y>0.02||aMade.z<0.6)?vec4(9.0,9.0,9.0,1.0):uView*vec4(aPlace,1.0); }`;
+export const SHADE_FRAGMENT = `${HEAD}
+void main(){}`;
+
+export const SCREEN_VERTEX = `${HEAD}
+out vec2 vUv; void main(){ vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2)); vUv=p; gl_Position=vec4(p*2.0-1.0,0.0,1.0); }`;
+
+const SPOT = `
+in vec2 vUv; out vec4 oLight;
+uniform sampler2D uColor, uWay, uDepth; uniform mat4 uBack; uniform vec3 uTo;
+struct Spot { vec3 at, way, color; float gloss, metal; };
+bool spot(out Spot s){
+  ivec2 p=ivec2(gl_FragCoord.xy); float d=texelFetch(uDepth,p,0).r; if(d>=1.0) return false;
+  s.at=(uBack*vec4(vUv*2.0-1.0,d*2.0-1.0,1.0)).xyz;
+  vec4 c=texelFetch(uColor,p,0), w=texelFetch(uWay,p,0);
+  s.color=lin(c.rgb); s.gloss=c.a; s.metal=w.a; s.way=normalize(w.xyz*2.0-1.0);
+  return true;
+}
+vec3 lit(Spot s, vec3 l, float soft){
+  float nl=dot(s.way,l);
+  vec3 h=normalize(l+uTo);
+  float rough=mix(0.85,0.12,s.gloss)+soft*0.12; float a=rough*rough; a*=a;
+  float nh=max(dot(s.way,h),0.0), q=nh*nh*(a-1.0)+1.0;
+  float shine=a/(q*q)*0.16;
+  vec3 f0=mix(vec3(0.045),s.color,s.metal);
+  float hv=1.0-max(dot(h,uTo),0.0);
+  vec3 f=f0+(1.0-f0)*(hv*hv*hv*hv*hv)*(0.2+0.8*s.gloss);
+  return max(nl,0.0)*(s.color*(1.0-0.85*s.metal)+f*min(shine,14.0));
+}`;
+/** One lamp, on everything it can reach. */
+export const LAMP_FRAGMENT = `${HEAD}${COLOR}${SPOT}
+uniform samplerCubeShadow uCube; uniform vec3 uAt, uLight; uniform float uReach, uSize, uDown, uFar;
+void main(){
+  Spot s; if(!spot(s)) discard;
+  vec3 to=uAt-s.at; float d2=dot(to,to), d=sqrt(d2); if(d>uReach) discard;
+  vec3 l=to/d;
+  float k=d/uReach; k=1.0-k*k*k*k; k*=k;
+  float fall=k/(d2+uSize*uSize+0.42);
+  if(uDown>0.5) fall*=mix(0.07,1.0,smoothstep(0.32,0.62,l.z));
+  vec3 q=s.at+s.way*(0.012+0.006*d)-uAt; vec3 b=abs(q); float m=max(b.x,max(b.y,b.z));
+  float n=0.04, f=uFar; float z=(f+n)/(f-n)-(2.0*f*n)/((f-n)*m);
+  float seen=texture(uCube,vec4(q,z*0.5+0.5-0.0012));
+  oLight=vec4(lit(s,l,uSize)*uLight*fall*seen,1.0);
+}`;
+/** Light from one way over the whole of it: a piece of the sky, or the city through a window. */
+export const SKY_FRAGMENT = `${HEAD}${COLOR}${SPOT}
+uniform sampler2DShadow uMap; uniform mat4 uFrom; uniform vec3 uWay0, uLight; uniform float uWide;
+uniform vec4 uPane; uniform vec4 uPaneAt; // which wall, and the hole in it
+void main(){
+  Spot s; if(!spot(s)) discard;
+  float seen=1.0;
+  vec3 q=(uFrom*vec4(s.at+s.way*0.03,1.0)).xyz*0.5+0.5;
+  float z=q.z-0.0016;
+  if(uWide>0.0){
+    seen=0.0;
+    for(int i=0;i<9;i++) seen+=texture(uMap,vec3(q.xy+vec2(float(i%3-1),float(i/3-1))*uWide,z));
+    seen/=9.0;
+  } else seen=texture(uMap,vec3(q.xy,z));
+  if(uPane.x>0.5){
+    // Only what comes in by the window.
+    float t=(uPane.y-dot(s.at,uPaneAt.xyz))/dot(uWay0,uPaneAt.xyz);
+    if(t<0.0){ discard; }
+    vec3 h=s.at+uWay0*t; float along=uPaneAt.x!=0.0?h.y:h.x;
+    float soft=0.02+t*0.03;
+    float bar=smoothstep(0.03,0.05,abs(along-(uPane.z+uPane.w)*0.5));
+    seen*=smoothstep(uPane.z-soft,uPane.z+soft,along)*(1.0-smoothstep(uPane.w-soft,uPane.w+soft,along))
+      *smoothstep(1.0-soft,1.0+soft,h.z)*(1.0-smoothstep(2.05-soft,2.05+soft,h.z))*bar;
+    oLight=vec4(lit(s,uWay0,0.2)*uLight*seen,1.0);
+    return;
+  }
+  // Sky has no edge to be polished back: only its color, all round.
+  float nl=max(dot(s.way,uWay0),0.0);
+  oLight=vec4(s.color*(1.0-0.5*s.metal)*nl*uLight*seen,1.0);
+}`;
+/** What is there without any of that, what shines by itself, and what a polished floor gives
+ * back of the picture as it was a moment ago. */
+export const BASE_FRAGMENT = `${HEAD}${COLOR}${NOISE}${SPOT}
+uniform sampler2D uShine, uWas; uniform vec3 uLow, uHigh, uRight, uUp; uniform vec4 uSpan; uniform float uRound, uHas;
+void main(){
+  Spot s; if(!spot(s)) discard;
+  vec4 e=texelFetch(uShine,ivec2(gl_FragCoord.xy),0);
+  vec3 c=s.color*(1.0-0.5*s.metal)*mix(uLow,uHigh,s.way.z*0.5+0.5);
+  float fade=smoothstep(-1.7,-0.05,s.at.z);
+  c+=lin(e.rgb)*e.a*8.0;
+  if(uHas>0.5 && s.gloss>0.22 && s.at.z>-0.02){
+    float r1=hash(gl_FragCoord.xy+uRound*7.1), r2=hash(gl_FragCoord.yx+uRound*3.7+11.0), r3=hash(gl_FragCoord.xy*1.7+uRound*5.3);
+    float rough=(1.0-s.gloss)*0.34;
+    vec3 n=normalize(s.way+(vec3(r1,r2,r3)-0.5)*rough);
+    vec3 r=reflect(-uTo,n);
+    vec2 step=vec2(dot(r,uRight)/uSpan.x,dot(r,uUp)/uSpan.y);
+    float near=dot(r,uTo), at0=dot(s.at,uTo);
+    float t=0.03+0.05*r1; vec3 got=vec3(0);
+    for(int i=0;i<44;i++){
+      vec2 uv=vUv+step*t; if(uv.x<0.0||uv.y<0.0||uv.x>1.0||uv.y>1.0) break;
+      float d=texture(uDepth,uv).r;
+      if(d<1.0){
+        float there=dot((uBack*vec4(uv*2.0-1.0,d*2.0-1.0,1.0)).xyz,uTo), mine=at0+near*t;
+        if(there>mine+0.015 && there<mine+0.32){ got=texture(uWas,uv).rgb; break; }
+      }
+      t+=0.028+t*0.075;
+    }
+    float fres=0.05+0.95*pow(1.0-max(dot(n,uTo),0.0),4.0);
+    vec3 tint=mix(vec3(1.0),s.color*1.6,s.metal);
+    c+=min(got,vec3(3.0))*tint*s.gloss*s.gloss*mix(0.32+fres*1.3,0.9,s.metal);
+  }
+  oLight=vec4(c,1.0);
+  if(s.at.z<-0.05) oLight.rgb*=fade;
+}`;
+/** Halve it, and spread it: how light gets into the air round a neon tube. */
+export const BRIGHT_FRAGMENT = `${HEAD}
+in vec2 vUv; out vec4 o; uniform sampler2D uSum; uniform float uShare; uniform vec2 uPx;
+void main(){ vec3 c=vec3(0);
+  for(int i=0;i<16;i++){ vec3 t=min(texture(uSum,vUv+(vec2(float(i&3),float(i>>2))-1.5)*uPx).rgb*uShare,vec3(9.0));
+    float l=max(t.r,max(t.g,t.b)); c+=t*smoothstep(1.3,3.2,l); }
+  o=vec4(c/16.0,1.0); }`;
+export const BLUR_FRAGMENT = `${HEAD}
+in vec2 vUv; out vec4 o; uniform sampler2D uSum; uniform vec2 uPx;
+void main(){ vec3 c=texture(uSum,vUv).rgb*0.2270270; 
+  c+=(texture(uSum,vUv+uPx*1.3846154).rgb+texture(uSum,vUv-uPx*1.3846154).rgb)*0.3162162;
+  c+=(texture(uSum,vUv+uPx*3.2307692).rgb+texture(uSum,vUv-uPx*3.2307692).rgb)*0.0702703;
+  o=vec4(c,1.0); }`;
+/** The picture as it stands: all the light there has been so far, shared out. */
+export const FINISH_FRAGMENT = `${HEAD}${COLOR}
+in vec2 vUv; out vec4 o; uniform sampler2D uSum, uBloom0, uBloom1, uBloom2; uniform float uShare;
+void main(){ vec4 t=texelFetch(uSum,ivec2(gl_FragCoord.xy),0);
+  vec3 bloom=texture(uBloom0,vUv).rgb*0.3+texture(uBloom1,vUv).rgb*0.2+texture(uBloom2,vUv).rgb*0.22;
+  float a=t.a*uShare;
+  o=vec4(film(t.rgb*uShare+bloom),a);
+  // Light in the air shows against the night as well.
+  o.a=max(a,clamp(max(bloom.r,max(bloom.g,bloom.b))*1.6,0.0,1.0)*0.9); }`;
+
+/** Onto the page: the picture, where the camera has got to, and the night behind it. */
+export const PAGE_FRAGMENT = `${HEAD}${NOISE}
+in vec2 vUv; out vec4 o;
+uniform sampler2D uNow, uThen, uDepth, uIds; uniform float uMix, uTime, uDay;
+uniform vec4 uPart;  // where the page's corner is in the picture, and how much of it there is
+uniform vec2 uPage; uniform float uPick, uOver; uniform vec2 uPan; uniform vec3 uRing, uSkyLow, uSkyHigh;
+vec3 night(vec2 p){
+  // The rest of the city, a long way down and out of focus.
+  float y=p.y/uPage.y;
+  vec3 c=mix(uSkyLow,uSkyHigh,smoothstep(0.0,1.0,y));
+  if(uDay>0.5) return c+0.02*noise(p*0.01+uPan*0.4);
+  for(int k=0;k<3;k++){
+    float size=46.0+float(k)*38.0; vec2 q=(p+uPan*(0.10+0.07*float(k)))/size+float(k)*17.7; vec2 cell=floor(q);
+    float h=hash(cell+float(k)*3.1); if(h<0.72) continue;
+    vec2 at=vec2(hash(cell+4.4),hash(cell+9.1))*0.5+0.25; float r=0.10+0.16*hash(cell+2.2);
+    float d=length(q-cell-at); float disc=smoothstep(r,r*0.82,d)*(0.55+0.45*smoothstep(r*0.5,r,d));
+    vec3 hue=h>0.93?vec3(1.0,0.25,0.5):h>0.86?vec3(0.2,0.8,1.0):h>0.8?vec3(1.0,0.62,0.25):vec3(0.45,0.5,0.75);
+    float flick=0.75+0.25*sin(uTime*(0.3+h)+h*40.0);
+    c+=hue*disc*flick*0.055*(1.15-y);
+  }
+  // Rain, going past the end of the container.
+  for(int k=0;k<2;k++){ float w=7.0+5.0*float(k); vec2 q=vec2(p.x+p.y*0.12,p.y)/w; float col=floor(q.x); float s=hash(vec2(col,float(k)));
+    float f=fract(q.y*0.018*(1.0+s)+uTime*(0.9+0.7*s)+s*9.0); float line=smoothstep(0.94,1.0,f)*step(0.72,s)*smoothstep(0.5,0.2,abs(fract(q.x)-0.5)); c+=vec3(0.35,0.45,0.65)*line*0.10; }
+  return c;
+}
+void main(){
+  vec2 p=gl_FragCoord.xy; vec2 uv=uPart.xy+vUv*uPart.zw; vec3 back=night(p); vec4 c=vec4(0); float d=1.0, id=0.0;
+  if(uv.x>0.0&&uv.y>0.0&&uv.x<1.0&&uv.y<1.0){
+    vec4 a=texture(uNow,uv);
+    if(uMix<1.0) a=mix(texture(uThen,uv),a,uMix);
+    c=a; ivec2 q=ivec2(uv*vec2(textureSize(uDepth,0))); d=texelFetch(uDepth,q,0).r;
+    // The thing under the hand has a line round it.
+    if(uPick>0.5||uOver>0.5){
+      id=floor(texelFetch(uIds,q,0).r*255.0+0.5);
+      float want=uPick>0.5?uPick:uOver; float mine=abs(id-want)<0.5?1.0:0.0, near=0.0;
+      vec2 px=1.6*uPart.zw/uPage;
+      for(int i=0;i<8;i++){ float a2=float(i)*0.785398; vec2 u=uv+vec2(cos(a2),sin(a2))*px;
+        float o2=floor(texture(uIds,u).r*255.0+0.5); near=max(near,abs(o2-want)<0.5?1.0:0.0); }
+      float line=near*(1.0-mine); c=mix(c,vec4(uRing,1.0),line*(uPick>0.5?0.95:0.6)); c.rgb+=uRing*mine*(uPick>0.5?0.05:0.035);
+    }
+  }
+  vec3 col=mix(back,c.rgb,c.a);
+  vec2 v=vUv-0.5; col*=1.0-dot(v,v)*0.55;
+  col+=(hash(p+fract(uTime)*91.0)-0.5)*0.016;
+  o=vec4(col,1.0); gl_FragDepth=d;
+}`;
+
+/** Whatever moves. Lit by the nearest lamps, without shadows. */
+export const LIVE_FRAGMENT = `${HEAD}${COLOR}${NOISE}${SURFACE}
+out vec4 o;
+uniform vec4 uAt[${LAMPS_LIVE}]; uniform vec4 uLights[${LAMPS_LIVE}]; uniform vec3 uLow, uHigh; uniform vec4 uTint; uniform float uClear;
+void main(){
+  Skin s=skin(); vec3 col=lin(s.color); vec3 n=s.way;
+  vec3 c=col*mix(uLow,uHigh,n.z*0.5+0.5);
+  vec3 f0=mix(vec3(0.045),col,s.metal);
+  for(int i=0;i<${LAMPS_LIVE};i++){ if(uLights[i].a<=0.0) continue;
+    vec3 to=uAt[i].xyz-vWorld; float d2=dot(to,to), d=sqrt(d2); vec3 l=to/d; float k=min(d/uLights[i].a,1.0); k=1.0-k*k*k*k; k*=k;
+    float fall=k/(d2+0.42); if(uAt[i].w>0.5) fall*=mix(0.07,1.0,smoothstep(0.32,0.62,l.z));
+    vec3 h=normalize(l+uTo); float a=mix(0.85,0.14,s.gloss); a*=a; a*=a; float nh=max(dot(n,h),0.0), q=nh*nh*(a-1.0)+1.0;
+    c+=max(dot(n,l),0.0)*fall*uLights[i].rgb*(col*(1.0-0.85*s.metal)+f0*min(a/(q*q)*0.16,8.0)); }
+  c+=col*s.glow;
+  if(vMade.z<0.99 && hash(gl_FragCoord.xy)>vMade.z) discard;
+  o=vec4(mix(film(c),uTint.rgb,uTint.a),uClear);
+  o.rgb*=o.a;
+}`;
+/** A flat piece of something over the picture: where a thing will stand, what a wall would be
+ * like, a screen that is on. */
+export const FLAT_FRAGMENT = `${HEAD}${COLOR}${NOISE}
+in vec3 vAt, vWorld, vWay; in vec2 vUv; in vec4 vColor; in vec4 vMade; flat in int vPattern;
+out vec4 o; uniform int uKind; uniform vec4 uInk; uniform float uTime, uSeed; uniform sampler2D uPaint, uNow, uColor; uniform vec4 uPart; uniform vec2 uPage;
+vec3 channel(vec2 p, float t, float seed){
+  // Whatever is on: a scene for a few seconds, then another.
+  float shot=floor(t/3.4+seed*7.0); float f=fract(t/3.4+seed*7.0); float h=hash(vec2(shot,seed*13.0)), g=hash(vec2(shot,3.0+seed));
+  vec3 a=0.5+0.5*cos(6.2831*(h+vec3(0.0,0.33,0.67))), b=0.5+0.5*cos(6.2831*(g+vec3(0.1,0.4,0.75)));
+  vec3 c=mix(a*0.35,b*0.9,smoothstep(0.0,1.0,p.y+0.25*sin(p.x*5.0+h*9.0)));
+  if(h<0.36){ // Somebody talking.
+    vec2 q=p-vec2(0.5+0.012*sin(t*3.0),0.5); float head=smoothstep(0.17,0.155,length(q*vec2(1.25,1.0)-vec2(0.0,0.08))); float body=smoothstep(0.30,0.285,length((q-vec2(0.0,-0.42))*vec2(0.9,1.0)));
+    c=mix(c,vec3(0.10,0.11,0.2)+b*0.2,body); c=mix(c,vec3(0.85,0.6,0.46),head); c=mix(c,vec3(0.9,0.12,0.2),step(p.y,0.14)*step(0.05,p.y)); c+=step(0.5,hash(vec2(floor(p.x*40.0+t*4.0),2.0)))*step(p.y,0.115)*step(0.075,p.y)*0.7;
+  } else if(h<0.68){ // Driving into the city.
+    float y=max(p.y,0.02); float road=0.0; for(int i=0;i<14;i++){ float x=float(i)/14.0; float top=0.35+0.4*hash(vec2(float(i),shot)); c=mix(c,vec3(0.04,0.04,0.1),step(abs(p.x-x-0.03),0.034)*step(p.y,top)*step(0.3,p.y)); }
+    float z=0.3/max(0.31-y,0.01); if(p.y<0.3){ c=vec3(0.05,0.05,0.09); c+=vec3(1.0,0.8,0.4)*step(abs((p.x-0.5)*z),0.03)*step(0.5,fract(z*0.7+t*2.4)); c+=vec3(1.0,0.2,0.5)*smoothstep(0.05,0.0,abs(abs((p.x-0.5)*z)-1.2)); }
+  } else { // Selling something.
+    vec2 q=p-0.5; float r=length(q); float s=step(0.5,fract(atan(q.y,q.x)*1.9099+t*0.15)); c=mix(a,b,s)*0.8; c=mix(c,vec3(1.0,0.96,0.9),smoothstep(0.2+0.02*sin(t*6.0),0.18+0.02*sin(t*6.0),r)); c=mix(c,a*0.6,smoothstep(0.11,0.10,abs(q.x)+abs(q.y)*0.55)); }
+  float cut=smoothstep(0.05,0.0,f); c+=cut*0.5;
+  return c;
+}
+void main(){
+  if(uKind==0){ o=vec4(uInk.rgb*uInk.a,uInk.a); }
+  else if(uKind==1){ // A finish as it would be here, in the light that is already on the wall.
+    vec2 uv=uPart.xy+gl_FragCoord.xy/uPage*uPart.zw; vec3 was=lin(texture(uColor,uv).rgb), now=lin(texture(uNow,uv).rgb); vec3 want=lin(texture(uPaint,vUv).rgb);
+    vec3 light=now/max(was,vec3(0.035)); light=min(mix(vec3(dot(light,vec3(0.33))),light,0.8),vec3(2.2)); o=vec4(gam(want*light),1.0);
+  } else if(uKind==2){
+    vec2 p=vUv; vec3 c=channel(p,uTime,uSeed); c*=0.82+0.18*sin(p.y*260.0); c*=0.94+0.06*sin(uTime*47.0); vec2 e=smoothstep(vec2(0.0),vec2(0.02),p)*smoothstep(vec2(0.0),vec2(0.02),1.0-p); o=vec4(c*e.x*e.y*uInk.a,1.0);
+  } else if(uKind==3){ // A soft round shade under somebody.
+    float d=length(vUv-0.5)*2.0; float a=uInk.a*smoothstep(1.0,0.0,d); o=vec4(uInk.rgb*a,a);
+  } else { // Dust, sparks and light.
+    float d=length(vUv-0.5)*2.0; float a=uInk.a*smoothstep(1.0,0.2,d); o=vec4(uInk.rgb*a,uKind==5?0.0:a); }
+}`;

@@ -29,7 +29,7 @@ import {
 import { skeleton, type Bent, type Skeleton } from "@/features/play/people/skeleton";
 import { gait, strideOf } from "./gait";
 import { holdIt, stance, type Hold, type Manner, type Mode, type Move } from "./moves";
-import { AT, CHANNELS, poseOf, rowOf, type Channel, type Row } from "./pose";
+import { AT, CHANNELS, poseOf, rowOf, type Channel, type Row, type Stand } from "./pose";
 import { CUTS, Piece, within, type Limb } from "./gore";
 import { Ragdoll, spotsOf, type RagPoint, type Solid } from "./ragdoll";
 import { risen } from "./rise";
@@ -100,6 +100,8 @@ export class Body {
   face: number;
   brisk = 11;
   mode: Mode = "ready";
+  /** Something else to do with themselves than any of those: sitting down, or asleep. */
+  as: Stand | null = null;
   look: Point | null = null;
   /** Metres a second, and how far bent over, while they are running. */
   pace = 0;
@@ -480,7 +482,7 @@ export class Body {
         this.behind,
       );
     else {
-      row = stance(this.mode, this.manner, this.kind, this.behind);
+      row = this.as ? rowOf(this.as) : stance(this.mode, this.manner, this.kind, this.behind);
       this.breathe(row);
     }
     if (this.look && !(clip && !this.softLook)) {

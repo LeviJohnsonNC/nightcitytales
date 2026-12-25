@@ -114,6 +114,8 @@ export const spotOn = (f: Frame, p: V): V => [
 
 export class Studio {
   readonly canvas: HTMLCanvasElement;
+  /** Drawing into somebody else's picture, who looks after it (`into`). */
+  private readonly guest: boolean;
   private readonly gl: WebGL2RenderingContext;
   private program!: WebGLProgram;
   private closed = false;
@@ -129,7 +131,14 @@ export class Studio {
     [0.16, 0.78, 1],
   ];
 
-  constructor(width = 1024, height = 1024) {
+  constructor(width = 1024, height = 1024, host?: WebGL2RenderingContext) {
+    this.guest = !!host;
+    if (host) {
+      this.canvas = host.canvas as HTMLCanvasElement;
+      this.gl = host;
+      this.begin();
+      return;
+    }
     this.canvas = document.createElement("canvas");
     this.canvas.width = width;
     this.canvas.height = height;
@@ -170,9 +179,11 @@ export class Studio {
     if (!gl.getProgramParameter(this.program, gl.LINK_STATUS) && !gl.isContextLost())
       throw new Error(gl.getProgramInfoLog(this.program) ?? "program");
     gl.useProgram(this.program);
-    gl.enable(gl.DEPTH_TEST);
-    gl.enable(gl.SCISSOR_TEST);
-    gl.clearColor(0, 0, 0, 0);
+    if (!this.guest) {
+      gl.enable(gl.DEPTH_TEST);
+      gl.enable(gl.SCISSOR_TEST);
+      gl.clearColor(0, 0, 0, 0);
+    }
     gl.uniform4fv(this.where("uShine"), shineTable());
     gl.uniform1f(this.where("uPlace"), 1 / PLACE);
     gl.uniform3fv(this.where("uKey"), KEY);
@@ -338,23 +349,78 @@ export class Studio {
       });
       gl.viewport(spot.x, this.canvas.height - spot.y - height, width, height);
       gl.scissor(spot.x, this.canvas.height - spot.y - height, width, height);
-      this.sit(sitter, w.to, near, width, height, foot);
+      this.sit(sitter, w.to, this.onPatch(sitter, near, width, height, foot), 1);
     });
     gl.flush();
     return patches;
   }
+  /** One of them straight into a room somebody else is drawing: `view` takes metres in the
+   * room to the page, `at` is what they stand on, and `from` where they are looked at from.
+   * `falls` lets their shadow down onto that same floor. */
+  into(
+    sitter: Sitter,
+    view: ArrayLike<number>,
+    at: V,
+    from: { to: V; right: V; up: V; key: V },
+    fade = 1,
+  ) {
+    const { gl } = this;
+    const k = sitter.size;
+    const { falls } = sitter;
+    const m: number[] = [];
+    for (let row = 0; row < 4; row++) {
+      const [x, y, z, w] = [0, 1, 2, 3].map((c) => view[c * 4 + row]!) as [
+        number,
+        number,
+        number,
+        number,
+      ];
+      m[row] = x * k;
+      m[4 + row] = y * k;
+      m[8 + row] = falls ? (x * falls.x + y * falls.y) * k : z * k;
+      m[12 + row] = x * at[0] + y * at[1] + z * at[2] + w;
+    }
+    gl.useProgram(this.program);
+    const { to, right, up, key } = from;
+    const rim = (r: number, u: number, t: number) =>
+      unit([0, 1, 2].map((i) => right[i]! * r + up[i]! * u + to[i]! * t) as unknown as V);
+    gl.uniform3fv(this.where("uKey"), key);
+    gl.uniform3fv(this.where("uTo"), to);
+    gl.uniform3fv(this.where("uRimWay"), [...rim(-1, 0.35, -0.35), ...rim(1, 0.3, -0.35)]);
+    this.sit(sitter, turn(sitter.heading), m, fade);
+  }
   /** How much smaller than asked they had to be drawn to fit. */
   scale = 1;
-  private sit(
+  private onPatch(
     sitter: Sitter,
-    to: (v: V) => V,
     scale: number,
     width: number,
     height: number,
     foot: { x: number; y: number },
   ) {
-    const { gl } = this;
     const k = sitter.size;
+    // Onto the patch: across, up and how near, each into -1 to 1.
+    const [sx, sy] = [(2 * scale * k) / width, (2 * scale * k) / height];
+    // A shadow is them again, with everything above the floor let down onto it.
+    const { falls } = sitter;
+    const high = falls
+      ? [
+          (RIGHT[0] * falls.x + RIGHT[1] * falls.y) * sx,
+          (UP[0] * falls.x + UP[1] * falls.y) * sy,
+          0,
+          0,
+        ]
+      : [RIGHT[2] * sx, UP[2] * sy, -TO[2] * 0.2, 0];
+    // prettier-ignore
+    return [
+      RIGHT[0] * sx, UP[0] * sy, -TO[0] * 0.2, 0,
+      RIGHT[1] * sx, UP[1] * sy, -TO[1] * 0.2, 0,
+      ...high,
+      (2 * foot.x) / width - 1, 1 - (2 * foot.y) / height, 0, 1,
+    ];
+  }
+  private sit(sitter: Sitter, to: (v: V) => V, view: readonly number[], fade: number) {
+    const { gl } = this;
     const placed = (f: Frame): Frame => ({ o: to(f.o), x: to(f.x), y: to(f.y), z: to(f.z) });
     const where = Object.fromEntries(
       BONES.map((name) => [name, placed(sitter.bones[name])]),
@@ -380,25 +446,7 @@ export class Studio {
       this.sticks.set([...spotOn(where[a], p), thick, ...spotOn(where[b], q), thick], i * 8);
     });
     gl.uniform4fv(this.where("uShade"), this.sticks);
-    // Onto the patch: across, up and how near, each into -1 to 1.
-    const [sx, sy] = [(2 * scale * k) / width, (2 * scale * k) / height];
-    // A shadow is them again, with everything above the floor let down onto it.
-    const { falls } = sitter;
-    const high = falls
-      ? [
-          (RIGHT[0] * falls.x + RIGHT[1] * falls.y) * sx,
-          (UP[0] * falls.x + UP[1] * falls.y) * sy,
-          0,
-          0,
-        ]
-      : [RIGHT[2] * sx, UP[2] * sy, -TO[2] * 0.2, 0];
-    // prettier-ignore
-    gl.uniformMatrix4fv(this.where("uView"), false, [
-      RIGHT[0] * sx, UP[0] * sy, -TO[0] * 0.2, 0,
-      RIGHT[1] * sx, UP[1] * sy, -TO[1] * 0.2, 0,
-      ...high,
-      (2 * foot.x) / width - 1, 1 - (2 * foot.y) / height, 0, 1,
-    ]);
+    gl.uniformMatrix4fv(this.where("uView"), false, view);
     gl.uniform3fv(this.where("uLow"), sitter.low);
     gl.uniform3fv(this.where("uHigh"), sitter.high);
     gl.uniform3fv(this.where("uRim"), [...this.rims[0], ...this.rims[1]]);
@@ -428,7 +476,7 @@ export class Studio {
     const wounds = new Float32Array(WOUNDS * 4);
     sitter.wounds?.slice(-WOUNDS).forEach((w, i) => wounds.set(w, i * 4));
     gl.uniform4fv(this.where("uWound"), wounds);
-    gl.uniform1f(this.where("uFade"), 1);
+    gl.uniform1f(this.where("uFade"), fade);
     for (const { part, colors } of sitter.parts) {
       const mesh = this.parts.get(part);
       if (!mesh) continue;
