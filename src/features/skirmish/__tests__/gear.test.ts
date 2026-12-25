@@ -38,6 +38,7 @@ const nowhere: Pointing = {
   way: "body",
   how: null,
   rig: null,
+  what: null,
 };
 
 describe("who the player can be", () => {

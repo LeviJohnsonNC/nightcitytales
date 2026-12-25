@@ -120,6 +120,7 @@ export const COLORS = {
   soot: 0x2b2528,
 } as const;
 const FLAME = [0xfff6d8, 0xffc24a, 0xff7a1c, 0xc83410, 0x5a1a10] as const;
+const HAZE = { smoke: [0xb4b8c2, 0x7d818c], gas: [0xc6bf62, 0x7f843c] } as const;
 const { SQRT2 } = Math;
 /** How long the light off a blade hangs there. */
 const SWEPT = 210;
@@ -664,6 +665,37 @@ export class Effects {
       if (key.startsWith("floor")) this.stain("soot", f.lit, 2.1, { alpha: 0.75 });
     }
   }
+  /** What is hanging in the air just now, and over where. */
+  hanging(clouds: readonly { kind: keyof typeof HAZE; over: readonly Point[] }[]) {
+    this.haze = clouds.map((c) => ({ ...c, next: 0 }));
+  }
+  private haze: { kind: keyof typeof HAZE; over: readonly Point[]; next: number }[] = [];
+  /** Another puff of it, somewhere over the squares it is over. */
+  private billow(ms: number) {
+    for (const c of this.haze) {
+      c.next -= ms;
+      // As thick over a big one as over a small one.
+      const every = 2600 / Math.max(6, c.over.length * 1.5);
+      while (c.next <= 0) {
+        c.next += every;
+        const at = c.over[Math.floor(this.random() * c.over.length)]!;
+        this.puff({
+          x: at.x + this.spread(0.9),
+          y: at.y + this.spread(0.9),
+          z: 0.15 + this.random() * 1.1,
+          vx: this.spread(0.25),
+          vy: this.spread(0.25),
+          vz: 0.12,
+          life: 2600 + this.random() * 900,
+          from: 0.5,
+          to: 1.35 + this.random() * 0.4,
+          colors: HAZE[c.kind],
+          alpha: 0.34,
+          spin: this.spread(14),
+        });
+      }
+    }
+  }
   /** Light on everybody near, for an instant. */
   flash(at: Spot, color: Lamp["color"], power: number, life: number) {
     this.light(at, color, power, life);
@@ -885,6 +917,7 @@ export class Effects {
       f.next = 110 + this.random() * 90;
       this.lick(f);
     }
+    this.billow(ms);
     this.waits = this.waits.filter((w) => (w.left -= ms) > 0 || (w.do(), false));
     this.bits = this.bits.filter((b) => {
       b.age += ms;

@@ -7,7 +7,9 @@ import type {
   CharacterId,
   ChromeId,
   FoeRole,
+  CloudKind,
   FriendRole,
+  GrenadeId,
   GunId,
   Injury,
   PersonId,
@@ -79,6 +81,10 @@ export type Fighter = {
 };
 /** A square that is burning, for so many more rounds. */
 export type Fire = { tile: Tile; left: number; by: string };
+/** What a grenade has left hanging in the air, for so many more rounds. */
+export type Cloud = { kind: CloudKind; tiles: Tile[]; left: number };
+/** What somebody has to throw, by kind. */
+export type Bag = Partial<Record<GrenadeId, number>>;
 /** Something alight that will go up once the other side has had a turn to get clear of it. */
 export type Fuse = {
   /** The piece it started with, and everything that goes with it. */
@@ -99,6 +105,7 @@ export type Skirmish = {
   cover: CoverDamage;
   fires: Fire[];
   fuses: Fuse[];
+  clouds: Cloud[];
   round: number;
   /** What the player has left this turn. */
   actions: number;
@@ -129,7 +136,7 @@ export type Skirmish = {
   stash: Tile | null;
   /** What this fight has done to the player for good. */
   injury: Injury | null;
-  grenades: number;
+  grenades: Bag;
   fighters: Record<string, Fighter>;
   order: string[];
   /** `left`: they got out while it was still going. */
@@ -234,7 +241,13 @@ export type SkirmishEvent =
       cover: Broken[];
       /** Thrown by hand, or out of the thing in the stash. */
       by: "hand" | "launcher";
+      kind: GrenadeId;
+      /** Whoever it put to sleep. */
+      slept?: string[];
     }
+  /** Something to hang in the air, and it going again. */
+  | { type: "cloud"; kind: CloudKind; at: Tile; tiles: Tile[] }
+  | { type: "thins"; kind: CloudKind; tiles: Tile[] }
   // What the room does.
   /** Somebody shoots at a thing, not a person. `broken`: what that alone did to it. */
   | { type: "wreck"; id: string; coverId: string; at: Tile; gun: GunId; broken: Broken | null }
@@ -360,7 +373,8 @@ export type SkirmishAction =
   | { kind: "shoot"; targetId: string; how?: Way }
   | { kind: "strike"; targetId: string }
   | { kind: "takedown"; targetId: string }
-  | { kind: "throw"; at: Tile }
+  /** `what`: which of them, for somebody with more than one kind. */
+  | { kind: "throw"; at: Tile; what?: GrenadeId }
   /** Shoot something standing about, or put a shoulder to it. */
   | { kind: "wreck"; coverId: string }
   | { kind: "topple"; coverId: string }

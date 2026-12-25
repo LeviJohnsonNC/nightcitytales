@@ -9,7 +9,7 @@ import {
   thingWentData,
   type ThingWent,
 } from "@/engine";
-import { bladeOf, gunOf, type Skirmish, type SkirmishEvent } from "@/engine/skirmish";
+import { bladeOf, grenadeOf, gunOf, type Skirmish, type SkirmishEvent } from "@/engine/skirmish";
 import { MORALE_EVENT } from "@/features/campaign/combatLog";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import type { CampaignEventInsert, Json } from "@/lib/backend";
@@ -214,7 +214,7 @@ export function ledgerOf(input: {
             {
               by: e.id,
               to: h.id,
-              weapon: e.by === "launcher" ? "Rocket" : "Grenade",
+              weapon: e.by === "launcher" ? "Rocket" : `${grenadeOf(e.kind).name} Grenade`,
               hit: true,
               damage: h.damage,
               hp: h.hp,

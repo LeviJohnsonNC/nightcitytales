@@ -37,6 +37,7 @@ import { Lens } from "./lens";
 import { drawPlan, type PlanView } from "./planning";
 import { routeOf, SLID } from "./route";
 import { ease, Script, type Beat } from "./script";
+import { goesOff } from "./grenades";
 import { hazard } from "./hazards";
 import { special } from "./special";
 import { bash, LASER, theirs } from "./theirs";
@@ -235,6 +236,7 @@ export class Director implements Stage {
       });
     }
     effects.burning(all);
+    effects.hanging(this.told.clouds.map((c) => ({ kind: c.kind, over: c.tiles.map(centreOf) })));
     this.sound.fire(Math.min(1, all.size / 9));
   }
   tell(change: (fighters: Skirmish["fighters"]) => void, more: Partial<Skirmish> = {}) {
@@ -590,6 +592,7 @@ export class Director implements Stage {
     for (const e of events)
       if ((e.type === "takedown" && e.spares) || (e.type === "strike" && bladeOf(e.blade).spares))
         this.dozing.add(e.targetId);
+      else if (e.type === "blast") for (const id of e.slept ?? []) this.dozing.add(id);
     const { fighters, setup } = this.told;
     const medic =
       Object.values(fighters).some((f) => f.role === "medic" && !f.down) ||
@@ -1494,6 +1497,7 @@ export class Director implements Stage {
 
   private *blast(e: Extract<SkirmishEvent, { type: "blast" }>, after: Skirmish): Beat {
     if (e.by === "launcher") return yield* special(this, e, after);
+    const blows = e.kind === "frag";
     const you = this.troupe.get(e.id);
     const { body } = you;
     const at = centreOf(e.at);
@@ -1538,7 +1542,8 @@ export class Director implements Stage {
       yield wait;
     }
     this.lob = null;
-    yield* this.burst(e, after, at);
+    if (blows) yield* this.burst(e, after, at);
+    else yield* goesOff(this, e, after);
   }
   /** It goes off, and takes the room with it. */
   *burst(

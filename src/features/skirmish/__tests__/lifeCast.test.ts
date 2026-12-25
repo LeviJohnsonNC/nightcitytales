@@ -87,7 +87,7 @@ describe("the people of a real fight", () => {
           brawl: 8,
           chrome: ["wolvers"],
           spare: 0,
-          grenades: 0,
+          grenades: {},
           injury: null,
         }).self,
         others: theOthers(

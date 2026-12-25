@@ -510,13 +510,79 @@
     }
   },
   "grenade": {
-    "name": "Frag grenade",
+    "note": "What is true of all of them. The far side of a blast does this share of the near side, and `cover` is what anything standing in it takes.",
     "carried": 2,
     "range": 14,
-    "radius": 3.2,
-    "damage": [11, 15],
+    "near": 2.1,
     "edge": 0.6,
     "cover": 100
+  },
+  "grenades": {
+    "note": "One of these for each kind of grenade the shops sell, after what the book says each does. `breaks`: takes cover to pieces. `burns`: leaves the floor on fire. `straight`: poison, which armor does nothing about and a machine does not notice; `kills` leaves nobody to be got back up. `blinds`: a poor shot until they have had a turn, and off their stride if it goes off in their face. `cloud`: hangs there for so many rounds; smoke is worth `smoke` tenths off any shot through it, and gas blinds whoever is in it. `chrome`: what it does to a machine or somebody who is mostly chrome, which it also stops, and it jams the gun of anybody else. `sleeps`: anybody with no more than this share of their Hit Points left goes to sleep, and the rest reel.",
+    "smoke": 4,
+    "kinds": {
+      "frag": {
+        "name": "Frag",
+        "what": "Breaks cover.",
+        "radius": 3.2,
+        "damage": [11, 15],
+        "breaks": true
+      },
+      "fire": {
+        "name": "Fire",
+        "what": "Sets people and the floor alight.",
+        "radius": 3.2,
+        "damage": [4, 7],
+        "burns": true
+      },
+      "flash": {
+        "name": "Flashbang",
+        "what": "Blinds. Stops anybody beside it.",
+        "radius": 5.2,
+        "blinds": true
+      },
+      "smoke": {
+        "name": "Smoke",
+        "what": "Hard to shoot into, out of or through.",
+        "radius": 5.2,
+        "cloud": "smoke",
+        "rounds": 2
+      },
+      "gas": {
+        "name": "Teargas",
+        "what": "Blinds whoever is in it.",
+        "radius": 4.2,
+        "cloud": "gas",
+        "rounds": 2
+      },
+      "emp": {
+        "name": "EMP",
+        "what": "Stops chrome and machines. Jams guns.",
+        "radius": 4.2,
+        "chrome": [10, 15]
+      },
+      "sleep": {
+        "name": "Sleep",
+        "what": "Puts the hurt to sleep. The rest reel.",
+        "radius": 3.2,
+        "sleeps": 0.6
+      },
+      "poison": {
+        "name": "Poison",
+        "what": "Goes past armor.",
+        "radius": 3.2,
+        "damage": [6, 9],
+        "straight": true
+      },
+      "biotoxin": {
+        "name": "Biotoxin",
+        "what": "Goes past armor.",
+        "radius": 3.2,
+        "damage": [10, 14],
+        "straight": true,
+        "kills": true
+      }
+    }
   },
   "dangers": {
     "note": "What is standing about that does not break quietly, by what it is drawn as. `blows` goes up there and then, and throws fire. `cooks` burns first, and goes up once the other side has had a turn to get clear. `burns` spills fire over the squares round it. `sparks` jumps to everybody beside it. `tips` can be pushed over onto whoever is on the far side. Shooting one takes an action and a round and never misses.",
@@ -1101,7 +1167,7 @@
     "close_quarters_brawler": "brawler"
   },
   "kit": {
-    "note": "What a character out of the game brings to one of these. Hit Points carry over as they are. Skill is STAT + Skill pulled `share` of the way toward the 12 the chances are worked out from. `aim` is what somebody on the other side is short of that. Armor is this share of the SP worn over the body. A magazine holds what the gun here holds, and what is fired out of it comes out of the real one in proportion. `most`: how many guns come along, the best of them. `third`: three of a kind are a squad, and the third of them is one of these. `launchers`: every round in one of them is a grenade here, and so is every `grenades` somebody bought as one. `without`: what this fight has nothing for; the flamethrower and the three that do no damage.",
+    "note": "What a character out of the game brings to one of these. Hit Points carry over as they are. Skill is STAT + Skill pulled `share` of the way toward the 12 the chances are worked out from. `aim` is what somebody on the other side is short of that. Armor is this share of the SP worn over the body. A magazine holds what the gun here holds, and what is fired out of it comes out of the real one in proportion. `most`: how many guns come along, the best of them. `third`: three of a kind are a squad, and the third of them is one of these. `launchers`: every round in one of them is a frag grenade here. `grenades`: which of the kinds each one somebody bought is. `without`: what this fight has nothing for; the flamethrower and the three that do no damage.",
     "most": 4,
     "crowd": { "skill": 8, "move": 5 },
     "third": { "guard": "shield", "cop": "shield" },
@@ -1156,7 +1222,17 @@
     },
     "fists": ["fists", "fists", "hard_fists", "heavy_fists", "heavy_fists"],
     "launchers": ["grenade_launcher", "cowboy_u56", "rocket_launcher"],
-    "grenades": ["ap_ammo", "incendiary_ammo"],
+    "grenades": {
+      "ap_ammo": "frag",
+      "incendiary_ammo": "fire",
+      "flashbang_ammo": "flash",
+      "smoke_ammo": "smoke",
+      "teargas_ammo": "gas",
+      "emp_ammo": "emp",
+      "sleep_ammo": "sleep",
+      "poison_ammo": "poison",
+      "biotoxin_ammo": "biotoxin"
+    },
     "chrome": {
       "sandevistan": "sandevistan",
       "kerenzikov": "reflex",

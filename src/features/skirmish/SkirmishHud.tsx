@@ -14,11 +14,14 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import {
+  bagged,
   bladeOf,
   dangersOf,
+  grenadeOf,
   gunIn,
   gunOf,
   groundOf,
+  inBag,
   leaveBy,
   metresOf,
   nextGun,
@@ -34,7 +37,16 @@ import { faceOf, isThing, nameOf } from "./skirmishCast";
 import { BLADE_ICON, CHROME_ICON, ROLE_ICON } from "./skirmishIcons";
 import { inWords } from "./skirmishWords";
 import { INJURY, kitOf, ROLE_WAY, usesOf, WAYS, type Gear, type GearId } from "./skirmishGear";
-import { gearAction, gearShot, nearlyGone, shielded, shotAt, wayOn } from "./skirmishModel";
+import {
+  gearAction,
+  gearShot,
+  inThrow,
+  nearlyGone,
+  shielded,
+  shotAt,
+  throwAt,
+  wayOn,
+} from "./skirmishModel";
 import { NOTHING_NEAR, worthIt } from "./roomModel";
 import { Rigging } from "./SkirmishThings";
 import { Tip } from "./SkirmishTip";
@@ -61,6 +73,7 @@ export function SkirmishHud({ game, face }: { game: Controller; face?: ReactNode
   const you = youIn(told);
   const mine = youIn(state);
   const inHand = gunIn(you);
+  const bombs = inBag(state.grenades);
   const near = nearlyGone(state);
   const sides = shieldsAt(groundOf(told.arena, told.cover), you.tile);
   const cover = sides.some((s) => s.level === "full")
@@ -71,6 +84,7 @@ export function SkirmishHud({ game, face }: { game: Controller; face?: ReactNode
   const how = [
     you.pinnedBy ? null : you.hunkered ? "Head down" : cover,
     you.watching > 0 && "Overwatch",
+    you.dazed === "blind" && "Blind",
     you.dodging && "Reflexes up",
     told.lit > 0 && `Live, ${told.lit} more`,
   ].filter(Boolean);
@@ -236,15 +250,13 @@ export function SkirmishHud({ game, face }: { game: Controller; face?: ReactNode
                 hot: mine.loaded[mine.gun] === 0,
               },
             )}
-          {(state.setup || state.grenades > 0) &&
+          {(state.setup || bombs > 0) &&
             button("5", "Grenade", Bomb, null, {
               on: at.mode === "throw",
-              count: state.grenades,
-              tip: "Goes over cover and blows most of it to pieces. Never misses, and is not fussy about who.",
+              count: bombs,
+              tip: "Goes over cover, never misses, and is not fussy about who. What it does depends on the kind.",
               do: () =>
-                state.grenades
-                  ? setMode(at.mode === "throw" ? "move" : "throw")
-                  : game.say("None left."),
+                bombs ? setMode(at.mode === "throw" ? "move" : "throw") : game.say("None left."),
             })}
           {rooms &&
             button("r", "Surroundings", Flame, null, {
@@ -351,14 +363,53 @@ export function TargetCard({ game }: { game: Controller }) {
   if (busy) return null;
   if (at.mode === "aim") return <Aiming game={game} />;
   if (at.mode === "thing") return <Rigging game={game} />;
-  if (at.mode === "throw" || using?.needs === "square")
+  if (at.mode === "throw") return <Throwing game={game} />;
+  if (using?.needs === "square")
     return (
       <p className="sk-hint">
-        {at.mode === "throw" ? "Pick where it lands." : using!.hint}{" "}
-        <button onClick={() => aimAt(null)}>Never mind</button>
+        {using.hint} <button onClick={() => aimAt(null)}>Never mind</button>
       </p>
     );
   return using ? <Using game={game} gear={using} /> : null;
+}
+
+/** Which of their grenades it is, and what it does. */
+function Throwing({ game }: { game: Controller }) {
+  const { at, act, aimAt, point, state } = game;
+  const now = inThrow(state, at);
+  const { name, what } = grenadeOf(now);
+  return (
+    <section className="sk-target" aria-label="Throwing a grenade">
+      <div className="sk-who">
+        <h2>{name}</h2>
+        <p>{at.tile ? "It lands there" : "Pick where it lands"}</p>
+      </div>
+      <div className="sk-ways" role="group" aria-label="Which grenade">
+        {bagged(state.grenades).map(({ id, n }) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={id === now}
+            onClick={() => point({ what: id })}
+          >
+            <span>{grenadeOf(id).name}</span>
+            <small>×{n}</small>
+          </button>
+        ))}
+        <p>{what}</p>
+      </div>
+      <button
+        className="sk-fire"
+        disabled={!at.tile || !!game.refuse(throwAt(state, at, at.tile))}
+        onClick={() => at.tile && void act(throwAt(state, at, at.tile))}
+      >
+        Throw <kbd aria-hidden>Enter</kbd>
+      </button>
+      <button className="sk-side" onClick={() => aimAt(null)} aria-label="Never mind">
+        ×
+      </button>
+    </section>
+  );
 }
 
 /** Whoever is being aimed at: the ways to shoot them, and what each is worth. */

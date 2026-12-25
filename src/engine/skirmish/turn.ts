@@ -27,6 +27,7 @@ import {
   type PersonId,
   type Way,
 } from "./rules";
+import { choke } from "./grenades";
 import { burn, burnDown, fallout, goOff, putOut, singe, topple, wreck } from "./room";
 import type { Fighter, Impact, Odds, Plan, Skirmish, SkirmishEvent, Trouble } from "./types";
 import { flies, mannerIn, standing, youIn } from "./who";
@@ -522,6 +523,7 @@ export class Turn {
     const { state } = this;
     this.free(who.id);
     if (who.burning) return putOut(this, who);
+    choke(this, who);
     const plan = planFor(state, who);
     if (who.staggered) {
       who.staggered = who.spent = false;
@@ -666,7 +668,10 @@ export class Turn {
     for (const { id, role } of standing(state, "you")) {
       if (role === "you") continue;
       if (state.outcome) return;
-      if (!state.fighters[id]!.down) this.go(state.fighters[id]!);
+      const friend = state.fighters[id]!;
+      if (friend.down) continue;
+      this.go(friend);
+      friend.dazed = null;
     }
     if (state.outcome) return;
     this.say({ type: "turn", side: "them", round: state.round });
@@ -699,6 +704,7 @@ export class Turn {
     you.watching = 0;
     if (state.aware) state.aware = { spot: state.aware.spot, deflect: state.aware.deflect };
     this.free("you");
+    choke(this, you);
     if (state.lit > 0 && --state.lit === 0) this.say({ type: "dark" });
     const { second } = this;
     if (second && this.coming()) {

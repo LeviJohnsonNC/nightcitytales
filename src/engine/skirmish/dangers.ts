@@ -6,6 +6,7 @@
 import type { Arena, CoverPiece } from "../battlefield";
 import { coverDestroyed } from "../cover";
 import { centreOf, tileKey, tileOf, tilesFor, type ReachField, type Tile } from "../grid";
+import { cloudsIn } from "./clouds";
 import { groundOf, lobs, step } from "./ground";
 import { metresOf, soak } from "./odds";
 import { SKIRMISH } from "./rules";
@@ -280,11 +281,12 @@ export const fuseArea = (arena: Arena, fuse: Fuse) =>
 /** Anywhere somebody would be a fool to stop. */
 export const unsafeIn = (state: Skirmish, tile: Tile, who?: Fighter) =>
   aboutToGo(state).has(tileKey(tile)) ||
-  (!(who && flies(who)) && firesIn(state).has(tileKey(tile)));
+  (!(who && flies(who)) &&
+    (firesIn(state).has(tileKey(tile)) || cloudsIn(state, "gas").has(tileKey(tile))));
 /** The squares worth stopping on, or all of them when none is. */
 export function stops(state: Skirmish, who: Fighter, field: ReachField) {
   const all = [...field.values()];
-  if (!state.fires.length && !state.fuses.length) return all;
+  if (!state.fires.length && !state.fuses.length && !state.clouds.length) return all;
   const good = all.filter((r) => !unsafeIn(state, r.tile, who));
   return good.length ? good : all;
 }

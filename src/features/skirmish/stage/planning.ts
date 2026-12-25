@@ -45,6 +45,8 @@ export type PlanView = {
 /** How far a hatched line drops for each metre along, to come out slanting on the screen. */
 const SLANT = 0.268;
 const FIRE = 0xff8a34;
+const GAS = 0xd2ca4e,
+  SMOKE = 0xb4b8c2;
 type Pen = Phaser.GameObjects.Graphics;
 export type PlanFloor = { paint: Pen; over: Pen; map: ReturnType<typeof battlefieldProjection> };
 
@@ -189,6 +191,13 @@ export function drawPlan(
     const [p, q] = [at(a), at(b)];
     paint.lineStyle(2 * px, FIRE, 0.55 + breath * 0.3).lineBetween(p.x, p.y, q.x, q.y);
   }
+  // Where nothing can be seen through, and where nobody can see.
+  for (const { kind, tiles } of state.clouds)
+    for (const [a, b] of squaresOutline(tiles)) {
+      const [p, q] = [at(a), at(b)];
+      const [color, alpha] = kind === "gas" ? [GAS, 0.55 + breath * 0.3] : [SMOKE, 0.5];
+      paint.lineStyle(1.6 * px, color, alpha).lineBetween(p.x, p.y, q.x, q.y);
+    }
   for (const fuse of view.fuses) danger(fuse.tiles, fuse.now ? RED : AMBER, 0.9);
 
   // The side of somebody that nothing gets through, for as long as they hold it up.

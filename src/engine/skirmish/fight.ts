@@ -4,17 +4,17 @@
  * fight afterwards and everything that happened on the way, in order, for whoever is
  * drawing it. It is the only way anything changes. */
 import type { Arena } from "../battlefield";
-import { coverMaxHp } from "../cover";
 import { defaultRng, rollDie } from "../dice";
-import { centreOf, pathTo, tileKey, type Tile } from "../grid";
+import { pathTo, tileKey, type Tile } from "../grid";
 import type { RNG } from "../types";
 import { FLOORS } from "./floors";
 import { finishable } from "./foes";
 import { dangerAt, dangersOf, firesIn, toppleFrom } from "./dangers";
+import { blast, thrown } from "./grenades";
 import { groundOf, lobs, sees, seesThing, shieldFrom } from "./ground";
 import { chromeRefusal, doChrome, doRole, lungeTo, roleRefusal } from "./kit";
 import { isOut } from "./nerve";
-import { behindShield, hitsAt, metresOf, shotOdds, soak, waysAt } from "./odds";
+import { behindShield, hitsAt, metresOf, shotOdds, waysAt } from "./odds";
 import { fallout, singe, topple, wreck } from "./room";
 import {
   bladeOf,
@@ -37,7 +37,7 @@ import {
   type Way,
 } from "./rules";
 import { away, faceTo, fresh, gunIn, person, Turn } from "./turn";
-import type { Aware, Fighter, Skirmish, SkirmishAction, SkirmishEvent, Tally } from "./types";
+import type { Aware, Bag, Fighter, Skirmish, SkirmishAction, SkirmishEvent, Tally } from "./types";
 import { flies, reachOf, standing, youIn } from "./who";
 
 const NOTHING: Tally = {
@@ -62,6 +62,7 @@ function opened(
     cover: {},
     fires: [],
     fuses: [],
+    clouds: [],
     round: 1,
     actions: SKIRMISH.actions,
     shots: 0,
@@ -76,7 +77,7 @@ function opened(
     lit: 0,
     stash: null,
     injury: null,
-    grenades: 0,
+    grenades: {},
     outcome: null,
     exit: null,
     deadly: null,
@@ -117,7 +118,7 @@ export function startSkirmish(
     setup,
     who,
     fitted: [spec.chrome],
-    grenades: SKIRMISH.grenade.carried,
+    grenades: { frag: SKIRMISH.grenade.carried },
     people: [you, ...foes],
     door: floor.door,
     street: floor.start,
@@ -142,7 +143,7 @@ export type Self = {
   /** Loose rounds in their pockets. */
   spare: number;
   chrome: ChromeId[];
-  grenades: number;
+  grenades: Bag;
   injury: Injury | null;
   aware: Aware | null;
 };
@@ -334,12 +335,14 @@ export function refusal(state: Skirmish, action: SkirmishAction): string | null 
       const target = state.fighters[action.targetId];
       return target && finishable(state, target) ? null : "Not close enough, or not hurt enough.";
     }
-    case "throw":
-      if (state.grenades < 1) return "None left.";
+    case "throw": {
+      const what = thrown(state, action.what);
+      if (!what || !state.grenades[what]) return "None left.";
       if (metresOf(you.tile, action.at) > SKIRMISH.grenade.range) return "Too far to throw.";
       return lobs(groundOf(state.arena, state.cover), you.tile, action.at)
         ? null
         : "There's a wall in the way.";
+    }
     case "wreck": {
       const danger = dangerAt(state, action.coverId);
       if (!danger?.kind) return "Shooting that would do nothing.";
@@ -432,11 +435,13 @@ export function act(
       turn.say({ type: "leave", id: you.id });
       break;
     }
-    case "throw":
+    case "throw": {
+      const what = thrown(state, action.what)!;
       turn.spend(1);
-      state.grenades--;
-      blast(turn, action.at, "hand");
+      state.grenades = { ...state.grenades, [what]: state.grenades[what]! - 1 };
+      blast(turn, action.at, "hand", what);
       break;
+    }
     case "wreck":
       turn.spend(1);
       you.loaded[you.gun]!--;
@@ -479,10 +484,12 @@ export function act(
         turn.spend(1);
         state.special--;
         state.stash = null;
-        blast(turn, action.at!, "launcher");
+        blast(turn, action.at!, "launcher", "frag");
       } else doRole(turn, action);
       break;
     case "end":
+      // Whatever was wrong with their eyes has had its turn.
+      you.dazed = null;
       turn.everybodyElse();
       turn.newRound();
       break;
@@ -497,46 +504,6 @@ function reload(state: Skirmish, you: Fighter) {
   if (state.spare) {
     const rounds = Math.max(0, state.spare.rounds - got * state.spare.per[you.gun]!);
     state.spare = { ...state.spare, rounds };
-  }
-}
-
-/** Everybody and everything something going off there would catch. */
-export function blastArea(state: Skirmish, at: Tile, radius: number = SKIRMISH.grenade.radius) {
-  const ground = groundOf(state.arena, state.cover);
-  const middle = centreOf(at);
-  return {
-    people: state.order.filter((id) => {
-      const f = state.fighters[id]!;
-      return !f.down && metresOf(f.tile, at) <= radius && lobs(ground, at, f.tile);
-    }),
-    cover: (state.arena.cover ?? []).filter((piece) => {
-      const { rect, id } = piece;
-      const dx = Math.max(rect.x - middle.x, 0, middle.x - rect.x - rect.width);
-      const dy = Math.max(rect.y - middle.y, 0, middle.y - rect.y - rect.height);
-      return Math.hypot(dx, dy) < radius - 0.6 && (state.cover[id] ?? 0) < coverMaxHp(piece);
-    }),
-  };
-}
-function blast(turn: Turn, at: Tile, by: "hand" | "launcher") {
-  const { state, you } = turn;
-  const { grenade, roleMoves } = SKIRMISH;
-  const { damage, radius } = by === "hand" ? grenade : roleMoves.fixer;
-  const caught = blastArea(state, at, radius);
-  const hurt = caught.people.map((id) => {
-    const f = state.fighters[id]!;
-    const rolled = turn.between(damage);
-    const far = metresOf(f.tile, at) > 2.1;
-    const done = soak(Math.max(1, Math.round(rolled * (far ? grenade.edge : 1))), f.armor);
-    turn.hurt(f, done, you);
-    return { id, damage: done, hp: f.hp };
-  });
-  const broken = caught.cover.flatMap((c) => turn.breakCover(c.id, grenade.cover, you) ?? []);
-  turn.say({ type: "blast", id: you.id, from: you.tile, at, hurt, cover: broken, by });
-  for (const { id, damage: done } of hurt) {
-    const f = state.fighters[id]!;
-    turn.settleDown(f, you);
-    if (f.side === "them" && done >= f.hpMax * SKIRMISH.stagger.share)
-      turn.stagger(f, at, tileKey(f.tile) !== tileKey(at));
   }
 }
 

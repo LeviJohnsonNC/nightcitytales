@@ -19,7 +19,7 @@ import {
   type GunId,
   type Injury,
 } from "./rules";
-import type { Fighter } from "./types";
+import type { Bag, Fighter } from "./types";
 
 const K = SKIRMISH.kit;
 const GUNS = K.guns as Record<string, GunId | undefined>;
@@ -60,7 +60,7 @@ export type Sheet = {
   /** Everything fitted, by catalog id. */
   chrome: string[];
   spare: number;
-  grenades: number;
+  grenades: Bag;
   injury: Injury | null;
   /** How a Solo has divided their attention: Combat Awareness, as the book has it. */
   awareness?: { attack: number; spot: number; deflect: number } | null;

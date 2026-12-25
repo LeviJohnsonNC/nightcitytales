@@ -13,6 +13,7 @@ import {
 import type { RNG } from "@/engine";
 import {
   act,
+  bagged,
   gunIn,
   refusal,
   standing,
@@ -27,6 +28,7 @@ import {
 import { gearOf, kindOfGear, kitOf, type Gear, type GearId } from "./skirmishGear";
 import {
   gearAction,
+  inThrow,
   lookAt,
   sameTile,
   shots,
@@ -63,6 +65,7 @@ const idle = (state: Skirmish): Pointing => ({
   way: usualWay(state),
   how: null,
   rig: null,
+  what: null,
 });
 
 /** A fight as it is walked in on: how it stands, the dice, and who everybody is drawn as. */
@@ -195,6 +198,7 @@ export function useSkirmish(
         was.how === now.how &&
         was.thing === now.thing &&
         was.rig === now.rig &&
+        was.what === now.what &&
         sameTile(was.tile, now.tile)
         ? was
         : now;
@@ -246,6 +250,11 @@ export function useSkirmish(
         const can = role.can.flatMap((a) => (a.kind === "role" ? (a.how ?? []) : []));
         const ways = role.ways.filter((how) => can.includes(how));
         return choose(ways[(ways.indexOf(at.how) + by + ways.length) % ways.length]!);
+      }
+      if (at.mode === "throw") {
+        const kinds = bagged(state.grenades).map((g) => g.id);
+        const i = kinds.indexOf(inThrow(state, at));
+        return point({ what: kinds[(i + by + kinds.length) % kinds.length]! });
       }
       if (at.mode === "thing") {
         const other = look?.rigs.find((r) => r.how !== look.rig?.how && !r.why);

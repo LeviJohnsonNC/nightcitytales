@@ -9,7 +9,7 @@ import type {
   Skirmish,
   SkirmishEvent,
 } from "@/engine/skirmish";
-import { bladeOf, gunOf } from "@/engine/skirmish";
+import { bladeOf, grenadeOf, gunOf } from "@/engine/skirmish";
 import { crowdLine } from "@/engine/bystanders";
 import { nameOf } from "./skirmishCast";
 import { INJURY } from "./skirmishGear";
@@ -50,6 +50,16 @@ export function wordsFor(events: SkirmishEvent[], after: Skirmish): string[] {
     id === "you" ? `You ${you}` : `${who(id)} ${they}`;
   const takes = (hurt: readonly { id: string; damage: number }[]) =>
     `${hurt.length ? hurt.map((h) => `${did(h.id, "take", "takes")} ${h.damage}`).join(", ") : "It catches nobody"}.`;
+  /** Who a grenade got, and how. The ones that hurt nobody say nothing about it. */
+  const went = (e: Extract<SkirmishEvent, { type: "blast" }>) => {
+    const slept = e.slept ?? [];
+    const hurt = e.hurt.filter((h) => !slept.includes(h.id));
+    const { damage, chrome } = grenadeOf(e.kind);
+    return [
+      ...slept.map((id) => `${who(id)} is asleep before they hit the floor.`),
+      ...(hurt.length || damage || chrome ? [takes(hurt)] : []),
+    ].join(" ");
+  };
   return events.flatMap((e): string[] => {
     switch (e.type) {
       case "turn":
@@ -99,8 +109,12 @@ export function wordsFor(events: SkirmishEvent[], after: Skirmish): string[] {
         return [e.id === "you" ? "You are down." : `${who(e.id)} is down.`];
       case "blast":
         return [
-          `${e.by === "launcher" ? "What was in the stash" : "Your grenade"} goes off. ${e.hurt.length ? e.hurt.map((h) => `${who(h.id)} takes ${h.damage}`).join(", ") : "It catches nobody"}.`,
+          `${e.by === "launcher" ? "What was in the stash" : `Your ${inWords(grenadeOf(e.kind).name)} grenade`} goes off. ${went(e)}`.trim(),
         ];
+      case "cloud":
+        return [`${e.kind === "gas" ? "Gas" : "Smoke"} fills the room around it.`];
+      case "thins":
+        return [`The ${e.kind} clears.`];
       case "rush":
         return ["You have one more action."];
       case "warning":
