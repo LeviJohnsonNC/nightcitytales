@@ -1,7 +1,7 @@
 /** Everything flat that hangs, lies or stands in the home with something on it: posters, rugs,
  * the city outside. Painted once each, in whatever color was picked, onto one sheet. Signs
  * are shapes and never letters. */
-import type { Hex } from "@/engine/homeRoom";
+import type { CityView, Hex } from "@/engine/homeRoom";
 import { mixed, shaded, type Rect } from "./build";
 
 type Ctx = CanvasRenderingContext2D;
@@ -471,47 +471,212 @@ const ROUND: Paint = (c, w, h, color) => {
   }
   c.globalCompositeOperation = "source-over";
 };
-/** Out of the window, at night or not. */
+/** What is out of the window. `rise` is how far up the glass the buildings come, from the furthest
+ * row to the nearest, and `wide` how much of it each takes. */
+type City = {
+  many: number;
+  wide: readonly [number, number];
+  rise: readonly [number, number, number];
+  /** How much they differ. */
+  uneven: number;
+  /** How many of their windows are lit, and how many of them have a sign. */
+  lit: number;
+  neon: number;
+  night: readonly [string, string, string];
+  over?: (c: Ctx, w: number, h: number, day: boolean) => void;
+};
+const HOURS = ["night", "day"] as const;
+const DUSK = ["#0a0f26", "#2a1a48", "#7a2a5a"] as const;
+const VIEWS: Record<CityView, City> = {
+  neon: {
+    many: 16,
+    wide: [0.035, 0.045],
+    rise: [0.9, 0.7, 0.5],
+    uneven: 0.32,
+    lit: 0.44,
+    neon: 0.4,
+    night: DUSK,
+  },
+  // From up among them, with the street somewhere far below.
+  towers: {
+    many: 11,
+    wide: [0.05, 0.05],
+    rise: [1.02, 0.94, 0.62],
+    uneven: 0.5,
+    lit: 0.62,
+    neon: 0.2,
+    night: ["#070c1e", "#1b2350", "#3d3a78"],
+  },
+  // Low roofs, tanks and chimneys, and the good part of town a long way off.
+  sprawl: {
+    many: 13,
+    wide: [0.06, 0.06],
+    rise: [0.62, 0.42, 0.3],
+    uneven: 0.2,
+    lit: 0.3,
+    neon: 0.12,
+    night: ["#0b0f1e", "#2b2233", "#84503a"],
+    over: (c, w, h, day) => {
+      c.fillStyle = day ? "#6f665f" : "#0a0a14";
+      for (const [x, wide, top] of [
+        [0.13, 0.022, 0.3],
+        [0.18, 0.018, 0.4],
+        [0.78, 0.026, 0.34],
+      ] as const) {
+        c.fillRect(w * x, h * top, w * wide, h);
+        blob(c, w * (x + 0.03), h * (top - 0.05), w * 0.05, h * 0.03, "rgba(190,170,160,.28)");
+        blob(c, w * (x + 0.09), h * (top - 0.1), w * 0.08, h * 0.045, "rgba(190,170,160,.16)");
+        c.fillStyle = "#ff4a3a";
+        c.fillRect(w * (x + 0.007), h * top, 4, 4);
+        c.fillStyle = day ? "#6f665f" : "#0a0a14";
+      }
+      for (const x of [0.42, 0.6]) {
+        c.fillRect(w * x, h * 0.62, w * 0.07, h * 0.12);
+        for (const leg of [0.006, 0.058]) c.fillRect(w * (x + leg), h * 0.72, 4, h * 0.2);
+      }
+    },
+  },
+  // What is left standing, and somebody's fire.
+  stacks: {
+    many: 12,
+    wide: [0.06, 0.07],
+    rise: [0.66, 0.5, 0.34],
+    uneven: 0.36,
+    lit: 0.07,
+    neon: 0.05,
+    night: ["#0a0c16", "#241c26", "#5e2f24"],
+    over: (c, w, h, day) => {
+      const wall = day ? "#5b544f" : "#0b0a10";
+      for (const [x, wide, top] of [
+        [0.08, 0.2, 0.62],
+        [0.5, 0.26, 0.7],
+        [0.82, 0.2, 0.6],
+      ] as const) {
+        c.fillStyle = wall;
+        c.beginPath();
+        c.moveTo(w * x, h);
+        for (let i = 0; i <= 8; i++)
+          c.lineTo(w * (x + (wide * i) / 8), h * (top + some(i + x * 90) * 0.13));
+        c.lineTo(w * (x + wide), h);
+        c.fill();
+      }
+      for (const [x, y] of [
+        [0.4, 0.86],
+        [0.76, 0.9],
+      ] as const) {
+        c.save();
+        c.globalCompositeOperation = "lighter";
+        const glow = c.createRadialGradient(w * x, h * y, 2, w * x, h * y, w * 0.13);
+        glow.addColorStop(0, day ? "rgba(255,170,80,.6)" : "rgba(255,140,50,.95)");
+        glow.addColorStop(1, "rgba(255,90,20,0)");
+        c.fillStyle = glow;
+        c.fillRect(0, 0, w, h);
+        c.restore();
+        c.fillStyle = "#ffd98a";
+        c.fillRect(w * x - 4, h * y - 8, 8, 12);
+      }
+    },
+  },
+  // The bay, with whatever is on the other side of it lying along the water.
+  water: {
+    many: 20,
+    wide: [0.02, 0.035],
+    rise: [0.8, 0.68, 0.56],
+    uneven: 0.12,
+    lit: 0.5,
+    neon: 0.35,
+    night: ["#081024", "#1d2450", "#6a3a6a"],
+    over: (c, w, h, day) => {
+      const from = 0.56;
+      const at = Math.round(h * from);
+      // The city again, upside down and shaken.
+      c.save();
+      for (let y = at; y < h; y += 3) {
+        const k = (y - at) / (h - at);
+        const back = Math.max(0, Math.round(at - (y - at) * 0.9 - 3));
+        const spot = c.getTransform();
+        c.drawImage(
+          c.canvas,
+          spot.e,
+          spot.f + back,
+          w,
+          3,
+          (some(y) - 0.5) * 14 * (0.3 + k),
+          y,
+          w,
+          3,
+        );
+        c.fillStyle = day
+          ? `rgba(120,150,165,${0.45 + k * 0.3})`
+          : `rgba(6,12,30,${0.35 + k * 0.4})`;
+        c.fillRect(0, y, w, 3);
+      }
+      c.restore();
+      c.fillStyle = day ? "#5a6a72" : "#080c1c";
+      for (const x of [0.16, 0.3]) {
+        c.fillRect(w * x, h * 0.4, 6, h * 0.24);
+        c.fillRect(w * (x - 0.07), h * 0.4, w * 0.13, 5);
+        c.fillStyle = "#ff4a3a";
+        c.fillRect(w * x, h * 0.38, 5, 5);
+        c.fillStyle = day ? "#5a6a72" : "#080c1c";
+      }
+      c.fillRect(w * 0.62, h * 0.69, w * 0.2, h * 0.035);
+      c.fillRect(w * 0.76, h * 0.64, w * 0.04, h * 0.06);
+      c.fillStyle = "#ffd98a";
+      for (let i = 0; i < 7; i++) c.fillRect(w * (0.635 + i * 0.024), h * 0.7, 3, 3);
+    },
+  },
+};
 const city =
-  (day: boolean): Paint =>
+  ({ many, wide, rise, uneven, lit, neon, night, over }: City, day: boolean): Paint =>
   (c, w, h) => {
-    fade(c, h, w, day ? ["#a9c4d8", "#d8d9cf", "#e8c9a0"] : ["#0a0f26", "#2a1a48", "#7a2a5a"]);
+    fade(c, h, w, day ? ["#a9c4d8", "#d8d9cf", "#e8c9a0"] : night);
     for (let row = 0; row < 3; row++)
-      for (let i = 0; i < 16; i++) {
+      for (let i = 0; i < many; i++) {
         const n = row * 31 + i;
-        const x = ((i + some(n) * 0.6) / 15) * w - w * 0.04,
-          wide = w * (0.035 + some(n + 3) * 0.045),
-          top = h * (0.1 + row * 0.2 + some(n + 9) * 0.32);
+        const x = ((i + some(n) * 0.6) / (many - 1)) * w - w * 0.04,
+          long = w * (wide[0] + some(n + 3) * wide[1]),
+          top = h * (1 - rise[row]! + some(n + 9) * uneven);
         c.fillStyle = day
           ? (["#9db0bd", "#7f929f", "#5f707c"] as const)[row]!
           : (["#2a2550", "#1a1a3c", "#0c0e22"] as const)[row]!;
-        c.fillRect(x, top, wide, h - top);
-        if (day) continue;
-        for (let k = 0; k < 40; k++)
-          if (some(n * 7 + k) > 0.56) {
-            c.fillStyle =
-              some(k + n) > 0.8 ? "#5fe6ff" : some(k * 3 + n) > 0.85 ? "#ff5f9a" : "#ffcf86";
-            c.fillRect(x + 3 + (k % 4) * (wide / 4.4), top + 6 + Math.floor(k / 4) * 11, 3, 4);
+        c.fillRect(x, top, long, h - top);
+        const across = Math.max(3, Math.round(long / 8));
+        for (let k = 0; k < across * 22; k++)
+          if (some(n * 7 + k) < (day ? 0.5 : lit)) {
+            c.fillStyle = day
+              ? "rgba(60,80,95,.28)"
+              : some(k + n) > 0.8
+                ? "#5fe6ff"
+                : some(k * 3 + n) > 0.85
+                  ? "#ff5f9a"
+                  : "#ffcf86";
+            const [a, b] = [(k % across) * (long / (across + 0.4)), Math.floor(k / across) * 11];
+            c.fillRect(x + 3 + a, top + 6 + b, 3, 4);
           }
-        if (some(n + 21) > 0.66) {
+        if (!day && some(n + 21) < neon) {
           const ink = ["#ff2f6a", "#35e0ff", "#ffb02e", "#b05cff"][n % 4]!;
           c.save();
           c.shadowColor = ink;
           c.shadowBlur = 18;
           c.fillStyle = ink;
-          c.fillRect(x + wide * 0.2, top + h * 0.05, wide * 0.6, h * (0.06 + some(n) * 0.14));
+          c.fillRect(x + long * 0.2, top + h * 0.05, long * 0.6, h * (0.06 + some(n) * 0.14));
           c.fillStyle = "#fff";
-          c.fillRect(x + wide * 0.35, top + h * 0.065, wide * 0.3, h * 0.03);
+          c.fillRect(x + long * 0.35, top + h * 0.065, long * 0.3, h * 0.03);
           c.restore();
         }
       }
+    over?.(c, w, h, day);
   };
 const LIST: Record<string, Paint> = {
   persian: PERSIAN,
   plain: PLAIN,
   round: ROUND,
-  "city-night": city(false),
-  "city-day": city(true),
+  ...Object.fromEntries(
+    HOURS.flatMap((hour) =>
+      Object.entries(VIEWS).map(([id, v]) => [`${id}-${hour}`, city(v, hour === "day")]),
+    ),
+  ),
   ...Object.fromEntries(FRAMED.map((p, i) => [`framed-${i}`, p])),
 };
 

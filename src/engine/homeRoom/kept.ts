@@ -5,7 +5,8 @@
  * reads it next can see whether the money ever moved, and move it. */
 import { readHome, type HomeRoom } from "./room";
 
-export type Bill = { from: number; to: number };
+/** `sold` is money for the home itself, and is only owed once it has changed hands. */
+export type Bill = { from: number; to: number; sold?: true };
 export type KeptHome = {
   v: 1;
   /** Goes up by one each time, so that a page left open somewhere else can tell it is behind. */
@@ -17,6 +18,8 @@ export type KeptHome = {
   bill: Bill | null;
   /** Spent on it, less what was sold, since the last line about it in the campaign's record. */
   tab: number;
+  /** Where it is. Kept somewhere else, it is a room that has been moved out of. */
+  at?: string;
   room: HomeRoom;
 };
 
@@ -34,15 +37,17 @@ export function readKept(raw: unknown): KeptHome | null {
     charge: whole(kept.charge) ? kept.charge : 0,
     bill: bill && whole(bill.from) && whole(bill.to) && bill.to >= 0 ? bill : null,
     tab: whole(kept.tab) ? kept.tab : 0,
+    ...(typeof kept.at === "string" ? { at: kept.at } : {}),
     room,
   };
 }
 /** What the balance should be, once an unfinished bill has been seen to. If it is neither what it
- * was nor what it was going to be, it has moved since, and the benefit of the doubt is theirs. */
+ * was nor what it was going to be, it has moved since, and the benefit of the doubt is theirs.
+ * What a home sold for is no part of this: that waits until it has been sold. */
 export const settled = (kept: KeptHome | null, balance: number) =>
-  kept?.bill && kept.bill.from === balance ? kept.bill.to : balance;
+  kept?.bill && !kept.bill.sold && kept.bill.from === balance ? kept.bill.to : balance;
 
-export type Writing = { room: HomeRoom; spent: number; rev: number; by: string };
+export type Writing = { room: HomeRoom; spent: number; rev: number; by: string; at: string };
 export type Written = { ok: true; kept: KeptHome } | { ok: false; reason: "behind" | "short" };
 /** What to write, given what is there now. `spent` is everything since `rev`, so that sending it
  * again after a dropped connection charges for it once. */
@@ -64,6 +69,7 @@ export function writeKept(kept: KeptHome | null, balance: number, now: Writing):
       charge: now.spent,
       bill: to === balance ? null : { from: balance, to },
       tab: (kept?.tab ?? 0) + owed,
+      at: now.at,
       room: { ...now.room, eurobucks: to },
     },
   };

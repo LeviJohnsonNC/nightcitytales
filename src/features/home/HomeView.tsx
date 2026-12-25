@@ -20,7 +20,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
-import { goodOf, HOME_RANKS, planOf, type Category } from "@/engine/homeRoom";
+import { goodOf, HOME_RANKS, planOf } from "@/engine/homeRoom";
 import { keep, remembered } from "@/features/skirmish/SkirmishFight";
 import { press } from "./homeWords";
 import { HomeCard } from "./HomeCard";
@@ -145,6 +145,15 @@ function Over({
     return () => watch.disconnect();
   }, [measure]);
 
+  const shop = useCallback(
+    (want: Shelf) => {
+      setShelf(want);
+      stage.mode("decorate");
+    },
+    [stage],
+  );
+  useEffect(() => void (stage.boxes = () => shop("boxes")), [stage, shop]);
+
   if (seen.failed)
     return (
       <div className="hm-loading" role="alert">
@@ -153,10 +162,6 @@ function Over({
       </div>
     );
   const decorating = seen.mode === "decorate";
-  const shop = (want: Category) => {
-    setShelf(want);
-    stage.mode("decorate");
-  };
   return (
     <div
       className="hm-over"
@@ -165,7 +170,7 @@ function Over({
     >
       {!seen.ready && (
         <p className="hm-loading" role="status">
-          Nine floors up. The stairs are the elevator.
+          {planOf(seen.home.plan).line}
         </p>
       )}
       {seen.before && <p className="hm-before">The night you moved in</p>}
@@ -392,7 +397,7 @@ function Purse({
   children,
 }: {
   seen: Seen;
-  onShop: (cat: Category) => void;
+  onShop: (shelf: Shelf) => void;
   children: ReactNode;
 }) {
   const { standing, home } = seen;
@@ -422,6 +427,13 @@ function Purse({
         </div>
         {home.mess.length > 0 ? (
           <p className="hm-wants">There's trash on the floor. {press()} it to pick it up.</p>
+        ) : home.boxes.length > 0 ? (
+          <p className="hm-wants">
+            <button type="button" onClick={() => onShop("boxes")}>
+              {home.boxes.length === 1 ? "One box" : `${home.boxes.length} boxes`} still to unpack
+            </button>
+            .
+          </p>
         ) : standing.missing.length > 0 ? (
           <p className="hm-wants">
             Wants{" "}

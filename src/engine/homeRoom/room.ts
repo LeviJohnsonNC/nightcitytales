@@ -34,7 +34,11 @@ export type Item = {
   on: boolean;
   /** What it stands on. */
   under?: number;
+  /** Whose it was. The house's stays with the house, and nobody pays for either. */
+  of?: "house" | "you";
 };
+/** Something of theirs that has not been unpacked. It keeps its number. */
+export type Boxed = Pick<Item, "id" | "good" | "color" | "second" | "glow" | "of">;
 export type Mess = { id: number; x: number; y: number; kind: number };
 export type HomeRoom = {
   v: 1;
@@ -45,7 +49,11 @@ export type HomeRoom = {
   /** One for each metre of each wall. */
   walls: Record<Side, string[]>;
   items: Item[];
+  /** Still in boxes, outside the door. */
+  boxes: Boxed[];
   mess: Mess[];
+  /** Which of its looks the landlord left it in. */
+  look: number;
   next: number;
 };
 export type Spot = { x: number; y: number };
@@ -96,6 +104,38 @@ const inside = (outer: Box, b: Box) =>
   b.y > outer.y - E &&
   b.x + b.w < outer.x + outer.w + E &&
   b.y + b.d < outer.y + outer.d + E;
+const between = (v: number, a: number, b: number) =>
+  v > Math.min(a, b) + E && v < Math.max(a, b) - E;
+/** Whether a wall inside the home runs through this. */
+export const throughWall = (plan: Plan, b: Box) =>
+  !!plan.inner?.some(([x0, y0, x1, y1]) =>
+    x0 === x1
+      ? between(x0, b.x, b.x + b.w) &&
+        Math.min(y0, y1) < b.y + b.d - E &&
+        Math.max(y0, y1) > b.y + E
+      : between(y0, b.y, b.y + b.d) &&
+        Math.min(x0, x1) < b.x + b.w - E &&
+        Math.max(x0, x1) > b.x + E,
+  );
+/** Whether there is a wall between two spots. */
+export const wallBetween = (plan: Plan, a: Spot, b: Spot) =>
+  !!plan.inner?.some(([x0, y0, x1, y1]) => {
+    const [p, q, from, to, at] = x0 === x1 ? [a.x, b.x, a.y, b.y, x0] : [a.y, b.y, a.x, b.x, y0];
+    if (p > at === q > at) return false;
+    const cross = from + ((to - from) * (at - p)) / (q - p);
+    return x0 === x1 ? between(cross, y0, y1) : between(cross, x0, x1);
+  });
+/** Either side of a way through a wall, where nothing may stand either. */
+const ways = (plan: Plan): Box[] =>
+  (plan.doors ?? []).map(([x0, y0, x1, y1]) =>
+    x0 === x1 ? { x: x0 - 0.5, y: y0, w: 1, d: y1 - y0 } : { x: x0, y: y0 - 0.5, w: x1 - x0, d: 1 },
+  );
+/** The floor and walls the landlord left. */
+export const leftAs = (home: Pick<HomeRoom, "plan" | "look">) => {
+  const { looks } = planOf(home.plan);
+  const [floor, wall] = looks[home.look % looks.length]!;
+  return { floor, wall };
+};
 /** Just inside the door, where nothing may stand. */
 export function doormat(plan: Plan): Box {
   const { side, at, wide } = plan.door;
@@ -106,10 +146,26 @@ export function doormat(plan: Plan): Box {
   return { x: plan.width - deep, y: at, w: deep, d: wide };
 }
 
-export function moveIn(id = "container"): HomeRoom {
+export type Arrival = {
+  /** Which address it is: anything that is always the same for the same one. */
+  address?: string;
+  /** Which of its looks it was left in, when that is known. */
+  look?: number;
+  /** What they have with them. */
+  boxes?: readonly Boxed[];
+  eurobucks?: number;
+};
+/** A home as it is on the first night: what the landlord left, and whatever they brought. */
+export function moveIn(id = "container", now: Arrival = {}): HomeRoom {
   const plan = planOf(id);
+  const { address = "", boxes = [] } = now;
+  let look = now.look ?? 0;
+  if (now.look === undefined) for (const c of address) look = (look * 31 + c.charCodeAt(0)) >>> 0;
+  look %= plan.looks.length;
+  const { floor, wall } = leftAs({ plan: id, look });
+  const first = 1 + Math.max(0, ...boxes.map((b) => b.id));
   const items = plan.items.map((it, i): Item => ({
-    id: i + 1,
+    id: first + i,
     good: it.good,
     x: it.x,
     y: it.y,
@@ -119,18 +175,66 @@ export function moveIn(id = "container"): HomeRoom {
     second: 0,
     glow: 0,
     on: true,
+    of: "house",
   }));
+  for (const it of items) {
+    if (!it.z || goodOf(it.good)!.on !== "top") continue;
+    const table = items.find((t) => !t.z && goodOf(t.good)!.holds && holds(itemBox(t), it));
+    if (table) it.under = table.id;
+  }
+  const rest = first + items.length;
   return {
     v: 1,
     plan: id,
-    eurobucks: plan.eurobucks,
-    floors: Array.from({ length: plan.width * plan.depth }, () => plan.floor),
+    eurobucks: now.eurobucks ?? plan.eurobucks,
+    floors: Array.from({ length: plan.width * plan.depth }, () => floor),
     walls: Object.fromEntries(
-      SIDES.map((side) => [side, Array.from({ length: wallLength(plan, side) }, () => plan.wall)]),
+      SIDES.map((side) => [side, Array.from({ length: wallLength(plan, side) }, () => wall)]),
     ) as Record<Side, string[]>,
     items,
-    mess: plan.mess.map(([x, y, kind], i) => ({ id: items.length + 1 + i, x, y, kind })),
-    next: items.length + plan.mess.length + 1,
+    boxes: [...boxes],
+    mess: plan.mess.map(([x, y, kind], i) => ({ id: rest + i, x, y, kind })),
+    look,
+    next: rest + plan.mess.length,
+  };
+}
+const boxed = ({ id, good, color, second, glow, of }: Item | Boxed): Boxed => ({
+  id,
+  good,
+  color,
+  second,
+  glow,
+  ...(of ? { of } : {}),
+});
+/** The same things somewhere else: all of theirs in boxes, and nothing on the walls of theirs. */
+export function rehouse(home: HomeRoom, id: string, address: string): HomeRoom {
+  const boxes = [...home.boxes, ...home.items.filter((it) => it.of !== "house").map(boxed)];
+  return moveIn(id, { address, boxes, eurobucks: home.eurobucks });
+}
+/** The first home of a game, with what they came with. */
+export function firstHome(id: string, address: string, keepsakes: readonly string[]): HomeRoom {
+  const boxes = keepsakes
+    .filter((good) => goodOf(good))
+    .map((good, i): Boxed => ({ id: i + 1, good, color: 0, second: 0, glow: 0, of: "you" }));
+  return moveIn(id, { address, boxes });
+}
+/** Off the floor and into a box. */
+export function pack(home: HomeRoom, id: number): Outcome {
+  const item = home.items.find((it) => it.id === id);
+  if (!item) return { ok: false, reason: "It isn't here any more." };
+  const top = home.items.find((it) => it.under === id);
+  if (top)
+    return {
+      ok: false,
+      reason: `Clear it first: the ${goodOf(top.good)!.name.toLowerCase()} is on it.`,
+    };
+  return {
+    ok: true,
+    home: {
+      ...home,
+      items: home.items.filter((it) => it.id !== id),
+      boxes: [...home.boxes, boxed(item)],
+    },
   };
 }
 
@@ -191,7 +295,8 @@ export function fitOf(
     }
     return { ok: true, x: wish.x, y: wish.y, z };
   }
-  if (!inside(room, box)) return { ok: false, reason: "It would go through the wall." };
+  if (!inside(room, box) || throughWall(plan, box))
+    return { ok: false, reason: "It would go through the wall." };
   if (good.on === "ceiling") {
     for (const it of others) {
       const g = goodOf(it.good)!;
@@ -218,6 +323,8 @@ export function fitOf(
     }
   }
   if (overlap(box, doormat(plan))) return { ok: false, reason: "You'd never get the door open." };
+  if (ways(plan).some((way) => overlap(box, way)))
+    return { ok: false, reason: "You'd never get through the door." };
   for (const it of others) {
     const g = goodOf(it.good)!;
     if (
@@ -275,6 +382,12 @@ export function turnHere(home: HomeRoom, at: Spot, turn: Turn, near = 0.9): Turn
     ["front", at.y],
     ["right", plan.width - at.x],
   ];
+  for (const [x0, y0, x1, y1] of plan.inner ?? []) {
+    if (x0 === x1) {
+      if (at.y >= y0 && at.y <= y1) far.push([at.x > x0 ? "left" : "right", Math.abs(at.x - x0)]);
+    } else if (at.x >= x0 && at.x <= x1)
+      far.push([at.y > y0 ? "front" : "back", Math.abs(at.y - y0)]);
+  }
   const [side, metres] = far.reduce((a, b) => (b[1] < a[1] - E ? b : a));
   return metres <= near ? TURN_FOR[side] : turn;
 }
@@ -285,15 +398,19 @@ export function readHome(raw: unknown): HomeRoom | null {
   const home = raw as HomeRoom | null;
   if (!home || typeof home !== "object" || home.v !== 1) return null;
   if (typeof home.plan !== "string" || !Object.hasOwn(HOME_PLANS, home.plan)) return null;
-  const fresh = moveIn(home.plan);
+  const look = Number.isSafeInteger(home.look) && home.look >= 0 ? home.look : 0;
+  const { floor, wall } = leftAs({ plan: home.plan, look });
+  const plan = planOf(home.plan);
   const number = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
   if (!number(home.eurobucks) || home.eurobucks < 0 || !number(home.next)) return null;
-  const paint = (what: "wall" | "floor", list: unknown, like: string[]) =>
-    Array.isArray(list) && list.length === like.length
-      ? list.map((f, i) => (typeof f === "string" && finishKnown(what, f) ? f : like[i]!))
+  const paint = (what: "wall" | "floor", list: unknown, long: number, like: string) =>
+    Array.isArray(list) && list.length === long
+      ? list.map((f) => (typeof f === "string" && finishKnown(what, f) ? f : like))
       : null;
-  const floors = paint("floor", home.floors, fresh.floors);
-  const walls = SIDES.map((s) => [s, paint("wall", home.walls?.[s], fresh.walls[s])] as const);
+  const floors = paint("floor", home.floors, plan.width * plan.depth, floor);
+  const walls = SIDES.map(
+    (s) => [s, paint("wall", home.walls?.[s], wallLength(plan, s), wall)] as const,
+  );
   if (!floors || walls.some(([, list]) => !list)) return null;
   if (!Array.isArray(home.items) || !Array.isArray(home.mess)) return null;
   const seen = new Set<number>();
@@ -305,8 +422,16 @@ export function readHome(raw: unknown): HomeRoom | null {
     seen.add(it.id);
     return true;
   });
+  const boxes = (Array.isArray(home.boxes) ? home.boxes : []).filter((b) => {
+    if (!b || !goodOf(b.good) || seen.has(b.id)) return false;
+    if (![b.id, b.color, b.second, b.glow].every(number) || b.id >= home.next) return false;
+    seen.add(b.id);
+    return true;
+  });
   return {
     ...home,
+    look,
+    boxes,
     floors,
     walls: Object.fromEntries(walls) as Record<Side, string[]>,
     // Nothing stands on what is not there.

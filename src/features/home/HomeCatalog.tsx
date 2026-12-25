@@ -13,7 +13,7 @@ import { colorName } from "./homeWords";
 import { Colors } from "./HomeCard";
 import type { HomeStage, Seen, Tinted, Tool } from "./stage/stage";
 
-export type Shelf = Category | "wall" | "floor";
+export type Shelf = Category | "wall" | "floor" | "boxes";
 const SHELVES: readonly (readonly [Shelf, string])[] = [
   ["wall", "Walls"],
   ["floor", "Floors"],
@@ -71,67 +71,105 @@ export function HomeCatalog({
             {name}
           </button>
         ))}
+        {(home.boxes.length > 0 || shelf === "boxes") && (
+          <button
+            type="button"
+            aria-pressed={shelf === "boxes"}
+            onClick={() => {
+              onShelf("boxes");
+              stage.drop();
+            }}
+          >
+            Boxes ({home.boxes.length})
+          </button>
+        )}
       </div>
       <div className="hm-goods" ref={list}>
-        {shelf === "wall" || shelf === "floor"
-          ? Object.entries(shelf === "wall" ? WALL_SURFACES : FLOOR_SURFACES).map(([id, s]) => {
-              const on = tool.kind === "paint" && tool.finish.startsWith(`${id}/`);
-              const text = on ? tool.finish : `${id}/${s.colors[0]}`;
+        {shelf === "boxes"
+          ? home.boxes.map((b) => {
+              const g = goodOf(b.good)!;
+              const on = tool.kind === "place" && tool.box === b.id;
               return (
-                <div key={id} className="hm-good" data-on={on || undefined}>
-                  <button
-                    type="button"
-                    className="hm-take"
-                    aria-pressed={on}
-                    onClick={() => (on ? stage.drop() : stage.brushWith(shelf, text))}
-                  >
-                    <Swatch stage={stage} what={shelf} text={text} />
-                    <span>{s.name}</span>
-                    <b data-poor={s.price > home.eurobucks || undefined}>
-                      {s.price ? `${s.price}eb / m${shelf === "floor" ? "²" : ""}` : "Free"}
-                    </b>
-                  </button>
-                </div>
-              );
-            })
-          : LISTS.get(shelf)!.map((g) => {
-              const on = held?.id === g.id;
-              return (
-                <div key={g.id} className="hm-good" data-on={on || undefined}>
+                <div key={b.id} className="hm-good" data-on={on || undefined}>
                   <button
                     type="button"
                     className="hm-take"
                     aria-pressed={on}
                     title={g.line}
-                    onClick={() => (on ? stage.drop() : stage.hold(g.id))}
+                    onClick={() => (on ? stage.drop() : stage.unbox(b.id))}
                   >
-                    <Portrait
-                      stage={stage}
-                      good={g}
-                      colors={on && tool.kind === "place" ? tool : PLAIN}
-                    />
+                    <Portrait stage={stage} good={g} colors={b} />
                     <span>{g.name}</span>
-                    <b data-poor={g.price > home.eurobucks || undefined}>
-                      {g.price.toLocaleString("en-US")}eb
-                    </b>
+                    <b>Yours</b>
                   </button>
                 </div>
               );
-            })}
+            })
+          : shelf === "wall" || shelf === "floor"
+            ? Object.entries(shelf === "wall" ? WALL_SURFACES : FLOOR_SURFACES).map(([id, s]) => {
+                const on = tool.kind === "paint" && tool.finish.startsWith(`${id}/`);
+                const text = on ? tool.finish : `${id}/${s.colors[0]}`;
+                return (
+                  <div key={id} className="hm-good" data-on={on || undefined}>
+                    <button
+                      type="button"
+                      className="hm-take"
+                      aria-pressed={on}
+                      onClick={() => (on ? stage.drop() : stage.brushWith(shelf, text))}
+                    >
+                      <Swatch stage={stage} what={shelf} text={text} />
+                      <span>{s.name}</span>
+                      <b data-poor={s.price > home.eurobucks || undefined}>
+                        {s.price ? `${s.price}eb / m${shelf === "floor" ? "²" : ""}` : "Free"}
+                      </b>
+                    </button>
+                  </div>
+                );
+              })
+            : LISTS.get(shelf)!.map((g) => {
+                const on = held?.id === g.id && tool.kind === "place" && tool.box === undefined;
+                return (
+                  <div key={g.id} className="hm-good" data-on={on || undefined}>
+                    <button
+                      type="button"
+                      className="hm-take"
+                      aria-pressed={on}
+                      title={g.line}
+                      onClick={() => (on ? stage.drop() : stage.hold(g.id))}
+                    >
+                      <Portrait
+                        stage={stage}
+                        good={g}
+                        colors={on && tool.kind === "place" ? tool : PLAIN}
+                      />
+                      <span>{g.name}</span>
+                      <b data-poor={g.price > home.eurobucks || undefined}>
+                        {g.price.toLocaleString("en-US")}eb
+                      </b>
+                    </button>
+                  </div>
+                );
+              })}
       </div>
       <div className="hm-held">
         {held && tool.kind === "place" ? (
           <>
             <p>{held.line}</p>
-            <Colors good={held} now={tool} onPick={(c) => stage.tint(c)} />
+            {tool.box === undefined && (
+              <Colors good={held} now={tool} onPick={(c) => stage.tint(c)} />
+            )}
           </>
         ) : tool.kind === "paint" ? (
           <Paints stage={stage} tool={tool} />
         ) : (
           <p>
-            {shelf === "wall" || shelf === "floor"
-              ? "Pick a finish, then hold it over the room to see it before you pay."
-              : `Pick something and put it down where you like.${touch ? "" : " Hold Shift to place more than one."}`}
+            {shelf === "boxes"
+              ? home.boxes.length
+                ? "Everything you brought with you. Pick something and put it down."
+                : "That's all of it unpacked."
+              : shelf === "wall" || shelf === "floor"
+                ? "Pick a finish, then hold it over the room to see it before you pay."
+                : `Pick something and put it down where you like.${touch ? "" : " Hold Shift to place more than one."}`}
           </p>
         )}
       </div>

@@ -36,7 +36,7 @@ export class HomeKeeper {
   private over = false;
 
   constructor(
-    start: { room: HomeRoom; rev: number },
+    private readonly start: { room: HomeRoom; rev: number; at: string },
     private readonly page: Page,
   ) {
     this.rev = start.rev;
@@ -81,7 +81,13 @@ export class HomeKeeper {
     this.changed = false;
     try {
       const spent = this.base - room.eurobucks;
-      const out = await this.page.save({ room, spent, rev: this.rev, by: this.by });
+      const out = await this.page.save({
+        room,
+        spent,
+        rev: this.rev,
+        by: this.by,
+        at: this.start.at,
+      });
       if (!out.ok) {
         this.over = true;
         this.page.behind(out.reason);

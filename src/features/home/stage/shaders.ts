@@ -173,7 +173,7 @@ void main(){
 /** Light from one way over the whole of it: a piece of the sky, or the city through a window. */
 export const SKY_FRAGMENT = `${HEAD}${COLOR}${SPOT}
 uniform sampler2DShadow uMap; uniform mat4 uFrom; uniform vec3 uWay0, uLight; uniform float uWide;
-uniform vec4 uPane; uniform vec4 uPaneAt; // which wall, and the hole in it
+uniform int uPanes; uniform float uPaneAt; uniform vec4 uPane[4]; uniform vec4 uBars; // holes in the back wall
 void main(){
   Spot s; if(!spot(s)) discard;
   float seen=1.0;
@@ -184,15 +184,19 @@ void main(){
     for(int i=0;i<9;i++) seen+=texture(uMap,vec3(q.xy+vec2(float(i%3-1),float(i/3-1))*uWide,z));
     seen/=9.0;
   } else seen=texture(uMap,vec3(q.xy,z));
-  if(uPane.x>0.5){
-    // Only what comes in by the window.
-    float t=(uPane.y-dot(s.at,uPaneAt.xyz))/dot(uWay0,uPaneAt.xyz);
+  if(uPanes>0){
+    // Only what comes in by the windows.
+    float t=(uPaneAt-s.at.y)/uWay0.y;
     if(t<0.0){ discard; }
-    vec3 h=s.at+uWay0*t; float along=uPaneAt.x!=0.0?h.y:h.x;
-    float soft=0.02+t*0.03;
-    float bar=smoothstep(0.03,0.05,abs(along-(uPane.z+uPane.w)*0.5));
-    seen*=smoothstep(uPane.z-soft,uPane.z+soft,along)*(1.0-smoothstep(uPane.w-soft,uPane.w+soft,along))
-      *smoothstep(1.0-soft,1.0+soft,h.z)*(1.0-smoothstep(2.05-soft,2.05+soft,h.z))*bar;
+    vec3 h=s.at+uWay0*t;
+    float soft=0.02+t*0.03, by=0.0;
+    for(int i=0;i<uPanes;i++){
+      vec4 p=uPane[i]; float wide=(p.y-p.x)/uBars[i], k=(h.x-p.x)/wide;
+      float bar=k<0.5||k>uBars[i]-0.5?1.0:smoothstep(0.03,0.05,abs(k-floor(k+0.5))*wide);
+      by+=smoothstep(p.x-soft,p.x+soft,h.x)*(1.0-smoothstep(p.y-soft,p.y+soft,h.x))
+        *smoothstep(p.z-soft,p.z+soft,h.z)*(1.0-smoothstep(p.w-soft,p.w+soft,h.z))*bar;
+    }
+    seen*=by;
     oLight=vec4(lit(s,uWay0,0.2)*uLight*seen,1.0);
     return;
   }

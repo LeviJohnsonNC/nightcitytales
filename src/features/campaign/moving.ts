@@ -10,16 +10,25 @@
 import {
   getPlace,
   housingById,
+  housingText,
   lifestyleById,
   planMove,
   readMovedHouseEventData,
   type Home,
   type MovedHouseEventData,
+  type MovePlan,
   type MoveVerdict,
 } from "@/engine";
-import { moveHouse, type Campaign, type CampaignVitals, type FullCharacter } from "@/lib/backend";
+import {
+  getCampaign,
+  moveHouse,
+  type Campaign,
+  type CampaignVitals,
+  type FullCharacter,
+} from "@/lib/backend";
 import { lifestyleRates, paidThroughDay } from "@/features/downtime/downtimeModel";
 import { campaignHome } from "./home";
+import { billForSale, settleHomeBill } from "./homeRoom";
 
 export type MoveContext = {
   campaign: Campaign;
@@ -42,16 +51,20 @@ export function moveVerdict(ctx: MoveContext, target: Home): MoveVerdict {
 /** The line the Life log shows for a move. */
 export function moveSummary(
   target: Home,
-  plan: { moving: boolean; deposit: number; perMonthAfter: number },
+  plan: Pick<MovePlan, "moving" | "buying" | "cost" | "sold" | "perMonthAfter">,
 ): string {
   const lifestyle = lifestyleById(target.lifestyleId)?.name ?? target.lifestyleId;
   const monthly = `${plan.perMonthAfter}eb a month from the next bill`;
-  if (!plan.moving) return `Living on ${lifestyle} now: ${monthly}.`;
+  if (!plan.moving && !plan.buying) return `Living on ${lifestyle} now: ${monthly}.`;
   const housing = housingById(target.housingId)?.name ?? target.housingId;
   const place = target.placeKey ? getPlace(target.placeKey)?.name : undefined;
-  const deposit = plan.deposit > 0 ? ` Deposit ${plan.deposit}eb.` : "";
+  const at = place ? ` at ${place}` : "";
+  const rest = `, living on ${lifestyle}.${plan.sold > 0 ? ` The old place sold for ${plan.sold}eb.` : ""}`;
+  if (plan.buying)
+    return `Bought the ${housing}${at} for ${plan.cost}eb${rest} No more rent: ${monthly}.`;
+  const deposit = plan.cost > 0 ? ` Deposit ${plan.cost}eb.` : "";
   const article = /^[AEIOU]/.test(housing) ? "an" : "a";
-  return `Moved into ${article} ${housing}${place ? ` at ${place}` : ""}, living on ${lifestyle}.${deposit} ${monthly[0]!.toUpperCase()}${monthly.slice(1)}.`;
+  return `Moved into ${article} ${housing}${at}${rest}${deposit} ${monthly[0]!.toUpperCase()}${monthly.slice(1)}.`;
 }
 
 /** Commit a move. Throws the engine's reason when there is no plan. */
@@ -64,6 +77,10 @@ export async function commitMove(
   if (!verdict.ok) throw new Error(verdict.reason);
   const { plan } = verdict;
   const current = campaignHome(ctx.campaign, ctx.character);
+  // Paid for whatever is still owed on the room, and the sale of it written down first.
+  const full = await getCampaign(ctx.campaign.id);
+  if (!full?.vitals) throw new Error("Campaign not found.");
+  await billForSale(await settleHomeBill(full), ctx.character, plan.change);
   const receipt = await moveHouse({
     campaign_id: ctx.campaign.id,
     request_id: requestId,
@@ -76,10 +93,10 @@ export async function commitMove(
     },
     move: {
       from_place: current.placeKey,
-      from_housing: current.housingId,
+      from_housing: housingText(current),
       from_lifestyle: current.lifestyleId,
       to_place: target.placeKey,
-      to_housing: target.housingId,
+      to_housing: housingText(target),
       to_lifestyle: target.lifestyleId,
       deposit: plan.deposit,
       rent: plan.rentAfter,
@@ -88,6 +105,10 @@ export async function commitMove(
       minute_after: plan.clockAfter.minute,
     },
   });
+  if (plan.change > 0) {
+    const after = await getCampaign(ctx.campaign.id);
+    if (after) await settleHomeBill(after);
+  }
   const read = readMovedHouseEventData(receipt);
   if (!read) throw new Error("The move returned a receipt nobody can read.");
   return read;

@@ -57,6 +57,8 @@ export type CharacterBuild = {
   homeDistrictKey?: string | null;
   /** Atlas location key for the character's home: the actual building. */
   homePlaceKey?: string | null;
+  /** The kind of home it is, when it is not the book's own. */
+  housingId?: string;
 };
 
 export type SheetSkillLine = {
@@ -342,7 +344,7 @@ export function assembleCharacter(build: CharacterBuild): AssembledCharacter {
   const skills = sheetSkillLines(build.skills, build.stats, build.homeDistrictKey);
   const worn = wornArmor(build.loadout);
   const pkg = packageEntries(build.roleId, build.method);
-  const plan = startingLifestylePlan(build.roleId);
+  const plan = startingLifestylePlan(build.roleId, build.housingId);
 
   return {
     statsComplete,

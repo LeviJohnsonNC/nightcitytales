@@ -1,12 +1,71 @@
 {
   "houseRule": true,
-  "note": "A home the player can walk round and furnish: what can be bought for it, what its walls and floors can be done in, and the one it starts as. `night` is about sleeping there: how many hours, from when in the evening it is till the morning, and when it is light outside, all in minutes past midnight. None of it is printed in the book, and none of it has been playtested; prices sit on the book's own price steps (10, 20, 50, 100, 500, 1,000 and 5,000eb). `size` is across, deep and high in metres with its back to the wall. `on` is where it goes: on the floor, on top of something, on a wall, on the ceiling, or underneath everything. `holds` is how high the top of it is, if things can be put there. `want` is what it does for a home. Money, walking and what fits are the engine's; the rest is a picture.",
+  "note": "A home the player can walk round and furnish: what can be bought for it, what its walls and floors can be done in, and every kind of home there is to do it in. `inner` is walls inside, from one end to the other in metres, and `doors` the ways through them; `looks` is what a landlord leaves the floor and walls as, one of them for each address; `views` is what each district has outside its windows; `keepsakes` is what a character brings to their first home, by Role and by what their Lifepath says they value most. `night` is about sleeping there: how many hours, from when in the evening it is till the morning, and when it is light outside, all in minutes past midnight. None of it is printed in the book, and none of it has been playtested; prices sit on the book's own price steps (10, 20, 50, 100, 500, 1,000 and 5,000eb). `size` is across, deep and high in metres with its back to the wall. `on` is where it goes: on the floor, on top of something, on a wall, on the ceiling, or underneath everything. `holds` is how high the top of it is, if things can be put there. `want` is what it does for a home. Money, walking and what fits are the engine's; the rest is a picture.",
   "sellShare": 0.5,
   "fallbackPay": 900,
   "step": 0.25,
   "tall": 2.6,
-  "night": { "hours": 8, "evening": 1080, "morning": 420, "dawn": 390, "dusk": 1140 },
+  "night": {
+    "hours": 8,
+    "evening": 1080,
+    "morning": 420,
+    "dawn": 390,
+    "dusk": 1140
+  },
   "homes": {
+    "cube": {
+      "name": "Cube hotel",
+      "housing": "cube_hotel",
+      "shell": "container",
+      "rooms": "one very small room",
+      "line": "Twelve square metres and a bed that belongs to somebody else. They change the sheets on Tuesdays.",
+      "width": 4,
+      "depth": 3,
+      "door": {
+        "side": "front",
+        "at": 2.75,
+        "wide": 1
+      },
+      "windows": [
+        {
+          "side": "back",
+          "at": 2,
+          "wide": 1,
+          "from": 1.0,
+          "to": 2.05
+        }
+      ],
+      "eurobucks": 500,
+      "looks": [
+        ["tile/#5a6a70", "panel/#a9b2b8"],
+        ["carpet/#3f4244", "panel/#4a5662"],
+        ["tile/#2f3a44", "tile/#d5d8d2"]
+      ],
+      "items": [
+        {
+          "good": "cot",
+          "x": 0.4,
+          "y": 2,
+          "turn": 0
+        },
+        {
+          "good": "folding",
+          "x": 1.5,
+          "y": 2.75,
+          "turn": 0
+        },
+        {
+          "good": "bulb",
+          "x": 2,
+          "y": 1.5,
+          "turn": 0
+        }
+      ],
+      "mess": [
+        [2.2, 1.9, 0],
+        [1.6, 0.7, 2]
+      ]
+    },
     "container": {
       "name": "Cargo container",
       "housing": "cargo_container",
@@ -28,8 +87,6 @@
         }
       ],
       "eurobucks": 500,
-      "floor": "plate/#5f4a3c",
-      "wall": "hull/#6d4635",
       "items": [
         {
           "good": "mattress",
@@ -69,7 +126,748 @@
         [8.3, 1.6, 2],
         [5.9, 4.3, 1],
         [0.7, 2.2, 0]
+      ],
+      "shell": "container",
+      "rooms": "one room",
+      "looks": [
+        ["plate/#5f4a3c", "hull/#6d4635"],
+        ["plate/#4a5058", "hull/#4f5a60"],
+        ["plate/#4a5058", "hull/#6d4635"],
+        ["plate/#5f4a3c", "hull/#4f5a60"]
       ]
+    },
+    "studio": {
+      "name": "Studio apartment",
+      "housing": "studio_apartment",
+      "shell": "block",
+      "rooms": "one room and a bathroom",
+      "line": "One room, a bathroom with a door, and a cooker somebody has already burned something on.",
+      "width": 8,
+      "depth": 6,
+      "inner": [
+        [5.5, 4, 8, 4],
+        [5.5, 4, 5.5, 4.5],
+        [5.5, 5.5, 5.5, 6]
+      ],
+      "doors": [[5.5, 4.5, 5.5, 5.5]],
+      "door": {
+        "side": "front",
+        "at": 6,
+        "wide": 1
+      },
+      "windows": [
+        {
+          "side": "back",
+          "at": 1.5,
+          "wide": 2,
+          "from": 0.9,
+          "to": 2.1
+        },
+        {
+          "side": "left",
+          "at": 2,
+          "wide": 1.5,
+          "from": 0.9,
+          "to": 2.1
+        }
+      ],
+      "eurobucks": 500,
+      "looks": [
+        ["boards/#5c5f60", "plaster/#c9b79a"],
+        ["boards/#7a5232", "plaster/#8fa39a"],
+        ["concrete/#8f8474", "brick/#a8856a"],
+        ["check/#c9c2b0", "plaster/#d9d4c8"]
+      ],
+      "items": [
+        {
+          "good": "mattress",
+          "x": 1,
+          "y": 5,
+          "turn": 0
+        },
+        {
+          "good": "sink",
+          "x": 6.625,
+          "y": 4.375,
+          "turn": 2
+        },
+        {
+          "good": "shower",
+          "x": 7.5,
+          "y": 5.5,
+          "turn": 0
+        },
+        {
+          "good": "cooker",
+          "x": 7.625,
+          "y": 2.5,
+          "turn": 3
+        },
+        {
+          "good": "bulb",
+          "x": 2.75,
+          "y": 3,
+          "turn": 0
+        },
+        {
+          "good": "bulb",
+          "x": 6.75,
+          "y": 5,
+          "turn": 0
+        }
+      ],
+      "mess": [
+        [3.2, 3.6, 0],
+        [4.4, 1.3, 1],
+        [2.1, 1.7, 2],
+        [4.6, 5.2, 1],
+        [6.4, 2.4, 2],
+        [6.4, 5.4, 0],
+        [1.2, 2.6, 1]
+      ]
+    },
+    "two_bedroom": {
+      "name": "Two-bedroom apartment",
+      "housing": "two_bedroom",
+      "shell": "block",
+      "rooms": "a living room, two bedrooms and a bathroom",
+      "line": "Two bedrooms, a bathroom, and enough hallway to lose an argument in.",
+      "width": 12,
+      "depth": 8,
+      "inner": [
+        [0, 4.5, 3, 4.5],
+        [4, 4.5, 4.5, 4.5],
+        [4.5, 4.5, 4.5, 8],
+        [4.5, 5.5, 5.5, 5.5],
+        [6.5, 5.5, 7.5, 5.5],
+        [7.5, 4.5, 7.5, 8],
+        [7.5, 4.5, 8, 4.5],
+        [9, 4.5, 12, 4.5]
+      ],
+      "doors": [
+        [3, 4.5, 4, 4.5],
+        [5.5, 5.5, 6.5, 5.5],
+        [8, 4.5, 9, 4.5]
+      ],
+      "door": {
+        "side": "front",
+        "at": 9.5,
+        "wide": 1
+      },
+      "windows": [
+        {
+          "side": "back",
+          "at": 1.5,
+          "wide": 1.5,
+          "from": 0.9,
+          "to": 2.1
+        },
+        {
+          "side": "back",
+          "at": 9.5,
+          "wide": 1.5,
+          "from": 0.9,
+          "to": 2.1
+        },
+        {
+          "side": "left",
+          "at": 1,
+          "wide": 2.5,
+          "from": 0.9,
+          "to": 2.1
+        }
+      ],
+      "eurobucks": 500,
+      "looks": [
+        ["boards/#7a5232", "plaster/#d9d4c8"],
+        ["boards/#5c5f60", "plaster/#7a8fa8"],
+        ["carpet/#6a5a44", "plaster/#c9b79a"],
+        ["boards/#4a3222", "plaster/#8fa39a"]
+      ],
+      "items": [
+        {
+          "good": "mattress",
+          "x": 1,
+          "y": 7,
+          "turn": 0
+        },
+        {
+          "good": "sink",
+          "x": 5.25,
+          "y": 7.625,
+          "turn": 0
+        },
+        {
+          "good": "shower",
+          "x": 7,
+          "y": 7.5,
+          "turn": 0
+        },
+        {
+          "good": "cooker",
+          "x": 11.625,
+          "y": 1.5,
+          "turn": 3
+        },
+        {
+          "good": "counter",
+          "x": 11.625,
+          "y": 2.375,
+          "turn": 3
+        },
+        {
+          "good": "bulb",
+          "x": 2.25,
+          "y": 6.25,
+          "turn": 0
+        },
+        {
+          "good": "bulb",
+          "x": 6,
+          "y": 6.75,
+          "turn": 0
+        },
+        {
+          "good": "bulb",
+          "x": 9.75,
+          "y": 6.25,
+          "turn": 0
+        },
+        {
+          "good": "bulb",
+          "x": 3,
+          "y": 2.25,
+          "turn": 0
+        },
+        {
+          "good": "bulb",
+          "x": 9,
+          "y": 2.25,
+          "turn": 0
+        }
+      ],
+      "mess": [
+        [2.6, 6.1, 0],
+        [5.2, 2.3, 1],
+        [7.4, 1.4, 2],
+        [10.4, 6.6, 1],
+        [8.6, 3.3, 0],
+        [2.1, 1.6, 2]
+      ]
+    },
+    "corporate": {
+      "name": "Corporate conapt",
+      "housing": "corporate_conapt",
+      "shell": "tower",
+      "rooms": "a living room with a kitchen, a bedroom and a bathroom",
+      "line": "Furnished by a committee, cleaned by a contractor, and wired by Security.",
+      "width": 10,
+      "depth": 7,
+      "inner": [
+        [6, 3, 10, 3],
+        [6, 3, 6, 4],
+        [6, 5, 6, 7],
+        [7.5, 0, 7.5, 1],
+        [7.5, 2, 7.5, 3]
+      ],
+      "doors": [
+        [6, 4, 6, 5],
+        [7.5, 1, 7.5, 2]
+      ],
+      "door": {
+        "side": "front",
+        "at": 4.5,
+        "wide": 1
+      },
+      "windows": [
+        {
+          "side": "back",
+          "at": 3.25,
+          "wide": 2,
+          "from": 0.3,
+          "to": 2.3
+        },
+        {
+          "side": "back",
+          "at": 7,
+          "wide": 2,
+          "from": 0.9,
+          "to": 2.3
+        },
+        {
+          "side": "left",
+          "at": 0.5,
+          "wide": 2,
+          "from": 0.3,
+          "to": 2.3
+        }
+      ],
+      "eurobucks": 500,
+      "looks": [
+        ["carpet/#3f4244", "panel/#d8d4c8"],
+        ["carpet/#2a4448", "panel/#a9b2b8"],
+        ["boards/#a88660", "smooth/#d8d6d0"]
+      ],
+      "items": [
+        {
+          "good": "rug_plain",
+          "x": 2.5,
+          "y": 4.5,
+          "turn": 1
+        },
+        {
+          "good": "bed",
+          "x": 8,
+          "y": 5.875,
+          "turn": 0
+        },
+        {
+          "good": "wardrobe",
+          "x": 9.625,
+          "y": 3.75,
+          "turn": 3
+        },
+        {
+          "good": "floorlamp",
+          "x": 6.5,
+          "y": 6.5,
+          "turn": 0
+        },
+        {
+          "good": "shower",
+          "x": 9.5,
+          "y": 2.5,
+          "turn": 0
+        },
+        {
+          "good": "sink",
+          "x": 9.625,
+          "y": 0.875,
+          "turn": 3
+        },
+        {
+          "good": "mirror",
+          "x": 9.97,
+          "y": 0.875,
+          "turn": 3,
+          "z": 1.65
+        },
+        {
+          "good": "wallscreen",
+          "x": 0.05,
+          "y": 4.5,
+          "turn": 1,
+          "z": 1.4
+        },
+        {
+          "good": "sofa",
+          "x": 3.5,
+          "y": 4.5,
+          "turn": 3
+        },
+        {
+          "good": "coffee",
+          "x": 2.25,
+          "y": 4.5,
+          "turn": 1
+        },
+        {
+          "good": "fridge",
+          "x": 0.375,
+          "y": 6.625,
+          "turn": 0
+        },
+        {
+          "good": "cooker",
+          "x": 1.125,
+          "y": 6.625,
+          "turn": 0
+        },
+        {
+          "good": "counter",
+          "x": 2,
+          "y": 6.625,
+          "turn": 0
+        },
+        {
+          "good": "coffee_maker",
+          "x": 2,
+          "y": 6.7,
+          "turn": 0,
+          "z": 0.9
+        },
+        {
+          "good": "table",
+          "x": 1.625,
+          "y": 1.25,
+          "turn": 0
+        },
+        {
+          "good": "folding",
+          "x": 1.625,
+          "y": 0.5,
+          "turn": 2
+        },
+        {
+          "good": "folding",
+          "x": 1.625,
+          "y": 2,
+          "turn": 0
+        },
+        {
+          "good": "poster_corp",
+          "x": 0.025,
+          "y": 3,
+          "turn": 1,
+          "z": 1.5
+        },
+        {
+          "good": "plant_big",
+          "x": 5.375,
+          "y": 6.5,
+          "turn": 0
+        },
+        {
+          "good": "dome",
+          "x": 3,
+          "y": 3,
+          "turn": 0
+        },
+        {
+          "good": "dome",
+          "x": 8,
+          "y": 5,
+          "turn": 0
+        },
+        {
+          "good": "dome",
+          "x": 8.75,
+          "y": 1.5,
+          "turn": 0
+        }
+      ],
+      "mess": []
+    },
+    "upscale": {
+      "name": "Upscale conapt",
+      "housing": "upscale_conapt",
+      "shell": "tower",
+      "rooms": "a big living room with a kitchen, a bedroom, a study and a bathroom",
+      "line": "Real glass, real quiet, and a lift that only stops for people like you.",
+      "width": 13,
+      "depth": 9,
+      "inner": [
+        [8, 4.5, 8, 5.5],
+        [8, 6.5, 8, 9],
+        [8, 4.5, 13, 4.5],
+        [10, 0, 10, 2],
+        [10, 3, 10, 4.5],
+        [0, 6, 2.5, 6],
+        [3.5, 6, 4, 6],
+        [4, 6, 4, 9]
+      ],
+      "doors": [
+        [8, 5.5, 8, 6.5],
+        [10, 2, 10, 3],
+        [2.5, 6, 3.5, 6]
+      ],
+      "door": {
+        "side": "front",
+        "at": 8.5,
+        "wide": 1
+      },
+      "windows": [
+        {
+          "side": "back",
+          "at": 0.75,
+          "wide": 2.5,
+          "from": 0.3,
+          "to": 2.3
+        },
+        {
+          "side": "back",
+          "at": 4.75,
+          "wide": 2.5,
+          "from": 0.3,
+          "to": 2.3
+        },
+        {
+          "side": "back",
+          "at": 9.5,
+          "wide": 2.5,
+          "from": 0.3,
+          "to": 2.3
+        },
+        {
+          "side": "left",
+          "at": 1,
+          "wide": 4,
+          "from": 0.3,
+          "to": 2.3
+        }
+      ],
+      "eurobucks": 500,
+      "looks": [
+        ["boards/#4a3222", "plaster/#d9d4c8"],
+        ["boards/#a88660", "smooth/#d8d6d0"],
+        ["tatami/#a89c64", "shoji/#e4dac2"]
+      ],
+      "items": [
+        {
+          "good": "cooker",
+          "x": 7.625,
+          "y": 6.875,
+          "turn": 3
+        },
+        {
+          "good": "counter",
+          "x": 7.625,
+          "y": 7.75,
+          "turn": 3
+        },
+        {
+          "good": "fridge",
+          "x": 7.625,
+          "y": 8.625,
+          "turn": 3
+        },
+        {
+          "good": "shower",
+          "x": 12.5,
+          "y": 4,
+          "turn": 0
+        },
+        {
+          "good": "sink",
+          "x": 12.625,
+          "y": 1.5,
+          "turn": 3
+        },
+        {
+          "good": "dome",
+          "x": 2,
+          "y": 7.5,
+          "turn": 0
+        },
+        {
+          "good": "dome",
+          "x": 4,
+          "y": 3,
+          "turn": 0
+        },
+        {
+          "good": "dome",
+          "x": 6,
+          "y": 7,
+          "turn": 0
+        },
+        {
+          "good": "dome",
+          "x": 10.5,
+          "y": 6.75,
+          "turn": 0
+        },
+        {
+          "good": "dome",
+          "x": 11.5,
+          "y": 2.25,
+          "turn": 0
+        }
+      ],
+      "mess": []
+    },
+    "penthouse": {
+      "name": "Luxury penthouse",
+      "housing": "luxury_penthouse",
+      "shell": "tower",
+      "rooms": "a huge living room with a kitchen, a bedroom, a library and a bathroom",
+      "line": "The whole top of the building. The city is what you have instead of neighbors.",
+      "width": 16,
+      "depth": 10,
+      "inner": [
+        [10, 5, 10, 6],
+        [10, 7, 10, 10],
+        [10, 5, 16, 5],
+        [12.5, 0, 12.5, 2],
+        [12.5, 3, 12.5, 5],
+        [0, 6.5, 3, 6.5],
+        [4, 6.5, 4.5, 6.5],
+        [4.5, 6.5, 4.5, 10]
+      ],
+      "doors": [
+        [10, 6, 10, 7],
+        [12.5, 2, 12.5, 3],
+        [3, 6.5, 4, 6.5]
+      ],
+      "door": {
+        "side": "front",
+        "at": 10.75,
+        "wide": 1
+      },
+      "windows": [
+        {
+          "side": "back",
+          "at": 0.75,
+          "wide": 3,
+          "from": 0.15,
+          "to": 2.35
+        },
+        {
+          "side": "back",
+          "at": 5.25,
+          "wide": 3.5,
+          "from": 0.15,
+          "to": 2.35
+        },
+        {
+          "side": "back",
+          "at": 11,
+          "wide": 4,
+          "from": 0.15,
+          "to": 2.35
+        },
+        {
+          "side": "left",
+          "at": 1,
+          "wide": 4.5,
+          "from": 0.15,
+          "to": 2.35
+        },
+        {
+          "side": "right",
+          "at": 6,
+          "wide": 3,
+          "from": 0.15,
+          "to": 2.35
+        },
+        {
+          "side": "front",
+          "at": 2,
+          "wide": 5,
+          "from": 0.15,
+          "to": 2.35
+        }
+      ],
+      "eurobucks": 500,
+      "looks": [
+        ["marble/#33373d", "smooth/#d8d6d0"],
+        ["marble/#cfcac0", "smooth/#1f3a4a"],
+        ["boards/#4a3222", "timber/#a8815a"]
+      ],
+      "items": [
+        {
+          "good": "cooker",
+          "x": 9.625,
+          "y": 7.375,
+          "turn": 3
+        },
+        {
+          "good": "counter",
+          "x": 9.625,
+          "y": 8.25,
+          "turn": 3
+        },
+        {
+          "good": "fridge",
+          "x": 9.625,
+          "y": 9.125,
+          "turn": 3
+        },
+        {
+          "good": "shower",
+          "x": 15.5,
+          "y": 4.5,
+          "turn": 0
+        },
+        {
+          "good": "sink",
+          "x": 15.625,
+          "y": 1.5,
+          "turn": 3
+        },
+        {
+          "good": "dome",
+          "x": 2.25,
+          "y": 8.25,
+          "turn": 0
+        },
+        {
+          "good": "dome",
+          "x": 3.5,
+          "y": 3.25,
+          "turn": 0
+        },
+        {
+          "good": "dome",
+          "x": 7,
+          "y": 3.25,
+          "turn": 0
+        },
+        {
+          "good": "dome",
+          "x": 7.25,
+          "y": 7.75,
+          "turn": 0
+        },
+        {
+          "good": "dome",
+          "x": 13,
+          "y": 7.5,
+          "turn": 0
+        },
+        {
+          "good": "dome",
+          "x": 14.25,
+          "y": 2.5,
+          "turn": 0
+        }
+      ],
+      "mess": []
+    }
+  },
+  "views": {
+    "stacks": [
+      "the_hot_zone",
+      "reclamation_zone",
+      "old_combat_zone",
+      "south_night_city",
+      "rancho_coronado"
+    ],
+    "sprawl": [
+      "santo_domingo",
+      "heywood_industrial_zone",
+      "north_heywood",
+      "norcal_military_base",
+      "watson_development"
+    ],
+    "neon": ["little_europe", "little_china", "university_district", "old_japantown", "kabuki"],
+    "towers": ["downtown", "the_glen", "new_westbrook", "charter_hill", "exec_zone"],
+    "water": ["upper_marina", "port_of_night_city", "heywood_docks", "pacifica_playground"]
+  },
+  "keepsakes": {
+    "roles": {
+      "rockerboy": ["guitar", "poster_band"],
+      "solo": ["bag", "bottles"],
+      "netrunner": ["tubes", "lava"],
+      "tech": ["arm", "shelves"],
+      "medtech": ["books", "clock", "plant_small"],
+      "media": ["tv", "poster_film"],
+      "exec": ["bonsai"],
+      "lawman": ["flag", "coffee_maker"],
+      "fixer": ["radio", "sign_cat"],
+      "nomad": ["flag", "rug_plain"]
+    },
+    "possessions": {
+      "A weapon": "katana",
+      "A tool": "tubes",
+      "A piece of clothing": "mirror",
+      "A photograph": "print",
+      "A book or diary": "books",
+      "A recording": "radio",
+      "A musical instrument": "guitar",
+      "A piece of jewelry": "clock",
+      "A toy": "sign_cat",
+      "A letter": "desklamp"
     }
   },
   "cats": [
@@ -95,12 +893,12 @@
     "soft": "something soft underfoot"
   },
   "ranks": [
-    [0, "A box with a bed in it"],
+    [0, "Four walls and a floor"],
     [18, "Somewhere to sleep"],
     [34, "Liveable"],
     [52, "Yours"],
     [70, "Worth coming home to"],
-    [88, "The best door in the stack"]
+    [88, "The best door in the building"]
   ],
   "walls": {
     "hull": {

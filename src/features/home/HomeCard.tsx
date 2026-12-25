@@ -1,5 +1,5 @@
 /** What is picked: what can be done with it, or to it. */
-import { Copy, Move, Power, RotateCw } from "lucide-react";
+import { Copy, Move, Package, Power, RotateCw } from "lucide-react";
 import { goodOf, worthOf, type Good, type Use } from "@/engine/homeRoom";
 import { colorName } from "./homeWords";
 import { switches, type HomeStage, type Seen, type Tinted } from "./stage/stage";
@@ -25,6 +25,7 @@ export function HomeCard({ stage, seen }: { stage: HomeStage; seen: Seen }) {
   const it = seen.home.items.find((i) => i.id === seen.picked);
   if (!it) return null;
   const good = goodOf(it.good)!;
+  const worth = worthOf(it);
   const power = switches(it) && (
     <button type="button" onClick={() => stage.flipIt(it.id)}>
       <Power aria-hidden /> {it.on ? "Turn off" : "Turn on"}
@@ -61,8 +62,13 @@ export function HomeCard({ stage, seen }: { stage: HomeStage; seen: Seen }) {
           <Copy aria-hidden /> Another
         </button>
         {power}
+        {it.of !== "house" && (
+          <button type="button" onClick={() => stage.packIt(it.id)}>
+            <Package aria-hidden /> Put it away
+          </button>
+        )}
         <button type="button" className="hm-sell" onClick={() => stage.sellIt(it.id)}>
-          Sell for {worthOf(good)}eb
+          {worth ? `Sell for ${worth}eb` : "Throw it out"}
         </button>
       </div>
     </div>

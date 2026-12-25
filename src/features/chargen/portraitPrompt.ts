@@ -256,7 +256,7 @@ export function buildPortraitFacts(state: ChargenState, roleName?: string): Port
   );
   const weapon = boughtWeapon ? weaponLabel(boughtWeapon) : (packageWeapon ?? null);
 
-  const plan = safe(() => startingLifestylePlan(state.roleId));
+  const plan = safe(() => startingLifestylePlan(state.roleId, state.lifestyle.housingId));
   const location = state.lifestyle.location;
   const home = plan
     ? `${plan.housingName}${location ? ` in ${location}` : ""}, ${plan.lifestyleName} lifestyle`

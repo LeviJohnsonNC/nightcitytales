@@ -1,7 +1,16 @@
 /** What a home says about whoever lives in it: how far it has got, and the next thing it
  * wants. Read off the room every time and never kept. It moves no dice. */
-import { goodOf, GOODS, HOME_RANKS, planOf, WANTS, type Category, type Want } from "./goods";
-import { SIDES, type HomeRoom } from "./room";
+import {
+  finishPrice,
+  goodOf,
+  GOODS,
+  HOME_RANKS,
+  planOf,
+  WANTS,
+  type Category,
+  type Want,
+} from "./goods";
+import { leftAs, SIDES, type HomeRoom } from "./room";
 
 export type Standing = {
   /** 0 to 100. */
@@ -15,6 +24,8 @@ export type Standing = {
 };
 /** The things that come with the place count for less than half of what they should. */
 const POOR = 20;
+/** What a metre of something costs that nobody would want to cover up. */
+const FINE = 20;
 export function standingOf(home: HomeRoom): Standing {
   const plan = planOf(home.plan);
   const wants = Object.keys(WANTS) as Want[];
@@ -37,13 +48,16 @@ export function standingOf(home: HomeRoom): Standing {
       missing.push({ want, words: WANTS[want], from: least.price, cat: least.cat });
     }
   }
-  const done = (list: readonly string[], was: string) =>
-    list.filter((f) => f !== was).length / list.length;
-  score += done(home.floors, plan.floor) * 9;
+  const { floor, wall } = leftAs(home);
+  // A good floor is a good floor, whoever paid for it.
+  const done = (list: readonly string[], what: "floor" | "wall", was: string) =>
+    list.filter((f) => f !== was || finishPrice(what, f) >= FINE).length / list.length;
+  score += done(home.floors, "floor", floor) * 9;
   score +=
     done(
       SIDES.slice(0, 2).flatMap((s) => home.walls[s]),
-      plan.wall,
+      "wall",
+      wall,
     ) * 9;
   // Somewhere nobody has cleaned is nobody's home.
   score += plan.mess.length ? (1 - home.mess.length / plan.mess.length) * 8 : 8;

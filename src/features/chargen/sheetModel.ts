@@ -7,6 +7,7 @@ import { readLifestyle } from "@/engine";
 import type { ChargenState } from "./store";
 
 export function buildFromState(state: ChargenState): CharacterBuild {
+  const { location, districtKey, placeKey, housingId } = readLifestyle(state.lifestyle);
   return {
     method: state.method,
     roleId: state.roleId,
@@ -20,9 +21,10 @@ export function buildFromState(state: ChargenState): CharacterBuild {
     stats: state.stats,
     skills: state.skills,
     loadout: state.loadout,
-    lifestyleLocation: readLifestyle(state.lifestyle).location,
-    homeDistrictKey: readLifestyle(state.lifestyle).districtKey,
-    homePlaceKey: readLifestyle(state.lifestyle).placeKey,
+    lifestyleLocation: location,
+    homeDistrictKey: districtKey,
+    homePlaceKey: placeKey,
+    ...(housingId ? { housingId } : {}),
   };
 }
 

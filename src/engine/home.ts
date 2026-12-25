@@ -10,6 +10,9 @@
  * (`houseRule: true`) says those three things, and this module prices a move
  * with them.
  *
+ * The printed price of a home buys it: no more rent for as long as they live in
+ * it, and `resaleShare` of the price back when they leave.
+ *
  * A move is a trade-off, not a reward. A better flat is a bigger deposit now
  * and a bigger bill every month for as long as the character stays; a cheaper
  * one is money back every month and a worse place to come home to. Neither
@@ -32,6 +35,9 @@ import {
 } from "./lifestyle";
 import { placeProfile, type PlaceProfile } from "./places";
 
+/** How a campaign keeps the kind of home somebody lives in, when it is theirs. */
+const OWNED = "owned:";
+
 type HousingRule = {
   id: string;
   granted?: boolean;
@@ -41,6 +47,7 @@ type HousingRule = {
 
 const DATA = movingData as unknown as {
   depositMonths: number;
+  resaleShare: number;
   moveMinutes: number;
   housing: HousingRule[];
 };
@@ -49,6 +56,8 @@ const DATA = movingData as unknown as {
 export const MOVE_DEPOSIT_MONTHS: number = DATA.depositMonths;
 /** How long a move takes on the clock. */
 export const MOVE_MINUTES: number = DATA.moveMinutes;
+/** How much of its printed price a home fetches when its owner moves out. */
+export const HOME_RESALE_SHARE: number = DATA.resaleShare;
 
 /** Where somebody lives and what they eat, as ids into the printed tables. */
 export type Home = {
@@ -56,11 +65,32 @@ export type Home = {
   lifestyleId: string;
   /** Atlas location key of the building; null for a home with no address yet. */
   placeKey: string | null;
+  /** Bought outright, so nobody charges rent for it. */
+  owned?: true;
 };
 
+/** The kind of home and whether it is theirs, as one piece of text on the campaign. */
+export const housingText = (home: Pick<Home, "housingId" | "owned">) =>
+  home.owned ? `${OWNED}${home.housingId}` : home.housingId;
+export const readHousingText = (text: string): Pick<Home, "housingId" | "owned"> =>
+  text.startsWith(OWNED)
+    ? { housingId: text.slice(OWNED.length), owned: true }
+    : { housingId: text };
+/** One particular home: this kind of place in this building. */
+export const addressOf = (home: Home) => `${home.housingId}@${home.placeKey ?? ""}`;
+/** What it costs to buy outright, or null where it is not for sale. */
+export const homePrice = (housingId: string): number | null =>
+  DATA.housing.some((rule) => rule.id === housingId && !rule.granted)
+    ? (housingById(housingId)?.buy ?? null)
+    : null;
+
 /** The home a character starts the campaign in, from what creation gave their Role. */
-export function startingHomeOf(roleId: string | null, placeKey: string | null): Home {
-  const plan = startingLifestylePlan(roleId);
+export function startingHomeOf(
+  roleId: string | null,
+  placeKey: string | null,
+  housingId?: string,
+): Home {
+  const plan = startingLifestylePlan(roleId, housingId);
   return {
     housingId: plan.housingOption?.id ?? "cargo_container",
     lifestyleId: plan.lifestyleOption?.id ?? "kibble",
@@ -79,7 +109,7 @@ export function lifestyleById(id: string): LifestyleOption | undefined {
 /** Monthly rent and Lifestyle at a home, from the printed tables. */
 export function homeRates(home: Home): { rent: number; lifestyleCost: number } {
   return {
-    rent: Math.max(0, housingById(home.housingId)?.rent ?? 0),
+    rent: home.owned ? 0 : Math.max(0, housingById(home.housingId)?.rent ?? 0),
     lifestyleCost: Math.max(0, lifestyleById(home.lifestyleId)?.monthlyCost ?? 0),
   };
 }
@@ -129,7 +159,16 @@ export type MoveInput = {
 export type MovePlan = {
   /** True when the building or the kind of home changes; false for a new Lifestyle only. */
   moving: boolean;
+  /** True when this buys the home rather than renting it. */
+  buying: boolean;
+  /** What getting in costs: a deposit, or the price of it. */
+  cost: number;
+  /** What the home they are leaving sells for, if it was theirs. */
+  sold: number;
+  /** What they hand over, with the sale already taken off it. */
   deposit: number;
+  /** What they are handed instead, when the sale came to more. */
+  change: number;
   rentBefore: number;
   rentAfter: number;
   lifestyleBefore: number;
@@ -148,17 +187,23 @@ export type MoveVerdict = { ok: true; plan: MovePlan } | { ok: false; reason: st
  *
  * Refused when nothing would change, when the kind of home is not one this
  * character can take, when the building does not rent it, when rent is owed
- * under the old roof, or when the deposit is more than they have.
+ * under the old roof, or when it costs more than they have.
  */
 export function planMove(input: MoveInput): MoveVerdict {
   const { current, target } = input;
   const moving = target.housingId !== current.housingId || target.placeKey !== current.placeKey;
-  if (!moving && target.lifestyleId === current.lifestyleId) {
+  const buying = !!target.owned && (moving || !current.owned);
+  if (!moving && !buying && target.lifestyleId === current.lifestyleId) {
     return { ok: false, reason: "That is where you live and what you eat already." };
   }
   if (!lifestyleById(target.lifestyleId)) {
     return { ok: false, reason: "That is not a Lifestyle anybody sells." };
   }
+  if (!moving && current.owned && !target.owned) {
+    return { ok: false, reason: "It is yours already. Nobody charges you rent for it." };
+  }
+  const price = homePrice(target.housingId);
+  if (buying && price === null) return { ok: false, reason: "Nobody is selling that." };
   if (moving) {
     const housing = housingById(target.housingId);
     if (!housing || !housingChoices(input.roleId).some((h) => h.id === target.housingId)) {
@@ -184,16 +229,30 @@ export function planMove(input: MoveInput): MoveVerdict {
     return { ok: false, reason: `Settle the ${owed.total}eb you owe where you are first.` };
   }
 
-  const deposit = moving ? after.rent * MOVE_DEPOSIT_MONTHS : 0;
+  const cost = buying ? price! : moving ? after.rent * MOVE_DEPOSIT_MONTHS : 0;
+  const sold =
+    moving && current.owned
+      ? Math.floor((homePrice(current.housingId) ?? 0) * HOME_RESALE_SHARE)
+      : 0;
+  const deposit = Math.max(0, cost - sold);
   if (deposit > input.eurobucks) {
-    return { ok: false, reason: `The deposit is ${deposit}eb; you have ${input.eurobucks}eb.` };
+    const what = buying ? "price" : "deposit";
+    const less = sold > 0 ? ` once this place is sold for ${sold}eb` : "";
+    return {
+      ok: false,
+      reason: `The ${what} is ${cost}eb${less ? `, ${deposit}eb${less}` : ""}; you have ${input.eurobucks}eb.`,
+    };
   }
   const minutes = moving ? MOVE_MINUTES : 0;
   return {
     ok: true,
     plan: {
       moving,
+      buying,
+      cost,
+      sold,
       deposit,
+      change: Math.max(0, sold - cost),
       rentBefore: before.rent,
       rentAfter: after.rent,
       lifestyleBefore: before.lifestyleCost,
