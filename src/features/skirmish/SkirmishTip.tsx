@@ -8,6 +8,7 @@ export function Tip({
   text,
   cost,
   why,
+  next,
   side,
   children,
 }: {
@@ -18,6 +19,8 @@ export function Tip({
   cost?: string | undefined;
   /** Why it cannot be done now. */
   why?: string | null | undefined;
+  /** What would make it better. */
+  next?: string | null | undefined;
   /** Which edge it lines up with, near the side of the screen. */
   side?: "left" | "right" | undefined;
   children: ReactElement<{ "aria-describedby"?: string }>;
@@ -33,6 +36,7 @@ export function Tip({
           {hotkey && <kbd>{hotkey}</kbd>}
         </p>
         <p>{text}</p>
+        {next && <p className="sk-tip-next">{next}</p>}
         {why && <p className="sk-tip-why">{why}</p>}
       </div>
     </div>

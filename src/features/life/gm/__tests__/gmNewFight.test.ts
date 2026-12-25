@@ -414,6 +414,50 @@ describe("one of the new fights", () => {
     expect(db.campaign.phase).toBe("life");
   });
 
+  it("takes the Luck they spent out of what they had, once it is over", async () => {
+    const fight = await begin();
+    expect(fight.state.luck).toBe(5);
+    const target = Object.values(fight.state.fighters).find((f) => f.side === "them")!;
+    await put(fight, (s) => {
+      s.fighters[target.id]!.tile = { ...s.fighters["you"]!.tile };
+      s.fighters[target.id]!.tile.col += 1;
+    });
+    await turn(fight, { kind: "strike", targetId: target.id, luck: 2 });
+    expect((await load()).state.luck).toBe(3);
+    expect(db.vitals.luck_current).toBe(5);
+    await put(fight, (s) => {
+      for (const f of Object.values(s.fighters)) if (f.side === "them") f.down = true;
+      s.outcome = "won";
+    });
+    expect(db.vitals.luck_current).toBe(3);
+    expect(Object.fromEntries(whatHappened(fight.state, fight).tally)["Luck spent"]).toBe("2, with 3 left");
+  });
+
+  it("knows somebody who gave themselves up from somebody who died", async () => {
+    const fight = await begin();
+    const [one, two] = Object.values(fight.state.fighters).filter((f) => f.side === "them");
+    await put(
+      fight,
+      (s) => {
+        Object.assign(s.fighters[one!.id]!, { hp: 0, down: true, beyond: true });
+        Object.assign(s.fighters[two!.id]!, { down: true, gaveUp: true });
+        s.outcome = "won";
+      },
+      [
+        { type: "down", id: one!.id, beyond: true } as unknown as SkirmishEvent,
+        {
+          ...{ type: "talk", id: "you", targetId: two!.id },
+          ...{ tenths: 7, need: 4, roll: 8, won: true },
+        },
+      ],
+    );
+    expect(whatHappened(fight.state, fight).people).toContain(`Gave up: ${two!.name!.replace("The", "the")}.`);
+    turns = [said({ scene: "Nobody is dancing." })];
+    await settleLifeFight(CAMPAIGN_ID);
+    const told = String(packets.at(-1)!["happened"]);
+    expect(told).toContain(`Ran off or gave up: ${two!.name!.replace("The", "the")}.`);
+  });
+
   it("can be walked out of", async () => {
     const fight = await begin();
     const { arena } = fight.state;

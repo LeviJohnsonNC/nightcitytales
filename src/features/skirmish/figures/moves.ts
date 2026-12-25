@@ -71,7 +71,9 @@ export type Mode =
   | "stagger"
   | "calm"
   /** Nothing to do with it, and right next to it. */
-  | "fright";
+  | "fright"
+  /** Had enough of it, and saying so with both hands. */
+  | "yield";
 /** How somebody waits, before anything happens. Nobody waits the way anybody else does. */
 export type Manner = "runner" | "rusher" | "heavy" | "ghost" | "suit" | "shield";
 
@@ -323,6 +325,25 @@ const FRIGHT: Stand = {
   leftFoot: [-0.11, 0.08, 0.08],
   rightToe: [0.2, 1, 0],
   leftToe: [-0.3, 1, 0],
+};
+/** On both knees, fingers laced behind their head. */
+const YIELD: Stand = {
+  hip: [0, -0.1, 0.5],
+  lean: 4,
+  yaw: 0,
+  roll: 0,
+  head: [0, 16],
+  rightFoot: [0.13, -0.5, 0.1],
+  leftFoot: [-0.13, -0.5, 0.1],
+  rightToe: [0.05, 0.4, -0.9],
+  leftToe: [-0.05, 0.4, -0.9],
+  rightKnee: [0.2, 1, -0.6],
+  leftKnee: [-0.2, 1, -0.6],
+  right: [0.09, -0.08, 1.12],
+  left: [-0.09, -0.08, 1.12],
+  rightElbow: [1, 0.3, 0.2],
+  leftElbow: [-1, 0.3, 0.2],
+  both: 0,
 };
 
 const AIM: Record<Hold, Stand> = {
@@ -587,6 +608,8 @@ export function stance(
       return rowOf({ grab, ...STAGGER });
     case "fright":
       return rowOf({ grab, ...FRIGHT });
+    case "yield":
+      return rowOf({ grab, ...YIELD });
     case "calm":
     case "ready":
       if (hold === "none") return say(GUARD[manner] ?? GUARD.runner!);

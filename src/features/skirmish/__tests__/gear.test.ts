@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { seededRng } from "@/engine";
+import { seededRng, tilesFor } from "@/engine";
 import {
   act,
   blastArea,
@@ -18,8 +18,8 @@ import { anything } from "@/engine/skirmish/__tests__/fixtures";
 import { FIGURE_PARTS } from "@/features/play/people/figureParts";
 import { CUTS } from "../figures/gore";
 import { CAST, nameOf, wardrobeOf } from "../skirmishCast";
-import { gearOf, kitOf } from "../skirmishGear";
-import { gearAction, wouldDo, type Pointing } from "../skirmishModel";
+import { gearOf, kitOf, nextRank, roleWords } from "../skirmishGear";
+import { gearAction, lookAt, luckOn, shotAt, wouldDo, type Pointing } from "../skirmishModel";
 import { FLOORS, PLACES, fightsAt, fightWords } from "../skirmishPlaces";
 import { ailing, intentOf, inWords, wordsFor } from "../skirmishWords";
 import type { SkirmishSound } from "../sound/skirmishSound";
@@ -40,6 +40,7 @@ const nowhere: Pointing = {
   rig: null,
   what: null,
   round: null,
+  luck: 0,
 };
 
 describe("who the player can be", () => {
@@ -249,5 +250,64 @@ describe("the words", () => {
   });
   it("leave a name made of capitals alone", () => {
     expect([inWords("SMG"), inWords("Assault rifle")]).toEqual(["SMG", "assault rifle"]);
+  });
+});
+
+describe("Luck, hiding and talking on the screen", () => {
+  const aimed = (s: Skirmish, more: Partial<Pointing> = {}): Pointing => ({
+    ...nowhere,
+    mode: "aim",
+    person: standing(s, "them").find((f) => !refusal(s, { kind: "shoot", targetId: f.id }))!.id,
+    ...more,
+  });
+  it("offers Luck only as far as there is some and it does any good", () => {
+    const s = { ...begin("solo"), luck: 9 };
+    const at = aimed(s);
+    const foe = s.fighters[at.person!]!;
+    const { most, left, adds } = luckOn(s, at, null)!;
+    const plain = shotAt(s, foe, "body")!.odds!.tenths;
+    expect(left).toBe(9);
+    expect(most).toBe(Math.min(9, 10 - plain));
+    expect(adds).toBe(0);
+    if (most) expect(luckOn(s, { ...at, luck: 1 }, null)!.adds).toBe(1);
+    expect(luckOn({ ...s, luck: 0 }, at, null)!.most).toBe(0);
+    expect(luckOn(s, nowhere, null)).toBeNull();
+  });
+  it("says what a square would do for somebody who wants to be out of sight", () => {
+    let hides = 0,
+      given = 0;
+    const s = { ...begin("solo"), quiet: 3 };
+    for (const tile of tilesFor(s.arena)) {
+      const look = lookAt(s, { ...nowhere, tile }).going;
+      if (look?.hides) {
+        hides++;
+        const there = act(s, { kind: "move", to: tile }, seededRng(1)).state;
+        expect(refusal(there, { kind: "hide" })).toBeNull();
+      }
+      const gone = { ...s, hidden: { at: youIn(s).tile } };
+      const after = lookAt(gone, { ...nowhere, tile }).going;
+      expect(after?.hides ?? false).toBe(false);
+      if (after?.given) given++;
+    }
+    expect(hides).toBeGreaterThan(0);
+    expect(given).toBeGreaterThan(0);
+  });
+  it("has the talking button only once somebody would listen", () => {
+    const s = begin("solo");
+    expect(kitOf(s)).not.toContain("talk");
+    const [last, ...rest] = standing(s, "them");
+    const fighters = { ...s.fighters };
+    for (const f of rest) fighters[f.id] = { ...f, down: true, hp: 0 };
+    const alone = { ...s, setup: null, fighters };
+    expect(kitOf(alone)).toContain("talk");
+    const at = { ...nowhere, mode: "talk" as const, person: last!.id, luck: 1 };
+    expect(luckOn(alone, at, gearOf(alone, "talk"))).not.toBeNull();
+  });
+  it("says what a Role does at the Rank they have, and what the next one adds", () => {
+    expect(roleWords("lawman", 10).does).not.toBe(roleWords("lawman", 4).does);
+    for (const who of CHARACTERS) {
+      expect(nextRank(who, 4), who).toMatch(/^At Rank \d+: ./);
+      expect(nextRank(who, 10), who).toBeNull();
+    }
   });
 });

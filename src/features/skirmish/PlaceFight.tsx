@@ -2,7 +2,8 @@
  * saved. `/test-fight?at=g6&fight=The bouncer:fists,The second bouncer:pistol&crowd=few`, and
  * everything `/scene-review` takes to say where. `who` is a Role, `guns` and `chrome` are
  * catalog ids, `carry` is anything else they own (`smoke_ammo:2,bulletproof_shield`), and
- * there is `sp`, `rounds`, `seed`, and `kill=1` for somebody who means it.
+ * there is `sp`, `rounds`, `seed`, and `kill=1` for somebody who means it. `rank`, `luck` and
+ * the Skills a fight asks about (`evasion`, `stealth`, `persuasion`) are numbers.
  *
  * The room, the people, the character's sheet becoming what they fight with, and the page at
  * the end are the shipping code. Only the campaign is made up. */
@@ -57,7 +58,8 @@ function madeUp(p: URLSearchParams) {
       Object.assign(live.state.combatants[actor.id]!, { hp, hpMax: hp, spBody: sp });
     }
   const list = (key: string, or: string) => (p.get(key) ?? or).split(",").filter(Boolean);
-  const rounds = Number(p.get("rounds") ?? 40);
+  const number = (key: string, or: number) => Number(p.get(key) ?? or);
+  const rounds = number("rounds", 40);
   const inventory = [
     ...list("guns", "assault_rifle,heavy_pistol").map((item_id, i) => ({
       id: `gun_${i}`,
@@ -84,9 +86,17 @@ function madeUp(p: URLSearchParams) {
     character: {
       character: { role, name: "You" },
       stats: STATS,
-      skills: SKILLS.map((skill_id) => ({ skill_id, level: 5, specialization: null })),
+      skills: [
+        ...SKILLS.map((skill_id) => [skill_id, 5] as const),
+        ...["evasion", "stealth", "persuasion"].map((id) => [id, number(id, 4)] as const),
+      ].map(([skill_id, level]) => ({ skill_id, level, specialization: null })),
+      roleAbility: { rank: number("rank", 4) },
     } as unknown as FullCharacter,
-    vitals: { hp_current: player.hp, hp_max: player.hpMax } as unknown as CampaignVitals,
+    vitals: {
+      hp_current: player.hp,
+      hp_max: player.hpMax,
+      luck_current: number("luck", STATS.luck),
+    } as unknown as CampaignVitals,
     inventory,
     cyberware: list("chrome", "sandevistan").map((item_id) => ({ item_id })),
     injury: null,

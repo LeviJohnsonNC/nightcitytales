@@ -20,6 +20,11 @@ import {
   blastArea,
   caughtBy,
   finishable,
+  hideRefusal,
+  movedTo,
+  noticing,
+  roleMoveOf,
+  talkOdds,
   firesIn,
   groundOf,
   inTheWay,
@@ -106,6 +111,8 @@ export type Pointing = {
   what: GrenadeId | null;
   /** Which of their rounds. */
   round: RoundId | null;
+  /** How much of their Luck goes on it. */
+  luck: number;
 };
 /** Every kind there is to put in what they have out, and why not where not. */
 export const loads = (state: Skirmish) =>
@@ -173,13 +180,13 @@ export function shielded(state: Skirmish, foe: Fighter): boolean {
   return behindShield(foe, you.tile) && !!shotOdds(state, you, foe, { how: "leg" });
 }
 /** Shooting at one of them, one way. Null with no gun out. */
-export function shotAt(state: Skirmish, foe: Fighter, how: Way): Shot | null {
+export function shotAt(state: Skirmish, foe: Fighter, how: Way, luck = 0): Shot | null {
   const you = youIn(state);
   const id = gunIn(you);
   if (!id) return null;
   const gun = gunOf(id);
   const { times } = wayOf(how);
-  const { range, armor } = bite(id, inGun(you), foe);
+  const { range, armor } = bite(id, inGun(you), foe, state.hidden ? SKIRMISH.hide.times : 1);
   const none = how === "tank" || !range[1];
   const [least, most] = damageRange(range, armor);
   const each = none
@@ -193,7 +200,7 @@ export function shotAt(state: Skirmish, foe: Fighter, how: Way): Shot | null {
   return {
     foe,
     how,
-    odds: shotOdds(state, you, foe, { how }),
+    odds: shotOdds(state, you, foe, { how, luck }),
     each,
     rounds,
     damage,
@@ -213,11 +220,19 @@ export const shots = (state: Skirmish, how: Way): Shot[] =>
     .sort((a, b) => (b.odds?.tenths ?? 0) - (a.odds?.tenths ?? 0));
 
 /** Going for one of them by hand, with whatever they have ready or with something else. */
-export function blowAt(state: Skirmish, foe: Fighter, blade: BladeId | null = youIn(state).blade) {
+export function blowAt(
+  state: Skirmish,
+  foe: Fighter,
+  blade: BladeId | null = youIn(state).blade,
+  luck = 0,
+) {
   if (!blade) return null;
   const arm = state.arms?.find((a) => a.blade === blade);
-  const odds = strikeOdds({ ...youIn(state), blade, ...arm }, foe)!;
-  const [least, most] = bladeOf(blade).damage;
+  const sly = !!state.hidden;
+  const odds = strikeOdds({ ...youIn(state), blade, ...arm }, foe, { luck, sly })!;
+  const [least, most] = bladeOf(blade).damage.map((n) =>
+    Math.round(n * (sly ? SKIRMISH.hide.times : 1)),
+  ) as [number, number];
   const more = spotting(state);
   return { odds, damage: [soak(least, foe.armor) + more, soak(most, foe.armor) + more] as const };
 }
@@ -285,20 +300,63 @@ export function gearAction(gear: Gear, at: Pointing): GearAction | null {
   );
 }
 /** What a piece of kit used on somebody would come to: the chance, and what it would do. */
-export function gearShot(state: Skirmish, foe: Fighter, gear: Gear, how: RoleWay | null) {
+export function gearShot(
+  state: Skirmish,
+  foe: Fighter,
+  gear: Gear,
+  how: RoleWay | null,
+  luck = 0,
+): { tenths: number; damage: readonly [number, number] | null; odds?: Odds } | null {
   const { cyberarm } = SKIRMISH.chrome,
-    { dose } = SKIRMISH.roleMoves.medtech;
+    { dose } = roleMoveOf("medtech", state.rank);
   const range = (r: readonly number[], more = 0): readonly [number, number] => [
     soak(r[0]!, foe.armor),
     soak(r[1]! + more, foe.armor),
   ];
+  if (gear.id === "talk") {
+    const odds = talkOdds(state, foe, luck);
+    return { tenths: odds.tenths, damage: null, odds };
+  }
   if (gear.id === "wolvers" || gear.id === "strike") {
-    const blow = blowAt(state, foe, gear.id === "wolvers" ? "wolvers" : undefined)!;
-    return { tenths: blow.odds.tenths, damage: blow.damage };
+    const { odds, damage } = blowAt(
+      state,
+      foe,
+      gear.id === "wolvers" ? "wolvers" : undefined,
+      luck,
+    )!;
+    return { tenths: odds.tenths, damage, odds };
   }
   if (gear.id === "cyberarm") return { tenths: 10, damage: range(cyberarm.damage, cyberarm.into) };
   if (how === "dose") return { tenths: 10, damage: [dose.damage, dose.damage] as const };
   return null;
+}
+
+const WATCHED = new WeakMap<Skirmish, Tile[]>();
+/** Everywhere they could walk to that somebody would notice them on. */
+function watched(state: Skirmish, reached: readonly { tile: Tile }[]): Tile[] {
+  let tiles = WATCHED.get(state);
+  if (!tiles) {
+    tiles = reached.map((r) => r.tile).filter((t) => noticing(state, t));
+    WATCHED.set(state, tiles);
+  }
+  return tiles;
+}
+
+/** What is being pointed at somebody that Luck could go on, and how much of it would help. */
+export function luckOn(state: Skirmish, at: Pointing, gear: Gear | null) {
+  const foe = at.person ? state.fighters[at.person] : null;
+  if (!foe || foe.down) return null;
+  const with_ = (luck: number) =>
+    at.mode === "aim"
+      ? (shotAt(state, foe, wayOn(state, foe, at.way), luck)?.odds?.tenths ?? null)
+      : gear?.id === "strike" || gear?.id === "talk"
+        ? gearShot(state, foe, gear, null, luck)!.tenths
+        : null;
+  const plain = with_(0);
+  if (plain === null) return null;
+  let most = 0;
+  while (most < (state.luck ?? 0) && with_(most + 1)! > with_(most)!) most++;
+  return { left: state.luck ?? 0, most, adds: (with_(at.luck) ?? plain) - plain };
 }
 
 export type Look = {
@@ -316,6 +374,9 @@ export type Look = {
     burns: boolean;
     /** Something is about to go up there. */
     doomed: boolean;
+    /** Nobody would see them there, or somebody would. */
+    hides: boolean;
+    given: boolean;
   } | null;
   /** What would come of the thing under the pointer, and both of what could be done with it. */
   rig: Rig | null;
@@ -325,6 +386,7 @@ export function lookAt(state: Skirmish, at: Pointing, gear: Gear | null = null):
   const you = youIn(state);
   const ground = groundOf(state.arena, state.cover);
   const field = reachOf(state, you, state.actions);
+  const there = at.mode === "move" && at.tile ? movedTo(state, at.tile) : state;
   const reached = [...field.values()].filter((r) => r.cost > 0);
   const near = reached.filter((r) => r.cost <= you.move).map((r) => r.tile);
   const far = reached.filter((r) => r.cost > you.move).map((r) => r.tile);
@@ -371,15 +433,12 @@ export function lookAt(state: Skirmish, at: Pointing, gear: Gear | null = null):
               ? "half"
               : "none",
           finishes: standing(state, "them")
-            .filter((foe) =>
-              finishable(
-                { ...state, fighters: { ...state.fighters, you: { ...you, tile: to } } },
-                foe,
-              ),
-            )
+            .filter((foe) => finishable(there, foe))
             .map((foe) => foe.id),
           burns: path.slice(1).some((t) => firesIn(state).has(tileKey(t))),
           doomed: aboutToGo(state).has(tileKey(to)),
+          hides: !state.hidden && state.actions > cost! && !hideRefusal(there),
+          given: !!state.hidden && !there.hidden,
         }
       : null,
     view: {
@@ -387,6 +446,8 @@ export function lookAt(state: Skirmish, at: Pointing, gear: Gear | null = null):
       far,
       quiet: at.mode !== "move",
       stash: state.stash,
+      ghost: state.hidden?.at ?? null,
+      eyes: state.hidden ? watched(state, reached) : [],
       rig: rig && {
         tiles: rig.tiles,
         pieces: rig.pieces,

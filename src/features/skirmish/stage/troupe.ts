@@ -246,7 +246,9 @@ export class Troupe {
     if (actor.eye && look && Math.hypot(look.x - actor.body.at.x, look.y - actor.body.at.y) < 3.2)
       return { mode: "ready", face, look };
     if (f.hunkered) return { mode: "hunker", face, look };
-    if (low) return { mode: "low", face, look };
+    // Nobody can see them, and they mean to keep it that way.
+    if (low || (actor.id === "you" && this.told().hidden && !by))
+      return { mode: "low", face, look };
     if (by && look) {
       // Back to it, turned toward the end they would come round.
       const { side } = by;
@@ -545,7 +547,7 @@ export class Troupe {
         at: body.at,
         patch: null,
         alpha: actor.alpha,
-        lying: actor.down,
+        lying: actor.down && body.mode !== "yield",
         up: body.rag ? Math.max(0, body.rag.lowest) : 0,
       };
       const parts = this.dressed(actor);

@@ -6,8 +6,10 @@ import {
   Crosshair,
   DoorOpen,
   Eye,
+  EyeOff,
   FireExtinguisher,
   Flame,
+  MessageSquareWarning,
   RotateCw,
   Shield,
   ShieldHalf,
@@ -38,6 +40,7 @@ import {
   waysAt,
   waysOf,
   youIn,
+  type Odds,
   type SkirmishAction,
 } from "@/engine/skirmish";
 import { useMinWidth } from "@/hooks/use-min-width";
@@ -48,7 +51,7 @@ import {
   bladeDoes,
   INJURY,
   kitOf,
-  ROLE_WAY,
+  roleWay,
   usesOf,
   WAYS,
   type Gear,
@@ -62,6 +65,7 @@ import {
   inLoad,
   inThrow,
   loads,
+  luckOn,
   nearlyGone,
   shielded,
   shotAt,
@@ -82,11 +86,19 @@ type More = {
   do?: () => void;
   hot?: boolean;
   why?: string | null;
+  /** What would make it better. */
+  next?: string | null;
 };
 /** The number of each thing that is not there for everybody. */
 const KEYS = ["6", "8", "9", "0", "-", "="] as const;
 export const keyOf = (id: GearId, fitted: readonly GearId[]) =>
-  id === "strike" ? "g" : id === "role" ? "7" : (KEYS[fitted.indexOf(id)] ?? "");
+  id === "strike"
+    ? "g"
+    : id === "talk"
+      ? "y"
+      : id === "role"
+        ? "7"
+        : (KEYS[fitted.indexOf(id)] ?? "");
 
 export function SkirmishHud({ game, face }: { game: Controller; face?: ReactNode }) {
   const { told, state, busy, at, act, setMode, nextTarget, refuse, targets, aimAt, gear, pick } =
@@ -107,7 +119,8 @@ export function SkirmishHud({ game, face }: { game: Controller; face?: ReactNode
       ? "Half cover"
       : "In the open";
   const how = [
-    you.pinnedBy ? null : you.hunkered ? "Head down" : cover,
+    told.hidden && "Out of sight",
+    you.pinnedBy ? null : you.hunkered ? "Head down" : told.hidden && !sides.length ? null : cover,
     you.watching > 0 && "Overwatch",
     you.dazed === "blind" && "Blind",
     you.dodging && "Reflexes up",
@@ -127,6 +140,7 @@ export function SkirmishHud({ game, face }: { game: Controller; face?: ReactNode
         title={label}
         hotkey={key}
         text={more.tip}
+        next={more.next}
         cost={more.cost ?? "1 action"}
         why={busy ? null : why}
       >
@@ -153,7 +167,9 @@ export function SkirmishHud({ game, face }: { game: Controller; face?: ReactNode
       ...(it.left !== null && { count: it.left }),
       cost: it.cost,
       tip: it.does,
+      next: it.next,
       why: it.why,
+      hot: it.id === "talk",
       do: () => pick(it.id),
     });
   const iconOf = (id: GearId) =>
@@ -161,10 +177,16 @@ export function SkirmishHud({ game, face }: { game: Controller; face?: ReactNode
       ? ROLE_ICON[state.who]
       : id === "strike"
         ? BLADE_ICON[bladeOf(mine.blade ?? "fists").kind]
-        : CHROME_ICON[id];
+        : id === "talk"
+          ? MessageSquareWarning
+          : CHROME_ICON[id];
   // As many as there could be, so that the strip does not jump about when one comes or goes.
   const rooms = dangersOf(state.arena).size > 0;
-  const most = 6 + kitOf(state).length + (state.exit?.yours ? 1 : 0) + (rooms ? 1 : 0);
+  const most =
+    7 +
+    kitOf(state).filter((id) => id !== "talk").length +
+    (state.exit?.yours ? 1 : 0) +
+    (rooms ? 1 : 0);
   const oneLine = useMinWidth(Math.max(1181, 540 + most * 72));
   const anyShot = targets.some((t) => t.odds) && mine.loaded[mine.gun]! > 0;
   const out = leaveBy(state);
@@ -236,7 +258,22 @@ export function SkirmishHud({ game, face }: { game: Controller; face?: ReactNode
                 Skull,
                 { kind: "takedown", targetId: near.id },
                 {
-                  tip: `End it for ${nameOf(near)}, up close. It cannot miss.`,
+                  tip: state.hidden
+                    ? `Put ${nameOf(near)} down by hand. Nobody hears it, and nobody knows where you are.`
+                    : `End it for ${nameOf(near)}, up close. It cannot miss.`,
+                  hot: true,
+                },
+              )
+            : null}
+          {gear.has("talk") && !busy && special(gear.get("talk")!)}
+          {!state.hidden && !busy && !refuse({ kind: "hide" })
+            ? button(
+                "h",
+                "Hide",
+                EyeOff,
+                { kind: "hide" },
+                {
+                  tip: `Nobody can see you here. Slip away, and they go looking where they last saw you. What you do next is ${SKIRMISH.hide.tenths * 10}% surer and hits half as hard again, or puts somebody down without a sound.`,
                   hot: true,
                 },
               )
@@ -551,7 +588,7 @@ function Throwing({ game }: { game: Controller }) {
 
 /** Whoever is being aimed at: the ways to shoot them, and what each is worth. */
 function Aiming({ game }: { game: Controller }) {
-  const { at, act, nextTarget, state, setWay, refuse } = game;
+  const { at, nextTarget, state, setWay, refuse, shoot } = game;
   const foe = at.person ? state.fighters[at.person] : undefined;
   if (!foe || foe.down) return null;
   const you = youIn(state);
@@ -562,7 +599,7 @@ function Aiming({ game }: { game: Controller }) {
     .filter((how) => !isThing(foe) || waysAt(gun, foe, you.tile).includes(how))
     .map((how) => ({
       why: refuse({ kind: "shoot", targetId: foe.id, how }),
-      ...shotAt(state, foe, how)!,
+      ...shotAt(state, foe, how, at.luck)!,
     }));
   const way = wayOn(state, foe, at.way);
   const shot = ways.find((w) => w.how === way) ?? ways[0]!;
@@ -620,37 +657,69 @@ function Aiming({ game }: { game: Controller }) {
           </p>
         </div>
       )}
-      <button
-        className="sk-fire"
-        disabled={!odds || !!shot.why}
-        onClick={() => void act({ kind: "shoot", targetId: foe.id, how: shot.how })}
-      >
+      <button className="sk-fire" disabled={!odds || !!shot.why} onClick={() => shoot(foe.id)}>
         {empty ? "Empty" : "Fire"} <kbd aria-hidden>Enter</kbd>
       </button>
       <button className="sk-side" onClick={() => nextTarget(1)} aria-label="Next target">
         ›
       </button>
-      {odds && (
-        <details className="sk-why">
-          <summary>Why {odds.tenths * 10}%?</summary>
-          <ul>
-            {odds.parts.map((p) => (
-              <li key={p.label}>
-                <span>{p.label}</span>
-                <span>
-                  {p.tenths > 0 ? "+" : "−"}
-                  {Math.abs(p.tenths) * 10}
-                </span>
-              </li>
-            ))}
-            <li>
-              <span>So the d10 needs</span>
-              <span>{odds.need}+</span>
-            </li>
-          </ul>
-        </details>
-      )}
+      <Luck game={game} />
+      {odds && <Why odds={odds} />}
     </section>
+  );
+}
+/** Everything a chance is made of, for whoever asks. */
+function Why({ odds }: { odds: Odds }) {
+  return (
+    <details className="sk-why">
+      <summary>Why {odds.tenths * 10}%?</summary>
+      <ul>
+        {odds.parts.map((p) => (
+          <li key={p.label}>
+            <span>{p.label}</span>
+            <span>
+              {p.tenths > 0 ? "+" : "−"}
+              {Math.abs(p.tenths) * 10}
+            </span>
+          </li>
+        ))}
+        <li>
+          <span>So the d10 needs</span>
+          <span>{odds.need}+</span>
+        </li>
+      </ul>
+    </details>
+  );
+}
+/** Leaning on it before the die is rolled. What goes on this does not come back until the job
+ * is over, and it is the same Luck that goes on anything else they try. */
+function Luck({ game }: { game: Controller }) {
+  const { at, state, using, press } = game;
+  const luck = luckOn(state, at, using);
+  if (!luck || (!luck.left && !state.setup)) return null;
+  const on = Math.min(at.luck, luck.most);
+  return (
+    <div className="sk-luck" role="group" aria-label="Luck" data-on={on > 0 || undefined}>
+      <span>Luck</span>
+      <button type="button" onClick={() => press(-1)} disabled={!on} aria-label="Less Luck">
+        −
+      </button>
+      <span className="sk-luck-left" role="img" aria-label={`${on} of ${luck.left} on this`}>
+        {Array.from({ length: luck.left }, (_, i) => (
+          <i key={i} data-on={i < on || undefined} />
+        ))}
+        {!luck.left && <small>None left</small>}
+      </span>
+      <button
+        type="button"
+        onClick={() => press(1)}
+        disabled={on >= luck.most}
+        aria-label="More Luck"
+      >
+        +
+      </button>
+      {on ? <strong>+{luck.adds * 10}%</strong> : <kbd aria-hidden>u</kbd>}
+    </div>
   );
 }
 
@@ -658,7 +727,7 @@ function Aiming({ game }: { game: Controller }) {
 function Using({ game, gear }: { game: Controller; gear: Gear }) {
   const { at, state, nextTarget, choose, go } = game;
   const foe = at.person ? state.fighters[at.person] : undefined;
-  const does = foe && gearShot(state, foe, gear, at.how);
+  const does = foe && gearShot(state, foe, gear, at.how, at.luck);
   const others = gear.can.filter((a) => a.targetId && a.targetId !== at.person).length > 0;
   const arms = gear.id === "strike" && foe ? (state.arms ?? []) : [];
   const { blade } = youIn(state);
@@ -686,18 +755,18 @@ function Using({ game, gear }: { game: Controller; gear: Gear }) {
                 disabled={!can}
                 onClick={() => choose(how)}
               >
-                <span>{ROLE_WAY[how].name}</span>
-                {(gear.left ?? 0) > 1 && <small>Takes {usesOf(how)}</small>}
+                <span>{roleWay(how).name}</span>
+                {(gear.left ?? 0) > 1 && <small>Takes {usesOf(how, state.rank)}</small>}
               </button>
             );
           })}
-          {at.how && <p>{ROLE_WAY[at.how].does}</p>}
+          {at.how && <p>{roleWay(at.how, state.rank).does}</p>}
         </div>
       )}
       {arms.length > 1 && (
         <div className="sk-ways" role="group" aria-label="What with">
           {arms.map((arm) => {
-            const { odds, damage } = blowAt(state, foe!, arm.blade)!;
+            const { odds, damage } = blowAt(state, foe!, arm.blade, at.luck)!;
             return (
               <button
                 key={arm.blade}
@@ -724,14 +793,16 @@ function Using({ game, gear }: { game: Controller; gear: Gear }) {
             <dt>Chance</dt>
             <dd>{does.tenths * 10}%</dd>
           </div>
-          <div>
-            <dt>Damage</dt>
-            <dd data-kills={(foe && does.damage[0] >= foe.hp) || undefined}>
-              {does.damage[0] === does.damage[1]
-                ? does.damage[0]
-                : `${does.damage[0]}–${does.damage[1]}`}
-            </dd>
-          </div>
+          {does.damage && (
+            <div>
+              <dt>Damage</dt>
+              <dd data-kills={(foe && does.damage[0] >= foe.hp) || undefined}>
+                {does.damage[0] === does.damage[1]
+                  ? does.damage[0]
+                  : `${does.damage[0]}–${does.damage[1]}`}
+              </dd>
+            </div>
+          )}
         </dl>
       )}
       <button className="sk-fire" disabled={!gearAction(gear, at)} onClick={() => go()}>
@@ -742,6 +813,8 @@ function Using({ game, gear }: { game: Controller; gear: Gear }) {
           ›
         </button>
       )}
+      <Luck game={game} />
+      {does?.odds && <Why odds={does.odds} />}
     </section>
   );
 }
