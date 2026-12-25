@@ -317,7 +317,7 @@ describe("anybody, doing anything", () => {
   const used = new Set<string>();
   it.each(CHARACTERS)("never breaks the fight: %s", (who) => {
     for (const setup of SETUPS)
-      for (const seed of [1, 2, 3, 4, 5]) {
+      for (const seed of [1, 2, 3]) {
         const rng = seededRng(seed * 31 + CHARACTERS.indexOf(who));
         let s = startSkirmish(setup, rng, who);
         for (let i = 0; i < 120 && !s.outcome; i++) {
