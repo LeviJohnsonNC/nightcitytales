@@ -171,7 +171,7 @@ export function moveIn(id = "container", now: Arrival = {}): HomeRoom {
     y: it.y,
     turn: it.turn as Turn,
     z: it.z ?? 0,
-    color: 0,
+    color: it.color ?? 0,
     second: 0,
     glow: 0,
     on: true,

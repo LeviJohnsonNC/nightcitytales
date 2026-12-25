@@ -65,6 +65,9 @@ export function standingOf(home: HomeRoom): Standing {
   const kinds = new Set(home.items.map((it) => it.good));
   score += Math.min(14, Math.max(0, kinds.size - 4) * 0.85);
   score = Math.min(100, Math.round(score));
+  // Whatever else it has, nobody lives where they cannot lie down.
+  if (!home.items.some((it) => goodOf(it.good)!.want === "sleep"))
+    score = Math.min(score, HOME_RANKS[1]![0] - 1);
   let rank = 0;
   HOME_RANKS.forEach(([at], i) => {
     if (score >= at) rank = i;

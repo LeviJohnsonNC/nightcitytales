@@ -130,7 +130,10 @@ export function validateStep(step: ChargenStep, state: ChargenState): StepValida
     case "lifestyle": {
       const lifestyle = readLifestyle(state.lifestyle);
       const violations = validateLifestyle(lifestyle, state.roleId);
-      return { violations, untouched: !lifestyle.location && violations.length > 0 };
+      return {
+        violations,
+        untouched: !lifestyle.location && !lifestyle.districtKey && violations.length > 0,
+      };
     }
 
     case "package": {

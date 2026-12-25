@@ -93,7 +93,14 @@ export type Plan = {
   eurobucks: number;
   /** What the landlord leaves the floor and the walls as: one of these for each address. */
   looks: readonly (readonly [string, string])[];
-  items: readonly { good: string; x: number; y: number; turn: number; z?: number }[];
+  items: readonly {
+    good: string;
+    x: number;
+    y: number;
+    turn: number;
+    z?: number;
+    color?: number;
+  }[];
   mess: readonly (readonly [number, number, number])[];
 };
 type Data = {

@@ -37,9 +37,9 @@
       ],
       "eurobucks": 500,
       "looks": [
-        ["tile/#5a6a70", "panel/#a9b2b8"],
-        ["carpet/#3f4244", "panel/#4a5662"],
-        ["tile/#2f3a44", "tile/#d5d8d2"]
+        ["tile/#5a6a70", "tile/#d5d8d2"],
+        ["carpet/#3f4244", "plates/#6d7680"],
+        ["plate/#4a5058", "plates/#3a424c"]
       ],
       "items": [
         {
@@ -195,7 +195,7 @@
           "good": "shower",
           "x": 7.5,
           "y": 5.5,
-          "turn": 0
+          "turn": 3
         },
         {
           "good": "cooker",
@@ -529,18 +529,21 @@
         },
         {
           "good": "dome",
+          "color": 5,
           "x": 3,
           "y": 3,
           "turn": 0
         },
         {
           "good": "dome",
+          "color": 5,
           "x": 8,
           "y": 5,
           "turn": 0
         },
         {
           "good": "dome",
+          "color": 5,
           "x": 8.75,
           "y": 1.5,
           "turn": 0
@@ -645,30 +648,35 @@
         },
         {
           "good": "dome",
+          "color": 4,
           "x": 2,
           "y": 7.5,
           "turn": 0
         },
         {
           "good": "dome",
+          "color": 4,
           "x": 4,
           "y": 3,
           "turn": 0
         },
         {
           "good": "dome",
+          "color": 4,
           "x": 6,
           "y": 7,
           "turn": 0
         },
         {
           "good": "dome",
+          "color": 4,
           "x": 10.5,
           "y": 6.75,
           "turn": 0
         },
         {
           "good": "dome",
+          "color": 4,
           "x": 11.5,
           "y": 2.25,
           "turn": 0
@@ -787,36 +795,42 @@
         },
         {
           "good": "dome",
+          "color": 5,
           "x": 2.25,
           "y": 8.25,
           "turn": 0
         },
         {
           "good": "dome",
+          "color": 5,
           "x": 3.5,
           "y": 3.25,
           "turn": 0
         },
         {
           "good": "dome",
+          "color": 5,
           "x": 7,
           "y": 3.25,
           "turn": 0
         },
         {
           "good": "dome",
+          "color": 5,
           "x": 7.25,
           "y": 7.75,
           "turn": 0
         },
         {
           "good": "dome",
+          "color": 5,
           "x": 13,
           "y": 7.5,
           "turn": 0
         },
         {
           "good": "dome",
+          "color": 5,
           "x": 14.25,
           "y": 2.5,
           "turn": 0

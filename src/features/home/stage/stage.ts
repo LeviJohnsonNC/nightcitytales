@@ -1099,7 +1099,8 @@ export class HomeStage {
     this.frames = requestAnimationFrame(this.tick);
     const { painter, person } = this;
     if (!painter || !person) return;
-    const ms = Math.min(80, now - this.last);
+    // A frame can be stamped from before the room was ready, and time never runs backwards here.
+    const ms = Math.max(0, Math.min(80, now - this.last));
     this.last = now;
     const dt = ms / 1000;
     if (this.spin) {

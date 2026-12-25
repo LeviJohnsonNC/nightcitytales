@@ -1,16 +1,21 @@
 import { describe, expect, it } from "vitest";
 import {
   buildingsFor,
+  HOME_RESALE_SHARE,
   homeRates,
   housingChoices,
+  housingText,
   MOVE_DEPOSIT_MONTHS,
   MOVE_MINUTES,
   planMove,
+  readHousingText,
   startingHomeOf,
   type Home,
   type MoveInput,
 } from "../home";
-import { everyStartingHome, execHomes } from "../startingHome";
+import { districtOfPlace } from "../geography";
+import { FIRST_HOMES, validateLifestyle } from "../lifestyle";
+import { everyStartingHome, execHomes, validateStartingHome } from "../startingHome";
 import { DOWNTIME_MONTH_DAYS } from "../downtime";
 
 const container: Home = { housingId: "cargo_container", lifestyleId: "kibble", placeKey: "x3" };
@@ -105,5 +110,69 @@ describe("a move", () => {
       ).ok,
     ).toBe(false);
     expect(planMove(input({ target: container })).ok).toBe(false);
+  });
+});
+
+describe("a home of your own", () => {
+  const owned = (home: Home): Home => ({ ...home, owned: true });
+  it("costs the printed price once, and then no rent", () => {
+    const v = planMove(input({ target: owned(studio(anyStudio)), eurobucks: 30_000 }));
+    if (!v.ok) throw new Error(v.reason);
+    expect(v.plan).toMatchObject({
+      buying: true,
+      cost: 25_000,
+      deposit: 25_000,
+      rentAfter: 0,
+      perMonthAfter: 100,
+    });
+    expect(planMove(input({ target: owned(studio(anyStudio)), eurobucks: 24_999 })).ok).toBe(false);
+  });
+  it("can be the one they live in already, without a day of packing", () => {
+    const v = planMove(input({ target: owned(container), eurobucks: 20_000 }));
+    if (!v.ok) throw new Error(v.reason);
+    expect(v.plan).toMatchObject({ moving: false, buying: true, cost: 15_000, minutes: 0 });
+    expect(planMove(input({ current: owned(container) })).ok).toBe(true);
+    expect(planMove(input({ current: owned(container), target: container })).ok).toBe(false);
+  });
+  it("sells for less than it cost when they leave, off the next one or into their pocket", () => {
+    const back = 15_000 * HOME_RESALE_SHARE;
+    const up = planMove(
+      input({ current: owned(container), target: owned(studio(anyStudio)), eurobucks: 13_000 }),
+    );
+    if (!up.ok) throw new Error(up.reason);
+    expect(up.plan).toMatchObject({ sold: back, deposit: 25_000 - back, change: 0 });
+    const down = planMove(input({ current: owned(container), eurobucks: 0 }));
+    if (!down.ok) throw new Error(down.reason);
+    expect(down.plan).toMatchObject({ deposit: 0, change: back - 1500 });
+  });
+  it("is never the company's to sell", () => {
+    const corp = buildingsFor("corporate_conapt")[0]!.key;
+    const target = owned({ housingId: "corporate_conapt", lifestyleId: "kibble", placeKey: corp });
+    expect(planMove(input({ roleId: "exec", target, eurobucks: 1e6 })).ok).toBe(false);
+  });
+  it("is kept on the campaign as one piece of text, and read back", () => {
+    for (const home of [container, owned(container)])
+      expect({ ...readHousingText(housingText(home)) }).toEqual({
+        housingId: home.housingId,
+        ...(home.owned ? { owned: true } : {}),
+      });
+  });
+});
+
+describe("the first home", () => {
+  it("is the kind they picked, at a building that rents it", () => {
+    for (const kind of FIRST_HOMES) {
+      expect(startingHomeOf("solo", null, kind).housingId).toBe(kind);
+      expect(startingHomeOf("exec", null, kind).housingId).toBe("corporate_conapt");
+      if (kind === "cargo_container") continue;
+      const placeKey = buildingsFor(kind)[0]!.key;
+      const districtKey = districtOfPlace(placeKey)!.key;
+      const picked = { location: null, districtKey, placeKey, housingId: kind };
+      expect(validateLifestyle(picked, "solo"), kind).toEqual([]);
+      expect(validateStartingHome(picked, "solo"), kind).toEqual([]);
+      const wrong = { ...picked, placeKey: "a3", districtKey: districtOfPlace("a3")!.key };
+      expect(validateStartingHome(wrong, "solo"), kind).not.toEqual([]);
+    }
+    expect(startingHomeOf("solo", null, "luxury_penthouse").housingId).toBe("cargo_container");
   });
 });

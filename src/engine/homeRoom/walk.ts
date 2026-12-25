@@ -180,7 +180,15 @@ function besides(item: Item, good: Good): Spot[] {
     [0, d / 2 + gap],
   ];
   const all = good.uses?.some((u) => u === "sleep" || u === "sit" || u === "punch" || u === "look");
-  return [...front, ...(all ? ends : [])].map((p) => spotOnItem(item, p));
+  // What hangs over a sink is looked at across the sink.
+  const over: [number, number][] =
+    good.on === "wall"
+      ? [
+          [0, -d / 2 - 1.1],
+          [0, -d / 2 - 1.45],
+        ]
+      : [];
+  return [...front, ...over, ...(all ? ends : [])].map((p) => spotOnItem(item, p));
 }
 /** Where something can be seen from: as far back as the room allows, up to three metres. */
 function before(item: Item, good: Good): Spot[] {
@@ -242,7 +250,7 @@ export function doingOf(
       : besides(holder, goodOf(holder.good)!);
   let best: { stand: Spot; way: Spot[]; far: number } | null = null;
   for (const [i, stand] of stands.entries()) {
-    if (!openAt(g, stand)) continue;
+    if (!openAt(g, stand) || wallBetween(planOf(home.plan), item, stand)) continue;
     const way = wayTo(home, from, stand, true);
     if (!way) continue;
     const far =

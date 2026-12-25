@@ -13,16 +13,19 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import {
   buildingsFor,
   districtOfPlace,
-  formatDuration,
   getDistrict,
   getPlace,
+  HOME_RESALE_SHARE,
+  homePrice,
   housingById,
   housingChoices,
   LIFESTYLE_OPTIONS,
   lifestyleById,
   type Home,
+  type MoveVerdict,
 } from "@/engine";
 import { campaignHome } from "@/features/campaign/home";
+import { HomeKind } from "@/features/home/HomeKind";
 import { moveVerdict } from "@/features/campaign/moving";
 import { formatMoney } from "@/features/status/statusModel";
 import { DockTile } from "./hud/DockTile";
@@ -38,37 +41,43 @@ function Label({ children }: { children: React.ReactNode }) {
   );
 }
 
-function Offer({ life, target, label }: { life: Life; target: Home; label: string }) {
-  const bundle = life.bundle!;
-  const verdict = moveVerdict(bundle, target);
-  const current = campaignHome(bundle.campaign, bundle.character);
+const sameHome = (a: Home, b: Home) => a.housingId === b.housingId && a.placeKey === b.placeKey;
+
+/** Buying is a lot of money, so the button is pressed twice. */
+function BuyButton({ price, ...rest }: { price: number; disabled: boolean; onClick: () => void }) {
+  const [sure, setSure] = useState(false);
   return (
-    <li className="flex items-center gap-3 border-b border-border/50 py-2 last:border-b-0">
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm">{label}</span>
-        <span className="block font-mono text-[10px] text-muted-foreground">
-          {verdict.ok
-            ? [
-                verdict.plan.deposit > 0 ? `${formatMoney(verdict.plan.deposit)} deposit` : null,
-                `${formatMoney(verdict.plan.perMonthAfter)}/month (now ${formatMoney(verdict.plan.perMonthBefore)})`,
-                verdict.plan.minutes > 0 ? formatDuration(verdict.plan.minutes) : null,
-              ]
-                .filter(Boolean)
-                .join(" · ")
-            : verdict.reason}
-        </span>
-      </span>
-      <Button
-        size="sm"
-        variant="outline"
-        disabled={!verdict.ok || life.moveBusy || bundle.phase !== "life"}
-        onClick={() => void life.moveTo(target).catch(() => {})}
-      >
-        {target.housingId === current.housingId && target.placeKey === current.placeKey
-          ? "Switch"
-          : "Move"}
-      </Button>
-    </li>
+    <Button
+      size="sm"
+      variant={sure ? "default" : "outline"}
+      disabled={rest.disabled}
+      onBlur={() => setSure(false)}
+      onClick={() => (sure ? rest.onClick() : setSure(true))}
+    >
+      {sure ? `Pay ${formatMoney(price)}` : "Buy"}
+    </Button>
+  );
+}
+
+/** What it takes to get in, or why they cannot. */
+function Terms({ name, verdict }: { name: string; verdict: MoveVerdict }) {
+  const plan = verdict.ok ? verdict.plan : null;
+  return (
+    <p className="text-xs text-muted-foreground">
+      <span className="text-foreground">{name}:</span>{" "}
+      {plan
+        ? [
+            plan.cost > 0 &&
+              (plan.buying
+                ? `${formatMoney(plan.cost)}, and no more rent`
+                : `${formatMoney(plan.cost)} deposit`),
+            plan.sold > 0 && `your old place sells for ${formatMoney(plan.sold)}`,
+            `${formatMoney(plan.perMonthAfter)} a month all in (now ${formatMoney(plan.perMonthBefore)})`,
+          ]
+            .filter(Boolean)
+            .join(" · ")
+        : !verdict.ok && verdict.reason}
+    </p>
   );
 }
 
@@ -93,6 +102,17 @@ export function HomeSheet({
   const choices = housingChoices(roleId);
   const chosen = kind ?? home.housingId;
   const buildings = buildingsFor(chosen);
+  const price = homePrice(chosen);
+  const at = (placeKey: string, owned: boolean): Home => ({
+    housingId: chosen,
+    lifestyleId: home.lifestyleId,
+    placeKey,
+    ...(owned ? { owned: true as const } : {}),
+  });
+  // They all cost the same, so the terms are said once.
+  const example = buildings.find((b) => !sameHome(at(b.key, false), home));
+  const stuck = life.moveBusy || bundle.phase !== "life";
+  const go = (target: Home) => void life.moveTo(target).catch(() => {});
 
   return (
     <Sheet>
@@ -110,6 +130,7 @@ export function HomeSheet({
             <Label>Where you live</Label>
             <p className="text-sm">
               {housing?.name ?? home.housingId}
+              {home.owned ? ", all yours," : ""}
               {place ? ` at ${place.name}` : ""}
               {district ? `, ${district.name}` : ""}
             </p>
@@ -119,48 +140,109 @@ export function HomeSheet({
             </p>
           </section>
 
-          <p className="text-xs text-muted-foreground">
-            Moving costs a month of the new rent up front and most of a day. New rates are charged
-            from the next bill. Nobody moves out owing: settle up first.
-          </p>
-
           <section>
-            <Label>Move to</Label>
-            <div className="mt-2 flex flex-wrap gap-1">
+            <Label>Move</Label>
+            <p className="mt-1 text-xs text-muted-foreground">
+              It takes most of a day. Everything you own comes along in boxes; paint and floors stay
+              behind, and so does whatever came with the place.
+              {home.owned &&
+                ` This place is yours: it sells for ${formatMoney(Math.floor((homePrice(home.housingId) ?? 0) * HOME_RESALE_SHARE))} when you go.`}
+            </p>
+            <div className="mt-3 grid grid-cols-2 gap-2">
               {choices.map((h) => (
-                <Button
+                <HomeKind
                   key={h.id}
-                  size="sm"
-                  variant={h.id === chosen ? "default" : "ghost"}
-                  onClick={() => setKind(h.id)}
-                >
-                  {h.name} · {formatMoney(h.rent ?? 0)}
-                </Button>
-              ))}
-            </div>
-            <ul className="mt-2">
-              {buildings.map((b) => (
-                <Offer
-                  key={b.key}
-                  life={life}
-                  target={{ housingId: chosen, lifestyleId: home.lifestyleId, placeKey: b.key }}
-                  label={`${b.name}${getDistrict(b.districtKey) ? `, ${getDistrict(b.districtKey)!.name}` : ""}`}
+                  housingId={h.id}
+                  buy
+                  selected={h.id === chosen}
+                  onPick={() => setKind(h.id)}
                 />
               ))}
+            </div>
+            {example && (
+              <div className="mt-3 space-y-1">
+                <Terms name="Rent it" verdict={moveVerdict(bundle, at(example.key, false))} />
+                {price !== null && (
+                  <Terms name="Buy it" verdict={moveVerdict(bundle, at(example.key, true))} />
+                )}
+              </div>
+            )}
+            <ul className="mt-2">
+              {buildings.map((b) => {
+                const rent = at(b.key, false);
+                const buy = at(b.key, true);
+                const here = sameHome(rent, home);
+                const mine = here && home.owned;
+                return (
+                  <li
+                    key={b.key}
+                    className="flex items-center gap-2 border-b border-border/50 py-2 last:border-b-0"
+                  >
+                    <span className="min-w-0 flex-1 text-sm">
+                      <span className="block">{b.name}</span>
+                      <span className="block text-xs text-muted-foreground">
+                        {here
+                          ? mine
+                            ? "You live here, and it is yours"
+                            : "You live here"
+                          : getDistrict(b.districtKey)?.name}
+                      </span>
+                    </span>
+                    {!here && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={stuck || !moveVerdict(bundle, rent).ok}
+                        onClick={() => go(rent)}
+                      >
+                        {housingById(chosen)?.rent ? "Rent" : "Move in"}
+                      </Button>
+                    )}
+                    {price !== null && !mine && (
+                      <BuyButton
+                        price={price}
+                        disabled={stuck || !moveVerdict(bundle, buy).ok}
+                        onClick={() => go(buy)}
+                      />
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           </section>
 
           <section>
             <Label>What you eat</Label>
             <ul className="mt-1">
-              {LIFESTYLE_OPTIONS.filter((l) => l.id !== home.lifestyleId).map((l) => (
-                <Offer
-                  key={l.id}
-                  life={life}
-                  target={{ ...home, lifestyleId: l.id }}
-                  label={`${l.name} · ${formatMoney(l.monthlyCost)}/month`}
-                />
-              ))}
+              {LIFESTYLE_OPTIONS.filter((l) => l.id !== home.lifestyleId).map((l) => {
+                const target = { ...home, lifestyleId: l.id };
+                const verdict = moveVerdict(bundle, target);
+                return (
+                  <li
+                    key={l.id}
+                    className="flex items-center gap-3 border-b border-border/50 py-2 last:border-b-0"
+                  >
+                    <span className="min-w-0 flex-1 text-sm">
+                      <span className="block">
+                        {l.name} · {formatMoney(l.monthlyCost)} a month
+                      </span>
+                      <span className="block text-xs text-muted-foreground">
+                        {verdict.ok
+                          ? `${formatMoney(verdict.plan.perMonthAfter)} a month all in (now ${formatMoney(verdict.plan.perMonthBefore)})`
+                          : verdict.reason}
+                      </span>
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={stuck || !verdict.ok}
+                      onClick={() => go(target)}
+                    >
+                      Switch
+                    </Button>
+                  </li>
+                );
+              })}
             </ul>
           </section>
 

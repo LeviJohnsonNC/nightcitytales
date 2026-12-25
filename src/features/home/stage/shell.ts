@@ -29,7 +29,7 @@ const metal = (color: string): Skin => ({ color, gloss: 0.62, metal: 0.55 });
 const BUILT = {
   container: { frame: steel("#4b3a34"), edge: steel("#6b5a50") },
   block: { frame: plaster("#4d4742"), edge: plaster("#75695c") },
-  tower: { frame: metal("#2b3038"), edge: metal("#59636e") },
+  tower: { frame: metal("#3a424d"), edge: metal("#69747f") },
 } as const satisfies Record<Plan["shell"], object>;
 /** Down to the floor, so it is a door and not a window. */
 const isDoorAt = (o: { from: number }) => o.from === 0;
@@ -336,7 +336,7 @@ function stacked(under: Builder, { width: W, depth: D }: Plan) {
 function floorsBelow(under: Builder, plan: Plan, day: boolean) {
   const { width: W, depth: D } = plan;
   const tower = plan.shell === "tower";
-  const body = tower ? metal("#1a212a") : plaster("#5d534b");
+  const body = tower ? plaster("#333d49") : plaster("#5d534b");
   under.box(W / 2, D / 2, -2.8, W + THICK, D + THICK, 2.6, body, 0.02);
   const wide = tower ? 1.0 : 1.9;
   for (const side of SIDES) {
