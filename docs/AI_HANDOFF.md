@@ -1,10 +1,10 @@
-# Heywood Docks · 25 December 2026 23:48 UTC
+# Heywood Docks · 25 December 2026 23:50 UTC
 
-- LeviJohnsonNC/nightcitytales · codex/heywood-docks from af8e3aee, integrating main f769f08d · [PR #563](https://github.com/LeviJohnsonNC/nightcitytales/pull/563) open.
+- LeviJohnsonNC/nightcitytales · codex/heywood-docks from af8e3aee, including main f769f08d · [PR #563](https://github.com/LeviJohnsonNC/nightcitytales/pull/563) open.
 - Pushed implementation fa716072 in courtyard, skirmish and public/images/combat/heywood. [Guide and captures](heywood.md).
-- At fa716072 all 7,492 tests, typecheck, build and lint (16 warnings) passed after isolating the freight painter.
+- Combined revision fe87b983 passed all 7,514 tests, typecheck, build and lint (16 warnings).
 - Local Chromium seed 3 through round four, narrow framing, reduced motion fallback and venue isolation checked. Rain heard separately.
-- Captures pushed at 2d1f5c3a. Rechecking with home #562 after merging the handoff notes.
+- Captures pushed at 2d1f5c3a. Confirmed reduced motion move preview and cancellation keep the mark at fe87b983.
 - Next check on a physical phone with music. Local soundtrack 404. Hosted signed-in play unverified.
 - Resume with “Read docs/AI_HANDOFF.md and docs/heywood.md. Review PR #563 against my playtest notes.”
 
