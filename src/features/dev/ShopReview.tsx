@@ -246,7 +246,10 @@ export function ShopReview() {
         onTravel={(key) => say(`Travelled to ${key}.`)}
         onTalk={() => say("Back to the scene.")}
         talk={{
-          onSay: (text) => say(`You said: ${text}`),
+          onSay: async (text) => {
+            say(`You said: ${text}`);
+            return true;
+          },
           busy: false,
           last: "The vendor flicks ash into an empty bean tin and nods at the case. 'Looking to scrap, build, or just browsing the bench?'",
           waitingOnRoll: false,

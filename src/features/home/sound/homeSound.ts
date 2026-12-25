@@ -2,6 +2,7 @@
  * is recordings the game already has (`docs/fight-sounds.md`, `docs/life-sound.md`). A radio
  * that is on plays the game's own radio playlist, small and far away, as a radio does. */
 import { uploadedAsset } from "@/features/chargen/art";
+import { holdMusic, releaseMusic } from "@/features/music/musicDirector";
 import { shuffleRound, playlistTracks } from "@/features/music/soundtrack";
 import type { Noise } from "../stage/stage";
 
@@ -249,10 +250,19 @@ export class HomeSound {
         return this.air(1400, 0.4, 0.13, { to: 900, q: 0.7 });
     }
   };
+  /** The game's own music stops while the room has some. */
+  private holding = false;
+  private giveWay(on: boolean) {
+    if (on === this.holding) return;
+    this.holding = on;
+    if (on) holdMusic("The radio at home");
+    else releaseMusic();
+  }
   /** Whether anything in the room is playing. */
   tuned(on: boolean) {
     if (on === this.wantsRadio) return;
     this.wantsRadio = on;
+    this.giveWay(on && !this.muted);
     this.tune();
   }
   private tune() {
@@ -288,12 +298,15 @@ export class HomeSound {
   }
   mute(muted: boolean) {
     this.muted = muted;
+    this.giveWay(this.wantsRadio && !muted);
     if (!this.context) return;
     this.out.gain.setTargetAtTime(muted ? 0 : 0.8, this.context.currentTime, 0.03);
     if (muted) this.radio?.pause();
     else if (this.wantsRadio) void this.radio?.play().catch(() => {});
   }
   dispose() {
+    this.wantsRadio = false;
+    this.giveWay(false);
     this.radio?.pause();
     this.radio?.removeAttribute("src");
     this.radio = null;

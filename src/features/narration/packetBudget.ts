@@ -54,6 +54,8 @@ export const PACKET_BUDGET = {
   npcKnown: 4,
   /** The floor plan of where they are, a line a room. */
   rooms: 8,
+  /** Things in their own home, while they are in it. */
+  homeThings: 10,
   /** What standing here has taught them. Grows with every visit. */
   placeKnown: 8,
   /** What the alley or the street by it looked like, once there has been a fight there. */

@@ -736,11 +736,13 @@ not in the JSON, or the next run will drop them. Re-running it should leave
 - `src/features/cast/` owns NPC directories and the bios the player has earned.
 - `src/features/downtime/` owns the downtime panel and its operations.
 - `src/features/items/` owns the item directory and inline item rendering.
-- `src/features/home/` is the home the player walks about in and decorates ([docs/home.md](docs/home.md)),
-  so far only at `/test-home`. `src/engine/homeRoom/` over `home-goods.json` (`houseRule: true`) owns every
+- `src/features/home/` is the home the player walks about in and decorates ([docs/home.md](docs/home.md)):
+  `/test-home` with play money, and in Life (`life/AtHome.tsx`) for whoever lives in a home with a plan. `src/engine/homeRoom/` over `home-goods.json` (`houseRule: true`) owns every
   price, what fits where and what a room is worth; the feature draws it and never does a sum. It has its own
   renderer, not the fight board's. A new thing to buy is a row there and a shape under its id in
   `stage/models/`; a new use is a pose in `stage/acts.ts` and lines in `homeWords.ts`.
+  In the game the room is one campaign flag that carries its own unpaid bill (`engine/homeRoom/kept.ts`):
+  write it only through `HomeKeeper` and `saveHome`, never the purse beside it.
 - `src/features/landing/` owns the public landing page's presentation only.
   Its hero is weather over a painting: `HeroRain` draws the opening's storm
   (`opening/descent/rain.ts`, with its own intensity and lightning handed in)

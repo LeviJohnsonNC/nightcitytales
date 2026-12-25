@@ -245,6 +245,7 @@ describe("turn operations are free of React", () => {
       "features/life/lifeApplyOps.ts",
       "features/life/lifeBundleOps.ts",
       "features/life/lifeContextOps.ts",
+      "features/life/lifeHomeOps.ts",
       "features/life/lifeHookOps.ts",
       "features/life/lifeJobOps.ts",
       "features/life/lifeOps.ts",

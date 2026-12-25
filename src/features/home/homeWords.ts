@@ -80,3 +80,6 @@ export function colorName(hex: string): string {
     return light > 0.62 ? "cream" : light > 0.42 ? "tan" : "brown";
   return light < 0.3 ? `dark ${name}` : light > 0.66 ? `light ${name}` : name;
 }
+
+/** What somebody does to a page with whatever they have. */
+export const press = () => (window.matchMedia("(pointer: coarse)").matches ? "Tap" : "Click");

@@ -1,5 +1,4 @@
 /** Whoever lives here: walking about, using what there is, and lit by the room they are in. */
-import type { CharacterId } from "@/engine/skirmish";
 import {
   goodOf,
   HOME_TALL,
@@ -20,7 +19,7 @@ import {
   type Rgb,
   type Sitter,
 } from "@/features/skirmish/figures/studio";
-import { CAST, figureOf } from "@/features/skirmish/skirmishCast";
+import { figureOf, type Part } from "@/features/skirmish/skirmishCast";
 import { ACTS, IDLE, type Heard, type Puff } from "./acts";
 import { Builder, type Mesh } from "./build";
 import { chrome, cloth, curve, enamel, lit, matt, shaded, steel } from "./models/kit";
@@ -218,11 +217,13 @@ const PROPS: Record<string, () => Mesh> = {
   ),
 };
 
+/** Who lives here: what they look like, and how they carry themselves. */
+export type Dweller = Pick<Part, "look" | "manner">;
+
 export class Person {
   private readonly studio: Studio;
   private body: Body | null = null;
   private parts: Dressed[] = [];
-  who: CharacterId | null = null;
   private busy: Busy | null = null;
   private way: Spot[] = [];
   private step: number | null = null;
@@ -249,8 +250,7 @@ export class Person {
     ];
   }
   /** Come in as this person, or turn into them on the spot. */
-  async become(who: CharacterId, at: Spot) {
-    const { look, manner } = CAST[who];
+  async become({ look, manner }: Dweller, at: Spot) {
     const { body, head } = figureOf(look, null);
     await this.studio.load([body, head]);
     const was = this.body;
@@ -266,7 +266,6 @@ export class Person {
     next.as = IDLE(0);
     next.settle();
     this.body = next;
-    this.who = who;
     this.parts = [
       { part: body, colors: look.colors },
       { part: head, colors: { ...look.colors, ...look.hat } },

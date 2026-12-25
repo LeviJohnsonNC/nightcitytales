@@ -64,6 +64,12 @@ export function homeTravelDestination(
   return undefined;
 }
 
+/** Where home is on the map, and whether they are in it. */
+export function homeOf({ campaign, character }: { campaign: Campaign; character: FullCharacter }) {
+  const at = homeTravelDestination(campaign, character, "home")!;
+  return { at, here: (campaign.location_key ?? DEFAULT_START) === at };
+}
+
 /**
  * The narrator's one line about home: the kind of place, the building and what
  * they eat. Names only — the rent is the engine's and never reaches the prose.
