@@ -26,10 +26,11 @@ import {
   youIn,
   type SkirmishAction,
 } from "@/engine/skirmish";
+import { useMinWidth } from "@/hooks/use-min-width";
 import { faceOf, isThing, nameOf } from "./skirmishCast";
 import { BLADE_ICON, CHROME_ICON, ROLE_ICON } from "./skirmishIcons";
 import { inWords } from "./skirmishWords";
-import { INJURY, ROLE_WAY, usesOf, WAYS, type Gear, type GearId } from "./skirmishGear";
+import { INJURY, kitOf, ROLE_WAY, usesOf, WAYS, type Gear, type GearId } from "./skirmishGear";
 import { gearAction, gearShot, nearlyGone, shielded, shotAt, wayOn } from "./skirmishModel";
 import { Tip } from "./SkirmishTip";
 import type { Controller } from "./useSkirmish";
@@ -116,10 +117,13 @@ export function SkirmishHud({ game, face }: { game: Controller; face?: ReactNode
       : id === "strike"
         ? BLADE_ICON[bladeOf(mine.blade ?? "fists").kind]
         : CHROME_ICON[id];
+  // As many as there could be, so that the strip does not jump about when one comes or goes.
+  const most = 6 + kitOf(state).length + (state.exit?.yours ? 1 : 0);
+  const oneLine = useMinWidth(Math.max(1181, 540 + most * 72));
   const anyShot = targets.some((t) => t.odds) && mine.loaded[mine.gun]! > 0;
   const out = leaveBy(state);
   return (
-    <div className="sk-strip">
+    <div className="sk-strip" data-stacked={!oneLine || undefined}>
       <div className="sk-me">
         <span className="sk-face">{face ?? <img src={faceOf(state.who)} alt="" />}</span>
         <div>
