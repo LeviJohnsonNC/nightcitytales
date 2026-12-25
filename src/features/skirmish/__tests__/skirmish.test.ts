@@ -166,6 +166,7 @@ describe("pointing at somebody", () => {
         how: null,
         rig: null,
         what: null,
+        item: null,
         round: null,
         luck: 0,
       }).view.line,

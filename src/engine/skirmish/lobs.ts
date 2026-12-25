@@ -17,10 +17,14 @@ const T = SKIRMISH.grenade.theirs;
 /** The first few of them who have one keep it. */
 export function belts(people: Fighter[]) {
   let left: number = T.most;
+  const seen = new Map<string, number>();
   for (const f of people) {
     if (f.side !== "them" || f.role === "you" || f.role === "bystander") continue;
     const { throws } = specOf(f.role);
-    if (throws && left-- > 0) f.belt = throws;
+    if (!throws || left-- < 1) continue;
+    const nth = seen.get(f.role) ?? 0;
+    seen.set(f.role, nth + 1);
+    f.belt = typeof throws === "string" ? throws : throws[nth % throws.length]!;
   }
 }
 export const lobArea = (state: Pick<Skirmish, "arena">, lob: Pick<Lob, "at" | "kind">) =>

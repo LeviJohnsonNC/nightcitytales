@@ -44,6 +44,7 @@ import {
   type ShopPlace,
 } from "@/engine";
 import type { StockedItem } from "@/features/campaign/shopping";
+import { worthInAFight } from "@/features/skirmish/worthInAFight";
 import { cn } from "@/lib/utils";
 import type { ShopController } from "../useShop";
 import { ItemThumb } from "./ItemThumb";
@@ -801,6 +802,7 @@ function ItemDetail({
   const canHold =
     shop.knowsYou && !shop.hold && item.available && item.layer !== "staple" && item.key !== "held";
   const printed = card ? null : printedText(item.kind, item.itemId);
+  const fights = card ? null : worthInAFight(item.itemId);
 
   const restock = restockLine(shop.restockIn);
   return (
@@ -829,6 +831,11 @@ function ItemDetail({
             <p className="mt-1 font-mono text-[12px] leading-relaxed text-text">
               {card?.contract ?? printed ?? summarize(item.kind, item.itemId)}
             </p>
+            {fights && (
+              <p className="mt-1.5 text-sm leading-snug text-text">
+                <span className="font-semibold">In a fight:</span> {fights}
+              </p>
+            )}
           </div>
 
           {card && (

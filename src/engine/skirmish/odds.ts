@@ -5,6 +5,7 @@ import { rollDie } from "../dice";
 import { centreOf, type Tile } from "../grid";
 import type { RNG } from "../types";
 import { smoked } from "./clouds";
+import { dimIn, flared } from "./dim";
 import { groundOf, sees, shieldFrom, type Ground } from "./ground";
 import {
   bladeOf,
@@ -16,13 +17,14 @@ import {
   wayOf,
   waysOf,
   type GunId,
+  type TraitId,
   type Way,
 } from "./rules";
 import { inGun } from "./rounds";
 import type { Fighter, Grade, Odds, ShieldLevel, Skirmish } from "./types";
 import { flies, kindOfFoe } from "./who";
 
-const O = SKIRMISH.odds;
+const { odds: O, traits: T } = SKIRMISH;
 export const metresOf = (a: Tile, b: Tile) => metresBetween(centreOf(a), centreOf(b));
 export const beside = (a: Tile, b: Tile) =>
   Math.max(Math.abs(a.col - b.col), Math.abs(a.row - b.row)) === 1;
@@ -75,7 +77,18 @@ function shieldOf(
 export function shotOdds(
   state: Pick<
     Skirmish,
-    "arena" | "cover" | "clouds" | "shots" | "lit" | "moved" | "injury" | "numb" | "hidden" | "rank"
+    | "arena"
+    | "cover"
+    | "clouds"
+    | "shots"
+    | "lit"
+    | "moved"
+    | "injury"
+    | "numb"
+    | "hidden"
+    | "rank"
+    | "traits"
+    | "flares"
   >,
   shooter: Fighter,
   target: Fighter,
@@ -110,6 +123,8 @@ export function shotOdds(
   const blocked = !rails && behindShield(target, from, at);
   if (blocked && as.how !== "leg") return null;
   const you = shooter.id === "you";
+  /** What of the player's own is always working. */
+  const has = (id: TraitId) => !!state.traits?.includes(id);
   const lit = state.lit > 0 && shooter.side === "you" && target.side === "them";
   const shield =
     lit || rails
@@ -123,6 +138,7 @@ export function shotOdds(
     if (findable) dodged -= tenths;
   };
   add(band[1] > 0 ? "Close" : "Long range for this gun", band[1]);
+  if (you && band[1] < 0 && has("far")) add("TeleOptics", Math.min(T.far, -band[1]));
   if (shooter.marks === target.id) add("Lined up", O.marked);
   if (flies(target)) add("Small and quick", -O.small, true);
   if (shield.level !== "none")
@@ -130,23 +146,37 @@ export function shotOdds(
   else if (!rails) add(lit ? "Lit up from above" : "Nothing in the way", O.open);
   if (lit) add("Playing to the camera", roleMoveOf("media", state.rank).tenths);
   if (you && state.hidden) add("They never saw you", SKIRMISH.hide.tenths);
-  if (smoked(state, from, at)) add("Smoke", -SKIRMISH.grenades.smoke, true);
+  if (you && shield.level !== "none" && has("sharp")) add("Image Enhance", T.sharp);
+  const sees_ = you && has("dark");
+  if (!sees_ && smoked(state, from, at)) add("Smoke", -SKIRMISH.grenades.smoke, true);
+  if (flared(state, at)) add("In the light of a flare", SKIRMISH.items.flare.tenths);
+  else if (!sees_ && !lit && metres > O.dim.past && dimIn(state.arena))
+    add("Too dark to see well", -O.dim.tenths, true);
   if (target.hunkered && shield.level !== "none") add("Head down", -O.hunkered, true);
   if (target.dodging) add("Moving like that", -O.dodging, true);
   add(target.id === "you" ? "You are hard to hit" : "Hard to hit", -(target.evade ?? 0), true);
   const { finds = 0 } = which < 0 ? {} : roundOf(inGun(shooter, which));
   add("Finds its own way", Math.min(finds, dodged));
+  if (flared(state, from) && !flared(state, at) && !sees_)
+    add("A flare in their eyes", -SKIRMISH.items.flare.glare);
   if (shooter.pinnedBy) add("Pinned down", -O.pinned);
   if (shooter.dazed) add(shooter.dazed === "blind" ? "Blind" : "Ears ringing", -O[shooter.dazed]);
-  if (as.reaction) add("Snap shot", -O.reaction);
+  if (as.reaction) {
+    add("Snap shot", -O.reaction);
+    if (you) add("You heard them move", has("radar") ? T.radar : has("hears") ? T.hears : 0);
+    else if (target.id === "you" && has("radar")) add("You knew where they were", -T.evade);
+  }
   if (as.volley) add("All of them at once", -roleMoveOf("solo", state.rank).tenths);
   if (as.how) add(AIMED[as.how], -wayOf(as.how).tenths);
+  const aimed = as.how === "head" || as.how === "arm" || as.how === "leg" || as.how === "tank";
+  if (you && aimed && has("scope")) add("Targeting Scope", T.scope);
   if (blocked) add("Under the shield", -O.under);
   if (you) {
     if (state.shots > 0 && !fast && !as.reaction && !as.volley) add("Second shot", -O.again);
     if (state.moved && gunOf(gun).steady) add("Not settled", -O.unsteady);
     const { arm, eye } = SKIRMISH.injury;
-    if (state.injury === "arm" && !oneHanded(gun) && !state.numb) add("Ruined arm", -arm.tenths);
+    if (state.injury === "arm" && !oneHanded(gun) && !state.numb && !has("arms"))
+      add("Ruined arm", -arm.tenths);
     if (state.injury === "eye") add("One eye", -(metres > eye.past ? eye.far : eye.tenths));
     add("Luck", as.luck ?? 0);
   }

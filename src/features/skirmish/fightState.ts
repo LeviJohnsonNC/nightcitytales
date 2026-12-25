@@ -30,6 +30,8 @@ import {
   exitsOf,
   grenadeOf,
   inGun,
+  itemOf,
+  ITEMS as ITEM_IDS,
   roundsLeft,
   SKIRMISH,
   startFight,
@@ -39,6 +41,7 @@ import {
   type Bag,
   type GrenadeId,
   type Injury,
+  type ItemId,
   type RoundId,
   type Rounds,
   type Skirmish,
@@ -82,6 +85,8 @@ type Pockets = {
   /** Loose ones, then the ones in a launcher. One written down before there was more than one
    * kind says nothing about which it is. */
   grenades: (Stock & { kind?: GrenadeId; launcher?: true })[];
+  /** What goes for good when it is used: flares, and what is in a vial. */
+  items?: (Stock & { what: ItemId })[];
   /** The shield they brought, when it is one they could leave behind in pieces. */
   ward?: Stock;
   /** Points of Luck they had left. */
@@ -106,6 +111,7 @@ export type SavedFight = {
 const K = SKIRMISH.kit;
 const known = (list: readonly string[], id: string) => list.includes(id);
 const KINDS = K.grenades as Record<string, GrenadeId | undefined>;
+const ITEMS = K.items as Record<string, ItemId | undefined>;
 const LAUNCHERS = K.launchers as Record<
   string,
   { loads: GrenadeId; far?: true; twice?: true } | undefined
@@ -190,6 +196,15 @@ export function pocketsOf(input: {
     .map((row) => ({ id: row.id, n: row.quantity, kind: roundKindOf(row.item_id) }));
   const tubes = launchers.filter(({ does }) => does.far);
   const guns = weapons.filter((row) => row.item_id in K.guns);
+  const whole = inventory.filter((row) => row.quantity > 0 && row.condition !== "broken");
+  const gear: Record<string, number> = {};
+  for (const row of whole)
+    if (row.item_id in K.items || row.item_id in K.traits)
+      gear[row.item_id] = (gear[row.item_id] ?? 0) + row.quantity;
+  const items = whole.flatMap((row) => {
+    const what = ITEMS[row.item_id];
+    return what && !itemOf(what).uses ? [{ id: row.id, n: row.quantity, what }] : [];
+  });
   const ward = inventory.find(
     (row) => known(K.ward.carried, row.item_id) && row.quantity > 0 && row.condition !== "broken",
   );
@@ -217,6 +232,9 @@ export function pocketsOf(input: {
       evasion: knows("dex", "evasion"),
       stealth: knows("dex", "stealth"),
       talk: knows("cool", "persuasion", "interrogation"),
+      handgun: knows("ref", "handgun"),
+      care: knows("tech", "first_aid", "paramedic"),
+      gear,
       luck,
       ...(character.roleAbility && { rank: character.roleAbility.rank }),
       chrome: fitted,
@@ -238,6 +256,7 @@ export function pocketsOf(input: {
     },
     rounds,
     grenades,
+    items,
     luck,
     // One of those would be the one they put up first, and is still there afterwards.
     ...(ward &&
@@ -304,6 +323,7 @@ export function openFight(input: {
     sheet,
     rounds,
     grenades,
+    items,
     ward,
     luck,
   } = pocketsOf({ ...input, sp: player.spBody });
@@ -334,6 +354,7 @@ export function openFight(input: {
     was: self.guns.map((g) => g.loaded),
     rounds,
     grenades,
+    ...(items.length && { items }),
     luck,
     ...(ward && { ward }),
     injury,
@@ -485,6 +506,18 @@ export const thrown = (from: Pick<Pockets, "grenades">, now: Pick<Skirmish, "gre
     const gone = n - (now.grenades[id] ?? 0);
     return gone > 0 ? [`${grenadeOf(id).name}${gone > 1 ? ` ×${gone}` : ""}`] : [];
   });
+/** How many of one thing out of their pockets have gone, for whatever does not come back. */
+const goneOf = (from: Pick<Pockets, "items">, now: Pick<Skirmish, "items">, what: ItemId) => {
+  const had = (from.items ?? []).filter((i) => i.what === what);
+  const n = had.reduce((sum, i) => sum + i.n, 0);
+  return { had, gone: n ? n - (now.items?.[what] ?? n) : 0 };
+};
+/** What went the same way, by name. */
+export const spent = (from: Pick<Pockets, "items">, now: Pick<Skirmish, "items">) =>
+  ITEM_IDS.flatMap((what) => {
+    const { gone } = goneOf(from, now, what);
+    return gone > 0 ? [`${itemOf(what).name}${gone > 1 ? ` ×${gone}` : ""}`] : [];
+  });
 /** What there is less of, as what every row is left with. Only the rows that changed. */
 export function usedUp(from: Pockets, now: Skirmish) {
   const had = roundsOf(from.rounds);
@@ -505,6 +538,11 @@ export function usedUp(from: Pockets, now: Skirmish) {
       n - (now.grenades[id] ?? 0),
     ),
   );
+  /** Only what is gone afterwards: the rest of it is as good as new. */
+  const items = ITEM_IDS.flatMap((what) => {
+    const { had, gone } = goneOf(from, now, what);
+    return gone > 0 ? drawn(had, gone) : [];
+  });
   return {
     loaded: [
       ...from.guns.flatMap((g, i) => {
@@ -517,6 +555,7 @@ export function usedUp(from: Pockets, now: Skirmish) {
     left: [
       ...rounds,
       ...grenades.filter((g) => !g.launcher),
+      ...items,
       ...(from.ward ? drawn([from.ward], now.ward === 0 ? 1 : 0) : []),
     ]
       .filter((r) => r.now !== r.n)

@@ -7,6 +7,7 @@ import {
   beside,
   dangersOf,
   gunIn,
+  itemsIn,
   reachOf,
   refusal,
   ROUNDS,
@@ -76,6 +77,12 @@ function every(s: Skirmish, kind: SkirmishAction["kind"]): SkirmishAction[] {
         ...tilesFor(s.arena).map((at) => ({ kind, at })),
       ];
     }
+    case "item":
+      return itemsIn(s).flatMap(({ id: what }): SkirmishAction[] => [
+        { kind, what },
+        ...foes.map((f) => ({ kind, what, targetId: f.id })),
+        ...tilesFor(s.arena).map((at) => ({ kind, what, at })),
+      ]);
     case "reload":
       return [{ kind }, ...ROUNDS.map((round) => ({ kind, with: round }))];
     case "return":
@@ -92,6 +99,7 @@ export function anything(s: Skirmish, rng: RNG): SkirmishAction {
   const kinds: SkirmishAction["kind"][] = [
     ...KINDS,
     ...REST,
+    ...(s.items ? (["item", "item"] as const) : []),
     ...ALSO.filter((k) => (k === "leave" ? s.exit?.yours : youIn(s).blade)),
   ];
   while (kinds.length) {

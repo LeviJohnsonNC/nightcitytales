@@ -39,6 +39,7 @@ const nowhere: Pointing = {
   how: null,
   rig: null,
   what: null,
+  item: null,
   round: null,
   luck: 0,
 };

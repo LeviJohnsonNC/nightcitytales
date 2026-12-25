@@ -201,7 +201,21 @@ export function wordsFor(events: SkirmishEvent[], after: Skirmish): string[] {
       case "deploy":
         return [e.made === "turret_2" ? "Your second turret is up." : "Your turret is up."];
       case "patch":
-        return [`You get ${e.healed} Hit Points back.`];
+        return [
+          `${e.with === "hypo" ? "The Airhypo gives" : e.with === "bag" ? "You patch yourself up, and get" : "You get"} ${e.with === "hypo" ? "you " : ""}${e.healed} Hit Points back.`,
+        ];
+      case "coat":
+        return [`There is ${e.round === "biotoxin" ? "biotoxin" : "poison"} on your blade.`];
+      case "flare":
+        return ["You light a flare. Whoever is near it has nowhere to hide."];
+      case "fades":
+        return ["A flare burns out."];
+      case "zip":
+        return ["You go up a line, and come down somewhere else."];
+      case "reel":
+        return [`You reel ${whom(e.targetId)} in, to right beside you.`];
+      case "immune":
+        return [SPARED[e.to]];
       case "dose":
         return [`You give ${whom(e.targetId)} all of it, for ${e.damage}.`];
       case "noise":
@@ -335,7 +349,14 @@ const ONE: Partial<Record<GrenadeId, string>> = {
   fire: "a fire bomb",
   gas: "gas",
   emp: "an EMP",
+  flash: "a flashbang",
 };
+/** What did not work on the player, and what saw to that. */
+const SPARED = {
+  flash: "The flash does nothing to you.",
+  gas: "You breathe straight through it.",
+  emp: "Your chrome does not even flicker.",
+} as const;
 const INTENT: Record<Plan["kind"], string> = {
   strike: "Goes for you",
   close: "Coming for you",

@@ -9,6 +9,7 @@ import { holdIt } from "../figures/moves";
 import { Standing } from "../figures/standing";
 import { heldBy, nameOf } from "../skirmishCast";
 import type { Director } from "./director";
+import { bandage } from "./pockets";
 import { unit, type Spot } from "./effects";
 import { ease, type Beat } from "./script";
 import type { Actor } from "./troupe";
@@ -42,7 +43,7 @@ export function* special(d: Director, e: SkirmishEvent, after: Skirmish): Beat {
     case "deploy":
       return yield* deploy(d, e, after);
     case "patch":
-      return yield* patch(d, e);
+      return yield* e.with === "bag" ? bandage(d, e, after) : patch(d, e);
     case "dose":
       return yield* dose(d, e);
     case "noise":
@@ -919,7 +920,8 @@ function* launch(d: Director, e: Of<"blast">, after: Skirmish): Beat {
   yield* d.burst(e, after, centreOf(e.at), 4.2);
   done(d);
 }
-/** Something out of a launcher, from the ground or off their back, as far as where it lands. */
+/** Something out of a launcher, from the ground or off their back or folded out of a forearm,
+ * as far as where it lands. */
 export function* fromTheShoulder(d: Director, e: Of<"blast">, says?: string): Beat {
   const you = d.troupe.get(e.id);
   const { body } = you;
@@ -929,23 +931,26 @@ export function* fromTheShoulder(d: Director, e: Of<"blast">, says?: string): Be
   you.busy = true;
   d.camera.frame([body.at], 2.1, 420, { snap: true, roll: -2, creep: 0.06 });
   d.cinema(true);
-  body.play(PLACE);
+  const fitted = e.by === "arm";
+  const end = () => (fitted ? body.spot("foreL", [0, 0.3, 0.05]) : d.troupe.muzzle(you));
+  if (fitted) face(you, at);
+  body.play(fitted ? REACH : PLACE);
   yield 340;
-  body.kind = "launcher";
+  if (!fitted) body.kind = "launcher";
   d.sound.play("grab", d.pan(e.id));
   if (says) d.pop(e.id, says, "good");
   yield 330;
   face(you, at);
-  body.mode = "aim";
+  if (!fitted) body.mode = "aim";
   body.look = at;
   d.lens?.set({ dark: 0.65 });
   d.camera.frame([body.at, at], 1.5, 460, { snap: true, roll: 1.6 });
   d.sound.play("cock", d.pan(e.id));
   d.sound.play("breath");
-  yield 560;
-  const from = d.troupe.muzzle(you);
+  yield fitted ? 170 : 560;
+  const from = end();
   const [dx, dy] = unit(from, at);
-  d.effects?.muzzle(() => d.troupe.muzzle(you), at, 2);
+  d.effects?.muzzle(end, at, 2);
   // What comes out of the back of it.
   for (let i = 0; i < 4; i++)
     d.effects?.smoke(

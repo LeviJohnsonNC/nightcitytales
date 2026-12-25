@@ -30,6 +30,8 @@ type Blow = {
   itself?: string;
   to: string;
   weapon: string;
+  /** Out of their own arm or eye, so nothing came out of the gun they are holding. */
+  fitted?: boolean | undefined;
   /** By hand, or quietly enough that nobody down the street would know. */
   close?: boolean;
   /** The die and what it had to beat, for whatever was rolled. */
@@ -90,7 +92,8 @@ export function ledgerOf(input: {
     const spBefore = me ? sp : 0;
     if (me && through) sp = Math.max(0, sp - 1);
     const told = b.die ? ` d10(${b.die.roll}) needed ${b.die.need}:` : "";
-    const ammo = mine && !b.close && spent && spent.before > spent.after ? spent : undefined;
+    const ammo =
+      mine && !b.close && !b.fitted && spent && spent.before > spent.after ? spent : undefined;
     if (ammo) spent = undefined;
     push(
       LEDGER_EVENTS.attack,
@@ -187,7 +190,8 @@ export function ledgerOf(input: {
           {
             by: e.id,
             to: e.targetId,
-            weapon: gunName(e.id, gunOf(e.gun).name),
+            weapon: e.fitted ? gunOf(e.gun).name : gunName(e.id, gunOf(e.gun).name),
+            fitted: e.fitted,
             die: { roll: first!.roll, need: first!.need },
             // Some of them do something other than damage.
             hit: landed.length > 0 || e.impacts.some((x) => x.lands),

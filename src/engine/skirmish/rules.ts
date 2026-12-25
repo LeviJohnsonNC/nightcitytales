@@ -85,6 +85,10 @@ export type Blade = {
   /** It puts people on the floor and leaves them breathing. */
   spares?: boolean;
   bothHands?: boolean;
+  /** Squares off it lands from, without going any nearer. */
+  reach?: number;
+  /** What is put on it stays on it. */
+  soaks?: boolean;
 };
 export type GrenadeId = keyof typeof data.grenades.kinds;
 export type CloudKind = "smoke" | "gas";
@@ -99,6 +103,7 @@ export type Grenade = {
   straight?: boolean;
   kills?: boolean;
   blinds?: boolean;
+  deafens?: boolean;
   cloud?: CloudKind;
   rounds?: number;
   chrome?: readonly [number, number];
@@ -125,8 +130,8 @@ export type FoeSpec = {
   like?: FoeRole;
   /** The share of their Hit Points they run under. Somebody without one never does. */
   nerve?: number;
-  /** What one of them has on their belt. */
-  throws?: GrenadeId;
+  /** What one of them has on their belt, or what the first of them has and then the next. */
+  throws?: GrenadeId | GrenadeId[];
   /** What they are carrying on their back goes up if it is hit, and they do not mind fire. */
   tank?: boolean;
 };
@@ -137,6 +142,25 @@ export type FloorId = "club" | "tower" | "yard";
 export type Breach = "eject" | "burn" | "lock";
 export type CharacterId = keyof typeof data.characters;
 export type ChromeId = "sandevistan" | "wolvers" | "boosters" | "cyberarm" | "reflex";
+/** Everything there could be under the Items button. */
+export type ItemId = Exclude<keyof typeof data.items, "note">;
+/** What is always working, and has no button. */
+export type TraitId =
+  | "scope"
+  | "far"
+  | "sharp"
+  | "hears"
+  | "radar"
+  | "dark"
+  | "flash"
+  | "ears"
+  | "lungs"
+  | "shielded"
+  | "heals"
+  | "medic"
+  | "skates"
+  | "arms"
+  | "voice";
 export type Character = {
   hp: number;
   armor: number;
@@ -186,6 +210,8 @@ export const roleOfThreat = (key: string): FoeRole =>
 export const roleOf = (id: PersonId) => data.people[id] as FoeRole | FriendRole;
 export const setupOf = (id: SetupId) => data.setups[id] as unknown as Setup;
 export const characterOf = (id: CharacterId) => data.characters[id] as unknown as Character;
+export const itemOf = (id: ItemId): { name: string; cost: number; uses?: number } => data.items[id];
+export const ITEMS = Object.keys(data.items).filter((id) => id !== "note") as ItemId[];
 export const chromeOf = (id: ChromeId) => data.chrome[id];
 type RoleMoves = Pick<typeof data.roleMoves, CharacterId>;
 /** What each step up changes about it, and at which Rank. */

@@ -1,6 +1,7 @@
 /** The strip along the bottom: the player, what they can do, and what is in their hands. */
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
+  Backpack,
   Bomb,
   ChevronsRight,
   Crosshair,
@@ -62,6 +63,7 @@ import {
   blowAt,
   gearAction,
   gearShot,
+  handy,
   inLoad,
   inThrow,
   loads,
@@ -103,7 +105,7 @@ export const keyOf = (id: GearId, fitted: readonly GearId[]) =>
 export function SkirmishHud({ game, face }: { game: Controller; face?: ReactNode }) {
   const { told, state, busy, at, act, setMode, nextTarget, refuse, targets, aimAt, gear, pick } =
     game;
-  const { things, nextThing } = game;
+  const { things, nextThing, items, rummage } = game;
   const you = youIn(told);
   const mine = youIn(state);
   const inHand = gunIn(you);
@@ -162,7 +164,7 @@ export function SkirmishHud({ game, face }: { game: Controller; face?: ReactNode
     );
   };
   const special = (it: Gear) =>
-    button(keyOf(it.id, state.fitted), it.label, iconOf(it.id), null, {
+    button(keyOf(it.id, state.fitted), it.label, iconOf(it.id as Exclude<GearId, "item">), null, {
       on: at.mode === it.id,
       ...(it.left !== null && { count: it.left }),
       cost: it.cost,
@@ -172,7 +174,7 @@ export function SkirmishHud({ game, face }: { game: Controller; face?: ReactNode
       hot: it.id === "talk",
       do: () => pick(it.id),
     });
-  const iconOf = (id: GearId) =>
+  const iconOf = (id: Exclude<GearId, "item">) =>
     id === "role"
       ? ROLE_ICON[state.who]
       : id === "strike"
@@ -186,8 +188,10 @@ export function SkirmishHud({ game, face }: { game: Controller; face?: ReactNode
     7 +
     kitOf(state).filter((id) => id !== "talk").length +
     (state.exit?.yours ? 1 : 0) +
+    (items.length ? 1 : 0) +
     (rooms ? 1 : 0);
   const oneLine = useMinWidth(Math.max(1181, 540 + most * 72));
+  const useful = handy(state, items);
   const anyShot = targets.some((t) => t.odds) && mine.loaded[mine.gun]! > 0;
   const out = leaveBy(state);
   return (
@@ -364,6 +368,20 @@ export function SkirmishHud({ game, face }: { game: Controller; face?: ReactNode
               do: () =>
                 bombs ? setMode(at.mode === "throw" ? "move" : "throw") : game.say("None left."),
             })}
+          {items.length > 0 &&
+            button("i", "Items", Backpack, null, {
+              on: at.mode === "item",
+              count: items.filter((it) => it.left).length,
+              cost: "Depends what",
+              tip: `${items.map((it) => (it.left ? it.name : `${it.name} (used up)`)).join(", ")}.`,
+              why: useful.length
+                ? null
+                : items.some((it) => it.left)
+                  ? "Nothing in there would do any good now."
+                  : "All used up.",
+              hot: mine.hp * 2 <= mine.hpMax && useful.some((it) => HEALS.has(it.what)),
+              do: rummage,
+            })}
           {rooms &&
             button("r", "Surroundings", Flame, null, {
               on: at.mode === "thing",
@@ -405,6 +423,8 @@ export function SkirmishHud({ game, face }: { game: Controller; face?: ReactNode
   );
 }
 
+/** What somebody half gone would want to be reminded of. */
+const HEALS: ReadonlySet<Gear["what"]> = new Set(["hypo", "bag"]);
 const COST = ["Free", "1 action", "2 actions", "3 actions", "4 actions"] as const;
 
 /** What is out, what is left in it, and what is next round. */
@@ -484,6 +504,7 @@ export function TargetCard({ game }: { game: Controller }) {
   if (at.mode === "thing") return <Rigging game={game} />;
   if (at.mode === "throw") return <Throwing game={game} />;
   if (at.mode === "load") return <Loading game={game} />;
+  if (at.mode === "item") return using && <Carrying game={game} gear={using} />;
   if (using?.needs === "square")
     return (
       <p className="sk-hint">
@@ -538,6 +559,90 @@ function Loading({ game }: { game: Controller }) {
       <button className="sk-side" onClick={() => aimAt(null)} aria-label="Never mind">
         ×
       </button>
+    </section>
+  );
+}
+
+/** What is in their pockets, and what one of them would do. */
+function Carrying({ game, gear }: { game: Controller; gear: Gear }) {
+  const { at, state, items, pickItem, go, aimAt } = game;
+  const [over, setOver] = useState<Gear | null>(null);
+  const foe = at.person ? state.fighters[at.person] : undefined;
+  const shot = foe && gearShot(state, foe, gear, null, at.luck);
+  const ready = gearAction(gear, at);
+  const shown = over ?? gear;
+  return (
+    <section className="sk-target" aria-label="What you are carrying">
+      <div className="sk-who">
+        <h2>{foe ? nameOf(foe) : gear.name}</h2>
+        <p>{foe ? gear.name : gear.cost}</p>
+        <p className="sk-cover">
+          {foe
+            ? told(state, foe)
+            : gear.needs === "square"
+              ? ready
+                ? "There"
+                : gear.hint
+              : `${youIn(state).hp} HP`}
+        </p>
+      </div>
+      <div
+        className="sk-ways"
+        data-many={items.length > 4 || undefined}
+        role="group"
+        aria-label="Which of them"
+      >
+        {items.map((it) => {
+          const { what, why, needs, left } = it;
+          const on = what === gear.what;
+          const best = needs === "person" && !why && (on ? shot : null);
+          return (
+            <button
+              key={what}
+              type="button"
+              aria-pressed={on}
+              aria-disabled={!!why || undefined}
+              title={why ?? undefined}
+              onPointerEnter={(e) => e.pointerType === "mouse" && setOver(it)}
+              onPointerLeave={() => setOver(null)}
+              onClick={() =>
+                // Nothing to point it at, and what it does is there to read: one click.
+                needs === "nothing" && !why && (on || over?.what === what)
+                  ? void game.act(it.can[0]!)
+                  : pickItem(what!)
+              }
+            >
+              <span>{it.name}</span>
+              {best ? (
+                <>
+                  <strong>{best.tenths * 10}%</strong>
+                  {best.damage && (
+                    <small data-kills={(!best.lasts && best.damage[0] >= foe!.hp) || undefined}>
+                      {best.damage[0]}–{best.damage[1]}
+                      {best.lasts && " a turn"}
+                    </small>
+                  )}
+                </>
+              ) : (
+                <small>{left ? `×${left}` : "Used up"}</small>
+              )}
+            </button>
+          );
+        })}
+        <p>
+          {over?.why && over.left ? `${over.why} ` : ""}
+          {shown.does}
+          {shown.cost !== "1 action" && ` ${shown.cost}.`}
+        </p>
+      </div>
+      <button className="sk-fire" disabled={!ready} onClick={() => go()}>
+        {gear.verb} <kbd aria-hidden>Enter</kbd>
+      </button>
+      <button className="sk-side" onClick={() => aimAt(null)} aria-label="Never mind">
+        ×
+      </button>
+      <Luck game={game} />
+      {shot?.odds && <Why odds={shot.odds} />}
     </section>
   );
 }

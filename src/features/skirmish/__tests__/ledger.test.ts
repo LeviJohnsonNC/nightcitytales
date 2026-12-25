@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { LEDGER_EVENTS, readAttackEventData, seededRng } from "@/engine";
 import {
   act,
+  gunOf,
   refusal,
   SHELF,
   standing,
@@ -107,6 +108,13 @@ describe("what is written down", () => {
       playerAttack: true,
       hit: true,
     });
+  });
+  it("says a shot out of an arm was that, and not the gun in their hand", () => {
+    const { s, id } = facing("crossbow");
+    const armed = { ...s, items: { popgun: 1 }, handy: 20 };
+    const { blows } = told(armed, { kind: "item", what: "popgun", targetId: id });
+    expect(blows[0]).toMatchObject({ target: id, weapon: gunOf("popgun").name });
+    expect(blows[0]!.ammo).toBeNull();
   });
   it("has one row for everybody in a jet of fire", () => {
     const { s, id } = facing("flamethrower");

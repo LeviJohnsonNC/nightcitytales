@@ -31,12 +31,14 @@ import {
   type Way,
 } from "./rules";
 import { blast, choke } from "./grenades";
+import { holdsVenom } from "./items";
 import { goOffLobs, lobbed } from "./lobs";
 import { bite, inGun } from "./rounds";
 import { alight, behindThem, torch } from "./streams";
 import { burn, burnDown, fallout, goOff, putOut, singe, topple, wreck } from "./room";
 import type { Fighter, Impact, Odds, Plan, Skirmish, SkirmishEvent, Trouble } from "./types";
 import { noticing, notices } from "./stealth";
+import { burnOf } from "./tactics";
 import { flies, mannerIn, moreComing, standing, wardUp, youIn } from "./who";
 
 /** What is in their hands to shoot with, when anything is. */
@@ -354,6 +356,7 @@ export class Turn {
       pins?: boolean;
       volley?: boolean;
       luck?: number;
+      fitted?: true;
     } = {},
   ) {
     const id = gunIn(shooter)!;
@@ -462,6 +465,7 @@ export class Turn {
       ...(reaction && { reaction }),
       ...(pins && { pins }),
       ...(volley && { volley }),
+      ...(as.fitted && { fitted: true as const }),
       ...(loaded !== "basic" && { round: loaded }),
       ...(through.length && { through }),
     });
@@ -590,6 +594,13 @@ export class Turn {
     });
     const { spares } = bladeOf(blade);
     this.settleDown(target, striker, { whole: !!spares });
+    const { coat } = this.state;
+    if (coat && damage && striker.id === "you" && holdsVenom(blade) && burnable(target)) {
+      if (!target.down)
+        target.sick = { kind: coat.round, left: roundOf(coat.round).turns!, by: striker.id };
+      if (!bladeOf(blade).soaks)
+        this.state.coat = coat.left > 1 ? { ...coat, left: coat.left - 1 } : null;
+    }
     if (target.down) return void (spares && (target.dozing = true));
     // Swinging at somebody who is ready for it and missing leaves you wide open.
     if (target.hunkered && !damage) {
@@ -814,7 +825,7 @@ export class Turn {
     if (how === "eject" && gunIn(target)) target.loaded[target.gun] = 0;
     else if (how === "lock") state.locked = true;
     else {
-      damage = this.between(SKIRMISH.tricks.breach.burn);
+      damage = this.between(burnOf(state, target));
       this.hurt(target, damage, by);
     }
     this.say({ type: "breach", id: by.id, targetId: target.id, how, damage, hp: target.hp });
@@ -865,6 +876,11 @@ export class Turn {
     state.shots = 0;
     state.rushed = state.boosted = state.moved = false;
     if (state.quick) state.quick = false;
+    if (state.popped) state.popped = false;
+    const out = state.flares?.filter((f) => f.left <= 1) ?? [];
+    if (state.flares?.length)
+      state.flares = state.flares.flatMap((f) => (f.left > 1 ? { ...f, left: f.left - 1 } : []));
+    if (out.length) this.say({ type: "fades", tiles: out.map((f) => f.tile) });
     you.hunkered = you.dodging = you.staggered = false;
     you.watching = 0;
     if (state.aware) state.aware = { spot: state.aware.spot, deflect: state.aware.deflect };

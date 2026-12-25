@@ -30,7 +30,8 @@ work on jobs. [The new fight](docs/skirmish.md):
    ~~what you buy works~~ (built: [grenades of nine kinds, shields, stun guns, implants and boxes of
    ammunition](docs/skirmish.md#what-you-own)); ~~weapons and ammunition with character~~
    ([built](docs/skirmish.md#what-a-gun-does)); ~~Skills, Luck and Rank~~
-   ([built](docs/skirmish.md#what-you-know)); items and the rest of the chrome.
+   ([built](docs/skirmish.md#what-you-know)); ~~items and the rest of the chrome~~
+   ([built](docs/skirmish.md#what-you-carry)). Not yet played.
 6. Set pieces: bosses, bigger jobs, one or two crew to command.
 
 Wanted after the first cut: typed ideas the fight reacts to.

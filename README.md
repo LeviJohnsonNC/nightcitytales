@@ -52,7 +52,8 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   two actions a turn, the chance shown before the shot, moving figures, and one injury that lasts
   until a ripperdoc sees to it. What is standing about can be shot, set alight or pushed over on
   people, by either side. Luck can go on a shot, somebody quiet can slip out of sight, and the last one
-  standing can be talked into giving up. Jobs with something of their own on the map still use the one above.
+  standing can be talked into giving up. What they carry and what is fitted to them counts, from a
+  road flare to a hand on a cable. Jobs with something of their own on the map still use the one above.
   `/test-fight` is the new one by itself, with no account and nothing saved.
 - In [Last Call](docs/last-call-opposition.md), a lookout watches three workers
   flee and guesses which pickup to cut off. Change their route over private

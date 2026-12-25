@@ -127,6 +127,9 @@ export function sees(ground: Ground, a: Tile, b: Tile): boolean {
   ground.seen.set(key, answer);
   return answer;
 }
+/** Whether there is nothing between them at all, with nobody leaning out of anything. */
+export const straight = (ground: Ground, a: Tile, b: Tile) =>
+  clear(ground, centreOf(a), centreOf(b));
 /** The line a shot really takes: leaning out if that is what it needs. */
 export function sightLine(ground: Ground, a: Tile, b: Tile): { from: Point; to: Point } {
   const [from, to] = [centreOf(a), centreOf(b)];

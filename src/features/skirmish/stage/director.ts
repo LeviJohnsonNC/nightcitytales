@@ -25,7 +25,7 @@ import type { Stage, StageBoard, StageFrame } from "@/features/play/courtyard/bo
 import { battlefieldProjection } from "@/features/play/battlefieldProjection";
 import type { V } from "@/features/play/people/frames";
 import { paceOf, strideOf } from "../figures/gait";
-import { holdIt, JACK, LOB, RELOAD, SLIDE, STUMBLE, SWAP, THROW } from "../figures/moves";
+import { holdIt, JACK, LOB, REACH, RELOAD, SLIDE, STUMBLE, SWAP, THROW } from "../figures/moves";
 import { Flying } from "../figures/flying";
 import { heldBy, kindOf, nameOf, partOf, type Casting } from "../skirmishCast";
 import type { SkirmishSound } from "../sound/skirmishSound";
@@ -35,6 +35,7 @@ import { Effects, unit, type Burning, type Spot } from "./effects";
 import { FALLS, type Fall } from "./falls";
 import { Lens } from "./lens";
 import { drawPlan, type PlanView } from "./planning";
+import { pockets } from "./pockets";
 import { routeOf, SLID } from "./route";
 import { ease, Script, type Beat } from "./script";
 import { arsenal, beam, goesThrough, leaves, runsOut, ruptures, wave } from "./arsenal";
@@ -245,6 +246,10 @@ export class Director implements Stage {
         big: 0.4,
         wide: 0.7,
       });
+    }
+    for (const { tile } of this.told.flares ?? []) {
+      const at = { ...centreOf(tile), z: 0.05 };
+      all.set(`flare ${tileKey(tile)}`, { from: [() => at], big: 1, smoke: 0.7, flare: true });
     }
     effects.burning(all);
     effects.hanging(this.told.clouds.map((c) => ({ kind: c.kind, over: c.tiles.map(centreOf) })));
@@ -748,6 +753,7 @@ export class Director implements Stage {
           yield* unseen(this, event, after);
           yield* hazard(this, event, after);
           yield* arsenal(this, event, after);
+          yield* pockets(this, event, after);
       }
     }
     if (this.quick) {
@@ -936,10 +942,28 @@ export class Director implements Stage {
     }
     if (shooter.thing) shooter.body.face = Math.atan2(seat.y - line.from.y, seat.x - line.from.x);
     this.sound.play(
-      gun.kind === "gatling" ? "spool" : gun.kind === "rail" ? "rail_up" : "raise",
+      e.fitted
+        ? "claws"
+        : gun.kind === "gatling"
+          ? "spool"
+          : gun.kind === "rail"
+            ? "rail_up"
+            : "raise",
       this.pan(e.id),
     );
-    yield e.reaction ? 130 : ready ? 120 : 300;
+    // Out of an arm, or an eye, with whatever is in their hands still in them.
+    if (e.gun === "popgun") shooter.body.play(REACH);
+    if (e.gun === "eyedart") {
+      // All of it is in the look they give them.
+      shooter.aiming = false;
+      shooter.body.mode = "ready";
+      const eye = () => shooter.body.spot("head", [0.035, 0.11, 0.09]);
+      this.camera.frame([line.from], 3, 380, { snap: true, roll: 3.2, creep: 0.12 });
+      this.script.tween(620, (t) => this.effects?.glow(eye(), 0.2 + 0.4 * t, 0xff3b30, 60, 1));
+      yield 460;
+      this.camera.frame([line.from, seat], 1.78, 260, { snap: true, roll: roll * 2.2 });
+    }
+    yield e.fitted ? 340 : e.reaction ? 130 : ready ? 120 : 300;
     // The held breath. The number under the die is still turning.
     const hold = e.reaction ? 130 : mine ? 560 : 420;
     this.chance?.({
@@ -1016,13 +1040,19 @@ export class Director implements Stage {
   ): Beat {
     const [shooter, target] = [this.troupe.get(e.id), this.troupe.get(e.targetId)];
     const mine = e.id === "you";
-    const kind = shooter.body.kind ?? kindOf(e.gun);
+    const kind = (!e.fitted && shooter.body.kind) || kindOf(e.gun);
     const out = leaves(e.gun, e.round);
     const { heavy } = out;
-    const muzzle = this.troupe.muzzle(shooter);
+    const end = () =>
+      !e.fitted
+        ? this.troupe.muzzle(shooter)
+        : e.gun === "popgun"
+          ? shooter.body.spot("foreL", [0, 0.3, 0.05])
+          : shooter.body.spot("head", [0.035, 0.14, 0.09]);
+    const muzzle = end();
     const heart = this.mark(target, e.how);
     const [dx, dy] = unit(shooter.body.at, target.body.at);
-    if (out.flash) this.effects?.muzzle(() => this.troupe.muzzle(shooter), target.body.at, heavy);
+    if (out.flash) this.effects?.muzzle(end, target.body.at, heavy);
     if (out.casing) this.effects?.casing(muzzle, { x: dy, y: -dx });
     // The big one is a single long noise, however many of them come out of it.
     if (kind !== "gatling") this.sound.play(out.sound, this.pan(e.id));
@@ -1608,7 +1638,7 @@ export class Director implements Stage {
     if (e.by === "launcher") return yield* special(this, e, after);
     const blows = e.kind === "frag" || e.kind === "rocket" || e.kind === "tank";
     if (e.by !== "hand") {
-      if (e.by === "tube") yield* fromTheShoulder(this, e);
+      if (e.by === "tube" || e.by === "arm") yield* fromTheShoulder(this, e);
       else if (e.by === "tank") yield* ruptures(this, e.at);
       else yield* runsOut(this, e.at);
       if (blows) yield* this.burst(e, after, centreOf(e.at), e.kind === "rocket" ? 4.2 : 3.2);

@@ -13,7 +13,8 @@ import { dangerAt, dangersOf, firesIn, toppleFrom } from "./dangers";
 import { blast, costOfThrow, rangeOf, thrown } from "./grenades";
 import { belts, returnRefusal, sendBack } from "./lobs";
 import { inGun, load, nextRound, refill, wastedOn } from "./rounds";
-import { groundOf, lobs, sees, seesThing, shieldFrom } from "./ground";
+import { groundOf, lobs, sees, seesThing, shieldFrom, straight } from "./ground";
+import { doItem, itemRefusal } from "./items";
 import { chromeRefusal, doChrome, doRole, lungeTo, pieceOf, roleRefusal } from "./kit";
 import { isOut } from "./nerve";
 import { behindShield, hitsAt, metresOf, shotOdds, waysAt } from "./odds";
@@ -43,8 +44,10 @@ import {
   type FoeRole,
   type GunId,
   type Injury,
+  type ItemId,
   type RoundId,
   type SetupId,
+  type TraitId,
   type Way,
 } from "./rules";
 import { away, faceTo, fresh, gunIn, person, Turn } from "./turn";
@@ -73,6 +76,8 @@ const NOTHING: Tally = {
   takedowns: 0,
   struck: 0,
 };
+/** What nobody hears. */
+const QUIETLY: readonly ItemId[] = ["hypo", "bag", "poison", "biotoxin", "grapple", "dart"];
 /** A fight nothing has happened in yet. */
 function opened(
   state: Pick<Skirmish, "arena" | "who" | "fitted" | "door" | "street"> &
@@ -195,6 +200,10 @@ export type Self = {
   grenades: Bag;
   /** Something to fire those out of. */
   launcher?: { twice?: true };
+  items?: Partial<Record<ItemId, number>>;
+  traits?: TraitId[];
+  handy?: number;
+  care?: number;
   injury: Injury | null;
   numb?: true;
   ward?: number;
@@ -290,6 +299,10 @@ export function startFight(
   if (self.ward) state.ward = self.ward;
   if (self.scope) state.scope = true;
   if (self.launcher) state.launcher = self.launcher;
+  if (self.items && Object.keys(self.items).length) state.items = self.items;
+  if (self.traits?.length) state.traits = self.traits;
+  if (self.handy) state.handy = self.handy;
+  if (self.care) state.care = self.care;
   state.arms = self.arms;
   if (self.who === "fixer") state.stash = hidden(state, rng);
   return state;
@@ -351,6 +364,8 @@ export function nextGun(f: Fighter): number {
   return f.gun + 1 < f.guns.length ? f.gun + 1 : hands;
 }
 
+const tooLucky = (state: Skirmish, luck = 0) =>
+  luck > (state.luck ?? 0) ? "Your Luck has run out." : null;
 /** Why something cannot be done, in words for the player, or null when it can. */
 export function refusal(state: Skirmish, action: SkirmishAction): string | null {
   if (state.outcome) return "It's over.";
@@ -374,10 +389,13 @@ export function refusal(state: Skirmish, action: SkirmishAction): string | null 
       return leaveBy(state) ? null : "Too far to get out from here.";
     case "throw":
       return throwRefusal(state, action);
+    case "item":
+      return itemRefusal(state, action) ?? tooLucky(state, action.luck);
   }
   if (action.kind === "role") return roleRefusal(state, action);
   if (state.actions < 1) return "No actions left.";
-  if ("luck" in action && (action.luck ?? 0) > (state.luck ?? 0)) return "Your Luck has run out.";
+  const unlucky = "luck" in action && tooLucky(state, action.luck);
+  if (unlucky) return unlucky;
   switch (action.kind) {
     case "move":
       return moveCost(state, action.to) === null ? "Too far." : null;
@@ -408,7 +426,9 @@ export function refusal(state: Skirmish, action: SkirmishAction): string | null 
       if (!you.blade) return "Not with your hands.";
       if (!target || target.down || target.side !== "them") return "Nobody there.";
       if (flies(target)) return "It is over your head.";
-      return lungeTo(state, target, SKIRMISH.strike.squares) ? null : "Too far to reach them.";
+      return whips(state, you.blade, target) || lungeTo(state, target, SKIRMISH.strike.squares)
+        ? null
+        : "Too far to reach them.";
     }
     case "takedown": {
       const target = state.fighters[action.targetId];
@@ -463,6 +483,14 @@ export function refusal(state: Skirmish, action: SkirmishAction): string | null 
       return talkRefusal(state, action.targetId);
   }
 }
+/** Whether what they are striking with gets there without them. */
+export const whips = (state: Skirmish, blade: BladeId, target: Fighter): boolean => {
+  const { tile } = youIn(state);
+  return (
+    metresOf(tile, target.tile) <= (bladeOf(blade).reach ?? 0) * 2 + 0.5 &&
+    straight(groundOf(state.arena, state.cover), tile, target.tile)
+  );
+};
 /** Whether that is something nobody could miss. */
 function loud(state: Skirmish, action: SkirmishAction): boolean {
   switch (action.kind) {
@@ -476,6 +504,8 @@ function loud(state: Skirmish, action: SkirmishAction): boolean {
       return true;
     case "chrome":
       return pieceOf(state, action) === "wolvers" || pieceOf(state, action) === "cyberarm";
+    case "item":
+      return !QUIETLY.includes(action.what);
     case "role":
       return action.how !== "patch";
     default:
@@ -537,7 +567,9 @@ export function act(
     case "strike": {
       const target = state.fighters[action.targetId]!;
       turn.spend(1);
-      const path = lungeTo(state, target, SKIRMISH.strike.squares)!;
+      const path = whips(state, you.blade!, target)
+        ? [you.tile]
+        : lungeTo(state, target, SKIRMISH.strike.squares)!;
       if (path.length > 1) state.moved = true;
       turn.say({ type: "charge", id: you.id, targetId: target.id, path });
       singe(turn, you, path.slice(1));
@@ -647,6 +679,9 @@ export function act(
     }
     case "chrome":
       doChrome(turn, action);
+      break;
+    case "item":
+      doItem(turn, action, luck);
       break;
     case "role":
       if (state.who === "fixer") {

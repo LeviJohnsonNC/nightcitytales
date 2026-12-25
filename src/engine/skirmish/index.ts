@@ -12,6 +12,8 @@ export * from "./rounds";
 export * from "./streams";
 export * from "./lobs";
 export * from "./kit";
+export * from "./items";
+export * from "./dim";
 export * from "./fight";
 export * from "./floors";
 export * from "./nerve";
