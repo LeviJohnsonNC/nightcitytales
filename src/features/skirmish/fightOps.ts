@@ -3,13 +3,14 @@
 import { setInjury } from "@/features/campaign/injury";
 import {
   EncounterChangedError,
+  loadLiveEncounter,
   saveLiveEncounter,
   type LiveEncounter,
 } from "@/features/campaign/encounterState";
-import { setInventoryAmmo, setInventoryQuantity } from "@/lib/backend";
+import { getCampaign, getCharacter, setInventoryAmmo, setInventoryQuantity } from "@/lib/backend";
 import type { Skirmish, SkirmishEvent } from "@/engine/skirmish";
 import { ledgerOf } from "./fightLedger";
-import { resume, usedUp, writtenOn, type SavedFight } from "./fightState";
+import { resume, savedFight, usedUp, writtenOn, type SavedFight } from "./fightState";
 
 type Turned = { state: Skirmish; events: readonly SkirmishEvent[] };
 /** `kept`: everything so far is written down. `stuck`: it would not go, and waits to be told
@@ -96,3 +97,21 @@ export class FightKeeper {
     ]);
   }
 }
+
+/** The fight a campaign is in: one of these, one on the old board, or none. */
+export async function loadFight(campaignId: string) {
+  const [full, live] = await Promise.all([getCampaign(campaignId), loadLiveEncounter(campaignId)]);
+  if (!full || !live) return { kind: "none" } as const;
+  const saved = savedFight(live);
+  const character = saved && (await getCharacter(full.campaign.character_id));
+  if (!saved || !character) return { kind: "old" } as const;
+  const { portrait_path, portrait_id } = character.character;
+  return {
+    kind: "new",
+    live,
+    saved,
+    day: full.campaign.day,
+    portrait: { path: portrait_path, id: portrait_id },
+  } as const;
+}
+export type CampaignFightData = Extract<Awaited<ReturnType<typeof loadFight>>, { kind: "new" }>;

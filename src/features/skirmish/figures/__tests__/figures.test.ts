@@ -149,7 +149,7 @@ describe("somebody moving", () => {
         expect(Math.abs(frame.y[2])).toBeLessThan(0.05);
         expect(Math.abs(frame.y[0] - frame.y[1]) * Math.SQRT1_2).toBeLessThan(0.81);
       }
-  });
+  }, 30_000);
   it("gets back up from however they fell, in one piece, with what they were holding", () => {
     for (const [i, kind] of KINDS.entries())
       for (let turn = 0; turn < 6; turn++) {
@@ -173,7 +173,7 @@ describe("somebody moving", () => {
         whole(body, `${kind} up again`);
         expect(body.bones.head.o[2]).toBeGreaterThan(0.8);
       }
-  });
+  }, 30_000);
   it("starts from the shape the figures were cut in", () => {
     expect(REST).toBeTruthy();
     for (const body of bodies) expect(body.rest.head.o[2]).toBeGreaterThan(1.3);

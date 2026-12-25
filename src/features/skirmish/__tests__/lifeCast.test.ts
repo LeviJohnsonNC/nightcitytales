@@ -15,7 +15,9 @@ const HAVE = new Set<string>(FIGURE_PARTS);
 
 describe("who can move", () => {
   it("is anybody the lists can dress, in anything they can be dressed in", () => {
-    const wanted = new Set(Object.keys(drawn.outfits).flatMap((o) => [`body-${o}-m`, `body-${o}-w`]));
+    const wanted = new Set(
+      Object.keys(drawn.outfits).flatMap((o) => [`body-${o}-m`, `body-${o}-w`]),
+    );
     const heads = (list: readonly string[] | undefined, build: string) =>
       list?.forEach((h) => wanted.add(`head-${h}-${build}`));
     heads(drawn.heads.man, "m");

@@ -26,7 +26,7 @@ import {
   youIn,
   type SkirmishAction,
 } from "@/engine/skirmish";
-import { faceOf, isThing, nameOf, partOf } from "./skirmishCast";
+import { faceOf, isThing, nameOf } from "./skirmishCast";
 import { BLADE_ICON, CHROME_ICON, ROLE_ICON } from "./skirmishIcons";
 import { inWords } from "./skirmishWords";
 import { INJURY, ROLE_WAY, usesOf, WAYS, type Gear, type GearId } from "./skirmishGear";
@@ -44,7 +44,7 @@ type More = {
   why?: string | null;
 };
 /** The number of each thing that is not there for everybody. */
-const KEYS = ["6", "8", "9", "0"] as const;
+const KEYS = ["6", "8", "9", "0", "-", "="] as const;
 export const keyOf = (id: GearId, fitted: readonly GearId[]) =>
   id === "strike" ? "g" : id === "role" ? "7" : (KEYS[fitted.indexOf(id)] ?? "");
 
@@ -355,7 +355,7 @@ function Aiming({ game }: { game: Controller }) {
       </button>
       <div className="sk-who">
         <h2>{nameOf(foe)}</h2>
-        <p>{partOf(foe, state.who).does}</p>
+        <p>{game.cast(foe, state.who).does}</p>
         <p className="sk-cover" data-open={odds?.shield === "none" || undefined}>
           {held
             ? odds

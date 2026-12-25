@@ -119,6 +119,36 @@ export class Director implements Stage {
     this.troupe.actors.clear();
     for (const id of this.told.order) this.troupe.enter(this.told.fighters[id]!);
     for (const actor of this.troupe.actors.values()) this.settle(actor);
+    // Picked up again halfway through: whoever is out of it lies where they fell.
+    for (const actor of this.troupe.actors.values()) {
+      const f = this.told.fighters[actor.id]!;
+      if (!f.down) continue;
+      actor.down = true;
+      if (f.gone || actor.thing) {
+        actor.alpha = 0;
+        continue;
+      }
+      const way = f.tile.col * 2.4 + f.tile.row;
+      const push: V = [Math.cos(way) * 1.6, Math.sin(way) * 1.6, 0];
+      actor.body.drop(this.troupe.solid, push, [0, 0, 1.2], { slack: 0.6 });
+      actor.body.update(2800);
+    }
+    const car = this.arena.cover?.filter((c) => c.id.startsWith("ride")) ?? [];
+    if (car.length)
+      this.troupe.props.set("ride", {
+        kind: "car",
+        at: {
+          x: car.reduce((n, c) => n + c.rect.x + c.rect.width / 2, 0) / car.length,
+          y: car.reduce((n, c) => n + c.rect.y + c.rect.height / 2, 0) / car.length,
+        },
+        heading: Math.PI + 0.07,
+        colors: this.troupe.get("you").part.look.colors,
+        alpha: 1,
+        spin: 0,
+        high: 0,
+        tip: [0, 0],
+        steer: 0.4,
+      });
   }
   /** Somebody else walks in instead, in the same room and before anything has happened. They
    * change places once whoever it is can be drawn. */

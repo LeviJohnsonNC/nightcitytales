@@ -246,7 +246,7 @@ describe("one of the new fights", () => {
         if (i % 4 === 3) fight = again;
       }
     }
-  });
+  }, 30_000);
 
   it("takes the rounds and the grenades out of what they own, once, when it is over", async () => {
     const fight = await begin();

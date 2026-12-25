@@ -37,7 +37,7 @@ import {
 } from "./skirmishModel";
 import { SkirmishSound } from "./sound/skirmishSound";
 import { Director } from "./stage/director";
-import type { Casting } from "./skirmishCast";
+import { partOf, type Casting } from "./skirmishCast";
 import { wordsFor } from "./skirmishWords";
 
 const calmly = () =>
@@ -307,6 +307,8 @@ export function useSkirmish(
     engage,
     recast,
     state,
+    /** Who everybody is drawn as. */
+    cast: first.cast ?? partOf,
     told,
     busy,
     at,
