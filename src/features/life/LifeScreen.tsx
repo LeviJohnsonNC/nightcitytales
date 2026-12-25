@@ -1596,7 +1596,7 @@ function CampaignLife({
                         subtitle: [scene.title, scene.subtitle].filter(Boolean).join(", "),
                         artwork: { src: picture, srcSet: "" },
                         alt: "Your own room, as you last left it",
-                        viewCaption: undefined,
+                        viewCaption: "As you left it",
                         focalPoint: undefined,
                         fallback: moment.scene,
                       }
