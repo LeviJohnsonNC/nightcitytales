@@ -1,4 +1,5 @@
-import { mix, shade, type PlaceLook } from "./placeLook";
+import { clubLighting } from "./clubLighting";
+import { PLACE_LOOKS, mix, shade, type PlaceLook } from "./placeLook";
 import { clearOfTall, paintRoomLamp } from "./roomLamps";
 import { signaturesFor, type SignatureArt } from "./roomSignatures";
 import { paintRoomWallLight, paintRoomWallPiece } from "./roomWalls";
@@ -61,7 +62,7 @@ import {
 import { BAY, type ArchitectureArt } from "./architecturePack";
 import { shopFace } from "./architectureArt";
 import { STOREFRONT_LEVELS } from "./storefrontPack";
-import { prepareMaterials, type MaterialKey, type TileSource } from "./surfaceMaterials";
+import { prepareMaterials, type MaterialSet } from "./surfaceMaterials";
 import type { Arena, Rect, SceneStructure } from "@/engine";
 import {
   awningFootprint,
@@ -132,6 +133,7 @@ export interface ComposedEnvironment {
     config: NightLighting;
     lights: GroundLight[];
     grade?: Phaser.GameObjects.Image;
+    spots?: ReturnType<typeof clubLighting>;
     /** The ground's lamp shadows as the street stands (`groundShadows.ts`). */
     shadows?: ComposedShadows;
     /** The shop corner's reflections in the street (`groundReflection.ts`). */
@@ -167,7 +169,7 @@ export function* createComposedEnvironment(
   arena: Arena,
   project: Project,
   /** Decoded tiles for the surfaces the recipe takes; absent means flat fills. */
-  tiles?: Partial<Record<MaterialKey, TileSource>>,
+  tiles?: MaterialSet,
   /** The storefront's returned art. Without it the shop keeps its material-pass look. */
   storefrontArt?: StorefrontArt,
   /** The architectural pilot's art (`architecturePack.ts`). Without it, the drawn boxes and bays. */
@@ -541,7 +543,13 @@ export function* createComposedEnvironment(
     lit.push(image);
     return image;
   };
-  for (const light of fixtures) {
+  // In Totentanz the overhead truss is above the cutaway. Only the light
+  // through the haze and the reflection under each fixture enter the frame.
+  const spots =
+    night && look === PLACE_LOOKS["d4"]
+      ? clubLighting(scene, arena, fixtures, project, metre)
+      : undefined;
+  for (const light of spots ? [] : fixtures) {
     yield;
     // A strip or a tube is the light the room already hangs; any other lamp is the place's.
     const own = look && !["strip", "tube"].includes(look.lamp) ? look : undefined;
@@ -1598,6 +1606,7 @@ export function* createComposedEnvironment(
       ? {
           night: {
             config: night,
+            ...(spots ? { spots } : {}),
             // By day a lamp hardly shows, on the ground or on whoever is under it.
             lights: night.strength
               ? lights.map((l) => ({ ...l, intensity: l.intensity * night.strength! }))

@@ -64,7 +64,9 @@ export const materialAssetKey = (key: MaterialKey) => `material-${key}`;
 
 export type TileSource = { width: number; height: number } & CanvasImageSource;
 /** A material ready to paint with: a tile no larger than the density needs. */
-export type MaterialSet = Partial<Record<MaterialKey, TileSource>>;
+export type MaterialSet = Partial<Record<MaterialKey, TileSource>> & {
+  totentanz?: HTMLImageElement;
+};
 
 /**
  * A pattern fill does not mip-map: a 512px tile minified to sixty screen pixels
@@ -72,11 +74,12 @@ export type MaterialSet = Partial<Record<MaterialKey, TileSource>>;
  * the tile (smoothed) until it is just above the density the scene is drawn at.
  */
 export function prepareMaterials(
-  images: Partial<Record<MaterialKey, TileSource>>,
+  images: MaterialSet,
   pixelsPerMetre: number,
   makeCanvas: () => HTMLCanvasElement = () => document.createElement("canvas"),
 ): MaterialSet {
   const set: MaterialSet = {};
+  if (images.totentanz) set.totentanz = images.totentanz;
   for (const key of MATERIAL_KEYS) {
     const image = images[key];
     if (!image) continue;

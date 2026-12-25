@@ -180,38 +180,49 @@ export function crawl(d: Director, at: Spot, n: number, far: number, life: numbe
 function* spark(d: Director, e: Of<"spark">): Beat {
   const at = middle(d, e.coverId, 0.9);
   const caught = e.hurt.map((h) => d.troupe.get(h.id));
+  const rack = d.told.arena.environment?.props.some(
+    (p) => p.coverId === e.coverId && p.art === "server",
+  );
+  const still = d.calm();
   d.cinema(true);
   d.lens?.set({ dark: 0.7, cold: 0.4 });
   d.camera.frame([at, ...caught.map((a) => a.body.at)], 1.9, 380, { snap: true, roll: 2.2 });
-  yield 240;
+  if (rack) d.sound.play("tick", panOf(d, at), 0.7);
+  yield still ? 40 : rack ? 100 : 240;
   d.sound.play("current", panOf(d, at));
-  d.lens?.hit({ split: 0.09 });
-  d.lens?.tint(0.62, 0.86, 1, 0.6);
+  if (!still) {
+    d.lens?.hit({ split: rack ? 0.025 : 0.09 });
+    d.lens?.tint(0.62, 0.86, 1, rack ? 0.22 : 0.6);
+  }
   d.effects?.glow(at, 3.2, 0xbff2ff, 220, 1);
   d.effects?.glow({ ...at, z: 0 }, e.radius * 2.1, 0x4fb8ff, 720, 0.8, true);
-  d.effects?.flash(at, [0.5, 0.85, 1], 14, 640);
+  if (!still) d.effects?.flash(at, [0.5, 0.85, 1], rack ? 8 : 14, rack ? 360 : 640);
   d.effects?.chips(at, 0xcdf4ff, 26, true);
   crawl(d, at, 6, e.radius, 260);
-  d.camera.shake(12);
-  d.freeze(60);
+  d.camera.shake(rack ? 5 : 12);
+  d.freeze(rack ? 40 : 60);
   for (const [i, h] of e.hurt.entries()) {
     const actor = caught[i]!;
     const [x, y] = unit(at, actor.body.at);
     actor.busy = true;
     actor.lean = null;
-    for (let k = 0; k < 2; k++)
+    if (rack && !still) {
+      d.effects?.flash(d.troupe.heart(actor), [0.42, 0.77, 1], 2.4, 320);
+      d.effects?.glow({ ...actor.body.at, z: 0 }, 2, CURRENT, 490, 0.56, true);
+    }
+    for (let k = 0; k < (rack ? 1 : 2); k++)
       d.effects?.arc(
         () => ({ x: at.x + any(0.3), y: at.y + any(0.3), z: 0.5 + Math.random() * 0.8 }),
         () => d.troupe.heart(actor),
         CURRENT,
-        420 + k * 90,
+        still ? 90 : rack ? 295 : 420 + k * 90,
         0.15,
       );
     if (!actor.thing) actor.body.mode = "stagger";
     d.land(actor, { ...h, grade: "hit" }, { x, y }, false, h.hp <= 0 ? 1 : null);
   }
   // It has hold of them.
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < (still ? 0 : rack ? 4 : 6); i++) {
     crawl(d, at, 3, e.radius, 160);
     for (const a of caught) {
       if (a.thing) d.effects?.chips(d.troupe.heart(a), 0xcdf4ff, 5, true);
@@ -234,7 +245,7 @@ function* spark(d: Director, e: Of<"spark">): Beat {
       const [x, y] = unit(at, caught[i]!.body.at);
       d.collapse(caught[i]!, [x * 1.6, y * 1.6, 0.6], 1.1, { slack: 0.1 });
     }
-  yield 120;
+  yield still ? 60 : 120;
   if (e.hurt.every((h) => h.hp > 0)) done(d);
 }
 /** It runs out from the middle, square by square. */

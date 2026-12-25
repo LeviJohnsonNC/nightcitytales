@@ -418,7 +418,14 @@ export class Director implements Stage {
     // Big enough to make out, on a screen with the room for it, is far enough away.
     const least = Math.min(0.56, 27 / this.camera.resting);
     while (others.length > 1 && this.camera.fit([you, ...others]) < least) others.pop();
-    this.camera.frame([you, ...others], 1, ms);
+    const frame = [you, ...others];
+    // Open on the club entrance beneath the sign. Only include the far wall
+    // while the entire cast still reads at tactical scale.
+    if (this.arena.key === "skirmish:club" && this.told.round === 1) {
+      const wide = [...frame, { x: 2, y: this.arena.extent.height - 2 }];
+      if (this.camera.fit(wide) >= least) this.camera.frame(wide, 1, ms);
+      else this.camera.frame(frame, 1, ms);
+    } else this.camera.frame(frame, 1, ms);
   }
 
   // --- the board ----------------------------------------------------------------------------

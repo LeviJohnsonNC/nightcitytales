@@ -1,3 +1,11 @@
+# Totentanz combat art · 25 December 2026 22:53 UTC
+
+- LeviJohnsonNC/nightcitytales · codex/totentanz-lighting from main 0f6caac6 · [PR #560](https://github.com/LeviJohnsonNC/nightcitytales/pull/560) open.
+- Pushed through 997d6a9f. [Lighting rack, playback and captures](totentanz.md) in courtyard, skirmish, place looks and public/images/combat/totentanz.
+- At 997d6a9f typecheck, build, lint (16 warnings) and 7,482 tests passed. Seed 12 desktop and narrow view inspected.
+- Seed 5 shock and missing-image fallback checked at 6297618c. Existing music 404 locally. Signed-in play and physical phone unverified.
+- Resume: "Read docs/AI_HANDOFF.md and docs/totentanz.md. Review #560 on a phone before expanding to other venues."
+
 # Walking at home · 25 December 2026
 
 - claude/quirky-thompson-6irlym from main 9406661. The owner played the [test home](home.md) (merged as #558) on a
@@ -110,12 +118,5 @@
 - Not yet seen: a live GM making a room up. The risk to watch is it going too far: rooms nobody
   asked for, or grander than a flat ("THE CITY AROUND THEM" in `gm/prompt.ts`).
 - Waiting on: a bear painted for this angle (prompt in art-style.md).
-
-# From Life to a fight and back · 22 December 2026
-
-- Merged as #522 to #526: fights start anywhere in Life and hand back to the GM, bystanders act,
-  what a fight did lasts, evening mode is gone. [How](one-gm.md), "When it turns violent".
-- The owner has played two of them and was impressed. Whether the losses in life-fight.json feel
-  fair is still open.
 
 Earlier work is in the history of this file.
