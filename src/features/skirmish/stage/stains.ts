@@ -9,6 +9,10 @@ export const GLOW = "skirmish-glow";
 /** How many of each there are to choose from. */
 export const STAIN = { splat: 8, streak: 6, drop: 4, pool: 3, soot: 2 } as const;
 export const CLOUD = { smoke: 4, fire: 4 } as const;
+/** Something burning, moving: how many different ones, how many pictures round to the first one
+ * again, and how many pixels to a side each of them is. */
+export const FLAMES = "skirmish-flames";
+export const FIRE = { kinds: 2, frames: 16, size: 128 } as const;
 /** Pixels to a side of one of them. */
 export const CELL = 160;
 const COLUMNS = 6;
@@ -229,6 +233,60 @@ function cloud(roll: Dice, holes: boolean) {
   return made;
 }
 
+/** What fire is made of, from the outside in: how hot, and what color that is. */
+const HEAT = [
+  [0, 0x3a0d08],
+  [0.1, 0x8e1e0a],
+  [0.26, 0xe64a10],
+  [0.46, 0xff8d20],
+  [0.7, 0xffcf58],
+  [0.95, 0xfff6d6],
+] as const;
+/** Fire all the way round to where it began: it climbs by as much as it takes to be back where
+ * it was, and its tips come and go in the same time. */
+function fire(grid: readonly number[], n: number) {
+  const { frames, size } = FIRE;
+  const made = new ImageData(size, size);
+  /** Lumps that are the same again every `round` rows. */
+  const lump = (x: number, y: number, round: number) => {
+    const [i, j] = [Math.floor(x), Math.floor(y)];
+    const [a, b] = [x - i, y - j];
+    const [u, v] = [a * a * (3 - 2 * a), b * b * (3 - 2 * b)];
+    const g = (c: number, r: number) =>
+      grid[((((r % round) + round) % round) * 16 + (c & 15) + round * 16) & 511]!;
+    const low = g(i, j) * (1 - u) + g(i + 1, j) * u;
+    const high = g(i, j + 1) * (1 - u) + g(i + 1, j + 1) * u;
+    return low * (1 - v) + high * v;
+  };
+  const gone = n / frames;
+  for (let y = 0; y < size; y++) {
+    const up = 1 - (y + 0.5) / size;
+    const climbed = up * 2.4 - gone * 4;
+    const bend = (lump(3.5, climbed, 4) - 0.5) * 1.1 * up;
+    for (let x = 0; x < size; x++) {
+      const across = ((x + 0.5) / size - 0.5) * 2;
+      const at = across + bend + (lump(across * 1.7 + 11, climbed, 4) - 0.5) * 0.5 * up;
+      // How high it reaches just there: low at the sides, with a tip or two in the middle.
+      const top = (1 - 1.5 * at * at) * (0.12 + 1.15 * lump(at * 2.3 + 6, gone * 4, 4));
+      if (top < up - 0.35) continue;
+      const rough = lump(across * 4 + 9, climbed * 2, 8);
+      const hot = (top - up) * 1.5 + (rough - 0.5) * (0.35 + up * 0.7) - Math.abs(at) * 0.16;
+      if (hot <= 0) continue;
+      const last = hot >= HEAT.at(-1)![0];
+      const k = last ? HEAT.length - 1 : HEAT.findIndex(([from]) => from > hot) - 1;
+      const [low, high] = [HEAT[k]!, HEAT[k + 1] ?? HEAT[k]!];
+      const t = last ? 0 : (hot - low[0]) / (high[0] - low[0]);
+      const i = (y * size + x) * 4;
+      for (const [c, s] of [16, 8, 0].entries())
+        made.data[i + c] = ((low[1] >> s) & 255) * (1 - t) + ((high[1] >> s) & 255) * t;
+      // Round underneath, and gone before the edge of the picture.
+      made.data[i + 3] =
+        250 * Math.min(1, hot * 6) * Math.max(0, Math.min(1, (up - 0.16 * at * at) * 11));
+    }
+  }
+  return made;
+}
+
 /** Smooth however small it is drawn: these are seen from right across a room. */
 function finish(scene: Phaser.Scene, made: Phaser.Textures.CanvasTexture) {
   made.refresh();
@@ -285,6 +343,20 @@ export function paintStains(scene: Phaser.Scene) {
       pen.restore();
       made.add(`${name}${i}`, 0, x, y, CELL, CELL);
     });
+    finish(scene, made);
+  }
+  if (!textures.exists(FLAMES)) {
+    const made = textures.createCanvas(FLAMES, 1024, 512)!;
+    const { size } = FIRE;
+    for (let kind = 0; kind < FIRE.kinds; kind++) {
+      const dice = seededRng(400 + kind);
+      const grid = Array.from({ length: 512 }, dice);
+      for (let n = 0; n < FIRE.frames; n++) {
+        const [x, y] = [(n % 8) * size, (kind * 2 + (n >> 3)) * size];
+        made.context.putImageData(fire(grid, n), x, y);
+        made.add(`${kind}/${n}`, 0, x, y, size, size);
+      }
+    }
     finish(scene, made);
   }
   if (!textures.exists(CLOUDS)) {

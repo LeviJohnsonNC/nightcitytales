@@ -31,7 +31,7 @@ import { heldBy, kindOf, nameOf, partOf, type Casting } from "../skirmishCast";
 import type { SkirmishSound } from "../sound/skirmishSound";
 import { Camera, type Size } from "./camera";
 import { byHand, going } from "./byHand";
-import { Effects, unit, type Spot } from "./effects";
+import { Effects, unit, type Burning, type Spot } from "./effects";
 import { FALLS, type Fall } from "./falls";
 import { Lens } from "./lens";
 import { drawPlan, type PlanView } from "./planning";
@@ -46,7 +46,7 @@ import { Words, type PopKind } from "./words";
 
 const TALL = 1.8;
 /** Where the flames come off somebody who is on fire. */
-const ALIGHT = ["chest", "chest", "pelvis", "head", "foreR", "foreL", "thighR", "shinL"] as const;
+const ALIGHT = ["chest", "pelvis", "head", "foreR", "foreL", "shinL"] as const;
 /** What a Sandevistan pulls somebody apart into, from one side to the other. */
 const SPLIT: readonly (readonly [number, number, number])[] = [
   [1, 0.05, 0.45],
@@ -204,30 +204,38 @@ export class Director implements Stage {
     const { effects } = this;
     if (!effects) return;
     const { fires, fuses, fighters } = this.told;
-    const keys = new Set<string>();
-    const flame = (key: string, at: () => Spot, big: number, smoke?: number) => {
-      keys.add(key);
-      effects.flame(key, at, big, smoke);
-    };
-    const any = (by: number) => (Math.random() - 0.5) * 2 * by;
-    for (const { tile } of fires) {
+    const all = new Map<string, Burning>();
+    for (const { tile, left } of fires) {
       const { x, y } = centreOf(tile);
-      flame(`floor ${tileKey(tile)}`, () => ({ x: x + any(0.85), y: y + any(0.85), z: 0.06 }), 1.1);
+      // The same places every time, and different ones on the next square.
+      const from = [0, 1, 2, 3, 4].map((n) => {
+        const way = n * 2.4 + tile.col * 2.3 + tile.row * 1.1;
+        const out = 0.15 + 0.16 * n;
+        return () => ({ x: x + Math.cos(way) * out, y: y + Math.sin(way) * out, z: 0 });
+      });
+      all.set(`floor ${tileKey(tile)}`, { from, big: left > 1 ? 0.76 : 0.5, wide: 1.2 });
     }
     for (const id of fuses.flatMap((f) => f.pieces)) {
       const { rect } = this.arena.cover!.find((c) => c.id === id)!;
       const [x, y] = [rect.x + rect.width / 2, rect.y + rect.height / 2];
-      const at = () => ({ x: x + any(0.7), y: y + any(0.5), z: 0.5 + Math.random() * 0.45 });
-      flame(`fuse ${id}`, at, 1.25, 0.7);
+      const from = [
+        { x: x - 0.45, y: y + 0.3, z: 0.62 },
+        { x: x + 0.4, y: y - 0.2, z: 0.75 },
+        { x: x + 0.1, y: y + 0.55, z: 0.5 },
+      ].map((p) => () => p);
+      all.set(`fuse ${id}`, { from, big: 0.95, smoke: 0.8 });
     }
-    for (const actor of this.troupe.actors.values()) {
-      const f = fighters[actor.id];
-      if (!f?.burning || f.gone || actor.thing) continue;
-      const at = () => actor.body.spot(ALIGHT[Math.floor(Math.random() * ALIGHT.length)]!);
-      for (const n of [0, 1]) flame(`on ${actor.id} ${n}`, at, 0.72, 0.25);
+    for (const { id, thing, body } of this.troupe.actors.values()) {
+      const f = fighters[id];
+      if (!f?.burning || f.gone || f.hp <= 0 || thing) continue;
+      all.set(`on ${id}`, {
+        from: ALIGHT.map((bone) => () => body.spot(bone)),
+        big: 0.4,
+        wide: 0.7,
+      });
     }
-    effects.only(keys);
-    this.sound.fire(Math.min(1, keys.size / 9));
+    effects.burning(all);
+    this.sound.fire(Math.min(1, all.size / 9));
   }
   tell(change: (fighters: Skirmish["fighters"]) => void, more: Partial<Skirmish> = {}) {
     const fighters = Object.fromEntries(
@@ -1169,6 +1177,9 @@ export class Director implements Stage {
     actor.busy = true;
     actor.lean = null;
     if (actor.thing) return this.scrap(actor);
+    if (this.told.fighters[actor.id]!.burning)
+      for (const bone of ["chest", "pelvis", "shinL"] as const)
+        this.effects?.burn(() => actor.body.spot(bone), 16000 + Math.random() * 9000, 0.75);
     actor.body.lift = 0;
     actor.body.drop(this.troupe.solid, push, [0, 0, high], how);
     if (this.quick) return;

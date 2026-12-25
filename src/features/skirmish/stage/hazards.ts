@@ -139,8 +139,6 @@ function* boom(d: Director, e: Of<"boom">, after: Skirmish): Beat {
   const own = e.cover.map((c) => c.id);
   d.tell(() => {}, { fuses: d.told.fuses.filter((f) => !f.pieces.some((p) => own.includes(p))) });
   d.sound.play("fireball");
-  // Whatever is left of it comes down all over the place.
-  for (const p of spots) d.effects?.wreckage({ ...p, z: 0.8 }, e.kind === "cooks" ? 26 : 14);
   yield* d.burst(e, after, at, e.radius * 0.92);
 }
 /** Everything in it, looking for somewhere to go. */
@@ -173,7 +171,7 @@ function* spark(d: Director, e: Of<"spark">): Beat {
   d.effects?.glow({ ...at, z: 0 }, e.radius * 2.1, 0x4fb8ff, 720, 0.8, true);
   d.effects?.flash(at, [0.5, 0.85, 1], 14, 640);
   d.effects?.chips(at, 0xcdf4ff, 26, true);
-  crawl(9, e.radius, 300);
+  crawl(6, e.radius, 260);
   d.camera.shake(12);
   d.freeze(60);
   for (const [i, h] of e.hurt.entries()) {
@@ -181,13 +179,13 @@ function* spark(d: Director, e: Of<"spark">): Beat {
     const [x, y] = unit(at, actor.body.at);
     actor.busy = true;
     actor.lean = null;
-    for (let k = 0; k < 4; k++)
+    for (let k = 0; k < 2; k++)
       d.effects?.arc(
         () => ({ x: at.x + any(0.3), y: at.y + any(0.3), z: 0.5 + Math.random() * 0.8 }),
         () => d.troupe.heart(actor),
         CURRENT,
         420 + k * 90,
-        0.2,
+        0.15,
       );
     if (!actor.thing) actor.body.mode = "stagger";
     d.land(actor, { ...h, grade: "hit" }, { x, y }, false, h.hp <= 0 ? 1 : null);

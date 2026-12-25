@@ -7,7 +7,7 @@ import type { StageBoard } from "@/features/play/courtyard/boardStage";
 import type { battlefieldProjection } from "@/features/play/battlefieldProjection";
 import { shardsOf } from "./shatter";
 import { layGrime } from "./grime";
-import { CELL, CLOUD, CLOUDS, GLOW, paintStains, STAIN, STAINS } from "./stains";
+import { CELL, CLOUD, CLOUDS, FLAMES, GLOW, paintStains, STAIN, STAINS, FIRE } from "./stains";
 
 export type Spot = Point & { z: number };
 type Bit = Spot & {
@@ -67,10 +67,35 @@ type Flying = Spot & {
   scale: number;
   down: boolean;
 };
-type Fire = { at: Point; left: number; next: number; big: number };
 /** Something that goes on burning until it is told to stop: a square of floor, a car, somebody.
- * `at` is asked every time, and need not answer the same twice. */
-type Flame = { at: () => Spot; lit: Spot; big: number; next: number; smoke: number };
+ * It burns from each of `from`, which are asked every time, for people do not stand still. */
+export type Burning = {
+  from: readonly (() => Spot)[];
+  big: number;
+  /** How wide it is for its height. */
+  wide?: number;
+  smoke?: number;
+};
+type Flame = {
+  from: Burning["from"];
+  /** How big it is just now, and how big it is on its way to being. */
+  big: number;
+  want: number;
+  /** How much longer, where it is not for anybody else to say. */
+  left: number;
+  wide: number;
+  smoke: number;
+  lit: Spot;
+  next: number;
+  glow: Phaser.GameObjects.Image;
+  tongues: {
+    image: Phaser.GameObjects.Image;
+    kind: number;
+    at: number;
+    tall: number;
+    flip: boolean;
+  }[];
+};
 /** Something on its way over. */
 export type Falling = { to: (t: number) => void; lands: () => void };
 type Blade = { a: Spot; b: Spot; age: number; color: Edge };
@@ -126,7 +151,6 @@ export class Effects {
   private pools: Pool[] = [];
   private brass: Scrap[] = [];
   private flying: Flying[] = [];
-  private fires: Fire[] = [];
   private readonly flames = new Map<string, Flame>();
   private blade: Blade[] = [];
   private arcs: Arc[] = [];
@@ -595,43 +619,54 @@ export class Effects {
     this.dust(middle, 2.2);
   }
   /** Keeps burning there for a while. */
-  burn(at: Point, ms: number, big = 1) {
-    this.fires.push({ at, left: ms, next: 0, big });
+  burn(at: Point | (() => Spot), ms: number, big = 1) {
+    const from = typeof at === "function" ? at : () => ({ ...at, z: 0.05 });
+    const { x, y } = from();
+    this.kindle(`left ${this.lived} ${x} ${y}`, { from: [from], big: big * 0.72 }, ms);
   }
   /** Set something going, or leave it as it is if it already is. */
-  flame(key: string, at: () => Spot, big: number, smoke = 0.3) {
-    if (!this.flames.has(key)) this.flames.set(key, { at, lit: at(), big, smoke, next: 0 });
+  private kindle(key: string, { from, big, wide = 0.95, smoke = 0.3 }: Burning, left = Infinity) {
+    const f = this.flames.get(key);
+    if (f?.want) return void (f.want = big);
+    const { scene } = this.board;
+    if (f) this.snuff(key, f);
+    this.flames.set(key, {
+      from,
+      big: 0.05,
+      want: big,
+      left,
+      wide,
+      smoke,
+      lit: from[0]!(),
+      next: 0,
+      glow: scene.add.image(0, 0, GLOW).setBlendMode("ADD").setTint(0xff7a2c),
+      tongues: from.map(() => ({
+        image: scene.add.image(0, 0, FLAMES, "0/0").setOrigin(0.5, 0.95).setVisible(false),
+        kind: Math.floor(this.random() * FIRE.kinds),
+        at: this.random() * FIRE.frames,
+        tall: 0.75 + this.random() * 0.5,
+        flip: this.random() < 0.5,
+      })),
+    });
   }
-  /** Everything that ought to be burning just now: whatever else is goes out. */
-  only(keys: ReadonlySet<string>) {
-    for (const [key, { lit, big }] of this.flames) {
-      if (keys.has(key)) continue;
-      this.flames.delete(key);
-      this.smoke({ ...lit, z: 0.2 }, 5, 1.2 * big, [0x6a6468, 0x3a3638]);
-      if (key.startsWith("floor")) this.stain("soot", lit, 2.1, { alpha: 0.75 });
+  private snuff(key: string, f: Flame) {
+    f.glow.destroy();
+    for (const { image } of f.tongues) image.destroy();
+    this.flames.delete(key);
+  }
+  /** Everything that ought to be burning just now, by what it is: whatever else is goes out. */
+  burning(all: ReadonlyMap<string, Burning>) {
+    for (const [key, one] of all) this.kindle(key, one);
+    for (const [key, f] of this.flames) {
+      if (all.has(key) || !f.want || f.left < Infinity) continue;
+      f.want = 0;
+      this.smoke({ ...f.lit, z: 0.2 }, 5, 1.2 * f.big, [0x6a6468, 0x3a3638]);
+      if (key.startsWith("floor")) this.stain("soot", f.lit, 2.1, { alpha: 0.75 });
     }
   }
   /** Light on everybody near, for an instant. */
   flash(at: Spot, color: Lamp["color"], power: number, life: number) {
     this.light(at, color, power, life);
-  }
-  /** What is left of a car, coming down again. */
-  wreckage(at: Spot, n: number) {
-    for (let i = 0; i < n; i++) {
-      const way = this.random() * 7,
-        speed = 1.5 + this.random() * 6.5;
-      this.bits.push({
-        ...at,
-        vx: Math.cos(way) * speed,
-        vy: Math.sin(way) * speed,
-        vz: 4 + this.random() * 7,
-        age: 0,
-        life: 4200,
-        size: 0.05 + this.random() * 0.09,
-        color: [0x1c1a1e, 0x3a3640, 0x5a2a1c, 0x72707a][i % 4]!,
-        kind: "chip",
-      });
-    }
   }
   /** Something standing about starts to go over, `way` along the floor: its own picture, tipped
    * further with `to` until it is lying down. */
@@ -801,37 +836,24 @@ export class Effects {
   }
 
   private lived = 0;
-  /** One lick of it, and now and then smoke, an ember and light on the floor. */
+  /** What comes off it: smoke, and now and then an ember. */
   private lick(f: Flame) {
     const { big } = f;
-    const at = (f.lit = f.at());
-    this.puff({
-      ...at,
-      vx: this.spread(0.2),
-      vy: this.spread(0.2),
-      vz: 0.9 + this.random() * 0.8,
-      life: 360 + this.random() * 380,
-      from: (0.2 + this.random() * 0.2) * big,
-      to: 0.07 * big,
-      colors: FLAME.slice(1),
-      alpha: 0.9,
-      hot: true,
-    });
+    const at = f.from[Math.floor(this.random() * f.from.length)]!();
     if (this.random() < f.smoke)
       this.puff({
         ...at,
-        z: at.z + 0.7 * big,
+        z: at.z + 1.25 * big,
         vx: this.spread(0.2),
         vy: this.spread(0.2),
         vz: 1.1,
         life: 1500 + this.random() * 900,
-        from: 0.2,
-        to: 0.75 * big,
-        colors: [0x4a3630, 0x26242a],
-        alpha: 0.4,
+        from: 0.3 * big,
+        to: 0.95 * big,
+        colors: [0x3a3032, 0x26242a],
+        alpha: 0.3,
       });
-    if (this.random() < 0.3) this.glow({ ...at, z: 0 }, 1.9 * big, 0xff7a2c, 320, 0.3, true);
-    if (this.random() < 0.12)
+    if (this.random() < 0.3)
       this.bits.push({
         ...at,
         z: at.z + 0.3,
@@ -850,10 +872,17 @@ export class Effects {
     if (ms <= 0) return;
     this.lived += ms;
     const s = ms / 1000;
-    for (const f of this.flames.values()) {
+    for (const [key, f] of this.flames) {
+      if ((f.left -= ms) <= 0) f.want = 0;
+      f.big += (f.want - f.big) * (1 - Math.exp(-ms / 190));
+      if (!f.want && f.big < 0.12) {
+        this.snuff(key, f);
+        continue;
+      }
+      for (const t of f.tongues) t.at += (ms / 1000) * (this.calm() ? 5 : 15);
       f.next -= ms;
       if (f.next > 0) continue;
-      f.next = (this.calm() ? 130 : 58) + this.random() * 50;
+      f.next = 110 + this.random() * 90;
       this.lick(f);
     }
     this.waits = this.waits.filter((w) => (w.left -= ms) > 0 || (w.do(), false));
@@ -906,51 +935,6 @@ export class Effects {
       p.z = Math.max(0.02, p.z + p.vz * s);
       p.turn += p.spin * s;
     }
-    for (const f of this.fires) {
-      f.left -= ms;
-      f.next -= ms;
-      if (f.next > 0) continue;
-      f.next = 60 + this.random() * 60;
-      const big = f.big * Math.min(1, f.left / 1400);
-      this.puff({
-        x: f.at.x + this.spread(0.14 * big),
-        y: f.at.y + this.spread(0.14 * big),
-        z: 0.08,
-        vz: 1.1,
-        life: 380 + this.random() * 260,
-        from: 0.26 * big,
-        to: 0.1 * big,
-        colors: FLAME.slice(1),
-        alpha: 0.85,
-        hot: true,
-      });
-      if (this.random() < 0.35)
-        this.puff({
-          ...f.at,
-          z: 0.5,
-          vz: 1,
-          life: 1300,
-          from: 0.16,
-          to: 0.6 * big,
-          colors: [0x37302f],
-          alpha: 0.34,
-        });
-      if (this.random() < 0.3) this.glow({ ...f.at, z: 0 }, 1.5 * big, 0xff7a2c, 220, 0.3, true);
-      if (this.random() < 0.2)
-        this.bits.push({
-          ...f.at,
-          z: 0.3,
-          vx: this.spread(0.6),
-          vy: this.spread(0.6),
-          vz: 2 + this.random() * 2,
-          age: 0,
-          life: 900,
-          size: 0.014,
-          color: 0xff9a3c,
-          kind: "ember",
-        });
-    }
-    this.fires = this.fires.filter((f) => f.left > 0);
     for (const f of this.flying) {
       if (f.down) continue;
       f.vz -= GRAVITY * s;
@@ -1028,6 +1012,13 @@ export class Effects {
         const way = b.age * 0.03;
         const [x, y] = [Math.cos(way) * b.size * m, Math.sin(way) * b.size * m];
         over.lineStyle(0.034 * m, b.color, 1).lineBetween(at.x - x, at.y - y, at.x + x, at.y + y);
+      } else if (b.kind === "chip") {
+        const way = b.age * 0.012 + b.size * 900;
+        const [x, y] = [Math.cos(way) * b.size * m, Math.sin(way) * b.size * m];
+        const flat = 0.35 + 0.3 * Math.sin(b.age * 0.02);
+        over
+          .fillStyle(b.color, 1)
+          .fillTriangle(at.x - x, at.y - y, at.x + x, at.y + y, at.x - y * flat, at.y + x * flat);
       } else {
         // A drop of it, round at the front and drawn out behind.
         const [nx, ny] = unit(back, at);
@@ -1109,6 +1100,7 @@ export class Effects {
     for (const a of this.arcs) this.crackle(a, m);
     for (const b of this.beams) this.shaft(b, m);
     for (const s of this.stars) this.star(s, m);
+    this.burns(m);
     this.fly(m);
     this.shine(m);
   }
@@ -1189,6 +1181,35 @@ export class Effects {
       spike(-0.62 * j(4), 0.42 * j(5) * by, 0.07 * w, color, alpha);
       spike(1.35 * j(6), 0.24 * j(7) * by, 0.06 * w, color, alpha);
       spike(-1.35 * j(8), 0.24 * j(9) * by, 0.06 * w, color, alpha);
+    }
+  }
+  /** Among whatever is standing about, and not over the top of it. */
+  private burns(m: number) {
+    for (const f of this.flames.values()) {
+      const spots = f.from.map((from) => from());
+      f.lit = {
+        x: spots.reduce((n, p) => n + p.x, 0) / spots.length,
+        y: spots.reduce((n, p) => n + p.y, 0) / spots.length,
+        z: 0,
+      };
+      for (const [i, t] of f.tongues.entries()) {
+        const p = this.at(spots[i]!);
+        const tall = 1.4 * f.big * t.tall * m;
+        t.image
+          .setVisible(true)
+          .setFrame(`${t.kind}/${Math.floor(t.at) % FIRE.frames}`)
+          .setPosition(p.x, p.y)
+          .setDisplaySize(tall * f.wide, tall)
+          .setFlipX(t.flip)
+          .setDepth(this.board.depthAt(spots[i]!));
+      }
+      const on = this.at(f.lit);
+      const flicker = this.calm() ? 0.9 : 0.82 + 0.18 * Math.sin(this.lived * 0.017 + f.lit.x * 5);
+      f.glow
+        .setPosition(on.x, on.y)
+        .setDisplaySize(5.2 * f.big * m, 5.2 * f.big * m * 0.577)
+        .setDepth(this.board.depth.floor)
+        .setAlpha(0.42 * flicker);
     }
   }
   private fly(m: number) {
