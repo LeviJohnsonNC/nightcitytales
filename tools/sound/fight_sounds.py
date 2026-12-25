@@ -307,6 +307,29 @@ def radio(_):
     return mix((shape(fuzz, rise=0.004, fall=0.05), 0.5, 0.03), (one("cc0a/switch_02.ogg", 1.4, 500), 0.7, 0), (band(np.sign(beep), 600, 3200), 0.4, 0.5), (one("cc0a/switch_01.ogg", 1.4, 500), 0.6, 0.62))
 
 
+def rotors(_):
+    """Four fans going past, not quite in time with each other."""
+    t = np.arange(int(1.15 * SR)) / SR
+    beat = sum(np.sin(2 * np.pi * (f * t + 1.5 * t * t)) ** 4 for f in (31, 33.5, 36, 39))
+    whine = sum(saw(f, 1.15) for f in (196, 207, 391))
+    fans = mix((band(rng.standard_normal(len(t)), 300, 3800) * beat, 0.8, 0), (band(whine, 150, 2400), 0.5, 0))
+    return shape(fans, rise=0.2, fall=0.45)
+
+
+def gatling(i):
+    """So many of them that they run into one another, over the motor that turns them."""
+    near = [attack(load(GUNS + f_ar, max(0, onset(f_ar, n) - 0.05), 0.5)) for n in (0, 1)]
+    rounds = [shape(drive(pitch(x, 0.82), 3), fall=0.035, hold=0.02) for x in near]
+    beats = [(rounds[(n + i) % 2], 0.8 + 0.1 * ((n * 7 + i) % 3), n * 0.046) for n in range(13)]
+    tail = attack(load(GUNS + "AR-15/D_24P.wav", 0, 2.2))[: int(0.9 * SR)]
+    return mix(
+        *beats,
+        (shape(drive(tail, 1.6), fall=0.4, hold=0.05), 0.7, 13 * 0.046),
+        (servo(700, 760, 0.62), 0.12, 0),
+        (tone(88, 60, 0.66, 0.6), 0.7, 0),
+    )
+
+
 def servo(a, b, long):
     return shape(band(saw(np.linspace(a, b, int(long * SR)), long), 300, 3600), rise=0.02, fall=0.06)
 
@@ -374,6 +397,14 @@ SOUNDS = {
     "skid": (1, -15, skid),
     "crash": (1, -6, crash),
     "launch": (1, -8, lambda _: mix((tone(170, 34, 0.6, 0.16), 1.1, 0), (shape(drive(pitch(load("cc0a/explosion.ogg"), 1.3), 2), fall=0.18, hold=0.03), 0.9, 0), (shape(band(pitch(load("scifi/rocket_01.ogg"), 1.1), 200, 7000), fall=0.35, hold=0.12), 0.7, 0.04))),
+    "laser": (1, -21, lambda _: mix((tone(900, 2600, 0.55, 0.3, 1.2), 0.5, 0), (shape(band(np.sign(tone(2600, 2620, 0.9, 9, 2)), 1800, 6000), rise=0.3, fall=0.25), 0.28, 0.2), (one("cc0a/switch_01.ogg", 1.5, 700, long=0.12), 0.9, 0.5), (tone(70, 52, 1.1, 0.5), 0.7, 0.1))),
+    "spool": (1, -17, lambda _: mix((servo(90, 760, 0.62), 0.9, 0), (servo(182, 1540, 0.62), 0.4, 0), (one("dl/clip1.wav", 0.8, 150, long=0.5), 0.7, 0))),
+    "gatling": (2, -8, gatling),
+    "vent": (1, -19, lambda _: mix((shape(hiss(0.9, 1500, 9500), rise=0.02, fall=0.26, hold=0.16), 1, 0), (servo(520, 70, 0.7), 0.5, 0), (shape(hiss(0.3, 200, 1100), fall=0.1, hold=0.02), 0.5, 0))),
+    "bash": (1, -9, lambda _: mix((one(brk + "metal_hit_02.ogg", 0.55), 1, 0), (punch(9, 0.6), 1, 0), (tone(96, 36, 0.4, 0.12), 1, 0), (shape(band(pitch(load("ding/ding.1.ogg"), 0.55), 200)[: int(0.9 * SR)], fall=0.3, hold=0.03), 0.4, 0.01))),
+    "breach": (1, -15, lambda _: mix((pitch(one("scifi/terminal_06.ogg", 0.8, 200, long=0.9), 1.4, 0.6), 0.8, 0), (shape(band(np.sign(tone(1900, 160, 0.7, 9, 0.8)), 250, 3600), rise=0.02, fall=0.1), 0.34, 0.1), (zap(0), 0.5, 0.36), (tone(64, 44, 0.9, 0.3), 0.9, 0.1))),
+    "revive": (1, -14, lambda _: mix((servo(300, 1900, 0.42), 0.4, 0), *((part, loud, at) for at in (0.24, 0.7) for part, loud in ((zap(1), 0.6), (tone(120, 40, 0.3, 0.09), 1), (punch(26, 0.7), 0.5))))),
+    "rotors": (1, -20, rotors),
 }  # fmt: skip
 
 os.makedirs(OUT, exist_ok=True)

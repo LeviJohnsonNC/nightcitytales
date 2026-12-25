@@ -2,7 +2,7 @@
  * is worth hiding behind when they get there, and what everybody else is about to do. */
 import type Phaser from "phaser";
 import { centreOf, type Point, type Tile } from "@/engine";
-import type { Plan, ShieldLevel, Side, Skirmish } from "@/engine/skirmish";
+import { SKIRMISH, type Plan, type ShieldLevel, type Side, type Skirmish } from "@/engine/skirmish";
 import type { battlefieldProjection } from "@/features/play/battlefieldProjection";
 import { squaresOutline } from "@/features/play/overlayModel";
 
@@ -35,6 +35,8 @@ export type PlanFloor = { paint: Pen; over: Pen; map: ReturnType<typeof battlefi
 const CYAN = 0x5ff0ff,
   AMBER = 0xffbe5c,
   RED = 0xff4d4d,
+  VENOM = 0xff5df5,
+  GREEN = 0x5dffa0,
   INK = 0x04090d;
 
 export function drawPlan(
@@ -129,6 +131,25 @@ export function drawPlan(
     }
   }
 
+  // The side of somebody that nothing gets through, for as long as they hold it up.
+  for (const f of Object.values(state.fighters)) {
+    if (!f.facing || f.down || f.role !== "shield" || f.staggered || f.trouble === "dropped")
+      continue;
+    const c = centreOf(f.tile);
+    const mid = Math.atan2(f.facing.row, f.facing.col);
+    const half = (SKIRMISH.tricks.shield.degrees * Math.PI) / 180;
+    const arc = (r: number) =>
+      Array.from({ length: 17 }, (_, i) => {
+        const a = mid - half + (half * 2 * i) / 16;
+        return at({ x: c.x + Math.cos(a) * r, y: c.y + Math.sin(a) * r });
+      });
+    const [near, far] = [arc(0.95), arc(1.55)];
+    shape(paint, [...near, ...[...far].reverse()], CYAN, 0.2 * loud, 0);
+    paint.lineStyle(2.4 * px, CYAN, 0.9 * loud).beginPath();
+    far.forEach((p, i) => (i ? paint.lineTo(p.x, p.y) : paint.moveTo(p.x, p.y)));
+    paint.strokePath();
+  }
+
   // What they mean to do. Whoever the player is looking at is drawn out in full.
   const you = state.fighters["you"]!;
   const mine = view.going ? view.going.path.at(-1)! : you.tile;
@@ -142,6 +163,40 @@ export function drawPlan(
       dashes(paint, plan.path.map(centreOf), color, alpha * 0.9, looked ? 3 : 2, now / 900);
       ring(paint, centreOf(end), 0.42, color, alpha, looked ? 3 : 2);
       ring(paint, centreOf(end), 0.18, color, alpha, 2);
+    }
+    if (plan.breaks) {
+      // This will not be here to hide behind.
+      const piece = state.arena.cover?.find((c) => c.id === plan.breaks);
+      if (piece) {
+        const { x, y, width, height } = piece.rect;
+        const corners = [
+          { x, y },
+          { x: x + width, y },
+          { x: x + width, y: y + height },
+          { x, y: y + height },
+        ].map((p) => at(p));
+        shape(paint, corners, RED, 0.2 + breath * 0.16, 0.9 * alpha + 0.1, 2.4);
+        const [p, q, r, s] = corners as [Point, Point, Point, Point];
+        over.lineStyle(2.2 * px, RED, (0.4 + breath * 0.4) * alpha + 0.15);
+        over.lineBetween(p.x, p.y, r.x, r.y).lineBetween(q.x, q.y, s.x, s.y);
+      }
+    }
+    if (plan.kind === "mark" || plan.kind === "breach") {
+      // Neither of these does anything yet that a chance could be put on.
+      const color = plan.kind === "mark" ? RED : VENOM;
+      dashes(
+        over,
+        [centreOf(end), centreOf(after)],
+        color,
+        alpha * 0.85,
+        looked ? 2.4 : 1.6,
+        now / 420,
+      );
+      ring(paint, centreOf(after), 0.55 + breath * 0.12, color, alpha, 2);
+    }
+    if (plan.kind === "raise" || plan.kind === "mend") {
+      dashes(paint, [centreOf(end), centreOf(after)], GREEN, alpha * 0.9, 2, now / 600);
+      ring(paint, centreOf(after), 0.5 + breath * 0.16, GREEN, 0.4 + alpha * 0.6, 2.6);
     }
     if (plan.odds && !view.target && !view.line && (looked || !view.focus)) {
       const [a, b] = [at(centreOf(end), 1.2), at(centreOf(after), 1.1)];

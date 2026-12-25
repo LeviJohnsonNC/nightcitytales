@@ -1,7 +1,7 @@
 import type { WeaponKind } from "./appearance";
 
-/** What a moving figure can have in its hands: anything a drawn one can, and two more. */
-export type HeldKind = WeaponKind | "sniper" | "claws";
+/** What a moving figure can have in its hands: anything a drawn one can, and a few more. */
+export type HeldKind = WeaponKind | "sniper" | "claws" | "gatling";
 /** Every outfit, head and weapon there is a moving figure of, and what is not a person. */
 export const FIGURE_PARTS = [
   "body-runner-w",
@@ -21,6 +21,13 @@ export const FIGURE_PARTS = [
   "body-furcoat-w",
   "body-nomad-m",
   "body-chromer-m",
+  "body-breacher-m",
+  "body-hauler-m",
+  "body-sawbones-w",
+  "body-robe-w",
+  "body-poncho-w",
+  "body-nomad-w",
+  "body-punk-m",
   "head-undercut-w",
   "head-mohawk-m",
   "head-riot-m",
@@ -38,6 +45,14 @@ export const FIGURE_PARTS = [
   "head-helmet-w",
   "head-bandana-m",
   "head-baldbeard-m",
+  "head-helmet-m",
+  "head-welder-m",
+  "head-scrubcap-w",
+  "head-hoodmask-m",
+  "head-hoodmask-w",
+  "head-hood-w",
+  "head-cap-w",
+  "head-locs-m",
   "held-heavyPistol",
   "held-smg",
   "held-shotgun",
@@ -46,8 +61,11 @@ export const FIGURE_PARTS = [
   "held-launcher",
   "held-sword",
   "held-claws",
+  "held-gatling",
+  "held-shield",
   "thing-turret",
   "thing-drone",
+  "thing-hunter",
   "thing-car",
 ] as const;
 export type FigurePart = (typeof FIGURE_PARTS)[number];
@@ -72,4 +90,11 @@ export const BUILT: Partial<Record<FigurePart, { woman: boolean; build: number }
   "body-furcoat-w": { woman: true, build: 1 },
   "body-nomad-m": { woman: false, build: 1 },
   "body-chromer-m": { woman: false, build: 1.2 },
+  "body-breacher-m": { woman: false, build: 1.2 },
+  "body-hauler-m": { woman: false, build: 1.38 },
+  "body-sawbones-w": { woman: true, build: 1 },
+  "body-robe-w": { woman: true, build: 1 },
+  "body-poncho-w": { woman: true, build: 1 },
+  "body-nomad-w": { woman: true, build: 1 },
+  "body-punk-m": { woman: false, build: 1 },
 };

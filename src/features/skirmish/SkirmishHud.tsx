@@ -17,15 +17,16 @@ import {
   metresOf,
   shieldsAt,
   SKIRMISH,
+  waysAt,
   waysOf,
   youIn,
   type SkirmishAction,
 } from "@/engine/skirmish";
-import { faceOf, nameOf, partOf } from "./skirmishCast";
+import { faceOf, isThing, nameOf, partOf } from "./skirmishCast";
 import { CHROME_ICON, ROLE_ICON } from "./skirmishIcons";
 import { inWords } from "./skirmishWords";
 import { INJURY, ROLE_WAY, usesOf, WAYS, type Gear } from "./skirmishGear";
-import { gearAction, gearShot, shotAt } from "./skirmishModel";
+import { gearAction, gearShot, shielded, shotAt, wayOn } from "./skirmishModel";
 import { Tip } from "./SkirmishTip";
 import type { Controller } from "./useSkirmish";
 
@@ -269,12 +270,16 @@ function Aiming({ game }: { game: Controller }) {
   if (!foe || foe.down) return null;
   const you = youIn(state);
   const gun = gunIn(you);
-  const ways = waysOf(gun).map((how) => ({
-    how,
-    why: refuse({ kind: "shoot", targetId: foe.id, how }),
-    ...shotAt(state, foe, how),
-  }));
-  const shot = ways.find((w) => w.how === at.way) ?? ways[0]!;
+  // What is not there to be aimed at is not offered. What is behind a shield is, crossed out.
+  const ways = waysOf(gun)
+    .filter((how) => !isThing(foe) || waysAt(gun, foe, you.tile).includes(how))
+    .map((how) => ({
+      why: refuse({ kind: "shoot", targetId: foe.id, how }),
+      ...shotAt(state, foe, how),
+    }));
+  const way = wayOn(state, foe, at.way);
+  const shot = ways.find((w) => w.how === way) ?? ways[0]!;
+  const held = shielded(state, foe);
   const { odds } = shot;
   const empty = you.loaded[you.gun]! < 1;
   return (
@@ -286,11 +291,15 @@ function Aiming({ game }: { game: Controller }) {
         <h2>{nameOf(foe)}</h2>
         <p>{partOf(foe, state.who).does}</p>
         <p className="sk-cover" data-open={odds?.shield === "none" || undefined}>
-          {odds
-            ? state.lit
-              ? "Lit up, nowhere to hide"
-              : SHIELD[odds.shield]
-            : "No line to them from here"}
+          {held
+            ? odds
+              ? "Shield up. Only the legs show"
+              : shot.why
+            : odds
+              ? state.lit
+                ? "Lit up, nowhere to hide"
+                : SHIELD[odds.shield]
+              : "No line to them from here"}
           {foe.staggered && " · Staggered"}
         </p>
       </div>
@@ -306,10 +315,10 @@ function Aiming({ game }: { game: Controller }) {
               title={w.why ?? undefined}
             >
               <span>{WAYS[w.how].name}</span>
-              <strong>{w.odds!.tenths * 10}%</strong>
-              <small data-kills={w.kills || undefined}>
-                {w.each[0]}–{w.each[1]}
-                {w.rounds > 1 && ` ×${w.rounds}`}
+              <strong>{w.odds ? `${w.odds.tenths * 10}%` : "–"}</strong>
+              <small data-kills={(w.odds && w.kills) || undefined}>
+                {w.odds ? `${w.each[0]}–${w.each[1]}` : "Shield"}
+                {w.odds && w.rounds > 1 && ` ×${w.rounds}`}
               </small>
             </button>
           ))}

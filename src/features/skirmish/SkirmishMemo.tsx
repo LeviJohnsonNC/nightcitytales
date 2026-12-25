@@ -17,11 +17,7 @@ import { Portrait } from "./figures/portrait";
 import { CAST, faceOf } from "./skirmishCast";
 import { CHROME, GUN, INJURY, ROLE, ROLE_MOVE } from "./skirmishGear";
 import { CHROME_ICON, ROLE_ICON } from "./skirmishIcons";
-
-const SETUP: Record<SetupId, { name: string; words: string }> = {
-  standard: { name: "One team", words: "Four of them. About five minutes." },
-  bad_night: { name: "A bad night", words: "Three, then two more through the back." },
-};
+import { fightsAt, fightWords, FLOORS, floorOf, PLACES, placeOf } from "./skirmishPlaces";
 
 /** Whoever has been picked, alive, in the photograph on their file. */
 function Photograph({ who }: { who: CharacterId }) {
@@ -74,14 +70,19 @@ function Carries({
 
 export function Brief({
   who,
+  setup,
   onWho,
+  onPlace,
   onBegin,
 }: {
   who: CharacterId;
+  setup: SetupId;
   onWho: (who: CharacterId) => void;
+  onPlace: (setup: SetupId) => void;
   onBegin: (setup: SetupId) => void;
 }) {
   const { guns, chrome, hp } = characterOf(who);
+  const here = floorOf(setup);
   return (
     <div className="sk-memo-wrap">
       <article className="sk-memo sk-file">
@@ -91,8 +92,7 @@ export function Brief({
         </header>
         <p className="sk-file-order">
           <strong>Item:</strong> neural coprocessor, prototype, one. <strong>Location:</strong>{" "}
-          behind the left ear of the container shown. <strong>Note:</strong> recover the item
-          undamaged. The container is not required.
+          behind the left ear of the container shown. <strong>Note:</strong> {PLACES[here].order}
         </p>
         <div className="sk-file-who">
           <Photograph who={who} />
@@ -133,16 +133,34 @@ export function Brief({
             </label>
           ))}
         </fieldset>
+        <fieldset className="sk-places">
+          <legend className="sr-only">Where it happens</legend>
+          {FLOORS.map((floor) => (
+            <label key={floor}>
+              <input
+                type="radio"
+                name="where"
+                className="sr-only"
+                checked={floor === here}
+                onChange={() => onPlace(fightsAt(floor)[0]!)}
+              />
+              <img src={PLACES[floor].picture} alt="" width={640} height={427} />
+              <span>
+                <strong>{PLACES[floor].name}</strong> {PLACES[floor].who}
+              </span>
+            </label>
+          ))}
+        </fieldset>
         <div className="sk-memo-go">
-          {(Object.keys(SETUP) as SetupId[]).map((id) => (
+          {fightsAt(here).map((id, i) => (
             <button
               key={id}
               type="button"
               onClick={() => onBegin(id)}
-              data-first={id === "standard" || undefined}
+              data-first={i === 0 || undefined}
             >
-              <strong>{SETUP[id].name}</strong>
-              <span>{SETUP[id].words}</span>
+              <strong>{fightWords(id).name}</strong>
+              <span>{fightWords(id).words}</span>
             </button>
           ))}
         </div>
@@ -174,7 +192,8 @@ export function Report({
   const paid = all.filter((f) => f.gone).length;
   const first = useRef<HTMLButtonElement>(null);
   useEffect(() => first.current?.focus({ preventScroll: true }), []);
-  const other: SetupId = setup === "standard" ? "bad_night" : "standard";
+  const here = floorOf(setup);
+  const next = FLOORS[(FLOORS.indexOf(here) + 1) % FLOORS.length]!;
   return (
     <div className="sk-memo-wrap sk-memo-late">
       <article className="sk-memo" data-lost={!won || undefined}>
@@ -225,15 +244,17 @@ export function Report({
         <div className="sk-memo-go">
           <button ref={first} type="button" data-first onClick={() => onAgain(setup)}>
             <strong>Again</strong>
-            <span>{SETUP[setup].name}</span>
+            <span>
+              {placeOf(setup).name}. {fightWords(setup).name}.
+            </span>
           </button>
-          <button type="button" onClick={() => onAgain(other)}>
-            <strong>{SETUP[other].name}</strong>
-            <span>{SETUP[other].words}</span>
+          <button type="button" onClick={() => onAgain(fightsAt(next)[0]!)}>
+            <strong>{PLACES[next].name}</strong>
+            <span>{PLACES[next].who}</span>
           </button>
         </div>
         <button type="button" className="sk-memo-other" onClick={onFile}>
-          Be somebody else
+          Be somebody else, or go somewhere else
         </button>
       </article>
     </div>

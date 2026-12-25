@@ -4,24 +4,28 @@ import { applyCoverDamage } from "../cover";
 import { rollDie } from "../dice";
 import { tileKey, tilesFor, type Tile } from "../grid";
 import type { RNG } from "../types";
-import { planFor, standing, youIn } from "./foes";
+import { planFor, WRECKS } from "./foes";
 import { groundOf } from "./ground";
 import { gradeOf, metresOf, rollDamage, shotOdds, soak, strikeOdds } from "./odds";
 import {
   bladeOf,
   gunOf,
+  roleOf,
   setupOf,
   SKIRMISH,
   specOf,
   wayOf,
   type BladeId,
+  type Breach,
   type FoeRole,
   type FriendRole,
   type GunId,
   type Injury,
+  type PersonId,
   type Way,
 } from "./rules";
-import type { Fighter, Impact, Odds, Skirmish, SkirmishEvent, Trouble } from "./types";
+import type { Fighter, Impact, Odds, Plan, Skirmish, SkirmishEvent, Trouble } from "./types";
+import { flies, standing, youIn } from "./who";
 
 export const gunIn = (f: Fighter): GunId => f.guns[f.gun]!;
 export const fresh = (
@@ -53,6 +57,12 @@ export const fresh = (
   lame: false,
   maimed: false,
   gone: false,
+  as: null,
+  facing: null,
+  marks: null,
+  spent: false,
+  breaches: 0,
+  beyond: false,
 });
 /** Somebody who is not the player. */
 export function made(
@@ -69,9 +79,21 @@ export function made(
     blade: spec.blade ?? null,
   };
 }
+/** One of the people there are, whatever it is they do. */
+export const person = (
+  as: PersonId,
+  id: string,
+  tile: Tile,
+  side: Fighter["side"] = "them",
+): Fighter => ({ ...made(roleOf(as), id, tile, side), as });
 /** One of the second lot, before anybody knows where they will be standing. */
-export const lateFoe = (role: FoeRole, i: number, at: Tile = { col: 0, row: 0 }) =>
-  made(role, `late_${i + 1}`, at);
+export const lateFoe = (as: PersonId, i: number, at: Tile = { col: 0, row: 0 }) =>
+  person(as, `late_${i + 1}`, at);
+/** Somebody with a shield turns it to whoever they are after. */
+export const faceTo = (who: Fighter, tile: Tile) => {
+  if (who.role === "shield" && tileKey(who.tile) !== tileKey(tile))
+    who.facing = { col: tile.col - who.tile.col, row: tile.row - who.tile.row };
+};
 
 /** Everything below writes to the fight it holds and says what it did. */
 export class Turn {
@@ -112,11 +134,18 @@ export class Turn {
       tally.best = Math.max(tally.best, damage);
     }
   }
-  settleDown(target: Fighter, by: Fighter, reaction = false) {
+  settleDown(
+    target: Fighter,
+    by: Fighter,
+    { reaction = false, whole = false }: { reaction?: boolean; whole?: boolean } = {},
+  ) {
     if (target.hp > 0 || target.down) return;
     target.down = true;
     target.staggered = false;
-    this.say({ type: "down", id: target.id, by: by.id });
+    target.marks = null;
+    // An ordinary bullet leaves somebody who can be got back up. Nothing else does.
+    target.beyond ||= !whole || flies(target);
+    this.say({ type: "down", id: target.id, by: by.id, beyond: target.beyond });
     this.free(target.id);
     const { state } = this;
     if (target.id === "you") state.outcome = "lost";
@@ -149,6 +178,7 @@ export class Turn {
     if (target.down || target.role === "turret") return;
     target.staggered = true;
     target.watching = 0;
+    this.rattle(target);
     let to: Tile | null = null;
     if (pushed) {
       const [dx, dy] = away(from, target.tile);
@@ -157,6 +187,12 @@ export class Turn {
     }
     this.say({ type: "stagger", id: target.id, to });
     this.free(target.id);
+  }
+  /** Whatever they had lined up, they have lost. */
+  rattle(target: Fighter) {
+    if (!target.marks) return;
+    target.marks = null;
+    this.say({ type: "unmark", id: target.id });
   }
   /** Something is wrong with them, besides being hurt. */
   trouble(target: Fighter, what: Trouble) {
@@ -175,6 +211,7 @@ export class Turn {
     }
     target.watching = 0;
     this.say({ type: "trouble", id: target.id, what });
+    if (!target.down && what !== "lame") this.rattle(target);
   }
   /** Whether that is a square somebody could stand on, people aside. */
   floor(tile: Tile) {
@@ -271,6 +308,14 @@ export class Turn {
           }
         }
       }
+      // A gun like that does not wait to hit anybody: what they are behind comes apart.
+      if (gun.chews === i + 1 && now.coverId && !impact.cover) {
+        const cover = this.breakCover(now.coverId, WRECKS);
+        if (cover) {
+          impact.cover = cover;
+          now = shotOdds(this.state, shooter, target, as) ?? now;
+        }
+      }
       impacts.push(impact);
     }
     if (shooter.id === "you") {
@@ -294,8 +339,12 @@ export class Turn {
       ...(pins && { pins }),
       ...(volley && { volley }),
     });
-    this.settleDown(target, shooter, reaction);
+    // A bullet, and not one that takes half of them with it.
+    const whole =
+      how !== "head" && gun.kind !== "sniper" && !(gun.kind === "shotgun" && odds.metres <= 6);
+    this.settleDown(target, shooter, { ...(reaction && { reaction }), whole });
     if (target.down) return;
+    if (worst) this.rattle(target);
     if (best === "hit" || best === "critical") {
       if (how === "arm") {
         this.trouble(target, "dropped");
@@ -344,7 +393,23 @@ export class Turn {
     if (target.down) return;
     if (striker.id === "you" && damage >= target.hpMax * SKIRMISH.stagger.share)
       this.stagger(target, striker.tile, false);
+    const { shoves } = bladeOf(blade);
+    if (shoves && damage) this.shove(target, striker, shoves);
     this.scar(target, grade, damage);
+  }
+  /** Put back so many squares, away from whoever did it, and out of whatever they had. */
+  shove(target: Fighter, by: Fighter, squares: number) {
+    const [dx, dy] = away(by.tile, target.tile);
+    const path = [target.tile];
+    while (path.length <= squares) {
+      const next = { col: path.at(-1)!.col + dx, row: path.at(-1)!.row + dy };
+      if (!this.open(next)) break;
+      path.push(next);
+    }
+    target.tile = path.at(-1)!;
+    target.hunkered = false;
+    target.watching = 0;
+    this.say({ type: "shove", id: target.id, by: by.id, path });
   }
 
   /** Walk somebody along a path, with whoever is waiting for them taking their shot.
@@ -389,7 +454,7 @@ export class Turn {
     this.free(who.id);
     const plan = planFor(state, who);
     if (who.staggered) {
-      who.staggered = false;
+      who.staggered = who.spent = false;
       this.say({ type: "steady", id: who.id });
       return;
     }
@@ -398,14 +463,74 @@ export class Turn {
       who.trouble = null;
       return;
     }
-    if (!this.walk(who, plan.path)) return;
     const target = state.fighters[plan.targetId]!;
+    if (plan.kind !== "snipe") this.rattle(who);
+    if (who.spent) {
+      who.spent = false;
+      this.say({ type: "cool", id: who.id });
+    }
+    if (!this.walk(who, plan.path)) return;
+    this.does(who, target, plan);
+    faceTo(who, target.tile);
+  }
+  /** What they came to do, once they are where they meant to be. */
+  does(who: Fighter, target: Fighter, plan: Plan) {
+    const near = metresOf(who.tile, target.tile) < 3;
+    if (plan.kind === "raise") {
+      if (near && target.down && !target.beyond) this.raise(who, target);
+      return;
+    }
     if (target.down) return;
-    if (plan.kind === "strike") this.strike(who, target);
-    else if (plan.odds) this.fire(who, target, plan.kind === "pin" ? { pins: true } : {});
+    switch (plan.kind) {
+      case "strike":
+      case "bash":
+        return this.strike(who, target);
+      case "mark":
+        who.marks = target.id;
+        return this.say({ type: "mark", id: who.id, targetId: target.id });
+      case "breach":
+        return this.breach(who, target, plan.how!);
+      case "mend": {
+        const healed = Math.min(SKIRMISH.tricks.medic.heals, target.hpMax - target.hp);
+        if (!near || !healed) return;
+        target.hp += healed;
+        return this.say({ type: "mend", id: who.id, targetId: target.id, healed, hp: target.hp });
+      }
+      default:
+        if (plan.odds) this.fire(who, target, plan.kind === "pin" ? { pins: true } : {});
+        who.marks = null;
+        who.spent = plan.kind === "chew";
+    }
+  }
+  /** Back on their feet, or nearly. Once is all anybody gets. */
+  raise(by: Fighter, target: Fighter) {
+    target.down = false;
+    target.beyond = true;
+    target.hp = Math.ceil(target.hpMax * SKIRMISH.tricks.medic.raises);
+    target.trouble = target.dazed = target.pinnedBy = null;
+    target.turned = target.spent = false;
+    target.marks = null;
+    if (this.at(target.tile)?.id !== target.id) target.tile = this.near(target.tile)[0]!;
+    target.staggered = true;
+    this.say({ type: "raise", id: by.id, targetId: target.id, at: target.tile, hp: target.hp });
+  }
+  /** Into somebody's chrome, through whatever is in the way. */
+  breach(by: Fighter, target: Fighter, how: Breach) {
+    const { state } = this;
+    by.breaches++;
+    let damage = 0;
+    if (how === "eject") target.loaded[target.gun] = 0;
+    else if (how === "lock") state.locked = true;
+    else {
+      damage = this.between(SKIRMISH.tricks.breach.burn);
+      this.hurt(target, damage, by);
+    }
+    this.say({ type: "breach", id: by.id, targetId: target.id, how, damage, hp: target.hp });
+    if (damage) this.settleDown(target, by);
   }
   everybodyElse() {
     const { state } = this;
+    state.locked = false;
     for (const { id, role } of standing(state, "you")) {
       if (role === "you") continue;
       if (state.outcome) return;
@@ -429,7 +554,7 @@ export class Turn {
     state.actions = SKIRMISH.actions;
     state.shots = 0;
     state.rushed = state.boosted = state.moved = false;
-    you.hunkered = you.dodging = false;
+    you.hunkered = you.dodging = you.staggered = false;
     you.watching = 0;
     this.free("you");
     if (state.lit > 0 && --state.lit === 0) this.say({ type: "dark" });
@@ -441,10 +566,11 @@ export class Turn {
     }
     this.say({ type: "turn", side: "you", round: state.round });
   }
-  reinforce(second: { foes: FoeRole[] }) {
-    for (const [i, role] of second.foes.entries()) {
+  reinforce(second: { foes: PersonId[] }) {
+    for (const [i, as] of second.foes.entries()) {
       const at = this.near(this.state.door)[0]!;
-      const foe = lateFoe(role, i, at);
+      const foe = lateFoe(as, i, at);
+      faceTo(foe, this.you.tile);
       this.join(foe);
       this.say({ type: "arrive", id: foe.id, at });
     }

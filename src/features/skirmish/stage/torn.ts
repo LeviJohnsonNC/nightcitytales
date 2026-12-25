@@ -62,7 +62,7 @@ export function tornBy(cause: Cause, any: Any = Math.random): Torn {
   }
   if (by === "sniper")
     return any() < 0.5 ? { limbs: [], burst: true } : { limbs: [one(ONE)], burst: false };
-  const chance = critical ? 0.55 : by === "shotgun" ? 0.4 : 0.1;
+  const chance = critical ? 0.55 : by === "shotgun" || by === "gatling" ? 0.4 : 0.1;
   if (any() >= chance) return NOTHING;
   return any() < 0.4 ? { limbs: [], burst: true } : { limbs: [one(BIT)], burst: false };
 }

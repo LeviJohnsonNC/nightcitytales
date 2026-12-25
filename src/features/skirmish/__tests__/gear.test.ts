@@ -4,10 +4,10 @@ import { seededRng } from "@/engine";
 import {
   act,
   CHARACTERS,
-  clubFloor,
   plans,
   refusal,
   SETUPS,
+  setupOf,
   standing,
   startSkirmish,
   youIn,
@@ -19,6 +19,7 @@ import { CUTS } from "../figures/gore";
 import { CAST, nameOf, wardrobeOf } from "../skirmishCast";
 import { gearOf } from "../skirmishGear";
 import { gearAction, wouldDo, type Pointing } from "../skirmishModel";
+import { FLOORS, PLACES, fightsAt, fightWords } from "../skirmishPlaces";
 import { ailing, intentOf, inWords, wordsFor } from "../skirmishWords";
 import type { SkirmishSound } from "../sound/skirmishSound";
 import { Director } from "../stage/director";
@@ -27,7 +28,7 @@ import { tornBy, type Cause } from "../stage/torn";
 vi.mock("@/assets/neon-storm-front.mp3.asset.json", () => ({ default: { url: "music.mp3" } }));
 
 const begin = (who: (typeof CHARACTERS)[number], seed = 7) =>
-  startSkirmish(clubFloor(), "standard", seededRng(seed), who);
+  startSkirmish("club", seededRng(seed), who);
 const nowhere: Pointing = { mode: "move", tile: null, person: null, way: "body", how: null };
 
 describe("who the player can be", () => {
@@ -83,7 +84,7 @@ describe("the director, with every piece of kit there is", () => {
       const nth = CHARACTERS.indexOf(who);
       for (const setup of [SETUPS[nth % SETUPS.length]!]) {
         const rng = seededRng(nth + 11);
-        let s: Skirmish = startSkirmish(clubFloor(), setup, rng, who);
+        let s: Skirmish = startSkirmish(setup, rng, who);
         const director = new Director(
           s,
           () => null,
@@ -154,7 +155,47 @@ describe("what comes off somebody", () => {
   });
 });
 
+describe("where a fight can be had", () => {
+  it("has a painting, a first fight and a harder one for each place", () => {
+    expect(new Set(FLOORS.map((f) => PLACES[f].name)).size).toBe(FLOORS.length);
+    for (const floor of FLOORS) {
+      expect(existsSync(`public${PLACES[floor].picture}`), floor).toBe(true);
+      const names = fightsAt(floor).map((id) => fightWords(id).name);
+      expect(names).toEqual(["One team", "A bad night"]);
+      for (const id of fightsAt(floor)) expect(fightWords(id).words).not.toMatch(BROKEN);
+    }
+  });
+  it("sends people who look like nobody else there", () => {
+    for (const setup of SETUPS) {
+      const { foes, second } = setupOf(setup);
+      const sent = [...new Set([...foes, ...(second?.foes ?? [])])];
+      const worn = sent.map((who) => JSON.stringify(CAST[who].look));
+      expect(new Set(worn).size, setup).toBe(sent.length);
+    }
+  });
+});
+
 describe("the words", () => {
+  it("say what each of the harder ones is about to do", () => {
+    const said = new Set<string>();
+    for (const setup of SETUPS)
+      for (const seed of [1, 2, 3]) {
+        const rng = seededRng(seed);
+        let s = startSkirmish(setup, rng, "nomad");
+        s.fighters["you"] = { ...youIn(s), hp: 400, hpMax: 400 };
+        for (let i = 0; i < 14 && !s.outcome; i++) {
+          for (const plan of plans(s)) {
+            const words = intentOf(plan, s);
+            expect(words).not.toMatch(BROKEN);
+            said.add(words);
+          }
+          s = act(s, i % 3 ? anything(s, rng) : { kind: "end" }, rng).state;
+        }
+      }
+    const all = [...said].join("\n");
+    for (const words of [/lines you up/i, /empties your gun/i, /too hot/i])
+      expect(all).toMatch(words);
+  });
   it("say who a plan is for, once it is not for the player", () => {
     const s = begin("netrunner");
     const plan = plans(s).find((p) => p.id === "foe_2")!;

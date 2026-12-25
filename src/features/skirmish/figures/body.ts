@@ -32,6 +32,7 @@ import { holdIt, stance, type Hold, type Manner, type Mode, type Move } from "./
 import { AT, CHANNELS, poseOf, rowOf, type Channel, type Row } from "./pose";
 import { CUTS, Piece, within, type Limb } from "./gore";
 import { Ragdoll, spotsOf, type RagPoint, type Solid } from "./ragdoll";
+import { risen } from "./rise";
 import { spotOn } from "./studio";
 
 export type Build = { woman: boolean; build: number };
@@ -67,7 +68,14 @@ for (const [c, n, by] of [
 
 /** How far a wrist turns to point what is in it, as a cosine: a pistol goes nearly where the
  * arm does, and a blade can be laid right back. */
-const WRIST: Record<Hold, number> = { pistol: 0.5, light: 0.1, long: 0, melee: -0.45, none: -1 };
+const WRIST: Record<Hold, number> = {
+  pistol: 0.5,
+  light: 0.1,
+  long: 0,
+  slung: 0,
+  melee: -0.45,
+  none: -1,
+};
 
 /** How far a back bends each way, and how low a knock sends them, in the channels' own units. */
 const SPINE: Partial<Record<number, readonly [number, number]>> = {
@@ -266,6 +274,19 @@ export class Body {
     this.move = null;
   }
 
+  private rising: { from: Bones; t: number; ms: number } | null = null;
+  /** Up off the floor again, from however they were lying, to face that way. */
+  rise(face: number, ms: number) {
+    if (!this.rag) return;
+    this.rising = { from: this.bones, t: 0, ms };
+    this.rag = null;
+    this.mode = "stagger";
+    this.look = null;
+    this.wasSpots = this.spotSpeed = null;
+    this.put(this.at, face);
+    this.now = this.wanted();
+    this.settle();
+  }
   /** What was in their hands is not in them any more. */
   lose(speed: V, frame?: Frame) {
     if (!this.kind || this.dropped) return;
@@ -352,6 +373,20 @@ export class Body {
       }
     if (free) this.plant();
     this.pull(dt);
+    if (this.rising) this.rose(this.rising, ms);
+  }
+  private rose(rising: NonNullable<Body["rising"]>, ms: number) {
+    rising.t += ms / rising.ms;
+    if (rising.t >= 1) return void (this.rising = null);
+    // They were lying in the room, and stand the way they face.
+    const to = backBy(this.heading);
+    const from = Object.fromEntries(
+      BONES.map((b) => {
+        const f = rising.from[b];
+        return [b, { o: to(f.o), x: to(f.x), y: to(f.y), z: to(f.z) }];
+      }),
+    ) as Bones;
+    this.bones = risen(from, this.bones, rising.t);
   }
   private rebase(x: number, y: number) {
     this.at = { x: this.at.x + x, y: this.at.y + y };

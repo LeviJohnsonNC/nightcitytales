@@ -9,6 +9,7 @@ import {
   type Tile,
 } from "@/engine";
 import {
+  behindShield,
   blastArea,
   finishable,
   groundOf,
@@ -31,6 +32,7 @@ import {
   damageRange,
   standing,
   wayOf,
+  waysAt,
   waysOf,
   youIn,
   type Fighter,
@@ -43,18 +45,21 @@ import {
 } from "@/engine/skirmish";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import { gearRadius, type Gear, type GearAction, type GearId } from "./skirmishGear";
+import { FLOORS, PLACES } from "./skirmishPlaces";
 import { thingAt } from "./skirmishWords";
 import type { PlanView } from "./stage/planning";
 
-/** The club off the atlas whose finish the test floor wears. */
-const CLUB = "d4";
+const lookOf = (arena: Arena) =>
+  FLOORS.map((floor) => ({ floor, look: PLACES[floor].look })).find(
+    ({ floor }) => arena.key === `skirmish:${floor}`,
+  )?.look;
 /** The board draws a saved fight. This is the room of one, with nobody in it. */
 export const roomOf = (arena: Arena, cover: CoverDamage): LiveEncounter =>
   ({
     id: "skirmish",
     arena: arena.key,
     layout: snapshotBattlefield(arena),
-    origin: { version: 1, source: { manifest: { scene: { locationKey: CLUB } } } },
+    origin: { version: 1, source: { manifest: { scene: { locationKey: lookOf(arena) } } } },
     version: 0,
     cover,
     state: { round: 1, activeIndex: 0, status: "active", order: [], combatants: {} },
@@ -75,6 +80,7 @@ export type Pointing = {
 };
 export type Shot = {
   foe: Fighter;
+  how: Way;
   odds: Odds | null;
   /** What each round of it does, and how many there are. */
   each: readonly [number, number];
@@ -86,6 +92,18 @@ export type Shot = {
 
 /** The way a gun is fired when nobody has said otherwise. */
 export const usualWay = (state: Skirmish): Way => waysOf(gunIn(youIn(state)))[0]!;
+/** The way somebody in particular would be shot at: as asked, unless there is nothing like that
+ * to hit. A shield leaves only the legs, and a machine has none. */
+export function wayOn(state: Skirmish, foe: Fighter, how: Way): Way {
+  const you = youIn(state);
+  const ways = waysAt(gunIn(you), foe, you.tile);
+  return ways.includes(how) ? how : (ways[0] ?? how);
+}
+/** Whether it is only their shield that stops it. */
+export function shielded(state: Skirmish, foe: Fighter): boolean {
+  const you = youIn(state);
+  return behindShield(foe, you.tile) && !!shotOdds(state, you, foe, { how: "leg" });
+}
 /** Shooting at one of them, one way. */
 export function shotAt(state: Skirmish, foe: Fighter, how: Way): Shot {
   const you = youIn(state);
@@ -100,6 +118,7 @@ export function shotAt(state: Skirmish, foe: Fighter, how: Way): Shot {
   const damage = [each[0] * rounds, each[1] * rounds] as const;
   return {
     foe,
+    how,
     odds: shotOdds(state, you, foe, { how }),
     each,
     rounds,
@@ -110,7 +129,7 @@ export function shotAt(state: Skirmish, foe: Fighter, how: Way): Shot {
 /** Everybody standing, and the chance of hitting each from here with what is in hand. */
 export const shots = (state: Skirmish, how: Way): Shot[] =>
   standing(state, "them")
-    .map((foe) => shotAt(state, foe, how))
+    .map((foe) => shotAt(state, foe, wayOn(state, foe, how)))
     .sort((a, b) => (b.odds?.tenths ?? 0) - (a.odds?.tenths ?? 0));
 
 /** What clicking on somebody would do, and what would come of it. */
@@ -121,18 +140,20 @@ export type Offer = {
   damage: readonly [number, number];
   why: string | null;
 };
-export function offerOn(state: Skirmish, id: string, how: Way = usualWay(state)): Offer | null {
+export function offerOn(state: Skirmish, id: string, as: Way = usualWay(state)): Offer | null {
   const foe = standing(state, "them").find((f) => f.id === id);
   if (!foe) return null;
+  const how = wayOn(state, foe, as);
   const shot = shotAt(state, foe, how);
   const { odds, damage } = shot;
   const you = youIn(state);
   if (!refusal(state, { kind: "takedown", targetId: id }))
     return { id, does: "finish", odds, damage, why: null };
   const ground = groundOf(state.arena, state.cover);
-  const why = !odds
-    ? thingAt(state, inTheWay(ground, you.tile, shot.foe.tile))
-    : refusal(state, { kind: "shoot", targetId: id, how });
+  const why =
+    !odds && !shielded(state, foe)
+      ? thingAt(state, inTheWay(ground, you.tile, shot.foe.tile))
+      : refusal(state, { kind: "shoot", targetId: id, how });
   return { id, does: why ? null : "shoot", odds, damage, why };
 }
 
@@ -193,7 +214,7 @@ export function lookAt(state: Skirmish, at: Pointing, gear: Gear | null = null):
   const next = to ? plansFrom(state, to) : plans(state);
   const shields = to ? shieldsAt(ground, to) : [];
   const target = at.mode === "aim" && at.person ? state.fighters[at.person] : null;
-  const odds = target ? shotOdds(state, you, target) : null;
+  const odds = target ? shotAt(state, target, wayOn(state, target, at.way)).odds : null;
   const shooting = at.mode === "move" || at.mode === "aim";
   const over = at.person && shooting ? offerOn(state, at.person, at.way) : null;
   const square = gear?.needs === "square";

@@ -3,20 +3,21 @@
  * `act` takes the fight as it stands and one thing the player does, and answers with the
  * fight afterwards and everything that happened on the way, in order, for whoever is
  * drawing it. It is the only way anything changes. */
-import type { Arena } from "../battlefield";
 import { coverMaxHp } from "../cover";
 import { defaultRng, rollDie } from "../dice";
 import { centreOf, pathTo, tileKey, type Tile } from "../grid";
 import type { RNG } from "../types";
-import { finishable, reachOf, standing, youIn } from "./foes";
+import { FLOORS } from "./floors";
+import { finishable } from "./foes";
 import { groundOf, lobs, sees, shieldFrom } from "./ground";
 import { chromeRefusal, doChrome, doRole, roleRefusal } from "./kit";
-import { metresOf, shotOdds, soak } from "./odds";
+import { behindShield, metresOf, shotOdds, soak, waysAt } from "./odds";
 import {
   characterOf,
   chromeOf,
   gunOf,
   roleMoveOf,
+  roleOf,
   setupOf,
   SKIRMISH,
   waysOf,
@@ -25,24 +26,17 @@ import {
   type SetupId,
   type Way,
 } from "./rules";
-import { away, fresh, gunIn, made, Turn } from "./turn";
+import { away, faceTo, fresh, gunIn, person, Turn } from "./turn";
 import type { Fighter, Skirmish, SkirmishAction, SkirmishEvent } from "./types";
-
-export type SkirmishFloor = {
-  arena: Arena;
-  start: Tile;
-  /** Where the first lot can be standing, by what they do. */
-  posts: Record<FoeRole, Tile[]>;
-  door: Tile;
-};
+import { flies, reachOf, standing, youIn } from "./who";
 
 export function startSkirmish(
-  floor: SkirmishFloor,
-  setup: SetupId = "standard",
+  setup: SetupId = "club",
   rng: RNG = defaultRng,
   who: CharacterId = "solo",
 ): Skirmish {
   const spec = characterOf(who);
+  const floor = FLOORS[setupOf(setup).floor]();
   const you: Fighter = {
     ...fresh("you", "you", "you", floor.start, spec),
     guns: spec.guns,
@@ -50,11 +44,14 @@ export function startSkirmish(
     blade: null,
   };
   const taken = new Set([tileKey(floor.start)]);
-  const foes = setupOf(setup).foes.map((role, i) => {
-    const open = floor.posts[role].filter((t) => !taken.has(tileKey(t)));
+  const foes = setupOf(setup).foes.map((as, i) => {
+    const posts = floor.posts[roleOf(as) as FoeRole] ?? [];
+    const open = posts.filter((t) => !taken.has(tileKey(t)));
     const tile = open[rollDie(open.length, rng) - 1]!;
     taken.add(tileKey(tile));
-    return made(role, `foe_${i + 1}`, tile);
+    const foe = person(as, `foe_${i + 1}`, tile);
+    faceTo(foe, floor.start);
+    return foe;
   });
   const state: Skirmish = {
     arena: floor.arena,
@@ -69,6 +66,7 @@ export function startSkirmish(
     moved: false,
     chrome: chromeOf(spec.chrome).uses,
     special: roleMoveOf(who).uses,
+    locked: false,
     lit: 0,
     stash: null,
     injury: null,
@@ -148,7 +146,14 @@ export function refusal(state: Skirmish, action: SkirmishAction): string | null 
       const left = you.loaded[you.gun]!;
       if (left < 1) return "Empty. Reload first.";
       if (left < roundsOf(state, how)) return "Not enough rounds left for that.";
-      return shotOdds(state, you, target) ? null : "No line to them from here.";
+      if (flies(target) && !waysAt(gunIn(you), target, you.tile).includes(how))
+        return "There's nothing like that on it to aim at.";
+      if (shotOdds(state, you, target, { how })) return null;
+      if (!behindShield(target, you.tile) || !shotOdds(state, you, target, { how: "leg" }))
+        return "No line to them from here.";
+      return waysOf(gunIn(you)).includes("leg")
+        ? "Their shield stops it. Get round them, or go for the legs."
+        : "Their shield stops it. Get round them.";
     }
     case "takedown": {
       const target = state.fighters[action.targetId];

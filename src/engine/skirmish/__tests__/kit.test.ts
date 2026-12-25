@@ -5,7 +5,8 @@ import {
   act,
   CHARACTERS,
   characterOf,
-  clubFloor,
+  flies,
+  FLOORS,
   groundOf,
   gunOf,
   heardBy,
@@ -28,8 +29,7 @@ import {
 import { reach } from "../reach";
 import { anything } from "./fixtures";
 
-const begin = (who: CharacterId, seed = 7) =>
-  startSkirmish(clubFloor(), "standard", seededRng(seed), who);
+const begin = (who: CharacterId, seed = 7) => startSkirmish("club_bad", seededRng(seed), who);
 const but = (s: Skirmish, id: string, with_: Partial<Fighter>): Skirmish => ({
   ...s,
   fighters: { ...s.fighters, [id]: { ...s.fighters[id]!, ...with_ } },
@@ -44,7 +44,6 @@ const did = <T extends SkirmishEvent["type"]>(events: SkirmishEvent[], type: T) 
 const face = (who: CharacterId, you: Tile = { col: 6, row: 5 }, foe: Tile = { col: 7, row: 5 }) => {
   let s = begin(who);
   s = but(s, "foe_1", { tile: { col: 12, row: 1 } });
-  s = but(s, "foe_4", { tile: { col: 13, row: 2 } });
   return but(but(s, "you", { tile: you }), "foe_2", { tile: foe });
 };
 
@@ -59,7 +58,7 @@ describe("who the player can be", () => {
     }
   });
   it("gets to the same squares as the board everybody else walks on", () => {
-    const { arena } = clubFloor();
+    const { arena } = FLOORS.club();
     const others = [
       { col: 5, row: 4 },
       { col: 9, row: 6 },
@@ -268,7 +267,7 @@ describe("what a fight leaves behind", () => {
     for (let seed = 1; seed <= 60; seed++) {
       const rng = seededRng(seed);
       const who = CHARACTERS[seed % CHARACTERS.length]!;
-      let s = startSkirmish(clubFloor(), "bad_night", rng, who);
+      let s = startSkirmish("club_bad", rng, who);
       let hurt = 0;
       for (let i = 0; i < 60 && !s.outcome; i++) {
         const next = act(s, { kind: "end" }, rng);
@@ -296,7 +295,7 @@ describe("anybody, doing anything", () => {
     for (const setup of SETUPS)
       for (const seed of [1, 2, 3]) {
         const rng = seededRng(seed * 31 + CHARACTERS.indexOf(who));
-        let s = startSkirmish(clubFloor(), setup, rng, who);
+        let s = startSkirmish(setup, rng, who);
         for (let i = 0; i < 120 && !s.outcome; i++) {
           const action = anything(s, rng);
           const { state, events } = act(s, action, rng);
@@ -307,7 +306,8 @@ describe("anybody, doing anything", () => {
           const wrong = [
             new Set(up.map((f) => tileKey(f.tile))).size < up.length && "two on one square",
             up.some((f) => f.hp <= 0) && "somebody standing with nothing left",
-            up.some((f) => blocked.has(tileKey(f.tile))) && "somebody in the furniture",
+            up.some((f) => !flies(f) && blocked.has(tileKey(f.tile))) &&
+              "somebody in the furniture",
             Math.min(state.actions, state.special, state.chrome) < 0 && "more than there was",
           ].filter(Boolean);
           expect(wrong, action.kind).toEqual([]);

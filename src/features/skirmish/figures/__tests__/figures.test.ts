@@ -2,13 +2,14 @@ import { readdirSync, readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { seededRng } from "@/engine";
-import { CHARACTERS, clubFloor, SETUPS, startSkirmish } from "@/engine/skirmish";
+import { CHARACTERS, SETUPS, startSkirmish } from "@/engine/skirmish";
 import { BONES, REST } from "@/features/play/people/bones";
 import { BUILT, FIGURE_PARTS } from "@/features/play/people/figureParts";
 import { PLACE, readMesh } from "@/features/play/people/meshFile";
 import { MADE } from "@/features/play/people/peopleSheet";
 import { wardrobeOf } from "../../skirmishCast";
 import { Body } from "../body";
+import { Flying } from "../flying";
 import * as moves from "../moves";
 
 const DIR = "public/images/people/figures";
@@ -20,7 +21,7 @@ describe("the figures' files", () => {
   it("have somebody to wear them: a fight never asks for one that is not there", () => {
     for (const setup of SETUPS)
       for (const who of CHARACTERS)
-        for (const part of wardrobeOf(startSkirmish(clubFloor(), setup, seededRng(1), who)))
+        for (const part of wardrobeOf(startSkirmish(setup, seededRng(1), who)))
           expect(FIGURE_PARTS).toContain(part);
   });
   it("read back as something that can be drawn and moved", () => {
@@ -73,6 +74,22 @@ function whole(body: Body, doing: string) {
   const head = body.bones.head.o[2];
   if (head < 0.35 || head > 2) throw new Error(`${doing}: a head at ${head} m`);
 }
+
+describe("something flying", () => {
+  it("keeps over the furniture until it is shot down, and then does not", () => {
+    const drone = new Flying({ x: 3, y: 5 }, 0);
+    for (let i = 0; i < 60; i++) {
+      drone.at = { x: 3 + i * 0.1, y: 5 };
+      drone.update(33);
+      expect(drone.mouth().z).toBeGreaterThan(1);
+      expect(drone.mouth().z).toBeLessThan(2.6);
+    }
+    const up = drone.mouth().z;
+    drone.crash(1);
+    drone.update(33);
+    expect(drone.mouth().z).toBeLessThan(Math.min(0.6, up));
+  });
+});
 
 describe("somebody moving", () => {
   it("holds together however they stand and whatever they do", () => {
@@ -131,6 +148,30 @@ describe("somebody moving", () => {
         expect(down, `${kind} ${turn}`).toBe(true);
         expect(Math.abs(frame.y[2])).toBeLessThan(0.05);
         expect(Math.abs(frame.y[0] - frame.y[1]) * Math.SQRT1_2).toBeLessThan(0.81);
+      }
+  });
+  it("gets back up from however they fell, in one piece, with what they were holding", () => {
+    for (const [i, kind] of KINDS.entries())
+      for (let turn = 0; turn < 6; turn++) {
+        const body = new Body({ x: 3, y: 5 }, turn, Object.values(BUILT)[i]!, MANNERS[i]!, kind);
+        const long = (b: Body, a: "thighR" | "armL" | "pelvis", c: "shinR" | "foreL" | "chest") =>
+          Math.hypot(...b.bones[a].o.map((v, k) => v - b.bones[c].o[k]!));
+        body.update(200);
+        body.drop(() => null, [Math.cos(turn) * 5, Math.sin(turn) * 5, 1], [0, 0, 1.3]);
+        body.update(2600);
+        const thigh = long(body, "thighR", "shinR");
+        body.rise(turn + 2, 1200);
+        for (let ms = 0; ms < 1500; ms += 33) {
+          body.update(33);
+          for (const bone of BONES) expect(body.bones[bone].o.every(Number.isFinite)).toBe(true);
+          expect(long(body, "thighR", "shinR"), `${kind} ${turn} ${ms}`).toBeCloseTo(thigh, 1);
+          // A hand is always on what is in it.
+          const { handR, grip } = body.bones;
+          expect(Math.hypot(...handR.o.map((v, k) => v - grip.o[k]!))).toBeLessThan(0.3);
+        }
+        expect(body.rag).toBeNull();
+        whole(body, `${kind} up again`);
+        expect(body.bones.head.o[2]).toBeGreaterThan(0.8);
       }
   });
   it("starts from the shape the figures were cut in", () => {

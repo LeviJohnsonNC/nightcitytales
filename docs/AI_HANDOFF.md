@@ -1,24 +1,23 @@
-# More toys for the test fight, first half · 24 December 2026
+# Six new enemies and three places, in the test fight · 24 December 2026
 
-- claude/quirky-thompson-6irlym from main ebeea52. The owner after the second pass (#548): "love it!",
-  go on to the next phase, gore "all the way", an injury may last, "the running, the death animations,
-  the limbs seem a bit strange too".
-- Built, only at `/test-fight`: [ten characters](skirmish.md), one for each Role, with two guns, a
-  piece of chrome and a Role move each; aiming for the head, arm or leg, bursts, pinning fire; one
-  injury a fight; new running, falls and limbs; limbs that come off; a dirtier room; 25 new sounds.
-  No account, nothing saved, no migration, no paid call.
-- Checked: the suite, types, lint, build; simulated fights for balance; every move by eye in a local
-  browser; desktop and phone; a whole fight by keyboard.
+- claude/quirky-thompson-6irlym from main fca25f4, after the first half (ten characters, #549) merged.
+  The owner: "Start on the enemies now please".
+- Built, only at `/test-fight`: [a sniper, a shield, a heavy, a netrunner, a drone and a medic](skirmish.md),
+  each beaten a different way; an ordinary fight and a harder one in a club, an office tower and a
+  container yard; 9 new sounds. Containers now come in five colors and are lit as one piece, in Life's
+  yard fights too. No account, nothing saved, no migration, no paid call.
+- Checked: the suite, types, lint, build; simulated fights for balance; each new move by eye in a
+  local browser; the pick screen on desktop and phone; a whole fight by keyboard.
 - NOT checked: whether it is fun, how smooth it is on a real graphics card or phone, how the new
   sounds sound.
-- Next: the second half. Six enemies, each beaten a different way (sniper, shield, heavy, netrunner,
-  drone, medic), and three fights (the club, an office tower, a container yard). Then into the game.
-- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/skirmish.md. Build the second half."
+- Next: the owner plays it. Then this fight goes into the game in place of the old one.
+- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/skirmish.md. Put the new fight into Life."
 
-# The test fight, second pass · 24 December 2026
+# The test fight, first three passes · 24 December 2026
 
-- Merged as #548 (the first one was #546): moving figures, blood, blasts that throw furniture, honest
-  cover, a clear target on mouse-over, tooltips, a closer camera.
+- Merged as #546, #548 and #549: moving figures, blood, blasts that throw furniture, honest
+  cover, a clear target on mouse-over, tooltips, a closer camera; then ten characters with their own
+  guns, chrome and Role moves, aimed shots, injuries, and limbs that come off.
 
 # Illustrated Life art refresh · 24 December 2026
 

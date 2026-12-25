@@ -5,6 +5,8 @@
 import { MADE } from "@/features/play/people/peopleSheet";
 import { bonesOf } from "@/features/play/people/bones";
 import { skeleton, type Pose } from "@/features/play/people/skeleton";
+import { SHIELD_AT, stance } from "@/features/skirmish/figures/moves";
+import { poseOf } from "@/features/skirmish/figures/pose";
 import {
   WORLD,
   add,
@@ -1785,7 +1787,7 @@ export const WEAPONS = [
 ] as const;
 export type WeaponKind = (typeof WEAPONS)[number];
 /** What only the moving figures are ever given, so there is no sheet of it. */
-export type HeldKind = WeaponKind | "sniper" | "claws";
+export type HeldKind = WeaponKind | "sniper" | "claws" | "gatling" | "shield";
 
 function grip(pose: Pose): Frame {
   const { elbow, wrist } = skeleton(pose, {}).arms.r;
@@ -1813,6 +1815,20 @@ export function muzzle(kind: WeaponKind, pose: Pose): V {
   return at(grip(pose), [0, reach, 0.045]);
 }
 
+/** Where a shield is, for an arm in this pose: upright in front of them, once that arm is where
+ * they hold it to wait. */
+function carried(pose: Pose): Frame {
+  const spec = { build: 1.2 };
+  const waits = bonesOf(skeleton(poseOf(stance("ready", "shield", "heavyPistol")), spec)).foreL;
+  const now = bonesOf(skeleton(pose, spec)).foreL;
+  const [x, y, z] = SHIELD_AT;
+  const from = sub([x, y, z], waits.o);
+  const turn = (v: V): V => {
+    const [a, b, c] = [dot(v, waits.x), dot(v, waits.y), dot(v, waits.z)];
+    return add(mul(now.x, a), add(mul(now.y, b), mul(now.z, c)));
+  };
+  return { o: add(now.o, turn(from)), x: turn([1, 0, 0]), y: turn([0, 1, 0]), z: turn([0, 0, 1]) };
+}
 /** What is in the right hand, with the hand round it. */
 export function weapon(kind: HeldKind, pose: Pose): Group[] {
   const g = grip(pose);
@@ -1895,6 +1911,90 @@ export function weapon(kind: HeldKind, pose: Pose): Group[] {
           limb(at(g, [-0.02, 0.5, 0.03]), at(g, [-0.026, 0.27, -0.004]), 0.008, 0.007, M.metal),
         ]),
       ];
+    case "gatling": {
+      // Carried low, by a handle at the back and one out to the side of it.
+      const z = -0.075;
+      const barrels = Array.from({ length: 6 }, (_, i) => {
+        const a = (i / 6) * Math.PI * 2;
+        const [x, up] = [Math.cos(a) * 0.043, z + Math.sin(a) * 0.043];
+        return limb(at(g, [x, 0.3, up]), at(g, [x, 0.93, up]), 0.0145, 0.0145, M.metal);
+      });
+      const round = (y0: number, y1: number, r: number, m: number) => tube(y0, y1, z, r, m);
+      return [
+        group(0, barrels),
+        group(0, [round(0.52, 0.56, 0.068, M.dark), round(0.86, 0.905, 0.07, M.dark)]),
+        group(0, [round(0.33, 0.35, 0.074, M.glow)]),
+        group(0.008, [
+          b([0, 0.12, z], [0.075, 0.18, 0.08], M.top, 0.03),
+          b([0, -0.1, z], [0.055, 0.07, 0.06], M.dark, 0.02),
+        ]),
+        group(0, [b([0.078, 0.12, z], [0.006, 0.13, 0.02], M.trim, 0.004)]),
+        group(0, [b([-0.078, 0.12, z], [0.006, 0.13, 0.02], M.trim, 0.004)]),
+        // What it eats, hung off the side it is fed from.
+        group(0.006, [
+          b([0.02, 0.08, z - 0.17], [0.085, 0.125, 0.095], M.extra, 0.02),
+          limb(at(g, [-0.05, 0.1, z - 0.1]), at(g, [-0.05, 0.1, z - 0.02]), 0.04, 0.04, M.dark),
+        ]),
+        group(0, [b([0.02, 0.08, z - 0.12], [0.088, 0.128, 0.012], M.trim, 0.004)]),
+        // The handles.
+        group(0, [
+          limb(at(g, [0, -0.02, 0.0]), at(g, [0, 0.03, 0.0]), 0.02, 0.02, M.dark),
+          b([0, 0.0, -0.02], [0.016, 0.06, 0.014], M.dark, 0.006),
+          b([0, 0.34, -0.006], [0.018, 0.055, 0.016], M.leather, 0.008),
+          limb(at(g, [0, 0.29, -0.004]), at(g, [0, 0.29, z]), 0.013, 0.013, M.metal),
+          limb(at(g, [0, 0.39, -0.004]), at(g, [0, 0.39, z]), 0.013, 0.013, M.metal),
+        ]),
+      ];
+    }
+    case "shield": {
+      // Cut the way it is carried, whichever way the arm happens to be now.
+      const f = carried(pose);
+      const s = (c: V, h: V, m: number, r = 0.01) => box(f, c, h, r, m);
+      const wing = (side: number): Frame => turned(f, at(f, [side * 0.17, 0, 0]), -side * 24, 0);
+      const [high, low] = [0.62, -0.62];
+      return [
+        group(0.012, [
+          s([0, 0, 0], [0.18, 0.017, 0.62], M.top, 0.014),
+          ...[1, -1].map((side) =>
+            box(wing(side), [side * 0.085, 0, 0], [0.1, 0.016, 0.585], 0.014, M.top),
+          ),
+        ]),
+        // Ribs, and a foot to plant it on.
+        group(0, [
+          s([0, 0.022, -0.3], [0.15, 0.012, 0.02], M.metal, 0.006),
+          s([0, 0.022, 0.13], [0.15, 0.012, 0.02], M.metal, 0.006),
+          s([0, 0.02, low + 0.03], [0.17, 0.02, 0.03], M.dark, 0.008),
+          s([0, -0.035, 0], [0.03, 0.02, 0.2], M.dark, 0.01),
+        ]),
+        // A slot to look out of, and light all the way round the edge of it.
+        group(0, [s([0, 0.02, 0.46], [0.125, 0.012, 0.055], M.dark, 0.008)]),
+        group(0, [s([0, 0.031, 0.46], [0.105, 0.006, 0.02], M.glow, 0.004)]),
+        ...[1, -1].map((side) =>
+          group(0, [
+            limb(
+              at(wing(side), [side * 0.186, 0, high - 0.04]),
+              at(wing(side), [side * 0.186, 0, low + 0.04]),
+              0.017,
+              0.017,
+              M.glow,
+            ),
+            limb(
+              at(wing(side), [side * 0.186, 0, high - 0.04]),
+              at(f, [side * 0.16, 0, high]),
+              0.017,
+              0.017,
+              M.glow,
+            ),
+          ]),
+        ),
+        group(0, [limb(at(f, [-0.16, 0, high]), at(f, [0.16, 0, high]), 0.017, 0.017, M.glow)]),
+        // Whoever pays for it.
+        group(0, [
+          limb(at(f, [-0.1, 0.022, -0.16]), at(f, [0, 0.022, -0.05]), 0.02, 0.02, M.trim),
+          limb(at(f, [0, 0.022, -0.05]), at(f, [0.1, 0.022, -0.16]), 0.02, 0.02, M.trim),
+        ]),
+      ];
+    }
     case "claws": {
       // One out of each forearm, over the back of the hand, folded open.
       const { handR, handL } = bonesOf(skeleton(pose, {}));

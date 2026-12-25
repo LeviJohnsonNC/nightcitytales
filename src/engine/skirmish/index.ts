@@ -6,4 +6,6 @@ export * from "./foes";
 export * from "./turn";
 export * from "./kit";
 export * from "./fight";
-export * from "./clubFloor";
+export * from "./floors";
+export * from "./tactics";
+export * from "./who";

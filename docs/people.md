@@ -65,7 +65,7 @@ list names a drawing that is not there.
 in the wardrobe, and `head` on their `PersonLook`. Not built.
 
 The new fight at `/test-fight` cuts moving figures from the same shapes instead of drawing poses, and
-its ten characters wear outfits and heads of their own: [skirmish.md](skirmish.md), "The people move".
+its ten characters and the people sent after them wear outfits and heads of their own: [skirmish.md](skirmish.md), "The people move".
 
 ## Not done
 

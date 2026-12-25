@@ -1,9 +1,10 @@
 /** What happened, in plain sentences: for anybody listening instead of looking, and for the
  * record behind the "What happened" button, which is the only place the dice are spelled out. */
-import type { Fighter, Impact, Plan, Skirmish, SkirmishEvent } from "@/engine/skirmish";
+import type { Breach, Fighter, Impact, Plan, Skirmish, SkirmishEvent } from "@/engine/skirmish";
 import { gunOf } from "@/engine/skirmish";
 import { nameOf } from "./skirmishCast";
 import { INJURY } from "./skirmishGear";
+import { placeOf } from "./skirmishPlaces";
 
 const landed = (i: Impact) =>
   i.damage
@@ -51,9 +52,9 @@ export function wordsFor(events: SkirmishEvent[], after: Skirmish): string[] {
       case "rush":
         return ["You have one more action."];
       case "warning":
-        return ["Somebody is at the service door. More of them are coming."];
+        return [`Somebody is at the ${placeOf(after.setup).door}. More of them are coming.`];
       case "arrive":
-        return [`${who(e.id)} comes through the service door.`];
+        return [`${who(e.id)} comes in by the ${placeOf(after.setup).door}.`];
       case "trouble":
         return [`${who(e.id)} ${TROUBLE[e.what]}.`];
       case "recover":
@@ -91,13 +92,33 @@ export function wordsFor(events: SkirmishEvent[], after: Skirmish): string[] {
       case "dark":
         return ["The light goes out."];
       case "backup":
-        return ["Two officers come in off the street, on your side."];
+        return [`Two officers come in by the ${placeOf(after.setup).street}, on your side.`];
       case "paid":
         return [`${who(e.targetId)} takes the money and leaves.`];
       case "ride":
         return [
           `Your car comes through the wall${e.hit.length ? ` and over ${e.hit.map((h) => `${whom(h.id)} for ${h.damage}`).join(", ")}` : ""}.`,
         ];
+      case "mark":
+        return [`${who(e.id)} has ${whom(e.targetId)} lined up. The shot comes next turn.`];
+      case "unmark":
+        return [`${who(e.id)} loses the shot.`];
+      case "shove":
+        return [`${did(e.id, "are", "is")} thrown back.`];
+      case "cool":
+        return [`${who(e.id)} lets the gun cool.`];
+      case "breach":
+        return [
+          e.how === "eject"
+            ? `${who(e.id)} empties ${e.targetId === "you" ? "your" : `${whom(e.targetId)}'s`} gun onto the floor.`
+            : e.how === "lock"
+              ? `${who(e.id)} locks your chrome for a turn.`
+              : `${who(e.id)} burns ${whom(e.targetId)} from the inside for ${e.damage}.`,
+        ];
+      case "raise":
+        return [`${who(e.id)} gets ${whom(e.targetId)} back up, with ${e.hp} HP.`];
+      case "mend":
+        return [`${who(e.id)} puts ${e.healed} HP back in ${whom(e.targetId)}.`];
       case "over":
         return [e.won ? "It is over. You are still standing." : "It is over."];
       default:
@@ -133,6 +154,17 @@ const THING: Record<string, string> = {
   shelf: "shelf",
   cabinet: "cabinet",
   vending: "vending machine",
+  tv: "wall screen",
+  seat: "sofa",
+  desk: "desk",
+  "desk-reverse": "desk",
+  reception: "front desk",
+  planter: "planter",
+  "container-a": "container",
+  "container-b": "container",
+  "container-c": "container",
+  cargo: "stack of crates",
+  drums: "row of oil drums",
 };
 export const thingAt = (state: Skirmish, coverId: string | null) => {
   const art = state.arena.environment?.props.find((p) => p.coverId === coverId)?.art;
@@ -141,7 +173,14 @@ export const thingAt = (state: Skirmish, coverId: string | null) => {
 
 /** What somebody is about to do, in as few words as it takes. */
 export function intentOf(plan: Plan, state: Skirmish): string {
-  if (plan.targetId === "you" || ["reel", "fetch", "wait"].includes(plan.kind))
+  const them = () => nameOf(state.fighters[plan.targetId]!);
+  if (plan.kind === "raise") return `Gets ${them()} up`;
+  if (plan.kind === "mend") return `Patches ${them()} up`;
+  if (plan.kind === "mark" && plan.targetId !== "you") return `Lines ${them()} up`;
+  if (plan.kind === "breach" && plan.how) return BREACH[plan.how];
+  if (plan.kind === "chew" && plan.breaks && plan.targetId === "you")
+    return "Shoots your cover away";
+  if (plan.targetId === "you" || ["reel", "fetch", "wait", "cool"].includes(plan.kind))
     return INTENT[plan.kind];
   return `${plan.kind === "shoot" ? "Shoots" : "After"} ${nameOf(state.fighters[plan.targetId]!)}`;
 }
@@ -151,6 +190,7 @@ export const inWords = (name: string) => (name === name.toUpperCase() ? name : n
 export const ailing = (f: Fighter): string[] =>
   [
     f.turned && "Yours",
+    f.spent && "Too hot",
     f.trouble === "jammed" && "Jammed",
     f.trouble === "dropped" && "No gun",
     f.dazed === "blind" && "Blind",
@@ -168,4 +208,17 @@ const INTENT: Record<Plan["kind"], string> = {
   reel: "Loses this turn",
   fetch: "Sees to their gun",
   wait: "Waits",
+  mark: "Lines you up",
+  snipe: "Takes the shot",
+  bash: "Shield, in your face",
+  chew: "Opens up on you",
+  cool: "Gun too hot",
+  breach: "Into your chrome",
+  raise: "Gets them up",
+  mend: "Patches them up",
+};
+const BREACH: Record<Breach, string> = {
+  eject: "Empties your gun",
+  burn: "Burns you",
+  lock: "Locks your chrome",
 };

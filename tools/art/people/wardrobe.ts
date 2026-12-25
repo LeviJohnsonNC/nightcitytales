@@ -254,6 +254,46 @@ export const OUTFITS = {
     woman: { legs: "slim" },
   },
 } as const satisfies Record<string, Pair<Outfit>>;
+/** Worn only by people who move (`bakeMesh.ts`), so there are no drawn sheets of these. */
+const FIGHTING = {
+  /** Behind a shield, and wide enough to need one. */
+  breacher: {
+    both: {
+      top: "plate",
+      legs: "cargo",
+      build: 1.2,
+      extras: ["pauldrons", "kneepads", "gloves", "piping", "spine", "collar"],
+    },
+  },
+  /** Carries a gun that was meant for a truck. */
+  hauler: {
+    both: {
+      top: "plate",
+      legs: "cargo",
+      build: 1.38,
+      belly: 0.02,
+      extras: [
+        "pauldrons",
+        "kneepads",
+        "chromeArms",
+        "cables",
+        "backpack",
+        "harness",
+        "stripes",
+        "beltbuckle",
+      ],
+    },
+  },
+  /** Takes out whatever needs taking out, on whatever there is to lie down on. */
+  sawbones: {
+    both: {
+      top: "scrubs",
+      sleeve: "short",
+      legs: "cargo",
+      extras: ["apron", "gloves", "medbag", "neckport", "spine", "wristscreen", "harness"],
+    },
+  },
+} as const satisfies Record<string, Pair<Outfit>>;
 
 export const HEADS = {
   bald: { both: { hair: "bald", chrome: "temple" }, man: { beard: "stubble" } },
@@ -325,12 +365,22 @@ export const HEADS = {
   },
   visor: { both: { hair: "swept", hat: "visor" }, woman: { hair: "bob" } },
 } as const satisfies Record<string, Pair<Head>>;
+const FIGHTING_HEADS = {
+  /** Nothing of a face to see at all. */
+  welder: { both: { hair: "bald", hat: "hardhat", face: "respirator", chrome: "eyes" } },
+} as const satisfies Record<string, Pair<Head>>;
+/** Everything there is a shape of, drawn or moving. */
+const [WORN, TOPPED] = [
+  { ...OUTFITS, ...FIGHTING },
+  { ...HEADS, ...FIGHTING_HEADS },
+];
+export type OutfitName = keyof typeof WORN;
+export type HeadName = keyof typeof TOPPED;
 
 const one = <T>(pair: Pair<T>, woman: boolean): T => ({
   ...pair.both,
   ...(woman ? pair.woman : pair.man),
   woman,
 });
-export const outfit = (id: keyof typeof OUTFITS, woman: boolean): Outfit =>
-  one<Outfit>(OUTFITS[id], woman);
-export const headOf = (id: keyof typeof HEADS, woman: boolean): Head => one<Head>(HEADS[id], woman);
+export const outfit = (id: OutfitName, woman: boolean): Outfit => one<Outfit>(WORN[id], woman);
+export const headOf = (id: HeadName, woman: boolean): Head => one<Head>(TOPPED[id], woman);

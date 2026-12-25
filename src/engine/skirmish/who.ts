@@ -1,0 +1,43 @@
+/** Who is still up, who is against whom, and how far any of them can get. */
+import type { ReachField, Tile } from "../grid";
+import { groundOf } from "./ground";
+import { reach } from "./reach";
+import { specOf } from "./rules";
+import type { Fighter, Skirmish } from "./types";
+
+export const youIn = (state: Pick<Skirmish, "fighters">): Fighter => state.fighters["you"]!;
+export const standing = (state: Skirmish, side: Fighter["side"]) =>
+  state.order.map((id) => state.fighters[id]!).filter((f) => f.side === side && !f.down);
+/** What they are, for anything that is true of all of their kind. */
+export const kindOfFoe = (f: Fighter) => (f.role === "you" ? null : specOf(f.role));
+/** Up in the air, over everything but the walls and the tallest of what is standing about. */
+export const flies = (f: Fighter) => !!kindOfFoe(f)?.machine;
+
+/** Every square somebody can get to for so many actions, and the way there. */
+export function reachOf(state: Skirmish, who: Fighter, actions: number): ReachField {
+  return reach(
+    groundOf(state.arena, state.cover),
+    who.tile,
+    who.move * actions,
+    state.order
+      .map((id) => state.fighters[id]!)
+      .filter((f) => f.id !== who.id && !f.down)
+      .map((f) => f.tile),
+    flies(who),
+  );
+}
+/** How far everywhere is from somebody, people aside. */
+export const walkTo = (state: Skirmish, tile: Tile, over = false): ReachField =>
+  reach(groundOf(state.arena, state.cover), tile, 99, [], over);
+
+/** Whoever somebody would shoot at. Not their own side, unless somebody else has their
+ * hands. */
+export const rivals = (state: Skirmish, who: Fighter) =>
+  who.turned
+    ? standing(state, who.side).filter((f) => f.id !== who.id)
+    : standing(state, who.side === "you" ? "them" : "you");
+/** They came for the player. Anybody else is in the way. */
+export const rank = (f: Fighter) => (f.role === "you" ? 0 : f.role === "turret" ? 2 : 1);
+/** Whoever they go after when there is nobody to shoot. */
+export const prey = (state: Skirmish, who: Fighter, closest: Fighter) =>
+  who.side === "them" && !who.turned ? youIn(state) : closest;

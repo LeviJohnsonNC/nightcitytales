@@ -1,13 +1,21 @@
 /** What floats over people's heads: how they are, and what they are about to do. */
 import { useEffect, useLayoutEffect, useRef } from "react";
 import {
+  BriefcaseMedical,
+  Cpu,
   Crosshair,
+  Drill,
   Footprints,
+  HeartPulse,
   Hourglass,
+  LocateFixed,
   Pin,
   Redo2,
+  ScanEye,
+  Shield,
   Sparkle,
   Swords,
+  ThermometerSnowflake,
   Wrench,
 } from "lucide-react";
 import type { Plan } from "@/engine/skirmish";
@@ -25,7 +33,17 @@ export const INTENT_ICON = {
   reel: Sparkle,
   fetch: Wrench,
   wait: Hourglass,
+  mark: ScanEye,
+  snipe: LocateFixed,
+  bash: Shield,
+  chew: Drill,
+  cool: ThermometerSnowflake,
+  breach: Cpu,
+  raise: HeartPulse,
+  mend: BriefcaseMedical,
 } satisfies Record<Plan["kind"], unknown>;
+/** What nobody would guess from a picture of it. */
+const SAID: ReadonlySet<Plan["kind"]> = new Set(["mark", "cool", "breach", "raise", "mend"]);
 
 export function Plates({ game }: { game: Controller }) {
   const { director, told, look, targets, at, busy, aimAt, shoot, using, go, point } = game;
@@ -107,11 +125,12 @@ export function Plates({ game }: { game: Controller }) {
                 className="sk-intent"
                 data-open={open || undefined}
                 data-off={plan.kind === "reel" || plan.targetId !== "you" || undefined}
+                data-worst={plan.kind === "snipe" || undefined}
               >
                 <Icon aria-hidden />
                 {plan.odds
                   ? `${plan.odds.tenths * 10}%`
-                  : at.person === id
+                  : at.person === id || SAID.has(plan.kind)
                     ? intentOf(plan, told)
                     : null}
               </span>

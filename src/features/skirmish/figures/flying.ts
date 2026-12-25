@@ -1,0 +1,94 @@
+/** A gun that flies. It leans the way it is going, never quite holds still, and there is only
+ * one way for it to stop. */
+import type { Point } from "@/engine";
+import { Body, turnBy, wrap } from "./body";
+import { droneBones, FANS, STILL } from "./thing";
+
+/** How far off the floor it keeps. */
+export const HOVER = 1.62;
+const LEANS = 0.42;
+const held = (n: number) => Math.max(-LEANS, Math.min(LEANS, n));
+
+export class Flying extends Body {
+  override readonly rest = STILL.hunter;
+  private spin = Math.random() * 6;
+  private tip: [number, number] = [0, 0];
+  private back = 0;
+  private shake = 0;
+  private was: Point;
+  private time = Math.random() * 4000;
+  /** How much of the way down it is, once it has been shot out of the air. */
+  private falling = 0;
+  high = HOVER;
+
+  constructor(at: Point, heading: number) {
+    super(at, heading, { woman: false, build: 1 }, "heavy", null);
+    this.was = { ...at };
+    this.brisk = 7;
+    this.bones = droneBones(0, this.high, [0, 0], FANS);
+  }
+  override play() {}
+  override kick() {}
+  override drop() {}
+  override put(at: Point, heading = this.heading) {
+    this.at = { ...at };
+    this.was = { ...at };
+    this.heading = this.face = heading;
+  }
+  override settle() {
+    this.heading = this.face;
+    this.bones = droneBones(this.spin, this.high, [0, 0], FANS);
+  }
+  override jolt(_way: Point, hard: number) {
+    this.shake = Math.min(1.4, this.shake + hard * 0.9);
+  }
+  override recoil() {
+    this.back = 0.07;
+  }
+  /** Out of the air, from `from` 0 to 1: over on its side, and round and round. */
+  crash(t: number) {
+    this.falling = t;
+  }
+  /** The end of its gun. */
+  mouth(): Point & { z: number } {
+    return this.spot("grip", [0, 0.64, -0.155]);
+  }
+  override update(ms: number) {
+    if (ms <= 0) return;
+    const dt = ms / 1000;
+    this.time += ms;
+    const f = this.falling;
+    if (!f)
+      this.heading = wrap(
+        this.heading + wrap(this.face - this.heading) * (1 - Math.exp(-dt * this.brisk)),
+      );
+    else if (f < 1) this.heading = wrap(this.heading + dt * (5 + 11 * f));
+    const speed = { x: (this.at.x - this.was.x) / dt, y: (this.at.y - this.was.y) / dt };
+    this.was = { ...this.at };
+    const [ax, ay] = turnBy(this.heading)([0, 1, 0]);
+    const [rx, ry] = turnBy(this.heading)([1, 0, 0]);
+    const by = 1 - Math.exp(-dt * 6.5);
+    const want = [
+      held((speed.x * ax + speed.y * ay) * 0.075),
+      held((speed.x * rx + speed.y * ry) * 0.085),
+    ];
+    this.shake *= Math.exp(-dt * 4.2);
+    this.back *= Math.exp(-dt * 17);
+    for (const i of [0, 1] as const) this.tip[i] += (want[i]! - this.tip[i]) * by;
+    const t = this.time / 1000;
+    const loose = this.shake * (1 - f);
+    const tip: [number, number] = [
+      this.tip[0] * (1 - f) +
+        0.34 * f +
+        Math.sin(t * 1.7) * 0.022 +
+        Math.sin(t * 31) * loose * 0.24,
+      this.tip[1] * (1 - f) +
+        0.52 * f +
+        Math.sin(t * 1.3 + 1) * 0.026 +
+        Math.cos(t * 27) * loose * 0.3,
+    ];
+    this.high = (HOVER + Math.sin(t * 2.1) * 0.035 - loose * 0.2) * (1 - f * f) + 0.27 * f * f;
+    if (f < 1) this.spin += dt * 46 * (1 - f * 0.6);
+    this.bones = droneBones(this.spin, this.high, tip, FANS, this.back);
+  }
+}

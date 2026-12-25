@@ -3,8 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 import { seededRng } from "@/engine";
 import {
   act,
-  clubFloor,
   refusal,
+  SETUPS,
   SKIRMISH,
   shotOdds,
   standing,
@@ -44,7 +44,7 @@ describe("the director", () => {
   /** Runs a stage as a browser would, without waiting for one. */
   function run(setup: SetupId, seed: number) {
     const rng = seededRng(seed);
-    let s: Skirmish = startSkirmish(clubFloor(), setup, rng);
+    let s: Skirmish = startSkirmish(setup, rng);
     const director = new Director(
       s,
       () => null,
@@ -94,29 +94,45 @@ describe("the director", () => {
       },
     };
   }
-  it("finishes every beat, and leaves the picture agreeing with the fight", async () => {
-    for (const setup of ["standard", "bad_night"] as const)
+  it.each(SETUPS)(
+    "finishes every beat of %s, and leaves the picture agreeing",
+    async (setup) => {
       for (const seed of [2, 3, 5]) {
         const fight = run(setup, seed);
         for (let i = 0; i < 60 && !fight.state.outcome; i++) {
           await fight.next();
           const { told } = fight.director;
           const facts = (x: Skirmish) =>
-            Object.values(x.fighters).map((f) => [f.id, f.hp, f.down, f.tile, f.loaded]);
+            Object.values(x.fighters).map((f) => [
+              f.id,
+              f.hp,
+              f.down,
+              f.tile,
+              f.loaded,
+              f.marks,
+              f.spent,
+              f.facing,
+              f.staggered,
+            ]);
           expect(facts(told)).toEqual(facts(fight.state));
           expect(told.cover).toEqual(fight.state.cover);
           expect(told.actions).toBe(fight.state.actions);
+          expect(told.locked).toBe(fight.state.locked);
         }
         expect(fight.state.outcome).not.toBeNull();
         expect(fight.spots.every(Number.isFinite)).toBe(true);
       }
-  }, 20_000);
+    },
+    20_000,
+  );
   it("takes about as long over a shot as a held breath, and over their turn as a few", async () => {
-    const fight = run("standard", 4);
+    const fight = run("club", 4);
     for (let i = 0; i < 30 && !fight.state.outcome; i++) {
       const { ms, events } = await fight.next();
       const theirs = events.some((e) => e.type === "turn");
-      if (!theirs && events[0]?.type === "shot") expect(ms).toBeLessThan(3500);
+      // The last one of all is looked at for longer.
+      const last = events.some((e) => e.type === "over");
+      if (!theirs && !last && events[0]?.type === "shot") expect(ms).toBeLessThan(3500);
       expect(ms).toBeLessThan(18_000);
     }
   });
@@ -124,7 +140,7 @@ describe("the director", () => {
 
 describe("pointing at somebody", () => {
   const at = (you: Tile, foe: Tile) => {
-    const s = startSkirmish(clubFloor(), "standard", seededRng(3));
+    const s = startSkirmish("club", seededRng(3));
     const [who] = standing(s, "them");
     s.fighters["you"] = { ...youIn(s), tile: you };
     s.fighters[who!.id] = { ...who!, tile: foe };
@@ -154,7 +170,7 @@ describe("pointing at somebody", () => {
 describe("the words", () => {
   it("say what happened to everybody, by name", () => {
     const rng = seededRng(9);
-    let s = startSkirmish(clubFloor(), "standard", rng);
+    let s = startSkirmish("club", rng);
     const said: string[] = [];
     for (let i = 0; i < 40 && !s.outcome; i++) {
       const foe = standing(s, "them")[0]!;
@@ -165,6 +181,6 @@ describe("the words", () => {
     }
     const all = said.join("\n");
     expect(all).not.toMatch(/undefined|NaN|foe_|late_/);
-    expect(all).toContain(nameOf({ id: "foe_1", role: "rusher" }));
+    expect(all).toContain(nameOf({ id: "foe_1", role: "rusher", as: "saint" }));
   });
 });

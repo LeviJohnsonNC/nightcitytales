@@ -1,4 +1,4 @@
-/** The test fight: one club, whoever has come for the player, and nothing saved.
+/** The test fight: a place, whoever has come for the player, and nothing saved.
  *
  * The room is the whole screen. What is over it is only what the next decision needs: a bar
  * along the bottom, a plate over each head, and a card about whoever is being aimed at. */
@@ -10,7 +10,7 @@ import {
   CHARACTERS,
   gunIn,
   setupOf,
-  waysOf,
+  SETUPS,
   youIn,
   type CharacterId,
   type SetupId,
@@ -22,6 +22,7 @@ import { SkirmishHud, TargetCard } from "./SkirmishHud";
 import { Mark } from "./SkirmishMark";
 import { DieChip, Plates } from "./SkirmishPlates";
 import { Brief, Report } from "./SkirmishMemo";
+import { placeOf } from "./skirmishPlaces";
 import { SkirmishSound } from "./sound/skirmishSound";
 import { useSkirmish, type Controller } from "./useSkirmish";
 import "./skirmish.css";
@@ -40,7 +41,7 @@ const keep = (key: string, value: string) => {
     /* Private storage is optional. */
   }
 };
-/** A fight can be asked for again exactly: `/test-fight?seed=12&who=tech`. */
+/** A fight can be asked for again exactly: `/test-fight?seed=12&who=tech&fight=tower`. */
 const asked = () => {
   const seed = Number(new URLSearchParams(location.search).get("seed") ?? "");
   return Number.isInteger(seed) && seed > 0 ? seed : null;
@@ -49,11 +50,15 @@ const somebody = (): CharacterId => {
   const id = new URLSearchParams(location.search).get("who") ?? remembered("skirmish-who");
   return CHARACTERS.find((c) => c === id) ?? "solo";
 };
+const somewhere = (): SetupId => {
+  const id = new URLSearchParams(location.search).get("fight") ?? remembered("skirmish-fight");
+  return SETUPS.find((s) => s === id) ?? "club";
+};
 const fresh = () => asked() ?? 1 + Math.floor(Math.random() * 1e6);
 
 export function SkirmishScreen() {
   const [game, setGame] = useState<{ setup: SetupId; seed: number; key: number }>(() => ({
-    setup: "standard",
+    setup: somewhere(),
     seed: fresh(),
     key: 0,
   }));
@@ -68,8 +73,11 @@ export function SkirmishScreen() {
     return () => releaseMusic();
   }, [muted]);
   useEffect(() => () => sound.dispose(), [sound]);
+  /** The same person, somewhere else: the room behind the paperwork is the one picked. */
+  const place = (setup: SetupId) => setGame((was) => ({ setup, seed: fresh(), key: was.key + 1 }));
   const begin = (setup: SetupId) => {
     sound.unlock();
+    keep("skirmish-fight", setup);
     setGame((was) =>
       was.setup === setup && !started ? was : { setup, seed: fresh(), key: was.key + 1 },
     );
@@ -96,6 +104,8 @@ export function SkirmishScreen() {
       {!started && (
         <Brief
           who={who}
+          setup={game.setup}
+          onPlace={place}
           onWho={(id) => {
             setWho(id);
             keep("skirmish-who", id);
@@ -192,7 +202,7 @@ function Fight({
       </Board>
       {!ready && !failed && (
         <p className="sk-loading" role="status">
-          Totentanz, a little after two
+          {placeOf(setup).when}
         </p>
       )}
       {failed && (
@@ -307,7 +317,8 @@ function Board({
   live: boolean;
   children: React.ReactNode;
 }) {
-  const { director, busy, at, look, act, point, aimAt, setMode, state, refuse, using, go } = game;
+  const { director, busy, at, look, act, point, aimAt, setMode, state, refuse, using, go, shoot } =
+    game;
   const placing = at.mode === "throw" || using?.needs === "square";
   const board = useRef<HTMLDivElement>(null);
   const press = useRef<{ id: number; from: Point; last: Point; moved: boolean } | null>(null);
@@ -343,8 +354,7 @@ function Board({
     if (person) {
       const end = { kind: "takedown", targetId: person } as const;
       if (!touch && !refuse(end)) return void act(end);
-      if (at.mode === "aim" && at.person === person)
-        return void act({ kind: "shoot", targetId: person, how: at.way });
+      if (at.mode === "aim" && at.person === person) return shoot(person);
       return aimAt(person);
     }
     if (at.mode === "aim") return setMode("move");
