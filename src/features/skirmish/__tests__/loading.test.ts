@@ -75,9 +75,11 @@ describe("the card for a shot", () => {
   it("says what some of them do besides", () => {
     expect(at("air_pistol").shot).toMatchObject({ besides: "Eats armor", damage: [0, 0] });
     expect(at("shrieker").shot.besides).toBe("Deafens");
-    expect(at("microwaver", { guns: ["smg"] }).shot.besides).toBe("Jams it");
+    expect(at("microwaver", { guns: ["smg"], gun: 0 }).shot.besides).toBe("Jams it");
     expect(at("microwaver", { role: "chromer" }).shot.besides).toBe("Stops it");
-    expect(at("microwaver", { guns: [] }).shot).toMatchObject({ besides: null, why: null });
+    const bare = at("microwaver", { guns: [] });
+    expect(bare.shot.besides).toBeNull();
+    expect(refusal(bare.s, { kind: "shoot", targetId: bare.shot.foe.id })).toBeNull();
     expect(at("assault_rifle").shot.besides).toBeNull();
   });
   it("says who else would have some of it", () => {

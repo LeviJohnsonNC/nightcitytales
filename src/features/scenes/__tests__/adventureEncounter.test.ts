@@ -110,13 +110,20 @@ describe("which board it is fought on", () => {
   const campaign = (missionId: string) => ({
     campaign: { current_mission_id: missionId },
     cyberware: [{ item_id: "sandevistan" }],
-    flags: [{ flag: "lasting_injury", value: { part: "arm", day: 2 } }],
+    flags: [
+      { flag: "lasting_injury", value: { part: "arm", day: 2 } },
+      { flag: "gun_loads", value: { gun: "ap" } },
+    ],
   });
   const begun = () => io.begin.mock.calls[0]![0].skirmish;
-  it("fights an ordinary one the new way, with the player's chrome and what is wrong with them", async () => {
+  it("fights an ordinary one the new way, with the player's chrome, what is wrong with them and what is in their guns", async () => {
     io.campaign.mockResolvedValue(campaign("job-00000001"));
     await beginAdventureEncounter({ ...input, missionId: "job-00000001" });
-    expect(begun()).toEqual({ cyberware: [{ item_id: "sandevistan" }], injury: "arm" });
+    expect(begun()).toEqual({
+      cyberware: [{ item_id: "sandevistan" }],
+      injury: "arm",
+      loads: { gun: "ap" },
+    });
   });
   it("draws a rooftop, and fights on it the same way", async () => {
     io.campaign.mockResolvedValue(campaign("job-00000001"));
