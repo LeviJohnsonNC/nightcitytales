@@ -59,7 +59,7 @@ export function Things({ game }: { game: Controller }) {
               type="button"
               className="sk-tag"
               data-thing={r.id}
-              onClick={() => game.useThing(r.id)}
+              onClick={() => game.workIt(r.id)}
               aria-label={`${capital(thingName(state, r.id))}. ${RIG[r.how].verb}. ${whoIsIn(state, r)}.`}
             >
               <Icon aria-hidden />

@@ -17,6 +17,7 @@ import {
   describePosition,
   districtProfile,
   fightAftermath,
+  whatTheRoomDid,
   FIGHT_SOURS,
   GRUDGES_MOST,
   getPlace,
@@ -188,6 +189,8 @@ export function fightReport(input: {
   wokeAt: string;
   /** Whether it was fought in the open. */
   outside?: boolean;
+  /** What went up, caught fire or was pushed over. */
+  room?: string[];
   /** Who has been called, if anybody has. */
   police?: string;
   /** What it did to the player that a night’s sleep will not put right. */
@@ -216,6 +219,7 @@ export function fightReport(input: {
       `Still ${outside ? "back" : "in"} there: ${counted(standing)}.`,
     hurt.length && `Of those, ${counted(hurt)} had no part in it.`,
     broken.length && `Wrecked: ${listed(broken.slice(0, 5))}.`,
+    ...(input.room ?? []),
     police,
     loss?.line,
     loss && loss.cash > 0 && `It cost them ${loss.cash}eb.`,
@@ -295,10 +299,11 @@ async function settle(
   const wokeAt = to ?? fight.at;
   const hp = loss ? Math.max(1, vitals.hp_current) : vitals.hp_current;
   const from = bundle.events.map((e) => e.type).lastIndexOf("encounter_started");
+  const events = bundle.events.slice(Math.max(0, from));
   const after = fightAftermath({
     fight: fight.fight,
     result,
-    events: bundle.events.slice(Math.max(0, from)),
+    events,
     playerName: recap.actors.find((a) => a.isPlayer)?.name ?? "",
     at: fight.at,
     room: fight.room?.name,
@@ -314,8 +319,9 @@ async function settle(
       loss,
       wokeAt: describePosition(wokeAt),
       outside,
+      room: whatTheRoomDid(events),
       police: after.police,
-      injury: hurtIn(bundle.events.slice(Math.max(0, from))) ? bundle.injury : null,
+      injury: hurtIn(events) ? bundle.injury : null,
     }),
     ...(onJob ? [onJob] : []),
   ].join(" ");

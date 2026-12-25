@@ -300,7 +300,7 @@ export function useSkirmish(
     [using, at, act_, say],
   );
   /** Get ready to do something with a thing, or do it if they are. */
-  const useThing = useCallback(
+  const workIt = useCallback(
     (id: string) => {
       const rigs = rigsAt(current.current, id);
       if (at.mode === "thing" && at.thing === id) {
@@ -359,7 +359,7 @@ export function useSkirmish(
     gear,
     using,
     things,
-    useThing,
+    workIt,
     nextThing,
     setRig: (rig: RigWay) => point({ rig }),
     act: act_,

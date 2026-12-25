@@ -289,7 +289,7 @@ function Board({
   children: React.ReactNode;
 }) {
   const { director, busy, at, look, act, point, engage, setMode, state, refuse } = game;
-  const { using, go, shoot, useThing } = game;
+  const { using, go, shoot, workIt } = game;
   const placing = at.mode === "throw" || using?.needs === "square";
   const board = useRef<HTMLDivElement>(null);
   const press = useRef<{ id: number; from: Point; last: Point; moved: boolean } | null>(null);
@@ -338,7 +338,7 @@ function Board({
       return engage(person);
     }
     const thing = thingAt(p, e);
-    if (thing) return useThing(thing);
+    if (thing) return workIt(thing);
     if (at.mode === "aim" || at.mode === "thing") return setMode("move");
     const tile = director.tileAt(p);
     if (!tile) return;
@@ -454,7 +454,7 @@ function useKeys(game: Controller, live: boolean) {
     const down = (e: KeyboardEvent) => {
       const { busy, at, state, act, aimAt, nextTarget, setMode, point, director, look } =
         latest.current;
-      const { using, pick, go, nextWay, shoot, nextThing, useThing } = latest.current;
+      const { using, pick, go, nextWay, shoot, nextThing, workIt } = latest.current;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (busy) {
         if (e.key === " ") {
@@ -514,7 +514,7 @@ function useKeys(game: Controller, live: boolean) {
         enter: () => {
           if (using) go();
           else if (at.mode === "aim" && at.person) shoot(at.person);
-          else if (at.thing) useThing(at.thing);
+          else if (at.thing) workIt(at.thing);
           else if (at.mode === "throw" && at.tile) void act({ kind: "throw", at: at.tile });
           else if (look?.going) void act({ kind: "move", to: look.going.tile });
         },

@@ -1,6 +1,14 @@
 /** What a turn of one of the new fights leaves in the campaign's ledger: the same rows an old
  * one leaves, so the city, a job's settling and an obituary read either the same way. */
-import { attackEventData, coverAttackerData, deathSaveEventData, LEDGER_EVENTS } from "@/engine";
+import {
+  attackEventData,
+  coverAttackerData,
+  deathSaveEventData,
+  LEDGER_EVENTS,
+  readThingWent,
+  thingWentData,
+  type ThingWent,
+} from "@/engine";
 import { bladeOf, gunOf, type Skirmish, type SkirmishEvent } from "@/engine/skirmish";
 import { MORALE_EVENT } from "@/features/campaign/combatLog";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
@@ -25,6 +33,8 @@ type Blow = {
   soaked?: number;
   hp: number;
 };
+
+const TOLD = { "set burning": "is burning", "blew up": "blows up", "caught fire": "is on fire" };
 
 export function ledgerOf(input: {
   campaignId: string;
@@ -120,6 +130,22 @@ export function ledgerOf(input: {
     const itself = `The ${weapon.toLowerCase()}`;
     for (const h of hurt)
       blow({ by, to: h.id, itself, weapon, close, hit: true, damage: h.damage, hp: h.hp }, i);
+  };
+  const went = (by: string, cover: string, how: ThingWent) => {
+    const label = cover ? thingName(now, cover) : "floor";
+    push(
+      LEDGER_EVENTS.coverDamage,
+      how === "pushed over"
+        ? `${called(by)} pushes the ${label} over.`
+        : `The ${label} ${TOLD[how]}.`,
+      thingWentData({
+        attacker: called(by),
+        playerAttack: by === "you",
+        cover,
+        label,
+        went: how,
+      }),
+    );
   };
   const gunName = (id: string, fallback: string) => (id === "you" && gun ? gun.name : fallback);
 
@@ -276,11 +302,19 @@ export function ledgerOf(input: {
           destroyed: !!e.broken?.destroyed,
         });
       }
+      case "fuse":
+        return went(e.by, e.coverId, "set burning");
+      case "blaze":
+        // Where it started is what matters, and not every square of it.
+        if (rows.some((r) => readThingWent(r.data)?.went === "caught fire")) return;
+        return went(e.by, "", "caught fire");
       case "boom":
+        went(e.by, e.coverId, "blew up");
         return caught(e.by, e.hurt, `Exploding ${thingName(now, e.coverId)}`, i);
       case "spark":
         return caught(e.by, e.hurt, `Live ${thingName(now, e.coverId)}`, i);
       case "topple":
+        went(e.id, e.coverId, "pushed over");
         return caught(e.id, e.hurt, `Falling ${thingName(now, e.coverId)}`, i, true);
       case "burn":
         return caught(e.by, [e], "Fire", i, true);

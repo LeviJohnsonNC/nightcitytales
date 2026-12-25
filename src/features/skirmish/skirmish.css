@@ -340,6 +340,11 @@ button.sk-tag::after {
   }
 }
 
+/* Once it is pressed the board and its card say the rest, and this would be on top of them. */
+.sk-tipped:has([aria-pressed="true"]) .sk-tip {
+  visibility: hidden;
+}
+
 /* Words over heads */
 .sk-over,
 .sk-plates {

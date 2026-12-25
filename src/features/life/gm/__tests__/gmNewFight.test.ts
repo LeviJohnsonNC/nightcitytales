@@ -338,7 +338,40 @@ describe("one of the new fights", () => {
     expect(attacks().some((a) => a!.attacker === mine && a!.target === mine)).toBe(false);
     expect(since("cover_damaged").map((e) => e.data)).toMatchObject([
       { player_attack: true, cover: coverId, destroyed: false },
+      { player_attack: true, cover: coverId, went: "blew up" },
+      { player_attack: false, cover: coverId, went: "pushed over" },
     ]);
+  });
+
+  it("tells the GM what went up, what burned and what came down", async () => {
+    const fight = await begin();
+    const them = Object.values(fight.state.fighters).filter((f) => f.side === "them");
+    const [car, shelf] = fight.state.arena.cover!.map((c) => c.id);
+    const at = them[0]!.tile;
+    const boom = { type: "boom", from: [at], kind: "blows", radius: 4.2, by: "you", cover: [] };
+    const over = { type: "topple", id: "you", pieces: [shelf], dir: at, tiles: [at], hurt: [] };
+    await put(
+      fight,
+      (s) => {
+        for (const f of them) Object.assign(s.fighters[f.id]!, { down: true, gone: true });
+        s.outcome = "won";
+      },
+      [
+        { ...boom, coverId: car, hurt: [] },
+        { type: "blaze", tiles: [at], from: at, by: "you" },
+        { type: "blaze", tiles: [at], from: at, by: "you" },
+        { ...over, coverId: shelf },
+      ] as unknown as SkirmishEvent[],
+    );
+    expect(since("cover_damaged")).toHaveLength(3);
+    turns = [said({ scene: "Smoke." })];
+    await settleLifeFight(CAMPAIGN_ID);
+    const told = String(packets.at(-1)!["happened"]);
+    expect(told).toMatch(/The [a-z ]+ blew up\./);
+    expect(told).toContain("Part of the place was on fire. It has burned out.");
+    expect(told).toMatch(/The [a-z ]+ was pushed over\./);
+    // Nobody was shot at, and all the same somebody heard it.
+    expect(told).toMatch(/called it in|on their way|coming|pulling up/);
   });
 
   it("carries on with one saved before anything could burn", async () => {

@@ -33,6 +33,7 @@ import {
   readJobMoved,
   readDeathSaveEventData,
   readSkillCheckEventData,
+  readThingWent,
   type HitLocation,
   type AttackEventData,
   type DeathSaveEventData,
@@ -173,6 +174,10 @@ export function readMechanicalCost(input: SettlementReadInput): JobMechanicalCos
   };
 }
 
+/** Something going up, which nobody for streets round could miss. */
+export const isBlast = (e: SettlementEvent) =>
+  e.type === LEDGER_EVENTS.coverDamage && readThingWent(e.data)?.went === "blew up";
+
 /** Both the cost and the account need the same categories. Cover attempts
  * have their own receipt. Legacy attacks on people predate the melee tag. */
 export function settlementAttackCounts(events: readonly SettlementEvent[]) {
@@ -180,7 +185,8 @@ export function settlementAttackCounts(events: readonly SettlementEvent[]) {
   let melee = 0;
   let cover = 0;
   for (const e of events) {
-    if (e.type === LEDGER_EVENTS.coverDamage) cover++;
+    // What came of it is not another go at it.
+    if (e.type === LEDGER_EVENTS.coverDamage && !readThingWent(e.data)) cover++;
     if (e.type !== LEDGER_EVENTS.attack) continue;
     if (readAttackEventData(payloadOf(e))?.attackStyle === "melee") melee++;
     else shots++;
@@ -236,7 +242,8 @@ export function readSettlement(input: SettlementReadInput): SettlementFinding[] 
   // noticing; a firefight is. Counted on resolved attacks, so a fight the
   // narration skipped over still counts.
   const { shots } = settlementAttackCounts(events);
-  if (shots >= LOUD_SHOT_THRESHOLD) add("loud", 1, `${shots} shots at people`);
+  if (events.some(isBlast)) add("loud", 1, "something blew up");
+  else if (shots >= LOUD_SHOT_THRESHOLD) add("loud", 1, `${shots} shots at people`);
 
   // Calling for backup is a radio call somebody else can hear, and it brings
   // more people who can see you.

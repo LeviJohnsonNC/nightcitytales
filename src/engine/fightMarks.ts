@@ -7,10 +7,11 @@
 import data from "@/data/rules/life-fight.json";
 import type { Observation, ObservationReport } from "./clocks";
 import { findFactionIn, type FactionId } from "./factions";
-import type { LifeFightMarks } from "./ledger";
+import { LEDGER_EVENTS, readThingWent, type LifeFightMarks, type ThingWent } from "./ledger";
 import { counted, isExtra, listed, type LifeFight, type LifeFightResult } from "./lifeFight";
 import type { Response } from "./places";
 import {
+  isBlast,
   looksLikeAPerson,
   readSettlement,
   settlementAttackCounts,
@@ -44,7 +45,7 @@ function noticedBy(
   const factionId = whoseAre(fight);
   // Shooting up the furniture is as loud as shooting at people.
   const { shots, cover } = settlementAttackCounts(events);
-  const armed = shots + cover > 0 || result.dead.length > 0;
+  const armed = shots + cover > 0 || events.some(isBlast) || result.dead.length > 0;
   if (!armed && !factionId) return { reports: [], armed };
   const counts = new Map<Observation, number>([["killed", result.dead.length]]);
   for (const { observation, count } of readSettlement({ events, playerName }))
@@ -102,6 +103,28 @@ function rememberedBy(
     );
   });
 }
+
+/** What went up, caught fire or came down on somebody, off the fight's own rows. */
+export function whatTheRoomDid(events: readonly SettlementEvent[]): string[] {
+  const all = events.flatMap((e) =>
+    e.type === LEDGER_EVENTS.coverDamage ? (readThingWent(e.data) ?? []) : [],
+  );
+  const did = (went: ThingWent) => [
+    ...new Set(all.filter((t) => t.went === went).map((t) => `the ${t.label}`)),
+  ];
+  const up = did("blew up");
+  const still = did("set burning").filter((t) => !up.includes(t));
+  const over = did("pushed over");
+  const say = (things: string[], what: string) =>
+    things.length ? [`${capital(listed(things))} ${what}.`] : [];
+  return [
+    ...say(up, "blew up"),
+    ...say(still, "had been set alight, and had not gone up when it ended"),
+    ...(did("caught fire").length ? ["Part of the place was on fire. It has burned out."] : []),
+    ...say(over, over.length === 1 ? "was pushed over" : "were pushed over"),
+  ];
+}
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Whether anybody has called it in, in words, since how long they take is not for saying. */
 function calledIn(response: Response | undefined): string {
