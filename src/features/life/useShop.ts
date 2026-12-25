@@ -283,7 +283,11 @@ export function useShop(
   const haggleActor = useCallback(() => {
     if (!bundle) throw new Error("Still loading.");
     return {
-      actor: actorFor(bundle.character, { vitals: bundle.vitals, inventory: bundle.inventory }),
+      actor: actorFor(bundle.character, {
+        vitals: bundle.vitals,
+        inventory: bundle.inventory,
+        cyberware: bundle.cyberware,
+      }),
       // The Operator Rank rides on the roll itself, per the printed Haggle
       // formula. Taken from the same helper every other check uses, so the
       // shop and the job screen cannot disagree about what a Fixer adds.
@@ -363,6 +367,7 @@ export function useShop(
         const actor = actorFor(bundle.character, {
           vitals: bundle.vitals,
           inventory: bundle.inventory,
+          cyberware: bundle.cyberware,
         });
         const stat = actor.stats[profile.statKey as StatKey] ?? 0;
         return rangeTrial(itemId, stat + skillLevelFor(actor, profile.skillId));

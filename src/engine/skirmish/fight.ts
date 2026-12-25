@@ -37,7 +37,16 @@ import {
   type Way,
 } from "./rules";
 import { away, faceTo, fresh, gunIn, person, Turn } from "./turn";
-import type { Aware, Bag, Fighter, Skirmish, SkirmishAction, SkirmishEvent, Tally } from "./types";
+import type {
+  Arm,
+  Aware,
+  Bag,
+  Fighter,
+  Skirmish,
+  SkirmishAction,
+  SkirmishEvent,
+  Tally,
+} from "./types";
 import { flies, reachOf, standing, youIn } from "./who";
 
 const NOTHING: Tally = {
@@ -145,6 +154,9 @@ export type Self = {
   chrome: ChromeId[];
   grenades: Bag;
   injury: Injury | null;
+  numb?: true;
+  ward?: number;
+  arms: Arm[];
   aware: Aware | null;
 };
 /** Anybody else there. */
@@ -188,7 +200,7 @@ export function startFight(
     // Nobody pulls a gun on a drunk without deciding to.
     gun: self.guns.length && armed ? 0 : -1,
   };
-  if (self.injury === "leg") you.move -= SKIRMISH.injury.leg.move;
+  if (self.injury === "leg" && !self.numb) you.move -= SKIRMISH.injury.leg.move;
   const others = input.others.map((o): Fighter => {
     const spec = o.role && specOf(o.role);
     const one: Fighter = {
@@ -219,6 +231,9 @@ export function startFight(
     door: far ?? self.tile,
     street: nearest(self.tile),
   });
+  if (self.numb) state.numb = true;
+  if (self.ward) state.ward = self.ward;
+  state.arms = self.arms;
   if (self.who === "fixer") state.stash = hidden(state, rng);
   return state;
 }
@@ -293,6 +308,12 @@ export function refusal(state: Skirmish, action: SkirmishAction): string | null 
     case "end":
       return null;
     case "swap":
+      if (action.to) {
+        if (action.to === you.blade) return "That is what you have.";
+        return state.arms?.some((a) => a.blade === action.to)
+          ? null
+          : "You have nothing like that.";
+      }
       return nextGun(you) === you.gun ? "This is all you have." : null;
     case "chrome":
       return chromeRefusal(state, action);
@@ -472,10 +493,13 @@ export function act(
       reload(state, you);
       turn.say({ type: "reload", id: you.id });
       break;
-    case "swap":
-      you.gun = nextGun(you);
-      turn.say({ type: "swap", id: you.id, gun: gunIn(you) });
+    case "swap": {
+      const arm = action.to && state.arms!.find((a) => a.blade === action.to)!;
+      if (arm) Object.assign(you, arm);
+      else you.gun = nextGun(you);
+      turn.say({ type: "swap", id: you.id, gun: gunIn(you), ...(arm && { blade: arm.blade }) });
       break;
+    }
     case "chrome":
       doChrome(turn, action);
       break;

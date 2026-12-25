@@ -200,6 +200,7 @@ export function buildContext(bundle: LifeBundle, turn: TurnOptions = {}): LifeCo
     bundle.character,
     bundle.vitals,
     bundle.inventory,
+    bundle.cyberware,
     standingDistrictKey,
   );
   const capability = buildCapabilitySnapshot({
@@ -386,6 +387,7 @@ export function buildContext(bundle: LifeBundle, turn: TurnOptions = {}): LifeCo
       skills: gmSkillList(bundle.character, 40, {
         vitals: bundle.vitals,
         inventory: bundle.inventory,
+        cyberware: bundle.cyberware,
         districtKey: standingDistrictKey,
       }).map((s) => ({
         // The label the engine produced, not the plain Skill name: it carries

@@ -374,6 +374,7 @@ async function rollWhatIsSmall(before: LifeBundle, turn: TurnOptions): Promise<v
     {
       vitals: fresh.vitals,
       inventory: fresh.inventory,
+      cyberware: fresh.cyberware,
       districtKey:
         resolvePosition(fresh.campaign.location_key ?? DEFAULT_START)?.districtKey ?? null,
       reputation: fresh.climb.reputation.level,
@@ -402,6 +403,7 @@ async function rollWhatIsSmall(before: LifeBundle, turn: TurnOptions): Promise<v
     character: fresh.character,
     vitals: fresh.vitals,
     inventory: fresh.inventory,
+    cyberware: fresh.cyberware,
     pending: check,
   });
   await commitLifeCheck(fresh, check, roll, { auto: true });

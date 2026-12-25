@@ -85,6 +85,7 @@ export function gait(
   manner: Manner = "runner",
   /** How much of their weight one leg will not take. */
   limp = 0,
+  behind = manner === "shield",
 ): Row {
   const way = WAYS[manner];
   const hard = Math.min(1, speed / 5.4);
@@ -178,7 +179,7 @@ export function gait(
     pose.aim = [0.5, -1, -0.28 + 0.08 * swing];
     pose.rightElbow = [0.8, -0.7, 0.3];
   }
-  if (manner === "shield") {
+  if (behind) {
     // In front of them the whole way.
     pose.left = [-0.04 + 0.015 * swing, chest.y + 0.3, chest.z - 0.29 - ride];
     pose.leftElbow = [-1, -0.1, -0.2];

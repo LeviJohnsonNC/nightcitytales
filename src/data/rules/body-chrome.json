@@ -1,0 +1,12 @@
+{
+  "_source": "Cyberpunk RED Core Rulebook, the cyberware lists, as transcribed into catalog.json's descriptions. This file only says which printed number belongs to which id, so the game can use it.",
+  "houseRule": false,
+  "_note": "`grafts` add to BODY, once for each one fitted, up to `most`. `frames` make it that much, whatever it was. What BODY sets (Hit Points, the Wound Threshold, the Death Save, what a fist does) follows from the new one. `plating` is SP over the head and the body, which does not add to what is worn: whichever is better is the one that is hit.",
+  "_houseRule": "Plating is whole again by the next fight. The book has it wear down and be repaired; nothing in the game would do that, so it would only ever get worse.",
+  "grafts": { "grafted_muscle_bone_lace": { "adds": 2, "most": 10 } },
+  "_frames": "A frame has to have something to pull on: so many grafts first. The BODY the book also asks for is what those grafts make of nearly anybody, and is not checked.",
+  "needs": { "implanted_linear_frame_sigma": 1, "implanted_linear_frame_beta": 2 },
+  "frames": { "implanted_linear_frame_sigma": 12, "implanted_linear_frame_beta": 14 },
+  "plating": { "skin_weave": 7, "subdermal_armor": 11 },
+  "numbs": ["pain_editor"]
+}

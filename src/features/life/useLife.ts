@@ -265,6 +265,7 @@ export function useLife(campaignId: string) {
         {
           vitals: bundle.vitals,
           inventory: bundle.inventory,
+          cyberware: bundle.cyberware,
           // A Local Expert card must promise the Level for the district the
           // character is standing in, not the one they happen to know.
           districtKey:

@@ -1,8 +1,14 @@
 import rules from "@/data/rules/intervention.json";
 import { metresBetween, type Point } from "./battlefield";
 import { shotObstacles } from "./cover";
-import { playerCombatant, currentCombatant, turnDeathSaveOwed, type Combatant } from "./encounter";
-import { woundActionPenalty, combatMoveSquares } from "./combat";
+import {
+  hurting,
+  playerCombatant,
+  currentCombatant,
+  turnDeathSaveOwed,
+  type Combatant,
+} from "./encounter";
+import { combatMoveSquares } from "./combat";
 import { centreOf, pathTo, reachableTiles, tileOf, tileKey } from "./grid";
 import { opposedPercent } from "./checkOdds";
 import type { ContactField } from "./closeContact";
@@ -82,7 +88,7 @@ export function socialSide(
   skillLabel: string,
   skillValue: number,
 ) {
-  const wound = woundActionPenalty(c.woundState);
+  const wound = hurting(c);
   const roll: OpposedSide = {
     name: c.name,
     statLabel,

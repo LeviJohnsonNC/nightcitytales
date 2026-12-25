@@ -1106,6 +1106,7 @@ function CampaignLife({
   const rollContext: CurrentStatsContext = {
     vitals: bundle.vitals,
     inventory: bundle.inventory,
+    cyberware: bundle.cyberware,
     districtKey:
       resolvePosition(bundle.campaign.location_key ?? DEFAULT_START)?.districtKey ?? null,
   };
@@ -1202,6 +1203,7 @@ function CampaignLife({
       character: bundle.character,
       vitals: bundle.vitals,
       inventory: bundle.inventory,
+      cyberware: bundle.cyberware,
       pending,
       luckSpend,
     });
@@ -1213,6 +1215,7 @@ function CampaignLife({
       character: bundle.character,
       vitals: bundle.vitals,
       inventory: bundle.inventory,
+      cyberware: bundle.cyberware,
       pending,
       luckSpend,
     });

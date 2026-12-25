@@ -65,7 +65,7 @@ export function extractionCasingCheck(bundle: PlayBundle, startedId: string) {
     },
     bundle.character,
     bundle.vitals.wound_state as WoundStateCode,
-    { vitals: bundle.vitals, inventory: bundle.inventory },
+    { vitals: bundle.vitals, inventory: bundle.inventory, cyberware: bundle.cyberware },
   );
 }
 

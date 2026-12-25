@@ -259,6 +259,7 @@ export function buildCapabilitySnapshot(input: SnapshotInput): CapabilitySnapsho
   const stats = effectiveStatsRecord(input.character, {
     vitals: input.vitals,
     inventory: input.inventory,
+    cyberware: input.cyberware,
   });
   const rows = inventoryFor(input.inventory, input.character);
   const move = stats["move"] ?? 0;

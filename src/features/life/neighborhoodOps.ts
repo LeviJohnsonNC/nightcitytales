@@ -1,5 +1,5 @@
 import { planNeighborhood, type NeighborhoodContext } from "@/engine/neighborhood";
-import { commitNeighborhood } from "@/lib/backend";
+import { commitNeighborhood, updateCampaignVitals } from "@/lib/backend";
 import { standingAt } from "@/features/campaign/favours";
 import type { LifeBundle } from "./lifeBundleOps";
 
@@ -20,6 +20,11 @@ export async function takeNeighborhoodAction(bundle: LifeBundle, id: string, req
   const ctx = neighborhoodContext(bundle);
   const state = bundle.neighborhood;
   const { choice, patch, clock, wound } = planNeighborhood(state, ctx, id);
+  // The transaction holds healing to the most Hit Points on the row, which is what they had
+  // before anything was put in them.
+  const { hp_max, seriously_wounded_threshold } = bundle.vitals;
+  if (choice.heal)
+    await updateCampaignVitals(bundle.campaign.id, { hp_max, seriously_wounded_threshold });
   await commitNeighborhood({
     campaign_id: bundle.campaign.id,
     request_id: requestId,

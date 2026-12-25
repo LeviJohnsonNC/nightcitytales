@@ -6,7 +6,6 @@ import {
   CAST_PLAN_KEY,
   IDENTITY_KEY,
   boxedAs,
-  derivedStatColumns,
   getCyberware,
   isChoice,
   resolvePackageCyberware,
@@ -26,10 +25,10 @@ export function savePayload(
   sheet: AssembledCharacter,
 ): SaveCharacterPayload {
   if (!build.roleId || !build.method) throw new Error("Role and method are required to save.");
-  if (!sheet.statsComplete) throw new Error("STATs are incomplete.");
+  const columns = sheet.derivedColumns;
+  if (!columns) throw new Error("STATs are incomplete.");
 
   const stats = build.stats as StatBlock;
-  const columns = derivedStatColumns(stats);
   const humanityCurrent = sheet.humanity ? sheet.humanity.humanitySheet : columns.humanity_max;
   const empCurrent = sheet.humanity ? sheet.humanity.emp : stats.emp;
 

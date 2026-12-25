@@ -67,6 +67,7 @@ import {
   type WeaponProfile,
   meleeDefense,
   BRAWLING_WEAPON,
+  platingSp,
   type WoundStateCode,
 } from "@/engine";
 import type { GmEnemy } from "@/features/gm/gmResponse";
@@ -80,7 +81,7 @@ import type {
 } from "@/lib/backend";
 import type { StartEncounterPayload } from "@/lib/backend";
 import { liveInventory } from "./liveInventory";
-import { effectiveStatsRecord } from "./playModel";
+import { effectiveStatsRecord, type Fitted } from "./playModel";
 
 /** Per-combatant turn bookkeeping: one Action and one Move a Round (CP:R pg. 165). */
 export type CombatantTurnState = {
@@ -424,7 +425,10 @@ export type ArmorLoadout = {
   bodyInventoryId?: string;
 };
 
-export function armorLoadout(rows: CampaignInventoryItem[]): ArmorLoadout {
+export function armorLoadout(
+  rows: CampaignInventoryItem[],
+  fitted: readonly Fitted[] = [],
+): ArmorLoadout {
   const out: ArmorLoadout = { head: 0, body: 0 };
   for (const row of rows) {
     // Only what is actually WORN. Counting everything owned would make the
@@ -451,6 +455,17 @@ export function armorLoadout(rows: CampaignInventoryItem[]): ArmorLoadout {
       if (location === "head") out.headInventoryId = row.id;
       else out.bodyInventoryId = row.id;
     }
+  }
+  // What is under the skin does not add to what is over it. The better of the two is the one
+  // that is hit, and a coat that is not is none the worse for it.
+  const under = platingSp(fitted.map((c) => c.item_id));
+  if (under >= out.head && under > 0) {
+    out.head = under;
+    delete out.headInventoryId;
+  }
+  if (under >= out.body && under > 0) {
+    out.body = under;
+    delete out.bodyInventoryId;
   }
   return out;
 }
@@ -501,9 +516,10 @@ export function playerCombatant(
   id: string,
   inventory: CampaignInventoryItem[] = [],
   arena: Arena = arenaFor(DEFAULT_ARENA_KEY),
+  cyberware: Fitted[] = [],
 ): { combatant: Combatant; data: CombatantData } {
-  const stats = effectiveStatsRecord(character, { vitals, inventory });
-  const sp = armorLoadout(liveInventory(inventory, character));
+  const stats = effectiveStatsRecord(character, { vitals, inventory, cyberware });
+  const sp = armorLoadout(liveInventory(inventory, character), cyberware);
   const combatant: Combatant = {
     id,
     name: character.character.name,

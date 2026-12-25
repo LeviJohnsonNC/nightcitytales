@@ -181,7 +181,8 @@ function* strike(d: Director, e: Of<"strike">, kills: boolean): Beat {
   yield step;
   const { impact } = e;
   d.chance?.({ ...about, need: impact.need, roll: impact.roll, grade: impact.grade });
-  if (impact.damage) {
+  if (impact.ward !== undefined) d.stopped(target, impact.ward, { x: dx, y: dy });
+  else if (impact.damage) {
     const cuts = kind === "sword" || claws;
     // An edge goes across them, and everything else goes straight in.
     const way = cuts
@@ -189,7 +190,7 @@ function* strike(d: Director, e: Of<"strike">, kills: boolean): Beat {
       : { x: dx * 0.94 - dy * 0.34, y: dy * 0.94 + dx * 0.34 };
     const dies = kills && !claws && !again;
     d.sound.play(lands, d.pan(e.targetId));
-    if (e.blade === "baton") shock(d, target);
+    if (e.blade === "baton") d.shock(target);
     const fall: Fall = spares ? any<Fall>(FALLS.back, FALLS.round, FALLS.head) : FALLS.round;
     d.land(target, impact, way, true, dies ? fall.jolt : null, 0, spares ? jaw(target) : undefined);
     d.freeze(dies ? 130 : bare ? 70 : 100);
@@ -251,24 +252,6 @@ function* strike(d: Director, e: Of<"strike">, kills: boolean): Beat {
   d.chance?.(null);
 }
 const jaw = (target: Actor) => target.body.spot("head", [0, 0.08, 0.04]);
-/** Fifty thousand volts of it. */
-function shock(d: Director, target: Actor) {
-  d.sound.play("zap", d.pan(target.id));
-  const from = d.troupe.heart(target);
-  for (let i = 0; i < 6; i++) {
-    const by = () => (Math.random() - 0.5) * 0.8;
-    const [x, y, z] = [by(), by(), by()];
-    d.effects?.arc(
-      () => d.troupe.heart(target),
-      () => ({ x: from.x + x, y: from.y + y, z: from.z + z }),
-      0x8fe8ff,
-      320,
-      0.05,
-    );
-  }
-  d.effects?.glow(from, 1.1, 0x8fe8ff, 240, 0.8);
-}
-
 /** They were ready for it. */
 function* parry(d: Director, e: Of<"parry">): Beat {
   const [who, striker] = [d.troupe.get(e.id), d.troupe.get(e.by)];

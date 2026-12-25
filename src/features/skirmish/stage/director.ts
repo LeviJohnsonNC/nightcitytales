@@ -46,6 +46,8 @@ import { Troupe, type Actor } from "./troupe";
 import { Words, type PopKind } from "./words";
 
 const TALL = 1.8;
+/** What a great many volts look like on the way across. */
+const VOLTS = 0x8fe8ff;
 /** Where the flames come off somebody who is on fire. */
 const ALIGHT = ["chest", "pelvis", "head", "foreR", "foreL", "shinL"] as const;
 /** What a Sandevistan pulls somebody apart into, from one side to the other. */
@@ -590,7 +592,11 @@ export class Director implements Stage {
     this.whole.clear();
     this.dozing.clear();
     for (const e of events)
-      if ((e.type === "takedown" && e.spares) || (e.type === "strike" && bladeOf(e.blade).spares))
+      if (
+        (e.type === "takedown" && e.spares) ||
+        (e.type === "strike" && bladeOf(e.blade).spares) ||
+        (e.type === "shot" && gunOf(e.gun).spares)
+      )
         this.dozing.add(e.targetId);
       else if (e.type === "blast") for (const id of e.slept ?? []) this.dozing.add(id);
     const { fighters, setup } = this.told;
@@ -687,7 +693,7 @@ export class Director implements Stage {
           yield* this.reload(event.id, after);
           break;
         case "swap":
-          yield* this.swap(event.id, after);
+          if (!event.blade || !event.gun) yield* this.swap(event.id, after);
           break;
         case "warning":
           yield* this.warning(event);
@@ -928,7 +934,7 @@ export class Director implements Stage {
       if (!last) yield 92;
     }
     this.pace = kills ? this.pace : 1;
-    const best = e.impacts.some((i) => i.damage);
+    const best = e.impacts.some((i) => i.damage || i.ward !== undefined);
     if (!best) this.pop(e.targetId, mine ? "Miss" : "Missed you", "miss");
     if (kills) return;
     // Whatever comes of it is told next, without looking away.
@@ -1016,13 +1022,19 @@ export class Director implements Stage {
       grade: impact.grade,
       mine,
     });
-    const color = mine ? 0x9ff6ff : 0xff9a6a;
+    const stuns = !!gunOf(e.gun).spares;
+    const color = stuns ? VOLTS : mine ? 0x9ff6ff : 0xff9a6a;
     const hoses = kind === "gatling";
     const pellets = kind === "shotgun" ? 7 : 1;
     const wide = kind === "shotgun" ? 0.35 : 0;
     // Every one that counts has a great many round it that only fill the air.
     if (hoses) this.hose(shooter, heart, 5);
     const loose = () => (Math.random() - 0.5) * wide * 2;
+    if (impact.ward !== undefined) {
+      this.effects?.tracer(muzzle, this.troupe.guarded(target), color, flight);
+      yield follows ? 150 : 34;
+      return this.stopped(target, impact.ward, { x: dx, y: dy });
+    }
     if (impact.damage) {
       for (let p = 0; p < pellets; p++)
         this.effects?.tracer(
@@ -1033,7 +1045,8 @@ export class Director implements Stage {
         );
       yield follows ? 150 : 34;
       const big = impact.grade === "critical" || impact.damage >= 14;
-      this.sound.play(big ? "flesh_big" : "flesh", this.pan(e.targetId));
+      if (stuns) this.shock(target);
+      else this.sound.play(big ? "flesh_big" : "flesh", this.pan(e.targetId));
       const metres = Math.hypot(target.body.at.x - muzzle.x, target.body.at.y - muzzle.y);
       const cause: Cause = {
         by: shooter.thing ? "turret" : kind,
@@ -1041,12 +1054,12 @@ export class Director implements Stage {
         critical: impact.grade === "critical",
         metres,
       };
-      const fall = kills ? this.fallOf(cause) : null;
-      this.land(target, impact, { x: dx, y: dy }, big, fall?.jolt ?? null, index, heart);
+      const fall = kills ? (stuns ? FALLS.double : this.fallOf(cause)) : null;
+      this.land(target, impact, { x: dx, y: dy }, big, fall?.jolt ?? null, index, heart, stuns);
       this.freeze(kills ? 120 : big ? 90 : e.impacts.length > 1 ? 26 : 60);
       this.camera.shake(big ? 15 : 8);
       if (fall) {
-        this.tear(target, cause, { x: dx, y: dy });
+        if (!stuns) this.tear(target, cause, { x: dx, y: dy });
         this.drop(target, fall, { x: dx, y: dy });
       }
       return;
@@ -1128,6 +1141,45 @@ export class Director implements Stage {
     this.sound.play("tear", this.pan(target.id));
     this.lens?.hit({ split: 0.1 });
   }
+  /** Fifty thousand volts of it. */
+  shock(target: Actor) {
+    this.sound.play("zap", this.pan(target.id));
+    const from = this.troupe.heart(target);
+    for (let i = 0; i < 6; i++) {
+      const by = () => (Math.random() - 0.5) * 0.8;
+      const [x, y, z] = [by(), by(), by()];
+      this.effects?.arc(
+        () => this.troupe.heart(target),
+        () => ({ x: from.x + x, y: from.y + y, z: from.z + z }),
+        VOLTS,
+        320,
+        0.05,
+      );
+    }
+    this.effects?.glow(from, 1.1, VOLTS, 240, 0.8);
+  }
+  /** Something goes into the shield instead of into whoever is behind it. */
+  stopped(target: Actor, left: number, way: Point) {
+    const at = this.troupe.guarded(target);
+    const back = { x: -way.x, y: -way.y };
+    this.sound.play("bash", this.pan(target.id));
+    this.sound.play("hit_metal", this.pan(target.id));
+    this.effects?.chips(at, 0xffc36b, left ? 12 : 26, true);
+    if (!left) {
+      this.sound.play("crash", this.pan(target.id));
+      this.effects?.chips(at, 0xb9c6d2, 34, false);
+      this.effects?.dust(target.body.at, 0.9);
+      this.freeze(90);
+    }
+    this.effects?.ring(target.body.at, left ? 1.1 : 1.7, 0xbfe6ff, 240, 0.05);
+    this.camera.shake(left ? 7 : 15);
+    this.lens?.hit({ split: left ? 0.03 : 0.07 });
+    this.tell(() => {}, { ward: left });
+    this.pop(target.id, left ? "Shield" : "Shield gone", left ? "graze" : "bad", left ? 1 : 1.5);
+    target.body.jolt(way, left ? 0.4 : 0.8, 1);
+    const { at: stood } = target.body;
+    target.body.at = { x: stood.x - back.x * 0.1, y: stood.y - back.y * 0.1 };
+  }
   /** Something goes into somebody: Hit Points off, now that it has landed, and what it does to
    * them. */
   land(
@@ -1139,6 +1191,8 @@ export class Director implements Stage {
     last: number | null,
     index = 0,
     where: Spot = this.troupe.heart(target),
+    /** It leaves nothing on the floor, or on them. */
+    clean = false,
   ) {
     const kills = last !== null;
     this.stare(target.id);
@@ -1148,8 +1202,10 @@ export class Director implements Stage {
       this.effects?.chips(where, 0xffc36b, 16 + impact.damage, true);
       this.sound.play("hit_metal", this.pan(target.id));
     } else {
-      this.effects?.blood(where, way, Math.min(1, 0.2 + impact.damage / 20));
-      this.troupe.wound(target, way, big);
+      if (!clean) {
+        this.effects?.blood(where, way, Math.min(1, 0.2 + impact.damage / 20));
+        this.troupe.wound(target, way, big);
+      }
       this.sound.play(this.voiceOf(target, kills), this.pan(target.id), index ? 0.5 : 0.9);
     }
     this.tell((f) => (f[target.id]!.hp = impact.hp));
@@ -1454,7 +1510,8 @@ export class Director implements Stage {
     body.play(SWAP);
     yield 135;
     body.kind = heldBy(after.fighters[id]!);
-    this.tell((f) => (f[id]!.gun = after.fighters[id]!.gun));
+    const { gun, blade } = after.fighters[id]!;
+    this.tell((f) => Object.assign(f[id]!, { gun, blade }));
     if (gunIn(after.fighters[id]!)) this.sound.play("cock", this.pan(id));
     yield 170;
   }

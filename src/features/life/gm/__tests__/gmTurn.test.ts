@@ -169,13 +169,14 @@ async function press(face: number) {
   const pending = pendingChecksFrom(b.events, character, "none", {
     vitals,
     inventory,
+    cyberware: [],
     districtKey: null,
     reputation: 0,
   })[0]!;
   // The player's die, then a middling one for whoever resists.
   const rolls = [(face - 0.5) / 10, 0.45];
   const roll = rollPendingCheck(
-    { campaign, character, vitals, inventory, pending },
+    { campaign, character, vitals, inventory, cyberware: [], pending },
     () => rolls.shift() ?? 0.45,
   );
   await commitLifeCheck(b, pending, roll);

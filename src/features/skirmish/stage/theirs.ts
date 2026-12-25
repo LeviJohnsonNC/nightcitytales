@@ -89,7 +89,8 @@ export function* bash(d: Director, e: Of<"strike">, kills: boolean): Beat {
   yield 100;
   const { impact } = e;
   d.chance?.({ ...about, need: impact.need, roll: impact.roll, grade: impact.grade });
-  if (impact.damage) {
+  if (impact.ward !== undefined) d.stopped(target, impact.ward, way);
+  else if (impact.damage) {
     d.sound.play("bash", d.pan(e.targetId));
     d.land(target, impact, way, true, kills ? 1.5 : null);
     d.effects?.ring(target.body.at, 1.5, 0xbfe6ff, 260, 0.05);

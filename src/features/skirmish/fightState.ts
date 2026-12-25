@@ -11,6 +11,7 @@ import {
   coverDamageFrom,
   getWeapon,
   isAmmoStack,
+  isNumb,
   lifeFightId,
   woundStateFor,
   type Arena,
@@ -61,6 +62,8 @@ type Pockets = {
   /** Loose ones, then the ones in a launcher. One written down before there was more than one
    * kind says nothing about which it is. */
   grenades: (Stock & { kind?: GrenadeId; launcher?: true })[];
+  /** The shield they brought, when it is one they could leave behind in pieces. */
+  ward?: Stock;
   injury: Injury | null;
 };
 export type SavedFight = {
@@ -92,7 +95,11 @@ export function pocketsOf(input: {
 }) {
   const { character, vitals, cyberware, injury } = input;
   const inventory = liveInventory(input.inventory, character);
-  const stats = effectiveStatsRecord(character, { vitals, inventory: input.inventory });
+  const stats = effectiveStatsRecord(character, {
+    vitals,
+    inventory: input.inventory,
+    cyberware: input.cyberware,
+  });
   const total = (itemId: string) => {
     const { statValue, skillValue } = weaponAttackFactors(
       weaponProfile(itemId),
@@ -144,6 +151,9 @@ export function pocketsOf(input: {
     .filter((row) => ammoFormOf(row) === "rounds")
     .map((row) => ({ id: row.id, n: row.quantity }));
   const guns = weapons.filter((row) => row.item_id in K.guns);
+  const ward = inventory.find(
+    (row) => known(K.ward.carried, row.item_id) && row.quantity > 0 && row.condition !== "broken",
+  );
   const sum = (list: Stock[]) => list.reduce((n, s) => n + s.n, 0);
   return {
     guns,
@@ -167,6 +177,8 @@ export function pocketsOf(input: {
       spare: sum(rounds),
       grenades: bagOf(grenades),
       injury,
+      numb: isNumb(fitted),
+      ward: !!ward || fitted.some((id) => known(K.ward.fitted, id)),
       awareness: input.roleEffects
         ? {
             attack: input.roleEffects.attack ?? 0,
@@ -177,6 +189,11 @@ export function pocketsOf(input: {
     },
     rounds,
     grenades,
+    // One of those would be the one they put up first, and is still there afterwards.
+    ...(ward &&
+      !fitted.some((id) => known(K.ward.fitted, id)) && {
+        ward: { id: ward.id, n: ward.quantity },
+      }),
   };
 }
 
@@ -207,7 +224,7 @@ export function openFight(input: {
   const actors = Object.values(input.state.combatants);
   const player = actors.find((c) => c.isPlayer)!;
   const on = (c: Combatant) => tileOf(arena, data[c.id]!.position);
-  const { guns: rows, sheet, rounds, grenades } = pocketsOf({ ...input, sp: player.spBody });
+  const { guns: rows, sheet, rounds, grenades, ward } = pocketsOf({ ...input, sp: player.spBody });
   const { self, guns } = enlist({ ...sheet, tile: on(player) });
   const state = startFight({
     arena,
@@ -239,6 +256,7 @@ export function openFight(input: {
     was: self.guns.map((g) => g.loaded),
     rounds,
     grenades,
+    ...(ward && { ward }),
     injury,
   });
 }
@@ -373,7 +391,11 @@ export function usedUp(from: Pockets, now: Skirmish) {
       }),
       ...grenades.filter((g) => g.launcher && g.now !== g.n).map(({ id, now }) => ({ id, now })),
     ],
-    left: [...drawn(from.rounds, rounds), ...grenades.filter((g) => !g.launcher)]
+    left: [
+      ...drawn(from.rounds, rounds),
+      ...grenades.filter((g) => !g.launcher),
+      ...(from.ward ? drawn([from.ward], now.ward === 0 ? 1 : 0) : []),
+    ]
       .filter((r) => r.now !== r.n)
       .map(({ id, now }) => ({ id, now })),
     injury: now.injury !== from.injury ? now.injury : null,

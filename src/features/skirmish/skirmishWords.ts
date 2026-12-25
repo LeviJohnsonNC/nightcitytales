@@ -86,6 +86,7 @@ export function wordsFor(events: SkirmishEvent[], after: Skirmish): string[] {
       case "parry":
         return [`${did(e.id, "were", "was")} ready for it.`];
       case "swap":
+        if (e.blade) return [];
         return e.id === "you"
           ? [e.gun ? `You get the ${inWords(gunOf(e.gun).name)} out.` : "You put the gun away."]
           : [];

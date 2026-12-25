@@ -160,10 +160,11 @@ export const shots = (state: Skirmish, how: Way): Shot[] =>
     .flatMap((foe) => shotAt(state, foe, wayOn(state, foe, how)) ?? [])
     .sort((a, b) => (b.odds?.tenths ?? 0) - (a.odds?.tenths ?? 0));
 
-/** Going for one of them by hand. */
+/** Going for one of them by hand, with whatever they have ready or with something else. */
 export function blowAt(state: Skirmish, foe: Fighter, blade: BladeId | null = youIn(state).blade) {
   if (!blade) return null;
-  const odds = strikeOdds({ ...youIn(state), blade }, foe)!;
+  const arm = state.arms?.find((a) => a.blade === blade);
+  const odds = strikeOdds({ ...youIn(state), blade, ...arm }, foe)!;
   const [least, most] = bladeOf(blade).damage;
   const more = spotting(state);
   return { odds, damage: [soak(least, foe.armor) + more, soak(most, foe.armor) + more] as const };

@@ -62,6 +62,9 @@ export type Sheet = {
   spare: number;
   grenades: Bag;
   injury: Injury | null;
+  numb?: boolean;
+  /** A shield, carried or built in. */
+  ward?: boolean;
   /** How a Solo has divided their attention: Combat Awareness, as the book has it. */
   awareness?: { attack: number; spot: number; deflect: number } | null;
 };
@@ -86,13 +89,16 @@ export function enlist(sheet: Sheet): { self: Self; guns: { id: string; per: num
     .sort((a, b) => Number(!a.loaded) - Number(!b.loaded) || b.dice - a.dice || b.aim - a.aim)
     .slice(0, K.most);
   const hands = K.fists[brawlingDamageDice(sheet.body) - 1] as BladeId;
-  const [blade] = [
+  const arms = [
     { id: hands, total: sheet.brawl },
     ...sheet.blades.flatMap(({ itemId, total }) => {
       const id = BLADES[itemId];
       return id ? [{ id, total }] : [];
     }),
-  ].sort((a, b) => mean(bladeOf(b.id)) - mean(bladeOf(a.id)));
+  ]
+    .sort((a, b) => mean(bladeOf(b.id)) - mean(bladeOf(a.id)) || b.total - a.total)
+    .filter((a, i, all) => all.findIndex((b) => b.id === a.id) === i)
+    .map(({ id, total }) => ({ blade: id, hand: skilled(total) + attack }));
   const fitted = [...new Set(sheet.chrome.flatMap((id) => CHROME[id] ?? []))];
   return {
     self: {
@@ -104,12 +110,14 @@ export function enlist(sheet: Sheet): { self: Self; guns: { id: string; per: num
       armor: plated(sheet.sp),
       move: within(Math.round(sheet.move * K.move.share + K.move.plus), K.move.least, K.move.most),
       guns: guns.map(({ id, loaded, aim, per }) => ({ id, loaded, aim, per })),
-      blade: blade!.id,
-      hand: skilled(blade!.total) + attack,
+      ...arms[0]!,
+      arms,
       spare: sheet.spare,
       chrome: fitted,
       grenades: sheet.grenades,
       injury: sheet.injury,
+      ...(sheet.ward && { ward: K.ward.hp }),
+      ...(sheet.numb && { numb: true as const }),
       aware: spot || deflect ? { spot, deflect } : null,
     },
     guns: guns.map(({ row, per }) => ({ id: row, per })),

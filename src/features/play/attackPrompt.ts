@@ -18,7 +18,7 @@ import {
   type CapabilitySnapshot,
   weaponAttackDv,
   weaponAttackGap,
-  woundActionPenalty,
+  hurting,
   type Combatant,
   type EncounterState,
   type WeaponProfile,
@@ -32,7 +32,7 @@ import type {
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import { evasionFor, metresApart, weaponChoices } from "./encounterModel";
 import { liveInventory } from "./liveInventory";
-import { effectiveStatsRecord, statsRecord } from "./playModel";
+import { effectiveStatsRecord, statsRecord, type Fitted } from "./playModel";
 
 export type PendingAttack = {
   eventId: string;
@@ -205,6 +205,7 @@ export function pendingAttackFrom(
   /** The campaign's kit, so a gun bought mid-campaign can be fired. */
   inventory: CampaignInventoryItem[] = [],
   vitals?: CampaignVitals,
+  cyberware: Fitted[] = [],
 ): PendingAttack | null {
   if (!live || live.state.status !== "active") return null;
   const attacker = Object.values(live.state.combatants).find((c) => c.isPlayer);
@@ -282,9 +283,11 @@ export function pendingAttackFrom(
         ...weaponChoices(liveInventory(inventory, character)),
         weaponProfile(BRAWLING_WEAPON, attacker.body),
       ].filter((weapon) => !opening?.weapon || weapon.rangeType === opening.weapon),
-      woundPenalty: woundActionPenalty(attacker.woundState),
+      woundPenalty: hurting(attacker),
       ...(blocking[0] ? { blockedBy: blocking[0].label } : {}),
-      ...(vitals ? { effectiveStats: effectiveStatsRecord(character, { vitals, inventory }) } : {}),
+      ...(vitals
+        ? { effectiveStats: effectiveStatsRecord(character, { vitals, inventory, cyberware }) }
+        : {}),
     };
   }
   return null;

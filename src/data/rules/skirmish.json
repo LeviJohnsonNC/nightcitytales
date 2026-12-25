@@ -346,6 +346,21 @@
         [40, -3]
       ]
     },
+    "stun_gun": {
+      "name": "Stun gun",
+      "kind": "pistol",
+      "damage": [9, 13],
+      "rounds": 1,
+      "magazine": 8,
+      "ways": ["body"],
+      "spares": true,
+      "bands": [
+        [4, 1],
+        [12, 0],
+        [18, -2],
+        [26, -4]
+      ]
+    },
     "very_heavy_pistol": {
       "name": "Very heavy pistol",
       "kind": "heavyPistol",
@@ -475,7 +490,8 @@
       "name": "Two-handed blade",
       "kind": "sword",
       "damage": [14, 19],
-      "tenths": 7
+      "tenths": 7,
+      "bothHands": true
     },
     "mono_three": {
       "name": "Mono-Three",
@@ -1202,7 +1218,7 @@
       "dartgun": "medium_pistol",
       "malorian_3516": "very_heavy_pistol",
       "rhinemetall_railgun": "sniper_rifle",
-      "stun_gun": "medium_pistol",
+      "stun_gun": "stun_gun",
       "tsunami_helix": "heavy_smg"
     },
     "blades": {
@@ -1221,6 +1237,13 @@
       "vampyres": "knife"
     },
     "fists": ["fists", "fists", "hard_fists", "heavy_fists", "heavy_fists"],
+    "ward": {
+      "note": "A Bulletproof Shield, or a Popup one: the printed 10 HP, on the arm that is not holding the gun. Whatever hits its owner hits that instead until it comes apart, and the blow that does it goes no further, as the book has it. It is out of the way while they need both hands. The book has it face one way; here it is wherever it is wanted, because nobody can see which way that is. A Popup one that held is as good as new by the next fight, and so is one that did not.",
+      "hp": 10,
+      "carried": ["bulletproof_shield"],
+      "fitted": ["popup_shield"],
+      "bothHands": ["shotgun", "rifle", "sniper", "gatling"]
+    },
     "launchers": ["grenade_launcher", "cowboy_u56", "rocket_launcher"],
     "grenades": {
       "ap_ammo": "frag",

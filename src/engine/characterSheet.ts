@@ -14,6 +14,7 @@ import {
   type CatalogCyberware,
 } from "./catalog";
 import { ammoFormOf, ammoName, boxedAs } from "./ammoTypes";
+import { bodyWith } from "./bodyChrome";
 import { deriveStats } from "./derived";
 import { derivedStatColumns, type DerivedStatColumns } from "./derivedColumns";
 import {
@@ -321,8 +322,14 @@ function simpleLines(
 
 export function assembleCharacter(build: CharacterBuild): AssembledCharacter {
   const statsComplete = STAT_ORDER.every((stat) => typeof build.stats[stat] === "number");
-  const derived = statsComplete ? deriveStats(build.stats as StatBlock) : null;
-  const columns = statsComplete ? derivedStatColumns(build.stats as StatBlock) : null;
+  // Hit Points and the rest go by the BODY they have with everything in it.
+  const grown = build.stats as StatBlock;
+  const inside = build.loadout.lines
+    .filter((line) => line.kind === "cyberware")
+    .flatMap((line) => Array.from({ length: line.qty }, () => line.itemId));
+  const built = { ...grown, body: statsComplete ? bodyWith(grown.body, inside) : grown.body };
+  const derived = statsComplete ? deriveStats(built) : null;
+  const columns = statsComplete ? derivedStatColumns(built) : null;
   // Humanity Loss comes from bought cyberware AND, for Streetrat/Edgerunner,
   // the Role's fixed starting cyberware (core rulebook pg. 117).
   const humanity = derived

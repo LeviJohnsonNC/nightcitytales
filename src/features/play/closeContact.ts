@@ -29,6 +29,7 @@ export function contactProfile(bundle: CombatBundle): ContactProfile {
   const stats = effectiveStatsRecord(bundle.character, {
     vitals: bundle.vitals,
     inventory: bundle.inventory,
+    cyberware: bundle.cyberware,
   });
   const skill = (id: string) => bundle.character.skills.find((s) => s.skill_id === id)?.level ?? 0;
   return {

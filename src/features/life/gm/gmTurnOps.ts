@@ -165,6 +165,7 @@ async function askFor(
   const actor = actorFor(character, {
     vitals,
     inventory: bundle.inventory,
+    cyberware: bundle.cyberware,
     districtKey: resolvePosition(here)?.districtKey ?? null,
   });
   const finds = kit.items.flatMap((i) => {

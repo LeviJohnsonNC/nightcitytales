@@ -539,6 +539,7 @@ export function usePlay(campaignId: string) {
           {
             vitals: bundle.vitals,
             inventory: bundle.inventory,
+            cyberware: bundle.cyberware,
             // A Local Expert card must promise the Level for the district the
             // character is standing in, not the one they happen to know.
             districtKey:
@@ -556,6 +557,7 @@ export function usePlay(campaignId: string) {
           bundle.encounter,
           bundle.inventory,
           bundle.vitals,
+          bundle.cyberware,
         )
       : null;
   const newest = bundle ? newestPrompt(bundle.events, checkCandidate, attackCandidate) : null;
@@ -1050,6 +1052,7 @@ export function usePlay(campaignId: string) {
         character: bundle.character,
         vitals: bundle.vitals,
         inventory: bundle.inventory,
+        cyberware: bundle.cyberware,
         pending,
         luckSpend,
       });
@@ -1066,6 +1069,7 @@ export function usePlay(campaignId: string) {
         character: bundle.character,
         vitals: bundle.vitals,
         inventory: bundle.inventory,
+        cyberware: bundle.cyberware,
         pending,
         luckSpend,
       });

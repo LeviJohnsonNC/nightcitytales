@@ -20,6 +20,8 @@ export type Gun = {
   chews?: number;
   /** Worse for somebody who has moved this turn. */
   steady?: boolean;
+  /** It puts people on the floor and leaves them breathing. */
+  spares?: boolean;
   /** What the player can do with it, the ordinary one first. */
   ways?: readonly Way[];
   bands: readonly Band[];
@@ -33,6 +35,7 @@ export type Blade = {
   shoves?: number;
   /** It puts people on the floor and leaves them breathing. */
   spares?: boolean;
+  bothHands?: boolean;
 };
 export type GrenadeId = keyof typeof data.grenades.kinds;
 export type CloudKind = "smoke" | "gas";

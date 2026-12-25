@@ -9,6 +9,7 @@ import {
   FireExtinguisher,
   Flame,
   RotateCw,
+  Shield,
   ShieldHalf,
   Skull,
   type LucideIcon,
@@ -27,6 +28,7 @@ import {
   nextGun,
   shieldsAt,
   SKIRMISH,
+  wardOf,
   waysAt,
   waysOf,
   youIn,
@@ -36,8 +38,18 @@ import { useMinWidth } from "@/hooks/use-min-width";
 import { faceOf, isThing, nameOf } from "./skirmishCast";
 import { BLADE_ICON, CHROME_ICON, ROLE_ICON } from "./skirmishIcons";
 import { inWords } from "./skirmishWords";
-import { INJURY, kitOf, ROLE_WAY, usesOf, WAYS, type Gear, type GearId } from "./skirmishGear";
 import {
+  bladeDoes,
+  INJURY,
+  kitOf,
+  ROLE_WAY,
+  usesOf,
+  WAYS,
+  type Gear,
+  type GearId,
+} from "./skirmishGear";
+import {
+  blowAt,
   gearAction,
   gearShot,
   inThrow,
@@ -74,6 +86,7 @@ export function SkirmishHud({ game, face }: { game: Controller; face?: ReactNode
   const mine = youIn(state);
   const inHand = gunIn(you);
   const bombs = inBag(state.grenades);
+  const ward = wardOf(told);
   const near = nearlyGone(state);
   const sides = shieldsAt(groundOf(told.arena, told.cover), you.tile);
   const cover = sides.some((s) => s.level === "full")
@@ -151,6 +164,32 @@ export function SkirmishHud({ game, face }: { game: Controller; face?: ReactNode
           <p className="sk-hp">
             <strong>{you.hp}</strong>
             <span>/ {you.hpMax} HP</span>
+            {ward && (
+              <Tip
+                title={ward.left ? "Shield" : "Shield gone"}
+                text={
+                  !ward.left
+                    ? "It is in pieces."
+                    : ward.away
+                      ? `Out of the way: the ${inWords(inHand ? gunOf(inHand).name : bladeOf(mine.blade!).name)} takes both hands.`
+                      : "Whatever hits you hits this instead, until it comes apart. A grenade goes round it."
+                }
+              >
+                <span
+                  className="sk-ward"
+                  data-off={!ward.left || ward.away || undefined}
+                  tabIndex={0}
+                  role="img"
+                  aria-label={
+                    ward.left
+                      ? `Shield, ${ward.left} left${ward.away ? ", out of the way" : ""}`
+                      : "Shield gone"
+                  }
+                >
+                  <Shield aria-hidden /> {ward.left}
+                </span>
+              </Tip>
+            )}
           </p>
           <span
             className="sk-bar sk-bar-big"
@@ -515,6 +554,8 @@ function Using({ game, gear }: { game: Controller; gear: Gear }) {
   const foe = at.person ? state.fighters[at.person] : undefined;
   const does = foe && gearShot(state, foe, gear, at.how);
   const others = gear.can.filter((a) => a.targetId && a.targetId !== at.person).length > 0;
+  const arms = gear.id === "strike" && foe ? (state.arms ?? []) : [];
+  const { blade } = youIn(state);
   return (
     <section className="sk-target" aria-label={gear.name}>
       {others && at.how !== "patch" && (
@@ -547,7 +588,31 @@ function Using({ game, gear }: { game: Controller; gear: Gear }) {
           {at.how && <p>{ROLE_WAY[at.how].does}</p>}
         </div>
       )}
-      {does && (
+      {arms.length > 1 && (
+        <div className="sk-ways" role="group" aria-label="What with">
+          {arms.map((arm) => {
+            const { odds, damage } = blowAt(state, foe!, arm.blade)!;
+            return (
+              <button
+                key={arm.blade}
+                type="button"
+                aria-pressed={arm.blade === blade}
+                onClick={() =>
+                  arm.blade !== blade && void game.act({ kind: "swap", to: arm.blade })
+                }
+              >
+                <span>{bladeOf(arm.blade).name}</span>
+                <strong>{odds.tenths * 10}%</strong>
+                <small data-kills={damage[0] >= foe!.hp || undefined}>
+                  {damage[0]}–{damage[1]}
+                </small>
+              </button>
+            );
+          })}
+          <p>{bladeDoes(blade!, state)}</p>
+        </div>
+      )}
+      {does && arms.length < 2 && (
         <dl className="sk-figures">
           <div>
             <dt>Chance</dt>

@@ -136,6 +136,13 @@ export type Skirmish = {
   stash: Tile | null;
   /** What this fight has done to the player for good. */
   injury: Injury | null;
+  /** They have had the pain turned off: nothing staggers them, and they go on using an arm or
+   * a leg nobody should. */
+  numb?: true;
+  /** What is left of the shield on their other arm. Nothing, once it is in pieces. */
+  ward?: number;
+  /** Everything they could go for somebody with, the best of it first. */
+  arms?: Arm[];
   grenades: Bag;
   fighters: Record<string, Fighter>;
   order: string[];
@@ -153,6 +160,8 @@ export type Skirmish = {
   tally: Tally;
 };
 
+/** Something to hit people with, and how good they are with it. */
+export type Arm = { blade: BladeId; hand: number };
 export type Aware = { spot: number; deflect: number; spotted?: boolean; deflected?: boolean };
 
 export type Tally = {
@@ -184,6 +193,8 @@ export type Impact = {
   hp: number;
   /** The piece that stopped a round meant for whoever is behind it. */
   cover?: { id: string; destroyed: boolean };
+  /** It was the player's shield that took it, and this much of that is left. */
+  ward?: number;
 };
 
 /** What a move did to somebody besides knocking them down. */
@@ -341,7 +352,8 @@ export type SkirmishEvent =
   | { type: "hunker"; id: string }
   | { type: "watch"; id: string; shots: number }
   | { type: "reload"; id: string }
-  | { type: "swap"; id: string; gun: GunId | null }
+  /** `blade`: it was what they hit people with that changed. */
+  | { type: "swap"; id: string; gun: GunId | null; blade?: BladeId }
   | { type: "warning"; at: Tile; count: number }
   | { type: "arrive"; id: string; at: Tile }
   /** They have had enough. `out`: that got them to the way out. */
@@ -383,7 +395,8 @@ export type SkirmishAction =
   | { kind: "hunker" }
   | { kind: "watch" }
   | { kind: "reload" }
-  | { kind: "swap" }
+  /** The next gun round, or `to`: what to hit people with from now on. */
+  | { kind: "swap"; to?: BladeId }
   /** `piece`: which of it, for somebody with more than one. */
   | { kind: "chrome"; piece?: ChromeId; targetId?: string; at?: Tile }
   | { kind: "role"; targetId?: string; at?: Tile; how?: RoleWay }

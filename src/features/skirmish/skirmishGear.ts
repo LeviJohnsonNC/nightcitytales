@@ -11,6 +11,7 @@ import {
   standing,
   youIn,
   type Blade,
+  type BladeId,
   type CharacterId,
   type ChromeId,
   type GunId,
@@ -40,7 +41,11 @@ export const ROLE: Record<CharacterId, string> = {
 };
 /** The ways to shoot at somebody, and what each is for. */
 export const WAYS: Record<Way, { name: string; does: (gun: GunId) => string }> = {
-  body: { name: "Body", does: () => "The easy shot." },
+  body: {
+    name: "Body",
+    does: (gun) =>
+      gunOf(gun).spares ? "Puts them out, and leaves them breathing." : "The easy shot.",
+  },
   head: { name: "Head", does: () => "Twice the damage." },
   arm: { name: "Arm", does: () => "Half damage. They drop what they are holding." },
   leg: { name: "Leg", does: () => "Half damage. They barely walk after it." },
@@ -219,12 +224,24 @@ const BY_HAND: Record<Blade["kind"], { label: string; verb: string }> = {
   sword: { label: "Cut", verb: "Cut them" },
   claws: { label: "Cut", verb: "Cut them" },
 };
+/** What becomes of whoever one of those finishes, and what it asks of whoever has it. */
+export const bladeDoes = (id: BladeId, state: Skirmish) => {
+  const { spares, bothHands } = bladeOf(id);
+  return [
+    spares
+      ? "It puts them out, and leaves them breathing."
+      : "Whoever that finishes does not get up.",
+    bothHands && state.ward && "It takes both hands, so no shield.",
+  ]
+    .filter(Boolean)
+    .join(" ");
+};
 const strikeWords = (state: Skirmish): Words => {
-  const blade = bladeOf(youIn(state).blade ?? "fists");
+  const blade = youIn(state).blade ?? "fists";
   return {
-    ...BY_HAND[blade.kind],
+    ...BY_HAND[bladeOf(blade).kind],
     needs: "person",
-    does: `Go for somebody within ${SKIRMISH.strike.squares} squares. ${blade.spares ? "It puts them out, and leaves them breathing." : "Whoever that finishes does not get up."}`,
+    does: `Go for somebody within ${SKIRMISH.strike.squares} squares. ${bladeDoes(blade, state)}`,
   };
 };
 /** Everything they have besides a gun, and where it can go from here. */

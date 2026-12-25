@@ -5,6 +5,7 @@ import {
   getCyberware,
   type InstallLevel,
 } from "./catalog";
+import { missingGrafts } from "./bodyChrome";
 import { advanceClock } from "./clock";
 import { districtOfPlace, getPlace, placeKeyOf, travelMinutes, type TravelMode } from "./geography";
 import type { GameClock } from "./campaign";
@@ -80,6 +81,11 @@ export function planCyberwarePlacement(
   const count = Math.max(1, Math.trunc(quantity));
   const conflict = exclusiveConflict(installed, itemId);
   if (conflict) return { ok: false, reason: conflict };
+  const weak = missingGrafts(
+    itemId,
+    installed.map((row) => row.itemId),
+  );
+  if (weak) return { ok: false, reason: weak };
 
   if (RIPPERDOC_RULES.paired.includes(itemId) && count % 2 !== 0) {
     return { ok: false, reason: `${item.name} must be installed as a paired set.` };

@@ -17,6 +17,7 @@ import {
   setInventoryQuantity,
   startCampaign,
   updateCampaign,
+  updateCampaignVitals,
   upsertCampaignPlace,
   type Character,
   type PlaceUpsert,
@@ -80,10 +81,18 @@ async function moveIn(campaignId: string, homePlaceKey: string): Promise<void> {
   await upsertCampaignPlace(campaignId, plan);
 }
 
-/** A character saved a while ago brings boxes of rounds, counted as boxes. */
-async function openBoxes(campaignId: string): Promise<void> {
+/** A character saved a while ago brings boxes of rounds, counted as boxes, and the Hit Points
+ * they would have without the muscle they paid for. */
+async function unpack(campaignId: string): Promise<void> {
   try {
-    for (const row of (await getCampaign(campaignId))?.inventory ?? []) {
+    const { inventory, vitals } = (await getCampaign(campaignId)) ?? {};
+    if (vitals && vitals.hp_current < vitals.hp_max)
+      await updateCampaignVitals(campaignId, {
+        hp_current: vitals.hp_max,
+        hp_max: vitals.hp_max,
+        seriously_wounded_threshold: vitals.seriously_wounded_threshold,
+      });
+    for (const row of inventory ?? []) {
       const rounds = roundsInBoxes(row);
       if (rounds) await setInventoryQuantity(row.id, rounds);
     }
@@ -103,7 +112,7 @@ export async function startCampaignForCharacter(
     name,
     ...(options.missionId ? { mission_id: options.missionId } : {}),
   });
-  await openBoxes(campaignId);
+  await unpack(campaignId);
   if (options.homePlaceKey) {
     try {
       await moveIn(campaignId, options.homePlaceKey);
