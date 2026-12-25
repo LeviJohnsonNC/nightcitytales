@@ -283,13 +283,16 @@ function* takedown(d: Director, e: Of<"takedown">): Beat {
   const armed = f.gun >= 0 && f.guns.length > 0;
   // Whoever has blades does it with them.
   const claws = d.told.fitted.includes("wolvers") && !e.spares;
+  // A gun is the last thing anybody wants who has got this far without being heard.
+  const blade = e.quiet ? (f.blade ?? "fists") : armed ? null : f.blade;
   if (claws) body.kind = "claws";
-  const kind = claws ? "claws" : armed || !f.blade ? null : bladeOf(f.blade).kind;
+  else if (e.quiet && armed) body.kind = kindOfBlade(blade!);
+  const kind = claws ? "claws" : blade ? bladeOf(blade).kind : null;
   const long = !kind && holdIt(body.kind) !== "pistol";
   you.busy = target.busy = true;
   body.face = Math.atan2(dy, dx);
   // From behind, when it is only their lights going out.
-  target.body.face = Math.atan2(-dy, -dx) + (e.spares ? Math.PI : 0);
+  target.body.face = Math.atan2(-dy, -dx) + (e.spares || e.quiet ? Math.PI : 0);
   target.body.mode = "stagger";
   d.cinema(true);
   d.lens?.set({ dark: 0.85, split: 0.01, ...(d.told.boosted && { cold: 0.5 }) });
@@ -311,11 +314,11 @@ function* takedown(d: Director, e: Of<"takedown">): Beat {
   });
   d.sound.play("cloth", d.pan(e.id));
   yield 250;
-  if (e.spares) return yield* choke(d, you, target);
+  if (e.spares) return yield* choke(d, you, target, held);
   const way = { x: dx, y: dy };
   if (kind) {
     const { move, wait, step } =
-      kind === "claws" ? { move: RIP, wait: 105, step: 110 } : swingOf(f.blade!, null, true);
+      kind === "claws" ? { move: RIP, wait: 105, step: 110 } : swingOf(blade!, null, true);
     d.sound.play("blade_out", d.pan(e.id));
     d.sound.play("breath");
     yield 420;
@@ -357,9 +360,8 @@ function* takedown(d: Director, e: Of<"takedown">): Beat {
   body.kind = held;
 }
 /** An arm round the neck, and a count of three. */
-function* choke(d: Director, you: Actor, target: Actor): Beat {
+function* choke(d: Director, you: Actor, target: Actor, held: HeldKind | null): Beat {
   const { body } = you;
-  const held = body.kind;
   body.kind = null;
   body.play(CHOKE);
   d.sound.play("grab", d.pan(target.id), 0.7);

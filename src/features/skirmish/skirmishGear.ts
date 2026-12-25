@@ -4,6 +4,8 @@ import {
   bladeOf,
   chromeOf,
   gunOf,
+  listens,
+  ranksOf,
   refusal,
   roleCostOf,
   roleMoveOf,
@@ -24,8 +26,7 @@ import {
 } from "@/engine/skirmish";
 import { tilesFor } from "@/engine";
 
-const R = SKIRMISH.roleMoves,
-  C = SKIRMISH.chrome;
+const C = SKIRMISH.chrome;
 
 /** What the ten of them do, as the rules call it. */
 export const ROLE: Record<CharacterId, string> = {
@@ -92,6 +93,7 @@ export const kitOf = (state: Skirmish): GearId[] => [
   ...(youIn(state).blade ? (["strike"] as const) : []),
   ...state.fitted,
   "role",
+  ...(standing(state, "them").some((f) => listens(state, f)) ? (["talk"] as const) : []),
 ];
 /** What a wound that stays does, once there is a ripperdoc bill for it. */
 export const INJURY: Record<Injury, { name: string; does: string }> = {
@@ -100,8 +102,8 @@ export const INJURY: Record<Injury, { name: string; does: string }> = {
   eye: { name: "Lost eye", does: "Far away is a guess." },
 };
 
-/** A piece of chrome, the Role's own move, or whatever they hit people with. */
-export type GearId = ChromeId | "role" | "strike";
+/** A piece of chrome, the Role's own move, whatever they hit people with, or their mouth. */
+export type GearId = ChromeId | "role" | "strike" | "talk";
 /** What it has to be pointed at before it does anything. */
 type Needs = "nothing" | "person" | "square";
 type Words = {
@@ -144,74 +146,88 @@ export const CHROME: Record<ChromeId, Words> = {
     does: `Hard to hit until your next turn: ${SKIRMISH.odds.dodging * 10}% off every shot at you. Shakes off being pinned.`,
   },
 };
-export const ROLE_MOVE: Record<CharacterId, Words> = {
-  solo: {
+const most = (n: number, one: string, more: string) => (n > 1 ? more : one);
+/** What only their Role can do, at the Rank they have. */
+const ROLE_MOVE: { [W in CharacterId]: (move: RoleMoves[W]) => Words } = {
+  solo: (m) => ({
     label: "Everybody",
     needs: "nothing",
-    does: "One shot at every one of them you can see, for one action.",
-  },
-  netrunner: {
+    does: `One shot at every one of them you can see, for one action.${m.more ? ` Each that lands does ${m.more} more.` : ""}`,
+  }),
+  netrunner: () => ({
     label: "Hack",
     needs: "person",
     verb: "Do it",
     does: "Get into the chrome of anybody you can see.",
-  },
-  tech: {
+  }),
+  tech: () => ({
     label: "Turret",
     needs: "square",
     hint: "Pick where it stands.",
     does: "Shoots at somebody every turn, until somebody shoots it.",
-  },
-  medtech: {
+  }),
+  medtech: (m) => ({
     label: "Black case",
     needs: "person",
     verb: "Do it",
-    does: `One dose puts ${R.medtech.patch.heals} HP back in you, or takes ${R.medtech.dose.damage} out of somebody beside you.`,
-  },
-  rockerboy: {
+    does: `One dose puts ${m.patch.heals} HP back in you, or takes ${m.dose.damage} out of somebody beside you.`,
+  }),
+  rockerboy: () => ({
     label: "Noise",
     needs: "nothing",
     does: "Everybody near enough is thrown out from behind their cover, with their ears bleeding.",
-  },
-  media: {
+  }),
+  media: (m) => ({
     label: "Go live",
     needs: "nothing",
-    does: `A camera with a very bright light on it. Nobody has any cover from you for ${R.media.rounds} turns.`,
-  },
-  lawman: {
+    does: `A camera with a very bright light on it. Nobody has any cover from you for ${m.rounds} turns${m.tenths ? `, and you are ${m.tenths * 10}% surer of them` : ""}.`,
+  }),
+  lawman: (m) => ({
     label: "Backup",
     needs: "nothing",
-    does: "Two officers, through the street door, on your side.",
-  },
-  exec: {
+    does: `${COUNT[m.officers] ?? m.officers} officers, through the street door, on your side.`,
+  }),
+  exec: (m) => ({
     label: "Buy out",
     needs: "person",
     verb: "Pay them",
-    does: "One of them takes the money and goes home. Only somebody you have not hurt.",
-  },
-  fixer: {
+    does: `One of them takes the money and goes home.${m.hurt ? "" : " Only somebody you have not hurt."}`,
+  }),
+  fixer: (m) => ({
     label: "Stash",
     needs: "square",
     hint: "Pick where it lands.",
-    does: "You hid something in here once. Get to it, and you have one shot with it.",
-  },
-  nomad: {
+    does: `You hid something in here once. Get to it, and you have ${most(m.uses, "one shot", "two shots")} with it.`,
+  }),
+  nomad: () => ({
     label: "The car",
     needs: "square",
     hint: "Pick where it stops.",
     does: "Yours, through the wall, over whoever is in that row. It stays where it stops.",
-  },
+  }),
 };
-export const ROLE_WAY: Record<RoleWay, { name: string; does: string }> = {
-  jam: { name: "Jam the gun", does: "They spend their next turn clearing it." },
-  blind: { name: "Kill the eyes", does: "They can hardly hit anything on their next turn." },
-  turn: { name: "Turn them", does: "They go for their own side on their next turn." },
-  patch: { name: "Patch yourself up", does: `${R.medtech.patch.heals} HP, now.` },
-  dose: {
-    name: "Give them all of it",
-    does: `${R.medtech.dose.damage} damage, and no armor helps. They have to be beside you.`,
-  },
+type RoleMoves = (typeof SKIRMISH)["roleMoves"];
+const COUNT = ["No", "One", "Two", "Three", "Four"];
+export const roleWords = (who: CharacterId, rank?: number): Words =>
+  (ROLE_MOVE[who] as (move: unknown) => Words)(roleMoveOf(who, rank));
+/** What the next Rank that changes anything here would do for them. */
+export const nextRank = (who: CharacterId, rank: number): string | null => {
+  const next = ranksOf(who).find((r) => r.at > rank);
+  return next ? `At Rank ${next.at}: ${next.gives}` : null;
 };
+export function roleWay(how: RoleWay, rank?: number): { name: string; does: string } {
+  const { patch, dose } = roleMoveOf("medtech", rank);
+  return {
+    jam: { name: "Jam the gun", does: "They spend their next turn clearing it." },
+    blind: { name: "Kill the eyes", does: "They can hardly hit anything on their next turn." },
+    turn: { name: "Turn them", does: "They go for their own side on their next turn." },
+    patch: { name: "Patch yourself up", does: `${patch.heals} HP, now.` },
+    dose: {
+      name: "Give them all of it",
+      does: `${dose.damage} damage, and no armor helps. They have to be beside you.`,
+    },
+  }[how];
+}
 
 export type Gear = Words & {
   id: GearId;
@@ -225,17 +241,19 @@ export type Gear = Words & {
   /** Why it cannot be used at all, when it cannot. */
   why: string | null;
   ways: RoleWay[];
+  /** What more of their Role would add to it. */
+  next: string | null;
 };
-export type GearAction = Extract<SkirmishAction, { kind: "chrome" | "role" | "strike" }>;
+export type GearAction = Extract<SkirmishAction, { kind: "chrome" | "role" | "strike" | "talk" }>;
 export type GearKind = GearAction["kind"];
 export const kindOfGear = (id: GearId): GearKind =>
-  id === "role" || id === "strike" ? id : "chrome";
+  id === "role" || id === "strike" || id === "talk" ? id : "chrome";
 const WAYS_OF: Partial<Record<CharacterId, RoleWay[]>> = {
   netrunner: ["jam", "blind", "turn"],
   medtech: ["patch", "dose"],
 };
-export const usesOf = (how: RoleWay) =>
-  how === "jam" || how === "blind" || how === "turn" ? R.netrunner[how].uses : 1;
+export const usesOf = (how: RoleWay, rank?: number) =>
+  how === "jam" || how === "blind" || how === "turn" ? roleMoveOf("netrunner", rank)[how].uses : 1;
 
 /** What going for somebody by hand is called, by what it is done with. */
 const BY_HAND: Record<Blade["kind"], { label: string; verb: string }> = {
@@ -265,10 +283,22 @@ const strikeWords = (state: Skirmish): Words => {
     does: `Go for somebody within ${SKIRMISH.strike.squares} squares. ${bladeDoes(blade, state)}`,
   };
 };
+const TALK: Words = {
+  label: "Talk down",
+  needs: "person",
+  verb: "Say it",
+  does: "Tell them it is over. If they believe you, nobody else gets hurt. You get one go at each of them.",
+};
 /** Everything they have besides a gun, and where it can go from here. */
 export function gearOf(state: Skirmish, id: GearId): Gear {
   const words =
-    id === "role" ? ROLE_MOVE[state.who] : id === "strike" ? strikeWords(state) : CHROME[id];
+    id === "role"
+      ? roleWords(state.who, state.rank)
+      : id === "strike"
+        ? strikeWords(state)
+        : id === "talk"
+          ? TALK
+          : CHROME[id];
   const kind = kindOfGear(id);
   const base = { kind, ...(kind === "chrome" && { piece: id as ChromeId }) } as GearAction;
   const ways = id === "role" ? (WAYS_OF[state.who] ?? []) : [];
@@ -286,6 +316,7 @@ export function gearOf(state: Skirmish, id: GearId): Gear {
             )
           : foes.map((f) => ({ ...base, targetId: f.id }));
   const can = all.filter((a) => !refusal(state, a));
+  const cost = id === "role" ? roleCostOf(state.who, state.rank) : 1;
   const free = kind === "chrome" && chromeOf(id as ChromeId).cost === 0;
   return {
     ...words,
@@ -297,13 +328,18 @@ export function gearOf(state: Skirmish, id: GearId): Gear {
         ? roleMoveOf(state.who).name
         : id === "strike"
           ? bladeOf(youIn(state).blade ?? "fists").name
-          : chromeOf(id).name,
-    left: id === "role" ? state.special : id === "strike" ? null : (state.chrome[id] ?? 0),
-    cost: free
-      ? "Free"
-      : id === "role" && roleCostOf(state.who) > 1
-        ? "Your whole turn"
-        : "1 action",
+          : id === "talk"
+            ? TALK.label
+            : chromeOf(id).name,
+    left:
+      id === "role"
+        ? state.special
+        : id === "strike" || id === "talk"
+          ? null
+          : (state.chrome[id] ?? 0),
+    // A Rank is something only somebody out of the game has more of to look forward to.
+    next: id === "role" && !state.setup ? nextRank(state.who, state.rank ?? 0) : null,
+    cost: free || cost < 1 ? "Free" : cost > 1 ? "Your whole turn" : "1 action",
     // Whatever stops the last thing tried stops all of them.
     why: can.length ? null : ((all[0] && refusal(state, nearest(state, all))) ?? "Not now."),
   };
@@ -319,4 +355,4 @@ function nearest(state: Skirmish, all: GearAction[]): GearAction {
 }
 /** How far round where it lands it reaches, for the one thing of theirs that goes off. */
 export const gearRadius = (state: Skirmish, gear: Pick<Gear, "id">) =>
-  gear.id === "role" && state.who === "fixer" ? R.fixer.radius : null;
+  gear.id === "role" && state.who === "fixer" ? roleMoveOf("fixer", state.rank).radius : null;

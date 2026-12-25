@@ -144,7 +144,7 @@ const medic: Tactic = (state, who, against) => {
   const near = reachOf(state, who, 1);
   const friends = state.order
     .map((id) => state.fighters[id]!)
-    .filter((f) => f.side === who.side && f.id !== who.id && !f.gone);
+    .filter((f) => f.side === who.side && f.id !== who.id && !f.gone && !f.gaveUp);
   const to = (f: Fighter) =>
     stops(state, who, near)
       .filter((r) => beside(r.tile, f.tile))

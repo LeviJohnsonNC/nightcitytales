@@ -41,6 +41,7 @@ import { arsenal, beam, goesThrough, leaves, runsOut, ruptures, wave } from "./a
 import { goesOff } from "./grenades";
 import { hazard } from "./hazards";
 import { done, fromTheShoulder, special } from "./special";
+import { DIM, unseen } from "./unseen";
 import { bash, LASER, theirs } from "./theirs";
 import { tornBy, type Cause } from "./torn";
 import { Troupe, type Actor } from "./troupe";
@@ -129,6 +130,7 @@ export class Director implements Stage {
     this.troupe.actors.clear();
     for (const id of this.told.order) this.troupe.enter(this.told.fighters[id]!);
     for (const actor of this.troupe.actors.values()) this.settle(actor);
+    if (this.told.hidden) this.troupe.get("you").alpha = DIM;
     // Picked up again halfway through: whoever is out of it lies where they fell.
     for (const actor of this.troupe.actors.values()) {
       const f = this.told.fighters[actor.id]!;
@@ -136,6 +138,12 @@ export class Director implements Stage {
       actor.down = true;
       if (f.gone || actor.thing) {
         actor.alpha = 0;
+        continue;
+      }
+      if (f.gaveUp) {
+        actor.body.kind = null;
+        actor.body.mode = "yield";
+        actor.body.settle();
         continue;
       }
       // Away from whoever is watching, so that nobody ends up under the near wall.
@@ -572,6 +580,7 @@ export class Director implements Stage {
     for (const actor of this.troupe.actors.values()) {
       actor.busy = false;
       actor.body.pace = 0;
+      if (actor.id === "you" && actor.alpha > 0) actor.alpha = after.hidden ? DIM : 1;
     }
     this.mood();
     // Back to the whole of it, to think.
@@ -580,8 +589,10 @@ export class Director implements Stage {
   }
   /** What the glass is held at while nothing in particular is happening. */
   mood() {
-    const fast = this.told.boosted;
-    this.lens?.set(fast ? { cold: 0.5, dark: 0.42, split: 0.012 } : {});
+    const { boosted, hidden } = this.told;
+    this.lens?.set(
+      boosted ? { cold: 0.5, dark: 0.42, split: 0.012 } : hidden ? { cold: 0.22, dark: 0.4 } : {},
+    );
   }
   /** Black at the top and the bottom while something is worth watching. */
   cinema(on: boolean) {
@@ -734,6 +745,7 @@ export class Director implements Stage {
           break;
         default:
           yield* special(this, event, after);
+          yield* unseen(this, event, after);
           yield* hazard(this, event, after);
           yield* arsenal(this, event, after);
       }

@@ -766,7 +766,13 @@
     "near": 2.1,
     "edge": 0.6,
     "cover": 100,
-    "theirs": { "most": 2, "metres": 16, "from": 2, "poor": 5, "reach": 2.9 }
+    "theirs": {
+      "most": 2,
+      "metres": 16,
+      "from": 2,
+      "poor": 5,
+      "reach": 2.9
+    }
   },
   "grenades": {
     "note": "One of these for each kind of grenade the shops sell, after what the book says each does. `breaks`: takes cover to pieces. `burns`: leaves the floor on fire. `straight`: poison, which armor does nothing about and a machine does not notice; `kills` leaves nobody to be got back up. `flat`: it goes where it is pointed, through nothing, up to `range`, and takes `actions` of the turn. `blinds`: a poor shot until they have had a turn, and off their stride if it goes off in their face. `cloud`: hangs there for so many rounds; smoke is worth `smoke` tenths off any shot through it, and gas blinds whoever is in it. `chrome`: what it does to a machine or somebody who is mostly chrome, which it also stops, and it jams the gun of anybody else. `sleeps`: anybody with no more than this share of their Hit Points left goes to sleep, and the rest reel.",
@@ -985,11 +991,12 @@
     }
   },
   "roleMoves": {
-    "note": "One for each Role, once a fight.",
+    "note": "One for each Role, once a fight, as somebody of Rank 4 has it: nobody starts lower. `ranks` is what every step after that changes, and `gives` is how the player is told.",
     "solo": {
       "name": "Clear the room",
       "uses": 1,
-      "tenths": 1
+      "tenths": 1,
+      "more": 0
     },
     "netrunner": {
       "name": "Get in their head",
@@ -1011,7 +1018,12 @@
     "tech": {
       "name": "Turret",
       "uses": 1,
-      "squares": 4
+      "squares": 4,
+      "turret": {
+        "hp": 22,
+        "armor": 4,
+        "skill": 11
+      }
     },
     "medtech": {
       "name": "The black case",
@@ -1035,17 +1047,24 @@
     "media": {
       "name": "Go live",
       "uses": 1,
-      "rounds": 3
+      "rounds": 3,
+      "tenths": 0
     },
     "lawman": {
       "name": "Backup",
       "uses": 1,
-      "officers": 2
+      "officers": 2,
+      "officer": {
+        "hp": 16,
+        "armor": 2,
+        "skill": 10
+      }
     },
     "exec": {
       "name": "Buy them out",
       "uses": 1,
-      "cost": 2
+      "cost": 2,
+      "hurt": false
     },
     "fixer": {
       "name": "The stash",
@@ -1057,7 +1076,259 @@
     "nomad": {
       "name": "Bring the car round",
       "uses": 1,
+      "cost": 1,
       "damage": [22, 30]
+    },
+    "ranks": {
+      "solo": [
+        {
+          "at": 5,
+          "gives": "Nothing off your aim for shooting at all of them at once.",
+          "tenths": 0
+        },
+        {
+          "at": 6,
+          "gives": "Every one of those shots hits for 2 more.",
+          "more": 2
+        },
+        {
+          "at": 8,
+          "gives": "Twice a fight.",
+          "uses": 2
+        },
+        {
+          "at": 10,
+          "gives": "Every one of those shots hits for 5 more.",
+          "more": 5
+        }
+      ],
+      "netrunner": [
+        {
+          "at": 5,
+          "gives": "Five in the tank instead of four.",
+          "uses": 5
+        },
+        {
+          "at": 6,
+          "gives": "Six in the tank, from 30 metres off.",
+          "uses": 6,
+          "metres": 30
+        },
+        {
+          "at": 8,
+          "gives": "Turning somebody costs one instead of two.",
+          "turn": {
+            "uses": 1
+          }
+        },
+        {
+          "at": 10,
+          "gives": "Nine in the tank.",
+          "uses": 9
+        }
+      ],
+      "tech": [
+        {
+          "at": 5,
+          "gives": "A tougher turret that shoots straighter.",
+          "turret": {
+            "hp": 30,
+            "skill": 12
+          }
+        },
+        {
+          "at": 6,
+          "gives": "You can set it down 7 squares off.",
+          "squares": 7
+        },
+        {
+          "at": 8,
+          "gives": "Two turrets.",
+          "uses": 2
+        },
+        {
+          "at": 10,
+          "gives": "Plated, and it hardly misses.",
+          "turret": {
+            "hp": 40,
+            "armor": 6,
+            "skill": 14
+          }
+        }
+      ],
+      "medtech": [
+        {
+          "at": 5,
+          "gives": "A dose puts 20 HP back, or takes 34 out.",
+          "patch": {
+            "heals": 20
+          },
+          "dose": {
+            "damage": 34
+          }
+        },
+        {
+          "at": 6,
+          "gives": "Three doses.",
+          "uses": 3
+        },
+        {
+          "at": 8,
+          "gives": "A dose puts 28 HP back, or takes 44 out.",
+          "patch": {
+            "heals": 28
+          },
+          "dose": {
+            "damage": 44
+          }
+        },
+        {
+          "at": 10,
+          "gives": "Four doses.",
+          "uses": 4
+        }
+      ],
+      "rockerboy": [
+        {
+          "at": 5,
+          "gives": "Louder: 6 to 10 damage, out to 15 metres.",
+          "damage": [6, 10],
+          "metres": 15
+        },
+        {
+          "at": 6,
+          "gives": "Twice a fight.",
+          "uses": 2
+        },
+        {
+          "at": 8,
+          "gives": "8 to 12 damage, out to 18 metres.",
+          "damage": [8, 12],
+          "metres": 18
+        },
+        {
+          "at": 10,
+          "gives": "Three times a fight.",
+          "uses": 3
+        }
+      ],
+      "media": [
+        {
+          "at": 5,
+          "gives": "The light stays on for 4 turns.",
+          "rounds": 4
+        },
+        {
+          "at": 6,
+          "gives": "And you are 10% better at hitting whoever is in it.",
+          "tenths": 1
+        },
+        {
+          "at": 8,
+          "gives": "The light stays on for 6 turns.",
+          "rounds": 6
+        },
+        {
+          "at": 10,
+          "gives": "And you are 20% better at hitting whoever is in it.",
+          "tenths": 2
+        }
+      ],
+      "lawman": [
+        {
+          "at": 5,
+          "gives": "Better officers: 24 HP each, and they can shoot.",
+          "officer": {
+            "hp": 24,
+            "skill": 11
+          }
+        },
+        {
+          "at": 6,
+          "gives": "Three of them.",
+          "officers": 3
+        },
+        {
+          "at": 8,
+          "gives": "In heavy vests, with 32 HP each.",
+          "officer": {
+            "hp": 32,
+            "armor": 4,
+            "skill": 12
+          }
+        },
+        {
+          "at": 10,
+          "gives": "Four of them.",
+          "officers": 4
+        }
+      ],
+      "exec": [
+        {
+          "at": 5,
+          "gives": "One action, instead of your whole turn.",
+          "cost": 1
+        },
+        {
+          "at": 6,
+          "gives": "Even somebody you have already hurt has a price.",
+          "hurt": true
+        },
+        {
+          "at": 8,
+          "gives": "Two of them.",
+          "uses": 2
+        },
+        {
+          "at": 10,
+          "gives": "Three of them.",
+          "uses": 3
+        }
+      ],
+      "fixer": [
+        {
+          "at": 5,
+          "gives": "Something bigger in it: 24 to 32 damage.",
+          "damage": [24, 32]
+        },
+        {
+          "at": 6,
+          "gives": "It reaches 4.8 metres round where it lands.",
+          "radius": 4.8
+        },
+        {
+          "at": 8,
+          "gives": "Two shots in it.",
+          "uses": 2
+        },
+        {
+          "at": 10,
+          "gives": "34 to 44 damage.",
+          "damage": [34, 44]
+        }
+      ],
+      "nomad": [
+        {
+          "at": 5,
+          "gives": "Something heavier: 28 to 36 damage.",
+          "damage": [28, 36]
+        },
+        {
+          "at": 6,
+          "gives": "Whoever is driving does not need you for it: no action.",
+          "cost": 0
+        },
+        {
+          "at": 8,
+          "gives": "38 to 48 damage.",
+          "damage": [38, 48]
+        },
+        {
+          "at": 10,
+          "gives": "Nobody it goes over gets up.",
+          "damage": [60, 70]
+        }
+      ]
     }
   },
   "characters": {
@@ -1346,10 +1617,18 @@
     }
   },
   "tricks": {
-    "stream": { "wide": 0.9, "widens": 0.24, "floor": 2.9, "past": 14, "off": 1.1 },
+    "stream": {
+      "wide": 0.9,
+      "widens": 0.24,
+      "floor": 2.9,
+      "past": 14,
+      "off": 1.1
+    },
     "acid": 5,
     "scream": 2.9,
-    "tank": { "degrees": 100 },
+    "tank": {
+      "degrees": 100
+    },
     "note": "`stream`: how wide fire is where it starts and how much it widens a metre, how far round where it is pointed the floor catches, and how far past somebody a rail goes and how near its line anybody has to be. `acid`: armor one of those takes off. `scream`: metres round whoever it hits. `tank`: how far round somebody it is before their back is showing. The rest is what the harder ones do that nobody else does. Somebody with a flamethrower never misses and cannot be hidden from, but they are slow, it does not reach far, and what they are carrying it in is on their back. Each is shown on the floor before it happens, and each has something that beats it. A sniper lines somebody up one turn and fires the next, unless the line is broken. A shield stops everything from in front but a shot at the legs. A machine gun takes whatever is being hidden behind to pieces, then has to cool. A netrunner reaches chrome through any wall within `metres`, one thing after another in `order`. A medic gets somebody back up once, with this share of their Hit Points, unless there is not enough left of them.",
     "shield": {
       "degrees": 70
@@ -1439,6 +1718,50 @@
     "note": "Going for somebody by hand takes one action, from this many squares off. Somebody with their guard up is harder to land one on, and whoever swings at them and misses is wide open.",
     "squares": 3
   },
+  "knows": {
+    "note": "What the player's own Skills and Rank are worth. `evade`: DEX + Evasion past `from` takes a tenth off everybody's chance of hitting them, by gun or by hand, for every `per` of it. Holding the trigger down is REF + Autofire, and not the gun's own Skill. `quiet`: how DEX + Stealth is counted for `hide`, a step for every `per` past `from`. `rank`: what somebody whose Rank nobody has written down fights at. `test`: what each of the test characters has.",
+    "evade": {
+      "from": 9,
+      "per": 3,
+      "most": 3
+    },
+    "quiet": {
+      "from": 9,
+      "per": 3,
+      "most": 3
+    },
+    "rank": 4,
+    "test": {
+      "luck": 4,
+      "quiet": 1,
+      "talk": 12
+    }
+  },
+  "hide": {
+    "note": "Slipping out of sight takes one action, wherever nobody would notice them: out of everybody's view, or far enough off behind enough. `eyes`: the metres within which somebody notices the player there, by how quiet they are, with nothing, half cover, or full cover (or smoke) between them. Nobody within `beside` metres is ever fooled. Whoever has lost them goes to look where they last saw them, and finding them is their whole turn. What the player does from hiding is `tenths` surer and hits `times` as hard, and gives them away. The one thing that does not is putting somebody down by hand from within reach: anybody with no more than `quietly` Hit Points left, and not a machine.",
+    "eyes": {
+      "none": [99, 99, 99, 15],
+      "half": [99, 99, 12, 8],
+      "full": [99, 10, 6, 4]
+    },
+    "beside": 2.9,
+    "tenths": 2,
+    "times": 1.5,
+    "quietly": 30,
+    "goals": 14
+  },
+  "talk": {
+    "note": "Telling whoever is left to give it up, once each: the last of them standing, or anybody whose gun is on the floor. The better of COOL + Persuasion and COOL + Interrogation. `at` is the skill `base` is for, in tenths. `hurt`: they are under half. `gun`: there is one pointed at them. `fallen`: for each of theirs already down, up to `most`. `empty`: they have nothing in their hands. `trained`: police, soldiers and professionals, who never run either.",
+    "base": 3,
+    "at": 12,
+    "metres": 14,
+    "hurt": 2,
+    "gun": 1,
+    "fallen": 1,
+    "most": 3,
+    "empty": 1,
+    "trained": 3
+  },
   "threats": {
     "note": "Which of these each of the printed opponents fights as (threats.json). Their Hit Points are the printed ones; armor, aim and legs are worked out from theirs the way the player's are, a little worse.",
     "street_thug": "tough",
@@ -1457,7 +1780,10 @@
   "kit": {
     "note": "What a character out of the game brings to one of these. Hit Points carry over as they are. Skill is STAT + Skill pulled `share` of the way toward the 12 the chances are worked out from. `aim` is what somebody on the other side is short of that. `armor` is what so much SP over the body is worth, as [SP, taken off a hit]; past what a jacket gives, every step up is a bigger one, because that is where the money and the weight are. What is under the skin as well as over it adds `under` of its own, which the book does not have: a person who has paid for both ought to notice. A magazine holds what the gun here holds, and what is fired out of it comes out of the real one in proportion. `most`: how many guns come along, the best of them. `third`: three of a kind are a squad, and the third of them is one of these. `rounds`: what each kind of ammunition somebody bought is. `holds`: what goes in something the catalog gives no magazine; it is full when a fight starts. `scopes`: what a smart round needs in the eye. `launchers`: every round in one of them is this kind of grenade here. `far` and `twice`: what a launcher does for every grenade in the bag. `grenades`: which of the kinds each one somebody bought is.",
     "most": 4,
-    "crowd": { "skill": 8, "move": 5 },
+    "crowd": {
+      "skill": 8,
+      "move": 5
+    },
     "third": {
       "guard": "shield",
       "cop": "shield",
@@ -1475,7 +1801,10 @@
       "biotoxin_ammo": "biotoxin",
       "sleep_ammo": "sleep"
     },
-    "holds": { "flamethrower": 4, "bows_crossbows": 2 },
+    "holds": {
+      "flamethrower": 4,
+      "bows_crossbows": 2
+    },
     "scopes": ["targeting_scope"],
     "skill": {
       "at": 12,
@@ -1548,9 +1877,18 @@
       "bothHands": ["shotgun", "rifle", "sniper", "gatling", "flame", "rail", "bow"]
     },
     "launchers": {
-      "grenade_launcher": { "loads": "frag", "far": true },
-      "cowboy_u56": { "loads": "frag", "far": true, "twice": true },
-      "rocket_launcher": { "loads": "rocket" }
+      "grenade_launcher": {
+        "loads": "frag",
+        "far": true
+      },
+      "cowboy_u56": {
+        "loads": "frag",
+        "far": true,
+        "twice": true
+      },
+      "rocket_launcher": {
+        "loads": "rocket"
+      }
     },
     "grenades": {
       "ap_ammo": "frag",

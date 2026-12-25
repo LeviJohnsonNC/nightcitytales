@@ -53,6 +53,8 @@ export type Carried = {
   itemId: string;
   loaded: number | null;
   total: number;
+  /** REF + Autofire, which is what holding the trigger down is. */
+  burst?: number;
   /** What kind of round is in it, when somebody has said. */
   holds?: RoundId;
 };
@@ -86,7 +88,18 @@ export type Sheet = {
   ward?: boolean;
   /** How a Solo has divided their attention: Combat Awareness, as the book has it. */
   awareness?: { attack: number; spot: number; deflect: number } | null;
+  /** DEX + Evasion, DEX + Stealth, and the better of COOL + Persuasion and COOL +
+   * Interrogation. */
+  evasion?: number;
+  stealth?: number;
+  talk?: number;
+  /** Points of it left, and their Rank. */
+  luck?: number;
+  rank?: number;
 };
+/** So many steps for that much of a Skill. */
+const steps = (total = 0, { from, per, most }: { from: number; per: number; most: number }) =>
+  within(Math.floor((total - from) / per), 0, most);
 
 /** The player, and which of their guns came along, in the order this fight has them. `lent` is
  * how much of what is in one of them they do not own, for something nobody counts the rounds in. */
@@ -107,8 +120,11 @@ export function enlist(sheet: Sheet): {
       const loaded = per ? Math.ceil(Math.min(magazine!, g.loaded ?? magazine!) / per) : holds;
       const round = takesOf(id).find((r) => r === g.holds) ?? takesOf(id)[0]!;
       const aim = skilled(g.total) + attack;
+      const burst = g.burst === undefined ? aim : skilled(g.burst) + attack;
       const strung = !printed && !!per;
-      return [{ row: g.id, id, per, loaded, aim, dice: damageDice ?? 0, holds: round, strung }];
+      return [
+        { row: g.id, id, per, loaded, aim, burst, dice: damageDice ?? 0, holds: round, strung },
+      ];
     })
     // The best of them first, unless it has nothing in it, or only works across a table.
     .sort(
@@ -148,7 +164,14 @@ export function enlist(sheet: Sheet): {
       hpMax: sheet.hpMax,
       armor: plated(sheet.sp, sheet.under),
       move: within(Math.round(sheet.move * K.move.share + K.move.plus), K.move.least, K.move.most),
-      guns: guns.map(({ id, loaded, aim, per, holds }) => ({ id, loaded, aim, per, holds })),
+      guns: guns.map(({ id, loaded, aim, burst, per, holds }) => ({
+        id,
+        loaded,
+        aim,
+        burst,
+        per,
+        holds,
+      })),
       ...arms[0]!,
       arms,
       spare,
@@ -160,6 +183,11 @@ export function enlist(sheet: Sheet): {
       ...(sheet.ward && { ward: K.ward.hp }),
       ...(sheet.numb && { numb: true as const }),
       aware: spot || deflect ? { spot, deflect } : null,
+      evade: steps(sheet.evasion, SKIRMISH.knows.evade),
+      quiet: steps(sheet.stealth, SKIRMISH.knows.quiet),
+      talk: skilled(sheet.talk ?? K.skill.least),
+      luck: Math.max(0, sheet.luck ?? 0),
+      rank: sheet.rank ?? SKIRMISH.knows.rank,
     },
     guns: guns.map(({ row, per }, i) => ({
       id: row,

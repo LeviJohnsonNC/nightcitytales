@@ -187,10 +187,32 @@ export const roleOf = (id: PersonId) => data.people[id] as FoeRole | FriendRole;
 export const setupOf = (id: SetupId) => data.setups[id] as unknown as Setup;
 export const characterOf = (id: CharacterId) => data.characters[id] as unknown as Character;
 export const chromeOf = (id: ChromeId) => data.chrome[id];
-export const roleMoveOf = (id: CharacterId) => data.roleMoves[id];
+type RoleMoves = Pick<typeof data.roleMoves, CharacterId>;
+/** What each step up changes about it, and at which Rank. */
+export const ranksOf = (id: CharacterId) =>
+  data.roleMoves.ranks[id] as ({ at: number; gives: string } & Record<string, unknown>)[];
+const ranked = new Map<string, RoleMoves[CharacterId]>();
+/** Their Role's own move, as somebody of that Rank has it. */
+export function roleMoveOf<R extends CharacterId>(
+  id: R,
+  rank: number = SKIRMISH.knows.rank,
+): RoleMoves[R] {
+  const key = `${id}:${rank}`;
+  let move = ranked.get(key);
+  if (!move) {
+    const all: Record<string, unknown> = { ...data.roleMoves[id] };
+    for (const { at, gives: _, ...more } of ranksOf(id))
+      if (at <= rank)
+        for (const [k, v] of Object.entries(more))
+          all[k] =
+            v && typeof v === "object" && !Array.isArray(v) ? { ...(all[k] as object), ...v } : v;
+    ranked.set(key, (move = all as unknown as RoleMoves[CharacterId]));
+  }
+  return move as RoleMoves[R];
+}
 /** The actions a Role move takes: one, unless it says otherwise. */
-export const roleCostOf = (id: CharacterId): number => {
-  const move = roleMoveOf(id);
+export const roleCostOf = (id: CharacterId, rank?: number): number => {
+  const move = roleMoveOf(id, rank);
   return "cost" in move ? move.cost : 1;
 };
 export const SETUPS = Object.keys(data.setups) as SetupId[];

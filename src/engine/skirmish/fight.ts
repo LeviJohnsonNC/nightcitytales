@@ -14,10 +14,12 @@ import { blast, costOfThrow, rangeOf, thrown } from "./grenades";
 import { belts, returnRefusal, sendBack } from "./lobs";
 import { inGun, load, nextRound, refill, wastedOn } from "./rounds";
 import { groundOf, lobs, sees, seesThing, shieldFrom } from "./ground";
-import { chromeRefusal, doChrome, doRole, lungeTo, roleRefusal } from "./kit";
+import { chromeRefusal, doChrome, doRole, lungeTo, pieceOf, roleRefusal } from "./kit";
 import { isOut } from "./nerve";
 import { behindShield, hitsAt, metresOf, shotOdds, waysAt } from "./odds";
 import { fallout, singe, topple, wreck } from "./room";
+import { hideRefusal } from "./stealth";
+import { talkDown, talkRefusal } from "./talk";
 import {
   bladeOf,
   characterOf,
@@ -91,7 +93,7 @@ function opened(
     boosted: false,
     moved: false,
     chrome: Object.fromEntries(state.fitted.map((id) => [id, chromeOf(id).uses])),
-    special: roleMoveOf(state.who).uses,
+    special: roleMoveOf(state.who, state.rank).uses,
     aware: null,
     spare: null,
     locked: false,
@@ -156,6 +158,7 @@ export function startSkirmish(
         per: spec.guns.map(() => 1),
       },
     }),
+    ...SKIRMISH.knows.test,
     people: [you, ...foes],
     door: floor.door,
     street: floor.start,
@@ -173,7 +176,14 @@ export type Self = {
   hpMax: number;
   armor: number;
   move: number;
-  guns: { id: GunId; loaded: number; aim: number; per: number; holds?: RoundId }[];
+  guns: {
+    id: GunId;
+    loaded: number;
+    aim: number;
+    burst?: number;
+    per: number;
+    holds?: RoundId;
+  }[];
   /** What they hit people with, and how well. */
   blade: BladeId;
   hand: number;
@@ -190,6 +200,12 @@ export type Self = {
   ward?: number;
   arms: Arm[];
   aware: Aware | null;
+  /** What their Skills, their Luck and their Rank are worth here. */
+  evade?: number;
+  quiet?: number;
+  talk?: number;
+  luck?: number;
+  rank?: number;
 };
 /** Anybody else there. */
 export type Other = {
@@ -228,6 +244,8 @@ export function startFight(
     loaded: self.guns.map((g) => g.loaded),
     holds: self.guns.map((g) => g.holds ?? takesOf(g.id)[0]!),
     aims: self.guns.map((g) => g.aim),
+    bursts: self.guns.map((g) => g.burst ?? g.aim),
+    evade: self.evade ?? 0,
     hand: self.hand,
     blade: self.blade,
     // Nobody pulls a gun on a drunk without deciding to.
@@ -261,6 +279,10 @@ export function startFight(
     people: [you, ...others],
     exit: exit.tiles.length ? exit : null,
     deadly: input.deadly,
+    quiet: self.quiet ?? 0,
+    talk: self.talk ?? SKIRMISH.talk.at,
+    luck: self.luck ?? 0,
+    rank: self.rank ?? SKIRMISH.knows.rank,
     door: far ?? self.tile,
     street: nearest(self.tile),
   });
@@ -353,10 +375,10 @@ export function refusal(state: Skirmish, action: SkirmishAction): string | null 
     case "throw":
       return throwRefusal(state, action);
   }
+  if (action.kind === "role") return roleRefusal(state, action);
   if (state.actions < 1) return "No actions left.";
+  if ("luck" in action && (action.luck ?? 0) > (state.luck ?? 0)) return "Your Luck has run out.";
   switch (action.kind) {
-    case "role":
-      return roleRefusal(state, action);
     case "move":
       return moveCost(state, action.to) === null ? "Too far." : null;
     case "shoot": {
@@ -435,6 +457,29 @@ export function refusal(state: Skirmish, action: SkirmishAction): string | null 
       return you.loaded[you.gun]! < 1 ? "Empty. Reload first." : null;
     case "hunker":
       return null;
+    case "hide":
+      return hideRefusal(state);
+    case "talk":
+      return talkRefusal(state, action.targetId);
+  }
+}
+/** Whether that is something nobody could miss. */
+function loud(state: Skirmish, action: SkirmishAction): boolean {
+  switch (action.kind) {
+    case "shoot":
+    case "strike":
+    case "throw":
+    case "return":
+    case "wreck":
+    case "topple":
+    case "talk":
+      return true;
+    case "chrome":
+      return pieceOf(state, action) === "wolvers" || pieceOf(state, action) === "cyberarm";
+    case "role":
+      return action.how !== "patch";
+    default:
+      return false;
   }
 }
 
@@ -471,6 +516,8 @@ export function act(
   const { state, you } = turn;
   // Getting up and doing something ends whatever waiting they were doing.
   if (action.kind !== "end" && action.kind !== "swap") you.hunkered = false;
+  const luck = ("luck" in action && action.luck) || 0;
+  if (luck) state.luck = state.luck! - luck;
   switch (action.kind) {
     case "move": {
       const field = reachOf(state, you, state.actions);
@@ -481,7 +528,10 @@ export function act(
     }
     case "shoot":
       turn.spend(1);
-      turn.fire(you, state.fighters[action.targetId]!, action.how ? { how: action.how } : {});
+      turn.fire(you, state.fighters[action.targetId]!, {
+        ...(action.how && { how: action.how }),
+        ...(luck && { luck }),
+      });
       state.shots++;
       break;
     case "strike": {
@@ -492,16 +542,31 @@ export function act(
       turn.say({ type: "charge", id: you.id, targetId: target.id, path });
       singe(turn, you, path.slice(1));
       you.tile = path.at(-1)!;
-      turn.strike(you, target);
+      turn.strike(you, target, you.blade!, luck);
       break;
     }
     case "takedown": {
       const target = state.fighters[action.targetId]!;
       turn.spend(1);
       state.tally.takedowns++;
+      // From hiding it is done by hand, whatever else they are holding.
+      const quiet = !!state.hidden;
+      const path = quiet ? lungeTo(state, target, SKIRMISH.strike.squares)! : [you.tile];
+      if (path.length > 1) {
+        state.moved = true;
+        turn.say({ type: "move", id: you.id, path });
+        singe(turn, you, path.slice(1));
+        you.tile = path.at(-1)!;
+      }
       // Bare hands put somebody out. Anything else is the end of them.
-      const spares = !gunIn(you) && !!you.blade && !!bladeOf(you.blade).spares;
-      turn.say({ type: "takedown", id: you.id, targetId: target.id, ...(spares && { spares }) });
+      const spares = (quiet || !gunIn(you)) && bladeOf(you.blade ?? "fists").spares === true;
+      turn.say({
+        type: "takedown",
+        id: you.id,
+        targetId: target.id,
+        ...(spares && { spares }),
+        ...(quiet && { quiet }),
+      });
       state.tally.dealt += target.hp;
       target.hp = 0;
       turn.settleDown(target, you, { whole: spares });
@@ -550,6 +615,17 @@ export function act(
       you.hunkered = true;
       turn.say({ type: "hunker", id: you.id });
       break;
+    case "hide":
+      turn.spend(1);
+      // They go by where one of them last saw anybody, which is not always here.
+      state.hidden = { at: state.glimpsed ?? you.tile };
+      turn.say({ type: "hide", id: you.id });
+      for (const f of standing(state, "them")) if (f.marks === "you") turn.rattle(f);
+      break;
+    case "talk":
+      turn.spend(1);
+      talkDown(turn, state.fighters[action.targetId]!, luck);
+      break;
     case "watch":
       you.watching = Math.min(state.actions, you.loaded[you.gun]!);
       state.actions = 0;
@@ -576,7 +652,7 @@ export function act(
       if (state.who === "fixer") {
         turn.spend(1);
         state.special--;
-        state.stash = null;
+        if (!state.special) state.stash = null;
         blast(turn, action.at!, "launcher", "frag");
       } else doRole(turn, action);
       break;
@@ -587,7 +663,10 @@ export function act(
       turn.newRound();
       break;
   }
+  if (loud(before, action)) turn.seen(null);
   fallout(turn);
+  if (action.kind !== "end" && action.kind !== "swap") turn.spy();
+  turn.glimpse();
   if (state.outcome) turn.say({ type: "over", won: state.outcome !== "lost" });
   return { state, events: turn.events };
 }

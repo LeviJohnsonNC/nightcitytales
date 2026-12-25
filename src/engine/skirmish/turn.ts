@@ -14,6 +14,7 @@ import {
   bladeOf,
   gunOf,
   plainWay,
+  roleMoveOf,
   roleOf,
   roundOf,
   setupOf,
@@ -35,7 +36,8 @@ import { bite, inGun } from "./rounds";
 import { alight, behindThem, torch } from "./streams";
 import { burn, burnDown, fallout, goOff, putOut, singe, topple, wreck } from "./room";
 import type { Fighter, Impact, Odds, Plan, Skirmish, SkirmishEvent, Trouble } from "./types";
-import { flies, mannerIn, standing, wardUp, youIn } from "./who";
+import { noticing, notices } from "./stealth";
+import { flies, mannerIn, moreComing, standing, wardUp, youIn } from "./who";
 
 /** What is in their hands to shoot with, when anything is. */
 export const gunIn = (f: Fighter): GunId | null => f.guns[f.gun] ?? null;
@@ -229,7 +231,7 @@ export class Turn {
   }
   /** Whether more of them are still on the way. */
   coming() {
-    return !!this.second && !this.state.order.some((id) => id.startsWith("late_"));
+    return moreComing(this.state);
   }
   /** Whoever was pinned by somebody no longer is. */
   free(by: string) {
@@ -253,6 +255,22 @@ export class Turn {
     }
     this.say({ type: "stagger", id: target.id, to });
     this.free(target.id);
+  }
+  /** They know where the player is again. `by` is nobody when the player gave it away. */
+  seen(by: Fighter | null) {
+    const { state } = this;
+    if (!state.hidden) return;
+    state.hidden = null;
+    state.glimpsed = this.you.tile;
+    this.say({ type: "seen", id: "you", by: by?.id ?? null });
+  }
+  /** Whether anybody has eyes on them where they are, for when nobody does any more. */
+  glimpse() {
+    if (!this.state.hidden && noticing(this.state)) this.state.glimpsed = this.you.tile;
+  }
+  /** Whether anybody has caught sight of the player, from wherever everybody is now. */
+  spy(foe: Fighter | null = noticing(this.state)) {
+    if (this.state.hidden && foe && notices(this.state, foe)) this.seen(foe);
   }
   /** Whatever they had lined up, they have lost. */
   rattle(target: Fighter) {
@@ -330,7 +348,13 @@ export class Turn {
   fire(
     shooter: Fighter,
     target: Fighter,
-    as: { how?: Way; reaction?: boolean; pins?: boolean; volley?: boolean } = {},
+    as: {
+      how?: Way;
+      reaction?: boolean;
+      pins?: boolean;
+      volley?: boolean;
+      luck?: number;
+    } = {},
   ) {
     const id = gunIn(shooter)!;
     const gun = gunOf(id);
@@ -347,7 +371,9 @@ export class Turn {
     const rounds = shooter.id === "you" ? Math.min(held, shooter.loaded[shooter.gun]!) : held;
     const hard = target.hunkered || target.dodging;
     /** What it does besides hurting them, or instead of it. */
-    const { range, armor } = bite(id, loaded, target);
+    const sly = shooter.id === "you" && !!this.state.hidden;
+    const { range, armor } = bite(id, loaded, target, sly ? SKIRMISH.hide.times : 1);
+    const more = as.volley ? roleMoveOf("solo", this.state.rank).more : 0;
     const harmless = how === "tank" || !range[1];
     const breaks =
       harmless || round.plain || gun.does ? 0 : gun.damage[1] * (round.pierces ? 2 : 1);
@@ -368,7 +394,7 @@ export class Turn {
         : raw
           ? Math.max(1, Math.round(soak(raw, armor) * (grade === "graze" ? 1 : times)))
           : 0;
-      const damage = this.noticed(target, shooter, through);
+      const damage = this.noticed(target, shooter, through && through + more);
       const impact: Impact = {
         roll,
         need: now.need,
@@ -534,11 +560,14 @@ export class Turn {
     if (part === "leg" && !state.numb) target.move -= injury.leg.move;
     this.say({ type: "injury", id: target.id, part });
   }
-  strike(striker: Fighter, target: Fighter, blade: BladeId = striker.blade!) {
-    const odds = strikeOdds({ ...striker, blade }, target)!;
+  strike(striker: Fighter, target: Fighter, blade: BladeId = striker.blade!, luck = 0) {
+    const sly = striker.id === "you" && !!this.state.hidden;
+    const odds = strikeOdds({ ...striker, blade }, target, { luck, sly })!;
     const roll = rollDie(10, this.rng);
     const grade = gradeOf(roll, { ...odds, shield: "half" }, target.dodging);
-    const raw = rollDamage(bladeOf(blade).damage, grade, this.rng);
+    const raw = Math.round(
+      rollDamage(bladeOf(blade).damage, grade, this.rng) * (sly ? SKIRMISH.hide.times : 1),
+    );
     const ward = this.warded(target, raw);
     const damage = this.noticed(target, striker, raw && !ward ? soak(raw, target.armor) : 0);
     if (damage) this.hurt(target, damage, striker);
@@ -607,6 +636,18 @@ export class Turn {
     for (const tile of path.slice(1)) {
       who.tile = tile;
       leg.push(tile);
+      if (who.id === "you") this.glimpse();
+      const eyes = !this.state.hidden
+        ? null
+        : who.id === "you"
+          ? noticing(this.state)
+          : who.side === "them" && notices(this.state, who)
+            ? who
+            : null;
+      if (eyes) {
+        flush();
+        this.seen(eyes);
+      }
       for (const other of standing(this.state, who.side === "you" ? "them" : "you")) {
         const pinned = who.pinnedBy === other.id;
         const loaded = other.id !== "you" || other.loaded[other.gun]! > 0;
@@ -619,6 +660,7 @@ export class Turn {
           this.say({ type: "freed", id: who.id });
         } else other.watching--;
         this.fire(other, who, { reaction: true });
+        if (other.id === "you") this.seen(null);
         if (who.down || (who.side === "them" && who.staggered)) return false;
       }
     }
@@ -640,6 +682,7 @@ export class Turn {
     if (who.burning) return putOut(this, who);
     choke(this, who);
     const plan = planFor(state, who);
+    if (who.side === "them") this.spy(who);
     if (who.staggered) {
       who.staggered = who.spent = false;
       this.say({ type: "steady", id: who.id });
@@ -658,6 +701,8 @@ export class Turn {
     }
     if (plan.kind === "flee") return this.flee(who, plan.path);
     if (!this.walk(who, plan.path)) return;
+    // Finding somebody is all there is time for.
+    if (plan.kind === "search") return;
     this.does(who, target, plan);
     faceTo(who, target.tile);
   }

@@ -17,7 +17,7 @@ import {
 } from "@/engine/skirmish";
 import { Portrait } from "./figures/portrait";
 import { CAST, faceOf } from "./skirmishCast";
-import { CHROME, GUN, INJURY, ROLE, ROLE_MOVE } from "./skirmishGear";
+import { CHROME, GUN, INJURY, ROLE, roleWords } from "./skirmishGear";
 import { CHROME_ICON, ROLE_ICON } from "./skirmishIcons";
 import { fightsAt, fightWords, FLOORS, floorOf, PLACES, placeOf } from "./skirmishPlaces";
 
@@ -112,7 +112,7 @@ export function Brief({
             <p>{CAST[who].does}</p>
             <ul className="sk-carries">
               <Carries Icon={ROLE_ICON[who]} name={`${roleMoveOf(who).name}.`}>
-                {ROLE_MOVE[who].does}
+                {roleWords(who).does}
               </Carries>
               <Carries Icon={CHROME_ICON[chrome]} name={`${CHROME[chrome].label}.`}>
                 {CHROME[chrome].does}
@@ -217,6 +217,7 @@ export function Report({
   const all = Object.values(state.fighters).filter((f) => f.side === "them");
   const lost = all.length - standing(state, "them").length;
   const paid = all.filter((f) => f.gone).length;
+  const talked = all.filter((f) => f.gaveUp).length;
   const first = useRef<HTMLButtonElement>(null);
   useEffect(() => first.current?.focus({ preventScroll: true }), []);
   const here = floorOf(setup);
@@ -231,7 +232,7 @@ export function Report({
         <h2>{won ? "Item not recovered" : "Item recovered"}</h2>
         <p className="sk-memo-line">
           {won
-            ? `Team of ${lost} written off${paid ? ", one of them to a better offer" : ""}. The item is still in use. A second work order has been raised.`
+            ? `Team of ${lost} written off${paid ? `, ${paid === 1 ? "one" : paid} of them to a better offer` : ""}${talked ? `, ${talked === 1 ? "one" : talked} of them on their knees` : ""}. The item is still in use. A second work order has been raised.`
             : `Container discarded on site. ${lost ? `${lost === 1 ? "One operative" : `${lost} operatives`} written off. Within budget.` : "No losses. Well within budget."}`}
         </p>
         <dl className="sk-memo-tally">

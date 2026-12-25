@@ -32,6 +32,7 @@ import {
   inThrow,
   loads,
   lookAt,
+  luckOn,
   sameTile,
   shots,
   usualWay,
@@ -69,6 +70,7 @@ const idle = (state: Skirmish): Pointing => ({
   rig: null,
   what: null,
   round: null,
+  luck: 0,
 });
 
 /** A fight as it is walked in on: how it stands, the dice, and who everybody is drawn as. */
@@ -146,6 +148,7 @@ export function useSkirmish(
           person: null,
           thing: null,
           rig: null,
+          luck: 0,
         }));
       }
       let next: SkirmishAction | null = action;
@@ -205,6 +208,8 @@ export function useSkirmish(
   const point = useCallback((change: Partial<Pointing>) => {
     setAt((was) => {
       const now = { ...was, ...change };
+      // Luck is put on one thing, and not on whatever comes after it.
+      if (now.person !== was.person || now.mode !== was.mode) now.luck = change.luck ?? 0;
       return was.mode === now.mode &&
         was.person === now.person &&
         was.way === now.way &&
@@ -213,6 +218,7 @@ export function useSkirmish(
         was.rig === now.rig &&
         was.what === now.what &&
         was.round === now.round &&
+        was.luck === now.luck &&
         sameTile(was.tile, now.tile)
         ? was
         : now;
@@ -328,7 +334,10 @@ export function useSkirmish(
       if (!using) return;
       const now = { ...at, ...where };
       const action = gearAction(using, now);
-      if (action) return void act_(action);
+      if (action) {
+        const lucky = action.kind === "strike" || action.kind === "talk";
+        return void act_(lucky && now.luck ? { ...action, luck: now.luck } : action);
+      }
       say(
         refusal(current.current, {
           kind: kindOfGear(using.id),
@@ -368,9 +377,24 @@ export function useSkirmish(
     (targetId: string) => {
       const { fighters } = current.current;
       const how = wayOn(current.current, fighters[targetId]!, at.way);
-      void act_({ kind: "shoot", targetId, how });
+      // Never more than does any good: another way of taking the shot may need less of it.
+      const most = at.person === targetId ? (luckOn(state, at, null)?.most ?? 0) : 0;
+      const luck = Math.min(at.luck, most);
+      void act_({ kind: "shoot", targetId, how, ...(luck && { luck }) });
     },
-    [act_, at.way],
+    [act_, at, state],
+  );
+  /** One more point on it, or one less. Never more than there is, or than would do any good. */
+  const press = useCallback(
+    (by: 1 | -1) => {
+      const chance = luckOn(state, at, using);
+      if (!chance) return;
+      if (by > 0 && !state.luck) return say("Your Luck has run out.");
+      const luck = Math.max(0, Math.min(chance.most, at.luck + by));
+      if (luck !== at.luck) sound.play("tick");
+      point({ luck });
+    },
+    [state, at, using, point, say, sound],
   );
   /** Get ready to do whatever makes sense to somebody: shoot them, or go for them. */
   const engage = useCallback(
@@ -411,6 +435,7 @@ export function useSkirmish(
     choose,
     go,
     nextWay,
+    press,
     setWay: (way: Way) => point({ way }),
     point,
     setMode,

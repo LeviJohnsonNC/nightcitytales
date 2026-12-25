@@ -239,7 +239,7 @@ function Going({ game }: { game: Controller }) {
     return director.onFrame(place);
   }, [director, tile]);
   if (!tile || !look) return null;
-  const { burns, doomed } = look.going ?? {};
+  const { burns, doomed, hides, given } = look.going ?? {};
   const lines =
     at.mode !== "move"
       ? wouldDo(state, at, using)
@@ -264,6 +264,7 @@ function Going({ game }: { game: Controller }) {
         !!look.view.going?.open.length ||
         burns ||
         doomed ||
+        given ||
         undefined
       }
     >
@@ -276,6 +277,8 @@ function Going({ game }: { game: Controller }) {
         {!!look.view.going?.open.length && (
           <span className="sk-bad">Open to {look.view.going.open.length}</span>
         )}
+        {given && <span className="sk-bad">They would see you</span>}
+        {hides && <span className="sk-good">You could hide here</span>}
         {!!look.going?.finishes.length && state.actions > look.going.actions && (
           <span className="sk-good">Can finish them from here</span>
         )}
@@ -463,7 +466,7 @@ function useKeys(game: Controller, live: boolean) {
     const down = (e: KeyboardEvent) => {
       const { busy, at, state, act, aimAt, nextTarget, setMode, point, director, look } =
         latest.current;
-      const { using, pick, go, nextWay, shoot, nextThing, workIt, reload } = latest.current;
+      const { using, pick, go, nextWay, shoot, nextThing, workIt, reload, press } = latest.current;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (busy) {
         if (e.key === " ") {
@@ -517,6 +520,8 @@ function useKeys(game: Controller, live: boolean) {
         ...Object.fromEntries(
           kitOf(state).map((id) => [keyOf(id, state.fitted), () => pick(id)] as const),
         ),
+        h: () => void act({ kind: "hide" }),
+        u: () => press(e.shiftKey ? -1 : 1),
         l: () => state.exit?.yours && void act({ kind: "leave" }),
         w: () => nextWay(1),
         s: () => nextWay(-1),

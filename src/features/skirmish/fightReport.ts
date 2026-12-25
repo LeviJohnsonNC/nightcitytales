@@ -11,10 +11,11 @@ export function whatHappened(
   const others = Object.values(state.fighters).filter((f) => live.state.combatants[f.id]);
   const who = (list: typeof others) =>
     counted(list.map((f) => ({ id: live.data[f.id]!.key, name: f.name ?? "Somebody" })));
-  const [dead, down, ran] = [
+  const [dead, down, ran, gaveUp] = [
     others.filter((f) => f.down && !f.gone && f.beyond),
-    others.filter((f) => f.down && !f.gone && !f.beyond),
+    others.filter((f) => f.down && !f.gone && !f.gaveUp && !f.beyond),
     others.filter((f) => f.gone),
+    others.filter((f) => f.gaveUp),
   ];
   const { from } = saved;
   const you = youIn(state);
@@ -26,6 +27,7 @@ export function whatHappened(
   ) as [number, number];
   const { tally } = state;
   const grenades = thrown(from, state);
+  const luck = (from.luck ?? 0) - (state.luck ?? from.luck ?? 0);
   return {
     title: state.died
       ? "Flatlined"
@@ -38,6 +40,7 @@ export function whatHappened(
       dead.length && `Dead: ${who(dead)}.`,
       down.length && `Down: ${who(down)}.`,
       ran.length && `Ran: ${who(ran)}.`,
+      gaveUp.length && `Gave up: ${who(gaveUp)}.`,
     ].filter((line) => !!line) as string[],
     tally: [
       ["Rounds", `${state.round}`],
@@ -46,6 +49,7 @@ export function whatHappened(
       ...(state.outcome === "lost" ? [] : [["You have left", `${you.hp} of ${you.hpMax} HP`]]),
       ...(had - has > 0 ? [["Ammunition spent", `${had - has}`]] : []),
       ...(grenades.length ? [["Grenades used", grenades.join(", ")]] : []),
+      ...(luck > 0 ? [["Luck spent", `${luck}, with ${state.luck} left`]] : []),
       ...(from.ward && state.ward === 0 ? [["Your shield", "Broken, and gone"]] : []),
       ...(from.sp && tally.struck
         ? [["Your armor", `${from.sp} SP, now ${Math.max(0, from.sp - tally.struck)}`]]

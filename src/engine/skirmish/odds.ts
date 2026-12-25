@@ -10,6 +10,7 @@ import {
   bladeOf,
   gunOf,
   oneHanded,
+  roleMoveOf,
   roundOf,
   SKIRMISH,
   wayOf,
@@ -74,7 +75,7 @@ function shieldOf(
 export function shotOdds(
   state: Pick<
     Skirmish,
-    "arena" | "cover" | "clouds" | "shots" | "lit" | "moved" | "injury" | "numb"
+    "arena" | "cover" | "clouds" | "shots" | "lit" | "moved" | "injury" | "numb" | "hidden" | "rank"
   >,
   shooter: Fighter,
   target: Fighter,
@@ -86,11 +87,16 @@ export function shotOdds(
     how?: Way;
     /** One of several at once. */
     volley?: boolean;
+    /** Points of it put on the die. */
+    luck?: number;
   } = {},
 ): Odds | null {
   const gun = as.gun ?? shooter.guns[shooter.gun];
   if (!gun) return null;
-  const skill = shooter.aims?.[shooter.guns.indexOf(gun)] ?? shooter.skill;
+  const which = shooter.guns.indexOf(gun);
+  const held = as.how === "burst" || as.how === "pin";
+  const skill =
+    (held ? shooter.bursts?.[which] : undefined) ?? shooter.aims?.[which] ?? shooter.skill;
   const ground = groundOf(state.arena, state.cover);
   const from = as.from ?? shooter.tile;
   const at = as.at ?? target.tile;
@@ -122,16 +128,18 @@ export function shotOdds(
   if (shield.level !== "none")
     add(shield.level === "half" ? "Half cover" : "Full cover", -O[shield.level], true);
   else if (!rails) add(lit ? "Lit up from above" : "Nothing in the way", O.open);
+  if (lit) add("Playing to the camera", roleMoveOf("media", state.rank).tenths);
+  if (you && state.hidden) add("They never saw you", SKIRMISH.hide.tenths);
   if (smoked(state, from, at)) add("Smoke", -SKIRMISH.grenades.smoke, true);
   if (target.hunkered && shield.level !== "none") add("Head down", -O.hunkered, true);
   if (target.dodging) add("Moving like that", -O.dodging, true);
-  const index = shooter.guns.indexOf(gun);
-  const { finds = 0 } = index < 0 ? {} : roundOf(inGun(shooter, index));
+  add(target.id === "you" ? "You are hard to hit" : "Hard to hit", -(target.evade ?? 0), true);
+  const { finds = 0 } = which < 0 ? {} : roundOf(inGun(shooter, which));
   add("Finds its own way", Math.min(finds, dodged));
   if (shooter.pinnedBy) add("Pinned down", -O.pinned);
   if (shooter.dazed) add(shooter.dazed === "blind" ? "Blind" : "Ears ringing", -O[shooter.dazed]);
   if (as.reaction) add("Snap shot", -O.reaction);
-  if (as.volley) add("All of them at once", -SKIRMISH.roleMoves.solo.tenths);
+  if (as.volley) add("All of them at once", -roleMoveOf("solo", state.rank).tenths);
   if (as.how) add(AIMED[as.how], -wayOf(as.how).tenths);
   if (blocked) add("Under the shield", -O.under);
   if (you) {
@@ -140,6 +148,7 @@ export function shotOdds(
     const { arm, eye } = SKIRMISH.injury;
     if (state.injury === "arm" && !oneHanded(gun) && !state.numb) add("Ruined arm", -arm.tenths);
     if (state.injury === "eye") add("One eye", -(metres > eye.past ? eye.far : eye.tenths));
+    add("Luck", as.luck ?? 0);
   }
   const tenths = settle(parts.reduce((sum, p) => sum + p.tenths, 0));
   return {
@@ -171,24 +180,38 @@ const AIMED: Record<Way, string> = {
   tank: "Going for the tank",
 };
 
-export function strikeOdds(striker: Fighter, target: Fighter): Odds | null {
+/** The same by hand. `sly`: they never saw it coming. */
+export function strikeOdds(
+  striker: Fighter,
+  target: Fighter,
+  { luck = 0, sly = false }: { luck?: number; sly?: boolean } = {},
+): Odds | null {
   if (!striker.blade) return null;
-  const tenths = settle(
-    bladeOf(striker.blade).tenths +
-      (striker.hand ?? striker.skill) -
-      O.at -
-      (target.hunkered ? O.hunkered : 0) -
-      (striker.pinnedBy ? O.pinned : 0) -
-      (striker.dazed ? O[striker.dazed] : 0) -
-      (target.dodging ? O.dodging : 0),
-  );
+  const you = striker.id === "you";
+  const parts = [
+    {
+      label: you ? "Your swing" : "Their swing",
+      tenths: bladeOf(striker.blade).tenths + (striker.hand ?? striker.skill) - O.at,
+    },
+    { label: "They never saw you", tenths: sly ? SKIRMISH.hide.tenths : 0 },
+    { label: "Ready for it", tenths: target.hunkered ? -O.hunkered : 0 },
+    { label: "Moving like that", tenths: target.dodging ? -O.dodging : 0 },
+    { label: "Hard to hit", tenths: -(target.evade ?? 0) },
+    { label: "Pinned down", tenths: striker.pinnedBy ? -O.pinned : 0 },
+    {
+      label: striker.dazed === "blind" ? "Blind" : "Ears ringing",
+      tenths: striker.dazed ? -O[striker.dazed] : 0,
+    },
+    { label: "Luck", tenths: luck },
+  ].filter((p, i) => !i || p.tenths);
+  const tenths = settle(parts.reduce((sum, p) => sum + p.tenths, 0));
   return {
     tenths,
     need: 11 - tenths,
     shield: "none",
     coverId: null,
     metres: 2,
-    parts: [{ label: "Blade", tenths }],
+    parts,
   };
 }
 

@@ -23,6 +23,9 @@ export type PlanView = {
   blast: { at: Tile; radius: number; ok: boolean } | null;
   /** What is hidden in the room, for whoever hid it. */
   stash: Tile | null;
+  /** Where they still think the player is, and everywhere somebody would see otherwise. */
+  ghost: Tile | null;
+  eyes: Tile[];
   /** Where whatever is being pointed could go, which of those it is over, and everything it
    * would cross to get there. */
   spots: Tile[];
@@ -58,6 +61,7 @@ const CYAN = 0x5ff0ff,
   AMBER = 0xffbe5c,
   RED = 0xff4d4d,
   VENOM = 0xff5df5,
+  VIOLET = 0xa78bff,
   GREEN = 0x5dffa0,
   STEEL = 0xa9b4c4,
   INK = 0x04090d;
@@ -190,6 +194,14 @@ export function drawPlan(
     }
   }
 
+  // Out of sight: where that would end, and where they are all looking instead.
+  for (const t of view.eyes) shape(paint, square(t, 0.16), RED, 0.13 * loud, 0.32 * loud, 1.2);
+  if (view.ghost) {
+    const c = centreOf(view.ghost);
+    ring(paint, c, 0.62, VIOLET, 0.8, 2.4);
+    ring(paint, c, 0.2 + ((now / 1500) % 1) * 0.9, VIOLET, 0.7 * (1 - ((now / 1500) % 1)), 2);
+  }
+
   // Where nobody wants to put a foot.
   for (const [a, b] of squaresOutline(state.fires.map((f) => f.tile))) {
     const [p, q] = [at(a), at(b)];
@@ -228,7 +240,14 @@ export function drawPlan(
   const mine = view.going ? view.going.path.at(-1)! : you.tile;
   for (const plan of view.plans) {
     const looked = view.focus === plan.id;
-    const color = plan.kind === "flee" ? STEEL : state.fighters[plan.id]!.turned ? CYAN : RED;
+    const color =
+      plan.kind === "flee"
+        ? STEEL
+        : plan.kind === "search"
+          ? VIOLET
+          : state.fighters[plan.id]!.turned
+            ? CYAN
+            : RED;
     const after = plan.targetId === "you" ? mine : state.fighters[plan.targetId]!.tile;
     const alpha = (looked ? 1 : view.focus ? 0.18 : 0.5) * (view.quiet && !looked ? 0.4 : 1);
     const end = plan.path.at(-1)!;

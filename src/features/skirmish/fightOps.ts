@@ -8,7 +8,13 @@ import {
   saveLiveEncounter,
   type LiveEncounter,
 } from "@/features/campaign/encounterState";
-import { getCampaign, getCharacter, setInventoryAmmo, setInventoryQuantity } from "@/lib/backend";
+import {
+  getCampaign,
+  getCharacter,
+  setInventoryAmmo,
+  setInventoryQuantity,
+  updateCampaignVitals,
+} from "@/lib/backend";
 import type { Skirmish, SkirmishEvent } from "@/engine/skirmish";
 import { ledgerOf } from "./fightLedger";
 import { resume, savedFight, usedUp, writtenOn, type SavedFight } from "./fightState";
@@ -90,11 +96,12 @@ export class FightKeeper {
   }
   /** What was used up, before the fight is closed, so that it can never close without it. */
   private async settle(now: Skirmish): Promise<void> {
-    const { loaded, left, injury, loads } = usedUp(this.from, now);
+    const { loaded, left, injury, loads, luck } = usedUp(this.from, now);
     await Promise.all([
       ...loaded.map((row) => setInventoryAmmo(row.id, row.now)),
       ...left.map((row) => setInventoryQuantity(row.id, row.now)),
       setLoads(this.campaignId, loads),
+      ...(luck === null ? [] : [updateCampaignVitals(this.campaignId, { luck_current: luck })]),
       ...(injury ? [setInjury(this.campaignId, { part: injury, day: this.day })] : []),
     ]);
   }
