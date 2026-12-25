@@ -72,6 +72,8 @@ export type Side = "back" | "left" | "front" | "right";
 export type Opening = { side: Side; at: number; wide: number; from?: number; to?: number };
 export type Plan = {
   name: string;
+  /** The kind of housing it is, in the book's own list. */
+  housing: string;
   line: string;
   width: number;
   depth: number;
@@ -89,6 +91,7 @@ type Data = {
   fallbackPay: number;
   step: number;
   tall: number;
+  night: Record<"hours" | "evening" | "morning" | "dawn" | "dusk", number>;
   homes: Record<string, Plan>;
   cats: readonly (readonly [Category, string])[];
   wants: Record<Want, string>;
@@ -116,6 +119,8 @@ export const HOME_STEP = DATA.step;
 /** Floor to ceiling. */
 export const HOME_TALL = DATA.tall;
 
+export const HOME_NIGHT = DATA.night;
+
 const BY_ID = new Map(GOODS.map((g) => [g.id, g]));
 export const goodOf = (id: string) => BY_ID.get(id);
 export function planOf(id: string): Plan {
@@ -123,6 +128,10 @@ export function planOf(id: string): Plan {
   if (!plan) throw new Error(`No home called ${id}`);
   return plan;
 }
+
+/** What a kind of housing is inside, if anybody has drawn it yet. */
+export const planFor = (housingId: string): string | null =>
+  Object.entries(HOME_PLANS).find(([, plan]) => plan.housing === housingId)?.[0] ?? null;
 
 export type Finish = { finish: string; color: Hex };
 /** `finish/#color`, as a home keeps it. */

@@ -1,11 +1,24 @@
-# Heywood Docks · 25 December 2026 23:47 UTC
+# Heywood Docks · 25 December 2026 23:48 UTC
 
-- LeviJohnsonNC/nightcitytales · codex/heywood-docks from main af8e3aee · [PR #563](https://github.com/LeviJohnsonNC/nightcitytales/pull/563) open.
+- LeviJohnsonNC/nightcitytales · codex/heywood-docks from af8e3aee, integrating main f769f08d · [PR #563](https://github.com/LeviJohnsonNC/nightcitytales/pull/563) open.
 - Pushed implementation fa716072 in courtyard, skirmish and public/images/combat/heywood. [Guide and captures](heywood.md).
 - At fa716072 all 7,492 tests, typecheck, build and lint (16 warnings) passed after isolating the freight painter.
 - Local Chromium seed 3 through round four, narrow framing, reduced motion fallback and venue isolation checked. Rain heard separately.
+- Captures pushed at 2d1f5c3a. Rechecking with home #562 after merging the handoff notes.
 - Next check on a physical phone with music. Local soundtrack 404. Hosted signed-in play unverified.
 - Resume with “Read docs/AI_HANDOFF.md and docs/heywood.md. Review PR #563 against my playtest notes.”
+
+# Home in the game, part 1 · 25 December 2026
+
+- claude/quirky-thompson-6irlym from main 0f6caac. The walk was merged as #559. The owner approved step 2 in four
+  parts ([the list](home.md)) and said to start.
+- Built: [the container in the real game](home.md#in-the-game). Real money, saved with the campaign, own
+  character, real nights, the text box under the room, a line for the Game Master, and the player's own
+  room as the scene's picture. No migration and no prompt change.
+- Checked: dropped connections and two devices in tests, and a visit played through `/play` on a local copy of
+  the database with a scripted Game Master, at desk and phone size.
+- Next: the owner plays it. Then part 2: the other homes, moving, buying outright, first homes by creation.
+- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/home.md. Fix what the owner found, or build part 2."
 
 # Continental Brands combat art · 25 December 2026 23:27 UTC
 
@@ -20,18 +33,6 @@
 - Pushed through 997d6a9f. [Lighting rack, playback and captures](totentanz.md) in courtyard, skirmish, place looks and public/images/combat/totentanz.
 - At 997d6a9f typecheck, build, lint (16 warnings) and 7,482 tests passed. Seed 12 desktop and narrow view inspected.
 - Seed 5 shock and missing-image fallback checked at 6297618c. Existing music 404 locally. Signed-in play and physical phone unverified.
-
-# Walking at home · 25 December 2026
-
-- claude/quirky-thompson-6irlym from main 9406661. The owner played the [test home](home.md) (merged as #558) on a
-  phone and loved it, but the walk looked "off". It was the fight's run, played slowly.
-- Built: a real walk (`skirmish/figures/stroll.ts`), setting off, turning and pulling up, hands in pockets
-  in place of crossed arms, elbows down in the other poses, and a long coat that hangs. Fights still run.
-- Checked: `stroll.test.ts` (all ten: arms hang, knees bend one way, feet do not slide), the suite, types,
-  lint, and pictures of every character and pose.
-- Next: the owner looks at it. On the owner's word, plan step 2: real money, saving, shops,
-  moving house.
-- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/home.md. Fix what the owner found, or plan step 2."
 
 # Items and the rest of the chrome · 25 December 2026
 

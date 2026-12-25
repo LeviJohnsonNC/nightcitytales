@@ -1,6 +1,5 @@
 /** The home on the page: what the camera is looking at, what the hand is doing, and who is in
  * it. It asks the engine what may be done and draws what comes back; React only reads it. */
-import type { CharacterId } from "@/engine/skirmish";
 import {
   buy,
   doingOf,
@@ -44,7 +43,7 @@ import {
 } from "@/engine/homeRoom";
 import { loadMaterials } from "./surfaces";
 import { Painter, type Hour, type Live } from "./painter";
-import { Person } from "./person";
+import { Person, type Dweller } from "./person";
 import { onWall } from "./shell";
 import { LINES } from "../homeWords";
 import {
@@ -84,11 +83,12 @@ export type Seen = {
   canUndo: boolean;
   canRedo: boolean;
   hour: Hour;
-  who: CharacterId;
   before: boolean;
   doing: Use | null;
   /** Eyes shut. */
   dark: boolean;
+  /** Nothing can be bought or moved for now. */
+  locked: boolean;
 };
 export type Noise =
   | "place"
@@ -175,12 +175,17 @@ export class HomeStage {
   bubble: HTMLElement | null = null;
   label: HTMLElement | null = null;
   noise: (what: Noise, hard?: number) => void = () => {};
+  /** Why something in the room cannot be used just now. */
+  refuse: (use: Use) => string | null = () => null;
+  /** Their head has gone down. Hands back the light they wake to, or null if nobody slept. */
+  night: () => Promise<Hour | null> = async () => (this.seen.hour === "night" ? "day" : "night");
   kept: (home: HomeRoom) => void = () => {};
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
     home: HomeRoom,
-    who: CharacterId,
+    private who: Dweller,
+    hour: Hour,
     private readonly still: boolean,
   ) {
     this.seen = {
@@ -196,11 +201,11 @@ export class HomeStage {
       standing: standingOf(home),
       canUndo: false,
       canRedo: false,
-      hour: "night",
-      who,
+      hour,
       before: false,
       doing: null,
       dark: false,
+      locked: false,
     };
     void this.open();
   }
@@ -209,6 +214,7 @@ export class HomeStage {
       const materials = await loadMaterials();
       if (this.closed) return;
       this.painter = new Painter(this.canvas, this.home, materials);
+      this.painter.setHour(this.seen.hour);
       this.person = new Person(this.painter.gl);
       this.person.footstep = () => this.noise("step");
       this.person.hear = (what, hard) => this.noise(what, hard);
@@ -216,7 +222,7 @@ export class HomeStage {
       this.person.done = () => this.set({ doing: null });
       const plan = planOf(this.home.plan);
       const door = { x: plan.door.at + plan.door.wide / 2, y: 0.45 };
-      await this.person.become(this.seen.who, door);
+      await this.person.become(this.who, door);
       if (this.closed) return;
       this.person.goTo(this.home, { x: plan.width * 0.56, y: plan.depth * 0.46 });
       this.resize();
@@ -260,7 +266,8 @@ export class HomeStage {
   get home() {
     return this.seen.home;
   }
-  private tell(words: string, bad = false) {
+  /** At the bottom of the page. */
+  tell(words: string, bad = false) {
     this.saidFor = 2600 + words.length * 22;
     this.set({ said: { words, bad, at: performance.now() } });
   }
@@ -320,6 +327,33 @@ export class HomeStage {
     this.pick(null);
     this.become(next, false);
   }
+  /** What there is to spend has changed for some other reason: so it has for every room that
+   * could be put back. */
+  purse(eurobucks: number) {
+    const by = eurobucks - this.home.eurobucks;
+    if (!by) return;
+    const also = (list: HomeRoom[]) => list.map((h) => ({ ...h, eurobucks: h.eurobucks + by }));
+    // Back past the last of the money is not somewhere anybody can go.
+    const paid = (list: HomeRoom[]) =>
+      list.slice(list.map((h) => h.eurobucks < 0).lastIndexOf(true) + 1);
+    this.past = paid(also(this.past));
+    this.ahead = paid(also(this.ahead).reverse()).reverse();
+    this.set({
+      home: { ...this.home, eurobucks },
+      canUndo: this.past.length > 0,
+      canRedo: this.ahead.length > 0,
+    });
+  }
+  /** The room itself is this: somebody changed it from somewhere else. */
+  replace(home: HomeRoom) {
+    this.pick(null);
+    this.drop();
+    this.past = this.ahead = [];
+    const kept = this.kept;
+    this.kept = () => {};
+    this.become(home, false);
+    this.kept = kept;
+  }
   paid() {
     this.noise("earn");
     this.become(earn(this.home, TEST_JOB_PAY));
@@ -334,11 +368,17 @@ export class HomeStage {
 
   // --- what the player has in their hand ---------------------------------------------------
   mode(mode: Mode) {
-    if (mode === this.seen.mode) return;
+    if (mode === this.seen.mode || (mode === "decorate" && this.seen.locked)) return;
     this.set({ mode, tool: { kind: "hand" }, picked: null, hint: null });
     this.wish = this.brush = null;
     this.looked = true;
     if (mode === "decorate") this.person?.stop();
+  }
+  /** Not now: something else is going on, and what there is to spend may be about to change. */
+  lock(locked: boolean) {
+    if (locked === this.seen.locked) return;
+    this.set({ locked });
+    if (locked) this.mode("live");
   }
   /** Something out of the shop. Again puts it back. */
   hold(good: string, colors: Partial<Tinted> = {}) {
@@ -462,8 +502,8 @@ export class HomeStage {
   before(on: boolean) {
     if (on !== this.seen.before) this.set({ before: on });
   }
-  async be(who: CharacterId) {
-    this.set({ who });
+  async be(who: Dweller) {
+    this.who = who;
     const plan = planOf(this.home.plan);
     await this.person?.become(who, { x: plan.width / 2, y: plan.depth / 2 });
   }
@@ -475,12 +515,11 @@ export class HomeStage {
     if (!this.person) return;
     this.pick(null);
     const doing = doingOf(this.home, this.person.at, id, use);
-    if ("reason" in doing) {
-      if (!freely) {
-        this.noise("no");
-        this.tell(doing.reason, true);
-      }
-      return;
+    const reason = "reason" in doing ? doing.reason : freely ? null : this.refuse(use);
+    if ("reason" in doing || reason) {
+      if (freely) return;
+      this.noise("no");
+      return this.tell(reason!, true);
     }
     this.lastUse = id;
     this.freely = freely ? 12 + Math.random() * 14 : null;
@@ -558,6 +597,22 @@ export class HomeStage {
       Math.min(this.size.width / across, tall / high),
       Math.min(this.size.width / (across * 0.62), (tall / high) * 0.8),
     );
+  }
+  /** The whole room as it is now, as a picture to keep. */
+  picture(): string | null {
+    const { painter, person } = this;
+    if (!painter || !person || !this.seen.ready || this.seen.failed) return null;
+    const { width: W, depth: D } = planOf(this.home.plan);
+    const [w, h] = [900, 1000];
+    painter.resize(w, h, 1);
+    const at = flatten(this.view, [W / 2, D / 2, 0.82]);
+    const zoom = w / ((W + D) * Math.SQRT1_2 + 0.4);
+    const now = performance.now();
+    painter.setHome(this.home, new Set(person.hides(this.home)));
+    painter.frame(now, { x: at.x, y: at.y, zoom }, (live) => person.draw(live, this.home, now));
+    const picture = this.canvas.toDataURL("image/jpeg", 0.82);
+    this.resize();
+    return picture;
   }
   private aim(dt: number) {
     const { width: W, depth: D } = planOf(this.home.plan);
@@ -1067,12 +1122,19 @@ export class HomeStage {
       if (this.nod > 0 && (this.nod -= dt) <= 0 && person.using.use === "sleep") {
         // A night, in a second and a half.
         this.set({ dark: true });
-        window.setTimeout(() => {
+        const shut = new Promise((go) => window.setTimeout(go, 900));
+        void Promise.all([
+          this.night().catch((e: unknown) => {
+            this.tell(e instanceof Error ? e.message : "No sleep tonight.", true);
+            return null;
+          }),
+          shut,
+        ]).then(([hour]) => {
           if (this.closed) return;
-          this.hour(this.seen.hour === "night" ? "day" : "night");
+          if (hour) this.hour(hour);
           person.stop();
           window.setTimeout(() => this.closed || this.set({ dark: false }), 500);
-        }, 900);
+        });
       }
       if (this.freely !== null && (this.freely -= dt) <= 0) {
         this.freely = null;

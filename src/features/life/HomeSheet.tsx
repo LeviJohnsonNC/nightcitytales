@@ -72,7 +72,14 @@ function Offer({ life, target, label }: { life: Life; target: Home; label: strin
   );
 }
 
-export function HomeSheet({ life }: { life: Life }) {
+export function HomeSheet({
+  life,
+  trigger = <DockTile icon={<HomeIcon className="size-6" />} label="Home" />,
+}: {
+  life: Life;
+  /** What opens it: the dock's tile, or a button in the room itself. */
+  trigger?: React.ReactElement;
+}) {
   const bundle = life.bundle;
   const [kind, setKind] = useState<string | null>(null);
   if (!bundle) return null;
@@ -89,9 +96,7 @@ export function HomeSheet({ life }: { life: Life }) {
 
   return (
     <Sheet>
-      <SheetTrigger asChild>
-        <DockTile icon={<HomeIcon className="size-6" />} label="Home" />
-      </SheetTrigger>
+      <SheetTrigger asChild>{trigger}</SheetTrigger>
       <SheetContent
         side="right"
         className="w-full overflow-y-auto pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:max-w-md"

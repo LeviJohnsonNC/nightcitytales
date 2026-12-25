@@ -5,6 +5,7 @@
 import {
   finishKnown,
   goodOf,
+  HOME_PLANS,
   HOME_STEP,
   HOME_TALL,
   planOf,
@@ -278,35 +279,38 @@ export function turnHere(home: HomeRoom, at: Spot, turn: Turn, near = 0.9): Turn
   return metres <= near ? TURN_FOR[side] : turn;
 }
 
-/** A home somebody kept, if it is still one that could be lived in. */
+/** A home somebody kept, if it is still one that could be lived in. What nobody sells any
+ * more is left out of it, so that a change to the catalogue never costs anybody the rest. */
 export function readHome(raw: unknown): HomeRoom | null {
   const home = raw as HomeRoom | null;
   if (!home || typeof home !== "object" || home.v !== 1) return null;
-  if (typeof home.plan !== "string") return null;
-  let fresh: HomeRoom;
-  try {
-    fresh = moveIn(home.plan);
-  } catch {
-    return null;
-  }
+  if (typeof home.plan !== "string" || !Object.hasOwn(HOME_PLANS, home.plan)) return null;
+  const fresh = moveIn(home.plan);
   const number = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
   if (!number(home.eurobucks) || home.eurobucks < 0 || !number(home.next)) return null;
   const paint = (what: "wall" | "floor", list: unknown, like: string[]) =>
-    Array.isArray(list) &&
-    list.length === like.length &&
-    list.every((f) => typeof f === "string" && finishKnown(what, f));
-  if (!paint("floor", home.floors, fresh.floors)) return null;
-  if (!SIDES.every((s) => paint("wall", home.walls?.[s], fresh.walls[s]))) return null;
+    Array.isArray(list) && list.length === like.length
+      ? list.map((f, i) => (typeof f === "string" && finishKnown(what, f) ? f : like[i]!))
+      : null;
+  const floors = paint("floor", home.floors, fresh.floors);
+  const walls = SIDES.map((s) => [s, paint("wall", home.walls?.[s], fresh.walls[s])] as const);
+  if (!floors || walls.some(([, list]) => !list)) return null;
   if (!Array.isArray(home.items) || !Array.isArray(home.mess)) return null;
-  const ids = new Set<number>();
-  for (const it of home.items) {
+  const seen = new Set<number>();
+  const items = home.items.filter((it) => {
     const good = it && goodOf(it.good);
-    if (!good || ![0, 1, 2, 3].includes(it.turn) || ids.has(it.id)) return null;
-    if (![it.id, it.x, it.y, it.z, it.color, it.second, it.glow].every(number)) return null;
-    if (it.id >= home.next || !(it.color in good.colors)) return null;
-    ids.add(it.id);
-  }
-  if (home.items.some((it) => it.under !== undefined && !ids.has(it.under))) return null;
-  if (!home.mess.every((m) => m && [m.id, m.x, m.y, m.kind].every(number))) return null;
-  return home;
+    if (!good || ![0, 1, 2, 3].includes(it.turn) || seen.has(it.id)) return false;
+    if (![it.id, it.x, it.y, it.z, it.second, it.glow].every(number)) return false;
+    if (it.id >= home.next || !(it.color in good.colors)) return false;
+    seen.add(it.id);
+    return true;
+  });
+  return {
+    ...home,
+    floors,
+    walls: Object.fromEntries(walls) as Record<Side, string[]>,
+    // Nothing stands on what is not there.
+    items: items.filter((it) => it.under === undefined || seen.has(it.under)),
+    mess: home.mess.filter((m) => m && [m.id, m.x, m.y, m.kind].every(number)),
+  };
 }

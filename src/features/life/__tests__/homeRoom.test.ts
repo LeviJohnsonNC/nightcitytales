@@ -1,0 +1,187 @@
+/** The home in the game: what is saved, what is paid and what a night does, on an in-memory
+ * campaign that can drop its connection between any two writes. */
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { buy, squareUp, type HomeRoom, type KeptHome } from "@/engine/homeRoom";
+import { homeOf } from "@/features/campaign/home";
+import { HOME_ROOM_FLAG, noteHome, saveHome } from "@/features/campaign/homeRoom";
+import { HomeKeeper } from "@/features/home/homeKeeper";
+import { loadLife, sleepAtHome } from "../lifeOps";
+import { CAMPAIGN_ID, freshDb, type Db } from "./lifeTurnHarness";
+
+let db: Db = freshDb();
+/** Writes left before the connection goes, or null for a good one. */
+let writes: number | null = null;
+function drops<A extends unknown[], R>(f: (...args: A) => Promise<R>) {
+  return async (...args: A) => {
+    if (writes !== null && writes-- <= 0) throw new Error("offline");
+    return f(...args);
+  };
+}
+vi.mock("@/lib/backend", async () => {
+  const harness = await import("./lifeTurnHarness");
+  const fake = harness.fakeBackend(() => db);
+  return {
+    ...fake,
+    setCampaignFlag: drops(fake.setCampaignFlag),
+    updateCampaignVitals: drops(fake.updateCampaignVitals),
+  };
+});
+
+const kept = () => db.flags.find((f) => f.flag === HOME_ROOM_FLAG)?.value as unknown as KeptHome;
+const put = (home: HomeRoom, good: string, x: number, y: number) => {
+  const out = buy(home, squareUp(home, { good, x, y, turn: 0 }));
+  if (!out.ok) throw new Error(out.reason);
+  return out.home;
+};
+beforeEach(() => {
+  db = freshDb({ eurobucks: 1000 });
+  writes = null;
+});
+
+describe("the room in the campaign", () => {
+  it("is a bare container with the campaign's own money, until something is written", async () => {
+    const { homeRoom } = await loadLife(CAMPAIGN_ID);
+    expect(homeRoom).toMatchObject({ rev: 0, room: { plan: "container", eurobucks: 1000 } });
+    expect(kept()).toBeUndefined();
+  });
+  it("is not there for a home nobody has drawn", async () => {
+    db.campaign.housing_id = "studio_apartment";
+    expect((await loadLife(CAMPAIGN_ID)).homeRoom).toBeNull();
+  });
+  it("comes back as it was left, and paid for", async () => {
+    const { room } = (await loadLife(CAMPAIGN_ID)).homeRoom!;
+    const next = put(room, "floorlamp", 4, 2.5);
+    const spent = room.eurobucks - next.eurobucks;
+    await saveHome(CAMPAIGN_ID, { room: next, spent, rev: 0, by: "a" });
+    expect(db.vitals.eurobucks).toBe(1000 - spent);
+    expect((await loadLife(CAMPAIGN_ID)).homeRoom).toEqual({ room: next, rev: 1 });
+  });
+  it("is never started again over one that could not be read", async () => {
+    db.flags.push({ flag: HOME_ROOM_FLAG, value: { v: 9 } } as never);
+    await expect(loadLife(CAMPAIGN_ID)).rejects.toThrow("could not be read");
+    expect(kept()).toEqual({ v: 9 });
+  });
+  it("charges once, wherever the connection drops", async () => {
+    for (const after of [0, 1, 2]) {
+      db = freshDb({ eurobucks: 1000 });
+      writes = null;
+      const { room } = (await loadLife(CAMPAIGN_ID)).homeRoom!;
+      const next = put(room, "floorlamp", 4, 2.5);
+      const now = { room: next, spent: 1000 - next.eurobucks, rev: 0, by: "a" };
+      writes = after;
+      await expect(saveHome(CAMPAIGN_ID, now), `${after}`).rejects.toThrow("offline");
+      writes = null;
+      // The page was closed, and opened again...
+      if (after > 0) {
+        const back = await loadLife(CAMPAIGN_ID);
+        expect(back.homeRoom!.room, `${after}`).toEqual(next);
+        expect(back.vitals.eurobucks).toBe(next.eurobucks);
+        expect(kept().bill).toBeNull();
+      }
+      // ...or was not, and sent it again.
+      expect((await saveHome(CAMPAIGN_ID, now)).ok).toBe(true);
+      expect(db.vitals.eurobucks, `${after}`).toBe(next.eurobucks);
+      expect(kept()).toMatchObject({ rev: 1, tab: now.spent });
+    }
+  });
+});
+
+describe("keeping it while it is done up", () => {
+  const open = async () => {
+    const start = (await loadLife(CAMPAIGN_ID)).homeRoom!;
+    const seen = { purse: vi.fn(), behind: vi.fn(), safe: vi.fn(), saved: vi.fn() };
+    const keeper = new HomeKeeper(start, {
+      save: (now) => saveHome(CAMPAIGN_ID, now),
+      note: (k, things) => noteHome(CAMPAIGN_ID, 3, k, things),
+      ...seen,
+    });
+    return { room: start.room, keeper, ...seen };
+  };
+  it("carries on from what there is, when money came in from elsewhere", async () => {
+    const { room, keeper, purse } = await open();
+    const lamp = put(room, "floorlamp", 4, 2.5);
+    keeper.change(lamp);
+    db.vitals.eurobucks = 1500;
+    expect(await keeper.flush()).toBe(true);
+    expect(db.vitals.eurobucks).toBe(lamp.eurobucks + 500);
+    expect(purse).toHaveBeenLastCalledWith(lamp.eurobucks + 500);
+    keeper.balance(2000);
+    expect(purse).toHaveBeenLastCalledWith(2000);
+  });
+  it("still charges for what was bought while it was sending", async () => {
+    const { room, keeper } = await open();
+    const one = put(room, "floorlamp", 4, 2.5);
+    keeper.change(one);
+    const first = keeper.flush();
+    const two = put(one, "floorlamp", 6, 2.5);
+    keeper.change(two);
+    expect(await first).toBe(true);
+    expect(db.vitals.eurobucks).toBe(two.eurobucks);
+    expect(kept().room.items).toEqual(two.items);
+  });
+  it("goes on trying, and says it is not safe yet", async () => {
+    vi.useFakeTimers();
+    const { room, keeper, safe } = await open();
+    writes = 1;
+    keeper.change(put(room, "floorlamp", 4, 2.5));
+    expect(await keeper.flush()).toBe(false);
+    expect(safe).toHaveBeenLastCalledWith(false);
+    writes = null;
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(safe).toHaveBeenLastCalledWith(true);
+    expect(db.vitals.eurobucks).toBe(put(room, "floorlamp", 4, 2.5).eurobucks);
+    vi.useRealTimers();
+  });
+  it("stops, rather than write over what another page did", async () => {
+    const { room, keeper, behind } = await open();
+    const theirs = put(room, "sofa", 4, 2.5);
+    await saveHome(CAMPAIGN_ID, {
+      room: theirs,
+      spent: 1000 - theirs.eurobucks,
+      rev: 0,
+      by: "another",
+    });
+    keeper.change(put(room, "floorlamp", 4, 2.5));
+    expect(await keeper.flush()).toBe(false);
+    expect(behind).toHaveBeenCalledWith("behind");
+    expect(kept().room.items).toEqual(theirs.items);
+  });
+  it("leaves one line in the record however much was done", async () => {
+    const { room, keeper } = await open();
+    const lamp = put(room, "floorlamp", 4, 2.5);
+    keeper.change(lamp);
+    await keeper.flush();
+    keeper.change(put(lamp, "floorlamp", 6, 2.5));
+    expect(await keeper.done()).toBe(true);
+    expect(await keeper.done()).toBe(true);
+    const rows = db.events.filter((e) => e.type === "home_furnished");
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.summary).toBe(
+      `Did up the place: floor lamp x2. ${1000 - db.vitals.eurobucks}eb.`,
+    );
+    expect(kept().tab).toBe(0);
+  });
+});
+
+describe("a night in your own bed", () => {
+  it("moves the clock to the morning, mends what a night mends and opens the day", async () => {
+    db.campaign.location_key = homeOf(db).at;
+    db.campaign.minute = 21 * 60;
+    db.vitals.hp_current = 20;
+    const { up, mended } = await sleepAtHome(CAMPAIGN_ID);
+    expect(up).toEqual({ day: 4, minute: 7 * 60 });
+    expect(db.campaign).toMatchObject({ day: 4, minute: 7 * 60 });
+    expect(mended).toBeGreaterThan(0);
+    expect(db.vitals.hp_current).toBe(20 + mended);
+    const types = db.events.map((e) => e.type);
+    expect(types.filter((t) => t === "day_began")).toHaveLength(1);
+    expect(db.events.find((e) => e.type === "life_action")!.summary).toBe(
+      "Slept at home until 7:00 AM.",
+    );
+  });
+  it("is only for somebody who is there", async () => {
+    db.campaign.location_key = "o3";
+    if (homeOf(db).here) return;
+    await expect(sleepAtHome(CAMPAIGN_ID)).rejects.toThrow("at home");
+  });
+});

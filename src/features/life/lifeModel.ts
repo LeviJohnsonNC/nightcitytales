@@ -261,6 +261,7 @@ export function recentLifeLines(
     AGENT_CALL_ENDED,
     "life_narration",
     "life_action",
+    "home_furnished",
     "inventory_changed",
     "neighborhood_action",
     // A refusal is part of what happened. Leaving it out let the model propose

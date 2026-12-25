@@ -25,6 +25,7 @@
  * - `lifeTurnOps.ts` runs a turn and settles its checks, negotiations included;
  * - `lifeHookOps.ts` accepts, passes on and pushes on an offer;
  * - `lifeJobOps.ts` writes down what happens on a job played in Life, and settles it;
+ * - `lifeHomeOps.ts` sleeps in the character's own bed;
  * - `gm/gmTurnOps.ts` asks the GM, and says what its answer needs done.
  */
 export {
@@ -47,3 +48,4 @@ export {
 } from "./lifeTurnOps";
 export { acceptHook, pushHook } from "./lifeHookOps";
 export { settleOpenJob } from "./lifeJobOps";
+export { sleepAtHome } from "./lifeHomeOps";

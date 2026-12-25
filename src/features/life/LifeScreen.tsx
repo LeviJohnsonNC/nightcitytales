@@ -19,6 +19,7 @@ import {
   readAgentCallEventData,
   readSceneCombatEnd,
   shopsAt,
+  travelMinutes,
 } from "@/engine";
 /**
  * LIFE — the screen between jobs. One situation at a time, a free-text box, and
@@ -37,12 +38,12 @@ import {
  * A job can only appear here as an offer, with terms the player can push on and
  * an Accept they have to press themselves.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { ChevronDown, ShoppingBag } from "lucide-react";
+import { ChevronDown, House, ShoppingBag } from "lucide-react";
 import {
   NIGHT_AT_THE_OPERA,
   formatLifeClock,
@@ -132,11 +133,17 @@ import { ScreamsheetSheet } from "./ScreamsheetSheet";
 import { RecordSheet } from "./RecordSheet";
 import { FavoursSheet } from "./FavoursSheet";
 import { HomeSheet } from "./HomeSheet";
+import type { Talk } from "./TalkAcross";
+import { homeOf } from "@/features/campaign/home";
+import { pictureOf } from "@/features/home/homePicture";
 import { ClimbIntro } from "./ClimbIntro";
 import { climbLogLine } from "@/features/campaign/climbNews";
 import { WithinReachSheet } from "./WithinReachSheet";
 import type { LifeActionCard } from "./lifeResponse";
 import { cardInput } from "./lifeOptions";
+
+/** Only for whoever goes in: it has a renderer of its own. */
+const AtHome = lazy(() => import("./AtHome").then((m) => ({ default: m.AtHome })));
 
 function Label({ children }: { children: React.ReactNode }) {
   return (
@@ -264,6 +271,7 @@ function LifeEvent({
     case "reload":
     case "cyberware_installed":
     case "moved_house":
+    case "home_furnished":
     case "favour_called":
       return (
         <p className="font-mono text-xs text-muted-foreground">
@@ -362,6 +370,8 @@ const LIFE_EVENT_TYPES = new Set([
   "cyberware_installed",
   // A new home, or a new Lifestyle: the deposit and the new monthly bill.
   "moved_house",
+  // What was bought for it.
+  "home_furnished",
   // A place that was glad to see them did something about it.
   "favour_called",
   // The climb: what went up, and what paid for it.
@@ -677,6 +687,7 @@ function LifeRail({
   journal,
   compact = false,
   onOpenShop,
+  onOpenHome,
 }: {
   life: ReturnType<typeof useLife>;
   bundle: NonNullable<ReturnType<typeof useLife>["bundle"]>;
@@ -688,7 +699,17 @@ function LifeRail({
   journal: (close: () => void) => ReactNode;
   /** Turn the main column into the shop (the Counter). */
   onOpenShop: () => void;
+  /** Into the room they live in, wherever they are now. */
+  onOpenHome: () => void;
 }) {
+  const home = homeOf(bundle);
+  const awayBy = home.here
+    ? 0
+    : travelMinutes(
+        bundle.campaign.location_key ?? DEFAULT_START,
+        home.at,
+        life.vehicleRule ?? undefined,
+      );
   const [reachOpen, setReachOpen] = useState(false);
   const navigation = (
     <nav className="life-rail-nav" aria-label="Campaign">
@@ -699,6 +720,18 @@ function LifeRail({
         inventory={bundle.inventory}
         cyberware={bundle.cyberware}
       />
+      {bundle.homeRoom ? (
+        <DockTile
+          icon={<House className="size-6" />}
+          label="Home"
+          badge={home.here ? null : formatDuration(awayBy)}
+          title={home.here ? "Your place" : `Go home (${formatDuration(awayBy)})`}
+          disabled={!home.here && (life.busy || life.held || life.travelBusy)}
+          onClick={onOpenHome}
+        />
+      ) : (
+        <HomeSheet life={life} />
+      )}
       <PeopleStrip people={life.people} standings={life.standings} />
       <RecordSheet bundle={bundle} journal={journal} />
       {!compact && <ScreamsheetSheet bundle={bundle} />}
@@ -718,7 +751,6 @@ function LifeRail({
   const services = (
     <>
       <WithinReachSheet life={life} open={reachOpen} onOpenChange={setReachOpen} />
-      <HomeSheet life={life} />
       {/* Renders nothing unless the place you are standing in has taken to you. */}
       <FavoursSheet bundle={bundle} />
       <DockTile icon={<ShoppingBag className="size-6" />} label="Shop" onClick={onOpenShop} />
@@ -814,8 +846,11 @@ function CampaignLife({
   sceneControls?: ReactNode;
 }) {
   const life = useLife(campaignId);
-  const soundControls = useLifeSound(life);
+  const [homeOpen, setHomeOpen] = useState(false);
   const bundle = life.bundle;
+  // Theirs only while they are standing in it, and not with somebody swinging at them.
+  const inside = homeOpen && !!bundle?.homeRoom && homeOf(bundle).here && !life.fight;
+  const soundControls = useLifeSound(life, inside);
   const lucyHook = life.hook?.missionId === NIGHT_AT_THE_OPERA.id ? life.hook : null;
   const [draft, setDraft] = useState("");
   const [submitted, setSubmitted] = useState("");
@@ -883,6 +918,16 @@ function CampaignLife({
       window.scrollTo({ top: scroll, behavior: "instant" });
     }
   }, [shopOpen]);
+  useEffect(() => {
+    if (homeOpen && bundle && !inside) setHomeOpen(false);
+  }, [homeOpen, bundle, inside]);
+  const goHome = async () => {
+    if (!bundle) return;
+    const { at, here } = homeOf(bundle);
+    setStatusOpen(false);
+    setShopOpen(false);
+    if (here || (await life.arriveAt(at))) setHomeOpen(true);
+  };
   const landedSummary = useRef<HTMLDivElement>(null);
   const restoreRollFocus = useRef(false);
   useEffect(() => {
@@ -1331,6 +1376,7 @@ function CampaignLife({
         status={status}
         journal={journal}
         onOpenShop={() => openShop()}
+        onOpenHome={() => void goHome()}
       />
     </div>
   );
@@ -1388,8 +1434,13 @@ function CampaignLife({
   });
   const featured = moment.portrait;
   const scene = sceneArt(locationKey);
+  const myRoom = bundle.homeRoom && homeOf(bundle).here ? bundle.homeRoom : null;
+  // In their own room, the picture is of their own room, once they have been in it.
+  const picture =
+    myRoom && moment.scene.title === scene.title ? pictureOf(bundle.campaign.id) : null;
   const localActions = (faces.length > 0 ||
     sellerHere ||
+    myRoom ||
     (atHome && bundle.character.character.role === "tech")) && (
     <div className="life-presence">
       <SceneFaces faces={faces} compact />
@@ -1402,6 +1453,12 @@ function CampaignLife({
             onClick={() => openShop(sellerHere.id)}
           >
             Browse the counter
+          </button>
+        )}
+        {myRoom && (
+          <button type="button" className="life-link" onClick={() => void goHome()}>
+            <House aria-hidden className="mr-1.5 inline size-4" />
+            Your place
           </button>
         )}
         {atHome && bundle.character.character.role === "tech" && (
@@ -1434,6 +1491,31 @@ function CampaignLife({
       }
     />
   );
+  /** The story's text box, for a screen that has taken the scene's place. */
+  const talkFrom = (onScene: () => void): Talk => ({
+    onSay: async (text) => (await life.act(text)) !== false,
+    busy: life.busy,
+    last: life.narration?.text ?? null,
+    waitingOnRoll: !!life.pendingCheck,
+    offered: !!life.hook,
+    onScene,
+  });
+  if (inside)
+    return (
+      <TooltipProvider delayDuration={150}>
+        <div className="life-play">
+          <Suspense fallback={null}>
+            <AtHome
+              life={life}
+              room={bundle.homeRoom!.room}
+              rev={bundle.homeRoom!.rev}
+              talk={talkFrom(() => setHomeOpen(false))}
+              onClose={() => setHomeOpen(false)}
+            />
+          </Suspense>
+        </div>
+      </TooltipProvider>
+    );
   return (
     <TooltipProvider delayDuration={150}>
       <div className="life-play">
@@ -1506,7 +1588,20 @@ function CampaignLife({
                 illustrated
                 portrait={submitted ? null : featured}
                 item={moment.item}
-                scene={moment.scene}
+                scene={
+                  picture
+                    ? {
+                        ...moment.scene,
+                        title: "Home",
+                        subtitle: [scene.title, scene.subtitle].filter(Boolean).join(", "),
+                        artwork: { src: picture, srcSet: "" },
+                        alt: "Your own room, as you last left it",
+                        viewCaption: "As you left it",
+                        focalPoint: undefined,
+                        fallback: moment.scene,
+                      }
+                    : moment.scene
+                }
               />
             )}
             <div className="life-main" ref={shopHeading} tabIndex={-1}>
@@ -1517,13 +1612,7 @@ function CampaignLife({
                   key={shopVendor ?? "shop"}
                   bundle={bundle}
                   vendorId={shopVendor}
-                  talk={{
-                    onSay: async (text) => (await life.act(text)) !== false,
-                    busy: life.busy,
-                    last: life.narration?.text ?? null,
-                    waitingOnRoll: !!life.pendingCheck,
-                    onScene: () => setShopOpen(false),
-                  }}
+                  talk={talkFrom(() => setShopOpen(false))}
                   onClose={() => setShopOpen(false)}
                   onTravel={life.travelTo}
                   travelBusy={life.travelBusy}

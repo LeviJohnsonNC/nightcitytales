@@ -10,6 +10,7 @@
   --hm-bad: #ff8a7a;
   --hm-good: #8df0b4;
   position: fixed;
+  z-index: 40;
   inset: 0;
   overflow: hidden;
   background: radial-gradient(circle at 50% 40%, #1d141c, var(--hm-ink) 70%);
@@ -714,6 +715,36 @@
 .hm-back:hover,
 .hm-back:focus-visible {
   opacity: 1;
+}
+
+.hm-clock {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--hm-soft);
+}
+/* The story's text box, under the room. */
+.hm-foot {
+  max-width: 760px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 0 12px max(12px, env(safe-area-inset-bottom));
+  pointer-events: auto;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.hm-foot > section {
+  max-height: 46dvh;
+  overflow-y: auto;
+  background: var(--hm-panel);
+  border-color: var(--hm-line);
+  border-radius: 12px;
+}
+.hm-foot textarea {
+  font-size: 16px;
+}
+.hm-over[data-clear] .hm-foot,
+.hm-over[data-decorating] .hm-foot {
+  display: none;
 }
 
 @media (pointer: coarse) {

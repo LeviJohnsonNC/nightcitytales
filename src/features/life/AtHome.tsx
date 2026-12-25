@@ -1,0 +1,162 @@
+/** Home, in place of the scene: the player's own room, paid for with the campaign's own money.
+ *
+ * What is done to it is saved as it is done (`homeKeeper.ts`). The night is a real one, the
+ * light outside is the clock's, and the story's text box is still there: a room is somewhere to
+ * be, not a pause in the game. */
+import { useEffect, useRef, useState } from "react";
+import { House } from "lucide-react";
+import { formatLifeClock, formatTimeOfDay } from "@/engine";
+import { lightAt, wakeAt, type HomeRoom } from "@/engine/homeRoom";
+import { dwellerOf } from "@/features/home/dweller";
+import { HomeKeeper } from "@/features/home/homeKeeper";
+import { keepPicture } from "@/features/home/homePicture";
+import { HomeView } from "@/features/home/HomeView";
+import { press } from "@/features/home/homeWords";
+import { HomeStage } from "@/features/home/stage/stage";
+import { HomeSheet } from "./HomeSheet";
+import { TalkAcross, type Talk } from "./TalkAcross";
+import type { useLife } from "./useLife";
+
+type Life = ReturnType<typeof useLife>;
+
+export function AtHome({
+  life,
+  room,
+  rev,
+  talk,
+  onClose,
+}: {
+  life: Life;
+  room: HomeRoom;
+  rev: number;
+  talk: Talk;
+  onClose: () => void;
+}) {
+  const bundle = life.bundle!;
+  const id = bundle.campaign.id;
+  const { clock, vitals } = bundle;
+  const [stage, setStage] = useState<HomeStage | null>(null);
+  const [safe, setSafe] = useState(true);
+  const keeper = useRef<HomeKeeper | null>(null);
+  // The room is drawn once and outlives many renders; it asks about the game as it is by then.
+  const now = useRef(life);
+  useEffect(() => void (now.current = life));
+
+  useEffect(() => stage?.hour(lightAt(clock.minute)), [stage, clock.minute]);
+  useEffect(() => stage?.lock(life.busy || life.held), [stage, life.busy, life.held]);
+  useEffect(() => keeper.current?.balance(vitals.eurobucks), [vitals.eurobucks]);
+
+  const wire = (stage: HomeStage) => {
+    const { home } = now.current;
+    const begin = (room: HomeRoom, rev: number) =>
+      new HomeKeeper(
+        { room, rev },
+        {
+          save: home.save,
+          note: home.note,
+          saved: home.saved,
+          purse: (eb) => stage.purse(eb),
+          safe: setSafe,
+          behind: (why) =>
+            void now.current.home.again().then((found) => {
+              if (!found) return;
+              keeper.current = begin(found.room, found.rev);
+              stage.replace(found.room);
+              setSafe(true);
+              stage.tell(
+                why === "short"
+                  ? "That money has gone on something else. This is how the place stands."
+                  : "Somebody has been in here since. This is how the place stands.",
+                true,
+              );
+            }),
+        },
+      );
+    keeper.current = begin(room, rev);
+    stage.kept = (room) => keeper.current?.change(room);
+    stage.refuse = (use) =>
+      use !== "sleep"
+        ? null
+        : now.current.held
+          ? "Not yet. Something is waiting on you."
+          : now.current.busy
+            ? "Give it a second."
+            : null;
+    stage.night = async () => {
+      if (!(await keeper.current!.flush())) return null;
+      const { up, mended } = await now.current.home.sleep();
+      stage.tell(
+        `Day ${up.day}, ${formatTimeOfDay(up.minute)}.${mended > 0 ? ` ${mended} HP better for it.` : ""}`,
+      );
+      return lightAt(up.minute);
+    };
+    // Whatever was bought is one line in the record, once they have stopped.
+    let mode = stage.read().mode;
+    const off = stage.watch(() => {
+      const was = mode;
+      mode = stage.read().mode;
+      if (was === "decorate" && mode === "live") void keeper.current?.done();
+    });
+    const hidden = () => document.hidden && void keeper.current?.flush();
+    document.addEventListener("visibilitychange", hidden);
+    setStage(stage);
+    return () => {
+      off();
+      document.removeEventListener("visibilitychange", hidden);
+      keepPicture(id, stage.picture());
+      void keeper.current?.done();
+      setStage(null);
+    };
+  };
+  const { onSay } = talk;
+  return (
+    <HomeView
+      make={(canvas, still) =>
+        new HomeStage(canvas, room, dwellerOf(bundle.character), lightAt(clock.minute), still)
+      }
+      wire={wire}
+      beside={() => (
+        <p className="hm-clock">
+          {safe ? formatLifeClock(clock) : <span role="status">Saving…</span>}
+        </p>
+      )}
+      tools={() => (
+        <HomeSheet
+          life={life}
+          trigger={
+            <button
+              type="button"
+              className="hm-icon"
+              aria-label="Moving house, and what you eat"
+              title="Moving house, and what you eat"
+              onClick={() => void keeper.current?.done()}
+            >
+              <House aria-hidden />
+            </button>
+          }
+        />
+      )}
+      leave={
+        <button type="button" className="hm-icon hm-leave" onClick={onClose}>
+          Leave
+        </button>
+      }
+      help={(seen) =>
+        seen.doing === "sleep"
+          ? `Sleeping until ${formatTimeOfDay(wakeAt(clock).minute)}. ${press()} the floor to stay up.`
+          : null
+      }
+      foot={
+        <TalkAcross
+          talk={{
+            ...talk,
+            // The Game Master is told what is in the room, and what there is to spend.
+            onSay: async (text) => (await keeper.current?.flush()) !== false && onSay(text),
+          }}
+          ask="Say or do something…"
+          label="Say or do something at home"
+        />
+      }
+    />
+  );
+}
