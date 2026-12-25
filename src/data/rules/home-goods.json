@@ -1,0 +1,1465 @@
+{
+  "houseRule": true,
+  "note": "A home the player can walk round and furnish: what can be bought for it, what its walls and floors can be done in, and the one it starts as. None of it is printed in the book, and none of it has been playtested; prices sit on the book's own price steps (10, 20, 50, 100, 500, 1,000 and 5,000eb). `size` is across, deep and high in metres with its back to the wall. `on` is where it goes: on the floor, on top of something, on a wall, on the ceiling, or underneath everything. `holds` is how high the top of it is, if things can be put there. `want` is what it does for a home. Money, walking and what fits are the engine's; the rest is a picture.",
+  "sellShare": 0.5,
+  "fallbackPay": 900,
+  "step": 0.25,
+  "tall": 2.6,
+  "homes": {
+    "container": {
+      "name": "Cargo container",
+      "line": "Two freight containers welded side by side, nine storeys up a stack of them.",
+      "width": 9,
+      "depth": 5,
+      "door": {
+        "side": "front",
+        "at": 7.25,
+        "wide": 1
+      },
+      "windows": [
+        {
+          "side": "back",
+          "at": 4.5,
+          "wide": 2,
+          "from": 1.0,
+          "to": 2.05
+        }
+      ],
+      "eurobucks": 500,
+      "floor": "plate/#5f4a3c",
+      "wall": "hull/#6d4635",
+      "items": [
+        {
+          "good": "mattress",
+          "x": 1,
+          "y": 3.75,
+          "turn": 0
+        },
+        {
+          "good": "crate",
+          "x": 2.25,
+          "y": 4.5,
+          "turn": 0
+        },
+        {
+          "good": "sink",
+          "x": 8.5,
+          "y": 4.5,
+          "turn": 0
+        },
+        {
+          "good": "bulb",
+          "x": 4.5,
+          "y": 2.5,
+          "turn": 0,
+          "z": 0
+        }
+      ],
+      "mess": [
+        [2.9, 3.4, 0],
+        [3.7, 1.2, 1],
+        [5.1, 3.1, 2],
+        [6.3, 1.7, 0],
+        [1.4, 1.1, 2],
+        [7.5, 3.6, 1],
+        [4.4, 4.2, 0],
+        [2.2, 2.1, 1],
+        [8.3, 1.6, 2],
+        [5.9, 4.3, 1],
+        [0.7, 2.2, 0]
+      ]
+    }
+  },
+  "cats": [
+    ["sleep", "Beds"],
+    ["seat", "Seats"],
+    ["surface", "Tables and storage"],
+    ["kitchen", "Kitchen and wash"],
+    ["light", "Lights"],
+    ["fun", "Fun"],
+    ["decor", "Decor"]
+  ],
+  "wants": {
+    "sleep": "a proper bed",
+    "seat": "somewhere to sit",
+    "surface": "a table",
+    "storage": "somewhere to put things",
+    "light": "better light",
+    "cook": "a way to cook",
+    "wash": "a way to wash",
+    "fun": "something to do",
+    "art": "something on the walls",
+    "green": "something alive",
+    "soft": "something soft underfoot"
+  },
+  "ranks": [
+    [0, "A box with a bed in it"],
+    [18, "Somewhere to sleep"],
+    [34, "Liveable"],
+    [52, "Yours"],
+    [70, "Worth coming home to"],
+    [88, "The best door in the stack"]
+  ],
+  "walls": {
+    "hull": {
+      "name": "Bare hull",
+      "price": 0,
+      "colors": ["#6d4635", "#4f5a60"]
+    },
+    "plaster": {
+      "name": "Plaster",
+      "price": 5,
+      "colors": [
+        "#c9b79a",
+        "#8fa39a",
+        "#7a8fa8",
+        "#b0705a",
+        "#8a5a72",
+        "#3d4657",
+        "#d9d4c8",
+        "#5f7a5a"
+      ]
+    },
+    "brick": {
+      "name": "Brick",
+      "price": 10,
+      "colors": ["#8a4a36", "#a8856a", "#5a5f66", "#cfc8ba"]
+    },
+    "concrete": {
+      "name": "Concrete",
+      "price": 5,
+      "colors": ["#8b8d8c", "#5b6066", "#a89a86"]
+    },
+    "tile": {
+      "name": "Tiles",
+      "price": 10,
+      "colors": ["#d5d8d2", "#3f8a86", "#2f4a68", "#b8465a", "#23272f", "#c9a24a"]
+    },
+    "timber": {
+      "name": "Timber",
+      "price": 20,
+      "colors": ["#7a4e2e", "#4a3224", "#a8815a", "#3a3d3f"]
+    },
+    "plates": {
+      "name": "Steel plate",
+      "price": 10,
+      "colors": ["#6d7680", "#3a424c", "#8a6a48"]
+    },
+    "panel": {
+      "name": "Corp panels",
+      "price": 20,
+      "colors": ["#a9b2b8", "#4a5662", "#d8d4c8"]
+    },
+    "smooth": {
+      "name": "Lacquer",
+      "price": 20,
+      "colors": ["#7c2338", "#1f3a4a", "#d8d6d0", "#2a2433", "#c8752a"]
+    },
+    "shoji": {
+      "name": "Paper screens",
+      "price": 50,
+      "colors": ["#e4dac2", "#c9b08a"]
+    },
+    "drape": {
+      "name": "Drapes",
+      "price": 50,
+      "colors": ["#6a1f2e", "#2a3050", "#3a5a4a"]
+    },
+    "mirror": {
+      "name": "Mirror",
+      "price": 100,
+      "colors": ["#8fa3b5", "#a8886a"]
+    }
+  },
+  "floors": {
+    "plate": {
+      "name": "Rusted plate",
+      "price": 0,
+      "colors": ["#5f4a3c", "#4a5058"]
+    },
+    "concrete": {
+      "name": "Concrete",
+      "price": 5,
+      "colors": ["#7a7c7a", "#55585c", "#8f8474"]
+    },
+    "boards": {
+      "name": "Boards",
+      "price": 10,
+      "colors": ["#7a5232", "#4a3222", "#a88660", "#5c5f60"]
+    },
+    "tile": {
+      "name": "Tiles",
+      "price": 10,
+      "colors": ["#b8b4a8", "#5a6a70", "#7a3a34", "#2f3a44"]
+    },
+    "check": {
+      "name": "Checkerboard",
+      "price": 10,
+      "colors": ["#c9c2b0", "#a8483c", "#4a7a78"]
+    },
+    "carpet": {
+      "name": "Carpet",
+      "price": 20,
+      "colors": ["#5a2a34", "#2a4448", "#3a3f5c", "#6a5a44", "#3f4244"]
+    },
+    "tatami": {
+      "name": "Tatami",
+      "price": 20,
+      "colors": ["#a89c64", "#7f8a58"]
+    },
+    "flags": {
+      "name": "Flagstones",
+      "price": 20,
+      "colors": ["#77736a", "#4f555c"]
+    },
+    "mosaic": {
+      "name": "Mosaic",
+      "price": 50,
+      "colors": ["#8f7a5a", "#3f5a68", "#5a3a44"]
+    },
+    "marble": {
+      "name": "Marble",
+      "price": 100,
+      "colors": ["#cfcac0", "#33373d", "#7a8a84"]
+    },
+    "lit": {
+      "name": "Lit glass",
+      "price": 100,
+      "colors": ["#2a2f45", "#20393f"]
+    }
+  },
+  "goods": [
+    {
+      "id": "mattress",
+      "name": "Stained mattress",
+      "cat": "sleep",
+      "price": 20,
+      "size": [1, 2, 0.22],
+      "on": "floor",
+      "line": "It was here when you got here. So were the stains.",
+      "want": "sleep",
+      "colors": ["#8d8673", "#6f7681", "#8a5f52"],
+      "uses": ["sleep"],
+      "lie": [0, 0.05, 0.2]
+    },
+    {
+      "id": "cot",
+      "name": "Folding cot",
+      "cat": "sleep",
+      "price": 50,
+      "size": [0.8, 2, 0.42],
+      "on": "floor",
+      "line": "Army surplus. Which army is anyone's guess.",
+      "want": "sleep",
+      "colors": ["#55603f", "#3a4668", "#7a4a32", "#2a2d33"],
+      "uses": ["sleep"],
+      "lie": [0, 0.05, 0.4]
+    },
+    {
+      "id": "futon",
+      "name": "Low futon",
+      "cat": "sleep",
+      "price": 100,
+      "size": [1.5, 2, 0.36],
+      "on": "floor",
+      "line": "A plank, a roll of cotton and no complaints from your back.",
+      "want": "sleep",
+      "colors": [
+        "#7c2b36",
+        "#2f6f73",
+        "#3a4668",
+        "#8a6a3c",
+        "#5a5f66",
+        "#7d4f86",
+        "#c9b9a0",
+        "#1f2228"
+      ],
+      "uses": ["sleep"],
+      "lie": [0.3, 0.05, 0.34]
+    },
+    {
+      "id": "bed",
+      "name": "Platform bed",
+      "cat": "sleep",
+      "price": 500,
+      "size": [1.75, 2.25, 0.95],
+      "on": "floor",
+      "line": "Two pillows. Optimistic of you.",
+      "want": "sleep",
+      "colors": [
+        "#7c2b36",
+        "#2f6f73",
+        "#3a4668",
+        "#8a6a3c",
+        "#5a5f66",
+        "#7d4f86",
+        "#c9b9a0",
+        "#1f2228"
+      ],
+      "second": ["#6b4528", "#3a2a20", "#a67c4e", "#c9b393", "#2a2d33", "#7a2f2a"],
+      "uses": ["sleep"],
+      "lie": [0.38, 0.02, 0.52]
+    },
+    {
+      "id": "pod",
+      "name": "Sleep pod",
+      "cat": "sleep",
+      "price": 5000,
+      "size": [1.25, 2.25, 1.35],
+      "on": "floor",
+      "line": "White noise, black glass, eight real hours. Execs swear by it.",
+      "want": "sleep",
+      "colors": ["#e4e6e8", "#23272f", "#7c2b36"],
+      "glow": ["#ff3d7f", "#35e0ff", "#ffb02e", "#8a5cff", "#5dff9b", "#ff4a3a", "#fff0d8"],
+      "uses": ["sleep"],
+      "lie": [0, 0.05, 0.5],
+      "light": {
+        "at": [0, 0.3, 0.9],
+        "power": 0.55,
+        "reach": 3
+      }
+    },
+    {
+      "id": "crate",
+      "name": "Drinks crate",
+      "cat": "seat",
+      "price": 10,
+      "size": [0.5, 0.5, 0.38],
+      "on": "floor",
+      "line": "A seat. A table. A step. A lifestyle.",
+      "want": "seat",
+      "holds": 0.38,
+      "colors": [
+        "#c8452f",
+        "#e0a32e",
+        "#2f8f86",
+        "#3d5fa8",
+        "#d8d2c4",
+        "#2a2d33",
+        "#8a3d7c",
+        "#5f8a3c"
+      ],
+      "uses": ["sit"],
+      "sit": [[0, 0, 0.38]]
+    },
+    {
+      "id": "folding",
+      "name": "Folding chair",
+      "cat": "seat",
+      "price": 20,
+      "size": [0.5, 0.5, 0.85],
+      "on": "floor",
+      "line": "Stolen from a wake, going by the sticker.",
+      "want": "seat",
+      "colors": ["#5b6470", "#2a2f38", "#8d5f34", "#b8bec6", "#7c2f2b", "#2f5a5c"],
+      "uses": ["sit"],
+      "sit": [[0, -0.02, 0.45]]
+    },
+    {
+      "id": "stool",
+      "name": "Bar stool",
+      "cat": "seat",
+      "price": 50,
+      "size": [0.5, 0.5, 0.72],
+      "on": "floor",
+      "line": "Welded, wobbly, and yours.",
+      "want": "seat",
+      "colors": [
+        "#7c2b36",
+        "#2f6f73",
+        "#3a4668",
+        "#8a6a3c",
+        "#5a5f66",
+        "#7d4f86",
+        "#c9b9a0",
+        "#1f2228"
+      ],
+      "uses": ["sit"],
+      "sit": [[0, 0, 0.7]]
+    },
+    {
+      "id": "beanbag",
+      "name": "Bean bag",
+      "cat": "seat",
+      "price": 50,
+      "size": [1, 1, 0.6],
+      "on": "floor",
+      "line": "Easy to fall into. Nobody has ever got out with dignity.",
+      "want": "seat",
+      "colors": [
+        "#7c2b36",
+        "#2f6f73",
+        "#3a4668",
+        "#8a6a3c",
+        "#5a5f66",
+        "#7d4f86",
+        "#c9b9a0",
+        "#1f2228"
+      ],
+      "uses": ["sit"],
+      "sit": [[0, 0.05, 0.3]]
+    },
+    {
+      "id": "armchair",
+      "name": "Wing armchair",
+      "cat": "seat",
+      "price": 100,
+      "size": [1, 1, 1],
+      "on": "floor",
+      "line": "The one you point at when people ask where you'll be.",
+      "want": "seat",
+      "colors": [
+        "#7c2b36",
+        "#2f6f73",
+        "#3a4668",
+        "#8a6a3c",
+        "#5a5f66",
+        "#7d4f86",
+        "#c9b9a0",
+        "#1f2228"
+      ],
+      "uses": ["sit"],
+      "sit": [[0, -0.05, 0.42]]
+    },
+    {
+      "id": "sofa",
+      "name": "Two-seat sofa",
+      "cat": "seat",
+      "price": 100,
+      "size": [1.75, 1, 0.85],
+      "on": "floor",
+      "line": "Room for you and whatever you brought home.",
+      "want": "seat",
+      "colors": [
+        "#7c2b36",
+        "#2f6f73",
+        "#3a4668",
+        "#8a6a3c",
+        "#5a5f66",
+        "#7d4f86",
+        "#c9b9a0",
+        "#1f2228"
+      ],
+      "uses": ["sit"],
+      "sit": [
+        [-0.4, -0.06, 0.43],
+        [0.4, -0.06, 0.43]
+      ]
+    },
+    {
+      "id": "sectional",
+      "name": "Corner sofa",
+      "cat": "seat",
+      "price": 500,
+      "size": [2.5, 1.75, 0.8],
+      "on": "floor",
+      "line": "Seats five, or one person having a very good evening.",
+      "want": "seat",
+      "colors": [
+        "#7c2b36",
+        "#2f6f73",
+        "#3a4668",
+        "#8a6a3c",
+        "#5a5f66",
+        "#7d4f86",
+        "#c9b9a0",
+        "#1f2228"
+      ],
+      "uses": ["sit"],
+      "sit": [
+        [-0.75, 0.2, 0.43],
+        [0.05, 0.2, 0.43],
+        [0.8, -0.35, 0.43]
+      ]
+    },
+    {
+      "id": "gamer",
+      "name": "Netrunner chair",
+      "cat": "seat",
+      "price": 1000,
+      "size": [1, 1.25, 1.2],
+      "on": "floor",
+      "line": "Cooled, wired, and it reclines when your heart stops.",
+      "want": "seat",
+      "colors": ["#23272f", "#e4e6e8", "#7c2b36", "#2f6f73"],
+      "glow": ["#ff3d7f", "#35e0ff", "#ffb02e", "#8a5cff", "#5dff9b", "#ff4a3a", "#fff0d8"],
+      "uses": ["sit"],
+      "sit": [[0, 0, 0.46]],
+      "light": {
+        "at": [0, 0.45, 0.5],
+        "power": 0.25,
+        "reach": 1.8
+      }
+    },
+    {
+      "id": "spool",
+      "name": "Cable spool table",
+      "cat": "surface",
+      "price": 10,
+      "size": [0.75, 0.75, 0.5],
+      "on": "floor",
+      "line": "Rolled off a truck. Then rolled up your stairs.",
+      "want": "surface",
+      "holds": 0.5,
+      "colors": ["#6b4528", "#3a2a20", "#a67c4e", "#c9b393", "#2a2d33", "#7a2f2a"]
+    },
+    {
+      "id": "coffee",
+      "name": "Low table",
+      "cat": "surface",
+      "price": 50,
+      "size": [1.25, 0.75, 0.38],
+      "on": "floor",
+      "line": "For feet, mostly.",
+      "want": "surface",
+      "holds": 0.38,
+      "colors": ["#6b4528", "#3a2a20", "#a67c4e", "#c9b393", "#2a2d33", "#7a2f2a"]
+    },
+    {
+      "id": "table",
+      "name": "Dining table",
+      "cat": "surface",
+      "price": 100,
+      "size": [1.25, 0.75, 0.75],
+      "on": "floor",
+      "line": "Eat at it once and you're a grown-up.",
+      "want": "surface",
+      "holds": 0.75,
+      "colors": ["#6b4528", "#3a2a20", "#a67c4e", "#c9b393", "#2a2d33", "#7a2f2a"]
+    },
+    {
+      "id": "desk",
+      "name": "Steel desk",
+      "cat": "surface",
+      "price": 100,
+      "size": [1.5, 0.75, 0.76],
+      "on": "floor",
+      "line": "Police auction. One drawer still has a file in it.",
+      "want": "surface",
+      "holds": 0.76,
+      "colors": ["#5b6470", "#2a2f38", "#8d5f34", "#b8bec6", "#7c2f2b", "#2f5a5c"]
+    },
+    {
+      "id": "sideboard",
+      "name": "Sideboard",
+      "cat": "surface",
+      "price": 100,
+      "size": [1.5, 0.5, 0.6],
+      "on": "floor",
+      "line": "Long, low, and exactly the right height for a TV.",
+      "want": "surface",
+      "holds": 0.6,
+      "colors": ["#6b4528", "#3a2a20", "#a67c4e", "#c9b393", "#2a2d33", "#7a2f2a"]
+    },
+    {
+      "id": "shelves",
+      "name": "Steel shelving",
+      "cat": "surface",
+      "price": 50,
+      "size": [1, 0.5, 1.8],
+      "on": "floor",
+      "line": "Everything you own, in plain sight. It isn't much yet.",
+      "want": "storage",
+      "colors": ["#5b6470", "#2a2f38", "#8d5f34", "#b8bec6", "#7c2f2b", "#2f5a5c"]
+    },
+    {
+      "id": "bookcase",
+      "name": "Bookcase",
+      "cat": "surface",
+      "price": 100,
+      "size": [1, 0.5, 2],
+      "on": "floor",
+      "line": "Paper. People will think you're rich, or odd.",
+      "want": "storage",
+      "colors": ["#6b4528", "#3a2a20", "#a67c4e", "#c9b393", "#2a2d33", "#7a2f2a"],
+      "uses": ["read"]
+    },
+    {
+      "id": "wardrobe",
+      "name": "Wardrobe",
+      "cat": "surface",
+      "price": 100,
+      "size": [1, 0.75, 2],
+      "on": "floor",
+      "line": "Four jackets and a body bag. Kidding. Three jackets.",
+      "want": "storage",
+      "colors": ["#6b4528", "#3a2a20", "#a67c4e", "#c9b393", "#2a2d33", "#7a2f2a"],
+      "uses": ["look"]
+    },
+    {
+      "id": "locker",
+      "name": "Gun locker",
+      "cat": "surface",
+      "price": 500,
+      "size": [1, 0.5, 1.9],
+      "on": "floor",
+      "line": "Lit from inside, because you're worth it.",
+      "want": "storage",
+      "colors": ["#5b6470", "#2a2f38", "#8d5f34", "#b8bec6", "#7c2f2b", "#2f5a5c"],
+      "glow": ["#ff3d7f", "#35e0ff", "#ffb02e", "#8a5cff", "#5dff9b", "#ff4a3a", "#fff0d8"],
+      "uses": ["look"],
+      "light": {
+        "at": [0, -0.3, 1.3],
+        "power": 0.3,
+        "reach": 1.8
+      }
+    },
+    {
+      "id": "divider",
+      "name": "Folding screen",
+      "cat": "surface",
+      "price": 50,
+      "size": [1.75, 0.25, 1.7],
+      "on": "floor",
+      "line": "One room. Now it's two, if nobody leans on it.",
+      "colors": ["#d9cdb4", "#7c2b36", "#2f6f73", "#23272f"],
+      "second": ["#6b4528", "#3a2a20", "#a67c4e", "#c9b393", "#2a2d33", "#7a2f2a"]
+    },
+    {
+      "id": "sink",
+      "name": "Steel sink",
+      "cat": "kitchen",
+      "price": 50,
+      "size": [0.75, 0.75, 0.9],
+      "on": "floor",
+      "line": "Runs brown, then clear, then brown.",
+      "want": "wash",
+      "holds": 0.9,
+      "colors": ["#5b6470", "#2a2f38", "#8d5f34", "#b8bec6", "#7c2f2b", "#2f5a5c"],
+      "uses": ["wash"]
+    },
+    {
+      "id": "hotplate",
+      "name": "Hot plate",
+      "cat": "kitchen",
+      "price": 20,
+      "size": [0.5, 0.25, 0.12],
+      "on": "top",
+      "line": "Two rings. One works.",
+      "want": "cook",
+      "colors": ["#5b6470", "#2a2f38", "#8d5f34", "#b8bec6", "#7c2f2b", "#2f5a5c"],
+      "glow": ["#ff5a2a"],
+      "uses": ["cook"]
+    },
+    {
+      "id": "cooker",
+      "name": "Cooker",
+      "cat": "kitchen",
+      "price": 100,
+      "size": [0.75, 0.75, 0.9],
+      "on": "floor",
+      "line": "Four rings and an oven you'll keep boxes in.",
+      "want": "cook",
+      "colors": [
+        "#c8452f",
+        "#e0a32e",
+        "#2f8f86",
+        "#3d5fa8",
+        "#d8d2c4",
+        "#2a2d33",
+        "#8a3d7c",
+        "#5f8a3c"
+      ],
+      "glow": ["#ff5a2a"],
+      "uses": ["cook"]
+    },
+    {
+      "id": "counter",
+      "name": "Kitchen counter",
+      "cat": "kitchen",
+      "price": 50,
+      "size": [1, 0.75, 0.9],
+      "on": "floor",
+      "line": "Somewhere to put the kibble down.",
+      "want": "surface",
+      "holds": 0.9,
+      "colors": [
+        "#c8452f",
+        "#e0a32e",
+        "#2f8f86",
+        "#3d5fa8",
+        "#d8d2c4",
+        "#2a2d33",
+        "#8a3d7c",
+        "#5f8a3c"
+      ],
+      "second": ["#b9b4a8", "#2a2d33", "#6b4528"]
+    },
+    {
+      "id": "fridge",
+      "name": "Fridge",
+      "cat": "kitchen",
+      "price": 100,
+      "size": [0.75, 0.75, 1.7],
+      "on": "floor",
+      "line": "Hums in B flat. Keeps beer cold and hope alive.",
+      "want": "cook",
+      "holds": 1.7,
+      "colors": [
+        "#c8452f",
+        "#e0a32e",
+        "#2f8f86",
+        "#3d5fa8",
+        "#d8d2c4",
+        "#2a2d33",
+        "#8a3d7c",
+        "#5f8a3c"
+      ],
+      "uses": ["drink"]
+    },
+    {
+      "id": "microwave",
+      "name": "Microwave",
+      "cat": "kitchen",
+      "price": 20,
+      "size": [0.5, 0.5, 0.32],
+      "on": "top",
+      "line": "The door has to be held shut. That's how you know it's on.",
+      "want": "cook",
+      "colors": ["#d8d2c4", "#2a2d33", "#c8452f"],
+      "glow": ["#5dff9b"]
+    },
+    {
+      "id": "coffee_maker",
+      "name": "Coffee machine",
+      "cat": "kitchen",
+      "price": 50,
+      "size": [0.25, 0.25, 0.38],
+      "on": "top",
+      "line": "Real beans cost more than bullets.",
+      "colors": ["#23272f", "#c8452f", "#d8d2c4"],
+      "glow": ["#ff4a3a"],
+      "uses": ["drink"]
+    },
+    {
+      "id": "shower",
+      "name": "Shower pod",
+      "cat": "kitchen",
+      "price": 500,
+      "size": [1, 1, 2.1],
+      "on": "floor",
+      "line": "Hot water. Say it slowly.",
+      "want": "wash",
+      "colors": ["#d5dcdd", "#2a2f38", "#2f6f73"],
+      "glow": ["#bfeaff", "#ffb566"],
+      "uses": ["shower"],
+      "light": {
+        "at": [0, 0, 1.8],
+        "power": 0.35,
+        "reach": 2.2
+      }
+    },
+    {
+      "id": "vending",
+      "name": "Vending machine",
+      "cat": "kitchen",
+      "price": 1000,
+      "size": [1, 0.75, 1.9],
+      "on": "floor",
+      "line": "In your home. Because you can. It still wants your money.",
+      "want": "cook",
+      "colors": [
+        "#c8452f",
+        "#e0a32e",
+        "#2f8f86",
+        "#3d5fa8",
+        "#d8d2c4",
+        "#2a2d33",
+        "#8a3d7c",
+        "#5f8a3c"
+      ],
+      "glow": ["#ff3d7f", "#35e0ff", "#ffb02e", "#8a5cff", "#5dff9b", "#ff4a3a", "#fff0d8"],
+      "uses": ["drink"],
+      "light": {
+        "at": [0, -0.55, 1.2],
+        "power": 0.8,
+        "reach": 3.4
+      }
+    },
+    {
+      "id": "bulb",
+      "name": "Bare bulb",
+      "cat": "light",
+      "price": 10,
+      "size": [0.25, 0.25, 0.5],
+      "on": "ceiling",
+      "line": "The landlord called it 'industrial'.",
+      "want": "light",
+      "glow": ["#ffb566", "#fff0d8", "#ff7a4a", "#ff3d7f", "#35e0ff", "#8a5cff"],
+      "colors": ["#1b1d22"],
+      "light": {
+        "at": [0, 0, 2.02],
+        "power": 0.9,
+        "reach": 5
+      }
+    },
+    {
+      "id": "paper",
+      "name": "Paper lantern",
+      "cat": "light",
+      "price": 20,
+      "size": [0.5, 0.5, 0.6],
+      "on": "ceiling",
+      "line": "A moon you can turn off.",
+      "want": "light",
+      "colors": ["#efe6d2", "#c8452f"],
+      "glow": ["#ffb566", "#fff0d8", "#ff7a4a", "#ff3d7f", "#35e0ff", "#8a5cff"],
+      "light": {
+        "at": [0, 0, 1.95],
+        "power": 1.15,
+        "reach": 6
+      }
+    },
+    {
+      "id": "dome",
+      "name": "Enamel pendant",
+      "cat": "light",
+      "price": 50,
+      "size": [0.5, 0.5, 0.6],
+      "on": "ceiling",
+      "line": "Out of a workshop. Makes any table look like a deal.",
+      "want": "light",
+      "colors": [
+        "#c8452f",
+        "#e0a32e",
+        "#2f8f86",
+        "#3d5fa8",
+        "#d8d2c4",
+        "#2a2d33",
+        "#8a3d7c",
+        "#5f8a3c"
+      ],
+      "glow": ["#ffb566", "#fff0d8", "#ff7a4a", "#ff3d7f", "#35e0ff", "#8a5cff"],
+      "light": {
+        "at": [0, 0, 1.72],
+        "power": 1.25,
+        "reach": 5,
+        "down": 1
+      }
+    },
+    {
+      "id": "floorlamp",
+      "name": "Floor lamp",
+      "cat": "light",
+      "price": 50,
+      "size": [0.5, 0.5, 1.6],
+      "on": "floor",
+      "line": "The big light stays off. This is civilisation.",
+      "want": "light",
+      "colors": ["#efe6d2", "#7c2b36", "#2f6f73", "#23272f"],
+      "glow": ["#ffb566", "#fff0d8", "#ff7a4a", "#ff3d7f", "#35e0ff", "#8a5cff"],
+      "light": {
+        "at": [0, 0, 1.45],
+        "power": 1.1,
+        "reach": 5.5
+      }
+    },
+    {
+      "id": "desklamp",
+      "name": "Desk lamp",
+      "cat": "light",
+      "price": 20,
+      "size": [0.25, 0.25, 0.45],
+      "on": "top",
+      "line": "Bends to look at whatever you're doing. Judges you.",
+      "want": "light",
+      "colors": [
+        "#c8452f",
+        "#e0a32e",
+        "#2f8f86",
+        "#3d5fa8",
+        "#d8d2c4",
+        "#2a2d33",
+        "#8a3d7c",
+        "#5f8a3c"
+      ],
+      "glow": ["#ffb566", "#fff0d8", "#ff7a4a", "#ff3d7f", "#35e0ff", "#8a5cff"],
+      "light": {
+        "at": [0, -0.1, 0.36],
+        "power": 0.5,
+        "reach": 3,
+        "down": 1
+      }
+    },
+    {
+      "id": "lava",
+      "name": "Lava lamp",
+      "cat": "light",
+      "price": 20,
+      "size": [0.25, 0.25, 0.42],
+      "on": "top",
+      "line": "Older than you. Better company than some.",
+      "want": "light",
+      "colors": ["#b8bec6", "#2a2f38"],
+      "glow": ["#ff3d7f", "#35e0ff", "#ffb02e", "#8a5cff", "#5dff9b", "#ff4a3a", "#fff0d8"],
+      "light": {
+        "at": [0, 0, 0.25],
+        "power": 0.35,
+        "reach": 2.6
+      }
+    },
+    {
+      "id": "tubes",
+      "name": "Leaning tubes",
+      "cat": "light",
+      "price": 50,
+      "size": [0.5, 0.25, 1.7],
+      "on": "floor",
+      "line": "Two fluorescent tubes against a wall. Somebody would call it art.",
+      "want": "light",
+      "colors": ["#1b1d22"],
+      "glow": ["#ff3d7f", "#35e0ff", "#ffb02e", "#8a5cff", "#5dff9b", "#ff4a3a", "#fff0d8"],
+      "light": {
+        "at": [0, -0.12, 0.9],
+        "power": 1.15,
+        "reach": 5
+      }
+    },
+    {
+      "id": "strings",
+      "name": "String lights",
+      "cat": "light",
+      "price": 20,
+      "size": [2, 0.1, 0.35],
+      "on": "wall",
+      "line": "Out of a skip, untangled over one long night.",
+      "want": "light",
+      "colors": ["#1b1d22"],
+      "glow": ["#ffb566", "#fff0d8", "#ff7a4a", "#ff3d7f", "#35e0ff", "#8a5cff"],
+      "z": 1.9,
+      "light": {
+        "at": [0, -0.15, 0],
+        "power": 0.6,
+        "reach": 4
+      }
+    },
+    {
+      "id": "sign_cat",
+      "name": "Neon cat",
+      "cat": "light",
+      "price": 100,
+      "size": [1, 0.1, 0.8],
+      "on": "wall",
+      "line": "From a noodle bar that isn't there any more.",
+      "want": "art",
+      "colors": ["#1b1d22"],
+      "glow": ["#ff3d7f", "#35e0ff", "#ffb02e", "#8a5cff", "#5dff9b", "#ff4a3a", "#fff0d8"],
+      "z": 1.45,
+      "light": {
+        "at": [0, -0.25, 0],
+        "power": 0.9,
+        "reach": 4.5
+      }
+    },
+    {
+      "id": "sign_ramen",
+      "name": "Neon ramen bowl",
+      "cat": "light",
+      "price": 100,
+      "size": [1, 0.1, 0.9],
+      "on": "wall",
+      "line": "Makes you hungry at four in the morning. Every morning.",
+      "want": "art",
+      "colors": ["#1b1d22"],
+      "glow": ["#ff3d7f", "#35e0ff", "#ffb02e", "#8a5cff", "#5dff9b", "#ff4a3a", "#fff0d8"],
+      "z": 1.45,
+      "light": {
+        "at": [0, -0.25, 0],
+        "power": 0.9,
+        "reach": 4.5
+      }
+    },
+    {
+      "id": "sign_bolt",
+      "name": "Neon skull",
+      "cat": "light",
+      "price": 100,
+      "size": [0.75, 0.1, 0.9],
+      "on": "wall",
+      "line": "So people know what sort of home this is.",
+      "want": "art",
+      "colors": ["#1b1d22"],
+      "glow": ["#ff3d7f", "#35e0ff", "#ffb02e", "#8a5cff", "#5dff9b", "#ff4a3a", "#fff0d8"],
+      "z": 1.45,
+      "light": {
+        "at": [0, -0.25, 0],
+        "power": 0.85,
+        "reach": 4.5
+      }
+    },
+    {
+      "id": "discoball",
+      "name": "Mirror ball",
+      "cat": "light",
+      "price": 500,
+      "size": [0.5, 0.5, 0.6],
+      "on": "ceiling",
+      "line": "Entirely necessary.",
+      "want": "fun",
+      "colors": ["#b8bec6"],
+      "glow": ["#ff3d7f", "#35e0ff", "#ffb02e", "#8a5cff", "#5dff9b", "#ff4a3a", "#fff0d8"],
+      "light": {
+        "at": [0, 0, 2.0],
+        "power": 0.55,
+        "reach": 6
+      }
+    },
+    {
+      "id": "radio",
+      "name": "Boombox",
+      "cat": "fun",
+      "price": 20,
+      "size": [0.75, 0.25, 0.34],
+      "on": "top",
+      "line": "Plays one station well and another one angrily.",
+      "want": "fun",
+      "colors": ["#2a2d33", "#c8452f", "#e0a32e", "#d8d2c4"],
+      "glow": ["#35e0ff", "#ff3d7f"],
+      "uses": ["dance"]
+    },
+    {
+      "id": "tv",
+      "name": "Old TV",
+      "cat": "fun",
+      "price": 50,
+      "size": [0.75, 0.5, 0.6],
+      "on": "top",
+      "line": "Four hundred channels. Three aren't adverts.",
+      "want": "fun",
+      "colors": ["#2a2d33", "#6b4528", "#d8d2c4"],
+      "glow": ["#7fd8ff"],
+      "uses": ["watch"],
+      "light": {
+        "at": [0, -0.45, 0.3],
+        "power": 0.5,
+        "reach": 3.4
+      }
+    },
+    {
+      "id": "wallscreen",
+      "name": "Wall screen",
+      "cat": "fun",
+      "price": 1000,
+      "size": [2, 0.1, 1.15],
+      "on": "wall",
+      "line": "So big the newsreaders look you in the eye.",
+      "want": "fun",
+      "colors": ["#15181e"],
+      "glow": ["#7fd8ff"],
+      "z": 1.4,
+      "uses": ["watch"],
+      "light": {
+        "at": [0, -0.5, 0],
+        "power": 1.1,
+        "reach": 5
+      }
+    },
+    {
+      "id": "guitar",
+      "name": "Electric guitar",
+      "cat": "fun",
+      "price": 500,
+      "size": [0.5, 0.5, 1.1],
+      "on": "floor",
+      "line": "Three chords. Two if the neighbours are in.",
+      "want": "fun",
+      "colors": [
+        "#c8452f",
+        "#e0a32e",
+        "#2f8f86",
+        "#3d5fa8",
+        "#d8d2c4",
+        "#2a2d33",
+        "#8a3d7c",
+        "#5f8a3c"
+      ],
+      "uses": ["play"]
+    },
+    {
+      "id": "amp",
+      "name": "Stack amp",
+      "cat": "fun",
+      "price": 500,
+      "size": [0.75, 0.5, 1.3],
+      "on": "floor",
+      "line": "Goes up to eviction.",
+      "want": "fun",
+      "holds": 1.3,
+      "colors": ["#23272f", "#7c2b36", "#6b4528"],
+      "glow": ["#ff4a3a", "#35e0ff"]
+    },
+    {
+      "id": "bag",
+      "name": "Heavy bag",
+      "cat": "fun",
+      "price": 100,
+      "size": [0.5, 0.5, 2.6],
+      "on": "floor",
+      "line": "Hang a face on it. Everybody does.",
+      "want": "fun",
+      "colors": ["#7c2b36", "#23272f", "#6b4528", "#2f6f73"],
+      "uses": ["punch"]
+    },
+    {
+      "id": "arcade",
+      "name": "Arcade cabinet",
+      "cat": "fun",
+      "price": 1000,
+      "size": [0.75, 1, 1.85],
+      "on": "floor",
+      "line": "Your initials are still third. You know who's second.",
+      "want": "fun",
+      "colors": [
+        "#c8452f",
+        "#e0a32e",
+        "#2f8f86",
+        "#3d5fa8",
+        "#d8d2c4",
+        "#2a2d33",
+        "#8a3d7c",
+        "#5f8a3c"
+      ],
+      "glow": ["#ff3d7f", "#35e0ff", "#ffb02e", "#8a5cff", "#5dff9b", "#ff4a3a", "#fff0d8"],
+      "uses": ["game"],
+      "light": {
+        "at": [0, -0.6, 1.25],
+        "power": 0.75,
+        "reach": 3
+      }
+    },
+    {
+      "id": "aquarium",
+      "name": "Aquarium",
+      "cat": "fun",
+      "price": 1000,
+      "size": [1.25, 0.5, 1.3],
+      "on": "floor",
+      "line": "The fish are real. The vet's card came with them.",
+      "want": "green",
+      "colors": ["#23272f", "#6b4528", "#d8d2c4"],
+      "glow": ["#35c8ff", "#5dff9b", "#8a5cff"],
+      "uses": ["look"],
+      "light": {
+        "at": [0, -0.1, 1.05],
+        "power": 0.85,
+        "reach": 4
+      }
+    },
+    {
+      "id": "holo",
+      "name": "Hologram koi",
+      "cat": "fun",
+      "price": 5000,
+      "size": [1, 1, 2.1],
+      "on": "floor",
+      "line": "Two fish, no water, no end to it. It's a bit much. It's perfect.",
+      "want": "art",
+      "colors": ["#23272f", "#b8bec6"],
+      "glow": ["#ff3d7f", "#35e0ff", "#ffb02e", "#8a5cff", "#5dff9b", "#ff4a3a", "#fff0d8"],
+      "uses": ["look"],
+      "light": {
+        "at": [0, 0, 1],
+        "power": 1,
+        "reach": 4.5
+      }
+    },
+    {
+      "id": "rug_plain",
+      "name": "Plain rug",
+      "cat": "decor",
+      "price": 50,
+      "size": [2, 1.5, 0.02],
+      "on": "rug",
+      "line": "Hides the stain. You know the one.",
+      "want": "soft",
+      "colors": [
+        "#7c2b36",
+        "#2f6f73",
+        "#3a4668",
+        "#8a6a3c",
+        "#5a5f66",
+        "#7d4f86",
+        "#c9b9a0",
+        "#1f2228"
+      ]
+    },
+    {
+      "id": "rug_persian",
+      "name": "Old carpet",
+      "cat": "decor",
+      "price": 500,
+      "size": [2.5, 1.75, 0.02],
+      "on": "rug",
+      "line": "Hand-knotted, smuggled, and it really ties the room together.",
+      "want": "soft",
+      "colors": ["#7c2b36", "#2f4a68", "#2f6f73", "#5a3a24"]
+    },
+    {
+      "id": "rug_round",
+      "name": "Round rug",
+      "cat": "decor",
+      "price": 50,
+      "size": [1.5, 1.5, 0.02],
+      "on": "rug",
+      "line": "A target, if you squint.",
+      "want": "soft",
+      "colors": [
+        "#7c2b36",
+        "#2f6f73",
+        "#3a4668",
+        "#8a6a3c",
+        "#5a5f66",
+        "#7d4f86",
+        "#c9b9a0",
+        "#1f2228"
+      ]
+    },
+    {
+      "id": "poster_band",
+      "name": "Gig poster",
+      "cat": "decor",
+      "price": 10,
+      "size": [0.6, 0.05, 0.85],
+      "on": "wall",
+      "line": "You were there. You were at the back, but you were there.",
+      "want": "art",
+      "colors": [
+        "#c8452f",
+        "#e0a32e",
+        "#2f8f86",
+        "#3d5fa8",
+        "#d8d2c4",
+        "#2a2d33",
+        "#8a3d7c",
+        "#5f8a3c"
+      ],
+      "z": 1.5,
+      "picture": 0
+    },
+    {
+      "id": "poster_film",
+      "name": "Monster film poster",
+      "cat": "decor",
+      "price": 10,
+      "size": [0.6, 0.05, 0.85],
+      "on": "wall",
+      "line": "He's behind you.",
+      "want": "art",
+      "colors": [
+        "#c8452f",
+        "#e0a32e",
+        "#2f8f86",
+        "#3d5fa8",
+        "#d8d2c4",
+        "#2a2d33",
+        "#8a3d7c",
+        "#5f8a3c"
+      ],
+      "z": 1.5,
+      "picture": 1
+    },
+    {
+      "id": "poster_city",
+      "name": "Transit map",
+      "cat": "decor",
+      "price": 10,
+      "size": [1, 0.05, 0.7],
+      "on": "wall",
+      "line": "Half these stops are craters now.",
+      "want": "art",
+      "colors": [
+        "#c8452f",
+        "#e0a32e",
+        "#2f8f86",
+        "#3d5fa8",
+        "#d8d2c4",
+        "#2a2d33",
+        "#8a3d7c",
+        "#5f8a3c"
+      ],
+      "z": 1.5,
+      "picture": 2
+    },
+    {
+      "id": "poster_corp",
+      "name": "Defaced corp poster",
+      "cat": "decor",
+      "price": 10,
+      "size": [0.6, 0.05, 0.85],
+      "on": "wall",
+      "line": "Work hard. Somebody has added a word.",
+      "want": "art",
+      "colors": [
+        "#c8452f",
+        "#e0a32e",
+        "#2f8f86",
+        "#3d5fa8",
+        "#d8d2c4",
+        "#2a2d33",
+        "#8a3d7c",
+        "#5f8a3c"
+      ],
+      "z": 1.5,
+      "picture": 3
+    },
+    {
+      "id": "print",
+      "name": "Framed print",
+      "cat": "decor",
+      "price": 100,
+      "size": [1, 0.06, 0.75],
+      "on": "wall",
+      "line": "A mountain, a sun, a frame. You bought art.",
+      "want": "art",
+      "colors": ["#6b4528", "#3a2a20", "#a67c4e", "#c9b393", "#2a2d33", "#7a2f2a"],
+      "z": 1.5,
+      "picture": 4
+    },
+    {
+      "id": "flag",
+      "name": "Torn flag",
+      "cat": "decor",
+      "price": 20,
+      "size": [1.5, 0.05, 1],
+      "on": "wall",
+      "line": "Of a place that's a car park now.",
+      "want": "art",
+      "colors": [
+        "#c8452f",
+        "#e0a32e",
+        "#2f8f86",
+        "#3d5fa8",
+        "#d8d2c4",
+        "#2a2d33",
+        "#8a3d7c",
+        "#5f8a3c"
+      ],
+      "z": 1.55,
+      "picture": 5
+    },
+    {
+      "id": "katana",
+      "name": "Mounted katana",
+      "cat": "decor",
+      "price": 500,
+      "size": [1.25, 0.12, 0.4],
+      "on": "wall",
+      "line": "Decorative. Mostly.",
+      "want": "art",
+      "colors": ["#23272f", "#7c2b36", "#2f4a68"],
+      "z": 1.55
+    },
+    {
+      "id": "mirror",
+      "name": "Mirror",
+      "cat": "decor",
+      "price": 50,
+      "size": [0.6, 0.06, 1.3],
+      "on": "wall",
+      "line": "Still you in there. Check again after the next implant.",
+      "want": "art",
+      "colors": ["#5b6470", "#2a2f38", "#8d5f34", "#b8bec6", "#7c2f2b", "#2f5a5c"],
+      "z": 1.25,
+      "uses": ["look"]
+    },
+    {
+      "id": "clock",
+      "name": "Station clock",
+      "cat": "decor",
+      "price": 20,
+      "size": [0.5, 0.08, 0.5],
+      "on": "wall",
+      "line": "Four minutes slow. So are the trains.",
+      "want": "art",
+      "colors": [
+        "#c8452f",
+        "#e0a32e",
+        "#2f8f86",
+        "#3d5fa8",
+        "#d8d2c4",
+        "#2a2d33",
+        "#8a3d7c",
+        "#5f8a3c"
+      ],
+      "z": 1.9
+    },
+    {
+      "id": "plant_small",
+      "name": "Pot plant",
+      "cat": "decor",
+      "price": 20,
+      "size": [0.25, 0.25, 0.4],
+      "on": "top",
+      "line": "Actually alive. Act normal.",
+      "want": "green",
+      "colors": ["#a65a36", "#d8d2c4", "#2f6f73", "#23272f"],
+      "uses": ["water"]
+    },
+    {
+      "id": "plant_big",
+      "name": "Big leafy plant",
+      "cat": "decor",
+      "price": 100,
+      "size": [0.75, 0.75, 1.6],
+      "on": "floor",
+      "line": "Somebody bred it to live on neon. It's thriving.",
+      "want": "green",
+      "colors": ["#a65a36", "#d8d2c4", "#2f6f73", "#23272f"],
+      "uses": ["water"]
+    },
+    {
+      "id": "bonsai",
+      "name": "Bonsai",
+      "cat": "decor",
+      "price": 500,
+      "size": [0.5, 0.25, 0.42],
+      "on": "top",
+      "line": "Older than the city. Asks for less.",
+      "want": "green",
+      "colors": ["#2f4a68", "#23272f", "#7c2b36"],
+      "uses": ["water"]
+    },
+    {
+      "id": "books",
+      "name": "Pile of books",
+      "cat": "decor",
+      "price": 10,
+      "size": [0.25, 0.25, 0.25],
+      "on": "top",
+      "line": "Three you've read and four you'll say you have.",
+      "colors": [
+        "#7c2b36",
+        "#2f6f73",
+        "#3a4668",
+        "#8a6a3c",
+        "#5a5f66",
+        "#7d4f86",
+        "#c9b9a0",
+        "#1f2228"
+      ],
+      "uses": ["read"]
+    },
+    {
+      "id": "bottles",
+      "name": "Empties",
+      "cat": "decor",
+      "price": 10,
+      "size": [0.5, 0.25, 0.32],
+      "on": "top",
+      "line": "Not rubbish. A display.",
+      "colors": ["#3f6a3a", "#6b4528", "#2f5a68"]
+    },
+    {
+      "id": "arm",
+      "name": "Chrome arm on a stand",
+      "cat": "decor",
+      "price": 500,
+      "size": [0.25, 0.25, 0.6],
+      "on": "top",
+      "line": "Not yours. Not any more, anyway.",
+      "want": "art",
+      "colors": ["#b8bec6", "#2a2f38", "#8d5f34"],
+      "glow": ["#ff3d7f", "#35e0ff", "#ffb02e", "#8a5cff", "#5dff9b", "#ff4a3a", "#fff0d8"]
+    }
+  ]
+}
