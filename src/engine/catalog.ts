@@ -4,6 +4,7 @@
  */
 import catalogData from "@/data/rules/catalog.json";
 import { describeGadget, readGadget } from "./gadgets";
+import { goodOf } from "./homeRoom/goods";
 import { priceCategoryForCost } from "./priceCategory";
 
 export type CatalogWeapon = {
@@ -147,7 +148,15 @@ export const RIPPERDOC_RULES = CATALOG_RULES.ripperdoc as RipperdocRules;
 /** Row counts the file itself flags as not yet extracted. */
 export const CATALOG_PENDING = catalogData._pending as string[];
 
-export type ItemKind = "weapon" | "armor" | "ammunition" | "cyberware" | "fashion" | "gear";
+export type ItemKind =
+  | "weapon"
+  | "armor"
+  | "ammunition"
+  | "cyberware"
+  | "fashion"
+  | "gear"
+  /** Something for where they live (`homeRoom/goods.ts`). It goes in the room, never in the kit. */
+  | "home";
 
 const WEAPONS_BY_ID = new Map(WEAPONS.map((w) => [w.id, w]));
 const ARMOR_BY_ID = new Map(ARMOR.map((a) => [a.id, a]));
@@ -174,6 +183,13 @@ export function getCyberware(id: string): CatalogCyberware {
   const c = CYBER_BY_ID.get(id);
   if (!c) throw new Error(`Unknown cyberware "${id}" (src/data/rules/catalog.json → cyberware)`);
   return c;
+}
+
+export type CatalogHome = { id: string; name: string; cost: number };
+export function getHomeGood(id: string): CatalogHome {
+  const g = goodOf(id);
+  if (!g) throw new Error(`Unknown thing for a home "${id}" (src/data/rules/home-goods.json)`);
+  return { id: g.id, name: g.name, cost: g.price };
 }
 
 /** True when an id names a catalog cyberware row (legacy rows may hold labels). */
@@ -221,7 +237,8 @@ export function catalogItem(
   | CatalogAmmunition
   | CatalogCyberware
   | CatalogFashion
-  | CatalogGear {
+  | CatalogGear
+  | CatalogHome {
   switch (kind) {
     case "weapon":
       return getWeapon(id);
@@ -235,6 +252,8 @@ export function catalogItem(
       return getFashion(id);
     case "gear":
       return getGear(id);
+    case "home":
+      return getHomeGood(id);
   }
 }
 

@@ -51,7 +51,7 @@ const done = (o: Outcome) => {
   return o.home;
 };
 const put = (home: HomeRoom, good: string, x: number, y: number, turn: Turn = 0) => {
-  const o = buy(home, squareUp(home, { good, x, y, turn }));
+  const o = buy(home, squareUp(home, { good, x, y, turn }), {}, { anywhere: true });
   if (!o.ok) throw new Error(`${good}: ${o.reason}`);
   return { home: o.home, id: o.id! };
 };

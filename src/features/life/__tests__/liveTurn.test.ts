@@ -1176,6 +1176,7 @@ for (const original of [true, false])
               vendor,
               day: before.clock.day,
               places: arrived.places,
+              flags: [],
             });
           if (path === "cancel" || path === "restore then cancel") {
             const pitch = {

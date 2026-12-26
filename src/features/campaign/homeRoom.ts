@@ -5,8 +5,10 @@
  * in boxes there: nothing is written for it until something is unpacked. */
 import { addressOf, readHousingText, type Home } from "@/engine";
 import {
+  delivered,
   firstHome,
   keepsakesOf,
+  piecesFrom,
   planFor,
   planOf,
   readKept,
@@ -72,6 +74,43 @@ export function livedIn(
   else if (kept.room.plan === plan && (kept.at ?? at) === at) room = kept.room;
   else room = rehouse(kept.room, plan, at);
   return { room: { ...room, eurobucks: full.vitals?.eurobucks ?? 0 }, rev: kept?.rev ?? 0, at };
+}
+
+/** Which of a place's pieces they have at home. */
+export function piecesKept(
+  flags: readonly Pick<CampaignFlag, "flag" | "value">[],
+  place: string,
+): number {
+  const kept = keptIn(flags);
+  return kept ? piecesFrom(kept.room, place).length : 0;
+}
+/** Bought somewhere in the city: paid for, and in a box by their door. */
+export async function sendHome(
+  full: FullCampaign,
+  character: FullCharacter,
+  good: string,
+  cost: number,
+): Promise<{ ok: true } | { ok: false; reason: string }> {
+  const here = livedIn(full, character);
+  if (!here) return { ok: false, reason: "You'd need a place of your own to put it in." };
+  const { room, rev, at } = here;
+  const saved = await saveHome(full.campaign.id, {
+    room: delivered(room, good),
+    spent: cost,
+    rev,
+    at,
+    // Never this page again, so a second press is somebody else's and not the first one retried.
+    by: crypto.randomUUID(),
+    told: true,
+  });
+  if (saved.ok) return saved;
+  return {
+    ok: false,
+    reason:
+      saved.reason === "short"
+        ? `That is ${cost}eb, and you don't have it any more.`
+        : "Something at home changed while you were paying. Nothing was taken. Try again.",
+  };
 }
 
 /** Before a move: what the home they own will fetch, written down where a dropped connection

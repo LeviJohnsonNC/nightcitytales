@@ -205,11 +205,12 @@ export function useShop(
       vendor,
       day,
       places: bundle.places,
+      flags: context.data?.flags ?? [],
     })
       .then(() => queryClient.invalidateQueries({ queryKey: ["shop", bundle.campaign.id] }))
       // A look that failed to be written only costs the next visit its "new" strip.
       .catch(() => marked.current.delete(key));
-  }, [open, bundle, view?.firstLookThisWeek, vendor, day, queryClient]);
+  }, [open, bundle, view?.firstLookThisWeek, vendor, day, queryClient, context.data?.flags]);
 
   const invalidate = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: ["life", bundle?.campaign.id] });
@@ -238,7 +239,7 @@ export function useShop(
       }
       return outcome;
     },
-    onSuccess: (outcome) => {
+    onSuccess: (outcome, { item }) => {
       setMessage(
         outcome.ok
           ? {
@@ -248,7 +249,7 @@ export function useShop(
                 `${outcome.spent}eb` +
                 (outcome.saved > 0 ? `, ${outcome.saved}eb off` : "") +
                 (outcome.stockKey === "reach" ? ", sourced on Reach" : "") +
-                ".",
+                (item.kind === "home" ? ". It's in a box by your door." : "."),
             }
           : { tone: "refused", text: outcome.reason },
       );

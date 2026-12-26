@@ -31,7 +31,7 @@ export function counterSections(
   shelf: readonly StockedItem[],
   deals: readonly string[],
 ): CounterSections {
-  const counter = shelf.filter((i) => i.layer === "find" || i.key === "held");
+  const counter = shelf.filter((i) => i.layer === "find" || i.layer === "piece" || i.key === "held");
   const onCounter = new Set(counter.map((i) => `${i.kind}:${i.itemId}`));
   const rest = shelf.filter((i) => !onCounter.has(`${i.kind}:${i.itemId}`));
   // Held first, then what was set aside for you, then the rest, dearest first.
@@ -60,6 +60,7 @@ export const SHELF_LABELS: Record<string, string> = {
   armor: "Armor",
   ammunition: "Ammunition",
   gear: "Kit",
+  home: "For the home",
 };
 
 export type StockMark = {
@@ -93,6 +94,12 @@ export function stockMark(item: StockedItem): StockMark | null {
         text: "on reach",
         tone: "theirs",
         title: "Inside your Operator Reach: you can always source this.",
+      };
+    case "piece":
+      return {
+        text: "only one",
+        tone: "theirs",
+        title: "One of it, out this week. Something else will be standing here next week.",
       };
     case "in":
       return { text: `${item.left} in`, tone: "in", title: "This week's stock roll came up in." };

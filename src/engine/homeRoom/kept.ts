@@ -47,7 +47,15 @@ export function readKept(raw: unknown): KeptHome | null {
 export const settled = (kept: KeptHome | null, balance: number) =>
   kept?.bill && !kept.bill.sold && kept.bill.from === balance ? kept.bill.to : balance;
 
-export type Writing = { room: HomeRoom; spent: number; rev: number; by: string; at: string };
+export type Writing = {
+  room: HomeRoom;
+  spent: number;
+  rev: number;
+  by: string;
+  at: string;
+  /** Bought over a counter, which has its own line in the record. */
+  told?: true;
+};
 export type Written = { ok: true; kept: KeptHome } | { ok: false; reason: "behind" | "short" };
 /** What to write, given what is there now. `spent` is everything since `rev`, so that sending it
  * again after a dropped connection charges for it once. */
@@ -68,7 +76,7 @@ export function writeKept(kept: KeptHome | null, balance: number, now: Writing):
       by: now.by,
       charge: now.spent,
       bill: to === balance ? null : { from: balance, to },
-      tab: (kept?.tab ?? 0) + owed,
+      tab: (kept?.tab ?? 0) + (now.told ? 0 : owed),
       at: now.at,
       room: { ...now.room, eurobucks: to },
     },

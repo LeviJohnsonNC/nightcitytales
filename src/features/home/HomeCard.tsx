@@ -19,6 +19,12 @@ const USE: Record<Use, string> = {
   punch: "Hit it",
   game: "Play",
   water: "Water it",
+  soak: "Get in",
+  keys: "Play",
+  eat: "Have some",
+  fortune: "Ask her",
+  ride: "Get on",
+  feed: "Feed it",
 };
 
 export function HomeCard({ stage, seen }: { stage: HomeStage; seen: Seen }) {

@@ -3,12 +3,23 @@ import { goodOf, GOODS, type Good, type Hex, type Item } from "@/engine/homeRoom
 import { Builder, type Mesh, type Rect } from "../build";
 import type { V3 } from "../view";
 import type { Kit, Make } from "./kit";
+import { GRAND } from "./grand";
+import { GROWING } from "./growing";
 import { HAVING } from "./having";
 import { RESTING } from "./resting";
+import { ROLLING } from "./rolling";
 import { SHINING } from "./shining";
 import { STORING } from "./storing";
 
-const MAKES: Record<string, Make> = { ...RESTING, ...STORING, ...SHINING, ...HAVING };
+const MAKES: Record<string, Make> = {
+  ...RESTING,
+  ...STORING,
+  ...SHINING,
+  ...HAVING,
+  ...GRAND,
+  ...ROLLING,
+  ...GROWING,
+};
 export const modelled = (good: string) => Object.hasOwn(MAKES, good);
 export type ScreenOn = { corners: readonly [V3, V3, V3, V3]; bright: number };
 export type Model = { mesh: Mesh; screens: ScreenOn[] };
