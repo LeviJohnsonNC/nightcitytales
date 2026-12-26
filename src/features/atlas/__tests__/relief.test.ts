@@ -14,6 +14,9 @@ import {
   type Camera,
 } from "../scene/camera";
 import { RELIEF_URL, decodeRelief, districtMaterials } from "../scene/relief";
+import { cityMesh } from "../scene/cityMesh";
+import { mapLight } from "../scene/renderer";
+import { showpiece, SHOWPIECES } from "../scene/landmarks";
 import { placeOnMap } from "../mapWarp";
 
 const packed = readFileSync("public" + RELIEF_URL);
@@ -34,6 +37,30 @@ describe("Night City relief", () => {
     for (const district of DISTRICTS)
       expect(materials.has(districtMaterials[district.key]!)).toBe(true);
     expect(new Set(strips.filter((_, i) => i % 5 === 0))).toEqual(new Set([0, 50, 51, 52, 53]));
+  });
+  it("attaches traffic to strips and builds signs, smoke and aircraft in bounded batches", () => {
+    const model = decodeRelief(data);
+    const { lights, models, elements, positions } = cityMesh(model);
+    const sprites = new Set(lights.filter((_, i) => i % 8 === 3));
+    const material = new Set(models.filter((_, i) => i % 8 === 3));
+    expect(sprites).toEqual(new Set([61, 62, 63, 64, 65, 66, 68]));
+    for (const id of [76, 80, 81, 82, 83, 84, 85, 90, 91, 92]) expect(material.has(id)).toBe(true);
+    expect(lights.every(Number.isFinite) && models.every(Number.isFinite)).toBe(true);
+    expect(elements.every((index) => index < positions.length / 4)).toBe(true);
+    expect(elements.length / 3 + models.length / 24).toBeLessThan(340000);
+    expect(lights.length / 8).toBeLessThan(7000);
+    for (const key of Object.keys(SHOWPIECES)) {
+      const model = showpiece(key)!;
+      const point = atAddress(key)!;
+      expect(Math.hypot(model.x - point.x, model.z - point.z)).toBeLessThan(0.15);
+    }
+  });
+  it("passes through dawn and dusk in campaign time", () => {
+    expect(mapLight(0).daylight).toBe(0);
+    expect(mapLight(12 * 60).daylight).toBe(1);
+    expect(mapLight(18 * 60 + 45).sunset).toBeCloseTo(1);
+    expect(mapLight(6 * 60 + 15).sunset).toBeCloseTo(1);
+    expect(mapLight(23 * 60)).toEqual(mapLight(0));
   });
   it("rejects wrong versions, truncation and broken mesh indices before upload", () => {
     expect(() => decodeRelief(new ArrayBuffer(16))).toThrow();

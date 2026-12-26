@@ -27,3 +27,11 @@ The owner's baked model (`night-city-complete.glb`, 90,673,864 bytes) includes a
 To regenerate against that exact export, run `python3 tools/atlas/build_relief.py /path/to/night-city-complete.glb`. The importer checks the source fingerprint because its strip layout and material numbers are specific to this export. It keeps the 24 district surfaces, structure silhouettes and lit windows, removes subpixel detail, and stores the traced ribbons as line segments. A versioned gzip stream in `public/models/atlas/relief-v1.bin` holds column deltas for quantized vertices, distances to previously seen indices and segment endpoints. A revised format should change both the magic and asset URL.
 
 The model uses 50 neon-print pixels per world unit. `mapPointOf` determines the address and `placeOnMap` warps it once. Playland by the Sea uses the engine's Pacifica approach, since the boundary excludes the spit of land under the printed pin. Projection and picking share a basis with the 3D renderer and a north-up orthographic mode for the original illustration.
+
+### City rendering
+
+The map loads a WebGL 2 canvas and compressed mesh on demand. One mesh, a batch of detailed structures and AVs, and a light pass draw the city. The close view reflects the geometry and the final pass blends light at three scales. Daylight and sunset are visual interpolations of the campaign minute. City motion uses elapsed screen time only. The active camera also works with motion paused.
+
+Totentanz (`d4`) has a broken red crown. Club Atlantis (`g6`) has blue stepped floors and a rotating prism. Xanadu (`t10`) has the nested ovals of a skating rink and a suspended mirror ball. The structures occupy small adjacent parcels where the source mesh would obscure them. The point of arrival never moves to match a prop. The buildings and traffic are scenic. They confer no information about mission state.
+
+Initial local evidence for this batch includes ten geometry and clock tests, scoped lint and typecheck. Chromium on an Apple M1 Pro rendered day and night, with a first Totentanz view blocked by a tower. Nine tested angles led to the new framing. The next pass verified all three signs and entrances at Club Atlantis and Xanadu, with no WebGL errors. These are isolated scene checks, before the map interface.
