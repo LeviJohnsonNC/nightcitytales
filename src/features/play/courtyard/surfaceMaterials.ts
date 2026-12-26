@@ -28,7 +28,11 @@ export const MATERIAL_KEYS = [
   "painted-render",
   "home-masonry",
 ] as const;
+// Quadrants of one optional grayscale sheet, in reading order. Only rooms
+// with their own finish request it. The city palette supplies the colour.
+const GRAIN = ["veined", "ash", "aggregate", "tread"] as const;
 export type MaterialKey = (typeof MATERIAL_KEYS)[number];
+export type SurfaceKey = MaterialKey | (typeof GRAIN)[number];
 
 type Rgb = readonly [number, number, number];
 
@@ -48,7 +52,11 @@ type Rgb = readonly [number, number, number];
  *   render    4 m: trowel marks 0.2-0.5 m; lifted like the concrete it sits beside.
  *   the rest  4 m: grain that is only ever read as tone at play zoom.
  */
-export const SURFACE_MATERIALS: Record<MaterialKey, { metres: number; mean: Rgb; gain: number }> = {
+export const SURFACE_MATERIALS: Record<SurfaceKey, { metres: number; mean: Rgb; gain: number }> = {
+  veined: { metres: 4, mean: [94, 94, 94], gain: 1.9 },
+  ash: { metres: 4, mean: [96, 96, 96], gain: 1.95 },
+  aggregate: { metres: 5, mean: [108, 108, 108], gain: 2.15 },
+  tread: { metres: 2.2, mean: [84, 84, 84], gain: 1.6 },
   asphalt: { metres: 4, mean: [86, 84, 82], gain: 1.8 },
   sidewalk: { metres: 4, mean: [142, 133, 121], gain: 1.25 },
   "facade-concrete": { metres: 4, mean: [156, 154, 150], gain: 2.4 },
@@ -65,7 +73,8 @@ export const materialAssetKey = (key: MaterialKey) => `material-${key}`;
 
 export type TileSource = { width: number; height: number } & CanvasImageSource;
 /** A material ready to paint with: a tile no larger than the density needs. */
-export type MaterialSet = Partial<Record<MaterialKey, TileSource>> & {
+export type MaterialSet = Partial<Record<SurfaceKey, TileSource>> & {
+  grain?: HTMLImageElement;
   totentanz?: HTMLImageElement;
   continental?: HTMLImageElement;
   dock?: DockArt;
@@ -105,8 +114,40 @@ export function prepareMaterials(
   return set;
 }
 
+/** The room sheet is only used by floors and walls, not the prop atlas. */
+export function prepareRoomGrain(
+  sheet: HTMLImageElement,
+  pixelsPerMetre: number,
+  set: MaterialSet,
+  makeCanvas: () => HTMLCanvasElement = () => document.createElement("canvas"),
+) {
+  // Leave two pixels inside each edge to exclude the neighbouring cell.
+  const side = sheet.naturalWidth / 2;
+  for (const [i, key] of GRAIN.entries()) {
+    const tile = makeCanvas();
+    tile.width = tile.height = Math.min(
+      384,
+      Math.ceil(pixelsPerMetre * SURFACE_MATERIALS[key].metres),
+    );
+    const ctx = tile.getContext("2d")!;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(
+      sheet,
+      (i % 2) * side + 2,
+      Math.floor(i / 2) * side + 2,
+      side - 4,
+      side - 4,
+      0,
+      0,
+      tile.width,
+      tile.height,
+    );
+    set[key] = lift(key, tile, makeCanvas);
+  }
+}
+
 /** Scale each channel's deviation from the material's mean by its `gain`. */
-function lift(key: MaterialKey, tile: TileSource, makeCanvas: () => HTMLCanvasElement) {
+function lift(key: SurfaceKey, tile: TileSource, makeCanvas: () => HTMLCanvasElement) {
   const { gain, mean } = SURFACE_MATERIALS[key];
   if (gain === 1) return tile;
   const canvas = makeCanvas();
@@ -187,7 +228,7 @@ const hex = (c: string): Rgb => {
  * the average colour `target` had as a flat fill. Night grading therefore stays
  * where the palette put it, and the material only adds structure around it.
  */
-export function gradeFor(key: MaterialKey, target: string, strength: number): string {
+export function gradeFor(key: SurfaceKey, target: string, strength: number): string {
   const [r, g, b] = hex(target);
   const mean = SURFACE_MATERIALS[key].mean;
   const grade = [r, g, b].map((v, i) => {
@@ -198,7 +239,7 @@ export function gradeFor(key: MaterialKey, target: string, strength: number): st
 }
 
 export interface MaterialFill {
-  key: MaterialKey;
+  key: SurfaceKey;
   basis: Basis;
   /** The flat colour this surface used to be; its average survives. */
   target: string;

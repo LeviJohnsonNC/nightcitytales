@@ -1,3 +1,4 @@
+import { placeDossier, PLACE_IMAGE_WIDTHS } from "@/features/atlas/placeDossiers";
 import { battlefieldFor } from "@/engine";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import { scenicTheme, STREET_PROPS } from "./scenicPresentation";
@@ -8,7 +9,7 @@ import { scenePropKeys, streetPropFiles } from "./streetPropArt";
 import { MATERIAL_KEYS, materialUrl, type MaterialSet } from "./surfaceMaterials";
 import { STOREFRONT_ART_FILES, type StorefrontArt } from "./storefront";
 import { ARCHITECTURE_ART_FILES, type ArchitectureArt } from "./architecturePack";
-import { lookFor, PLACE_LOOKS } from "./placeLook";
+import { fightPlace, lookFor, PLACE_LOOKS, usesRoomFinish } from "./placeLook";
 import type { WeaponKind } from "../people/appearance";
 import { paintPeople, type Figure } from "../people/peopleAtlas";
 import { BEAR_ART, type SignatureArt } from "./roomSignatures";
@@ -106,6 +107,19 @@ export async function loadSceneSources(
     for (const key of ["asphalt", "water", "freight"] as const)
       optional("/images/combat/heywood/" + key + ".webp", (image) => {
         dock[key] = image;
+      });
+  }
+  if (usesRoomFinish(look)) {
+    optional("/images/combat/places/grain.webp", (image) => {
+      tiles.grain = image;
+    });
+    // A generated room at a known address has its own finish. Only the
+    // venue itself gets its picture, from the same source as the dossier.
+    const key = fightPlace(live.origin);
+    const image = key && PLACE_LOOKS[key] === look && placeDossier(key)?.image;
+    if (image)
+      optional(`/images/places/${image}-${PLACE_IMAGE_WIDTHS.small}.webp`, (art) => {
+        signatureArt.gallery = art;
       });
   }
   if (look === PLACE_LOOKS["c2"]) {

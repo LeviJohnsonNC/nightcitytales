@@ -1,7 +1,7 @@
 import { dockEdge, dockPuddles } from "./heywood";
 import { clubLighting } from "./clubLighting";
-import { PLACE_LOOKS, mix, shade, type PlaceLook } from "./placeLook";
-import { clearOfTall, paintRoomLamp } from "./roomLamps";
+import { PLACE_LOOKS, mix, shade, usesRoomFinish, type PlaceLook } from "./placeLook";
+import { clearOfTall, paintRoomLamp, reflectedLamp } from "./roomLamps";
 import { signaturesFor, type SignatureArt } from "./roomSignatures";
 import { paintRoomWallLight, paintRoomWallPiece } from "./roomWalls";
 import { paintBounds } from "./paintBounds";
@@ -63,7 +63,7 @@ import {
 import { BAY, type ArchitectureArt } from "./architecturePack";
 import { shopFace } from "./architectureArt";
 import { STOREFRONT_LEVELS } from "./storefrontPack";
-import { prepareMaterials, type MaterialSet } from "./surfaceMaterials";
+import { prepareMaterials, prepareRoomGrain, type MaterialSet } from "./surfaceMaterials";
 import type { Arena, Rect, SceneStructure } from "@/engine";
 import {
   awningFootprint,
@@ -211,6 +211,7 @@ export function* createComposedEnvironment(
     ? Math.max(1, Math.min(MATERIAL_SUPERSAMPLE, MAX_TEXTURE_PIXELS / Math.max(gw, gh)))
     : 1;
   const materials = materialised ? prepareMaterials(tiles, metre * resolution) : undefined;
+  if (tiles?.grain && materials) prepareRoomGrain(tiles.grain, metre * resolution, materials);
   const env = arena.environment!;
   const storefronts =
     materials && storefrontArt
@@ -300,8 +301,18 @@ export function* createComposedEnvironment(
     ...officeLights(env, look),
     ...nightclubLights(env, look),
   ];
+  if (usesRoomFinish(look)) {
+    for (const light of hung) {
+      const room = env.zones.find((z) => z.rect === light.bounds);
+      if (!room) continue;
+      // Override the recipe's generic sheen only on this newly built fixture.
+      delete light.finish;
+      Object.assign(light, reflectedLamp(look, room));
+    }
+  }
   const fixtures = lightPassages(arena, look ? clearOfTall(arena, hung, project) : hung);
-  const roomLights = [...headers, ...fixtures];
+  const signatures = signaturesFor(arena, look, project, metre, options.signatureArt);
+  const roomLights = [...headers, ...fixtures, ...signatures.flatMap((s) => s.spill ?? [])];
   const lights = night
     ? [
         ...roomLights,
@@ -611,10 +622,7 @@ export function* createComposedEnvironment(
         if (pass === "glow") paintOpenGlow(ctx, arena, project, metre);
       },
     );
-  for (const s of [
-    ...signaturesFor(arena, look, project, metre, options.signatureArt),
-    ...(materials ? topsFor(arena, project, metre) : []),
-  ]) {
+  for (const s of [...signatures, ...(materials ? topsFor(arena, project, metre) : [])]) {
     yield;
     add(
       s.id,

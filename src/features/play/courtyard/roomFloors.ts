@@ -76,6 +76,29 @@ export function paintRoomWear(
   }
 }
 
+/** Fine grout, brass inserts and seams still belong to the room painter. */
+export function floorGrain(finish: FloorFinish["finish"]) {
+  switch (finish) {
+    case "marble":
+    case "mosaic":
+      return "veined";
+    case "rink":
+    case "boards":
+      return "ash";
+    case "plate":
+      return "tread";
+    case "tile":
+    case "check":
+    case "lit":
+    case "concrete":
+    case "flags":
+      return "aggregate";
+    case "carpet":
+    case "tatami":
+      return undefined;
+  }
+}
+
 export function paintRoomFloor(
   ctx: CanvasRenderingContext2D,
   project: Project,
@@ -95,17 +118,31 @@ export function paintRoomFloor(
     { x: r.x, y: r.y + r.height },
   ].map(project);
   const basis = groundBasis(project);
+  const grain = floorGrain(finish);
+  const key = grain && materials[grain] ? grain : null;
+  // Sealed tile only catches a trace of grain. Rough pours, oiled boards
+  // and veined stone still read distinctly at the full-room zoom.
+  const grainStrength =
+    finish === "tile" || finish === "check" || finish === "lit"
+      ? 0.24
+      : timber
+        ? 0.55
+        : finish === "concrete"
+          ? 0.63
+          : 0.72;
+  const oldStrength = finish === "marble" || finish === "lit" ? 0.16 : soft ? 0.28 : 0.4;
   if (
     !fillMaterial(ctx, materials, corners, {
       key:
-        finish === "plate"
+        key ??
+        (finish === "plate"
           ? "painted-metal"
           : soft || timber
             ? "painted-render"
-            : "facade-concrete",
-      basis,
+            : "facade-concrete"),
+      basis: key === "ash" && r.height > r.width ? { ...basis, u: basis.v, v: basis.u } : basis,
       target: color,
-      strength: finish === "marble" || finish === "lit" ? 0.16 : soft ? 0.28 : 0.4,
+      strength: key ? grainStrength : oldStrength,
     })
   ) {
     ctx.beginPath();
@@ -220,24 +257,25 @@ export function paintRoomFloor(
       joints(0.5, "#08060530", 0.012);
       break;
     case "marble":
-      grid(2, (x, y, i, j) => {
-        for (let k = 0; k < 3; k++) {
-          ctx.beginPath();
-          const at = pick(i * 3 + k, j) * 2;
-          ctx.moveTo(x + at, y);
-          ctx.bezierCurveTo(
-            x + at - 0.5,
-            y + 0.7,
-            x + at + 0.6,
-            y + 1.1,
-            x + at - 0.2 + k * 0.3,
-            y + 2,
-          );
-          ctx.strokeStyle = veil(k ? second : mix(color, "#ffffff", 0.6), k ? 0.3 : 0.24);
-          ctx.lineWidth = 0.02 + pick(k, i) * 0.03;
-          ctx.stroke();
-        }
-      });
+      if (!key)
+        grid(2, (x, y, i, j) => {
+          for (let k = 0; k < 3; k++) {
+            ctx.beginPath();
+            const at = pick(i * 3 + k, j) * 2;
+            ctx.moveTo(x + at, y);
+            ctx.bezierCurveTo(
+              x + at - 0.5,
+              y + 0.7,
+              x + at + 0.6,
+              y + 1.1,
+              x + at - 0.2 + k * 0.3,
+              y + 2,
+            );
+            ctx.strokeStyle = veil(k ? second : mix(color, "#ffffff", 0.6), k ? 0.3 : 0.24);
+            ctx.lineWidth = 0.02 + pick(k, i) * 0.03;
+            ctx.stroke();
+          }
+        });
       grid(1, (x, y, i, j) => {
         // A small dark key-stone at every meeting of four slabs.
         ctx.save();
@@ -282,14 +320,15 @@ export function paintRoomFloor(
       });
       break;
     case "plate":
-      grid(0.22, (x, y, i, j) => {
-        ctx.save();
-        ctx.translate(x + 0.11, y + 0.11);
-        ctx.rotate((i + j) % 2 ? Math.PI / 4 : -Math.PI / 4);
-        fill(-0.06, -0.012, 0.12, 0.024, "#e2e8ea26");
-        fill(-0.06, 0.012, 0.12, 0.014, "#00000033");
-        ctx.restore();
-      });
+      if (!key)
+        grid(0.22, (x, y, i, j) => {
+          ctx.save();
+          ctx.translate(x + 0.11, y + 0.11);
+          ctx.rotate((i + j) % 2 ? Math.PI / 4 : -Math.PI / 4);
+          fill(-0.06, -0.012, 0.12, 0.024, "#e2e8ea26");
+          fill(-0.06, 0.012, 0.12, 0.014, "#00000033");
+          ctx.restore();
+        });
       joints(2.2, "#05080c70", 0.03);
       break;
     case "tatami":

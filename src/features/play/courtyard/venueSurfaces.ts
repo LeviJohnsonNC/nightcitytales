@@ -110,22 +110,7 @@ export function venueWall(
 ): Signature[] {
   const tower = venue === "continental";
   const { height } = arena.extent;
-  // interiorRecipes.walls puts a half-metre wall through the first tile centre.
-  const innerEdge = 1 + 0.25;
-  const runs: { start: number; end: number; west: boolean }[] = [];
-  for (const west of [true, false]) {
-    const parts = (arena.environment?.structures ?? [])
-      .filter((s) => s.style === "interior-wall")
-      .map((s) => s.rect)
-      .filter((r) => (west ? r.x + r.width === innerEdge : r.y === height - innerEdge))
-      .map((r) => (west ? { start: r.y, end: r.y + r.height } : { start: r.x, end: r.x + r.width }))
-      .sort((a, b) => a.start - b.start);
-    for (const part of parts) {
-      const last = runs.at(-1);
-      if (last?.west === west && last.end >= part.start) last.end = Math.max(last.end, part.end);
-      else runs.push({ ...part, west });
-    }
-  }
+  const { runs, innerEdge } = farWalls(arena);
   const long = runs.filter((r) => r.end - r.start >= 8);
   const primary = long.find((r) => r.west) ?? long[0];
   return long
@@ -201,4 +186,26 @@ export function venueWall(
         },
       };
     });
+}
+
+/** Continuous runs along the two walls facing the camera, stopping at openings. */
+export function farWalls(arena: Arena) {
+  const { height } = arena.extent;
+  // interiorRecipes.walls puts a half-metre wall through the first tile centre.
+  const innerEdge = 1 + 0.25;
+  const runs: { start: number; end: number; west: boolean }[] = [];
+  for (const west of [true, false]) {
+    const parts = (arena.environment?.structures ?? [])
+      .filter((s) => s.style === "interior-wall")
+      .map((s) => s.rect)
+      .filter((r) => (west ? r.x + r.width === innerEdge : r.y === height - innerEdge))
+      .map((r) => (west ? { start: r.y, end: r.y + r.height } : { start: r.x, end: r.x + r.width }))
+      .sort((a, b) => a.start - b.start);
+    for (const part of parts) {
+      const last = runs.at(-1);
+      if (last?.west === west && last.end >= part.start) last.end = Math.max(last.end, part.end);
+      else runs.push({ ...part, west });
+    }
+  }
+  return { runs, innerEdge };
 }

@@ -8,7 +8,9 @@ Each of the 157 named places with rooms now has its own walls, floors, furniture
 light: the 44 bars, clubs and restaurants first, then 107 more (see "Everywhere else indoors"), then
 the last six, which are warehouses, a garage and two places that had the wrong kind of room.
 Air and Bear's are finished in full: the masks hang over Air's bar, and the bear is over the
-back bar at Bear's.
+back bar at Bear's. [Fighting across Night City](city-combat.md) shows how those rooms and
+153 others use their dossier paintings, textured surfaces and reflected light. Totentanz
+and Continental Brands Offices retain their bespoke finishes.
 
 ## See them
 
