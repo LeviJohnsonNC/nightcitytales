@@ -1,10 +1,10 @@
-# Player equipment · 26 December 2026 04:04 UTC
+# Player equipment · 26 December 2026 04:09 UTC
 
 - LeviJohnsonNC/nightcitytales · codex/player-equipment from main fe639cb9. [Player likeness #571](https://github.com/LeviJohnsonNC/nightcitytales/pull/571) tested well and merged. Includes the apartment updates in #572.
 - Milestone 3. Dress the same player from actual inventory in the apartment and combat. Preserve appearance, existing rules and saves.
-- f4ff9dd4 bakes clothes and sheaths. f4dbd19e dresses the character in features/likeness, skirmish, life/AtHome, home and play/encounterModel. Includes a HUD playback fix. [Comparison images and two review paths](player-equipment.md).
-- 7,832 tests in 512 files passed. Typecheck, build and lint passed with 16 existing lint warnings. Visually checked all eight sets, mixed armor and wear. Four equipment checks passed in desktop and phone Chromium. See the [branch PR](https://github.com/LeviJohnsonNC/nightcitytales/pulls?q=head%3Acodex%2Fplayer-equipment) for wider browser and CI results.
-- Awaiting player review and merge. Try a hosted save, resume, repair and physical phone. The local dev server lacks the hosted battle music asset. Weapons share class models and fixed poses use the nearest drawings. Installed cyberware remains separate.
+- Pushed for review in [#573](https://github.com/LeviJohnsonNC/nightcitytales/pull/573). f4ff9dd4 bakes clothes and sheaths. f4dbd19e dresses the player in features/likeness, skirmish, life/AtHome, home and play/encounterModel and fixes HUD playback. [Screenshots and review paths](player-equipment.md).
+- 7,832 tests in 512 files passed. Typecheck, build and lint passed with 16 existing lint warnings. Inspected eight armor types, mixed gear and wear. All 22 selected desktop and phone Chromium cases passed across runs. One initial alley check missed a short run. After starting the assertion with the click in e2e/life-fight.spec.ts all four fixed-board cases passed. No game timing change.
+- Awaiting player review and merge. Try a hosted save, resume, repair and physical phone. Local dev lacks the hosted battle music asset. Weapons share class models and fixed poses use the nearest drawings. Installed cyberware remains separate.
 - Resume with “Read docs/AI_HANDOFF.md and continue the player equipment milestone from its latest verified revision.”
 
 # Trophies, Role pieces and a gun rack · 26 December 2026
