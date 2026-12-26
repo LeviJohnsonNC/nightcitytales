@@ -1,6 +1,6 @@
 import { LANDMARKS } from "@/engine/geography";
 import { type Entry } from "./directory";
-import type { ActiveLayers, LayerNote } from "./mapLayers";
+import type { ActiveLayers, LayerNote, Layer } from "./mapLayers";
 import { atAddress, modelPoint, type Point, type View, type Frame } from "./scene/camera";
 import { showpiece } from "./scene/landmarks";
 import type { RouteTrace } from "./itinerary";
@@ -21,6 +21,7 @@ export type Pin = {
     | "club"
     | "layer";
   note?: LayerNote;
+  also?: Layer;
   number?: number;
   known?: boolean;
   minutes?: number | undefined;
@@ -47,7 +48,7 @@ export function plot(pins: Pin[], view: View, frame: Frame, labels: boolean) {
     if (!essential && (y < minY || y > maxY || x > width - (small ? 46 : 65))) continue;
     if (!labels && !essential && !pin.note && pin.kind !== "crossing" && pin.kind !== "signal")
       continue;
-    const icon = compact && !!pin.note && pin.note.layer !== "street" && pin.note.layer !== "jobs";
+    const icon = compact && !!pin.note && pin.note.layer !== "jobs";
     const timed = pin.minutes !== undefined;
     const textWidth = Math.min(156, 16 + pin.label.length * 6.8 + (timed ? 33 : 0));
     const size = essential ? 19 : pin.kind === "venue" ? 10 : 15;
@@ -58,15 +59,28 @@ export function plot(pins: Pin[], view: View, frame: Frame, labels: boolean) {
         : timed
           ? [0, 62, -62]
           : [0];
-    for (const dy of choices) {
-      const inset = timed && labels && !icon ? Math.min(width / 2 - 18, 3 + textWidth / 2) : 23;
+    // A nearby marker can take the label's entire width. Before dropping
+    // a lead, try a small icon to either side with a leader to the address.
+    const shifts =
+      pin.note && pin.note.layer !== "business" && pin.note.layer !== "security"
+        ? [-44, 44, -88, 88]
+        : [];
+    for (let attempt = 0; attempt < choices.length + shifts.length; attempt++) {
+      const dy = choices[attempt] ?? 0;
+      const shift = shifts[attempt - choices.length] ?? 0;
+      const symbol = icon || shift !== 0;
+      const inset = timed && labels && !symbol ? Math.min(width / 2 - 18, 3 + textWidth / 2) : 23;
       const dx =
-        essential || timed ? Math.min(width - inset - (timed ? 28 : 0), Math.max(inset, x)) - x : 0;
+        shift ||
+        (essential || timed
+          ? Math.min(width - inset - (timed ? 28 : 0), Math.max(inset, x)) - x
+          : 0);
+      if (shift && (x + shift < 18 || x + shift > width - 66)) continue;
       const xx = x + dx,
         yy = y + dy;
       const text =
         labels &&
-        !icon &&
+        !symbol &&
         xx > textWidth * 0.5 &&
         xx < width - textWidth * 0.5 - 25 &&
         yy - 34 > minY;
@@ -79,6 +93,7 @@ export function plot(pins: Pin[], view: View, frame: Frame, labels: boolean) {
       };
       if ((yy < 10 || yy > height - 12) && dy) continue;
       if (dy && timed && (yy < minY || yy > maxY)) continue;
+      if (symbol && (yy < minY + 12 || yy > maxY - 10)) continue;
       if (
         small &&
         height >= 205 &&
@@ -136,6 +151,16 @@ export function mapPins(
     const stop = entries.get(key);
     if (stop) pins.push({ key, label: stop.name, point: stop.point, kind: "stop", number: i + 1 });
   });
+  // Annotate a stop already on the route instead of placing a second pin.
+  if (overlay && !selected) {
+    for (const pin of pins) {
+      const note = visible?.has(pin.key) && overlay.notes.get(pin.key)?.[0];
+      if (note) {
+        pin.also = note.layer;
+        pin.hint = note.title;
+      }
+    }
+  }
   if (closeup) {
     // The canonical point is on the ground and can project across a facade.
     // Keep the building itself free of floating text in the close view.
@@ -156,6 +181,7 @@ export function mapPins(
   // Filtered pins follow the directory. Faster trips get first choice of
   // label space. Never displace the player, the route or earned signals.
   const results: Pin[] = [];
+  const reports: Pin[] = [];
   const districts: Pin[] = [],
     venues: Pin[] = [],
     specials: Pin[] = [];
@@ -170,18 +196,30 @@ export function mapPins(
     const minutes = selected ? undefined : (visible?.get(key) ?? undefined);
     const base = { key, label: name, point, known, minutes };
     const notes = overlay?.notes.get(key);
-    const note = notes?.[0];
+    // A citywide business search should never bury the one objective or a
+    // report in a crowd of shop icons. The list itself stays in time order.
+    const note =
+      notes?.find((n) => n.layer === "jobs") ??
+      notes?.find(
+        (n) => n.layer === "street" || n.layer === "contacts" || n.layer === "personal",
+      ) ??
+      notes?.[0];
     if (note) {
       const titled = note.layer === "contacts" || note.layer === "street";
       const hint = [
         titled ? name : note.title,
         note.detail,
-        ...(notes?.slice(1).map((n) => n.title) ?? []),
+        ...(notes?.filter((n) => n !== note).map((n) => n.title) ?? []),
       ]
         .filter(Boolean)
         .join(" · ");
       const pin: Pin = { ...base, kind: "layer", note, label: titled ? note.title : name, hint };
-      if (signal && !isDistrict && notes?.some((n) => n.title === signal.label)) pins.push(pin);
+      const extra = notes?.find((n) => n.layer !== note.layer);
+      if (extra) pin.also = extra.layer;
+      if (note.layer === "jobs") pins.push(pin);
+      else if (signal && !isDistrict && notes?.some((n) => n.title === signal.label))
+        reports.push(pin);
+      else if (note.layer === "contacts" || note.layer === "personal") specials.push(pin);
       else results.push(pin);
     } else if (overlay && !selected) {
       continue;
@@ -205,7 +243,8 @@ export function mapPins(
   const weight = (p: Pin) => Math.hypot(p.point.x - view.center[0], p.point.z - view.center[2]);
   const near = (a: Pin, b: Pin) => weight(a) - weight(b);
   const main = nearby || visible ? [...venues.sort(near), ...districts] : districts.sort(near);
-  return [...pins, ...results, ...specials, ...main, ...(visible ? [] : scenery)];
+  const ordered = overlay ? [...specials, ...results] : [...results, ...specials];
+  return [...pins, ...reports, ...ordered, ...main, ...(visible ? [] : scenery)];
 }
 
 /** Clip in map space before dividing by depth. Connecting a point behind the

@@ -25,6 +25,7 @@ import { needs, type Entry, type Match, type Need } from "./directory";
 import { placeArtwork, placeDossier } from "./placeDossiers";
 import { LayerDetails, LayerOverview, LayerSummary } from "./LayerControls";
 import { layerIcons, layerColor, layerPrompts } from "./layerStyle";
+import type { Coverage } from "./mapSecurity";
 import { layerNames, type ActiveLayers } from "./mapLayers";
 import type { PlaceHere } from "./PlaceDossier";
 
@@ -123,6 +124,7 @@ type BrowserProps = {
   onSurprise: (() => void) | undefined;
   filtered: boolean;
   deadline: boolean;
+  onArea: (value: Coverage) => void;
   clear: () => void;
   changing: boolean;
   children: ReactNode;
@@ -141,6 +143,7 @@ export function DirectoryPanel({
   onSurprise,
   filtered,
   deadline,
+  onArea,
   clear,
   changing,
   children,
@@ -286,6 +289,7 @@ export function DirectoryPanel({
       )}
       {overlay ? (
         <LayerOverview
+          onArea={onArea}
           overlay={overlay}
           count={results.length}
           constrained={!!query.trim() || !!need || changing || deadline}

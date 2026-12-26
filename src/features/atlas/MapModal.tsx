@@ -250,6 +250,7 @@ export function MapModal({
                       districts={planner.districts}
                       onDistricts={planner.setDistricts}
                       filtered={planner.filtered}
+                      onArea={planner.toggleArea}
                       deadline={!!by}
                       changing={inserting}
                       onPick={pick}

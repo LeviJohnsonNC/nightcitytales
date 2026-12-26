@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -79,6 +79,10 @@ export function MapViewport({
   const [failed, setFailed] = useState(false);
   const [rotate, setRotate] = useState(false);
   const { surface, frame, view, camera, zoom, orbit } = useMapCamera(focus, from, flat, animate);
+  const districts = useMemo(() => {
+    if (!overlay?.active.includes("security") || !visible) return null;
+    return new Set(Array.from(visible.keys(), (key) => entries.get(key)!.district.key));
+  }, [entries, visible, overlay]);
   const corner = view?.project({ x: -MAP_WIDTH / 2, z: -MAP_HEIGHT / 2 });
   const far = view?.project({ x: MAP_WIDTH / 2, z: MAP_HEIGHT / 2 });
   return (
@@ -125,9 +129,7 @@ export function MapViewport({
             }}
           />
         )}
-        {view && overlay?.active.includes("security") && (
-          <SecuritySurface view={view} frame={frame} />
-        )}
+        {view && districts && <SecuritySurface view={view} frame={frame} districts={districts} />}
         {view && (
           <MapOverlay
             {...{

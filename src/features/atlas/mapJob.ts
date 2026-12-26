@@ -14,7 +14,11 @@ type MapJob = { title: string; detail: string; site: string | null };
 export function mapJob({ campaign, job, mission, runtime, beat }: MapCampaign): MapJob | null {
   if (campaign.phase !== "job" || !campaign.current_mission_id) return null;
   if (job) {
-    if (job.mission.id !== campaign.current_mission_id || job.runtime.status !== "active")
+    if (
+      job.mission.id !== campaign.current_mission_id ||
+      job.runtime.missionId !== job.mission.id ||
+      job.runtime.status !== "active"
+    )
       return null;
     const card = jobCard({ job, campaign });
     return !card || card.over

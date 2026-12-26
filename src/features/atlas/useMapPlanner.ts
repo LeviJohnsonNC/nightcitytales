@@ -11,6 +11,7 @@ import type { GameClock } from "@/engine/campaign";
 import type { MapSession } from "./campaignAtlas";
 import { directoryTimes, searchDirectory, suggest, type Need } from "./directory";
 import { EMPTY_PICKER, remainingStops, traceRoute, withAddress, type Picker } from "./itinerary";
+import { coverageOf, type Coverage } from "./mapSecurity";
 import { activeLayers, type Layer } from "./mapLayers";
 import type { Focus } from "./scene/framing";
 
@@ -34,9 +35,10 @@ export function useMapPlanner(session: MapSession) {
   const [need, setNeed] = useState<Need | null>(null);
   const [districts, setDistricts] = useState(false);
   const [active, setActive] = useState<Layer[]>([]);
+  const [area, setArea] = useState<Coverage | null>(null);
   const enabled = active.length > 0;
   const index = useMemo(() => (enabled ? session.layers() : null), [session, enabled]);
-  const overlay = useMemo(() => index && activeLayers(index, active), [index, active]);
+  const overlay = useMemo(() => index && activeLayers(index, active, area), [index, active, area]);
   const [error, setError] = useState<string | null>(null);
   const [departing, setDeparting] = useState(false);
   const lock = useRef(false);
@@ -60,14 +62,18 @@ export function useMapPlanner(session: MapSession) {
         overlay?.terms,
       ),
     );
-    return options.filter((m) => found.has(m.entry));
-  }, [options, query, need, overlay]);
+    return options.filter(
+      (m) => found.has(m.entry) && (!area || coverageOf(m.entry.district) === area),
+    );
+  }, [options, query, need, overlay, area]);
   const filtered = !!query.trim() || !!need || !!by || enabled;
   const visible = useMemo(() => {
-    if (selected && !selected.isDistrict) return null;
+    if (selected && !selected.isDistrict && !overlay) return null;
     if (!selected && !filtered && !districts) return null;
     const zones = districts || !matches.some((m) => !m.entry.isDistrict);
-    const list = selected
+    // A district opens its own directory. A route preview keeps the
+    // filtered layer pins, even when you pull back to look at the trip.
+    const list = selected?.isDistrict
       ? options.filter((m) => m.entry.district.key === selected.key)
       : overlay
         ? matches
@@ -108,9 +114,11 @@ export function useMapPlanner(session: MapSession) {
     setError(null);
     setDistricts(false);
     if (!next.includes("business")) setNeed(null);
+    if (!next.includes("security")) setArea(null);
     setFocus({ kind: next.length ? "results" : "skyline" });
   }
   function resetSearch() {
+    setArea(null);
     setActive([]);
     setQuery("");
     setNeed(null);
@@ -212,6 +220,10 @@ export function useMapPlanner(session: MapSession) {
     districts,
     overlay,
     toggleLayer,
+    toggleArea: (value: Coverage) => {
+      setArea(value === area ? null : value);
+      setFocus({ kind: "results" });
+    },
     selected,
     error,
     departing,

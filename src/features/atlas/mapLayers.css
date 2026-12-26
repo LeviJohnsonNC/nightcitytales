@@ -96,17 +96,28 @@
 .nc-coverage {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 7px 12px;
-  background: #090f1b9e;
-  border: 1px solid #2f425d;
-  padding: 10px;
+  gap: 4px;
   font-size: 12px;
   color: #d5eaff;
 }
-.nc-coverage span {
+.nc-coverage button {
   display: flex;
   align-items: center;
-  gap: 7px;
+  border: 1px solid #304660;
+  background: #0c1728;
+  gap: 8px;
+  font: 500 12px/1.25 var(--font-sans);
+  min-height: 36px;
+  padding: 4px 10px;
+  text-align: left;
+}
+.nc-coverage button:hover {
+  border-color: #6586ac;
+}
+.nc-coverage button[aria-pressed="true"] {
+  background: #263a50;
+  border-color: currentColor;
+  font-weight: 700;
 }
 .nc-coverage i {
   width: 14px;
@@ -212,7 +223,7 @@
     letter-spacing: -0.02em;
   }
 }
-@media (max-width: 935px) and (max-height: 500px) and (min-width: 580px) {
+@media (max-width: 935px) and (max-height: 500px) and (min-width: 520px) {
   .nc-atlas {
     --rail: 38px;
   }
@@ -235,4 +246,46 @@
 .nc-readout .nc-stock-match {
   color: var(--tint);
   margin-top: 6px;
+}
+
+/* Stack the full-width map only when there is room beneath it to inspect
+   an address. A short landscape phone can keep both columns. */
+@media (min-width: 520px) and (max-width: 620px) and (max-height: 490px) {
+  .nc-atlas {
+    --bar: 44px;
+    --gutter: 10px;
+  }
+  .nc-main {
+    grid-template-columns: minmax(0, 1fr) 51%;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .nc-sidebar {
+    border-top: 0;
+    border-left: 1px solid #34506a;
+  }
+  .nc-coverage button {
+    padding-inline: 6px;
+    font-size: 11px;
+  }
+  .nc-layers button {
+    font-size: 11px;
+  }
+}
+
+.nc-pin .nc-shared {
+  position: absolute;
+  right: -7px;
+  bottom: -6px;
+  display: grid;
+  place-items: center;
+  background: var(--tint);
+  color: var(--ink);
+  width: 16px;
+  height: 16px;
+  border: 1px solid #08101d;
+}
+.nc-atlas .nc-pin .nc-shared svg {
+  width: 11px;
+  height: 11px;
+  stroke-width: 2.6;
 }

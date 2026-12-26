@@ -132,9 +132,15 @@ export function MapOverlay({
           color: pin.note ? layerColor(pin.note, entries.get(pin.key)!) : undefined,
         };
         const id = pin.kind + "-" + pin.key + "-" + (pin.number ?? "");
+        const Also = pin.also && layerIcons[pin.also];
         const contents = (
           <>
             <Mark pin={pin} />
+            {Also && (
+              <b className="nc-shared" data-layer={pin.also}>
+                <Also aria-hidden />
+              </b>
+            )}
             <span hidden={!pin.text}>
               {pin.minutes !== undefined && <b>{pin.minutes}m</b>}
               {pin.label}
@@ -165,6 +171,7 @@ export function MapOverlay({
             data-layer={pin.note?.layer}
             data-known={pin.known || undefined}
             aria-label={pin.kind === "you" ? "Your location" : "Inspect " + name}
+            aria-description={pin.kind === "you" ? pin.hint : undefined}
             title={name}
             onClick={() => onPick(pin.key)}
           >

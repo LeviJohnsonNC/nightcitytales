@@ -16,6 +16,7 @@ export const coverage = {
   combat: { label: "Combat zone", color: "#ff527e" },
 };
 
+export type Coverage = (typeof coverage)[keyof typeof coverage];
 export function coverageOf(district: District) {
   if (isCombatZone(district.key)) return coverage.combat;
   if (district.security === "NCPD (in theory)") return coverage.nominal;
@@ -48,29 +49,47 @@ export function districtSecurity(
 export const fieldWidth = GRID_WIDTH * 2;
 export const fieldHeight = GRID_HEIGHT * 2;
 
-export function securityField() {
-  const field = new Uint8ClampedArray(fieldWidth * fieldHeight * 4);
-  const colors = new Map(
-    DISTRICTS.map((d) => {
-      const hex = parseInt(coverageOf(d).color.slice(1), 16);
-      return [d.key, [hex >> 16, (hex >> 8) & 255, hex & 255]];
-    }),
-  );
+// Cache district ownership separately from the ink. A search can change
+// the palette several times per second without warping the city again.
+let footprint: Uint8Array | undefined;
+function districtPixels() {
+  const field = new Uint8Array(fieldWidth * fieldHeight);
+  const ids = new Map(DISTRICTS.map((d, i) => [d.key, i + 1]));
   for (const { x, y, district } of cityCells()) {
+    const id = ids.get(district);
+    if (!id) continue;
     const pos = placeOnMap(x, y);
     const u = Math.round((pos.left * fieldWidth) / 100);
     const v = Math.round((pos.top * fieldHeight) / 100);
-    const rgb = colors.get(district)!;
-    // Cover the varying local scale of the warp. A narrow diagonal gap
-    // in the ink leaves the street grid legible on the printed map.
+    // Cover the varying local scale of the warp.
     for (let j = v - 1; j <= v + 1; j++) {
       for (let i = u - 1; i <= u + 1; i++) {
         if (i < 0 || j < 0 || i >= fieldWidth || j >= fieldHeight) continue;
-        const offset = (j * fieldWidth + i) * 4;
-        field.set(rgb, offset);
-        field[offset + 3] = (i + j) % 8 < 2 ? 124 : 255;
+        field[j * fieldWidth + i] = id;
       }
     }
+  }
+  return field;
+}
+
+export function securityField(districts?: ReadonlySet<string>) {
+  const pixels = (footprint ??= districtPixels());
+  const colors = [
+    0,
+    ...DISTRICTS.map((d) =>
+      !districts || districts.has(d.key) ? parseInt(coverageOf(d).color.slice(1), 16) : 0,
+    ),
+  ];
+  const field = new Uint8ClampedArray(pixels.length * 4);
+  for (let i = 0; i < pixels.length; i++) {
+    const color = colors[pixels[i]!];
+    if (!color) continue;
+    const offset = i * 4;
+    field[offset] = color >> 16;
+    field[offset + 1] = (color >> 8) & 255;
+    field[offset + 2] = color & 255;
+    // Narrow diagonal gaps leave the street grid legible on the print.
+    field[offset + 3] = ((i % fieldWidth) + Math.floor(i / fieldWidth)) % 8 < 2 ? 124 : 255;
   }
   return field;
 }

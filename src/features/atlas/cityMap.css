@@ -179,7 +179,7 @@
   }
   .nc-bar {
     gap: 12px;
-    padding-right: 55px;
+    padding-right: max(62px, calc(52px + env(safe-area-inset-right)));
   }
   .nc-bar h2 {
     font-size: 20px;
@@ -203,7 +203,6 @@
 @media (max-width: 490px) {
   .nc-bar {
     gap: 8px;
-    padding-right: 50px;
   }
   .nc-bar h2 {
     font-size: 17px;

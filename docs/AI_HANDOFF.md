@@ -2,7 +2,7 @@
 
 - [PR #584](https://github.com/LeviJohnsonNC/nightcitytales/pull/584) · `codex/map-layers` on merged #583 (`849cd1a4`), separate worktree `/private/tmp/nct-city-map-01a2af4d`. Leave the original checkout and its assets untouched.
 - Goal and verification in [map-layers.md](map-layers.md). Show only public and player-known facts. Keep the existing map, travel authority and campaign save shape.
-- 22:29 UTC. Draft #584 has 21f5f398. Local src/features/atlas and e2e/city-map changes cover switches, trip-aware search, earned details and the shared 2D/3D Security surface. 59 atlas tests, typecheck, scoped lint/format and ten new browser cases green. Corrected one test that overlooked the substring in Innovation Hub. The model's surfaces drift from actual boundaries, so both maps project cityCells. Next publish this checkpoint and finish flow, layout and full suite checks.
+- 22:44 UTC. Handles filtered coverage on both maps, dense pins, responsive controls and duplicate holds in src/features/atlas and e2e/city-map.spec.ts. 61 atlas tests, typecheck, lint (16 warnings), formatting and 26/26 city-map browser tests passed. Earlier width checks, two-leg Life trip and read-only Opera lead used local campaigns. Draft #584 holds 21f5f398 and 3bad8a03. Checkpoint this batch next. Full Vitest running under load flagged slow careerSim/outdoorPaint tests. Inspect and retry with fewer workers before build, screenshots and final review.
 - Resume with “Read docs/AI_HANDOFF.md and docs/map-layers.md. Check current main and PR #584 before continuing the six city map layers.”
 
 # Night City map · 26 December 2026

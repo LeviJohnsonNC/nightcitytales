@@ -318,6 +318,15 @@ test("security follows the 3D view and the flat print, including keyboard and ea
   await expect(field).toBeVisible();
   await expect(dialog.locator(".nc-coverage")).toContainText("Combat zone");
   await expect(dialog.locator(".nc-address")).toHaveCount(24);
+  const ink = () =>
+    field.evaluate((canvas: HTMLCanvasElement) => {
+      const { data } = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height);
+      let visible = 0;
+      for (let i = 3; i < data.length; i += 4) if (data[i]) visible++;
+      return visible;
+    });
+  await expect.poll(ink).toBeGreaterThan(0);
+  const city = await ink();
   await expect(dialog.locator(".nc-pin[data-layer=security]").first()).toBeVisible();
   const search = page.getByRole("searchbox");
   await search.fill("Skiv Family");
@@ -325,6 +334,10 @@ test("security follows the 3D view and the flat print, including keyboard and ea
   await expect(matches).toHaveCount(1);
   await expect(matches.first()).toContainText("Heywood Docks");
   await expect(matches.first()).toContainText("SK Security");
+  await expect.poll(ink).toBeLessThan(city);
+  expect(await ink()).toBeGreaterThan(0);
+  await search.fill("No such district");
+  await expect.poll(ink).toBe(0);
   await search.fill("Gold Dragons");
   await expect(matches.first()).toContainText("Little China");
   await expect(matches.first()).not.toContainText("Turf");
@@ -412,5 +425,29 @@ test("quiet layers, mixed search and colors are accessible even with the model u
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .analyze();
   expect(audit.violations.map((v) => [v.id, v.nodes.slice(0, 3).map((n) => n.target)])).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("security filters supply runs without moving or hiding a job behind shop pins", async ({
+  page,
+}) => {
+  const { dialog, errors } = await openMap(page, "nomad&from=g14&layers&news&contract");
+  for (const layer of ["Street life", "Contacts", "Jobs", "Business", "Personal", "Security"])
+    await button(page, layer).click();
+  await expect(dialog.locator(".nc-pin[data-layer=jobs]")).toBeVisible();
+  await button(page, "Ammo").click();
+  await button(page, "Combat zone").click();
+  const rows = dialog.locator(".nc-results .nc-address");
+  await expect(rows).toHaveCount(5);
+  await expect(dialog.locator(".nc-results")).toContainText("Dragon’s Tooth Pawn");
+  await expect(dialog.locator(".nc-results")).not.toContainText("Skiv's Counter");
+  await button(page, "NCPD").click();
+  await expect(rows).toHaveCount(3);
+  await expect(dialog.locator(".nc-results")).toContainText("Hachiman Arms");
+  await expect(button(page, "Combat zone")).toHaveAttribute("aria-pressed", "false");
+  await button(page, "Security").click();
+  await expect(rows).toHaveCount(20);
+  await expect(dialog.locator(".nc-security-surface")).toHaveCount(0);
+  await expect(page.locator("output")).toHaveText("[]");
   expect(errors).toEqual([]);
 });

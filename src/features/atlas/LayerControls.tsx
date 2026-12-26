@@ -1,7 +1,7 @@
 import { layerIcons, layerPrompts } from "./layerStyle";
 import { normalize, type Entry } from "./directory";
 import { layerNames, layers, type ActiveLayers, type Layer, type LayerNote } from "./mapLayers";
-import { coverage } from "./mapSecurity";
+import { coverage, type Coverage } from "./mapSecurity";
 
 const quiet = {
   street: "No word of a market or event right now.",
@@ -45,14 +45,25 @@ export function LayerBar({
   );
 }
 
-export function SecurityKey() {
+function SecurityKey({
+  area,
+  onArea,
+}: {
+  area: Coverage | null;
+  onArea: (value: Coverage) => void;
+}) {
   return (
-    <div className="nc-coverage" role="group" aria-label="District security legend">
-      {Object.values(coverage).map(({ label, color }) => (
-        <span key={label}>
-          <i style={{ background: color }} />
-          {label}
-        </span>
+    <div className="nc-coverage" role="group" aria-label="Filter by district security">
+      {Object.values(coverage).map((item) => (
+        <button
+          type="button"
+          key={item.label}
+          aria-pressed={area === item}
+          onClick={() => onArea(item)}
+        >
+          <i style={{ background: item.color }} />
+          {item.label}
+        </button>
       ))}
     </div>
   );
@@ -159,11 +170,13 @@ export function LayerOverview({
   overlay,
   count,
   constrained,
+  onArea,
   query,
 }: {
   overlay: ActiveLayers;
   count: number;
   constrained: boolean;
+  onArea: (value: Coverage) => void;
   query: string;
 }) {
   const first = overlay.active[0]!;
@@ -175,13 +188,13 @@ export function LayerOverview({
   const empty = !count && !unplaced.length;
   return (
     <>
-      {overlay.active.includes("security") && <SecurityKey />}
+      {overlay.active.includes("security") && <SecurityKey area={overlay.area} onArea={onArea} />}
       {unplaced.map((note, i) => (
         <Readout key={i} note={note} query={query} />
       ))}
       <div className="nc-layer-count" role="status">
         {empty
-          ? constrained
+          ? constrained || overlay.area !== null
             ? "No matches for this trip."
             : single
               ? quiet[first]

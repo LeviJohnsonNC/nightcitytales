@@ -11,7 +11,7 @@ import { localExpertIn } from "@/features/play/playModel";
 import type { MapCampaign } from "./campaignAtlas";
 import { needs, normalize, type Entry } from "./directory";
 import { mapJob } from "./mapJob";
-import { districtSecurity } from "./mapSecurity";
+import { districtSecurity, type Coverage } from "./mapSecurity";
 
 export const layerNames = {
   street: "Street life",
@@ -165,13 +165,21 @@ export function mapLayers(
 
 /** Preserve a single clickable destination even when several layers agree.
  * Readable facts are searchable only while their layer is in use. */
-export function activeLayers(index: LayerIndex, active: Layer[]) {
+export function activeLayers(index: LayerIndex, active: Layer[], area: Coverage | null = null) {
   const notes = new Map<string, LayerNote[]>();
   const terms = new Map<string, string>();
   for (const [key, rows] of index.addresses) {
     const visible = rows
       .filter((row) => active.includes(row.layer))
-      .sort((a, b) => active.indexOf(a.layer) - active.indexOf(b.layer));
+      .sort((a, b) => active.indexOf(a.layer) - active.indexOf(b.layer))
+      // A hold belongs to both Business and Personal. Show its balance once.
+      .filter(
+        (note, i, list) =>
+          i ===
+          list.findIndex(
+            (n) => n.title === note.title && n.detail === note.detail && n.stock === note.stock,
+          ),
+      );
     if (!visible.length) continue;
     notes.set(key, visible);
     terms.set(
@@ -185,6 +193,7 @@ export function activeLayers(index: LayerIndex, active: Layer[]) {
   }
   return {
     active,
+    area,
     notes,
     terms,
     unplaced: index.unplaced.filter((row) => active.includes(row.layer)),
