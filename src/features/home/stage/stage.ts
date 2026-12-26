@@ -1081,12 +1081,11 @@ export class HomeStage {
     }
     const uses = this.usesOf(it.id);
     // One thing to do with it is done. Any more is a question.
-    if (!uses.length && switches(it) && !it.mark && !goodOf(it.good)!.shows)
-      return this.flipIt(it.id);
+    const about = !!it.mark || !!goodOf(it.good)!.shows;
+    if (!uses.length && switches(it) && !about) return this.flipIt(it.id);
     if (uses.length === 1 && !switches(it)) return this.use(it.id, uses[0]!);
-    if (uses.length || switches(it)) return this.pick(picked === it.id ? null : it.id);
-    if (goodOf(it.good)!.shows) return this.pick(it.id);
-    this.tell(it.mark?.says ?? goodOf(it.good)!.line);
+    if (uses.length || switches(it) || about) return this.pick(picked === it.id ? null : it.id);
+    this.tell(goodOf(it.good)!.line);
   }
   key(e: KeyboardEvent, down: boolean) {
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
@@ -1541,17 +1540,20 @@ export class HomeStage {
           Math.max(from, Math.min(Math.max(from, to), v));
         const [first, last] = [this.inset.top + 4, height - this.inset.bottom - h - 4];
         let [x, y] = [over.x - w / 2, over.y - h - 14];
-        if (this.seen.mode === "decorate" && width > 700) {
+        const decorating = this.seen.mode === "decorate";
+        // Over it, unless that would be on top of it.
+        const hides = y < first;
+        if ((decorating || hides) && width > 700) {
           // Beside it, so that the room and the thing itself can still be seen.
           const half = ((good.size[0] + good.size[1]) / 2) * Math.SQRT1_2 * this.camera.zoom + 22;
           const right = over.x + half + w < width - 8;
           x = right ? over.x + half : over.x - half - w;
           y = at(low + good.size[2] / 2).y - h / 2;
-        } else if (this.seen.mode === "decorate") {
+        } else if (decorating) {
           // On a phone the drawer is where the thumb is, and the room is all there is to see.
           this.card.style.transform = `translate(${Math.round((width - w) / 2)}px,${Math.round(height - h - 10)}px)`;
           return this.speak(width);
-        }
+        } else if (hides) y = last;
         this.card.style.transform = `translate(${Math.round(between(x, 8, width - w - 8))}px,${Math.round(between(y, first, last))}px)`;
       }
     }

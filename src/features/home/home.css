@@ -640,7 +640,7 @@
 .hm-guns {
   display: grid;
   gap: 8px;
-  max-height: 190px;
+  max-height: 210px;
   overflow-y: auto;
 }
 .hm-guns li {

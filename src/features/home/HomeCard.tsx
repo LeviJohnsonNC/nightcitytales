@@ -90,7 +90,7 @@ function Guns({ stage }: { stage: HomeStage }) {
       {stage.guns.map((g, i) => (
         <li key={i}>
           <b>{g.name}</b>
-          <span>{g.says ?? "No history yet."}</span>
+          {g.says && <span>{g.says}</span>}
         </li>
       ))}
     </ul>
