@@ -176,6 +176,8 @@ export type Mission = {
     open?: { seed: number; target: string; the: string; crew: string; fee: number };
   };
   investigation?: import("./missions/investigation").Investigation;
+  /** Set on a story (`stories/`), which Life's Game Master runs. */
+  story?: string;
   /**
    * How this job reaches a player who has not taken it yet. Optional because an
    * authored mission may be started directly rather than offered.

@@ -61,7 +61,7 @@ const fill = (text: string, slots: Record<string, string>) =>
   });
 
 export const isOpenJob = (mission: Mission | null | undefined): boolean =>
-  !!mission?.retrieval?.open;
+  !!mission?.retrieval?.open || !!mission?.story;
 
 /** Whether this campaign's job is one of these, going by where it is saved as being. Jobs
  * taken before there were any keep the screen they were started on. */
