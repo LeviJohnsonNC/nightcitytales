@@ -249,7 +249,7 @@ function LocalExpertFact({
           </span>
           <span className="text-text-dim">
             {" "}
-            · the one neighbourhood this Skill is worth anything in.
+            · the one neighborhood this Skill is worth anything in.
           </span>
         </>
       ) : (
@@ -470,9 +470,9 @@ export function HomePicker({ state }: { state: ChargenState }) {
             ) : null}
           </div>
           <p className="text-sm text-text">
-            You start in a rented <span className="text-ember">{plan.housingName}</span> on a{" "}
+            You start in a <span className="text-ember">{plan.housingName}</span> on a{" "}
             <span className="text-ember">{plan.lifestyleName}</span> Lifestyle. The rent is the same
-            wherever it sits — what changes is who your neighbours are.
+            wherever it sits — what changes is who your neighbors are.
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
             {plan.locations.map((category) => {

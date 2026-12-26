@@ -425,15 +425,15 @@ function Purse({
         >
           <i style={{ transform: `scaleX(${along})` }} />
         </div>
-        {home.mess.length > 0 ? (
-          <p className="hm-wants">There's trash on the floor. {press()} it to pick it up.</p>
-        ) : home.boxes.length > 0 ? (
+        {home.boxes.length > 0 ? (
           <p className="hm-wants">
             <button type="button" onClick={() => onShop("boxes")}>
               {home.boxes.length === 1 ? "One box" : `${home.boxes.length} boxes`} still to unpack
             </button>
             .
           </p>
+        ) : home.mess.length > 0 ? (
+          <p className="hm-wants">There's trash on the floor. {press()} it to pick it up.</p>
         ) : standing.missing.length > 0 ? (
           <p className="hm-wants">
             Wants{" "}

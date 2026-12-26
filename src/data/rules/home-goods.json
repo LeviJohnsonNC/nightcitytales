@@ -18,7 +18,7 @@
       "housing": "cube_hotel",
       "shell": "container",
       "rooms": "one very small room",
-      "line": "Twelve square metres and a bed that belongs to somebody else. They change the sheets on Tuesdays.",
+      "line": "Twelve square meters and a bed that belongs to somebody else. They change the sheets on Tuesdays.",
       "width": 4,
       "depth": 3,
       "door": {
@@ -556,7 +556,7 @@
       "housing": "upscale_conapt",
       "shell": "tower",
       "rooms": "a big living room with a kitchen, a bedroom, a study and a bathroom",
-      "line": "Real glass, real quiet, and a lift that only stops for people like you.",
+      "line": "Real glass, real quiet, and an elevator that only stops for people like you.",
       "width": 13,
       "depth": 9,
       "inner": [

@@ -10,9 +10,10 @@ Four steps, each on the owner's word:
 1. **The test home.** One container at `/test-home`, play money, no account. Played and liked.
 2. **Into the game**, in four parts, each its own pull request:
    1. The container: real money, saved, the player's own character, real nights, a Game Master who
-      knows what is in it. Built ([below](#in-the-game)).
+      knows what is in it. Merged ([below](#in-the-game)).
    2. Every other home, moving, buying one outright at the book's price, and a different first home
-      for different choices at creation. Furniture moves with you; paint stays behind.
+      for different choices at creation. Furniture moves with you; paint stays behind. Built
+      ([below](#every-home-and-moving)).
    3. Furniture worth hunting for, only in the city's shops. Ordinary things are always one tap away.
    4. Trophies from what really happened, things for a Role, and a gun locker.
 3. A home that lives: some Humanity back at home up to a limit, one preparation before a job
@@ -56,8 +57,7 @@ Each waits until the owner has played the one before.
 
 ## In the game
 
-Anybody who lives in a cargo container, which is everybody but an Exec at the start, has a room. A home
-with no plan drawn yet has the old Home sheet (`planFor` in `goods.ts` says which plan a home has).
+Everybody has a room: `planFor` in `goods.ts` says which plan a home has.
 
 - **Getting in:** Home on the character panel, which travels there first if they are out, or "Your
   place" under the scene. It takes the whole screen, with the story's text box under it. Going
@@ -82,11 +82,39 @@ bigger than the row says, or if a color has no name.
 **The test page** remembers its room in that browser only (`test-home`), so a reload is not
 the end of it. "Start over" is under the face at the top.
 
+## Every home, and moving
+
+Seven, each a row in `homes` (`home-goods.json`) with a size, walls, windows, what comes with it and a
+`shell`, which is what it stands on (`stage/shell.ts`):
+
+| Home             | Size      | Rent          | To own  | Who can have it first    |
+| ---------------- | --------- | ------------- | ------- | ------------------------ |
+| Cube hotel       | 12 m²     | 500           | no      | anybody                  |
+| Cargo container  | 45 m²     | 1,000         | 15,000  | anybody (the book's own) |
+| Studio           | 48 m²     | 1,500         | 25,000  | anybody                  |
+| Corporate conapt | furnished | the company's | no      | an Exec                  |
+| Two-bedroom      | 96 m²     | 2,500         | 35,000  |                          |
+| Upscale conapt   | 117 m²    | 7,500         | 85,000  |                          |
+| Luxury penthouse | 160 m²    | 15,000        | 500,000 |                          |
+
+- **The first home** is picked at creation (`FIRST_HOMES`, kept in the Lifepath under `firstHome`, so no
+  migration). The first month is free in any of them. A few boxes are waiting in it, from the
+  character's Role and what the Lifepath says they value most (`keepsakes`). They sell for nothing.
+- **Inside walls** stand knee high so the room can be seen. They stop light, feet and furniture, and
+  nobody uses a thing through one. `homeRoom.test.ts` walks every home from its door to everything in it.
+- **The view** out of the window is the district's: five, by night and by day (`viewOver`, `pictures.ts`).
+- **Moving** is the Home sheet: a kind of home, then a building. Everything they own goes into boxes on
+  the step (`rehouse`); paint, floors and what came with the place stay. Unpacking is free.
+- **Buying** ends the rent. The home is written `studio_apartment+owned` in the campaign's own column
+  (`housingText`), so no migration. Leaving sells it for 80% of the price, which comes off the next one
+  or into the purse. That money is a bill on the room's flag, paid once wherever the connection drops.
+- The pictures on the cards are the rooms themselves: `tools/home/pictures.mjs` takes them again.
+
 ## Not checked
 
 - How smooth it is on many machines. The owner has played it on a phone; the rest was Chromium with
   software graphics.
 - The sounds have not been judged by ear.
 - What the real Game Master makes of the room. It was played with a scripted one.
-- Somebody who moves out of a container before part 2 cannot see their room until they are back in one.
-  Nothing in it is lost.
+- The biggest homes on a real phone. They were drawn at phone size with software graphics.
+- The first-home and 80% numbers are guesses, in `chargen-house-rules.json` and `moving-house.json`.

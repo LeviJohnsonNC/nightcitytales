@@ -2,8 +2,7 @@
 import { homePrice, housingById } from "@/engine";
 import { planFor, planOf } from "@/engine/homeRoom";
 import { cn } from "@/lib/utils";
-
-const eb = (n: number) => `${n.toLocaleString("en-US")}eb`;
+import { eb } from "./homeWords";
 
 export function HomeKind({
   housingId,
@@ -46,7 +45,7 @@ export function HomeKind({
           {housing.rent ? `${eb(housing.rent)} a month` : "No rent"}
           {price !== null && ` · ${eb(price)} to own`}
         </span>
-        <span className="text-xs leading-snug text-text-dim">
+        <span className="text-xs leading-snug text-muted-foreground">
           {plan.width * plan.depth} m². {plan.line}
         </span>
       </span>

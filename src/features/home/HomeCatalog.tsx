@@ -58,6 +58,18 @@ export function HomeCatalog({
   return (
     <section className="hm-catalog" aria-label="Catalogue">
       <div className="hm-shelves" role="group" aria-label="What to look at">
+        {(home.boxes.length > 0 || shelf === "boxes") && (
+          <button
+            type="button"
+            aria-pressed={shelf === "boxes"}
+            onClick={() => {
+              onShelf("boxes");
+              stage.drop();
+            }}
+          >
+            Boxes ({home.boxes.length})
+          </button>
+        )}
         {SHELVES.map(([id, name]) => (
           <button
             key={id}
@@ -71,18 +83,6 @@ export function HomeCatalog({
             {name}
           </button>
         ))}
-        {(home.boxes.length > 0 || shelf === "boxes") && (
-          <button
-            type="button"
-            aria-pressed={shelf === "boxes"}
-            onClick={() => {
-              onShelf("boxes");
-              stage.drop();
-            }}
-          >
-            Boxes ({home.boxes.length})
-          </button>
-        )}
       </div>
       <div className="hm-goods" ref={list}>
         {shelf === "boxes"

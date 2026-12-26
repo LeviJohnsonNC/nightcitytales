@@ -1,14 +1,17 @@
+# Every home, moving and first homes · 26 December 2026
+
+- claude/quirky-thompson-6irlym from main f769f08. #562 merged; the owner said "Start part 2 now".
+- Built: [seven homes, moving, buying, and a first home to pick](home.md#every-home-and-moving). No migration, no
+  prompt change, no paid call.
+- Checked: the suite, types, lint, build and browser tests; creation, unpacking, buying, selling and moving played
+  through `/create` and `/play` on a local copy of the database, at desk and phone size.
+- Next: the owner plays it. Then part 3: furniture shops in the city, when they say so.
+- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/home.md. Fix what the owner found, or build part 3."
+
 # Home in the game, part 1 · 25 December 2026
 
-- claude/quirky-thompson-6irlym from main 0f6caac. The walk was merged as #559. The owner approved step 2 in four
-  parts ([the list](home.md)) and said to start.
-- Built: [the container in the real game](home.md#in-the-game). Real money, saved with the campaign, own
-  character, real nights, the text box under the room, a line for the Game Master, and the player's own
-  room as the scene's picture. No migration and no prompt change.
-- Checked: dropped connections and two devices in tests, and a visit played through `/play` on a local copy of
-  the database with a scripted Game Master, at desk and phone size.
-- Next: the owner plays it. Then part 2: the other homes, moving, buying outright, first homes by creation.
-- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/home.md. Fix what the owner found, or build part 2."
+- Merged as #562: [the container in the real game](home.md#in-the-game). Real money, saved with the campaign,
+  own character, real nights, and a line for the Game Master.
 
 # Continental Brands combat art · 25 December 2026 23:27 UTC
 
@@ -111,11 +114,5 @@
 
 - Merged as #532: seven kinds of [open ground](place-looks.md). NOT checked with a live GM.
 - `combat-acting.spec.ts` fails 5 of 12, and fails the same 5 on main: typed plans, paused.
-
-# People, and fixes from the owner's playtest · 23 December 2026
-
-- Merged as #531: [everybody drawn as they were written](people.md), faces in the turn order,
-  people beside what they were using, furnished rooms in the cut-down building, a closer picture
-  outside. Prompt one-3.4.0. NOT checked with a live GM. Later: the player's own likeness.
 
 Earlier work is in the history of this file.

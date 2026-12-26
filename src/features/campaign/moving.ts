@@ -22,6 +22,7 @@ import {
 import {
   getCampaign,
   moveHouse,
+  updateCampaign,
   type Campaign,
   type CampaignVitals,
   type FullCharacter,
@@ -105,6 +106,11 @@ export async function commitMove(
       minute_after: plan.clockAfter.minute,
     },
   });
+  // The transaction puts whoever moves on their own doorstep. Signing for where they already
+  // live, or eating better there, is not a trip.
+  const { location_key } = ctx.campaign;
+  if (!plan.moving && location_key && location_key !== target.placeKey)
+    await updateCampaign(ctx.campaign.id, { location_key });
   if (plan.change > 0) {
     const after = await getCampaign(ctx.campaign.id);
     if (after) await settleHomeBill(after);

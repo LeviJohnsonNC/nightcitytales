@@ -6,7 +6,7 @@
  * not a reward: a better flat is a deposit now and a bigger bill every month,
  * a cheaper one is money back every month and a worse door to come home to.
  */
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Home as HomeIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -26,8 +26,8 @@ import {
 } from "@/engine";
 import { campaignHome } from "@/features/campaign/home";
 import { HomeKind } from "@/features/home/HomeKind";
+import { eb } from "@/features/home/homeWords";
 import { moveVerdict } from "@/features/campaign/moving";
-import { formatMoney } from "@/features/status/statusModel";
 import { DockTile } from "./hud/DockTile";
 import type { useLife } from "./useLife";
 
@@ -54,7 +54,7 @@ function BuyButton({ price, ...rest }: { price: number; disabled: boolean; onCli
       onBlur={() => setSure(false)}
       onClick={() => (sure ? rest.onClick() : setSure(true))}
     >
-      {sure ? `Pay ${formatMoney(price)}` : "Buy"}
+      {sure ? `Pay ${eb(price)}` : "Buy"}
     </Button>
   );
 }
@@ -68,11 +68,9 @@ function Terms({ name, verdict }: { name: string; verdict: MoveVerdict }) {
       {plan
         ? [
             plan.cost > 0 &&
-              (plan.buying
-                ? `${formatMoney(plan.cost)}, and no more rent`
-                : `${formatMoney(plan.cost)} deposit`),
-            plan.sold > 0 && `your old place sells for ${formatMoney(plan.sold)}`,
-            `${formatMoney(plan.perMonthAfter)} a month all in (now ${formatMoney(plan.perMonthBefore)})`,
+              (plan.buying ? `${eb(plan.cost)}, and no more rent` : `${eb(plan.cost)} deposit`),
+            plan.sold > 0 && `your old place sells for ${eb(plan.sold)}`,
+            `${eb(plan.perMonthAfter)} a month all in (now ${eb(plan.perMonthBefore)})`,
           ]
             .filter(Boolean)
             .join(" · ")
@@ -91,6 +89,7 @@ export function HomeSheet({
 }) {
   const bundle = life.bundle;
   const [kind, setKind] = useState<string | null>(null);
+  const terms = useRef<HTMLDivElement>(null);
   if (!bundle) return null;
 
   const home = campaignHome(bundle.campaign, bundle.character);
@@ -146,7 +145,7 @@ export function HomeSheet({
               It takes most of a day. Everything you own comes along in boxes; paint and floors stay
               behind, and so does whatever came with the place.
               {home.owned &&
-                ` This place is yours: it sells for ${formatMoney(Math.floor((homePrice(home.housingId) ?? 0) * HOME_RESALE_SHARE))} when you go.`}
+                ` This place is yours: it sells for ${eb(Math.floor((homePrice(home.housingId) ?? 0) * HOME_RESALE_SHARE))} when you go.`}
             </p>
             <div className="mt-3 grid grid-cols-2 gap-2">
               {choices.map((h) => (
@@ -155,12 +154,18 @@ export function HomeSheet({
                   housingId={h.id}
                   buy
                   selected={h.id === chosen}
-                  onPick={() => setKind(h.id)}
+                  onPick={() => {
+                    setKind(h.id);
+                    // On a phone what it takes to get in is a long way under the pictures.
+                    requestAnimationFrame(() =>
+                      terms.current?.scrollIntoView({ block: "center", behavior: "smooth" }),
+                    );
+                  }}
                 />
               ))}
             </div>
             {example && (
-              <div className="mt-3 space-y-1">
+              <div className="mt-3 space-y-1" ref={terms}>
                 <Terms name="Rent it" verdict={moveVerdict(bundle, at(example.key, false))} />
                 {price !== null && (
                   <Terms name="Buy it" verdict={moveVerdict(bundle, at(example.key, true))} />
@@ -224,11 +229,11 @@ export function HomeSheet({
                   >
                     <span className="min-w-0 flex-1 text-sm">
                       <span className="block">
-                        {l.name} · {formatMoney(l.monthlyCost)} a month
+                        {l.name} · {eb(l.monthlyCost)} a month
                       </span>
                       <span className="block text-xs text-muted-foreground">
                         {verdict.ok
-                          ? `${formatMoney(verdict.plan.perMonthAfter)} a month all in (now ${formatMoney(verdict.plan.perMonthBefore)})`
+                          ? `${eb(verdict.plan.perMonthAfter)} a month all in (now ${eb(verdict.plan.perMonthBefore)})`
                           : verdict.reason}
                       </span>
                     </span>

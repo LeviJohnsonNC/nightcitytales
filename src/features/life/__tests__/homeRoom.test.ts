@@ -2,10 +2,12 @@
  * campaign that can drop its connection between any two writes. */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { buy, squareUp, type HomeRoom, type KeptHome } from "@/engine/homeRoom";
-import { addressOf } from "@/engine";
+import { addressOf, buildingsFor, housingText } from "@/engine";
 import { campaignHome, homeOf } from "@/features/campaign/home";
+import { commitMove } from "@/features/campaign/moving";
 import { HOME_ROOM_FLAG, noteHome, saveHome } from "@/features/campaign/homeRoom";
 import { HomeKeeper } from "@/features/home/homeKeeper";
+import type { MoveHousePayload } from "@/lib/backend";
 import { loadLife, sleepAtHome } from "../lifeOps";
 import { CAMPAIGN_ID, freshDb, type Db } from "./lifeTurnHarness";
 
@@ -27,6 +29,20 @@ vi.mock("@/lib/backend", async () => {
     ...fake,
     setCampaignFlag: drops(fake.setCampaignFlag),
     updateCampaignVitals: drops(fake.updateCampaignVitals),
+    // What the transaction does: all of it, or none of it for a campaign that has changed.
+    moveHouse: drops(async ({ expected, move }: MoveHousePayload) => {
+      if (expected.eurobucks !== db.vitals.eurobucks) throw new Error("campaign changed");
+      db.vitals.eurobucks -= move.deposit;
+      Object.assign(db.campaign, {
+        housing_id: move.to_housing,
+        lifestyle_id: move.to_lifestyle,
+        home_place_key: move.to_place,
+        location_key: move.to_place,
+        day: move.day_after,
+        minute: move.minute_after,
+      });
+      return { ...move, day: move.day_after } as never;
+    }),
   };
 });
 
@@ -189,5 +205,58 @@ describe("a night in your own bed", () => {
     db.campaign.location_key = "o3";
     if (homeOf(db).here) return;
     await expect(sleepAtHome(CAMPAIGN_ID)).rejects.toThrow("at home");
+  });
+});
+
+describe("moving house", () => {
+  const studio = {
+    housingId: "studio_apartment",
+    lifestyleId: "kibble",
+    placeKey: buildingsFor("studio_apartment")[0]!.key,
+  };
+  it("sells a home of their own once, wherever the connection drops, and brings what was in it", async () => {
+    for (let good = 0; good < 7; good++) {
+      db = freshDb({ eurobucks: 1000 });
+      const old = campaignHome(db.campaign, db.character);
+      Object.assign(db.campaign, {
+        housing_id: housingText({ ...old, owned: true }),
+        lifestyle_id: old.lifestyleId,
+        home_place_key: old.placeKey,
+      });
+      writes = null;
+      const { room } = (await loadLife(CAMPAIGN_ID)).homeRoom!;
+      const next = put(room, "floorlamp", 4, 2.5);
+      const at = addressOf(campaignHome(db.campaign, db.character));
+      await saveHome(CAMPAIGN_ID, {
+        room: next,
+        spent: 1000 - next.eurobucks,
+        rev: 0,
+        by: "a",
+        at,
+      });
+      writes = good;
+      await commitMove(await loadLife(CAMPAIGN_ID), studio).catch(() => {});
+      writes = null;
+      let life = await loadLife(CAMPAIGN_ID);
+      if (life.homeRoom!.room.plan !== "studio") {
+        // Nothing has been sold until they have gone.
+        expect(life.vitals.eurobucks, `${good}`).toBe(next.eurobucks);
+        await commitMove(life, studio);
+        life = await loadLife(CAMPAIGN_ID);
+      }
+      expect(life.vitals.eurobucks, `${good}`).toBe(next.eurobucks + 12_000 - 1500);
+      expect(life.homeRoom!.room, `${good}`).toMatchObject({ plan: "studio" });
+      expect(life.homeRoom!.room.boxes.map((b) => b.good)).toContain("floorlamp");
+    }
+  });
+  it("does not carry them home for signing the papers on where they live", async () => {
+    db = freshDb({ eurobucks: 20_000, location: "o3" });
+    const old = campaignHome(db.campaign, db.character);
+    expect(old.placeKey).not.toBe("o3");
+    await commitMove(await loadLife(CAMPAIGN_ID), { ...old, owned: true });
+    const life = await loadLife(CAMPAIGN_ID);
+    expect(life.campaign.location_key).toBe("o3");
+    expect(life.vitals.eurobucks).toBe(5000);
+    expect(life.homeRoom!.room.plan).toBe("container");
   });
 });

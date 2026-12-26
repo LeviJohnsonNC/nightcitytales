@@ -87,3 +87,4 @@ export function colorName(hex: string): string {
 
 /** What somebody does to a page with whatever they have. */
 export const press = () => (window.matchMedia("(pointer: coarse)").matches ? "Tap" : "Click");
+export const eb = (n: number) => `${n.toLocaleString("en-US")}eb`;
