@@ -100,6 +100,8 @@ export function droneBones(
   fans = ROTORS,
   /** How far back its gun is. */
   kick = 0,
+  /** The hunter's gun and optical turret trail the chassis together. */
+  swivel = 0,
 ): Bones {
   const [f, r] = tip;
   const body: Frame = {
@@ -116,12 +118,17 @@ export function droneBones(
     const o = to(p.o);
     return { o: [o[0], o[1], o[2] + high], x: to(p.x), y: to(p.y), z: to(p.z) };
   };
+  const eye = swivel ? on(about([0, 0.398], swivel)) : body;
+  const mount = swivel ? about([0, -0.02], swivel) : WORLD;
   return {
     ...(Object.fromEntries(BONES.map((b) => [b, body])) as Bones),
     ...Object.fromEntries(
       fans.map(({ bone, at }, i) => [bone, on(about(at, i % 2 ? spin : -spin))]),
     ),
-    grip: on(shifted(WORLD, [0, -kick, 0])),
+    head: eye,
+    foreR: eye,
+    foreL: eye,
+    grip: on(shifted(mount, [-kick * mount.y[0], -kick * mount.y[1], 0])),
   };
 }
 /** `roll` is how far round its wheels have gone, `steer` which way the front ones point, and

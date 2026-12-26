@@ -1,10 +1,11 @@
-# Physical combat · 26 December 2026 00:46 UTC
+# Combat gear · 26 December 2026 01:04 UTC
 
-- LeviJohnsonNC/nightcitytales · codex/physical-combat from main 8a3c2132 · [PR #565](https://github.com/LeviJohnsonNC/nightcitytales/pull/565) open.
-- Pushed 09b6b3b3 in src/features/skirmish. [Recoil, impacts, sprint and injury replays](physical-combat.md). Clips local only.
-- 09b6b3b3 passed 7,573 tests, typecheck, build and lint (16 warnings). Local Chromium seeds 5 and 25 at 1440px, seed 1 at 390px.
-- Next play on a phone with sound. Music 404 locally. Full mix, physical phone performance and hosted campaign unverified.
-- Resume with “Read docs/AI_HANDOFF.md and docs/physical-combat.md. Review PR #565 against my playtest notes.”
+- LeviJohnsonNC/nightcitytales · codex/combat-gear from main 4bfc6e6d. [Physical combat](physical-combat.md) merged in #565 and tested well.
+- Local edits in src/features/skirmish and tools/art/people plus eight regenerated .fig meshes. Chromium reference views captured.
+- Split trim from large surfaces to keep every mesh below 275,000 bytes. 37 focused tests passed before a test assertion cleanup.
+- Chromium checked the Docks seed 3 through round four and Magpie seed 12 through expiry. No gameplay changes.
+- Next run full gates, package the gear reel and open the review. Existing local music 404. No hosted writes.
+- Resume with “Read docs/AI_HANDOFF.md and finish the combat gear pass.”
 
 # Every home, moving and first homes · 26 December 2026
 

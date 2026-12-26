@@ -28,7 +28,7 @@ import {
 } from "../skirmishCast";
 import { Body, SQUARE } from "../figures/body";
 import { CUTS, type Limb, type Piece } from "../figures/gore";
-import type { Mode } from "../figures/moves";
+import { GATLING_AXIS, type Mode } from "../figures/moves";
 import type { Solid } from "../figures/ragdoll";
 import { Flying } from "../figures/flying";
 import { Standing } from "../figures/standing";
@@ -345,7 +345,8 @@ export class Troupe {
   }
   muzzle(actor: Actor): Point & { z: number } {
     if (actor.body instanceof Standing || actor.body instanceof Flying) return actor.body.mouth();
-    return actor.body.spot("grip", [0, this.gripLong(actor), 0.05]);
+    const z = actor.body.kind === "gatling" ? GATLING_AXIS : 0.05;
+    return actor.body.spot("grip", [0, this.gripLong(actor), z]);
   }
   /** Both ends of the blade that comes out of one of their arms. */
   claw(actor: Actor, bone: "handR" | "handL"): [Point & { z: number }, Point & { z: number }] {
@@ -360,7 +361,8 @@ export class Troupe {
   }
   /** The edge of what they are holding, from the guard to the point. */
   edge(actor: Actor): [Point & { z: number }, Point & { z: number }] {
-    return [actor.body.spot("grip", [0, 0.16, 0]), this.muzzle(actor)];
+    const start: V = actor.body.kind === "gatling" ? [0, 0.32, GATLING_AXIS] : [0, 0.16, 0];
+    return [actor.body.spot("grip", start), this.muzzle(actor)];
   }
   heart(actor: Actor): Point & { z: number } {
     if (actor.body instanceof Flying) return actor.body.spot("chest");
@@ -475,7 +477,7 @@ export class Troupe {
 
   // --- time, and the picture ----------------------------------------------------------------
   /** `others` is how fast time goes for everybody but the player. */
-  step(whole: number, others: number, effects: Effects | null) {
+  step(whole: number, others: number, effects: Effects | null, detailed = true) {
     if (whole <= 0) return;
     this.guard();
     for (const actor of this.actors.values()) {
@@ -495,7 +497,8 @@ export class Troupe {
         };
       }
       const was = body.at;
-      body.update(ms);
+      if (body instanceof Flying) body.update(ms, detailed);
+      else body.update(ms);
       this.leak(actor, ms, effects);
       for (const w of actor.wounds) w.r += (w.to - w.r) * (1 - Math.exp(-ms / 420));
       if (actor.down || !effects || actor.thing) continue;

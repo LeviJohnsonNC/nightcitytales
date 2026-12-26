@@ -231,6 +231,15 @@ export class Body {
         hip: [0, -0.42 * power, 0],
         head: [0, -55 * power],
       });
+    if (this.kind === "gatling")
+      return this.kick({
+        right: [0, -2.6 * power, 1.1 * power],
+        left: [0, -2.1 * power, 1.4 * power],
+        aim: [0.16 * power, 0, 5.6 * power],
+        hip: [0, -0.55 * power, 0],
+        lean: [-105 * power],
+        yaw: [-52 * power],
+      });
     if (this.kind === "shotgun")
       return this.kick({
         right: [0.18 * power, -5.3 * power, 1.25 * power],

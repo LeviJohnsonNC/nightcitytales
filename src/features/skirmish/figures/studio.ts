@@ -8,7 +8,7 @@ import { skeleton } from "@/features/play/people/skeleton";
 import { cross, dot, unit, type Frame, type V } from "@/features/play/people/frames";
 import { figureUrl, type FigurePart } from "@/features/play/people/figureParts";
 import { PLACE, readMesh, type MeshData } from "@/features/play/people/meshFile";
-import { colorsOf, shineTable } from "./look";
+import { PLATED, colorsOf, shineTable } from "./look";
 import { FRAGMENT, SHADES, VERTEX, WOUNDS } from "./shaders";
 import type { Colors } from "@/features/play/people/peoplePaint";
 import type { StagePatch } from "@/features/play/courtyard/boardStage";
@@ -482,6 +482,7 @@ export class Studio {
       if (!mesh) continue;
       let table = this.colors.get(colors);
       if (!table) this.colors.set(colors, (table = colorsOf(colors)));
+      gl.uniform1i(this.where("uPlated"), PLATED.has(part) ? 1 : 0);
       gl.uniform3fv(this.where("uColor"), table);
       gl.bindVertexArray(mesh.vao);
       gl.drawElements(

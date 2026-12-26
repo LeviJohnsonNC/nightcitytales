@@ -472,7 +472,7 @@ export class Director implements Stage {
     const ms = real * rate;
     this.script.step(ms);
     // With the world slowed down, only one of them is still moving at the speed they think.
-    this.troupe.step(ms, this.fast ? 0.12 : 1, this.effects);
+    this.troupe.step(ms, this.fast ? 0.12 : 1, this.effects, !this.calm() && !this.hurried);
     this.effects?.step(ms * (this.fast && !stopped ? 0.55 : 1));
     this.hover(ms, now);
     this.camera.step(this.hurried ? real * 3 : real);
@@ -568,7 +568,7 @@ export class Director implements Stage {
           b = on(tip);
         const heat = this.cooling?.id === who.id ? 1 - this.cooling.progress : 1;
         const x = b.x + (a.x - b.x) * 0.72 * heat,
-          y = b.y + (a.y - b.y) * 0.72 * heat;
+          y = b.y + (a.y - b.y) * heat;
         over.lineStyle(9 * px, 0xff4300, 0.36 * heat).lineBetween(x, y, b.x, b.y);
         over.lineStyle(2.6 * px, 0xff9328, heat).lineBetween(x, y, b.x, b.y);
         if (!this.cooling && !this.calm() && this.script.now >= this.steamAt) {
