@@ -6,6 +6,9 @@
 import { applyCoverDamage } from "../cover";
 import { pathTo, type Tile } from "../grid";
 import { dangersOf, stops } from "./dangers";
+import { bossOf, boxed, finishes, landing, wakeable } from "./bosses";
+import { dash, keepClose } from "./goals";
+import { giveBack, swapIds } from "./mate";
 import { outOfIt } from "./room";
 import { lobAt } from "./lobs";
 import { getClear, pushItOver, withTheRoom } from "./schemes";
@@ -19,6 +22,20 @@ import { flight } from "./nerve";
 import { movedTo, notices, quietly, searchFor } from "./stealth";
 
 export function planFor(state: Skirmish, who: Fighter): Plan {
+  const plan = whatNow(state, who);
+  if (!who.boss || who.staggered) return plan;
+  const { wakes = [], every } = bossOf(who.role)!;
+  const { bar, spent = every[bar]! - 1 } = who.boss;
+  const up = boxed(who)
+    ? state.order.filter((id) => wakeable(state.fighters[id]!)).slice(0, wakes[bar] ?? 0)
+    : [];
+  return {
+    ...plan,
+    ...(spent + 1 >= every[bar]! && { marks: true as const }),
+    ...(up.length && { wakes: up }),
+  };
+}
+function whatNow(state: Skirmish, who: Fighter): Plan {
   const against = rivals(state, who);
   // Whoever is nearest is who they go for when there is nobody to shoot.
   const closest = [...against].sort(
@@ -35,6 +52,9 @@ export function planFor(state: Skirmish, who: Fighter): Plan {
   if (who.burning) return { ...stay("douse"), path: outOfIt(state, who) };
   if (who.staggered) return stay("reel");
   if (who.trouble) return stay("fetch");
+  const makes = dash(state, who);
+  if (makes) return makes;
+  if (who.role === "minded") return keepClose(state, who);
   if (!closest) {
     if (who.side !== "them" || who.turned || !state.hidden) return stay("wait");
     return (
@@ -128,10 +148,29 @@ function strikeFrom(state: Skirmish, who: Fighter, against: readonly Fighter[]):
   return null;
 }
 
+/** Where whoever is being looked after will go. */
+export const follows = (state: Skirmish): Plan[] =>
+  standing(state, "you")
+    .filter((f) => f.role === "minded")
+    .map((f) => planFor(state, f));
 /** Everybody's plans, each made knowing where whoever goes before them will be, and what
  * will be left to hide behind. */
 export function plans(state: Skirmish): Plan[] {
+  // They are after everybody the way they really are, whoever is being told what to do.
+  if (state.lent) return swapIds(plans(giveBack(state)), state.lent.id);
   const ahead: Skirmish = { ...state, fighters: { ...state.fighters } };
+  // Whoever is being looked after has moved up before any of them has.
+  for (const plan of follows(state))
+    ahead.fighters[plan.id] = {
+      ...ahead.fighters[plan.id]!,
+      tile: plan.path.at(-1)!,
+      hunkered: true,
+    };
+  // And whoever is about to come down somewhere else has come down there.
+  for (const omen of state.omens ?? []) {
+    const by = ahead.fighters[omen.by]!;
+    ahead.fighters[omen.by] = { ...by, tile: landing(ahead, omen, by) };
+  }
   return standing(state, "them").map((foe) => {
     const plan = planFor(ahead, ahead.fighters[foe.id]!);
     // Whoever finds the player tells everybody after them.
@@ -166,6 +205,10 @@ export const plansFrom = (state: Skirmish, tile: Tile): Plan[] => plans(movedTo(
 export const finishable = (state: Skirmish, foe: Fighter) =>
   quietly(state, foe) ||
   (!foe.down &&
+    (!foe.boss || finishes(foe)) &&
     foe.side === "them" &&
     beside(youIn(state).tile, foe.tile) &&
-    (foe.staggered || foe.trouble === "dropped" || foe.hp <= foe.hpMax * SKIRMISH.takedown.share));
+    (!!foe.boss ||
+      foe.staggered ||
+      foe.trouble === "dropped" ||
+      foe.hp <= foe.hpMax * SKIRMISH.takedown.share));

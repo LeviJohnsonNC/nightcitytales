@@ -115,7 +115,7 @@ describe("what a grenade would catch", () => {
 const BROKEN = /undefined|NaN|null|foe_|late_|officer_|turret_|\[object/;
 
 describe("the director, with every piece of kit there is", () => {
-  const quiet = { play: () => {} } as unknown as SkirmishSound;
+  const quiet = { play: () => {}, rush: () => {} } as unknown as SkirmishSound;
   it.each(CHARACTERS)(
     "tells whatever %s does, and ends where the fight did",
     async (who) => {
@@ -199,14 +199,18 @@ describe("where a fight can be had", () => {
     for (const floor of FLOORS) {
       expect(existsSync(`public${PLACES[floor].picture}`), floor).toBe(true);
       const names = fightsAt(floor).map((id) => fightWords(id).name);
-      expect(names).toEqual(["One team", "A bad night"]);
+      expect(names.slice(0, 2)).toEqual(["One team", "A bad night"]);
+      expect(names.length).toBeGreaterThan(2);
+      expect(new Set(names).size).toBe(names.length);
       for (const id of fightsAt(floor)) expect(fightWords(id).words).not.toMatch(BROKEN);
     }
   });
   it("sends people who look like nobody else there", () => {
     for (const setup of SETUPS) {
-      const { foes, second } = setupOf(setup);
-      const sent = [...new Set([...foes, ...(second?.foes ?? [])])];
+      const { foes, waves, mate, guard } = setupOf(setup);
+      const sent = [
+        ...new Set([...foes, ...waves.flatMap((w) => w.foes), ...[mate ?? [], guard ?? []].flat()]),
+      ];
       const worn = sent.map((who) => JSON.stringify(CAST[who].look));
       expect(new Set(worn).size, setup).toBe(sent.length);
     }

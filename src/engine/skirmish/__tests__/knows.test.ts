@@ -70,6 +70,7 @@ const hidden = (s: Skirmish, at: Tile, was: Tile = at): Skirmish => ({
 const last = (s: Skirmish): Skirmish => ({
   ...but(but(s, "foe_1", { down: true, hp: 0 }), "foe_3", { down: true, hp: 0 }),
   order: s.order.includes("late_1") ? s.order : [...s.order, "late_1"],
+  waves: [],
   fighters: {
     ...s.fighters,
     foe_1: { ...s.fighters["foe_1"]!, down: true, hp: 0 },

@@ -1,6 +1,7 @@
 /** What the player's chrome does, and the one thing only somebody of their Role can. */
 import type { CoverPiece } from "../battlefield";
 import { centreOf, pathTo, tileKey, tilesFor, type Tile } from "../grid";
+import { isPuppet } from "./bosses";
 import { groundOf, lobs, sees, shieldFrom } from "./ground";
 import { beside, metresOf, shotOdds, soak } from "./odds";
 import { singe } from "./room";
@@ -215,6 +216,7 @@ export function roleRefusal(state: Skirmish, action: Role): string | null {
       if (how !== "jam" && how !== "blind" && how !== "turn") return "Pick what to do to them.";
       if (how === "jam" && !foe.guns.length) return "They have no gun to jam.";
       const hack = ownMove(state, "netrunner");
+      if (how === "turn" && foe.boss) return "There is no getting hold of this one.";
       if (state.special < hack[how].uses) return "Not enough left for that.";
       if (metresOf(you.tile, foe.tile) > hack.metres) return "Too far to reach them.";
       if (!inView(state, foe)) return "You have to see them.";
@@ -244,6 +246,7 @@ export function roleRefusal(state: Skirmish, action: Role): string | null {
     case "exec":
       if (!foe) return "Pick somebody.";
       if (flies(foe)) return "It has no bank account.";
+      if (foe.boss || isPuppet(foe)) return "This one is not for sale.";
       if (foe.hp < foe.hpMax && !ownMove(state, "exec").hurt)
         return "You've hurt them. It's personal now.";
       return inView(state, foe) ? null : "They have to see you.";

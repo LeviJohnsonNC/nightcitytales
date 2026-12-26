@@ -1,4 +1,5 @@
 import type { Arena } from "../battlefield";
+import type { Own } from "./mate";
 import type { CoverDamage } from "../cover";
 import type { Tile } from "../grid";
 import type {
@@ -94,6 +95,47 @@ export type Fighter = {
   sick?: { kind: RoundId; left: number; by: string } | null;
   /** What is on their belt, until they have thrown it. */
   belt?: GrenadeId;
+  /** Which of their bars they are down to, the turns since they last marked the floor, and
+   * the good hits left in what is on their back. */
+  boss?: { bar: number; bars: number; spent?: number; box?: number };
+  /** The round they make for the far door from. */
+  runs?: number;
+  /** How many times somebody else has got them up. */
+  woken?: number;
+};
+/** What a fight is about. `lost`: whoever was being looked after is down. */
+export type Goal = {
+  kind: "all" | "hold" | "work" | "catch" | "out" | "boss";
+  now: "on" | "met" | "missed";
+  /** How many there are to last, or to do it in. */
+  rounds?: number;
+  /** Whoever it is about, and whoever has to come through it. */
+  who?: string;
+  guard?: string;
+  lost?: true;
+  /** What has to be seen to, how far along that is, and whether breaking it does as well. */
+  work?: {
+    coverId: string;
+    name: string;
+    need: number;
+    done: number;
+    breaks?: true;
+    broken?: true;
+  };
+};
+/** One more lot of them on the way, and the round they can be heard coming in. */
+export type Late = { role: FoeRole; as?: PersonId; name?: string };
+export type Wave = { round: number; warned?: number; foes: Late[] };
+/** Marked on the floor, to go up as their next turn begins. */
+export type Omen = { id: string; by: string; what: "leap" | "pulse"; at: Tile; tiles: Tile[] };
+/** What somebody who came with the player has left this turn. */
+export type Mate = {
+  id: string;
+  actions: number;
+  shots: number;
+  rushed: boolean;
+  moved: boolean;
+  uses: number;
 };
 /** A square that is burning, for so many more rounds. */
 export type Fire = { tile: Tile; left: number; by: string };
@@ -213,11 +255,19 @@ export type Skirmish = {
   /** Going down here could be the end of them: the BODY it is rolled against. */
   deadly: number | null;
   died: boolean;
-  /** Where the second lot come in, if there is one. */
+  /** Where more of them come in, and where anybody making a run for it is going. */
   door: Tile;
   /** The way the player came in. */
   street: Tile;
   tally: Tally;
+  /** What it is about, when it is about more than who is left standing. */
+  goal?: Goal;
+  /** Whoever is still on the way, the next of them first. */
+  waves?: Wave[];
+  omens?: Omen[];
+  mate?: Mate;
+  /** Whoever that is, is the one being told what to do: see `mate.ts`. Never saved. */
+  lent?: { id: string; own: Own };
 };
 
 /** Something to hit people with, and how good they are with it. */
@@ -474,6 +524,31 @@ export type SkirmishEvent =
   | { type: "swap"; id: string; gun: GunId | null; blade?: BladeId }
   | { type: "warning"; at: Tile; count: number }
   | { type: "arrive"; id: string; at: Tile }
+  // What it is about.
+  /** `lost`: whoever they were looking after has gone down. */
+  | { type: "goal"; now: "met" | "missed" | "lost" }
+  | { type: "work"; id: string; coverId: string; done: number; need: number }
+  // What a boss does.
+  /** They have been taken down to this bar. */
+  | { type: "phase"; id: string; bar: number }
+  | { type: "shrug"; id: string }
+  | { type: "omen"; id: string; what: Omen["what"]; omens: Omen[] }
+  | {
+      type: "slam";
+      id: string;
+      omen: string;
+      what: Omen["what"];
+      from: Tile;
+      to: Tile;
+      at: Tile;
+      tiles: Tile[];
+      hurt: Hurt[];
+      cover: Broken[];
+    }
+  | { type: "wake"; id: string; up: { id: string; at: Tile; hp: number }[] }
+  | { type: "box"; id: string; left: number }
+  /** Everybody they were running falls down. */
+  | { type: "drop"; id: string; ids: string[] }
   /** They have had enough. `out`: that got them to the way out. */
   | { type: "flee"; id: string; path: Tile[]; out: boolean }
   /** Everybody with no part in it, all at once. */
@@ -530,7 +605,14 @@ export type SkirmishAction =
   | { kind: "item"; what: ItemId; targetId?: string; at?: Tile; luck?: number }
   /** Out of it, by whatever way out there is. */
   | { kind: "leave" }
+  /** A turn of the hand on whatever it is all about. */
+  | { kind: "work" }
+  /** Get somebody of theirs up off the floor. */
+  | { kind: "help"; targetId: string }
+  /** Whoever came with them does it instead. */
+  | { kind: "mate"; does: MateAction }
   | { kind: "end" };
+export type MateAction = Exclude<SkirmishAction, { kind: "mate" | "end" }>;
 /** The ones that can be done more than one way. */
 export type RoleWay = "jam" | "blind" | "turn" | "patch" | "dose";
 
@@ -584,6 +666,9 @@ export type Plan = {
   how?: Breach;
   /** Looking there, they would see the player. */
   finds?: true;
+  /** What they will leave marked when they are done, and whoever they will get up. */
+  marks?: true;
+  wakes?: string[];
   /** What they mean to throw, and where it would land. */
   lob?: { kind: GrenadeId; at: Tile };
 };

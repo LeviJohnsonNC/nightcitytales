@@ -15,7 +15,8 @@ import {
   gunIn,
   gunOf,
   plans,
-  setupOf,
+  stillToCome,
+  bossOf,
   roleOf,
   shieldsAt,
   sightLine,
@@ -771,14 +772,13 @@ export class Director implements Stage {
       )
         this.dozing.add(e.targetId);
       else if (e.type === "blast") for (const id of e.slept ?? []) this.dozing.add(id);
-    const { fighters, setup } = this.told;
-    const medic =
-      Object.values(fighters).some((f) => f.role === "medic" && !f.down) ||
-      !!(setup && setupOf(setup).second)?.foes.some(
-        (as, i) => roleOf(as) === "medic" && !fighters[`late_${i + 1}`],
-      );
-    if (!medic) return;
-    for (const e of events) if (e.type === "down" && !e.beyond) this.whole.add(e.id);
+    // Anybody somebody might yet get up again falls in one piece.
+    const raises = [...Object.values(this.told.fighters), ...stillToCome(this.told)].some(
+      (f) => !f.down && (f.role === "medic" || bossOf(f.role)?.wakes),
+    );
+    const mate = this.told.mate?.id;
+    for (const e of events)
+      if (e.type === "down" && !e.beyond && (raises || e.id === mate)) this.whole.add(e.id);
   }
   private *story(events: SkirmishEvent[], after: Skirmish): Beat {
     this.keep(events);

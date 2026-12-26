@@ -4,6 +4,7 @@ import { metresBetween } from "../battlefield";
 import { rollDie } from "../dice";
 import { centreOf, type Tile } from "../grid";
 import type { RNG } from "../types";
+import { boxed } from "./bosses";
 import { smoked } from "./clouds";
 import { dimIn, flared } from "./dim";
 import { groundOf, sees, shieldFrom, type Ground } from "./ground";
@@ -38,7 +39,7 @@ const HELD = Math.cos((SKIRMISH.tricks.shield.degrees * Math.PI) / 180);
  * short of an arm to hold it with. */
 export function behindShield(who: Fighter, from: Tile, at: Tile = who.tile): boolean {
   if (!who.facing || who.staggered || who.trouble === "dropped") return false;
-  return !kindOfFoe(who)?.tank && turnedTo(who, from, at) >= HELD;
+  return !kindOfFoe(who)?.tank && !who.boss && turnedTo(who, from, at) >= HELD;
 }
 /** How nearly somebody is facing somewhere: 1 is straight at it, -1 has their back to it. */
 function turnedTo({ facing }: Fighter, from: Tile, at: Tile): number {
@@ -49,7 +50,7 @@ function turnedTo({ facing }: Fighter, from: Tile, at: Tile): number {
 const ROUND = Math.cos((SKIRMISH.tricks.tank.degrees * Math.PI) / 180);
 /** Whether what somebody has on their back is showing from there. */
 export const tankShows = (who: Fighter, from: Tile) =>
-  !!who.facing && !!kindOfFoe(who)?.tank && turnedTo(who, from, who.tile) <= ROUND;
+  !!who.facing && (!!kindOfFoe(who)?.tank || boxed(who)) && turnedTo(who, from, who.tile) <= ROUND;
 /** The ways a gun can be used on somebody: a machine has no head to go for, and a shield
  * leaves nothing showing but the legs. */
 export const waysAt = (gun: GunId, target: Fighter, from: Tile): readonly Way[] =>
@@ -168,7 +169,11 @@ export function shotOdds(
     else if (target.id === "you" && has("radar")) add("You knew where they were", -T.evade);
   }
   if (as.volley) add("All of them at once", -roleMoveOf("solo", state.rank).tenths);
-  if (as.how) add(AIMED[as.how], -wayOf(as.how).tenths);
+  if (as.how)
+    add(
+      as.how === "tank" && target.boss ? "Going for the box" : AIMED[as.how],
+      -wayOf(as.how).tenths,
+    );
   const aimed = as.how === "head" || as.how === "arm" || as.how === "leg" || as.how === "tank";
   if (you && aimed && has("scope")) add("Targeting Scope", T.scope);
   if (blocked) add("Under the shield", -O.under);

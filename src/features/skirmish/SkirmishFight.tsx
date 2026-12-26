@@ -11,7 +11,7 @@ import {
 } from "react";
 import { Volume2, VolumeX } from "lucide-react";
 import type { Point } from "@/engine";
-import { dangerOn, gunIn, inBag, moveCost, setupOf, youIn, type Skirmish } from "@/engine/skirmish";
+import { dangerOn, gunIn, inBag, moveCost, youIn, type Skirmish } from "@/engine/skirmish";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import { holdMusic, releaseMusic } from "@/features/music/musicDirector";
 import { CourtyardLayer } from "@/features/play/courtyard/CourtyardLayer";
@@ -199,11 +199,9 @@ function Banner({
   notice?: ReactNode;
 }) {
   const theirs = busy && director.theirs;
-  const second = told.setup && setupOf(told.setup).second;
+  const next = told.waves?.[0];
   const coming =
-    second && told.round >= second.warned && !told.order.some((id) => id.startsWith("late_"))
-      ? Math.max(1, second.round - told.round)
-      : 0;
+    next?.warned && told.round >= next.warned ? Math.max(1, next.round - told.round) : 0;
   return (
     <div className="sk-top">
       <p className="sk-round" data-theirs={theirs || undefined}>

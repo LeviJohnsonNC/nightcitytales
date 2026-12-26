@@ -1487,6 +1487,48 @@
       "move": 5,
       "gun": "service_pistol",
       "wants": [5, 12]
+    },
+    "minded": {
+      "hp": 30,
+      "armor": 1,
+      "skill": 7,
+      "move": 5
+    },
+    "trigger": {
+      "hp": 34,
+      "armor": 3,
+      "skill": 12,
+      "move": 5,
+      "gun": "assault_rifle",
+      "blade": "fists",
+      "wants": [6, 16]
+    },
+    "bruiser": {
+      "hp": 42,
+      "armor": 4,
+      "skill": 12,
+      "move": 5,
+      "gun": "shotgun",
+      "blade": "heavy_fists",
+      "wants": [2, 6]
+    },
+    "sawbones": {
+      "hp": 32,
+      "armor": 2,
+      "skill": 12,
+      "move": 5,
+      "gun": "heavy_pistol",
+      "blade": "fists",
+      "wants": [6, 14]
+    },
+    "wirehead": {
+      "hp": 30,
+      "armor": 2,
+      "skill": 12,
+      "move": 6,
+      "gun": "smg",
+      "blade": "fists",
+      "wants": [4, 12]
     }
   },
   "foes": {
@@ -1673,6 +1715,46 @@
       "wants": [5, 12],
       "throws": ["emp", "flash"],
       "like": "flanker"
+    },
+    "runner": {
+      "hp": 26,
+      "armor": 1,
+      "skill": 9,
+      "move": 4,
+      "gun": "service_pistol",
+      "wants": [10, 20]
+    },
+    "puppet": {
+      "hp": 16,
+      "armor": 0,
+      "skill": 9,
+      "move": 5,
+      "blade": "knuckles",
+      "like": "rusher"
+    },
+    "marionette": {
+      "hp": 16,
+      "armor": 0,
+      "skill": 9,
+      "move": 4,
+      "gun": "service_pistol",
+      "wants": [5, 14],
+      "like": "tough"
+    },
+    "mauler": {
+      "hp": 69,
+      "armor": 2,
+      "skill": 11,
+      "move": 5,
+      "blade": "claws"
+    },
+    "conductor": {
+      "hp": 60,
+      "armor": 2,
+      "skill": 11,
+      "move": 4,
+      "gun": "machine_pistol",
+      "wants": [8, 18]
     }
   },
   "tricks": {
@@ -1722,50 +1804,164 @@
     "coyote": "flanker",
     "doc": "medic",
     "boyd": "officer",
-    "reyes": "officer"
+    "reyes": "officer",
+    "zero": "runner",
+    "noor": "minded",
+    "ash": "trigger",
+    "rook": "bruiser",
+    "sparrow": "wirehead",
+    "jax": "puppet",
+    "lena": "puppet",
+    "tomas": "marionette",
+    "meathook": "mauler",
+    "maestro": "conductor"
   },
   "setups": {
     "club": {
       "floor": "club",
       "foes": ["saint", "bulwark", "mercy"],
-      "second": null
+      "waves": []
     },
     "club_bad": {
       "floor": "club",
       "foes": ["deacon", "bulwark", "wisp"],
-      "second": {
-        "warned": 3,
-        "round": 5,
-        "foes": ["lund", "mercy"]
-      }
+      "waves": [
+        {
+          "warned": 3,
+          "round": 5,
+          "foes": ["lund", "mercy"]
+        }
+      ]
     },
     "tower": {
       "floor": "tower",
       "foes": ["aegis", "oracle", "magpie", "magpie"],
-      "second": null
+      "waves": []
     },
     "tower_bad": {
       "floor": "tower",
       "foes": ["aegis", "oracle", "magpie"],
-      "second": {
-        "warned": 3,
-        "round": 5,
-        "foes": ["trooper", "magpie"]
-      }
+      "waves": [
+        {
+          "warned": 3,
+          "round": 5,
+          "foes": ["trooper", "magpie"]
+        }
+      ]
     },
     "yard": {
       "floor": "yard",
       "foes": ["vesper", "ox", "coyote"],
-      "second": null
+      "waves": []
     },
     "yard_bad": {
       "floor": "yard",
       "foes": ["vesper", "kiln", "hound"],
-      "second": {
-        "warned": 3,
-        "round": 5,
-        "foes": ["ox", "doc"]
+      "waves": [
+        {
+          "warned": 3,
+          "round": 5,
+          "foes": ["ox", "doc"]
+        }
+      ]
+    },
+    "hold": {
+      "floor": "club",
+      "foes": ["saint", "wisp"],
+      "waves": [
+        {
+          "warned": 1,
+          "round": 2,
+          "foes": ["trooper", "hound"]
+        },
+        {
+          "warned": 3,
+          "round": 4,
+          "foes": ["wisp", "deacon"]
+        },
+        {
+          "warned": 5,
+          "round": 6,
+          "foes": ["lund", "trooper"]
+        }
+      ],
+      "goal": {
+        "kind": "hold",
+        "rounds": 7
+      },
+      "mate": "ash"
+    },
+    "feed": {
+      "floor": "tower",
+      "foes": ["trooper", "magpie"],
+      "waves": [
+        {
+          "warned": 2,
+          "round": 3,
+          "foes": ["wisp", "hound"]
+        }
+      ],
+      "goal": {
+        "kind": "work",
+        "rounds": 5,
+        "need": 4,
+        "breaks": true
       }
+    },
+    "walkout": {
+      "floor": "yard",
+      "foes": ["trooper", "coyote"],
+      "waves": [
+        {
+          "warned": 2,
+          "round": 3,
+          "foes": ["hound", "trooper"]
+        },
+        {
+          "warned": 5,
+          "round": 6,
+          "foes": ["coyote", "ox"]
+        }
+      ],
+      "goal": {
+        "kind": "out"
+      },
+      "guard": "noor"
+    },
+    "runner": {
+      "floor": "yard",
+      "foes": ["zero", "trooper", "hound"],
+      "waves": [],
+      "goal": {
+        "kind": "catch",
+        "who": "zero"
+      }
+    },
+    "meathook": {
+      "floor": "yard",
+      "foes": ["meathook"],
+      "waves": [],
+      "goal": {
+        "kind": "boss",
+        "who": "meathook"
+      },
+      "mate": "rook"
+    },
+    "maestro": {
+      "floor": "club",
+      "foes": ["maestro", "jax", "lena", "tomas"],
+      "waves": [
+        {
+          "warned": 4,
+          "round": 5,
+          "foes": ["jax", "tomas"]
+        }
+      ],
+      "goal": {
+        "kind": "boss",
+        "who": "maestro"
+      },
+      "mate": "rook"
     }
   },
   "nerve": {
@@ -2089,5 +2285,51 @@
     "medic": 1,
     "skates": 2,
     "voice": 2
+  },
+  "goals": {
+    "note": "Fights that are about something. `hold`: still standing when so many rounds are done. `work`: so many turns of the hand on one thing before the rounds run out, from beside it, or from `metres` off by a Netrunner who can see it; whoever knows machines gets `quick` out of each action. `catch`: somebody makes for the far door from the start, and has to be brought down first; they stay and fight for as long as it takes to leave `start` turns of running between them and it. `out`: the far door, with whoever is being looked after within `near` metres. Missing one never ends a fight or a story. It becomes an ordinary fight, and costs something afterwards. `wired`: what looks as if it would have something to plug into.",
+    "metres": 12,
+    "quick": 2,
+    "start": 4,
+    "near": 8,
+    "wired": ["server", "dj", "arcade", "speaker", "terminal", "console", "cabinet", "backbar"]
+  },
+  "bosses": {
+    "note": "Somebody worth a fight to themselves. Their Hit Points are in `bars`, and no one hit takes them past the end of a bar. Nothing knocks them off their stride until the last of those, and nobody finishes one by hand with more than `finish` of the whole left. At the end of their turn they mark the floor, and what is marked goes up as their next turn begins: `leap` brings them down on it, `pulse` comes out of the speakers. For each bar: `every` how many turns between those, `many` how many at once. `wakes` is how many of whoever they are running they get back up at the end of a turn, `most` how many times any one of those gets up, and `box` how many good hits it takes to break what they are doing it with, which is on their back. `stronger` is what each Rank the player has past the usual one adds to their Hit Points.",
+    "finish": 0.12,
+    "stronger": 0.08,
+    "most": 2,
+    "wakes": 0.7,
+    "leap": {
+      "metres": 2.9,
+      "damage": [13, 18]
+    },
+    "pulse": {
+      "metres": 4.1,
+      "damage": [9, 13]
+    },
+    "kinds": {
+      "mauler": {
+        "bars": 3,
+        "does": "leap",
+        "every": [2, 1, 1],
+        "many": [1, 1, 2]
+      },
+      "conductor": {
+        "bars": 3,
+        "does": "pulse",
+        "every": [2, 2, 1],
+        "many": [1, 1, 2],
+        "wakes": [1, 1, 2],
+        "box": 3
+      }
+    }
+  },
+  "mates": {
+    "note": "Somebody who came with the player and does as they are told: `actions` a turn of their own, and rounds for as long as it takes. Whoever goes down can be got back up once, by somebody beside them, with `raises` of their Hit Points. A `sawbones` can do that and patch somebody up for `heals`, `uses` times.",
+    "actions": 2,
+    "raises": 0.4,
+    "heals": 14,
+    "uses": 2
   }
 }

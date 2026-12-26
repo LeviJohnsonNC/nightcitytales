@@ -10,7 +10,7 @@ import { cloudsIn } from "./clouds";
 import { groundOf, lobs, step } from "./ground";
 import { metresOf, soak } from "./odds";
 import { grenadeOf, SKIRMISH } from "./rules";
-import type { Fighter, Fire, Fuse, Lob, Skirmish } from "./types";
+import type { Fighter, Fire, Fuse, Lob, Omen, Skirmish } from "./types";
 import { flies } from "./who";
 
 const D = SKIRMISH.dangers;
@@ -268,20 +268,23 @@ export function firesIn(state: Pick<Skirmish, "fires">): Set<string> {
 }
 const doomed = new WeakMap<
   readonly Fuse[],
-  { lobs: readonly Lob[] | undefined; tiles: Set<string> }
+  { lobs: readonly Lob[] | undefined; omens: readonly Omen[] | undefined; tiles: Set<string> }
 >();
 /** Every square something is about to go up on, one of theirs that was thrown included. */
-export function aboutToGo(state: Pick<Skirmish, "arena" | "fuses" | "lobs">): Set<string> {
-  const { arena, fuses, lobs } = state;
+export function aboutToGo(
+  state: Pick<Skirmish, "arena" | "fuses" | "lobs" | "omens">,
+): Set<string> {
+  const { arena, fuses, lobs, omens } = state;
   const known = doomed.get(fuses);
-  if (known && known.lobs === lobs) return known.tiles;
+  if (known && known.lobs === lobs && known.omens === omens) return known.tiles;
   const tiles = new Set([
     ...fuses.flatMap((f) => [...fuseArea(arena, f).keys()]),
     ...(lobs ?? []).flatMap((l) => [
       ...areaOf(arena, [{ id: "", tile: l.at }], grenadeOf(l.kind).radius).keys(),
     ]),
+    ...(omens ?? []).flatMap((o) => o.tiles.map(tileKey)),
   ]);
-  doomed.set(fuses, { lobs, tiles });
+  doomed.set(fuses, { lobs, omens, tiles });
   return tiles;
 }
 export const fuseArea = (arena: Arena, fuse: Fuse) =>
@@ -294,7 +297,13 @@ export const unsafeIn = (state: Skirmish, tile: Tile, who?: Fighter) =>
 /** The squares worth stopping on, or all of them when none is. */
 export function stops(state: Skirmish, who: Fighter, field: ReachField) {
   const all = [...field.values()];
-  if (!state.fires.length && !state.fuses.length && !state.clouds.length && !state.lobs?.length)
+  if (
+    !state.fires.length &&
+    !state.fuses.length &&
+    !state.clouds.length &&
+    !state.lobs?.length &&
+    !state.omens?.length
+  )
     return all;
   const good = all.filter((r) => !unsafeIn(state, r.tile, who));
   return good.length ? good : all;

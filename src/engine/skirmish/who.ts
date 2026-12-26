@@ -3,15 +3,14 @@ import type { ReachField, Tile } from "../grid";
 import { groundOf } from "./ground";
 import { reach } from "./reach";
 import { firesIn } from "./dangers";
-import { bladeOf, gunOf, mannerOf, setupOf, SKIRMISH, specOf } from "./rules";
+import { bladeOf, gunOf, mannerOf, SKIRMISH, specOf } from "./rules";
 import type { Fighter, Skirmish } from "./types";
 
 export const youIn = (state: Pick<Skirmish, "fighters">): Fighter => state.fighters["you"]!;
 export const standing = (state: Skirmish, side: Fighter["side"]) =>
   state.order.map((id) => state.fighters[id]!).filter((f) => f.side === side && !f.down);
 /** Whether more of them are still on the way. */
-export const moreComing = ({ setup, order }: Pick<Skirmish, "setup" | "order">) =>
-  !!setup && !!setupOf(setup).second && !order.some((id) => id.startsWith("late_"));
+export const moreComing = ({ waves }: Pick<Skirmish, "waves">) => !!waves?.length;
 /** What they are, for anything that is true of all of their kind. */
 export const kindOfFoe = (f: Fighter) =>
   f.role === "you" || f.role === "bystander" ? null : specOf(f.role);
@@ -73,8 +72,12 @@ export const rivals = (state: Skirmish, who: Fighter) =>
       standing(state, who.side === "you" ? "them" : "you").filter(
         (f) => f.role !== "you" || !state.hidden,
       );
-/** They came for the player. Anybody else is in the way. */
-export const rank = (f: Fighter) => (f.role === "you" ? 0 : f.role === "turret" ? 2 : 1);
+/** They came for the player, or for whoever the player is looking after. Anybody else is in
+ * the way, and whoever is giving them trouble is more in the way than most. */
+export const rank = (f: Fighter) =>
+  f.role === "you" ? 0 : f.role === "minded" || isMate(f) ? 0.5 : f.role === "turret" ? 2 : 1;
+const MATES = new Set<string>(["trigger", "bruiser", "sawbones", "wirehead"]);
+export const isMate = (f: Fighter) => MATES.has(f.role);
 /** Whoever they go after when there is nobody to shoot. */
 export const prey = (state: Skirmish, who: Fighter, closest: Fighter) =>
   who.side === "them" && !who.turned && !state.hidden ? youIn(state) : closest;

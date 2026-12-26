@@ -3,17 +3,20 @@
  * `act` takes the fight as it stands and one thing the player does, and answers with the
  * fight afterwards and everything that happened on the way, in order, for whoever is
  * drawing it. It is the only way anything changes. */
-import type { Arena } from "../battlefield";
+import type { Arena, CoverPiece } from "../battlefield";
 import { defaultRng, rollDie } from "../dice";
-import { pathTo, tileKey, type Tile } from "../grid";
+import { pathTo, tileKey, tilesFor, type Tile } from "../grid";
 import type { RNG } from "../types";
+import { crown } from "./bosses";
 import { FLOORS } from "./floors";
+import { doWork, goalOn, headStart, reckon, workRefusal } from "./goals";
+import { doHelp, giveBack, helpRefusal, lend, mateRefusal, newMate, toldOf } from "./mate";
 import { finishable } from "./foes";
 import { dangerAt, dangersOf, firesIn, toppleFrom } from "./dangers";
 import { blast, costOfThrow, rangeOf, thrown } from "./grenades";
 import { belts, returnRefusal, sendBack } from "./lobs";
 import { inGun, load, nextRound, refill, wastedOn } from "./rounds";
-import { groundOf, lobs, sees, seesThing, shieldFrom, straight } from "./ground";
+import { groundOf, lobs, sees, seesThing, shieldFrom, SIDES, step, straight } from "./ground";
 import { doItem, itemRefusal } from "./items";
 import { chromeRefusal, doChrome, doRole, lungeTo, pieceOf, roleRefusal } from "./kit";
 import { isOut } from "./nerve";
@@ -45,6 +48,7 @@ import {
   type GunId,
   type Injury,
   type ItemId,
+  type PersonId,
   type RoundId,
   type SetupId,
   type TraitId,
@@ -56,14 +60,16 @@ import type {
   Aware,
   Bag,
   Fighter,
+  Goal,
   Rounds,
   Skirmish,
   SkirmishAction,
   SkirmishEvent,
   Sure,
   Tally,
+  Wave,
 } from "./types";
-import { flies, reachOf, standing, youIn } from "./who";
+import { flies, reachOf, standing, walkTo, youIn } from "./who";
 
 export const TOO_FAR = "Too far for this.";
 const NOTHING: Tally = {
@@ -138,18 +144,34 @@ export function startSkirmish(
     blade: null,
   };
   const taken = new Set([tileKey(floor.start)]);
-  const foes = setupOf(setup).foes.map((as, i) => {
-    const posts = floor.posts[roleOf(as) as FoeRole] ?? [];
-    const open = posts.filter((t) => !taken.has(tileKey(t)));
+  const about = setupOf(setup);
+  const every = Object.values(floor.posts).flat();
+  const foes = about.foes.map((as, i) => {
+    const free = (posts: readonly Tile[]) => posts.filter((t) => !taken.has(tileKey(t)));
+    const own = free(floor.posts[roleOf(as) as FoeRole] ?? []);
+    const open = own.length ? own : free(every);
     const tile = open[rollDie(open.length, rng) - 1]!;
     taken.add(tileKey(tile));
     const foe = person(as, `foe_${i + 1}`, tile);
     faceTo(foe, floor.start);
     return foe;
   });
+  const beside = (as: PersonId | undefined, id: string): Fighter[] => {
+    if (!as) return [];
+    const [tile] = tilesFor(floor.arena)
+      .filter((t) => !taken.has(tileKey(t)) && !groundOf(floor.arena, {}).blocked.has(tileKey(t)))
+      .sort((a, b) => metresOf(a, floor.start) - metresOf(b, floor.start));
+    taken.add(tileKey(tile!));
+    return [person(as, id, tile!, "you")];
+  };
+  const others = [...beside(about.mate, "mate"), ...beside(about.guard, "guard")];
   const state = opened({
     arena: floor.arena,
     setup,
+    waves: about.waves.map((w) => ({
+      ...w,
+      foes: w.foes.map((as) => ({ as, role: roleOf(as) as FoeRole })),
+    })),
     who,
     fitted: [spec.chrome],
     grenades: shelf
@@ -165,12 +187,75 @@ export function startSkirmish(
       },
     }),
     ...SKIRMISH.knows.test,
-    people: [you, ...foes],
+    people: [you, ...others, ...foes],
     door: floor.door,
     street: floor.start,
+    ...(about.mate && { mate: newMate("mate") }),
+    ...(about.goal && { exit: { label: "The far door", tiles: [floor.door], yours: false } }),
   });
+  if (about.goal) {
+    const { kind, rounds, need, breaks, who: whom } = about.goal;
+    setGoal(state, {
+      kind,
+      ...(rounds && { rounds }),
+      ...(whom && { who: `foe_${about.foes.indexOf(whom) + 1}` }),
+      ...(about.guard && { guard: "guard" }),
+      ...(kind === "work" && { work: { need: need!, breaks: !!breaks } }),
+    });
+  }
   if (who === "fixer") state.stash = hidden(state, rng);
   return state;
+}
+
+/** What a fight is to be about, before anybody knows what is standing where. */
+export type Asked = Pick<Goal, "kind" | "rounds" | "who" | "guard"> & {
+  /** `name`: what it is they have to see to. */
+  work?: { need: number; name?: string; breaks?: boolean };
+};
+/** Make it about that, if there is any way it could be. */
+function setGoal(state: Skirmish, { work, ...asked }: Asked) {
+  const goal: Goal = { ...asked, now: "on" };
+  if (asked.kind === "work") {
+    const thing = work && workThing(state);
+    if (!thing) return;
+    goal.work = {
+      coverId: thing.id,
+      name: work.name ?? thing.label,
+      need: work.need,
+      done: 0,
+      ...(work.breaks && { breaks: true }),
+    };
+  }
+  const who = asked.who && state.fighters[asked.who];
+  if (asked.kind === "catch") {
+    if (!who || !state.exit) return;
+    // Never so near it that they are gone before anybody can lift a hand.
+    who.runs = 1 + Math.max(0, SKIRMISH.goals.start - headStart(state, who));
+  }
+  if (asked.kind === "out") {
+    if (!state.exit) return;
+    const near = state.exit.tiles.filter((t) => metresOf(t, state.door) < 5);
+    state.exit = { ...state.exit, tiles: near.length ? near : [state.door], yours: true };
+  }
+  state.goal = goal;
+}
+/** Something standing well across the room that somebody could get beside. */
+function workThing(state: Skirmish): CoverPiece | null {
+  const ground = groundOf(state.arena, state.cover);
+  const walk = walkTo(state, youIn(state).tile);
+  const all = [...ground.shields].flatMap(([key, { coverId }]) => {
+    if (!coverId) return [];
+    const [col, row] = key.split(",").map(Number) as [number, number];
+    const near = SIDES.flatMap((s) => walk.get(tileKey(step({ col, row }, s)))?.cost ?? []);
+    const art = state.arena.environment?.props.find((p) => p.coverId === coverId)?.art;
+    if (!near.length || dangersOf(state.arena).get(coverId)?.kind === "cooks") return [];
+    const cost = Math.min(...near);
+    // A turn and a half off, and on something that looks as if it would take a plug.
+    const wired = (SKIRMISH.goals.wired as string[]).includes(art ?? "") ? 6 : 0;
+    return [{ id: coverId, score: wired - Math.abs(cost - youIn(state).move * 2.4) }];
+  });
+  const best = all.sort((a, b) => b.score - a.score || a.id.localeCompare(b.id))[0];
+  return state.arena.cover?.find((c) => c.id === best?.id) ?? null;
 }
 
 /** Whoever the player is, and what they walked in with. */
@@ -244,6 +329,10 @@ export function startFight(
     deadly: number | null;
     /** The player caught them cold, or was caught. */
     jump?: "first" | "late";
+    /** What it is about, who else is coming, and which of `others` does as they are told. */
+    goal?: Asked;
+    waves?: Wave[];
+    mate?: string;
   },
   rng: RNG = defaultRng,
 ): Skirmish {
@@ -276,8 +365,10 @@ export function startFight(
       loaded: spec?.gun ? [gunOf(spec.gun).magazine] : [],
       blade: spec?.blade ?? null,
     };
-    faceTo(one, self.tile);
-    return one;
+    const strong = (self.rank ?? SKIRMISH.knows.rank) - SKIRMISH.knows.rank;
+    const all = crown(one, strong);
+    faceTo(all, self.tile);
+    return all;
   });
   const nearest = (to: Tile) =>
     [...exit.tiles].sort((a, b) => metresOf(a, to) - metresOf(b, to))[0] ?? self.tile;
@@ -299,7 +390,10 @@ export function startFight(
     rank: self.rank ?? SKIRMISH.knows.rank,
     door: far ?? self.tile,
     street: nearest(self.tile),
+    ...(input.waves?.length && { waves: input.waves }),
+    ...(input.mate && { mate: newMate(input.mate) }),
   });
+  if (input.goal) setGoal(state, input.goal);
   // One more thing done before anybody can answer it, or nothing until they all have.
   if (input.jump) state.actions = input.jump === "first" ? SKIRMISH.actions + 1 : 0;
   if (self.numb) state.numb = true;
@@ -393,9 +487,17 @@ export function refusal(state: Skirmish, action: SkirmishAction): string | null 
       return nextGun(you) === you.gun ? "This is all you have." : null;
     case "chrome":
       return chromeRefusal(state, action);
-    case "leave":
+    case "leave": {
       if (!state.exit?.yours) return "There is no way out of this one.";
-      return leaveBy(state) ? null : "Too far to get out from here.";
+      const by = leaveBy(state);
+      if (!by) return "Too far to get out from here.";
+      const ward = goalOn(state)?.guard && state.fighters[state.goal!.guard!]!;
+      return ward && !ward.down && metresOf(ward.tile, by.path.at(-1)!) > SKIRMISH.goals.near
+        ? "They are too far behind you."
+        : null;
+    }
+    case "mate":
+      return mateRefusal(state, action.does) ?? refusal(lend(state), action.does);
     case "throw":
       return throwRefusal(state, action);
     case "item":
@@ -490,6 +592,10 @@ export function refusal(state: Skirmish, action: SkirmishAction): string | null 
       return hideRefusal(state);
     case "talk":
       return talkRefusal(state, action.targetId);
+    case "work":
+      return workRefusal(state);
+    case "help":
+      return helpRefusal(state, action.targetId);
   }
 }
 /** Whether what they are striking with gets there without them. */
@@ -510,6 +616,7 @@ function loud(state: Skirmish, action: SkirmishAction): boolean {
     case "wreck":
     case "topple":
     case "talk":
+    case "work":
       return true;
     case "chrome":
       return pieceOf(state, action) === "wolvers" || pieceOf(state, action) === "cyberarm";
@@ -551,6 +658,11 @@ export function act(
 ): { state: Skirmish; events: SkirmishEvent[] } {
   const no = refusal(before, action);
   if (no) throw new Error(no);
+  if (action.kind === "mate") {
+    const view = lend(before);
+    const { state, events } = act(view, action.does, rng);
+    return { state: giveBack(state), events: toldOf(events, view.lent!.id) };
+  }
   const turn = new Turn(before, rng);
   const { state, you } = turn;
   // Getting up and doing something ends whatever waiting they were doing.
@@ -619,6 +731,13 @@ export function act(
       turn.spend(actions);
       if (path.length > 1 && !turn.walk(you, path)) break;
       state.outcome = "left";
+      if (goalOn(state)?.kind === "out") {
+        const ward = state.goal!.guard && state.fighters[state.goal!.guard]!;
+        if (ward && !ward.down) turn.walkOut(ward);
+        state.goal = { ...state.goal!, now: "met" };
+        state.outcome = "won";
+        turn.say({ type: "goal", now: "met" });
+      }
       turn.say({ type: "leave", id: you.id });
       break;
     }
@@ -667,6 +786,14 @@ export function act(
       turn.spend(1);
       talkDown(turn, state.fighters[action.targetId]!, luck);
       break;
+    case "work":
+      turn.spend(1);
+      doWork(turn);
+      break;
+    case "help":
+      turn.spend(1);
+      doHelp(turn, action.targetId);
+      break;
     case "watch":
       you.watching = Math.min(state.actions, you.loaded[you.gun]!);
       state.actions = 0;
@@ -711,6 +838,7 @@ export function act(
   fallout(turn);
   if (action.kind !== "end" && action.kind !== "swap") turn.spy();
   turn.glimpse();
+  reckon(turn);
   if (state.outcome) turn.say({ type: "over", won: state.outcome !== "lost" });
   return { state, events: turn.events };
 }
