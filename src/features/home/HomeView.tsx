@@ -28,6 +28,7 @@ import { press } from "./homeWords";
 import { HomeCard } from "./HomeCard";
 import { HomeCatalog, type Shelf } from "./HomeCatalog";
 import { HomeReady, HumanityLine, type HomeDoes } from "./HomeReady";
+import { PetCard, PetRow } from "./PetCard";
 import { HomeSound } from "./sound/homeSound";
 import type { HomeStage, Seen } from "./stage/stage";
 import "./home.css";
@@ -201,6 +202,7 @@ function Over({
         {seen.hint?.words}
       </p>
       {seen.picked !== null && !clear && <HomeCard key={seen.picked} stage={stage} seen={seen} />}
+      {seen.pet && !decorating && !clear && <PetCard key={seen.pet} stage={stage} seen={seen} />}
       <p className="sr-only" role="status">
         {seen.said?.words ?? seen.bubble}
       </p>
@@ -211,7 +213,7 @@ function Over({
       )}
 
       <div className="hm-top" ref={top}>
-        <Purse seen={seen} onShop={shop} humanity={good?.humanity ?? null}>
+        <Purse seen={seen} onShop={shop} humanity={good?.humanity ?? null} stage={stage}>
           {beside(stage)}
         </Purse>
         <div className="hm-tools">
@@ -424,8 +426,10 @@ function Purse({
   seen,
   onShop,
   humanity,
+  stage,
   children,
 }: {
+  stage: HomeStage;
   seen: Seen;
   humanity: Humanity | null;
   onShop: (shelf: Shelf) => void;
@@ -484,6 +488,7 @@ function Purse({
           </p>
         )}
         {humanity && <HumanityLine of={humanity} />}
+        <PetRow stage={stage} seen={seen} />
       </div>
     </section>
   );

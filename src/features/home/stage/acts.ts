@@ -68,6 +68,23 @@ export const IDLE = (t: number): Stand => {
   return { ...pose, head: [wave(t, 0.071) * 34 + wave(t, 0.031, 0.3) * 18, 1 + wave(t, 0.05) * 4] };
 };
 
+/** Down on one knee, to something on the floor. */
+const low = (t: number): Stand => ({
+  hip: [0, -0.06, 0.42],
+  lean: 22,
+  yaw: -4,
+  head: [wave(t, 0.09) * 8, -14],
+  right: [0.08, 0.45, 0.4],
+  left: [-0.17, 0.26, 0.5],
+  rightElbow: [0.8, -0.4, -0.5],
+  leftElbow: [-0.9, -0.3, -0.2],
+  rightFoot: [0.13, -0.3, 0.1],
+  leftFoot: [-0.14, 0.2, 0.08],
+  rightKnee: [0.25, 1, -0.2],
+  leftKnee: [-0.3, 1, 0.4],
+  rightToe: [0.15, 1, -0.5],
+  leftToe: [-0.2, 1, 0],
+});
 /** On something `z` high: low things put their knees up, high ones leave their feet off the floor. */
 const seated = (t: number, z: number): Stand => {
   const way = turns(t, 9, 3);
@@ -345,6 +362,37 @@ export const ACTS: Record<Use, Act> = {
     },
     beat: { what: "stir", every: 3 },
     ends: 9,
+  },
+  fill: {
+    pose: (t) => ({ ...low(t), right: [0.08, 0.42, 0.34 + wave(t, 0.5) * 0.04] }),
+    prop: "can",
+    beat: { what: "pour", every: 0.9 },
+    ends: 3.4,
+  },
+  tease: {
+    pose: (t) => ({ ...low(t), right: [0.1, 0.44, 0.3], head: [wave(t, 0.23) * 24, -12] }),
+    beat: { what: "button", every: 4 },
+    ends: 15,
+  },
+  // Down to it if it is on the floor, and leaning over if it is on the couch.
+  fuss: {
+    pose: (t, z) => {
+      const hand: readonly [number, number, number] = [
+        0.05 + wave(t, 0.9) * 0.07,
+        0.45 + wave(t, 0.9, 0.2) * 0.05,
+        z + 0.36 + wave(t, 1.8) * 0.012,
+      ];
+      if (z < 0.3) return { ...low(t), right: hand };
+      return {
+        ...STANDING,
+        lean: 26 - z * 14,
+        head: [0, -24],
+        right: hand,
+        rightElbow: [0.7, -0.5, -0.8],
+        left: [-0.24, 0.2, 0.82],
+      };
+    },
+    ends: 4.2,
   },
   sit: { pose: seated },
   sleep: {

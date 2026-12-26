@@ -93,6 +93,11 @@ Skin skin(){
     s.color*=0.84+0.14*sin(k*6.2831853);
     float r=smoothstep(0.55,0.8,noise3(vAt*vec3(3.0,3.0,1.4))*0.7+noise3(vAt*22.0)*0.3);
     s.color=mix(s.color,vec3(0.35,0.16,0.08)*(0.6+0.7*noise3(vAt*44.0)),r*0.8);
+  } else if(vPattern==12){
+    // Hair, lying back along whatever it is on, and paler where it is seen edge on.
+    float hair=noise3(vAt*vec3(640.0,150.0,520.0)), tuft=noise3(vAt*vec3(150.0,60.0,130.0));
+    s.color*=0.76+0.3*hair+0.18*tuft; s.gloss*=0.5+0.6*hair;
+    float edge=1.0-abs(dot(n,uTo)); s.color=mix(s.color,s.color*1.3+0.03,edge*edge*edge);
   } else if(vPattern==11){
     // The floor and walls, as they have been done. The gloss is painted in with the color.
     vec4 t=texture(uPaint,vUv); s.color=t.rgb; s.gloss=(1.0-t.a)*2.0;

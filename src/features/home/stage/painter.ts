@@ -91,6 +91,16 @@ export type Live = {
   /** One of the things in the room, somewhere other than where it was put. */
   model: (look: Look, matrix: Float32Array, how?: How) => void;
   mesh: (key: string, make: () => Mesh, matrix: Float32Array, how?: How) => void;
+  /** Something that has moved since it was last drawn, and stays where it is till it is asked
+   * for again: a pet, whose corners are written over each frame. */
+  moving: (
+    key: string,
+    made: { mesh: Mesh; rest: ArrayBuffer },
+  ) => {
+    draw: (matrix: Float32Array, how?: How) => void;
+    /** All of it in one color, for a shadow. */
+    shade: (matrix: Float32Array, dark: number) => void;
+  };
   flat: (
     corners: readonly [V3, V3, V3, V3],
     kind: Flat,
@@ -1057,6 +1067,18 @@ export class Painter {
       model,
       thing: (look, at, how) => model(look, placed(at.x, at.y, at.z, at.turn, at.size), how),
       mesh: (key, make, model, how) => show(this.keep(key, make), model, how),
+      moving: (key, { mesh, rest }) => {
+        let drawn = this.drawn.get(key);
+        if (drawn) G.rewrite(gl, drawn, mesh);
+        else this.drawn.set(key, (drawn = G.upload(gl, mesh, rest)));
+        return {
+          draw: (put, how) => show(drawn, put, how),
+          shade: (put, dark) => {
+            this.flats.use({ uView: matrix, uModel: put, uKind: 0, uInk: [0, 0, 0, dark] });
+            G.draw(gl, drawn);
+          },
+        };
+      },
       flat: (corners, kind, ink) => flat(corners, { ink: 0, screen: 2, shade: 3 }[kind], ink),
       finish: (corners, what, text, uv) => {
         const key = `${what}/${text}`;

@@ -1,0 +1,61 @@
+{
+  "houseRule": true,
+  "note": "Who else lives there (`engine/homeRoom/pets.ts`). A stray cat turns up at the door from day `stray.from` of a campaign, and comes back `stray.again` days after being sent away. The robot dog is whatever stands on its dock, which one shop in the city sells. Neither can be hurt, lost, sold or starved, and nothing here ever goes down: being away more than `away` days makes one of them sulk, until it has been made a fuss of `sulk` times, and that is all. `fond` is what each thing done with it is worth, once a day each: `home` for being there, `fuss`, `play` and `fed`. `thing` is for each new thing in the home that is its own, once ever, and `loved` for one of the sort it likes best. `stages` is how fond makes it which. From stage `follows` it comes along, from `bed` it sleeps on the bed, from `lap` it gets on a lap and is at the door, and a night with it there gives back `night` more Humanity, never past what the home can. From stage `finds` it now and then brings something home: no sooner than `findEvery` days after the last. `loves` is the sort of place each cat likes best, and what is worth how much to anything looking for somewhere to sleep.",
+  "stray": { "from": 2, "again": 4 },
+  "away": 3,
+  "sulk": 3,
+  "fond": { "home": 1, "fuss": 2, "play": 1, "fed": 1, "thing": 2, "loved": 4 },
+  "stages": [
+    [0, "Not sure about you"],
+    [4, "Settling in"],
+    [10, "At home"],
+    [20, "Fond of you"],
+    [36, "All yours"]
+  ],
+  "follows": 1,
+  "bed": 2,
+  "lap": 3,
+  "finds": 3,
+  "findEvery": 4,
+  "night": 1,
+  "loves": {
+    "high": "anywhere high up",
+    "snug": "a box to sit in",
+    "soft": "something soft",
+    "warm": "somewhere warm"
+  },
+  "napWorth": { "own": 3, "loved": 6, "bed": 3, "seat": 2.5, "top": 1.5, "rug": 1 },
+  "names": {
+    "cat": [
+      "Static",
+      "Noodle",
+      "Bodega",
+      "Glitch",
+      "Biscuit",
+      "Kibble",
+      "Soba",
+      "Rust",
+      "Flatline",
+      "Miso",
+      "Ration",
+      "Captain"
+    ],
+    "dog": ["Bolt", "Rivet", "Sprocket", "Diesel", "Axle", "Gasket", "Lugnut", "Chassis"]
+  },
+  "nameMost": 16,
+  "coats": [
+    { "id": "tabby", "words": "gray tabby, one chrome ear" },
+    { "id": "ink", "words": "black, thin lines of light under the fur" },
+    { "id": "ginger", "words": "ginger, a chrome front paw" },
+    { "id": "tuxedo", "words": "black and white, one camera eye" },
+    { "id": "calico", "words": "calico, a steel tail with a light at the end" },
+    { "id": "bare", "words": "no fur at all, ports down its back" }
+  ],
+  "paints": [
+    { "id": "red", "words": "red hot-rod paint" },
+    { "id": "teal", "words": "teal paint" },
+    { "id": "yellow", "words": "taxi-yellow paint" },
+    { "id": "black", "words": "matte black paint" }
+  ],
+  "collars": ["#ff3d7f", "#35e0ff", "#ffb02e", "#5dff9b", "#8a5cff", "#ff4a3a"]
+}
