@@ -19,8 +19,10 @@ import {
 import { CHARACTERS, type CharacterId } from "@/engine/skirmish";
 import { keep, remembered } from "@/features/skirmish/SkirmishFight";
 import { CAST, faceOf } from "@/features/skirmish/skirmishCast";
+import { KitButton } from "../likeness/KitButton";
 import { AppearanceButton } from "../likeness/AppearanceButton";
-import { exampleFor } from "../likeness/examples";
+import { equippedLook } from "../likeness/equipment";
+import { reviewDweller } from "../likeness/examples";
 import { playerAppearance } from "../play/people/appearance";
 import { readyDoes, slept } from "./homeWords";
 import { HomeView } from "./HomeView";
@@ -81,11 +83,9 @@ function wire(stage: HomeStage) {
 
 export function HomeScreen() {
   const [model, setModel] = useState(() =>
-    exampleFor(
-      typeof window === "undefined"
-        ? null
-        : new URLSearchParams(window.location.search).get("model"),
-    ),
+    typeof window === "undefined"
+      ? undefined
+      : reviewDweller(new URLSearchParams(window.location.search)),
   );
   const [moves, setMoves] = useState(0);
   const [ready, setReady] = useState<Ready | null>(null);
@@ -155,13 +155,15 @@ export function HomeScreen() {
               action="Try at home"
               onSave={async ({ traits, description }) => {
                 const look = { ...model.look, likeness: traits };
-                const appearance = playerAppearance(model.name, look);
+                const appearance = equippedLook(playerAppearance(model.name, look), model.rows);
                 await stage.be({ look: appearance, manner: "runner" });
                 setModel({ ...model, look, traits, description, appearance });
               }}
             />
           )}
+          {model && <KitButton name={model.name} look={model.appearance} />}
           <Who
+            onChoose={() => setModel(undefined)}
             stage={stage}
             onMove={(id) => {
               next.current = id;
@@ -188,7 +190,15 @@ export function HomeScreen() {
   );
 }
 
-function Who({ stage, onMove }: { stage: HomeStage; onMove: (plan: string) => void }) {
+function Who({
+  stage,
+  onMove,
+  onChoose,
+}: {
+  onChoose: () => void;
+  stage: HomeStage;
+  onMove: (plan: string) => void;
+}) {
   const [open, setOpen] = useState(false);
   const [who, setWho] = useState(somebody);
   const box = useRef<HTMLDivElement>(null);
@@ -231,6 +241,7 @@ function Who({ stage, onMove }: { stage: HomeStage; onMove: (plan: string) => vo
                 checked={id === who}
                 onChange={() => {
                   keep("skirmish-who", id);
+                  onChoose();
                   setWho(id);
                   void stage.be(CAST[id]);
                 }}

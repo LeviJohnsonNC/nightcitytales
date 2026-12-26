@@ -8,7 +8,7 @@ const bump = (x: number, width: number) => Math.exp(-((x / width) ** 2));
 const clamp = (x: number) => Math.max(0, Math.min(x, 1));
 /** The brow, nose bridge, eyes, cheekbones, lips and marks all use the
  * same skin surface. A change to the jaw cannot leave a floating scar. */
-export function sculptHead(f: Likeness) {
+export function sculptHead(f: Likeness, covered = false) {
   const b = new Sculpt();
   const [cheek, jaw, length] = {
     angular: [0, -7, 2],
@@ -410,6 +410,6 @@ export function sculptHead(f: Likeness) {
         [3, 5, 5, 0.8],
         4,
       );
-  hairOn(b, f);
+  hairOn(b, f, covered);
   return b.finish();
 }

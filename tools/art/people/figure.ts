@@ -1901,7 +1901,7 @@ function carried(pose: Pose): Frame {
   return { o: add(now.o, turn(from)), x: turn([1, 0, 0]), y: turn([0, 1, 0]), z: turn([0, 0, 1]) };
 }
 /** What is in the right hand, with the hand round it. */
-export function weapon(kind: HeldKind, pose: Pose): Group[] {
+export function weapon(kind: HeldKind | "scabbard" | "knifesheath", pose: Pose): Group[] {
   const g = grip(pose);
   const b = (c: V, h: V, m: number, r = 0.005) => box(g, c, h, r, m);
   const tube = (y0: number, y1: number, z: number, r: number, m: number) =>
@@ -2227,6 +2227,21 @@ export function weapon(kind: HeldKind, pose: Pose): Group[] {
           b([-0.07, 0.165, 0.12], [0.012, 0.005, 0.014], M.glow),
         ]),
       ];
+    case "scabbard":
+    case "knifesheath": {
+      const long = kind === "scabbard";
+      const end = long ? 0.81 : 0.34;
+      return [
+        group(0, [
+          tube(long ? -0.15 : -0.06, 0.07, 0, 0.019, M.leather),
+          b([0, 0.064, 0], [0.033, 0.014, long ? 0.051 : 0.037], M.metal),
+          b([0, (0.08 + end) / 2, 0], [0.022, (end - 0.08) / 2, 0.034], M.dark),
+          b([0, end, 0], [0.023, 0.024, 0.035], M.metal),
+          ...[0.116, 0.15].map((y) => b([0, y, 0], [0.025, 0.009, 0.037], M.trim)),
+          b([0, (end + 0.2) / 2, 0.034], [0.006, (end - 0.22) / 2, 0.002], M.glow),
+        ]),
+      ];
+    }
     case "knife":
       return [
         group(0, [

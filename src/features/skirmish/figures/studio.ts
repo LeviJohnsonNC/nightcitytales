@@ -3,7 +3,11 @@
  * Its own small picture, kept off the page: each person in a patch of it, just big enough.
  * The board takes the patches and stands them on the floor, so the sorting, the fading and
  * the room are still the board's. */
+import { remainingBodySp } from "@/engine/skirmish/enlist";
 import type { Likeness } from "@/engine/likeness";
+import { armorMesh } from "../../likeness/armor";
+import { mountFrame } from "../../likeness/mounts";
+import type { Equipment, Mount } from "../../likeness/equipment";
 import { sculptHead } from "@/features/likeness/head";
 import { HairMotion } from "@/features/likeness/dress";
 import { BONES, REST, bonesOf, type Bone, type Bones } from "@/features/play/people/bones";
@@ -17,7 +21,16 @@ import type { Colors } from "@/features/play/people/peoplePaint";
 import type { StagePatch } from "@/features/play/courtyard/boardStage";
 
 export type Rgb = readonly [number, number, number];
-export type Dressed = { part: FigurePart; colors: Colors; likeness?: Likeness | undefined };
+export type Dressed = {
+  part: FigurePart;
+  colors: Colors;
+  likeness?: Likeness | undefined;
+  covered?: boolean;
+  armor?: Equipment;
+  struck?: number;
+  mount?: Mount;
+  carrier?: Equipment;
+};
 /** Somebody to draw: what they have on, where their bones are and what light is on them. */
 export type Sitter = {
   id: string;
@@ -130,7 +143,8 @@ export class Studio {
   private readonly at = new Map<string, WebGLUniformLocation | null>();
   private readonly parts = new Map<FigurePart, Loaded>();
   private readonly colors = new WeakMap<Colors, Float32Array>();
-  private custom?: { face: Likeness; mesh: Loaded } | undefined;
+  private custom?: { face: Likeness; covered: boolean; mesh: Loaded } | undefined;
+  private armor?: { kit: Equipment; mesh: Loaded } | undefined;
   private readonly motion = new HairMotion();
   private readonly bones = new Float32Array(BONES.length * 12);
   private readonly sticks = new Float32Array(SHADES * 8);
@@ -169,6 +183,7 @@ export class Studio {
       if (this.closed) return;
       this.begin();
       this.custom = undefined;
+      this.armor = undefined;
       for (const [part, { data }] of this.parts) this.parts.set(part, this.upload(data));
     });
   }
@@ -270,13 +285,23 @@ export class Studio {
   }
 
   /** One player per stage. Reuse the sculpt through every turn and shadow pass. */
-  private sculpt(face: Likeness) {
-    if (this.custom?.face !== face) {
+  private fitted(kit: Equipment) {
+    if (this.armor?.kit !== kit) {
+      if (this.armor) {
+        this.gl.deleteVertexArray(this.armor.mesh.vao);
+        for (const buffer of this.armor.mesh.buffers) this.gl.deleteBuffer(buffer);
+      }
+      this.armor = { kit, mesh: this.upload(armorMesh(kit)) };
+    }
+    return this.armor.mesh;
+  }
+  private sculpt(face: Likeness, covered: boolean) {
+    if (this.custom?.face !== face || this.custom.covered !== covered) {
       if (this.custom) {
         this.gl.deleteVertexArray(this.custom.mesh.vao);
         for (const buffer of this.custom.mesh.buffers) this.gl.deleteBuffer(buffer);
       }
-      this.custom = { face, mesh: this.upload(sculptHead(face)) };
+      this.custom = { face, covered, mesh: this.upload(sculptHead(face, covered)) };
     }
     return this.custom.mesh;
   }
@@ -318,6 +343,12 @@ export class Studio {
       for (const name of BONES)
         if (name !== "grip" || sitter.parts.length > 2) see(b[name].o, 0.17);
       see(spotOn(b.head, [0, 0, 0.12]), 0.2);
+      for (const { mount, carrier, part } of sitter.parts)
+        if (mount && carrier) {
+          const frame = mountFrame(b, mount, carrier);
+          see(spotOn(frame, [0, this.tip(part), 0]), 0.14);
+          see(spotOn(frame, [0, -0.36, 0]), 0.16);
+        }
       if (sitter.parts.some(({ part }) => part === "held-claws"))
         for (const hand of [b.handR, b.handL]) see(spotOn(hand, [0, 0.62, 0]), 0.05);
       for (const hem of ["hemFR", "hemFL", "hemBL", "hemBR"] as const)
@@ -459,8 +490,7 @@ export class Studio {
       BONES.map((name) => [name, placed(sitter.bones[name])]),
     ) as Bones;
     const rest = undo(sitter.rest);
-    BONES.forEach((name, b) => {
-      const { o, x, y, z } = where[name];
+    const transform = (b: number, { o, x, y, z }: Frame) => {
       const back = rest[b]!;
       for (let r = 0; r < 3; r++)
         for (let col = 0; col < 4; col++)
@@ -469,7 +499,8 @@ export class Studio {
             y[r as 0] * back[1]![col]! +
             z[r as 0] * back[2]![col]! +
             (col === 3 ? o[r as 0] : 0);
-    });
+    };
+    BONES.forEach((name, b) => transform(b, where[name]));
     gl.uniform4fv(this.where("uBones"), this.bones);
     const lost = (name: Bone) =>
       !!sitter.room || sitter.gone?.has(name) || (sitter.only && !sitter.only.includes(name));
@@ -510,9 +541,29 @@ export class Studio {
     sitter.wounds?.slice(-WOUNDS).forEach((w, i) => wounds.set(w, i * 4));
     gl.uniform4fv(this.where("uWound"), wounds);
     gl.uniform1f(this.where("uFade"), fade);
-    for (const { part, colors, likeness } of sitter.parts) {
+    let moved = false;
+    for (const {
+      part,
+      colors,
+      likeness,
+      covered,
+      armor,
+      struck = 0,
+      mount,
+      carrier,
+    } of sitter.parts) {
+      if ((mount && carrier) || moved) {
+        const grip = mount && carrier ? mountFrame(where, mount, carrier) : where.grip;
+        transform(BONES.indexOf("grip"), grip);
+        gl.uniform4fv(this.where("uBones"), this.bones);
+        moved = !!mount;
+      }
       const head = !!likeness && part.startsWith("head-");
-      const mesh = head ? this.sculpt(likeness) : this.parts.get(part);
+      const mesh = armor
+        ? this.fitted(armor)
+        : head
+          ? this.sculpt(likeness, !!covered)
+          : this.parts.get(part);
       if (!mesh) continue;
       let table = this.colors.get(colors);
       if (!table) this.colors.set(colors, (table = colorsOf(colors)));
@@ -521,12 +572,20 @@ export class Studio {
         : 0;
       gl.uniform4f(
         this.where("uFit"),
-        likeness ? (head ? 2 : 1) : 0,
+        armor ? 3 : likeness ? (head ? 2 : 1) : 0,
         fit,
-        likeness?.ink === "sleeves" ? 1 : 0,
-        head
-          ? this.motion.bend(performance.now(), Math.atan2(where.head.y[1], where.head.y[0]))
-          : 0,
+        armor
+          ? armor.body
+            ? 1 - remainingBodySp(armor.body.sp, struck) / armor.body.max
+            : 0
+          : likeness?.ink === "sleeves"
+            ? 1
+            : 0,
+        armor?.head
+          ? 1 - armor.head.sp / armor.head.max
+          : head
+            ? this.motion.bend(performance.now(), Math.atan2(where.head.y[1], where.head.y[0]))
+            : 0,
       );
       gl.uniform1i(this.where("uPlated"), PLATED.has(part) ? 1 : 0);
       gl.uniform3fv(this.where("uColor"), table);
@@ -541,7 +600,7 @@ export class Studio {
     gl.bindVertexArray(null);
   }
   private longest(parts: readonly Dressed[]) {
-    const held = parts.find(({ part }) => part.startsWith("held-"));
+    const held = parts.find(({ part, mount }) => !mount && part.startsWith("held-"));
     return held ? Math.max(0.78, this.tip(held.part) + 0.04) : 0.78;
   }
   /** How far along what is in their hand its end is. */

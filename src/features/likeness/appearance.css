@@ -282,3 +282,66 @@
     clip-path: inset(50%);
   }
 }
+.pc-kit {
+  max-height: min(62dvh, 36rem);
+  min-height: min(55dvh, 30rem);
+  padding: 0 0.5rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.pc-kit dt {
+  font: 600 0.78rem/1.5 var(--font-mono, monospace);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--ice);
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--hairline);
+  margin: 0.8rem 0 0.3rem;
+}
+.pc-kit > div:first-child dt {
+  border: 0;
+  margin-top: 0;
+}
+.pc-kit dd {
+  font-size: 0.96rem;
+  line-height: 1.6;
+  color: #eaf1fb;
+}
+.pc-kit dd span {
+  float: right;
+  color: #bfcbd5;
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+}
+.pc-kit meter {
+  display: block;
+  width: 100%;
+  height: 0.86rem;
+  margin-top: 0.3rem;
+}
+.pc-kit meter::-webkit-meter-bar {
+  background: #22313e;
+  border: none;
+}
+.pc-kit meter::-webkit-meter-optimum-value {
+  background: var(--ice);
+}
+.pc-kit meter::-webkit-meter-suboptimum-value {
+  background: #ffbe71;
+}
+.pc-kit meter::-webkit-meter-even-less-good-value {
+  background: #fb5774;
+}
+@media (max-width: 700px) {
+  .pc-kit {
+    min-height: 0;
+    max-height: calc(100dvh - 5.7rem - clamp(12rem, 38dvh, 24rem));
+  }
+  .pc-kit dd {
+    font-size: 0.86rem;
+  }
+  .pc-loadout .pc-camera button {
+    padding-inline: 0.45rem;
+    font-size: 0.78rem;
+  }
+}

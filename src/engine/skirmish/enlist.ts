@@ -45,6 +45,10 @@ const skilled = (total: number, off = 0) =>
   );
 const mean = ({ damage }: { damage: readonly [number, number] }) => (damage[0] + damage[1]) / 2;
 
+/** Each strike charged to the body is applied once to the starting SP.
+ * Playback, settlement and the owner's armor should all show the same wear. */
+export const remainingBodySp = (start: number, struck: number) => Math.max(0, start - struck);
+
 const PLATES = K.armor as [sp: number, off: number][];
 /** What so much SP takes off a hit here, with whatever is under it as well. */
 export const plated = (sp: number, under = 0): number => {

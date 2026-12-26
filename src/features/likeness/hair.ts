@@ -4,10 +4,37 @@ import { Sculpt, tau } from "./sculpt";
 
 /** Locks start under a fitted scalp. Separate ridges take the rim light.
  * Colour and streaks stay attached to the same locks around a full turn. */
-export function hairOn(b: Sculpt, f: Likeness) {
+export function hairOn(b: Sculpt, f: Likeness, covered = false) {
   const style = f.hair;
   const span = { shorter: 0.72, standard: 1, longer: 1.28 }[f.length];
   if (style === "bald") return;
+  // Hair is tucked under head armor. Longer ends emerge at the nape.
+  if (covered) {
+    const braided = style === "braids";
+    if (!braided && !["ponytail", "long", "bob"].includes(style)) return;
+    const n = style === "ponytail" ? 5 : braided ? 11 : 18;
+    for (let i = 0; i < n; i++) {
+      const a = (i / (n - 1) - 0.5) * (style === "ponytail" ? 0.55 : 2.88);
+      const x = Math.sin(a),
+        y = Math.cos(a);
+      const length = (style === "bob" ? 110 : style === "ponytail" ? 197 : 242) * span;
+      const end: V = [x * 139, -y * 114 - 44, -length + Math.cos(i * 4) * 9];
+      b.strand(
+        f.accent && i % 4 === 1 ? "trim" : "hair",
+        [
+          [x * 77, -y * 83, 3],
+          [x * 90, -y * 99, -46],
+          [x * 112, -y * 102 - 22, -length * 0.67],
+          end,
+        ],
+        [9, 15, braided ? 12 : 17, braided ? 9 : 1],
+        1,
+        8,
+      );
+      if (braided) b.bead("metal", end, [10, 11, 6]);
+    }
+    return;
+  }
   const tint = (i: number) => (f.accent && i % 5 === 1 ? "trim" : "hair");
   const low = ["fade", "buzz", "mohawk", "undercut"].includes(style);
   const scalp = (a: number, t: number, lift: number): V => {

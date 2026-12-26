@@ -48,9 +48,10 @@ floor. The first-time opening test and timing on an accelerated desktop and a
 physical phone are still open.
 
 [Player appearance, milestones 1 and 2](docs/character-likeness.md) gives each saved character
-one editable 3D face and build for home and combat. Compare Ember, Rook and Echo, then try a
-saved character through both scenes. The next character milestone is matching equipped gear
-and armor to the live loadout.
+one editable 3D face and build for home and combat. Tested and accepted by the owner.
+[Milestone 3](docs/player-equipment.md) dresses that same character from campaign inventory
+and shows armor wear and weapon swaps. Awaiting player review at home and in combat.
+Visible installed cyberware is a separate step.
 
 Wanted after the first cut: typed ideas the fight reacts to.
 

@@ -3,7 +3,8 @@
  * What is done to it is saved as it is done (`homeKeeper.ts`). The night is a real one, the
  * light outside is the clock's, and the story's text box is still there: a room is somewhere to
  * be, not a pause in the game. */
-import { useEffect, useRef, useState } from "react";
+import { KitButton } from "../likeness/KitButton";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { House } from "lucide-react";
 import { districtOfPlace, formatLifeClock, formatTimeOfDay } from "@/engine";
@@ -40,6 +41,10 @@ export function AtHome({
   const bundle = life.bundle!;
   const id = bundle.campaign.id;
   const { clock, vitals } = bundle;
+  const dweller = useMemo(
+    () => dwellerOf(bundle.character, bundle.inventory),
+    [bundle.character, bundle.inventory],
+  );
   const [stage, setStage] = useState<HomeStage | null>(null);
   const [safe, setSafe] = useState(true);
   const [bench, setBench] = useState(false);
@@ -55,6 +60,14 @@ export function AtHome({
   const now = useRef(life);
   useEffect(() => void (now.current = life));
 
+  // Repairs and purchases can change what is worn without leaving the room.
+  const equipped = JSON.stringify(dweller.look.kit);
+  const lastKit = useRef(equipped);
+  useEffect(() => {
+    if (!stage || lastKit.current === equipped) return;
+    lastKit.current = equipped;
+    void stage.be(dweller, true);
+  }, [stage, equipped, dweller]);
   useEffect(() => stage?.hour(lightAt(clock.minute)), [stage, clock.minute]);
   useEffect(() => stage?.lock(life.busy || life.held), [stage, life.busy, life.held]);
   useEffect(
@@ -142,7 +155,7 @@ export function AtHome({
         new HomeStage(
           canvas,
           found.room,
-          dwellerOf(bundle.character),
+          dweller,
           lightAt(clock.minute),
           still,
           viewOver(districtOfPlace(homeOf(bundle).at)?.key),
@@ -155,20 +168,23 @@ export function AtHome({
         </p>
       )}
       tools={() => (
-        <HomeSheet
-          life={life}
-          trigger={
-            <button
-              type="button"
-              className="hm-icon"
-              aria-label="Moving house, and what you eat"
-              title="Moving house, and what you eat"
-              onClick={() => void keeper.current?.done()}
-            >
-              <House aria-hidden />
-            </button>
-          }
-        />
+        <>
+          <KitButton name={bundle.character.character.name} look={dweller.look} />
+          <HomeSheet
+            life={life}
+            trigger={
+              <button
+                type="button"
+                className="hm-icon"
+                aria-label="Moving house, and what you eat"
+                title="Moving house, and what you eat"
+                onClick={() => void keeper.current?.done()}
+              >
+                <House aria-hidden />
+              </button>
+            }
+          />
+        </>
       )}
       does={(_, seen) => ({
         choices: couldGetReady(seen.home, bundle),

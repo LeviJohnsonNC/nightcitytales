@@ -1,4 +1,7 @@
 /** Unsaved examples shared by /test-home and named /test-fight fixtures. */
+import { ARMOR } from "@/engine/catalog";
+import type { CampaignInventoryItem as Row } from "@/lib/backend";
+import { equippedLook } from "./equipment";
 import { BASE_FACE, type Likeness } from "@/engine/likeness";
 import { described } from "./describe";
 import { playerAppearance } from "../play/people/appearance";
@@ -37,4 +40,47 @@ export function exampleFor(key: string | null) {
     traits,
     appearance: playerAppearance(name, look),
   };
+}
+
+/** Unsaved, named armor slots for both review routes. Never guess armor type from SP. */
+export function sampleArmor(params: URLSearchParams) {
+  return (["body", "head"] as const).flatMap((slot) => {
+    const armor = ARMOR.find((a) => a.id === params.get(slot) && a.locations.includes(slot));
+    if (!armor || !armor.sp) return [];
+    const current = Number(params.get(slot === "body" ? "sp" : "headSp") ?? armor.sp);
+    return [
+      {
+        id: slot,
+        campaign_id: "review",
+        item_id: armor.id,
+        slot,
+        kind: "armor",
+        quantity: 1,
+        equipped: true,
+        condition: "ok",
+        current_sp: Number.isFinite(current) ? Math.max(0, Math.min(current, armor.sp)) : armor.sp,
+      } as Row,
+    ];
+  });
+}
+export function reviewDweller(p: URLSearchParams) {
+  const example = exampleFor(p.get("model"));
+  if (!example) return;
+  const rows = sampleArmor(p);
+  for (const [key, slot, defaults] of [
+    ["guns", "weapon", "assault_rifle,heavy_pistol"],
+    ["carry", "gear", ""],
+  ] as const) {
+    for (const id of (p.get(key) ?? defaults).split(",").filter(Boolean)) {
+      rows.push({
+        id: key + rows.length,
+        slot,
+        item_id: id,
+        quantity: 1,
+        condition: "ok",
+        equipped: true,
+      } as Row);
+    }
+  }
+  return { ...example, rows, appearance: equippedLook(example.appearance, rows) };
 }

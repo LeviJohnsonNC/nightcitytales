@@ -9,7 +9,8 @@ import { tileOf } from "@/engine/grid";
 import { sceneReviewEncounter } from "@/features/dev/sceneReviewModel";
 import { FIGURE_PARTS } from "@/features/play/people/figureParts";
 import type { FullCharacter } from "@/lib/backend";
-import { exampleFor } from "@/features/likeness/examples";
+import { dwellerOf } from "@/features/home/dweller";
+import { exampleFor, reviewDweller } from "@/features/likeness/examples";
 import { lifeCast, refreshedCast } from "../lifeCast";
 import { figureOf, wardrobeOf } from "../skirmishCast";
 
@@ -128,6 +129,33 @@ describe("the people of a real fight", () => {
     expect(cast(state.fighters["you"]!, state.who).look.likeness).toEqual(traits);
     expect(JSON.stringify(live)).toBe(before);
     expect(refreshedCast(live, { ...character, lifepath: null })).toBe(live.data);
+  });
+  it("carries the same mixed kit from the apartment into a resumed fight", () => {
+    const { live, state } = fightOf(4);
+    const actor = Object.values(live.state.combatants).find((c) => c.isPlayer)!;
+    const { rows, traits } = reviewDweller(
+      new URLSearchParams(
+        "model=ember&body=heavy_armorjack&head=light_armorjack&sp=5&guns=assault_rifle,heavy_pistol&carry=medtech_bag",
+      ),
+    )!;
+    const file = {
+      character: { name: actor.name, role: "solo" },
+      lifepath: { general: { likeness: { traits } } },
+    } as unknown as FullCharacter;
+    actor.spHead = 11;
+    actor.spBody = 3;
+    live.data[actor.id]!.armor = { bodyInventoryId: "body", headInventoryId: "head" };
+    const before = JSON.stringify(live);
+    const atHome = dwellerOf(file, rows).look;
+    const cast = lifeCast(
+      { ...live, data: refreshedCast(live, file) },
+      { rows, startSp: 5, gunRows: rows.filter((r) => r.slot === "weapon").map((r) => r.id) },
+    );
+    const inFight = cast(state.fighters["you"]!, state.who).look;
+    expect(inFight.likeness).toEqual(atHome.likeness);
+    expect(inFight.kit).toEqual({ ...atHome.kit, ablates: true });
+    expect(inFight.kit?.body?.sp).toBe(5);
+    expect(JSON.stringify(live)).toBe(before);
   });
   it("are all drawn as who they are, in things there are figures of", () => {
     for (let i = 0; i < LOOK_IDS.length; i++) {

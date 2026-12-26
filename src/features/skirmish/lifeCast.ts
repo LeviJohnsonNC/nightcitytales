@@ -2,7 +2,8 @@
  * drawn people of that same fight would have had (`play/people/appearance.ts`). */
 import { mannerOf, type Fighter, type FoeRole } from "@/engine/skirmish";
 import { playerFigure } from "@/features/play/encounterModel";
-import type { FullCharacter } from "@/lib/backend";
+import { equippedLook, type InFight } from "../likeness/equipment";
+import type { CampaignInventoryItem, FullCharacter } from "@/lib/backend";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import { appearances, type Appearance } from "@/features/play/people/appearance";
 import type { Manner } from "./figures/moves";
@@ -56,8 +57,24 @@ export function refreshedCast(live: LiveEncounter, character: FullCharacter) {
 /** The looks are worked out once: nobody changes clothes halfway through. */
 export function lifeCast(
   live: Pick<LiveEncounter, "id" | "state" | "data" | "sceneContext">,
+  equipment?: {
+    rows: CampaignInventoryItem[];
+    startSp: number;
+    gunRows: string[];
+  },
 ): Casting {
   const looks = appearances(live);
+  const player = Object.values(live.state.combatants).find((c) => c.isPlayer);
+  if (equipment && player) {
+    const look = looks.get(player.id);
+    const from: InFight = {
+      armor: live.data[player.id]?.armor,
+      body: equipment.startSp,
+      head: player.spHead,
+      gunRows: equipment.gunRows,
+    };
+    if (look) looks.set(player.id, equippedLook(look, equipment.rows, from));
+  }
   return (f, who) => {
     const actor = Object.values(live.state.combatants).find((c) =>
       f.id === "you" ? c.isPlayer : c.id === f.id,

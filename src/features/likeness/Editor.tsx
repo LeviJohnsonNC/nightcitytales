@@ -1,10 +1,9 @@
-import { useEffect, useRef, useState } from "react";
-import { RotateCcw, RotateCw, Check, ScanFace } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Check, ScanFace } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TRAITS, MIN_HEIGHT, MAX_HEIGHT, type Likeness } from "@/engine/likeness";
-import { CharacterPortrait } from "../roster/CharacterPortrait";
+import Turntable from "./Turntable";
 import { playerAppearance } from "../play/people/appearance";
-import { Preview } from "./preview";
 import { SKIN, SWATCHES, described } from "./describe";
 import type { Model, Profile } from "./AppearanceButton";
 
@@ -28,107 +27,6 @@ const labels: Record<Field, string> = {
 };
 const paint = { skin: "Skin tone", color: "Hair color", accent: "Highlights", iris: "Eye color" };
 const sections = ["Look", "Face", "Hair", "Details"] as const;
-function Turntable({ model, traits }: { model: Model; traits: Likeness }) {
-  const surface = useRef<HTMLDivElement>(null);
-  const preview = useRef<Preview | null>(null);
-  const drag = useRef<number | null>(null);
-  const [angle, setAngle] = useState(14);
-  const [zoom, setZoom] = useState(true);
-  const [neon, setNeon] = useState(false);
-  const [status, setStatus] = useState("Loading figure…");
-  useEffect(() => {
-    // Strict Mode can immediately mount again. A disposed WebGL context
-    // belongs to its canvas forever, so never reuse that element.
-    const node = document.createElement("canvas");
-    node.width = 800;
-    node.height = 900;
-    node.setAttribute("aria-label", "Rotating 3D character preview");
-    let view: Preview;
-    try {
-      view = new Preview(node);
-    } catch {
-      setStatus("3D preview unavailable. You can still edit and save.");
-      return;
-    }
-    surface.current!.append(node);
-    const lost = () => setStatus("The 3D preview stopped. Reopen Appearance to retry.");
-    node.addEventListener("webglcontextlost", lost);
-    preview.current = view;
-    return () => {
-      preview.current = null;
-      node.removeEventListener("webglcontextlost", lost);
-      node.remove();
-      view.dispose();
-    };
-  }, []);
-  useEffect(() => {
-    const view = preview.current;
-    if (!view) return;
-    let active = true;
-    const look = playerAppearance(model.name, { ...model.look, likeness: traits });
-    void view.dress(look).then(
-      () => {
-        if (active) setStatus("");
-      },
-      () => {
-        if (active) setStatus("Could not load the figure. You can still edit and save.");
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [model.name, model.look, traits]);
-  useEffect(() => {
-    preview.current?.view(angle, zoom, neon);
-  }, [angle, zoom, neon]);
-  return (
-    <div className="pc-stage" data-neon={neon}>
-      <div
-        className="pc-surface"
-        ref={surface}
-        onPointerDown={(e) => {
-          drag.current = e.clientX;
-          e.currentTarget.setPointerCapture(e.pointerId);
-        }}
-        onPointerMove={(e) => {
-          if (drag.current !== null) {
-            const step = e.clientX - drag.current;
-            drag.current = e.clientX;
-            setAngle((a) => a - step * 0.8);
-          }
-        }}
-        onLostPointerCapture={() => {
-          drag.current = null;
-        }}
-      />
-      {status && <p role="status">{status}</p>}
-      {(model.portraitId || model.portraitPath) && (
-        <div className="pc-ref">
-          <CharacterPortrait
-            name={model.name}
-            handle={null}
-            portraitPath={model.portraitPath ?? null}
-            portraitId={model.portraitId ?? null}
-          />
-        </div>
-      )}
-      <div className="pc-camera">
-        <button type="button" aria-label="Rotate left" onClick={() => setAngle((a) => a - 30)}>
-          <RotateCcw />
-        </button>
-        <button type="button" onClick={() => setZoom(!zoom)}>
-          {zoom ? "Full body" : "Close-up"}
-        </button>
-        <button type="button" aria-pressed={neon} onClick={() => setNeon(!neon)}>
-          Neon
-        </button>
-        <button type="button" aria-label="Rotate right" onClick={() => setAngle((a) => a + 30)}>
-          <RotateCw />
-        </button>
-      </div>
-    </div>
-  );
-}
 export default function Editor({
   model,
   save,
@@ -145,6 +43,10 @@ export default function Editor({
   action: string;
 }) {
   const [traits, setTraits] = useState(model.traits);
+  const look = useMemo(
+    () => playerAppearance(model.name, { ...model.look, likeness: traits }),
+    [model.name, model.look, traits],
+  );
   const [description, setText] = useState(model.description);
   const [message, setMessage] = useState("");
   const [tab, setTab] = useState<(typeof sections)[number]>("Look");
@@ -206,7 +108,7 @@ export default function Editor({
   return (
     <>
       <div className="pc-work">
-        <Turntable model={model} traits={traits} />
+        <Turntable model={model} look={look} />
         <div className="pc-sidebar">
           <div className="pc-tabs">
             {sections.map((name) => (

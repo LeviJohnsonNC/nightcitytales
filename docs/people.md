@@ -63,7 +63,9 @@ list names a drawing that is not there.
 
 [The player's appearance](character-likeness.md) can be edited from the character sheet.
 The apartment and moving combat figures use the same fitted head and body. The older
-pose sheets select the closest available hair drawing and use the saved skin and hair colors.
+pose sheets select the closest available hair, headgear and outfit drawings and use the saved
+skin and hair colors. [Player equipment](player-equipment.md) describes how both scenes select
+armor, carry weapons and show damage.
 
 The [new fight](skirmish.md), which most of the game now uses, cuts moving figures from the same
 shapes instead of drawing poses: every outfit and head here has one, and `lifeCast.ts` dresses people
