@@ -4,7 +4,7 @@
  */
 import { Suspense, lazy, memo, useRef, useState } from "react";
 import { MapPin } from "lucide-react";
-import { DEFAULT_START, describePosition, type PlaceSignal } from "@/engine";
+import { DEFAULT_START, describePosition } from "@/engine";
 import type { MapCampaign } from "./campaignAtlas";
 import type { TripRequest } from "@/engine/mapTravel";
 
@@ -28,7 +28,6 @@ export function MapButton({
   className,
   onTravel,
   travelBusy,
-  signals,
   compact = false,
   open: openProp,
   onOpenChange,
@@ -37,7 +36,6 @@ export function MapButton({
   className?: string | undefined;
   onTravel?: (request: TripRequest) => Promise<void>;
   travelBusy?: boolean | undefined;
-  signals?: PlaceSignal[] | undefined;
   compact?: boolean;
   /**
    * The map is opened from this pin. A screen that needs to open it itself can
@@ -86,7 +84,6 @@ export function MapButton({
             bundle={bundle}
             onTravel={onTravel}
             travelBusy={travelBusy}
-            signals={signals}
           />
         </Suspense>
       ) : null}

@@ -1,28 +1,38 @@
 import {
   DEFAULT_START,
+  cityBeats,
   districtOfPlace,
   flagMeaning,
   formatDuration,
+  getPlace,
+  peopleAtHaunts,
   placeActions,
+  placeKeyOf,
+  placeSignals,
   whoIsAt,
   type GameClock,
-  type PlaceSignal,
   type TravelModeRule,
 } from "@/engine";
 import { CLINIC_PLACE, clinicDescription } from "@/engine/neighborhood";
 import { homeOf } from "@/features/campaign/home";
 import { placeHistory } from "@/features/campaign/placeState";
+import { knownDistrictsOf, knownPlacesOf, type LifeBundle } from "@/features/life/lifeBundleOps";
 import { hauntPeople } from "@/features/life/lifeModel";
 import type { PlayBundle } from "@/features/play/playBundleOps";
 import { liveVehicleRule } from "@/features/play/roleAbilityModel";
 import type { PlaceHere } from "./PlaceDossier";
-import type { DirectoryContext } from "./directory";
+import { directory, isClosed, type Entry } from "./directory";
+import { mapLayers, type LayerIndex } from "./mapLayers";
 
 export type MapCampaign = Pick<
   PlayBundle,
   "campaign" | "character" | "places" | "neighborhood" | "events" | "npcs"
->;
-export type MapSession = DirectoryContext & {
+> &
+  Partial<Pick<LifeBundle, "job" | "memories" | "dead" | "situations">> &
+  Partial<Pick<PlayBundle, "mission" | "runtime" | "beat">>;
+export type MapSession = {
+  entries: Map<string, Entry>;
+  layers: () => LayerIndex;
   from: string;
   clock: GameClock;
   vehicle: TravelModeRule | null;
@@ -31,26 +41,54 @@ export type MapSession = DirectoryContext & {
 
 /** Both the read-only job atlas and Life see the same earned information.
  * Resolve one venue on demand. Only Life supplies a departure handler. */
-export function campaignAtlas(bundle: MapCampaign, signals?: PlaceSignal[]): MapSession {
+export function campaignAtlas(bundle: MapCampaign): MapSession {
   const { campaign, places, character, npcs, events, neighborhood } = bundle;
   const people = hauntPeople(npcs, campaign, character.finance?.home_district_key, places);
   const clock = { day: campaign.day, minute: campaign.minute };
   const clinicOpen = !!neighborhood.lease;
-  return {
-    clock,
+  const from = campaign.location_key ?? DEFAULT_START;
+
+  // One budget across the ordinary map and all its layers. Keep the known
+  // district test ahead of the cap so unseen activity cannot displace a lead.
+  const known = knownDistrictsOf(campaign);
+  const now = { ...clock, seed: campaign.id };
+  const signals = placeSignals({
+    peopleAt: peopleAtHaunts({ people, ...now }).filter(({ placeKey }) => {
+      const district = districtOfPlace(placeKey);
+      return district && known.has(district.key) && !isClosed(placeKey, places);
+    }),
+    situations: [
+      ...(bundle.situations ?? []).filter(({ data }) => {
+        const key = data?.["placeKey"];
+        // A persisted market can predate the flag that shut its doors.
+        return (
+          data?.["signal"] !== "market" ||
+          typeof key !== "string" ||
+          !getPlace(key) ||
+          !isClosed(key, places)
+        );
+      }),
+      ...cityBeats({ districtKeys: [...known], ...now, places }),
+    ],
+  });
+  const entries = directory({
     signals,
     clinicOpen,
     states: places,
     home: homeOf(bundle).at,
-    knownPlaces: Array.isArray(campaign.known_places)
-      ? campaign.known_places.filter((k): k is string => typeof k === "string")
-      : [],
-    from: campaign.location_key ?? DEFAULT_START,
+    knownPlaces: knownPlacesOf(campaign),
     practice: people.find((p) => p.role === "ripperdoc")?.haunts ?? [],
+  });
+  return {
+    from,
+    clock,
+    entries,
+    layers: () => mapLayers(bundle, entries, people),
     vehicle: liveVehicleRule(campaign, character),
     placeHere(key) {
       const state = places[key];
-      const met = whoIsAt({ placeKey: key, people, ...clock, seed: campaign.id });
+      // Looking at distant dossiers must not turn into a second people radar.
+      const met = key === placeKeyOf(from) ? whoIsAt({ placeKey: key, people, ...now }) : null;
       const district = districtOfPlace(key);
       const business = district
         ? placeActions({ districtKey: district.key, placeKey: key, places })

@@ -25,6 +25,19 @@ export function SceneReview() {
       events,
       npcs,
       places: {},
+      situations: params.has("news")
+        ? [
+            {
+              key: "roof",
+              category: "opportunity",
+              title: "Meet on the roof",
+              summary: "Meet on the roof",
+              severity: 5,
+              status: "live",
+              data: { placeKey: "d4", signal: "meeting" },
+            },
+          ]
+        : [],
       neighborhood: params.has("clinic") ? { lease: "residents" } : {},
     };
   });
@@ -48,21 +61,6 @@ export function SceneReview() {
         bundle={bundle}
         travelBusy={params.has("busy")}
         {...(params.has("job") ? {} : { onTravel: depart })}
-        signals={
-          params.has("news")
-            ? [
-                {
-                  kind: "meeting",
-                  placeKey: "d4",
-                  placeName: "Totentanz",
-                  districtKey: "the_hot_zone",
-                  icon: "+",
-                  label: "Meet on the roof",
-                  source: "fixture",
-                },
-              ]
-            : []
-        }
       />
       <output>{JSON.stringify(trips)}</output>
     </main>

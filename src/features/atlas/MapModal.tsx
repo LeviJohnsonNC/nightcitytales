@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { describePosition } from "@/engine/geography";
 import { partOfDay } from "@/engine/clock";
 import { clockDigits, type TripRequest } from "@/engine/mapTravel";
-import type { PlaceSignal } from "@/engine/placeSignals";
 import { campaignAtlas, type MapCampaign, type MapSession } from "./campaignAtlas";
 import { stopName } from "./directory";
 import { PlaceDossier } from "./PlaceDossier";
@@ -35,12 +34,8 @@ type Controls = {
   travelBusy?: boolean | undefined;
 };
 
-export function CampaignMap({
-  bundle,
-  signals,
-  ...controls
-}: Controls & { bundle: MapCampaign; signals?: PlaceSignal[] | undefined }) {
-  const session = useMemo(() => campaignAtlas(bundle, signals), [bundle, signals]);
+export function CampaignMap({ bundle, ...controls }: Controls & { bundle: MapCampaign }) {
+  const session = useMemo(() => campaignAtlas(bundle), [bundle]);
   return <MapModal {...controls} session={session} />;
 }
 

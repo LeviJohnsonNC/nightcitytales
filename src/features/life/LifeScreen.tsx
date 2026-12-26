@@ -38,7 +38,7 @@ import {
  * A job can only appear here as an offer, with terms the player can push on and
  * an Accept they have to press themselves.
  */
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -61,11 +61,7 @@ import {
   DEFAULT_START,
   woundActionPenalty,
   type WoundStateCode,
-  placeSignals,
-  cityBeats,
   resolvePosition,
-  peopleAtHaunts,
-  districtOfPlace,
 } from "@/engine";
 
 import { NpcText } from "@/features/cast/NpcText";
@@ -119,7 +115,6 @@ import type { CampaignEvent, FullCharacter } from "@/lib/backend";
 import { useLife } from "./useLife";
 import { CityTurns } from "./CityTurns";
 import { SceneHero } from "./SceneHero";
-import { hauntPeople } from "./lifeModel";
 import { injuryName } from "@/features/campaign/injury";
 import { ShopView } from "./shop/ShopView";
 import { browseLinkFor, newestBrowse } from "./browseIntent";
@@ -828,13 +823,6 @@ function LifeRail({
   );
 }
 
-/** The places this campaign has actually been, as written on the campaign row. */
-function knownPlacesOf(campaign: { known_places: unknown }): string[] {
-  return Array.isArray(campaign.known_places)
-    ? (campaign.known_places as unknown[]).filter((v): v is string => typeof v === "string")
-    : [];
-}
-
 export function LifeScreen(props: { campaignId: string; sceneControls?: ReactNode }) {
   return <CampaignLife key={props.campaignId} {...props} />;
 }
@@ -1032,53 +1020,6 @@ function CampaignLife({
         })
       : null,
   );
-
-  // What is worth knowing about somewhere tonight. The engine applies the
-  // budget: three across the whole city, one per district, each tracing to a
-  // row. Most pins carry nothing, which is the intended reading.
-  const signals = useMemo(() => {
-    if (!bundle) return [];
-    // What the character is standing in the middle of, plus what is on in the
-    // districts they know. The second half is not persisted and does not need
-    // to be: the derivation is deterministic, so the city can be asked what it
-    // is doing tonight without anything being written down.
-    const known = new Set<string>();
-    for (const raw of knownPlacesOf(bundle.campaign)) {
-      const at = resolvePosition(raw);
-      if (at) known.add(at.districtKey);
-    }
-    return placeSignals({
-      // People you know, where they actually are tonight. Derived rather than
-      // stored, and filtered to districts the character knows on the same rule
-      // as the beats: somebody drinking in a neighbourhood you have never been
-      // to is not news that reaches you.
-      peopleAt: peopleAtHaunts({
-        people: hauntPeople(
-          bundle.npcs,
-          bundle.campaign,
-          bundle.character.finance?.home_district_key,
-          bundle.places,
-        ),
-        day: bundle.clock.day,
-        minute: bundle.clock.minute,
-        seed: bundle.campaign.id,
-      }).filter((p) => {
-        const at = districtOfPlace(p.placeKey);
-        return at ? known.has(at.key) : false;
-      }),
-      situations: [
-        ...bundle.situations,
-        ...cityBeats({
-          districtKeys: [...known],
-          day: bundle.clock.day,
-          minute: bundle.clock.minute,
-          seed: bundle.campaign.id,
-          // A market the law has closed does not light a pin saying it is on.
-          places: bundle.places,
-        }),
-      ],
-    });
-  }, [bundle]);
 
   // Open the first moment automatically, once, so Life is never a blank page.
   const opened = useRef<string | null>(null);
@@ -1509,7 +1450,6 @@ function CampaignLife({
                 bundle={bundle}
                 onTravel={life.depart}
                 travelBusy={life.busy || life.held}
-                signals={signals}
               />
               <NCAmp compact>{soundControls}</NCAmp>
               {illustrated && (

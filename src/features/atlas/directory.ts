@@ -39,7 +39,12 @@ export type DirectoryContext = {
   states?: Record<string, PlaceState> | undefined;
 };
 
-function normalize(value: string) {
+export function isClosed(key: string, states: DirectoryContext["states"]) {
+  const state = states?.[key] ?? startingState(key);
+  return SILENCING_FLAGS.some((flag) => state.flags.includes(flag));
+}
+
+export function normalize(value: string) {
   return value
     .toLocaleLowerCase("en")
     .normalize("NFKD")
@@ -107,8 +112,7 @@ export function directory(context: DirectoryContext) {
       const signal = context.signals?.find(
         (s) => s.placeKey === key || (isDistrict && s.districtKey === key),
       );
-      const state = isDistrict ? undefined : (context.states?.[key] ?? startingState(key));
-      const closed = SILENCING_FLAGS.some((flag) => state?.flags.includes(flag));
+      const closed = !isDistrict && isClosed(key, context.states);
       const services = isDistrict
         ? home
           ? ["lodging" as const]

@@ -1,3 +1,10 @@
+# 2026-12-26 · City map milestone 4 · six information layers
+
+- Branch `codex/map-layers` on merged #583 (`849cd1a4`), separate worktree `/private/tmp/nct-city-map-01a2af4d`. Leave the original checkout and its assets untouched.
+- Goal and verification in [map-layers.md](map-layers.md). Show only public and player-known facts. Keep the existing map, travel authority and campaign save shape.
+- 22:17 UTC. Selector checkpoint in src/features/atlas, LifeScreen, lifeJob, shopStock and e2e/fixtures. 154 focused tests, typecheck and scoped lint passed after fixing typed record access in three tests. About to push the first ordinary commit for draft review. Controls, search, pins, security rendering and browser validation remain.
+- Resume with “Read docs/AI_HANDOFF.md and docs/map-layers.md. Check current main and the codex/map-layers PR before continuing the six city map layers.”
+
 # Night City map · 26 December 2026
 
 - Levi approved milestones 1–3. [PR #583](https://github.com/LeviJohnsonNC/nightcitytales/pull/583) on `codex/night-city-map`, based on merged main 2bc4e822 (#582). The working tree is /private/tmp/nct-city-map-01a2af4d. Local checks are under /private/tmp/nct-map-logs-01a2af4d.

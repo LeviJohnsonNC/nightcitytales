@@ -9,15 +9,14 @@ import {
 } from "@/engine/mapTravel";
 import type { GameClock } from "@/engine/campaign";
 import type { MapSession } from "./campaignAtlas";
-import { directory, directoryTimes, searchDirectory, suggest, type Need } from "./directory";
+import { directoryTimes, searchDirectory, suggest, type Need } from "./directory";
 import { EMPTY_PICKER, remainingStops, traceRoute, withAddress, type Picker } from "./itinerary";
 import type { Focus } from "./scene/framing";
 
 /** Session-local route ideas survive closing the dialog but never write a
  * campaign event. Only the explicit departure below leaves this component. */
 export function useMapPlanner(session: MapSession) {
-  const { from, clock, vehicle } = session;
-  const entries = useMemo(() => directory(session), [session]);
+  const { from, clock, vehicle, entries } = session;
   const [choice, setChoice] = useState<Ride>(vehicle ? "vehicle" : "cab");
   const ride = choice === "vehicle" && !vehicle ? "cab" : choice;
   const [deadline, setBy] = useState<GameClock | null>(null);
