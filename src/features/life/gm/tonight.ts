@@ -217,7 +217,7 @@ export function warnedHere(events: readonly Row[]): { who: string; over: string 
 /** Who the player backed down from here today, and will not have them back in before
  * tomorrow, or null. `room` is the made-up room it happened in, when it was one. */
 export function barredHere(
-  events: readonly Row[],
+  events: readonly { type: string; data?: unknown }[],
   here: string,
   today: number,
 ): { who: string; room?: string } | null {
@@ -229,6 +229,17 @@ export function barredHere(
   }
   return null;
 }
+
+/** Whether nobody will serve the player across the counter here today. A made-up room next
+ * door that they walked out of is none of the shop's business. */
+export const refusedService = (
+  events: readonly { type: string; data?: unknown }[],
+  here: string | null,
+  today: number,
+) => {
+  const barred = here ? barredHere(events, here, today) : null;
+  return !!barred && !barred.room;
+};
 
 /** Everybody the GM may have to know something about here: the player's contacts, wherever
  * they are, and any stranger this place has had, last met first. Told by the key they go by. */

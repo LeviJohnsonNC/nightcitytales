@@ -307,6 +307,24 @@ describe("ways out that take no roll", () => {
     expect(settled().marks.barred).toBeTruthy();
   });
 
+  it("does not blame an earlier roll for how it ended", async () => {
+    const resolved = () =>
+      db.events.flatMap((e) =>
+        e.type === "life_narration"
+          ? [(e.data as { resolvedCheckId?: string }).resolvedCheckId ?? null]
+          : [],
+      );
+    await stop();
+    await roll("stare", LOW);
+    turns = [said({ scene: "He counts it." })];
+    await end("pay");
+    expect(resolved().at(-1)).toBeNull();
+    await stop();
+    turns = [said({ scene: "He looks at the floor." })];
+    await roll("stare", HIGH);
+    expect(resolved().at(-1)).toBeTruthy();
+  });
+
   it("pays them off, once, and only with money that is there", async () => {
     await stop();
     turns = [said({ scene: "He counts it." })];

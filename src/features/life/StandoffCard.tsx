@@ -218,12 +218,12 @@ export function StandoffCard({
                     maxLength={MOST_WORDS}
                     readOnly={waiting}
                     autoComplete="off"
-                    placeholder="Tell him his boss owes you. Kill the lights. Start singing."
+                    placeholder="Kill the lights. Start singing. Lie."
                     onChange={(e) => setWords(e.target.value)}
                   />
                   <button
                     type="submit"
-                    className="life-check-button"
+                    className="life-check-button life-standoff-try"
                     disabled={waiting || !words.trim()}
                   >
                     {reading ? "Thinking…" : "Try it"}

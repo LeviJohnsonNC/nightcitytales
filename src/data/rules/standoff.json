@@ -1,6 +1,6 @@
 {
   "houseRule": true,
-  "note": "The moment before a fight, when there is still something else to do. The book has the Facedown (COOL + Reputation, p.140) and Opposed Checks, and says nothing about how long somebody will stand there being talked to. None of these numbers has been playtested.",
+  "note": "The moment before a fight, when there is still something else to do. The book has the Facedown (COOL + Reputation on both sides) and Opposed Checks, and says nothing about how long somebody will stand there being talked to. None of these numbers has been playtested.",
   "nerve": {
     "note": "By what they fight with. patience: failed tries before they stop listening. cool and reputation: what a Facedown is held against. mind: what they resist being talked round with. watch: what they notice a first move with. head: what each of them takes to walk away, in eurobucks. rung: how hard they are to outrun, as a step on the printed DV ladder below.",
     "fists": {
@@ -96,6 +96,10 @@
     "each": 1,
     "most": 3,
     "chase": 3
+  },
+  "squaredUp": {
+    "note": "Added to what they notice a first move with. They are expecting one.",
+    "ready": 2
   },
   "warmth": {
     "note": "Each step they like the player makes them easier to talk round, and each step they do not makes them harder. It is the same feeling everything else reads.",

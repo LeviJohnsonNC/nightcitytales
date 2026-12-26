@@ -209,7 +209,11 @@ export function standoffTarget(input: {
       statValue: known?.stat ?? stat!,
       skillLevel: Math.max(
         0,
-        (known?.level ?? level!) + (move === "strike" ? 0 : behind) - warmth + (idea ? fit.off : 0),
+        (known?.level ?? level!) +
+          behind +
+          (move === "strike" ? data.squaredUp.ready : 0) -
+          warmth +
+          (idea ? fit.off : 0),
       ),
     },
   };

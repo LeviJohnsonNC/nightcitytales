@@ -106,6 +106,11 @@ const promptOf = (event: Row): string | null => {
   return typeof id === "string" ? id : null;
 };
 
+const startedById = (events: readonly Row[], id: string) => {
+  const row = events.find((e) => e.id === id);
+  return row ? startedBy(row) : null;
+};
+
 function startedBy(event: Row | undefined): Started | null {
   const notes = event?.type === "life_narration" ? readGmNotes(event.data) : null;
   if (!event || !notes?.fight) return null;
@@ -146,10 +151,12 @@ export function pendingFight(events: readonly Row[]): PendingFight | null {
     if (event.type === "encounter_started" || event.type === "travelled") return null;
     if (event.type === "life_fight_settled") {
       const settled = readLifeFightSettled(data);
+      // When a roll is what got them out of it, the next scene is what came of that roll.
       const last = events.filter((e, at) => at < i && e.type === "skill_check").at(-1);
-      const by = last && readStandoffRolled(last.data);
-      // The roll that got them out of it is what the next scene comes of.
-      const rolled = by && settled?.encounterId === standoffId(by.fight) ? promptOf(last) : null;
+      const id = last && readStandoffRolled(last.data)?.fight;
+      const from = id && settled?.encounterId === standoffId(id) ? startedById(events, id) : null;
+      const won = from && standoffAfter(from.fight, standoffTries(events, from.id)).end;
+      const rolled = last && won ? promptOf(last) : null;
       return settled && { stage: "tell", report: settled.report, rolled };
     }
     if (event.type === "encounter_ended") {

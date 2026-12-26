@@ -13,7 +13,11 @@ import {
 type Facing = { fight: LifeFight; standoff: Standoff };
 
 export const theyWant = ({ fight, standoff }: Facing): string => {
-  const [they, mean] = standoff.against.length > 1 ? ["They", "mean"] : ["This one", "means"];
+  const lead = listed([standoff.against[0]!.name]);
+  const [they, mean] =
+    standoff.against.length > 1
+      ? ["They", "mean"]
+      : [lead.charAt(0).toUpperCase() + lead.slice(1), "means"];
   return {
     beat: `${they} ${mean} to put you on the floor, and leave it there.`,
     rob: `${they} ${mean} to take what you have.`,
@@ -23,9 +27,9 @@ export const theyWant = ({ fight, standoff }: Facing): string => {
 };
 
 export const howLong = ({ standoff }: Facing): string =>
-  standoff.left === 1
-    ? "One more thing that does not work, and they swing first."
-    : `${standoff.left} things that do not work, and they swing first.`;
+  `Fail ${{ 1: "once", 2: "twice" }[standoff.left] ?? `${standoff.left} times`}${
+    standoff.left < standoff.patience ? " more" : ""
+  }, and they swing first.`;
 
 /** What each is called and what it costs, before anybody presses it. */
 export function moveWords(

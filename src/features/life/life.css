@@ -742,7 +742,7 @@
 }
 .life-standoff-moves {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(15rem, 40%)), 1fr));
   gap: 0.5rem;
   margin: 0.75rem 0 0;
   padding: 0;
@@ -764,6 +764,13 @@
   transition:
     border-color 120ms ease-out,
     background-color 120ms ease-out;
+}
+.life-standoff-moves li:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.life-standoff-moves button > strong,
+.life-standoff-moves button > span {
+  grid-column: 1;
 }
 .life-standoff-moves button > span {
   color: #d0c9c2;
@@ -815,6 +822,18 @@
   background: rgb(12 10 15 / 80%);
   color: #f4eee6;
   font-size: 1rem;
+}
+.life-standoff-try {
+  border: 1px solid #ff4d94;
+  background: transparent;
+  color: #f4eee6;
+}
+.life-standoff-try:hover:not(:disabled) {
+  background: rgb(255 77 148 / 18%);
+}
+.life-standoff-try:disabled {
+  border-color: #56505a;
+  color: #a39ca3;
 }
 .life-standoff-own input::placeholder {
   color: #a39ca3;

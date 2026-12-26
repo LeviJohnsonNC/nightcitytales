@@ -80,6 +80,7 @@ import { SceneFaces } from "./SceneFaces";
 import { sceneFaces } from "./sceneFaceModel";
 import { JOB_TIERS, readWalkOnsEventData } from "@/engine";
 import { StandoffCard } from "./StandoffCard";
+import { refusedService } from "./gm/tonight";
 import { standoffCheck, type Facing } from "./gm/standoffOps";
 import { LifeJobCard } from "./LifeJobCard";
 import { LifeCheckCard, LifeCheckResult } from "./LifeCheckCard";
@@ -927,7 +928,7 @@ function CampaignLife({
     if (homeOpen && bundle && !inside) setHomeOpen(false);
   }, [homeOpen, bundle, inside]);
   const goHome = async () => {
-    if (!bundle) return;
+    if (!bundle || life.travelBusy) return;
     const { at, here } = homeOf(bundle);
     setStatusOpen(false);
     setShopOpen(false);
@@ -944,7 +945,8 @@ function CampaignLife({
   // Who sells where the character stands, for the switch above the scene. A
   // trip away from the shop closes the Counter: it belongs to where they were.
   const standing = bundle ? standingAt(bundle.campaign) : null;
-  const sellerHere = standing ? (shopsAt(standing)[0] ?? null) : null;
+  const refused = !!bundle && refusedService(bundle.events, standing, bundle.clock.day);
+  const sellerHere = standing && !refused ? (shopsAt(standing)[0] ?? null) : null;
   const lastStanding = useRef(standing);
   useEffect(() => {
     if (lastStanding.current !== standing && shopOpen && shopVendor !== FIXER_VENDOR.id) {
@@ -1492,7 +1494,12 @@ function CampaignLife({
           </button>
         )}
         {myRoom && (
-          <button type="button" className="life-link" onClick={() => void goHome()}>
+          <button
+            type="button"
+            className="life-link"
+            disabled={life.travelBusy}
+            onClick={() => void goHome()}
+          >
             <House aria-hidden className="mr-1.5 inline size-4" />
             Your place
           </button>
