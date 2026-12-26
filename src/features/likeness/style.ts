@@ -46,6 +46,7 @@ export function tailor<L extends Look>(
   const kit = look.kit;
   const layer = wear === "home" ? "ribbed" : kit?.body || cut === "own" ? kit?.layer : CUT[cut];
   const colors = { ...look.colors };
+  const sleeves = layer !== "ribbed" && layer !== "clubber";
   if (color !== "original") {
     const [, cloth, base, glow, trim] = FINISHES[color];
     Object.assign(colors, {
@@ -60,10 +61,8 @@ export function tailor<L extends Look>(
     ...look,
     style: { role, wardrobe },
     colors,
-    ...(kit && layer && { kit: { ...kit, layer } }),
-    ...(look.chrome && {
-      chrome: { ...look.chrome, sleeves: layer !== "ribbed" && layer !== "clubber" },
-    }),
+    ...(kit && layer && kit.layer !== layer && { kit: { ...kit, layer } }),
+    ...(look.chrome && look.chrome.sleeves !== sleeves && { chrome: { ...look.chrome, sleeves } }),
   };
 }
 

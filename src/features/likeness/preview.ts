@@ -1,10 +1,11 @@
 import type { Injury } from "@/engine/skirmish";
 import type { Device } from "./chrome";
-import { BUILT } from "../play/people/figureParts";
+import { BUILT, type HeldKind } from "../play/people/figureParts";
 import { unit } from "../play/people/frames";
 import type { Appearance } from "../play/people/appearance";
 import { Studio, type Rgb } from "../skirmish/figures/studio";
 import { bearing } from "../skirmish/figures/bearing";
+import { changeHands, EXCHANGE } from "../skirmish/figures/handling";
 import { Body } from "../skirmish/figures/body";
 import { CAST, figureOf } from "../skirmish/skirmishCast";
 import { IDLE } from "../home/stage/acts";
@@ -13,6 +14,8 @@ import { clothing } from "./dress";
 export type Light = "day" | "neon" | "amber" | "frost";
 export type Pose = "still" | "idle" | "walk" | "ready";
 type Lighting = { key: Rgb; low: Rgb; high: Rgb; rims: [Rgb, Rgb] };
+// Give the hands and holster time to read in the mirror. The board keeps its own clock.
+const DRAW_RATE = 0.56;
 const lights: Record<Light, Lighting> = {
   day: {
     key: [0.54, 0.84, 0.68],
@@ -59,6 +62,8 @@ export class Preview {
   private gl: WebGL2RenderingContext;
   private body?: Body;
   private parts: ReturnType<typeof clothing> = [];
+  private swap?:
+    { left: number; kind: HeldKind | null; parts: ReturnType<typeof clothing> } | undefined;
   private wanted = 0;
   private frame = 0;
   private zoom = true;
@@ -82,38 +87,76 @@ export class Preview {
     this.studio = new Studio(0, 0, gl);
     gl.enable(gl.DEPTH_TEST);
   }
-  async dress(look: Appearance, pose: Pose = "still", injury: Injury | null = null, hurt = 0) {
+  async dress(
+    look: Appearance,
+    pose: Pose = "still",
+    injury: Injury | null = null,
+    hurt = 0,
+    weapon?: HeldKind | null,
+  ) {
     const request = ++this.wanted;
     const role = look.style?.role ?? "solo";
-    const kind = pose === "ready" ? (look.kit?.weapons[0]?.kind ?? null) : null;
+    const kit = look.kit?.weapons;
+    const kind =
+      pose !== "ready" || weapon === null
+        ? null
+        : (kit?.find((w) => w.kind === weapon)?.kind ?? kit?.[0]?.kind ?? null);
     const { body, head, held } = figureOf(look, kind);
     const layers = clothing(look, body, head, kind);
     if (held) layers.push({ part: held, colors: look.colors });
     await this.studio.load(layers.map((p) => p.part));
     if (request !== this.wanted) return;
-    const rig = new Body(
-      { x: 0, y: 0 },
-      Math.PI / 2,
-      BUILT[body]!,
-      CAST[role].manner,
-      kind,
-      look.size,
-    );
+    const style = bearing(role, look.kit, look.style?.wardrobe.attitude, injury, hurt);
+    const spec = BUILT[body]!,
+      manner = CAST[role].manner;
+    const previous = this.body;
+    // Keep the exact stride, expression and spring offsets when the player
+    // recolors the same garment. Respect pause even half way through a step.
+    const keep =
+      previous &&
+      this.pose === pose &&
+      previous.spec === spec &&
+      previous.size === look.size &&
+      previous.manner === manner &&
+      previous.bearing?.role === role &&
+      previous.bearing.mood === style.mood &&
+      previous.bearing.injury === injury &&
+      previous.bearing.hurt === hurt;
     this.pose = pose;
-    rig.bearing = bearing(role, look.kit, look.style?.wardrobe.attitude, injury, hurt);
-    rig.strolls = pose !== "ready";
-    rig.quiet = this.paused;
-    if (pose === "walk") {
-      rig.pace = 1.44;
-    } else if (pose !== "ready") {
-      rig.as = { ...IDLE(0), head: [0, 0] };
-      if (pose === "idle") rig.idleAt = 0;
-    }
-    rig.settle();
     this.deployed = undefined;
-    this.elapsed = 0;
-    this.previous = performance.now();
-    this.body = rig;
+    if (keep && previous) {
+      const rig = previous;
+      rig.bearing = style;
+      if (rig.kind !== kind && !this.paused && !rig.behind) {
+        if (this.swap?.kind === kind) this.swap.parts = layers;
+        else {
+          rig.play(changeHands(rig.kind, kind), DRAW_RATE);
+          this.swap = { left: EXCHANGE / DRAW_RATE, kind, parts: layers };
+        }
+        this.draw();
+        return;
+      }
+      if (this.swap || rig.kind !== kind) {
+        rig.stop();
+        rig.kind = kind;
+        rig.settle();
+      }
+    } else {
+      const rig = new Body({ x: 0, y: 0 }, Math.PI / 2, spec, manner, kind, look.size);
+      rig.bearing = style;
+      rig.strolls = pose !== "ready";
+      rig.quiet = this.paused;
+      if (pose === "walk") rig.pace = 1.44;
+      else if (pose !== "ready") {
+        rig.as = { ...IDLE(0), head: [0, 0] };
+        if (pose === "idle") rig.idleAt = 0;
+      }
+      rig.settle();
+      this.elapsed = 0;
+      this.previous = performance.now();
+      this.body = rig;
+    }
+    this.swap = undefined;
     this.parts = layers;
     this.draw();
   }
@@ -148,7 +191,17 @@ export class Preview {
       body.quiet = false;
       this.elapsed += ms * 0.001;
       if (this.pose === "idle") body.idleAt = this.elapsed;
-      body.update(ms);
+      const draw = this.swap;
+      if (draw && ms >= draw.left) {
+        body.update(draw.left);
+        body.kind = draw.kind;
+        this.parts = draw.parts;
+        this.swap = undefined;
+        body.update(ms - draw.left);
+      } else {
+        if (draw) draw.left -= ms;
+        body.update(ms);
+      }
     }
     for (const p of this.parts)
       if (p.device) {

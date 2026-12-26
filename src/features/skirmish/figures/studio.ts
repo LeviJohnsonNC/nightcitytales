@@ -266,25 +266,36 @@ export class Studio {
     }
     return at;
   }
+  // A new dye/pose may be selected while the first garment is still
+  // arriving. Upload that part once, and let a failed load be retried.
+  private readonly loading = new Map<FigurePart, Promise<void>>();
   async load(parts: Iterable<FigurePart>): Promise<void> {
     await Promise.all(
-      [...new Set(parts)].map(async (part) => {
-        if (this.parts.has(part)) return;
-        const answer = await fetch(figureUrl(part));
-        if (!answer.ok || !answer.body) throw new Error(`No figure ${part}`);
-        const raw = new Uint8Array(await answer.arrayBuffer());
-        // Kept squeezed; a server that says so may already have let it out.
-        const bytes =
-          raw[0] === 0x1f && raw[1] === 0x8b
-            ? new Uint8Array(
-                await new Response(
-                  new Blob([raw]).stream().pipeThrough(new DecompressionStream("gzip")),
-                ).arrayBuffer(),
-              )
-            : raw;
-        if (!this.closed) this.parts.set(part, this.upload(readMesh(bytes)));
+      [...new Set(parts)].map((part) => {
+        if (this.parts.has(part) || this.closed) return;
+        let work = this.loading.get(part);
+        if (!work) {
+          work = this.fetchPart(part).finally(() => this.loading.delete(part));
+          this.loading.set(part, work);
+        }
+        return work;
       }),
     );
+  }
+  private async fetchPart(part: FigurePart) {
+    const answer = await fetch(figureUrl(part));
+    if (!answer.ok || !answer.body) throw new Error(`No figure ${part}`);
+    const raw = new Uint8Array(await answer.arrayBuffer());
+    // Kept squeezed; a server that says so may already have let it out.
+    const bytes =
+      raw[0] === 0x1f && raw[1] === 0x8b
+        ? new Uint8Array(
+            await new Response(
+              new Blob([raw]).stream().pipeThrough(new DecompressionStream("gzip")),
+            ).arrayBuffer(),
+          )
+        : raw;
+    if (!this.closed) this.parts.set(part, this.upload(readMesh(bytes)));
   }
   private upload(data: MeshData & { motion?: Float32Array }): Loaded {
     const { gl } = this;

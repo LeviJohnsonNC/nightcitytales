@@ -7,6 +7,7 @@ import { FINISHES, SIGNATURE, inMirror } from "./style";
 import { PRINTS } from "./prints";
 import type { Resident } from "./MirrorButton";
 import Turntable from "./Turntable";
+import type { HeldKind } from "../play/people/figureParts";
 import type { Light, Pose } from "./preview";
 import "./wardrobe.css";
 
@@ -45,6 +46,10 @@ export default function Wardrobe({
   const { look, street, casual } = resident;
   const role = look.style!.role;
   const habit = HABITS[role];
+  // The held weapon is a preview, never a new loadout choice.
+  const [weapon, setWeapon] = useState<HeldKind | null | undefined>(undefined);
+  const weapons =
+    look.kit?.weapons.filter((w, i, list) => list.findIndex((v) => v.kind === w.kind) === i) ?? [];
   const preview = useMemo(
     () =>
       inMirror(
@@ -82,6 +87,7 @@ export default function Wardrobe({
         <Turntable
           look={preview}
           pose={pose}
+          weapon={weapon}
           lighting={lighting}
           injury={resident.injury}
           hurt={resident.hurt}
@@ -148,19 +154,38 @@ export default function Wardrobe({
             </p>
           </div>
           <div className="wm-lines">
-            <label>
-              <span className="wm-label">Street cut</span>
-              <select
-                value={choice.cut}
-                onChange={(e) => patch({ wear: "street", cut: e.target.value as Outfit["cut"] })}
-              >
-                {WARDROBE.cut.map((id) => (
-                  <option key={id} value={id}>
-                    {cut[id]}
-                  </option>
-                ))}
-              </select>
-            </label>
+            {pose === "ready" && weapons.length ? (
+              <label>
+                <span className="wm-label">Preview weapon</span>
+                <select
+                  value={weapon === undefined ? weapons[0]!.kind : (weapon ?? "")}
+                  onChange={(e) =>
+                    setWeapon(weapons.find((w) => w.kind === e.target.value)?.kind ?? null)
+                  }
+                >
+                  {weapons.map((w) => (
+                    <option key={w.kind} value={w.kind}>
+                      {w.name}
+                    </option>
+                  ))}
+                  <option value="">Free hands</option>
+                </select>
+              </label>
+            ) : (
+              <label>
+                <span className="wm-label">Street cut</span>
+                <select
+                  value={choice.cut}
+                  onChange={(e) => patch({ wear: "street", cut: e.target.value as Outfit["cut"] })}
+                >
+                  {WARDROBE.cut.map((id) => (
+                    <option key={id} value={id}>
+                      {cut[id]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <label>
               <span className="wm-label">Attitude</span>
               <select
@@ -267,6 +292,7 @@ export default function Wardrobe({
             disabled={busy}
             onClick={() => {
               setChoice(saved);
+              setWeapon(undefined);
               setPose("idle");
               setError("");
             }}

@@ -3,6 +3,7 @@ import { RotateCcw, RotateCw, Pause, Play } from "lucide-react";
 import { CharacterPortrait } from "../roster/CharacterPortrait";
 import { Preview, type Pose, type Light } from "./preview";
 import type { Injury } from "@/engine/skirmish";
+import type { HeldKind } from "../play/people/figureParts";
 import type { Appearance } from "../play/people/appearance";
 import type { Model } from "./AppearanceButton";
 
@@ -11,6 +12,7 @@ export default function Turntable({
   look,
   pose = "still",
   lighting,
+  weapon,
   injury,
   hurt,
 }: {
@@ -18,6 +20,7 @@ export default function Turntable({
   look: Appearance;
   pose?: Pose;
   lighting?: Light;
+  weapon?: HeldKind | null | undefined;
   injury?: Injury | null | undefined;
   hurt?: number | undefined;
 }) {
@@ -67,7 +70,7 @@ export default function Turntable({
     const view = preview.current;
     if (!view) return;
     let active = true;
-    void view.dress(look, pose, injury, hurt).then(
+    void view.dress(look, pose, injury, hurt, weapon).then(
       () => {
         if (active) {
           setStatus("");
@@ -82,7 +85,7 @@ export default function Turntable({
     return () => {
       active = false;
     };
-  }, [look, pose, injury, hurt]);
+  }, [look, pose, injury, hurt, weapon]);
   useEffect(() => {
     preview.current?.view(angle, zoom, light, paused);
   }, [angle, zoom, light, paused]);

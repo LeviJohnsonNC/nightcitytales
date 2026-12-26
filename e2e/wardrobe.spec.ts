@@ -19,7 +19,7 @@ test("the apartment mirror previews movement and keeps only the outfit the playe
     await expect(button("Wear this")).toBeInViewport();
   };
   await page.goto(
-    "/test-home?model=ember&who=netrunner&body=heavy_armorjack&sp=4&guns=heavy_pistol&chrome=cyberarm,cybereye",
+    "/test-home?model=ember&who=netrunner&body=heavy_armorjack&sp=4&guns=heavy_pistol,assault_rifle,heavy_melee&chrome=cyberarm,cybereye",
   );
   await expect(page.getByRole("link", { name: "Leave" })).toBeInViewport({ ratio: 0.98 });
   await open();
@@ -46,6 +46,14 @@ test("the apartment mirror previews movement and keeps only the outfit the playe
   }
   await expect(button("Street")).toHaveAttribute("aria-pressed", "true");
   await expect(dialog.getByText(/Previewing combat gear/)).toBeVisible();
+  const weapons = dialog.getByLabel("Preview weapon");
+  await expect(weapons.locator("option")).toHaveCount(4);
+  await weapons.selectOption("rifle");
+  await expect(weapons).toHaveValue("rifle");
+  await weapons.selectOption("sword");
+  await button("Play animation").click();
+  await weapons.selectOption("heavyPistol");
+  await expect(weapons).toHaveValue("heavyPistol");
   await button("Wear this").click();
   await expect(dialog).toHaveCount(0);
   // The public home writes its play-money room on a short debounce.

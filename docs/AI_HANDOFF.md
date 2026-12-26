@@ -1,11 +1,10 @@
-# Player motion and style · 26 December 2026 05:42 UTC
+# Player motion and style · 26 December 2026 05:51 UTC
 
 - LeviJohnsonNC/nightcitytales · codex/player-style-motion from main cffc5baa. [Cyberware #575](https://github.com/LeviJohnsonNC/nightcitytales/pull/575) tested well and merged. [Prior guide](player-cyberware.md).
 - Milestones 5 and 6 together. Role gestures, physical motion, apartment wardrobe and mirror, cinematic materials and lighting. Keep gear, chrome, saves and actions truthful.
-- Pushed 34578476 and f0c7a611 covering personality, movement, saved wardrobe, mirror, coat meshes and original prints. 695 focused tests and both phone/desktop wardrobe checks passed there.
-- 87eae459 added individual hair shading, blended throat and faster shadows. Matched Chromium room captures kept full visible geometry and reduced player shadow triangle submissions by 87–90% in three scenes.
-- This checkpoint adds day/night light, cloth, armor and chrome response, ten combat checks and simulation-driven hair and jewelry to likeness, home/stage and skirmish/figures. 278 focused tests, scoped lint and typecheck passed. Reviewed renders of the ten idle gestures, walking in a coat, facial detail and combat gear.
-- Next refine the hands, review live movement and UI, run browser and full local gates, assemble proof and open the PR. No hosted writes or blockers.
+- Pushed through 2c6087a8 in home/stage, likeness, skirmish and engine/homeRoom. Physical gait, gestures at home and on guard, wardrobe, garment prints, animated coats, face, hair and city light. Optimized projected shadows. Matched room captures saved 87–90% of shadow triangles on 87eae459.
+- cb4182c8 local adds fingers on organic and mechanical hands. Verified seams and gesture poses, including under the revised sleeves. This checkpoint adds preview weapon changes on the combat clip, keeps a paused stride when changing colors and shares pending mesh loads.
+- 96 focused tests, typecheck, changed-file lint and both desktop and phone wardrobe checks passed. Starting broader browser and final gates. Still need final artwork and motion comparison, guide, PR and CI. No hosted writes or current blockers.
 - Resume with “Read docs/AI_HANDOFF.md and continue the player motion and style milestones from the latest verified revision.”
 
 # Reasons to go home · 26 December 2026
