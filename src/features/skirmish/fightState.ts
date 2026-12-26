@@ -4,6 +4,7 @@
  * their own rows, so Life, a job and the record read either kind the same way. What those
  * rows have no place for rides on the player's (`CombatantData.skirmish`). Nothing here
  * writes anything: `fightOps.ts` does. */
+import { remainingBodySp } from "@/engine/skirmish/enlist";
 import {
   ammoFormFor,
   ammoFormOf,
@@ -430,7 +431,7 @@ export function writtenOn(live: LiveEncounter, now: Skirmish, from: Pockets): Li
   }
   combatants[player.id] = {
     ...combatants[player.id]!,
-    spBody: Math.max(0, from.sp - now.tally.struck),
+    spBody: remainingBodySp(from.sp, now.tally.struck),
   };
   if (now.died) data[player.id]!.exitReason = "dead";
   // Life says for itself what losing costs, and when they come round. On a job nothing else

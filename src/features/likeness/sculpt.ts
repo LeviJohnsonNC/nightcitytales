@@ -1,16 +1,23 @@
-/** A tiny surface builder for the player's head. Work in millimetres in the
- * local head frame. Emit the same indexed, skinned geometry as the wardrobe. */
-import { BONES, REST, bonesOf } from "../play/people/bones";
-import { at, add, sub, mul, unit, cross, type V } from "../play/people/frames";
+/** Indexed surfaces in millimetres, aligned with the bind pose. Attach
+ * each rigid piece to its own bone, with the head as the default. */
+import { BONES, REST, bonesOf, type Bone } from "../play/people/bones";
+import { add, sub, mul, unit, cross, type V } from "../play/people/frames";
 import { PLACE, type MeshData } from "../play/people/meshFile";
 import { skeleton } from "../play/people/skeleton";
 import { MADE, type Made } from "../play/people/peopleSheet";
 
-const head = bonesOf(skeleton(REST, {})).head;
-const bone = BONES.indexOf("head");
+const rest = bonesOf(skeleton(REST, {}));
 export const tau = 2 * Math.PI;
 export class Sculpt {
   private xyz: V[] = [];
+  private joints: number[] = [];
+  private joint = BONES.indexOf("head");
+  private origin = mul(rest.head.o, 1000);
+
+  attach(name: Bone, origin: V = rest[name].o) {
+    this.joint = BONES.indexOf(name);
+    this.origin = mul(origin, 1000);
+  }
   private normals: V[] = [];
   private index: number[] = [];
   private materials: number[] = [];
@@ -34,7 +41,8 @@ export class Sculpt {
     const stride = closed ? cols : cols + 1;
     for (let j = 0; j <= rows; j++)
       for (let i = 0; i < stride; i++) {
-        this.xyz.push(sample(i / cols, j / rows));
+        this.xyz.push(add(this.origin, sample(i / cols, j / rows)));
+        this.joints.push(this.joint);
         this.normals.push([0, 0, 0]);
         this.materials.push(MADE[material]);
         this.ao.push(Math.round(255 * open));
@@ -127,14 +135,14 @@ export class Sculpt {
     const bones = new Uint8Array(corners * 4),
       pull = new Uint8Array(corners * 4);
     this.xyz.forEach((p, i) => {
-      const point = at(head, mul(p, 0.001));
+      const point = mul(p, 0.001);
       const n = this.normals[i]!;
       const dir = Math.hypot(...n) > 1e-7 ? unit(n) : [0, 0, p[2] > 0 ? 1 : -1];
       for (let j = 0; j < 3; j++) {
         place[3 * i + j] = Math.round(point[j]! * PLACE);
         normal[3 * i + j] = Math.round(dir[j]! * 127);
       }
-      bones[4 * i] = bone;
+      bones[4 * i] = this.joints[i]!;
       pull[4 * i] = 255;
     });
     return {

@@ -108,6 +108,8 @@ export function SkirmishHud({ game, face }: { game: Controller; face?: ReactNode
   const { things, nextThing, items, rummage } = game;
   const you = youIn(told);
   const mine = youIn(state);
+  // During a swap, playback can still show the gun after the next state
+  // has already drawn the blade. Use one snapshot for its reload label.
   const inHand = gunIn(you);
   const bombs = inBag(state.grenades);
   const ward = wardOf(told);
@@ -350,12 +352,12 @@ export function SkirmishHud({ game, face }: { game: Controller; face?: ReactNode
               { kind: "reload" },
               {
                 on: at.mode === "load",
-                cost: gunOf(mine.guns[mine.gun]!).slow ? "The turn" : "1 action",
+                cost: gunOf(inHand).slow ? "The turn" : "1 action",
                 tip:
                   kinds.length > 1
                     ? "Fill it back up, and pick what with."
                     : `Fill the ${inWords(gunOf(inHand).name)} back up.`,
-                hot: mine.loaded[mine.gun] === 0,
+                hot: you.loaded[you.gun] === 0,
                 why: kinds.some((c) => !c.why) ? null : refuse({ kind: "reload" }),
                 do: game.reload,
               },

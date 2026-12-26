@@ -35,13 +35,14 @@ export class Preview {
   async dress(look: Appearance) {
     const request = ++this.wanted;
     const { body, head } = figureOf(look, null);
-    await this.studio.load([body, head]);
+    const layers = clothing(look, body, head);
+    await this.studio.load(layers.map((p) => p.part));
     if (request !== this.wanted) return;
     const pose = new Body({ x: 0, y: 0 }, Math.PI / 2, BUILT[body]!, "runner", null, look.size);
     pose.as = { ...IDLE(0), head: [0, 0] };
     pose.settle();
     this.body = pose;
-    this.parts = clothing(look, body, head);
+    this.parts = layers;
     this.draw();
   }
   view(angle: number, zoom: boolean, neon: boolean) {

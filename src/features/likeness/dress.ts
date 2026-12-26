@@ -2,7 +2,9 @@ import type { Likeness } from "@/engine/likeness";
 import type { Appearance } from "../play/people/appearance";
 import { hex } from "../play/people/peoplePaint";
 import type { Dressed } from "../skirmish/figures/studio";
-import type { FigurePart } from "../play/people/figureParts";
+import { shellColors } from "./armor";
+import { storedPart, type Equipment, type Mount } from "./equipment";
+import type { FigurePart, HeldKind } from "../play/people/figureParts";
 
 const tint = (color: string, factor: number) =>
   "#" +
@@ -38,15 +40,54 @@ export function faceColors(f: Likeness) {
   return result;
 }
 export function clothing(
-  look: Pick<Appearance, "colors" | "hat" | "likeness">,
+  look: Pick<Appearance, "colors" | "hat" | "likeness" | "kit">,
   body: FigurePart,
   head: FigurePart,
+  active: HeldKind | null = null,
+  struck = 0,
 ): Dressed[] {
-  const { colors, hat, likeness } = look;
-  return [
+  const { colors, hat, likeness, kit } = look;
+  const layers: Dressed[] = [
     { part: body, colors, likeness },
-    { part: head, colors: likeness ? faceColors(likeness) : { ...colors, ...hat }, likeness },
+    {
+      part: head,
+      colors: likeness ? faceColors(likeness) : { ...colors, ...hat },
+      likeness,
+      covered: !!kit?.head,
+    },
   ];
+  if (!kit) return layers;
+  if (
+    kit.body ||
+    kit.head ||
+    kit.glasses ||
+    kit.bag ||
+    kit.deck ||
+    kit.mask ||
+    kit.radio ||
+    kit.tools ||
+    kit.weapons.length ||
+    kit.shield
+  )
+    layers.push({ part: body, colors: shellColors(kit), armor: kit, likeness, struck });
+  return layers.concat(stowed(kit, active, colors));
+}
+
+/** One physical item per mount. A drawn or dropped weapon never appears
+ * twice, even while the swap animation still has the old gun in hand. */
+export function stowed(
+  kit: Equipment,
+  active: HeldKind | null,
+  colors: Appearance["colors"],
+): Dressed[] {
+  const occupied = new Set<Mount>();
+  const parts: Dressed[] = [];
+  for (const weapon of kit.weapons) {
+    if (weapon.kind === active || occupied.has(weapon.mount)) continue;
+    occupied.add(weapon.mount);
+    parts.push({ part: storedPart(weapon), colors, mount: weapon.mount, carrier: kit });
+  }
+  return parts;
 }
 
 /** An inertial bend from turning or leaning. The roots never move. Multiple

@@ -1,5 +1,6 @@
 /** What a turn of one of the new fights leaves in the campaign's ledger: the same rows an old
  * one leaves, so the city, a job's settling and an obituary read either the same way. */
+import { remainingBodySp } from "@/engine/skirmish/enlist";
 import {
   attackEventData,
   coverAttackerData,
@@ -62,7 +63,7 @@ export function ledgerOf(input: {
     return row ? live.state.combatants[row]!.name : nameOf(now.fighters[id]!);
   };
   const hpOf = new Map(Object.values(before.fighters).map((f) => [f.id, f.hp]));
-  let sp = Math.max(0, from.sp - before.tally.struck);
+  let sp = remainingBodySp(from.sp, before.tally.struck);
   const you = before.fighters["you"]!;
   // One magazine a turn: the gun in hand is the only one that is fired.
   const gun = from.guns[you.gun];

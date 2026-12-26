@@ -426,11 +426,10 @@ export type ArmorLoadout = {
   bodyInventoryId?: string;
 };
 
-export function armorLoadout(
-  rows: CampaignInventoryItem[],
-  fitted: readonly Fitted[] = [],
-): ArmorLoadout {
-  const out: ArmorLoadout = { head: 0, body: 0 };
+// Keep the physical piece even at zero SP. Its torn shell remains visible
+// until taken off, while only positive SP can protect its wearer.
+export function wornLayers(rows: CampaignInventoryItem[]) {
+  const layers: Partial<Record<"head" | "body", { row: CampaignInventoryItem; sp: number }>> = {};
   for (const row of rows) {
     // Only what is actually WORN. Counting everything owned would make the
     // best armor in the kit protect you for free — and since the REF penalty
@@ -449,13 +448,30 @@ export function armorLoadout(
         sp = null;
       }
     }
-    if (typeof sp !== "number" || sp <= out[location]) continue;
-    out[location] = sp;
-    // Sheet-fallback rows have no campaign id and cannot be updated as live kit.
-    if (row.campaign_id) {
-      if (location === "head") out.headInventoryId = row.id;
-      else out.bodyInventoryId = row.id;
-    }
+    if (
+      typeof sp !== "number" ||
+      !Number.isFinite(sp) ||
+      sp < 0 ||
+      sp <= (layers[location]?.sp ?? -1)
+    )
+      continue;
+    layers[location] = { row, sp };
+  }
+  return layers;
+}
+
+export function armorLoadout(
+  rows: CampaignInventoryItem[],
+  fitted: readonly Fitted[] = [],
+): ArmorLoadout {
+  const out: ArmorLoadout = { head: 0, body: 0 };
+  const layers = wornLayers(rows);
+  for (const location of ["head", "body"] as const) {
+    const layer = layers[location];
+    if (!layer || !layer.sp) continue;
+    out[location] = layer.sp;
+    if (layer.row.campaign_id)
+      out[location === "head" ? "headInventoryId" : "bodyInventoryId"] = layer.row.id;
   }
   // What is under the skin does not add to what is over it. The better of the two is the one
   // that is hit, and a coat that is not is none the worse for it.
@@ -512,6 +528,30 @@ export function playerFigure(character: FullCharacter, bodySp: number): PersonLo
   return likeness ? { ...look, likeness } : look;
 }
 
+// The legacy board has fixed drawings. Pick the nearest physical garment
+// and hat once when the encounter opens, including a worn-out shell. Neither
+// damage nor subdermal plating should change what is on the outside.
+export function poseWardrobe(look: PersonLook, rows: CampaignInventoryItem[]): PersonLook {
+  const { head, body } = wornLayers(rows);
+  const vest = body?.row.item_id;
+  const cap = head?.row.item_id;
+  const wear =
+    vest === "leathers"
+      ? "nomad"
+      : vest === "bodyweight_suit"
+        ? "runner"
+        : vest === "kevlar"
+          ? "casual"
+          : vest
+            ? "merc"
+            : null;
+  return {
+    ...look,
+    ...(wear && { wear }),
+    ...(cap && { head: ["leathers", "kevlar"].includes(cap) ? "beanie" : "riot" }),
+  };
+}
+
 /** The player's combatant, straight off the sheet and the live vitals. */
 export function playerCombatant(
   character: FullCharacter,
@@ -522,7 +562,8 @@ export function playerCombatant(
   cyberware: Fitted[] = [],
 ): { combatant: Combatant; data: CombatantData } {
   const stats = effectiveStatsRecord(character, { vitals, inventory, cyberware });
-  const sp = armorLoadout(liveInventory(inventory, character), cyberware);
+  const rows = liveInventory(inventory, character);
+  const sp = armorLoadout(rows, cyberware);
   const combatant: Combatant = {
     id,
     name: character.character.name,
@@ -554,7 +595,7 @@ export function playerCombatant(
     // applied where the movement is spent, not baked in here.
     move: Math.max(0, stats["move"] ?? 0),
     attackSkill: 0,
-    look: playerFigure(character, sp.body),
+    look: poseWardrobe(playerFigure(character, 0), rows),
     ...playerMeleeStats(character, stats),
     ...(sp.headInventoryId || sp.bodyInventoryId
       ? {

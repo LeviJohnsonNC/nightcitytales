@@ -4,22 +4,19 @@
  * Each has an outline and a color nobody else on the floor has, because telling who is who
  * at a glance is half of playing well. */
 import {
-  bladeOf,
   grenadeOf,
   gunIn,
-  gunOf,
   lateFoe,
   setupOf,
   specOf,
-  type BladeId,
   type CharacterId,
   type Fighter,
   type GrenadeId,
-  type Gun,
-  type GunId,
   type PersonId,
   type Skirmish,
 } from "@/engine/skirmish";
+import { kindOf, kindOfBlade } from "./heldKinds";
+import { storedPart } from "../likeness/equipment";
 import type { Appearance } from "@/features/play/people/appearance";
 import { FIGURE_PARTS, type FigurePart, type HeldKind } from "@/features/play/people/figureParts";
 import type { Manner } from "./figures/moves";
@@ -688,19 +685,7 @@ export const isThing = (f: Pick<Fighter, "role">) => f.role === "turret" || f.ro
 /** The small picture of each of the ten, out of `tools/scenes/skirmish-faces.mjs`. */
 export const faceOf = (who: CharacterId) =>
   `${import.meta.env.BASE_URL}images/people/skirmish/${who}.webp`;
-/** What a gun is drawn as, for the ones that are not drawn as what they are. */
-const DRAWN: Partial<Record<Gun["kind"], HeldKind>> = { scream: "zap", spit: "pistol" };
-export const kindOf = (id: GunId): HeldKind => {
-  const { kind } = gunOf(id);
-  return DRAWN[kind] ?? (kind as HeldKind);
-};
-/** What a blade is drawn as. There is nothing to draw in a fist. */
-/** Edges that are in nobody's hand: in a mouth, in a boot, and wound up inside an arm. */
-const WORN: ReadonlySet<BladeId> = new Set(["vampyres", "talon", "snake"]);
-export const kindOfBlade = (id: BladeId): HeldKind | null => {
-  const { kind } = bladeOf(id);
-  return kind === "fists" || WORN.has(id) ? null : kind;
-};
+export { kindOf, kindOfBlade } from "./heldKinds";
 export const heldBy = (f: Fighter): HeldKind | null => {
   const gun = gunIn(f);
   return isThing(f) ? null : gun ? kindOf(gun) : f.blade ? kindOfBlade(f.blade) : null;
@@ -709,10 +694,10 @@ const KNOWN: ReadonlySet<string> = new Set(FIGURE_PARTS);
 /** Which figures somebody is put together from: what they wear, their head, and what is in
  * their hands. Anything there is no figure of is drawn as the nearest thing there is one of,
  * because a fight nobody can see is worse than a wrong hat. */
-export function figureOf({ wear, head, build }: Look, kind: HeldKind | null) {
+export function figureOf({ wear, head, build, kit }: Look, kind: HeldKind | null) {
   const one = (name: string, other: FigurePart) => (KNOWN.has(name) ? (name as FigurePart) : other);
   return {
-    body: one(`body-${wear}-${build}`, `body-merc-${build}`),
+    body: one(`body-${kit?.layer ?? wear}-${build}`, `body-merc-${build}`),
     head: one(`head-${head}-${build}`, build === "w" ? "head-undercut-w" : "head-shades-m"),
     held: kind && one(`held-${kind}`, "held-heavyPistol"),
   };
@@ -724,7 +709,13 @@ const partsOf = (
   if (thing) return [thing];
   return (kinds.length ? kinds : [null]).flatMap((kind) => {
     const { body, head, held } = figureOf(look, kind);
-    return [body, head, ...(held ? [held] : []), ...(carries ? [carries] : [])];
+    return [
+      body,
+      head,
+      ...(look.kit?.weapons.map(storedPart) ?? []),
+      ...(held ? [held] : []),
+      ...(carries ? [carries] : []),
+    ];
   });
 };
 /** What only one Role ever puts on the floor. */

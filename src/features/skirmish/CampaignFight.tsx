@@ -110,7 +110,7 @@ function Kept({
         open={() => ({
           state: resume(live, saved),
           rng: Math.random,
-          cast: lifeCast({ ...live, data: fight.castData }),
+          cast: lifeCast({ ...live, data: fight.castData }, fight.equipment),
         })}
         room={live}
         sound={sound}

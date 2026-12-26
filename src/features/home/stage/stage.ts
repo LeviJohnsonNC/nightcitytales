@@ -571,10 +571,10 @@ export class HomeStage {
   before(on: boolean) {
     if (on !== this.seen.before) this.set({ before: on });
   }
-  async be(who: Dweller) {
+  async be(who: Dweller, clothesOnly = false) {
     this.who = who;
     const plan = planOf(this.home.plan);
-    await this.person?.become(who, { x: plan.width / 2, y: plan.depth / 2 });
+    await this.person?.become(who, { x: plan.width / 2, y: plan.depth / 2 }, clothesOnly);
   }
   usesOf(id: number): readonly Use[] {
     const it = this.home.items.find((i) => i.id === id);

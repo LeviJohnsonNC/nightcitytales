@@ -245,6 +245,7 @@ export class Person {
   private readonly studio: Studio;
   private body: Body | null = null;
   private parts: Dressed[] = [];
+  private fitting = 0;
   private busy: Busy | null = null;
   private way: Spot[] = [];
   private step: number | null = null;
@@ -271,9 +272,17 @@ export class Person {
     ];
   }
   /** Come in as this person, or turn into them on the spot. */
-  async become({ look, manner }: Dweller, at: Spot) {
+  async become({ look, manner }: Dweller, at: Spot, clothesOnly = false) {
+    const request = ++this.fitting;
     const { body, head } = figureOf(look, null);
-    await this.studio.load([body, head]);
+    const layers = clothing(look, body, head);
+    await this.studio.load(layers.map((p) => p.part));
+    if (request !== this.fitting) return;
+    // An inventory refresh at the workbench should not make the player stand up.
+    if (clothesOnly && this.body) {
+      this.parts = layers;
+      return;
+    }
     const was = this.body;
     const next = new Body(
       was ? { ...was.at } : { ...at },
@@ -287,7 +296,7 @@ export class Person {
     next.as = IDLE(0);
     next.settle();
     this.body = next;
-    this.parts = clothing(look, body, head);
+    this.parts = layers;
     if (this.busy) this.stop();
   }
   get at(): Spot {
