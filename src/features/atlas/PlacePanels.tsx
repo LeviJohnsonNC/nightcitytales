@@ -23,6 +23,9 @@ import type { ReactNode } from "react";
 import { getPlace } from "@/engine/geography";
 import { needs, type Entry, type Match, type Need } from "./directory";
 import { placeArtwork, placeDossier } from "./placeDossiers";
+import { LayerDetails, LayerOverview, LayerSummary } from "./LayerControls";
+import { layerIcons, layerColor, layerPrompts } from "./layerStyle";
+import { layerNames, type ActiveLayers } from "./mapLayers";
 import type { PlaceHere } from "./PlaceDossier";
 
 const glyphs = {
@@ -46,23 +49,31 @@ function AddressRow({
   entry,
   minutes,
   onPick,
+  overlay,
+  query,
 }: {
   entry: Entry;
   minutes: number | null;
+  overlay: ActiveLayers | null;
+  query: string;
   onPick: (key: string) => void;
 }) {
   const service = entry.services[0];
-  const Icon = entry.clinic
-    ? Cross
-    : entry.home
-      ? House
-      : entry.signal
-        ? Radio
-        : entry.isDistrict
-          ? Building2
-          : service
-            ? glyphs[service]
-            : MapPin;
+  const notes = overlay?.notes.get(entry.key);
+  const top = notes?.[0];
+  const Icon = top
+    ? layerIcons[top.layer]
+    : entry.clinic
+      ? Cross
+      : entry.home
+        ? House
+        : entry.signal
+          ? Radio
+          : entry.isDistrict
+            ? Building2
+            : service
+              ? glyphs[service]
+              : MapPin;
   const info = entry.closed
     ? "Closed"
     : entry.home
@@ -73,19 +84,25 @@ function AddressRow({
           ? "Stackside Clinic"
           : (entry.signal?.label ?? (entry.known ? "Known" : null));
   return (
-    <button type="button" className="nc-address" onClick={() => onPick(entry.key)}>
-      <Icon aria-hidden />
+    <button
+      type="button"
+      className="nc-address"
+      data-layer={top?.layer}
+      onClick={() => onPick(entry.key)}
+    >
+      <Icon aria-hidden style={top ? { color: layerColor(top, entry) } : undefined} />
       <span>
         <b>{entry.name}</b>
         <small>
           {entry.isDistrict ? entry.district.locations.length + " places" : entry.district.name}
-          {info && (
+          {info && (!top || entry.closed) && (
             <>
               {" "}
               · <em>{info}</em>
             </>
           )}
         </small>
+        {notes && <LayerSummary notes={notes} entry={entry} query={query} />}
       </span>
       {minutes !== null && <time>{minutes} min</time>}
       <ChevronRight aria-hidden />
@@ -94,6 +111,7 @@ function AddressRow({
 }
 
 type BrowserProps = {
+  overlay: ActiveLayers | null;
   matches: Match[];
   query: string;
   onQuery: (v: string) => void;
@@ -104,12 +122,14 @@ type BrowserProps = {
   onPick: (key: string) => void;
   onSurprise: (() => void) | undefined;
   filtered: boolean;
+  deadline: boolean;
   clear: () => void;
   changing: boolean;
   children: ReactNode;
 };
 
 export function DirectoryPanel({
+  overlay,
   matches,
   query,
   onQuery,
@@ -120,6 +140,7 @@ export function DirectoryPanel({
   onPick,
   onSurprise,
   filtered,
+  deadline,
   clear,
   changing,
   children,
@@ -128,7 +149,7 @@ export function DirectoryPanel({
   const places = matches.filter((m) => !m.entry.isDistrict);
   const zones = matches.filter((m) => m.entry.isDistrict);
   const activeDistricts = districts || (!places.length && !!zones.length);
-  const list = activeDistricts ? zones : places;
+  const list = overlay ? matches : activeDistricts ? zones : places;
   const signals = places.filter((m) => m.entry.signal);
   const highlights = ["d4", "g6", "t10"].flatMap((key) =>
     places.filter((m) => m.entry.key === key),
@@ -136,21 +157,37 @@ export function DirectoryPanel({
   const showPicks = !filtered && !activeDistricts && !changing;
   const isRepair = need === "repair" || need === "armor" || /\b(?:repair|armou?r)/i.test(query);
   const isChrome = need === "chrome" || /\b(?:ripper|implant|chrome|cyberware)/i.test(query);
-  const results = isChrome
-    ? [...list].sort((a, b) => Number(b.entry.practice) - Number(a.entry.practice))
-    : list;
+  const first = overlay?.active[0];
+  const results =
+    isChrome && !overlay
+      ? [...list].sort((a, b) => Number(b.entry.practice) - Number(a.entry.practice))
+      : list;
   return (
     <>
       <div className="nc-inline nc-browse-head">
-        <h2>{changing ? "Choose a stop" : "Explore"}</h2>
-        <button
-          className="nc-text nc-surprise"
-          disabled={!onSurprise || activeDistricts}
-          onClick={onSurprise}
-        >
-          <Shuffle />
-          Surprise me
-        </button>
+        <h2>
+          {changing
+            ? "Choose a stop"
+            : first && overlay
+              ? overlay.active.length === 1
+                ? layerNames[first]
+                : overlay.active.length + " layers"
+              : "Explore"}
+        </h2>
+        {overlay ? (
+          <button className="nc-text" onClick={clear}>
+            Reset
+          </button>
+        ) : (
+          <button
+            className="nc-text nc-surprise"
+            disabled={!onSurprise || activeDistricts}
+            onClick={onSurprise}
+          >
+            <Shuffle />
+            Surprise me
+          </button>
+        )}
       </div>
       <div className="nc-search">
         <Search aria-hidden />
@@ -171,7 +208,11 @@ export function DirectoryPanel({
             }
           }}
           autoComplete="off"
-          placeholder="Place, district or service"
+          placeholder={
+            first && overlay?.active.length === 1
+              ? layerPrompts[first]
+              : "Place, district or service"
+          }
         />
         {!query && home && (
           <button
@@ -189,21 +230,23 @@ export function DirectoryPanel({
           </button>
         )}
       </div>
-      <div className="nc-needs" role="group" aria-label="Find a service">
-        {(Object.keys(needs) as Need[]).map((id) => {
-          const Icon = glyphs[id];
-          return (
-            <button
-              key={id}
-              aria-pressed={id === need}
-              onClick={() => onNeed(id === need ? null : id)}
-            >
-              <Icon />
-              {needs[id]}
-            </button>
-          );
-        })}
-      </div>
+      {(!overlay || overlay.active.includes("business")) && (
+        <div className="nc-needs" role="group" aria-label="Find a service">
+          {(Object.keys(needs) as Need[]).map((id) => {
+            const Icon = glyphs[id];
+            return (
+              <button
+                key={id}
+                aria-pressed={id === need}
+                onClick={() => onNeed(id === need ? null : id)}
+              >
+                <Icon />
+                {needs[id]}
+              </button>
+            );
+          })}
+        </div>
+      )}
       {children}
       {isRepair && (
         <p className="nc-note">
@@ -241,31 +284,44 @@ export function DirectoryPanel({
           ))}
         </section>
       )}
-      <div className="nc-inline nc-tabs" aria-label="Results" role="group">
-        <button aria-pressed={!activeDistricts} onClick={() => onDistricts(false)}>
-          Places <b>{places.length}</b>
-        </button>
-        <button aria-pressed={activeDistricts} onClick={() => onDistricts(true)}>
-          Districts <b>{zones.length}</b>
-        </button>
-        {filtered && (
-          <button className="nc-text" onClick={clear}>
-            Reset
-          </button>
-        )}
-      </div>
-      <p className="sr-only" role="status">
-        {results.length} {activeDistricts ? "districts" : "places"}
-      </p>
+      {overlay ? (
+        <LayerOverview
+          overlay={overlay}
+          count={results.length}
+          constrained={!!query.trim() || !!need || changing || deadline}
+          query={query}
+        />
+      ) : (
+        <>
+          <div className="nc-inline nc-tabs" aria-label="Results" role="group">
+            <button aria-pressed={!activeDistricts} onClick={() => onDistricts(false)}>
+              Places <b>{places.length}</b>
+            </button>
+            <button aria-pressed={activeDistricts} onClick={() => onDistricts(true)}>
+              Districts <b>{zones.length}</b>
+            </button>
+            {filtered && (
+              <button className="nc-text" onClick={clear}>
+                Reset
+              </button>
+            )}
+          </div>
+          <p className="sr-only" role="status">
+            {results.length} {activeDistricts ? "districts" : "places"}
+          </p>
+        </>
+      )}
       {!results.length ? (
-        <div className="nc-empty">
-          <p>No matches for this trip.</p>
-          <button onClick={clear}>Clear filters</button>
-        </div>
+        overlay ? null : (
+          <div className="nc-empty">
+            <p>No matches for this trip.</p>
+            <button onClick={clear}>Clear filters</button>
+          </div>
+        )
       ) : (
         <div className="nc-results">
           {results.map(({ entry, minutes }) => (
-            <AddressRow key={entry.key} {...{ entry, minutes, onPick }} />
+            <AddressRow key={entry.key} {...{ entry, minutes, onPick, overlay, query }} />
           ))}
         </div>
       )}
@@ -274,6 +330,8 @@ export function DirectoryPanel({
 }
 
 type DetailsProps = {
+  overlay: ActiveLayers | null;
+  query: string;
   entry: Entry;
   here: PlaceHere | undefined;
   districtPlaces: Match[];
@@ -283,6 +341,8 @@ type DetailsProps = {
 };
 
 export function PlacePanel({
+  overlay,
+  query,
   entry,
   here,
   districtPlaces,
@@ -314,7 +374,8 @@ export function PlacePanel({
           </button>
         )}
       </div>
-      {signal && (
+      {overlay && <LayerDetails overlay={overlay} query={query} entry={entry} />}
+      {signal && !overlay?.notes.get(entry.key)?.some((n) => n.title === signal.label) && (
         <div className="nc-signal">
           <Radio />
           {signal.label} · {signal.placeName}
@@ -367,7 +428,7 @@ export function PlacePanel({
         <section>
           <h3>Places in {name}</h3>
           {districtPlaces.map(({ entry, minutes }) => (
-            <AddressRow key={entry.key} {...{ entry, minutes, onPick }} />
+            <AddressRow key={entry.key} {...{ entry, minutes, onPick, overlay, query }} />
           ))}
           {!districtPlaces.length && <p className="nc-note">No places in range.</p>}
         </section>

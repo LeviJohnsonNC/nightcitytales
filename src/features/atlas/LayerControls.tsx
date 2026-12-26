@@ -1,0 +1,195 @@
+import { layerIcons, layerPrompts } from "./layerStyle";
+import { normalize, type Entry } from "./directory";
+import { layerNames, layers, type ActiveLayers, type Layer, type LayerNote } from "./mapLayers";
+import { coverage } from "./mapSecurity";
+
+const quiet = {
+  street: "No word of a market or event right now.",
+  contacts: "No reported sightings or known haunts yet.",
+  security: "No districts in range.",
+  business: "No businesses in range.",
+  personal: "No personal stops in range.",
+  jobs: "No active job.",
+};
+
+export function LayerBar({
+  active,
+  disabled,
+  onToggle,
+}: {
+  active: Layer[];
+  disabled: boolean;
+  onToggle: (layer: Layer) => void;
+}) {
+  return (
+    <div className="nc-layers" role="group" aria-label="Map layers">
+      {layers.map((layer) => {
+        const Icon = layerIcons[layer];
+        return (
+          <button
+            key={layer}
+            type="button"
+            disabled={disabled}
+            data-layer={layer}
+            aria-pressed={active.includes(layer)}
+            aria-label={layerNames[layer]}
+            title={layerNames[layer] + " · " + layerPrompts[layer]}
+            onClick={() => onToggle(layer)}
+          >
+            <Icon aria-hidden />
+            <span>{layerNames[layer]}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function SecurityKey() {
+  return (
+    <div className="nc-coverage" role="group" aria-label="District security legend">
+      {Object.values(coverage).map(({ label, color }) => (
+        <span key={label}>
+          <i style={{ background: color }} />
+          {label}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function stockMatch(note: LayerNote, query: string) {
+  const term = normalize(query);
+  return (term && note.stock?.filter((item) => normalize(item).includes(term))) || [];
+}
+
+/** Keep the reason for a match visible next to the trip duration. */
+export function LayerSummary({
+  notes,
+  entry,
+  query,
+}: {
+  notes: LayerNote[];
+  entry: Entry;
+  query: string;
+}) {
+  return (
+    <>
+      {notes.map((note, i) => {
+        const { layer, title, detail } = note;
+        const matches = stockMatch(note, query);
+        return (
+          <small data-layer={layer} className="nc-reason" key={i}>
+            <em>{matches.length ? matches.slice(0, 2).join(" · ") : title}</em>
+            {detail && detail !== entry.name && detail !== "City signal" && <> · {detail}</>}
+          </small>
+        );
+      })}
+    </>
+  );
+}
+
+function Readout({ note, query }: { note: LayerNote; query: string }) {
+  const { title, detail, layer, stock } = note;
+  const Icon = layerIcons[layer];
+  const found = stockMatch(note, query);
+  return (
+    <div className="nc-readout" data-layer={layer}>
+      <Icon aria-hidden />
+      <div>
+        <h3>{layerNames[layer]}</h3>
+        <strong>{title}</strong>
+        {detail && <p>{detail}</p>}
+        {stock &&
+          (stock.length ? (
+            <>
+              {found.length > 0 && (
+                <p className="nc-stock-match">
+                  {found.slice(0, 3).join(" · ")}
+                  {found.length > 3 && " +" + (found.length - 3)}
+                </p>
+              )}
+              <details>
+                <summary>Regular stock · {stock.length}</summary>
+                <ul>
+                  {found.map((item) => (
+                    <li key={item}>
+                      <mark>{item}</mark>
+                    </li>
+                  ))}
+                  {stock
+                    .filter((item) => !found.includes(item))
+                    .map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                </ul>
+              </details>
+            </>
+          ) : (
+            <p>Check the current selection in person.</p>
+          ))}
+      </div>
+    </div>
+  );
+}
+
+export function LayerDetails({
+  entry,
+  overlay,
+  query,
+}: {
+  entry: Entry;
+  overlay: ActiveLayers;
+  query: string;
+}) {
+  const here = overlay.notes.get(entry.key) ?? [];
+  const district = entry.isDistrict
+    ? []
+    : (overlay.notes.get(entry.district.key)?.filter((n) => n.layer === "security") ?? []);
+  return (
+    <>
+      {[...here, ...district].map((note, i) => (
+        <Readout note={note} query={query} key={entry.key + i} />
+      ))}
+    </>
+  );
+}
+
+export function LayerOverview({
+  overlay,
+  count,
+  constrained,
+  query,
+}: {
+  overlay: ActiveLayers;
+  count: number;
+  constrained: boolean;
+  query: string;
+}) {
+  const first = overlay.active[0]!;
+  const single = overlay.active.length === 1;
+  const term = normalize(query);
+  const unplaced = overlay.unplaced.filter(({ title, detail }) =>
+    normalize(title + " " + (detail ?? "")).includes(term),
+  );
+  const empty = !count && !unplaced.length;
+  return (
+    <>
+      {overlay.active.includes("security") && <SecurityKey />}
+      {unplaced.map((note, i) => (
+        <Readout key={i} note={note} query={query} />
+      ))}
+      <div className="nc-layer-count" role="status">
+        {empty
+          ? constrained
+            ? "No matches for this trip."
+            : single
+              ? quiet[first]
+              : "No leads on these layers."
+          : count
+            ? count + (count === 1 ? " location" : " locations") + " · By travel time"
+            : "No confirmed destination"}
+      </div>
+    </>
+  );
+}

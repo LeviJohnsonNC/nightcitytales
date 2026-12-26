@@ -26,7 +26,16 @@ import type { CampaignEvent, CampaignNpc } from "@/lib/backend";
 import { campaignAtlas, type MapCampaign } from "../campaignAtlas";
 import { activeLayers, type Layer } from "../mapLayers";
 import { mapJob } from "../mapJob";
-import { coverageOf, districtSecurity } from "../mapSecurity";
+import {
+  coverageOf,
+  districtSecurity,
+  fieldHeight,
+  fieldWidth,
+  fieldMatrix,
+  securityField,
+} from "../mapSecurity";
+import { atAddress, cameraView } from "../scene/camera";
+import { placeOnMap } from "../mapWarp";
 
 function make(): MapCampaign {
   const { campaign, character, events, npcs } = freshDb({ location: "s1" });
@@ -277,4 +286,44 @@ describe("information on the Agent map", () => {
     b.campaign.phase = "aftermath";
     expect(mapJob(b)).toBeNull();
   });
+});
+
+describe("security on the city grid", () => {
+  it("paints all 24 district centers the color of the legend, even where a model surface is offset", () => {
+    const field = securityField();
+    expect(field.length).toBe(fieldWidth * fieldHeight * 4);
+    for (const d of DISTRICTS) {
+      const { left, top } = placeOnMap(d.map.x, d.map.y);
+      const x = Math.floor((left * fieldWidth) / 100);
+      const y = Math.floor((top * fieldHeight) / 100);
+      const index = 4 * (y * fieldWidth + x);
+      expect("#" + Buffer.from(field.slice(index, index + 3)).toString("hex"), d.name).toBe(
+        coverageOf(d).color,
+      );
+      expect(field[index + 3]).toBeGreaterThan(0);
+    }
+  });
+
+  it.each([true, false])(
+    "aligns the overlay with projected addresses after orbit and zoom (flat %s)",
+    (flat) => {
+      const frame = { width: 383, height: 313, flat };
+      for (const dist of [8, 47]) {
+        const view = cameraView({ x: 1.5, y: 0.32, z: -1, az: 43, el: 33, dist }, frame);
+        const m = fieldMatrix(view);
+        for (const d of DISTRICTS) {
+          const { left, top } = placeOnMap(d.map.x, d.map.y);
+          const x = (left * fieldWidth) / 100,
+            y = (top * fieldHeight) / 100;
+          const p = view.project(atAddress(d.key)!);
+          const v = (i: number) => x * m[i]! + y * m[i + 4]! + m[i + 12]!;
+          expect(v(3)).toBeCloseTo(p.depth, 7);
+          if (p.depth > 0.05) {
+            expect(v(0) / v(3)).toBeCloseTo(p.x, 5);
+            expect(v(1) / v(3)).toBeCloseTo(p.y, 5);
+          }
+        }
+      }
+    },
+  );
 });

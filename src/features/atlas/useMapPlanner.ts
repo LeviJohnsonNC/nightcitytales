@@ -11,6 +11,7 @@ import type { GameClock } from "@/engine/campaign";
 import type { MapSession } from "./campaignAtlas";
 import { directoryTimes, searchDirectory, suggest, type Need } from "./directory";
 import { EMPTY_PICKER, remainingStops, traceRoute, withAddress, type Picker } from "./itinerary";
+import { activeLayers, type Layer } from "./mapLayers";
 import type { Focus } from "./scene/framing";
 
 /** Session-local route ideas survive closing the dialog but never write a
@@ -32,6 +33,10 @@ export function useMapPlanner(session: MapSession) {
   const [query, setQuery] = useState("");
   const [need, setNeed] = useState<Need | null>(null);
   const [districts, setDistricts] = useState(false);
+  const [active, setActive] = useState<Layer[]>([]);
+  const enabled = active.length > 0;
+  const index = useMemo(() => (enabled ? session.layers() : null), [session, enabled]);
+  const overlay = useMemo(() => index && activeLayers(index, active), [index, active]);
   const [error, setError] = useState<string | null>(null);
   const [departing, setDeparting] = useState(false);
   const lock = useRef(false);
@@ -52,21 +57,24 @@ export function useMapPlanner(session: MapSession) {
       searchDirectory(
         options.map((m) => m.entry),
         { query, need },
+        overlay?.terms,
       ),
     );
     return options.filter((m) => found.has(m.entry));
-  }, [options, query, need]);
-  const filtered = !!query.trim() || !!need || !!by;
+  }, [options, query, need, overlay]);
+  const filtered = !!query.trim() || !!need || !!by || enabled;
   const visible = useMemo(() => {
     if (selected && !selected.isDistrict) return null;
     if (!selected && !filtered && !districts) return null;
     const zones = districts || !matches.some((m) => !m.entry.isDistrict);
     const list = selected
       ? options.filter((m) => m.entry.district.key === selected.key)
-      : matches.filter((m) => m.entry.isDistrict === zones);
+      : overlay
+        ? matches
+        : matches.filter((m) => m.entry.isDistrict === zones);
     // The insertion order is also the directory's travel-time order.
     return new Map(list.map((m) => [m.entry.key, m.minutes]));
-  }, [selected, filtered, districts, options, matches]);
+  }, [selected, filtered, districts, options, matches, overlay]);
 
   // Reframe once when the search narrows to a single address. A player can
   // still pan, orbit or return to City without fighting a repeated auto-zoom.
@@ -92,7 +100,18 @@ export function useMapPlanner(session: MapSession) {
     origin.current = from;
   }, [from]);
 
+  function toggleLayer(layer: Layer) {
+    if (lock.current) return;
+    const next = active.includes(layer) ? active.filter((l) => l !== layer) : [layer, ...active];
+    setActive(next);
+    setKey(null);
+    setError(null);
+    setDistricts(false);
+    if (!next.includes("business")) setNeed(null);
+    setFocus({ kind: next.length ? "results" : "skyline" });
+  }
   function resetSearch() {
+    setActive([]);
     setQuery("");
     setNeed(null);
     setDistricts(false);
@@ -119,7 +138,7 @@ export function useMapPlanner(session: MapSession) {
   }
   function browse() {
     setKey(null);
-    setFocus({ kind: "skyline" });
+    setFocus({ kind: enabled ? "results" : "skyline" });
     setError(null);
   }
   function startAdding(insert: number) {
@@ -191,6 +210,8 @@ export function useMapPlanner(session: MapSession) {
     query,
     need,
     districts,
+    overlay,
+    toggleLayer,
     selected,
     error,
     departing,

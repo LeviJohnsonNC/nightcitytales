@@ -151,12 +151,20 @@ export function directory(context: DirectoryContext) {
 }
 
 export type Search = { query: string; need: Need | null; district?: string | undefined };
-export function searchDirectory(entries: Entry[], search: Search) {
+export function searchDirectory(
+  entries: Entry[],
+  search: Search,
+  layerTerms?: ReadonlyMap<string, string>,
+) {
   const words = normalize(search.query).split(" ").filter(Boolean);
   return entries.filter((entry) => {
     if (search.district && entry.district.key !== search.district) return false;
     if (search.need && (!entry.services.includes(search.need) || entry.closed)) return false;
-    return words.every((word) => entry.key === word || entry.keywords.includes(word));
+    const extra = layerTerms?.get(entry.key);
+    if (layerTerms && extra === undefined) return false;
+    return words.every(
+      (word) => entry.key === word || entry.keywords.includes(word) || extra?.includes(word),
+    );
   });
 }
 

@@ -23,6 +23,8 @@ import {
 import type { Entry } from "./directory";
 import type { RouteTrace } from "./itinerary";
 import { MAP_PICTURE } from "./mapWarp";
+import type { ActiveLayers } from "./mapLayers";
+import { SecuritySurface } from "./SecuritySurface";
 import { isCloseup } from "./mapPins";
 import { showpiece } from "./scene/landmarks";
 import { MapOverlay } from "./MapOverlay";
@@ -33,6 +35,7 @@ import { useMapCamera } from "./scene/useMapCamera";
 
 const MAP_MUTE = "saturate(0.8) brightness(0.9)";
 type Props = {
+  overlay: ActiveLayers | null;
   focus: Focus;
   onFocus: (focus: Focus) => void;
   frameResults: (() => void) | undefined;
@@ -53,6 +56,7 @@ type Props = {
 };
 
 export function MapViewport({
+  overlay,
   focus,
   onFocus,
   frameResults,
@@ -121,9 +125,24 @@ export function MapViewport({
             }}
           />
         )}
+        {view && overlay?.active.includes("security") && (
+          <SecuritySurface view={view} frame={frame} />
+        )}
         {view && (
           <MapOverlay
-            {...{ frame, view, labels, entries, from, stops, trace, selected, visible, onPick }}
+            {...{
+              frame,
+              view,
+              labels,
+              entries,
+              from,
+              stops,
+              trace,
+              selected,
+              visible,
+              onPick,
+              overlay,
+            }}
           />
         )}
       </div>

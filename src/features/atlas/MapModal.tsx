@@ -10,9 +10,11 @@ import { stopName } from "./directory";
 import { PlaceDossier } from "./PlaceDossier";
 import { DirectoryPanel, PlacePanel } from "./PlacePanels";
 import { MapViewport } from "./MapViewport";
+import { LayerBar } from "./LayerControls";
 import { Allowance, Deadline, Itinerary, Modes } from "./TravelTools";
 import { useMapPlanner } from "./useMapPlanner";
 import "./cityMap.css";
+import "./mapLayers.css";
 
 const REDUCED = "(prefers-reduced-motion: reduce)";
 function useReducedMotion() {
@@ -49,8 +51,20 @@ export function MapModal({
 }: Controls & { session: MapSession }) {
   const { clock, from } = session;
   const planner = useMapPlanner(session);
-  const { selected, entries, visible, trace, stops, plan, picker, by, start, focus, departing } =
-    planner;
+  const {
+    overlay,
+    selected,
+    entries,
+    visible,
+    trace,
+    stops,
+    plan,
+    picker,
+    by,
+    start,
+    focus,
+    departing,
+  } = planner;
   const [dossier, setDossier] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [flat, setFlat] = useState(false);
@@ -77,7 +91,7 @@ export function MapModal({
     // switch, provide a stable focus target if the old control disappeared.
     if (open && document.activeElement === document.body)
       sidebar.current?.focus({ preventScroll: true });
-  }, [selected?.key, inserting, open]);
+  }, [selected?.key, inserting, open, overlay?.active]);
 
   const pick = (key: string) => {
     setExpanded(false);
@@ -147,6 +161,11 @@ export function MapModal({
                 {entries.get(from)?.name ?? describePosition(from)}
               </span>
             </button>
+            <LayerBar
+              active={overlay?.active ?? []}
+              disabled={departing}
+              onToggle={planner.toggleLayer}
+            />
             <div className="nc-clock">
               <Icon />
               <span>Day {clock.day}</span>
@@ -157,6 +176,7 @@ export function MapModal({
             {open && (
               <MapViewport
                 {...{ from, focus, entries, trace, selected, visible, flat, expanded, animate }}
+                overlay={overlay}
                 minute={clock.minute}
                 stops={stops.map((s) => s.key)}
                 onFocus={planner.setFocus}
@@ -180,6 +200,8 @@ export function MapModal({
                       Explore
                     </button>
                     <PlacePanel
+                      overlay={overlay}
+                      query={planner.query}
                       entry={selected}
                       here={information(selected.key)}
                       districtPlaces={planner.options.filter(
@@ -219,6 +241,7 @@ export function MapModal({
                       </div>
                     )}
                     <DirectoryPanel
+                      overlay={overlay}
                       matches={planner.matches}
                       query={planner.query}
                       onQuery={planner.setQuery}
@@ -227,6 +250,7 @@ export function MapModal({
                       districts={planner.districts}
                       onDistricts={planner.setDistricts}
                       filtered={planner.filtered}
+                      deadline={!!by}
                       changing={inserting}
                       onPick={pick}
                       onSurprise={planner.surprise}

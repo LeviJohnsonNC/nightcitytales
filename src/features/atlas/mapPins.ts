@@ -1,5 +1,6 @@
 import { LANDMARKS } from "@/engine/geography";
 import { type Entry } from "./directory";
+import type { ActiveLayers, LayerNote } from "./mapLayers";
 import { atAddress, modelPoint, type Point, type View, type Frame } from "./scene/camera";
 import { showpiece } from "./scene/landmarks";
 import type { RouteTrace } from "./itinerary";
@@ -9,7 +10,17 @@ export type Pin = {
   label: string;
   point: Point;
   kind:
-    "you" | "stop" | "venue" | "district" | "signal" | "clinic" | "landmark" | "crossing" | "club";
+    | "you"
+    | "stop"
+    | "venue"
+    | "district"
+    | "signal"
+    | "clinic"
+    | "landmark"
+    | "crossing"
+    | "club"
+    | "layer";
+  note?: LayerNote;
   number?: number;
   known?: boolean;
   minutes?: number | undefined;
@@ -22,6 +33,9 @@ export type Plotted = Pin & { x: number; y: number; text: boolean; dx: number; d
 export function plot(pins: Pin[], view: View, frame: Frame, labels: boolean) {
   const { width, height } = frame;
   const small = width < 640 || height < 420;
+  // On a phone, keep distinct, tappable glyphs where six wide time labels
+  // would obscure most of the city. The directory retains every title.
+  const compact = small && pins.filter((p) => p.note).length > 4;
   const result: Plotted[] = [];
   const cells: { left: number; top: number; right: number; bottom: number }[] = [];
   const minY = small ? 48 : 59,
@@ -31,19 +45,31 @@ export function plot(pins: Pin[], view: View, frame: Frame, labels: boolean) {
     if (depth <= 0 || x < 4 || x > width - 4 || y < 5 || y > height - 4) continue;
     const essential = pin.kind === "you" || pin.kind === "stop";
     if (!essential && (y < minY || y > maxY || x > width - (small ? 46 : 65))) continue;
-    if (!labels && !essential && pin.kind !== "crossing" && pin.kind !== "signal") continue;
+    if (!labels && !essential && !pin.note && pin.kind !== "crossing" && pin.kind !== "signal")
+      continue;
+    const icon = compact && !!pin.note && pin.note.layer !== "street" && pin.note.layer !== "jobs";
     const timed = pin.minutes !== undefined;
     const textWidth = Math.min(156, 16 + pin.label.length * 6.8 + (timed ? 33 : 0));
     const size = essential ? 19 : pin.kind === "venue" ? 10 : 15;
-    const choices = essential ? [0, 34, -34, 68, -68, 102, -102] : timed ? [0, 62, -62] : [0];
+    const choices = essential
+      ? [0, 40, -40, 80, -80, 120, -120]
+      : icon
+        ? [0, 40, -40]
+        : timed
+          ? [0, 62, -62]
+          : [0];
     for (const dy of choices) {
-      const inset = timed && labels ? Math.min(width / 2 - 18, 3 + textWidth / 2) : 23;
+      const inset = timed && labels && !icon ? Math.min(width / 2 - 18, 3 + textWidth / 2) : 23;
       const dx =
         essential || timed ? Math.min(width - inset - (timed ? 28 : 0), Math.max(inset, x)) - x : 0;
       const xx = x + dx,
         yy = y + dy;
       const text =
-        labels && xx > textWidth * 0.5 && xx < width - textWidth * 0.5 - 25 && yy - 34 > minY;
+        labels &&
+        !icon &&
+        xx > textWidth * 0.5 &&
+        xx < width - textWidth * 0.5 - 25 &&
+        yy - 34 > minY;
       const half = text ? Math.max(size, textWidth * 0.5) : size;
       const box = {
         left: xx - half - 3,
@@ -53,6 +79,14 @@ export function plot(pins: Pin[], view: View, frame: Frame, labels: boolean) {
       };
       if ((yy < 10 || yy > height - 12) && dy) continue;
       if (dy && timed && (yy < minY || yy > maxY)) continue;
+      if (
+        small &&
+        height >= 205 &&
+        dy !== choices.at(-1) &&
+        essential &&
+        (yy < minY + 16 || yy > maxY - 14)
+      )
+        continue;
       if (
         cells.some(
           (c) =>
@@ -91,6 +125,7 @@ export function mapPins(
   visible: Map<string, number | null> | null,
   view: View,
   frame: Frame,
+  overlay: ActiveLayers | null = null,
 ) {
   const pins: Pin[] = [];
   const nearby = view.dist < (frame.flat ? 10.2 : 7.9);
@@ -134,7 +169,23 @@ export function mapPins(
     if (key === from || stops.includes(key)) continue;
     const minutes = selected ? undefined : (visible?.get(key) ?? undefined);
     const base = { key, label: name, point, known, minutes };
-    if (clinic) {
+    const notes = overlay?.notes.get(key);
+    const note = notes?.[0];
+    if (note) {
+      const titled = note.layer === "contacts" || note.layer === "street";
+      const hint = [
+        titled ? name : note.title,
+        note.detail,
+        ...(notes?.slice(1).map((n) => n.title) ?? []),
+      ]
+        .filter(Boolean)
+        .join(" · ");
+      const pin: Pin = { ...base, kind: "layer", note, label: titled ? note.title : name, hint };
+      if (signal && !isDistrict && notes?.some((n) => n.title === signal.label)) pins.push(pin);
+      else results.push(pin);
+    } else if (overlay && !selected) {
+      continue;
+    } else if (clinic) {
       pins.push({ ...base, kind: "clinic", label: "Stackside Clinic", hint: name });
     } else if (signal && !isDistrict) {
       pins.push({ ...base, kind: "signal", label: signal.label, hint: name });

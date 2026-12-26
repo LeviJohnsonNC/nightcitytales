@@ -169,7 +169,9 @@ export function activeLayers(index: LayerIndex, active: Layer[]) {
   const notes = new Map<string, LayerNote[]>();
   const terms = new Map<string, string>();
   for (const [key, rows] of index.addresses) {
-    const visible = rows.filter((row) => active.includes(row.layer));
+    const visible = rows
+      .filter((row) => active.includes(row.layer))
+      .sort((a, b) => active.indexOf(a.layer) - active.indexOf(b.layer));
     if (!visible.length) continue;
     notes.set(key, visible);
     terms.set(
@@ -181,5 +183,11 @@ export function activeLayers(index: LayerIndex, active: Layer[]) {
       ),
     );
   }
-  return { notes, terms, unplaced: index.unplaced.filter((row) => active.includes(row.layer)) };
+  return {
+    active,
+    notes,
+    terms,
+    unplaced: index.unplaced.filter((row) => active.includes(row.layer)),
+  };
 }
+export type ActiveLayers = ReturnType<typeof activeLayers>;

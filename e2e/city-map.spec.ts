@@ -261,3 +261,156 @@ test("pan, zoom and a return trip work in the flat view", async ({ page }, info)
   await expect(page.locator("output")).toHaveText("[]");
   expect(errors).toEqual([]);
 });
+
+test("layers combine at a single venue, keep private details scoped, and return to the route", async ({
+  page,
+}) => {
+  const { dialog, errors } = await openMap(page, "layers&news");
+  const bar = dialog.getByRole("group", { name: "Map layers" });
+  await expect(bar.locator("button")).toHaveCount(6);
+  const search = page.getByRole("searchbox");
+  await search.fill("Nova");
+  // The ordinary directory matches the substring in 'Innovation Hub'.
+  // Neither known haunt belongs to these public results.
+  await expect(dialog.locator(".nc-results")).toContainText("Innovation Hub");
+  await expect(dialog.locator(".nc-results")).not.toContainText("Club Atlantis");
+  await expect(dialog.locator(".nc-results .nc-address")).toHaveCount(1);
+  await button(page, "Contacts").press("Space");
+  const rows = dialog.locator(".nc-results .nc-address");
+  await expect(rows).toHaveCount(2);
+  const club = rows.filter({ hasText: "Club Atlantis" });
+  await expect(club).toContainText("Regular haunt");
+  await expect(club).not.toContainText("concert recording");
+  await button(page, "Personal").click();
+  await expect(club).toHaveCount(1);
+  await expect(club).toContainText("concert recording");
+  await expect(club).toContainText("Discussed here · Due day 4");
+  await expect(dialog).not.toContainText("unrevealed");
+  await club.click();
+  await expect(dialog.locator(".nc-readout[data-layer=contacts]")).toContainText("Nova");
+  await expect(dialog.locator(".nc-readout[data-layer=personal]").first()).toContainText("concert");
+  await expect(dialog.locator(".nc-stop")).toHaveCount(1);
+  await button(page, "Explore").click();
+  await expect(search).toHaveValue("Nova");
+  await button(page, "Contacts").click();
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).not.toContainText("Regular haunt");
+  await button(page, "Clear search").click();
+  await expect(rows.filter({ hasText: "Evergreen Apartments" })).toContainText("Home");
+  await button(page, "Reset").click();
+  await expect(bar.locator("[aria-pressed=true]")).toHaveCount(0);
+  await button(page, "Trip to Club Atlantis").click();
+  await expect(dialog.locator(".nc-go")).toContainText("Travel to Club Atlantis");
+  await expect(page.locator("output")).toHaveText("[]");
+  await fits(page);
+  expect(errors).toEqual([]);
+});
+
+test("security follows the 3D view and the flat print, including keyboard and earned turf", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  const { dialog, errors } = await openMap(page, "layers", true);
+  const toggle = button(page, "Security");
+  await toggle.press("Enter");
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  const field = dialog.locator(".nc-security-surface");
+  await expect(field).toBeVisible();
+  await expect(dialog.locator(".nc-coverage")).toContainText("Combat zone");
+  await expect(dialog.locator(".nc-address")).toHaveCount(24);
+  await expect(dialog.locator(".nc-pin[data-layer=security]").first()).toBeVisible();
+  const search = page.getByRole("searchbox");
+  await search.fill("Skiv Family");
+  const matches = dialog.locator(".nc-results .nc-address");
+  await expect(matches).toHaveCount(1);
+  await expect(matches.first()).toContainText("Heywood Docks");
+  await expect(matches.first()).toContainText("SK Security");
+  await search.fill("Gold Dragons");
+  await expect(matches.first()).toContainText("Little China");
+  await expect(matches.first()).not.toContainText("Turf");
+  await button(page, "2D").click();
+  await expect(dialog.locator(".nc-paper")).toBeVisible();
+  await expect(field).toBeVisible();
+  await expect(search).toHaveValue("Gold Dragons");
+  await search.press("Enter");
+  await expect(dialog.locator(".nc-readout")).toContainText("Combat zone");
+  await button(page, "Explore").click();
+  await toggle.click();
+  await expect(field).toHaveCount(0);
+  await expect(page.locator("output")).toHaveText("[]");
+  expect(errors).toEqual([]);
+});
+
+test("business finds public supplies and keeps the deadline on a stop before a reported event", async ({
+  page,
+}) => {
+  const { dialog, errors } = await openMap(page, "news");
+  await button(page, "Street life").click();
+  await dialog.locator(".nc-address").filter({ hasText: "Meet on the roof" }).click();
+  await expect(dialog.locator(".nc-readout")).toContainText("Meet on the roof");
+  await button(page, "Stop on the way").click();
+  await button(page, "Arrive by").click();
+  await button(page, "60m").click();
+  await button(page, "Business").click();
+  const search = page.getByRole("searchbox");
+  await search.fill("Basic Ammunition");
+  const seller = dialog.locator(".nc-address").filter({ hasText: "Skiv's Counter" });
+  await expect(seller).toContainText("Basic Ammunition");
+  await seller.click();
+  const stock = dialog.locator(".nc-readout").filter({ hasText: "Regular stock" });
+  await expect(stock).toContainText("Basic Ammunition");
+  await stock.locator("summary").click();
+  await expect(stock.locator("mark").first()).toHaveText("Basic Ammunition");
+  await expect(dialog.locator(".nc-stop")).toHaveCount(2);
+  await expect(dialog.locator(".nc-total")).toContainText("to spare");
+  await expect(dialog.locator(".nc-go")).toContainText("Travel to Skiv's Counter");
+  await fits(page);
+  await expect(page.locator("output")).toHaveText("[]");
+  await dialog.locator(".nc-go").click();
+  await expect(dialog).toBeHidden();
+  const receipts = JSON.parse((await page.locator("output").textContent())!);
+  expect(receipts).toHaveLength(1);
+  expect(receipts[0]).toMatchObject({ to: "s4", ride: "cab" });
+  expect(errors).toEqual([]);
+});
+
+test("Jobs routes to the disclosed objective on a read-only map and never authorizes travel", async ({
+  page,
+}) => {
+  const { dialog, errors } = await openMap(page, "contract&job&layers");
+  await button(page, "Jobs").click();
+  const site = dialog.locator(".nc-results .nc-address");
+  await expect(site).toHaveCount(1);
+  await expect(site).toContainText("Cortex Complex");
+  await expect(site).toContainText("Bring the sealed data shard to Sable");
+  await expect(dialog.locator(".nc-pin[data-layer=jobs]")).toHaveCount(1);
+  await site.click();
+  await expect(dialog.locator(".nc-readout")).toContainText("By the end of day 7");
+  await expect(dialog.locator(".nc-depart")).toContainText("Travel resumes in Life");
+  await expect(dialog.locator(".nc-go")).toHaveCount(0);
+  await expect(page.locator("output")).toHaveText("[]");
+  expect(errors).toEqual([]);
+});
+
+test("quiet layers, mixed search and colors are accessible even with the model unavailable", async ({
+  page,
+}) => {
+  const { dialog, errors } = await openMap(page, "news");
+  await button(page, "Jobs").click();
+  await expect(dialog.locator(".nc-layer-count")).toHaveText("No active job.");
+  await expect(dialog.locator(".nc-pin[data-layer]")).toHaveCount(0);
+  await button(page, "Jobs").click();
+  await button(page, "Contacts").click();
+  await expect(dialog.locator(".nc-layer-count")).toContainText("No reported sightings");
+  await button(page, "Street life").click();
+  await button(page, "Security").click();
+  await expect(dialog.locator(".nc-security-surface")).toBeVisible();
+  await expect(dialog.locator(".nc-results")).toContainText("Meet on the roof");
+  await fits(page);
+  const audit = await new AxeBuilder({ page })
+    .include(".nc-atlas")
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(audit.violations.map((v) => [v.id, v.nodes.slice(0, 3).map((n) => n.target)])).toEqual([]);
+  expect(errors).toEqual([]);
+});
