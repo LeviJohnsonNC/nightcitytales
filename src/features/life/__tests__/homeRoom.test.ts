@@ -281,7 +281,7 @@ describe("furniture from a shop", () => {
     expect(await buyIt(itemId)).toMatchObject({ ok: true, spent: price });
     expect(db.vitals.eurobucks).toBe(3000 - price);
     const { homeRoom, inventory } = await loadLife(CAMPAIGN_ID);
-    expect(homeRoom!.room.boxes.at(-1)).toMatchObject({ good: itemId });
+    expect(homeRoom!.room.boxes.some((b) => b.good === itemId)).toBe(true);
     expect(inventory.some((row) => row.item_id === itemId)).toBe(false);
     expect(db.events.filter((e) => e.type === "purchase")).toHaveLength(1);
     // The shop's own line in the record is the only one it gets.

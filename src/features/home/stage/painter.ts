@@ -285,12 +285,22 @@ export class Painter {
     color: Parameters<Pictures["of"]>[1],
     w: number,
     h: number,
-  ) => this.pictures.of(name, color, w, h);
-  private model(look: Look): Model {
+    words?: string,
+    kind?: number,
+  ) => this.pictures.of(name, color, w, h, words, kind);
+  private model(what: Look): Model & { key: string } {
+    const look = goodOf(what.good)!.shows ? { arms: this.arms, ...what } : what;
     const key = lookKey(look);
     let made = this.models.get(key);
     if (!made) this.models.set(key, (made = modelOf(look, this.picture)));
-    return made;
+    return { ...made, key };
+  }
+  /** What they own, for whatever shows it. */
+  private arms: readonly string[] = [];
+  setArms(arms: readonly string[]) {
+    if (arms.join() === this.arms.join()) return;
+    this.arms = arms;
+    if (this.home.items.some((it) => goodOf(it.good)!.shows)) this.furnish();
   }
   private keep(key: string, make: () => Mesh): Drawn {
     let made = this.drawn.get(key);
@@ -1029,13 +1039,13 @@ export class Painter {
       this.screens(it, it, flat);
     }
     const model: Live["model"] = (look, put, how) => {
-      const { mesh } = this.model(look);
+      const { mesh, key } = this.model(look);
       if (this.pictured !== this.pictures.version) {
         G.painted(gl, this.pictures.canvas, this.sheet);
         this.pictured = this.pictures.version;
       }
       show(
-        this.keep(lookKey(look), () => mesh),
+        this.keep(key, () => mesh),
         put,
         how,
       );
@@ -1119,7 +1129,7 @@ export class Painter {
   /** One of everything in the shop, on its own, for its card. */
   portrait(look: Look, size: number): HTMLCanvasElement {
     const { gl } = this;
-    const { mesh } = this.model(look);
+    const { mesh, key } = this.model(look);
     if (this.pictured !== this.pictures.version) {
       G.painted(gl, this.pictures.canvas, this.sheet);
       this.pictured = this.pictures.version;
@@ -1187,7 +1197,7 @@ export class Painter {
       uLow: [0.12, 0.12, 0.15],
       uHigh: [0.3, 0.31, 0.36],
     });
-    const drawn = this.keep(lookKey(look), () => mesh);
+    const drawn = this.keep(key, () => mesh);
     G.draw(gl, drawn);
     const pixels = new Uint8ClampedArray(n * n * 4);
     gl.readPixels(0, 0, n, n, gl.RGBA, gl.UNSIGNED_BYTE, pixels as unknown as Uint8Array);

@@ -12,7 +12,12 @@ export type Kit = {
   glow: Hex;
   on: boolean;
   /** A picture on the sheet, so many pixels across and high. */
-  picture: (name: string, color: Hex, w: number, h: number) => Rect;
+  picture: (name: string, color: Hex, w: number, h: number, words?: string, kind?: number) => Rect;
+  /** What is written on it, and which of its shapes it is. */
+  words: string;
+  kind: number;
+  /** Every weapon they own, dearest first. */
+  arms: readonly string[];
   /** Something that is on: drawn moving, over the top. */
   screen: (corners: readonly [V3, V3, V3, V3], bright?: number) => void;
 };

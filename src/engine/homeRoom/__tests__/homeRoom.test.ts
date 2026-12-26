@@ -41,6 +41,7 @@ import {
   type HomeRoom,
   type Outcome,
   type Turn,
+  withGiven,
 } from "..";
 import { LIFEPATH_ROLES } from "../../rulesData";
 import { getDistrict } from "../../geography";
@@ -52,6 +53,13 @@ const done = (o: Outcome) => {
 };
 const put = (home: HomeRoom, good: string, x: number, y: number, turn: Turn = 0) => {
   const o = buy(home, squareUp(home, { good, x, y, turn }), {}, { anywhere: true });
+  if (!o.ok) throw new Error(`${good}: ${o.reason}`);
+  return { home: o.home, id: o.id! };
+};
+/** Something nobody sells, out of its box and into the room. */
+const putGiven = (home: HomeRoom, good: string, x: number, y: number) => {
+  const boxed = withGiven(home, [{ good, mark: { says: "" } }]);
+  const o = unpack(boxed, boxed.boxes.at(-1)!.id, squareUp(boxed, { good, x, y, turn: 0 }));
   if (!o.ok) throw new Error(`${good}: ${o.reason}`);
   return { home: o.home, id: o.id! };
 };
@@ -76,8 +84,8 @@ describe("what can be bought", () => {
     const good = goodOf(id)!;
     const home = empty();
     const at = good.on === "wall" ? { x: 1.5, y: 5 } : { x: 3.5, y: 4 };
-    const { home: after, id: it } = put(home, id, at.x, at.y);
-    expect(after.eurobucks).toBe(home.eurobucks - good.price);
+    const { home: after, id: it } = (good.given ? putGiven : put)(home, id, at.x, at.y);
+    expect(after.eurobucks).toBe(home.eurobucks - (good.given ? 0 : good.price));
     for (const use of good.uses ?? []) {
       const what = doingOf(after, { x: 6, y: 2 }, it, use);
       expect("reason" in what ? what.reason : use, id).toBe(use);

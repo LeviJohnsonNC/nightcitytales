@@ -1,8 +1,9 @@
 /** Everything flat that hangs, lies or stands in the home with something on it: posters, rugs,
  * the city outside. Painted once each, in whatever color was picked, onto one sheet. Signs
- * are shapes and never letters. */
+ * are shapes and never letters, except on what was earned (`papers.ts`). */
 import type { CityView, Hex } from "@/engine/homeRoom";
 import { mixed, shaded, type Rect } from "./build";
+import { PAPERS } from "./papers";
 
 type Ctx = CanvasRenderingContext2D;
 type Paint = (c: Ctx, w: number, h: number, color: Hex) => void;
@@ -831,8 +832,8 @@ export class Pictures {
     this.ctx = this.canvas.getContext("2d")!;
   }
   /** Where `name` is on the sheet, painted `w` by `h` pixels. */
-  of(name: string, color: Hex, w: number, h: number): Rect {
-    const key = `${name}${color}`;
+  of(name: string, color: Hex, w: number, h: number, words = "", kind = 0): Rect {
+    const key = `${name}${color}/${kind}/${words}`;
     const known = this.spots.get(key);
     if (known) return known;
     if (this.x + w + 2 > SIZE) [this.x, this.y, this.row] = [2, this.y + this.row + 4, 0];
@@ -845,7 +846,8 @@ export class Pictures {
     this.ctx.rect(0, 0, w, h);
     this.ctx.clip();
     this.ctx.clearRect(0, 0, w, h);
-    LIST[name]!(this.ctx, w, h, color);
+    if (PAPERS[name]) PAPERS[name](this.ctx, w, h, color, words, kind);
+    else LIST[name]!(this.ctx, w, h, color);
     this.ctx.restore();
     this.x += w + 4;
     this.row = Math.max(this.row, h);

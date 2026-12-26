@@ -13,8 +13,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  describeItemRecord,
-  itemRecord,
   rangeTrial,
   skillLevelFor,
   getSkill,
@@ -41,6 +39,7 @@ import {
   rollHaggle,
   recordHaggle,
   type HaggleOutcome,
+  kitRecord,
   loadShopContext,
   purchase,
   callOffHold,
@@ -383,21 +382,7 @@ export function useShop(
   /** What a thing in the kit has been through, from the shop's slice of the ledger. */
   const recordOf = useCallback(
     (row: { id: string; item_id: string }, name: string): string | null =>
-      context.data
-        ? describeItemRecord(
-            itemRecord(
-              [...context.data.events, ...(context.data.history ?? [])],
-              { itemId: row.item_id, rowId: row.id, name },
-              (id) => {
-                try {
-                  return getVendor(id).label;
-                } catch {
-                  return id;
-                }
-              },
-            ),
-          )
-        : null,
+      context.data ? kitRecord(context.data, row, name) : null,
     [context.data],
   );
 

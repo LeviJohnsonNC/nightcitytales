@@ -76,9 +76,14 @@ function BenchRow({
 export function WorkshopSheet({
   bundle,
   contextual = false,
+  open,
+  onOpenChange,
 }: {
   bundle: LifeBundle;
   contextual?: boolean;
+  /** Opened by something other than its own button, which then is not drawn. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const workshop = useWorkshop(bundle);
   const [kind, setKind] = useState<ItemKind>("weapon");
@@ -95,16 +100,24 @@ export function WorkshopSheet({
   if (!workshop.isTech) return null;
 
   return (
-    <Sheet onOpenChange={(open) => !open && workshop.clearMessage()}>
-      <SheetTrigger asChild>
-        {contextual ? (
-          <button type="button" className="life-link">
-            Open workbench
-          </button>
-        ) : (
-          <DockTile icon={<Wrench className="size-6" />} label="Workbench" />
-        )}
-      </SheetTrigger>
+    <Sheet
+      {...(open === undefined ? {} : { open })}
+      onOpenChange={(open) => {
+        if (!open) workshop.clearMessage();
+        onOpenChange?.(open);
+      }}
+    >
+      {open === undefined && (
+        <SheetTrigger asChild>
+          {contextual ? (
+            <button type="button" className="life-link">
+              Open workbench
+            </button>
+          ) : (
+            <DockTile icon={<Wrench className="size-6" />} label="Workbench" />
+          )}
+        </SheetTrigger>
+      )}
       <SheetContent
         side="right"
         className="flex w-full flex-col pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:max-w-lg"

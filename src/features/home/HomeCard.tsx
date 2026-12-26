@@ -1,5 +1,5 @@
 /** What is picked: what can be done with it, or to it. */
-import { Copy, Move, Package, Power, RotateCw } from "lucide-react";
+import { ChevronsUp, Copy, Move, Package, Power, RotateCw } from "lucide-react";
 import { goodOf, worthOf, type Good } from "@/engine/homeRoom";
 import { colorName, USE } from "./homeWords";
 import { switches, type HomeStage, type Seen, type Tinted } from "./stage/stage";
@@ -14,9 +14,24 @@ export function HomeCard({ stage, seen }: { stage: HomeStage; seen: Seen }) {
       <Power aria-hidden /> {it.on ? "Turn off" : "Turn on"}
     </button>
   );
+  // Something given has a plate on it, and a rack has what is on the rack.
+  const says = it.mark?.says ?? good.grows?.[0];
+  const about = good.shows ? <Guns stage={stage} /> : says && <p className="hm-plate">{says}</p>;
   if (seen.mode === "live")
     return (
-      <div className="hm-card hm-card-live" role="group" aria-label={good.name} ref={hang(stage)}>
+      <div
+        className="hm-card hm-card-live"
+        data-about={about ? "" : undefined}
+        role="group"
+        aria-label={good.name}
+        ref={hang(stage)}
+      >
+        {about && (
+          <p className="hm-card-name">
+            <strong>{good.name}</strong>
+          </p>
+        )}
+        {about}
         {(good.uses ?? []).map((use) => (
           <button key={use} type="button" onClick={() => stage.use(it.id, use)}>
             {USE[use]}
@@ -31,6 +46,7 @@ export function HomeCard({ stage, seen }: { stage: HomeStage; seen: Seen }) {
         <strong>{good.name}</strong>
         <span>{good.line}</span>
       </p>
+      {about}
       <Colors good={good} now={it} onPick={(c) => stage.tint(c)} />
       <div className="hm-card-do">
         <button type="button" onClick={() => stage.lift(it.id)}>
@@ -41,7 +57,12 @@ export function HomeCard({ stage, seen }: { stage: HomeStage; seen: Seen }) {
             <RotateCw aria-hidden /> Turn
           </button>
         )}
-        {(!good.shop || stage.playMoney) && (
+        {good.grows && stage.playMoney && (
+          <button type="button" onClick={() => stage.rankUp(it.id)}>
+            <ChevronsUp aria-hidden /> Next Rank
+          </button>
+        )}
+        {stage.canCopy(it) && (
           <button type="button" onClick={() => stage.another(it.id)}>
             <Copy aria-hidden /> Another
           </button>
@@ -52,11 +73,27 @@ export function HomeCard({ stage, seen }: { stage: HomeStage; seen: Seen }) {
             <Package aria-hidden /> Put it away
           </button>
         )}
-        <button type="button" className="hm-sell" onClick={() => stage.sellIt(it.id)}>
-          {worth ? `Sell for ${worth}eb` : "Throw it out"}
-        </button>
+        {!good.given && (
+          <button type="button" className="hm-sell" onClick={() => stage.sellIt(it.id)}>
+            {worth ? `Sell for ${worth}eb` : "Throw it out"}
+          </button>
+        )}
       </div>
     </div>
+  );
+}
+/** What is on the rack, where each came from and what it has been through. */
+function Guns({ stage }: { stage: HomeStage }) {
+  if (!stage.guns.length) return <p className="hm-plate">Nothing on it yet. Buy a gun.</p>;
+  return (
+    <ul className="hm-guns" tabIndex={0} aria-label="What you own">
+      {stage.guns.map((g, i) => (
+        <li key={i}>
+          <b>{g.name}</b>
+          <span>{g.says ?? "No history yet."}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 const hang = (stage: HomeStage) => (el: HTMLElement | null) => void (stage.card = el);

@@ -36,6 +36,13 @@ const VIEWS: Record<string, CityView> = {
   penthouse: "towers",
   cube: "stacks",
 };
+const LENT = [
+  ["malorian_3516", "Malorian Arms 3516", "Lent for the look of it."],
+  ["assault_rifle", "Assault Rifle", "In the game this says where it came from, and every shot."],
+  ["shotgun", "Shotgun", null],
+  ["heavy_melee", "Heavy Melee Weapon", null],
+  ["heavy_pistol", "Heavy Pistol", null],
+].map(([id, name, says]) => ({ id: id!, name: name!, says: says ?? null }));
 const somebody = (): CharacterId =>
   CHARACTERS.find((c) => c === remembered("skirmish-who")) ?? "solo";
 
@@ -47,6 +54,8 @@ function wire(stage: HomeStage) {
     window.clearTimeout(later);
     later = window.setTimeout(() => write(home), 300);
   };
+  // A few guns that have been about, for a rack to have something on it.
+  stage.owns(LENT);
   return () => {
     window.clearTimeout(later);
     write(stage.home);

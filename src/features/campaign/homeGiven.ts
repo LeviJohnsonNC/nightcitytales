@@ -1,17 +1,19 @@
 /** What the campaign has given them for their home: a trophy for everything its record says
  * happened, and their Role's own piece at the Rank they are (`engine/homeRoom/trophies.ts`). */
-import { everyMatter, isPlayersWord, type SheetItem } from "@/engine";
+import { everyMatter, isPlayersWord, WEAPONS, type SheetItem } from "@/engine";
 import { rolePiece, trophiesFor, withGiven, type Given } from "@/engine/homeRoom";
 import type {
   Campaign,
   CampaignEvent,
   CampaignFlag,
+  CampaignInventoryItem,
   CampaignNpc,
   FullCharacter,
 } from "@/lib/backend";
 import { arcPeopleFor } from "./arcs";
 import type { LivedIn } from "./homeRoom";
 import { peopleIn } from "./people";
+import { kitRecord, type ShopContext } from "./shopping";
 import { tallyFrom } from "./tally";
 import { readTheDead } from "./theDead";
 
@@ -52,6 +54,25 @@ export function givenFrom({ campaign, character, npcs, flags, ...from }: From): 
     }),
   ];
 }
+/** Every weapon they own, dearest first, for a rack: which it is, and what it has been through
+ * once that has been read. */
+export const gunsOf = (
+  inventory: readonly CampaignInventoryItem[],
+  been?: Pick<ShopContext, "events" | "history">,
+) =>
+  inventory
+    .flatMap((row) => {
+      const gun = row.quantity > 0 && WEAPONS.find((w) => w.id === row.item_id);
+      return gun ? [{ row, gun }] : [];
+    })
+    .sort((a, b) => b.gun.cost - a.gun.cost || a.gun.name.localeCompare(b.gun.name))
+    .flatMap(({ row, gun: { id, name } }) =>
+      Array.from({ length: row.quantity }, () => ({
+        id,
+        name,
+        says: been ? kitRecord(been, row, name) : null,
+      })),
+    );
 export function givenTo(home: LivedIn, from: From): LivedIn {
   const room = withGiven(home.room, givenFrom(from));
   return room === home.room ? home : { ...home, room };

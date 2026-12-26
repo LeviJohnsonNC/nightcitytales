@@ -289,6 +289,14 @@ export function rolePiece(role: string | null | undefined, rank: number): Given 
   return { good: good.id, mark: { says: `Rank ${rank}. ${good.grows[kind]!}`, kind } };
 }
 
+/** What there is in a home that nobody can buy, by its place in the catalogue, and its name. */
+export const givenIn = (home: HomeRoom): Record<string, string> =>
+  Object.fromEntries(
+    [...home.items, ...home.boxes].flatMap(({ good }) => {
+      const { given, name } = goodOf(good)!;
+      return given ? [[good, name]] : [];
+    }),
+  );
 const sameMark = (a: Mark | undefined, b: Mark) =>
   a?.says === b.says && a.words === b.words && a.kind === b.kind;
 /** A home with everything they have been given in it: new things in boxes by the door, and what

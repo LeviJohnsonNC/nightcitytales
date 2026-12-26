@@ -4,25 +4,32 @@ import { districtOfPlace, getPlace, PLACE_SHOPS } from "@/engine";
 import {
   FLOOR_SURFACES,
   GOOD_CATEGORIES,
+  GOODS,
   ORDERED,
   piecesAt,
   piecesFrom,
   goodOf,
+  ROLE_PIECE_RANKS,
+  TROPHIES,
   WALL_SURFACES,
   type Category,
   type Good,
+  type Mark,
 } from "@/engine/homeRoom";
 import { colorName } from "./homeWords";
 import { Colors } from "./HomeCard";
+import { lookKey } from "./stage/models";
 import type { HomeStage, Seen, Tinted, Tool } from "./stage/stage";
 
-export type Shelf = Category | "wall" | "floor" | "boxes" | "town";
+export type Shelf = Category | "wall" | "floor" | "boxes" | "town" | "earned";
 const SHELVES: readonly (readonly [Shelf, string])[] = [
   ["wall", "Walls"],
   ["floor", "Floors"],
   ...GOOD_CATEGORIES,
   ["town", "Around town"],
+  ["earned", "Earned"],
 ];
+const ROLES = GOODS.filter((g) => g.given === "role");
 /** The places in the city that sell what cannot be ordered. */
 const TOWN = PLACE_SHOPS.filter((s) => s.vendor === "home").map((s) => ({
   place: s.place,
@@ -139,6 +146,8 @@ export function HomeCatalog({
           })
         ) : shelf === "town" ? (
           <Town stage={stage} seen={seen} />
+        ) : shelf === "earned" ? (
+          <Earned stage={stage} seen={seen} />
         ) : (
           LISTS.get(shelf)!.map((g) => {
             const on = held?.id === g.id && tool.kind === "place" && tool.box === undefined;
@@ -151,7 +160,9 @@ export function HomeCatalog({
       <div className="hm-held">
         {held && tool.kind === "place" ? (
           <>
-            <p>{held.line}</p>
+            <p>
+              {held.line} {tool.mark?.says}
+            </p>
             {tool.box === undefined && (
               <Colors good={held} now={tool} onPick={(c) => stage.tint(c)} />
             )}
@@ -170,7 +181,9 @@ export function HomeCatalog({
                   ? stage.playMoney
                     ? "In the game these are only sold in their own shops. Here you can try any of them."
                     : "Nobody will send you these. Each shop has its own, and different ones out every week."
-                  : `Pick something and put it down where you like.${touch ? "" : " Hold Shift to place more than one."}`}
+                  : shelf === "earned"
+                    ? "Nobody sells these. They turn up in a box by the door."
+                    : `Pick something and put it down where you like.${touch ? "" : " Hold Shift to place more than one."}`}
           </p>
         )}
       </div>
@@ -281,6 +294,97 @@ function Town({ stage, seen }: { stage: HomeStage; seen: Seen }) {
   });
 }
 
+/** What nobody can buy: their Role's own piece, and a gap for everything they have not done. */
+function Earned({ stage, seen }: { stage: HomeStage; seen: Seen }) {
+  const { tool, home } = seen;
+  const had = new Map(
+    [...home.boxes, ...home.items].flatMap((it) =>
+      goodOf(it.good)!.given ? [[it.good, it] as const] : [],
+    ),
+  );
+  const tile = (g: Good) => {
+    const it = had.get(g.id);
+    if (!it)
+      return (
+        <div key={g.id} className="hm-good" data-unseen>
+          <div className="hm-take">
+            <Portrait stage={stage} good={g} colors={PLAIN} />
+            <span>Not yet</span>
+          </div>
+        </div>
+      );
+    const box = home.boxes.includes(it);
+    const on = box ? tool.kind === "place" && tool.box === it.id : seen.picked === it.id;
+    return (
+      <div key={g.id} className="hm-good" data-on={on || undefined}>
+        <button
+          type="button"
+          className="hm-take"
+          aria-pressed={on}
+          title={it.mark?.says}
+          onClick={() => {
+            stage.drop();
+            if (on) stage.pick(null);
+            else if (box) stage.unbox(it.id);
+            else stage.pick(it.id);
+          }}
+        >
+          <Portrait stage={stage} good={g} colors={it} />
+          <span>{g.name}</span>
+          <b>{box ? "In its box" : "Out"}</b>
+        </button>
+      </div>
+    );
+  };
+  const mine = ROLES.find((g) => had.has(g.id));
+  const kind = (mine && had.get(mine.id)!.mark?.kind) ?? 0;
+  const count = TROPHIES.filter((g) => had.has(g.id)).length;
+  return (
+    <>
+      {stage.playMoney ? (
+        <>
+          <div className="hm-shop">
+            <strong>Your trade</strong>
+            <span>In the game you get your own Role's, and it grows with your Rank.</span>
+          </div>
+          {ROLES.map((g) => {
+            const on = tool.kind === "place" && tool.box === undefined && tool.good === g.id;
+            return (
+              <Ware key={g.id} stage={stage} good={g} on={on} tool={tool} eb={home.eurobucks} />
+            );
+          })}
+        </>
+      ) : (
+        mine && (
+          <>
+            <div className="hm-shop" data-wide>
+              <strong>Your trade</strong>
+              <span>
+                {ROLE_PIECE_RANKS[kind + 1]
+                  ? `At Rank ${ROLE_PIECE_RANKS[kind + 1]}: ${mine.grows![kind + 1]!}`
+                  : "As good as it gets."}
+              </span>
+            </div>
+            {tile(mine)}
+          </>
+        )
+      )}
+      <div className="hm-shop" data-wide>
+        <strong>What you've done</strong>
+        <span>
+          {stage.playMoney
+            ? "Things that turn up when something happens to you. Only in the game."
+            : "One for everything worth remembering."}
+        </span>
+        <b>
+          {count} of {TROPHIES.length}
+        </b>
+      </div>
+      {!stage.playMoney && TROPHIES.map(tile)}
+    </>
+  );
+}
+
 /** Pictures are taken one a frame, so opening a shelf never stops the room. */
 const queue: (() => void)[] = [];
 let going = false;
@@ -338,13 +442,24 @@ function Picture({
   }, [stage, id]);
   return <canvas ref={ref} width={SIZE} height={SIZE} aria-hidden />;
 }
-const Portrait = ({ stage, good, colors }: { stage: HomeStage; good: Good; colors: Tinted }) => (
-  <Picture
-    stage={stage}
-    id={`${good.id}/${colors.color}/${colors.second}/${colors.glow}`}
-    take={() => stage.portrait(good.id, colors, SIZE)}
-  />
-);
+const Portrait = ({
+  stage,
+  good,
+  colors: { color, second, glow, mark },
+}: {
+  stage: HomeStage;
+  good: Good;
+  colors: Tinted & { mark?: Mark };
+}) => {
+  const look = { color, second, glow, ...(mark ? { mark } : {}) };
+  return (
+    <Picture
+      stage={stage}
+      id={lookKey({ good: good.id, on: true, ...look })}
+      take={() => stage.portrait(good.id, look, SIZE)}
+    />
+  );
+};
 const Swatch = ({
   stage,
   what,
