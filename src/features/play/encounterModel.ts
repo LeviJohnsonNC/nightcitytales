@@ -21,6 +21,7 @@ import {
   type DispatchMove,
 } from "@/engine/dispatch";
 import { isSignal, type Signal } from "@/engine/evacuation";
+import { savedLikeness, lookAnswer as answer } from "@/engine/likeness";
 import { IDENTITY_KEY, readIdentity } from "@/engine/identity";
 import {
   fullLook,
@@ -498,8 +499,9 @@ export function weaponChoices(rows: CampaignInventoryItem[]): WeaponProfile[] {
 /** How the player's own character is drawn: what their Lifepath says they wear. */
 export function playerFigure(character: FullCharacter, bodySp: number): PersonLook {
   const general = (character.lifepath?.general ?? {}) as Record<string, unknown>;
-  const said = (key: string) => (typeof general[key] === "string" ? general[key] : undefined);
-  return playerLook({
+  const said = (key: string) => answer(general, key);
+  const likeness = savedLikeness(general).traits;
+  const look = playerLook({
     role: character.character.role,
     identity: readIdentity(general[IDENTITY_KEY]),
     clothing: said("clothing_style"),
@@ -507,6 +509,7 @@ export function playerFigure(character: FullCharacter, bodySp: number): PersonLo
     affectation: said("affectation"),
     bodySp,
   });
+  return likeness ? { ...look, likeness } : look;
 }
 
 /** The player's combatant, straight off the sheet and the live vitals. */

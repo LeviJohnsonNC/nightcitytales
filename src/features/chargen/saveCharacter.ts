@@ -2,6 +2,7 @@
  * Turns the finished wizard state into the single payload the backend writes
  * in one transaction. Derived columns come from the engine helper only.
  */
+import { profileOf } from "@/features/likeness/profile";
 import {
   CAST_PLAN_KEY,
   FIRST_HOME_KEY,
@@ -155,6 +156,7 @@ export function savePayload(
       // people the player met here, with no column of its own to migrate.
       general: {
         ...state.lifepath.general,
+        likeness: profileOf(state),
         ...(state.castPlan ? { [CAST_PLAN_KEY]: state.castPlan } : {}),
         // Sex and age ride the same way: the campaign reads them off the saved Lifepath.
         ...(state.sex || typeof state.age === "number"

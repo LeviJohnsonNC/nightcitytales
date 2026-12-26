@@ -27,6 +27,7 @@ import {
 import { roleAbilityForRole, type ChargenState } from "@/features/chargen/store";
 import { STEP_IDS } from "@/features/chargen/steps";
 import type { CharacterGear, FullCharacter } from "@/lib/backend";
+import { savedLikeness } from "@/engine/likeness";
 import { castPlanFrom, identityFrom } from "@/features/campaign/castSeeding";
 import { firstHousing } from "@/features/campaign/home";
 
@@ -177,6 +178,7 @@ export function stateFromCharacter(full: FullCharacter): ChargenState {
   const roleId = full.character.role;
   const housing = full.finance?.housing ?? "";
   const identity = identityFrom(full);
+  const face = savedLikeness(full.lifepath?.general);
   const housingId = firstHousing(full);
 
   return {
@@ -198,7 +200,8 @@ export function stateFromCharacter(full: FullCharacter): ChargenState {
     pronouns: identity.sex ? pronounsFor(identity.sex) : "",
     sex: identity.sex,
     age: identity.age,
-    selfDescription: "",
+    selfDescription: face.description,
+    likeness: face.traits ?? null,
     portrait: full.character.portrait_id,
     portraitPath: (full.character as { portrait_path?: string | null }).portrait_path ?? null,
     portraitTakes: [],

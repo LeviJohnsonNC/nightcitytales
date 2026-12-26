@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/backend", () => ({ saveCompleteCharacter: vi.fn() }));
 
 import { addPurchase, assembleCharacter, EMPTY_LOADOUT, type CharacterBuild } from "@/engine";
+import { BASE_FACE, savedLikeness } from "@/engine/likeness";
 import { savePayload } from "@/features/chargen/saveCharacter";
 import type { ChargenState } from "@/features/chargen/store";
 
@@ -77,6 +78,20 @@ describe("savePayload", () => {
     });
     const bare = savePayload(makeState(), build, assembleCharacter(build));
     expect((bare.lifepath.general as Record<string, unknown>)["identity"]).toBeUndefined();
+  });
+
+  it("saves the description and inferred features until the player makes an explicit choice", () => {
+    const build = makeBuild();
+    const description = "Light brown skin, short blue hair, green eyes, no tattoos.";
+    const state = makeState({ selfDescription: description });
+    const save = () =>
+      savedLikeness(savePayload(state, build, assembleCharacter(build)).lifepath.general);
+    expect(save()).toMatchObject({
+      description,
+      traits: { skin: "#af7351", hair: "crop", color: "#3d7ade", iris: "#4baa6b", ink: "none" },
+    });
+    state.likeness = { ...BASE_FACE, hair: "mohawk" };
+    expect(save()).toEqual({ description, traits: state.likeness });
   });
 
   it("starts current HP at the derived maximum", () => {

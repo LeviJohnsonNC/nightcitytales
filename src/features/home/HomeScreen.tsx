@@ -15,6 +15,9 @@ import {
 import { CHARACTERS, type CharacterId } from "@/engine/skirmish";
 import { keep, remembered } from "@/features/skirmish/SkirmishFight";
 import { CAST, faceOf } from "@/features/skirmish/skirmishCast";
+import { AppearanceButton } from "../likeness/AppearanceButton";
+import { exampleFor } from "../likeness/examples";
+import { playerAppearance } from "../play/people/appearance";
 import { HomeView } from "./HomeView";
 import { HomeStage } from "./stage/stage";
 
@@ -54,6 +57,13 @@ function wire(stage: HomeStage) {
 }
 
 export function HomeScreen() {
+  const [model, setModel] = useState(() =>
+    exampleFor(
+      typeof window === "undefined"
+        ? null
+        : new URLSearchParams(window.location.search).get("model"),
+    ),
+  );
   const [moves, setMoves] = useState(0);
   // Everything comes along in boxes, as it does in the game.
   const next = useRef<string | null>(null);
@@ -75,7 +85,7 @@ export function HomeScreen() {
         return new HomeStage(
           canvas,
           home,
-          CAST[somebody()],
+          model ? { look: model.appearance, manner: "runner" } : CAST[somebody()],
           "night",
           still,
           VIEWS[home.plan],
@@ -91,6 +101,18 @@ export function HomeScreen() {
       )}
       tools={(stage, seen) => (
         <>
+          {model && (
+            <AppearanceButton
+              model={model}
+              action="Try at home"
+              onSave={async ({ traits, description }) => {
+                const look = { ...model.look, likeness: traits };
+                const appearance = playerAppearance(model.name, look);
+                await stage.be({ look: appearance, manner: "runner" });
+                setModel({ ...model, look, traits, description, appearance });
+              }}
+            />
+          )}
           <Who
             stage={stage}
             onMove={(id) => {

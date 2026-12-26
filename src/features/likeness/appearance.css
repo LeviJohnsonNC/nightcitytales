@@ -1,0 +1,284 @@
+.pc-fit {
+  --ice: #83f9eb;
+  --hairline: #364450;
+  color-scheme: dark;
+  color: #edeeef;
+  background: #10161c;
+  border: 1px solid var(--hairline);
+  gap: 1rem;
+  padding: 1.25rem;
+  width: min(94vw, 61rem);
+  max-width: none;
+  max-height: 94dvh;
+  overflow: auto;
+  border-radius: 3px;
+}
+.pc-fit header {
+  padding-right: 1.5rem;
+}
+.pc-fit h2 {
+  font: 600 1.24rem/1.3 var(--font-display, sans-serif);
+  overflow-wrap: anywhere;
+}
+.pc-fit h2 span {
+  color: var(--ice);
+}
+.pc-fit p,
+.pc-fit header p {
+  font-size: 0.82rem;
+  color: #b5c1c8;
+  line-height: 1.45;
+  margin-top: 0.4rem;
+}
+.pc-fit p[role="alert"] {
+  color: #ffa089;
+}
+.pc-work {
+  display: grid;
+  grid-template-columns: 0.97fr 1fr;
+  gap: 1.25rem;
+  min-height: 0;
+}
+.pc-stage {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 48% 38%, #33515d, #18242e 51%, #0a1019 90%);
+}
+.pc-stage[data-neon="true"] {
+  background:
+    radial-gradient(ellipse at 15% 42%, #1b585c, transparent 62%),
+    radial-gradient(ellipse at 100% 62%, #713254, #0b0c1a 80%);
+}
+.pc-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(#89adbb1f 0 1px, transparent 1px 10%);
+  z-index: -1;
+}
+.pc-surface {
+  position: absolute;
+  inset: 0 0 3rem;
+}
+.pc-stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  cursor: grab;
+  touch-action: none;
+}
+.pc-stage canvas:active {
+  cursor: grabbing;
+}
+.pc-stage p {
+  position: relative;
+  max-width: 70%;
+  text-align: center;
+}
+.pc-camera {
+  position: absolute;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  width: 100%;
+  background: #070d14cf;
+}
+.pc-fit .pc-camera button,
+.pc-fit .pc-tabs button,
+.pc-fit footer > button:first-child {
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 0.65rem;
+  font: 600 0.77rem/1.2 var(--font-mono, monospace);
+  color: #ccd7de;
+}
+.pc-camera svg {
+  width: 1.12rem;
+}
+.pc-fit button[aria-pressed="true"],
+.pc-fit .pc-tabs button:hover,
+.pc-fit .pc-camera button:hover {
+  background-color: #183a3b;
+  color: var(--ice);
+  box-shadow: inset 0 -2px var(--ice);
+}
+.pc-fit .pc-ref {
+  position: absolute;
+  width: 22%;
+  top: 2%;
+  left: 2%;
+  border: 1px solid var(--hairline);
+}
+.pc-sidebar {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: clamp(25rem, 65dvh, 37rem);
+  min-width: 0;
+}
+.pc-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-bottom: 1px solid var(--hairline);
+}
+.pc-panel {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 1rem 0.6rem 1rem 0;
+}
+.pc-panel > *,
+.pc-fields > * {
+  flex: none;
+}
+.pc-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 0.8rem;
+}
+.pc-panel label,
+.pc-panel legend {
+  font-size: 0.8rem;
+  display: block;
+  color: #cfdee4;
+  font-weight: 500;
+}
+.pc-panel select,
+.pc-panel textarea {
+  display: block;
+  width: 100%;
+  margin-top: 0.3rem;
+  color: #edf4f9;
+  line-height: 1.45;
+  border: 1px solid var(--hairline);
+  background: #0a1016;
+  padding: 0.63rem;
+  font-size: 1rem;
+}
+.pc-panel input[type="range"] {
+  display: block;
+  accent-color: var(--ice);
+  width: 100%;
+  margin-top: 0.55rem;
+}
+.pc-panel .pc-tick {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.pc-tick input {
+  width: 1.2rem;
+  height: 1.2rem;
+  accent-color: var(--ice);
+}
+.pc-colors > div {
+  display: flex;
+  gap: 0.52rem;
+  flex-wrap: wrap;
+  padding: 0.5rem 0 0.25rem 0.16rem;
+}
+.pc-fit .pc-colors button,
+.pc-colors input {
+  display: grid;
+  place-items: center;
+  height: 2.2rem;
+  min-width: 2.2rem;
+  border: 1px solid #ffffff45;
+  font-size: 0.78rem;
+  cursor: pointer;
+  border-radius: 3px;
+}
+.pc-colors input {
+  width: 2.5rem;
+  background: conic-gradient(#f46, #ffa, #5ef, #85f, #f46);
+  padding: 3px;
+}
+.pc-fit .pc-colors button[aria-pressed="true"] {
+  outline: 2px solid var(--ice);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+.pc-colors svg {
+  color: white;
+  filter: drop-shadow(0 1px 2px #000);
+  width: 1.25rem;
+}
+.pc-fit footer {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-top: 1px solid var(--hairline);
+  padding-top: 0.55rem;
+}
+.pc-fit footer > button:first-child {
+  margin-right: auto;
+}
+.pc-fit button:focus-visible,
+.pc-fit input:focus-visible,
+.pc-fit textarea:focus-visible,
+.pc-fit select:focus-visible {
+  outline: 2px solid #ffbe71;
+  outline-offset: 2px;
+}
+@media (max-width: 700px) {
+  .pc-fit {
+    width: 100%;
+    max-height: 100dvh;
+    gap: 0.5rem;
+    padding: 0.75rem;
+  }
+  .pc-fit header p {
+    display: none;
+  }
+  .pc-fit h2 {
+    font-size: 1.05rem;
+  }
+  .pc-work {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.4rem;
+  }
+  .pc-stage {
+    height: clamp(12rem, 38dvh, 24rem);
+  }
+  .pc-sidebar {
+    height: clamp(12rem, calc(62dvh - 8.5rem), 33rem);
+  }
+  .pc-ref {
+    max-width: 4rem;
+  }
+  .pc-panel {
+    gap: 0.7rem;
+    padding: 0.65rem 0.35rem 0.7rem 0.15rem;
+  }
+  .pc-fit footer button {
+    font-size: 0.79rem;
+    padding-inline: 0.55rem;
+  }
+  .pc-fit .pc-tabs button {
+    font-size: 0.74rem;
+    padding-inline: 0.35rem;
+  }
+}
+
+@media (max-width: 700px) {
+  .hm-tools .pc-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

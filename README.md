@@ -55,6 +55,9 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   standing can be talked into giving up. What they carry and what is fitted to them counts, from a
   road flare to a hand on a cable. Jobs with something of their own on the map still use the one above.
   `/test-fight` is the new one by itself, with no account and nothing saved.
+- [Character appearance](docs/character-likeness.md) carries a player's face, hair, complexion and
+  build into the apartment and the moving combat board. Create a look during character creation
+  or edit it from an existing character's sheet without starting another adventure.
 - A [home to walk about in, furnish and paint](docs/home.md) the player's own way, with money they earned: seven
   kinds, from a cube hotel to a penthouse, rented or bought. They pick the first one when they make a
   character. The best furniture is out in the city, in six shops that never have the same things two weeks running. `/test-home` is the same thing with play money and no account.

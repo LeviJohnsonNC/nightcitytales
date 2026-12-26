@@ -5,6 +5,7 @@
  * lists in people-looks.json (a house rule), so the person on the map is the one the
  * player just read about. Somebody nobody dressed is read off their name, and failing
  * that off what they fight with. The board does the drawing. Pure. */
+import { readLikeness, type Likeness } from "./likeness";
 import data from "@/data/cast/people-looks.json";
 import { ageBand, type Identity } from "./identity";
 
@@ -22,6 +23,7 @@ export const LOOK_GENDERS = ["male", "female"] as const;
 export type LookGender = (typeof LOOK_GENDERS)[number];
 
 export type PersonLook = {
+  likeness?: Likeness;
   as?: LookId;
   gender?: LookGender;
   hair?: HairId;
@@ -68,7 +70,9 @@ export function readPersonLook(value: unknown): PersonLook | null {
   const dye = oneOf(HAIR_DYES, v["dye"]);
   const wear = word(v["wear"]);
   const head = word(v["head"]);
+  const likeness = readLikeness(v["likeness"]);
   const look: PersonLook = {
+    ...(likeness && { likeness }),
     ...(as && { as }),
     ...(gender && { gender }),
     ...(hair && { hair }),

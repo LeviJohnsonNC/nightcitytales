@@ -18,6 +18,7 @@ uniform vec4 uBones[${BONES.length * 3}];
 uniform mat4 uView;
 uniform float uPlace;
 uniform vec3 uKey;
+uniform vec4 uFit;
 uniform vec4 uFlat;
 uniform vec4 uShade[${SHADES * 2}];
 out vec3 vNormal;
@@ -31,6 +32,19 @@ out float vOff;
 flat out int vMade;
 void main() {
   vec4 p = vec4(aPlace * uPlace, 1.0);
+  if(uFit.x==1.0){
+    // Sculpt the body and its wardrobe together in bind space. Taper to
+    // zero at the neck, wrists and boots so held objects still register.
+    float torso=smoothstep(0.14,0.65,p.z)*(1.0-smoothstep(1.44,1.56,p.z));
+    float width=torso*(1.0-smoothstep(0.23,0.54,abs(p.x)));
+    float waist=1.0-smoothstep(0.0,0.26,abs(p.z-1.12));
+    float muscle=(uFit.y>0.10 && uFit.y<0.15)?1.0:0.0;
+    p.x*=1.0+width*(uFit.y-0.16*muscle*waist);
+    p.y*=1.0+torso*(uFit.y-0.13*muscle*waist)*(1.0-smoothstep(0.4,0.54,abs(p.x)));
+  }
+  if(uFit.x==2.0 && (aMade==2.0||aMade==8.0)){
+    p.x+=uFit.w*(smoothstep(0.055,0.225,-p.y)+smoothstep(0.1,0.24,1.66-p.z)*0.65+smoothstep(1.80,1.91,p.z)*0.25);
+  }
   vec3 place = vec3(0.0), normal = vec3(0.0);
   vOff = 0.0;
   for (int i = 0; i < 4; i++) {
@@ -88,6 +102,7 @@ uniform bool uPlated;
 uniform vec3 uColor[${MATERIALS}];
 uniform vec4 uShine[${MATERIALS}];
 uniform vec3 uKey;
+uniform vec4 uFit;
 uniform vec3 uTo;
 /** What the room does to it: dimmer and colored, at the feet and at the head. */
 uniform vec3 uLow;
@@ -120,6 +135,27 @@ void main() {
   vec4 shine = uShine[vMade];
   bool ceramic = uPlated && vMade == ${MADE.top};
   if (ceramic) shine.xy = vec2(0.84, 9.0);
+  if(uFit.x>0.0){
+    if(vMade==1){
+      // Warm diffuse skin, with a restrained sheen under neon.
+      shine.xy=vec2(0.18,24.0);
+      if(uFit.x==1.0 && uFit.z>0.0 && abs(vCut.x)>0.233 && vCut.z<1.44){
+        vec2 t=vec2(vCut.z*54.0+abs(vCut.x)*31.0,vCut.y*64.0);
+        float trace=abs(sin(t.x+floor(t.y)*0.65));
+        own=mix(own,vec3(0.06,0.08,0.12),0.84*(1.0-smoothstep(0.22,0.37,trace)));
+      }
+    }else if(uFit.x==2.0&&(vMade==2||vMade==8)){
+      float silk=sin(vCut.x*594.0+sin(vCut.z*35.0)*2.4+vCut.y*158.0);
+      own*=1.0+0.07*silk;
+      shine.xy=vec2(0.34+silk*0.08,36.0);
+    }else if(uFit.x==1.0 && (vMade==3||vMade==4||vMade==5) && !ceramic){
+      float fold=grain(vCut*1.5);
+      float thread=sin(vCut.x*540.0)*sin(vCut.z*650.0);
+      own*=1.0+fold*0.12+thread*0.065;
+      float seam=abs(abs(vCut.x)-0.097-0.022*sin(10.0*vCut.z));
+      if(vCut.z>1.0&&vCut.z<1.43&&vCut.y>0.02&&seam<0.002)own*=1.0+0.29*step(0.0,sin(vCut.z*470.0));
+    }
+  }
   float wet = uCut * smoothstep(0.004, 0.2, torn);
   // What is inside them, where it can be seen into.
   bool raw = uCut > 0.5 && !gl_FrontFacing;

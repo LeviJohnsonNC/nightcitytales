@@ -3,6 +3,9 @@
  * Its own small picture, kept off the page: each person in a patch of it, just big enough.
  * The board takes the patches and stands them on the floor, so the sorting, the fading and
  * the room are still the board's. */
+import type { Likeness } from "@/engine/likeness";
+import { sculptHead } from "@/features/likeness/head";
+import { HairMotion } from "@/features/likeness/dress";
 import { BONES, REST, bonesOf, type Bone, type Bones } from "@/features/play/people/bones";
 import { skeleton } from "@/features/play/people/skeleton";
 import { cross, dot, unit, type Frame, type V } from "@/features/play/people/frames";
@@ -14,7 +17,7 @@ import type { Colors } from "@/features/play/people/peoplePaint";
 import type { StagePatch } from "@/features/play/courtyard/boardStage";
 
 export type Rgb = readonly [number, number, number];
-export type Dressed = { part: FigurePart; colors: Colors };
+export type Dressed = { part: FigurePart; colors: Colors; likeness?: Likeness | undefined };
 /** Somebody to draw: what they have on, where their bones are and what light is on them. */
 export type Sitter = {
   id: string;
@@ -91,7 +94,12 @@ const undo = (rest: Bones) => {
   return made;
 };
 
-type Loaded = { vao: WebGLVertexArrayObject; count: number; data: MeshData };
+type Loaded = {
+  buffers: WebGLBuffer[];
+  vao: WebGLVertexArrayObject;
+  count: number;
+  data: MeshData;
+};
 const STICKS: readonly [keyof Bones, V, keyof Bones, V, number][] = [
   ["pelvis", [0, 0, 0], "chest", [0, 0, 0.1], 0.125],
   ["head", [0, 0, -0.03], "head", [0, 0, 0.07], 0.095],
@@ -121,7 +129,9 @@ export class Studio {
   private closed = false;
   private readonly at = new Map<string, WebGLUniformLocation | null>();
   private readonly parts = new Map<FigurePart, Loaded>();
-  private readonly colors = new Map<Colors, Float32Array>();
+  private readonly colors = new WeakMap<Colors, Float32Array>();
+  private custom?: { face: Likeness; mesh: Loaded } | undefined;
+  private readonly motion = new HairMotion();
   private readonly bones = new Float32Array(BONES.length * 12);
   private readonly sticks = new Float32Array(SHADES * 8);
   private readonly off = new Float32Array(BONES.length);
@@ -158,6 +168,7 @@ export class Studio {
     this.canvas.addEventListener("webglcontextrestored", () => {
       if (this.closed) return;
       this.begin();
+      this.custom = undefined;
       for (const [part, { data }] of this.parts) this.parts.set(part, this.upload(data));
     });
   }
@@ -220,10 +231,16 @@ export class Studio {
   }
   private upload(data: MeshData): Loaded {
     const { gl } = this;
+    const buffers: WebGLBuffer[] = [];
+    const allocate = () => {
+      const buffer = gl.createBuffer();
+      buffers.push(buffer);
+      return buffer;
+    };
     const vao = gl.createVertexArray();
     gl.bindVertexArray(vao);
     const put = (at: number, list: ArrayBufferView, size: number, type: number, whole: boolean) => {
-      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bindBuffer(gl.ARRAY_BUFFER, allocate());
       gl.bufferData(gl.ARRAY_BUFFER, list, gl.STATIC_DRAW);
       gl.enableVertexAttribArray(at);
       gl.vertexAttribPointer(at, size, type, whole, 0, 0);
@@ -241,7 +258,7 @@ export class Studio {
     put(3, data.open, 1, gl.UNSIGNED_BYTE, true);
     put(4, data.bones, 4, gl.UNSIGNED_BYTE, false);
     put(5, data.pull, 4, gl.UNSIGNED_BYTE, true);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, allocate());
     const small = data.corners < 65536;
     gl.bufferData(
       gl.ELEMENT_ARRAY_BUFFER,
@@ -249,7 +266,19 @@ export class Studio {
       gl.STATIC_DRAW,
     );
     gl.bindVertexArray(null);
-    return { vao, count: small ? data.tris.length : -data.tris.length, data };
+    return { buffers, vao, count: small ? data.tris.length : -data.tris.length, data };
+  }
+
+  /** One player per stage. Reuse the sculpt through every turn and shadow pass. */
+  private sculpt(face: Likeness) {
+    if (this.custom?.face !== face) {
+      if (this.custom) {
+        this.gl.deleteVertexArray(this.custom.mesh.vao);
+        for (const buffer of this.custom.mesh.buffers) this.gl.deleteBuffer(buffer);
+      }
+      this.custom = { face, mesh: this.upload(sculptHead(face)) };
+    }
+    return this.custom.mesh;
   }
 
   /** Draw everybody, `metre` pixels to a metre of height, and say where each of them is. */
@@ -481,11 +510,24 @@ export class Studio {
     sitter.wounds?.slice(-WOUNDS).forEach((w, i) => wounds.set(w, i * 4));
     gl.uniform4fv(this.where("uWound"), wounds);
     gl.uniform1f(this.where("uFade"), fade);
-    for (const { part, colors } of sitter.parts) {
-      const mesh = this.parts.get(part);
+    for (const { part, colors, likeness } of sitter.parts) {
+      const head = !!likeness && part.startsWith("head-");
+      const mesh = head ? this.sculpt(likeness) : this.parts.get(part);
       if (!mesh) continue;
       let table = this.colors.get(colors);
       if (!table) this.colors.set(colors, (table = colorsOf(colors)));
+      const fit = likeness
+        ? { lean: -0.12, regular: 0, athletic: 0.12, broad: 0.19 }[likeness.build]
+        : 0;
+      gl.uniform4f(
+        this.where("uFit"),
+        likeness ? (head ? 2 : 1) : 0,
+        fit,
+        likeness?.ink === "sleeves" ? 1 : 0,
+        head
+          ? this.motion.bend(performance.now(), Math.atan2(where.head.y[1], where.head.y[0]))
+          : 0,
+      );
       gl.uniform1i(this.where("uPlated"), PLATED.has(part) ? 1 : 0);
       gl.uniform3fv(this.where("uColor"), table);
       gl.bindVertexArray(mesh.vao);

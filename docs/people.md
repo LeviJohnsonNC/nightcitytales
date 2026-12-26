@@ -61,8 +61,9 @@ A new outfit is a shape in `figure.ts`, a row in `wardrobe.ts`, its colors in
 `people-drawn.json`, and a look that wears it in `people-looks.json`. `people.test.ts` fails if a
 list names a drawing that is not there.
 
-**Somebody in particular**, such as the player's own likeness, is a head of their own: one name
-in the wardrobe, and `head` on their `PersonLook`. Not built.
+[The player's appearance](character-likeness.md) can be edited from the character sheet.
+The apartment and moving combat figures use the same fitted head and body. The older
+pose sheets select the closest available hair drawing and use the saved skin and hair colors.
 
 The [new fight](skirmish.md), which most of the game now uses, cuts moving figures from the same
 shapes instead of drawing poses: every outfit and head here has one, and `lifeCast.ts` dresses people
@@ -70,6 +71,6 @@ in them from the same look. On `/test-fight`, its ten characters and the people 
 
 ## Not done
 
-- Two builds and one height. Nobody is a child, very big or in a wheelchair.
-- A look is worked out from words. "A woman with a scar" has no scar.
+- The older pose sheets still have two basic frames and a fixed set of poses.
+- A description alone cannot give a walk-on a custom scar or face.
 - The people a job was written around keep the badges and colors they had.

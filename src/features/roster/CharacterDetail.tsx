@@ -1,11 +1,13 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { AppearanceButton } from "@/features/likeness/AppearanceButton";
+import { editorModel } from "@/features/likeness/profile";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { assembleCharacter } from "@/engine";
 import { CharacterSheet } from "@/features/chargen/CharacterSheet";
 import { buildFromState } from "@/features/chargen/sheetModel";
 import { downloadCharacterJson } from "@/features/chargen/characterExport";
-import { getCharacter } from "@/lib/backend";
+import { getCharacter, saveCharacterLikeness } from "@/lib/backend";
 import { startOrResumeAdventure } from "@/features/play/startAdventure";
 import { RapSheetButton } from "@/features/rapsheet/RapSheetButton";
 import { sourceFromCharacter } from "@/features/rapsheet/rapSheetModel";
@@ -18,6 +20,7 @@ export function CharacterDetail({ id, userId }: { id: string; userId: string }) 
     queryKey: ["character", id],
     queryFn: () => getCharacter(id),
   });
+  const cache = useQueryClient();
   const edit = useOpenAsDraft(userId);
   const navigate = useNavigate();
   const start = useMutation({
@@ -55,6 +58,18 @@ export function CharacterDetail({ id, userId }: { id: string; userId: string }) 
           <Button onClick={() => start.mutate()} disabled={start.isPending}>
             {start.isPending ? "Starting…" : "Start Adventure"}
           </Button>
+          <AppearanceButton
+            model={editorModel(state)}
+            onSave={async (profile) => {
+              await saveCharacterLikeness(id, data.lifepath, profile);
+              await Promise.all([
+                cache.invalidateQueries({ queryKey: ["character", id] }),
+                ...["life", "play", "fight"].map((key) =>
+                  cache.invalidateQueries({ queryKey: [key] }),
+                ),
+              ]);
+            }}
+          />
           <Button variant="outline" onClick={() => edit.mutate({ id })} disabled={edit.isPending}>
             {edit.isPending ? "Opening…" : "Edit in wizard"}
           </Button>
@@ -78,8 +93,7 @@ export function CharacterDetail({ id, userId }: { id: string; userId: string }) 
       {start.error && <p className="text-sm text-destructive">{(start.error as Error).message}</p>}
       {edit.error && <p className="text-sm text-destructive">{(edit.error as Error).message}</p>}
       <p className="no-print text-sm text-muted-foreground">
-        Editing opens the wizard on a fresh draft copied from this character, so the saved sheet
-        stays intact until you save the edited version.
+        Appearance updates this character in every adventure. Edit in wizard opens a separate draft.
       </p>
 
       <SpendIpCard character={data} improvementPoints={data.finance?.improvement_points ?? 0} />

@@ -7,6 +7,7 @@
  *
  * The room, the people, the character's sheet becoming what they fight with, and the page at
  * the end are the shipping code. Only the campaign is made up. */
+import { exampleFor } from "../likeness/examples";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { composeLifeFight, getPlace, resolveItemKind, seededRng, slotFor } from "@/engine";
@@ -51,6 +52,11 @@ function madeUp(p: URLSearchParams) {
   });
   const live = sceneReviewEncounter(scene);
   const player = Object.values(live.state.combatants).find((c) => c.isPlayer)!;
+  const model = exampleFor(p.get("model"));
+  if (model) {
+    player.name = model.name;
+    live.data[player.id]!.look = model.look;
+  }
   player.spBody = Number(p.get("sp") ?? 11);
   for (const actor of scene.actors)
     if (actor.profile) {

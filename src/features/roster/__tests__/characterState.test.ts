@@ -1,4 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { dwellerOf } from "@/features/home/dweller";
+import { exampleFor } from "@/features/likeness/examples";
+import { playerFigure } from "@/features/play/encounterModel";
+import { readPersonLook } from "@/engine/personLook";
 import { STEP_IDS } from "@/features/chargen/steps";
 import type { FullCharacter } from "@/lib/backend";
 import { draftStateFromCharacter, stateFromCharacter } from "../characterState";
@@ -58,6 +62,32 @@ describe("a saved character becomes wizard state", () => {
     expect(state.handle).toBe("Vee");
     expect(state.roleId).toBe("solo");
     expect(state.method).toBe("complete_package");
+  });
+
+  it("keeps the face when reopening the draft, coming home and loading an armored fight", () => {
+    const file = character();
+    const { traits, description } = exampleFor("ember")!;
+    file.lifepath!.general = JSON.parse(
+      JSON.stringify({
+        entries: { hairstyle: { value: "Mohawk" } },
+        likeness: { traits, description },
+      }),
+    );
+    expect(stateFromCharacter(file)).toMatchObject({
+      likeness: traits,
+      selfDescription: description,
+    });
+    expect(draftStateFromCharacter(file)).toMatchObject({
+      likeness: traits,
+      selfDescription: description,
+    });
+    expect(dwellerOf(file).look).toMatchObject({
+      likeness: traits,
+      colors: { hair: traits.color, skin: traits.skin },
+    });
+    const look = readPersonLook(JSON.parse(JSON.stringify(playerFigure(file, 14))));
+    expect(look?.likeness).toEqual(traits);
+    expect(JSON.stringify(look)).not.toContain(description);
   });
 
   it("keeps a Skill's specialization", () => {

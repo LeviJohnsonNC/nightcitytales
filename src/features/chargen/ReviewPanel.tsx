@@ -1,3 +1,5 @@
+import { AppearanceButton } from "@/features/likeness/AppearanceButton";
+import { editorModel } from "@/features/likeness/profile";
 import { pauseDraftSync, resumeDraftSync } from "./useDraftSync";
 import { useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
@@ -75,6 +77,13 @@ export function ReviewPanel({ state }: { state: ChargenState }) {
 
       <section className="no-print border border-hairline bg-surface p-4">
         <div className="flex flex-wrap items-center gap-3">
+          <AppearanceButton
+            model={editorModel(state)}
+            action="Use this look"
+            onSave={({ traits, description }) =>
+              useChargenStore.getState().patch({ likeness: traits, selfDescription: description })
+            }
+          />
           <Button
             size="lg"
             className="px-8 text-base"

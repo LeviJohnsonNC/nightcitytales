@@ -1,5 +1,6 @@
 /** Keeping one of the new fights: every turn of it written down as soon as it is decided,
  * while it is still being watched, and the player's pockets settled when it is over. */
+import { refreshedCast } from "./lifeCast";
 import { setLoads } from "@/features/campaign/gunLoads";
 import { setInjury } from "@/features/campaign/injury";
 import {
@@ -117,6 +118,7 @@ export async function loadFight(campaignId: string) {
   const { portrait_path, portrait_id } = character.character;
   return {
     kind: "new",
+    castData: refreshedCast(live, character),
     live,
     saved,
     day: full.campaign.day,
