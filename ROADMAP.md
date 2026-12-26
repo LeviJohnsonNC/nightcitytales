@@ -36,8 +36,9 @@ work on jobs. [The new fight](docs/skirmish.md):
 
 The first [combat art pass](docs/totentanz.md) tested well. [Continental Brands](docs/continental.md)
 followed with the Magpie takeover. At [Heywood Docks](docs/heywood.md), Vesper's laser catches
-the rain and Ox's barrel steams between bursts. Check the warning on a phone and listen for
-the rain returning when Vesper loses the shot.
+the rain and Ox's barrel steams between bursts. The Docks tested well. The next
+[physical combat pass](docs/physical-combat.md) carries across venues. Try the pistol and shotgun
+back to back, then run past cover with the Sandevistan and listen for the last footfall.
 
 Wanted after the first cut: typed ideas the fight reacts to.
 

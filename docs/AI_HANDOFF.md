@@ -1,10 +1,10 @@
-# Physical combat · 26 December 2026 00:44 UTC
+# Physical combat · 26 December 2026 00:46 UTC
 
-- LeviJohnsonNC/nightcitytales · codex/physical-combat from main 8a3c2132. Heywood #563 merged and tested well.
-- Local b330c1cb in src/features/skirmish passed 7,573 tests, typecheck and lint (16 warnings).
-- Phone follow-up keeps the hit chance onscreen during recoil. Chromium checked pistol at 390px and sprint at 1440px.
-- Next run final gates, finish the planter capture and open the PR. Existing music 404 locally.
-- Resume with “Read docs/AI_HANDOFF.md and finish the physical combat pass.”
+- LeviJohnsonNC/nightcitytales · codex/physical-combat from main 8a3c2132 · [PR #565](https://github.com/LeviJohnsonNC/nightcitytales/pull/565) open.
+- Pushed 09b6b3b3 in src/features/skirmish. [Recoil, impacts, sprint and injury replays](physical-combat.md). Clips local only.
+- 09b6b3b3 passed 7,573 tests, typecheck, build and lint (16 warnings). Local Chromium seeds 5 and 25 at 1440px, seed 1 at 390px.
+- Next play on a phone with sound. Music 404 locally. Full mix, physical phone performance and hosted campaign unverified.
+- Resume with “Read docs/AI_HANDOFF.md and docs/physical-combat.md. Review PR #565 against my playtest notes.”
 
 # Every home, moving and first homes · 26 December 2026
 

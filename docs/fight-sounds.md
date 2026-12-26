@@ -4,10 +4,15 @@
 [new fight](skirmish.md). `src/features/skirmish/sound/skirmishSound.ts` names them and says how
 many takes each has; a test holds the folder to that list.
 
-[Heywood Docks](heywood.md) adds a synthesized rain loop on the effects bus. The six-second
+[Heywood Docks](heywood.md) adds a synthesized rain loop on the ambience bus. The six-second
 stereo buffer in `src/features/skirmish/sound/rain.ts` uses its own seeded noise and short
 impacts. Vesper marking the player lowers the rain to 22% of its usual gain. Losing or firing
 the shot brings it back. The fight's mute control covers the rain.
+
+During a [Sandevistan sprint](physical-combat.md), the ambience bus drops to 18% of its usual
+level. Rain, fire and the room echo recede together. Footfalls and warnings stay clear. When the
+runner plants, the bus returns to full gain, preserving any drop in rain from Vesper's mark.
+A shotgun gets a 3 dB low shelf at 165 Hz. The surface supplies its own impact sound.
 
 Most of the 133 clips are real recordings, all in the public domain (CC0), so no credit is required. These are the
 people to thank all the same, all on [OpenGameArt](https://opengameart.org). The low thumps, the
