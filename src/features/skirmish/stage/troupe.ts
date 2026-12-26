@@ -35,7 +35,6 @@ import { Standing } from "../figures/standing";
 import { KEY, Studio, type Dressed, type Sitter } from "../figures/studio";
 import { carBones, droneBones, ROOM, STILL } from "../figures/thing";
 import { unit, type Effects } from "./effects";
-import { ease } from "./script";
 
 export type Actor = {
   id: string;
@@ -86,8 +85,7 @@ type Ghost = {
   at: Point;
   born: number;
   color?: readonly [number, number, number];
-  /** How far from where it was left it ends up. */
-  off?: Point;
+  sprint?: boolean;
 };
 /** Milliseconds an afterimage hangs in the air. */
 const LINGER = 620;
@@ -106,6 +104,25 @@ export class Troupe {
   private closed = false;
   private board: StageBoard | null = null;
   private ghosts: Ghost[] = [];
+  private trail: Ghost[] = [];
+  private ghostId = 0;
+  private lastPose: Ghost | null = null;
+  /** Sample the live rig at actual positions. Keep two exposures per sprint. */
+  trace(actor: Actor, now: number) {
+    const at = actor.body.at;
+    const last = this.lastPose?.at;
+    if (last && Math.hypot(at.x - last.x, at.y - last.y) < 1.05) return;
+    // Release each exposure only once the runner has cleared it.
+    if (this.lastPose) {
+      if (this.trail.length === 2) this.trail.shift();
+      this.trail.push(this.lastPose);
+    }
+    this.lastPose = { ...this.exposure(actor, now), sprint: true };
+  }
+  plant() {
+    this.trail.length = 0;
+    this.lastPose = null;
+  }
   private ghosted: Point = { x: -9, y: -9 };
   private loading: Promise<void> = Promise.resolve();
   readonly props = new Map<string, Prop>();
@@ -180,7 +197,7 @@ export class Troupe {
       pieces: [],
       open: [],
     };
-    actor.body.lame = f.lame;
+    actor.body.lame = f.lame || (f.id === "you" && this.told().injury === "leg");
     this.actors.set(f.id, actor);
     return actor;
   }
@@ -398,20 +415,22 @@ export class Troupe {
     this.leave(actor, now);
   }
   /** One of them going its own way, in its own color. */
-  leave(actor: Actor, now: number, own: Pick<Ghost, "color" | "off"> = {}) {
-    this.ghosts.push({
+  leave(actor: Actor, now: number, own: Pick<Ghost, "color"> = {}) {
+    this.ghosts.push({ ...this.exposure(actor, now), ...own });
+  }
+  private exposure(actor: Actor, now: number): Ghost {
+    return {
       at: { ...actor.body.at },
       born: now,
-      ...own,
       sitter: {
-        id: `ghost_${Math.round(now)}_${this.ghosts.length}`,
+        id: `ghost_${this.ghostId++}`,
         parts: this.dressed(actor),
         bones: structuredClone(actor.body.bones) as Bones,
         rest: actor.body.rest,
         heading: actor.body.heading,
         size: actor.body.size,
       },
-    });
+    };
   }
   private wears = new WeakMap<Part, Map<HeldKind | null, Dressed[]>>();
   /** The player's own shield, up in front of them for as long as there is one and a hand to
@@ -537,21 +556,20 @@ export class Troupe {
     const sitters: Sitter[] = [];
     const shades = new Map<string, number>();
     const light = (at: Point) => board?.light(at) ?? { low: [1, 1, 1], high: [1, 1, 1] };
-    for (const g of this.ghosts) {
-      const t = (now - g.born) / LINGER;
+    for (const g of this.trail.length ? this.ghosts.concat(this.trail) : this.ghosts) {
+      const t = Math.min(1, (now - g.born) / (g.sprint ? 270 : LINGER));
       const i = Math.min(FADE.length - 1.001, t * (FADE.length - 1));
       const [a, b] = [FADE[Math.floor(i)]!, FADE[Math.floor(i) + 1]!];
       const k = i % 1;
       const mixed = [0, 1, 2].map((c) => a[c]! + (b[c]! - a[c]!) * k);
       const color = [...(g.color ?? mixed)] as [number, number, number];
-      const far = g.off ? ease.out(Math.min(1, t * 1.6)) : 0;
       sitters.push({ ...g.sitter, low: [1, 1, 1], high: [1, 1, 1], flat: { color, by: 0.86 } });
       people[g.sitter.id] = {
-        at: { x: g.at.x + (g.off?.x ?? 0) * far, y: g.at.y + (g.off?.y ?? 0) * far },
+        at: g.at,
         patch: null,
         echo: true,
         lying: true,
-        alpha: 0.62 * (1 - t) ** 1.1,
+        alpha: (g.sprint ? 0.8 : 0.62) * (1 - t) ** 1.1,
       };
     }
     for (const actor of this.actors.values()) {

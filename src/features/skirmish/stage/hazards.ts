@@ -85,6 +85,7 @@ function* wreck(d: Director, e: Of<"wreck">, after: Skirmish): Beat {
   d.sound.play("raise", d.pan(e.id));
   yield mine ? 520 : 430;
   const kind = gunOf(e.gun).kind;
+  const piece = d.told.arena.cover!.find((c) => c.id === e.coverId)!;
   const shots = kind === "rifle" || kind === "smg" || kind === "gatling" ? 3 : 1;
   const heavy = kind === "shotgun" || kind === "sniper" ? 1.8 : 1;
   for (let i = 0; i < shots; i++) {
@@ -107,13 +108,10 @@ function* wreck(d: Director, e: Of<"wreck">, after: Skirmish): Beat {
     d.camera.shake(6 * heavy);
     d.camera.thump(0.02 * heavy);
     yield 34;
-    d.effects?.chips(hit, 0xffc36b, 9, true);
-    d.sound.play("hit_metal", panOf(d, to), 0.8);
+    d.thud(piece, hit, !!e.broken?.destroyed && i === shots - 1, from, kind === "shotgun");
     yield 62;
   }
   if (e.broken?.destroyed) {
-    const piece = d.told.arena.cover!.find((c) => c.id === e.coverId)!;
-    d.thud(piece, to, true, body.at);
     d.tell(() => {}, { cover: { ...d.told.cover, [e.coverId]: after.cover[e.coverId]! } });
   }
   yield 120;

@@ -14,6 +14,8 @@ new fight beside the old one, and **the game now uses the new one**: every fight
 ordinary fights on jobs. [In the game](#in-the-game) says what that joins up and what still runs on
 the old board. `/test-fight` is still there: three places, no account, nothing saved.
 
+See [Physical combat](physical-combat.md) for recoil, cover impacts, sprint trails and the injured stride.
+
 ## How it plays
 
 - **Two actions a turn:** move, shoot, overwatch, hunker, reload, grenade. Swapping guns is free.

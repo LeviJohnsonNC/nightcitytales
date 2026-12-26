@@ -1,3 +1,4 @@
+import { MADE } from "@/features/play/people/peopleSheet";
 import { BONES } from "@/features/play/people/bones";
 import { MATERIALS } from "./look";
 
@@ -144,7 +145,13 @@ void main() {
     shade += uRim[i] * (own * 0.75 + 0.25) * edge * max(0.0, dot(N, uRimWay[i])) * (0.35 + 0.65 * open);
   if (uFlash.a > 0.0) {
     vec3 d = uFlashAt - vPlace;
-    float r = length(d);
+    float r = max(0.001,length(d));
+    // Hard edges catch the passing flash. A jacket takes a broader wash.
+    if (!raw && wet < 0.5 && (vMade == ${MADE.metal} || vMade == ${MADE.leather} || vMade == ${MADE.dark})) {
+      float glint = max(0.0,dot(N,normalize(d/r + uTo)));
+      float polish = vMade == ${MADE.metal} ? pow(glint,32.0) : 0.42 * pow(glint,6.0);
+      shade += uFlash.rgb * uFlash.a * polish * open / (0.75 + r*r);
+    }
     shade += uFlash.rgb * uFlash.a * (own * 0.8 + 0.2) * (0.25 + 0.75 * max(0.0, dot(N, d / r)))
       / (0.35 + r * r * 1.4);
   }
