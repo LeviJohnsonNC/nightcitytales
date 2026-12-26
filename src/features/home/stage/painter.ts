@@ -1157,7 +1157,7 @@ export class Painter {
   /** One of everything in the shop, on its own, for its card. */
   portrait(look: Look, size: number): HTMLCanvasElement {
     const { gl } = this;
-    const { mesh, key } = this.model(look);
+    const { mesh, key } = this.model({ ...look, dog: true });
     if (this.pictured !== this.pictures.version) {
       G.painted(gl, this.pictures.canvas, this.sheet);
       this.pictured = this.pictures.version;

@@ -3,7 +3,9 @@
 import type { Builder, Skin } from "../build";
 import { chrome, enamel, matt, mixed, rubber, shaded, steel } from "../models/kit";
 import type { V3 } from "../view";
-import { hung, together, type Coat } from "./body";
+import { STRIDE, type Mesh } from "../build";
+import { hung, moved, together, type Coat } from "./body";
+import { SIT } from "./poses";
 import type { BoneName, Joints, PetPose } from "./rig";
 import { Rig } from "./rig";
 
@@ -178,3 +180,21 @@ export const forDog = (p: PetPose): PetPose => {
     hr: wide(p.hr),
   };
 };
+
+/** Sitting on its dock, as one thing with it. */
+export function dogOn(dock: Mesh, coat: number, light: string): Mesh {
+  const dog = dogMade(coat, light);
+  moved(dog, DOG.pose(forDog({ ...SIT, headYaw: 14 })));
+  const f = new Float32Array(dog.mesh.data);
+  for (let i = 0; i < dog.mesh.corners; i++) {
+    for (let a = 0; a < 3; a++) f[(i * STRIDE) / 4 + a]! *= DOG_SIZE;
+    f[(i * STRIDE) / 4 + 2]! += 0.065;
+  }
+  const data = new Uint8Array((dock.corners + dog.mesh.corners) * STRIDE);
+  data.set(new Uint8Array(dock.data));
+  data.set(new Uint8Array(dog.mesh.data), dock.corners * STRIDE);
+  const index = new Uint32Array(dock.index.length + dog.mesh.index.length);
+  index.set(dock.index);
+  dog.mesh.index.forEach((n, i) => (index[dock.index.length + i] = n + dock.corners));
+  return { data: data.buffer, index, corners: dock.corners + dog.mesh.corners };
+}

@@ -238,6 +238,7 @@ export class Company {
     if (this.dot) this.dot.t += dt;
     for (const { is } of this.about())
       is.update(dt, { home: this.host.home, who, night, dot: is.stray ? null : this.dot });
+    this.apart(person.at, dt);
     if (this.feedingAt && (this.feedingAt.t -= dt) <= 0) {
       this.animals.get("cat")?.eatAt(this.host.home, this.feedingAt.item);
       this.feedingAt = null;
@@ -255,6 +256,24 @@ export class Company {
     ];
     live.spot([x, y, 0.02], 0.13, [0.7, 0.03, 0.05, 0.4], true);
     live.spot([x, y, 0.025], 0.035, [1, 0.5, 0.5, 1], true);
+  }
+  /** Round each other, and round whoever is standing there, and never through them. */
+  private apart(who: Spot, dt: number) {
+    const down = this.about().filter(({ is }) => is.at.z < 0.02);
+    const g = groundOfHome(this.host.home);
+    const nudge = (is: Animal, from: Spot, room: number) => {
+      const by = { x: is.at.x - from.x, y: is.at.y - from.y };
+      const far = Math.hypot(by.x, by.y);
+      if (far >= room || far < 0.001) return;
+      // A bit to one side as well, or two of them nose to nose stay there.
+      const k = ((room - far) * Math.min(1, dt * 7)) / far;
+      const to = { x: is.at.x + (by.x - by.y * 0.5) * k, y: is.at.y + (by.y + by.x * 0.5) * k };
+      if (openAt(g, to)) Object.assign(is.at, to);
+    };
+    for (const { is } of down) {
+      nudge(is, who, 0.27);
+      for (const { is: other } of down) if (other !== is) nudge(is, other.at, 0.46);
+    }
   }
   /** Somewhere else on the floor, not too far off. */
   private throwDot(from: Spot, far: number) {

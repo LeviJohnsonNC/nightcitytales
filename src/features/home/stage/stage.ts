@@ -1558,7 +1558,7 @@ export class HomeStage {
     };
     if (tool.kind === "place") {
       live.thing(
-        { ...tool, on: true },
+        { ...tool, on: true, dog: true },
         { x: wish.x, y: wish.y, z, turn: wish.turn * QUARTER },
         how,
       );

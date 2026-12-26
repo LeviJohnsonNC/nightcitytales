@@ -22,7 +22,7 @@ import {
   onTheMat,
   openAt,
   ownThings,
-  packAway,
+  pack,
   perchesIn,
   PET_AWAY,
   PET_NAME_MOST,
@@ -138,7 +138,7 @@ describe("the dog", () => {
     const [dog] = petsIn(NO_PETS, home, 3, "s");
     expect(dog).toMatchObject({ kind: "dog", coat: 0, fond: 0 });
     const kept = withPet(NO_PETS, { ...dog!, fond: 9 });
-    const boxed = packAway(home, dockIn(home)!.id);
+    const boxed = pack(home, dockIn(home)!.id);
     if (!boxed.ok) throw new Error(boxed.reason);
     expect(petsIn(kept, boxed.home, 4, "s")).toEqual([]);
     expect(petsIn(kept, home, 4, "s")[0]!.fond).toBe(9);
@@ -154,8 +154,7 @@ describe("where it sleeps", () => {
       // The smallest is so full by then that one of them can be behind the others.
       const ways = own.map((perch) => wayUpTo(home, onTheMat(home), perch));
       expect(ways.filter(Boolean).length, plan).toBeGreaterThanOrEqual(plan === "cube" ? 1 : 3);
-      for (const way of ways)
-        if (way) expect(openAt(groundOfHome(home), way.at(-1)!)).toBe(true);
+      for (const way of ways) if (way) expect(openAt(groundOfHome(home), way.at(-1)!)).toBe(true);
     }
   });
   it("likes its own bed better than the floor, and what it loves best", () => {
