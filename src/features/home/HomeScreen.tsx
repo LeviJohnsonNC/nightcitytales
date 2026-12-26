@@ -57,7 +57,7 @@ const somebody = (): CharacterId =>
 /** Whatever was still on its way to being kept, kept now. */
 const write = (home: HomeRoom) => keep(KEPT, JSON.stringify(home));
 /** Somebody with a bit of chrome in them, for a night to have something to do. */
-const PLAY = { current: 34, max: 60 };
+const PLAY = { current: 32, max: 60 };
 const CHROME = [14, 7, 7];
 /** The Role of whoever is living there, at the Rank its piece is showing. */
 function living(home: HomeRoom) {

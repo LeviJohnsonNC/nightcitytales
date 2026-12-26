@@ -14,6 +14,7 @@
 import type {
   Campaign,
   CampaignClock,
+  CampaignCyberware,
   CampaignEvent,
   CampaignEventInsert,
   CampaignFaction,
@@ -38,6 +39,7 @@ export type Db = {
   vitals: CampaignVitals;
   character: FullCharacter;
   inventory: CampaignInventoryItem[];
+  cyberware?: CampaignCyberware[];
   npcs: CampaignNpc[];
   flags: CampaignFlag[];
   situations: CampaignSituation[];
@@ -198,7 +200,7 @@ export function fakeBackend(db: () => Db) {
       campaign: clone(db().campaign),
       vitals: clone(db().vitals),
       inventory: clone(db().inventory),
-      cyberware: [],
+      cyberware: clone(db().cyberware ?? []),
       npcs: clone(db().npcs),
       factions: clone(db().factions),
       flags: clone(db().flags),

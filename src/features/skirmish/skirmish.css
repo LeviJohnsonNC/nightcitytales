@@ -935,6 +935,9 @@ button.sk-tag::after {
   font-weight: 700;
   color: var(--sk-cyan);
 }
+.sk-hp .sk-extra {
+  color: #8fe3a8;
+}
 .sk-ward svg {
   width: 14px;
   height: 14px;

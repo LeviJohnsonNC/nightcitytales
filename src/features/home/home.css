@@ -279,6 +279,7 @@
 }
 
 .hm-human {
+  text-wrap: pretty;
   margin-top: 8px;
   padding-top: 8px;
   font-size: 13px;
@@ -292,13 +293,15 @@
 
 /* One thing before a job */
 .hm-ready {
+  position: absolute;
+  right: 16px;
+  bottom: calc(100% + 2px);
+  z-index: 3;
   display: flex;
   flex-direction: column;
-  align-self: flex-end;
-  width: min(460px, calc(100% - 32px));
+  width: min(440px, calc(100% - 32px));
   max-height: min(56vh, 520px);
-  margin: 0 16px;
-  background: var(--hm-panel);
+  background: #17111a;
   border: 1px solid var(--hm-line);
   border-radius: 14px;
   pointer-events: auto;
@@ -993,6 +996,20 @@
   }
   .hm-help {
     flex: 1;
+  }
+  /* Two buttons leave no room for words beside them. */
+  .hm-bar:has([aria-expanded]) {
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .hm-bar:has([aria-expanded]) .hm-help {
+    order: -1;
+    flex: none;
+    width: 100%;
+  }
+  .hm-ready {
+    right: 10px;
+    width: calc(100% - 20px);
   }
   .hm-group {
     flex: none;

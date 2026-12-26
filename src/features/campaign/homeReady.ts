@@ -61,7 +61,10 @@ export const couldGetReady = (
 export const readyFor = (
   flags: Flags,
   character: Pick<FullCharacter, "character" | "roleAbility">,
-): Ready | null => inHand(readyKept(flags), whoIs(character));
+): Ready | null => {
+  const kept = readyKept(flags);
+  return kept && inHand(kept, whoIs(character));
+};
 
 type OnJob = { campaign: Pick<FullCampaign["campaign"], "phase" | "current_mission_id"> };
 /** The same, while they are on the job it was for. It is no help with a Tuesday. */

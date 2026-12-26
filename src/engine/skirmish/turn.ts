@@ -153,6 +153,7 @@ export class Turn {
   /** Take Hit Points off somebody. `settleDown` sees to it if that was the last of them. */
   hurt(target: Fighter, damage: number, by: Fighter) {
     const { tally, numb, round, stood = round, extra = 0 } = this.state;
+    // What they ate or took beforehand goes first.
     if (target.id === "you" && extra && damage) {
       this.state.extra = Math.max(0, extra - damage);
       damage = Math.max(0, damage - extra);

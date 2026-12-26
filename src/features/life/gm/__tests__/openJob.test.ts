@@ -153,7 +153,12 @@ async function press(face: number, luck = 0) {
     reputation: 0,
   });
   vi.spyOn(Math, "random").mockReturnValue((face - 0.5) / 10);
-  const roll = rollPendingCheck({ ...bundle, pending: pending!, luckSpend: luck } as never);
+  const roll = rollPendingCheck({
+    ...bundle,
+    ready: bundle.home.ready,
+    pending: pending!,
+    luckSpend: luck,
+  } as never);
   vi.mocked(Math.random).mockRestore();
   await commitLifeCheck(bundle, pending!, roll);
   return pending!;
@@ -166,6 +171,40 @@ async function onIt() {
   turns.push(said({ scene: "“Three days,” says the voice on the line." }));
   await takeTheJob(await loadLife(CAMPAIGN_ID));
 }
+
+const readied = (id: string) =>
+  void db.flags.push({
+    id: "r",
+    campaign_id: CAMPAIGN_ID,
+    flag: "home_ready",
+    value: { id, on: null },
+  });
+const flagged = () => db.flags.find((f) => f.flag === "home_ready")!.value;
+describe("what they got ready at home", () => {
+  it("is a way round one thing for somebody who read up, and is then used", async () => {
+    readied("read");
+    await onIt();
+    const [part] = (moves()[0] as { job: { learned: string[] } }).job.learned;
+    expect(part).toBeTruthy();
+    expect(flagged()).toEqual({ id: "read", on: db.campaign.current_mission_id });
+    expect(JSON.stringify(await card())).toContain(file.parts[part as never]["knack"]);
+  });
+  it("is on the first roll it is any help with, and on no other", async () => {
+    readied("coffee");
+    await onIt();
+    goTo(file.placeKey);
+    const rolled = async () => {
+      await say("I slip past them", said(trying({ past: ["way"], dv: 13 })));
+      turns.push(said({ scene: "Past." }));
+      await press(2);
+      const last = db.events.filter((e) => e.type === "skill_check").at(-1)!;
+      return JSON.stringify(last).includes("Real coffee");
+    };
+    expect(await rolled()).toBe(true);
+    expect(flagged()).toEqual({ id: "coffee", on: db.campaign.current_mission_id });
+    expect(await rolled()).toBe(false);
+  });
+});
 
 beforeEach(() => {
   db = freshDb({ location: DEFAULT_START, day: 5 });

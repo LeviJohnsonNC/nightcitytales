@@ -54,12 +54,13 @@ export function theNewWay(
   character: Pick<FullCharacter, "character" | "roleAbility">,
 ) {
   if (!newFights() || !isPlainFight(scene, full.campaign.current_mission_id)) return {};
+  const ready = readyToFight(full, character);
   return {
     skirmish: {
       cyberware: full.cyberware,
       injury: readInjury(full.flags)?.part ?? null,
       loads: readLoads(full.flags),
-      ready: readyToFight(full, character),
+      ...(ready && { ready }),
     },
   };
 }
