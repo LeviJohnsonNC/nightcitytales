@@ -1626,7 +1626,7 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
       play.standoff.pending,
     );
 
-  const sceneControls = bundle.campaign.status === "active" && (
+  const sceneControls = bundle.campaign.status === "active" && !play.standoff.pending && (
     <SceneContact
       campaignId={campaignId}
       phase={bundle.campaign.phase}
@@ -1784,11 +1784,7 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
           (play.pendingCheck ?? play.pendingAttack ?? play.pendingDeathSave)?.eventId ??
           play.standoff.facing?.id
         }
-        pendingNote={
-          play.standoff.facing
-            ? "Settle this, or fight, to go on."
-            : "Resolve the roll to act again."
-        }
+        standoff={!!play.standoff.pending}
         chips={chips
           .filter(({ label }) => label !== "Wound")
           .map((chip) =>
