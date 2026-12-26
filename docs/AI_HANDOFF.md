@@ -11,7 +11,9 @@
 
 - claude/quirky-thompson-6irlym from main cffc5ba4. Step 3 part 2 of the home; the owner: "Yes start on the pet please".
 - Built: [who else lives there](home.md#who-else-lives-there). No migration, prompt change or paid call.
-- CHECKED
+- Checked at 519cbabb: 7,923 tests, types, lint (16 warnings), build, browser tests and accessibility of the pet cards; the
+  stray, naming, a fuss, a reload, nine days away and a night played through `/play` on a local copy of the database
+  with a scripted Game Master. Drawing speed was only measured in software; a physical phone is unverified.
 - Next: the owner plays it. Then part 3, visitors, on their word. Never tell them what the pet brings home.
 - Fresh prompt: "Read docs/AI_HANDOFF.md and docs/home.md. Fix what the owner found, or start step 3 part 3."
 
