@@ -214,9 +214,18 @@ export class Builder {
       }
   }
   /** A box somebody has stuffed: the higher `firm`, the squarer. */
-  cushion(x: number, y: number, z: number, w: number, d: number, h: number, skin: Skin, firm = 4) {
+  cushion(
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    d: number,
+    h: number,
+    skin: Skin,
+    firm = 4,
+    n = 9,
+  ) {
     const half: V3 = [w / 2, d / 2, h / 2];
-    const n = 9;
     for (let axis = 0; axis < 3; axis++)
       for (const sign of [-1, 1]) {
         const [a, b] = [(axis + 1) % 3, (axis + 2) % 3];

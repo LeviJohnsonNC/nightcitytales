@@ -745,6 +745,8 @@ not in the JSON, or the next run will drop them. Re-running it should leave
   write it only through `HomeKeeper` and `saveHome`, never the purse beside it. A new kind of home is a row in
   `homes` with a `shell` in `stage/shell.ts` and a picture from `tools/home/pictures.mjs`; a home they own is
   `housingText`'s `+owned` in `housing_id`, so read that column with `readHousingText` and never bare.
+  A good with a `shop` is sold only there, by a `home` seller in `place-shops.json`, on the same Counter as every
+  other shop: it comes home through `sendHome`, never into the inventory, and needs a picture from `tools/home/goods.mjs`.
 - `src/features/landing/` owns the public landing page's presentation only.
   Its hero is weather over a painting: `HeroRain` draws the opening's storm
   (`opening/descent/rain.ts`, with its own intensity and lightning handed in)

@@ -68,6 +68,7 @@ const SELLER_DEALS: Record<string, string> = {
   ammunition: "ammunition",
   gear: "gear",
   cyberware: "cyberware",
+  home: "furniture and things for a home",
 };
 
 /** Everywhere the campaign has recorded standing, as stored location keys. */

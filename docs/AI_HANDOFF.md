@@ -1,22 +1,28 @@
-# Cinematic readability and performance · 26 December 2026 01:29 UTC
+# Cinematic readability and performance · 26 December 2026 01:53 UTC
 
-- LeviJohnsonNC/nightcitytales · codex/combat-readability from main c4c3c937. [Gear](combat-gear.md) merged in #566 and tested well.
+- LeviJohnsonNC/nightcitytales · codex/combat-readability integrating main f8374fbd (#567). [Gear](combat-gear.md) merged in #566 and tested well.
 - [PR #568](https://github.com/LeviJohnsonNC/nightcitytales/pull/568) open. Pushed db28d918. Skirmish cues and framing, adaptive figure and courtyard rendering, phone cards and tools/scenes/skirmish-shot.mjs.
 - [Replay guide and captures](cinematic-combat.md). db28d918 passed 7,587 tests, typecheck, build and lint (16 existing warnings).
 - Chromium checked the rack and blindness, Magpie to expiry, Docks to cooldown, reduced motion and both aim layouts. No hosted writes. Local music 404.
 - SwiftShader control 6.19 to 4.02–4.16 s at desktop width and 3.33 to 2.14–2.17 s at phone width. Same 6 damage.
-- Next review #568. Check two-second threat recognition with a new player and timing on real hardware.
-- Resume with “Read docs/AI_HANDOFF.md and docs/cinematic-combat.md. Review PR #568 against my playtest notes.”
+- Local fix for the [Garage baseline timeout](https://github.com/LeviJohnsonNC/nightcitytales/actions/runs/51877693846/job/160389493271). Setup took almost eight minutes. Verify the 18-minute job with unchanged Playwright limits, then push and check GitHub.
+- Resume with “Read docs/AI_HANDOFF.md and docs/cinematic-combat.md. Check PR #568, then review threat recognition and device timing.”
+
+# Furniture shops · 26 December 2026
+
+- claude/quirky-thompson-6irlym from main c4c3c93. #564 merged; the owner said "You can start part 3 now".
+- Built: [42 pieces only the city's shops have](home.md#furniture-from-the-city), six sellers, weekly stock, a box by the
+  door, and the Around town shelf. No migration, no prompt change, no paid call.
+- Checked: the suite, types, lint, build and browser tests; browsing, buying, the back room, unpacking and placing
+  played through `/play` on a local copy of the database.
+- Open: six keeper portraits (prompts in [art-style](art-style.md)); initials until then.
+- Next: the owner plays it. Then part 4: trophies, Role things and a gun locker, when they say so.
+- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/home.md. Fix what the owner found, or build part 4."
 
 # Every home, moving and first homes · 26 December 2026
 
-- claude/quirky-thompson-6irlym from main f769f08. #562 merged; the owner said "Start part 2 now".
-- Built: [seven homes, moving, buying, and a first home to pick](home.md#every-home-and-moving). No migration, no
-  prompt change, no paid call.
-- Checked: the suite, types, lint, build and browser tests; creation, unpacking, buying, selling and moving played
-  through `/create` and `/play` on a local copy of the database, at desk and phone size.
-- Next: the owner plays it. Then part 3: furniture shops in the city, when they say so.
-- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/home.md. Fix what the owner found, or build part 3."
+- Merged as #564, not yet played by the owner: [seven homes, moving, buying, and a first home to
+  pick](home.md#every-home-and-moving).
 
 # Heywood Docks · 25 December 2026 23:50 UTC
 
@@ -109,11 +115,7 @@
 
 # People who remember · 23 December 2026
 
-- Merged as #533: [promises, debts, favours and slights last](one-gm.md), strangers become contacts, one
-  person a day is in touch about what was said. Prompt one-3.6.0. No migration, no paid call.
-- Checked: the suite, types, lint, build; a promise, a loan and a new contact over three days in
-  a local browser at desktop and phone, with SCRIPTED replies and an in-memory save.
-- NOT checked: a live GM recording or settling a promise, or a signed-in hosted game.
-- Next: the owner plays it.
+- Merged as #533: [promises, debts, favours and slights last](one-gm.md), and strangers become contacts.
+  Not checked: a live GM recording or settling a promise.
 
 Earlier work is in the history of this file.

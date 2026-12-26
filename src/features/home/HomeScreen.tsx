@@ -72,7 +72,15 @@ export function HomeScreen() {
       key={moves}
       make={(canvas, still) => {
         const home = start();
-        return new HomeStage(canvas, home, CAST[somebody()], "night", still, VIEWS[home.plan]);
+        return new HomeStage(
+          canvas,
+          home,
+          CAST[somebody()],
+          "night",
+          still,
+          VIEWS[home.plan],
+          true,
+        );
       }}
       wire={wire}
       beside={(stage) => (

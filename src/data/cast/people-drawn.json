@@ -591,6 +591,48 @@
       "skin": 2,
       "hair": "#5a3a26",
       "color": "#b7c422"
+    },
+    "home@s1": {
+      "wear": "worker",
+      "head": "bandana",
+      "skin": 6,
+      "hair": "#4a4440",
+      "color": "#4a6a52"
+    },
+    "home@w5": {
+      "wear": "suit",
+      "head": "thinning",
+      "skin": 1,
+      "hair": "#c8c4bc",
+      "color": "#a8323a"
+    },
+    "home@h3": {
+      "wear": "tee",
+      "head": "buzzbeard",
+      "skin": 2,
+      "hair": "#7a7470",
+      "color": "#5a5148"
+    },
+    "home@b5": {
+      "wear": "tank",
+      "head": "locs",
+      "skin": 6,
+      "hair": "#26201f",
+      "color": "#d0843a"
+    },
+    "home@t7": {
+      "wear": "poncho",
+      "head": "braid",
+      "skin": 2,
+      "hair": "#d8d4cc",
+      "color": "#4f7a4a"
+    },
+    "home@r2": {
+      "wear": "suit",
+      "head": "swept",
+      "skin": 5,
+      "hair": "#26201f",
+      "color": "#d8cfc0"
     }
   },
   "outfits": {

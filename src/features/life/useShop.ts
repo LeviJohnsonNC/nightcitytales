@@ -63,6 +63,7 @@ import { castMemberInRole } from "@/features/campaign/castSeeding";
 import { keeperOf } from "@/features/campaign/theDead";
 import { findNpc, npcArtwork } from "@/features/cast/npcDirectory";
 import { keeperImage } from "./shop/keeperArt";
+import { piecesFrom, spaceFor, type Space } from "@/engine/homeRoom";
 import type { LifeBundle } from "./lifeOps";
 
 type Buying = { item: StockedItem; quantity: number; form?: AmmoForm };
@@ -205,11 +206,12 @@ export function useShop(
       vendor,
       day,
       places: bundle.places,
+      flags: context.data?.flags ?? [],
     })
       .then(() => queryClient.invalidateQueries({ queryKey: ["shop", bundle.campaign.id] }))
       // A look that failed to be written only costs the next visit its "new" strip.
       .catch(() => marked.current.delete(key));
-  }, [open, bundle, view?.firstLookThisWeek, vendor, day, queryClient]);
+  }, [open, bundle, view?.firstLookThisWeek, vendor, day, queryClient, context.data?.flags]);
 
   const invalidate = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: ["life", bundle?.campaign.id] });
@@ -238,7 +240,7 @@ export function useShop(
       }
       return outcome;
     },
-    onSuccess: (outcome) => {
+    onSuccess: (outcome, { item }) => {
       setMessage(
         outcome.ok
           ? {
@@ -248,7 +250,7 @@ export function useShop(
                 `${outcome.spent}eb` +
                 (outcome.saved > 0 ? `, ${outcome.saved}eb off` : "") +
                 (outcome.stockKey === "reach" ? ", sourced on Reach" : "") +
-                ".",
+                (item.kind === "home" ? ". It's in a box by your door." : "."),
             }
           : { tone: "refused", text: outcome.reason },
       );
@@ -570,6 +572,14 @@ export function useShop(
     word,
     tryOnRange,
     recordOf,
+    /** True when what they sell is for a home. */
+    furniture: vendor.deals.includes("home"),
+    /** How many of this seller's pieces are at home already. */
+    piecesHad:
+      vendor.place && bundle?.homeRoom ? piecesFrom(bundle.homeRoom.room, vendor.place).length : 0,
+    /** Whether a piece would go at home, or null with no home of theirs to put it in. */
+    spaceFor: (good: string): Space | null =>
+      bundle?.homeRoom ? spaceFor(bundle.homeRoom.room, good) : null,
     /** What in the kit this seller would buy, and for how much. */
     offers: bundle ? sellOffers(vendor, bundle.inventory) : [],
     sell: (inventoryId: string) => sellOne.mutate(inventoryId),

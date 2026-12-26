@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   ARMOR,
@@ -8,9 +9,10 @@ import {
   readGadget,
   shopStock,
 } from "@/engine";
+import { GOODS } from "@/engine/homeRoom";
 import { stockedShelf } from "@/features/campaign/shopping";
 import { ITEM_ART_SLUGS, itemArtSlug, itemArtUrl, itemPictures } from "../itemArt";
-import { counterSections, findCard, restockLine, stockMark } from "../shopViewModel";
+import { counterSections, findCard, pieceCard, restockLine, stockMark } from "../shopViewModel";
 
 const TOGGLE = getVendor(placeVendorId("gun_shop", "d3"));
 
@@ -151,5 +153,29 @@ describe("itemPictures", () => {
   it("shows a find as its base object, never as a catalog line", () => {
     const pictures = itemPictures("gear", gadgetId("crawler", "remote", "none", 0));
     expect(pictures.map((p) => p.url)).toEqual(["/images/items/find-crawler-640.webp"]);
+  });
+});
+
+describe("furniture", () => {
+  const pieces = GOODS.filter((g) => g.shop);
+
+  it("has a picture of every piece the city sells", () => {
+    for (const { id } of pieces)
+      expect(existsSync(`public${itemPictures("home", id)[0]!.url}`), id).toBe(true);
+  });
+
+  it("says how big it is and what can be done with it", () => {
+    for (const { id, line } of pieces) expect(pieceCard(id)).toMatchObject({ line });
+    expect(pieceCard("piano")).toMatchObject({ does: "Play" });
+    expect(pieceCard("stag")!.size).toMatch(/on a wall$/);
+  });
+
+  it("stands on the counter, dearest first", () => {
+    const vendor = getVendor("home@s1");
+    const shelf = stockedShelf(shopStock({ vendor, seed: "camp", day: 1 }), 1000);
+    const { counter, shelves, line } = counterSections(shelf, vendor.deals);
+    expect(counter).toHaveLength(shelf.length);
+    expect([shelves, line]).toEqual([[], []]);
+    expect(stockMark(counter[0]!)?.text).toBe("only one");
   });
 });

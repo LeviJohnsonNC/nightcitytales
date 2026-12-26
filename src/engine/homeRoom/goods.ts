@@ -31,11 +31,19 @@ export type Use =
   | "play"
   | "punch"
   | "game"
-  | "water";
+  | "water"
+  | "soak"
+  | "keys"
+  | "eat"
+  | "fortune"
+  | "ride"
+  | "feed";
 export type Hex = `#${string}`;
 export type Good = {
   id: string;
   name: string;
+  /** The one place in the city that sells it. Anything else can be ordered from home. */
+  shop?: string;
   cat: Category;
   price: number;
   /** Across, deep and high, in metres, with its back to the wall. */
@@ -140,6 +148,10 @@ export const HOME_STEP = DATA.step;
 export const HOME_TALL = DATA.tall;
 
 export const HOME_NIGHT = DATA.night;
+
+/** What can be ordered from home, and what one place in the city has. */
+export const ORDERED = GOODS.filter((g) => !g.shop);
+export const piecesAt = (place: string) => GOODS.filter((g) => g.shop === place);
 
 const BY_ID = new Map(GOODS.map((g) => [g.id, g]));
 export const goodOf = (id: string) => BY_ID.get(id);

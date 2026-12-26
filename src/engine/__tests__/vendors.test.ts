@@ -82,7 +82,9 @@ describe("who sells what", () => {
 
   it("lets the fixer reach anything the others can, and charges for it", () => {
     for (const vendor of VENDORS) {
-      for (const kind of vendor.deals) expect(vendorDealsIn(FIXER, kind)).toBe(true);
+      // Furniture has to be gone and found.
+      for (const kind of vendor.deals)
+        expect(vendorDealsIn(FIXER, kind)).toBe(vendor.id !== "home");
     }
     expect(FIXER.markup).toBeGreaterThan(1);
   });
@@ -373,7 +375,8 @@ describe("shops are places", () => {
     for (const shop of PLACE_SHOPS) {
       expect(getPlace(shop.place), shop.place).toBeDefined();
       expect(
-        tagsOf(shop.place).some((t) => SELLING_TAGS.includes(t)),
+        // Furniture turns up wherever it was left.
+        shop.vendor === "home" || tagsOf(shop.place).some((t) => SELLING_TAGS.includes(t)),
         `${shop.place} is not tagged as somewhere that sells`,
       ).toBe(true);
       expect(shop.label.trim().length).toBeGreaterThan(3);

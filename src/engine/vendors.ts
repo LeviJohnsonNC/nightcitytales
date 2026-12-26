@@ -24,6 +24,7 @@ import placeShops from "@/data/atlas/place-shops.json";
 import { ARMOR, AMMUNITION, GEAR, WEAPONS, itemCost, type ItemKind } from "./catalog";
 import { defaultRng } from "./dice";
 import { districtOfPlace, getPlace, placeKeyOf, travelMinutes, type TravelMode } from "./geography";
+import { GOODS } from "./homeRoom/goods";
 import type { Sex } from "./identity";
 import { priceCategoryContext, priceCategoryForCost } from "./priceCategory";
 import { entryFor, rollOracle, type OracleResult, type OracleTable } from "./oracle";
@@ -96,7 +97,7 @@ export function inStock(result: OracleResult): boolean {
 // The people.
 // ---------------------------------------------------------------------------
 
-export const VENDOR_IDS = ["street", "gun_shop", "armorer", "fixer"] as const;
+export const VENDOR_IDS = ["street", "gun_shop", "armorer", "home", "fixer"] as const;
 export type VendorId = (typeof VENDOR_IDS)[number];
 
 export type Vendor = {
@@ -225,6 +226,24 @@ export const VENDORS: Vendor[] = [
     scene: [
       "A back room that smells of solvent, with plate hanging on hooks along the wall.",
       "Somebody looks up from a half-stitched vest and waits for you to say what you need.",
+    ],
+  },
+  {
+    id: "home",
+    label: "Things for a home",
+    line: "One of everything, and most of it too big for the door.",
+    deals: ["home"],
+    minutes: 90,
+    markup: 1,
+    refusal: "Things to live with, that's all. Nothing you could shoot, wear or load.",
+    haggle: { cool: 4, trading: 4 },
+    signature: [],
+    backRoom: [],
+    finds: 0,
+    range: false,
+    scene: [
+      "Furniture stands about in the light as if it had been told to wait here.",
+      "Somebody comes out from behind a wardrobe and asks what sort of place you have.",
     ],
   },
   {
@@ -472,7 +491,7 @@ export type ShelfItem = {
   tier: ShelfTier;
 };
 
-function itemsOfKind(kind: ItemKind): { id: string; name: string }[] {
+function itemsOfKind(kind: ItemKind, place?: string): { id: string; name: string }[] {
   switch (kind) {
     case "weapon":
       return WEAPONS.map((w) => ({ id: w.id, name: w.name }));
@@ -487,6 +506,9 @@ function itemsOfKind(kind: ItemKind): { id: string; name: string }[] {
     case "cyberware":
     case "fashion":
       return [];
+    // One place in the city has each of these.
+    case "home":
+      return GOODS.filter((g) => g.shop && (!place || g.shop === place));
   }
 }
 
@@ -500,7 +522,7 @@ function itemsOfKind(kind: ItemKind): { id: string; name: string }[] {
 export function shelfFor(vendor: Vendor): ShelfItem[] {
   const out: ShelfItem[] = [];
   for (const kind of vendor.deals) {
-    for (const item of itemsOfKind(kind)) {
+    for (const item of itemsOfKind(kind, vendor.place)) {
       out.push({
         kind,
         itemId: item.id,

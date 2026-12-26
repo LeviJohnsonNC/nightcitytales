@@ -43,6 +43,9 @@ import { ModeSwitch } from "./ModeSwitch";
 import { HaggleScene } from "./HaggleScene";
 import { KeeperFace } from "./KeeperFace";
 import {
+  backRoomAsk,
+  pieceCard,
+  SPACE,
   SHELF_LABELS,
   counterSections,
   findCard,
@@ -57,6 +60,7 @@ const KIND_NOUN: Record<string, string> = {
   street: "ammo & kit",
   gun_shop: "guns",
   armorer: "armor",
+  home: "furniture",
 };
 
 /** How many rows a shelf shows before "show the whole shelf". */
@@ -124,6 +128,7 @@ function summarize(kind: string, itemId: string): string {
         .map((form) => `${ammoWord(form)} ×${ammoPerPrice(form)}`)
         .join(" or ");
     if (kind === "gear") return getGear(itemId).priceCategory;
+    if (kind === "home") return pieceCard(itemId)?.size ?? "";
   } catch {
     return "";
   }
@@ -387,6 +392,7 @@ function YourDealings({ shop }: { shop: ShopController }) {
 
 function FindCardView({ item, onOpen }: { item: StockedItem; onOpen: () => void }) {
   const card = findCard(item.itemId);
+  const piece = item.kind === "home" ? pieceCard(item.itemId) : null;
   const mark = stockMark(item);
   return (
     <button
@@ -404,7 +410,10 @@ function FindCardView({ item, onOpen }: { item: StockedItem; onOpen: () => void 
         kind={item.kind}
         itemId={item.itemId}
         hot={card?.hot ?? false}
-        className="aspect-square w-28 shrink-0 self-start sm:aspect-[16/10] sm:w-full sm:self-auto"
+        className={cn(
+          "aspect-square w-28 shrink-0 self-start sm:w-full sm:self-auto",
+          !piece && "sm:aspect-[16/10]",
+        )}
       />
       {item.forYou && (
         <span className="absolute right-2 top-2 z-10 hidden rotate-2 bg-amber sm:inline px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.14em] text-background shadow">
@@ -426,6 +435,12 @@ function FindCardView({ item, onOpen }: { item: StockedItem; onOpen: () => void 
           )}
         </div>
         <p className="font-display text-lg font-bold leading-tight">{item.name}</p>
+        {piece && (
+          <>
+            <p className="text-sm leading-snug text-text-muted">{piece.line}</p>
+            <p className="num text-[11px] text-text-muted">{piece.size}</p>
+          </>
+        )}
         {card?.origin && (
           <p className={cn("text-xs italic", card.hot ? "text-danger" : "text-text-muted")}>
             {card.origin}
@@ -437,13 +452,23 @@ function FindCardView({ item, onOpen }: { item: StockedItem; onOpen: () => void 
   );
 }
 
-function Counter({ items, onOpen }: { items: StockedItem[]; onOpen: (item: StockedItem) => void }) {
+function Counter({
+  items,
+  furniture,
+  onOpen,
+}: {
+  items: StockedItem[];
+  furniture: boolean;
+  onOpen: (item: StockedItem) => void;
+}) {
   return (
     <section>
-      <Label>On the counter this week</Label>
+      <Label>{furniture ? "Out on the floor this week" : "On the counter this week"}</Label>
       {items.length === 0 ? (
         <p className="mt-1 border border-dashed border-hairline px-3 py-4 text-sm text-text-muted">
-          Nothing strange in this week. Ammo, kit, the usual.
+          {furniture
+            ? "Nothing out on the floor this week. You have most of what they had."
+            : "Nothing strange in this week. Ammo, kit, the usual."}
         </p>
       ) : (
         <div className="mt-2 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -578,7 +603,9 @@ function BackRoom({
         <Label>The back room</Label>
       </div>
       {shop.backRoomClosed ? (
-        <p className="mt-1 text-sm text-text-muted">Open to regulars.</p>
+        <p className="mt-1 text-sm text-text-muted">
+          {shop.furniture ? backRoomAsk(shop.piecesHad) : "Open to regulars."}
+        </p>
       ) : (
         <ul className="mt-1">
           {items.map((item) => (
@@ -710,7 +737,9 @@ function ItemDetail({
   const canHold =
     shop.knowsYou && !shop.hold && item.available && item.layer !== "staple" && item.key !== "held";
   const printed = card ? null : printedText(item.kind, item.itemId);
-  const fights = card ? null : worthInAFight(item.itemId);
+  const fights = card || item.kind === "home" ? null : worthInAFight(item.itemId);
+  const piece = item.kind === "home" ? pieceCard(item.itemId) : null;
+  const space = piece ? shop.spaceFor(item.itemId) : null;
 
   const restock = restockLine(shop.restockIn);
   return (
@@ -734,17 +763,35 @@ function ItemDetail({
             </DialogDescription>
           </div>
 
-          <div className="border border-cool/40 bg-cool/5 p-2.5">
-            <Label className="text-cool">What it does</Label>
-            <p className="mt-1 font-mono text-[12px] leading-relaxed text-text">
-              {card?.contract ?? printed ?? summarize(item.kind, item.itemId)}
-            </p>
-            {fights && (
-              <p className="mt-1.5 text-sm leading-snug text-text">
-                <span className="font-semibold">In a fight:</span> {fights}
+          {piece ? (
+            <div className="space-y-2">
+              <p className="text-base text-text">{piece.line}</p>
+              {piece.does && (
+                <p className="text-sm text-text-muted">
+                  <span className="font-semibold text-text">At home:</span> {piece.does}
+                </p>
+              )}
+              <p className={cn("text-sm", space === "fits" ? "text-success" : "text-amber")}>
+                {item.key === "sold_out"
+                  ? "It's yours. New things wait in a box by the door at home."
+                  : space
+                    ? SPACE[space]
+                    : "You'd need a place of your own to put it in."}
               </p>
-            )}
-          </div>
+            </div>
+          ) : (
+            <div className="border border-cool/40 bg-cool/5 p-2.5">
+              <Label className="text-cool">What it does</Label>
+              <p className="mt-1 font-mono text-[12px] leading-relaxed text-text">
+                {card?.contract ?? printed ?? summarize(item.kind, item.itemId)}
+              </p>
+              {fights && (
+                <p className="mt-1.5 text-sm leading-snug text-text">
+                  <span className="font-semibold">In a fight:</span> {fights}
+                </p>
+              )}
+            </div>
+          )}
 
           {card && (
             <div className="space-y-1">
@@ -818,14 +865,15 @@ function ItemDetail({
             {item.available ? (
               <Button
                 className="num"
-                disabled={shop.busy || total > shop.eurobucks}
+                disabled={shop.busy || total > shop.eurobucks || (!!piece && !space)}
                 onClick={() => shop.buy(item, quantity, form)}
               >
                 Buy · {total}eb
               </Button>
             ) : (
               <span className="border border-dashed border-hairline px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-text-muted">
-                None left{restock ? ` · ${restock}` : ""}
+                {piece ? "Yours" : "None left"}
+                {restock && !piece ? ` · ${restock}` : ""}
               </span>
             )}
             {canHold && (
@@ -1075,10 +1123,10 @@ export function CounterView({
             </p>
           )}
 
-          <YourDealings shop={shop} />
+          {(!shop.furniture || shop.hold) && <YourDealings shop={shop} />}
 
           <div className="flex flex-wrap items-center gap-3 border-b border-hairline">
-            {(["buy", "sell"] as const).map((t) => (
+            {(shop.furniture ? (["buy"] as const) : (["buy", "sell"] as const)).map((t) => (
               <button
                 key={t}
                 type="button"
@@ -1119,11 +1167,15 @@ export function CounterView({
 
           {shop.loading ? (
             <p className="py-6 text-sm text-text-muted">Looking over the shelves…</p>
-          ) : tab === "sell" ? (
+          ) : tab === "sell" && !shop.furniture ? (
             <SellCounter shop={shop} />
           ) : (
             <>
-              <Counter items={sections.counter} onOpen={(i) => setOpen(itemKey(i))} />
+              <Counter
+                items={sections.counter}
+                furniture={shop.furniture}
+                onOpen={(i) => setOpen(itemKey(i))}
+              />
               {sections.line.length > 0 && (
                 <section>
                   <Label>Their line · always carried</Label>

@@ -7,9 +7,11 @@
     "periodDays": 7,
     "in": 3,
     "line": 2,
-    "backRoom": 1
+    "backRoom": 1,
+    "pieces": 4,
+    "piecesForBack": 3
   },
-  "stockNote": "A shop restocks once a week (periodDays). What a week's roll put on the shelf is what there is until the next one: `in` is how many of a rolled item a shop has that week, 'one left' is one, a signature item is `line` a week, and the back room keeps `backRoom` of each. Ordinary stock is never counted. House rule; RED prints availability, not quantities. `finds` is a shop's shift on the weekly finds die (engine/gadgets.ts): the salvage counters, pawn shops and Mister Amaaaze lean in.",
+  "stockNote": "A shop restocks once a week (periodDays). What a week's roll put on the shelf is what there is until the next one: `in` is how many of a rolled item a shop has that week, 'one left' is one, a signature item is `line` a week, and the back room keeps `backRoom` of each. Ordinary stock is never counted. House rule; RED prints availability, not quantities. `finds` is a shop's shift on the weekly finds die (engine/gadgets.ts): the salvage counters, pawn shops and Mister Amaaaze lean in. A furniture seller (vendor `home`) sells the things in home-goods.json that name its place as their `shop`: one of each, `pieces` of them out in any week and the rest in turn, and its `backRoom` piece only once the place has taken to the character or `piecesForBack` of its pieces are in their home.",
   "holds": {
     "depositFraction": 0.2,
     "days": 7,
@@ -544,6 +546,120 @@
         "who": "Runs the tool crib hatch on the night shift. Whatever the day shift does not sign back in, she sells at a fair price and forgets.",
         "sex": "female",
         "age": 42,
+        "warms": "walk",
+        "cools": "flaws"
+      }
+    },
+    {
+      "place": "s1",
+      "vendor": "home",
+      "label": "Greenbox Unclaimed",
+      "line": "Units nobody paid for, opened and sold off, one roll-up door at a time.",
+      "backRoom": ["samurai"],
+      "scene": [
+        "The corridor is all green roll-up doors and hum. At the far end three of them stand open, and what was inside has been walked out into the light: other people's front rooms, set up on bare concrete.",
+        "Everything has a paper tag on a string with somebody's unit on it. Nobody reads the names out. The woman with the bolt cutters lets you look for as long as you like."
+      ],
+      "keeper": {
+        "name": "Odessa Pruitt",
+        "who": "Cuts the locks when the rent stops. Tells you what was in the unit and never whose it was, and is kinder about it than the job needs.",
+        "sex": "female",
+        "age": 58,
+        "warms": "flaws",
+        "cools": "walk"
+      }
+    },
+    {
+      "place": "w5",
+      "vendor": "home",
+      "label": "The Playland Boneyard",
+      "line": "Where the rides go when they stop, behind the Haunted Woods, through the gate that says staff.",
+      "backRoom": ["horse"],
+      "scene": [
+        "Behind the painted trees the music comes through the wall a half-beat late. Bumper cars are stacked like plates, and a plaster giant lies on its back looking pleased with the sky.",
+        "A man in a park blazer is brushing something off a carousel pony with his sleeve. He looks up as if you were the first ride of the morning."
+      ],
+      "keeper": {
+        "name": "Barnaby Flood",
+        "who": "Thirty years of keeping Playland's rides turning, and he can't throw any of them out. Finds each one a home and asks after it later.",
+        "sex": "male",
+        "age": 64,
+        "warms": "bulk",
+        "cools": "flaws"
+      }
+    },
+    {
+      "place": "h3",
+      "vendor": "home",
+      "label": "Steve's Shed",
+      "line": "Out behind Honest Hiro's lot, where the cars that won't sell get turned into something that will.",
+      "backRoom": ["motorbike"],
+      "scene": [
+        "Hiro waves you round the back without looking up from an engine. The shed is all sparks and old radio, and half a sedan sits in the middle of it with its back seat already missing.",
+        "Steve pushes up the welding mask. He used to do something else for a living, and he stands where he can see the gate, but the thing he wants to talk about is upholstery."
+      ],
+      "keeper": {
+        "name": "Steve",
+        "who": "Hiro's husband. A retired Solo who welds car parts into furniture and is much shyer about that than about the other work.",
+        "sex": "male",
+        "age": 54,
+        "warms": "bulk",
+        "cools": "walk"
+      }
+    },
+    {
+      "place": "b5",
+      "vendor": "home",
+      "label": "GraffitiX: the Loading Dock",
+      "line": "What didn't sell upstairs, or won't fit through the front, or shouldn't have been shown.",
+      "backRoom": ["angel"],
+      "scene": [
+        "Upstairs there are drinks and people saying the word \"urgent\". Down here there is a dock door, a pallet jack, and the art leaning on the walls with its face showing.",
+        "Somebody with paint to the elbows is eating noodles on a crate stenciled fragile. They tell you which ones they like. It isn't the dear ones."
+      ],
+      "keeper": {
+        "name": "Tamsin Okoro",
+        "who": "Hangs the shows upstairs and sells the leftovers downstairs. Has thrown out a collector for calling something decorative.",
+        "sex": "female",
+        "age": 33,
+        "warms": "flaws",
+        "cools": "bulk"
+      }
+    },
+    {
+      "place": "t7",
+      "vendor": "home",
+      "label": "Nana Meow's Nursery",
+      "line": "Things that grow, and a woman who will ask you how much light you get.",
+      "backRoom": ["cherry"],
+      "scene": [
+        "Warm wet air and the smell of actual dirt. Everything in here is reaching for the lamps, and some of it has reached them, and there is a path if you turn sideways.",
+        "Nana Meow doesn't ask what you want. She asks which way your windows face, and looks at your boots, and you can tell the plants are being consulted."
+      ],
+      "keeper": {
+        "name": "Nana Meow",
+        "who": "Cat-ear headband, soil under every nail, and an opinion about your windowsill. Sells to nobody she thinks will let it die.",
+        "sex": "female",
+        "age": 71,
+        "warms": "bulk",
+        "cools": "walk"
+      }
+    },
+    {
+      "place": "r2",
+      "vendor": "home",
+      "label": "Oasis Home Gallery",
+      "line": "A mezzanine of rooms with nobody living in them, lit so you'd like to.",
+      "backRoom": ["hottub"],
+      "scene": [
+        "Up the moving stairs the floor turns to carpet and the noise stops. Rooms stand open on one side, made up and lamplit, each for a person who has never been late for anything.",
+        "A consultant falls in beside you at a tactful distance. He has already worked out what you can afford, and he is going to show you the other things first."
+      ],
+      "keeper": {
+        "name": "Lucien Farrow",
+        "who": "Calls furniture \"pieces\" and customers \"households\". Notices, and won't mention, what you've been sitting on until now.",
+        "sex": "male",
+        "age": 41,
         "warms": "walk",
         "cools": "flaws"
       }

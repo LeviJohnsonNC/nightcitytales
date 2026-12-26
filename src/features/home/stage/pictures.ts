@@ -367,6 +367,142 @@ const FRAMED: readonly Paint[] = [
       blob(c, w * x, h * y, h * r, h * r * 1.3, "#000");
     c.globalCompositeOperation = "source-over";
   },
+  // Sprayed on a wall that is not a wall any more: a rat, crowned, and pleased about it.
+  (c, w, h, color) => {
+    const mist = (x: number, y: number, r: number, ink: string, thick: number) => {
+      for (let i = 0; i < 260 * thick; i++) {
+        const a = some(i + x) * Math.PI * 2;
+        const far = some(i * 3 + y) ** 0.7 * r;
+        c.fillStyle = ink;
+        c.globalAlpha = 0.5 * (1 - far / r) + 0.1;
+        c.fillRect(x + Math.cos(a) * far, y + Math.sin(a) * far, 2.4, 2.4);
+      }
+      c.globalAlpha = 0.75;
+      blob(c, x, y, r * 0.62, r * 0.62, ink);
+      c.globalAlpha = 1;
+    };
+    mist(w * 0.52, h * 0.46, w * 0.42, color, 5);
+    mist(w * 0.2, h * 0.78, w * 0.2, mixed(color, "#ffe04a", 0.7), 2);
+    for (let i = 0; i < 9; i++) {
+      const x = w * (0.24 + i * 0.066);
+      c.fillStyle = color;
+      c.fillRect(x, h * 0.6, 3 + some(i) * 3, h * (0.12 + some(i + 4) * 0.26));
+    }
+    const ink = "#101015";
+    blob(c, w * 0.5, h * 0.6, w * 0.17, h * 0.2, ink);
+    blob(c, w * 0.52, h * 0.37, w * 0.12, h * 0.1, ink);
+    shape(c, ink, [
+      [w * 0.58, h * 0.3],
+      [w * 0.78, h * 0.4],
+      [w * 0.76, h * 0.43],
+      [w * 0.56, h * 0.45],
+    ]);
+    for (const x of [0.43, 0.56]) {
+      blob(c, w * x, h * 0.28, w * 0.055, h * 0.05, ink);
+      blob(c, w * x, h * 0.283, w * 0.03, h * 0.028, color);
+    }
+    blob(c, w * 0.585, h * 0.355, w * 0.016, w * 0.016, "#f4f0e2");
+    c.strokeStyle = ink;
+    c.lineWidth = w * 0.022;
+    c.lineCap = "round";
+    c.beginPath();
+    c.moveTo(w * 0.36, h * 0.72);
+    c.bezierCurveTo(w * 0.1, h * 0.86, w * 0.08, h * 0.5, w * 0.22, h * 0.52);
+    c.moveTo(w * 0.6, h * 0.53);
+    c.lineTo(w * 0.74, h * 0.56);
+    c.moveTo(w * 0.44, h * 0.78);
+    c.lineTo(w * 0.36, h * 0.82);
+    c.moveTo(w * 0.57, h * 0.78);
+    c.lineTo(w * 0.66, h * 0.82);
+    c.stroke();
+    shape(c, "#ffd83a", [
+      [w * 0.4, h * 0.24],
+      [w * 0.37, h * 0.1],
+      [w * 0.45, h * 0.17],
+      [w * 0.5, h * 0.07],
+      [w * 0.55, h * 0.17],
+      [w * 0.63, h * 0.1],
+      [w * 0.6, h * 0.24],
+    ]);
+    c.strokeStyle = "#f4f0e2";
+    c.lineWidth = w * 0.016;
+    c.beginPath();
+    for (let i = 0; i < 6; i++) {
+      c.moveTo(w * (0.62 + i * 0.045), h * 0.92);
+      c.quadraticCurveTo(w * (0.6 + i * 0.05), h * 0.82, w * (0.66 + i * 0.045), h * 0.88);
+    }
+    c.stroke();
+  },
+  // Enormous, and nobody agrees what of: a city, or somebody lying down.
+  (c, w, h, color) => {
+    c.fillStyle = "#ece6d6";
+    c.fillRect(0, 0, w, h);
+    const other = mixed(color, "#1c2a5a", 0.62);
+    c.lineCap = "round";
+    c.lineJoin = "round";
+    const stroke = (ink: string, wide: number, points: readonly (readonly [number, number])[]) => {
+      // Bristles, side by side.
+      for (let b = 0; b < 16; b++) {
+        const off = (b / 15 - 0.5) * wide;
+        c.strokeStyle = mixed(ink, some(b) > 0.5 ? "#ffffff" : "#000000", some(b + 3) * 0.16);
+        c.globalAlpha = 0.72 + some(b + 8) * 0.28;
+        c.lineWidth = wide / 11;
+        c.beginPath();
+        points.forEach(([x, y], i) =>
+          i
+            ? c.quadraticCurveTo(
+                ((points[i - 1]![0] + x) / 2) * w + off * 0.3,
+                points[i - 1]![1] * h + off,
+                x * w + off * 0.4,
+                y * h + off,
+              )
+            : c.moveTo(x * w, y * h + off),
+        );
+        c.stroke();
+      }
+      c.globalAlpha = 1;
+    };
+    c.fillStyle = mixed(color, "#ece6d6", 0.35);
+    c.fillRect(0, h * 0.62, w, h * 0.38);
+    stroke(other, h * 0.24, [
+      [-0.02, 0.3],
+      [0.28, 0.2],
+      [0.5, 0.42],
+      [1.02, 0.24],
+    ]);
+    stroke(color, h * 0.3, [
+      [0.06, 0.78],
+      [0.34, 0.5],
+      [0.62, 0.72],
+      [0.98, 0.56],
+    ]);
+    stroke("#14131a", h * 0.055, [
+      [0.1, 0.7],
+      [0.2, 0.34],
+      [0.32, 0.6],
+      [0.44, 0.3],
+      [0.62, 0.62],
+      [0.9, 0.44],
+    ]);
+    stroke("#f4efe2", h * 0.05, [
+      [0.5, 0.86],
+      [0.7, 0.78],
+      [0.94, 0.88],
+    ]);
+    blob(c, w * 0.8, h * 0.24, h * 0.13, h * 0.13, "#e8452f");
+    for (let i = 0; i < 70; i++) {
+      const r = some(i + 5) ** 3 * h * 0.02 + 1;
+      blob(c, some(i) * w, some(i + 31) * h, r, r, [color, other, "#14131a", "#e8452f"][i % 4]!);
+    }
+    c.fillStyle = other;
+    for (let i = 0; i < 12; i++)
+      c.fillRect(
+        w * (0.04 + some(i + 60) * 0.92),
+        h * 0.32,
+        2 + some(i) * 2,
+        h * (0.1 + some(i + 7) * 0.32),
+      );
+  },
 ];
 
 const PERSIAN: Paint = (c, w, h, color) => {
