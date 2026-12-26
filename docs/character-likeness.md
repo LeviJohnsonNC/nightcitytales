@@ -55,6 +55,8 @@ braids to a red mohawk with cyan highlights under neon.
   The older fixed-pose board uses the nearest available hair, headgear and outfit drawings.
   [Installed cyberware](player-cyberware.md) uses the moving figure. Under **Details**, set
   which side gets the first implant of each type. Preferences also apply to future installs.
+- In the [wardrobe](player-style.md), see this face in four lights and try the same coat at
+  rest, in motion and with the gear you take into a fight.
 
 ![All fourteen haircuts viewed from two angles](character-likeness/hair.webp)
 

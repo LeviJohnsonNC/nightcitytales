@@ -39,6 +39,8 @@ not change a saved character.
   skeleton. Small items share pouches. Some carried items have no separate visible model.
 - Purchased clothes and starting outfits select a cut and colors. Armor can cover them.
   Equipped eyewear and breathing masks sit over the face. A saved portrait stays as it was.
+  The [wardrobe](player-style.md) can put outer gear aside in the apartment. The equipment
+  inspector and fights still show what is equipped.
 - The older fixed-pose combat board uses the closest available outfit and headgear drawings
   on newly created encounters. It has no 3D attachments. The apartment and moving board
   also show [installed cyberware](player-cyberware.md).

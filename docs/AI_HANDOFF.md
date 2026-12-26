@@ -1,10 +1,10 @@
-# Player motion and style · 26 December 2026 06:16 UTC
+# Player motion and style · 26 December 2026 06:25 UTC
 
 - LeviJohnsonNC/nightcitytales · codex/player-style-motion from main cffc5baa. [Cyberware #575](https://github.com/LeviJohnsonNC/nightcitytales/pull/575) tested well and merged. [Prior guide](player-cyberware.md).
 - Milestones 5 and 6 together. Role gestures, physical motion, apartment wardrobe and mirror, cinematic materials and lighting. Keep gear, chrome, saves and actions truthful.
-- Pushed through 2b0e7da2 in home/stage, likeness, skirmish and engine/homeRoom. Physical gait, guards, ten gestures, hands, face, draws, wardrobe and garment prints. 74ac1a0f local fixes a keyboard test race after victory. Desktop keyboard (including replay), desktop and phone wardrobe with landscape passed on the fix, phone keyboard skipped by design.
-- This checkpoint bakes eight fitted garments and adjusts waist, cuffs, low-frame-rate drape, landscape layout, and reload coverage. 723 focused tests, typecheck, scoped lint passed and 93 affected tests passed again after the final belt/cuff fit. Local furniture, undo/redo, autonomous walk and three axe checks passed.
-- Working on docs/player-style.md proof, reel and final broad browser, lint, typecheck, test, build and PR gates. No hosted writes or remaining blocker. Keep the user as merger.
+- Implementation 3f74ca2e pushed. [Guide, sample URLs and in-game captures](player-style.md) · [Review PR and latest checks](https://github.com/LeviJohnsonNC/nightcitytales/pulls?q=head%3Acodex%2Fplayer-style-motion). See src/features/likeness, home/stage, skirmish, engine/homeRoom, tools/art/people, e2e.
+- Verified 7,897 tests in 518 files, typecheck, production build, lint with 16 existing warnings. Keyboard fight and replay passed after 74ac1a0f. Mirror phone, landscape, furniture undo/redo, autonomous walk, axe and three scene comparisons checked locally. 87–90% fewer player shadow triangles.
+- Final local Chromium run and reel underway as of this guide commit. See the PR for final results. No hosted saves or physical device timings. User to review and merge if satisfied.
 - Resume with “Read docs/AI_HANDOFF.md and continue the player motion and style milestones from the latest verified revision.”
 
 # Reasons to go home · 26 December 2026

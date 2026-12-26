@@ -1,6 +1,6 @@
 # Installed cyberware
 
-[Player appearance](character-likeness.md) · Milestone 4 · [Armor and equipment](player-equipment.md)
+[Player appearance](character-likeness.md) · Milestone 4 · [Armor and equipment](player-equipment.md) · [Wardrobe and motion](player-style.md)
 
 Rook, before and after a visit to the ripperdoc. The same face carries the new optics, audio housing and lines of light. Ember and Echo show the effect in two different lights.
 

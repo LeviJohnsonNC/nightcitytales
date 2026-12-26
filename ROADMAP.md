@@ -52,8 +52,10 @@ one editable 3D face and build for home and combat. Tested and accepted by the o
 [Milestone 3](docs/player-equipment.md) dresses that same character from campaign inventory
 and shows armor wear and weapon swaps. Merged in #573.
 [Milestone 4](docs/player-cyberware.md) fits the player's installed cyberware to their moving
-figure. Awaiting player review of a ripperdoc visit, the apartment and combat. Next character
-work after review is personality and physical movement.
+figure. Merged in #575 and tested by the owner.
+[Milestones 5 and 6](docs/player-style.md) add the apartment wardrobe, individual Role gestures,
+physical movement, garment detail and scene lighting. Review a change of clothes at home and a
+weapon change in the same character's next fight. Check a physical phone before tuning performance.
 
 Wanted after the first cut: typed ideas the fight reacts to.
 
