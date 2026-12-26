@@ -37,6 +37,7 @@ import {
   type CapabilitySnapshot,
   type PerformAttackResult,
 } from "@/engine";
+import { readJobFight } from "@/engine/ledger";
 import { extractionRendezvousOptions } from "@/engine/extractionScene";
 
 const io = vi.hoisted(() => ({
@@ -434,15 +435,15 @@ describe("Quiet inquiry decisions", () => {
 
     await narrate(office, "I engage the cleanup crew in combat.");
     expect(io.narrate).toHaveBeenCalledOnce();
-    expect(io.beginAdventure).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({
-        beatId: "climax",
-        sceneFacts: office.beat?.scene,
-        enemies: [
-          expect.objectContaining({ name: "Ganger 1" }),
-          expect.objectContaining({ name: "Ganger 2" }),
-        ],
-      }),
+    // It waits for the player, who may still think of something better.
+    expect(io.beginAdventure).not.toHaveBeenCalled();
+    const held = io.events.filter(({ type }) => type === "gm_narration").at(-1)!;
+    expect(readJobFight(held.data)!.opening).toMatchObject({
+      enemies: office.mission!.force!.members.map(({ key }) => ({ key })),
+      sceneFacts: { label: office.beat!.scene!.label, objects: office.beat!.scene!.objects },
+    });
+    expect(held.summary).toBe(
+      "Dispatch office. The first ganger and the second ganger are between you and what you came for, and they have seen you.",
     );
     expect(io.saveMission).toHaveBeenCalledTimes(2);
     expect(JSON.stringify(io.events)).not.toContain("reaches across the desk");

@@ -30,11 +30,14 @@ export type JobOpening = {
 };
 export type JobFight = { fight: LifeFight; opening: JobOpening };
 
-const { like, wants, called } = data.jobs as {
+const { like, wants, law, called } = data.jobs as {
   like: Partial<Record<string, FighterKind>>;
   wants: Record<CombatGoal, FightAim>;
+  law: string[];
   called: Partial<Record<string, string>>;
 };
+const aimOf = ({ goal, enemies }: Pick<JobOpening, "goal" | "enemies">): FightAim =>
+  wants[goal] === "arrest" && !enemies.some((e) => law.includes(e.profile)) ? "beat" : wants[goal];
 const kindOf = (profile: string): FighterKind =>
   FIGHTER_KINDS.find((k) => fighterProfile(k) === profile) ?? like[profile] ?? "pistol";
 
@@ -87,7 +90,7 @@ export function holdJobFight(
           .map(({ id, name }) => ({ id, name })),
       ].filter((p) => !against.some((a) => a.id === p.id) && !names.has(p.name.toLowerCase())),
       crowd: CROWD[facts?.crowd ?? "none"],
-      wants: wants[opening.goal],
+      wants: aimOf(opening),
       ...(about.typed && { typed: true as const }),
       ...(about.again && { again: true as const }),
     },
@@ -136,7 +139,7 @@ export function openingNow(
 /** Words that go for somebody. They only ever buy the player the chance to say that is not
  * what they meant, so one too many costs nothing. */
 const SWINGS =
-  /\b(attack|shoot|fire (at|on)|open fire|punch|hit|stab|slash|cut|kick|swing|headbutt|choke|grab|tackle|slam|smash|charge|rush|lunge|ambush|jump|blast|kill|fight|draw|pull (my|a|out)|throw|take (him|her|them|it|one|both) (out|down))\b/i;
+  /\b(attack|engage|go (for|at|after)|lay into|beat|strangle|shoot|fire (at|on)|open fire|punch|hit|stab|slash|cut|kick|swing|headbutt|choke|grab|tackle|slam|smash|charge|rush|lunge|ambush|jump|blast|kill|fight|draw|pull (my|a|out)|throw|take (him|her|them|it|one|both) (out|down))\b/i;
 export const goesForSomebody = (words: string): boolean => SWINGS.test(words);
 
 /** The moment, in the engine's own words, for where the Game Master's cannot be used yet. */

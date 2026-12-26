@@ -255,6 +255,7 @@ describe("turn operations are free of React", () => {
       "features/life/neighborhoodOps.ts",
       "features/opening/openingOps.ts",
       "features/play/combatOps.ts",
+      "features/play/jobStandoffOps.ts",
       "features/play/playBundleOps.ts",
       "features/play/playOps.ts",
       "features/play/playRoleOps.ts",

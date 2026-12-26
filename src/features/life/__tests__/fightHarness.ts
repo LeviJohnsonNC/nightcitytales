@@ -39,6 +39,20 @@ export function withFights(db: () => Db, ground: () => Ground) {
       }
       return structuredClone(ground().scene);
     },
+    /** On a job the scene waits for no narration of its own: the job's turn has told it. */
+    stageAdventureScene: async (_id: string, scene: AuthoredScene) => {
+      if (ground().scene?.manifest.scene.anchor !== scene.anchor)
+        ground().scene = {
+          id: `scene-${db().events.length}`,
+          campaign_id: CAMPAIGN_ID,
+          status: "ready",
+          revision: 0,
+          encounter_id: null,
+          summary: null,
+          manifest: JSON.parse(JSON.stringify({ version: 1, scene })),
+        };
+      return structuredClone(ground().scene);
+    },
     readCampaignScene: async () => structuredClone(ground().scene),
     startEncounter: async (p: StartEncounterPayload) => {
       if (JSON.stringify(p.layout) !== JSON.stringify(ground().scene!.manifest.scene.layout))
@@ -59,10 +73,10 @@ export function withFights(db: () => Db, ground: () => Ground) {
             version: 0,
             origin: {
               version: 1,
-              phase: "life",
+              phase: db().campaign.phase,
               location: db().campaign.location_key,
-              missionId: null,
-              beatId: null,
+              missionId: db().campaign.current_mission_id,
+              beatId: p.adventure_beat ?? null,
               source: {
                 sceneId: ground().scene!["id"],
                 sceneRevision: 0,
@@ -84,6 +98,7 @@ export function withFights(db: () => Db, ground: () => Ground) {
         type: "encounter_started",
         summary: "It starts.",
         data: { encounterId: id },
+        ...(p.beat_id && { beat_id: p.beat_id }),
       });
       return id;
     },

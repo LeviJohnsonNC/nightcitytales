@@ -498,7 +498,7 @@
     "solo": "blade"
   },
   "jobs": {
-    "note": "A fight on an ordinary job. like: the closest kind of fighter to anybody the list of kinds has nobody for, which decides their nerve and their price and nothing about how they fight. wants: what each printed goal comes to before it starts. called: what a stranger with nothing but a stock name is called to their face. again: failed tries they have in them for somebody they have already seen off once tonight.",
+    "note": "A fight on an ordinary job. like: the closest kind of fighter to anybody the list of kinds has nobody for, which decides their nerve and their price and nothing about how they fight. wants: what each printed goal comes to before it starts. law: only these have a cell to take anybody to; anybody else after a capture is there to hurt them. called: what a stranger with nothing but a stock name is called to their face. again: failed tries they have in them for somebody they have already seen off once tonight.",
     "like": { "scavver": "pistol", "contractor": "enforcer", "sniper": "solo" },
     "wants": {
       "kill": "kill",
@@ -508,6 +508,7 @@
       "delay": "beat",
       "protect": "beat"
     },
+    "law": ["corp_security", "beat_cop"],
     "called": {
       "street_thug": "street thug",
       "scavver": "scavver",
