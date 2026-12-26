@@ -1,12 +1,12 @@
-# Player motion and style · 26 December 2026 08:47 UTC
+# Player motion and style · 26 December 2026 09:04 UTC
 
 - LeviJohnsonNC/nightcitytales · codex/player-style-motion from main cffc5baa. [Cyberware #575](https://github.com/LeviJohnsonNC/nightcitytales/pull/575) tested well and merged. [Prior guide](player-cyberware.md).
 - Milestones 5 and 6 together. Role gestures, physical motion, apartment wardrobe and mirror, cinematic materials and lighting. Keep gear, chrome, saves and actions truthful.
-- [PR #577](https://github.com/LeviJohnsonNC/nightcitytales/pull/577) open. Implementation 3f74ca2e and review guide 9ae4dd97 pushed. [Guide, sample URLs and in-game captures](player-style.md). See src/features/likeness, home/stage, skirmish, engine/homeRoom, tools/art/people, e2e.
-- Verified 7,897 tests in 518 files, typecheck, production build, lint with 16 existing warnings. GitHub CI passed at 9ae4dd97. Keyboard fight and replay passed after 74ac1a0f. Mirror phone, landscape, furniture undo/redo, autonomous walk, axe and three scene comparisons checked locally. 87–90% fewer player shadow triangles.
-- Test-only follow-up in this commit. e2e/life-fight.spec.ts steps the playback clock so tracing a click cannot miss the swing. The bar and alley tests passed on desktop and emulated phone. File formatting, lint and typecheck passed.
-- Local 26.3 s mirror reel verified. The final browser pass is in progress, including retries after a host clock jump and a desktop firing timeout during encoding. See the PR for final browser counts and CI. No hosted saves or physical device timings.
-- Next finish verification on #577, then owner review and merge. Try a long coat and a weapon change with the same character.
+- [PR #577 and latest browser/CI results](https://github.com/LeviJohnsonNC/nightcitytales/pull/577) · [Guide, local paths and captures](player-style.md). Implementation 3f74ca2e, guide 9ae4dd97 and playback checks 4a0e0f1b pushed. See src/features/likeness, home/stage, skirmish, engine/homeRoom, tools/art/people, e2e.
+- This follow-up fits each long-coat panel to the moving thigh and shin in skirmish/figures/{body,drape}.ts. Both new coat mesh tests caught the knee clipping on 4a0e0f1b and pass with the fix. Refreshed the guide and captures. Reviewed Rook and Echo in guard, cover and aim and the same Nomad walking at home and changing weapons at Club Atlantis.
+- Local gates passed on the coat change. 7,899 tests in 519 files, typecheck, production build, lint with 16 existing warnings and changed-file formatting. Axe on the mirror passed. Earlier checks covered furniture undo/redo, free walking, landscape and all 37 applicable desktop and phone cases across the run and retries. See the PR for the combined browser pass on the coat change and its head SHA. The only skipped case is the keyboard-only fight on a phone.
+- Measured 87–90% fewer projected player shadow triangles across three apartment fixtures. No hosted saves, physical-phone timings or changes to portraits and the fixed-pose board.
+- Next confirm the final checks on #577 and let the owner review and merge. Try the shirt button at home, save a coat, then inspect that character in a fight.
 - Resume with “Read docs/AI_HANDOFF.md and continue the player motion and style milestones from the latest verified revision.”
 
 # Reasons to go home · 26 December 2026

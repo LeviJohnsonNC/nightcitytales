@@ -34,18 +34,18 @@ The first row shows the Solo, Netrunner, Tech, Medtech and Rockerboy. The second
 
 ![Matched player crops in two apartments and in fights at Air, Club Atlantis and Totentanz](player-style/scenes.webp)
 
-The top row uses the actual apartment renderer with the camera brought in and room controls hidden. The bottom row uses the zoomed moving board. From left to right, follow Ember's armor at Air, Rook's blue coat at Club Atlantis and Echo's red jacket at Totentanz. These are local fixtures with independent loadouts. Rook is a Rockerboy in this comparison and a Nomad in the mirror above.
+The top row uses the actual apartment renderer with the camera brought in and room controls hidden. The bottom row uses the zoomed moving board. From left to right, follow Ember's armor at Air, Rook's blue coat at Club Atlantis and Echo's red jacket at Totentanz. These are local fixtures. The middle pair shows the same Nomad in the same electric blue coat, walking at home and bracing the rifle under the club lights.
 
-The same joints drive all three views. The coat follows the legs, a braid trails a turn and a pendant settles against the chest. The renderer lights cloth, skin, hair and metal separately. The garment print follows the original fabric as the character bends. A combat draw uses the existing weapon exchange time. The mirror slows it down to make the change of grip easier to see.
+The same joints drive all three views. Each side of the coat follows a leg. When the player kneels, one panel lifts over the raised knee while the other folds back over the shin. A braid trails a turn and a pendant settles against the chest. The renderer lights cloth, skin, hair and metal separately. The garment print follows the original fabric as the character bends. A combat draw uses the existing weapon exchange time. The mirror slows it down to make the change of grip easier to see.
 
 ## Try it locally
 
 Start `bun run dev` and open these paths on the local origin. The test apartment keeps a play-money room in this browser. An explicit outfit in the URL overrides the saved look on entry. To test a reload, omit the styling parameters. The test fight is self-contained.
 
 - **Try three draws** · `/test-home?model=ember&who=solo&body=heavy_armorjack&guns=heavy_pistol,assault_rifle,heavy_melee&chrome=cyberarm,superchrome_covering,wolvers,cybereye,light_tattoo`
-- **Watch a coat move** · `/test-home?model=rook&who=nomad&wear=street&cut=duster&dye=ice&attitude=loose` · Add `&injury=leg` to compare the walk.
+- **Watch a coat move** · `/test-home?model=rook&who=nomad&wear=street&cut=duster&dye=ice&guns=assault_rifle,heavy_pistol,heavy_melee&chrome=` · Add `&injury=leg` to compare the walk.
 - **Inspect the fingers** · `/test-home?model=echo&who=netrunner&wear=street&cut=tailored&dye=bone&chrome=cyberarm,cybereye`
-- **On guard** · `/test-fight?at=g6&seed=5&fight=Door%20guard:pistol,Lookout:fists&crowd=few&who=nomad&model=rook&guns=assault_rifle,heavy_pistol&cut=duster&dye=ice`
+- **On guard** · `/test-fight?at=g6&seed=5&fight=Door%20guard:pistol,Lookout:fists&crowd=few&who=nomad&model=rook&guns=assault_rifle,heavy_pistol,heavy_melee&cut=duster&dye=ice&chrome=&carry=` · Use the weapon button to cycle through the pistol, sword and rifle.
 
 ## Implementation and checks
 
@@ -76,4 +76,5 @@ That is 87–90% fewer shadow triangles on these samples. These counts exclude r
 - `e2e/wardrobe.spec.ts` checks the mirror, a pause during a step, gear preview, cancel, save and reload. On the emulated phone it also rotates to 568 × 320 and checks camera and save access.
 - `src/features/life/__tests__/homeRoom.test.ts` runs an outfit through the campaign room keeper, save and reload with a simulated backend. It checks the money, clock and ledger.
 - The likeness and skirmish tests cover equipment separation, saved choices, complete limb chains, all ten signatures in motion, injury, the weapon handoff, reduced motion, slow frames and the shadow mesh.
+- `src/features/skirmish/figures/__tests__/coat.test.ts` uses the skin weights in both long-coat files to check clearance around the legs with a pistol, rifle and sword, standing and behind cover.
 - For a live review, change an outfit at home, return after travelling, then fight in the same gear. Confirm the expected armor condition and weapons after reopening the encounter. Choose **Free hands** in the mirror and compare with a long gun, then view the same street outfit in daylight and after dark.

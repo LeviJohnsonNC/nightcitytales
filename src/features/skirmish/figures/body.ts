@@ -28,7 +28,7 @@ import {
 } from "@/features/play/people/frames";
 import { skeleton, type Bent, type Skeleton } from "@/features/play/people/skeleton";
 import { freeHands, atEase, inStride, onGuard, expression, type Bearing } from "./bearing";
-import { FollowThrough } from "./drape";
+import { FollowThrough, coatBones } from "./drape";
 import { gait, strideOf } from "./gait";
 import { AMBLE, stroll, strollOf } from "./stroll";
 import { holdIt, stance, type Hold, type Manner, type Mode, type Move } from "./moves";
@@ -777,7 +777,8 @@ export class Body {
       p[0] = Math.max(-1.9, Math.min(most, p[0]));
       p[1] = Math.max(-1, Math.min(1, p[1]));
     }
-    this.bones = bonesOf(k, this.hem, WRIST[holdIt(this.kind)]);
+    const wrist = WRIST[holdIt(this.kind)];
+    this.bones = this.bearing?.coat ? coatBones(k, this.hem, wrist) : bonesOf(k, this.hem, wrist);
     if (this.lift)
       this.bones = Object.fromEntries(
         Object.entries(this.bones).map(([b, f]) => [b, { ...f, o: add(f.o, [0, 0, this.lift]) }]),
