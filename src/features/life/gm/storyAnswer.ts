@@ -1,0 +1,205 @@
+/** Reading a turn of a story job: what the Game Master is shown of it, and what its reply
+ * is allowed to have done. Everything it may do was on the list the engine sent
+ * (`storyForGm`), and nothing off the list happens. Pure. */
+import { isSearchSkill } from "@/engine";
+import { readFighters, type LifeFight, type LifeFighter } from "@/engine/lifeFight";
+import { readRoom, type MadeUpRoom } from "@/engine/indoors";
+import { LEARN_DV } from "@/engine/openJob";
+import { readGround } from "@/engine/outdoors";
+import { readPersonLook } from "@/engine/personLook";
+import { snapDv } from "@/features/narration/narratorRules";
+import { droppedIt } from "../hookOffer";
+import { callsBy } from "../lifeStory";
+import type { GmAnswer, GmAsk, GmTurn } from "./schema";
+
+type InStory = NonNullable<GmAsk["story"]>;
+type Fight = InStory["fights"][number];
+
+/** Whoever it has here, among everybody else who is. */
+export const storyPeople = (story: InStory) =>
+  story.people
+    .filter((p) => p.where !== "phone")
+    .map(({ id, name, is, voice, wants, shows, how, looks }) => ({
+      id,
+      name,
+      role: is,
+      looks,
+      voice,
+      wants,
+      shows,
+      ...(how && { how }),
+    }));
+
+/** The story as the Game Master sees it, without what only the engine reads. */
+export function storyShown(story: InStory) {
+  const { people, extras: _, fights: __, simply, rolls, happens, goingOn, ...rest } = story;
+  const { notAgainToday, knows, here, brokerId: ___, ...top } = rest;
+  const phone = people.filter((p) => p.where === "phone");
+  return {
+    ...top,
+    ...(knows.length && { knows }),
+    ...(here.length && { here }),
+    ...(phone.length && {
+      phone: phone.map(({ id, name, is, voice, wants, shows }) => ({
+        id,
+        name,
+        role: is,
+        voice,
+        wants,
+        shows,
+      })),
+    }),
+    ...(happens && { happens: happens.is }),
+    ...(goingOn.length && { goingOn }),
+    ...(simply.length && { simply }),
+    ...(rolls.length && {
+      rolls: rolls.map(({ id, what, against }) => ({ id, what, ...(against && { against }) })),
+    }),
+    ...(notAgainToday.length && { notAgainToday }),
+  };
+}
+
+/** Whether what walks in stops everything else until it has been answered. */
+const stops = (story: InStory | undefined) => !!(story?.happens?.threat || story?.happens?.fight);
+
+/** The story's own fight these people belong to, if they belong to one. The one that is in
+ * this very place wins over one that could be anywhere. */
+export function storyFightWith(story: InStory | undefined, ids: readonly string[]): Fight | null {
+  const theirs = (story?.fights ?? []).filter((f) => f.who.some((id) => ids.includes(id)));
+  return theirs.find((f) => f.where) ?? theirs[0] ?? null;
+}
+
+/** That fight, with everybody who is in it on the side they are on. `said` is whatever the
+ * Game Master made of it, for who was standing where. */
+export function asStoryFight(
+  story: InStory,
+  fight: Fight,
+  said: Pick<LifeFight, "against" | "others" | "ground" | "typed"> | null,
+): LifeFight | null {
+  const known = [...story.people, ...story.extras];
+  const stood = [...(said?.against ?? []), ...(said?.others ?? [])];
+  const side = (ids: readonly string[]): LifeFighter[] =>
+    ids.flatMap((id) => {
+      const person = known.find((p) => p.id === id);
+      if (!person) return [];
+      const by = stood.find((p) => p.id === id)?.by;
+      return [
+        {
+          id,
+          name: person.name,
+          kind: person.kind,
+          look: readPersonLook(person.look) ?? {},
+          ...(by && { by }),
+        },
+      ];
+    });
+  const against = readFighters(side(fight.who));
+  if (!against.length) return null;
+  const beside = side(fight.beside);
+  const taken = new Set([...against, ...beside].map((p) => p.id));
+  const ground = fight.ground
+    ? readGround(fight.ground)
+    : fight.where
+      ? readGround({ at: "here" })
+      : (said?.ground ?? readGround({ at: "here" }));
+  return {
+    against,
+    others: (said?.others ?? []).filter((p) => !taken.has(p.id)),
+    crowd: fight.crowd,
+    wants: fight.wants,
+    story: fight.id,
+    ...(beside.length && { beside }),
+    ...(said?.typed && { typed: true as const }),
+    ...(ground && { ground }),
+  };
+}
+
+/** The fight that breaks out by itself in this scene, whoever swings first. */
+export function dueFight(ask: GmAsk): LifeFight | null {
+  const { story } = ask;
+  const fight = story?.fights.find((f) => f.id === story.happens?.fight);
+  return story && fight && !ask.happened ? asStoryFight(story, fight, null) : null;
+}
+
+/** Where a story's fight is fought, when the story says: the room, or null for none. */
+export function storyFightRoom(ask: GmAsk, fight: LifeFight | null): MadeUpRoom | null | undefined {
+  const def = fight?.story && ask.story?.fights.find((f) => f.id === fight.story);
+  if (!def || !def.where) return undefined;
+  return def.room ? readRoom(def.room) : null;
+}
+
+/** What a roll is for in the story, and what it is against. Null for one that is nothing to
+ * do with it. */
+export function storyStakes(
+  { story }: GmAsk,
+  roll: NonNullable<GmTurn["roll"]>,
+  /** Whoever it is against, by id. */
+  against: string | undefined,
+): { step: string; dv?: number; against?: string } | null {
+  if (!story || stops(story)) return null;
+  const said = roll.step.trim();
+  const theirs = story.rolls.filter((s) => s.against && s.against === against);
+  const step =
+    story.rolls.find((s) => s.id === said) ??
+    // Working on somebody who has one thing to give is working on them for that.
+    (said !== "any" && theirs.length === 1 ? theirs[0] : undefined);
+  if (step)
+    return step.against
+      ? { step: step.id, against: step.against }
+      : { step: step.id, dv: step.dv ?? LEARN_DV };
+  // Going over the place carefully is going over it for this.
+  const looking = said === "any" || (story.here.length > 0 && isSearchSkill(roll.skill.trim()));
+  if (!looking) return null;
+  return { step: "any", ...(!against && { dv: Math.max(LEARN_DV, snapDv(roll.dv)) }) };
+}
+
+const LONG = /[\p{L}\p{N}]{5,}/gu;
+const longWords = (text: string) => [...new Set(text.toLowerCase().match(LONG) ?? [])];
+/** Whether a passage has plainly told them this, whatever its other fields say. A fact the
+ * player has read is one they know. */
+function toldIn(scene: string, gives: string): boolean {
+  const said = new Set(longWords(scene));
+  const all = longWords(gives);
+  const hit = all.filter((w) => said.has(w)).length;
+  return hit >= 6 && hit / all.length >= 0.55;
+}
+
+/** What the scene itself did to the story, held to what could be done from where they are. */
+export function storyDone(
+  ask: GmAsk,
+  turn: GmTurn,
+  { rolling, fighting }: { rolling: boolean; fighting: boolean },
+): GmAnswer["story"] {
+  const { story } = ask;
+  if (!story || ask.rolled) return null;
+  const said = turn.story?.did.map((id) => id.trim()) ?? [];
+  const open = !!ask.player.trim() && !fighting && !stops(story);
+  const did = open
+    ? story.simply.filter(
+        (s) =>
+          (said.includes(s.id) && !(s.final && rolling)) ||
+          (!s.final && !s.costs && toldIn(turn.scene, s.gives)),
+      )
+    : [];
+  // Something that cannot be undone is done alone, and by them.
+  const last = did.find((s) => s.final);
+  const taken = last ? [last] : did;
+  const met = story.people.filter((p) => callsBy(turn.scene, p.name));
+  const quits = !!turn.story?.quits && droppedIt(ask.player);
+  const costs = taken.reduce((sum, s) => sum + (s.costs ?? 0), 0);
+  return {
+    did: quits ? [] : taken.map((s) => s.id),
+    ...(story.happens && { seen: story.happens.id }),
+    met: met.map((p) => p.id),
+    quits,
+    costs: quits ? 0 : costs,
+  };
+}
+
+/** What somebody in it puts up against being worked on. */
+export const storyResist = (ask: GmAsk, id: string | undefined) =>
+  ask.story?.people.find((p) => p.id === id)?.resist;
+
+/** The line drawn in this scene, when it is the story that drew it. */
+export const storyThreat = (ask: GmAsk) => (ask.rolled ? undefined : ask.story?.happens?.threat);
+export const storyStops = (ask: GmAsk) => !ask.rolled && stops(ask.story);

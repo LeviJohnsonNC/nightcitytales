@@ -76,6 +76,7 @@ import { applyResponse } from "./lifeApplyOps";
 import { consultOracles } from "./lifeOracleOps";
 import { acceptHook, passOnHook, pushHook } from "./lifeHookOps";
 import { applyJobScene } from "./lifeJobOps";
+import { applyStoryScene } from "./lifeStoryOps";
 import { gmTakes, gmTurn, isGmCheck, settleGmCheck } from "./gm/gmTurnOps";
 import type { GmAnswer } from "./gm/schema";
 import type { LifeTurnResult } from "./lifeTurn.server";
@@ -148,6 +149,7 @@ export async function liveTurn(
   }
   const outcome = await applyResponse(bundle, response, asked, agentCall, gm?.answer);
   if (gm?.answer.job) await applyJobScene(bundle, gm.answer.job);
+  if (gm?.answer.story) await applyStoryScene(bundle, gm.answer.story);
   if (gm && !turn.fixedResult) {
     // Somebody walking up while they only looked round has not been dealt with yet.
     if (asked.said) await dealtWith(bundle, gm.answer);
@@ -306,7 +308,9 @@ export async function takeTheJob(bundle: LifeBundle): Promise<void> {
   try {
     await liveTurn({ ...(await loadLife(bundle.campaign.id)), inScene: true }, "", {
       minutes: TIME_COSTS.quick,
-      resolved: `The player has just said yes to ${brokerName}. The job is theirs. ${brokerName} tells them what they need: what to bring back, where it is, by when, and that it comes to ${brokerName}. How they do it is up to them.`,
+      resolved: hook.mission.story
+        ? `The player has just said yes to ${brokerName}. The job is theirs. ${brokerName} tells them what little there is to go on: what is wanted, where to start, by when, and what it pays. How they go about it is up to them.`
+        : `The player has just said yes to ${brokerName}. The job is theirs. ${brokerName} tells them what they need: what to bring back, where it is, by when, and that it comes to ${brokerName}. How they do it is up to them.`,
       fixedResult: true,
     });
   } catch {
@@ -569,7 +573,7 @@ export async function commitLifeCheck(
   if (opts.auto) {
     await appendCampaignEvent(event);
   } else {
-    const save = bundle.job ? recordCheckOnJob : recordLifeCheck;
+    const save = bundle.job || bundle.story ? recordCheckOnJob : recordLifeCheck;
     if (!(await save(event, bundle.vitals.luck_current))) return;
     // What they got ready at home was for one roll, and that was it.
     const { ready } = bundle.home;

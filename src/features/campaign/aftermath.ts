@@ -32,6 +32,7 @@ import {
   type ClosingFrame,
   type FactionId,
   type JobClosing,
+  type StoryEnd,
   type ThreadInput,
   type JobMechanicalCost,
   type PaymentOutcome,
@@ -110,6 +111,8 @@ export type AftermathReport = {
    * written before this existed — both read as "nothing to tell".
    */
   frame: ClosingFrame | null;
+  /** How a story ended, and what became of everybody in it. */
+  story?: StoryEnd;
   approach?: string;
 };
 
@@ -179,7 +182,11 @@ export async function settleAftermath(input: AftermathInput): Promise<AftermathR
   const jobStart = jobStartFor(live);
   if (!jobStart) throw new Error("This job has no mission_started boundary.");
 
-  const findings = readSettlement({ events: live, playerName: input.playerName });
+  const story = input.lived?.story;
+  // Whatever a story ends as is known, however quietly it was gone about.
+  const findings = readSettlement({ events: live, playerName: input.playerName }).filter(
+    (f) => !story || f.observation !== "clean",
+  );
   const mechanical = readMechanicalCost({ events: live, playerName: input.playerName });
   const evidence = input.evidence;
   const item = input.retrievalItem;
@@ -208,6 +215,13 @@ export async function settleAftermath(input: AftermathInput): Promise<AftermathR
                       : `${contact} did not make it out with you.`,
                   }
                 : {}),
+          ...(input.lived?.pays !== undefined
+            ? {
+                agreed: Math.max(input.agreed, input.lived.pays),
+                paid: input.lived.pays,
+                withheld: Math.max(0, input.agreed - input.lived.pays),
+              }
+            : {}),
           ...(input.lived
             ? {
                 brokerStanding: input.lived.brokerStanding,
@@ -266,6 +280,26 @@ export async function settleAftermath(input: AftermathInput): Promise<AftermathR
       else
         people.push({ key: brokerKey, name: existing.name, before: existing.disposition, after });
     }
+  }
+
+  // Whoever they came out of a story knowing, who is somebody to ring from now on.
+  for (const { id, name, by, is, look, at } of story?.keeps ?? []) {
+    const existing = full.npcs.find((npc) => npc.npc_id === id);
+    if (existing?.status === "dead") continue;
+    const after = clampDisposition((existing?.disposition ?? 0) + by);
+    npcPlans.set(id, {
+      ...(existing ? { id: existing.id } : {}),
+      npc_key: id,
+      name,
+      disposition: after,
+      ...(!existing && {
+        data: {
+          lastSeenDay: full.campaign.day,
+          met: { is, was: { who: id, at }, day: full.campaign.day, look },
+        } as unknown as Json,
+      }),
+    });
+    people.push({ key: id, name, before: existing?.disposition ?? null, after });
   }
 
   const pressure: PressureReceipt[] = [];
@@ -328,6 +362,16 @@ export async function settleAftermath(input: AftermathInput): Promise<AftermathR
   }
 
   const situations: SettleJobPayload["situations"] = scarsFor(full.campaign.day, survivors);
+  for (const { key, title, summary, who, days } of story?.leaves ?? [])
+    situations.push({
+      situation_key: key,
+      category: "pressure",
+      title,
+      summary,
+      npc_key: who && (npcPlans.has(who) || full.npcs.some((n) => n.npc_id === who)) ? who : null,
+      severity: 3,
+      due_day: full.campaign.day + days,
+    });
   if (evidence?.ending === "buried") {
     const name = evidence.inquiry.source;
     const key = stableKey(name);
@@ -365,6 +409,14 @@ export async function settleAftermath(input: AftermathInput): Promise<AftermathR
     ...jobApproachData(jobApproach(live, input.playerName)),
     findings,
     ...(evidence ? { evidenceEnding: evidence.ending } : {}),
+    ...(story && {
+      story: {
+        id: story.id,
+        title: story.title,
+        after: story.after,
+        ...(story.news && { news: story.news }),
+      },
+    }),
     payment,
     mechanical,
     survivors,

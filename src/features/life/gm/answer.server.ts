@@ -69,6 +69,19 @@ import {
 } from "../sceneArea";
 import { ONE_GM, ONE_GM_VERSION } from "./prompt";
 import { turnSchema, type GmAnswer, type GmAsk, type GmCheck, type GmTurn } from "./schema";
+import {
+  asStoryFight,
+  dueFight,
+  storyDone,
+  storyFightRoom,
+  storyFightWith,
+  storyPeople,
+  storyResist,
+  storyShown,
+  storyStakes,
+  storyStops,
+  storyThreat,
+} from "./storyAnswer";
 import { offers, tidy } from "./words";
 
 const TIMEOUT_MS = 30_000;
@@ -124,7 +137,11 @@ function whoAndWhat(ask: GmAsk) {
     : ask.staff.map((p) => ({ ...p, ...feels(p.id) }));
   return {
     written,
-    people: [...guards, ...usual],
+    people: [
+      ...(ask.story ? storyPeople(ask.story).map((p) => ({ ...p, ...feels(p.id) })) : []),
+      ...guards,
+      ...usual,
+    ],
     prices: inside
       ? everydayPrices(roomKindSpec(inside.kind).prices)
       : written
@@ -147,7 +164,7 @@ export function gmPacket(ask: GmAsk) {
   const { written, people, prices } = whoAndWhat(ask);
   const { place, you, where, contacts, tonight, player, arrived, happened, ...rest } = ask;
   const { location: _, staff: __, feelings: ___, madeUp: _____, inRoom: ____, ...others } = rest;
-  const { paid, sofar, rolled, around, job, ...city } = others;
+  const { paid, sofar, rolled, around, job, story, ...city } = others;
   // Somebody at their own counter is one of the people here, not a voice on the phone.
   const away = contacts
     .filter(({ id }) => !people.some((p) => p.id === id))
@@ -200,6 +217,7 @@ export function gmPacket(ask: GmAsk) {
     usualPrices: usualPrices(prices),
     contacts: away,
     ...(job && { job: jobShown(job) }),
+    ...(story && { story: storyShown(story) }),
     ...city,
     tonight,
     player,
@@ -324,6 +342,8 @@ function fightFrom(
   room: MadeUpRoom | null,
 ): LifeFight | null {
   const { fight } = turn;
+  const due = dueFight(ask);
+  if (due) return due;
   if (!fight || ask.happened || !ask.player.trim()) return null;
   // The dead do not get up for another round, by either name they went by.
   const buried = (who: string) =>
@@ -382,22 +402,38 @@ function fightFrom(
     ground.things = [...new Set([...used, ...ground.things])].slice(0, THINGS_MOST);
   }
   if (!swung && !(fight.because === "defied" && warned)) return null;
+  const typedIt = swung && { typed: true as const };
+  const others = [...new Map(fight.others.map((seen) => [idOf(seen.who), person(seen)])).values()]
+    .filter(({ id }) => id && !against.some((a) => a.id === id))
+    .slice(0, 6);
+  // Anybody in a story brings whoever they are in it with.
+  const theirs = storyFightWith(
+    ask.story,
+    against.map((a) => a.id),
+  );
+  if (theirs)
+    return asStoryFight(ask.story!, theirs, {
+      against,
+      others,
+      ...(ground && { ground }),
+      ...typedIt,
+    });
   return {
     against,
-    others: [...new Map(fight.others.map((seen) => [idOf(seen.who), person(seen)])).values()]
-      .filter(({ id }) => id && !against.some((a) => a.id === id))
-      .slice(0, 6),
+    others,
     crowd: fight.crowd,
     // Nobody sets out to kill somebody they have not warned.
     wants: fight.wants === "kill" && !warned ? "beat" : fight.wants,
-    ...(swung && { typed: true as const }),
+    ...typedIt,
     ...(ground && { ground }),
   };
 }
 
 /** A line somebody drew out loud. A fight that may not start yet is still a warning. */
-function threatFrom(turn: GmTurn, fight: LifeFight | null, nameOf: Named["nameOf"]) {
+function threatFrom(ask: GmAsk, turn: GmTurn, fight: LifeFight | null, nameOf: Named["nameOf"]) {
   if (fight) return {};
+  const drawn = storyThreat(ask);
+  if (drawn) return { threat: drawn };
   const said = turn.threat;
   if (said && nameOf(said.who) && short(said.over))
     return { threat: { who: nameOf(said.who), over: short(said.over, 120) } };
@@ -520,10 +556,10 @@ function sceneView(
 /** The reply, held to what the engine owns. */
 export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): GmAnswer {
   const { written, people, prices } = whoAndWhat(ask);
-  const job = ask.work ?? ask.offered ?? ask.job;
+  const job = ask.work ?? ask.offered ?? ask.job ?? ask.story;
   const known = [...ask.contacts, ...(job ? [{ id: job.brokerId, name: job.broker }] : [])];
   type Somebody = { id: string; name?: string | undefined; alsoId?: string | undefined };
-  const everybody: Somebody[] = [...people, ...known];
+  const everybody: Somebody[] = [...people, ...known, ...(ask.story?.people ?? [])];
   /** One key per person, whichever way they were referred to. */
   const among = (list: typeof everybody, who: string) => {
     const said = who.trim().toLowerCase();
@@ -556,12 +592,17 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
         ? turn.offer
         : "none";
 
-  const room = roomFrom(ask, turn);
-  const fight = fightFrom(ask, turn, { find, nameOf }, room);
+  const spoken = roomFrom(ask, turn);
+  const fight = fightFrom(ask, turn, { find, nameOf }, spoken);
+  const own = storyFightRoom(ask, fight);
+  const room = own === undefined ? spoken : own;
 
   let check: GmCheck | null = null;
-  if (turn.roll && !settled && !pushing && !fight) {
-    const { against, win, lose, item, dv } = turn.roll;
+  if (turn.roll && !settled && !pushing && !fight && !storyStops(ask)) {
+    const { win, lose, item, dv } = turn.roll;
+    const inStory = storyStakes(ask, turn.roll, find(turn.roll.against)?.id);
+    // The story knows whether it is a person or a lock that is in the way.
+    const against = inStory?.against ?? (inStory?.dv === undefined ? turn.roll.against : "");
     const wagered = Math.max(0, turn.roll.bet);
     const bet = theirs(wagered) ? wagered : 0;
     if (wagered && !bet) unsaid = true;
@@ -578,9 +619,10 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
     const stakes = {
       win: short(win, 600),
       lose: short(lose, 600),
-      cash,
+      cash: inStory ? ("none" as const) : cash,
       bet,
-      item: short(item, 60),
+      item: inStory ? "" : short(item, 60),
+      ...(inStory && { step: inStory.step }),
       ...(onJob.past.length && { past: onJob.past }),
       ...(onJob.learns && { learns: true as const }),
     };
@@ -588,7 +630,9 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
       const them = find(against);
       const resist = facedown ? FACEDOWN_CHECK_ID : resistSkill(skillId);
       const written = venueProfile(ask.location)?.people.find((p) => p.id === them?.id);
-      const paid = ask.job?.guards?.some((g) => g.id === them?.id) ? ask.job.resist : undefined;
+      const paid = ask.job?.guards?.some((g) => g.id === them?.id)
+        ? ask.job.resist
+        : storyResist(ask, them?.id);
       const [statValue, skillLevel] = written?.resists[resist] ?? [
         paid?.stat ?? ORDINARY_PERSON.stat,
         facedown ? ORDINARY_PERSON.reputation : (paid?.level ?? ORDINARY_PERSON.level),
@@ -604,10 +648,12 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
           statValue,
         },
       };
-    } else check = { skillId, stakes, dv: onJob.dv ?? snapDv(dv) };
+    } else check = { skillId, stakes, dv: inStory?.dv ?? onJob.dv ?? snapDv(dv) };
   }
 
+  const story = storyDone(ask, turn, { rolling: !!check || pushing, fighting: !!fight });
   const costs: GmAnswer["costs"] = [];
+  if (story?.costs) costs.push({ what: "handed over", amount: story.costs });
   if (!ask.paid) {
     const menu = room ? [...prices, ...usualPrices(prices)] : prices;
     for (const { item, quantity } of turn.buys) {
@@ -617,7 +663,7 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
       if (it)
         costs.push({ what: many > 1 ? `${many} × ${it.name}` : it.name, amount: it.price * many });
     }
-    for (const { amount, to } of settled ? [] : turn.pays) {
+    for (const { amount, to } of settled || story?.costs ? [] : turn.pays) {
       if (amount <= 0) continue;
       if (theirs(amount)) costs.push({ what: nameOf(to) || "handed over", amount });
       else unsaid = true;
@@ -669,6 +715,7 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
     offer,
     // What a roll or a fight is still deciding has not happened yet.
     job: check || pushing || fight ? null : jobDone(ask, turn),
+    story,
     // The roll is the end of the turn it settles, not another one.
     minutes: turnMinutes(settled ? "moments" : turn.time),
     met,
@@ -678,7 +725,7 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
       isObservation(what) ? [{ observation: what, factionId: resolveFactionId(by) }] : [],
     ),
     notes: {
-      ...threatFrom(turn, fight, nameOf),
+      ...threatFrom(ask, turn, fight, nameOf),
       ...(fight && { fight }),
       ...(room && { room }),
       where: short(turn.where, 80),

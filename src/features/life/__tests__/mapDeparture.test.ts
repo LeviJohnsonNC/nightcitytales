@@ -4,6 +4,7 @@ import { liveVehicleRule } from "@/features/play/roleAbilityModel";
 import { freshDb } from "./lifeTurnHarness";
 import { departInLife } from "../mapDeparture";
 import { goToTheJob } from "../lifeOps";
+import { storyOf } from "@/engine/stories";
 import type { LifeJob } from "../lifeJob";
 
 let db = freshDb();
@@ -28,7 +29,7 @@ function preview(ride: Ride) {
     { key: "t10" },
   ]);
   return {
-    bundle: { campaign, character, events, job: null },
+    bundle: { campaign, character, events, job: null, story: null },
     request: trip.legs[0]!.request,
     vehicle,
   };
@@ -74,6 +75,23 @@ describe("travel from the city map", () => {
       expect.objectContaining({ to: "d4", mode: "foot", minutes: 42 }),
     );
     expect(db.events).toHaveLength(0);
+  });
+  it("arrives with a scene wherever a story has something for them", async () => {
+    const { bundle } = preview("cab");
+    const story = storyOf("story-staying-vigilant")!;
+    db.campaign.phase = "job";
+    db.campaign.current_mission_id = story.id;
+    const moves = [{ missionId: story.id, day: db.campaign.day }];
+    const on = {
+      ...bundle,
+      campaign: { ...bundle.campaign, ...db.campaign },
+      story: { story, moves },
+    };
+    await departInLife(on as Parameters<typeof departInLife>[0], "b1");
+    expect(goToTheJob).toHaveBeenCalledWith(expect.objectContaining({ to: "b1" }));
+    expect(db.events).toHaveLength(0);
+    await departInLife(on as Parameters<typeof departInLife>[0], "d4");
+    expect(db.campaign.location_key).toBe("d4");
   });
   it("refuses a stale route without overwriting a newer turn", async () => {
     const { bundle, request } = preview("cab");

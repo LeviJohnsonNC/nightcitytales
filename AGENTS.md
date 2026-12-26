@@ -156,6 +156,18 @@ found out or in hand. `answer.server.ts` holds what the GM says happened to wher
 stands and what they typed, and `lifeJobOps.ts` writes it. Never add a step to a job that the
 GM can take alone. Every other kind of job still runs on `features/play` and `features/gm`.
 
+The big jobs are stories (`docs/one-gm.md`, "The big jobs"), and Life's GM runs those too. A story
+is data: people, places, steps, events, fights and endings with conditions on them, one file each
+in `src/engine/stories/` (`storyTypes.ts` is the shape; `houseRule` from end to end). Taking a step
+sets a flag, `story_moved` rows are all that is stored, and `storyNow.ts` folds them into where it
+stands. `lifeStory.ts` decides what the GM is told (`storyForGm`: only what is possible from where
+the player stands, so a secret goes over the wire on the turn it could be found out) and what the
+player sees (`storyCard`: only what they have found out). `gm/storyAnswer.ts` holds the GM's answer
+to that list and `lifeStoryOps.ts` writes it. A story ends through the settlement every job has.
+Write a new one in our own words, keep every ending reachable (`stories.test.ts` plays it at random
+six hundred times), and keep its secrets out of docs, commits and pull requests: the owner plays
+these unspoiled.
+
 A fight can break out anywhere in Life (`docs/one-gm.md`, "When it turns violent"). The GM
 says who and with what, off the closed kinds in `life-fight.json` (`houseRule: true`), and
 `fightFrom` (`gm/answer.server.ts`) decides whether it may start: the player's own typed words

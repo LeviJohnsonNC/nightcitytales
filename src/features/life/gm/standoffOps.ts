@@ -375,8 +375,12 @@ export async function commitStandoffRoll(
   const open = facing && "standoff" in facing && facing.id === input.fight ? facing : null;
   const made = standoffTries(bundle.events, input.fight).length;
   if (open?.stage === "start" && made === input.n && !open.standoff.edge) {
-    const { campaign, vitals, home, job } = bundle;
-    await saveStandoffRoll({ campaign, vitals, ready: home.ready, onJob: !!job }, open, input);
+    const { campaign, vitals, home, job, story } = bundle;
+    await saveStandoffRoll(
+      { campaign, vitals, ready: home.ready, onJob: !!(job || story) },
+      open,
+      input,
+    );
   }
   await settleLifeFight(campaignId);
 }

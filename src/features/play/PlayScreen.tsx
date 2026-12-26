@@ -64,10 +64,10 @@ import { ShutterDialog } from "./combatBoard/ShutterControls";
 import { SecurityDoorDialog } from "./combatBoard/SecurityDoorControls";
 import { CombatCard } from "./CombatCard";
 import { ObituaryCard } from "./ObituaryCard";
-import { ClosingFrameCard } from "./ClosingFrameCard";
+import { ClosingFrameCard, StoryEndCard } from "./ClosingFrameCard";
 import { ScreamsheetItem } from "@/features/status/ScreamsheetItem";
 import { clippingsFor } from "@/features/campaign/previously";
-import { frameOfCurrentJob } from "@/features/campaign/previously";
+import { frameOfCurrentJob, storyEndOfCurrentJob } from "@/features/campaign/previously";
 import { DeathSaveCard } from "./DeathSaveCard";
 
 import { JobCard } from "./JobCard";
@@ -730,6 +730,7 @@ function WrapUpCard({
   const objectives = bundle.runtime?.objectives ?? [];
   // How THIS job ended, read back from the receipt the settlement wrote.
   const frame = frameOfCurrentJob({ events: bundle.events, settled: bundle.climbEvents });
+  const end = storyEndOfCurrentJob({ events: bundle.events, settled: bundle.climbEvents });
   // What the city is going to print about it: the cutting, from the same receipt.
   const clippings = clippingsFor({
     events: bundle.events,
@@ -738,7 +739,8 @@ function WrapUpCard({
   });
   return (
     <section className="space-y-3 border border-accent bg-accent/5 p-4">
-      <Label>Job complete</Label>
+      <Label>{end ? "Job closed" : "Job complete"}</Label>
+      {end && <StoryEndCard end={end} says={summary?.summary ?? ""} />}
       {frame && <ClosingFrameCard frame={frame} />}
       {clippings.length > 0 && (
         <section className="space-y-2" aria-label="What the Screamsheet will say">
@@ -750,8 +752,8 @@ function WrapUpCard({
           ))}
         </section>
       )}
-      {summary && <p className="text-sm">{summary.summary}</p>}
-      {objectives.length > 0 && (
+      {summary && !end && <p className="text-sm">{summary.summary}</p>}
+      {!end && objectives.length > 0 && (
         <ul className="space-y-1 text-sm text-muted-foreground">
           {objectives.map((o) => (
             <li key={o.id}>

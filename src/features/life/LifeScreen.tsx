@@ -75,6 +75,8 @@ import { StandoffCard } from "./StandoffCard";
 import { refusedService } from "./gm/tonight";
 import { standoffCheck, standoffOwn, type Facing } from "./gm/standoffOps";
 import { LifeJobCard } from "./LifeJobCard";
+import { StoryCard } from "./StoryCard";
+import { callsBy } from "./lifeStory";
 import { LifeCheckCard, LifeCheckResult } from "./LifeCheckCard";
 import {
   currentLifeRoll,
@@ -1116,6 +1118,9 @@ function CampaignLife({
       .map((p) => p.name)
       .filter((name) => name !== speaker),
     people: life.people,
+    story: life.story?.people.filter(
+      (p) => life.story!.near.includes(p.id) && callsBy(life.narration?.text ?? "", p.name),
+    ),
   });
   const latestRoll = currentLifeRoll(bundle.events);
   const attempt = life.checkAttempt;
@@ -1730,6 +1735,15 @@ function CampaignLife({
                   {life.job && (
                     <LifeJobCard
                       job={life.job}
+                      ready={bundle.home.ready}
+                      busy={life.busy || life.held || life.travelBusy}
+                      onTravel={life.travelTo}
+                      onClose={life.closeJob}
+                    />
+                  )}
+                  {life.story && (
+                    <StoryCard
+                      story={life.story}
                       ready={bundle.home.ready}
                       busy={life.busy || life.held || life.travelBusy}
                       onTravel={life.travelTo}

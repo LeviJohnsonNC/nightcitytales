@@ -47,6 +47,7 @@ import {
   readJobSettledEventData,
   readJobSettledMeta,
   readEvidenceEnding,
+  readStoryEnd,
   readLifeFightMarks,
   readPlaceChangedEventData,
 } from "./ledger";
@@ -363,7 +364,21 @@ export function screamsheet(input: ScreamsheetInput): SheetItem[] {
         ...where,
       });
     }
-    const job = jobItem(event, where, meta.day, handle);
+    // A story writes its own headline, or there is not one.
+    const told = readStoryEnd(event.data);
+    if (told?.news)
+      items.push({
+        key: `story:${event.id}`,
+        seq: event.seq,
+        day: meta.day,
+        kind: "job",
+        tone: "neutral",
+        kicker: "FRONT PAGE",
+        ...told.news,
+        placeKey: null,
+        placeName: null,
+      });
+    const job = told ? null : jobItem(event, where, meta.day, handle);
     if (job) items.push(job);
 
     const settled = readJobSettledEventData(payloadOf(event));

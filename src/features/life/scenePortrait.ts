@@ -37,6 +37,7 @@ export function portraitOfFace(
   allowUnnamed = false,
   day = 1,
 ): ScenePortrait | null {
+  if (face.kind === "story") return null;
   if (face.kind === "person")
     return {
       name: face.npc.name,

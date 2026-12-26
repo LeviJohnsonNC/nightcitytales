@@ -50,6 +50,10 @@ export type LifeFight = {
   /** Where it broke out, and what it was like there. A row without one is from before
    * fights could happen outside, and those were all in the place itself. */
   ground?: FightGround;
+  /** Whoever is on the player’s side already, in a story that says so. */
+  beside?: LifeFighter[];
+  /** The fight of a story’s own that this is (`engine/stories`). */
+  story?: string;
   /** It was the player’s own words that started it, so they can say they never meant it. */
   typed?: true;
   /** They have seen the player off once already, and are not in the mood to be talked to. */

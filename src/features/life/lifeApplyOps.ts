@@ -757,12 +757,14 @@ export async function applyResponse(
       // The wire moves on, so the same job is never offered twice — and
       // tonight's roll is spent, so the NEXT job does not turn up this evening
       // too if the player walks away from this one.
-      await rollWireForward(
-        campaignId,
-        knownDistrictsOf(bundle.campaign),
-        seedFilterFrom(bundle.climb.tier, bundle.standings),
-        mission,
-      );
+      // A story was never on it: what was is still waiting.
+      if (!mission.story)
+        await rollWireForward(
+          campaignId,
+          knownDistrictsOf(bundle.campaign),
+          seedFilterFrom(bundle.climb.tier, bundle.standings),
+          mission,
+        );
       await spendWire(campaignId, clock.day);
       const to = nextPhase(bundle.phase, "offer_hook");
       if (to) await setCampaignPhase(campaignId, to);

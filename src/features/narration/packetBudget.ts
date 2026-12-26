@@ -49,6 +49,10 @@ export const PACKET_BUDGET = {
   counter: 4,
   /** What the player knows about the job they are on, as its card has it. */
   job: 6,
+  /** What they have found out on a story job, newest kept. */
+  storyNotes: 24,
+  /** Big jobs that are over, newest kept: how each came out. */
+  storyEnds: 2,
   /** People in the room, and what the player has worked out about each. */
   npcsPresent: 8,
   npcKnown: 4,

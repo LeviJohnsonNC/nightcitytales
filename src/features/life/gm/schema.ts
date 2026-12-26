@@ -68,6 +68,7 @@ export const turnSchema = z
         item: text,
         past: z.array(z.enum(JOB_PARTS)),
         learns: z.boolean(),
+        step: text,
       })
       .strict()
       .nullable(),
@@ -117,6 +118,10 @@ export const turnSchema = z
         fixed: z.boolean(),
         quits: z.boolean(),
       })
+      .strict()
+      .nullable(),
+    story: z
+      .object({ did: z.array(text), quits: z.boolean() })
       .strict()
       .nullable(),
     time: z.enum(TURN_LENGTHS),
@@ -228,6 +233,101 @@ const onAJob = z
     inHand: z.literal(true).optional(),
     worth: int.optional(),
     wrong: line.optional(),
+  })
+  .strict();
+
+const drawn = {
+  id: key,
+  name: line,
+  kind: z.enum(FIGHTER_KINDS),
+  look: z.record(z.string(), z.unknown()),
+};
+const storyRoom = z
+  .object({
+    name: line,
+    kind: z.enum(ROOM_KINDS),
+    light: z.enum(ROOM_LIGHTS).optional(),
+    walls: z.enum(ROOM_WALLS).optional(),
+    color: z.enum(ROOM_COLORS).optional(),
+    state: z.enum(ROOM_STATES).optional(),
+    things: z.array(z.enum(ROOM_THINGS)).max(12),
+  })
+  .strict();
+const threat = z.object({ who: line, over: line }).strict();
+
+/** A story they are in the middle of, as far as it can be got at from where they are
+ * (`storyForGm`). Its people are shown among everybody else, and who fights beside whom,
+ * what each one resists with and how hard a thing is are for reading the answer. */
+const inAStory = z
+  .object({
+    title: line,
+    goal: line,
+    broker: line,
+    brokerId: line,
+    pays: line,
+    by: line,
+    knows: z.array(line).max(40),
+    here: z
+      .array(z.object({ name: line, is: z.array(passage).max(6), room: line.optional() }).strict())
+      .max(6),
+    people: z
+      .array(
+        z
+          .object({
+            ...drawn,
+            is: passage,
+            voice: line,
+            wants: line,
+            shows: passage,
+            where: z.enum(["here", "with", "phone"]),
+            how: passage.optional(),
+            looks: line,
+            resist: z.object({ stat: int, level: int }).strict().optional(),
+          })
+          .strict(),
+      )
+      .max(20),
+    extras: z.array(z.object(drawn).strict()).max(10),
+    simply: z
+      .array(
+        z
+          .object({
+            id: key,
+            what: line,
+            gives: passage,
+            costs: int.optional(),
+            final: z.literal(true).optional(),
+          })
+          .strict(),
+      )
+      .max(20),
+    rolls: z
+      .array(
+        z.object({ id: key, what: line, dv: int.optional(), against: key.optional() }).strict(),
+      )
+      .max(20),
+    notAgainToday: lines,
+    happens: z
+      .object({ id: key, is: passage, threat: threat.optional(), fight: key.optional() })
+      .strict()
+      .optional(),
+    goingOn: z.array(passage).max(6),
+    fights: z
+      .array(
+        z
+          .object({
+            id: key,
+            who: z.array(key).max(6),
+            beside: z.array(key).max(3),
+            wants: z.enum(FIGHT_AIMS),
+            crowd: z.enum(CROWDS),
+            room: storyRoom.optional(),
+            ground: z.record(z.string(), z.unknown()).optional(),
+            where: line.optional(),
+          })
+          .strict(),
+      )
+      .max(8),
   })
   .strict();
 
@@ -352,6 +452,8 @@ export const askSchema = z
       .optional(),
     /** The job they are on. */
     job: onAJob.optional(),
+    /** The same, when it is one of the big ones. */
+    story: inAStory.optional(),
     offered: z
       .object({
         ...job,
@@ -426,6 +528,9 @@ export type GmAnswer = {
     fixed: boolean;
     quits: "quit" | "gone" | null;
   } | null;
+  /** The same for a story: steps taken, what has now happened to them, whom they came
+   * across, and what it takes out of their pocket. */
+  story: { did: string[]; seen?: string; met: string[]; quits: boolean; costs: number } | null;
   minutes: number;
   /** Contacts they really dealt with, by id. */
   met: string[];
