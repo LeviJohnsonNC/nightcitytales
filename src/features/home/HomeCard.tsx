@@ -1,31 +1,8 @@
 /** What is picked: what can be done with it, or to it. */
 import { Copy, Move, Package, Power, RotateCw } from "lucide-react";
-import { goodOf, worthOf, type Good, type Use } from "@/engine/homeRoom";
-import { colorName } from "./homeWords";
+import { goodOf, worthOf, type Good } from "@/engine/homeRoom";
+import { colorName, USE } from "./homeWords";
 import { switches, type HomeStage, type Seen, type Tinted } from "./stage/stage";
-
-const USE: Record<Use, string> = {
-  sleep: "Sleep",
-  sit: "Sit down",
-  read: "Read",
-  look: "Look at it",
-  wash: "Wash",
-  cook: "Cook",
-  drink: "Have a drink",
-  shower: "Shower",
-  watch: "Watch",
-  dance: "Dance",
-  play: "Play",
-  punch: "Hit it",
-  game: "Play",
-  water: "Water it",
-  soak: "Get in",
-  keys: "Play",
-  eat: "Have some",
-  fortune: "Ask her",
-  ride: "Get on",
-  feed: "Feed it",
-};
 
 export function HomeCard({ stage, seen }: { stage: HomeStage; seen: Seen }) {
   const it = seen.home.items.find((i) => i.id === seen.picked);
@@ -64,9 +41,11 @@ export function HomeCard({ stage, seen }: { stage: HomeStage; seen: Seen }) {
             <RotateCw aria-hidden /> Turn
           </button>
         )}
-        <button type="button" onClick={() => stage.another(it.id)}>
-          <Copy aria-hidden /> Another
-        </button>
+        {(!good.shop || stage.playMoney) && (
+          <button type="button" onClick={() => stage.another(it.id)}>
+            <Copy aria-hidden /> Another
+          </button>
+        )}
         {power}
         {it.of !== "house" && (
           <button type="button" onClick={() => stage.packIt(it.id)}>

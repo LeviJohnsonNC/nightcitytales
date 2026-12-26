@@ -25,6 +25,7 @@ import {
   opposedPercent,
   type SkillCheckActor,
 } from "@/engine";
+import { moveIn, spaceFor } from "@/engine/homeRoom";
 import { rollHaggle } from "@/features/campaign/shopping";
 import type { StockedItem } from "@/features/campaign/shopping";
 import { CounterView } from "@/features/life/shop/CounterView";
@@ -105,7 +106,7 @@ export function ShopReview() {
   const shelf = useMemo<StockedItem[]>(() => {
     const stock = shopStock({ vendor, seed: SEED, day: DAY, regular: known, backRoomOpen: known });
     const priced = stock.map((i) => ({ ...i, affordable: i.price <= eurobucks }));
-    if (!vendor.place) return priced;
+    if (!vendor.place || vendor.deals.includes("home")) return priced;
     // A week worth looking at: one find set aside, one hot, one from a raid.
     return [
       find(gadgetId("sound_puck", "remote", "unreliable", 0), { forYou: false }),
@@ -209,6 +210,9 @@ export function ShopReview() {
         ]
       : [],
     tryOnRange: (itemId: string) => rangeTrial(itemId, 14),
+    furniture: vendor.deals.includes("home"),
+    piecesHad: known ? 3 : 1,
+    spaceFor: (good: string) => spaceFor(moveIn(), good),
     recordOf: (row: { id: string }) =>
       row.id === "r1"
         ? "Bought at Toggle's Temple, day 3 · 14 shots, 9 hit."

@@ -505,6 +505,35 @@
 .hm-take b[data-poor] {
   color: var(--hm-bad);
 }
+.hm-good[data-unseen] {
+  background: #1a141b;
+}
+.hm-good[data-unseen] canvas {
+  background: none;
+  filter: brightness(0) invert(0.3);
+}
+.hm-good[data-unseen] span {
+  color: var(--hm-soft);
+}
+.hm-shop {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 2px;
+  width: 128px;
+  padding: 14px 6px 9px 10px;
+  font-size: 13px;
+  line-height: 1.25;
+}
+.hm-shop strong {
+  font-size: 15px;
+}
+.hm-shop span {
+  color: var(--hm-soft);
+}
+.hm-shop b {
+  color: var(--hm-lamp);
+}
 .hm-dot {
   position: relative;
   width: 20px;

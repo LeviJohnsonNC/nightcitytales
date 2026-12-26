@@ -127,3 +127,27 @@ export function colorName(hex: string): string {
 /** What somebody does to a page with whatever they have. */
 export const press = () => (window.matchMedia("(pointer: coarse)").matches ? "Tap" : "Click");
 export const eb = (n: number) => `${n.toLocaleString("en-US")}eb`;
+
+/** What can be done with a thing, as its button says it. */
+export const USE: Record<Use, string> = {
+  sleep: "Sleep",
+  sit: "Sit down",
+  read: "Read",
+  look: "Look at it",
+  wash: "Wash",
+  cook: "Cook",
+  drink: "Have a drink",
+  shower: "Shower",
+  watch: "Watch",
+  dance: "Dance",
+  play: "Play",
+  punch: "Hit it",
+  game: "Play",
+  water: "Water it",
+  soak: "Get in",
+  keys: "Play",
+  eat: "Have some",
+  fortune: "Ask her",
+  ride: "Get on",
+  feed: "Feed it",
+};
