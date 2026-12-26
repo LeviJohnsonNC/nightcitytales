@@ -6,6 +6,7 @@ import { WAREHOUSE_OFFERED, LAST_CALL_OFFERED } from "@/engine";
  * what other modules use. No React and no TanStack Query in here.
  */
 
+import { favoritePlaces } from "@/features/campaign/mapRecord";
 import { readNeighborhood, type Neighborhood } from "@/engine/neighborhood";
 import {
   ageSituations,
@@ -117,6 +118,9 @@ export type { LifeHook };
 const MEMORIES_READ = 800;
 
 export type LifeBundle = {
+  /** Map data already present in the campaign read. */
+  favoritePlaces?: string[];
+  mapEvents?: CampaignEvent[];
   /** What a fight left them with, until a ripperdoc sees to it. */
   injury: LastingInjury | null;
   neighborhood: Neighborhood;
@@ -378,6 +382,11 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
   const homeVisit = places[lives.at]?.visits ?? 0;
 
   return {
+    favoritePlaces: favoritePlaces(full.flags),
+    mapEvents: [
+      ...settledJobs,
+      ...newsRows.filter((row) => row.type === LEDGER_EVENTS.placeChanged),
+    ],
     ...input,
     events,
     injury: readInjury(full.flags),

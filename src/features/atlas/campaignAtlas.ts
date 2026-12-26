@@ -22,6 +22,8 @@ import type { PlayBundle } from "@/features/play/playBundleOps";
 import { liveVehicleRule } from "@/features/play/roleAbilityModel";
 import type { PlaceHere } from "./PlaceDossier";
 import { directory, isClosed, type Entry } from "./directory";
+import { knowledgeOf, type PlaceKnowledge } from "./personalMap";
+import type { CampaignEvent } from "@/lib/backend";
 import { mapLayers, type LayerIndex } from "./mapLayers";
 
 export type MapCampaign = Pick<
@@ -29,8 +31,12 @@ export type MapCampaign = Pick<
   "campaign" | "character" | "places" | "neighborhood" | "events" | "npcs"
 > &
   Partial<Pick<LifeBundle, "job" | "memories" | "dead" | "situations">> &
-  Partial<Pick<PlayBundle, "mission" | "runtime" | "beat">>;
+  Partial<Pick<PlayBundle, "mission" | "runtime" | "beat" | "favoritePlaces" | "mapEvents">>;
 export type MapSession = {
+  campaignId: string;
+  favorites: string[];
+  knowledge: Map<string, PlaceKnowledge>;
+  records: CampaignEvent[];
   entries: Map<string, Entry>;
   layers: () => LayerIndex;
   from: string;
@@ -76,10 +82,17 @@ export function campaignAtlas(bundle: MapCampaign): MapSession {
     clinicOpen,
     states: places,
     home: homeOf(bundle).at,
-    knownPlaces: knownPlacesOf(campaign),
+    knownPlaces: [
+      ...knownPlacesOf(campaign),
+      ...Object.keys(places).filter((key) => places[key]!.visits > 0),
+    ],
     practice: people.find((p) => p.role === "ripperdoc")?.haunts ?? [],
   });
   return {
+    campaignId: campaign.id,
+    favorites: bundle.favoritePlaces ?? [],
+    knowledge: knowledgeOf(entries, places, character),
+    records: [...(bundle.mapEvents ?? []), ...(bundle.memories ?? []), ...events],
     from,
     clock,
     entries,

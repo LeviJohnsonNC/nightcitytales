@@ -554,12 +554,14 @@ export async function listLatestCampaignEventsOfTypes(
   campaignId: string,
   types: readonly string[],
   limit = 400,
+  before: number | null = null,
 ): Promise<CampaignEvent[]> {
-  const res = await backendClient
+  const query = backendClient
     .from("campaign_events")
     .select("*")
     .eq("campaign_id", campaignId)
-    .in("type", [...types])
+    .in("type", [...types]);
+  const res = await (before === null ? query : query.lt("seq", before))
     .order("seq", { ascending: false })
     .limit(Math.max(1, Math.trunc(limit)));
   return (unwrap(res) ?? []).reverse();
