@@ -5,6 +5,8 @@ import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import type { Ready } from "@/engine/homeRoom";
+import { readyDoes } from "@/features/home/homeWords";
 import { jobCard } from "./lifeJob";
 import { GoThere } from "./GoThere";
 
@@ -31,10 +33,13 @@ const label = "font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreg
 
 export function LifeJobCard({
   job,
+  ready,
   busy,
   onTravel,
   onClose,
 }: {
+  /** What they got ready at home and have not used. */
+  ready?: Ready | null;
   job: JobOnScreen;
   busy: boolean;
   onTravel: (placeKey: string) => void;
@@ -88,6 +93,14 @@ export function LifeJobCard({
         <CollapsibleContent className="space-y-3 px-4 pb-4 text-sm">
           <p>{job.goal}</p>
           {job.go && <GoThere places={[job.go]} busy={busy} onTravel={onTravel} />}
+          {ready && (
+            <p>
+              <span className={label}>You got ready</span>
+              <span className="mt-1 block">
+                {ready.label}. {readyDoes(ready)}
+              </span>
+            </p>
+          )}
           {job.told.map((line) => (
             <p key={line} className="text-accent">
               {line}

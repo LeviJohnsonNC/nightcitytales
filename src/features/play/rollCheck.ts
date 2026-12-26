@@ -32,6 +32,8 @@ import {
   woundPenalty,
   type WoundStateCode,
 } from "@/engine";
+import { readyForCheck, type Ready } from "@/engine/homeRoom";
+import { readyOnJob } from "@/features/campaign/homeReady";
 import type { Campaign, CampaignInventoryItem, CampaignVitals, FullCharacter } from "@/lib/backend";
 import { oppositionFor, type CheckRoll, type PendingCheck } from "./checkPrompt";
 import { actorFor, statsRecord, type Fitted } from "./playModel";
@@ -46,6 +48,8 @@ export type RollCheckInput = {
   pending: PendingCheck;
   /** Luck the player dedicated. Clamped to what is actually left. */
   luckSpend?: number;
+  /** What they got ready at home for the job they are on. Only for a roll the player makes. */
+  ready?: Ready | null;
 };
 
 /** What is riding on a check besides STAT + Skill, assembled once. */
@@ -57,6 +61,8 @@ type CheckSetup = {
   role: { label: string; value: number }[];
   /** What the carried kit prints for this Skill (a Medscanner on First Aid); a Facedown has none. */
   kit: { label: string; value: number }[];
+  /** What they got ready at home, on the first roll it is any help with; a Facedown has none. */
+  ready: { label: string; value: number }[];
 };
 
 /**
@@ -96,6 +102,7 @@ function checkSetup(input: RollCheckInput): CheckSetup {
       input.inventory.filter((row) => row.quantity > 0).map((row) => row.item_id),
       pending.skillId,
     ),
+    ready: [readyForCheck(readyOnJob(input.ready, input), pending.skillId) ?? []].flat(),
   };
 }
 
@@ -120,7 +127,9 @@ export function previewPendingCheck(input: RollCheckInput): CheckPreview | null 
   const { pending } = input;
   const setup = checkSetup(input);
   const isFacedown = pending.skillId === FACEDOWN_CHECK_ID && pending.opposition;
-  const modifiers = isFacedown ? setup.personal : [...setup.personal, ...setup.role, ...setup.kit];
+  const modifiers = isFacedown
+    ? setup.personal
+    : [...setup.personal, ...setup.role, ...setup.kit, ...setup.ready];
   // STAT + Skill is read from the actor the roll will use, by the lookups the
   // roll uses, rather than from the number the card was drawn with: a card can
   // be a few turns old, and the roll is made from what is true now.
@@ -156,9 +165,10 @@ function rollingActor(input: RollCheckInput) {
 export function rollPendingCheck(input: RollCheckInput, rng?: RNG): CheckRoll {
   const { character, pending } = input;
   const actor = rollingActor(input);
-  const { luckSpent, personal, role, kit } = checkSetup(input);
+  const { luckSpent, personal, role, kit, ready } = checkSetup(input);
   // What the Role and the kit bring to this particular check ride after Luck and wounds.
-  const situational = [...personal, ...role, ...kit];
+  const situational = [...personal, ...role, ...kit, ...ready];
+  const readied = ready.length ? { readied: true as const } : {};
   const modifiers = situational.length > 0 ? { modifiers: situational } : {};
 
   // A Facedown is COOL + Reputation on both sides. Luck and wounds ride on it as
@@ -187,6 +197,7 @@ export function rollPendingCheck(input: RollCheckInput, rng?: RNG): CheckRoll {
     return {
       kind: "opposed",
       luckSpent,
+      ...readied,
       result: opposedCheckForCharacter(actor, pending.skillId, opposition, rng, {
         actorName: character.character.name,
         ...modifiers,
@@ -197,6 +208,7 @@ export function rollPendingCheck(input: RollCheckInput, rng?: RNG): CheckRoll {
   return {
     kind: "dv",
     luckSpent,
+    ...readied,
     result: skillCheckForCharacter(actor, pending.skillId, pending.dv, rng, modifiers),
   };
 }

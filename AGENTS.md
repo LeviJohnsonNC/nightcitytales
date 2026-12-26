@@ -749,6 +749,9 @@ not in the JSON, or the next run will drop them. Re-running it should leave
   other shop: it comes home through `sendHome`, never into the inventory, and needs a picture from `tools/home/goods.mjs`.
   What nobody can buy is `home-given.json`: a trophy is worked out from the campaign's own rows on every load
   (`engine/homeRoom/trophies.ts`), never stored as earned and never given by the GM, and what each is for is kept from the owner.
+  What living there does is `engine/homeRoom/ready.ts` over `home-ready.json`: a night's Humanity, and one thing got ready
+  that helps once on the next job (`features/campaign/homeReady.ts`, one flag). It never stacks, only a Role's own piece gets
+  better, and it goes into the chance the player is shown: `checkSetup`, `shotOdds`, `strikeOdds`.
 - `src/features/landing/` owns the public landing page's presentation only.
   Its hero is weather over a painting: `HeroRain` draws the opening's storm
   (`opening/descent/rain.ts`, with its own intensity and lightning handed in)

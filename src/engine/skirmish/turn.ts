@@ -152,7 +152,12 @@ export class Turn {
 
   /** Take Hit Points off somebody. `settleDown` sees to it if that was the last of them. */
   hurt(target: Fighter, damage: number, by: Fighter) {
-    const { tally, numb, round, stood = round } = this.state;
+    const { tally, numb, round, stood = round, extra = 0 } = this.state;
+    // What they ate or took beforehand goes first.
+    if (target.id === "you" && extra && damage) {
+      this.state.extra = Math.max(0, extra - damage);
+      damage = Math.max(0, damage - extra);
+    }
     // Somebody who cannot feel it stays up until they have had another turn.
     if (target.id === "you" && numb && damage >= target.hp && stood === round) {
       this.held = this.state.stood === undefined;
@@ -177,6 +182,12 @@ export class Turn {
     if (target.id !== "you" || aware.deflected || !aware.deflect) return damage;
     this.state.aware = { ...aware, deflected: true };
     return Math.max(1, damage - aware.deflect);
+  }
+  /** One fewer of what they got ready, where it was in the chance they were given. */
+  readied(odds: Odds) {
+    const { sure } = this.state;
+    if (sure && odds.parts.some((p) => p.label === sure.label))
+      this.state.sure = { ...sure, left: sure.left - 1 };
   }
   /** The player's own shield, when that is what it hits. Answers what is left of it. */
   warded(target: Fighter, raw: number): { ward: number } | null {
@@ -437,6 +448,7 @@ export class Turn {
       impacts.push(impact);
     }
     if (shooter.id === "you") {
+      this.readied(odds);
       shooter.loaded[shooter.gun]! -= how === "burst" || how === "pin" ? rounds : 1;
       const { tally } = this.state;
       tally.fired++;
@@ -566,7 +578,8 @@ export class Turn {
   }
   strike(striker: Fighter, target: Fighter, blade: BladeId = striker.blade!, luck = 0) {
     const sly = striker.id === "you" && !!this.state.hidden;
-    const odds = strikeOdds({ ...striker, blade }, target, { luck, sly })!;
+    const odds = strikeOdds({ ...striker, blade }, target, { luck, sly, sure: this.state.sure })!;
+    if (striker.id === "you") this.readied(odds);
     const roll = rollDie(10, this.rng);
     const grade = gradeOf(roll, { ...odds, shield: "half" }, target.dodging);
     const raw = Math.round(

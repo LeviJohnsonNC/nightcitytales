@@ -60,6 +60,7 @@ import type {
   Skirmish,
   SkirmishAction,
   SkirmishEvent,
+  Sure,
   Tally,
 } from "./types";
 import { flies, reachOf, standing, youIn } from "./who";
@@ -207,6 +208,8 @@ export type Self = {
   injury: Injury | null;
   numb?: true;
   ward?: number;
+  extra?: number;
+  sure?: Sure;
   arms: Arm[];
   aware: Aware | null;
   /** What their Skills, their Luck and their Rank are worth here. */
@@ -297,6 +300,8 @@ export function startFight(
   });
   if (self.numb) state.numb = true;
   if (self.ward) state.ward = self.ward;
+  if (self.extra) state.extra = self.extra;
+  if (self.sure) state.sure = { ...self.sure };
   if (self.scope) state.scope = true;
   if (self.launcher) state.launcher = self.launcher;
   if (self.items && Object.keys(self.items).length) state.items = self.items;

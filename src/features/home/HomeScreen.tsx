@@ -4,13 +4,17 @@ import { Link } from "@tanstack/react-router";
 import { Moon, Sun } from "lucide-react";
 import {
   HOME_PLANS,
+  humanityAt,
   moveIn,
   planOf,
   readHome,
+  readyChoices,
+  ROLE_PIECE_RANKS,
   rehouse,
   TEST_JOB_PAY,
   type CityView,
   type HomeRoom,
+  type Ready,
 } from "@/engine/homeRoom";
 import { CHARACTERS, type CharacterId } from "@/engine/skirmish";
 import { keep, remembered } from "@/features/skirmish/SkirmishFight";
@@ -20,6 +24,7 @@ import { AppearanceButton } from "../likeness/AppearanceButton";
 import { equippedLook } from "../likeness/equipment";
 import { reviewDweller } from "../likeness/examples";
 import { playerAppearance } from "../play/people/appearance";
+import { readyDoes, slept } from "./homeWords";
 import { HomeView } from "./HomeView";
 import { HomeStage } from "./stage/stage";
 
@@ -53,6 +58,15 @@ const somebody = (): CharacterId =>
 
 /** Whatever was still on its way to being kept, kept now. */
 const write = (home: HomeRoom) => keep(KEPT, JSON.stringify(home));
+/** Somebody with a bit of chrome in them, for a night to have something to do. */
+const PLAY = { current: 32, max: 60 };
+const CHROME = [14, 7, 7];
+/** The Role of whoever is living there, at the Rank its piece is showing. */
+function living(home: HomeRoom) {
+  const role = somebody();
+  const piece = [...home.items, ...home.boxes].find((it) => it.good === `r_${role}`);
+  return { role, rank: ROLE_PIECE_RANKS[piece?.mark?.kind ?? 0]!, guns: true };
+}
 function wire(stage: HomeStage) {
   let later = 0;
   stage.kept = (home) => {
@@ -74,6 +88,25 @@ export function HomeScreen() {
       : reviewDweller(new URLSearchParams(window.location.search)),
   );
   const [moves, setMoves] = useState(0);
+  const [ready, setReady] = useState<Ready | null>(null);
+  const [human, setHuman] = useState(PLAY.current);
+  const now = useRef(human);
+  useEffect(() => void (now.current = human));
+  const nights = (stage: HomeStage) => {
+    stage.prepare = async (r) => {
+      setReady(r);
+      return readyDoes(r);
+    };
+    stage.night = async () => {
+      const { rank } = stage.read().standing;
+      const { night } = humanityAt(rank, { ...PLAY, current: now.current }, CHROME);
+      setHuman(now.current + night);
+      if (night)
+        stage.tell(slept({ mended: 0, back: night, humanity: now.current + night }).trim());
+      return stage.read().hour === "night" ? "day" : "night";
+    };
+    return wire(stage);
+  };
   // Everything comes along in boxes, as it does in the game.
   const next = useRef<string | null>(null);
   const start = () => {
@@ -101,7 +134,13 @@ export function HomeScreen() {
           true,
         );
       }}
-      wire={wire}
+      wire={nights}
+      does={(_, seen) => ({
+        choices: readyChoices(seen.home, living(seen.home)),
+        ready,
+        had: false,
+        humanity: humanityAt(seen.standing.rank, { ...PLAY, current: human }, CHROME),
+      })}
       beside={(stage) => (
         <button type="button" className="hm-text" onClick={() => stage.paid()}>
           + a job's pay

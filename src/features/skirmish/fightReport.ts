@@ -3,8 +3,9 @@ import { remainingBodySp } from "@/engine/skirmish/enlist";
 import { counted, lifeFightId } from "@/engine";
 import { youIn, type Skirmish } from "@/engine/skirmish";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
-import { looseIn, roundsIn, spent, thrown, type SavedFight } from "./fightState";
+import { looseIn, readyUsed, roundsIn, spent, thrown, type SavedFight } from "./fightState";
 
+const counts = (n: number) => (n === 1 ? "Helped with one attack" : `Helped with ${n} attacks`);
 export function whatHappened(
   state: Skirmish,
   { live, saved }: { live: LiveEncounter; saved: Pick<SavedFight, "from"> },
@@ -29,6 +30,7 @@ export function whatHappened(
   const { tally } = state;
   const grenades = thrown(from, state);
   const items = spent(from, state);
+  const ready = readyUsed(from, state);
   const luck = (from.luck ?? 0) - (state.luck ?? from.luck ?? 0);
   return {
     title: state.died
@@ -53,6 +55,16 @@ export function whatHappened(
       ...(grenades.length ? [["Grenades used", grenades.join(", ")]] : []),
       ...(items.length ? [["Used up", items.join(", ")]] : []),
       ...(luck > 0 ? [["Luck spent", `${luck}, with ${state.luck} left`]] : []),
+      ...(ready
+        ? [
+            [
+              "What you did at home",
+              ready.sure
+                ? counts(ready.sure.left - state.sure!.left)
+                : `Took ${ready.extra! - (state.extra ?? 0)} damage for you`,
+            ],
+          ]
+        : []),
       ...(from.ward && state.ward === 0 ? [["Your shield", "Broken, and gone"]] : []),
       ...(from.sp && tally.struck
         ? [["Your armor", `${from.sp} SP, now ${remainingBodySp(from.sp, tally.struck)}`]]

@@ -1,5 +1,6 @@
 /** What whoever lives there says about it. Never a number, and never anything that happened. */
-import type { Category, Use } from "@/engine/homeRoom";
+import { getSkill } from "@/engine";
+import type { Category, Ready, Use } from "@/engine/homeRoom";
 
 type Lines = readonly string[];
 export const LINES: {
@@ -57,6 +58,7 @@ export const LINES: {
     call: ["Talk to me.", "Who gave you this number?"],
     fix: ["There's your problem.", "Come on. Turn over."],
     jack: ["Going under.", "Nobody touch the plug."],
+    clean: ["One round left in it. Good thing I looked.", "Oil. Best smell there is."],
   },
   rank: [
     "",
@@ -165,4 +167,40 @@ export const USE: Record<Use, string> = {
   call: "Make a call",
   fix: "Work on it",
   jack: "Jack in",
+  clean: "Clean one",
 };
+
+const or = (names: readonly string[]) =>
+  names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} or ${names.at(-1)}`;
+/** What having got something ready is good for, in full. */
+export function readyDoes({
+  hp,
+  sure,
+  check,
+  learn,
+}: Pick<Ready, "hp" | "sure" | "check" | "learn">) {
+  if (hp) return `The first ${hp} damage you take in a fight costs you nothing.`;
+  if (sure)
+    return `${sure.tenths * 10}% likelier to hit with your first ${
+      sure.left > 1 ? `${sure.left} ` : ""
+    }${sure.hands ? "attack" : "shot"}${sure.left > 1 ? "s" : ""} in a fight.`;
+  if (!check) return "";
+  const roll = `+${check.value} on your first roll of ${or(check.skills.map((s) => getSkill(s).name))}`;
+  return learn
+    ? `If the job is to go and get something, a way round one thing in your way. If not, ${roll}.`
+    : `${roll}.`;
+}
+/** What the night did for them, for the line at the bottom in the morning. */
+export const slept = ({
+  mended,
+  back,
+  humanity,
+}: {
+  mended: number;
+  back: number;
+  humanity: number;
+}) =>
+  [
+    mended > 0 ? ` ${mended} HP better for it.` : "",
+    back > 0 ? ` +${back} Humanity, up to ${humanity}.` : "",
+  ].join("");

@@ -204,6 +204,18 @@ export function SkirmishHud({ game, face }: { game: Controller; face?: ReactNode
           <div className="sk-hp">
             <strong>{you.hp}</strong>
             <span>/ {you.hpMax} HP</span>
+            {!!state.extra && (
+              <Tip title="Ready for this" text="Whatever hits you comes off this first.">
+                <span
+                  className="sk-ward sk-extra"
+                  tabIndex={0}
+                  role="img"
+                  aria-label={`${state.extra} extra, before your own HP`}
+                >
+                  +{state.extra}
+                </span>
+              </Tip>
+            )}
             {ward && (
               <Tip
                 title={ward.left ? "Shield" : "Shield gone"}

@@ -11,7 +11,7 @@ import { HOME_ROOM_FLAG, noteHome, saveHome } from "@/features/campaign/homeRoom
 import { HomeKeeper } from "@/features/home/homeKeeper";
 import type { MoveHousePayload } from "@/lib/backend";
 import { purchase } from "@/features/campaign/shopping";
-import { loadLife, sleepAtHome } from "../lifeOps";
+import { getReadyAtHome, loadLife, sleepAtHome } from "../lifeOps";
 import { CAMPAIGN_ID, fakeBackend, freshDb, type Db } from "./lifeTurnHarness";
 
 let db: Db = freshDb();
@@ -208,6 +208,77 @@ describe("a night in your own bed", () => {
     db.campaign.location_key = "o3";
     if (homeOf(db).here) return;
     await expect(sleepAtHome(CAMPAIGN_ID)).rejects.toThrow("at home");
+  });
+});
+
+describe("what living there does for them", () => {
+  beforeEach(() => void (db.campaign.location_key = homeOf(db).at));
+  const chromed = () => {
+    db.campaign.location_key = homeOf(db).at;
+    db.cyberware = [{ id: "c1", item_id: "cybereye", humanity_loss_rolled: 30 }] as never;
+    Object.assign(db.vitals, { humanity_current: 30, humanity_max: 60 });
+  };
+  it("gives back some of what chrome took, once for each morning", async () => {
+    chromed();
+    Object.assign(db.campaign, { day: 3, minute: 23 * 60 });
+    expect(await sleepAtHome(CAMPAIGN_ID)).toMatchObject({ back: 1, humanity: 31 });
+    // Back to bed at breakfast: the same morning, or a nap in the afternoon.
+    expect((await sleepAtHome(CAMPAIGN_ID)).back).toBe(0);
+    Object.assign(db.campaign, { day: 5, minute: 60 });
+    expect((await sleepAtHome(CAMPAIGN_ID)).back).toBe(1);
+    expect(db.vitals.humanity_current).toBe(32);
+    // A bare container only wins back so much, whatever it is asked.
+    for (let day = 6; day < 20; day++) {
+      Object.assign(db.campaign, { day, minute: 23 * 60 });
+      await sleepAtHome(CAMPAIGN_ID);
+    }
+    expect(db.vitals.humanity_current).toBe(33);
+  });
+  it("never gives the same night twice, wherever the connection drops", async () => {
+    for (let good = 0; good < 5; good++) {
+      db = freshDb();
+      chromed();
+      Object.assign(db.campaign, { day: 3, minute: 23 * 60 });
+      writes = good;
+      await sleepAtHome(CAMPAIGN_ID).catch(() => undefined);
+      writes = null;
+      await sleepAtHome(CAMPAIGN_ID);
+      expect(db.vitals.humanity_current, `after ${good}`).toBeLessThanOrEqual(31);
+    }
+  });
+  const cooking = async () => {
+    const { room } = (await loadLife(CAMPAIGN_ID)).homeRoom!;
+    const next = put(room, "hotplate", 4, 2.5);
+    await saveHome(CAMPAIGN_ID, {
+      room: next,
+      spent: room.eurobucks - next.eurobucks,
+      rev: 0,
+      by: "a",
+      at: AT,
+    });
+  };
+  it("gets them ready with what is there, for an hour, and keeps it", async () => {
+    await expect(getReadyAtHome(CAMPAIGN_ID, "meal")).rejects.toThrow("nothing here");
+    await cooking();
+    const { minute } = db.campaign;
+    const { ready, found } = await getReadyAtHome(CAMPAIGN_ID, "meal");
+    expect([ready.hp, found]).toEqual([6, null]);
+    expect(db.campaign.minute).toBe(minute + 60);
+    const { home } = await loadLife(CAMPAIGN_ID);
+    expect(home).toMatchObject({ ready: { id: "meal" }, had: false });
+    // Nobody carries a second one: the last thing they did is the one they have.
+    await getReadyAtHome(CAMPAIGN_ID, "meal");
+    expect(db.flags.filter((f) => f.flag === "home_ready")).toHaveLength(1);
+  });
+  it("only at home, and once for a job", async () => {
+    await cooking();
+    Object.assign(db.campaign, { phase: "job", current_mission_id: "job_1" });
+    db.flags.push({ flag: "home_ready", value: { id: "meal", on: "job_1" } } as never);
+    await expect(getReadyAtHome(CAMPAIGN_ID, "meal")).rejects.toThrow("head start");
+    db.campaign.current_mission_id = "job_2";
+    expect((await getReadyAtHome(CAMPAIGN_ID, "meal")).ready.id).toBe("meal");
+    db.campaign.location_key = homeOf(db).at === "g2" ? "l1" : "g2";
+    await expect(getReadyAtHome(CAMPAIGN_ID, "meal")).rejects.toThrow("at home");
   });
 });
 

@@ -118,6 +118,15 @@ export async function settleJobRoll(
   };
 }
 
+/** What reading up at home turned up: a way round one thing, or null when there is nothing. */
+export async function readUpOnJob(bundle: LifeBundle): Promise<string | null> {
+  const on = onTheJob(bundle);
+  const word = on && !on.now.inHand ? nextToLearn(on.now, on.here) : null;
+  if (!word) return null;
+  await step(bundle, bundle.job!, { learned: [word.part] });
+  return word.knack;
+}
+
 /** What a scene did to the job with no roll in it (`GmAnswer.job`, already held to what
  * they could do). */
 export async function applyJobScene(

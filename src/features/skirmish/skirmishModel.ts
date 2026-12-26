@@ -239,7 +239,11 @@ export function blowAt(
   if (!blade) return null;
   const arm = state.arms?.find((a) => a.blade === blade);
   const sly = !!state.hidden;
-  const odds = strikeOdds({ ...youIn(state), blade, ...arm }, foe, { luck, sly })!;
+  const odds = strikeOdds({ ...youIn(state), blade, ...arm }, foe, {
+    luck,
+    sly,
+    sure: state.sure,
+  })!;
   const [least, most] = bladeOf(blade).damage.map((n) =>
     Math.round(n * (sly ? SKIRMISH.hide.times : 1)),
   ) as [number, number];

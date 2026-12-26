@@ -63,7 +63,7 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
 - A [home to walk about in, furnish and paint](docs/home.md) the player's own way, with money they earned: seven
   kinds, from a cube hotel to a penthouse, rented or bought. They pick the first one when they make a
   character. The best furniture is out in the city, in six shops that never have the same things two weeks running, and
-  what nobody sells turns up in a box by the door when something worth remembering happens. `/test-home` is the same thing with play money and no account.
+  what nobody sells turns up in a box by the door when something worth remembering happens. Nights there give back some of the Humanity chrome took, and one thing done there before a job helps once on it. `/test-home` is the same thing with play money and no account.
 - In [Last Call](docs/last-call-opposition.md), a lookout watches three workers
   flee and guesses which pickup to cut off. Change their route over private
   radio or bluff the enforcer over the venue's PA. The field report remembers

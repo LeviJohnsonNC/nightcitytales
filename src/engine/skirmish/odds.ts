@@ -21,7 +21,7 @@ import {
   type Way,
 } from "./rules";
 import { inGun } from "./rounds";
-import type { Fighter, Grade, Odds, ShieldLevel, Skirmish } from "./types";
+import type { Fighter, Grade, Odds, ShieldLevel, Skirmish, Sure } from "./types";
 import { flies, kindOfFoe } from "./who";
 
 const { odds: O, traits: T } = SKIRMISH;
@@ -89,6 +89,7 @@ export function shotOdds(
     | "rank"
     | "traits"
     | "flares"
+    | "sure"
   >,
   shooter: Fighter,
   target: Fighter,
@@ -178,6 +179,8 @@ export function shotOdds(
     if (state.injury === "arm" && !oneHanded(gun) && !state.numb && !has("arms"))
       add("Ruined arm", -arm.tenths);
     if (state.injury === "eye") add("One eye", -(metres > eye.past ? eye.far : eye.tenths));
+    const { sure: ready } = state;
+    if (ready) add(ready.label, helps(ready, parts));
     add("Luck", as.luck ?? 0);
   }
   const tenths = settle(parts.reduce((sum, p) => sum + p.tenths, 0));
@@ -191,6 +194,11 @@ export function shotOdds(
   };
 }
 
+/** Only as much of it as there is room for: a shot that could not miss anyway does not use it. */
+const helps = (ready: Sure | undefined, parts: readonly { tenths: number }[]) =>
+  ready?.left
+    ? Math.max(0, Math.min(ready.tenths, 10 - parts.reduce((sum, p) => sum + p.tenths, 0)))
+    : 0;
 const sure = (label: string, metres: number): Odds => ({
   tenths: 10,
   need: 1,
@@ -214,7 +222,7 @@ const AIMED: Record<Way, string> = {
 export function strikeOdds(
   striker: Fighter,
   target: Fighter,
-  { luck = 0, sly = false }: { luck?: number; sly?: boolean } = {},
+  { luck = 0, sly = false, sure }: { luck?: number; sly?: boolean; sure?: Sure | undefined } = {},
 ): Odds | null {
   if (!striker.blade) return null;
   const you = striker.id === "you";
@@ -232,8 +240,10 @@ export function strikeOdds(
       label: striker.dazed === "blind" ? "Blind" : "Ears ringing",
       tenths: striker.dazed ? -O[striker.dazed] : 0,
     },
-    { label: "Luck", tenths: luck },
   ].filter((p, i) => !i || p.tenths);
+  if (you && sure?.hands && helps(sure, parts))
+    parts.push({ label: sure.label, tenths: helps(sure, parts) });
+  if (luck) parts.push({ label: "Luck", tenths: luck });
   const tenths = settle(parts.reduce((sum, p) => sum + p.tenths, 0));
   return {
     tenths,

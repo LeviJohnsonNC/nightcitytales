@@ -31,6 +31,8 @@ import {
 } from "@/engine";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import { progressToRuntime } from "@/features/campaign/missionState";
+import type { Ready } from "@/engine/homeRoom";
+import { readyFor } from "@/features/campaign/homeReady";
 import { readInjury, type LastingInjury } from "@/features/campaign/injury";
 import { secretComplicationFor, type ComplicationMemory } from "@/features/campaign/oracles";
 import {
@@ -62,6 +64,8 @@ export type PlayBundle = {
   vitals: CampaignVitals;
   /** What a fight did to them that a night's rest will not mend. */
   injury?: LastingInjury | null;
+  /** What they got ready at home and have not used. */
+  ready?: Ready | null;
   character: FullCharacter;
   mission: Mission | null;
   runtime: MissionRuntime | null;
@@ -171,6 +175,7 @@ export async function loadPlay(campaignId: string): Promise<PlayBundle> {
     truthsAvailable: truths.available,
     vitals: full.vitals,
     injury: readInjury(full.flags),
+    ready: readyFor(full.flags, character),
     character,
     mission,
     runtime,

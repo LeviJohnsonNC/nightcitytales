@@ -57,9 +57,10 @@ import {
   pushHook,
   setPinnedGoals,
   settleLifeIp,
+  getReadyAtHome,
   sleepAtHome,
 } from "./lifeOps";
-import type { KeptHome, Writing } from "@/engine/homeRoom";
+import type { KeptHome, ReadyId, Writing } from "@/engine/homeRoom";
 import { noteHome, saveHome } from "@/features/campaign/homeRoom";
 import type { IpTally, Playstyles } from "@/features/campaign/ipAward";
 import { commitMove } from "@/features/campaign/moving";
@@ -254,6 +255,10 @@ export function useLife(campaignId: string) {
     mutationFn: () => sleepAtHome(campaignId),
     onSettled: invalidate,
   });
+  const getReady = useMutation({
+    mutationFn: (id: ReadyId) => getReadyAtHome(campaignId, id),
+    onSettled: invalidate,
+  });
   /** The room at home. It is saved as it is done up, too often to read the campaign back each time. */
   const home = {
     save: (now: Writing) => saveHome(campaignId, now),
@@ -280,6 +285,7 @@ export function useLife(campaignId: string) {
       return queryClient.getQueryData<typeof bundle>(["life", campaignId])?.homeRoom ?? null;
     },
     sleep: () => sleep.mutateAsync(),
+    getReady: (id: ReadyId) => getReady.mutateAsync(id),
   };
 
   const fixedNarration = useMutation({
@@ -464,6 +470,7 @@ export function useLife(campaignId: string) {
       push.isPending ||
       travel.isPending ||
       sleep.isPending ||
+      getReady.isPending ||
       fixedNarration.isPending,
     awaitingReply: turn.isPending && !!turn.variables.input && !turn.variables.options,
     actionError:

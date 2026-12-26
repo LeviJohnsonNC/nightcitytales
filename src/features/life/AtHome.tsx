@@ -11,13 +11,14 @@ import { districtOfPlace, formatLifeClock, formatTimeOfDay } from "@/engine";
 import { goodOf, lightAt, viewOver, wakeAt } from "@/engine/homeRoom";
 import { homeOf } from "@/features/campaign/home";
 import { gunsOf } from "@/features/campaign/homeGiven";
+import { couldGetReady, humanityIn } from "@/features/campaign/homeReady";
 import type { LivedIn } from "@/features/campaign/homeRoom";
 import { loadShopContext } from "@/features/campaign/shopping";
 import { dwellerOf } from "@/features/home/dweller";
 import { HomeKeeper } from "@/features/home/homeKeeper";
 import { keepPicture } from "@/features/home/homePicture";
 import { HomeView } from "@/features/home/HomeView";
-import { press } from "@/features/home/homeWords";
+import { press, readyDoes, slept } from "@/features/home/homeWords";
 import { HomeStage } from "@/features/home/stage/stage";
 import { HomeSheet } from "./HomeSheet";
 import { TalkAcross, type Talk } from "./TalkAcross";
@@ -116,11 +117,15 @@ export function AtHome({
     };
     stage.night = async () => {
       if (!(await keeper.current!.flush())) return null;
-      const { up, mended } = await now.current.home.sleep();
-      stage.tell(
-        `Day ${up.day}, ${formatTimeOfDay(up.minute)}.${mended > 0 ? ` ${mended} HP better for it.` : ""}`,
-      );
+      const night = await now.current.home.sleep();
+      const { up } = night;
+      stage.tell(`Day ${up.day}, ${formatTimeOfDay(up.minute)}.${slept(night)}`);
       return lightAt(up.minute);
+    };
+    stage.prepare = async ({ id }) => {
+      if (!(await keeper.current!.flush())) throw new Error("Not saved yet. Try again.");
+      const { ready, found } = await now.current.home.getReady(id);
+      return found ?? readyDoes(ready);
     };
     // Whatever was bought is one line in the record, once they have stopped.
     let mode = stage.read().mode;
@@ -181,6 +186,12 @@ export function AtHome({
           />
         </>
       )}
+      does={(_, seen) => ({
+        choices: couldGetReady(seen.home, bundle),
+        ready: bundle.home.ready,
+        had: bundle.home.had,
+        humanity: humanityIn(seen.home, vitals, bundle.cyberware),
+      })}
       leave={
         <button type="button" className="hm-icon hm-leave" onClick={onClose}>
           Leave
