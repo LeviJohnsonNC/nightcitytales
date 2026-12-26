@@ -15,6 +15,7 @@ ordinary fights on jobs. [In the game](#in-the-game) says what that joins up and
 the old board. `/test-fight` is still there: three places, no account, nothing saved.
 
 See [Physical combat](physical-combat.md) for recoil, cover impacts, sprint trails and the injured stride.
+[Combat gear](combat-gear.md) shows the new figures from both sides and how to replay the changes.
 
 ## How it plays
 

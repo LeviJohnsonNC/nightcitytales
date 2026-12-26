@@ -1,10 +1,12 @@
-# Physical combat · 26 December 2026 00:46 UTC
+# Combat gear · 26 December 2026 01:07 UTC
 
-- LeviJohnsonNC/nightcitytales · codex/physical-combat from main 8a3c2132 · [PR #565](https://github.com/LeviJohnsonNC/nightcitytales/pull/565) open.
-- Pushed 09b6b3b3 in src/features/skirmish. [Recoil, impacts, sprint and injury replays](physical-combat.md). Clips local only.
-- 09b6b3b3 passed 7,573 tests, typecheck, build and lint (16 warnings). Local Chromium seeds 5 and 25 at 1440px, seed 1 at 390px.
-- Next play on a phone with sound. Music 404 locally. Full mix, physical phone performance and hosted campaign unverified.
-- Resume with “Read docs/AI_HANDOFF.md and docs/physical-combat.md. Review PR #565 against my playtest notes.”
+- LeviJohnsonNC/nightcitytales · codex/combat-gear from main 4bfc6e6d · [PR #566](https://github.com/LeviJohnsonNC/nightcitytales/pull/566) open.
+- Pushed 3d896b3c in src/features/skirmish, tools/art/people and public/images/people/figures. [Gear and replay guide](combat-gear.md).
+- 3d896b3c passed 7,579 tests, typecheck, build and lint (16 warnings). New main ff24ee9f only formats docs/physical-combat.md.
+- Chromium checked club seed 5 at desktop and phone widths, Magpie seed 12 through expiry and Docks seed 3 through round four.
+- Local reel only. Music 404 locally. Hosted play, first-time threat recognition and physical phone performance remain unverified.
+- Next play with the sound off, then check threat readability and device timing. [Physical combat](physical-combat.md) merged in #565 and tested well.
+- Resume with “Read docs/AI_HANDOFF.md and docs/combat-gear.md. Review PR #566 against my playtest notes.”
 
 # Every home, moving and first homes · 26 December 2026
 

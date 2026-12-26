@@ -78,6 +78,7 @@ in float vOff;
 /** Whether some of them has come off. */
 uniform float uCut;
 flat in int vMade;
+uniform bool uPlated;
 uniform vec3 uColor[${MATERIALS}];
 uniform vec4 uShine[${MATERIALS}];
 uniform vec3 uKey;
@@ -107,6 +108,8 @@ void main() {
   vec3 N = normalize(vNormal);
   vec3 own = uColor[vMade];
   vec4 shine = uShine[vMade];
+  bool ceramic = uPlated && vMade == ${MADE.top};
+  if (ceramic) shine.xy = vec2(0.84, 9.0);
   float wet = uCut * smoothstep(0.004, 0.2, torn);
   // What is inside them, where it can be seen into.
   bool raw = uCut > 0.5 && !gl_FrontFacing;
@@ -143,13 +146,21 @@ void main() {
   float edge = pow(1.0 - face, 2.8);
   for (int i = 0; i < 2; i++)
     shade += uRim[i] * (own * 0.75 + 0.25) * edge * max(0.0, dot(N, uRimWay[i])) * (0.35 + 0.65 * open);
+  // The long ceiling strip reflected in polished metal. Keep it wide
+  // enough to read on a wrist, and let it travel as the joint turns.
+  if (!raw && vMade == ${MADE.metal}) {
+    vec3 reflected = reflect(-uTo, N);
+    float strip = 1.0 - smoothstep(0.04, 0.33, abs(reflected.z - 0.42));
+    vec3 neon = mix(uRim[0], uRim[1], 0.5 + 0.5 * dot(reflected,uRimWay[1]));
+    shade = mix(shade, shade * 0.74 + (vec3(0.39) + neon * 0.65) * strip * open, 1.0 - wet);
+  }
   if (uFlash.a > 0.0) {
     vec3 d = uFlashAt - vPlace;
     float r = max(0.001,length(d));
     // Hard edges catch the passing flash. A jacket takes a broader wash.
-    if (!raw && wet < 0.5 && (vMade == ${MADE.metal} || vMade == ${MADE.leather} || vMade == ${MADE.dark})) {
+    if (!raw && wet < 0.5 && (ceramic || vMade == ${MADE.metal} || vMade == ${MADE.leather} || vMade == ${MADE.dark})) {
       float glint = max(0.0,dot(N,normalize(d/r + uTo)));
-      float polish = vMade == ${MADE.metal} ? pow(glint,32.0) : 0.42 * pow(glint,6.0);
+      float polish = vMade == ${MADE.metal} ? pow(glint,32.0) : (ceramic ? 0.82 : 0.42) * pow(glint,6.0);
       shade += uFlash.rgb * uFlash.a * polish * open / (0.75 + r*r);
     }
     shade += uFlash.rgb * uFlash.a * (own * 0.8 + 0.2) * (0.25 + 0.75 * max(0.0, dot(N, d / r)))

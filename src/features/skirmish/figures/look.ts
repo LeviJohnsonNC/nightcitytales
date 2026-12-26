@@ -1,5 +1,6 @@
 /** How a moving figure takes the light, and what color each thing it is made of is. The
  * same materials the drawn people have (`people/peopleSheet.ts`), said to a shader. */
+import type { FigurePart } from "@/features/play/people/figureParts";
 import { MADE, type Made } from "@/features/play/people/peopleSheet";
 import { hex, PLAIN, type Colors } from "@/features/play/people/peoplePaint";
 
@@ -41,3 +42,14 @@ export function colorsOf(colors: Colors): Float32Array {
   }
   return out;
 }
+
+// Only these body meshes put the top colour on hard plates. Sleeves use
+// inner cloth. A weapon painted the same colour keeps its own finish.
+export const PLATED = new Set<FigurePart>([
+  "body-merc-m",
+  "body-merc-w",
+  "body-hauler-m",
+  "body-breacher-m",
+  "body-cop-m",
+  "body-cop-w",
+]);
