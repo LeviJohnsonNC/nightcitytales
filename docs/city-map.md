@@ -20,7 +20,7 @@ These are captures of the shipping map component in Chromium. The in-memory camp
 
 ## Scope
 
-Map milestones 1–3 cover the 3D view, venue exploration and trip planning. The directory includes 24 districts and 203 venues, including house-rule addresses. They use the original atlas coordinates and existing artwork. The earlier stand-alone design study is separate from the game.
+Map milestones 1–3 cover the 3D view, venue exploration and trip planning. [Milestone 4](map-layers.md) adds six information layers to the same controls. The directory includes 24 districts and 203 venues, including house-rule addresses. They use the original atlas coordinates and existing artwork. The earlier stand-alone design study is separate from the game.
 
 ## How it works
 

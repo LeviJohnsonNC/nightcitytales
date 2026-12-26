@@ -978,7 +978,7 @@ deliberate: a person's opinion of you changes access, not the printed cost.
 
 ## Night City on your Agent
 
-Map milestones 1–3 share one [city map](docs/city-map.md) in Life and play.
+Map milestones 1–4 share one [city map](docs/city-map.md) in Life and play.
 
 1. The campaign clock lights a movable 3D model. The original flat map works
    independently of the renderer.
@@ -988,6 +988,11 @@ Map milestones 1–3 share one [city map](docs/city-map.md) in Life and play.
 3. Search by service and arrival time, compare walks, cabs and a live Motorpool
    vehicle, and fit a stop before a meeting. A plan spends nothing. Only the
    first leg can be confirmed, and Life checks the current turn again.
+4. Combine [six information layers](docs/map-layers.md) for Street life,
+   Contacts, Security, Business, Personal and Jobs. Compare shops inside
+   a security zone or check a regular haunt against an outstanding promise.
+   The city keeps its three-signal cap. Public facts, familiar routines and
+   current sightings have distinct labels.
 
 The atlas remains authoritative for positions, district crossings and travel
 time. The visible route is a schematic. Visit allowances are estimates, and

@@ -220,7 +220,9 @@ Open **Map** from Life or play to explore 24 districts and 203 venues including
 the house-rule addresses. A WebGL 2 view loads on demand. The flat illustration
 and searchable directory support the same trips. Compare modes, set an arrival
 time and plan a stop before a meeting. Only Life can confirm a departure, one
-leg at a time. See [Night City on your Agent](docs/city-map.md) for controls,
+leg at a time. The [six map layers](docs/map-layers.md) let you find regular
+haunts, search public stock, filter shops by district security and trace a
+disclosed lead. See [Night City on your Agent](docs/city-map.md) for controls,
 screenshots and how the city model is built.
 
 ## Stack
