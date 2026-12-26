@@ -8,6 +8,13 @@ async function openMap(page: Page, query = "", threeD = false) {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   let loads = 0;
+  await page.route("**/src/lib/backend/index.ts*", async (route) => {
+    if (route.request().url().includes("atlasBase")) return route.continue();
+    return route.fulfill({
+      contentType: "application/javascript",
+      body: 'export * from "/src/lib/backend/index.ts?atlasBase"; export {setCampaignFlag,listLatestCampaignEventsOfTypes} from "/e2e/fixtures/mapRecords.ts";',
+    });
+  });
   await page.route("**/src/features/dev/SceneReview.tsx*", (route) =>
     route.fulfill({
       contentType: "application/javascript",
@@ -461,5 +468,171 @@ test("security filters supply runs without moving or hiding a job behind shop pi
   await expect(rows).toHaveCount(20);
   await expect(dialog.locator(".nc-security-surface")).toHaveCount(0);
   await expect(page.locator("output")).toHaveText("[]");
+  expect(errors).toEqual([]);
+});
+
+test("save a favorite across reload, remove it, and keep a second campaign separate", async ({
+  page,
+}) => {
+  const { trigger, errors } = await openMap(page, "layers");
+  const star = button(page, "Favorite Club Atlantis");
+  const favorites = async () => {
+    await button(page, "Personal").click();
+    await button(page, "Favorites").click();
+  };
+  await page.locator(".nc-featured").getByText("Club Atlantis").click();
+  await expect(star).toHaveAttribute("aria-pressed", "false");
+  await page.evaluate(() => sessionStorage.setItem("test-offline", "yes"));
+  await star.click();
+  await expect(page.getByRole("alert")).toContainText("didn’t save");
+  await expect(star).toHaveAttribute("aria-pressed", "false");
+  await page.evaluate(() => sessionStorage.removeItem("test-offline"));
+  await star.click();
+  await expect(star).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(page.locator("output")).toHaveText("[]");
+  await page.reload();
+  await trigger.click();
+  await favorites();
+  const saved = page.locator(".nc-results .nc-address");
+  await expect(saved).toHaveCount(1);
+  await expect(saved).toContainText("Club Atlantis");
+  await fits(page);
+  await page.goto("/scene-review?atlas&layers&second");
+  await trigger.click();
+  await favorites();
+  await expect(page.locator(".nc-layer-count")).toContainText("Save an address");
+  await page.goto("/scene-review?atlas&layers");
+  await trigger.click();
+  await favorites();
+  await saved.click();
+  await expect(star).toHaveAttribute("aria-pressed", "true");
+  await star.click();
+  await expect(star).toHaveAttribute("aria-pressed", "false");
+  await page.reload();
+  await trigger.click();
+  await favorites();
+  await expect(page.locator(".nc-layer-count")).toContainText("Save an address");
+  expect(errors).toEqual([]);
+});
+
+test("personal history filters fights, people and outcomes without undo or GM details", async ({
+  page,
+}) => {
+  const { dialog, errors } = await openMap(page, "layers&news");
+  await page.getByRole("button", { name: /Your Night City/ }).click();
+  await button(page, "History").click();
+  const filter = page.getByLabel("Filter history");
+  const rows = dialog.locator(".nc-results .nc-address");
+  await filter.selectOption("fight");
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText("Totentanz");
+  await rows.click();
+  const record = dialog.locator(".nc-memories");
+  await expect(record).toBeVisible();
+  await expect(record).toContainText("a wall of smoke");
+  await expect(record).not.toContainText("Abandoned");
+  await button(page, "Explore").click();
+  await filter.selectOption("people");
+  await page.getByRole("searchbox").fill("Silk");
+  await expect(rows).toHaveCount(1);
+  await rows.click();
+  await expect(record).toContainText("her brother");
+  await expect(record).not.toContainText("stood down");
+  await button(page, "Explore").click();
+  await page.getByRole("searchbox").fill("");
+  await filter.selectOption("decision");
+  await rows.filter({ hasText: "Skiv" }).click();
+  await expect(record).toContainText("You leaked the evidence.");
+  await expect(dialog).not.toContainText("private opposition");
+  await fits(page);
+  expect(errors).toEqual([]);
+});
+
+test("earlier memories load on demand and can recover from a failed page", async ({ page }) => {
+  const { errors } = await openMap(page, "layers&archive");
+  await button(page, "Personal").click();
+  await button(page, "History").click();
+  const earlier = button(page, "Load earlier");
+  await expect(earlier).toBeVisible();
+  await expect(page.locator(".nc-results")).not.toContainText("Totentanz");
+  await page.evaluate(() => sessionStorage.setItem("test-history-offline", "yes"));
+  await earlier.click();
+  await expect(page.getByRole("alert")).toContainText("unavailable");
+  await page.evaluate(() => sessionStorage.removeItem("test-history-offline"));
+  await button(page, "Retry history").click();
+  await expect(page.locator(".nc-results")).toContainText("Totentanz");
+  await expect(earlier).toHaveCount(0);
+  await expect(page.locator(".nc-results")).not.toContainText("Discarded");
+  expect(errors).toEqual([]);
+});
+
+test("intel is searchable by an earned detail and reads like a visit record", async ({ page }) => {
+  const { dialog, errors } = await openMap(page, "layers&job");
+  await page.getByRole("button", { name: /Your Night City/ }).click();
+  await button(page, "Intel").click();
+  await expect(dialog.locator(".nc-results")).toContainText("9 visits");
+  await page.getByRole("searchbox").fill("music, a door");
+  await dialog.locator(".nc-results .nc-address").filter({ hasText: "Club Atlantis" }).click();
+  await expect(dialog.locator(".nc-intel p").first()).toBeVisible();
+  await expect(dialog.locator(".nc-intel")).toContainText("9 visits");
+  await expect(dialog.locator(".nc-intel")).toContainText("music, a door");
+  await expect(dialog.locator(".nc-go")).toHaveCount(0);
+  await fits(page);
+  const audit = await new AxeBuilder({ page })
+    .include(".nc-atlas")
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(audit.violations.map((v) => [v.id, v.nodes.slice(0, 3).map((n) => n.target)])).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("surprise me rotates new places and previews a trip without departing", async ({ page }) => {
+  const { dialog, errors } = await openMap(page, "layers&minute=1435");
+  await button(page, "Nightlife").click();
+  await button(page, "Surprise me").click();
+  const idea = dialog.getByRole("region", { name: "Suggested destination" });
+  const title = idea.locator("h3");
+  await expect(idea).toContainText("New to you");
+  const initial = await title.innerText();
+  await button(page, "Another pick").click();
+  await expect(title).not.toHaveText(initial);
+  const next = await title.innerText();
+  await expect(idea).toContainText("D4");
+  await fits(page);
+  await idea.getByRole("button", { name: /Preview trip/ }).click();
+  await expect(dialog.locator(".nc-go")).toContainText(next);
+  await expect(page.locator("output")).toHaveText("[]");
+  await button(page, "Explore").click();
+  await button(page, "Surprise me").click();
+  await button(page, "Dismiss suggestion").click();
+  await expect(idea).toHaveCount(0);
+  await expect(page.locator("output")).toHaveText("[]");
+  expect(errors).toEqual([]);
+});
+
+test("surprise me fits a stay and the onward trip before a deadline", async ({ page }) => {
+  const { dialog, errors } = await openMap(page, "layers&minute=1430");
+  await page.locator(".nc-featured").getByText("Totentanz").click();
+  await button(page, "Stop on the way").click();
+  await page.getByLabel("Time at new stop").selectOption("15");
+  await button(page, "Arrive by").click();
+  await page.getByLabel("Arrive by", { exact: true }).fill("00:10");
+  await button(page, "Done").click();
+  await expect(button(page, "Surprise me")).toBeDisabled();
+  await button(page, "By D4 00:10").click();
+  await button(page, "60m").click();
+  await page.getByRole("searchbox").fill("Xanadu");
+  await button(page, "Surprise me").click();
+  const idea = dialog.locator(".nc-idea");
+  await expect(idea).toContainText("Xanadu");
+  await expect(idea).toContainText("Whole trip");
+  await expect(button(page, "Another pick")).toBeDisabled();
+  await idea.getByRole("button", { name: /Add stop/ }).click();
+  await expect(dialog.locator(".nc-stop")).toHaveCount(2);
+  await expect(dialog.locator(".nc-total")).toContainText("to spare");
+  await expect(page.locator("output")).toHaveText("[]");
+  await expect(dialog.locator(".nc-go")).toContainText("Travel to Xanadu");
+  await fits(page);
   expect(errors).toEqual([]);
 });

@@ -29,6 +29,7 @@ import {
   type PlaceState,
   type ReputationStanding,
 } from "@/engine";
+import { favoritePlaces } from "@/features/campaign/mapRecord";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import { progressToRuntime } from "@/features/campaign/missionState";
 import type { Ready } from "@/engine/homeRoom";
@@ -58,6 +59,9 @@ import {
 } from "@/lib/backend";
 
 export type PlayBundle = {
+  /** Map data already present in the campaign read. */
+  favoritePlaces?: string[];
+  mapEvents?: CampaignEvent[];
   extractionBriefing?: Awaited<ReturnType<typeof loadExtractionBriefing>>;
   neighborhood: Neighborhood;
   campaign: Campaign;
@@ -164,6 +168,8 @@ export async function loadPlay(campaignId: string): Promise<PlayBundle> {
     !encounter
       ? { extractionBriefing: await loadExtractionBriefing(full.campaign, mission) }
       : {}),
+    favoritePlaces: favoritePlaces(full.flags),
+    mapEvents: climbEvents,
     reputation,
     climbEvents,
     campaign: full.campaign,

@@ -14,6 +14,7 @@ import { LayerBar } from "./LayerControls";
 import { Allowance, Deadline, Itinerary, Modes } from "./TravelTools";
 import { useMapPlanner } from "./useMapPlanner";
 import "./cityMap.css";
+import "./personalMap.css";
 import "./mapLayers.css";
 
 const REDUCED = "(prefers-reduced-motion: reduce)";
@@ -50,7 +51,7 @@ export function MapModal({
   travelBusy,
 }: Controls & { session: MapSession }) {
   const { clock, from } = session;
-  const planner = useMapPlanner(session);
+  const planner = useMapPlanner(session, open);
   const {
     overlay,
     selected,
@@ -91,7 +92,7 @@ export function MapModal({
     // switch, provide a stable focus target if the old control disappeared.
     if (open && document.activeElement === document.body)
       sidebar.current?.focus({ preventScroll: true });
-  }, [selected?.key, inserting, open, overlay?.active]);
+  }, [selected?.key, inserting, open, overlay?.active, planner.idea?.entry.key]);
 
   const pick = (key: string) => {
     setExpanded(false);
@@ -202,6 +203,8 @@ export function MapModal({
                       Explore
                     </button>
                     <PlacePanel
+                      key={selected.key}
+                      book={planner.personal}
                       overlay={overlay}
                       query={planner.query}
                       entry={selected}
@@ -243,6 +246,10 @@ export function MapModal({
                       </div>
                     )}
                     <DirectoryPanel
+                      book={planner.personal}
+                      onTab={planner.personalTab}
+                      idea={planner.idea}
+                      dismiss={planner.dismiss}
                       overlay={overlay}
                       matches={planner.matches}
                       query={planner.query}

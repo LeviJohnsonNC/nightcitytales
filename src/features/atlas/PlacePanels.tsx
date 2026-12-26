@@ -20,11 +20,15 @@ import {
   X,
 } from "lucide-react";
 import type { ReactNode } from "react";
+import { clockDigits } from "@/engine/mapTravel";
+import type { useMapPlanner } from "./useMapPlanner";
+import type { PersonalMap } from "./usePersonalMap";
+import { CityLink, PersonalTabs, PlaceRecords, SavePlace } from "./PersonalPanels";
 import { getPlace } from "@/engine/geography";
 import { needs, type Entry, type Match, type Need } from "./directory";
 import { placeArtwork, placeDossier } from "./placeDossiers";
 import { LayerDetails, LayerOverview, LayerSummary } from "./LayerControls";
-import { layerIcons, layerColor, layerPrompts } from "./layerStyle";
+import { layerGlyph, layerColor, layerPrompts } from "./layerStyle";
 import type { Coverage } from "./mapSecurity";
 import { layerNames, type ActiveLayers } from "./mapLayers";
 import type { PlaceHere } from "./PlaceDossier";
@@ -47,12 +51,14 @@ function Artwork({ entry }: { entry: Entry }) {
 }
 
 function AddressRow({
+  saved,
   entry,
   minutes,
   onPick,
   overlay,
   query,
 }: {
+  saved: boolean;
   entry: Entry;
   minutes: number | null;
   overlay: ActiveLayers | null;
@@ -63,7 +69,7 @@ function AddressRow({
   const notes = overlay?.notes.get(entry.key);
   const top = notes?.[0];
   const Icon = top
-    ? layerIcons[top.layer]
+    ? layerGlyph(top)
     : entry.clinic
       ? Cross
       : entry.home
@@ -93,7 +99,15 @@ function AddressRow({
     >
       <Icon aria-hidden style={top ? { color: layerColor(top, entry) } : undefined} />
       <span>
-        <b>{entry.name}</b>
+        <b>
+          {entry.name}
+          {saved && top?.personal !== "favorites" && (
+            <span className="nc-saved" aria-label="Favorite" role="img">
+              {" "}
+              ★
+            </span>
+          )}
+        </b>
         <small>
           {entry.isDistrict ? entry.district.locations.length + " places" : entry.district.name}
           {info && (!top || entry.closed) && (
@@ -112,6 +126,10 @@ function AddressRow({
 }
 
 type BrowserProps = {
+  book: PersonalMap;
+  onTab: ReturnType<typeof useMapPlanner>["personalTab"];
+  idea: ReturnType<typeof useMapPlanner>["idea"];
+  dismiss: () => void;
   overlay: ActiveLayers | null;
   matches: Match[];
   query: string;
@@ -131,6 +149,10 @@ type BrowserProps = {
 };
 
 export function DirectoryPanel({
+  book,
+  onTab,
+  idea,
+  dismiss,
   overlay,
   matches,
   query,
@@ -173,25 +195,65 @@ export function DirectoryPanel({
             ? "Choose a stop"
             : first && overlay
               ? overlay.active.length === 1
-                ? layerNames[first]
+                ? first === "personal"
+                  ? "Your Night City"
+                  : layerNames[first]
                 : overlay.active.length + " layers"
               : "Explore"}
         </h2>
-        {overlay ? (
-          <button className="nc-text" onClick={clear}>
-            Reset
-          </button>
-        ) : (
-          <button
-            className="nc-text nc-surprise"
-            disabled={!onSurprise || activeDistricts}
-            onClick={onSurprise}
-          >
-            <Shuffle />
-            Surprise me
-          </button>
-        )}
+        <div className="nc-directory-tools">
+          {(!overlay || onSurprise || idea) && (
+            <button
+              className="nc-text nc-surprise"
+              disabled={!onSurprise || (!overlay && activeDistricts)}
+              onClick={onSurprise}
+            >
+              <Shuffle />
+              {idea ? "Another pick" : "Surprise me"}
+            </button>
+          )}
+          {overlay && (
+            <button className="nc-text" onClick={clear}>
+              Reset
+            </button>
+          )}
+        </div>
       </div>
+      {idea && (
+        <section className="nc-idea" aria-label="Suggested destination">
+          <Artwork entry={idea.entry} />
+          <button type="button" onClick={dismiss} aria-label="Dismiss suggestion">
+            <X aria-hidden />
+          </button>
+          <div aria-live="polite">
+            <small>
+              {idea.entry.known ? "Return visit" : "New to you"} · {idea.entry.district.name}
+            </small>
+            <h3>{idea.entry.name}</h3>
+            <p>
+              {idea.entry.signal?.label ??
+                (idea.entry.services.map((id) => needs[id]).join(" · ") ||
+                  getPlace(idea.entry.key)?.blurb)}
+            </p>
+          </div>
+          <button type="button" onClick={() => onPick(idea.entry.key)}>
+            <strong>
+              {changing ? "Add stop" : "Preview trip"}
+              <ChevronRight aria-hidden />
+            </strong>
+            <span>
+              {idea.minutes} min · D{idea.arrival.day} {clockDigits(idea.arrival)}
+            </span>
+          </button>
+          {idea.margin !== null && (
+            <small>
+              {idea.margin === 0 ? "On time" : idea.margin + " min to spare"}
+              {changing ? " · Whole trip" : ""}
+            </small>
+          )}
+        </section>
+      )}
+      {overlay?.personal && <PersonalTabs book={book} onTab={onTab} />}
       <div className="nc-search">
         <Search aria-hidden />
         <input
@@ -213,7 +275,13 @@ export function DirectoryPanel({
           autoComplete="off"
           placeholder={
             first && overlay?.active.length === 1
-              ? layerPrompts[first]
+              ? overlay.personal?.tab === "history"
+                ? "Place, person or memory"
+                : overlay.personal?.tab === "intel"
+                  ? "Place or known detail"
+                  : overlay.personal?.tab === "favorites"
+                    ? "Search favorites"
+                    : layerPrompts[first]
               : "Place, district or service"
           }
         />
@@ -262,6 +330,7 @@ export function DirectoryPanel({
           Install chrome at your ripperdoc’s practice. Other clinics are leads.
         </p>
       )}
+      {showPicks && !idea && <CityLink book={book} onTab={onTab} />}
       {showPicks && signals.length > 0 && (
         <section className="nc-broadcast" aria-label="City signals">
           {signals.map(({ entry }) => (
@@ -325,7 +394,11 @@ export function DirectoryPanel({
       ) : (
         <div className="nc-results">
           {results.map(({ entry, minutes }) => (
-            <AddressRow key={entry.key} {...{ entry, minutes, onPick, overlay, query }} />
+            <AddressRow
+              key={entry.key}
+              saved={book.selection.favorites.has(entry.key)}
+              {...{ entry, minutes, onPick, overlay, query }}
+            />
           ))}
         </div>
       )}
@@ -334,6 +407,7 @@ export function DirectoryPanel({
 }
 
 type DetailsProps = {
+  book: PersonalMap;
   overlay: ActiveLayers | null;
   query: string;
   entry: Entry;
@@ -345,6 +419,7 @@ type DetailsProps = {
 };
 
 export function PlacePanel({
+  book,
   overlay,
   query,
   entry,
@@ -355,6 +430,7 @@ export function PlacePanel({
   children,
 }: DetailsProps) {
   const { district, isDistrict, name, signal } = entry;
+  const showRecords = overlay?.personal?.tab === "history" || overlay?.personal?.tab === "intel";
   const business = here?.business ?? [];
   const people = here?.people ?? [];
   const blurb = isDistrict ? district.blurb : getPlace(entry.key)?.blurb;
@@ -362,11 +438,17 @@ export function PlacePanel({
     <>
       <div className="nc-photo">
         <Artwork entry={entry} />
+        <SavePlace entry={entry} book={book} />
         <div>
           <span>{isDistrict ? "District " + district.code : district.name}</span>
           <h2>{name}</h2>
         </div>
       </div>
+      {book.failed === entry.key && (
+        <p className="nc-error" role="alert">
+          Favorite change didn’t save. Try again.
+        </p>
+      )}
       <div className="nc-inline nc-detail-nav">
         <button className="nc-text" onClick={openDossier}>
           Full dossier <ArrowUpRight />
@@ -378,6 +460,7 @@ export function PlacePanel({
           </button>
         )}
       </div>
+      {showRecords && <PlaceRecords entry={entry} book={book} />}
       {overlay && <LayerDetails overlay={overlay} query={query} entry={entry} />}
       {signal && !overlay?.notes.get(entry.key)?.some((n) => n.title === signal.label) && (
         <div className="nc-signal">
@@ -386,6 +469,7 @@ export function PlacePanel({
         </div>
       )}
       {children}
+      {!showRecords && <PlaceRecords entry={entry} book={book} />}
       {!isDistrict && (
         <section className="nc-venue">
           {(entry.home ||
@@ -432,7 +516,11 @@ export function PlacePanel({
         <section>
           <h3>Places in {name}</h3>
           {districtPlaces.map(({ entry, minutes }) => (
-            <AddressRow key={entry.key} {...{ entry, minutes, onPick, overlay, query }} />
+            <AddressRow
+              key={entry.key}
+              saved={book.selection.favorites.has(entry.key)}
+              {...{ entry, minutes, onPick, overlay, query }}
+            />
           ))}
           {!districtPlaces.length && <p className="nc-note">No places in range.</p>}
         </section>

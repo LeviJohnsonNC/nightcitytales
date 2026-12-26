@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { favoritePlaces } from "@/features/campaign/mapRecord";
+import { flagsFor } from "./mapRecords";
 import { MapButton } from "@/features/atlas/MapButton";
 import type { MapCampaign } from "@/features/atlas/campaignAtlas";
 import { freshDb } from "@/features/life/__tests__/lifeTurnHarness";
@@ -19,6 +21,7 @@ export function SceneReview() {
     const { campaign, character, events, npcs } = freshDb({
       location: params.get("from") ?? "heywood_docks",
     });
+    if (params.has("second")) campaign.id = "campaign-b";
     campaign.minute = Number(params.get("minute") ?? 1230);
     campaign.known_places = ["s1", "g6", "d4"];
     if (params.has("nomad")) {
@@ -26,6 +29,7 @@ export function SceneReview() {
       character.roleAbility = { ...character.roleAbility!, rank: 7, ability_id: "moto" };
     }
     const result: MapCampaign = {
+      favoritePlaces: favoritePlaces(flagsFor(campaign.id)),
       campaign,
       character,
       events,

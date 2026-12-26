@@ -8,6 +8,7 @@ import { staplesFor } from "@/engine/shopStock";
 import { shopsAt } from "@/engine/vendors";
 import { peopleRemember } from "@/features/campaign/people";
 import { localExpertIn } from "@/features/play/playModel";
+import { memoryNames, type MemoryKind, type Moment, type PlaceKnowledge } from "./personalMap";
 import type { MapCampaign } from "./campaignAtlas";
 import { needs, normalize, type Entry } from "./directory";
 import { mapJob } from "./mapJob";
@@ -29,6 +30,8 @@ export type LayerNote = {
   title: string;
   detail?: string;
   stock?: string[];
+  personal?: "favorites" | "history" | "intel";
+  search?: string;
 };
 export type LayerIndex = {
   addresses: Map<string, LayerNote[]>;
@@ -163,9 +166,89 @@ export function mapLayers(
   return { addresses, unplaced };
 }
 
+export const personalTabs = {
+  stops: "My stops",
+  favorites: "Favorites",
+  history: "History",
+  intel: "Intel",
+};
+export type PersonalTab = keyof typeof personalTabs;
+export type PersonalSelection = {
+  tab: PersonalTab;
+  favorites: ReadonlySet<string>;
+  knowledge: ReadonlyMap<string, PlaceKnowledge>;
+  history: ReadonlyMap<string, Moment[]>;
+  topic: MemoryKind | null;
+};
+
+/** A personal tab changes only the Personal layer. Keep the other active
+ * layers intact and do not promote past events to live reports. */
+function personalRows(index: LayerIndex, p: PersonalSelection) {
+  const addresses = new Map(index.addresses);
+  if (p.tab !== "stops") {
+    for (const [key, rows] of addresses)
+      addresses.set(
+        key,
+        rows.filter((r) => r.layer !== "personal"),
+      );
+  }
+  function mark(key: string, title: string, detail: string, search = "") {
+    addresses.set(key, [
+      {
+        layer: "personal",
+        title,
+        detail,
+        search,
+        personal: p.tab === "stops" ? "favorites" : p.tab,
+      },
+      ...(addresses.get(key) ?? []),
+    ]);
+  }
+  if (p.tab === "stops" || p.tab === "favorites") {
+    for (const key of p.favorites) mark(key, "Favorite", "");
+  } else if (p.tab === "intel") {
+    for (const [key, info] of p.knowledge) {
+      const visits = info.visits;
+      mark(
+        key,
+        visits ? visits + (visits === 1 ? " visit" : " visits") : "Local Expert",
+        info.known.length + " known " + (info.known.length === 1 ? "detail" : "details"),
+        info.known.join(" "),
+      );
+    }
+  } else {
+    for (const [key, all] of p.history) {
+      const moments = p.topic ? all.filter((m) => m.kind === p.topic) : all;
+      const first = moments[0];
+      if (!first) continue;
+      const label =
+        first.day === null
+          ? memoryNames[first.kind]
+          : "Day " + first.day + " · " + memoryNames[first.kind];
+      mark(
+        key,
+        label,
+        first.title,
+        moments.map((m) => [memoryNames[m.kind], m.title, m.detail].join(" ")).join(" "),
+      );
+    }
+  }
+  return {
+    addresses,
+    unplaced:
+      p.tab === "stops" ? index.unplaced : index.unplaced.filter((n) => n.layer !== "personal"),
+  };
+}
+
 /** Preserve a single clickable destination even when several layers agree.
  * Readable facts are searchable only while their layer is in use. */
-export function activeLayers(index: LayerIndex, active: Layer[], area: Coverage | null = null) {
+export function activeLayers(
+  base: LayerIndex,
+  active: Layer[],
+  area: Coverage | null = null,
+  personal?: PersonalSelection,
+) {
+  const index = active.includes("personal") && personal ? personalRows(base, personal) : base;
   const notes = new Map<string, LayerNote[]>();
   const terms = new Map<string, string>();
   for (const [key, rows] of index.addresses) {
@@ -186,7 +269,9 @@ export function activeLayers(index: LayerIndex, active: Layer[], area: Coverage 
       key,
       normalize(
         visible
-          .map(({ title, detail, stock }) => [title, detail, ...(stock ?? [])].join(" "))
+          .map(({ title, detail, stock, search }) =>
+            [title, detail, search, ...(stock ?? [])].join(" "),
+          )
           .join(" "),
       ),
     );
@@ -194,6 +279,7 @@ export function activeLayers(index: LayerIndex, active: Layer[], area: Coverage 
   return {
     active,
     area,
+    personal: active.includes("personal") ? personal : undefined,
     notes,
     terms,
     unplaced: index.unplaced.filter((row) => active.includes(row.layer)),

@@ -184,11 +184,34 @@ export function directoryTimes(entries: Map<string, Entry>, start: RouteStart, p
 }
 export type Match = ReturnType<typeof directoryTimes>[number];
 
-export function suggest(matches: Match[], from: string, random: () => number = Math.random) {
-  const options = matches.filter(
+/** All prices, insertion rules and time limits came from directoryTimes.
+ * Rotate through unseen addresses first. No hidden score or extra signals. */
+export function discoveryOptions(matches: Match[], from: string, stops: Picker["stops"]) {
+  const block = new Set(stops.map((s) => s.key));
+  return matches.filter(
     ({ entry, minutes }) =>
-      !entry.isDistrict && !entry.closed && entry.key !== from && minutes !== null,
+      !entry.isDistrict &&
+      !entry.closed &&
+      !entry.home &&
+      !isHere(from, entry.key) &&
+      !block.has(entry.key) &&
+      minutes !== null,
   );
+}
+export function suggest(
+  matches: Match[],
+  from: string,
+  random: () => number = Math.random,
+  seen: readonly string[] = [],
+) {
+  const eligible = discoveryOptions(matches, from, []);
+  const fresh = eligible.filter((m) => !seen.includes(m.entry.key));
+  // On wrap, do not give the same address twice in succession.
+  const pool = fresh.length
+    ? fresh
+    : eligible.filter((m) => eligible.length === 1 || m.entry.key !== seen.at(-1));
+  const unvisited = pool.filter((m) => !m.entry.known);
+  const options = unvisited.length ? unvisited : pool;
   return options[Math.floor(random() * options.length)]?.entry;
 }
 

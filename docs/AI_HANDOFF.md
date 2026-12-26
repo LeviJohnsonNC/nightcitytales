@@ -1,13 +1,13 @@
-# 2026-12-26 · City map milestone 4 · six information layers
+# Night City map · milestone 5 · 2026-12-26 23:50:40 UTC
 
-- [PR #584](https://github.com/LeviJohnsonNC/nightcitytales/pull/584) · `codex/map-layers` on merged #583 (`849cd1a4`), separate worktree `/private/tmp/nct-city-map-01a2af4d`. Leave the original checkout and its assets untouched.
-- Goal and verification in [map-layers.md](map-layers.md). Show only public and player-known facts. Keep the existing map, travel authority and campaign save shape.
-- Implementation through 12f06c13 is pushed. Campaign data and layers in `src/features/atlas`, stock in `src/engine/shopStock.ts`, Life and job display in `src/features/life`, fixtures and 26 Chromium cases in `e2e`. No new migrations, model downloads or gameplay rules.
-- Both projections use the same pins and security ground. The live signal cap stays at three. A regular haunt is a routine. Personal reads existing home, regulars, open matters in Life and active holds. The map never infers an undisclosed job site.
-- Checks on the implementation included production build, typecheck, 61 atlas tests and 26 browser cases, with the affected 12 repeated after seller-label cleanup. Lint had 16 existing warnings and no errors. All 8,157 local tests passed at three workers on 71a529ea after competing runs triggered six five-second timeouts. GitHub results are in #584.
-- Local Chromium review on 12f06c13 covered 42 layout states and the full Life and Play screens with a test backend. No hosted save or physical device. Logs under /private/tmp/nct-layers-01a2af4d. The 31-second preview was shared separately.
-- 22:54 UTC. The guide and three screenshots are in this documentation change with README and ROADMAP. No known blockers. Before merge, check final CI on the PR head. The owner reviews and merges. Manual bookmarks and personal history remain for milestone 5.
-- Resume with “Read docs/AI_HANDOFF.md and docs/map-layers.md. Verify #584 and current main. After merge, continue city map milestone 5 when requested.”
+- [PR #586](https://github.com/LeviJohnsonNC/nightcitytales/pull/586) · `codex/your-night-city` on merged #584 and #585 (b1070ea0), worktree /private/tmp/nct-city-map-01a2af4d. Leave the original checkout and its assets alone.
+- Scope is Surprise me within the trip, earned intel, personal history, campaign favorites and a full city hologram inside the apartment. Keep live signals capped, travel in Life and the atlas authoritative. Logs in /private/tmp/nct-explore-01a2af4d.
+- Data 1c734f1f, UI dcf39eba and integration of #585. Retained both map favorites and story reads in src/features/life/lifeBundleOps.ts. Typecheck and 163 combined tests passed. Pre-integration, 12 new e2e scenarios passed and desktop/phone screenshots inspected. Next project the city at home, then verify all screens, docs and CI.
+- Resume with “Check this branch and the PR against current main before continuing the five milestone 5 map features.”
+
+# City map milestone 4 merged in #584
+
+- [Six layers](map-layers.md) shipped in [PR #584](https://github.com/LeviJohnsonNC/nightcitytales/pull/584). The first four milestones share the Life and Play map. All 8,157 tests, migration replay, production build and 26 map browser cases passed. Local campaigns and simulated phones only.
 
 # Earlier map work · milestones 1–3 merged in #583
 

@@ -13,7 +13,8 @@ export type Picker = {
 export const EMPTY_PICKER: Picker = { stops: [], insert: null, stay: 0 };
 
 export function isHere(from: string, key: string) {
-  return from === key || resolvePosition(from)?.districtKey === key;
+  const origin = resolvePosition(from);
+  return from === key || origin?.districtKey === key || origin?.placeKey === key;
 }
 
 export function withAddress(
