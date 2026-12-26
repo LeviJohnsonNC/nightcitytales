@@ -31,6 +31,7 @@ export type WeaponKind =
   | "bow";
 export type Build = "m" | "w";
 export type Appearance = {
+  chrome?: import("../../likeness/chrome").Chrome;
   kit?: import("../../likeness/equipment").Equipment;
   likeness?: import("@/engine/likeness").Likeness;
   build: Build;

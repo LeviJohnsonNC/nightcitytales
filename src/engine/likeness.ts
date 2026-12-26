@@ -34,7 +34,14 @@ export const TRAITS = {
   age: ["smooth", "mature", "weathered"],
 } as const;
 type Choices = { -readonly [K in keyof typeof TRAITS]: (typeof TRAITS)[K][number] };
+export const SITES = ["arm", "leg", "eye", "ear"] as const;
+export type Site = (typeof SITES)[number];
+export type Side = "left" | "right";
+// For the first implant in each pair. Surgical location records a clinic
+// class, so anatomical placement is an optional appearance preference.
+export type Placement = Partial<Record<Site, Side>>;
 export type Likeness = Choices & {
+  placement?: Placement;
   version: 1;
   height: number;
   skin: string;
@@ -93,7 +100,24 @@ export function readLikeness(raw: unknown): Likeness | undefined {
     if (!found) return;
     choices[key] = found;
   }
-  return { version, height, skin, color, iris, freckles, accent, ...(choices as Choices) };
+  const placement: Placement = {};
+  if (v["placement"] && typeof v["placement"] === "object") {
+    for (const site of SITES) {
+      const side = (v["placement"] as Record<string, unknown>)[site];
+      if (side === "left" || side === "right") placement[site] = side;
+    }
+  }
+  return {
+    version,
+    height,
+    skin,
+    color,
+    iris,
+    freckles,
+    accent,
+    ...(choices as Choices),
+    ...(Object.keys(placement).length && { placement }),
+  };
 }
 export function savedLikeness(general: unknown) {
   const record = (general as { likeness?: { traits?: unknown; description?: unknown } } | null)

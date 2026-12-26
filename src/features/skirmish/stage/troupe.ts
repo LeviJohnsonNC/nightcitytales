@@ -1,3 +1,5 @@
+import { builtIn, movingPart, setStroke } from "./implantPlayback";
+import type { Mechanism, Device } from "../../likeness/chrome";
 import { clothing } from "@/features/likeness/dress";
 /** Everybody on the floor: a body each, how they are waiting, what has been done to them, and
  * the picture of all of them for the board to stand up. */
@@ -60,6 +62,8 @@ export type Actor = {
   wounds: { at: readonly [number, number, number]; r: number; to: number }[];
   /** Nothing in their hands for the moment. */
   empty: boolean;
+  deploy?: Mechanism | undefined;
+  strokes?: Map<Device, number>;
   down: boolean;
   /** Blood left behind since the last of it. */
   walked: number;
@@ -351,6 +355,18 @@ export class Troupe {
   }
   /** Both ends of the blade that comes out of one of their arms. */
   claw(actor: Actor, bone: "handR" | "handL"): [Point & { z: number }, Point & { z: number }] {
+    const d = movingPart(actor);
+    if (d) {
+      const hand = d.side === "left" ? "handL" : "handR";
+      return [
+        actor.body.spot(hand, [0, 0.045, -0.043]),
+        actor.body.spot(hand, [
+          0,
+          d.kind === "scratchers" ? 0.149 : d.kind === "rippers" ? 0.193 : 0.339,
+          -0.043,
+        ]),
+      ];
+    }
     return [actor.body.spot(bone, [0, 0.06, 0.08]), actor.body.spot(bone, [0, 0.6, 0.03])];
   }
   /** Somewhere over their head. */
@@ -462,18 +478,23 @@ export class Troupe {
     if (!worn) this.wears.set(actor.part, (worn = new Map()));
     const struck = look.kit?.ablates ? this.told().tally.struck : 0;
     const carried = look.kit ? (actor.body.dropped?.kind ?? actor.body.kind) : null;
-    const key = look.kit ? [kind, carried, struck].join("/") : (kind ?? "");
+    // Fitted blades stay attached even when a stagger or fall retracts them.
+    const replaces = !!builtIn(look, kind);
+    const key = look.kit ? [kind, carried, struck, replaces].join("/") : (kind ?? "");
     let list = worn.get(key);
     if (!list) {
       const { body, head, held } = figureOf(look, kind);
       const { colors } = look;
       list = [
         ...clothing(look, body, head, carried, struck),
-        ...(held ? [{ part: held, colors }] : []),
+        ...(held && !replaces ? [{ part: held, colors }] : []),
         ...(carries ? [{ part: carries, colors }] : []),
       ];
       worn.set(key, list);
     }
+    if (actor.strokes)
+      for (const layer of list)
+        if (layer.device) layer.extension = actor.strokes.get(layer.device) ?? 0;
     return list;
   }
 
@@ -485,6 +506,12 @@ export class Troupe {
     for (const actor of this.actors.values()) {
       const { body } = actor;
       const ms = actor.id === "you" || actor.down ? whole : whole * others;
+      const devices = actor.part.look.chrome?.devices;
+      if (devices?.length) {
+        const active = movingPart(actor);
+        const strokes = (actor.strokes ??= new Map());
+        for (const d of devices) strokes.set(d, setStroke(strokes.get(d) ?? 0, d === active, ms));
+      }
       if (!actor.busy && !actor.down) {
         const f = this.told().fighters[actor.id];
         const { mode, face, look } = this.waiting(actor);
@@ -656,7 +683,10 @@ export class Troupe {
         shades.set(id, shades.get(actor.id)! * 0.9);
       });
       const loose = body.dropped;
-      const held = loose && figureOf(actor.part.look, loose.kind).held;
+      const held =
+        loose &&
+        !builtIn(actor.part.look, loose.kind) &&
+        figureOf(actor.part.look, loose.kind).held;
       if (!loose || !held) continue;
       const id = `${actor.id} gun`;
       people[id] = { at: body.at, patch: null, of: actor.id };

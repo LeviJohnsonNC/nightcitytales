@@ -27,6 +27,7 @@ import type { Stage, StageBoard, StageFrame } from "@/features/play/courtyard/bo
 import { battlefieldProjection } from "@/features/play/battlefieldProjection";
 import type { V } from "@/features/play/people/frames";
 import { paceOf } from "../figures/gait";
+import { barrel, eyePort, movingPart, sided } from "./implantPlayback";
 import { holdIt, JACK, LOB, REACH, RELOAD, SLIDE, STUMBLE, SWAP, THROW } from "../figures/moves";
 import { Flying } from "../figures/flying";
 import { heldBy, kindOf, nameOf, partOf, type Casting } from "../skirmishCast";
@@ -710,6 +711,7 @@ export class Director implements Stage {
     this.cinema(false);
     for (const actor of this.troupe.actors.values()) {
       actor.busy = false;
+      actor.deploy = undefined;
       actor.body.pace = 0;
       if (actor.id === "you" && actor.alpha > 0) actor.alpha = after.hidden ? DIM : 1;
     }
@@ -774,6 +776,19 @@ export class Director implements Stage {
             : next.type === "stagger" || next.type === "effect" || next.type === "slept"
               ? "stagger"
               : null;
+      // These actions use a hidden weapon for one beat without replacing
+      // the current weapon selection. Clear the override at the end of the beat.
+      const actor = "id" in event && event.id === "you" ? this.troupe.actors.get("you") : undefined;
+      if (actor) {
+        if (event.type === "shot" && event.gun === "popgun") actor.deploy = "popup_ranged";
+        if (event.type === "blast" && event.by === "arm") actor.deploy = "popup_grenade_launcher";
+        if (event.type === "strike" && event.blade === "talon") actor.deploy = "talon_foot";
+        if (
+          (event.type === "strike" && event.blade === "wolvers") ||
+          (event.type === "takedown" && !event.spares && this.told.fitted.includes("wolvers"))
+        )
+          actor.deploy = "wolvers";
+      }
       switch (event.type) {
         case "turn":
           yield* this.turn(event);
@@ -881,6 +896,7 @@ export class Director implements Stage {
           yield* arsenal(this, event, after);
           yield* pockets(this, event, after);
       }
+      if (actor) actor.deploy = undefined;
     }
     if (this.quick) {
       this.quick = false;
@@ -1095,12 +1111,12 @@ export class Director implements Stage {
       this.pan(e.id),
     );
     // Out of an arm, or an eye, with whatever is in their hands still in them.
-    if (e.gun === "popgun") shooter.body.play(REACH);
+    if (e.gun === "popgun") shooter.body.play(sided(REACH, movingPart(shooter), "left"));
     if (e.gun === "eyedart") {
       // All of it is in the look they give them.
       shooter.aiming = false;
       shooter.body.mode = "ready";
-      const eye = () => shooter.body.spot("head", [0.035, 0.11, 0.09]);
+      const eye = () => eyePort(shooter);
       this.camera.frame([line.from], 3, 380, { snap: true, roll: 3.2, creep: 0.12 });
       this.script.tween(620, (t) => this.effects?.glow(eye(), 0.2 + 0.4 * t, 0xff3b30, 60, 1));
       yield 460;
@@ -1203,8 +1219,8 @@ export class Director implements Stage {
       !e.fitted
         ? this.troupe.muzzle(shooter)
         : e.gun === "popgun"
-          ? shooter.body.spot("foreL", [0, 0.3, 0.05])
-          : shooter.body.spot("head", [0.035, 0.14, 0.09]);
+          ? barrel(shooter)
+          : eyePort(shooter);
     const muzzle = end();
     const heart = this.mark(target, e.how);
     const [dx, dy] = unit(shooter.body.at, target.body.at);

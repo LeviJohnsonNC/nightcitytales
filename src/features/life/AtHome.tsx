@@ -42,8 +42,8 @@ export function AtHome({
   const id = bundle.campaign.id;
   const { clock, vitals } = bundle;
   const dweller = useMemo(
-    () => dwellerOf(bundle.character, bundle.inventory),
-    [bundle.character, bundle.inventory],
+    () => dwellerOf(bundle.character, bundle.inventory, bundle.cyberware),
+    [bundle.character, bundle.inventory, bundle.cyberware],
   );
   const [stage, setStage] = useState<HomeStage | null>(null);
   const [safe, setSafe] = useState(true);
@@ -61,7 +61,7 @@ export function AtHome({
   useEffect(() => void (now.current = life));
 
   // Repairs and purchases can change what is worn without leaving the room.
-  const equipped = JSON.stringify(dweller.look.kit);
+  const equipped = JSON.stringify([dweller.look.kit, dweller.look.chrome]);
   const lastKit = useRef(equipped);
   useEffect(() => {
     if (!stage || lastKit.current === equipped) return;

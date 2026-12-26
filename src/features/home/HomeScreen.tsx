@@ -21,6 +21,7 @@ import { keep, remembered } from "@/features/skirmish/SkirmishFight";
 import { CAST, faceOf } from "@/features/skirmish/skirmishCast";
 import { KitButton } from "../likeness/KitButton";
 import { AppearanceButton } from "../likeness/AppearanceButton";
+import { withChrome } from "../likeness/chrome";
 import { equippedLook } from "../likeness/equipment";
 import { reviewDweller } from "../likeness/examples";
 import { playerAppearance } from "../play/people/appearance";
@@ -155,7 +156,10 @@ export function HomeScreen() {
               action="Try at home"
               onSave={async ({ traits, description }) => {
                 const look = { ...model.look, likeness: traits };
-                const appearance = equippedLook(playerAppearance(model.name, look), model.rows);
+                const appearance = withChrome(
+                  equippedLook(playerAppearance(model.name, look), model.rows),
+                  model.implants,
+                );
                 await stage.be({ look: appearance, manner: "runner" });
                 setModel({ ...model, look, traits, description, appearance });
               }}

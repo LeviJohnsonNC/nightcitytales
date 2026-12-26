@@ -59,7 +59,7 @@ export function CharacterDetail({ id, userId }: { id: string; userId: string }) 
             {start.isPending ? "Starting…" : "Start Adventure"}
           </Button>
           <AppearanceButton
-            model={editorModel(state)}
+            model={{ ...editorModel(state), implants: data.cyberware }}
             onSave={async (profile) => {
               await saveCharacterLikeness(id, data.lifepath, profile);
               await Promise.all([

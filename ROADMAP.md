@@ -50,8 +50,10 @@ physical phone are still open.
 [Player appearance, milestones 1 and 2](docs/character-likeness.md) gives each saved character
 one editable 3D face and build for home and combat. Tested and accepted by the owner.
 [Milestone 3](docs/player-equipment.md) dresses that same character from campaign inventory
-and shows armor wear and weapon swaps. Awaiting player review at home and in combat.
-Visible installed cyberware is a separate step.
+and shows armor wear and weapon swaps. Merged in #573.
+[Milestone 4](docs/player-cyberware.md) fits the player's installed cyberware to their moving
+figure. Awaiting player review of a ripperdoc visit, the apartment and combat. Next character
+work after review is personality and physical movement.
 
 Wanted after the first cut: typed ideas the fight reacts to.
 

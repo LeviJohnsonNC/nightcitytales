@@ -1,7 +1,9 @@
 import { useMemo, useState } from "react";
 import { Check, ScanFace } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { TRAITS, MIN_HEIGHT, MAX_HEIGHT, type Likeness } from "@/engine/likeness";
+import { equippedLook } from "./equipment";
+import { withChrome, FIRST } from "./chrome";
+import { SITES, TRAITS, MIN_HEIGHT, MAX_HEIGHT, type Likeness } from "@/engine/likeness";
 import Turntable from "./Turntable";
 import { playerAppearance } from "../play/people/appearance";
 import { SKIN, SWATCHES, described } from "./describe";
@@ -43,10 +45,10 @@ export default function Editor({
   action: string;
 }) {
   const [traits, setTraits] = useState(model.traits);
-  const look = useMemo(
-    () => playerAppearance(model.name, { ...model.look, likeness: traits }),
-    [model.name, model.look, traits],
-  );
+  const look = useMemo(() => {
+    const person = playerAppearance(model.name, { ...model.look, likeness: traits });
+    return model.implants?.length ? withChrome(equippedLook(person, []), model.implants) : person;
+  }, [model.name, model.look, traits, model.implants]);
   const [description, setText] = useState(model.description);
   const [message, setMessage] = useState("");
   const [tab, setTab] = useState<(typeof sections)[number]>("Look");
@@ -253,6 +255,39 @@ export default function Editor({
               <>
                 {fields("scar", "ink", "metal", "makeup")}
                 <p>Visible skin shows your ink. Optics and accessories are cosmetic.</p>
+                <strong>Implant placement</strong>
+                <p>
+                  Choose where your first implant appears. A second one takes the opposite side.
+                  Only installed chrome appears in play.
+                </p>
+                <div className="pc-fields">
+                  {SITES.map((site) => (
+                    <label key={site}>
+                      {
+                        {
+                          arm: "First cyberarm",
+                          leg: "First cyberleg",
+                          eye: "First cybereye",
+                          ear: "Cyberaudio",
+                        }[site]
+                      }
+                      <select
+                        value={traits.placement?.[site] ?? FIRST[site]}
+                        onChange={(e) =>
+                          patch({
+                            placement: {
+                              ...traits.placement,
+                              [site]: e.currentTarget.value === "left" ? "left" : "right",
+                            },
+                          })
+                        }
+                      >
+                        <option value="left">Left</option>
+                        <option value="right">Right</option>
+                      </select>
+                    </label>
+                  ))}
+                </div>
               </>
             )}
           </fieldset>

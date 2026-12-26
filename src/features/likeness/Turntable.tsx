@@ -9,6 +9,8 @@ export default function Turntable({ model, look }: { model?: Model; look: Appear
   const surface = useRef<HTMLDivElement>(null);
   const preview = useRef<Preview | null>(null);
   const drag = useRef<number | null>(null);
+  const [extended, setExtended] = useState(-1);
+  const devices = look.chrome?.devices ?? [];
   const [angle, setAngle] = useState(14);
   const [zoom, setZoom] = useState(!!model);
   const [neon, setNeon] = useState(false);
@@ -44,7 +46,11 @@ export default function Turntable({ model, look }: { model?: Model; look: Appear
     let active = true;
     void view.dress(look).then(
       () => {
-        if (active) setStatus("");
+        if (active) {
+          setStatus("");
+          setExtended(-1);
+          view.deploy();
+        }
       },
       () => {
         if (active) setStatus("Could not load the figure.");
@@ -92,6 +98,20 @@ export default function Turntable({ model, look }: { model?: Model; look: Appear
             portraitId={model.portraitId ?? null}
           />
         </div>
+      )}
+      {!model && devices.length > 0 && !status && (
+        <button
+          className="pc-deploy"
+          type="button"
+          onClick={() => {
+            const next = extended + 1 < devices.length ? extended + 1 : -1;
+            setExtended(next);
+            setZoom(false);
+            preview.current?.deploy(devices[next]);
+          }}
+        >
+          {extended + 1 < devices.length ? "Deploy " + devices[extended + 1]!.name : "Retract"}
+        </button>
       )}
       <div className="pc-camera">
         <button type="button" aria-label="Rotate left" onClick={() => setAngle((a) => a - 30)}>

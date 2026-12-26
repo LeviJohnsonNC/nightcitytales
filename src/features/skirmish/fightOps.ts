@@ -125,6 +125,7 @@ export async function loadFight(campaignId: string) {
     castData: refreshedCast(live, character),
     equipment: {
       rows: liveInventory(full.inventory, character),
+      implants: full.cyberware,
       startSp: saved.from.sp,
       gunRows: saved.from.guns.map((g) => g.id),
     },

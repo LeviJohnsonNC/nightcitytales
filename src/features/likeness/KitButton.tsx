@@ -108,6 +108,17 @@ export function KitButton({ look, name }: { look: Appearance; name: string }) {
                 <dd>{items.join(" · ")}</dd>
               </>
             )}
+            {look.chrome && (
+              <>
+                <dt>Installed cyberware</dt>
+                {look.chrome.installed.map((it, i) => (
+                  <dd key={i}>
+                    {it.name}
+                    {it.side && <span>{it.side === "left" ? "Left" : "Right"}</span>}
+                  </dd>
+                ))}
+              </>
+            )}
             {kit.clothes.length > 0 && (
               <>
                 <dt>Clothing</dt>

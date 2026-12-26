@@ -242,22 +242,26 @@ export function equippedLook(look: Appearance, inventory: Row[], fight?: InFight
   }
   // The helmet needs a scalp inside it even for pre-editor characters.
   let face = look.likeness;
-  if (!face && (head || glasses || kit.mask))
-    face = {
-      ...BASE_FACE,
-      frame: kit.woman ? "curved" : "straight",
-      color: colors.hair ?? BASE_FACE.color,
-      skin: colors.skin ?? BASE_FACE.skin,
-      hair: look.head.includes("bald")
-        ? "bald"
-        : look.head.includes("long")
-          ? "long"
-          : look.head === "mohawk"
-            ? "mohawk"
-            : "crop",
-      beard: look.head.includes("beard") ? "full" : "none",
-      optics: look.head.includes("shades") ? "mirrorshades" : "natural",
-    };
+  if (!face && (head || glasses || kit.mask)) face = legacyFace(look);
   if (face && glasses) face = { ...face, optics: "mirrorshades" };
   return { ...look, colors, kit, ...(face && { likeness: face }) };
+}
+
+export function legacyFace(look: Appearance): import("@/engine/likeness").Likeness {
+  const { colors } = look;
+  return {
+    ...BASE_FACE,
+    frame: look.build === "w" ? "curved" : "straight",
+    color: colors.hair ?? BASE_FACE.color,
+    skin: colors.skin ?? BASE_FACE.skin,
+    hair: look.head.includes("bald")
+      ? "bald"
+      : look.head.includes("long")
+        ? "long"
+        : look.head === "mohawk"
+          ? "mohawk"
+          : "crop",
+    beard: look.head.includes("beard") ? "full" : "none",
+    optics: look.head.includes("shades") ? "mirrorshades" : "natural",
+  };
 }

@@ -81,6 +81,22 @@
   max-width: 70%;
   text-align: center;
 }
+.pc-fit .pc-deploy {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  min-height: 44px;
+  max-width: 90%;
+  background: #0b1923ee;
+  color: var(--ice);
+  font: 600 0.73rem var(--font-mono, monospace);
+  border: 1px solid #306269;
+  padding: 0.4rem 0.65rem;
+  cursor: pointer;
+}
+.pc-fit .pc-deploy:hover {
+  background: #12333c;
+}
 .pc-camera {
   position: absolute;
   bottom: 0;

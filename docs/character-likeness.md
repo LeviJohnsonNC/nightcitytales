@@ -53,7 +53,8 @@ braids to a red mohawk with cyan highlights under neon.
 - [Player equipment](player-equipment.md) adds worn armor, clothing and carried weapons to the
   moving board and apartment. Use **Inspect equipment** at home to see the dressed character.
   The older fixed-pose board uses the nearest available hair, headgear and outfit drawings.
-  Matching installed cyberware is separate work.
+  [Installed cyberware](player-cyberware.md) uses the moving figure. Under **Details**, set
+  which side gets the first implant of each type. Preferences also apply to future installs.
 
 ![All fourteen haircuts viewed from two angles](character-likeness/hair.webp)
 

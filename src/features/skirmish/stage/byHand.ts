@@ -1,6 +1,7 @@
 /** Everything anybody does to anybody without a trigger: fists, knives, clubs and swords, and
  * the end of a fight at arm's length. And everything people do to get away from it. Told by
  * the director like the rest of a fight. Nothing is decided here. */
+import { movingPart, sided } from "./implantPlayback";
 import { bladeOf, type BladeId, type SkirmishEvent } from "@/engine/skirmish";
 import { centreOf, type Point, type Tile } from "@/engine";
 import type { HeldKind } from "@/features/play/people/figureParts";
@@ -201,7 +202,8 @@ function* strike(d: Director, e: Of<"strike">, kills: boolean): Beat {
   d.chance?.({ ...about, roll: null });
   if (drawn) d.sound.play(drawn, d.pan(e.id));
   yield before;
-  body.play(move);
+  const device = movingPart(striker);
+  body.play(sided(move, device));
   yield wait;
   const far = Math.hypot(target.body.at.x - home.x, target.body.at.y - home.y);
   // A whip is as long as it needs to be.
@@ -213,7 +215,11 @@ function* strike(d: Director, e: Of<"strike">, kills: boolean): Beat {
   if (whip) lash(d, striker, target);
   if (e.blade === "talon")
     d.script.tween(230, () =>
-      d.effects?.slash(body.spot("shinR"), body.spot("footR", [0, 0.3, 0]), EDGE.claw),
+      d.effects?.slash(
+        body.spot(device?.side === "left" ? "shinL" : "shinR"),
+        body.spot(device?.side === "left" ? "footL" : "footR", [0, 0.33, 0]),
+        EDGE.claw,
+      ),
     );
   if (claws)
     d.script.tween(210, () => d.effects?.slash(...d.troupe.claw(striker, "handR"), EDGE.claw));
@@ -386,7 +392,7 @@ function* takedown(d: Director, e: Of<"takedown">): Beat {
     d.sound.play("blade_out", d.pan(e.id));
     d.sound.play("breath");
     yield 420;
-    body.play(move);
+    body.play(sided(move, movingPart(you)));
     yield wait;
     d.sound.play("swing", d.pan(e.id));
     if (kind === "claws")

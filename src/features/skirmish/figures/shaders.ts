@@ -20,6 +20,10 @@ uniform float uPlace;
 uniform vec3 uKey;
 uniform vec4 uFit;
 uniform vec4 uFlat;
+uniform vec4 uAxis;
+uniform vec4 uCuff;
+uniform vec3 uSlide;
+out float vReach;
 uniform vec4 uShade[${SHADES * 2}];
 out vec3 vNormal;
 out vec3 vPlace;
@@ -32,7 +36,18 @@ out float vOff;
 flat out int vMade;
 void main() {
   vec4 p = vec4(aPlace * uPlace, 1.0);
-  if(uFit.x==1.0 || uFit.x==3.0){
+  vReach=1.0;
+  // Stop the original sleeve inside the elbow collar. Hands are replaced
+  // along the same plane in the rest pose, so the seam moves with the arm.
+  float cuff=p.x<0.0?uCuff.x:uCuff.y;
+  if(cuff>0.0 && abs(p.x)>0.25 && p.z>0.74) vReach=p.z-abs(p.x)-cuff;
+  float boot=p.x<0.0?uCuff.z:uCuff.w;
+  if(boot>0.0&&p.z<0.68)vReach=p.z-boot;
+  if(uFit.x==5.0){
+    p.xyz+=uSlide;
+    vReach=dot(p.xyz,uAxis.xyz)-uAxis.w;
+  }
+  if(uFit.x==1.0 || uFit.x==3.0 || uFit.x==4.0){
     // Sculpt the body and its wardrobe together in bind space. Taper to
     // zero at the neck, wrists and boots so held objects still register.
     float torso=smoothstep(0.14,0.65,p.z)*(1.0-smoothstep(1.44,1.56,p.z));
@@ -92,6 +107,8 @@ in vec3 vNormal;
 in vec3 vPlace;
 /** Where on them it is, however they are standing. */
 in vec3 vCut;
+in float vReach;
+uniform vec3 uChrome;
 in float vOpen;
 in float vShadow;
 in float vOff;
@@ -124,6 +141,7 @@ float grain(vec3 p) {
 }
 void main() {
   // Torn, not sawn.
+  if(vReach<0.0)discard;
   float torn = vOff + (vOff > 0.003 ? grain(vCut * 1.4) * 0.13 : 0.0);
   if (torn > 0.5) discard;
   if (uFlat.a == 1.0) {
@@ -136,7 +154,12 @@ void main() {
   bool ceramic = uPlated && vMade == ${MADE.top};
   if (ceramic) shine.xy = vec2(0.84, 9.0);
   if(uFit.x>0.0){
-    if(uFit.x==3.0){
+    if(uFit.x>=4.0){
+      if(vMade==3||vMade==13){
+        shine.xy=vMade==13?vec2(0.46,46.0):vec2(0.82,19.0);
+        own*=0.94+0.09*grain(vCut*5.0);
+      }
+    }else if(uFit.x==3.0){
       // Scrapes follow the worn panel through the motion, never the screen.
       float wear=clamp(vCut.z>1.54?uFit.w:uFit.z,0.0,1.0);
       float brushed=grain(vCut*4.0);
@@ -225,6 +248,18 @@ void main() {
       / (0.35 + r * r * 1.4);
   }
   if (lamp) shade = own * (1.02 + 0.2 * face) + 0.1 * face;
+  // Chromatic film over the chosen complexion. No retinting clothes or gloves.
+  if(!raw && wet<0.5 && vMade==1){
+    if(uChrome.y>0.5)shade+=mix(vec3(0.11,0.52,0.57),vec3(0.74,0.18,0.63),0.5+0.5*N.x)
+      *pow(1.0-face,1.6)*0.68;
+    if(uChrome.z>0.5 && uFit.x==1.0 && abs(vCut.x)>0.25){
+      vec2 trace=vec2(abs(vCut.x)*40.0,vCut.z*57.0);
+      float line=abs(fract(trace.x+floor(trace.y)*0.21)-0.5);
+      shade+=vec3(0.08,0.87,0.88)*(1.0-smoothstep(0.025,0.085,line));
+    }
+  }
+  if(uChrome.x>0.5 && uFit.x==2.0 && vMade==8)
+    shade+=own*(0.45+0.34*sin(60.0*vCut.z+26.0*vCut.x));
   shade = mix(shade, uFlat.rgb, uFlat.a);
   float a = uFade;
   color = vec4(min(shade, vec3(1.0)) * a, a);

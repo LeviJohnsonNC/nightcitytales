@@ -1,3 +1,4 @@
+import { sign, type Chrome } from "./chrome";
 import type { Likeness } from "@/engine/likeness";
 import type { V } from "../play/people/frames";
 import type { Made } from "../play/people/peopleSheet";
@@ -8,7 +9,7 @@ const bump = (x: number, width: number) => Math.exp(-((x / width) ** 2));
 const clamp = (x: number) => Math.max(0, Math.min(x, 1));
 /** The brow, nose bridge, eyes, cheekbones, lips and marks all use the
  * same skin surface. A change to the jaw cannot leave a floating scar. */
-export function sculptHead(f: Likeness, covered = false) {
+export function sculptHead(f: Likeness, covered = false, chrome?: Chrome) {
   const b = new Sculpt();
   const [cheek, jaw, length] = {
     angular: [0, -7, 2],
@@ -97,6 +98,54 @@ export function sculptHead(f: Likeness, covered = false) {
         1.55,
       );
     }
+    const implant = chrome?.sites.find((l) => l.site === "eye" && sign(l.side) === s);
+    const audio = chrome?.sites.find((l) => l.site === "ear" && sign(l.side) === s);
+    if (audio && !covered) {
+      b.bead("dark", [side + 7 * s, -5, -9], [16, 21, 31], 16);
+      b.bead("metal", [side + 10 * s, 1, -8], [15, 19, 25], 16);
+      b.bead("dark", [side + 14 * s, 6, -8], [13, 15, 17], 16);
+      b.bead("glow", [side + 16 * s, 10, -8], [12, 12, 13], 14);
+      b.bead("dark", [side + 20 * s, 11, -8], [10, 9, 9], 14);
+      b.strand(
+        "metal",
+        [
+          [side + 9 * s, 6, -22],
+          [side + 10 * s, 6, -45],
+          [66 * s, 19, -61],
+          [46 * s, 5, -80],
+        ],
+        3,
+      );
+      b.strand(
+        "glow",
+        [
+          [side + 13 * s, 10, -26],
+          [side + 11 * s, 11, -38],
+          [70 * s, 21, -58],
+        ],
+        1.4,
+      );
+      line(
+        "metal",
+        [
+          [side - 4 * s, 1],
+          [s * 67, 4],
+          [s * 61, 16],
+        ],
+        2.3,
+        2,
+      );
+      if (audio.options.includes("sensor_array"))
+        b.strand(
+          "metal",
+          [
+            [side + 12 * s, 3, 4],
+            [side + 17 * s, -7, 25],
+            [side + 17 * s, -18, 55],
+          ],
+          [4, 3, 1],
+        );
+    }
     // Almond lids with the iris clipped to the eye opening.
     const eye = (t: number, h: number, offset = 0): V => {
       const x = s * (32 + 17 * t),
@@ -104,10 +153,22 @@ export function sculptHead(f: Likeness, covered = false) {
       const z = 1.8 * t + eyeH * h * edge ** 0.74;
       return [x, front(x, z) + 1.7 + edge * (4.8 - 1.9 * h * h) + offset, z];
     };
-    b.sheet("inner", 16, 6, (u, v) => eye((u * 2 - 1) * s, v * 2 - 1), false);
-    for (const ring of [1, 0.84, 0.43]) {
+    b.sheet(implant ? "dark" : "inner", 16, 6, (u, v) => eye((u * 2 - 1) * s, v * 2 - 1), false);
+    for (const ring of implant ? [1, 0.9, 0.74, 0.57, 0.39] : [1, 0.84, 0.43]) {
       b.sheet(
-        ring === 1 || ring < 0.5 ? "dark" : f.optics === "natural" ? "top" : "glow",
+        implant
+          ? ring === 0.9
+            ? "glow"
+            : ring === 0.57
+              ? "top"
+              : ring === 1
+                ? "metal"
+                : "dark"
+          : ring === 1 || ring < 0.5
+            ? "dark"
+            : f.optics === "natural" || chrome?.sites.some((l) => l.site === "eye")
+              ? "top"
+              : "glow",
         18,
         4,
         (u, v) => {
@@ -210,7 +271,52 @@ export function sculptHead(f: Likeness, covered = false) {
         const p = on(s * (10 + ((31 * i) % 44)), -15 - ((i * 17) % 19), 0.58);
         b.bead("extra", p, [i % 3 ? 0.63 : 1.04, 0.58, i % 3 ? 0.67 : 1.1], 6, 0.92);
       }
-    if (f.optics === "cybernetic") {
+    if (implant) {
+      line(
+        "dark",
+        [
+          [49 * s, 11],
+          [58 * s, 8],
+          [61 * s, -5],
+          [51 * s, -17],
+          [32 * s, -18],
+        ],
+        3.5,
+        1.6,
+      );
+      line(
+        "metal",
+        [
+          [49 * s, 11],
+          [58 * s, 8],
+          [61 * s, -5],
+          [51 * s, -17],
+          [32 * s, -18],
+        ],
+        2,
+        4,
+      );
+      line(
+        "glow",
+        [
+          [52 * s, -16],
+          [45 * s, -19],
+          [33 * s, -19],
+        ],
+        1.5,
+        5,
+      );
+      for (let j = 0; j < 3; j++)
+        b.bead("glow", on((51 + 3 * j) * s, 14 - j * 2, 3.2), [1.2, 1.2, 1.2], 7);
+      if (
+        implant.options.includes("targeting_scope") ||
+        implant.options.includes("cybereye_dartgun")
+      ) {
+        b.bead("metal", on(54 * s, 0, 4), [6, 6, 6]);
+        b.bead("dark", on(54 * s, 0, 9), [4, 3, 4]);
+        b.bead("glow", on(54 * s, 0, 11), [2, 2, 2]);
+      }
+    } else if (f.optics === "cybernetic" && !chrome?.sites.some((l) => l.site === "eye")) {
       line(
         "metal",
         [
@@ -327,6 +433,48 @@ export function sculptHead(f: Likeness, covered = false) {
           ];
     line("extra", path, [0.1, 2.1, 1.7, 0.1], f.scar === "brow" ? 6 : 1.4, 0.74);
   }
+  if (chrome?.threading) {
+    for (const s of [-1, 1]) {
+      line(
+        "metal",
+        [
+          [67 * s, -12],
+          [59 * s, -26],
+          [47 * s, -36],
+          [45 * s, -53],
+          [32 * s, -70],
+        ],
+        1.6,
+        2,
+      );
+      line(
+        "dark",
+        [
+          [62 * s, -22],
+          [64 * s, -31],
+          [48 * s, -43],
+        ],
+        1.15,
+        1.8,
+      );
+    }
+  }
+  if (chrome?.tattoo) {
+    for (const j of [0, 1, 2]) {
+      line(
+        "glow",
+        [
+          [-57 + j * 6, -25],
+          [-50 + j * 6, -33],
+          [-40 + j * 6, -34],
+          [-34 + j * 6, -42],
+        ],
+        1.25,
+        2.8,
+      );
+      b.bead("glow", on(-34 + j * 6, -42, 2.8), [1.7, 1.7, 1.7], 7);
+    }
+  }
   if (f.ink === "teardrop")
     b.strand("dark", [on(-44, -13), on(-44, -21), on(-44, -26)], [0.3, 3.5, 0.3]);
   if (f.ink === "circuit") {
@@ -410,6 +558,6 @@ export function sculptHead(f: Likeness, covered = false) {
         [3, 5, 5, 0.8],
         4,
       );
-  hairOn(b, f, covered);
+  hairOn(b, chrome?.techhair && !f.accent ? { ...f, accent: chrome.color } : f, covered);
   return b.finish();
 }

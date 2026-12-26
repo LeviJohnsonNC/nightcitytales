@@ -8,6 +8,7 @@
  * The room, the people, the character's sheet becoming what they fight with, and the page at
  * the end are the shipping code. Only the campaign is made up. */
 import { armorLoadout } from "../play/encounterModel";
+import { sampleImplants } from "../likeness/chrome";
 import { exampleFor, sampleArmor } from "../likeness/examples";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
@@ -99,9 +100,10 @@ function madeUp(p: URLSearchParams) {
       ...(armor.some((r) => r.slot === "body") && { bodyInventoryId: "body" }),
       ...(armor.some((r) => r.slot === "head") && { headInventoryId: "head" }),
     };
+  const implants = sampleImplants(list("chrome", "sandevistan"));
   const equipment =
     model || armor.length
-      ? { rows: inventory, startSp: player.spBody, gunRows: [] as string[] }
+      ? { implants, rows: inventory, startSp: player.spBody, gunRows: [] as string[] }
       : undefined;
   const role = CHARACTERS.find((c) => c === p.get("who")) ?? "solo";
   const saved = openFight({
