@@ -18,9 +18,17 @@ export function obstacles(arena: Arena, gone: ReadonlySet<string>): ShadeBox[] {
       height: gone.has(coverId) ? wreck : height,
     };
   });
-  for (const { style, rect } of arena.environment?.structures ?? []) {
+  for (const { style, rect, height } of arena.environment?.structures ?? []) {
     if (style === "mesh-fence") continue;
-    solids.push({ x: rect.x, y: rect.y, w: rect.width, d: rect.height, height: 3 });
+    // The shortened cutaway on an indoor partition lets the player look
+    // over it. Light still meets the whole wall. Outside use the roofline.
+    solids.push({
+      x: rect.x,
+      y: rect.y,
+      w: rect.width,
+      d: rect.height,
+      height: style === "interior-wall" ? Math.max(3, height) : height,
+    });
   }
   return solids;
 }
