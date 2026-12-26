@@ -3,6 +3,7 @@
  * two-metre section, in metres, facing the way the section faces. */
 import type { Point } from "@/engine";
 import type { PropCondition, PropKind } from "./propPresentation";
+import { canopy } from "./canopy";
 import { mix, shade, veil } from "./placeLook";
 
 type Context = CanvasRenderingContext2D;
@@ -147,11 +148,40 @@ function drum(kit: OutdoorKit, x: number, y: number, z: number, color: string, o
     ctx.fillRect(px - 2, py - 10 - v * 24, 4 + v * 3, 12 + v * 24);
   }
   ctx.restore();
-  for (const rib of [0.03, h * 0.35, h * 0.67, h - 0.03])
-    side(rib - 0.012, rib + 0.018, 1.03, shade(color, 1.1));
+  for (const rib of [0.03, h * 0.35, h * 0.67, h - 0.03]) {
+    side(rib - 0.025, rib, 1.02, shade(color, 0.55));
+    side(rib - 0.012, rib + 0.018, 1.03, mix(color, "#b7af97", 0.48));
+  }
+  // Wrap the band round the cylinder. A creased oil label on each sealed drum.
+  if (!open) {
+    side(h * 0.559, h * 0.627, 1, mix(color, "#e6d4ab", 0.69));
+    const xx = foot.x + w * 0.061,
+      yy = foot.y - (foot.y - head.y) * 0.5 + d;
+    ctx.save();
+    ctx.translate(xx, yy);
+    ctx.rotate(0.085 * Math.sin(13 * x + 5 * y));
+    ctx.fillStyle = "#e1d9bd";
+    ctx.fillRect(-w * 0.435, -9, w * 0.87, 16);
+    ctx.fillStyle = "#1b202b";
+    ctx.fillRect(-w * 0.4, -7.6, w * 0.8, 3);
+    for (let i = 0; i < 4; i++) ctx.fillRect(1, -3 + i * 2.1, i === 3 ? 4 : 8.3, 1.25);
+    ctx.translate(-5, 1);
+    ctx.rotate(0.785);
+    ctx.fillStyle = "#b3472b";
+    ctx.fillRect(-3.6, -3.6, 7.2, 7.2);
+    ctx.fillStyle = "#361e20";
+    ctx.fillRect(-1.8, -1.8, 3.6, 3.6);
+    ctx.restore();
+  }
   oval(head, w * 1.02, d * 1.02, shade(color, 0.62));
   oval({ x: head.x, y: head.y + 1 }, w * 0.9, d * 0.9, open ? "#120d0b" : shade(color, 0.95));
   if (open) return;
+  ctx.beginPath();
+  ctx.ellipse(head.x, head.y, w * 0.96, d * 0.93, 0, 0.28, 2.88);
+  ctx.strokeStyle = "#efdab4b4";
+  ctx.lineWidth = 1.65;
+  ctx.stroke();
+  oval({ x: head.x - w * 0.4, y: head.y - d * 0.2 }, 5.2, 3.36, "#c9c2ae99");
   oval({ x: head.x - w * 0.4, y: head.y - d * 0.2 }, 4, 2.4, shade(color, 0.5));
   oval({ x: head.x + w * 0.5, y: head.y + d * 0.25 }, 2.6, 1.6, shade(color, 0.5));
 }
@@ -360,6 +390,52 @@ function paintVending(kit: OutdoorKit, condition: PropCondition, lit = false) {
       box([m.x, m.x + W], [FRONT, 1.8], [0.05, H], m.color);
       box([m.x + 0.05, m.x + W - 0.05], [FRONT + 0.05, 1.7], [0, 0.05], "#14181b");
     }
+    // Match the lightning bolt on the cooler somebody can take home.
+    const edge = rotation ? m.x : m.x + W;
+    const base = at(edge, FRONT, 0),
+      side = at(edge, 1.8, 0),
+      up = at(edge, FRONT, H);
+    if (!lit || !broken) {
+      ctx.save();
+      ctx.transform(side.x - base.x, side.y - base.y, 0, base.y - up.y, up.x, up.y);
+      if (!lit) {
+        ctx.fillStyle = "#131429be";
+        ctx.fillRect(0.04, 0.048, 0.916, 0.716);
+        const halo = ctx.createLinearGradient(0, 0.213, 0, 0.581);
+        halo.addColorStop(0, "#ffaf49");
+        halo.addColorStop(1, m.tint);
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.ellipse(0.495, 0.389, 0.366, 0.225, 0, 0, 6.284);
+        ctx.fill();
+        for (let i = 0; i < 5; i++) {
+          ctx.fillStyle = "#151b31";
+          ctx.fillRect(0.086, 0.402 + i * 0.043, 0.83, 0.009 + i * 0.002);
+          ctx.fillRect(0.168, 0.811 + i * 0.025, 0.683, 0.015);
+        }
+        ctx.transform(1, 0.02, -0.42, 1, 0.198, 0);
+        ctx.fillRect(0.31, 0.206, 0.39, 0.4);
+        for (const v of [0.189, 0.608]) {
+          ctx.fillStyle = "#d1c8be";
+          ctx.fillRect(0.309, v, 0.392, 0.019);
+        }
+      } else {
+        ctx.fillStyle = veil(m.tint, 0.152);
+        ctx.fillRect(0.104, 0.173, 0.791, 0.478);
+        ctx.transform(1, 0.02, -0.42, 1, 0.198, 0);
+      }
+      ctx.fillStyle = broken ? "#799399" : lit ? "#9bfff4a6" : "#6ee6e1";
+      ctx.beginPath();
+      ctx.moveTo(0.51, 0.254);
+      ctx.lineTo(0.35, 0.421);
+      ctx.lineTo(0.481, 0.414);
+      ctx.lineTo(0.442, 0.561);
+      ctx.lineTo(0.64, 0.389);
+      ctx.lineTo(0.53, 0.394);
+      ctx.lineTo(0.632, 0.254);
+      ctx.fill();
+      ctx.restore();
+    }
     sheet(FRONT, () => {
       const x = m.x;
       if (lit) {
@@ -380,13 +456,16 @@ function paintVending(kit: OutdoorKit, condition: PropCondition, lit = false) {
       fill(x + 0.07, 0.62, 0.6, 1.0, broken ? "#1a2427" : mix(m.tint, "#dfeceb", 0.62));
       for (const [i, z] of [1.32, 1.0, 0.68].entries()) {
         for (let n = 0; n < 6; n++) {
+          if ((n + i * 3 + (x > 0.5 ? 2 : 0)) % 9 === 6) continue;
           const can = x + 0.1 + n * 0.093;
           fill(can, z, 0.068, 0.17, shade(m.rows[i]!, broken ? 0.5 : 1));
           fill(can, z, 0.02, 0.17, "#ffffff59");
           fill(can, z + 0.15, 0.068, 0.02, "#c6cdc9");
+          fill(can, z + 0.061, 0.068, 0.048, i % 2 ? "#1a2942bd" : "#e4d38fbe");
         }
         fill(x + 0.07, z - 0.03, 0.6, 0.03, "#3b474a");
         fill(x + 0.07, z - 0.075, 0.6, 0.02, "#e8efe8b0");
+        for (let j = 0; j < 5; j++) fill(x + 0.128 + j * 0.104, z - 0.057, 0.041, 0.018, "#8cdccb");
       }
       fill(x + 0.72, 0.62, 0.16, 1.0, shade(m.color, 0.62));
       fill(x + 0.75, 1.32, 0.1, 0.2, "#11191b");
@@ -432,6 +511,10 @@ function paintShelter(kit: OutdoorKit, condition: PropCondition, lit = false) {
       ],
       TARP,
     );
+    ctx.save();
+    ctx.clip();
+    canopy(ctx, at(0.18, 1.72, 0.08), at(1.92, 1.7, 0.12), at(0.08, 0.4, 0.03));
+    ctx.restore();
     poly([at(0.8, 0.35, 0.16), at(1.75, 0.6, 0.05), at(1.0, 1.75, 0.22)], shade(TARP, 0.7));
     line([at(0.8, 0.35, 0.16), at(1.0, 1.75, 0.22)], shade(TARP, 1.5), 2);
     box([0.25, 0.65], [0.15, 0.4], [0, 0.14], "#8b7a5c");
@@ -510,6 +593,7 @@ function paintShelter(kit: OutdoorKit, condition: PropCondition, lit = false) {
   g.addColorStop(0.5, TARP);
   g.addColorStop(1, shade(TARP, 1.05));
   poly(roof, g);
+  canopy(ctx, roof[0]!, roof[1]!, roof[3]!);
   for (const t of [0.24, 0.5, 0.77]) {
     line(
       [at(2 * t, back + 0.08, high + 0.03), at(2 * t + 0.05, front - 0.16, low)],

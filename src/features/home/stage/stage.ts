@@ -55,8 +55,10 @@ import {
   type Pet,
 } from "@/engine/homeRoom";
 import type { Look } from "./models";
-import { loadMaterials } from "./surfaces";
+import { closeShot } from "./closeShot";
+import { loadMaterials, materialImage } from "./surfaces";
 import { BOXES, Painter, type Hour, type Live } from "./painter";
+import { FrameBudget } from "@/features/skirmish/stage/frameBudget";
 import { inMirror } from "../../likeness/style";
 import { Person, type Dweller } from "./person";
 import type { PetNoise } from "./pets/animal";
@@ -103,6 +105,8 @@ export type Seen = {
   canRedo: boolean;
   hour: Hour;
   before: boolean;
+  following: boolean;
+  clear: boolean;
   doing: Use | null;
   /** Eyes shut. */
   dark: boolean;
@@ -185,7 +189,7 @@ export class HomeStage {
   /** Where the camera is off to. */
   private readonly wanted = { x: 0, y: 0, zoom: 1 };
   private size = { width: 1, height: 1 };
-  private inset = { top: 0, bottom: 0 };
+  private inset = { top: 0, bottom: 0, left: 0 };
   private hand: Hand = { x: 0, y: 0, over: false };
   private looked = true;
   private over = 0;
@@ -200,6 +204,7 @@ export class HomeStage {
   private dust: { at: V3; speed: V3; t: number; size: number }[] = [];
   private frames = 0;
   private last = 0;
+  private readonly budget = new FrameBudget();
   closed = false;
   private bored = 0;
   private lastUse = 0;
@@ -253,6 +258,8 @@ export class HomeStage {
       canRedo: false,
       hour,
       before: false,
+      following: false,
+      clear: false,
       doing: null,
       dark: false,
       locked: false,
@@ -267,9 +274,15 @@ export class HomeStage {
   }
   private async open() {
     try {
+      // Start the district alongside the materials. A slow image must not
+      // delay the first frame or walking into the room.
+      const view = materialImage(`/images/after-dark/${this.outside}.webp`);
       const materials = await loadMaterials();
       if (this.closed) return;
       this.painter = new Painter(this.canvas, this.home, materials, this.outside);
+      void view.then((image) => {
+        if (image && !this.closed) this.painter?.setView(image);
+      });
       this.painter.setHour(this.seen.hour);
       this.painter.setArms(this.guns.map((g) => g.id));
       this.person = new Person(this.painter.gl, this.still);
@@ -310,6 +323,7 @@ export class HomeStage {
   }
   close() {
     this.closed = true;
+    this.print = null;
     cancelAnimationFrame(this.frames);
     this.person?.dispose();
     this.painter?.dispose();
@@ -435,7 +449,15 @@ export class HomeStage {
   // --- what the player has in their hand ---------------------------------------------------
   mode(mode: Mode) {
     if (mode === this.seen.mode || (mode === "decorate" && this.seen.locked)) return;
-    this.set({ mode, tool: { kind: "hand" }, picked: null, pet: null, guest: null, hint: null });
+    this.set({
+      mode,
+      tool: { kind: "hand" },
+      picked: null,
+      pet: null,
+      guest: null,
+      hint: null,
+      ...(mode === "decorate" && { following: false, clear: false }),
+    });
     this.wish = this.brush = null;
     this.looked = true;
     if (mode === "decorate") this.person?.stop();
@@ -749,8 +771,8 @@ export class HomeStage {
     this.looked = true;
   }
   /** What of the page is under the shelf and the bar. */
-  room(top: number, bottom: number) {
-    this.inset = { top, bottom };
+  room(top: number, bottom: number, left = 0) {
+    this.inset = { top, bottom, left };
   }
   look(by: 1 | -1) {
     this.quarters += by;
@@ -760,18 +782,51 @@ export class HomeStage {
     else this.spin = { from: this.yaw, to, t: 0 };
     this.looked = true;
   }
+  /** The last hand-framed view stays untouched until a drag, zoom or pan.
+   * Turning the room in close view keeps the player as the pivot. */
+  follow() {
+    if (this.seen.mode !== "live" || !this.person) return;
+    this.set({ following: !this.seen.following });
+    this.looked = true;
+  }
+  private takeCamera() {
+    if (!this.seen.following) return;
+    Object.assign(this.wanted, this.was, { zoom: this.camera.zoom / this.fit() });
+    this.set({ following: false });
+  }
+  private companion(): V3 | undefined {
+    const friend = this.guests.talkingWith;
+    if (friend) return [friend.at.x, friend.at.y, friend.head];
+    const doing = this.person?.using;
+    if (!doing) return;
+    if (doing.use === "fuss") {
+      const who = whoIs(doing.item);
+      return who && this.company.top(who);
+    }
+    if (doing.use === "watch") {
+      const screen = this.home.items.find((i) => i.id === doing.screen);
+      if (screen) {
+        const good = goodOf(screen.good);
+        const height = good?.size[2] ?? 1;
+        return [screen.x, screen.y, screen.z + height * (good?.on === "wall" ? 0.5 : 1)];
+      }
+    }
+    return undefined;
+  }
   zoom(by: number, at?: { x: number; y: number }) {
+    this.takeCamera();
     const was = this.wanted.zoom;
-    this.wanted.zoom = Math.max(0.75, Math.min(4.2, was * by));
+    this.wanted.zoom = Math.max(0.75, Math.min(Math.max(4.2, was), was * by));
     if (at) {
       // Towards what is under the hand.
       const k = 1 / (this.fit() * was) - 1 / (this.fit() * this.wanted.zoom);
-      this.wanted.x += (at.x - this.size.width / 2) * k;
+      this.wanted.x += (at.x - (this.size.width + this.inset.left) / 2) * k;
       this.wanted.y -= (at.y - this.middle()) * k;
     }
     this.leash();
   }
   centre() {
+    if (this.seen.following) this.set({ following: false });
     Object.assign(this.wanted, { x: 0, y: 0, zoom: 1 });
   }
   private leash() {
@@ -788,10 +843,11 @@ export class HomeStage {
     const across = (W + D) * Math.SQRT1_2 + 1.1,
       high = (W + D) * Math.SQRT1_2 * 0.577 + HOME_TALL * 0.82 + 0.9;
     const tall = Math.max(120, this.size.height - this.inset.top - this.inset.bottom);
+    const wide = Math.max(160, this.size.width - this.inset.left);
     // On a phone the ends of the room go off the sides, and a thumb brings them back.
     return Math.max(
-      Math.min(this.size.width / across, tall / high),
-      Math.min(this.size.width / (across * 0.62), (tall / high) * 0.8),
+      Math.min(wide / across, tall / high),
+      Math.min(wide / (across * 0.62), (tall / high) * 0.8),
     );
   }
   /** The whole room as it is now, as a picture to keep. */
@@ -817,11 +873,20 @@ export class HomeStage {
     this.resize();
     return picture;
   }
+  // Grab the next complete back buffer before WebGL discards it. No
+  // second stage, permanent readback or change to the Life thumbnail.
+  private print: BlobCallback | null = null;
+  photo(done: BlobCallback) {
+    if (this.closed || !this.seen.ready || this.seen.failed || this.print || this.inMirror)
+      return done(null);
+    this.print = done;
+  }
   private aim(dt: number) {
     const { width: W, depth: D } = planOf(this.home.plan);
     const pan = (460 * dt) / this.camera.zoom;
     const go = (keys: string[], x: number, y: number) => {
       if (keys.some((k) => this.keys.has(k))) {
+        this.takeCamera();
         this.wanted.x += x * pan;
         this.wanted.y += y * pan;
         this.leash();
@@ -832,12 +897,29 @@ export class HomeStage {
     go(["w", "ArrowUp"], 0, 1);
     go(["s", "ArrowDown"], 0, -1);
     const c = flatten(this.view, [W / 2, D / 2, 0.82]);
-    const zoom = this.fit() * this.wanted.zoom;
-    const k = this.still || !this.painter ? 1 : 1 - Math.exp(-dt * 14);
+    const close =
+      this.seen.following && this.person
+        ? closeShot(
+            this.view,
+            {
+              width: Math.max(160, this.size.width - this.inset.left),
+              height: Math.max(120, this.size.height - this.inset.top - this.inset.bottom),
+            },
+            this.person.tall,
+            this.person.facing,
+            this.companion(),
+          )
+        : null;
+    const zoom = close ? close.zoom : this.fit() * this.wanted.zoom;
+    const x = close ? close.x - c.x : this.wanted.x;
+    const y = close ? close.y - c.y : this.wanted.y;
+    const k = this.still || !this.painter ? 1 : 1 - Math.exp(-dt * (close ? 8 : 14));
     this.camera.zoom += (zoom - this.camera.zoom) * k;
     const off = (this.middle() - this.size.height / 2) / this.camera.zoom;
-    this.camera.x = c.x + (this.was.x += (this.wanted.x - this.was.x) * k);
-    this.camera.y = c.y + (this.was.y += (this.wanted.y - this.was.y) * k) + off;
+    const panBy = close && this.spin ? 1 : k;
+    this.camera.x =
+      c.x + (this.was.x += (x - this.was.x) * panBy) - this.inset.left / (2 * this.camera.zoom);
+    this.camera.y = c.y + (this.was.y += (y - this.was.y) * panBy) + off;
   }
   private readonly was = { x: 0, y: 0 };
 
@@ -1062,6 +1144,7 @@ export class HomeStage {
     this.touches.set(e.pointerId, p);
     this.canvas.setPointerCapture(e.pointerId);
     if (this.touches.size === 2) {
+      this.takeCamera();
       const [a, b] = [...this.touches.values()] as [Hand, Hand];
       this.pinch = {
         far: Math.hypot(a.x - b.x, a.y - b.y),
@@ -1123,6 +1206,7 @@ export class HomeStage {
       )
         d.what = "pan";
       if (d.what === "pan") {
+        this.takeCamera();
         this.wanted.x -= dx / this.camera.zoom;
         this.wanted.y += dy / this.camera.zoom;
         this.leash();
@@ -1263,7 +1347,8 @@ export class HomeStage {
     if (k === "Shift") this.looked = true;
     if (!e.repeat) this.keys.add(k);
     if (e.repeat) return;
-    if (k === "q") this.look(-1);
+    if (k === "f" && !e.altKey) this.follow();
+    else if (k === "q") this.look(-1);
     else if (k === "e") this.look(1);
     else if (k === "r" || k === "." || k === ",") this.turnIt(k === "," || e.shiftKey ? -1 : 1);
     else if (k === "b") this.mode(mode === "live" ? "decorate" : "live");
@@ -1272,9 +1357,11 @@ export class HomeStage {
       const id = tool.kind === "move" ? tool.id : picked;
       if (id !== null) this.sellIt(id);
     } else if (k === "Escape") {
-      if (tool.kind !== "hand") this.drop();
+      if (this.seen.clear) this.set({ clear: false });
+      else if (tool.kind !== "hand") this.drop();
       else if (picked !== null || this.seen.pet || this.seen.guest) this.pick(null);
       else if (mode === "decorate") this.mode("live");
+      else if (this.seen.following) this.follow();
       else this.getUp();
     }
   }
@@ -1291,6 +1378,7 @@ export class HomeStage {
     const { painter, person } = this;
     if (!painter || !person) return;
     // A frame can be stamped from before the room was ready, and time never runs backwards here.
+    const lean = this.budget.sample(now - this.last, this.size.width < 768);
     const ms = Math.max(0, Math.min(80, now - this.last));
     this.last = now;
     if (this.inMirror) return;
@@ -1304,12 +1392,12 @@ export class HomeStage {
     }
     painter.setYaw(this.yaw, !!this.spin);
     this.view = viewFrom(this.yaw);
-    this.aim(dt);
     this.words(ms);
     this.alone(dt);
     person.update(ms, this.home);
     this.company.live(dt);
     this.guests.live(dt);
+    this.aim(dt);
     if (this.looked && !this.spin) {
       this.looked = false;
       const { tool } = this.seen;
@@ -1329,6 +1417,7 @@ export class HomeStage {
     }
     painter.setHome(shown, before ? undefined : hidden);
     const over = before || tool.kind !== "hand" || this.over < BOXES ? 0 : this.over;
+    const clean = this.seen.clear || !!this.print;
     painter.frame(
       now,
       this.camera,
@@ -1341,8 +1430,23 @@ export class HomeStage {
         this.inHand(live, now);
         this.inAir(live, dt);
       },
-      { pick: picked ?? 0, over },
+      {
+        pick: clean ? 0 : (picked ?? 0),
+        over: clean ? 0 : over,
+        still: this.still,
+        // A requested photograph gets the full soft shadows even on a slow screen.
+        lean: lean && !this.print,
+      },
     );
+    if (this.print) {
+      const done = this.print;
+      this.print = null;
+      try {
+        this.canvas.toBlob(done, "image/png");
+      } catch {
+        done(null);
+      }
+    }
     this.hang();
   };
   private bare: HomeRoom | null = null;
@@ -1741,29 +1845,42 @@ export class HomeStage {
       const y = Math.max(this.inset.top + 4, this.hand.y - 34);
       this.label.style.transform = `translate(${Math.round(Math.max(8, x))}px,${Math.round(y)}px)`;
     }
-    if (this.bubble && this.person) {
-      const { at } = this.person;
-      const p = onScreen(this.view, this.camera, this.size, [at.x, at.y, 1.98]);
-      const w = this.bubble.offsetWidth;
-      const x = Math.max(8, Math.min(width - w - 8, p.x - w / 2));
-      const y = Math.max(this.inset.top + 4, p.y - this.bubble.offsetHeight - 6);
-      this.bubble.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`;
-      if (this.seen.bubble) said.push({ x, y, w, h: this.bubble.offsetHeight });
-    }
-    for (const g of this.seen.guests) {
-      const el = this.guests.bubbles.get(g.key);
-      const at = g.said && this.guests.top(g.key);
-      if (!el || !at) continue;
-      const p = onScreen(this.view, this.camera, this.size, at);
+    if (
+      this.seen.clear ||
+      !this.person ||
+      (!this.seen.bubble && !this.seen.guests.some((g) => g.said))
+    )
+      return;
+    const { at, head } = this.person.tall;
+    const player = onScreen(this.view, this.camera, this.size, [at.x, at.y, head + 0.22]);
+    const heads = [player];
+    const guest = this.guests.talkingWith;
+    if (guest)
+      heads.push(
+        onScreen(this.view, this.camera, this.size, [guest.at.x, guest.at.y, guest.head + 0.22]),
+      );
+    const put = (el: HTMLElement, p: { x: number; y: number }) => {
       const [w, h] = [el.offsetWidth, el.offsetHeight];
-      const x = Math.max(8, Math.min(width - w - 8, p.x - w / 2));
+      const x = Math.max(8, Math.min(width - w - 8, Math.max(this.inset.left + 8, p.x - w / 2)));
       let y = p.y - h - 6;
-      // Two people talking at once are one above the other.
+      // In close view a foreground speaker's words can land right on
+      // the face behind them. Leave both faces clear wherever possible.
+      if (this.seen.following)
+        for (const q of heads)
+          if (x < q.x + this.camera.zoom * 0.2 && x + w > q.x - this.camera.zoom * 0.2)
+            y = Math.min(y, q.y - h - 6);
       for (const o of said)
         if (x < o.x + o.w && o.x < x + w && y < o.y + o.h && o.y < y + h) y = o.y - h - 10;
       y = Math.max(this.inset.top + 4, y);
       el.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`;
+      el.style.setProperty("--hm-tail", Math.round(Math.max(12, Math.min(w - 12, p.x - x))) + "px");
       said.push({ x, y, w, h });
+    };
+    if (this.bubble && this.seen.bubble) put(this.bubble, player);
+    for (const g of this.seen.guests) {
+      const el = this.guests.bubbles.get(g.key);
+      const spot = g.said && this.guests.top(g.key);
+      if (el && spot) put(el, onScreen(this.view, this.camera, this.size, spot));
     }
   }
 

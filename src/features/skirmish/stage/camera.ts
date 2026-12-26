@@ -8,6 +8,10 @@ export type Size = { width: number; height: number };
 type Projection = ReturnType<typeof battlefieldProjection>;
 type Look = { x: number; y: number; scale: number };
 const HEAD = 1.9;
+// Spend the first part of a long shot on the muzzle. The flash must
+// still be in view on a 60 ms frame. Arrive with the round, without
+// adding a pause to playback.
+const withRound = (t: number) => ease.both(Math.max(0, (t - 0.3) / 0.7));
 
 export class Camera {
   x: number;
@@ -20,7 +24,9 @@ export class Camera {
   margin = { top: 64, bottom: 148, side: 40 };
   /** Nothing of the screen's own is showing, so the whole of the glass is for looking at. */
   wide = false;
-  private get clear() {
+  /** Align the health bars and the camera with the same visible area.
+   * The action card folds away during a cinematic shot. */
+  get clear() {
     return this.wide ? { top: 84, bottom: 84, side: 40 } : this.margin;
   }
   /** Who asked for the picture last. Whatever the player asked for stays until the next beat. */
@@ -53,6 +59,11 @@ export class Camera {
   get seen() {
     return this.scale * (1 + this.punch);
   }
+  /** Small figures keep a minimum height. Their bars and damage text
+   * need the extra clearance even on a very wide shot. */
+  get plateLift() {
+    return Math.max(0, 50 - 2.08 * this.seen);
+  }
   private get perMetre() {
     return this.map.pixelsPerMetre;
   }
@@ -71,6 +82,8 @@ export class Camera {
     return {
       x: (left + right) / 2,
       y: (top + bottom) / 2,
+      spanX: right - left,
+      spanY: bottom - top,
       scale: Math.min(
         wide / ((right - left) / this.perMetre + (tight ? 1.6 : 3)),
         high / ((bottom - top) / this.perMetre + (tight ? 0.7 : 1.6)),
@@ -80,6 +93,23 @@ export class Camera {
   /** How close all of them can be seen from, as a share of the resting distance. */
   fit(points: Point[]): number {
     return this.around(points).scale / this.resting;
+  }
+  private get minimumScale() {
+    return Math.min(27, this.resting * 0.5);
+  }
+  /** A short screen can still fit both figures if we give back the
+   * padding around them. Use only the space between the corner controls
+   * and above the actual card. Keep distant shots on their target. */
+  shareAim(a: Point, b: Point) {
+    const box = this.around([a, b]);
+    if (box.scale > 0.55 * this.resting) return true;
+    if (this.size.height > 680) return false;
+    const unit = this.minimumScale / this.perMetre;
+    const { top, bottom, side } = this.clear;
+    return (
+      box.spanX * unit <= this.size.width - side * 2 &&
+      box.spanY * unit <= this.size.height - bottom - top + 32
+    );
   }
   /** Bring all of these into the picture, no closer than `close` times the resting size.
    * `snap` gets most of the way there at once and settles; `roll` tips it, in degrees;
@@ -94,23 +124,49 @@ export class Camera {
       creep = 0,
       tight = false,
       fitAll = false,
-    }: { fitAll?: boolean; snap?: boolean; roll?: number; creep?: number; tight?: boolean } = {},
+      toward,
+      round = false,
+    }: {
+      fitAll?: boolean;
+      snap?: boolean;
+      roll?: number;
+      creep?: number;
+      tight?: boolean;
+      toward?: Point;
+      round?: boolean;
+    } = {},
   ) {
-    const { x, y, scale } = this.around(points, tight);
-    this.go(
-      {
-        x,
-        y,
-        scale: Math.max(
-          fitAll ? 1 : Math.min(27, this.resting * 0.5),
-          Math.min(this.resting * close, scale),
-        ),
-      },
-      ms,
-      snap ? ease.snap : ease.both,
+    const box = this.around(points, tight);
+    const scale = Math.max(
+      fitAll ? 1 : this.minimumScale,
+      Math.min(this.resting * close, box.scale),
     );
+    const to = { x: box.x, y: box.y, scale };
+    if (toward && !this.calm()) this.lead(to, toward, box.spanX, box.spanY);
+    this.go(to, ms, round ? withRound : snap ? ease.snap : ease.both);
     this.lean = this.calm() ? 0 : (roll * Math.PI) / 180;
     this.creep = this.calm() ? 0 : creep;
+  }
+  /** Leave space for an incoming round or a bend in the path. Spend
+   * only the spare space around the mandatory points after allowing
+   * for the HUD, full silhouettes and a little shake. */
+  private lead(to: Look, toward: Point, spanX: number, spanY: number, run = false) {
+    const p = this.map.project(toward);
+    const unit = this.perMetre;
+    const { top, bottom, side } = this.clear;
+    const shift = (delta: number, pixels: number, span: number, share: number, pad: number) => {
+      const open = (pixels * unit) / to.scale;
+      const limit = Math.max(0, Math.min(open * share, (open - span) / 2 - pad * unit));
+      return Math.max(-limit, Math.min(limit, delta * (run ? 1 : 0.42)));
+    };
+    to.x += shift(p.x - to.x, this.size.width - 2 * side, spanX, 0.15, 0.99);
+    to.y += shift(
+      p.y - (HEAD / 2) * unit - to.y,
+      this.size.height - top - bottom,
+      spanY,
+      0.084,
+      0.72,
+    );
   }
   private go(to: Look, ms: number, way: (t: number) => number) {
     this.goal = {
@@ -125,19 +181,19 @@ export class Camera {
     if (!this.glide) Object.assign(this, this.goal);
   }
   /** Keep up with somebody who is moving. */
-  follow(point: Point, close: number, dt: number, stiff = 190) {
+  follow(point: Point, close: number, dt: number, stiff = 190, toward?: Point) {
+    if (this.held) return;
     const at = this.map.project(point);
     const scale = this.resting * close;
     this.glide = null;
     this.creep = 0;
     const to = {
       x: at.x,
-      y:
-        at.y -
-        0.9 * this.perMetre +
-        ((this.clear.bottom - this.clear.top) / 2 / scale) * this.perMetre,
+      y: at.y - 0.9 * this.perMetre,
       scale,
     };
+    if (toward && !this.calm()) this.lead(to, toward, 0, HEAD * this.perMetre, true);
+    to.y += ((this.clear.bottom - this.clear.top) / 2 / scale) * this.perMetre;
     const by = this.calm() ? 1 : 1 - Math.exp(-dt / stiff);
     this.x += (to.x - this.x) * by;
     this.y += (to.y - this.y) * by;
@@ -229,7 +285,7 @@ export class Camera {
   }
   /** Kept inside the picture, for whatever has to be seen to be pressed. */
   inside(p: Point, by: number): Point {
-    const { top, bottom } = this.margin;
+    const { top, bottom } = this.clear;
     return {
       x: Math.max(by, Math.min(this.size.width - by, p.x)),
       y: Math.max(top + 26, Math.min(this.size.height - bottom, p.y)),

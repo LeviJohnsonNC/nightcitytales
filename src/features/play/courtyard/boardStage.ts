@@ -35,11 +35,16 @@ export type StagePerson = {
   /** How far off the floor the lowest of them is, in metres. */
   up?: number;
   /** Their shadow on the floor, drawn as they are, and how dark it is. */
+  soles?: readonly { x: number; y: number; radius: number; alpha: number }[];
   shade?: { patch: StagePatch; alpha: number };
 };
 export type StageFrame = {
   /** Ease secondary lighting when a fight consistently misses its frame budget. */
   lean?: boolean;
+  /** Presentation clock and gain for rain, light sweeps and haze during action. */
+  airTime?: number;
+  airLevel?: number;
+  burst?: import("./flashBounce").Burst | null;
   people: Record<string, StagePerson>;
   cover: CoverDamage;
   /** The middle of the picture, in the board's own units, how close, and how far tipped. */
@@ -50,6 +55,7 @@ export type StageFrame = {
 };
 /** The light somebody stands in, as shares of red, green and blue: at the feet, at the head. */
 export type StageLight = {
+  source?: { way: readonly [number, number, number]; color: readonly [number, number, number] };
   low: readonly [number, number, number];
   high: readonly [number, number, number];
 };
@@ -60,6 +66,8 @@ export type StageBoard = {
   /** Where the floor's own drawing goes, and what is drawn over everybody. */
   depth: { floor: number; over: number };
   light: (at: Point) => StageLight;
+  /** Height of the shadow cast by cover in a passing flash. */
+  shadowHeight?: (from: Point & { z: number }, at: Point) => number;
   /** Which way shadows fall there, in metres across the floor for each metre up, and how
    * dark. Nothing where no lamp is strong enough to throw one. */
   shadow: (at: Point) => { x: number; y: number; alpha: number } | null;

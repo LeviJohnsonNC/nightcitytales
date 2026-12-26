@@ -2,7 +2,7 @@
  * that the one before it had, and something more, over the same bit of floor. */
 import type { Builder, Skin } from "../build";
 import type { V3 } from "../view";
-import { WEAPON_SHAPES } from "./guns";
+import { benchPiece } from "./guns";
 import { guitarShape } from "./having";
 import {
   black,
@@ -461,6 +461,58 @@ export const TRADES: Record<string, Make> = {
       b.box(x, 0, 0.23, w, 0.4, 0.24, enamel(c), 0.012);
       b.box(x, -0.204, 0.4, w * 0.4, 0.014, 0.02, chrome, 0.004);
     }
+    // Insulated mat, parts trays and a cable coiled round the driver.
+    b.box(-0.106, -0.025, 0.9, 0.874, 0.51, 0.009, plastic("#224248"), 0);
+    for (const y of [-0.26, 0.205]) b.box(-0.106, y, 0.909, 0.83, 0.007, 0.002, matt("#568c8e"), 0);
+    for (let i = 0; i < 13; i++)
+      b.box(
+        -0.495 + i * 0.063,
+        -0.244,
+        0.909,
+        0.004,
+        i % 3 ? 0.018 : 0.03,
+        0.002,
+        matt("#a5d6c8"),
+        0,
+      );
+    b.box(-0.688, -0.046, 0.9, 0.155, 0.46, 0.023, steel("#475961"));
+    for (let i = 0; i < 5; i++) {
+      const y = -0.208 + i * 0.08;
+      b.box(-0.688, y, 0.921, 0.128, 0.063, 0.007, black, 0);
+      for (let j = 0; j < 2; j++)
+        b.drum(-0.716 + j * 0.048, y, 0.927, 0.018, 0.013, i % 2 ? chrome : BRASS, { sides: 7 });
+    }
+    b.box(0.49, 0.123, 0.9, 0.228, 0.22, 0.074, steel("#343848"));
+    b.box(0.49, 0.123, 0.974, 0.189, 0.132, 0.01, black, 0);
+    for (let i = 0; i < 6; i++)
+      b.box(
+        0.423 + i * 0.026,
+        0.107,
+        0.984,
+        0.014,
+        0.026 + some(i) * 0.056,
+        0.003,
+        lit(k, 1.43),
+        0,
+      );
+    b.tube(
+      curve(
+        [
+          [0.53, 0.01, 0.937],
+          [0.568, -0.042, 0.914],
+          [0.493, -0.234, 0.919],
+          [0.389, -0.136, 0.919],
+          [0.459, -0.088, 0.919],
+        ],
+        false,
+        4,
+      ),
+      0.008,
+      rubber,
+      { sides: 5 },
+    );
+    b.box(0.458, -0.052, 0.919, 0.038, 0.141, 0.043, enamel("#cf581e"));
+    rod(b, [0.457, -0.121, 0.932], [0.457, -0.237, 0.932], 0.007, chrome);
     // The vise, the lamp and whatever it was going to be.
     b.box(0.68, -0.22, 0.9, 0.12, 0.2, 0.09, steel("#3a5a6a"), 0.012);
     b.box(0.68, -0.36, 0.91, 0.14, 0.03, 0.12, steel("#3a5a6a"), 0.008);
@@ -469,16 +521,26 @@ export const TRADES: Record<string, Make> = {
     lamp(b, k, -0.34, 0.24, 0.9, 0.52, 0.26);
     for (let i = 0; i < 9; i++)
       b.at(
-        -0.36 + some(i) * 0.5,
-        -0.24 + some(i + 20) * 0.3,
-        0.9,
+        -0.449 + some(i) * 0.624,
+        i % 2 ? -0.222 + some(i + 20) * 0.042 : 0.164 + some(i + 20) * 0.027,
+        0.911,
         () =>
           i % 3
             ? b.box(0, 0, 0, 0.05 + some(i) * 0.05, 0.03, 0.018, i % 2 ? BRASS : black, 0.003)
             : b.drum(0, 0, 0, 0.022, 0.02, chrome, { sides: 8 }),
         { spin: some(i + 3) * 180 },
       );
-    b.at(-0.12, -0.06, 0.93, () => WEAPON_SHAPES["heavy_smg"]!.draw(b), { tip: 90, spin: 12 });
+    const piece = benchPiece(k.arms);
+    if (piece) b.at(-0.12, -0.06, 0.943, () => piece.draw(b), { tip: 90, spin: 12 });
+    else {
+      // No compact weapon to maintain. Leave an open chassis on the mat.
+      b.box(-0.12, -0.032, 0.91, 0.354, 0.196, 0.025, steel("#51656b"));
+      b.box(-0.12, -0.032, 0.934, 0.328, 0.178, 0.019, plastic("#254240"), 0);
+      for (let i = 0; i < 6; i++)
+        b.box(-0.253 + i * 0.029, 0.014, 0.954, 0.017, 0.055, 0.012, BRASS, 0);
+      b.box(-0.047, -0.039, 0.954, 0.113, 0.129, 0.019, black, 0);
+      b.box(-0.047, -0.039, 0.972, 0.082, 0.089, 0.005, chrome, 0);
+    }
     if (k.kind > 0) {
       b.box(0, 0.35, 0.9, 1.75, 0.03, 0.78, steel(mixed(k.color, "#3a5a6a", 0.6), 0.4), 0.006);
       const hang = (x: number, z: number, long: number, skin: Skin, head: () => void) => {

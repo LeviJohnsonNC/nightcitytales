@@ -1,4 +1,5 @@
 import { finishStreetProp } from "./propFinish";
+import { vehicleTrim } from "./vehicleTrim";
 import { paintSurface, uploadSurface } from "./staticTexture";
 /**
  * The street-prop art (`docs/street-props-pack.md`) in the renderer: painted
@@ -136,6 +137,7 @@ export function* applyStreetPropArt(
       if (scene.textures.exists(key)) scene.textures.remove(key);
       const { canvas, context: ctx } = paintSurface(width, image.height);
       ctx.drawImage(image, sx, 0, width, image.height, 0, 0, width, image.height);
+      vehicleTrim(ctx, file.kind, key);
       finishStreetProp(key, ctx);
       const texture = uploadSurface(scene, key, canvas);
       // where the 2 m frame sits in padded art: the board reads this to place it

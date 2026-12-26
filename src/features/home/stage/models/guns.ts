@@ -513,6 +513,14 @@ export const WEAPON_SHAPES: Record<string, Shape> = {
     },
   },
 };
+/** A compact piece that fits between the vise and the lamp. */
+export function benchPiece(arms: readonly string[]) {
+  for (const id of arms) {
+    const shape = WEAPON_SHAPES[id];
+    if (shape && shape.long <= 0.62 && shape.high <= 0.26) return shape;
+  }
+  return undefined;
+}
 /** How many go up. Whatever else they own is in the drawer. */
 export const ON_THE_RACK = 7;
 
@@ -527,6 +535,28 @@ export const RACK: Record<string, Make> = {
     }
     for (let i = 1; i < 7; i++)
       b.box(0, 0.022, -h / 2 + (i * h) / 7, w - 0.08, 0.01, 0.016, mesh, 0.002);
+    for (const s of [-1, 1]) {
+      const x = s * (w * 0.5 - 0.028);
+      for (const z of [-0.33, 0.28]) {
+        b.box(x, -0.021, h * z, 0.047, 0.019, 0.127, black, 0);
+        b.box(x, -0.032, h * z + 0.03, 0.026, 0.005, 0.061, lit(k, 1.6), 0);
+      }
+      b.box(x, -0.016, -h * 0.5, 0.094, 0.051, 0.063, steel("#84919a"), 0.004);
+      b.box(x, -0.016, h * 0.5 - 0.066, 0.094, 0.051, 0.063, steel("#84919a"), 0.004);
+    }
+    const unit = w * 0.5 - 0.185;
+    b.box(unit, -0.017, -h * 0.5 - 0.017, 0.248, 0.092, 0.092, black, 0.008);
+    for (let i = 0; i < 7; i++)
+      b.box(
+        unit - 0.084 + i * 0.026,
+        -0.066,
+        -h * 0.5 + 0.01,
+        0.016,
+        0.006,
+        0.027,
+        i < Math.min(ON_THE_RACK, k.arms.length) ? lit(k, 2.1) : steel("#55545c"),
+        0,
+      );
     b.box(0, -0.03, h / 2 - 0.02, w * 0.9, 0.05, 0.02, black, 0.004);
     b.box(0, -0.034, h / 2 - 0.024, w * 0.86, 0.028, 0.006, lit(k, 3.4), 0.001);
     // Long ones across the middle one above another, short ones two to a row under them.

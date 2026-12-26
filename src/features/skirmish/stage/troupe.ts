@@ -1,3 +1,4 @@
+import { contactAt } from "../../play/people/lightReach";
 import { builtIn, movingPart, setStroke } from "./implantPlayback";
 import type { Mechanism, Device } from "../../likeness/chrome";
 import { clothing } from "@/features/likeness/dress";
@@ -634,6 +635,13 @@ export class Troupe {
         patch: null,
         alpha: actor.alpha,
         lying: actor.down && body.mode !== "yield",
+        ...(!actor.down &&
+          !actor.thing &&
+          !(body instanceof Flying) && {
+            soles: (["footL", "footR"] as const)
+              .filter((b) => !body.gone.has(b))
+              .map((b) => contactAt(body.spot(b, [0, 0.04, 0]))),
+          }),
         up: body.rag ? Math.max(0, body.rag.lowest) : 0,
       };
       const parts = this.dressed(actor);

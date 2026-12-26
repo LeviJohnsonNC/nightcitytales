@@ -18,6 +18,7 @@ import { roomPlanForArena } from "@/engine/roomPlans";
 import atlas from "@/data/atlas/night-city.json";
 import ours from "@/data/atlas/places.houserule.json";
 import { battlefieldProjection } from "../battlefieldProjection";
+import { propTexture } from "../courtyard/propPresentation";
 import { boundedTextures } from "./boundedTextures";
 import { createInteriorPropTextures } from "../courtyard/interiorPropArt";
 import { isInteriorProp } from "../courtyard/interiorPropArt";
@@ -381,15 +382,17 @@ describe("a look changes how a room is painted and nothing about the room", () =
           undefined,
           look,
         );
-        const lit =
-          givesLight(art) || indoorGlows(art)
-            ? 3
-            : // A counter that is lit goes out when it is wrecked.
-              (!club && isFitted(art) && fittedGlows(art, look)) ||
-                (look.glow && (art === "bar" || art === "backbar"))
-              ? 2
-              : 0;
-        expect(made.length, `${key} ${art}`).toBe(3 + lit);
+        const lit = givesLight(art) || indoorGlows(art);
+        const powered =
+          (!club && isFitted(art) && fittedGlows(art, look)) ||
+          (look.glow && (art === "bar" || art === "backbar")) ||
+          (look.stage && (art === "speaker" || art === "dj" || art === "server"));
+        // Check every layer by name. Powered fixtures lose their light when wrecked.
+        const expected = (["intact", "damaged", "wrecked"] as const).flatMap((condition) => {
+          const base = propTexture(art, condition) + (rotation === 90 ? "-90" : "");
+          return lit || (powered && condition !== "wrecked") ? [base, base + ":glow"] : [base];
+        });
+        expect(made, `${key} ${art}`).toEqual(expected);
       }
     });
 });

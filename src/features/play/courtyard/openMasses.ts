@@ -4,6 +4,7 @@
  * Each is one of the map's own solid shapes (`openGround.ts`), painted flat like the back of
  * a building (`backWalls.ts`), so a piece the board cuts down is still the same container.
  * Which face is which door is worked out from the shape and the seed, every time the same. */
+import { cargoDoors, stencil, waybill } from "./cargoDetails";
 import { freightFace } from "./freightFace";
 import { CONTAINER_HEIGHT, type Point, type SceneStructure } from "@/engine";
 import type { BackFace } from "./backWalls";
@@ -136,16 +137,10 @@ function paintUnit(ctx: Context, face: BackFace, u: Unit, seed: number) {
     H = CONTAINER_HEIGHT;
   rect(ctx, u.s0, u.z, w, H, c);
   if (u.end) {
-    rect(ctx, u.s0 + 0.14, u.z + 0.16, w - 0.28, H - 0.3, shade(c, 0.86));
-    rect(ctx, u.s0 + w / 2 - 0.02, u.z + 0.16, 0.04, H - 0.3, "#0a0f11");
-    for (const t of [0.24, 0.4, 0.6, 0.76]) {
-      const x = u.s0 + w * t;
-      rect(ctx, x + 0.03, u.z + 0.16, 0.03, H - 0.3, "#00000070");
-      rect(ctx, x - 0.02, u.z + 0.16, 0.045, H - 0.3, "#a9b2af");
-      rect(ctx, x - 0.02, u.z + 1.0, 0.26, 0.06, "#cdd4d0");
-    }
-    for (const x of [u.s0 + 0.15, u.s1 - 0.23])
-      for (const z of [0.5, 1.2, 1.9]) rect(ctx, x, u.z + z, 0.08, 0.14, shade(c, 0.42));
+    ctx.save();
+    ctx.translate(u.s0, u.z);
+    cargoDoors(ctx, w, H, c, ["#93402e", "#ad7a32", "#b5aa8c"].includes(c));
+    ctx.restore();
   } else {
     for (let x = u.s0 + 0.14; x < u.s1 - 0.2; x += 0.24) {
       rect(ctx, x, u.z + 0.16, 0.07, H - 0.3, veil(shade(c, 1.34), 0.8));
@@ -297,16 +292,13 @@ export function paintBoxes(
       if (!u.end) {
         const c = steel(face.structure, u);
         ctx.save();
+        const orange = ["#93402e", "#ad7a32", "#b5aa8c"].includes(c);
         ctx.globalAlpha = 0.88;
-        freightFace(
-          ctx,
-          freight,
-          ["#93402e", "#ad7a32", "#b5aa8c"].includes(c),
-          u.s0,
-          u.z,
-          u.s1 - u.s0,
-          CONTAINER_HEIGHT,
-        );
+        freightFace(ctx, freight, orange, u.s0, u.z, u.s1 - u.s0, CONTAINER_HEIGHT);
+        const wide = u.s1 - u.s0;
+        if (wide > 3.4 && roll(seed, u.i, u.j, u.k, 83) > 0.64)
+          stencil(ctx, u.s0 + wide * 0.273, u.z + 0.73, 1.39, orange);
+        if (wide > 1.2) waybill(ctx, u.s1 - 0.773, u.z + 0.417, 0.519, orange);
         ctx.restore();
       }
     return;

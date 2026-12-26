@@ -3,6 +3,7 @@
  * and what lands stays there for the rest of the fight. */
 import type Phaser from "phaser";
 import type { Arena, Point } from "@/engine";
+import { standingWater } from "@/features/play/courtyard/afterRain";
 import type { StageBoard } from "@/features/play/courtyard/boardStage";
 import type { battlefieldProjection } from "@/features/play/battlefieldProjection";
 import type { Surface } from "./impact";
@@ -72,6 +73,12 @@ type Lamp = Spot & {
   age: number;
   life: number;
 };
+// A trigger can land partway through a long frame on a slow GPU.
+// Integrate the pulse over the exposed interval, keeping its original
+// end time (including fast-forward).
+function powerAt(l: Lamp, exposure: number) {
+  return l.power * (1 - Math.max(0, l.age - exposure * 0.5) / l.life) ** 1.4;
+}
 type Pool = { image: Phaser.GameObjects.Image; age: number; ms: number; wide: number };
 type Scrap = { a: Point; b: Point; width: number; color: number };
 type Flying = Spot & {
@@ -179,6 +186,8 @@ export class Effects {
   private readonly bright: Phaser.GameObjects.Graphics;
   /** Lies on the floor: whatever is put in it is in metres and turns as the floor does. */
   private readonly lying: Phaser.GameObjects.Container;
+  private readonly wet: ReturnType<typeof standingWater>;
+  private readonly prints: { image: Phaser.GameObjects.Image; born: number; alpha: number }[] = [];
   private readonly lamps: Phaser.GameObjects.Image[] = [];
   private readonly clouds: Phaser.GameObjects.Image[] = [];
   private bits: Bit[] = [];
@@ -189,6 +198,7 @@ export class Effects {
   lean = false;
   private reflections: Phaser.GameObjects.Image[] = [];
   private lights: Lamp[] = [];
+  private exposure = 0;
   private pools: Pool[] = [];
   private brass: Scrap[] = [];
   private flying: Flying[] = [];
@@ -211,6 +221,7 @@ export class Effects {
   ) {
     const { scene, depth } = board;
     paintStains(scene);
+    this.wet = standingWater(arena);
     const [o, x] = [map.project({ x: 0, y: 0 }), map.project({ x: 1, y: 0 })];
     this.lying = scene.add
       .container(o.x, o.y)
@@ -286,7 +297,7 @@ export class Effects {
     this.lights.push({ ...at, color, power, life, age: 0 });
   }
   /** What is lighting somebody standing there for an instant, from where it is to them. */
-  lightOn(at: Point): { color: Lamp["color"]; power: number; at: [number, number, number] } | null {
+  lightOn(at: Point) {
     let best: { color: Lamp["color"]; power: number; at: [number, number, number] } | null = null;
     let most = 0.03;
     for (const { big, lit, flare } of this.flames.values()) {
@@ -305,14 +316,32 @@ export class Effects {
       };
     }
     for (const l of this.lights) {
-      const power = l.power * (1 - l.age / l.life) ** 1.4 * (this.calm() ? 0.5 : 1);
+      const power = powerAt(l, this.exposure) * (this.calm() ? 0.5 : 1);
       const far = Math.hypot(l.x - at.x, l.y - at.y);
       const felt = power / (0.4 + far * far);
       if (felt <= most) continue;
       most = felt;
       best = { color: l.color, power, at: [l.x - at.x, l.y - at.y, l.z] };
     }
-    return best;
+    if (!best) return null;
+    const [x, y, z] = best.at;
+    return { ...best, cut: this.board.shadowHeight?.({ x: x + at.x, y: y + at.y, z }, at) ?? -1 };
+  }
+
+  /** The widest flash here can also pick out nearby cover. Do not
+   * repeat it across a whole room when reduced motion is requested. */
+  burst() {
+    if (!this.lights.length || this.calm()) return null;
+    let best: Lamp | null = null,
+      power = 0.1;
+    for (const l of this.lights) {
+      const p = powerAt(l, this.exposure);
+      if (p > power) {
+        power = p;
+        best = l;
+      }
+    }
+    return best ? { ...best, power } : null;
   }
 
   glow(at: Spot, r: number, color: number, life: number, alpha = 1, floor = false) {
@@ -560,6 +589,43 @@ export class Effects {
   hoop(at: Spot, way: Point, far: number, color: number, life: number, wide = 0.05) {
     this.rings.push({ at, far, color, life, wide, age: 0, up: { way, z: at.z } });
   }
+  /** The water that takes the light also takes a print. Reuse a small
+   * number of the floor sheet's images and let rain wash them out. */
+  stepOn(at: Point, angle: number) {
+    const wet = this.wet?.(at.x, at.y) ?? 0;
+    if (wet < 0.26) return;
+    const alpha = 0.29 + 0.57 * wet;
+    const count = this.lean ? 12 : 28;
+    // A very long fight can also have cleared an old image via the
+    // general stain cap. Never put a destroyed sprite back into use.
+    while (this.prints.length > count) {
+      const oldest = this.prints.shift()!.image;
+      if (oldest.scene) oldest.destroy();
+    }
+    const old = this.prints.length === count ? this.prints.shift() : undefined;
+    const image = old?.image.scene
+      ? old.image
+          .setVisible(true)
+          .setPosition((at.x + at.y) / SQRT2, (at.x - at.y) / SQRT2)
+          .setTint(this.shaded(at))
+      : this.stain("tread", at, 0.46, { way: { x: 1, y: 0 } });
+    image.setRotation(Math.PI / 4 - angle).setAlpha(alpha);
+    this.prints.push({ image, born: this.lived, alpha });
+    if (wet > 0.54 && !this.calm() && !this.lean) this.ring(at, 0.269, 0x6493ad, 320, 0.018);
+  }
+
+  /** Scuffs start at the slide and stop against the cover actually reached. */
+  slide(a: Point, b: Point) {
+    const way = { x: b.x - a.x, y: b.y - a.y };
+    const long = Math.hypot(way.x, way.y);
+    if (long < 0.18) return;
+    this.stain("slide", { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, 0.66, {
+      way,
+      long: long / 0.66,
+      alpha: 0.78,
+    });
+  }
+
   /** Rubber on the floor. */
   skid(a: Point, b: Point, width = 0.24) {
     this.skids.push({ a, b, width, color: 0x0c0a0e });
@@ -1105,6 +1171,12 @@ export class Effects {
   step(ms: number) {
     if (ms <= 0) return;
     this.lived += ms;
+    for (const track of this.prints) {
+      if (!track.image.scene || !track.image.visible) continue;
+      const fade = Math.min(1, Math.max(0, (this.lived - track.born - 5200) / 2100));
+      if (fade >= 1) track.image.setVisible(false);
+      else if (fade > 0) track.image.setAlpha(track.alpha * (1 - fade));
+    }
     // Only as long as it is asked for again, every frame.
     this.wires = this.wires.filter((w) => w.fresh);
     for (const w of this.wires) w.fresh = false;
@@ -1215,6 +1287,7 @@ export class Effects {
     this.lines = older(this.lines);
     this.stars = older(this.stars);
     this.glows = older(this.glows);
+    this.exposure = ms;
     this.lights = older(this.lights);
     this.blade = this.blade.filter((b) => (b.age += ms) < SWEPT);
     this.arcs = older(this.arcs);
@@ -1424,7 +1497,9 @@ export class Effects {
   }
   /** What comes out of the end of a barrel: a tongue forward and spikes off it. */
   private star(s: Star, m: number) {
-    const t = s.age / s.life;
+    // Match the lamp's exposure. Sampling the very end of the first
+    // slow frame left two milliseconds of a 62 ms flash on screen.
+    const t = Math.max(0, s.age - (this.calm() ? 0 : this.exposure * 0.5)) / s.life;
     const grow = (0.65 + 0.35 * Math.min(1, t * 4)) * (1 - t * 0.55);
     const end = s.at();
     const o = this.at(end);

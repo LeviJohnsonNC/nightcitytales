@@ -14,6 +14,8 @@
  */
 import type { Point, Rect, SceneEnvironment, SceneStructure } from "@/engine";
 import { lightOf, type PlaceLook } from "./placeLook";
+import { reaches, shadowHeight, type ShadeBox } from "../people/lightReach";
+import { LAMP_SHADOW } from "./lampShadow";
 import { outdoorNight } from "./outdoorLight";
 
 export type Rgb = readonly [number, number, number];
@@ -293,15 +295,21 @@ export const lightColor = css;
 /** Short cast behind a standing figure. Blend directions across overlapping
  * pools, so walking past a lamp never flips a full-length shadow. The offset
  * is capped inside a square. Wall spill is diffuse and casts no silhouette. */
-export function figureShadow(lights: readonly GroundLight[], p: Point) {
+export function figureShadow(
+  lights: readonly GroundLight[],
+  p: Point,
+  solids?: readonly ShadeBox[],
+) {
   let x = 0,
     y = 0,
     weight = 0;
   for (const light of lights) {
     if (light.kind !== "pool") continue;
-    const amount = lightAmount(light, p);
+    let amount = lightAmount(light, p);
     if (!amount) continue;
-    const height = light.sourceZ ?? 4;
+    const height = light.sourceZ ?? (solids ? LAMP_SHADOW.poolZ : 4);
+    if (solids?.length)
+      amount *= reaches(shadowHeight(solids, { ...light.centre, z: height }, p), 0.85);
     const k = amount / height;
     x += (p.x - light.centre.x) * k;
     y += (p.y - light.centre.y) * k;

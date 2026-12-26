@@ -19,6 +19,7 @@ export const PATTERNS = {
   screen: 10,
   floor: 11,
   fur: 12,
+  window: 13,
 } as const;
 export type Pattern = keyof typeof PATTERNS;
 export type Skin = {
@@ -176,7 +177,9 @@ export class Builder {
     const half: V3 = [w / 2, d / 2, h / 2];
     const mid: V3 = [x, y, z + h / 2];
     r = Math.min(r, half[0] * 0.98, half[1] * 0.98, half[2] * 0.98);
-    const fine = r > 0.05 ? 3 : r > 0.02 ? 2 : 1;
+    // A square-edged label, rail or louvre needs one quad per side.
+    // Collapsing the bevel to zero would leave eight dead quads per face.
+    const fine = r === 0 ? 0 : r > 0.05 ? 3 : r > 0.02 ? 2 : 1;
     const n = fine * 2 + 2;
     for (let axis = 0; axis < 3; axis++)
       for (const sign of [-1, 1]) {
@@ -186,9 +189,11 @@ export class Builder {
           for (let j = 0; j < n; j++) {
             // Round the edge to meet the next side half way.
             const turn = (k: number) =>
-              k <= fine
-                ? { side: -1, lean: -Math.tan((Math.PI / 4) * (1 - k / fine)) }
-                : { side: 1, lean: Math.tan((Math.PI / 4) * ((k - fine - 1) / fine)) };
+              !fine
+                ? { side: k ? 1 : -1, lean: 0 }
+                : k <= fine
+                  ? { side: -1, lean: -Math.tan((Math.PI / 4) * (1 - k / fine)) }
+                  : { side: 1, lean: Math.tan((Math.PI / 4) * ((k - fine - 1) / fine)) };
             const [u, v] = [turn(i), turn(j)];
             const way = [0, 0, 0];
             way[axis] = sign;

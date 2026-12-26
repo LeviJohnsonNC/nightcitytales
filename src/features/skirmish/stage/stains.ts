@@ -7,7 +7,15 @@ export const STAINS = "skirmish-stains";
 export const CLOUDS = "skirmish-clouds";
 export const GLOW = "skirmish-glow";
 /** How many of each there are to choose from. */
-export const STAIN = { splat: 8, streak: 6, drop: 4, pool: 3, soot: 2 } as const;
+export const STAIN = {
+  splat: 8,
+  streak: 6,
+  drop: 4,
+  pool: 3,
+  soot: 2,
+  tread: 1,
+  slide: 1,
+} as const;
 export const CLOUD = { smoke: 4, fire: 4 } as const;
 /** Something burning, moving: how many different ones, how many pictures round to the first one
  * again, and how many pixels to a side each of them is. */
@@ -195,6 +203,40 @@ function soot(pen: Pen, roll: Dice) {
   }
 }
 
+/** Two spare cells on the existing floor sheet. +x points along
+ * the path. The heel, split sole and light on the rim stay distinct. */
+function tread(pen: Pen) {
+  for (let j = 0; j < 10; j++) {
+    if (j === 3) continue;
+    const x = j * 13 - 61;
+    const wide = [20, 25, 25, 0, 20, 26, 28, 28, 24, 17][j]!;
+    for (const s of [-1, 1]) {
+      pen.beginPath();
+      pen.moveTo(x - 1, 2 * s);
+      pen.lineTo(x + 7, 2 * s);
+      pen.lineTo(x + 12, wide * s);
+      pen.lineTo(x + 1, wide * s);
+      pen.closePath();
+      pen.fillStyle = "#0b1625de";
+      pen.fill();
+      pen.fillStyle = "#b8d7e5cb";
+      pen.fillRect(x + 1, wide * s, 9, 2 * s);
+    }
+  }
+}
+function slide(pen: Pen) {
+  for (let i = 0; i < 18; i++) {
+    const x = 7 * Math.sin(i * 13);
+    const y = (i % 2 ? 1 : -1) * (6 + 2 * i);
+    const ink = pen.createLinearGradient(-66 + x, 0, 65, 0);
+    ink.addColorStop(0, "#12132500");
+    ink.addColorStop(0.375, "#11111ac9");
+    ink.addColorStop(0.876, i % 4 === 0 ? "#dbcdc3b0" : "#14131db9");
+    ink.addColorStop(1, "#19182300");
+    pen.fillStyle = ink;
+    pen.fillRect(-70 + x, y, 136, 2.5 + (i % 3));
+  }
+}
 /** Lumps inside lumps: how thick smoke is at a spot. */
 function noise(roll: Dice) {
   const grid = Float32Array.from({ length: 1024 }, roll);
@@ -339,6 +381,8 @@ export function paintStains(scene: Phaser.Scene) {
       else if (name === "streak") streak(pen, roll);
       else if (name === "pool") pool(pen, roll);
       else if (name === "soot") soot(pen, roll);
+      else if (name === "tread") tread(pen);
+      else if (name === "slide") slide(pen);
       else drop(pen, 0, 0, 40 + roll() * 16, 0, 1.15 + roll() * 0.3);
       pen.restore();
       made.add(`${name}${i}`, 0, x, y, CELL, CELL);

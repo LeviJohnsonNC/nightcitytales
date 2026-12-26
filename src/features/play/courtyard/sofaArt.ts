@@ -192,6 +192,28 @@ export function paintSofa(
     };
     const [f, l] = [inset(front), inset(lid)];
     line(mid(f[3]!, l[0]!), mid(f[2]!, l[1]!), veil(mix(tone(2), "#fff6ea", 0.4), 0.6), 1.3);
+    if (p.colors === seat && d > 0.9 && w > arm) {
+      // Channels pulled through the seat. Leave a wide soft border, then
+      // the narrow turned edge catching the strip light on the near corner.
+      const pad = (u: number, v: number) => point(x + w * u, y + d * v, top);
+      for (let i = 1; i < 6; i++) {
+        const v = 0.108 + i * 0.13;
+        line(pad(0.123, v), pad(0.877, v), veil(dark, 0.55), 2.2);
+        line(pad(0.14, v + 0.023), pad(0.86, v + 0.023), "#fff1d82e", 1.2);
+      }
+      for (const u of [0.087, 0.913]) line(pad(u, 0.09), pad(u, 0.91), "#18112065", 1.4);
+    } else if (p.colors === seat && d <= 0.31 && w > 1.1) {
+      // Stitched seam and metal buckles on the exposed back.
+      if (reverse) {
+        const back = (u: number, z: number) => point(x + w * u, y, z);
+        for (const u of [0.16, 0.84]) {
+          line(back(u, 22), back(u, 55), "#141526a3", 7);
+          line(back(u, 42), back(u, 46), "#d0b49c", 6);
+          line(back(u, 42.8), back(u, 45.2), "#3c303e", 4);
+        }
+        line(back(0.05, 37), back(0.95, 37), "#0a0d1747", 1.7);
+      }
+    }
     if (!p.tufted || reverse) return;
     const at = (t: number, z: number) => point(x + w * t, y, bottom + (top - bottom) * z);
     line(at(0.1, 0.5), at(0.9, 0.5), veil(dark, 0.4), 1.2);

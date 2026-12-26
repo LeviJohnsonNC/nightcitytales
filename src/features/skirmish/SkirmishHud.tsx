@@ -268,6 +268,14 @@ export function SkirmishHud({ game, face }: { game: Controller; face?: ReactNode
             {busy ? " " : state.actions === 1 ? "1 action left" : `${state.actions} actions`}
           </span>
         </p>
+        <button
+          type="button"
+          className="sk-back"
+          aria-label="Back to actions"
+          onClick={() => aimAt(null)}
+        >
+          ‹ Back
+        </button>
         <div className="sk-row">
           {near && !busy
             ? button(

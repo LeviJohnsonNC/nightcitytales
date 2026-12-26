@@ -17,9 +17,13 @@ import type { MaterialSet } from "@/features/play/courtyard/surfaceMaterials";
 import type { Mesh } from "./build";
 import * as G from "./gl";
 import { Program, type Drawn, type Texture } from "./gl";
+import { daylightAt, roomShades, windowCenters } from "./windowLight";
+import { shadowHeight, reaches } from "../../play/people/lightReach";
+import { crossingAt, traffic } from "./passing";
 import { glowOf, lampsIn, skyOf, type Lamp } from "./lamps";
-import { boxesOf, litterOf } from "./litter";
+import { boxesOf, litterOf, parcels } from "./litter";
 import { lookKey, modelOf, type Look, type Model } from "./models";
+import { ON_THE_RACK } from "./models/guns";
 import { Pictures } from "./pictures";
 import * as S from "./shaders";
 import { innerShadesOf, panesOf, shadesOf, shellOf } from "./shell";
@@ -80,6 +84,8 @@ export type Hour = "night" | "day";
 /** Somewhere to put things over the picture, for as long as a frame. */
 export type Live = {
   hour: Hour;
+  /** Spend fewer samples on a moving shadow under sustained frame pressure. */
+  lean: boolean;
   gl: WebGL2RenderingContext;
   view: View;
   /** World metres to the page. */
@@ -120,7 +126,7 @@ export type Live = {
     ink: readonly [number, number, number, number],
     light?: boolean,
   ) => void;
-  lampsNear: (at: V3) => { lamps: Lamp[]; low: V3; high: V3 };
+  lampsNear: (at: V3) => { lamps: Lamp[]; low: V3; high: V3; sun: number; crossing: number };
 };
 export type How = {
   tint?: readonly [number, number, number, number];
@@ -128,6 +134,7 @@ export type How = {
   at?: V3;
   edge?: number;
 };
+const showsArms = (id: string) => goodOf(id)!.shows === "guns" || id === "r_tech";
 export type Flat = "ink" | "screen" | "shade";
 
 const halton = (i: number, base: number) => {
@@ -184,12 +191,20 @@ export class Painter {
   private readonly empty: WebGLVertexArrayObject;
   private readonly card: { vao: WebGLVertexArrayObject; buffer: WebGLBuffer };
   private readonly pictures = new Pictures();
-  private pictured = -1;
+  private pictured = 0;
   private readonly sheet: WebGLTexture;
+  private skyline?: WebGLTexture;
+  setView(image: HTMLImageElement) {
+    if (this.closed || this.gl.isContextLost() || image.naturalWidth !== image.naturalHeight)
+      return;
+    this.skyline = G.painted(this.gl, image, this.skyline);
+    this.dirty = true;
+  }
   private readonly surfaces: Surfaces;
   private readonly paint = new Map<"floor" | Side, WebGLTexture>();
   private readonly samples = new Map<string, WebGLTexture>();
   private readonly models = new Map<string, Model>();
+  private stack: { key: string; mesh: Mesh } | null = null;
   private readonly drawn = new Map<string, Drawn>();
   private readonly shells = new Map<string, { paint: "floor" | Side | null; drawn: Drawn }[]>();
   private readonly walls: Drawn;
@@ -210,10 +225,12 @@ export class Painter {
   private things: Together | null = null;
   private whose: number[] = [];
   private lamps: Lamp[] = [];
+  private solids: ReturnType<typeof roomShades> = [];
   private lampCasters = "";
   private home: HomeRoom;
   private hidden: ReadonlySet<number> = new Set();
   private hour: Hour = "night";
+  private sweep = -100;
   private front: Shot | null = null;
   private then: Shot | null = null;
   private mixing = 1;
@@ -275,7 +292,11 @@ export class Painter {
     gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12);
     gl.bindVertexArray(null);
     this.card = { vao, buffer };
+    // A sampler needs a complete texture, even in a room with no prints.
+    // Wait for the first actual picture before uploading the 2048px sheet.
     this.sheet = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, this.sheet);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
     this.surfaces = new Surfaces(home, materials);
     this.walls = G.upload(gl, shadesOf(home));
     const inside = innerShadesOf(home);
@@ -305,7 +326,13 @@ export class Painter {
     kind?: number,
   ) => this.pictures.of(name, color, w, h, words, kind);
   private model(what: Look): Model & { key: string } {
-    const look = goodOf(what.good)!.shows ? { arms: this.arms, ...what } : what;
+    // A weapon on display stays there, even if the camera cuts away
+    // that wall. Only a spare compact piece can go in the vise.
+    let look = what;
+    if (showsArms(what.good)) {
+      const hung = what.good === "r_tech" && this.home.items.some((it) => it.good === "gun_rack");
+      look = { arms: hung ? this.arms.slice(ON_THE_RACK) : this.arms, ...what };
+    }
     const key = lookKey(look);
     let made = this.models.get(key);
     if (!made) this.models.set(key, (made = modelOf(look, this.picture)));
@@ -316,7 +343,7 @@ export class Painter {
   setArms(arms: readonly string[]) {
     if (arms.join() === this.arms.join()) return;
     this.arms = arms;
-    if (this.home.items.some((it) => goodOf(it.good)!.shows)) this.furnish();
+    if (this.home.items.some((it) => showsArms(it.good))) this.furnish();
   }
   private keep(key: string, make: () => Mesh): Drawn {
     let made = this.drawn.get(key);
@@ -395,12 +422,14 @@ export class Painter {
     }
     if (home.boxes.length) {
       const { door } = planOf(home.plan);
-      const key = `boxes/${Math.min(6, home.boxes.length)}`;
-      let made = this.models.get(key);
-      if (!made) this.models.set(key, (made = { mesh: boxesOf(home.boxes.length), screens: [] }));
+      const contents = parcels(home.boxes);
+      // Keep only the stack on the step. Different histories can produce
+      // many arrangements with the same number of boxes.
+      const key = contents.join("/");
+      if (this.stack?.key !== key) this.stack = { key, mesh: boxesOf(contents) };
       this.whose.push(BOXES);
       things.push({
-        mesh: made.mesh,
+        mesh: this.stack.mesh,
         x: door.at + door.wide / 2,
         y: -0.72,
         z: 0.004,
@@ -412,6 +441,7 @@ export class Painter {
     if (this.things) dropTogether(gl, this.things);
     this.things = together(gl, things);
     this.lamps = lampsIn(home, this.hidden);
+    this.solids = roomShades(home, this.hidden);
     const casters =
       home.items
         .filter((it) => !this.hidden.has(it.id))
@@ -430,10 +460,7 @@ export class Painter {
         this.cubes.delete(id);
         this.cubed.delete(id);
       }
-    if (this.pictured !== this.pictures.version) {
-      G.painted(gl, this.pictures.canvas, this.sheet);
-      this.pictured = this.pictures.version;
-    }
+    this.updateSheet();
     this.dirty = true;
   }
 
@@ -506,20 +533,22 @@ export class Painter {
       gl.deleteTexture(t.tex);
     for (const f of [shot.layers, shot.sums, shot.finish, shot.ids]) gl.deleteFramebuffer(f);
   }
+  private updateSheet() {
+    if (this.pictured === this.pictures.version) return;
+    G.painted(this.gl, this.pictures.canvas, this.sheet);
+    this.pictured = this.pictures.version;
+  }
   private shell(view: View) {
     const seen = wallsSeen(view);
     const day = this.hour === "day";
     const key = `${[...seen].sort().join()}/${day}`;
     let made = this.shells.get(key);
     if (!made) {
-      const city = this.picture(`${this.outside}-${this.hour}`, "#000000", 640, 340);
-      made = shellOf(this.home, seen, city, day).map((p) => ({
+      made = shellOf(this.home, seen, day).map((p) => ({
         paint: p.paint,
         drawn: G.upload(this.gl, p.mesh),
       }));
       this.shells.set(key, made);
-      G.painted(this.gl, this.pictures.canvas, this.sheet);
-      this.pictured = this.pictures.version;
     }
     return made;
   }
@@ -542,7 +571,17 @@ export class Painter {
     const near = this.near(shot.view);
     const { still } = this;
     const same = placed(0, 0, 0);
+    // The glass carries coordinates in the view itself. Only paint the
+    // old skyline if the district is missing, and keep the same geometry
+    // if it arrives after the first frame.
+    const city = this.skyline
+      ? null
+      : this.picture(`${this.outside}-${this.hour}`, "#000000", 640, 340);
+    if (city) this.updateSheet();
     still.use({
+      uDistrict: 2,
+      uGlazing: city ? [city.u, city.v, city.w, city.h] : [0, 0, 1, 1],
+      uPanel: this.skyline ? (this.hour === "day" ? 1 : 0) : -1,
       uView: matrixFor(shot.view, mid, shot.w, shot.h, near, DEEP),
       uModel: same,
       uTo: shot.view.to,
@@ -551,6 +590,7 @@ export class Painter {
       uRound: job.round,
     });
     const shell = this.shell(shot.view);
+    G.bind(gl, 2, this.skyline ?? this.sheet);
     G.bind(gl, 0, this.sheet);
     G.bind(gl, 1, this.paint.get("floor")!);
     if (this.things) drawTogether(gl, this.things);
@@ -609,6 +649,8 @@ export class Painter {
     this.base.use({
       ...set,
       uShine: 3,
+      uDay: this.hour === "day" ? 1 : 0,
+      uWindows: windowCenters(this.home),
       uWas: 4,
       uHas: known ? 1 : 0,
       uLow: [0, 1, 2].map((i) => sky.low[i as 0] + glow[i as 0] * 0.8),
@@ -678,6 +720,18 @@ export class Painter {
     G.bind(gl, 3, this.sheet);
   }
   /** One piece of the sky, or the window. */
+  private openings(isWindow: boolean) {
+    const { windows, depth } = planOf(this.home.plan);
+    const holes = windows.filter((w) => w.side === "back").slice(0, PANES);
+    return {
+      uPanes: isWindow ? holes.length : 0,
+      uPaneAt: depth,
+      uPane: Array.from({ length: PANES }, (_, i) => holes[i]).flatMap((h) =>
+        h ? [h.at, h.at + h.wide, h.from ?? 1, h.to ?? 2] : [0, 0, 0, 0],
+      ),
+      uBars: Array.from({ length: PANES }, (_, i) => panesOf(holes[i]?.wide ?? 1)),
+    };
+  }
   private skyStep(job: Job, nth: number, many: number) {
     const { gl } = this;
     const first = job.round === 0;
@@ -721,8 +775,6 @@ export class Painter {
     const set = this.spots(job);
     G.bind(gl, 3, slot.map.tex);
     const share = 1 / many;
-    const { windows, depth } = planOf(this.home.plan);
-    const holes = windows.filter((w) => w.side === "back").slice(0, PANES);
     this.sky.use({
       ...set,
       uMap: 3,
@@ -730,12 +782,8 @@ export class Painter {
       uWay0: slot.way,
       uLight: isWindow ? window.color : sky.map((v) => v * share * 1.6),
       uWide: isWindow ? 0 : (first ? 9 : 2) / SKY,
-      uPanes: isWindow ? holes.length : 0,
-      uPaneAt: depth,
-      uPane: Array.from({ length: PANES }, (_, i) => holes[i]).flatMap((h) =>
-        h ? [h.at, h.at + h.wide, h.from ?? 1, h.to ?? 2] : [0, 0, 0, 0],
-      ),
-      uBars: Array.from({ length: PANES }, (_, i) => panesOf(holes[i]?.wide ?? 1)),
+      uDay: this.hour === "day" ? 1 : 0,
+      ...this.openings(isWindow),
     });
     this.wholePage();
     G.bind(gl, 3, this.sheet);
@@ -900,7 +948,7 @@ export class Painter {
     now: number,
     camera: Camera,
     live: (l: Live) => void,
-    { pick = 0, over = 0, ring = [1, 0.75, 0.35] as V3 } = {},
+    { pick = 0, over = 0, still = false, lean = false, ring = [1, 0.75, 0.35] as V3 } = {},
   ) {
     const { gl } = this;
     if (this.closed || gl.isContextLost()) return;
@@ -927,8 +975,14 @@ export class Painter {
     G.bind(gl, 1, (this.then ?? shot).done.tex);
     G.bind(gl, 2, shot.depth.tex);
     G.bind(gl, 3, shot.id.tex);
+    G.bind(gl, 4, this.skyline ?? this.sheet);
     const time = (now / 1000) % 3600;
     const day = this.hour === "day";
+    const window = this.skies[SKIES]!;
+    G.bind(gl, 5, window.map.tex);
+    const { width } = planOf(this.home.plan);
+    const trip = traffic(time, width, still);
+    this.sweep = trip.x >= -2 && trip.x <= width + 2 ? trip.x : -100;
     const tagOf = (id: number) => (id ? Math.max(0, shot.whose.indexOf(id)) : 0);
     this.page.use({
       uNow: 0,
@@ -936,7 +990,20 @@ export class Painter {
       uDepth: 2,
       uIds: 3,
       uMix: this.then ? this.mixing : 1,
-      uTime: time,
+      uTime: still ? 0 : time,
+      uDistrict: 4,
+      uMap: 5,
+      uBack: inverseFor(shot.view, shot.mid, shot.w, shot.h, this.near(shot.view), DEEP),
+      uFrom: window.matrix,
+      uWay0: window.way,
+      uFlight: trip.flight,
+      uSweep: this.sweep,
+      ...this.openings(window.fresh),
+      uExterior: this.skyline ? 1 : 0,
+      uGlide: [
+        Math.tanh((camera.x - shot.mid.x) / w) * 0.036 + Math.sin(this.yaw) * 0.023,
+        Math.tanh((camera.y - shot.mid.y) / h) * 0.036,
+      ],
       uDay: day ? 1 : 0,
       uPart: part,
       uPage: [pw, ph],
@@ -950,7 +1017,7 @@ export class Painter {
     this.wholePage();
     gl.depthFunc(gl.LEQUAL);
     const matrix = matrixFor(shot.view, camera, w, h, this.near(shot.view), DEEP);
-    live(this.over(matrix, shot, part, time));
+    live(this.over(matrix, shot, part, still ? 0 : time, lean));
     gl.bindVertexArray(null);
   }
   private light(at: V3) {
@@ -966,14 +1033,30 @@ export class Painter {
       }))
       .sort((a, b) => b.k - a.k)
       .slice(0, S.LAMPS_LIVE)
-      .map(({ l }) => l);
+      .map(({ l }) => {
+        const [x, y, z] = l.at;
+        const by = reaches(shadowHeight(this.solids, { x, y, z }, { x: at[0], y: at[1] }), at[2]);
+        return by === 1 ? l : { ...l, color: l.color.map((v) => v * by) as unknown as V3 };
+      });
     const sum = (a: V3, k: number): V3 =>
       [0, 1, 2].map(
         (i) => a[i as 0] + glow[i as 0] + sky.sky[i as 0] * k * (0.6 + day * 0.2),
       ) as unknown as V3;
-    return { lamps: near, low: sum(sky.low, 0.22), high: sum(sky.high, 0.95) };
+    return {
+      sun: daylightAt(this.home, this.solids, at, !!day),
+      crossing: crossingAt(this.home, at, this.sweep, !!day),
+      lamps: near,
+      low: sum(sky.low, 0.22),
+      high: sum(sky.high, 0.95),
+    };
   }
-  private over(matrix: Float32Array, shot: Shot, part: number[], time: number): Live {
+  private over(
+    matrix: Float32Array,
+    shot: Shot,
+    part: number[],
+    time: number,
+    lean: boolean,
+  ): Live {
     const { gl } = this;
     const lampSet = (at: V3) => {
       const { lamps, low, high } = this.light(at);
@@ -1038,6 +1121,9 @@ export class Painter {
         uInk: ink,
         uTime: time,
         uNow: 2,
+        // The page has already bound its district to unit four.
+        uDistrict: 4,
+        uChannel: -1,
         uColor: 3,
         uPaint: 1,
         uPart: part,
@@ -1057,10 +1143,7 @@ export class Painter {
     }
     const model: Live["model"] = (look, put, how) => {
       const { mesh, key } = this.model(look);
-      if (this.pictured !== this.pictures.version) {
-        G.painted(gl, this.pictures.canvas, this.sheet);
-        this.pictured = this.pictures.version;
-      }
+      this.updateSheet();
       show(
         this.keep(key, () => mesh),
         put,
@@ -1069,6 +1152,7 @@ export class Painter {
     };
     return {
       gl,
+      lean,
       view: shot.view,
       matrix,
       model,
@@ -1127,6 +1211,16 @@ export class Painter {
     for (const s of screens)
       flat(s.corners.map(to) as unknown as readonly [V3, V3, V3, V3], 2, [1, 1, 1, s.bright], {
         uSeed: (look.id * 0.37) % 1,
+        uChannel:
+          look.good === "tv" || look.good === "wallscreen"
+            ? this.skyline
+              ? this.hour === "day"
+                ? 1
+                : 0
+              : -1
+            : look.good === "arcade"
+              ? -1
+              : -2,
       });
   }
 
@@ -1160,10 +1254,7 @@ export class Painter {
   portrait(look: Look, size: number): HTMLCanvasElement {
     const { gl } = this;
     const { mesh, key } = this.model({ ...look, dog: true });
-    if (this.pictured !== this.pictures.version) {
-      G.painted(gl, this.pictures.canvas, this.sheet);
-      this.pictured = this.pictures.version;
-    }
+    this.updateSheet();
     const good = goodOf(look.good)!;
     const view = viewFrom(good.on === "wall" ? -0.5 : 0.1);
     let [l, r, b, t] = [1e9, -1e9, 1e9, -1e9];

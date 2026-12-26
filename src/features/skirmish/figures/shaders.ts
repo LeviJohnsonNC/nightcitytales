@@ -182,7 +182,8 @@ uniform vec3 uRimWay[2];
 uniform vec3 uRim[2];
 /** A light that is on for an instant. */
 uniform vec4 uFlash;
-uniform vec3 uFlashAt;
+uniform vec3 uFlashAt, uIncident, uIncidentWay;
+uniform float uFlashCut;
 /** One flat color, for an afterimage, and how much of it. */
 uniform vec4 uFlat;
 uniform float uFade;
@@ -328,16 +329,22 @@ void main() {
   }
   if(uFit.x>0.0 && !raw && !lamp && wet<0.5)
     shade=reflectCity(shade,own,N,clamp(face,0.0,1.0),open,room,shine);
+  // A practical light skims the side facing the fixture. Lower limbs
+  // take the local fill so that a crate can shade a pair of boots.
+  float exposed=max(0.0,dot(N,uIncidentWay));
+  float coat=0.36*shine.x*pow(max(0.0,dot(reflect(-uTo,N),uIncidentWay)),10.0);
+  shade+=uIncident*(open*clamp(room,0.0,1.0))*(exposed*exposed*(own*0.21+0.24*edge)+coat);
   if (uFlash.a > 0.0) {
+    vec3 flashColor=uFlash.rgb*uFlash.a*mix(0.16,1.0,smoothstep(uFlashCut-0.18,uFlashCut+0.18,vPlace.z));
     vec3 d = uFlashAt - vPlace;
     float r = max(0.001,length(d));
     // Hard edges catch the passing flash. A jacket takes a broader wash.
     if (!raw && wet < 0.5 && (ceramic || vMade == ${MADE.metal} || vMade == ${MADE.leather} || vMade == ${MADE.dark})) {
       float glint = max(0.0,dot(N,normalize(d/r + uTo)));
       float polish = vMade == ${MADE.metal} ? pow(glint,32.0) : (ceramic ? 0.82 : 0.42) * pow(glint,6.0);
-      shade += uFlash.rgb * uFlash.a * polish * open / (0.75 + r*r);
+      shade += flashColor * polish * open / (0.75 + r*r);
     }
-    shade += uFlash.rgb * uFlash.a * (own * 0.8 + 0.2) * (0.25 + 0.75 * max(0.0, dot(N, d / r)))
+    shade += flashColor * (own * 0.8 + 0.2) * (0.25 + 0.75 * max(0.0, dot(N, d / r)))
       / (0.35 + r * r * 1.4);
   }
   if (lamp) shade = own * (1.02 + 0.2 * face) + 0.1 * face;

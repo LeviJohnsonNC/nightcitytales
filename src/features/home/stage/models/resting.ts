@@ -1,4 +1,5 @@
 /** What people sleep and sit on. */
+import { coverlet } from "./bedding";
 import {
   black,
   chrome,
@@ -22,13 +23,22 @@ export const RESTING: Record<string, Make> = {
     b.cushion(0, 0, 0, 0.96, 1.94, 0.2, cloth(k.color), 9);
     for (const y of [-0.62, -0.2, 0.22, 0.64])
       b.box(0, y, 0.192, 0.9, 0.012, 0.008, cloth(shaded(k.color, 0.7)));
-    b.cushion(0.03, 0.72, 0.17, 0.56, 0.36, 0.13, cloth("#b3aa94"), 3);
-    b.at(-0.06, -0.42, 0.19, () => b.cushion(0, 0, 0, 0.92, 0.78, 0.07, cloth("#4c5548"), 5), {
-      spin: 7,
-    });
-    b.at(-0.2, -0.14, 0.24, () => b.cushion(0, 0, 0, 0.55, 0.22, 0.06, cloth("#5b6456"), 3), {
-      spin: 22,
-    });
+    b.at(
+      0.037,
+      0.718,
+      0.178,
+      () => {
+        b.cushion(0, 0, 0, 0.61, 0.37, 0.148, cloth("#d6ccba"), 3.5);
+        b.box(-0.206, 0, 0.135, 0.035, 0.25, 0.003, cloth("#ac9f90"));
+      },
+      { spin: -8 },
+    );
+    for (const s of [-1, 1]) {
+      for (const z of [0.048, 0.152])
+        b.box(s * 0.477, 0, z, 0.012, 1.72, 0.012, cloth(shaded(k.color, 0.6)), 0.005);
+      b.box(s * 0.479, -0.55, 0.073, 0.01, 0.135, 0.06, cloth("#df6336"));
+    }
+    coverlet(b, 1.01, -0.92, 0.35, 0.2, "#414e50", true);
   },
   cot(b, k) {
     const pipe = steel("#8d959d");
@@ -53,15 +63,13 @@ export const RESTING: Record<string, Make> = {
         );
     b.cushion(0, 0, 0.32, 0.74, 1.94, 0.06, cloth(k.color), 9);
     b.cushion(0, 0.76, 0.36, 0.5, 0.3, 0.11, cloth("#cfc9b8"), 3);
-    b.cushion(0, -0.2, 0.36, 0.72, 1.26, 0.06, cloth(shaded(k.color, 1.25)), 7);
-    b.box(0, 0.4, 0.4, 0.7, 0.14, 0.03, cloth("#d8d2c0"), 0.012);
+    coverlet(b, 0.8, -0.96, 0.45, 0.38, shaded(k.color, 1.15));
   },
   futon(b, k) {
     for (let i = 0; i < 9; i++) b.box(0, -0.88 + i * 0.22, 0.06, 1.46, 0.11, 0.03, wood("#a67c4e"));
     for (const x of [-0.6, 0, 0.6]) b.box(x, 0, 0, 0.07, 1.86, 0.06, wood("#8a6238", "woodY"));
     b.cushion(0, 0, 0.09, 1.42, 1.92, 0.2, cloth("#e0d8c6"), 8);
-    b.cushion(0, -0.24, 0.25, 1.46, 1.42, 0.13, cloth(k.color), 6);
-    b.box(0, 0.44, 0.335, 1.4, 0.2, 0.05, cloth(shaded(k.color, 0.66)), 0.02);
+    coverlet(b, 1.48, -0.96, 0.46, 0.29, k.color);
     for (const s of [-1, 1])
       b.cushion(
         s * 0.34,
@@ -82,9 +90,13 @@ export const RESTING: Record<string, Make> = {
     b.box(0, 0, 0.12, 1.7, 2.1, 0.14, w, 0.02);
     b.box(0, 0, 0, 1.4, 1.8, 0.12, black);
     b.cushion(0, 0.02, 0.24, 1.62, 2.02, 0.26, cloth("#e9e4d8"), 9);
-    b.cushion(0, -0.3, 0.44, 1.72, 1.5, 0.15, cloth(k.color), 6);
-    b.cushion(0, -0.66, 0.53, 1.74, 0.5, 0.07, cloth(mixed(k.color, "#17181c", 0.5)), 5);
-    b.box(0, 0.42, 0.545, 1.64, 0.22, 0.05, cloth("#f2eee4"), 0.02);
+    coverlet(b, 1.76, -1.035, 0.482, 0.5, k.color);
+    // Folded wool runner over the foot, tucked into the frame.
+    b.cushion(0, -0.665, 0.521, 1.77, 0.383, 0.105, cloth(mixed(k.color, "#17181c", 0.62)), 6);
+    for (const x of [-0.63, -0.59, 0.59, 0.63])
+      b.box(x, -0.665, 0.622, 0.014, 0.322, 0.004, cloth("#dbad6f"));
+    b.box(0, 0.999, 0.89, 1.66, 0.015, 0.013, steel("#dab079"));
+    for (const x of [-0.75, 0.75]) b.box(x, 1.02, 0.425, 0.024, 0.028, 0.49, steel("#a68459"));
     for (const s of [-1, 1]) {
       b.at(s * 0.4, 0.8, 0.5, () => b.cushion(0, 0, 0, 0.66, 0.4, 0.17, cloth("#f2eee4"), 3), {
         tip: 24,
@@ -166,6 +178,17 @@ export const RESTING: Record<string, Make> = {
     }
     b.box(0, 0, 0.355, 0.5, 0.5, 0.025, wood("#94703f"), 0.008);
     b.box(0.11, -0.02, 0.381, 0.012, 0.46, 0.002, matt("#4a3319"));
+    for (const s of [-1, 1]) {
+      for (const t of [-1, 1]) {
+        b.box(s * 0.209, t * 0.21, 0.377, 0.05, 0.05, 0.005, steel("#686563"));
+        b.drum(s * 0.209, t * 0.21, 0.382, 0.007, 0.003, chrome, { sides: 6 });
+      }
+      b.box(0.038, s * 0.239, 0.18, 0.147, 0.004, 0.066, matt("#eee3c4"));
+      b.box(-0.016, s * 0.242, 0.18, 0.034, 0.004, 0.066, enamel("#ed5b21"));
+      b.box(0.054, s * 0.242, 0.213, 0.07, 0.004, 0.016, black);
+      b.box(s * 0.239, -0.01, 0.182, 0.003, 0.215, 0.062, plastic(shaded(k.color, 0.45)));
+      b.box(s * 0.242, -0.052, 0.197, 0.003, 0.076, 0.027, matt("#e0bc71"));
+    }
   },
   folding(b, k) {
     const pipe = steel(k.color);

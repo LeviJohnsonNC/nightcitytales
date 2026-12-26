@@ -68,19 +68,19 @@ export function skyOf(day: boolean) {
         low: [0.1, 0.095, 0.085] as V3,
         high: [0.13, 0.14, 0.16] as V3,
         sky: [0.62, 0.68, 0.8] as V3,
-        window: { way: unit([-0.42, 0.62, 0.5]), color: [5.2, 4.3, 3.2] as V3 },
+        window: { way: unit([-0.42, 0.62, 0.5]), color: [6.8, 4.9, 3.45] as V3 },
       }
     : {
-        low: [0.018, 0.018, 0.03] as V3,
-        high: [0.028, 0.03, 0.05] as V3,
-        sky: [0.085, 0.095, 0.16] as V3,
-        window: { way: unit([0.46, 0.6, 0.42]), color: [0.95, 0.22, 0.62] as V3 },
+        low: [0.014, 0.025, 0.055] as V3,
+        high: [0.022, 0.052, 0.098] as V3,
+        sky: [0.055, 0.12, 0.235] as V3,
+        window: { way: unit([0.31, 0.65, 0.38]), color: [2.1, 0.32, 1.35] as V3 },
       };
 }
 /** What all the lamps between them put back into the air of the room, once off the walls. */
 export function glowOf(lamps: readonly Lamp[], home: HomeRoom): V3 {
   const { width, depth } = planOf(home.plan);
-  const k = 0.052 / Math.sqrt((width * depth) / 45);
+  const k = 0.039 / Math.sqrt((width * depth) / 45);
   return [0, 1, 2].map((i) =>
     Math.min(
       0.5,
