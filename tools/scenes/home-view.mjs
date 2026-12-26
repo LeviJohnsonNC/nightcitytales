@@ -1,18 +1,15 @@
 /** Sample the same unsaved room in a dev build at two viewport sizes.
- * node tools/scenes/home-view.mjs http://localhost:5199
+ * node tools/scenes/home-view.mjs http://localhost:5199 [--metal] [--retina]
  * Keep the GPU free. These are submission intervals, not hardware frame
- * times. Both sizes use the same computer and a pixel ratio of one.
+ * times. Both sizes use the same computer. Use --retina for a pixel ratio of two.
  */
-import { chromium } from "playwright";
+import { density, launchBrowser, positional, verifyRenderer } from "./timing-browser.mjs";
 
-const base = process.argv[2] ?? "http://localhost:5199";
+const [base = "http://localhost:5199"] = positional;
 const room = new URL("/test-home?who=solo&model=ember&chrome=cybereye,cyberarm,techhair", base);
-const browser = await chromium.launch({
-  args: ["--enable-unsafe-swiftshader"],
-  ...(process.env.CHROMIUM && { executablePath: process.env.CHROMIUM }),
-});
+const browser = await launchBrowser();
 async function sample(width, height) {
-  const page = await browser.newPage({ viewport: { width, height } });
+  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: density });
   page.setDefaultTimeout(180_000);
   page.on("pageerror", (error) => {
     console.error(error);
@@ -59,7 +56,8 @@ async function sample(width, height) {
       p90Ms: +intervals[26].toFixed(1),
     };
   });
-  console.log({ width, height, firstFrameMs: firstFrame, ...stats });
+  verifyRenderer(stats.renderer);
+  console.log({ width, height, density, firstFrameMs: firstFrame, ...stats });
   await page.close();
 }
 try {

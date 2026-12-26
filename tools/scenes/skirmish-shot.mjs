@@ -1,22 +1,19 @@
 /** Time one repeatable rifle shot in the unsaved test fight.
- * node tools/scenes/skirmish-shot.mjs http://localhost:5199 [screenshot-directory]
+ * node tools/scenes/skirmish-shot.mjs http://localhost:5199 [screenshot-directory] [--metal] [--retina]
  * Run without other tests competing for the GPU. Phone width uses the same
- * computer and pixel ratio as desktop. These numbers aren't phone results.
+ * computer and pixel ratio as desktop. Use --retina to double the pixel ratio.
  */
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { chromium } from "playwright";
+import { density, launchBrowser, positional, verifyRenderer } from "./timing-browser.mjs";
 
-const [, , base = "http://localhost:5199", out] = process.argv;
+const [base = "http://localhost:5199", out] = positional;
 const url = new URL("/test-fight?seed=5&fight=club&who=solo", base);
 if (out) mkdirSync(out, { recursive: true });
-const browser = await chromium.launch({
-  args: ["--enable-unsafe-swiftshader"],
-  ...(process.env.CHROMIUM && { executablePath: process.env.CHROMIUM }),
-});
+const browser = await launchBrowser();
 
 async function shot(width, height) {
-  const page = await browser.newPage({ viewport: { width, height } });
+  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: density });
   page.setDefaultTimeout(90000);
   page.on("pageerror", (error) => {
     console.error(error);
@@ -141,7 +138,8 @@ async function shot(width, height) {
       returnTriangles: last.triangles,
     };
   });
-  console.log({ width, height, ...result });
+  verifyRenderer(result.renderer);
+  console.log({ width, height, density, ...result });
   await page.close();
 }
 
