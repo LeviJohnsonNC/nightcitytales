@@ -39,9 +39,13 @@ for (const [name, query, title] of [
     await expect(order.locator("img[data-face]")).toHaveCount(name === "in a bar" ? 4 : 3);
     await expect(order).toContainText("others here");
     for (const what of ["They shoot", "They swing", "They run", "You shoot"]) {
-      await page.getByRole("button", { name: what }).click();
       const skip = page.getByRole("button", { name: "Skip playback" });
-      await expect(skip).toBeVisible();
+      // A short move can finish while Playwright is still tracing the click.
+      // Start watching for playback before triggering it.
+      await Promise.all([
+        expect(skip).toBeVisible(),
+        page.getByRole("button", { name: what }).click(),
+      ]);
       await expect(skip).toBeHidden({ timeout: 20000 });
     }
     expect(errors).toEqual([]);

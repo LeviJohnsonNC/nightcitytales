@@ -31,6 +31,7 @@ export type WeaponKind =
   | "bow";
 export type Build = "m" | "w";
 export type Appearance = {
+  kit?: import("../../likeness/equipment").Equipment;
   likeness?: import("@/engine/likeness").Likeness;
   build: Build;
   wear: OutfitId;
@@ -257,7 +258,8 @@ export function playerAppearance(
       curls: "afro",
       afro: "afro",
     };
-    full.head = face.optics === "mirrorshades" ? "shades" : similar[face.hair];
+    if (full.head !== "riot" && full.head !== "beanie")
+      full.head = face.optics === "mirrorshades" ? "shades" : similar[face.hair];
   }
   const made = dress(`player ${name}`, full, name, fight, taken);
   if (face)

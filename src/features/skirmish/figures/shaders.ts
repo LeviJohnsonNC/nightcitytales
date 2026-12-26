@@ -32,7 +32,7 @@ out float vOff;
 flat out int vMade;
 void main() {
   vec4 p = vec4(aPlace * uPlace, 1.0);
-  if(uFit.x==1.0){
+  if(uFit.x==1.0 || uFit.x==3.0){
     // Sculpt the body and its wardrobe together in bind space. Taper to
     // zero at the neck, wrists and boots so held objects still register.
     float torso=smoothstep(0.14,0.65,p.z)*(1.0-smoothstep(1.44,1.56,p.z));
@@ -136,7 +136,19 @@ void main() {
   bool ceramic = uPlated && vMade == ${MADE.top};
   if (ceramic) shine.xy = vec2(0.84, 9.0);
   if(uFit.x>0.0){
-    if(vMade==1){
+    if(uFit.x==3.0){
+      // Scrapes follow the worn panel through the motion, never the screen.
+      float wear=clamp(vCut.z>1.54?uFit.w:uFit.z,0.0,1.0);
+      float brushed=grain(vCut*4.0);
+      float nick=abs(sin(162.0*vCut.x+94.0*vCut.z+brushed*2.0));
+      float exposed=step(nick,wear*0.35)*smoothstep(0.65-wear*0.78,0.72,brushed);
+      if(vMade==3||vMade==5||vMade==8||vMade==6){
+        shine.xy=vec2(0.55,19.0);
+        own*=1.0-0.36*wear+0.09*brushed;
+        own=mix(own,vec3(0.75,0.72,0.68),exposed);
+      }
+      if(vMade==10 && wear>=1.0)own=vec3(0.54,0.06,0.01);
+    }else if(vMade==1){
       // Warm diffuse skin, with a restrained sheen under neon.
       shine.xy=vec2(0.18,24.0);
       if(uFit.x==1.0 && uFit.z>0.0 && abs(vCut.x)>0.233 && vCut.z<1.44){

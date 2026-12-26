@@ -1,11 +1,11 @@
-# Player likeness · 26 December 2026 03:20 UTC
+# Player equipment · 26 December 2026 04:09 UTC
 
-- LeviJohnsonNC/nightcitytales · codex/character-likeness from main 0fde0bb9, after [#569](https://github.com/LeviJohnsonNC/nightcitytales/pull/569). [#570](https://github.com/LeviJohnsonNC/nightcitytales/pull/570) merged the phone review.
-- Milestones 1 and 2 together. A saved appearance and live inspection, with the same face, hair, skin and build at home and in combat. The equipment overhaul comes later.
-- Implementation 57097a07 in src/engine/likeness.ts, personLook, features/likeness, chargen, roster, play, skirmish, home and lib/backend/characters. [Review guide and screenshots](character-likeness.md). [Task PR](https://github.com/LeviJohnsonNC/nightcitytales/pulls?q=head%3Acodex%2Fcharacter-likeness).
-- 57097a07 passed 7,724 tests in 510 files, typecheck, build and lint (16 existing warnings). 14 desktop and phone browser checks passed including e2e/likeness.spec.ts. Local Chromium compared 14 cuts from two angles, three characters at home and at Air. Account and database calls simulated.
-- Review a hosted save and resume, check a physical phone, then decide on merge. The portrait is a reference. Fixed poses approximate hair. Matching equipped gear and armor is milestone 3, on hold pending review.
-- Resume with “Read docs/AI_HANDOFF.md. Continue the player likeness work from its latest verified revision.”
+- LeviJohnsonNC/nightcitytales · codex/player-equipment from main fe639cb9. [Player likeness #571](https://github.com/LeviJohnsonNC/nightcitytales/pull/571) tested well and merged. Includes the apartment updates in #572.
+- Milestone 3. Dress the same player from actual inventory in the apartment and combat. Preserve appearance, existing rules and saves.
+- Pushed for review in [#573](https://github.com/LeviJohnsonNC/nightcitytales/pull/573). f4ff9dd4 bakes clothes and sheaths. f4dbd19e dresses the player in features/likeness, skirmish, life/AtHome, home and play/encounterModel and fixes HUD playback. [Screenshots and review paths](player-equipment.md).
+- 7,832 tests in 512 files passed. Typecheck, build and lint passed with 16 existing lint warnings. Inspected eight armor types, mixed gear and wear. All 22 selected desktop and phone Chromium cases passed across runs. One initial alley check missed a short run. After starting the assertion with the click in e2e/life-fight.spec.ts all four fixed-board cases passed. No game timing change.
+- Awaiting player review and merge. Try a hosted save, resume, repair and physical phone. Local dev lacks the hosted battle music asset. Weapons share class models and fixed poses use the nearest drawings. Installed cyberware remains separate.
+- Resume with “Read docs/AI_HANDOFF.md and continue the player equipment milestone from its latest verified revision.”
 
 # Trophies, Role pieces and a gun rack · 26 December 2026
 

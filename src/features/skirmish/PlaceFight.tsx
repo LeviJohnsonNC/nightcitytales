@@ -7,7 +7,8 @@
  *
  * The room, the people, the character's sheet becoming what they fight with, and the page at
  * the end are the shipping code. Only the campaign is made up. */
-import { exampleFor } from "../likeness/examples";
+import { armorLoadout } from "../play/encounterModel";
+import { exampleFor, sampleArmor } from "../likeness/examples";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { composeLifeFight, getPlace, resolveItemKind, seededRng, slotFor } from "@/engine";
@@ -66,7 +67,9 @@ function madeUp(p: URLSearchParams) {
   const list = (key: string, or: string) => (p.get(key) ?? or).split(",").filter(Boolean);
   const number = (key: string, or: number) => Number(p.get(key) ?? or);
   const rounds = number("rounds", 40);
+  const armor = sampleArmor(p);
   const inventory = [
+    ...armor,
     ...list("guns", "assault_rifle,heavy_pistol").map((item_id, i) => ({
       id: `gun_${i}`,
       item_id,
@@ -83,10 +86,23 @@ function madeUp(p: URLSearchParams) {
         item_id,
         slot: kind ? slotFor(kind, item_id!) : "gear",
         quantity: Number(n),
+        equipped: kind === "gear",
         notes: "Grenade",
       };
     }),
   ] as unknown as CampaignInventoryItem[];
+  const worn = armorLoadout(armor);
+  if (armor.some((r) => r.slot === "body")) player.spBody = worn.body;
+  if (armor.some((r) => r.slot === "head")) player.spHead = worn.head;
+  if (armor.length)
+    live.data[player.id]!.armor = {
+      ...(armor.some((r) => r.slot === "body") && { bodyInventoryId: "body" }),
+      ...(armor.some((r) => r.slot === "head") && { headInventoryId: "head" }),
+    };
+  const equipment =
+    model || armor.length
+      ? { rows: inventory, startSp: player.spBody, gunRows: [] as string[] }
+      : undefined;
   const role = CHARACTERS.find((c) => c === p.get("who")) ?? "solo";
   const saved = openFight({
     character: {
@@ -114,7 +130,8 @@ function madeUp(p: URLSearchParams) {
   });
   const seed = Number(p.get("seed"));
   const rng = seed > 0 ? seededRng(seed) : Math.random;
-  return { live, saved, rng, where: scene.layout.arena.label };
+  if (equipment) equipment.gunRows = saved.from.guns.map((g) => g.id);
+  return { live, saved, rng, equipment, where: scene.layout.arena.label };
 }
 
 export function PlaceFight({ search }: { search: string }) {
@@ -126,7 +143,7 @@ export function PlaceFight({ search }: { search: string }) {
       <h1 className="sr-only">Fight: {where}</h1>
       <SkirmishFight
         key={key}
-        open={() => ({ state: resume(live, saved), rng, cast: lifeCast(live) })}
+        open={() => ({ state: resume(live, saved), rng, cast: lifeCast(live, game.equipment) })}
         room={live}
         sound={sound}
         loading={where}

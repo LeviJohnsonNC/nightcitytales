@@ -435,7 +435,7 @@ export class Troupe {
       },
     };
   }
-  private wears = new WeakMap<Part, Map<HeldKind | null, Dressed[]>>();
+  private wears = new WeakMap<Part, Map<string, Dressed[]>>();
   /** The player's own shield, up in front of them for as long as there is one and a hand to
    * hold it in. */
   private guard() {
@@ -460,16 +460,19 @@ export class Troupe {
     const kind: HeldKind | null = actor.empty || actor.body.dropped ? null : actor.body.kind;
     let worn = this.wears.get(actor.part);
     if (!worn) this.wears.set(actor.part, (worn = new Map()));
-    let list = worn.get(kind);
+    const struck = look.kit?.ablates ? this.told().tally.struck : 0;
+    const carried = look.kit ? (actor.body.dropped?.kind ?? actor.body.kind) : null;
+    const key = look.kit ? [kind, carried, struck].join("/") : (kind ?? "");
+    let list = worn.get(key);
     if (!list) {
       const { body, head, held } = figureOf(look, kind);
       const { colors } = look;
       list = [
-        ...clothing(look, body, head),
+        ...clothing(look, body, head, carried, struck),
         ...(held ? [{ part: held, colors }] : []),
         ...(carries ? [{ part: carries, colors }] : []),
       ];
-      worn.set(kind, list);
+      worn.set(key, list);
     }
     return list;
   }

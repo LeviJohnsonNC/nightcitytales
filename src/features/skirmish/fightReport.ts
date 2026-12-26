@@ -1,4 +1,5 @@
 /** What a fight in the game came to, for everybody who was in it: the card at the end of one. */
+import { remainingBodySp } from "@/engine/skirmish/enlist";
 import { counted, lifeFightId } from "@/engine";
 import { youIn, type Skirmish } from "@/engine/skirmish";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
@@ -54,7 +55,7 @@ export function whatHappened(
       ...(luck > 0 ? [["Luck spent", `${luck}, with ${state.luck} left`]] : []),
       ...(from.ward && state.ward === 0 ? [["Your shield", "Broken, and gone"]] : []),
       ...(from.sp && tally.struck
-        ? [["Your armor", `${from.sp} SP, now ${Math.max(0, from.sp - tally.struck)}`]]
+        ? [["Your armor", `${from.sp} SP, now ${remainingBodySp(from.sp, tally.struck)}`]]
         : []),
     ] as [string, string][],
     injury: state.injury !== from.injury ? state.injury : null,

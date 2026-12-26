@@ -44,15 +44,16 @@ braids to a red mohawk with cyan highlights under neon.
   in place. Ordinary editing and duplication still create new drafts. The owner policy on the
   existing table applies. A revision check rejects a stale appearance save.
 - Only validated visual traits travel with a combatant. On a resumed moving fight the current
-  file supplies the player's face while the saved outfit, armor, wounds and turn stay in the
-  encounter. Reopen the adventure after making a change in a different tab.
+  file supplies the player's face. The encounter identifies the armor and weapons in use and
+  keeps its wounds and turn. Reopen the adventure after making a change in a different tab.
 - The preview, apartment and moving board use a common head mesh attached to the head bone.
   The renderer reuses the mesh, attaches individual locks and accessories and shades skin, fabric,
   metal and hair under the scene's lights. Hair movement follows turns. Height and build affect
   only the drawing. Sleeve tattoos appear on exposed arms. Visual optics confer no abilities.
-- The older fixed-pose board uses the nearest available haircut and the saved palette. Outfits,
-  carried weapons and built-in chrome still come from the existing wardrobe. Exact matching to
-  equipped items and installed cyberware is separate work.
+- [Player equipment](player-equipment.md) adds worn armor, clothing and carried weapons to the
+  moving board and apartment. Use **Inspect equipment** at home to see the dressed character.
+  The older fixed-pose board uses the nearest available hair, headgear and outfit drawings.
+  Matching installed cyberware is separate work.
 
 ![All fourteen haircuts viewed from two angles](character-likeness/hair.webp)
 

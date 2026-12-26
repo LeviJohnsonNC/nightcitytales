@@ -5,6 +5,9 @@ that starts "pretty bare" and that the player "can wander around... and add thin
 It is there to "give them more of a reason to earn eddies", and should be "maximally fun and
 addictive". Asked which part of The Sims they love most: decorating. No hunger or tiredness bars.
 
+Use the shield button to [inspect equipment](player-equipment.md). The figure wears the same
+gear as in combat, with weapons secured so their hands are free.
+
 Four steps, each on the owner's word:
 
 1. **The test home.** One container at `/test-home`, play money, no account. Played and liked.
