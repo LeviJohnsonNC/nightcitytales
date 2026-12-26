@@ -489,7 +489,11 @@ export function createCourtyard(
         const frame = patch && this.textures.exists(STAGE_SHEET) ? cutOut(this, id, patch) : null;
         if (person.of) {
           let thing = things.get(id);
-          if (!thing) things.set(id, (thing = this.add.image(p.x, p.y, STAGE_SHEET)));
+          if (!thing) {
+            // A dropped weapon needs its owner's depth even if nobody moved.
+            orderKey = "";
+            things.set(id, (thing = this.add.image(p.x, p.y, STAGE_SHEET)));
+          }
           thing.setPosition(p.x, p.y).setVisible(!!frame);
           if (frame && patch) dress(thing, frame, patch, scale);
           continue;
@@ -951,6 +955,10 @@ export function createCourtyard(
   }
   /** Somebody new on the board, drawn from this sheet. */
   function createUnit(current: Phaser.Scene, sheet: string, p: Point): Unit {
+    // A closer shot can grow the sheet and replace every sprite in place.
+    // The old depths belonged to the old containers. Sort the new ones
+    // before deciding which pieces of cover to fade.
+    orderKey = "";
     const shadow = current.add.ellipse(0, 0, 30, 12, 0x01050a, 0.6);
     const sprite = current.add
       .image(0, 0, sheet, model.stage ? undefined : frameName("idle", false))
