@@ -43,7 +43,12 @@ import {
   type Turn,
   type Use,
   type Wish,
+  type Mark,
+  rolePiece,
+  ROLE_PIECE_RANKS,
+  withGiven,
 } from "@/engine/homeRoom";
+import type { Look } from "./models";
 import { loadMaterials } from "./surfaces";
 import { BOXES, Painter, type Hour, type Live } from "./painter";
 import { Person, type Dweller } from "./person";
@@ -66,7 +71,7 @@ export type Tinted = { color: number; second: number; glow: number };
 export type Tool =
   | { kind: "hand" }
   /** Something new, or something of theirs out of `box`. */
-  | ({ kind: "place"; good: string; turn: Turn; box?: number } & Tinted)
+  | ({ kind: "place"; good: string; turn: Turn; box?: number; mark?: Mark } & Tinted)
   /** Something already here, up in the air till it is put down. */
   | { kind: "move"; id: number; turn: Turn; dragged: boolean }
   | { kind: "paint"; what: "wall" | "floor"; finish: string; whole: boolean };
@@ -127,6 +132,8 @@ export const switches = (it: Item) => {
 /** What putting it down will cost. */
 const costOf = (tool: Tool) =>
   tool.kind === "place" && tool.box === undefined ? goodOf(tool.good)!.price : 0;
+/** One of theirs, by its place in the catalogue, and what it has been through. */
+export type Gun = { id: string; name: string; says: string | null };
 type Hand = { x: number; y: number; over: boolean };
 type Drag = {
   id: number;
@@ -190,6 +197,8 @@ export class HomeStage {
   kept: (home: HomeRoom) => void = () => {};
   /** Somebody wants to see what is in the boxes. */
   boxes: () => void = () => {};
+  /** They have got to something and started on it, because they were asked to. */
+  begun: (use: Use) => void = () => {};
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -228,6 +237,7 @@ export class HomeStage {
       if (this.closed) return;
       this.painter = new Painter(this.canvas, this.home, materials, this.outside);
       this.painter.setHour(this.seen.hour);
+      this.painter.setArms(this.guns.map((g) => g.id));
       this.person = new Person(this.painter.gl);
       this.person.footstep = () => this.noise("step");
       this.person.hear = (what, hard) => this.noise(what, hard);
@@ -394,7 +404,7 @@ export class HomeStage {
     if (locked) this.mode("live");
   }
   /** Something out of the shop. Again puts it back. */
-  hold(good: string, colors: Partial<Tinted> = {}, box?: number) {
+  hold(good: string, colors: Partial<Tinted> & { mark?: Mark } = {}, box?: number) {
     const { tool } = this.seen;
     const g = goodOf(good)!;
     const turn = tool.kind === "place" ? tool.turn : this.toward();
@@ -422,8 +432,8 @@ export class HomeStage {
   unbox(id: number) {
     const box = this.home.boxes.find((b) => b.id === id);
     if (!box) return;
-    const { good, color, second, glow } = box;
-    this.hold(good, { color, second, glow }, id);
+    const { good, color, second, glow, mark } = box;
+    this.hold(good, { color, second, glow, ...(mark ? { mark } : {}) }, id);
   }
   /** Off the floor and into a box, for later. */
   packIt(id: number) {
@@ -511,9 +521,30 @@ export class HomeStage {
     this.set({ tool: { kind: "move", id, turn: it.turn, dragged }, picked: null, hint: null });
     this.looked = true;
   }
+  /** Whether there is another one to be had from here. */
+  canCopy(it: Item) {
+    const { shop, given } = goodOf(it.good)!;
+    return !given && (!shop || this.playMoney);
+  }
+  /** On the test page, their Role's own piece as it is a few Ranks on, and round again. */
+  rankUp(id: number) {
+    const it = this.home.items.find((i) => i.id === id);
+    const role = it && goodOf(it.good)!.id.slice(2);
+    if (!it || !role) return;
+    const rank = ROLE_PIECE_RANKS[((it.mark?.kind ?? 0) + 1) % ROLE_PIECE_RANKS.length]!;
+    this.noise("rank");
+    this.become(withGiven(this.home, [rolePiece(role, rank)!]));
+  }
+  /** What they own that a rack can show, dearest first. */
+  guns: readonly Gun[] = [];
+  owns(guns: readonly Gun[]) {
+    this.guns = guns;
+    this.painter?.setArms(guns.map((g) => g.id));
+    this.set({});
+  }
   another(id: number) {
     const it = this.home.items.find((i) => i.id === id);
-    if (!it) return;
+    if (!it || !this.canCopy(it)) return;
     this.hold(it.good, { color: it.color, second: it.second, glow: it.glow });
   }
   sellIt(id: number) {
@@ -568,6 +599,7 @@ export class HomeStage {
   }
   private arrived(d: Doing) {
     this.set({ doing: d.use });
+    if (!this.freely) this.begun(d.use);
     const turnOn =
       d.use === "dance" || d.use === "cook" || d.use === "game"
         ? d.item
@@ -1049,9 +1081,10 @@ export class HomeStage {
     }
     const uses = this.usesOf(it.id);
     // One thing to do with it is done. Any more is a question.
-    if (!uses.length && switches(it)) return this.flipIt(it.id);
+    const about = !!it.mark || !!goodOf(it.good)!.shows;
+    if (!uses.length && switches(it) && !about) return this.flipIt(it.id);
     if (uses.length === 1 && !switches(it)) return this.use(it.id, uses[0]!);
-    if (uses.length) return this.pick(picked === it.id ? null : it.id);
+    if (uses.length || switches(it) || about) return this.pick(picked === it.id ? null : it.id);
     this.tell(goodOf(it.good)!.line);
   }
   key(e: KeyboardEvent, down: boolean) {
@@ -1507,17 +1540,20 @@ export class HomeStage {
           Math.max(from, Math.min(Math.max(from, to), v));
         const [first, last] = [this.inset.top + 4, height - this.inset.bottom - h - 4];
         let [x, y] = [over.x - w / 2, over.y - h - 14];
-        if (this.seen.mode === "decorate" && width > 700) {
+        const decorating = this.seen.mode === "decorate";
+        // Over it, unless that would be on top of it.
+        const hides = y < first;
+        if ((decorating || hides) && width > 700) {
           // Beside it, so that the room and the thing itself can still be seen.
           const half = ((good.size[0] + good.size[1]) / 2) * Math.SQRT1_2 * this.camera.zoom + 22;
           const right = over.x + half + w < width - 8;
           x = right ? over.x + half : over.x - half - w;
           y = at(low + good.size[2] / 2).y - h / 2;
-        } else if (this.seen.mode === "decorate") {
+        } else if (decorating) {
           // On a phone the drawer is where the thumb is, and the room is all there is to see.
           this.card.style.transform = `translate(${Math.round((width - w) / 2)}px,${Math.round(height - h - 10)}px)`;
           return this.speak(width);
-        }
+        } else if (hides) y = last;
         this.card.style.transform = `translate(${Math.round(between(x, 8, width - w - 8))}px,${Math.round(between(y, first, last))}px)`;
       }
     }
@@ -1541,7 +1577,7 @@ export class HomeStage {
     }
   }
   /** For the pictures in the shop. */
-  portrait(good: string, colors: Partial<Tinted>, size: number) {
+  portrait(good: string, colors: Partial<Omit<Look, "good">>, size: number) {
     return (
       this.painter?.portrait({ good, color: 0, second: 0, glow: 0, ...colors, on: true }, size) ??
       null

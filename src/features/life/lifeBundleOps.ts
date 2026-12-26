@@ -64,7 +64,9 @@ import {
   type FullCharacter,
   type Json,
 } from "@/lib/backend";
+import { TROPHY_EVENTS } from "@/engine/homeRoom";
 import { livedIn, settleHomeBill, type LivedIn } from "@/features/campaign/homeRoom";
+import { givenTo } from "@/features/campaign/homeGiven";
 import { readInjury, type LastingInjury } from "@/features/campaign/injury";
 import { latestClosingFrame, type LatestFrame } from "@/features/campaign/previously";
 import { localExpertIn } from "@/features/play/playModel";
@@ -222,6 +224,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     settledJobs,
     newsRows,
     memoryRows,
+    trophyRows,
     jobRows,
   ] = await Promise.all([
     listCampaignEvents(campaignId),
@@ -243,6 +246,8 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
       LEDGER_EVENTS.roomMadeUp,
     ]),
     listLatestCampaignEventsOfTypes(campaignId, [LEDGER_EVENTS.peopleRemember], MEMORIES_READ),
+    // What turns into something for the shelf at home.
+    listCampaignEventsOfTypes(campaignId, [...TROPHY_EVENTS]),
     // The job they are on: its newest rows, however long the campaign has run.
     isOpenRun(full)
       ? listLatestCampaignEventsOfTypes(campaignId, ["mission_started", LEDGER_EVENTS.jobMoved])
@@ -348,11 +353,32 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     hook = await bindLegacyHook(campaignId, hookRow, seed, knownDistrictsOf(full.campaign), filter);
   }
 
+  const memories = [
+    ...newsRows.filter((row) => row.type === LEDGER_EVENTS.lifeFightSettled),
+    ...memoryRows,
+  ];
+  const sheet = screamsheet({
+    events: [...newsRows, ...settledJobs],
+    handle: character.character.handle?.trim() || character.character.name,
+  });
+  const home = livedIn(full, character);
+
   return {
     ...input,
     events,
     injury: readInjury(full.flags),
-    homeRoom: livedIn(full, character),
+    homeRoom:
+      home &&
+      givenTo(home, {
+        ...input,
+        events: [...trophyRows, ...newsRows, ...settledJobs],
+        flags: full.flags,
+        memories,
+        sheet,
+        reputation: climb.reputation.level,
+        truths: truths.rows.length,
+        places: knownVenueKeysOf(full.campaign).length,
+      }),
     phase: campaignPhase(full.campaign),
     clock,
     situations: merged,
@@ -370,10 +396,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     tally: tallyFrom(full.flags),
     places,
     rooms: newsRows.filter((row) => row.type === LEDGER_EVENTS.roomMadeUp),
-    memories: [
-      ...newsRows.filter((row) => row.type === LEDGER_EVENTS.lifeFightSettled),
-      ...memoryRows,
-    ],
+    memories,
     dead: readTheDead(full.flags),
     discoveredTruths: truths.rows.map((row) => row.truth_key),
     truthsAvailable: truths.available,
@@ -384,10 +407,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     pinnedGoals: pinsEvent ? readGoalsPinnedEventData(pinsEvent.data) : [],
     climb,
     lastFrame: latestClosingFrame(settledJobs),
-    sheet: screamsheet({
-      events: [...newsRows, ...settledJobs],
-      handle: character.character.handle?.trim() || character.character.name,
-    }),
+    sheet,
   };
 }
 

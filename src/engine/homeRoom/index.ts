@@ -7,3 +7,4 @@ export * from "./pieces";
 export * from "./kept";
 export * from "./night";
 export * from "./told";
+export * from "./trophies";

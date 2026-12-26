@@ -1,3 +1,4 @@
+import { givenIn } from "@/engine/homeRoom";
 import { LucyOffer } from "./LucyOffer";
 import { atArrival, sceneBeforeTrip } from "./lifeArrival";
 import { NeighborhoodCard } from "./NeighborhoodCard";
@@ -1026,6 +1027,7 @@ function CampaignLife({
             tierName: bundle.climb.tier.tier.name,
           },
           sheet: bundle.sheet,
+          ...(bundle.homeRoom ? { given: givenIn(bundle.homeRoom.room) } : {}),
         })
       : null,
   );

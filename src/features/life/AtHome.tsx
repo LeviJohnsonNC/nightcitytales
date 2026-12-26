@@ -4,11 +4,14 @@
  * light outside is the clock's, and the story's text box is still there: a room is somewhere to
  * be, not a pause in the game. */
 import { useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { House } from "lucide-react";
 import { districtOfPlace, formatLifeClock, formatTimeOfDay } from "@/engine";
-import { lightAt, viewOver, wakeAt } from "@/engine/homeRoom";
+import { goodOf, lightAt, viewOver, wakeAt } from "@/engine/homeRoom";
 import { homeOf } from "@/features/campaign/home";
+import { gunsOf } from "@/features/campaign/homeGiven";
 import type { LivedIn } from "@/features/campaign/homeRoom";
+import { loadShopContext } from "@/features/campaign/shopping";
 import { dwellerOf } from "@/features/home/dweller";
 import { HomeKeeper } from "@/features/home/homeKeeper";
 import { keepPicture } from "@/features/home/homePicture";
@@ -18,6 +21,7 @@ import { HomeStage } from "@/features/home/stage/stage";
 import { HomeSheet } from "./HomeSheet";
 import { TalkAcross, type Talk } from "./TalkAcross";
 import type { useLife } from "./useLife";
+import { WorkshopSheet } from "./WorkshopSheet";
 
 type Life = ReturnType<typeof useLife>;
 
@@ -37,6 +41,14 @@ export function AtHome({
   const { clock, vitals } = bundle;
   const [stage, setStage] = useState<HomeStage | null>(null);
   const [safe, setSafe] = useState(true);
+  const [bench, setBench] = useState(false);
+  // What the guns have been through is only read for a rack to say it.
+  const [rack, setRack] = useState(false);
+  const been = useQuery({
+    queryKey: ["shop", id],
+    queryFn: () => loadShopContext(id),
+    enabled: rack,
+  });
   const keeper = useRef<HomeKeeper | null>(null);
   // The room is drawn once and outlives many renders; it asks about the game as it is by then.
   const now = useRef(life);
@@ -44,6 +56,10 @@ export function AtHome({
 
   useEffect(() => stage?.hour(lightAt(clock.minute)), [stage, clock.minute]);
   useEffect(() => stage?.lock(life.busy || life.held), [stage, life.busy, life.held]);
+  useEffect(
+    () => stage?.owns(gunsOf(bundle.inventory, been.data)),
+    [stage, bundle.inventory, been.data],
+  );
   useEffect(() => keeper.current?.balance(vitals.eurobucks), [vitals.eurobucks]);
 
   const wire = (stage: HomeStage) => {
@@ -79,6 +95,12 @@ export function AtHome({
           : now.current.busy
             ? "Give it a second."
             : null;
+    // A Tech's bench is the bench.
+    stage.begun = (use) => {
+      if (use !== "build") return;
+      void keeper.current?.done();
+      setBench(true);
+    };
     stage.night = async () => {
       if (!(await keeper.current!.flush())) return null;
       const { up, mended } = await now.current.home.sleep();
@@ -89,7 +111,10 @@ export function AtHome({
     };
     // Whatever was bought is one line in the record, once they have stopped.
     let mode = stage.read().mode;
+    const racked = () => setRack(stage.read().home.items.some((it) => goodOf(it.good)!.shows));
+    racked();
     const off = stage.watch(() => {
+      racked();
       const was = mode;
       mode = stage.read().mode;
       if (was === "decorate" && mode === "live") void keeper.current?.done();
@@ -151,15 +176,18 @@ export function AtHome({
           : null
       }
       foot={
-        <TalkAcross
-          talk={{
-            ...talk,
-            // The Game Master is told what is in the room, and what there is to spend.
-            onSay: async (text) => (await keeper.current?.flush()) !== false && onSay(text),
-          }}
-          ask="Say or do something…"
-          label="Say or do something at home"
-        />
+        <>
+          <WorkshopSheet bundle={bundle} open={bench} onOpenChange={setBench} />
+          <TalkAcross
+            talk={{
+              ...talk,
+              // The Game Master is told what is in the room, and what there is to spend.
+              onSay: async (text) => (await keeper.current?.flush()) !== false && onSay(text),
+            }}
+            ask="Say or do something…"
+            label="Say or do something at home"
+          />
+        </>
       }
     />
   );

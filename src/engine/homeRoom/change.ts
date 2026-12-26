@@ -25,6 +25,7 @@ export function buy(
 ): Outcome {
   const good = goodOf(wish.good);
   if (!good) return no("Nobody sells that.");
+  if (good.given === "trophy" || (good.given && !anywhere)) return no("Nobody sells those.");
   if (good.shop && !anywhere) return no("Nobody will send you one of those. Go and find it.");
   if (good.price > home.eurobucks) return no(short(home, good.price));
   const fit = fitOf(home, wish);
@@ -102,12 +103,15 @@ export function move(home: HomeRoom, id: number, wish: Omit<Wish, "good">): Outc
 }
 /** What anybody would give for it: nothing for the landlord's, or for what only means something
  * to whoever brought it. */
-export const worthOf = (it: Pick<Item, "good" | "of">) =>
-  it.of ? 0 : Math.floor(goodOf(it.good)!.price * HOME_SELL_SHARE);
+export const worthOf = (it: Pick<Item, "good" | "of">) => {
+  const good = goodOf(it.good)!;
+  return it.of || good.given ? 0 : Math.floor(good.price * HOME_SELL_SHARE);
+};
 /** What stands on it is left on the floor where it was, or goes too where it cannot be. */
 export function sell(home: HomeRoom, id: number): Outcome {
   const item = home.items.find((it) => it.id === id);
   if (!item) return no("It isn't here any more.");
+  if (goodOf(item.good)!.given) return no("Not that. Put it away if you can't look at it.");
   const top = home.items.filter((it) => it.under === id);
   if (top.length)
     return no(`Clear it first: the ${goodOf(top[0]!.good)!.name.toLowerCase()} is on it.`);

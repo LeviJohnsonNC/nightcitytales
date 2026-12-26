@@ -528,6 +528,9 @@
 .hm-shop strong {
   font-size: 15px;
 }
+.hm-shop[data-wide] {
+  width: 190px;
+}
 .hm-shop span {
   color: var(--hm-soft);
 }
@@ -624,6 +627,33 @@
   line-height: 1.35;
   color: var(--hm-soft);
 }
+/* The words on the plate, or what is on the rack. */
+.hm-plate {
+  padding: 7px 10px;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: #f3dfb0;
+  background: #2b2015;
+  border-left: 3px solid #c9a24a;
+  border-radius: 4px;
+}
+.hm-guns {
+  display: grid;
+  gap: 8px;
+  max-height: 210px;
+  overflow-y: auto;
+}
+.hm-guns li {
+  display: grid;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.hm-guns b {
+  font-size: 14px;
+}
+.hm-guns span {
+  color: var(--hm-soft);
+}
 .hm-card .hm-colors {
   display: grid;
 }
@@ -662,6 +692,14 @@
   gap: 6px;
   width: auto;
   padding: 7px;
+}
+.hm-card-live[data-about] {
+  flex-wrap: wrap;
+  width: min(286px, calc(100vw - 16px));
+  padding: 11px 13px;
+}
+.hm-card-live[data-about] > :is(p, ul) {
+  flex: 1 0 100%;
 }
 .hm-card-live button {
   height: 40px;

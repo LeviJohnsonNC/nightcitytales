@@ -54,6 +54,8 @@ export type TurnSnapshot = {
   climb?: { reputation: number; tierIndex: number; tierName: string };
   /** What the Screamsheet is carrying, when the screen has it: a key, a headline, a tone. */
   sheet?: { key: string; headline: string; tone: ReceiptTone }[];
+  /** What nobody can buy that is at home, by its place in the catalogue, and its name. */
+  given?: Record<string, string>;
 };
 
 export function snapshotOf(input: {
@@ -67,6 +69,7 @@ export function snapshotOf(input: {
   goals?: GoalProgress[];
   climb?: { reputation: number; tierIndex: number; tierName: string };
   sheet?: { key: string; headline: string; tone: ReceiptTone }[];
+  given?: Record<string, string>;
 }): TurnSnapshot {
   const people: TurnSnapshot["people"] = {};
   for (const npc of input.npcs) {
@@ -106,6 +109,7 @@ export function snapshotOf(input: {
         }
       : {}),
     ...(input.climb ? { climb: input.climb } : {}),
+    ...(input.given ? { given: input.given } : {}),
     ...(input.sheet
       ? { sheet: input.sheet.map((i) => ({ key: i.key, headline: i.headline, tone: i.tone })) }
       : {}),
@@ -299,6 +303,11 @@ export function receiptsBetween(before: TurnSnapshot, after: TurnSnapshot): Rece
       out.push({ key: `goal:${key}`, text: `Within reach: ${now.label}`, tone: "good" });
     }
   }
+
+  // Something for the shelf. It is in its box by the door until they go and look.
+  for (const [key, name] of Object.entries(before.given ? (after.given ?? {}) : {}))
+    if (!before.given![key])
+      out.push({ key: `given:${key}`, text: `In a box at home: ${name}`, tone: "good" });
 
   // Time last, because it is the one thing that moves on almost every turn and
   // would otherwise be the card the eye lands on first.

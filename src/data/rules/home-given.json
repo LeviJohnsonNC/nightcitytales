@@ -1,0 +1,535 @@
+{
+  "houseRule": true,
+  "note": "What nobody can buy. A trophy turns up in a box by the door when the campaign's own record says something happened (`engine/homeRoom/trophies.ts`); it is never bought, sold or thrown out, and `price` is only what it counts for when the room is judged. A Role's own piece comes with them and gets better with its Rank: `ranks` is the Rank each of the four in `grows` starts at. `after` is how much of a thing it takes.",
+  "ranks": [1, 5, 7, 9],
+  "after": {
+    "casings": [12, 30, 75],
+    "cup": [7, 8, 9],
+    "board": [5, 12, 25],
+    "map": [20, 50, 100],
+    "bobble": 4,
+    "bell": 5,
+    "case": 2000,
+    "calendar": 30
+  },
+  "goods": [
+    {
+      "id": "t_slug",
+      "given": "trophy",
+      "name": "Slug in a jar",
+      "cat": "decor",
+      "price": 100,
+      "size": [0.22, 0.22, 0.28],
+      "on": "top",
+      "want": "art",
+      "line": "It was in you. Now it's on a shelf.",
+      "colors": ["#b9c9c6"]
+    },
+    {
+      "id": "t_page",
+      "given": "trophy",
+      "name": "Front page, framed",
+      "cat": "decor",
+      "price": 100,
+      "size": [0.8, 0.06, 1.0],
+      "on": "wall",
+      "want": "art",
+      "line": "They spelled everything right. Must be a first.",
+      "colors": ["#23272f"],
+      "z": 1.55
+    },
+    {
+      "id": "t_sign",
+      "given": "trophy",
+      "name": "Sign off their wall",
+      "cat": "decor",
+      "price": 100,
+      "size": [1.1, 0.08, 0.45],
+      "on": "wall",
+      "want": "art",
+      "line": "You don't get one of these by asking.",
+      "colors": ["#2f6f73"],
+      "z": 1.7
+    },
+    {
+      "id": "t_shrine",
+      "given": "trophy",
+      "name": "Shrine",
+      "cat": "decor",
+      "price": 100,
+      "size": [0.75, 0.4, 0.95],
+      "on": "floor",
+      "want": "art",
+      "line": "Somebody has to keep the candles lit.",
+      "colors": ["#6b4528"],
+      "glow": ["#ffb066"],
+      "light": {
+        "at": [0, -0.1, 0.95],
+        "power": 0.35,
+        "reach": 2.6
+      }
+    },
+    {
+      "id": "t_chit",
+      "given": "trophy",
+      "name": "First pay chit",
+      "cat": "decor",
+      "price": 100,
+      "size": [0.42, 0.05, 0.34],
+      "on": "wall",
+      "want": "art",
+      "line": "Every edgerunner frames the first one. Then spends it.",
+      "colors": ["#c9a24a"],
+      "z": 1.55
+    },
+    {
+      "id": "t_bobble",
+      "given": "trophy",
+      "name": "Bobblehead of you",
+      "cat": "decor",
+      "price": 100,
+      "size": [0.25, 0.25, 0.42],
+      "on": "top",
+      "want": "art",
+      "line": "Somebody is selling these. Nobody asked you.",
+      "colors": ["#3d5fa8"]
+    },
+    {
+      "id": "t_frame",
+      "given": "trophy",
+      "name": "Empty frame",
+      "cat": "decor",
+      "price": 100,
+      "size": [0.6, 0.05, 0.75],
+      "on": "wall",
+      "want": "art",
+      "line": "There's nothing in it. That's what it's a picture of.",
+      "colors": ["#c9a24a"],
+      "z": 1.55
+    },
+    {
+      "id": "t_casings",
+      "given": "trophy",
+      "name": "Bowl of casings",
+      "cat": "decor",
+      "price": 100,
+      "size": [0.32, 0.32, 0.18],
+      "on": "top",
+      "want": "art",
+      "line": "One for each. You stopped counting. The bowl didn't.",
+      "colors": ["#3a3f47"]
+    },
+    {
+      "id": "t_wanted",
+      "given": "trophy",
+      "name": "Wanted poster",
+      "cat": "decor",
+      "price": 100,
+      "size": [0.6, 0.05, 0.8],
+      "on": "wall",
+      "want": "art",
+      "line": "It isn't even a good likeness.",
+      "colors": ["#d8c9a0"],
+      "z": 1.55
+    },
+    {
+      "id": "t_bell",
+      "given": "trophy",
+      "name": "Shop bell",
+      "cat": "decor",
+      "price": 100,
+      "size": [0.2, 0.2, 0.16],
+      "on": "top",
+      "want": "art",
+      "line": "Off a counter. They said if you were going to do that every time, take the bell too.",
+      "colors": ["#c9a24a"]
+    },
+    {
+      "id": "t_number",
+      "given": "trophy",
+      "name": "Old door number",
+      "cat": "decor",
+      "price": 100,
+      "size": [0.42, 0.05, 0.24],
+      "on": "wall",
+      "want": "art",
+      "line": "Off the last place. The door didn't need it.",
+      "colors": ["#b98a3c"],
+      "z": 1.65
+    },
+    {
+      "id": "t_deed",
+      "given": "trophy",
+      "name": "Deed, framed",
+      "cat": "decor",
+      "price": 100,
+      "size": [0.7, 0.05, 0.55],
+      "on": "wall",
+      "want": "art",
+      "line": "Real paper. Real ink. Your name on it.",
+      "colors": ["#4a3020"],
+      "z": 1.6
+    },
+    {
+      "id": "t_jar",
+      "given": "trophy",
+      "name": "What they took out",
+      "cat": "decor",
+      "price": 100,
+      "size": [0.24, 0.24, 0.34],
+      "on": "top",
+      "want": "art",
+      "line": "The clinic asked if you wanted it back. You did.",
+      "colors": ["#c9d8b0"]
+    },
+    {
+      "id": "t_cup",
+      "given": "trophy",
+      "name": "Trophy cup",
+      "cat": "decor",
+      "price": 100,
+      "size": [0.28, 0.22, 0.42],
+      "on": "top",
+      "want": "art",
+      "line": "You had it engraved yourself. Still counts.",
+      "colors": ["#c9a24a"]
+    },
+    {
+      "id": "t_cat",
+      "given": "trophy",
+      "name": "Lucky cat",
+      "cat": "decor",
+      "price": 100,
+      "size": [0.28, 0.26, 0.4],
+      "on": "top",
+      "want": "art",
+      "line": "It waves. It means it.",
+      "colors": ["#e8dcc4"]
+    },
+    {
+      "id": "t_xray",
+      "given": "trophy",
+      "name": "X-ray, lit",
+      "cat": "decor",
+      "price": 100,
+      "size": [0.6, 0.1, 0.8],
+      "on": "wall",
+      "want": "art",
+      "line": "You can see right where it went.",
+      "colors": ["#23272f"],
+      "z": 1.6,
+      "glow": ["#a8dcff"],
+      "light": {
+        "at": [0, -0.2, 0],
+        "power": 0.4,
+        "reach": 2.6
+      }
+    },
+    {
+      "id": "t_photo",
+      "given": "trophy",
+      "name": "Instant photo",
+      "cat": "decor",
+      "price": 100,
+      "size": [0.34, 0.05, 0.4],
+      "on": "wall",
+      "want": "art",
+      "line": "Both of you blinked. It's perfect.",
+      "colors": ["#efe9da"],
+      "z": 1.55
+    },
+    {
+      "id": "t_board",
+      "given": "trophy",
+      "name": "String and pins",
+      "cat": "decor",
+      "price": 100,
+      "size": [1.2, 0.06, 0.9],
+      "on": "wall",
+      "want": "art",
+      "line": "It all connects. You've checked.",
+      "colors": ["#a67c4e"],
+      "z": 1.6
+    },
+    {
+      "id": "t_map",
+      "given": "trophy",
+      "name": "City map with pins",
+      "cat": "decor",
+      "price": 100,
+      "size": [1.3, 0.06, 1.0],
+      "on": "wall",
+      "want": "art",
+      "line": "The red ones are where you wouldn't eat.",
+      "colors": ["#23303a"],
+      "z": 1.6
+    },
+    {
+      "id": "t_case",
+      "given": "trophy",
+      "name": "Briefcase",
+      "cat": "decor",
+      "price": 100,
+      "size": [0.5, 0.38, 0.42],
+      "on": "top",
+      "want": "art",
+      "line": "It came full. You kept the case.",
+      "colors": ["#1f2228"]
+    },
+    {
+      "id": "t_calendar",
+      "given": "trophy",
+      "name": "Wall calendar",
+      "cat": "decor",
+      "price": 100,
+      "size": [0.45, 0.05, 0.65],
+      "on": "wall",
+      "want": "art",
+      "line": "Every day crossed off. Most people here don't get through one.",
+      "colors": ["#c8452f"],
+      "z": 1.55
+    },
+    {
+      "id": "r_rockerboy",
+      "given": "role",
+      "name": "Speaker stack",
+      "cat": "fun",
+      "price": 500,
+      "size": [1.75, 0.75, 1.9],
+      "on": "floor",
+      "want": "fun",
+      "line": "If they can't hear it downstairs, it isn't on.",
+      "colors": ["#1b1d22", "#7a2f2a", "#2f4a68", "#d8d2c4"],
+      "uses": ["play"],
+      "grows": [
+        "One amp and a borrowed mic.",
+        "A second cabinet on top of the first.",
+        "Stage lights, on a bar over the lot.",
+        "A star in neon, and a gold disc on the front."
+      ],
+      "glow": ["#ff3d7f", "#35e0ff", "#ffb02e", "#8a5cff"],
+      "light": {
+        "at": [0, -0.35, 1.3],
+        "power": 0.6,
+        "reach": 3.6
+      }
+    },
+    {
+      "id": "r_solo",
+      "given": "role",
+      "name": "Sparring dummy",
+      "cat": "fun",
+      "price": 500,
+      "size": [0.75, 0.75, 1.9],
+      "on": "floor",
+      "want": "fun",
+      "line": "It has never once complained.",
+      "colors": ["#a67c4e", "#23272f", "#7a2f2a", "#2f4a68"],
+      "uses": ["punch"],
+      "grows": [
+        "A torso on a spring, with tape where it hurts.",
+        "Arms on it, to get past.",
+        "Armor, so you learn where the gaps are.",
+        "Eyes that light when you've hit it right."
+      ],
+      "glow": ["#ff4a3a", "#35e0ff", "#5dff9b", "#ffb02e"]
+    },
+    {
+      "id": "r_netrunner",
+      "given": "role",
+      "name": "Netrunner's chair",
+      "cat": "fun",
+      "price": 500,
+      "size": [1.0, 1.5, 1.7],
+      "on": "floor",
+      "want": "fun",
+      "line": "You go a long way in it, for something that doesn't move.",
+      "colors": ["#23272f", "#2f4a68", "#4a2f5c", "#6b4528"],
+      "uses": ["jack"],
+      "grows": [
+        "A reclined seat and one screen.",
+        "Coolant, because of last time.",
+        "Three screens in an arc.",
+        "A crown of light over the headrest."
+      ],
+      "glow": ["#35e0ff", "#5dff9b", "#ff3d7f", "#8a5cff"],
+      "sit": [[0, 0.15, 0.46]],
+      "light": {
+        "at": [0, -0.35, 1.35],
+        "power": 0.45,
+        "reach": 3
+      }
+    },
+    {
+      "id": "r_tech",
+      "given": "role",
+      "name": "Workbench",
+      "cat": "fun",
+      "price": 500,
+      "size": [1.75, 0.75, 1.7],
+      "on": "floor",
+      "want": "fun",
+      "line": "Everything on it is half of something.",
+      "colors": ["#6b4528", "#3a3f47", "#2f6f73", "#7a2f2a"],
+      "uses": ["build"],
+      "grows": [
+        "A vise, a lamp and a mess.",
+        "A wall of tools that all go back where they came from.",
+        "An arm that holds things still.",
+        "A printer that never quite stops."
+      ],
+      "glow": ["#ffcb94", "#35e0ff", "#5dff9b", "#ff4a3a"],
+      "light": {
+        "at": [-0.08, 0, 1.35],
+        "power": 0.6,
+        "reach": 3
+      }
+    },
+    {
+      "id": "r_medtech",
+      "given": "role",
+      "name": "Home lab",
+      "cat": "fun",
+      "price": 500,
+      "size": [1.5, 0.75, 1.75],
+      "on": "floor",
+      "want": "fun",
+      "line": "Don't drink anything that's in a glass.",
+      "colors": ["#d8d2c4", "#3a3f47", "#2f6f73", "#4a2f5c"],
+      "uses": ["mix"],
+      "grows": [
+        "A burner, a flask and a steady hand.",
+        "Glass all the way along.",
+        "A cold cabinet for what has to stay cold.",
+        "A tank with something growing in it."
+      ],
+      "glow": ["#5dff9b", "#35e0ff", "#ff3d7f", "#ffb02e"],
+      "light": {
+        "at": [0.2, -0.2, 1.2],
+        "power": 0.4,
+        "reach": 2.8
+      }
+    },
+    {
+      "id": "r_media",
+      "given": "role",
+      "name": "Home studio",
+      "cat": "fun",
+      "price": 500,
+      "size": [1.5, 1.0, 1.9],
+      "on": "floor",
+      "want": "fun",
+      "line": "You're on in five. You're always on in five.",
+      "colors": ["#23272f", "#7a2f2a", "#2f4a68", "#d8d2c4"],
+      "uses": ["record"],
+      "grows": [
+        "A camera on three legs.",
+        "A ring of light that's kind to everybody.",
+        "A mixing desk.",
+        "A sign that says you're on air, without a word on it."
+      ],
+      "glow": ["#fff0d8", "#ff3d7f", "#35e0ff", "#ffb02e"],
+      "light": {
+        "at": [0, -0.4, 1.6],
+        "power": 0.7,
+        "reach": 3.4
+      }
+    },
+    {
+      "id": "r_exec",
+      "given": "role",
+      "name": "Big desk",
+      "cat": "fun",
+      "price": 500,
+      "size": [1.75, 1.5, 1.35],
+      "on": "floor",
+      "want": "fun",
+      "line": "It's bigger than it needs to be. That's what it's for.",
+      "colors": ["#3a2a20", "#1b1d22", "#d8d2c4", "#4a3020"],
+      "uses": ["sit"],
+      "grows": [
+        "A big desk and a better chair.",
+        "A lamp, a pen set, and a tray marked for somebody else.",
+        "Three phones, none of them for lunch.",
+        "Gold along every edge, and a small tower of your own."
+      ],
+      "glow": ["#ffcb94", "#35e0ff", "#fff0d8", "#5dff9b"],
+      "sit": [[0, 0.42, 0.48]],
+      "light": {
+        "at": [-0.6, -0.3, 1.15],
+        "power": 0.4,
+        "reach": 2.6
+      }
+    },
+    {
+      "id": "r_lawman",
+      "given": "role",
+      "name": "Case board",
+      "cat": "fun",
+      "price": 500,
+      "size": [1.5, 0.5, 1.9],
+      "on": "floor",
+      "want": "fun",
+      "line": "There's always one string left over.",
+      "colors": ["#6b4528", "#3a3f47", "#2f4a68", "#7a2f2a"],
+      "uses": ["look"],
+      "grows": [
+        "A few faces and a map.",
+        "String, from one to the next.",
+        "A light over it, for the long nights.",
+        "Closed files along the bottom, and a badge on the top."
+      ],
+      "glow": ["#ffcb94", "#35e0ff", "#ff4a3a", "#fff0d8"],
+      "light": {
+        "at": [0, -0.45, 1.75],
+        "power": 0.4,
+        "reach": 2.8
+      }
+    },
+    {
+      "id": "r_fixer",
+      "given": "role",
+      "name": "Payphone",
+      "cat": "fun",
+      "price": 500,
+      "size": [0.9, 0.9, 2.2],
+      "on": "floor",
+      "want": "fun",
+      "line": "It only rings when it's worth something.",
+      "colors": ["#7a2f2a", "#23272f", "#2f6f73", "#c9a24a"],
+      "uses": ["call"],
+      "grows": [
+        "A payphone, off a street that doesn't need it.",
+        "A hood over it, so nobody reads your lips.",
+        "A second line.",
+        "The whole booth, lit up like a front door."
+      ],
+      "glow": ["#ffb02e", "#35e0ff", "#ff3d7f", "#5dff9b"],
+      "light": {
+        "at": [0, -0.35, 1.95],
+        "power": 0.45,
+        "reach": 2.8
+      }
+    },
+    {
+      "id": "r_nomad",
+      "given": "role",
+      "name": "Engine on a stand",
+      "cat": "fun",
+      "price": 500,
+      "size": [1.25, 0.9, 1.7],
+      "on": "floor",
+      "want": "fun",
+      "line": "It ran once. It'll run again.",
+      "colors": ["#3a3f47", "#7a2f2a", "#c9a24a", "#2f6f73"],
+      "uses": ["fix"],
+      "grows": [
+        "An engine block on a stand.",
+        "A hoist to lift it by.",
+        "Pipes, polished.",
+        "A supercharger it has no use for in here."
+      ],
+      "glow": ["#ff7a4a", "#35e0ff", "#5dff9b", "#ffb02e"]
+    }
+  ]
+}

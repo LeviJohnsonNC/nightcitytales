@@ -1,0 +1,685 @@
+/** What nobody can buy: a thing for everything the campaign's record says happened. */
+import type { Builder, Skin } from "../build";
+import type { V3 } from "../view";
+import {
+  black,
+  chrome,
+  clay,
+  cloth,
+  curve,
+  enamel,
+  glass,
+  leather,
+  lit,
+  matt,
+  mixed,
+  plastic,
+  shaded,
+  some,
+  steel,
+  wood,
+  type Kit,
+  type Make,
+} from "./kit";
+
+const BRASS = steel("#c9a24a", 0.78);
+const TWICE = [-1, 1] as const;
+/** Whatever is written or drawn on it, so far out from the wall. */
+const paper = (
+  b: Builder,
+  k: Kit,
+  w: number,
+  h: number,
+  { x = 0, y = 0.012, z = 0, fine = 460, gloss = 0.14 } = {},
+) =>
+  b.card(
+    [
+      [x - w / 2, y, z - h / 2],
+      [x + w / 2, y, z - h / 2],
+      [x + w / 2, y, z + h / 2],
+      [x - w / 2, y, z + h / 2],
+    ],
+    { color: "#ffffff", gloss, pattern: "picture" },
+    k.picture(k.good.id, k.color, Math.round(w * fine), Math.round(h * fine), k.words, k.kind),
+  );
+const frame = (b: Builder, w: number, h: number, skin: Skin, upright: Skin, thick = 0.04) => {
+  for (const s of TWICE) {
+    b.box(s * (w / 2 - thick / 2), 0, -h / 2, thick, 0.045, h, upright, 0.006);
+    b.box(0, 0, s < 0 ? -h / 2 : h / 2 - thick, w, 0.045, thick, skin, 0.006);
+  }
+};
+const framed = (b: Builder, k: Kit, color: string, thick = 0.04, fine = 460) => {
+  const [w, , h] = k.good.size;
+  frame(b, w, h, wood(color), wood(color, "woodZ"), thick);
+  paper(b, k, w - thick * 1.8, h - thick * 1.8, { fine });
+  b.box(0, -0.006, -h / 2 + thick, w - thick * 2, 0.002, h - thick * 2, glass("#dfeaf0", 0.06), 0);
+};
+/** A brass plate with nothing on it anybody could read from here. */
+const plate = (b: Builder, y: number, z: number, w = 0.09) => {
+  b.box(0, y, z, w, 0.005, 0.024, BRASS, 0.002);
+  for (const i of [0, 1])
+    b.box(0, y - 0.003, z + 0.007 + i * 0.007, w * 0.7, 0.001, 0.002, black, 0);
+};
+const jar = (b: Builder, r: number, h: number, lid: Skin) => {
+  b.lathe(
+    0,
+    0,
+    0,
+    [
+      [0, 0.004],
+      [r * 0.94, 0.004],
+      [r, 0.014],
+      [r, h * 0.76],
+      [r * 0.8, h * 0.86],
+      [r * 0.8, h * 0.9],
+    ],
+    glass("#cfe4e2", 0.24),
+    20,
+  );
+  b.drum(0, 0, h * 0.88, r * 0.86, h * 0.12, lid, { sides: 20 });
+};
+const casing = (b: Builder, at: V3, tip: number, spin: number) =>
+  b.at(
+    ...at,
+    () =>
+      b.lathe(
+        0,
+        0,
+        -0.02,
+        [
+          [0, 0],
+          [0.0085, 0],
+          [0.0085, 0.006],
+          [0.007, 0.008],
+          [0.007, 0.04],
+        ],
+        BRASS,
+        7,
+      ),
+    { tip, spin },
+  );
+
+export const EARNED: Record<string, Make> = {
+  t_slug(b, k) {
+    b.drum(0, 0, 0, 0.1, 0.03, wood("#3a2a20"), { sides: 24 });
+    plate(b, -0.1, 0.004, 0.06);
+    b.at(0, 0, 0.03, () => {
+      jar(b, 0.075, 0.22, BRASS);
+      // Flattened at one end, where it met something harder than they are.
+      for (let i = 0; i <= k.kind; i++)
+        b.at(
+          [0, 0.03, -0.028][i]!,
+          [-0.005, 0.022, 0.026][i]!,
+          0.028,
+          () =>
+            b.lathe(
+              0,
+              0,
+              -0.03,
+              [
+                [0, 0],
+                [0.019, 0.003],
+                [0.02, 0.044],
+                [0.032, 0.062],
+                [0.035, 0.074],
+                [0.018, 0.083],
+                [0, 0.077],
+              ],
+              steel(["#c08a5a", "#b8bec6", "#c9a24a"][i]!, 0.7),
+              9,
+            ),
+          { tip: 74, spin: 30 + i * 115 },
+        );
+    });
+  },
+  t_page: (b, k) => framed(b, k, k.color, 0.04, 520),
+  t_sign(b, k) {
+    const [w, , h] = k.good.size;
+    b.box(0, 0.015, -h / 2, w, 0.02, h, matt(shaded(k.color, 0.6)), 0.006);
+    paper(b, k, w - 0.01, h - 0.01, { y: 0.003, fine: 420, gloss: 0.4 });
+    for (const x of TWICE)
+      for (const z of TWICE) b.ball(x * (w / 2 - 0.022), 0, z * (h / 2 - 0.026), 0.009, chrome);
+  },
+  t_shrine(b, k) {
+    const dark = wood(k.color);
+    b.box(0, 0, 0, 0.7, 0.36, 0.5, dark, 0.012);
+    for (const s of TWICE) {
+      b.box(s * 0.17, -0.184, 0.05, 0.31, 0.012, 0.4, wood(shaded(k.color, 1.15)), 0.004);
+      b.ball(s * 0.035, -0.196, 0.25, 0.012, BRASS);
+    }
+    b.box(0, -0.01, 0.5, 0.75, 0.4, 0.03, wood(shaded(k.color, 0.75)), 0.008);
+    b.box(0, -0.06, 0.53, 0.3, 0.24, 0.004, cloth("#7a1f22"), 0);
+    // One frame each, with somebody in it and a black ribbon over the corner.
+    for (let i = 0; i <= k.kind; i++) {
+      const x = [[0], [-0.13, 0.13], [-0.22, 0, 0.22]][k.kind]![i]!;
+      b.at(
+        x,
+        0.08,
+        0.53,
+        () => {
+          b.box(0, 0.006, 0, 0.17, 0.018, 0.22, BRASS, 0.004);
+          b.box(0, -0.005, 0.014, 0.142, 0.006, 0.192, matt("#cdbf9e"), 0.001);
+          const who = matt(["#4a3a30", "#38424c", "#5a3f3a"][i]!);
+          b.cushion(0, -0.008, 0.02, 0.1, 0.008, 0.06, who, 3, 5);
+          b.cushion(0, -0.009, 0.085, 0.05, 0.008, 0.066, who, 2.2, 5);
+          b.at(0.052, -0.012, 0.185, () => b.box(0, 0, 0, 0.075, 0.004, 0.018, black, 0), {
+            roll: 40,
+          });
+        },
+        { tip: -9 },
+      );
+    }
+    [
+      [-0.3, -0.07, 0.1],
+      [-0.23, -0.13, 0.06],
+      [0.3, -0.07, 0.13],
+      [0.23, -0.14, 0.05],
+    ].forEach(([x, y, h]) => {
+      b.drum(x!, y!, 0.53, 0.02, h!, matt("#eee2c8"), { sides: 10 });
+      if (k.on)
+        b.lathe(
+          x!,
+          y!,
+          0.53 + h!,
+          [
+            [0, 0],
+            [0.008, 0.01],
+            [0.006, 0.024],
+            [0, 0.045],
+          ],
+          lit(k, 5),
+          6,
+        );
+    });
+    b.lathe(
+      0,
+      -0.12,
+      0.534,
+      [
+        [0.025, 0],
+        [0.045, 0.03],
+        [0.04, 0.034],
+        [0.03, 0.03],
+        [0, 0.03],
+      ],
+      BRASS,
+      14,
+    );
+    for (const x of [-0.012, 0, 0.012]) {
+      b.tube(
+        [
+          [x, -0.12, 0.56],
+          [x * 2, -0.12, 0.7],
+        ],
+        0.0016,
+        matt("#6b3a2a"),
+        { sides: 4 },
+      );
+      if (k.on) b.ball(x * 2, -0.12, 0.7, 0.004, lit({ glow: "#ff5a2a", on: true }, 5));
+    }
+    for (let i = 0; i < 5; i++)
+      b.ball(
+        0.14 + (i % 3) * 0.03,
+        -0.14 - Math.floor(i / 3) * 0.03,
+        0.546,
+        0.016,
+        enamel(i % 2 ? "#e08a2e" : "#c8452f"),
+      );
+  },
+  t_chit: (b, k) => framed(b, k, k.color, 0.032, 620),
+  t_bobble(b, k) {
+    b.drum(0, 0, 0, 0.1, 0.035, black, { sides: 24 });
+    plate(b, -0.1, 0.006, 0.07);
+    const coat = enamel(k.color);
+    for (const s of TWICE) {
+      b.cushion(s * 0.028, 0, 0.035, 0.042, 0.055, 0.1, enamel("#23262d"), 3, 6);
+      b.cushion(s * 0.062, -0.01, 0.12, 0.032, 0.04, 0.09, coat, 2.6, 6);
+    }
+    b.cushion(0, 0, 0.12, 0.1, 0.07, 0.11, coat, 3, 7);
+    b.tube(
+      Array.from({ length: 22 }, (_, i): V3 => [
+        Math.cos(i) * 0.012,
+        Math.sin(i) * 0.012,
+        0.225 + i * 0.0014,
+      ]),
+      0.0025,
+      chrome,
+      { sides: 4 },
+    );
+    const skin = enamel("#c99a78");
+    b.cushion(0, 0, 0.245, 0.16, 0.14, 0.155, skin, 2.6, 9);
+    b.cushion(0, 0.012, 0.335, 0.168, 0.145, 0.075, enamel("#1b1a20"), 2.6, 8);
+    b.box(0, -0.066, 0.315, 0.15, 0.016, 0.034, lit({ glow: "#35e0ff", on: true }, 2.2), 0.006);
+    b.tube(
+      curve(
+        [
+          [-0.024, -0.069, 0.283],
+          [0.004, -0.073, 0.277],
+          [0.03, -0.068, 0.288],
+        ],
+        false,
+        4,
+      ),
+      0.003,
+      black,
+      { sides: 5 },
+    );
+  },
+  t_frame(b, k) {
+    const [w, , h] = k.good.size;
+    frame(b, w, h, BRASS, BRASS, 0.05);
+    for (const s of TWICE)
+      for (const t of TWICE) b.ball(s * (w / 2 - 0.025), -0.012, t * (h / 2 - 0.025), 0.024, BRASS);
+    plate(b, -0.024, -h / 2 + 0.013, 0.13);
+  },
+  t_casings(b, k) {
+    b.lathe(
+      0,
+      0,
+      0,
+      [
+        [0, 0],
+        [0.06, 0],
+        [0.065, 0.014],
+        [0.12, 0.05],
+        [0.15, 0.1],
+        [0.143, 0.1],
+        [0.11, 0.056],
+        [0, 0.03],
+      ],
+      clay(k.color),
+      22,
+    );
+    // The more there have been, the higher it is piled.
+    const [many, high] = [
+      [18, 0.02],
+      [34, 0.055],
+      [54, 0.095],
+    ][k.kind]!;
+    for (let i = 0; i < many!; i++) {
+      const t = i / many!;
+      const out = 0.105 * Math.sqrt(some(i)) * (1 - t * 0.75);
+      const a = i * 2.4;
+      casing(
+        b,
+        [Math.cos(a) * out, Math.sin(a) * out, 0.055 + t * high!],
+        60 + some(i + 9) * 60,
+        i * 77,
+      );
+    }
+  },
+  t_wanted(b, k) {
+    const [w, , h] = k.good.size;
+    paper(b, k, w, h, { fine: 440 });
+    for (const s of TWICE) b.ball(s * (w / 2 - 0.04), 0.008, h / 2 - 0.035, 0.009, chrome);
+  },
+  t_bell(b, k) {
+    const m = steel(k.color, 0.82);
+    b.drum(0, 0, 0, 0.09, 0.022, black, { sides: 24 });
+    b.lathe(
+      0,
+      0,
+      0.026,
+      [
+        [0.08, 0],
+        [0.079, 0.02],
+        [0.062, 0.055],
+        [0.03, 0.078],
+        [0, 0.082],
+      ],
+      m,
+      24,
+    );
+    b.drum(0, 0, 0.105, 0.007, 0.018, chrome, { sides: 10 });
+    b.ball(0, 0, 0.126, 0.014, chrome, 0.7);
+  },
+  t_number(b, k) {
+    const [w, , h] = k.good.size;
+    b.box(0, 0.012, -h / 2, w, 0.02, h, steel(k.color), 0.005);
+    paper(b, k, w - 0.012, h - 0.012, { y: 0.001, fine: 620, gloss: 0.6 });
+    // One screw still in it, and a bit of the old door.
+    b.ball(-w / 2 + 0.018, 0, 0, 0.007, chrome);
+    b.at(
+      w / 2 - 0.03,
+      0.02,
+      0.05,
+      () => b.box(0, 0, 0, 0.08, 0.012, 0.05, wood("#6b4528"), 0.002),
+      { roll: 18 },
+    );
+  },
+  t_deed: (b, k) => framed(b, k, k.color, 0.05, 520),
+  t_jar(b, k) {
+    const wet = (color: string): Skin => ({ color, gloss: 0.8 });
+    b.drum(0, 0, 0.008, 0.094, 0.21, { color: k.color, gloss: 0.7, clear: 0.42 }, { sides: 20 });
+    if (k.kind === 1) {
+      b.ball(0.01, -0.03, 0.12, 0.036, wet("#efe6da"));
+      b.ball(0.007, -0.059, 0.124, 0.017, wet("#5d8a8c"), 1);
+      b.ball(0.006, -0.071, 0.126, 0.0085, wet("#0c0b0c"), 1);
+      b.tube(
+        curve(
+          [
+            [0.014, 0.0, 0.115],
+            [0.03, 0.03, 0.09],
+            [0.006, 0.04, 0.055],
+            [0.03, 0.02, 0.03],
+          ],
+          false,
+          4,
+        ),
+        0.006,
+        wet("#b5525a"),
+        { sides: 6 },
+      );
+    } else if (k.kind === 2) {
+      const skin = wet("#c79a86");
+      b.cushion(0, 0, 0.07, 0.07, 0.03, 0.075, skin, 3, 6);
+      b.tube(
+        [
+          [0, 0, 0.03],
+          [0, 0, 0.08],
+        ],
+        0.022,
+        skin,
+        { sides: 9 },
+      );
+      b.ball(0, 0, 0.03, 0.02, wet("#9a3030"), 0.4);
+      for (let i = 0; i < 4; i++)
+        b.tube(
+          [
+            [-0.026 + i * 0.0175, 0, 0.138],
+            [-0.032 + i * 0.021, -0.01, 0.178 + (i % 3) * 0.008],
+          ],
+          0.0085,
+          skin,
+          { sides: 6 },
+        );
+      b.tube(
+        [
+          [0.032, 0, 0.09],
+          [0.058, -0.008, 0.125],
+        ],
+        0.009,
+        skin,
+        { sides: 6 },
+      );
+    } else if (k.kind === 3) {
+      const skin = wet("#c79a86");
+      b.tube(
+        curve(
+          [
+            [0, -0.03, 0.06],
+            [0.03, -0.03, 0.1],
+            [0.028, -0.03, 0.15],
+            [-0.01, -0.03, 0.165],
+            [-0.026, -0.03, 0.13],
+          ],
+          false,
+          4,
+        ),
+        0.011,
+        skin,
+        { sides: 7 },
+      );
+      b.cushion(0.002, -0.022, 0.07, 0.05, 0.014, 0.08, skin, 2.4, 6);
+    } else {
+      b.cushion(0, -0.01, 0.07, 0.1, 0.08, 0.085, wet("#a5484a"), 2.3, 8);
+      b.cushion(0.024, -0.02, 0.095, 0.06, 0.07, 0.06, wet("#b9605c"), 2.3, 7);
+      b.tube(
+        curve(
+          [
+            [-0.02, 0, 0.14],
+            [-0.04, 0.01, 0.17],
+            [-0.02, 0.02, 0.19],
+          ],
+          false,
+          4,
+        ),
+        0.009,
+        wet("#8a3338"),
+        { sides: 6 },
+      );
+    }
+    b.lathe(
+      0,
+      0,
+      0,
+      [
+        [0, 0],
+        [0.104, 0],
+        [0.108, 0.012],
+        [0.108, 0.25],
+        [0.09, 0.28],
+        [0.09, 0.295],
+      ],
+      glass("#d8ece0", 0.2),
+      20,
+    );
+    b.drum(0, 0, 0.29, 0.098, 0.04, steel("#8a8f96"), { sides: 20 });
+    b.box(0, -0.109, 0.2, 0.09, 0.002, 0.045, matt("#e8e0cc"), 0);
+    for (const z of [0.212, 0.222, 0.232]) b.box(0, -0.1105, z, 0.066, 0.001, 0.003, black, 0);
+  },
+  t_cup(b, k) {
+    const m = steel(["#b98a4c", "#c4ccd4", "#e0b64a"][k.kind] ?? k.color, 0.86);
+    b.box(0, 0, 0, 0.17, 0.17, 0.06, black, 0.01);
+    b.card(
+      [
+        [-0.07, -0.0865, 0.012],
+        [0.07, -0.0865, 0.012],
+        [0.07, -0.0865, 0.048],
+        [-0.07, -0.0865, 0.048],
+      ],
+      { color: "#ffffff", gloss: 0.5, pattern: "picture" },
+      k.picture("t_cup", k.color, 220, 56, k.words, k.kind),
+    );
+    b.lathe(
+      0,
+      0,
+      0.06,
+      [
+        [0.055, 0],
+        [0.05, 0.012],
+        [0.014, 0.04],
+        [0.014, 0.09],
+        [0.03, 0.11],
+        [0.078, 0.17],
+        [0.098, 0.27],
+        [0.104, 0.33],
+        [0.096, 0.33],
+        [0.07, 0.18],
+        [0, 0.13],
+      ],
+      m,
+      22,
+    );
+    b.ball(0, 0, 0.135, 0.022, m);
+    for (const s of TWICE)
+      b.tube(
+        curve(
+          [
+            [s * 0.096, 0, 0.35],
+            [s * 0.138, 0, 0.33],
+            [s * 0.13, 0, 0.25],
+            [s * 0.066, 0, 0.21],
+          ],
+          false,
+          5,
+        ),
+        0.008,
+        m,
+        { sides: 7 },
+      );
+  },
+  t_cat(b, k) {
+    const c = enamel(k.color);
+    const red = enamel("#b8302a");
+    b.cushion(0, 0, 0.005, 0.24, 0.2, 0.23, c, 2.6);
+    b.cushion(0, -0.012, 0.19, 0.205, 0.17, 0.16, c, 2.3);
+    for (const s of TWICE) {
+      b.at(
+        s * 0.065,
+        0,
+        0.315,
+        () =>
+          b.lathe(
+            0,
+            0,
+            0,
+            [
+              [0.036, 0],
+              [0.02, 0.035],
+              [0, 0.066],
+            ],
+            c,
+            9,
+          ),
+        { roll: s * 14 },
+      );
+      b.cushion(s * 0.04, -0.094, 0.285, 0.034, 0.012, 0.011, black, 2, 5);
+      b.cushion(s * 0.055, -0.095, 0.01, 0.075, 0.05, 0.045, c, 2.3, 6);
+      for (const z of [0.25, 0.262])
+        b.tube(
+          [
+            [s * 0.04, -0.099, z],
+            [s * 0.1, -0.075, z + 0.004],
+          ],
+          0.0014,
+          black,
+          { sides: 3 },
+        );
+    }
+    b.ball(0, -0.101, 0.268, 0.008, matt("#e08a8a"));
+    b.tube(
+      Array.from({ length: 16 }, (_, i): V3 => [
+        Math.cos((i / 16) * 6.283) * 0.088,
+        Math.sin((i / 16) * 6.283) * 0.075 - 0.005,
+        0.205,
+      ]),
+      0.009,
+      red,
+      { sides: 6, shut: true },
+    );
+    b.ball(0, -0.088, 0.188, 0.018, BRASS);
+    b.cushion(0, -0.1, 0.06, 0.082, 0.02, 0.105, BRASS, 2.4, 7);
+    // The paw that waves.
+    b.tube(
+      curve(
+        [
+          [0.105, -0.01, 0.17],
+          [0.13, -0.03, 0.25],
+          [0.125, -0.045, 0.33],
+        ],
+        false,
+        4,
+      ),
+      0.026,
+      c,
+      { sides: 9 },
+    );
+    b.ball(0.124, -0.047, 0.35, 0.034, c);
+  },
+  t_xray(b, k) {
+    const [w, , h] = k.good.size;
+    b.box(0, 0, -h / 2, w, 0.09, h, steel(mixed(k.color, "#8a929a", 0.35)), 0.012);
+    b.box(0, -0.044, -h / 2 + 0.05, w - 0.09, 0.006, h - 0.1, lit(k, 1.5), 0.002);
+    b.card(
+      [
+        [-w / 2 + 0.08, -0.05, -h / 2 + 0.09],
+        [w / 2 - 0.08, -0.05, -h / 2 + 0.09],
+        [w / 2 - 0.08, -0.05, h / 2 - 0.09],
+        [-w / 2 + 0.08, -0.05, h / 2 - 0.09],
+      ],
+      { color: "#ffffff", gloss: 0.5, pattern: "picture", glow: k.on ? 1.3 : 0 },
+      k.picture("t_xray", k.color, 220, 300, "", k.kind),
+    );
+    b.box(0, -0.052, h / 2 - 0.095, w - 0.12, 0.014, 0.02, chrome, 0.004);
+  },
+  t_photo(b, k) {
+    const [w, , h] = k.good.size;
+    b.at(
+      0,
+      0,
+      0,
+      () => {
+        b.box(0, 0.013, -h / 2 + 0.02, w - 0.04, 0.004, h - 0.04, matt(k.color), 0.001);
+        paper(b, k, w - 0.04, h - 0.04, { y: 0.0095, fine: 720, gloss: 0.5 });
+      },
+      { roll: -4 },
+    );
+    b.at(
+      0,
+      0.006,
+      h / 2 - 0.035,
+      () => b.box(0, 0, 0, 0.11, 0.003, 0.03, { color: "#d8cfa0", gloss: 0.3, clear: 0.8 }, 0),
+      { roll: 6 },
+    );
+  },
+  t_board(b, k) {
+    const [w, , h] = k.good.size;
+    frame(b, w, h, wood("#6b4528"), wood("#6b4528", "woodZ"), 0.035);
+    paper(b, k, w - 0.06, h - 0.06, { fine: 520, y: 0.004 });
+  },
+  t_map(b, k) {
+    const [w, , h] = k.good.size;
+    frame(b, w, h, black, black, 0.03);
+    paper(b, k, w - 0.05, h - 0.05, { fine: 480, y: 0.004, gloss: 0.3 });
+  },
+  t_case(b, k) {
+    const hide = leather(k.color);
+    b.box(0, 0.03, 0, 0.46, 0.3, 0.055, hide, 0.016);
+    b.box(0, 0.03, 0.055, 0.42, 0.26, 0.006, cloth("#5a1f26"), 0.002);
+    b.at(
+      0,
+      0.18,
+      0.055,
+      () => {
+        b.box(0, 0.02, 0, 0.46, 0.05, 0.3, hide, 0.016);
+        b.box(0, -0.008, 0.02, 0.42, 0.006, 0.26, cloth("#5a1f26"), 0.002);
+      },
+      { tip: -14 },
+    );
+    // A few notes nobody noticed, under the lining.
+    for (let i = 0; i < 3; i++)
+      b.at(
+        -0.1 + i * 0.06,
+        0.02 - i * 0.03,
+        0.062 + i * 0.003,
+        () => b.box(0, 0, 0, 0.13, 0.06, 0.002, matt("#9db98a"), 0),
+        { spin: 12 + i * 34 },
+      );
+    for (const s of TWICE) {
+      b.box(s * 0.14, -0.123, 0.024, 0.04, 0.01, 0.026, BRASS, 0.003);
+      for (const y of [-0.105, 0.165]) b.box(s * 0.215, y, 0.002, 0.036, 0.036, 0.057, BRASS, 0.01);
+    }
+    b.tube(
+      curve(
+        [
+          [-0.06, -0.125, 0.03],
+          [-0.05, -0.16, 0.03],
+          [0.05, -0.16, 0.03],
+          [0.06, -0.125, 0.03],
+        ],
+        false,
+        4,
+      ),
+      0.009,
+      hide,
+      { sides: 7 },
+    );
+  },
+  t_calendar(b, k) {
+    const [w, , h] = k.good.size;
+    for (let i = 0; i < 3; i++)
+      b.box(0, 0.016 - i * 0.004, -h / 2 + i * 0.004, w, 0.003, h - 0.02, matt("#efeadd"), 0);
+    paper(b, k, w, h - 0.03, { y: 0.004, fine: 560, z: 0.002 });
+    for (let i = 0; i < 9; i++)
+      b.tube(
+        [
+          [-w / 2 + 0.05 + i * 0.044, 0.002, h / 2 - 0.028],
+          [-w / 2 + 0.05 + i * 0.044, 0.006, h / 2],
+        ],
+        0.004,
+        black,
+        { sides: 5 },
+      );
+  },
+};

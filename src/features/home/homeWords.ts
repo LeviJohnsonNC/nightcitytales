@@ -51,6 +51,12 @@ export const LINES: {
     fortune: ["Go on, then. What's she got?"],
     ride: ["Wheee. Shut up."],
     feed: ["Mind the fingers."],
+    build: ["Hold still. Hold still.", "That goes there. Probably."],
+    mix: ["Don't breathe in.", "A drop more. Not that much."],
+    record: ["Good evening, Night City.", "Is this on?"],
+    call: ["Talk to me.", "Who gave you this number?"],
+    fix: ["There's your problem.", "Come on. Turn over."],
+    jack: ["Going under.", "Nobody touch the plug."],
   },
   rank: [
     "",
@@ -92,6 +98,9 @@ export const ABOUT: Record<string, Lines> = {
   bar: ["The usual? The usual.", "On the house. It's my house."],
   fireplace: ["Not hot. Still helps.", "I could stare at that all night."],
   canopy: ["Curtains. On a bed. I've made it.", "Wake me for the revolution."],
+  r_solo: ["Again.", "Too slow. Me, not it."],
+  r_lawman: ["What am I not seeing?", "It's always the brother-in-law."],
+  r_exec: ["Send them in. There's nobody. Send them in anyway.", "Hold my calls."],
   hottub: ["This. This is what it was all for.", "If the phone rings, it can swim."],
 };
 
@@ -150,4 +159,10 @@ export const USE: Record<Use, string> = {
   fortune: "Ask her",
   ride: "Get on",
   feed: "Feed it",
+  build: "Work at it",
+  mix: "Mix something",
+  record: "Go on air",
+  call: "Make a call",
+  fix: "Work on it",
+  jack: "Jack in",
 };

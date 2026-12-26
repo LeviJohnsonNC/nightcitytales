@@ -230,7 +230,58 @@ const astride = (t: number, z: number): Stand => {
     leftKnee: [-0.6, 1, 0.3],
   };
 };
+/** Both hands busy at something about waist high. */
+const working =
+  (hz: number, near = 0.42) =>
+  (t: number): Stand => ({
+    ...STANDING,
+    lean: 12,
+    head: [wave(t, 0.11) * 12, -17],
+    right: [0.13 + wave(t, hz) * 0.05, near + wave(t, hz, 0.25) * 0.04, 1.08],
+    left: turns(t, 4, 3) === 1 ? [-0.3, near - 0.02, 1.22] : [-0.14, near, 1.07],
+    rightElbow: [0.7, -0.6, -0.9],
+    leftElbow: [-0.7, -0.6, -0.9],
+  });
 export const ACTS: Record<Use, Act> = {
+  build: { pose: working(1.3), beat: { what: "button", every: 0.9 } },
+  fix: { pose: working(0.7, 0.46), beat: { what: "button", every: 1.4 } },
+  mix: {
+    pose: working(0.8),
+    puff: { what: "steam", every: 0.35, at: [0.1, 0.55, 1.25] },
+    beat: { what: "pour", every: 2.6 },
+    ends: 16,
+  },
+  record: {
+    pose: (t) => ({
+      ...HIPS,
+      head: [wave(t, 0.13) * 9, 3 + wave(t, 0.4) * 3],
+      left: turns(t, 2.6, 3) === 1 ? [-0.34, 0.3, 1.2 + wave(t, 0.8) * 0.05] : [-0.16, 0.26, 1.12],
+      leftElbow: [-0.8, -0.4, -0.8],
+      yaw: wave(t, 0.1) * 7,
+    }),
+  },
+  call: {
+    pose: (t) => ({
+      ...POCKETS,
+      right: [0.14, 0.1, 1.6],
+      rightElbow: [0.9, 0.1, -1],
+      head: [-6 + wave(t, 0.1) * 12, -2],
+      yaw: 8 + wave(t, 0.06) * 10,
+    }),
+    ends: 18,
+  },
+  jack: {
+    pose: (t, z) => ({
+      ...seated(0, z),
+      lean: -30,
+      head: [wave(t, 0.7) * 2, 14],
+      right: [0.3, 0.2, z + 0.27],
+      left: [-0.3, 0.2, z + 0.27],
+      rightFoot: [0.13, 0.62, 0.2],
+      leftFoot: [-0.13, 0.62, 0.2],
+    }),
+    beat: { what: "key", every: 1.7 },
+  },
   soak: {
     pose: soaking,
     puff: { what: "steam", every: 0.5, at: [0.1, 0.35, 0.72] },

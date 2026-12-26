@@ -161,7 +161,7 @@ const spotOnItem = (item: Item, [a, d, z = 0]: readonly number[]) => {
   return { x: item.x + p.x, y: item.y + p.y, z: item.z + z };
 };
 /** What can be got at from any side of it. */
-const ROUND_IT = new Set<Use>(["sleep", "sit", "punch", "look", "soak", "ride", "keys"]);
+const ROUND_IT = new Set<Use>(["sleep", "sit", "punch", "look", "soak", "ride", "keys", "jack"]);
 /** Where somebody could stand to get at a thing: in front of it first, then either end. */
 function besides(item: Item, good: Good): Spot[] {
   const [w, d] = good.size;
@@ -262,7 +262,7 @@ export function doingOf(
   }
   if (!best) return { reason: `You can't get to the ${good.name.toLowerCase()}.` };
   const { stand, way } = best;
-  if (use === "sit" || use === "ride" || use === "keys") {
+  if (use === "sit" || use === "ride" || use === "keys" || use === "jack") {
     const seat = seats(item).reduce((a, b) =>
       Math.hypot(b.x - stand.x, b.y - stand.y) < Math.hypot(a.x - stand.x, a.y - stand.y) ? b : a,
     );

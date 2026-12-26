@@ -17,6 +17,14 @@ import {
 
 /** Quarter turns: 0 has its back to the back wall, then on round to the left. */
 export type Turn = 0 | 1 | 2 | 3;
+/** What is on the plate of something given, and what makes this one not like another. */
+export type Mark = {
+  says: string;
+  /** Written on the thing itself. */
+  words?: string;
+  /** Which of its shapes: how many of something, or how far a Role has got. */
+  kind?: number;
+};
 export type Item = {
   id: number;
   good: string;
@@ -36,9 +44,10 @@ export type Item = {
   under?: number;
   /** Whose it was. The house's stays with the house, and nobody pays for either. */
   of?: "house" | "you";
+  mark?: Mark;
 };
 /** Something of theirs that has not been unpacked. It keeps its number. */
-export type Boxed = Pick<Item, "id" | "good" | "color" | "second" | "glow" | "of">;
+export type Boxed = Pick<Item, "id" | "good" | "color" | "second" | "glow" | "of" | "mark">;
 export type Mess = { id: number; x: number; y: number; kind: number };
 export type HomeRoom = {
   v: 1;
@@ -198,13 +207,14 @@ export function moveIn(id = "container", now: Arrival = {}): HomeRoom {
     next: rest + plan.mess.length,
   };
 }
-const boxed = ({ id, good, color, second, glow, of }: Item | Boxed): Boxed => ({
+const boxed = ({ id, good, color, second, glow, of, mark }: Item | Boxed): Boxed => ({
   id,
   good,
   color,
   second,
   glow,
   ...(of ? { of } : {}),
+  ...(mark ? { mark } : {}),
 });
 /** The same things somewhere else: all of theirs in boxes, and nothing on the walls of theirs. */
 export function rehouse(home: HomeRoom, id: string, address: string): HomeRoom {
@@ -394,6 +404,21 @@ export function turnHere(home: HomeRoom, at: Spot, turn: Turn, near = 0.9): Turn
 
 /** A home somebody kept, if it is still one that could be lived in. What nobody sells any
  * more is left out of it, so that a change to the catalogue never costs anybody the rest. */
+/** A plate as it was kept, or none where it cannot be read. */
+function readMark({ mark, ...rest }: Item): Item;
+function readMark({ mark, ...rest }: Boxed): Boxed;
+function readMark({ mark, ...rest }: Item | Boxed): Item | Boxed {
+  if (!mark || typeof mark.says !== "string") return rest;
+  const { says, words, kind } = mark;
+  return {
+    ...rest,
+    mark: {
+      says,
+      ...(typeof words === "string" ? { words } : {}),
+      ...(Number.isSafeInteger(kind) && kind! >= 0 ? { kind: kind! } : {}),
+    },
+  };
+}
 export function readHome(raw: unknown): HomeRoom | null {
   const home = raw as HomeRoom | null;
   if (!home || typeof home !== "object" || home.v !== 1) return null;
@@ -431,11 +456,13 @@ export function readHome(raw: unknown): HomeRoom | null {
   return {
     ...home,
     look,
-    boxes,
+    boxes: boxes.map((b) => readMark(b)),
     floors,
     walls: Object.fromEntries(walls) as Record<Side, string[]>,
     // Nothing stands on what is not there.
-    items: items.filter((it) => it.under === undefined || seen.has(it.under)),
+    items: items
+      .filter((it) => it.under === undefined || seen.has(it.under))
+      .map((it) => readMark(it)),
     mess: home.mess.filter((m) => m && [m.id, m.x, m.y, m.kind].every(number)),
   };
 }

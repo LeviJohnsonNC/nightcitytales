@@ -7,16 +7,21 @@
 - Review a hosted save and resume, check a physical phone, then decide on merge. The portrait is a reference. Fixed poses approximate hair. Matching equipped gear and armor is milestone 3, on hold pending review.
 - Resume with “Read docs/AI_HANDOFF.md. Continue the player likeness work from its latest verified revision.”
 
+# Trophies, Role pieces and a gun rack · 26 December 2026
+
+- claude/quirky-thompson-6irlym, with main 0fde0bb merged in. The owner approved the plan: "Yes please build now".
+- Built: [what nobody can buy](home.md#what-nobody-can-buy): 21 trophies worked out from the campaign's own record, ten
+  Role pieces that grow with Rank, a rack of the guns they own, the Earned shelf. No migration, prompt change or paid call.
+- Never tell the owner what the trophies are for ("Surprise me!"): not in chat, a PR or a doc.
+- Checked: the suite, types, lint, build and browser tests; boxes, plates, the shelf, the rack and building at the bench
+  played through `/play` on a local copy of the database, at desktop and phone width.
+- Next: the owner plays the home in the game (parts 1 to 4 are unplayed). Then step 3, a home that lives, on their word.
+- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/home.md. Fix what the owner found, or plan step 3."
+
 # Furniture shops · 26 December 2026
 
-- claude/quirky-thompson-6irlym from main c4c3c93. #564 merged; the owner said "You can start part 3 now".
-- Built: [42 pieces only the city's shops have](home.md#furniture-from-the-city), six sellers, weekly stock, a box by the
-  door, and the Around town shelf. No migration, no prompt change, no paid call.
-- Checked: the suite, types, lint, build and browser tests; browsing, buying, the back room, unpacking and placing
-  played through `/play` on a local copy of the database.
-- Open: six keeper portraits (prompts in [art-style](art-style.md)); initials until then.
-- Next: the owner plays it. Then part 4: trophies, Role things and a gun locker, when they say so.
-- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/home.md. Fix what the owner found, or build part 4."
+- Merged as #567, not yet played by the owner: [42 pieces only the city's shops have](home.md#furniture-from-the-city).
+  Six keeper portraits are open (prompts in [art-style](art-style.md)); initials until then.
 
 # Every home, moving and first homes · 26 December 2026
 
@@ -87,13 +92,6 @@
 - Merged as #551: [every fight in Life and the ordinary ones on jobs](skirmish.md#in-the-game) on the
   new board, saved turn by turn on the existing rows. The old one is all still there: `?fights=old`, or
   `NEW_FIGHTS`. It still runs jobs with something of their own on the map and the handwritten ones.
-
-# The test fight, first four passes · 24 December 2026
-
-- Merged as #546, #548, #549 and #550: moving figures, blood, blasts that throw furniture, honest
-  cover, a clear target on mouse-over, tooltips, a closer camera; ten characters with their own guns,
-  chrome and Role moves, aimed shots, injuries, and limbs that come off; six harder enemies in an
-  office tower and a container yard.
 
 # Illustrated Life · December 2026
 

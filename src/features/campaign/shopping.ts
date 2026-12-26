@@ -60,6 +60,8 @@ import {
   supplyFrom,
   RESALE_WEEKS,
   readShopSeenEventData,
+  describeItemRecord,
+  itemRecord,
   shopSeenEventData,
   shopStock,
   startingState,
@@ -277,6 +279,22 @@ export async function loadShopContext(campaignId: string): Promise<Omit<ShopCont
   ]);
   return { events, flags, history };
 }
+
+/** What a thing in the kit has been through, from that much of the ledger, in a line. */
+export const kitRecord = (
+  { events, history = [] }: Pick<ShopContext, "events" | "history">,
+  row: Pick<CampaignInventoryItem, "id" | "item_id">,
+  name: string,
+): string | null =>
+  describeItemRecord(
+    itemRecord([...events, ...history], { itemId: row.item_id, rowId: row.id, name }, (id) => {
+      try {
+        return getVendor(id).label;
+      } catch {
+        return id;
+      }
+    }),
+  );
 
 export type ShopShelf = {
   /** Everything on offer to the character, priced. */

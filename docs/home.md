@@ -15,8 +15,9 @@ Four steps, each on the owner's word:
       for different choices at creation. Furniture moves with you; paint stays behind. Merged
       ([below](#every-home-and-moving)).
    3. Furniture worth hunting for, only in the city's shops. Ordinary things are always one tap away.
-      Built ([below](#furniture-from-the-city)).
-   4. Trophies from what really happened, things for a Role, and a gun locker.
+      Merged ([below](#furniture-from-the-city)).
+   4. Trophies from what really happened, a piece for each Role, and a gun rack.
+      Built ([below](#what-nobody-can-buy)).
 3. A home that lives: some Humanity back at home up to a limit, one preparation before a job
    (never stacking), furniture that helps, a pet, visitors who react.
 4. Break-ins, fought in the player's own room. Things may be destroyed, but only after the player
@@ -106,7 +107,7 @@ Seven, each a row in `homes` (`home-goods.json`) with a size, walls, windows, wh
 - **The view** out of the window is the district's: five, by night and by day (`viewOver`, `pictures.ts`).
 - **Moving** is the Home sheet: a kind of home, then a building. Everything they own goes into boxes on
   the step (`rehouse`); paint, floors and what came with the place stay. Unpacking is free.
-- **Buying** ends the rent. The home is written `studio_apartment+owned` in the campaign's own column
+- **Buying** ends the rent. The home is written `owned:studio_apartment` in the campaign's own column
   (`housingText`), so no migration. Leaving sells it for 80% of the price, which comes off the next one
   or into the purse. That money is a bill on the room's flag, paid once wherever the connection drops.
 - The pictures on the cards are the rooms themselves: `tools/home/pictures.mjs` takes them again.
@@ -137,6 +138,26 @@ Seven, each a row in `homes` (`home-goods.json`) with a size, walls, windows, wh
   (`browseIntent.ts`).
 - The pictures are the models themselves: `tools/home/goods.mjs` takes them again after a model changes.
 - The six keepers show initials until their [portraits](art-style.md#must-have-the-faces-behind-the-counters) are made.
+
+## What nobody can buy
+
+- **Trophies.** 21, each for one kind of thing the campaign's record says happened, with a plate that says
+  the day, the place or the name off that record (`trophies.ts`, over `home-given.json`, `houseRule: true`). Which
+  they are is a surprise: the shelf shows a shape and "Not yet", and no doc, card or test page says what for.
+- **Nothing is stored for it.** `givenTo` works out what they have earned each time Life loads, and `withGiven` puts
+  what is not at home yet in a box by the door. Somebody who has been playing for weeks comes home to a few boxes. Once it is
+  in the room it stays, whatever happens to the rows it came from. A receipt in the scene says when one turns up.
+- **A Role's own piece** comes with the Role and gets better at Ranks 5, 7 and 9. A Tech's workbench opens the
+  bench they already build at. The other nine are to look at and to use; what they do for a job is step 3.
+- **The gun rack** (500eb, ordered from home) shows up to seven weapons they really own, dearest first, each drawn as
+  itself (`models/guns.ts`). Clicking it lists every one with where it came from and what it has been through
+  (`kitRecord`, the same line the shop gives). It is a picture of their kit: they still carry all of it.
+- **None of it** can be sold, thrown out or copied, or counts towards how good the home is. It can be put away.
+- **The Game Master** is told of up to five of them before the furniture, inside the same cap as before.
+- **On the test page** all ten Role pieces can be tried, with a button for the next Rank, and the rack has five guns lent to
+  it. Trophies only come from playing.
+- **A new trophy** is a row in `home-given.json`, a line in `trophiesFor`, a shape in `models/earned.ts` (and a picture
+  in `papers.ts` if it has words on it). `trophies.test.ts` fails if one can't be earned.
 
 ## Not checked
 

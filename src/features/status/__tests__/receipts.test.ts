@@ -317,3 +317,21 @@ describe("what was said to somebody", () => {
     expect(texts(snap(), snap({ people: seeded }))).toEqual([]);
   });
 });
+
+describe("something nobody can buy", () => {
+  const home = (given?: Record<string, string>) =>
+    snapshotOf({
+      clock: { day: 1, minute: 0 },
+      vitals: { eurobucks: 0, hp_current: 1, humanity_current: 1 },
+      npcs: [],
+      pressure: [],
+      ...(given ? { given } : {}),
+    });
+  it("is said once, the turn it turns up, and not for what was there already", () => {
+    const [before, after] = [home({ a: "A lamp" }), home({ a: "A lamp", b: "A jar" })];
+    expect(receiptsBetween(before, after).map((r) => r.text)).toEqual(["In a box at home: A jar"]);
+    expect(receiptsBetween(after, after)).toEqual([]);
+    // A screen that did not know about the home says nothing about it.
+    expect(receiptsBetween(home(), after)).toEqual([]);
+  });
+});
