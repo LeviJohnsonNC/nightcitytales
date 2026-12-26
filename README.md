@@ -203,6 +203,7 @@ those places playable sits beside it as house rules, each flagged
 | Module            | What it answers                                              |
 | ----------------- | ------------------------------------------------------------ |
 | `geography.ts`    | What the publisher printed                                   |
+| `mapTravel.ts`    | Arrival times, stops and confirmation before departure       |
 | `places.ts`       | Tags, district profiles, who responds when it goes loud      |
 | `placeBeats.ts`   | What a location can put in front of you                      |
 | `placeActions.ts` | What there is to do there on a quiet afternoon               |
@@ -216,6 +217,13 @@ haunts and signals are pure functions of campaign, day and part of day, so
 nothing is written to make a city feel alive. And what _is_ stored is **sparse**:
 a place a campaign has never touched has no row, and the engine reads its
 authored starting condition instead.
+
+Open **Map** from Life or play to explore 24 districts and 203 venues including
+the house-rule addresses. A WebGL 2 view loads on demand. The flat illustration
+and searchable directory support the same trips. Compare modes, set an arrival
+time and plan a stop before a meeting. Only Life can confirm a departure, one
+leg at a time. See [Night City on your Agent](docs/city-map.md) for controls,
+screenshots and how the city model is built.
 
 ## Stack
 

@@ -17,7 +17,6 @@ import {
 } from "@/engine";
 import { ExtractionRendezvous } from "./ExtractionRendezvousPanel";
 import { authoredCombatResult, quietRetrieval } from "./authoredCombatJob";
-import { clinicDescription, CLINIC_PLACE } from "@/engine/neighborhood";
 import { SceneContact } from "@/features/scenes/SceneContact";
 import { EvidenceDecision } from "./EvidenceDecision";
 import { CombatOpeningRecap } from "./CombatOpeningRecap";
@@ -36,13 +35,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import type { CampaignEvent } from "@/lib/backend";
-import {
-  agreedMissionFee,
-  eventsForThisJob,
-  getSkill,
-  resolveSkillId,
-  DEFAULT_START,
-} from "@/engine";
+import { agreedMissionFee, eventsForThisJob, getSkill, resolveSkillId } from "@/engine";
 import {
   operaActionForExit,
   operaAfterShowActions,
@@ -1546,23 +1539,7 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
       : null;
   const headerActions = (
     <>
-      <MapButton
-        compact={!!jobScene}
-        clinicOpen={!!bundle.neighborhood.lease}
-        placeHere={(key) =>
-          key === CLINIC_PLACE && bundle.neighborhood.lease
-            ? { conditions: [clinicDescription(bundle.neighborhood)] }
-            : undefined
-        }
-        locationKey={bundle.campaign.location_key ?? DEFAULT_START}
-        knownPlaces={
-          Array.isArray(bundle.campaign.known_places)
-            ? (bundle.campaign.known_places as unknown[]).filter(
-                (v): v is string => typeof v === "string",
-              )
-            : []
-        }
-      />
+      <MapButton compact={!!jobScene} bundle={bundle} />
       {!jobScene && (
         <SheetDrawer
           character={bundle.character}

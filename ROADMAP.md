@@ -984,6 +984,26 @@ deliberate: a person's opinion of you changes access, not the printed cost.
 
 ---
 
+## Night City on your Agent
+
+Map milestones 1–3 share one [city map](docs/city-map.md) in Life and play.
+
+1. The campaign clock lights a movable 3D model. The original flat map works
+   independently of the renderer.
+2. Zoom from the skyline to a district or a venue. Totentanz, Club Atlantis
+   and Xanadu have custom buildings. Every address retains its dossier, local
+   art and the facts the character can see.
+3. Search by service and arrival time, compare walks, cabs and a live Motorpool
+   vehicle, and fit a stop before a meeting. A plan spends nothing. Only the
+   first leg can be confirmed, and Life checks the current turn again.
+
+The atlas remains authoritative for positions, district crossings and travel
+time. The visible route is a schematic. Visit allowances are estimates, and
+the plan lasts while that campaign's map stays mounted. Cross-session plans and
+a street graph are outside these milestones.
+
+---
+
 ## Also shipped: the location layer
 
 The atlas was finished — 24 districts, 156 locations, 180 illustrated entries —

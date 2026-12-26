@@ -3,7 +3,6 @@ import { LucyOffer } from "./LucyOffer";
 import { atArrival, sceneBeforeTrip } from "./lifeArrival";
 import { NeighborhoodCard } from "./NeighborhoodCard";
 import { neighborhoodContext } from "./neighborhoodOps";
-import { clinicDescription, CLINIC_PLACE } from "@/engine/neighborhood";
 import { LifeStatus } from "./LifeStatus";
 import { lifeExchange, playerWords } from "./lifeExchange";
 import { useLifeSound } from "./sound/useLifeSound";
@@ -65,11 +64,8 @@ import {
   placeSignals,
   cityBeats,
   resolvePosition,
-  placeActions,
   peopleAtHaunts,
   districtOfPlace,
-  whoIsAt,
-  flagMeaning,
 } from "@/engine";
 
 import { NpcText } from "@/features/cast/NpcText";
@@ -127,7 +123,6 @@ import { CityTurns } from "./CityTurns";
 import { SceneHero } from "./SceneHero";
 import { hauntPeople } from "./lifeModel";
 import { injuryName } from "@/features/campaign/injury";
-import { placeHistory } from "@/features/campaign/placeState";
 import { ShopView } from "./shop/ShopView";
 import { browseLinkFor, newestBrowse } from "./browseIntent";
 import { standingAt } from "@/features/campaign/favours";
@@ -1309,68 +1304,6 @@ function CampaignLife({
     />
   );
 
-  const knownPlaces = knownPlacesOf(bundle.campaign);
-
-  /**
-   * Everything the campaign knows about a place, for the dossier's live panels.
-   *
-   * Assembled from rows that already exist: the campaign's place row for what
-   * has happened there, haunts for who is in, the location's own tags for what
-   * is open, and the ledger for what the character has done. Nothing here is
-   * generated and nothing here asks the model anything.
-   */
-  const placeHere = (key: string) => {
-    if (!bundle) return undefined;
-    const state = bundle.places[key];
-    const met = whoIsAt({
-      placeKey: key,
-      people: hauntPeople(
-        bundle.npcs,
-        bundle.campaign,
-        bundle.character.finance?.home_district_key,
-        bundle.places,
-      ),
-      day: bundle.clock.day,
-      minute: bundle.clock.minute,
-      seed: bundle.campaign.id,
-    });
-    const district = districtOfPlace(key);
-    const business = district
-      ? placeActions({ districtKey: district.key, placeKey: key, places: bundle.places })
-          // What this place DOES. A way of looking at it is not its business,
-          // and this panel is a page about the location rather than a list of
-          // things to press.
-          .filter((a) => a.placeKey === key && !a.skillId)
-          .map((a) => ({
-            label: a.label,
-            detail: `${formatDuration(a.minutes)}${a.cost ? ` · ${a.cost}eb` : ""}`,
-          }))
-      : [];
-    const since = state?.lastVisitDay != null ? bundle.clock.day - state.lastVisitDay : null;
-    return {
-      conditions: [
-        ...(state?.flags ?? []).map((flag) => flagMeaning(flag) ?? flag),
-        ...(key === CLINIC_PLACE && bundle.neighborhood.lease
-          ? [clinicDescription(bundle.neighborhood)]
-          : []),
-      ],
-      people: met ? [met.name] : [],
-      business,
-      history: placeHistory(bundle.events, key),
-      visits: state?.visits ?? 0,
-      ...(since !== null
-        ? {
-            lastVisit:
-              since === 0
-                ? "You were here today."
-                : since === 1
-                  ? "Last visit: yesterday."
-                  : `Last visit: ${since} days ago.`,
-          }
-        : {}),
-    };
-  };
-
   const journal = (close: () => void) => (
     <>
       {lucyHook && <p>Adventure source · {lucyHook.mission.source}</p>}
@@ -1578,14 +1511,10 @@ function CampaignLife({
             <div className="life-utilities">
               <MapButton
                 compact
-                locationKey={bundle.campaign.location_key ?? DEFAULT_START}
-                knownPlaces={knownPlaces}
-                onTravel={life.travelTo}
+                bundle={bundle}
+                onTravel={life.depart}
                 travelBusy={life.busy || life.held}
-                {...(life.vehicleRule ? { travelMode: life.vehicleRule } : {})}
                 signals={signals}
-                placeHere={placeHere}
-                clinicOpen={!!bundle.neighborhood.lease}
               />
               <NCAmp compact>{soundControls}</NCAmp>
               {illustrated && (

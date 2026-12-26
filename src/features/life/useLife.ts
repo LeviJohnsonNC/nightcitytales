@@ -15,8 +15,8 @@ import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { faceOfContact } from "./alsoHere";
 import { acquaintanceOf } from "@/features/campaign/people";
-import { jobCard, onTheJob } from "./lifeJob";
-import { leadsTo, storyCard } from "./lifeStory";
+import { jobCard } from "./lifeJob";
+import { storyCard } from "./lifeStory";
 import { lifePeople } from "./lifeModel";
 import { MAX_LIFE_OPTIONS, mergeOptions, venueOptions } from "./lifeOptions";
 import { type LifeActionCard } from "./lifeResponse";
@@ -29,8 +29,9 @@ import {
   resolvePosition,
   truthsAt,
 } from "@/engine";
-import { travelTo } from "@/features/atlas/travel";
-import { findSavedLifeCheck, getCampaign, type CampaignEvent } from "@/lib/backend";
+import type { TripRequest } from "@/engine/mapTravel";
+import { departInLife } from "./mapDeparture";
+import { findSavedLifeCheck, type CampaignEvent } from "@/lib/backend";
 import {
   goalKey,
   reachList,
@@ -47,7 +48,6 @@ import { localExpertIn } from "@/features/play/playModel";
 import { liveVehicleRule } from "@/features/play/roleAbilityModel";
 import {
   type TurnOptions,
-  goToTheJob,
   settleOpenJob,
   takeTheJob,
   commitLifeCheck,
@@ -246,29 +246,12 @@ export function useLife(campaignId: string) {
   });
 
   const travel = useMutation({
-    mutationFn: async (to: string) => {
+    mutationFn: (choice: string | TripRequest) => {
       if (!bundle) throw new Error("Still loading.");
-      // The campaign as it stands now, not as the screen last rendered it: a
-      // purchase or a turn since then moved the clock, and travelling from the
-      // snapshot wrote that time back off and dropped places just visited.
-      const live = await getCampaign(bundle.campaign.id);
-      const campaign = live?.campaign ?? bundle.campaign;
-      const trip = {
-        campaign,
-        clock: { day: campaign.day, minute: campaign.minute },
-        to,
-        // The map's own Travel button rides whatever is out of the Family
-        // Motorpool, the same as a trip the narrator proposes. Undefined for
-        // every other Role, which prices the trip exactly as it always was.
-        ...(vehicleRule ? { mode: vehicleRule } : {}),
-      };
-      const job = onTheJob({ job: bundle.job, campaign });
-      if (job && !job.here && !job.now.inHand && to === bundle.job!.file.placeKey)
-        return goToTheJob(trip);
-      if (leadsTo({ story: bundle.story, campaign }, to)) return goToTheJob(trip);
-      await travelTo(trip);
+      return departInLife(bundle, choice);
     },
-    onSuccess: invalidate,
+    // A stale quote needs a fresh clock, position and vehicle even on refusal.
+    onSettled: invalidate,
   });
 
   const sleep = useMutation({
@@ -623,6 +606,7 @@ export function useLife(campaignId: string) {
     pinsError: (pins.error as Error | null) ?? null,
     /** Cross the city. The engine prices the trip; the clock pays for it. */
     travelTo: (to: string) => travel.mutate(to),
+    depart: (trip: TripRequest) => travel.mutateAsync(trip),
     /** The same, for whoever has something to do when they get there. */
     arriveAt: (to: string) =>
       travel.mutateAsync(to).then(
