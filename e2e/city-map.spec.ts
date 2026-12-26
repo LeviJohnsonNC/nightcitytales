@@ -79,6 +79,19 @@ test("3D skyline, cinematic stops, routes, orbit, flat fallback and focus", asyn
   await button(page, "Route").click();
   await expect(dialog.locator(".nc-route-light")).toHaveAttribute("d", /L/);
   await expect(dialog.locator(".nc-leg")).toContainText("San Morro Bridge");
+  if (info.project.name === "phone") {
+    // A mobile GPU may reclaim a context at any point during a route preview.
+    const quote = await dialog.locator(".nc-go").textContent();
+    await dialog.locator("canvas").evaluate((el) => {
+      if (!(el instanceof HTMLCanvasElement)) throw new Error("Map canvas missing");
+      el.getContext("webgl2")!.getExtension("WEBGL_lose_context")!.loseContext();
+    });
+    await expect(dialog.locator(".nc-fallback")).toBeVisible();
+    await expect(dialog.locator(".nc-go")).toHaveText(quote!);
+    await button(page, "3D").click();
+    await expect(dialog.locator("canvas[data-ready=true]")).toBeVisible({ timeout: 30000 });
+    await expect(dialog.locator(".nc-go")).toHaveText(quote!);
+  }
   await button(page, "2D").click();
   await expect(dialog.locator("canvas")).toHaveCount(0);
   await expect(dialog.locator(".nc-paper")).toBeVisible();
@@ -188,6 +201,27 @@ test("directory and trip planner are keyboard reachable without clipping", async
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .analyze();
   expect(audit.violations.map((v) => [v.id, v.nodes.slice(0, 3).map((n) => n.target)])).toEqual([]);
+});
+
+test("service pins show travel time and a lone distant search result comes into view", async ({
+  page,
+}) => {
+  const { dialog, errors } = await openMap(page);
+  await button(page, "Ammo").click();
+  await button(page, "Fit search results").click();
+  await expect(dialog.locator(".nc-pin span b").first()).toBeVisible();
+  await button(page, "Reset").click();
+  await page.getByRole("searchbox").fill("Playland by the Sea");
+  const pin = dialog.locator(".nc-pin").filter({ hasText: "Playland by the Sea" });
+  await expect(pin.locator("span")).toBeInViewport({ ratio: 0.99 });
+  await expect(pin.locator("b")).toHaveText("24m");
+  await button(page, "Walk").click();
+  const quote = await dialog.locator(".nc-results time").innerText();
+  await expect(pin.locator("b")).toHaveText(quote.replace(" min", "m"));
+  await pin.locator("span").click();
+  await expect(dialog.locator(".nc-go")).toContainText("Travel to Playland by the Sea");
+  await expect(page.locator("output")).toHaveText("[]");
+  expect(errors).toEqual([]);
 });
 
 test("pan, zoom and a return trip work in the flat view", async ({ page }, info) => {

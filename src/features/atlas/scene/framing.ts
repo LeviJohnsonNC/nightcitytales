@@ -5,7 +5,7 @@ import { showpiece } from "./landmarks";
 export type Focus =
   | { kind: "skyline" | "city" | "here" }
   | { kind: "place"; key: string }
-  | { kind: "route"; points: Point[] }
+  | { kind: "route" | "matches"; points: Point[] }
   | { kind: "district"; key: string };
 
 const core = { x: 0.24, z: -2.34 };
@@ -31,6 +31,8 @@ export function frameTarget(focus: Focus, frame: Frame, from: string): Camera {
         frame,
         { ...SKYLINE, az: 0, el: 56 },
       );
+    case "matches":
+      return fitPoints(focus.points, frame, { ...SKYLINE, az: 0, el: 58 }, 4.6);
     case "route":
       return fitPoints(focus.points, frame, { ...SKYLINE, az: -12, el: 51 }, 3.45);
     case "here":

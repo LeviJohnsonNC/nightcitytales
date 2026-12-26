@@ -23,7 +23,7 @@ type OverlayProps = {
   stops: string[];
   trace: RouteTrace;
   selected: Entry | undefined;
-  visible: Set<string> | null;
+  visible: Map<string, number | null> | null;
   onPick: (key: string) => void;
 };
 
@@ -123,7 +123,10 @@ export function MapOverlay({
         const contents = (
           <>
             <Mark pin={pin} />
-            <span hidden={!pin.text}>{pin.label}</span>
+            <span hidden={!pin.text}>
+              {pin.minutes !== undefined && <b>{pin.minutes}m</b>}
+              {pin.label}
+            </span>
           </>
         );
         if (pin.kind === "landmark" || pin.kind === "crossing" || !entries.has(pin.key))
@@ -132,7 +135,12 @@ export function MapOverlay({
               {contents}
             </div>
           );
-        const name = [pin.label, pin.hint, pin.kind === "district" ? "district" : null]
+        const name = [
+          pin.label,
+          pin.hint,
+          pin.kind === "district" ? "district" : null,
+          pin.minutes !== undefined ? pin.minutes + " min" : null,
+        ]
           .filter(Boolean)
           .join(" · ");
         return (

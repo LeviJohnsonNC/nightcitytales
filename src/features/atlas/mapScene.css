@@ -148,6 +148,19 @@
   text-transform: uppercase;
   pointer-events: none;
 }
+.nc-surface button.nc-pin span {
+  pointer-events: auto;
+  cursor: pointer;
+}
+.nc-pin span b {
+  color: var(--cyan);
+  margin-right: 6px;
+  text-transform: none;
+}
+.nc-pin span:has(b) {
+  border-color: #54eaf5a6;
+  background: #051425f7;
+}
 .nc-pin:is([data-kind="landmark"], [data-kind="crossing"]) {
   pointer-events: none;
 }

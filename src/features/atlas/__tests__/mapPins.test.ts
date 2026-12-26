@@ -33,9 +33,26 @@ describe("map pins", () => {
   });
   it("filters the map without dropping the current position or the planned stop", () => {
     const v = cameraView(frameTarget({ kind: "city" }, frame, "s1"), frame);
-    const pins = mapPins(entries, "s1", ["g6"], trace, undefined, new Set(["t10"]), v, frame);
+    const pins = mapPins(entries, "s1", ["g6"], trace, undefined, new Map([["t10", 6]]), v, frame);
     expect(pins.map((p) => p.key)).toEqual(["s1", "g6", "t10"]);
     expect(plot(pins, v, frame, false).map((p) => p.key)).toEqual(["s1", "g6"]);
+  });
+  it("gives the shortest filtered trips priority and exposes their real quote", () => {
+    const times = new Map([
+      ["s1", 7],
+      ["g6", 10],
+      ["t10", 17],
+    ]);
+    const points = Array.from(times.keys(), (key) => entries.get(key)!.point);
+    const v = cameraView(frameTarget({ kind: "matches", points }, frame, "s4"), frame);
+    const pins = mapPins(entries, "s4", [], trace, undefined, times, v, frame);
+    expect(pins.slice(1).map((p) => [p.key, p.minutes])).toEqual([...times]);
+    const single = cameraView(
+      frameTarget({ kind: "matches", points: [points[1]!] }, frame, "s4"),
+      frame,
+    );
+    const hit = plot(pins, single, frame, true).find((p) => p.key === "g6");
+    expect(hit).toMatchObject({ x: 410, y: 310, text: true });
   });
   it("keeps route guides finite while passing the near plane", () => {
     const v = cameraView(

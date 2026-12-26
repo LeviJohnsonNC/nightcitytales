@@ -29,7 +29,7 @@ export function useMapPlanner(session: MapSession) {
 
   const [picker, setPicker] = useState<Picker>(EMPTY_PICKER);
   const [key, setKey] = useState<string | null>(null);
-  const [focus, setFocus] = useState<Focus>({ kind: "skyline" });
+  const [focus, setFocus] = useState<Focus | { kind: "results" }>({ kind: "skyline" });
   const [query, setQuery] = useState("");
   const [need, setNeed] = useState<Need | null>(null);
   const [districts, setDistricts] = useState(false);
@@ -60,13 +60,27 @@ export function useMapPlanner(session: MapSession) {
   const filtered = !!query.trim() || !!need || !!by;
   const visible = useMemo(() => {
     if (selected && !selected.isDistrict) return null;
-    if (selected)
-      return new Set(
-        options.filter((m) => m.entry.district.key === selected.key).map((m) => m.entry.key),
-      );
-    if (!filtered && !districts) return null;
-    return new Set(matches.filter((m) => !districts || m.entry.isDistrict).map((m) => m.entry.key));
+    if (!selected && !filtered && !districts) return null;
+    const zones = districts || !matches.some((m) => !m.entry.isDistrict);
+    const list = selected
+      ? options.filter((m) => m.entry.district.key === selected.key)
+      : matches.filter((m) => m.entry.isDistrict === zones);
+    // The insertion order is also the directory's travel-time order.
+    return new Map(list.map((m) => [m.entry.key, m.minutes]));
   }, [selected, filtered, districts, options, matches]);
+
+  // Reframe once when the search narrows to a single address. A player can
+  // still pan, orbit or return to City without fighting a repeated auto-zoom.
+  const filtering = filtered && !selected && !!visible?.size;
+  const single = filtering && visible.size === 1 ? visible.keys().next().value : undefined;
+  useEffect(() => {
+    if (single) setFocus({ kind: "results" });
+  }, [single]);
+  const shot = useMemo<Focus>(() => {
+    if (focus.kind !== "results") return focus;
+    if (!filtering) return { kind: "skyline" };
+    return { kind: "matches", points: Array.from(visible.keys(), (id) => entries.get(id)!.point) };
+  }, [focus, filtering, entries, visible]);
 
   // Do not silently replay an itinerary against a new origin after a trip
   // outside the map. A successful in-map leg handles its own continuation.
@@ -85,6 +99,7 @@ export function useMapPlanner(session: MapSession) {
     setDistricts(false);
   }
   function clearFilters() {
+    if (focus.kind === "results") setFocus({ kind: "skyline" });
     resetSearch();
     setBy(null);
   }
@@ -171,8 +186,9 @@ export function useMapPlanner(session: MapSession) {
     matches,
     filtered,
     visible,
-    focus,
+    focus: shot,
     setFocus,
+    frameResults: filtering ? () => setFocus({ kind: "results" }) : undefined,
     query,
     need,
     districts,

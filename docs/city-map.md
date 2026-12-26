@@ -57,3 +57,11 @@ The first browser pass found a half-screen offset from the inherited dialog tran
 Each ordinary address now has an illuminated marker projected onto its atlas location, with a callout for the name and code. Home has a shortcut in search. Enter opens a single matching result. Filtering or making a plan does not spend time. The map can be expanded and the extra advertising can be paused with the rest of the motion. A phone layout keeps the next leg within reach.
 
 All 57 focused unit tests and all 12 Chromium map cases passed together after this pass. The browser tests cover both a desktop and a phone layout, include a narrow 320-pixel check, and exercise a failed mesh request, travel refusal, a return trip, nightly rollover, the clinic, keyboard access, focus return and a scoped accessibility scan.
+
+### Search and recovery
+
+Filtered pins show the minutes for the current trip. With a stop in progress this includes the onward leg and any pause. The display gives the faster choices priority where there is room for only a few names. Tap **Results** to frame the matches. A sole result comes into view automatically. The address list keeps every match even where pins overlap.
+
+A narrow layout originally left Playland by the Sea offscreen when it was the only match. The regression case now tests that pin in both layouts, changes travel mode and opens the venue from the label. A separate Chromium test uses the WebGL context-loss extension on the phone profile. The 2D fallback and the restored 3D preview must both keep the next leg. The gesture check also exercised a two-finger pinch and twist in a touch viewport. Projected distance increased by a factor of 1.95, then the point rotated without opening a place or issuing a trip.
+
+A separate bake of the owner’s export byte-matched the shipped asset (199,295 vertices, 275,043 triangles and 13,399 strips). The gzip writer closes the underlying file before reporting its size.

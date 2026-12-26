@@ -132,9 +132,10 @@ def main():
     head = struct.pack("<4sIII", b"NCR1", len(vertices), len(indices), len(strips))
     stream = head + pack_columns(vertices) + pack_indices(indices) + pack_columns(strips)
     args.output.parent.mkdir(exist_ok=True, parents=True)
-    with gzip.GzipFile(filename="", fileobj=args.output.open("wb"),
-                       mode="wb", compresslevel=8, mtime=0) as file:
-        file.write(stream)
+    with args.output.open("wb") as output:
+        with gzip.GzipFile(filename="", fileobj=output, mode="wb",
+                           compresslevel=8, mtime=0) as file:
+            file.write(stream)
     print(len(vertices), "vertices,", len(indices)//3, "triangles,", len(strips), "strips,",
           args.output.stat().st_size, "bytes")
 

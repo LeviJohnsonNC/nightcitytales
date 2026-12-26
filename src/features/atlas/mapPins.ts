@@ -12,6 +12,7 @@ export type Pin = {
     "you" | "stop" | "venue" | "district" | "signal" | "clinic" | "landmark" | "crossing" | "club";
   number?: number;
   known?: boolean;
+  minutes?: number | undefined;
   hint?: string | undefined;
 };
 export type Plotted = Pin & { x: number; y: number; text: boolean; dx: number; dy: number };
@@ -31,11 +32,14 @@ export function plot(pins: Pin[], view: View, frame: Frame, labels: boolean) {
     const essential = pin.kind === "you" || pin.kind === "stop";
     if (!essential && (y < minY || y > maxY || x > width - (small ? 46 : 65))) continue;
     if (!labels && !essential && pin.kind !== "crossing" && pin.kind !== "signal") continue;
-    const textWidth = Math.min(156, 16 + pin.label.length * 6.8);
+    const timed = pin.minutes !== undefined;
+    const textWidth = Math.min(156, 16 + pin.label.length * 6.8 + (timed ? 33 : 0));
     const size = essential ? 19 : pin.kind === "venue" ? 10 : 15;
-    const choices = essential ? [0, 34, -34, 68, -68, 102, -102] : [0];
+    const choices = essential ? [0, 34, -34, 68, -68, 102, -102] : timed ? [0, 62, -62] : [0];
     for (const dy of choices) {
-      const dx = essential ? Math.min(width - 23, Math.max(23, x)) - x : 0;
+      const inset = timed && labels ? Math.min(width / 2 - 18, 3 + textWidth / 2) : 23;
+      const dx =
+        essential || timed ? Math.min(width - inset - (timed ? 28 : 0), Math.max(inset, x)) - x : 0;
       const xx = x + dx,
         yy = y + dy;
       const text =
@@ -48,6 +52,7 @@ export function plot(pins: Pin[], view: View, frame: Frame, labels: boolean) {
         bottom: yy + size,
       };
       if ((yy < 10 || yy > height - 12) && dy) continue;
+      if (dy && timed && (yy < minY || yy > maxY)) continue;
       if (
         cells.some(
           (c) =>
@@ -83,7 +88,7 @@ export function mapPins(
   stops: string[],
   trace: RouteTrace,
   selected: Entry | undefined,
-  visible: Set<string> | null,
+  visible: Map<string, number | null> | null,
   view: View,
   frame: Frame,
 ) {
@@ -113,20 +118,30 @@ export function mapPins(
   trace.spans.forEach(({ name, point }, i) =>
     pins.push({ key: "crossing-" + i, label: name, point, kind: "crossing" }),
   );
+  // Filtered pins follow the directory. Faster trips get first choice of
+  // label space. Never displace the player, the route or earned signals.
+  const results: Pin[] = [];
   const districts: Pin[] = [],
     venues: Pin[] = [],
     specials: Pin[] = [];
-  for (const entry of entries.values()) {
+  const candidates =
+    visible && !selected
+      ? Array.from(visible.keys(), (key) => entries.get(key)!)
+      : entries.values();
+  for (const entry of candidates) {
     const { key, name, point, isDistrict, known, signal, clinic } = entry;
     if (visible && !visible.has(key) && selected?.key !== key) continue;
     if (key === from || stops.includes(key)) continue;
-    const base = { key, label: name, point, known };
+    const minutes = selected ? undefined : (visible?.get(key) ?? undefined);
+    const base = { key, label: name, point, known, minutes };
     if (clinic) {
       pins.push({ ...base, kind: "clinic", label: "Stackside Clinic", hint: name });
     } else if (signal && !isDistrict) {
       pins.push({ ...base, kind: "signal", label: signal.label, hint: name });
     } else if (selected?.key === key) {
       pins.push({ ...base, kind: isDistrict ? "district" : "venue" });
+    } else if (visible && !selected) {
+      results.push({ ...base, kind: isDistrict ? "district" : showpiece(key) ? "club" : "venue" });
     } else if (isDistrict) {
       districts.push({ ...base, kind: "district" });
     } else if (showpiece(key)) {
@@ -139,7 +154,7 @@ export function mapPins(
   const weight = (p: Pin) => Math.hypot(p.point.x - view.center[0], p.point.z - view.center[2]);
   const near = (a: Pin, b: Pin) => weight(a) - weight(b);
   const main = nearby || visible ? [...venues.sort(near), ...districts] : districts.sort(near);
-  return [...pins, ...specials, ...main, ...(visible ? [] : scenery)];
+  return [...pins, ...results, ...specials, ...main, ...(visible ? [] : scenery)];
 }
 
 /** Clip in map space before dividing by depth. Connecting a point behind the

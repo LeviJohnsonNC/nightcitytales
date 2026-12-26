@@ -18,6 +18,7 @@ import {
   RotateCw,
   Route,
   Scan,
+  Locate,
 } from "lucide-react";
 import type { Entry } from "./directory";
 import type { RouteTrace } from "./itinerary";
@@ -34,13 +35,14 @@ const MAP_MUTE = "saturate(0.8) brightness(0.9)";
 type Props = {
   focus: Focus;
   onFocus: (focus: Focus) => void;
+  frameResults: (() => void) | undefined;
   from: string;
   minute: number;
   entries: Map<string, Entry>;
   stops: string[];
   trace: RouteTrace;
   selected: Entry | undefined;
-  visible: Set<string> | null;
+  visible: Map<string, number | null> | null;
   onPick: (key: string) => void;
   flat: boolean;
   onFlat: (flat: boolean) => void;
@@ -53,6 +55,7 @@ type Props = {
 export function MapViewport({
   focus,
   onFocus,
+  frameResults,
   from,
   minute,
   entries,
@@ -221,6 +224,12 @@ export function MapViewport({
           <Crosshair />
           Here
         </button>
+        {frameResults && (
+          <button onClick={frameResults} aria-label="Fit search results">
+            <Locate />
+            Results
+          </button>
+        )}
         {selected && (
           <button
             onClick={() =>

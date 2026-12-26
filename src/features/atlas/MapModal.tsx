@@ -165,6 +165,7 @@ export function MapModal({
                 minute={clock.minute}
                 stops={stops.map((s) => s.key)}
                 onFocus={planner.setFocus}
+                frameResults={planner.frameResults}
                 onPick={pick}
                 onFlat={setFlat}
                 onPause={() => setPaused(animate)}
