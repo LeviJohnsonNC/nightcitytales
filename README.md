@@ -58,6 +58,8 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
 - [Character appearance](docs/character-likeness.md) carries a player's face, hair, complexion and
   build into the apartment and the moving combat board. Create a look during character creation
   or edit it from an existing character's sheet without starting another adventure.
+  [Worn armor and carried gear](docs/player-equipment.md) follow that character into both scenes.
+  The shield button at home shows each piece and its current protection.
 - A [home to walk about in, furnish and paint](docs/home.md) the player's own way, with money they earned: seven
   kinds, from a cube hotel to a penthouse, rented or bought. They pick the first one when they make a
   character. The best furniture is out in the city, in six shops that never have the same things two weeks running, and
