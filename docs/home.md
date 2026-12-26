@@ -17,9 +17,12 @@ Four steps, each on the owner's word:
    3. Furniture worth hunting for, only in the city's shops. Ordinary things are always one tap away.
       Merged ([below](#furniture-from-the-city)).
    4. Trophies from what really happened, a piece for each Role, and a gun rack.
-      Built ([below](#what-nobody-can-buy)).
-3. A home that lives: some Humanity back at home up to a limit, one preparation before a job
-   (never stacking), furniture that helps, a pet, visitors who react.
+      Merged ([below](#what-nobody-can-buy)).
+3. A home that lives, in three parts, each its own pull request:
+   1. Reasons to go home: some Humanity back, up to a limit the home sets, and one preparation before a
+      job, never two. Built ([below](#reasons-to-go-home)).
+   2. A pet: a stray cat first, a robot dog from a shop later. It can never be hurt, not even in a break-in.
+   3. Visitors who sit down, use things and have opinions about the room.
 4. Break-ins, fought in the player's own room. Things may be destroyed, but only after the player
    has made an enemy and had a warning, and trophies always survive.
 
@@ -148,7 +151,7 @@ Seven, each a row in `homes` (`home-goods.json`) with a size, walls, windows, wh
   what is not at home yet in a box by the door. Somebody who has been playing for weeks comes home to a few boxes. Once it is
   in the room it stays, whatever happens to the rows it came from. A receipt in the scene says when one turns up.
 - **A Role's own piece** comes with the Role and gets better at Ranks 5, 7 and 9. A Tech's workbench opens the
-  bench they already build at. The other nine are to look at and to use; what they do for a job is step 3.
+  bench they already build at. All ten are the best thing to [get ready for a job](#reasons-to-go-home) with.
 - **The gun rack** (500eb, ordered from home) shows up to seven weapons they really own, dearest first, each drawn as
   itself (`models/guns.ts`). Clicking it lists every one with where it came from and what it has been through
   (`kitRecord`, the same line the shop gives). It is a picture of their kit: they still carry all of it.
@@ -159,7 +162,37 @@ Seven, each a row in `homes` (`home-goods.json`) with a size, walls, windows, wh
 - **A new trophy** is a row in `home-given.json`, a line in `trophiesFor`, a shape in `models/earned.ts` (and a picture
   in `papers.ts` if it has words on it). `trophies.test.ts` fails if one can't be earned.
 
+## Reasons to go home
+
+The numbers are `home-ready.json` (`houseRule: true`); the rules are `engine/homeRoom/ready.ts`.
+
+- **Nights give Humanity back.** Only what chrome took, and only a share of it: a tenth in a bare
+  container, half in the best home there is, at 1 to 3 a night. `humanityAt` works it out from the chrome fitted
+  and the room's rank, so nothing about it is stored but the last morning that counted (`home_morning`): sleeping
+  twice before noon is one night. A worse home takes nothing back off anybody. A night typed at home counts the same.
+- **Get ready**, beside Decorate, does one thing at home for an hour. It helps once, on the next job:
+
+  | What                      | With                  | Does                                                                      |
+  | ------------------------- | --------------------- | ------------------------------------------------------------------------- |
+  | A proper meal             | Somewhere to cook     | Takes the first 6 damage of a fight                                       |
+  | Clean guns                | A gun rack, and a gun | The first shot of a fight is 20% likelier                                 |
+  | Read up                   | Books                 | A way round one thing on a job to go and get something. Else +2 on a roll |
+  | Coffee, wash, bag, arcade | One of each           | +2 on the first roll of any of a few Skills                               |
+  | The Role's own piece      | That piece            | The same kinds of thing, half as big again and more with Rank             |
+
+- **Better furniture opens more choices, not bigger ones.** Each that can't be done yet says what it wants and links
+  to the shelf. Skipping it costs nothing, and nothing anywhere is harder for not having done it.
+- **One at a time.** One flag (`home_ready`): what it is and the job it helped with. Doing another replaces it, and
+  once one has helped, that job has had its own. It waits for as long as no job calls for it.
+- **Where it helps:** `checkSetup`, so the chance on the card and the die agree, and only on a roll the player makes;
+  `shotOdds`, `strikeOdds` and `hurt` in the new fight (`theNewWay` hands it over, `FightKeeper` marks it used only if
+  it was); `startTheClock` for reading up. Never in Life outside a job, a Facedown, or a fight on the old board.
+- **It is told** on the job card, the check, the fight's HP and the report at the end. The Game Master is not told.
+- **A new one** is a row in the data and nothing else, if it uses something in the room and does one of those things.
+
 ## Not checked
+
+- Whether 1 to 3 a night and half at most feels right against what chrome costs. They are guesses.
 
 - How smooth it is on many machines. The owner has played it on a phone; the rest was Chromium with
   software graphics.

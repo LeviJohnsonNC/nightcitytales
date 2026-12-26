@@ -62,8 +62,9 @@ is not a gun. In order, each on the owner's word:
 1. ~~A test home at `/test-home`: one bare container, play money.~~ Played and liked.
 2. In the game. ~~The container: real money, saved, real nights.~~ ~~The other homes, moving, buying, and
    a first home to pick.~~ ~~Furniture shops.~~
-   ~~Trophies, a piece for each Role and a gun rack.~~ Built, not yet played.
-3. A home that lives: some Humanity back, one preparation before a job, a pet, visitors.
+   ~~Trophies, a piece for each Role and a gun rack.~~ Merged, not yet played.
+3. A home that lives. ~~Some Humanity back, and one preparation before a job.~~ Built, not yet played.
+   Then a pet, then visitors.
 4. Break-ins, in the player's own room, after a warning. Trophies always survive.
 
 ## Now · One GM for all of Life

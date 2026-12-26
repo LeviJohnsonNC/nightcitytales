@@ -7,16 +7,20 @@
 - Review a hosted save and resume, check a physical phone, then decide on merge. The portrait is a reference. Fixed poses approximate hair. Matching equipped gear and armor is milestone 3, on hold pending review.
 - Resume with “Read docs/AI_HANDOFF.md. Continue the player likeness work from its latest verified revision.”
 
+# Reasons to go home · 26 December 2026
+
+- claude/quirky-thompson-6irlym from main fe639cb. Step 3 part 1 of the home; the owner approved the plan: "Yes please".
+- Built: [Humanity back at home, and one preparation before a job](home.md#reasons-to-go-home). No migration, prompt
+  change or paid call.
+- Checked: the suite, types, lint, build and browser tests; cooking, sleeping, taking a job and a whole fight on it
+  played through `/play` on a local copy of the database with a scripted Game Master.
+- Next: the owner plays it. Then part 2, a pet, on their word.
+- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/home.md. Fix what the owner found, or start step 3 part 2."
+
 # Trophies, Role pieces and a gun rack · 26 December 2026
 
-- claude/quirky-thompson-6irlym, with main 0fde0bb merged in. The owner approved the plan: "Yes please build now".
-- Built: [what nobody can buy](home.md#what-nobody-can-buy): 21 trophies worked out from the campaign's own record, ten
-  Role pieces that grow with Rank, a rack of the guns they own, the Earned shelf. No migration, prompt change or paid call.
-- Never tell the owner what the trophies are for ("Surprise me!"): not in chat, a PR or a doc.
-- Checked: the suite, types, lint, build and browser tests; boxes, plates, the shelf, the rack and building at the bench
-  played through `/play` on a local copy of the database, at desktop and phone width.
-- Next: the owner plays the home in the game (parts 1 to 4 are unplayed). Then step 3, a home that lives, on their word.
-- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/home.md. Fix what the owner found, or plan step 3."
+- Merged as #572, not yet played by the owner: [what nobody can buy](home.md#what-nobody-can-buy). Never tell the owner
+  what the trophies are for ("Surprise me!"): not in chat, a PR or a doc.
 
 # Furniture shops · 26 December 2026
 
