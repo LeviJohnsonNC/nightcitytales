@@ -81,7 +81,7 @@ import { sceneFaces } from "./sceneFaceModel";
 import { JOB_TIERS, readWalkOnsEventData } from "@/engine";
 import { StandoffCard } from "./StandoffCard";
 import { refusedService } from "./gm/tonight";
-import { standoffCheck, type Facing } from "./gm/standoffOps";
+import { standoffCheck, standoffOwn, type Facing } from "./gm/standoffOps";
 import { LifeJobCard } from "./LifeJobCard";
 import { LifeCheckCard, LifeCheckResult } from "./LifeCheckCard";
 import {
@@ -1285,11 +1285,12 @@ function CampaignLife({
     <StandoffCard
       key={facing.id}
       facing={facing}
-      beside={life.beside?.name}
+      beside={life.beside.map((p) => p.name)}
       cash={bundle.vitals.eurobucks}
       busy={waiting}
       luckRemaining={luckLeft}
-      check={(move, idea) => standoffCheck(bundle, facing, move, idea)}
+      own={standoffOwn(bundle, facing)}
+      check={(move, idea, own) => standoffCheck(bundle, facing, move, idea, own)}
       odds={checkOdds}
       roll={rollCheck}
       onRolled={(rolled) =>

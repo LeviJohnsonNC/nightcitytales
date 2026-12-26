@@ -78,7 +78,7 @@ vi.mock("@/features/campaign/worldTick", async (original) => ({
 
 const { liveTurn, loadLife } = await import("../../lifeOps");
 const { pendingFight, startLifeFight } = await import("../gmFightOps");
-const { commitStandoffRoll, endStandoff, readStandoffIdea, standoffCheck } =
+const { commitStandoffRoll, endStandoff, readStandoffIdea, standoffCheck, standoffOwn } =
   await import("../standoffOps");
 const { rollPendingCheck, previewPendingCheck } = await import("@/features/play/rollCheck");
 const { pendingChecksFrom } = await import("@/features/play/checkPrompt");
@@ -153,9 +153,10 @@ async function facing() {
   return { bundle, now };
 }
 /** Press it, roll it and save it, the way the screen does. */
-async function roll(move: Move, dice: () => number, own?: Parameters<typeof standoffCheck>[3]) {
+async function roll(move: Move, dice: () => number, idea?: Parameters<typeof standoffCheck>[3]) {
   const { bundle, now } = await facing();
-  const pending = standoffCheck(bundle, now, move, own)!;
+  const own = standoffOwn(bundle, now).find((o) => o.move === move);
+  const pending = standoffCheck(bundle, now, move, idea, own)!;
   const { campaign, character, vitals, inventory, cyberware } = bundle;
   const input = { campaign, character, vitals, inventory, cyberware, pending, luckSpend: 0 };
   const chance = previewPendingCheck(input)!;
@@ -172,7 +173,8 @@ async function roll(move: Move, dice: () => number, own?: Parameters<typeof stan
     move,
     pending,
     roll: rolled,
-    ...(own && { idea: own }),
+    ...(idea && { idea }),
+    ...(own && { own }),
   };
   await commitStandoffRoll(CAMPAIGN_ID, args);
   return { pending, rolled, chance, args };
@@ -429,5 +431,126 @@ describe("something they thought of themselves", () => {
     idea = { ...sing, is: "works", fit: "long", resisted: false };
     const read = await readStandoffIdea(CAMPAIGN_ID, now.id, "I say who sent me");
     expect(read).toMatchObject({ is: "roll", idea: { fit: "good", resisted: true } });
+  });
+});
+
+describe("what only they could do", () => {
+  const gear = (table: "inventory" | "cyberware", ...items: [string, string][]) =>
+    items.forEach(([kind, item_id], i) =>
+      (db[table] ??= [] as never).push({
+        id: `${table}-${i}`,
+        campaign_id: CAMPAIGN_ID,
+        kind,
+        item_id,
+        quantity: 1,
+        equipped: false,
+        notes: null,
+        slot: null,
+      } as never),
+    );
+  const friend = (disposition: number) =>
+    db.npcs.push({
+      id: "row-gio",
+      campaign_id: CAMPAIGN_ID,
+      npc_id: "gio",
+      name: "Gio Katz",
+      status: "alive",
+      notes: null,
+      disposition,
+      data: {},
+    } as unknown as Db["npcs"][number]);
+  const role = (id: string) => (db.character.character.role = id as never);
+
+  it("counts what is on show, in the chance and in the roll alike", async () => {
+    gear("cyberware", ["cyberware", "wolvers"]);
+    gear("inventory", ["weapon", "shotgun"]);
+    await stop();
+    const { pending, chance, rolled } = await roll("stare", LOW);
+    expect(pending.edges).toEqual([
+      { label: "Wolvers", value: 2 },
+      { label: "Shotgun", value: 1 },
+    ]);
+    if (rolled.kind !== "opposed") throw new Error(rolled.kind);
+    expect(rolled.result.actor.modifier).toBe(chance.base);
+    expect(chance.base).toBe(pending.base + 3);
+  });
+
+  it("puts an officer beside them once the badge has been called in", async () => {
+    role("lawman");
+    await stop();
+    const { bundle, now } = await facing();
+    expect(standoffOwn(bundle, now).map((o) => o.move)).toContain("role");
+    await roll("role", LOW);
+    await roll("talk", LOW);
+    expect((await facing()).now.standoff.edge).toBe("late");
+    await startLifeFight(CAMPAIGN_ID);
+    const live = (await loadLiveEncounter(CAMPAIGN_ID))!;
+    const officer = Object.values(live.state.combatants).find((c) => /officer/.test(c.name))!;
+    expect(officer.side).toBe("friendly");
+    expect(resume(live, savedFight(live)!).fighters[officer.id]!.side).toBe("you");
+  });
+
+  it("jams what they had, and that is what they fight with", async () => {
+    role("tech");
+    const pistol = { ...PLAIN, who: "the bouncer", kind: "pistol" } as const;
+    await stop({ against: [pistol] });
+    await roll("role", LOW);
+    const { now } = await facing();
+    expect(now.standoff.against[0]!.kind).toBe("fists");
+    await startLifeFight(CAMPAIGN_ID);
+    const live = (await loadLiveEncounter(CAMPAIGN_ID))!;
+    const him = Object.values(live.state.combatants).find((c) => c.side === "hostile")!;
+    expect(live.data[him.id]!.weaponName).not.toMatch(/pistol/i);
+  });
+
+  it("lets a friend talk them round, and nobody who is not one", async () => {
+    friend(1);
+    await stop();
+    let { bundle, now } = await facing();
+    expect(standoffOwn(bundle, now).some((o) => o.move === "friend")).toBe(false);
+    db.npcs[0]!.disposition = 2;
+    ({ bundle, now } = await facing());
+    expect(standoffOwn(bundle, now).find((o) => o.move === "friend")!.name).toBe(
+      "Let Gio Katz talk to them",
+    );
+    turns = [said({ scene: "Gio puts a hand on the bouncer." })];
+    const { pending } = await roll("friend", HIGH);
+    expect(pending.edges).toEqual([{ label: "Gio Katz", value: 2 }]);
+    const { marks } = settled();
+    expect(marks.remember.find((r) => r.who === "gio")!.fact).toContain("out of a fight");
+    expect(told()).toContain("let Gio Katz step in");
+  });
+
+  it("uses what is really standing there, and it is not there afterwards", async () => {
+    db.campaign.location_key = "a1";
+    await stop();
+    const { bundle, now } = await facing();
+    const own = standoffOwn(bundle, now).find((o) => o.move === "room");
+    if (!own?.thing) throw new Error("nothing to use there");
+    await roll("room", LOW);
+    expect((await facing()).now.standoff.wrecked).toEqual([own.thing]);
+    await roll("strike", LOW);
+    await startLifeFight(CAMPAIGN_ID);
+    const live = (await loadLiveEncounter(CAMPAIGN_ID))!;
+    const { arena } = resume(live, savedFight(live)!);
+    expect(arena.cover!.some((c) => c.id === own.thing!.piece)).toBe(false);
+  });
+
+  it("tells whoever reads an idea what chrome they have and what is in reach", async () => {
+    gear("cyberware", ["cyberware", "wolvers"]);
+    const { now } = await stop();
+    idea = {
+      is: "nothing",
+      skill: "acting",
+      resisted: true,
+      fit: "fair",
+      win: "",
+      lose: "",
+      end: "they_go",
+      says: "No.",
+    };
+    await readStandoffIdea(CAMPAIGN_ID, now.id, "I pop my wolvers");
+    expect(asked!.carrying[0]).toBe("Wolvers (implant)");
+    expect(asked!.place).toMatch(/Right there: the /);
   });
 });

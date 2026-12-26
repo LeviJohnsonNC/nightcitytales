@@ -3,7 +3,7 @@ import { newestBrowse } from "./browseIntent";
 import { sceneBeforeTrip } from "./lifeArrival";
 import { neighborhoodContext, takeNeighborhoodAction } from "./neighborhoodOps";
 import { neighborhoodMoment } from "@/engine/neighborhood";
-import { everyMatter, openMatters, readSceneCombatEnd, stepsIn } from "@/engine";
+import { everyMatter, openMatters, readSceneCombatEnd, besideNow } from "@/engine";
 import { betweenYou, peopleRemember } from "@/features/campaign/people";
 /**
  * The Life loop, bound to React.
@@ -370,7 +370,9 @@ export function useLife(campaignId: string) {
   /** A fight in Life that is about to start, or that has ended and not been told yet. */
   const fight = bundle ? pendingFight(bundle.events) : null;
   const beside =
-    bundle && fight?.stage === "start" ? stepsIn(fight.fight, feelingsOf(bundle.npcs)) : null;
+    bundle && fight?.stage === "start"
+      ? besideNow(fight.fight, fight.standoff, feelingsOf(bundle.npcs))
+      : [];
 
   const atNeighborhoodScene =
     bundle?.phase === "life" &&

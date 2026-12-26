@@ -63,8 +63,8 @@ export function composeLifeFight(input: {
   fight: LifeFight;
   /** The room the Game Master made up that they were in, when it was not the place itself. */
   room?: MadeUpRoom | null;
-  /** Whoever has taken the player's side (`stepsIn`). */
-  beside?: LifeFighter | null;
+  /** Whoever has taken the player's side (`besideNow`). */
+  beside?: readonly LifeFighter[];
   /** Pieces an earlier fight here smashed, hauled out and not replaced yet. */
   gone?: readonly string[];
   /** Whether it is light out. Only somebody outside can tell. */
@@ -205,8 +205,7 @@ export function composeLifeFight(input: {
         profile: null,
       });
   };
-  const { beside } = input;
-  if (beside) {
+  for (const beside of input.beside ?? []) {
     const spot = near(floor, player).find((p) => free(p) && !between(p)) ?? floor.find(free);
     if (spot)
       actors.push({

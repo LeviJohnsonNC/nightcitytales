@@ -111,9 +111,18 @@
   },
   "fits": {
     "note": "How well something the player thought of suits the moment: what it takes off the other side, or how hard it is when there is nobody to roll against.",
-    "good": { "off": -2, "dv": 13 },
-    "fair": { "off": 0, "dv": 15 },
-    "long": { "off": 3, "dv": 17 }
+    "good": {
+      "off": -2,
+      "dv": 13
+    },
+    "fair": {
+      "off": 0,
+      "dv": 15
+    },
+    "long": {
+      "off": 3,
+      "dv": 17
+    }
   },
   "pay": {
     "note": "Robbers want more than anybody else does, but they will take what there is. Below the least, nobody is interested.",
@@ -130,5 +139,362 @@
     "note": "One in this many of the people stared down with a name to go by comes looking for the player later.",
     "oneIn": 3
   },
-  "minutes": 5
+  "minutes": 5,
+  "shows": {
+    "note": "What the player has on them that helps, and by how much. Only the best thing in each group counts, and no more than `most` in all. `stare` is for looking frightening, whichever roll that is made with. `manner` is for being listened to. `run` and `strike` are for getting away and getting in first. An id ending in a colon is every piece of clothing in that style.",
+    "most": 4,
+    "stare": {
+      "skills": ["facedown", "interrogation"],
+      "groups": [
+        {
+          "name": "blades",
+          "ids": {
+            "wolvers": 2,
+            "rippers": 2,
+            "cybersnake": 2,
+            "popup_grenade_launcher": 2,
+            "slice_n_dice": 1,
+            "scratchers": 1,
+            "vampyres": 1,
+            "big_knucks": 1,
+            "popup_melee": 1,
+            "popup_ranged": 1,
+            "talon_foot": 1
+          }
+        },
+        {
+          "name": "body",
+          "ids": {
+            "implanted_linear_frame_sigma": 2,
+            "implanted_linear_frame_beta": 2,
+            "grafted_muscle_bone_lace": 1,
+            "artificial_shoulder_mount": 1,
+            "superchrome_covering": 1,
+            "cyberarm": 1
+          }
+        },
+        {
+          "name": "guns",
+          "police": false,
+          "ids": {
+            "rocket_launcher": 2,
+            "grenade_launcher": 2,
+            "flamethrower": 2,
+            "rhinemetall_railgun": 2,
+            "tsunami_helix": 2,
+            "hurricane_assault": 2,
+            "malorian_3516": 2,
+            "very_heavy_melee": 1,
+            "kendachi_mono_three": 1,
+            "assault_rifle": 1,
+            "shotgun": 1,
+            "sniper_rifle": 1,
+            "heavy_smg": 1,
+            "cowboy_u56": 1,
+            "very_heavy_pistol": 1
+          }
+        },
+        {
+          "name": "armor",
+          "ids": {
+            "metalgear": 2,
+            "flak": 1,
+            "heavy_armorjack": 1
+          }
+        }
+      ]
+    },
+    "manner": {
+      "skills": [
+        "persuasion",
+        "conversation",
+        "business",
+        "bribery",
+        "bureaucracy",
+        "trading",
+        "acting"
+      ],
+      "groups": [
+        {
+          "name": "voice",
+          "ids": {
+            "audiovox": 1
+          }
+        },
+        {
+          "name": "clothes",
+          "ids": {
+            "fashion:high_fashion:": 2,
+            "fashion:businesswear:": 1
+          }
+        }
+      ]
+    },
+    "run": {
+      "groups": [
+        {
+          "name": "legs",
+          "ids": {
+            "skate_foot": 2,
+            "jump_booster": 2
+          }
+        },
+        {
+          "name": "line",
+          "ids": {
+            "grapple_hand": 1,
+            "grapple_gun": 1
+          }
+        }
+      ]
+    },
+    "strike": {
+      "groups": [
+        {
+          "name": "speed",
+          "ids": {
+            "sandevistan": 2,
+            "kerenzikov": 2
+          }
+        },
+        {
+          "name": "hidden",
+          "ids": {
+            "popup_melee": 1,
+            "popup_ranged": 1,
+            "hidden_holster": 1,
+            "cybersnake": 1,
+            "wolvers": 1
+          }
+        }
+      ]
+    }
+  },
+  "roles": {
+    "note": "One thing only this Role would do. `rank` is how many Ranks are worth +1. `dv` is for a roll against the world; without one it is held against whoever does the talking. `crowd` and `killers`: \"ignored\" takes off what having friends there, or having come to kill, is worth to them, and \"helps\" turns the friends the other way. `clean`: any win settles all of them. `safe`: failing uses up none of their patience. `jams`: whoever does the talking has a weapon they can no longer use, win or lose (`jams` below). `brings`: somebody is on the way, and is beside the player if it comes to a fight. `needs`: there have to be people there. `police`: how it goes with police officers, when that is different.",
+    "rockerboy": {
+      "name": "Turn the crowd on them",
+      "says": "Win, and every one of them goes",
+      "skills": ["persuasion", "play_instrument"],
+      "rank": 2,
+      "dv": 17,
+      "end": "they_go",
+      "clean": true,
+      "needs": "people",
+      "said": "turn everybody there against {lead}",
+      "win": "It starts with one voice at the back, and then it is all of them. {Lead} looks round at a whole room that has picked a side, and it is yours.",
+      "lose": "You get a couple of heads up out of their drinks, and nobody on their feet."
+    },
+    "solo": {
+      "name": "Tell them how it ends",
+      "says": "How many there are does not help them",
+      "skills": ["tactics", "interrogation"],
+      "rank": 2,
+      "end": "they_go",
+      "crowd": "ignored",
+      "said": "tell {lead}, quietly, the order everybody would go down in",
+      "win": "You say who goes first, and with what, and how long the whole thing takes. {Lead} works it out for themselves and gets the same answer.",
+      "lose": "{Lead} listens to all of it, and shrugs. “Maybe.”"
+    },
+    "netrunner": {
+      "name": "Kill the lights",
+      "says": "Win, and you are gone in the dark",
+      "skills": ["electronics_security_tech"],
+      "rank": 2,
+      "dv": 17,
+      "end": "player_gets_away",
+      "said": "put every light there out and be gone when they come back",
+      "win": "Every light there goes at once. You had already picked your way out, and nobody else had.",
+      "lose": "The lights dip, and buzz, and come straight back. {Lead} looks up at them, and then at you."
+    },
+    "tech": {
+      "name": "Tell them what is about to fail",
+      "says": "Win or lose, {lead}’s weapon jams",
+      "skills": ["weaponstech", "cybertech", "basic_tech"],
+      "rank": 2,
+      "end": "they_let_it_go",
+      "jams": true,
+      "said": "point out, as a professional, what is about to go wrong with what {lead} is wearing",
+      "win": "You tell {lead} what the noise is, and what it does when it goes, and which of their fingers are nearest. They stop standing like that. They stop all of it.",
+      "lose": "{Lead} does not believe a word of it, and gives it a look anyway.",
+      "bare": "Something they had put in is running hot, and you can hear it"
+    },
+    "medtech": {
+      "name": "Tell them what is wrong with them",
+      "says": "Win, and they think better of you for it",
+      "skills": ["paramedic", "human_perception", "deduction"],
+      "rank": 2,
+      "end": "they_let_it_go",
+      "warms": 1,
+      "said": "tell {lead} what the shake in their hand is, and what happens if their heart rate goes up now",
+      "win": "You name it, and what it needs, and how long they have been pretending it is nothing. {Lead} puts the hand in a pocket. Nobody had said it out loud before.",
+      "lose": "“You done, doc?” {Lead} flexes the hand. It hardly shakes at all."
+    },
+    "media": {
+      "name": "Go live",
+      "says": "Fail, and it costs you nothing",
+      "skills": ["photography_film", "persuasion"],
+      "rank": 2,
+      "end": "they_let_it_go",
+      "killers": "ignored",
+      "safe": true,
+      "said": "start filming, and say who is watching",
+      "win": "You give the date, the place, and a good clear shot of {lead}. You can see them picturing it on every screen in the city. They would rather not be.",
+      "lose": "{Lead} looks straight into the lens and does not seem to mind. Nobody is swinging while it is running, though."
+    },
+    "lawman": {
+      "name": "Show the badge",
+      "says": "Win or lose, there is an officer on the way",
+      "skills": ["interrogation", "criminology", "conversation"],
+      "rank": 2,
+      "end": "they_go",
+      "brings": "cop",
+      "police": {
+        "name": "One badge to another",
+        "says": "They would rather not write this one up",
+        "brings": null,
+        "fit": "good",
+        "end": "they_let_it_go",
+        "said": "show {lead} the badge, and ask for a word as one officer to another",
+        "win": "{Lead} looks at the badge, and at you, and thinks about the paperwork. They let it go.",
+        "lose": "“Then you should know better.” {Lead} hands the badge back."
+      },
+      "said": "show {lead} a badge and call it in where they can hear",
+      "win": "The badge comes out, and you give the address into your collar without looking away. {Lead} finds they are wanted somewhere else.",
+      "lose": "“Long way to the nearest station.” {Lead} has not moved, but the call went through."
+    },
+    "exec": {
+      "name": "Offer them a better job",
+      "says": "The more of them there are, the easier it is",
+      "skills": ["business", "persuasion"],
+      "rank": 2,
+      "end": "they_let_it_go",
+      "crowd": "helps",
+      "warms": 1,
+      "said": "point out to {lead} what the corp pays people for standing about looking like that",
+      "win": "You mention the dental first. By the time you have got to the pension, somebody has asked if there is a form. Nobody wants to hit a reference.",
+      "lose": "“I had a job like that.” {Lead} does not look back on it warmly."
+    },
+    "fixer": {
+      "name": "Say who they answer to",
+      "says": "Works as well on somebody sent to kill you",
+      "skills": ["streetwise", "local_expert"],
+      "rank": 2,
+      "end": "they_go",
+      "killers": "ignored",
+      "said": "tell {lead} whose name is at the top of this, and that you have the number",
+      "win": "You say a name, not loudly, and then you say what that person thinks of surprises. {Lead} remembers something they have to do.",
+      "lose": "“Go on, then. Call.” {Lead} waits. You would need longer than you have."
+    },
+    "nomad": {
+      "name": "Whistle up your ride",
+      "says": "Win, and you are in it and away",
+      "skills": ["drive_land_vehicle"],
+      "rank": 0,
+      "dv": 21,
+      "end": "player_gets_away",
+      "said": "bring their own ride in close, on the remote, and be in it before anybody has moved",
+      "win": "It comes round the corner on its own with every light burning, and stops where you said. You are in it and rolling before {lead} has got out of the way.",
+      "lose": "You can hear it, one street over, horn going, stuck behind something. {Lead} can hear it too."
+    }
+  },
+  "friend": {
+    "note": "Somebody there who thinks enough of the player to say so. How much they like the player is what it is worth, and it is the one talking who is listened to, so how many there are does not come into it.",
+    "name": "Let {friend} talk to them",
+    "says": "They know {friend}, and {friend} is on your side",
+    "skills": ["persuasion", "conversation"],
+    "end": "they_let_it_go",
+    "said": "let {friend} step in and calm it down",
+    "win": "{Friend} gets between you, hands up, and talks to {lead} by name. Whatever this was, it goes out of them.",
+    "lose": "{Friend} gets about four words in. {Lead} moves them out of the way with one hand, not roughly."
+  },
+  "room": {
+    "note": "Things standing in the place that could settle it, by what they are drawn as on its map: the nearest of each kind within `reach` metres. `breaks`: it is smashed whether or not it works, it is not there if it comes to a fight, and the place is without it until somebody replaces it.",
+    "reach": 14,
+    "scare": {
+      "arts": {
+        "drums": "the fuel drums",
+        "fuel-pump": "the fuel pump",
+        "generator": "the generator",
+        "stove": "the cooker",
+        "fire-drum": "the fire drum",
+        "furnace": "the furnace"
+      },
+      "name": "Threaten to blow {thing}",
+      "says": "Nobody wants to be near it, including you",
+      "skills": ["interrogation", "demolitions", "basic_tech"],
+      "end": "they_go",
+      "breaks": false,
+      "said": "threaten to set off {thing} with all of them standing there",
+      "win": "You get a hand on {thing} and something hot in the other one, and ask {lead} how sure they are. Nobody there is sure.",
+      "lose": "“You are standing closer to it than I am.” {Lead} has a point."
+    },
+    "tip": {
+      "arts": {
+        "shelf": "the shelving",
+        "cabinet": "the cabinet",
+        "locker": "the row of lockers",
+        "wardrobe": "the wardrobe",
+        "bookcase": "the bookcase",
+        "gear-rack": "the coat rack",
+        "mailboxes": "the wall of mailboxes",
+        "cooler": "the glass cabinet"
+      },
+      "name": "Pull {thing} down",
+      "says": "Win, and you are gone while they climb over it. It is wrecked either way",
+      "skills": ["athletics", "brawling"],
+      "dv": 17,
+      "end": "player_gets_away",
+      "breaks": true,
+      "said": "pull {thing} down between them and be gone before anybody is over it",
+      "win": "{Thing} comes down across the gap between you with a noise like a car crash. You are out before the last of it has stopped rolling.",
+      "lose": "{Thing} comes down, and it comes down the wrong way. There is nothing between you and {lead} but the noise."
+    },
+    "spark": {
+      "arts": {
+        "server": "the server rack",
+        "junction-box": "the junction box",
+        "vending": "the vending machine",
+        "console": "the control desk",
+        "arcade": "the arcade cabinet",
+        "dj": "the DJ console",
+        "speaker": "the speaker stack",
+        "tv": "the television"
+      },
+      "name": "Short out {thing}",
+      "says": "Win, and the moment goes with it. It is wrecked either way",
+      "skills": ["electronics_security_tech", "basic_tech"],
+      "dv": 17,
+      "end": "they_let_it_go",
+      "breaks": true,
+      "said": "short out {thing} and make sure nobody is thinking about a fight",
+      "win": "{Thing} goes up in a sheet of white sparks and takes the noise, the mood and half the lights with it. When everybody has finished ducking, nobody can remember who was angry.",
+      "lose": "{Thing} spits, smokes and dies. {Lead} waits for you to finish."
+    },
+    "drink": {
+      "arts": {
+        "backbar": "the bottles",
+        "stock": "the bottles"
+      },
+      "name": "Pour them a drink",
+      "says": "There is a bottle right there, and two glasses",
+      "skills": ["conversation", "persuasion"],
+      "end": "they_let_it_go",
+      "breaks": false,
+      "said": "reach over for a bottle and two glasses, and pour one for {lead}",
+      "win": "You pour two, badly, and push one across. {Lead} looks at it for a long time. Then they sit down, because what else do you do.",
+      "lose": "{Lead} drinks it, sets the glass down very carefully, and has not changed their mind."
+    }
+  },
+  "jams": {
+    "note": "What somebody fights with once theirs has jammed, by what they had. Whoever is not here has nothing on them that could.",
+    "blade": "fists",
+    "pistol": "fists",
+    "smg": "fists",
+    "chrome": "fists",
+    "guard": "fists",
+    "cop": "fists",
+    "enforcer": "blade",
+    "solo": "blade"
+  }
 }

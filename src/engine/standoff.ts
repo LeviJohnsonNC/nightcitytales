@@ -6,12 +6,24 @@
  * the rolls so far. Nothing here is stored: `standoffAfter` folds it out of the rolls
  * themselves. The figures are standoff.json, a house rule from end to end. Pure. */
 import data from "@/data/rules/standoff.json";
-import { listed, type FighterKind, type LifeFight, type LifeFighter } from "./lifeFight";
+import { listed, stepsIn, type FighterKind, type LifeFight, type LifeFighter } from "./lifeFight";
 import { resistSkill } from "./lifeGm";
 import { FACEDOWN_CHECK_ID } from "./reputation";
+import { jammed, roleMoveIn, thingBreaks, type Bend, type StandoffThing } from "./standoffOwn";
 
 /** What is rolled for, and what only has to be chosen. */
-export const STANDOFF_ROLLS = ["stare", "talk", "run", "strike", "idea"] as const;
+export const STANDOFF_ROLLS = [
+  "stare",
+  "talk",
+  "run",
+  "strike",
+  "idea",
+  "role",
+  "friend",
+  "room",
+] as const;
+/** The three that depend on who the player is and where they are standing. */
+export type OwnRoll = "role" | "friend" | "room";
 export type StandoffRoll = (typeof STANDOFF_ROLLS)[number];
 export const STANDOFF_CHOICES = ["pay", "surrender", "leave", "undo"] as const;
 export type StandoffChoice = (typeof STANDOFF_CHOICES)[number];
@@ -40,7 +52,12 @@ export type StandoffTry = {
   won: boolean;
   margin: number;
   skillName: string;
+  /** What was tried, in words, when it was not one of the usual ways. */
   idea?: Pick<StandoffIdea, "said" | "win" | "lose" | "end">;
+  /** Whose move it was, when it was their Role's. */
+  role?: string;
+  /** What in the room they used. */
+  thing?: StandoffThing;
 };
 
 /** How a fight begins once there is no more talking: as it always did, with a free move, with
@@ -60,11 +77,19 @@ export type Standoff = {
   patience: number;
   left: number;
   tries: StandoffTry[];
+  /** Somebody who is on their way, and will be beside the player if it comes to it. */
+  backup: LifeFighter | null;
+  /** What has been smashed getting this far. */
+  wrecked: StandoffThing[];
+  /** What else the rolls so far have changed, in words, with how many had been made. */
+  notes: { after: number; line: string }[];
   /** It is a fight now, and this is how it begins. Null while there is still time. */
   edge: FightEdge | null;
   end: StandoffEnd | null;
 };
 
+/** Who somebody called in is, on the map and after it. */
+const BACKUP = "backup";
 const nerveOf = (kind: FighterKind) => data.nerve[kind];
 const toKill = (fight: Pick<LifeFight, "wants">) => fight.wants === "kill";
 
@@ -80,21 +105,37 @@ export function standoffAfter(fight: LifeFight, tries: readonly StandoffTry[]): 
     patience,
     left: patience,
     tries: [],
+    backup: null,
+    wrecked: [],
+    notes: [],
     edge: null,
     end: null,
   };
   for (const t of tries) {
     if (now.edge || now.end) break;
     now.tries.push(t);
+    const theirs = t.move === "role" ? roleMoveIn(t.role, now.against) : null;
+    const note = (line: string) => now.notes.push({ after: now.tries.length, line });
+    if (t.thing && thingBreaks(t.thing.how)) now.wrecked.push(t.thing);
+    if (theirs?.brings && !now.backup) {
+      now.backup = { id: BACKUP, name: "The patrol officer", kind: theirs.brings };
+      if (!t.won) note("There is an officer on the way.");
+    }
+    const lead = now.against[0]!;
+    const left = theirs?.jams ? jammed(lead.kind) : null;
+    if (left) {
+      now.against[0] = { ...lead, kind: left };
+      note(`${capital(listed([lead.name]))} reaches for their weapon, and it has jammed.`);
+    }
     if (t.move === "strike") now.edge = t.won ? "first" : "late";
     else if (t.move === "run") {
       if (t.won) now.end = { how: "ran" };
       else now.edge = "door";
     } else if (!t.won) {
-      now.left -= 1;
+      if (!theirs?.safe) now.left -= 1;
       if (now.left <= 0) now.edge = "late";
     } else if (t.idea?.end === "player_gets_away") now.end = { how: "idea", idea: t.idea };
-    else if (t.margin >= data.clean.margin || now.against.length === 1)
+    else if (theirs?.clean || t.margin >= data.clean.margin || now.against.length === 1)
       now.end = t.idea
         ? { how: "idea", idea: t.idea }
         : { how: t.move === "stare" ? "stared" : "talked" };
@@ -103,6 +144,14 @@ export function standoffAfter(fight: LifeFight, tries: readonly StandoffTry[]): 
   }
   return now;
 }
+
+/** Who is beside the player if it starts now: whoever likes them enough, and whoever has
+ * been called. */
+export const besideNow = (
+  fight: LifeFight,
+  now: Pick<Standoff, "backup">,
+  feelings: Readonly<Record<string, number>>,
+): LifeFighter[] => [stepsIn(fight, feelings) ?? [], now.backup ?? []].flat();
 
 /** What it takes for them to walk away with money, or null when no money would do it. */
 export function payOff(
@@ -178,13 +227,16 @@ export function standoffTarget(input: {
   feels?: number;
   idea?: Pick<StandoffIdea, "resisted" | "fit">;
   known?: { stat?: number; level?: number };
+  /** How a move of the player's own changes any of it. */
+  bend?: Bend;
 }): StandoffTarget {
-  const { fight, now, move, skillId, feels = 0, idea, known } = input;
+  const { fight, now, move, skillId, feels = 0, idea, known, bend = {} } = input;
   const lead = now.against[0]!;
   const nerve = nerveOf(lead.kind);
+  const friends = Math.min(data.crowd.most, now.against.length - 1) * data.crowd.each;
   const behind =
-    Math.min(data.crowd.most, now.against.length - 1) * data.crowd.each +
-    (toKill(fight) ? data.killers.harder : 0);
+    (bend.crowd === "ignored" ? 0 : bend.crowd === "helps" ? -friends : friends) +
+    (toKill(fight) && bend.killers !== "ignored" ? data.killers.harder : 0);
   if (move === "run") {
     const rung =
       Math.max(...now.against.map((f) => nerveOf(f.kind).rung)) +
@@ -192,7 +244,7 @@ export function standoffTarget(input: {
     return { dv: data.ladder[Math.min(rung, data.ladder.length - 1)]! };
   }
   const fit = data.fits[idea?.fit ?? "fair"];
-  if (idea && !idea.resisted) return { dv: fit.dv };
+  if (idea && !idea.resisted) return { dv: bend.dv ?? fit.dv };
   const facedown = skillId === FACEDOWN_CHECK_ID;
   const [stat, level] = facedown
     ? [nerve.cool, nerve.reputation]
@@ -220,7 +272,7 @@ export function standoffTarget(input: {
 }
 
 /** Skills that will do for one of these. The better of them is the one that is rolled. */
-export const STANDOFF_SKILLS: Record<Exclude<StandoffRoll, "idea">, readonly string[]> = {
+export const STANDOFF_SKILLS: Record<Exclude<StandoffRoll, "idea" | OwnRoll>, readonly string[]> = {
   stare: [FACEDOWN_CHECK_ID],
   talk: ["persuasion"],
   run: ["athletics"],
@@ -253,10 +305,13 @@ export function standoffLine(before: Standoff, now: Standoff): string {
       ? `${lead} never sees it coming. You get a move in before anybody else does.`
       : `${lead} sees it coming. They get to go first.`;
   if (last.move === "run") return `You get as far as the way out. ${lead} gets there too.`;
-  if (some) return [idea, some].filter(Boolean).join(" ");
+  const also = now.notes.filter((n) => n.after === now.tries.length).map((n) => n.line);
+  if (some) return [idea, some, ...also].filter(Boolean).join(" ");
   const said =
     idea ||
     (last.move === "stare" ? `${lead} does not look away.` : `${lead} has heard better than that.`);
-  return now.edge ? `${said} That was the last of their patience, and they go first.` : said;
+  return [said, ...also, now.edge && "That was the last of their patience, and they go first."]
+    .filter(Boolean)
+    .join(" ");
 }
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

@@ -8,7 +8,7 @@
 import {
   DEFAULT_START,
   counted,
-  stepsIn,
+  besideNow,
   ALARM,
   FIGHT_MINUTES,
   aimGoal,
@@ -31,6 +31,7 @@ import {
   ownGround,
   resolvePosition,
   sameSpot,
+  stepsIn,
   standoffAfter,
   standoffAftermath,
   whatWasTried,
@@ -138,6 +139,8 @@ export function standoffTries(events: readonly Row[], fight: string): StandoffTr
       margin: typeof margin === "number" ? margin : 0,
       skillName: typeof name === "string" ? name : "Skill",
       ...(rolled.idea && { idea: rolled.idea }),
+      ...(rolled.role && { role: rolled.role }),
+      ...(rolled.thing && { thing: rolled.thing }),
     });
   }
   return [...tries].sort(([a], [b]) => a - b).map(([, t]) => t);
@@ -182,11 +185,22 @@ export function pendingFight(events: readonly Row[]): PendingFight | null {
   return null;
 }
 
-/** They have read it, and it starts. */
-export async function startLifeFight(campaignId: string): Promise<void> {
-  const events = await listCampaignEvents(campaignId);
-  const pending = pendingFight(events);
-  if (pending?.stage !== "start") return;
+/** The map a fight would be on if it started now, with everybody on it. What the player can
+ * reach for before it starts is read off the same one. */
+export function lifeFightMap(
+  pending: Extract<PendingFight, { stage: "start" }>,
+  {
+    events,
+    npcs,
+    day,
+    minute,
+  }: {
+    events: readonly CampaignEvent[];
+    npcs: readonly CampaignNpc[];
+    day: number;
+    minute: number;
+  },
+) {
   const { id, at, where, standoff } = pending;
   // The same spot looks the way it did the last time, whatever it was called this time.
   const ground = pending.fight.ground;
@@ -198,7 +212,6 @@ export async function startLifeFight(campaignId: string): Promise<void> {
     ...(ground && { ground: sameSpot(ground, spotBefore(before, at, ground.at)) }),
   };
   // Somebody they know looks like themselves.
-  const npcs = await listCampaignNpcs(campaignId);
   const asKnown = <P extends { id: string }>(person: P): P => {
     const npc = npcs.find((n) => keyOf(n) === person.id);
     const look = npc && acquaintanceOf(npc)?.look;
@@ -208,23 +221,36 @@ export async function startLifeFight(campaignId: string): Promise<void> {
   fight.others = fight.others.map(asKnown);
   // And a made-up room is the one it has been all along.
   const room = pending.room && (findRoom(events, at, pending.room.name) ?? pending.room);
-  const beside = stepsIn(fight, feelingsOf(npcs));
-  const { day, minute } = (await getCampaign(campaignId))!.campaign;
-  const saved = await stageScene(
-    campaignId,
-    composeLifeFight({
+  return {
+    fight,
+    scene: composeLifeFight({
       id,
       locationKey: at,
       name: getPlace(at)?.name ?? describePosition(at),
       where,
       fight,
       room,
-      beside,
-      gone: wreckedHere(events, at, day, ground?.at, room?.name)?.pieces ?? [],
+      beside: besideNow(fight, standoff, feelingsOf(npcs)),
+      gone: [
+        ...(wreckedHere(events, at, day, ground?.at, room?.name)?.pieces ?? []),
+        ...standoff.wrecked.map((t) => t.piece),
+      ],
       hour: hourAt(minute),
       nearTheDoor: standoff.edge === "door",
     }),
-  );
+  };
+}
+
+/** They have read it, and it starts. */
+export async function startLifeFight(campaignId: string): Promise<void> {
+  const events = await listCampaignEvents(campaignId);
+  const pending = pendingFight(events);
+  if (pending?.stage !== "start") return;
+  const { standoff } = pending;
+  const npcs = await listCampaignNpcs(campaignId);
+  const { day, minute } = (await getCampaign(campaignId))!.campaign;
+  const { fight, scene } = lifeFightMap(pending, { events, npcs, day, minute });
+  const saved = await stageScene(campaignId, scene);
   await enterSceneCombat(
     campaignId,
     saved.id,
@@ -233,6 +259,12 @@ export async function startLifeFight(campaignId: string): Promise<void> {
     aimGoal(fight.wants),
     standoff.edge === "first" || standoff.edge === "late" ? standoff.edge : undefined,
   );
+}
+
+/** Whoever is there and would speak up for the player, and how much they like them. */
+export function friendIn(fight: LifeFight, feels: Readonly<Record<string, number>>) {
+  const friend = stepsIn(fight, feels);
+  return friend && { ...friend, feels: feels[friend.id]! };
 }
 
 /** How everybody still alive feels about the character, by the id the GM knows them by. */
@@ -360,7 +392,12 @@ async function settle(
   const standoff = standoffAfter(fight.fight, standoffTries(bundle.events, fight.id));
   const fought = lifeFightResult(pending.status, recap);
   // Anybody who thought better of it before it began backed out of it too.
-  const result = { ...fought, ran: [...fought.ran, ...standoff.gone] };
+  const result = {
+    ...fought,
+    ran: [...fought.ran, ...standoff.gone],
+    broken: [...new Set([...fought.broken, ...standoff.wrecked.map((t) => t.name)])],
+    wrecked: [...fought.wrecked, ...standoff.wrecked.map((t) => t.piece)],
+  };
   const outside =
     !fight.room && ((fight.fight.ground?.at ?? "here") !== "here" || !!ownGround(fight.at));
   const loss = result.ending === "lost" ? lifeLoss(fight.fight, vitals.eurobucks, outside) : null;
@@ -460,6 +497,7 @@ export async function settleStandoff(
     },
     day: clock.day,
     cash: vitals.eurobucks,
+    friend: friendIn(fight, feelingsOf(bundle.npcs))?.id,
   });
   if (after.cash > vitals.eurobucks) throw new Error("You do not have that much on you.");
   const to = after.held ? nearestWithTag(at, "police", { limit: 1 })[0]?.key : undefined;

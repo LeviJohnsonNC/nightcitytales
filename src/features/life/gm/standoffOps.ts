@@ -8,7 +8,9 @@
 import {
   DEFAULT_START,
   listed,
+  ownMoves,
   payOff,
+  standoffEdges,
   standoffMoves,
   standoffNerve,
   standoffTarget,
@@ -16,10 +18,14 @@ import {
   FACEDOWN_CHECK_ID,
   describePosition,
   resolvePosition,
+  thingsAbout,
+  type OwnMove,
+  type OwnRoll,
   type Standoff,
   type StandoffChoice,
   type StandoffIdea,
   type StandoffRoll,
+  type StandoffThing,
   type WoundStateCode,
 } from "@/engine";
 import { gmStakesEventData, standoffEventData } from "@/engine/ledger";
@@ -28,6 +34,7 @@ import { keyOf, peopleRemember } from "@/features/campaign/people";
 import { opposedCheckEvent, skillCheckEvent } from "@/features/campaign/skillCheckLog";
 import { spendReady } from "@/features/campaign/homeReady";
 import { kindOf, nameFor } from "@/features/play/carriedKit";
+import { liveRoleAbility } from "@/features/play/roleAbilityModel";
 import {
   describePendingCheck,
   type CheckRoll,
@@ -38,6 +45,8 @@ import { loadLife, type LifeBundle } from "../lifeBundleOps";
 import { recordCheckOnJob } from "../lifeTurnOps";
 import {
   feelingsOf,
+  friendIn,
+  lifeFightMap,
   pendingFight,
   settleLifeFight,
   settleStandoff,
@@ -48,11 +57,23 @@ import { MOST_WORDS, type IdeaAsk, type IdeaRead } from "./ideaSchema";
 import { readIdeaFn } from "./ideaTurn.server";
 import { feelings } from "./tonight";
 
+const isUsual = (move: StandoffRoll): move is Exclude<StandoffRoll, "idea" | OwnRoll> =>
+  move in STANDOFF_SKILLS;
+
 export type Facing = Extract<PendingFight, { standoff: Standoff }>;
 
 /** What each roll is for, as the player reads it and as the ledger keeps it. */
-function stakesOf(move: StandoffRoll, lead: string, idea?: StandoffIdea) {
-  if (idea) return { intent: idea.said, win: idea.win, lose: idea.lose };
+function stakesOf(
+  move: StandoffRoll,
+  lead: string,
+  idea?: Pick<StandoffIdea, "said" | "win" | "lose">,
+) {
+  if (idea)
+    return {
+      intent: `${idea.said.charAt(0).toUpperCase()}${idea.said.slice(1)}${/[.!?…”"]$/.test(idea.said) ? "" : "."}`,
+      win: idea.win,
+      lose: idea.lose,
+    };
   switch (move) {
     case "stare":
       return {
@@ -81,6 +102,37 @@ function stakesOf(move: StandoffRoll, lead: string, idea?: StandoffIdea) {
   }
 }
 
+/** What is standing about, off the map a fight here would be on. Working that map out is the
+ * dear part, and nothing on it changes until the campaign's own rows do. */
+const about = new WeakMap<object, { id: string; things: StandoffThing[] }>();
+function thingsHere(bundle: LifeBundle, facing: Facing): StandoffThing[] {
+  const known = about.get(bundle.events);
+  if (known?.id === facing.id) return known.things;
+  const { events, npcs, clock } = bundle;
+  const things =
+    facing.stage === "start"
+      ? thingsAbout(
+          lifeFightMap(facing, { events, npcs, day: clock.day, minute: clock.minute }).scene.layout
+            .arena,
+        )
+      : [];
+  about.set(bundle.events, { id: facing.id, things });
+  return things;
+}
+
+/** What only this player could do about it, here. */
+export function standoffOwn(bundle: LifeBundle, facing: Facing): OwnMove[] {
+  const ability = liveRoleAbility(bundle.character);
+  const role = bundle.character.character.role;
+  return ownMoves({
+    fight: facing.fight,
+    now: facing.standoff,
+    role: role && ability ? { id: role, rank: ability.rank, ability: ability.info.abilityName } : null,
+    friend: friendIn(facing.fight, feelingsOf(bundle.npcs)),
+    things: thingsHere(bundle, facing),
+  });
+}
+
 /** One of these as a check to roll: the same shape, and so the same card, dice and odds, as
  * every other. */
 export function standoffCheck(
@@ -100,12 +152,20 @@ export function standoffCheck(
   facing: Facing,
   move: StandoffRoll,
   idea?: StandoffIdea,
+  own?: OwnMove,
 ): PendingCheck | null {
   const { fight, standoff, at, id } = facing;
   const lead = standoff.against[0]!;
   const npc = bundle.npcs.find((n) => keyOf(n) === lead.id);
   const feels = npc?.disposition ?? feelings(peopleRemember(bundle), at)[lead.id] ?? 0;
   const nerve = standoffNerve(lead.kind);
+  const tried = own?.idea ?? idea;
+  const on = [
+    ...bundle.cyberware.map((c) => ({ kind: "cyberware" as const, id: c.item_id })),
+    ...bundle.inventory
+      .filter((row) => row.quantity > 0)
+      .map((row) => ({ kind: kindOf(row), id: row.item_id })),
+  ];
   const profile = oppositionProfileOf(npc);
   const describe = (skillId: string): PendingCheck | null => {
     // Somebody the campaign has seen stand their ground before stands it the same way now.
@@ -120,12 +180,13 @@ export function standoffCheck(
       move,
       skillId,
       feels,
-      ...(idea && { idea }),
+      ...(tried && { idea: tried }),
       ...(known && { known }),
+      ...(own && { bend: own.bend }),
     });
-    const { intent } = stakesOf(move, listed([lead.name]), idea);
+    const { intent } = stakesOf(move, listed([lead.name]), tried);
     const against = "against" in target ? target.against : null;
-    return describePendingCheck(
+    const check = describePendingCheck(
       {
         id: `${id}:${move}:${standoff.tries.length}`,
         beat_id: null,
@@ -156,11 +217,19 @@ export function standoffCheck(
         reputation: bundle.climb.reputation.level,
       },
     );
+    const edges = [
+      ...(own?.edges ?? []),
+      ...standoffEdges({ move, skillId, on, police: lead.kind === "cop" }),
+    ];
+    // Nobody is being read here, so there is nothing to say about what that would cost.
+    return check && { ...check, reads: null, ...(edges.length && { edges }) };
   };
-  const skills = move === "idea" ? (idea ? [idea.skillId] : []) : STANDOFF_SKILLS[move];
-  const best = skills.flatMap((skill) => describe(skill) ?? []).sort((a, b) => b.base - a.base)[0];
-  // Nobody is being read here, so there is nothing to say about what that would cost.
-  return best ? { ...best, reads: null } : null;
+  const skills =
+    own?.skills ?? (idea ? [idea.skillId] : isUsual(move) ? STANDOFF_SKILLS[move] : []);
+  const worth = (c: PendingCheck) => c.base + (c.edges ?? []).reduce((sum, e) => sum + e.value, 0);
+  return (
+    skills.flatMap((skill) => describe(skill) ?? []).sort((a, b) => worth(b) - worth(a))[0] ?? null
+  );
 }
 
 /** What the model is shown when the player types something of their own. */
@@ -170,14 +239,25 @@ export function ideaAsk(bundle: LifeBundle, facing: Facing, player: string): Ide
   const feels = { ...feelings(peopleRemember(bundle), at), ...feelingsOf(bundle.npcs) };
   const scene = bundle.events.find((e) => e.id === id)?.summary ?? "";
   const { handle, name, role } = character.character;
-  const carried = bundle.inventory
-    .filter((row) => row.quantity > 0 && row.kind !== "cyberware")
-    .map((row) => nameFor(kindOf(row), row.item_id, row.notes).slice(0, 120));
+  // Their chrome first: it is what they are most likely to reach for.
+  const carried = [
+    ...bundle.cyberware.map((c) => `${nameFor("cyberware", c.item_id)} (implant)`),
+    ...bundle.inventory
+      .filter((row) => row.quantity > 0 && row.kind !== "cyberware")
+      .map((row) => nameFor(kindOf(row), row.item_id, row.notes)),
+  ].map((name) => name.slice(0, 120));
+  const things = thingsHere(bundle, facing).map((t) => t.name);
   return {
     player: player.trim().slice(0, MOST_WORDS),
     you: [`${handle ?? name}, ${role}`, `${vitals.hp_current} of ${vitals.hp_max} HP`].join(", "),
     carrying: [...new Set(carried)].slice(0, 60),
-    place: [room?.name, describePosition(at)].filter(Boolean).join(", ").slice(0, 300),
+    place: [
+      [room?.name, describePosition(at)].filter(Boolean).join(", "),
+      things.length && `Right there: ${listed(things)}`,
+    ]
+      .filter(Boolean)
+      .join(". ")
+      .slice(0, 300),
     scene: scene.slice(-4000),
     facing: standoff.against.map(({ id, name, kind }) => ({
       name: name.slice(0, 120),
@@ -213,17 +293,26 @@ export async function commitStandoffRoll(
     n: number;
     move: StandoffRoll;
     idea?: StandoffIdea;
+    own?: OwnMove;
     pending: PendingCheck;
     roll: CheckRoll;
   },
 ): Promise<void> {
-  const { fight, n, move, idea, pending, roll } = input;
+  const { fight, n, move, own, pending, roll } = input;
+  const idea = own?.idea ?? input.idea;
   const bundle = await loadLife(campaignId);
   const facing = pendingFight(bundle.events);
   const open = facing && "standoff" in facing && facing.id === fight ? facing : null;
   const made = standoffTries(bundle.events, fight).length;
   if (open?.stage === "start" && made === n && !open.standoff.edge) {
-    const tag = standoffEventData({ fight, move, n, ...(idea && { idea }) });
+    const tag = standoffEventData({
+      fight,
+      move,
+      n,
+      ...(idea && { idea }),
+      ...(own?.role && { role: own.role }),
+      ...(own?.thing && { thing: own.thing }),
+    });
     const { win, lose } = stakesOf(move, listed([open.standoff.against[0]!.name]), idea);
     const prompt = await appendCampaignEvent({
       campaign_id: campaignId,
