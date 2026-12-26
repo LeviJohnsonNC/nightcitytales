@@ -85,3 +85,15 @@ On an M1 Pro using Chromium with ANGLE Metal, instrumenting the final draw call 
 ### Repeatable checks
 
 Use `bunx vitest run src/features/atlas src/engine/__tests__/mapTravel.test.ts src/features/life/__tests__/mapDeparture.test.ts` for the map, itinerary and departure logic. Run `bun run test:browser e2e/city-map.spec.ts --workers=2` with Playwright Chromium installed to exercise the real component in a test campaign on desktop and phone layouts. No account is required. The tests substitute the fixture only inside the test browser. They issue no hosted campaign writes.
+
+### Integrated review of e11d2ffe
+
+In an additional local Chromium pass the actual 3D dialog opened all 203 venues and 24 districts on both 390×844 and 1360×840 layouts. All 454 visits matched the address title, decoded art, retained the dossier control and stayed within the horizontal scroll limits. Every venue listed activities. Two hundred displayed their address plate and the other three used the custom buildings. There were no page exceptions or trip receipts from browsing. This was an automated panel and asset check. The screenshots above are a smaller visual sample.
+
+A separate local check mounted the full Life screen with its normal query client, travel mutation and ledger writer. It used the existing in-memory Life backend for reads and writes, with outside requests blocked. A fresh campaign opening a turn prevented departure. With an existing passage, a plan to visit Xanadu before Totentanz left the clock and ledger untouched. The cab from Heywood Docks took 9 minutes, 20:30 to 20:39. Opening the map again showed only Totentanz ahead. Switching to walking on the phone layout took 52 minutes, arriving at 21:31. There were exactly two travel receipts. The 15-minute visit allowance was never spent by the map. A hosted save and physical phone GPU remain outside this evidence.
+
+### Release checks
+
+Both GitHub jobs passed on the gameplay revision and on f5fec8c9. The latter ran 8,143 tests in 543 files and the migration replay. Local typecheck, formatting of changed files, lint and production build passed. Lint reports 16 existing Fast Refresh warnings outside this change. The production output contained the same 360,082-byte relief as the checked source artifact. The separate map dialog and renderer JavaScript chunks measured about 16.3 KB and 6.8 KB gzipped, respectively.
+
+All 14 map cases passed in the repository-wide Chromium run. Five unrelated combat-acting cases in both profiles had identical errors on a separate checkout of main at 2bc4e822. They cover the decoy exit, alarm alternatives, private listener, assisted interpretation and cancellation of a pending reply. The equipment and appearance timeouts checked separately passed on Chromium with ANGLE Metal and one worker, without changing assertions or time limits. See the [PR verification notes](https://github.com/LeviJohnsonNC/nightcitytales/pull/583) for final project-wide results.

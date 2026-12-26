@@ -1,11 +1,10 @@
 # Night City map · 26 December 2026
 
-- Levi approved map milestones 1–3 together. Branch `codex/night-city-map`, LeviJohnsonNC/nightcitytales, from merged main 2bc4e822 (#582). Local worktree /private/tmp/nct-city-map-01a2af4d. Logs /private/tmp/nct-map-logs-01a2af4d.
-- Goal: playable 3D hologram, city → district → venue exploration and itinerary planning. Respect earned intel, three city signals, player choices, held turns and job arrivals.
-- Art input: owner's untracked `public/models/night-city/night-city-complete.glb` in the original checkout. Keep that checkout untouched. Use the atlas projection for pins regardless of model placement. No changes to printed data, prompts, saves or prices.
-- [Map guide and progress](city-map.md).
-- 21:32 UTC. e11d2ffe pushed to draft #583. Current README, ROADMAP and docs/city-map guide and six WebPs local, scoped Prettier and diff checks passed. Typecheck and targeted tests green. Full browser run at browser-full.log in progress. All seven desktop map cases green. Five desktop combat-acting failures reproduced with identical errors on an isolated 2bc4e822 in baseline-run-first.log. Retest unrelated equipment timeout on one worker after this suite. Next capture the tour, finish full gates, update PR evidence. No map blocker.
-- Resume with “Read docs/AI_HANDOFF.md and docs/city-map.md. Continue the map milestones on codex/night-city-map.”
+- Levi approved milestones 1–3. [PR #583](https://github.com/LeviJohnsonNC/nightcitytales/pull/583) on `codex/night-city-map`, based on merged main 2bc4e822 (#582). The working tree is /private/tmp/nct-city-map-01a2af4d. Local checks are under /private/tmp/nct-map-logs-01a2af4d.
+- Implementation e11d2ffe includes the city scene, directory and trip planner in `src/features/atlas`, Life and play headers, `src/engine/mapTravel.ts`, the baked model, importer and map tests. f5fec8c9 adds the [controls, review guide and screenshots](city-map.md), README and roadmap.
+- The owner's source GLB is untracked in the original checkout at `public/models/night-city/night-city-complete.glb`. That checkout is untouched. Keep atlas coordinates authoritative. No changes to printed data, prompts, save schema or travel prices.
+- 21:50 UTC. Implementation, guide and screenshots pushed. Additional review of the full Life screen, 454 address panels, the production build and all 14 map cases passed. CI green through f5fec8c9 including 8,143 tests and migrations. The broad Chromium run is advisory. Five combat-acting failures per profile reproduced identically on main. Initial graphics timeouts passed individually on Metal. See #583 for final browser counts and head checks. Remaining gate is owner review and merge after the PR is ready. No hosted writes or physical phone test.
+- Resume with “Read docs/AI_HANDOFF.md and docs/city-map.md. Check PR #583 and current main before following up on the city map.”
 
 # Night City After Dark · 26 December 2026 17:48 UTC
 
