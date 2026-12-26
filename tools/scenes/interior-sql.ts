@@ -1,6 +1,9 @@
 /** Emit disposable SQL fixtures from the production composer, not a parallel map definition. */
 import { readFileSync } from "node:fs";
 import { composeAdventureScene } from "../../src/engine/adventureScene";
+import { holdJobFight } from "../../src/engine/jobFight";
+import { composeJobFight } from "../../src/engine/jobFightScene";
+import { standoffAfter } from "../../src/engine/standoff";
 import { readSceneFacts } from "../../src/engine/sceneFacts";
 import { composeScene } from "../../src/engine/sceneComposer";
 import { reachableTiles, centreOf, tileOf } from "../../src/engine/grid";
@@ -54,21 +57,45 @@ SET LOCAL ROLE authenticated;`,
 }
 const literal = (v: unknown) => "'" + JSON.stringify(v).replaceAll("'", "''") + "'::jsonb";
 const uuid = (n: number) => `00000000-0000-0000-0000-${String(n).padStart(12, "0")}`;
+/** One nobody avoided: they ran, were caught by the way out, and an officer had been called. */
+function afterStandoff(kind: string) {
+  const held = holdJobFight(
+    {
+      name: `Standoff ${kind}`,
+      goal: "repel",
+      enemies: [{ key: "guard", name: "Mara", profile: "street_thug" }],
+      sceneFacts: readSceneFacts({ locationType: kind, crowd: "none" }),
+    },
+    { others: [], typed: true, again: false },
+  );
+  const now = {
+    ...standoffAfter(held.fight, []),
+    edge: "door" as const,
+    backup: { id: "backup", name: "The patrol officer", kind: "cop" as const },
+  };
+  return composeJobFight(held, now, {
+    identity: `standoff-${kind}`,
+    locationKey: "north_heywood",
+  })!;
+}
 for (const kind of ["office", "nightclub", "residential", "warehouse", "garage"] as const)
-  for (const seed of [1, 2, 3]) {
-    const scene = adventure
-        ? composeAdventureScene({
-            locationKey: "north_heywood",
-            identity: `phase3-${kind}-${seed}`,
-            name: `Adventure ${kind}`,
-            enemies: [{ key: "guard", name: "Mara", profile: "street_thug" }],
-            facts: readSceneFacts({
-              locationType: kind,
-              crowd: "sparse",
-              entities: [{ id: "kiro", name: "Kiro", role: "worker" }],
-            }),
-          })!
-        : composeScene(kind, seed),
+  for (const seed of adventure ? [1, 2, 3, 4] : [1, 2, 3]) {
+    const scene =
+        adventure && seed === 4
+          ? afterStandoff(kind)
+          : adventure
+            ? composeAdventureScene({
+                locationKey: "north_heywood",
+                identity: `phase3-${kind}-${seed}`,
+                name: `Adventure ${kind}`,
+                enemies: [{ key: "guard", name: "Mara", profile: "street_thug" }],
+                facts: readSceneFacts({
+                  locationType: kind,
+                  crowd: "sparse",
+                  entities: [{ id: "kiro", name: "Kiro", role: "worker" }],
+                }),
+              })!
+            : composeScene(kind, seed),
       arena = scene.layout.arena;
     const cast = [
       { id: "player", name: "Player", side: "friendly", position: arena.playerStart },

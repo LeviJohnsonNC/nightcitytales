@@ -438,11 +438,11 @@ describe("Quiet inquiry decisions", () => {
     // It waits for the player, who may still think of something better.
     expect(io.beginAdventure).not.toHaveBeenCalled();
     const held = io.events.filter(({ type }) => type === "gm_narration").at(-1)!;
-    expect(readJobFight(held.data)!.opening).toMatchObject({
+    expect(readJobFight(held["data"])!.opening).toMatchObject({
       enemies: office.mission!.force!.members.map(({ key }) => ({ key })),
       sceneFacts: { label: office.beat!.scene!.label, objects: office.beat!.scene!.objects },
     });
-    expect(held.summary).toBe(
+    expect(held["summary"]).toBe(
       "Dispatch office. The first ganger and the second ganger are between you and what you came for, and they have seen you.",
     );
     expect(io.saveMission).toHaveBeenCalledTimes(2);
