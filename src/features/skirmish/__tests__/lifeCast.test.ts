@@ -8,7 +8,9 @@ import { exitsOf, startFight, theOthers, enlist, type Skirmish } from "@/engine/
 import { tileOf } from "@/engine/grid";
 import { sceneReviewEncounter } from "@/features/dev/sceneReviewModel";
 import { FIGURE_PARTS } from "@/features/play/people/figureParts";
-import { lifeCast } from "../lifeCast";
+import type { FullCharacter } from "@/lib/backend";
+import { exampleFor } from "@/features/likeness/examples";
+import { lifeCast, refreshedCast } from "../lifeCast";
 import { figureOf, wardrobeOf } from "../skirmishCast";
 
 const HAVE = new Set<string>(FIGURE_PARTS);
@@ -111,6 +113,22 @@ describe("the people of a real fight", () => {
     );
     return { live, state };
   };
+  it("shows an updated character in a saved fight without changing the encounter", () => {
+    const { live, state } = fightOf(4);
+    const before = JSON.stringify(live);
+    const { traits } = exampleFor("rook")!;
+    const character = {
+      character: { role: "solo" },
+      lifepath: { general: { likeness: { traits } } },
+    } as unknown as FullCharacter;
+    const data = refreshedCast(live, character);
+    const actor = Object.values(live.state.combatants).find((c) => c.isPlayer)!;
+    expect(data[actor.id]?.look).toMatchObject({ ...live.data[actor.id]?.look, likeness: traits });
+    const cast = lifeCast({ ...live, data });
+    expect(cast(state.fighters["you"]!, state.who).look.likeness).toEqual(traits);
+    expect(JSON.stringify(live)).toBe(before);
+    expect(refreshedCast(live, { ...character, lifepath: null })).toBe(live.data);
+  });
   it("are all drawn as who they are, in things there are figures of", () => {
     for (let i = 0; i < LOOK_IDS.length; i++) {
       const { live, state } = fightOf(i);

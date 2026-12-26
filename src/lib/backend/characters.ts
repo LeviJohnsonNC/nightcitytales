@@ -1,3 +1,4 @@
+import type { Likeness } from "@/engine/likeness";
 import { backendClient } from "./client";
 import type {
   Character,
@@ -115,6 +116,40 @@ export async function replaceCyberware(characterId: string, items: CharacterCybe
   if (del.error) throw new Error(del.error.message);
   if (items.length === 0) return [];
   return unwrap(await backendClient.from("character_cyberware").insert(items).select("*"));
+}
+
+/** An explicit file edit, never a campaign write. Guard the one
+ * editable key with an opaque revision. Never put a description or Lifepath in a URL. */
+export async function saveCharacterLikeness(
+  characterId: string,
+  previous: FullCharacter["lifepath"],
+  profile: { traits: Likeness; description: string },
+) {
+  const before = previous?.general ?? {};
+  if (typeof before !== "object" || Array.isArray(before))
+    throw new Error("The Lifepath is unreadable.");
+  const prior = before["likeness"];
+  const revision =
+    prior && typeof prior === "object" && !Array.isArray(prior) ? prior["revision"] : null;
+  const general = { ...before, likeness: { ...profile, revision: crypto.randomUUID() } };
+  if (!previous) {
+    unwrap(
+      await backendClient
+        .from("character_lifepath")
+        .insert({ character_id: characterId, general, role_specific: {} })
+        .select("character_id")
+        .single(),
+    );
+    return;
+  }
+  const update = backendClient
+    .from("character_lifepath")
+    .update({ general })
+    .eq("character_id", characterId);
+  const key = "general->likeness->>revision";
+  const guarded = typeof revision === "string" ? update.eq(key, revision) : update.is(key, null);
+  const result = unwrap(await guarded.select("character_id").maybeSingle());
+  if (!result) throw new Error("Your file changed. Reload it before saving your appearance.");
 }
 
 export async function saveLifepath(lifepath: CharacterLifepathInsert) {

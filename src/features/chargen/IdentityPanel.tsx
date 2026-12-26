@@ -1,3 +1,5 @@
+import { AppearanceButton } from "@/features/likeness/AppearanceButton";
+import { editorModel } from "@/features/likeness/profile";
 import { useState } from "react";
 import rolesData from "@/data/rules/roles.json";
 import { Button } from "@/components/ui/button";
@@ -90,6 +92,17 @@ export function IdentityPanel({ state }: { state: ChargenState }) {
             ))}
           </div>
           {namingError && <p className="text-sm text-danger">{namingError}</p>}
+        </div>
+        <div className="space-y-2 sm:col-span-2 lg:col-span-1">
+          <AppearanceButton
+            model={editorModel(state)}
+            action="Use this look"
+            label="Customize appearance"
+            onSave={({ traits, description }) =>
+              patch({ likeness: traits, selfDescription: description })
+            }
+          />
+          <p className="text-sm text-text-muted">See how you’ll look in a fight and at home.</p>
         </div>
       </div>
 

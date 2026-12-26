@@ -1,6 +1,8 @@
 /** Who everybody in a fight out of the game is drawn as: the clothes, faces and colors the
  * drawn people of that same fight would have had (`play/people/appearance.ts`). */
 import { mannerOf, type Fighter, type FoeRole } from "@/engine/skirmish";
+import { playerFigure } from "@/features/play/encounterModel";
+import type { FullCharacter } from "@/lib/backend";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import { appearances, type Appearance } from "@/features/play/people/appearance";
 import type { Manner } from "./figures/moves";
@@ -38,6 +40,18 @@ const partFor = (name: string, look: Appearance): Pick<Part, "name" | "voice" | 
   look,
   voice: look.build === "w" ? "high" : "low",
 });
+
+// A roster edit can be newer than the saved fight. Refresh only the cast.
+// Keep the encounter's outfit and all saved damage, armor and turns.
+export function refreshedCast(live: LiveEncounter, character: FullCharacter) {
+  const player = Object.values(live.state.combatants).find((c) => c.isPlayer);
+  if (!player) return live.data;
+  const current = live.data[player.id];
+  const file = playerFigure(character, player.spBody);
+  if (!current || !file.likeness) return live.data;
+  const look = { ...(current.look ?? file), likeness: file.likeness };
+  return { ...live.data, [player.id]: { ...current, look } };
+}
 
 /** The looks are worked out once: nobody changes clothes halfway through. */
 export function lifeCast(

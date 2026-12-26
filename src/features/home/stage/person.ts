@@ -1,3 +1,4 @@
+import { clothing } from "@/features/likeness/dress";
 /** Whoever lives here: walking about, using what there is, and lit by the room they are in. */
 import {
   goodOf,
@@ -286,10 +287,7 @@ export class Person {
     next.as = IDLE(0);
     next.settle();
     this.body = next;
-    this.parts = [
-      { part: body, colors: look.colors },
-      { part: head, colors: { ...look.colors, ...look.hat } },
-    ];
+    this.parts = clothing(look, body, head);
     if (this.busy) this.stop();
   }
   get at(): Spot {

@@ -107,7 +107,11 @@ function Kept({
     <main className="sk-screen">
       <h1 className="sr-only">Fight: {where}</h1>
       <SkirmishFight
-        open={() => ({ state: resume(live, saved), rng: Math.random, cast: lifeCast(live) })}
+        open={() => ({
+          state: resume(live, saved),
+          rng: Math.random,
+          cast: lifeCast({ ...live, data: fight.castData }),
+        })}
         room={live}
         sound={sound}
         loading={where}

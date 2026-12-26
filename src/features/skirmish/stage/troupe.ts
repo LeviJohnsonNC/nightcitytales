@@ -1,3 +1,4 @@
+import { clothing } from "@/features/likeness/dress";
 /** Everybody on the floor: a body each, how they are waiting, what has been done to them, and
  * the picture of all of them for the board to stand up. */
 import {
@@ -462,11 +463,9 @@ export class Troupe {
     let list = worn.get(kind);
     if (!list) {
       const { body, head, held } = figureOf(look, kind);
-      const { colors, hat } = look;
-      const topped = { ...colors, ...hat };
+      const { colors } = look;
       list = [
-        { part: body, colors },
-        { part: head, colors: topped },
+        ...clothing(look, body, head),
         ...(held ? [{ part: held, colors }] : []),
         ...(carries ? [{ part: carries, colors }] : []),
       ];

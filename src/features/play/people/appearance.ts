@@ -31,6 +31,7 @@ export type WeaponKind =
   | "bow";
 export type Build = "m" | "w";
 export type Appearance = {
+  likeness?: import("@/engine/likeness").Likeness;
   build: Build;
   wear: OutfitId;
   head: HeadId;
@@ -235,7 +236,37 @@ export function playerAppearance(
   taken: Taken = { outfits: new Set(), heads: new Set(), glows: [] },
 ): Appearance {
   const full = fullLook({ name: "", key: "", look, otherwise: "solo" });
+  const face = look?.likeness;
+  if (face) {
+    full.gender = face.frame === "curved" ? "female" : "male";
+    // The original pose sheets still use their nearest cut. Moving figures
+    // receive the full sculpt, independently of their clothes and weapons.
+    const similar: Record<typeof face.hair, string> = {
+      crop: "short",
+      buzz: "bald",
+      bald: "bald",
+      fade: face.frame === "straight" ? "fade" : "short",
+      undercut: "undercut",
+      mohawk: "mohawk",
+      spikes: "messy",
+      bob: face.frame === "straight" ? "long" : "bob",
+      long: "long",
+      braids: "long",
+      ponytail: "long",
+      bun: "short",
+      curls: "afro",
+      afro: "afro",
+    };
+    full.head = face.optics === "mirrorshades" ? "shades" : similar[face.hair];
+  }
   const made = dress(`player ${name}`, full, name, fight, taken);
+  if (face)
+    return {
+      ...made,
+      likeness: face,
+      size: face.height / 180,
+      colors: { ...made.colors, skin: face.skin, hair: face.color, glow: looks.player.glow },
+    };
   return { ...made, size: 1, colors: { ...made.colors, glow: looks.player.glow } };
 }
 

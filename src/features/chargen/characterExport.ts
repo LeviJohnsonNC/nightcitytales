@@ -14,6 +14,7 @@ export function characterExport(
     exportedAt: new Date().toISOString(),
     build,
     lifepath: state.lifepath,
+    ...(state.likeness && { likeness: state.likeness }),
     sheet,
     rollLog: state.rollLog,
   };

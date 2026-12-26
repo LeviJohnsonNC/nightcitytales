@@ -44,6 +44,7 @@ export type ChargenState = {
   sex: Sex | null;
   age: number | null;
   selfDescription: string;
+  likeness?: import("@/engine/likeness").Likeness | null;
   portrait: string | null;
   /** Storage path of the chosen AI portrait, in the private portraits bucket. */
   portraitPath: string | null;
@@ -130,6 +131,7 @@ const initialState: ChargenState = {
   sex: null,
   age: null,
   selfDescription: "",
+  likeness: null,
   portrait: null,
   portraitPath: null,
   portraitTakes: [],
@@ -205,7 +207,12 @@ export const useChargenStore = create<ChargenState & ChargenActions>((set, get) 
     ),
   hydrate: (state) =>
     set((s) => {
-      const next = { ...s, ...state, portraitAttempt: state.portraitAttempt ?? null };
+      const next = {
+        ...s,
+        ...state,
+        likeness: state.likeness ?? null,
+        portraitAttempt: state.portraitAttempt ?? null,
+      };
       // A draft saved before the portrait developed in stages carries no
       // stage; if it already has a portrait, that one is final and nothing
       // may develop over it.
