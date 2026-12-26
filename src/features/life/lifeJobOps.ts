@@ -16,6 +16,7 @@ import {
   type JobEnding,
   type JobMove,
   type JobPart,
+  type LifeFight,
   type LifeFightResult,
 } from "@/engine";
 import type { GmStakes } from "@/engine/ledger";
@@ -25,6 +26,8 @@ import { appendCampaignEvent, getCampaign, updateCampaignVitals, type Json } fro
 import { loadLife, type LifeBundle } from "./lifeBundleOps";
 import type { GmAnswer } from "./gm/schema";
 import { onTheJob, type LifeJob } from "./lifeJob";
+import type { LifeStory } from "./lifeStory";
+import { fightOnStory, readUpOnStory, settleStory, settleStoryRoll } from "./lifeStoryOps";
 
 type Step = Omit<JobMove, "missionId" | "day">;
 const listed = (parts: readonly JobPart[]) =>
@@ -62,7 +65,9 @@ async function step(bundle: LifeBundle, job: LifeJob, what: Step): Promise<LifeJ
 
 /** What a settled roll did to the job. */
 export type RolledOnJob = {
-  job: LifeJob;
+  job?: LifeJob;
+  /** The same for a story job, which is written down by `lifeStoryOps.ts`. */
+  story?: LifeStory;
   /** The thing, now in their hands, or still out of them. */
   got?: string;
   kept?: string;
@@ -80,6 +85,7 @@ export async function settleJobRoll(
   stakes: GmStakes,
   worked: boolean,
 ): Promise<RolledOnJob | null> {
+  if (bundle.story) return settleStoryRoll(bundle, stakes, worked);
   const { job } = bundle;
   const on = onTheJob(bundle);
   if (!job || !on) return null;
@@ -120,6 +126,7 @@ export async function settleJobRoll(
 
 /** What reading up at home turned up: a way round one thing, or null when there is nothing. */
 export async function readUpOnJob(bundle: LifeBundle): Promise<string | null> {
+  if (bundle.story) return readUpOnStory(bundle);
   const on = onTheJob(bundle);
   const word = on && !on.now.inHand ? nextToLearn(on.now, on.here) : null;
   if (!word) return null;
@@ -170,14 +177,17 @@ export async function applyJobScene(
 export async function fightOnJob(
   bundle: LifeBundle,
   at: string,
-  against: readonly { id: string }[],
+  { against, story }: Pick<LifeFight, "against" | "story">,
   result: LifeFightResult,
-  /** How much noise it made. A fight nobody had makes less of it, or none. */
-  noise: number = ALARM.fought,
+  /** How much noise it made, when nobody swung. A fight always makes the same. */
+  noise: number | null = null,
 ): Promise<string | null> {
+  if (bundle.story)
+    return fightOnStory(bundle, { against, ...(story && { story }) }, result, noise !== null);
   const { job } = bundle;
   const on = onTheJob(bundle);
   if (!job || !on) return null;
+  const heard = noise ?? ALARM.fought;
   const { now } = on;
   const theirs = against.filter((a) => job.file.guards.some((g) => g.id === a.id));
   const chased = now.wrinkle?.id === "tag";
@@ -186,7 +196,7 @@ export async function fightOnJob(
   const gone = [...result.dead, ...result.down, ...result.ran].map((p) => p.id);
   const out = theirs.map((g) => g.id).filter((id) => result.ending === "won" || gone.includes(id));
   const after = await step(bundle, job, {
-    ...(at === job.file.placeKey && noise && { alarm: noise }),
+    ...(at === job.file.placeKey && heard && { alarm: heard }),
     ...(out.length && { out }),
     ...(lost && { lost: true as const }),
   });
@@ -209,6 +219,7 @@ export async function fightOnJob(
  */
 export async function settleOpenJob(campaignId: string): Promise<void> {
   const bundle = await loadLife(campaignId);
+  if (bundle.story) return settleStory(bundle);
   const { job } = bundle;
   if (!job || bundle.campaign.status !== "active") return;
   const { over } = jobNow(job.file, job.moves, bundle.clock.day);

@@ -10,6 +10,7 @@ import {
   type MadeUpRoom,
   type Memory,
 } from "@/engine";
+import { readStoryMoved } from "@/engine/ledger";
 import { acquaintanceOf } from "@/features/campaign/people";
 import { inventoryRequestOf } from "@/features/campaign/chatInventory";
 import { sceneArt as catalogArt } from "@/features/chargen/art";
@@ -167,6 +168,11 @@ function receiptKind(
     if (move?.settled) return "complication-settled";
     if (move?.learned?.length) return "lead-uncovered";
     if (move?.past?.length) return "obstacle-cleared";
+  }
+  if (event.type === "story_moved") {
+    const move = readStoryMoved(event.data);
+    if (move?.ended === "quit") return "job-quit";
+    if (move?.did?.length || move?.hinted?.length) return "lead-uncovered";
   }
   if (event.type === "life_action" && readCashFound(event.data)) return "cash-gained";
   if (event.type === "downtime_bills" && typeof data?.["total"] === "number" && data["total"] > 0)

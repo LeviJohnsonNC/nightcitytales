@@ -96,9 +96,19 @@ export function AtHome({
       friends: dressed(friendly(callersOf(npcs))),
       when: { day: clock.day, minute: clock.minute, visit: homeVisit, seed: id },
       // Nobody drops in on somebody in the middle of something.
-      open: bundle.phase === "life" && !bundle.job && !life.held,
+      open: bundle.phase === "life" && !bundle.job && !bundle.story && !life.held,
     }),
-    [npcs, homeVisit, clock.day, clock.minute, id, bundle.phase, bundle.job, life.held],
+    [
+      npcs,
+      homeVisit,
+      clock.day,
+      clock.minute,
+      id,
+      bundle.phase,
+      bundle.job,
+      bundle.story,
+      life.held,
+    ],
   );
   useEffect(() => stage?.guests.now(visiting), [stage, visiting]);
 

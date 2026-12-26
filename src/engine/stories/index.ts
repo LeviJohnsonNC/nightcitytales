@@ -1,0 +1,95 @@
+/** Every story there is, and the shape the rest of the game knows a job by. */
+import { advance, type Mission, type MissionRuntime } from "../mission";
+import { districtOfPlace, getPlace } from "../geography";
+import { OPEN_BEAT } from "../missions/generator";
+import type { Story } from "./storyTypes";
+import { STAYING_VIGILANT } from "./stayingVigilant";
+
+export * from "./storyClose";
+export * from "./storyMoves";
+export * from "./storyNow";
+export type * from "./storyTypes";
+
+export const STORIES: readonly Story[] = [STAYING_VIGILANT];
+
+const missions = new Map<string, Mission>();
+
+/** The two beats a story can end in. The one it is played in is every open job's. */
+const DONE = "resolution";
+const LEFT = "withdrawn";
+
+/** A story as the rest of the game sees a job: an offer, a fee, one long beat and an end. */
+export function storyMission(story: Story): Mission {
+  const made = missions.get(story.id);
+  if (made) return made;
+  const { offer, pays } = story;
+  const spot = story.spots.find((s) => s.id === offer.spot)!;
+  const district = districtOfPlace(spot.placeKey);
+  const placeName = getPlace(spot.placeKey)?.name ?? spot.name;
+  const mission: Mission = {
+    id: story.id,
+    title: story.title,
+    source: "House rule",
+    patron: `${offer.client} (${offer.clientOrg})`,
+    story: story.id,
+    offer: {
+      // Whoever this campaign gets its work from says it instead (`offerThrough`).
+      brokerName: "A fixer",
+      brokerKey: "a-fixer",
+      brokerLine: offer.line,
+      patronName: offer.client,
+      patronOrg: offer.clientOrg,
+      district: district?.name ?? "",
+      districtKey: district?.key ?? "",
+      placeKey: spot.placeKey,
+      placeName,
+      opposition: offer.risk,
+      pitch: offer.pitch,
+      ask: offer.ask,
+    },
+    reward: { eurobucksPerHead: pays, upfront: 0 },
+    startBeatId: "background",
+    beats: [
+      {
+        id: "background",
+        type: "background",
+        title: "The Offer",
+        playerBrief: offer.pitch,
+        gmBrief: offer.pitch,
+        objectives: [{ key: story.id, text: offer.ask }],
+        exits: [{ to: OPEN_BEAT, label: "Take the job" }],
+      },
+      {
+        id: OPEN_BEAT,
+        type: "dev",
+        title: "On the job",
+        playerBrief: offer.ask,
+        gmBrief: offer.ask,
+        exits: [
+          { to: DONE, label: "It is over", completes: [story.id] },
+          { to: LEFT, label: "It came to nothing", fails: [story.id] },
+        ],
+      },
+      { id: DONE, type: "resolution", title: "How it ended", gmBrief: "It is over.", exits: [] },
+      { id: LEFT, type: "resolution", title: "How it ended", gmBrief: "It is over.", exits: [] },
+    ],
+  };
+  missions.set(story.id, mission);
+  return mission;
+}
+
+export const storyOf = (missionId: string | null | undefined): Story | null =>
+  STORIES.find((s) => s.id === missionId) ?? null;
+
+/** Out of it, one way or the other. */
+export const closeTheStory = (mission: Mission, runtime: MissionRuntime, met: boolean) =>
+  advance(mission, runtime, met ? DONE : LEFT);
+
+/** The next one this character is ready for and has never been offered. */
+export const nextStory = (
+  { jobs, reputation }: { jobs: number; reputation: number },
+  offered: readonly string[],
+): Story | null =>
+  STORIES.find(
+    (s) => !offered.includes(s.id) && jobs >= s.from.jobs && reputation >= s.from.reputation,
+  ) ?? null;

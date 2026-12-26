@@ -6,6 +6,7 @@ import { getCampaign, listCampaignEvents } from "@/lib/backend";
 import type { LifeBundle } from "./lifeBundleOps";
 import { onTheJob } from "./lifeJob";
 import { goToTheJob } from "./lifeOps";
+import { leadsTo } from "./lifeStory";
 
 /**
  * Map and existing one-tap trips share the same arrival path. The map makes a
@@ -13,7 +14,7 @@ import { goToTheJob } from "./lifeOps";
  * it before spending anything. There is deliberately no "travel all stops".
  */
 export async function departInLife(
-  bundle: Pick<LifeBundle, "campaign" | "character" | "events" | "job">,
+  bundle: Pick<LifeBundle, "campaign" | "character" | "events" | "job" | "story">,
   choice: string | TripRequest,
 ): Promise<void> {
   const before = bundle.campaign;
@@ -44,5 +45,6 @@ export async function departInLife(
   if (job && !job.here && !job.now.inHand && trip.to === bundle.job?.file.placeKey) {
     return goToTheJob(trip);
   }
+  if (leadsTo({ story: bundle.story, campaign }, trip.to)) return goToTheJob(trip);
   await travelTo(trip);
 }

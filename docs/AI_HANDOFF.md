@@ -1,8 +1,8 @@
-# Night City map · milestone 5 · 2026-12-26 23:49:42 UTC
+# Night City map · milestone 5 · 2026-12-26 23:50:40 UTC
 
-- [PR #586](https://github.com/LeviJohnsonNC/nightcitytales/pull/586) · `codex/your-night-city` on 16c12a53 (merged #584), worktree /private/tmp/nct-city-map-01a2af4d. Leave the original checkout and its assets alone.
+- [PR #586](https://github.com/LeviJohnsonNC/nightcitytales/pull/586) · `codex/your-night-city` on merged #584 and #585 (b1070ea0), worktree /private/tmp/nct-city-map-01a2af4d. Leave the original checkout and its assets alone.
 - Scope is Surprise me within the trip, earned intel, personal history, campaign favorites and a full city hologram inside the apartment. Keep live signals capped, travel in Life and the atlas authoritative. Logs in /private/tmp/nct-explore-01a2af4d.
-- Pushed 1c734f1f, then added personal tabs, earned records, discovery previews, save recovery and e2e fixtures. Typecheck, scoped lint, 71 atlas tests and all 12 new Chromium cases on phone and desktop passed. Inspected 3D shots of the new controls. Merge b1070ea0 next, retain story and map reads in Life, then the projection and full QA.
+- Data 1c734f1f, UI dcf39eba and integration of #585. Retained both map favorites and story reads in src/features/life/lifeBundleOps.ts. Typecheck and 163 combined tests passed. Pre-integration, 12 new e2e scenarios passed and desktop/phone screenshots inspected. Next project the city at home, then verify all screens, docs and CI.
 - Resume with “Check this branch and the PR against current main before continuing the five milestone 5 map features.”
 
 # City map milestone 4 merged in #584
@@ -43,6 +43,16 @@
 - Next confirm the final checks on #577 and let the owner review and merge. Try the shirt button at home, save a coat, then inspect that character in a fight.
 - Resume with “Read docs/AI_HANDOFF.md and continue the player motion and style milestones from the latest verified revision.”
 
+# The big jobs, part 1 · 26 December 2026
+
+- claude/quirky-thompson-6irlym, on main 849cd1a (the new map included). The owner approved a [five-part plan](../ROADMAP.md) and said "Please proceed".
+- Built: [an engine for jobs that are small worlds](one-gm.md#the-big-jobs), run by Life's GM, and the first, "Staying Vigilant".
+  Prompt one-3.9.0. No migration, no paid call. The owner plays unspoiled: nothing of the plot in chat, PRs or docs.
+- Checked: see the PR for the suite and local play with a scripted Game Master.
+- Not checked: how a real model runs a whole mission. Ask the owner before a paid run.
+- Next: the owner plays it. Then part 2: fights with goals, one partner, a second mission.
+- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/one-gm.md. Fix what the owner found in Staying Vigilant, or start part 2."
+
 # The Standoff, part 3 · 26 December 2026
 
 - claude/quirky-thompson-6irlym, on main 1b586dd. Parts 1 and 2 merged as #580 and #581; the owner: "Yes please start part 3".
@@ -54,21 +64,12 @@
 - Next: the owner plays it. Home break-ins, bosses and other jobs run by Life's GM wait for their word.
 - Fresh prompt: "Read docs/AI_HANDOFF.md and docs/one-gm.md. Fix what the owner found in the Standoff."
 
-# Visitors at home · 26 December 2026
-
-- claude/quirky-thompson-6irlym, #579, with main 1c450d3a (#577) merged in. Step 3 part 3 of the home; the owner: "Sure start on visitors please".
-- Built: [who comes over](home.md#who-comes-over). No migration, prompt change or paid call.
-- Checked: 7,942 tests, types, lint (16 warnings), build, browser tests and accessibility of the four new cards at desktop and phone width; a knock,
-  letting in, a talk, asking a second person over by typing, leaving the room and coming back, and going to bed, all through
-  `/play` on a local copy of the database with a scripted Game Master.
-- Not checked: what a real Game Master does with a guest (played with a scripted one), a physical phone, sounds by ear.
-- Next: the owner plays it. Then step 4, break-ins, on their word (waiting behind the Standoff). Keep the surprises in pets and visitors out of chat, PRs and docs.
-- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/home.md. Fix what the owner found, or plan step 4."
-
 # The home so far · 26 December 2026
 
 All merged, none of it played in the game by the owner yet:
 
+- #579 [who comes over](home.md#who-comes-over). Step 4, break-ins, waits for the owner’s word. Keep the surprises in pets
+  and visitors out of chat, PRs and docs.
 - #576 [a cat and a robot dog](home.md#who-else-lives-there); #574 [Humanity back at home, and one preparation before a
   job](home.md#reasons-to-go-home).
 - #572 [trophies, Role pieces and a gun rack](home.md#what-nobody-can-buy). Never tell the owner what the trophies are for

@@ -25,7 +25,7 @@ export function headIn(alpha: (x: number, y: number) => number, width: number, h
   return n ? { x: sum / n, y: top } : null;
 }
 
-function bustOf(figure: Figure): string | null {
+export function bustOf(figure: Figure): string | null {
   const cut = figure.cuts.find((c) => c.name === frameName("idle", false));
   if (!cut) return null;
   const context = figure.sheets[0].getContext("2d")!;

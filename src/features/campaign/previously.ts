@@ -22,8 +22,10 @@ import {
   readClosingFrameEventData,
   screamsheet,
   type ClosingFrame,
+  type StoryEnd,
   type SheetItem,
 } from "@/engine";
+import { readStoryEnd } from "@/engine/ledger";
 import type { CampaignEvent } from "@/lib/backend";
 
 export type LatestFrame = {
@@ -82,6 +84,15 @@ export function frameOfCurrentJob(input: {
 }): ClosingFrame | null {
   const receipt = settledOfCurrentJob(input);
   return receipt ? readClosingFrameEventData(receipt.data) : null;
+}
+
+/** How the job just settled came out, when it was a story: what became of everybody. */
+export function storyEndOfCurrentJob(input: {
+  events: CampaignEvent[];
+  settled: CampaignEvent[];
+}): StoryEnd | null {
+  const receipt = settledOfCurrentJob(input);
+  return receipt ? readStoryEnd(receipt.data) : null;
 }
 
 /**

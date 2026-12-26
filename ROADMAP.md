@@ -119,8 +119,16 @@ ready to commit to this." In order:
     a job".
 11. ~~One kind first: get something out of a place and bring it back.~~ Built, not yet played.
 12. The owner plays one from the offer to the payout.
-13. The other kinds, then the authored jobs, then the older Job GM can go. On hold until a
-    fight is fun.
+13. The [big jobs](docs/one-gm.md#the-big-jobs). The owner approved five parts on 26 December
+    2026, each its own pull request:
+    1. ~~An engine for jobs that are small worlds, and the first of them, "Staying Vigilant".~~
+       Built, not yet played.
+    2. Fights with something to do in them besides winning (a timer, somebody to protect, a
+       chase, a boss), one partner on the big jobs, and a second mission.
+    3. Jobs the game puts together itself to the same shape, from about twelve plots written by
+       hand.
+    4. The other missions, about two at a time. "A Night at the Opera" rebuilt the same way.
+    5. The remaining kinds move over, and the older Job screen and its GM go.
 
 Typed plans in fights are paused. This replaces the
 [earlier campaign plan](docs/gm-campaign-roadmap.md).

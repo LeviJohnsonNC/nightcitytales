@@ -17,6 +17,8 @@ import {
   type JobPart,
   type JobTold,
 } from "./jobMoves";
+import type { StoryEnd } from "./stories/storyClose";
+import { readStoryMove, type StoryMove } from "./stories/storyMoves";
 import { MATTER_HOWS, isMemoryKind, type MatterChange, type PeopleMemory } from "./memories";
 import { readObservation, type SocialObservation } from "./socialAttempt";
 import { readNerve, type NerveRead } from "./readNerve";
@@ -93,6 +95,7 @@ export const LEDGER_EVENTS = {
   roomMadeUp: "room_made_up",
   peopleRemember: "people_remember",
   jobMoved: "job_moved",
+  storyMoved: "story_moved",
   movedHouse: "moved_house",
   milestone: "milestone",
   placeChanged: "place_changed",
@@ -997,6 +1000,21 @@ export function readEvidenceEnding(
 ): import("./missions/investigation").EvidenceEnding | null {
   const ending = payloadOf({ data: raw })["evidenceEnding"];
   return ending === "delivered" || ending === "leaked" || ending === "buried" ? ending : null;
+}
+
+/** How a story ended, off the receipt of the job it was. Null on any other. */
+export function readStoryEnd(raw: unknown): StoryEnd | null {
+  const d = payloadOf({ data: payloadOf({ data: raw })["story"] });
+  const [id, title] = [str(d["id"]), str(d["title"])];
+  if (!id || !title) return null;
+  const news = payloadOf({ data: d["news"] });
+  const [headline, deck] = [str(news["headline"]), str(news["deck"])];
+  return {
+    id,
+    title,
+    after: (Array.isArray(d["after"]) ? d["after"] : []).filter((a) => typeof a === "string"),
+    ...(headline && deck && { news: { headline, deck } }),
+  };
 }
 
 export function readJobSettledMeta(raw: unknown): JobSettledMeta {
@@ -2163,6 +2181,11 @@ export function readJobMoved(data: unknown): JobMove | null {
   };
 }
 
+/** The same for a story, whose own shape is its own business (`engine/stories`). */
+export const storyMovedEventData = (move: StoryMove) => ({ story: move });
+export const readStoryMoved = (data: unknown): StoryMove | null =>
+  readStoryMove(payloadOf({ data })["story"]);
+
 const FIGHTERS: readonly string[] = FIGHTER_KINDS;
 const AIMS: readonly string[] = FIGHT_AIMS;
 const CROWD_SIZES: readonly string[] = CROWDS;
@@ -2177,20 +2200,25 @@ function readLifeFight(value: unknown): LifeFight | null {
       const person = { id: id ?? "", name: name ?? "", ...(look && { look }), ...(by && { by }) };
       return id && name ? [{ person, kind: str(r["kind"]) ?? "" }] : [];
     });
-  const against = people(d["against"]).flatMap(({ person, kind }) =>
-    FIGHTERS.includes(kind)
-      ? [{ ...person, kind: kind as LifeFight["against"][number]["kind"] }]
-      : [],
-  );
+  const fighters = (list: unknown) =>
+    people(list).flatMap(({ person, kind }) =>
+      FIGHTERS.includes(kind)
+        ? [{ ...person, kind: kind as LifeFight["against"][number]["kind"] }]
+        : [],
+    );
+  const against = fighters(d["against"]);
   const [crowd, wants] = [str(d["crowd"]) ?? "", str(d["wants"]) ?? ""];
   if (!against.length || !CROWD_SIZES.includes(crowd) || !AIMS.includes(wants)) return null;
   const ground = readGround(d["ground"]);
+  const [beside, story] = [fighters(d["beside"]), str(d["story"])];
   return {
     against,
     others: people(d["others"]).map(({ person }) => person),
     crowd: crowd as LifeFight["crowd"],
     wants: wants as LifeFight["wants"],
     ...(ground && { ground }),
+    ...(beside.length && { beside }),
+    ...(story && { story }),
     ...(d["typed"] === true && { typed: true as const }),
     ...(d["again"] === true && { again: true as const }),
   };
@@ -2357,6 +2385,8 @@ export type GmStakes = {
   /** What success gets them past on a job, and whether it finds something out about it. */
   past?: JobPart[];
   learns?: true;
+  /** Which step of a story it is, or "any" for a way at it nobody had thought of. */
+  step?: string;
 };
 
 export function gmStakesEventData(stakes: GmStakes): { at_stake: GmStakes } {
@@ -2374,6 +2404,7 @@ export function readGmStakes(data: unknown): GmStakes | null {
   return {
     ...(past.length && { past }),
     ...(d["learns"] === true && { learns: true as const }),
+    ...(str(d["step"]) && { step: str(d["step"])! }),
     win,
     lose,
     cash: cash === "small" || cash === "decent" ? cash : "none",

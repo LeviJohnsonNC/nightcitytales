@@ -7,6 +7,7 @@ import { WAREHOUSE_OFFERED, LAST_CALL_OFFERED } from "@/engine";
  */
 
 import { favoritePlaces } from "@/features/campaign/mapRecord";
+import { readStoryEnd } from "@/engine/ledger";
 import { readNeighborhood, type Neighborhood } from "@/engine/neighborhood";
 import {
   ageSituations,
@@ -39,6 +40,8 @@ import {
   screamsheet,
   type SheetItem,
   type Goal,
+  nextStory,
+  type StoryEnd,
 } from "@/engine";
 import {
   appendCampaignEvent,
@@ -79,6 +82,7 @@ import type { LifeWireOffer } from "./lifeContext";
 import type { LifeActionCard } from "./lifeResponse";
 import type { GmAsk } from "./gm/schema";
 import { isOpenRun, openJobFrom, type LifeJob } from "./lifeJob";
+import { openStoryFrom, type LifeStory } from "./lifeStory";
 import {
   hookFromSituation,
   hookUpsert,
@@ -171,6 +175,8 @@ export type LifeBundle = {
   hook: LifeHook | null;
   /** The job they are on, when it is one this Game Master runs (`lifeJob.ts`). */
   job: LifeJob | null;
+  /** The same, when it is one of the big ones (`lifeStory.ts`). Never both. */
+  story: LifeStory | null;
   /**
    * The job that already exists, waiting for a moment that reaches for it. The
    * model is shown its public half and may put THIS one on the table; it cannot
@@ -214,6 +220,8 @@ export type LifeBundle = {
   climb: { reputation: ReputationStanding; tier: TierStanding };
   /** How the last job closed: its peak and what it left open. Null on a quiet one. */
   lastFrame: LatestFrame | null;
+  /** How the big jobs came out, oldest first: something people have heard about. */
+  storyEnds: StoryEnd[];
   /** What the city has printed about the character, newest first. Empty on a quiet life. */
   sheet: SheetItem[];
 };
@@ -265,7 +273,11 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     listCampaignEventsOfTypes(campaignId, [...TROPHY_EVENTS]),
     // The job they are on: its newest rows, however long the campaign has run.
     isOpenRun(full)
-      ? listLatestCampaignEventsOfTypes(campaignId, ["mission_started", LEDGER_EVENTS.jobMoved])
+      ? listLatestCampaignEventsOfTypes(campaignId, [
+          "mission_started",
+          LEDGER_EVENTS.jobMoved,
+          LEDGER_EVENTS.storyMoved,
+        ])
       : [],
   ]);
 
@@ -347,9 +359,18 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     knownDistrictsOf(full.campaign),
     filter,
   );
+  // One of the big ones comes round once, when they are ready for it, ahead of whatever
+  // else was going. The other one waits its turn.
+  const story = nextStory(
+    { jobs: tallyFrom(full.flags).jobsFinished, reputation: climb.reputation.level },
+    situationRows.flatMap((row) => {
+      const id = (row.data as { missionId?: unknown } | null)?.missionId;
+      return typeof id === "string" ? [id] : [];
+    }),
+  );
   // Work comes through the fixer the character actually has, not a new name.
   const { missionId: wireMissionId, wire } = wireOfferFor(
-    seed,
+    story ? story.id : seed,
     castMemberInRole(cast.npcs, "fixer"),
     places,
     // A job on the character's own streets arrives knowing more than a job
@@ -416,6 +437,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     stillHere: inScene,
     hook,
     job: openJobFrom(full, jobRows),
+    story: openStoryFrom(full, jobRows),
     // Nobody rings with work for somebody who is on a job.
     wire: hook || full.campaign.phase === "job" ? null : wire,
     wireMissionId: hook || full.campaign.phase === "job" ? null : wireMissionId,
@@ -434,6 +456,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     pinnedGoals: pinsEvent ? readGoalsPinnedEventData(pinsEvent.data) : [],
     climb,
     lastFrame: latestClosingFrame(settledJobs),
+    storyEnds: settledJobs.flatMap((row) => readStoryEnd(row.data) ?? []),
     sheet,
   };
 }

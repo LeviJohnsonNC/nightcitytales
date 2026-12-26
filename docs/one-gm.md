@@ -133,6 +133,42 @@ who the client is unless the player got that out of the broker. `jobForGm` in
 player could do from where they are: nothing is taken, handed over or sold on the GM's word
 alone.
 
+## The big jobs
+
+The owner chose this on 26 December 2026: official missions remixed, and later jobs of the same
+shape that the game puts together itself. The first is "Staying Vigilant". It is offered once,
+to somebody with a couple of jobs behind them, and can be failed for good. No spoilers here: the
+owner plays these fresh, so what is true in one is only in its own file in `src/engine/stories/`.
+
+1. **A job like this is a small world.** People who want things, places that change, things to
+   find out, things that happen if they are left alone, and several endings. Nothing in it is a
+   list of scenes. The player can start anywhere, and most things can be found out in more than
+   one way.
+2. **Everything that matters is a step,** and a step the player has taken is a fact from then
+   on. Some cost nothing but asking or looking. Some are rolled, at a difficulty the mission
+   sets or against the person it is wanted from. Failing never stops the story: it draws
+   attention, and that way in is shut until tomorrow.
+3. **A good idea nobody wrote down counts.** The roll is for "any", and it gets them the next
+   thing there is to find, or where to look for it.
+4. **The GM is told only what is possible from where they stand** (`storyForGm`,
+   `life/lifeStory.ts`): who is here and what they are showing today, what could be found out
+   now, and what is about to happen. A secret goes over the wire on the turn it could come out
+   and not before. `gm/storyAnswer.ts` holds the answer to that list, and counts a thing the
+   passage plainly told them even when the GM forgot to say so.
+5. **Things happen by themselves:** on a day, at a place, or when enough people have noticed.
+   Whoever turns up says what they want before anybody swings, except people who came to kill.
+6. **A fight is the mission's own,** with its own people, what they carry, where it is and who
+   stands beside the player. [The Standoff](#before-the-first-blow) comes first, as always.
+7. **The card** (`StoryCard.tsx`) has the point of it now, where there is something to be had,
+   what they know and who they have met. It never says how.
+8. **It ends in one of several ways,** some of them bad, and the wrap-up says what became of
+   everybody. People they won over stay as contacts, trouble they left open follows them, and
+   the Screamsheet prints it (`storyClose.ts`).
+
+All of it is `story_moved` rows, read back by `storyNow.ts`. There is no table and no migration.
+A test plays each story six hundred times at random and fails if one of them ever gets stuck.
+None of the numbers have been playtested.
+
 ## When it turns violent
 
 1. **Somebody says so first.** `threat` is a line drawn out loud ("you go through that

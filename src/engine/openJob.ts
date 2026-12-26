@@ -17,6 +17,7 @@ import { advance, type Mission, type MissionRuntime } from "./mission";
 import { OPEN_BEAT, RETRIEVAL_DELIVERED, RETRIEVAL_WITHDREW } from "./missions/generator";
 import type { PersonLook } from "./personLook";
 import { placeScene, roomNames } from "./placeLayout";
+import type { StoryClosing } from "./stories/storyClose";
 import type { ForceSize } from "./threats";
 
 export type JobGuard = LifeFighter & {
@@ -61,7 +62,7 @@ const fill = (text: string, slots: Record<string, string>) =>
   });
 
 export const isOpenJob = (mission: Mission | null | undefined): boolean =>
-  !!mission?.retrieval?.open;
+  !!mission?.retrieval?.open || !!mission?.story;
 
 /** Whether this campaign's job is one of these, going by where it is saved as being. Jobs
  * taken before there were any keep the screen they were started on. */
@@ -256,6 +257,10 @@ export type JobClosing = {
   payment: string | null;
   /** What it does to the broker's opinion of them. */
   brokerStanding: number;
+  /** What a story's ending pays, when that is not what was agreed. */
+  pays?: number;
+  /** Everything else the end of a story does. */
+  story?: StoryClosing;
 };
 
 export function jobClosing(file: JobFile, over: JobEnding | "late", broker: string): JobClosing {

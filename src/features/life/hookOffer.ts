@@ -220,9 +220,10 @@ export function offerThrough(
   };
 }
 
-/** The public half of the job a seed names: what a broker would say out loud. */
+/** The public half of a job: what a broker would say out loud. It is named by its seed, or
+ * by its own id when it is one that was written. */
 export function wireOfferFor(
-  seed: number,
+  job: number | string,
   broker: CastMember | null = null,
   places: Record<string, PlaceState> = {},
   /**
@@ -238,14 +239,16 @@ export function wireOfferFor(
   warehouseAvailable = false,
   lastCallAvailable = false,
 ): { missionId: string; wire: LifeWireOffer } {
-  // A job the Game Master of Life can run is never swapped for one it cannot.
-  const missionId = isOpenJob(generateJob(seed))
-    ? jobIdForSeed(seed)
-    : warehouseAvailable && seed % 4 === 0
-      ? WAREHOUSE_MANIFEST.id
-      : lastCallAvailable && (seed >>> 0) % 8 === 6
-        ? lastCallId(LAST_CALL_SITES[(seed >>> 3) % LAST_CALL_SITES.length]!)
-        : jobIdForSeed(seed);
+  const drawn = (seed: number) =>
+    // A job the Game Master of Life can run is never swapped for one it cannot.
+    isOpenJob(generateJob(seed))
+      ? jobIdForSeed(seed)
+      : warehouseAvailable && seed % 4 === 0
+        ? WAREHOUSE_MANIFEST.id
+        : lastCallAvailable && (seed >>> 0) % 8 === 6
+          ? lastCallId(LAST_CALL_SITES[(seed >>> 3) % LAST_CALL_SITES.length]!)
+          : jobIdForSeed(seed);
+  const missionId = typeof job === "string" ? job : drawn(job);
   const mission = getMission(missionId);
   const offer = offerThrough(missionOffer(mission), broker);
   // What the character already knows about the building — because they have

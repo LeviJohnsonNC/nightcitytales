@@ -90,6 +90,7 @@ const said = (over: Partial<GmTurn> = {}): GmTurn => ({
   call: "",
   offer: "none",
   job: null,
+  story: null,
   time: "moments",
   where: "the front",
   met: [],
@@ -119,6 +120,7 @@ const trying = (over: Partial<NonNullable<GmTurn["roll"]>> = {}) => ({
     item: "",
     past: [],
     learns: false,
+    step: "",
     ...over,
   },
 });

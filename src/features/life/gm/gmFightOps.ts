@@ -326,6 +326,8 @@ export async function settlePeople(
   const { day } = bundle.clock;
   await buryTheDead({ campaignId, npcs: bundle.npcs, people: after.deaths, at, day });
   const { grudge } = after;
+  // A story keeps its own scores, and says itself who is left with one.
+  if (fight.fight.story) return;
   const owed = bundle.situations.filter((s) => s.key.startsWith("grudge_") && s.status === "live");
   if (!grudge || owed.length >= GRUDGES_MOST) return;
   // A stranger with a name and a score to settle is a person in the player's life now, the
@@ -397,7 +399,7 @@ async function settle(
     day: bundle.clock.day,
     response: districtProfile(resolvePosition(fight.at)?.districtKey ?? "")?.response,
   });
-  const onJob = await fightOnJob(bundle, fight.at, fight.fight.against, result);
+  const onJob = await fightOnJob(bundle, fight.at, fight.fight, result);
   const report = [
     ...[whatWasTried(standoff)].filter(Boolean),
     fightReport({
@@ -489,7 +491,7 @@ export async function settleStandoff(
       : await fightOnJob(
           bundle,
           at,
-          fight.against,
+          fight,
           {
             ending: held ? "lost" : left ? "left" : "won",
             dead: [],

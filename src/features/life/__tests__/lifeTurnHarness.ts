@@ -192,6 +192,20 @@ export function fakeBackend(db: () => Db) {
     else db().situations.push(row);
     return clone(row);
   };
+  const npcRow = (key: string, over: { name?: string; disposition?: number; data?: Json }) =>
+    ({
+      id: `npc-${key}`,
+      campaign_id: CAMPAIGN_ID,
+      npc_id: key,
+      name: over.name ?? key,
+      data: over.data ?? {},
+      disposition: over.disposition ?? 0,
+      status: "alive",
+      location: null,
+      notes: null,
+      created_at: at(),
+      updated_at: at(),
+    }) as unknown as CampaignNpc;
   const findNpc = (key: string) => db().npcs.find((n) => (n.npc_id ?? n.name) === key) ?? null;
 
   return {
@@ -232,8 +246,18 @@ export function fakeBackend(db: () => Db) {
       const settled = db().events.find((e) => (e.data as { job?: string }).job === p.job_event_id);
       if (settled) return { eventId: settled.id, receipt: settled.data, alreadySettled: true };
       db().vitals.eurobucks += p.payment.paid;
-      for (const { npc_key: key, disposition } of p.npcs)
-        Object.assign(findNpc(key) ?? {}, { disposition });
+      for (const { npc_key: key, name, disposition, data } of p.npcs) {
+        const prior = findNpc(key);
+        if (prior) Object.assign(prior, { disposition });
+        else db().npcs.push(npcRow(key, { name, disposition, data: clone(data ?? {}) }));
+      }
+      for (const { situation_key, npc_key, due_day, ...row } of p.situations)
+        situationRow({
+          ...row,
+          situationKey: situation_key,
+          npcKey: npc_key ?? null,
+          dueDay: due_day ?? null,
+        } as SituationUpsert);
       const said = { campaign_id: CAMPAIGN_ID, beat_id: p.completion.beat_id };
       event({ ...said, ...p.completion, type: "mission_completed" });
       const receipt = { ...(p.receipt as object), job: p.job_event_id } as Json;
@@ -286,19 +310,7 @@ export function fakeBackend(db: () => Db) {
         Object.assign(prior, clone(patch));
         return clone(prior);
       }
-      const row = {
-        id: `npc-${key}`,
-        campaign_id: CAMPAIGN_ID,
-        npc_id: key,
-        name: patch.name ?? key,
-        data: patch.data ?? {},
-        disposition: 0,
-        status: "alive",
-        location: null,
-        notes: null,
-        created_at: at(),
-        updated_at: at(),
-      } as unknown as CampaignNpc;
+      const row = npcRow(key, patch);
       db().npcs.push(row);
       return clone(row);
     },
