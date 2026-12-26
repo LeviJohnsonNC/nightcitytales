@@ -166,7 +166,12 @@ all in one frame (`CombatFrame.crowd`, read through `pathOf`), and one friend at
 (`stepsIn`). A `crowd_N` person is an extra (`isExtra`): counted, never listed. The plan rides on the
 narration (`gm_notes.fight`), `pendingFight` reads from the ledger what is still owed, and
 `life_fight_settled` is written before the costs it names, so none of it is charged twice.
-What it leaves behind is `engine/fightMarks.ts`, read off the fight's own rows: `theDead.ts` keeps
+Before it starts the player can do something else ("Before the first blow" there): `engine/standoff.ts` and
+`standoffEnd.ts` over `standoff.json` (`houseRule: true`) decide all of it, `gm/standoffOps.ts` writes it, and
+`StandoffCard.tsx` shows it. Each roll is an ordinary check with `standoff` on its row, how things stand is folded
+from those rows, and an ending is a `life_fight_settled` row marked `quiet`: read `quiet` before treating one as a
+fight. What the player types there is read by its own small call (`gm/ideaTurn.server.ts`), which sets no number.
+What a fight leaves behind is `engine/fightMarks.ts`, read off the fight's own rows: `theDead.ts` keeps
 who is dead (their own row, or the `the_dead` flag for anybody without one) and fills a dead
 fixer's, ripperdoc's or landlord's chair (`castSuccessor`), `keeperOf` is who runs a shop now, and
 the facts and feelings ride on `life_fight_settled` (`readLifeFightMarks`), which `tonight.ts`
@@ -933,13 +938,15 @@ The service-role client bypasses RLS and is for trusted server-only operations.
 
 ## AI contract
 
-Paid AI calls run in six authenticated handlers:
+Paid AI calls run in seven authenticated handlers:
 
 - Lifepath background, self-description and handle-suggestion generation
   through `src/lib/background.functions.ts`, each a named job on the closed
   list in `background.jobs.ts`.
 - Job and Life turns, the cold open, and the end-of-session I.P. judgement through
   their respective server functions.
+- Reading what the player typed to get out of a fight, through
+  `src/features/life/gm/ideaTurn.server.ts`.
 - Character portraits through `src/routes/api/generate-portrait.ts`.
 
 The direct OpenAI provider is `src/lib/openai.server.ts`. The
