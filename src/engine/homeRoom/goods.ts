@@ -1,6 +1,7 @@
 /** What can be bought for a home and what its walls and floors can be done in
- * (`home-goods.json`, house rule). */
+ * (`home-goods.json`, house rule), and what can only be earned (`home-given.json`, the same). */
 import data from "@/data/rules/home-goods.json";
+import given from "@/data/rules/home-given.json";
 
 export type On = "floor" | "top" | "wall" | "ceiling" | "rug";
 export type Category = "sleep" | "seat" | "surface" | "kitchen" | "light" | "fun" | "decor";
@@ -37,13 +38,25 @@ export type Use =
   | "eat"
   | "fortune"
   | "ride"
-  | "feed";
+  | "feed"
+  | "build"
+  | "mix"
+  | "record"
+  | "call"
+  | "fix"
+  | "jack";
 export type Hex = `#${string}`;
 export type Good = {
   id: string;
   name: string;
   /** The one place in the city that sells it. Anything else can be ordered from home. */
   shop?: string;
+  /** Never sold at all: a trophy for something that happened, or what their Role has at home. */
+  given?: "trophy" | "role";
+  /** What a Role's own piece has on it at each of its four sizes, smallest first. */
+  grows?: readonly string[];
+  /** It shows what they really own. */
+  shows?: "guns";
   cat: Category;
   price: number;
   /** Across, deep and high, in metres, with its back to the wall. */
@@ -129,9 +142,20 @@ type Data = {
   goods: readonly Good[];
 };
 const DATA = data as unknown as Data;
+const GIVEN = given as unknown as {
+  ranks: readonly number[];
+  after: Record<"casings" | "cup" | "board" | "map", readonly number[]> &
+    Record<"bobble" | "bell" | "case" | "calendar", number>;
+  goods: readonly Good[];
+};
 
 export const HOME_GOODS_ARE_HOUSE_RULE = DATA.houseRule;
-export const GOODS = DATA.goods;
+export const GOODS: readonly Good[] = [...DATA.goods, ...GIVEN.goods];
+/** Everything there is to earn, and how much of a thing each takes. */
+export const TROPHIES = GIVEN.goods.filter((g) => g.given === "trophy");
+export const TROPHIES_AFTER = GIVEN.after;
+/** The Rank each size of a Role's own piece starts at. */
+export const ROLE_PIECE_RANKS = GIVEN.ranks;
 export const GOOD_CATEGORIES = DATA.cats;
 export const WANTS = DATA.wants;
 export const HOME_RANKS = DATA.ranks;
@@ -150,7 +174,7 @@ export const HOME_TALL = DATA.tall;
 export const HOME_NIGHT = DATA.night;
 
 /** What can be ordered from home, and what one place in the city has. */
-export const ORDERED = GOODS.filter((g) => !g.shop);
+export const ORDERED = GOODS.filter((g) => !g.shop && !g.given);
 export const piecesAt = (place: string) => GOODS.filter((g) => g.shop === place);
 
 const BY_ID = new Map(GOODS.map((g) => [g.id, g]));

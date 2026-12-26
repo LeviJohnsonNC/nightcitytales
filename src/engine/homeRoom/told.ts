@@ -11,7 +11,7 @@ function most(list: readonly string[]) {
   const [top] = [...count].sort((a, b) => b[1] - a[1]);
   return readFinish(top![0]).finish;
 }
-/** Each thing once, dearest first: "2 floor lamps" is one of them. */
+/** Each thing once, what was earned first and then dearest first: "2 floor lamps" is one. */
 export function thingsIn(home: {
   items: readonly { good: string }[];
 }): { name: string; many: number }[] {
@@ -19,7 +19,12 @@ export function thingsIn(home: {
   for (const it of home.items) many.set(it.good, (many.get(it.good) ?? 0) + 1);
   return [...many]
     .map(([id, n]) => ({ good: goodOf(id)!, many: n }))
-    .sort((a, b) => b.good.price - a.good.price || a.good.name.localeCompare(b.good.name))
+    .sort(
+      (a, b) =>
+        Number(!!b.good.given) - Number(!!a.good.given) ||
+        b.good.price - a.good.price ||
+        a.good.name.localeCompare(b.good.name),
+    )
     .map(({ good, many }) => ({ name: good.name.toLowerCase(), many }));
 }
 const counted = ({ name, many }: { name: string; many: number }) =>
