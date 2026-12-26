@@ -26,6 +26,7 @@ import type { Colors } from "@/features/play/people/peoplePaint";
 import type { StagePatch } from "@/features/play/courtyard/boardStage";
 
 export type Rgb = readonly [number, number, number];
+const CLOSED = new Float32Array(8);
 const CUTS: Record<Equipment["layer"], number> = {
   street: 1,
   moto: 2,
@@ -57,6 +58,7 @@ export type Dressed = {
 };
 /** Somebody to draw: what they have on, where their bones are and what light is on them. */
 export type Sitter = {
+  fingers?: Float32Array | undefined;
   drape?: Drape | undefined;
   expression?: import("./bearing").Expression | undefined;
   id: string;
@@ -655,6 +657,7 @@ export class Studio {
     sitter.wounds?.slice(-WOUNDS).forEach((w, i) => wounds.set(w, i * 4));
     gl.uniform4fv(this.where("uWound"), wounds);
     gl.uniform1f(this.where("uFade"), fade);
+    gl.uniform4fv(this.where("uFingers[0]"), sitter.fingers ?? CLOSED);
     gl.uniform4fv(this.where("uDrape"), sitter.drape ?? [0, 0, 0, 0]);
     gl.uniform4fv(this.where("uExpression"), sitter.expression ?? [0, 0, 0, 0]);
     let moved = false;

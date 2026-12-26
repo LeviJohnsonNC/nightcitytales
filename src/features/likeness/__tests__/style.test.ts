@@ -63,9 +63,13 @@ describe("the apartment mirror", () => {
         const layers = clothing(look, body, head);
         const mesh = tailoringMesh(layers.find((p) => p.tailor)!.tailor!);
         expect(mesh.corners).toBeLessThan(6000);
+        expect(mesh.motion!.length).toBe(mesh.corners * 4);
+        const moving = new Set(mesh.motion!.filter((_, i) => i % 4 === 0).filter((j) => j >= 8));
+        expect([...moving]).toEqual([8, 9, 10, 11, 12, 13, 14, 15]);
+        expect(mesh.motion!.every(Number.isFinite)).toBe(true);
         expect(mesh.tris.every((i) => i < mesh.corners)).toBe(true);
         expect(mesh.bones.every((i) => i < BONES.length)).toBe(true);
-        for (const bone of ["chest", "shinL", "shinR", "footL", "footR"] as const)
+        for (const bone of ["chest", "shinL", "shinR", "footL", "footR", "handL", "handR"] as const)
           expect(mesh.bones).toContain(BONES.indexOf(bone));
       }
       expect(cuts.size).toBe(WARDROBE.cut.length - 1);

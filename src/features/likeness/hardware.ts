@@ -5,6 +5,7 @@ import { skeleton } from "../play/people/skeleton";
 import { add, mul, type V } from "../play/people/frames";
 import type { Made } from "../play/people/peopleSheet";
 import type { Colors } from "../play/people/peoplePaint";
+import { fingers } from "./fingers";
 import { Sculpt, tau } from "./sculpt";
 import { type Chrome, type Device, type Limb, sign } from "./chrome";
 
@@ -97,7 +98,12 @@ function arm(b: Sculpt, c: Chrome, l: Limb) {
     b.bead("metal", point(outer * 48, 0, 0), [31, 28, 31], 12);
     b.bead("glow", point(outer * 72, 0, 0), [10, 11, 11], 10);
     collar("dark", 3, 270, 64, 43);
-    collar("metal", 10, 37, 70, 68);
+    // The edge of a full sleeve sits inside a closed elbow ring.
+    // A bare arm leaves the actual joint visible.
+    if (c.sleeves) {
+      collar("dark", -19, 22, 89, 80);
+      collar("metal", 14, 34, 82, 70);
+    } else collar("metal", 10, 37, 70, 68);
     collar("glow", 38, 46, 66, 65);
     collar(shell, 49, plated ? 225 : 154, 69, plated ? 51 : 59, 0, 0, 1.06, 10);
     collar("inner", 154, 220, 56, 46);
@@ -176,33 +182,8 @@ function arm(b: Sculpt, c: Chrome, l: Limb) {
       ],
       2,
     );
-    hand.rail(
-      "metal",
-      [
-        [side * 24, 40, x],
-        [side * 19, 83 - Math.abs(x) * 0.3, x],
-        [-side * 16, 75 - Math.abs(x) * 0.3, x],
-      ],
-      9,
-    );
-    hand.rail(
-      "inner",
-      [
-        [side * 19, 74 - Math.abs(x) * 0.3, x],
-        [side * 17, 66 - Math.abs(x) * 0.3, x],
-      ],
-      10,
-    );
   }
-  hand.rail(
-    "metal",
-    [
-      [-side * 30, 22, -12],
-      [-side * 42, 44, -9],
-      [-side * 32, 70, 0],
-    ],
-    11,
-  );
+  fingers(b, (c.woman ? curved : straight)[R ? "handR" : "handL"], side, "metal");
 }
 function leg(b: Sculpt, c: Chrome, l: Limb) {
   const R = l.side === "right",

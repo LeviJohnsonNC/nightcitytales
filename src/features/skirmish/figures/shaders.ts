@@ -20,6 +20,8 @@ layout(location=5) in vec4 aPull;
 layout(location=6) in vec4 aFlex;
 uniform vec4 uExpression;
 uniform vec4 uDrape;
+uniform vec4 uFingers[2];
+uniform vec4 uCutting;
 uniform vec4 uBones[${BONES.length * 3}];
 uniform mat4 uView;
 uniform float uPlace;
@@ -53,6 +55,20 @@ void main() {
   if(cuff>0.0 && abs(p.x)>0.25 && p.z>0.74) vReach=p.z-abs(p.x)-cuff;
   float boot=p.x<0.0?uCuff.z:uCuff.w;
   if(boot>0.0&&p.z<0.68)vReach=p.z-boot;
+  // Keep the original wrist under the moving hand. The active cuff
+  // hides that hand as well when the player has exposed chrome here.
+  if(uFit.x==1.0 && uCutting.y>0.0 && abs(p.x)>0.25 && p.z>0.74){
+    vec3 wrist=mix(vec3(0.644,0.412,-0.645),vec3(0.703,0.223,-0.675),uCutting.z);
+    float along=dot(wrist,vec3(abs(p.x),p.yz)-vec3(0.55,0.05,1.07));
+    // The forearm extends 262 mm from the elbow. Both the outer
+    // fabric and the underlying hand end inside the real joint.
+    vReach=(cuff>0.7?-0.255:0.012)-along;
+  }
+  if(uFit.x==6.0 && cuff>0.0 && (aBones.x==${BONES.indexOf("handR")}.0||aBones.x==${BONES.indexOf("handL")}.0))vReach=-1.0;
+  if(aFlex.x>=8.0){
+    int i=int(aFlex.x)-8;
+    p.xyz+=aFlex.yzw*(0.001*uFingers[i/4][i%4]);
+  }
   if(uFit.x==5.0){
     p.xyz+=uSlide;
     vReach=dot(p.xyz,uAxis.xyz)-uAxis.w;

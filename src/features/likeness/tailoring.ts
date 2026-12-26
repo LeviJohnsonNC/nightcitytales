@@ -4,6 +4,7 @@ import { PLACE } from "../play/people/meshFile";
 import { BONES, REST, bonesOf } from "../play/people/bones";
 import { skeleton } from "../play/people/skeleton";
 import type { V } from "../play/people/frames";
+import { fingers } from "./fingers";
 import { Forge } from "./armor";
 import { tau } from "./sculpt";
 import type { Equipment } from "./equipment";
@@ -89,7 +90,7 @@ function collar(b: Forge, { body, layer, woman }: Cut) {
   );
   b.sheet("dark", 32, 2, (u, v) => edge(1 - u, 0.95 * v, -13), false);
   b.sheet("trim", 32, 1, (u, v) => edge(1 - u, 0.81 + v * 0.036, -13.7), false);
-  b.sheet("dark", 32, 2, (u, v) => edge(u, 0.59 + v * 0.33, 10), false);
+  b.sheet("dark", 32, 1, (u, v) => edge(u, 0.59 + v * 0.33, 10), false);
   b.sheet(formal ? "trim" : "glow", 32, 1, (u, v) => edge(u, 0.77 + v * 0.068, 11), false);
   for (const d of [-1, 1]) {
     const end = d > 0 ? 0 : 1;
@@ -103,7 +104,13 @@ function collar(b: Forge, { body, layer, woman }: Cut) {
       for (let k = 0; k < 3; k++) {
         const [x, y, z] = edge(0.5 + d * (0.136 + k * 0.026), 0.39, 12);
         b.panel("dark", [x, y, z], [8, 7, 12], 3 * d);
-        b.panel("trim", [x, y - 8, z], [6, 1, 6], 3 * d);
+        b.sheet(
+          "trim",
+          1,
+          1,
+          (u, v) => [x + (0.5 - u) * 12, y - 8, z + 12 * (v - 0.5) + 6 * d * (0.5 - u)],
+          false,
+        );
       }
     }
   }
@@ -133,7 +140,7 @@ function waist(b: Forge, { body, layer, woman }: Cut) {
   for (const d of [-1, 1]) {
     const [px, py, pz] = strap(0.076 * d, 0.5, 0);
     b.panel("dark", [px, py, pz], [14, 14, 31]);
-    b.panel("trim", [px, py + 14, pz + 10], [11, 2, 4]);
+    b.sheet("trim", 1, 1, (u, v) => [px + 22 * (u - 0.5), py + 16, pz + 6 + v * 8], false);
   }
   // Suspended woven tag. The hips carry the loop and the free end
   // rides the front hem spring instead of sticking to the thigh.
@@ -204,6 +211,10 @@ export function tailoringMesh(cut: Cut) {
   collar(b, cut);
   waist(b, cut);
   kicks(b, cut);
+  const bind = bonesOf(skeleton(REST, { woman: cut.woman }));
+  const covering = ["moto", "field", "shell"].includes(cut.layer) ? "leather" : "skin";
+  fingers(b, bind.handR, 1, covering);
+  fingers(b, bind.handL, -1, covering);
   // The detail head is narrower under the jaw than the stock heads.
   // Blend the throat between the chest and jaw so a head turn never
   // exposes an open edge, even above a low vest.

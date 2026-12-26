@@ -649,6 +649,7 @@ export class Person {
     const { gl, view } = live;
     const sitter: Sitter = {
       id: "you",
+      fingers: body.fingers,
       drape: body.drape,
       expression: body.expression,
       parts: this.parts,

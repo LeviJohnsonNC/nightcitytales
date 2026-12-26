@@ -34,9 +34,9 @@ export const HABITS: Record<CharacterId, Habit> = {
     mood: "restless",
     gesture: "Phantom keys",
     pose: (beat, t) => ({
-      left: [-0.02, 0.35, 1.2],
+      left: [-0.058, 0.333, 1.147],
       leftElbow: [-0.7, -0.25, -1],
-      right: [0.055 + 0.046 * Math.sin(t * 5), 0.36, 1.295 + 0.026 * beat],
+      right: [0.072 + 0.043 * Math.sin(t * 5), 0.36, 1.306 + 0.024 * beat],
       rightElbow: [0.75, -0.25, -0.8],
       aim: [-0.65, 0, -0.78],
       lean: 8,
@@ -166,6 +166,7 @@ export type Bearing = {
   role: CharacterId;
   mood: Mood;
   load: number;
+  coat: boolean;
   injury: Injury | null;
   hurt: number;
 };
@@ -191,6 +192,7 @@ export function bearing(
     : 0;
   return {
     role,
+    coat: kit?.layer === "duster",
     mood: !attitude || attitude === "role" ? HABITS[role].mood : attitude,
     load: Math.min(
       1,
@@ -248,8 +250,8 @@ export function atEase(row: Row, p: Bearing, time: number, reduced = false) {
       row,
       side,
       [
-        lean * 0.66 + s * ((belt ? 0.198 : 0.257) + load * 0.055),
-        belt ? 0.087 : 0.056 + s * shift,
+        lean * 0.42 + s * ((belt ? 0.213 : 0.262) + load * 0.055 + (p.coat ? 0.032 : 0)),
+        belt ? 0.124 : 0.056 + s * shift,
         (belt ? 1.006 : 0.918) + load * 0.025 + shift * s * 0.45,
       ],
       1,
@@ -323,7 +325,7 @@ export function inStride(
   if (walking) {
     const swing = 1 + energy * 0.23 - 0.38 * load;
     for (const key of [AT.left, AT.right]) {
-      row[key]! += (key === AT.left ? -1 : 1) * load * 0.05;
+      row[key]! += (key === AT.left ? -1 : 1) * (load * 0.05 + (p.coat ? 0.033 : 0));
       row[key + 1] = 0.09 + (row[key + 1]! - 0.09) * swing;
       row[key + 2]! += 0.035 * load + 0.03 * energy;
     }
@@ -412,6 +414,33 @@ export function onGuard(
   if (!down && !injury && settle > 0)
     checkGuard(row, p.role, t, settle * (1 - load * 0.34) * (1 - hurt * 0.57));
   if (injury === "arm") row[AT.right + 2]! -= 0.047;
+}
+
+/** Extension at the four knuckles, from index to little finger, right
+ * hand then left. Only a hand free of equipment gets the gesture. */
+const relaxed = [0.71, 0.63, 0.54, 0.47, 0.71, 0.63, 0.54, 0.47];
+const signs: Record<CharacterId, readonly number[]> = {
+  solo: [0.73, 0.8, 0.77, 0.67, 0.38, 0.33, 0.32, 0.31],
+  netrunner: [1, 0.78, 0.49, 0.26, 1, 1, 0.98, 0.97],
+  tech: [0.91, 0.43, 0.21, 0.15, 0.97, 0.18, 0.06, 0.12],
+  medtech: [0.99, 0.98, 0.08, 0.05, 0.83, 0.84, 0.78, 0.73],
+  rockerboy: [0.62, 0.17, 0.19, 0.28, 0.87, 0.08, 0.15, 0.61],
+  media: [1, 0.04, 0, 0.08, 1, 0.04, 0, 0.08],
+  lawman: [0.48, 0.41, 0.26, 0.25, 0.91, 0.94, 0.31, 0.19],
+  exec: [0.48, 0.21, 0.16, 0.13, 0.81, 0.93, 0.92, 0.79],
+  fixer: [0.69, 0.34, 0.1, 0.06, 0.41, 0.48, 0.4, 0.38],
+  nomad: [0.73, 0.78, 0.69, 0.51, 0.61, 0.56, 0.49, 0.44],
+};
+export function freeHands(p: Bearing, idleAt: number | null, quiet: boolean, out: Float32Array) {
+  const t = (idleAt ?? 0) * character[p.mood].cadence;
+  const gesture = quiet || p.injury === "arm" ? 0 : hold(t % 17.7, 1.6, 4.95, 0.77);
+  for (let i = 0; i < 8; i++) {
+    let extend = signs[p.role][i]!;
+    if (p.role === "netrunner" && i < 3)
+      extend -= 0.41 * Math.max(0, Math.sin(t * 10 - 2.1 * i)) ** 2;
+    if (p.role === "rockerboy" && i >= 4) extend += 0.08 * Math.sin(t * 8 - i * 0.43);
+    out[i] = leanOn(p.injury === "arm" && i < 4 ? 0.19 : relaxed[i]!, extend, gesture);
+  }
 }
 
 /** A blink has a fast downstroke and a slower reopening. A small eye

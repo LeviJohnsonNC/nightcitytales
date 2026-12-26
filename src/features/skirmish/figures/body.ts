@@ -27,7 +27,7 @@ import {
   type V,
 } from "@/features/play/people/frames";
 import { skeleton, type Bent, type Skeleton } from "@/features/play/people/skeleton";
-import { atEase, inStride, onGuard, expression, type Bearing } from "./bearing";
+import { freeHands, atEase, inStride, onGuard, expression, type Bearing } from "./bearing";
 import { FollowThrough } from "./drape";
 import { gait, strideOf } from "./gait";
 import { AMBLE, stroll, strollOf } from "./stroll";
@@ -117,6 +117,7 @@ export class Body {
   quiet = false;
   sleeping = false;
   private lived = 0;
+  fingers: Float32Array | undefined;
   private follow?: FollowThrough | undefined;
   get drape() {
     return this.quiet || this.rag ? undefined : this.follow?.offset;
@@ -705,6 +706,9 @@ export class Body {
   private pull(dt: number) {
     const k = this.frame();
     const [right, ahead] = backBy(this.heading)(this.velocity);
+    if (this.bearing && this.strolls && !this.kind && !this.move) {
+      freeHands(this.bearing, this.idleAt, this.quiet, (this.fingers ??= new Float32Array(8)));
+    } else this.fingers = undefined;
     if (this.bearing && !this.quiet && !this.sleeping) {
       const { o, y } = k.head;
       const yaw = this.heading + Math.atan2(y[1], y[0]);

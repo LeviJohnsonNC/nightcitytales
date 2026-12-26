@@ -179,6 +179,7 @@ export class Preview {
         rest: body.rest,
         heading,
         size: body.size,
+        fingers: body.fingers,
         drape: body.drape,
         expression: body.expression,
         low,

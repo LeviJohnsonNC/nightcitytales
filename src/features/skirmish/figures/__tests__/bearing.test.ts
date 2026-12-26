@@ -6,7 +6,7 @@ import { IDLE } from "@/features/home/stage/acts";
 import { CAST } from "../../skirmishCast";
 import { Body } from "../body";
 import { AT, rowOf } from "../pose";
-import { atEase, bearing, expression, inStride, onGuard } from "../bearing";
+import { freeHands, atEase, bearing, expression, inStride, onGuard } from "../bearing";
 import { changeHands, EXCHANGE } from "../handling";
 
 describe("the moving player", () => {
@@ -85,6 +85,39 @@ describe("the moving player", () => {
     body.quiet = false;
     body.update(20);
     expect(body.drape).toEqual([0, 0, 0, 0]);
+  });
+  it("taps separate keys and leaves weapon hands with their closed grip", () => {
+    const pose = bearing("netrunner");
+    const hand = (t: number, quiet = false) => {
+      const out = new Float32Array(8);
+      freeHands(pose, t, quiet, out);
+      return out;
+    };
+    expect(hand(2.6)[0]).not.toEqual(hand(2.7)[0]);
+    expect(hand(2.6)[0]).not.toEqual(hand(2.6)[1]);
+    expect(hand(2.6, true)).toEqual(hand(0));
+    for (const role of CHARACTERS) {
+      const out = new Float32Array(8);
+      for (let t = 1.2; t <= 6; t += 0.041) {
+        freeHands(bearing(role), t, false, out);
+        if (out.some((n) => !(n >= 0 && n <= 1))) throw Error(role);
+      }
+    }
+    const body = new Body(
+      { x: 0, y: 0 },
+      0,
+      BUILT["body-street-w"]!,
+      CAST.netrunner.manner,
+      "pistol",
+    );
+    body.bearing = pose;
+    body.settle();
+    expect(body.fingers).toBeUndefined();
+    body.kind = null;
+    body.strolls = true;
+    body.idleAt = 2.6;
+    body.update(30);
+    expect(body.fingers).toEqual(hand(2.6));
   });
   it("loads the upper body without altering contacts, aim, cover or shield holds", () => {
     const mobile = bearing("rockerboy");
