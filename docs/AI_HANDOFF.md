@@ -1,8 +1,8 @@
-# Night City map · milestone 5 · 2026-12-26 23:41:01 UTC
+# Night City map · milestone 5 · 2026-12-26 23:49:42 UTC
 
-- `codex/your-night-city` on 16c12a53 (merged #584), worktree /private/tmp/nct-city-map-01a2af4d. Leave the original checkout and its assets alone.
+- [PR #586](https://github.com/LeviJohnsonNC/nightcitytales/pull/586) · `codex/your-night-city` on 16c12a53 (merged #584), worktree /private/tmp/nct-city-map-01a2af4d. Leave the original checkout and its assets alone.
 - Scope is Surprise me within the trip, earned intel, personal history, campaign favorites and a full city hologram inside the apartment. Keep live signals capped, travel in Life and the atlas authoritative. Logs in /private/tmp/nct-explore-01a2af4d.
-- First local batch in src/features/atlas, src/features/campaign/mapRecord.ts, the Life and Play loaders and campaigns backend pagination. Favorites are per-address flags. The personal index reads existing visit facts, relationships, outcomes and jobs. A preview respects travel time, pauses and deadlines. Typecheck, targeted lint and 71 atlas tests passed. Directory UI and home hologram still to come, then browser review and full verification.
+- Pushed 1c734f1f, then added personal tabs, earned records, discovery previews, save recovery and e2e fixtures. Typecheck, scoped lint, 71 atlas tests and all 12 new Chromium cases on phone and desktop passed. Inspected 3D shots of the new controls. Merge b1070ea0 next, retain story and map reads in Life, then the projection and full QA.
 - Resume with “Check this branch and the PR against current main before continuing the five milestone 5 map features.”
 
 # City map milestone 4 merged in #584

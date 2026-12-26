@@ -248,6 +248,7 @@ export function useMapPlanner(session: MapSession, open = true) {
       setBy(day);
     },
     ride: (v: Ride) => {
+      setPreview(null);
       setChoice(v);
       setError(null);
     },

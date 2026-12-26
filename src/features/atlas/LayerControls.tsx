@@ -155,7 +155,7 @@ export function LayerDetails({
   overlay: ActiveLayers;
   query: string;
 }) {
-  const here = overlay.notes.get(entry.key) ?? [];
+  const here = (overlay.notes.get(entry.key) ?? []).filter((n) => !n.personal);
   const district = entry.isDistrict
     ? []
     : (overlay.notes.get(entry.district.key)?.filter((n) => n.layer === "security") ?? []);
@@ -183,6 +183,14 @@ export function LayerOverview({
 }) {
   const first = overlay.active[0]!;
   const single = overlay.active.length === 1;
+  const quietTab =
+    overlay.personal?.tab === "favorites"
+      ? "Save an address with the star to find it here."
+      : overlay.personal?.tab === "history"
+        ? "No memories to show yet."
+        : overlay.personal?.tab === "intel"
+          ? "Visit a place to learn more about it."
+          : null;
   const term = normalize(query);
   const unplaced = overlay.unplaced.filter(({ title, detail }) =>
     normalize(title + " " + (detail ?? "")).includes(term),
@@ -199,7 +207,7 @@ export function LayerOverview({
           ? constrained || overlay.area !== null
             ? "No matches for this trip."
             : single
-              ? quiet[first]
+              ? (quietTab ?? quiet[first])
               : "No leads on these layers."
           : count
             ? count + (count === 1 ? " location" : " locations") + " · By travel time"

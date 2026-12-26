@@ -1,0 +1,318 @@
+/* The star edits a saved preference. A lit signal still means something
+   is happening now, independent of favorites and the record of a visit. */
+.nc-saved {
+  color: #ffdb71;
+}
+.nc-directory-tools,
+.nc-my-city,
+.nc-save,
+.nc-recall,
+.nc-place-records summary,
+.nc-idea button,
+.nc-idea strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.nc-directory-tools {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  row-gap: 0;
+}
+.nc-directory-tools .nc-text {
+  letter-spacing: 0.015em;
+}
+.nc-browse-head {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.nc-atlas .nc-my-city {
+  width: 100%;
+  margin-top: 13px;
+  padding: 0 11px;
+  min-height: 43px;
+  border: 1px solid #704267;
+  border-left: 3px solid var(--pink);
+  background: linear-gradient(95deg, #431d3c7a, #161d36);
+  color: var(--pink);
+  font-size: 13px;
+}
+.nc-my-city b {
+  color: var(--text);
+  white-space: nowrap;
+}
+.nc-my-city span {
+  margin-left: auto;
+  font: 11px/1.4 var(--font-mono);
+  color: #f6cbe3;
+}
+.nc-atlas .nc-my-city:hover {
+  border-color: var(--pink);
+}
+.nc-atlas .nc-save {
+  position: absolute;
+  right: 11px;
+  top: 11px;
+  min-height: 38px;
+  padding: 0 12px;
+  color: var(--text);
+  border: 1px solid #accde599;
+  background: #031121ed;
+  box-shadow: 0 2px 9px #0009;
+  font: 600 12px/1.3 var(--font-mono);
+}
+.nc-atlas .nc-save[aria-pressed="true"],
+.nc-atlas .nc-save:hover {
+  color: var(--gold);
+  border-color: currentColor;
+  background: #231c12f5;
+}
+.nc-photo:has(.nc-save) {
+  padding-top: 58px;
+  height: auto;
+  aspect-ratio: auto;
+  min-height: max(176px, 48cqw);
+}
+.nc-personal-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 10px;
+}
+.nc-personal-tabs button {
+  background: #1b2b42;
+  border-bottom: 2px solid transparent;
+  font: 600 clamp(11px, 3.4cqw, 13px)/1.2 var(--font-sans);
+  min-height: 40px;
+  color: #cadbf4;
+}
+.nc-personal-tabs button[aria-pressed="true"],
+.nc-personal-tabs button:hover {
+  background: #43223e;
+  color: #ffb9dd;
+  border-color: var(--pink);
+}
+.nc-recall {
+  margin-top: 7px;
+  justify-content: space-between;
+}
+.nc-recall select {
+  appearance: auto;
+  color: #e5ecf6;
+  background: #071528;
+  border: 1px solid #37506b;
+  font-size: 13px;
+  min-height: 36px;
+  padding: 5px 9px;
+  max-width: 57%;
+}
+.nc-recall small {
+  color: var(--dim);
+}
+.nc-place-records {
+  display: grid;
+  gap: 7px;
+  margin: 11px 0;
+}
+.nc-place-records:empty {
+  display: none;
+}
+.nc-place-records details {
+  --tone: var(--cyan);
+  background: linear-gradient(100deg, #14283c, #0c192e);
+  border-left: 2px solid var(--tone);
+  padding: 0 13px;
+  min-width: 0;
+}
+.nc-place-records .nc-history {
+  --tone: var(--pink);
+  background: linear-gradient(100deg, #281e35, #0e192b);
+}
+.nc-place-records summary {
+  list-style: none;
+  cursor: pointer;
+  color: var(--tone);
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 43px;
+}
+.nc-place-records summary::-webkit-details-marker {
+  display: none;
+}
+.nc-place-records summary span {
+  margin-left: auto;
+  font: 600 12px var(--font-mono);
+  color: var(--text);
+}
+.nc-place-records details[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.nc-rungs {
+  display: flex;
+  gap: 4px;
+  transform: skewX(-20deg);
+  margin: 0 2px 9px;
+}
+.nc-rungs i {
+  height: 5px;
+  flex: 1;
+  background: #355068;
+}
+.nc-rungs i[data-open] {
+  background: var(--tone);
+  box-shadow: 0 0 8px #4bf6ff54;
+}
+.nc-place-records p {
+  font-size: 13px;
+  line-height: 1.52;
+  color: #e3edf9;
+  margin: 0 0 10px;
+  overflow-wrap: anywhere;
+}
+.nc-intel p:first-of-type {
+  font: 12px var(--font-mono);
+  color: #adcedb;
+}
+.nc-intel b,
+.nc-memories b,
+.nc-idea small {
+  color: var(--tone);
+  font: 600 11px/1.35 var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.055em;
+}
+.nc-intel b {
+  display: inline-block;
+  margin-right: 7px;
+}
+.nc-memories {
+  padding: 1px 0 2px 8px;
+}
+.nc-memories li {
+  position: relative;
+  padding: 0 0 7px 20px;
+  border-left: 1px solid #a6658c85;
+}
+.nc-memories li:last-child {
+  border-color: transparent;
+}
+.nc-memories li svg {
+  position: absolute;
+  left: -9px;
+  top: 3px;
+  background: #271e35;
+  color: var(--tone);
+}
+.nc-memories [data-memory="decision"] {
+  --tone: #ffe087;
+}
+.nc-memories [data-memory="fight"] {
+  --tone: #ffa38a;
+}
+.nc-memories [data-memory="change"] {
+  --tone: #83e6ff;
+}
+.nc-memories p {
+  margin: 3px 0 8px;
+}
+.nc-memories p + p {
+  font-size: 12px;
+  color: #bdcfe7;
+}
+.nc-idea {
+  position: relative;
+  isolation: isolate;
+  --tone: var(--pink);
+  margin: 9px 0 16px;
+  padding: 78px 14px 14px;
+  border-bottom: 2px solid var(--tone);
+  background: #0a1426;
+}
+.nc-idea img,
+.nc-idea:before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+}
+.nc-idea:before {
+  z-index: -1;
+  background: linear-gradient(0deg, #061121 0%, #061121df 43%, #07112127);
+  content: "";
+}
+.nc-idea button:first-of-type {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  background: #09162ce0;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--dim);
+}
+.nc-idea div {
+  filter: drop-shadow(0 1px 3px #000);
+}
+.nc-idea h3 {
+  font: 800 23px/1.03 var(--font-display);
+  letter-spacing: -0.025em;
+  text-transform: none;
+  color: var(--text);
+  margin: 6px 0;
+}
+.nc-idea p {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 13px;
+}
+.nc-idea button:last-of-type {
+  width: 100%;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  min-height: 42px;
+  margin-top: 13px;
+  padding: 9px 11px;
+  color: var(--ink);
+  background: var(--cyan);
+  font-size: 13px;
+}
+.nc-idea button:last-of-type:hover {
+  background: var(--gold);
+}
+.nc-idea button:last-of-type span {
+  font: 600 11px var(--font-mono);
+}
+.nc-idea > small {
+  display: block;
+  margin-top: 8px;
+  color: var(--gold);
+}
+@container (max-width:330px) {
+  .nc-directory-tools .nc-text {
+    font-size: 10px;
+    gap: 3px;
+  }
+  .nc-atlas .nc-my-city {
+    padding: 0 7px;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .nc-my-city span {
+    font-size: 10px;
+  }
+  .nc-personal-tabs {
+    gap: 2px;
+  }
+}
+@container (max-width:270px) {
+  .nc-personal-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .nc-my-city span {
+    text-align: right;
+  }
+}

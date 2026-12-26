@@ -30,6 +30,7 @@ export type LayerNote = {
   title: string;
   detail?: string;
   stock?: string[];
+  personal?: "favorites" | "history" | "intel";
   search?: string;
 };
 export type LayerIndex = {
@@ -193,7 +194,13 @@ function personalRows(index: LayerIndex, p: PersonalSelection) {
   }
   function mark(key: string, title: string, detail: string, search = "") {
     addresses.set(key, [
-      { layer: "personal", title, detail, search },
+      {
+        layer: "personal",
+        title,
+        detail,
+        search,
+        personal: p.tab === "stops" ? "favorites" : p.tab,
+      },
       ...(addresses.get(key) ?? []),
     ]);
   }
