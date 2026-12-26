@@ -1,3 +1,11 @@
+# Night City map · 26 December 2026
+
+- Levi approved milestones 1–3. [PR #583](https://github.com/LeviJohnsonNC/nightcitytales/pull/583) on `codex/night-city-map`, based on merged main 2bc4e822 (#582). The working tree is /private/tmp/nct-city-map-01a2af4d. Local checks are under /private/tmp/nct-map-logs-01a2af4d.
+- Implementation e11d2ffe includes the city scene, directory and trip planner in `src/features/atlas`, Life and play headers, `src/engine/mapTravel.ts`, the baked model, importer and map tests. f5fec8c9 adds the [controls, review guide and screenshots](city-map.md), README and roadmap.
+- The owner's source GLB is untracked in the original checkout at `public/models/night-city/night-city-complete.glb`. That checkout is untouched. Keep atlas coordinates authoritative. No changes to printed data, prompts, save schema or travel prices.
+- 21:50 UTC. Implementation, guide and screenshots pushed. Additional review of the full Life screen, 454 address panels, the production build and all 14 map cases passed. CI green through f5fec8c9 including 8,143 tests and migrations. The broad Chromium run is advisory. Five combat-acting failures per profile reproduced identically on main. Initial graphics timeouts passed individually on Metal. See #583 for final browser counts and head checks. Remaining gate is owner review and merge after the PR is ready. No hosted writes or physical phone test.
+- Resume with “Read docs/AI_HANDOFF.md and docs/city-map.md. Check PR #583 and current main before following up on the city map.”
+
 # Night City After Dark · 26 December 2026 17:48 UTC
 
 - [PR #578](https://github.com/LeviJohnsonNC/nightcitytales/pull/578) · LeviJohnsonNC/nightcitytales · codex/night-city-after-dark. Started at 1c450d3e and merged main d4a693ed (visitors #579) at 31825901. Worktree /private/tmp/nct-totentanz-01a2af4d. Leave the root checkout alone.
@@ -93,25 +101,5 @@ All merged, none of it played in the game by the owner yet:
 
 - Merged as #553: [what the room does](skirmish.md#what-the-room-does), for the player and for whoever
   they are fighting. Not yet played by the owner; balance waits for that.
-
-# Life sound · 25 December 2026 04:36 UTC
-
-- Goal: opt-in non-combat room ambience and cues in Life. Branch `codex/life-sound` from
-  GitHub main `be6812b4` after #551. [Cue list and review steps](life-sound.md).
-- Implementation `1e97fb81` in `src/features/life/sound`, NCAmp, the Life fixture and `public/audio/life-v1`
-  add six continuous backgrounds and ten effects. Club Atlantis and Xanadu keep a continuous
-  source between areas. Local commit ready for the sound PR against main.
-- All 7,032 tests, typecheck, lint (15 existing warnings) and production build passed.
-  Desktop and phone Chromium fixtures confirmed continuity,
-  filtering, credits, Agent hang-up, reload, mute, persistence and 16 browser decodes.
-- Next: review GitHub checks and listen on headphones and a physical phone. Playback and file
-  levels were checked programmatically. A listening pass and hosted play are outstanding.
-- Fresh prompt: “Read docs/AI_HANDOFF.md and docs/life-sound.md. Tune Life sound from my listening notes.”
-
-# The new fight, in the game · 25 December 2026
-
-- Merged as #551: [every fight in Life and the ordinary ones on jobs](skirmish.md#in-the-game) on the
-  new board, saved turn by turn on the existing rows. The old one is all still there: `?fights=old`, or
-  `NEW_FIGHTS`. It still runs jobs with something of their own on the map and the handwritten ones.
 
 Earlier work is in the history of this file.
