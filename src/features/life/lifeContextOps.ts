@@ -40,6 +40,7 @@ import { dossierForPrompt } from "@/features/atlas/placeDossiers";
 import { PACKET_BUDGET, withinBudget } from "@/features/narration/packetBudget";
 import type { LifeContext } from "./lifeContext";
 import { onTheJob, jobInWords } from "./lifeJob";
+import { onTheStory, storyInWords } from "./lifeStory";
 import { currentAgentCall } from "./lifeAgentCall";
 import { counterNews } from "./counterNews";
 import { keeperNamed } from "@/features/cast/npcLooks";
@@ -304,6 +305,7 @@ export function buildContext(bundle: LifeBundle, turn: TurnOptions = {}): LifeCo
                   !visiting &&
                   // Nor does a friend wander over in the middle of a burglary.
                   !onTheJob(bundle)?.here &&
+                  !onTheStory(bundle)?.here &&
                   !turn.options &&
                   !turn.fixedResult &&
                   comesOver({
@@ -436,6 +438,7 @@ export function buildContext(bundle: LifeBundle, turn: TurnOptions = {}): LifeCo
     recentEvents: recentLifeLines(bundle.events),
     counter: counterNews(bundle.events, bundle.dead),
     ...(onTheJob(bundle) ? { job: jobInWords(bundle) } : {}),
+    ...(onTheStory(bundle) ? { job: storyInWords(bundle) } : {}),
     capabilities: renderCapabilityLines(capability),
     ...(turn.resolved ? { resolved: turn.resolved } : {}),
     ...(turn.resolved && turn.said ? { said: turn.said } : {}),

@@ -155,7 +155,7 @@ export const besideNow = (
   fight: LifeFight,
   now: Pick<Standoff, "backup">,
   feelings: Readonly<Record<string, number>>,
-): LifeFighter[] => [stepsIn(fight, feelings) ?? [], now.backup ?? []].flat();
+): LifeFighter[] => [fight.beside ?? stepsIn(fight, feelings) ?? [], now.backup ?? []].flat();
 
 /** What it takes for them to walk away with money, or null when no money would do it. */
 export function payOff(

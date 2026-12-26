@@ -5,6 +5,7 @@ import { OPEN_BEAT } from "../missions/generator";
 import type { Story } from "./storyTypes";
 import { STAYING_VIGILANT } from "./stayingVigilant";
 
+export * from "./storyClose";
 export * from "./storyMoves";
 export * from "./storyNow";
 export type * from "./storyTypes";

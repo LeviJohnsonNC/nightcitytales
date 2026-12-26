@@ -17,6 +17,7 @@ import { advance, type Mission, type MissionRuntime } from "./mission";
 import { OPEN_BEAT, RETRIEVAL_DELIVERED, RETRIEVAL_WITHDREW } from "./missions/generator";
 import type { PersonLook } from "./personLook";
 import { placeScene, roomNames } from "./placeLayout";
+import type { StoryClosing } from "./stories/storyClose";
 import type { ForceSize } from "./threats";
 
 export type JobGuard = LifeFighter & {
@@ -256,6 +257,10 @@ export type JobClosing = {
   payment: string | null;
   /** What it does to the broker's opinion of them. */
   brokerStanding: number;
+  /** What a story's ending pays, when that is not what was agreed. */
+  pays?: number;
+  /** Everything else the end of a story does. */
+  story?: StoryClosing;
 };
 
 export function jobClosing(file: JobFile, over: JobEnding | "late", broker: string): JobClosing {

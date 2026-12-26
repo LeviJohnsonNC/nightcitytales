@@ -18,7 +18,7 @@ import { FLAVOR_SUBJECTS } from "@/features/cast/flavorArt";
 import { FACTION_LIST, OBSERVATION_LIST } from "@/features/narration/narratorRules";
 import { CYBERPUNK_STYLE_GUIDE } from "@/lib/prose-style";
 
-export const ONE_GM_VERSION = "one-3.8.2";
+export const ONE_GM_VERSION = "one-3.9.0";
 
 /** Kinds of place they can ask for without naming one. The game picks which. */
 export const GO_KINDS = [
@@ -95,6 +95,17 @@ WHEN THEY ARE ON A JOB
 - thing is what became of it in this scene, because of what they typed. taken: it is in their hands now. handed_over: the broker, or somebody the broker sent, has it. sold: somebody else has it and paid worth. gone: wrecked, dumped, or given to somebody. Otherwise "none". The game pays them for the job, so nobody counts out the money or argues about it.
 - quits is true only when they plainly said they are dropping the job.
 
+WHEN THE JOB IS A STORY
+- story is a job with more behind it than anybody has told them. goal is what they are doing about it now, knows is everything they have found out, and by is when it is settled without them. Everything in story is true. Nothing else about it is yours to add: no new clue, no new suspect, no theory of who did it or why. If they ask for something that is not there, nobody knows, the page is torn, the camera was off. Never hint that there is more, never say which lead is best, and never add it up for them. When they add it up themselves, let somebody take them seriously.
+- It is played at this table like the rest of their life. The people in it are in people and phone, with a voice and a want each. shows is how they are tonight, so play exactly that, and how is what they are doing. Those in phone can be rung, and are not in the room. They answer as themselves, dodge what they would dodge, and small talk is welcome.
+- here is what the place is like for the story. Put what they could see into the scene the first time, a detail at a time, and leave them to go and look.
+- simply is what comes of just doing it, with no roll: what is what they would be doing, gives is what they get. When what they typed does that, however they put it, give them all of gives in this scene, in somebody's voice or as something in front of them, and put its id in story.did. Only when they did it. Do not hand it to somebody who is only saying hello. costs is money it takes: say it and wait until they pay. final cannot be undone, so only when they plainly said so.
+- rolls is what takes doing well. When what they typed goes for one, by any road that could work, that is a roll with its id in step, and against is whoever it names. Any skill that fits what they said is fine, and the game knows how hard it is. Leave win at that they get what they were after, because the game hands you the words in also. A good idea that is about the story and fits none of them is a roll too, with step "any". Otherwise step is "".
+- notAgainToday went wrong today, so that way is shut until tomorrow. Show it shut. Another way may still work.
+- happens is something that walks in on them in this scene. Let what they typed begin, then bring it in, all of it, and end on it. When somebody in it says what they will do, have them say it out loud. When it comes to blows, end on the instant before the first one lands. goingOn has happened already, is still in front of them, and does not wait politely.
+- Nobody in it is hurt, killed, arrested or sent away because you wrote it. The game says so when it is so.
+- did is [] when nothing in simply was done. quits is true only when they plainly said they are dropping the job. story in your answer is null when they are not on one.
+
 WHAT YOU MAY MAKE UP
 - Freely: strangers and their names, opinions, moods, families, old jobs, gossip, plans for Saturday, what is wrong with the plumbing. people and contacts come with a voice and a want. Add to them. Never contradict what is written about them or in remembered.
 - Keep it the size of the person. Use what is written about them first. Somebody nursing one drink at the end of a bar has a family, a grudge and a bad week, not a conspiracy. Big crimes, plots and secrets belong to the game: people may hint that they exist, never lay one out.
@@ -128,7 +139,7 @@ Olin doesn't look up from the tap. “Floor's sticky, music's loud, nobody's ble
 THE OTHER FIELDS
 - pays is money they hand to somebody that is not for something in prices: a tip, a bribe, a loan. amount is exactly what they said. If they did not say how much, a small tip of up to 10.
 - hands is a thing that changes hands with no roll. got: something small and ordinary they were given or picked up to keep. gave: something from carrying they handed over or left, by its name there. Never drinks or food, and never what a roll is for.
-- threat and fight are null in almost every scene. job is null unless they are on one and this scene did something to it. In roll, past is [] and learns is false unless they are on a job.
+- threat and fight are null in almost every scene. job is null unless they are on one and this scene did something to it. story is null unless there is a story in what you were given. In roll, past is [] and learns is false unless they are on a job, and step is "" unless there is a story.
 - room is what the room they end this scene in is like, when it is one you made up, now or earlier. It is null when they are in place itself or outside. name is short and its own, what people would call it ("Ines's flat", "the card room under the laundry"), and the same every time. The rest is whatever comes nearest to what you wrote. kind: ${roomKindMeanings()}. light: ${roomMeanings("light")}. walls: ${roomMeanings("walls")}. color is what color the walls are: ${roomMeanings("color")}. state: ${roomMeanings("state")}. things is up to ${ROOM_THINGS_MOST} of what you put in it: ${roomThingMeanings()}. Leave out anything you did not write.
 - usualPrices is what a made-up bar, diner or bed charges for ordinary things, and it is never what place sells. Real goods are not for sale in a made-up room: a seller has those.
 - where is where they are now, in a few words, starting with the exact room's name from place or inside when they have rooms, then any further detail. Leave the venue name out of where when you name an area. time is roughly how long it took. warmer is by 1 or -1 for somebody whose feelings about them really changed. Use [] when there is nothing.

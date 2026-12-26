@@ -18,7 +18,7 @@ import type { PersonLook } from "../personLook";
 /** What has to be so. Every part that is there has to hold.
  *
  * Flags are the ids of steps taken and events that have happened, and also:
- * `<fight>.over`, `.won`, `.left`, `.lost`; `<person>.met`, `.dead`, and `.out` for
+ * `<fight>.over`, `.won`, `.left`, `.lost`, or `.calm` when it never came to blows; `<person>.met`, `.dead`, and `.out` for
  * dead, down or run off. */
 export type When = {
   all?: string[];
@@ -160,6 +160,8 @@ export type StoryEnding = {
   keeps?: Case<{ who: string; by: number; is: string }>[];
   /** What is left hanging over them. */
   leaves?: Case<{ key: string; title: string; summary: string; who?: string; days: number }>[];
+  /** What the Screamsheet makes of it, when it is news. */
+  news?: Case<{ headline: string; deck: string }>[];
 };
 
 export type Story = {

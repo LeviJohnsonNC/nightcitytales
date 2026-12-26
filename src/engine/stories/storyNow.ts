@@ -8,6 +8,7 @@ import type {
   Story,
   StoryEnding,
   StoryEvent,
+  StoryFight,
   StoryPerson,
   StorySpot,
   StoryStep,
@@ -143,9 +144,16 @@ export function peopleHere(story: Story, now: StoryNow, at: Standing) {
   return { here, phone };
 }
 
-/** What could be done about it from where they are standing. */
+/** Whether doing this is an answer to what is going on in front of them. */
+const answers = (step: StoryStep, event: StoryEvent) =>
+  !!step.needs?.all?.includes(event.id) ||
+  [step.id, ...(step.sets ?? [])].some((id) => event.until?.any?.includes(id));
+
+/** What could be done about it from where they are standing. With something going on that
+ * will not wait, that comes first. */
 export function stepsHere(story: Story, now: StoryNow, at: Standing): StoryStep[] {
   const spots = spotsHere(story, now, at).map((s) => s.id);
+  const { going } = eventsHere(story, now, at);
   const { here, phone } = peopleHere(story, now, at);
   const reach = new Set([...here, ...phone].map((p) => p.id));
   return story.steps.filter(
@@ -153,6 +161,7 @@ export function stepsHere(story: Story, now: StoryNow, at: Standing): StoryStep[
       !now.flags.has(s.id) &&
       !now.shut.has(s.id) &&
       holds(s.needs, now) &&
+      going.every((e) => answers(s, e)) &&
       (!s.with || reach.has(s.with)) &&
       // With somebody to ask, it is where they are, unless it says otherwise.
       (!s.at || spots.includes(s.at)),
@@ -170,6 +179,15 @@ export function eventsHere(story: Story, now: StoryNow, at: Standing) {
     ),
   };
 }
+
+/** The fight something that happens would come to, when it would come to one. */
+export const fightOf = (story: Story, event: StoryEvent): StoryFight | null =>
+  story.fights.find((f) => f.id === (event.fight ?? event.id)) ?? null;
+/** Everybody on one side of it who is still in this. */
+export const sideOf = (side: Case<{ who: string }>[] | undefined, now: StoryNow): string[] =>
+  allOf(side ?? [], now)
+    .map((c) => c.who)
+    .filter((id, i, all) => !now.flags.has(`${id}.out`) && all.indexOf(id) === i);
 
 /** Whether there is still anything to be had at a spot, which is what puts it on the card. */
 export function worthGoing(story: Story, now: StoryNow, spot: StorySpot): boolean {

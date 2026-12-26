@@ -53,7 +53,7 @@ function everyFlag(story: Story): Set<string> {
   for (const e of story.events) [e.id, ...(e.sets ?? [])].forEach((f) => made.add(f));
   for (const t of story.turns ?? []) made.add(t.id);
   for (const f of story.fights)
-    for (const x of ["over", "won", "left", "lost"]) made.add(`${f.id}.${x}`);
+    for (const x of ["over", "won", "left", "lost", "calm"]) made.add(`${f.id}.${x}`);
   for (const p of story.people) for (const x of ["met", "dead", "out"]) made.add(`${p.id}.${x}`);
   return made;
 }
@@ -106,11 +106,11 @@ describe.each(STORIES.map((s) => [s.id, s] as const))("%s", (_, story) => {
     expect(story.goal.at(-1)!.when).toBeUndefined();
   });
 
-  it("gets through four hundred campaigns of doing whatever comes to hand", () => {
+  it("gets through six hundred campaigns of doing whatever comes to hand", () => {
     const ended = new Map<string, number>();
     const seenSteps = new Set<string>();
     const seenEvents = new Set<string>();
-    for (let seed = 1; seed <= 400; seed++) {
+    for (let seed = 1; seed <= 600; seed++) {
       const rng = seededRng(seed);
       const pick = <T>(list: readonly T[]) => list[Math.floor(rng() * list.length)]!;
       const luck = 0.25 + rng() * 0.6;
@@ -137,7 +137,11 @@ describe.each(STORIES.map((s) => [s.id, s] as const))("%s", (_, story) => {
           if (fight && story.fights.some((f) => f.id === fight)) {
             const won = rng() < luck;
             const who = story.fights.find((f) => f.id === fight)!.who.map((w) => w.who);
-            add({ fight: { id: fight, ending: won ? "won" : "lost" }, ...(won && { out: who }) });
+            const calm = !won && rng() < 0.3;
+            add({
+              fight: { id: fight, ending: won ? "won" : calm ? "calm" : "lost" },
+              ...(won && { out: who }),
+            });
           }
           continue;
         }
@@ -170,7 +174,7 @@ describe.each(STORIES.map((s) => [s.id, s] as const))("%s", (_, story) => {
       all.map((x) => x.id).filter((id) => !seen.has(id));
     expect(missed(story.steps, seenSteps)).toEqual([]);
     expect(missed(story.events, seenEvents)).toEqual([]);
-    for (const n of ended.values()) expect(n).toBeLessThan(260);
+    for (const n of ended.values()) expect(n).toBeLessThan(300);
     expect(ended.size).toBeGreaterThan(3);
   });
 

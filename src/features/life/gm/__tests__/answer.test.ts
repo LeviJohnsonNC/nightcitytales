@@ -36,6 +36,7 @@ const turn = (over: Partial<GmTurn> = {}): GmTurn => ({
   call: "",
   offer: "none",
   job: null,
+  story: null,
   time: "moments",
   where: "the bar",
   met: [],
@@ -61,6 +62,7 @@ const roll = {
   item: "",
   past: [],
   learns: false,
+  step: "",
 };
 const answer = (over: Partial<GmTurn>, asked: Partial<GmAsk> = {}) =>
   answerGm(ask(asked), "m", async () => ({ turn: turn(over), servedModel: "served" }));

@@ -18,7 +18,8 @@ export type StoryMove = {
   met?: string[];
   /** Steps somebody has pointed them at. */
   hinted?: string[];
-  fight?: { id: string; ending: "won" | "left" | "lost" };
+  /** "calm" is one that never came to blows. */
+  fight?: { id: string; ending: "won" | "left" | "lost" | "calm" };
   dead?: string[];
   /** Down or run off, and out of this for good. */
   out?: string[];
@@ -26,7 +27,7 @@ export type StoryMove = {
 };
 
 const LISTS = ["did", "missed", "sets", "seen", "met", "hinted", "dead", "out"] as const;
-const FOUGHT = ["won", "left", "lost"] as const;
+const FOUGHT = ["won", "left", "lost", "calm"] as const;
 
 /** A row off the ledger, held to its shape. Null for anything else. */
 export function readStoryMove(value: unknown): StoryMove | null {

@@ -60,6 +60,7 @@ import type { AgentCallSignal } from "../lifeAgentCall";
 import { onLiveState, type LifeBundle, type TurnOptions } from "../lifeBundleOps";
 import type { LifeContext } from "../lifeContext";
 import { jobForGm } from "../lifeJob";
+import { storyForGm } from "../lifeStory";
 import { settleJobRoll } from "../lifeJobOps";
 import type { LifeProposedAction } from "../lifeResponse";
 import type { LifeTurnResult } from "../lifeTurn.server";
@@ -123,6 +124,14 @@ async function askFor(
   const met = place?.whoIsHere;
   const { settled } = turn;
   const player = settled?.player ?? (input.trim() || turn.said?.trim() || "");
+  const heardHere = warnedHere(settled?.before ?? events);
+  const story = storyForGm({
+    ...bundle,
+    // What has already been settled is only being told. Nothing new walks in on it.
+    quiet: !!settled || !!turn.options || (!!turn.resolved && !turn.arrived),
+    warned: heardHere,
+    cash: vitals.eurobucks,
+  });
   const people = peopleRemember(bundle);
   const barred = barredHere(events, here, clock.day);
   const rows = new Map(bundle.npcs.map((n) => [keyOf(n), n]));
@@ -188,7 +197,12 @@ async function askFor(
     ...withinBudget(context.otherSituations.filter(live), PACKET_BUDGET.otherSituations),
   ].map((s) => `${s.title}: ${s.summary}`);
   // The ones they are talking about first, and then the ones they were in last.
-  const rooms = roomsMadeUp([...bundle.rooms, ...events]);
+  const rooms = [
+    ...(story?.rooms ?? []),
+    ...roomsMadeUp([...bundle.rooms, ...events]).filter(
+      (r) => !story?.rooms.some((s) => s.name === r.name),
+    ),
+  ];
   const spokenOf = (r: { name: string }) => isRoomNamed(r.name, player);
   const madeUp = [...rooms.filter(spokenOf), ...rooms.filter((r) => !spokenOf(r))];
   // Dealing with somebody is what earns the truth of their story (`noteArcInvolvement`),
@@ -329,7 +343,7 @@ async function askFor(
     ),
     warned: some(
       [
-        ...warnedHere(settled?.before ?? events),
+        ...heardHere,
         ...(barred
           ? [
               {
@@ -340,6 +354,7 @@ async function askFor(
           : []),
         // Guards who are out looking for somebody have said all they are going to.
         ...(job?.wary ? [{ who: job.wary, over: "being in there at all" }] : []),
+        ...(story?.wary ?? []).filter((w) => !heardHere.some((h) => h.who === w.who)),
       ].slice(-4),
       4,
     ),
@@ -358,7 +373,7 @@ async function askFor(
     between: some(between(people, here, inTouch, clock.day), PACKET_BUDGET.between),
     // Trouble does not walk in on somebody halfway through a burglary. It waits outside.
     arriving:
-      situation && !shown && !job?.told?.here
+      situation && !shown && !job?.told?.here && !story?.told.here.length
         ? `${situation.title}: ${situation.summary}${situation.npcKey ? ` (${situation.npcKey})` : ""}`
         : undefined,
     onTheirMind: some(mind, PACKET_BUDGET.otherSituations),
@@ -368,6 +383,7 @@ async function askFor(
     atTheCounter: some(context.counter, PACKET_BUDGET.counter),
     onTheLine: context.agentCall?.contactKey,
     job: job?.told,
+    story: story?.told,
     work: wire
       ? only({
           title: wire.title,
@@ -573,6 +589,7 @@ export async function settleGmCheck(
     bundle: {
       ...(await onLiveState(live)),
       job: onJob?.job ?? live.job,
+      story: onJob?.story ?? live.story,
       events: await listCampaignEvents(campaignId),
       inScene: true,
     },

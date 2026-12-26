@@ -1038,7 +1038,7 @@ export const STAYING_VIGILANT: Story = {
       when: { all: ["bay.caught"], not: ["crew.won"] },
       is: "The big doors come down. Hardhat says it is nothing personal: they were always going to need somebody lying next to the woman in chrome to make it look right.",
       fight: "crew",
-      until: { any: ["crew.won"] },
+      until: { any: ["crew.won", "crew.calm"] },
       threat: { who: "hardhat", over: "coming back into the bay" },
     },
     {
@@ -1132,6 +1132,17 @@ export const STAYING_VIGILANT: Story = {
     {
       id: "aired",
       title: "On the air",
+      news: [
+        {
+          when: { all: ["proof.two"] },
+          headline: "The road the Jodes never finished",
+          deck: "The only survivor of a Nomad convoy names the fixer who sent the raiders and the corporation that sent him, with proof to match.",
+        },
+        {
+          headline: "The road the Jodes never finished",
+          deck: "The only survivor of a Nomad convoy tells it live from the Aldecaldo Camp. Continental Brands denies everything.",
+        },
+      ],
       over: "Nat told it to the camera, all nineteen names. Trace sent it out live.",
       after: [
         {
@@ -1222,6 +1233,12 @@ export const STAYING_VIGILANT: Story = {
     {
       id: "filed",
       title: "Half the story",
+      news: [
+        {
+          headline: "Crew killings were the work of another crew",
+          deck: "Trace Santiago says Hardhat’s crew copied the first killing and took money to do the rest. The first is still open.",
+        },
+      ],
       over: "Trace ran it without Nat: who killed the crews, and who paid.",
       after: [
         { is: "The board comes down at The Afterlife. Nobody pays out on it." },
@@ -1277,6 +1294,12 @@ export const STAYING_VIGILANT: Story = {
     {
       id: "hers",
       title: "A name",
+      news: [
+        {
+          headline: "Fixer found dead at his usual table",
+          deck: "Nobody at the Ledger saw anybody come in. Several noticed that nothing had been taken.",
+        },
+      ],
       over: "You gave Nat a name, and she went to see him.",
       after: [
         {
@@ -1322,6 +1345,12 @@ export const STAYING_VIGILANT: Story = {
       id: "taken",
       when: { any: ["road.lost"] },
       title: "Case closed",
+      news: [
+        {
+          headline: "Hired guns end the Marina killings",
+          deck: "Hardhat and crew drink free at The Afterlife. Nobody is asking about the Nomad they brought in.",
+        },
+      ],
       over: "Hardhat’s crew got to Nat first.",
       after: [
         {
@@ -1351,6 +1380,12 @@ export const STAYING_VIGILANT: Story = {
       id: "sold",
       when: { all: ["hunt.won", "low.offer"] },
       title: "Two thousand",
+      news: [
+        {
+          headline: "Marina killer put down",
+          deck: "A Nomad with more metal than skin is dead, and hired crews are sleeping at home again.",
+        },
+      ],
       over: "Lowball has what he wanted, and he paid for it.",
       after: [
         {
@@ -1369,6 +1404,12 @@ export const STAYING_VIGILANT: Story = {
       id: "cold",
       when: { any: ["nat.out"] },
       title: "Nobody left to ask",
+      news: [
+        {
+          headline: "Killer dead, questions open",
+          deck: "Trace Santiago says there is more to the Marina killings than the woman who died for them.",
+        },
+      ],
       over: "Nat is gone, and what she knew went with her.",
       after: [
         { is: "Trace ran what he had. A Nomad with a blade, a month of grief, a doorway." },

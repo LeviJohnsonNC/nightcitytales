@@ -29,21 +29,24 @@ import {
 import { progressToRuntime } from "@/features/campaign/missionState";
 import type { Campaign, CampaignEvent, FullCampaign } from "@/lib/backend";
 
-export type LifeJob = {
+/** Any job that is played in Life. */
+export type JobRun = {
   mission: Mission;
   runtime: MissionRuntime;
-  file: JobFile;
-  moves: JobMove[];
   broker: { key: string; name: string };
   /** What was shaken on. */
   payout: number;
 };
+export type LifeJob = JobRun & { file: JobFile; moves: JobMove[] };
 
-type Held = Pick<FullCampaign, "campaign" | "missions">;
+export type HeldRun = Pick<FullCampaign, "campaign" | "missions">;
 /** The little of it the route reads to choose a screen. */
 type Run = {
   campaign: Pick<Campaign, "phase" | "current_mission_id">;
-  missions: Pick<Held["missions"][number], "mission_id" | "current_beat_id" | "completed_beats">[];
+  missions: Pick<
+    HeldRun["missions"][number],
+    "mission_id" | "current_beat_id" | "completed_beats"
+  >[];
 };
 
 /** Whether the job they are on belongs on Life's screen rather than the older one. */
@@ -57,16 +60,13 @@ export const isOpenRun = ({ campaign, missions }: Run): boolean =>
 const listOf = (v: unknown): string[] =>
   Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
 
-/** The job, from the campaign and its `mission_started` and `job_moved` rows. */
-export function openJobFrom(
-  full: Held,
-  rows: readonly Pick<CampaignEvent, "type" | "data">[],
-): LifeJob | null {
+type Row = Pick<CampaignEvent, "type" | "data">;
+
+/** What every job played in Life has, and the rows written since it was taken. */
+export function runOf(full: HeldRun, rows: readonly Row[]): (JobRun & { since: Row[] }) | null {
   if (!isOpenRun(full)) return null;
   const missionId = full.campaign.current_mission_id!;
   const mission = getMission(missionId);
-  const file = jobFile(mission);
-  if (!file) return null;
   const from = rows
     .map((e) => e.type === "mission_started" && payloadOf(e)["missionId"] === missionId)
     .lastIndexOf(true);
@@ -79,11 +79,6 @@ export function openJobFrom(
       mission,
       full.missions.find((row) => row.mission_id === missionId)!,
     ),
-    file,
-    moves: rows.slice(from + 1).flatMap((e) => {
-      const move = e.type === LEDGER_EVENTS.jobMoved ? readJobMoved(e.data) : null;
-      return move?.missionId === missionId ? [move] : [];
-    }),
     broker: {
       key: text(started["brokerKey"], offer.brokerKey),
       name: text(started["brokerName"], offer.brokerName),
@@ -92,6 +87,23 @@ export function openJobFrom(
       mission,
       typeof started["payout"] === "number" ? Math.round(started["payout"]) : null,
     ),
+    since: rows.slice(from + 1),
+  };
+}
+
+/** The job, from the campaign and its `mission_started` and `job_moved` rows. */
+export function openJobFrom(full: HeldRun, rows: readonly Row[]): LifeJob | null {
+  const run = runOf(full, rows);
+  const file = run && jobFile(run.mission);
+  if (!file) return null;
+  const { since, ...rest } = run;
+  return {
+    ...rest,
+    file,
+    moves: since.flatMap((e) => {
+      const move = e.type === LEDGER_EVENTS.jobMoved ? readJobMoved(e.data) : null;
+      return move?.missionId === rest.mission.id ? [move] : [];
+    }),
   };
 }
 

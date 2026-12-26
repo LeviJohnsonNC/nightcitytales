@@ -1,0 +1,317 @@
+/** The story a campaign is on, when the job they took is one of the big ones.
+ *
+ * What is true in it is `engine/stories`, and where it stands is folded out of the job's own
+ * `story_moved` rows. This is the two views of that: what the Game Master is told, which is
+ * only what is possible from where the player is standing, and what the player's own card
+ * says, which is only what they have found out. Pure. */
+import {
+  allOf,
+  DEFAULT_START,
+  eventsHere,
+  fightOf,
+  firstOf,
+  getPlace,
+  LEDGER_EVENTS,
+  lookInWords,
+  nextLead,
+  peopleHere,
+  sideOf,
+  spotsHere,
+  stepsHere,
+  storyNow,
+  storyOf,
+  travelMinutes,
+  whereIs,
+  worthGoing,
+  type Story,
+  type StoryEvent,
+  type StoryMove,
+  type StoryNow,
+  type StoryPerson,
+  type TravelModeRule,
+} from "@/engine";
+import { readStoryMoved } from "@/engine/ledger";
+import type { Campaign, CampaignEvent } from "@/lib/backend";
+import { PACKET_BUDGET } from "@/features/narration/packetBudget";
+import { runOf, type HeldRun, type JobRun } from "./lifeJob";
+
+export type LifeStory = JobRun & { story: Story; moves: StoryMove[] };
+
+/** The story, from the campaign and its `mission_started` and `story_moved` rows. */
+export function openStoryFrom(
+  full: HeldRun,
+  rows: readonly Pick<CampaignEvent, "type" | "data">[],
+): LifeStory | null {
+  const story = storyOf(full.campaign.current_mission_id);
+  const run = story && runOf(full, rows);
+  if (!run) return null;
+  const { since, ...rest } = run;
+  return {
+    ...rest,
+    story,
+    moves: since.flatMap((e) => {
+      const move = e.type === LEDGER_EVENTS.storyMoved ? readStoryMoved(e.data) : null;
+      return move?.missionId === story.id ? [move] : [];
+    }),
+  };
+}
+
+export type AtStory = {
+  story: LifeStory | null;
+  campaign: Pick<Campaign, "location_key" | "day">;
+};
+
+const placeOf = (campaign: AtStory["campaign"]) => campaign.location_key ?? DEFAULT_START;
+
+/** Where it stands, and where they are. Null with none, or once only the wrap-up is left. */
+export function onTheStory({ story, campaign }: AtStory) {
+  if (!story) return null;
+  const now = storyNow(story.story, story.moves, campaign.day);
+  if (now.over) return null;
+  const at = { placeKey: placeOf(campaign) };
+  return { now, at, here: spotsHere(story.story, now, at).length > 0 };
+}
+
+/** Whether going there is going to something in the story, which gets a scene of its own. */
+export function leadsTo(at: AtStory, placeKey: string): boolean {
+  const on = onTheStory(at);
+  return (
+    !!on &&
+    on.at.placeKey !== placeKey &&
+    at.story!.story.spots.some(
+      (s) => s.placeKey === placeKey && worthGoing(at.story!.story, on.now, s),
+    )
+  );
+}
+
+const daysLeft = (days: number) =>
+  days <= 0 ? "that is tonight" : days === 1 ? "that is tomorrow" : `${days} days from now`;
+
+/** Somebody in it, as whoever plays them needs them. */
+function played(
+  story: Story,
+  now: StoryNow,
+  person: StoryPerson,
+  where: "here" | "with" | "phone",
+) {
+  const spot = firstOf(person.where, now);
+  return {
+    id: person.id,
+    name: person.name,
+    is: person.is,
+    voice: person.voice,
+    wants: person.wants,
+    shows: firstOf(person.front, now)!.is,
+    where,
+    looks: lookInWords(person.look),
+    ...(where !== "phone" && spot?.as && { how: spot.as }),
+    kind: person.kind,
+    look: person.look,
+    ...(person.resist && { resist: person.resist }),
+  };
+}
+
+/**
+ * What the Game Master is told about it from where the player is standing.
+ *
+ * `quiet` is a scene the engine has already settled, where nothing new walks in. `warned` is
+ * who has made a threat here that has not been answered.
+ */
+export function storyForGm(
+  input: AtStory & { quiet: boolean; warned: readonly { who: string }[]; cash: number },
+) {
+  const on = onTheStory(input);
+  if (!on || !input.story) return undefined;
+  const { story, moves, broker, payout, mission } = input.story;
+  const { at } = on;
+  const event = input.quiet ? null : eventsHere(story, on.now, at).next;
+  // What walks in brings its own people, and whatever it makes so.
+  const seen: StoryMove = { missionId: story.id, day: input.campaign.day, seen: [event?.id ?? ""] };
+  const now = event ? storyNow(story, [...moves, seen], input.campaign.day) : on.now;
+  const stops = !!event && !!(event.threat || event.fight);
+  const { going } = eventsHere(story, now, at);
+  // Whoever drew a line with nothing else to say when it ends is there until they leave.
+  const named = (id: string) => story.people.find((p) => p.id === id)!.name;
+  const lingering = story.events.filter(
+    (e) =>
+      e !== event &&
+      e.threat &&
+      !e.until &&
+      now.flags.has(e.id) &&
+      input.warned.some((w) => w.who === named(e.threat!.who)),
+  );
+  const about = [...(event ? [event] : []), ...going.filter((e) => e !== event), ...lingering];
+  const brought = about.flatMap((e: StoryEvent) => {
+    const fight = fightOf(story, e);
+    return fight ? sideOf(fight.who, now) : [];
+  });
+  const { here, phone } = peopleHere(story, now, at);
+  const present = story.people.filter(
+    (p) => (here.includes(p) || brought.includes(p.id)) && !now.flags.has(`${p.id}.out`),
+  );
+  const reach = [
+    ...present.map((p) => played(story, now, p, whereIs(p, now) === "with" ? "with" : "here")),
+    ...phone.filter((p) => !present.includes(p)).map((p) => played(story, now, p, "phone")),
+  ];
+  // With somebody in the way, what else could be done here waits for what comes of them.
+  const steps = stops ? [] : stepsHere(story, now, at);
+  const simply = steps.filter((s) => !s.roll && (s.costs ?? 0) <= input.cash);
+  const rolls = steps.filter((s) => s.roll);
+  const spots = spotsHere(story, now, at);
+  const spotIds = new Set(spots.map((s) => s.id));
+  const ids = new Set(present.map((p) => p.id));
+  const fights = story.fights
+    .filter((f) => !f.at || spotIds.has(f.at))
+    .map((f) => ({ fight: f, who: sideOf(f.who, now) }))
+    .filter(({ who }) => who.some((id) => ids.has(id)))
+    .map(({ fight, who }) => {
+      const spot = story.spots.find((s) => s.id === fight.at);
+      return {
+        id: fight.id,
+        who,
+        beside: sideOf(fight.beside, now).filter((id) => !who.includes(id)),
+        wants: fight.wants,
+        crowd: fight.crowd,
+        ...(spot?.room && { room: spot.room }),
+        ...(spot?.ground && { ground: spot.ground }),
+        ...(spot && { where: spot.name }),
+      };
+    });
+  // Not on the page as somebody here, and still somebody the board has to draw.
+  const extras = story.people.filter(
+    (p) =>
+      !reach.some((r) => r.id === p.id) &&
+      fights.some((f) => f.who.includes(p.id) || f.beside.includes(p.id)),
+  );
+  const told = {
+    title: mission.title,
+    goal: firstOf(story.goal, now)!.is,
+    broker: broker.name,
+    brokerId: broker.key,
+    pays: `${payout}eb`,
+    by: `the end of day ${now.due}: ${daysLeft(now.due - input.campaign.day)}`,
+    knows: now.notes.slice(-PACKET_BUDGET.storyNotes).map((n) => n.note),
+    here: spots.map((s) => ({
+      name: s.name,
+      is: allOf(s.now, now).map((n) => n.is),
+      ...(s.room && { room: s.room.name }),
+    })),
+    people: reach,
+    extras: extras.map(({ id, name, kind, look }) => ({ id, name, kind, look })),
+    simply: simply.map(({ id, what, says, costs, final, ends }) => ({
+      id,
+      what,
+      gives: says,
+      ...(costs && { costs }),
+      ...((final || ends) && { final: true as const }),
+    })),
+    rolls: rolls.map(({ id, what, roll, with: who }) => ({
+      id,
+      what,
+      ...("dv" in roll! ? { dv: roll.dv } : { against: who! }),
+    })),
+    notAgainToday: story.steps.filter((s) => now.shut.has(s.id)).map((s) => s.what),
+    ...(event && {
+      happens: {
+        id: event.id,
+        is: event.is,
+        ...(event.threat && {
+          threat: { who: named(event.threat.who), over: event.threat.over },
+        }),
+        ...(event.fight && fights.some((f) => f.id === event.fight) && { fight: event.fight }),
+      },
+    }),
+    goingOn: about.filter((e) => e !== event).map((e) => e.is),
+    fights,
+  };
+  return {
+    told,
+    rooms: spots.flatMap((s) => (s.room ? [{ ...s.room, at: s.placeKey }] : [])),
+    wary: going.flatMap((e) =>
+      e !== event && e.threat ? [{ who: named(e.threat.who), over: e.threat.over }] : [],
+    ),
+  };
+}
+
+/** The same story, as its card tells the player: nothing they have not found out. */
+export function storyCard({
+  story: run,
+  campaign,
+  vehicle,
+}: AtStory & { vehicle?: TravelModeRule | null | undefined }) {
+  if (!run) return null;
+  const { story, moves, broker, payout, mission } = run;
+  const now = storyNow(story, moves, campaign.day);
+  const from = placeOf(campaign);
+  const days = now.due - campaign.day;
+  const places = new Map<string, { name: string; why: string[] }>();
+  for (const spot of story.spots) {
+    if (!worthGoing(story, now, spot)) continue;
+    const known = places.get(spot.placeKey);
+    if (known) known.why.push(spot.why);
+    else
+      places.set(spot.placeKey, {
+        name: getPlace(spot.placeKey)?.name ?? spot.name,
+        why: [spot.why],
+      });
+  }
+  return {
+    title: mission.title,
+    broker: broker.name,
+    pays: payout,
+    over: now.over && { title: now.over.title, says: now.over.over },
+    by:
+      days <= 0
+        ? "Tonight is the last night"
+        : `By the end of day ${now.due}, ${days === 1 ? "tomorrow" : `${days} days off`}`,
+    goal: firstOf(story.goal, now)!.is,
+    here: places.get(from)?.why ?? [],
+    places: [...places]
+      .filter(([key]) => key !== from)
+      .map(([placeKey, { name, why }]) => ({
+        placeKey,
+        name,
+        detail: why.join(" "),
+        minutes: travelMinutes(from, placeKey, vehicle ?? undefined),
+      })),
+    /** What they know, newest first. */
+    knows: [...now.notes].reverse().map((n) => n.note),
+    /** Where somebody has told them to look, until they have. */
+    pointers: story.steps
+      .filter((s) => s.hint && now.hinted.has(s.id) && !now.flags.has(s.id))
+      .map((s) => s.hint!),
+    people: story.people
+      .filter((p) => now.flags.has(`${p.id}.met`))
+      .map((p) => ({
+        id: p.id,
+        name: p.name,
+        card: p.card,
+        look: p.look,
+        state: now.flags.has(`${p.id}.dead`)
+          ? ("dead" as const)
+          : now.flags.has(`${p.id}.out`)
+            ? ("out of it" as const)
+            : null,
+      })),
+    noticed: now.heat >= 3 ? ("a lot" as const) : now.heat ? ("some" as const) : null,
+  };
+}
+
+/** The same again for whoever suggests what to do next: only what the card already says. */
+export function storyInWords(at: AtStory): string[] {
+  const card = storyCard(at);
+  if (!card || card.over) return [];
+  return [
+    `${card.goal} ${card.by}.`,
+    ...card.knows.slice(0, 5),
+    ...card.pointers,
+    ...card.here,
+    ...card.places.map((p) => `${p.name}: ${p.detail}`),
+  ];
+}
+
+/** Something to go on for somebody who has earned it. */
+export function leadFor(at: AtStory) {
+  const on = onTheStory(at);
+  return on && nextLead(at.story!.story, on.now, on.at);
+}

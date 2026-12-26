@@ -16,6 +16,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { faceOfContact } from "./alsoHere";
 import { acquaintanceOf } from "@/features/campaign/people";
 import { jobCard, onTheJob } from "./lifeJob";
+import { leadsTo, storyCard } from "./lifeStory";
 import { lifePeople } from "./lifeModel";
 import { MAX_LIFE_OPTIONS, mergeOptions, venueOptions } from "./lifeOptions";
 import { type LifeActionCard } from "./lifeResponse";
@@ -264,6 +265,7 @@ export function useLife(campaignId: string) {
       const job = onTheJob({ job: bundle.job, campaign });
       if (job && !job.here && !job.now.inHand && to === bundle.job!.file.placeKey)
         return goToTheJob(trip);
+      if (leadsTo({ story: bundle.story, campaign }, to)) return goToTheJob(trip);
       await travelTo(trip);
     },
     onSuccess: invalidate,
@@ -490,6 +492,7 @@ export function useLife(campaignId: string) {
     hook: bundle?.hook ?? null,
     /** The job they are on, when it is played here. */
     job: bundle ? jobCard({ ...bundle, vehicle: vehicleRule, fighting: !!fight }) : null,
+    story: bundle ? storyCard({ ...bundle, vehicle: vehicleRule }) : null,
     closeJob: () => closeJob.mutate(),
     narration: latestNarration,
     agentCall: bundle ? currentAgentCall(bundle.events) : null,

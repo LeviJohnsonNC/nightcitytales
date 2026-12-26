@@ -29,7 +29,11 @@ import {
   type HookAsk,
   type Opposition,
   canTravel,
+  nextLead,
+  storyNow,
+  storyOf,
 } from "@/engine";
+import { startTheStory } from "./lifeStoryOps";
 import { NIGHT_AT_THE_OPERA, OPERA_OPENING_BEAT } from "@/engine/missions/nightAtTheOpera";
 import {
   appendCampaignEvent,
@@ -88,7 +92,8 @@ export async function acceptHook(bundle: LifeBundle): Promise<void> {
     return;
   }
   await saveMissionRuntime(campaignId, runtime);
-  const destination = mission.retrieval || mission.extraction ? null : hook.offer.districtKey;
+  const stays = !!(mission.retrieval || mission.extraction || mission.story);
+  const destination = stays ? null : hook.offer.districtKey;
   const moveTo = destination && canTravel(destination) ? destination : null;
   const knownNow = new Set<string>(
     Array.isArray(bundle.campaign.known_places)
@@ -111,7 +116,7 @@ export async function acceptHook(bundle: LifeBundle): Promise<void> {
   // everyone until the job is over. Neither the player nor the model knows
   // whether this job has a lie in it, which is the only way "the employer lied"
   // can land as a discovery rather than as a twist somebody chose to write.
-  if (!mission.retrieval && !mission.extraction) await rollComplicationFor(campaignId, missionId);
+  if (!stays) await rollComplicationFor(campaignId, missionId);
   // A job is a session: the Luck Pool refills on the same boundary IP is awarded on.
   await updateCampaignVitals(campaignId, {
     luck_current: luckPoolMax(statsRecord(bundle.character)),
@@ -146,6 +151,17 @@ export async function acceptHook(bundle: LifeBundle): Promise<void> {
 async function startTheClock(bundle: LifeBundle, hook: LifeHook): Promise<void> {
   const { campaign, clock } = bundle;
   if (!isOpenJob(hook.mission)) return;
+  const story = storyOf(hook.missionId);
+  if (story) {
+    const { ready } = bundle.home;
+    // Read up before there was a job, it was this one they were reading about.
+    const lead = ready?.learn
+      ? nextLead(story, storyNow(story, [], clock.day), { placeKey: "" })
+      : null;
+    await startTheStory(campaign.id, story, clock.day, lead?.step.id ?? null);
+    if (lead && ready) await spendReady(campaign.id, ready, hook.missionId);
+    return;
+  }
   const told = JOB_TOLD.filter((ask) => hook.terms.learned.includes(ask));
   const { ready } = bundle.home;
   const file = ready?.learn ? jobFile(hook.mission) : null;
