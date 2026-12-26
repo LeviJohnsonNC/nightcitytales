@@ -309,7 +309,7 @@ export function useLife(campaignId: string) {
     visit: async (key: string, what: "came" | "good" | "warmer") => {
       const was = queryClient.getQueryData<typeof bundle>(["life", campaignId]);
       if (!was) return;
-      await noteVisit(campaignId, was.clock.day, was.npcs, key, what);
+      await noteVisit(campaignId, was.clock.day, key, what);
       await invalidate();
     },
     /** As the campaign has it now. */

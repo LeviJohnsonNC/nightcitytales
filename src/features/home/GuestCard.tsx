@@ -1,7 +1,7 @@
 /** Whoever has come round: who they are, how the evening is going, and asking somebody over in
  * the first place. */
 import { useEffect, useRef } from "react";
-import { DoorOpen, MessageSquare, Moon, Phone, Sparkle, UserRound, X } from "lucide-react";
+import { DoorOpen, MessageSquare, Phone, Sparkle, UserRound, X } from "lucide-react";
 import { GOOD_EVENING, likesOf, tasteWords, type Taste } from "@/engine/homeRoom";
 import { FacePlate } from "@/features/cast/FacePlate";
 import { feels, IS, shortName } from "./guestWords";
@@ -13,7 +13,7 @@ const GOING = [
   "Only just got here",
   "Settling in",
   "Enjoying themselves",
-  "Having a good evening",
+  "Having a great time",
 ] as const;
 
 function Who({ friend }: { friend: Friend }) {
@@ -52,7 +52,7 @@ export function GuestCard({ stage, seen }: { stage: HomeStage; seen: Seen }) {
             <DoorOpen aria-hidden /> Let them in
           </button>
           <button type="button" onClick={() => stage.guests.notTonight()}>
-            Not tonight
+            Not now
           </button>
         </div>
       </div>
@@ -85,7 +85,7 @@ export function GuestCard({ stage, seen }: { stage: HomeStage; seen: Seen }) {
           <MessageSquare aria-hidden /> Talk
         </button>
         <button type="button" onClick={() => stage.guests.goodnight(friend.key)}>
-          <Moon aria-hidden /> Say goodnight
+          <DoorOpen aria-hidden /> Say goodbye
         </button>
       </div>
     </div>

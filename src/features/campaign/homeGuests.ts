@@ -13,13 +13,14 @@ import {
 import type { PersonLook } from "@/engine";
 import {
   appendCampaignEvent,
+  findCampaignNpc,
   setCampaignFlag,
   setNpcDisposition,
   type CampaignFlag,
   type CampaignNpc,
   type Json,
 } from "@/lib/backend";
-import { castMemberFrom } from "./castSeeding";
+import { castMemberFrom, markDealtWith } from "./castSeeding";
 import { acquaintanceOf, keyOf } from "./people";
 
 export const HOME_GUESTS_FLAG = "home_guests";
@@ -65,16 +66,17 @@ export const keepGuests = (campaignId: string, kept: KeptGuests) =>
 export const guestsLine = ({ here }: AtHomeGuests) =>
   here.length ? `. Visiting them there now, asked in: ${guestsInWords(here)}` : "";
 
-/** Somebody came in, or is having a good evening of it. */
+/** Somebody came in, or is having a good evening of it. Reads them as they are now: a turn may
+ * have changed what they think since the page was drawn. */
 export async function noteVisit(
   campaignId: string,
   day: number,
-  npcs: readonly CampaignNpc[],
   key: string,
   what: "came" | "good" | "warmer",
 ): Promise<void> {
-  const npc = npcs.find((n) => keyOf(n) === key);
+  const npc = await findCampaignNpc(campaignId, key);
   if (!npc) return;
+  if (what === "came") await markDealtWith(campaignId, npc, day);
   const next = warmerBy(npc.disposition);
   const warmer = what === "warmer" && next !== npc.disposition;
   if (warmer) await setNpcDisposition(npc.id, next);
@@ -83,8 +85,8 @@ export async function noteVisit(
     type: HOME_VISIT,
     summary:
       what === "came"
-        ? `${npc.name} came round.`
-        : `A good evening at home with ${npc.name}${warmer ? ", who thinks better of you for it" : ""}.`,
+        ? `${npc.name} came over.`
+        : `A good time at home with ${npc.name}${warmer ? ", who thinks better of you for it" : ""}.`,
     data: { day, npcKey: key, what, ...(warmer && { disposition: next }) } as unknown as Json,
   });
 }

@@ -67,7 +67,7 @@ is not a gun. In order, each on the owner's word:
    a first home to pick.~~ ~~Furniture shops.~~
    ~~Trophies, a piece for each Role and a gun rack.~~ Merged, not yet played.
 3. A home that lives. ~~Some Humanity back, and one preparation before a job.~~ Merged, not yet played.
-   ~~A stray cat and a robot dog.~~ Built, not yet played. Then visitors.
+   ~~A stray cat and a robot dog.~~ Merged, not yet played. ~~Visitors.~~ Built, not yet played.
 4. Break-ins, in the player's own room, after a warning. Trophies always survive.
 
 ## Now · One GM for all of Life

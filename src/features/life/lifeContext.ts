@@ -456,7 +456,7 @@ export function renderLifeUserPrompt(context: LifeContext, playerInput: string):
         );
       } else if (w.visiting) {
         parts.push(
-          "They are the character's guest: they came round to the character's own home and were " +
+          "They are the character's guest: they came over to the character's own home and were " +
             "let in. They are here for the company. Do not have them arrive again, and do not " +
             "have them leave unless they are asked to.",
         );

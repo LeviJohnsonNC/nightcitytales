@@ -76,6 +76,9 @@ export function AtHome({
   const now = useRef(life);
   useEffect(() => void (now.current = life));
 
+  // Nobody is being spoken to once they have gone home.
+  const visitor = to && bundle.guests.kept.here.some((g) => g.key === to.key) ? to : null;
+
   const { npcs, homeVisit } = bundle;
   const visiting = useMemo(
     () => ({
@@ -135,9 +138,10 @@ export function AtHome({
     const round = (guests.current = new FlagKeeper((g) => now.current.home.guests(g)));
     stage.guests.kept = (g) => round.change(g);
     stage.guests.news = (what, { key }) =>
-      void now.current.home
-        .visit(key, what)
-        .catch(() => stage.tell("That wasn't written down. The evening still happened.", true));
+      void round
+        .flush()
+        .then(() => now.current.home.visit(key, what))
+        .catch(() => stage.tell("That wasn't written down. The visit still happened.", true));
     stage.guests.talking = ({ key, name }) => setTo({ key, name: shortName(name) });
     stage.refuse = (use) =>
       use !== "sleep"
@@ -267,19 +271,19 @@ export function AtHome({
                   (await guests.current?.flush()) !== false;
                 const about = stage?.read().guests ?? [];
                 const said =
-                  to &&
+                  visitor &&
                   about.length > 1 &&
-                  about.some((g) => g.key === to.key) &&
-                  !text.includes(to.name)
-                    ? `(To ${to.name}) ${text}`
+                  about.some((g) => g.key === visitor.key) &&
+                  !text.includes(visitor.name)
+                    ? `(To ${visitor.name}) ${text}`
                     : text;
                 if (!kept || !(await onSay(said))) return false;
-                stage?.guests.spokenTo(to?.key);
+                stage?.guests.spokenTo(visitor?.key);
                 setTo(null);
                 return true;
               },
             }}
-            to={to}
+            to={visitor}
             ask="Say or do something…"
             label="Say or do something at home"
           />

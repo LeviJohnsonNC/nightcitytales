@@ -299,7 +299,11 @@ export class Guests {
   }
   /** Here already, because the player has just said so and somebody has to be told. */
   comeNow(key: string): boolean {
-    if (this.ask(key) !== null) return false;
+    const no = this.ask(key);
+    if (no !== null) {
+      this.host.tell(no);
+      return false;
+    }
     const i = this.coming.findIndex((c) => c.friend.key === key);
     if (i >= 0) this.arrive(this.coming.splice(i, 1)[0]!.friend);
     return true;
@@ -414,7 +418,7 @@ export class Guests {
     this.keep(kept);
     if (!good) return;
     this.host.noise("rank");
-    this.host.tell(`${shortName(r.friend.name)} is having a good evening.`);
+    this.host.tell(`${shortName(r.friend.name)} is having a great time.`);
     this.news(warmer ? "warmer" : "good", r.friend);
   }
 
@@ -508,6 +512,8 @@ export class Guests {
     }
     for (const { item, taste } of wouldLike(home, r.friend)) {
       if (told.has(`taste:${taste}`)) continue;
+      // Another of the sort will do, if there is no getting to this one.
+      if (!lookAt(home, from, item.id, this.taken(r))) continue;
       told.add(`taste:${taste}`);
       if (see(item, this.oneOf(LIKED[taste]), `taste:${taste}`)) return;
     }

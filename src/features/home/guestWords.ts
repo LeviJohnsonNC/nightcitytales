@@ -5,10 +5,7 @@ import type { Taste, Use } from "@/engine/homeRoom";
 type Lines = readonly string[];
 /** The first thing out of them, for the people the city knows by name. */
 export const HELLO: Record<string, Lines> = {
-  "ilsa-braun": [
-    "You said the hour. It is the hour.",
-    "Good evening. I brought nothing breakable.",
-  ],
+  "ilsa-braun": ["You said the hour. It is the hour.", "Hello. I brought nothing breakable."],
   "marcus-tally-oyelaran": [
     "Look at this! You let me in and everything.",
     "Don't get up. Well, get up.",
@@ -25,7 +22,7 @@ export const HELLO: Record<string, Lines> = {
     "Is there somewhere to sit?",
   ],
   "boro-two-thumbs-kalinic": ["Ha! You live somewhere!", "I wiped my hands. Mostly."],
-  "meiling-zhou": ["Let me look at it first. Then you.", "Good evening. Who does your lighting?"],
+  "meiling-zhou": ["Let me look at it first. Then you.", "Well. Who does your lighting?"],
   "reg-amankwah": [
     "Nice, nice. I closed up early for this.",
     "I got lost twice and made three friends.",
@@ -46,7 +43,7 @@ export const HELLO: Record<string, Lines> = {
   ],
   "emeka-duarte": [
     "I have not logged this visit. I want you to know that.",
-    "Good evening. Is that door frame original?",
+    "Hello. Is that door frame original?",
   ],
   "verity-nakashima": ["Lovely. I saw nothing on the way up.", "What a quiet floor. Well done."],
   "sal-ozturk": [
@@ -75,7 +72,7 @@ export const HELLO: Record<string, Lines> = {
   ],
   "halima-osei": [
     "I read your lease in the elevator. We'll talk.",
-    "One evening without a contract. That's all I ask.",
+    "One hour without a contract. That's all I ask.",
   ],
   "corrado-razor-villanueva": [
     "I came alone. Remember that I did.",
@@ -100,9 +97,9 @@ export const HELLO: Record<string, Lines> = {
     "Off the record. My recorder's in the car. Check.",
     "You let me in. That's braver than you think.",
   ],
-  "nadia-sirko": ["Hi. It's just me tonight.", "I almost didn't come. Then I did."],
+  "nadia-sirko": ["Hi. It's just me.", "I almost didn't come. Then I did."],
   "emil-onobrakpeya": ["I brought a screwdriver. Out of habit.", "It's good to see you. It is."],
-  "sunny-okafor": ["THERE you are!", "I had three parties tonight. I picked this."],
+  "sunny-okafor": ["THERE you are!", "I had three other invitations. I picked this."],
   "vero-lindqvist": ["Nothing loaded in here? Then hello.", "I can stay a while. I checked."],
   "rogue-amendiares": ["I don't do house calls. Don't tell anybody.", "So this is where you hide."],
   "wakako-okada": [
@@ -114,7 +111,7 @@ export const HELLO: Record<string, Lines> = {
     "A home. That is not a small thing.",
   ],
   "dakota-smith": [
-    "Walls all the way round. I'll manage.",
+    "Walls all the way around. I'll manage.",
     "The road'll still be there in an hour.",
   ],
   "regina-jones": [
@@ -141,13 +138,13 @@ export const BYE: Record<"good" | "fair", Lines> = {
   good: [
     "That was a good one. Same again?",
     "I don't want to go. I'm going.",
-    "Best night I've had in a while. Don't quote me.",
+    "Best time I've had in a while. Don't quote me.",
     "I'd forgotten people do this.",
   ],
   fair: [
     "I should get back.",
-    "Early start. Thanks for having me.",
-    "Right. That's me.",
+    "Places to be. Thanks for having me.",
+    "Okay. That's me done.",
     "I'll let you get on.",
   ],
 };
@@ -161,7 +158,7 @@ export const LIKED: Record<Taste, Lines> = {
     "This is the good stuff. Where did you find it?",
   ],
   green: ["Is that alive? It's really alive?", "Somebody's been watering this. You?"],
-  books: ["Paper. Actual paper.", "I'm going to read all of these. Not tonight. But all."],
+  books: ["Paper. Actual paper.", "I'm going to read all of these. Not today. But all."],
   art: ["Oh. Now that I like.", "You chose this. That tells me a lot."],
   food: ["You could feed people in here.", "Do you cook? You could cook."],
   games: ["I'm going to beat you at that.", "Oh, you've got one. I'm never leaving."],
@@ -173,7 +170,7 @@ export const LIKED: Record<Taste, Lines> = {
   ],
   light: ["It's the light. That's what it is. It's good in here.", "I want to live in this color."],
   arms: ["Tasteful. I mean it. Tasteful.", "And you keep it clean. Good."],
-  animals: ["Hello, you. Aren't you something.", "I could watch that all night."],
+  animals: ["Hello, you. Aren't you something.", "I could watch that all day."],
   stories: [
     "Go on. What's the story with this one?",
     "I heard about this. I didn't think you'd kept anything.",
@@ -202,7 +199,7 @@ export const BOXES: Lines = [
   "You know those boxes open, right?",
   "Still in boxes? I'll pretend I didn't see.",
 ];
-export const MESS: Lines = ["Is that trash, or is it a look?", "I'm stepping round that."];
+export const MESS: Lines = ["Is that trash, or is it a look?", "I'm stepping around that."];
 export const NO_SEAT: Lines = ["I'll stand. It's fine. I like standing.", "One chair. Bold."];
 export const PET: Record<"cat" | "dog", Lines> = {
   cat: [
@@ -218,7 +215,7 @@ export const PET: Record<"cat" | "dog", Lines> = {
 };
 /** The player starting on something, with somebody there to see it. */
 export const TOGETHER: Partial<Record<Use, Lines>> = {
-  sit: ["Shove up.", "This is the bit I like."],
+  sit: ["Scoot over.", "This is the part I like."],
   watch: ["Don't tell me what happens.", "Oh, not this one. Fine. This one."],
   dance: ["Oh, we're doing this!", "I don't dance. Watch me not dance."],
   play: ["Play the loud one.", "You're good. Why didn't you say you were good?"],
@@ -229,7 +226,7 @@ export const TOGETHER: Partial<Record<Use, Lines>> = {
   ],
   eat: ["Give me some of that.", "One more. I'm not counting."],
   drink: ["Go on, then. One.", "To whatever this is."],
-  game: ["My go. My go. It's my go.", "Your left! Your OTHER left!"],
+  game: ["My turn. My turn. It's my turn.", "Your left! Your OTHER left!"],
   punch: ["Remind me not to owe you money.", "Keep your elbow in."],
   fortune: ["Ask her about me.", "She says that to everybody."],
   record: ["Am I on? Don't put me on.", "You've got a voice for this."],

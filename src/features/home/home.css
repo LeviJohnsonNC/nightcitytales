@@ -545,6 +545,15 @@
   max-width: 13em;
   font-size: 13px;
   text-align: right;
+  color: var(--hm-soft);
+}
+@media (max-width: 479px) {
+  .hm-guest > .hm-short {
+    grid-column: 1 / -1;
+    max-width: none;
+    padding-left: 67px;
+    text-align: left;
+  }
 }
 .hm-bubble[data-guest] p {
   background: #dff3f4;

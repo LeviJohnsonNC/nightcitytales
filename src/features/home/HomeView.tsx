@@ -202,7 +202,7 @@ function Over({
           key={g.key}
           className="hm-bubble"
           data-guest
-          data-on={(g.said && !clear) || undefined}
+          data-on={(g.said && !clear && seen.guest !== g.key) || undefined}
           ref={(el) => {
             if (el) stage.guests.bubbles.set(g.key, el);
             else stage.guests.bubbles.delete(g.key);

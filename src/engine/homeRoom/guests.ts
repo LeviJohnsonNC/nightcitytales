@@ -98,7 +98,7 @@ export function cannotCome(
 ): string | null {
   if (kept.here.some((g) => g.key === key)) return `${name} is already here.`;
   if (kept.here.length >= data.most) return "That's as many as will fit.";
-  if (kept.people[key]?.last === now.day) return `${name} has been round today.`;
+  if (kept.people[key]?.last === now.day) return `${name} has already been over today.`;
   if (disposition >= data.any) return null;
   if (now.minute >= nights[0] && now.minute < nights[1]) return `${name} is asleep.`;
   if (chance(`${now.seed}/busy/${now.day}/${key}`) < data.busy)
@@ -143,7 +143,7 @@ export const given = (home: HomeRoom, good: Good, from: string): HomeRoom => ({
       second: 0,
       glow: 0,
       of: "you",
-      mark: { says: `From ${from}, the first time they came round.` },
+      mark: { says: `From ${from}, the first time they came over.` },
     },
   ],
   next: home.next + 1,
