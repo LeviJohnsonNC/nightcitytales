@@ -1,18 +1,28 @@
 # Night City on your Agent
 
-## Scope and implementation record
+![Explore Night City from Heywood Docks after dark](city-map/city-night.webp)
 
-The owner approved three map milestones together. This change is for the map opened from Life and play. It does not change the printed atlas, invent a road network, or grant new ways to bypass a turn.
+## Take it for a spin
 
-- [x] A 3D city that a player can orbit, pan and zoom. Day and night, moving traffic, aircraft, illuminated signs, smoke and water. Keep a flat option.
-- [x] Distinct landmark silhouettes, illuminated entrances, venue art, business, familiar faces and a camera that can move between city, district and venue.
-- [x] Find somewhere useful by time or service, compare travel with the current character’s options, plan multiple stops and depart one leg at a time.
+Open **Map** in Life or the location pin in play. The clock in the header belongs to the campaign. Moving the camera, looking up a service and planning a route leave the clock alone.
 
-Initial inspection at 2bc4e822 found 24 districts and 203 named venues. All have atlas coordinates and artwork. The owner's detailed local model has 45 landmark anchors. At that revision the game used the flat illustration. Life can write travel. Play can open the map without a travel handler. Time and place are read again before a move. Keep those distinctions.
+1. Drag to pan. Use the wheel or pinch to zoom at a point. Hold Shift while dragging to orbit and tilt, or twist two fingers to turn. The compass opens discrete steps and a north reset. With the map focused, use arrows, Shift with arrows, plus, minus and Home.
+2. **City** frames the atlas and **Here** goes to your position. Pick a district to see its addresses. Select a venue, read its activities and open **Full dossier**. The eye hides secondary labels. The pause button stops ambient motion and camera flights. Reduced motion starts paused.
+3. Try **Ammo**, **Repairs** or **Cyberware**. Tap a time label or use the directory. A single matching address comes into view. **Results** frames a broader search. The directory keeps every match even where labels would collide. Use **Surprise me** to pick an open candidate from the results.
+4. Pick a destination and compare **Cab**, **Walk** and your available Motorpool vehicle. Set **Arrive by**. Select **Stop on the way** and allow time at the stop. The directory checks the whole trip against your deadline. **Add stop** extends a trip after the last address. **Route** shows the crossings.
+5. The large button names the next destination and the time the trip will spend. Confirm only if you want to leave. The next visit estimate is for planning. Spend the actual time there through play. Reopen the map to check the remaining route against the new clock.
 
-## Verification
+![A Nomad plans a 15-minute visit to Club Atlantis before Totentanz, crossing San Morro Bridge](city-map/city-meeting.webp)
 
-Integration in place. Final review in progress. The earlier interactive design study is separate from the game. Local development uses the same map component and rules as the header. No hosted data is needed for the review.
+[Totentanz](city-map/totentanz.webp) · [Club Atlantis](city-map/atlantis.webp) · [Xanadu](city-map/xanadu.webp) · [Daytime phone itinerary](city-map/route-phone.webp)
+
+These are captures of the shipping map component in Chromium. The in-memory campaign fixes the time and location and supplies a sample meeting for the route view.
+
+## Scope
+
+Map milestones 1–3 cover the 3D view, venue exploration and trip planning. The directory includes 24 districts and 203 venues, including house-rule addresses. They use the original atlas coordinates and existing artwork. The earlier stand-alone design study is separate from the game.
+
+## How it works
 
 ### Trip accounting
 
@@ -40,7 +50,7 @@ Initial local evidence for this batch includes ten geometry and clock tests, sco
 
 The directory uses address names, district and venue codes, authored tags, shop categories, known contacts’ permitted signals and home. It does not guess stock, unlock doors or claim every ripperdoc can install implants. Shut addresses remain searchable by name. Life can patch armor without travel, so the armor and repair leads are paired with that reminder.
 
-Use a new stop before the destination to keep a meeting fixed. A reachable result must fit *both* legs and the proposed pause. An appended stop leaves the existing route intact. A player can return to an earlier address. Removing an intermediate stop collapses consecutive repeats. The line is a district overview through real bridge centers. It is not turn-by-turn routing.
+Use a new stop before the destination to keep a meeting fixed. A reachable result must fit _both_ legs and the proposed pause. An appended stop leaves the existing route intact. A player can return to an earlier address. Removing an intermediate stop collapses consecutive repeats. The line is a district overview through real bridge centers. It is not turn-by-turn routing.
 
 The scene, route and labels all follow the same camera. Mouse-wheel and pinch zoom are anchored to the pointer. The keyboard, touch controls and search are alternatives to drag. Only the original image gets its muted filter in 2D. The clinic at The Precipice requires a lease. Campaign signals are still chosen by the engine.
 
@@ -65,3 +75,13 @@ Filtered pins show the minutes for the current trip. With a stop in progress thi
 A narrow layout originally left Playland by the Sea offscreen when it was the only match. The regression case now tests that pin in both layouts, changes travel mode and opens the venue from the label. A separate Chromium test uses the WebGL context-loss extension on the phone profile. The 2D fallback and the restored 3D preview must both keep the next leg. The gesture check also exercised a two-finger pinch and twist in a touch viewport. Projected distance increased by a factor of 1.95, then the point rotated without opening a place or issuing a trip.
 
 A separate bake of the owner’s export byte-matched the shipped asset (199,295 vertices, 275,043 triangles and 13,399 strips). The gzip writer closes the underlying file before reporting its size.
+
+### Rendering checks
+
+The scene limits pixel count, lowers resolution and drops the extra reflection pass on sustained slow frames. At the lowest setting, continued delays suspend ambient draws while leaving navigation active. Hiding the tab or closing the dialog stops the loop. The 2D button works with the same camera projection and travel plan. If WebGL 2, decompression, drawing or loading fails, the original illustration takes over.
+
+On an M1 Pro using Chromium with ANGLE Metal, instrumenting the final draw call measured about 30 ambient frame submissions per second at 1440×900, and 29 in a 390×844 touch viewport. The idle skyline and venue each measured a median interval of 33.4 ms. Pausing and closing each produced zero additional frames once settled. Four closes released four contexts. After removing a dialog size transition, rotating the layout caused a single target resize. These short samples measure submissions on this laptop. They do not establish frame delivery on a phone.
+
+### Repeatable checks
+
+Use `bunx vitest run src/features/atlas src/engine/__tests__/mapTravel.test.ts src/features/life/__tests__/mapDeparture.test.ts` for the map, itinerary and departure logic. Run `bun run test:browser e2e/city-map.spec.ts --workers=2` with Playwright Chromium installed to exercise the real component in a test campaign on desktop and phone layouts. No account is required. The tests substitute the fixture only inside the test browser. They issue no hosted campaign writes.
