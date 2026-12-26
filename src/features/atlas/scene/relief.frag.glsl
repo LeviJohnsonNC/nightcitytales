@@ -7,6 +7,7 @@ in vec2 signUV;
 flat in int mat;
 uniform float mirror, zone, time, daylight, sunset;
 uniform sampler2D signs;
+uniform vec3 pin;
 out vec4 px;
 
 float hash(vec2 p) {
@@ -111,6 +112,16 @@ void main(){
     else if(mat==27)c=vec3(1.,.066,.42)*(.89+.11*sin(time*2.+pos.x));
     else if(mat==24)c=vec3(1.,.28,.083);
     else c=facade(pos,N);
+    // At a selected address the arrival pulse follows the shape of the
+    // ground and nearby facades. It is never a second source of position.
+    if(pin.z>0. && mat<60){
+        float d=length(pos-pin.xy);
+        float pulse=fract(time*.42);
+        float lit=1.-smoothstep(.012,.24,d);
+        float sweep=1.-smoothstep(.0,.013,abs(d-.07-.25*pulse));
+        c+=lit*vec3(.33,.206,.022)+sweep*vec3(.39,.27,.046)*sin(pulse*3.14159);
+        c+=vec3(.156,.056,.043)*lit*sin(wpos.y*88.+time*3.4);
+    }
     vec3 air=vec3(.052,.108,.209)+daylight*vec3(.252,.339,.363)+sunset*vec3(.32,.154,.074);
     if(mirror>.5){
         float wave=.55+.25*sin(gl_FragCoord.y*1.47+time*1.56)+.2*hash(floor(gl_FragCoord.xy/vec2(7.,1.)));

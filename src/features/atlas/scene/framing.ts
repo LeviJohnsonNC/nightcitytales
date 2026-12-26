@@ -51,7 +51,7 @@ export function frameTarget(focus: Focus, frame: Frame, from: string): Camera {
         return { x, z, y, az, el, dist: dist * Math.max(1, (0.77 * frame.height) / frame.width) };
       }
       const point = atAddress(focus.key) ?? here;
-      return { ...SKYLINE, ...point, y: 0.34, az: 21, el: 54, dist: frame.flat ? 4.1 : 2.82 };
+      return { ...SKYLINE, ...point, y: 0.39, az: 21, el: 39, dist: frame.flat ? 4.1 : 2.23 };
     }
   }
 }

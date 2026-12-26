@@ -189,3 +189,41 @@ test("directory and trip planner are keyboard reachable without clipping", async
     .analyze();
   expect(audit.violations.map((v) => [v.id, v.nodes.slice(0, 3).map((n) => n.target)])).toEqual([]);
 });
+
+test("pan, zoom and a return trip work in the flat view", async ({ page }, info) => {
+  const { dialog, errors } = await openMap(page, "nomad&from=s4");
+  const phone = info.project.name === "phone";
+  await page.setViewportSize(phone ? { width: 320, height: 610 } : { width: 1080, height: 695 });
+  await fits(page);
+  const map = dialog.locator(".nc-surface"),
+    picture = dialog.locator(".nc-paper");
+  const bounds = (await map.boundingBox())!;
+  const x = bounds.x + bounds.width * 0.35,
+    y = bounds.y + bounds.height * 0.44;
+  const old = (await picture.boundingBox())!;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 46, y + 16, { steps: 7 });
+  await page.mouse.up();
+  await expect.poll(async () => Math.round((await picture.boundingBox())!.x - old.x)).toBe(46);
+  await page.mouse.wheel(0, -148);
+  await expect.poll(async () => (await picture.boundingBox())!.width).toBeGreaterThan(old.width);
+  await expect(dialog.locator(".nc-go")).toHaveCount(0);
+  await page.getByRole("searchbox").fill("Torrell");
+  await page.getByRole("searchbox").press("Enter");
+  await expect(dialog.locator(".nc-photo h2")).toContainText("Chiang");
+  await button(page, "Add stop").click();
+  await page.getByRole("searchbox").fill("Skiv");
+  await page.locator(".nc-results .nc-address").first().click();
+  await expect(dialog.locator(".nc-stop")).toHaveCount(2);
+  await expect(dialog.locator(".nc-go")).toContainText("Torrell");
+  await fits(page);
+  if (phone) {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await fits(page);
+  }
+  await button(page, "Remove Torrell and Chiang’s").click();
+  await expect(dialog.locator(".nc-go")).toHaveCount(0);
+  await expect(page.locator("output")).toHaveText("[]");
+  expect(errors).toEqual([]);
+});

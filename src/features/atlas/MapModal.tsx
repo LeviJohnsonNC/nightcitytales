@@ -148,7 +148,9 @@ export function MapModal({
               onClick={() => planner.setFocus({ kind: "here" })}
             >
               <MapPin />
-              <span>{describePosition(from)}</span>
+              <span title={describePosition(from)}>
+                {entries.get(from)?.name ?? describePosition(from)}
+              </span>
             </button>
             <div className="nc-clock">
               <Icon />

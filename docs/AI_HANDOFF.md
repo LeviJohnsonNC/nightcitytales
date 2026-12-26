@@ -4,7 +4,7 @@
 - Goal: playable 3D hologram, city → district → venue exploration and itinerary planning. Respect earned intel, three city signals, player choices, held turns and job arrivals.
 - Art input: owner's untracked `public/models/night-city/night-city-complete.glb` in the original checkout. Keep that checkout untouched. Use the atlas projection for pins regardless of model placement. No changes to printed data, prompts, saves or prices.
 - [Map guide and progress](city-map.md).
-- 21:08 UTC. Draft #583 through cf77a2da. Integrated map in src/features/atlas, Play/Life headers, e2e/city-map.spec.ts and its fixture ready to push. 57 focused tests, scoped ESLint and typecheck passed. All ten browser cases passed across corrected runs. Apple GPU views at 1440, 1280, 390 and 844 landscape. Next visual pass on ordinary stops and trip legibility. Full checks, performance evidence and PR review still due. No blocker.
+- 21:19 UTC. Draft #583 through 7e77ef59 passed both GitHub jobs after a fresh runner got the database image. Local src/features/atlas and e2e/city-map.spec.ts add venue lighting, home shortcut, tighter labels and return-trip tests. Scoped lint, typecheck, 57 focused tests and all 12 browser cases passed. Reviewed 12 Chromium Metal frames. Next full regression, packaging and PR review. No blocker.
 - Resume with “Read docs/AI_HANDOFF.md and docs/city-map.md. Continue the map milestones on codex/night-city-map.”
 
 # Night City After Dark · 26 December 2026 17:48 UTC

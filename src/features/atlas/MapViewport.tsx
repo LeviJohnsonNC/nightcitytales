@@ -22,6 +22,8 @@ import {
 import type { Entry } from "./directory";
 import type { RouteTrace } from "./itinerary";
 import { MAP_PICTURE } from "./mapWarp";
+import { isCloseup } from "./mapPins";
+import { showpiece } from "./scene/landmarks";
 import { MapOverlay } from "./MapOverlay";
 import { MAP_HEIGHT, MAP_WIDTH } from "./scene/camera";
 import type { Focus } from "./scene/framing";
@@ -104,6 +106,11 @@ export function MapViewport({
             frame={frame}
             minute={minute}
             district={selected?.district.key}
+            address={
+              selected && isCloseup(selected, view, frame) && !showpiece(selected.key)
+                ? selected.point
+                : undefined
+            }
             animate={animate}
             onFailure={() => {
               setFailed(true);

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { type Frame, type View } from "./camera";
+import { type Frame, type View, type Point } from "./camera";
 import { loadRelief } from "./relief";
 import type { createRenderer } from "./renderer";
 
@@ -8,6 +8,7 @@ type Scene = {
   view: View;
   minute: number;
   district: string | undefined;
+  address: Point | undefined;
   animate: boolean;
 };
 type Props = Scene & { onFailure: () => void };
@@ -52,7 +53,7 @@ export function ReliefLayer(props: Props) {
     function render(now: number) {
       ticket = 0;
       if (!engine || document.hidden) return;
-      const { view, frame, minute, district, animate } = next.current;
+      const { view, frame, minute, district, address, animate } = next.current;
       const moving = animate && ambient;
       if (!dirty && !moving) return;
       if (!dirty && now - previous < 32) {
@@ -84,6 +85,7 @@ export function ReliefLayer(props: Props) {
           height: Math.max(1, Math.round(height * scale)),
           minute,
           district,
+          address,
           time: elapsed / 1000,
           mirrors: budget > 700_000,
         });

@@ -36,6 +36,9 @@
   color: var(--text);
 }
 .nc-atlas[data-state] {
+  /* DialogContent's default transition must not animate the render target
+     through dozens of intermediate sizes as a device changes orientation. */
+  transition: none;
   animation: none;
 }
 :where(.nc-atlas) button {

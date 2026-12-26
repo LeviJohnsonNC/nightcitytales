@@ -72,13 +72,9 @@ const scenery: Pin[] = LANDMARKS.map((l) => ({
 }));
 
 export function isCloseup(selected: Entry | undefined, view: View, frame: Frame) {
-  const model = selected && showpiece(selected.key);
-  return (
-    !frame.flat &&
-    model &&
-    view.dist < model.dist * 1.45 &&
-    Math.hypot(model.x - view.center[0], model.z - view.center[2]) < 0.26
-  );
+  if (frame.flat || !selected || selected.isDistrict) return false;
+  const model = showpiece(selected.key) ?? selected.point;
+  return view.dist < 3.24 && Math.hypot(model.x - view.center[0], model.z - view.center[2]) < 0.26;
 }
 
 export function mapPins(
@@ -103,7 +99,16 @@ export function mapPins(
   if (closeup) {
     // The canonical point is on the ground and can project across a facade.
     // Keep the building itself free of floating text in the close view.
-    return pins.filter((p) => p.key !== selected?.key);
+    const target = view.project(selected!.point);
+    return pins.filter((p) => {
+      if (p.key === selected?.key) return false;
+      const position = view.project(p.point);
+      return (
+        Math.abs(position.x - target.x) > 165 ||
+        position.y < target.y - 168 ||
+        position.y > target.y + 98
+      );
+    });
   }
   trace.spans.forEach(({ name, point }, i) =>
     pins.push({ key: "crossing-" + i, label: name, point, kind: "crossing" }),

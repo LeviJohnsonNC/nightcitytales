@@ -165,7 +165,11 @@
   padding: 7px 3px;
   border-color: transparent;
 }
+.nc-mobility:has(button:nth-child(3)) button:nth-child(3) {
+  flex-grow: 1.47;
+}
 .nc-mobility button span {
+  hyphens: auto;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -598,6 +602,9 @@
   }
   .nc-featured b {
     font-size: 12px;
+  }
+  .nc-atlas .nc-mobility:has(button:nth-child(3)) button svg {
+    display: none;
   }
   .nc-pill,
   .nc-mobility button {

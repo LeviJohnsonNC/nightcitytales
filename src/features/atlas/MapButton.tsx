@@ -2,7 +2,7 @@
  * The map pin that lives in the play headers. Shows where you are and opens the
  * city map on tap.
  */
-import { Suspense, lazy, useRef, useState } from "react";
+import { Suspense, lazy, memo, useRef, useState } from "react";
 import { MapPin } from "lucide-react";
 import { DEFAULT_START, describePosition, type PlaceSignal } from "@/engine";
 import type { MapCampaign } from "./campaignAtlas";
@@ -16,7 +16,12 @@ import type { TripRequest } from "@/engine/mapTravel";
  *
  * The type import above is erased at build time and costs nothing.
  */
-const MapModal = lazy(() => import("./MapModal").then((m) => ({ default: m.CampaignMap })));
+const MapModal = lazy(async () => {
+  const { CampaignMap } = await import("./MapModal");
+  // Retain the plan across openings without repricing 227 addresses on every
+  // closed turn. Always refresh the campaign when the player reopens it.
+  return { default: memo(CampaignMap, (before, next) => !before.open && !next.open) };
+});
 
 export function MapButton({
   bundle,
@@ -44,8 +49,7 @@ export function MapButton({
   const [ownOpen, setOwnOpen] = useState(false);
   const open = openProp ?? ownOpen;
   const setOpen = onOpenChange ?? setOwnOpen;
-  // Once opened it stays mounted, so closing keeps its animation. A screen that
-  // drives `open` itself can open the map without this button being pressed.
+  // Keep the session-local itinerary when the player closes the map.
   const [everOpened, setEverOpened] = useState(false);
   const mounted = everOpened || open;
   const trigger = useRef<HTMLButtonElement>(null);
@@ -67,7 +71,13 @@ export function MapButton({
         </span>
       </button>
       {mounted ? (
-        <Suspense fallback={null}>
+        <Suspense
+          fallback={
+            <span role="status" className="sr-only">
+              Loading the city map…
+            </span>
+          }
+        >
           <MapModal
             open={open}
             returnFocus={() => trigger.current?.focus({ preventScroll: true })}

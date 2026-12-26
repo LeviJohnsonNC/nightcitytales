@@ -124,6 +124,7 @@ export function DirectoryPanel({
   changing,
   children,
 }: BrowserProps) {
+  const home = matches.find((m) => m.entry.home)?.entry;
   const places = matches.filter((m) => !m.entry.isDistrict);
   const zones = matches.filter((m) => m.entry.isDistrict);
   const activeDistricts = districts || (!places.length && !!zones.length);
@@ -158,9 +159,30 @@ export function DirectoryPanel({
           aria-label="Search the city"
           value={query}
           onChange={(e) => onQuery(e.target.value)}
+          onKeyDown={(e) => {
+            if (
+              e.key === "Enter" &&
+              !e.nativeEvent.isComposing &&
+              query.trim() &&
+              results.length === 1
+            ) {
+              e.preventDefault();
+              onPick(results[0]!.entry.key);
+            }
+          }}
           autoComplete="off"
           placeholder="Place, district or service"
         />
+        {!query && home && (
+          <button
+            type="button"
+            title={"Home · " + home.name}
+            aria-label={"Show home at " + home.name}
+            onClick={() => onPick(home.key)}
+          >
+            <House />
+          </button>
+        )}
         {query && (
           <button type="button" aria-label="Clear search" onClick={() => onQuery("")}>
             <X />

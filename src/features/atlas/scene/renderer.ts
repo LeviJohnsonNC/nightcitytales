@@ -1,4 +1,4 @@
-import type { View } from "./camera";
+import type { View, Point } from "./camera";
 import { cityMesh } from "./cityMesh";
 import { displayNames } from "./landmarks";
 import { districtMaterials, type Relief } from "./relief";
@@ -52,6 +52,7 @@ export type RenderSettings = {
   time: number;
   minute: number;
   district?: string | undefined;
+  address?: Point | undefined;
   mirrors: boolean;
 };
 
@@ -72,7 +73,7 @@ export function createRenderer(canvas: HTMLCanvasElement, relief: Relief) {
   }
   function destroy() {
     while (dispose.length) dispose.pop()!();
-    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    if (gl && !gl.isContextLost()) gl.getExtension("WEBGL_lose_context")?.loseContext();
   }
   try {
     const program = (vs: string, fs: string) => {
@@ -149,6 +150,7 @@ export function createRenderer(canvas: HTMLCanvasElement, relief: Relief) {
     const basis = axes.map((k) => [k, at(k)] as const);
     const lens = at("lens"),
       zone = at("zone"),
+      pin = at("pin"),
       mirror = at("mirror");
     const direction = gl.getUniformLocation(fx, "direction");
     const light = (p: WebGLProgram) =>
@@ -160,7 +162,7 @@ export function createRenderer(canvas: HTMLCanvasElement, relief: Relief) {
       h = 0;
     const draw = (
       view: View,
-      { width, height, minute, district, time, mirrors }: RenderSettings,
+      { width, height, minute, district, address, time, mirrors }: RenderSettings,
     ) => {
       const { daylight, sunset } = mapLight(minute);
       const activate = (program: WebGLProgram, index: number) => {
@@ -193,6 +195,7 @@ export function createRenderer(canvas: HTMLCanvasElement, relief: Relief) {
       activate(main, 0);
       for (const [name, loc] of basis) gl.uniform3fv(loc, view[name]);
       gl.uniform4f(lens, view.f / view.aspect, view.f, view.dist, h * 1.58);
+      gl.uniform3f(pin, address?.x ?? 0, address?.z ?? 0, address ? 1 : 0);
       gl.uniform1f(zone, district ? (districtMaterials[district] ?? -1) : -1);
       const solid = (reflect: number) => {
         gl.uniform1f(mirror, reflect);

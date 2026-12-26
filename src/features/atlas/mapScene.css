@@ -395,3 +395,67 @@
     inset: -5px;
   }
 }
+
+/* Venue close-up. The base is at the exact atlas coordinate. */
+.nc-plate {
+  position: absolute;
+  pointer-events: none;
+  color: var(--gold);
+  z-index: 2;
+}
+.nc-plate svg {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  stroke: currentColor;
+  fill: none;
+  filter: drop-shadow(0 1px 1px #040916) drop-shadow(0 0 8px #ffb000b0);
+}
+.nc-plate > i {
+  position: absolute;
+  bottom: 0;
+  left: -1px;
+  width: 2px;
+  background: currentColor;
+  box-shadow:
+    0 0 0 1px #31261c,
+    0 0 15px var(--gold);
+}
+.nc-plate > div {
+  position: absolute;
+  left: 0;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  width: max-content;
+  max-width: min(300px, 70cqw);
+  gap: 12px;
+  background: #070e1cef;
+  border-bottom: 2px solid;
+  padding-right: 12px;
+  color: var(--gold);
+  box-shadow: 0 2px 24px #05122670;
+}
+.nc-plate b,
+.nc-plate em {
+  font: 600 12px var(--font-mono);
+  text-transform: uppercase;
+}
+.nc-plate b {
+  padding: 11px;
+  background: var(--gold);
+  color: #061323;
+}
+.nc-plate span {
+  font: 700 15px/1.2 var(--font-display);
+  color: white;
+  overflow-wrap: anywhere;
+  padding: 4px 0;
+}
+[data-motion="on"] .nc-plate circle:nth-child(3) {
+  animation: nc-orbit 12s linear infinite;
+}
+@keyframes nc-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
