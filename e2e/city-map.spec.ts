@@ -391,13 +391,21 @@ test("Jobs routes to the disclosed objective on a read-only map and never author
   page,
 }) => {
   const { dialog, errors } = await openMap(page, "contract&job&layers");
+  await button(page, "Contacts").click();
+  await dialog.locator(".nc-address").filter({ hasText: "Club Atlantis" }).click();
+  await expect(button(page, "Cab, 18 min")).toBeVisible();
+  await button(page, "Contacts").click();
   await button(page, "Jobs").click();
+  await expect(button(page, "Trip to Club Atlantis")).toBeVisible();
+  await expect(button(page, "Cab")).toBeVisible();
   const site = dialog.locator(".nc-results .nc-address");
   await expect(site).toHaveCount(1);
   await expect(site).toContainText("Cortex Complex");
   await expect(site).toContainText("Bring the sealed data shard to Sable");
   await expect(dialog.locator(".nc-pin[data-layer=jobs]")).toHaveCount(1);
+  const quote = await site.locator("time").innerText();
   await site.click();
+  await expect(button(page, "Cab, " + quote)).toBeVisible();
   await expect(dialog.locator(".nc-readout")).toContainText("By the end of day 7");
   await expect(dialog.locator(".nc-depart")).toContainText("Travel resumes in Life");
   await expect(dialog.locator(".nc-go")).toHaveCount(0);
@@ -439,6 +447,10 @@ test("security filters supply runs without moving or hiding a job behind shop pi
   await button(page, "Combat zone").click();
   const rows = dialog.locator(".nc-results .nc-address");
   await expect(rows).toHaveCount(5);
+  // The atlas uses curly apostrophes and the seller uses straight ones.
+  await expect(rows.filter({ hasText: "Suzuki" }).locator(".nc-reason")).not.toContainText(
+    "Suzuki",
+  );
   await expect(dialog.locator(".nc-results")).toContainText("Dragon’s Tooth Pawn");
   await expect(dialog.locator(".nc-results")).not.toContainText("Skiv's Counter");
   await button(page, "NCPD").click();

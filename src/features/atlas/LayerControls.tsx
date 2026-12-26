@@ -92,7 +92,9 @@ export function LayerSummary({
         return (
           <small data-layer={layer} className="nc-reason" key={i}>
             <em>{matches.length ? matches.slice(0, 2).join(" · ") : title}</em>
-            {detail && detail !== entry.name && detail !== "City signal" && <> · {detail}</>}
+            {detail && detail !== "City signal" && normalize(detail) !== normalize(entry.name) && (
+              <> · {detail}</>
+            )}
           </small>
         );
       })}

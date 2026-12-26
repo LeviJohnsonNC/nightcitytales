@@ -105,7 +105,9 @@ export function MapModal({
   const tripTools = (
     <>
       <div className="nc-planning">
-        <Modes start={start} stops={stops} onRide={planner.ride} />
+        {/* The directory quotes each result. A saved trip in the footer
+            must not lend its duration to a different search result. */}
+        <Modes start={start} stops={selected ? stops : []} onRide={planner.ride} />
         <Deadline clock={clock} by={by} onChange={planner.setBy} />
       </div>
       {selected && first && (
