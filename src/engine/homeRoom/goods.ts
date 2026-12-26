@@ -4,7 +4,7 @@ import data from "@/data/rules/home-goods.json";
 import given from "@/data/rules/home-given.json";
 
 export type On = "floor" | "top" | "wall" | "ceiling" | "rug";
-export type Category = "sleep" | "seat" | "surface" | "kitchen" | "light" | "fun" | "decor";
+export type Category = "sleep" | "seat" | "surface" | "kitchen" | "light" | "fun" | "decor" | "pet";
 export type Want =
   | "sleep"
   | "seat"
@@ -45,15 +45,20 @@ export type Use =
   | "call"
   | "fix"
   | "jack"
-  | "clean";
+  | "clean"
+  /** With a pet, or for one. */
+  | "fill"
+  | "tease"
+  | "fuss";
 export type Hex = `#${string}`;
 export type Good = {
   id: string;
   name: string;
   /** The one place in the city that sells it. Anything else can be ordered from home. */
   shop?: string;
-  /** Never sold at all: a trophy for something that happened, or what their Role has at home. */
-  given?: "trophy" | "role";
+  /** Never sold at all: a trophy for something that happened, what their Role has at home, or
+   * something a pet came back with. */
+  given?: "trophy" | "role" | "find";
   /** What a Role's own piece has on it at each of its four sizes, smallest first. */
   grows?: readonly string[];
   /** It shows what they really own. */
@@ -88,7 +93,20 @@ export type Good = {
   z?: number;
   /** Which picture is on it. */
   picture?: number;
+  /** What it is to whoever is not a person (`pets.ts`). */
+  pet?: {
+    /** It is the pet's, whoever paid. */
+    own?: true;
+    /** The robot dog comes with it, and goes wherever it goes. */
+    dog?: true;
+    sort?: Sort;
+    /** Where on it one of them sleeps. */
+    naps?: readonly (readonly [number, number, number])[];
+    scratch?: true;
+  };
 };
+/** What a cat can like best about somewhere to sleep. */
+export type Sort = "high" | "snug" | "soft" | "warm";
 export type Surface = { name: string; price: number; colors: readonly Hex[] };
 export type Side = "back" | "left" | "front" | "right";
 export type Opening = { side: Side; at: number; wide: number; from?: number; to?: number };
@@ -155,6 +173,8 @@ export const GOODS: readonly Good[] = [...DATA.goods, ...GIVEN.goods];
 /** Everything there is to earn, and how much of a thing each takes. */
 export const TROPHIES = GIVEN.goods.filter((g) => g.given === "trophy");
 export const TROPHIES_AFTER = GIVEN.after;
+/** What one of them might bring home. */
+export const FINDS = GIVEN.goods.filter((g) => g.given === "find");
 /** The Rank each size of a Role's own piece starts at. */
 export const ROLE_PIECE_RANKS = GIVEN.ranks;
 export const GOOD_CATEGORIES = DATA.cats;

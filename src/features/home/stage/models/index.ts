@@ -7,6 +7,8 @@ import { EARNED } from "./earned";
 import { GRAND } from "./grand";
 import { GROWING } from "./growing";
 import { HAVING } from "./having";
+import { dogOn } from "../pets/dog";
+import { PETS } from "./pets";
 import { RESTING } from "./resting";
 import { RACK } from "./guns";
 import { ROLLING } from "./rolling";
@@ -25,6 +27,7 @@ const MAKES: Record<string, Make> = {
   ...EARNED,
   ...TRADES,
   ...RACK,
+  ...PETS,
 };
 export const modelled = (good: string) => Object.hasOwn(MAKES, good);
 export type ScreenOn = { corners: readonly [V3, V3, V3, V3]; bright: number };
@@ -32,9 +35,21 @@ export type Model = { mesh: Mesh; screens: ScreenOn[] };
 export type Look = Pick<Item, "good" | "color" | "second" | "glow" | "on" | "mark"> & {
   /** What they own, on something that shows it. */
   arms?: readonly string[];
+  /** With the dog on it, to be sold or put down: once it is down, the dog is its own. */
+  dog?: boolean;
 };
 export const lookKey = (l: Look) =>
-  [l.good, l.color, l.second, l.glow, l.on ? 1 : 0, l.mark?.kind, l.mark?.words, l.arms].join("/");
+  [
+    l.good,
+    l.color,
+    l.second,
+    l.glow,
+    l.on ? 1 : 0,
+    l.mark?.kind,
+    l.mark?.words,
+    l.arms,
+    l.dog,
+  ].join("/");
 export type Colorful = { color: Hex; second: Hex; glow: Hex };
 export function colorsFor(good: Good, l: Pick<Item, "color" | "second" | "glow">): Colorful {
   return {
@@ -58,6 +73,7 @@ export function modelOf(look: Look, picture: Kit["picture"]): Model {
     screen: (corners, bright = 1) => screens.push({ corners, bright }),
   };
   MAKES[good.id]!(b, kit);
-  return { mesh: b.done(), screens };
+  const mesh = b.done();
+  return { mesh: look.dog && good.pet?.dog ? dogOn(mesh, look.color, kit.glow) : mesh, screens };
 }
 export const UNMADE = GOODS.filter((g) => !modelled(g.id)).map((g) => g.id);

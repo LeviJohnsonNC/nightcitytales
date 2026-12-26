@@ -11,12 +11,20 @@ export const LINES: {
   poorSleep: Lines;
   buy: Record<Category, Lines>;
   use: Record<Use, Lines>;
+  pets: Record<"stray" | "taken" | "found" | "sulk" | "forgiven", Lines>;
   rank: readonly string[];
 } = {
   arrive: {
     container: ["Home. Technically.", "All those stairs for this.", "It locks. That's something."],
     block: ["Home.", "Actual walls. Look at that.", "The neighbors are quiet. For now."],
     tower: ["Home.", "Listen to that. Nothing.", "Some view."],
+  },
+  pets: {
+    stray: ["Who let you in?", "Oh. Hello.", "You're not on the lease."],
+    taken: ["Fine. You can stay.", "One night. I mean it."],
+    found: ["You shouldn't have. Really.", "Where did you get that?"],
+    sulk: ["Come on. I said sorry.", "I had work.", "That's fair."],
+    forgiven: ["There you are.", "Friends again?"],
   },
   empty: ["I could put a couch there.", "Echoes in here.", "Who lives like this? Me."],
   clean: ["There was a floor under there.", "Smells better already."],
@@ -30,6 +38,7 @@ export const LINES: {
     light: ["Better. I can see what I'm living in."],
     fun: ["That'll do for a slow night."],
     decor: ["It's starting to look like somebody lives here."],
+    pet: ["It'd better like this."],
   },
   use: {
     sleep: ["Five minutes.", "Nobody call me."],
@@ -58,6 +67,9 @@ export const LINES: {
     call: ["Talk to me.", "Who gave you this number?"],
     fix: ["There's your problem.", "Come on. Turn over."],
     jack: ["Going under.", "Nobody touch the plug."],
+    fill: ["Dinner's up.", "Real meat. Nearly."],
+    tease: ["Get it. Get it.", "So close."],
+    fuss: ["Who's this? Who's this?", "Yeah. There.", "Don't tell anybody."],
     clean: ["One round left in it. Good thing I looked.", "Oil. Best smell there is."],
   },
   rank: [
@@ -168,6 +180,9 @@ export const USE: Record<Use, string> = {
   fix: "Work on it",
   jack: "Jack in",
   clean: "Clean one",
+  fill: "Fill them",
+  tease: "Set it going",
+  fuss: "Make a fuss of it",
 };
 
 const or = (names: readonly string[]) =>

@@ -7,15 +7,20 @@
 - Awaiting player review and merge. Verify a live ripperdoc install across reload, home and combat, plus a physical phone. No hosted saves changed.
 - Resume with “Read docs/AI_HANDOFF.md and continue installed cyberware from the latest verified revision.”
 
+# A cat and a robot dog · 26 December 2026
+
+- claude/quirky-thompson-6irlym from main cffc5ba4. Step 3 part 2 of the home; the owner: "Yes start on the pet please".
+- Built: [who else lives there](home.md#who-else-lives-there). No migration, prompt change or paid call.
+- Checked at 519cbabb: 7,923 tests, types, lint (16 warnings), build, browser tests and accessibility of the pet cards; the
+  stray, naming, a fuss, a reload, nine days away and a night played through `/play` on a local copy of the database
+  with a scripted Game Master. Drawing speed was only measured in software; a physical phone is unverified.
+- Next: the owner plays it. Then part 3, visitors, on their word. Never tell them what the pet brings home.
+- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/home.md. Fix what the owner found, or start step 3 part 3."
+
 # Reasons to go home · 26 December 2026
 
-- claude/quirky-thompson-6irlym from main fe639cb. Step 3 part 1 of the home; the owner approved the plan: "Yes please".
-- Built: [Humanity back at home, and one preparation before a job](home.md#reasons-to-go-home). No migration, prompt
-  change or paid call.
-- Checked: the suite, types, lint, build and browser tests; cooking, sleeping, taking a job and a whole fight on it
-  played through `/play` on a local copy of the database with a scripted Game Master.
-- Next: the owner plays it. Then part 2, a pet, on their word.
-- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/home.md. Fix what the owner found, or start step 3 part 2."
+- Merged as #574, not yet played by the owner: [Humanity back at home, and one preparation before a
+  job](home.md#reasons-to-go-home).
 
 # Trophies, Role pieces and a gun rack · 26 December 2026
 

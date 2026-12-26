@@ -23,8 +23,8 @@ Four steps, each on the owner's word:
       Merged ([below](#what-nobody-can-buy)).
 3. A home that lives, in three parts, each its own pull request:
    1. Reasons to go home: some Humanity back, up to a limit the home sets, and one preparation before a
-      job, never two. Built ([below](#reasons-to-go-home)).
-   2. A pet: a stray cat first, a robot dog from a shop later. It can never be hurt, not even in a break-in.
+      job, never two. Merged ([below](#reasons-to-go-home)).
+   2. A pet: a stray cat first, and a robot dog from a shop. Built ([below](#who-else-lives-there)).
    3. Visitors who sit down, use things and have opinions about the room.
 4. Break-ins, fought in the player's own room. Things may be destroyed, but only after the player
    has made an enemy and had a warning, and trophies always survive.
@@ -33,7 +33,7 @@ Each waits until the owner has played the one before.
 
 ## What is there
 
-- A cargo container with a mattress, a crate, a bulb, a sink and somebody else's trash. 71 things to
+- A cargo container with a mattress, a crate, a bulb, a sink and somebody else's trash. 79 things to
   buy, 21 finishes for walls and floors, by the wall, the strip or the square. "+ a job's pay" is
   900eb, and there is always more.
 - **Living in it:** click the floor to walk, a thing to use it, trash to pick it up. Left alone they
@@ -120,7 +120,7 @@ Seven, each a row in `homes` (`home-goods.json`) with a size, walls, windows, wh
 
 ## Furniture from the city
 
-42 pieces that nobody will deliver, seven in each of six shops:
+43 pieces that nobody will deliver, in six shops:
 
 | Shop                        | Where                           | Sells                   | In the back    |
 | --------------------------- | ------------------------------- | ----------------------- | -------------- |
@@ -203,3 +203,29 @@ The numbers are `home-ready.json` (`houseRule: true`); the rules are `engine/hom
 - What the real Game Master makes of the room. It was played with a scripted one.
 - The biggest homes on a real phone. They were drawn at phone size with software graphics.
 - The first-home and 80% numbers are guesses, in `chargen-house-rules.json` and `moving-house.json`.
+
+## Who else lives there
+
+A stray cat comes to the door by itself. A robot dog is a thing to buy (Steve's Shed). The numbers are
+`home-pets.json` (`houseRule: true`); the rules are `engine/homeRoom/pets.ts`.
+
+- **Nothing can hurt one, starve one or lose one.** Nobody has to feed it, a break-in may never touch it, and how it
+  feels only ever goes up. The worst that happens is a sulk: away more than three days and it turns its back, until it has
+  been made a fuss of a few times. It loses nothing by it.
+- **The stray** comes from the second day, once somebody is at home to see it. It is the same one of six for that campaign.
+  Naming it lets it stay; sent away, it tries again a few days later.
+- **How fond it is** is a count, five stages and a row of paws, never a number on screen. Coming home, a fuss, food and a
+  game each count once a day, and each thing bought for it counts once. Each cat likes one sort of place best (high, snug,
+  soft or warm), and its card says which once it has settled in. It takes about two weeks to go all the way.
+- **As it grows** it follows them about, sleeps on the bed, sits on their lap and comes to the door. Once it is fond enough,
+  a night with it there gives one more Humanity back (`nightWith`), still never past what the home can do, and it sometimes brings
+  something home. What it brings is a surprise, like the trophies.
+- **The dog** is its dock: unpack the dock and there it is, in the dock's paint. In a box, it waits. It can't be sold.
+- **What it does** is `stage/pets/animal.ts`: one list of steps (go, hop, face, be) that it makes up as it goes, on the same
+  floor the person walks. `perchesOn` in the engine is every place one can lie. `company.ts` is who ought to be there and what
+  is done with them. With reduced motion there are no leaps and no mad dashes.
+- **How it is drawn:** `rig.ts` is the bones, `poses.ts` how it holds itself and walks, `cat.ts` and `dog.ts` the two bodies,
+  `body.ts` the skin over them. Its mesh is written over each frame (`live.moving` in the painter), about 2 ms.
+- **What is kept** is one flag (`home_pets`), written a moment after it changes by `PetKeeper` (`campaign/homePet.ts`). No migration.
+  The Game Master is told its name and what it looks like in a few words, only while they are at home.
+- **A new thing for it** is a row in `home-goods.json` with `pet` (its own, what sort of place it is, where on it one lies).

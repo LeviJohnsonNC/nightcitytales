@@ -891,7 +891,8 @@
     ["kitchen", "Kitchen and wash"],
     ["light", "Lights"],
     ["fun", "Fun"],
-    ["decor", "Decor"]
+    ["decor", "Decor"],
+    ["pet", "Pets"]
   ],
   "wants": {
     "sleep": "a proper bed",
@@ -2958,6 +2959,146 @@
         "at": [0, 0, 0.9],
         "power": 0.85,
         "reach": 4
+      }
+    },
+    {
+      "id": "bowls",
+      "name": "Bowls",
+      "cat": "pet",
+      "price": 10,
+      "size": [0.5, 0.25, 0.1],
+      "on": "floor",
+      "line": "One for water, one for whatever that is.",
+      "colors": ["#c9d2da", "#c8452f", "#2f6f73", "#e0a32e"],
+      "uses": ["fill"],
+      "pet": {
+        "own": true
+      }
+    },
+    {
+      "id": "carton",
+      "name": "Cardboard box",
+      "cat": "pet",
+      "price": 10,
+      "size": [0.5, 0.5, 0.32],
+      "on": "floor",
+      "line": "Ten eddies for the box. The thing that came in it was free.",
+      "colors": ["#a67c4e", "#8d8673"],
+      "pet": {
+        "own": true,
+        "sort": "snug",
+        "naps": [[0, 0, 0.03]]
+      }
+    },
+    {
+      "id": "basket",
+      "name": "Pet bed",
+      "cat": "pet",
+      "price": 50,
+      "size": [0.75, 0.5, 0.22],
+      "on": "floor",
+      "line": "It says it's for a small dog. Nobody has to know.",
+      "colors": ["#7c2b36", "#3a4668", "#2f6f73", "#5a5f66", "#7d4f86"],
+      "second": ["#c9b9a0", "#8d8673", "#d8d2c4"],
+      "pet": {
+        "own": true,
+        "sort": "soft",
+        "naps": [[0, -0.02, 0.09]]
+      }
+    },
+    {
+      "id": "post",
+      "name": "Scratching post",
+      "cat": "pet",
+      "price": 50,
+      "size": [0.5, 0.5, 0.85],
+      "on": "floor",
+      "line": "Buy this or lose the couch.",
+      "colors": ["#c9b393", "#5a5f66", "#7c2b36"],
+      "pet": {
+        "own": true,
+        "sort": "high",
+        "naps": [[0, 0, 0.85]],
+        "scratch": true
+      }
+    },
+    {
+      "id": "heatmat",
+      "name": "Heat mat",
+      "cat": "pet",
+      "price": 100,
+      "size": [0.75, 0.5, 0.03],
+      "on": "rug",
+      "line": "Runs warm. Keeps a cat, or a pizza.",
+      "colors": ["#23272f", "#5a5f66"],
+      "glow": ["#ff7a2e", "#ff3d7f", "#35e0ff"],
+      "light": {
+        "at": [0, 0, 0.12],
+        "power": 0.2,
+        "reach": 1.4
+      },
+      "pet": {
+        "own": true,
+        "sort": "warm",
+        "naps": [[0, 0, 0.03]]
+      }
+    },
+    {
+      "id": "chaser",
+      "name": "Dot chaser",
+      "cat": "pet",
+      "price": 100,
+      "size": [0.25, 0.25, 0.3],
+      "on": "floor",
+      "line": "Puts a red dot on the floor. Undefeated since the last century.",
+      "colors": ["#23272f", "#c9d2da"],
+      "glow": ["#ff2e3a"],
+      "uses": ["tease"],
+      "pet": {
+        "own": true
+      }
+    },
+    {
+      "id": "tower",
+      "name": "Cat tower",
+      "cat": "pet",
+      "price": 500,
+      "size": [0.75, 0.5, 1.75],
+      "on": "floor",
+      "line": "Three floors and a view. Better than your first place.",
+      "colors": ["#c9b393", "#5a5f66", "#7c2b36", "#2f6f73"],
+      "second": ["#6b4528", "#a67c4e", "#2a2d33"],
+      "glow": ["#ff3d7f", "#35e0ff", "#ffb02e", "#5dff9b"],
+      "pet": {
+        "own": true,
+        "sort": "high",
+        "naps": [
+          [0, 0.02, 1.72],
+          [-0.18, 0.02, 1.12],
+          [0.18, 0.02, 0.6]
+        ],
+        "scratch": true
+      }
+    },
+    {
+      "id": "dock",
+      "shop": "h3",
+      "name": "Robot dog",
+      "cat": "pet",
+      "price": 1000,
+      "size": [0.75, 0.75, 0.2],
+      "on": "floor",
+      "line": "Built from a sedan, two door hinges and a brain Steve won't talk about. It wags.",
+      "colors": ["#b3262e", "#2f8f86", "#e0a32e", "#23272f"],
+      "glow": ["#35e0ff", "#5dff9b", "#ffb02e", "#ff3d7f"],
+      "light": {
+        "at": [0, 0.2, 0.2],
+        "power": 0.2,
+        "reach": 1.6
+      },
+      "pet": {
+        "dog": true,
+        "naps": [[0, -0.02, 0.07]]
       }
     }
   ]

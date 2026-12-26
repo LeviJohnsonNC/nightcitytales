@@ -1,6 +1,6 @@
 {
   "houseRule": true,
-  "note": "What nobody can buy. A trophy turns up in a box by the door when the campaign's own record says something happened (`engine/homeRoom/trophies.ts`); it is never bought, sold or thrown out, and `price` is only what it counts for when the room is judged. A Role's own piece comes with them and gets better with its Rank: `ranks` is the Rank each of the four in `grows` starts at. `after` is how much of a thing it takes.",
+  "note": "What nobody can buy. A trophy turns up in a box by the door when the campaign's own record says something happened (`engine/homeRoom/trophies.ts`); it is never bought, sold or thrown out, and `price` is only what it counts for when the room is judged. A Role's own piece comes with them and gets better with its Rank: `ranks` is the Rank each of the four in `grows` starts at. `after` is how much of a thing it takes. A `find` is something a pet brought home (`home-pets.json`).",
   "ranks": [1, 5, 7, 9],
   "after": {
     "casings": [12, 30, 75],
@@ -530,6 +530,72 @@
         "A supercharger it has no use for in here."
       ],
       "glow": ["#ff7a4a", "#35e0ff", "#5dff9b", "#ffb02e"]
+    },
+    {
+      "id": "p_key",
+      "given": "find",
+      "name": "Somebody's car key",
+      "cat": "pet",
+      "price": 10,
+      "size": [0.22, 0.22, 0.2],
+      "on": "top",
+      "line": "No car. Just the key. It looked very pleased.",
+      "colors": ["#c9d2da"]
+    },
+    {
+      "id": "p_finger",
+      "given": "find",
+      "name": "Chrome finger",
+      "cat": "pet",
+      "price": 10,
+      "size": [0.22, 0.22, 0.2],
+      "on": "top",
+      "line": "It was on the pillow. It is not anybody you know.",
+      "colors": ["#c9d2da"]
+    },
+    {
+      "id": "p_chip",
+      "given": "find",
+      "name": "Casino chip",
+      "cat": "pet",
+      "price": 10,
+      "size": [0.22, 0.22, 0.2],
+      "on": "top",
+      "line": "A thousand, from a place that burned down.",
+      "colors": ["#c9d2da"]
+    },
+    {
+      "id": "p_drone",
+      "given": "find",
+      "name": "Dead drone",
+      "cat": "pet",
+      "price": 10,
+      "size": [0.22, 0.22, 0.2],
+      "on": "top",
+      "line": "One clean kill. It wants you to know that.",
+      "colors": ["#c9d2da"]
+    },
+    {
+      "id": "p_tooth",
+      "given": "find",
+      "name": "Gold tooth",
+      "cat": "pet",
+      "price": 10,
+      "size": [0.22, 0.22, 0.2],
+      "on": "top",
+      "line": "Real gold. Real tooth.",
+      "colors": ["#c9d2da"]
+    },
+    {
+      "id": "p_charm",
+      "given": "find",
+      "name": "Lucky charm",
+      "cat": "pet",
+      "price": 10,
+      "size": [0.22, 0.22, 0.2],
+      "on": "top",
+      "line": "Somebody's luck. Yours now.",
+      "colors": ["#c9d2da"]
     }
   ]
 }

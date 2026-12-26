@@ -149,6 +149,34 @@ export class HomeSound {
     source.start(at, Math.random());
     source.stop(at + long);
   }
+  /** A cat's: open in the middle and shut at both ends. */
+  private voice(hard: number) {
+    const c = this.context!;
+    const at = c.currentTime;
+    const long = 0.42 + Math.random() * 0.22;
+    const hz = 480 + Math.random() * 130;
+    const o = c.createOscillator();
+    o.type = "sawtooth";
+    o.frequency.setValueAtTime(hz * 0.86, at);
+    o.frequency.linearRampToValueAtTime(hz * 1.3, at + long * 0.35);
+    o.frequency.linearRampToValueAtTime(hz * 0.92, at + long);
+    const mouth = c.createBiquadFilter();
+    mouth.type = "bandpass";
+    mouth.Q.value = 3.2;
+    mouth.frequency.setValueAtTime(700, at);
+    mouth.frequency.linearRampToValueAtTime(1900, at + long * 0.4);
+    mouth.frequency.linearRampToValueAtTime(820, at + long);
+    const level = c.createGain();
+    level.gain.setValueAtTime(0, at);
+    level.gain.linearRampToValueAtTime(0.2 * hard, at + long * 0.25);
+    level.gain.linearRampToValueAtTime(0.13 * hard, at + long * 0.6);
+    level.gain.linearRampToValueAtTime(0, at + long);
+    o.connect(mouth).connect(level);
+    level.connect(this.out);
+    level.connect(this.echo);
+    o.start(at);
+    o.stop(at + long);
+  }
   /** A string, plucked: a burst of noise going round and round, and losing its edge. */
   private pluck(hz: number, after: number, gain: number) {
     const c = this.context!;
@@ -256,6 +284,37 @@ export class HomeSound {
       }
       case "splash":
         return this.air(1400, 0.4, 0.13, { to: 900, q: 0.7 });
+      case "meow":
+        return this.voice(hard);
+      case "chirp":
+        this.tone(620, 0.09, 0.05 * hard, { to: 940, type: "sawtooth" });
+        return this.tone(860, 0.12, 0.05 * hard, { after: 0.08, to: 1180, type: "triangle" });
+      case "purr":
+        // In and out, a couple of dozen beats a second.
+        for (let i = 0; i < 26; i++) {
+          const out = i >= 13;
+          this.air(out ? 150 : 210, 0.045, (out ? 0.34 : 0.26) * hard, { after: i * 0.05, q: 2 });
+        }
+        return;
+      case "bark":
+        for (const after of hard > 0.7 ? [0, 0.19] : [0]) {
+          this.tone(420, 0.09, 0.16 * hard, { after, to: 190, type: "square" });
+          this.air(1100, 0.07, 0.28 * hard, { after, to: 500, q: 1.2 });
+        }
+        return;
+      case "whir":
+        this.tone(210, 0.32, 0.05 * hard, { to: 520, type: "sawtooth" });
+        return this.tone(520, 0.24, 0.04 * hard, { after: 0.3, to: 300, type: "sawtooth" });
+      case "crunch":
+        this.air(2600, 0.04, 0.24 * hard, { q: 1.4 });
+        return this.air(1700, 0.05, 0.2 * hard, { after: 0.09, q: 1.6 });
+      case "scratch":
+        for (let i = 0; i < 3; i++)
+          this.air(3400 - i * 300, 0.1, 0.13 * hard, { after: i * 0.15, to: 2100, q: 1 });
+        return;
+      case "paws":
+        this.tone(150, 0.08, 0.16 * hard, { to: 80 });
+        return this.air(700, 0.05, 0.1 * hard, { q: 0.8 });
     }
   };
   /** The game's own music stops while the room has some. */

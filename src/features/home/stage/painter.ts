@@ -91,6 +91,16 @@ export type Live = {
   /** One of the things in the room, somewhere other than where it was put. */
   model: (look: Look, matrix: Float32Array, how?: How) => void;
   mesh: (key: string, make: () => Mesh, matrix: Float32Array, how?: How) => void;
+  /** Something that has moved since it was last drawn, and stays where it is till it is asked
+   * for again: a pet, whose corners are written over each frame. */
+  moving: (
+    key: string,
+    made: { mesh: Mesh; rest: ArrayBuffer },
+  ) => {
+    draw: (matrix: Float32Array, how?: How) => void;
+    /** All of it in one color, for a shadow. */
+    shade: (matrix: Float32Array, dark: number) => void;
+  };
   flat: (
     corners: readonly [V3, V3, V3, V3],
     kind: Flat,
@@ -111,7 +121,12 @@ export type Live = {
   ) => void;
   lampsNear: (at: V3) => { lamps: Lamp[]; low: V3; high: V3 };
 };
-export type How = { tint?: readonly [number, number, number, number]; clear?: number; at?: V3 };
+export type How = {
+  tint?: readonly [number, number, number, number];
+  clear?: number;
+  at?: V3;
+  edge?: number;
+};
 export type Flat = "ink" | "screen" | "shade";
 
 const halton = (i: number, base: number) => {
@@ -971,7 +986,7 @@ export class Painter {
     const show = (
       drawn: Drawn,
       model: Float32Array,
-      { tint = [0, 0, 0, 0], clear = 1, at }: How = {},
+      { tint = [0, 0, 0, 0], clear = 1, at, edge = 0 }: How = {},
     ) => {
       G.bind(gl, 0, this.sheet);
       G.bind(gl, 1, this.paint.get("floor")!);
@@ -984,6 +999,7 @@ export class Painter {
         uTime: time,
         uTint: tint,
         uClear: clear,
+        uEdge: edge,
         ...lampSet(at ?? [model[12]!, model[13]!, model[14]! + 0.5]),
       });
       if (clear < 1) {
@@ -1057,6 +1073,18 @@ export class Painter {
       model,
       thing: (look, at, how) => model(look, placed(at.x, at.y, at.z, at.turn, at.size), how),
       mesh: (key, make, model, how) => show(this.keep(key, make), model, how),
+      moving: (key, { mesh, rest }) => {
+        let drawn = this.drawn.get(key);
+        if (drawn) G.rewrite(gl, drawn, mesh);
+        else this.drawn.set(key, (drawn = G.upload(gl, mesh, rest)));
+        return {
+          draw: (put, how) => show(drawn, put, how),
+          shade: (put, dark) => {
+            this.flats.use({ uView: matrix, uModel: put, uKind: 0, uInk: [0, 0, 0, dark] });
+            G.draw(gl, drawn);
+          },
+        };
+      },
       flat: (corners, kind, ink) => flat(corners, { ink: 0, screen: 2, shade: 3 }[kind], ink),
       finish: (corners, what, text, uv) => {
         const key = `${what}/${text}`;
@@ -1129,7 +1157,7 @@ export class Painter {
   /** One of everything in the shop, on its own, for its card. */
   portrait(look: Look, size: number): HTMLCanvasElement {
     const { gl } = this;
-    const { mesh, key } = this.model(look);
+    const { mesh, key } = this.model({ ...look, dog: true });
     if (this.pictured !== this.pictures.version) {
       G.painted(gl, this.pictures.canvas, this.sheet);
       this.pictured = this.pictures.version;
@@ -1192,6 +1220,7 @@ export class Painter {
       uPaint: 1,
       uTint: [0, 0, 0, 0],
       uClear: 1,
+      uEdge: 0,
       uAt: a,
       uLights: c,
       uLow: [0.12, 0.12, 0.15],
