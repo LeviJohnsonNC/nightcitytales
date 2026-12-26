@@ -179,7 +179,7 @@ function FashionShop({ state }: { state: ChargenState }) {
 }
 
 function HousingCard({ state }: { state: ChargenState }) {
-  const plan = startingLifestylePlan(state.roleId);
+  const plan = startingLifestylePlan(state.roleId, state.lifestyle.housingId);
   const [infoOpen, setInfoOpen] = useState(false);
   return (
     <div className="border border-hairline bg-surface p-4">

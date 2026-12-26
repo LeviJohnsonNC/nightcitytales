@@ -12,7 +12,9 @@ function most(list: readonly string[]) {
   return readFinish(top![0]).finish;
 }
 /** Each thing once, dearest first: "2 floor lamps" is one of them. */
-export function thingsIn(home: Pick<HomeRoom, "items">): { name: string; many: number }[] {
+export function thingsIn(home: {
+  items: readonly { good: string }[];
+}): { name: string; many: number }[] {
   const many = new Map<string, number>();
   for (const it of home.items) many.set(it.good, (many.get(it.good) ?? 0) + 1);
   return [...many]
@@ -30,19 +32,25 @@ export function roomInWords(home: HomeRoom, upTo: number): string {
   const floor = FLOOR_SURFACES[most(home.floors)]!.name.toLowerCase();
   const more = things.length - upTo;
   return [
-    `one room, about ${plan.width} by ${plan.depth} metres`,
+    `${plan.rooms}, about ${plan.width} by ${plan.depth} metres in all`,
     `walls ${walls}, floor ${floor}`,
     things.length
       ? things.slice(0, upTo).map(counted).join(", ") + (more > 0 ? ", and small things" : "")
       : "nothing in it",
+    ...(home.boxes.length ? ["some of their things still in boxes"] : []),
     ...(home.mess.length ? ["somebody else's trash on the floor"] : []),
     `feels like: ${standingOf(home).name.toLowerCase()}`,
   ].join("; ");
 }
 /** What there is now that there was not, or was fewer of. */
-export function newIn(was: Pick<HomeRoom, "items">, now: Pick<HomeRoom, "items">): string[] {
-  const before = new Map(thingsIn(was).map((t) => [t.name, t.many]));
-  return thingsIn(now)
+export function newIn(
+  was: Pick<HomeRoom, "items" | "boxes">,
+  now: Pick<HomeRoom, "items" | "boxes">,
+): string[] {
+  // Unpacking is not buying.
+  const all = (home: typeof was) => thingsIn({ items: [...home.items, ...home.boxes] });
+  const before = new Map(all(was).map((t) => [t.name, t.many]));
+  return all(now)
     .map((t) => ({ ...t, many: t.many - (before.get(t.name) ?? 0) }))
     .filter((t) => t.many > 0)
     .map(counted);

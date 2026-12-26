@@ -14,6 +14,7 @@ import {
   itemBox,
   move,
   moveIn,
+  pack,
   paint,
   paintPrice,
   planOf,
@@ -26,9 +27,11 @@ import {
   TEST_JOB_PAY,
   turned,
   turnHere,
+  unpack,
   wallLength,
   withTops,
   worthOf,
+  type CityView,
   type Doing,
   type Fit,
   type HomeRoom,
@@ -42,7 +45,7 @@ import {
   type Wish,
 } from "@/engine/homeRoom";
 import { loadMaterials } from "./surfaces";
-import { Painter, type Hour, type Live } from "./painter";
+import { BOXES, Painter, type Hour, type Live } from "./painter";
 import { Person, type Dweller } from "./person";
 import { onWall } from "./shell";
 import { LINES } from "../homeWords";
@@ -62,7 +65,8 @@ export type Mode = "live" | "decorate";
 export type Tinted = { color: number; second: number; glow: number };
 export type Tool =
   | { kind: "hand" }
-  | ({ kind: "place"; good: string; turn: Turn } & Tinted)
+  /** Something new, or something of theirs out of `box`. */
+  | ({ kind: "place"; good: string; turn: Turn; box?: number } & Tinted)
   /** Something already here, up in the air till it is put down. */
   | { kind: "move"; id: number; turn: Turn; dragged: boolean }
   | { kind: "paint"; what: "wall" | "floor"; finish: string; whole: boolean };
@@ -119,6 +123,9 @@ export const switches = (it: Item) => {
   const good = goodOf(it.good)!;
   return !!good.light || !!good.glow || it.good === "tv" || it.good === "wallscreen";
 };
+/** What putting it down will cost. */
+const costOf = (tool: Tool) =>
+  tool.kind === "place" && tool.box === undefined ? goodOf(tool.good)!.price : 0;
 type Hand = { x: number; y: number; over: boolean };
 type Drag = {
   id: number;
@@ -180,6 +187,8 @@ export class HomeStage {
   /** Their head has gone down. Hands back the light they wake to, or null if nobody slept. */
   night: () => Promise<Hour | null> = async () => (this.seen.hour === "night" ? "day" : "night");
   kept: (home: HomeRoom) => void = () => {};
+  /** Somebody wants to see what is in the boxes. */
+  boxes: () => void = () => {};
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -187,6 +196,7 @@ export class HomeStage {
     private who: Dweller,
     hour: Hour,
     private readonly still: boolean,
+    private readonly outside: CityView = "neon",
   ) {
     this.seen = {
       ready: false,
@@ -213,7 +223,7 @@ export class HomeStage {
     try {
       const materials = await loadMaterials();
       if (this.closed) return;
-      this.painter = new Painter(this.canvas, this.home, materials);
+      this.painter = new Painter(this.canvas, this.home, materials, this.outside);
       this.painter.setHour(this.seen.hour);
       this.person = new Person(this.painter.gl);
       this.person.footstep = () => this.noise("step");
@@ -238,7 +248,7 @@ export class HomeStage {
               "The picture was taken away by the browser. Reload to get it back; the room is kept.",
           });
       });
-      this.say(LINES.arrive);
+      this.say(LINES.arrive[plan.shell]);
       this.last = performance.now();
       this.frames = requestAnimationFrame(this.tick);
     } catch (e) {
@@ -362,7 +372,7 @@ export class HomeStage {
   startOver() {
     this.pick(null);
     this.person?.stop();
-    this.become(moveIn(this.home.plan));
+    this.become(moveIn(this.home.plan, { look: this.home.look }));
     this.tell("Bare again. Undo puts it all back.");
   }
 
@@ -381,20 +391,44 @@ export class HomeStage {
     if (locked) this.mode("live");
   }
   /** Something out of the shop. Again puts it back. */
-  hold(good: string, colors: Partial<Tinted> = {}) {
+  hold(good: string, colors: Partial<Tinted> = {}, box?: number) {
     const { tool } = this.seen;
     const g = goodOf(good)!;
     const turn = tool.kind === "place" ? tool.turn : this.toward();
     this.set({
-      tool: { kind: "place", good, turn, color: 0, second: 0, glow: 0, ...colors },
+      tool: {
+        kind: "place",
+        good,
+        turn,
+        color: 0,
+        second: 0,
+        glow: 0,
+        ...colors,
+        ...(box === undefined ? {} : { box }),
+      },
       picked: null,
       hint: null,
     });
     this.wish = null;
     this.looked = true;
     this.noise("pick");
-    if (g.price > this.home.eurobucks)
+    if (box === undefined && g.price > this.home.eurobucks)
       this.tell(`That's ${g.price}eb. You have ${this.home.eurobucks}eb.`, true);
+  }
+  /** Something of theirs out of its box. Again puts it back. */
+  unbox(id: number) {
+    const box = this.home.boxes.find((b) => b.id === id);
+    if (!box) return;
+    const { good, color, second, glow } = box;
+    this.hold(good, { color, second, glow }, id);
+  }
+  /** Off the floor and into a box, for later. */
+  packIt(id: number) {
+    const it = this.home.items.find((i) => i.id === id);
+    if (!it || !this.settle(pack(this.home, id), "lift")) return;
+    this.pick(null);
+    this.drop();
+    this.tell(`${goodOf(it.good)!.name}: in a box by the door.`);
   }
   tint(colors: Partial<Tinted>) {
     const { tool, picked } = this.seen;
@@ -487,7 +521,8 @@ export class HomeStage {
       this.puffs({ x: it.x, y: it.y, z: it.z }, good.size);
       this.pick(null);
       this.drop();
-      this.tell(`Sold for ${worthOf(good)}eb.`);
+      const eb = worthOf(it);
+      this.tell(eb ? `Sold for ${eb}eb.` : "Gone. Nobody would pay for it.");
     }
   }
   flipIt(id: number) {
@@ -725,7 +760,7 @@ export class HomeStage {
     if (good.on === "wall") wish = squareUp(home, wish);
     const fit = fitOf(home, wish, it?.id);
     this.wish = { wish, fit };
-    const poor = tool.kind === "place" && good.price > home.eurobucks;
+    const poor = costOf(tool) > home.eurobucks;
     this.hinted(
       !fit.ok
         ? { words: fit.reason, bad: true }
@@ -792,6 +827,12 @@ export class HomeStage {
     const w = this.wish;
     if (!w) return;
     const good = goodOf(w.wish.good)!;
+    if (tool.kind === "place" && tool.box !== undefined) {
+      if (!this.settle(unpack(this.home, tool.box, w.wish), "place")) return;
+      this.landed(tool.box, w.wish);
+      this.drop();
+      return;
+    }
     if (tool.kind === "place") {
       const first = !this.home.items.some((i) => i.good === good.id);
       const out = buy(this.home, w.wish, tool);
@@ -981,6 +1022,7 @@ export class HomeStage {
   /** A click with nothing in the hand. */
   private tap(id: number, p: { x: number; y: number }) {
     const { mode, picked } = this.seen;
+    if (id === BOXES) return void (this.seen.locked || this.boxes());
     const mess = this.home.mess.find((m) => m.id === id);
     if (mess) {
       const out = sweep(this.home, id);
@@ -1057,7 +1099,8 @@ export class HomeStage {
     this.frames = requestAnimationFrame(this.tick);
     const { painter, person } = this;
     if (!painter || !person) return;
-    const ms = Math.min(80, now - this.last);
+    // A frame can be stamped from before the room was ready, and time never runs backwards here.
+    const ms = Math.max(0, Math.min(80, now - this.last));
     this.last = now;
     const dt = ms / 1000;
     if (this.spin) {
@@ -1108,7 +1151,7 @@ export class HomeStage {
   };
   private bare: HomeRoom | null = null;
   private first() {
-    return (this.bare ??= moveIn(this.home.plan));
+    return (this.bare ??= moveIn(this.home.plan, { look: this.home.look }));
   }
   private words(ms: number) {
     if (this.seen.said && (this.saidFor -= ms) <= 0) this.set({ said: null });
@@ -1388,7 +1431,7 @@ export class HomeStage {
     if (!this.wish || (tool.kind !== "place" && tool.kind !== "move")) return;
     const { wish, fit } = this.wish;
     const good = goodOf(wish.good)!;
-    const poor = tool.kind === "place" && good.price > home.eurobucks;
+    const poor = costOf(tool) > home.eurobucks;
     const good2go = fit.ok && !poor;
     const bob = this.still ? 0 : 0.015 * Math.sin(now / 240);
     const z =

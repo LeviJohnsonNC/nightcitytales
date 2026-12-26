@@ -265,7 +265,7 @@ export function useLife(campaignId: string) {
           was && {
             ...was,
             vitals: { ...was.vitals, eurobucks: kept.room.eurobucks },
-            homeRoom: was.homeRoom && { room: kept.room, rev: kept.rev },
+            homeRoom: was.homeRoom && { ...was.homeRoom, room: kept.room, rev: kept.rev },
           },
       ),
     note: async (kept: KeptHome, things: string[]) => {

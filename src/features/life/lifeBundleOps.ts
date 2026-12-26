@@ -64,7 +64,6 @@ import {
   type FullCharacter,
   type Json,
 } from "@/lib/backend";
-import { campaignHome } from "@/features/campaign/home";
 import { livedIn, settleHomeBill, type LivedIn } from "@/features/campaign/homeRoom";
 import { readInjury, type LastingInjury } from "@/features/campaign/injury";
 import { latestClosingFrame, type LatestFrame } from "@/features/campaign/previously";
@@ -353,11 +352,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     ...input,
     events,
     injury: readInjury(full.flags),
-    homeRoom: livedIn(
-      full.flags,
-      campaignHome(full.campaign, character).housingId,
-      full.vitals.eurobucks,
-    ),
+    homeRoom: livedIn(full, character),
     phase: campaignPhase(full.campaign),
     clock,
     situations: merged,

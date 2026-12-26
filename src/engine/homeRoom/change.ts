@@ -1,6 +1,6 @@
 /** Everything that can be done to a home, and what it costs. Each one hands back the home as
  * it is afterwards, or says why not and changes nothing. */
-import { finishKnown, finishPrice, goodOf, HOME_SELL_SHARE, type Good, type Side } from "./goods";
+import { finishKnown, finishPrice, goodOf, HOME_SELL_SHARE, type Side } from "./goods";
 import {
   fitOf,
   itemBox,
@@ -49,6 +49,32 @@ export function buy(home: HomeRoom, wish: Wish, colors: Colors = {}): Outcome {
 }
 const pick = (list: readonly unknown[] | undefined, i = 0) => (list && i in list ? i : 0);
 
+/** Out of its box and put down, for nothing. */
+export function unpack(home: HomeRoom, id: number, wish: Omit<Wish, "good">): Outcome {
+  const box = home.boxes.find((b) => b.id === id);
+  if (!box) return no("It isn't in there any more.");
+  const fit = fitOf(home, { ...wish, good: box.good });
+  if (!fit.ok) return fit;
+  const { x, y, z, under } = fit;
+  const item: Item = {
+    ...box,
+    x,
+    y,
+    z,
+    turn: wish.turn,
+    on: true,
+    ...(under === undefined ? {} : { under }),
+  };
+  return {
+    ok: true,
+    id,
+    home: {
+      ...home,
+      items: [...home.items, item],
+      boxes: home.boxes.filter((b) => b.id !== id),
+    },
+  };
+}
 /** Moved, with whatever was standing on it, and for nothing. */
 export function move(home: HomeRoom, id: number, wish: Omit<Wish, "good">): Outcome {
   const item = home.items.find((it) => it.id === id);
@@ -67,7 +93,10 @@ export function move(home: HomeRoom, id: number, wish: Omit<Wish, "good">): Outc
   });
   return { ok: true, id, home: { ...home, items } };
 }
-export const worthOf = (good: Good) => Math.floor(good.price * HOME_SELL_SHARE);
+/** What anybody would give for it: nothing for the landlord's, or for what only means something
+ * to whoever brought it. */
+export const worthOf = (it: Pick<Item, "good" | "of">) =>
+  it.of ? 0 : Math.floor(goodOf(it.good)!.price * HOME_SELL_SHARE);
 /** What stands on it is left on the floor where it was, or goes too where it cannot be. */
 export function sell(home: HomeRoom, id: number): Outcome {
   const item = home.items.find((it) => it.id === id);
@@ -79,7 +108,7 @@ export function sell(home: HomeRoom, id: number): Outcome {
     ok: true,
     home: {
       ...home,
-      eurobucks: home.eurobucks + worthOf(goodOf(item.good)!),
+      eurobucks: home.eurobucks + worthOf(item),
       items: home.items.filter((it) => it.id !== id),
     },
   };

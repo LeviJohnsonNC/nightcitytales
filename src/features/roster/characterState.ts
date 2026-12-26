@@ -28,6 +28,7 @@ import { roleAbilityForRole, type ChargenState } from "@/features/chargen/store"
 import { STEP_IDS } from "@/features/chargen/steps";
 import type { CharacterGear, FullCharacter } from "@/lib/backend";
 import { castPlanFrom, identityFrom } from "@/features/campaign/castSeeding";
+import { firstHousing } from "@/features/campaign/home";
 
 const ARMOR_LOCATIONS: ArmorLocation[] = ["head", "body", "shield"];
 
@@ -176,6 +177,7 @@ export function stateFromCharacter(full: FullCharacter): ChargenState {
   const roleId = full.character.role;
   const housing = full.finance?.housing ?? "";
   const identity = identityFrom(full);
+  const housingId = firstHousing(full);
 
   return {
     draftId: null,
@@ -226,6 +228,7 @@ export function stateFromCharacter(full: FullCharacter): ChargenState {
       location: STARTING_LOCATIONS.find((l) => housing.includes(l)) ?? null,
       districtKey: full.finance?.home_district_key ?? null,
       placeKey: full.finance?.home_place_key ?? null,
+      ...(housingId ? { housingId } : {}),
     },
     visited: [...STEP_IDS],
     rollLog: [],

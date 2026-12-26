@@ -99,3 +99,36 @@ export function litterOf(kind: number, seed: number): Mesh {
   }
   return b.done();
 }
+
+/** What has not been unpacked, on the step outside: as many boxes as there are things, up to a
+ * stack anybody would call a stack. */
+export function boxesOf(many: number): Mesh {
+  const b = new Builder();
+  const card = ["#b08a5a", "#a27c4c", "#bb9765"];
+  const spots = [
+    [-0.42, 0.12, 0, 0.5],
+    [0.2, 0.16, 0, 0.44],
+    [-0.36, 0.1, 0.38, 0.4],
+    [0.66, 0.1, 0, 0.36],
+    [0.24, 0.14, 0.34, 0.36],
+    [-0.36, 0.1, 0.68, 0.32],
+  ] as const;
+  spots.slice(0, Math.min(many, spots.length)).forEach(([x, y, z, w], i) => {
+    const h = [0.38, 0.34, 0.3, 0.3, 0.28, 0.24][i]!;
+    b.at(
+      x,
+      y,
+      z,
+      () => {
+        b.box(0, 0, 0, w, w * 0.82, h, matt(card[i % 3]!), 0.006);
+        // Tape, and which way up.
+        b.box(0, 0, h - 0.002, 0.055, w * 0.83, 0.004, enamel("#d9c79a"));
+        for (const s of [-1, 1])
+          b.box(0, s * w * 0.411, h * 0.62, 0.055, 0.003, h * 0.38, enamel("#d9c79a"));
+        b.box(w * 0.26, -w * 0.412, h * 0.2, 0.09, 0.003, 0.07, matt("#7a2f28"));
+      },
+      { spin: (some(i * 7 + 3) - 0.5) * 26 },
+    );
+  });
+  return b.done();
+}

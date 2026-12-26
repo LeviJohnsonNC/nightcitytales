@@ -151,6 +151,9 @@ function wallCell(c: Ctx, x: number, along: number, text: string) {
   c.rect(x, 0, w, h);
   c.clip();
   c.clearRect(x, 0, w, h);
+  // Whatever a painter leaves alone is wall, and not a hole to be polished.
+  c.fillStyle = color;
+  c.fillRect(x, 0, w, h);
   if (finish === "hull") paintHull(c, x, w, h, along, color);
   else
     paintRoomWall(

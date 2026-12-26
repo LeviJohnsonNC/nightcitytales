@@ -3,6 +3,7 @@
   "_source": "Ours. The book prints every rent and every Lifestyle (Core p.377-378, in creation-rules.json) and never says what moving costs, how long it takes, or which buildings rent which kind of home. A table does not need telling; an engine does.",
   "_rules": {
     "deposit": "Moving in costs the new place's rent for depositMonths months, up front, and the landlord keeps it. Somewhere that charges no rent asks for no deposit.",
+    "buying": "A home with a printed price can be bought outright at a building that rents that kind, and then nobody charges rent for it. Moving out of a home you own sells it for resaleShare of the printed price, taken off what the new one costs or paid to you.",
     "time": "A move takes moveMinutes on the clock: packing, hauling and the walk round with the super. Changing what you eat moves nothing and takes no time.",
     "bills": "Nobody moves out owing. Whatever has come due under the old roof is settled first, at the old rates.",
     "rates": "The new rent and Lifestyle are charged from the next month that comes due. The month already paid for is not refunded.",
@@ -11,6 +12,7 @@
     "notOffered": "Living on the street (a nightly Endurance check the engine does not run yet) and the Beaverville houses an Exec is handed at Rank 7 and 10 are not on the list."
   },
   "depositMonths": 1,
+  "resaleShare": 0.8,
   "moveMinutes": 480,
   "housing": [
     {

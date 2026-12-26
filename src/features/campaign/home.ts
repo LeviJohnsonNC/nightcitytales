@@ -14,9 +14,12 @@
 import {
   DEFAULT_START,
   districtOfPlace,
+  FIRST_HOME_KEY,
   getPlace,
   housingById,
   lifestyleById,
+  readFirstHome,
+  readHousingText,
   resolveDestination,
   startingHomeOf,
   type Home,
@@ -28,13 +31,18 @@ export function hasMoved(campaign: Campaign): boolean {
   return Boolean(campaign.housing_id || campaign.lifestyle_id || campaign.home_place_key);
 }
 
+/** The kind of home they picked in creation, when it was not the one the book gives. */
+export const firstHousing = (character: Pick<FullCharacter, "lifepath">) =>
+  readFirstHome((character.lifepath?.general as Record<string, unknown> | null)?.[FIRST_HOME_KEY]);
+
 export function campaignHome(campaign: Campaign, character: FullCharacter): Home {
   const start = startingHomeOf(
     character.character.role ?? null,
     character.finance?.home_place_key ?? null,
+    firstHousing(character),
   );
   return {
-    housingId: campaign.housing_id || start.housingId,
+    ...readHousingText(campaign.housing_id || start.housingId),
     lifestyleId: campaign.lifestyle_id || start.lifestyleId,
     placeKey: campaign.home_place_key || start.placeKey,
   };
@@ -81,5 +89,5 @@ export function homeLine(campaign: Campaign, character: FullCharacter): string {
   const housing = housingById(home.housingId)?.name ?? home.housingId;
   const lifestyle = lifestyleById(home.lifestyleId)?.name ?? home.lifestyleId;
   const at = place ? ` at ${place.name}${district ? ` (${district.name})` : ""}` : "";
-  return `${housing}${at}; eats ${lifestyle}`;
+  return `${housing}${at}${home.owned ? ", which they own" : ""}; eats ${lifestyle}`;
 }

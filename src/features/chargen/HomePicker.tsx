@@ -4,10 +4,14 @@
  * The printed rule (Core p.109) offers two words: Overcrowded Suburbs, or
  * Combat Zone. `startingHome.ts` turns those into the districts the atlas
  * actually has and the buildings in them actually made of freight, and this is
- * the screen for walking down that. Three stages, narrowing: category, then
- * district, then the building itself.
+ * the screen for walking down that, narrowing: category, then district, then
+ * the building itself.
  *
- * The Exec skips the first stage. Their Role Ability gives them a Corporate
+ * Before any of it comes what kind of home it is (`FIRST_HOMES`, a house rule):
+ * the book's container, or a cube or a studio, wherever in the city that kind
+ * is rented. Those two have no printed category to pick.
+ *
+ * The Exec skips all of that. Their Role Ability gives them a Corporate
  * Conapt rather than a rented container, so there is no printed category to
  * pick — they choose which corporation's building they are put up in, from the
  * ten the atlas says exist for exactly that.
@@ -19,8 +23,11 @@
  */
 import { useMemo } from "react";
 import {
+  buildingsFor,
+  districtOfPlace,
   districtsInCategory,
   execHomes,
+  FIRST_HOMES,
   homePreview,
   homesIn,
   localExpertAreas,
@@ -33,6 +40,7 @@ import {
   type PlaceProfile,
   type SkillEntry,
 } from "@/engine";
+import { HomeKind } from "@/features/home/HomeKind";
 import { placeArtwork, placeDossier } from "@/features/atlas/placeDossiers";
 import { cn } from "@/lib/utils";
 import { readGeneralLifepath, displayValue } from "./lifepathState";
@@ -241,7 +249,7 @@ function LocalExpertFact({
           </span>
           <span className="text-text-dim">
             {" "}
-            · the one neighbourhood this Skill is worth anything in.
+            · the one neighborhood this Skill is worth anything in.
           </span>
         </>
       ) : (
@@ -360,8 +368,8 @@ function HomeSpotlight({
 // ---------------------------------------------------------------------------
 
 /** The district a card should show a picture of. Districts have their own art. */
-function districtMeta(district: District): string | null {
-  const preview = homesIn(district.key)[0];
+function districtMeta(district: District, housingId: string): string | null {
+  const preview = buildingsFor(housingId).find((b) => districtOfPlace(b.key)?.key === district.key);
   const facts = preview ? homePreview(preview.key) : null;
   if (!facts) return null;
   return [facts.wealth, facts.crowd].filter(Boolean).join(" · ");
@@ -369,9 +377,12 @@ function districtMeta(district: District): string | null {
 
 export function HomePicker({ state }: { state: ChargenState }) {
   const patch = useChargenStore((s) => s.patch);
-  const plan = startingLifestylePlan(state.roleId);
+  const plan = startingLifestylePlan(state.roleId, state.lifestyle.housingId);
+  const kind = plan.housingOption?.id ?? "cargo_container";
   const { location, districtKey, placeKey } = state.lifestyle;
-  const givenHousing = !plan.requiresLocation;
+  const givenHousing = plan.grantedByRoleAbility;
+  // Only the container is parked in one of the two halves of the city the book names.
+  const anywhere = !givenHousing && !plan.requiresLocation;
 
   // The character's own Lifepath answer, six steps back.
   const childhood = useMemo(() => {
@@ -385,17 +396,31 @@ export function HomePicker({ state }: { state: ChargenState }) {
   );
   const suggestedKeys = useMemo(() => new Set(suggestion?.districts ?? []), [suggestion]);
 
-  const districts = useMemo(() => (location ? districtsInCategory(location) : []), [location]);
+  const districts = useMemo(() => {
+    if (location) return districtsInCategory(location);
+    if (!anywhere) return [];
+    const all = buildingsFor(kind).flatMap((b) => districtOfPlace(b.key) ?? []);
+    return [...new Map(all.map((d) => [d.key, d])).values()];
+  }, [location, anywhere, kind]);
   const buildings: PlaceProfile[] = useMemo(() => {
     if (givenHousing) return execHomes();
-    return districtKey ? homesIn(districtKey) : [];
-  }, [givenHousing, districtKey]);
+    if (!districtKey) return [];
+    return anywhere
+      ? buildingsFor(kind).filter((b) => districtOfPlace(b.key)?.key === districtKey)
+      : homesIn(districtKey);
+  }, [givenHousing, anywhere, kind, districtKey]);
 
   const preview = placeKey ? homePreview(placeKey) : null;
-  const stages = givenHousing ? 1 : 3;
+  const stages = givenHousing ? 1 : anywhere ? 3 : 4;
 
+  const pickKind = (housingId: string) => {
+    if (housingId !== kind)
+      patch({ lifestyle: { location: null, districtKey: null, placeKey: null, housingId } });
+  };
   const pickCategory = (next: string) =>
-    patch({ lifestyle: { location: next, districtKey: null, placeKey: null } });
+    patch({
+      lifestyle: { ...state.lifestyle, location: next, districtKey: null, placeKey: null },
+    });
   const pickDistrict = (next: string) =>
     patch({ lifestyle: { ...state.lifestyle, districtKey: next, placeKey: null } });
   const pickBuilding = (next: string) => {
@@ -413,19 +438,41 @@ export function HomePicker({ state }: { state: ChargenState }) {
 
   return (
     <div className="space-y-5">
-      {/* Stage 1 — the printed choice. Not shown to a Role that is given housing. */}
+      {/* Stage 1 — what kind of door it is. Not asked of a Role that is given housing. */}
       {!givenHousing && (
         <section className="space-y-3">
+          <Stage n={1} of={stages} label="What you rent" />
+          <p className="text-sm text-text">
+            The first month is free in any of them. After that you pay what it says, every month,
+            and you can move whenever you can afford to. You will live in the room you pick, and
+            what goes in it is up to you.
+          </p>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {FIRST_HOMES.map((id) => (
+              <HomeKind
+                key={id}
+                housingId={id}
+                selected={id === kind}
+                onPick={() => pickKind(id)}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Stage 2 — the printed choice, for the printed home. */}
+      {!givenHousing && !anywhere && (
+        <section className="space-y-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <Stage n={1} of={stages} label="Which half of the city" />
+            <Stage n={2} of={stages} label="Which half of the city" />
             {location ? (
               <ChangeLink onClick={() => pickCategory(location)}>Reset</ChangeLink>
             ) : null}
           </div>
           <p className="text-sm text-text">
-            You start in a rented <span className="text-ember">{plan.housingName}</span> on a{" "}
+            You start in a <span className="text-ember">{plan.housingName}</span> on a{" "}
             <span className="text-ember">{plan.lifestyleName}</span> Lifestyle. The rent is the same
-            wherever it sits — what changes is who your neighbours are.
+            wherever it sits — what changes is who your neighbors are.
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
             {plan.locations.map((category) => {
@@ -467,11 +514,11 @@ export function HomePicker({ state }: { state: ChargenState }) {
         </p>
       ) : null}
 
-      {/* Stage 2 — the district. */}
-      {!givenHousing && location ? (
+      {/* The district. */}
+      {districts.length ? (
         <section className="space-y-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <Stage n={2} of={stages} label="Which district" />
+            <Stage n={stages - 1} of={stages} label="Which district" />
             {districtKey ? (
               <ChangeLink onClick={() => pickDistrict(districtKey)}>Reset</ChangeLink>
             ) : null}
@@ -482,7 +529,7 @@ export function HomePicker({ state }: { state: ChargenState }) {
                 key={district.key}
                 atlasKey={district.key}
                 title={district.name}
-                meta={districtMeta(district)}
+                meta={districtMeta(district, kind)}
                 selected={districtKey === district.key}
                 selectedLabel="Chosen"
                 suggested={suggestedKeys.has(district.key)}
@@ -493,7 +540,7 @@ export function HomePicker({ state }: { state: ChargenState }) {
         </section>
       ) : null}
 
-      {/* Stage 3 — the building. The Exec's only stage. */}
+      {/* The building. The Exec's only stage. */}
       {buildings.length ? (
         <section className="space-y-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2">

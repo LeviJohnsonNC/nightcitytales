@@ -39,6 +39,7 @@ import {
   travelMinutes,
   type District,
 } from "./geography";
+import { buildingsFor } from "./home";
 import { startingLifestylePlan, type LifestyleChoice, STARTING_LOCATIONS } from "./lifestyle";
 import { PLACE_ACTION_TEMPLATES } from "./placeActions";
 import {
@@ -346,7 +347,7 @@ export function validateStartingHome(
   choice: LifestyleChoice,
   roleId: string | null = null,
 ): string[] {
-  const plan = startingLifestylePlan(roleId);
+  const plan = startingLifestylePlan(roleId, choice.housingId);
   const violations: string[] = [];
 
   if (plan.requiresLocation) {
@@ -358,6 +359,14 @@ export function validateStartingHome(
       violations.push(
         `${place?.name ?? choice.placeKey} is not somewhere you can rent a ${plan.housingName} in the ${choice.location}.`,
       );
+    }
+  } else if (!plan.grantedByRoleAbility) {
+    if (
+      choice.placeKey &&
+      !buildingsFor(plan.housingOption!.id).some((p) => p.key === choice.placeKey)
+    ) {
+      const place = getPlace(choice.placeKey);
+      violations.push(`${place?.name ?? choice.placeKey} does not rent a ${plan.housingName}.`);
     }
   } else if (choice.placeKey && !isExecHome(choice.placeKey)) {
     const place = getPlace(choice.placeKey);

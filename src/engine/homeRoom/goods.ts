@@ -70,19 +70,37 @@ export type Good = {
 export type Surface = { name: string; price: number; colors: readonly Hex[] };
 export type Side = "back" | "left" | "front" | "right";
 export type Opening = { side: Side; at: number; wide: number; from?: number; to?: number };
+/** Straight across or straight back, in metres: x, y and then x, y again. */
+export type Line = readonly [number, number, number, number];
+export type CityView = "stacks" | "sprawl" | "neon" | "towers" | "water";
 export type Plan = {
   name: string;
   /** The kind of housing it is, in the book's own list. */
   housing: string;
+  /** What it is built like from outside. */
+  shell: "container" | "block" | "tower";
   line: string;
+  /** What rooms there are, for somebody who cannot see them. */
+  rooms: string;
   width: number;
   depth: number;
+  /** Walls inside it, from one end to the other, and the ways through them. */
+  inner?: readonly Line[];
+  doors?: readonly Line[];
   door: Opening;
+  /** The first is always on the back wall. */
   windows: readonly Opening[];
   eurobucks: number;
-  floor: string;
-  wall: string;
-  items: readonly { good: string; x: number; y: number; turn: number; z?: number }[];
+  /** What the landlord leaves the floor and the walls as: one of these for each address. */
+  looks: readonly (readonly [string, string])[];
+  items: readonly {
+    good: string;
+    x: number;
+    y: number;
+    turn: number;
+    z?: number;
+    color?: number;
+  }[];
   mess: readonly (readonly [number, number, number])[];
 };
 type Data = {
@@ -93,6 +111,8 @@ type Data = {
   tall: number;
   night: Record<"hours" | "evening" | "morning" | "dawn" | "dusk", number>;
   homes: Record<string, Plan>;
+  views: Record<CityView, readonly string[]>;
+  keepsakes: { roles: Record<string, readonly string[]>; possessions: Record<string, string> };
   cats: readonly (readonly [Category, string])[];
   wants: Record<Want, string>;
   ranks: readonly (readonly [number, string])[];
@@ -129,9 +149,25 @@ export function planOf(id: string): Plan {
   return plan;
 }
 
-/** What a kind of housing is inside, if anybody has drawn it yet. */
+/** What a kind of housing is inside, if anybody has drawn it. */
 export const planFor = (housingId: string): string | null =>
   Object.entries(HOME_PLANS).find(([, plan]) => plan.housing === housingId)?.[0] ?? null;
+/** What there is to see out of the window, by district. */
+export const viewOver = (districtKey: string | null | undefined): CityView =>
+  (Object.keys(DATA.views) as CityView[]).find((v) => DATA.views[v].includes(districtKey ?? "")) ??
+  "neon";
+export const HOME_VIEWS = DATA.views;
+/** What somebody brings to the first home they have: for what they do, and for what their
+ * Lifepath says they would run back into a fire for. */
+export const keepsakesOf = (roleId: string | null, possession: string | null): string[] => [
+  ...new Set([
+    ...(DATA.keepsakes.roles[roleId ?? ""] ?? []),
+    ...(possession && Object.hasOwn(DATA.keepsakes.possessions, possession)
+      ? [DATA.keepsakes.possessions[possession]!]
+      : []),
+  ]),
+];
+export const KEEPSAKES = DATA.keepsakes;
 
 export type Finish = { finish: string; color: Hex };
 /** `finish/#color`, as a home keeps it. */

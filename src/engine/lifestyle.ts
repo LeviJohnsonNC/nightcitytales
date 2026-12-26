@@ -3,6 +3,7 @@
  * src/data/rules/creation-rules.json → startingLifestyle, housing[] and
  * lifestyles[]. Nothing here is inferred or hardcoded.
  */
+import houseRules from "@/data/rules/chargen-house-rules.json";
 import { CREATION_RULES } from "./rulesData";
 
 export type HousingOption = {
@@ -71,6 +72,13 @@ export const FIRST_MONTH_NOTE = RECORD.firstMonthNote;
 export const LIFESTYLE_FAILURE_NOTE = RECORD.lifestyleFailureNote;
 export const EXEC_PROVISION = RECORD.execProvision;
 
+/** The kinds of home anybody but an Exec may start in, cheapest first (house rule). */
+export const FIRST_HOMES: readonly string[] = houseRules.firstHomes;
+/** Where the kind they picked is kept in the saved general Lifepath, beside who they are. */
+export const FIRST_HOME_KEY = "firstHome";
+export const readFirstHome = (raw: unknown): string | undefined =>
+  FIRST_HOMES.find((id) => id === raw);
+
 /** The Role whose Role Ability grants housing, per the exec provision in the rules file. */
 const EXEC_ROLE_ID = "exec";
 
@@ -95,9 +103,13 @@ export type StartingLifestylePlan = {
 
 /**
  * The starting housing/Lifestyle a Role receives. Execs get the Corporate Housing
- * their Teamwork Role Ability grants at Rank 2; everyone else rents.
+ * their Teamwork Role Ability grants at Rank 2; everyone else rents the kind they
+ * picked, or the book's container when they picked none.
  */
-export function startingLifestylePlan(roleId: string | null): StartingLifestylePlan {
+export function startingLifestylePlan(
+  roleId: string | null,
+  housingId?: string,
+): StartingLifestylePlan {
   const isExec = roleId === EXEC_ROLE_ID && EXEC_PROVISION.applies;
   const lifestyleOption = findLifestyle(RECORD.lifestyle);
   const base = {
@@ -126,10 +138,28 @@ export function startingLifestylePlan(roleId: string | null): StartingLifestyleP
     };
   }
 
+  const printed = findHousing(RECORD.housing);
+  const picked = HOUSING_OPTIONS.find((h) => h.id === readFirstHome(housingId));
+  if (picked && picked !== printed) {
+    return {
+      ...base,
+      housingName: picked.name,
+      housingOption: picked,
+      rent: picked.rent ?? 0,
+      rentPeriod: RECORD.rentPeriod,
+      rentNote: null,
+      requiresLocation: false,
+      locations: [],
+      lifestyleNote: null,
+      grantedByRoleAbility: false,
+      grantRule: null,
+    };
+  }
+
   return {
     ...base,
     housingName: RECORD.housing,
-    housingOption: findHousing(RECORD.housing),
+    housingOption: printed,
     rent: RECORD.rent,
     rentPeriod: RECORD.rentPeriod,
     rentNote: null,
@@ -158,6 +188,8 @@ export type LifestyleChoice = {
   districtKey: string | null;
   /** Atlas location key: the actual building. */
   placeKey: string | null;
+  /** Which of `FIRST_HOMES` it is; absent is the book's own. */
+  housingId?: string;
 };
 
 export const EMPTY_LIFESTYLE: LifestyleChoice = {
@@ -179,6 +211,7 @@ export function readLifestyle(raw: unknown): LifestyleChoice {
   const value = raw as Partial<LifestyleChoice>;
   const text = (field: unknown): string | null =>
     typeof field === "string" && field ? field : null;
+  const housingId = readFirstHome(value.housingId);
   return {
     location:
       typeof value.location === "string" && STARTING_LOCATIONS.includes(value.location)
@@ -186,6 +219,7 @@ export function readLifestyle(raw: unknown): LifestyleChoice {
         : null,
     districtKey: text(value.districtKey),
     placeKey: text(value.placeKey),
+    ...(housingId ? { housingId } : {}),
   };
 }
 
@@ -199,7 +233,7 @@ export function readLifestyle(raw: unknown): LifestyleChoice {
  * module keeps knowing only what the rules file prints.
  */
 export function validateLifestyle(choice: LifestyleChoice, roleId: string | null = null): string[] {
-  const plan = startingLifestylePlan(roleId);
+  const plan = startingLifestylePlan(roleId, choice.housingId);
   const violations: string[] = [];
   if (plan.requiresLocation && !choice.location) {
     violations.push(

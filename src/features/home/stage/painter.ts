@@ -4,17 +4,25 @@
  * and then again and again with every lamp a little to one side of where it was, until the
  * shadows are as soft as they should be. What moves is drawn over it each frame. The picture
  * is bigger than the page, so looking round it costs nothing. */
-import { goodOf, planOf, wallSpan, type HomeRoom, type Item, type Side } from "@/engine/homeRoom";
+import {
+  goodOf,
+  planOf,
+  wallSpan,
+  type CityView,
+  type HomeRoom,
+  type Item,
+  type Side,
+} from "@/engine/homeRoom";
 import type { MaterialSet } from "@/features/play/courtyard/surfaceMaterials";
 import type { Mesh } from "./build";
 import * as G from "./gl";
 import { Program, type Drawn, type Texture } from "./gl";
 import { glowOf, lampsIn, skyOf, type Lamp } from "./lamps";
-import { litterOf } from "./litter";
+import { boxesOf, litterOf } from "./litter";
 import { lookKey, modelOf, type Look, type Model } from "./models";
 import { Pictures } from "./pictures";
 import * as S from "./shaders";
-import { shadesOf, shellOf } from "./shell";
+import { innerShadesOf, panesOf, shadesOf, shellOf } from "./shell";
 import { drawTogether, dropTogether, together, type Placed, type Together } from "./still";
 import { Surfaces } from "./surfaces";
 import {
@@ -31,6 +39,8 @@ import {
   type View,
 } from "./view";
 
+/** What the picture says is there where the unpacked boxes are. */
+export const BOXES = -1;
 /** How many times over the still room is lit before it is left alone. */
 const ROUNDS = 28;
 /** Everything there is to see is this near the middle of the room, in metres. */
@@ -39,6 +49,8 @@ const CUBE = 256,
   SKY = 1024;
 const SKIES = 5;
 const FAR = 12;
+/** Windows on the back wall that the light comes in by. */
+const PANES = 4;
 
 type Shot = {
   view: View;
@@ -165,6 +177,7 @@ export class Painter {
   private readonly drawn = new Map<string, Drawn>();
   private readonly shells = new Map<string, { paint: "floor" | Side | null; drawn: Drawn }[]>();
   private readonly walls: Drawn;
+  private readonly inside: Drawn | null;
   private readonly cubes = new Map<number, WebGLTexture>();
   private readonly cubed = new Map<number, string>();
   private readonly spare: WebGLTexture;
@@ -204,6 +217,7 @@ export class Painter {
     readonly canvas: HTMLCanvasElement,
     home: HomeRoom,
     materials: MaterialSet,
+    private readonly outside: CityView = "neon",
   ) {
     const gl = canvas.getContext("webgl2", {
       alpha: false,
@@ -248,6 +262,8 @@ export class Painter {
     this.sheet = gl.createTexture();
     this.surfaces = new Surfaces(home, materials);
     this.walls = G.upload(gl, shadesOf(home));
+    const inside = innerShadesOf(home);
+    this.inside = inside && G.upload(gl, inside);
     this.spare = G.cube(gl, CUBE);
     this.cubeFrame = gl.createFramebuffer();
     this.skies = Array.from({ length: SKIES + 2 }, () => {
@@ -351,6 +367,22 @@ export class Painter {
         lamp: 0,
       });
     }
+    if (home.boxes.length) {
+      const { door } = planOf(home.plan);
+      const key = `boxes/${Math.min(6, home.boxes.length)}`;
+      let made = this.models.get(key);
+      if (!made) this.models.set(key, (made = { mesh: boxesOf(home.boxes.length), screens: [] }));
+      this.whose.push(BOXES);
+      things.push({
+        mesh: made.mesh,
+        x: door.at + door.wide / 2,
+        y: -0.72,
+        z: 0.004,
+        quarter: 0,
+        tag: Math.min(254, this.whose.length - 1),
+        lamp: 0,
+      });
+    }
     if (this.things) dropTogether(gl, this.things);
     this.things = together(gl, things);
     this.lamps = lampsIn(home, this.hidden);
@@ -358,7 +390,9 @@ export class Painter {
       home.items
         .filter((it) => !this.hidden.has(it.id))
         .map((it) => `${it.id}:${it.x},${it.y},${it.z},${it.turn}`)
-        .join(";") + home.mess.length;
+        .join(";") +
+      home.mess.length +
+      `/${home.boxes.length}`;
     if (casters !== this.lampCasters) {
       this.lampCasters = casters;
       this.cubed.clear();
@@ -452,7 +486,7 @@ export class Painter {
     const key = `${[...seen].sort().join()}/${day}`;
     let made = this.shells.get(key);
     if (!made) {
-      const city = this.picture(day ? "city-day" : "city-night", "#000000", 640, 340);
+      const city = this.picture(`${this.outside}-${this.hour}`, "#000000", 640, 340);
       made = shellOf(this.home, seen, city, day).map((p) => ({
         paint: p.paint,
         drawn: G.upload(this.gl, p.mesh),
@@ -597,6 +631,7 @@ export class Painter {
         gl.clear(gl.DEPTH_BUFFER_BIT);
         this.shade.set({ uView: cubeFace(at, f) });
         if (this.things) drawTogether(gl, this.things, l.item);
+        if (this.inside) G.draw(gl, this.inside);
       }
       if (first) this.cubed.set(l.item, key);
     }
@@ -653,14 +688,15 @@ export class Painter {
       gl.clear(gl.DEPTH_BUFFER_BIT);
       this.shade.use({ uView: slot.matrix });
       if (this.things) drawTogether(gl, this.things);
+      if (this.inside) G.draw(gl, this.inside);
       if (!isWindow) G.draw(gl, this.walls);
     }
     this.onto(job.shot);
     const set = this.spots(job);
     G.bind(gl, 3, slot.map.tex);
     const share = 1 / many;
-    const hole = planOf(this.home.plan).windows[0]!;
-    const depth = planOf(this.home.plan).depth;
+    const { windows, depth } = planOf(this.home.plan);
+    const holes = windows.filter((w) => w.side === "back").slice(0, PANES);
     this.sky.use({
       ...set,
       uMap: 3,
@@ -668,8 +704,12 @@ export class Painter {
       uWay0: slot.way,
       uLight: isWindow ? window.color : sky.map((v) => v * share * 1.6),
       uWide: isWindow ? 0 : (first ? 9 : 2) / SKY,
-      uPane: isWindow ? [1, depth, hole.at, hole.at + hole.wide] : [0, 0, 0, 0],
-      uPaneAt: [0, 1, 0, 0],
+      uPanes: isWindow ? holes.length : 0,
+      uPaneAt: depth,
+      uPane: Array.from({ length: PANES }, (_, i) => holes[i]).flatMap((h) =>
+        h ? [h.at, h.at + h.wide, h.from ?? 1, h.to ?? 2] : [0, 0, 0, 0],
+      ),
+      uBars: Array.from({ length: PANES }, (_, i) => panesOf(holes[i]?.wide ?? 1)),
     });
     this.wholePage();
     G.bind(gl, 3, this.sheet);

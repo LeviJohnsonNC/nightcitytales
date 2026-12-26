@@ -1437,7 +1437,7 @@ function CampaignLife({
   const myRoom = bundle.homeRoom && homeOf(bundle).here ? bundle.homeRoom : null;
   // In their own room, the picture is of their own room, once they have been in it.
   const picture =
-    myRoom && moment.scene.title === scene.title ? pictureOf(bundle.campaign.id) : null;
+    myRoom && moment.scene.title === scene.title ? pictureOf(bundle.campaign.id, myRoom.at) : null;
   const localActions = (faces.length > 0 ||
     sellerHere ||
     myRoom ||
@@ -1507,8 +1507,8 @@ function CampaignLife({
           <Suspense fallback={null}>
             <AtHome
               life={life}
-              room={bundle.homeRoom!.room}
-              rev={bundle.homeRoom!.rev}
+              key={bundle.homeRoom!.at}
+              home={bundle.homeRoom!}
               talk={talkFrom(() => setHomeOpen(false))}
               onClose={() => setHomeOpen(false)}
             />

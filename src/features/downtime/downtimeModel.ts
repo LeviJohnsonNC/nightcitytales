@@ -25,7 +25,7 @@ import {
   type MedicalDrug,
   type RestPlan,
 } from "@/engine";
-import { campaignHome, hasMoved } from "@/features/campaign/home";
+import { campaignHome, firstHousing, hasMoved } from "@/features/campaign/home";
 import { liveRoleAbility, medicineDoses, medicineSkills } from "@/features/play/roleAbilityModel";
 import type { Campaign, CampaignInventoryItem, CampaignVitals, FullCharacter } from "@/lib/backend";
 
@@ -53,7 +53,7 @@ export type LifestyleRates = {
 };
 
 export function lifestyleRates(character: FullCharacter, campaign?: Campaign): LifestyleRates {
-  const plan = startingLifestylePlan(character.character.role ?? null);
+  const plan = startingLifestylePlan(character.character.role ?? null, firstHousing(character));
   // A campaign the character has moved in says where they live now; one they
   // have not reads creation's plan, names and all, as it always did.
   if (campaign && hasMoved(campaign)) {

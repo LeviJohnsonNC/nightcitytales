@@ -1,6 +1,16 @@
+# Every home, moving and first homes · 26 December 2026
+
+- claude/quirky-thompson-6irlym from main f769f08. #562 merged; the owner said "Start part 2 now".
+- Built: [seven homes, moving, buying, and a first home to pick](home.md#every-home-and-moving). No migration, no
+  prompt change, no paid call.
+- Checked: the suite, types, lint, build and browser tests; creation, unpacking, buying, selling and moving played
+  through `/create` and `/play` on a local copy of the database, at desk and phone size.
+- Next: the owner plays it. Then part 3: furniture shops in the city, when they say so.
+- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/home.md. Fix what the owner found, or build part 3."
+
 # Heywood Docks · 25 December 2026 23:50 UTC
 
-- LeviJohnsonNC/nightcitytales · codex/heywood-docks from af8e3aee, including main f769f08d · [PR #563](https://github.com/LeviJohnsonNC/nightcitytales/pull/563) open.
+- LeviJohnsonNC/nightcitytales · codex/heywood-docks from af8e3aee, including main f769f08d · [PR #563](https://github.com/LeviJohnsonNC/nightcitytales/pull/563) merged.
 - Pushed implementation fa716072 in courtyard, skirmish and public/images/combat/heywood. [Guide and captures](heywood.md).
 - Combined revision fe87b983 passed all 7,514 tests, typecheck, build and lint (16 warnings).
 - Local Chromium seed 3 through round four, narrow framing, reduced motion fallback and venue isolation checked. Rain heard separately.
@@ -10,15 +20,8 @@
 
 # Home in the game, part 1 · 25 December 2026
 
-- claude/quirky-thompson-6irlym from main 0f6caac. The walk was merged as #559. The owner approved step 2 in four
-  parts ([the list](home.md)) and said to start.
-- Built: [the container in the real game](home.md#in-the-game). Real money, saved with the campaign, own
-  character, real nights, the text box under the room, a line for the Game Master, and the player's own
-  room as the scene's picture. No migration and no prompt change.
-- Checked: dropped connections and two devices in tests, and a visit played through `/play` on a local copy of
-  the database with a scripted Game Master, at desk and phone size.
-- Next: the owner plays it. Then part 2: the other homes, moving, buying outright, first homes by creation.
-- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/home.md. Fix what the owner found, or build part 2."
+- Merged as #562: [the container in the real game](home.md#in-the-game). Real money, saved with the campaign,
+  own character, real nights, and a line for the Game Master.
 
 # Continental Brands combat art · 25 December 2026 23:27 UTC
 
@@ -114,10 +117,5 @@
   a local browser at desktop and phone, with SCRIPTED replies and an in-memory save.
 - NOT checked: a live GM recording or settling a promise, or a signed-in hosted game.
 - Next: the owner plays it.
-
-# Step 4, outdoors · 23 December 2026
-
-- Merged as #532: seven kinds of [open ground](place-looks.md). NOT checked with a live GM.
-- `combat-acting.spec.ts` fails 5 of 12, and fails the same 5 on main: typed plans, paused.
 
 Earlier work is in the history of this file.

@@ -313,6 +313,22 @@
   font-size: 13px;
   font-weight: 600;
 }
+.hm-which {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+}
+.hm-which select {
+  min-height: 40px;
+  padding: 0 10px;
+  color: inherit;
+  background: var(--hm-raised);
+  border: 1px solid rgb(255 226 204 / 0.25);
+  border-radius: 8px;
+}
 .hm-over-again {
   grid-column: 1 / -1;
   justify-content: center;

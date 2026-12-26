@@ -6,30 +6,44 @@ import {
   FLOOR_SURFACES,
   fitOf,
   flip,
+  firstHome,
   goodOf,
   GOODS,
   HOME_GOODS_ARE_HOUSE_RULE,
+  HOME_PLANS,
   HOME_RANKS,
+  HOME_VIEWS,
+  KEEPSAKES,
+  keepsakesOf,
   itemBox,
   move,
   moveIn,
   overlap,
+  pack,
   paint,
   paintPrice,
   planOf,
+  readFinish,
   readHome,
   recolor,
+  rehouse,
   sell,
   squareUp,
   standingOf,
   sweep,
   turnHere,
+  unpack,
+  viewOver,
+  WALL_SURFACES,
+  wallBetween,
   wayTo,
   worthOf,
   type HomeRoom,
   type Outcome,
   type Turn,
 } from "..";
+import { LIFEPATH_ROLES } from "../../rulesData";
+import { getDistrict } from "../../geography";
 
 const rich = (): HomeRoom => earn(moveIn(), 100_000);
 const done = (o: Outcome) => {
@@ -157,7 +171,7 @@ describe("money", () => {
     expect(home.eurobucks).toBe(60);
   });
   it("gives half back, and nothing is ever made by buying and selling", () => {
-    for (const g of GOODS) expect(worthOf(g)).toBeLessThanOrEqual(g.price / 2);
+    for (const g of GOODS) expect(worthOf({ good: g.id })).toBeLessThanOrEqual(g.price / 2);
     const { home, id } = put(empty(), "sofa", 4, 3);
     expect(done(sell(home, id)).eurobucks).toBe(home.eurobucks + 50);
   });
@@ -287,5 +301,109 @@ describe("a home that was kept", () => {
     expect(readHome({ ...home, items: [...home.items, home.items[0]!] })).toEqual(home);
     const floors = home.floors.map((f, i) => (i ? f : "fur/#ffffff"));
     expect(readHome({ ...home, floors })).toEqual(home);
+  });
+});
+
+describe("every home there is", () => {
+  const looks = Object.entries(HOME_PLANS).flatMap(([id, plan]) =>
+    plan.looks.map((_, look) => [id, look] as const),
+  );
+  it.each(looks)("%s, look %i, comes with things that fit and paint that is sold", (id, look) => {
+    const home = moveIn(id, { look });
+    for (const it of home.items) expect(why(fitOf(home, it, it.id)), it.good).toBe("ok");
+    const [floor, wall] = planOf(id).looks[look]!;
+    for (const [all, text] of [
+      [FLOOR_SURFACES, floor],
+      [WALL_SURFACES, wall],
+    ] as const) {
+      const { finish, color } = readFinish(text);
+      expect(all[finish]?.colors, text).toContain(color);
+    }
+    expect(readHome(JSON.parse(JSON.stringify(home)))).toEqual(home);
+  });
+  it.each(Object.keys(HOME_PLANS))("%s can be walked from the door to every bit of it", (id) => {
+    const home = moveIn(id);
+    const { door, width, depth, mess } = planOf(id);
+    const from = { x: door.at + door.wide / 2, y: 0.45 };
+    for (const [x, y] of mess) expect(wayTo(home, from, { x, y }), `${x},${y}`).not.toBeNull();
+    for (const it of home.items)
+      for (const use of goodOf(it.good)!.uses ?? []) {
+        const what = doingOf(home, from, it.id, use);
+        expect("reason" in what ? what.reason : use, it.good).toBe(use);
+      }
+    // Every room, with nothing left where a wall is.
+    for (let x = 0.5; x < width; x++)
+      for (let y = 0.5; y < depth; y++) {
+        const bare = { ...home, items: [] };
+        const way = wayTo(bare, from, { x, y });
+        const end = way?.at(-1);
+        expect(end && Math.hypot(end.x - x, end.y - y) < 0.6, `${x},${y}`).toBe(true);
+      }
+  });
+  it("is left the same way at the same address, and not always at the next", () => {
+    const at = (address: string) => moveIn("studio", { address }).look;
+    expect(at("studio_apartment@j2")).toBe(at("studio_apartment@j2"));
+    const many = ["a1", "b2", "c3", "d4", "e5", "f6", "g7", "h1"].map(at);
+    expect(new Set(many).size).toBeGreaterThan(1);
+  });
+  it("has walls inside that stop furniture, eyes and feet, and doors that do not", () => {
+    const bare = { ...moveIn("two_bedroom"), items: [] };
+    expect(why(fitOf(bare, { good: "sofa", x: 1.5, y: 4.5, turn: 0 }))).toMatch(/wall/);
+    expect(why(fitOf(bare, { good: "crate", x: 3.5, y: 4.5, turn: 0 }))).toMatch(/door/);
+    const plan = planOf("two_bedroom");
+    expect(wallBetween(plan, { x: 1.5, y: 4 }, { x: 1.5, y: 5 })).toBe(true);
+    expect(wallBetween(plan, { x: 3.5, y: 4 }, { x: 3.5, y: 5 })).toBe(false);
+  });
+  it("looks out over what its district looks out over", () => {
+    const seen = Object.values(HOME_VIEWS).flat();
+    expect(new Set(seen).size).toBe(seen.length);
+    for (const key of seen) expect(getDistrict(key)?.key, key).toBe(key);
+    expect(viewOver(null)).toBe("neon");
+  });
+});
+
+describe("moving", () => {
+  it("brings everything they own in boxes, and leaves the rest", () => {
+    const { home } = put(rich(), "sofa", 4, 2.5);
+    const wall = done(paint(home, { what: "floor", cells: [0] }, "check/#c9c2b0"));
+    const there = rehouse(wall, "studio", "studio_apartment@j2");
+    expect(there.boxes.map((b) => b.good)).toEqual(["sofa"]);
+    expect(there.eurobucks).toBe(wall.eurobucks);
+    expect(new Set(there.floors).size).toBe(1);
+    const ids = [...there.items, ...there.boxes, ...there.mess].map((x) => x.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    // And again, without having unpacked.
+    expect(rehouse(there, "cube", "x").boxes.map((b) => b.good)).toEqual(["sofa"]);
+  });
+  it("unpacks for nothing, as the same thing it was", () => {
+    const sofa = put(rich(), "sofa", 4, 2.5);
+    const red = done(recolor(sofa.home, sofa.id, { color: 2 }));
+    const packed = done(pack(red, sofa.id));
+    expect(packed.items.some((it) => it.good === "sofa")).toBe(false);
+    const wish = squareUp(packed, { good: "sofa", x: 5, y: 2.5, turn: 0 });
+    const back = done(unpack(packed, sofa.id, wish));
+    expect(back.boxes).toEqual([]);
+    expect(back.eurobucks).toBe(red.eurobucks);
+    expect(back.items.find((it) => it.id === sofa.id)).toMatchObject({ color: 2, x: wish.x });
+    expect(why(unpack(back, sofa.id, wish))).not.toBe("ok");
+  });
+  it("makes no money out of what they did not buy", () => {
+    const home = firstHome("container", "x", keepsakesOf("solo", "A weapon"));
+    expect(home.boxes.length).toBe(keepsakesOf("solo", "A weapon").length);
+    let now = home;
+    for (const it of home.items.filter((i) => !home.items.some((o) => o.under === i.id)))
+      now = done(sell(now, it.id));
+    expect(now.eurobucks).toBe(home.eurobucks);
+    expect(worthOf({ good: home.boxes[0]!.good, of: "you" })).toBe(0);
+  });
+  it("gives every Role and every treasure something somebody makes", () => {
+    const { roles, possessions } = KEEPSAKES;
+    expect(Object.keys(roles).sort()).toEqual(Object.keys(LIFEPATH_ROLES.roles).sort());
+    for (const good of [...Object.values(roles).flat(), ...Object.values(possessions)])
+      expect(goodOf(good), good).toBeDefined();
+  });
+  it("is not much of a home without a bed in it", () => {
+    const home = moveIn("penthouse");
+    expect(standingOf(home).rank).toBe(0);
   });
 });

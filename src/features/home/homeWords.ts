@@ -3,7 +3,7 @@ import type { Category, Use } from "@/engine/homeRoom";
 
 type Lines = readonly string[];
 export const LINES: {
-  arrive: Lines;
+  arrive: Record<"container" | "block" | "tower", Lines>;
   empty: Lines;
   clean: Lines;
   big: Lines;
@@ -12,7 +12,11 @@ export const LINES: {
   use: Record<Use, Lines>;
   rank: readonly string[];
 } = {
-  arrive: ["Home. Technically.", "Nine flights of stairs for this.", "It locks. That's something."],
+  arrive: {
+    container: ["Home. Technically.", "All those stairs for this.", "It locks. That's something."],
+    block: ["Home.", "Actual walls. Look at that.", "The neighbors are quiet. For now."],
+    tower: ["Home.", "Listen to that. Nothing.", "Some view."],
+  },
   empty: ["I could put a couch there.", "Echoes in here.", "Who lives like this? Me."],
   clean: ["There was a floor under there.", "Smells better already."],
   big: ["Now we're talking.", "Worth every eddie.", "Look at that. Mine."],
@@ -48,7 +52,7 @@ export const LINES: {
     "This is a place now. An actual place.",
     "All right. This is mine.",
     "I'd come home to this.",
-    "Nobody in the stack has a door like this one.",
+    "Nobody in the building has a door like this one.",
   ],
 };
 
@@ -83,3 +87,4 @@ export function colorName(hex: string): string {
 
 /** What somebody does to a page with whatever they have. */
 export const press = () => (window.matchMedia("(pointer: coarse)").matches ? "Tap" : "Click");
+export const eb = (n: number) => `${n.toLocaleString("en-US")}eb`;

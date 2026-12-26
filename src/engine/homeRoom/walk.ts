@@ -1,6 +1,15 @@
 /** Getting about in a home: the way round the furniture, and where to stand to use it. */
 import { goodOf, planOf, type Good, type Use } from "./goods";
-import { FACES, itemBox, turned, type HomeRoom, type Item, type Spot } from "./room";
+import {
+  FACES,
+  itemBox,
+  turned,
+  wallBetween,
+  type Box,
+  type HomeRoom,
+  type Item,
+  type Spot,
+} from "./room";
 
 /** How close to things somebody walks, and how fine a way round them is looked for. */
 const ROOM = 0.2,
@@ -17,7 +26,10 @@ export function groundOfHome(home: HomeRoom): Ground {
       const { on } = goodOf(it.good)!;
       return on === "floor" || (on === "top" && it.under === undefined);
     })
-    .map(itemBox);
+    .map(itemBox)
+    .concat(
+      (plan.inner ?? []).map(([x0, y0, x1, y1]): Box => ({ x: x0, y: y0, w: x1 - x0, d: y1 - y0 })),
+    );
   for (let r = 0; r < rows; r++)
     for (let c = 0; c < cols; c++) {
       const [x, y] = [(c + 0.5) * CELL, (r + 0.5) * CELL];
@@ -168,7 +180,15 @@ function besides(item: Item, good: Good): Spot[] {
     [0, d / 2 + gap],
   ];
   const all = good.uses?.some((u) => u === "sleep" || u === "sit" || u === "punch" || u === "look");
-  return [...front, ...(all ? ends : [])].map((p) => spotOnItem(item, p));
+  // What hangs over a sink is looked at across the sink.
+  const over: [number, number][] =
+    good.on === "wall"
+      ? [
+          [0, -d / 2 - 1.1],
+          [0, -d / 2 - 1.45],
+        ]
+      : [];
+  return [...front, ...over, ...(all ? ends : [])].map((p) => spotOnItem(item, p));
 }
 /** Where something can be seen from: as far back as the room allows, up to three metres. */
 function before(item: Item, good: Good): Spot[] {
@@ -190,7 +210,8 @@ function seenFrom(home: HomeRoom, at: Spot, face: Spot): Item | undefined {
     return (
       far < 6 &&
       (to.x * face.x + to.y * face.y) / far > 0.6 &&
-      (to.x * theirs.x + to.y * theirs.y) / far < -0.3
+      (to.x * theirs.x + to.y * theirs.y) / far < -0.3 &&
+      !wallBetween(planOf(home.plan), at, it)
     );
   });
 }
@@ -229,7 +250,7 @@ export function doingOf(
       : besides(holder, goodOf(holder.good)!);
   let best: { stand: Spot; way: Spot[]; far: number } | null = null;
   for (const [i, stand] of stands.entries()) {
-    if (!openAt(g, stand)) continue;
+    if (!openAt(g, stand) || wallBetween(planOf(home.plan), item, stand)) continue;
     const way = wayTo(home, from, stand, true);
     if (!way) continue;
     const far =

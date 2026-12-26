@@ -742,7 +742,9 @@ not in the JSON, or the next run will drop them. Re-running it should leave
   renderer, not the fight board's. A new thing to buy is a row there and a shape under its id in
   `stage/models/`; a new use is a pose in `stage/acts.ts` and lines in `homeWords.ts`.
   In the game the room is one campaign flag that carries its own unpaid bill (`engine/homeRoom/kept.ts`):
-  write it only through `HomeKeeper` and `saveHome`, never the purse beside it.
+  write it only through `HomeKeeper` and `saveHome`, never the purse beside it. A new kind of home is a row in
+  `homes` with a `shell` in `stage/shell.ts` and a picture from `tools/home/pictures.mjs`; a home they own is
+  `housingText`'s `+owned` in `housing_id`, so read that column with `readHousingText` and never bare.
 - `src/features/landing/` owns the public landing page's presentation only.
   Its hero is weather over a painting: `HeroRain` draws the opening's storm
   (`opening/descent/rain.ts`, with its own intensity and lightning handed in)

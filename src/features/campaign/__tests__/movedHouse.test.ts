@@ -142,7 +142,7 @@ describe("the home a campaign reads", () => {
     expect(
       moveSummary(
         { housingId: "studio_apartment", lifestyleId: "kibble", placeKey: "j2" },
-        { moving: true, deposit: 1500, perMonthAfter: 1600 },
+        { moving: true, buying: false, cost: 1500, sold: 0, perMonthAfter: 1600 },
       ),
     ).toMatch(
       /^Moved into a Studio Apartment at .+\. Deposit 1500eb\. 1600eb a month from the next bill\.$/,
@@ -150,8 +150,14 @@ describe("the home a campaign reads", () => {
     expect(
       moveSummary(
         { housingId: "cargo_container", lifestyleId: "fresh_food", placeKey: "x3" },
-        { moving: false, deposit: 0, perMonthAfter: 2500 },
+        { moving: false, buying: false, cost: 0, sold: 0, perMonthAfter: 2500 },
       ),
     ).toBe("Living on Fresh Food now: 2500eb a month from the next bill.");
+    expect(
+      moveSummary(
+        { housingId: "studio_apartment", lifestyleId: "kibble", placeKey: "j2", owned: true },
+        { moving: true, buying: true, cost: 25000, sold: 12000, perMonthAfter: 100 },
+      ),
+    ).toMatch(/^Bought the Studio Apartment at .+ for 25000eb.+sold for 12000eb.+No more rent/);
   });
 });

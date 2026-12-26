@@ -2,7 +2,16 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Moon, Sun } from "lucide-react";
-import { moveIn, readHome, TEST_JOB_PAY } from "@/engine/homeRoom";
+import {
+  HOME_PLANS,
+  moveIn,
+  planOf,
+  readHome,
+  rehouse,
+  TEST_JOB_PAY,
+  type CityView,
+  type HomeRoom,
+} from "@/engine/homeRoom";
 import { CHARACTERS, type CharacterId } from "@/engine/skirmish";
 import { keep, remembered } from "@/features/skirmish/SkirmishFight";
 import { CAST, faceOf } from "@/features/skirmish/skirmishCast";
@@ -17,22 +26,54 @@ const room = () => {
     return moveIn();
   }
 };
+/** Somewhere different outside each, to see them all. */
+const VIEWS: Record<string, CityView> = {
+  container: "sprawl",
+  studio: "neon",
+  two_bedroom: "water",
+  corporate: "towers",
+  upscale: "water",
+  penthouse: "towers",
+  cube: "stacks",
+};
 const somebody = (): CharacterId =>
   CHARACTERS.find((c) => c === remembered("skirmish-who")) ?? "solo";
 
+/** Whatever was still on its way to being kept, kept now. */
+const write = (home: HomeRoom) => keep(KEPT, JSON.stringify(home));
 function wire(stage: HomeStage) {
   let later = 0;
   stage.kept = (home) => {
     window.clearTimeout(later);
-    later = window.setTimeout(() => keep(KEPT, JSON.stringify(home)), 300);
+    later = window.setTimeout(() => write(home), 300);
   };
-  return () => {};
+  return () => {
+    window.clearTimeout(later);
+    write(stage.home);
+  };
 }
 
 export function HomeScreen() {
+  const [moves, setMoves] = useState(0);
+  // Everything comes along in boxes, as it does in the game.
+  const next = useRef<string | null>(null);
+  const start = () => {
+    const home = room();
+    if (next.current) {
+      const moved = rehouse(home, next.current, "");
+      next.current = null;
+      write(moved);
+      return moved;
+    }
+    return home;
+  };
   return (
     <HomeView
-      make={(canvas, still) => new HomeStage(canvas, room(), CAST[somebody()], "night", still)}
+      key={moves}
+      make={(canvas, still) => {
+        const home = start();
+        return new HomeStage(canvas, home, CAST[somebody()], "night", still, VIEWS[home.plan]);
+      }}
       wire={wire}
       beside={(stage) => (
         <button type="button" className="hm-text" onClick={() => stage.paid()}>
@@ -42,7 +83,13 @@ export function HomeScreen() {
       )}
       tools={(stage, seen) => (
         <>
-          <Who stage={stage} />
+          <Who
+            stage={stage}
+            onMove={(id) => {
+              next.current = id;
+              setMoves((n) => n + 1);
+            }}
+          />
           <button
             type="button"
             className="hm-icon"
@@ -63,7 +110,7 @@ export function HomeScreen() {
   );
 }
 
-function Who({ stage }: { stage: HomeStage }) {
+function Who({ stage, onMove }: { stage: HomeStage; onMove: (plan: string) => void }) {
   const [open, setOpen] = useState(false);
   const [who, setWho] = useState(somebody);
   const box = useRef<HTMLDivElement>(null);
@@ -113,6 +160,23 @@ function Who({ stage }: { stage: HomeStage }) {
               <img src={faceOf(id)} alt={CAST[id].name} width={56} height={64} />
             </label>
           ))}
+          <div className="hm-which">
+            <span id="hm-which">Which home</span>
+            <select
+              aria-labelledby="hm-which"
+              value={stage.home.plan}
+              onChange={(e) => {
+                setOpen(false);
+                onMove(e.target.value);
+              }}
+            >
+              {Object.keys(HOME_PLANS).map((id) => (
+                <option key={id} value={id}>
+                  {planOf(id).name}
+                </option>
+              ))}
+            </select>
+          </div>
           <button
             type="button"
             className="hm-text hm-over-again"

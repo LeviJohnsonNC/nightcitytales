@@ -4,6 +4,7 @@
  */
 import {
   CAST_PLAN_KEY,
+  FIRST_HOME_KEY,
   IDENTITY_KEY,
   boxedAs,
   getCyberware,
@@ -159,6 +160,8 @@ export function savePayload(
         ...(state.sex || typeof state.age === "number"
           ? { [IDENTITY_KEY]: { sex: state.sex, age: state.age } }
           : {}),
+        // And the kind of place they start in, when it is not the book's own.
+        ...(build.housingId ? { [FIRST_HOME_KEY]: build.housingId } : {}),
       },
       role_specific: state.lifepath.roleSpecific,
       narrative: state.background.trim() || null,

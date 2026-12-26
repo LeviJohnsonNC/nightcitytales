@@ -5,8 +5,10 @@
  * be, not a pause in the game. */
 import { useEffect, useRef, useState } from "react";
 import { House } from "lucide-react";
-import { formatLifeClock, formatTimeOfDay } from "@/engine";
-import { lightAt, wakeAt, type HomeRoom } from "@/engine/homeRoom";
+import { districtOfPlace, formatLifeClock, formatTimeOfDay } from "@/engine";
+import { lightAt, viewOver, wakeAt } from "@/engine/homeRoom";
+import { homeOf } from "@/features/campaign/home";
+import type { LivedIn } from "@/features/campaign/homeRoom";
 import { dwellerOf } from "@/features/home/dweller";
 import { HomeKeeper } from "@/features/home/homeKeeper";
 import { keepPicture } from "@/features/home/homePicture";
@@ -21,14 +23,12 @@ type Life = ReturnType<typeof useLife>;
 
 export function AtHome({
   life,
-  room,
-  rev,
+  home: found,
   talk,
   onClose,
 }: {
   life: Life;
-  room: HomeRoom;
-  rev: number;
+  home: LivedIn;
   talk: Talk;
   onClose: () => void;
 }) {
@@ -48,31 +48,28 @@ export function AtHome({
 
   const wire = (stage: HomeStage) => {
     const { home } = now.current;
-    const begin = (room: HomeRoom, rev: number) =>
-      new HomeKeeper(
-        { room, rev },
-        {
-          save: home.save,
-          note: home.note,
-          saved: home.saved,
-          purse: (eb) => stage.purse(eb),
-          safe: setSafe,
-          behind: (why) =>
-            void now.current.home.again().then((found) => {
-              if (!found) return;
-              keeper.current = begin(found.room, found.rev);
-              stage.replace(found.room);
-              setSafe(true);
-              stage.tell(
-                why === "short"
-                  ? "That money has gone on something else. This is how the place stands."
-                  : "Somebody has been in here since. This is how the place stands.",
-                true,
-              );
-            }),
-        },
-      );
-    keeper.current = begin(room, rev);
+    const begin = (found: LivedIn) =>
+      new HomeKeeper(found, {
+        save: home.save,
+        note: home.note,
+        saved: home.saved,
+        purse: (eb) => stage.purse(eb),
+        safe: setSafe,
+        behind: (why) =>
+          void now.current.home.again().then((found) => {
+            if (!found) return;
+            keeper.current = begin(found);
+            stage.replace(found.room);
+            setSafe(true);
+            stage.tell(
+              why === "short"
+                ? "That money has gone on something else. This is how the place stands."
+                : "Somebody has been in here since. This is how the place stands.",
+              true,
+            );
+          }),
+      });
+    keeper.current = begin(found);
     stage.kept = (room) => keeper.current?.change(room);
     stage.refuse = (use) =>
       use !== "sleep"
@@ -103,7 +100,7 @@ export function AtHome({
     return () => {
       off();
       document.removeEventListener("visibilitychange", hidden);
-      keepPicture(id, stage.picture());
+      keepPicture(id, found.at, stage.picture());
       void keeper.current?.done();
       setStage(null);
     };
@@ -112,7 +109,14 @@ export function AtHome({
   return (
     <HomeView
       make={(canvas, still) =>
-        new HomeStage(canvas, room, dwellerOf(bundle.character), lightAt(clock.minute), still)
+        new HomeStage(
+          canvas,
+          found.room,
+          dwellerOf(bundle.character),
+          lightAt(clock.minute),
+          still,
+          viewOver(districtOfPlace(homeOf(bundle).at)?.key),
+        )
       }
       wire={wire}
       beside={() => (

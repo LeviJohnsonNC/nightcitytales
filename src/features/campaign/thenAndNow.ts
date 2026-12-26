@@ -30,6 +30,7 @@ import {
   itemName,
   getPlace,
   housingById,
+  readHousingText,
   lifestyleById,
   readIpAwardedEventData,
   readMovedHouseEventData,
@@ -217,7 +218,7 @@ export function thenAndNow(input: {
   if (first && last) {
     const homeLines: ClimbLine[] = [];
     const where = (housing: string, place: string | null) =>
-      `${housingById(housing)?.name ?? housing}${place ? `, ${getPlace(place)?.name ?? place}` : ""}`;
+      `${housingById(readHousingText(housing).housingId)?.name ?? housing}${readHousingText(housing).owned ? " (yours)" : ""}${place ? `, ${getPlace(place)?.name ?? place}` : ""}`;
     const then = where(first.fromHousing, first.fromPlace);
     const now = where(last.toHousing, last.toPlace);
     if (then !== now) homeLines.push({ text: `${then} → ${now}`, tone: "neutral" });
