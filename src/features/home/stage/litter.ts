@@ -1,4 +1,5 @@
 /** What the last people left on the floor. */
+import type { Boxed } from "@/engine/homeRoom";
 import { Builder, type Mesh } from "./build";
 import {
   black,
@@ -216,9 +217,14 @@ function supper(b: Builder, seed: number) {
     );
 }
 
-/** What has not been unpacked, on the step outside: as many boxes as there are things, up to a
- * stack anybody would call a stack. */
-export function boxesOf(many: number): Mesh {
+/** The same stack by the door, whether it came in a move, somebody
+ * brought a present, or the player earned a piece. Use the mark and its
+ * ownership, never anything we might guess from the text on the note. */
+export function parcels(boxes: readonly Boxed[]) {
+  return boxes.slice(-6).map(({ of, mark }) => (!mark ? "carton" : of === "you" ? "gift" : "case"));
+}
+
+export function boxesOf(contents: ReturnType<typeof parcels>): Mesh {
   const b = new Builder();
   const card = ["#b08a5a", "#a27c4c", "#bb9765"];
   const spots = [
@@ -229,19 +235,102 @@ export function boxesOf(many: number): Mesh {
     [0.24, 0.14, 0.34, 0.36],
     [-0.36, 0.1, 0.68, 0.32],
   ] as const;
-  spots.slice(0, Math.min(many, spots.length)).forEach(([x, y, z, w], i) => {
+  spots.slice(0, contents.length).forEach(([x, y, z, w], i) => {
     const h = [0.38, 0.34, 0.3, 0.3, 0.28, 0.24][i]!;
+    const d = w * 0.82;
     b.at(
       x,
       y,
       z,
       () => {
-        b.box(0, 0, 0, w, w * 0.82, h, matt(card[i % 3]!), 0.006);
-        // Tape, and which way up.
-        b.box(0, 0, h - 0.002, 0.055, w * 0.83, 0.004, enamel("#d9c79a"));
-        for (const s of [-1, 1])
-          b.box(0, s * w * 0.411, h * 0.62, 0.055, 0.003, h * 0.38, enamel("#d9c79a"));
-        b.box(w * 0.26, -w * 0.412, h * 0.2, 0.09, 0.003, 0.07, matt("#7a2f28"));
+        const kind = contents[i];
+        if (kind === "gift") {
+          // A visitor's present. Put the bow on the front so another
+          // parcel can actually sit on top, with a little card tucked in.
+          const ribbon = enamel("#efbd5a");
+          b.box(0, 0, 0, w, d, h, matt(i % 2 ? "#20424b" : "#9b3048"), 0.009);
+          b.box(0, 0, 0.003, w + 0.004, 0.056, h, ribbon, 0);
+          b.box(0, 0, 0.002, 0.059, d + 0.006, h, ribbon, 0);
+          b.box(0, 0, h * 0.559, w + 0.007, d + 0.007, 0.041, ribbon, 0);
+          for (const side of [-1, 1]) {
+            b.tube(
+              curve(
+                [
+                  [0, -d / 2 - 0.021, h * 0.615],
+                  [side * 0.079, -d / 2 - 0.063, h * 0.76],
+                  [side * 0.103, -d / 2 - 0.044, h * 0.61],
+                  [0, -d / 2 - 0.015, h * 0.59],
+                  [side * 0.051, -d / 2 - 0.019, h * 0.31],
+                ],
+                false,
+                3,
+              ),
+              0.013,
+              ribbon,
+              { sides: 5 },
+            );
+          }
+          b.at(
+            w * 0.25,
+            -d / 2 - 0.009,
+            h * 0.53,
+            () => {
+              b.box(0, 0, -0.083, 0.09, 0.004, 0.115, matt("#f6eacf"), 0);
+              for (let j = 0; j < 3; j++)
+                b.box(
+                  -0.006,
+                  -0.003,
+                  -0.011 - 0.016 * j,
+                  0.049 - 0.006 * j,
+                  0.001,
+                  0.006,
+                  black,
+                  0,
+                );
+            },
+            { roll: 14 },
+          );
+        } else if (kind === "case") {
+          // A piece worth keeping. Locking latches, corner rails and plaque.
+          b.box(0, 0, 0, w, d, h, steel("#334556"), 0.012);
+          b.box(0, 0, h * 0.715, w + 0.006, d + 0.006, 0.024, black, 0);
+          for (const s of [-1, 1]) {
+            for (const t of [-1, 1])
+              b.box(
+                s * (w / 2 - 0.021),
+                t * (d / 2 - 0.021),
+                0,
+                0.05,
+                0.05,
+                h,
+                steel("#637787"),
+                0.004,
+              );
+            b.box(s * w * 0.28, -d / 2 - 0.006, h * 0.615, 0.056, 0.019, 0.082, chrome, 0);
+            b.box(s * w * 0.28, -d / 2 - 0.018, h * 0.647, 0.042, 0.011, 0.046, black, 0);
+          }
+          b.box(0, -d / 2 - 0.002, h * 0.292, 0.121, 0.004, 0.052, steel("#d7aa5a"), 0);
+          b.box(0, -d / 2 - 0.005, h * 0.292 + 0.025, 0.084, 0.002, 0.008, black, 0);
+        } else {
+          b.box(0, 0, 0, w, d, h, matt(card[i % 3]!), 0.006);
+          const tape = enamel("#d9c79a");
+          b.box(0, 0, h - 0.002, 0.055, w * 0.83, 0.004, tape, 0);
+          for (const s of [-1, 1])
+            b.box(0, s * w * 0.411, h * 0.62, 0.055, 0.003, h * 0.38, tape, 0);
+          b.box(w * 0.26, -w * 0.412, h * 0.2, 0.09, 0.003, 0.07, matt("#7a2f28"), 0);
+          b.box(-w * 0.261, -d / 2 - 0.001, h * 0.52, 0.126, 0.003, 0.09, matt("#dbd7c4"), 0);
+          for (let j = 0; j < 7; j++)
+            b.box(
+              -w * 0.26 - 0.042 + 0.014 * j,
+              -d / 2 - 0.003,
+              h * 0.52 + 0.021,
+              j % 2 ? 0.005 : 0.01,
+              0.002,
+              0.046,
+              black,
+              0,
+            );
+        }
       },
       { spin: (some(i * 7 + 3) - 0.5) * 26 },
     );

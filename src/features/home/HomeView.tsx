@@ -8,8 +8,10 @@ import {
   type ReactNode,
 } from "react";
 import {
+  Camera,
   Check,
   Eye,
+  Focus,
   EyeOff,
   Paintbrush,
   Redo2,
@@ -130,7 +132,33 @@ function Over({
   does,
 }: { stage: HomeStage; sound: HomeSound } & Omit<HomeParts, "make" | "wire">) {
   const seen = useSeen(stage);
-  const [clear, setClear] = useState(false);
+  const { clear } = seen;
+  const [saving, setSaving] = useState(false);
+  const bringBack = useRef<HTMLButtonElement>(null);
+  const hide = useRef<HTMLButtonElement>(null);
+  const wasClear = useRef(false);
+  useEffect(() => {
+    if (clear) bringBack.current?.focus({ preventScroll: true });
+    else if (wasClear.current) hide.current?.focus({ preventScroll: true });
+    wasClear.current = clear;
+  }, [clear]);
+  const saveView = () => {
+    setSaving(true);
+    stage.photo((picture) => {
+      setSaving(false);
+      if (!picture) {
+        stage.set({ clear: false });
+        stage.tell("Couldn't get a picture of the room.", true);
+        return;
+      }
+      const a = document.createElement("a");
+      const url = URL.createObjectURL(picture);
+      a.href = url;
+      a.download = "night-city-home.png";
+      a.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 10000);
+    });
+  };
   const [getting, setGetting] = useState(false);
   const got = useCallback(() => setGetting(false), []);
   const [asking, setAsking] = useState(false);
@@ -145,16 +173,32 @@ function Over({
   const bottom = useRef<HTMLDivElement>(null);
   const top = useRef<HTMLDivElement>(null);
   const measure = useCallback(() => {
-    // On a wide page the corner with the money in it is beside the room, not over it.
-    const over = window.innerWidth > 760 ? 56 : (top.current?.offsetHeight ?? 0);
-    stage.room(clear ? 0 : over, clear ? 0 : (bottom.current?.offsetHeight ?? 0));
-  }, [stage, clear]);
+    if (clear) return stage.room(0, 0);
+    const purse = top.current?.querySelector(".hm-purse")?.getBoundingClientRect();
+    const tools = top.current?.querySelector(".hm-tools")?.getBoundingClientRect();
+    // A phone turned on its side has the purse down one edge. Measure
+    // the actual controls, including any wrapped row or safe-area inset.
+    const beside = purse && tools && purse.right <= tools.left;
+    const over = beside ? Math.ceil(tools.bottom + 4) : (top.current?.offsetHeight ?? 0);
+    const left =
+      beside && (window.innerHeight <= 500 || (seen.following && window.innerWidth < 940))
+        ? Math.ceil(purse.right + 4)
+        : 0;
+    stage.room(over, bottom.current?.offsetHeight ?? 0, left);
+  }, [stage, clear, seen.following]);
   useEffect(() => {
     measure();
     const watch = new ResizeObserver(measure);
     if (bottom.current) watch.observe(bottom.current);
-    if (top.current) watch.observe(top.current);
-    return () => watch.disconnect();
+    if (top.current) {
+      watch.observe(top.current);
+      top.current.querySelectorAll(".hm-tools, .hm-purse").forEach((el) => watch.observe(el));
+    }
+    window.addEventListener("resize", measure);
+    return () => {
+      watch.disconnect();
+      window.removeEventListener("resize", measure);
+    };
   }, [measure]);
 
   const shop = useCallback(
@@ -177,6 +221,20 @@ function Over({
     );
   const decorating = seen.mode === "decorate";
   const good = does?.(stage, seen);
+  const follow = (
+    <button
+      type="button"
+      className="hm-icon hm-follow"
+      onClick={() => stage.follow()}
+      aria-label="Follow my character (F)"
+      disabled={!seen.ready}
+      aria-pressed={seen.following}
+      aria-keyshortcuts="F"
+      title={seen.following ? "Return to my view (F)" : "Follow my character (F)"}
+    >
+      <Focus aria-hidden />
+    </button>
+  );
   return (
     <div
       className="hm-over"
@@ -272,8 +330,11 @@ function Over({
             className="hm-icon"
             onClick={() => {
               stage.mode("live");
-              setClear(true);
+              setGetting(false);
+              setAsking(false);
+              stage.set({ clear: true });
             }}
+            ref={hide}
             aria-label="Hide everything but the room"
             title="Hide everything but the room"
           >
@@ -283,10 +344,29 @@ function Over({
         </div>
       </div>
       {clear && (
-        <button type="button" className="hm-icon hm-back" onClick={() => setClear(false)}>
-          <Eye aria-hidden />
-          <span className="sr-only">Bring everything back</span>
-        </button>
+        <div className="hm-back">
+          {follow}
+          <button
+            type="button"
+            className="hm-icon"
+            aria-label="Save a picture of the room"
+            title="Save a picture of the room"
+            onClick={saveView}
+            disabled={saving || !seen.ready}
+          >
+            <Camera aria-hidden />
+          </button>
+          <button
+            type="button"
+            className="hm-icon"
+            ref={bringBack}
+            onClick={() => stage.set({ clear: false })}
+            title="Bring everything back (Esc)"
+          >
+            <Eye aria-hidden />
+            <span className="sr-only">Bring everything back</span>
+          </button>
+        </div>
       )}
 
       <div className="hm-bottom" ref={bottom}>
@@ -332,6 +412,7 @@ function Over({
             >
               <ZoomOut aria-hidden />
             </button>
+            {!decorating && follow}
           </div>
           {decorating ? (
             <InHand stage={stage} seen={seen} />

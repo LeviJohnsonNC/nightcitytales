@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { HOME_PLANS } from "@/engine/homeRoom";
+import { HOME_PLANS, given, goodOf, moveIn, withGiven } from "@/engine/homeRoom";
 import { Builder, STRIDE, type Mesh } from "../stage/build";
-import { litterOf } from "../stage/litter";
+import { boxesOf, litterOf, parcels } from "../stage/litter";
 import { modelOf } from "../stage/models";
 import { benchPiece, WEAPON_SHAPES } from "../stage/models/guns";
 import { shellOf } from "../stage/shell";
@@ -34,6 +34,27 @@ describe("small fittings at home", () => {
       const z = (c!.x - a!.x) * (d!.y - a!.y) - (c!.y - a!.y) * (d!.x - a!.x);
       expect(x * data[off]! + y * data[off + 1]! + z * data[off + 2]!).toBeGreaterThan(0);
     }
+  });
+  it("keeps a visitor's present, an earned case and a moving carton distinct at the door", () => {
+    const room = moveIn("container");
+    const present = given({ ...room, boxes: [] }, goodOf("amp")!, "Ada");
+    const earned = withGiven(present, [{ good: "r_tech", mark: { says: "Rank one." } }]);
+    const carton = { ...earned.boxes[0]! };
+    delete carton.mark;
+    const pile = [carton, ...earned.boxes];
+    expect(parcels(pile)).toEqual(["carton", "gift", "case"]);
+    expect(parcels(pile.slice().reverse())).toEqual(["case", "gift", "carton"]);
+    const last = parcels([...pile, ...pile, ...pile]);
+    expect(last).toEqual(["carton", "gift", "case", "carton", "gift", "case"]);
+    const mesh = boxesOf(last);
+    const p = points(mesh);
+    expect(p.every(({ x, y, z }) => Math.abs(x) < 1 && Math.abs(y) < 0.6 && z >= 0 && z < 1)).toBe(
+      true,
+    );
+    expect(mesh.index.length / 3).toBeLessThan(4200);
+    const front = (box: "gift" | "carton") => Math.min(...points(boxesOf([box])).map((p) => p.y));
+    // The tied bow stands out from the face towards the viewer.
+    expect(front("gift")).toBeLessThan(front("carton") - 0.021);
   });
   it("leaves the basin open to the drain", () => {
     const mesh = item("sink"),

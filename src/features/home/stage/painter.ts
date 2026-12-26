@@ -21,7 +21,7 @@ import { daylightAt, roomShades, windowCenters } from "./windowLight";
 import { shadowHeight, reaches } from "../../play/people/lightReach";
 import { crossingAt, traffic } from "./passing";
 import { glowOf, lampsIn, skyOf, type Lamp } from "./lamps";
-import { boxesOf, litterOf } from "./litter";
+import { boxesOf, litterOf, parcels } from "./litter";
 import { lookKey, modelOf, type Look, type Model } from "./models";
 import { ON_THE_RACK } from "./models/guns";
 import { Pictures } from "./pictures";
@@ -208,6 +208,7 @@ export class Painter {
   private readonly paint = new Map<"floor" | Side, WebGLTexture>();
   private readonly samples = new Map<string, WebGLTexture>();
   private readonly models = new Map<string, Model>();
+  private stack: { key: string; mesh: Mesh } | null = null;
   private readonly drawn = new Map<string, Drawn>();
   private readonly shells = new Map<string, { paint: "floor" | Side | null; drawn: Drawn }[]>();
   private readonly walls: Drawn;
@@ -422,12 +423,14 @@ export class Painter {
     }
     if (home.boxes.length) {
       const { door } = planOf(home.plan);
-      const key = `boxes/${Math.min(6, home.boxes.length)}`;
-      let made = this.models.get(key);
-      if (!made) this.models.set(key, (made = { mesh: boxesOf(home.boxes.length), screens: [] }));
+      const contents = parcels(home.boxes);
+      // Keep only the stack on the step. Different histories can produce
+      // many arrangements with the same number of boxes.
+      const key = contents.join("/");
+      if (this.stack?.key !== key) this.stack = { key, mesh: boxesOf(contents) };
       this.whose.push(BOXES);
       things.push({
-        mesh: made.mesh,
+        mesh: this.stack.mesh,
         x: door.at + door.wide / 2,
         y: -0.72,
         z: 0.004,

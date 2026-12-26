@@ -100,3 +100,22 @@ At Short Circuit, follow the test leads from the two boards across the work mat.
 Look at the fasteners on the file cabinets at Woodchipper's and the different
 displays and coffee cups on alternating office desks. Details stay at that
 station when the one beside it is wrecked.
+
+## A close look at home
+
+Choose the focus icon beside the camera controls, or press F. Walk, turn with
+Q and E, sit, play with a pet or talk to a guest. The view follows the person,
+including the other speaker during conversation. Turn focus off for the last
+manual view. Dragging, pinching, zooming and panning take control immediately.
+Decorating goes back to a manual camera. With reduced motion, changes of view
+are immediate. The close camera starts off on every visit.
+
+Choose **Hide everything but the room**. The camera icon saves a PNG of the
+actual frame at canvas resolution, without labels, selection, hover outlines
+or bars. The eye or Escape brings the controls back. The file stays local and
+the Life thumbnail is separate. Try this with the city behind a room at night.
+
+A present brought on a first visit comes wrapped, with a tied ribbon and a
+card. Earned pieces have a locking case and things from a move still come in
+cardboard. The most recent six are shown, with one pick for the whole stack.
+Nothing is inferred from notes or names.

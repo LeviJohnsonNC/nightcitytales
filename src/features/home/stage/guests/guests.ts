@@ -207,6 +207,10 @@ export class Guests {
     const all = [...this.round.values()].filter((r) => r !== but).flatMap((r) => r.person.holds);
     return but && this.host.person ? [...all, ...this.host.person.holds] : all;
   }
+  /** Keep both people in a close view during a conversation. */
+  get talkingWith() {
+    return this.chat?.with.person.tall;
+  }
   /** Where they are standing, for whoever has to go round them. */
   get feet(): Spot[] {
     return [...this.round.values()].filter((r) => r.ready).map((r) => r.person.tall.at);

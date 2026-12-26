@@ -1015,7 +1015,7 @@
 .hm-bubble::after {
   position: absolute;
   bottom: -5px;
-  left: 50%;
+  left: var(--hm-tail, 50%);
   width: 11px;
   height: 11px;
   content: "";
@@ -1079,14 +1079,22 @@
 .hm-over[data-clear] .hm-bottom {
   visibility: hidden;
 }
+.hm-follow[aria-pressed="true"],
+.hm-follow[aria-pressed="true"]:hover {
+  color: var(--hm-lamp);
+  border-color: var(--hm-lamp);
+  background: #261b19;
+}
 .hm-back {
+  display: flex;
+  gap: 6px;
   position: absolute;
   top: max(14px, env(safe-area-inset-top));
   right: max(16px, env(safe-area-inset-right));
-  opacity: 0.35;
+  opacity: 0.5;
 }
 .hm-back:hover,
-.hm-back:focus-visible {
+.hm-back:has(:focus-visible) {
   opacity: 1;
 }
 
@@ -1227,13 +1235,15 @@
   .hm *,
   .hm *::after {
     animation-duration: 1ms !important;
-    transition-duration: 1ms !important;
+    /* Even a 1ms transition leaves inherited visibility hidden when
+       keyboard focus returns from the clean view. */
+    transition-property: none !important;
   }
 }
 
 /* The mirror, loadout and appearance editor can all be present. Keep
    Leave within reach on a phone even before the wardrobe chunk loads. */
-@media (max-width: 440px) {
+@media (max-width: 440px), (min-width: 480px) and (max-height: 500px) {
   .hm-tools {
     gap: 4px;
   }
@@ -1249,5 +1259,110 @@
   }
   .hm-tools > .hm-leave {
     padding-inline: 9px;
+  }
+  .hm-bar:has(.hm-follow) .hm-group {
+    gap: 4px;
+  }
+  .hm-bar:has(.hm-follow) :is(.hm-main, .hm-text) {
+    padding-inline: 9px;
+    gap: 5px;
+  }
+}
+@media (max-width: 385px) {
+  .hm-bar:has(.hm-follow) .hm-text svg {
+    display: none;
+  }
+  .hm-bar:has(.hm-follow) .hm-icon {
+    min-width: 36px;
+  }
+  .hm-bar:has(.hm-follow) .hm-main {
+    padding-inline: 7px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 370px) {
+  .hm-tools {
+    gap: 3px;
+  }
+  .hm-tools > .hm-leave {
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 337px) {
+  .hm-bar:has(.hm-follow) .hm-main svg {
+    display: none;
+  }
+  .hm-tools {
+    gap: 2px;
+  }
+  .hm-bar:has(.hm-follow) .hm-group {
+    gap: 3px;
+  }
+  .hm-tools > .hm-icon,
+  .hm-tools .hm-who > .hm-icon,
+  .hm-tools > .no-print {
+    min-width: 33px;
+    width: 33px;
+  }
+  .hm-tools > .hm-leave {
+    padding-inline: 4px;
+  }
+}
+/* Keep a clear view beside the purse on a phone in landscape. The
+   controls at the foot stay on one line while walking around. */
+@media (min-width: 480px) and (max-height: 500px) {
+  .hm-top {
+    flex-wrap: nowrap;
+    gap: 6px;
+    padding-top: max(8px, env(safe-area-inset-top));
+    padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right));
+  }
+  .hm-tools {
+    flex: 1;
+    max-width: max-content;
+  }
+  .hm-purse {
+    width: clamp(174px, 34vw, 263px);
+    flex-shrink: 0;
+    max-height: calc(100dvh - 69px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    padding: 6px 9px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    pointer-events: auto;
+  }
+  .hm-meter {
+    margin-block: 4px;
+  }
+  .hm-pets,
+  .hm-human {
+    margin-top: 5px;
+  }
+  .hm-human {
+    padding-top: 4px;
+  }
+  .hm-purse,
+  .hm-human,
+  .hm-wants {
+    line-height: 1.28;
+  }
+  .hm-money,
+  .hm-rank > p:first-child {
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .hm-money .hm-text {
+    padding-inline: 6px;
+  }
+  .hm-eb strong {
+    font-size: 21px;
+  }
+  .hm-bar:has(.hm-follow) .hm-help {
+    display: none;
+  }
+  .hm-bar:has(.hm-follow) {
+    flex-wrap: nowrap;
+  }
+  .hm-bottom:not(:has(.hm-catalog)) .hm-bar {
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
   }
 }

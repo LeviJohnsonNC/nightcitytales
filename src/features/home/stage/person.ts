@@ -314,6 +314,9 @@ export class Person {
     if (this.busy) this.stop();
     return true;
   }
+  get facing() {
+    return this.body?.face ?? 0;
+  }
   get at(): Spot {
     return this.busy && this.busy.phase !== "walk"
       ? this.busy.doing.stand
