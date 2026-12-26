@@ -4,6 +4,18 @@ import type { WeaponKind } from "./appearance";
 export type HeldKind = WeaponKind | "sniper" | "claws" | "gatling" | "flame" | "rail" | "zap";
 /** Every outfit, head and weapon there is a moving figure of, and what is not a person. */
 export const FIGURE_PARTS = [
+  "body-field-m",
+  "body-field-w",
+  "body-street-m",
+  "body-street-w",
+  "body-formal-m",
+  "body-formal-w",
+  "body-ribbed-m",
+  "body-ribbed-w",
+  "body-shell-m",
+  "body-shell-w",
+  "body-moto-m",
+  "body-moto-w",
   "body-runner-w",
   "body-runner-m",
   "body-ganger-m",
@@ -166,6 +178,8 @@ export const FIGURE_PARTS = [
   "held-sniper",
   "held-launcher",
   "held-sword",
+  "held-scabbard",
+  "held-knifesheath",
   "held-claws",
   "held-gatling",
   "held-shield",
@@ -187,6 +201,18 @@ export const figureUrl = (part: FigurePart) => `/images/people/figures/${part}.f
 /** Whose shoulders each of the bodies was cut for: the bones that move it are measured the
  * same way, and the tool that cuts them refuses to disagree. */
 export const BUILT: Partial<Record<FigurePart, { woman: boolean; build: number }>> = {
+  "body-field-m": { woman: false, build: 1 },
+  "body-field-w": { woman: true, build: 1 },
+  "body-street-m": { woman: false, build: 1 },
+  "body-street-w": { woman: true, build: 1 },
+  "body-formal-m": { woman: false, build: 1 },
+  "body-formal-w": { woman: true, build: 1 },
+  "body-ribbed-m": { woman: false, build: 1 },
+  "body-ribbed-w": { woman: true, build: 1 },
+  "body-shell-m": { woman: false, build: 1 },
+  "body-shell-w": { woman: true, build: 1 },
+  "body-moto-m": { woman: false, build: 1 },
+  "body-moto-w": { woman: true, build: 1 },
   "body-runner-w": { woman: true, build: 1 },
   "body-runner-m": { woman: false, build: 1 },
   "body-ganger-m": { woman: false, build: 1.08 },

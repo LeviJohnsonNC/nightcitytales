@@ -256,6 +256,24 @@ export const OUTFITS = {
 } as const satisfies Record<string, Pair<Outfit>>;
 /** Worn only by people who move (`bakeMesh.ts`), so there are no drawn sheets of these. */
 const FIGHTING = {
+  // The player's own wardrobe has no built-in prostheses, badges or carried kit.
+  // Armor and equipment attach independently to these moving layers.
+  field: { both: { top: "coverall", sleeve: "long", legs: "cargo", extras: ["gloves", "piping"] } },
+  street: {
+    both: { top: "jacket", legs: "trousers", shoes: "trainers", extras: ["piping", "glowsoles"] },
+    woman: { legs: "slim" },
+  },
+  formal: {
+    both: { top: "suit", shoes: "shoes", extras: ["tie", "piping"] },
+    woman: { legs: "slim", extras: ["piping"] },
+  },
+  ribbed: { both: { top: "tank", sleeve: "none", legs: "cargo", extras: ["beltbuckle"] } },
+  shell: {
+    both: { top: "coverall", sleeve: "long", legs: "slim", extras: ["gloves", "glowsoles"] },
+  },
+  moto: {
+    both: { top: "jacket", sleeve: "long", legs: "cargo", extras: ["collar", "piping", "gloves"] },
+  },
   /** Behind a shield, and wide enough to need one. */
   breacher: {
     both: {
