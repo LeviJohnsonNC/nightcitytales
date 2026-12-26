@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -23,6 +23,8 @@ import {
 import type { Entry } from "./directory";
 import type { RouteTrace } from "./itinerary";
 import { MAP_PICTURE } from "./mapWarp";
+import type { ActiveLayers } from "./mapLayers";
+import { SecuritySurface } from "./SecuritySurface";
 import { isCloseup } from "./mapPins";
 import { showpiece } from "./scene/landmarks";
 import { MapOverlay } from "./MapOverlay";
@@ -33,6 +35,7 @@ import { useMapCamera } from "./scene/useMapCamera";
 
 const MAP_MUTE = "saturate(0.8) brightness(0.9)";
 type Props = {
+  overlay: ActiveLayers | null;
   focus: Focus;
   onFocus: (focus: Focus) => void;
   frameResults: (() => void) | undefined;
@@ -53,6 +56,7 @@ type Props = {
 };
 
 export function MapViewport({
+  overlay,
   focus,
   onFocus,
   frameResults,
@@ -75,6 +79,10 @@ export function MapViewport({
   const [failed, setFailed] = useState(false);
   const [rotate, setRotate] = useState(false);
   const { surface, frame, view, camera, zoom, orbit } = useMapCamera(focus, from, flat, animate);
+  const districts = useMemo(() => {
+    if (!overlay?.active.includes("security") || !visible) return null;
+    return new Set(Array.from(visible.keys(), (key) => entries.get(key)!.district.key));
+  }, [entries, visible, overlay]);
   const corner = view?.project({ x: -MAP_WIDTH / 2, z: -MAP_HEIGHT / 2 });
   const far = view?.project({ x: MAP_WIDTH / 2, z: MAP_HEIGHT / 2 });
   return (
@@ -121,9 +129,22 @@ export function MapViewport({
             }}
           />
         )}
+        {view && districts && <SecuritySurface view={view} frame={frame} districts={districts} />}
         {view && (
           <MapOverlay
-            {...{ frame, view, labels, entries, from, stops, trace, selected, visible, onPick }}
+            {...{
+              frame,
+              view,
+              labels,
+              entries,
+              from,
+              stops,
+              trace,
+              selected,
+              visible,
+              onPick,
+              overlay,
+            }}
           />
         )}
       </div>

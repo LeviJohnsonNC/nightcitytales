@@ -1,11 +1,17 @@
 import { AudioLines, Cross, MapPin, Radio } from "lucide-react";
 import type { Entry } from "./directory";
+import type { ActiveLayers } from "./mapLayers";
+import { layerIcons, layerColor } from "./layerStyle";
 import type { RouteTrace } from "./itinerary";
 import { isCloseup, routePath, mapPins, plot, type Plotted } from "./mapPins";
 import { showpiece } from "./scene/landmarks";
 import type { Frame, View } from "./scene/camera";
 
 function Mark({ pin }: { pin: Plotted }) {
+  if (pin.note) {
+    const Glyph = layerIcons[pin.note.layer];
+    return <Glyph aria-hidden />;
+  }
   if (pin.kind === "clinic") return <Cross />;
   if (pin.kind === "signal") return <Radio />;
   if (pin.kind === "club") return <AudioLines />;
@@ -15,6 +21,7 @@ function Mark({ pin }: { pin: Plotted }) {
 }
 
 type OverlayProps = {
+  overlay: ActiveLayers | null;
   frame: Frame;
   view: View;
   labels: boolean;
@@ -68,6 +75,7 @@ function AddressPlate({
 }
 
 export function MapOverlay({
+  overlay,
   frame,
   view,
   labels,
@@ -80,7 +88,7 @@ export function MapOverlay({
   onPick,
 }: OverlayProps) {
   const pins = plot(
-    mapPins(entries, from, stops, trace, selected, visible, view, frame),
+    mapPins(entries, from, stops, trace, selected, visible, view, frame, overlay),
     view,
     frame,
     labels,
@@ -118,11 +126,21 @@ export function MapOverlay({
         />
       )}
       {pins.map((pin) => {
-        const style = { left: pin.x, top: pin.y };
+        const style = {
+          left: pin.x,
+          top: pin.y,
+          color: pin.note ? layerColor(pin.note, entries.get(pin.key)!) : undefined,
+        };
         const id = pin.kind + "-" + pin.key + "-" + (pin.number ?? "");
+        const Also = pin.also && layerIcons[pin.also];
         const contents = (
           <>
             <Mark pin={pin} />
+            {Also && (
+              <b className="nc-shared" data-layer={pin.also}>
+                <Also aria-hidden />
+              </b>
+            )}
             <span hidden={!pin.text}>
               {pin.minutes !== undefined && <b>{pin.minutes}m</b>}
               {pin.label}
@@ -150,8 +168,10 @@ export function MapOverlay({
             style={style}
             className="nc-pin"
             data-kind={pin.kind}
+            data-layer={pin.note?.layer}
             data-known={pin.known || undefined}
             aria-label={pin.kind === "you" ? "Your location" : "Inspect " + name}
+            aria-description={pin.kind === "you" ? pin.hint : undefined}
             title={name}
             onClick={() => onPick(pin.key)}
           >

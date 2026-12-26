@@ -185,6 +185,12 @@ function layerOf(vendor: Vendor, item: ShelfItem): StockLayer {
   return item.tier === "ordinary" ? "staple" : "unusual";
 }
 
+/** Dependable supplies the public directory can advertise without seeing
+ * this week's roll, a seller's private stock or a character's purchases. */
+export function staplesFor(vendor: Vendor): ShelfItem[] {
+  return shelfFor(vendor).filter((item) => layerOf(vendor, item) === "staple");
+}
+
 /**
  * The seller's shelf on `day`: everything on it, and for each thing whether it
  * can be bought and how many are left.

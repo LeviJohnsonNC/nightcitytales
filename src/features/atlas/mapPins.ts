@@ -1,5 +1,6 @@
 import { LANDMARKS } from "@/engine/geography";
 import { type Entry } from "./directory";
+import type { ActiveLayers, LayerNote, Layer } from "./mapLayers";
 import { atAddress, modelPoint, type Point, type View, type Frame } from "./scene/camera";
 import { showpiece } from "./scene/landmarks";
 import type { RouteTrace } from "./itinerary";
@@ -9,7 +10,18 @@ export type Pin = {
   label: string;
   point: Point;
   kind:
-    "you" | "stop" | "venue" | "district" | "signal" | "clinic" | "landmark" | "crossing" | "club";
+    | "you"
+    | "stop"
+    | "venue"
+    | "district"
+    | "signal"
+    | "clinic"
+    | "landmark"
+    | "crossing"
+    | "club"
+    | "layer";
+  note?: LayerNote;
+  also?: Layer;
   number?: number;
   known?: boolean;
   minutes?: number | undefined;
@@ -22,6 +34,9 @@ export type Plotted = Pin & { x: number; y: number; text: boolean; dx: number; d
 export function plot(pins: Pin[], view: View, frame: Frame, labels: boolean) {
   const { width, height } = frame;
   const small = width < 640 || height < 420;
+  // On a phone, keep distinct, tappable glyphs where six wide time labels
+  // would obscure most of the city. The directory retains every title.
+  const compact = small && pins.filter((p) => p.note).length > 4;
   const result: Plotted[] = [];
   const cells: { left: number; top: number; right: number; bottom: number }[] = [];
   const minY = small ? 48 : 59,
@@ -31,19 +46,44 @@ export function plot(pins: Pin[], view: View, frame: Frame, labels: boolean) {
     if (depth <= 0 || x < 4 || x > width - 4 || y < 5 || y > height - 4) continue;
     const essential = pin.kind === "you" || pin.kind === "stop";
     if (!essential && (y < minY || y > maxY || x > width - (small ? 46 : 65))) continue;
-    if (!labels && !essential && pin.kind !== "crossing" && pin.kind !== "signal") continue;
+    if (!labels && !essential && !pin.note && pin.kind !== "crossing" && pin.kind !== "signal")
+      continue;
+    const icon = compact && !!pin.note && pin.note.layer !== "jobs";
     const timed = pin.minutes !== undefined;
     const textWidth = Math.min(156, 16 + pin.label.length * 6.8 + (timed ? 33 : 0));
     const size = essential ? 19 : pin.kind === "venue" ? 10 : 15;
-    const choices = essential ? [0, 34, -34, 68, -68, 102, -102] : timed ? [0, 62, -62] : [0];
-    for (const dy of choices) {
-      const inset = timed && labels ? Math.min(width / 2 - 18, 3 + textWidth / 2) : 23;
+    const choices = essential
+      ? [0, 40, -40, 80, -80, 120, -120]
+      : icon
+        ? [0, 40, -40]
+        : timed
+          ? [0, 62, -62]
+          : [0];
+    // A nearby marker can take the label's entire width. Before dropping
+    // a lead, try a small icon to either side with a leader to the address.
+    const shifts =
+      pin.note && pin.note.layer !== "business" && pin.note.layer !== "security"
+        ? [-44, 44, -88, 88]
+        : [];
+    for (let attempt = 0; attempt < choices.length + shifts.length; attempt++) {
+      const dy = choices[attempt] ?? 0;
+      const shift = shifts[attempt - choices.length] ?? 0;
+      const symbol = icon || shift !== 0;
+      const inset = timed && labels && !symbol ? Math.min(width / 2 - 18, 3 + textWidth / 2) : 23;
       const dx =
-        essential || timed ? Math.min(width - inset - (timed ? 28 : 0), Math.max(inset, x)) - x : 0;
+        shift ||
+        (essential || timed
+          ? Math.min(width - inset - (timed ? 28 : 0), Math.max(inset, x)) - x
+          : 0);
+      if (shift && (x + shift < 18 || x + shift > width - 66)) continue;
       const xx = x + dx,
         yy = y + dy;
       const text =
-        labels && xx > textWidth * 0.5 && xx < width - textWidth * 0.5 - 25 && yy - 34 > minY;
+        labels &&
+        !symbol &&
+        xx > textWidth * 0.5 &&
+        xx < width - textWidth * 0.5 - 25 &&
+        yy - 34 > minY;
       const half = text ? Math.max(size, textWidth * 0.5) : size;
       const box = {
         left: xx - half - 3,
@@ -53,6 +93,15 @@ export function plot(pins: Pin[], view: View, frame: Frame, labels: boolean) {
       };
       if ((yy < 10 || yy > height - 12) && dy) continue;
       if (dy && timed && (yy < minY || yy > maxY)) continue;
+      if (symbol && (yy < minY + 12 || yy > maxY - 10)) continue;
+      if (
+        small &&
+        height >= 205 &&
+        dy !== choices.at(-1) &&
+        essential &&
+        (yy < minY + 16 || yy > maxY - 14)
+      )
+        continue;
       if (
         cells.some(
           (c) =>
@@ -91,6 +140,7 @@ export function mapPins(
   visible: Map<string, number | null> | null,
   view: View,
   frame: Frame,
+  overlay: ActiveLayers | null = null,
 ) {
   const pins: Pin[] = [];
   const nearby = view.dist < (frame.flat ? 10.2 : 7.9);
@@ -101,6 +151,16 @@ export function mapPins(
     const stop = entries.get(key);
     if (stop) pins.push({ key, label: stop.name, point: stop.point, kind: "stop", number: i + 1 });
   });
+  // Annotate a stop already on the route instead of placing a second pin.
+  if (overlay && !selected) {
+    for (const pin of pins) {
+      const note = visible?.has(pin.key) && overlay.notes.get(pin.key)?.[0];
+      if (note) {
+        pin.also = note.layer;
+        pin.hint = note.title;
+      }
+    }
+  }
   if (closeup) {
     // The canonical point is on the ground and can project across a facade.
     // Keep the building itself free of floating text in the close view.
@@ -121,6 +181,7 @@ export function mapPins(
   // Filtered pins follow the directory. Faster trips get first choice of
   // label space. Never displace the player, the route or earned signals.
   const results: Pin[] = [];
+  const reports: Pin[] = [];
   const districts: Pin[] = [],
     venues: Pin[] = [],
     specials: Pin[] = [];
@@ -134,7 +195,35 @@ export function mapPins(
     if (key === from || stops.includes(key)) continue;
     const minutes = selected ? undefined : (visible?.get(key) ?? undefined);
     const base = { key, label: name, point, known, minutes };
-    if (clinic) {
+    const notes = overlay?.notes.get(key);
+    // A citywide business search should never bury the one objective or a
+    // report in a crowd of shop icons. The list itself stays in time order.
+    const note =
+      notes?.find((n) => n.layer === "jobs") ??
+      notes?.find(
+        (n) => n.layer === "street" || n.layer === "contacts" || n.layer === "personal",
+      ) ??
+      notes?.[0];
+    if (note) {
+      const titled = note.layer === "contacts" || note.layer === "street";
+      const hint = [
+        titled ? name : note.title,
+        note.detail,
+        ...(notes?.filter((n) => n !== note).map((n) => n.title) ?? []),
+      ]
+        .filter(Boolean)
+        .join(" · ");
+      const pin: Pin = { ...base, kind: "layer", note, label: titled ? note.title : name, hint };
+      const extra = notes?.find((n) => n.layer !== note.layer);
+      if (extra) pin.also = extra.layer;
+      if (note.layer === "jobs") pins.push(pin);
+      else if (signal && !isDistrict && notes?.some((n) => n.title === signal.label))
+        reports.push(pin);
+      else if (note.layer === "contacts" || note.layer === "personal") specials.push(pin);
+      else results.push(pin);
+    } else if (overlay && !selected) {
+      continue;
+    } else if (clinic) {
       pins.push({ ...base, kind: "clinic", label: "Stackside Clinic", hint: name });
     } else if (signal && !isDistrict) {
       pins.push({ ...base, kind: "signal", label: signal.label, hint: name });
@@ -154,7 +243,8 @@ export function mapPins(
   const weight = (p: Pin) => Math.hypot(p.point.x - view.center[0], p.point.z - view.center[2]);
   const near = (a: Pin, b: Pin) => weight(a) - weight(b);
   const main = nearby || visible ? [...venues.sort(near), ...districts] : districts.sort(near);
-  return [...pins, ...results, ...specials, ...main, ...(visible ? [] : scenery)];
+  const ordered = overlay ? [...specials, ...results] : [...results, ...specials];
+  return [...pins, ...reports, ...ordered, ...main, ...(visible ? [] : scenery)];
 }
 
 /** Clip in map space before dividing by depth. Connecting a point behind the

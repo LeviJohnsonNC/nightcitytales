@@ -375,7 +375,7 @@
     top: 49px;
   }
 }
-@container (height < 244px) {
+@container (height < 205px) {
   .nc-tools {
     display: flex;
   }

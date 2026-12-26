@@ -1,10 +1,19 @@
-# Night City map · 26 December 2026
+# 2026-12-26 · City map milestone 4 · six information layers
 
-- Levi approved milestones 1–3. [PR #583](https://github.com/LeviJohnsonNC/nightcitytales/pull/583) on `codex/night-city-map`, based on merged main 2bc4e822 (#582). The working tree is /private/tmp/nct-city-map-01a2af4d. Local checks are under /private/tmp/nct-map-logs-01a2af4d.
-- Implementation e11d2ffe includes the city scene, directory and trip planner in `src/features/atlas`, Life and play headers, `src/engine/mapTravel.ts`, the baked model, importer and map tests. f5fec8c9 adds the [controls, review guide and screenshots](city-map.md), README and roadmap.
-- The owner's source GLB is untracked in the original checkout at `public/models/night-city/night-city-complete.glb`. That checkout is untouched. Keep atlas coordinates authoritative. No changes to printed data, prompts, save schema or travel prices.
-- 21:50 UTC. Implementation, guide and screenshots pushed. Additional review of the full Life screen, 454 address panels, the production build and all 14 map cases passed. CI green through f5fec8c9 including 8,143 tests and migrations. The broad Chromium run is advisory. Five combat-acting failures per profile reproduced identically on main. Initial graphics timeouts passed individually on Metal. See #583 for final browser counts and head checks. Remaining gate is owner review and merge after the PR is ready. No hosted writes or physical phone test.
-- Resume with “Read docs/AI_HANDOFF.md and docs/city-map.md. Check PR #583 and current main before following up on the city map.”
+- [PR #584](https://github.com/LeviJohnsonNC/nightcitytales/pull/584) · `codex/map-layers` on merged #583 (`849cd1a4`), separate worktree `/private/tmp/nct-city-map-01a2af4d`. Leave the original checkout and its assets untouched.
+- Goal and verification in [map-layers.md](map-layers.md). Show only public and player-known facts. Keep the existing map, travel authority and campaign save shape.
+- Implementation through 12f06c13 is pushed. Campaign data and layers in `src/features/atlas`, stock in `src/engine/shopStock.ts`, Life and job display in `src/features/life`, fixtures and 26 Chromium cases in `e2e`. No new migrations, model downloads or gameplay rules.
+- Both projections use the same pins and security ground. The live signal cap stays at three. A regular haunt is a routine. Personal reads existing home, regulars, open matters in Life and active holds. The map never infers an undisclosed job site.
+- Checks on the implementation included production build, typecheck, 61 atlas tests and 26 browser cases, with the affected 12 repeated after seller-label cleanup. Lint had 16 existing warnings and no errors. All 8,157 local tests passed at three workers on 71a529ea after competing runs triggered six five-second timeouts. GitHub results are in #584.
+- Local Chromium review on 12f06c13 covered 42 layout states and the full Life and Play screens with a test backend. No hosted save or physical device. Logs under /private/tmp/nct-layers-01a2af4d. The 31-second preview was shared separately.
+- 22:54 UTC. The guide and three screenshots are in this documentation change with README and ROADMAP. No known blockers. Before merge, check final CI on the PR head. The owner reviews and merges. Manual bookmarks and personal history remain for milestone 5.
+- Resume with “Read docs/AI_HANDOFF.md and docs/map-layers.md. Verify #584 and current main. After merge, continue city map milestone 5 when requested.”
+
+# Earlier map work · milestones 1–3 merged in #583
+
+- [PR #583](https://github.com/LeviJohnsonNC/nightcitytales/pull/583) merged at 849cd1a4. Its 3D map, directory and trip planner are in `src/features/atlas`. See [controls, testing and screenshots](city-map.md).
+- The original checkout contains the owner's untracked `public/models/night-city/night-city-complete.glb`. Leave it alone. The optimized scene and importer are in the repository. The atlas determines actual addresses.
+- Earlier browser review limitations, including unrelated combat-acting cases reproduced on the #583 base, are recorded in the guide.
 
 # Night City After Dark · 26 December 2026 17:48 UTC
 

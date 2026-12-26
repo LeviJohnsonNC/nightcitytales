@@ -213,6 +213,8 @@ export function jobCard({
     broker: broker.name,
     pays: payout,
     over: now.over,
+    // Being at the site hides the travel button but keeps the address known.
+    site: now.over || now.inHand ? null : file.placeKey,
     by: now.inHand
       ? null
       : days <= 0
