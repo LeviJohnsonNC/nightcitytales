@@ -66,3 +66,18 @@ need a road or a garage bay. The board shares one 256 × 512 stamp sheet and
 reuses its sprites. Under frame pressure the beam drops out, the spray thins,
 and the board draws at most seven ripples. Reduced motion keeps a still light
 print and removes moving rain, mist, motes and traffic.
+
+## Apartment fittings
+
+Rotate the room. The service rails leave with the cutaway. Below the cargo room
+look for doors, shipping locks, a window and a ventilation box. Other buildings
+have their own blinds, lit windows and services. The folds in the bedding are
+geometry. The units in the kitchen have vents on the ends, controls on the
+front and a sink with a bowl below its rim. Drinks, packaging and litter still
+use the same picks and one cleanup per mess.
+
+Try a wall screen, a Tech workbench, a gun rack and a vending machine. The
+traffic feed reuses the loaded view outside. A compact weapon can go on the
+Tech's work mat. Weapons on a mounted rack stay on that rack even when the
+wall cuts away. Without a suitable weapon, the work mat has a stripped
+chassis. No weapon, household item, money or upgrade is granted by the art.

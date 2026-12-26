@@ -23,6 +23,7 @@ import { crossingAt, traffic } from "./passing";
 import { glowOf, lampsIn, skyOf, type Lamp } from "./lamps";
 import { boxesOf, litterOf } from "./litter";
 import { lookKey, modelOf, type Look, type Model } from "./models";
+import { ON_THE_RACK } from "./models/guns";
 import { Pictures } from "./pictures";
 import * as S from "./shaders";
 import { innerShadesOf, panesOf, shadesOf, shellOf } from "./shell";
@@ -131,6 +132,7 @@ export type How = {
   at?: V3;
   edge?: number;
 };
+const showsArms = (id: string) => goodOf(id)!.shows === "guns" || id === "r_tech";
 export type Flat = "ink" | "screen" | "shade";
 
 const halton = (i: number, base: number) => {
@@ -324,7 +326,13 @@ export class Painter {
     kind?: number,
   ) => this.pictures.of(name, color, w, h, words, kind);
   private model(what: Look): Model & { key: string } {
-    const look = goodOf(what.good)!.shows ? { arms: this.arms, ...what } : what;
+    // A weapon on display stays there, even if the camera cuts away
+    // that wall. Only a spare compact piece can go in the vise.
+    let look = what;
+    if (showsArms(what.good)) {
+      const hung = what.good === "r_tech" && this.home.items.some((it) => it.good === "gun_rack");
+      look = { arms: hung ? this.arms.slice(ON_THE_RACK) : this.arms, ...what };
+    }
     const key = lookKey(look);
     let made = this.models.get(key);
     if (!made) this.models.set(key, (made = modelOf(look, this.picture)));
@@ -335,7 +343,7 @@ export class Painter {
   setArms(arms: readonly string[]) {
     if (arms.join() === this.arms.join()) return;
     this.arms = arms;
-    if (this.home.items.some((it) => goodOf(it.good)!.shows)) this.furnish();
+    if (this.home.items.some((it) => showsArms(it.good))) this.furnish();
   }
   private keep(key: string, make: () => Mesh): Drawn {
     let made = this.drawn.get(key);
@@ -1004,7 +1012,7 @@ export class Painter {
     this.wholePage();
     gl.depthFunc(gl.LEQUAL);
     const matrix = matrixFor(shot.view, camera, w, h, this.near(shot.view), DEEP);
-    live(this.over(matrix, shot, part, time));
+    live(this.over(matrix, shot, part, still ? 0 : time));
     gl.bindVertexArray(null);
   }
   private light(at: V3) {
@@ -1102,6 +1110,9 @@ export class Painter {
         uInk: ink,
         uTime: time,
         uNow: 2,
+        // The page has already bound its district to unit four.
+        uDistrict: 4,
+        uChannel: -1,
         uColor: 3,
         uPaint: 1,
         uPart: part,
@@ -1191,6 +1202,16 @@ export class Painter {
     for (const s of screens)
       flat(s.corners.map(to) as unknown as readonly [V3, V3, V3, V3], 2, [1, 1, 1, s.bright], {
         uSeed: (look.id * 0.37) % 1,
+        uChannel:
+          look.good === "tv" || look.good === "wallscreen"
+            ? this.skyline
+              ? this.hour === "day"
+                ? 1
+                : 0
+              : -1
+            : look.good === "arcade"
+              ? -1
+              : -2,
       });
   }
 

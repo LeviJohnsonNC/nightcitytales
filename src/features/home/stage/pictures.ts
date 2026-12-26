@@ -805,7 +805,40 @@ const city =
       }
     over?.(c, w, h, day);
   };
+/** A citrus drink poster on each side of the vending cabinet. */
+const FIZZ: Paint = (c, w, h, color) => {
+  fade(c, h, w, ["#1c142a", mixed(color, "#b83149", 0.5), "#161423"]);
+  c.save();
+  c.scale(w / 100, h / 200);
+  for (let i = 0; i < 4; i++)
+    blob(c, 53, 86, 48 - 6 * i, 48 - 6 * i, i % 2 ? "#ffba46" : "#d53446");
+  for (let i = 0; i < 7; i++) c.clearRect(4, 86 + i * 7, 96, 1 + i * 0.49);
+  c.translate(50, 94);
+  c.rotate(0.31);
+  c.fillStyle = "#15142b";
+  c.fillRect(-21, -43, 42, 86);
+  for (const y of [-47, 42]) {
+    c.fillStyle = "#e6eeff";
+    c.fillRect(-22, y, 44, 5);
+  }
+  shape(c, "#71fff6", [
+    [1, -36],
+    [-18, 6],
+    [-3, 4],
+    [-13, 36],
+    [18, -8],
+    [3, -5],
+    [14, -36],
+  ]);
+  c.restore();
+  for (let i = 0; i < 17; i++)
+    blob(c, some(3 * i) * w, some(41 + i) * h, 1 + (i % 3), 1 + (i % 3), "#ffe89d");
+  c.fillStyle = "#69f8ef";
+  c.fillRect(0, h * 0.893, w * 0.74, h * 0.02);
+  c.fillRect(0, h * 0.936, w * 0.42, h * 0.012);
+};
 const LIST: Record<string, Paint> = {
+  fizz: FIZZ,
   persian: PERSIAN,
   plain: PLAIN,
   round: ROUND,

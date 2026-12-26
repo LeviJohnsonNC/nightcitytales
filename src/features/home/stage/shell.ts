@@ -168,6 +168,7 @@ export function shellOf(
       box(at, long + THICK, 0, STUB, 0, THICK, frame);
       continue;
     }
+    serviceRail(trim, plan, side, long, box, day);
     for (const h of holes) {
       const to = h.at + h.wide;
       for (const x of [h.at - 0.05, to]) box(x, x + 0.05, h.from, h.to, -0.025, THICK, edge);
@@ -245,7 +246,7 @@ export function shellOf(
   parts.push(...wallsInside(plan, trim, frame));
   const under = new Builder();
   under.box(W / 2, D / 2, -0.17, W + THICK * 2, D + THICK * 2, 0.165, frame, 0.02);
-  if (plan.shell === "container") stacked(under, plan);
+  if (plan.shell === "container") stacked(under, plan, day);
   else floorsBelow(under, plan, day);
   parts.push({ paint: null, mesh: under.done() });
   landing(trim, plan, seen.has("front"));
@@ -264,6 +265,83 @@ type OnWall = (
   r?: number,
 ) => void;
 /** Shut, and as good as whoever is paying for it. */
+/** Fixed building services sit above the transoms. They leave with the
+ * cutaway so no cable crosses the player when the room turns. */
+function serviceRail(b: Builder, plan: Plan, side: Side, long: number, box: OnWall, day: boolean) {
+  const dark = metal("#2d323b"),
+    top = HOME_TALL;
+  if (plan.shell === "tower") {
+    // Shadow gap, warm metal trim and a recessed line of light.
+    box(0, long, top - 0.105, top, -0.066, 0.012, dark, 0);
+    box(0, long, top - 0.106, top - 0.086, -0.071, 0.001, metal("#bc9964"), 0);
+    const strip = { color: "#ffdea0", glow: day ? 0.18 : 1.04 };
+    for (let a = 0.2; a < long - 0.5; a += 2.35)
+      box(a, Math.min(long - 0.2, a + 1.91), top - 0.073, top - 0.056, -0.07, -0.064, strip, 0);
+    return;
+  }
+  const cargo = plan.shell === "container";
+  const copper = metal(cargo ? "#ba7141" : "#7c7a71");
+  const jack = long * 0.28;
+  const wire = (a: number, z: number, out = -0.052) => onWall(plan, side, a, z, out);
+  b.tube([wire(0.001, top - 0.092), wire(long, top - 0.092)], cargo ? 0.036 : 0.022, dark);
+  b.tube([wire(0.001, top - 0.168), wire(long, top - 0.168)], 0.019, copper, { sides: 6 });
+  for (let a = 0.21; a < long; a += 1.29) {
+    box(a - 0.029, a + 0.029, top - 0.213, top - 0.026, -0.089, 0.002, metal("#626570"), 0);
+    box(a - 0.024, a + 0.024, top - 0.081, top - 0.053, -0.096, -0.082, copper, 0);
+  }
+  // Supply and isolator. The slack in the loop is well above the glass.
+  if (side !== "back" && side !== "front") return;
+  box(jack - 0.224, jack + 0.21, top - 0.342, top - 0.022, -0.111, 0.01, dark);
+  box(
+    jack - 0.185,
+    jack + 0.169,
+    top - 0.318,
+    top - 0.052,
+    -0.124,
+    -0.108,
+    cargo ? steel("#576469") : metal("#a09e99"),
+    0,
+  );
+  box(jack - 0.137, jack - 0.001, top - 0.28, top - 0.112, -0.139, -0.117, dark, 0);
+  for (let i = 0; i < 3; i++)
+    box(
+      jack - 0.124,
+      jack - 0.017,
+      top - 0.162 - i * 0.043,
+      top - 0.149 - i * 0.043,
+      -0.14,
+      -0.135,
+      metal("#737980"),
+      0,
+    );
+  box(
+    jack + 0.035,
+    jack + 0.129,
+    top - 0.151,
+    top - 0.121,
+    -0.132,
+    -0.116,
+    { color: cargo ? "#4be9cd" : "#ffa458", glow: 1.64 },
+    0,
+  );
+  if (cargo) {
+    const slack = Math.min(1.68, long * 0.43);
+    for (const s of [0, 1]) {
+      b.tube(
+        Array.from({ length: 14 }, (_, i) =>
+          wire(
+            jack + 0.189 + (slack * i) / 13,
+            top - 0.153 - 0.058 * s - (0.19 - 0.045 * s) * Math.sin((Math.PI * i) / 13),
+            -0.06 - 0.027 * Math.sin((Math.PI * i) / 13),
+          ),
+        ),
+        0.012,
+        s ? copper : metal("#1c1f2c"),
+        { sides: 5 },
+      );
+    }
+  }
+}
 function frontDoor(shell: Plan["shell"], h: { at: number; wide: number; to: number }, box: OnWall) {
   const to = h.at + h.wide;
   const bright: Skin = { color: "#b8bec6", gloss: 0.8, metal: 1 };
@@ -343,11 +421,74 @@ function wallsInside(plan: Plan, trim: Builder, frame: Skin): ShellPart[] {
   return [...made].map(([paint, b]) => ({ paint, mesh: b.done() }));
 }
 /** The next box down. */
-function stacked(under: Builder, { width: W, depth: D }: Plan) {
+function stacked(under: Builder, plan: Plan, day: boolean) {
+  const { width: W, depth: D } = plan;
   under.box(W / 2, D / 2, -2.8, W + THICK, D + THICK, 2.6, ribbed("#2f5a5c"), 0.02);
   for (const x of [-THICK, W + THICK])
     for (const y of [-THICK, D + THICK])
       under.box(x * 0.995, y * 0.99, -2.8, 0.16, 0.16, 2.64, steel("#3a3230"), 0.01);
+  // The next tenant's service doors and the collars that hold the
+  // containers together. One glow behind a narrow strip of louvres.
+  const dark = metal("#282d37"),
+    oxidized = steel("#827d70"),
+    gold = metal("#b78649");
+  for (const side of SIDES) {
+    const length = wallLength(plan, side);
+    const panel = (a: number, w: number, z: number, h: number, out: number, skin: Skin, d = 0.03) =>
+      onIt(under, plan, side, [a - w / 2, a + w / 2], [z, z + h], [out, out + d], skin, 0);
+    panel(length / 2, length, -0.38, 0.195, 0.05, dark, 0.087);
+    panel(length / 2, length, -2.79, 0.151, 0.05, dark, 0.08);
+    for (const end of [0.19, length - 0.19]) {
+      panel(end, 0.41, -0.465, 0.262, 0.072, steel("#615348"), 0.137);
+      panel(end, 0.19, -0.41, 0.12, 0.207, dark);
+      panel(end, 0.103, -0.385, 0.068, 0.24, gold);
+    }
+    const mid = length * 0.5;
+    if (side === "left" || side === "right") {
+      panel(mid, 0.053, -2.68, 2.37, 0.05, dark, 0.078);
+      for (const s of [-1, 1]) {
+        const lock = mid + s * 0.39;
+        panel(lock, 0.058, -2.55, 2.12, 0.065, oxidized, 0.065);
+        for (const z of [-0.7, -1.78, -2.34]) panel(lock, 0.14, z, 0.085, 0.076, dark, 0.105);
+        panel(lock + s * 0.13, 0.343, -1.799, 0.044, 0.183, gold, 0.027);
+        for (const z of [-0.614, -1.62, -2.496])
+          panel(mid + s * (mid - 0.214), 0.365, z, 0.124, 0.074, oxidized, 0.061);
+      }
+      panel(mid - 0.816, 0.374, -1.102, 0.255, 0.06, metal("#cdc2a0"));
+      panel(mid - 0.816, 0.363, -1.1, 0.084, 0.092, metal("#ce4d30"));
+    } else {
+      const center = Math.min(mid, 1.98);
+      panel(center, 1.59, -1.42, 0.826, 0.059, dark, 0.132);
+      panel(center, 1.415, -1.33, 0.677, 0.193, {
+        color: side === "front" ? "#ffb453" : "#4cd3e2",
+        glow: day ? 0.21 : 0.91,
+      });
+      for (let i = 0; i < 6; i++)
+        panel(center, 1.48, -1.3 + i * 0.11, 0.061, 0.221, metal("#384554"), 0.062);
+      for (const end of [-1, 1])
+        panel(center + end * 0.585, 0.043, -1.378, 0.768, 0.232, dark, 0.061);
+      if (length > 5) {
+        const vent = length - 2.54;
+        panel(vent, 1.06, -1.93, 0.74, 0.046, steel("#777c73"), 0.38);
+        panel(vent - 0.115, 0.692, -1.851, 0.59, 0.422, dark);
+        for (let i = 0; i < 8; i++)
+          panel(vent - 0.115, 0.672, -1.837 + i * 0.074, 0.023, 0.447, oxidized);
+        panel(vent + 0.339, 0.174, -1.423, 0.057, 0.427, { color: "#ec553b", glow: 1.2 });
+        for (const x of [vent + 0.17, vent + 0.241])
+          under.tube(
+            [
+              onWall(plan, side, x, -1.31, 0.117),
+              onWall(plan, side, x, -0.649, 0.117),
+              onWall(plan, side, x + 0.137, -0.529, 0.117),
+              onWall(plan, side, length, -0.529, 0.117),
+            ],
+            0.026,
+            x === vent + 0.17 ? gold : dark,
+            { sides: 6 },
+          );
+      }
+    }
+  }
 }
 /** The neighbors underneath, some of them in. */
 function floorsBelow(under: Builder, plan: Plan, day: boolean) {
@@ -359,6 +500,25 @@ function floorsBelow(under: Builder, plan: Plan, day: boolean) {
   for (const side of SIDES) {
     const long = wallLength(plan, side);
     const many = Math.floor(long / wide);
+    const fascia = metal(tower ? "#232d43" : "#3b4048");
+    const strip = (a: number, c: number, z: number, h: number, skin: Skin, out = 0.119) =>
+      onIt(under, plan, side, [a, c], [z, z + h], [out - 0.034, out], skin, 0);
+    strip(0, long, -0.516, 0.345, fascia);
+    strip(0, long, -2.496, 0.178, fascia);
+    if (tower) {
+      strip(0, long, -0.319, 0.025, metal("#d5ac7a"), 0.135);
+      strip(0, long, -2.396, 0.022, { color: "#6bb5cc", glow: day ? 0.1 : 1.1 }, 0.131);
+    } else {
+      for (const z of [-0.289, -0.39])
+        under.tube(
+          [onWall(plan, side, 0, z, 0.123), onWall(plan, side, long, z, 0.123)],
+          0.034,
+          metal("#606679"),
+          { sides: 7 },
+        );
+      for (let x = 0.25; x < long; x += 1.45)
+        strip(x - 0.042, x + 0.042, -0.476, 0.278, metal("#82786b"), 0.167);
+    }
     for (let i = 0; i < many; i++) {
       const mid = (long * (i + 0.5)) / many;
       const luck = Math.abs(Math.sin((i + 1) * 12.9898 + side.length * 78.233) * 43758.5453) % 1;
@@ -369,7 +529,18 @@ function floorsBelow(under: Builder, plan: Plan, day: boolean) {
         : { color: day ? "#5f7688" : "#141a24", gloss: 0.85, metal: 0.3 };
       const at = [mid - half, mid + half] as const;
       onIt(under, plan, side, at, [-1.85, -0.6], [THICK / 2, THICK / 2 + 0.03], pane);
-      if (tower) continue;
+      if (tower) {
+        const joint = mid + half;
+        strip(joint - 0.016, joint + 0.082, -2.45, 2.183, fascia);
+        if (i % 3 === 0) strip(joint + 0.008, joint + 0.034, -2.22, 1.62, metal("#a48558"), 0.135);
+        if (lit || luck < 0.21) {
+          // Some shades are half drawn. Keep each storey out of sync.
+          for (let j = 0; j < 2 + Math.floor((luck * 79) % 6); j++)
+            strip(at[0], at[1], -0.69 - j * 0.091, 0.049, fascia, 0.113);
+          strip(at[0], at[1], -1.846, 0.131, metal("#594843"));
+        }
+        continue;
+      }
       const sill = plaster("#7d7064");
       onIt(under, plan, side, [at[0] - 0.08, at[1] + 0.08], [-1.94, -1.85], [0, 0.16], sill);
       onIt(under, plan, side, [mid - 0.02, mid + 0.02], [-1.85, -0.6], [0.05, 0.1], sill);
@@ -408,6 +579,18 @@ function landing(trim: Builder, plan: Plan, tall: boolean) {
         0.003,
       );
     for (const x of [mid - wide / 2 - 0.32, mid + wide / 2 + 0.32]) {
+      trim.tube(
+        [
+          [x, -THICK, -0.926],
+          [x, -THICK - 0.83, -0.068],
+          [x, -THICK, -0.068],
+        ],
+        0.041,
+        steel("#536476"),
+        { sides: 6 },
+      );
+      trim.box(x, -THICK - 0.96, -0.071, 0.114, 0.104, 0.083, metal("#342d37"));
+      trim.box(x, -THICK - 1.014, -0.05, 0.067, 0.013, 0.024, { color: "#ff7047", glow: 1.8 }, 0);
       for (const at of [-THICK - 0.06, -THICK - 0.96])
         trim.box(x, at, -0.08, 0.035, 0.035, tall ? 0.95 : 0.5, rail, 0.008);
       trim.box(x, y - 0.01, tall ? 0.85 : 0.4, 0.035, 0.94, 0.035, rail, 0.008);

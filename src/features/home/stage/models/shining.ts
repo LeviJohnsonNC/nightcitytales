@@ -62,7 +62,40 @@ const backing = (b: Builder, w: number, h: number) => {
 export const SHINING: Record<string, Make> = {
   bulb(b, k) {
     flex(b, 2.14);
-    b.drum(0, 0, 2.07, 0.022, 0.08, steel("#8d7a4a"), { sides: 12 });
+    const socket = steel("#ac8141");
+    b.drum(0, 0, 2.07, 0.033, 0.08, socket, { sides: 12 });
+    // A wire guard with a shade made from a stamped steel cap.
+    b.lathe(
+      0,
+      0,
+      2.055,
+      [
+        [0, 0],
+        [0.119, 0],
+        [0.119, 0.01],
+        [0.063, 0.05],
+        [0.042, 0.05],
+        [0.035, 0.067],
+        [0, 0.067],
+      ],
+      steel("#42424c"),
+      16,
+    );
+    b.drum(0, 0, 2.05, 0.119, 0.009, socket, { sides: 16 });
+    for (let i = 0; i < 5; i++) {
+      const point = (r: number, z: number): V3 => [
+        r * Math.cos(i * 1.2566),
+        r * Math.sin(i * 1.2566),
+        z,
+      ];
+      b.tube(
+        [point(0.084, 2.052), point(0.072, 1.942), point(0.032, 1.916), point(0, 1.916)],
+        0.0035,
+        black,
+        { sides: 4 },
+      );
+    }
+    b.drum(0, 0, 1.911, 0.039, 0.008, socket, { sides: 10 });
     b.lathe(
       0,
       0,

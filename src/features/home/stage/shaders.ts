@@ -465,20 +465,56 @@ void main(){
 export const FLAT_FRAGMENT = `${HEAD}${COLOR}${NOISE}
 in vec3 vAt, vWorld, vWay; in vec2 vUv; in vec4 vColor; in vec4 vMade; flat in int vPattern;
 out vec4 o; uniform int uKind; uniform vec4 uInk; uniform float uTime, uSeed; uniform sampler2D uPaint, uNow, uColor; uniform vec4 uPart; uniform vec2 uPage;
-vec3 channel(vec2 p, float t, float seed){
-  // Whatever is on: a scene for a few seconds, then another.
-  float shot=floor(t/3.4+seed*7.0); float f=fract(t/3.4+seed*7.0); float h=hash(vec2(shot,seed*13.0)), g=hash(vec2(shot,3.0+seed));
-  vec3 a=0.5+0.5*cos(6.2831*(h+vec3(0.0,0.33,0.67))), b=0.5+0.5*cos(6.2831*(g+vec3(0.1,0.4,0.75)));
-  vec3 c=mix(a*0.35,b*0.9,smoothstep(0.0,1.0,p.y+0.25*sin(p.x*5.0+h*9.0)));
-  if(h<0.36){ // Somebody talking.
-    vec2 q=p-vec2(0.5+0.012*sin(t*3.0),0.5); float head=smoothstep(0.17,0.155,length(q*vec2(1.25,1.0)-vec2(0.0,0.08))); float body=smoothstep(0.30,0.285,length((q-vec2(0.0,-0.42))*vec2(0.9,1.0)));
-    c=mix(c,vec3(0.10,0.11,0.2)+b*0.2,body); c=mix(c,vec3(0.85,0.6,0.46),head); c=mix(c,vec3(0.9,0.12,0.2),step(p.y,0.14)*step(0.05,p.y)); c+=step(0.5,hash(vec2(floor(p.x*40.0+t*4.0),2.0)))*step(p.y,0.115)*step(0.075,p.y)*0.7;
-  } else if(h<0.68){ // Driving into the city.
-    float y=max(p.y,0.02); float road=0.0; for(int i=0;i<14;i++){ float x=float(i)/14.0; float top=0.35+0.4*hash(vec2(float(i),shot)); c=mix(c,vec3(0.04,0.04,0.1),step(abs(p.x-x-0.03),0.034)*step(p.y,top)*step(0.3,p.y)); }
-    float z=0.3/max(0.31-y,0.01); if(p.y<0.3){ c=vec3(0.05,0.05,0.09); c+=vec3(1.0,0.8,0.4)*step(abs((p.x-0.5)*z),0.03)*step(0.5,fract(z*0.7+t*2.4)); c+=vec3(1.0,0.2,0.5)*smoothstep(0.05,0.0,abs(abs((p.x-0.5)*z)-1.2)); }
-  } else { // Selling something.
-    vec2 q=p-0.5; float r=length(q); float s=step(0.5,fract(atan(q.y,q.x)*1.9099+t*0.15)); c=mix(a,b,s)*0.8; c=mix(c,vec3(1.0,0.96,0.9),smoothstep(0.2+0.02*sin(t*6.0),0.18+0.02*sin(t*6.0),r)); c=mix(c,a*0.6,smoothstep(0.11,0.10,abs(q.x)+abs(q.y)*0.55)); }
-  float cut=smoothstep(0.05,0.0,f); c+=cut*0.5;
+// Local screens use the view outside for the traffic camera. Arcade
+// cabinets and diagnostic displays also work without a district image.
+uniform sampler2D uDistrict; uniform float uChannel;
+float panel(vec2 p,vec2 c,vec2 size){
+  vec2 e=abs(p-c)-size*.5;
+  return 1.0-smoothstep(.0,.012,max(e.x,e.y));
+}
+vec3 channel(vec2 p,float t,float seed){
+  float clock=t*.154+seed*8.0, shot=floor(clock), roll=fract(clock);
+  vec3 red=vec3(1.,.08,.17),cyan=vec3(.13,1.,.95);
+  vec3 c=vec3(.02,.04,.1);
+  if(uChannel< -1.5){
+    // Oscilloscope and a column of signal strength bars.
+    vec2 q=p*vec2(10.,7.);
+    c+=cyan*.18*(1.-step(.1,min(fract(q.x),fract(q.y))));
+    float trace=.53+.18*sin(q.x*1.8-t*2.1)+.081*sin(q.x*4.0+t);
+    c+=cyan*(1.-smoothstep(.009,.053,abs(p.y-trace)))*step(p.x,.72);
+    float k=floor(q.y);
+    c+=mix(cyan,red,step(5.,k))*panel(p,vec2(.855,(k+.5)/7.),vec2(.13+.09*sin(k+t),.076));
+    c+=vec3(1.,.68,.12)*panel(p,vec2(.13,.9),vec2(.195,.064));
+    return c;
+  }
+  if(uChannel>=0.){
+    vec2 sky=vec2(.09+.82*p.x+.045*sin(.47*t+seed*6.),(.67-.47*p.y+.048*cos(.4*t+seed*5.)+uChannel)*.5);
+    c=texture(uDistrict,sky).rgb;
+    if(mod(shot,3.)==2.)c=c.bgr*vec3(.5,1.,1.3);
+    // A station bug, ticker, and diagonal banner across the feed.
+    vec2 q=p-vec2(.05*p.y,0.);
+    c=mix(c,vec3(.012,.023,.058),panel(q,vec2(.5,.127),vec2(1.1,.224))*.91);
+    c=mix(c,red,panel(q,vec2(.096,.188),vec2(.18,.119)));
+    c+=cyan*panel(q,vec2(.275,.195),vec2(.137,.048));
+    float z=p.x*26.+t*1.32;
+    c+=vec3(.84,.93,1.)*(.25+.7*hash(vec2(floor(z),5.)))*step(.29,fract(z))*panel(p,vec2(.53,.092),vec2(.9,.035));
+    c+=vec3(.95)*panel(q,vec2(.656,.189),vec2(.53,.038));
+    c=mix(c,red,panel(q,vec2(.849,.864),vec2(.125,.116)));
+    c+=panel(q,vec2(.835,.869),vec2(.027,.067))*vec3(1.);
+  }else{
+    // The old racing cabinet.
+    vec2 q=vec2(p.x-.5,p.y-.45);
+    c+=mix(red,vec3(.2,.08,.9),smoothstep(0.,.49,q.y))*.75;
+    c+=vec3(1.,.58,.16)*(1.-smoothstep(.172,.18,length(q-vec2(0.,.12))))*step(.25,fract(p.y*18.));
+    float i=floor(q.x*26.), roof=hash(vec2(i,seed));
+    if(q.y<roof*.34*abs(q.x)+.05)c=vec3(.04,.03,.11);
+    if(q.y<0.){
+      float z=.23/max(.012,-q.y);
+      vec2 v=fract(vec2(q.x*z*9.,z-t*1.42));
+      c+=mix(red,cyan,.25)*(1.-smoothstep(0.,.08,min(v.x,v.y)));
+      c+=cyan*(1.-smoothstep(0.,.025,abs(abs(q.x*z)-.157)));
+    }
+  }
   return c;
 }
 void main(){
@@ -487,7 +523,7 @@ void main(){
     vec2 uv=uPart.xy+gl_FragCoord.xy/uPage*uPart.zw; vec3 was=lin(texture(uColor,uv).rgb), now=lin(texture(uNow,uv).rgb); vec3 want=lin(texture(uPaint,vUv).rgb);
     vec3 light=now/max(was,vec3(0.035)); light=min(mix(vec3(dot(light,vec3(0.33))),light,0.8),vec3(2.2)); o=vec4(gam(want*light),1.0);
   } else if(uKind==2){
-    vec2 p=vUv; vec3 c=channel(p,uTime,uSeed); c*=0.82+0.18*sin(p.y*260.0); c*=0.94+0.06*sin(uTime*47.0); vec2 e=smoothstep(vec2(0.0),vec2(0.02),p)*smoothstep(vec2(0.0),vec2(0.02),1.0-p); o=vec4(c*e.x*e.y*uInk.a,1.0);
+    vec2 p=vUv; vec3 c=channel(p,uTime,uSeed); c*=0.93+0.07*sin(p.y*260.0); vec2 e=smoothstep(vec2(0.0),vec2(0.02),p)*smoothstep(vec2(0.0),vec2(0.02),1.0-p); o=vec4(c*e.x*e.y*uInk.a,1.0);
   } else if(uKind==3){ // A soft round shade under somebody.
     float d=length(vUv-0.5)*2.0; float a=uInk.a*smoothstep(1.0,0.0,d); o=vec4(uInk.rgb*a,a);
   } else { // Dust, sparks and light.
