@@ -40,8 +40,8 @@ not change a saved character.
 - Purchased clothes and starting outfits select a cut and colors. Armor can cover them.
   Equipped eyewear and breathing masks sit over the face. A saved portrait stays as it was.
 - The older fixed-pose combat board uses the closest available outfit and headgear drawings
-  on newly created encounters. It has no 3D attachments. Matching installed cyberware is
-  separate work.
+  on newly created encounters. It has no 3D attachments. The apartment and moving board
+  also show [installed cyberware](player-cyberware.md).
 
 ![The same Heavy Armorjack at 13, 6 and zero SP with an undamaged helmet](player-equipment/condition.webp)
 

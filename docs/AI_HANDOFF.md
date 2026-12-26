@@ -1,11 +1,11 @@
-# Player equipment · 26 December 2026 04:09 UTC
+# Installed cyberware · 26 December 2026 04:36 UTC
 
-- LeviJohnsonNC/nightcitytales · codex/player-equipment from main fe639cb9. [Player likeness #571](https://github.com/LeviJohnsonNC/nightcitytales/pull/571) tested well and merged. Includes the apartment updates in #572.
-- Milestone 3. Dress the same player from actual inventory in the apartment and combat. Preserve appearance, existing rules and saves.
-- Pushed for review in [#573](https://github.com/LeviJohnsonNC/nightcitytales/pull/573). f4ff9dd4 bakes clothes and sheaths. f4dbd19e dresses the player in features/likeness, skirmish, life/AtHome, home and play/encounterModel and fixes HUD playback. [Screenshots and review paths](player-equipment.md).
-- 7,832 tests in 512 files passed. Typecheck, build and lint passed with 16 existing lint warnings. Inspected eight armor types, mixed gear and wear. All 22 selected desktop and phone Chromium cases passed across runs. One initial alley check missed a short run. After starting the assertion with the click in e2e/life-fight.spec.ts all four fixed-board cases passed. No game timing change.
-- Awaiting player review and merge. Try a hosted save, resume, repair and physical phone. Local dev lacks the hosted battle music asset. Weapons share class models and fixed poses use the nearest drawings. Installed cyberware remains separate.
-- Resume with “Read docs/AI_HANDOFF.md and continue the player equipment milestone from its latest verified revision.”
+- LeviJohnsonNC/nightcitytales · codex/player-cyberware from main 17ba4ba3. [Equipment #573](https://github.com/LeviJohnsonNC/nightcitytales/pull/573) merged. [Earlier equipment guide](player-equipment.md).
+- Milestone 4. Use the actual installed chrome at home and in combat. Respect attachments, side preferences, clothing, existing rules and saves.
+- Implementation ba4fa446 and fa629b69 cover likeness, equipment, apartment, skirmish and browser fixtures. [Review guide and screenshots](player-cyberware.md) in the following docs commit. [Review branch PR](https://github.com/LeviJohnsonNC/nightcitytales/pulls?q=head%3Acodex%2Fplayer-cyberware).
+- fa629b69 passed 7,851 tests, typecheck, build and lint (16 warnings). Inspected Chromium home, phone layout and combat firing. See PR for wider browser and CI results. Local combat lacks the existing hosted music track.
+- Awaiting player review and merge. Verify a live ripperdoc install across reload, home and combat, plus a physical phone. No hosted saves changed.
+- Resume with “Read docs/AI_HANDOFF.md and continue installed cyberware from the latest verified revision.”
 
 # Trophies, Role pieces and a gun rack · 26 December 2026
 
