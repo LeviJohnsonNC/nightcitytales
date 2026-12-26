@@ -41,8 +41,11 @@ the rain and Ox's barrel steams between bursts. The Docks and
 tested well too. [Cinematic readability and performance](docs/cinematic-combat.md)
 gives incoming melee attacks their own warning, fits the shot around the controls and
 reduces rendering work on slower frames. The software renderer has a repeatable timing
-check. Next test the opening with a new player and measure the time back to control
-on a hardware-accelerated desktop and a physical phone.
+check. [Citywide combat art](docs/city-combat.md) extends the materials, lighting and
+venue artwork to 155 more interiors. Next play the same fight at Air, Woodchipper’s
+Garage and The Paper Lantern. Check that the player and threats read quickly on each
+floor. The first-time opening test and timing on an accelerated desktop and a
+physical phone are still open.
 
 Wanted after the first cut: typed ideas the fight reacts to.
 

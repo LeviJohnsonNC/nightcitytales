@@ -1,12 +1,11 @@
-# Cinematic readability and performance · 26 December 2026 01:53 UTC
+# Citywide combat surfaces · 26 December 2026 02:25 UTC
 
-- LeviJohnsonNC/nightcitytales · codex/combat-readability merged main f8374fbd (#567) in 28f3262f. [Gear](combat-gear.md) merged in #566 and tested well.
-- [PR #568](https://github.com/LeviJohnsonNC/nightcitytales/pull/568) open. Pushed db28d918. Skirmish cues and framing, adaptive figure and courtyard rendering, phone cards and tools/scenes/skirmish-shot.mjs.
-- [Replay guide and captures](cinematic-combat.md). db28d918 passed 7,587 tests, typecheck, build and lint (16 existing warnings).
-- Chromium checked the rack and blindness, Magpie to expiry, Docks to cooldown, reduced motion and both aim layouts. No hosted writes. Local music 404.
-- SwiftShader control 6.19 to 4.02–4.16 s at desktop width and 3.33 to 2.14–2.17 s at phone width. Same 6 damage.
-- Fixed the [Garage baseline timeout budget](https://github.com/LeviJohnsonNC/nightcitytales/actions/runs/51877693846/job/160389493271). Setup took nearly eight minutes. Parsed YAML comparison verified only the outer job limit changed (10 → 18 min). The capture still gets seven minutes. Check both revisions on the latest PR run.
-- Resume with “Read docs/AI_HANDOFF.md and docs/cinematic-combat.md. Check PR #568, then review threat recognition and device timing.”
+- LeviJohnsonNC/nightcitytales · codex/city-combat-light from main cd8ea0f1. [#568](https://github.com/LeviJohnsonNC/nightcitytales/pull/568) merged, all checks green including Garage and 7,695 tests.
+- Improve many existing combat locations. Preserve the maps, rules, bespoke rooms and original lighting controls. Bosses and crew remain on hold.
+- [PR #569](https://github.com/LeviJohnsonNC/nightcitytales/pull/569) open. Pushed d39a90f8 in src/features/play/courtyard, public/images/combat/places and src/features/dev/sceneReviewModel.ts. [Captures and replay](city-combat.md) cover 155 interiors and the missing /test-fight venue key.
+- d39a90f8 passed 7,701 tests, typecheck, build and lint (16 existing warnings). Chromium compared 16 rooms and checked five desktop and two narrow fight openings, fallback, lighting and broken bars.
+- Check PR runs and play Air, the Garage and The Paper Lantern. Hosted campaigns, [first-time readability and hardware timing](cinematic-combat.md) unverified. Local scene-review music 404.
+- Resume with “Read docs/AI_HANDOFF.md and docs/city-combat.md. Continue the citywide combat art review.”
 
 # Furniture shops · 26 December 2026
 
