@@ -1,6 +1,7 @@
 /** What the card is told. The still room is drawn in layers (what each spot is, then each
  * light on it in turn, many times over from slightly different places), so its shadows have
  * soft edges; whatever moves is drawn over the top each frame. */
+import { OUTSIDE } from "./passing";
 import { LOUVER_PITCH } from "./windowLight";
 export const LAMPS_LIVE = 6;
 
@@ -172,8 +173,9 @@ void main(){
     if(n>vMade.z) discard;
   }
   bool windowPane=vPattern==13;
+  vec2 uv=vec2(0);
   if(windowPane){
-    vec2 uv=(vUv-uGlazing.xy)/uGlazing.zw;
+    uv=(vUv-uGlazing.xy)/uGlazing.zw;
     if(uPanel<0.0) s.color=texture(uPictures,vUv).rgb;
     else {
       vec2 sky=vec2(uv.x,(clamp(uv.y,0.025,0.975)+uPanel)*0.5);
@@ -183,7 +185,7 @@ void main(){
   }
   // The view is luminous. Only the film of glass catches room light.
   oColor=vec4(windowPane ? s.color*0.32 : s.color,s.gloss); oWay=vec4(s.way*0.5+0.5,s.metal);
-  oShine=vec4(s.color,s.glow/8.0); oId=vec4(vMade.w,windowPane?1.0:0.0,0,1);
+  oShine=vec4(s.color,s.glow/8.0); oId=vec4(vMade.w,windowPane?1.0:0.0,uv);
 }`;
 
 export const SHADE_VERTEX = `${HEAD}
@@ -239,11 +241,25 @@ void main(){
   energy/=1.0+max(0.0,peak-0.36)*(1.0-s.metal)*0.72;
   oLight=vec4(energy,1.0);
 }`;
+const APERTURE = `
+uniform int uPanes; uniform float uPaneAt; uniform vec4 uPane[4]; uniform vec4 uBars; // holes in the back wall
+float aperture(vec3 h, float soft, float t){
+    float by=0.0;
+    for(int i=0;i<uPanes;i++){
+      vec4 p=uPane[i]; float wide=(p.y-p.x)/uBars[i], k=(h.x-p.x)/wide;
+      float bar=k<0.5||k>uBars[i]-0.5?1.0:smoothstep(0.03,0.05,abs(k-floor(k+0.5))*wide);
+      float slat=abs(fract((h.z-p.z)/${LOUVER_PITCH}+0.5)-0.5)*${LOUVER_PITCH};
+      float blind=mix(0.18,1.0,smoothstep(0.018,0.044+0.008*t,slat));
+      by+=blind*smoothstep(p.x-soft,p.x+soft,h.x)*(1.0-smoothstep(p.y-soft,p.y+soft,h.x))
+        *smoothstep(p.z-soft,p.z+soft,h.z)*(1.0-smoothstep(p.w-soft,p.w+soft,h.z))*bar;
+    }
+    return by;
+}`;
 /** Light from one way over the whole of it: a piece of the sky, or the city through a window. */
 export const SKY_FRAGMENT = `${HEAD}${COLOR}${SPOT}
 uniform sampler2DShadow uMap; uniform mat4 uFrom; uniform vec3 uWay0, uLight; uniform float uWide;
 uniform float uDay;
-uniform int uPanes; uniform float uPaneAt; uniform vec4 uPane[4]; uniform vec4 uBars; // holes in the back wall
+${APERTURE}
 void main(){
   Spot s; if(!spot(s)) discard;
   float seen=1.0;
@@ -259,16 +275,7 @@ void main(){
     float t=(uPaneAt-s.at.y)/uWay0.y;
     if(t<0.0){ discard; }
     vec3 h=s.at+uWay0*t;
-    float soft=0.02+t*0.03, by=0.0;
-    for(int i=0;i<uPanes;i++){
-      vec4 p=uPane[i]; float wide=(p.y-p.x)/uBars[i], k=(h.x-p.x)/wide;
-      float bar=k<0.5||k>uBars[i]-0.5?1.0:smoothstep(0.03,0.05,abs(k-floor(k+0.5))*wide);
-      float slat=abs(fract((h.z-p.z)/${LOUVER_PITCH}+0.5)-0.5)*${LOUVER_PITCH};
-      float blind=mix(0.18,1.0,smoothstep(0.018,0.044+0.008*t,slat));
-      by+=blind*smoothstep(p.x-soft,p.x+soft,h.x)*(1.0-smoothstep(p.y-soft,p.y+soft,h.x))
-        *smoothstep(p.z-soft,p.z+soft,h.z)*(1.0-smoothstep(p.w-soft,p.w+soft,h.z))*bar;
-    }
-    seen*=by;
+    seen*=aperture(h,0.02+t*0.03,t);
     vec3 sign=mix(vec3(0.11,3.8,2.4),vec3(1.6,0.72,0.8),smoothstep(-0.25,0.45,sin(3.2*h.x+0.85*h.z)));
     // Preserve colour in sunlit linen and white paint while leaving
     // the highlight on a polished fitting.
@@ -374,6 +381,8 @@ uniform sampler2D uDistrict; uniform float uExterior; uniform vec2 uGlide;
 uniform sampler2D uNow, uThen, uDepth, uIds; uniform float uMix, uTime, uDay;
 uniform vec4 uPart;  // where the page's corner is in the picture, and how much of it there is
 uniform vec2 uPage; uniform float uPick, uOver; uniform vec2 uPan; uniform vec3 uRing, uSkyLow, uSkyHigh;
+${APERTURE}
+${OUTSIDE}
 vec3 night(vec2 p){
   // The rest of the city, a long way down and out of focus.
   float y=p.y/uPage.y;
@@ -382,8 +391,9 @@ vec3 night(vec2 p){
     float aspect=uPage.x/uPage.y;
     vec2 cover=min(vec2(1.0),vec2(aspect*0.5,2.0/aspect));
     vec2 uv=vec2(0.5)+vec2(vUv.x-0.5,0.5-vUv.y)*0.87*cover+uGlide;
-    uv.y=(uv.y+uDay)*0.5;
+    vec2 outside=uv; uv.y=(uv.y+uDay)*0.5;
     vec3 town=textureLod(uDistrict,uv,mix(1.4,2.16,uDay)).rgb;
+    town=airLane(town,outside);
     float air=smoothstep(0.04,0.9,y);
     c=mix(town*vec3(0.8,0.86,1.0)*(0.36+0.27*air)+vec3(0.01,0.008,0.035),
           mix(town*vec3(0.77,0.85,1.0),c,0.43)*(.72+.25*air),uDay);
@@ -409,9 +419,14 @@ void main(){
     vec4 a=texture(uNow,uv);
     if(uMix<1.0) a=mix(texture(uThen,uv),a,uMix);
     c=a; ivec2 q=ivec2(uv*vec2(textureSize(uDepth,0))); d=texelFetch(uDepth,q,0).r;
+    vec4 tag=texelFetch(uIds,q,0);
+    if(d<1.0 && (tag.g>0.5 || uDay>.5 || uSweep>-2.0)){
+      vec3 at=(uBack*vec4(uv*2.0-1.0,d*2.0-1.0,1.0)).xyz;
+      c.rgb=tag.g>.5?glazing(c.rgb,at,tag.ba):through(c.rgb,at,p);
+    }
     // The thing under the hand has a line round it.
     if(uPick>0.5||uOver>0.5){
-      id=floor(texelFetch(uIds,q,0).r*255.0+0.5);
+      id=floor(tag.r*255.0+0.5);
       float want=uPick>0.5?uPick:uOver; float mine=abs(id-want)<0.5?1.0:0.0, near=0.0;
       vec2 px=1.6*uPart.zw/uPage;
       for(int i=0;i<8;i++){ float a2=float(i)*0.785398; vec2 u=uv+vec2(cos(a2),sin(a2))*px;

@@ -1,0 +1,52 @@
+import { describe, expect, it } from "vitest";
+import { composeScene, seededRng, type Arena, type Rect } from "@/engine";
+import { startSkirmish } from "@/engine/skirmish";
+import { rainWetness } from "../courtyard/afterRain";
+import { dropsFor, raining, vapourFor } from "../courtyard/atmosphere";
+
+describe("a moving battlefield", () => {
+  const yard = startSkirmish("yard", seededRng(5), "solo").arena;
+  const club = startSkirmish("club", seededRng(5), "solo").arena;
+
+  it("places repeatable rain rings on open, wet patches at Heywood", () => {
+    const drops = dropsFor(yard);
+    expect(drops).toHaveLength(48);
+    expect(dropsFor(yard)).toEqual(drops);
+    const roofs = [...yard.environment!.structures, ...yard.cover!];
+    for (const { x, y } of drops) {
+      expect(rainWetness(x, y)).toBeGreaterThanOrEqual(0.28);
+      expect(
+        roofs.some(
+          ({ rect: r }: { rect: Rect }) =>
+            x >= r.x && y >= r.y && x <= r.x + r.width && y <= r.y + r.height,
+        ),
+      ).toBe(false);
+    }
+    const { width, height } = yard.extent;
+    const scuppers = vapourFor(yard);
+    expect(scuppers).toHaveLength(3);
+    expect(scuppers.every((p) => p.x > width || p.y > height || p.y < 0 || p.x < 0)).toBe(true);
+  });
+  it("keeps standing water on a saved street separate from falling rain", () => {
+    const outside = (weather: "rain" | "wet" | "dry"): Arena => ({
+      ...yard,
+      key: "street",
+      environment: { ...yard.environment!, outdoors: { ...yard.environment!.outdoors!, weather } },
+    });
+    expect(raining(outside("wet"))).toBe(false);
+    expect(dropsFor(outside("wet"))).toHaveLength(0);
+    expect(dropsFor(outside("dry"))).toHaveLength(0);
+    expect(dropsFor(outside("rain"))).toHaveLength(48);
+  });
+  it("keeps street weather and vents out of the club and air-tight rooms", () => {
+    for (const room of [
+      club,
+      composeScene("nightclub", 2).layout.arena,
+      startSkirmish("tower", seededRng(5), "solo").arena,
+    ]) {
+      expect(raining(room)).toBe(false);
+      expect(dropsFor(room)).toEqual([]);
+      expect(vapourFor(room)).toEqual([]);
+    }
+  });
+});

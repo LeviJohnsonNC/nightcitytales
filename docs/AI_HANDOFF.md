@@ -1,11 +1,12 @@
-# Night City After Dark · 26 December 2026 11:59 UTC
+# Night City After Dark · 26 December 2026 12:13 UTC
 
 - LeviJohnsonNC/nightcitytales · codex/night-city-after-dark from main 1c450d3e (player motion #577 merged). Worktree /private/tmp/nct-totentanz-01a2af4d. Leave the root checkout alone. [Draft #578](https://github.com/LeviJohnsonNC/nightcitytales/pull/578).
 - Owner approved all six stages together, through PR and checks. Presentation in the moving combat board and home. Keep the rules, controls, campaign, reduced motion, pets and readability intact.
 - Plan 1 light and contact, 2 materials, 3 atmosphere, 4 objects, 5 camera and personal details, 6 city coverage and performance. Start with Totentanz, Heywood Docks and the apartment. No hosted writes.
 - Stages 1 and 2 in home/stage, play/courtyard, play/people and skirmish, with new public/images/after-dark art. [Review guide](after-dark.md) and [source art and prompts](after-dark/exteriors.json). Lighting c2f899df passed 8 GitHub workflows. Exterior 36a53c4d covers all five districts.
-- Materials ready for commit. Typecheck, focused lint and 652 targeted tests passed. Chromium covered day and night, window and furniture light through undo and redo, a shot with and without reduced motion, all 7 apartment plans and several boards. See /private/tmp/nct-ad/{vista2,m2home,reflection1,surface2}. Verified clear highlights and pier markers in the last set.
-- Next implement constrained motion in the room and on the moving board. Stages 3–6 and full gates remain. No blocker.
+- Materials a4ecaf9d pushed. Typecheck, focused lint and 652 tests passed. 8 GitHub workflows passed after retry of a Postgres registry limit. Chromium inspected day and night, undo and redo, shot and reduced motion, all 7 apartment plans and several boards. See /private/tmp/nct-ad/{vista2,m2home,reflection1,surface2}.
+- Stage 3 checked locally in home/stage/passing, shaders, painter and person, play/courtyard/{airSheet,atmosphere,fallingRain,createCourtyard,boardStage}, skirmish/stage/director. Browser inspected pass2, passstill, passfallback and air1. Typecheck, scoped lint and 710 tests passed. Both atmosphere suites also passed together. checkair.cjs verified beam and rack loss, quiet aim, fixed sprite counts, lean and reduced modes on club and yard. Push in this checkpoint.
+- Next give furniture and cover more detail. Stages 4–6 and final checks remain. No blocker.
 - Resume with “Read docs/AI_HANDOFF.md and continue Night City After Dark on the task branch.”
 
 # Player motion and style · 26 December 2026 11:12 UTC

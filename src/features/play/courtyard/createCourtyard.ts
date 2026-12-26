@@ -1,3 +1,4 @@
+import { airFor, raining } from "./atmosphere";
 import { makeReturns } from "./floorReturns";
 import { showFlash } from "./flashBounce";
 import { onFigure, obstacles } from "./castLight";
@@ -188,7 +189,10 @@ export function createCourtyard(
   /** How much of a drawn person's size they are shown at. */
   let unitScale = (street ? 51 : 78) / PERSON_CELL.tall;
   let unitTop = street ? 58 : 88;
-  const { project, unproject } = battlefieldProjection(arena.extent.width, arena.extent.height);
+  const { project, unproject, pixelsPerMetre } = battlefieldProjection(
+    arena.extent.width,
+    arena.extent.height,
+  );
   let started = 0;
   let previousLive: LiveEncounter | null = null;
   let previousFrame: PlaybackFrame | null | undefined;
@@ -200,6 +204,7 @@ export function createCourtyard(
   const contacts: Phaser.GameObjects.Image[] = [];
   const reflections: Phaser.GameObjects.Image[] = [];
   let reflected: ReturnType<typeof makeReturns> = null;
+  let air: ReturnType<typeof airFor> | undefined;
   const structures: Phaser.GameObjects.Image[] = [];
   /** Everything the night tints, and the scene's night if it has one. */
   let lit: Phaser.GameObjects.Image[] = [];
@@ -336,6 +341,8 @@ export function createCourtyard(
         night = built.night;
         if (night && model.stage && model.reflections !== "skip")
           reflected = makeReturns(this, arena, look, project, unproject, CONTACT_DEPTH - 1);
+        if (night && model.stage && !model.structureOnly)
+          air = airFor(this, arena, look, night.lights, project, pixelsPerMetre);
         if (night && context?.evidence) emergency = dispatchLighting(night.config, night.lights);
         if (
           night?.reflection &&
@@ -415,10 +422,13 @@ export function createCourtyard(
       this.weather.clear();
       this.flash.clear();
       const pouring = model.stage
-        ? arena.key === "skirmish:yard"
+        ? raining(arena)
         : arena.environment?.outdoors?.weather === "rain";
+      const airTime = staged?.airTime ?? time;
+      const level = motion.matches ? 1 : (staged?.airLevel ?? 1);
+      air?.(airTime, motion.matches, !!staged?.lean, lightsOn() && !blackout, rig, level);
       if (pouring && !motion.matches)
-        rainOver(this.weather, this.cameras.main, time, !!model.stage);
+        rainOver(this.weather, this.cameras.main, airTime, !!model.stage, staged?.lean, level);
       if (!model.stage) this.effects(time);
     }
     /** Put everybody where whoever is running the board says. */

@@ -622,7 +622,7 @@ export class Person {
   private shine(live: Live, z: number) {
     const body = this.body!;
     const at: V3 = [body.at.x, body.at.y, z];
-    const { lamps, low, high, sun } = live.lampsNear(at);
+    const { lamps, low, high, sun, crossing } = live.lampsNear(at);
     const sum = [0, 1, 2].map((i) => (low[i as 0] + high[i as 0]) * 0.75);
     const way: [number, number, number] = [0, 0, 0.35];
     const each: { to: V3; power: number }[] = [];
@@ -639,7 +639,13 @@ export class Person {
     }
     if (sun > 0) {
       const { way: dir, color } = skyOf(live.hour === "day").window;
-      const weight = sun * (live.hour === "day" ? 0.19 : 0.28);
+      const weight = sun * (live.hour === "day" ? 0.19 * (1 - crossing * 0.15) : 0.28);
+      if (live.hour === "night" && crossing > 0) {
+        const k = sun * crossing;
+        sum[0]! += k * 0.25;
+        sum[1]! += k * 0.62;
+        sum[2]! += k * 0.89;
+      }
       color.forEach((c, i) => {
         sum[i]! += weight * c;
         way[i]! += dir[i as 0] * weight * Math.max(...color);

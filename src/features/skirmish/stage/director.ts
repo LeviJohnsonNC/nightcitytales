@@ -90,6 +90,8 @@ export class Director implements Stage {
   private floor: Parameters<typeof drawPlan>[0] | null = null;
   private last = 0;
   private readonly budget = new FrameBudget();
+  private airTime = 0;
+  private airLevel = 1;
   /** Real milliseconds everything is stopped dead for, when something lands. */
   private frozen = 0;
   private rushing = false;
@@ -534,6 +536,11 @@ export class Director implements Stage {
     // With the world slowed down, only one of them is still moving at the speed they think.
     this.troupe.step(ms, this.fast ? 0.12 : 1, this.effects, !this.calm() && !this.hurried);
     this.effects?.step(ms * (this.fast && !stopped ? 0.55 : 1));
+    // The smoke hangs in the same slow motion as the people. Ease the
+    // brighter moving lights down when attention belongs on a shot.
+    const attention = this.busy || this.aimAt || this.told.outcome;
+    this.airTime += Math.min(ms, real) * (this.fast ? 0.12 : 1);
+    this.airLevel += ((attention ? 0.39 : 1) - this.airLevel) * (1 - Math.exp(-real / 145));
     this.hover(ms, now);
     this.camera.step(this.hurried ? real * 3 : real);
     this.lens?.step(real, size, this.camera.seen, lean);
@@ -580,6 +587,8 @@ export class Director implements Stage {
       metre,
       lean,
       burst: this.effects?.burst() ?? null,
+      airTime: this.airTime,
+      airLevel: this.airLevel,
     };
   }
   /** The camera in the air keeps over whoever it is there for, and its light with it. */

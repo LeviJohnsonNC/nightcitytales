@@ -19,6 +19,7 @@ import * as G from "./gl";
 import { Program, type Drawn, type Texture } from "./gl";
 import { daylightAt, roomShades, windowCenters } from "./windowLight";
 import { shadowHeight, reaches } from "../../play/people/lightReach";
+import { crossingAt, traffic } from "./passing";
 import { glowOf, lampsIn, skyOf, type Lamp } from "./lamps";
 import { boxesOf, litterOf } from "./litter";
 import { lookKey, modelOf, type Look, type Model } from "./models";
@@ -122,7 +123,7 @@ export type Live = {
     ink: readonly [number, number, number, number],
     light?: boolean,
   ) => void;
-  lampsNear: (at: V3) => { lamps: Lamp[]; low: V3; high: V3; sun: number };
+  lampsNear: (at: V3) => { lamps: Lamp[]; low: V3; high: V3; sun: number; crossing: number };
 };
 export type How = {
   tint?: readonly [number, number, number, number];
@@ -230,6 +231,7 @@ export class Painter {
   private home: HomeRoom;
   private hidden: ReadonlySet<number> = new Set();
   private hour: Hour = "night";
+  private sweep = -100;
   private front: Shot | null = null;
   private then: Shot | null = null;
   private mixing = 1;
@@ -706,6 +708,18 @@ export class Painter {
     G.bind(gl, 3, this.sheet);
   }
   /** One piece of the sky, or the window. */
+  private openings(isWindow: boolean) {
+    const { windows, depth } = planOf(this.home.plan);
+    const holes = windows.filter((w) => w.side === "back").slice(0, PANES);
+    return {
+      uPanes: isWindow ? holes.length : 0,
+      uPaneAt: depth,
+      uPane: Array.from({ length: PANES }, (_, i) => holes[i]).flatMap((h) =>
+        h ? [h.at, h.at + h.wide, h.from ?? 1, h.to ?? 2] : [0, 0, 0, 0],
+      ),
+      uBars: Array.from({ length: PANES }, (_, i) => panesOf(holes[i]?.wide ?? 1)),
+    };
+  }
   private skyStep(job: Job, nth: number, many: number) {
     const { gl } = this;
     const first = job.round === 0;
@@ -749,8 +763,6 @@ export class Painter {
     const set = this.spots(job);
     G.bind(gl, 3, slot.map.tex);
     const share = 1 / many;
-    const { windows, depth } = planOf(this.home.plan);
-    const holes = windows.filter((w) => w.side === "back").slice(0, PANES);
     this.sky.use({
       ...set,
       uMap: 3,
@@ -759,14 +771,8 @@ export class Painter {
       uLight: isWindow ? window.color : sky.map((v) => v * share * 1.6),
       uWide: isWindow ? 0 : (first ? 9 : 2) / SKY,
       uDay: this.hour === "day" ? 1 : 0,
-      uPanes: isWindow ? holes.length : 0,
-      uPaneAt: depth,
-      uPane: Array.from({ length: PANES }, (_, i) => holes[i]).flatMap((h) =>
-        h ? [h.at, h.at + h.wide, h.from ?? 1, h.to ?? 2] : [0, 0, 0, 0],
-      ),
-      uBars: Array.from({ length: PANES }, (_, i) => panesOf(holes[i]?.wide ?? 1)),
+      ...this.openings(isWindow),
     });
-    this.wholePage();
     G.bind(gl, 3, this.sheet);
   }
   private finish(job: Job) {
@@ -959,6 +965,11 @@ export class Painter {
     G.bind(gl, 4, this.skyline ?? this.sheet);
     const time = (now / 1000) % 3600;
     const day = this.hour === "day";
+    const window = this.skies[SKIES]!;
+    G.bind(gl, 5, window.map.tex);
+    const { width } = planOf(this.home.plan);
+    const trip = traffic(time, width, still);
+    this.sweep = trip.x >= -2 && trip.x <= width + 2 ? trip.x : -100;
     const tagOf = (id: number) => (id ? Math.max(0, shot.whose.indexOf(id)) : 0);
     this.page.use({
       uNow: 0,
@@ -968,6 +979,13 @@ export class Painter {
       uMix: this.then ? this.mixing : 1,
       uTime: still ? 0 : time,
       uDistrict: 4,
+      uMap: 5,
+      uBack: inverseFor(shot.view, shot.mid, shot.w, shot.h, this.near(shot.view), DEEP),
+      uFrom: window.matrix,
+      uWay0: window.way,
+      uFlight: trip.flight,
+      uSweep: this.sweep,
+      ...this.openings(window.fresh),
       uExterior: this.skyline ? 1 : 0,
       uGlide: [
         Math.tanh((camera.x - shot.mid.x) / w) * 0.036 + Math.sin(this.yaw) * 0.023,
@@ -1013,6 +1031,7 @@ export class Painter {
       ) as unknown as V3;
     return {
       sun: daylightAt(this.home, this.solids, at, !!day),
+      crossing: crossingAt(this.home, at, this.sweep, !!day),
       lamps: near,
       low: sum(sky.low, 0.22),
       high: sum(sky.high, 0.95),

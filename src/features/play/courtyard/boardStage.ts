@@ -41,6 +41,9 @@ export type StagePerson = {
 export type StageFrame = {
   /** Ease secondary lighting when a fight consistently misses its frame budget. */
   lean?: boolean;
+  /** Presentation clock and gain for rain, light sweeps and haze during action. */
+  airTime?: number;
+  airLevel?: number;
   burst?: import("./flashBounce").Burst | null;
   people: Record<string, StagePerson>;
   cover: CoverDamage;

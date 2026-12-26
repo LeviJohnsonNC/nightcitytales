@@ -49,3 +49,20 @@ painted art, an alpha search for the foot of each column and one floor texture a
 most 720 pixels across, rebuilt on cover changes. Compare a container on wet asphalt
 and dry ground, a speaker by the dance floor and a booth on the carpet. Watch for the
 twin tyre tracks and the marker lights along the pier at Heywood.
+
+## Passing lights and weather
+
+Stand near a window in the evening. Look for the small aircraft crossing the city
+and the sweep from its lamps on the floor, clothes and chrome. A blind breaks up
+the light. Furniture can cut it off. In daylight the room keeps the sun instead.
+The new pass uses the room's first window shadow map and the existing screen
+pass. The view and the beads on the glass have a static reduced motion state.
+
+At Heywood look for rain breaking up on exposed patches of standing water and
+drifting spray outside the quay. In the club look at the projection under the
+lights. During aim it recedes, during slow motion it slows and with the rig down
+it disappears. Streets use their own drains, signs and weather. Passing lights
+need a road or a garage bay. The board shares one 256 × 512 stamp sheet and
+reuses its sprites. Under frame pressure the beam drops out, the spray thins,
+and the board draws at most seven ripples. Reduced motion keeps a still light
+print and removes moving rain, mist, motes and traffic.
