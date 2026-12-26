@@ -61,7 +61,7 @@ export function ClosingFrameCard({ frame }: { frame: ClosingFrame }) {
 }
 
 /** How a story came out: its name for it, and what became of everybody, a line at a time. */
-export function StoryEndCard({ end }: { end: StoryEnd }) {
+export function StoryEndCard({ end, says }: { end: StoryEnd; says: string }) {
   return (
     <section
       className="cframe space-y-3 border-l-2 border-neon-pink/70 px-4 py-2"
@@ -71,6 +71,7 @@ export function StoryEndCard({ end }: { end: StoryEnd }) {
       <h3 className="cframe-rise font-display text-2xl font-extrabold leading-tight">
         {end.title}
       </h3>
+      {says && <p className="cframe-rise font-bold">{says}</p>}
       {end.after.map((line, i) => (
         <p
           key={line}

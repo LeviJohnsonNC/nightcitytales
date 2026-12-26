@@ -99,7 +99,7 @@ export function StoryCard({
                   aria-label={`Go to ${place.name}, ${place.minutes} minutes`}
                   onClick={() => onTravel(place.placeKey)}
                 >
-                  {busy ? "On the move…" : `Go · ${place.minutes} min`}
+                  Go · {place.minutes} min
                 </Button>
               </li>
             ))}

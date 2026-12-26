@@ -747,7 +747,7 @@ function WrapUpCard({
   return (
     <section className="space-y-3 border border-accent bg-accent/5 p-4">
       <Label>{end ? "Job closed" : "Job complete"}</Label>
-      {end && <StoryEndCard end={end} />}
+      {end && <StoryEndCard end={end} says={summary?.summary ?? ""} />}
       {frame && <ClosingFrameCard frame={frame} />}
       {clippings.length > 0 && (
         <section className="space-y-2" aria-label="What the Screamsheet will say">
@@ -759,7 +759,7 @@ function WrapUpCard({
           ))}
         </section>
       )}
-      {summary && <p className="text-sm">{summary.summary}</p>}
+      {summary && !end && <p className="text-sm">{summary.summary}</p>}
       {!end && objectives.length > 0 && (
         <ul className="space-y-1 text-sm text-muted-foreground">
           {objectives.map((o) => (

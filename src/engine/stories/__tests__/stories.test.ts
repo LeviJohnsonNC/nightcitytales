@@ -119,9 +119,10 @@ describe.each(STORIES.map((s) => [s.id, s] as const))("%s", (_, story) => {
       const now = () => storyNow(story, moves, today);
       const add = (m: Omit<StoryMove, "missionId" | "day">) =>
         moves.push({ missionId: story.id, day: today, ...m });
-      for (let turn = 0; !now().over; turn++) {
-        expect(turn, `seed ${seed} never ended`).toBeLessThan(400);
-        const at = now();
+      let at = now();
+      // Worked out once a turn: six hundred campaigns are a lot of turns.
+      for (let turn = 0; !at.over; turn++, at = now()) {
+        if (turn >= 400) throw new Error(`seed ${seed} never ended`);
         // Somewhere open to them that has something in it, on every day there is.
         const worth = story.spots.filter((s) => worthGoing(story, at, s));
         const lead = nextLead(story, at, { placeKey: "nowhere" });
@@ -138,8 +139,9 @@ describe.each(STORIES.map((s) => [s.id, s] as const))("%s", (_, story) => {
             const won = rng() < luck;
             const who = story.fights.find((f) => f.id === fight)!.who.map((w) => w.who);
             const calm = !won && rng() < 0.3;
+            const left = !won && !calm && rng() < 0.3;
             add({
-              fight: { id: fight, ending: won ? "won" : calm ? "calm" : "lost" },
+              fight: { id: fight, ending: won ? "won" : calm ? "calm" : left ? "left" : "lost" },
               ...(won && { out: who }),
             });
           }
@@ -161,7 +163,6 @@ describe.each(STORIES.map((s) => [s.id, s] as const))("%s", (_, story) => {
           });
         else add({ missed: [step.id], ...(step.miss?.sets && { sets: step.miss.sets }) });
       }
-      const at = now();
       ended.set(at.over!.id, (ended.get(at.over!.id) ?? 0) + 1);
       expect(
         at.over!.after.some((a) => holds(a.when, at)),
@@ -176,7 +177,7 @@ describe.each(STORIES.map((s) => [s.id, s] as const))("%s", (_, story) => {
     expect(missed(story.events, seenEvents)).toEqual([]);
     for (const n of ended.values()) expect(n).toBeLessThan(300);
     expect(ended.size).toBeGreaterThan(3);
-  });
+  }, 20_000);
 
   it("can be told nothing from somewhere that has nothing to do with it", () => {
     const now = storyNow(story, [{ missionId: story.id, day: 1 }], 1);
@@ -193,7 +194,7 @@ describe.each(STORIES.map((s) => [s.id, s] as const))("%s", (_, story) => {
   });
 });
 
-it("is offered once, and only to somebody with a name for it", () => {
+it("is offered once, and only to somebody with a job or two behind them", () => {
   const first = STORIES[0]!;
   const ready = { jobs: first.from.jobs, reputation: first.from.reputation };
   expect(nextStory(ready, [])?.id).toBe(first.id);
