@@ -1,0 +1,130 @@
+{
+  "houseRule": true,
+  "note": "The moment before a fight, when there is still something else to do. The book has the Facedown (COOL + Reputation, p.140) and Opposed Checks, and says nothing about how long somebody will stand there being talked to. None of these numbers has been playtested.",
+  "nerve": {
+    "note": "By what they fight with. patience: failed tries before they stop listening. cool and reputation: what a Facedown is held against. mind: what they resist being talked round with. watch: what they notice a first move with. head: what each of them takes to walk away, in eurobucks. rung: how hard they are to outrun, as a step on the printed DV ladder below.",
+    "fists": {
+      "patience": 2,
+      "cool": 5,
+      "reputation": 0,
+      "mind": [5, 2],
+      "watch": [4, 1],
+      "head": 20,
+      "rung": 0
+    },
+    "blade": {
+      "patience": 2,
+      "cool": 5,
+      "reputation": 1,
+      "mind": [5, 3],
+      "watch": [5, 2],
+      "head": 40,
+      "rung": 0
+    },
+    "pistol": {
+      "patience": 2,
+      "cool": 5,
+      "reputation": 2,
+      "mind": [5, 3],
+      "watch": [5, 3],
+      "head": 60,
+      "rung": 0
+    },
+    "smg": {
+      "patience": 2,
+      "cool": 6,
+      "reputation": 2,
+      "mind": [5, 4],
+      "watch": [6, 3],
+      "head": 80,
+      "rung": 0
+    },
+    "chrome": {
+      "patience": 2,
+      "cool": 6,
+      "reputation": 3,
+      "mind": [4, 4],
+      "watch": [6, 4],
+      "head": 80,
+      "rung": 1
+    },
+    "guard": {
+      "patience": 3,
+      "cool": 6,
+      "reputation": 1,
+      "mind": [5, 4],
+      "watch": [6, 4],
+      "head": 50,
+      "rung": 0
+    },
+    "cop": {
+      "patience": 3,
+      "cool": 6,
+      "reputation": 2,
+      "mind": [6, 4],
+      "watch": [6, 4],
+      "head": 0,
+      "rung": 1
+    },
+    "enforcer": {
+      "patience": 2,
+      "cool": 7,
+      "reputation": 4,
+      "mind": [6, 5],
+      "watch": [6, 5],
+      "head": 150,
+      "rung": 1
+    },
+    "solo": {
+      "patience": 1,
+      "cool": 8,
+      "reputation": 5,
+      "mind": [7, 6],
+      "watch": [8, 6],
+      "head": 0,
+      "rung": 2
+    }
+  },
+  "ladder": [13, 15, 17, 21],
+  "killers": {
+    "note": "People who have come to kill somebody listen once, and are harder to turn.",
+    "patience": 1,
+    "harder": 2
+  },
+  "crowd": {
+    "note": "Everybody after the first makes them surer of themselves, up to so many. This many of them or more are also harder to outrun.",
+    "each": 1,
+    "most": 3,
+    "chase": 3
+  },
+  "warmth": {
+    "note": "Each step they like the player makes them easier to talk round, and each step they do not makes them harder. It is the same feeling everything else reads.",
+    "each": 1
+  },
+  "clean": {
+    "note": "A win by this much, or more, settles all of them. A narrower one sends some of them home.",
+    "margin": 4
+  },
+  "fits": {
+    "note": "How well something the player thought of suits the moment: what it takes off the other side, or how hard it is when there is nobody to roll against.",
+    "good": { "off": -2, "dv": 13 },
+    "fair": { "off": 0, "dv": 15 },
+    "long": { "off": 3, "dv": 17 }
+  },
+  "pay": {
+    "note": "Robbers want more than anybody else does, but they will take what there is. Below the least, nobody is interested.",
+    "robbers": 2,
+    "least": 10
+  },
+  "surrender": {
+    "note": "Going quietly is cheaper and quicker than being carried in.",
+    "hours": 5,
+    "cashShare": 0.5,
+    "cashMost": 100
+  },
+  "grudge": {
+    "note": "One in this many of the people stared down with a name to go by comes looking for the player later.",
+    "oneIn": 3
+  },
+  "minutes": 5
+}

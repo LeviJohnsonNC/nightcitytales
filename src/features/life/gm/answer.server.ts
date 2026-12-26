@@ -390,6 +390,7 @@ function fightFrom(
     crowd: fight.crowd,
     // Nobody sets out to kill somebody they have not warned.
     wants: fight.wants === "kill" && !warned ? "beat" : fight.wants,
+    ...(swung && { typed: true as const }),
     ...(ground && { ground }),
   };
 }

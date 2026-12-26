@@ -512,7 +512,10 @@ async function applySearch(
 /** A roll made on a job. The transaction that saves one in Life refuses it, because the
  * campaign is on a job, so this keeps the same promise the way the Job screen does: once
  * per prompt, looked up first, and the Luck it cost straight after. */
-async function recordCheckOnJob(event: CampaignEventInsert, luck: number | null): Promise<boolean> {
+export async function recordCheckOnJob(
+  event: CampaignEventInsert,
+  luck: number | null,
+): Promise<boolean> {
   const { prompt_event_id: prompt, luck_spent: spent } = event.data as {
     prompt_event_id: string;
     luck_spent?: number;

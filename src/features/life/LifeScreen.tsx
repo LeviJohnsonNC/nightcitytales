@@ -79,7 +79,8 @@ import { acquaintanceOf } from "@/features/campaign/people";
 import { SceneFaces } from "./SceneFaces";
 import { sceneFaces } from "./sceneFaceModel";
 import { JOB_TIERS, readWalkOnsEventData } from "@/engine";
-import { FightStart } from "./FightStart";
+import { StandoffCard } from "./StandoffCard";
+import { standoffCheck, type Facing } from "./gm/standoffOps";
 import { LifeJobCard } from "./LifeJobCard";
 import { LifeCheckCard, LifeCheckResult } from "./LifeCheckCard";
 import {
@@ -1277,6 +1278,29 @@ function CampaignLife({
       luckSpend,
     });
 
+  /** A fight that is about to start, and everything there is to do about it instead. */
+  const standoffCard = (facing: Facing) => (
+    <StandoffCard
+      key={facing.id}
+      facing={facing}
+      beside={life.beside?.name}
+      cash={bundle.vitals.eurobucks}
+      busy={waiting}
+      luckRemaining={luckLeft}
+      check={(move, idea) => standoffCheck(bundle, facing, move, idea)}
+      odds={checkOdds}
+      roll={rollCheck}
+      onRolled={(rolled) =>
+        life.rollStandoff({ fight: facing.id, n: facing.standoff.tries.length, ...rolled })
+      }
+      unsaved={life.standoffUnsaved}
+      onRetry={life.retryStandoff}
+      onEnd={(ending) => life.endStandoff({ fight: facing.id, ...ending })}
+      onIdea={(words) => life.readIdea(facing.id, words)}
+      onFight={life.startFight}
+    />
+  );
+
   const knownPlaces = knownPlacesOf(bundle.campaign);
 
   /**
@@ -1916,14 +1940,7 @@ function CampaignLife({
                         luckRemaining={luckLeft}
                       />
                     )}
-                    {life.fight?.stage === "start" && (
-                      <FightStart
-                        fight={life.fight}
-                        beside={life.beside?.name}
-                        busy={waiting}
-                        onStart={life.startFight}
-                      />
-                    )}
+                    {life.fight?.stage === "start" && standoffCard(life.fight)}
                     {life.fight && life.fight.stage !== "start" && !waiting && (
                       <button
                         type="button"

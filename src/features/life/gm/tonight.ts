@@ -131,7 +131,13 @@ export function whereabouts(events: readonly Row[]): string {
   for (let i = events.length - 1; i >= 0; i--) {
     const e = events[i]!;
     // Out of a door or in a clinic bed, a fight never leaves them where it found them.
-    if (e.type === "travelled" || e.type === "life_fight_settled") return "";
+    if (e.type === "travelled") return "";
+    if (e.type === "life_fight_settled") {
+      // Nobody has been anywhere when nobody threw a punch.
+      const marks = readLifeFightMarks(e.data);
+      if (marks?.quiet && marks.stayed) continue;
+      return "";
+    }
     if (e.type === "life_narration") return readGmNotes(e.data)?.where ?? "";
   }
   return "";
@@ -199,11 +205,29 @@ export function warnedHere(events: readonly Row[]): { who: string; over: string 
   const out = new Map<string, string>();
   for (const e of events) {
     if (e.type === "travelled" || e.type === "encounter_ended") out.clear();
+    // Nor does it stand once it has been settled some other way.
+    if (e.type === "life_fight_settled" && !readLifeFightMarks(e.data)?.undone) out.clear();
     if (e.type !== "life_narration") continue;
     const threat = readGmNotes(e.data)?.threat;
     if (threat) out.set(threat.who, threat.over);
   }
   return [...out].map(([who, over]) => ({ who, over })).slice(-4);
+}
+
+/** Who the player backed down from here today, and will not have them back in before
+ * tomorrow, or null. `room` is the made-up room it happened in, when it was one. */
+export function barredHere(
+  events: readonly Row[],
+  here: string,
+  today: number,
+): { who: string; room?: string } | null {
+  for (let i = events.length - 1; i >= 0; i--) {
+    const e = events[i]!;
+    const marks = e.type === "life_fight_settled" ? readLifeFightMarks(e.data) : null;
+    if (marks?.barred && marks.at === here && marks.day === today)
+      return { who: marks.barred, ...(marks.room && { room: marks.room }) };
+  }
+  return null;
 }
 
 /** Everybody the GM may have to know something about here: the player's contacts, wherever

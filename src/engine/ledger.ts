@@ -1,4 +1,5 @@
 import { CROWDS, FIGHT_AIMS, FIGHTER_KINDS, type LifeFight } from "./lifeFight";
+import type { IdeaEnd, StandoffIdea, StandoffRoll } from "./standoff";
 import { readRoom, type MadeUpRoom } from "./indoors";
 import { GROUNDS, readGround, type GroundAt } from "./outdoors";
 import { readPersonLook } from "./personLook";
@@ -2185,6 +2186,65 @@ function readLifeFight(value: unknown): LifeFight | null {
     crowd: crowd as LifeFight["crowd"],
     wants: wants as LifeFight["wants"],
     ...(ground && { ground }),
+    ...(d["typed"] === true && { typed: true as const }),
+  };
+}
+
+const STANDOFF_MOVES = [
+  "stare",
+  "talk",
+  "run",
+  "strike",
+  "idea",
+] as const satisfies readonly StandoffRoll[];
+const IDEA_ENDINGS = [
+  "they_go",
+  "they_let_it_go",
+  "player_gets_away",
+] as const satisfies readonly IdeaEnd[];
+
+/** A roll made while a fight could still be got out of: which fight, which move, and how many
+ * had been made before it. It rides on the roll's own row, so nothing else says what came of it. */
+export type StandoffRolled = {
+  fight: string;
+  move: StandoffRoll;
+  n: number;
+  idea?: Pick<StandoffIdea, "said" | "win" | "lose" | "end">;
+};
+
+export function standoffEventData({ fight, move, n, idea }: StandoffRolled): {
+  standoff: StandoffRolled;
+} {
+  return {
+    standoff: {
+      fight,
+      move,
+      n,
+      ...(idea && { idea: { said: idea.said, win: idea.win, lose: idea.lose, end: idea.end } }),
+    },
+  };
+}
+
+/** Read off a `skill_check`, or the `check_prompt` it answers. */
+export function readStandoffRolled(data: unknown): StandoffRolled | null {
+  const bag = payloadOf({ data: payloadOf({ data })["standoff"] });
+  const [fight, n] = [str(bag["fight"]), num(bag["n"])];
+  const move = STANDOFF_MOVES.find((m) => m === bag["move"]);
+  if (!fight || !move || n === null) return null;
+  const raw = payloadOf({ data: bag["idea"] });
+  const end = IDEA_ENDINGS.find((e) => e === raw["end"]);
+  return {
+    fight,
+    move,
+    n,
+    ...(end && {
+      idea: {
+        said: str(raw["said"]) ?? "",
+        win: str(raw["win"]) ?? "",
+        lose: str(raw["lose"]) ?? "",
+        end,
+      },
+    }),
   };
 }
 
@@ -2292,6 +2352,12 @@ export type LifeFightMarks = {
   room?: string;
   /** They won, and are still standing where it happened. */
   stayed?: boolean;
+  /** Nobody threw a punch: it was settled some other way. */
+  quiet?: boolean;
+  /** Whoever the player backed down from here, who will not have them back in today. */
+  barred?: string;
+  /** The player took it back. Whatever anybody said before it still stands. */
+  undone?: boolean;
 };
 
 export function lifeFightSettledEventData(
@@ -2321,6 +2387,9 @@ export function readLifeFightMarks(data: unknown): (LifeFightMarks & { day: numb
     ground: GROUNDS.find((g) => g === bag["ground"]) ?? "here",
     ...(str(bag["room"]) && { room: str(bag["room"])! }),
     ...(bag["stayed"] === true && { stayed: true }),
+    ...(bag["quiet"] === true && { quiet: true }),
+    ...(str(bag["barred"]) && { barred: str(bag["barred"])! }),
+    ...(bag["undone"] === true && { undone: true }),
   };
 }
 

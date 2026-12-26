@@ -76,6 +76,7 @@ import {
   roomsMadeUp,
   tonightFrom,
   warnedHere,
+  barredHere,
   wreckedHere,
   whereabouts,
 } from "./tonight";
@@ -123,6 +124,7 @@ async function askFor(
   const { settled } = turn;
   const player = settled?.player ?? (input.trim() || turn.said?.trim() || "");
   const people = peopleRemember(bundle);
+  const barred = barredHere(events, here, clock.day);
   const rows = new Map(bundle.npcs.map((n) => [keyOf(n), n]));
   /** Somebody met here is here, if this is where they work or live. */
   const from = (key: string) => {
@@ -328,6 +330,14 @@ async function askFor(
     warned: some(
       [
         ...warnedHere(settled?.before ?? events),
+        ...(barred
+          ? [
+              {
+                who: barred.who,
+                over: `setting foot in ${barred.room ?? "there"} again before tomorrow`,
+              },
+            ]
+          : []),
         // Guards who are out looking for somebody have said all they are going to.
         ...(job?.wary ? [{ who: job.wary, over: "being in there at all" }] : []),
       ].slice(-4),

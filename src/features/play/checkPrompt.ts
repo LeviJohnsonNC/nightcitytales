@@ -5,6 +5,7 @@
  * file never invents a DV, a STAT, or a Skill Level.
  */
 import { CRITICAL_INJURY_BONUS_DAMAGE } from "@/engine/combat";
+import { readStandoffRolled } from "@/engine/ledger";
 import {
   areaForCheck,
   checkOutlook,
@@ -402,6 +403,8 @@ export function pendingChecksFrom(
   const pending: PendingCheck[] = [];
   for (const event of events) {
     if (event?.type !== "check_prompt") continue;
+    // One of these is rolled on its own card, or not at all.
+    if (readStandoffRolled(event.data)) continue;
     if (resolvedIds.has(event.id)) continue;
     const described = describePendingCheck(event, character, woundState, context);
     if (!described) continue;

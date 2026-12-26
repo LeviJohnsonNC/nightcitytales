@@ -242,6 +242,7 @@ describe("turn operations are free of React", () => {
       "features/downtime/downtimeOps.ts",
       "features/life/gm/gmFightOps.ts",
       "features/life/gm/gmTurnOps.ts",
+      "features/life/gm/standoffOps.ts",
       "features/life/lifeApplyOps.ts",
       "features/life/lifeBundleOps.ts",
       "features/life/lifeContextOps.ts",

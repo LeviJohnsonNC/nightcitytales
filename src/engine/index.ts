@@ -139,6 +139,8 @@ export * from "./sceneComposer";
 export * from "./sceneFacts";
 export * from "./bystanders";
 export * from "./lifeFight";
+export * from "./standoff";
+export * from "./standoffEnd";
 export * from "./outdoors";
 export { CONTAINER_HEIGHT } from "./openGround";
 export { composeOutdoors } from "./outdoorScene";

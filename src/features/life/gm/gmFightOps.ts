@@ -9,6 +9,7 @@ import {
   DEFAULT_START,
   counted,
   stepsIn,
+  ALARM,
   FIGHT_MINUTES,
   aimGoal,
   advanceClock,
@@ -30,6 +31,9 @@ import {
   ownGround,
   resolvePosition,
   sameSpot,
+  standoffAfter,
+  standoffAftermath,
+  whatWasTried,
   stableKey,
   woundStateFor,
   type FightAftermath,
@@ -37,6 +41,9 @@ import {
   type LifeFightResult,
   type LifeLoss,
   type MadeUpRoom,
+  type Standoff,
+  type StandoffOver,
+  type StandoffTry,
 } from "@/engine";
 import {
   lifeFightSettledEventData,
@@ -44,11 +51,13 @@ import {
   readGmNotes,
   readAttackEventData,
   readLifeFightSettled,
+  readStandoffRolled,
 } from "@/engine/ledger";
 import { enterSceneCombat, stageScene } from "@/features/scenes/sceneOps";
 import { GRUDGE_DUE_DAYS } from "@/features/campaign/aftermath";
 import { injuryLine, type LastingInjury } from "@/features/campaign/injury";
 import { acquaintanceOf, keyOf } from "@/features/campaign/people";
+import { homeOf } from "@/features/campaign/home";
 import { notePlaceVisit } from "@/features/campaign/placeState";
 import { addToTally } from "@/features/campaign/tally";
 import { buryTheDead } from "@/features/campaign/theDead";
@@ -74,7 +83,7 @@ import { liveTurn } from "../lifeTurnOps";
 import { findRoom, spotBefore, wreckedHere } from "./tonight";
 
 type Row = Pick<CampaignEvent, "id" | "type" | "data">;
-type Started = {
+export type Started = {
   id: string;
   at: string;
   where: string;
@@ -82,10 +91,20 @@ type Started = {
   /** The made-up room it broke out in, as it was described. */
   room: MadeUpRoom | null;
 };
+/** `start` still has everything open. `calm` is one that was got out of on a roll, and what
+ * came of that has not been written down yet. */
 export type PendingFight =
-  | ({ stage: "start" } & Started)
+  | ({ stage: "start"; standoff: Standoff } & Started)
+  | ({ stage: "calm"; standoff: Standoff } & Started)
   | { stage: "settle"; fight: Started; encounterId: string; status: string; result: unknown }
-  | { stage: "tell"; report: string };
+  | { stage: "tell"; report: string; rolled: string | null };
+
+/** What the receipt of a fight nobody had is filed under. */
+export const standoffId = (narrationId: string) => `standoff-${narrationId}`;
+const promptOf = (event: Row): string | null => {
+  const id = (event.data as { prompt_event_id?: unknown } | null)?.prompt_event_id;
+  return typeof id === "string" ? id : null;
+};
 
 function startedBy(event: Row | undefined): Started | null {
   const notes = event?.type === "life_narration" ? readGmNotes(event.data) : null;
@@ -100,6 +119,25 @@ function startedBy(event: Row | undefined): Started | null {
   };
 }
 
+/** The rolls made to get out of a fight before it began, in the order they were made. The
+ * same one saved twice is one roll. */
+export function standoffTries(events: readonly Row[], fight: string): StandoffTry[] {
+  const tries = new Map<number, StandoffTry>();
+  for (const { type, data } of events) {
+    const rolled = type === "skill_check" ? readStandoffRolled(data) : null;
+    if (rolled?.fight !== fight || tries.has(rolled.n)) continue;
+    const { success, margin, skill_name: name } = data as Record<string, unknown>;
+    tries.set(rolled.n, {
+      move: rolled.move,
+      won: success === true,
+      margin: typeof margin === "number" ? margin : 0,
+      skillName: typeof name === "string" ? name : "Skill",
+      ...(rolled.idea && { idea: rolled.idea }),
+    });
+  }
+  return [...tries].sort(([a], [b]) => a - b).map(([, t]) => t);
+}
+
 /** What a fight in Life still needs doing, or null when nothing is waiting on one. */
 export function pendingFight(events: readonly Row[]): PendingFight | null {
   for (let i = events.length - 1; i >= 0; i--) {
@@ -108,7 +146,11 @@ export function pendingFight(events: readonly Row[]): PendingFight | null {
     if (event.type === "encounter_started" || event.type === "travelled") return null;
     if (event.type === "life_fight_settled") {
       const settled = readLifeFightSettled(data);
-      return settled && { stage: "tell", report: settled.report };
+      const last = events.filter((e, at) => at < i && e.type === "skill_check").at(-1);
+      const by = last && readStandoffRolled(last.data);
+      // The roll that got them out of it is what the next scene comes of.
+      const rolled = by && settled?.encounterId === standoffId(by.fight) ? promptOf(last) : null;
+      return settled && { stage: "tell", report: settled.report, rolled };
     }
     if (event.type === "encounter_ended") {
       const id = lifeFightId(data["origin"]);
@@ -126,7 +168,9 @@ export function pendingFight(events: readonly Row[]): PendingFight | null {
     // Staging a scene leaves a line of its own, after the narration it came from.
     if (event.type !== "life_narration" || data["sceneId"]) continue;
     const fight = startedBy(event);
-    return fight && { stage: "start", ...fight };
+    if (!fight) return null;
+    const standoff = standoffAfter(fight.fight, standoffTries(events, fight.id));
+    return { stage: standoff.end ? "calm" : "start", ...fight, standoff };
   }
   return null;
 }
@@ -136,12 +180,14 @@ export async function startLifeFight(campaignId: string): Promise<void> {
   const events = await listCampaignEvents(campaignId);
   const pending = pendingFight(events);
   if (pending?.stage !== "start") return;
-  const { id, at, where } = pending;
+  const { id, at, where, standoff } = pending;
   // The same spot looks the way it did the last time, whatever it was called this time.
   const ground = pending.fight.ground;
   const before = events.filter((e) => e.id !== id);
   const fight: LifeFight = {
     ...pending.fight,
+    // Whoever thought better of it has gone home.
+    against: standoff.against,
     ...(ground && { ground: sameSpot(ground, spotBefore(before, at, ground.at)) }),
   };
   // Somebody they know looks like themselves.
@@ -169,9 +215,17 @@ export async function startLifeFight(campaignId: string): Promise<void> {
       beside,
       gone: wreckedHere(events, at, day, ground?.at, room?.name)?.pieces ?? [],
       hour: hourAt(minute),
+      nearTheDoor: standoff.edge === "door",
     }),
   );
-  await enterSceneCombat(campaignId, saved.id, saved.revision, undefined, aimGoal(fight.wants));
+  await enterSceneCombat(
+    campaignId,
+    saved.id,
+    saved.revision,
+    undefined,
+    aimGoal(fight.wants),
+    standoff.edge === "first" || standoff.edge === "late" ? standoff.edge : undefined,
+  );
 }
 
 /** How everybody still alive feels about the character, by the id the GM knows them by. */
@@ -241,7 +295,12 @@ const hurtIn = (events: readonly Row[]) =>
 
 /** What a fight does to people and to the job on the table, which are both facts: asked
  * for twice, they come out the same. */
-async function settlePeople(bundle: LifeBundle, fight: Started, after: FightAftermath) {
+export async function settlePeople(
+  bundle: LifeBundle,
+  fight: Started,
+  after: Pick<FightAftermath, "deaths" | "grudge">,
+  said = "walked away from a fight with you",
+) {
   const { at } = fight;
   const campaignId = bundle.campaign.id;
   const { day } = bundle.clock;
@@ -273,7 +332,7 @@ async function settlePeople(bundle: LifeBundle, fight: Started, after: FightAfte
       situationKey: `grudge_${key}`,
       category: "pressure",
       title: `${row.name} is still out there`,
-      summary: `${row.name} walked away from a fight with you at ${describePosition(at)} and did not forget it.`,
+      summary: `${row.name} ${said} at ${describePosition(at)} and did not forget it.`,
       npcKey: key,
       status: "live",
       severity: 3,
@@ -291,7 +350,10 @@ async function settle(
   if (!recap) throw new Error("The fight’s result could not be read. Reload the campaign.");
   const { fight } = pending;
   const { vitals } = bundle;
-  const result = lifeFightResult(pending.status, recap);
+  const standoff = standoffAfter(fight.fight, standoffTries(bundle.events, fight.id));
+  const fought = lifeFightResult(pending.status, recap);
+  // Anybody who thought better of it before it began backed out of it too.
+  const result = { ...fought, ran: [...fought.ran, ...standoff.gone] };
   const outside =
     !fight.room && ((fight.fight.ground?.at ?? "here") !== "here" || !!ownGround(fight.at));
   const loss = result.ending === "lost" ? lifeLoss(fight.fight, vitals.eurobucks, outside) : null;
@@ -312,6 +374,7 @@ async function settle(
   });
   const onJob = await fightOnJob(bundle, fight.at, fight.fight.against, result);
   const report = [
+    ...[whatWasTried(standoff)].filter(Boolean),
     fightReport({
       fight,
       result,
@@ -369,16 +432,109 @@ async function settle(
   return report;
 }
 
+/** It never came to blows: what that cost, and what everybody makes of it. */
+export async function settleStandoff(
+  bundle: LifeBundle,
+  pending: Extract<PendingFight, { standoff: Standoff }>,
+  over: StandoffOver,
+): Promise<void> {
+  const campaignId = bundle.campaign.id;
+  const { vitals, clock } = bundle;
+  const { at, fight, room, standoff } = pending;
+  const after = standoffAftermath({
+    fight,
+    now: standoff,
+    over,
+    place: {
+      at,
+      room: room?.name,
+      outside: !room && ((fight.ground?.at ?? "here") !== "here" || !!ownGround(at)),
+      home: !room && homeOf(bundle).here,
+    },
+    day: clock.day,
+    cash: vitals.eurobucks,
+  });
+  if (after.cash > vitals.eurobucks) throw new Error("You do not have that much on you.");
+  const to = after.held ? nearestWithTag(at, "police", { limit: 1 })[0]?.key : undefined;
+  const { cleared, left, held } = after;
+  const onJob =
+    over.how === "undo"
+      ? null
+      : await fightOnJob(
+          bundle,
+          at,
+          fight.against,
+          {
+            ending: held ? "lost" : left ? "left" : "won",
+            dead: [],
+            down: [],
+            ran: [...cleared, ...standoff.gone.filter((g) => !cleared.includes(g))],
+            standing: [],
+            beside: [],
+            watched: [],
+            broken: [],
+            wrecked: [],
+          },
+          // Somebody making for the door is noticed. Somebody who talked them round is not.
+          left ? ALARM.found : 0,
+        );
+  await settlePeople(
+    bundle,
+    pending,
+    { deaths: [], grudge: after.grudge },
+    "was stared down by you",
+  );
+  // The receipt goes before the costs it names, as it does after a fight.
+  await appendCampaignEvent({
+    campaign_id: campaignId,
+    type: "life_fight_settled",
+    summary: after.summary,
+    data: lifeFightSettledEventData({
+      encounterId: standoffId(pending.id),
+      report: [
+        after.report,
+        to && `They are at ${describePosition(to)} now.`,
+        `They have ${vitals.hp_current} of ${vitals.hp_max} HP.`,
+        onJob,
+      ]
+        .filter(Boolean)
+        .join(" "),
+      day: clock.day,
+      marks: after.marks,
+    }) as unknown as Json,
+  });
+  if (after.cash)
+    await updateCampaignVitals(campaignId, { eurobucks: vitals.eurobucks - after.cash });
+  for (const { who, by } of after.marks.warmer) {
+    const npc = bundle.npcs.find((n) => keyOf(n) === who);
+    if (npc) await setNpcDisposition(npc.id, clampDisposition(npc.disposition + by));
+  }
+  const now = advanceClock(clock, after.minutes);
+  if (after.minutes) await moveClock(bundle, now);
+  if (to && to !== at) {
+    await updateCampaign(campaignId, { location_key: to });
+    await notePlaceVisit({ campaignId, placeKey: to, day: now.day, known: bundle.places });
+  }
+}
+
 /** It is over: what it cost, and then the minute after it. */
 export async function settleLifeFight(campaignId: string): Promise<void> {
   const bundle = await loadLife(campaignId);
   const pending = pendingFight(bundle.events);
   // Dead is settled in the fight itself, and nobody here brings them back.
   if (!pending || pending.stage === "start" || bundle.campaign.status !== "active") return;
-  const report = pending.stage === "tell" ? pending.report : await settle(bundle, pending);
+  if (pending.stage === "calm") {
+    await settleStandoff(bundle, pending, pending.standoff.end!);
+    return settleLifeFight(campaignId);
+  }
+  const { report, rolled } =
+    pending.stage === "tell"
+      ? pending
+      : { report: await settle(bundle, pending), rolled: null as string | null };
   await liveTurn({ ...(await loadLife(campaignId)), inScene: true }, "", {
     minutes: 0,
     resolved: report,
     fixedResult: true,
+    ...(rolled && { resolvedCheckId: rolled }),
   });
 }
