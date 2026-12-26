@@ -1,10 +1,12 @@
-# Player motion and style · 26 December 2026 06:25 UTC
+# Player motion and style · 26 December 2026 08:47 UTC
 
 - LeviJohnsonNC/nightcitytales · codex/player-style-motion from main cffc5baa. [Cyberware #575](https://github.com/LeviJohnsonNC/nightcitytales/pull/575) tested well and merged. [Prior guide](player-cyberware.md).
 - Milestones 5 and 6 together. Role gestures, physical motion, apartment wardrobe and mirror, cinematic materials and lighting. Keep gear, chrome, saves and actions truthful.
-- Implementation 3f74ca2e pushed. [Guide, sample URLs and in-game captures](player-style.md) · [Review PR and latest checks](https://github.com/LeviJohnsonNC/nightcitytales/pulls?q=head%3Acodex%2Fplayer-style-motion). See src/features/likeness, home/stage, skirmish, engine/homeRoom, tools/art/people, e2e.
-- Verified 7,897 tests in 518 files, typecheck, production build, lint with 16 existing warnings. Keyboard fight and replay passed after 74ac1a0f. Mirror phone, landscape, furniture undo/redo, autonomous walk, axe and three scene comparisons checked locally. 87–90% fewer player shadow triangles.
-- Final local Chromium run and reel underway as of this guide commit. See the PR for final results. No hosted saves or physical device timings. User to review and merge if satisfied.
+- [PR #577](https://github.com/LeviJohnsonNC/nightcitytales/pull/577) open. Implementation 3f74ca2e and review guide 9ae4dd97 pushed. [Guide, sample URLs and in-game captures](player-style.md). See src/features/likeness, home/stage, skirmish, engine/homeRoom, tools/art/people, e2e.
+- Verified 7,897 tests in 518 files, typecheck, production build, lint with 16 existing warnings. GitHub CI passed at 9ae4dd97. Keyboard fight and replay passed after 74ac1a0f. Mirror phone, landscape, furniture undo/redo, autonomous walk, axe and three scene comparisons checked locally. 87–90% fewer player shadow triangles.
+- Test-only follow-up in this commit. e2e/life-fight.spec.ts steps the playback clock so tracing a click cannot miss the swing. The bar and alley tests passed on desktop and emulated phone. File formatting, lint and typecheck passed.
+- Local 26.3 s mirror reel verified. The final browser pass is in progress, including retries after a host clock jump and a desktop firing timeout during encoding. See the PR for final browser counts and CI. No hosted saves or physical device timings.
+- Next finish verification on #577, then owner review and merge. Try a long coat and a weapon change with the same character.
 - Resume with “Read docs/AI_HANDOFF.md and continue the player motion and style milestones from the latest verified revision.”
 
 # Reasons to go home · 26 December 2026
