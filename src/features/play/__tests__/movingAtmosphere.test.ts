@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { composeScene, seededRng, type Arena, type Rect } from "@/engine";
 import { startSkirmish } from "@/engine/skirmish";
-import { rainWetness } from "../courtyard/afterRain";
+import { rainWetness, rainField, standingWater } from "../courtyard/afterRain";
 import { dropsFor, raining, vapourFor } from "../courtyard/atmosphere";
 
 describe("a moving battlefield", () => {
@@ -26,6 +26,19 @@ describe("a moving battlefield", () => {
     const scuppers = vapourFor(yard);
     expect(scuppers).toHaveLength(3);
     expect(scuppers.every((p) => p.x > width || p.y > height || p.y < 0 || p.x < 0)).toBe(true);
+  });
+  it("uses the quay film on the dock, drains in an alley and no water at the club", () => {
+    const water = standingWater(yard)!;
+    const alley = composeScene("alley", 3).layout.arena;
+    const gutter = rainField(alley.environment!);
+    const lane = standingWater(alley)!;
+    expect(standingWater(club)).toBeNull();
+    // The first run from the dock start can splash across the apron.
+    expect(water(1, 16.6)).toBeGreaterThan(0.54);
+    for (let y = 0; y < 20; y++) {
+      expect(water(1, y)).toBe(rainWetness(1, y));
+      expect(lane(1, y)).toBe(gutter(1, y));
+    }
   });
   it("keeps standing water on a saved street separate from falling rain", () => {
     const outside = (weather: "rain" | "wet" | "dry"): Arena => ({

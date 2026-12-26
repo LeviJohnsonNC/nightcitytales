@@ -4,11 +4,10 @@
 import type Phaser from "phaser";
 import { seededRng, type Arena, type Point, type Rect } from "@/engine";
 import { AIR_SHEET, airSheet, type Mark } from "./airSheet";
-import { rainWetness } from "./afterRain";
+import { standingWater } from "./afterRain";
 import type { Project } from "./composedPainter";
 import { quayLights, scuppers } from "./heywood";
 import type { GroundLight } from "./nightLighting";
-import { gleams } from "./openFloor";
 import type { PlaceLook } from "./placeLook";
 import { GRID_DEPTH } from "./propPresentation";
 
@@ -22,13 +21,15 @@ export const raining = (arena: Arena) =>
  * of props. A wet street after rain is quiet. */
 export function dropsFor(arena: Arena) {
   const env = arena.environment;
-  if (!env || env.interior || !raining(arena) || !gleams(env.outdoors)) return [];
+  if (!env || !raining(arena)) return [];
+  const water = standingWater(arena);
+  if (!water) return [];
   const rand = seededRng(419 + env.seed);
   const spots: Point[] = [];
   for (let i = 0; i < 480 && spots.length < 48; i++) {
     const p = { x: rand() * arena.extent.width, y: rand() * arena.extent.height };
     if (
-      rainWetness(p.x, p.y) < 0.28 ||
+      water(p.x, p.y) < 0.28 ||
       env.structures.some((s) => contains(p, s.rect)) ||
       arena.cover?.some((q) => contains(p, q.rect))
     )

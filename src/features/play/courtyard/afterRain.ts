@@ -1,5 +1,6 @@
 /** Cached rain film. Dark substrate and source-coloured reflections share one wetness field. */
-import type { Point, Rect, SceneEnvironment } from "@/engine";
+import type { Arena, Point, Rect, SceneEnvironment } from "@/engine";
+import { gleams, openAt } from "./openFloor";
 const inside = (x: number, y: number, r: Rect) =>
   x >= r.x && y >= r.y && x <= r.x + r.width && y <= r.y + r.height;
 const smooth = (v: number) => {
@@ -94,6 +95,15 @@ export function rainField(env: SceneEnvironment) {
     return wet * (aprons.some((z) => inside(x, y, z.rect)) ? 0.38 + drain * 0.62 : 1);
   };
 }
+/** Open ground and the quay have no road gutters. In particular, the
+ * dock uses a loading zone as its playable footprint but has its own
+ * rain film. Reflections, boot prints and rings need the same water. */
+export function standingWater(arena: Arena) {
+  const env = arena.environment;
+  if (!env || env.interior || !gleams(env.outdoors)) return null;
+  return arena.key === "skirmish:yard" || openAt(env.outdoors) ? rainWetness : rainField(env);
+}
+
 /** One cached albedo film, with existing paint and cracks visible underneath. */
 export function* createRainSurface(
   env: SceneEnvironment,

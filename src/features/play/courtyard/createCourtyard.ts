@@ -94,6 +94,36 @@ import {
   propPlacement,
 } from "./propPresentation";
 
+/** Phaser 4 selects a texture in a batch by exact equality. In WebGL 1
+ * even a constant varying can arrive a fraction off when the picture
+ * tilts. Snap just that integer index before Phaser samples it. Otherwise
+ * pieces of cover can vanish on a slide or a gun kick. Keep the UVs,
+ * tint, batching and single-texture path untouched. */
+function keepSpritesWhole(game: Phaser.Game) {
+  const renderer = game.renderer;
+  if (!("renderNodes" in renderer) || renderer.renderNodes.maxParallelTextureUnits < 2) return;
+  const batch = renderer.renderNodes.getNode(
+    "BatchHandlerQuad",
+  ) as Phaser.Renderer.WebGL.RenderNodes.BatchHandlerQuad | null;
+  const shader = batch?.programManager;
+  if (!shader || shader.getAddition("CourtyardTextureIndex")) return;
+  // A fragment addition survives changes in the number of textures per batch.
+  shader.addAddition(
+    {
+      name: "CourtyardTextureIndex",
+      additions: {
+        fragmentHeader: `
+float courtyardTextureIndex() {
+  return floor(outTexDatum + 0.5);
+}
+#define outTexDatum courtyardTextureIndex()
+`,
+      },
+    },
+    0,
+  );
+}
+
 /**
  * The movement overlay, painted INTO the scene rather than over it.
  *
@@ -285,6 +315,7 @@ export function createCourtyard(
     create() {
       if (disposed) return;
       this.scene.setVisible(false);
+      keepSpritesWhole(this.game);
       void buildScene(this.prepare(), () => disposed).catch(() => {
         if (!disposed) onFailure();
       });

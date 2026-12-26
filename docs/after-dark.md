@@ -119,3 +119,22 @@ A present brought on a first visit comes wrapped, with a tied ribbon and a
 card. Earned pieces have a locking case and things from a move still come in
 cardboard. The most recent six are shown, with one pick for the whole stack.
 Nothing is inferred from notes or names.
+
+## Where the camera looks in combat
+
+At Heywood, move to the far side of the first crate, back to the orange
+container. The camera looks around the turn in the route and eases back at
+the end. A manual pan takes over. Reduced motion leaves off the extra drift,
+lean and shake. A long shot opens up a little space on the incoming side.
+When cover stops it, the target and the strike on the object share the frame.
+The time to take an action and the path itself stay the same.
+
+On wet ground a boot leaves a split tread where the lower foot lands. A slide
+into cover leaves a short scuff, ending at the resting spot. In a puddle look
+for a small ring. Tracks fade after five seconds. The last 28 prints reuse
+the floor sheet, or 12 under load. Drones leave none.
+
+Look at the crate during the slide. When the view tilts even a fraction of
+a degree, the index selecting the picture in a batch can drift off an integer
+between two corners in WebGL 1. The board rounds that index in the fragment
+shader so pieces of the object keep their paint through the tilt.

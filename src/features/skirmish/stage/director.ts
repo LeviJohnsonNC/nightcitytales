@@ -1021,8 +1021,14 @@ export class Director implements Stage {
     }
     let stepped = body.runningStep;
     let slid = false;
+    let previous = 0;
+    let scuff: Point | null = null;
+    // Look a short way along the path the player has already seen. A
+    // glance round a bend stops at the last square, even in a sprint.
+    this.camera.held = false;
     this.script.tween(route.ms, (t) => {
-      const now = route.at(t * route.ms);
+      const elapsed = t * route.ms;
+      const now = route.at(elapsed);
       body.at = now.point;
       if (now.heading !== null && (route.total > 0.6 || t < 0.5)) body.face = now.heading;
       body.crouched = 0.35;
@@ -1033,6 +1039,7 @@ export class Director implements Stage {
         body.play(SLIDE, fast ? 1.7 : 1);
         this.sound.play("cloth", this.pan(actor.id), 1);
         this.effects?.dust(body.at, 1.1);
+        if (!actor.thing) scuff = body.at;
       }
       if (slid) {
         if (Math.random() < 0.35) this.effects?.dust(body.at, 0.4);
@@ -1040,6 +1047,14 @@ export class Director implements Stage {
       if (!slid && !air && !fast && body.runningStep !== stepped) {
         stepped = body.runningStep;
         const hurt = body.lame && stepped % 2 === 0;
+        if (this.effects && !actor.thing && now.heading !== null) {
+          // Sample the lower sole from the fitted rig. Only grounded
+          // steps get a print. No phantom feet on a drone or a leap.
+          const l = body.spot("footL"),
+            r = body.spot("footR");
+          const foot = l.z <= r.z ? l : r;
+          if (foot.z < 0.34) this.effects.stepOn(foot, now.heading);
+        }
         this.sound.play("step", this.pan(actor.id), hurt ? 0.42 : actor.id === "you" ? 0.8 : 1);
         if (hurt) this.sound.play("cloth", this.pan(actor.id), 0.65);
         if (hurt || Math.random() < 0.4) this.effects?.dust(body.at, hurt ? 0.66 : 0.5);
@@ -1051,9 +1066,12 @@ export class Director implements Stage {
       this.camera.follow(
         body.at,
         fast ? 1.42 : actor.id === "you" ? 1.18 : 1.2,
-        16,
-        fast ? 85 : 190,
+        elapsed - previous,
+        fast ? 78 : 154,
+        this.calm() || this.camera.held ? undefined : route.at(elapsed + (fast ? 136 : 278)).point,
       );
+      if (scuff && t >= 1) this.effects?.slide(scuff, body.at);
+      previous = elapsed;
     });
     yield route.ms;
     if (fast) {
@@ -1110,7 +1128,12 @@ export class Director implements Stage {
       !away ? [line.from, seat] : e.reaction ? [seat] : [line.from, ahead],
       mine ? 1.78 : 1.62,
       e.reaction ? 190 : 430,
-      { snap: true, roll: roll * (mine ? 2.2 : 1.7), creep: 0.05 },
+      {
+        snap: true,
+        roll: roll * (mine ? 2.2 : 1.7),
+        creep: 0.05,
+        ...(away && e.reaction && { toward: line.from }),
+      },
     );
     this.lens?.set({ dark: 0.55, split: 0.006, ...(this.told.boosted && { cold: 0.5 }) });
     if (e.reaction) {
@@ -1135,7 +1158,7 @@ export class Director implements Stage {
       shooter.aiming = false;
       shooter.body.mode = "ready";
       const eye = () => eyePort(shooter);
-      this.camera.frame([line.from], 3, 380, { snap: true, roll: 3.2, creep: 0.12 });
+      this.camera.frame([line.from], 3, 380, { snap: true, roll: 3.2, creep: 0.12, toward: seat });
       this.script.tween(620, (t) => this.effects?.glow(eye(), 0.2 + 0.4 * t, 0xff3b30, 60, 1));
       yield 460;
       this.camera.frame([line.from, seat], 1.78, 260, { snap: true, roll: roll * 2.2 });
@@ -1255,7 +1278,6 @@ export class Director implements Stage {
     if (!kick) this.lens?.hit({ split: 0.02 * heavy });
     // Ease off the shooter so the wrist or stock can move before the cut.
     const flight = follows ? (kick ? 210 : 150) : 85;
-    if (follows) this.camera.frame([target.body.at], mine ? 1.8 : 1.65, 210, { snap: !kick });
     this.chance?.({
       id: e.targetId,
       tenths: e.odds.tenths,
@@ -1285,6 +1307,16 @@ export class Director implements Stage {
     // until the last recorded strike against that particular piece.
     const piece = impact.cover && this.arena.cover!.find((c) => c.id === impact.cover!.id);
     const contact = piece && strikePoint(piece, artOf(this.arena, piece), muzzle, target.body.at);
+    if (follows) {
+      // Leave a little room on the side the shot came from. On a round
+      // stopped by furniture, the dent and the person both belong in shot.
+      this.camera.frame(
+        contact ? [target.body.at, contact] : [target.body.at],
+        mine ? 1.8 : 1.65,
+        flight,
+        { round: true, fitAll: true, toward: line.from },
+      );
+    }
     const hitCover = () => {
       if (!piece || !contact || !impact.cover) return;
       const { id, destroyed } = impact.cover;

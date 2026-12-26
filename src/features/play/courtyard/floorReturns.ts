@@ -1,7 +1,6 @@
 import type Phaser from "phaser";
 import type { Arena, Point } from "@/engine";
-import { rainWetness } from "./afterRain";
-import { gleams } from "./openFloor";
+import { standingWater } from "./afterRain";
 import { floorFor } from "./roomFloors";
 import type { FloorFinish, PlaceLook } from "./placeLook";
 import type { Project } from "./composedPainter";
@@ -28,7 +27,8 @@ export const polished: Record<Floor, number> = {
 export function floorReturn(arena: Arena, look?: PlaceLook) {
   const { width, height } = arena.extent;
   const env = arena.environment;
-  if (!env || (!env.interior && !gleams(env.outdoors))) return null;
+  const wet = standingWater(arena);
+  if (!env || (!env.interior && !wet)) return null;
   const rooms = env.interior
     ? env.zones
         .filter((z) => z.kind !== "aisle")
@@ -46,7 +46,7 @@ export function floorReturn(arena: Arena, look?: PlaceLook) {
   if (rooms && !rooms.some((r) => r.k)) return null;
   return (x: number, y: number) => {
     if (x < 0 || x >= width || y < 0 || y >= height) return 0;
-    if (!rooms) return 0.73 * rainWetness(x, y);
+    if (!rooms) return 0.73 * wet!(x, y);
     for (let i = rooms.length - 1; i >= 0; i--) {
       const r = rooms[i]!;
       if (x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height) return r.k;
