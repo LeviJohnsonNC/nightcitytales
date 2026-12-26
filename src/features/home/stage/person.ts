@@ -372,7 +372,8 @@ export class Person {
   /** The room is not what it was: go on only if that can still be done. */
   check(home: HomeRoom) {
     const { busy, body } = this;
-    if (busy && !home.items.some((it) => it.id === busy.doing.item)) {
+    // Something with a name is not on the list, and sees to itself.
+    if (busy && busy.doing.item >= 0 && !home.items.some((it) => it.id === busy.doing.item)) {
       if (busy.phase === "walk") {
         this.busy = null;
         this.way = [];

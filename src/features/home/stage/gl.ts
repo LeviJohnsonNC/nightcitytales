@@ -71,13 +71,14 @@ export class Program {
 }
 
 export type Drawn = { vao: WebGLVertexArrayObject; count: number; buffers: WebGLBuffer[] };
-export function upload(gl: WebGL2RenderingContext, mesh: Mesh): Drawn {
+/** `rest` is what it was before it moved, for something whose mesh is written over each frame. */
+export function upload(gl: WebGL2RenderingContext, mesh: Mesh, rest?: ArrayBuffer): Drawn {
   const vao = gl.createVertexArray();
   gl.bindVertexArray(vao);
   const points = gl.createBuffer(),
     index = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, points);
-  gl.bufferData(gl.ARRAY_BUFFER, mesh.data, gl.STATIC_DRAW);
+  gl.bufferData(gl.ARRAY_BUFFER, mesh.data, rest ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW);
   const put = (at: number, size: number, type: number, whole: boolean, from: number) => {
     gl.enableVertexAttribArray(at);
     gl.vertexAttribPointer(at, size, type, whole, STRIDE, from);
@@ -88,11 +89,21 @@ export function upload(gl: WebGL2RenderingContext, mesh: Mesh): Drawn {
   put(3, 4, gl.UNSIGNED_BYTE, true, 24);
   put(4, 4, gl.UNSIGNED_BYTE, true, 28);
   // Nothing has moved it, so where it is on itself is where it is.
+  const was = rest && gl.createBuffer();
+  if (was) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, was);
+    gl.bufferData(gl.ARRAY_BUFFER, rest, gl.STATIC_DRAW);
+  }
   put(5, 3, gl.FLOAT, false, 0);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, index);
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.index, gl.STATIC_DRAW);
   gl.bindVertexArray(null);
-  return { vao, count: mesh.index.length, buffers: [points, index] };
+  return { vao, count: mesh.index.length, buffers: [points, index, ...(was ? [was] : [])] };
+}
+/** Where its corners are now. */
+export function rewrite(gl: WebGL2RenderingContext, { buffers }: Drawn, mesh: Mesh) {
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffers[0]!);
+  gl.bufferSubData(gl.ARRAY_BUFFER, 0, mesh.data);
 }
 export function drop(gl: WebGL2RenderingContext, drawn: Drawn) {
   gl.deleteVertexArray(drawn.vao);

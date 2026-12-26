@@ -16,7 +16,15 @@ const ROOM = 0.2,
   CELL = 0.125;
 
 type Ground = { cols: number; rows: number; shut: Uint8Array };
+const grounds = new WeakMap<HomeRoom, Ground>();
+/** Where there is floor to stand on. A room is never changed, only replaced, so it is worked out
+ * once for each. */
 export function groundOfHome(home: HomeRoom): Ground {
+  let ground = grounds.get(home);
+  if (!ground) grounds.set(home, (ground = groundIn(home)));
+  return ground;
+}
+function groundIn(home: HomeRoom): Ground {
   const plan = planOf(home.plan);
   const cols = Math.round(plan.width / CELL),
     rows = Math.round(plan.depth / CELL);
@@ -161,7 +169,18 @@ const spotOnItem = (item: Item, [a, d, z = 0]: readonly number[]) => {
   return { x: item.x + p.x, y: item.y + p.y, z: item.z + z };
 };
 /** What can be got at from any side of it. */
-const ROUND_IT = new Set<Use>(["sleep", "sit", "punch", "look", "soak", "ride", "keys", "jack"]);
+const ROUND_IT = new Set<Use>([
+  "sleep",
+  "sit",
+  "punch",
+  "look",
+  "soak",
+  "ride",
+  "keys",
+  "jack",
+  "fill",
+  "tease",
+]);
 /** Where somebody could stand to get at a thing: in front of it first, then either end. */
 function besides(item: Item, good: Good): Spot[] {
   const [w, d] = good.size;

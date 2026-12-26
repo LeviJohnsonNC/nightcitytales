@@ -752,6 +752,8 @@ not in the JSON, or the next run will drop them. Re-running it should leave
   What living there does is `engine/homeRoom/ready.ts` over `home-ready.json`: a night's Humanity, and one thing got ready
   that helps once on the next job (`features/campaign/homeReady.ts`, one flag). It never stacks, only a Role's own piece gets
   better, and it goes into the chance the player is shown: `checkSetup`, `shotOdds`, `strikeOdds`.
+  Who else lives there is `engine/homeRoom/pets.ts` over `home-pets.json`, one flag (`campaign/homePet.ts`), drawn by `stage/pets/`.
+  Nothing anywhere may hurt a pet, starve it or take it away, and how fond it is only goes up. What it brings home is kept from the owner.
 - `src/features/landing/` owns the public landing page's presentation only.
   Its hero is weather over a painting: `HeroRain` draws the opening's storm
   (`opening/descent/rain.ts`, with its own intensity and lightning handed in)

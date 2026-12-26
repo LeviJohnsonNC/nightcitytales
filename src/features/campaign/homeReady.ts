@@ -7,12 +7,14 @@ import {
   hadTheirs,
   humanityAt,
   inHand,
+  nightWith,
   readReady,
   readyChoices,
   standingOf,
   type HomeRoom,
   type Humanity,
   type KeptReady,
+  type Pet,
   type Ready,
 } from "@/engine/homeRoom";
 import type { FightReady } from "@/features/skirmish/fightState";
@@ -94,11 +96,15 @@ export const humanityIn = (
   room: HomeRoom,
   vitals: Pick<CampaignVitals, "humanity_current" | "humanity_max">,
   cyberware: readonly Pick<CampaignCyberware, "humanity_loss_rolled">[],
+  pets: readonly Pet[] = [],
 ): Humanity =>
-  humanityAt(
-    standingOf(room).rank,
-    { current: vitals.humanity_current, max: vitals.humanity_max },
-    cyberware.map((c) => c.humanity_loss_rolled),
+  nightWith(
+    humanityAt(
+      standingOf(room).rank,
+      { current: vitals.humanity_current, max: vitals.humanity_max },
+      cyberware.map((c) => c.humanity_loss_rolled),
+    ),
+    pets,
   );
 /** A night slept there: the Humanity that came back with it, already written down. The morning is
  * kept first, so a connection that drops cannot be made to give the same night twice. */
@@ -128,10 +134,11 @@ export function homeDoes(
   full: Pick<FullCampaign, "campaign" | "flags" | "vitals" | "cyberware">,
   character: Pick<FullCharacter, "character" | "roleAbility">,
   room: HomeRoom | undefined,
+  pets: readonly Pet[] = [],
 ): AtHome {
   const { campaign, flags, vitals, cyberware } = full;
   return {
-    humanity: room && vitals ? humanityIn(room, vitals, cyberware) : null,
+    humanity: room && vitals ? humanityIn(room, vitals, cyberware, pets) : null,
     ready: readyFor(flags, character),
     had: campaign.phase === "job" && hadTheirs(readyKept(flags), campaign.current_mission_id),
     morning: lastMorning(flags),

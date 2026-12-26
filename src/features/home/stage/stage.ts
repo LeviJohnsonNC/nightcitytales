@@ -51,12 +51,16 @@ import {
   type ReadyChoice,
   ROLE_PIECE_RANKS,
   withGiven,
+  NO_PETS,
+  type Pet,
 } from "@/engine/homeRoom";
 import type { Look } from "./models";
 import { loadMaterials } from "./surfaces";
 import { BOXES, Painter, type Hour, type Live } from "./painter";
 import { inMirror } from "../../likeness/style";
 import { Person, type Dweller } from "./person";
+import type { PetNoise } from "./pets/animal";
+import { Company, WHO, whoIs, type Household, type Who } from "./pets/company";
 import { onWall } from "./shell";
 import { ABOUT, LINES } from "../homeWords";
 import {
@@ -103,6 +107,10 @@ export type Seen = {
   dark: boolean;
   /** Nothing can be bought or moved for now. */
   locked: boolean;
+  /** Who else lives here, and which of them has a card open. A stray has one too. */
+  pets: readonly Pet[];
+  stray: number | null;
+  pet: Who | null;
 };
 export type Noise =
   | "place"
@@ -128,7 +136,8 @@ export type Noise =
   | "snore"
   | "button"
   | "splash"
-  | "key";
+  | "key"
+  | PetNoise;
 /** Things in the room that go on and off at a touch. */
 export const switches = (it: Item) => {
   const good = goodOf(it.good)!;
@@ -156,8 +165,8 @@ const HISTORY = 80;
 
 export class HomeStage {
   private painter: Painter | null = null;
-  private person: Person | null = null;
-  private seen: Seen;
+  person: Person | null = null;
+  seen: Seen;
   private readonly watchers = new Set<() => void>();
   private past: HomeRoom[] = [];
   private ahead: HomeRoom[] = [];
@@ -184,7 +193,7 @@ export class HomeStage {
   private dust: { at: V3; speed: V3; t: number; size: number }[] = [];
   private frames = 0;
   private last = 0;
-  private closed = false;
+  closed = false;
   private bored = 0;
   private lastUse = 0;
   private freely: number | null = null;
@@ -217,7 +226,9 @@ export class HomeStage {
     private readonly outside: CityView = "neon",
     /** Nobody is really paying, and everything in the city can be tried. */
     readonly playMoney = false,
+    house: Household = { kept: NO_PETS, day: 1, seed: "" },
   ) {
+    this.company = new Company(this, house, still);
     this.seen = {
       ready: false,
       failed: null,
@@ -236,6 +247,9 @@ export class HomeStage {
       doing: null,
       dark: false,
       locked: false,
+      pets: [],
+      stray: null,
+      pet: null,
     };
     void this.open();
   }
@@ -250,7 +264,10 @@ export class HomeStage {
       this.person.footstep = () => this.noise("step");
       this.person.hear = (what, hard) => this.noise(what, hard);
       this.person.arrived = (d) => this.arrived(d);
-      this.person.done = () => this.set({ doing: null });
+      this.person.done = () => {
+        this.company.dot = null;
+        this.set({ doing: null });
+      };
       const plan = planOf(this.home.plan);
       const door = { x: plan.door.at + plan.door.wide / 2, y: 0.45 };
       await this.person.become(this.dressed(), door);
@@ -270,6 +287,7 @@ export class HomeStage {
           });
       });
       this.say(LINES.arrive[plan.shell]);
+      this.company.cameIn();
       this.last = performance.now();
       this.frames = requestAnimationFrame(this.tick);
     } catch (e) {
@@ -290,7 +308,7 @@ export class HomeStage {
     this.watchers.add(f);
     return () => void this.watchers.delete(f);
   };
-  private set(by: Partial<Seen>) {
+  set(by: Partial<Seen>) {
     this.seen = { ...this.seen, ...by };
     for (const f of this.watchers) f();
   }
@@ -303,7 +321,7 @@ export class HomeStage {
     this.set({ said: { words, bad, at: performance.now() } });
   }
   /** Out loud, over their head. */
-  private say(words: string | readonly string[] | undefined) {
+  say(words: string | readonly string[] | undefined) {
     const line =
       typeof words === "string" ? words : words?.[Math.floor(Math.random() * words.length)];
     if (!line) return;
@@ -313,7 +331,7 @@ export class HomeStage {
 
   // --- what is done to the room ------------------------------------------------------------
   /** The room is this now, and could be put back. */
-  private become(home: HomeRoom, undoable = true) {
+  become(home: HomeRoom, undoable = true) {
     if (undoable) {
       this.past = [...this.past, this.home].slice(-HISTORY);
       this.ahead = [];
@@ -329,6 +347,7 @@ export class HomeStage {
     if (changed) void this.be(this.who, true);
     this.person?.check(home);
     this.person?.shove(home);
+    this.company.changed(home);
     this.kept(home);
     this.looked = true;
   }
@@ -402,7 +421,7 @@ export class HomeStage {
   // --- what the player has in their hand ---------------------------------------------------
   mode(mode: Mode) {
     if (mode === this.seen.mode || (mode === "decorate" && this.seen.locked)) return;
-    this.set({ mode, tool: { kind: "hand" }, picked: null, hint: null });
+    this.set({ mode, tool: { kind: "hand" }, picked: null, pet: null, hint: null });
     this.wish = this.brush = null;
     this.looked = true;
     if (mode === "decorate") this.person?.stop();
@@ -487,7 +506,7 @@ export class HomeStage {
     this.looked = true;
   }
   pick(id: number | null) {
-    this.set({ picked: id });
+    this.set({ picked: id, pet: null });
   }
   /** Facing whoever is looking. */
   private toward(): Turn {
@@ -662,6 +681,8 @@ export class HomeStage {
   }
   private arrived(d: Doing) {
     this.set({ doing: d.use });
+    if (d.use === "fuss") return this.company.reached(d);
+    this.company.using(d);
     const ready = !this.freely && !!this.readying;
     if (ready) this.readied();
     else if (!this.freely) this.begun(d.use);
@@ -754,7 +775,10 @@ export class HomeStage {
     const zoom = w / ((W + D) * Math.SQRT1_2 + 0.4);
     const now = performance.now();
     painter.setHome(this.home, new Set(person.hides(this.home)));
-    painter.frame(now, { x: at.x, y: at.y, zoom }, (live) => person.draw(live, this.home, now));
+    painter.frame(now, { x: at.x, y: at.y, zoom }, (live) => {
+      person.draw(live, this.home, now);
+      this.company.draw(live);
+    });
     const picture = this.canvas.toDataURL("image/jpeg", 0.82);
     this.resize();
     return picture;
@@ -782,6 +806,16 @@ export class HomeStage {
     this.camera.y = c.y + (this.was.y += (this.wanted.y - this.was.y) * k) + off;
   }
   private readonly was = { x: 0, y: 0 };
+
+  /** Where on the page somewhere in the room is, and how many pixels a metre is. */
+  onPage(at: V3) {
+    return { ...onScreen(this.view, this.camera, this.size, at), metre: this.camera.zoom };
+  }
+  /** Whatever they were on their way to do, they are doing something else. */
+  busyNow() {
+    this.readying = null;
+    this.freely = null;
+  }
 
   // --- the hand ----------------------------------------------------------------------------
   private sightAt(p: { x: number; y: number }) {
@@ -1117,6 +1151,8 @@ export class HomeStage {
   private under(p: { x: number; y: number }, near = 7) {
     if (!this.painter) return 0;
     const { mode } = this.seen;
+    const who = mode === "live" && this.company.at(p, near);
+    if (who) return WHO[who];
     const good = (id: number) => goodOf(this.home.items.find((i) => i.id === id)?.good ?? "");
     const walked = (id: number) => mode === "live" && good(id)?.on === "rug";
     const id = this.painter.pickAt(this.camera, p.x, p.y);
@@ -1132,6 +1168,8 @@ export class HomeStage {
   /** A click with nothing in the hand. */
   private tap(id: number, p: { x: number; y: number }) {
     const { mode, picked } = this.seen;
+    const who = whoIs(id);
+    if (who) return this.company.pick(who);
     if (id === BOXES) return void (this.seen.locked || this.boxes());
     const mess = this.home.mess.find((m) => m.id === id);
     if (mess) {
@@ -1144,7 +1182,7 @@ export class HomeStage {
     }
     const it = this.home.items.find((i) => i.id === id);
     if (mode === "decorate") return this.pick(it && it.id !== picked ? it.id : null);
-    if (picked !== null) this.pick(null);
+    if (picked !== null || this.seen.pet) this.pick(null);
     if (!it) {
       const [x, y] = this.floorAt(p);
       const { width, depth } = planOf(this.home.plan);
@@ -1193,7 +1231,7 @@ export class HomeStage {
       if (id !== null) this.sellIt(id);
     } else if (k === "Escape") {
       if (tool.kind !== "hand") this.drop();
-      else if (picked !== null) this.pick(null);
+      else if (picked !== null || this.seen.pet) this.pick(null);
       else if (mode === "decorate") this.mode("live");
       else this.getUp();
     }
@@ -1228,6 +1266,7 @@ export class HomeStage {
     this.words(ms);
     this.alone(dt);
     person.update(ms, this.home);
+    this.company.live(dt);
     if (this.looked && !this.spin) {
       this.looked = false;
       const { tool } = this.seen;
@@ -1246,7 +1285,7 @@ export class HomeStage {
         for (const it of withTops(this.home, this.landing.id)) hidden.add(it.id);
     }
     painter.setHome(shown, before ? undefined : hidden);
-    const over = before || tool.kind !== "hand" ? 0 : this.over;
+    const over = before || tool.kind !== "hand" || whoIs(this.over) ? 0 : this.over;
     painter.frame(
       now,
       this.camera,
@@ -1254,6 +1293,7 @@ export class HomeStage {
         if (before) return;
         this.paintedOver(live, now);
         person.draw(live, this.home, now);
+        this.company.draw(live, now);
         this.inHand(live, now);
         this.inAir(live, dt);
       },
@@ -1560,7 +1600,7 @@ export class HomeStage {
     };
     if (tool.kind === "place") {
       live.thing(
-        { ...tool, on: true },
+        { ...tool, on: true, dog: true },
         { x: wish.x, y: wish.y, z, turn: wish.turn * QUARTER },
         how,
       );
@@ -1595,8 +1635,22 @@ export class HomeStage {
   }
   /** The card by what is picked, and the bubble by whoever is talking. */
   private hang() {
-    const { picked } = this.seen;
+    const { picked, pet } = this.seen;
     const { width, height } = this.size;
+    if (this.card && pet) {
+      const at = this.company.top(pet);
+      if (at) {
+        const p = onScreen(this.view, this.camera, this.size, at);
+        const [w, h] = [this.card.offsetWidth, this.card.offsetHeight];
+        const [first, last] = [this.inset.top + 4, height - this.inset.bottom - h - 4];
+        const up = p.y - h - 16;
+        // Over it, or under it where there is no room over it.
+        const y = up >= first ? up : Math.max(first, Math.min(last, p.y + 44));
+        const x = Math.max(8, Math.min(width - w - 8, p.x - w / 2));
+        this.card.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`;
+      }
+      return this.speak(width);
+    }
     if (this.card) {
       const it = this.home.items.find((i) => i.id === picked);
       if (it) {
@@ -1650,6 +1704,11 @@ export class HomeStage {
       this.bubble.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`;
     }
   }
+
+  // --- who else lives here -----------------------------------------------------------------
+  /** The cat and the dog, and all that is done with them. */
+  readonly company: Company;
+
   /** For the pictures in the shop. */
   portrait(good: string, colors: Partial<Omit<Look, "good">>, size: number) {
     return (

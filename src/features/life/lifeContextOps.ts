@@ -51,6 +51,7 @@ import { chronicleFor } from "@/features/campaign/chronicleModel";
 import { arcTellFor } from "@/features/campaign/arcs";
 import { reputationProp } from "@/features/campaign/recognition";
 import { roomInWords } from "@/engine/homeRoom";
+import { petsLine } from "@/features/campaign/homePet";
 import { homeLine, homeOf } from "@/features/campaign/home";
 import { pressureLines, standingLines } from "@/features/campaign/pressure";
 import { lifePeople, nearestByKindLines, recentLifeLines, hauntPeople } from "./lifeModel";
@@ -381,7 +382,7 @@ export function buildContext(bundle: LifeBundle, turn: TurnOptions = {}): LifeCo
         homeLine(bundle.campaign, bundle.character) +
         // Only while they are standing in it, and never more than there is.
         (bundle.homeRoom && homeOf(bundle).here
-          ? `. Inside it, and there is nothing else: ${roomInWords(bundle.homeRoom.room, PACKET_BUDGET.homeThings)}`
+          ? `. Inside it, and there is nothing else: ${roomInWords(bundle.homeRoom.room, PACKET_BUDGET.homeThings)}${petsLine(bundle.pets)}`
           : ""),
       role: bundle.character.character.role,
       hp: bundle.vitals.hp_current,

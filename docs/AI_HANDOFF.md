@@ -1,6 +1,7 @@
-# Player motion and style · 26 December 2026 09:04 UTC
+# Player motion and style · 26 December 2026 11:12 UTC
 
-- LeviJohnsonNC/nightcitytales · codex/player-style-motion from main cffc5baa. [Cyberware #575](https://github.com/LeviJohnsonNC/nightcitytales/pull/575) tested well and merged. [Prior guide](player-cyberware.md).
+- LeviJohnsonNC/nightcitytales · codex/player-style-motion merged with main 36d7322e. [Cyberware #575](https://github.com/LeviJohnsonNC/nightcitytales/pull/575) tested well and merged. [Prior guide](player-cyberware.md).
+- Resolved the overlap with pets #576 in src/engine/homeRoom/index.ts by exporting both modules. Typecheck, focused lint and 361 tests passed on the combined tree. See #577 for the post-merge browser and CI results.
 - Milestones 5 and 6 together. Role gestures, physical motion, apartment wardrobe and mirror, cinematic materials and lighting. Keep gear, chrome, saves and actions truthful.
 - [PR #577 and latest browser/CI results](https://github.com/LeviJohnsonNC/nightcitytales/pull/577) · [Guide, local paths and captures](player-style.md). Implementation 3f74ca2e, guide 9ae4dd97 and playback checks 4a0e0f1b pushed. See src/features/likeness, home/stage, skirmish, engine/homeRoom, tools/art/people, e2e.
 - This follow-up fits each long-coat panel to the moving thigh and shin in skirmish/figures/{body,drape}.ts. Both new coat mesh tests caught the knee clipping on 4a0e0f1b and pass with the fix. Refreshed the guide and captures. Reviewed Rook and Echo in guard, cover and aim and the same Nomad walking at home and changing weapons at Club Atlantis.
@@ -9,15 +10,20 @@
 - Next confirm the final checks on #577 and let the owner review and merge. Try the shirt button at home, save a coat, then inspect that character in a fight.
 - Resume with “Read docs/AI_HANDOFF.md and continue the player motion and style milestones from the latest verified revision.”
 
+# A cat and a robot dog · 26 December 2026
+
+- claude/quirky-thompson-6irlym from main cffc5ba4. Step 3 part 2 of the home; the owner: "Yes start on the pet please".
+- Built: [who else lives there](home.md#who-else-lives-there). No migration, prompt change or paid call.
+- Checked at 519cbabb: 7,923 tests, types, lint (16 warnings), build, browser tests and accessibility of the pet cards; the
+  stray, naming, a fuss, a reload, nine days away and a night played through `/play` on a local copy of the database
+  with a scripted Game Master. Drawing speed was only measured in software; a physical phone is unverified.
+- Next: the owner plays it. Then part 3, visitors, on their word. Never tell them what the pet brings home.
+- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/home.md. Fix what the owner found, or start step 3 part 3."
+
 # Reasons to go home · 26 December 2026
 
-- claude/quirky-thompson-6irlym from main fe639cb. Step 3 part 1 of the home; the owner approved the plan: "Yes please".
-- Built: [Humanity back at home, and one preparation before a job](home.md#reasons-to-go-home). No migration, prompt
-  change or paid call.
-- Checked: the suite, types, lint, build and browser tests; cooking, sleeping, taking a job and a whole fight on it
-  played through `/play` on a local copy of the database with a scripted Game Master.
-- Next: the owner plays it. Then part 2, a pet, on their word.
-- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/home.md. Fix what the owner found, or start step 3 part 2."
+- Merged as #574, not yet played by the owner: [Humanity back at home, and one preparation before a
+  job](home.md#reasons-to-go-home).
 
 # Trophies, Role pieces and a gun rack · 26 December 2026
 

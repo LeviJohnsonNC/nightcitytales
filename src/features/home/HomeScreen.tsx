@@ -6,14 +6,17 @@ import {
   HOME_PLANS,
   humanityAt,
   moveIn,
+  NO_PETS,
   planOf,
   readHome,
+  readPets,
   readyChoices,
   ROLE_PIECE_RANKS,
   rehouse,
   TEST_JOB_PAY,
   type CityView,
   type HomeRoom,
+  type KeptPets,
   type Ready,
 } from "@/engine/homeRoom";
 import { CHARACTERS, type CharacterId } from "@/engine/skirmish";
@@ -56,6 +59,21 @@ const LENT = [
 const somebody = (): CharacterId =>
   CHARACTERS.find((c) => c === remembered("skirmish-who")) ?? "solo";
 
+/** Who else lives there. Here a day goes by with every night slept, and the stray is early. */
+const PETS = "test-home-pets";
+type Pets = { kept: KeptPets; day: number; seed: string };
+const pets = (): Pets => {
+  try {
+    const was = JSON.parse(remembered(PETS) ?? "null");
+    const day = Number(was?.day);
+    if (Number.isInteger(day)) return { kept: readPets(was.kept), day, seed: String(was.seed) };
+  } catch {
+    /* Nobody yet. */
+  }
+  const fresh = { kept: NO_PETS, day: 2, seed: Math.random().toString(36).slice(2) };
+  keep(PETS, JSON.stringify(fresh));
+  return fresh;
+};
 /** Whatever was still on its way to being kept, kept now. */
 const write = (home: HomeRoom) => keep(KEPT, JSON.stringify(home));
 /** Somebody with a bit of chrome in them, for a night to have something to do. */
@@ -72,6 +90,15 @@ function wire(stage: HomeStage) {
   stage.kept = (home) => {
     window.clearTimeout(later);
     later = window.setTimeout(() => write(home), 300);
+  };
+  const house = pets();
+  stage.company.kept = (kept) => {
+    house.kept = kept;
+    keep(PETS, JSON.stringify(house));
+  };
+  stage.company.passed = (day) => {
+    house.day = day;
+    keep(PETS, JSON.stringify(house));
   };
   // A few guns that have been about, for a rack to have something on it.
   stage.owns(LENT);
@@ -103,6 +130,7 @@ export function HomeScreen() {
       setHuman(now.current + night);
       if (night)
         stage.tell(slept({ mended: 0, back: night, humanity: now.current + night }).trim());
+      stage.company.dayPasses();
       return stage.read().hour === "night" ? "day" : "night";
     };
     return wire(stage);
@@ -136,6 +164,7 @@ export function HomeScreen() {
           still,
           VIEWS[home.plan],
           true,
+          pets(),
         );
       }}
       wire={nights}

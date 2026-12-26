@@ -295,6 +295,131 @@
 }
 
 /* One thing before a job */
+/* Who else lives here. */
+.hm-pets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.hm-pets button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 10px 0 8px;
+  border: 1px solid rgb(255 255 255 / 0.18);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.06);
+  color: inherit;
+  font-size: 13px;
+  text-align: left;
+}
+.hm-pets button:hover,
+.hm-pets button[aria-expanded="true"] {
+  background: rgb(255 255 255 / 0.14);
+}
+.hm-pets button[data-new] {
+  border-color: var(--hm-lamp);
+  color: var(--hm-lamp);
+}
+.hm-pets span {
+  margin-left: -6px;
+}
+.hm-pets svg {
+  width: 16px;
+  height: 16px;
+}
+.hm-pet {
+  grid-template-columns: minmax(0, 1fr);
+}
+.hm-pet .hm-card-name > span {
+  display: block;
+}
+.hm-pet .hm-card-name > span::first-letter {
+  text-transform: uppercase;
+}
+.hm-rename {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: -6px 0 -6px 4px;
+  border-radius: 6px;
+  color: inherit;
+  vertical-align: middle;
+}
+.hm-rename:hover {
+  background: rgb(255 255 255 / 0.12);
+}
+.hm-rename svg {
+  width: 14px;
+  height: 14px;
+}
+.hm-feels p:first-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+}
+.hm-paws {
+  display: inline-flex;
+  gap: 2px;
+}
+.hm-paws svg {
+  width: 14px;
+  height: 14px;
+  opacity: 0.28;
+}
+.hm-paws svg[data-on] {
+  color: #ff6fa3;
+  fill: currentColor;
+  opacity: 1;
+}
+.hm-feels[data-sulk] .hm-paws svg[data-on] {
+  color: var(--hm-soft);
+}
+.hm-likes {
+  margin-top: 3px;
+  font-size: 13px;
+  color: var(--hm-soft);
+}
+.hm-none {
+  background: linear-gradient(45deg, transparent 45%, #ff6b6b 46% 54%, transparent 55%) !important;
+}
+.hm-name label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 13px;
+}
+.hm-name div {
+  display: flex;
+  gap: 6px;
+}
+.hm-name input {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid rgb(255 255 255 / 0.28);
+  border-radius: 6px;
+  background: #120d14;
+  color: inherit;
+  font-size: 16px;
+}
+.hm-name input::placeholder {
+  color: var(--hm-soft);
+}
+.hm-name button {
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 6px;
+  background: var(--hm-lamp);
+  color: #1a1206;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 .hm-ready {
   position: absolute;
   right: 16px;

@@ -18,6 +18,7 @@ export const PATTERNS = {
   ribs: 9,
   screen: 10,
   floor: 11,
+  fur: 12,
 } as const;
 export type Pattern = keyof typeof PATTERNS;
 export type Skin = {

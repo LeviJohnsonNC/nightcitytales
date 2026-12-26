@@ -68,8 +68,8 @@ is not a gun. In order, each on the owner's word:
 2. In the game. ~~The container: real money, saved, real nights.~~ ~~The other homes, moving, buying, and
    a first home to pick.~~ ~~Furniture shops.~~
    ~~Trophies, a piece for each Role and a gun rack.~~ Merged, not yet played.
-3. A home that lives. ~~Some Humanity back, and one preparation before a job.~~ Built, not yet played.
-   Then a pet, then visitors.
+3. A home that lives. ~~Some Humanity back, and one preparation before a job.~~ Merged, not yet played.
+   ~~A stray cat and a robot dog.~~ Built, not yet played. Then visitors.
 4. Break-ins, in the player's own room, after a warning. Trophies always survive.
 
 ## Now · One GM for all of Life
