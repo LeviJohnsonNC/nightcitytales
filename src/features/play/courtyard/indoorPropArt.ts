@@ -1913,6 +1913,27 @@ const fitted: Partial<
     const body = clinical ? "#cfd6d1" : timber ? c.wood : mix(c.metal, c.wall, 0.3);
     t.shadow(1, 1.35, 1, 0.4);
     t.solid([0.1, 1.9], [0.95, 1.88], [0, 1.36], body, timber ? "wood" : "plain");
+    // Sealed back, face screws and inspection sticker. The two end panels
+    // share the cabinet's orientation, including on a clinical trolley.
+    t.endOn([0.1, 1.9], () => {
+      t.fill(1, 0.066, 0.82, 1.22, "#090d1c90");
+      t.fill(1.027, 0.094, 0.765, 1.16, veil(body, 0.44));
+      for (const y of [1.048, 1.75])
+        for (const z of [0.125, 1.207]) t.disc(y, z, 0.018, "#dedbc1cb");
+      for (let j = 0; j < 5; j++) {
+        t.fill(1.154, 0.241 + j * 0.057, 0.514, 0.032, "#0a0d15c7");
+        t.fill(1.154, 0.272 + j * 0.057, 0.514, 0.011, "#fffde152");
+      }
+      t.fill(1.134, 0.93, 0.39, 0.169, "#c2bd96");
+      t.fill(1.134, 1.042, 0.39, 0.057, c.trim);
+      for (let j = 0; j < 8; j++)
+        t.fill(1.158 + j * 0.042, 0.958, j % 3 ? 0.016 : 0.027, 0.063, "#101621");
+    });
+    t.flat(1.36, () => {
+      t.fill(0.1, 0.95, 1.8, 0.022, "#e8f4ee88");
+      t.fill(0.986, 0.97, 0.026, 0.91, "#1013218d");
+      for (const x of [0.196, 1.105]) t.fill(x, 1.066, 0.677, 0.614, "#12142345");
+    });
     t.sheet(0.95, () => {
       if (clinical) {
         for (const x of [0.16, 1.03]) {
@@ -1930,12 +1951,35 @@ const fitted: Partial<
           const z = 0.07 + n * 0.32;
           t.fill(x, z, 0.81, 0.29, shade(body, 0.8 + n * 0.07));
           t.fill(x, z + 0.278, 0.81, 0.012, veil("#ffffff", 0.32));
-          t.fill(x + 0.28, z + 0.1, 0.24, 0.028, c.trim);
-          t.fill(x + 0.3, z + 0.17, 0.2, 0.065, "#e6e1cf");
+          t.fill(x + 0.036, z + 0.044, 0.728, 0.184, "#060b1c42");
+          t.fill(x + 0.208, z + 0.058, 0.382, 0.081, "#070d16bf");
+          t.fill(x + 0.237, z + 0.102, 0.328, 0.041, c.trim);
+          t.fill(x + 0.237, z + 0.133, 0.328, 0.012, "#fff6dfab");
+          t.fill(x + 0.253, z + 0.177, 0.297, 0.066, "#e6e1cf");
+          t.fill(x + 0.28, z + 0.201, 0.139 + n * 0.026, 0.019, "#413c42");
+          t.disc(x + 0.699, z + 0.116, 0.037, "#171825");
+          t.disc(x + 0.699, z + 0.122, 0.014, n === 1 ? c.trim : "#b5c2c9");
         }
     });
     t.solid([0.24, 0.72], [1.15, 1.6], [1.36, 1.54], clinical ? "#eef0ea" : "#8b7850");
     t.solid([1.15, 1.7], [1.2, 1.62], [1.36, 1.42], clinical ? "#b9c4c2" : "#d9d3bf");
+    t.sheet(1.15, () => {
+      t.fill(0.42, 1.36, 0.112, 0.18, "#30241c79");
+      t.fill(0.276, 1.413, 0.122, 0.08, "#eee4cd");
+    });
+    t.flat(1.54, () => {
+      t.fill(0.42, 1.15, 0.112, 0.45, "#45342569");
+      t.fill(0.473, 1.15, 0.013, 0.45, "#1e1e29");
+      t.fill(0.287, 1.267, 0.257, 0.194, "#eeecd5");
+      for (let i = 0; i < 6; i++)
+        t.fill(0.313 + i * 0.032, 1.299, i % 2 ? 0.011 : 0.022, 0.13, "#151924");
+    });
+    t.flat(1.42, () => {
+      t.fill(1.178, 1.528, 0.447, 0.055, c.trim);
+      for (let n = 0; n < 4; n++)
+        t.fill(1.187, 1.283 + 0.053 * n, n % 2 ? 0.29 : 0.389, 0.019, "#343340b8");
+      t.fill(1.569, 1.206, 0.089, 0.129, "#c9553a");
+    });
   },
   reception(t, c, look, lit) {
     const screen = (glow: boolean) =>

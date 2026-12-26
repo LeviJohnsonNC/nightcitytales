@@ -123,6 +123,31 @@ export function furnish(
     const rear = kind === "desk-reverse";
     if (rear) front(0.6, 0.25, 0.75, 38, 23, vents);
     else front(0.65, 1.53, 0.7, 42, 15, consolePanel);
+    // Two short leads, bundled where they enter the terminal. Turn the
+    // plugs with the desk, before fitting the keys over them.
+    const lead = (x: number, y: number) => vertex(rear ? 2 - x : x, rear ? 2 - y : y, 38.5);
+    for (const i of [0, 1]) {
+      const start = lead(1.13 - i * 0.167, 1.319);
+      const bend = lead(1.418 - i * 0.615, 1.441);
+      const stop = lead(1.169 - i * 0.247, 1.596);
+      ctx.beginPath();
+      ctx.moveTo(start.x, start.y);
+      ctx.quadraticCurveTo(bend.x, bend.y, stop.x, stop.y);
+      ctx.strokeStyle = i ? "#403220" : "#0b1521";
+      ctx.lineWidth = 3.2;
+      ctx.stroke();
+      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = i ? "#d7a956" : "#93b3b4";
+      ctx.stroke();
+    }
+    top(rear ? 1.55 : 0.15, rear ? 0.45 : 1.1, 0.3, 0.45, 41, () => {
+      box(0, 0, 1, 1, "#152332");
+      box(0.06, 0.042, 0.88, 0.839, "#b3ccc9");
+      box(0.063, 0.043, 0.87, 0.178, "#457b88");
+      for (let i = 0; i < 4; i++)
+        box(0.136, 0.33 + i * 0.106, i % 2 ? 0.45 : 0.638, 0.04, "#293a4a");
+      box(0.394, 0.922, 0.21, 0.037, "#76ffe2");
+    });
     top(0.65, rear ? 0.65 : 1.05, 0.7, 0.3, 40, () => {
       box(0, 0, 1, 1, "#12212c");
       for (let row = 0; row < 3; row++)

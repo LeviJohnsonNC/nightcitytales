@@ -558,25 +558,87 @@ function paintTop(
       }
       return;
     }
-    case "parts":
+    case "parts": {
+      // Bench in use at Short Circuit. Loose interface boards are linked
+      // to the test rig, with the back of a deck waiting for its fan.
       slab(x, y, w, d, z - 3, z, metal);
-      for (const [u, v, a, b, h, c] of [
-        [0.12, 0.55, 0.34, 0.26, 7, "#3c4a55"],
-        [0.55, 0.62, 0.28, 0.2, 4, "#2f5a46"],
-        [0.2, 0.18, 0.22, 0.2, 3, "#2f5a46"],
-        [0.6, 0.2, 0.26, 0.24, 9, "#5b5560"],
-      ] as const)
-        slab(x + w * u, y + d * v, w * a, d * b, z, z + h, tones(c));
-      for (const [u, v, c] of [
-        [0.3, 0.68, look.walls.trim],
-        [0.68, 0.72, "#ffb04a"],
-        [0.72, 0.32, look.door],
+      const pad = (u: number, v: number, up = 0) => point(x + w * u, y + d * v, z + up);
+      const top = (
+        u: number,
+        v: number,
+        a: number,
+        b: number,
+        h: number,
+        draw: (box: Box) => void,
+      ) =>
+        panel(ctx, pad(u, v + b, h), pad(u + a, v + b, h), pad(u, v, h), () =>
+          draw((i, j, k, l, ink) => {
+            ctx.fillStyle = ink;
+            ctx.fillRect(i, j, k, l);
+          }),
+        );
+      top(0.055, 0.064, 0.89, 0.87, 0.06, (box) => {
+        box(0, 0, 1, 1, "#0a242dd9");
+        for (let i = 1; i < 14; i++) {
+          box(i / 14, 0, 0.005, 1, "#a3d2e457");
+          box(0, i / 14, 1, 0.005, "#a3d2e457");
+        }
+        for (let j = 0; j < 4; j++) box(0.04 + j * 0.045, 0.955, 0.027, 0.021, "#f4bf5b");
+      });
+      for (const [ink, delta] of [
+        ["#f79459", 0],
+        ["#60cfcd", 0.038],
       ] as const) {
-        const p = point(x + w * u, y + d * v, z + 10);
-        ctx.fillStyle = c;
-        ctx.fillRect(p.x - 2.5, p.y - 2.5, 5, 5);
+        const lead = [
+          pad(0.27, 0.62),
+          pad(0.247 + delta, 0.49),
+          pad(0.4, 0.414 + delta),
+          pad(0.64, 0.53 + delta),
+          pad(0.7 + delta, 0.688),
+        ];
+        ctx.beginPath();
+        for (const p of lead) ctx.lineTo(p.x, p.y);
+        ctx.strokeStyle = "#090e17";
+        ctx.lineWidth = 4;
+        ctx.stroke();
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 1.7;
+        ctx.stroke();
       }
+      for (const [u, v, a, b, h] of [
+        [0.55, 0.62, 0.289, 0.213, 2],
+        [0.171, 0.16, 0.29, 0.215, 2.5],
+      ] as const) {
+        slab(x + w * u, y + d * v, w * a, d * b, z, z + h, tones("#2c775b"));
+        top(u, v, a, b, h, (box) => {
+          box(0.18, 0.179, 0.466, 0.637, "#95b4a6");
+          box(0.205, 0.217, 0.416, 0.528, "#09171e");
+          box(0.3, 0.351, 0.155, 0.239, "#315968");
+          for (let i = 0; i < 6; i++) {
+            box(0.056 + i * 0.137, 0.859, 0.056, 0.14, "#ffd990");
+            box(0.727, 0.08 + i * 0.13, i % 2 ? 0.164 : 0.096, 0.07, "#101d20");
+          }
+        });
+      }
+      slab(x + w * 0.12, y + d * 0.55, w * 0.34, d * 0.26, z, z + 7, tones("#384454"));
+      top(0.12, 0.55, 0.34, 0.26, 7, (box) => {
+        box(0.055, 0.081, 0.89, 0.825, "#0b101e");
+        for (let i = 0; i < 11; i++)
+          box(0.097 + i * 0.056, 0.312 + 0.135 * Math.sin(i * 1.2), 0.061, 0.146, "#6df7ea");
+        box(0.09, 0.679, 0.521, 0.073, look.walls.trim);
+        for (const v of [0.23, 0.44, 0.65]) box(0.767, v, 0.11, 0.133, "#f5a74d");
+      });
+      const q = x + w * 0.716,
+        r = y + d * 0.331;
+      post(q, r, z, z + 4, 0.186, metal);
+      round(q, r, z + 4, 0.183, "#101523", "#768bac");
+      for (let i = 0; i < 6; i++) {
+        const t = (i * Math.PI) / 3;
+        round(q + 0.108 * Math.cos(t), r + 0.108 * Math.sin(t), z + 4.1, 0.041, "#4d5c75");
+      }
+      round(q, r, z + 4.2, 0.049, look.door);
       return;
+    }
     case "steel":
       slab(x, y, w, d, z - 4, z, metal);
       glass(cx - 0.22, cy + 0.12);

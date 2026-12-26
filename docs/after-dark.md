@@ -95,3 +95,8 @@ Follow the same shipping marks inland. The vending machines have illustrated
 product panels. In Woodchipper's Garage look at the new vents, running lights
 and ceramic roof on each car. Damage is still separate on each half. A broken
 headlamp and cracked panel lead to a scorched body with no working hardware.
+
+At Short Circuit, follow the test leads from the two boards across the work mat.
+Look at the fasteners on the file cabinets at Woodchipper's and the different
+displays and coffee cups on alternating office desks. Details stay at that
+station when the one beside it is wrecked.

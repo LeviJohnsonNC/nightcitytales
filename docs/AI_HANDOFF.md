@@ -1,4 +1,4 @@
-# Night City After Dark · 26 December 2026 12:44 UTC
+# Night City After Dark · 26 December 2026 12:49 UTC
 
 - LeviJohnsonNC/nightcitytales · codex/night-city-after-dark from main 1c450d3e with d4a693ed (visitors #579). Worktree /private/tmp/nct-totentanz-01a2af4d. Leave the root checkout alone. [Draft #578](https://github.com/LeviJohnsonNC/nightcitytales/pull/578).
 - Owner approved all six stages together, through PR and checks. Presentation in the moving combat board and home. Keep the rules, controls, campaign, reduced motion, pets and readability intact.
@@ -8,7 +8,8 @@
 - Motion 3ab9e2f6 pushed, all 8 workflows green. 710 focused tests, lint and typecheck passed. Unsaved Chromium checks in /private/tmp/nct-ad/{pass2,passstill,passfallback,air1} and checkair.cjs for power, aim, lean and reduced motion.
 - Apartment fittings pushed at 738f1cf2. 492 home tests passed. See /private/tmp/nct-ad/{fixtures1,lab1}. Club gear and counters next checkpoint, Chromium gear1, typecheck, changed-file lint and 157 tests passed.
 - Club equipment 74d93473. Merged #579 into task branch at 31825901. Combined typecheck, lint and 620 tests passed. Chromium guest on desktop and reduced motion phone, separate shadows, no WebGL errors. /private/tmp/nct-ad/join1.
-- 7 GitHub visual workflows green. CI flagged the old placeLook.test.ts layer counts. Now checks exact texture keys with the two glow masks and a dark wreck. Typecheck, changed lint and 1,951 play and skirmish tests passed with the docks, vending and car detail in play/courtyard. Chromium verified all 12 car halves with pixel-identical alpha. See /private/tmp/nct-ad/{gear1,vehicles2.png,dock4,city4}. Push this checkpoint, review city, move on to framing, city coverage and full gates.
+- 7 GitHub visual workflows green. CI flagged the old placeLook.test.ts layer counts. Now checks exact texture keys with the two glow masks and a dark wreck. Typecheck, changed lint and 1,951 play and skirmish tests passed with the docks, vending and car detail in play/courtyard. Chromium verified all 12 car halves with pixel-identical alpha. See /private/tmp/nct-ad/{gear1,vehicles2.png,dock4,city4}. Pushed 917132da.
+- Inspected city close-ups and finished cabinets, sofas, tech and office desks. Typecheck, lint and 327 tests passed, see /private/tmp/nct-ad/facets. Working next on opt-in camera and room details, combat framing, then city coverage and gates.
 - Resume with “Read docs/AI_HANDOFF.md and continue Night City After Dark on the task branch.”
 
 # Player motion and style · 26 December 2026 11:12 UTC

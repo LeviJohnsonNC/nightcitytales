@@ -1,3 +1,4 @@
+import type { Point } from "@/engine";
 import { panel as paintPanel } from "./furnitureFinish";
 import { stageHardware } from "./stageHardware";
 import { finishStreetProp } from "./propFinish";
@@ -109,13 +110,14 @@ export function containerTexture(
   return key;
 }
 
-/** A second station for the long bars. Share one copy per visible
- * direction. The underlying counter's light mask, registration and height
- * are identical. A broken counter loses the register. */
-export function tapStation(
+/** A second station for long runs of bars and office desks. Share one
+ * copy per visible direction. Reuse the original registration, height
+ * and any light mask. Broken furniture loses the extra accessories. */
+export function stationTexture(
   scene: Phaser.Scene,
   original: string,
   rotated: boolean,
+  kind: "desk" | "bar",
   look: PlaceLook,
 ) {
   const key = original + "-service";
@@ -125,7 +127,55 @@ export function tapStation(
   const c = out.context;
   c.drawImage(src, 0, 0);
   const at = (x: number, y: number, z: number) =>
-    interiorPropPoint(x, y, propHeightMetres("bar", z) * PROP_PIXELS_PER_METRE, rotated ? 90 : 0);
+    interiorPropPoint(x, y, propHeightMetres(kind, z) * PROP_PIXELS_PER_METRE, rotated ? 90 : 0);
+  if (kind === "desk") nightShift(c, at);
+  else tapStation(c, at, look);
+  out.refresh();
+  return key;
+}
+
+type StationPoint = (x: number, y: number, z: number) => Point;
+
+function nightShift(c: CanvasRenderingContext2D, at: StationPoint) {
+  // An iris readout and a forgotten cup on the right of the terminal.
+  const screen = (x: number, z: number) => at(0.65 + x * 0.7, 1.53, 57 - z * 15);
+  paintPanel(c, screen(0, 0), screen(1, 0), screen(0, 1), () => {
+    c.fillStyle = "#120f28";
+    c.fillRect(0, 0, 1, 1);
+    c.fillStyle = "#ec5d8e";
+    c.fillRect(0.04, 0.066, 0.92, 0.08);
+    for (let i = 0; i < 3; i++) {
+      c.beginPath();
+      c.ellipse(0.319, 0.56, 0.213 - i * 0.069, 0.322 - i * 0.091, 0, 0, 6.284);
+      c.fillStyle = ["#62e3e4", "#413954", "#f17879"][i]!;
+      c.fill();
+    }
+    for (let i = 0; i < 4; i++) {
+      c.fillStyle = i === 1 ? "#f8d56a" : "#c1d5ea";
+      c.fillRect(0.611, 0.271 + i * 0.164, i === 3 ? 0.14 : 0.278, 0.082);
+    }
+  });
+  const foot = at(1.627, 1.397, 38),
+    top = at(1.627, 1.397, 47);
+  const disc = (x: number, y: number, r: number, color: string) => {
+    c.fillStyle = color;
+    c.beginPath();
+    c.ellipse(x, y, r, r * 0.577, 0, 0, 6.284);
+    c.fill();
+  };
+  disc(foot.x, foot.y, 11, "#100d1c66");
+  c.fillStyle = "#e5dec5";
+  c.fillRect(top.x - 6, top.y, 12, foot.y - top.y);
+  disc(foot.x, foot.y, 6, "#d4caa9");
+  c.fillStyle = "#b92632";
+  c.fillRect(top.x - 6, top.y + 5, 12, 6);
+  c.fillStyle = "#1d131c62";
+  c.fillRect(top.x + 2, top.y, 4, foot.y - top.y);
+  disc(top.x, top.y, 6.5, "#f9eacc");
+  disc(top.x, top.y, 4.65, "#2e1b1f");
+}
+
+function tapStation(c: CanvasRenderingContext2D, at: StationPoint, look: PlaceLook) {
   const tint = look.glow ?? look.light;
   const y = look.stools ? 1.48 : 1.23;
   const pen = (x: number, z: number, u: number, h: number, color: string, width: number) => {
@@ -164,8 +214,6 @@ export function tapStation(
     c.fillStyle = "#ffb070";
     c.fillRect(0.617, 0.376, 0.25, 0.397);
   });
-  out.refresh();
-  return key;
 }
 
 export function createInteriorPropTextures(

@@ -17,7 +17,7 @@ import { CASTER_HEIGHT } from "./lampShadow";
 import { SCENE_PERSON_HEIGHT } from "./sceneArtMetrics";
 import { sceneryOrder } from "./sceneryOrder";
 import { atlasPropRegistration } from "./atlasPropRegistration";
-import { containerTexture, isInteriorProp, tapStation } from "./interiorPropArt";
+import { containerTexture, isInteriorProp, stationTexture } from "./interiorPropArt";
 import { isDead } from "./openFloor";
 import { sceneryOccludes } from "./sceneryOcclusion";
 import { CLUB_GLINTS, stagePower } from "./clubLighting";
@@ -1217,7 +1217,8 @@ export function createCourtyard(
       const lost = owners.every((id) => gone.has(id));
       object.setData("ownerGone", lost).setVisible(!lost);
     }
-    let counters = 0;
+    let counters = 0,
+      desks = 0;
     for (const status of coverStatuses(arena, damage)) {
       const condition = propCondition(status);
       const binding = arena.environment?.props.find((p) => p.coverId === status.piece.id);
@@ -1243,8 +1244,13 @@ export function createCourtyard(
           !contactShading,
           tiles.dock?.freight,
         );
-      const taps = kind === "bar" && look?.stage && counters++ % 2 === 1 && condition === "intact";
-      if (taps) texture = tapStation(current, own, binding?.rotation === 90, look);
+      // Count all stations before testing damage so losing one never
+      // transfers its register or cup to a neighbour.
+      const station =
+        (kind === "bar" && look?.stage && counters++ % 2 === 1) ||
+        (kind === "desk" && desks++ % 2 === 1);
+      if (station && look && condition === "intact")
+        texture = stationTexture(current, own, binding?.rotation === 90, kind, look);
       if (isVendorStock(arena.environment, binding))
         texture = vendorStockTexture(current, texture, condition, storefrontArt.awning);
       const image = current.textures.get(texture).getSourceImage() as HTMLCanvasElement;
@@ -1325,7 +1331,7 @@ export function createCourtyard(
         if (emergency) prop.setData("emergencyTints", sample(emergency));
       }
       // Light a counter gives off itself: its own picture, laid over the prop at night.
-      const glowing = `${taps ? own : texture}:glow`;
+      const glowing = `${station ? own : texture}:glow`;
       if (current.textures.exists(glowing) && !isDead(arena.environment!.outdoors, kind))
         prop.setData(
           "light",
