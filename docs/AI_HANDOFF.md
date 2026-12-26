@@ -1,11 +1,11 @@
 # Cinematic readability and performance · 26 December 2026 01:53 UTC
 
-- LeviJohnsonNC/nightcitytales · codex/combat-readability integrating main f8374fbd (#567). [Gear](combat-gear.md) merged in #566 and tested well.
+- LeviJohnsonNC/nightcitytales · codex/combat-readability merged main f8374fbd (#567) in 28f3262f. [Gear](combat-gear.md) merged in #566 and tested well.
 - [PR #568](https://github.com/LeviJohnsonNC/nightcitytales/pull/568) open. Pushed db28d918. Skirmish cues and framing, adaptive figure and courtyard rendering, phone cards and tools/scenes/skirmish-shot.mjs.
 - [Replay guide and captures](cinematic-combat.md). db28d918 passed 7,587 tests, typecheck, build and lint (16 existing warnings).
 - Chromium checked the rack and blindness, Magpie to expiry, Docks to cooldown, reduced motion and both aim layouts. No hosted writes. Local music 404.
 - SwiftShader control 6.19 to 4.02–4.16 s at desktop width and 3.33 to 2.14–2.17 s at phone width. Same 6 damage.
-- Local fix for the [Garage baseline timeout](https://github.com/LeviJohnsonNC/nightcitytales/actions/runs/51877693846/job/160389493271). Setup took almost eight minutes. Verify the 18-minute job with unchanged Playwright limits, then push and check GitHub.
+- Fixed the [Garage baseline timeout budget](https://github.com/LeviJohnsonNC/nightcitytales/actions/runs/51877693846/job/160389493271). Setup took nearly eight minutes. Parsed YAML comparison verified only the outer job limit changed (10 → 18 min). The capture still gets seven minutes. Check both revisions on the latest PR run.
 - Resume with “Read docs/AI_HANDOFF.md and docs/cinematic-combat.md. Check PR #568, then review threat recognition and device timing.”
 
 # Furniture shops · 26 December 2026

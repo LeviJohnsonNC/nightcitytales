@@ -21,7 +21,9 @@ jobs:
   capture:
     name: Chromium ${{ matrix.revision }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    # Two checkouts and Chromium dependencies took nearly eight minutes on
+    # the baseline runner. Leave the full seven-minute capture and upload time.
+    timeout-minutes: 18
     strategy:
       fail-fast: false
       matrix:
