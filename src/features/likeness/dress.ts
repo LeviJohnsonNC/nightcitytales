@@ -2,6 +2,7 @@ import type { Likeness } from "@/engine/likeness";
 import type { Appearance } from "../play/people/appearance";
 import { hex } from "../play/people/peoplePaint";
 import type { Dressed } from "../skirmish/figures/studio";
+import { alloyColors } from "./hardware";
 import { shellColors } from "./armor";
 import { storedPart, type Equipment, type Mount } from "./equipment";
 import type { FigurePart, HeldKind } from "../play/people/figureParts";
@@ -40,22 +41,39 @@ export function faceColors(f: Likeness) {
   return result;
 }
 export function clothing(
-  look: Pick<Appearance, "colors" | "hat" | "likeness" | "kit">,
+  look: Pick<Appearance, "colors" | "hat" | "likeness" | "kit" | "chrome">,
   body: FigurePart,
   head: FigurePart,
   active: HeldKind | null = null,
   struck = 0,
 ): Dressed[] {
-  const { colors, hat, likeness, kit } = look;
+  const { colors, hat, likeness, kit, chrome } = look;
+  const face = likeness ? faceColors(likeness) : { ...colors, ...hat };
   const layers: Dressed[] = [
-    { part: body, colors, likeness },
+    { part: body, colors, likeness, chrome },
     {
       part: head,
-      colors: likeness ? faceColors(likeness) : { ...colors, ...hat },
+      colors: chrome
+        ? { ...face, glow: chrome.color, ...(chrome.techhair && { trim: chrome.color }) }
+        : face,
+      chrome,
       likeness,
       covered: !!kit?.head,
     },
   ];
+  if (chrome) {
+    const finish = alloyColors(chrome);
+    if (
+      chrome.sites.some((l) => l.site === "arm" || l.site === "leg") ||
+      chrome.devices.length ||
+      chrome.watch ||
+      chrome.links
+    ) {
+      layers.push({ part: body, colors: finish, likeness, hardware: chrome });
+      for (const device of chrome.devices)
+        layers.push({ part: body, colors: finish, device, extension: 0 });
+    }
+  }
   if (!kit) return layers;
   if (
     kit.body ||

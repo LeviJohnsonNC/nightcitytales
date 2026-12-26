@@ -2,6 +2,7 @@
  * drawn people of that same fight would have had (`play/people/appearance.ts`). */
 import { mannerOf, type Fighter, type FoeRole } from "@/engine/skirmish";
 import { playerFigure } from "@/features/play/encounterModel";
+import { withChrome, type Implant } from "../likeness/chrome";
 import { equippedLook, type InFight } from "../likeness/equipment";
 import type { CampaignInventoryItem, FullCharacter } from "@/lib/backend";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
@@ -58,6 +59,7 @@ export function refreshedCast(live: LiveEncounter, character: FullCharacter) {
 export function lifeCast(
   live: Pick<LiveEncounter, "id" | "state" | "data" | "sceneContext">,
   equipment?: {
+    implants?: readonly Implant[];
     rows: CampaignInventoryItem[];
     startSp: number;
     gunRows: string[];
@@ -73,7 +75,11 @@ export function lifeCast(
       head: player.spHead,
       gunRows: equipment.gunRows,
     };
-    if (look) looks.set(player.id, equippedLook(look, equipment.rows, from));
+    if (look)
+      looks.set(
+        player.id,
+        withChrome(equippedLook(look, equipment.rows, from), equipment.implants),
+      );
   }
   return (f, who) => {
     const actor = Object.values(live.state.combatants).find((c) =>

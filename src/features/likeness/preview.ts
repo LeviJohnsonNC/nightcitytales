@@ -1,3 +1,4 @@
+import type { Device } from "./chrome";
 import { BUILT } from "../play/people/figureParts";
 import { unit } from "../play/people/frames";
 import type { Appearance } from "../play/people/appearance";
@@ -54,10 +55,30 @@ export class Preview {
       this.until = performance.now() + 490;
     this.draw();
   }
+  private deployed: Device | undefined;
+  private previous = 0;
+  deploy(device?: Device) {
+    this.deployed = device;
+    this.previous = performance.now();
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      for (const p of this.parts) if (p.device) p.extension = p.device === device ? 1 : 0;
+    } else this.until = Math.max(this.until, this.previous + 330);
+    this.draw();
+  }
   private draw = () => {
     cancelAnimationFrame(this.frame);
     const { studio, gl, body, neon, zoom } = this;
     if (!body) return;
+    const now = performance.now();
+    const step = (now - this.previous) / 260;
+    this.previous = now;
+    for (const p of this.parts)
+      if (p.device) {
+        p.extension = Math.max(
+          0,
+          Math.min(1, (p.extension ?? 0) + (p.device === this.deployed ? step : -step)),
+        );
+      }
     gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     const k = zoom ? body.size : 1;

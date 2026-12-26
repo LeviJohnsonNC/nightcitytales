@@ -17,6 +17,7 @@ export type Profile = { traits: Likeness; description: string };
 export type Model = Profile & {
   name: string;
   look: PersonLook;
+  implants?: readonly import("./chrome").Implant[];
   portraitPath?: string | null;
   portraitId?: string | null;
 };

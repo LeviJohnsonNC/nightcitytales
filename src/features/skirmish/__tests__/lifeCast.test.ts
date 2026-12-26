@@ -133,9 +133,9 @@ describe("the people of a real fight", () => {
   it("carries the same mixed kit from the apartment into a resumed fight", () => {
     const { live, state } = fightOf(4);
     const actor = Object.values(live.state.combatants).find((c) => c.isPlayer)!;
-    const { rows, traits } = reviewDweller(
+    const { rows, traits, implants } = reviewDweller(
       new URLSearchParams(
-        "model=ember&body=heavy_armorjack&head=light_armorjack&sp=5&guns=assault_rifle,heavy_pistol&carry=medtech_bag",
+        "model=ember&body=heavy_armorjack&head=light_armorjack&sp=5&guns=assault_rifle,heavy_pistol&carry=medtech_bag&chrome=cyberarm,superchrome_covering,popup_ranged,cybereye",
       ),
     )!;
     const file = {
@@ -146,13 +146,20 @@ describe("the people of a real fight", () => {
     actor.spBody = 3;
     live.data[actor.id]!.armor = { bodyInventoryId: "body", headInventoryId: "head" };
     const before = JSON.stringify(live);
-    const atHome = dwellerOf(file, rows).look;
+    const atHome = dwellerOf(file, rows, implants).look;
     const cast = lifeCast(
       { ...live, data: refreshedCast(live, file) },
-      { rows, startSp: 5, gunRows: rows.filter((r) => r.slot === "weapon").map((r) => r.id) },
+      {
+        rows,
+        implants,
+        startSp: 5,
+        gunRows: rows.filter((r) => r.slot === "weapon").map((r) => r.id),
+      },
     );
     const inFight = cast(state.fighters["you"]!, state.who).look;
     expect(inFight.likeness).toEqual(atHome.likeness);
+    expect(inFight.chrome).toEqual(atHome.chrome);
+    expect(inFight.chrome?.devices[0]).toMatchObject({ kind: "popup_ranged", side: "left" });
     expect(inFight.kit).toEqual({ ...atHome.kit, ablates: true });
     expect(inFight.kit?.body?.sp).toBe(5);
     expect(JSON.stringify(live)).toBe(before);

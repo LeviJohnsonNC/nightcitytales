@@ -1,3 +1,5 @@
+import { packageCyberwareIds } from "@/engine/gearPackages";
+import { sampleImplants } from "./chrome";
 import { playerLook } from "@/engine/personLook";
 import { lookAnswer as answer, BASE_FACE, readLikeness, type Likeness } from "@/engine/likeness";
 import type { ChargenState } from "@/features/chargen/store";
@@ -64,5 +66,17 @@ export function editorModel(state: ChargenState) {
     portraitPath,
     portraitId,
     look: baseLook(state),
+    implants: [
+      ...sampleImplants(
+        packageCyberwareIds(state.roleId, state.method, state.loadout.packageChoices),
+      ),
+      ...state.loadout.lines
+        .filter((l) => l.kind === "cyberware")
+        .map((l) => ({
+          id: l.lineId,
+          item_id: l.itemId,
+          foundational_for: l.foundationLineId ?? null,
+        })),
+    ],
   };
 }

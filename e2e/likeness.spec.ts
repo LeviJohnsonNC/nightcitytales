@@ -89,18 +89,31 @@ test("an older character can save a custom appearance, reopen it and cancel anot
   await button("Hair").click();
   await expect(dialog.getByRole("combobox", { name: "Cut", exact: true })).toHaveValue("braids");
   await button("Highlights pink").click();
+  await button("Details").click();
+  await dialog.getByLabel("First cyberarm").selectOption("right");
+  await dialog.getByLabel("First cybereye").selectOption("left");
   await button("Save appearance").click();
   await expect(dialog).toBeHidden();
   expect(general).toMatchObject({
     ...answers,
     likeness: {
       description,
-      traits: { hair: "braids", skin: "#5c3329", color: "#c6cedb", accent: "#ff499d", height: 175 },
+      traits: {
+        placement: { arm: "right", eye: "left" },
+        hair: "braids",
+        skin: "#5c3329",
+        color: "#c6cedb",
+        accent: "#ff499d",
+        height: 175,
+      },
     },
   });
   await page.reload();
   await edit.click();
   await expect(dialog.getByLabel("Describe your look")).toHaveValue(description);
+  await button("Details").click();
+  await expect(dialog.getByLabel("First cyberarm")).toHaveValue("right");
+  await expect(dialog.getByLabel("First cybereye")).toHaveValue("left");
   await button("Hair").click();
   await expect(button("Highlights pink")).toHaveAttribute("aria-pressed", "true");
   await dialog.getByRole("combobox", { name: "Cut", exact: true }).selectOption("bun");

@@ -5,6 +5,8 @@
  * the room are still the board's. */
 import { remainingBodySp } from "@/engine/skirmish/enlist";
 import type { Likeness } from "@/engine/likeness";
+import type { Chrome, Device } from "../../likeness/chrome";
+import { hardwareMesh, deployedMesh } from "../../likeness/hardware";
 import { armorMesh } from "../../likeness/armor";
 import { mountFrame } from "../../likeness/mounts";
 import type { Equipment, Mount } from "../../likeness/equipment";
@@ -27,6 +29,10 @@ export type Dressed = {
   likeness?: Likeness | undefined;
   covered?: boolean;
   armor?: Equipment;
+  chrome?: Chrome | undefined;
+  hardware?: Chrome;
+  device?: Device;
+  extension?: number;
   struck?: number;
   mount?: Mount;
   carrier?: Equipment;
@@ -143,7 +149,13 @@ export class Studio {
   private readonly at = new Map<string, WebGLUniformLocation | null>();
   private readonly parts = new Map<FigurePart, Loaded>();
   private readonly colors = new WeakMap<Colors, Float32Array>();
-  private custom?: { face: Likeness; covered: boolean; mesh: Loaded } | undefined;
+  private hardware?: { chrome: Chrome; mesh: Loaded } | undefined;
+  private slides = new Map<
+    Device,
+    { mesh: Loaded; axis: V; offset: V; start: number; length: number }
+  >();
+  private custom?:
+    { chrome: Chrome | undefined; face: Likeness; covered: boolean; mesh: Loaded } | undefined;
   private armor?: { kit: Equipment; mesh: Loaded } | undefined;
   private readonly motion = new HairMotion();
   private readonly bones = new Float32Array(BONES.length * 12);
@@ -184,6 +196,8 @@ export class Studio {
       this.begin();
       this.custom = undefined;
       this.armor = undefined;
+      this.hardware = undefined;
+      this.slides.clear();
       for (const [part, { data }] of this.parts) this.parts.set(part, this.upload(data));
     });
   }
@@ -295,13 +309,51 @@ export class Studio {
     }
     return this.armor.mesh;
   }
-  private sculpt(face: Likeness, covered: boolean) {
-    if (this.custom?.face !== face || this.custom.covered !== covered) {
+  private fittedChrome(chrome: Chrome) {
+    if (this.hardware?.chrome !== chrome) {
+      if (this.hardware) {
+        for (const { mesh } of [this.hardware, ...this.slides.values()]) {
+          this.gl.deleteVertexArray(mesh.vao);
+          for (const buffer of mesh.buffers) this.gl.deleteBuffer(buffer);
+        }
+        this.slides.clear();
+      }
+      this.hardware = { chrome, mesh: this.upload(hardwareMesh(chrome)) };
+    }
+    return this.hardware.mesh;
+  }
+  private extend(device: Device, by: number) {
+    let slide = this.slides.get(device);
+    if (!slide) {
+      const { mesh, axis, origin, offset, length, base } = deployedMesh(
+        device,
+        this.hardware!.chrome,
+      );
+      slide = { mesh: this.upload(mesh), axis, offset, length, start: dot(origin, axis) + base };
+      this.slides.set(device, slide);
+    }
+    const { axis: a, start, offset: o, length } = slide;
+    const reach = (1 - by) * length;
+    this.gl.uniform4f(this.where("uAxis"), a[0], a[1], a[2], start);
+    this.gl.uniform3f(
+      this.where("uSlide"),
+      o[0] - a[0] * reach,
+      o[1] - a[1] * reach,
+      o[2] - a[2] * reach,
+    );
+    return slide.mesh;
+  }
+  private sculpt(face: Likeness, covered: boolean, chrome?: Chrome) {
+    if (
+      this.custom?.face !== face ||
+      this.custom.covered !== covered ||
+      this.custom.chrome !== chrome
+    ) {
       if (this.custom) {
         this.gl.deleteVertexArray(this.custom.mesh.vao);
         for (const buffer of this.custom.mesh.buffers) this.gl.deleteBuffer(buffer);
       }
-      this.custom = { face, covered, mesh: this.upload(sculptHead(face, covered)) };
+      this.custom = { face, covered, chrome, mesh: this.upload(sculptHead(face, covered, chrome)) };
     }
     return this.custom.mesh;
   }
@@ -548,6 +600,10 @@ export class Studio {
       likeness,
       covered,
       armor,
+      chrome,
+      hardware,
+      device,
+      extension = 0,
       struck = 0,
       mount,
       carrier,
@@ -559,11 +615,16 @@ export class Studio {
         moved = !!mount;
       }
       const head = !!likeness && part.startsWith("head-");
-      const mesh = armor
-        ? this.fitted(armor)
-        : head
-          ? this.sculpt(likeness, !!covered)
-          : this.parts.get(part);
+      if (device && extension <= 0) continue;
+      const mesh = device
+        ? this.extend(device, extension)
+        : hardware
+          ? this.fittedChrome(hardware)
+          : armor
+            ? this.fitted(armor)
+            : head
+              ? this.sculpt(likeness, !!covered, chrome)
+              : this.parts.get(part);
       if (!mesh) continue;
       let table = this.colors.get(colors);
       if (!table) this.colors.set(colors, (table = colorsOf(colors)));
@@ -572,7 +633,7 @@ export class Studio {
         : 0;
       gl.uniform4f(
         this.where("uFit"),
-        armor ? 3 : likeness ? (head ? 2 : 1) : 0,
+        device ? 5 : hardware ? 4 : armor ? 3 : likeness || chrome ? (head ? 2 : 1) : 0,
         fit,
         armor
           ? armor.body
@@ -586,6 +647,31 @@ export class Studio {
           : head
             ? this.motion.bend(performance.now(), Math.atan2(where.head.y[1], where.head.y[0]))
             : 0,
+      );
+      if (chrome && !head) {
+        const arm = (side: "left" | "right") =>
+          chrome.sites.some(
+            (l) => l.site === "arm" && l.side === side && l.finish !== "realskinn_covering",
+          )
+            ? chrome.metalgear
+              ? 0.55
+              : 0.81
+            : 0;
+        const leg = (side: "left" | "right") =>
+          chrome.sites.some(
+            (l) => l.site === "leg" && l.side === side && l.finish !== "realskinn_covering",
+          )
+            ? chrome.metalgear
+              ? 0.12
+              : 0.444
+            : 0;
+        gl.uniform4f(this.where("uCuff"), arm("left"), arm("right"), leg("left"), leg("right"));
+      } else gl.uniform4f(this.where("uCuff"), 0, 0, 0, 0);
+      gl.uniform3f(
+        this.where("uChrome"),
+        chrome?.techhair ? 1 : 0,
+        chrome?.chemskin ? 1 : 0,
+        chrome?.tattoo ? 1 : 0,
       );
       gl.uniform1i(this.where("uPlated"), PLATED.has(part) ? 1 : 0);
       gl.uniform3fv(this.where("uColor"), table);

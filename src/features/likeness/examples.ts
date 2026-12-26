@@ -1,6 +1,7 @@
 /** Unsaved examples shared by /test-home and named /test-fight fixtures. */
 import { ARMOR } from "@/engine/catalog";
 import type { CampaignInventoryItem as Row } from "@/lib/backend";
+import { sampleImplants, withChrome } from "./chrome";
 import { equippedLook } from "./equipment";
 import { BASE_FACE, type Likeness } from "@/engine/likeness";
 import { described } from "./describe";
@@ -82,5 +83,11 @@ export function reviewDweller(p: URLSearchParams) {
       } as Row);
     }
   }
-  return { ...example, rows, appearance: equippedLook(example.appearance, rows) };
+  const implants = sampleImplants((p.get("chrome") ?? "").split(","));
+  return {
+    ...example,
+    rows,
+    implants,
+    appearance: withChrome(equippedLook(example.appearance, rows), implants),
+  };
 }

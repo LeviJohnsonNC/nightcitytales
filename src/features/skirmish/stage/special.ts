@@ -4,6 +4,7 @@
 import { centreOf, type Point, type Tile } from "@/engine";
 import type { Skirmish, SkirmishEvent } from "@/engine/skirmish";
 import { FLING, FLUNG, HURL, INJECT, JUMP, LEAP, LOB, OFFER } from "../figures/moves";
+import { barrel, movingPart, sided } from "./implantPlayback";
 import { CALL, PLACE, REACH, RELOAD, SHOUT, STAB, STUMBLE, THROW, WEAVE } from "../figures/moves";
 import { holdIt } from "../figures/moves";
 import { Flying } from "../figures/flying";
@@ -941,9 +942,9 @@ export function* fromTheShoulder(d: Director, e: Of<"blast">, says?: string): Be
   d.camera.frame([body.at], 2.1, 420, { snap: true, roll: -2, creep: 0.06 });
   d.cinema(true);
   const fitted = e.by === "arm";
-  const end = () => (fitted ? body.spot("foreL", [0, 0.3, 0.05]) : d.troupe.muzzle(you));
+  const end = () => (fitted ? barrel(you) : d.troupe.muzzle(you));
   if (fitted) face(you, at);
-  body.play(fitted ? REACH : PLACE);
+  body.play(fitted ? sided(REACH, movingPart(you), "left") : PLACE);
   yield 340;
   if (!fitted) body.kind = "launcher";
   d.sound.play("grab", d.pan(e.id));
