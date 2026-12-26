@@ -379,7 +379,17 @@ async function askFor(
     onTheirMind: some(mind, PACKET_BUDGET.otherSituations),
     behindIt: (player && troubled && arcTruthFor(troubled, bundle.campaign.id)) || undefined,
     tonightIs: context.street ?? undefined,
-    record: some(context.chronicle, PACKET_BUDGET.record),
+    record: some(
+      [
+        ...withinBudget(context.chronicle ?? [], PACKET_BUDGET.record),
+        ...bundle.storyEnds
+          .slice(-PACKET_BUDGET.storyEnds)
+          .map((end) =>
+            `A job they did, now over. ${[end.title, ...end.after].join(" ")}`.slice(0, 480),
+          ),
+      ],
+      PACKET_BUDGET.record + PACKET_BUDGET.storyEnds,
+    ),
     atTheCounter: some(context.counter, PACKET_BUDGET.counter),
     onTheLine: context.agentCall?.contactKey,
     job: job?.told,

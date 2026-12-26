@@ -19,6 +19,7 @@
  * directory entry, a tag the interface already validated, or a role the place
  * has. Presentation only; no rule reads it.
  */
+import type { PersonLook } from "@/engine/personLook";
 import { flavorArt, flavorSubjectLabel, type FlavorGender } from "@/features/cast/flavorArt";
 import { isPerson, type NpcEntry } from "@/features/cast/npcDirectory";
 import { npcsNamedIn } from "@/features/cast/npcMentions";
@@ -28,6 +29,15 @@ import { dispositionBand, type PersonTone } from "./hud/hudModel";
 export const MAX_SCENE_FACES = 6;
 
 export type SceneFace =
+  | {
+      /** Somebody in the job they are on, drawn as they would be in a fight. */
+      kind: "story";
+      key: string;
+      id: string;
+      name: string;
+      card: string;
+      look: PersonLook;
+    }
   | {
       kind: "person";
       key: string;
@@ -61,8 +71,17 @@ export function sceneFaces(input: {
   /** The people the character knows, for the ring. */
   people: readonly { name: string; disposition: number }[];
   max?: number;
+  /** Whoever the job they are on has here that this passage names. */
+  story?: readonly { id: string; name: string; card: string; look: PersonLook }[] | undefined;
 }): SceneFace[] {
-  const out: SceneFace[] = [];
+  const out: SceneFace[] = (input.story ?? []).map(({ id, name, card, look }) => ({
+    kind: "story",
+    key: `story:${id}`,
+    id,
+    name,
+    card,
+    look,
+  }));
   const rings = new Map(input.people.map((p) => [p.name, dispositionBand(p.disposition).tone]));
   const people = new Set<string>();
   for (const npc of npcsNamedIn(input.text)) {

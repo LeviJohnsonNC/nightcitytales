@@ -6,6 +6,7 @@ import { WAREHOUSE_OFFERED, LAST_CALL_OFFERED } from "@/engine";
  * what other modules use. No React and no TanStack Query in here.
  */
 
+import { readStoryEnd } from "@/engine/ledger";
 import { readNeighborhood, type Neighborhood } from "@/engine/neighborhood";
 import {
   ageSituations,
@@ -39,6 +40,7 @@ import {
   type SheetItem,
   type Goal,
   nextStory,
+  type StoryEnd,
 } from "@/engine";
 import {
   appendCampaignEvent,
@@ -214,6 +216,8 @@ export type LifeBundle = {
   climb: { reputation: ReputationStanding; tier: TierStanding };
   /** How the last job closed: its peak and what it left open. Null on a quiet one. */
   lastFrame: LatestFrame | null;
+  /** How the big jobs came out, oldest first: something people have heard about. */
+  storyEnds: StoryEnd[];
   /** What the city has printed about the character, newest first. Empty on a quiet life. */
   sheet: SheetItem[];
 };
@@ -443,6 +447,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     pinnedGoals: pinsEvent ? readGoalsPinnedEventData(pinsEvent.data) : [],
     climb,
     lastFrame: latestClosingFrame(settledJobs),
+    storyEnds: settledJobs.flatMap((row) => readStoryEnd(row.data) ?? []),
     sheet,
   };
 }

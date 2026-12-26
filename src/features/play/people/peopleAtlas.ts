@@ -113,10 +113,12 @@ const GAP = 4;
 export async function paintFigure(
   look: Appearance,
   weapon: WeaponKind | null,
-  fights: boolean,
+  /** Whether they fight, or just the poses that are wanted. */
+  fights: boolean | readonly PoseName[],
   files: Files = new Map(),
 ): Promise<Figure> {
-  const cells = posesFor(weapon, fights).flatMap((pose) =>
+  const poses = typeof fights === "boolean" ? posesFor(weapon, fights) : fights;
+  const cells = poses.flatMap((pose) =>
     [false, true].map((back) => ({
       pose,
       name: frameName(pose, back),

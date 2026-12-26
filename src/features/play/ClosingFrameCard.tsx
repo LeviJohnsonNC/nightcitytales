@@ -9,7 +9,7 @@
  * counts down or asks the player to come back: the open thread is a fact the
  * world is holding, stated once.
  */
-import type { ClosingFrame } from "@/engine";
+import type { ClosingFrame, StoryEnd } from "@/engine";
 import { Button } from "@/components/ui/button";
 import "./closingFrame.css";
 
@@ -56,6 +56,30 @@ export function ClosingFrameCard({ frame }: { frame: ClosingFrame }) {
       <div className="cframe-rise" style={{ animationDelay: "0.35s" }}>
         <Thread frame={frame} />
       </div>
+    </section>
+  );
+}
+
+/** How a story came out: its name for it, and what became of everybody, a line at a time. */
+export function StoryEndCard({ end }: { end: StoryEnd }) {
+  return (
+    <section
+      className="cframe space-y-3 border-l-2 border-neon-pink/70 px-4 py-2"
+      aria-label="How it ended"
+      data-testid="story-end"
+    >
+      <h3 className="cframe-rise font-display text-2xl font-extrabold leading-tight">
+        {end.title}
+      </h3>
+      {end.after.map((line, i) => (
+        <p
+          key={line}
+          className="cframe-rise max-w-prose text-base leading-relaxed"
+          style={{ animationDelay: `${0.35 + i * 0.5}s` }}
+        >
+          {line}
+        </p>
+      ))}
     </section>
   );
 }

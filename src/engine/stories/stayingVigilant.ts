@@ -7,6 +7,8 @@ import type { Story } from "./storyTypes";
 const TWO_HANDS = ["garage.guns", "can.table", "can.chrome", "doc.cuts", "ume.saw"];
 /** What stands up in front of a camera. */
 const PROOF = ["bay.lockers", "bull.talks", "mag.log", "low.tells", "low.trick"];
+/** The toll is done with, one way or another. Walking off from it is not one of them. */
+const TOLL_DONE = ["toll.won", "toll.lost", "toll.calm"];
 
 export const STAYING_VIGILANT: Story = {
   id: "story-staying-vigilant",
@@ -22,7 +24,7 @@ export const STAYING_VIGILANT: Story = {
     spot: "afterlife",
   },
   pays: 1000,
-  from: { jobs: 2, reputation: 1 },
+  from: { jobs: 2, reputation: 0 },
   days: { most: 5, ends: "taken" },
   quit: "quit",
   goal: [
@@ -230,7 +232,7 @@ export const STAYING_VIGILANT: Story = {
       front: [{ is: "He enjoys the talking part and would sooner be paid than fight." }],
       look: { as: "scavver", gender: "male", hair: "hood", color: "yellow" },
       kind: "pistol",
-      where: [{ when: { all: ["toll"], not: ["toll.past", "toll.over"] }, spot: "tents" }],
+      where: [{ when: { all: ["toll"], not: ["toll.past", ...TOLL_DONE] }, spot: "tents" }],
     },
     {
       id: "hook",
@@ -244,7 +246,7 @@ export const STAYING_VIGILANT: Story = {
       ],
       look: { as: "scavver", gender: "female", hair: "hat", color: "brown" },
       kind: "blade",
-      where: [{ when: { all: ["toll"], not: ["toll.past", "toll.over"] }, spot: "tents" }],
+      where: [{ when: { all: ["toll"], not: ["toll.past", ...TOLL_DONE] }, spot: "tents" }],
     },
     {
       id: "nat",
@@ -790,7 +792,7 @@ export const STAYING_VIGILANT: Story = {
       id: "toll.past",
       what: "get past the two Scavvers without paying: talk them round, face them down or slip by",
       at: "tents",
-      needs: { all: ["toll"], not: ["toll.over", "toll.paid"] },
+      needs: { all: ["toll"], not: ["toll.paid", ...TOLL_DONE] },
       roll: { dv: 13 },
       says: "The lamp on the pole swings out of the way. They will be back tomorrow for somebody else.",
       miss: {
@@ -802,7 +804,7 @@ export const STAYING_VIGILANT: Story = {
       id: "toll.paid",
       what: "pay the two Scavvers what they ask",
       at: "tents",
-      needs: { all: ["toll"], not: ["toll.over", "toll.past"] },
+      needs: { all: ["toll"], not: ["toll.past", ...TOLL_DONE] },
       costs: 50,
       says: "Wick counts it twice, calls them friend twice, and swings the lamp out of the way.",
       sets: ["toll.past"],
@@ -1003,7 +1005,7 @@ export const STAYING_VIGILANT: Story = {
       at: "tents",
       is: "Two Scavvers step out of a doorway before the tents, one with a lamp on a pole and one with a boat hook. The one with the lamp, Wick, says it is 50eb to walk down this street, friend, or something worth that.",
       threat: { who: "wick", over: "walking past without paying the toll" },
-      until: { any: ["toll.past", "toll.over"] },
+      until: { any: ["toll.past", ...TOLL_DONE] },
     },
     {
       id: "low.rings",

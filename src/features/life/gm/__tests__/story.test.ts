@@ -1,0 +1,490 @@
+/**
+ * One of the big jobs, played from the call to the wrap-up.
+ *
+ * Only the model is scripted. The offer, what the GM is told and when, what its answers are
+ * allowed to do, the dice, the fights, the ending and the settlement are the shipping code
+ * over an in-memory campaign.
+ */
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { DEFAULT_START, STORIES, type Story } from "@/engine";
+import { FLAVOR_SUBJECTS } from "@/features/cast/flavorArt";
+import { STAYING_VIGILANT as story } from "@/engine/stories/stayingVigilant";
+import { readStoryEnd } from "@/engine/ledger";
+import { pendingChecksFrom } from "@/features/play/checkPrompt";
+import { rollPendingCheck } from "@/features/play/rollCheck";
+import type { Ground } from "../../__tests__/fightHarness";
+import { CAMPAIGN_ID, freshDb, type Db } from "../../__tests__/lifeTurnHarness";
+import { isOpenRun } from "../../lifeJob";
+import { storyCard, storyInWords } from "../../lifeStory";
+import type { GmAsk, GmTurn } from "../schema";
+
+let db: Db = freshDb();
+let turns: (GmTurn | Error)[] = [];
+let packets: Record<string, unknown>[] = [];
+let ground: Ground = { scene: null, fight: null };
+
+const backend = vi.hoisted(() => async () => {
+  const { withFights } = await import("../../__tests__/fightHarness");
+  return withFights(
+    () => db,
+    () => ground,
+  );
+});
+vi.mock("@/lib/backend", () => backend());
+vi.mock("@/lib/backend/campaigns", () => backend());
+vi.mock("@/lib/backend/life", () => backend());
+vi.mock("@/lib/backend/chatInventory", () => ({ listSceneItems: async () => [] }));
+vi.mock("../../lifeTurn.server", () => ({ lifeTurnFn: vi.fn() }));
+vi.mock("../gmTurn.server", async () => {
+  const { answerGm } = await import("../answer.server");
+  const { askSchema } = await import("../schema");
+  return {
+    gmLifeTurnFn: ({ data }: { data: GmAsk }) =>
+      answerGm(askSchema.parse(data), "test-model", async (packet) => {
+        packets.push(packet as Record<string, unknown>);
+        const turn = turns.shift();
+        if (!turn) throw new Error("The GM was asked for a turn the test did not script.");
+        if (turn instanceof Error) throw turn;
+        return { turn, servedModel: "served" };
+      }),
+  };
+});
+vi.mock("@/features/campaign/oracles", async (original) => ({
+  ...(await original<object>()),
+  askOracle: vi.fn(async () => {}),
+  answerPendingQuestion: vi.fn(async () => null),
+  consultWire: vi.fn(async () => ({ offered: true })),
+  consultStreet: vi.fn(async () => null),
+  spendWire: vi.fn(async () => {}),
+}));
+vi.mock("@/features/campaign/worldTick", async (original) => ({
+  ...(await original<object>()),
+  runWorldTick: vi.fn(async () => {}),
+}));
+
+const { commitLifeCheck, liveTurn, loadLife, settleOpenJob, takeTheJob } =
+  await import("../../lifeOps");
+const { pendingFight, settleLifeFight, startLifeFight } = await import("../gmFightOps");
+const { endStandoff } = await import("../standoffOps");
+const { loadLiveEncounter, saveLiveEncounter } = await import("@/features/campaign/encounterState");
+
+const said = (over: Partial<GmTurn> = {}): GmTurn => ({
+  speaker: "",
+  area: "",
+  after: "the job",
+  scene: "Rain ticks on the glass.",
+  roll: null,
+  go: null,
+  does: [],
+  buys: [],
+  pays: [],
+  hands: [],
+  call: "",
+  offer: "none",
+  job: null,
+  story: null,
+  time: "moments",
+  where: "the front",
+  met: [],
+  remember: [],
+  settled: [],
+  numbers: [],
+  warmer: [],
+  room: null,
+  faces: [],
+  noticed: [],
+  threat: null,
+  fight: null,
+  ...over,
+});
+const doing = (...did: string[]) => said({ story: { did, quits: false } });
+const trying = (step: string, over: Partial<NonNullable<GmTurn["roll"]>> = {}) =>
+  said({
+    roll: {
+      skill: "persuasion",
+      against: "",
+      dv: 9,
+      win: "It comes out.",
+      lose: "It does not.",
+      cash: "none",
+      bet: 0,
+      item: "",
+      past: [],
+      learns: false,
+      step,
+      ...over,
+    },
+  });
+
+type Told = {
+  goal: string;
+  happens?: string;
+  goingOn?: string[];
+  simply?: { id: string }[];
+  rolls?: { id: string; against?: string }[];
+  phone?: { id: string }[];
+  notAgainToday?: string[];
+  knows?: string[];
+};
+const told = () => packets.at(-1)!["story"] as Told;
+const here = () => (packets.at(-1)!["people"] as { id: string; shows?: string }[]) ?? [];
+const say = async (text: string, ...replies: GmTurn[]) => {
+  turns.push(...replies);
+  await liveTurn(await loadLife(CAMPAIGN_ID), text);
+};
+const at = (spot: string) =>
+  void (db.campaign.location_key = story.spots.find((s) => s.id === spot)!.placeKey);
+const moves = () =>
+  db.events
+    .filter((e) => e.type === "story_moved")
+    .map((e) => (e.data as { story: Record<string, unknown> }).story);
+const card = async () => storyCard(await loadLife(CAMPAIGN_ID))!;
+/** Put the story where a test starts from, without playing up to it. */
+const already = (...did: string[]) =>
+  void db.events.push({
+    ...structuredClone(db.events.find((e) => e.type === "story_moved")!),
+    id: `already-${did[0]}`,
+    seq: Math.max(...db.events.map((e) => e.seq)) + 1,
+    data: { story: { missionId: story.id, day: db.campaign.day, did } },
+  });
+
+/** Press Roll on what is waiting, with this on their own die and a 5 on any other. */
+async function press(face: number) {
+  let first = true;
+  const bundle = await loadLife(CAMPAIGN_ID);
+  const [pending] = pendingChecksFrom(bundle.events, bundle.character, "none", {
+    vitals: bundle.vitals,
+    inventory: [],
+    cyberware: [],
+    districtKey: null,
+    reputation: 0,
+  });
+  const roll = rollPendingCheck(
+    { ...bundle, ready: bundle.home.ready, pending: pending!, luckSpend: 0 } as never,
+    () => {
+      const shows = first ? face : 5;
+      first = false;
+      return (shows - 0.5) / 10;
+    },
+  );
+  turns.push(said());
+  await commitLifeCheck(bundle, pending!, roll);
+  return pending!;
+}
+
+const veteran = () =>
+  void db.flags.push({
+    id: "t",
+    campaign_id: CAMPAIGN_ID,
+    flag: "campaign_tally",
+    value: { jobsFinished: 2 },
+  });
+async function onIt() {
+  veteran();
+  await say("I call my fixer and ask what's going", said({ offer: "made" }));
+  turns.push(said());
+  await takeTheJob(await loadLife(CAMPAIGN_ID));
+}
+async function end(status: "friendlies_won" | "friendlies_lost") {
+  const live = (await loadLiveEncounter(CAMPAIGN_ID))!;
+  const beaten = status === "friendlies_won" ? "hostile" : "friendly";
+  for (const c of Object.values(live.state.combatants))
+    if (c.side === beaten) Object.assign(c, { hp: 0, defeated: true });
+  await saveLiveEncounter({ ...live, state: { ...live.state, status } });
+  turns = [said()];
+  await settleLifeFight(CAMPAIGN_ID);
+}
+
+beforeEach(() => {
+  db = freshDb({ location: DEFAULT_START, day: 5 });
+  turns = [];
+  packets = [];
+  ground = { scene: null, fight: null };
+});
+
+describe("being offered it", () => {
+  it("waits for somebody who has done a job or two, and is offered once", async () => {
+    expect((await loadLife(CAMPAIGN_ID)).wireMissionId).not.toBe(story.id);
+    veteran();
+    expect((await loadLife(CAMPAIGN_ID)).wireMissionId).toBe(story.id);
+    await say("I call my fixer and ask what's going", said({ offer: "made" }));
+    const { hook, wireMissionId } = await loadLife(CAMPAIGN_ID);
+    expect(hook!.mission.title).toBe(story.title);
+    expect(hook!.offer.pitch).toContain("Trace Santiago");
+    expect(wireMissionId).not.toBe(story.id);
+  });
+
+  it("stays in Life and gives nothing away that they could not know", async () => {
+    await onIt();
+    expect(isOpenRun({ campaign: db.campaign, missions: db.missions })).toBe(true);
+    const bundle = await loadLife(CAMPAIGN_ID);
+    expect(bundle.job).toBeNull();
+    expect(moves()).toEqual([{ missionId: story.id, day: 5 }]);
+    const shown = JSON.stringify([packets.at(-1), await card(), storyInWords(bundle)]);
+    for (const { says } of story.steps) expect(shown).not.toContain(says);
+    for (const { is } of story.events) expect(shown).not.toContain(is);
+    expect((await card()).places.map((p) => p.placeKey)).toEqual(["b1"]);
+  });
+});
+
+describe("playing it", () => {
+  beforeEach(onIt);
+
+  it("tells them something for asking, opens what that leads to, and only then", async () => {
+    at("afterlife");
+    await say("I pull up a chair by the cot", doing("trace.meet", "nat.hear"));
+    expect(here().map((p) => p.id)).toEqual(expect.arrayContaining(["trace", "odds"]));
+    expect(told().simply!.map((s) => s.id)).toContain("trace.meet");
+    // Only what was possible from here, whatever the GM said happened.
+    expect(moves().at(-1)).toMatchObject({ did: ["trace.meet"] });
+    const { places, knows } = await card();
+    expect(places.length).toBeGreaterThan(2);
+    expect(knows[0]).toContain("Three crews");
+  });
+
+  it("counts something the scene plainly told them, whatever the fields say", async () => {
+    at("afterlife");
+    const { says } = story.steps.find((s) => s.id === "trace.meet")!;
+    await say("So what happened?", said({ scene: says }));
+    expect(moves().at(-1)).toMatchObject({ did: ["trace.meet"] });
+  });
+
+  it("does nothing on the GM's word from across the city, or with nothing typed", async () => {
+    const before = moves().length;
+    at("camp");
+    await say("I think it over", doing("trace.meet"));
+    at("afterlife");
+    await say("", doing("trace.meet"));
+    expect(moves().flatMap((m) => m["did"] ?? [])).toEqual([]);
+    expect(before).toBe(1);
+  });
+
+  it("rolls what the story says it is against, and says what it got them", async () => {
+    already("trace.meet");
+    at("container");
+    await say("I sit with her and ask what she saw", trying("ume.saw", { dv: 29 }));
+    const pending = await press(10);
+    expect(pending.opposition).toMatchObject({ npcName: "Ume" });
+    expect(moves().at(-1)).toMatchObject({ did: ["ume.saw"] });
+    expect(JSON.stringify(packets.at(-1))).toContain("yellow helmet");
+  });
+
+  it("costs something to fail, and shuts that door for the day and no longer", async () => {
+    already("trace.meet");
+    at("container");
+    await say("I sit with her and ask what she saw", trying("ume.saw"));
+    await press(1);
+    expect(moves().at(-1)).toMatchObject({ missed: ["ume.saw"] });
+    expect((await card()).noticed).toBe("some");
+    await say("I ask her again", said());
+    expect(told().notAgainToday).toContain("get Ume to say what she saw");
+    expect(told().rolls?.map((r) => r.id)).not.toContain("ume.saw");
+    db.campaign.day += 1;
+    await say("I ask her again", said());
+    expect(told().rolls!.map((r) => r.id)).toContain("ume.saw");
+  });
+
+  it("gives a good idea nobody wrote down something to go on", async () => {
+    already("trace.meet");
+    at("garage");
+    await say(
+      "I check the drone footage from the shop across the road",
+      trying("any", { skill: "perception" }),
+    );
+    await press(10);
+    const last = moves().at(-1)!;
+    expect([
+      ...((last["did"] as string[]) ?? []),
+      ...((last["hinted"] as string[]) ?? []),
+    ]).toHaveLength(1);
+  });
+
+  it("puts anybody they have met on the card, and nobody else", async () => {
+    at("afterlife");
+    await say("Who's asking?", said({ scene: "Odds looks up from the chalk." }));
+    expect((await card()).people.map((p) => p.id)).toEqual(["odds"]);
+  });
+});
+
+describe("somebody in the way", () => {
+  beforeEach(async () => {
+    await onIt();
+    already("trace.meet", "garage.ash");
+  });
+
+  it("draws a line first, and swings only at somebody who crosses it", async () => {
+    at("tents");
+    await say("I walk down to the tents", doing("tents.trust"));
+    expect(told().happens).toContain("Two Scavvers");
+    expect(moves().at(-1)).toMatchObject({ seen: ["toll"] });
+    expect(moves().flatMap((m) => m["did"] ?? [])).toEqual(["trace.meet", "garage.ash"]);
+    // Nothing else goes on here until that is answered.
+    await say("Who are you two?", doing("tents.trust"));
+    expect(told().simply?.map((s) => s.id)).toEqual(["toll.paid"]);
+    expect(moves().flatMap((m) => m["did"] ?? [])).toEqual(["trace.meet", "garage.ash"]);
+    const before = db.vitals.eurobucks;
+    await say("Fine, here's your fifty", doing("toll.paid"));
+    expect(db.vitals.eurobucks).toBe(before - 50);
+    await say("I ask what needs doing", said());
+    expect(told().simply!.map((s) => s.id)).toContain("tents.trust");
+  });
+
+  const push = {
+    because: "defied" as const,
+    words: "I walk past",
+    wants: "rob" as const,
+    crowd: "few" as const,
+    against: [
+      {
+        who: "wick",
+        kind: "fists" as const,
+        as: "street" as const,
+        gender: "" as const,
+        color: "" as const,
+        hair: "" as const,
+        hair_color: "" as const,
+        by: "",
+      },
+    ],
+    others: [],
+    ground: {
+      at: "here" as const,
+      light: "lamps" as const,
+      walls: "brick" as const,
+      state: "worn" as const,
+      weather: "dry" as const,
+      things: [],
+    },
+  };
+  async function crossed() {
+    at("tents");
+    await say("I walk down to the tents", said());
+    await say("I walk past them", said({ fight: push }));
+  }
+
+  it("brings both of them, with what the story says they carry, and is over when it is won", async () => {
+    await crossed();
+    expect(pendingFight(db.events)).toMatchObject({
+      stage: "start",
+      fight: {
+        story: "toll",
+        against: [
+          { id: "wick", kind: "pistol" },
+          { id: "hook", kind: "blade" },
+        ],
+      },
+    });
+    await startLifeFight(CAMPAIGN_ID);
+    await end("friendlies_won");
+    expect(moves().at(-1)).toMatchObject({ fight: { id: "toll", ending: "won" } });
+    await say("I ask what needs doing", said());
+    expect(here().map((p) => p.id)).toEqual(expect.not.arrayContaining(["wick", "hook"]));
+    expect(told().goingOn).toBeUndefined();
+  });
+
+  it("can be walked away from, and is still there on the way back", async () => {
+    await crossed();
+    const { id } = pendingFight(db.events) as { id: string };
+    turns = [said()];
+    await endStandoff(CAMPAIGN_ID, { fight: id, move: "leave" });
+    expect(pendingFight(db.events)).toBeNull();
+    await say("I look at the two of them", said());
+    expect(here().map((p) => p.id)).toEqual(expect.arrayContaining(["wick", "hook"]));
+  });
+
+  it("is a fight at once when they came to kill, with whoever is with the player beside them", async () => {
+    already("nat.found", "nat.hear", "nat.with");
+    at("camp");
+    await say("We head for the gate", said());
+    const facing = pendingFight(db.events);
+    expect(facing).toMatchObject({
+      fight: { story: "road", wants: "kill", beside: [{ id: "nat", name: "Nat" }] },
+    });
+    await startLifeFight(CAMPAIGN_ID);
+    const live = (await loadLiveEncounter(CAMPAIGN_ID))!;
+    const sides = Object.values(live.state.combatants).map((c) => c.side);
+    expect(sides.filter((s) => s === "friendly")).toHaveLength(2);
+    expect(sides.filter((s) => s === "hostile")).toHaveLength(4);
+    await end("friendlies_lost");
+    // Losing this one is losing it.
+    expect((await card()).over).toMatchObject({ title: "Case closed" });
+  });
+});
+
+describe("how it ends", () => {
+  beforeEach(async () => {
+    await onIt();
+    already("trace.meet");
+  });
+  const receipt = () => db.events.find((e) => e.type === "job_settled")!.data;
+
+  it("pays, keeps who they won over and says what became of everybody, once", async () => {
+    already("mag.warn", "nat.found", "nat.hear", "two", "ume.saw", "bay.lockers", "bull.talks");
+    already("trace.truth", "trace.owns", "nat.with", "road", "road.over");
+    at("camp");
+    await say("I walk her in through the gate", doing("camp.air"));
+    expect((await card()).over).toMatchObject({ title: "On the air" });
+    // Until they press it, it is an ordinary evening with no job in it.
+    await say("I look at the dam", said());
+    expect(told()).toBeUndefined();
+
+    const before = db.vitals.eurobucks;
+    const agreed = (await card()).pays;
+    await settleOpenJob(CAMPAIGN_ID);
+    expect(db.vitals.eurobucks).toBe(before + agreed * 2);
+    expect(db.campaign.phase).toBe("aftermath");
+    const end = readStoryEnd(receipt())!;
+    expect(end.title).toBe("On the air");
+    expect(end.after.join(" ")).toContain("Trace said his part first");
+    expect(end.news?.headline).toBeTruthy();
+    const names = db.npcs.map((n) => n.name);
+    for (const name of ["Trace Santiago", "Nat", "Bullhorn", "Juno Pell"])
+      expect(names).toContain(name);
+    expect(db.situations.some((s) => s.title.includes("Lowball"))).toBe(true);
+    await settleOpenJob(CAMPAIGN_ID);
+    expect(db.vitals.eurobucks).toBe(before + agreed * 2);
+  });
+
+  it("can be sold out for a flat price, and pays nothing when the days run out", async () => {
+    already("low.name", "low.offer", "nat.found");
+    const start = structuredClone(db);
+    at("ledger");
+    await say("She's in the ticket hall. Pay me.", doing("nat.sold"));
+    const before = db.vitals.eurobucks;
+    await settleOpenJob(CAMPAIGN_ID);
+    expect(db.vitals.eurobucks).toBe(before + 2000);
+
+    db = start;
+    db.campaign.day += story.days.most;
+    expect(await card()).toMatchObject({ over: null, by: "Tonight is the last night" });
+    db.campaign.day += 1;
+    expect((await card()).over).toMatchObject({ title: "Case closed" });
+    const had = db.vitals.eurobucks;
+    await settleOpenJob(CAMPAIGN_ID);
+    expect(db.vitals.eurobucks).toBe(had);
+  });
+
+  it("is dropped only when they plainly drop it", async () => {
+    await say("I'm thinking about it", said({ story: { did: [], quits: true } }));
+    expect((await card()).over).toBeNull();
+    await say("Tell him I'm out. I quit.", said({ story: { did: [], quits: true } }));
+    expect((await card()).over).toBeTruthy();
+  });
+
+  it("is something people have heard about afterwards", async () => {
+    already("low.name", "low.offer", "nat.found");
+    at("ledger");
+    await say("She's in the ticket hall. Pay me.", doing("nat.sold"));
+    await settleOpenJob(CAMPAIGN_ID);
+    db.campaign.phase = "life";
+    db.campaign.current_mission_id = null;
+    await say("I order a beer", said());
+    expect(JSON.stringify(packets.at(-1)!["record"])).toContain("Two thousand");
+  });
+});
+
+it("gives nobody in a story an id the game already uses for somebody", () => {
+  const taken = new Set<string>(FLAVOR_SUBJECTS);
+  for (const s of STORIES as readonly Story[])
+    for (const { id } of s.people) expect(taken.has(id), id).toBe(false);
+});

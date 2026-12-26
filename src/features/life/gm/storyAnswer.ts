@@ -9,6 +9,7 @@ import { readGround } from "@/engine/outdoors";
 import { readPersonLook } from "@/engine/personLook";
 import { snapDv } from "@/features/narration/narratorRules";
 import { droppedIt } from "../hookOffer";
+import { callsBy } from "../lifeStory";
 import type { GmAnswer, GmAsk, GmTurn } from "./schema";
 
 type InStory = NonNullable<GmAsk["story"]>;
@@ -183,8 +184,7 @@ export function storyDone(
   // Something that cannot be undone is done alone, and by them.
   const last = did.find((s) => s.final);
   const taken = last ? [last] : did;
-  const scene = turn.scene.toLowerCase();
-  const met = story.people.filter((p) => scene.includes(p.name.split(" ")[0]!.toLowerCase()));
+  const met = story.people.filter((p) => callsBy(turn.scene, p.name));
   const quits = !!turn.story?.quits && droppedIt(ask.player);
   const costs = taken.reduce((sum, s) => sum + (s.costs ?? 0), 0);
   return {

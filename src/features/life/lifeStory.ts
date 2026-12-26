@@ -13,7 +13,6 @@ import {
   getPlace,
   LEDGER_EVENTS,
   lookInWords,
-  nextLead,
   peopleHere,
   sideOf,
   spotsHere,
@@ -83,6 +82,10 @@ export function leadsTo(at: AtStory, placeKey: string): boolean {
     )
   );
 }
+
+/** Whether a passage brings somebody in, by the name people call them. */
+export const callsBy = (text: string, name: string): boolean =>
+  new RegExp(`(?<!\\p{L})${name.split(" ")[0]}(?!\\p{L})`, "u").test(text);
 
 const daysLeft = (days: number) =>
   days <= 0 ? "that is tonight" : days === 1 ? "that is tomorrow" : `${days} days from now`;
@@ -274,6 +277,8 @@ export function storyCard({
         detail: why.join(" "),
         minutes: travelMinutes(from, placeKey, vehicle ?? undefined),
       })),
+    /** Whoever is where the player is, met or not. */
+    near: peopleHere(story, now, { placeKey: from }).here.map((p) => p.id),
     /** What they know, newest first. */
     knows: [...now.notes].reverse().map((n) => n.note),
     /** Where somebody has told them to look, until they have. */
@@ -308,10 +313,4 @@ export function storyInWords(at: AtStory): string[] {
     ...card.here,
     ...card.places.map((p) => `${p.name}: ${p.detail}`),
   ];
-}
-
-/** Something to go on for somebody who has earned it. */
-export function leadFor(at: AtStory) {
-  const on = onTheStory(at);
-  return on && nextLead(at.story!.story, on.now, on.at);
 }

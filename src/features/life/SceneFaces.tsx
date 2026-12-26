@@ -12,6 +12,41 @@ import { NpcFace } from "@/features/cast/NpcName";
 import { WalkOnFace } from "@/features/cast/WalkOnStrip";
 import { RING } from "./hud/hudModel";
 import type { SceneFace } from "./sceneFaceModel";
+import { FacePlate } from "@/features/cast/FacePlate";
+import { useDrawnFace } from "@/features/play/people/drawnFace";
+
+/** Somebody in the job they are on: nobody painted them, so they are drawn as in a fight. */
+function StoryFace({
+  face: { id, name, card, look },
+  scene,
+}: {
+  face: Extract<SceneFace, { kind: "story" }>;
+  scene: boolean;
+}) {
+  const src = useDrawnFace(id, name, look);
+  return (
+    <div
+      title={card}
+      className={scene ? "opera-face" : "flex w-[5.5rem] shrink-0 flex-col gap-1 text-left"}
+    >
+      <FacePlate
+        src={src}
+        name={name}
+        alt={`${name}. ${card}`}
+        className={scene ? "opera-face-image" : "size-[5.5rem]"}
+      />
+      <span
+        className={
+          scene
+            ? "opera-face-name"
+            : "line-clamp-2 text-xs font-semibold leading-tight text-foreground"
+        }
+      >
+        {name}
+      </span>
+    </div>
+  );
+}
 
 export function SceneFaces({
   faces,
@@ -34,7 +69,9 @@ export function SceneFaces({
       <ul className={scene ? "opera-cast" : "-mx-1 flex gap-3 overflow-x-auto px-1 pb-1"}>
         {faces.map((face) => (
           <li key={face.key} className="shrink-0">
-            {face.kind === "person" ? (
+            {face.kind === "story" ? (
+              <StoryFace face={face} scene={scene} />
+            ) : face.kind === "person" ? (
               <NpcFace
                 scene={scene}
                 npc={face.npc}
