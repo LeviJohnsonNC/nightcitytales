@@ -10,7 +10,7 @@ import {
   type StandoffRoll,
 } from "@/engine";
 
-type Facing = { fight: LifeFight; standoff: Standoff };
+type Facing = { fight: LifeFight; standoff: Standoff; job?: unknown };
 
 export const theyWant = ({ fight, standoff }: Facing): string => {
   const lead = listed([standoff.against[0]!.name]);
@@ -26,8 +26,8 @@ export const theyWant = ({ fight, standoff }: Facing): string => {
   }[fight.wants];
 };
 
-export const howLong = ({ standoff }: Facing): string =>
-  `Fail ${{ 1: "once", 2: "twice" }[standoff.left] ?? `${standoff.left} times`}${
+export const howLong = ({ fight, standoff }: Facing): string =>
+  `${fight.again ? "They have watched you walk away once already. " : ""}Fail ${{ 1: "once", 2: "twice" }[standoff.left] ?? `${standoff.left} times`}${
     standoff.left < standoff.patience ? " more" : ""
   }, and they swing first.`;
 
@@ -78,7 +78,9 @@ export function moveWords(
     case "leave":
       return {
         name: "Back down",
-        says: `No roll. ${lead.charAt(0).toUpperCase()}${lead.slice(1)} will remember it`,
+        says: facing.job
+          ? "No roll. The job still has to be done, and they will be waiting"
+          : `No roll. ${lead.charAt(0).toUpperCase()}${lead.slice(1)} will remember it`,
         can: true,
       };
     case "undo":

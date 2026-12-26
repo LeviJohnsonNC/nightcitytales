@@ -14,6 +14,7 @@ import { logBeatAdvanced } from "@/features/campaign/missionLog";
 import { saveMissionRuntime } from "@/features/campaign/missionState";
 import type { CampaignEvent } from "@/lib/backend";
 import { hasAuthoredOpening, needsOpeningScene, type PlayBundle } from "./playBundleOps";
+import { pendingJobFight } from "./jobFightRows";
 import { narrate } from "./playTurnOps";
 import { revealBeatTruths } from "./playTruthOps";
 import { settleMission } from "./playSettleOps";
@@ -35,6 +36,8 @@ export async function takeExit(bundle: PlayBundle, exit: BeatExit): Promise<void
   if (!bundle.mission || !bundle.runtime || !bundle.beat) return;
   if (isAuthoredCombatJob(bundle.mission.id) || isSiteCombatClimax(bundle.mission, bundle.beat.id))
     throw new Error("Resolve the job objective on the battlefield.");
+  if (pendingJobFight(bundle.events) && !bundle.encounter)
+    throw new Error("Decide what to do about them first.");
   const campaignId = bundle.campaign.id;
   if (bundle.encounter && bundle.mission.investigation)
     throw new Error("Finish the current encounter first.");

@@ -496,5 +496,32 @@
     "cop": "fists",
     "enforcer": "blade",
     "solo": "blade"
+  },
+  "jobs": {
+    "note": "A fight on an ordinary job. like: the closest kind of fighter to anybody the list of kinds has nobody for, which decides their nerve and their price and nothing about how they fight. wants: what each printed goal comes to before it starts. called: what a stranger with nothing but a stock name is called to their face. again: failed tries they have in them for somebody they have already seen off once tonight.",
+    "like": { "scavver": "pistol", "contractor": "enforcer", "sniper": "solo" },
+    "wants": {
+      "kill": "kill",
+      "capture": "arrest",
+      "repel": "beat",
+      "rob": "rob",
+      "delay": "beat",
+      "protect": "beat"
+    },
+    "called": {
+      "street_thug": "street thug",
+      "scavver": "scavver",
+      "ganger": "ganger",
+      "booster": "booster",
+      "corp_security": "security guard",
+      "beat_cop": "beat cop",
+      "enforcer": "enforcer",
+      "contractor": "contractor",
+      "solo": "solo",
+      "sniper": "sniper",
+      "close_quarters_raider": "one with the knife",
+      "close_quarters_brawler": "brawler"
+    },
+    "again": 1
   }
 }

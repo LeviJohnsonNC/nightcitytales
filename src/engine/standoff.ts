@@ -94,7 +94,11 @@ const nerveOf = (kind: FighterKind) => data.nerve[kind];
 const toKill = (fight: Pick<LifeFight, "wants">) => fight.wants === "kill";
 
 export const standoffPatience = (fight: LifeFight): number =>
-  toKill(fight) ? data.killers.patience : nerveOf(fight.against[0]!.kind).patience;
+  fight.again
+    ? data.jobs.again
+    : toKill(fight)
+      ? data.killers.patience
+      : nerveOf(fight.against[0]!.kind).patience;
 
 /** Where things stand after so many rolls. */
 export function standoffAfter(fight: LifeFight, tries: readonly StandoffTry[]): Standoff {

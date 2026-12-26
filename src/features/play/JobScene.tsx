@@ -85,6 +85,7 @@ export function JobScene({
   decision,
   composer,
   pendingId,
+  pendingNote,
   chips,
   ideas,
   moreIdeas,
@@ -111,6 +112,8 @@ export function JobScene({
   decision: ReactNode;
   composer: ReactNode;
   pendingId: string | undefined;
+  /** Why nothing else can be done until it is dealt with. */
+  pendingNote: string;
   chips: StatChip[];
   ideas: readonly GmSuggestedAction[];
   moreIdeas: GmSuggestedAction[];
@@ -432,9 +435,7 @@ export function JobScene({
                 message={turnActivity?.message}
                 action={turnActivity?.action}
               />
-              {!turnActivity && pendingId && (
-                <p className="opera-wait">Resolve the roll to act again.</p>
-              )}
+              {!turnActivity && pendingId && <p className="opera-wait">{pendingNote}</p>}
               {decision}
               {!beat.evidenceDecision && (
                 <>

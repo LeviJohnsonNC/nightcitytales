@@ -1,6 +1,11 @@
 import { composeRetrievalScene } from "@/engine/retrievalScene";
 import {
+  adventureIdentity,
   bindEvidence,
+  composeJobFight,
+  openingNow,
+  type JobFight,
+  type Standoff,
   composeEvacuation,
   lastCallSite,
   composeAdventureScene,
@@ -47,10 +52,23 @@ type Input = Parameters<typeof beginEncounter>[0] & {
   missionId: string;
   garageSeed?: number;
   sceneFacts?: SceneFacts | undefined;
+  /** One the player had a chance to talk their way out of: who is left, what is broken and who
+   * goes first (`features/play/jobStandoffOps.ts`). */
+  standoff?: { held: JobFight; now: Standoff };
 };
 /** Stage once, then enter from the committed snapshot. Model retries never replace saved facts. */
-export async function beginAdventureEncounter(input: Input): ReturnType<typeof beginEncounter> {
-  const identity = JSON.stringify([input.campaignId, input.missionId, input.beatId]);
+export async function beginAdventureEncounter({
+  standoff,
+  ...asked
+}: Input): ReturnType<typeof beginEncounter> {
+  const edge = standoff?.now.edge;
+  const jump = edge === "first" || edge === "late" ? edge : undefined;
+  const input = {
+    ...asked,
+    ...(standoff && openingNow(standoff.held, standoff.now)),
+    ...(jump && { jump }),
+  };
+  const identity = adventureIdentity(input.campaignId, input.missionId, input.beatId);
   const anchor = `adventure-v1:${identity}`;
   const current = await loadCurrentScene(input.campaignId);
   let saved =
@@ -70,14 +88,19 @@ export async function beginAdventureEncounter(input: Input): ReturnType<typeof b
           ? composeGarageHoldout(identity, input.locationKey, input.garageSeed)
           : mission && isSiteCombatClimax(mission, input.beatId)
             ? composeRetrievalScene(mission, identity, input.locationKey)
-            : composeAdventureScene({
-                identity,
-                locationKey: input.locationKey,
-                name: input.name,
-                arena: input.arena,
-                facts: input.sceneFacts,
-                enemies: input.enemies,
-              });
+            : standoff
+              ? composeJobFight(standoff.held, standoff.now, {
+                  identity,
+                  locationKey: input.locationKey,
+                })
+              : composeAdventureScene({
+                  identity,
+                  locationKey: input.locationKey,
+                  name: input.name,
+                  arena: input.arena,
+                  facts: input.sceneFacts,
+                  enemies: input.enemies,
+                });
     if (!scene) return beginEncounter(input);
     if (scene.context && mission?.investigation && input.beatId === "climax")
       scene.context.evidence = bindEvidence(scene.layout.arena, scene.context);
@@ -103,7 +126,7 @@ export async function beginAdventureEncounter(input: Input): ReturnType<typeof b
   const full = await getCampaign(input.campaignId);
   return beginEncounter({
     ...input,
-    ...(full ? theNewWay(saved.scene, full, input.character) : {}),
+    ...(full ? theNewWay(saved.scene, full, input.character, jump) : {}),
     ...(saved.scene.context?.goal ? { goal: saved.scene.context.goal } : {}),
     name: saved.scene.layout.arena.label,
     enemies: [],

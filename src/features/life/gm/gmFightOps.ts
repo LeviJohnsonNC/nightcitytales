@@ -38,13 +38,13 @@ import {
   stableKey,
   woundStateFor,
   type FightAftermath,
+  type JobFight,
   type LifeFight,
   type LifeFightResult,
   type LifeLoss,
   type MadeUpRoom,
   type Standoff,
   type StandoffOver,
-  type StandoffTry,
 } from "@/engine";
 import {
   lifeFightSettledEventData,
@@ -81,7 +81,10 @@ import { cityNotices, moveClock } from "../lifeApplyOps";
 import { fightOnJob } from "../lifeJobOps";
 import { passOnHook } from "../lifeHookOps";
 import { liveTurn } from "../lifeTurnOps";
+import { promptOf, standoffId, standoffTries } from "./standoffRows";
 import { findRoom, spotBefore, wreckedHere } from "./tonight";
+
+export { standoffId, standoffTries };
 
 type Row = Pick<CampaignEvent, "id" | "type" | "data">;
 export type Started = {
@@ -91,6 +94,8 @@ export type Started = {
   fight: LifeFight;
   /** The made-up room it broke out in, as it was described. */
   room: MadeUpRoom | null;
+  /** On a job of the older kind: the encounter it would be, and where in the job. */
+  job?: { held: JobFight; beatId: string | null };
 };
 /** `start` still has everything open. `calm` is one that was got out of on a roll, and what
  * came of that has not been written down yet. */
@@ -99,13 +104,6 @@ export type PendingFight =
   | ({ stage: "calm"; standoff: Standoff } & Started)
   | { stage: "settle"; fight: Started; encounterId: string; status: string; result: unknown }
   | { stage: "tell"; report: string; rolled: string | null };
-
-/** What the receipt of a fight nobody had is filed under. */
-export const standoffId = (narrationId: string) => `standoff-${narrationId}`;
-const promptOf = (event: Row): string | null => {
-  const id = (event.data as { prompt_event_id?: unknown } | null)?.prompt_event_id;
-  return typeof id === "string" ? id : null;
-};
 
 const startedById = (events: readonly Row[], id: string) => {
   const row = events.find((e) => e.id === id);
@@ -125,33 +123,13 @@ function startedBy(event: Row | undefined): Started | null {
   };
 }
 
-/** The rolls made to get out of a fight before it began, in the order they were made. The
- * same one saved twice is one roll. */
-export function standoffTries(events: readonly Row[], fight: string): StandoffTry[] {
-  const tries = new Map<number, StandoffTry>();
-  for (const { type, data } of events) {
-    const rolled = type === "skill_check" ? readStandoffRolled(data) : null;
-    if (rolled?.fight !== fight || tries.has(rolled.n)) continue;
-    const { success, margin, skill_name: name } = data as Record<string, unknown>;
-    tries.set(rolled.n, {
-      move: rolled.move,
-      won: success === true,
-      margin: typeof margin === "number" ? margin : 0,
-      skillName: typeof name === "string" ? name : "Skill",
-      ...(rolled.idea && { idea: rolled.idea }),
-      ...(rolled.role && { role: rolled.role }),
-      ...(rolled.thing && { thing: rolled.thing }),
-    });
-  }
-  return [...tries].sort(([a], [b]) => a - b).map(([, t]) => t);
-}
-
 /** What a fight in Life still needs doing, or null when nothing is waiting on one. */
 export function pendingFight(events: readonly Row[]): PendingFight | null {
   for (let i = events.length - 1; i >= 0; i--) {
     const event = events[i]!;
     const data = (event.data ?? {}) as Record<string, unknown>;
-    if (event.type === "encounter_started" || event.type === "travelled") return null;
+    // A job of the older kind settles its own (`features/play/jobFightRows.ts`).
+    if (["encounter_started", "travelled", "gm_narration"].includes(event.type)) return null;
     if (event.type === "life_fight_settled") {
       const settled = readLifeFightSettled(data);
       // When a roll is what got them out of it, the next scene is what came of that roll.
@@ -335,8 +313,11 @@ const hurtIn = (events: readonly Row[]) =>
 /** What a fight does to people and to the job on the table, which are both facts: asked
  * for twice, they come out the same. */
 export async function settlePeople(
-  bundle: LifeBundle,
-  fight: Started,
+  bundle: Pick<LifeBundle, "campaign" | "npcs"> & {
+    clock: { day: number };
+    situations: readonly { key: string; status: string }[];
+  },
+  fight: Pick<Started, "at" | "fight">,
   after: Pick<FightAftermath, "deaths" | "grudge">,
   said = "walked away from a fight with you",
 ) {

@@ -30,6 +30,8 @@ export type StandoffPlace = {
   outside: boolean;
   /** It is the player's own home. */
   home: boolean;
+  /** They are on a job there, which is still to be done whichever way this goes. */
+  job?: boolean;
 };
 
 export type StandoffAftermath = {
@@ -104,7 +106,9 @@ export function standoffAftermath(input: {
     (how === "idea" && over.idea.end === "player_gets_away") ||
     how === "surrender";
   const barred =
-    (how === "leave" || how === "ran") && !place.outside && !place.home ? lead.name : undefined;
+    (how === "leave" || how === "ran") && !place.outside && !place.home && !place.job
+      ? lead.name
+      : undefined;
   const inside = !place.outside;
   const fine = how === "surrender" ? givingUp(input.cash) : null;
   // What was being tried when it ended is told as the ending, not as something before it.
@@ -161,7 +165,7 @@ export function standoffAftermath(input: {
             ? `The player backed down in their own home. ${Who} made ${many ? "their" : "a"} point of it, and left.`
             : place.outside
               ? `The player backed down and walked away. They are round the corner now, and ${who} watched them go.`
-              : `The player backed down and walked out. They are outside now. ${Who} watched them go, and enjoyed it. The player is not welcome back in there until tomorrow.`,
+              : `The player backed down and walked out. They are outside now. ${Who} watched them go, and enjoyed it.${place.job ? "" : " The player is not welcome back in there until tomorrow."}`,
           `Backed down from ${who}.`,
         ];
       case "undo":
@@ -176,6 +180,11 @@ export function standoffAftermath(input: {
     before,
     said,
     wrecked.length ? `${capital(listed(wrecked.map((t) => t.name)))} got wrecked.` : "",
+    !place.job || undone
+      ? ""
+      : away
+        ? `${how === "surrender" ? "They have come straight back to it, and are within sight of the place. " : ""}The job is still to be done, and ${who} ${many ? "are" : "is"} still in the way of it. The player can come back at it however they like, and will be expected.`
+        : "Nobody is in the way of the job here any more. It is still the player's to finish.",
   ]
     .filter(Boolean)
     .join(" ");
@@ -218,7 +227,8 @@ export function standoffAftermath(input: {
       loud: false,
       seen: false,
       broken: wrecked.map((t) => t.name),
-      wrecked: wrecked.map((t) => t.piece),
+      // A job is on a map of its own, and its pieces are not the ones the place has.
+      wrecked: place.job ? [] : wrecked.map((t) => t.piece),
       ground: fight.ground?.at ?? "here",
       ...(place.room && { room: place.room }),
       ...(!away && { stayed: true }),

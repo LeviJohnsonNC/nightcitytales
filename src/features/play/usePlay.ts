@@ -150,6 +150,7 @@ import type { IpTally, PlayBundle } from "./playOps";
 import type { GmSuggestedAction } from "@/features/gm/gmResponse";
 import { distinctSuggestions, inquiryExit, suggestionSceneKey } from "./playSceneOps";
 import { lastStoryDayFor } from "@/features/campaign/publishing";
+import { useJobStandoff } from "./useJobStandoff";
 import { combatCheckAwaitingNarration } from "@/features/campaign/skillCheckLog";
 import { EncounterChangedError } from "@/features/campaign/encounterState";
 
@@ -478,6 +479,7 @@ export function usePlay(campaignId: string) {
   const opened = useRef<string | null>(null);
   const bundle = query.data;
   const live = bundle?.encounter;
+  const standoff = useJobStandoff(campaignId, bundle, invalidate);
   const checkToNarrate =
     bundle && live?.state.status === "active" && bundle.campaign.phase === "job"
       ? combatCheckAwaitingNarration(bundle.events, live.id)
@@ -518,7 +520,8 @@ export function usePlay(campaignId: string) {
     (reload.error as Error | null) ??
     (cancelShot.error as Error | null) ??
     (callShot.error as Error | null) ??
-    (death.error as Error | null);
+    (death.error as Error | null) ??
+    standoff.error;
 
   // Exactly one card is ever live: a Death Save outranks everything (you cannot
   // act until you have made it), then whichever prompt the GM posted last.
@@ -700,8 +703,11 @@ export function usePlay(campaignId: string) {
     ? { message: "Resolving your action.", action: turn.variables?.input }
     : choose.isPending
       ? { message: "Changing scenes.", action: choose.variables?.label }
-      : check.isPending
-        ? { message: "Resolving the roll.", action: undefined }
+      : check.isPending || standoff.busy
+        ? {
+            message: standoff.busy ? "Seeing what comes of it." : "Resolving the roll.",
+            action: undefined,
+          }
         : opening
           ? { message: "Opening the scene.", action: undefined }
           : null;
@@ -1025,7 +1031,8 @@ export function usePlay(campaignId: string) {
     optionsBusy: options.isPending && options.variables?.scene === scene,
     optionsError: options.variables?.scene === scene && options.isError,
     ideasAdded: recentIdeas?.added,
-    suggestions: pendingCheck || pendingAttack || pendingDeathSave ? [] : suggestions,
+    suggestions:
+      pendingCheck || pendingAttack || pendingDeathSave || standoff.pending ? [] : suggestions,
 
     /**
      * What the character can actually do right now, so the cards can grey out
@@ -1372,8 +1379,11 @@ export function usePlay(campaignId: string) {
     backToLifeError: (nextJobMutation.error as Error | null) ?? null,
     opening,
     turnActivity,
+    /** A fight that has not started, and what else there is to do about it. */
+    standoff,
     busy:
       playback.locked ||
+      standoff.busy ||
       query.isFetching ||
       interpretPlay.isPending ||
       turn.isPending ||

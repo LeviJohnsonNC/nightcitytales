@@ -21,6 +21,13 @@ export type AdventureSceneInput = {
   enemies: { key: string; name: string; profile: string }[];
 };
 
+/** Who a job's scene belongs to: one for each point of each job, however often it is asked for. */
+export const adventureIdentity = (
+  campaignId: string,
+  missionId: string | null | undefined,
+  beatId: string | null,
+): string => JSON.stringify([campaignId, missionId, beatId]);
+
 /** The most hostiles one adventure scene stages. The GM normalizer caps a list to it. */
 export const ADVENTURE_MAX_ENEMIES = 16;
 

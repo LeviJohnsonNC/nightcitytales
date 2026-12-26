@@ -57,6 +57,7 @@ import { CharacterCard as LifeCharacterCard } from "@/features/life/hud/Characte
 import { PeopleStrip } from "@/features/life/hud/PeopleStrip";
 import { lifePeople } from "@/features/life/lifeModel";
 import { formatMoney } from "@/features/status/statusModel";
+import { JobStandoff } from "./JobStandoff";
 import { LifeComposer } from "@/features/life/LifeComposer";
 import { IpTallyCard } from "./IpTallyCard";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -1603,6 +1604,7 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
           )}
         </div>
       )}
+      <JobStandoff play={play} />
       {play.pendingDeathSave && !play.deathFailed && (
         <DeathSaveCard
           key={play.pendingDeathSave.eventId}
@@ -1616,7 +1618,13 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
   const blocked =
     play.busy ||
     play.opening ||
-    Boolean(play.finished || play.pendingCheck || play.pendingAttack || play.pendingDeathSave);
+    Boolean(
+      play.finished ||
+      play.pendingCheck ||
+      play.pendingAttack ||
+      play.pendingDeathSave ||
+      play.standoff.pending,
+    );
 
   const sceneControls = bundle.campaign.status === "active" && (
     <SceneContact
@@ -1772,7 +1780,15 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
         suggesting={play.optionsBusy}
         suggestionError={play.optionsError}
         ideasAdded={play.ideasAdded}
-        pendingId={(play.pendingCheck ?? play.pendingAttack ?? play.pendingDeathSave)?.eventId}
+        pendingId={
+          (play.pendingCheck ?? play.pendingAttack ?? play.pendingDeathSave)?.eventId ??
+          play.standoff.facing?.id
+        }
+        pendingNote={
+          play.standoff.facing
+            ? "Settle this, or fight, to go on."
+            : "Resolve the roll to act again."
+        }
         chips={chips
           .filter(({ label }) => label !== "Wound")
           .map((chip) =>
@@ -1845,7 +1861,8 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
                   play.opening ||
                   !!play.pendingDeathSave ||
                   !!play.pendingCheck ||
-                  !!play.pendingAttack
+                  !!play.pendingAttack ||
+                  !!play.standoff.pending
                 }
               />
             )}
@@ -1884,7 +1901,8 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
                   play.opening ||
                   Boolean(play.pendingCheck) ||
                   Boolean(play.pendingAttack) ||
-                  Boolean(play.pendingDeathSave)
+                  Boolean(play.pendingDeathSave) ||
+                  Boolean(play.standoff.pending)
                 }
               />
             </BottomDock>

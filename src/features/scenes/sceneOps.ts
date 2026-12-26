@@ -85,6 +85,7 @@ export async function enterSceneCombat(
     ...(initiatingIntent ? { initiatingIntent } : {}),
     ...(effects ? { roleEffects: effects } : {}),
     goal: goal ?? saved.scene.context?.goal ?? "repel",
+    ...(jump && { jump }),
     ...theNewWay(saved.scene, full, character, jump),
   });
 }
