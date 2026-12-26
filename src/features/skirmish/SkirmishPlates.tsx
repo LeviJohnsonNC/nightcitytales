@@ -272,15 +272,19 @@ export function DieChip({ game: { director, die } }: { game: Controller }) {
       const by =
         director.acting && director.acting !== id && director.placeOf(director.acting, 1.25);
       const left = !!by && by.x > p.x + 4;
+      // The camera can carry the shooter right to the edge of a narrow
+      // screen. Let CSS clamp against the die's current width, even at 100%.
+      const pin = (x: number, y: number, align: number) => {
+        node.current!.style.transform = `translate(clamp(5px, calc(${x}px - ${align}%), calc(${director.camera.size.width - 5}px - 100%)), ${y}px)`;
+      };
       // While it is still in their own hands, over their head.
       if (director.acting === id) {
         const high = director.placeOf(id, 2.35);
-        if (high)
-          node.current.style.transform = `translate(${high.x}px, ${high.y - 26}px) translateX(-50%)`;
+        if (high) pin(high.x, high.y - 26, 50);
         return;
       }
       const off = director.camera.scale * 0.75 * (left ? -1 : 1);
-      node.current.style.transform = `translate(${p.x + off}px, ${p.y}px) translateX(${left ? -100 : 0}%)`;
+      pin(p.x + off, p.y, left ? 100 : 0);
     };
     place();
     return director.onFrame(place);
