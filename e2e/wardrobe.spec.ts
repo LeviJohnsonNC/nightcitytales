@@ -1,0 +1,69 @@
+import { test, expect } from "@playwright/test";
+
+test("the apartment mirror previews movement and keeps only the outfit the player chooses", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const dialog = page.getByRole("dialog");
+  const open = async () => {
+    await button("Wardrobe").click({ timeout: 30_000 });
+    await expect(dialog).toHaveAccessibleName(/Ember.*Wardrobe/);
+    await expect(dialog.locator("canvas")).toBeVisible();
+    await expect(dialog.getByRole("status")).toHaveCount(0, { timeout: 20_000 });
+    await expect(button("Play animation")).toBeVisible();
+    expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await expect(button("Wear this")).toBeInViewport();
+  };
+  await page.goto(
+    "/test-home?model=ember&who=netrunner&body=heavy_armorjack&sp=4&guns=heavy_pistol&chrome=cyberarm,cybereye",
+  );
+  await expect(page.getByRole("link", { name: "Leave" })).toBeInViewport({ ratio: 0.98 });
+  await open();
+  await button("Home").click();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await open();
+  await expect(button("Gear")).toHaveAttribute("aria-pressed", "true");
+  const coat = page.waitForResponse((r) => r.url().endsWith("/body-duster-w.fig") && r.ok());
+  await dialog.getByLabel("Street cut").selectOption("duster");
+  await coat;
+  await dialog.getByLabel("Attitude").selectOption("loose");
+  for (const name of [
+    "Redline",
+    "Eclipse",
+    "Amber",
+    "Walk",
+    "Flip",
+    "Play animation",
+    "Pause animation",
+    "Combat",
+  ]) {
+    await button(name).click();
+  }
+  await expect(button("Street")).toHaveAttribute("aria-pressed", "true");
+  await expect(dialog.getByText(/Previewing combat gear/)).toBeVisible();
+  await button("Wear this").click();
+  await expect(dialog).toHaveCount(0);
+  // The public home writes its play-money room on a short debounce.
+  await expect
+    .poll(async () =>
+      page.evaluate(() => Object.values(localStorage).some((s) => s.includes('"cut":"duster"'))),
+    )
+    .toBe(true);
+  await page.reload();
+  await open();
+  for (const name of ["Street", "Eclipse", "Redline", "Idle"])
+    await expect(button(name)).toHaveAttribute("aria-pressed", "true");
+  await expect(dialog.getByLabel("Attitude")).toHaveValue("loose");
+  await expect(dialog.getByLabel("Street cut")).toHaveValue("duster");
+  await button("Home").click();
+  await button("Reset").click();
+  await expect(button("Street")).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

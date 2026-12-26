@@ -2,6 +2,8 @@ import type { Likeness } from "@/engine/likeness";
 import type { Appearance } from "../play/people/appearance";
 import { hex } from "../play/people/peoplePaint";
 import type { Dressed } from "../skirmish/figures/studio";
+import { artwork } from "./style";
+import { printPlate } from "./prints";
 import { alloyColors } from "./hardware";
 import { shellColors } from "./armor";
 import { storedPart, type Equipment, type Mount } from "./equipment";
@@ -41,16 +43,26 @@ export function faceColors(f: Likeness) {
   return result;
 }
 export function clothing(
-  look: Pick<Appearance, "colors" | "hat" | "likeness" | "kit" | "chrome">,
+  look: Pick<Appearance, "colors" | "hat" | "likeness" | "kit" | "chrome" | "style">,
   body: FigurePart,
   head: FigurePart,
   active: HeldKind | null = null,
   struck = 0,
 ): Dressed[] {
-  const { colors, hat, likeness, kit, chrome } = look;
+  const { colors, hat, likeness, kit, chrome, style } = look;
+  const print =
+    style && kit
+      ? {
+          tile: printPlate(artwork(style)),
+          layer: kit.layer,
+          woman: kit.woman,
+          armored: !!kit.body,
+          dye: hex(colors.glow ?? "#65efff").map((v) => v / 255),
+        }
+      : undefined;
   const face = likeness ? faceColors(likeness) : { ...colors, ...hat };
   const layers: Dressed[] = [
-    { part: body, colors, likeness, chrome },
+    { part: body, colors, likeness, chrome, print },
     {
       part: head,
       colors: chrome
@@ -81,6 +93,7 @@ export function clothing(
     }
   }
   if (!kit) return layers;
+  if (style) layers.push({ part: body, colors, likeness, chrome, tailor: kit });
   if (
     kit.body ||
     kit.head ||
@@ -93,7 +106,14 @@ export function clothing(
     kit.weapons.length ||
     kit.shield
   )
-    layers.push({ part: body, colors: shellColors(kit), armor: kit, likeness, struck });
+    layers.push({
+      part: body,
+      colors: shellColors(kit),
+      armor: kit,
+      likeness,
+      struck,
+      print: kit.body ? print : undefined,
+    });
   return layers.concat(stowed(kit, active, colors));
 }
 

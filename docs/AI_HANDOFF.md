@@ -1,11 +1,11 @@
-# Installed cyberware · 26 December 2026 04:36 UTC
+# Player motion and style · 26 December 2026 05:22 UTC
 
-- LeviJohnsonNC/nightcitytales · codex/player-cyberware from main 17ba4ba3. [Equipment #573](https://github.com/LeviJohnsonNC/nightcitytales/pull/573) merged. [Earlier equipment guide](player-equipment.md).
-- Milestone 4. Use the actual installed chrome at home and in combat. Respect attachments, side preferences, clothing, existing rules and saves.
-- Implementation ba4fa446 and fa629b69 cover likeness, equipment, apartment, skirmish and browser fixtures. [Review guide and screenshots](player-cyberware.md) in the following docs commit. [Review branch PR](https://github.com/LeviJohnsonNC/nightcitytales/pulls?q=head%3Acodex%2Fplayer-cyberware).
-- fa629b69 passed 7,851 tests, typecheck, build and lint (16 warnings). Inspected Chromium home, phone layout and combat firing. See PR for wider browser and CI results. Local combat lacks the existing hosted music track.
-- Awaiting player review and merge. Verify a live ripperdoc install across reload, home and combat, plus a physical phone. No hosted saves changed.
-- Resume with “Read docs/AI_HANDOFF.md and continue installed cyberware from the latest verified revision.”
+- LeviJohnsonNC/nightcitytales · codex/player-style-motion from main cffc5baa. [Cyberware #575](https://github.com/LeviJohnsonNC/nightcitytales/pull/575) tested well and merged. [Prior guide](player-cyberware.md).
+- Milestones 5 and 6 together. Role gestures, physical motion, apartment wardrobe and mirror, cinematic materials and lighting. Keep gear, chrome, saves and actions truthful.
+- 34578476 covers motion and persistence. Second checkpoint covers the interactive wardrobe and mirror, physical tailoring, both long coats, four original prints, controls, fitting race protection and browser tests.
+- 695 focused tests, typecheck and changed-file lint passed. Both Playwright wardrobe tests passed, including cancel, save, reload, reset, motion, phone layout and reduced motion. Reviewed ten gesture peaks, blink closure, garment fronts, backs, necklines and all fourteen hair choices in Chromium.
+- Next push the checkpoint, then refine facial and hair detail, cinematic lighting, motion and performance. Full verification, proof and PR remain. No hosted saves or external blockers.
+- Resume with “Read docs/AI_HANDOFF.md and continue the player motion and style milestones from the latest verified revision.”
 
 # Reasons to go home · 26 December 2026
 

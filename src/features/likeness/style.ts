@@ -31,7 +31,7 @@ export const artwork = ({ role, wardrobe }: NonNullable<Appearance["style"]>) =>
   wardrobe.print === "signature" ? SIGNATURE[role] : wardrobe.print;
 const CUT: Record<Exclude<Wardrobe["cut"], "own">, Equipment["layer"]> = {
   racer: "moto",
-  duster: "street",
+  duster: "duster",
   tailored: "formal",
   vest: "ribbed",
 };

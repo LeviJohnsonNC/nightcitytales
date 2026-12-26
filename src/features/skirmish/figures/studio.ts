@@ -7,6 +7,8 @@ import { remainingBodySp } from "@/engine/skirmish/enlist";
 import type { Likeness } from "@/engine/likeness";
 import type { Chrome, Device } from "../../likeness/chrome";
 import { hardwareMesh, deployedMesh } from "../../likeness/hardware";
+import { tailoringMesh } from "../../likeness/tailoring";
+import { printAtlas } from "../../likeness/prints";
 import { armorMesh } from "../../likeness/armor";
 import { mountFrame } from "../../likeness/mounts";
 import type { Equipment, Mount } from "../../likeness/equipment";
@@ -23,11 +25,26 @@ import type { Colors } from "@/features/play/people/peoplePaint";
 import type { StagePatch } from "@/features/play/courtyard/boardStage";
 
 export type Rgb = readonly [number, number, number];
+const CUTS: Record<Equipment["layer"], number> = {
+  street: 1,
+  moto: 2,
+  duster: 3,
+  formal: 4,
+  ribbed: 5,
+  field: 6,
+  shell: 7,
+  hoodie: 8,
+  clubber: 9,
+};
 export type Dressed = {
+  print?:
+    | { tile: number; layer: Equipment["layer"]; woman: boolean; armored: boolean; dye: number[] }
+    | undefined;
   part: FigurePart;
   colors: Colors;
   likeness?: Likeness | undefined;
   covered?: boolean;
+  tailor?: Equipment;
   armor?: Equipment;
   chrome?: Chrome | undefined;
   hardware?: Chrome;
@@ -147,6 +164,7 @@ export class Studio {
   private readonly gl: WebGL2RenderingContext;
   private program!: WebGLProgram;
   private closed = false;
+  private atlas: WebGLTexture | null = null;
   private readonly at = new Map<string, WebGLUniformLocation | null>();
   private readonly parts = new Map<FigurePart, Loaded>();
   private readonly colors = new WeakMap<Colors, Float32Array>();
@@ -158,6 +176,7 @@ export class Studio {
   private custom?:
     { chrome: Chrome | undefined; face: Likeness; covered: boolean; mesh: Loaded } | undefined;
   private armor?: { kit: Equipment; mesh: Loaded } | undefined;
+  private trim?: { kit: Equipment; mesh: Loaded } | undefined;
   private readonly motion = new HairMotion();
   private readonly bones = new Float32Array(BONES.length * 12);
   private readonly sticks = new Float32Array(SHADES * 8);
@@ -196,6 +215,7 @@ export class Studio {
       if (this.closed) return;
       this.begin();
       this.custom = undefined;
+      this.trim = undefined;
       this.armor = undefined;
       this.hardware = undefined;
       this.slides.clear();
@@ -225,6 +245,8 @@ export class Studio {
       gl.enable(gl.SCISSOR_TEST);
       gl.clearColor(0, 0, 0, 0);
     }
+    this.atlas = null;
+    gl.uniform1i(this.where("uInk"), 15);
     gl.uniform4fv(this.where("uShine"), shineTable());
     gl.uniform1f(this.where("uPlace"), 1 / PLACE);
     gl.uniform3fv(this.where("uKey"), KEY);
@@ -301,6 +323,23 @@ export class Studio {
   }
 
   /** One player per stage. Reuse the sculpt through every turn and shadow pass. */
+  private tailored(kit: Equipment) {
+    const was = this.trim?.kit;
+    if (
+      !this.trim ||
+      !was ||
+      was.layer !== kit.layer ||
+      was.woman !== kit.woman ||
+      !!was.body !== !!kit.body
+    ) {
+      if (this.trim) {
+        this.gl.deleteVertexArray(this.trim.mesh.vao);
+        for (const buffer of this.trim.mesh.buffers) this.gl.deleteBuffer(buffer);
+      }
+      this.trim = { kit, mesh: this.upload(tailoringMesh(kit)) };
+    }
+    return this.trim.mesh;
+  }
   private fitted(kit: Equipment) {
     if (this.armor?.kit !== kit) {
       if (this.armor) {
@@ -610,6 +649,8 @@ export class Studio {
       struck = 0,
       mount,
       carrier,
+      print,
+      tailor,
     } of sitter.parts) {
       if ((mount && carrier) || moved) {
         const grip = mount && carrier ? mountFrame(where, mount, carrier) : where.grip;
@@ -619,15 +660,18 @@ export class Studio {
       }
       const head = !!likeness && part.startsWith("head-");
       if (device && extension <= 0) continue;
-      const mesh = device
-        ? this.extend(device, extension)
-        : hardware
-          ? this.fittedChrome(hardware)
-          : armor
-            ? this.fitted(armor)
-            : head
-              ? this.sculpt(likeness, !!covered, chrome)
-              : this.parts.get(part);
+      if (tailor && sitter.falls) continue;
+      const mesh = tailor
+        ? this.tailored(tailor)
+        : device
+          ? this.extend(device, extension)
+          : hardware
+            ? this.fittedChrome(hardware)
+            : armor
+              ? this.fitted(armor)
+              : head
+                ? this.sculpt(likeness, !!covered, chrome)
+                : this.parts.get(part);
       if (!mesh) continue;
       let table = this.colors.get(colors);
       if (!table) this.colors.set(colors, (table = colorsOf(colors)));
@@ -636,7 +680,19 @@ export class Studio {
         : 0;
       gl.uniform4f(
         this.where("uFit"),
-        device ? 5 : hardware ? 4 : armor ? 3 : likeness || chrome ? (head ? 2 : 1) : 0,
+        tailor
+          ? 6
+          : device
+            ? 5
+            : hardware
+              ? 4
+              : armor
+                ? 3
+                : likeness || chrome || print
+                  ? head
+                    ? 2
+                    : 1
+                  : 0,
         fit,
         armor
           ? armor.body
@@ -676,6 +732,17 @@ export class Studio {
         chrome?.chemskin ? 1 : 0,
         chrome?.tattoo ? 1 : 0,
       );
+      if (print && !sitter.falls) {
+        if (!this.atlas && print.tile >= 0) this.atlas = printAtlas(gl);
+        gl.uniform4f(
+          this.where("uCutting"),
+          print.tile,
+          CUTS[print.layer],
+          print.woman ? 1 : 0,
+          print.armored ? 1 : 0,
+        );
+        gl.uniform3fv(this.where("uDye"), print.dye);
+      } else gl.uniform4f(this.where("uCutting"), -1, 0, 0, 0);
       gl.uniform1i(this.where("uPlated"), PLATED.has(part) ? 1 : 0);
       gl.uniform3fv(this.where("uColor"), table);
       gl.bindVertexArray(mesh.vao);

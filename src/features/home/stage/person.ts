@@ -286,7 +286,7 @@ export class Person {
     const { body, head } = figureOf(look, null);
     const layers = clothing(look, body, head);
     await this.studio.load(layers.map((p) => p.part));
-    if (request !== this.fitting) return;
+    if (request !== this.fitting) return false;
     const pose = look.style
       ? bearing(look.style.role, look.kit, look.style.wardrobe.attitude, injury, hurt)
       : null;
@@ -294,7 +294,7 @@ export class Person {
     if (clothesOnly && this.body) {
       this.body.bearing = pose;
       this.parts = layers;
-      return;
+      return true;
     }
     const was = this.body;
     const next = new Body(
@@ -314,6 +314,7 @@ export class Person {
     this.body = next;
     this.parts = layers;
     if (this.busy) this.stop();
+    return true;
   }
   get at(): Spot {
     return this.busy && this.busy.phase !== "walk"

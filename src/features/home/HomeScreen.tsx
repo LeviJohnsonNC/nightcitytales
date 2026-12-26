@@ -19,8 +19,8 @@ import {
 import { CHARACTERS, type CharacterId } from "@/engine/skirmish";
 import { keep, remembered } from "@/features/skirmish/SkirmishFight";
 import { CAST, faceOf } from "@/features/skirmish/skirmishCast";
-import { KitButton } from "../likeness/KitButton";
 import { AppearanceButton } from "../likeness/AppearanceButton";
+import { MirrorButton } from "../likeness/MirrorButton";
 import { homeLooks } from "../likeness/style";
 import { reviewDweller, reviewWardrobe } from "../likeness/examples";
 import { playerAppearance } from "../play/people/appearance";
@@ -181,7 +181,13 @@ export function HomeScreen() {
               }}
             />
           )}
-          {model && <KitButton name={model.name} look={model.appearance} />}
+          {model && (
+            <MirrorButton
+              stage={stage}
+              name={model.name}
+              resident={{ ...model.outfits, injury: model.injury }}
+            />
+          )}
           <Who
             onChoose={() => setModel(undefined)}
             stage={stage}

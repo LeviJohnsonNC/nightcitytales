@@ -271,6 +271,8 @@ const FIGHTING = {
   shell: {
     both: { top: "coverall", sleeve: "long", legs: "slim", extras: ["gloves", "glowsoles"] },
   },
+  // Player coat. All visible implants come from the live kit.
+  duster: { both: { top: "coat", sleeve: "long", legs: "cargo" } },
   moto: {
     both: { top: "jacket", sleeve: "long", legs: "cargo", extras: ["collar", "piping", "gloves"] },
   },

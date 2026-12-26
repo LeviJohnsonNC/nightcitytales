@@ -1,6 +1,12 @@
 import { it, expect, describe } from "vitest";
 import { AS_WORN, readWardrobe, readHome, moveIn, rehouse, readKept } from "@/engine/homeRoom";
-import { combatStyle, inMirror } from "../style";
+import { combatStyle, inMirror, SIGNATURE } from "../style";
+import { WARDROBE } from "@/engine/homeRoom/wardrobe";
+import { BONES } from "../../play/people/bones";
+import { figureOf } from "../../skirmish/skirmishCast";
+import { tailoringMesh } from "../tailoring";
+import { clothing } from "../dress";
+import { printPlate } from "../prints";
 import { reviewDweller } from "../examples";
 import { sculptHead } from "../head";
 const room = moveIn();
@@ -43,6 +49,43 @@ describe("the apartment mirror", () => {
     expect(combat.style?.wardrobe.wear).toBe("equipped");
     expect(combat.style?.wardrobe.attitude).toBe("steady");
     expect(JSON.stringify(who)).toBe(before);
+  });
+  it("fits every cut to both rigs and gives each boot and heel the correct joint", () => {
+    for (const model of ["rook", "echo"]) {
+      const who = reviewDweller(new URLSearchParams({ model }))!.outfits;
+      const cuts = new Set<string>();
+      for (const cut of WARDROBE.cut) {
+        const look = inMirror(who, { ...AS_WORN, wear: "street", cut });
+        const { body, head } = figureOf(look, null);
+        if (cut === "duster")
+          expect(body).toBe(model === "rook" ? "body-duster-m" : "body-duster-w");
+        if (cut !== "own") cuts.add(body);
+        const layers = clothing(look, body, head);
+        const mesh = tailoringMesh(layers.find((p) => p.tailor)!.tailor!);
+        expect(mesh.corners).toBeLessThan(6000);
+        expect(mesh.tris.every((i) => i < mesh.corners)).toBe(true);
+        expect(mesh.bones.every((i) => i < BONES.length)).toBe(true);
+        for (const bone of ["chest", "shinL", "shinR", "footL", "footR"] as const)
+          expect(mesh.bones).toContain(BONES.indexOf(bone));
+      }
+      expect(cuts.size).toBe(WARDROBE.cut.length - 1);
+    }
+  });
+  it("uses one plate for the cloth and protective shell without printing on hands, face, weapons or implants", () => {
+    const who = source();
+    for (const print of WARDROBE.print) {
+      const look = combatStyle(who.look, "solo", { ...AS_WORN, print, color: "venom" });
+      const { body, head } = figureOf(look, null);
+      const layers = clothing(look, body, head);
+      const plate = print === "signature" ? SIGNATURE.solo : print;
+      const printed = layers.filter((p) => p.print);
+      expect(printed.map((p) => p.print!.tile)).toEqual([printPlate(plate), printPlate(plate)]);
+      expect(printed[1]!.armor).toBe(look.kit);
+      expect(printed.every((p) => p.part === body && !p.hardware && !p.device && !p.mount)).toBe(
+        true,
+      );
+    }
+    expect(printPlate("none")).toBe(-1);
   });
   it("marks only articulated details and keeps lids, lashes and eyes independently controllable", () => {
     const { look } = source();

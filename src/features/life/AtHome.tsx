@@ -3,7 +3,7 @@
  * What is done to it is saved as it is done (`homeKeeper.ts`). The night is a real one, the
  * light outside is the clock's, and the story's text box is still there: a room is somewhere to
  * be, not a pause in the game. */
-import { KitButton } from "../likeness/KitButton";
+import { MirrorButton } from "../likeness/MirrorButton";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { House } from "lucide-react";
@@ -178,9 +178,9 @@ export function AtHome({
           {safe ? formatLifeClock(clock) : <span role="status">Saving…</span>}
         </p>
       )}
-      tools={() => (
+      tools={(stage) => (
         <>
-          <KitButton name={bundle.character.character.name} look={dweller.look} />
+          <MirrorButton stage={stage} name={bundle.character.character.name} resident={dweller} />
           <HomeSheet
             life={life}
             trigger={

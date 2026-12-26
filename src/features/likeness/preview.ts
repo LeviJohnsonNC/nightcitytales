@@ -67,9 +67,8 @@ export class Preview {
   private pose: Pose = "still";
   private elapsed = 0;
   private previous = 0;
-  private paused = false;
+  private paused = matchMedia("(prefers-reduced-motion: reduce)").matches;
   private deployed: Device | undefined;
-  private quiet = matchMedia("(prefers-reduced-motion: reduce)");
 
   constructor(canvas: HTMLCanvasElement) {
     const gl = canvas.getContext("webgl2", {
@@ -82,7 +81,6 @@ export class Preview {
     this.gl = gl;
     this.studio = new Studio(0, 0, gl);
     gl.enable(gl.DEPTH_TEST);
-    this.quiet.addEventListener("change", this.draw);
   }
   async dress(look: Appearance, pose: Pose = "still", injury: Injury | null = null, hurt = 0) {
     const request = ++this.wanted;
@@ -104,7 +102,7 @@ export class Preview {
     this.pose = pose;
     rig.bearing = bearing(role, look.kit, look.style?.wardrobe.attitude, injury, hurt);
     rig.strolls = pose !== "ready";
-    rig.quiet = this.quiet.matches;
+    rig.quiet = this.paused;
     if (pose === "walk") {
       rig.pace = 1.44;
     } else if (pose !== "ready") {
@@ -144,8 +142,8 @@ export class Preview {
     const now = performance.now();
     const ms = Math.min(90, Math.max(0, now - this.previous));
     this.previous = now;
-    body.quiet = this.quiet.matches;
-    const animate = !this.paused && !body.quiet;
+    body.quiet = this.paused;
+    const animate = !this.paused;
     if (animate) {
       this.elapsed += ms * 0.001;
       if (this.pose === "idle") body.idleAt = this.elapsed;
@@ -193,7 +191,7 @@ export class Preview {
   dispose() {
     this.wanted++;
     cancelAnimationFrame(this.frame);
-    this.quiet.removeEventListener("change", this.draw);
+
     this.studio.dispose();
   }
 }

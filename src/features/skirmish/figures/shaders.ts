@@ -1,5 +1,6 @@
 import { MADE } from "@/features/play/people/peopleSheet";
 import { BONES } from "@/features/play/people/bones";
+import { FABRIC } from "./fabric";
 import { MATERIALS } from "./look";
 
 /** Lines a person throws shade on themselves with: limbs and trunk, as from, to and thick. */
@@ -30,6 +31,7 @@ uniform vec4 uShade[${SHADES * 2}];
 out vec3 vNormal;
 out vec3 vPlace;
 out vec3 vCut;
+out vec3 vPattern;
 out float vOpen;
 out float vShadow;
 /** Which of their bones are not there, and how much of this belongs to one of those. */
@@ -39,6 +41,7 @@ flat out int vMade;
 void main() {
   vec4 p = vec4(aPlace * uPlace, 1.0);
   vReach=1.0;
+  vPattern=p.xyz;
   // Stop the original sleeve inside the elbow collar. Hands are replaced
   // along the same plane in the rest pose, so the seam moves with the arm.
   float cuff=p.x<0.0?uCuff.x:uCuff.y;
@@ -49,7 +52,7 @@ void main() {
     p.xyz+=uSlide;
     vReach=dot(p.xyz,uAxis.xyz)-uAxis.w;
   }
-  if(uFit.x==1.0 || uFit.x==3.0 || uFit.x==4.0){
+  if(uFit.x==1.0 || uFit.x==3.0 || uFit.x==4.0 || uFit.x==6.0){
     // Sculpt the body and its wardrobe together in bind space. Taper to
     // zero at the neck, wrists and boots so held objects still register.
     float torso=smoothstep(0.14,0.65,p.z)*(1.0-smoothstep(1.44,1.56,p.z));
@@ -155,6 +158,7 @@ out vec4 color;
 float grain(vec3 p) {
   return sin(p.x * 61.0 + sin(p.y * 47.0) * 1.7) * sin(p.y * 53.0 + p.z * 23.0) * sin(p.z * 71.0 - p.x * 31.0);
 }
+${FABRIC}
 void main() {
   // Torn, not sawn.
   if(vReach<0.0)discard;
@@ -170,7 +174,9 @@ void main() {
   bool ceramic = uPlated && vMade == ${MADE.top};
   if (ceramic) shine.xy = vec2(0.84, 9.0);
   if(uFit.x>0.0){
-    if(uFit.x>=4.0){
+    if(uFit.x==6.0){
+      if(vMade==7||vMade==6)shine.xy=vec2(0.52,27.0);
+    }else if(uFit.x>=4.0){
       if(vMade==3||vMade==13){
         shine.xy=vMade==13?vec2(0.46,46.0):vec2(0.82,19.0);
         own*=0.94+0.09*grain(vCut*5.0);
@@ -199,7 +205,7 @@ void main() {
       float silk=sin(vCut.x*594.0+sin(vCut.z*35.0)*2.4+vCut.y*158.0);
       own*=1.0+0.07*silk;
       shine.xy=vec2(0.34+silk*0.08,36.0);
-    }else if(uFit.x==1.0 && (vMade==3||vMade==4||vMade==5) && !ceramic){
+    }else if(uCutting.y==0.0 && uFit.x==1.0 && (vMade==3||vMade==4||vMade==5) && !ceramic){
       float fold=grain(vCut*1.5);
       float thread=sin(vCut.x*540.0)*sin(vCut.z*650.0);
       own*=1.0+fold*0.12+thread*0.065;
@@ -207,6 +213,8 @@ void main() {
       if(vCut.z>1.0&&vCut.z<1.43&&vCut.y>0.02&&seam<0.002)own*=1.0+0.29*step(0.0,sin(vCut.z*470.0));
     }
   }
+  vec3 glow=vec3(0.0);
+  if(uCutting.y>0.0)fabric(own,shine,glow);
   float wet = uCut * smoothstep(0.004, 0.2, torn);
   // What is inside them, where it can be seen into.
   bool raw = uCut > 0.5 && !gl_FrontFacing;
@@ -276,6 +284,7 @@ void main() {
   }
   if(uChrome.x>0.5 && uFit.x==2.0 && vMade==8)
     shade+=own*(0.45+0.34*sin(60.0*vCut.z+26.0*vCut.x));
+  if(!raw)shade+=glow*(1.0-wet);
   shade = mix(shade, uFlat.rgb, uFlat.a);
   float a = uFade;
   color = vec4(min(shade, vec3(1.0)) * a, a);

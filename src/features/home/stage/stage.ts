@@ -582,6 +582,8 @@ export class HomeStage {
     if (on !== this.seen.before) this.set({ before: on });
   }
   mirror: (() => void) | null = null;
+  // The same player in the mirror is already using a second WebGL canvas.
+  inMirror = false;
   private dressed(): Dweller {
     return { ...this.who, look: inMirror(this.who, this.home.wardrobe ?? AS_WORN) };
   }
@@ -590,7 +592,7 @@ export class HomeStage {
     if (this.closed || this.seen.locked) return false;
     const withStyle = (home: HomeRoom) => ({ ...home, wardrobe });
     const next = { ...this.who, look: inMirror(this.who, wardrobe) };
-    await this.person?.become(next, this.person.at, true);
+    if (!this.person || !(await this.person.become(next, this.person.at, true))) return false;
     if (this.closed) return false;
     if (this.seen.locked) {
       await this.be(this.who, true);
@@ -1211,6 +1213,7 @@ export class HomeStage {
     // A frame can be stamped from before the room was ready, and time never runs backwards here.
     const ms = Math.max(0, Math.min(80, now - this.last));
     this.last = now;
+    if (this.inMirror) return;
     const dt = ms / 1000;
     if (this.spin) {
       this.spin.t = Math.min(1, this.spin.t + dt / 0.42);
