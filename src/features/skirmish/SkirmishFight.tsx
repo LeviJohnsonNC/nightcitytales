@@ -125,8 +125,7 @@ export function SkirmishFight({
     const bar = hud.current;
     if (!bar) return;
     const measure = () => {
-      director.camera.margin.bottom = bar.offsetHeight + 12;
-      if (!director.busy) director.rest(0);
+      director.hudHeight(bar.offsetHeight + 12);
     };
     const watch = new ResizeObserver(measure);
     watch.observe(bar);

@@ -149,7 +149,7 @@ export class Troupe {
   }
   private async open(state: Skirmish) {
     this.closed = false;
-    const studio = new Studio();
+    const studio = new Studio(512, 256);
     try {
       await studio.load(wardrobeOf(state, this.cast));
     } catch (error) {
@@ -545,7 +545,13 @@ export class Troupe {
   /** Draw everybody, and say where each of them is. */
   picture(
     now: number,
-    camera: { zoom: number; seen: number; perMetre: number; inside: (p: Point) => boolean },
+    camera: {
+      zoom: number;
+      seen: number;
+      lean: boolean;
+      perMetre: number;
+      inside: (p: Point) => boolean;
+    },
     ratio: number,
     effects: Effects | null,
   ): { people: Record<string, StagePerson>; sheet: HTMLCanvasElement | null; metre: number } {
@@ -599,19 +605,22 @@ export class Troupe {
       const only =
         body instanceof Flying ? body.visor(!!this.told().fighters[actor.id]?.turned) : undefined;
       const lost = body.gone.size ? body.gone : undefined;
-      sitters.push({
-        id: `${actor.id} shade`,
-        parts,
-        bones: body.bones,
-        rest: body.rest,
-        heading: body.heading,
-        size: body.size,
-        room,
-        only,
-        gone: lost,
-        fine: 0.34,
-        ...dark,
-      });
+      // The board supplies a contact shadow if we omit this second mesh.
+      // Keep the cast silhouette under machines, particularly in flight.
+      if (!camera.lean || actor.thing)
+        sitters.push({
+          id: `${actor.id} shade`,
+          parts,
+          bones: body.bones,
+          rest: body.rest,
+          heading: body.heading,
+          size: body.size,
+          room,
+          only,
+          gone: lost,
+          fine: 0.34,
+          ...dark,
+        });
       const off = body instanceof Flying && !actor.down ? 0.7 : 1;
       shades.set(actor.id, (0.34 + (cast?.alpha ?? 0.1) * 0.8) * off);
       sitters.push({

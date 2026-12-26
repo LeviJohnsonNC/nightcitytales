@@ -16,6 +16,8 @@ the old board. `/test-fight` is still there: three places, no account, nothing s
 
 See [Physical combat](physical-combat.md) for recoil, cover impacts, sprint trails and the injured stride.
 [Combat gear](combat-gear.md) shows the new figures from both sides and how to replay the changes.
+[Reading a fight](cinematic-combat.md) covers the threat markers, phone framing and
+a repeatable check of the time from firing to choosing the next action.
 
 ## How it plays
 

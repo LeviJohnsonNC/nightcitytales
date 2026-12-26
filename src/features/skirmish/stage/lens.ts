@@ -15,6 +15,7 @@ uniform float uAspect;
 /** How far it is smeared, how far apart the colors are, how dark the corners, how cold. */
 uniform vec4 uSmear;
 uniform vec4 uWash;
+uniform float uSamples;
 uniform vec4 uWaveA;
 uniform vec4 uWaveB;
 varying vec2 outTexCoord;
@@ -42,7 +43,8 @@ void main() {
   // row of copies.
   float start = fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(0.0671, 0.00584))));
   for (int i = 0; i < 8; i++) {
-    float t = (float(i) + start) / 8.0;
+    if (float(i) >= uSamples) break;
+    float t = (float(i) + start) / uSamples;
     // Red comes in nearest the middle and blue furthest out.
     vec3 w = max(vec3(0.02), 1.0 - abs(vec3(t) - vec3(0.2, 0.5, 0.8)) * 3.0);
     vec3 seen = boundedSampler(uMainSampler, uv + push + along * (t - 0.5)).rgb;
@@ -104,7 +106,7 @@ export class Lens {
     this.middle = { x: within(at.x / size.width), y: within(1 - at.y / size.height) };
   }
   private uniforms: { name: string; value: number | number[] }[] = [];
-  step(ms: number, size: { width: number; height: number }, scale: number) {
+  step(ms: number, size: { width: number; height: number }, scale: number, lean = false) {
     for (const key of Object.keys(this.now) as (keyof Glass)[])
       this.now[key] += (this.want[key] - this.now[key]) * (1 - Math.exp(-ms / 130));
     this.wash[3] *= Math.exp(-ms / 170);
@@ -118,6 +120,7 @@ export class Lens {
     if (!busy) return;
     const { smear, split, dark, cold } = this.now;
     this.uniforms = [
+      { name: "uSamples", value: lean ? 3 : 8 },
       { name: "uMiddle", value: [this.middle.x, this.middle.y] },
       { name: "uAspect", value: size.width / size.height },
       { name: "uSmear", value: [smear, split, dark, cold] },

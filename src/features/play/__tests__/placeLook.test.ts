@@ -25,7 +25,7 @@ import { fittedGlows, indoorGlows, isFitted } from "../courtyard/indoorPropArt";
 import { CASTER_HEIGHT } from "../courtyard/lampShadow";
 import { nightclubLights } from "../courtyard/nightclubFinish";
 import { madeUpLook } from "../courtyard/madeUpLook";
-import { nightFor } from "../courtyard/nightLighting";
+import { lightAmount, nightFor } from "../courtyard/nightLighting";
 import { officeLights } from "../courtyard/officeFinish";
 import { thingLights } from "../courtyard/outdoorLight";
 import { givesLight } from "../courtyard/outdoorPropArt";
@@ -44,14 +44,15 @@ import {
   PLACE_LOOKS,
   PLACE_LOOKS_ARE_HOUSE_RULE,
   SIGNATURES,
+  usesRoomFinish,
   TABLE_FINISHES,
   WALL_DECOR,
   WALL_FINISHES,
   type FloorPart,
 } from "../courtyard/placeLook";
-import { floorFor } from "../courtyard/roomFloors";
+import { floorFor, floorGrain } from "../courtyard/roomFloors";
 import { roomTones } from "../courtyard/roomFurniture";
-import { LAMP_HEIGHT, paintRoomLamp } from "../courtyard/roomLamps";
+import { LAMP_HEIGHT, paintRoomLamp, reflectedLamp } from "../courtyard/roomLamps";
 import { BEAR_ART, signaturesFor } from "../courtyard/roomSignatures";
 import { decorAt, paintRoomWallLight, paintRoomWallPiece } from "../courtyard/roomWalls";
 import type { MaterialSet } from "../courtyard/surfaceMaterials";
@@ -323,7 +324,13 @@ describe("a look changes how a room is painted and nothing about the room", () =
           paintRoomLamp(ctx, project, pixelsPerMetre, light, look, glow);
       for (const z of arena.environment!.zones) floorFor(look, z);
       thingLights(arena);
-      signaturesFor(arena, look, project, pixelsPerMetre);
+      signaturesFor(
+        arena,
+        look,
+        project,
+        pixelsPerMetre,
+        usesRoomFinish(look) ? { gallery: {} as HTMLImageElement } : {},
+      );
       interiorThresholds(arena);
       expect(JSON.stringify(arena), key).toBe(before);
     }
@@ -441,7 +448,73 @@ describe("what is left when a thing is shot to pieces", () => {
   });
 });
 
-describe("the two places finished in full", () => {
+describe("finishes across the city", () => {
+  const gallery = { naturalWidth: 640, naturalHeight: 405 } as HTMLImageElement;
+
+  it("mounts each picture on a continuous wall and confines its spill to the room below", () => {
+    for (const [key, look] of LOOKS) {
+      if (!usesRoomFinish(look)) continue;
+      const arena = arenaOf(key);
+      const env = arena.environment!;
+      expect(
+        env.zones.some((z) => floorGrain(floorFor(look, z).finish)),
+        key,
+      ).toBe(true);
+      const { project, pixelsPerMetre } = battlefieldProjection(
+        arena.extent.width,
+        arena.extent.height,
+      );
+      const all = signaturesFor(arena, look, project, pixelsPerMetre, { gallery });
+      const picture = all.find((s) => s.id === "room-gallery")!;
+      expect(picture, key).toBeDefined();
+      expect(picture.owners).toEqual([]);
+      expect(all.slice(1).map((s) => s.id)).toEqual(
+        signaturesFor(arena, look, project, pixelsPerMetre).map((s) => s.id),
+      );
+
+      const r = picture.rect;
+      const west = r.height > r.width;
+      const walls = env.structures.filter((s) => s.style === "interior-wall").map((s) => s.rect);
+      // Walk the entire sill, including joins between wall pieces. No doorway may be bridged.
+      const backed = (t: number) =>
+        walls.some((w) =>
+          west
+            ? Math.abs(w.x + w.width - r.x) < 0.1 && w.y <= t && t <= w.y + w.height
+            : Math.abs(w.y - (r.y + r.height)) < 0.1 && w.x <= t && t <= w.x + w.width,
+        );
+      const start = west ? r.y : r.x;
+      const length = west ? r.height : r.width;
+      for (let t = start; t < start + length; t += 0.1)
+        if (!backed(t)) throw new Error(key + " has no wall at " + t);
+
+      expect(picture.spill?.length, key).toBeGreaterThan(0);
+      for (const light of picture.spill!) {
+        expect(
+          env.zones.some((z) => z.rect === light.bounds && z.kind !== "doorway"),
+          key,
+        ).toBe(true);
+        expect(lightAmount(light, light.centre)).toBeGreaterThan(0);
+        expect(lightAmount(light, { ...light.centre, x: light.bounds!.x - 0.01 })).toBe(0);
+      }
+      const { ctx, calls } = recorder();
+      for (const pass of ["albedo", "light", "glow"] as const) picture.paint(ctx, pass);
+      expect(
+        calls.filter(([name, image]) => name === "drawImage" && image === gallery),
+      ).toHaveLength(2);
+    }
+  });
+
+  it("changes reflections at the threshold while keeping the fixture", () => {
+    const bar = { id: "bar", kind: "service" } as const;
+    const lounge = { id: "seating", kind: "seating" } as const;
+    expect(reflectedLamp(PLACE_LOOKS["g6"]!, bar)).toEqual({ finish: "glass", diffuser: "ring" });
+    expect(reflectedLamp(PLACE_LOOKS["g6"]!, lounge)).toEqual({});
+    expect(reflectedLamp(PLACE_LOOKS["h7"]!, bar)).toEqual({ finish: "timber" });
+    expect(reflectedLamp(PLACE_LOOKS["v7"]!, bar)).toEqual({ finish: "resin", diffuser: "caged" });
+  });
+});
+
+describe("bar decorations", () => {
   const signatures = (key: string) => {
     const arena = arenaOf(key);
     const { project, pixelsPerMetre } = battlefieldProjection(
@@ -451,7 +524,7 @@ describe("the two places finished in full", () => {
     return { arena, all: signaturesFor(arena, PLACE_LOOKS[key], project, pixelsPerMetre) };
   };
 
-  it("are Air and Bear's, and nowhere else has a signature yet", () => {
+  it("belong to Air and Bear's", () => {
     expect(LOOKS.filter(([, l]) => l.signature).map(([key]) => key)).toEqual(["g2", "g3"]);
     for (const [key] of LOOKS)
       expect(signatures(key).all.length > 0, key).toBe(key === "g2" || key === "g3");

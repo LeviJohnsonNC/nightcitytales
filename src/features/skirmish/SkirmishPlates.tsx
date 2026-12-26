@@ -1,4 +1,5 @@
 /** What floats over people's heads: how they are, and what they are about to do. */
+import { meleeRisk } from "./stage/planning";
 import { dockLock } from "./dockWeather";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import {
@@ -79,6 +80,9 @@ export function Plates({ game }: { game: Controller }) {
   const lock = dockLock(told);
   const plates = useRef(new Map<string, HTMLElement>());
   useLayoutEffect(() => {
+    // Reserve room for the longer melee warning without a layout read
+    // on each frame. Other health bars are about sixty pixels across.
+    const blades = new Set(look?.plans.filter(meleeRisk).map((p) => p.id));
     const place = () => {
       const anchors = [];
       for (const [id, node] of plates.current) {
@@ -90,17 +94,18 @@ export function Plates({ game }: { game: Controller }) {
         if (told.fighters[id]?.role !== "turret")
           over.y -= Math.max(0, 50 - 2.08 * director.camera.seen);
         if (told.fighters[id]?.role === "drone") over.y -= told.fighters[id]?.turned ? 24 : 6;
-        const p = id === "you" ? over : director.camera.inside(over, 44);
+        const half = blades.has(id) ? 48 : 31;
+        const p = id === "you" ? over : director.camera.inside(over, Math.max(44, half + 6));
         const away = Math.hypot(p.x - over.x, p.y - over.y) > 30;
-        anchors.push({ p, away, node });
+        anchors.push({ p, half, away, node, dx: over.x - p.x, dy: over.y - p.y });
       }
       // Give the fighters in view first choice. An edge marker must clear
       // both their plate and the figure underneath it on a narrow screen.
       anchors.sort((a, b) => Number(a.away) - Number(b.away));
       const put: typeof anchors = [];
       for (const anchor of anchors) {
-        const { p, away, node } = anchor;
-        const near = put.filter(({ p: q }) => Math.abs(q.x - p.x) < 62);
+        const { p, away, node, dx, dy } = anchor;
+        const near = put.filter(({ p: q, half }) => Math.abs(q.x - p.x) < half + anchor.half);
         if (away && near.length) {
           const { top, bottom } = director.camera.margin;
           const low = top + 26,
@@ -127,14 +132,24 @@ export function Plates({ game }: { game: Controller }) {
           }
         }
         put.push(anchor);
+        const x = Math.round(p.x),
+          y = Math.round(p.y);
+        const transform = `translate(${x}px, ${y}px)`;
+        if (node.style.transform !== transform) {
+          node.style.setProperty("--plate-x", x + "px");
+          node.style.transform = transform;
+        }
         node.toggleAttribute("data-away", away);
-        node.style.setProperty("--plate-x", Math.round(p.x) + "px");
-        node.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px)`;
+        if (away) {
+          const direction =
+            Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? "left" : "right") : dy < 0 ? "up" : "down";
+          if (node.dataset["edge"] !== direction) node.dataset["edge"] = direction;
+        } else if (node.dataset["edge"]) delete node.dataset["edge"];
       }
     };
     place();
     return director.onFrame(place);
-  }, [director, told, lock]);
+  }, [director, told, lock, look?.plans]);
   const hold = (id: string) => (node: HTMLElement | null) => {
     if (node) plates.current.set(id, node);
     else plates.current.delete(id);
@@ -203,6 +218,7 @@ export function Plates({ game }: { game: Controller }) {
               <span
                 className="sk-intent"
                 data-open={open || undefined}
+                data-melee={meleeRisk(plan) || undefined}
                 data-off={
                   plan.kind === "reel" ||
                   plan.kind === "flee" ||
@@ -214,6 +230,7 @@ export function Plates({ game }: { game: Controller }) {
                 data-worst={["snipe", "wreck", "topple"].includes(plan.kind) || undefined}
               >
                 <Icon aria-hidden />
+                {meleeRisk(plan) && <b>Melee</b>}
                 {plan.odds
                   ? `${plan.odds.tenths * 10}%`
                   : at.person === id || SAID.has(plan.kind)

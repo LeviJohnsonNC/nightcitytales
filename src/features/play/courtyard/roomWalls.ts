@@ -824,21 +824,37 @@ export function paintRoomWallPiece(
 ) {
   const { poly, line } = painter(ctx, project);
   const { faces, top } = wallFaces(s, project, ppm);
+  const finish = look.walls.finish;
+  const grain = ["timber", "logs", "shoji"].includes(finish)
+    ? "ash"
+    : finish === "stone"
+      ? "veined"
+      : ["block", "brick", "concrete", "plaster"].includes(finish)
+        ? "aggregate"
+        : undefined;
+  const key = grain && materials?.[grain] ? grain : null;
   for (const face of faces) {
     const color = shade(look.walls.color, face.tone);
     const [a, b, , d] = face.quad as [Point, Point, Point, Point];
     if (
       !fillMaterial(ctx, materials, face.quad, {
-        key: ["concrete", "stone", "block"].includes(look.walls.finish)
-          ? "facade-concrete"
-          : "painted-render",
+        key:
+          key ??
+          (["concrete", "stone", "block"].includes(look.walls.finish)
+            ? "facade-concrete"
+            : "painted-render"),
         basis: {
-          origin: a,
+          origin: key
+            ? {
+                x: a.x - ((b.x - a.x) * face.start) / face.length,
+                y: a.y - ((b.y - a.y) * face.start) / face.length,
+              }
+            : a,
           u: { x: (b.x - a.x) / face.length, y: (b.y - a.y) / face.length },
           v: { x: (d.x - a.x) / face.height, y: (d.y - a.y) / face.height },
         },
         target: color,
-        strength: 0.45,
+        strength: key ? 0.66 : 0.45,
       })
     )
       poly([...face.quad], color);

@@ -38,9 +38,14 @@ The first [combat art pass](docs/totentanz.md) tested well. [Continental Brands]
 followed with the Magpie takeover. At [Heywood Docks](docs/heywood.md), Vesper's laser catches
 the rain and Ox's barrel steams between bursts. The Docks and
 [physical combat](docs/physical-combat.md) tested well. [Combat gear](docs/combat-gear.md)
-adds layered plates, the runner's jacket, Magpie's swiveling visor and Ox's braced burst.
-Next check how fast a new player can pick out the threats, and measure frame rate and time
-back to control on desktop and a phone.
+tested well too. [Cinematic readability and performance](docs/cinematic-combat.md)
+gives incoming melee attacks their own warning, fits the shot around the controls and
+reduces rendering work on slower frames. The software renderer has a repeatable timing
+check. [Citywide combat art](docs/city-combat.md) extends the materials, lighting and
+venue artwork to 155 more interiors. Next play the same fight at Air, Woodchipper’s
+Garage and The Paper Lantern. Check that the player and threats read quickly on each
+floor. The first-time opening test and timing on an accelerated desktop and a
+physical phone are still open.
 
 Wanted after the first cut: typed ideas the fight reacts to.
 

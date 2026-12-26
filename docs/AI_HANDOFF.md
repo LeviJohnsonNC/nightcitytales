@@ -1,3 +1,12 @@
+# Citywide combat surfaces · 26 December 2026 02:29 UTC
+
+- LeviJohnsonNC/nightcitytales · codex/city-combat-light from main cd8ea0f1. [#568](https://github.com/LeviJohnsonNC/nightcitytales/pull/568) merged, all checks green including Garage and 7,695 tests.
+- Improve many existing combat locations. Preserve the maps, rules, bespoke rooms and original lighting controls. Bosses and crew remain on hold.
+- [PR #569](https://github.com/LeviJohnsonNC/nightcitytales/pull/569) merged in 39a34838. d39a90f8 added src/features/play/courtyard surfaces, public/images/combat/places/grain.webp and the missing /test-fight venue key in src/features/dev/sceneReviewModel.ts. [Guide](city-combat.md) covers 155 interiors.
+- d39a90f8 passed 7,701 tests, typecheck, build and lint (16 existing warnings). Chromium compared 16 rooms and checked five desktop and two narrow fight openings, fallback, lighting and broken bars.
+- [PR #570](https://github.com/LeviJohnsonNC/nightcitytales/pull/570) adds docs only, including phone views from 9beb19a1. Check runs, then play Air, the Garage and The Paper Lantern. Hosted campaigns, [first-time readability and hardware timing](cinematic-combat.md) unverified. Local scene-review music 404.
+- Resume with “Read docs/AI_HANDOFF.md and docs/city-combat.md. Continue the citywide combat art review.”
+
 # Furniture shops · 26 December 2026
 
 - claude/quirky-thompson-6irlym from main c4c3c93. #564 merged; the owner said "You can start part 3 now".
@@ -8,16 +17,6 @@
 - Open: six keeper portraits (prompts in [art-style](art-style.md)); initials until then.
 - Next: the owner plays it. Then part 4: trophies, Role things and a gun locker, when they say so.
 - Fresh prompt: "Read docs/AI_HANDOFF.md and docs/home.md. Fix what the owner found, or build part 4."
-
-# Combat gear · 26 December 2026 01:07 UTC
-
-- LeviJohnsonNC/nightcitytales · codex/combat-gear from main 4bfc6e6d · [PR #566](https://github.com/LeviJohnsonNC/nightcitytales/pull/566) open.
-- Pushed 3d896b3c in src/features/skirmish, tools/art/people and public/images/people/figures. [Gear and replay guide](combat-gear.md).
-- 3d896b3c passed 7,579 tests, typecheck, build and lint (16 warnings). New main ff24ee9f only formats docs/physical-combat.md.
-- Chromium checked club seed 5 at desktop and phone widths, Magpie seed 12 through expiry and Docks seed 3 through round four.
-- Local reel only. Music 404 locally. Hosted play, first-time threat recognition and physical phone performance remain unverified.
-- Next play with the sound off, then check threat readability and device timing. [Physical combat](physical-combat.md) merged in #565 and tested well.
-- Resume with “Read docs/AI_HANDOFF.md and docs/combat-gear.md. Review PR #566 against my playtest notes.”
 
 # Every home, moving and first homes · 26 December 2026
 

@@ -10,6 +10,7 @@ import {
 } from "@/engine";
 import {
   aboutToGo,
+  dangerAt,
   behindShield,
   behindThem,
   bite,
@@ -519,6 +520,9 @@ export function lookAt(state: Skirmish, at: Pointing, gear: Gear | null = null):
           }
         : null,
       plans: next,
+      powered: (state.arena.environment?.props ?? []).flatMap((p) =>
+        p.art === "server" && dangerAt(state, p.coverId)?.kind === "sparks" ? [p.coverId] : [],
+      ),
       line: seen
         ? { ...sightLine(ground, you.tile, seen.tile), clear: over?.odds?.shield === "none" }
         : null,

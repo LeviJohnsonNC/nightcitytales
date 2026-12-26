@@ -175,6 +175,11 @@ const DATA = data as unknown as { houseRule: boolean; places: Record<string, Pla
 export const PLACE_LOOKS_ARE_HOUSE_RULE = DATA.houseRule;
 export const PLACE_LOOKS: Readonly<Record<string, PlaceLook>> = DATA.places;
 
+/** The two showcase rooms have their own surfaces, lighting and far walls. */
+export function usesRoomFinish(look: PlaceLook | undefined): look is PlaceLook {
+  return !!look && look !== PLACE_LOOKS["c2"] && look !== PLACE_LOOKS["d4"];
+}
+
 /** Where a saved fight is, as its own origin records it. */
 export function fightPlace(origin: unknown): string | null {
   const key = (origin as { source?: { manifest?: { scene?: { locationKey?: unknown } } } } | null)

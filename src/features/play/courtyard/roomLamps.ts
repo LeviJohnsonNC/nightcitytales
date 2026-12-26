@@ -1,10 +1,33 @@
 /** What the light in a named place comes out of. Every lamp hangs where the room's
  * light already is and is the colour of that light; only its shape is the place's. */
-import type { Arena, Point } from "@/engine";
+import type { Arena, Point, SceneZone } from "@/engine";
 import type { Project } from "./composedPainter";
 import type { IndustrialLight } from "./industrialFinish";
 import { CASTER_HEIGHT } from "./lampShadow";
+import { floorFor } from "./roomFloors";
 import { mix, shade, tones, veil, type PlaceLook } from "./placeLook";
+
+/** The same fixture reads differently across the threshold. Matte floors
+ * keep the pool and its shadows but never take an image of the emitter. */
+export function reflectedLamp(
+  look: PlaceLook,
+  room: Pick<SceneZone, "kind" | "id">,
+): Pick<IndustrialLight, "finish" | "diffuser"> {
+  const { finish } = floorFor(look, room);
+  switch (finish) {
+    case "carpet":
+    case "flags":
+    case "tatami":
+      return {};
+    case "boards":
+      return { finish: "timber" };
+    case "plate":
+    case "concrete":
+      return { finish: "resin", diffuser: look.lamp };
+    default:
+      return { finish: "glass", diffuser: look.lamp };
+  }
+}
 
 type Context = CanvasRenderingContext2D;
 /** The height of what shines, so the wall it lights is lit from the right place. */

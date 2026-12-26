@@ -113,6 +113,8 @@ export interface PoolLight {
   spreadY?: number;
   /** Surface response of an overhead fixture. Diffuse materials omit it. */
   finish?: "resin" | "glass" | "wet" | "timber";
+  /** Shape returned by a polished room floor. */
+  diffuser?: PlaceLook["lamp"];
   /** Interior room clipping, shared by surface light and actor tint. */
   bounds?: Rect;
   /** Open connections on the ground only. The room still bounds the wall wash. */
@@ -421,7 +423,34 @@ function paintHighlights(
     if (wet) ctx.fillRect(side - span / 2, t * length, span, 0.018 + (i % 5) * 0.012);
     else ctx.fillRect(side * 0.95, t * length, 0.014 + (i % 3) * 0.012, span * 0.68);
   }
-  if (glass || finish === "resin") {
+  if (light.diffuser) {
+    // Rings and individual bulbs appear in stone. Rough coatings spread
+    // the light into a broken streak rather than a polished mirror image.
+    const lamp = light.diffuser;
+    const sharp = glass ? 0.83 : 0.42;
+    ctx.rotate(-Math.PI / 4);
+    for (const [w, glow] of [
+      [0.4, 0.23],
+      [0.18, 0.52],
+      [0.068, 0.94],
+    ] as const) {
+      const ink = css(color, strength * sharp * glow);
+      ctx.fillStyle = ctx.strokeStyle = ink;
+      ctx.lineWidth = w;
+      if (lamp === "ring" || lamp === "chandelier") {
+        ctx.beginPath();
+        ctx.arc(0, 0, 0.57, 0.15, Math.PI * 1.94);
+        if (lamp === "chandelier") ctx.setLineDash([0.17, 0.29]);
+        ctx.stroke();
+      } else if (lamp === "strip" || lamp === "tube") {
+        for (const x of [-0.84, 0.04]) ctx.fillRect(x, -w / 2, 0.8, w);
+      } else {
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 0.125 + w * 0.55, 0.125 + w * 0.55, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  } else if (glass || finish === "resin") {
     ctx.rotate(-Math.PI / 4);
     for (const [w, alpha] of [
       [0.35, 0.16],
