@@ -3,6 +3,7 @@
  * two-metre section, in metres, facing the way the section faces. */
 import type { Point } from "@/engine";
 import type { PropCondition, PropKind } from "./propPresentation";
+import { canopy } from "./canopy";
 import { mix, shade, veil } from "./placeLook";
 
 type Context = CanvasRenderingContext2D;
@@ -510,6 +511,10 @@ function paintShelter(kit: OutdoorKit, condition: PropCondition, lit = false) {
       ],
       TARP,
     );
+    ctx.save();
+    ctx.clip();
+    canopy(ctx, at(0.18, 1.72, 0.08), at(1.92, 1.7, 0.12), at(0.08, 0.4, 0.03));
+    ctx.restore();
     poly([at(0.8, 0.35, 0.16), at(1.75, 0.6, 0.05), at(1.0, 1.75, 0.22)], shade(TARP, 0.7));
     line([at(0.8, 0.35, 0.16), at(1.0, 1.75, 0.22)], shade(TARP, 1.5), 2);
     box([0.25, 0.65], [0.15, 0.4], [0, 0.14], "#8b7a5c");
@@ -588,6 +593,7 @@ function paintShelter(kit: OutdoorKit, condition: PropCondition, lit = false) {
   g.addColorStop(0.5, TARP);
   g.addColorStop(1, shade(TARP, 1.05));
   poly(roof, g);
+  canopy(ctx, roof[0]!, roof[1]!, roof[3]!);
   for (const t of [0.24, 0.5, 0.77]) {
     line(
       [at(2 * t, back + 0.08, high + 0.03), at(2 * t + 0.05, front - 0.16, low)],

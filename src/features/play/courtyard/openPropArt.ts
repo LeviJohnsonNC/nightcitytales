@@ -3,7 +3,9 @@
  * Painted like the things in an alley (`outdoorPropArt.ts`): each inside its own saved
  * two-metre section, in metres, facing the way the section faces. What is taller than a
  * section, such as the top of a tree, is its own picture (`openTops.ts`). */
+import { canopy } from "./canopy";
 import { cargoDoors, stencil, waybill } from "./cargoDetails";
+import { panel, vanTrim } from "./streetHardware";
 import { freightFace } from "./freightFace";
 import type { Point } from "@/engine";
 import type { PropCondition, PropKind } from "./propPresentation";
@@ -100,7 +102,7 @@ function holes(kit: OutdoorKit, y: number, list: readonly Span[], r = 3.2) {
 }
 /** What is left lying about where something was. */
 function debris(kit: OutdoorKit, colors: readonly string[], n = 14, size = 0.2) {
-  const { poly, shadow } = pens(kit);
+  const { poly, shadow, line, oval } = pens(kit);
   shadow(1, 1, 0.95, 0.5);
   for (let i = 0; i < n; i++) {
     const [x, y] = [0.15 + spin(i + 3) * 1.6, 1.8 - (i / n) * 1.6];
@@ -108,6 +110,9 @@ function debris(kit: OutdoorKit, colors: readonly string[], n = 14, size = 0.2) 
     const d = Math.min(size * (0.3 + spin(i + 41) * 0.8), 1.96 - y);
     const z = 0.02 + spin(i + 61) * 0.12;
     const c = colors[i % colors.length]!;
+    const from = kit.at(x, y, z);
+    const to = kit.at(x + w, y, z);
+    line([kit.at(x, y), kit.at(x + w, y)], "#0f101998", 5);
     poly([kit.at(x, y), kit.at(x + w, y), kit.at(x + w, y, z), kit.at(x, y, z)], shade(c, 0.6));
     poly(
       [
@@ -118,6 +123,12 @@ function debris(kit: OutdoorKit, colors: readonly string[], n = 14, size = 0.2) 
       ],
       c,
     );
+    line([from, to], shade(c, 1.42), 1.32);
+    if (i % 2) {
+      const mid = kit.at(x + w * 0.64, y + d * 0.5, z + 0.01);
+      line([from, mid, kit.at(x + w * 0.73, y + d, z + 0.02)], "#19162273", 2);
+      oval(mid, 1.7, 1.2, "#cbbd995b");
+    }
   }
 }
 
@@ -485,6 +496,10 @@ const tent: Painter = (kit, condition, lit) => {
       [at(0.1, 0.4, 0.03), at(1.2, 0.2, 0.1), at(1.9, 0.7, 0.03), at(1.6, 1.7, 0.12), at(0.3, 1.6)],
       shade(cloth, 0.7),
     );
+    kit.ctx.save();
+    kit.ctx.clip();
+    canopy(kit.ctx, at(0.22, 1.68, 0.07), at(1.95, 1.7, 0.08), at(0.16, 0.24, 0.03));
+    kit.ctx.restore();
     poly([at(0.4, 0.7, 0.05), at(1.3, 0.6, 0.2), at(1.4, 1.3, 0.1), at(0.6, 1.3)], cloth);
     line([at(0.3, 1.2, 0.06), at(1.5, 0.5, 0.24)], "#a9b0ae", 3);
     debris(kit, ["#4f7a86", "#b9ad92", "#6d5742"], 7, 0.24);
@@ -522,6 +537,7 @@ const tent: Painter = (kit, condition, lit) => {
   );
   oval(at(0.74, 0.5, 0.18), 12, 13, "#5d5a3a");
   poly(near, shade(cloth, 0.82));
+  canopy(kit.ctx, near[3]!, near[2]!, near[0]!);
   for (const t of [0.33, 0.66]) {
     const [a, b, c, d] = near as [Point, Point, Point, Point];
     const mid = (p: Point, q: Point, k: number) => ({
@@ -668,6 +684,7 @@ const camper =
       line([at(1.5, 0.44, z + 0.02), at(1.5, 0.44, z + 0.2)], "#2b2418", 3);
       line([at(1.22, 1.6, z), at(1.22, 1.6, z + 0.9)], "#c4cbc8", 1.8);
     }
+    vanTrim(kit, end, broken);
     if (broken)
       holes(kit, F, [
         [0.5, 0.74],
@@ -763,6 +780,96 @@ const campfire: Painter = (kit, condition, lit) => {
     for (let i = 0; i < 6; i++) oval(at(0.3 + i * 0.25, 0.25, 0.02), 4, 2.4, "#1b1615");
 };
 
+/** Bolted hoops and a sight glass. Wet streaks follow the cylinder rather
+ * than running over the top. The crash state keeps the old collapsed shell. */
+function tankHardware(kit: OutdoorKit) {
+  const { ctx, at } = kit;
+  const { line, oval, poly } = pens(kit);
+  const head = at(1.01, 1, 2.32);
+  const rx = ROUND.x * 0.7,
+    ry = ROUND.y * 0.7;
+  const side = (angle: number, z: number) => {
+    const p = at(1.01, 1, z);
+    return { x: p.x + rx * Math.cos(angle), y: p.y + ry * Math.sin(angle) };
+  };
+  for (let i = 0; i < 92; i++) {
+    const a = spin(i + 63) * Math.PI;
+    const from = i % 3 ? 2.31 : 1.58;
+    line(
+      [side(a, from), side(a, from - spin(i + 102) * 0.59)],
+      i % 4 ? "#182e4232" : "#d6fcff29",
+      0.5 + spin(i + 88) * 1.9,
+    );
+  }
+  for (const z of [0.965, 1.22, 1.62, 2.02, 2.32]) {
+    const band = Array.from({ length: 27 }, (_, i) => side((i * Math.PI) / 26, z));
+    line(band, "#101c26bd", 5.2);
+    line(band, "#879e9e", 2.3);
+    line(band.slice(11, 23), "#dfdfce", 0.9);
+    for (let j = 1; j < 26; j += 4) oval(band[j]!, 1.56, 1.55, "#1b3040");
+  }
+  // Worn lid, rolled seam and the painted warning under the hatch.
+  for (const [r, tint, w] of [
+    [0.94, "#234250", 1.8],
+    [0.91, "#b4d9d1", 1],
+    [0.59, "#293c4d", 2],
+  ] as const) {
+    ctx.beginPath();
+    ctx.ellipse(head.x, head.y, rx * r, ry * r, 0, 0, 2 * Math.PI);
+    ctx.strokeStyle = tint;
+    ctx.lineWidth = w;
+    ctx.stroke();
+  }
+  for (let i = 0; i < 24; i++) {
+    const a = (i * Math.PI) / 12;
+    const p = (t: number, r: number) => ({
+      x: head.x + rx * r * Math.cos(t),
+      y: head.y + ry * r * Math.sin(t),
+    });
+    oval(p(a, 0.855), 1.65, 1.2, "#2c4551");
+    poly(
+      [p(a, 0.59), p(a + 0.13, 0.59), p(a + 0.22, 0.72), p(a + 0.09, 0.72)],
+      i % 2 ? "#183244" : "#f0a34c",
+    );
+  }
+  const gauge = side(1, 1.63);
+  const { x, y } = gauge;
+  const down = (dx: number, start: number, stop: number, color: string, width: number) =>
+    line(
+      [
+        { x: x + dx, y: y + start },
+        { x: x + dx, y: y + stop },
+      ],
+      color,
+      width,
+    );
+  down(0, -38, 39, "#111927", 11);
+  down(-1, -38, 39, "#758488", 8);
+  down(-1, -34, 34, "#172532", 5);
+  down(-1, -6, 33, "#90e5d9", 2.7);
+  for (let i = -4; i <= 4; i++)
+    line(
+      [
+        { x: x + 4, y: y + 7 * i },
+        { x: x + 8, y: y + 7 * i + 1 },
+      ],
+      "#d3d7c3",
+      1.2,
+    );
+  // A worn white drop stencilled on the curved side.
+  const u = side(1.81, 1.83);
+  oval(u, 9, 8, "#b8dcd7");
+  poly(
+    [
+      { x: u.x - 8, y: u.y - 4 },
+      { x: u.x + 2, y: u.y - 17 },
+      { x: u.x + 8, y: u.y - 4 },
+    ],
+    "#b8dcd7",
+  );
+  oval({ x: u.x - 4, y: u.y }, 2.3, 3.6, "#418394");
+}
+
 const waterTank: Painter = (kit, condition, lit) => {
   const { at } = kit;
   const { box, shadow, line, oval, poly } = pens(kit);
@@ -790,25 +897,53 @@ const waterTank: Painter = (kit, condition, lit) => {
     box([x, x + 0.09], [y, y + 0.09], [0, 0.82], leg);
   line([at(0.34, 0.3, 0.75), at(1.7, 0.3, 0.1)], shade(leg, 0.9), 4);
   box([0.22, 1.82], [0.22, 1.8], [0.82, 0.92], shade(leg, 1.2));
+  // The frame has been shored up twice.
+  for (let i = 1; i < 9; i++) {
+    const y = 0.22 + i * 0.175;
+    line([at(0.22, y, 0.92), at(1.82, y, 0.92)], "#211a1b82", 1.25);
+  }
+  for (const x of [0.31, 1.69]) {
+    for (const y of [0.31, 1.72]) oval(at(x, y, 0.92), 3.5, 2.5, "#423627");
+    box([x - 0.055, x + 0.11], [0.26, 0.44], [0, 0.09], "#504e50");
+  }
+  const edge = kit.rotation === 90 ? 0.3 : 1.75;
+  for (const [from, to] of [
+    [0.34, 1.68],
+    [1.68, 0.34],
+  ] as const) {
+    const bar = [at(edge, from, 0.14), at(edge, to, 0.76)];
+    line(bar, "#323438", 5);
+    line(bar, "#959183", 1.5);
+  }
+  oval(at(1.01, 1, 0.92), 67, 39, "#130f19a6");
   const c = "#3f7687";
   round(kit, [1.01, 1.0], [0.92, 2.32], [0.7, 0.7], c, shade(c, 1.35));
   for (const z of [1.2, 1.6, 2.0]) {
     round(kit, [1.01, 1.0], [z, z + 0.05], [0.715, 0.715], shade(c, 1.16), "#00000000");
   }
-  round(kit, [1.01, 1.0], [2.32, 2.46], [0.24, 0.2], "#2a3f47");
+  tankHardware(kit);
+  round(kit, [1.01, 1.0], [2.32, 2.46], [0.24, 0.2], "#2a3f47", "#657578");
+  const lid = at(1.01, 1, 2.46);
+  oval(lid, 14, 8, "#182839");
+  oval(lid, 12, 6, "#3d525b");
+  line(
+    [at(0.91, 1, 2.46), at(0.91, 1, 2.51), at(1.12, 1, 2.51), at(1.12, 1, 2.46)],
+    "#bdcbc6",
+    2.9,
+  );
   const tap = at(1.01, 0.3, 0.98);
   line([tap, { x: tap.x, y: tap.y + 44 }], "#9aa39f", 4.5);
   oval({ x: tap.x, y: tap.y + 46 }, 5, 3.4, "#c04a32");
   box([0.84, 1.2], [0.06, 0.36], [0, 0.34], "#c9a23f");
-  const at2 = at(1.01, 0.3, 1.55);
-  line(
-    [
-      { x: at2.x - 26, y: at2.y + 12 },
-      { x: at2.x + 2, y: at2.y + 16 },
-    ],
-    "#d8e4e2",
-    5,
-  );
+  box([0.89, 1.12], [0.17, 0.22], [0.34, 0.39], "#76654c");
+  oval(at(1.12, 0.15, 0.35), 4, 2.3, "#992a27");
+  pens(kit).sheet(0.06, () => waybill(kit.ctx, 0.88, 0.09, 0.255, true));
+  // Pressure gauge seated in a brass collar, beside the vertical filler.
+  const dial = at(1.01, 0.3, 1.54);
+  oval(dial, 9, 10, "#121a23");
+  oval(dial, 7.5, 8, "#d4a257");
+  oval(dial, 6.2, 6.5, "#e5debf");
+  line([dial, { x: dial.x + 3, y: dial.y - 4 }], "#9a2728", 1.5);
   if (condition === "damaged")
     for (const [dx, dz] of [
       [-22, 1.3],
@@ -848,6 +983,11 @@ const stall =
         [at(0.2, 1.2, 0.1), at(1.5, 1.0, 0.22), at(1.8, 1.7, 0.08), at(0.4, 1.8)],
         shade(s.tarp, 0.75),
       );
+      kit.ctx.save();
+      kit.ctx.clip();
+      canopy(kit.ctx, at(0.4, 1.8), at(1.82, 1.7, 0.08), at(0.2, 1.16, 0.12), sells);
+      kit.ctx.restore();
+      line([at(0.2, 1.18, 0.11), at(1.51, 1.02, 0.23), at(1.78, 1.72, 0.08)], "#7b8387", 2);
       return;
     }
     const broken = condition === "damaged";
@@ -919,6 +1059,47 @@ const stall =
         for (let i = 0; i < 4; i++) fill(0.94 + i * 0.2, 0.36, 0.13, 0.18, s.trim);
       }
     });
+    // Rubber kick plate, steel drawer pulls and a power bank slung on
+    // the side. The daisy chain drops under the edge of the counter.
+    sheet(F, () => {
+      fill(0.075, 0.02, 1.85, 0.055, "#131522");
+      fill(0.08, 0.72, 1.84, 0.055, "#100d1fa8");
+      fill(0.08, 0.785, 1.84, 0.018, "#e2d3bf9c");
+      for (let i = 0; i < 4; i++) {
+        const x = 0.09 + i * 0.46;
+        fill(x + 0.12, 0.62, 0.19, 0.056, "#111727");
+        fill(x + 0.14, 0.65, 0.15, 0.022, "#c1bcb0");
+        fill(x, 0.077, 0.41, 0.02, "#ffe6c548");
+        if (i === 2 && sells === "greens") waybill(kit.ctx, x + 0.05, 0.13, 0.27, false);
+      }
+      if (sells !== "greens") {
+        disc(0.5, 0.44, 0.13, "#172238");
+        for (let j = -1; j <= 1; j++) fill(0.42, 0.426 + j * 0.05, 0.16, 0.02, s.trim);
+        for (let j = 0; j < 4; j++)
+          fill(0.9 + 0.2 * j, 0.23, 0.11, 0.02, j === 0 ? s.trim : "#bababc");
+      }
+    });
+    const side = rotation === 90 ? 0.06 : 1.94;
+    const cord = [
+      at(side, 1.27, 0.84),
+      at(side, 1.12, 0.51),
+      at(side, 0.82, 0.25),
+      at(side, 0.56, 0.34),
+      at(side, 0.51, 0.82),
+    ];
+    line(cord, "#111322", 4.5);
+    line(cord, s.trim + "a4", 1);
+    box([side - 0.038, side + 0.038], [0.81, 1.18], [0.37, 0.78], "#252b36");
+    const panel = rotation === 90 ? side - 0.038 : side + 0.038;
+    for (let j = 0; j < 5; j++) {
+      const z = 0.45 + j * 0.059;
+      line(
+        [at(panel, 0.86, z), at(panel, 1.14, z)],
+        j === 4 ? s.trim : "#838780",
+        j === 4 ? 2.3 : 1,
+      );
+    }
+    line([at(0.07, F, top), at(1.93, F, top)], "#dacabc", 2.5);
     if (sells === "greens") {
       // Crates tipped up to show: greens, roots, something red and something grown in a vat.
       for (const [i, c] of (["#6f9a45", "#c8503a", "#d99c3e", "#a7c06a"] as const).entries()) {
@@ -966,6 +1147,7 @@ const stall =
     tarp(0, 2, s.tarp);
     for (let i = 0; i < 4; i++)
       tarp(i * 0.5, i * 0.5 + 0.25, shade(s.tarp, sells === "greens" ? 1.5 : 1.24));
+    canopy(kit.ctx, at(0, B, 2.36), at(2, B, 2.36), at(0, 0.1, 2.12), sells);
     if (rotation === 90) line([at(0, 0.1, 2.12), at(0, B, 2.36)], shade(s.tarp, 0.6), 4);
     // Its skirt, scalloped.
     for (let i = 0; i < 8; i++)
@@ -1307,6 +1489,28 @@ const boat =
           .map((x) => at(x + (end === "bow" ? 0.1 : 0), 1 + wide(x) * 0.8, G - 0.02)),
       );
     poly(inner, "#4c3d2c");
+    // Planked deck, fender rail and a pair of cleats. End at the seam.
+    kit.ctx.save();
+    kit.ctx.clip();
+    panel(kit, at(0, 0.24, G), at(2, 0.24, G), at(0, 1.76, G));
+    for (let i = 0; i < 8; i++)
+      line([at(0.1, 0.37 + 0.17 * i, G), at(1.92, 0.37 + 0.17 * i, G)], "#c9a2747d", 1.4);
+    kit.ctx.restore();
+    for (const x of [0.45, 1.3]) {
+      const y = 1 + wide(x) * 0.95;
+      line([at(x, y, G), at(x, y, G + 0.13)], "#1e2e38", 3.6);
+      line([at(x - 0.065, y, G + 0.13), at(x + 0.065, y, G + 0.13)], "#c1ccbf", 3);
+    }
+    line(
+      xs.map((x) => at(x, 1 + wide(x), G + 0.075)),
+      "#435260",
+      2.6,
+    );
+    for (const x of [0.42, 1.1, 1.62]) {
+      const p = at(x, 1 - wide(x) * 0.92, G - 0.14);
+      pens(kit).oval(p, 4, 4.8, "#2b2930");
+      pens(kit).oval(p, 3, 3.6, "#bea474");
+    }
     line(
       xs.map((x) => at(x, 1 - wide(x), G)),
       "#e4dcc2",
@@ -1321,9 +1525,44 @@ const boat =
       });
       box([0.04, 1.02], [0.46, 1.54], [G + 0.86, G + 0.94], "#8f3a2c");
       line([at(0.5, 1, G + 0.94), at(0.5, 1, G + 1.6)], "#c9cfcb", 2.4);
-      sheet(0.9, () => disc(1.42, G + 0.06, 0.2, "#c9a35a"));
+      sheet(0.52, () => {
+        fill(0.47, G + 0.35, 0.04, 0.36, "#111d25");
+        fill(0.18, G + 0.29, 0.7, 0.022, "#677271");
+        stencil(kit.ctx, 0.23, G + 0.035, 0.48, true);
+      });
+      const face = rotation === 90 ? 0.1 : 0.96;
+      panel(kit, at(face, 0.53, G - 0.05), at(face, 1.47, G - 0.05), at(face, 0.53, G + 0.86));
+      for (let i = 0; i < 3; i++)
+        line(
+          [at(face, 0.73, G + 0.69 - 0.08 * i), at(face, 1.29, G + 0.69 - 0.08 * i)],
+          "#232734",
+          3,
+        );
+      line([at(0.18, 1, G + 1.32), at(0.83, 1, G + 1.32)], "#543534", 3.8);
+      box([0.22, 0.74], [0.57, 0.82], [G + 0.94, G + 1.02], "#e3d4a6");
+      box([0.76, 0.94], [0.57, 0.73], [G + 0.94, G + 1.1], "#fe5b3d");
+      sheet(0.9, () => {
+        for (const [r, c] of [
+          [0.22, "#634534"],
+          [0.19, "#c9a35a"],
+          [0.14, "#e5c98e"],
+          [0.098, "#573c31"],
+        ] as const)
+          disc(1.42, G + 0.06, r, c);
+      });
     } else {
       line([at(1.0, 0.5, G), at(1.0, 1.5, G)], "#8a6a48", 9);
+      box([1.29, 1.88], [0.91, 1.43], [G, G + 0.35], "#53606a");
+      box([1.26, 1.9], [0.88, 1.46], [G + 0.35, G + 0.39], "#949d96");
+      for (const x of [1.38, 1.78])
+        line([at(x, 0.9, G), at(x, 0.88, G + 0.4), at(x, 1.46, G + 0.4)], "#353533", 3.5);
+      for (let i = 0; i < 3; i++)
+        pens(kit).oval(
+          at(0.64, 1.2, G + 0.03),
+          15 - i * 4,
+          9 - i * 2.4,
+          i % 2 ? "#6f6053" : "#aa9062",
+        );
       // A net, thrown over to dry.
       for (let i = 0; i < 12; i++)
         line(
@@ -1378,6 +1617,8 @@ const fuelPump: Painter = (kit, condition, lit) => {
     fill(0.62, 1.2, 0.76, 0.32, broken ? "#273235" : "#7fcfd8");
     fill(0.68, 1.36, 0.3, 0.08, "#13363c");
     fill(0.68, 1.25, 0.5, 0.05, "#13363c");
+    waybill(kit.ctx, 0.64, 0.36, 0.55, false);
+    for (let k = 0; k < 4; k++) fill(1.24, 0.41 + 0.08 * k, 0.14, 0.042, "#291e2b");
     for (let i = 0; i < 6; i++)
       fill(0.64 + (i % 3) * 0.12, 0.96 + Math.floor(i / 3) * 0.09, 0.08, 0.06, "#cdd3cc");
   });
@@ -1385,6 +1626,15 @@ const fuelPump: Painter = (kit, condition, lit) => {
     fill(0.52, 1.94, 0.96, 0.2, broken ? "#777a70" : "#e09a4a");
     fill(0.6, 2.0, 0.3, 0.08, "#7d2f22");
   });
+  const end = kit.rotation === 90 ? 0.5 : 1.5;
+  panel(kit, at(end, 0.72, 0.16), at(end, 1.34, 0.16), at(end, 0.72, 1.85));
+  for (let i = 0; i < 4; i++)
+    line([at(end, 0.82, 1.29 + i * 0.077), at(end, 1.27, 1.29 + i * 0.077)], "#271f2d", 3.4);
+  box([0.59, 1.42], [0.78, 1.28], [2.2, 2.23], "#a74e36");
+  for (let k = 0; k < 6; k++)
+    line([at(0.71 + k * 0.119, 0.84, 2.24), at(0.71 + k * 0.119, 1.22, 2.24)], "#301e24", 2);
+  for (const x of [0.32, 1.63])
+    for (const y of [0.6, 1.5]) pens(kit).oval(at(x, y, 0.16), 3, 2, "#362c2a");
   // The hose, looped back to its cradle.
   const [a, b] = [at(1.46, 0.7, 1.5), at(1.5, 0.6, 0.86)];
   kit.ctx.beginPath();
@@ -1434,6 +1684,9 @@ const skylight: Painter = (kit, condition, lit) => {
   box([0.08, 1.92], [0.18, 1.82], [0, H], "#7d817b");
   poly([at(0.18, 1.72, H), at(1.82, 1.72, H), at(1.82, 1, ridge), at(0.18, 1, ridge)], "#54767d");
   poly(near, "#c79c5d");
+  panel(kit, near[0]!, near[1]!, near[3]!, true);
+  panel(kit, at(0.08, 0.18, 0), at(1.92, 0.18, 0), at(0.08, 0.18, H));
+  for (const x of [0.16, 1.72]) box([x, x + 0.12], [0.15, 0.18], [0.11, H - 0.02], "#27313e");
   poly(gable, "#a27a45");
   for (let i = 0; i <= 5; i++) {
     const x = 0.18 + (i / 5) * 1.64;

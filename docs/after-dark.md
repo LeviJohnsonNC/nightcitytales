@@ -163,3 +163,17 @@ node tools/scenes/skirmish-shot.mjs http://localhost:5199 /tmp/shot-check
 checks PNG size against the drawing buffer and exercises the controls with
 mouse and touch. A day view must light the floor in front of the window more
 strongly than the same floor beyond the edge of the frame.
+
+## The markets and camps
+
+- Open `/test-fight?at=f6&seed=5&fight=Door%20guard:pistol,Lookout:fists`.
+  Follow the pinions, the eye and the harvest mark on the three types of
+  awning. Look for little cabinets under the counter. Part of the fabric still
+  lies on the ground after the stall comes down.
+- Try `e1` for the water tanks and improvised roofs, `h3` for the camper with
+  a strapped-down solar panel, `j4` for the boats, and `r1` for a rooftop.
+  A light over a roof meets its actual height. Interior walls still stop a
+  beam above the cutaway. A wire fence admits it.
+
+The details go into the prop textures for each direction and damage state.
+They add no layers to sort, no extra downloads and no new clickable areas.
