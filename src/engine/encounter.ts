@@ -165,6 +165,25 @@ export function startEncounter(combatants: Combatant[], rng: RNG = defaultRng): 
   return { ...state, status: outcome(state) };
 }
 
+/** Put somebody at the head of the order, or the foot of it: they moved before anybody knew it
+ * had started, or everybody else did. The dice still order the rest. */
+export function jumpTheOrder(
+  state: EncounterState,
+  id: string,
+  jump: "first" | "late",
+): EncounterState {
+  const others = state.order.filter((o) => o !== id);
+  const who = state.combatants[id];
+  if (!who || others.length === state.order.length || !others.length) return state;
+  const rolled = others.map((o) => state.combatants[o]!.initiative ?? 0);
+  const initiative = jump === "first" ? Math.max(...rolled) + 1 : Math.min(...rolled) - 1;
+  return {
+    ...state,
+    order: jump === "first" ? [id, ...others] : [...others, id],
+    combatants: { ...state.combatants, [id]: { ...who, initiative } },
+  };
+}
+
 /**
  * Someone joins a fight already in progress — a Lawman's Backup arriving.
  *

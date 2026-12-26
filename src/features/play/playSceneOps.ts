@@ -14,6 +14,7 @@ import { logBeatAdvanced } from "@/features/campaign/missionLog";
 import { saveMissionRuntime } from "@/features/campaign/missionState";
 import type { CampaignEvent } from "@/lib/backend";
 import { hasAuthoredOpening, needsOpeningScene, type PlayBundle } from "./playBundleOps";
+import { pendingJobFight } from "./jobFightRows";
 import { narrate } from "./playTurnOps";
 import { revealBeatTruths } from "./playTruthOps";
 import { settleMission } from "./playSettleOps";
@@ -46,6 +47,8 @@ export async function takeExit(bundle: PlayBundle, exit: BeatExit): Promise<void
     await settleMission(bundle, next, bundle.mission);
     return;
   }
+  if (pendingJobFight(bundle.events) && !bundle.encounter)
+    throw new Error("Decide what to do about them first.");
   const site =
     (bundle.mission.retrieval || bundle.mission.extraction) &&
     bundle.beat.id === bundle.mission.startBeatId

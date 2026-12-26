@@ -85,6 +85,7 @@ export function JobScene({
   decision,
   composer,
   pendingId,
+  standoff,
   chips,
   ideas,
   moreIdeas,
@@ -111,6 +112,8 @@ export function JobScene({
   decision: ReactNode;
   composer: ReactNode;
   pendingId: string | undefined;
+  /** A fight is about to start. The card for it is the only thing to act on. */
+  standoff: boolean;
   chips: StatChip[];
   ideas: readonly GmSuggestedAction[];
   moreIdeas: GmSuggestedAction[];
@@ -420,11 +423,16 @@ export function JobScene({
             )}
             {currentTurn}
             <ReceiptBar receipts={receipts} />
-            <div ref={pending} tabIndex={-1} aria-label="Action feedback">
+            <div
+              ref={pending}
+              tabIndex={-1}
+              aria-label="Action feedback"
+              className={standoff ? "mt-4" : undefined}
+            >
               {prompts}
             </div>
             <section aria-label="Scene actions" className="opera-actions">
-              {!siteCombatBriefing && composer}
+              {!siteCombatBriefing && !standoff && composer}
               <CityTurns
                 locationKey={afterShow ? null : locationKey}
                 minute={bundle.campaign.minute}
@@ -432,11 +440,11 @@ export function JobScene({
                 message={turnActivity?.message}
                 action={turnActivity?.action}
               />
-              {!turnActivity && pendingId && (
+              {!turnActivity && pendingId && !standoff && (
                 <p className="opera-wait">Resolve the roll to act again.</p>
               )}
-              {decision}
-              {!beat.evidenceDecision && (
+              {!standoff && decision}
+              {!standoff && !beat.evidenceDecision && (
                 <>
                   <div className="opera-action-heading">
                     {choices.length > 0 && <h2>Actions you can try</h2>}

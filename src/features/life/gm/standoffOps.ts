@@ -6,6 +6,9 @@
  * (`pendingFight`), so nothing here is ever kept twice or owed. A move that ends it writes
  * the receipt a fight would have, and the Game Master tells the minute after. */
 import {
+  adventureIdentity,
+  composeJobFight,
+  spokenFor,
   DEFAULT_START,
   listed,
   ownMoves,
@@ -61,6 +64,19 @@ const isUsual = (move: StandoffRoll): move is Exclude<StandoffRoll, "idea" | Own
   move in STANDOFF_SKILLS;
 
 export type Facing = Extract<PendingFight, { standoff: Standoff }>;
+/** As much of a campaign as any of this reads, whichever screen it is on. */
+export type StandoffView = Pick<
+  LifeBundle,
+  | "campaign"
+  | "character"
+  | "vitals"
+  | "inventory"
+  | "cyberware"
+  | "npcs"
+  | "memories"
+  | "events"
+  | "dead"
+> & { climb: { reputation: { level: number } } };
 
 /** What each roll is for, as the player reads it and as the ledger keeps it. */
 function stakesOf(
@@ -105,23 +121,29 @@ function stakesOf(
 /** What is standing about, off the map a fight here would be on. Working that map out is the
  * dear part, and nothing on it changes until the campaign's own rows do. */
 const about = new WeakMap<object, { id: string; things: StandoffThing[] }>();
-function thingsHere(bundle: LifeBundle, facing: Facing): StandoffThing[] {
+function thingsHere(bundle: StandoffView, facing: Facing): StandoffThing[] {
   const known = about.get(bundle.events);
   if (known?.id === facing.id) return known.things;
-  const { events, npcs, clock } = bundle;
-  const things =
-    facing.stage === "start"
-      ? thingsAbout(
-          lifeFightMap(facing, { events, npcs, day: clock.day, minute: clock.minute }).scene.layout
-            .arena,
-        )
-      : [];
+  const { events, npcs, campaign } = bundle;
+  let things: StandoffThing[] = [];
+  if (facing.job) {
+    const { held, beatId } = facing.job;
+    const scene = composeJobFight(held, facing.standoff, {
+      identity: adventureIdentity(campaign.id, campaign.current_mission_id, beatId),
+      locationKey: campaign.location_key ?? DEFAULT_START,
+    });
+    const kept = scene && spokenFor(scene);
+    if (scene) things = thingsAbout(scene.layout.arena).filter(({ piece }) => !kept?.has(piece));
+  } else if (facing.stage === "start") {
+    const { day, minute } = campaign;
+    things = thingsAbout(lifeFightMap(facing, { events, npcs, day, minute }).scene.layout.arena);
+  }
   about.set(bundle.events, { id: facing.id, things });
   return things;
 }
 
 /** What only this player could do about it, here. */
-export function standoffOwn(bundle: LifeBundle, facing: Facing): OwnMove[] {
+export function standoffOwn(bundle: StandoffView, facing: Facing): OwnMove[] {
   const ability = liveRoleAbility(bundle.character);
   const role = bundle.character.character.role;
   return ownMoves({
@@ -137,19 +159,7 @@ export function standoffOwn(bundle: LifeBundle, facing: Facing): OwnMove[] {
 /** One of these as a check to roll: the same shape, and so the same card, dice and odds, as
  * every other. */
 export function standoffCheck(
-  bundle: Pick<
-    LifeBundle,
-    | "campaign"
-    | "character"
-    | "vitals"
-    | "inventory"
-    | "cyberware"
-    | "climb"
-    | "npcs"
-    | "memories"
-    | "events"
-    | "dead"
-  >,
+  bundle: StandoffView,
   facing: Facing,
   move: StandoffRoll,
   idea?: StandoffIdea,
@@ -234,7 +244,7 @@ export function standoffCheck(
 }
 
 /** What the model is shown when the player types something of their own. */
-export function ideaAsk(bundle: LifeBundle, facing: Facing, player: string): IdeaAsk {
+export function ideaAsk(bundle: StandoffView, facing: Facing, player: string): IdeaAsk {
   const { character, vitals } = bundle;
   const { fight, standoff, at, id, room } = facing;
   const feels = { ...feelings(peopleRemember(bundle), at), ...feelingsOf(bundle.npcs) };
@@ -285,71 +295,88 @@ export async function readStandoffIdea(
   return readIdeaFn({ data: ideaAsk(bundle, facing, player) });
 }
 
-/** The dice have landed. Save them, and if that is the end of it, say what came of it. */
-export async function commitStandoffRoll(
-  campaignId: string,
-  input: {
-    fight: string;
-    /** How many had been made before it, so the same roll can be sent twice. */
-    n: number;
-    move: StandoffRoll;
-    idea?: StandoffIdea;
-    own?: OwnMove;
-    pending: PendingCheck;
-    roll: CheckRoll;
+export type StandoffRollInput = {
+  fight: string;
+  /** How many had been made before it, so the same roll can be sent twice. */
+  n: number;
+  move: StandoffRoll;
+  idea?: StandoffIdea;
+  own?: OwnMove;
+  pending: PendingCheck;
+  roll: CheckRoll;
+};
+
+/** Write one down: what was rolled for, and then the roll. */
+export async function saveStandoffRoll(
+  on: Pick<LifeBundle, "campaign" | "vitals"> & {
+    ready: LifeBundle["home"]["ready"];
+    onJob: boolean;
+    beatId?: string | null;
   },
+  { standoff }: Pick<Facing, "standoff">,
+  { fight, n, move, own, pending, roll, ...input }: StandoffRollInput,
 ): Promise<void> {
-  const { fight, n, move, own, pending, roll } = input;
+  const { campaign, vitals, ready, onJob, beatId } = on;
   const idea = own?.idea ?? input.idea;
-  const bundle = await loadLife(campaignId);
-  const facing = pendingFight(bundle.events);
-  const open = facing && "standoff" in facing && facing.id === fight ? facing : null;
-  const made = standoffTries(bundle.events, fight).length;
-  if (open?.stage === "start" && made === n && !open.standoff.edge) {
-    const tag = standoffEventData({
-      fight,
-      move,
-      n,
-      ...(idea && { idea }),
-      ...(own?.role && { role: own.role }),
-      ...(own?.thing && { thing: own.thing }),
-    });
-    const { win, lose } = stakesOf(move, listed([open.standoff.against[0]!.name]), idea);
-    const prompt = await appendCampaignEvent({
-      campaign_id: campaignId,
-      type: "check_prompt",
-      summary: `${pending.skillName} check, before it comes to a fight`,
-      data: {
-        skillId: pending.skillId,
-        skillName: pending.skillName,
-        intent: pending.intent,
-        ...(pending.dv !== null && { dv: pending.dv }),
-        ...tag,
-        ...gmStakesEventData({ win, lose, cash: "none", bet: 0, item: "" }),
-      } as unknown as Json,
-    });
-    const context = {
+  const tag = standoffEventData({
+    fight,
+    move,
+    n,
+    ...(idea && { idea }),
+    ...(own?.role && { role: own.role }),
+    ...(own?.thing && { thing: own.thing }),
+  });
+  const { win, lose } = stakesOf(move, listed([standoff.against[0]!.name]), idea);
+  const prompt = await appendCampaignEvent({
+    campaign_id: campaign.id,
+    type: "check_prompt",
+    summary: `${pending.skillName} check, before it comes to a fight`,
+    data: {
       skillId: pending.skillId,
       skillName: pending.skillName,
       intent: pending.intent,
-      promptEventId: prompt.id,
-      luckSpent: roll.luckSpent,
-    };
-    const event =
-      roll.kind === "opposed"
-        ? opposedCheckEvent(campaignId, roll.result, {
-            ...context,
-            ...(pending.opposition && { npcKey: pending.opposition.npcKey }),
-          })
-        : skillCheckEvent(campaignId, roll.result, context);
-    const save = bundle.job ? recordCheckOnJob : recordLifeCheck;
-    await save(
-      { ...event, data: { ...(event.data as object), ...tag } as unknown as Json },
-      bundle.vitals.luck_current,
-    );
-    const { ready } = bundle.home;
-    const job = bundle.campaign.current_mission_id;
-    if (roll.readied && ready && job) await spendReady(campaignId, ready, job);
+      ...(pending.dv !== null && { dv: pending.dv }),
+      ...tag,
+      ...gmStakesEventData({ win, lose, cash: "none", bet: 0, item: "" }),
+    } as unknown as Json,
+    ...(beatId && { beat_id: beatId }),
+  });
+  const context = {
+    skillId: pending.skillId,
+    skillName: pending.skillName,
+    intent: pending.intent,
+    promptEventId: prompt.id,
+    luckSpent: roll.luckSpent,
+    ...(beatId && { beatId }),
+  };
+  const event =
+    roll.kind === "opposed"
+      ? opposedCheckEvent(campaign.id, roll.result, {
+          ...context,
+          ...(pending.opposition && { npcKey: pending.opposition.npcKey }),
+        })
+      : skillCheckEvent(campaign.id, roll.result, context);
+  const save = onJob ? recordCheckOnJob : recordLifeCheck;
+  await save(
+    { ...event, data: { ...(event.data as object), ...tag } as unknown as Json },
+    vitals.luck_current,
+  );
+  const job = campaign.current_mission_id;
+  if (roll.readied && ready && job) await spendReady(campaign.id, ready, job);
+}
+
+/** The dice have landed. Save them, and if that is the end of it, say what came of it. */
+export async function commitStandoffRoll(
+  campaignId: string,
+  input: StandoffRollInput,
+): Promise<void> {
+  const bundle = await loadLife(campaignId);
+  const facing = pendingFight(bundle.events);
+  const open = facing && "standoff" in facing && facing.id === input.fight ? facing : null;
+  const made = standoffTries(bundle.events, input.fight).length;
+  if (open?.stage === "start" && made === input.n && !open.standoff.edge) {
+    const { campaign, vitals, home, job } = bundle;
+    await saveStandoffRoll({ campaign, vitals, ready: home.ready, onJob: !!job }, open, input);
   }
   await settleLifeFight(campaignId);
 }

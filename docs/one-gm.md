@@ -271,6 +271,27 @@ Nothing new is stored. A roll is a `skill_check` row with `standoff` on it
 picks up in the middle and a roll sent twice counts once. An ending is a `life_fight_settled`
 row marked `quiet`, and from there the minute after is told the way it is after a fight.
 
+**The other kinds of job** (sabotage, protection, investigation) still have their own Game
+Master, and get the same card. When that GM starts a fight, `narrate` holds it instead: the
+narration keeps the whole encounter (`jobFightEventData`), and nobody is on the board until
+the player presses Fight. What differs there:
+
+- The people are the job's own. `engine/jobFight.ts` reads them as people a standoff knows how
+  to be had with, and gives a stock name off the list a face: "Boostergang Chromer 2" is "the
+  second booster".
+- Seeing them off opens the way on, and the GM is told nobody is there any more, so it cannot
+  put them back. The player still can, by going after them.
+- Backing off, running and giving up leave the job to be done and them in the way of it, with
+  one failed try in them the next time. Nobody is barred from anywhere.
+- Only police and corporate guards have a cell to put anybody in.
+- If it starts, `engine/jobFightScene.ts` draws the job's own map: without whoever left or
+  what got wrecked, with the officer a badge brought, and by the way out after a failed run.
+- No friend talks to them and nobody's memories count, only how they feel about the player.
+
+`play/jobFightRows.ts` reads all of it back off the ledger and `play/jobStandoffOps.ts` writes
+it. The set pieces started from a button on the job's own screen (recoveries, extractions, the
+garage, the warehouse, Last Call) are gone into on purpose and start as they always did.
+
 **Typing something** is one small ask of its own (`ideaTurn.server.ts`), not a turn. The model
 says what kind of thing it is, which Skill, who would resist it, how well it fits, and what
 winning and losing look like. `readIdea` holds that to the rules: an idea that would simply

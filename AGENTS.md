@@ -172,6 +172,8 @@ player could do there (their Role, a friend, something on the map, and what they
 `StandoffCard.tsx` shows it. Each roll is an ordinary check with `standoff` on its row, how things stand is folded
 from those rows, and an ending is a `life_fight_settled` row marked `quiet`: read `quiet` before treating one as a
 fight. What the player types there is read by its own small call (`gm/ideaTurn.server.ts`), which sets no number.
+A fight the Job GM starts waits on the same card: `narrate` holds it on the narration (`engine/jobFight.ts`), `play/jobFightRows.ts` reads
+it back and `play/jobStandoffOps.ts` settles or starts it. Never start one straight from a turn (only the test battlefield still does).
 What a fight leaves behind is `engine/fightMarks.ts`, read off the fight's own rows: `theDead.ts` keeps
 who is dead (their own row, or the `the_dead` flag for anybody without one) and fills a dead
 fixer's, ripperdoc's or landlord's chair (`castSuccessor`), `keeperOf` is who runs a shop now, and

@@ -80,6 +80,7 @@ import {
   walkToStructuralSight,
   placeHostiles,
   singleShotDV,
+  jumpTheOrder,
   startEncounter as rollInitiativeOrder,
   rollDamage,
   stepToRange,
@@ -175,6 +176,8 @@ export async function beginEncounter(input: {
    * their own attacks AND on the ones they take.
    */
   roleEffects?: CombatantRoleEffects;
+  /** The player moved before anybody knew it had started, or everybody else did. */
+  jump?: "first" | "late";
   /** Fought the new way (`features/skirmish`): what the player's body brings to it. */
   skirmish?: Pick<
     Parameters<typeof openFight>[0],
@@ -230,7 +233,9 @@ export async function beginEncounter(input: {
     });
   }
 
-  const state = rollInitiativeOrder(combatants);
+  const rolled = rollInitiativeOrder(combatants);
+  const state =
+    input.jump && !input.skirmish ? jumpTheOrder(rolled, player.combatant.id, input.jump) : rolled;
   if (input.skirmish)
     data[player.combatant.id]!.skirmish = openFight({
       ...input.skirmish,

@@ -1,6 +1,10 @@
 import { CROWDS, FIGHT_AIMS, FIGHTER_KINDS, type LifeFight } from "./lifeFight";
 import type { IdeaEnd, StandoffIdea, StandoffRoll } from "./standoff";
 import type { StandoffThing } from "./standoffOwn";
+import type { JobFight } from "./jobFight";
+import { combatGoalFor } from "./combatGoal";
+import { readSceneFacts } from "./sceneFacts";
+import { isThreatKey } from "./threats";
 import { readRoom, type MadeUpRoom } from "./indoors";
 import { GROUNDS, readGround, type GroundAt } from "./outdoors";
 import { readPersonLook } from "./personLook";
@@ -2188,6 +2192,35 @@ function readLifeFight(value: unknown): LifeFight | null {
     wants: wants as LifeFight["wants"],
     ...(ground && { ground }),
     ...(d["typed"] === true && { typed: true as const }),
+    ...(d["again"] === true && { again: true as const }),
+  };
+}
+
+/** A fight a job is about to come to, on the narration that ended on it. Nothing of it is on
+ * the board until the player has had the chance to do something else (`jobFight.ts`). */
+export const jobFightEventData = ({ fight, opening }: JobFight): { job_fight: JobFight } => ({
+  job_fight: { fight, opening },
+});
+
+export function readJobFight(data: unknown): JobFight | null {
+  const bag = payloadOf({ data: payloadOf({ data })["job_fight"] });
+  const fight = readLifeFight(bag["fight"]);
+  const d = payloadOf({ data: bag["opening"] });
+  const [name, arena] = [str(d["name"]), str(d["arena"])];
+  const enemies = rowsOf(d["enemies"]).flatMap((r) => {
+    const [key, called, profile] = [str(r["key"]), str(r["name"]), str(r["profile"])];
+    return key && called && profile && isThreatKey(profile) ? [{ key, name: called, profile }] : [];
+  });
+  if (!fight || !name || !enemies.length) return null;
+  return {
+    fight,
+    opening: {
+      name,
+      enemies,
+      goal: combatGoalFor(d["goal"]),
+      ...(arena && { arena }),
+      ...(d["sceneFacts"] !== undefined && { sceneFacts: readSceneFacts(d["sceneFacts"]) }),
+    },
   };
 }
 

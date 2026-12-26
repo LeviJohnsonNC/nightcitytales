@@ -166,6 +166,8 @@ export type GmContextInput = {
    * True when the player asked what they could do rather than doing something.
    * The scene does not advance on such a turn: they are thinking, not acting.
    */
+  /** Whoever was in the way at this point of the job and no longer is, without a fight. */
+  cleared?: string;
   optionsRequested?: boolean;
   visibleActions?: readonly string[];
   /** Clocks with something on them, already worded by the engine. */
@@ -303,14 +305,21 @@ export function renderGmUserPrompt(context: GmContext, playerInput: string): str
     parts.push(
       line("ESTABLISHED SCENE FACTS (public; preserve these)", JSON.stringify(beat.scene)),
     );
-  if (beat.opposition?.length) parts.push(line("Opposition", beat.opposition.join("; ")));
+  if (context.cleared)
+    parts.push(
+      line(
+        "ALREADY DEALT WITH",
+        `${context.cleared} were in the way here and no longer are. There is no fight left to start in this scene unless the player goes for somebody.`,
+      ),
+    );
+  else if (beat.opposition?.length) parts.push(line("Opposition", beat.opposition.join("; ")));
 
   // WHO is waiting, settled from the job's own seed when the job was generated
   // — before the offer was pitched, argued over, or narrated. Handed over as
   // fact, the way the chronicle is: the model casts the fight it is told about
   // rather than inventing a roster to suit the scene.
   const force = context.mission.force;
-  if (force && beat.encounter && !mission.retrieval && !mission.extraction) {
+  if (force && beat.encounter && !context.cleared && !mission.retrieval && !mission.extraction) {
     parts.push(
       line(
         "OPPOSITION FORCE (this IS the fight — use these profiles, this many)",

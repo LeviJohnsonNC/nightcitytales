@@ -258,7 +258,7 @@ export function composeLifeFight(input: {
 const CAUGHT = 4;
 /** As far as they got: a good turn from the nearest way out, or where they were if that is
  * nearer already. */
-function byTheDoor(arena: Arena, from: Point, free: Point[]): Point {
+export function byTheDoor(arena: Arena, from: Point, free: Point[]): Point {
   const walk = (to: Point) =>
     reachableTiles({ arena, cover: {}, from: tileOf(arena, to), allowance: 1000 });
   const mine = walk(from);

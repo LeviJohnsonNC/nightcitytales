@@ -71,6 +71,11 @@ import {
   type Opposition,
   type WoundStateCode,
   type Observation,
+  adventureIdentity,
+  goesForSomebody,
+  holdJobFight,
+  inTheWayLine,
+  withoutThem,
 } from "@/engine";
 import { resolveWalkOns } from "@/features/cast/walkOnMention";
 import { knownWalkOnNames } from "@/features/cast/walkOnNames";
@@ -126,7 +131,9 @@ import {
 } from "./checkPrompt";
 import { MOVE_EVENT, movePlayer } from "./combatFlow";
 import { adventureOpening, beginAdventureEncounter } from "@/features/scenes/adventureEncounter";
+import { jobFightEventData } from "@/engine/ledger";
 import { spendTurn } from "./encounterModel";
+import { jobOpposition, pendingJobFight } from "./jobFightRows";
 import {
   characterSummary,
   findNpcByKey,
@@ -201,6 +208,8 @@ export async function narrate(
     (await trySceneAttack(bundle.campaign.id, input))
   )
     return;
+  if (pendingJobFight(bundle.events)?.stage === "start" && !bundle.encounter)
+    throw new Error("Decide what to do about them first.");
   const campaignId = bundle.campaign.id;
   const beatId = bundle.beat?.id ?? null;
   const beatFields = beatId ? { beat_id: beatId } : {};
@@ -278,7 +287,7 @@ export async function narrate(
   const jobPosition = resolvePosition(bundle.campaign.location_key ?? DEFAULT_START);
   const jobDistrict = jobPosition ? getDistrict(jobPosition.districtKey) : undefined;
   const current = battlefieldPlaytest ? null : await loadCurrentScene(campaignId);
-  const sceneIdentity = JSON.stringify([campaignId, bundle.mission.id, beatId]);
+  const sceneIdentity = adventureIdentity(campaignId, bundle.mission.id, beatId);
   const savedScene = current?.scene.anchor === `adventure-v1:${sceneIdentity}` ? current : null;
   const arena = liveFight ? battlefieldFor(liveFight) : null;
   const cover = arena && liveFight ? coverStatuses(arena, liveFight.cover) : [];
@@ -290,7 +299,10 @@ export async function narrate(
       ? []
       : bundle.events.slice(encounterStart)
     : bundle.events;
+  // Who is still in the way here, after every fight the player found another way out of.
+  const inTheWay = jobOpposition(bundle.events, beatId);
   const context = buildGmContext({
+    ...(inTheWay.cleared && { cleared: inTheWay.cleared }),
     ...(arena
       ? {
           battlefield: {
@@ -484,16 +496,21 @@ export async function narrate(
   const start = gm.proposedActions.find((action) => action.kind === "start_encounter");
   // A scene introduction or a check result is not a new decision to fight.
   const inquiry = bundle.mission.investigation;
-  const opening =
+  const swung = options.logInput !== false && goesForSomebody(input);
+  const asked =
     start &&
     !options.fixedResult &&
     !(inquiry && options.logInput === false) &&
     !bundle.encounter &&
     !bundle.mission.retrieval &&
     !bundle.mission.extraction &&
-    !isAuthoredCombatJob(bundle.mission.id)
+    !isAuthoredCombatJob(bundle.mission.id) &&
+    // Whoever was seen off here stays seen off, unless the player goes after them.
+    (!inTheWay.cleared || swung)
       ? adventureOpening(bundle.mission, bundle.beat, start)
       : null;
+  const fewer = asked && withoutThem(asked, inTheWay.gone);
+  const opening = fewer?.enemies.length ? fewer : asked;
   if (opening) {
     if (savedScene?.status === "resolved")
       throw new Error("This fight is already over. Continue the Job.");
@@ -509,6 +526,22 @@ export async function narrate(
         enemies: opening.enemies,
       });
   }
+  // Nobody is on the board yet. The player has the chance to do something else about it
+  // first, and `startJobFight` starts it if they do not (jobStandoffOps.ts).
+  const named = new Set(gm.presentPeople?.map((name) => name.trim().toLowerCase()));
+  const present = named.size
+    ? npcsNamedIn(gm.narration).filter(
+        (npc) => named.has(npc.name.toLowerCase()) || named.has(npc.id),
+      )
+    : [];
+  const held =
+    opening && !battlefieldPlaytest
+      ? holdJobFight(opening, {
+          others: present.map(({ id, name }) => ({ id, name })),
+          typed: swung,
+          again: inTheWay.again,
+        })
+      : null;
 
   const inventoryReady =
     !options.fixedResult &&
@@ -537,24 +570,19 @@ export async function narrate(
   await due?.commit();
   await pending?.commit();
 
-  // Entry already supplies the player's request and the encounter_started
-  // receipt. Speculative prose written before placement can contradict both
-  // the saved positions and the still-unread transfer order.
-  if (!(opening && inquiry && bundle.beat.scene)) {
-    const namedHere = new Set(gm.presentPeople?.map((name) => name.trim().toLowerCase()));
-    const presence =
-      namedHere.size === 0
-        ? []
-        : npcsNamedIn(gm.narration)
-            .filter((npc) => namedHere.has(npc.name.toLowerCase()) || namedHere.has(npc.id))
-            .map((npc) => npc.name);
+  // Speculative prose written before placement can contradict both the saved positions and the
+  // still-unread transfer order, so there the engine says who is in the way and nothing more.
+  const withheld = !!(opening && inquiry && bundle.beat.scene);
+  if (!withheld || held) {
+    const presence = withheld ? [] : present.map((npc) => npc.name);
     await appendCampaignEvent({
       campaign_id: campaignId,
       type: "gm_narration",
-      summary: gm.narration,
+      summary: withheld && held ? inTheWayLine(held) : gm.narration,
       data: {
+        ...(held && jobFightEventData(held)),
         endsWithDecision: gm.endsWithDecision,
-        suggestedActions: options.fixedResult ? [] : gm.suggestedActions,
+        suggestedActions: options.fixedResult || held ? [] : gm.suggestedActions,
         ...(options.resolvedCheckId ? { resolvedCheckId: options.resolvedCheckId } : {}),
         ...(presence.length && presentPeopleEventData(presence)),
         // Resolved HERE, once, with the campaign+place seed the response schema
@@ -655,6 +683,8 @@ export async function narrate(
   // leg needs another player decision, especially around a pending roll.
   let movementProposed = false;
   for (const action of gm.proposedActions) {
+    // What to do about the fight is the only thing on the table.
+    if (held && action.kind !== "use_item") continue;
     if (isInventoryAction(action)) {
       if (!inventoryReady || !requestId || options.inventoryCheckSucceeded === false) continue;
       const transferred = await applyChatInventory({
