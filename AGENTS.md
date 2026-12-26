@@ -167,7 +167,8 @@ all in one frame (`CombatFrame.crowd`, read through `pathOf`), and one friend at
 narration (`gm_notes.fight`), `pendingFight` reads from the ledger what is still owed, and
 `life_fight_settled` is written before the costs it names, so none of it is charged twice.
 Before it starts the player can do something else ("Before the first blow" there): `engine/standoff.ts` and
-`standoffEnd.ts` over `standoff.json` (`houseRule: true`) decide all of it, `gm/standoffOps.ts` writes it, and
+`standoffEnd.ts` over `standoff.json` (`houseRule: true`) decide all of it, `standoffOwn.ts` what only this
+player could do there (their Role, a friend, something on the map, and what they have on show, which rides on the check as `edges`), `gm/standoffOps.ts` writes it, and
 `StandoffCard.tsx` shows it. Each roll is an ordinary check with `standoff` on its row, how things stand is folded
 from those rows, and an ending is a `life_fight_settled` row marked `quiet`: read `quiet` before treating one as a
 fight. What the player types there is read by its own small call (`gm/ideaTurn.server.ts`), which sets no number.

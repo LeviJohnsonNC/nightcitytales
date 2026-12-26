@@ -779,6 +779,7 @@
   line-height: 1.35;
 }
 .life-standoff-moves button em {
+  display: block;
   color: #8fe3d0;
   font-style: normal;
 }

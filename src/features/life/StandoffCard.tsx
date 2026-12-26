@@ -28,7 +28,6 @@ export type StandoffEnding =
 
 /** How many ways out are laid out at once. The rest are one press away. */
 const SHOWN = 4;
-const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const worth = (edges: PendingCheck["edges"] = []) =>
   edges.map((e) => `${e.label} +${e.value}`).join(", ");
 
@@ -208,9 +207,7 @@ export function StandoffCard({
             </h2>
             <p>
               {theyWant(facing)}{" "}
-              {beside.length
-                ? `${capital(listed(beside))} ${beside.length > 1 ? "are" : "is"} with you.`
-                : ""}
+              {beside.length ? `On your side if it starts: ${listed(beside)}.` : ""}
             </p>
             {!last && line && <p className="life-check-outcome">{line}</p>}
           </div>

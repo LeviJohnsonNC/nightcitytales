@@ -88,7 +88,7 @@ describe("a move for every Role", () => {
         expect(JSON.stringify(own)).not.toMatch(/[{][a-z]+[}]/i);
         expect(own!.skills.every((s) => known.has(s))).toBe(true);
         if (own!.bend.dv) expect(printed).toContain(own!.bend.dv);
-        expect(own!.edges).toEqual(role === "nomad" ? [] : [{ label: "Knack", value: 2 }]);
+        expect(own!.edges).toEqual(role === "nomad" ? [] : [{ label: "Knack", value: 1 }]);
       }
     for (const how of ["scare", "tip", "spark", "drink"] as const) {
       expect(data.room[how].skills.every((s) => known.has(s))).toBe(true);

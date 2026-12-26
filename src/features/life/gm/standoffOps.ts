@@ -127,7 +127,8 @@ export function standoffOwn(bundle: LifeBundle, facing: Facing): OwnMove[] {
   return ownMoves({
     fight: facing.fight,
     now: facing.standoff,
-    role: role && ability ? { id: role, rank: ability.rank, ability: ability.info.abilityName } : null,
+    role:
+      role && ability ? { id: role, rank: ability.rank, ability: ability.info.abilityName } : null,
     friend: friendIn(facing.fight, feelingsOf(bundle.npcs)),
     things: thingsHere(bundle, facing),
   });
