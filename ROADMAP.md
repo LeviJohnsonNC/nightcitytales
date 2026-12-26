@@ -56,7 +56,8 @@ is not a gun. In order, each on the owner's word:
 
 1. ~~A test home at `/test-home`: one bare container, play money.~~ Played and liked.
 2. In the game. ~~The container: real money, saved, real nights.~~ ~~The other homes, moving, buying, and
-   a first home to pick.~~ ~~Furniture shops.~~ Built, not yet played. Then trophies and Role things.
+   a first home to pick.~~ ~~Furniture shops.~~
+   ~~Trophies, a piece for each Role and a gun rack.~~ Built, not yet played.
 3. A home that lives: some Humanity back, one preparation before a job, a pet, visitors.
 4. Break-ins, in the player's own room, after a warning. Trophies always survive.
 
