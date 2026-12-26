@@ -2,12 +2,30 @@ import { describe, expect, it } from "vitest";
 import { composeScene, seededRng, type Arena, type Rect } from "@/engine";
 import { startSkirmish } from "@/engine/skirmish";
 import { rainWetness, rainField, standingWater } from "../courtyard/afterRain";
-import { dropsFor, raining, vapourFor } from "../courtyard/atmosphere";
+import { lookFor, PLACE_LOOKS } from "../courtyard/placeLook";
+import { placeScene } from "@/engine/placeLayout";
+import { dropsFor, projectionAt, raining, vapourFor } from "../courtyard/atmosphere";
 
 describe("a moving battlefield", () => {
   const yard = startSkirmish("yard", seededRng(5), "solo").arena;
   const club = startSkirmish("club", seededRng(5), "solo").arena;
 
+  it("keeps the skull at both versions of Totentanz and uses each other club's own film", () => {
+    const at = (locationKey: string) => {
+      const arena = placeScene(locationKey).layout.arena;
+      return projectionAt(
+        arena,
+        lookFor(arena, { source: { manifest: { scene: { locationKey } } } }),
+      );
+    };
+    expect(at("d4")).toEqual(projectionAt(club));
+    expect(at("d4")?.skull).toBe(true);
+    expect(at("g6")).toMatchObject({
+      skull: false,
+      print: parseInt(PLACE_LOOKS["g6"]!.stage![0].slice(1), 16),
+    });
+    expect(at("a1")).toBeNull();
+  });
   it("places repeatable rain rings on open, wet patches at Heywood", () => {
     const drops = dropsFor(yard);
     expect(drops).toHaveLength(48);

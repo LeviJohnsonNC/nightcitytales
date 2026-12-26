@@ -8,7 +8,7 @@ import { standingWater } from "./afterRain";
 import type { Project } from "./composedPainter";
 import { quayLights, scuppers } from "./heywood";
 import type { GroundLight } from "./nightLighting";
-import type { PlaceLook } from "./placeLook";
+import { PLACE_LOOKS, type PlaceLook } from "./placeLook";
 import { GRID_DEPTH } from "./propPresentation";
 
 const middle = (r: Rect) => ({ x: r.x + r.width * 0.5, y: r.y + r.height * 0.5 });
@@ -48,6 +48,16 @@ export function vapourFor(arena: Arena) {
     .map((d) => d.position);
 }
 
+/** A fixed fight and an atlas encounter have different map keys. The club
+ * gets the same stencil at either entrance, including on a saved return. */
+export function projectionAt(arena: Arena, look?: PlaceLook) {
+  if (arena.key === "skirmish:club" || (look && look === PLACE_LOOKS["d4"]))
+    return { skull: true, print: 0xff335c, beam: 0xdd387c };
+  if (!look?.stage) return null;
+  const [print, beam] = look.stage;
+  return { skull: false, print: parseInt(print.slice(1), 16), beam: parseInt(beam.slice(1), 16) };
+}
+
 export function airFor(
   scene: Phaser.Scene,
   arena: Arena,
@@ -57,13 +67,13 @@ export function airFor(
   ppm: number,
 ) {
   const env = arena.environment!;
-  const dock = arena.key === "skirmish:yard",
-    club = arena.key === "skirmish:club";
+  const dock = arena.key === "skirmish:yard";
+  const film = projectionAt(arena, look);
   const dance = env.zones.find((z) => z.kind === "dance")?.rect;
   const road = env.zones.find((z) => z.kind === "road" || z.kind === "workbay")?.rect;
   const rand = seededRng(501 + env.seed);
   const down = GRID_DEPTH - 4;
-  airSheet(scene, club);
+  airSheet(scene, !!film?.skull);
   const mark = (name: Mark, tint: number, layer = down) =>
     scene.add
       .image(0, 0, AIR_SHEET, name)
@@ -117,16 +127,12 @@ export function airFor(
       }))
     : [];
   const projector =
-    dance && (look?.stage || club)
+    dance && film
       ? {
           p: project(middle(dance)),
           span: Math.min(dance.width, dance.height, 6),
-          die: mark("print", club ? 0xff335c : parseInt(look!.stage![0].slice(1), 16)),
-          beam: mark(
-            "sweep",
-            club ? 0xdd387c : parseInt(look!.stage![1].slice(1), 16),
-            1080,
-          ).setOrigin(0.07, 0.5),
+          die: mark("print", film.print),
+          beam: mark("sweep", film.beam, 1080).setOrigin(0.07, 0.5),
         }
       : null;
   const lane =
