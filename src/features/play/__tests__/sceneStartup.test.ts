@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { composeScene } from "@/engine";
+import { existsSync } from "node:fs";
+import { placeScene } from "@/engine/placeLayout";
+import { PLACE_LOOKS } from "../courtyard/placeLook";
+import { sceneReviewEncounter } from "@/features/dev/sceneReviewModel";
+import { composeScene, madeUpScene, composeLifeFight } from "@/engine";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import { buildScene } from "../courtyard/sceneBuild";
 import { loadSceneSources } from "../courtyard/sceneSources";
@@ -15,6 +19,10 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
+
+function roomSources(locationKey: string, scene = placeScene(locationKey)) {
+  return loadSceneSources(sceneReviewEncounter(scene, false, locationKey));
+}
 
 describe("scenic startup", () => {
   it("returns control between expensive steps and stops immediately when the board is retired", async () => {
@@ -70,6 +78,75 @@ describe("scenic startup", () => {
     expect(new Set(files).size).toBe(files.length);
     expect(strips.some(({ key }) => sheets.has(key))).toBe(false);
     expect(people).toBe(PEOPLE);
+  });
+
+  it("loads one small picture for the actual venue, keeping the two bespoke rooms separate", async () => {
+    vi.stubGlobal(
+      "Image",
+      class {
+        src = "";
+        async decode() {}
+      },
+    );
+    for (const key of Object.keys(PLACE_LOOKS)) {
+      const { tiles, signatureArt } = await roomSources(key);
+      if (key === "c2" || key === "d4") {
+        expect(tiles.grain).toBeUndefined();
+        expect(signatureArt.gallery).toBeUndefined();
+        expect(signatureArt.continental ?? signatureArt.totentanz).toBeDefined();
+      } else {
+        expect(tiles.grain?.src, key).toBe("/images/combat/places/grain.webp");
+        const url = signatureArt.gallery?.src;
+        expect(url, key).toMatch(/^\/images\/places\/.+-640\.webp$/);
+        expect(existsSync("public" + url), key).toBe(true);
+      }
+    }
+    const upstairs = madeUpScene("g2", { kind: "flat", name: "Upstairs", things: [] });
+    const { tiles, signatureArt } = await roomSources("g2", upstairs);
+    expect(tiles.grain).toBeDefined();
+    expect(signatureArt.gallery).toBeUndefined();
+  });
+
+  it("retains the Life location in a playable test fight, without a separate review selection", async () => {
+    vi.stubGlobal(
+      "Image",
+      class {
+        src = "";
+        async decode() {}
+      },
+    );
+    const scene = composeLifeFight({
+      id: "review",
+      locationKey: "g2",
+      name: "Air",
+      where: "",
+      fight: {
+        against: [{ id: "guard", name: "Guard", kind: "pistol" }],
+        others: [],
+        crowd: "few",
+        wants: "beat",
+      },
+    });
+    const { look, signatureArt } = await loadSceneSources(sceneReviewEncounter(scene));
+    expect(look?.name).toBe("Air");
+    expect(signatureArt.gallery?.src).toBe("/images/places/air-640.webp");
+  });
+
+  it("keeps a fight playable when both optional room images fail", async () => {
+    vi.stubGlobal(
+      "Image",
+      class {
+        src = "";
+        async decode() {
+          if (this.src.includes("/places/")) throw new Error("offline");
+        }
+      },
+    );
+    const { tiles, signatureArt, look } = await roomSources("g2");
+    expect(look?.name).toBe("Air");
+    expect(tiles.grain).toBeUndefined();
+    expect(signatureArt.gallery).toBeUndefined();
+    expect(tiles["facade-concrete"]).toBeDefined();
   });
 
   it("keeps all three damage states, the painted car and its fallback in the saved orientation", () => {

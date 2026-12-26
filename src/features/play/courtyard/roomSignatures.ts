@@ -2,6 +2,8 @@
  * masks and the bear at Bear's. Neither is cover or a thing to walk into. They hang
  * over furniture that is already there, and are gone with it. */
 import type { Arena, Point, Rect } from "@/engine";
+import { roomGallery } from "./roomGallery";
+import type { PoolLight } from "./nightLighting";
 import { venueWall } from "./venueSurfaces";
 import type { PlaceLook } from "./placeLook";
 import { mix, shade, tones, veil } from "./placeLook";
@@ -9,6 +11,7 @@ import { mix, shade, tones, veil } from "./placeLook";
 type Context = CanvasRenderingContext2D;
 type Project = (p: Point) => Point;
 export type SignatureArt = {
+  gallery?: HTMLImageElement;
   bear?: HTMLImageElement;
   totentanz?: HTMLImageElement;
   continental?: HTMLImageElement;
@@ -25,6 +28,7 @@ export type Signature = {
   bounds: Rect;
   /** Too thin to hide anybody: it never fades out of anybody's way. */
   thin?: boolean;
+  spill?: PoolLight[];
   /** `light` falls on it, and is multiplied by it; `glow` is what it gives. */
   paint: (ctx: Context, pass: "albedo" | "light" | "glow") => void;
 };
@@ -58,9 +62,10 @@ export function signaturesFor(
   if (art.continental)
     return venueWall(arena, project, ppm, art.continental, art.windows, "continental");
   if (art.totentanz) return venueWall(arena, project, ppm, art.totentanz, art.windows);
-  if (look?.signature === "masks") return masks(arena, look, project, ppm);
-  if (look?.signature === "bear") return bear(arena, look, project, ppm, art.bear);
-  return [];
+  const gallery = art.gallery && look ? roomGallery(arena, look, project, ppm, art.gallery) : [];
+  if (look?.signature === "masks") return [...gallery, ...masks(arena, look, project, ppm)];
+  if (look?.signature === "bear") return [...gallery, ...bear(arena, look, project, ppm, art.bear)];
+  return gallery;
 }
 
 function masks(arena: Arena, look: PlaceLook, project: Project, ppm: number): Signature[] {

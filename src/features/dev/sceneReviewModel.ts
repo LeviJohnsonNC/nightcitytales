@@ -16,8 +16,9 @@ import type { LiveEncounter } from "@/features/campaign/encounterState";
 export function sceneReviewEncounter(
   scene: AuthoredScene,
   atEntrances = false,
-  /** The place on the map this scene stands in, where it is one. */
-  place: string | null = null,
+  /** A Life fight already carries its real address, including in /test-fight.
+   * Bare layout recipes carry a placeholder key and need an explicit place. */
+  place: string | null = scene.template === LIFE_FIGHT ? scene.locationKey : null,
 ): LiveEncounter {
   // A real fight in Life is headed with the place's own name, and so is this.
   const ground = scene.layout.arena.environment?.outdoors?.ground ?? "here";

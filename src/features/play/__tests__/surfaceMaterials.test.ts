@@ -11,6 +11,8 @@ import {
   materialUrl,
   patternMatrix,
   prepareMaterials,
+  prepareRoomGrain,
+  type MaterialSet,
   wallBasis,
   type TileSource,
 } from "../courtyard/surfaceMaterials";
@@ -97,6 +99,19 @@ const fakeCanvas = () => {
 
 describe("surface materials: sizing", () => {
   const tile = { width: 512, height: 512 } as TileSource;
+
+  it("unpacks the four room finishes once at ground density, within the material budget", () => {
+    expect(statSync("public/images/combat/places/grain.webp").size).toBeLessThan(200 * 1024);
+    const set: MaterialSet = {};
+    const sheet = { naturalWidth: 768 } as HTMLImageElement;
+    prepareRoomGrain(sheet, 40, set, fakeCanvas);
+    expect(set.ash?.width).toBe(160);
+    expect(set.veined?.width).toBe(160);
+    expect(set.aggregate?.width).toBe(200);
+    expect(set.tread?.width).toBe(88);
+    prepareRoomGrain(sheet, 200, set, fakeCanvas);
+    expect(set.aggregate?.width).toBe(384);
+  });
 
   it("halves a tile only down to the density the scene is drawn at", () => {
     const at = (ppm: number) => prepareMaterials({ shutter: tile }, ppm, fakeCanvas).shutter!.width;

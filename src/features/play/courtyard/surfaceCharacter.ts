@@ -2,7 +2,7 @@
  * Coordinates belong to the surface, so cutaways and neighbouring pieces agree.
  * No randomness, raster post-processing, geometry or tactical state. */
 import type { Point } from "@/engine";
-import type { Basis, MaterialKey } from "./surfaceMaterials";
+import type { Basis, SurfaceKey } from "./surfaceMaterials";
 
 const noise = (x: number, y: number, salt: number) => {
   const n = Math.sin(x * 127.1 + y * 311.7 + salt * 73.9) * 43758.5453;
@@ -23,7 +23,7 @@ export function paintSurfaceCharacter(
   ctx: CanvasRenderingContext2D,
   polygon: readonly Point[],
   basis: Basis,
-  key: MaterialKey,
+  key: SurfaceKey,
   groundLine: number,
 ) {
   const wall = key === "painted-render" || key === "facade-concrete" || key === "home-masonry";
