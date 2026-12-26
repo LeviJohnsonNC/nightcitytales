@@ -22,3 +22,15 @@ in its place and the table someone is sitting at have different effects. The sam
 shades the person in the room, where the furniture already casts shadow maps. The approximation
 leaves out thin frames, the glass shower and plants. The light on scenery during a flash uses
 at most ten pooled images borrowing existing art. Reduced motion skips that extra burst.
+
+## The view across town
+
+There are [five district sheets](../public/images/after-dark), with matched night and
+daylight views. The room requests its own sheet in the background. The window and
+distant view share the same texture and time of day. The existing procedural city
+stays available if the sheet is missing. Each file is below 200 KiB.
+
+In the fixture, the cube faces the broken rail line and the container faces the refinery.
+Look for the koi in the studio, the harbour from a two-bedroom or upscale home, and
+sky gardens around the corporate suite or penthouse. In a campaign the district
+sets the view. [Source artwork, built-in image generation prompts and export settings](after-dark/exteriors.json).

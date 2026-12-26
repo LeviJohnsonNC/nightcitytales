@@ -210,7 +210,7 @@ export function shellOf(
         to,
         h.from,
         h.to,
-        { color: "#ffffff", gloss: 0.1, glow: day ? 0.42 : 1.75, pattern: "picture" },
+        { color: "#ffffff", gloss: 0.34, glow: day ? 0.76 : 1.59, pattern: "window" },
         {
           u: city.u + city.w * off * (1 - share),
           v: city.v + city.h * (1 - tall) * 0.35,

@@ -188,6 +188,19 @@ export class Painter {
   private readonly pictures = new Pictures();
   private pictured = -1;
   private readonly sheet: WebGLTexture;
+  private skyline?: WebGLTexture;
+  /** One image per district. A late or missing picture never holds up
+   * entering, moving or furnishing the room. Keep the painted fallback. */
+  private loadView() {
+    const img = new Image();
+    img.decoding = "async";
+    img.onload = () => {
+      if (this.closed || this.gl.isContextLost() || img.naturalWidth !== img.naturalHeight) return;
+      this.skyline = G.painted(this.gl, img);
+      this.dirty = true;
+    };
+    img.src = `/images/after-dark/${this.outside}.webp`;
+  }
   private readonly surfaces: Surfaces;
   private readonly paint = new Map<"floor" | Side, WebGLTexture>();
   private readonly samples = new Map<string, WebGLTexture>();
@@ -279,6 +292,7 @@ export class Painter {
     gl.bindVertexArray(null);
     this.card = { vao, buffer };
     this.sheet = gl.createTexture();
+    this.loadView();
     this.surfaces = new Surfaces(home, materials);
     this.walls = G.upload(gl, shadesOf(home));
     const inside = innerShadesOf(home);
@@ -510,13 +524,16 @@ export class Painter {
       gl.deleteTexture(t.tex);
     for (const f of [shot.layers, shot.sums, shot.finish, shot.ids]) gl.deleteFramebuffer(f);
   }
+  private outlook() {
+    return this.picture(`${this.outside}-${this.hour}`, "#000000", 640, 340);
+  }
   private shell(view: View) {
     const seen = wallsSeen(view);
     const day = this.hour === "day";
     const key = `${[...seen].sort().join()}/${day}`;
     let made = this.shells.get(key);
     if (!made) {
-      const city = this.picture(`${this.outside}-${this.hour}`, "#000000", 640, 340);
+      const city = this.outlook();
       made = shellOf(this.home, seen, city, day).map((p) => ({
         paint: p.paint,
         drawn: G.upload(this.gl, p.mesh),
@@ -546,7 +563,11 @@ export class Painter {
     const near = this.near(shot.view);
     const { still } = this;
     const same = placed(0, 0, 0);
+    const city = this.outlook();
     still.use({
+      uDistrict: 2,
+      uGlazing: [city.u, city.v, city.w, city.h],
+      uPanel: this.skyline ? (this.hour === "day" ? 1 : 0) : -1,
       uView: matrixFor(shot.view, mid, shot.w, shot.h, near, DEEP),
       uModel: same,
       uTo: shot.view.to,
@@ -555,6 +576,7 @@ export class Painter {
       uRound: job.round,
     });
     const shell = this.shell(shot.view);
+    G.bind(gl, 2, this.skyline ?? this.sheet);
     G.bind(gl, 0, this.sheet);
     G.bind(gl, 1, this.paint.get("floor")!);
     if (this.things) drawTogether(gl, this.things);
@@ -907,7 +929,7 @@ export class Painter {
     now: number,
     camera: Camera,
     live: (l: Live) => void,
-    { pick = 0, over = 0, ring = [1, 0.75, 0.35] as V3 } = {},
+    { pick = 0, over = 0, still = false, ring = [1, 0.75, 0.35] as V3 } = {},
   ) {
     const { gl } = this;
     if (this.closed || gl.isContextLost()) return;
@@ -934,6 +956,7 @@ export class Painter {
     G.bind(gl, 1, (this.then ?? shot).done.tex);
     G.bind(gl, 2, shot.depth.tex);
     G.bind(gl, 3, shot.id.tex);
+    G.bind(gl, 4, this.skyline ?? this.sheet);
     const time = (now / 1000) % 3600;
     const day = this.hour === "day";
     const tagOf = (id: number) => (id ? Math.max(0, shot.whose.indexOf(id)) : 0);
@@ -943,7 +966,13 @@ export class Painter {
       uDepth: 2,
       uIds: 3,
       uMix: this.then ? this.mixing : 1,
-      uTime: time,
+      uTime: still ? 0 : time,
+      uDistrict: 4,
+      uExterior: this.skyline ? 1 : 0,
+      uGlide: [
+        Math.tanh((camera.x - shot.mid.x) / w) * 0.036 + Math.sin(this.yaw) * 0.023,
+        Math.tanh((camera.y - shot.mid.y) / h) * 0.036,
+      ],
       uDay: day ? 1 : 0,
       uPart: part,
       uPage: [pw, ph],

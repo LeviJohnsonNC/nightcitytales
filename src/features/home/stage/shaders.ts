@@ -115,6 +115,7 @@ Skin skin(){
 /** The still room: what each spot of the picture is. */
 export const STILL_FRAGMENT = `${HEAD}${NOISE}${SURFACE}
 uniform float uRound;
+uniform sampler2D uDistrict; uniform float uPanel; uniform vec4 uGlazing;
 layout(location=0) out vec4 oColor; layout(location=1) out vec4 oWay;
 layout(location=2) out vec4 oShine; layout(location=3) out vec4 oId;
 void main(){
@@ -124,8 +125,19 @@ void main(){
     float n=uRound<0.5?fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715)))):hash(gl_FragCoord.xy+uRound*17.3);
     if(n>vMade.z) discard;
   }
-  oColor=vec4(s.color,s.gloss); oWay=vec4(s.way*0.5+0.5,s.metal);
-  oShine=vec4(s.color,s.glow/8.0); oId=vec4(vMade.w,0,0,1);
+  bool windowPane=vPattern==13;
+  if(windowPane){
+    vec2 uv=(vUv-uGlazing.xy)/uGlazing.zw;
+    if(uPanel<0.0) s.color=texture(uPictures,vUv).rgb;
+    else {
+      vec2 sky=vec2(uv.x,(clamp(uv.y,0.025,0.975)+uPanel)*0.5);
+      s.color=texture(uDistrict,sky).rgb;
+    }
+    s.color=pow(s.color,vec3(1.1))*vec3(0.9,0.94,1.0);
+  }
+  // The view is luminous. Only the film of glass catches room light.
+  oColor=vec4(windowPane ? s.color*0.32 : s.color,s.gloss); oWay=vec4(s.way*0.5+0.5,s.metal);
+  oShine=vec4(s.color,s.glow/8.0); oId=vec4(vMade.w,windowPane?1.0:0.0,0,1);
 }`;
 
 export const SHADE_VERTEX = `${HEAD}
@@ -302,6 +314,7 @@ void main(){ vec4 t=texelFetch(uSum,ivec2(gl_FragCoord.xy),0);
 /** Onto the page: the picture, where the camera has got to, and the night behind it. */
 export const PAGE_FRAGMENT = `${HEAD}${NOISE}
 in vec2 vUv; out vec4 o;
+uniform sampler2D uDistrict; uniform float uExterior; uniform vec2 uGlide;
 uniform sampler2D uNow, uThen, uDepth, uIds; uniform float uMix, uTime, uDay;
 uniform vec4 uPart;  // where the page's corner is in the picture, and how much of it there is
 uniform vec2 uPage; uniform float uPick, uOver; uniform vec2 uPan; uniform vec3 uRing, uSkyLow, uSkyHigh;
@@ -309,6 +322,16 @@ vec3 night(vec2 p){
   // The rest of the city, a long way down and out of focus.
   float y=p.y/uPage.y;
   vec3 c=mix(uSkyLow,uSkyHigh,smoothstep(0.0,1.0,y));
+  if(uExterior>0.5){
+    float aspect=uPage.x/uPage.y;
+    vec2 cover=min(vec2(1.0),vec2(aspect*0.5,2.0/aspect));
+    vec2 uv=vec2(0.5)+vec2(vUv.x-0.5,0.5-vUv.y)*0.87*cover+uGlide;
+    uv.y=(uv.y+uDay)*0.5;
+    vec3 town=textureLod(uDistrict,uv,mix(1.4,2.16,uDay)).rgb;
+    float air=smoothstep(0.04,0.9,y);
+    c=mix(town*vec3(0.8,0.86,1.0)*(0.36+0.27*air)+vec3(0.01,0.008,0.035),
+          mix(town*vec3(0.77,0.85,1.0),c,0.43)*(.72+.25*air),uDay);
+  }
   if(uDay>0.5) return c+0.02*noise(p*0.01+uPan*0.4);
   for(int k=0;k<3;k++){
     float size=46.0+float(k)*38.0; vec2 q=(p+uPan*(0.10+0.07*float(k)))/size+float(k)*17.7; vec2 cell=floor(q);
@@ -321,11 +344,11 @@ vec3 night(vec2 p){
   }
   // Rain, going past the end of the container.
   for(int k=0;k<2;k++){ float w=7.0+5.0*float(k); vec2 q=vec2(p.x+p.y*0.12,p.y)/w; float col=floor(q.x); float s=hash(vec2(col,float(k)));
-    float f=fract(q.y*0.018*(1.0+s)+uTime*(0.9+0.7*s)+s*9.0); float line=smoothstep(0.94,1.0,f)*step(0.72,s)*smoothstep(0.5,0.2,abs(fract(q.x)-0.5)); c+=vec3(0.35,0.45,0.65)*line*0.10; }
+    float f=fract(q.y*0.018*(1.0+s)+uTime*(0.9+0.7*s)+s*9.0); float line=smoothstep(0.94,1.0,f)*step(0.72,s)*(1.0-smoothstep(0.2,0.5,abs(fract(q.x)-0.5))); c+=vec3(0.35,0.45,0.65)*line*0.10; }
   return c;
 }
 void main(){
-  vec2 p=gl_FragCoord.xy; vec2 uv=uPart.xy+vUv*uPart.zw; vec3 back=night(p); vec4 c=vec4(0); float d=1.0, id=0.0;
+  vec2 p=gl_FragCoord.xy; vec2 uv=uPart.xy+vUv*uPart.zw; vec4 c=vec4(0); float d=1.0, id=0.0;
   if(uv.x>0.0&&uv.y>0.0&&uv.x<1.0&&uv.y<1.0){
     vec4 a=texture(uNow,uv);
     if(uMix<1.0) a=mix(texture(uThen,uv),a,uMix);
@@ -340,7 +363,7 @@ void main(){
       float line=near*(1.0-mine); c=mix(c,vec4(uRing,1.0),line*(uPick>0.5?0.95:0.6)); c.rgb+=uRing*mine*(uPick>0.5?0.05:0.035);
     }
   }
-  vec3 col=mix(back,c.rgb,c.a);
+  vec3 col=c.rgb; if(c.a<1.0) col=mix(night(p),c.rgb,c.a);
   vec2 v=vUv-0.5; col*=1.0-dot(v,v)*0.55;
   col+=(hash(p+fract(uTime)*91.0)-0.5)*0.016;
   o=vec4(col,1.0); gl_FragDepth=d;

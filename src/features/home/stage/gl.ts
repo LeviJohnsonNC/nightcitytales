@@ -171,7 +171,11 @@ export function frame(
   return fb;
 }
 /** A picture painted on a canvas, for the card, smaller and smaller copies and all. */
-export function painted(gl: WebGL2RenderingContext, source: HTMLCanvasElement, was?: WebGLTexture) {
+export function painted(
+  gl: WebGL2RenderingContext,
+  source: HTMLCanvasElement | HTMLImageElement,
+  was?: WebGLTexture,
+) {
   const tex = was ?? gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, tex);
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);

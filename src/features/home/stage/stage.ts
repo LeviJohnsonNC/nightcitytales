@@ -1297,7 +1297,7 @@ export class HomeStage {
         this.inHand(live, now);
         this.inAir(live, dt);
       },
-      { pick: picked ?? 0, over },
+      { pick: picked ?? 0, over, still: this.still },
     );
     this.hang();
   };
