@@ -87,7 +87,7 @@ export class Company {
     if (use === "tease") this.throwDot(at, 0.9);
   }
   private readonly animals = new Map<Who, Animal>();
-  dot: (Spot & { t: number }) | null = null;
+  dot: (Spot & { t: number; side: Spot }) | null = null;
   private feedingAt: { item: number; t: number } | null = null;
   private knock = 0;
   /** Something about one of them is worth keeping. */
@@ -236,8 +236,12 @@ export class Company {
     const who = { at: person.at, using: person.using, walking: person.walking };
     const night = this.host.seen.hour === "night";
     if (this.dot) this.dot.t += dt;
-    for (const { is } of this.about())
-      is.update(dt, { home: this.host.home, who, night, dot: is.stray ? null : this.dot });
+    const both = this.animals.has("cat") && this.animals.has("dog");
+    for (const { who: one, is } of this.about()) {
+      // The cat has it. The dog comes at it from beside.
+      const dot = this.dot && both && one === "dog" ? this.dot.side : this.dot;
+      is.update(dt, { home: this.host.home, who, night, dot: is.stray ? null : dot });
+    }
     this.apart(person.at, dt);
     if (this.feedingAt && (this.feedingAt.t -= dt) <= 0) {
       this.animals.get("cat")?.eatAt(this.host.home, this.feedingAt.item);
@@ -288,7 +292,13 @@ export class Company {
         break;
       }
     }
-    this.dot = { ...at, t: 0 };
+    // Somewhere beside it that the other of two can come down on.
+    const way = Math.atan2(at.y - from.y, at.x - from.x);
+    const side = [0.5, -0.5, 0.35, -0.35, 0.8]
+      .map((k) => way + Math.PI * k)
+      .map((a) => ({ x: at.x + Math.cos(a) * 0.55, y: at.y + Math.sin(a) * 0.55 }))
+      .find((p) => openAt(g, p));
+    this.dot = { ...at, t: 0, side: side ?? at };
   }
   /** Go over and make a fuss of it. */
   fussOver(kind: PetKind) {
