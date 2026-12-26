@@ -3,6 +3,7 @@
  * Painted like the things in an alley (`outdoorPropArt.ts`): each inside its own saved
  * two-metre section, in metres, facing the way the section faces. What is taller than a
  * section, such as the top of a tree, is its own picture (`openTops.ts`). */
+import { cargoDoors, stencil, waybill } from "./cargoDetails";
 import { freightFace } from "./freightFace";
 import type { Point } from "@/engine";
 import type { PropCondition, PropKind } from "./propPresentation";
@@ -1101,20 +1102,74 @@ const container =
         fill(1.8, 0.08, 0.17, H - 0.08, shade(BOX_COLOR, 1.1));
       }
     });
+    // Mark only one third of the side so a broken section cannot
+    // leave a company crest sticking out into thin air.
+    sheet(F, () => {
+      if (part === "a") {
+        waybill(ctx, 0.31, 0.453, 0.436, orange);
+        fill(0.26, 0.253, 0.61, 0.061, "#e8c059ac");
+      }
+      if (part === "b" && freight) {
+        if (paint === "teal" || paint === "sand" || paint === "navy")
+          stencil(ctx, 0.238, 0.874, 1.24, orange);
+        else if (paint === "rust") {
+          // A set of chalk slashes on an unmarked return.
+          for (let i = 0; i < 5; i++) fill(0.315 + i * 0.169, 1.392, 0.098, 0.285, "#e3d2b778");
+          fill(0.307, 1.276, 0.805, 0.037, "#cebca2a0");
+        }
+      }
+      if (part === "c") {
+        fill(1.11, 1.046, 0.58, 0.54, "#0d141fbb");
+        for (let i = 0; i < 5; i++)
+          fill(
+            1.17,
+            1.143 + 0.081 * i,
+            0.37 + 0.05 * Math.cos(i),
+            0.042,
+            i === 4 ? "#e4c052" : "#ebf1e8aa",
+          );
+      }
+      if (freight)
+        for (let i = 0; i < 9; i++) {
+          const x = 0.11 + spin(i + third * 9) * 1.75;
+          fill(x, 0.21, 0.013, 0.15 + spin(i + 4) * 0.34, "#070f214f");
+        }
+    });
     const end = rotation === 90 ? x0 : x1;
     if ((part === "c") === (rotation === 0) && part !== "b") {
-      // The end anybody can see: two leaves and four locking bars.
-      line([at(end, 1, 0.16), at(end, 1, H - 0.1)], shade(BOX_COLOR, 0.38), 2.6);
-      for (const y of [0.34, 0.76, 1.24, 1.66]) {
-        line([at(end, y, 0.14), at(end, y, H - 0.1)], "#aab4b1", 2.4);
-        line([at(end, y, 1.0), at(end, y + 0.16, 1.04)], "#d2d8d4", 3);
-      }
-      for (const y of [0.1, 1.9])
-        for (const z of [0.5, 1.2, 1.9])
-          line([at(end, y, z), at(end, y, z + 0.12)], shade(BOX_COLOR, 0.42), 4);
+      // Local coordinates of the end wall. Reverse the texture on the
+      // other end so a shipping seal is always readable from the quay.
+      const origin = at(end, rotation ? B : F, 0),
+        right = at(end, rotation ? F : B, 0),
+        up = at(end, rotation ? B : F, 1);
+      ctx.save();
+      ctx.transform(
+        (right.x - origin.x) / (B - F),
+        (right.y - origin.y) / (B - F),
+        0,
+        up.y - origin.y,
+        origin.x,
+        origin.y,
+      );
+      cargoDoors(ctx, B - F, H, BOX_COLOR, orange);
+      ctx.restore();
     }
     for (let y = 0.2; y < 1.9; y += 0.2)
       line([at(x0, y, H), at(x1, y, H)], (y * 10) & 1 ? "#ffffff22" : "#00000038", 2.4);
+    flat(H, () => {
+      for (const y of [0.055, 1.88]) {
+        fill(x0, y, x1 - x0, 0.058, "#0f1b28a6");
+        fill(x0, y + 0.052, x1 - x0, 0.018, "#eeeecc9d");
+        if (part === "b") continue;
+        const x = part === "a" ? 0.054 : 1.727;
+        fill(x, y - 0.021, 0.184, 0.112, "#0b0e1a");
+        fill(x + 0.026, y + 0.002, 0.121, 0.067, "#9a9885");
+      }
+      if (part === "a") {
+        for (let i = 0; i < 4; i++)
+          fill(0.262 + 0.119 * i, 0.39, 0.055, 1.14, i % 2 === 0 ? "#ffdc86bd" : "#1616269c");
+      } else if (part === "c") waybill(ctx, 0.905, 0.742, 0.634, orange);
+    });
     if (condition === "damaged")
       holes(
         kit,

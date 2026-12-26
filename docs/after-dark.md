@@ -81,3 +81,17 @@ traffic feed reuses the loaded view outside. A compact weapon can go on the
 Tech's work mat. Weapons on a mounted rack stay on that rack even when the
 wall cuts away. Without a suitable weapon, the work mat has a stripped
 chassis. No weapon, household item, money or upgrade is granted by the art.
+
+## On the floor, the quay and the street
+
+Look behind the player at Totentanz. The drivers have luminous segmented rings,
+the mixing desk has platters and sliders, and cables run into the rack. As they
+take a hit the lights break, then die with their owner. Bar service alternates
+glasses, taps, bottles and a till. Their light still belongs to the counter.
+
+At Heywood find the seals, rods and manifests on the ends of the freight,
+worn fenders on the edge of the quay and water draining through grates.
+Follow the same shipping marks inland. The vending machines have illustrated
+product panels. In Woodchipper's Garage look at the new vents, running lights
+and ceramic roof on each car. Damage is still separate on each half. A broken
+headlamp and cracked panel lead to a scorched body with no working hardware.

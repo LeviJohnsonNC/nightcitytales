@@ -6,7 +6,7 @@ import { seededRng, type Arena, type Point, type Rect } from "@/engine";
 import { AIR_SHEET, airSheet, type Mark } from "./airSheet";
 import { rainWetness } from "./afterRain";
 import type { Project } from "./composedPainter";
-import { quayLights } from "./heywood";
+import { quayLights, scuppers } from "./heywood";
 import type { GroundLight } from "./nightLighting";
 import { gleams } from "./openFloor";
 import type { PlaceLook } from "./placeLook";
@@ -40,15 +40,7 @@ export function dropsFor(arena: Arena) {
 export function vapourFor(arena: Arena) {
   const env = arena.environment;
   if (!env || env.interior) return [];
-  if (arena.key === "skirmish:yard") {
-    const { width, height } = arena.extent;
-    // Scuppers along the outside of the pier.
-    return [
-      { x: width * 0.24, y: -0.79 },
-      { x: width + 0.8, y: height * 0.66 },
-      { x: width * 0.79, y: -0.79 },
-    ];
-  }
+  if (arena.key === "skirmish:yard") return scuppers(arena.extent);
   return env.dressing
     .filter((d) => d.kind === "drain")
     .slice(0, 3)
