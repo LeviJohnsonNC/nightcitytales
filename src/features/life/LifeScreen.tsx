@@ -273,6 +273,7 @@ function LifeEvent({
     case "cyberware_installed":
     case "moved_house":
     case "home_furnished":
+    case "home_visit":
     case "favour_called":
       return (
         <p className="font-mono text-xs text-muted-foreground">
@@ -373,6 +374,8 @@ const LIFE_EVENT_TYPES = new Set([
   "moved_house",
   // What was bought for it.
   "home_furnished",
+  // Somebody came round, and it was a good evening.
+  "home_visit",
   // A place that was glad to see them did something about it.
   "favour_called",
   // The climb: what went up, and what paid for it.
@@ -1167,7 +1170,12 @@ function CampaignLife({
   const faces = sceneFaces({
     text: life.narration?.text ?? "",
     walkOns: life.narration?.walkOns.filter((person) => person.name !== speaker || !speaker) ?? [],
-    present: localPerson && localPerson.name !== speaker ? [localPerson.name] : [],
+    present: [
+      ...bundle.guests.here,
+      ...(localPerson && !bundle.guests.here.length ? [localPerson] : []),
+    ]
+      .map((p) => p.name)
+      .filter((name) => name !== speaker),
     people: life.people,
   });
   const latestRoll = currentLifeRoll(bundle.events);

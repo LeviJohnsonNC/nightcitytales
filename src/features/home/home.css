@@ -518,6 +518,52 @@
   text-decoration-color: rgb(255 191 94 / 0.7);
   text-underline-offset: 3px;
 }
+.hm-guest-who {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 11px;
+  align-items: center;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--hm-soft);
+}
+.hm-guest-who strong {
+  display: block;
+  font-size: 15px;
+  line-height: 1.25;
+  color: var(--hm-text);
+}
+.hm-ready li.hm-guest {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  align-items: center;
+  padding: 11px 16px;
+}
+.hm-guest > .hm-likes {
+  grid-row: 2;
+  grid-column: 1 / -1;
+}
+.hm-guest > .hm-short {
+  max-width: 13em;
+  font-size: 13px;
+  text-align: right;
+  color: var(--hm-soft);
+}
+@media (max-width: 479px) {
+  .hm-guest > .hm-short {
+    grid-column: 1 / -1;
+    max-width: none;
+    padding-left: 67px;
+    text-align: left;
+  }
+}
+.hm-bubble[data-guest] p {
+  background: #dff3f4;
+}
+.hm-bubble[data-guest]::after {
+  background: #dff3f4;
+}
 .hm-text[data-done] svg {
   color: var(--hm-good);
 }

@@ -61,6 +61,7 @@ import { inMirror } from "../../likeness/style";
 import { Person, type Dweller } from "./person";
 import type { PetNoise } from "./pets/animal";
 import { Company, WHO, whoIs, type Household, type Who } from "./pets/company";
+import { Guests, isGuest, NOBODY, type AtHand, type Visiting } from "./guests/guests";
 import { onWall } from "./shell";
 import { ABOUT, LINES } from "../homeWords";
 import {
@@ -111,6 +112,10 @@ export type Seen = {
   pets: readonly Pet[];
   stray: number | null;
   pet: Who | null;
+  /** Who has come round, whose card is open, and who is at the door. */
+  guests: readonly AtHand[];
+  guest: string | null;
+  door: string | null;
 };
 export type Noise =
   | "place"
@@ -137,6 +142,8 @@ export type Noise =
   | "button"
   | "splash"
   | "key"
+  | "knock"
+  | "door"
   | PetNoise;
 /** Things in the room that go on and off at a touch. */
 export const switches = (it: Item) => {
@@ -227,8 +234,10 @@ export class HomeStage {
     /** Nobody is really paying, and everything in the city can be tried. */
     readonly playMoney = false,
     house: Household = { kept: NO_PETS, day: 1, seed: "" },
+    visiting: Visiting = NOBODY,
   ) {
     this.company = new Company(this, house, still);
+    this.guests = new Guests(this, visiting, still);
     this.seen = {
       ready: false,
       failed: null,
@@ -250,6 +259,9 @@ export class HomeStage {
       pets: [],
       stray: null,
       pet: null,
+      guests: [],
+      guest: null,
+      door: null,
     };
     void this.open();
   }
@@ -288,6 +300,7 @@ export class HomeStage {
       });
       this.say(LINES.arrive[plan.shell]);
       this.company.cameIn();
+      this.guests.open();
       this.last = performance.now();
       this.frames = requestAnimationFrame(this.tick);
     } catch (e) {
@@ -348,6 +361,7 @@ export class HomeStage {
     this.person?.check(home);
     this.person?.shove(home);
     this.company.changed(home);
+    this.guests.changed(home);
     this.kept(home);
     this.looked = true;
   }
@@ -421,7 +435,7 @@ export class HomeStage {
   // --- what the player has in their hand ---------------------------------------------------
   mode(mode: Mode) {
     if (mode === this.seen.mode || (mode === "decorate" && this.seen.locked)) return;
-    this.set({ mode, tool: { kind: "hand" }, picked: null, pet: null, hint: null });
+    this.set({ mode, tool: { kind: "hand" }, picked: null, pet: null, guest: null, hint: null });
     this.wish = this.brush = null;
     this.looked = true;
     if (mode === "decorate") this.person?.stop();
@@ -506,7 +520,7 @@ export class HomeStage {
     this.looked = true;
   }
   pick(id: number | null) {
-    this.set({ picked: id, pet: null });
+    this.set({ picked: id, pet: null, guest: null });
   }
   /** Facing whoever is looking. */
   private toward(): Turn {
@@ -641,7 +655,11 @@ export class HomeStage {
     if (!this.person) return;
     this.pick(null);
     this.readying = null;
-    const doing = doingOf(this.home, this.person.at, id, use);
+    const from = this.person.at;
+    let doing = doingOf(this.home, from, id, use, this.guests.taken());
+    // It is their house.
+    if ("reason" in doing && !freely)
+      doing = this.guests.makeWay(this.home, from, id, use) ?? doing;
     const reason = "reason" in doing ? doing.reason : freely ? null : this.refuse(use);
     if ("reason" in doing || reason) {
       if (freely) return;
@@ -682,18 +700,13 @@ export class HomeStage {
   private arrived(d: Doing) {
     this.set({ doing: d.use });
     if (d.use === "fuss") return this.company.reached(d);
+    if (d.use === "talk" || d.use === "listen") return this.guests.met(d);
     this.company.using(d);
+    this.guests.using(d);
     const ready = !this.freely && !!this.readying;
     if (ready) this.readied();
     else if (!this.freely) this.begun(d.use);
-    const turnOn =
-      d.use === "dance" || d.use === "cook" || d.use === "game"
-        ? d.item
-        : d.use === "watch"
-          ? (d.screen ?? d.item)
-          : d.screen;
-    const it = this.home.items.find((i) => i.id === turnOn);
-    if (it && !it.on && turnOn !== undefined) this.flipIt(turnOn);
+    this.switchOn(d);
     // It may be a screen they asked for, and a seat they are in.
     const asked = this.home.items.find((i) => i.id === (d.use === "watch" ? d.screen : d.item));
     if (
@@ -707,9 +720,26 @@ export class HomeStage {
     const bad = d.use === "sleep" && asked && goodOf(asked.good)!.price <= 50;
     if (!ready && Math.random() < 0.75)
       this.say(bad ? LINES.poorSleep : (ABOUT[asked?.good ?? ""] ?? LINES.use[d.use]));
-    if (d.use === "sleep" && !this.freely) this.nod = 4.2;
+    if (d.use === "sleep" && !this.freely) {
+      this.nod = 4.2;
+      this.guests.bed();
+    }
   }
   private nod = 0;
+  /** What anybody is using is on while they use it. */
+  switchOn(d: Doing) {
+    const turnOn =
+      d.use === "dance" || d.use === "cook" || d.use === "game"
+        ? d.item
+        : d.use === "watch"
+          ? (d.screen ?? d.item)
+          : d.screen;
+    const it = this.home.items.find((i) => i.id === turnOn);
+    if (it && !it.on && turnOn !== undefined) this.flipIt(turnOn);
+  }
+  get gl() {
+    return this.painter?.gl ?? null;
+  }
 
   // --- the camera --------------------------------------------------------------------------
   resize() {
@@ -774,9 +804,13 @@ export class HomeStage {
     const at = flatten(this.view, [W / 2, D / 2, 0.82]);
     const zoom = w / ((W + D) * Math.SQRT1_2 + 0.4);
     const now = performance.now();
-    painter.setHome(this.home, new Set(person.hides(this.home)));
+    painter.setHome(
+      this.home,
+      new Set([...person.hides(this.home), ...this.guests.hides(this.home)]),
+    );
     painter.frame(now, { x: at.x, y: at.y, zoom }, (live) => {
       person.draw(live, this.home, now);
+      this.guests.draw(live, now);
       this.company.draw(live);
     });
     const picture = this.canvas.toDataURL("image/jpeg", 0.82);
@@ -808,8 +842,13 @@ export class HomeStage {
   private readonly was = { x: 0, y: 0 };
 
   /** Where on the page somewhere in the room is, and how many pixels a metre is. */
-  onPage(at: V3) {
-    return { ...onScreen(this.view, this.camera, this.size, at), metre: this.camera.zoom };
+  readonly onPage = (at: V3) => ({
+    ...onScreen(this.view, this.camera, this.size, at),
+    metre: this.camera.zoom,
+  });
+  /** Everybody on their feet, for a cat to go round. */
+  get feet() {
+    return this.guests.feet;
   }
   /** Whatever they were on their way to do, they are doing something else. */
   busyNow() {
@@ -1153,6 +1192,8 @@ export class HomeStage {
     const { mode } = this.seen;
     const who = mode === "live" && this.company.at(p, near);
     if (who) return WHO[who];
+    const guest = mode === "live" && this.guests.at(p, near);
+    if (guest) return guest;
     const good = (id: number) => goodOf(this.home.items.find((i) => i.id === id)?.good ?? "");
     const walked = (id: number) => mode === "live" && good(id)?.on === "rug";
     const id = this.painter.pickAt(this.camera, p.x, p.y);
@@ -1170,6 +1211,7 @@ export class HomeStage {
     const { mode, picked } = this.seen;
     const who = whoIs(id);
     if (who) return this.company.pick(who);
+    if (isGuest(id)) return this.guests.pick(id);
     if (id === BOXES) return void (this.seen.locked || this.boxes());
     const mess = this.home.mess.find((m) => m.id === id);
     if (mess) {
@@ -1182,7 +1224,7 @@ export class HomeStage {
     }
     const it = this.home.items.find((i) => i.id === id);
     if (mode === "decorate") return this.pick(it && it.id !== picked ? it.id : null);
-    if (picked !== null || this.seen.pet) this.pick(null);
+    if (picked !== null || this.seen.pet || this.seen.guest) this.pick(null);
     if (!it) {
       const [x, y] = this.floorAt(p);
       const { width, depth } = planOf(this.home.plan);
@@ -1231,7 +1273,7 @@ export class HomeStage {
       if (id !== null) this.sellIt(id);
     } else if (k === "Escape") {
       if (tool.kind !== "hand") this.drop();
-      else if (picked !== null || this.seen.pet) this.pick(null);
+      else if (picked !== null || this.seen.pet || this.seen.guest) this.pick(null);
       else if (mode === "decorate") this.mode("live");
       else this.getUp();
     }
@@ -1267,6 +1309,7 @@ export class HomeStage {
     this.alone(dt);
     person.update(ms, this.home);
     this.company.live(dt);
+    this.guests.live(dt);
     if (this.looked && !this.spin) {
       this.looked = false;
       const { tool } = this.seen;
@@ -1278,14 +1321,14 @@ export class HomeStage {
     const { tool, before, picked } = this.seen;
     if (this.landing && (this.landing.t += dt) > 1.6) this.landing = null;
     const shown = before ? this.first() : this.home;
-    const hidden = new Set(person.hides(this.home));
+    const hidden = new Set([...person.hides(this.home), ...this.guests.hides(this.home)]);
     if (!before) {
       if (tool.kind === "move") for (const it of withTops(this.home, tool.id)) hidden.add(it.id);
       if (this.landing && this.landing.t < 0.2)
         for (const it of withTops(this.home, this.landing.id)) hidden.add(it.id);
     }
     painter.setHome(shown, before ? undefined : hidden);
-    const over = before || tool.kind !== "hand" || whoIs(this.over) ? 0 : this.over;
+    const over = before || tool.kind !== "hand" || this.over < BOXES ? 0 : this.over;
     painter.frame(
       now,
       this.camera,
@@ -1293,6 +1336,7 @@ export class HomeStage {
         if (before) return;
         this.paintedOver(live, now);
         person.draw(live, this.home, now);
+        this.guests.draw(live, now);
         this.company.draw(live, now);
         this.inHand(live, now);
         this.inAir(live, dt);
@@ -1327,6 +1371,7 @@ export class HomeStage {
         ]).then(([hour]) => {
           if (this.closed) return;
           if (hour) this.hour(hour);
+          this.guests.morning();
           person.stop();
           window.setTimeout(() => this.closed || this.set({ dark: false }), 500);
         });
@@ -1635,17 +1680,17 @@ export class HomeStage {
   }
   /** The card by what is picked, and the bubble by whoever is talking. */
   private hang() {
-    const { picked, pet } = this.seen;
+    const { picked, pet, guest } = this.seen;
     const { width, height } = this.size;
-    if (this.card && pet) {
-      const at = this.company.top(pet);
+    if (this.card && (pet || guest)) {
+      const at = pet ? this.company.top(pet) : this.guests.top(guest!);
       if (at) {
         const p = onScreen(this.view, this.camera, this.size, at);
         const [w, h] = [this.card.offsetWidth, this.card.offsetHeight];
         const [first, last] = [this.inset.top + 4, height - this.inset.bottom - h - 4];
         const up = p.y - h - 16;
         // Over it, or under it where there is no room over it.
-        const y = up >= first ? up : Math.max(first, Math.min(last, p.y + 44));
+        const y = up >= first ? up : Math.max(first, Math.min(last, p.y + (pet ? 44 : 190)));
         const x = Math.max(8, Math.min(width - w - 8, p.x - w / 2));
         this.card.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`;
       }
@@ -1688,6 +1733,7 @@ export class HomeStage {
     this.speak(width);
   }
   private speak(width: number) {
+    const said: { x: number; y: number; w: number; h: number }[] = [];
     if (this.label && this.seen.hint) {
       // By the hand, on whichever side of it there is room.
       const w = this.label.offsetWidth;
@@ -1702,12 +1748,30 @@ export class HomeStage {
       const x = Math.max(8, Math.min(width - w - 8, p.x - w / 2));
       const y = Math.max(this.inset.top + 4, p.y - this.bubble.offsetHeight - 6);
       this.bubble.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`;
+      if (this.seen.bubble) said.push({ x, y, w, h: this.bubble.offsetHeight });
+    }
+    for (const g of this.seen.guests) {
+      const el = this.guests.bubbles.get(g.key);
+      const at = g.said && this.guests.top(g.key);
+      if (!el || !at) continue;
+      const p = onScreen(this.view, this.camera, this.size, at);
+      const [w, h] = [el.offsetWidth, el.offsetHeight];
+      const x = Math.max(8, Math.min(width - w - 8, p.x - w / 2));
+      let y = p.y - h - 6;
+      // Two people talking at once are one above the other.
+      for (const o of said)
+        if (x < o.x + o.w && o.x < x + w && y < o.y + o.h && o.y < y + h) y = o.y - h - 10;
+      y = Math.max(this.inset.top + 4, y);
+      el.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`;
+      said.push({ x, y, w, h });
     }
   }
 
   // --- who else lives here -----------------------------------------------------------------
   /** The cat and the dog, and all that is done with them. */
   readonly company: Company;
+  /** And whoever has come round. */
+  readonly guests: Guests;
 
   /** For the pictures in the shop. */
   portrait(good: string, colors: Partial<Omit<Look, "good">>, size: number) {

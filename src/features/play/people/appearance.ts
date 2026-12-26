@@ -199,6 +199,15 @@ function dress(
   };
 }
 
+/** Somebody on their own, out of any fight: the same drawing they would be in one. Whoever is
+ * already there is in `taken`, and a stranger changes so as not to match them. */
+export const nobodyYet = (): Taken => ({ outfits: new Set(), heads: new Set(), glows: [] });
+export const personAppearance = (
+  who: { key: string; name: string; look?: PersonLook | undefined },
+  taken: Taken = nobodyYet(),
+): Appearance =>
+  dress(who.key, fullLook({ ...who, look: who.look, otherwise: "street" }), who.name, 0, taken);
+
 /** The people a job was written around have their own look, which its badges show too. */
 const STAGED: Record<string, { wear: OutfitId; head: HeadId; build: Build }> = {
   enforcer: { wear: "merc", head: "riot", build: "m" },

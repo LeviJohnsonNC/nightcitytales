@@ -1,0 +1,218 @@
+{
+  "houseRule": true,
+  "note": "Who comes round (`engine/homeRoom/guests.ts`). Anybody who likes the player at least `from` can be asked over, or knocks: no sooner than `every` days after the last time anybody was there, on `chance` of the days left, between the hours in `knocks`, and nobody twice within `again` days. `most` of them at once. They stay `stay` minutes of the clock, or until the player goes out or to bed. Nobody comes between the hours in `asleep` except somebody who likes the player `any`. On `busy` of days somebody has something else on. `tastes` is what there is to like, what in a room is of that sort, and what somebody of that taste brings the first time they come. `people` is what each of the cast likes; anybody else's is worked out from their name. Every different thing somebody enjoys counts once, and `good` of them make it a good evening, there and then. A good evening makes somebody think a step better of the player, no further than `upTo`, and at most once in `week` days. A bad one costs nothing: nothing here can go down.",
+  "from": 1,
+  "upTo": 2,
+  "any": 3,
+  "most": 3,
+  "stay": 180,
+  "every": 2,
+  "again": 3,
+  "chance": 0.7,
+  "knocks": [11, 23],
+  "asleep": [2, 8],
+  "busy": 0.12,
+  "good": 3,
+  "week": 6,
+  "tastes": {
+    "music": {
+      "words": "something to put on",
+      "goods": ["radio", "guitar", "amp", "jukebox", "piano", "poster_band", "r_rockerboy"],
+      "brings": ["poster_band"]
+    },
+    "green": {
+      "words": "things that grow",
+      "goods": [
+        "plant_small",
+        "plant_big",
+        "bonsai",
+        "tires",
+        "cactus",
+        "terrarium",
+        "lemon",
+        "moss",
+        "mushrooms",
+        "flytrap",
+        "cherry"
+      ],
+      "brings": ["plant_small"]
+    },
+    "books": {
+      "words": "anything on paper",
+      "goods": ["books", "bookcase", "r_media", "r_lawman"],
+      "brings": ["books"]
+    },
+    "art": {
+      "words": "something on the walls",
+      "goods": [
+        "print",
+        "flag",
+        "stag",
+        "samurai",
+        "funhouse",
+        "slab",
+        "hand",
+        "skull",
+        "canvas",
+        "wings",
+        "cube",
+        "angel",
+        "katana",
+        "poster_film"
+      ],
+      "brings": ["flag", "poster_film"]
+    },
+    "food": {
+      "words": "a place that can feed people",
+      "goods": [
+        "hotplate",
+        "cooker",
+        "fridge",
+        "microwave",
+        "coffee_maker",
+        "vending",
+        "popcorn",
+        "bar",
+        "table"
+      ],
+      "brings": ["microwave"]
+    },
+    "games": {
+      "words": "something to beat you at",
+      "goods": ["tv", "wallscreen", "arcade", "gamer", "claw", "fortune", "teddy"],
+      "brings": ["poster_film"]
+    },
+    "machines": {
+      "words": "anything with a motor in it",
+      "goods": [
+        "hood",
+        "toolchest",
+        "engine",
+        "motorbike",
+        "traffic",
+        "aquarium",
+        "arm",
+        "dock",
+        "r_nomad",
+        "r_tech",
+        "coffee_maker",
+        "clock"
+      ],
+      "brings": ["clock"]
+    },
+    "old": {
+      "words": "things older than you are",
+      "goods": [
+        "grandfather",
+        "barber",
+        "tub",
+        "jukebox",
+        "piano",
+        "samurai",
+        "horse",
+        "clock",
+        "rug_persian",
+        "fireplace",
+        "spool"
+      ],
+      "brings": ["clock"]
+    },
+    "comfort": {
+      "words": "somewhere soft to sit",
+      "goods": [
+        "sofa",
+        "sectional",
+        "armchair",
+        "beanbag",
+        "lounger",
+        "backseat",
+        "teddy",
+        "hottub",
+        "canopy",
+        "rug_persian",
+        "rug_round"
+      ],
+      "brings": ["paper"]
+    },
+    "light": {
+      "words": "good light",
+      "goods": [
+        "paper",
+        "floorlamp",
+        "lava",
+        "tubes",
+        "strings",
+        "sign_cat",
+        "sign_ramen",
+        "sign_bolt",
+        "discoball",
+        "marquee",
+        "candles",
+        "chandelier",
+        "wings",
+        "mushrooms",
+        "holo"
+      ],
+      "brings": ["lava", "strings"]
+    },
+    "arms": {
+      "words": "whatever you keep on the wall",
+      "goods": ["locker", "gun_rack", "katana", "samurai", "bag", "r_solo"],
+      "brings": ["poster_film"]
+    },
+    "animals": {
+      "words": "whoever else lives here",
+      "goods": ["aquarium", "holo", "basket", "tower", "post", "carton"],
+      "brings": ["bowls"]
+    },
+    "stories": {
+      "words": "what you've been up to",
+      "goods": [],
+      "brings": ["bottles"]
+    }
+  },
+  "people": {
+    "ilsa-braun": ["books", "old"],
+    "marcus-tally-oyelaran": ["food", "music"],
+    "dinh-bao-tran": ["green", "old"],
+    "rosalind-achebe": ["art", "comfort"],
+    "yuri-pastrana": ["machines", "stories"],
+    "kit-mwangi": ["games", "light"],
+    "dr-ana-srenson": ["comfort", "books"],
+    "boro-two-thumbs-kalinic": ["music", "animals"],
+    "meiling-zhou": ["art", "light"],
+    "reg-amankwah": ["machines", "food"],
+    "dr-halvor-ness": ["books", "art"],
+    "priya-raghunathan": ["comfort", "food"],
+    "odalys-kimura": ["green", "old"],
+    "bern-halloran": ["food", "old"],
+    "ma-tsatsu": ["food", "animals"],
+    "emeka-duarte": ["stories", "old"],
+    "verity-nakashima": ["comfort", "art"],
+    "sal-ozturk": ["stories", "food"],
+    "teodora-teo-vasquez": ["comfort", "games"],
+    "nnamdi-cole": ["music", "food"],
+    "sasha-bright-ito": ["music", "light"],
+    "wren-kovalenko": ["machines", "games"],
+    "beniamino-benny-sarto": ["food", "green"],
+    "halima-osei": ["books", "comfort"],
+    "corrado-razor-villanueva": ["arms", "machines"],
+    "song-ha-eun": ["art", "books"],
+    "deacon-ferris": ["books", "green"],
+    "mirela-ionescu": ["art", "stories"],
+    "tobias-kanu": ["animals", "books"],
+    "lark-ferreira": ["light", "games"],
+    "juno-adeyemi": ["machines", "art"],
+    "kasimir-wolde": ["stories", "books"],
+    "nadia-sirko": ["food", "old"],
+    "emil-onobrakpeya": ["machines", "green"],
+    "sunny-okafor": ["light", "music"],
+    "vero-lindqvist": ["green", "comfort"],
+    "rogue-amendiares": ["arms", "music"],
+    "wakako-okada": ["old", "green"],
+    "sebastian-padre-ibarra": ["books", "comfort"],
+    "dakota-smith": ["machines", "animals"],
+    "regina-jones": ["stories", "games"],
+    "guadalupe-mama-welles": ["food", "stories"]
+  }
+}

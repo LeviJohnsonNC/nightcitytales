@@ -394,6 +394,39 @@ export const ACTS: Record<Use, Act> = {
     },
     ends: 4.2,
   },
+  // Hands going, and a nod for the end of it.
+  talk: {
+    pose: (t) => {
+      const big = turns(t, 1.9, 3);
+      return {
+        ...(big === 2 ? HIPS : STANDING),
+        lean: 2 + wave(t, 0.4) * 2,
+        yaw: wave(t, 0.23) * 6,
+        head: [wave(t, 0.31) * 7, 2 + wave(t, 0.8) * 4],
+        left:
+          big === 1
+            ? [-0.3 + wave(t, 0.9) * 0.05, 0.34, 1.16 + wave(t, 1.1) * 0.05]
+            : [-0.2, 0.22, 1.04],
+        leftElbow: [-0.8, -0.6, -0.7],
+        right: [0.27 + wave(t, 0.8, 0.2) * 0.06, 0.33, 1.14 + wave(t, 1.2) * 0.06],
+        rightElbow: [0.8, -0.6, -0.7],
+      };
+    },
+    ends: 9,
+  },
+  // Arms folded, and somebody else's turn.
+  listen: {
+    pose: (t) => ({
+      ...HIPS,
+      lean: -1 + wave(t, 0.09) * 2,
+      right: [-0.15, 0.225, 1.19],
+      left: [0.13, 0.255, 1.15],
+      rightElbow: [0.8, -0.2, -0.8],
+      leftElbow: [-0.8, -0.2, -0.8],
+      head: [wave(t, 0.11) * 9, 1 + Math.max(0, wave(t, 0.33)) * 7],
+    }),
+    ends: 13,
+  },
   sit: { pose: seated },
   sleep: {
     pose: lying,

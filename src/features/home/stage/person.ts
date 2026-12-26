@@ -330,6 +330,26 @@ export class Person {
   get resting() {
     return this.idle;
   }
+  /** Everywhere that is theirs just now: where they are, and where they are off to. */
+  get holds(): Spot[] {
+    const { busy } = this;
+    if (busy) return [this.at, busy.doing.at, busy.doing.stand];
+    return this.way.length ? [this.at, this.way.at(-1)!] : [this.at];
+  }
+  /** Which way they are, on the page and off the floor. */
+  get tall(): { at: Spot; feet: number; head: number } {
+    const at = this.body?.at ?? { x: 0, y: 0 };
+    const use = this.using?.use;
+    const low = use === "sit" || use === "watch" || use === "keys" || use === "ride";
+    return { at, feet: low ? 0.3 : 0.05, head: low ? 1.35 : 1.75 * (this.body?.size ?? 1) };
+  }
+  /** Moved over a bit, for somebody else. */
+  nudge(by: Spot, open: (p: Spot) => boolean) {
+    const { body, busy } = this;
+    if (!body || (busy && busy.phase !== "walk")) return;
+    const to = { x: body.at.x + by.x, y: body.at.y + by.y };
+    if (open(to)) body.at = to;
+  }
   /** Things in the room that they are holding, or knocking about, and so are not where they were. */
   hides(home: HomeRoom): number[] {
     const { busy } = this;
@@ -643,7 +663,8 @@ export class Person {
     const tone = lit.map((v) => v * exposure) as unknown as Rgb;
     return { tone, way: unit(way), each };
   }
-  draw(live: Live, home: HomeRoom, now: number) {
+  /** `first` is the first of the ten marks their shadow goes by, which nobody else may use. */
+  draw(live: Live, home: HomeRoom, now: number, first = 1) {
     this.drawBag(live, home);
     const { body } = this;
     if (!body) return;
@@ -695,7 +716,7 @@ export class Person {
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);
-    let mark = 1;
+    let mark = first;
     const total = head.each.reduce((n, l) => n + l.power, 0.5);
     for (const l of head.each
       .slice()
@@ -829,7 +850,14 @@ export class Person {
     live.model(bag, m);
   }
   dispose() {
-    this.body = null;
+    this.clear();
+  }
+  /** Gone, and wherever they are next they walk in there. */
+  clear() {
+    this.body = this.busy = this.next = this.bag = this.step = null;
+    this.way = [];
+    this.bits = [];
+    this.high = this.speed = this.idle = 0;
   }
 }
 /** Whether somebody could be told to do anything with it at all. */

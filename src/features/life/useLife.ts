@@ -60,7 +60,9 @@ import {
   getReadyAtHome,
   sleepAtHome,
 } from "./lifeOps";
-import type { KeptHome, KeptPets, ReadyId, Writing } from "@/engine/homeRoom";
+import type { KeptGuests, KeptHome, KeptPets, ReadyId, Writing } from "@/engine/homeRoom";
+import { guestsNow, keepGuests, noteVisit } from "@/features/campaign/homeGuests";
+import { homeOf } from "@/features/campaign/home";
 import { keepPets, petsNow } from "@/features/campaign/homePet";
 import { noteHome, saveHome } from "@/features/campaign/homeRoom";
 import type { IpTally, Playstyles } from "@/features/campaign/ipAward";
@@ -291,6 +293,24 @@ export function useLife(campaignId: string) {
           },
       );
       await keepPets(campaignId, kept);
+    },
+    /** Whoever has come round. */
+    guests: async (kept: KeptGuests) => {
+      queryClient.setQueryData<typeof bundle>(
+        ["life", campaignId],
+        (was) =>
+          was && {
+            ...was,
+            guests: guestsNow(kept, { ...homeOf(was), visit: was.homeVisit }, was.clock, was.npcs),
+          },
+      );
+      await keepGuests(campaignId, kept);
+    },
+    visit: async (key: string, what: "came" | "good" | "warmer") => {
+      const was = queryClient.getQueryData<typeof bundle>(["life", campaignId]);
+      if (!was) return;
+      await noteVisit(campaignId, was.clock.day, key, what);
+      await invalidate();
     },
     /** As the campaign has it now. */
     again: async () => {

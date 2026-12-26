@@ -10,35 +10,28 @@
 - Next confirm the final checks on #577 and let the owner review and merge. Try the shirt button at home, save a coat, then inspect that character in a fight.
 - Resume with “Read docs/AI_HANDOFF.md and continue the player motion and style milestones from the latest verified revision.”
 
-# A cat and a robot dog · 26 December 2026
+# Visitors at home · 26 December 2026
 
-- claude/quirky-thompson-6irlym from main cffc5ba4. Step 3 part 2 of the home; the owner: "Yes start on the pet please".
-- Built: [who else lives there](home.md#who-else-lives-there). No migration, prompt change or paid call.
-- Checked at 519cbabb: 7,923 tests, types, lint (16 warnings), build, browser tests and accessibility of the pet cards; the
-  stray, naming, a fuss, a reload, nine days away and a night played through `/play` on a local copy of the database
-  with a scripted Game Master. Drawing speed was only measured in software; a physical phone is unverified.
-- Next: the owner plays it. Then part 3, visitors, on their word. Never tell them what the pet brings home.
-- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/home.md. Fix what the owner found, or start step 3 part 3."
+- claude/quirky-thompson-6irlym, #579, with main 1c450d3a (#577) merged in. Step 3 part 3 of the home; the owner: "Sure start on visitors please".
+- Built: [who comes over](home.md#who-comes-over). No migration, prompt change or paid call.
+- Checked: 7,942 tests, types, lint (16 warnings), build, browser tests and accessibility of the four new cards at desktop and phone width; a knock,
+  letting in, a talk, asking a second person over by typing, leaving the room and coming back, and going to bed, all through
+  `/play` on a local copy of the database with a scripted Game Master.
+- Not checked: what a real Game Master does with a guest (played with a scripted one), a physical phone, sounds by ear.
+- Next: the owner plays it. Then step 4, break-ins, on their word. Keep the surprises in pets and visitors out of chat, PRs and docs.
+- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/home.md. Fix what the owner found, or plan step 4."
 
-# Reasons to go home · 26 December 2026
+# The home so far · 26 December 2026
 
-- Merged as #574, not yet played by the owner: [Humanity back at home, and one preparation before a
+All merged, none of it played in the game by the owner yet:
+
+- #576 [a cat and a robot dog](home.md#who-else-lives-there); #574 [Humanity back at home, and one preparation before a
   job](home.md#reasons-to-go-home).
-
-# Trophies, Role pieces and a gun rack · 26 December 2026
-
-- Merged as #572, not yet played by the owner: [what nobody can buy](home.md#what-nobody-can-buy). Never tell the owner
-  what the trophies are for ("Surprise me!"): not in chat, a PR or a doc.
-
-# Furniture shops · 26 December 2026
-
-- Merged as #567, not yet played by the owner: [42 pieces only the city's shops have](home.md#furniture-from-the-city).
-  Six keeper portraits are open (prompts in [art-style](art-style.md)); initials until then.
-
-# Every home, moving and first homes · 26 December 2026
-
-- Merged as #564, not yet played by the owner: [seven homes, moving, buying, and a first home to
-  pick](home.md#every-home-and-moving).
+- #572 [trophies, Role pieces and a gun rack](home.md#what-nobody-can-buy). Never tell the owner what the trophies are for
+  ("Surprise me!"): not in chat, a PR or a doc.
+- #567 [42 pieces only the city's shops have](home.md#furniture-from-the-city). Six keeper portraits are open (prompts in
+  [art-style](art-style.md)); initials until then.
+- #564 [seven homes, moving, buying, and a first home to pick](home.md#every-home-and-moving).
 
 # Heywood Docks · 25 December 2026 23:50 UTC
 
@@ -113,14 +106,8 @@
 
 # The same GM on Jobs, one kind first · 23 December 2026
 
-- Merged as #534: [one kind of job played in Life](one-gm.md), from the offer to the payout: get something
-  out of a place and bring it back. Prompt one-3.7.0. No migration, no paid call.
-- Checked: the suite, types, lint, build; every kind of ground fought on in phase `job` through a
-  real Postgres; one whole job in a local browser at desktop and phone, with SCRIPTED replies and
-  an in-memory save. In that run the fight was ended by hand and the I.P. tally was skipped.
-- NOT checked: a live GM running a job, or a signed-in hosted game. What to watch is in one-gm.md,
-  "Not yet".
-- Next: the owner plays one. Then the other kinds of job, one at a time.
+- Merged as #534: [one kind of job played in Life](one-gm.md), from the offer to the payout. NOT checked: a live GM
+  running one. What to watch is in one-gm.md, "Not yet". The other kinds wait until the owner has played it.
 
 # People who remember · 23 December 2026
 

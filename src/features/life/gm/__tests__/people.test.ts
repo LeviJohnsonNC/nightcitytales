@@ -10,6 +10,9 @@ import { acquaintanceOf, peopleRemember } from "@/features/campaign/people";
 import { buryTheDead, readTheDead } from "@/features/campaign/theDead";
 import { runWorldTick } from "@/features/campaign/worldTick";
 import { alsoHereAt, faceOfContact } from "@/features/life/alsoHere";
+import { cameIn, NO_GUESTS, type KeptGuests } from "@/engine/homeRoom";
+import { homeOf } from "@/features/campaign/home";
+import { callersOf, HOME_GUESTS_FLAG, HOME_VISIT, noteVisit } from "@/features/campaign/homeGuests";
 import { hauntPeople, lifePeople } from "../../lifeModel";
 import { CAMPAIGN_ID, freshDb, type Db } from "../../__tests__/lifeTurnHarness";
 import type { GmAsk, GmTurn } from "../schema";
@@ -416,5 +419,67 @@ describe("the day it is due", () => {
     expect(arriving).toContain("Ines is counting on you today");
     await say("Here", { settled: [{ id: between![0]!.id, how: "kept" }] });
     expect(live()).toEqual([]);
+  });
+});
+
+describe("somebody who has come round", () => {
+  /** At home, with whoever these are let in. */
+  async function home(roles: string[]) {
+    db.campaign.location_key = homeOf(db).at;
+    const { clock, npcs, homeVisit } = await load();
+    const guests = roles.map((r) => callersOf(npcs).find((c) => c.role === r)!);
+    let kept: KeptGuests = NO_GUESTS;
+    for (const g of guests)
+      kept = cameIn(kept, { ...g, who: g.key }, { ...clock, visit: homeVisit, seed: "s" });
+    db.flags.push({
+      campaign_id: CAMPAIGN_ID,
+      flag: HOME_GUESTS_FLAG,
+      value: JSON.parse(JSON.stringify(kept)),
+    } as never);
+    return guests;
+  }
+  it("is in the room for the GM, and may be who speaks", async () => {
+    const [friend, fixer] = await home(["friend", "fixer"]);
+    const packet = await say("How was the drive?", { speaker: friend!.key });
+    const here = packet.contacts.filter((c) => c.hereTonight);
+    expect(here.map((c) => c.id).sort()).toEqual([friend!.key, fixer!.key].sort());
+    for (const c of here) expect(c.hereTonight).toMatch(/guest/);
+    expect((packet as unknown as { you: { home: string } }).you.home).toContain(
+      `asked in: ${friend!.name} and ${fixer!.name}`,
+    );
+  });
+  it("is not there once the player has gone out, or once they are dead", async () => {
+    const [friend] = await home(["friend"]);
+    expect((await load()).guests.here).toHaveLength(1);
+    const lives = db.campaign.location_key;
+    db.campaign.location_key = "g6" === lives ? "g2" : "g6";
+    expect((await load()).guests.here).toEqual([]);
+    db.campaign.location_key = lives;
+    row(friend!.key).status = "dead";
+    expect((await load()).guests.here).toEqual([]);
+  });
+  it("goes home when the visit is over, by the campaign's own clock", async () => {
+    await home(["friend"]);
+    expect((await load()).guests.here).toHaveLength(1);
+    db.campaign.day += 1;
+    expect((await load()).guests.here).toEqual([]);
+  });
+  it("thinks better of the player for a good evening, and the record says so once", async () => {
+    const [friend] = await home(["friend"]);
+    const was = row(friend!.key);
+    was.disposition = 1;
+    const { clock } = await load();
+    await noteVisit(CAMPAIGN_ID, clock.day, friend!.key, "came");
+    await noteVisit(CAMPAIGN_ID, clock.day, friend!.key, "warmer");
+    expect(row(friend!.key).disposition).toBe(2);
+    expect(db.events.filter((e) => e.type === HOME_VISIT).map((e) => e.summary)).toEqual([
+      `${friend!.name} came over.`,
+      `A good time at home with ${friend!.name}, who thinks better of you for it.`,
+    ]);
+    // And nobody has gone quiet on somebody they had round today.
+    expect((was.data as { lastSeenDay?: number }).lastSeenDay).toBe(clock.day);
+    // As far as an evening in takes anybody.
+    await noteVisit(CAMPAIGN_ID, clock.day, friend!.key, "warmer");
+    expect(row(friend!.key).disposition).toBe(2);
   });
 });
