@@ -26,6 +26,11 @@ an explicit place because their location keys are placeholders.
 
 ![Same opening at Air in the playable test, before above and after below](city-combat/air.webp)
 
+The Afterlife and Air at 390 × 844. The action tray, percentages and melee
+warning stay in view on both floors.
+
+![The Afterlife and Air with the same first turn at phone width](city-combat/phone.webp)
+
 ## What changed
 
 - 155 of the [157 named interiors](place-looks.md) use one shared sheet for grain
