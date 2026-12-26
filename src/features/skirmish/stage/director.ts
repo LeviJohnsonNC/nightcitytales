@@ -14,6 +14,7 @@ import {
   groundOf,
   gunIn,
   gunOf,
+  plans,
   setupOf,
   roleOf,
   shieldsAt,
@@ -30,13 +31,14 @@ import { holdIt, JACK, LOB, REACH, RELOAD, SLIDE, STUMBLE, SWAP, THROW } from ".
 import { Flying } from "../figures/flying";
 import { heldBy, kindOf, nameOf, partOf, type Casting } from "../skirmishCast";
 import type { SkirmishSound } from "../sound/skirmishSound";
+import { FrameBudget } from "./frameBudget";
 import { Camera, type Size } from "./camera";
 import { byHand, going } from "./byHand";
 import { Effects, unit, type Burning, type Spot } from "./effects";
 import { FALLS, type Fall } from "./falls";
 import { artOf, contactSound, strikePoint, surfaceOf } from "./impact";
 import { Lens } from "./lens";
-import { drawPlan, type PlanView } from "./planning";
+import { drawPlan, meleeRisk, type PlanView } from "./planning";
 import { pockets } from "./pockets";
 import { routeOf, SLID } from "./route";
 import { ease, Script, type Beat } from "./script";
@@ -85,6 +87,7 @@ export class Director implements Stage {
   lens: Lens | null = null;
   private floor: Parameters<typeof drawPlan>[0] | null = null;
   private last = 0;
+  private readonly budget = new FrameBudget();
   /** Real milliseconds everything is stopped dead for, when something lands. */
   private frozen = 0;
   private rushing = false;
@@ -94,6 +97,8 @@ export class Director implements Stage {
   quick = false;
   private aimAt: string | null = null;
   private pointed: string | null = null;
+  private reached: readonly string[] = [];
+  private opening = true;
   private plan: PlanView | null = null;
   private cine = false;
   /** Held down, the story hurries. */
@@ -363,26 +368,52 @@ export class Director implements Stage {
     if (this.aimAt === id) return;
     this.aimAt = id;
     this.relax();
-    const you = this.troupe.get("you");
-    if (id && !this.busy) {
-      const target = this.troupe.get(id);
-      this.square(you, target);
-      const [a, b] = [you.lean ?? you.body.at, target.body.at];
-      const both = this.camera.fit([a, b]) > 0.55;
-      this.camera.frame(both ? [a, b] : [b], both ? 1.5 : 1, 460, { snap: true, roll: -1.1 });
-    } else if (!this.busy) this.rest(420);
+    if (this.busy) return;
+    if (id) this.square(this.troupe.get("you"), this.troupe.get(id));
+    this.compose(320);
   }
   /** Look at something standing about, and at everybody it would reach, or stop looking. */
   consider(id: string | null, people: readonly string[]) {
-    if (this.pointed === id) return;
+    if (
+      this.pointed === id &&
+      this.reached.length === people.length &&
+      this.reached.every((who, i) => who === people[i])
+    )
+      return;
     this.pointed = id;
-    if (this.busy) return;
-    if (!id) return this.aimAt ? undefined : this.rest(420);
-    const { x, y, width, height } = this.arena.cover!.find((c) => c.id === id)!.rect;
-    const reached = people.map((who) => this.troupe.get(who).body.at);
-    const it = [{ x: x + width / 2, y: y + height / 2 }, ...reached];
-    const all = [...it, this.troupe.get("you").body.at];
-    this.camera.frame(this.camera.fit(all) > 0.62 ? all : it, 1.3, 460, { snap: true, roll: 1.1 });
+    this.reached = people;
+    if (!this.busy) this.compose(320);
+  }
+  /** A target card can change the available height after the aim command,
+   * especially on a phone. Refit that selection, preserving a manual pan. */
+  hudHeight(bottom: number) {
+    if (this.camera.margin.bottom === bottom) return;
+    this.camera.margin.bottom = bottom;
+    if (!this.busy && !this.told.outcome && !this.camera.held) this.compose(220);
+  }
+  private compose(ms: number) {
+    const you = this.troupe.get("you");
+    if (this.aimAt) {
+      const target = this.troupe.get(this.aimAt);
+      const a = you.lean ?? you.body.at,
+        b = target.lean ?? target.body.at;
+      const both = this.camera.fit([a, b]) > 0.55;
+      this.camera.frame(both ? [a, b] : [b], both ? 1.5 : 1, ms, { snap: true, roll: -1.1 });
+    } else if (this.pointed) {
+      const piece = this.arena.cover?.find((c) => c.id === this.pointed);
+      if (!piece) return;
+      const { x, y, width, height } = piece.rect;
+      const it = [
+        { x: x + width / 2, y: y + height / 2 },
+        ...this.reached.map((id) => this.troupe.get(id).body.at),
+      ];
+      const all = [...it, you.body.at];
+      this.camera.frame(this.camera.fit(all) > 0.62 ? all : it, 1.3, ms, {
+        snap: true,
+        roll: 1.1,
+        fitAll: true,
+      });
+    } else this.rest(ms);
   }
   /** Nobody is aiming at anybody any more. */
   relax() {
@@ -410,28 +441,49 @@ export class Director implements Stage {
     const { fighters, cover } = this.told;
     return sightLine(groundOf(this.arena, cover), fighters[a]!.tile, fighters[b]!.tile);
   }
-  /** Look at the fight as a whole: everybody still in it. On a small screen, where that would
-   * make ants of them, it is the player and whoever is nearest. */
+  /** Keep the room in view where possible. On a small screen give the player,
+   * a live lock and incoming melee attacks priority. */
   rest(ms = 620) {
     const you = this.troupe.get("you").body.at;
     const others = [...this.troupe.actors.values()]
       .filter((a) => !a.down && a.id !== "you" && a.side !== "nobody")
-      .map((a) => a.body.at)
-      .sort((a, b) => Math.hypot(a.x - you.x, a.y - you.y) - Math.hypot(b.x - you.x, b.y - you.y));
-    // Keep the shooter in the frame when dropping a more distant bystander.
+      .sort(
+        (a, b) =>
+          Math.hypot(a.body.at.x - you.x, a.body.at.y - you.y) -
+          Math.hypot(b.body.at.x - you.x, b.body.at.y - you.y),
+      );
     const lock = dockLock(this.told);
-    if (lock) {
-      const shooter = this.troupe.get(lock.id).body.at;
-      const index = others.indexOf(shooter);
-      if (index > 0) others.unshift(...others.splice(index, 1));
-    }
-    // Big enough to make out, on a screen with the room for it, is far enough away.
     const least = Math.min(0.56, 27 / this.camera.resting);
-    while (others.length > 1 && this.camera.fit([you, ...others]) < least) others.pop();
-    const frame = [you, ...others];
+    const frame = [you];
+    // Use actual threats, never a hover forecast. Only request a plan when
+    // the cast won't fit. A distant ally mustn't displace a blade or laser.
+    if (this.camera.fit([you, ...others.map((a) => a.body.at)]) < least) {
+      const attacks = new Set(
+        plans(this.told)
+          .filter(meleeRisk)
+          .map((p) => p.id),
+      );
+      const rank = ({ id, side }: Actor) =>
+        id === lock?.id
+          ? 0
+          : attacks.has(id)
+            ? 1
+            : side === "them" && !this.told.fighters[id]?.turned
+              ? 2
+              : 3;
+      others.sort((a, b) => rank(a) - rank(b));
+    }
+    for (const actor of others) {
+      const at = actor.body.at;
+      if (frame.length === 1 || this.camera.fit([...frame, at]) >= least) frame.push(at);
+    }
     // Open on the entrance beneath the sign. Only include the far wall
     // while the entire cast still reads at tactical scale.
-    if (["skirmish:club", "skirmish:tower"].includes(this.arena.key) && this.told.round === 1) {
+    if (
+      this.opening &&
+      ["skirmish:club", "skirmish:tower"].includes(this.arena.key) &&
+      this.told.round === 1
+    ) {
       const tower = this.arena.key === "skirmish:tower";
       const inset = tower ? 0 : 2;
       const wide = [...frame, { x: inset, y: this.arena.extent.height - inset }];
@@ -463,9 +515,15 @@ export class Director implements Stage {
     this.rest(1400);
   }
   frame(now: number, size: Size, ratio = 1): StageFrame {
-    const real = Math.min(60, Math.max(0, now - this.last));
+    const elapsed = now - this.last;
+    const lean = this.budget.sample(elapsed, size.width < 768);
+    if (this.effects) this.effects.lean = lean;
+    const real = Math.min(60, Math.max(0, elapsed));
     this.last = now;
+    const resized =
+      size.width !== this.camera.size.width || size.height !== this.camera.size.height;
     this.camera.size = size;
+    if (resized && !this.busy && !this.told.outcome && !this.camera.held) this.compose(0);
     const stopped = this.frozen > 0;
     this.frozen = Math.max(0, this.frozen - real);
     const rate = stopped ? 0 : this.hurried ? 4 : this.pace;
@@ -476,7 +534,7 @@ export class Director implements Stage {
     this.effects?.step(ms * (this.fast && !stopped ? 0.55 : 1));
     this.hover(ms, now);
     this.camera.step(this.hurried ? real * 3 : real);
-    this.lens?.step(real, size, this.camera.seen);
+    this.lens?.step(real, size, this.camera.seen, lean);
     this.effects?.draw();
     if (this.floor) {
       const you = this.troupe.get("you"),
@@ -486,7 +544,7 @@ export class Director implements Stage {
         this.busy ? null : this.plan,
         this.told,
         this.camera.scale,
-        now,
+        this.calm() ? 0 : now,
         aimed ? [this.troupe.muzzle(you), this.troupe.heart(aimed)] : null,
       );
       this.drawWeapons(now);
@@ -502,6 +560,7 @@ export class Director implements Stage {
       {
         zoom: (view.zoom * Math.min(size.width / 1100, size.height / 680)) as number,
         seen: this.camera.seen,
+        lean,
         perMetre: this.map.pixelsPerMetre,
         inside: (at) => {
           const p = this.camera.toScreen(at);
@@ -511,7 +570,7 @@ export class Director implements Stage {
       ratio,
       this.effects,
     );
-    return { people, cover: this.told.cover, camera: view, sheet, metre };
+    return { people, cover: this.told.cover, camera: view, sheet, metre, lean };
   }
   /** The camera in the air keeps over whoever it is there for, and its light with it. */
   private hover(ms: number, now: number) {
@@ -639,7 +698,9 @@ export class Director implements Stage {
   // --- the story ----------------------------------------------------------------------------
   /** Tell what happened, and answer when it has all been seen. */
   async play(events: SkirmishEvent[], after: Skirmish): Promise<void> {
+    this.opening = false;
     this.aimAt = this.pointed = null;
+    this.reached = [];
     await this.script.run(this.story(events, after));
     this.pace = 1;
     this.acting = null;
@@ -654,7 +715,7 @@ export class Director implements Stage {
     }
     this.mood();
     // Back to the whole of it, to think.
-    if (!after.outcome) this.rest(520);
+    if (!after.outcome && after.actions > 0) this.rest(this.hurried ? 0 : 300);
     for (const tell of this.tellers) tell();
   }
   /** What the glass is held at while nothing in particular is happening. */
@@ -869,8 +930,8 @@ export class Director implements Stage {
       f["you"]!.watching = 0;
     });
     this.sound.play("turn_you");
-    this.rest(620);
-    yield 420;
+    // The turn event closes the sequence. Let play() start one return
+    // glide with controls live instead of waiting here and reframing again.
   }
 
   private *move(e: { id: string; path: Tile[]; fast?: boolean }, after: Skirmish): Beat {
@@ -1084,9 +1145,10 @@ export class Director implements Stage {
     this.relax();
     this.cinema(false);
     this.mood();
-    yield 180;
     this.chance?.(null);
-    if (gun.rounds > 1) yield 60;
+    // The hit has already held for 460 ms. Let the player act as the
+    // bars lift. Keep the separation between enemy volleys.
+    if (!mine || e.reaction) yield gun.rounds > 1 ? 240 : 180;
   }
   private missed(e: Shot) {
     // A break already has its own callout at the point of contact.
@@ -1669,8 +1731,6 @@ export class Director implements Stage {
     yield 620;
     this.cinema(false);
     this.mood();
-    this.rest(520);
-    yield 220;
   }
   private *reload(id: string, after: Skirmish): Beat {
     const { body } = this.troupe.get(id);

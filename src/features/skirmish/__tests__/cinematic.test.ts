@@ -1,0 +1,138 @@
+import { describe, expect, it, vi } from "vitest";
+import { seededRng } from "@/engine";
+import { act, plans, startSkirmish, type Skirmish } from "@/engine/skirmish";
+import { lookAt } from "../skirmishModel";
+import { SkirmishSound } from "../sound/skirmishSound";
+import { Director } from "../stage/director";
+import { FrameBudget } from "../stage/frameBudget";
+import { meleeRisk } from "../stage/planning";
+
+vi.mock("@/assets/neon-storm-front.mp3.asset.json", () => ({ default: { url: "music.mp3" } }));
+
+function floor(state: Skirmish) {
+  return lookAt(state, {
+    mode: "move",
+    tile: null,
+    person: null,
+    thing: null,
+    way: "body",
+    how: null,
+    rig: null,
+    what: null,
+    item: null,
+    round: null,
+    luck: 0,
+  }).view;
+}
+
+function scene(calm = false) {
+  const rng = seededRng(5);
+  const state = startSkirmish("club", rng, "solo");
+  const d = new Director(
+    state,
+    () => null,
+    new SkirmishSound(),
+    () => calm,
+  );
+  let now = performance.now();
+  const tick = (ms = 1000 / 60, width = 390) => d.frame((now += ms), { width, height: 844 });
+  tick();
+  d.hudHeight(220);
+  d.rest(0);
+  return { state, rng, d, tick };
+}
+
+describe("reading the room", () => {
+  it("reserves the blade warning for an actual attack on you", () => {
+    const { state } = scene();
+    const attacks = plans(state).filter(meleeRisk);
+    expect(attacks.map((p) => p.id)).toEqual(["foe_1"]);
+    const blade = attacks[0]!;
+    expect(meleeRisk({ ...blade, kind: "bash" })).toBe(true);
+    expect(meleeRisk({ ...blade, kind: "close" })).toBe(false);
+    expect(meleeRisk({ ...blade, targetId: "foe_2" })).toBe(false);
+  });
+  it("loses the power stencil with the lighting rack", () => {
+    const { state, rng } = scene();
+    const moved = act(state, { kind: "move", to: { col: 6, row: 6 } }, rng).state;
+    const before = act(moved, { kind: "end" }, rng).state;
+    const id = before.arena.environment!.props.find((p) => p.art === "server")!.coverId;
+    expect(floor(before).powered).toEqual([id]);
+    expect(floor(act(before, { kind: "wreck", coverId: id }, rng).state).powered).toEqual([]);
+    expect(floor(startSkirmish("yard", seededRng(5), "solo")).powered).toEqual([]);
+  });
+  it.each([false, true])(
+    "refits the aim above a growing card and respects a pan, calm %s",
+    (calm) => {
+      const { d, tick } = scene(calm);
+      d.aim("foe_1");
+      d.hudHeight(490);
+      for (let i = 0; i < 22; i++) tick();
+      const onScreen = () => {
+        const feet = d.placeOf("foe_1")!;
+        expect(feet.y).toBeLessThan(844 - 490);
+        expect(d.placeOf("foe_1", 2)!.y).toBeGreaterThan(d.camera.margin.top);
+        expect(feet.x).toBeGreaterThan(20);
+        expect(feet.x).toBeLessThan(390 - 20);
+      };
+      onScreen();
+      tick(16, 760);
+      tick();
+      onScreen();
+      d.camera.pan(26, 0);
+      // Aim roll settles even when held. Compare the actual camera pose.
+      const { x, y, scale } = d.camera;
+      d.hudHeight(280);
+      for (let i = 0; i < 22; i++) tick();
+      expect(d.camera.held).toBe(true);
+      expect(d.camera).toMatchObject({ x, y, scale });
+    },
+  );
+  it.each(["shot", "turn"] as const)(
+    "returns once after the %s, keeping the engine result",
+    async (kind) => {
+      const { state, rng, d, tick } = scene();
+      const action = act(
+        state,
+        kind === "shot" ? { kind: "shoot", targetId: "foe_1" } : { kind: "end" },
+        rng,
+      );
+      const rest = vi.spyOn(d, "rest");
+      const story = d.play(action.events, action.state);
+      let frames = 0;
+      while (d.busy && frames < 1500) {
+        tick();
+        frames++;
+      }
+      expect(d.busy).toBe(false);
+      await story;
+      expect(d.told).toEqual(action.state);
+      expect(rest).toHaveBeenCalledTimes(1);
+      if (kind === "shot") {
+        expect(d.told.actions).toBe(1);
+        expect(d.told.fighters["foe_1"]!.hp).toBeLessThan(state.fighters["foe_1"]!.hp);
+        // At a steady 60 Hz, a single body shot hands back in under 1.67 s.
+        expect(frames).toBeLessThan(100);
+      } else expect(d.told.round).toBe(2);
+    },
+  );
+});
+
+describe("rendering under load", () => {
+  it("ignores isolated stalls and long gaps, and waits for a sustained recovery", () => {
+    const b = new FrameBudget();
+    expect(b.sample(300, false)).toBe(false);
+    for (let i = 0; i < 60; i++) expect(b.sample(1000 / 60, false)).toBe(false);
+    for (let i = 0; i < 11; i++) expect(b.sample(32, false)).toBe(false);
+    expect(b.sample(2500, false)).toBe(false);
+    expect(b.sample(32, false)).toBe(true);
+    for (let i = 0; i < 89; i++) expect(b.sample(16, false)).toBe(true);
+    expect(b.sample(16, false)).toBe(false);
+  });
+  it("keeps full detail at 30 fps on a narrow screen, reducing it only under pressure", () => {
+    const { tick } = scene();
+    for (let i = 0; i < 30; i++) expect(tick(1000 / 30).lean).toBe(false);
+    for (let i = 0; i < 12; i++) tick(54);
+    expect(tick(54).lean).toBe(true);
+  });
+});

@@ -38,6 +38,8 @@ export type StagePerson = {
   shade?: { patch: StagePatch; alpha: number };
 };
 export type StageFrame = {
+  /** Ease secondary lighting when a fight consistently misses its frame budget. */
+  lean?: boolean;
   people: Record<string, StagePerson>;
   cover: CoverDamage;
   /** The middle of the picture, in the board's own units, how close, and how far tipped. */

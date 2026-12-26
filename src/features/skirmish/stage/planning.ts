@@ -15,6 +15,8 @@ export type PlanView = {
   quiet: boolean;
   going: { path: Tile[]; actions: number; shields: Shielded[]; open: string[] } | null;
   plans: Plan[];
+  /** Powered cabinets still present in this room. */
+  powered: string[];
   /** Whose plan the player is looking at. */
   focus: string | null;
   /** From the player to whoever they are pointing at, where there is a shot. */
@@ -57,6 +59,12 @@ const GAS = 0xd2ca4e,
 type Pen = Phaser.GameObjects.Graphics;
 export type PlanFloor = { paint: Pen; over: Pen; map: ReturnType<typeof battlefieldProjection> };
 
+/** Only a melee attack the forecast actually puts on the player. A gunner
+ * moving closer is also called "close", but has no strike to show. */
+export const meleeRisk = (plan: Plan) =>
+  plan.targetId === "you" && (plan.kind === "strike" || plan.kind === "bash");
+
+const MELEE = 0xff9946;
 const CYAN = 0x5ff0ff,
   AMBER = 0xffbe5c,
   RED = 0xff4d4d,
@@ -238,8 +246,48 @@ export function drawPlan(
   // What they mean to do. Whoever the player is looking at is drawn out in full.
   const you = state.fighters["you"]!;
   const mine = view.going ? view.going.path.at(-1)! : you.tile;
+  // The player's four corners are a different silhouette from a destination
+  // or an attack circle. Keep a dark keyline against the lighted floor.
+  if (!view.quiet && !view.rig) {
+    const pad = square(you.tile, 0.22);
+    shape(paint, pad, CYAN, 0.13, 0);
+    for (const [i, p] of pad.entries()) {
+      const toward = (q: Point) => ({ x: p.x + (q.x - p.x) * 0.32, y: p.y + (q.y - p.y) * 0.32 });
+      const a = toward(pad[(i + 3) % 4]!),
+        b = toward(pad[(i + 1) % 4]!);
+      for (const [w, c] of [
+        [5, INK],
+        [2.4, CYAN],
+      ] as const)
+        paint
+          .lineStyle(w * px, c, 0.96)
+          .beginPath()
+          .moveTo(a.x, a.y)
+          .lineTo(p.x, p.y)
+          .lineTo(b.x, b.y)
+          .strokePath();
+    }
+    // A stencil on the cabinet, distinct from the amber action button above
+    // it. It says the unit still has power, never that anybody is in range.
+    for (const id of view.powered) {
+      const middle = middleOf(id);
+      if (!middle) continue;
+      const p = at(middle, 1.4);
+      const u = Math.min(1.2, scale / 25) * px;
+      const mark = (x: number, y: number) => ({ x: p.x + x * u, y: p.y + y * u });
+      shape(over, [mark(0, -11), mark(10, 0), mark(0, 11), mark(-10, 0)], INK, 0.9, 0);
+      shape(
+        over,
+        [mark(3, -8), mark(-5, 1), mark(-1, 1), mark(-3, 8), mark(5, -1), mark(1, -1)],
+        0xc6b8ff,
+        1,
+        0,
+      );
+    }
+  }
   for (const plan of view.plans) {
     const looked = view.focus === plan.id;
+    const melee = meleeRisk(plan);
     const color =
       plan.kind === "flee"
         ? STEEL
@@ -247,14 +295,51 @@ export function drawPlan(
           ? VIOLET
           : state.fighters[plan.id]!.turned
             ? CYAN
-            : RED;
+            : melee
+              ? MELEE
+              : RED;
     const after = plan.targetId === "you" ? mine : state.fighters[plan.targetId]!.tile;
     const alpha = (looked ? 1 : view.focus ? 0.18 : 0.5) * (view.quiet && !looked ? 0.4 : 1);
     const end = plan.path.at(-1)!;
-    if (plan.path.length > 1) {
-      dashes(paint, plan.path.map(centreOf), color, alpha * 0.9, looked ? 3 : 2, now / 900);
-      ring(paint, centreOf(end), 0.42, color, alpha, looked ? 3 : 2);
-      ring(paint, centreOf(end), 0.18, color, alpha, 2);
+    // A sight line and the target's approach can run on top of each
+    // other. Keep the sight line alone while the gun is raised.
+    if (plan.path.length > 1 && !(sights && looked)) {
+      const path = plan.path.map(centreOf);
+      const strength = melee && !view.quiet && !view.focus ? 0.95 : alpha;
+      dashes(paint, path, color, strength, looked || melee ? 3 : 2, now / 900);
+      const last = path.at(-1)!;
+      if (melee) {
+        // Point down the final segment of the planned path. Never draw a
+        // straight shortcut through the cover the fighter has to run round.
+        const a = at(path.at(-2)!),
+          b = at(last);
+        const angle = Math.atan2(b.y - a.y, b.x - a.x);
+        const dx = Math.cos(angle) * px,
+          dy = Math.sin(angle) * px;
+        const tip = (back: number, side: number) => ({
+          x: b.x - back * dx - side * dy,
+          y: b.y - back * dy + side * dx,
+        });
+        for (const k of [0, 8]) {
+          const l = tip(k + 6, 7),
+            m = tip(k, 0),
+            r = tip(k + 6, -7);
+          for (const [w, c] of [
+            [6, INK],
+            [3, color],
+          ] as const)
+            paint
+              .lineStyle(w * px, c, strength)
+              .beginPath()
+              .moveTo(l.x, l.y)
+              .lineTo(m.x, m.y)
+              .lineTo(r.x, r.y)
+              .strokePath();
+        }
+      } else {
+        ring(paint, last, 0.42, color, alpha, looked ? 3 : 2);
+        ring(paint, last, 0.18, color, alpha, 2);
+      }
     }
     if (plan.area) {
       // Everywhere what they mean to use would reach.

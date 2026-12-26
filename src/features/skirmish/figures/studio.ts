@@ -296,6 +296,7 @@ export class Studio {
       for (const foot of ["footR", "footL"] as const) see(spotOn(b[foot], [0, 0.16, 0]), 0.1);
       return { left, right, top, bottom, to };
     });
+    let { width: sheetWidth, height: sheetHeight } = this.canvas;
     const room = (scale: number) => {
       const spots: { x: number; y: number }[] = [];
       let [x, y, row] = [1, 1, 0];
@@ -304,7 +305,7 @@ export class Studio {
           Math.ceil((w.right - w.left) * scale * fine(i)) + 2,
           Math.ceil((w.bottom - w.top) * scale * fine(i)) + 2,
         ];
-        if (x + width > this.canvas.width) [x, y, row] = [1, y + row + 1, 0];
+        if (x + width > sheetWidth) [x, y, row] = [1, y + row + 1, 0];
         spots.push({ x, y });
         x += width + 1;
         row = Math.max(row, height);
@@ -314,15 +315,18 @@ export class Studio {
     let scale = px;
     let fit = room(scale);
     const widest = Math.max(0.1, ...wants.map((w) => w.right - w.left));
-    while (
-      (fit.tall > this.canvas.height || widest * scale + 4 > this.canvas.width) &&
-      (this.canvas.width < 2048 || scale > px * 0.25)
-    ) {
-      if (this.canvas.width < 2048) {
-        this.canvas.width = this.canvas.height = 2048;
-      } else scale *= 0.88;
+    // Upload the smallest sheet that has held this fight. Plan growth
+    // before touching the backing store so a close-up allocates only once.
+    while (fit.tall > sheetHeight || widest * scale + 4 > sheetWidth) {
+      if (sheetWidth < 2048 && (widest * scale + 4 > sheetWidth || sheetWidth <= sheetHeight))
+        sheetWidth = Math.min(2048, sheetWidth * 2);
+      else if (sheetHeight < 2048) sheetHeight = Math.min(2048, sheetHeight * 2);
+      else if (scale > px * 0.25) scale *= 0.88;
+      else break;
       fit = room(scale);
     }
+    if (this.canvas.width !== sheetWidth) this.canvas.width = sheetWidth;
+    if (this.canvas.height !== sheetHeight) this.canvas.height = sheetHeight;
     this.scale = scale / px;
 
     gl.useProgram(this.program);

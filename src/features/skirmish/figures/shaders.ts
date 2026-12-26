@@ -18,6 +18,7 @@ uniform vec4 uBones[${BONES.length * 3}];
 uniform mat4 uView;
 uniform float uPlace;
 uniform vec3 uKey;
+uniform vec4 uFlat;
 uniform vec4 uShade[${SHADES * 2}];
 out vec3 vNormal;
 out vec3 vPlace;
@@ -46,6 +47,12 @@ void main() {
   vCut = p.xyz;
   vMade = int(aMade + 0.5);
   vOpen = aOpen;
+  gl_Position = uView * vec4(place, 1.0);
+  // A projected silhouette has neither highlights nor self-shadowing.
+  if (uFlat.a == 1.0) {
+    vShadow = 1.0;
+    return;
+  }
   // What of themselves is between here and the light: each limb as a rounded stick.
   float lit = 1.0;
   vec3 from = place + vNormal * 0.02;
@@ -64,7 +71,6 @@ void main() {
     lit *= 1.0 - away * dark * 0.8;
   }
   vShadow = lit;
-  gl_Position = uView * vec4(place, 1.0);
 }`;
 export const FRAGMENT = `#version 300 es
 precision highp float;
@@ -105,6 +111,10 @@ void main() {
   // Torn, not sawn.
   float torn = vOff + (vOff > 0.003 ? grain(vCut * 1.4) * 0.13 : 0.0);
   if (torn > 0.5) discard;
+  if (uFlat.a == 1.0) {
+    color = vec4(uFlat.rgb * uFade, uFade);
+    return;
+  }
   vec3 N = normalize(vNormal);
   vec3 own = uColor[vMade];
   vec4 shine = uShine[vMade];

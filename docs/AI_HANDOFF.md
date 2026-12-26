@@ -1,12 +1,12 @@
-# Combat gear · 26 December 2026 01:07 UTC
+# Cinematic readability and performance · 26 December 2026 01:29 UTC
 
-- LeviJohnsonNC/nightcitytales · codex/combat-gear from main 4bfc6e6d · [PR #566](https://github.com/LeviJohnsonNC/nightcitytales/pull/566) open.
-- Pushed 3d896b3c in src/features/skirmish, tools/art/people and public/images/people/figures. [Gear and replay guide](combat-gear.md).
-- 3d896b3c passed 7,579 tests, typecheck, build and lint (16 warnings). New main ff24ee9f only formats docs/physical-combat.md.
-- Chromium checked club seed 5 at desktop and phone widths, Magpie seed 12 through expiry and Docks seed 3 through round four.
-- Local reel only. Music 404 locally. Hosted play, first-time threat recognition and physical phone performance remain unverified.
-- Next play with the sound off, then check threat readability and device timing. [Physical combat](physical-combat.md) merged in #565 and tested well.
-- Resume with “Read docs/AI_HANDOFF.md and docs/combat-gear.md. Review PR #566 against my playtest notes.”
+- LeviJohnsonNC/nightcitytales · codex/combat-readability from main c4c3c937. [Gear](combat-gear.md) merged in #566 and tested well.
+- Local milestone ready for review. Skirmish cues and framing, adaptive figure and courtyard rendering, phone cards and tools/scenes/skirmish-shot.mjs.
+- [Replay guide and captures](cinematic-combat.md). 7,587 tests, typecheck, build and lint passed with 16 existing warnings.
+- Chromium checked the rack and blindness, Magpie to expiry, Docks to cooldown, reduced motion and both aim layouts. No hosted writes. Local music 404.
+- SwiftShader control 6.19 to 4.02–4.16 s at desktop width and 3.33 to 2.14–2.17 s at phone width. Same 6 damage.
+- Next publish review and check two-second threat recognition with a new player and timing on real hardware.
+- Resume with “Read docs/AI_HANDOFF.md and docs/cinematic-combat.md. Review the cinematic pass against my playtest notes.”
 
 # Every home, moving and first homes · 26 December 2026
 
