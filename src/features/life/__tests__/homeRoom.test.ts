@@ -1,7 +1,7 @@
 /** The home in the game: what is saved, what is paid and what a night does, on an in-memory
  * campaign that can drop its connection between any two writes. */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { buy, squareUp, type HomeRoom, type KeptHome } from "@/engine/homeRoom";
+import { AS_WORN, buy, squareUp, type HomeRoom, type KeptHome } from "@/engine/homeRoom";
 import { deathSaveEventData } from "@/engine";
 import { gunsOf } from "@/features/campaign/homeGiven";
 import { addressOf, buildingsFor, getVendor, housingText, shopStock } from "@/engine";
@@ -121,6 +121,25 @@ describe("keeping it while it is done up", () => {
     });
     return { room: start.room, keeper, ...seen };
   };
+  it("keeps the outfit through a campaign reload without charging for furniture or taking a turn", async () => {
+    const { room, keeper, safe } = await open();
+    const wardrobe = {
+      ...AS_WORN,
+      wear: "street",
+      cut: "duster",
+      color: "ice",
+      print: "wings",
+      attitude: "loose",
+    } as const;
+    const before = structuredClone({ vitals: db.vitals, campaign: db.campaign, events: db.events });
+    keeper.change({ ...room, wardrobe });
+    expect(await keeper.done()).toBe(true);
+    expect(safe).toHaveBeenLastCalledWith(true);
+    const restored = (await loadLife(CAMPAIGN_ID)).homeRoom!;
+    expect(restored.room).toEqual({ ...room, wardrobe });
+    expect(kept().room.wardrobe).toEqual(wardrobe);
+    expect({ vitals: db.vitals, campaign: db.campaign, events: db.events }).toEqual(before);
+  });
   it("carries on from what there is, when money came in from elsewhere", async () => {
     const { room, keeper, purse } = await open();
     const lamp = put(room, "floorlamp", 4, 2.5);

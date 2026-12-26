@@ -22,11 +22,10 @@ import {
 import { CHARACTERS, type CharacterId } from "@/engine/skirmish";
 import { keep, remembered } from "@/features/skirmish/SkirmishFight";
 import { CAST, faceOf } from "@/features/skirmish/skirmishCast";
-import { KitButton } from "../likeness/KitButton";
 import { AppearanceButton } from "../likeness/AppearanceButton";
-import { withChrome } from "../likeness/chrome";
-import { equippedLook } from "../likeness/equipment";
-import { reviewDweller } from "../likeness/examples";
+import { MirrorButton } from "../likeness/MirrorButton";
+import { homeLooks } from "../likeness/style";
+import { reviewDweller, reviewWardrobe } from "../likeness/examples";
 import { playerAppearance } from "../play/people/appearance";
 import { readyDoes, slept } from "./homeWords";
 import { HomeView } from "./HomeView";
@@ -139,7 +138,9 @@ export function HomeScreen() {
   // Everything comes along in boxes, as it does in the game.
   const next = useRef<string | null>(null);
   const start = () => {
-    const home = room();
+    const initial = room();
+    const wardrobe = reviewWardrobe(new URLSearchParams(window.location.search));
+    const home = wardrobe ? { ...initial, wardrobe } : initial;
     if (next.current) {
       const moved = rehouse(home, next.current, "");
       next.current = null;
@@ -156,7 +157,9 @@ export function HomeScreen() {
         return new HomeStage(
           canvas,
           home,
-          model ? { look: model.appearance, manner: "runner" } : CAST[somebody()],
+          model
+            ? { ...model.outfits, injury: model.injury, manner: CAST[model.role].manner }
+            : CAST[somebody()],
           "night",
           still,
           VIEWS[home.plan],
@@ -185,16 +188,35 @@ export function HomeScreen() {
               action="Try at home"
               onSave={async ({ traits, description }) => {
                 const look = { ...model.look, likeness: traits };
-                const appearance = withChrome(
-                  equippedLook(playerAppearance(model.name, look), model.rows),
+                const outfits = homeLooks(
+                  playerAppearance(model.name, look),
+                  model.rows,
                   model.implants,
+                  model.role,
                 );
-                await stage.be({ look: appearance, manner: "runner" });
-                setModel({ ...model, look, traits, description, appearance });
+                await stage.be({
+                  ...outfits,
+                  injury: model.injury,
+                  manner: CAST[model.role].manner,
+                });
+                setModel({
+                  ...model,
+                  look,
+                  traits,
+                  description,
+                  appearance: outfits.look,
+                  outfits,
+                });
               }}
             />
           )}
-          {model && <KitButton name={model.name} look={model.appearance} />}
+          {model && (
+            <MirrorButton
+              stage={stage}
+              name={model.name}
+              resident={{ ...model.outfits, injury: model.injury }}
+            />
+          )}
           <Who
             onChoose={() => setModel(undefined)}
             stage={stage}

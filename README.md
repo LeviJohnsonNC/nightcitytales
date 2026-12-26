@@ -61,7 +61,9 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   [Worn armor and carried gear](docs/player-equipment.md) follow that character into both scenes.
   [Installed cyberware](docs/player-cyberware.md) follows the same figure. Use the shield button
   at home to check armor condition and preview concealed weapons. Set the first arm, leg,
-  eye or ear under Appearance → Details.
+  eye or ear under Appearance → Details. Open the [wardrobe](docs/player-style.md) with
+  the shirt button to try street clothes, change your stance and watch your Role's idle
+  gesture. The moving combat board uses your equipped gear.
 - A [home to walk about in, furnish and paint](docs/home.md) the player's own way, with money they earned: seven
   kinds, from a cube hotel to a penthouse, rented or bought. They pick the first one when they make a
   character. The best furniture is out in the city, in six shops that never have the same things two weeks running, and

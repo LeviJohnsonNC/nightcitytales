@@ -260,19 +260,33 @@ const FIGHTING = {
   // Armor and equipment attach independently to these moving layers.
   field: { both: { top: "coverall", sleeve: "long", legs: "cargo", extras: ["gloves", "piping"] } },
   street: {
-    both: { top: "jacket", legs: "trousers", shoes: "trainers", extras: ["piping", "glowsoles"] },
+    both: {
+      patterned: true,
+      top: "jacket",
+      legs: "trousers",
+      shoes: "trainers",
+      extras: ["piping", "glowsoles"],
+    },
     woman: { legs: "slim" },
   },
   formal: {
-    both: { top: "suit", shoes: "shoes", extras: ["tie", "piping"] },
+    both: { patterned: true, top: "suit", shoes: "shoes", extras: ["tie", "piping"] },
     woman: { legs: "slim", extras: ["piping"] },
   },
   ribbed: { both: { top: "tank", sleeve: "none", legs: "cargo", extras: ["beltbuckle"] } },
   shell: {
     both: { top: "coverall", sleeve: "long", legs: "slim", extras: ["gloves", "glowsoles"] },
   },
+  // Player coat. All visible implants come from the live kit.
+  duster: { both: { patterned: true, top: "coat", sleeve: "long", legs: "cargo" } },
   moto: {
-    both: { top: "jacket", sleeve: "long", legs: "cargo", extras: ["collar", "piping", "gloves"] },
+    both: {
+      patterned: true,
+      top: "jacket",
+      sleeve: "long",
+      legs: "cargo",
+      extras: ["piping", "gloves"],
+    },
   },
   /** Behind a shield, and wide enough to need one. */
   breacher: {

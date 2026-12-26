@@ -1,3 +1,4 @@
+import { readWardrobe, type Wardrobe } from "./wardrobe";
 /** A home as it stands: what is in it, what it is painted, and what is still on the floor.
  *
  * Plain objects, and every change makes a new one, so whoever holds the last one can put it
@@ -50,6 +51,7 @@ export type Item = {
 export type Boxed = Pick<Item, "id" | "good" | "color" | "second" | "glow" | "of" | "mark">;
 export type Mess = { id: number; x: number; y: number; kind: number };
 export type HomeRoom = {
+  wardrobe?: Wardrobe;
   v: 1;
   plan: string;
   eurobucks: number;
@@ -219,7 +221,8 @@ const boxed = ({ id, good, color, second, glow, of, mark }: Item | Boxed): Boxed
 /** The same things somewhere else: all of theirs in boxes, and nothing on the walls of theirs. */
 export function rehouse(home: HomeRoom, id: string, address: string): HomeRoom {
   const boxes = [...home.boxes, ...home.items.filter((it) => it.of !== "house").map(boxed)];
-  return moveIn(id, { address, boxes, eurobucks: home.eurobucks });
+  const next = moveIn(id, { address, boxes, eurobucks: home.eurobucks });
+  return home.wardrobe ? { ...next, wardrobe: home.wardrobe } : next;
 }
 /** The first home of a game, with what they came with. */
 export function firstHome(id: string, address: string, keepsakes: readonly string[]): HomeRoom {
@@ -453,8 +456,11 @@ export function readHome(raw: unknown): HomeRoom | null {
     seen.add(b.id);
     return true;
   });
+  const { wardrobe: choice, ...room } = home;
+  const wardrobe = readWardrobe(choice);
   return {
-    ...home,
+    ...room,
+    ...(wardrobe && { wardrobe }),
     look,
     boxes: boxes.map((b) => readMark(b)),
     floors,

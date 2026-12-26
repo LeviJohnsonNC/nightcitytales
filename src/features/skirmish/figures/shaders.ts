@@ -1,5 +1,8 @@
 import { MADE } from "@/features/play/people/peopleSheet";
 import { BONES } from "@/features/play/people/bones";
+import { CITY_LIGHT } from "./cityLight";
+import { FACE_LIGHT } from "./faceLight";
+import { FABRIC } from "./fabric";
 import { MATERIALS } from "./look";
 
 /** Lines a person throws shade on themselves with: limbs and trunk, as from, to and thick. */
@@ -14,6 +17,11 @@ layout(location=2) in float aMade;
 layout(location=3) in float aOpen;
 layout(location=4) in vec4 aBones;
 layout(location=5) in vec4 aPull;
+layout(location=6) in vec4 aFlex;
+uniform vec4 uExpression;
+uniform vec4 uDrape;
+uniform vec4 uFingers[2];
+uniform vec4 uCutting;
 uniform vec4 uBones[${BONES.length * 3}];
 uniform mat4 uView;
 uniform float uPlace;
@@ -28,6 +36,8 @@ uniform vec4 uShade[${SHADES * 2}];
 out vec3 vNormal;
 out vec3 vPlace;
 out vec3 vCut;
+out vec3 vPattern;
+out vec3 vLocks;
 out float vOpen;
 out float vShadow;
 /** Which of their bones are not there, and how much of this belongs to one of those. */
@@ -37,17 +47,33 @@ flat out int vMade;
 void main() {
   vec4 p = vec4(aPlace * uPlace, 1.0);
   vReach=1.0;
+  vPattern=p.xyz;
+  vLocks=vec3(0.0);
   // Stop the original sleeve inside the elbow collar. Hands are replaced
   // along the same plane in the rest pose, so the seam moves with the arm.
   float cuff=p.x<0.0?uCuff.x:uCuff.y;
   if(cuff>0.0 && abs(p.x)>0.25 && p.z>0.74) vReach=p.z-abs(p.x)-cuff;
   float boot=p.x<0.0?uCuff.z:uCuff.w;
   if(boot>0.0&&p.z<0.68)vReach=p.z-boot;
+  // Keep the original wrist under the moving hand. The active cuff
+  // hides that hand as well when the player has exposed chrome here.
+  if(uFit.x==1.0 && uCutting.y>0.0 && abs(p.x)>0.25 && p.z>0.74){
+    vec3 wrist=mix(vec3(0.644,0.412,-0.645),vec3(0.703,0.223,-0.675),uCutting.z);
+    float along=dot(wrist,vec3(abs(p.x),p.yz)-vec3(0.55,0.05,1.07));
+    // The forearm extends 262 mm from the elbow. Both the outer
+    // fabric and the underlying hand end inside the real joint.
+    vReach=(cuff>0.7?-0.255:0.012)-along;
+  }
+  if(uFit.x==6.0 && cuff>0.0 && (aBones.x==${BONES.indexOf("handR")}.0||aBones.x==${BONES.indexOf("handL")}.0))vReach=-1.0;
+  if(aFlex.x>=8.0){
+    int i=int(aFlex.x)-8;
+    p.xyz+=aFlex.yzw*(0.001*uFingers[i/4][i%4]);
+  }
   if(uFit.x==5.0){
     p.xyz+=uSlide;
     vReach=dot(p.xyz,uAxis.xyz)-uAxis.w;
   }
-  if(uFit.x==1.0 || uFit.x==3.0 || uFit.x==4.0){
+  if(uFit.x==1.0 || uFit.x==3.0 || uFit.x==4.0 || uFit.x==6.0){
     // Sculpt the body and its wardrobe together in bind space. Taper to
     // zero at the neck, wrists and boots so held objects still register.
     float torso=smoothstep(0.14,0.65,p.z)*(1.0-smoothstep(1.44,1.56,p.z));
@@ -57,8 +83,34 @@ void main() {
     p.x*=1.0+width*(uFit.y-0.16*muscle*waist);
     p.y*=1.0+torso*(uFit.y-0.13*muscle*waist)*(1.0-smoothstep(0.4,0.54,abs(p.x)));
   }
-  if(uFit.x==2.0 && (aMade==2.0||aMade==8.0)){
-    p.x+=uFit.w*(smoothstep(0.055,0.225,-p.y)+smoothstep(0.1,0.24,1.66-p.z)*0.65+smoothstep(1.80,1.91,p.z)*0.25);
+  if(uFit.x==6.0 && aFlex.x==7.0){
+    p.xyz+=aFlex.y*vec3(uDrape.w,abs(uDrape.z)*0.53,abs(uDrape.w)*0.24);
+  }
+  if(uFit.x==2.0){
+    // Displacements on the sculpted head, in millimetres before skinning.
+    if(aFlex.x==1.0)p.xyz+=aFlex.yzw*uExpression.x*0.001;
+    if(aFlex.x==2.0){
+      p.x+=uExpression.y*0.0021*aFlex.y;
+      p.y+=aFlex.z*smoothstep(0.56,1.0,uExpression.x)*0.001;
+      p.z+=aFlex.w*uExpression.x*0.001;
+    }
+    if(aFlex.x==3.0)p.z+=uExpression.z*(p.x>0.0?0.004:0.002);
+    if(aFlex.x==4.0)p.z+=uExpression.w*smoothstep(0.008,0.024,abs(p.x))*0.004;
+    if(aFlex.x==5.0){
+      float swing=clamp(11.0*uDrape.w+6.0*uDrape.x,-0.62,0.62);
+      p.xyz+=aFlex.w*0.001*vec3(swing,-6.0*uDrape.y,0.5*swing*swing);
+    }
+    if(aFlex.x==6.0){
+      vLocks=aFlex.yzw;
+      // The fitted scalp and roots stay registered with the skull.
+      if(vLocks.z==0.0){
+        float h=p.z-1.666;
+        float freedom=max(smoothstep(0.107,0.205,-p.y),smoothstep(0.076,0.22,-h));
+        p.x+=uDrape.x*(freedom+smoothstep(0.125,0.232,h)*0.24);
+        p.y-=freedom*(uDrape.y+abs(uDrape.x)*0.27);
+        p.z+=freedom*(uDrape.z+abs(uDrape.x)*0.17);
+      }
+    }
   }
   vec3 place = vec3(0.0), normal = vec3(0.0);
   vOff = 0.0;
@@ -107,6 +159,7 @@ in vec3 vNormal;
 in vec3 vPlace;
 /** Where on them it is, however they are standing. */
 in vec3 vCut;
+in vec3 vLocks;
 in float vReach;
 uniform vec3 uChrome;
 in float vOpen;
@@ -139,7 +192,12 @@ out vec4 color;
 float grain(vec3 p) {
   return sin(p.x * 61.0 + sin(p.y * 47.0) * 1.7) * sin(p.y * 53.0 + p.z * 23.0) * sin(p.z * 71.0 - p.x * 31.0);
 }
+${FABRIC}
+${FACE_LIGHT}
+${CITY_LIGHT}
 void main() {
+  // The sculpted neck replaces the stock stump inside the collar.
+  if(uFit.x==1.0 && uCutting.y>0.0 && vMade==1 && vPattern.z>1.517 && abs(vPattern.x)<0.060)discard;
   // Torn, not sawn.
   if(vReach<0.0)discard;
   float torn = vOff + (vOff > 0.003 ? grain(vCut * 1.4) * 0.13 : 0.0);
@@ -150,11 +208,15 @@ void main() {
   }
   vec3 N = normalize(vNormal);
   vec3 own = uColor[vMade];
+  vec3 cheek=(vPattern-vec3(0.0,-0.002,1.666))*1000.0;
   vec4 shine = uShine[vMade];
   bool ceramic = uPlated && vMade == ${MADE.top};
   if (ceramic) shine.xy = vec2(0.84, 9.0);
   if(uFit.x>0.0){
-    if(uFit.x>=4.0){
+    if(uFit.x==6.0){
+      if(vMade==7||vMade==6)shine.xy=vec2(0.52,27.0);
+      if(vMade==1){shine.xy=vec2(0.11,27.0);own*=1.0-0.15*smoothstep(1.49,1.58,vPattern.z);}
+    }else if(uFit.x>=4.0){
       if(vMade==3||vMade==13){
         shine.xy=vMade==13?vec2(0.46,46.0):vec2(0.82,19.0);
         own*=0.94+0.09*grain(vCut*5.0);
@@ -174,16 +236,43 @@ void main() {
     }else if(vMade==1){
       // Warm diffuse skin, with a restrained sheen under neon.
       shine.xy=vec2(0.18,24.0);
+      if(uFit.x==2.0)complexion(own,shine,cheek);
       if(uFit.x==1.0 && uFit.z>0.0 && abs(vCut.x)>0.233 && vCut.z<1.44){
         vec2 t=vec2(vCut.z*54.0+abs(vCut.x)*31.0,vCut.y*64.0);
         float trace=abs(sin(t.x+floor(t.y)*0.65));
         own=mix(own,vec3(0.06,0.08,0.12),0.84*(1.0-smoothstep(0.22,0.37,trace)));
       }
-    }else if(uFit.x==2.0&&(vMade==2||vMade==8)){
-      float silk=sin(vCut.x*594.0+sin(vCut.z*35.0)*2.4+vCut.y*158.0);
-      own*=1.0+0.07*silk;
-      shine.xy=vec2(0.34+silk*0.08,36.0);
-    }else if(uFit.x==1.0 && (vMade==3||vMade==4||vMade==5) && !ceramic){
+    }else if(uFit.x==2.0&&(vMade==2||vMade==8||vMade==5||vMade==7)){
+      // Fibre coordinates run along the curved strand, including each
+      // individual braid. Fade to the mean at game-board distances.
+      vec3 p=(vPattern-vec3(0.0,-0.002,1.666))*1000.0;
+      float f=abs(p.x)*1.17+p.y*0.78;
+      float comb=vLocks.x*41.0+p.z*0.038+sin(vLocks.y*12.0);
+      float detail=1.0-smoothstep(1.0,3.0,fwidth(f));
+      float silk=sin(comb)*0.14+sin(2.0*comb+f*3.5)*0.065;
+      float fibre=0.81+0.11*sin(comb*0.43)+silk*detail;
+      if(vLocks.z>1.5){
+        float cut=smoothstep(0.0,0.45,vLocks.y);
+        float shaved = 0.12+0.58*(1.0-cut);
+        float fleck=grain(p*0.046)*detail;
+        if(vLocks.z>2.5 && p.y<58.0 && p.y>-46.0 && p.z<77.0){
+          float slit=p.z-33.0+0.41*p.y;
+          float mark=max(stripe(slit,2.5,1.3),stripe(slit-11.0,1.5,1.2));
+          shaved+=mark*smoothstep(-46.0,-18.0,p.y)*(1.0-smoothstep(23.0,58.0,p.y));
+        }
+        own=mix(own,uColor[1],clamp(shaved+fleck*0.26,0.0,0.94));
+        shine.xy=vec2(0.18,17.0);
+      }else if(vMade==5||vMade==7){
+        float stubble=0.5+0.5*grain(p*0.051);
+        own=mix(uColor[5],uColor[1],(vMade==7?0.45:0.018)+stubble*(vMade==7?0.31:0.08)*detail);
+        own*=1.0+0.15*sin(f*4.9+p.z*0.36)*detail;
+        shine.xy=vec2(0.14,19.0);
+      }else{
+        if(vLocks.z>0.5)fibre*=0.71+0.12*sin(203.0*vLocks.x+vLocks.y*2.0);
+        own*=fibre;
+        shine.xy=vec2(0.41+silk*0.7,32.0);
+      }
+    }else if(uCutting.y==0.0 && uFit.x==1.0 && (vMade==3||vMade==4||vMade==5) && !ceramic){
       float fold=grain(vCut*1.5);
       float thread=sin(vCut.x*540.0)*sin(vCut.z*650.0);
       own*=1.0+fold*0.12+thread*0.065;
@@ -191,6 +280,8 @@ void main() {
       if(vCut.z>1.0&&vCut.z<1.43&&vCut.y>0.02&&seam<0.002)own*=1.0+0.29*step(0.0,sin(vCut.z*470.0));
     }
   }
+  vec3 glow=vec3(0.0);
+  if(uCutting.y>0.0)fabric(own,shine,glow);
   float wet = uCut * smoothstep(0.004, 0.2, torn);
   // What is inside them, where it can be seen into.
   bool raw = uCut > 0.5 && !gl_FrontFacing;
@@ -224,17 +315,19 @@ void main() {
   shade += vec3(0.9, 0.95, 1.0) * bright * (0.25 + 0.75 * vShadow) * open * 0.55;
   shade *= room;
   // The edge the city lights.
-  float edge = pow(1.0 - face, 2.8);
+  float edge = pow(max(0.0,1.0 - face), 2.8);
   for (int i = 0; i < 2; i++)
     shade += uRim[i] * (own * 0.75 + 0.25) * edge * max(0.0, dot(N, uRimWay[i])) * (0.35 + 0.65 * open);
   // The long ceiling strip reflected in polished metal. Keep it wide
   // enough to read on a wrist, and let it travel as the joint turns.
-  if (!raw && vMade == ${MADE.metal}) {
+  if (!raw && uFit.x==0.0 && vMade == ${MADE.metal}) {
     vec3 reflected = reflect(-uTo, N);
     float strip = 1.0 - smoothstep(0.04, 0.33, abs(reflected.z - 0.42));
     vec3 neon = mix(uRim[0], uRim[1], 0.5 + 0.5 * dot(reflected,uRimWay[1]));
     shade = mix(shade, shade * 0.74 + (vec3(0.39) + neon * 0.65) * strip * open, 1.0 - wet);
   }
+  if(uFit.x>0.0 && !raw && !lamp && wet<0.5)
+    shade=reflectCity(shade,own,N,clamp(face,0.0,1.0),open,room,shine);
   if (uFlash.a > 0.0) {
     vec3 d = uFlashAt - vPlace;
     float r = max(0.001,length(d));
@@ -260,6 +353,9 @@ void main() {
   }
   if(uChrome.x>0.5 && uFit.x==2.0 && vMade==8)
     shade+=own*(0.45+0.34*sin(60.0*vCut.z+26.0*vCut.x));
+  if(uFit.x==2.0 && !raw && wet<0.5)shade=portrait(shade,own,N,cheek,min(face,1.0));
+  if(!raw)shade+=glow*(1.0-wet);
+  if(uFit.x>0.0 && !lamp)shade=shoulder(shade);
   shade = mix(shade, uFlat.rgb, uFlat.a);
   float a = uFade;
   color = vec4(min(shade, vec3(1.0)) * a, a);

@@ -27,6 +27,8 @@ import {
   type V,
 } from "@/features/play/people/frames";
 import { skeleton, type Bent, type Skeleton } from "@/features/play/people/skeleton";
+import { freeHands, atEase, inStride, onGuard, expression, type Bearing } from "./bearing";
+import { FollowThrough, coatBones } from "./drape";
 import { gait, strideOf } from "./gait";
 import { AMBLE, stroll, strollOf } from "./stroll";
 import { holdIt, stance, type Hold, type Manner, type Mode, type Move } from "./moves";
@@ -109,6 +111,27 @@ export class Body {
   crouched = 0;
   /** Somebody at home, who walks everywhere: with this they never run. */
   strolls = false;
+  bearing: Bearing | null = null;
+  /** Only when the actor is standing free at home. */
+  idleAt: number | null = null;
+  quiet = false;
+  sleeping = false;
+  private lived = 0;
+  fingers: Float32Array | undefined;
+  private follow?: FollowThrough | undefined;
+  get drape() {
+    return this.quiet || this.rag ? undefined : this.follow?.offset;
+  }
+  get expression() {
+    if (!this.bearing) return;
+    return expression(
+      this.bearing,
+      this.lived,
+      this.quiet,
+      this.sleeping || !!this.rag,
+      this.idleAt,
+    );
+  }
   /** Seconds they have been walking, this time. */
   private off = 0;
   private turn = 0;
@@ -191,6 +214,7 @@ export class Body {
   }
   /** Straight to how they would be standing. */
   settle() {
+    this.follow = undefined;
     this.now = this.wanted();
     this.speed.fill(0);
     this.plant();
@@ -330,6 +354,7 @@ export class Body {
     this.look = null;
     this.wasSpots = this.spotSpeed = null;
     this.put(this.at, face);
+    this.follow = undefined;
     this.now = this.wanted();
     this.settle();
   }
@@ -353,11 +378,28 @@ export class Body {
 
   // --- time going by ----------------------------------------------------------------------
   update(ms: number) {
-    for (let left = ms; left > 0.01; left -= 42) this.go(Math.min(42, left));
+    if (!(ms > 0.01)) return;
+    // Spread the actual travel over the substeps. Jumping to the end in
+    // the first one kicks hair and cloth twice and drops momentum on falls.
+    const from = this.wasAt,
+      to = this.at;
+    const n = Math.ceil(ms / 42);
+    for (let i = 1; i <= n; i++) {
+      if (!this.rag && n > 1)
+        this.at =
+          i === n
+            ? to
+            : {
+                x: from.x + (to.x - from.x) * (i / n),
+                y: from.y + (to.y - from.y) * (i / n),
+              };
+      this.go(ms / n);
+    }
   }
   private go(ms: number) {
     const dt = ms / 1000;
     this.clock += ms;
+    this.lived += dt;
     if (this.rag) {
       this.rag.step(dt);
       this.fallen(dt);
@@ -544,8 +586,23 @@ export class Body {
       );
     else {
       row = this.as ? rowOf(this.as) : stance(this.mode, this.manner, this.kind, this.behind);
-      this.breathe(row);
+      if (this.bearing) {
+        if (this.strolls && this.idleAt !== null)
+          atEase(row, this.bearing, this.idleAt, this.quiet);
+        else if (!this.strolls)
+          onGuard(
+            row,
+            this.bearing,
+            this.quiet ? 0 : this.lived,
+            this.mode,
+            this.kind,
+            this.behind,
+          );
+      }
+      if (!this.quiet) this.breathe(row);
     }
+    if (!clip && this.bearing && this.pace > (this.strolls ? AMBLE : 0.3))
+      inStride(row, this.bearing, this.turn, this.strolls, this.kind, this.behind);
     if (this.look && !(clip && !this.softLook)) {
       const angle = Math.atan2(this.look.y - this.at.y, this.look.x - this.at.x);
       const off = wrap(angle - this.heading) / rad - row[AT.yaw]!;
@@ -557,8 +614,9 @@ export class Body {
   private softLook = false;
   /** Alive, even when nothing is happening to them. */
   private breathe(row: Row) {
-    const t = this.clock / 1000;
-    const hard = this.mode === "stagger" ? 2.6 : this.mode === "calm" ? 0.7 : 1;
+    const t = this.bearing ? this.lived : this.clock / 1000;
+    const hard =
+      this.mode === "stagger" ? 2.6 : this.mode === "calm" ? 0.7 : 1 + (this.bearing?.hurt ?? 0);
     const fast = this.mode === "stagger" ? 6.4 : this.manner === "rusher" ? 3.4 : 2.05;
     const breath = Math.sin(t * fast);
     row[AT.hip + 2]! += breath * 0.005 * hard;
@@ -671,6 +729,14 @@ export class Body {
   private pull(dt: number) {
     const k = this.frame();
     const [right, ahead] = backBy(this.heading)(this.velocity);
+    if (this.bearing && this.strolls && !this.kind && !this.move) {
+      freeHands(this.bearing, this.idleAt, this.quiet, (this.fingers ??= new Float32Array(8)));
+    } else this.fingers = undefined;
+    if (this.bearing && !this.quiet && !this.sleeping) {
+      const { o, y } = k.head;
+      const yaw = this.heading + Math.atan2(y[1], y[0]);
+      (this.follow ??= new FollowThrough()).step(dt, yaw, o, ahead || this.pace, right);
+    } else this.follow = undefined;
     const f = k.pelvis;
     const down: V = [0, 0, -1];
     const hang = [
@@ -711,7 +777,8 @@ export class Body {
       p[0] = Math.max(-1.9, Math.min(most, p[0]));
       p[1] = Math.max(-1, Math.min(1, p[1]));
     }
-    this.bones = bonesOf(k, this.hem, WRIST[holdIt(this.kind)]);
+    const wrist = WRIST[holdIt(this.kind)];
+    this.bones = this.bearing?.coat ? coatBones(k, this.hem, wrist) : bonesOf(k, this.hem, wrist);
     if (this.lift)
       this.bones = Object.fromEntries(
         Object.entries(this.bones).map(([b, f]) => [b, { ...f, o: add(f.o, [0, 0, this.lift]) }]),

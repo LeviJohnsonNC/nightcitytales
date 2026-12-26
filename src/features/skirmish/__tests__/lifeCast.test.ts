@@ -152,6 +152,7 @@ describe("the people of a real fight", () => {
       {
         rows,
         implants,
+        wardrobe: { wear: "home", cut: "duster", attitude: "loose", color: "ice", print: "wings" },
         startSp: 5,
         gunRows: rows.filter((r) => r.slot === "weapon").map((r) => r.id),
       },
@@ -162,6 +163,16 @@ describe("the people of a real fight", () => {
     expect(inFight.chrome?.devices[0]).toMatchObject({ kind: "popup_ranged", side: "left" });
     expect(inFight.kit).toEqual({ ...atHome.kit, ablates: true });
     expect(inFight.kit?.body?.sp).toBe(5);
+    expect(inFight.style).toEqual({
+      role: state.who,
+      wardrobe: {
+        wear: "equipped",
+        cut: "duster",
+        attitude: "loose",
+        color: "ice",
+        print: "wings",
+      },
+    });
     expect(JSON.stringify(live)).toBe(before);
   });
   it("are all drawn as who they are, in things there are figures of", () => {

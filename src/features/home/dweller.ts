@@ -1,7 +1,7 @@
 /** The player's own character, at home: wearing their gear, with hands free. */
 import { CHARACTERS } from "@/engine/skirmish";
-import { withChrome, type Implant } from "../likeness/chrome";
-import { equippedLook } from "../likeness/equipment";
+import { type Implant } from "../likeness/chrome";
+import { homeLooks } from "../likeness/style";
 import { liveInventory } from "../play/liveInventory";
 import type { CampaignInventoryItem, FullCharacter } from "@/lib/backend";
 import { playerFigure } from "@/features/play/encounterModel";
@@ -14,14 +14,14 @@ export function dwellerOf(
   installed: readonly Implant[] = character.cyberware ?? [],
 ) {
   const { name, role } = character.character;
+  const who = CHARACTERS.find((c) => c === role) ?? "solo";
   return {
-    look: withChrome(
-      equippedLook(
-        playerAppearance(name, playerFigure(character, 0)),
-        liveInventory(inventory, character),
-      ),
+    ...homeLooks(
+      playerAppearance(name, playerFigure(character, 0)),
+      liveInventory(inventory, character),
       installed,
+      who,
     ),
-    manner: CAST[CHARACTERS.find((c) => c === role) ?? "solo"].manner,
+    manner: CAST[who].manner,
   };
 }

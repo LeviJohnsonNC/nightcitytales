@@ -3,7 +3,7 @@
  * What is done to it is saved as it is done (`homeKeeper.ts`). The night is a real one, the
  * light outside is the clock's, and the story's text box is still there: a room is somewhere to
  * be, not a pause in the game. */
-import { KitButton } from "../likeness/KitButton";
+import { MirrorButton } from "../likeness/MirrorButton";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { House } from "lucide-react";
@@ -43,8 +43,19 @@ export function AtHome({
   const id = bundle.campaign.id;
   const { clock, vitals } = bundle;
   const dweller = useMemo(
-    () => dwellerOf(bundle.character, bundle.inventory, bundle.cyberware),
-    [bundle.character, bundle.inventory, bundle.cyberware],
+    () => ({
+      ...dwellerOf(bundle.character, bundle.inventory, bundle.cyberware),
+      injury: bundle.injury?.part ?? null,
+      hurt: 1 - vitals.hp_current / Math.max(1, vitals.hp_max),
+    }),
+    [
+      bundle.character,
+      bundle.inventory,
+      bundle.cyberware,
+      bundle.injury,
+      vitals.hp_current,
+      vitals.hp_max,
+    ],
   );
   const [stage, setStage] = useState<HomeStage | null>(null);
   const [safe, setSafe] = useState(true);
@@ -63,7 +74,7 @@ export function AtHome({
   useEffect(() => void (now.current = life));
 
   // Repairs and purchases can change what is worn without leaving the room.
-  const equipped = JSON.stringify([dweller.look.kit, dweller.look.chrome]);
+  const equipped = JSON.stringify([dweller.look, dweller.hurt, dweller.injury]);
   const lastKit = useRef(equipped);
   useEffect(() => {
     if (!stage || lastKit.current === equipped) return;
@@ -179,9 +190,9 @@ export function AtHome({
           {safe ? formatLifeClock(clock) : <span role="status">Saving…</span>}
         </p>
       )}
-      tools={() => (
+      tools={(stage) => (
         <>
-          <KitButton name={bundle.character.character.name} look={dweller.look} />
+          <MirrorButton stage={stage} name={bundle.character.character.name} resident={dweller} />
           <HomeSheet
             life={life}
             trigger={

@@ -18,6 +18,15 @@ export class Sculpt {
     this.joint = BONES.indexOf(name);
     this.origin = mul(origin, 1000);
   }
+  // Optional, live meshes only. Baked scenery and packed body files stay unchanged.
+  private motion?: number[];
+  private feature = 0;
+  private delta: ((v: V, u: number, t: number) => V) | undefined;
+  flex(feature: number, delta?: (v: V, u: number, t: number) => V) {
+    this.feature = feature;
+    this.delta = delta;
+    this.motion ??= new Array(this.xyz.length * 4).fill(0);
+  }
   private normals: V[] = [];
   private index: number[] = [];
   private materials: number[] = [];
@@ -41,7 +50,12 @@ export class Sculpt {
     const stride = closed ? cols : cols + 1;
     for (let j = 0; j <= rows; j++)
       for (let i = 0; i < stride; i++) {
-        this.xyz.push(add(this.origin, sample(i / cols, j / rows)));
+        const v = sample(i / cols, j / rows);
+        this.xyz.push(add(this.origin, v));
+        if (this.motion) {
+          const d = this.delta?.(v, i / cols, j / rows);
+          this.motion.push(this.feature, d?.[0] ?? 0, d?.[1] ?? 0, d?.[2] ?? 0);
+        }
         this.joints.push(this.joint);
         this.normals.push([0, 0, 0]);
         this.materials.push(MADE[material]);
@@ -128,7 +142,7 @@ export class Sculpt {
       open,
     );
   }
-  finish(): MeshData {
+  finish(): MeshData & { motion?: Float32Array } {
     const corners = this.xyz.length;
     const place = new Int16Array(corners * 3),
       normal = new Int8Array(corners * 3);
@@ -147,6 +161,7 @@ export class Sculpt {
     });
     return {
       corners,
+      ...(this.motion && { motion: new Float32Array(this.motion) }),
       place,
       normal,
       bones,
