@@ -207,17 +207,17 @@ writes it. The prose decides none of it.
 Fight is one click, as it always was. Around it is everything else there is to do
 (`StandoffCard.tsx`), with the odds on it before anything is rolled.
 
-| | |
-| --- | --- |
-| Stare them down | A Facedown: COOL and Reputation on both sides |
-| Talk them down | Persuasion against them. Easier with somebody who likes the player |
-| Pay them off | So much a head, no roll. Not for police, or anybody who means to kill |
-| Give yourself up | Police only. No roll, hours in a cell and a fine |
-| Make a run for it | Athletics. Fail, and the fight starts near the way out |
-| Hit first | Acting or Stealth, whichever is better. Win, and the first turn has a move more. Fail, and they go first |
-| Back down | No roll. The player leaves, and is not wanted back in there before tomorrow. Never against somebody who means to kill |
-| Not what I meant | Only when the player's own typed words started it, and only before anything else is tried. Free every time |
-| Anything they type | Below |
+|                    |                                                                                                                       |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| Stare them down    | A Facedown: COOL and Reputation on both sides                                                                         |
+| Talk them down     | Persuasion against them. Easier with somebody who likes the player                                                    |
+| Pay them off       | So much a head, no roll. Not for police, or anybody who means to kill                                                 |
+| Give yourself up   | Police only. No roll, hours in a cell and a fine                                                                      |
+| Make a run for it  | Athletics. Fail, and the fight starts near the way out                                                                |
+| Hit first          | Acting or Stealth, whichever is better. Win, and the first turn has a move more. Fail, and they go first              |
+| Back down          | No roll. The player leaves, and is not wanted back in there before tomorrow. Never against somebody who means to kill |
+| Not what I meant   | Only when the player's own typed words started it, and only before anything else is tried. Free every time            |
+| Anything they type | Below                                                                                                                 |
 
 - **They run out of patience.** Drunks and hired hands stand for two failed tries, police
   and guards for three, killers for one. Then they go first. What failed is not offered again.

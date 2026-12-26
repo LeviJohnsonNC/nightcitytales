@@ -176,7 +176,10 @@ export async function beginEncounter(input: {
    */
   roleEffects?: CombatantRoleEffects;
   /** Fought the new way (`features/skirmish`): what the player's body brings to it. */
-  skirmish?: Pick<Parameters<typeof openFight>[0], "cyberware" | "injury" | "loads" | "ready" | "jump">;
+  skirmish?: Pick<
+    Parameters<typeof openFight>[0],
+    "cyberware" | "injury" | "loads" | "ready" | "jump"
+  >;
 }): Promise<{ live: LiveEncounter; lines: string[] }> {
   const data: Record<string, CombatantData> = {};
   const combatants: Combatant[] = [];

@@ -517,7 +517,9 @@ describe("the people keeping it", () => {
     const { id } = pendingFight(db.events) as { id: string };
     turns = [said()];
     await endStandoff(CAMPAIGN_ID, { fight: id, move: "leave" });
-    expect(db.events.filter((e) => e.type === "job_moved").at(-1)!.data).toHaveProperty("job.alarm");
+    expect(db.events.filter((e) => e.type === "job_moved").at(-1)!.data).toHaveProperty(
+      "job.alarm",
+    );
     expect(packets.at(-1)!["happened"]).toContain("is still where it was");
   });
 

@@ -111,11 +111,11 @@ ready to commit to this." In order:
 9. ~~People remember promises, favours and insults between visits, and strangers become
    contacts.~~ Built, not yet played. [How](docs/one-gm.md), "People who remember".
 10. The same GM on Jobs, from the offer to the payout. [How](docs/one-gm.md), "When they are on
-   a job".
-   1. ~~One kind first: get something out of a place and bring it back.~~ Built, not yet played.
-   2. The owner plays one from the offer to the payout.
-   3. The other kinds, then the authored jobs, then the older Job GM can go. On hold until a
-      fight is fun.
+    a job".
+11. ~~One kind first: get something out of a place and bring it back.~~ Built, not yet played.
+12. The owner plays one from the offer to the payout.
+13. The other kinds, then the authored jobs, then the older Job GM can go. On hold until a
+    fight is fun.
 
 Typed plans in fights are paused. This replaces the
 [earlier campaign plan](docs/gm-campaign-roadmap.md).

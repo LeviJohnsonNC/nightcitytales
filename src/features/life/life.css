@@ -751,6 +751,7 @@
 .life-standoff-moves button {
   display: grid;
   grid-template-columns: 1fr auto;
+  align-content: center;
   align-items: center;
   gap: 0.1rem 0.75rem;
   width: 100%;
