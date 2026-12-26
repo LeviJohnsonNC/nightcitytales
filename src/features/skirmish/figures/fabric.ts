@@ -36,7 +36,7 @@ void fabric(inout vec3 color,inout vec4 finish,inout vec3 glow){
       // large triangles at the clavicle and where two garments meet.
       if(tank && x<176.0 && z>1366.0){
         float neckline=length(vec2(p.x,max(0.0,1518.0-z)*(front?0.92:1.44)));
-        float bare=max(1.0-smoothstep(91.0-aa,91.0+aa,neckline),smoothstep(1500.0-aa,1500.0+aa,z));
+        float bare=1.0-smoothstep(91.0-aa,91.0+aa,neckline);
         color=mix(uColor[3],uColor[1],bare);
         finish=mix(uShine[3],uShine[1],bare);
         color=mix(color,thread,stripe(neckline-94.0,3.0,aa)*0.85);
@@ -44,7 +44,7 @@ void fabric(inout vec3 color,inout vec4 finish,inout vec3 glow){
       }
       if(!tank && z>1405.0){
         float base=1503.0-0.42*x;
-        float neck=smoothstep(1523.0-aa,1523.0+aa,z);
+        float neck=smoothstep(1504.0,1526.0,z)*(1.0-smoothstep(52.0,60.0,length(p.xy+vec2(0.0,9.0))));
         color=mix(uColor[3],uColor[7],smoothstep(base-35.0,base+2.0,z));
         color=mix(color,uColor[1],neck);
         finish=mix(uShine[3],uShine[1],neck);
@@ -63,6 +63,14 @@ void fabric(inout vec3 color,inout vec4 finish,inout vec3 glow){
         frontPanel+=tape*near*stripe(seam-10.0,0.8,aa)*0.45*step(0.0,sin(z*0.7));
         color=mix(frontPanel,color,smoothstep(1440.0,1470.0,z));
       }
+    }
+    if(tank && z>1210.0 && x>115.0 && (vMade==1 || vMade==3)){
+      float armhole=x-(148.0-24.0*uCutting.z)-0.11*(z-1290.0);
+      float bare=smoothstep(-aa,aa,armhole);
+      color=mix(uColor[3],uColor[1],bare);
+      color=mix(color,thread,stripe(armhole+4.0,3.1,aa)*0.78);
+      finish=mix(uShine[3],uShine[1],bare);
+      cloth=bare<0.5;
     }
     if(cloth){
       float warp=z+0.44*p.y+6.0*sin(p.x*0.033+p.y*0.025);

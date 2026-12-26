@@ -1,5 +1,6 @@
 import { MADE } from "@/features/play/people/peopleSheet";
 import { BONES } from "@/features/play/people/bones";
+import { FACE_LIGHT } from "./faceLight";
 import { FABRIC } from "./fabric";
 import { MATERIALS } from "./look";
 
@@ -32,6 +33,7 @@ out vec3 vNormal;
 out vec3 vPlace;
 out vec3 vCut;
 out vec3 vPattern;
+out vec3 vLocks;
 out float vOpen;
 out float vShadow;
 /** Which of their bones are not there, and how much of this belongs to one of those. */
@@ -42,6 +44,7 @@ void main() {
   vec4 p = vec4(aPlace * uPlace, 1.0);
   vReach=1.0;
   vPattern=p.xyz;
+  vLocks=vec3(0.0);
   // Stop the original sleeve inside the elbow collar. Hands are replaced
   // along the same plane in the rest pose, so the seam moves with the arm.
   float cuff=p.x<0.0?uCuff.x:uCuff.y;
@@ -74,8 +77,10 @@ void main() {
     if(aFlex.x==4.0)p.z+=uExpression.w*smoothstep(0.008,0.024,abs(p.x))*0.004;
     if(aFlex.x==5.0)p.x+=aFlex.w*uFit.w*0.014;
     if(aFlex.x==6.0){
-      float freedom = max(smoothstep(50.0,184.0,-aFlex.z),smoothstep(80.0,213.0,-aFlex.w));
-      p.x+=uFit.w*(freedom+smoothstep(122.0,230.0,aFlex.w)*0.26);
+      vLocks=aFlex.yzw;
+      float length=p.z-1.666;
+      float freedom = max(smoothstep(0.093,0.184,-p.y),smoothstep(0.08,0.213,-length));
+      p.x+=uFit.w*(freedom+smoothstep(0.122,0.23,length)*0.26);
       p.y-=abs(uFit.w)*freedom*0.28;
     }
   }
@@ -126,6 +131,7 @@ in vec3 vNormal;
 in vec3 vPlace;
 /** Where on them it is, however they are standing. */
 in vec3 vCut;
+in vec3 vLocks;
 in float vReach;
 uniform vec3 uChrome;
 in float vOpen;
@@ -159,7 +165,10 @@ float grain(vec3 p) {
   return sin(p.x * 61.0 + sin(p.y * 47.0) * 1.7) * sin(p.y * 53.0 + p.z * 23.0) * sin(p.z * 71.0 - p.x * 31.0);
 }
 ${FABRIC}
+${FACE_LIGHT}
 void main() {
+  // The sculpted neck replaces the stock stump inside the collar.
+  if(uFit.x==1.0 && uCutting.y>0.0 && vMade==1 && vPattern.z>1.517 && abs(vPattern.x)<0.060)discard;
   // Torn, not sawn.
   if(vReach<0.0)discard;
   float torn = vOff + (vOff > 0.003 ? grain(vCut * 1.4) * 0.13 : 0.0);
@@ -170,12 +179,14 @@ void main() {
   }
   vec3 N = normalize(vNormal);
   vec3 own = uColor[vMade];
+  vec3 cheek=(vPattern-vec3(0.0,-0.002,1.666))*1000.0;
   vec4 shine = uShine[vMade];
   bool ceramic = uPlated && vMade == ${MADE.top};
   if (ceramic) shine.xy = vec2(0.84, 9.0);
   if(uFit.x>0.0){
     if(uFit.x==6.0){
       if(vMade==7||vMade==6)shine.xy=vec2(0.52,27.0);
+      if(vMade==1){shine.xy=vec2(0.11,27.0);own*=1.0-0.15*smoothstep(1.49,1.58,vPattern.z);}
     }else if(uFit.x>=4.0){
       if(vMade==3||vMade==13){
         shine.xy=vMade==13?vec2(0.46,46.0):vec2(0.82,19.0);
@@ -196,15 +207,42 @@ void main() {
     }else if(vMade==1){
       // Warm diffuse skin, with a restrained sheen under neon.
       shine.xy=vec2(0.18,24.0);
+      if(uFit.x==2.0)complexion(own,shine,cheek);
       if(uFit.x==1.0 && uFit.z>0.0 && abs(vCut.x)>0.233 && vCut.z<1.44){
         vec2 t=vec2(vCut.z*54.0+abs(vCut.x)*31.0,vCut.y*64.0);
         float trace=abs(sin(t.x+floor(t.y)*0.65));
         own=mix(own,vec3(0.06,0.08,0.12),0.84*(1.0-smoothstep(0.22,0.37,trace)));
       }
-    }else if(uFit.x==2.0&&(vMade==2||vMade==8)){
-      float silk=sin(vCut.x*594.0+sin(vCut.z*35.0)*2.4+vCut.y*158.0);
-      own*=1.0+0.07*silk;
-      shine.xy=vec2(0.34+silk*0.08,36.0);
+    }else if(uFit.x==2.0&&(vMade==2||vMade==8||vMade==5||vMade==7)){
+      // Fibre coordinates run along the curved strand, including each
+      // individual braid. Fade to the mean at game-board distances.
+      vec3 p=(vPattern-vec3(0.0,-0.002,1.666))*1000.0;
+      float f=abs(p.x)*1.17+p.y*0.78;
+      float comb=vLocks.x*41.0+p.z*0.038+sin(vLocks.y*12.0);
+      float detail=1.0-smoothstep(1.0,3.0,fwidth(f));
+      float silk=sin(comb)*0.14+sin(2.0*comb+f*3.5)*0.065;
+      float fibre=0.81+0.11*sin(comb*0.43)+silk*detail;
+      if(vLocks.z>1.5){
+        float cut=smoothstep(0.0,0.45,vLocks.y);
+        float shaved = 0.12+0.58*(1.0-cut);
+        float fleck=grain(p*0.046)*detail;
+        if(vLocks.z>2.5 && p.y<58.0 && p.y>-46.0 && p.z<77.0){
+          float slit=p.z-33.0+0.41*p.y;
+          float mark=max(stripe(slit,2.5,1.3),stripe(slit-11.0,1.5,1.2));
+          shaved+=mark*smoothstep(-46.0,-18.0,p.y)*(1.0-smoothstep(23.0,58.0,p.y));
+        }
+        own=mix(own,uColor[1],clamp(shaved+fleck*0.26,0.0,0.94));
+        shine.xy=vec2(0.18,17.0);
+      }else if(vMade==5||vMade==7){
+        float stubble=0.5+0.5*grain(p*0.051);
+        own=mix(uColor[5],uColor[1],(vMade==7?0.45:0.018)+stubble*(vMade==7?0.31:0.08)*detail);
+        own*=1.0+0.15*sin(f*4.9+p.z*0.36)*detail;
+        shine.xy=vec2(0.14,19.0);
+      }else{
+        if(vLocks.z>0.5)fibre*=0.71+0.12*sin(203.0*vLocks.x+vLocks.y*2.0);
+        own*=fibre;
+        shine.xy=vec2(0.41+silk*0.7,32.0);
+      }
     }else if(uCutting.y==0.0 && uFit.x==1.0 && (vMade==3||vMade==4||vMade==5) && !ceramic){
       float fold=grain(vCut*1.5);
       float thread=sin(vCut.x*540.0)*sin(vCut.z*650.0);
@@ -284,7 +322,9 @@ void main() {
   }
   if(uChrome.x>0.5 && uFit.x==2.0 && vMade==8)
     shade+=own*(0.45+0.34*sin(60.0*vCut.z+26.0*vCut.x));
+  if(uFit.x==2.0 && !raw && wet<0.5)shade=portrait(shade,own,N,cheek,min(face,1.0));
   if(!raw)shade+=glow*(1.0-wet);
+  if(uFit.x>0.0 && !lamp)shade=shoulder(shade);
   shade = mix(shade, uFlat.rgb, uFlat.a);
   float a = uFade;
   color = vec4(min(shade, vec3(1.0)) * a, a);

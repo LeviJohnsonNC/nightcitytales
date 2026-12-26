@@ -1,10 +1,10 @@
-# Player motion and style · 26 December 2026 05:22 UTC
+# Player motion and style · 26 December 2026 05:33 UTC
 
 - LeviJohnsonNC/nightcitytales · codex/player-style-motion from main cffc5baa. [Cyberware #575](https://github.com/LeviJohnsonNC/nightcitytales/pull/575) tested well and merged. [Prior guide](player-cyberware.md).
 - Milestones 5 and 6 together. Role gestures, physical motion, apartment wardrobe and mirror, cinematic materials and lighting. Keep gear, chrome, saves and actions truthful.
-- 34578476 covers motion and persistence. Second checkpoint covers the interactive wardrobe and mirror, physical tailoring, both long coats, four original prints, controls, fitting race protection and browser tests.
-- 695 focused tests, typecheck and changed-file lint passed. Both Playwright wardrobe tests passed, including cancel, save, reload, reset, motion, phone layout and reduced motion. Reviewed ten gesture peaks, blink closure, garment fronts, backs, necklines and all fourteen hair choices in Chromium.
-- Next push the checkpoint, then refine facial and hair detail, cinematic lighting, motion and performance. Full verification, proof and PR remain. No hosted saves or external blockers.
+- Pushed 34578476 and f0c7a611 covering personality, movement, saved wardrobe, mirror, both coat meshes and original garment prints. 695 focused tests, typecheck, changed-file lint and both phone/desktop wardrobe checks passed there.
+- Local face and performance work in likeness and skirmish/figures. Reviewed fourteen cuts, profile and neck joins. Fixed floating septum ring and bright skin clipping. 89 focused tests passed. Matched Chromium room captures kept full color geometry and reduced player shadow triangle submissions by 87–90% in three scenes.
+- Next finish lighting, secondary movement review, browser and full local gates, comparison evidence and PR. No hosted writes or external blockers.
 - Resume with “Read docs/AI_HANDOFF.md and continue the player motion and style milestones from the latest verified revision.”
 
 # Reasons to go home · 26 December 2026

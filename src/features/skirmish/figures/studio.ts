@@ -19,6 +19,7 @@ import { skeleton } from "@/features/play/people/skeleton";
 import { cross, dot, unit, type Frame, type V } from "@/features/play/people/frames";
 import { figureUrl, type FigurePart } from "@/features/play/people/figureParts";
 import { PLACE, readMesh, type MeshData } from "@/features/play/people/meshFile";
+import { silhouette } from "./silhouette";
 import { PLATED, colorsOf, shineTable } from "./look";
 import { FRAGMENT, SHADES, VERTEX, WOUNDS } from "./shaders";
 import type { Colors } from "@/features/play/people/peoplePaint";
@@ -136,6 +137,8 @@ type Loaded = {
   vao: WebGLVertexArrayObject;
   count: number;
   data: MeshData;
+  elements: WebGLBuffer;
+  shadow?: { elements: WebGLBuffer; count: number };
 };
 const STICKS: readonly [keyof Bones, V, keyof Bones, V, number][] = [
   ["pelvis", [0, 0, 0], "chest", [0, 0, 0.1], 0.125],
@@ -311,7 +314,8 @@ export class Studio {
     put(4, data.bones, 4, gl.UNSIGNED_BYTE, false);
     put(5, data.pull, 4, gl.UNSIGNED_BYTE, true);
     if (data.motion) put(6, data.motion, 4, gl.FLOAT, false);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, allocate());
+    const elements = allocate();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, elements);
     const small = data.corners < 65536;
     gl.bufferData(
       gl.ELEMENT_ARRAY_BUFFER,
@@ -319,7 +323,24 @@ export class Studio {
       gl.STATIC_DRAW,
     );
     gl.bindVertexArray(null);
-    return { buffers, vao, count: small ? data.tris.length : -data.tris.length, data };
+    return { buffers, vao, elements, count: small ? data.tris.length : -data.tris.length, data };
+  }
+
+  /** Called only with the mesh's VAO bound. Reuse its exact pose and
+   * embedded material/face attributes on the smaller shadow index list. */
+  private shadowOf(mesh: Loaded) {
+    const { gl } = this;
+    if (mesh.shadow) {
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.shadow.elements);
+      return mesh.shadow.count;
+    }
+    const reduced = silhouette(mesh.data);
+    const elements = gl.createBuffer();
+    mesh.buffers.push(elements);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, elements);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, reduced, gl.STATIC_DRAW);
+    mesh.shadow = { elements, count: reduced.length };
+    return reduced.length;
   }
 
   /** One player per stage. Reuse the sculpt through every turn and shadow pass. */
@@ -746,12 +767,10 @@ export class Studio {
       gl.uniform1i(this.where("uPlated"), PLATED.has(part) ? 1 : 0);
       gl.uniform3fv(this.where("uColor"), table);
       gl.bindVertexArray(mesh.vao);
-      gl.drawElements(
-        gl.TRIANGLES,
-        Math.abs(mesh.count),
-        mesh.count > 0 ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT,
-        0,
-      );
+      const shadow = sitter.falls && sitter.parts[0]?.print && mesh.data.corners > 1500;
+      const count = shadow ? this.shadowOf(mesh) : Math.abs(mesh.count);
+      gl.drawElements(gl.TRIANGLES, count, mesh.count > 0 ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT, 0);
+      if (shadow) gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.elements);
     }
     gl.bindVertexArray(null);
   }

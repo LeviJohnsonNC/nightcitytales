@@ -1,6 +1,7 @@
 /** The details that change a silhouette. These follow the same bones as
  * the garment. Nothing here adds a weapon, armor plate or implant. */
-import { REST, bonesOf } from "../play/people/bones";
+import { PLACE } from "../play/people/meshFile";
+import { BONES, REST, bonesOf } from "../play/people/bones";
 import { skeleton } from "../play/people/skeleton";
 import type { V } from "../play/people/frames";
 import { Forge } from "./armor";
@@ -18,16 +19,18 @@ function collar(b: Forge, { body, layer, woman }: Cut) {
   if (sleeveless) {
     // Small chain curving over the clavicles. One asymmetric enamel charm.
     const chain: V[] = [
-      [-65, 0, 174],
-      [-63, 69, 147],
-      [-38, 98, 109],
-      [7, 115, 77],
-      [57, 87, 126],
-      [62, 54, 159],
-      [65, 0, 174],
+      [-44, -34, 177],
+      [-67, 14, 183],
+      [-63, 77, 156],
+      [-39, 108, 111],
+      [7, 120, 77],
+      [55, 99, 126],
+      [65, 68, 165],
+      [62, 12, 183],
+      [39, -34, 173],
     ];
     b.strand("metal", chain, 2.8, 1, 6);
-    b.panel("dark", [7, 119, 61], [12, 4, 20], -3);
+    b.panel("dark", [7, 121, 61], [12, 4, 20], -3);
     b.panel("metal", [7, 124, 64], [10, 2, 15], -3);
     b.panel("glow", [7, 127, 66], [6, 1, 2], -2);
     return;
@@ -199,5 +202,31 @@ export function tailoringMesh(cut: Cut) {
   collar(b, cut);
   waist(b, cut);
   kicks(b, cut);
-  return b.finish();
+  // The detail head is narrower under the jaw than the stock heads.
+  // Blend the throat between the chest and jaw so a head turn never
+  // exposes an open edge, even above a low vest.
+  const sides = 28,
+    rows = 9;
+  b.attach("chest", [0, 0, 0]);
+  b.sheet("skin", sides, rows, (u, t) => {
+    const a = u * tau;
+    const low = Math.max(0, 1 - t * 1.74);
+    const jaw = (cut.woman ? 44 : 50) + 7 * t ** 4;
+    const muscle = 4 * Math.exp(-(((Math.abs(Math.sin(a)) - 0.43 - 0.55 * t) / 0.24) ** 2));
+    const radius = jaw + muscle + 4 * Math.cos(t * 6.28);
+    const neckX = radius + 75 * low ** 1.39;
+    const neckY = radius + 31 * low ** 1.32;
+    return [neckX * Math.sin(a), -22 + 13 * t + neckY * Math.cos(a), 1454 + 162 * t];
+  });
+  const mesh = b.finish();
+  const head = BONES.indexOf("head");
+  for (let i = mesh.corners - sides * (rows + 1); i < mesh.corners; i++) {
+    const z = mesh.place[i * 3 + 2]! / PLACE;
+    const t = Math.max(0, Math.min(1, (z - 1.506) / 0.094));
+    const weight = Math.round(255 * t * t * (3 - 2 * t));
+    mesh.bones[4 * i + 1] = head;
+    mesh.pull[4 * i + 1] = weight;
+    mesh.pull[4 * i] = 255 - weight;
+  }
+  return mesh;
 }

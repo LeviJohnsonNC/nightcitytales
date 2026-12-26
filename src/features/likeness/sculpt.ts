@@ -21,8 +21,8 @@ export class Sculpt {
   // Optional, live meshes only. Baked scenery and packed body files stay unchanged.
   private motion?: number[];
   private feature = 0;
-  private delta: ((v: V) => V) | undefined;
-  flex(feature: number, delta?: (v: V) => V) {
+  private delta: ((v: V, u: number, t: number) => V) | undefined;
+  flex(feature: number, delta?: (v: V, u: number, t: number) => V) {
     this.feature = feature;
     this.delta = delta;
     this.motion ??= new Array(this.xyz.length * 4).fill(0);
@@ -53,7 +53,7 @@ export class Sculpt {
         const v = sample(i / cols, j / rows);
         this.xyz.push(add(this.origin, v));
         if (this.motion) {
-          const d = this.delta?.(v);
+          const d = this.delta?.(v, i / cols, j / rows);
           this.motion.push(this.feature, d?.[0] ?? 0, d?.[1] ?? 0, d?.[2] ?? 0);
         }
         this.joints.push(this.joint);
