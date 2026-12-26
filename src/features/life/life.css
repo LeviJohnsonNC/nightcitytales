@@ -778,6 +778,21 @@
   font-size: 0.8rem;
   line-height: 1.35;
 }
+.life-standoff-moves button em {
+  display: block;
+  color: #8fe3d0;
+  font-style: normal;
+}
+.life-standoff-moves button[data-own="true"] {
+  border-color: #3f8f84;
+  background: linear-gradient(100deg, rgb(20 60 56 / 55%), rgb(20 17 24 / 72%) 70%);
+}
+.life-standoff-more {
+  min-height: 2.75rem;
+}
+.life-check-helps {
+  color: #8fe3d0;
+}
 .life-standoff-moves b {
   grid-column: 2;
   grid-row: 1 / span 2;

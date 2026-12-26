@@ -98,9 +98,9 @@ ready to commit to this." In order:
    Bear's have their own special objects.~~ Built and played: "I'm actually really happy with
    this." [How, and what is not done](docs/place-looks.md).
 7. ~~Something to do instead of fighting, on the card before one starts.~~ Built in Life and on
-   the job played there, not yet played: [the Standoff](docs/one-gm.md#before-the-first-blow).
-   Next, on the owner's word: gear, chrome and Role moves that count there, then the other
-   kinds of job, whose fights start with no confirmation at all.
+   the job played there, not yet played, with a move for each Role and gear that counts: [the Standoff](docs/one-gm.md#before-the-first-blow).
+   Next, on the owner's word: the other kinds of job, whose fights start with no
+   confirmation at all.
 8. Most places at that quality, and unnamed ones made on the fly from what the GM says, never
    pre-modelled. The owner plays after each step.
    1. ~~Alleys and streets, with the GM's light, weather and clutter.~~ Built and played.

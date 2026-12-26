@@ -1,5 +1,6 @@
 import { CROWDS, FIGHT_AIMS, FIGHTER_KINDS, type LifeFight } from "./lifeFight";
 import type { IdeaEnd, StandoffIdea, StandoffRoll } from "./standoff";
+import type { StandoffThing } from "./standoffOwn";
 import { readRoom, type MadeUpRoom } from "./indoors";
 import { GROUNDS, readGround, type GroundAt } from "./outdoors";
 import { readPersonLook } from "./personLook";
@@ -2196,7 +2197,16 @@ const STANDOFF_MOVES = [
   "run",
   "strike",
   "idea",
+  "role",
+  "friend",
+  "room",
 ] as const satisfies readonly StandoffRoll[];
+const THING_USES = [
+  "scare",
+  "tip",
+  "spark",
+  "drink",
+] as const satisfies readonly StandoffThing["how"][];
 const IDEA_ENDINGS = [
   "they_go",
   "they_let_it_go",
@@ -2210,9 +2220,11 @@ export type StandoffRolled = {
   move: StandoffRoll;
   n: number;
   idea?: Pick<StandoffIdea, "said" | "win" | "lose" | "end">;
+  role?: string;
+  thing?: StandoffThing;
 };
 
-export function standoffEventData({ fight, move, n, idea }: StandoffRolled): {
+export function standoffEventData({ fight, move, n, idea, role, thing }: StandoffRolled): {
   standoff: StandoffRolled;
 } {
   return {
@@ -2221,6 +2233,8 @@ export function standoffEventData({ fight, move, n, idea }: StandoffRolled): {
       move,
       n,
       ...(idea && { idea: { said: idea.said, win: idea.win, lose: idea.lose, end: idea.end } }),
+      ...(role && { role }),
+      ...(thing && { thing: { how: thing.how, name: thing.name, piece: thing.piece } }),
     },
   };
 }
@@ -2233,10 +2247,16 @@ export function readStandoffRolled(data: unknown): StandoffRolled | null {
   if (!fight || !move || n === null) return null;
   const raw = payloadOf({ data: bag["idea"] });
   const end = IDEA_ENDINGS.find((e) => e === raw["end"]);
+  const role = str(bag["role"]);
+  const used = payloadOf({ data: bag["thing"] });
+  const how = THING_USES.find((h) => h === used["how"]);
+  const [name, piece] = [str(used["name"]), str(used["piece"])];
   return {
     fight,
     move,
     n,
+    ...(role && { role }),
+    ...(how && name && piece && { thing: { how, name, piece } }),
     ...(end && {
       idea: {
         said: str(raw["said"]) ?? "",

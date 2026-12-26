@@ -4,6 +4,7 @@ import {
   standoffAfter,
   standoffLine,
   standoffMoves,
+  type OwnMove,
   type StandoffChoice,
   type StandoffIdea,
   type StandoffRoll,
@@ -18,16 +19,23 @@ import { howLong, isChoice, isRoll, moveWords, theyWant } from "./standoffWords"
 export type StandoffRolled = {
   move: StandoffRoll;
   idea?: StandoffIdea;
+  own?: OwnMove;
   pending: PendingCheck;
   roll: CheckRoll;
 };
 export type StandoffEnding =
   { move: StandoffChoice } | { move: "idea"; idea: Pick<StandoffIdea, "said" | "win" | "end"> };
 
+/** How many ways out are laid out at once. The rest are one press away. */
+const SHOWN = 4;
+const worth = (edges: PendingCheck["edges"] = []) =>
+  edges.map((e) => `${e.label} +${e.value}`).join(", ");
+
 /** The scene stopped on the first blow, and there is still everything to do about it. */
 export function StandoffCard({
   facing,
   beside,
+  own,
   cash,
   busy,
   luckRemaining,
@@ -43,12 +51,14 @@ export function StandoffCard({
 }: {
   facing: Facing;
   /** Whoever is about to step in on their side. */
-  beside: string | undefined;
+  beside: string[];
+  /** What only they could do about it: their Role's move, a friend, something in the room. */
+  own: readonly OwnMove[];
   cash: number;
   busy: boolean;
   luckRemaining: number;
   /** What one of them would be, as a check. */
-  check: (move: StandoffRoll, idea?: StandoffIdea) => PendingCheck | null;
+  check: (move: StandoffRoll, idea?: StandoffIdea, own?: OwnMove) => PendingCheck | null;
   odds: (pending: PendingCheck, luck: number) => CheckPreview | null;
   roll: (pending: PendingCheck, luck: number) => CheckRoll;
   onRolled: (rolled: StandoffRolled) => void;
@@ -61,7 +71,9 @@ export function StandoffCard({
 }) {
   const { fight, standoff } = facing;
   const { against, tries, edge, patience, left } = standoff;
-  const [chosen, setChosen] = useState<{ move: StandoffRoll; idea?: StandoffIdea } | null>(null);
+  const [chosen, setChosen] = useState<Omit<StandoffRolled, "pending" | "roll"> | null>(null);
+  const [all, setAll] = useState(false);
+  const more = useRef<HTMLUListElement>(null);
   const [asked, setAsked] = useState<StandoffChoice | null>(null);
   const [words, setWords] = useState("");
   const [answer, setAnswer] = useState("");
@@ -83,7 +95,7 @@ export function StandoffCard({
     result.current?.focus();
   }, [tries.length]);
 
-  const pending = chosen ? check(chosen.move, chosen.idea) : null;
+  const pending = chosen ? check(chosen.move, chosen.idea, chosen.own) : null;
   const saving = !!landed && landed.n === tries.length;
   const line = tries.length ? standoffLine(standoffAfter(fight, tries.slice(0, -1)), standoff) : "";
 
@@ -123,16 +135,43 @@ export function StandoffCard({
     else setAsked(read.move);
   };
 
-  const offers = moves
+  const offer = (as: PendingCheck | null) => ({
+    percent: as ? odds(as, 0)?.percent : undefined,
+    helps: worth(as?.edges),
+  });
+  const usual = moves
     .filter((move) => move !== "leave" && move !== "undo")
     .map((move) => {
       const as = isRoll(move) ? check(move) : null;
       return {
-        move,
+        key: move as string,
         ...moveWords(move, facing, cash, as?.skillName ?? ""),
-        percent: as ? odds(as, 0)?.percent : undefined,
+        ...offer(as),
+        pick: () => {
+          if (isRoll(move)) setChosen({ move });
+          else if (isChoice(move)) onEnd({ move });
+        },
       };
     });
+  const mine = own.flatMap((o) => {
+    const as = check(o.move, undefined, o);
+    return as
+      ? [
+          {
+            key: o.move as string,
+            name: o.name,
+            says: `${as.skillName}. ${o.says}`,
+            can: true,
+            ...offer(as),
+            pick: () => setChosen({ move: o.move, own: o }),
+          },
+        ]
+      : [];
+  });
+  // What only they could do comes first, and then whatever is most likely to work.
+  const likely = (o: (typeof usual)[number]) => (o.can ? (o.percent ?? 100) : -1);
+  const offers = [...mine, ...usual.sort((a, b) => likely(b) - likely(a))];
+  const hidden = offers.length > SHOWN + 1 && !all ? offers.length - SHOWN : 0;
   const quiet = moves.filter((move) => move === "leave" || move === "undo");
   const picked = asked && moveWords(asked, facing, cash, "");
   const last = landed && (saving || landed.n === tries.length - 1) ? landed : null;
@@ -167,7 +206,8 @@ export function StandoffCard({
               You against {listed(against.map((f) => f.name))}
             </h2>
             <p>
-              {theyWant(facing)} {beside ? `${beside} is with you.` : ""}
+              {theyWant(facing)}{" "}
+              {beside.length ? `On your side if it starts: ${listed(beside)}.` : ""}
             </p>
             {!last && line && <p className="life-check-outcome">{line}</p>}
           </div>
@@ -181,28 +221,44 @@ export function StandoffCard({
                 </span>
                 {howLong(facing)}
               </p>
-              <ul className="life-standoff-moves">
-                {offers.map(({ move, name, says, can, percent }) => (
-                  <li key={move}>
+              <ul className="life-standoff-moves" ref={more}>
+                {offers.slice(0, offers.length - hidden).map((o, i) => (
+                  <li key={o.key}>
                     <button
                       type="button"
-                      disabled={waiting || !can}
-                      onClick={() => {
-                        if (isRoll(move)) setChosen({ move });
-                        else if (isChoice(move)) onEnd({ move });
-                      }}
+                      data-own={i < mine.length}
+                      disabled={waiting || !o.can}
+                      onClick={o.pick}
                     >
-                      <strong>{name}</strong>
-                      <span>{says}</span>
-                      {percent !== undefined && (
+                      <strong>{o.name}</strong>
+                      <span>
+                        {o.says}
+                        {o.helps && <em> {o.helps}</em>}
+                      </span>
+                      {o.percent !== undefined && (
                         <b>
-                          {percent}%<span className="sr-only"> chance</span>
+                          {o.percent}%<span className="sr-only"> chance</span>
                         </b>
                       )}
                     </button>
                   </li>
                 ))}
               </ul>
+              {hidden > 0 && (
+                <button
+                  type="button"
+                  className="life-link life-standoff-more"
+                  onClick={() => {
+                    setAll(true);
+                    // The button is about to go, and the first of what it brought is next.
+                    requestAnimationFrame(() =>
+                      more.current?.children[SHOWN]?.querySelector("button")?.focus(),
+                    );
+                  }}
+                >
+                  {hidden} more ways out
+                </button>
+              )}
               <form
                 className="life-standoff-own"
                 onSubmit={(e) => {

@@ -28,14 +28,15 @@
 
 # The Standoff · 26 December 2026
 
-- claude/quirky-thompson-6irlym, on main d4a693e. Part 1 of three; the owner asked for fun ways out of a fight before it
-  starts and approved the plan. Backing down always works except against people who mean to kill.
-- Built: [before the first blow](one-gm.md#before-the-first-blow), in Life and on the job played there. No migration, no
-  change to the main GM prompt, no paid call.
-- Not checked: how a real model reads typed ideas (scripted replies only). Ask the owner before a small paid run.
-- Next, each on the owner's word: part 2 (gear and chrome on show, a move for each Role, a friend calming things, things in
-  the room), part 3 (the other kinds of job, whose fights start with no confirmation at all: `playTurnOps.ts`).
-- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/one-gm.md. Fix what the owner found in the Standoff, or start part 2."
+- claude/quirky-thompson-6irlym, on main dd6f5b7. Part 1 of three merged as #580. Part 2 is this branch; the owner:
+  "You can proceed with the next step please".
+- Built in part 2: [a move for each Role, friends, things in the room and gear on show](one-gm.md#before-the-first-blow).
+  No migration, no change to any prompt's rules, no paid call. The idea reader is now told their chrome and what is there.
+- Checked: all ten Role moves, a friend, two things in the room and a called-in officer, through `/play` on a local copy
+  of the database with a scripted Game Master; accessibility of the card at desktop and phone width.
+- Not checked: how a real model reads typed ideas. Ask the owner before a small paid run.
+- Next, on the owner's word: part 3 (the other kinds of job, whose fights start with no confirmation: `playTurnOps.ts`).
+- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/one-gm.md. Fix what the owner found in the Standoff, or start part 3."
 
 # Visitors at home · 26 December 2026
 

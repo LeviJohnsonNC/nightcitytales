@@ -14,6 +14,7 @@ import {
   type StandoffEnd,
   type StandoffIdea,
 } from "./standoff";
+import { roleMoveIn } from "./standoffOwn";
 
 export type StandoffOver =
   | { how: Exclude<StandoffEnd["how"], "idea"> }
@@ -61,13 +62,18 @@ export function whatWasTried(now: Standoff): string {
           ? "talk them out of it"
           : t.move === "run"
             ? "run for it"
-            : `something of their own (“${t.idea?.said ?? ""}”)`;
+            : t.move === "idea"
+              ? `something of their own (“${t.idea?.said ?? ""}”)`
+              : (t.idea?.said ?? "settle it");
     return [`${what}${t.won ? "" : ", and it did not work"}`];
   });
   const went = now.gone.length
     ? ` ${capital(listed(now.gone.map((p) => p.name)))} thought better of it and left.`
     : "";
-  return tried.length ? `Before that the player tried to ${tried.join(". Then to ")}.${went}` : "";
+  const also = now.notes.map((n) => ` ${n.line}`).join("");
+  return tried.length
+    ? `Before that the player tried to ${tried.join(". Then to ")}.${went}${also}`
+    : "";
 }
 
 export function standoffAftermath(input: {
@@ -77,8 +83,10 @@ export function standoffAftermath(input: {
   place: StandoffPlace;
   day: number;
   cash: number;
+  /** Whoever spoke up for the player, when that is what did it. */
+  friend?: string | undefined;
 }): StandoffAftermath {
-  const { fight, now, over, place, day } = input;
+  const { fight, now, over, place, day, friend } = input;
   const { how } = over;
   const all = [...now.against, ...now.gone];
   const who = listed(now.against.map((p) => p.name));
@@ -86,6 +94,10 @@ export function standoffAftermath(input: {
   const many = now.against.length > 1;
   const lead = now.against[0]!;
   const undone = how === "undo";
+  // The roll that ended it, when it was a move of the player's own and not something typed.
+  const last = how === "idea" ? now.tries.at(-1) : undefined;
+  const mine = !!last && last.won && last.move !== "idea";
+  const wrecked = undone ? [] : now.wrecked;
   const away =
     how === "ran" ||
     how === "leave" ||
@@ -98,7 +110,11 @@ export function standoffAftermath(input: {
   // What was being tried when it ended is told as the ending, not as something before it.
   const before = whatWasTried(
     how === "stared" || how === "talked" || how === "ran" || how === "idea"
-      ? { ...now, tries: now.tries.slice(0, -1) }
+      ? {
+          ...now,
+          tries: now.tries.slice(0, -1),
+          notes: now.notes.filter((n) => n.after < now.tries.length),
+        }
       : now,
   );
   const [said, summary] = ((): [string, string] => {
@@ -115,7 +131,7 @@ export function standoffAftermath(input: {
         ];
       case "idea":
         return [
-          `What the player did instead: “${over.idea.said}”. It worked. ${over.idea.win} ${
+          `${mine ? `The player set out to ${over.idea.said}` : `What the player did instead: “${over.idea.said}”`}. It worked. ${over.idea.win} ${
             over.idea.end === "they_go"
               ? `${Who} ${many ? "leave" : "leaves"}.`
               : over.idea.end === "they_let_it_go"
@@ -159,6 +175,7 @@ export function standoffAftermath(input: {
     undone ? "" : "It came close to a fight and there was none. Nobody has been hurt.",
     before,
     said,
+    wrecked.length ? `${capital(listed(wrecked.map((t) => t.name)))} got wrecked.` : "",
   ]
     .filter(Boolean)
     .join(" ");
@@ -175,6 +192,7 @@ export function standoffAftermath(input: {
   const by = { stared: -1, talked: 1, idea: 0, ran: 0, pay: 0, surrender: 1, leave: -1, undo: 0 }[
     how
   ];
+  const warms = (by ?? 0) + (mine ? (roleMoveIn(last.role, fight.against)?.warms ?? 0) : 0);
   const known = all.filter((p) => !isExtra(p.id));
   return {
     summary,
@@ -191,13 +209,16 @@ export function standoffAftermath(input: {
                   fact: `${how === "stared" ? `saw the player stare ${who} down` : `saw the player back down from ${who}`}, day ${day}`,
                 }))
               : []),
+            ...(mine && last.move === "friend" && friend
+              ? [{ who: friend, fact: `talked ${who} out of a fight with the player, day ${day}` }]
+              : []),
           ],
-      warmer: by ? known.map((p) => ({ who: p.id, by })) : [],
+      warmer: warms ? known.map((p) => ({ who: p.id, by: warms })) : [],
       killed: 0,
       loud: false,
       seen: false,
-      broken: [],
-      wrecked: [],
+      broken: wrecked.map((t) => t.name),
+      wrecked: wrecked.map((t) => t.piece),
       ground: fight.ground?.at ?? "here",
       ...(place.room && { room: place.room }),
       ...(!away && { stayed: true }),

@@ -139,6 +139,9 @@ export type PendingCheck = {
    * reaches and what having tried costs; it never says what is there to find.
    */
   reads: SocialReadOffer | null;
+  /** What else is on their side for this one, by name: what they have on show, the name they
+   * go by. It is rolled with, on any check, a Facedown included. */
+  edges?: { label: string; value: number }[];
   intent: string;
   beatId: string | null;
 };

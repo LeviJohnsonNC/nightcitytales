@@ -52,7 +52,7 @@ export function fightAt(
       wants: deadly ? "kill" : "beat",
       ...(ground && { ground }),
     },
-    ...(friend && { beside: { id: "friend", name: "Rook", kind: friend } }),
+    ...(friend && { beside: [{ id: "friend", name: "Rook", kind: friend }] }),
   });
   const { arena } = layout;
   return startFight(

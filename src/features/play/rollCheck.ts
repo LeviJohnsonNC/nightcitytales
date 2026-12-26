@@ -55,7 +55,7 @@ export type RollCheckInput = {
 /** What is riding on a check besides STAT + Skill, assembled once. */
 type CheckSetup = {
   luckSpent: number;
-  /** Luck and wounds: what any Action carries, a Facedown included. */
+  /** Luck, wounds and what the check itself came with: a Facedown carries these too. */
   personal: { label: string; value: number }[];
   /** What the Role brings to this particular Skill; a Facedown has none. */
   role: { label: string; value: number }[];
@@ -96,6 +96,7 @@ function checkSetup(input: RollCheckInput): CheckSetup {
     personal: [
       ...(spend ? [spend] : []),
       ...(wounds !== 0 ? [{ label: "Wounds", value: wounds }] : []),
+      ...(pending.edges ?? []),
     ],
     role: roleCheckModifiers({ campaign, character, skillId: pending.skillId }),
     kit: kitBonuses(

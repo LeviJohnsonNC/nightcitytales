@@ -269,7 +269,7 @@ describe("a fight in a made-up room", () => {
           id: `n${i}`,
           room: { name: `Number ${i}`, kind, things: ["sofa", "crates", "drums", "bike"] },
           fight: fight({ against: four, crowd: "packed" }),
-          beside: { id: "friend", name: "Friend", kind: "fists" },
+          beside: [{ id: "friend", name: "Friend", kind: "fists" }],
         });
         const spots = [layout.arena.playerStart, ...actors.map((a) => a.position)];
         expect(new Set(spots.map((p) => `${p.x},${p.y}`)).size, `${kind} ${i}`).toBe(spots.length);

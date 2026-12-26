@@ -219,6 +219,38 @@ Fight is one click, as it always was. Around it is everything else there is to d
 | Not what I meant   | Only when the player's own typed words started it, and only before anything else is tried. Free every time            |
 | Anything they type | Below                                                                                                                 |
 
+The four that suit the moment best are laid out and the rest are one press away. What only
+this player could do comes first (`engine/standoffOwn.ts`):
+
+- **A move for their Role,** each with something more to it than working or not:
+
+  |           |                                   |                                                                |
+  | --------- | --------------------------------- | -------------------------------------------------------------- |
+  | Rockerboy | Turn the crowd on them            | Any win sends all of them. There have to be people there       |
+  | Solo      | Tell them how it ends             | How many there are does not help them                          |
+  | Netrunner | Kill the lights                   | Win, and the player is gone in the dark                        |
+  | Tech      | Tell them what is about to fail   | Win or lose, the talker's weapon jams                          |
+  | Medtech   | Tell them what is wrong with them | Win, and they think better of the player                       |
+  | Media     | Go live                           | Failing uses up no patience, and killers are no harder         |
+  | Lawman    | Show the badge                    | Win or lose, an officer comes. To police, one badge to another |
+  | Exec      | Offer them a better job           | The more of them there are, the easier                         |
+  | Fixer     | Say who they answer to            | Killers are no harder than anybody else                        |
+  | Nomad     | Whistle up your ride              | Win, and the player is in it and away                          |
+
+- **A friend who is there** (the one who would step in) can talk to them. How much they like
+  the player goes on the roll, and they get the credit for it afterwards.
+- **Something standing in the room:** pour them a drink from behind the bar, pull the shelving
+  down, short out the speakers, threaten to blow the fuel drums. It is the nearest such thing
+  on the very map the fight would be on (`thingsAbout`). What gets wrecked is gone from that
+  map if it comes to a fight, and from the place until somebody replaces it.
+- **What they have on them counts** (`standoffEdges`): blades, big guns, heavy armor and big
+  chrome frighten people, good clothes and a good voice help talking, legs help running, speed
+  and hidden weapons help hitting first. Only the best of each kind, up to a limit, and guns
+  do not frighten police. Each is named on the card with what it is worth, and rides on the
+  check as `edges`, which the odds and the roll both read.
+
+The rest is the same for everybody:
+
 - **They run out of patience.** Drunks and hired hands stand for two failed tries, police
   and guards for three, killers for one. Then they go first. What failed is not offered again.
 - **A narrow win sends only some of them home,** and the fight that is left is a smaller one.
@@ -235,7 +267,7 @@ it leaves behind, and `gm/standoffOps.ts` writes it. The dice, the Luck and the 
 ordinary check's (`standoffCheck` is a `PendingCheck`).
 
 Nothing new is stored. A roll is a `skill_check` row with `standoff` on it
-(`readStandoffRolled`), and `pendingFight` folds those into how things stand, so a reload
+(`readStandoffRolled`), a Role's move or a thing in the room with it, and `pendingFight` folds those into how things stand, so a reload
 picks up in the middle and a roll sent twice counts once. An ending is a `life_fight_settled`
 row marked `quiet`, and from there the minute after is told the way it is after a fight.
 
@@ -244,7 +276,7 @@ says what kind of thing it is, which Skill, who would resist it, how well it fit
 winning and losing look like. `readIdea` holds that to the rules: an idea that would simply
 work does, except on a killer, where it is always a roll; walking off, paying or swinging in
 the player's own words is the button for it; and something they do not have costs nothing and
-says so. The model never sees or sets a number. Its prompt is `ideaPrompt.ts`, and it has
+says so. It is told what chrome they have and what is standing there. The model never sees or sets a number. Its prompt is `ideaPrompt.ts`, and it has
 been tried only with scripted replies so far.
 
 ## Who owns what
