@@ -314,7 +314,11 @@ const picker = (seed: number) => (n: number) => {
 };
 
 /** One wall as a flat picture, `from` to `to` along it and its foot at the bottom. */
-export function backElevation(face: BackFace, make: () => HTMLCanvasElement): HTMLCanvasElement {
+export function backElevation(
+  face: BackFace,
+  make: () => HTMLCanvasElement,
+  freight?: HTMLImageElement,
+): HTMLCanvasElement {
   const canvas = make();
   canvas.width = Math.ceil((face.to - face.from) * PPM);
   canvas.height = Math.ceil(face.height * PPM);
@@ -323,7 +327,7 @@ export function backElevation(face: BackFace, make: () => HTMLCanvasElement): HT
   ctx.setTransform(PPM, 0, 0, -PPM, -face.from * PPM, face.height * PPM);
   const mass = massOf(face.structure);
   if (mass) {
-    if (mass === "box") paintBoxes(ctx, face, (t) => paintTag(ctx, face, t));
+    if (mass === "box") paintBoxes(ctx, face, (t) => paintTag(ctx, face, t), freight);
     else paintRig(ctx, face);
     paintFoot(ctx, face);
     return canvas;

@@ -3,6 +3,7 @@
  * Painted like the things in an alley (`outdoorPropArt.ts`): each inside its own saved
  * two-metre section, in metres, facing the way the section faces. What is taller than a
  * section, such as the top of a tree, is its own picture (`openTops.ts`). */
+import { freightFace } from "./freightFace";
 import type { Point } from "@/engine";
 import type { PropCondition, PropKind } from "./propPresentation";
 import { flames, pens, ROUND, type OutdoorKit } from "./outdoorPropArt";
@@ -1014,9 +1015,11 @@ export function containerPaints(
 const container =
   (part: "a" | "b" | "c"): Painter =>
   (kit, condition, lit, paint = "teal") => {
-    const BOX_COLOR = CONTAINER_PAINTS[paint];
+    const freight = kit.freight;
+    const orange = paint === "rust" || paint === "sand";
+    const BOX_COLOR = freight ? (orange ? "#ab4a22" : "#264567") : CONTAINER_PAINTS[paint];
     const { at, rotation, ctx } = kit;
-    const { box, sheet, fill, shadow, line, poly } = pens(kit);
+    const { box, sheet, fill, shadow, line, poly, flat } = pens(kit);
     if (lit) return;
     const F = 0.03,
       B = 1.98,
@@ -1039,8 +1042,16 @@ const container =
     for (const x of [0.4, 1, 1.6]) shadow(x, 1, 0.94, 0.46);
     box([x0, x1], [F, B], [0.08, H], BOX_COLOR);
     box([x0, x1], [F, F + 0.06], [0.02, 0.18], shade(BOX_COLOR, 0.7));
+    const third = part === "a" ? 0 : part === "b" ? 1 : 2;
+    if (freight) {
+      flat(H, () => {
+        ctx.globalAlpha *= 0.68;
+        freightFace(ctx, freight, orange, x0, F, x1 - x0, B - F, third);
+      });
+    }
     // Folded steel, all along the side and over the top.
     sheet(F, () => {
+      if (freight) return freightFace(ctx, freight, orange, x0, 0.04, x1 - x0, H - 0.04, third);
       for (let x = x0; x < x1 - 0.1; x += 0.2) {
         fill(x, 0.2, 0.08, H - 0.34, "#ffffff1c");
         fill(x + 0.1, 0.2, 0.07, H - 0.34, "#00000040");

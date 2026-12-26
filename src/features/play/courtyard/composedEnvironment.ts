@@ -1,3 +1,4 @@
+import { dockEdge, dockPuddles } from "./heywood";
 import { clubLighting } from "./clubLighting";
 import { PLACE_LOOKS, mix, shade, type PlaceLook } from "./placeLook";
 import { clearOfTall, paintRoomLamp } from "./roomLamps";
@@ -275,9 +276,17 @@ export function* createComposedEnvironment(
   // Open ground is painted by its own hand (`openGroundArt.ts`), and closed in by the same.
   const open = materials ? openAt(env.outdoors) : undefined;
   const backs = materials && (open || env.outdoors?.ground === "alley") ? backFaces(arena) : [];
+  if (materials?.dock?.freight)
+    for (const face of backs) {
+      // Freight stacks have no apartments, laundry or lit windows.
+      face.windows.length = 0;
+      face.boxes.length = 0;
+    }
   const flats = new Map<BackFace, HTMLCanvasElement>();
   const flatOf = (face: BackFace) => {
-    const made = flats.get(face) ?? backElevation(face, () => document.createElement("canvas"));
+    const made =
+      flats.get(face) ??
+      backElevation(face, () => document.createElement("canvas"), materials?.dock?.freight);
     flats.set(face, made);
     return made;
   };
@@ -393,7 +402,7 @@ export function* createComposedEnvironment(
         }),
     });
   }
-  if (open) paintOpenGround(ground.context, arena, project, metre);
+  if (open) paintOpenGround(ground.context, arena, project, metre, materials?.dock?.asphalt);
   else if (backs.length) paintBackGround(ground.context, arena, project);
   if (night && materialised && !env.interior && isWet(env.outdoors)) {
     yield;
@@ -404,6 +413,10 @@ export function* createComposedEnvironment(
   if (materials && env.indoors)
     paintRoomWear(ground.context, project, env.zones, env.indoors.state, env.seed % 997);
   if (materials && (env.outdoors || env.indoors)) paintLitter(ground.context, env, project);
+  if (materials?.dock) {
+    dockPuddles(ground.context, arena, project, metre);
+    if (materials.dock.water) dockEdge(ground.context, arena, project, materials.dock.water);
+  }
   ground.context.restore();
   uploadSurface(scene, "composed-ground", ground.canvas);
   const groundImage = scene.add

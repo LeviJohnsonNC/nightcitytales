@@ -52,7 +52,9 @@ function* mark(d: Director, e: Of<"mark">): Beat {
   d.sound.play("laser");
   d.tell((f) => (f[e.id]!.marks = e.targetId));
   yield 260;
-  d.camera.frame([target.body.at], 1.75, 520, { snap: true, roll: 1.6, creep: 0.05 });
+  if (d.told.arena.key === "skirmish:yard")
+    d.camera.frame([who.body.at, target.body.at], 1.4, 520, { snap: true, fitAll: true });
+  else d.camera.frame([target.body.at], 1.75, 520, { snap: true, roll: 1.6, creep: 0.05 });
   yield 420;
   d.stare(e.targetId);
   d.lens?.hit({ split: 0.05 });
@@ -143,11 +145,13 @@ function* cool(d: Director, id: string): Beat {
   d.sound.play("vent", d.pan(id));
   d.pop(id, "Too hot to fire", "good");
   for (let i = 0; i < 6; i++) {
+    d.cooling = { id, progress: (i + 1) / 6 };
     const at = d.troupe.muzzle(who);
     d.effects?.smoke(at, 3, 0.7, [0xd9e2ea, 0x9aa6b4]);
     if (i < 3) d.effects?.glow(at, 0.35, FIRE, 160, 0.6);
     yield 80;
   }
+  d.cooling = null;
   d.tell((f) => (f[id]!.spent = false));
   yield 160;
 }

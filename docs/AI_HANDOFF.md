@@ -8,6 +8,16 @@
 - Next: the owner plays it. Then part 3: furniture shops in the city, when they say so.
 - Fresh prompt: "Read docs/AI_HANDOFF.md and docs/home.md. Fix what the owner found, or build part 3."
 
+# Heywood Docks · 25 December 2026 23:50 UTC
+
+- LeviJohnsonNC/nightcitytales · codex/heywood-docks from af8e3aee, including main f769f08d · [PR #563](https://github.com/LeviJohnsonNC/nightcitytales/pull/563) merged.
+- Pushed implementation fa716072 in courtyard, skirmish and public/images/combat/heywood. [Guide and captures](heywood.md).
+- Combined revision fe87b983 passed all 7,514 tests, typecheck, build and lint (16 warnings).
+- Local Chromium seed 3 through round four, narrow framing, reduced motion fallback and venue isolation checked. Rain heard separately.
+- Captures pushed at 2d1f5c3a. Confirmed reduced motion move preview and cancellation keep the mark at fe87b983.
+- Next check on a physical phone with music. Local soundtrack 404. Hosted signed-in play unverified.
+- Resume with “Read docs/AI_HANDOFF.md and docs/heywood.md. Review PR #563 against my playtest notes.”
+
 # Home in the game, part 1 · 25 December 2026
 
 - Merged as #562: [the container in the real game](home.md#in-the-game). Real money, saved with the campaign,
@@ -15,11 +25,10 @@
 
 # Continental Brands combat art · 25 December 2026 23:27 UTC
 
-- LeviJohnsonNC/nightcitytales · codex/continental-after-hours from main 15e38559 · [PR #561](https://github.com/LeviJohnsonNC/nightcitytales/pull/561) open.
+- LeviJohnsonNC/nightcitytales · codex/continental-after-hours from main 15e38559 · [PR #561](https://github.com/LeviJohnsonNC/nightcitytales/pull/561) merged.
 - Pushed implementation 3142e562. [Tower and Magpie](continental.md) in public, place looks, courtyard, skirmish and tools/art.
 - Typecheck, build, lint (16 warnings) and 7,486 tests passed. Seed 12 takeover and expiry, fallback, venue isolation and narrow layout checked.
-- Next play on a physical phone. Signed-in campaign and audio unverified. Existing local music 404.
-- Resume: "Read docs/AI_HANDOFF.md and docs/continental.md. Review #561 before the Heywood Docks sniper warning."
+- Physical phone, signed-in campaign and audio unverified. Existing local music 404.
 
 # Totentanz combat art · 25 December 2026 22:53 UTC
 
@@ -27,7 +36,6 @@
 - Pushed through 997d6a9f. [Lighting rack, playback and captures](totentanz.md) in courtyard, skirmish, place looks and public/images/combat/totentanz.
 - At 997d6a9f typecheck, build, lint (16 warnings) and 7,482 tests passed. Seed 12 desktop and narrow view inspected.
 - Seed 5 shock and missing-image fallback checked at 6297618c. Existing music 404 locally. Signed-in play and physical phone unverified.
-- Resume: "Read docs/AI_HANDOFF.md and docs/totentanz.md. Review #560 on a phone before expanding to other venues."
 
 # Items and the rest of the chrome · 25 December 2026
 
@@ -109,10 +117,5 @@
   a local browser at desktop and phone, with SCRIPTED replies and an in-memory save.
 - NOT checked: a live GM recording or settling a promise, or a signed-in hosted game.
 - Next: the owner plays it.
-
-# Step 4, outdoors · 23 December 2026
-
-- Merged as #532: seven kinds of [open ground](place-looks.md). NOT checked with a live GM.
-- `combat-acting.spec.ts` fails 5 of 12, and fails the same 5 on main: typed plans, paused.
 
 Earlier work is in the history of this file.

@@ -1,0 +1,24 @@
+{
+  "tool": "Built-in OpenAI image generation",
+  "directory": "public/images/combat/heywood/",
+  "assets": [
+    {
+      "file": "freight.webp",
+      "width": 1080,
+      "quality": 86,
+      "prompt": "Use case: stylized-concept. A production video-game texture atlas. Landscape image 5:4 aspect. Edge-to-edge flat ORTHOGRAPHIC view of the long broad sides of TWO old shipping containers stacked one on top of the other. The seam dividing them is at EXACTLY half image height. Each occupies the full width. The upper container is rich burnt safety orange, the lower one is dark saturated Prussian blue. Close-up painted steel. Each container has around 27 vertical corrugated ridges sharply shaded, strong edge highlights, intensely tactile rust runnels streaking down each rib from rusty top rims, heavy abrasion around corners, sea salt, rain spots, grime and scratches on the raised edges. Some small faded white maritime identification stencils and tiny serial numbers on the upper left of each side and a few battered yellow black diagonal warning stripe marks on the right corners. No big writing, no brands or logos. Keep the colors strong and distinctly separated, realistic graphic game texture, natural midtone exposure, believable hand-painted industrial details. No doors, no roof visible, no gap, no background. No perspective, no gradients, no floor, no people. Only the sides, one EXACTLY on the top half and one EXACTLY on the bottom half."
+    },
+    {
+      "file": "asphalt.webp",
+      "width": 896,
+      "quality": 84,
+      "prompt": "Use case: stylized-concept. A SQUARE perfectly seamless repeatable albedo texture for an AAA isometric tactical game. Directly TOP DOWN at 90 degrees onto a ten meter by ten meter square patch of wet, rough, well-worn industrial tar paving at a dockyard, edge-to-edge overhead. Color cool graphite, blue grey charcoal. Many micro aggregate pebbles, shallow fine cracks, thin patchwork repairs, traces of rubber from freight haulage, subtle irregular islands of smoother rain-dark asphalt with tiny lighter speckled edges, a few small fine white flints. Great subtle high frequency detail, varied matte high points, small darker wet patches, believable. Photographic game material, under overcast flat NEUTRAL LIGHT, no shadows, no perspective. No loose objects, no road markings, no colored paint or text, absolutely NO lamps or bright puddle reflections, no big focal point or seams anywhere, homogeneous all over. Mid-dark gray, not black. Designed to repeat in both directions."
+    },
+    {
+      "file": "water.webp",
+      "width": 1080,
+      "quality": 86,
+      "prompt": "Use case: stylized-concept. SQUARE tileable environment game texture of dark inky navy harbor WATER only at midnight in a cyberpunk port, viewed directly top down. High contrast fine overlapping choppy ripples, very dark surface, small rain rings. Scattered thin streaks of broken reflections of faraway industrial sodium amber orange city lights and icy blue lights wavering in a few vertical lines on the surface. Keep the specular highlights sparse and beautiful. 88% deep midnight Prussian blue black water, extremely subtle detail, only a handful of shimmering lights at unevenly spaced intervals. Top-tier detailed painterly photographic video game texture. No objects at all. No banks, sky, city, boats, horizon or text. Just continuous very dark rippling water across the whole frame from edge to edge."
+    }
+  ]
+}

@@ -4,7 +4,12 @@
 [new fight](skirmish.md). `src/features/skirmish/sound/skirmishSound.ts` names them and says how
 many takes each has; a test holds the folder to that list.
 
-Most are real recordings, all in the public domain (CC0), so no credit is required. These are the
+[Heywood Docks](heywood.md) adds a synthesized rain loop on the effects bus. The six-second
+stereo buffer in `src/features/skirmish/sound/rain.ts` uses its own seeded noise and short
+impacts. Vesper marking the player lowers the rain to 22% of its usual gain. Losing or firing
+the shot brings it back. The fight's mute control covers the rain.
+
+Most of the 133 clips are real recordings, all in the public domain (CC0), so no credit is required. These are the
 people to thank all the same, all on [OpenGameArt](https://opengameart.org). The low thumps, the
 alarm, the heartbeat, the two turn notes, the amplifier, the drones, the engine, the tires, the siren,
 the laser, the steam, the fire, the arcing current, the flamethrower, the railgun, the microwaver, the

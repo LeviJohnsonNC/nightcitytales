@@ -961,7 +961,13 @@ const WALL_COLOR: Record<OutdoorLook["walls"], Hex> = {
 /* ------------------------------------------------------------------ all of it */
 
 /** Lay the whole of it, over whatever was there. */
-export function paintOpenGround(ctx: Context, arena: Arena, project: Project, metre: number) {
+export function paintOpenGround(
+  ctx: Context,
+  arena: Arena,
+  project: Project,
+  metre: number,
+  asphalt?: HTMLImageElement,
+) {
   const env = arena.environment!;
   const look = env.outdoors!;
   const at = openAt(look)!;
@@ -1070,6 +1076,25 @@ export function paintOpenGround(ctx: Context, arena: Arena, project: Project, me
   }
   metres(() => {
     only(ALL, () => FLOORS[floor](pens, ALL));
+    if (asphalt) {
+      ctx.save();
+      ctx.globalAlpha = 0.82;
+      ctx.imageSmoothingQuality = "high";
+      for (let x = -20; x < 52; x += 10)
+        for (let y = -20; y < 52; y += 10) ctx.drawImage(asphalt, x, y, 10.01, 10.01);
+      ctx.restore();
+      // Worn bay corners belong to the containers, never to an empty square.
+      for (const p of env.props) {
+        if (p.art !== "container-a" && p.art !== "container-c") continue;
+        const r = arena.cover?.find((c) => c.id === p.coverId)?.rect;
+        if (!r) continue;
+        const from = p.art === "container-a";
+        const x = r.x + (p.rotation === 90 || from ? -0.21 : r.width + 0.11);
+        const y = r.y + (p.rotation === 90 && !from ? r.height + 0.11 : -0.21);
+        pens.rect(x - (p.rotation !== 90 && !from ? 0.68 : 0), y, 0.78, 0.1, "#e5ae38b3");
+        pens.rect(x, y - (p.rotation === 90 && !from ? 0.68 : 0), 0.1, 0.78, "#e5ae38b3");
+      }
+    }
     if (at === "lot") bays(pens, arena);
     if (at === "containers" && floor !== "grass" && floor !== "dirt") yardLines(pens, arena);
     if (at === "market" || at === "camp") trodden(pens, arena);
