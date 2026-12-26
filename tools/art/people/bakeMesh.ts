@@ -93,7 +93,7 @@ for (const name of FIGURE_PARTS) {
   }
   const mesh =
     kind === "body"
-      ? meshOf(body(outfit(id as OutfitName, woman), REST), slightHead(REST), {
+      ? meshOf(body(outfit(id as OutfitName, woman), REST, true), slightHead(REST), {
           built: outfit(id as OutfitName, woman),
           fine: COARSER[id] ?? 1,
         })

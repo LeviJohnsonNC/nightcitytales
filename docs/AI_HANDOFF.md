@@ -1,6 +1,6 @@
 # Furniture shops · 26 December 2026
 
-- claude/quirky-thompson-6irlym from main 8a3c213. #564 merged; the owner said "You can start part 3 now".
+- claude/quirky-thompson-6irlym from main c4c3c93. #564 merged; the owner said "You can start part 3 now".
 - Built: [42 pieces only the city's shops have](home.md#furniture-from-the-city), six sellers, weekly stock, a box by the
   door, and the Around town shelf. No migration, no prompt change, no paid call.
 - Checked: the suite, types, lint, build and browser tests; browsing, buying, the back room, unpacking and placing
@@ -9,6 +9,16 @@
 - Next: the owner plays it. Then part 4: trophies, Role things and a gun locker, when they say so.
 - Fresh prompt: "Read docs/AI_HANDOFF.md and docs/home.md. Fix what the owner found, or build part 4."
 
+# Combat gear · 26 December 2026 01:07 UTC
+
+- LeviJohnsonNC/nightcitytales · codex/combat-gear from main 4bfc6e6d · [PR #566](https://github.com/LeviJohnsonNC/nightcitytales/pull/566) open.
+- Pushed 3d896b3c in src/features/skirmish, tools/art/people and public/images/people/figures. [Gear and replay guide](combat-gear.md).
+- 3d896b3c passed 7,579 tests, typecheck, build and lint (16 warnings). New main ff24ee9f only formats docs/physical-combat.md.
+- Chromium checked club seed 5 at desktop and phone widths, Magpie seed 12 through expiry and Docks seed 3 through round four.
+- Local reel only. Music 404 locally. Hosted play, first-time threat recognition and physical phone performance remain unverified.
+- Next play with the sound off, then check threat readability and device timing. [Physical combat](physical-combat.md) merged in #565 and tested well.
+- Resume with “Read docs/AI_HANDOFF.md and docs/combat-gear.md. Review PR #566 against my playtest notes.”
+
 # Every home, moving and first homes · 26 December 2026
 
 - Merged as #564, not yet played by the owner: [seven homes, moving, buying, and a first home to
@@ -16,32 +26,20 @@
 
 # Heywood Docks · 25 December 2026 23:50 UTC
 
-- LeviJohnsonNC/nightcitytales · codex/heywood-docks from af8e3aee, including main f769f08d · [PR #563](https://github.com/LeviJohnsonNC/nightcitytales/pull/563) merged.
-- Pushed implementation fa716072 in courtyard, skirmish and public/images/combat/heywood. [Guide and captures](heywood.md).
-- Combined revision fe87b983 passed all 7,514 tests, typecheck, build and lint (16 warnings).
-- Local Chromium seed 3 through round four, narrow framing, reduced motion fallback and venue isolation checked. Rain heard separately.
-- Captures pushed at 2d1f5c3a. Confirmed reduced motion move preview and cancellation keep the mark at fe87b983.
-- Next check on a physical phone with music. Local soundtrack 404. Hosted signed-in play unverified.
-- Resume with “Read docs/AI_HANDOFF.md and docs/heywood.md. Review PR #563 against my playtest notes.”
+- [PR #563](https://github.com/LeviJohnsonNC/nightcitytales/pull/563) merged. The owner tested [Heywood](heywood.md) and liked it.
+- fe87b983 passed 7,514 tests, typecheck, build and lint (16 warnings). Seed 3, narrow view, reduced motion and venue isolation checked.
+- Captures at 2d1f5c3a. Rain heard separately. Hosted play and physical phone unverified here.
 
 # Home in the game, part 1 · 25 December 2026
 
 - Merged as #562: [the container in the real game](home.md#in-the-game). Real money, saved with the campaign,
   own character, real nights, and a line for the Game Master.
 
-# Continental Brands combat art · 25 December 2026 23:27 UTC
+# Previous combat art · 25 December 2026
 
-- LeviJohnsonNC/nightcitytales · codex/continental-after-hours from main 15e38559 · [PR #561](https://github.com/LeviJohnsonNC/nightcitytales/pull/561) merged.
-- Pushed implementation 3142e562. [Tower and Magpie](continental.md) in public, place looks, courtyard, skirmish and tools/art.
-- Typecheck, build, lint (16 warnings) and 7,486 tests passed. Seed 12 takeover and expiry, fallback, venue isolation and narrow layout checked.
-- Physical phone, signed-in campaign and audio unverified. Existing local music 404.
-
-# Totentanz combat art · 25 December 2026 22:53 UTC
-
-- LeviJohnsonNC/nightcitytales · codex/totentanz-lighting from main 0f6caac6 · [PR #560](https://github.com/LeviJohnsonNC/nightcitytales/pull/560) merged.
-- Pushed through 997d6a9f. [Lighting rack, playback and captures](totentanz.md) in courtyard, skirmish, place looks and public/images/combat/totentanz.
-- At 997d6a9f typecheck, build, lint (16 warnings) and 7,482 tests passed. Seed 12 desktop and narrow view inspected.
-- Seed 5 shock and missing-image fallback checked at 6297618c. Existing music 404 locally. Signed-in play and physical phone unverified.
+- [Continental](continental.md) merged in [#561](https://github.com/LeviJohnsonNC/nightcitytales/pull/561). Takeover and expiry checked at 3142e562.
+- [Totentanz](totentanz.md) merged in [#560](https://github.com/LeviJohnsonNC/nightcitytales/pull/560). Lighting and playback checked through 997d6a9f.
+- Both passed typecheck, build, lint and tests. Hosted play, physical phone and full mix unverified.
 
 # Items and the rest of the chrome · 25 December 2026
 

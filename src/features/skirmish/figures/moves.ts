@@ -556,6 +556,24 @@ const STAGGER: Stand = {
   aim: [0.55, 0.85, 0.06],
 };
 
+/** Centre of the rotary barrel cluster below its carrying handle, in grip space. */
+export const GATLING_AXIS = -0.075;
+
+// Lower the hips into the recoil. The rear boot steps back while the
+// leading leg stays bent, including when coming up over half cover.
+const ROTARY: Stand = {
+  ...AIM.slung,
+  hip: [0.035, -0.075, 0.765],
+  lean: 13,
+  yaw: -21,
+  head: [21, 9],
+  right: [0.24, 0.13, 0.955],
+  rightFoot: [0.32, -0.37, 0.08],
+  leftFoot: [-0.25, 0.26, 0.08],
+  rightKnee: [0.62, 1, 0],
+  leftKnee: [-0.5, 1, 0],
+  aim: [0, 1, 0.065],
+};
 export function stance(
   mode: Mode,
   manner: Manner,
@@ -586,8 +604,9 @@ export function stance(
     });
   switch (mode) {
     case "aim":
-      return say(AIM[hold]);
+      return say(kind === "gatling" ? ROTARY : AIM[hold]);
     case "lowAim":
+      if (kind === "gatling") return say({ ...ROTARY, hip: RISEN.hip });
       return say({ ...AIM[hold], ...RISEN, ...lowered(AIM[hold], 0.13) });
     case "low":
       return say(LOW[hold]);

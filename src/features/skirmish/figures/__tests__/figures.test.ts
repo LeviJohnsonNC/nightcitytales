@@ -195,3 +195,73 @@ describe("somebody moving", () => {
     for (const body of bodies) expect(body.rest.head.o[2]).toBeGreaterThan(1.3);
   });
 });
+describe("combat gear", () => {
+  it("mounts the visor housing, single eye and split eye separately on the hunter", () => {
+    const mesh = readMesh(gunzipSync(readFileSync(DIR + "/thing-hunter.fig")));
+    const bones = new Set(
+      Array.from(
+        mesh.bones.filter((_, i) => mesh.pull[i]! > 0),
+        (i) => BONES[i],
+      ),
+    );
+    for (const part of ["head", "foreR", "foreL", "grip"]) expect(bones).toContain(part);
+  });
+
+  it.each([-1, 1])("trails a turn through the heading wrap in direction %i and settles", (side) => {
+    const drone = new Flying({ x: 2, y: 3 }, side * (Math.PI - 0.03));
+    drone.face = -side * (Math.PI - 1.4);
+    drone.update(50);
+    const { grip, head, foreL, foreR, pelvis } = drone.bones;
+    expect(head).toBe(foreL);
+    expect(head).toBe(foreR);
+    // Local +Y is forward. During a left turn the gun stays to its right.
+    expect(grip.y[0] * side).toBeGreaterThan(0.1);
+    expect(head.y).toEqual(grip.y);
+    expect(pelvis.y[0]).toBe(0);
+    expect(drone.at).toEqual({ x: 2, y: 3 });
+    for (let i = 0; i < 60; i++) drone.update(20);
+    expect(drone.bones.grip.y[0]).toBeCloseTo(0, 2);
+  });
+
+  it("locks back onto the chassis for reduced motion, a fresh placement or a crash", () => {
+    const drone = new Flying({ x: 1, y: 4 }, 0);
+    drone.face = 1.5;
+    drone.update(32, false);
+    expect(drone.bones.head.y).toEqual(drone.bones.pelvis.y);
+    drone.update(32);
+    expect(drone.bones.grip.y).not.toEqual(drone.bones.pelvis.y);
+    drone.put({ x: 5, y: 6 }, Math.PI);
+    expect(drone.bones.head.y).toEqual(drone.bones.pelvis.y);
+    drone.face = 0;
+    drone.update(32);
+    drone.crash(0.4);
+    drone.update(32);
+    expect(drone.bones.grip.y).toEqual(drone.bones.pelvis.y);
+  });
+
+  it.each(["aim", "lowAim"] as const)("sets Ox's boots before the first burst in %s", (mode) => {
+    const ox = new Body({ x: 0, y: 0 }, 0, BUILT["body-hauler-m"]!, "heavy", "gatling");
+    ox.settle();
+    const base = ox.spot("pelvis").z;
+    ox.mode = mode;
+    ox.update(540);
+    const rear = ox.spot("footR"),
+      front = ox.spot("footL");
+    expect(front.x - rear.x).toBeGreaterThan(0.52);
+    expect(ox.spot("pelvis").z).toBeLessThan(base - 0.08);
+    const muzzle = () => ox.spot("grip", [0, 0.94, moves.GATLING_AXIS]);
+    const start = muzzle();
+    ox.recoil(1);
+    ox.update(45);
+    expect(muzzle().z).toBeGreaterThan(start.z + 0.04);
+    for (const [foot, before] of [
+      ["footR", rear],
+      ["footL", front],
+    ] as const) {
+      const after = ox.spot(foot);
+      expect(after.x).toBeCloseTo(before.x, 2);
+      expect(after.y).toBeCloseTo(before.y, 2);
+      expect(after.z).toBeCloseTo(before.z, 2);
+    }
+  });
+});

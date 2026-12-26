@@ -219,6 +219,37 @@ export class Body {
   }
   /** The gun going off in their hands. */
   recoil(power: number) {
+    // The wrist leads a handgun. A stock transfers most of the impulse
+    // straight back through the firing shoulder, with the support hand on it.
+    if (this.kind === "heavyPistol")
+      return this.kick({
+        right: [0.38 * power, -3.5 * power, 5.4 * power],
+        left: [0, -2.8 * power, 3.4 * power],
+        aim: [0.45 * power, -1.5 * power, 32 * power],
+        lean: [-130 * power],
+        yaw: [-95 * power],
+        hip: [0, -0.42 * power, 0],
+        head: [0, -55 * power],
+      });
+    if (this.kind === "gatling")
+      return this.kick({
+        right: [0, -2.6 * power, 1.1 * power],
+        left: [0, -2.1 * power, 1.4 * power],
+        aim: [0.16 * power, 0, 5.6 * power],
+        hip: [0, -0.55 * power, 0],
+        lean: [-105 * power],
+        yaw: [-52 * power],
+      });
+    if (this.kind === "shotgun")
+      return this.kick({
+        right: [0.18 * power, -5.3 * power, 1.25 * power],
+        left: [0, -4.8 * power, 1.5 * power],
+        aim: [0, -0.7 * power, 5.2 * power],
+        lean: [-318 * power],
+        yaw: [-215 * power],
+        hip: [0, -1.65 * power, -0.45 * power],
+        head: [0, -100 * power],
+      });
     const long = holdIt(this.kind) === "long" || holdIt(this.kind) === "light";
     this.kick(
       long
@@ -401,6 +432,14 @@ export class Body {
     this.pull(dt);
     if (this.rising) this.rose(this.rising, ms);
   }
+  // The injured right leg takes less of each stride. Sound follows the
+  // same phase as the rig, even around corners and while accelerating.
+  private get runTurn() {
+    return this.lame ? this.turn + 0.05 * (1 - Math.cos(this.turn * Math.PI * 2)) : this.turn;
+  }
+  get runningStep() {
+    return Math.floor(this.runTurn * 2);
+  }
   /** How many times a foot has come down, walking. */
   get footfalls() {
     return this.off ? Math.floor(this.turn * 2) : null;
@@ -495,7 +534,7 @@ export class Body {
       row = stroll(this.turn, this.pace, this.manner, this.spec.build);
     else if (!this.strolls && this.pace > 0.3)
       row = gait(
-        this.turn,
+        this.runTurn,
         this.pace,
         holdIt(this.kind),
         this.crouched,

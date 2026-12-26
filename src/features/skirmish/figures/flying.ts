@@ -20,6 +20,7 @@ const RESTART = 460;
 
 export class Flying extends Body {
   override readonly rest = STILL.hunter;
+  private swivel = 0;
   private spin = Math.random() * 6;
   private tip: [number, number] = [0, 0];
   private back = 0;
@@ -52,9 +53,11 @@ export class Flying extends Body {
     this.at = { ...at };
     this.was = { ...at };
     this.heading = this.face = heading;
+    this.settle();
   }
   override settle() {
     this.heading = this.face;
+    this.swivel = 0;
     this.bones = droneBones(this.spin, this.high, [0, 0], FANS);
   }
   override jolt(_way: Point, hard: number) {
@@ -71,16 +74,21 @@ export class Flying extends Body {
   mouth(): Point & { z: number } {
     return this.spot("grip", [0, 0.64, -0.155]);
   }
-  override update(ms: number) {
+  override update(ms: number, trail = true) {
     if (ms <= 0) return;
     const dt = ms / 1000;
     this.time += ms;
     const f = this.falling;
+    const wasHeading = this.heading;
     if (!f)
       this.heading = wrap(
         this.heading + wrap(this.face - this.heading) * (1 - Math.exp(-dt * this.brisk)),
       );
     else if (f < 1) this.heading = wrap(this.heading + dt * (5 + 11 * f));
+    // Hold the old bearing for a fraction of a turn, then catch the
+    // chassis. No new target, no extra time in the firing sequence.
+    const delta = wrap(this.heading - wasHeading);
+    this.swivel = f || !trail ? 0 : held((this.swivel - delta) * Math.exp(-dt * 10));
     const speed = { x: (this.at.x - this.was.x) / dt, y: (this.at.y - this.was.y) / dt };
     this.was = { ...this.at };
     const [ax, ay] = turnBy(this.heading)([0, 1, 0]);
@@ -112,6 +120,6 @@ export class Flying extends Body {
     this.high =
       (HOVER - bank * 0.34 + Math.sin(t * 2.1) * 0.035 - loose * 0.2) * (1 - f * f) + 0.27 * f * f;
     if (f < 1) this.spin += dt * 46 * (1 - f * 0.6) * (this.restart > RESTART - 155 ? 0.08 : 1);
-    this.bones = droneBones(this.spin, this.high, tip, FANS, this.back);
+    this.bones = droneBones(this.spin, this.high, tip, FANS, this.back, this.swivel);
   }
 }

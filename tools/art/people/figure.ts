@@ -6,7 +6,7 @@ import type { HeldKind as Held } from "@/features/play/people/figureParts";
 import { MADE } from "@/features/play/people/peopleSheet";
 import { bonesOf } from "@/features/play/people/bones";
 import { skeleton, type Pose } from "@/features/play/people/skeleton";
-import { SHIELD_AT, stance } from "@/features/skirmish/figures/moves";
+import { GATLING_AXIS, SHIELD_AT, stance } from "@/features/skirmish/figures/moves";
 import { poseOf } from "@/features/skirmish/figures/pose";
 import {
   WORLD,
@@ -140,7 +140,7 @@ export type Head = {
   chrome?: "temple" | "jaw" | "eyes" | "seams" | "antenna";
 };
 
-export function body(spec: Outfit, pose: Pose): Group[] {
+export function body(spec: Outfit, pose: Pose, moving = false): Group[] {
   const k = skeleton(pose, spec);
   const { chest, pelvis, head, neck } = k;
   const wears = new Set<Extra>(spec.extras ?? []);
@@ -700,6 +700,22 @@ export function body(spec: Outfit, pose: Pose): Group[] {
     for (const s of [1, -1] as const) {
       const a = s > 0 ? k.arms.r : k.arms.l;
       const f2: Frame = { ...chest, o: add(a.from, mul(chest.x, s * 0.018)) };
+      if (moving) {
+        // A raised lip and a smaller overlapping tile. The dark gap survives
+        // downsampling, even on the far shoulder of somebody facing away.
+        const pad = turned(f2, f2.o, 0, 0, s * 24);
+        push(0, [
+          box(pad, [0, 0, 0.008], [0.091, 0.108, 0.049], 0.03, M.dark),
+          box(pad, [0, 0, 0.054], [0.098, 0.115, 0.036], 0.025, M.top),
+          box(pad, [0.086 * s, 0, -0.007], [0.025, 0.095, 0.047], 0.016, M.top),
+        ]);
+        push(0, [
+          box(pad, [0.05 * s, 0, 0.087], [0.018, 0.112, 0.008], 0.005, M.trim),
+          box(pad, [0.05 * s, 0.032, 0.094], [0.01, 0.06, 0.006], 0.004, M.glow),
+          box(pad, [0.05 * s, -0.075, 0.094], [0.01, 0.018, 0.006], 0.004, M.metal),
+        ]);
+        continue;
+      }
       push(0.008, [
         ell(f2, [0, 0, 0.012], [0.088, 0.094, 0.078], M.top),
         { ...ell(f2, [-s * 0.012, 0, -0.07], [0.12, 0.13, 0.075], M.top), cut: true },
@@ -1117,6 +1133,59 @@ export function body(spec: Outfit, pose: Pose): Group[] {
         round: 0.007,
       }),
     ]);
+  if (moving && top === "jacket" && wears.has("spine")) {
+    // Runner jacket. Reflective tape follows the yoke around the spine socket.
+    // The left shoulder has been stitched back onto a different shell.
+    for (const s of [-1, 1]) {
+      const back = (x: number, y: number, z: number) => at(chest, [x * s, y - deep, z]);
+      const inner = back(0.025, -0.026, -0.018);
+      const outer = back(wide * 0.86, 0.013, 0.095);
+      push(0, [limb(inner, outer, 0.023, 0.029, M.dark)]);
+      push(0, [
+        limb(
+          add(inner, mul(chest.y, -0.018)),
+          add(outer, mul(chest.y, -0.021)),
+          0.011,
+          0.009,
+          M.glow,
+        ),
+        limb(
+          at(chest, [s * 0.068, 0.062, 0.212]),
+          at(chest, [s * 0.09, -0.055, 0.218]),
+          0.012,
+          0.011,
+          M.glow,
+        ),
+      ]);
+    }
+    const patch = turned(chest, k.arms.l.from, -9, 0, -30);
+    push(0, [box(patch, [0, 0, 0.045], [0.074, 0.083, 0.032], 0.028, M.leather)]);
+    push(0, [
+      ...[-1, 0, 1].map((i) =>
+        limb(
+          at(patch, [-0.054, i * 0.033, 0.068]),
+          at(patch, [0.025, i * 0.033 + 0.019, 0.078]),
+          0.009,
+          0.007,
+          M.top,
+        ),
+      ),
+      limb(
+        at(patch, [-0.054, -0.033, 0.068]),
+        at(patch, [-0.083, -0.068, 0.04]),
+        0.008,
+        0.004,
+        M.top,
+      ),
+    ]);
+    const { elbow, wrist } = k.arms.l;
+    const cuff = (t: number) => mix(elbow, wrist, t);
+    push(0, [
+      limb(cuff(0.64), cuff(0.89), 0.074, 0.062, M.dark),
+      limb(cuff(0.69), cuff(0.77), 0.076, 0.071, M.glow),
+      limb(cuff(0.84), cuff(0.982), 0.068, 0.056, M.metal),
+    ]);
+  }
   if (wears.has("fur"))
     push(0.02, [
       limb(
@@ -1915,7 +1984,7 @@ export function weapon(kind: HeldKind, pose: Pose): Group[] {
       ];
     case "gatling": {
       // Carried low, by a handle at the back and one out to the side of it.
-      const z = -0.075;
+      const z = GATLING_AXIS;
       const barrels = Array.from({ length: 6 }, (_, i) => {
         const a = (i / 6) * Math.PI * 2;
         const [x, up] = [Math.cos(a) * 0.043, z + Math.sin(a) * 0.043];
@@ -1924,8 +1993,18 @@ export function weapon(kind: HeldKind, pose: Pose): Group[] {
       const round = (y0: number, y1: number, r: number, m: number) => tube(y0, y1, z, r, m);
       return [
         group(0, barrels),
-        group(0, [round(0.52, 0.56, 0.068, M.dark), round(0.86, 0.905, 0.07, M.dark)]),
-        group(0, [round(0.33, 0.35, 0.074, M.glow)]),
+        group(0, [round(0.49, 0.51, 0.065, M.dark), round(0.76, 0.78, 0.064, M.dark)]),
+        // Recessed collars leave all six muzzle tips proud of the shroud.
+        group(0, [round(0.34, 0.35, 0.07, M.glow)]),
+        group(0, [round(0.355, 0.407, 0.077, M.dark)]),
+        group(
+          0,
+          [-1, 1].flatMap((s) =>
+            [0, 1, 2].map((i) =>
+              b([0.074 * s, 0.39 + i * 0.052, z], [0.014, 0.014, 0.034], M.top, 0.006),
+            ),
+          ),
+        ),
         group(0.008, [
           b([0, 0.12, z], [0.075, 0.18, 0.08], M.top, 0.03),
           b([0, -0.1, z], [0.055, 0.07, 0.06], M.dark, 0.02),
