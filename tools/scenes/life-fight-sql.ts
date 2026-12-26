@@ -68,7 +68,7 @@ function composed(
     where: "the bar",
     fight,
     room,
-    beside: fight.others[0] ? { ...fight.others[0], kind: "pistol" } : null,
+    beside: fight.others[0] ? [{ ...fight.others[0], kind: "pistol" }] : [],
     gone,
   });
   const others = sceneCombatants(scene, "repel");
