@@ -120,5 +120,4 @@
 - Merged as #532: seven kinds of [open ground](place-looks.md). NOT checked with a live GM.
 - `combat-acting.spec.ts` fails 5 of 12, and fails the same 5 on main: typed plans, paused.
 
-
 Earlier work is in the history of this file.
