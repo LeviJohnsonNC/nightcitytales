@@ -4,7 +4,7 @@
 - Goal: playable 3D hologram, city → district → venue exploration and itinerary planning. Respect earned intel, three city signals, player choices, held turns and job arrivals.
 - Art input: owner's untracked `public/models/night-city/night-city-complete.glb` in the original checkout. Keep that checkout untouched. Use the atlas projection for pins regardless of model placement. No changes to printed data, prompts, saves or prices.
 - [Map guide and progress](city-map.md).
-- 20:45 UTC. Draft #583 pushed through 99809b96. New local features/atlas/scene renderer, landmarks and ReliefLayer plus ten geometry tests passed, scoped lint and typecheck clean. Inspected day/night WebGL in Chromium, changed blocked Totentanz view. Next: wire directory, camera controls, clock and trips into MapModal. Still need integrated mobile, browser and full gates. No blocker.
+- 20:54 UTC. Draft #583 pushed through 99809b96. f996a052 plus this local batch in features/atlas adds scene, controls, route overlay, searchable directory and shared campaign data. 46 atlas tests, scoped lint and typecheck passed. Next: replace MapModal, connect Life and Play and inspect the finished header flow in Chromium, then full gates. No blocker.
 - Resume with “Read docs/AI_HANDOFF.md and docs/city-map.md. Continue the map milestones on codex/night-city-map.”
 
 # Night City After Dark · 26 December 2026 17:48 UTC

@@ -35,3 +35,13 @@ The map loads a WebGL 2 canvas and compressed mesh on demand. One mesh, a batch 
 Totentanz (`d4`) has a broken red crown. Club Atlantis (`g6`) has blue stepped floors and a rotating prism. Xanadu (`t10`) has the nested ovals of a skating rink and a suspended mirror ball. The structures occupy small adjacent parcels where the source mesh would obscure them. The point of arrival never moves to match a prop. The buildings and traffic are scenic. They confer no information about mission state.
 
 Initial local evidence for this batch includes ten geometry and clock tests, scoped lint and typecheck. Chromium on an Apple M1 Pro rendered day and night, with a first Totentanz view blocked by a tower. Nine tested angles led to the new framing. The next pass verified all three signs and entrances at Club Atlantis and Xanadu, with no WebGL errors. These are isolated scene checks, before the map interface.
+
+### Finding places and framing trips
+
+The directory uses address names, district and venue codes, authored tags, shop categories, known contacts’ permitted signals and home. It does not guess stock, unlock doors or claim every ripperdoc can install implants. Shut addresses remain searchable by name. Life can patch armor without travel, so the armor and repair leads are paired with that reminder.
+
+Use a new stop before the destination to keep a meeting fixed. A reachable result must fit *both* legs and the proposed pause. An appended stop leaves the existing route intact. A player can return to an earlier address. Removing an intermediate stop collapses consecutive repeats. The line is a district overview through real bridge centers. It is not turn-by-turn routing.
+
+The scene, route and labels all follow the same camera. Mouse-wheel and pinch zoom are anchored to the pointer. The keyboard, touch controls and search are alternatives to drag. Only the original image gets its muted filter in 2D. The clinic at The Precipice requires a lease. Campaign signals are still chosen by the engine.
+
+Before integrating the dialog, 46 atlas tests passed along with scoped lint and typecheck.

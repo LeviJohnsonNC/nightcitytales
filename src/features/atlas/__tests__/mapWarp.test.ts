@@ -134,7 +134,10 @@ describe("the markers on the picture", () => {
     // in would dim the pins along with the city, which is the opposite of what
     // it is for — the point of pulling the artwork back is to let the interface
     // sit above it.
-    const source = await readFile(join(process.cwd(), "src/features/atlas/MapModal.tsx"), "utf8");
+    const source = await readFile(
+      join(process.cwd(), "src/features/atlas/MapViewport.tsx"),
+      "utf8",
+    );
     const mute = source.match(/const MAP_MUTE = "([^"]+)"/);
     expect(mute, "MAP_MUTE is gone; the map is unmuted again").not.toBeNull();
     expect(mute![1]).toContain("saturate");
@@ -148,8 +151,7 @@ describe("the markers on the picture", () => {
   });
 
   it("names every district it draws a pin for", () => {
-    // The pins are the only way into a district's dossier, so a pin without an
-    // accessible name is a district a screen reader cannot reach.
+    // Pins and the searchable directory both use these accessible names.
     for (const district of DISTRICTS) {
       expect(district.name.length, district.key).toBeGreaterThan(2);
     }
