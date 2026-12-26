@@ -1,11 +1,12 @@
-# Combat gear · 26 December 2026 01:04 UTC
+# Combat gear · 26 December 2026 01:07 UTC
 
-- LeviJohnsonNC/nightcitytales · codex/combat-gear from main 4bfc6e6d. [Physical combat](physical-combat.md) merged in #565 and tested well.
-- Local edits in src/features/skirmish and tools/art/people plus eight regenerated .fig meshes. Chromium reference views captured.
-- Split trim from large surfaces to keep every mesh below 275,000 bytes. 37 focused tests passed before a test assertion cleanup.
-- Chromium checked the Docks seed 3 through round four and Magpie seed 12 through expiry. No gameplay changes.
-- Next run full gates, package the gear reel and open the review. Existing local music 404. No hosted writes.
-- Resume with “Read docs/AI_HANDOFF.md and finish the combat gear pass.”
+- LeviJohnsonNC/nightcitytales · codex/combat-gear from main 4bfc6e6d · [PR #566](https://github.com/LeviJohnsonNC/nightcitytales/pull/566) open.
+- Pushed 3d896b3c in src/features/skirmish, tools/art/people and public/images/people/figures. [Gear and replay guide](combat-gear.md).
+- 3d896b3c passed 7,579 tests, typecheck, build and lint (16 warnings). New main ff24ee9f only formats docs/physical-combat.md.
+- Chromium checked club seed 5 at desktop and phone widths, Magpie seed 12 through expiry and Docks seed 3 through round four.
+- Local reel only. Music 404 locally. Hosted play, first-time threat recognition and physical phone performance remain unverified.
+- Next play with the sound off, then check threat readability and device timing. [Physical combat](physical-combat.md) merged in #565 and tested well.
+- Resume with “Read docs/AI_HANDOFF.md and docs/combat-gear.md. Review PR #566 against my playtest notes.”
 
 # Every home, moving and first homes · 26 December 2026
 
