@@ -939,7 +939,7 @@ export function createCourtyard(
     // the ground's lamp shadows follow the street's complete destruction state
     // (`groundShadows.ts`): never a prop's fading, only what still stands
     const destroyed = destroyedCover();
-    night.spots?.(destroyed, lights, motion.matches ? 0 : performance.now());
+    night.spots?.(destroyed, lights, motion.matches ? 0 : performance.now(), staged?.lean);
     if (night.shadows) {
       night.shadows.sync(destroyed, lights && strength === 1, blackout ? emergencyTint : 0xffffff);
     }

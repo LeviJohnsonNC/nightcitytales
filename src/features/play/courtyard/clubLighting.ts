@@ -75,14 +75,14 @@ export function clubLighting(
       : null;
     return { beam, gleam, phase: i * 2.41 };
   });
-  return (gone: ReadonlySet<string>, lit: boolean, time: number) => {
+  return (gone: ReadonlySet<string>, lit: boolean, time: number, lean = false) => {
     const on = lit && stagePower(racks, gone);
     for (const { beam, gleam, phase } of rig) {
-      const wave = Math.sin(time * 0.00073 + phase);
-      gleam.setVisible(beam ? on : lit).setAlpha(beam ? 0.52 + wave * 0.11 : 0.27);
+      const wave = lean ? 0 : Math.sin(time * 0.00073 + phase);
+      gleam.setVisible(beam ? on : lit && !lean).setAlpha(beam ? 0.52 + wave * 0.11 : 0.27);
       beam
         ?.setVisible(on)
-        .setAlpha(0.6 + 0.08 * wave)
+        .setAlpha(lean ? 0.44 : 0.6 + 0.08 * wave)
         .setRotation((phase % 2 > 1 ? -0.36 : 0.36) + wave * 0.085);
     }
   };

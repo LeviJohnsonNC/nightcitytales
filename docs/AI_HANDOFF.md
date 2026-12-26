@@ -1,3 +1,13 @@
+# Cinematic readability and performance · 26 December 2026 01:53 UTC
+
+- LeviJohnsonNC/nightcitytales · codex/combat-readability merged main f8374fbd (#567) in 28f3262f. [Gear](combat-gear.md) merged in #566 and tested well.
+- [PR #568](https://github.com/LeviJohnsonNC/nightcitytales/pull/568) open. Pushed db28d918. Skirmish cues and framing, adaptive figure and courtyard rendering, phone cards and tools/scenes/skirmish-shot.mjs.
+- [Replay guide and captures](cinematic-combat.md). db28d918 passed 7,587 tests, typecheck, build and lint (16 existing warnings).
+- Chromium checked the rack and blindness, Magpie to expiry, Docks to cooldown, reduced motion and both aim layouts. No hosted writes. Local music 404.
+- SwiftShader control 6.19 to 4.02–4.16 s at desktop width and 3.33 to 2.14–2.17 s at phone width. Same 6 damage.
+- Fixed the [Garage baseline timeout budget](https://github.com/LeviJohnsonNC/nightcitytales/actions/runs/51877693846/job/160389493271). Setup took nearly eight minutes. Parsed YAML comparison verified only the outer job limit changed (10 → 18 min). The capture still gets seven minutes. Check both revisions on the latest PR run.
+- Resume with “Read docs/AI_HANDOFF.md and docs/cinematic-combat.md. Check PR #568, then review threat recognition and device timing.”
+
 # Furniture shops · 26 December 2026
 
 - claude/quirky-thompson-6irlym from main c4c3c93. #564 merged; the owner said "You can start part 3 now".
@@ -8,16 +18,6 @@
 - Open: six keeper portraits (prompts in [art-style](art-style.md)); initials until then.
 - Next: the owner plays it. Then part 4: trophies, Role things and a gun locker, when they say so.
 - Fresh prompt: "Read docs/AI_HANDOFF.md and docs/home.md. Fix what the owner found, or build part 4."
-
-# Combat gear · 26 December 2026 01:07 UTC
-
-- LeviJohnsonNC/nightcitytales · codex/combat-gear from main 4bfc6e6d · [PR #566](https://github.com/LeviJohnsonNC/nightcitytales/pull/566) open.
-- Pushed 3d896b3c in src/features/skirmish, tools/art/people and public/images/people/figures. [Gear and replay guide](combat-gear.md).
-- 3d896b3c passed 7,579 tests, typecheck, build and lint (16 warnings). New main ff24ee9f only formats docs/physical-combat.md.
-- Chromium checked club seed 5 at desktop and phone widths, Magpie seed 12 through expiry and Docks seed 3 through round four.
-- Local reel only. Music 404 locally. Hosted play, first-time threat recognition and physical phone performance remain unverified.
-- Next play with the sound off, then check threat readability and device timing. [Physical combat](physical-combat.md) merged in #565 and tested well.
-- Resume with “Read docs/AI_HANDOFF.md and docs/combat-gear.md. Review PR #566 against my playtest notes.”
 
 # Every home, moving and first homes · 26 December 2026
 

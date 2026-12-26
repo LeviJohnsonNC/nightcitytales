@@ -186,6 +186,7 @@ export class Effects {
   private lines: Line[] = [];
   private stars: Star[] = [];
   private glows: Glow[] = [];
+  lean = false;
   private reflections: Phaser.GameObjects.Image[] = [];
   private lights: Lamp[] = [];
   private pools: Pool[] = [];
@@ -591,7 +592,7 @@ export class Effects {
       stone = surface === "masonry";
     const force = shotgun ? 1.32 : 1;
     const calm = this.calm();
-    const count = calm ? 3 : Math.round((breaks ? 15 : 9) * force);
+    const count = calm ? 3 : this.lean ? 6 : Math.round((breaks ? 15 : 9) * force);
     const colors = FRAGMENTS[surface];
     for (let i = 0; i < count; i++) {
       const spark = steel && i % 3 !== 0;
@@ -1544,7 +1545,7 @@ export class Effects {
       if (!g) continue;
       const at = this.at(g);
       const fade = (1 - g.age / g.life) ** 1.3;
-      if (glints && g.floor && !this.calm()) {
+      if (glints && g.floor && !this.calm() && !this.lean) {
         const shine =
           this.reflections[lit++] ??
           scene.add

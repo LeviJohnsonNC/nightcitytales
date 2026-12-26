@@ -547,6 +547,46 @@ button.sk-tag::after {
   background: rgb(30 8 12 / 0.92);
   border-color: rgb(255 90 80 / 0.35);
 }
+/* The word and crossed blades stay legible against the red of the club. */
+.sk-plate .sk-intent[data-melee] {
+  --edge: #ff9946;
+  background: #301506;
+  border-color: #ff9946;
+  color: #ffba73;
+}
+.sk-intent[data-melee] b {
+  font-size: 10px;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+}
+.sk-plate[data-dim] .sk-intent[data-melee] {
+  color: #ffba73;
+  background: #24160fee;
+  border-color: #b77847;
+}
+/* An odds plate parked at an edge points towards its offscreen owner. */
+.sk-plate[data-away] .sk-intent::after {
+  content: "";
+  position: absolute;
+  border: 5px solid transparent;
+  pointer-events: none;
+}
+.sk-plate[data-edge="right"] .sk-intent::after {
+  left: 100%;
+  border-left-color: var(--edge, var(--sk-red));
+}
+.sk-plate[data-edge="left"] .sk-intent::after {
+  right: 100%;
+  border-right-color: var(--edge, var(--sk-red));
+}
+.sk-plate[data-edge="up"] .sk-intent::after {
+  bottom: 100%;
+  border-bottom-color: var(--edge, var(--sk-red));
+}
+.sk-plate[data-edge="down"] .sk-intent::after {
+  top: 100%;
+  border-top-color: var(--edge, var(--sk-red));
+}
 /* The shot nobody wants to be standing there for. */
 .sk-plate .sk-intent[data-worst] {
   color: #fff;
@@ -555,6 +595,7 @@ button.sk-tag::after {
   box-shadow: 0 0 14px rgb(255 40 36 / 0.7);
 }
 .sk-plate .sk-intent[data-off] {
+  --edge: var(--sk-soft);
   color: var(--sk-soft);
   background: rgb(14 20 30 / 0.86);
   border-color: var(--sk-line);
@@ -822,8 +863,13 @@ button.sk-tag::after {
   gap: 10px;
   pointer-events: none;
   transition:
-    opacity 240ms 160ms,
-    transform 300ms 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    opacity 135ms,
+    transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* The tabs project above the card. Include their height in the space
+   the camera and edge markers leave for the controls. */
+.sk-hud:has(.sk-luck, .sk-why) {
+  padding-top: 36px;
 }
 /* Nothing of the screen's own over a moment worth watching. */
 .sk-screen[data-cine] .sk-hud {
@@ -1818,6 +1864,19 @@ button.sk-tag::after {
     grid-row: 3;
     margin: 0 8px;
   }
+  /* Leave the choices their own row when the preview includes damage. */
+  .sk-target:has(.sk-ways) .sk-figures {
+    grid-column: 1 / 3;
+    grid-row: 3;
+    gap: 10px;
+  }
+  .sk-target .sk-figures + .sk-fire {
+    padding: 0 10px;
+  }
+  .sk-target:has(.sk-ways) .sk-figures + .sk-fire {
+    grid-column: 3 / -1;
+    min-width: 36vw;
+  }
   .sk-target:has(.sk-ways) .sk-side {
     grid-row: 1;
   }
@@ -1849,6 +1908,9 @@ button.sk-tag::after {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .sk-hud {
+    transition: none;
+  }
   .sk-blood[data-low],
   .sk-bar-will,
   .sk-die-face[data-grade],
