@@ -16,6 +16,8 @@ import {
   TEST_JOB_PAY,
   type CityView,
   type HomeRoom,
+  readGuests,
+  type KeptGuests,
   type KeptPets,
   type Ready,
 } from "@/engine/homeRoom";
@@ -28,7 +30,9 @@ import { homeLooks } from "../likeness/style";
 import { reviewDweller, reviewWardrobe } from "../likeness/examples";
 import { playerAppearance } from "../play/people/appearance";
 import { readyDoes, slept } from "./homeWords";
+import { dressed } from "./friends";
 import { HomeView } from "./HomeView";
+import type { Visiting } from "./stage/guests/guests";
 import { HomeStage } from "./stage/stage";
 
 const KEPT = "test-home";
@@ -74,6 +78,33 @@ const pets = (): Pets => {
   keep(PETS, JSON.stringify(fresh));
   return fresh;
 };
+/** A few people who like whoever is living there, to try having them round. */
+const GUESTS = "test-home-guests";
+const FRIENDS = (
+  [
+    ['Teodora "Teo" Vasquez', "friend", 2],
+    ["Sunny Okafor", "old_flame", 1],
+    ["Kit Mwangi", "fixer", 1],
+    ["Bern Halloran", "landlord", 1],
+    ['Boro "Two-Thumbs" Kalinić', "ripperdoc", 3],
+  ] as const
+).map(([name, role, disposition]) => ({ key: name, name, role, disposition }));
+/** Evening or the middle of the day: there is no clock here, only a light switch. */
+const when = ({ day, seed }: Pets, hour: string) => ({
+  day,
+  seed,
+  minute: hour === "night" ? 19 * 60 : 13 * 60,
+  visit: 1,
+});
+const visiting = (): Visiting => {
+  let kept: KeptGuests = readGuests(null);
+  try {
+    kept = readGuests(JSON.parse(remembered(GUESTS) ?? "null"));
+  } catch {
+    /* Nobody yet. */
+  }
+  return { kept, friends: dressed(FRIENDS), when: when(pets(), "night"), open: true };
+};
 /** Whatever was still on its way to being kept, kept now. */
 const write = (home: HomeRoom) => keep(KEPT, JSON.stringify(home));
 /** Somebody with a bit of chrome in them, for a night to have something to do. */
@@ -99,7 +130,9 @@ function wire(stage: HomeStage) {
   stage.company.passed = (day) => {
     house.day = day;
     keep(PETS, JSON.stringify(house));
+    stage.guests.now({ when: when(house, stage.read().hour) });
   };
+  stage.guests.kept = (kept) => keep(GUESTS, JSON.stringify(kept));
   // A few guns that have been about, for a rack to have something on it.
   stage.owns(LENT);
   return () => {
@@ -165,6 +198,7 @@ export function HomeScreen() {
           VIEWS[home.plan],
           true,
           pets(),
+          visiting(),
         );
       }}
       wire={nights}
@@ -228,7 +262,10 @@ export function HomeScreen() {
           <button
             type="button"
             className="hm-icon"
-            onClick={() => stage.hour(seen.hour === "night" ? "day" : "night")}
+            onClick={() => {
+              stage.hour(seen.hour === "night" ? "day" : "night");
+              stage.guests.now({ when: when(pets(), stage.read().hour) });
+            }}
             aria-label={seen.hour === "night" ? "Make it day" : "Make it night"}
             title={seen.hour === "night" ? "Make it day" : "Make it night"}
           >

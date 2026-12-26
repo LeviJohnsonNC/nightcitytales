@@ -49,7 +49,9 @@ export type Use =
   /** With a pet, or for one. */
   | "fill"
   | "tease"
-  | "fuss";
+  | "fuss"
+  | "talk"
+  | "listen";
 export type Hex = `#${string}`;
 export type Good = {
   id: string;

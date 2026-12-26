@@ -306,7 +306,14 @@ export const askSchema = z
             feelsAboutThem: z.number(),
             /** What they went by here before the player knew them. */
             alsoId: line.optional(),
-            hereTonight: z.enum(["coming over to them now", "already came over", "yes"]).optional(),
+            hereTonight: z
+              .enum([
+                "coming over to them now",
+                "already came over",
+                "their guest, asked in to their home",
+                "yes",
+              ])
+              .optional(),
             lately: line.optional(),
           })
           .strict(),

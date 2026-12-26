@@ -1,5 +1,5 @@
 /** The story's own text box, on a screen that has taken the scene's place: the shop, or home. */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MessageSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -23,14 +23,21 @@ export function TalkAcross({
   talk,
   ask,
   label,
+  to,
 }: {
   talk: Talk;
   /** What the empty box says. */
   ask: string;
   label: string;
+  /** Somebody they have just gone up to. A new one each time they do. */
+  to?: { name: string } | null;
 }) {
   const [text, setText] = useState("");
   const [expanded, setExpanded] = useState(false);
+  const box = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (to) box.current?.focus();
+  }, [to]);
   const send = async () => {
     const said = text.trim();
     if (!said || talk.busy) return;
@@ -80,6 +87,7 @@ export function TalkAcross({
       ) : (
         <div className="flex gap-2">
           <Textarea
+            ref={box}
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
@@ -88,7 +96,7 @@ export function TalkAcross({
                 void send();
               }
             }}
-            placeholder={ask}
+            placeholder={to ? `Say something to ${to.name}…` : ask}
             aria-label={label}
             rows={1}
             className="min-h-9 flex-1 resize-none"

@@ -60,6 +60,8 @@ export type Host = {
   become: (home: HomeRoom, undoable?: boolean) => void;
   onPage: (at: V3) => { x: number; y: number; metre: number };
   busyNow: () => void;
+  /** Where anybody else is standing. */
+  readonly feet: readonly Spot[];
 };
 
 export class Company {
@@ -70,7 +72,7 @@ export class Company {
   ) {}
   /** Picked, or put down again if it was already. */
   pick(who: Who) {
-    this.host.set({ picked: null, pet: this.host.seen.pet === who ? null : who });
+    this.host.set({ picked: null, guest: null, pet: this.host.seen.pet === who ? null : who });
   }
   /** Where one of them is, for a card to hang over. */
   top(who: Who): V3 | undefined {
@@ -242,7 +244,7 @@ export class Company {
       const dot = this.dot && both && one === "dog" ? this.dot.side : this.dot;
       is.update(dt, { home: this.host.home, who, night, dot: is.stray ? null : dot });
     }
-    this.apart(person.at, dt);
+    this.apart([person.at, ...this.host.feet], dt);
     if (this.feedingAt && (this.feedingAt.t -= dt) <= 0) {
       this.animals.get("cat")?.eatAt(this.host.home, this.feedingAt.item);
       this.feedingAt = null;
@@ -262,7 +264,7 @@ export class Company {
     live.spot([x, y, 0.025], 0.035, [1, 0.5, 0.5, 1], true);
   }
   /** Round each other, and round whoever is standing there, and never through them. */
-  private apart(who: Spot, dt: number) {
+  private apart(who: readonly Spot[], dt: number) {
     const down = this.about().filter(({ is }) => is.at.z < 0.02);
     const g = groundOfHome(this.host.home);
     const nudge = (is: Animal, from: Spot, room: number) => {
@@ -275,7 +277,7 @@ export class Company {
       if (openAt(g, to)) Object.assign(is.at, to);
     };
     for (const { is } of down) {
-      nudge(is, who, 0.27);
+      for (const p of who) nudge(is, p, 0.27);
       for (const { is: other } of down) if (other !== is) nudge(is, other.at, 0.46);
     }
   }
@@ -331,6 +333,28 @@ export class Company {
       at: { ...stand, z: is.at.z },
       face: { x: to.x / long, y: to.y / long },
     });
+  }
+  /** How somebody else would go over and make a fuss of whoever is about, if they can. */
+  petFor(from: Spot): { kind: PetKind; doing: Doing } | null {
+    for (const kind of ["cat", "dog"] as const) {
+      const is = this.animals.get(kind);
+      if (!is || is.at.z > 0.02 || is.pet.sulk) continue;
+      const way = this.shortOf(from, is.at);
+      const stand = way?.at(-1);
+      if (!way || !stand) continue;
+      const to = { x: is.at.x - stand.x, y: is.at.y - stand.y };
+      const long = Math.hypot(to.x, to.y);
+      if (long > 1.3 || long < 0.05) continue;
+      is.hold(from);
+      const face = { x: to.x / long, y: to.y / long };
+      const at = { ...stand, z: 0 };
+      return { kind, doing: { item: WHO[kind], use: "fuss", stand, way, at, face } };
+    }
+    return null;
+  }
+  /** Somebody else has made one. It is nice, and it is not the same. */
+  fussedBy(kind: PetKind) {
+    this.animals.get(kind)?.fussed(4.2, false);
   }
   private beside(from: Spot, at: Spot & { z: number }): Spot[] | null {
     const on = this.host.home.items.find(

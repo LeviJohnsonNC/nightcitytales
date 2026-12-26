@@ -262,6 +262,7 @@ export function recentLifeLines(
     "life_narration",
     "life_action",
     "home_furnished",
+    "home_visit",
     "inventory_changed",
     "neighborhood_action",
     // A refusal is part of what happened. Leaving it out let the model propose

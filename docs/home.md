@@ -24,8 +24,8 @@ Four steps, each on the owner's word:
 3. A home that lives, in three parts, each its own pull request:
    1. Reasons to go home: some Humanity back, up to a limit the home sets, and one preparation before a
       job, never two. Merged ([below](#reasons-to-go-home)).
-   2. A pet: a stray cat first, and a robot dog from a shop. Built ([below](#who-else-lives-there)).
-   3. Visitors who sit down, use things and have opinions about the room.
+   2. A pet: a stray cat first, and a robot dog from a shop. Merged ([below](#who-else-lives-there)).
+   3. Visitors who sit down, use things and have opinions about the room. Built ([below](#who-comes-over)).
 4. Break-ins, fought in the player's own room. Things may be destroyed, but only after the player
    has made an enemy and had a warning, and trophies always survive.
 
@@ -226,6 +226,33 @@ A stray cat comes to the door by itself. A robot dog is a thing to buy (Steve's 
   is done with them. With reduced motion there are no leaps and no mad dashes.
 - **How it is drawn:** `rig.ts` is the bones, `poses.ts` how it holds itself and walks, `cat.ts` and `dog.ts` the two bodies,
   `body.ts` the skin over them. Its mesh is written over each frame (`live.moving` in the painter), about 2 ms.
-- **What is kept** is one flag (`home_pets`), written a moment after it changes by `PetKeeper` (`campaign/homePet.ts`). No migration.
+- **What is kept** is one flag (`home_pets`), written a moment after it changes by a `FlagKeeper` (`campaign/homePet.ts`, `flagKeeper.ts`). No migration.
   The Game Master is told its name and what it looks like in a few words, only while they are at home.
 - **A new thing for it** is a row in `home-goods.json` with `pet` (its own, what sort of place it is, where on it one lies).
+
+## Who comes over
+
+People who like the player come round: one of the six, or somebody met by chance. The numbers and tastes are
+`home-guests.json` (`houseRule: true`); the rules are `engine/homeRoom/guests.ts`.
+
+- **Two ways in.** "Ask somebody over" lists everybody at +1 or better, with what the player knows of their tastes, or why
+  not today. Saying so in words does it too ("call Kit and ask them to come over"): `askedOver` reads only what can hardly
+  mean anything else. Or they knock: every other day at the most, by day or evening, and never in the middle of a job, a
+  roll or a fight. The stray has the door first.
+- **What they do.** Three at the most. They look round, go to what they like, sit down, join in with whatever the player starts
+  on (beside them on the couch, if it has room), make a fuss of the pet, and come over for a few words. They never break,
+  move or take anything. After three hours of the clock they go home, or when the player goes out or to bed.
+- **A good evening** is three different things they enjoyed: something they like, something done together, a talk, the pet.
+  It counts the moment it happens. It makes them think one step better of the player, never past +2, and once in six days at the
+  most for each person. That is disposition, the same one as everywhere. A dull evening costs nothing.
+- **What they like.** Everybody has two tastes, and a room can have what pleases both. They are found out by watching, and the
+  card remembers.
+- **Talking** to one in the game puts the player in the talk box, and the Game Master answers as them: it is told they are a guest
+  in this home (`guestsLine`, `hereTonight`), and `castHere` puts them in the scene's faces. No prompt was changed. On
+  `/test-home` there is no Game Master, so they have a few short conversations of their own (`guestWords.ts`).
+- **How it is made:** `stage/guests/guests.ts` is all of it on the page, with the same `Person` the player is, dressed by `friends.ts` as
+  they are in a fight. `walk.ts` keeps them out of each other's seats (`taken`) and beside a person rather than in front (`upTo`).
+- **What is kept** is one flag (`home_guests`), and a `home_visit` row when somebody comes and when it is a good evening
+  (`campaign/homeGuests.ts`). No migration. Which of the player's times at home it is comes from the place's own visit count.
+- **A new taste** is a row in `tastes`, with lines under it in `LIKED`. A new member of the cast needs a row in `people`, or
+  gets two tastes from their name.

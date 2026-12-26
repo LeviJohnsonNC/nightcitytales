@@ -1,13 +1,13 @@
-# Night City After Dark · 26 December 2026 12:31 UTC
+# Night City After Dark · 26 December 2026 12:33 UTC
 
-- LeviJohnsonNC/nightcitytales · codex/night-city-after-dark from main 1c450d3e (player motion #577 merged). Worktree /private/tmp/nct-totentanz-01a2af4d. Leave the root checkout alone. [Draft #578](https://github.com/LeviJohnsonNC/nightcitytales/pull/578).
+- LeviJohnsonNC/nightcitytales · codex/night-city-after-dark from main 1c450d3e with d4a693ed (visitors #579). Worktree /private/tmp/nct-totentanz-01a2af4d. Leave the root checkout alone. [Draft #578](https://github.com/LeviJohnsonNC/nightcitytales/pull/578).
 - Owner approved all six stages together, through PR and checks. Presentation in the moving combat board and home. Keep the rules, controls, campaign, reduced motion, pets and readability intact.
 - Plan 1 light and contact, 2 materials, 3 atmosphere, 4 objects, 5 camera and personal details, 6 city coverage and performance. Start with Totentanz, Heywood Docks and the apartment. No hosted writes.
 - Stages 1 and 2 in home/stage, play/courtyard, play/people and skirmish, with new public/images/after-dark art. [Review guide](after-dark.md) and [source art and prompts](after-dark/exteriors.json). Lighting c2f899df passed 8 GitHub workflows. Exterior 36a53c4d covers all five districts.
 - Materials a4ecaf9d pushed. Typecheck, focused lint and 652 tests passed. 8 GitHub workflows passed after retry of a Postgres registry limit. Chromium inspected day and night, undo and redo, shot and reduced motion, all 7 apartment plans and several boards. See /private/tmp/nct-ad/{vista2,m2home,reflection1,surface2}.
 - Motion 3ab9e2f6 pushed, all 8 workflows green. 710 focused tests, lint and typecheck passed. Unsaved Chromium checks in /private/tmp/nct-ad/{pass2,passstill,passfallback,air1} and checkair.cjs for power, aim, lean and reduced motion.
 - Apartment fittings pushed at 738f1cf2. 492 home tests passed. See /private/tmp/nct-ad/{fixtures1,lab1}. Club gear and counters next checkpoint, Chromium gear1, typecheck, changed-file lint and 157 tests passed.
-- New main d4a693ed added visitors in #579 during work. GitHub reports conflict so home checks did not start. Merge main, retain visitor work, test together and push. Then finish outside props, framing, city coverage and full gates.
+- Merge visitors d4a693ed into 74d93473. Only older entries in this file overlapped. Combined typecheck, changed lint and 620 focused tests passed. In local Chromium a guest arrived via the test home phonebook on desktop and phone with reduced motion. Confirmed separate player and guest shadow offsets, no WebGL errors. See /private/tmp/nct-ad/join1. Next docks and city props, framing and final gates.
 - Resume with “Read docs/AI_HANDOFF.md and continue Night City After Dark on the task branch.”
 
 # Player motion and style · 26 December 2026 11:12 UTC
@@ -22,35 +22,28 @@
 - Next confirm the final checks on #577 and let the owner review and merge. Try the shirt button at home, save a coat, then inspect that character in a fight.
 - Resume with “Read docs/AI_HANDOFF.md and continue the player motion and style milestones from the latest verified revision.”
 
-# A cat and a robot dog · 26 December 2026
+# Visitors at home · 26 December 2026
 
-- claude/quirky-thompson-6irlym from main cffc5ba4. Step 3 part 2 of the home; the owner: "Yes start on the pet please".
-- Built: [who else lives there](home.md#who-else-lives-there). No migration, prompt change or paid call.
-- Checked at 519cbabb: 7,923 tests, types, lint (16 warnings), build, browser tests and accessibility of the pet cards; the
-  stray, naming, a fuss, a reload, nine days away and a night played through `/play` on a local copy of the database
-  with a scripted Game Master. Drawing speed was only measured in software; a physical phone is unverified.
-- Next: the owner plays it. Then part 3, visitors, on their word. Never tell them what the pet brings home.
-- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/home.md. Fix what the owner found, or start step 3 part 3."
+- claude/quirky-thompson-6irlym, #579, with main 1c450d3a (#577) merged in. Step 3 part 3 of the home; the owner: "Sure start on visitors please".
+- Built: [who comes over](home.md#who-comes-over). No migration, prompt change or paid call.
+- Checked: 7,942 tests, types, lint (16 warnings), build, browser tests and accessibility of the four new cards at desktop and phone width; a knock,
+  letting in, a talk, asking a second person over by typing, leaving the room and coming back, and going to bed, all through
+  `/play` on a local copy of the database with a scripted Game Master.
+- Not checked: what a real Game Master does with a guest (played with a scripted one), a physical phone, sounds by ear.
+- Next: the owner plays it. Then step 4, break-ins, on their word. Keep the surprises in pets and visitors out of chat, PRs and docs.
+- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/home.md. Fix what the owner found, or plan step 4."
 
-# Reasons to go home · 26 December 2026
+# The home so far · 26 December 2026
 
-- Merged as #574, not yet played by the owner: [Humanity back at home, and one preparation before a
+All merged, none of it played in the game by the owner yet:
+
+- #576 [a cat and a robot dog](home.md#who-else-lives-there); #574 [Humanity back at home, and one preparation before a
   job](home.md#reasons-to-go-home).
-
-# Trophies, Role pieces and a gun rack · 26 December 2026
-
-- Merged as #572, not yet played by the owner: [what nobody can buy](home.md#what-nobody-can-buy). Never tell the owner
-  what the trophies are for ("Surprise me!"): not in chat, a PR or a doc.
-
-# Furniture shops · 26 December 2026
-
-- Merged as #567, not yet played by the owner: [42 pieces only the city's shops have](home.md#furniture-from-the-city).
-  Six keeper portraits are open (prompts in [art-style](art-style.md)); initials until then.
-
-# Every home, moving and first homes · 26 December 2026
-
-- Merged as #564, not yet played by the owner: [seven homes, moving, buying, and a first home to
-  pick](home.md#every-home-and-moving).
+- #572 [trophies, Role pieces and a gun rack](home.md#what-nobody-can-buy). Never tell the owner what the trophies are for
+  ("Surprise me!"): not in chat, a PR or a doc.
+- #567 [42 pieces only the city's shops have](home.md#furniture-from-the-city). Six keeper portraits are open (prompts in
+  [art-style](art-style.md)); initials until then.
+- #564 [seven homes, moving, buying, and a first home to pick](home.md#every-home-and-moving).
 
 # Heywood Docks · 25 December 2026 23:50 UTC
 
