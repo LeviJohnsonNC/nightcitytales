@@ -1,0 +1,200 @@
+{
+  "houseRule": true,
+  "note": "What a home does for whoever lives in it (`engine/homeRoom/ready.ts`). `humanity`: chrome takes Humanity, and nights at home give some of it back. `back` is the most of what chrome took that a home can win back, and `night` how much of it one night does, by how good the home is (the six `ranks` of `home-goods.json`); `hours` is the least sleep that counts. `ready`: one thing done at home before a job, which helps once on that job and never adds up with another. A better home has more of them to choose from, and none of them is bigger for having cost more. Only a Role's own piece (`role`) gets better, with its Rank: `steps` has one figure for each of the four sizes in `home-given.json`. `hp` is damage taken before any of their own Hit Points, in one fight. `sure` is tenths on the first shots of one fight, `shots` of them. `check` is what goes on the first roll of any of `skills`. `learn` is one way round something on a job to go and get something. `minutes` is how long any of them takes.",
+  "humanity": {
+    "back": [0.1, 0.18, 0.26, 0.34, 0.42, 0.5],
+    "night": [1, 1, 2, 2, 3, 3],
+    "hours": 3
+  },
+  "ready": {
+    "minutes": 60,
+    "check": 2,
+    "things": {
+      "meal": {
+        "name": "Cook a proper meal",
+        "done": "Fed, properly.",
+        "label": "A proper meal",
+        "use": "cook",
+        "with": "somewhere to cook",
+        "hp": 6
+      },
+      "guns": {
+        "name": "Clean your guns",
+        "done": "Clean, oiled and put back together. No parts left over.",
+        "label": "Clean guns",
+        "use": "clean",
+        "with": "a gun rack",
+        "guns": true,
+        "sure": { "tenths": 2, "shots": 1 }
+      },
+      "read": {
+        "name": "Read up",
+        "done": "That's worth knowing.",
+        "label": "Read up on it",
+        "use": "read",
+        "with": "something to read",
+        "learn": true,
+        "skills": ["perception", "deduction", "criminology", "library_search", "local_expert"]
+      },
+      "coffee": {
+        "name": "Drink a real coffee",
+        "done": "Awake. All the way awake.",
+        "label": "Real coffee",
+        "use": "drink",
+        "goods": ["coffee_maker"],
+        "with": "a coffee maker",
+        "skills": ["perception", "concentration", "stealth", "tracking"]
+      },
+      "clean": {
+        "name": "Get properly clean",
+        "done": "You look like somebody people say yes to.",
+        "label": "Scrubbed up",
+        "use": "shower",
+        "or": "soak",
+        "with": "a shower or a bath",
+        "skills": [
+          "persuasion",
+          "conversation",
+          "human_perception",
+          "personal_grooming",
+          "wardrobe_style",
+          "trading"
+        ]
+      },
+      "bag": {
+        "name": "Work the bag",
+        "done": "Warm, loose and in a mood.",
+        "label": "Warmed up",
+        "use": "punch",
+        "with": "a punching bag",
+        "skills": ["athletics", "endurance", "brawling", "contortionist", "resist_torture_drugs"]
+      },
+      "game": {
+        "name": "Get your hands in",
+        "done": "Three high scores. Your fingers have never been faster.",
+        "label": "Quick hands",
+        "use": "game",
+        "with": "an arcade cabinet",
+        "skills": ["pick_lock", "pick_pocket", "electronics_security_tech", "drive_land_vehicle"]
+      }
+    },
+    "steps": {
+      "check": [3, 4, 5, 6],
+      "hp": [10, 13, 16, 20],
+      "shots": [2, 3, 4, 5]
+    },
+    "role": {
+      "solo": {
+        "name": "Drill till it's boring",
+        "done": "You could do it asleep. You'd rather not.",
+        "label": "Drilled",
+        "use": "punch",
+        "sure": { "tenths": 2 }
+      },
+      "medtech": {
+        "name": "Mix yourself something",
+        "done": "It tastes of tin. Give it an hour.",
+        "label": "Something you mixed",
+        "use": "mix",
+        "hp": true
+      },
+      "rockerboy": {
+        "name": "Play till your hands know it",
+        "done": "There it is. That's the voice.",
+        "label": "In voice",
+        "use": "play",
+        "skills": [
+          "persuasion",
+          "conversation",
+          "human_perception",
+          "acting",
+          "play_instrument",
+          "wardrobe_style"
+        ]
+      },
+      "netrunner": {
+        "name": "Run it in your head first",
+        "done": "You've been through that door forty times already.",
+        "label": "Run it before",
+        "use": "jack",
+        "skills": [
+          "electronics_security_tech",
+          "cryptography",
+          "library_search",
+          "basic_tech",
+          "deduction"
+        ]
+      },
+      "tech": {
+        "name": "Build the right tool",
+        "done": "It does one thing. It does it well.",
+        "label": "The right tool",
+        "use": "build",
+        "skills": [
+          "basic_tech",
+          "electronics_security_tech",
+          "pick_lock",
+          "weaponstech",
+          "cybertech",
+          "land_vehicle_tech"
+        ]
+      },
+      "media": {
+        "name": "Put a question on air",
+        "done": "Somebody always calls back.",
+        "label": "A listener called back",
+        "use": "record",
+        "skills": [
+          "human_perception",
+          "conversation",
+          "perception",
+          "library_search",
+          "photography_film",
+          "composition"
+        ]
+      },
+      "exec": {
+        "name": "Plan the meeting",
+        "done": "You know what you'll say. You know what they'll say.",
+        "label": "Rehearsed",
+        "use": "sit",
+        "skills": [
+          "persuasion",
+          "bribery",
+          "business",
+          "bureaucracy",
+          "conversation",
+          "human_perception"
+        ]
+      },
+      "lawman": {
+        "name": "Go over the board",
+        "done": "There. It was there the whole time.",
+        "label": "Worked it out",
+        "use": "look",
+        "skills": ["criminology", "deduction", "interrogation", "perception", "tracking"]
+      },
+      "fixer": {
+        "name": "Call around",
+        "done": "Three people owe you a favor. Now it's two.",
+        "label": "Called around",
+        "use": "call",
+        "skills": ["streetwise", "trading", "persuasion", "conversation", "bribery"]
+      },
+      "nomad": {
+        "name": "Tune the machine",
+        "done": "Listen to that. Nothing rattles.",
+        "label": "Tuned up",
+        "use": "fix",
+        "skills": [
+          "drive_land_vehicle",
+          "land_vehicle_tech",
+          "athletics",
+          "endurance",
+          "tracking",
+          "wilderness_survival"
+        ]
+      }
+    }
+  }
+}

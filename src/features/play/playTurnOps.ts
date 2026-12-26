@@ -112,6 +112,7 @@ import {
   setNpcDisposition,
   type Json,
 } from "@/lib/backend";
+import { spendReady } from "@/features/campaign/homeReady";
 import { distanceToTarget, findTarget } from "./attackPrompt";
 import { renderCapabilityLines } from "./capabilityModel";
 import {
@@ -1119,6 +1120,7 @@ export async function commitCheck(
     [],
     { event, expectedLuck: bundle.vitals.luck_current },
   );
+  await payReady(bundle, roll);
   const spent = { ...bundle, encounter: saved };
   try {
     // These consequences are handled once, after the roll. Narration retries
@@ -1174,6 +1176,12 @@ function checkReceipt(
     : skillCheckEvent(bundle.campaign.id, roll.result, context);
 }
 
+/** What they got ready at home was for one roll, and that was it. */
+async function payReady({ campaign, ready }: PlayBundle, roll: CheckRoll): Promise<void> {
+  if (roll.readied && ready && campaign.current_mission_id)
+    await spendReady(campaign.id, ready, campaign.current_mission_id);
+}
+
 /** Job checks outside combat can move the scene after narration. */
 async function resolveCheck(
   bundle: PlayBundle,
@@ -1185,6 +1193,7 @@ async function resolveCheck(
   const input = checkOutcomeInput(pending, roll);
   await appendCampaignEvent(checkReceipt(bundle, pending, roll, opts));
   await payLuck(bundle, roll.luckSpent);
+  await payReady(bundle, roll);
   if (
     roll.kind === "dv" &&
     isRetrievalClimax(bundle.mission, pending.beatId) &&

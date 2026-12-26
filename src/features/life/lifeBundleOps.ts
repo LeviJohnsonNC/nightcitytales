@@ -66,6 +66,7 @@ import {
 } from "@/lib/backend";
 import { TROPHY_EVENTS } from "@/engine/homeRoom";
 import { livedIn, settleHomeBill, type LivedIn } from "@/features/campaign/homeRoom";
+import { homeDoes, type AtHome } from "@/features/campaign/homeReady";
 import { givenTo } from "@/features/campaign/homeGiven";
 import { readInjury, type LastingInjury } from "@/features/campaign/injury";
 import { latestClosingFrame, type LatestFrame } from "@/features/campaign/previously";
@@ -118,6 +119,8 @@ export type LifeBundle = {
   neighborhood: Neighborhood;
   /** The room they live in, or null where it has not been drawn yet. */
   homeRoom: LivedIn | null;
+  /** What a night there does for them, and what they have got ready for a job. */
+  home: AtHome;
   campaign: Campaign;
   vitals: CampaignVitals;
   character: FullCharacter;
@@ -367,6 +370,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     ...input,
     events,
     injury: readInjury(full.flags),
+    home: homeDoes(full, character, home?.room),
     homeRoom:
       home &&
       givenTo(home, {

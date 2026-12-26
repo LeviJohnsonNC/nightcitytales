@@ -245,6 +245,7 @@ const working =
 export const ACTS: Record<Use, Act> = {
   build: { pose: working(1.3), beat: { what: "button", every: 0.9 } },
   fix: { pose: working(0.7, 0.46), beat: { what: "button", every: 1.4 } },
+  clean: { pose: working(1.9, 0.36), beat: { what: "button", every: 1.7 }, ends: 14 },
   mix: {
     pose: working(0.8),
     puff: { what: "steam", every: 0.35, at: [0.1, 0.55, 1.25] },

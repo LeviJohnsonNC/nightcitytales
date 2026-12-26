@@ -1,7 +1,8 @@
 import { findMission, LIFE_FIGHT, type AuthoredScene } from "@/engine";
 import { readLoads } from "@/features/campaign/gunLoads";
+import { readyToFight } from "@/features/campaign/homeReady";
 import { readInjury } from "@/features/campaign/injury";
-import type { FullCampaign } from "@/lib/backend";
+import type { FullCampaign, FullCharacter } from "@/lib/backend";
 
 /** Which way the game's fights are fought.
  *
@@ -50,6 +51,7 @@ export function isPlainFight(scene: AuthoredScene, missionId: string | null = nu
 export function theNewWay(
   scene: AuthoredScene,
   full: Pick<FullCampaign, "cyberware" | "flags" | "campaign">,
+  character: Pick<FullCharacter, "character" | "roleAbility">,
 ) {
   if (!newFights() || !isPlainFight(scene, full.campaign.current_mission_id)) return {};
   return {
@@ -57,6 +59,7 @@ export function theNewWay(
       cyberware: full.cyberware,
       injury: readInjury(full.flags)?.part ?? null,
       loads: readLoads(full.flags),
+      ready: readyToFight(full, character),
     },
   };
 }

@@ -45,8 +45,10 @@ import {
   type RoundId,
   type Rounds,
   type Skirmish,
+  type Sure,
 } from "@/engine/skirmish";
 import { weaponProfile } from "@/engine/weaponProfile";
+import type { ReadyId } from "@/engine/homeRoom";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import { roundKindOf, type GunLoads } from "@/features/campaign/gunLoads";
 import { weaponAttackFactors } from "@/features/play/attackPrompt";
@@ -63,6 +65,8 @@ import type {
 
 type Loose = "fires" | "fuses" | "clouds";
 type Stock = { id: string; n: number };
+/** What they did at home before the job this fight is on, where it is any use in one. */
+export type FightReady = { id: ReadyId; job: string; extra?: number; sure?: Sure };
 /** What the player walked in with, by the row it is on. Everything a fight uses up is worked
  * out from this, so writing it down twice is the same as writing it down once. */
 type Pockets = {
@@ -91,6 +95,7 @@ type Pockets = {
   ward?: Stock;
   /** Points of Luck they had left. */
   luck?: number;
+  ready?: FightReady;
   injury: Injury | null;
 };
 export type SavedFight = {
@@ -313,8 +318,9 @@ export function openFight(input: {
   profiles: ReadonlyMap<string, ThreatProfile>;
   /** Whether whoever started it means to finish it. */
   toKill: boolean;
+  ready?: FightReady | null;
 }): SavedFight {
-  const { arena, data, injury } = input;
+  const { arena, data, injury, ready } = input;
   const actors = Object.values(input.state.combatants);
   const player = actors.find((c) => c.isPlayer)!;
   const on = (c: Combatant) => tileOf(arena, data[c.id]!.position);
@@ -327,7 +333,12 @@ export function openFight(input: {
     ward,
     luck,
   } = pocketsOf({ ...input, sp: player.spBody });
-  const { self, guns } = enlist({ ...sheet, tile: on(player) });
+  const { self, guns } = enlist({
+    ...sheet,
+    tile: on(player),
+    ...(ready?.extra && { extra: ready.extra }),
+    ...(ready?.sure && { sure: ready.sure }),
+  });
   const state = startFight({
     arena,
     you: self,
@@ -357,6 +368,7 @@ export function openFight(input: {
     ...(items.length && { items }),
     luck,
     ...(ward && { ward }),
+    ...(ready && { ready }),
     injury,
   });
 }
@@ -518,6 +530,15 @@ export const spent = (from: Pick<Pockets, "items">, now: Pick<Skirmish, "items">
     const { gone } = goneOf(from, now, what);
     return gone > 0 ? [`${itemOf(what).name}${gone > 1 ? ` ×${gone}` : ""}`] : [];
   });
+/** Whether what they did at home was any help. What nothing called for is still there next time. */
+export const readyUsed = (
+  { ready }: Pick<Pockets, "ready">,
+  now: Pick<Skirmish, "extra" | "sure">,
+): FightReady | null =>
+  ready &&
+  ((ready.extra && now.extra !== ready.extra) || (ready.sure && now.sure?.left !== ready.sure.left))
+    ? ready
+    : null;
 /** What there is less of, as what every row is left with. Only the rows that changed. */
 export function usedUp(from: Pockets, now: Skirmish) {
   const had = roundsOf(from.rounds);

@@ -2,6 +2,7 @@
  * while it is still being watched, and the player's pockets settled when it is over. */
 import { refreshedCast } from "./lifeCast";
 import { setLoads } from "@/features/campaign/gunLoads";
+import { spendReady } from "@/features/campaign/homeReady";
 import { setInjury } from "@/features/campaign/injury";
 import {
   EncounterChangedError,
@@ -18,7 +19,7 @@ import {
 } from "@/lib/backend";
 import type { Skirmish, SkirmishEvent } from "@/engine/skirmish";
 import { ledgerOf } from "./fightLedger";
-import { resume, savedFight, usedUp, writtenOn, type SavedFight } from "./fightState";
+import { readyUsed, resume, savedFight, usedUp, writtenOn, type SavedFight } from "./fightState";
 
 type Turned = { state: Skirmish; events: readonly SkirmishEvent[] };
 /** `kept`: everything so far is written down. `stuck`: it would not go, and waits to be told
@@ -98,7 +99,9 @@ export class FightKeeper {
   /** What was used up, before the fight is closed, so that it can never close without it. */
   private async settle(now: Skirmish): Promise<void> {
     const { loaded, left, injury, loads, luck } = usedUp(this.from, now);
+    const ready = readyUsed(this.from, now);
     await Promise.all([
+      ...(ready ? [spendReady(this.campaignId, ready, ready.job)] : []),
       ...loaded.map((row) => setInventoryAmmo(row.id, row.now)),
       ...left.map((row) => setInventoryQuantity(row.id, row.now)),
       setLoads(this.campaignId, loads),

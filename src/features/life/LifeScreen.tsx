@@ -1251,6 +1251,7 @@ function CampaignLife({
       vitals: bundle.vitals,
       inventory: bundle.inventory,
       cyberware: bundle.cyberware,
+      ready: bundle.home.ready,
       pending,
       luckSpend,
     });
@@ -1263,6 +1264,7 @@ function CampaignLife({
       vitals: bundle.vitals,
       inventory: bundle.inventory,
       cyberware: bundle.cyberware,
+      ready: bundle.home.ready,
       pending,
       luckSpend,
     });
@@ -1819,6 +1821,7 @@ function CampaignLife({
                   {life.job && (
                     <LifeJobCard
                       job={life.job}
+                      ready={bundle.home.ready}
                       busy={life.busy || life.held || life.travelBusy}
                       onTravel={life.travelTo}
                       onClose={life.closeJob}

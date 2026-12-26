@@ -45,6 +45,8 @@ import {
   type Wish,
   type Mark,
   rolePiece,
+  type Ready,
+  type ReadyChoice,
   ROLE_PIECE_RANKS,
   withGiven,
 } from "@/engine/homeRoom";
@@ -199,6 +201,9 @@ export class HomeStage {
   boxes: () => void = () => {};
   /** They have got to something and started on it, because they were asked to. */
   begun: (use: Use) => void = () => {};
+  /** They have got ready for a job. Hands back what there is to say about it. */
+  prepare: (ready: Ready) => Promise<string> = async (r) => r.done;
+  private readying: Ready | null = null;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -583,6 +588,7 @@ export class HomeStage {
   use(id: number, use: Use, freely = false) {
     if (!this.person) return;
     this.pick(null);
+    this.readying = null;
     const doing = doingOf(this.home, this.person.at, id, use);
     const reason = "reason" in doing ? doing.reason : freely ? null : this.refuse(use);
     if ("reason" in doing || reason) {
@@ -597,9 +603,35 @@ export class HomeStage {
   getUp() {
     this.person?.stop();
   }
+  /** Go and do it, or say why they can't. It counts once they have got there and started. */
+  getReady({ ready, how }: ReadyChoice): boolean {
+    if (!how || !this.person) return false;
+    const doing = doingOf(this.home, this.person.at, how.item, how.use);
+    this.use(how.item, how.use);
+    if ("reason" in doing) return false;
+    this.readying = ready;
+    if (this.person.using?.item === how.item) this.readied();
+    return true;
+  }
+  private readied() {
+    const ready = this.readying!;
+    this.readying = null;
+    this.prepare(ready)
+      .then((words) => {
+        if (this.closed) return;
+        this.noise("rank");
+        this.say(ready.done);
+        this.tell(words);
+      })
+      .catch((e: unknown) => {
+        if (!this.closed) this.tell(e instanceof Error ? e.message : "That didn't take.", true);
+      });
+  }
   private arrived(d: Doing) {
     this.set({ doing: d.use });
-    if (!this.freely) this.begun(d.use);
+    const ready = !this.freely && !!this.readying;
+    if (ready) this.readied();
+    else if (!this.freely) this.begun(d.use);
     const turnOn =
       d.use === "dance" || d.use === "cook" || d.use === "game"
         ? d.item
@@ -611,7 +643,7 @@ export class HomeStage {
     // It may be a screen they asked for, and a seat they are in.
     const asked = this.home.items.find((i) => i.id === (d.use === "watch" ? d.screen : d.item));
     const bad = d.use === "sleep" && asked && goodOf(asked.good)!.price <= 50;
-    if (Math.random() < 0.75)
+    if (!ready && Math.random() < 0.75)
       this.say(bad ? LINES.poorSleep : (ABOUT[asked?.good ?? ""] ?? LINES.use[d.use]));
     if (d.use === "sleep" && !this.freely) this.nod = 4.2;
   }

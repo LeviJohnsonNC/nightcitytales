@@ -24,7 +24,7 @@ import {
   type TraitId,
   type RoundId,
 } from "./rules";
-import type { Bag, Fighter, Rounds } from "./types";
+import type { Bag, Fighter, Rounds, Sure } from "./types";
 
 const K = SKIRMISH.kit;
 const GUNS = K.guns as Record<string, GunId | undefined>;
@@ -93,6 +93,9 @@ export type Sheet = {
   numb?: boolean;
   /** A shield, carried or built in. */
   ward?: boolean;
+  /** What they did at home before they came out. */
+  extra?: number;
+  sure?: Sure;
   /** How a Solo has divided their attention: Combat Awareness, as the book has it. */
   awareness?: { attack: number; spot: number; deflect: number } | null;
   /** DEX + Evasion, DEX + Stealth, and the better of COOL + Persuasion and COOL +
@@ -206,6 +209,8 @@ export function enlist(sheet: Sheet): {
       ...(sheet.launcher && { launcher: sheet.launcher }),
       ...(sheet.chrome.some((id) => K.scopes.includes(id)) && { scope: true }),
       ...(sheet.ward && { ward: K.ward.hp }),
+      ...(sheet.extra && { extra: sheet.extra }),
+      ...(sheet.sure && { sure: sheet.sure }),
       ...(sheet.numb && { numb: true as const }),
       aware: spot || deflect ? { spot, deflect } : null,
       evade: steps(sheet.evasion, SKIRMISH.knows.evade),

@@ -1,14 +1,24 @@
-/** Sleeping in your own bed. The hours are the engine's; what a night mends, what falls due and
- * what the morning brings all go through the same doors a night in the story does. */
-import { formatTimeOfDay, type GameClock } from "@/engine";
-import { wakeAt } from "@/engine/homeRoom";
+/** What is done at home that counts for something: sleeping in your own bed, and getting ready for
+ * a job. The hours and what they are worth are the engine's; what a night mends, what falls due
+ * and what the morning brings all go through the same doors a night in the story does. */
+import { advanceClock, formatTimeOfDay, type GameClock } from "@/engine";
+import { READY_MINUTES, wakeAt, type Ready, type ReadyId } from "@/engine/homeRoom";
 import { appendCampaignEvent, type Json } from "@/lib/backend";
 import { homeOf } from "@/features/campaign/home";
+import { couldGetReady, keepReady, nightAtHome, spendReady } from "@/features/campaign/homeReady";
 import { loadDowntime, rest } from "@/features/downtime/downtimeOps";
 import { moveClock } from "./lifeApplyOps";
 import { loadLife } from "./lifeBundleOps";
+import { readUpOnJob } from "./lifeJobOps";
 
-export async function sleepAtHome(campaignId: string): Promise<{ up: GameClock; mended: number }> {
+export type Slept = {
+  up: GameClock;
+  mended: number;
+  /** How much Humanity came back, and what there is of it now. */
+  back: number;
+  humanity: number;
+};
+export async function sleepAtHome(campaignId: string): Promise<Slept> {
   const bundle = await loadLife(campaignId);
   if (!homeOf(bundle).here) throw new Error("Your bed is at home.");
   const up = wakeAt(bundle.clock);
@@ -17,12 +27,40 @@ export async function sleepAtHome(campaignId: string): Promise<{ up: GameClock; 
     days > 0
       ? await rest(await loadDowntime(campaignId), days, { advanceCalendar: false })
       : { hpHealed: 0 };
+  const back = await nightAtHome(bundle, bundle.clock, up);
   await appendCampaignEvent({
     campaign_id: campaignId,
     type: "life_action",
     summary: `Slept at home until ${formatTimeOfDay(up.minute)}.`,
-    data: { slept: { from: bundle.clock, to: up } } as unknown as Json,
+    data: { slept: { from: bundle.clock, to: up }, ...(back && { humanity: back }) } as Json,
   });
   await moveClock(bundle, up);
-  return { up, mended };
+  return { up, mended, back, humanity: bundle.vitals.humanity_current + back };
+}
+
+/** Get one thing ready for a job, on rows read now. `found` is what reading up turned up, when
+ * they are on a job it was any use to: that has done its work already. */
+export async function getReadyAtHome(
+  campaignId: string,
+  id: ReadyId,
+): Promise<{ ready: Ready; found: string | null }> {
+  const bundle = await loadLife(campaignId);
+  const { campaign, home, homeRoom, clock } = bundle;
+  if (!homeRoom || !homeOf(bundle).here) throw new Error("That's something you do at home.");
+  if (home.had) throw new Error("You've had your head start on this job.");
+  const choice = couldGetReady(homeRoom.room, bundle).find((c) => c.ready.id === id);
+  if (!choice?.how) throw new Error("There's nothing here to do that with.");
+  if (choice.short) throw new Error(choice.short);
+  const { ready } = choice;
+  await keepReady(campaignId, { id, on: null });
+  const found = ready.learn ? await readUpOnJob(bundle) : null;
+  if (found) await spendReady(campaignId, ready, campaign.current_mission_id!);
+  await appendCampaignEvent({
+    campaign_id: campaignId,
+    type: "life_action",
+    summary: `Got ready for a job at home: ${ready.name.toLowerCase()}.`,
+    data: { ready: id, day: clock.day },
+  });
+  await moveClock(bundle, advanceClock(clock, READY_MINUTES));
+  return { ready, found };
 }

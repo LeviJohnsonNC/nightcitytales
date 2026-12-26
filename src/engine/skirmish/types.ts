@@ -116,6 +116,8 @@ export type Fuse = {
   side: "you" | "them";
 };
 
+/** On so many more shots, and on blows as well where it says so. */
+export type Sure = { label: string; tenths: number; left: number; hands?: true };
 export type Skirmish = {
   arena: Arena;
   /** Which of the test fights this is, when it is one. */
@@ -195,6 +197,10 @@ export type Skirmish = {
   stood?: number;
   /** What is left of the shield on their other arm. Nothing, once it is in pieces. */
   ward?: number;
+  /** Hit Points that are not theirs to keep: whatever hits them takes these first. */
+  extra?: number;
+  /** Something done beforehand that makes the first few of their shots likelier. */
+  sure?: Sure;
   /** Everything they could go for somebody with, the best of it first. */
   arms?: Arm[];
   grenades: Bag;

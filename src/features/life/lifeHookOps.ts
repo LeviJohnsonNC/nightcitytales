@@ -12,12 +12,15 @@ import {
   getSkill,
   hookAskSpec,
   isOpenJob,
+  jobFile,
+  jobNow,
   JOB_DAYS,
   JOB_TOLD,
   jobMovedEventData,
   LEDGER_EVENTS,
   luckPoolMax,
   nextPhase,
+  nextToLearn,
   openTheJob,
   resolveSkillId,
   startMission,
@@ -49,6 +52,7 @@ import {
 } from "@/features/campaign/npcOpposition";
 import { rememberDeclined } from "@/features/campaign/worldTick";
 import { rollComplicationFor } from "@/features/campaign/oracles";
+import { spendReady } from "@/features/campaign/homeReady";
 import { addToTally } from "@/features/campaign/tally";
 import type { LifeBundle } from "./lifeBundleOps";
 
@@ -139,9 +143,14 @@ export async function acceptHook(bundle: LifeBundle): Promise<void> {
 
 /** The first row of a job Life's own Game Master runs: the day it was taken, which is what
  * the client's patience is counted from, and what the player got out of the broker. */
-async function startTheClock({ campaign, clock }: LifeBundle, hook: LifeHook): Promise<void> {
+async function startTheClock(bundle: LifeBundle, hook: LifeHook): Promise<void> {
+  const { campaign, clock } = bundle;
   if (!isOpenJob(hook.mission)) return;
   const told = JOB_TOLD.filter((ask) => hook.terms.learned.includes(ask));
+  const { ready } = bundle.home;
+  const file = ready?.learn ? jobFile(hook.mission) : null;
+  // Read up before there was a job, it was this one they were reading about.
+  const word = file && nextToLearn(jobNow(file, [], clock.day), false);
   await appendCampaignEvent({
     campaign_id: campaign.id,
     type: LEDGER_EVENTS.jobMoved,
@@ -150,8 +159,10 @@ async function startTheClock({ campaign, clock }: LifeBundle, hook: LifeHook): P
       missionId: hook.missionId,
       day: clock.day,
       ...(told.length && { told }),
+      ...(word && { learned: [word.part] }),
     }) as unknown as Json,
   });
+  if (word && ready) await spendReady(campaign.id, ready, hook.missionId);
 }
 
 /**

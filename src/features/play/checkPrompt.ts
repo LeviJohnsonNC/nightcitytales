@@ -148,9 +148,11 @@ export type PendingCheck = {
  * Luck is dedicated before the dice and paid for once they have been thrown, so
  * a card the player never rolls costs them nothing.
  */
-export type CheckRoll = { luckSpent: number } & (
-  { kind: "dv"; result: SkillCheckResult } | { kind: "opposed"; result: OpposedCheckResult }
-);
+export type CheckRoll = {
+  luckSpent: number;
+  /** What they got ready at home was some of it, and has now been used. */
+  readied?: true;
+} & ({ kind: "dv"; result: SkillCheckResult } | { kind: "opposed"; result: OpposedCheckResult });
 
 /** The opposing side of a pending check, as the engine wants it. */
 export function oppositionFor(pending: PendingCheck): Opposition | null {

@@ -103,7 +103,7 @@ export async function beginAdventureEncounter(input: Input): ReturnType<typeof b
   const full = await getCampaign(input.campaignId);
   return beginEncounter({
     ...input,
-    ...(full ? theNewWay(saved.scene, full) : {}),
+    ...(full ? theNewWay(saved.scene, full, input.character) : {}),
     ...(saved.scene.context?.goal ? { goal: saved.scene.context.goal } : {}),
     name: saved.scene.layout.arena.label,
     enemies: [],

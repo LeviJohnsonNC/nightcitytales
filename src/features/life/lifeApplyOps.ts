@@ -62,6 +62,8 @@ import {
   upsertSituations,
   type Json,
 } from "@/lib/backend";
+import { homeOf } from "@/features/campaign/home";
+import { nightAtHome } from "@/features/campaign/homeReady";
 import {
   applyChatInventory,
   establishSceneItems,
@@ -621,6 +623,8 @@ export async function applyResponse(
       if (daysCrossed > 0) {
         await rest(await downtimeBundle(), daysCrossed, { advanceCalendar: false });
       }
+      // In their own bed it is worth what the button at home is.
+      if (homeOf(bundle).here) await nightAtHome(bundle, before, clock);
     } else if (action.kind === "facedown") {
       // A person the campaign knows stares back with their own numbers, and the
       // first stare-down writes them down (only for somebody already on file:

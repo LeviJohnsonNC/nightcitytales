@@ -52,6 +52,7 @@ import {
   type CampaignEventInsert,
   type Json,
 } from "@/lib/backend";
+import { spendReady } from "@/features/campaign/homeReady";
 import { opposedCheckEvent, skillCheckEvent } from "@/features/campaign/skillCheckLog";
 import {
   facedownOutcomeLine,
@@ -567,6 +568,10 @@ export async function commitLifeCheck(
   } else {
     const save = bundle.job ? recordCheckOnJob : recordLifeCheck;
     if (!(await save(event, bundle.vitals.luck_current))) return;
+    // What they got ready at home was for one roll, and that was it.
+    const { ready } = bundle.home;
+    const job = bundle.campaign.current_mission_id;
+    if (roll.readied && ready && job) await spendReady(campaignId, ready, job);
   }
 
   if (tag && hook) {

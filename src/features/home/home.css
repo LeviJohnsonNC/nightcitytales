@@ -278,6 +278,119 @@
   color: var(--hm-lamp);
 }
 
+.hm-human {
+  margin-top: 8px;
+  padding-top: 8px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--hm-soft);
+  border-top: 1px solid var(--hm-line);
+}
+.hm-human b {
+  color: var(--hm-text);
+}
+
+/* One thing before a job */
+.hm-ready {
+  display: flex;
+  flex-direction: column;
+  align-self: flex-end;
+  width: min(460px, calc(100% - 32px));
+  max-height: min(56vh, 520px);
+  margin: 0 16px;
+  background: var(--hm-panel);
+  border: 1px solid var(--hm-line);
+  border-radius: 14px;
+  pointer-events: auto;
+}
+.hm-ready:focus {
+  outline: none;
+}
+.hm-ready header {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 14px 14px 12px 16px;
+  border-bottom: 1px solid var(--hm-line);
+}
+.hm-ready h2 {
+  font-size: 16px;
+  font-weight: 700;
+}
+.hm-ready header p {
+  margin-top: 3px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--hm-soft);
+}
+.hm-ready ul {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.hm-ready li + li {
+  border-top: 1px solid var(--hm-line);
+}
+.hm-do {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+  padding: 12px 16px;
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--hm-soft);
+}
+.hm button.hm-do:disabled {
+  opacity: 1;
+}
+.hm-do:hover:not(:disabled) {
+  background: var(--hm-raised);
+}
+.hm-do:focus-visible {
+  outline-offset: -2px;
+}
+.hm-do strong {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  font-size: 15px;
+  color: var(--hm-text);
+}
+.hm-do:disabled strong {
+  color: var(--hm-soft);
+}
+.hm-ready li[data-own] .hm-do:not(:disabled) strong {
+  color: var(--hm-lamp);
+}
+.hm-do em {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  font-style: normal;
+  font-size: 13px;
+  color: var(--hm-good);
+}
+.hm-do svg {
+  width: 14px;
+  height: 14px;
+}
+.hm-short {
+  color: var(--hm-bad);
+}
+.hm-need {
+  min-height: 24px;
+  margin: -6px 16px 12px;
+  font-size: 13px;
+  color: var(--hm-text);
+  text-decoration: underline;
+  text-decoration-color: rgb(255 191 94 / 0.7);
+  text-underline-offset: 3px;
+}
+.hm-text[data-done] svg {
+  color: var(--hm-good);
+}
+
 /* Who lives here */
 .hm-who {
   position: relative;

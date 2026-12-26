@@ -1053,6 +1053,7 @@ export function usePlay(campaignId: string) {
         vitals: bundle.vitals,
         inventory: bundle.inventory,
         cyberware: bundle.cyberware,
+        ready: bundle.ready ?? null,
         pending,
         luckSpend,
       });
@@ -1070,6 +1071,7 @@ export function usePlay(campaignId: string) {
         vitals: bundle.vitals,
         inventory: bundle.inventory,
         cyberware: bundle.cyberware,
+        ready: bundle.ready ?? null,
         pending,
         luckSpend,
       });

@@ -8,23 +8,26 @@ import {
   type ReactNode,
 } from "react";
 import {
+  Check,
   Eye,
   EyeOff,
   Paintbrush,
   Redo2,
   RotateCcw,
   RotateCw,
+  Swords,
   Undo2,
   Volume2,
   VolumeX,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
-import { goodOf, HOME_RANKS, planOf } from "@/engine/homeRoom";
+import { goodOf, HOME_RANKS, planOf, type Humanity } from "@/engine/homeRoom";
 import { keep, remembered } from "@/features/skirmish/SkirmishFight";
 import { press } from "./homeWords";
 import { HomeCard } from "./HomeCard";
 import { HomeCatalog, type Shelf } from "./HomeCatalog";
+import { HomeReady, HumanityLine, type HomeDoes } from "./HomeReady";
 import { HomeSound } from "./sound/homeSound";
 import type { HomeStage, Seen } from "./stage/stage";
 import "./home.css";
@@ -39,6 +42,8 @@ export type HomeParts = {
   /** Buttons at the top, before the ones every home has. */
   tools: (stage: HomeStage, seen: Seen) => ReactNode;
   leave: ReactNode;
+  /** What living there does for them: nights, and something done before a job. */
+  does?: (stage: HomeStage, seen: Seen) => HomeDoes;
   /** Something better to say than how to walk about. */
   help?: (seen: Seen) => string | null;
   /** Under everything. */
@@ -120,9 +125,12 @@ function Over({
   leave,
   help,
   foot,
+  does,
 }: { stage: HomeStage; sound: HomeSound } & Omit<HomeParts, "make" | "wire">) {
   const seen = useSeen(stage);
   const [clear, setClear] = useState(false);
+  const [getting, setGetting] = useState(false);
+  const got = useCallback(() => setGetting(false), []);
   const [shelf, setShelf] = useState<Shelf>("sleep");
   const [muted, setMuted] = useState(() => remembered("combat-muted") === "true");
   useEffect(() => sound.mute(muted), [sound, muted]);
@@ -148,6 +156,7 @@ function Over({
   const shop = useCallback(
     (want: Shelf) => {
       setShelf(want);
+      setGetting(false);
       stage.mode("decorate");
     },
     [stage],
@@ -162,6 +171,7 @@ function Over({
       </div>
     );
   const decorating = seen.mode === "decorate";
+  const good = does?.(stage, seen);
   return (
     <div
       className="hm-over"
@@ -201,7 +211,7 @@ function Over({
       )}
 
       <div className="hm-top" ref={top}>
-        <Purse seen={seen} onShop={shop}>
+        <Purse seen={seen} onShop={shop} humanity={good?.humanity ?? null}>
           {beside(stage)}
         </Purse>
         <div className="hm-tools">
@@ -242,6 +252,9 @@ function Over({
       )}
 
       <div className="hm-bottom" ref={bottom}>
+        {good && getting && !decorating && (
+          <HomeReady stage={stage} seen={seen} does={good} onShop={shop} onClose={got} />
+        )}
         <div className="hm-bar">
           <div className="hm-group">
             <button
@@ -329,11 +342,27 @@ function Over({
                 </button>
               </>
             )}
+            {good && !decorating && (
+              <button
+                type="button"
+                className="hm-text"
+                aria-expanded={getting}
+                data-done={(good.ready && !good.had) || undefined}
+                title="One thing before a job"
+                onClick={() => setGetting(!getting)}
+              >
+                {good.ready ? <Check aria-hidden /> : <Swords aria-hidden />}
+                {good.ready ? "Ready" : "Get ready"}
+              </button>
+            )}
             <button
               type="button"
               className="hm-main"
               disabled={seen.locked}
-              onClick={() => stage.mode(decorating ? "live" : "decorate")}
+              onClick={() => {
+                setGetting(false);
+                stage.mode(decorating ? "live" : "decorate");
+              }}
               title={decorating ? "Back to living in it (B)" : "Decorate (B)"}
             >
               {decorating ? (
@@ -394,9 +423,11 @@ function InHand({ stage, seen }: { stage: HomeStage; seen: Seen }) {
 function Purse({
   seen,
   onShop,
+  humanity,
   children,
 }: {
   seen: Seen;
+  humanity: Humanity | null;
   onShop: (shelf: Shelf) => void;
   children: ReactNode;
 }) {
@@ -452,6 +483,7 @@ function Purse({
             {standing.next ? "It has everything. Now make it yours." : "Nothing left to want."}
           </p>
         )}
+        {humanity && <HumanityLine of={humanity} />}
       </div>
     </section>
   );

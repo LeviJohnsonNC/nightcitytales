@@ -44,7 +44,8 @@ export type Use =
   | "record"
   | "call"
   | "fix"
-  | "jack";
+  | "jack"
+  | "clean";
 export type Hex = `#${string}`;
 export type Good = {
   id: string;
