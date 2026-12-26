@@ -1,12 +1,12 @@
 # Cinematic readability and performance · 26 December 2026 01:29 UTC
 
 - LeviJohnsonNC/nightcitytales · codex/combat-readability from main c4c3c937. [Gear](combat-gear.md) merged in #566 and tested well.
-- Local milestone ready for review. Skirmish cues and framing, adaptive figure and courtyard rendering, phone cards and tools/scenes/skirmish-shot.mjs.
-- [Replay guide and captures](cinematic-combat.md). 7,587 tests, typecheck, build and lint passed with 16 existing warnings.
+- [PR #568](https://github.com/LeviJohnsonNC/nightcitytales/pull/568) open. Pushed db28d918. Skirmish cues and framing, adaptive figure and courtyard rendering, phone cards and tools/scenes/skirmish-shot.mjs.
+- [Replay guide and captures](cinematic-combat.md). db28d918 passed 7,587 tests, typecheck, build and lint (16 existing warnings).
 - Chromium checked the rack and blindness, Magpie to expiry, Docks to cooldown, reduced motion and both aim layouts. No hosted writes. Local music 404.
 - SwiftShader control 6.19 to 4.02–4.16 s at desktop width and 3.33 to 2.14–2.17 s at phone width. Same 6 damage.
-- Next publish review and check two-second threat recognition with a new player and timing on real hardware.
-- Resume with “Read docs/AI_HANDOFF.md and docs/cinematic-combat.md. Review the cinematic pass against my playtest notes.”
+- Next review #568. Check two-second threat recognition with a new player and timing on real hardware.
+- Resume with “Read docs/AI_HANDOFF.md and docs/cinematic-combat.md. Review PR #568 against my playtest notes.”
 
 # Every home, moving and first homes · 26 December 2026
 
