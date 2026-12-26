@@ -1,3 +1,12 @@
+# Night City map · 26 December 2026
+
+- Levi approved map milestones 1–3 together. Branch `codex/night-city-map`, LeviJohnsonNC/nightcitytales, from merged main 2bc4e822 (#582). Local worktree /private/tmp/nct-city-map-01a2af4d. Logs /private/tmp/nct-map-logs-01a2af4d.
+- Goal: playable 3D hologram, city → district → venue exploration and itinerary planning. Respect earned intel, three city signals, player choices, held turns and job arrivals.
+- Art input: owner's untracked `public/models/night-city/night-city-complete.glb` in the original checkout. Keep that checkout untouched. Use the atlas projection for pins regardless of model placement. No changes to printed data, prompts, saves or prices.
+- [Map guide and progress](city-map.md).
+- 20:29 UTC. Travel foundation ready locally. Engine mapTravel and Life mapDeparture share existing trip prices and arrival. 23 tests, scoped lint and typecheck passed. UI, model and full verification next. No blockers.
+- Resume with “Read docs/AI_HANDOFF.md and docs/city-map.md. Continue the map milestones on codex/night-city-map.”
+
 # Night City After Dark · 26 December 2026 17:48 UTC
 
 - [PR #578](https://github.com/LeviJohnsonNC/nightcitytales/pull/578) · LeviJohnsonNC/nightcitytales · codex/night-city-after-dark. Started at 1c450d3e and merged main d4a693ed (visitors #579) at 31825901. Worktree /private/tmp/nct-totentanz-01a2af4d. Leave the root checkout alone.
@@ -93,25 +102,5 @@ All merged, none of it played in the game by the owner yet:
 
 - Merged as #553: [what the room does](skirmish.md#what-the-room-does), for the player and for whoever
   they are fighting. Not yet played by the owner; balance waits for that.
-
-# Life sound · 25 December 2026 04:36 UTC
-
-- Goal: opt-in non-combat room ambience and cues in Life. Branch `codex/life-sound` from
-  GitHub main `be6812b4` after #551. [Cue list and review steps](life-sound.md).
-- Implementation `1e97fb81` in `src/features/life/sound`, NCAmp, the Life fixture and `public/audio/life-v1`
-  add six continuous backgrounds and ten effects. Club Atlantis and Xanadu keep a continuous
-  source between areas. Local commit ready for the sound PR against main.
-- All 7,032 tests, typecheck, lint (15 existing warnings) and production build passed.
-  Desktop and phone Chromium fixtures confirmed continuity,
-  filtering, credits, Agent hang-up, reload, mute, persistence and 16 browser decodes.
-- Next: review GitHub checks and listen on headphones and a physical phone. Playback and file
-  levels were checked programmatically. A listening pass and hosted play are outstanding.
-- Fresh prompt: “Read docs/AI_HANDOFF.md and docs/life-sound.md. Tune Life sound from my listening notes.”
-
-# The new fight, in the game · 25 December 2026
-
-- Merged as #551: [every fight in Life and the ordinary ones on jobs](skirmish.md#in-the-game) on the
-  new board, saved turn by turn on the existing rows. The old one is all still there: `?fights=old`, or
-  `NEW_FIGHTS`. It still runs jobs with something of their own on the map and the handwritten ones.
 
 Earlier work is in the history of this file.
