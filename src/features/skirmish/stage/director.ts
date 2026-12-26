@@ -28,6 +28,7 @@ import { battlefieldProjection } from "@/features/play/battlefieldProjection";
 import type { V } from "@/features/play/people/frames";
 import { paceOf } from "../figures/gait";
 import { barrel, eyePort, movingPart, sided } from "./implantPlayback";
+import { changeHands, EXCHANGE } from "../figures/handling";
 import { holdIt, JACK, LOB, REACH, RELOAD, SLIDE, STUMBLE, SWAP, THROW } from "../figures/moves";
 import { Flying } from "../figures/flying";
 import { heldBy, kindOf, nameOf, partOf, type Casting } from "../skirmishCast";
@@ -1761,9 +1762,10 @@ export class Director implements Stage {
   private *swap(id: string, after: Skirmish): Beat {
     const { body } = this.troupe.get(id);
     this.sound.play("cloth", this.pan(id));
-    body.play(SWAP);
-    yield 135;
-    body.kind = heldBy(after.fighters[id]!);
+    const next = heldBy(after.fighters[id]!);
+    body.play(id === "you" && !body.behind ? changeHands(body.kind, next) : SWAP);
+    yield EXCHANGE;
+    body.kind = next;
     const { gun, blade } = after.fighters[id]!;
     this.tell((f) => Object.assign(f[id]!, { gun, blade }));
     if (gunIn(after.fighters[id]!)) this.sound.play("cock", this.pan(id));

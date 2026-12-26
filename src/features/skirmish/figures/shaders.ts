@@ -14,6 +14,8 @@ layout(location=2) in float aMade;
 layout(location=3) in float aOpen;
 layout(location=4) in vec4 aBones;
 layout(location=5) in vec4 aPull;
+layout(location=6) in vec4 aFlex;
+uniform vec4 uExpression;
 uniform vec4 uBones[${BONES.length * 3}];
 uniform mat4 uView;
 uniform float uPlace;
@@ -57,8 +59,22 @@ void main() {
     p.x*=1.0+width*(uFit.y-0.16*muscle*waist);
     p.y*=1.0+torso*(uFit.y-0.13*muscle*waist)*(1.0-smoothstep(0.4,0.54,abs(p.x)));
   }
-  if(uFit.x==2.0 && (aMade==2.0||aMade==8.0)){
-    p.x+=uFit.w*(smoothstep(0.055,0.225,-p.y)+smoothstep(0.1,0.24,1.66-p.z)*0.65+smoothstep(1.80,1.91,p.z)*0.25);
+  if(uFit.x==2.0){
+    // Displacements on the sculpted head, in millimetres before skinning.
+    if(aFlex.x==1.0)p.xyz+=aFlex.yzw*uExpression.x*0.001;
+    if(aFlex.x==2.0){
+      p.x+=uExpression.y*0.0021*aFlex.y;
+      p.y+=aFlex.z*smoothstep(0.56,1.0,uExpression.x)*0.001;
+      p.z+=aFlex.w*uExpression.x*0.001;
+    }
+    if(aFlex.x==3.0)p.z+=uExpression.z*(p.x>0.0?0.004:0.002);
+    if(aFlex.x==4.0)p.z+=uExpression.w*smoothstep(0.008,0.024,abs(p.x))*0.004;
+    if(aFlex.x==5.0)p.x+=aFlex.w*uFit.w*0.014;
+    if(aFlex.x==6.0){
+      float freedom = max(smoothstep(50.0,184.0,-aFlex.z),smoothstep(80.0,213.0,-aFlex.w));
+      p.x+=uFit.w*(freedom+smoothstep(122.0,230.0,aFlex.w)*0.26);
+      p.y-=abs(uFit.w)*freedom*0.28;
+    }
   }
   vec3 place = vec3(0.0), normal = vec3(0.0);
   vOff = 0.0;

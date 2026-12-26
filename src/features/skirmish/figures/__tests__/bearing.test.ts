@@ -1,0 +1,105 @@
+import { describe, it, expect } from "vitest";
+import { CHARACTERS } from "@/engine/skirmish";
+import { BONES } from "@/features/play/people/bones";
+import { BUILT } from "@/features/play/people/figureParts";
+import { IDLE } from "@/features/home/stage/acts";
+import { CAST } from "../../skirmishCast";
+import { Body } from "../body";
+import { AT, rowOf } from "../pose";
+import { atEase, bearing, expression, inStride, onGuard } from "../bearing";
+import { changeHands, EXCHANGE } from "../handling";
+
+describe("the moving player", () => {
+  it("gives every Role its own gesture and eases back onto the same feet", () => {
+    const gestures = new Set<string>();
+    for (const role of CHARACTERS) {
+      const style = bearing(role, undefined, "steady");
+      const row = rowOf(IDLE(0));
+      atEase(row, style, 3.1);
+      gestures.add([row[AT.left], row[AT.right], row[AT.right + 2]].join("/"));
+      const quiet = rowOf(IDLE(0));
+      atEase(quiet, style, 0, true);
+      expect(row.slice(AT.rightFoot, AT.aim)).toEqual(quiet.slice(AT.rightFoot, AT.aim));
+      const reduced = rowOf(IDLE(0));
+      atEase(reduced, style, 3.1, true);
+      expect(reduced).toEqual(quiet);
+    }
+    expect(gestures.size).toBe(CHARACTERS.length);
+  });
+  it.each(CHARACTERS)(
+    "keeps %s shoulders and wrists joined through the gesture and a turn",
+    (role) => {
+      const body = new Body({ x: 0, y: 0 }, 0, BUILT["body-street-w"]!, CAST[role].manner, null);
+      body.strolls = true;
+      body.as = IDLE(0);
+      body.idleAt = 0;
+      body.bearing = bearing(role);
+      body.settle();
+      const bounds = [];
+      for (let k = 0; k < 141; k++) {
+        body.idleAt = k * 0.05;
+        body.face = Math.sin(body.idleAt);
+        body.update(50);
+        for (const bone of BONES) {
+          const { x, y, z, o } = body.bones[bone];
+          if (![...x, ...y, ...z, ...o].every(Number.isFinite)) throw Error(bone);
+        }
+        const { handR, foreR, armR, handL, foreL, armL } = body.bones;
+        for (const [a, b, c] of [
+          [handR, foreR, armR],
+          [handL, foreL, armL],
+        ] as const) {
+          bounds.push(
+            Math.abs(Math.hypot(...a.o.map((v, i) => v - b.o[i]!)) - 0.262),
+            Math.abs(Math.hypot(...b.o.map((v, i) => v - c.o[i]!)) - 0.285),
+          );
+        }
+      }
+      expect(Math.max(...bounds)).toBeLessThan(1e-5);
+    },
+  );
+  it("loads the upper body without altering contacts, aim, cover or shield holds", () => {
+    const mobile = bearing("rockerboy");
+    const heavy = { ...mobile, load: 1 };
+    const base = rowOf({});
+    const row = base.slice();
+    const weighted = base.slice();
+    inStride(row, mobile, 0.4, true, null, false);
+    inStride(weighted, heavy, 0.4, true, null, false);
+    expect(weighted[AT.lean]).toBeGreaterThan(row[AT.lean]!);
+    expect(weighted[AT.hip + 2]).toBeLessThan(row[AT.hip + 2]!);
+    expect(weighted.slice(AT.rightFoot, AT.aim)).toEqual(row.slice(AT.rightFoot, AT.aim));
+    for (const mode of ["aim", "lowAim", "hunker", "stagger", "yield", "fright"] as const) {
+      const moving = base.slice();
+      onGuard(moving, heavy, 2.9, mode, "rifle", false);
+      expect(moving).toEqual(base);
+    }
+    const shield = base.slice();
+    onGuard(shield, heavy, 3, "ready", "pistol", true);
+    expect(shield).toEqual(base);
+  });
+  it("spares an injured leg, cradles a hurt arm and never gestures while asleep", () => {
+    const row = rowOf({});
+    const sound = row.slice();
+    const sore = bearing("medtech", undefined, "loose", "leg");
+    inStride(row, sore, 0.3, true, null, false);
+    inStride(sound, { ...sore, injury: null }, 0.3, true, null, false);
+    expect(row[AT.hip + 2]).toBeLessThan(sound[AT.hip + 2]!);
+    const arm = bearing("nomad", undefined, "loose", "arm");
+    atEase(row, arm, 3);
+    expect(row[AT.right]).toBeLessThan(0);
+    expect(expression(arm, 1.315, true, false, 3)).toEqual([0, 0, 0, 0]);
+    expect(expression(arm, 1.315, false, false, 3)[0]).toBeCloseTo(1);
+    expect(expression(arm, 1.617, false, false, 3)[0]).toBe(0);
+    expect(expression(arm, 2, false, true, null)).toEqual([1, 0, 0, 0]);
+  });
+  it("reaches a different mount at the same exchange for each weapon", () => {
+    const hands = ["pistol", "rifle", "sword"].map((k) =>
+      changeHands("smg", k as "pistol" | "rifle" | "sword"),
+    );
+    const grips = hands.map((m) => m.keys.find(([at]) => at === EXCHANGE)![1].right!);
+    expect(grips[0]![2]).toBeLessThan(grips[1]![2]);
+    expect(grips[2]![0]).toBeLessThan(0);
+    expect(hands.every((m) => m.keys.at(-1)![0] <= EXCHANGE + 170)).toBe(true);
+  });
+});

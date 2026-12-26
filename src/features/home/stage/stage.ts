@@ -1,6 +1,8 @@
 /** The home on the page: what the camera is looking at, what the hand is doing, and who is in
  * it. It asks the engine what may be done and draws what comes back; React only reads it. */
 import {
+  AS_WORN,
+  type Wardrobe,
   buy,
   doingOf,
   earn,
@@ -53,6 +55,7 @@ import {
 import type { Look } from "./models";
 import { loadMaterials } from "./surfaces";
 import { BOXES, Painter, type Hour, type Live } from "./painter";
+import { inMirror } from "../../likeness/style";
 import { Person, type Dweller } from "./person";
 import { onWall } from "./shell";
 import { ABOUT, LINES } from "../homeWords";
@@ -243,14 +246,14 @@ export class HomeStage {
       this.painter = new Painter(this.canvas, this.home, materials, this.outside);
       this.painter.setHour(this.seen.hour);
       this.painter.setArms(this.guns.map((g) => g.id));
-      this.person = new Person(this.painter.gl);
+      this.person = new Person(this.painter.gl, this.still);
       this.person.footstep = () => this.noise("step");
       this.person.hear = (what, hard) => this.noise(what, hard);
       this.person.arrived = (d) => this.arrived(d);
       this.person.done = () => this.set({ doing: null });
       const plan = planOf(this.home.plan);
       const door = { x: plan.door.at + plan.door.wide / 2, y: 0.45 };
-      await this.person.become(this.who, door);
+      await this.person.become(this.dressed(), door);
       if (this.closed) return;
       this.person.goTo(this.home, { x: plan.width * 0.56, y: plan.depth * 0.46 });
       this.resize();
@@ -315,6 +318,7 @@ export class HomeStage {
       this.past = [...this.past, this.home].slice(-HISTORY);
       this.ahead = [];
     }
+    const changed = this.home.wardrobe !== home.wardrobe;
     const was = this.seen.standing;
     const standing = standingOf(home);
     this.set({ home, standing, canUndo: this.past.length > 0, canRedo: this.ahead.length > 0 });
@@ -322,6 +326,7 @@ export class HomeStage {
       this.noise("rank");
       this.say(LINES.rank[standing.rank]);
     }
+    if (changed) void this.be(this.who, true);
     this.person?.check(home);
     this.person?.shove(home);
     this.kept(home);
@@ -576,10 +581,36 @@ export class HomeStage {
   before(on: boolean) {
     if (on !== this.seen.before) this.set({ before: on });
   }
+  mirror: (() => void) | null = null;
+  private dressed(): Dweller {
+    return { ...this.who, look: inMirror(this.who, this.home.wardrobe ?? AS_WORN) };
+  }
+  /** A change of clothes travels with the room without entering the furniture undo stack. */
+  async wear(wardrobe: Wardrobe) {
+    if (this.closed || this.seen.locked) return false;
+    const withStyle = (home: HomeRoom) => ({ ...home, wardrobe });
+    const next = { ...this.who, look: inMirror(this.who, wardrobe) };
+    await this.person?.become(next, this.person.at, true);
+    if (this.closed) return false;
+    if (this.seen.locked) {
+      await this.be(this.who, true);
+      return false;
+    }
+    this.past = this.past.map(withStyle);
+    this.ahead = this.ahead.map(withStyle);
+    const home = withStyle(this.home);
+    this.set({ home });
+    this.kept(home);
+    return true;
+  }
   async be(who: Dweller, clothesOnly = false) {
     this.who = who;
     const plan = planOf(this.home.plan);
-    await this.person?.become(who, { x: plan.width / 2, y: plan.depth / 2 }, clothesOnly);
+    await this.person?.become(
+      this.dressed(),
+      { x: plan.width / 2, y: plan.depth / 2 },
+      clothesOnly,
+    );
   }
   usesOf(id: number): readonly Use[] {
     const it = this.home.items.find((i) => i.id === id);
@@ -642,6 +673,14 @@ export class HomeStage {
     if (it && !it.on && turnOn !== undefined) this.flipIt(turnOn);
     // It may be a screen they asked for, and a seat they are in.
     const asked = this.home.items.find((i) => i.id === (d.use === "watch" ? d.screen : d.item));
+    if (
+      !ready &&
+      !this.freely &&
+      !this.seen.locked &&
+      d.use === "look" &&
+      (asked?.good === "mirror" || asked?.good === "wardrobe")
+    )
+      this.mirror?.();
     const bad = d.use === "sleep" && asked && goodOf(asked.good)!.price <= 50;
     if (!ready && Math.random() < 0.75)
       this.say(bad ? LINES.poorSleep : (ABOUT[asked?.good ?? ""] ?? LINES.use[d.use]));

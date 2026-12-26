@@ -27,6 +27,7 @@ import {
   type V,
 } from "@/features/play/people/frames";
 import { skeleton, type Bent, type Skeleton } from "@/features/play/people/skeleton";
+import { atEase, inStride, onGuard, expression, type Bearing } from "./bearing";
 import { gait, strideOf } from "./gait";
 import { AMBLE, stroll, strollOf } from "./stroll";
 import { holdIt, stance, type Hold, type Manner, type Mode, type Move } from "./moves";
@@ -109,6 +110,22 @@ export class Body {
   crouched = 0;
   /** Somebody at home, who walks everywhere: with this they never run. */
   strolls = false;
+  bearing: Bearing | null = null;
+  /** Only when the actor is standing free at home. */
+  idleAt: number | null = null;
+  quiet = false;
+  sleeping = false;
+  private lived = 0;
+  get expression() {
+    if (!this.bearing) return;
+    return expression(
+      this.bearing,
+      this.lived,
+      this.quiet,
+      this.sleeping || !!this.rag,
+      this.idleAt,
+    );
+  }
   /** Seconds they have been walking, this time. */
   private off = 0;
   private turn = 0;
@@ -358,6 +375,7 @@ export class Body {
   private go(ms: number) {
     const dt = ms / 1000;
     this.clock += ms;
+    this.lived += dt;
     if (this.rag) {
       this.rag.step(dt);
       this.fallen(dt);
@@ -544,8 +562,16 @@ export class Body {
       );
     else {
       row = this.as ? rowOf(this.as) : stance(this.mode, this.manner, this.kind, this.behind);
-      this.breathe(row);
+      if (this.bearing) {
+        if (this.strolls && this.idleAt !== null)
+          atEase(row, this.bearing, this.idleAt, this.quiet);
+        else if (!this.strolls && !this.quiet)
+          onGuard(row, this.bearing, this.lived, this.mode, this.kind, this.behind);
+      }
+      if (!this.quiet) this.breathe(row);
     }
+    if (!clip && this.bearing && this.pace > (this.strolls ? AMBLE : 0.3))
+      inStride(row, this.bearing, this.turn, this.strolls, this.kind, this.behind);
     if (this.look && !(clip && !this.softLook)) {
       const angle = Math.atan2(this.look.y - this.at.y, this.look.x - this.at.x);
       const off = wrap(angle - this.heading) / rad - row[AT.yaw]!;
@@ -557,8 +583,9 @@ export class Body {
   private softLook = false;
   /** Alive, even when nothing is happening to them. */
   private breathe(row: Row) {
-    const t = this.clock / 1000;
-    const hard = this.mode === "stagger" ? 2.6 : this.mode === "calm" ? 0.7 : 1;
+    const t = this.bearing ? this.lived : this.clock / 1000;
+    const hard =
+      this.mode === "stagger" ? 2.6 : this.mode === "calm" ? 0.7 : 1 + (this.bearing?.hurt ?? 0);
     const fast = this.mode === "stagger" ? 6.4 : this.manner === "rusher" ? 3.4 : 2.05;
     const breath = Math.sin(t * fast);
     row[AT.hip + 2]! += breath * 0.005 * hard;

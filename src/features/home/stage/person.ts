@@ -11,6 +11,7 @@ import {
 } from "@/engine/homeRoom";
 import { BUILT } from "@/features/play/people/figureParts";
 import type { Bone } from "@/features/play/people/bones";
+import { bearing, type Bearing } from "@/features/skirmish/figures/bearing";
 import { Body, SQUARE, turnBy } from "@/features/skirmish/figures/body";
 import { HOOK, KICK, PUNCH, UPPERCUT } from "@/features/skirmish/figures/moves";
 import {
@@ -239,7 +240,12 @@ const PROPS: Record<string, () => Mesh> = {
 };
 
 /** Who lives here: what they look like, and how they carry themselves. */
-export type Dweller = Pick<Part, "look" | "manner">;
+export type Dweller = Pick<Part, "look" | "manner"> & {
+  street?: Part["look"];
+  casual?: Part["look"];
+  injury?: Bearing["injury"];
+  hurt?: number;
+};
 
 export class Person {
   private readonly studio: Studio;
@@ -264,7 +270,10 @@ export class Person {
   arrived: (doing: Doing) => void = () => {};
   done: () => void = () => {};
 
-  constructor(gl: WebGL2RenderingContext) {
+  constructor(
+    gl: WebGL2RenderingContext,
+    private readonly still = false,
+  ) {
     this.studio = new Studio(0, 0, gl);
     this.studio.rims = [
       [0.1, 0.03, 0.07],
@@ -272,14 +281,18 @@ export class Person {
     ];
   }
   /** Come in as this person, or turn into them on the spot. */
-  async become({ look, manner }: Dweller, at: Spot, clothesOnly = false) {
+  async become({ look, manner, injury, hurt }: Dweller, at: Spot, clothesOnly = false) {
     const request = ++this.fitting;
     const { body, head } = figureOf(look, null);
     const layers = clothing(look, body, head);
     await this.studio.load(layers.map((p) => p.part));
     if (request !== this.fitting) return;
+    const pose = look.style
+      ? bearing(look.style.role, look.kit, look.style.wardrobe.attitude, injury, hurt)
+      : null;
     // An inventory refresh at the workbench should not make the player stand up.
     if (clothesOnly && this.body) {
+      this.body.bearing = pose;
       this.parts = layers;
       return;
     }
@@ -293,6 +306,9 @@ export class Person {
       look.size,
     );
     next.strolls = true;
+    next.bearing = pose;
+    next.quiet = this.still;
+    next.idleAt = 0;
     next.as = IDLE(0);
     next.settle();
     this.body = next;
@@ -402,6 +418,8 @@ export class Person {
     this.air(dt);
     this.swinging(dt);
     const { busy } = this;
+    body.idleAt = null;
+    body.sleeping = busy?.phase === "do" && busy.doing.use === "sleep";
     if (busy && busy.phase !== "walk") this.act(busy, dt, home);
     else {
       this.high += (0 - this.high) * Math.min(1, dt * 9);
@@ -415,7 +433,8 @@ export class Person {
       } else {
         this.idle += dt;
         this.speed = body.pace = 0;
-        body.as = IDLE(this.idle);
+        body.idleAt = this.idle;
+        body.as = IDLE(body.bearing || this.still ? 0 : this.idle);
       }
     }
     body.update(dt * 1000);
@@ -630,6 +649,7 @@ export class Person {
     const { gl, view } = live;
     const sitter: Sitter = {
       id: "you",
+      expression: body.expression,
       parts: this.parts,
       bones: body.bones,
       rest: body.rest,

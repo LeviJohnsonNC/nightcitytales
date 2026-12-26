@@ -61,7 +61,7 @@ export default function Turntable({ model, look }: { model?: Model; look: Appear
     };
   }, [look]);
   useEffect(() => {
-    preview.current?.view(angle, zoom, neon);
+    preview.current?.view(angle, zoom, neon ? "neon" : "day");
   }, [angle, zoom, neon]);
   return (
     <div className="pc-stage" data-neon={neon}>

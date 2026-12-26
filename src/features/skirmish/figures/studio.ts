@@ -39,6 +39,7 @@ export type Dressed = {
 };
 /** Somebody to draw: what they have on, where their bones are and what light is on them. */
 export type Sitter = {
+  expression?: import("./bearing").Expression | undefined;
   id: string;
   parts: readonly Dressed[];
   bones: Bones;
@@ -258,7 +259,7 @@ export class Studio {
       }),
     );
   }
-  private upload(data: MeshData): Loaded {
+  private upload(data: MeshData & { motion?: Float32Array }): Loaded {
     const { gl } = this;
     const buffers: WebGLBuffer[] = [];
     const allocate = () => {
@@ -287,6 +288,7 @@ export class Studio {
     put(3, data.open, 1, gl.UNSIGNED_BYTE, true);
     put(4, data.bones, 4, gl.UNSIGNED_BYTE, false);
     put(5, data.pull, 4, gl.UNSIGNED_BYTE, true);
+    if (data.motion) put(6, data.motion, 4, gl.FLOAT, false);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, allocate());
     const small = data.corners < 65536;
     gl.bufferData(
@@ -593,6 +595,7 @@ export class Studio {
     sitter.wounds?.slice(-WOUNDS).forEach((w, i) => wounds.set(w, i * 4));
     gl.uniform4fv(this.where("uWound"), wounds);
     gl.uniform1f(this.where("uFade"), fade);
+    gl.uniform4fv(this.where("uExpression"), sitter.expression ?? [0, 0, 0, 0]);
     let moved = false;
     for (const {
       part,

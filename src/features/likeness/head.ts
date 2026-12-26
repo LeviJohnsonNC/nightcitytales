@@ -87,6 +87,7 @@ export function sculptHead(f: Likeness, covered = false, chrome?: Chrome) {
       [2, 3, 4, 3, 1],
     );
     if (f.metal === "earrings" || f.metal === "both") {
+      b.flex(5, ([, , z]) => [0, 0, Math.max(0, -z - 31)]);
       b.bead("metal", [side, 6, -31], [4, 4, 4]);
       b.strand(
         "metal",
@@ -98,6 +99,7 @@ export function sculptHead(f: Likeness, covered = false, chrome?: Chrome) {
         1.55,
       );
     }
+    b.flex(0);
     const implant = chrome?.sites.find((l) => l.site === "eye" && sign(l.side) === s);
     const audio = chrome?.sites.find((l) => l.site === "ear" && sign(l.side) === s);
     if (audio && !covered) {
@@ -153,7 +155,9 @@ export function sculptHead(f: Likeness, covered = false, chrome?: Chrome) {
       const z = 1.8 * t + eyeH * h * edge ** 0.74;
       return [x, front(x, z) + 1.7 + edge * (4.8 - 1.9 * h * h) + offset, z];
     };
+    b.flex(2, ([x, , z]) => [0, -11, -z + (1.8 * (s * x - 32)) / 17 - 1.3]);
     b.sheet(implant ? "dark" : "inner", 16, 6, (u, v) => eye((u * 2 - 1) * s, v * 2 - 1), false);
+    b.flex(2, ([x, , z]) => [1, -12, -z + (1.8 * (s * x - 32)) / 17 - 1.3]);
     for (const ring of implant ? [1, 0.9, 0.74, 0.57, 0.39] : [1, 0.84, 0.43]) {
       b.sheet(
         implant
@@ -185,7 +189,38 @@ export function sculptHead(f: Likeness, covered = false, chrome?: Chrome) {
       );
     }
     b.bead("white", eye(-0.12 * s, 0.35, 1.5), [1.25, 0.9, 1.25], 7);
+    // Each lid folds down over the eyeball along its curved surface.
+    // The iris and white tuck into the socket as the lids meet.
     for (const h of [1, -1]) {
+      b.flex(1, ([x, , z]) => {
+        const t = (x * s - 32) / 17;
+        if (Math.abs(t) >= 1) return [0, 0, 0];
+        const rim = eye(t, h, 0.9);
+        const shut = eye(t, -0.27, 2.55);
+        const weight = clamp(1 - ((z - rim[2]) * h) / 3.5);
+        return [0, (shut[1] - rim[1]) * weight, (shut[2] - rim[2]) * weight];
+      });
+      b.sheet(
+        implant ? "metal" : "skin",
+        22,
+        3,
+        (u, v) => {
+          const t = (u * 2 - 1) * s;
+          const rim = eye(t, h, 1);
+          const fold = h === 1 ? v : 1 - v;
+          return [rim[0], rim[1] + 0.85 - fold * 4, rim[2] + h * fold * 3.8];
+        },
+        false,
+        0.88,
+      );
+      // Translate the whole lash, including its upper edge, to the new lid.
+      b.flex(1, ([x, , z]) => {
+        const t = (x * s - 32) / 17;
+        if (Math.abs(t) >= 1) return [0, 0, 0];
+        const rim = eye(t, h, 0.9);
+        const shut = eye(t, -0.27, 2.88);
+        return [0, shut[1] - rim[1], shut[2] - rim[2] - (z - rim[2]) * 0.44];
+      });
       const lash = h === 1 || f.makeup !== "none";
       b.strand(
         lash ? "dark" : "extra",
@@ -193,6 +228,7 @@ export function sculptHead(f: Likeness, covered = false, chrome?: Chrome) {
         [0.4, 1.1, lash ? 1.55 : 0.9, lash && f.makeup !== "none" ? 2.6 : 1.1, 1, 0.1],
       );
     }
+    b.flex(3);
     const lift = f.brow === "arched" ? 6 : 0;
     line(
       "bottom",
@@ -206,6 +242,7 @@ export function sculptHead(f: Likeness, covered = false, chrome?: Chrome) {
       [1.5, brow, brow * 0.84, 1.7, 0.2],
       2,
     );
+    b.flex(0);
     if (f.eyes === "hooded" || f.age !== "smooth")
       line(
         "extra",
@@ -383,6 +420,7 @@ export function sculptHead(f: Likeness, covered = false, chrome?: Chrome) {
       ),
       1.45,
     );
+  b.flex(4);
   const lipZ = -60 - length * 0.32;
   for (const h of [-1, 1]) {
     b.sheet(
@@ -416,6 +454,7 @@ export function sculptHead(f: Likeness, covered = false, chrome?: Chrome) {
     [0.2, 0.7, 0.85, 0.7, 0.2],
     4,
   );
+  b.flex(0);
   if (f.scar !== "none") {
     const path: [number, number][] =
       f.scar === "brow"
@@ -558,6 +597,7 @@ export function sculptHead(f: Likeness, covered = false, chrome?: Chrome) {
         [3, 5, 5, 0.8],
         4,
       );
+  b.flex(6, ([x, y, z]) => [x, y, z]);
   hairOn(b, chrome?.techhair && !f.accent ? { ...f, accent: chrome.color } : f, covered);
   return b.finish();
 }

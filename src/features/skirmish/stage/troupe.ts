@@ -29,6 +29,7 @@ import {
   type Casting,
   type Part,
 } from "../skirmishCast";
+import { bearing } from "../figures/bearing";
 import { Body, SQUARE } from "../figures/body";
 import { CUTS, type Limb, type Piece } from "../figures/gore";
 import { GATLING_AXIS, type Mode } from "../figures/moves";
@@ -203,6 +204,13 @@ export class Troupe {
       open: [],
     };
     actor.body.lame = f.lame || (f.id === "you" && this.told().injury === "leg");
+    if (f.id === "you")
+      actor.body.bearing = bearing(
+        this.told().who,
+        look.kit,
+        look.style?.wardrobe.attitude,
+        this.told().injury,
+      );
     this.actors.set(f.id, actor);
     return actor;
   }
@@ -506,6 +514,13 @@ export class Troupe {
     for (const actor of this.actors.values()) {
       const { body } = actor;
       const ms = actor.id === "you" || actor.down ? whole : whole * others;
+      if (body.bearing) {
+        const state = this.told();
+        const self = state.fighters[actor.id]!;
+        body.quiet = !detailed;
+        body.bearing.hurt = 1 - self.hp / Math.max(1, self.hpMax);
+        body.bearing.injury = state.injury;
+      }
       const devices = actor.part.look.chrome?.devices;
       if (devices?.length) {
         const active = movingPart(actor);
@@ -664,6 +679,7 @@ export class Troupe {
         gone: lost,
         ...lit,
         flash,
+        expression: body.expression,
         wounds: actor.wounds.map((w) => [...w.at, w.r] as const),
       });
       actor.pieces.forEach(({ piece, parts: worn }, i) => {

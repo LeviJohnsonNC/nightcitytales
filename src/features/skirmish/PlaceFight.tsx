@@ -9,7 +9,7 @@
  * the end are the shipping code. Only the campaign is made up. */
 import { armorLoadout } from "../play/encounterModel";
 import { sampleImplants } from "../likeness/chrome";
-import { exampleFor, sampleArmor } from "../likeness/examples";
+import { exampleFor, sampleArmor, reviewWardrobe } from "../likeness/examples";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { composeLifeFight, getPlace, resolveItemKind, seededRng, slotFor } from "@/engine";
@@ -103,7 +103,13 @@ function madeUp(p: URLSearchParams) {
   const implants = sampleImplants(list("chrome", "sandevistan"));
   const equipment =
     model || armor.length
-      ? { implants, rows: inventory, startSp: player.spBody, gunRows: [] as string[] }
+      ? {
+          implants,
+          wardrobe: reviewWardrobe(p),
+          rows: inventory,
+          startSp: player.spBody,
+          gunRows: [] as string[],
+        }
       : undefined;
   const role = CHARACTERS.find((c) => c === p.get("who")) ?? "solo";
   const saved = openFight({
@@ -123,7 +129,7 @@ function madeUp(p: URLSearchParams) {
     } as unknown as CampaignVitals,
     inventory,
     cyberware: list("chrome", "sandevistan").map((item_id) => ({ item_id })),
-    injury: null,
+    injury: (["arm", "leg", "eye"] as const).find((v) => p.get("injury") === v) ?? null,
     arena: live.layout!.arena,
     state: live.state,
     data: live.data,
