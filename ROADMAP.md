@@ -91,7 +91,11 @@ ready to commit to this." In order:
 6. ~~The 44 bars, clubs and restaurants each look like themselves in a fight, and Air and
    Bear's have their own special objects.~~ Built and played: "I'm actually really happy with
    this." [How, and what is not done](docs/place-looks.md).
-7. Most places at that quality, and unnamed ones made on the fly from what the GM says, never
+7. ~~Something to do instead of fighting, on the card before one starts.~~ Built in Life and on
+   the job played there, not yet played: [the Standoff](docs/one-gm.md#before-the-first-blow).
+   Next, on the owner's word: gear, chrome and Role moves that count there, then the other
+   kinds of job, whose fights start with no confirmation at all.
+8. Most places at that quality, and unnamed ones made on the fly from what the GM says, never
    pre-modelled. The owner plays after each step.
    1. ~~Alleys and streets, with the GM's light, weather and clutter.~~ Built and played.
    2. ~~An indoor kit: police stations, fire halls, hospitals, homes, hotels, shops, offices,
@@ -104,14 +108,14 @@ ready to commit to this." In order:
       [How](docs/place-looks.md), "Open ground".
    5. ~~Everybody dressed as they were written, and easy to tell apart.~~ Built, not yet
       played. [How](docs/people.md). Later: the player's own likeness.
-8. ~~People remember promises, favours and insults between visits, and strangers become
+9. ~~People remember promises, favours and insults between visits, and strangers become
    contacts.~~ Built, not yet played. [How](docs/one-gm.md), "People who remember".
-9. The same GM on Jobs, from the offer to the payout. [How](docs/one-gm.md), "When they are on
-   a job".
-   1. ~~One kind first: get something out of a place and bring it back.~~ Built, not yet played.
-   2. The owner plays one from the offer to the payout.
-   3. The other kinds, then the authored jobs, then the older Job GM can go. On hold until a
-      fight is fun.
+10. The same GM on Jobs, from the offer to the payout. [How](docs/one-gm.md), "When they are on
+    a job".
+11. ~~One kind first: get something out of a place and bring it back.~~ Built, not yet played.
+12. The owner plays one from the offer to the payout.
+13. The other kinds, then the authored jobs, then the older Job GM can go. On hold until a
+    fight is fun.
 
 Typed plans in fights are paused. This replaces the
 [earlier campaign plan](docs/gm-campaign-roadmap.md).

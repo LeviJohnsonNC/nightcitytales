@@ -52,6 +52,7 @@ export function theNewWay(
   scene: AuthoredScene,
   full: Pick<FullCampaign, "cyberware" | "flags" | "campaign">,
   character: Pick<FullCharacter, "character" | "roleAbility">,
+  jump?: "first" | "late",
 ) {
   if (!newFights() || !isPlainFight(scene, full.campaign.current_mission_id)) return {};
   const ready = readyToFight(full, character);
@@ -61,6 +62,7 @@ export function theNewWay(
       injury: readInjury(full.flags)?.part ?? null,
       loads: readLoads(full.flags),
       ...(ready && { ready }),
+      ...(jump && { jump }),
     },
   };
 }

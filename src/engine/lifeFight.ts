@@ -50,6 +50,8 @@ export type LifeFight = {
   /** Where it broke out, and what it was like there. A row without one is from before
    * fights could happen outside, and those were all in the place itself. */
   ground?: FightGround;
+  /** It was the player’s own words that started it, so they can say they never meant it. */
+  typed?: true;
 };
 
 const isRare = (kind: FighterKind) => "rare" in data.kinds[kind];

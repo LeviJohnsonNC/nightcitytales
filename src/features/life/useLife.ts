@@ -69,6 +69,9 @@ import type { IpTally, Playstyles } from "@/features/campaign/ipAward";
 import { commitMove } from "@/features/campaign/moving";
 import { askTagFrom } from "./hookOffer";
 import { feelingsOf, pendingFight, settleLifeFight, startLifeFight } from "./gm/gmFightOps";
+import { commitStandoffRoll, endStandoff, readStandoffIdea } from "./gm/standoffOps";
+
+type EndedStandoff = Parameters<typeof endStandoff>[1];
 
 export function useLife(campaignId: string) {
   const queryClient = useQueryClient();
@@ -97,6 +100,18 @@ export function useLife(campaignId: string) {
   const startFight = useMutation({
     mutationFn: () => startLifeFight(campaignId),
     onSettled: invalidate,
+  });
+  /** Anything done about one instead of fighting: a roll, or a way out that takes none. */
+  const standoff = useMutation({
+    mutationFn: (
+      did: { roll: Parameters<typeof commitStandoffRoll>[1] } | { end: EndedStandoff },
+    ) =>
+      "roll" in did ? commitStandoffRoll(campaignId, did.roll) : endStandoff(campaignId, did.end),
+    onSettled: invalidate,
+  });
+  const idea = useMutation({
+    mutationFn: ({ id, words }: { id: string; words: string }) =>
+      readStandoffIdea(campaignId, id, words),
   });
   const settleFight = useMutation({
     mutationFn: () => settleLifeFight(campaignId),
@@ -485,6 +500,15 @@ export function useLife(campaignId: string) {
     beside,
     startFight: () => startFight.mutate(),
     settleFight: () => settleFight.mutate(),
+    /** The dice are thrown. Kept until they are saved, so nobody has to throw them again. */
+    rollStandoff: (roll: Parameters<typeof commitStandoffRoll>[1]) => standoff.mutate({ roll }),
+    endStandoff: (end: EndedStandoff) => standoff.mutate({ end }),
+    standoffUnsaved: standoff.isError && !!standoff.variables && "roll" in standoff.variables,
+    retryStandoff: () => standoff.variables && standoff.mutate(standoff.variables),
+    readIdea: (id: string, words: string) => {
+      standoff.reset();
+      return idea.mutateAsync({ id, words }).catch(() => null);
+    },
     fightError: settleFight.isError,
     /** Something has to be answered before anything else can be done. */
     held: !!pendingCheck || !!fight,
@@ -495,6 +519,7 @@ export function useLife(campaignId: string) {
       turn.isPending ||
       startFight.isPending ||
       settleFight.isPending ||
+      standoff.isPending ||
       hangUp.isPending ||
       check.isPending ||
       accept.isPending ||
@@ -511,6 +536,8 @@ export function useLife(campaignId: string) {
         turn.error ??
         startFight.error ??
         settleFight.error ??
+        standoff.error ??
+        idea.error ??
         hangUp.error ??
         accept.error ??
         closeJob.error ??
@@ -600,8 +627,9 @@ export function useLife(campaignId: string) {
     home,
     /** Whatever is out of the Family Motorpool, so the map quotes the real minutes. */
     vehicleRule,
-    // Nobody leaves between the end of a fight and what it cost them, which would go unpaid.
-    travelBusy: travel.isPending || (!!fight && fight.stage !== "start"),
+    // Nobody leaves between the end of a fight and what it cost them, which would go unpaid,
+    // and walking out of one that is about to start is backing down, which is on its card.
+    travelBusy: travel.isPending || !!fight,
     narrateFixedResult: async (resolved: string) => {
       try {
         await fixedNarration.mutateAsync(resolved);

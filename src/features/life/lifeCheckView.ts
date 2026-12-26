@@ -1,3 +1,4 @@
+import { readStandoffRolled } from "@/engine/ledger";
 import type { CampaignEvent } from "@/lib/backend";
 import type { CheckRoll } from "@/features/play/checkPrompt";
 
@@ -62,7 +63,8 @@ export function currentLifeRoll(events: CampaignEvent[]): SavedLifeRoll | null {
     )
       break;
     const roll = readLifeRoll(event);
-    if (roll) return roll;
+    // One made to get out of a fight is told on that card, until a scene has come of it.
+    if (roll && (!readStandoffRolled(event.data) || lifeRollOutcome(roll, events))) return roll;
   }
   return null;
 }

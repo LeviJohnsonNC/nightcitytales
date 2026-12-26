@@ -172,6 +172,8 @@ export async function fightOnJob(
   at: string,
   against: readonly { id: string }[],
   result: LifeFightResult,
+  /** How much noise it made. A fight nobody had makes less of it, or none. */
+  noise: number = ALARM.fought,
 ): Promise<string | null> {
   const { job } = bundle;
   const on = onTheJob(bundle);
@@ -184,7 +186,7 @@ export async function fightOnJob(
   const gone = [...result.dead, ...result.down, ...result.ran].map((p) => p.id);
   const out = theirs.map((g) => g.id).filter((id) => result.ending === "won" || gone.includes(id));
   const after = await step(bundle, job, {
-    ...(at === job.file.placeKey && { alarm: ALARM.fought }),
+    ...(at === job.file.placeKey && noise && { alarm: noise }),
     ...(out.length && { out }),
     ...(lost && { lost: true as const }),
   });

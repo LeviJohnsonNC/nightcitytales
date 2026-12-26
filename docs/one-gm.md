@@ -142,8 +142,8 @@ alone.
    them: the player's own typed words go for somebody, or they went ahead after a warning.
    Anything else becomes a warning. Nobody means to kill who has not said so.
 3. **The scene ends before the first blow lands.** The narration carries who is fighting,
-   with what, who else is there and how full the room is. The player reads it and presses
-   Fight (`FightStart.tsx`).
+   with what, who else is there and how full the room is. Time stops there, and the player
+   can fight or do something else: [the Standoff](#before-the-first-blow).
 4. **Everybody goes on the map of that place** (`engine/lifeFightScene.ts`): the same fixed
    floor plan the GM was told, starting in the room they were in, with the people they were
    talking to at talking distance. Nothing about it can fail for lack of room; a test
@@ -163,7 +163,7 @@ alone.
    order shows strangers as one entry.
 6. **A friend may step in** (`stepsIn`): one person, there and at +2 or better with the
    character. They match the other side: hands against hands, a gun against a gun. The
-   Fight card says who, and they give up when badly hurt, as anybody does.
+   card before the fight says who, and they give up when badly hurt, as anybody does.
 7. **Reaching a street door is a way out,** or the edge of the ground outdoors, wherever it
    carries on: a dock is left by land and a roof by its stairs (`engine/waysOut.ts`).
 8. **Afterwards nothing needs pressing.** `settleLifeFight` (`gmFightOps.ts`) reads who died,
@@ -172,7 +172,7 @@ alone.
    so a dropped connection carries on where it stopped and never charges twice.
 
 Losing: unless somebody there means to kill, it is over the moment the player is down, so
-nobody rolls a Death Save over a bar brawl. The Fight card says which it is. If they do mean
+nobody rolls a Death Save over a bar brawl. The card before it says which it is. If they do mean
 it, going down is one roll of a d10 against BODY, and failing it is the end. A bad hit may also leave
 an injury that lasts: the GM is told about it until a ripperdoc has seen to it. Going down and living costs what the
 people who did it were after, in `src/data/rules/life-fight.json` (`houseRule: true`, not
@@ -201,6 +201,51 @@ writes it. The prose decides none of it.
   on the way in the district's own terms: at once in Charter Hill, never in Rancho Coronado.
 - **It is in the Screamsheet** when somebody died or it was loud. No names.
 - **What was smashed is missing** from the map for a week, and the GM knows what it was.
+
+### Before the first blow
+
+Fight is one click, as it always was. Around it is everything else there is to do
+(`StandoffCard.tsx`), with the odds on it before anything is rolled.
+
+|                    |                                                                                                                       |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| Stare them down    | A Facedown: COOL and Reputation on both sides                                                                         |
+| Talk them down     | Persuasion against them. Easier with somebody who likes the player                                                    |
+| Pay them off       | So much a head, no roll. Not for police, or anybody who means to kill                                                 |
+| Give yourself up   | Police only. No roll, hours in a cell and a fine                                                                      |
+| Make a run for it  | Athletics. Fail, and the fight starts near the way out                                                                |
+| Hit first          | Acting or Stealth, whichever is better. Win, and the first turn has a move more. Fail, and they go first              |
+| Back down          | No roll. The player leaves, and is not wanted back in there before tomorrow. Never against somebody who means to kill |
+| Not what I meant   | Only when the player's own typed words started it, and only before anything else is tried. Free every time            |
+| Anything they type | Below                                                                                                                 |
+
+- **They run out of patience.** Drunks and hired hands stand for two failed tries, police
+  and guards for three, killers for one. Then they go first. What failed is not offered again.
+- **A narrow win sends only some of them home,** and the fight that is left is a smaller one.
+- **People remember it.** Somebody stared down thinks less of the player and may come looking
+  later. Somebody talked down thinks more of them. Backing down is seen and remembered too.
+- **Walking back in** the same day is something they were warned about, so it can start a
+  fight. The shop there does not serve them either.
+- **On a job,** guards who are talked round or scared off are out of the way with no alarm.
+  Leaving in a hurry is noticed.
+
+`engine/standoff.ts` over `standoff.json` (`houseRule: true`, not playtested) decides what is
+offered, what each roll is against and where things stand. `engine/standoffEnd.ts` says what
+it leaves behind, and `gm/standoffOps.ts` writes it. The dice, the Luck and the odds are the
+ordinary check's (`standoffCheck` is a `PendingCheck`).
+
+Nothing new is stored. A roll is a `skill_check` row with `standoff` on it
+(`readStandoffRolled`), and `pendingFight` folds those into how things stand, so a reload
+picks up in the middle and a roll sent twice counts once. An ending is a `life_fight_settled`
+row marked `quiet`, and from there the minute after is told the way it is after a fight.
+
+**Typing something** is one small ask of its own (`ideaTurn.server.ts`), not a turn. The model
+says what kind of thing it is, which Skill, who would resist it, how well it fits, and what
+winning and losing look like. `readIdea` holds that to the rules: an idea that would simply
+work does, except on a killer, where it is always a roll; walking off, paying or swinging in
+the player's own words is the button for it; and something they do not have costs nothing and
+says so. The model never sees or sets a number. Its prompt is `ideaPrompt.ts`, and it has
+been tried only with scripted replies so far.
 
 ## Who owns what
 

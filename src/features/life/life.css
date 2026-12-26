@@ -717,6 +717,141 @@
 .life-check-recovery {
   margin-top: 0.8rem;
 }
+.life-standoff-patience {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+  color: #d0c9c2;
+  font-size: 0.87rem;
+}
+.life-standoff-dots {
+  display: inline-flex;
+  gap: 0.35rem;
+}
+.life-standoff-dots i {
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 1px solid #ffad8c;
+  border-radius: 50%;
+}
+.life-standoff-dots i[data-left="true"] {
+  background: #ff6b4a;
+  box-shadow: 0 0 8px rgb(255 107 74 / 60%);
+}
+.life-standoff-moves {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(15rem, 40%)), 1fr));
+  gap: 0.5rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.life-standoff-moves button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-content: center;
+  align-items: center;
+  gap: 0.1rem 0.75rem;
+  width: 100%;
+  height: 100%;
+  min-height: 3.5rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid #56505a;
+  background: rgb(20 17 24 / 72%);
+  color: #f4eee6;
+  text-align: left;
+  transition:
+    border-color 120ms ease-out,
+    background-color 120ms ease-out;
+}
+.life-standoff-moves li:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.life-standoff-moves button > strong,
+.life-standoff-moves button > span {
+  grid-column: 1;
+}
+.life-standoff-moves button > span {
+  color: #d0c9c2;
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+.life-standoff-moves b {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  font: 700 1.1rem/1 var(--font-mono);
+}
+.life-standoff-moves button:hover:not(:disabled) {
+  border-color: #ff8a66;
+  background: rgb(48 28 30 / 82%);
+}
+.life-standoff-moves button:disabled {
+  color: #a39ca3;
+}
+.life-standoff-moves button:disabled > span {
+  color: #a39ca3;
+}
+.life-standoff-moves button:focus-visible,
+.life-standoff-own input:focus-visible {
+  outline: 2px solid #ffb199;
+  outline-offset: 2px;
+}
+.life-standoff-own {
+  margin-top: 0.9rem;
+}
+.life-standoff-own label {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-weight: 700;
+}
+.life-standoff-own > div,
+.life-standoff-foot,
+.life-standoff-asked {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+}
+.life-standoff-own input {
+  flex: 1 1 14rem;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #56505a;
+  background: rgb(12 10 15 / 80%);
+  color: #f4eee6;
+  font-size: 1rem;
+}
+.life-standoff-try {
+  border: 1px solid #ff4d94;
+  background: transparent;
+  color: #f4eee6;
+}
+.life-standoff-try:hover:not(:disabled) {
+  background: rgb(255 77 148 / 18%);
+}
+.life-standoff-try:disabled {
+  border-color: #56505a;
+  color: #a39ca3;
+}
+.life-standoff-own input::placeholder {
+  color: #a39ca3;
+}
+.life-standoff-own > p:not(:empty) {
+  margin-top: 0.5rem;
+  color: #ffc9b5;
+}
+.life-standoff-asked {
+  justify-content: space-between;
+  margin-top: 0.75rem;
+}
+.life-standoff-foot {
+  margin-top: 0.9rem;
+  border-top: 1px solid #454047;
+  padding-top: 0.75rem;
+}
 .life-check-details {
   margin-top: 0.75rem;
   border-top: 1px solid #454047;

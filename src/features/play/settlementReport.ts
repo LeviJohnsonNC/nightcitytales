@@ -17,6 +17,7 @@ import {
   type JobMechanicalCost,
   type Observation,
 } from "@/engine";
+import { readLifeFightMarks } from "@/engine/ledger";
 import { SETTLEMENT_EVENT as SETTLED } from "@/features/campaign/aftermath";
 import type { CampaignEvent } from "@/lib/backend";
 
@@ -146,7 +147,12 @@ function peopleFrom(value: unknown) {
 }
 
 const foughtInLife = (events: readonly CampaignEvent[]): boolean => {
-  const types = events.map((e) => e.type);
+  // One that never came to blows is not one that was fought.
+  const types = events
+    .filter(
+      (e) => !(e.type === LEDGER_EVENTS.lifeFightSettled && readLifeFightMarks(e.data)?.quiet),
+    )
+    .map((e) => e.type);
   return types.lastIndexOf(LEDGER_EVENTS.lifeFightSettled) > types.lastIndexOf("mission_started");
 };
 

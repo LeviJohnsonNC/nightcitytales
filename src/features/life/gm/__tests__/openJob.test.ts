@@ -73,6 +73,7 @@ vi.mock("@/features/campaign/worldTick", async (original) => ({
 const { commitLifeCheck, goToTheJob, liveTurn, loadLife, settleOpenJob, takeTheJob } =
   await import("../../lifeOps");
 const { pendingFight, settleLifeFight, startLifeFight } = await import("../gmFightOps");
+const { commitStandoffRoll, endStandoff, standoffCheck } = await import("../standoffOps");
 const { loadLiveEncounter, saveLiveEncounter } = await import("@/features/campaign/encounterState");
 
 const said = (over: Partial<GmTurn> = {}): GmTurn => ({
@@ -468,6 +469,58 @@ describe("the people keeping it", () => {
     expect(pendingFight(db.events)).toMatchObject({
       fight: { against: [{ name: "The man with the tray" }] },
     });
+  });
+
+  /** The dice, as the screen would throw them. Theirs come up the other way round. */
+  async function trySomething(move: "talk" | "run" | "stare", dice: number) {
+    const bundle = await loadLife(CAMPAIGN_ID);
+    const facing = pendingFight(bundle.events);
+    if (facing?.stage !== "start") throw new Error("nothing to get out of");
+    const pending = standoffCheck(bundle, facing, move)!;
+    const { campaign, character, vitals, inventory, cyberware } = bundle;
+    let theirs = false;
+    const roll = rollPendingCheck(
+      { campaign, character, vitals, inventory, cyberware, pending, luckSpend: 0 },
+      () => {
+        const mine = !theirs;
+        theirs = true;
+        return mine ? dice : 1 - dice;
+      },
+    );
+    await commitStandoffRoll(CAMPAIGN_ID, {
+      fight: facing.id,
+      n: facing.standoff.tries.length,
+      move,
+      pending,
+      roll,
+    });
+  }
+
+  it("let it go when they are talked round, with no alarm, and are out of the way", async () => {
+    await say("I hit her", said({ fight: swing(guard!.id) }));
+    turns = [said()];
+    // Good enough to send all of them home, however many there are.
+    db.character.skills = db.character.skills.map((s) => ({ ...s, level: 10 }));
+    db.character.stats!.emp = 10;
+    db.character.stats!.cool = 10;
+    await trySomething("talk", 0.85);
+    expect(db.events.some((e) => e.type === "life_fight_settled")).toBe(true);
+    const { job: bundled } = await loadLife(CAMPAIGN_ID);
+    const moves = db.events.filter((e) => e.type === "job_moved");
+    expect(moves.at(-1)!.data).not.toHaveProperty("job.alarm");
+    expect(bundled).toBeTruthy();
+    expect(job()).toMatchObject({ inTheWay: [{ id: "hold" }] });
+  });
+
+  it("notice somebody who backs down and walks out", async () => {
+    await say("I hit her", said({ fight: swing(guard!.id) }));
+    const { id } = pendingFight(db.events) as { id: string };
+    turns = [said()];
+    await endStandoff(CAMPAIGN_ID, { fight: id, move: "leave" });
+    expect(db.events.filter((e) => e.type === "job_moved").at(-1)!.data).toHaveProperty(
+      "job.alarm",
+    );
+    expect(packets.at(-1)!["happened"]).toContain("is still where it was");
   });
 
   it("take it back from somebody they put down", async () => {

@@ -3,7 +3,8 @@ import type { AuthoredScene, SceneActor } from "./authoredScene";
 import { rangeMetres, type Arena, type Point } from "./battlefield";
 import { shotObstacles } from "./cover";
 import { openWaysOut } from "./waysOut";
-import { centreOf, gridExtent, reachableTiles, TILE_METRES, tileOf } from "./grid";
+import { exitsOf } from "./skirmish/exits";
+import { centreOf, gridExtent, reachableTiles, TILE_METRES, tileKey, tileOf } from "./grid";
 import {
   crowdSize,
   fighterProfile,
@@ -68,6 +69,8 @@ export function composeLifeFight(input: {
   gone?: readonly string[];
   /** Whether it is light out. Only somebody outside can tell. */
   hour?: OutdoorHour;
+  /** They ran for it, and were caught up with on the way out. */
+  nearTheDoor?: boolean;
 }): AuthoredScene {
   const { fight, locationKey } = input;
   const at = spotOf(locationKey, fight.ground?.at ?? "here");
@@ -234,7 +237,7 @@ export function composeLifeFight(input: {
     ]);
   }
 
-  arena.playerStart = player;
+  arena.playerStart = input.nearTheDoor ? byTheDoor(arena, player, floor.filter(free)) : player;
   arena.hostileSlots = foes;
   if (!room) arena.label = groundName(input.name, at, input.where);
   const { context: _, ...rest } = scene;
@@ -250,6 +253,29 @@ export function composeLifeFight(input: {
       narration: `You against ${listed(actors.filter((a) => a.side === "hostile").map((a) => a.name))}.`,
     },
   });
+}
+
+/** How far from the way out somebody who ran for it was caught, in squares. */
+const CAUGHT = 4;
+/** As far as they got: a good turn from the nearest way out, or where they were if that is
+ * nearer already. */
+function byTheDoor(arena: Arena, from: Point, free: Point[]): Point {
+  const walk = (to: Point) =>
+    reachableTiles({ arena, cover: {}, from: tileOf(arena, to), allowance: 1000 });
+  const mine = walk(from);
+  const door = exitsOf(arena)
+    .tiles.filter((t) => mine.has(tileKey(t)))
+    .sort((a, b) => mine.get(tileKey(a))!.cost - mine.get(tileKey(b))!.cost)[0];
+  if (!door) return from;
+  const left = walk(centreOf(door));
+  const squares = (p: Point) => left.get(tileKey(tileOf(arena, p)))?.cost ?? Infinity;
+  const off = (p: Point) => Math.abs(squares(p) - CAUGHT);
+  if (squares(from) <= CAUGHT) return from;
+  return (
+    free
+      .filter((p) => squares(p) >= CAUGHT - 1 && squares(p) < squares(from))
+      .sort((a, b) => off(a) - off(b) || rangeMetres(a, from) - rangeMetres(b, from))[0] ?? from
+  );
 }
 
 /** The way out of any fight that began in Life, or null where there is none to offer.

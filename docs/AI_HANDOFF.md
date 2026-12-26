@@ -10,6 +10,17 @@
 - Next confirm the final checks on #577 and let the owner review and merge. Try the shirt button at home, save a coat, then inspect that character in a fight.
 - Resume with “Read docs/AI_HANDOFF.md and continue the player motion and style milestones from the latest verified revision.”
 
+# The Standoff · 26 December 2026
+
+- claude/quirky-thompson-6irlym, on main d4a693e. Part 1 of three; the owner asked for fun ways out of a fight before it
+  starts and approved the plan. Backing down always works except against people who mean to kill.
+- Built: [before the first blow](one-gm.md#before-the-first-blow), in Life and on the job played there. No migration, no
+  change to the main GM prompt, no paid call.
+- Not checked: how a real model reads typed ideas (scripted replies only). Ask the owner before a small paid run.
+- Next, each on the owner's word: part 2 (gear and chrome on show, a move for each Role, a friend calming things, things in
+  the room), part 3 (the other kinds of job, whose fights start with no confirmation at all: `playTurnOps.ts`).
+- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/one-gm.md. Fix what the owner found in the Standoff, or start part 2."
+
 # Visitors at home · 26 December 2026
 
 - claude/quirky-thompson-6irlym, #579, with main 1c450d3a (#577) merged in. Step 3 part 3 of the home; the owner: "Sure start on visitors please".
@@ -18,7 +29,7 @@
   letting in, a talk, asking a second person over by typing, leaving the room and coming back, and going to bed, all through
   `/play` on a local copy of the database with a scripted Game Master.
 - Not checked: what a real Game Master does with a guest (played with a scripted one), a physical phone, sounds by ear.
-- Next: the owner plays it. Then step 4, break-ins, on their word. Keep the surprises in pets and visitors out of chat, PRs and docs.
+- Next: the owner plays it. Then step 4, break-ins, on their word (waiting behind the Standoff). Keep the surprises in pets and visitors out of chat, PRs and docs.
 - Fresh prompt: "Read docs/AI_HANDOFF.md and docs/home.md. Fix what the owner found, or plan step 4."
 
 # The home so far · 26 December 2026
@@ -50,22 +61,11 @@ All merged, none of it played in the game by the owner yet:
 - [Totentanz](totentanz.md) merged in [#560](https://github.com/LeviJohnsonNC/nightcitytales/pull/560). Lighting and playback checked through 997d6a9f.
 - Both passed typecheck, build, lint and tests. Hosted play, physical phone and full mix unverified.
 
-# Items and the rest of the chrome · 25 December 2026
+# The player's side of a fight · 25 December 2026
 
-- Merged as #557: [what you carry](skirmish.md#what-you-carry). One Items button, three blades that are
-  in nobody's hand, twenty implants and bits of gear that just work, dark places, and a line in the shop
-  on what something does in a fight. Not yet played. Bosses and crew are off until the owner says.
-
-# Skills, Luck and Rank · 25 December 2026
-
-- Merged as #556: [what you know](skirmish.md#what-you-know). Luck, Evasion, Autofire, hiding, talking the
-  last one down, and Role moves that grow with Rank. The owner is to say whether hiding is worth an action.
-
-# Weapons and ammunition with character · 25 December 2026
-
-- Merged as #555: [what a gun does](skirmish.md#what-a-gun-does). Eight special rounds, a dozen odd guns
-  with a rule each, enemies who throw grenades you can throw back, and one with a flamethrower. The
-  sounds have not been judged by ear.
+- Merged: #557 [what you carry](skirmish.md#what-you-carry), #556 [what you know](skirmish.md#what-you-know) and #555
+  [what a gun does](skirmish.md#what-a-gun-does). Not yet played. Bosses and crew are off until the owner says. The owner is
+  to say whether hiding is worth an action, and the gun sounds have not been judged by ear.
 
 # What you buy works · 25 December 2026
 

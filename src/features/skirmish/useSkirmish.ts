@@ -179,6 +179,12 @@ export function useSkirmish(
     [director, sound],
   );
 
+  // They were caught flat-footed, or left before their turn was finished: it is not theirs.
+  useEffect(() => {
+    const now = current.current;
+    if (!now.outcome && now.actions < 1) void act_({ kind: "end" });
+  }, [act_]);
+
   const gear = useMemo(
     () => new Map<GearId, Gear>(kitOf(state).map((id) => [id, gearOf(state, id)])),
     [state],

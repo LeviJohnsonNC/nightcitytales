@@ -10,6 +10,7 @@
  * drawer, so browsing is free and going somewhere is not. Looking through a
  * catalog is not an errand; coming home with something is.
  */
+import { refusedService } from "./gm/tonight";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -152,7 +153,12 @@ export function useShop(
   // Whoever sells where the character is standing, and the fixer, who is a call.
   // Anywhere that is not a shop that is the fixer alone: the rest is a trip away.
   const stood = bundle ? standingAt(bundle.campaign) : null;
-  const vendors = useMemo(() => [...shopsAt(stood), FIXER_VENDOR], [stood]);
+  // Somebody who backed down from a fight in there is not served again before tomorrow.
+  const refused = refusedService(context.data?.events ?? [], stood, bundle?.campaign.day ?? 1);
+  const vendors = useMemo(
+    () => [...(refused ? [] : shopsAt(stood)), FIXER_VENDOR],
+    [stood, refused],
+  );
   const vendor: Vendor = useMemo(
     () => vendors.find((v) => v.id === vendorId) ?? vendors[0]!,
     [vendors, vendorId],

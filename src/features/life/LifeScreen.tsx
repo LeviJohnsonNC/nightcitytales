@@ -79,7 +79,9 @@ import { acquaintanceOf } from "@/features/campaign/people";
 import { SceneFaces } from "./SceneFaces";
 import { sceneFaces } from "./sceneFaceModel";
 import { JOB_TIERS, readWalkOnsEventData } from "@/engine";
-import { FightStart } from "./FightStart";
+import { StandoffCard } from "./StandoffCard";
+import { refusedService } from "./gm/tonight";
+import { standoffCheck, type Facing } from "./gm/standoffOps";
 import { LifeJobCard } from "./LifeJobCard";
 import { LifeCheckCard, LifeCheckResult } from "./LifeCheckCard";
 import {
@@ -926,7 +928,7 @@ function CampaignLife({
     if (homeOpen && bundle && !inside) setHomeOpen(false);
   }, [homeOpen, bundle, inside]);
   const goHome = async () => {
-    if (!bundle) return;
+    if (!bundle || life.travelBusy) return;
     const { at, here } = homeOf(bundle);
     setStatusOpen(false);
     setShopOpen(false);
@@ -943,7 +945,8 @@ function CampaignLife({
   // Who sells where the character stands, for the switch above the scene. A
   // trip away from the shop closes the Counter: it belongs to where they were.
   const standing = bundle ? standingAt(bundle.campaign) : null;
-  const sellerHere = standing ? (shopsAt(standing)[0] ?? null) : null;
+  const refused = !!bundle && refusedService(bundle.events, standing, bundle.clock.day);
+  const sellerHere = standing && !refused ? (shopsAt(standing)[0] ?? null) : null;
   const lastStanding = useRef(standing);
   useEffect(() => {
     if (lastStanding.current !== standing && shopOpen && shopVendor !== FIXER_VENDOR.id) {
@@ -1277,6 +1280,29 @@ function CampaignLife({
       luckSpend,
     });
 
+  /** A fight that is about to start, and everything there is to do about it instead. */
+  const standoffCard = (facing: Facing) => (
+    <StandoffCard
+      key={facing.id}
+      facing={facing}
+      beside={life.beside?.name}
+      cash={bundle.vitals.eurobucks}
+      busy={waiting}
+      luckRemaining={luckLeft}
+      check={(move, idea) => standoffCheck(bundle, facing, move, idea)}
+      odds={checkOdds}
+      roll={rollCheck}
+      onRolled={(rolled) =>
+        life.rollStandoff({ fight: facing.id, n: facing.standoff.tries.length, ...rolled })
+      }
+      unsaved={life.standoffUnsaved}
+      onRetry={life.retryStandoff}
+      onEnd={(ending) => life.endStandoff({ fight: facing.id, ...ending })}
+      onIdea={(words) => life.readIdea(facing.id, words)}
+      onFight={life.startFight}
+    />
+  );
+
   const knownPlaces = knownPlacesOf(bundle.campaign);
 
   /**
@@ -1468,7 +1494,12 @@ function CampaignLife({
           </button>
         )}
         {myRoom && (
-          <button type="button" className="life-link" onClick={() => void goHome()}>
+          <button
+            type="button"
+            className="life-link"
+            disabled={life.travelBusy}
+            onClick={() => void goHome()}
+          >
             <House aria-hidden className="mr-1.5 inline size-4" />
             Your place
           </button>
@@ -1916,14 +1947,7 @@ function CampaignLife({
                         luckRemaining={luckLeft}
                       />
                     )}
-                    {life.fight?.stage === "start" && (
-                      <FightStart
-                        fight={life.fight}
-                        beside={life.beside?.name}
-                        busy={waiting}
-                        onStart={life.startFight}
-                      />
-                    )}
+                    {life.fight?.stage === "start" && standoffCard(life.fight)}
                     {life.fight && life.fight.stage !== "start" && !waiting && (
                       <button
                         type="button"

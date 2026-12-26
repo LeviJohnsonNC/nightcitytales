@@ -242,6 +242,8 @@ export function startFight(
     exit: { label: string; tiles: Tile[]; yours: boolean };
     /** BODY, when going down could kill them. */
     deadly: number | null;
+    /** The player caught them cold, or was caught. */
+    jump?: "first" | "late";
   },
   rng: RNG = defaultRng,
 ): Skirmish {
@@ -298,6 +300,8 @@ export function startFight(
     door: far ?? self.tile,
     street: nearest(self.tile),
   });
+  // One more thing done before anybody can answer it, or nothing until they all have.
+  if (input.jump) state.actions = input.jump === "first" ? SKIRMISH.actions + 1 : 0;
   if (self.numb) state.numb = true;
   if (self.ward) state.ward = self.ward;
   if (self.extra) state.extra = self.extra;

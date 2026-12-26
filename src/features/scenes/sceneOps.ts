@@ -41,6 +41,8 @@ export async function enterSceneCombat(
   revision: number,
   initiatingIntent?: SceneAttackIntent,
   goal?: CombatGoal,
+  /** Who got the jump on whom, when somebody did. */
+  jump?: "first" | "late",
 ): Promise<void> {
   const row = await readCampaignScene(campaignId, sceneId);
   if (!row) throw new Error("You are no longer at this scene.");
@@ -83,7 +85,7 @@ export async function enterSceneCombat(
     ...(initiatingIntent ? { initiatingIntent } : {}),
     ...(effects ? { roleEffects: effects } : {}),
     goal: goal ?? saved.scene.context?.goal ?? "repel",
-    ...theNewWay(saved.scene, full, character),
+    ...theNewWay(saved.scene, full, character, jump),
   });
 }
 

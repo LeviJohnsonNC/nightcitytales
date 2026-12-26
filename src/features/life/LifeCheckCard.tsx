@@ -81,6 +81,7 @@ export function LifeCheckCard({
   odds,
   roll,
   onLanded,
+  onBack,
 }: {
   pending: PendingCheck;
   focusHeading?: boolean;
@@ -89,6 +90,8 @@ export function LifeCheckCard({
   odds: (luck: number) => CheckPreview | null;
   roll: (luck: number) => CheckRoll;
   onLanded: (roll: CheckRoll, restoreFocus: boolean) => void;
+  /** Something else can be done instead, until the die is thrown. */
+  onBack?: () => void;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -205,6 +208,11 @@ export function LifeCheckCard({
           </span>
         </div>
       </div>
+      {onBack && !reveal && (
+        <button type="button" className="life-link" onClick={onBack} disabled={busy}>
+          Something else
+        </button>
+      )}
       <Details>
         <Terms
           name={opposition ? "Your modifiers" : undefined}

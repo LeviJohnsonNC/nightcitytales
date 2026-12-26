@@ -320,8 +320,10 @@ export function openFight(input: {
   /** Whether whoever started it means to finish it. */
   toKill: boolean;
   ready?: FightReady | null;
+  /** Who got the jump on whom before it began, when somebody did. */
+  jump?: "first" | "late";
 }): SavedFight {
-  const { arena, data, injury, ready } = input;
+  const { arena, data, injury, ready, jump } = input;
   const actors = Object.values(input.state.combatants);
   const player = actors.find((c) => c.isPlayer)!;
   const on = (c: Combatant) => tileOf(arena, data[c.id]!.position);
@@ -359,6 +361,7 @@ export function openFight(input: {
     ),
     exit: { ...exitsOf(arena), yours: true },
     deadly: input.toKill ? player.body : null,
+    ...(jump && { jump }),
   });
   return savedOf(state, arena, {
     sp: player.spBody,
