@@ -26,11 +26,11 @@ the same injury and still distinguishes a new injury from one brought into the f
 
 Open each path on the preview and choose **One team**. These are unsaved fights at Totentanz.
 
-| Fighter | Path | First turn |
-| --- | --- | --- |
-| Solo | `/test-fight?fight=club&seed=5&who=solo` | Activate Sandevistan. Press → five times, ↑ twice, then Enter. Watch the turn around the planter. |
-| Tech | `/test-fight?fight=club&seed=25&who=tech` | Press → twice, then Enter. Use 1 and cycle with E to Bulwark if needed. Fire at the body at 10%. The planter breaks. |
-| Medtech | `/test-fight?fight=club&seed=1&who=medtech` | Shoot Saint in the body at 100%. Watch the odds move from the shooter to Saint as the pistol kicks. |
+| Fighter | Path                                        | First turn                                                                                                           |
+| ------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Solo    | `/test-fight?fight=club&seed=5&who=solo`    | Activate Sandevistan. Press → five times, ↑ twice, then Enter. Watch the turn around the planter.                    |
+| Tech    | `/test-fight?fight=club&seed=25&who=tech`   | Press → twice, then Enter. Use 1 and cycle with E to Bulwark if needed. Fire at the body at 10%. The planter breaks. |
+| Medtech | `/test-fight?fight=club&seed=1&who=medtech` | Shoot Saint in the body at 100%. Watch the odds move from the shooter to Saint as the pistol kicks.                  |
 
 <img src="physical-combat/pistol.webp" width="260" alt="The pistol lifts while the full roll stays inside a narrow screen">
 
