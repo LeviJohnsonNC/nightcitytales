@@ -6,6 +6,90 @@ import { painter, type Project } from "./composedPainter";
 export type DockArt = Partial<Record<"freight" | "asphalt" | "water", HTMLImageElement>>;
 type Pen = CanvasRenderingContext2D;
 
+/** The marker lamps are mounted outside the last playable row. The
+ * short broken lines in the water are centred below those same fittings. */
+export function quayLights({ width, height }: Arena["extent"]) {
+  const rows = [];
+  for (let i = 1; i < width; i += 5.5) rows.push({ x: width - i, y: -0.75, red: i > width * 0.65 });
+  for (let j = 2.25; j < height; j += 5.5)
+    rows.push({ x: width + 0.75, y: j, red: j < height * 0.55 });
+  return rows;
+}
+function dockMarkers(ctx: Pen, arena: Arena, project: Project, ppm: number) {
+  const random = seededRng(105);
+  ctx.save();
+  for (const marker of quayLights(arena.extent)) {
+    const p = project(marker);
+    const hue = marker.red ? "#ff4129" : "#27ecff";
+    const y = p.y + ppm * 0.36;
+    ctx.fillStyle = "#080b17";
+    ctx.fillRect(p.x - ppm * 0.27, y - ppm * 0.08, ppm * 0.54, ppm * 0.19);
+    ctx.globalCompositeOperation = "lighter";
+    const glow = ctx.createRadialGradient(p.x, y, 0, p.x, y, ppm);
+    glow.addColorStop(0, hue + "e5");
+    glow.addColorStop(0.41, hue + "57");
+    glow.addColorStop(1, hue + "00");
+    ctx.fillStyle = glow;
+    ctx.fillRect(p.x - ppm, y - ppm, ppm * 2, ppm * 2);
+    ctx.fillStyle = "#edfaff";
+    ctx.fillRect(p.x - ppm * 0.21, y - ppm * 0.035, ppm * 0.42, ppm * 0.08);
+    for (let j = 0; j < 140; j++) {
+      const t = random(),
+        dx = (random() + random() - 1) * (0.12 + t * 0.62),
+        spread = (0.045 + random() * 0.28) * (1 + t);
+      const value = (1 - t) * (1 - t) * (0.32 + random() * 0.68);
+      ctx.fillStyle = j % 8 ? hue : "#f2fcff";
+      ctx.globalAlpha = value;
+      ctx.fillRect(
+        p.x + (dx - spread * 0.5) * ppm,
+        y + (0.3 + t * 4.3) * ppm,
+        spread * ppm,
+        (0.012 + random() * 0.045) * ppm,
+      );
+    }
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+}
+
+/** Rubber over the old paint, on the service lane. The twin tracks stay
+ * faint under the tactical markings and break up at the water's edge. */
+function forklift(ctx: Pen, arena: Arena, project: Project) {
+  const { width, height } = arena.extent;
+  const { poly, corners } = painter(ctx, project);
+  ctx.save();
+  poly(corners({ x: 0, y: 0, width, height }), null);
+  ctx.clip();
+  const o = project({ x: 0, y: 0 }),
+    a = project({ x: 1, y: 0 }),
+    b = project({ x: 0, y: 1 });
+  ctx.transform(a.x - o.x, a.y - o.y, b.x - o.x, b.y - o.y, o.x, o.y);
+  for (const [x, y, r, from, to] of [
+    [width * 0.28, height * 0.62, 5.8, 3.5, 6.05],
+    [width * 0.8, height * 0.1, 6.45, 0.52, 2.06],
+  ] as const) {
+    for (const axle of [r, r + 1.54]) {
+      for (let i = 0; i < 5; i++) {
+        ctx.beginPath();
+        ctx.arc(x, y, axle + i * 0.072, from + 0.074 * i, to - i * 0.048);
+        ctx.lineWidth = 0.058;
+        ctx.strokeStyle = i % 2 ? "#0e10151e" : "#08090f39";
+        ctx.stroke();
+      }
+      for (let t = from + 0.35; t < to - 0.18; t += 0.032) {
+        ctx.save();
+        ctx.translate(x + Math.cos(t) * axle, y + Math.sin(t) * axle);
+        ctx.rotate(t + 0.14);
+        ctx.fillStyle = "#08090f27";
+        ctx.fillRect(0, 0, 0.3, 0.072);
+        ctx.restore();
+      }
+    }
+  }
+  ctx.restore();
+}
+
 /** The foreground quay runs outside the last legal row on both sides. Paint
  * water in screen space so reflected lights run down the picture. */
 export function dockEdge(ctx: Pen, arena: Arena, project: Project, water: HTMLImageElement) {
@@ -61,11 +145,13 @@ export function dockEdge(ctx: Pen, arena: Arena, project: Project, water: HTMLIm
     }
     ctx.restore();
   }
+  dockMarkers(ctx, arena, project, ppm);
 }
 
 /** Drop broken returns directly below the four actual lamps. Tiny transverse
  * ripples sample the yard's wetness field once when the floor is baked. */
 export function dockPuddles(ctx: Pen, arena: Arena, project: Project, ppm: number) {
+  forklift(ctx, arena, project);
   const random = seededRng(318);
   const { width, height } = arena.extent,
     env = arena.environment!;

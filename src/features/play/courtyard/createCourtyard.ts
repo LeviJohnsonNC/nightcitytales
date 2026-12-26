@@ -1,3 +1,4 @@
+import { makeReturns } from "./floorReturns";
 import { showFlash } from "./flashBounce";
 import { onFigure, obstacles } from "./castLight";
 import { shadowHeight } from "../people/lightReach";
@@ -198,6 +199,7 @@ export function createCourtyard(
   /** Each prop's contact shade: on the ground, never sorted, faded or tinted with it. */
   const contacts: Phaser.GameObjects.Image[] = [];
   const reflections: Phaser.GameObjects.Image[] = [];
+  let reflected: ReturnType<typeof makeReturns> = null;
   const structures: Phaser.GameObjects.Image[] = [];
   /** Everything the night tints, and the scene's night if it has one. */
   let lit: Phaser.GameObjects.Image[] = [];
@@ -332,6 +334,8 @@ export function createCourtyard(
         structures.push(...built.objects);
         lit = built.lit;
         night = built.night;
+        if (night && model.stage && model.reflections !== "skip")
+          reflected = makeReturns(this, arena, look, project, unproject, CONTACT_DEPTH - 1);
         if (night && context?.evidence) emergency = dispatchLighting(night.config, night.lights);
         if (
           night?.reflection &&
@@ -968,6 +972,13 @@ export function createCourtyard(
       }
     }
     const lights = lightsOn();
+    reflected?.image.setVisible(
+      lights &&
+        !blackout &&
+        (model.reflections === undefined ||
+          model.reflections === "on" ||
+          model.reflections === "pictures"),
+    );
     const strength = night.config.strength ?? 1;
     for (const image of lit) {
       const light = image.getData("light") as Phaser.GameObjects.Image | undefined;
@@ -1180,6 +1191,7 @@ export function createCourtyard(
     scenery.length = 0;
     contacts.length = 0;
     // What hangs over a counter goes with it.
+    reflected?.start();
     const gone = destroyedCover();
     if (model.stage) {
       solids = obstacles(arena, gone);
@@ -1310,6 +1322,12 @@ export function createCourtyard(
             .setBlendMode("ADD")
             .setVisible(false),
         );
+      if (reflected && !status.destroyed) {
+        const glow = prop.getData("light")
+          ? (current.textures.get(glowing).getSourceImage() as HTMLCanvasElement)
+          : undefined;
+        reflected.stamp(prop, image, glow, registration.groundWidth);
+      }
       scenery.push(prop);
       if (contactShading) {
         // the prop's contact with the ground, from this condition's own picture: a
@@ -1342,6 +1360,7 @@ export function createCourtyard(
         );
       }
     }
+    reflected?.finish();
   }
   let pixelRatio = 1;
   function resize() {

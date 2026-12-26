@@ -68,6 +68,7 @@ export const SURFACE_MATERIALS: Record<SurfaceKey, { metres: number; mean: Rgb; 
   "home-masonry": { metres: 2, mean: [86, 72, 62], gain: 1 },
 };
 
+export const ROOM_GRAIN_URL = "/images/combat/places/grain.webp";
 export const materialUrl = (key: MaterialKey) => `/images/materials/${key}.webp`;
 export const materialAssetKey = (key: MaterialKey) => `material-${key}`;
 

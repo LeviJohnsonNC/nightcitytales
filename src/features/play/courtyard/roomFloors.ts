@@ -186,8 +186,15 @@ export function paintRoomFloor(
       ctx.save();
       if (along) ctx.transform(0, 1, 1, 0, r.x, r.y);
       else ctx.translate(r.x, r.y);
-      for (let row = 0; row * wide < across; row++) {
-        for (let x = -pick(row, 3) * 2.4; x < length; x += 2.4) {
+      // In a home each painted metre arrives separately. Lay the boards
+      // from a common datum across all the metres, even after a repaint.
+      const ox = along ? r.y : r.x,
+        oy = along ? r.x : r.y;
+      ctx.translate(-ox, -oy);
+      for (let row = Math.floor(oy / wide); row * wide < oy + across; row++) {
+        const offset = pick(row, 3) * 2.4;
+        const first = Math.floor((ox + offset) / 2.4) * 2.4 - offset;
+        for (let x = first; x < ox + length; x += 2.4) {
           const n = pick(row, Math.round(x * 5));
           fill(
             x,
@@ -197,6 +204,27 @@ export function paintRoomFloor(
             n > 0.5 ? veil("#fff0d2", (n - 0.5) * 0.17) : veil("#0a0604", (0.5 - n) * 0.5),
           );
           fill(x, row * wide, 0.016, wide, "#0a060470");
+          fill(x + 0.017, row * wide, 0.009, wide, "#ffeaba30");
+          if (finish === "boards") {
+            // A knot, with the grain curling back around it.
+            if (n > 0.78) {
+              ctx.save();
+              ctx.translate(x + 0.32 + n * 1.05, row * wide + wide * 0.61);
+              ctx.scale(2.65, 1);
+              for (const radius of [0.014, 0.024, 0.041]) {
+                ctx.beginPath();
+                ctx.arc(0, 0, radius, 0.35, 6.17);
+                ctx.lineWidth = radius === 0.014 ? 0.02 : 0.005;
+                ctx.strokeStyle = "#14080648";
+                ctx.stroke();
+              }
+              ctx.restore();
+            }
+            for (const dy of [0.055, wide - 0.055]) {
+              fill(x + 0.048, row * wide + dy, 0.019, 0.018, "#190d0960");
+              fill(x + 0.048, row * wide + dy, 0.012, 0.006, "#fff2d558");
+            }
+          }
           if (finish === "boards")
             for (let k = 0; k < 2; k++)
               fill(
@@ -207,8 +235,10 @@ export function paintRoomFloor(
                 "#0a06042b",
               );
         }
-        fill(0, row * wide, length, 0.014, "#0a060466");
+        fill(ox, row * wide, length, 0.014, "#0a060466");
+        fill(ox, row * wide + 0.015, length, 0.009, "#ffefd027");
       }
+      ctx.translate(ox, oy);
       if (finish === "rink") {
         // The track: two worn lines round the floor, inside its own edge.
         for (const [inset, c, w] of [
@@ -248,6 +278,10 @@ export function paintRoomFloor(
         );
       });
       joints(0.5);
+      grid(0.5, (x, y) => {
+        fill(x + 0.019, y + 0.019, 0.48, 0.009, "#faf9ff40");
+        fill(x + 0.019, y + 0.019, 0.009, 0.48, "#faf9ff29");
+      });
       break;
     case "check":
       grid(0.5, (x, y, i, j) => {
@@ -329,7 +363,32 @@ export function paintRoomFloor(
           fill(-0.06, 0.012, 0.12, 0.014, "#00000033");
           ctx.restore();
         });
-      joints(2.2, "#05080c70", 0.03);
+      grid(2.2, (x, y, i, j) => {
+        const n = pick(i, j);
+        fill(x, y, 2.2, 2.2, n < 0.32 ? "#05142c1a" : n > 0.8 ? "#e3994e13" : "#02111a08");
+        fill(x + 0.025, y + 0.025, 2.15, 0.016, "#e9edff4e");
+        fill(x + 0.025, y + 0.025, 0.018, 2.15, "#f2f9ff28");
+        fill(x, y + 2.125, 2.2, 0.063, "#120b1044");
+        for (const a of [0.095, 2.11]) {
+          for (const b of [0.09, 1.1, 2.11]) {
+            for (const [dy, size, ink] of [
+              [0, 0.052, "#131420a6"],
+              [0.007, 0.037, "#fff5de70"],
+              [-0.003, 0.024, "#151a23dd"],
+            ] as const) {
+              ctx.fillStyle = ink;
+              ctx.beginPath();
+              ctx.arc(x + a, y + b + dy, size, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+        for (let k = 0; k < 7; k++) {
+          const u = pick(i + k + 7, j);
+          fill(x + 0.18 + u * 1.7, y + 0.03, 0.01 + u * 0.028, 0.02 + u * u * 0.18, "#4f251956");
+        }
+      });
+      joints(2.2, "#05080ca0", 0.032);
       break;
     case "tatami":
       grid(
@@ -397,10 +456,20 @@ export function paintRoomFloor(
       break;
   }
   // Dry wear, registered to the floor like every other interior.
-  for (let i = 0; i < 60; i++) {
-    const x = r.x + ((i * 0.618034) % 1) * r.width,
-      y = r.y + ((i * 0.414214) % 1) * r.height;
-    fill(x, y, 0.12 + (i % 5) * 0.09, 0.012, i % 3 ? "#08080f12" : "#fff0dc12");
+  const marks = Math.min(100, Math.ceil(r.width * r.height * 1.8) + 3);
+  for (let i = 0; i < marks; i++) {
+    const x = r.x + pick(17 * i + r.x, r.y) * r.width,
+      y = r.y + pick(19 * i + r.y, 1 + r.x) * r.height;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate((pick(i, x) - 0.5) * 1.8);
+    const n = pick(x, y);
+    fill(0, 0, 0.13 + n * 0.43, 0.015, i % 3 ? "#08080f20" : "#fff0dc16");
+    if (!soft && n > 0.65) {
+      fill(0.02, 0.015, n * 0.26, 0.009, "#fffadb34");
+      fill(0.18, 0.035, n * 0.14, 0.01, "#0a05052b");
+    }
+    ctx.restore();
   }
   ctx.restore();
 }

@@ -1,10 +1,11 @@
-# Night City After Dark · 26 December 2026 11:50 UTC
+# Night City After Dark · 26 December 2026 11:59 UTC
 
 - LeviJohnsonNC/nightcitytales · codex/night-city-after-dark from main 1c450d3e (player motion #577 merged). Worktree /private/tmp/nct-totentanz-01a2af4d. Leave the root checkout alone. [Draft #578](https://github.com/LeviJohnsonNC/nightcitytales/pull/578).
 - Owner approved all six stages together, through PR and checks. Presentation in the moving combat board and home. Keep the rules, controls, campaign, reduced motion, pets and readability intact.
 - Plan 1 light and contact, 2 materials, 3 atmosphere, 4 objects, 5 camera and personal details, 6 city coverage and performance. Start with Totentanz, Heywood Docks and the apartment. No hosted writes.
-- Stage 1 pushed at c2f899df on 1c450d3e, in home/stage, play/courtyard, play/people and skirmish. [Lighting checks and paths](after-dark.md). Typecheck, focused lint and 428 targeted tests pass. Chromium on /test-home and /test-fight verified furniture shadows through move, undo and redo, plus a shot with and without reduced motion. Inspected the apartment by day and night, the club and the docks. Local evidence in /private/tmp/nct-ad.
-- All 8 GitHub workflows green at c2f899df. Stage 2 exterior ready for local commit. Five 800×800 district sheets in public/images/after-dark, [source and prompts](after-dark/exteriors.json). Typecheck on the renderer, focused lint and 5 exterior tests pass. All seven room plans inspected in /private/tmp/nct-ad/vista2 including phone. Next refine surface response in the room and on the board. Full checks still due.
+- Stages 1 and 2 in home/stage, play/courtyard, play/people and skirmish, with new public/images/after-dark art. [Review guide](after-dark.md) and [source art and prompts](after-dark/exteriors.json). Lighting c2f899df passed 8 GitHub workflows. Exterior 36a53c4d covers all five districts.
+- Materials ready for commit. Typecheck, focused lint and 652 targeted tests passed. Chromium covered day and night, window and furniture light through undo and redo, a shot with and without reduced motion, all 7 apartment plans and several boards. See /private/tmp/nct-ad/{vista2,m2home,reflection1,surface2}. Verified clear highlights and pier markers in the last set.
+- Next implement constrained motion in the room and on the moving board. Stages 3–6 and full gates remain. No blocker.
 - Resume with “Read docs/AI_HANDOFF.md and continue Night City After Dark on the task branch.”
 
 # Player motion and style · 26 December 2026 11:12 UTC

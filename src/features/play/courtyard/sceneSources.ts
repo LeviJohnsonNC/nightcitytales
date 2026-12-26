@@ -6,7 +6,7 @@ import { PROP_KINDS, hasYardProps } from "./propPresentation";
 import { parkedAt, sedanPaints } from "./sedanPaint";
 import { propSource } from "./propTextures";
 import { scenePropKeys, streetPropFiles } from "./streetPropArt";
-import { MATERIAL_KEYS, materialUrl, type MaterialSet } from "./surfaceMaterials";
+import { MATERIAL_KEYS, ROOM_GRAIN_URL, materialUrl, type MaterialSet } from "./surfaceMaterials";
 import { STOREFRONT_ART_FILES, type StorefrontArt } from "./storefront";
 import { ARCHITECTURE_ART_FILES, type ArchitectureArt } from "./architecturePack";
 import { fightPlace, lookFor, PLACE_LOOKS, usesRoomFinish } from "./placeLook";
@@ -110,7 +110,7 @@ export async function loadSceneSources(
       });
   }
   if (usesRoomFinish(look)) {
-    optional("/images/combat/places/grain.webp", (image) => {
+    optional(ROOM_GRAIN_URL, (image) => {
       tiles.grain = image;
     });
     // A generated room at a known address has its own finish. Only the

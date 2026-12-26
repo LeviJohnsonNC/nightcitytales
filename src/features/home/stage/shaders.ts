@@ -14,6 +14,20 @@ precision highp samplerCubeShadow;
 const COLOR = `
 vec3 lin(vec3 c){ return c*(c*(c*0.305306011+0.682171111)+0.012522878); }
 vec3 gam(vec3 c){ return max(1.055*pow(max(c,0.0),vec3(0.416666667))-0.055,0.0); }
+// A broad cool skyline and a warm thin horizon on reflective edges.
+// The room's own reflections and local lamps are drawn on top.
+vec3 horizon(vec3 n, vec3 eye, vec3 base, float gloss, float metal){
+  if(gloss<0.36) return vec3(0.0);
+  vec3 r=reflect(-eye,n);
+  float edge=pow(max(0.0,1.0-abs(dot(n,eye))),3.0);
+  float k=smoothstep(0.36,0.95,gloss);
+  float line=abs(r.z-0.31*r.x+0.06);
+  float bank=1.0-smoothstep(0.02,0.38,line);
+  vec3 sky=mix(vec3(0.013,0.017,0.026),vec3(0.16,0.24,0.39),smoothstep(-0.18,0.72,r.z));
+  sky+=bank*vec3(0.19,0.45,0.74)+vec3(0.62,0.18,0.085)*(1.0-smoothstep(0.0,0.105,abs(r.z+0.25)));
+  vec3 spec=mix(vec3(0.055+0.48*edge),0.19+base,metal);
+  return sky*spec*k*(0.54+0.5*edge);
+}
 /** Rolled off the way film does it: bright neon goes white in the middle and keeps its edges. */
 vec3 film(vec3 x){
   x*=0.92;
@@ -60,24 +74,47 @@ Skin skin(){
   vec3 g=cross(dFdx(vWorld),dFdy(vWorld)); g*=sign(dot(g,uTo));
   vec3 n=normalize(vWay); if(dot(g,n)<0.0) n=-n; s.way=n;
   vec3 a=vLie;
+  // Keep fine highlights stable as the camera backs away. A thread
+  // thinner than a pixel contributes its average, never a flickering edge.
+  vec3 span=fwidth(vAt);
+  float pixel=max(max(span.x,span.y),span.z);
+  float close=1.0-smoothstep(0.005,0.017,pixel);
+  float height=0.0;
   if(vPattern>=1 && vPattern<=3){
-    // Grain, along whichever way the board was cut.
     vec3 p=vPattern==1?vAt.xyz:vPattern==2?vAt.yxz:vAt.zxy;
-    float w=noise(vec2(p.x*2.3,p.y*9.0+p.z*11.0))*2.6;
-    float ring=0.5+0.5*sin((p.y*46.0+p.z*39.0)+w*3.4);
-    float fine=noise(vec2(p.x*9.0,(p.y+p.z*1.3)*150.0));
-    s.color*=0.74+0.24*ring+0.18*fine; s.gloss*=0.75+0.35*fine;
+    float across=p.y*9.0+p.z*11.0;
+    float turn=noise(vec2(p.x*1.3,across))*6.7;
+    float ring=sin(across*4.8+turn);
+    float cut=pow(0.5+0.5*ring,7.0);
+    float fine=noise(vec2(p.x*6.0,across*16.0));
+    float pores=(fine-0.5)*(0.4+0.6*close);
+    s.color*=vec3(0.99,0.95,0.92)+0.084*ring+0.23*pores-cut*vec3(0.08,0.12,0.14);
+    s.gloss*=clamp(1.09-0.23*cut+0.32*pores,0.65,1.27);
+    height=0.00053*ring+0.0012*pores;
   } else if(vPattern==4){
-    vec2 p=(a.z>0.5?vAt.xy:a.x>0.5?vAt.yz:vAt.xz)*190.0;
-    float weave=sin(p.x)*sin(p.y);
-    float fluff=noise3(vAt*26.0);
-    s.color*=0.86+0.07*weave+0.2*fluff; s.gloss*=0.4;
+    vec2 p=(a.z>0.5?vAt.xy:a.x>0.5?vAt.yz:vAt.xz);
+    float weave=sin(p.x*212.0)*sin(p.y*208.0)*close;
+    float fluff=noise3(vAt*24.0)-0.5;
+    float fold=noise(p*vec2(11.0,5.0)+vec2(fluff*0.11));
+    float rim=pow(1.0-clamp(abs(dot(n,uTo)),0.0,1.0),3.0);
+    s.color*=0.89+0.092*weave+0.28*fluff+0.18*fold;
+    s.color+=rim*(s.color*0.25+0.035);
+    s.gloss*=0.5; height=0.0007*weave+0.002*fluff+0.006*fold;
   } else if(vPattern==5){
-    float c=noise3(vAt*70.0), d=noise3(vAt*9.0);
-    s.color*=0.8+0.16*c+0.18*d; s.gloss*=0.7+0.4*c;
+    float grain=(noise3(vAt*71.0)-0.5)*(0.4+0.6*close);
+    float wrinkle=abs(noise3(vAt*11.0+0.14*grain)-0.48);
+    float worn=smoothstep(0.034,0.13,wrinkle);
+    s.color*=0.89+0.18*grain+0.11*worn;
+    s.gloss=clamp(s.gloss*(0.65+0.58*worn-0.4*grain),0.0,0.84);
+    height=0.0012*grain+0.0014*worn;
   } else if(vPattern==6){
-    float l=noise(vec2((vAt.x+vAt.y)*4.0,vAt.z*160.0));
-    s.color*=0.88+0.2*l; s.gloss*=0.8+0.3*l;
+    vec2 p=(a.z>0.5?vAt.xy:a.x>0.5?vAt.yz:vAt.xz);
+    float stria=(noise(p*vec2(5.0,136.0))-0.5)*(0.36+0.64*close);
+    float scuff=smoothstep(0.65,0.88,noise(vec2(12.0*p.x,19.0*p.y)));
+    float streak=smoothstep(0.72,0.9,noise(vec2(p.x*3.0,(p.y-p.x*.31)*66.0)));
+    s.color*=0.99+0.25*stria+0.16*streak-0.14*scuff;
+    s.gloss=clamp(s.gloss*(1.0+0.3*stria-0.35*scuff),0.0,0.92);
+    height=0.0007*stria-0.001*streak;
   } else if(vPattern==7){
     float r=smoothstep(0.42,0.72,noise3(vAt*7.0)*0.65+noise3(vAt*31.0)*0.35);
     s.color=mix(s.color*(0.85+0.2*noise3(vAt*18.0)),vec3(0.36,0.17,0.09)*(0.6+0.8*noise3(vAt*60.0)),r*0.85);
@@ -107,8 +144,17 @@ Skin skin(){
     float h=dot(t.rgb,lum);
     float du=dot(texture(uPaint,vUv+vec2(px.x,0)).rgb,lum)-h, dv=dot(texture(uPaint,vUv+vec2(0,px.y)).rgb,lum)-h;
     vec3 along=a.x>0.5?vec3(0,1,0):vec3(1,0,0), up=a.z>0.5?vec3(0,-1,0):vec3(0,0,-1);
-    s.way=normalize(s.way-(along*du+up*dv)*0.9);
+    s.way=normalize(s.way-(along*du+up*dv)*min(1.0,1.24-s.gloss));
+    s.gloss=clamp(s.gloss*(0.87+0.24*h)+0.045*abs(du+dv),0.0,1.0);
   }
+  // Convert a height in metres into a normal in world space. Texture
+  // grain stays tied to the object as it is turned or picked up.
+  vec3 dx=dFdx(vWorld),dy=dFdy(vWorld);
+  vec3 tx=cross(dy,s.way),ty=cross(s.way,dx);
+  float det=dot(dx,tx);
+  vec3 slope=dFdx(height)*tx+dFdy(height)*ty;
+  if(vPattern>=1&&vPattern<=6)
+    s.way=normalize(s.way-sign(det)*slope/max(0.000001,abs(det)));
   return s;
 }`;
 
@@ -186,7 +232,12 @@ void main(){
   vec3 q=s.at+s.way*(0.012+0.006*d)-uAt; vec3 b=abs(q); float m=max(b.x,max(b.y,b.z));
   float n=0.04, f=uFar; float z=(f+n)/(f-n)-(2.0*f*n)/((f-n)*m);
   float seen=texture(uCube,vec4(q,z*0.5+0.5-0.0012));
-  oLight=vec4(lit(s,l,uSize)*uLight*fall*seen,1.0);
+  vec3 energy=lit(s,l,uSize)*uLight*fall*seen;
+  float peak=max(energy.r,max(energy.g,energy.b));
+  // The nearby wall and sheets retain their texture. Emitting pixels
+  // still supply the bright core that feeds the bloom pass.
+  energy/=1.0+max(0.0,peak-0.36)*(1.0-s.metal)*0.72;
+  oLight=vec4(energy,1.0);
 }`;
 /** Light from one way over the whole of it: a piece of the sky, or the city through a window. */
 export const SKY_FRAGMENT = `${HEAD}${COLOR}${SPOT}
@@ -219,7 +270,11 @@ void main(){
     }
     seen*=by;
     vec3 sign=mix(vec3(0.11,3.8,2.4),vec3(1.6,0.72,0.8),smoothstep(-0.25,0.45,sin(3.2*h.x+0.85*h.z)));
-    oLight=vec4(lit(s,uWay0,0.2)*uLight*mix(sign,vec3(1),uDay)*seen,1.0);
+    // Preserve colour in sunlit linen and white paint while leaving
+    // the highlight on a polished fitting.
+    vec3 sun=lit(s,uWay0,0.2)*uLight*mix(sign,vec3(1),uDay);
+    sun/=1.0+uDay*max(sun.g,max(sun.r,sun.b))*0.31*(1.0-s.metal);
+    oLight=vec4(sun*seen,1.0);
     return;
   }
   // Sky has no edge to be polished back: only its color, all round.
@@ -261,6 +316,7 @@ void main(){
     vec3 bounce=mix(tint,vec3(0.32,0.44,0.58),uDay);
     c+=k*k*bounce*(s.color*0.57+0.084*s.gloss+0.025)*(1.0-s.metal*0.36);
   }
+  c+=horizon(s.way,uTo,s.color,s.gloss,s.metal);
   c*=1.0-min(0.68,occluded*0.22);
   float fade=smoothstep(-1.7,-0.05,s.at.z);
   c+=lin(e.rgb)*e.a*8.0;
@@ -384,7 +440,7 @@ void main(){
     c+=max(dot(n,l),0.0)*fall*uLights[i].rgb*(col*(1.0-0.85*s.metal)+f0*min(a/(q*q)*0.16,8.0)); }
   // Something small and dark would be lost in a dark room: a light edge, and a little more of the sky.
   float edge=1.0-max(dot(n,uTo),0.0); c+=uEdge*(col*0.5+0.018)*(0.4+1.15*edge*edge*edge)*mix(vec3(0.72,0.86,1.1),vec3(1.0),0.4);
-  c+=col*s.glow;
+  c+=col*s.glow+horizon(n,uTo,col,s.gloss,s.metal);
   if(vMade.z<0.99 && hash(gl_FragCoord.xy)>vMade.z) discard;
   o=vec4(mix(film(c),uTint.rgb,uTint.a),uClear);
   o.rgb*=o.a;

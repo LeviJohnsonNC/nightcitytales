@@ -15,6 +15,8 @@ import { paintRoomWall } from "@/features/play/courtyard/roomWalls";
 import {
   materialUrl,
   prepareMaterials,
+  prepareRoomGrain,
+  ROOM_GRAIN_URL,
   type MaterialKey,
   type MaterialSet,
 } from "@/features/play/courtyard/surfaceMaterials";
@@ -26,7 +28,7 @@ const FLOOR = 144,
   WALL = 128;
 /** How polished each finish is. */
 const FLOOR_GLOSS: Record<string, number> = {
-  plate: 0.42,
+  plate: 0.56,
   concrete: 0.3,
   boards: 0.46,
   tile: 0.62,
@@ -48,21 +50,25 @@ const WALL_GLOSS: Record<string, number> = {
   timber: 0.3,
 };
 
+function materialImage(url: string) {
+  return new Promise<HTMLImageElement | null>((done) => {
+    const image = new Image();
+    image.onload = () => done(image);
+    image.onerror = () => done(null);
+    image.src = url;
+  });
+}
 export async function loadMaterials(): Promise<MaterialSet> {
   const keys: MaterialKey[] = ["painted-metal", "painted-render", "facade-concrete"];
-  const images = await Promise.all(
-    keys.map(
-      (key) =>
-        new Promise<[MaterialKey, HTMLImageElement] | null>((done) => {
-          const img = new Image();
-          img.onload = () => done([key, img]);
-          // Without it a floor is one color, and still a floor.
-          img.onerror = () => done(null);
-          img.src = materialUrl(key);
-        }),
-    ),
+  const [grain, ...images] = await Promise.all(
+    [ROOM_GRAIN_URL, ...keys.map(materialUrl)].map(materialImage),
   );
-  return prepareMaterials(Object.fromEntries(images.filter((i) => i !== null)), FLOOR);
+  const set = prepareMaterials(
+    Object.fromEntries(keys.flatMap((key, i) => (images[i] ? [[key, images[i]]] : []))),
+    FLOOR,
+  );
+  if (grain) prepareRoomGrain(grain, FLOOR, set);
+  return set;
 }
 
 const lookOf = (finish: string, color: string, light = "#ffd9a0"): PlaceLook =>
@@ -137,6 +143,57 @@ function paintHull(c: Ctx, x: number, w: number, h: number, start: number, color
     );
     c.fill();
   }
+  // The reinforcing channel where water settles, and a thin line of
+  // clean alloy where the paint has worn off the folded edge.
+  for (const at of [h * 0.055, h * 0.862]) {
+    c.fillStyle = "#120f15aa";
+    c.fillRect(x, at, w, 10);
+    c.fillStyle = shaded(color, 0.68);
+    c.fillRect(x, at - 2, w, 7);
+    c.fillStyle = "#ffd4a582";
+    c.fillRect(x, at - 2, w, 1.4);
+    c.fillStyle = "#120b1457";
+    c.fillRect(x, at + 4, w, 2.5);
+    for (let i = 0; i < 4; i++) {
+      const u = x + 5 + 32 * i;
+      const rust = c.createLinearGradient(0, at + 6, 0, at + 20 + some(i + start) * 56);
+      rust.addColorStop(0, "#46232186");
+      rust.addColorStop(1, "#66190500");
+      c.fillStyle = rust;
+      c.fillRect(u - 2, at + 5, 4, 76);
+      c.fillStyle = "#1a1115";
+      c.fillRect(u - 2, at, 4, 4);
+      c.fillStyle = "#beae94";
+      c.fillRect(u - 1, at - 1, 2, 2);
+    }
+  }
+  for (let k = 0; k < 4; k++) {
+    const u = x + k * 32 + 10;
+    c.fillStyle = "#f6ba862e";
+    c.fillRect(u, 0, 1.5, h);
+    c.fillStyle = "#0f0b1764";
+    c.fillRect(u + 15, 0, 3, h);
+    for (let i = 0; i < 27; i++) {
+      const seed = i * 4 + k + start * 91;
+      const top = some(seed) * h;
+      c.fillStyle = i % 4 ? "#1d141656" : "#efddb868";
+      c.fillRect(u + some(seed + 2) * 4 - 2, top, some(seed + 4) * 3 + 1, 1 + some(seed + 54) * 6);
+    }
+  }
+  // A faded capacity stencil on a single panel.
+  if (start === 1) {
+    c.save();
+    c.translate(x + 16, h * 0.22);
+    c.fillStyle = "#f0d9ad7c";
+    c.font = "bold 22px monospace";
+    c.fillText("NC  07", 0, 21);
+    c.fillRect(0, 27, 87, 2);
+    for (let j = 0; j < 34; j++) {
+      const a = some(j * 12);
+      c.fillRect(j * 2.55, 33, a * 1.9 + 0.36, 13);
+    }
+    c.restore();
+  }
   const g = c.createLinearGradient(0, h * 0.72, 0, h);
   g.addColorStop(0, "rgba(40,20,10,0)");
   g.addColorStop(1, "rgba(34,18,10,.6)");
@@ -206,20 +263,37 @@ function floorCell(
     materials,
   );
   if (finish === "plate") {
-    const n = x * 13 + y * 7;
-    for (let i = 0; i < 5; i++) {
-      c.fillStyle = i % 2 ? "rgba(92,42,18,.22)" : "rgba(20,14,10,.2)";
-      c.beginPath();
-      c.ellipse(
-        (x + some(n + i)) * FLOOR,
-        top + some(n + i * 3) * FLOOR,
-        8 + some(n + i) * 34,
-        6 + some(n * 2 + i) * 20,
-        some(n) * 3,
-        0,
-        7,
-      );
-      c.fill();
+    // An old stain, bleeding into the tread. Keep the clean stretches
+    // mirrored and the rough patches diffuse.
+    const n = x * 39 + y * 7;
+    if (some(n + 8) > (y === deep - 1 || x === 0 ? 0.43 : 0.8)) {
+      const sx = (x + 0.14 + some(n) * 0.7) * FLOOR,
+        sy = top + (0.12 + some(n + 3) * 0.74) * FLOOR;
+      const r = 10 + some(n + 6) * 49;
+      c.save();
+      c.translate(sx, sy);
+      c.rotate(some(n) * 4);
+      c.scale(1, 0.31 + some(n + 3) * 0.38);
+      const oil = c.createRadialGradient(0, 0, 0, 0, 0, r);
+      oil.addColorStop(0, "#16142991");
+      oil.addColorStop(0.54, "#22162072");
+      oil.addColorStop(0.84, "#78361c52");
+      oil.addColorStop(1, "#391f1600");
+      c.fillStyle = oil;
+      c.fillRect(-r, -r, r * 2, r * 2);
+      for (let i = 0; i < 16; i++) {
+        c.fillStyle = i % 5 ? "#1c12204a" : "#99674a4d";
+        c.beginPath();
+        c.arc(
+          (some(n * 19 + i) - 0.5) * r * 2.2,
+          (some(n * 61 + i) - 0.5) * r * 1.5,
+          1 + some(n * 3 + i) * 5,
+          0,
+          7,
+        );
+        c.fill();
+      }
+      c.restore();
     }
   }
   polish(c, x * FLOOR, top, FLOOR, FLOOR, FLOOR_GLOSS[finish] ?? 0.3);

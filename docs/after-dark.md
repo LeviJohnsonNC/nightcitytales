@@ -34,3 +34,18 @@ In the fixture, the cube faces the broken rail line and the container faces the 
 Look for the koi in the studio, the harbour from a two-bedroom or upscale home, and
 sky gardens around the corporate suite or penthouse. In a campaign the district
 sets the view. [Source artwork, built-in image generation prompts and export settings](after-dark/exteriors.json).
+
+## Material and reflection
+
+The floor in the apartment uses the battlefield's room grain. The same oak grain
+runs across repainted metres. Raked light catches the ribs and fasteners on the
+container and the raised tread on each plate. Wood, woven cloth, leather, rubbed
+metal and chrome respond differently as the view turns. Try the penthouse floor,
+a studio at night and the corporate bedroom by day.
+
+The moving battlefield reflects the actual coloured prop and its lights below
+its front edge. This is a softened screen-space approximation. It uses the existing
+painted art, an alpha search for the foot of each column and one floor texture at
+most 720 pixels across, rebuilt on cover changes. Compare a container on wet asphalt
+and dry ground, a speaker by the dance floor and a booth on the carpet. Watch for the
+twin tyre tracks and the marker lights along the pier at Heywood.
