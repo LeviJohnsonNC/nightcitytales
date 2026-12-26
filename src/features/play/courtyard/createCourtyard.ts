@@ -17,7 +17,7 @@ import { CASTER_HEIGHT } from "./lampShadow";
 import { SCENE_PERSON_HEIGHT } from "./sceneArtMetrics";
 import { sceneryOrder } from "./sceneryOrder";
 import { atlasPropRegistration } from "./atlasPropRegistration";
-import { containerTexture, isInteriorProp } from "./interiorPropArt";
+import { containerTexture, isInteriorProp, tapStation } from "./interiorPropArt";
 import { isDead } from "./openFloor";
 import { sceneryOccludes } from "./sceneryOcclusion";
 import { CLUB_GLINTS, stagePower } from "./clubLighting";
@@ -1013,7 +1013,7 @@ export function createCourtyard(
     }
     for (const prop of scenery) {
       (prop.getData("light") as Phaser.GameObjects.Image | undefined)
-        ?.setVisible(lights && prop.visible)
+        ?.setVisible(lights && prop.visible && (rig || !prop.getData("rig")))
         .setAlpha(prop.alpha * strength)
         .setDepth(prop.depth + 0.5);
       if (!on) prop.clearTint();
@@ -1217,6 +1217,7 @@ export function createCourtyard(
       const lost = owners.every((id) => gone.has(id));
       object.setData("ownerGone", lost).setVisible(!lost);
     }
+    let counters = 0;
     for (const status of coverStatuses(arena, damage)) {
       const condition = propCondition(status);
       const binding = arena.environment?.props.find((p) => p.coverId === status.piece.id);
@@ -1242,6 +1243,8 @@ export function createCourtyard(
           !contactShading,
           tiles.dock?.freight,
         );
+      const taps = kind === "bar" && look?.stage && counters++ % 2 === 1 && condition === "intact";
+      if (taps) texture = tapStation(current, own, binding?.rotation === 90, look);
       if (isVendorStock(arena.environment, binding))
         texture = vendorStockTexture(current, texture, condition, storefrontArt.awning);
       const image = current.textures.get(texture).getSourceImage() as HTMLCanvasElement;
@@ -1261,6 +1264,7 @@ export function createCourtyard(
         .setDisplaySize(width, height)
         .setDepth(placement.depth);
       prop
+        .setData("rig", kind === "speaker" || kind === "dj" || kind === "server")
         .setData("destroyed", status.destroyed)
         .setData("sortRect", status.piece.rect)
         .setData("coverId", status.piece.id);
@@ -1321,7 +1325,7 @@ export function createCourtyard(
         if (emergency) prop.setData("emergencyTints", sample(emergency));
       }
       // Light a counter gives off itself: its own picture, laid over the prop at night.
-      const glowing = `${texture}:glow`;
+      const glowing = `${taps ? own : texture}:glow`;
       if (current.textures.exists(glowing) && !isDead(arena.environment!.outdoors, kind))
         prop.setData(
           "light",
@@ -1333,9 +1337,10 @@ export function createCourtyard(
             .setVisible(false),
         );
       if (reflected && !status.destroyed) {
-        const glow = prop.getData("light")
-          ? (current.textures.get(glowing).getSourceImage() as HTMLCanvasElement)
-          : undefined;
+        const glow =
+          prop.getData("light") && (rig || !prop.getData("rig"))
+            ? (current.textures.get(glowing).getSourceImage() as HTMLCanvasElement)
+            : undefined;
         reflected.stamp(prop, image, glow, registration.groundWidth);
       }
       scenery.push(prop);

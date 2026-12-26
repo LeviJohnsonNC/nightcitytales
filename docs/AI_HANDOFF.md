@@ -1,4 +1,4 @@
-# Night City After Dark · 26 December 2026 12:25 UTC
+# Night City After Dark · 26 December 2026 12:31 UTC
 
 - LeviJohnsonNC/nightcitytales · codex/night-city-after-dark from main 1c450d3e (player motion #577 merged). Worktree /private/tmp/nct-totentanz-01a2af4d. Leave the root checkout alone. [Draft #578](https://github.com/LeviJohnsonNC/nightcitytales/pull/578).
 - Owner approved all six stages together, through PR and checks. Presentation in the moving combat board and home. Keep the rules, controls, campaign, reduced motion, pets and readability intact.
@@ -6,8 +6,8 @@
 - Stages 1 and 2 in home/stage, play/courtyard, play/people and skirmish, with new public/images/after-dark art. [Review guide](after-dark.md) and [source art and prompts](after-dark/exteriors.json). Lighting c2f899df passed 8 GitHub workflows. Exterior 36a53c4d covers all five districts.
 - Materials a4ecaf9d pushed. Typecheck, focused lint and 652 tests passed. 8 GitHub workflows passed after retry of a Postgres registry limit. Chromium inspected day and night, undo and redo, shot and reduced motion, all 7 apartment plans and several boards. See /private/tmp/nct-ad/{vista2,m2home,reflection1,surface2}.
 - Motion 3ab9e2f6 pushed, all 8 workflows green. 710 focused tests, lint and typecheck passed. Unsaved Chromium checks in /private/tmp/nct-ad/{pass2,passstill,passfallback,air1} and checkair.cjs for power, aim, lean and reduced motion.
-- Stage 4 apartment work checked in home/stage, models and fittings.test. Chromium checked the new shells, bedding, usable basin, packaging and an equipped workshop in /private/tmp/nct-ad/{fixtures1,lab1}. Typecheck, changed-file lint and 492 home tests passed. This checkpoint covers home.
-- Next finish cover art, frame and personalize the scenes, then check citywide coverage and performance. Stages 4–6 and full gates remain.
+- Apartment fittings pushed at 738f1cf2. 492 home tests passed. See /private/tmp/nct-ad/{fixtures1,lab1}. Club gear and counters next checkpoint, Chromium gear1, typecheck, changed-file lint and 157 tests passed.
+- New main d4a693ed added visitors in #579 during work. GitHub reports conflict so home checks did not start. Merge main, retain visitor work, test together and push. Then finish outside props, framing, city coverage and full gates.
 - Resume with “Read docs/AI_HANDOFF.md and continue Night City After Dark on the task branch.”
 
 # Player motion and style · 26 December 2026 11:12 UTC

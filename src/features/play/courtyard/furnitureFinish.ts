@@ -81,9 +81,6 @@ export function furnish(
   rotation: 0 | 90,
   look?: PlaceLook,
 ) {
-  /** The kit's own lit accents, or a place's. */
-  const [warm, cool] =
-    look?.stage ?? (look ? [look.walls.trim, look.door] : ["#f98dce", "#83f8e7"]);
   const box = (x: number, y: number, w: number, h: number, c: string) => {
     ctx.fillStyle = c;
     ctx.fillRect(x, y, w, h);
@@ -195,24 +192,15 @@ export function furnish(
         disc(0.5, y, 0.2, "#100f1d");
         disc(0.5, y, 0.16, "#3e314b");
         disc(0.5, y, 0.095, "#141326");
-        disc(0.5, y, 0.072, look ? mix(warm, "#1a1420", 0.4) : "#9d577e");
+        disc(
+          0.5,
+          y,
+          0.072,
+          look ? mix(look.stage?.[0] ?? look.walls.trim, "#1a1420", 0.4) : "#9d577e",
+        );
       }
       for (let i = 0; i < 24; i++) box(0, i / 24, 1, 0.018, "#0a142472");
       box(0.83, 0.05, 0.1, 0.025, "#7ffffc");
-    });
-  }
-  if (kind === "dj") {
-    top(0.2, 0.35, 1.6, 1.2, 46, () => {
-      box(0, 0, 1, 1, "#151926");
-      for (const x of [0.235, 0.765]) {
-        disc(x, 0.45, 0.21, look ? mix(warm, "#1a1420", 0.25) : "#c975b7");
-        disc(x, 0.45, 0.184, "#111220");
-        disc(x, 0.45, 0.115, "#4d738a");
-        disc(x, 0.45, 0.063, "#aad4de");
-        for (let j = 0; j < 4; j++)
-          box(x - 0.14 + j * 0.08, 0.81, 0.06, 0.085, j % 2 ? warm : cool);
-      }
-      for (let i = 0; i < 3; i++) box(0.46 + 0.035 * i, 0.18, 0.021, 0.57, "#98b5bc");
     });
   }
   if (!look && (kind === "bar" || kind === "backbar"))

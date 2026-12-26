@@ -85,8 +85,17 @@ function pens({ ctx, point }: FurnitureKit) {
       }),
     );
   const bottle = (x: number, y: number, z: number, h: number, color: string) => {
-    post(x, y, z, z + h * 0.66, 0.05, tones(color));
-    post(x, y, z + h * 0.6, z + h, 0.02, tones(mix(color, "#ffffff", 0.25)));
+    const glass = tones(color);
+    round(x + 0.012, y - 0.012, z, 0.094, "#09091566");
+    round(x, y, z, 0.058, glass[1]!);
+    post(x, y, z, z + h * 0.66, 0.058, glass);
+    round(x, y, z + h * 0.66, 0.058, glass[2]!);
+    post(x, y, z + h * 0.6, z + h, 0.026, tones(mix(color, "#ffffff", 0.25)));
+    const label = Math.sin(x * 13) > 0 ? "#f2d99a" : "#ffe8dd";
+    post(x, y, z + h * 0.16, z + h * 0.465, 0.059, tones(mix(label, color, 0.22)));
+    post(x, y, z + h * 0.235, z + h * 0.31, 0.059, tones(color));
+    post(x, y, z + h * 0.916, z + h, 0.031, tones(label));
+    round(x, y, z + h, 0.031, "#fff4dd");
   };
   return { round, post, front, bottle };
 }
@@ -274,6 +283,37 @@ export function paintRoomBar(kit: FurnitureKit, look: PlaceLook) {
       box(0, 0, 1, 1, glow);
       box(0, 0.1, 1, 0.3, "#ffffffb8");
     });
+  // Reflections, rubber drip trays, straws and water rings. These sit
+  // on the actual counter and leave the projection of the stools free.
+  const { ctx, point } = kit;
+  const shine = glow ?? look.light;
+  panel(ctx, point(0.03, 1.845, 54), point(1.97, 1.845, 54), point(0.03, near - 0.085, 54), () => {
+    const reflected = ctx.createLinearGradient(0.2, 0, 0.91, 1);
+    reflected.addColorStop(0, "#010b164f");
+    reflected.addColorStop(0.55, "#15162511");
+    reflected.addColorStop(0.62, veil(shine, 0.19));
+    reflected.addColorStop(0.85, "#ffffe435");
+    reflected.addColorStop(1, "#19112058");
+    ctx.fillStyle = reflected;
+    ctx.fillRect(0, 0, 1, 1);
+    ctx.fillStyle = "#120e18a4";
+    ctx.fillRect(0.034, 0.095, 0.932, 0.337);
+    ctx.fillStyle = "#ffffff46";
+    for (let i = 0; i < 28; i++) ctx.fillRect(0.055 + i * 0.032, 0.113, 0.006, 0.302);
+    ctx.fillStyle = veil(shine, 0.78);
+    ctx.fillRect(0.04, 0.096, 0.917, 0.014);
+    for (const [x, y] of [
+      [0.377, 0.81],
+      [0.659, 0.56],
+      [0.352, 0.792],
+    ] as const) {
+      ctx.beginPath();
+      ctx.arc(x, y, 0.051, 0, 5.8);
+      ctx.lineWidth = 0.009;
+      ctx.strokeStyle = "#fcf1db67";
+      ctx.stroke();
+    }
+  });
   // Along the staff's side: what the place pours.
   if (counter === "timber" && look.stools) {
     slab(0.62, near + 0.42, 0.76, 0.1, 54, 64, tones("#a5803e"));
@@ -289,11 +329,19 @@ export function paintRoomBar(kit: FurnitureKit, look: PlaceLook) {
     }
   }
   const row = near + depth * 0.72;
-  for (const [i, x] of [0.22, 0.4, 1.62, 1.8].entries())
-    bottle(x, row, 54, 14 + (i % 2) * 3, look.bottles[i % 2]!);
+  for (const [i, x] of [0.184, 0.369, 0.556, 1.624].entries())
+    bottle(x, row + (i % 2 ? 0.057 : -0.024), 54, [14, 18, 12, 16][i]!, look.bottles[i % 2]!);
   // Along the customers' side: a glass or two.
-  for (const x of [0.52, 1.5])
-    post(x, near + 0.12, 54, 60, 0.034, [veil("#dcebf0", 0.85), veil("#9fb4bc", 0.7), "#ffffffd0"]);
+  for (const x of [0.425, 1.5]) {
+    const y = near + 0.165;
+    round(x, y, 54, 0.119, "#262121d4");
+    round(x, y, 54.4, 0.092, "#e4c591af");
+    post(x, y, 54, 61, 0.061, ["#dcebf0ba", "#a1d0d684", "#ffffffaa"]);
+    post(x, y, 54.3, 58, 0.055, tones(x > 1 ? "#ac5841" : "#d69143"));
+    round(x, y, 58, 0.05, "#ffba59");
+    round(x, y, 61, 0.064, "#efe9ff58", "#ffffff95");
+    round(x - 0.024, y, 58.6, 0.022, "#fff9d9ec");
+  }
   if (look.stools) {
     const seats = [0.34, 1, 1.66];
     // The nearest is drawn last, whichever way the counter runs.
@@ -304,7 +352,7 @@ export function paintRoomBar(kit: FurnitureKit, look: PlaceLook) {
 
 export function paintRoomBackbar(kit: FurnitureKit, look: PlaceLook) {
   const { slab, wood, metal, point, poly } = kit;
-  const { front, bottle } = pens(kit);
+  const { front, bottle, post, round } = pens(kit);
   const timber = timberShelves(look);
   const body = timber ? wood : metal;
   const lit = look.glow && look.counter !== "painted" ? look.glow : undefined;
@@ -328,6 +376,11 @@ export function paintRoomBackbar(kit: FurnitureKit, look: PlaceLook) {
       for (const v of [0.02, 0.5]) box(0, v, 1, 0.09, "#ffffffb0");
       box(0, 0.2, 1, 0.3, veil(lit, 0.4));
     });
+  front(0, 1.773, 2, 47, 83, (box) => {
+    box(0.016, 0.03, 0.968, 0.94, "#0c07144c");
+    for (let i = 0; i < 5; i++) box(0.032 + i * 0.23, 0.04, 0.016, 0.91, "#22142382");
+    if (lit) for (const v of [0.038, 0.524]) box(0.025, v, 0.95, 0.031, "#fffae2ed");
+  });
   const colors = [...look.bottles, mix(look.bottles[0], "#e8e0cc", 0.55)];
   for (const [shelf, z] of [47, 65].entries()) {
     if (shelf) slab(0, 1.18, 2, 0.6, z - 2, z, body);
@@ -341,6 +394,12 @@ export function paintRoomBackbar(kit: FurnitureKit, look: PlaceLook) {
       );
   }
   for (const x of [0, 1.94]) slab(x, 1.6, 0.06, 0.2, 47, 83, body);
+  // Glass wash and a stack of cups in front of the lit shelves.
+  slab(0.17, 0.513, 0.764, 0.453, 47, 48.5, metal);
+  for (let x = 0.29; x < 0.88; x += 0.168) {
+    post(x, 0.72, 48.5, 54, 0.059, ["#ccdedbca", "#748e96c4", "#fdfffcd4"]);
+    round(x, 0.72, 54, 0.058, "#acd1d69b", "#f2ffffce");
+  }
 }
 
 /** Only the light a counter or its shelves give off, in the same place as they are drawn. */

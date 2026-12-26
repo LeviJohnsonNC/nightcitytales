@@ -1,3 +1,5 @@
+import { panel as paintPanel } from "./furnitureFinish";
+import { stageHardware } from "./stageHardware";
 import { finishStreetProp } from "./propFinish";
 import { finishSlab, furnish } from "./furnitureFinish";
 import { venueFace } from "./venueSurfaces";
@@ -104,6 +106,65 @@ export function containerTexture(
   );
   if (!bakedShadow) finishStreetProp(own, texture.context);
   texture.refresh();
+  return key;
+}
+
+/** A second station for the long bars. Share one copy per visible
+ * direction. The underlying counter's light mask, registration and height
+ * are identical. A broken counter loses the register. */
+export function tapStation(
+  scene: Phaser.Scene,
+  original: string,
+  rotated: boolean,
+  look: PlaceLook,
+) {
+  const key = original + "-service";
+  if (scene.textures.exists(key)) return key;
+  const src = scene.textures.get(original).getSourceImage() as HTMLCanvasElement;
+  const out = scene.textures.createCanvas(key, src.width, src.height)!;
+  const c = out.context;
+  c.drawImage(src, 0, 0);
+  const at = (x: number, y: number, z: number) =>
+    interiorPropPoint(x, y, propHeightMetres("bar", z) * PROP_PIXELS_PER_METRE, rotated ? 90 : 0);
+  const tint = look.glow ?? look.light;
+  const y = look.stools ? 1.48 : 1.23;
+  const pen = (x: number, z: number, u: number, h: number, color: string, width: number) => {
+    const a = at(x, y, z),
+      b = at(u, y, h);
+    c.lineWidth = width;
+    c.strokeStyle = color;
+    c.beginPath();
+    c.moveTo(a.x, a.y);
+    c.lineTo(b.x, b.y);
+    c.stroke();
+  };
+  for (const x of [0.782, 1.335]) {
+    pen(x, 54, x, 70, "#08131c", 8);
+    pen(x, 54, x, 70, "#95a6a8", 4);
+  }
+  pen(0.7, 68, 1.406, 68, "#141520", 10);
+  pen(0.7, 69, 1.406, 69, "#c6b78d", 6);
+  pen(0.717, 67, 1.396, 67, tint, 2);
+  for (let i = 0; i < 3; i++) {
+    const x = 0.853 + i * 0.204;
+    pen(x, 63, x, 78, "#15141f", 5.5);
+    pen(x, 69, x, 77, i % 2 ? "#f6d992" : tint, 3);
+    pen(x, 58, x, 64, "#dfdfce", 2);
+  }
+  const near = look.stools ? 0.967 : 0.563;
+  const display = (u: number, v: number) => at(0.881 + 0.534 * u, near + 0.167 * v, 55 + 14 * v);
+  paintPanel(c, display(0, 1), display(1, 1), display(0, 0), () => {
+    c.fillStyle = "#141722";
+    c.fillRect(0, 0, 1, 1);
+    c.fillStyle = "#174052";
+    c.fillRect(0.064, 0.08, 0.87, 0.817);
+    c.fillStyle = "#83edd8";
+    c.fillRect(0.11, 0.13, 0.77, 0.126);
+    for (let j = 0; j < 3; j++) c.fillRect(0.123, 0.35 + j * 0.17, 0.212 + j * 0.078, 0.091);
+    c.fillStyle = "#ffb070";
+    c.fillRect(0.617, 0.376, 0.25, 0.397);
+  });
+  out.refresh();
   return key;
 }
 
@@ -860,22 +921,6 @@ export function createInteriorPropTextures(
       }
       if (kind === "dj") {
         slab(0.2, 0.35, 1.6, 1.2, top, top + 7, metal);
-        if (nightclub)
-          for (let i = 0; i < 5; i++)
-            slab(0.9, 0.45 + i * 0.13, 0.09, 0.05, top + 7, top + 8, [
-              "#57a5aa",
-              "#2d6d7d",
-              i % 2 ? "#72bec5" : "#c570a3",
-            ]);
-        for (const x of [0.65, 1.4]) {
-          const p = point(x, 0.9, top + 8);
-          ctx.fillStyle = "#101a2a";
-          ctx.beginPath();
-          ctx.ellipse(p.x, p.y, 17, 9, -0.2, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.strokeStyle = "#b176bf";
-          ctx.stroke();
-        }
       }
     }
     if (materials) furnish(ctx, kind, point, rotation, look);
@@ -944,6 +989,14 @@ export function createInteriorPropTextures(
         ctx.scale(0.01, 0.01);
         ctx.fillText("!", 45, 58);
         ctx.restore();
+      }
+    }
+    if (kind === "speaker" || kind === "dj" || kind === "server") {
+      stageHardware(room, kind, look, condition === "damaged");
+      if (look?.stage) {
+        const glow = scene.textures.createCanvas(`${key}:glow`, 256, height)!;
+        stageHardware({ ...room, ctx: glow.context }, kind, look, condition === "damaged", true);
+        glow.refresh();
       }
     }
     if (condition === "damaged") {
