@@ -1,0 +1,875 @@
+/** Whoever has come round: in by the door, about the room, and off home again. The stage asks it;
+ * who may come and what makes a good evening are the engine's (`engine/homeRoom/guests.ts`).
+ *
+ * They never do anything to the room but switch on what they are using. */
+import {
+  bringsToday,
+  cameIn,
+  cannotCome,
+  doingOf,
+  enjoyed,
+  friendly,
+  given,
+  goodOf,
+  groundOfHome,
+  isGood,
+  knocked,
+  lookAt,
+  onTheMat,
+  openAt,
+  planOf,
+  seats,
+  standingOf,
+  stillHere,
+  upTo,
+  wentHome,
+  whoKnocks,
+  wouldLike,
+  type Caller,
+  type Doing,
+  type Enjoyed,
+  type Guest,
+  type HomeRoom,
+  type Item,
+  type KeptGuests,
+  type Spot,
+  type Use,
+  type When,
+} from "@/engine/homeRoom";
+import {
+  ALL_YOURS,
+  BED,
+  BOXES,
+  BYE,
+  CHATS,
+  HELLO,
+  HELLO_ALL,
+  JOINS,
+  KNOCKS,
+  LIKED,
+  MESS,
+  NO_SEAT,
+  PET,
+  PLACE,
+  shortName,
+  TOGETHER,
+  TROPHY,
+} from "../../guestWords";
+import type { Live } from "../painter";
+import { Person, type Dweller } from "../person";
+import type { Company, Host } from "../pets/company";
+
+/** Somebody who might come round, and what they look like. */
+export type Friend = Caller & { dweller: Dweller; face: string | null };
+export type Visiting = {
+  kept: KeptGuests;
+  friends: readonly Friend[];
+  when: When;
+  /** Whether anybody would turn up unasked: not in the middle of something. */
+  open: boolean;
+};
+export const NOBODY: Visiting = {
+  kept: { v: 1, here: [], people: {} },
+  friends: [],
+  when: { day: 1, minute: 0, visit: 0, seed: "" },
+  open: false,
+};
+/** Who is there, for the page. */
+export type AtHand = {
+  key: string;
+  name: string;
+  short: string;
+  /** What they are saying. */
+  said: string | null;
+  /** On their way out. */
+  going: boolean;
+};
+/** Below the pets, which are below anything a room numbers. */
+export const GUEST = -20;
+const TALK = -30;
+export const isGuest = (id: number) => id <= GUEST && id > TALK;
+
+/** What they would do of their own accord. */
+const THEIRS: ReadonlySet<Use> = new Set<Use>([
+  "sit",
+  "watch",
+  "dance",
+  "drink",
+  "eat",
+  "game",
+  "play",
+  "keys",
+  "fortune",
+  "look",
+]);
+/** How long they keep at something that has no end of its own. */
+const LONG: Partial<Record<Use, number>> = {
+  sit: 24,
+  watch: 30,
+  dance: 13,
+  game: 16,
+  keys: 18,
+  play: 16,
+};
+/** How long somebody stays without a word said to them, in seconds. */
+const PATIENCE = 420;
+const one = <T>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)]!;
+const apart = (a: Spot, b: Spot) => Math.hypot(a.x - b.x, a.y - b.y);
+
+type Round = {
+  slot: number;
+  /** Drawn, and in the room. */
+  ready: boolean;
+  friend: Friend;
+  person: Person;
+  /** In the doorway, about the place, or off. */
+  phase: "in" | "here" | "out";
+  /** Seconds till they think of something else. */
+  next: number;
+  /** And how long they mean to stand there, once they are. */
+  long: number;
+  /** Seconds left of whatever they are saying. */
+  saying: number;
+  /** Seconds since anybody took any notice of them. */
+  quiet: number;
+  /** Said already. */
+  told: Set<string>;
+  /** What to say on getting there, and what it counts as. */
+  then: { words: string | null; what?: Enjoyed; pet?: "cat" | "dog" } | null;
+  /** What the player has started on, for them to come and join in with. */
+  join: Doing | null;
+  chatted: number;
+};
+type Chat = { with: Round; lines: readonly string[]; at: number; t: number; mine: boolean };
+
+export class Guests {
+  private readonly round = new Map<string, Round>();
+  /** People come back, and a body is dear to make. */
+  private readonly bodies = new Map<string, Person>();
+  private chat: Chat | null = null;
+  private knock = 0;
+  private door: { friend: Friend; left: number } | null = null;
+  private coming: { friend: Friend; t: number }[] = [];
+  private opened = false;
+  /** Where on the page each of them speaks from. */
+  readonly bubbles = new Map<string, HTMLElement>();
+  /** Something about them is worth keeping. */
+  kept: (kept: KeptGuests) => void = () => {};
+  /** Somebody has come in, or is having a good evening and thinks better of the player for it. */
+  news: (what: "came" | "good" | "warmer", friend: Friend) => void = () => {};
+  /** The player has walked up to somebody to talk. Without this they find something to say. */
+  talking: ((friend: Friend) => void) | null = null;
+
+  constructor(
+    private readonly host: Host & {
+      switchOn: (d: Doing) => void;
+      readonly company: Company;
+      readonly gl: WebGL2RenderingContext | null;
+    },
+    private house: Visiting,
+    private readonly still: boolean,
+  ) {}
+
+  // --- who is there --------------------------------------------------------------------------
+  /** Everybody who could be asked, with why not if they cannot. */
+  get book(): readonly {
+    friend: Friend;
+    no: string | null;
+    likes: KeptGuests["people"][string] | null;
+  }[] {
+    const { kept, friends, when } = this.house;
+    return friendly(friends).map((friend) => ({
+      friend,
+      no: this.coming.some((c) => c.friend.key === friend.key)
+        ? `${shortName(friend.name)} is on the way.`
+        : cannotCome(kept, { ...friend, name: shortName(friend.name) }, when),
+      likes: kept.people[friend.key] ?? null,
+    }));
+  }
+  /** Somebody who is here, as they are getting on. */
+  about(
+    key: string,
+  ): { friend: Friend; guest: Guest | null; known: KeptGuests["people"][string] | null } | null {
+    const friend = this.round.get(key)?.friend;
+    if (!friend) return null;
+    const { kept } = this.house;
+    return {
+      friend,
+      guest: kept.here.find((g) => g.key === key) ?? null,
+      known: kept.people[key] ?? null,
+    };
+  }
+  get atDoor() {
+    return this.door?.friend ?? null;
+  }
+  /** Where everybody else is, and is about to be. */
+  taken(but?: Round): Spot[] {
+    const all = [...this.round.values()].filter((r) => r !== but).flatMap((r) => r.person.holds);
+    return but && this.host.person ? [...all, ...this.host.person.holds] : all;
+  }
+  /** Where they are standing, for whoever has to go round them. */
+  get feet(): Spot[] {
+    return [...this.round.values()].filter((r) => r.ready).map((r) => r.person.tall.at);
+  }
+  hides(home: HomeRoom) {
+    return [...this.round.values()].flatMap((r) => r.person.hides(home));
+  }
+  /** The clock has moved, or somebody has changed their mind about the player. */
+  now(by: Partial<Omit<Visiting, "kept">>) {
+    const was = this.house.when;
+    this.house = { ...this.house, ...by };
+    if (!this.opened) return;
+    for (const r of this.round.values()) {
+      const friend = this.house.friends.find((f) => f.key === r.friend.key);
+      if (friend) r.friend = friend;
+    }
+    const { when } = this.house;
+    for (const { key } of stillHere(this.house.kept, when).gone) {
+      const r = this.round.get(key);
+      if (r) this.off(r, true);
+      else this.keep(wentHome(this.house.kept, key));
+    }
+    if (when.day !== was.day || when.minute !== was.minute) this.listen(6);
+  }
+  private keep(kept: KeptGuests) {
+    if (kept === this.house.kept) return;
+    this.house = { ...this.house, kept };
+    this.kept(kept);
+    this.host.set({});
+  }
+  /** The room is up: whoever was here still is, and somebody may have had the same idea. */
+  open() {
+    this.opened = true;
+    const { kept, when, friends } = this.house;
+    const { here, gone } = stillHere(kept, when);
+    for (const { key } of gone) this.keep(wentHome(this.house.kept, key));
+    for (const { key } of here) {
+      const friend = friends.find((f) => f.key === key);
+      if (friend) void this.enter(friend, true);
+      else this.keep(wentHome(this.house.kept, key));
+    }
+    this.listen(15);
+  }
+  private listen(after: number) {
+    const { kept, friends, when, open } = this.house;
+    if (!open || this.door || this.coming.length || this.round.size) return;
+    if (whoKnocks(kept, friends, when)) this.knock = after;
+  }
+  private someoneKnocks() {
+    const { kept, friends, when, open } = this.house;
+    const friend = open && !this.round.size ? whoKnocks(kept, friends, when) : null;
+    if (!friend) return;
+    // The stray has the door.
+    if (this.host.seen.stray !== null) return void (this.knock = 20);
+    this.keep(knocked(kept, when.day));
+    this.door = { friend, left: 90 };
+    this.host.noise("knock");
+    this.host.say(KNOCKS);
+    this.host.tell(`${shortName(friend.name)} is at the door.`);
+    this.host.set({ guest: "door", pet: null, picked: null });
+    this.show();
+  }
+  letIn() {
+    const friend = this.door?.friend;
+    if (!friend) return;
+    this.door = null;
+    this.host.set({ guest: null });
+    this.arrive(friend);
+  }
+  notTonight() {
+    const friend = this.door?.friend;
+    if (!friend) return;
+    this.door = null;
+    this.host.set({ guest: null });
+    this.show();
+    this.host.tell(`${shortName(friend.name)} says it can wait.`);
+  }
+  /** Over the phone. Hands back why not, or null if they are on their way. */
+  ask(key: string): string | null {
+    const entry = this.book.find((b) => b.friend.key === key);
+    if (!entry) return "They wouldn't come.";
+    if (this.door?.friend.key === key) {
+      this.letIn();
+      return null;
+    }
+    if (entry.no) return entry.no;
+    this.coming.push({ friend: entry.friend, t: 3.5 });
+    this.host.tell(`${shortName(entry.friend.name)} is on the way over.`);
+    return null;
+  }
+  /** Here already, because the player has just said so and somebody has to be told. */
+  comeNow(key: string): boolean {
+    if (this.ask(key) !== null) return false;
+    const i = this.coming.findIndex((c) => c.friend.key === key);
+    if (i >= 0) this.arrive(this.coming.splice(i, 1)[0]!.friend);
+    return true;
+  }
+  private arrive(friend: Friend) {
+    const { kept, when } = this.house;
+    const gift = bringsToday(kept, friend);
+    this.keep(cameIn(kept, friend, when));
+    void this.enter(friend, false);
+    this.news("came", friend);
+    if (gift) {
+      this.host.become(given(this.host.home, gift, friend.name), false);
+      window.setTimeout(() => {
+        if (!this.host.closed)
+          this.host.tell(
+            `${shortName(friend.name)} brought you something. It's in a box by the door.`,
+          );
+      }, 5200);
+    }
+  }
+  private async enter(friend: Friend, already: boolean) {
+    const { gl } = this.host;
+    if (!gl || this.round.has(friend.key)) return;
+    const person = this.bodies.get(friend.key) ?? new Person(gl);
+    this.bodies.set(friend.key, person);
+    const used = new Set([...this.round.values()].map((r) => r.slot));
+    const r: Round = {
+      slot: [0, 1, 2, 3].find((n) => !used.has(n))!,
+      ready: false,
+      friend,
+      person,
+      phase: already ? "here" : "in",
+      next: already ? 2 + Math.random() * 4 : 0.2,
+      long: 0,
+      saying: 0,
+      quiet: 0,
+      told: new Set(),
+      then: null,
+      join: null,
+      chatted: 0,
+    };
+    this.round.set(friend.key, r);
+    const { door, width, depth } = planOf(this.host.home.plan);
+    const mat = { x: door.at + door.wide / 2, y: 0.45 };
+    person.footstep = () => this.host.noise("step", 0.45);
+    person.hear = (what, hard = 1) => this.host.noise(what, hard * 0.7);
+    person.arrived = (d) => this.reached(r, d);
+    person.done = () => {
+      r.next = 1 + Math.random() * 2.5;
+    };
+    if (!already) this.host.noise("door");
+    try {
+      person.clear();
+      await person.become(friend.dweller, already ? this.somewhere(width, depth) : mat);
+    } catch {
+      // No picture of them to be had. They are not made to wait outside for one.
+      this.round.delete(friend.key);
+      return;
+    }
+    if (this.host.closed) return;
+    r.ready = true;
+    if (!already) {
+      const by = this.host.person;
+      const way = by && this.beside(mat, by.at, this.taken(r));
+      person.goTo(this.host.home, way ? way.stand : { x: width / 2, y: depth / 2 });
+    }
+    this.show();
+  }
+  private somewhere(width: number, depth: number): Spot {
+    const g = groundOfHome(this.host.home);
+    for (let i = 0; i < 40; i++) {
+      const p = { x: 0.6 + Math.random() * (width - 1.2), y: 0.6 + Math.random() * (depth - 1.2) };
+      if (openAt(g, p) && this.taken().every((t) => apart(t, p) > 0.8)) return p;
+    }
+    return onTheMat(this.host.home);
+  }
+  /** What the page needs to know, and nothing it does not. */
+  private show() {
+    const guests = [...this.round.values()].map((r): AtHand => ({
+      key: r.friend.key,
+      name: r.friend.name,
+      short: shortName(r.friend.name),
+      said: this.host.seen.guests.find((g) => g.key === r.friend.key)?.said ?? null,
+      going: r.phase === "out",
+    }));
+    this.host.set({ guests, door: this.door ? shortName(this.door.friend.name) : null });
+  }
+  private speak(r: Round, words: string | readonly string[] | null | undefined) {
+    const line = typeof words === "string" ? words : words?.length ? one(words) : null;
+    if (!line) return;
+    r.saying = 2.4 + line.length * 0.042;
+    this.host.set({
+      guests: this.host.seen.guests.map((g) => (g.key === r.friend.key ? { ...g, said: line } : g)),
+    });
+  }
+  private readonly spoken = new Set<string>();
+  /** Nobody says what has just been said, themselves or anybody else, while there is another. */
+  private oneOf(words: readonly string[]) {
+    const left = words.filter((w) => !this.spoken.has(w));
+    if (!left.length) for (const w of words) this.spoken.delete(w);
+    const line = one(left.length ? left : words);
+    this.spoken.add(line);
+    return line;
+  }
+  private liked(r: Round, what: Enjoyed) {
+    const { kept, good, warmer } = enjoyed(
+      this.house.kept,
+      r.friend.key,
+      what,
+      this.house.when.day,
+    );
+    this.keep(kept);
+    if (!good) return;
+    this.host.noise("rank");
+    this.host.tell(`${shortName(r.friend.name)} is having a good evening.`);
+    this.news(warmer ? "warmer" : "good", r.friend);
+  }
+
+  // --- what they get up to -------------------------------------------------------------------
+  live(dt: number) {
+    if (!this.opened) return;
+    if (this.knock > 0 && (this.knock -= dt) <= 0) this.someoneKnocks();
+    if (this.door && (this.door.left -= dt) <= 0) {
+      const { name } = this.door.friend;
+      this.door = null;
+      if (this.host.seen.guest === "door") this.host.set({ guest: null });
+      this.host.tell(`${shortName(name)} has gone. Another time.`);
+      this.show();
+    }
+    for (const c of this.coming) c.t -= dt;
+    const here = this.coming.filter((c) => c.t <= 0);
+    this.coming = this.coming.filter((c) => c.t > 0);
+    for (const { friend } of here) {
+      this.host.noise("knock");
+      this.arrive(friend);
+    }
+    for (const r of this.round.values()) {
+      r.person.update(dt * 1000, this.host.home);
+      if (r.saying > 0 && (r.saying -= dt) <= 0)
+        this.host.set({
+          guests: this.host.seen.guests.map((g) =>
+            g.key === r.friend.key ? { ...g, said: null } : g,
+          ),
+        });
+      this.one(r, dt);
+    }
+    this.chatting(dt);
+    this.room(dt);
+  }
+  private one(r: Round, dt: number) {
+    const { person } = r;
+    if (!r.ready) return;
+    if (r.phase === "out") {
+      if (!person.walking && !person.doing) this.gone(r);
+      return;
+    }
+    r.quiet += dt;
+    if (person.walking || (person.doing && !person.using)) return;
+    if (r.phase === "in") {
+      r.phase = "here";
+      const { friend } = r;
+      this.speak(r, this.oneOf(HELLO[friend.who] ?? HELLO_ALL[friend.role] ?? HELLO_ALL["met"]!));
+      this.face(r, 4.5);
+      return;
+    }
+    if (this.chat?.with === r) return;
+    if (r.join && !(this.host.person?.using === r.join)) r.join = null;
+    r.next -= dt * (this.still ? 0.4 : 1);
+    if (r.next > 0) return;
+    if (person.using) {
+      // Enough of that.
+      r.next = 1.5;
+      return person.stop();
+    }
+    if (r.quiet > PATIENCE && !r.join) return this.off(r, true);
+    this.think(r);
+  }
+  /** Something to do next: what the player is doing, what is worth seeing, or a sit down. */
+  private think(r: Round) {
+    const { home, company, person: you } = this.host;
+    const { person, told } = r;
+    r.next = 5;
+    if (r.join) return void this.joining(r, r.join);
+    const from = person.at;
+    const go = (d: Doing | null, then: Round["then"]) => {
+      if (!d) return false;
+      r.then = then;
+      person.use(d);
+      return true;
+    };
+    const see = (item: Item, words: string, what?: Enjoyed) =>
+      go(lookAt(home, from, item.id, this.taken(r)), { words, ...(what && { what }) });
+    // What they like best comes first, and then they would like to sit down.
+    if (!told.has("place")) {
+      told.add("place");
+      const { rank } = standingOf(home);
+      const words =
+        home.boxes.length > 3
+          ? BOXES
+          : home.mess.length
+            ? MESS
+            : (PLACE[Math.min(rank, PLACE.length - 1)] ?? PLACE[0]!);
+      this.speak(r, this.oneOf(words));
+      r.next = 3.4;
+      return;
+    }
+    for (const { item, taste } of wouldLike(home, r.friend)) {
+      if (told.has(`taste:${taste}`)) continue;
+      told.add(`taste:${taste}`);
+      if (see(item, this.oneOf(LIKED[taste]), `taste:${taste}`)) return;
+    }
+    const roll = Math.random();
+    const trophy = home.items.find(
+      (it) => goodOf(it.good)!.given === "trophy" && !told.has(`item:${it.id}`),
+    );
+    if (trophy && roll < 0.4) {
+      told.add(`item:${trophy.id}`);
+      if (see(trophy, this.oneOf(TROPHY))) return;
+    }
+    if (!told.has("pet") && roll < 0.75) {
+      const pet = company.petFor(from);
+      if (pet) {
+        told.add("pet");
+        if (go(pet.doing, { words: this.oneOf(PET[pet.kind]), what: "pet", pet: pet.kind })) return;
+      }
+    }
+    // Come and say something, if the player is not in the middle of anything much.
+    if (you && !this.chat && r.chatted < 3 && roll > 0.45 && !you.walking && this.canChat()) {
+      if (this.over(r)) return;
+    }
+    const uses = home.items.flatMap((it) =>
+      (goodOf(it.good)!.uses ?? []).filter((u) => THEIRS.has(u)).map((use) => ({ it, use })),
+    );
+    if (!uses.length || !uses.some((u) => u.use === "sit")) {
+      if (!told.has("stand")) {
+        told.add("stand");
+        this.speak(r, this.oneOf(NO_SEAT));
+        r.next = 6;
+        return;
+      }
+    }
+    for (let i = 0; i < 6 && uses.length; i++) {
+      const sits = uses.filter((u) => u.use === "sit" || u.use === "watch");
+      const { it, use } = one(sits.length && Math.random() < 0.55 ? sits : uses);
+      const d = doingOf(home, from, it.id, use, this.taken(r));
+      if (!("reason" in d) && go(d, null)) return;
+    }
+    const { width, depth } = planOf(home.plan);
+    person.goTo(home, this.somewhere(width, depth));
+  }
+  private canChat() {
+    const { seen, person } = this.host;
+    return seen.mode === "live" && !seen.dark && person?.doing?.use !== "sleep";
+  }
+  /** Beside the player, if there is room for two, and over to watch if there is not. */
+  private joining(r: Round, d: Doing) {
+    r.join = null;
+    const { home } = this.host;
+    const words = this.oneOf(TOGETHER[d.use] ?? TOGETHER.sit!);
+    const then = { words, what: `with:${d.use}` as const };
+    const from = r.person.at;
+    const near = (it: Item) => apart(it, d.at);
+    const chairs = home.items
+      .filter((it) => goodOf(it.good)!.uses?.includes("sit") && seats(it).length)
+      .sort((a, b) => near(a) - near(b));
+    const sat = d.use === "sit" || d.use === "watch" || d.use === "keys" || d.use === "play";
+    const with_ =
+      d.use === "dance"
+        ? doingOf(home, from, d.item, "dance", this.taken(r))
+        : sat
+          ? chairs
+              .filter((it) => near(it) < 3.2)
+              .map((it) => doingOf(home, from, it.id, "sit", this.taken(r)))
+              .find((x) => !("reason" in x))
+          : undefined;
+    if (with_ && !("reason" in with_)) {
+      r.then = then;
+      return r.person.use(with_);
+    }
+    const by = this.beside(
+      from,
+      d.at,
+      this.taken(r).filter((t) => apart(t, d.at) > 0.6),
+    );
+    if (!by) return;
+    r.then = then;
+    r.person.use({ item: TALK, use: "listen", ...by, at: { ...by.stand, z: 0 } });
+  }
+  /** Up to somebody, and beside them on the page rather than in front of them. */
+  private beside(from: Spot, who: Spot, taken: readonly Spot[]) {
+    const { onPage, home } = this.host;
+    const b = onPage([who.x, who.y, 0]);
+    const inFront = (p: Spot) =>
+      1.6 * (1 - Math.min(1, Math.abs(onPage([p.x, p.y, 0]).x - b.x) / (0.75 * b.metre)));
+    return upTo(home, from, who, taken, inFront);
+  }
+  /** Stand and look at the player for a bit. */
+  private face(r: Round, long: number, use: "talk" | "listen" = "listen") {
+    const you = this.host.person;
+    if (!you || r.person.using) return;
+    const { at } = r.person;
+    const to = { x: you.at.x - at.x, y: you.at.y - at.y };
+    const far = Math.hypot(to.x, to.y) || 1;
+    r.person.use({
+      item: TALK,
+      use,
+      stand: at,
+      way: [at],
+      at: { ...at, z: 0 },
+      face: { x: to.x / far, y: to.y / far },
+    });
+    r.long = long;
+  }
+  private reached(r: Round, d: Doing) {
+    r.next = r.long || (LONG[d.use] ?? 20) * (0.7 + Math.random() * 0.6);
+    r.long = 0;
+    if (d.item >= 0) this.host.switchOn(d);
+    const { then } = r;
+    r.then = null;
+    if (then) {
+      this.speak(r, then.words);
+      if (then.pet) this.host.company.fussedBy(then.pet);
+      if (then.what) this.liked(r, then.what);
+      return;
+    }
+    if (d.use === "talk" && !this.chat) this.begin(r, false);
+  }
+  /** The player has started on something. Whoever is nearest and not busy comes to join in. */
+  using(d: Doing) {
+    if (!JOINS.has(d.use) || d.item < 0) return;
+    const free = [...this.round.values()]
+      .filter((r) => r.phase === "here" && this.chat?.with !== r)
+      .sort((a, b) => apart(a.person.at, d.at) - apart(b.person.at, d.at));
+    free.forEach((r, i) => {
+      // Already next to them.
+      const beside = r.person.using?.use === "sit" && apart(r.person.using.at, d.at) < 1.4;
+      if (beside) return this.liked(r, `with:${d.use}`);
+      r.join = d;
+      if (r.person.doing && !r.person.using) return;
+      r.person.stop();
+      r.next = 0.9 + i * 1.6;
+    });
+  }
+  /** Off that, then, if it is what the player wants. */
+  makeWay(home: HomeRoom, from: Spot, id: number, use: Use): Doing | null {
+    const you = doingOf(home, from, id, use);
+    if ("reason" in you) return null;
+    const on = [...this.round.values()].find((r) => r.person.doing?.item === id);
+    if (!on) return null;
+    on.join = null;
+    on.then = null;
+    on.person.stop();
+    on.next = 2.5;
+    this.speak(on, this.oneOf(ALL_YOURS));
+    return you;
+  }
+
+  // --- a few words ---------------------------------------------------------------------------
+  /** Somebody comes over to say something. */
+  private over(r: Round): boolean {
+    const you = this.host.person!;
+    const to = this.beside(
+      r.person.at,
+      you.at,
+      this.taken(r).filter((t) => apart(t, you.at) > 0.3),
+    );
+    if (!to) return false;
+    r.then = null;
+    r.person.use({ item: TALK, use: "talk", ...to, at: { ...to.stand, z: 0 } });
+    return true;
+  }
+  /** The player goes over to say something. */
+  talkTo(key: string) {
+    const r = this.round.get(key);
+    const { person: you, home } = this.host;
+    if (!r || !you || r.phase !== "here") return;
+    this.host.set({ guest: null, picked: null, pet: null });
+    r.join = null;
+    r.quiet = 0;
+    if (r.person.walking) r.person.stop();
+    r.next = Math.max(r.next, 14);
+    const { at } = r.person.tall;
+    const near = apart(you.at, at) < 1.5;
+    // Two people on one couch have no need to get up.
+    if (near && you.using) return this.met(r);
+    const to = this.beside(
+      you.at,
+      at,
+      this.taken().filter((t) => apart(t, at) > 0.6),
+    );
+    if (!to) {
+      // As near as it goes.
+      return this.met(r);
+    }
+    this.host.busyNow();
+    you.use({ item: GUEST - r.slot, use: "listen", ...to, at: { ...to.stand, z: 0 } });
+  }
+  /** The player has got to whoever it was. */
+  met(of: Round | Doing) {
+    const r =
+      "person" in of ? of : [...this.round.values()].find((r) => GUEST - r.slot === of.item);
+    if (!r) return;
+    r.quiet = 0;
+    if (this.talking) {
+      if (!r.person.using) this.face(r, 40);
+      return this.talking(r.friend);
+    }
+    if (!r.person.using) this.face(r, 12, "talk");
+    this.begin(r, true);
+  }
+  private begin(r: Round, mine: boolean) {
+    if (!this.canChat() || this.chat) return;
+    const of = CHATS[r.friend.role] ?? CHATS["met"]!;
+    const left = of.filter((c) => !this.spoken.has(c[0]!));
+    if (!left.length && !mine) return;
+    const lines = one(left.length ? left : of);
+    this.spoken.add(lines[0]!);
+    r.chatted++;
+    const you = this.host.person!;
+    if (!you.doing && !you.walking) {
+      const { at } = r.person.tall;
+      const to = { x: at.x - you.at.x, y: at.y - you.at.y };
+      const far = Math.hypot(to.x, to.y) || 1;
+      you.use({
+        item: TALK,
+        use: "listen",
+        stand: you.at,
+        way: [you.at],
+        at: { ...you.at, z: 0 },
+        face: { x: to.x / far, y: to.y / far },
+      });
+    }
+    this.chat = { with: r, lines, at: 0, t: 0.5, mine };
+  }
+  private chatting(dt: number) {
+    const { chat } = this;
+    if (!chat || (chat.t -= dt) > 0) return;
+    const { with: r, lines, at, mine } = chat;
+    const you = this.host.person!;
+    // Somebody has walked off in the middle of it.
+    if (!this.round.has(r.friend.key) || r.phase === "out" || you.walking || !this.canChat()) {
+      this.chat = null;
+      return;
+    }
+    const line = lines[at];
+    if (!line) {
+      this.chat = null;
+      r.next = 1.5;
+      if (mine) this.liked(r, "talk");
+      return;
+    }
+    if (at % 2) this.host.say(line);
+    else this.speak(r, line);
+    chat.at++;
+    chat.t = 1.5 + line.length * 0.045;
+  }
+  /** Something has been said to them out loud, and answered. */
+  spokenTo(key?: string) {
+    for (const r of this.round.values()) {
+      if (r.phase !== "here" || (key && r.friend.key !== key)) continue;
+      r.quiet = 0;
+      if (!r.person.using || r.person.using.item < 0) this.face(r, 9, "talk");
+      this.liked(r, "talk");
+    }
+  }
+
+  // --- and home again ------------------------------------------------------------------------
+  goodnight(key: string) {
+    const r = this.round.get(key);
+    if (r) this.off(r, true);
+    this.host.set({ guest: null });
+  }
+  /** The player has gone to bed. */
+  bed() {
+    for (const r of this.round.values())
+      if (r.phase !== "out") {
+        this.speak(r, BED);
+        this.off(r, false);
+      }
+    if (this.door) this.notTonight();
+    this.coming = [];
+  }
+  /** Morning: anybody who was still finding their shoes has found them. */
+  morning() {
+    for (const r of [...this.round.values()]) this.gone(r);
+  }
+  private off(r: Round, words: boolean) {
+    if (r.phase === "out") return;
+    const guest = this.house.kept.here.find((g) => g.key === r.friend.key);
+    const good = !!guest && isGood(guest);
+    r.phase = "out";
+    r.join = r.then = null;
+    if (this.chat?.with === r) this.chat = null;
+    if (words) this.speak(r, this.oneOf(BYE[good ? "good" : "fair"]));
+    this.keep(wentHome(this.house.kept, r.friend.key));
+    const { door } = planOf(this.host.home.plan);
+    if (!r.person.goTo(this.host.home, { x: door.at + door.wide / 2, y: 0.2 })) this.gone(r);
+    this.show();
+  }
+  private gone(r: Round) {
+    if (!this.round.delete(r.friend.key)) return;
+    this.keep(wentHome(this.house.kept, r.friend.key));
+    if (this.host.seen.guest === r.friend.key) this.host.set({ guest: null });
+    this.host.noise("door");
+    this.show();
+  }
+
+  // --- where they are ------------------------------------------------------------------------
+  /** The room is not what it was. */
+  changed(home: HomeRoom) {
+    for (const { person } of this.round.values()) {
+      person.check(home);
+      person.shove(home);
+    }
+  }
+  /** Nobody stands in anybody. */
+  private room(dt: number) {
+    const all = [...this.round.values()].map((r) => r.person);
+    const you = this.host.person;
+    const g = groundOfHome(this.host.home);
+    const open = (p: Spot) => openAt(g, p);
+    const k = Math.min(1, dt * 6);
+    all.forEach((a, i) => {
+      for (const b of [you, ...all.slice(0, i)]) {
+        if (!b) continue;
+        const [p, q] = [a.tall.at, b.tall.at];
+        const far = apart(p, q);
+        if (far >= 0.52 || far < 0.001) continue;
+        const by = ((0.52 - far) * k) / far;
+        const [dx, dy] = [p.x - q.x, p.y - q.y];
+        // A little to one side, or two people in a passage stand there all night.
+        a.nudge({ x: (dx - dy * 0.5) * by, y: (dy + dx * 0.5) * by }, open);
+      }
+    });
+  }
+  /** Which of them is under the hand. */
+  at(p: { x: number; y: number }, near: number): number {
+    let best = { id: 0, far: Infinity };
+    for (const r of this.round.values()) {
+      const { at, feet, head } = r.person.tall;
+      const [a, b] = [this.host.onPage([at.x, at.y, feet]), this.host.onPage([at.x, at.y, head])];
+      const [dx, dy] = [b.x - a.x, b.y - a.y];
+      const t = Math.max(
+        0,
+        Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy)),
+      );
+      const far = Math.hypot(p.x - a.x - dx * t, p.y - a.y - dy * t);
+      if (far < 0.2 * a.metre + near / 2 && far < best.far) best = { id: GUEST - r.slot, far };
+    }
+    return best.id;
+  }
+  pick(id: number) {
+    const r = [...this.round.values()].find((r) => GUEST - r.slot === id);
+    if (!r || r.phase === "out") return;
+    const { key } = r.friend;
+    this.host.set({ picked: null, pet: null, guest: this.host.seen.guest === key ? null : key });
+  }
+  /** Where a card about them, or what they are saying, hangs from. */
+  top(key: string): [number, number, number] | undefined {
+    if (key === "door") {
+      const { door } = planOf(this.host.home.plan);
+      return [door.at + door.wide / 2, 0, 1.9];
+    }
+    const r = this.round.get(key);
+    if (!r) return;
+    const { at, head } = r.person.tall;
+    return [at.x, at.y, head + 0.22];
+  }
+  draw(live: Live, now: number) {
+    for (const r of this.round.values())
+      r.person.draw(live, this.host.home, now, 100 + r.slot * 12);
+  }
+}

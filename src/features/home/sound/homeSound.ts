@@ -200,7 +200,7 @@ export class HomeSound {
     if (!this.context || this.muted || document.hidden) return;
     switch (what) {
       case "step":
-        return this.file("step", 0.2);
+        return this.file("step", 0.2 * hard);
       case "pick":
         return this.tone(740, 0.05, 0.09, { to: 980, type: "triangle" });
       case "lift":
@@ -312,6 +312,16 @@ export class HomeSound {
         for (let i = 0; i < 3; i++)
           this.air(3400 - i * 300, 0.1, 0.13 * hard, { after: i * 0.15, to: 2100, q: 1 });
         return;
+      case "knock":
+        for (const after of [0, 0.17, 0.52]) {
+          this.tone(170, 0.09, 0.4 * hard, { to: 92, after });
+          this.air(620, 0.04, 0.22 * hard, { q: 1.6, after });
+        }
+        return;
+      case "door":
+        this.air(420, 0.3, 0.12 * hard, { to: 240, q: 2 });
+        this.tone(96, 0.12, 0.3 * hard, { to: 58, after: 0.27 });
+        return this.air(1500, 0.03, 0.14 * hard, { after: 0.27 });
       case "paws":
         this.tone(150, 0.08, 0.16 * hard, { to: 80 });
         return this.air(700, 0.05, 0.1 * hard, { q: 0.8 });

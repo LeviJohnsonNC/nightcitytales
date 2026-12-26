@@ -70,6 +70,8 @@ export const LINES: {
     fill: ["Dinner's up.", "Real meat. Nearly."],
     tease: ["Get it. Get it.", "So close."],
     fuss: ["Who's this? Who's this?", "Yeah. There.", "Don't tell anybody."],
+    talk: [],
+    listen: [],
     clean: ["One round left in it. Good thing I looked.", "Oil. Best smell there is."],
   },
   rank: [
@@ -183,6 +185,8 @@ export const USE: Record<Use, string> = {
   fill: "Fill them",
   tease: "Set it going",
   fuss: "Make a fuss of it",
+  talk: "Talk",
+  listen: "Listen",
 };
 
 const or = (names: readonly string[]) =>

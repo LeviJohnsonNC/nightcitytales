@@ -29,6 +29,7 @@ import { HomeCard } from "./HomeCard";
 import { HomeCatalog, type Shelf } from "./HomeCatalog";
 import { HomeReady, HumanityLine, type HomeDoes } from "./HomeReady";
 import { PetCard, PetRow } from "./PetCard";
+import { GuestBook, GuestCard, GuestRow } from "./GuestCard";
 import { HomeSound } from "./sound/homeSound";
 import type { HomeStage, Seen } from "./stage/stage";
 import "./home.css";
@@ -132,6 +133,8 @@ function Over({
   const [clear, setClear] = useState(false);
   const [getting, setGetting] = useState(false);
   const got = useCallback(() => setGetting(false), []);
+  const [asking, setAsking] = useState(false);
+  const asked = useCallback(() => setAsking(false), []);
   const [shelf, setShelf] = useState<Shelf>("sleep");
   const [muted, setMuted] = useState(() => remembered("combat-muted") === "true");
   useEffect(() => sound.mute(muted), [sound, muted]);
@@ -158,6 +161,7 @@ function Over({
     (want: Shelf) => {
       setShelf(want);
       setGetting(false);
+      setAsking(false);
       stage.mode("decorate");
     },
     [stage],
@@ -193,6 +197,25 @@ function Over({
       >
         {seen.bubble && <p key={seen.bubble}>{seen.bubble}</p>}
       </div>
+      {seen.guests.map((g) => (
+        <div
+          key={g.key}
+          className="hm-bubble"
+          data-guest
+          data-on={(g.said && !clear) || undefined}
+          ref={(el) => {
+            if (el) stage.guests.bubbles.set(g.key, el);
+            else stage.guests.bubbles.delete(g.key);
+          }}
+        >
+          {g.said && (
+            <p key={g.said}>
+              <span className="sr-only">{g.short}: </span>
+              {g.said}
+            </p>
+          )}
+        </div>
+      ))}
       <p
         className="hm-hint"
         data-bad={seen.hint?.bad || undefined}
@@ -203,6 +226,9 @@ function Over({
       </p>
       {seen.picked !== null && !clear && <HomeCard key={seen.picked} stage={stage} seen={seen} />}
       {seen.pet && !decorating && !clear && <PetCard key={seen.pet} stage={stage} seen={seen} />}
+      {seen.guest && !decorating && !clear && (
+        <GuestCard key={seen.guest} stage={stage} seen={seen} />
+      )}
       <p className="sr-only" role="status">
         {seen.said?.words ?? seen.bubble}
       </p>
@@ -213,7 +239,17 @@ function Over({
       )}
 
       <div className="hm-top" ref={top}>
-        <Purse seen={seen} onShop={shop} humanity={good?.humanity ?? null} stage={stage}>
+        <Purse
+          seen={seen}
+          onShop={shop}
+          humanity={good?.humanity ?? null}
+          stage={stage}
+          onAsk={() => {
+            stage.mode("live");
+            setGetting(false);
+            setAsking(true);
+          }}
+        >
           {beside(stage)}
         </Purse>
         <div className="hm-tools">
@@ -257,6 +293,7 @@ function Over({
         {good && getting && !decorating && (
           <HomeReady stage={stage} seen={seen} does={good} onShop={shop} onClose={got} />
         )}
+        {asking && !decorating && <GuestBook stage={stage} onClose={asked} />}
         <div className="hm-bar">
           <div className="hm-group">
             <button
@@ -351,7 +388,10 @@ function Over({
                 aria-expanded={getting}
                 data-done={(good.ready && !good.had) || undefined}
                 title="One thing before a job"
-                onClick={() => setGetting(!getting)}
+                onClick={() => {
+                  setAsking(false);
+                  setGetting(!getting);
+                }}
               >
                 {good.ready ? <Check aria-hidden /> : <Swords aria-hidden />}
                 {good.ready ? "Ready" : "Get ready"}
@@ -363,6 +403,7 @@ function Over({
               disabled={seen.locked}
               onClick={() => {
                 setGetting(false);
+                setAsking(false);
                 stage.mode(decorating ? "live" : "decorate");
               }}
               title={decorating ? "Back to living in it (B)" : "Decorate (B)"}
@@ -427,8 +468,10 @@ function Purse({
   onShop,
   humanity,
   stage,
+  onAsk,
   children,
 }: {
+  onAsk: () => void;
   stage: HomeStage;
   seen: Seen;
   humanity: Humanity | null;
@@ -489,6 +532,7 @@ function Purse({
         )}
         {humanity && <HumanityLine of={humanity} />}
         <PetRow stage={stage} seen={seen} />
+        <GuestRow stage={stage} seen={seen} onAsk={onAsk} />
       </div>
     </section>
   );

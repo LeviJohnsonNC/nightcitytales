@@ -253,6 +253,8 @@ export type LifeContext = {
           key: string;
           /** The engine rolled that they come over to the character, this turn. */
           comingOver?: boolean;
+          /** They are the character's guest, at home. */
+          visiting?: boolean;
           /** They already came over earlier today. */
           cameOver?: boolean;
           /** What anybody could see about them lately: the visible edge of their own story. */
@@ -451,6 +453,12 @@ export function renderLifeUserPrompt(context: LifeContext, playerInput: string):
             "told why. They may want something, or company, or to settle something; do not state " +
             "a motive, and do not finish the conversation for the player. End on them there, " +
             "waiting on an answer.",
+        );
+      } else if (w.visiting) {
+        parts.push(
+          "They are the character's guest: they came round to the character's own home and were " +
+            "let in. They are here for the company. Do not have them arrive again, and do not " +
+            "have them leave unless they are asked to.",
         );
       } else if (w.cameOver) {
         parts.push(

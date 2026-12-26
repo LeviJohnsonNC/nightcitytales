@@ -242,10 +242,14 @@ export function doingOf(
   from: Spot,
   id: number,
   use: Use,
+  /** Where anybody else already is. */
+  taken: readonly Spot[] = [],
 ): Doing | { reason: string } {
   const item = home.items.find((it) => it.id === id);
   const good = item && goodOf(item.good);
   if (!item || !good?.uses?.includes(use)) return { reason: "Not with that." };
+  const free = (p: Spot, room: number) =>
+    taken.every((t) => Math.hypot(t.x - p.x, t.y - p.y) > room);
   const g = groundOfHome(home);
   const face = FACES[item.turn]!;
   const holder = home.items.find((it) => it.id === item.under) ?? item;
@@ -260,6 +264,7 @@ export function doingOf(
           from,
           it.id,
           "sit",
+          taken,
         );
         if (!("reason" in sat)) return { ...sat, screen: id };
       }
@@ -272,6 +277,7 @@ export function doingOf(
   let best: { stand: Spot; way: Spot[]; far: number } | null = null;
   for (const [i, stand] of stands.entries()) {
     if (!openAt(g, stand) || wallBetween(planOf(home.plan), item, stand)) continue;
+    if (use === "dance" && !free(stand, 0.6)) continue;
     const way = wayTo(home, from, stand, true);
     if (!way) continue;
     const far =
@@ -282,7 +288,9 @@ export function doingOf(
   if (!best) return { reason: `You can't get to the ${good.name.toLowerCase()}.` };
   const { stand, way } = best;
   if (use === "sit" || use === "ride" || use === "keys" || use === "jack") {
-    const seat = seats(item).reduce((a, b) =>
+    const left = seats(item).filter((s) => free(s, 0.3));
+    if (!left.length) return { reason: `Somebody is on the ${good.name.toLowerCase()}.` };
+    const seat = left.reduce((a, b) =>
       Math.hypot(b.x - stand.x, b.y - stand.y) < Math.hypot(a.x - stand.x, a.y - stand.y) ? b : a,
     );
     const screen = seenFrom(home, seat, face);
@@ -303,4 +311,70 @@ export function doingOf(
     at: { ...stand, z: 0 },
     face: use === "dance" ? { x: 0.6, y: -0.8 } : { x: to.x / far, y: to.y / far },
   };
+}
+/** Over to something to have a look at it, whatever it is. Nothing where nobody can get to it. */
+export function lookAt(
+  home: HomeRoom,
+  from: Spot,
+  id: number,
+  taken: readonly Spot[] = [],
+): Doing | null {
+  const item = home.items.find((it) => it.id === id);
+  if (!item) return null;
+  const holder = home.items.find((it) => it.id === item.under) ?? item;
+  const good = goodOf(holder.good)!;
+  const g = groundOfHome(home);
+  const plan = planOf(home.plan);
+  const spots = [
+    ...before(holder, good)
+      .filter((_, i) => i >= 9)
+      .reverse(),
+    ...besides(holder, good),
+    ...before(holder, good),
+  ];
+  for (const stand of spots) {
+    if (!openAt(g, stand) || wallBetween(plan, item, stand)) continue;
+    if (taken.some((t) => Math.hypot(t.x - stand.x, t.y - stand.y) < 0.5)) continue;
+    const way = wayTo(home, from, stand, true);
+    if (!way) continue;
+    const to = { x: item.x - stand.x, y: item.y - stand.y };
+    const far = Math.hypot(to.x, to.y) || 1;
+    const face = { x: to.x / far, y: to.y / far };
+    return { item: id, use: "look", stand, way, at: { ...stand, z: 0 }, face };
+  }
+  return null;
+}
+/** Up to somebody, near enough to talk. */
+export function upTo(
+  home: HomeRoom,
+  from: Spot,
+  who: Spot,
+  taken: readonly Spot[] = [],
+  /** How much further somebody would walk not to stand there. */
+  rather: (at: Spot) => number = () => 0,
+) {
+  const g = groundOfHome(home);
+  const plan = planOf(home.plan);
+  let best: { stand: Spot; way: Spot[]; far: number } | null = null;
+  const now = Math.atan2(from.y - who.y, from.x - who.x);
+  for (const off of [0.95, 1.25, 0.75])
+    for (let i = 0; i < 12; i++) {
+      const a = now + ((i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI) / 6;
+      const stand = { x: who.x + Math.cos(a) * off, y: who.y + Math.sin(a) * off };
+      if (!openAt(g, stand) || wallBetween(plan, who, stand)) continue;
+      if (taken.some((t) => Math.hypot(t.x - stand.x, t.y - stand.y) < 0.55)) continue;
+      const way = wayTo(home, from, stand, true);
+      if (!way) continue;
+      const far = way
+        .slice(1)
+        .reduce(
+          (n, p, k) => n + Math.hypot(p.x - way[k]!.x, p.y - way[k]!.y),
+          i * 0.1 + rather(stand),
+        );
+      if (!best || far < best.far) best = { stand, way, far };
+    }
+  if (!best) return null;
+  const to = { x: who.x - best.stand.x, y: who.y - best.stand.y };
+  const far = Math.hypot(to.x, to.y) || 1;
+  return { ...best, face: { x: to.x / far, y: to.y / far } };
 }

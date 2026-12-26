@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { moveIn, newPet, NO_PETS, withPet } from "@/engine/homeRoom";
-import { HOME_PETS_FLAG, PetKeeper, petsLine, petsOf } from "../homePet";
+import { moveIn, newPet, NO_PETS, withPet, type KeptPets } from "@/engine/homeRoom";
+import { HOME_PETS_FLAG, petsLine, petsOf } from "../homePet";
+import { FlagKeeper } from "../flagKeeper";
 
 const kept = (fond: number) => withPet(NO_PETS, { ...newPet("cat", "Boots", 1, 2), fond });
 const campaign = { id: "c", day: 5 };
@@ -20,7 +21,7 @@ describe("writing it down", () => {
   it("waits a moment, and writes only the latest", async () => {
     vi.useFakeTimers();
     const save = vi.fn(async () => {});
-    const keeper = new PetKeeper(save, 100);
+    const keeper = new FlagKeeper<KeptPets>(save, 100);
     keeper.change(kept(1));
     keeper.change(kept(2));
     await vi.advanceTimersByTimeAsync(150);
@@ -31,7 +32,7 @@ describe("writing it down", () => {
     vi.useFakeTimers();
     let works = false;
     const wrote: number[] = [];
-    const keeper = new PetKeeper(async (k) => {
+    const keeper = new FlagKeeper<KeptPets>(async (k) => {
       if (!works) throw new Error("offline");
       wrote.push(k.cat!.fond);
     }, 100);
@@ -46,7 +47,7 @@ describe("writing it down", () => {
   });
   it("does not say it is done while one is still on its way", async () => {
     const wrote: number[] = [];
-    const keeper = new PetKeeper(async (k) => {
+    const keeper = new FlagKeeper<KeptPets>(async (k) => {
       await new Promise((r) => setTimeout(r, 10));
       wrote.push(k.cat!.fond);
     }, 1);

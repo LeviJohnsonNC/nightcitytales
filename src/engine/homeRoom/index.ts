@@ -10,3 +10,4 @@ export * from "./told";
 export * from "./trophies";
 export * from "./ready";
 export * from "./pets";
+export * from "./guests";

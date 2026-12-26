@@ -67,6 +67,8 @@ import {
 import { TROPHY_EVENTS } from "@/engine/homeRoom";
 import { livedIn, settleHomeBill, type LivedIn } from "@/features/campaign/homeRoom";
 import { petsOf, type AtHomePets } from "@/features/campaign/homePet";
+import { guestsIn, guestsNow, type AtHomeGuests } from "@/features/campaign/homeGuests";
+import { homeOf } from "@/features/campaign/home";
 import { homeDoes, type AtHome } from "@/features/campaign/homeReady";
 import { givenTo } from "@/features/campaign/homeGiven";
 import { readInjury, type LastingInjury } from "@/features/campaign/injury";
@@ -124,6 +126,9 @@ export type LifeBundle = {
   home: AtHome;
   /** Whoever else lives there. */
   pets: AtHomePets;
+  /** Whoever has come round to the player's home, and which time at home it is. */
+  guests: AtHomeGuests;
+  homeVisit: number;
   campaign: Campaign;
   vitals: CampaignVitals;
   character: FullCharacter;
@@ -369,6 +374,8 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
   });
   const home = livedIn(full, character);
   const pets = petsOf(full, home?.room);
+  const lives = homeOf({ campaign: full.campaign, character });
+  const homeVisit = places[lives.at]?.visits ?? 0;
 
   return {
     ...input,
@@ -376,6 +383,8 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     injury: readInjury(full.flags),
     home: homeDoes(full, character, home?.room, pets.here),
     pets,
+    homeVisit,
+    guests: guestsNow(guestsIn(full.flags), { ...lives, visit: homeVisit }, clock, cast.npcs),
     homeRoom:
       home &&
       givenTo(home, {

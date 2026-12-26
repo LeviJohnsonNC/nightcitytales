@@ -140,7 +140,7 @@ async function askFor(
   // The ones this turn could be about come first, since only so many of them fit.
   const matters = ({ key, name }: LifeContext["people"][number]) =>
     [
-      key === met?.key || !!from(key),
+      key === met?.key || !!from(key) || bundle.guests.here.some((g) => g.key === key),
       key === context.agentCall?.contactKey,
       key === context.situation?.npcKey,
       isNamed(player, name),
@@ -309,6 +309,9 @@ async function askFor(
               ? ("already came over" as const)
               : ("yes" as const),
           lately: met.tell,
+        }),
+        ...(bundle.guests.here.some((g) => g.key === p.key) && {
+          hereTonight: "their guest, asked in to their home" as const,
         }),
       }),
     ),

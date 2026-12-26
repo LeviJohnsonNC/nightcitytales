@@ -8,14 +8,26 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { House } from "lucide-react";
 import { districtOfPlace, formatLifeClock, formatTimeOfDay } from "@/engine";
-import { goodOf, lightAt, viewOver, wakeAt } from "@/engine/homeRoom";
+import {
+  askedOver,
+  friendly,
+  goodOf,
+  lightAt,
+  viewOver,
+  wakeAt,
+  type KeptGuests,
+  type KeptPets,
+} from "@/engine/homeRoom";
 import { homeOf } from "@/features/campaign/home";
 import { gunsOf } from "@/features/campaign/homeGiven";
 import { couldGetReady, humanityIn } from "@/features/campaign/homeReady";
-import { PetKeeper } from "@/features/campaign/homePet";
+import { FlagKeeper } from "@/features/campaign/flagKeeper";
+import { callersOf } from "@/features/campaign/homeGuests";
 import type { LivedIn } from "@/features/campaign/homeRoom";
 import { loadShopContext } from "@/features/campaign/shopping";
 import { dwellerOf } from "@/features/home/dweller";
+import { dressed } from "@/features/home/friends";
+import { shortName } from "@/features/home/guestWords";
 import { HomeKeeper } from "@/features/home/homeKeeper";
 import { keepPicture } from "@/features/home/homePicture";
 import { HomeView } from "@/features/home/HomeView";
@@ -57,10 +69,24 @@ export function AtHome({
     enabled: rack,
   });
   const keeper = useRef<HomeKeeper | null>(null);
-  const pets = useRef<PetKeeper | null>(null);
+  const pets = useRef<FlagKeeper<KeptPets> | null>(null);
+  const guests = useRef<FlagKeeper<KeptGuests> | null>(null);
+  const [to, setTo] = useState<{ name: string; key: string } | null>(null);
   // The room is drawn once and outlives many renders; it asks about the game as it is by then.
   const now = useRef(life);
   useEffect(() => void (now.current = life));
+
+  const { npcs, homeVisit } = bundle;
+  const visiting = useMemo(
+    () => ({
+      friends: dressed(friendly(callersOf(npcs))),
+      when: { day: clock.day, minute: clock.minute, visit: homeVisit, seed: id },
+      // Nobody drops in on somebody in the middle of something.
+      open: bundle.phase === "life" && !bundle.job && !life.held,
+    }),
+    [npcs, homeVisit, clock.day, clock.minute, id, bundle.phase, bundle.job, life.held],
+  );
+  useEffect(() => stage?.guests.now(visiting), [stage, visiting]);
 
   // Repairs and purchases can change what is worn without leaving the room.
   const equipped = JSON.stringify([dweller.look.kit, dweller.look.chrome]);
@@ -104,8 +130,15 @@ export function AtHome({
       });
     keeper.current = begin(found);
     stage.kept = (room) => keeper.current?.change(room);
-    const kept = (pets.current = new PetKeeper((p) => now.current.home.pets(p)));
+    const kept = (pets.current = new FlagKeeper((p) => now.current.home.pets(p)));
     stage.company.kept = (p) => kept.change(p);
+    const round = (guests.current = new FlagKeeper((g) => now.current.home.guests(g)));
+    stage.guests.kept = (g) => round.change(g);
+    stage.guests.news = (what, { key }) =>
+      void now.current.home
+        .visit(key, what)
+        .catch(() => stage.tell("That wasn't written down. The evening still happened.", true));
+    stage.guests.talking = ({ key, name }) => setTo({ key, name: shortName(name) });
     stage.refuse = (use) =>
       use !== "sleep"
         ? null
@@ -121,7 +154,8 @@ export function AtHome({
       setBench(true);
     };
     stage.night = async () => {
-      if (!(await keeper.current!.flush()) || !(await kept.flush())) return null;
+      if (!(await keeper.current!.flush()) || !(await kept.flush()) || !(await round.flush()))
+        return null;
       const night = await now.current.home.sleep();
       const { up } = night;
       stage.tell(`Day ${up.day}, ${formatTimeOfDay(up.minute)}.${slept(night)}`);
@@ -146,6 +180,7 @@ export function AtHome({
       if (!document.hidden) return;
       void keeper.current?.flush();
       void kept.flush();
+      void round.flush();
     };
     document.addEventListener("visibilitychange", hidden);
     setStage(stage);
@@ -155,6 +190,7 @@ export function AtHome({
       keepPicture(id, found.at, stage.picture());
       void keeper.current?.done();
       void kept.flush();
+      void round.flush();
       setStage(null);
     };
   };
@@ -171,6 +207,7 @@ export function AtHome({
           viewOver(districtOfPlace(homeOf(bundle).at)?.key),
           false,
           { kept: bundle.pets.kept, day: clock.day, seed: id },
+          { kept: bundle.guests.kept, ...visiting },
         )
       }
       wire={wire}
@@ -221,11 +258,28 @@ export function AtHome({
             talk={{
               ...talk,
               // The Game Master is told what is in the room, and what there is to spend.
-              onSay: async (text) =>
-                (await keeper.current?.flush()) !== false &&
-                (await pets.current?.flush()) !== false &&
-                onSay(text),
+              onSay: async (text) => {
+                // Whoever they have just asked over is here by the time anybody answers.
+                for (const { key } of askedOver(text, visiting.friends)) stage?.guests.comeNow(key);
+                const kept =
+                  (await keeper.current?.flush()) !== false &&
+                  (await pets.current?.flush()) !== false &&
+                  (await guests.current?.flush()) !== false;
+                const about = stage?.read().guests ?? [];
+                const said =
+                  to &&
+                  about.length > 1 &&
+                  about.some((g) => g.key === to.key) &&
+                  !text.includes(to.name)
+                    ? `(To ${to.name}) ${text}`
+                    : text;
+                if (!kept || !(await onSay(said))) return false;
+                stage?.guests.spokenTo(to?.key);
+                setTo(null);
+                return true;
+              },
             }}
+            to={to}
             ask="Say or do something…"
             label="Say or do something at home"
           />
