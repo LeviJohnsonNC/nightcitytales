@@ -4,8 +4,9 @@
  */
 import { Suspense, lazy, useRef, useState } from "react";
 import { MapPin } from "lucide-react";
-import { describePosition, type PlaceSignal, type TravelMode } from "@/engine";
-import type { PlaceHere } from "./PlaceDossier";
+import { DEFAULT_START, describePosition, type PlaceSignal } from "@/engine";
+import type { MapCampaign } from "./campaignAtlas";
+import type { TripRequest } from "@/engine/mapTravel";
 
 /**
  * Loaded on first open. The modal carries the map warp fit and the dossier
@@ -15,33 +16,24 @@ import type { PlaceHere } from "./PlaceDossier";
  *
  * The type import above is erased at build time and costs nothing.
  */
-const MapModal = lazy(() => import("./MapModal").then((m) => ({ default: m.MapModal })));
+const MapModal = lazy(() => import("./MapModal").then((m) => ({ default: m.CampaignMap })));
 
 export function MapButton({
-  locationKey,
-  knownPlaces,
+  bundle,
   className,
   onTravel,
   travelBusy,
-  travelMode,
   signals,
-  placeHere,
-  clinicOpen = false,
   compact = false,
   open: openProp,
   onOpenChange,
 }: {
-  locationKey?: string | null | undefined;
-  knownPlaces?: string[] | undefined;
+  bundle: MapCampaign;
   className?: string | undefined;
-  onTravel?: ((districtKey: string) => void) | undefined;
+  onTravel?: (request: TripRequest) => Promise<void>;
   travelBusy?: boolean | undefined;
-  /** What they would make the trip in, so the quoted minutes are the real ones. */
-  travelMode?: TravelMode | undefined;
   signals?: PlaceSignal[] | undefined;
   compact?: boolean;
-  clinicOpen?: boolean | undefined;
-  placeHere?: ((key: string) => PlaceHere | undefined) | undefined;
   /**
    * The map is opened from this pin. A screen that needs to open it itself can
    * own that by passing these; without them the button keeps its own state.
@@ -71,7 +63,7 @@ export function MapButton({
       >
         <MapPin className="h-4 w-4 shrink-0 text-accent" />
         <span className="max-w-[9rem] truncate font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground sm:max-w-[16rem]">
-          {compact ? "Map" : describePosition(locationKey)}
+          {compact ? "Map" : describePosition(bundle.campaign.location_key ?? DEFAULT_START)}
         </span>
       </button>
       {mounted ? (
@@ -80,14 +72,11 @@ export function MapButton({
             open={open}
             returnFocus={() => trigger.current?.focus({ preventScroll: true })}
             onOpenChange={setOpen}
-            locationKey={locationKey}
-            knownPlaces={knownPlaces}
+            key={bundle.campaign.id}
+            bundle={bundle}
             onTravel={onTravel}
             travelBusy={travelBusy}
-            travelMode={travelMode}
             signals={signals}
-            placeHere={placeHere}
-            clinicOpen={clinicOpen}
           />
         </Suspense>
       ) : null}

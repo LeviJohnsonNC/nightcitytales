@@ -112,10 +112,18 @@ export function createRenderer(canvas: HTMLCanvasElement, relief: Relief) {
       if (indices) buffer(gl.ELEMENT_ARRAY_BUFFER, indices);
       return vao;
     };
-    const { positions, elements, lights, models } = cityMesh(relief);
+    const { positions, elements, lights, models, roadEdges } = cityMesh(relief);
     const buildings = upload(positions, elements),
       objects = upload(models),
       points = upload(lights);
+    // Only the street vertices at the end of the mesh have nonzero offsets.
+    gl.bindVertexArray(buildings);
+    const edges = resource(gl.createBuffer(), (b) => gl.deleteBuffer(b));
+    gl.bindBuffer(gl.ARRAY_BUFFER, edges);
+    gl.bufferData(gl.ARRAY_BUFFER, positions.length * 2, gl.STATIC_DRAW);
+    gl.bufferSubData(gl.ARRAY_BUFFER, relief.vertices.length * 2, roadEdges);
+    gl.enableVertexAttribArray(2);
+    gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 8, 0);
     const triangles = elements.length,
       props = models.length / 8,
       sprites = lights.length / 8;

@@ -91,7 +91,11 @@ export function decodeRelief(data: ArrayBuffer): Relief {
 }
 
 export async function loadRelief(signal: AbortSignal) {
-  const response = await fetch(RELIEF_URL, { signal });
+  // Strict Mode can immediately discard a mount. Let its cleanup run before
+  // asking the browser for the model. This URL changes with the binary ABI.
+  await Promise.resolve();
+  signal.throwIfAborted();
+  const response = await fetch(RELIEF_URL, { signal, cache: "force-cache" });
   if (!response.ok || !response.body) throw new Error("No relief");
   const stream = response.body.pipeThrough(new DecompressionStream("gzip"));
   return decodeRelief(await new Response(stream).arrayBuffer());

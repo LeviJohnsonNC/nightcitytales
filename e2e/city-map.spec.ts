@@ -1,0 +1,191 @@
+import { expect, test, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+
+test.use({ launchOptions: { args: ["--enable-unsafe-swiftshader"] } });
+
+async function openMap(page: Page, query = "", threeD = false) {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  let loads = 0;
+  await page.route("**/src/features/dev/SceneReview.tsx*", (route) =>
+    route.fulfill({
+      contentType: "application/javascript",
+      body: 'export {SceneReview} from "/e2e/fixtures/cityMap.tsx";',
+    }),
+  );
+  await page.route("**/models/atlas/relief-v1.bin*", (route) => {
+    loads++;
+    return threeD ? route.continue() : route.fulfill({ status: 503, body: "unavailable" });
+  });
+  await page.goto("/scene-review?atlas&" + query, { waitUntil: "domcontentloaded" });
+  const trigger = page.getByRole("button", { name: "Open the map of Night City" });
+  await expect(trigger).toBeVisible({ timeout: 45000 });
+  expect(loads).toBe(0);
+  await trigger.click();
+  const dialog = page.getByRole("dialog", { name: "Map of Night City" });
+  await expect(dialog).toBeVisible();
+  if (threeD)
+    await expect(dialog.locator("canvas[data-ready=true]")).toBeVisible({ timeout: 30000 });
+  else await expect(dialog.locator(".nc-paper")).toBeVisible();
+  expect(loads).toBe(1);
+  return { dialog, trigger, errors };
+}
+
+function button(page: Page, name: string) {
+  return page.getByRole("button", { name, exact: true });
+}
+
+async function fits(page: Page) {
+  const frame = page.viewportSize()!;
+  const box = await page.locator(".nc-atlas").boundingBox();
+  expect(box).toEqual({ x: 0, y: 0, ...frame });
+  const overflow = await page
+    .locator(".nc-atlas, .nc-scroll, .nc-sidebar")
+    .evaluateAll((nodes) =>
+      nodes.flatMap((e) => (e.scrollWidth > e.clientWidth + 1 ? [e.className] : [])),
+    );
+  expect(overflow).toEqual([]);
+  await expect(button(page, "Close")).toBeInViewport({ ratio: 0.95 });
+}
+
+test("3D skyline, cinematic stops, routes, orbit, flat fallback and focus", async ({
+  page,
+}, info) => {
+  test.setTimeout(120000);
+  const { dialog, errors, trigger } = await openMap(page, "", true);
+  await fits(page);
+  await expect(dialog).toHaveAttribute("data-motion", "off");
+  await expect(dialog.locator(".nc-results .nc-address")).toHaveCount(203);
+  await button(page, "Expand map").click();
+  await expect(dialog.locator(".nc-sidebar")).toBeHidden();
+  await button(page, "Show directory").click();
+  await page.getByRole("region", { name: "Night City map" }).focus();
+  await page.keyboard.press("Shift+ArrowRight");
+  await page.keyboard.press("+");
+  await button(page, "Orbit and tilt").click();
+  await button(page, "Tilt down").click();
+  await button(page, "Orbit and tilt").click();
+  for (const name of ["Club Atlantis", "Xanadu", "Totentanz"]) {
+    const featured = page.locator(".nc-featured").getByRole("button", { name });
+    if (info.project.name === "phone") await featured.tap();
+    else await featured.click();
+    await expect(dialog.getByRole("heading", { name, exact: true })).toBeVisible();
+    await expect(dialog.locator(".nc-photo img")).toHaveJSProperty("complete", true);
+    await expect(dialog.locator(".nc-go")).toBeInViewport({ ratio: 0.95 });
+    await fits(page);
+    if (name !== "Totentanz") await button(page, "Explore").click();
+  }
+  await button(page, "Route").click();
+  await expect(dialog.locator(".nc-route-light")).toHaveAttribute("d", /L/);
+  await expect(dialog.locator(".nc-leg")).toContainText("San Morro Bridge");
+  await button(page, "2D").click();
+  await expect(dialog.locator("canvas")).toHaveCount(0);
+  await expect(dialog.locator(".nc-paper")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  await expect(page.locator("output")).toHaveText("[]");
+  expect(errors).toEqual([]);
+});
+
+test("a Nomad can fit a stop before a meeting and travel only the confirmed leg", async ({
+  page,
+}) => {
+  const { dialog, trigger, errors } = await openMap(page, "minute=1430&nomad");
+  await fits(page);
+  await expect(button(page, "compact groundcar")).toHaveAttribute("aria-pressed", "true");
+  await button(page, "Cab").click();
+  await page.locator(".nc-featured").getByText("Totentanz").click();
+  await expect(page.locator(".nc-total")).toContainText("D4 00:08");
+  await button(page, "Stop on the way").click();
+  await page.getByLabel("Time at new stop").selectOption("15");
+  await button(page, "Arrive by").click();
+  const time = page.getByLabel("Arrive by", { exact: true });
+  await expect(time).toBeInViewport({ ratio: 0.95 });
+  await time.fill("00:10");
+  await button(page, "Done").click();
+  const search = page.getByRole("searchbox");
+  await search.fill("Xanadu");
+  await expect(page.locator(".nc-empty")).toBeVisible();
+  await button(page, "By D4 00:10").click();
+  await button(page, "60m").click();
+  await page.locator(".nc-results .nc-address").first().click();
+  await expect(dialog.locator(".nc-stop")).toHaveCount(2);
+  await expect(dialog.locator(".nc-total")).toContainText("to spare");
+  await expect(page.getByLabel("Time at Xanadu")).toHaveValue("15");
+  await page.getByLabel("Time at Xanadu").selectOption("90");
+  await expect(dialog.locator(".nc-total")).toContainText("late");
+  await page.getByLabel("Time at Xanadu").selectOption("15");
+  await expect(dialog.locator(".nc-go")).toContainText("Travel to Xanadu");
+  await expect(dialog.locator(".nc-go")).toContainText("9 min");
+  await dialog.locator(".nc-go").click();
+  await expect(dialog).toBeHidden();
+  const receipt = JSON.parse((await page.locator("output").textContent())!);
+  expect(receipt).toHaveLength(1);
+  expect(receipt[0]).toMatchObject({ from: "heywood_docks", to: "t10", minutes: 9, ride: "cab" });
+  await trigger.click();
+  await expect(page.locator(".nc-clock")).toContainText("23:59");
+  await expect(page.locator(".nc-go")).toContainText("Travel to Totentanz");
+  await expect(page.locator(".nc-stop")).toHaveCount(1);
+  await fits(page);
+  expect(errors).toEqual([]);
+});
+
+test("job atlas keeps signals, clinic, directory and dossiers with a failed model load", async ({
+  page,
+}) => {
+  const { dialog, errors } = await openMap(page, "clinic&news&job");
+  await expect(dialog.locator(".nc-fallback")).toBeVisible();
+  await expect(dialog.locator(".nc-broadcast")).toContainText("Meet on the roof");
+  const search = page.getByRole("searchbox");
+  await search.fill("Stackside Clinic");
+  await dialog.locator(".nc-results .nc-address").first().click();
+  await expect(dialog.locator(".nc-venue")).toContainText("Stackside Clinic");
+  await expect(dialog.locator(".nc-depart")).toContainText("Travel resumes in Life");
+  await expect(dialog.locator(".nc-go")).toHaveCount(0);
+  await button(page, "Full dossier").click();
+  await expect(button(page, "Show on map")).toBeVisible();
+  await button(page, "Show on map").click();
+  await button(page, "Explore").click();
+  await button(page, "Reset").click();
+  await page.locator(".nc-tabs").getByText("Districts").click();
+  await expect(page.locator(".nc-results .nc-address")).toHaveCount(24);
+  await page.locator(".nc-results .nc-address").filter({ hasText: "The Hot Zone" }).click();
+  await page.locator(".nc-address").filter({ hasText: "Totentanz" }).first().click();
+  await expect(page.locator(".nc-venue")).toContainText("Stay for the music");
+  await expect(page.locator("output")).toHaveText("[]");
+  expect(errors).toEqual([]);
+});
+
+test("blocked and stale trips keep the plan and never create a receipt", async ({ page }) => {
+  const { dialog, errors } = await openMap(page, "busy");
+  await button(page, "Ammo").click();
+  await button(page, "Surprise me").click();
+  await expect(dialog.locator(".nc-go")).toBeDisabled();
+  await expect(page.locator("output")).toHaveText("[]");
+  await page.goto("/scene-review?atlas&stale");
+  await button(page, "Open the map of Night City").click();
+  await page.locator(".nc-featured").getByText("Xanadu").click();
+  await dialog.locator(".nc-go").click();
+  await expect(dialog.getByRole("alert")).toContainText("The trip changed");
+  await expect(dialog.locator(".nc-go")).toBeEnabled();
+  await expect(page.locator("output")).toHaveText("[]");
+  expect(errors).toEqual([]);
+});
+
+test("directory and trip planner are keyboard reachable without clipping", async ({ page }) => {
+  const { dialog } = await openMap(page, "from=t10");
+  await fits(page);
+  const tab = page.getByRole("searchbox");
+  await tab.focus();
+  await page.keyboard.type("armor repair");
+  await expect(dialog.locator(".nc-results .nc-address")).toHaveCount(1);
+  await dialog.locator(".nc-results .nc-address").first().press("Enter");
+  await expect(dialog.locator("h2").last()).toContainText("Torrell");
+  await fits(page);
+  const audit = await new AxeBuilder({ page })
+    .include(".nc-atlas")
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(audit.violations.map((v) => [v.id, v.nodes.slice(0, 3).map((n) => n.target)])).toEqual([]);
+});

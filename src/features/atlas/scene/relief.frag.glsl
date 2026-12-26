@@ -100,7 +100,7 @@ void main(){
     }
     if(mat>=71&&mat!=75)c=stage(N);
     else if(mat==0)c=vec3(.05,.71,.89);
-    else if(mat==50)c=vec3(.836,.474,.188);
+    else if(mat==50)c=vec3(.836,.474,.188)+smoothstep(9.,30.,depth)*vec3(.54,.225,.035);
     else if(mat==51)c=vec3(.084,.283,.427)+daylight*.108;
     else if(mat==52)c=vec3(.075,.425,.62)+daylight*.112;
     else if(mat==53)c=vec3(.52,.068,.23);
@@ -116,6 +116,6 @@ void main(){
         float wave=.55+.25*sin(gl_FragCoord.y*1.47+time*1.56)+.2*hash(floor(gl_FragCoord.xy/vec2(7.,1.)));
         c=vec3(.047,.103,.151)+air*.23+c*vec3(.29,.375,.432)*wave;
     }
-    c=mix(c,air,haze);
+    c=mix(c,air,mat==50||mat==0?haze*.46:haze);
     px=vec4(c*c,1.);
 }

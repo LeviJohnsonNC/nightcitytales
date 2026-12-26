@@ -3,6 +3,7 @@ precision highp float;
 
 layout(location=0) in vec4 position;
 layout(location=1) in vec4 motion;
+layout(location=2) in vec2 roadEdge;
 uniform vec3 center, right, up, back;
 uniform vec4 lens;
 uniform float mirror, time;
@@ -37,6 +38,9 @@ void main(){
     } else if(mat>=90){
         wp.xz+=motion.xy*phase;
         wp.y+=.031*sin(time+motion.z*33.);
+    }
+    if(mat==0 || mat==50 || mat==52){
+        wp.xz+=roadEdge*smoothstep(10.,42.,lens.z)*(mat==50?2.65:1.95);
     }
     wpos=wp;
     if(mirror>0.){

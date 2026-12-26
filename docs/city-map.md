@@ -4,15 +4,15 @@
 
 The owner approved three map milestones together. This change is for the map opened from Life and play. It does not change the printed atlas, invent a road network, or grant new ways to bypass a turn.
 
-- [ ] A 3D city that a player can orbit, pan and zoom. Day and night, moving traffic, aircraft, illuminated signs, smoke and water. Keep a flat option.
-- [ ] Distinct landmark silhouettes, illuminated entrances, venue art, business, familiar faces and a camera that can move between city, district and venue.
-- [ ] Find somewhere useful by time or service, compare travel with the current character’s options, plan multiple stops and depart one leg at a time.
+- [x] A 3D city that a player can orbit, pan and zoom. Day and night, moving traffic, aircraft, illuminated signs, smoke and water. Keep a flat option.
+- [x] Distinct landmark silhouettes, illuminated entrances, venue art, business, familiar faces and a camera that can move between city, district and venue.
+- [x] Find somewhere useful by time or service, compare travel with the current character’s options, plan multiple stops and depart one leg at a time.
 
-Initial inspection at 2bc4e822 found 24 districts and 203 named venues. All have atlas coordinates and artwork. The owner's detailed local model has 45 landmark anchors. The map in the game still uses the flat illustration. Life can write travel. Play can open the map without a travel handler. Time and place are read again before a move. Keep those distinctions.
+Initial inspection at 2bc4e822 found 24 districts and 203 named venues. All have atlas coordinates and artwork. The owner's detailed local model has 45 landmark anchors. At that revision the game used the flat illustration. Life can write travel. Play can open the map without a travel handler. Time and place are read again before a move. Keep those distinctions.
 
 ## Verification
 
-Implementation and review in progress. The earlier interactive design study is separate from the game. Local development uses the same map component and rules as the header. No hosted data is needed for the review.
+Integration in place. Final review in progress. The earlier interactive design study is separate from the game. Local development uses the same map component and rules as the header. No hosted data is needed for the review.
 
 ### Trip accounting
 
@@ -45,3 +45,9 @@ Use a new stop before the destination to keep a meeting fixed. A reachable resul
 The scene, route and labels all follow the same camera. Mouse-wheel and pinch zoom are anchored to the pointer. The keyboard, touch controls and search are alternatives to drag. Only the original image gets its muted filter in 2D. The clinic at The Precipice requires a lease. Campaign signals are still chosen by the engine.
 
 Before integrating the dialog, 46 atlas tests passed along with scoped lint and typecheck.
+
+### Campaign dialog
+
+The map opens lazily through MapButton in both headers. CampaignMap gathers one read model from the campaign, physical address, clock, Motorpool, known places, lease, contacts, place actions and ledger. Both screens retain the full dossier. Only Life has a departure callback and it is disabled while held or busy. The itinerary lives with this campaign’s mounted map. Closing and reopening it keeps the plan. Refreshing the page or leaving the campaign can discard it. Nothing is stored in another save or player’s preferences.
+
+The first browser pass found a half-screen offset from the inherited dialog translation, header overflow on phones, a time picker below the scrollport, a duplicate Strict Mode fetch and a test configuration that did not set reduced motion. Each was corrected. In Chromium the integrated dialog measured 1440×900 on desktop, and a 390×844 viewport had exactly 390 CSS pixels of scroll width. Ten desktop and phone cases passed across the corrected runs. The tests use the real header and map with an in-memory test campaign via Playwright's existing scene-review substitution, not a new public game route. Database writes remain outside this fixture. The departure unit tests exercise the live trip code against the Life in-memory backend.

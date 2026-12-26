@@ -71,6 +71,16 @@ const scenery: Pin[] = LANDMARKS.map((l) => ({
   point: modelPoint(l.map),
 }));
 
+export function isCloseup(selected: Entry | undefined, view: View, frame: Frame) {
+  const model = selected && showpiece(selected.key);
+  return (
+    !frame.flat &&
+    model &&
+    view.dist < model.dist * 1.45 &&
+    Math.hypot(model.x - view.center[0], model.z - view.center[2]) < 0.26
+  );
+}
+
 export function mapPins(
   entries: Map<string, Entry>,
   from: string,
@@ -83,7 +93,7 @@ export function mapPins(
 ) {
   const pins: Pin[] = [];
   const nearby = view.dist < (frame.flat ? 10.2 : 7.9);
-  const closeup = !frame.flat && view.dist < 2.75 && !!selected && showpiece(selected.key);
+  const closeup = isCloseup(selected, view, frame);
   const origin = atAddress(from);
   if (origin) pins.push({ key: from, label: "You", kind: "you", point: origin });
   stops.forEach((key, i) => {
@@ -93,7 +103,7 @@ export function mapPins(
   if (closeup) {
     // The canonical point is on the ground and can project across a facade.
     // Keep the building itself free of floating text in the close view.
-    return pins.filter((p) => p.key !== selected.key);
+    return pins.filter((p) => p.key !== selected?.key);
   }
   trace.spans.forEach(({ name, point }, i) =>
     pins.push({ key: "crossing-" + i, label: name, point, kind: "crossing" }),

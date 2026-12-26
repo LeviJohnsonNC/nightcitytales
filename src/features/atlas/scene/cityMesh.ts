@@ -34,6 +34,9 @@ function airportTraffic(models: number[]) {
  * The fixed seed merely chooses window lights and traffic phases. */
 export function cityMesh({ vertices, indices, strips }: Relief) {
   const roadCount = strips.length / 5;
+  // A separate, compact pair of offsets lets the shader widen streets at
+  // city scale without turning the venue view into an ocean of light.
+  const roadEdges = new Float32Array(roadCount * 8);
   const positions = new Float32Array(vertices.length + roadCount * 16);
   const elements = new Uint32Array(indices.length + roadCount * 6);
   positions.set(vertices);
@@ -90,6 +93,7 @@ export function cityMesh({ vertices, indices, strips }: Relief) {
       rz = (dx / len) * radius,
       y = major ? 0.296 : coast ? 0.257 : k === 52 ? 0.283 : k === 53 ? 0.261 : 0.271;
     const start = vertices.length / 4 + i * 4;
+    roadEdges.set([rx, rz, -rx, -rz, rx, rz, -rx, -rz], i * 8);
     positions.set(
       [x + rx, y, z + rz, k, x - rx, y, z - rz, k, u + rx, y, v + rz, k, u - rx, y, v - rz, k],
       start * 4,
@@ -109,5 +113,11 @@ export function cityMesh({ vertices, indices, strips }: Relief) {
     }
   }
   airportTraffic(models);
-  return { positions, elements, models: new Float32Array(models), lights: new Float32Array(dots) };
+  return {
+    positions,
+    elements,
+    roadEdges,
+    models: new Float32Array(models),
+    lights: new Float32Array(dots),
+  };
 }

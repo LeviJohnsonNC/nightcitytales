@@ -9,7 +9,7 @@ export type Focus =
   | { kind: "district"; key: string };
 
 const core = { x: 0.24, z: -2.34 };
-export const SKYLINE = { ...core, y: GROUND, el: 40, az: -17, dist: 12.6 };
+export const SKYLINE = { ...core, y: GROUND, el: 32, az: -20, dist: 9.55 };
 
 function neighbourhood(points: Point[], frame: Frame) {
   return fitPoints(points, frame, { ...SKYLINE, az: -11, el: 53 }, 3.3);
@@ -23,7 +23,7 @@ export function frameTarget(focus: Focus, frame: Frame, from: string): Camera {
       // the campaign is out by the military base or south in Pacifica.
       const pan = { x: core.x + (here.x - core.x) * 0.4, z: core.z + (here.z - core.z) * 0.47 };
       const other = { x: 2 * pan.x - here.x, z: 2 * pan.z - here.z };
-      return fitPoints([here, other], frame, SKYLINE, frame.flat ? 19 : 12.6);
+      return fitPoints([here, other], frame, SKYLINE, frame.flat ? 19 : SKYLINE.dist);
     }
     case "city":
       return fitPoints(

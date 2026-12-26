@@ -1,7 +1,7 @@
 import { AudioLines, Cross, MapPin, Radio } from "lucide-react";
 import type { Entry } from "./directory";
 import type { RouteTrace } from "./itinerary";
-import { routePath, mapPins, plot, type Plotted } from "./mapPins";
+import { isCloseup, routePath, mapPins, plot, type Plotted } from "./mapPins";
 import type { Frame, View } from "./scene/camera";
 
 function Mark({ pin }: { pin: Plotted }) {
@@ -44,7 +44,7 @@ export function MapOverlay({
     frame,
     labels,
   );
-  const line = routePath(trace.points, view);
+  const line = isCloseup(selected, view, frame) ? "" : routePath(trace.points, view);
   return (
     <>
       <svg aria-hidden className="nc-route-line" width={frame.width} height={frame.height}>
