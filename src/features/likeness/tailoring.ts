@@ -29,10 +29,12 @@ function collar(b: Forge, { body, layer, woman }: Cut) {
       [62, 12, 183],
       [39, -34, 173],
     ];
+    b.flex(7, ([, , z]) => [Math.max(0, Math.min(1, (168 - z) / 90)), 0, 0]);
     b.strand("metal", chain, 2.8, 1, 6);
     b.panel("dark", [7, 121, 61], [12, 4, 20], -3);
     b.panel("metal", [7, 124, 64], [10, 2, 15], -3);
     b.panel("glow", [7, 127, 66], [6, 1, 2], -2);
+    b.flex(0);
     return;
   }
   // Keep the chin free when they look down into the gun. Ballistic kit

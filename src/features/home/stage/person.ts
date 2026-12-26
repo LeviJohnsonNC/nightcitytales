@@ -275,10 +275,6 @@ export class Person {
     private readonly still = false,
   ) {
     this.studio = new Studio(0, 0, gl);
-    this.studio.rims = [
-      [0.1, 0.03, 0.07],
-      [0.02, 0.09, 0.12],
-    ];
   }
   /** Come in as this person, or turn into them on the spot. */
   async become({ look, manner, injury, hurt }: Dweller, at: Spot, clothesOnly = false) {
@@ -638,9 +634,12 @@ export class Person {
       d.forEach((v, i) => (way[i]! += (v / (far || 1)) * p));
       each.push({ to: l.at, power: p });
     }
-    const tone = sum.map((v) =>
-      Math.min(1.5, 1.16 * Math.pow(Math.max(0, v), 0.5) + 0.05),
-    ) as unknown as Rgb;
+    // Compress exposure together, preserving the hue of nearby lamps.
+    // The old channel-by-channel clamp turned the brightest rooms white.
+    const lit = sum.map((v) => 0.29 + Math.sqrt(Math.max(0, v)) * 0.93);
+    const peak = Math.max(...lit);
+    const exposure = peak <= 1 ? 1 : (1 + 0.29 * (1 - Math.exp(1 - peak))) / peak;
+    const tone = lit.map((v) => v * exposure) as unknown as Rgb;
     return { tone, way: unit(way), each };
   }
   draw(live: Live, home: HomeRoom, now: number) {
@@ -650,6 +649,7 @@ export class Person {
     const { gl, view } = live;
     const sitter: Sitter = {
       id: "you",
+      drape: body.drape,
       expression: body.expression,
       parts: this.parts,
       bones: body.bones,
@@ -660,6 +660,18 @@ export class Person {
       high: [1, 1, 1],
     };
     const [foot, head] = [this.shine(live, 0.35), this.shine(live, 1.45)];
+    // Warm window return by day, cool sign light and a magenta
+    // counterlight after dark. Lamps still choose the direction and hue.
+    this.studio.rims =
+      live.hour === "day"
+        ? [
+            [1.02, 0.68, 0.47],
+            [0.24, 0.69, 1.04],
+          ]
+        : [
+            [1.29, 0.16, 0.43],
+            [0.1, 1.06, 1.36],
+          ];
     const at: V3 = [body.at.x, body.at.y, 0];
     const from = {
       to: view.to,

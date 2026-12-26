@@ -1,5 +1,6 @@
 import { MADE } from "@/features/play/people/peopleSheet";
 import { BONES } from "@/features/play/people/bones";
+import { CITY_LIGHT } from "./cityLight";
 import { FACE_LIGHT } from "./faceLight";
 import { FABRIC } from "./fabric";
 import { MATERIALS } from "./look";
@@ -18,6 +19,7 @@ layout(location=4) in vec4 aBones;
 layout(location=5) in vec4 aPull;
 layout(location=6) in vec4 aFlex;
 uniform vec4 uExpression;
+uniform vec4 uDrape;
 uniform vec4 uBones[${BONES.length * 3}];
 uniform mat4 uView;
 uniform float uPlace;
@@ -65,6 +67,9 @@ void main() {
     p.x*=1.0+width*(uFit.y-0.16*muscle*waist);
     p.y*=1.0+torso*(uFit.y-0.13*muscle*waist)*(1.0-smoothstep(0.4,0.54,abs(p.x)));
   }
+  if(uFit.x==6.0 && aFlex.x==7.0){
+    p.xyz+=aFlex.y*vec3(uDrape.w,abs(uDrape.z)*0.53,abs(uDrape.w)*0.24);
+  }
   if(uFit.x==2.0){
     // Displacements on the sculpted head, in millimetres before skinning.
     if(aFlex.x==1.0)p.xyz+=aFlex.yzw*uExpression.x*0.001;
@@ -75,13 +80,20 @@ void main() {
     }
     if(aFlex.x==3.0)p.z+=uExpression.z*(p.x>0.0?0.004:0.002);
     if(aFlex.x==4.0)p.z+=uExpression.w*smoothstep(0.008,0.024,abs(p.x))*0.004;
-    if(aFlex.x==5.0)p.x+=aFlex.w*uFit.w*0.014;
+    if(aFlex.x==5.0){
+      float swing=clamp(11.0*uDrape.w+6.0*uDrape.x,-0.62,0.62);
+      p.xyz+=aFlex.w*0.001*vec3(swing,-6.0*uDrape.y,0.5*swing*swing);
+    }
     if(aFlex.x==6.0){
       vLocks=aFlex.yzw;
-      float length=p.z-1.666;
-      float freedom = max(smoothstep(0.093,0.184,-p.y),smoothstep(0.08,0.213,-length));
-      p.x+=uFit.w*(freedom+smoothstep(0.122,0.23,length)*0.26);
-      p.y-=abs(uFit.w)*freedom*0.28;
+      // The fitted scalp and roots stay registered with the skull.
+      if(vLocks.z==0.0){
+        float h=p.z-1.666;
+        float freedom=max(smoothstep(0.107,0.205,-p.y),smoothstep(0.076,0.22,-h));
+        p.x+=uDrape.x*(freedom+smoothstep(0.125,0.232,h)*0.24);
+        p.y-=freedom*(uDrape.y+abs(uDrape.x)*0.27);
+        p.z+=freedom*(uDrape.z+abs(uDrape.x)*0.17);
+      }
     }
   }
   vec3 place = vec3(0.0), normal = vec3(0.0);
@@ -166,6 +178,7 @@ float grain(vec3 p) {
 }
 ${FABRIC}
 ${FACE_LIGHT}
+${CITY_LIGHT}
 void main() {
   // The sculpted neck replaces the stock stump inside the collar.
   if(uFit.x==1.0 && uCutting.y>0.0 && vMade==1 && vPattern.z>1.517 && abs(vPattern.x)<0.060)discard;
@@ -286,17 +299,19 @@ void main() {
   shade += vec3(0.9, 0.95, 1.0) * bright * (0.25 + 0.75 * vShadow) * open * 0.55;
   shade *= room;
   // The edge the city lights.
-  float edge = pow(1.0 - face, 2.8);
+  float edge = pow(max(0.0,1.0 - face), 2.8);
   for (int i = 0; i < 2; i++)
     shade += uRim[i] * (own * 0.75 + 0.25) * edge * max(0.0, dot(N, uRimWay[i])) * (0.35 + 0.65 * open);
   // The long ceiling strip reflected in polished metal. Keep it wide
   // enough to read on a wrist, and let it travel as the joint turns.
-  if (!raw && vMade == ${MADE.metal}) {
+  if (!raw && uFit.x==0.0 && vMade == ${MADE.metal}) {
     vec3 reflected = reflect(-uTo, N);
     float strip = 1.0 - smoothstep(0.04, 0.33, abs(reflected.z - 0.42));
     vec3 neon = mix(uRim[0], uRim[1], 0.5 + 0.5 * dot(reflected,uRimWay[1]));
     shade = mix(shade, shade * 0.74 + (vec3(0.39) + neon * 0.65) * strip * open, 1.0 - wet);
   }
+  if(uFit.x>0.0 && !raw && !lamp && wet<0.5)
+    shade=reflectCity(shade,own,N,clamp(face,0.0,1.0),open,room,shine);
   if (uFlash.a > 0.0) {
     vec3 d = uFlashAt - vPlace;
     float r = max(0.001,length(d));

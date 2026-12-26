@@ -1,10 +1,11 @@
-# Player motion and style · 26 December 2026 05:33 UTC
+# Player motion and style · 26 December 2026 05:42 UTC
 
 - LeviJohnsonNC/nightcitytales · codex/player-style-motion from main cffc5baa. [Cyberware #575](https://github.com/LeviJohnsonNC/nightcitytales/pull/575) tested well and merged. [Prior guide](player-cyberware.md).
 - Milestones 5 and 6 together. Role gestures, physical motion, apartment wardrobe and mirror, cinematic materials and lighting. Keep gear, chrome, saves and actions truthful.
-- Pushed 34578476 and f0c7a611 covering personality, movement, saved wardrobe, mirror, both coat meshes and original garment prints. 695 focused tests, typecheck, changed-file lint and both phone/desktop wardrobe checks passed there.
-- Local face and performance work in likeness and skirmish/figures. Reviewed fourteen cuts, profile and neck joins. Fixed floating septum ring and bright skin clipping. 89 focused tests passed. Matched Chromium room captures kept full color geometry and reduced player shadow triangle submissions by 87–90% in three scenes.
-- Next finish lighting, secondary movement review, browser and full local gates, comparison evidence and PR. No hosted writes or external blockers.
+- Pushed 34578476 and f0c7a611 covering personality, movement, saved wardrobe, mirror, coat meshes and original prints. 695 focused tests and both phone/desktop wardrobe checks passed there.
+- 87eae459 added individual hair shading, blended throat and faster shadows. Matched Chromium room captures kept full visible geometry and reduced player shadow triangle submissions by 87–90% in three scenes.
+- This checkpoint adds day/night light, cloth, armor and chrome response, ten combat checks and simulation-driven hair and jewelry to likeness, home/stage and skirmish/figures. 278 focused tests, scoped lint and typecheck passed. Reviewed renders of the ten idle gestures, walking in a coat, facial detail and combat gear.
+- Next refine the hands, review live movement and UI, run browser and full local gates, assemble proof and open the PR. No hosted writes or blockers.
 - Resume with “Read docs/AI_HANDOFF.md and continue the player motion and style milestones from the latest verified revision.”
 
 # Reasons to go home · 26 December 2026

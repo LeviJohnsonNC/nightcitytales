@@ -13,7 +13,7 @@ import { armorMesh } from "../../likeness/armor";
 import { mountFrame } from "../../likeness/mounts";
 import type { Equipment, Mount } from "../../likeness/equipment";
 import { sculptHead } from "@/features/likeness/head";
-import { HairMotion } from "@/features/likeness/dress";
+import type { Drape } from "./drape";
 import { BONES, REST, bonesOf, type Bone, type Bones } from "@/features/play/people/bones";
 import { skeleton } from "@/features/play/people/skeleton";
 import { cross, dot, unit, type Frame, type V } from "@/features/play/people/frames";
@@ -57,6 +57,7 @@ export type Dressed = {
 };
 /** Somebody to draw: what they have on, where their bones are and what light is on them. */
 export type Sitter = {
+  drape?: Drape | undefined;
   expression?: import("./bearing").Expression | undefined;
   id: string;
   parts: readonly Dressed[];
@@ -180,7 +181,6 @@ export class Studio {
     { chrome: Chrome | undefined; face: Likeness; covered: boolean; mesh: Loaded } | undefined;
   private armor?: { kit: Equipment; mesh: Loaded } | undefined;
   private trim?: { kit: Equipment; mesh: Loaded } | undefined;
-  private readonly motion = new HairMotion();
   private readonly bones = new Float32Array(BONES.length * 12);
   private readonly sticks = new Float32Array(SHADES * 8);
   private readonly off = new Float32Array(BONES.length);
@@ -655,6 +655,7 @@ export class Studio {
     sitter.wounds?.slice(-WOUNDS).forEach((w, i) => wounds.set(w, i * 4));
     gl.uniform4fv(this.where("uWound"), wounds);
     gl.uniform1f(this.where("uFade"), fade);
+    gl.uniform4fv(this.where("uDrape"), sitter.drape ?? [0, 0, 0, 0]);
     gl.uniform4fv(this.where("uExpression"), sitter.expression ?? [0, 0, 0, 0]);
     let moved = false;
     for (const {
@@ -722,11 +723,7 @@ export class Studio {
           : likeness?.ink === "sleeves"
             ? 1
             : 0,
-        armor?.head
-          ? 1 - armor.head.sp / armor.head.max
-          : head
-            ? this.motion.bend(performance.now(), Math.atan2(where.head.y[1], where.head.y[0]))
-            : 0,
+        armor?.head ? 1 - armor.head.sp / armor.head.max : 0,
       );
       if (chrome && !head) {
         const arm = (side: "left" | "right") =>

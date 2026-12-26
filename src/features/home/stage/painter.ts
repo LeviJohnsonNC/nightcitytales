@@ -79,6 +79,7 @@ type Job = { shot: Shot; lamps: Lamp[]; round: number; step: number; jitter: [nu
 export type Hour = "night" | "day";
 /** Somewhere to put things over the picture, for as long as a frame. */
 export type Live = {
+  hour: Hour;
   gl: WebGL2RenderingContext;
   view: View;
   /** World metres to the page. */
@@ -1073,6 +1074,7 @@ export class Painter {
           ) as unknown as V3;
         flat([p(-1, -1), p(1, -1), p(1, 1), p(-1, 1)], light ? 5 : 4, ink);
       },
+      hour: this.hour,
       lampsNear: (at) => this.light(at),
     };
   }

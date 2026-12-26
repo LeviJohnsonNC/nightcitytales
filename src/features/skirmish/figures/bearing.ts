@@ -341,6 +341,40 @@ export function inStride(
     moveHand(row, AT.aim, [0.13, 0.64, -0.75], 1);
   }
 }
+/** A second, much shorter expression of the same habits while armed.
+ * Shift the chest and chin around the held weapon. The director still
+ * owns the target, sight line and both grips. */
+function checkGuard(row: Row, role: CharacterId, t: number, weight: number) {
+  const beat = Math.sin(t * 8);
+  const brace = (yaw: number, roll: number, pitch: number, lean: number) => {
+    row[AT.yaw]! += yaw * weight;
+    row[AT.roll]! += roll * weight;
+    row[AT.head + 1]! += pitch * weight;
+    row[AT.lean]! += lean * weight;
+  };
+  switch (role) {
+    case "solo":
+      return brace(12, -4, -5, 4); // Lead with the shoulder.
+    case "netrunner":
+      return brace(-6, 5 + beat, 9, 3);
+    case "tech":
+      return brace(8, 3, 12 + beat * 2, 0); // Glance at the receiver.
+    case "medtech":
+      return brace(-7, -4, 6, 2);
+    case "rockerboy":
+      return brace(-10 + beat * 3, 5, beat * 6, -3);
+    case "media":
+      return brace(7, -6, -4, 2);
+    case "lawman":
+      return brace(-5, 5, -3, -2);
+    case "exec":
+      return brace(5, 1, -5, -5);
+    case "fixer":
+      return brace(-14, -3, -3, -3);
+    case "nomad":
+      return brace(7, 6 * beat, 1 + 3 * beat, 1); // Roll the shoulders.
+  }
+}
 /** In combat the eyes come back to the threat before the weight follows.
  * No changes during aim, cover transitions, shield work, hits or attacks. */
 export function onGuard(
@@ -375,6 +409,8 @@ export function onGuard(
     row[AT.right]! += 0.043 * settle;
     row[AT.aim + 2]! += 0.32 * settle;
   }
+  if (!down && !injury && settle > 0)
+    checkGuard(row, p.role, t, settle * (1 - load * 0.34) * (1 - hurt * 0.57));
   if (injury === "arm") row[AT.right + 2]! -= 0.047;
 }
 

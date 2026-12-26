@@ -58,6 +58,34 @@ describe("the moving player", () => {
       expect(Math.max(...bounds)).toBeLessThan(1e-5);
     },
   );
+  it("keeps the same rifle grip and feet through ten different checks on guard", () => {
+    const stances = new Set<string>();
+    for (const role of CHARACTERS) {
+      const row = rowOf({});
+      onGuard(row, bearing(role, undefined, "steady"), 3.4, "ready", "rifle", false);
+      stances.add([row[AT.lean], row[AT.roll], row[AT.yaw], row[AT.head + 1]].join("/"));
+      const other = rowOf({});
+      onGuard(other, bearing("solo", undefined, "steady"), 3.4, "ready", "rifle", false);
+      expect(row.slice(AT.right)).toEqual(other.slice(AT.right));
+    }
+    expect(stances.size).toBe(CHARACTERS.length);
+  });
+  it("keeps motion on the body clock and clears it in reduced motion", () => {
+    const body = new Body({ x: 0, y: 0 }, 0, BUILT["body-street-w"]!, CAST.nomad.manner, null);
+    body.bearing = bearing("nomad");
+    body.settle();
+    body.face = 2.2;
+    body.update(60);
+    const frame = body.drape!.slice();
+    expect(Math.abs(frame[0]!)).toBeGreaterThan(0.001);
+    for (let shadow = 0; shadow < 6; shadow++) expect(body.drape).toEqual(frame);
+    body.quiet = true;
+    body.update(60);
+    expect(body.drape).toBeUndefined();
+    body.quiet = false;
+    body.update(20);
+    expect(body.drape).toEqual([0, 0, 0, 0]);
+  });
   it("loads the upper body without altering contacts, aim, cover or shield holds", () => {
     const mobile = bearing("rockerboy");
     const heavy = { ...mobile, load: 1 };

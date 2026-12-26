@@ -123,6 +123,28 @@ void fabric(inout vec3 color,inout vec4 finish,inout vec3 glow){
       }
     }
   }
+  // Dyed webbing. Keep each armor shell's own surface and damage.
+  if(shell && z<1515.0 && z>365.0){
+    float wear=clamp(uFit.z,0.0,1.0);
+    if(vMade==3 && z>1160.0) {
+      float outside=step(185.0,x);
+      float trace=z-1426.0+0.59*(x-257.0);
+      float stripeMask=outside*bar(trace,-12.0,14.0,aa);
+      float label=outside*bar(trace,19.0,25.0,aa);
+      color=mix(color,thread,bar(trace,-24.0,36.0,aa)*outside*0.91);
+      color=mix(color,uDye,stripeMask*(0.86-wear*0.4));
+      glow+=uDye*(label*0.76+stripeMask*0.15)*(1.0-0.7*wear);
+      // Shallow stippling and a clean chipped line round the carrier.
+      if(x<176.0 && abs(p.y)>105.0){
+        float split=abs(x-66.0)-0.07*(z-1322.0);
+        float twill=sin(split*1.76+z*1.74)*sin(z*1.68-split*1.92);
+        color*=0.98+0.082*twill*near;
+        color=mix(color,thread,0.42*bar(z-0.17*x,1218.0,1264.0,aa));
+        glow+=0.56*uDye*stripe(z-0.17*x-1240.0,2.6,aa)*(1.0-wear);
+      }
+    }
+    if(vMade==8)color=mix(color,uDye,0.38-0.21*wear);
+  }
   if(uCutting.x<0.0 || z<1020.0 || (!shell && !cloth)) return;
   // Clear of the blade rack on the chest. On a plate carrier use
   // the actual armor surface, leaving hardware and optics exposed.

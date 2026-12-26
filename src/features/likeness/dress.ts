@@ -133,29 +133,3 @@ export function stowed(
   }
   return parts;
 }
-
-/** An inertial bend from turning or leaning. The roots never move. Multiple
- * shadow and colour passes for a pose must sample the same spring. */
-export class HairMotion {
-  private turn: number | null = null;
-  private offset = 0;
-  private rate = 0;
-  private time = 0;
-  bend(now: number, heading: number) {
-    const dt = (now - this.time) / 1000;
-    if (this.turn !== null && dt < 0.004) return this.offset;
-    if (this.turn === null || dt > 0.16) this.offset = this.rate = 0;
-    else {
-      const change = heading - this.turn;
-      this.rate -= Math.sin(change) * 0.52;
-      const h = dt / Math.ceil(dt * 120);
-      for (let t = 0; t < dt - 1e-6; t += h) {
-        this.rate -= (this.offset * 115 + this.rate * 13) * h;
-        this.offset = Math.max(-0.037, Math.min(0.037, this.offset + this.rate * h));
-      }
-    }
-    this.turn = heading;
-    this.time = now;
-    return this.offset;
-  }
-}

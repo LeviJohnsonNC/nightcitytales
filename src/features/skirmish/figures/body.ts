@@ -28,6 +28,7 @@ import {
 } from "@/features/play/people/frames";
 import { skeleton, type Bent, type Skeleton } from "@/features/play/people/skeleton";
 import { atEase, inStride, onGuard, expression, type Bearing } from "./bearing";
+import { FollowThrough } from "./drape";
 import { gait, strideOf } from "./gait";
 import { AMBLE, stroll, strollOf } from "./stroll";
 import { holdIt, stance, type Hold, type Manner, type Mode, type Move } from "./moves";
@@ -116,6 +117,10 @@ export class Body {
   quiet = false;
   sleeping = false;
   private lived = 0;
+  private follow?: FollowThrough | undefined;
+  get drape() {
+    return this.quiet || this.rag ? undefined : this.follow?.offset;
+  }
   get expression() {
     if (!this.bearing) return;
     return expression(
@@ -208,6 +213,7 @@ export class Body {
   }
   /** Straight to how they would be standing. */
   settle() {
+    this.follow = undefined;
     this.now = this.wanted();
     this.speed.fill(0);
     this.plant();
@@ -347,6 +353,7 @@ export class Body {
     this.look = null;
     this.wasSpots = this.spotSpeed = null;
     this.put(this.at, face);
+    this.follow = undefined;
     this.now = this.wanted();
     this.settle();
   }
@@ -698,6 +705,11 @@ export class Body {
   private pull(dt: number) {
     const k = this.frame();
     const [right, ahead] = backBy(this.heading)(this.velocity);
+    if (this.bearing && !this.quiet && !this.sleeping) {
+      const { o, y } = k.head;
+      const yaw = this.heading + Math.atan2(y[1], y[0]);
+      (this.follow ??= new FollowThrough()).step(dt, yaw, o, ahead || this.pace, right);
+    } else this.follow = undefined;
     const f = k.pelvis;
     const down: V = [0, 0, -1];
     const hang = [

@@ -516,9 +516,9 @@ export class Troupe {
       const ms = actor.id === "you" || actor.down ? whole : whole * others;
       if (body.bearing) {
         const state = this.told();
-        const self = state.fighters[actor.id]!;
+        const self = state.fighters[actor.id];
         body.quiet = !detailed;
-        body.bearing.hurt = 1 - self.hp / Math.max(1, self.hpMax);
+        if (self) body.bearing.hurt = 1 - self.hp / Math.max(1, self.hpMax);
         body.bearing.injury = state.injury;
       }
       const devices = actor.part.look.chrome?.devices;
@@ -663,6 +663,7 @@ export class Troupe {
           only,
           gone: lost,
           fine: 0.34,
+          drape: body.drape,
           ...dark,
         });
       const off = body instanceof Flying && !actor.down ? 0.7 : 1;
@@ -679,6 +680,7 @@ export class Troupe {
         gone: lost,
         ...lit,
         flash,
+        drape: body.drape,
         expression: body.expression,
         wounds: actor.wounds.map((w) => [...w.at, w.r] as const),
       });

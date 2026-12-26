@@ -121,6 +121,7 @@ export class Preview {
     this.angle = angle;
     this.zoom = zoom;
     this.light = light;
+    if (this.paused !== paused) this.previous = performance.now();
     this.paused = paused;
     this.draw();
   }
@@ -142,9 +143,9 @@ export class Preview {
     const now = performance.now();
     const ms = Math.min(90, Math.max(0, now - this.previous));
     this.previous = now;
-    body.quiet = this.paused;
     const animate = !this.paused;
     if (animate) {
+      body.quiet = false;
       this.elapsed += ms * 0.001;
       if (this.pose === "idle") body.idleAt = this.elapsed;
       body.update(ms);
@@ -178,6 +179,7 @@ export class Preview {
         rest: body.rest,
         heading,
         size: body.size,
+        drape: body.drape,
         expression: body.expression,
         low,
         high,
