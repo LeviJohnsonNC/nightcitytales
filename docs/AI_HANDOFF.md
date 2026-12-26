@@ -1,10 +1,10 @@
-# Player motion and style · 26 December 2026 05:51 UTC
+# Player motion and style · 26 December 2026 06:16 UTC
 
 - LeviJohnsonNC/nightcitytales · codex/player-style-motion from main cffc5baa. [Cyberware #575](https://github.com/LeviJohnsonNC/nightcitytales/pull/575) tested well and merged. [Prior guide](player-cyberware.md).
 - Milestones 5 and 6 together. Role gestures, physical motion, apartment wardrobe and mirror, cinematic materials and lighting. Keep gear, chrome, saves and actions truthful.
-- Pushed through 2c6087a8 in home/stage, likeness, skirmish and engine/homeRoom. Physical gait, gestures at home and on guard, wardrobe, garment prints, animated coats, face, hair and city light. Optimized projected shadows. Matched room captures saved 87–90% of shadow triangles on 87eae459.
-- cb4182c8 local adds fingers on organic and mechanical hands. Verified seams and gesture poses, including under the revised sleeves. This checkpoint adds preview weapon changes on the combat clip, keeps a paused stride when changing colors and shares pending mesh loads.
-- 96 focused tests, typecheck, changed-file lint and both desktop and phone wardrobe checks passed. Starting broader browser and final gates. Still need final artwork and motion comparison, guide, PR and CI. No hosted writes or current blockers.
+- Pushed through 2b0e7da2 in home/stage, likeness, skirmish and engine/homeRoom. Physical gait, guards, ten gestures, hands, face, draws, wardrobe and garment prints. 74ac1a0f local fixes a keyboard test race after victory. Desktop keyboard (including replay), desktop and phone wardrobe with landscape passed on the fix, phone keyboard skipped by design.
+- This checkpoint bakes eight fitted garments and adjusts waist, cuffs, low-frame-rate drape, landscape layout, and reload coverage. 723 focused tests, typecheck, scoped lint passed and 93 affected tests passed again after the final belt/cuff fit. Local furniture, undo/redo, autonomous walk and three axe checks passed.
+- Working on docs/player-style.md proof, reel and final broad browser, lint, typecheck, test, build and PR gates. No hosted writes or remaining blocker. Keep the user as merger.
 - Resume with “Read docs/AI_HANDOFF.md and continue the player motion and style milestones from the latest verified revision.”
 
 # Reasons to go home · 26 December 2026

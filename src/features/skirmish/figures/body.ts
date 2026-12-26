@@ -378,7 +378,23 @@ export class Body {
 
   // --- time going by ----------------------------------------------------------------------
   update(ms: number) {
-    for (let left = ms; left > 0.01; left -= 42) this.go(Math.min(42, left));
+    if (!(ms > 0.01)) return;
+    // Spread the actual travel over the substeps. Jumping to the end in
+    // the first one kicks hair and cloth twice and drops momentum on falls.
+    const from = this.wasAt,
+      to = this.at;
+    const n = Math.ceil(ms / 42);
+    for (let i = 1; i <= n; i++) {
+      if (!this.rag && n > 1)
+        this.at =
+          i === n
+            ? to
+            : {
+                x: from.x + (to.x - from.x) * (i / n),
+                y: from.y + (to.y - from.y) * (i / n),
+              };
+      this.go(ms / n);
+    }
   }
   private go(ms: number) {
     const dt = ms / 1000;
@@ -573,8 +589,15 @@ export class Body {
       if (this.bearing) {
         if (this.strolls && this.idleAt !== null)
           atEase(row, this.bearing, this.idleAt, this.quiet);
-        else if (!this.strolls && !this.quiet)
-          onGuard(row, this.bearing, this.lived, this.mode, this.kind, this.behind);
+        else if (!this.strolls)
+          onGuard(
+            row,
+            this.bearing,
+            this.quiet ? 0 : this.lived,
+            this.mode,
+            this.kind,
+            this.behind,
+          );
       }
       if (!this.quiet) this.breathe(row);
     }

@@ -70,6 +70,38 @@ describe("the moving player", () => {
     }
     expect(stances.size).toBe(CHARACTERS.length);
   });
+  it("retains the same moving coat and hair across a slow frame", () => {
+    const traveler = () => {
+      const body = new Body(
+        { x: 0, y: 0 },
+        Math.PI / 2,
+        BUILT["body-duster-w"]!,
+        CAST.nomad.manner,
+        null,
+      );
+      body.strolls = true;
+      body.bearing = bearing("nomad");
+      body.pace = 1.5;
+      body.settle();
+      return body;
+    };
+    const slow = traveler(),
+      fast = traveler();
+    for (let i = 0; i < 20; i++) {
+      const start = i * 0.12;
+      slow.at = { x: 0, y: start + 0.12 };
+      slow.update(80);
+      fast.at = { x: 0, y: start + 0.06 };
+      fast.update(40);
+      fast.at = { x: 0, y: start + 0.12 };
+      fast.update(40);
+      expect(slow.at).toEqual(fast.at);
+      for (const key of ["hemBR", "hemFL"] as const) {
+        fast.bones[key].z.forEach((c, j) => expect(slow.bones[key].z[j]).toBeCloseTo(c, 8));
+      }
+      fast.drape!.forEach((c, j) => expect(slow.drape![j]).toBeCloseTo(c, 8));
+    }
+  });
   it("keeps motion on the body clock and clears it in reduced motion", () => {
     const body = new Body({ x: 0, y: 0 }, 0, BUILT["body-street-w"]!, CAST.nomad.manner, null);
     body.bearing = bearing("nomad");

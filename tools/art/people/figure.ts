@@ -108,6 +108,8 @@ export type Extra =
   | "spine";
 export type Outfit = {
   woman?: boolean;
+  /** The player's jacket has a single surface for tailoring and screen printing. */
+  patterned?: boolean;
   /** 1 is ordinary. */
   build?: number;
   belly?: number;
@@ -223,6 +225,7 @@ export function body(spec: Outfit, pose: Pose, moving = false): Group[] {
       if (front && Math.abs(x + 0.02 - z * 0.2) < 0.012) return M.trim;
       return M.top;
     }
+    if (spec.patterned) return M.top;
     if (open) return front && Math.abs(x) < 0.05 + Math.max(0, 0.1 - z) * 0.5 ? M.inner : M.top;
     return M.top;
   });
@@ -251,7 +254,34 @@ export function body(spec: Outfit, pose: Pose, moving = false): Group[] {
     woman && !open && ell(chest, [0.06, deep * 0.66, 0.005], [0.06, 0.056, 0.06], shirt),
     woman && !open && ell(chest, [-0.06, deep * 0.66, 0.005], [0.06, 0.056, 0.06], shirt),
   ];
-  push(0.045, trunk);
+  if (spec.patterned) {
+    // One piece from shoulder to waist. The old open front was several
+    // overlapping shells and a floating light strip. A single join lets
+    // the zipper and ink bend with the fabric through the whole stride.
+    const suit = top === "suit",
+      coat = top === "coat";
+    const hem = suit ? -0.403 : coat ? -0.357 : -0.331;
+    const drapeWidth = wide + (coat ? 0.034 : suit ? 0.016 : 0.023);
+    trunk.push(
+      drape(
+        chest,
+        hem,
+        0.105,
+        [drapeWidth, deep + (suit ? 0.021 : 0.029)],
+        [wide + 0.012, deep + 0.013],
+        M.top,
+        { fold: 0.0032, round: 0.008 },
+      ),
+      ell(
+        chest,
+        [0, 0.042, 0.011],
+        [wide * 0.87 + 0.011, deep * 0.69 + (woman ? 0.026 : 0.015), 0.123],
+        M.top,
+        { fold: 0.002 },
+      ),
+    );
+  }
+  push(spec.patterned ? 0.033 : 0.045, trunk);
   // Hips belong to the trousers, or to whatever hangs over them.
   const over = ["coat", "robe", "dress", "poncho", "coverall"].includes(top);
   const seat =
@@ -285,7 +315,7 @@ export function body(spec: Outfit, pose: Pose, moving = false): Group[] {
       made,
       { sway: [sway[0] * 0.25, sway[1] * 0.25], ...o },
     );
-  if (top === "jacket" || top === "suit" || top === "cardigan") {
+  if (!spec.patterned && (top === "jacket" || top === "suit" || top === "cardigan")) {
     const z = top === "suit" ? -0.41 : top === "cardigan" ? -0.4 : -0.33;
     push(0.02, [
       drape(
@@ -332,7 +362,7 @@ export function body(spec: Outfit, pose: Pose, moving = false): Group[] {
       );
     push(0, [lapel(1), lapel(-1)]);
   }
-  if (woman && open)
+  if (woman && open && !spec.patterned)
     push(
       0.045,
       [1, -1].map((s) =>
@@ -366,29 +396,32 @@ export function body(spec: Outfit, pose: Pose, moving = false): Group[] {
   if (top === "coat") {
     // A long coat hangs from the shoulders, but its skirt goes with the hips.
     push(0.03, [
-      drape(
-        chest,
-        -0.36,
-        0.13,
-        [wide + 0.034, deep + 0.034],
-        [wide * 0.9 + 0.02, deep * 0.95 + 0.014],
-        M.top,
-        { slit: 0.06, fold: 0.004, round: 0.012 },
-      ),
-      limb(
-        at(chest, [k.shoulder - 0.01, -0.012, 0.112]),
-        at(chest, [0.055, -0.03, 0.15]),
-        0.06,
-        0.042,
-        M.top,
-      ),
-      limb(
-        at(chest, [-k.shoulder + 0.01, -0.012, 0.112]),
-        at(chest, [-0.055, -0.03, 0.15]),
-        0.06,
-        0.042,
-        M.top,
-      ),
+      !spec.patterned &&
+        drape(
+          chest,
+          -0.36,
+          0.13,
+          [wide + 0.034, deep + 0.034],
+          [wide * 0.9 + 0.02, deep * 0.95 + 0.014],
+          M.top,
+          { slit: 0.06, fold: 0.004, round: 0.012 },
+        ),
+      !spec.patterned &&
+        limb(
+          at(chest, [k.shoulder - 0.01, -0.012, 0.112]),
+          at(chest, [0.055, -0.03, 0.15]),
+          0.06,
+          0.042,
+          M.top,
+        ),
+      !spec.patterned &&
+        limb(
+          at(chest, [-k.shoulder + 0.01, -0.012, 0.112]),
+          at(chest, [-0.055, -0.03, 0.15]),
+          0.06,
+          0.042,
+          M.top,
+        ),
       drape(pelvis, lying ? -0.3 : -0.47, 0.13, [0.235, 0.2], [wide + 0.036, deep + 0.036], M.top, {
         thick: 0.016,
         slit: 0.085,
@@ -407,7 +440,7 @@ export function body(spec: Outfit, pose: Pose, moving = false): Group[] {
         0.013,
         M.top,
       );
-    push(0, [lapel(1), lapel(-1)]);
+    if (!spec.patterned) push(0, [lapel(1), lapel(-1)]);
   }
   if (top === "robe")
     push(0.03, [
@@ -915,7 +948,8 @@ export function body(spec: Outfit, pose: Pose, moving = false): Group[] {
             ),
         ]);
     }
-    if (open)
+    // The player's jacket front has illuminated piping in the shader.
+    if (open && !spec.patterned)
       push(
         0,
         [1, -1].map((s) =>
@@ -949,7 +983,7 @@ export function body(spec: Outfit, pose: Pose, moving = false): Group[] {
           M.glow,
         ),
       ]);
-    else if (top !== "tank" && top !== "crop" && top !== "dress")
+    else if (!spec.patterned && top !== "tank" && top !== "crop" && top !== "dress")
       push(0, [
         drape(
           chest,

@@ -119,18 +119,18 @@ function collar(b: Forge, { body, layer, woman }: Cut) {
 function waist(b: Forge, { body, layer, woman }: Cut) {
   if (body || layer === "duster") return;
   const vest = layer === "ribbed" || layer === "clubber";
-  const w = (woman ? 166 : 182) + (vest ? 0 : 16),
-    h = vest ? 129 : 143;
+  const w = vest ? (woman ? 143 : 138) : woman ? 166 : 184,
+    h = vest ? 116 : 140;
   b.attach("pelvis");
   const strap = (u: number, v: number, r: number): V => {
     const a = u * tau;
     return [
       (w + r) * Math.sin(a),
       (h + r) * Math.cos(a),
-      80 + v * 42 + 19 * Math.sin(a) - 7 * Math.cos(a),
+      80 + v * 42 + (vest ? 10 : 14) * Math.sin(a) - 7 * Math.cos(a),
     ];
   };
-  b.sheet("leather", 36, 4, (u, v) => strap(u, v, v === 0 || v === 1 ? -7 : 3));
+  b.sheet("leather", 36, 4, (u, v) => strap(u, v, v === 0 || v === 1 ? -16 : 3));
   b.sheet("dark", 36, 1, (u, v) => strap(u, 0.32 + v * 0.51, 5));
   const x = vest ? 20 : 0;
   b.panel("dark", [x, h + 4, 95], [48, 11, 26], 5);
@@ -147,15 +147,15 @@ function waist(b: Forge, { body, layer, woman }: Cut) {
   if (layer === "formal") return;
   b.attach("hemFL");
   const tab = (u: number, v: number, d = 0): V => [
-    -138 - 18 * u + 18 * v + 10 * Math.sin(v * 3.14),
-    121 + 15 * v - 6 * u + d,
+    (vest ? -116 : -138) - 18 * u + 18 * v + 10 * Math.sin(v * 3.14),
+    (vest ? 102 : 121) + 15 * v - 6 * u + d,
     31 - 192 * v - 9 * u,
   ];
   b.sheet("dark", 2, 6, (u, v) => tab(u, v), false);
   b.sheet("trim", 2, 6, (u, v) => tab(u * 0.77 + 0.11, v * 0.93, 1), false);
   for (let j = 0; j < 4; j++)
     b.sheet("dark", 1, 1, (u, v) => tab(u, 0.6 + j * 0.068 + v * 0.032, 2), false);
-  b.panel("metal", [-137, 123, 19], [15, 6, 9], 5);
+  b.panel("metal", [vest ? -115 : -137, vest ? 104 : 123, 19], [15, 6, 9], 5);
 }
 
 function kicks(b: Forge, cut: Cut) {

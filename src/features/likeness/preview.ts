@@ -191,6 +191,9 @@ export class Preview {
       body.quiet = false;
       this.elapsed += ms * 0.001;
       if (this.pose === "idle") body.idleAt = this.elapsed;
+      // The mirror tracks the root. Let the rig travel at its true speed
+      // so the back of a long coat catches air just as it does in the room.
+      if (this.pose === "walk") body.at.y += body.pace * ms * 0.001;
       const draw = this.swap;
       if (draw && ms >= draw.left) {
         body.update(draw.left);

@@ -61,7 +61,36 @@ void fabric(inout vec3 color,inout vec4 finish,inout vec3 glow){
         float tooth=stripe(seam,2.3,aa)*(0.8+0.2*near*sin(z*1.1));
         frontPanel=mix(frontPanel,vec3(0.72,0.69,0.65),tooth);
         frontPanel+=tape*near*stripe(seam-10.0,0.8,aa)*0.45*step(0.0,sin(z*0.7));
-        color=mix(frontPanel,color,smoothstep(1440.0,1470.0,z));
+        // Tailoring marks stay with the flat pattern. A folded lapel
+        // on the suit, dark ribbing on the racer and one woven tab.
+        if(cut==4.0){
+          float lapel=edge+31.0-0.11*(z-1310.0)+15.0*step(1380.0,z);
+          float face=bar(x,edge+2.0,lapel,aa)*bar(z,1238.0,1443.0,aa);
+          frontPanel=mix(frontPanel,uColor[7]*0.42+uColor[3]*0.35,face);
+          frontPanel+=tape*stripe(x-lapel,1.2,aa)*0.62*face;
+        }
+        if(cut==2.0){
+          float side=x-141.0+0.13*(1290.0-z);
+          float panel=smoothstep(-aa,aa,side)*bar(z,1040.0,1380.0,aa);
+          frontPanel=mix(frontPanel,thread*(1.0+0.34*near*sin(z*0.68)),panel*0.86);
+          frontPanel+=tape*stripe(side-3.0,1.35,aa)*0.54*panel;
+        }
+        if(!armor && p.x< -52.0 && x<171.0 && z>1224.0 && z<1388.0){
+          float level=z-1294.0-0.26*(x-101.0);
+          float line=bar(x,81.0,155.0,aa);
+          float pocket=bar(level,-10.0,6.0,aa)*line;
+          frontPanel=mix(frontPanel,thread,pocket*0.96);
+          frontPanel+=tape*stripe(level+9.0,1.2,aa)*line*0.78;
+          float tag=bar(x,81.0,112.0,aa)*bar(level,9.0,24.0,aa);
+          glow+=tag*uDye*0.96;
+          float code=bar(x,81.0,134.0,aa)*bar(level,33.0,48.0,aa);
+          frontPanel=mix(frontPanel,thread,code);
+          frontPanel+=tape*code*(0.26+0.163*near*sign(sin(x*0.73)+sin(x*1.27)));
+        }
+        float tapeEdge=stripe(seam-9.0,3.4,aa)*bar(z,1008.0,1425.0,aa);
+        if(cut==3.0)tapeEdge*=0.34;
+        glow+=uDye*tapeEdge*0.78;
+        color=mix(frontPanel,color,smoothstep(1442.0,1487.0,z));
       }
     }
     if(tank && z>1210.0 && x>115.0 && (vMade==1 || vMade==3)){
@@ -71,6 +100,16 @@ void fabric(inout vec3 color,inout vec4 finish,inout vec3 glow){
       color=mix(color,thread,stripe(armhole+4.0,3.1,aa)*0.78);
       finish=mix(uShine[3],uShine[1],bare);
       cloth=bare<0.5;
+    }
+    // Roll the edge of a sleeve around the actual wrist or elbow
+    // opening. The knit ends on the same plane as the cuff geometry.
+    if(!tank && x>251.0 && z>770.0 && vReach<0.091){
+      float reach=vReach*1000.0;
+      float knit=1.0-smoothstep(56.0-aa,56.0+aa,reach);
+      color=mix(color,thread*(1.12+0.18*near*sin(0.96*reach)),knit);
+      color+=tape*stripe(reach-48.0,1.5,aa)*0.58;
+      glow+=uDye*stripe(reach-39.0,3.0,aa)*0.59;
+      cloth=true;
     }
     if(cloth){
       float warp=z+0.44*p.y+6.0*sin(p.x*0.033+p.y*0.025);
@@ -112,6 +151,21 @@ void fabric(inout vec3 color,inout vec4 finish,inout vec3 glow){
         color=mix(color,thread,bar(stripeZ,-13.0,27.0,aa));
         color+=tape*stripe(stripeZ,4.6,aa)*0.7;
         glow+=uDye*stripe(stripeZ-16.0,2.2,aa)*0.75;
+      }
+      if(vMade==3 && !armor && cut==3.0 && x<220.0 && z<1065.0){
+        float band=z-1002.0+0.08*x;
+        if(!front){
+          float tab=bar(x,78.0,176.0,aa);
+          color=mix(color,thread,bar(band,-24.0,23.0,aa)*0.84);
+          color+=tape*(stripe(abs(band)-19.0,1.3,aa)*0.45+tab*stripe(band-5.0,2.5,aa)*0.54);
+          glow+=uDye*tab*stripe(band+6.5,2.4,aa)*0.72;
+          float sewn=x-18.0+0.04*max(0.0,z-746.0);
+          color=mix(color,thread,(1.0-smoothstep(-aa,aa,sewn))*bar(z,484.0,985.0,aa)*0.86);
+        }
+      }
+      if(cut==4.0 && x<184.0 && z<1031.0 && (vMade==3||vMade==4)){
+        color=mix(thread,color,smoothstep(968.0,1002.0,z));
+        color+=tape*stripe(z-980.0,1.08,aa)*0.6;
       }
       if(cut==3.0 && vMade==3 && z<1000.0){
         float tail=z-468.0-0.07*x;
@@ -159,7 +213,7 @@ void fabric(inout vec3 color,inout vec4 finish,inout vec3 glow){
     uv=vec2(-p.x,1292.0-z)/(193.0-uCutting.z*20.0);
   } else {
     if(p.y<32.0 || armor) return;
-    uv=vec2(98.0-11.0*uCutting.z-p.x,1340.0-z)/(87.0-uCutting.z*9.0);
+    uv=vec2(113.0-10.0*uCutting.z-p.x,1349.0-z)/(85.0-uCutting.z*8.0);
   }
   vec2 q=vec2(mod(uCutting.x,2.0),floor(uCutting.x/2.0))*0.5+0.25+uv*0.4375;
   vec2 dx=dFdx(q),dy=dFdy(q);

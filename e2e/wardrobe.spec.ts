@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 
 test("the apartment mirror previews movement and keeps only the outfit the player chooses", async ({
   page,
+  isMobile,
 }) => {
   test.setTimeout(120_000);
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -23,6 +24,15 @@ test("the apartment mirror previews movement and keeps only the outfit the playe
   );
   await expect(page.getByRole("link", { name: "Leave" })).toBeInViewport({ ratio: 0.98 });
   await open();
+  if (isMobile) {
+    const upright = page.viewportSize()!;
+    await page.setViewportSize({ width: 568, height: 320 });
+    await button("Frost").click();
+    for (const name of ["Walk", "Frost", "Wear this"])
+      await expect(button(name)).toBeInViewport({ ratio: 0.98 });
+    await expect(dialog.locator("canvas")).toBeInViewport({ ratio: 0.98 });
+    await page.setViewportSize(upright);
+  }
   await button("Home").click();
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);

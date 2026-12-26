@@ -244,8 +244,8 @@ export default function Wardrobe({
                   type="button"
                   key={id}
                   aria-pressed={choice.print === id}
-                  aria-label={capital(id)}
-                  title={capital(id)}
+                  aria-label={id === "signature" ? "Role print" : capital(id)}
+                  title={id === "signature" ? "Role print" : capital(id)}
                   onClick={() => patch({ print: id })}
                 >
                   {id === "signature" ? (
