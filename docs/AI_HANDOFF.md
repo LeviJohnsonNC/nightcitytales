@@ -1,10 +1,10 @@
-# Citywide combat surfaces · 26 December 2026 02:25 UTC
+# Citywide combat surfaces · 26 December 2026 02:29 UTC
 
 - LeviJohnsonNC/nightcitytales · codex/city-combat-light from main cd8ea0f1. [#568](https://github.com/LeviJohnsonNC/nightcitytales/pull/568) merged, all checks green including Garage and 7,695 tests.
 - Improve many existing combat locations. Preserve the maps, rules, bespoke rooms and original lighting controls. Bosses and crew remain on hold.
-- [PR #569](https://github.com/LeviJohnsonNC/nightcitytales/pull/569) open. Pushed d39a90f8 in src/features/play/courtyard, public/images/combat/places and src/features/dev/sceneReviewModel.ts. [Captures and replay](city-combat.md) cover 155 interiors and the missing /test-fight venue key.
+- [PR #569](https://github.com/LeviJohnsonNC/nightcitytales/pull/569) merged in 39a34838. d39a90f8 added src/features/play/courtyard surfaces, public/images/combat/places/grain.webp and the missing /test-fight venue key in src/features/dev/sceneReviewModel.ts. [Guide](city-combat.md) covers 155 interiors.
 - d39a90f8 passed 7,701 tests, typecheck, build and lint (16 existing warnings). Chromium compared 16 rooms and checked five desktop and two narrow fight openings, fallback, lighting and broken bars.
-- Check PR runs and play Air, the Garage and The Paper Lantern. Hosted campaigns, [first-time readability and hardware timing](cinematic-combat.md) unverified. Local scene-review music 404.
+- [PR #570](https://github.com/LeviJohnsonNC/nightcitytales/pull/570) adds docs only, including phone views from 9beb19a1. Check runs, then play Air, the Garage and The Paper Lantern. Hosted campaigns, [first-time readability and hardware timing](cinematic-combat.md) unverified. Local scene-review music 404.
 - Resume with “Read docs/AI_HANDOFF.md and docs/city-combat.md. Continue the citywide combat art review.”
 
 # Furniture shops · 26 December 2026
