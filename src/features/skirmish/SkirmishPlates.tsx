@@ -93,8 +93,13 @@ export function Plates({ game }: { game: Controller }) {
         // the plate the same room even when two metres project to less.
         if (told.fighters[id]?.role !== "turret") over.y -= director.camera.plateLift;
         if (told.fighters[id]?.role === "drone") over.y -= told.fighters[id]?.turned ? 24 : 6;
-        const half = blades.has(id) ? 48 : 31;
+        const aimed = node.hasAttribute("data-aimed");
+        const half = aimed || blades.has(id) ? 48 : 31;
         const p = id === "you" ? over : director.camera.inside(over, Math.max(44, half + 6));
+        // A close target can stand in the clear strip between the turn
+        // banner and the corner controls. Keep its bar above the face.
+        if (aimed && over.x > 212 && director.camera.size.width - over.x > 170)
+          p.y = Math.min(p.y, Math.max(32, over.y));
         const away = Math.hypot(p.x - over.x, p.y - over.y) > 30;
         anchors.push({ p, half, away, node, dx: over.x - p.x, dy: over.y - p.y });
       }
@@ -109,17 +114,48 @@ export function Plates({ game }: { game: Controller }) {
           const { top, bottom } = director.camera.clear;
           const low = top + 26,
             high = director.camera.size.height - bottom;
-          const clear = (y: number) =>
-            near.every(
-              ({ p: q, away: edge }) =>
-                y <= q.y - 38 ||
-                y >= q.y + (edge ? 38 : 38 + Math.max(50, 2.08 * director.camera.seen)),
-            );
-          for (let step = 0; step <= high - low; step += 38) {
-            const y = [p.y - step, p.y + step].find((y) => y >= low && y <= high && clear(y));
-            if (y !== undefined) {
-              p.y = y;
-              break;
+          // A phone may have less than a full step at either end of the
+          // column. Try the ends too. On a taller screen leave the space
+          // above a fighter for the damage number as controls return.
+          const fit = (x: number, column: typeof near) => {
+            const clear = (y: number) =>
+              column.every(
+                ({ p: q, away: edge }) =>
+                  y <= q.y - (edge || high - low < 180 ? 38 : 72) ||
+                  y >= q.y + (edge ? 38 : 38 + Math.max(50, 2.08 * director.camera.seen)),
+              );
+            for (let step = 0; step < high - low + 38; step += 38) {
+              const above = Math.max(low, p.y - step);
+              const below = Math.min(high, p.y + step);
+              const y = clear(above) ? above : clear(below) ? below : null;
+              if (y !== null) {
+                p.x = x;
+                p.y = y;
+                return true;
+              }
+            }
+            return false;
+          };
+          if (!fit(p.x, near)) {
+            // A full edge gets another column just inside it. Keep the
+            // arrow pointing off the board, away from the selected target.
+            const width = director.camera.size.width;
+            const inward = p.x > width / 2 ? -1 : 1;
+            const columns = put
+              .map((q) => q.p.x + inward * (q.half + anchor.half + 6))
+              .filter(
+                (x) =>
+                  inward * (x - p.x) > 0 && x >= anchor.half + 6 && x <= width - anchor.half - 6,
+              )
+              .sort((a, b) => inward * (a - b));
+            for (const x of columns) {
+              if (
+                fit(
+                  x,
+                  put.filter((t) => Math.abs(t.p.x - x) < t.half + anchor.half),
+                )
+              )
+                break;
             }
           }
         } else {

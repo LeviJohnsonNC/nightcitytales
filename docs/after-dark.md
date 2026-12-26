@@ -139,6 +139,11 @@ On a phone, the roll can change sides so the target stays visible.
 Turn on reduced motion. The number above the health bar should stay legible
 until it disappears. Try it with the phone held sideways, too.
 
+On short screens, **Back** underneath the target closes the card and brings
+back the action row. No action is spent. Switch targets and open the chance
+breakdown. With a short line of fire, the camera can keep both people in view
+above the card. A long line stays on the person you are aiming at.
+
 On wet ground a boot leaves a split tread where the lower foot lands. A slide
 into cover leaves a short scuff, ending at the resting spot. In a puddle look
 for a small ring. Tracks fade after five seconds. The last 28 prints reuse

@@ -51,9 +51,39 @@ test("shows the chance and what it is made of, then fires", async ({ page }) => 
 test("keeps damage visible above the bar with motion reduced", async ({ page, isMobile }) => {
   test.setTimeout(120_000);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  if (!isMobile) await page.setViewportSize({ width: 568, height: 320 });
+  const portrait = page.viewportSize()!;
+  await page.setViewportSize(isMobile ? { width: 844, height: 390 } : { width: 568, height: 320 });
   const wrong = await begin(page);
-  await page.getByRole("button", { name: /^Shoot/ }).click();
+  const shoot = page.getByRole("button", { name: /^Shoot/ });
+  await shoot.click();
+  await expect(page.getByRole("group", { name: "Luck" })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("button", { name: /^Head/ })).toBeInViewport({ ratio: 1 });
+  const why = page.getByText(/^Why \d+%\?/);
+  await why.click();
+  await expect(page.getByText("Your aim")).toBeVisible();
+  await why.click();
+  await expect
+    .poll(() =>
+      page.locator(".sk-plate[data-aimed] .sk-bar").evaluate((el) => {
+        const bar = el.getBoundingClientRect();
+        const panel = document.querySelector(".sk-target")!.getBoundingClientRect();
+        if (bar.top < 26 || bar.bottom + 44 >= panel.top) return false;
+        const bars = Array.from(document.querySelectorAll(".sk-plate .sk-bar"), (b) =>
+          b.getBoundingClientRect(),
+        );
+        return Array.from(document.querySelectorAll(".sk-intent")).every((intent) => {
+          const r = intent.getBoundingClientRect();
+          return bars.every(
+            (b) => b.right <= r.left || b.left >= r.right || b.top >= r.bottom || b.bottom <= r.top,
+          );
+        });
+      }),
+    )
+    .toBe(true);
+  await page.getByRole("button", { name: "Back to actions" }).click();
+  await expect(page.getByText("2 actions")).toBeVisible();
+  if (isMobile) await page.setViewportSize(portrait);
+  await shoot.click();
   // Check actual pixels during playback. A zero-duration fade used to
   // leave the number in the document but invisible for its entire life.
   const [atImpact] = await Promise.all([

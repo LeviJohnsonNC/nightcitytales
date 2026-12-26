@@ -401,7 +401,7 @@ export class Director implements Stage {
       const target = this.troupe.get(this.aimAt);
       const a = you.lean ?? you.body.at,
         b = target.lean ?? target.body.at;
-      const both = this.camera.fit([a, b]) > 0.55;
+      const both = this.camera.shareAim(a, b);
       this.camera.frame(both ? [a, b] : [b], both ? 1.5 : 1, ms, { snap: true, roll: -1.1 });
     } else if (this.pointed) {
       const piece = this.arena.cover?.find((c) => c.id === this.pointed);
@@ -560,7 +560,7 @@ export class Director implements Stage {
       for (const { at } of this.told.lobs ?? []) this.drawLob({ ...centreOf(at), z: 0.09 }, now);
       if (this.lob) this.drawLob(this.lob, now);
     }
-    this.words.place(now);
+    this.words.place(now, !this.busy);
     for (const tell of this.frames) tell();
     const view = this.camera.view();
     const near = this.camera.seen * 3;
@@ -736,6 +736,9 @@ export class Director implements Stage {
     this.mood();
     // Back to the whole of it, to think.
     if (!after.outcome && after.actions > 0) this.rest(this.hurried ? 0 : 300);
+    // A reduced-motion return can complete between frames. Reposition
+    // the result before React puts the controls back over it.
+    this.words.place(this.last, true);
     for (const tell of this.tellers) tell();
   }
   /** What the glass is held at while nothing in particular is happening. */

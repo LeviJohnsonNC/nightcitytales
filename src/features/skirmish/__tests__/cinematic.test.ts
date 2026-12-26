@@ -88,6 +88,25 @@ describe("reading the room", () => {
       expect(d.camera).toMatchObject({ x, y, scale });
     },
   );
+  it.each([
+    [568, 320, 192],
+    [667, 375, 192],
+    [844, 390, 192],
+    [320, 568, 377],
+  ])("keeps both ends of a short sight line above the card at %i × %i", (width, height, card) => {
+    const { d } = scene(true);
+    d.frame(performance.now() + 500, { width, height });
+    d.hudHeight(card);
+    d.aim("foe_1");
+    for (const id of ["you", "foe_1"]) {
+      const head = d.placeOf(id, 2)!;
+      const foot = d.placeOf(id)!;
+      expect(head.x).toBeGreaterThan(24);
+      expect(head.x).toBeLessThan(width - 24);
+      expect(head.y).toBeGreaterThan(32);
+      expect(foot.y).toBeLessThan(height - card + 16);
+    }
+  });
   it("stops reserving the action card for plates while it is folded away", () => {
     const { d } = scene();
     const anchor = { x: 361, y: 115 };

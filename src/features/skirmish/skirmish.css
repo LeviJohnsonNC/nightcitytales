@@ -1911,6 +1911,206 @@ button.sk-tag::after {
     grid-template-columns: 1fr;
   }
 }
+.sk-back {
+  display: none;
+}
+/* At phone height the action row and an open card together can exceed
+   the screen. Keep the vitals and weapon handy and give the card its
+   own turn in the action row. Back does the same thing as Escape. */
+@media (max-height: 440px), (max-width: 640px) and (max-height: 680px) {
+  .sk-hud {
+    gap: 3px;
+  }
+  .sk-target + .sk-strip .sk-row {
+    display: none;
+  }
+  .sk-target + .sk-strip .sk-back {
+    display: block;
+    min-height: 42px;
+    padding-inline: 10px;
+    background: var(--sk-panel);
+    color: var(--sk-cyan);
+    border: 1px solid var(--sk-line);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .sk-target + .sk-strip {
+    padding-top: 3px;
+    row-gap: 2px;
+  }
+  .sk-target + .sk-strip .sk-acts {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+  .sk-why[open] {
+    max-height: 42vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+@media (min-width: 512px) and (max-width: 1180px) and (max-height: 540px) {
+  .sk-hud {
+    gap: 3px;
+  }
+  .sk-strip {
+    grid-template-columns: auto 1fr auto;
+    padding: 4px max(8px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom))
+      max(8px, env(safe-area-inset-left));
+    gap: 4px;
+    align-items: center;
+  }
+  .sk-acts {
+    display: contents;
+  }
+  .sk-ap {
+    flex-wrap: wrap;
+    height: auto;
+    row-gap: 1px;
+  }
+  .sk-ap span {
+    flex-basis: 100%;
+    text-align: center;
+    margin: 0;
+  }
+  .sk-row {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    display: flex;
+    gap: 3px;
+  }
+  .sk-row > .sk-tipped {
+    flex: 1 1 64px;
+  }
+  .sk-act {
+    height: 44px;
+    gap: 3px;
+  }
+  .sk-act svg {
+    width: 18px;
+    height: 18px;
+  }
+  .sk-face {
+    width: 37px;
+    height: 44px;
+  }
+  .sk-me,
+  .sk-kit {
+    gap: 5px;
+  }
+  .sk-hp strong {
+    font-size: 18px;
+  }
+  .sk-bar-big {
+    width: 90px;
+    margin-block: 2px;
+    height: 6px;
+  }
+  .sk-gun,
+  .sk-end {
+    height: 44px;
+    padding: 0 8px;
+    gap: 2px;
+  }
+  .sk-target {
+    display: flex;
+    gap: 6px;
+    padding: 4px;
+    width: auto;
+    max-width: calc(100% - 20px);
+  }
+  .sk-target .sk-side {
+    flex: 0 0 30px;
+    height: 50px;
+  }
+  .sk-who {
+    max-width: 28vw;
+  }
+  .sk-who h2 {
+    font-size: 16px;
+  }
+  .sk-who p {
+    font-size: 12px;
+  }
+  .sk-ways {
+    flex: 1 1 auto;
+    gap: 3px;
+    min-width: 0;
+    padding: 0;
+  }
+  .sk-ways button {
+    flex: 1 0 56px;
+    min-width: 54px;
+    min-height: 50px;
+    padding: 3px;
+    gap: 2px;
+  }
+  .sk-ways strong {
+    font-size: 18px;
+  }
+  .sk-ways small {
+    overflow-wrap: anywhere;
+  }
+  .sk-target:has(.sk-ways) .sk-fire,
+  .sk-target .sk-figures + .sk-fire {
+    min-width: 0;
+    height: 48px;
+    padding: 0 10px;
+    margin: 0;
+    font-size: 16px;
+  }
+}
+@media (min-width: 512px) and (max-height: 440px) {
+  .sk-target + .sk-strip {
+    grid-template-columns: auto 1fr auto auto;
+  }
+  .sk-target + .sk-strip .sk-acts {
+    display: contents;
+  }
+}
+/* Leave the magazine, damage and the whole End turn button in view
+   down to the 320px portrait layout. */
+@media (max-width: 374px) {
+  .sk-strip {
+    gap: 5px;
+    padding-inline: 6px;
+  }
+  .sk-face {
+    width: 32px;
+    height: 40px;
+  }
+  .sk-bar-big {
+    width: 70px;
+  }
+  .sk-hp {
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+  .sk-hp strong {
+    font-size: 18px;
+  }
+  .sk-me,
+  .sk-kit,
+  .sk-gun > span:first-child {
+    gap: 4px;
+  }
+  .sk-gun,
+  .sk-end {
+    padding-inline: 5px;
+    font-size: 12px;
+  }
+  .sk-end svg {
+    display: none;
+  }
+  .sk-ways strong {
+    font-size: 18px;
+  }
+  .sk-ways button {
+    padding-inline: 3px;
+  }
+  .sk-rounds {
+    gap: 2px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   /* The global nearly-zero duration still starts a transition from
      the origin when the die and damage text first enter the board. */

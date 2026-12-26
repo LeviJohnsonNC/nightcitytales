@@ -94,6 +94,23 @@ export class Camera {
   fit(points: Point[]): number {
     return this.around(points).scale / this.resting;
   }
+  private get minimumScale() {
+    return Math.min(27, this.resting * 0.5);
+  }
+  /** A short screen can still fit both figures if we give back the
+   * padding around them. Use only the space between the corner controls
+   * and above the actual card. Keep distant shots on their target. */
+  shareAim(a: Point, b: Point) {
+    const box = this.around([a, b]);
+    if (box.scale > 0.55 * this.resting) return true;
+    if (this.size.height > 680) return false;
+    const unit = this.minimumScale / this.perMetre;
+    const { top, bottom, side } = this.clear;
+    return (
+      box.spanX * unit <= this.size.width - side * 2 &&
+      box.spanY * unit <= this.size.height - bottom - top + 32
+    );
+  }
   /** Bring all of these into the picture, no closer than `close` times the resting size.
    * `snap` gets most of the way there at once and settles; `roll` tips it, in degrees;
    * `tight` leaves no room round them. */
@@ -121,7 +138,7 @@ export class Camera {
   ) {
     const box = this.around(points, tight);
     const scale = Math.max(
-      fitAll ? 1 : Math.min(27, this.resting * 0.5),
+      fitAll ? 1 : this.minimumScale,
       Math.min(this.resting * close, box.scale),
     );
     const to = { x: box.x, y: box.y, scale };

@@ -50,14 +50,18 @@ export class Words {
       life: kind === "critical" ? 1500 : 1150,
     });
   }
-  place(now: number) {
+  place(now: number, intents: boolean) {
     this.pops = this.pops.filter((pop) => {
       if (now - pop.born > pop.life) {
         pop.node.remove();
         return false;
       }
       const p = this.camera.toScreen(pop.at, pop.up);
-      if (pop.up === OVER_HEAD) p.y -= this.camera.plateLift;
+      if (pop.up === OVER_HEAD) {
+        p.y -= this.camera.plateLift;
+        // The intent comes back above the bar when the player has control.
+        if (intents) p.y = Math.min(p.y, this.camera.inside(p, 44).y - 22);
+      }
       pop.node.style.transform = `translate(${p.x}px, ${p.y - pop.over}px)`;
       return true;
     });
