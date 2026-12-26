@@ -91,8 +91,7 @@ export function Plates({ game }: { game: Controller }) {
         // Somebody out of the picture is still about to do something, so their plate stays in it.
         // At phone scale the figures have a minimum rendered height. Allow
         // the plate the same room even when two metres project to less.
-        if (told.fighters[id]?.role !== "turret")
-          over.y -= Math.max(0, 50 - 2.08 * director.camera.seen);
+        if (told.fighters[id]?.role !== "turret") over.y -= director.camera.plateLift;
         if (told.fighters[id]?.role === "drone") over.y -= told.fighters[id]?.turned ? 24 : 6;
         const half = blades.has(id) ? 48 : 31;
         const p = id === "you" ? over : director.camera.inside(over, Math.max(44, half + 6));
@@ -107,7 +106,7 @@ export function Plates({ game }: { game: Controller }) {
         const { p, away, node, dx, dy } = anchor;
         const near = put.filter(({ p: q, half }) => Math.abs(q.x - p.x) < half + anchor.half);
         if (away && near.length) {
-          const { top, bottom } = director.camera.margin;
+          const { top, bottom } = director.camera.clear;
           const low = top + 26,
             high = director.camera.size.height - bottom;
           const clear = (y: number) =>
@@ -128,7 +127,7 @@ export function Plates({ game }: { game: Controller }) {
             if (Math.abs(q.y - p.y) >= 38) continue;
             // With the full laser in view, stack the second label above the
             // first instead of over both fighters at the foot of the beam.
-            p.y = q.y + (p.y < q.y || (lock && q.y > director.camera.margin.top + 76) ? -38 : 38);
+            p.y = q.y + (p.y < q.y || (lock && q.y > director.camera.clear.top + 76) ? -38 : 38);
           }
         }
         put.push(anchor);
@@ -280,7 +279,7 @@ function Bar({
 export function DieChip({ game: { director, die } }: { game: Controller }) {
   const node = useRef<HTMLDivElement>(null);
   const id = die?.id;
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!id) return;
     const place = () => {
       const p = director.placeOf(id, 1.25);
@@ -288,20 +287,27 @@ export function DieChip({ game: { director, die } }: { game: Controller }) {
       // On the far side of them from whoever is doing it, so that it covers neither.
       const by =
         director.acting && director.acting !== id && director.placeOf(director.acting, 1.25);
-      const left = !!by && by.x > p.x + 4;
+      const { width, height } = director.camera.size;
       // The camera can carry the shooter right to the edge of a narrow
-      // screen. Let CSS clamp against the die's current width, even at 100%.
+      // screen. The 40px face grows 12px on each side as the roll lands.
       const pin = (x: number, y: number, align: number) => {
-        node.current!.style.transform = `translate(clamp(5px, calc(${x}px - ${align}%), calc(${director.camera.size.width - 5}px - 100%)), ${y}px)`;
+        const mid = Math.max(34, Math.min(height - 34, y));
+        node.current!.style.transform = `translate(clamp(5px, calc(${x}px - ${align}%), calc(${width - 17}px - 100%)), ${mid}px)`;
       };
       // While it is still in their own hands, over their head.
       if (director.acting === id) {
         const high = director.placeOf(id, 2.35);
-        if (high) pin(high.x, high.y - 26, 50);
+        if (high) pin(high.x, high.y - director.camera.plateLift - 26, 50);
         return;
       }
-      const off = director.camera.scale * 0.75 * (left ? -1 : 1);
-      pin(p.x + off, p.y, left ? 100 : 0);
+      // Give up the preferred side when it would cover the target.
+      // Leave room for the widest chip (100%), its burst and the edge.
+      const gap = Math.max(26, director.camera.seen * 0.75);
+      const room = gap + 96 + 17;
+      const fitsLeft = p.x >= room;
+      const fitsRight = width - p.x >= room;
+      const left = fitsLeft !== fitsRight ? fitsLeft : !!by && by.x > p.x + 4;
+      pin(p.x + (left ? -gap : gap), p.y, left ? 100 : 0);
     };
     place();
     return director.onFrame(place);

@@ -191,20 +191,14 @@ export class Painter {
   private readonly empty: WebGLVertexArrayObject;
   private readonly card: { vao: WebGLVertexArrayObject; buffer: WebGLBuffer };
   private readonly pictures = new Pictures();
-  private pictured = -1;
+  private pictured = 0;
   private readonly sheet: WebGLTexture;
   private skyline?: WebGLTexture;
-  /** One image per district. A late or missing picture never holds up
-   * entering, moving or furnishing the room. Keep the painted fallback. */
-  private loadView() {
-    const img = new Image();
-    img.decoding = "async";
-    img.onload = () => {
-      if (this.closed || this.gl.isContextLost() || img.naturalWidth !== img.naturalHeight) return;
-      this.skyline = G.painted(this.gl, img);
-      this.dirty = true;
-    };
-    img.src = `/images/after-dark/${this.outside}.webp`;
+  setView(image: HTMLImageElement) {
+    if (this.closed || this.gl.isContextLost() || image.naturalWidth !== image.naturalHeight)
+      return;
+    this.skyline = G.painted(this.gl, image, this.skyline);
+    this.dirty = true;
   }
   private readonly surfaces: Surfaces;
   private readonly paint = new Map<"floor" | Side, WebGLTexture>();
@@ -298,8 +292,11 @@ export class Painter {
     gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12);
     gl.bindVertexArray(null);
     this.card = { vao, buffer };
+    // A sampler needs a complete texture, even in a room with no prints.
+    // Wait for the first actual picture before uploading the 2048px sheet.
     this.sheet = gl.createTexture();
-    this.loadView();
+    gl.bindTexture(gl.TEXTURE_2D, this.sheet);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
     this.surfaces = new Surfaces(home, materials);
     this.walls = G.upload(gl, shadesOf(home));
     const inside = innerShadesOf(home);
@@ -463,10 +460,7 @@ export class Painter {
         this.cubes.delete(id);
         this.cubed.delete(id);
       }
-    if (this.pictured !== this.pictures.version) {
-      G.painted(gl, this.pictures.canvas, this.sheet);
-      this.pictured = this.pictures.version;
-    }
+    this.updateSheet();
     this.dirty = true;
   }
 
@@ -539,8 +533,10 @@ export class Painter {
       gl.deleteTexture(t.tex);
     for (const f of [shot.layers, shot.sums, shot.finish, shot.ids]) gl.deleteFramebuffer(f);
   }
-  private outlook() {
-    return this.picture(`${this.outside}-${this.hour}`, "#000000", 640, 340);
+  private updateSheet() {
+    if (this.pictured === this.pictures.version) return;
+    G.painted(this.gl, this.pictures.canvas, this.sheet);
+    this.pictured = this.pictures.version;
   }
   private shell(view: View) {
     const seen = wallsSeen(view);
@@ -548,14 +544,11 @@ export class Painter {
     const key = `${[...seen].sort().join()}/${day}`;
     let made = this.shells.get(key);
     if (!made) {
-      const city = this.outlook();
-      made = shellOf(this.home, seen, city, day).map((p) => ({
+      made = shellOf(this.home, seen, day).map((p) => ({
         paint: p.paint,
         drawn: G.upload(this.gl, p.mesh),
       }));
       this.shells.set(key, made);
-      G.painted(this.gl, this.pictures.canvas, this.sheet);
-      this.pictured = this.pictures.version;
     }
     return made;
   }
@@ -578,10 +571,16 @@ export class Painter {
     const near = this.near(shot.view);
     const { still } = this;
     const same = placed(0, 0, 0);
-    const city = this.outlook();
+    // The glass carries coordinates in the view itself. Only paint the
+    // old skyline if the district is missing, and keep the same geometry
+    // if it arrives after the first frame.
+    const city = this.skyline
+      ? null
+      : this.picture(`${this.outside}-${this.hour}`, "#000000", 640, 340);
+    if (city) this.updateSheet();
     still.use({
       uDistrict: 2,
-      uGlazing: [city.u, city.v, city.w, city.h],
+      uGlazing: city ? [city.u, city.v, city.w, city.h] : [0, 0, 1, 1],
       uPanel: this.skyline ? (this.hour === "day" ? 1 : 0) : -1,
       uView: matrixFor(shot.view, mid, shot.w, shot.h, near, DEEP),
       uModel: same,
@@ -1144,10 +1143,7 @@ export class Painter {
     }
     const model: Live["model"] = (look, put, how) => {
       const { mesh, key } = this.model(look);
-      if (this.pictured !== this.pictures.version) {
-        G.painted(gl, this.pictures.canvas, this.sheet);
-        this.pictured = this.pictures.version;
-      }
+      this.updateSheet();
       show(
         this.keep(key, () => mesh),
         put,
@@ -1258,10 +1254,7 @@ export class Painter {
   portrait(look: Look, size: number): HTMLCanvasElement {
     const { gl } = this;
     const { mesh, key } = this.model({ ...look, dog: true });
-    if (this.pictured !== this.pictures.version) {
-      G.painted(gl, this.pictures.canvas, this.sheet);
-      this.pictured = this.pictures.version;
-    }
+    this.updateSheet();
     const good = goodOf(look.good)!;
     const view = viewFrom(good.on === "wall" ? -0.5 : 0.1);
     let [l, r, b, t] = [1e9, -1e9, 1e9, -1e9];

@@ -88,6 +88,60 @@ describe("reading the room", () => {
       expect(d.camera).toMatchObject({ x, y, scale });
     },
   );
+  it("stops reserving the action card for plates while it is folded away", () => {
+    const { d } = scene();
+    const anchor = { x: 361, y: 115 };
+    d.camera.size = { width: 568, height: 320 };
+    d.hudHeight(245);
+    d.cinema(true);
+    expect(d.camera.inside(anchor, 44)).toEqual(anchor);
+    d.cinema(false);
+    expect(d.camera.inside(anchor, 44).y).toBeLessThan(anchor.y);
+    d.camera.scale = 14;
+    expect(d.camera.plateLift + 2.08 * d.camera.seen).toBeCloseTo(50);
+    d.camera.scale = 40;
+    expect(d.camera.plateLift).toBe(0);
+  });
+  it.each([
+    [390, 16, false],
+    [1440, 60, false],
+    [390, 16, true],
+  ] as const)(
+    "shows the result beside the target at %i px, %i ms, calm %s",
+    async (width, ms, calm) => {
+      const { state, rng, d, tick } = scene(calm);
+      tick(ms, width);
+      d.aim("foe_1");
+      const action = act(state, { kind: "shoot", targetId: "foe_1" }, rng);
+      const result = action.events.find((e) => e.type === "shot")!;
+      let landed = false;
+      d.chance = (die) => {
+        if (die?.roll != null) {
+          expect(die.id).toBe("foe_1");
+          expect(die.roll).toBe(result.impacts[0]!.roll);
+          landed = true;
+        }
+      };
+      const playback = d.play(action.events, action.state);
+      let frames = 0;
+      for (; d.busy && frames < 150; frames++) {
+        tick(ms, width);
+        if (landed) {
+          const target = d.placeOf("foe_1", 1.25)!;
+          expect(target.x).toBeGreaterThan(0);
+          expect(target.x).toBeLessThan(width);
+          expect(target.y).toBeGreaterThan(32);
+          expect(target.y).toBeLessThan(844 - 32);
+          break;
+        }
+      }
+      expect(landed).toBe(true);
+      while (d.busy && ++frames < 150) tick(ms, width);
+      expect(d.busy).toBe(false);
+      await playback;
+      expect(d.told).toEqual(action.state);
+    },
+  );
   it.each(["shot", "turn"] as const)(
     "returns once after the %s, keeping the engine result",
     async (kind) => {

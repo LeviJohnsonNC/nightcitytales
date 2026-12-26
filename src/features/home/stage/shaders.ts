@@ -175,8 +175,8 @@ void main(){
   bool windowPane=vPattern==13;
   vec2 uv=vec2(0);
   if(windowPane){
-    uv=(vUv-uGlazing.xy)/uGlazing.zw;
-    if(uPanel<0.0) s.color=texture(uPictures,vUv).rgb;
+    uv=vUv;
+    if(uPanel<0.0) s.color=texture(uPictures,uGlazing.xy+uv*uGlazing.zw).rgb;
     else {
       vec2 sky=vec2(uv.x,(clamp(uv.y,0.025,0.975)+uPanel)*0.5);
       s.color=texture(uDistrict,sky).rgb;

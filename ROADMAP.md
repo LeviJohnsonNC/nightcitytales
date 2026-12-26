@@ -57,9 +57,11 @@ figure. Merged in #575 and tested by the owner.
 physical movement, garment detail and scene lighting. Review a change of clothes at home and a
 weapon change in the same character's next fight. Check a physical phone before tuning performance.
 
-[Night City After Dark](docs/after-dark.md) follows the player work in both places.
-First come shadows and light from the room, cover and weapons. Then materials, atmosphere,
-objects, framing and a performance pass across the city.
+[Night City After Dark](docs/after-dark.md) ties light and shadow to the windows, cover and
+gunfire. The moving board and seven homes show wear, weather and working fixtures.
+Follow a conversation at home or save a picture without the controls. The combat camera
+leads a run through cover and keeps a shot's impact in view. Check the room and board on
+a physical phone before changing the frame budget again.
 
 Wanted after the first cut: typed ideas the fight reacts to.
 

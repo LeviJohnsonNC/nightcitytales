@@ -56,7 +56,7 @@ import {
 } from "@/engine/homeRoom";
 import type { Look } from "./models";
 import { closeShot } from "./closeShot";
-import { loadMaterials } from "./surfaces";
+import { loadMaterials, materialImage } from "./surfaces";
 import { BOXES, Painter, type Hour, type Live } from "./painter";
 import { FrameBudget } from "@/features/skirmish/stage/frameBudget";
 import { inMirror } from "../../likeness/style";
@@ -274,9 +274,15 @@ export class HomeStage {
   }
   private async open() {
     try {
+      // Start the district alongside the materials. A slow image must not
+      // delay the first frame or walking into the room.
+      const view = materialImage(`/images/after-dark/${this.outside}.webp`);
       const materials = await loadMaterials();
       if (this.closed) return;
       this.painter = new Painter(this.canvas, this.home, materials, this.outside);
+      void view.then((image) => {
+        if (image && !this.closed) this.painter?.setView(image);
+      });
       this.painter.setHour(this.seen.hour);
       this.painter.setArms(this.guns.map((g) => g.id));
       this.person = new Person(this.painter.gl, this.still);

@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { DISTRICTS, type Arena } from "@/engine";
 import { placeScene, ownGround, groundScene } from "@/engine/placeLayout";
-import { standingWater } from "../courtyard/afterRain";
+import { rainWetness, standingWater } from "../courtyard/afterRain";
 import { dropsFor, vapourFor } from "../courtyard/atmosphere";
 import { obstacles, onFigure } from "../courtyard/castLight";
 import { dressingLights } from "../courtyard/composedGround";
@@ -86,6 +86,25 @@ describe("after dark across the atlas", () => {
       }
     }
   }, 15_000);
+  it("only splashes on the paved paths and the fountain square in a grassy park", () => {
+    const park = groundScene("g11", { at: "here", things: [], weather: "rain" }).layout.arena;
+    const drops = dropsFor(park);
+    expect(drops.length).toBeGreaterThan(0);
+    const walks = park.environment!.zones.filter(
+      (z) => z.kind === "sidewalk" || z.kind === "frontage",
+    );
+    const paved = (x: number, y: number) =>
+      walks.some(({ rect: r }) => x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height);
+    expect(drops.every(({ x, y }) => paved(x, y))).toBe(true);
+    const water = standingWater(park)!;
+    const shine = floorReturn(park)!;
+    for (let x = 0.5; x < park.extent.width; x++) {
+      for (let y = 0.5; y < park.extent.height; y++) {
+        expect(water(x, y)).toBe(paved(x, y) ? rainWetness(x, y) : 0);
+        expect(shine(x, y) > 0).toBe(water(x, y) > 0);
+      }
+    }
+  });
   it.each(["day", "night"] as const)(
     "keeps rain and standing water on the receiving surface by %s",
     (hour) => {

@@ -50,7 +50,7 @@ const WALL_GLOSS: Record<string, number> = {
   timber: 0.3,
 };
 
-function materialImage(url: string) {
+export function materialImage(url: string) {
   return new Promise<HTMLImageElement | null>((done) => {
     const image = new Image();
     image.onload = () => done(image);

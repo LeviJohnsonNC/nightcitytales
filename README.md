@@ -64,6 +64,10 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   eye or ear under Appearance → Details. Open the [wardrobe](docs/player-style.md) with
   the shirt button to try street clothes, change your stance and watch your Role's idle
   gesture. The moving combat board uses your equipped gear.
+- [Night City After Dark](docs/after-dark.md) lights the moving board and the apartment.
+  Follow the flash of a shot across nearby cover or watch a passing vehicle light the room.
+  At home, press F or use the focus button to follow your character. Hide the controls to
+  save a picture of the room on your device. Try the lighting and camera in `/test-home`.
 - A [home to walk about in, furnish and paint](docs/home.md) the player's own way, with money they earned: seven
   kinds, from a cube hotel to a penthouse, rented or bought. They pick the first one when they make a
   character. The best furniture is out in the city, in six shops that never have the same things two weeks running, and

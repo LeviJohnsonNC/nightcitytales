@@ -30,6 +30,12 @@ daylight views. The room requests its own sheet in the background. The window an
 distant view share the same texture and time of day. The existing procedural city
 stays available if the sheet is missing. Each file is below 200 KiB.
 
+The district loads alongside the room finishes. The glass uses the same window
+coordinates for both versions. With a slow connection, the painted skyline can
+give way to the district without replacing the window. If the skyline is ready
+and there are no printed decorations, the 2048 × 2048 picture sheet can stay
+off the GPU. Turning the room reuses any pictures already there.
+
 In the fixture, the cube faces the broken rail line and the container faces the refinery.
 Look for the koi in the studio, the harbour from a two-bedroom or upscale home, and
 sky gardens around the corporate suite or penthouse. In a campaign the district
@@ -128,6 +134,10 @@ the end. A manual pan takes over. Reduced motion leaves off the extra drift,
 lean and shake. A long shot opens up a little space on the incoming side.
 When cover stops it, the target and the strike on the object share the frame.
 The time to take an action and the path itself stay the same.
+On a long shot, watch the die roll beside the target as the round arrives.
+On a phone, the roll can change sides so the target stays visible.
+Turn on reduced motion. The number above the health bar should stay legible
+until it disappears. Try it with the phone held sideways, too.
 
 On wet ground a boot leaves a split tread where the lower foot lands. A slide
 into cover leaves a short scuff, ending at the resting spot. In a puddle look
@@ -165,6 +175,14 @@ mouse and touch. A day view must light the floor in front of the window more
 strongly than the same floor beyond the edge of the frame.
 
 ## The markets and camps
+
+All the local fight starts come from the same unsaved fixture. To repeat
+one, set `at` to its atlas key. Try
+`/test-fight?at=g11&outside=here&hour=day&weather=rain&seed=5&fight=Door%20guard:pistol,Lookout:fists`.
+At Night City Plaza, look for drops on the paths and the circle under the
+fountain. The grass between them stays matte. Dirt in the camps drinks
+the rain. The Underground and Seral Grove keep their authored night
+lighting even when the fixture asks for day.
 
 - Open `/test-fight?at=f6&seed=5&fight=Door%20guard:pistol,Lookout:fists`.
   Follow the pinions, the eye and the harvest mark on the three types of

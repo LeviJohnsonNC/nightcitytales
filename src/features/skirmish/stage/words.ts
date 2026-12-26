@@ -38,7 +38,7 @@ export class Words {
       .filter((p) => Math.hypot(p.at.x - at.x, p.at.y - at.y) < 0.6)
       .reduce(
         (top, p) => Math.max(top, p.over + (p.tall + tall) / 2),
-        up === OVER_HEAD ? tall / 2 + 6 : 0,
+        up === OVER_HEAD ? tall / 2 + 10 : 0,
       );
     this.pops.push({
       node,
@@ -57,6 +57,7 @@ export class Words {
         return false;
       }
       const p = this.camera.toScreen(pop.at, pop.up);
+      if (pop.up === OVER_HEAD) p.y -= this.camera.plateLift;
       pop.node.style.transform = `translate(${p.x}px, ${p.y - pop.over}px)`;
       return true;
     });

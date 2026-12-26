@@ -48,6 +48,47 @@ test("shows the chance and what it is made of, then fires", async ({ page }) => 
   expect(wrong).toEqual([]);
 });
 
+test("keeps damage visible above the bar with motion reduced", async ({ page, isMobile }) => {
+  test.setTimeout(120_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  if (!isMobile) await page.setViewportSize({ width: 568, height: 320 });
+  const wrong = await begin(page);
+  await page.getByRole("button", { name: /^Shoot/ }).click();
+  // Check actual pixels during playback. A zero-duration fade used to
+  // leave the number in the document but invisible for its entire life.
+  const [atImpact] = await Promise.all([
+    page.waitForFunction(
+      () => {
+        const roll = document.querySelector(".sk-die-face[data-grade]")?.parentElement;
+        const label = document.querySelector(".sk-pop > span");
+        const health = document.querySelector('.sk-plate[data-id="foe_1"] .sk-bar');
+        if (!label || !roll || !health || label.textContent !== "6") return false;
+        const bar = health.getBoundingClientRect();
+        const hit = label.getBoundingClientRect();
+        const die = roll.getBoundingClientRect();
+        return {
+          visible: getComputedStyle(label).opacity === "1",
+          above: hit.top > 0 && hit.bottom < bar.top,
+          inFrame:
+            die.left >= 0 && die.right <= innerWidth && die.top >= 0 && die.bottom <= innerHeight,
+          beside: die.right < bar.x + bar.width / 2 || die.left > bar.x + bar.width / 2,
+        };
+      },
+      undefined,
+      { timeout: 30_000 },
+    ),
+    page.getByRole("button", { name: /^Fire/ }).click(),
+  ]);
+  expect(await atImpact.jsonValue()).toEqual({
+    visible: true,
+    above: true,
+    inFrame: true,
+    beside: true,
+  });
+  await expect(page.getByText("1 action left")).toBeVisible({ timeout: 30_000 });
+  expect(wrong).toEqual([]);
+});
+
 test("gives somebody else their own chrome and their own move", async ({ page }) => {
   test.setTimeout(120_000);
   const wrong = await begin(page, "Lawman");

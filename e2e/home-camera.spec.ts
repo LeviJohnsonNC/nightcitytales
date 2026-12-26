@@ -106,3 +106,56 @@ test("the back window casts light on the apartment floor", async ({ page }) => {
     });
   await expect.poll(patches, { timeout: 35_000 }).toBeGreaterThan(50);
 });
+
+test("a late skyline replaces the painted view without holding up the room", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  let release!: () => void;
+  const gate = new Promise<void>((done) => {
+    release = done;
+  });
+  let requests = 0;
+  await page.route("**/images/after-dark/*.webp", async (route) => {
+    requests++;
+    await gate;
+    await route.continue();
+  });
+  try {
+    await page.goto("/test-home", { waitUntil: "domcontentloaded" });
+    await expect(page.getByRole("button", { name: "Decorate", exact: true })).toBeEnabled({
+      timeout: 60_000,
+    });
+    // The corners are outside the walls. With motion reduced their
+    // colours should change only when the district arrives.
+    const sky = () =>
+      page.locator(".hm-room canvas").evaluate((canvas: HTMLCanvasElement) => {
+        const ctx = new OffscreenCanvas(32, 16).getContext("2d")!;
+        const w = canvas.width * 0.1,
+          h = canvas.height * 0.18;
+        ctx.drawImage(canvas, 0, 0, w, h, 0, 0, 16, 16);
+        ctx.drawImage(canvas, canvas.width - w, 0, w, h, 16, 0, 16, 16);
+        return Array.from(ctx.getImageData(0, 0, 32, 16).data).filter((_, i) => i % 4 !== 3);
+      });
+    await expect
+      .poll(async () => Math.max(...(await sky())), { timeout: 30_000 })
+      .toBeGreaterThan(8);
+    expect(requests).toBe(1);
+    const before = await sky();
+    release();
+    await expect
+      .poll(
+        async () => {
+          const after = await sky();
+          return after.reduce((sum, x, i) => sum + Math.abs(x - before[i]!), 0) / after.length;
+        },
+        { timeout: 20_000 },
+      )
+      .toBeGreaterThan(3);
+    expect(requests).toBe(1);
+    expect(errors).toEqual([]);
+  } finally {
+    release();
+  }
+});

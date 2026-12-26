@@ -122,7 +122,6 @@ export function windowView(plan: Plan, h: Opening) {
 export function shellOf(
   home: { plan: string },
   seen: ReadonlySet<Side>,
-  city: Rect,
   day: boolean,
 ): ShellPart[] {
   const plan = planOf(home.plan);
@@ -222,7 +221,6 @@ export function shellOf(
         { color: day ? "#4a575d" : "#25c2e5", glow: day ? 0 : 1.8 },
         0,
       );
-      const view = windowView(plan, h);
       wallCard(
         trim,
         plan,
@@ -232,12 +230,7 @@ export function shellOf(
         h.from,
         h.to,
         { color: "#ffffff", gloss: 0.34, glow: day ? 0.76 : 1.59, pattern: "window" },
-        {
-          u: city.u + city.w * view.u,
-          v: city.v + city.h * view.v,
-          w: city.w * view.w,
-          h: city.h * view.h,
-        },
+        windowView(plan, h),
         THICK - 0.005,
       );
     }

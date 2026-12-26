@@ -24,7 +24,9 @@ export class Camera {
   margin = { top: 64, bottom: 148, side: 40 };
   /** Nothing of the screen's own is showing, so the whole of the glass is for looking at. */
   wide = false;
-  private get clear() {
+  /** Align the health bars and the camera with the same visible area.
+   * The action card folds away during a cinematic shot. */
+  get clear() {
     return this.wide ? { top: 84, bottom: 84, side: 40 } : this.margin;
   }
   /** Who asked for the picture last. Whatever the player asked for stays until the next beat. */
@@ -56,6 +58,11 @@ export class Camera {
   /** What is really on the screen, thumped by whatever has just gone off. */
   get seen() {
     return this.scale * (1 + this.punch);
+  }
+  /** Small figures keep a minimum height. Their bars and damage text
+   * need the extra clearance even on a very wide shot. */
+  get plateLift() {
+    return Math.max(0, 50 - 2.08 * this.seen);
   }
   private get perMetre() {
     return this.map.pixelsPerMetre;
@@ -261,7 +268,7 @@ export class Camera {
   }
   /** Kept inside the picture, for whatever has to be seen to be pressed. */
   inside(p: Point, by: number): Point {
-    const { top, bottom } = this.margin;
+    const { top, bottom } = this.clear;
     return {
       x: Math.max(by, Math.min(this.size.width - by, p.x)),
       y: Math.max(top + 26, Math.min(this.size.height - bottom, p.y)),

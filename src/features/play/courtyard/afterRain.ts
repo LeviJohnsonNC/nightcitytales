@@ -100,8 +100,18 @@ export function rainField(env: SceneEnvironment) {
  * rain film. Reflections, boot prints and rings need the same water. */
 export function standingWater(arena: Arena) {
   const env = arena.environment;
-  if (!env || env.interior || !gleams(env.outdoors)) return null;
-  return arena.key === "skirmish:yard" || openAt(env.outdoors) ? rainWetness : rainField(env);
+  if (!env || env.interior || env.outdoors?.weather === "dry") return null;
+  const terrain = openAt(env.outdoors);
+  if (!gleams(env.outdoors)) {
+    // A park has stone walks and a paved plaza over its matte turf.
+    // Match the rectangles laid by openGroundArt, including a ruined park.
+    if (terrain !== "park") return null;
+    const stone = env.zones.filter((z) => z.kind === "sidewalk" || z.kind === "frontage");
+    if (!stone.length) return null;
+    return (x: number, y: number) =>
+      stone.some(({ rect }) => inside(x, y, rect)) ? rainWetness(x, y) : 0;
+  }
+  return arena.key === "skirmish:yard" || terrain ? rainWetness : rainField(env);
 }
 
 /** One cached albedo film, with existing paint and cracks visible underneath. */

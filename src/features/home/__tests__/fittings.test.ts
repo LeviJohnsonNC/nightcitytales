@@ -91,7 +91,7 @@ describe("small fittings at home", () => {
     for (const name of Object.keys(HOME_PLANS)) {
       for (const turn of [0, 1, 2, 3]) {
         const walls = wallsSeen(viewFrom((turn * Math.PI) / 2));
-        const parts = shellOf({ plan: name }, walls, page, true);
+        const parts = shellOf({ plan: name }, walls, true);
         const count = parts.reduce((n, part) => n + part.mesh.index.length / 3, 0);
         expect(count, name).toBeLessThan(16000);
         // Indoor partitions borrow the wall paint below knee height.

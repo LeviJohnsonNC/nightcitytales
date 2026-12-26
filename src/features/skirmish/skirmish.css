@@ -376,6 +376,7 @@ button.sk-tag::after {
     0 0 2px #000,
     0 2px 0 rgb(0 0 0 / 0.75),
     0 0 14px rgb(0 0 0 / 0.8);
+  transform-origin: center bottom;
   animation: sk-pop 1150ms cubic-bezier(0.15, 0.9, 0.3, 1) both;
 }
 .sk-pop > .sk-pop-critical {
@@ -404,7 +405,7 @@ button.sk-tag::after {
 @keyframes sk-pop {
   0% {
     opacity: 0;
-    transform: translate(-50%, -20%) scale(1.7);
+    transform: translate(-50%, -50%) scale(1.7);
   }
   12% {
     opacity: 1;
@@ -1911,8 +1912,11 @@ button.sk-tag::after {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  /* The global nearly-zero duration still starts a transition from
+     the origin when the die and damage text first enter the board. */
+  .sk-board *,
   .sk-hud {
-    transition: none;
+    transition-property: none;
   }
   .sk-blood[data-low],
   .sk-bar-will,
@@ -1927,17 +1931,10 @@ button.sk-tag::after {
   .sk-over::after {
     display: none;
   }
+  /* Words removes the label when its time runs out. Hold it still
+     and legible until then, even with animation durations suppressed. */
   .sk-pop > span {
-    animation-name: sk-pop-still;
-  }
-}
-@keyframes sk-pop-still {
-  0%,
-  80% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
+    animation: none;
   }
 }
 

@@ -1278,14 +1278,17 @@ export class Director implements Stage {
     if (!kick) this.lens?.hit({ split: 0.02 * heavy });
     // Ease off the shooter so the wrist or stock can move before the cut.
     const flight = follows ? (kick ? 210 : 150) : 85;
-    this.chance?.({
+    const result: Told = {
       id: e.targetId,
       tenths: e.odds.tenths,
       need: impact.need,
       roll: impact.roll,
       grade: impact.grade,
       mine,
-    });
+    };
+    // On a long shot the target can still be a screen away at the flash.
+    // Let the roll land beside them when the round arrives.
+    this.chance?.(follows ? null : result);
     const stuns = !!gunOf(e.gun).spares;
     const rails = kind === "rail";
     const color = out.color ?? (mine ? 0x9ff6ff : 0xff9a6a);
@@ -1317,7 +1320,8 @@ export class Director implements Stage {
         { round: true, fitAll: true, toward: line.from },
       );
     }
-    const hitCover = () => {
+    const arrive = () => {
+      if (follows) this.chance?.(result);
       if (!piece || !contact || !impact.cover) return;
       const { id, destroyed } = impact.cover;
       this.thud(piece, contact, destroyed, muzzle, kind === "shotgun");
@@ -1337,14 +1341,14 @@ export class Director implements Stage {
     if (impact.ward !== undefined) {
       streak(this.troupe.guarded(target));
       yield follows ? flight : 34;
-      hitCover();
+      arrive();
       return this.stopped(target, impact.ward, { x: dx, y: dy });
     }
     if (impact.lands) {
       // What it does to them is told next.
       streak(heart);
       yield follows ? flight : 60;
-      hitCover();
+      arrive();
       this.stare(e.targetId);
       target.body.jolt({ x: dx, y: dy }, 0.35, 1);
       if (e.how === "tank") this.sound.play("hit_metal", this.pan(e.targetId));
@@ -1354,7 +1358,7 @@ export class Director implements Stage {
       for (let p = 0; p < pellets; p++)
         streak(p ? { x: heart.x + loose(), y: heart.y + loose(), z: heart.z + loose() } : heart);
       yield follows ? flight : 34;
-      hitCover();
+      arrive();
       const big = impact.grade === "critical" || impact.damage >= 14;
       if (stuns) this.shock(target);
       else this.sound.play(big ? "flesh_big" : "flesh", this.pan(e.targetId));
@@ -1386,8 +1390,8 @@ export class Director implements Stage {
       streak({ ...point, z: stop.z + loose() * 0.5 });
     }
     yield follows ? flight + 5 : 38;
-    if (impact.cover) hitCover();
-    else {
+    arrive();
+    if (!impact.cover) {
       this.effects?.chips(stop, 0xffc36b, 9, true);
       this.sound.play("ricochet", this.pan(e.targetId), 0.7);
     }
