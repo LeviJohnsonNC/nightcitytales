@@ -6,10 +6,7 @@
     "public/images/life-outdoor-v1/rooftop-day-512.webp"
   ],
   "use": "Join prompt and one district paragraph with a newline. Both halves share the same camera. The game samples night from the top and day from the bottom. The apartment's saved district selects the panorama.",
-  "sourcePixels": [
-    1254,
-    1254
-  ],
+  "sourcePixels": [1254, 1254],
   "export": "Cut rows 0–621 and 632–1253. Resize each to 800 by 400, stack vertically and encode as WebP at quality 74. Paths are public/images/after-dark/<district>.webp.",
   "prompt": "Use case: lighting-weather and stylized game illustration. Edit the existing Night City rooftop view into one SQUARE game texture atlas with two equal horizontal panoramic strips stacked directly on top of each other, touching precisely at the midpoint with no border, gutters, lettering, label or separator.\nEach strip is a full-width 2:1 crop of the SAME cinematic DISTANT EXTERIOR panorama from high up. Top half midnight blue after rain. Bottom half identical place with warm hazy bright daylight and a blue and blush sky. Lock the camera, building silhouettes and all landmark placements between both halves. The result is a texture that will be cut exactly in half.\nImage 1 is our reference rooftop scene and edit source. Move the camera forward beyond the parapet, looking gently DOWN about 25 degrees over the city far below. The roof, walls and window frame are out of shot. Image 2 guides construction detail at the edges. Image 3 guides daylight and the painterly treatment.\nAim for this project's beautiful intricate painted gouache and ink, chunky real brush texture on rough paper, rich blue-black inks, delicate warm lived-in lights, hard edge light, grand atmospheric perspective, brilliant little saturated pools of turquoise, gold and vivid pink against deep navy. Legibly, unmistakably cyberpunk Night City by daylight too. No modern-day stock city. No people, no legible lettering, no logos, no part of a room, no UI, no borders. This art sits behind an isometric playable room so keep the visual interest on the left and right outer thirds and let atmospheric depth delineate a quieter centre.",
   "districts": {

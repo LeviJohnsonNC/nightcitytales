@@ -229,13 +229,13 @@ paired runs, with `d4a693ed` on the left and `f4e10528` on the right. We alterna
 which version ran first. The smaller viewport simulates a phone's screen size.
 A physical phone still needs a separate test.
 
-| Measurement | 1440 × 900 | 390 × 844 |
-| --- | ---: | ---: |
-| First apartment frame, seconds | 4.32 → 4.93 | 3.99 → 4.54 |
+| Measurement                                |    1440 × 900 |     390 × 844 |
+| ------------------------------------------ | ------------: | ------------: |
+| First apartment frame, seconds             |   4.32 → 4.93 |   3.99 → 4.54 |
 | Apartment with all 28 refinements, seconds | 22.41 → 23.78 | 17.27 → 17.13 |
-| Settled room updates per second | 6.57 → 6.64 | 7.76 → 8.41 |
-| Shot to return of control, seconds | 4.52 → 4.61 | 2.24 → 2.23 |
-| Figure updates per second during the shot | 5.07 → 4.96 | 10.20 → 10.26 |
+| Settled room updates per second            |   6.57 → 6.64 |   7.76 → 8.41 |
+| Shot to return of control, seconds         |   4.52 → 4.61 |   2.24 → 2.23 |
+| Figure updates per second during the shot  |   5.07 → 4.96 | 10.20 → 10.26 |
 
 Room updates count animation frame callbacks after the light settles. We timed the first
 visible room from navigation, before the light finished refining. The last
@@ -285,11 +285,11 @@ computer. The version that ran first alternated. Here `d4a693ed` is on the
 left and `157df85d` on the right.
 
 | Viewport and pixel ratio | First home frame, ms | Settled home updates/s | Shot to control, ms | Figure updates/s during shot |
-| --- | ---: | ---: | ---: | ---: |
-| 1440 × 900, 1× | 1142 → 1313 | 119.7 → 120.0 | 1374 → 1376 | 117.9 → 117.9 |
-| 390 × 844, 1× | 1070 → 1131 | 120.1 → 119.6 | 1378 → 1377 | 118.7 → 119.6 |
-| 1440 × 900, 2× | 1230 → 1237 | 120.0 → 120.0 | 1376 → 1376 | 118.0 → 115.8 |
-| 390 × 844, 2× | 1078 → 1138 | 119.6 → 120.0 | 1378 → 1378 | 117.3 → 119.5 |
+| ------------------------ | -------------------: | ---------------------: | ------------------: | ---------------------------: |
+| 1440 × 900, 1×           |          1142 → 1313 |          119.7 → 120.0 |         1374 → 1376 |                117.9 → 117.9 |
+| 390 × 844, 1×            |          1070 → 1131 |          120.1 → 119.6 |         1378 → 1377 |                118.7 → 119.6 |
+| 1440 × 900, 2×           |          1230 → 1237 |          120.0 → 120.0 |         1376 → 1376 |                118.0 → 115.8 |
+| 390 × 844, 2×            |          1078 → 1138 |          119.6 → 120.0 |         1378 → 1378 |                117.3 → 119.5 |
 
 The two widths use the same GPU. These are browser callbacks at home
 and submissions to the figure texture during the shot. Screens can
@@ -326,12 +326,12 @@ enabled and reachable. We reviewed the starts on both SwiftShader and
 Metal. No scene reported a WebGL error. We repeated the outdoor scenes
 in rain.
 
-| Chromium setup | Starts | Coverage |
-| --- | ---: | --- |
-| 1024 × 640, SwiftShader | 203 | 157 interiors and 46 exteriors |
-| 1024 × 640, Metal on `157df85d` | 203 | Same places and seed, 406 opponents in view |
-| 1024 × 640, rain | 46 | 44 by day and two with a fixed night setting |
-| 390 × 844, touch and reduced motion | 16 | All 13 kinds of setting |
+| Chromium setup                      | Starts | Coverage                                     |
+| ----------------------------------- | -----: | -------------------------------------------- |
+| 1024 × 640, SwiftShader             |    203 | 157 interiors and 46 exteriors               |
+| 1024 × 640, Metal on `157df85d`     |    203 | Same places and seed, 406 opponents in view  |
+| 1024 × 640, rain                    |     46 | 44 by day and two with a fixed night setting |
+| 390 × 844, touch and reduced motion |     16 | All 13 kinds of setting                      |
 
 These are starting views. When we sampled the scene, the renderer had
 reduced secondary effects in 202 of 203 starts on SwiftShader and 34 of 203
