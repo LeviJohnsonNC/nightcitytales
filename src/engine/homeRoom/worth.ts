@@ -3,7 +3,7 @@
 import {
   finishPrice,
   goodOf,
-  GOODS,
+  ORDERED,
   HOME_RANKS,
   planOf,
   WANTS,
@@ -42,7 +42,7 @@ export function standingOf(home: HomeRoom): Standing {
     // Something is most of it; something good is the rest.
     score += best === 0 ? 0 : best <= POOR ? 2 : Math.min(5.5, 2.6 + Math.log10(best / 50) * 1.4);
     if (best <= (want === "art" || want === "green" ? 0 : POOR)) {
-      const least = GOODS.filter(
+      const least = ORDERED.filter(
         (g) => g.want === want && (g.price > POOR || want === "art" || want === "green"),
       ).reduce((a, b) => (b.price < a.price ? b : a));
       missing.push({ want, words: WANTS[want], from: least.price, cat: least.cat });

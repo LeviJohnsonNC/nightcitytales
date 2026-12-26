@@ -45,6 +45,12 @@ export const LINES: {
     punch: ["Pretend it's the landlord.", "One. Two."],
     game: ["One more go.", "That was lag."],
     water: ["Don't die on me."],
+    soak: ["Nobody knock."],
+    keys: ["It's a bit out of tune. So am I."],
+    eat: ["Dinner."],
+    fortune: ["Go on, then. What's she got?"],
+    ride: ["Wheee. Shut up."],
+    feed: ["Mind the fingers."],
   },
   rank: [
     "",
@@ -54,6 +60,39 @@ export const LINES: {
     "I'd come home to this.",
     "Nobody in the building has a door like this one.",
   ],
+};
+
+/** What is said about one piece and no other, instead of what is said of anything like it. */
+export const ABOUT: Record<string, Lines> = {
+  stag: ["He's judging the couch.", "Never been outside the city. Neither have I."],
+  barber: ["Just a little off the top.", "It goes up. It goes down. Best eddies I ever spent."],
+  grandfather: ["Wrong again. I'm not fixing it.", "It's always been some time or other."],
+  tub: ["I'm never getting out.", "It's got feet. My bath has feet."],
+  jukebox: ["They don't make them like this. They don't make them.", "My song. My house."],
+  piano: ["Only know the one tune.", "Somebody loved this once. You can hear it."],
+  samurai: ["Evening, boss.", "Don't get up."],
+  teddy: ["Not a word to anyone.", "He gets it."],
+  funhouse: ["I look tall.", "Preem legs. Shame about the head."],
+  popcorn: ["Dinner.", "Is this real butter? No. Don't care."],
+  claw: ["It's rigged. One more.", "I nearly had the octopus."],
+  fortune: ["She says beware of a tall stranger. Narrows it down.", "Ask again later. Every time."],
+  horse: ["Nobody's looking.", "Giddy up. Quietly."],
+  tires: ["There you go, tough guy."],
+  backseat: ["Are we there yet?", "Seat belt still works."],
+  motorbike: ["Vroom.", "Fastest thing in the building."],
+  hand: ["Got me in the palm of its hand.", "Don't close."],
+  skull: ["What are you smiling at?", "It's looking at me again."],
+  cube: ["It was on the other side a minute ago.", "How's it do that? No, don't tell me."],
+  angel: ["Somebody's looking out for me.", "She's heavier than she looks. So's everybody."],
+  cactus: ["That's you done till spring.", "Older than me. Better kept."],
+  lemon: ["An actual lemon. On an actual tree."],
+  flytrap: ["Who's a good boy, Gerald?", "Mind the fingers. Gerald. Gerald."],
+  cherry: ["Petals everywhere. Worth it.", "Look at you. Showing off."],
+  lounger: ["I should own a cat.", "I could run a company from here."],
+  bar: ["The usual? The usual.", "On the house. It's my house."],
+  fireplace: ["Not hot. Still helps.", "I could stare at that all night."],
+  canopy: ["Curtains. On a bed. I've made it.", "Wake me for the revolution."],
+  hottub: ["This. This is what it was all for.", "If the phone rings, it can swim."],
 };
 
 const HUES: readonly (readonly [number, string])[] = [
@@ -88,3 +127,27 @@ export function colorName(hex: string): string {
 /** What somebody does to a page with whatever they have. */
 export const press = () => (window.matchMedia("(pointer: coarse)").matches ? "Tap" : "Click");
 export const eb = (n: number) => `${n.toLocaleString("en-US")}eb`;
+
+/** What can be done with a thing, as its button says it. */
+export const USE: Record<Use, string> = {
+  sleep: "Sleep",
+  sit: "Sit down",
+  read: "Read",
+  look: "Look at it",
+  wash: "Wash",
+  cook: "Cook",
+  drink: "Have a drink",
+  shower: "Shower",
+  watch: "Watch",
+  dance: "Dance",
+  play: "Play",
+  punch: "Hit it",
+  game: "Play",
+  water: "Water it",
+  soak: "Get in",
+  keys: "Play",
+  eat: "Have some",
+  fortune: "Ask her",
+  ride: "Get on",
+  feed: "Feed it",
+};

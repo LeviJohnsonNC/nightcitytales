@@ -165,6 +165,26 @@ const PROPS: Record<string, () => Mesh> = {
     b.cushion(0, 0.115, -0.15, 0.055, 0.014, 0.06, steel("#8d959d"), 2.6);
     return b.done();
   },
+  popcorn: () => {
+    const b = new Builder();
+    for (let i = 0; i < 8; i++) {
+      const [a, c] = [(i / 8) * Math.PI * 2, ((i + 1) / 8) * Math.PI * 2];
+      const at = (t: number, r: number, z: number): V3 => [Math.cos(t) * r, Math.sin(t) * r, z];
+      b.card(
+        [at(a, 0.045, -0.09), at(c, 0.045, -0.09), at(c, 0.065, 0.06), at(a, 0.065, 0.06)],
+        enamel(i % 2 ? "#c8452f" : "#f0e8d2"),
+      );
+    }
+    for (let i = 0; i < 14; i++)
+      b.ball(
+        Math.cos(i * 2.4) * 0.042 * Math.sqrt(i / 14),
+        Math.sin(i * 2.4) * 0.042 * Math.sqrt(i / 14),
+        0.06 + (1 - i / 14) * 0.025,
+        0.018,
+        matt("#f6e3a4"),
+      );
+    return b.done();
+  },
   guitar: () => {
     const b = new Builder();
     guitarShape(b, "#c8452f");
@@ -717,6 +737,8 @@ export class Person {
         ),
       );
     }
+    if (prop === "popcorn")
+      return put(this.held(hand("handL", [0, 0.07, 0.05]), [1, 0, 0], [0, 1, 0], [0, 0, 1]));
     const o = hand("handR", [0, 0.075, 0.02]);
     const tip = prop === "cup" ? body.bones.head.z[1] * -0.6 : prop === "can" ? 0.5 : 0;
     const z = unit([0, tip, 1]);

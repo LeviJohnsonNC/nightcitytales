@@ -1,0 +1,45 @@
+/** Pieces that one place in the city sells and nobody will send you: getting one home, and
+ * whether there is anywhere at home for it to go. */
+import { goodOf, HOME_STEP, piecesAt, planOf, type Good } from "./goods";
+import { fitOf, SIDES, squareUp, wallLength, type HomeRoom, type Turn, type Wish } from "./room";
+
+/** Which of a place's pieces they have, stood somewhere or still in a box. */
+export function piecesFrom(home: HomeRoom, place: string): Good[] {
+  const have = new Set([...home.items, ...home.boxes].map((it) => it.good));
+  return piecesAt(place).filter((g) => have.has(g.id));
+}
+/** Home, in a box by the door. */
+export const delivered = (home: HomeRoom, good: string): HomeRoom => ({
+  ...home,
+  boxes: [...home.boxes, { id: home.next, good, color: 0, second: 0, glow: 0 }],
+  next: home.next + 1,
+});
+
+const steps = (from: number, to: number) =>
+  Array.from({ length: Math.max(0, Math.floor((to - from) / HOME_STEP + 1e-6) + 1) }, (_, i) =>
+    Math.min(to, from + i * HOME_STEP),
+  );
+function* wishes(home: HomeRoom, good: Good): Generator<Wish> {
+  const plan = planOf(home.plan);
+  for (const turn of [0, 1, 2, 3] as const satisfies readonly Turn[]) {
+    if (good.on === "wall") {
+      for (const along of steps(0, wallLength(plan, SIDES[turn]!)))
+        yield squareUp(home, { good: good.id, turn, x: along, y: along });
+      continue;
+    }
+    const [w, d] = turn % 2 ? [good.size[1], good.size[0]] : [good.size[0], good.size[1]];
+    for (const x of steps(w / 2, plan.width - w / 2))
+      for (const y of steps(d / 2, plan.depth - d / 2)) yield { good: good.id, turn, x, y };
+  }
+}
+export type Space = "fits" | "crowded" | "too_big";
+/** Whether it would go anywhere as the place is now, or would if something were moved. */
+export function spaceFor(home: HomeRoom, id: string): Space {
+  const good = goodOf(id);
+  if (!good) return "too_big";
+  const goes = (room: HomeRoom) => {
+    for (const wish of wishes(room, good)) if (fitOf(room, wish).ok) return true;
+    return false;
+  };
+  return goes(home) ? "fits" : goes({ ...home, items: [] }) ? "crowded" : "too_big";
+}

@@ -12,9 +12,10 @@ Four steps, each on the owner's word:
    1. The container: real money, saved, the player's own character, real nights, a Game Master who
       knows what is in it. Merged ([below](#in-the-game)).
    2. Every other home, moving, buying one outright at the book's price, and a different first home
-      for different choices at creation. Furniture moves with you; paint stays behind. Built
+      for different choices at creation. Furniture moves with you; paint stays behind. Merged
       ([below](#every-home-and-moving)).
    3. Furniture worth hunting for, only in the city's shops. Ordinary things are always one tap away.
+      Built ([below](#furniture-from-the-city)).
    4. Trophies from what really happened, things for a Role, and a gun locker.
 3. A home that lives: some Humanity back at home up to a limit, one preparation before a job
    (never stacking), furniture that helps, a pet, visitors who react.
@@ -109,6 +110,33 @@ Seven, each a row in `homes` (`home-goods.json`) with a size, walls, windows, wh
   (`housingText`), so no migration. Leaving sells it for 80% of the price, which comes off the next one
   or into the purse. That money is a bill on the room's flag, paid once wherever the connection drops.
 - The pictures on the cards are the rooms themselves: `tools/home/pictures.mjs` takes them again.
+
+## Furniture from the city
+
+42 pieces that nobody will deliver, seven in each of six shops:
+
+| Shop                        | Where                           | Sells                   | In the back    |
+| --------------------------- | ------------------------------- | ----------------------- | -------------- |
+| Greenbox Unclaimed          | Greenbox Storage Units, Heywood | Other people's lives    | Samurai armor  |
+| The Playland Boneyard       | Playland by the Sea, Pacifica   | What rides leave behind | Carousel horse |
+| Steve's Shed                | Honest Hiro's, Old Japantown    | Car parts, as furniture | A motorbike    |
+| GraffitiX: the Loading Dock | GraffitiX, Upper Marina         | Art                     | A neon angel   |
+| Nana Meow's Nursery         | Nana Meow's Nursery, Heywood    | Things that grow        | A cherry tree  |
+| Oasis Home Gallery          | Executive Zone Oasis, Exec Zone | Money                   | A hot tub      |
+
+- **They are ordinary shops** (`docs/shopping-discovery.md`): a `home` seller in `place-shops.json`, on the same
+  Counter, with the same haggling and holds. A good says which shop has it with `shop` in `home-goods.json`.
+- **Stock:** a few pieces a week (`stock.pieces` in `place-shops.json`), going round so all six are seen in two weeks. There is one of
+  each: what is at home is not out again, unless they sell it.
+- **The back room** opens once three of that shop's pieces are at home, or the place has taken to them.
+- **Buying** puts it in a box by the door through the same bill the room uses (`sendHome`), so it is paid for and
+  theirs or neither. The card says how big it is, what it does, and whether it will go in the home they have.
+- **Around town**, the last shelf at home, is the collection: what they have, and the shape of what they have not.
+  On the test page all of it can be bought with play money.
+- **Typed words** open one: asking for a couch goes to somebody who sells furniture, and asking for a shop never does
+  (`browseIntent.ts`).
+- The pictures are the models themselves: `tools/home/goods.mjs` takes them again after a model changes.
+- The six keepers show initials until their [portraits](art-style.md#must-have-the-faces-behind-the-counters) are made.
 
 ## Not checked
 

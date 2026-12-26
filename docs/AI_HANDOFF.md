@@ -1,3 +1,14 @@
+# Furniture shops · 26 December 2026
+
+- claude/quirky-thompson-6irlym from main c4c3c93. #564 merged; the owner said "You can start part 3 now".
+- Built: [42 pieces only the city's shops have](home.md#furniture-from-the-city), six sellers, weekly stock, a box by the
+  door, and the Around town shelf. No migration, no prompt change, no paid call.
+- Checked: the suite, types, lint, build and browser tests; browsing, buying, the back room, unpacking and placing
+  played through `/play` on a local copy of the database.
+- Open: six keeper portraits (prompts in [art-style](art-style.md)); initials until then.
+- Next: the owner plays it. Then part 4: trophies, Role things and a gun locker, when they say so.
+- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/home.md. Fix what the owner found, or build part 4."
+
 # Combat gear · 26 December 2026 01:07 UTC
 
 - LeviJohnsonNC/nightcitytales · codex/combat-gear from main 4bfc6e6d · [PR #566](https://github.com/LeviJohnsonNC/nightcitytales/pull/566) open.
@@ -10,13 +21,8 @@
 
 # Every home, moving and first homes · 26 December 2026
 
-- claude/quirky-thompson-6irlym from main f769f08. #562 merged; the owner said "Start part 2 now".
-- Built: [seven homes, moving, buying, and a first home to pick](home.md#every-home-and-moving). No migration, no
-  prompt change, no paid call.
-- Checked: the suite, types, lint, build and browser tests; creation, unpacking, buying, selling and moving played
-  through `/create` and `/play` on a local copy of the database, at desk and phone size.
-- Next: the owner plays it. Then part 3: furniture shops in the city, when they say so.
-- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/home.md. Fix what the owner found, or build part 3."
+- Merged as #564, not yet played by the owner: [seven homes, moving, buying, and a first home to
+  pick](home.md#every-home-and-moving).
 
 # Heywood Docks · 25 December 2026 23:50 UTC
 
@@ -109,11 +115,7 @@
 
 # People who remember · 23 December 2026
 
-- Merged as #533: [promises, debts, favours and slights last](one-gm.md), strangers become contacts, one
-  person a day is in touch about what was said. Prompt one-3.6.0. No migration, no paid call.
-- Checked: the suite, types, lint, build; a promise, a loan and a new contact over three days in
-  a local browser at desktop and phone, with SCRIPTED replies and an in-memory save.
-- NOT checked: a live GM recording or settling a promise, or a signed-in hosted game.
-- Next: the owner plays it.
+- Merged as #533: [promises, debts, favours and slights last](one-gm.md), and strangers become contacts.
+  Not checked: a live GM recording or settling a promise.
 
 Earlier work is in the history of this file.

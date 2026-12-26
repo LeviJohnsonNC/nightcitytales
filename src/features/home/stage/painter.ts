@@ -1142,13 +1142,13 @@ export class Painter {
     const mid = { x: (l + r) / 2, y: (b + t) / 2 };
     const out = document.createElement("canvas");
     out.width = out.height = size;
-    if (!this.portraits) {
-      const n = 256;
+    const n = size > 256 ? 2048 : 256;
+    if (this.portraits?.n !== n) {
       const color = G.texture(gl, "color", n, n),
         depth = G.texture(gl, "depth", n, n);
       this.portraits = { n, fb: G.frame(gl, [color], depth) };
     }
-    const { n, fb } = this.portraits;
+    const { fb } = this.portraits;
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
     gl.viewport(0, 0, n, n);
     gl.disable(gl.BLEND);

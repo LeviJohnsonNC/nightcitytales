@@ -29,6 +29,8 @@
  *     a week per shop. Two gun shops are not the same gun shop on the same week.
  *   - THE BACK ROOM: a shop's `backRoom`, kept off the shelf entirely until the
  *     place is glad to see you.
+ *   - PIECES: furniture (`homeRoom/goods.ts`). One of each, a few out a week and
+ *     the rest in the store, in turn, so everything a seller has comes round.
  *   - FINDS: strange gear (engine/gadgets.ts), usually none, one of each, turned
  *     up per week on its own seeded die.
  *
@@ -58,6 +60,10 @@ export const STOCK_IN_COUNT: number = FILE.in;
 export const STOCK_LINE_COUNT: number = FILE.line;
 /** How many of each back-room item come out a week. */
 export const STOCK_BACK_ROOM_COUNT: number = FILE.backRoom;
+/** How many of its pieces a furniture seller has out at once, besides the one in the back. */
+export const STOCK_PIECES: number = FILE.pieces;
+/** How many of a furniture seller's pieces somebody has at home before they are shown the back. */
+export const PIECES_FOR_BACK: number = FILE.piecesForBack;
 
 /** The stock week a campaign day falls in. Day 1 is the first day of week 0. */
 export function stockPeriod(day: number): number {
@@ -69,7 +75,7 @@ export function daysToRestock(day: number): number {
   return STOCK_PERIOD_DAYS - ((Math.max(1, Math.trunc(day)) - 1) % STOCK_PERIOD_DAYS);
 }
 
-export const STOCK_LAYERS = ["staple", "line", "unusual", "back_room", "find"] as const;
+export const STOCK_LAYERS = ["staple", "line", "unusual", "back_room", "find", "piece"] as const;
 export type StockLayer = (typeof STOCK_LAYERS)[number];
 
 /**
@@ -91,6 +97,7 @@ export type StockKey =
   | "sold_out"
   | "find"
   | "resold"
+  | "piece"
   | "held";
 
 export type ShelfStock = ShelfItem & {
@@ -118,6 +125,8 @@ export type ShopStockInput = {
   backRoomOpen?: boolean;
   /** How many of each item (`kind:itemId`) were bought from this seller this week. */
   bought?: Readonly<Record<string, number>>;
+  /** This seller's furniture that the character has at home: there was only the one of each. */
+  had?: readonly string[];
   /** What happened in the city lately (`shopSupply.ts`); what reaches this seller feeds its finds. */
   supply?: readonly SupplyEvent[];
   /** Finds the character sold this seller that are still on the shelf, by item id. */
@@ -155,8 +164,23 @@ function weeklyRoll(input: ShopStockInput, item: ShelfItem, period: number): Ora
   });
 }
 
+/** What a furniture seller has out this week: round the whole lot in turn, in an order that is
+ * this campaign's own. */
+function piecesOut(input: ShopStockInput, period: number): Set<string> {
+  const order = shelfFor(input.vendor)
+    .filter((i) => i.kind === "home" && !input.vendor.backRoom.includes(i.itemId))
+    .map((i) => ({ id: i.itemId, at: hash(`${input.seed}|${input.vendor.id}|${i.itemId}`) }))
+    .sort((a, b) => a.at - b.at);
+  const turn = order.map((_, i) => order[(period * STOCK_PIECES + i) % order.length]!.id);
+  return new Set(turn.filter((id) => !gone(input, id)).slice(0, STOCK_PIECES));
+}
+/** At the character's home since before this week, so not here. */
+const gone = (input: ShopStockInput, id: string) =>
+  !!input.had?.includes(id) && !input.bought?.[stockItemKey({ kind: "home", itemId: id })];
+
 function layerOf(vendor: Vendor, item: ShelfItem): StockLayer {
   if (vendor.backRoom.includes(item.itemId)) return "back_room";
+  if (item.kind === "home") return "piece";
   if (vendor.signature.includes(item.itemId)) return "line";
   return item.tier === "ordinary" ? "staple" : "unusual";
 }
@@ -172,9 +196,12 @@ export function shopStock(input: ShopStockInput): ShelfStock[] {
   const period = stockPeriod(input.day);
   const bought = input.bought ?? {};
   const out: ShelfStock[] = [];
+  const pieces = piecesOut(input, period);
   for (const item of shelfFor(input.vendor)) {
     const layer = layerOf(input.vendor, item);
-    if (layer === "back_room" && !input.backRoomOpen) continue;
+    if (layer === "back_room" && (!input.backRoomOpen || gone(input, item.itemId))) continue;
+    // What is still in the store is not mentioned.
+    if (layer === "piece" && !pieces.has(item.itemId)) continue;
     const taken = Math.max(0, bought[stockItemKey(item)] ?? 0);
 
     const counted = (key: StockKey, of: number, roll: OracleResult | null = null): ShelfStock => {
@@ -189,7 +216,9 @@ export function shopStock(input: ShopStockInput): ShelfStock[] {
     } else if (layer === "line") {
       out.push(counted("line", STOCK_LINE_COUNT));
     } else if (layer === "back_room") {
-      out.push(counted("back_room", STOCK_BACK_ROOM_COUNT));
+      out.push(counted("back_room", item.kind === "home" ? 1 : STOCK_BACK_ROOM_COUNT));
+    } else if (layer === "piece") {
+      out.push(counted("piece", 1));
     } else if (withinReach(item.kind, item.itemId, input.operatorRank ?? 0)) {
       // The printed "always source": inside a Fixer's Reach there is no die and no count.
       out.push({ ...item, layer, key: "reach", available: true, left: null, roll: null });
@@ -212,14 +241,16 @@ export function shopStock(input: ShopStockInput): ShelfStock[] {
     vendor: input.vendor,
     day: input.day,
   });
-  const finds = gadgetFinds({
-    seed: input.seed,
-    vendorId: input.vendor.id,
-    archetype,
-    period,
-    lean: input.vendor.finds + reaching.length,
-    provenance: supplyProvenance(reaching),
-  });
+  const finds = input.vendor.deals.includes("home")
+    ? []
+    : gadgetFinds({
+        seed: input.seed,
+        vendorId: input.vendor.id,
+        archetype,
+        period,
+        lean: input.vendor.finds + reaching.length,
+        provenance: supplyProvenance(reaching),
+      });
   const resold = (input.resold ?? [])
     .map((id) => readGadget(id))
     .filter((g): g is Gadget => g !== null && !finds.some((f) => f.id === g.id));
@@ -251,7 +282,7 @@ export function shopStock(input: ShopStockInput): ShelfStock[] {
   const held = input.held;
   if (held) {
     const at = out.findIndex((i) => i.kind === held.kind && i.itemId === held.itemId);
-    const layer: StockLayer = at >= 0 ? out[at]!.layer : "find";
+    const layer: StockLayer = at >= 0 ? out[at]!.layer : held.kind === "home" ? "piece" : "find";
     if (at >= 0) out.splice(at, 1);
     out.push({
       kind: held.kind as ShelfItem["kind"],
@@ -290,9 +321,10 @@ export function unusualOnShelf(stock: ShelfStock[]): ShelfStock[] {
   const rank: Record<StockLayer, number> = {
     find: 0,
     back_room: 1,
-    line: 2,
-    unusual: 3,
-    staple: 4,
+    piece: 2,
+    line: 3,
+    unusual: 4,
+    staple: 5,
   };
   return stock
     .filter((i) => i.layer !== "staple" && i.available)

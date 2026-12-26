@@ -66,6 +66,11 @@ const GENERIC = new Set([
   "kit",
 ]);
 
+/** Asking for things to live with, which only a few places sell and nobody else means. */
+const FOR_A_HOME =
+  /\b(furniture|furnishings?|decor|homewares?|couch|sofa|armchair|bed|bathtub|lamps?|rugs?|houseplants?)\b/i;
+const sellsForHomes = (v: Vendor) => v.deals.includes("home");
+
 function words(text: string): string[] {
   return text
     .toLowerCase()
@@ -107,6 +112,9 @@ export function planBrowse(input: {
   // They named a seller here: that one.
   const namedHere = here.find((v) => names(v, wanted));
   if (namedHere) return { kind: "open", vendor: namedHere };
+  const forHome = FOR_A_HOME.test(input.seller ?? "");
+  const furnisher = forHome && here.find(sellsForHomes);
+  if (furnisher) return { kind: "open", vendor: furnisher };
   // They named a seller somewhere else: go there. Searched across every shop,
   // not only the nearest few, because they said which one.
   if (wanted.length) {
@@ -118,13 +126,16 @@ export function planBrowse(input: {
     }
   }
   // Anybody here, when they did not say who: the first seller at this place.
-  if (here.length) return { kind: "open", vendor: here[0]! };
+  if (here.length && !forHome) return { kind: "open", vendor: here[0]! };
   // "The Club Atlantis bar", said in Club Atlantis: they mean this room, and it keeps
   // no counter. A cab to a gun shop is not what they asked for.
   const standing = input.placeKey ? words(getPlace(input.placeKey)?.name ?? "") : [];
   const named = standing.filter((w) => !GENERIC.has(w));
   if (named.length && named.every((w) => wanted.includes(w))) return { kind: "none" };
-  const nearest = nearestShops(input.from, input.mode, 1)[0];
+  // "The nearest shop" is ammunition and kit, unless it was a couch they asked for.
+  const nearest = nearestShops(input.from, input.mode, Number.MAX_SAFE_INTEGER).find((s) =>
+    s.vendors.some((v) => sellsForHomes(v) === forHome),
+  );
   return nearest
     ? { kind: "go", placeKey: nearest.placeKey, name: nearest.name }
     : { kind: "none" };

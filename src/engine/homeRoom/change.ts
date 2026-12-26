@@ -16,9 +16,16 @@ const no = (reason: string): Outcome => ({ ok: false, reason });
 export type Colors = Partial<Pick<Item, "color" | "second" | "glow">>;
 const short = (home: HomeRoom, price: number) => `That's ${price}eb. You have ${home.eurobucks}eb.`;
 
-export function buy(home: HomeRoom, wish: Wish, colors: Colors = {}): Outcome {
+/** Ordered from home and put down. `anywhere` is for play money, which can have the lot. */
+export function buy(
+  home: HomeRoom,
+  wish: Wish,
+  colors: Colors = {},
+  { anywhere = false } = {},
+): Outcome {
   const good = goodOf(wish.good);
   if (!good) return no("Nobody sells that.");
+  if (good.shop && !anywhere) return no("Nobody will send you one of those. Go and find it.");
   if (good.price > home.eurobucks) return no(short(home, good.price));
   const fit = fitOf(home, wish);
   if (!fit.ok) return fit;

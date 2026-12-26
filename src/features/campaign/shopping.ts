@@ -41,6 +41,7 @@ import {
   readSoldEventData,
   activeHold,
   answersInterest,
+  PIECES_FOR_BACK,
   cleanInterests,
   heldBalance,
   holdDeposit,
@@ -85,6 +86,7 @@ import {
   addInventoryItem,
   appendCampaignEvent,
   getCampaign,
+  getCharacter,
   listCampaignFlags,
   listLatestCampaignEventsOfTypes,
   setCampaignFlag,
@@ -96,9 +98,11 @@ import {
   type CampaignEvent,
   type CampaignFlag,
   type CampaignInventoryItem,
+  type FullCampaign,
   type Json,
 } from "@/lib/backend";
 import { standingAt } from "./favours";
+import { piecesKept, sendHome } from "./homeRoom";
 import { logOpenOracle } from "./oracles";
 import { loadPlaceStates } from "./placeState";
 import { applyPressure } from "./pressure";
@@ -235,12 +239,16 @@ export function lookedThisWeek(
   });
 }
 
-/** True when the place this seller is at has taken to the character: the back room is open. */
+/** True when the place this seller is at has taken to the character: the back room is open. A
+ * furniture seller's is open too once enough of their pieces have found a home. */
 export function backRoomOpenAt(
   places: Readonly<Record<string, PlaceState>>,
   vendor: Vendor,
+  flags: readonly CampaignFlag[],
 ): boolean {
   if (!vendor.place) return false;
+  if (vendor.deals.includes("home") && piecesKept(flags, vendor.place).length >= PIECES_FOR_BACK)
+    return true;
   return hasFlag(places[vendor.place] ?? startingState(vendor.place), "welcome");
 }
 
@@ -303,7 +311,7 @@ export function shopShelf(input: {
   operatorRank?: number;
 }): ShopShelf {
   const { vendor, day, context } = input;
-  const backRoomOpen = backRoomOpenAt(context.places, vendor);
+  const backRoomOpen = backRoomOpenAt(context.places, vendor, context.flags);
   const hold = activeHold(context.events, day);
   const heldHere = hold && hold.vendorId === vendor.id ? hold : null;
   const interests = interestsFrom(context.events);
@@ -314,6 +322,7 @@ export function shopShelf(input: {
     seed: input.campaignId,
     regular: isRegularAt(context.flags, vendor.id),
     operatorRank: input.operatorRank ?? 0,
+    had: vendor.place ? piecesKept(context.flags, vendor.place) : [],
   };
   const stock = shopStock({
     ...base,
@@ -499,6 +508,7 @@ export async function recordShopSeen(input: {
   vendor: Vendor;
   day: number;
   places: Readonly<Record<string, PlaceState>>;
+  flags: readonly CampaignFlag[];
 }): Promise<void> {
   await appendCampaignEvent({
     campaign_id: input.campaignId,
@@ -507,7 +517,7 @@ export async function recordShopSeen(input: {
     data: shopSeenEventData({
       vendorId: input.vendor.id,
       day: input.day,
-      backRoom: backRoomOpenAt(input.places, input.vendor),
+      backRoom: backRoomOpenAt(input.places, input.vendor, input.flags),
     }) as unknown as Json,
   });
 }
@@ -690,32 +700,26 @@ export async function purchase(input: PurchaseInput): Promise<PurchaseOutcome> {
     };
   }
 
-  const { form, ...got } = boughtAs(item.kind, item.itemId, allowed, input.form);
-  const row = await addInventoryItem(input.campaignId, {
-    kind: item.kind,
-    itemId: item.itemId,
-    ...got,
-    stack: stacksInInventory(item.kind),
-  });
-  const what = form
-    ? ammoCount(item.itemId, form, got.quantity)
-    : `${allowed > 1 ? `${allowed}× ` : ""}${item.name}`;
-
-  // You put armor on when you buy it. Only worn armor gives SP, and asking the
-  // player to find a second button before their new vest does anything is how a
-  // purchase silently fails to matter. One piece per location: the old one comes
-  // off, because you cannot wear two vests and the best-of rule would otherwise
-  // hand out free protection that carries none of armor's REF penalty.
-  if (item.kind === "armor") {
-    const slot = slotFor(item.kind, item.itemId);
-    for (const worn of full.inventory) {
-      if (worn.id !== row.id && worn.equipped && worn.slot === slot) {
-        await setInventoryEquipped(worn.id, false);
-      }
-    }
-    await setInventoryEquipped(row.id, true);
+  let what = `${allowed > 1 ? `${allowed}× ` : ""}${item.name}`;
+  if (item.kind === "home") {
+    // It goes home rather than into the kit, and is paid for with the room that it goes in.
+    const character = await getCharacter(full.campaign.character_id);
+    if (!character) return { ok: false, reason: "Character not found.", stockKey: stock.key };
+    const sent = await sendHome(full, character, item.itemId, cost);
+    if (!sent.ok) return { ...sent, stockKey: "no_home" };
+  } else {
+    const { form, ...got } = boughtAs(item.kind, item.itemId, allowed, input.form);
+    const row = await addInventoryItem(input.campaignId, {
+      kind: item.kind,
+      itemId: item.itemId,
+      ...got,
+      stack: stacksInInventory(item.kind),
+    });
+    if (form) what = ammoCount(item.itemId, form, got.quantity);
+    if (item.kind === "armor") await putOn(full, row.id, item.itemId);
+    await updateCampaignVitals(input.campaignId, { eurobucks: eurobucks - cost });
   }
-  await updateCampaignVitals(input.campaignId, { eurobucks: eurobucks - cost });
+
   await rememberRegular(input.campaignId, full.flags, vendor.id);
   await appendCampaignEvent({
     campaign_id: input.campaignId,
@@ -761,6 +765,23 @@ export async function purchase(input: PurchaseInput): Promise<PurchaseOutcome> {
   }
 
   return { ok: true, spent: cost, quantity: allowed, what, stockKey: stock.key, saved };
+}
+
+/**
+ * You put armor on when you buy it. Only worn armor gives SP, and asking the
+ * player to find a second button before their new vest does anything is how a
+ * purchase silently fails to matter. One piece per location: the old one comes
+ * off, because you cannot wear two vests and the best-of rule would otherwise
+ * hand out free protection that carries none of armor's REF penalty.
+ */
+async function putOn(full: FullCampaign, rowId: string, itemId: string): Promise<void> {
+  const slot = slotFor("armor", itemId);
+  for (const worn of full.inventory) {
+    if (worn.id !== rowId && worn.equipped && worn.slot === slot) {
+      await setInventoryEquipped(worn.id, false);
+    }
+  }
+  await setInventoryEquipped(rowId, true);
 }
 
 // ---------------------------------------------------------------------------

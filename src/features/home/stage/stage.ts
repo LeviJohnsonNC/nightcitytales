@@ -48,7 +48,7 @@ import { loadMaterials } from "./surfaces";
 import { BOXES, Painter, type Hour, type Live } from "./painter";
 import { Person, type Dweller } from "./person";
 import { onWall } from "./shell";
-import { LINES } from "../homeWords";
+import { ABOUT, LINES } from "../homeWords";
 import {
   flatten,
   meets,
@@ -117,7 +117,8 @@ export type Noise =
   | "page"
   | "snore"
   | "button"
-  | "splash";
+  | "splash"
+  | "key";
 /** Things in the room that go on and off at a touch. */
 export const switches = (it: Item) => {
   const good = goodOf(it.good)!;
@@ -197,6 +198,8 @@ export class HomeStage {
     hour: Hour,
     private readonly still: boolean,
     private readonly outside: CityView = "neon",
+    /** Nobody is really paying, and everything in the city can be tried. */
+    readonly playMoney = false,
   ) {
     this.seen = {
       ready: false,
@@ -573,9 +576,11 @@ export class HomeStage {
           : d.screen;
     const it = this.home.items.find((i) => i.id === turnOn);
     if (it && !it.on && turnOn !== undefined) this.flipIt(turnOn);
-    const asked = this.home.items.find((i) => i.id === d.item);
+    // It may be a screen they asked for, and a seat they are in.
+    const asked = this.home.items.find((i) => i.id === (d.use === "watch" ? d.screen : d.item));
     const bad = d.use === "sleep" && asked && goodOf(asked.good)!.price <= 50;
-    if (Math.random() < 0.75) this.say(bad ? LINES.poorSleep : LINES.use[d.use]);
+    if (Math.random() < 0.75)
+      this.say(bad ? LINES.poorSleep : (ABOUT[asked?.good ?? ""] ?? LINES.use[d.use]));
     if (d.use === "sleep" && !this.freely) this.nod = 4.2;
   }
   private nod = 0;
@@ -835,7 +840,7 @@ export class HomeStage {
     }
     if (tool.kind === "place") {
       const first = !this.home.items.some((i) => i.good === good.id);
-      const out = buy(this.home, w.wish, tool);
+      const out = buy(this.home, w.wish, tool, { anywhere: this.playMoney });
       if (!this.settle(out, "buy")) return;
       this.landed(out.ok ? out.id! : 0, w.wish);
       if (first && Math.random() < 0.6)

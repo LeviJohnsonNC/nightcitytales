@@ -7,7 +7,9 @@
  * shelves behind, the back room — and says in a word what each thing's state
  * is. Pure, so the layout is tested without a browser.
  */
-import { gadgetTags, readGadget } from "@/engine";
+import { gadgetTags, PIECES_FOR_BACK, readGadget } from "@/engine";
+import { goodOf, type Space } from "@/engine/homeRoom";
+import { USE } from "@/features/home/homeWords";
 import type { StockedItem } from "@/features/campaign/shopping";
 
 export type CounterSections = {
@@ -31,7 +33,9 @@ export function counterSections(
   shelf: readonly StockedItem[],
   deals: readonly string[],
 ): CounterSections {
-  const counter = shelf.filter((i) => i.layer === "find" || i.key === "held");
+  const counter = shelf.filter(
+    (i) => i.layer === "find" || i.layer === "piece" || i.key === "held",
+  );
   const onCounter = new Set(counter.map((i) => `${i.kind}:${i.itemId}`));
   const rest = shelf.filter((i) => !onCounter.has(`${i.kind}:${i.itemId}`));
   // Held first, then what was set aside for you, then the rest, dearest first.
@@ -60,6 +64,7 @@ export const SHELF_LABELS: Record<string, string> = {
   armor: "Armor",
   ammunition: "Ammunition",
   gear: "Kit",
+  home: "For the home",
 };
 
 export type StockMark = {
@@ -94,6 +99,12 @@ export function stockMark(item: StockedItem): StockMark | null {
         tone: "theirs",
         title: "Inside your Operator Reach: you can always source this.",
       };
+    case "piece":
+      return {
+        text: "only one",
+        tone: "theirs",
+        title: "One of it, out this week. Something else will be standing here next week.",
+      };
     case "in":
       return { text: `${item.left} in`, tone: "in", title: "This week's stock roll came up in." };
     case "last_one":
@@ -109,6 +120,8 @@ export function stockMark(item: StockedItem): StockMark | null {
         title: "This week's roll came up empty. It will not change until they restock.",
       };
     case "sold_out":
+      if (item.kind === "home")
+        return { text: "yours", tone: "held", title: "It's at home, or on its way there." };
       return {
         text: "cleared out",
         tone: "gone",
@@ -177,6 +190,42 @@ export function findCard(itemId: string): FindCard | null {
     quirk: gadget.quirk,
     hot: gadget.provenance?.kind === "hot",
   };
+}
+
+export type PieceCard = {
+  /** "1.7 × 0.8 m, 1.1 m high". */
+  size: string;
+  line: string;
+  /** What can be done with it at home, or null for something only to look at. */
+  does: string | null;
+};
+/** What a counter says of a piece of furniture. */
+export function pieceCard(itemId: string): PieceCard | null {
+  const good = goodOf(itemId);
+  if (!good) return null;
+  const [wide, deep, high] = good.size;
+  const uses = (good.uses ?? []).map((use) => USE[use]);
+  if (good.light) uses.push("Turn it on");
+  return {
+    size:
+      good.on === "wall"
+        ? `${wide} × ${high} m, on a wall`
+        : `${wide} × ${deep} m, ${high} m ${good.on === "ceiling" ? "down from the ceiling" : "high"}`,
+    line: good.line,
+    does: [...new Set(uses)].join(" · ") || null,
+  };
+}
+/** Whether it would go at home, for whoever is about to pay for it. */
+export const SPACE: Record<Space, string> = {
+  fits: "There's room for it at home.",
+  crowded: "It goes at home if you move something.",
+  too_big: "It won't go anywhere in the home you have now. It would stay in its box.",
+};
+/** What it takes to be shown the best thing a furniture shop has. */
+export function backRoomAsk(have: number): string {
+  const more = PIECES_FOR_BACK - have;
+  const so = have ? `You have ${have}. ` : "";
+  return `The best thing they have. ${so}Take ${more} ${have ? "more" : "pieces"} of theirs home and they'll show you.`;
 }
 
 /** "restocks tomorrow" / "restocks in 4 days". */

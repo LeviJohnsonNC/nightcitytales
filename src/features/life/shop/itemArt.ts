@@ -143,6 +143,8 @@ export type ItemPicture = { url: string; focus: string; fit: "cover" | "contain"
  * then its category's. A thumbnail that fails to load moves on to the next.
  */
 export function itemPictures(kind: ItemKind | string, itemId: string, small = true): ItemPicture[] {
+  if (kind === "home")
+    return [{ url: `/images/home-goods/${itemId}.webp`, focus: "50% 50%", fit: "contain" }];
   const pictures: ItemPicture[] = [];
   if (!readGadget(itemId)) {
     const own = itemArt(`${kind}.${itemId}`, itemId);

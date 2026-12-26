@@ -225,6 +225,14 @@ export class HomeSound {
         list.forEach((hz, i) => this.pluck(hz, i * 0.016, 0.16 * hard));
         return;
       }
+      case "key": {
+        const chord = CHORDS[Math.floor(this.beats / 8) % CHORDS.length]!;
+        const n = this.beats++ % 8;
+        const hz = chord[[0, 2, 1, 3, 2, 1, 3, 2][n]! % chord.length]!;
+        this.tone(hz * 2, 0.9, 0.1 * hard, { type: "triangle" });
+        if (n === 0) this.tone(hz, 1.4, 0.1 * hard, { type: "triangle" });
+        return;
+      }
       case "punch":
         return this.file("punch", 0.3 + hard * 0.35, 0.8);
       case "stir":

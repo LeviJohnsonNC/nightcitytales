@@ -24,9 +24,9 @@ import {
   type Make,
 } from "./kit";
 
-const LEAF = ["#2f6b3a", "#3f8a45", "#27583a", "#57a04c"];
+export const LEAF = ["#2f6b3a", "#3f8a45", "#27583a", "#57a04c"];
 /** Something in a frame, or only pinned up. */
-const picture = (b: Builder, k: Kit, inset: number, y: number) => {
+export const picture = (b: Builder, k: Kit, inset: number, y: number) => {
   const [w, , h] = k.good.size;
   const [x, z] = [w / 2 - inset, h / 2 - inset];
   const uv = k.picture(
@@ -72,7 +72,7 @@ const rug =
       uv,
     );
   };
-const pot = (b: Builder, r: number, h: number, color: string) => {
+export const pot = (b: Builder, r: number, h: number, color: string) => {
   b.lathe(
     0,
     0,

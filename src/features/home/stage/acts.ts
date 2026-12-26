@@ -4,11 +4,12 @@
 import type { Use } from "@/engine/homeRoom";
 import type { Stand } from "@/features/skirmish/figures/pose";
 
-export type PropId = "guitar" | "book" | "cup" | "can" | "pan" | "blanket";
+export type PropId = "guitar" | "book" | "cup" | "can" | "pan" | "blanket" | "popcorn";
 export type Puff = "steam" | "water" | "drops" | "zed" | "note" | "sweat";
 /** Something heard as it happens: which, and how hard. */
 export type Heard = (
-  what: "strum" | "punch" | "stir" | "pour" | "sip" | "page" | "snore" | "button" | "splash",
+  what:
+    "strum" | "punch" | "stir" | "pour" | "sip" | "page" | "snore" | "button" | "splash" | "key",
   hard: number,
 ) => void;
 export type Act = {
@@ -181,7 +182,118 @@ const DANCES: readonly ((b: number) => Stand)[] = [
 /** Beats a second of whatever is on the radio. */
 export const BEAT = 2;
 
+/** Back against the end of it, with their arms along the sides. */
+const soaking = (t: number, z: number): Stand => {
+  const breath = wave(t, 0.16) * 0.012;
+  const wash = turns(t, 7, 3) === 2;
+  return {
+    hip: [0, 0.02, z + 0.11],
+    lean: -44,
+    yaw: 0,
+    head: [wave(t, 0.05) * 14, 20 + breath * 100],
+    right: wash ? [0.02, 0.3 + wave(t, 0.7) * 0.05, z + 0.52] : [0.36, -0.12, z + 0.62],
+    left: [-0.36, -0.12, z + 0.62],
+    rightElbow: wash ? [1, 0, 0] : [1, -0.4, 0.2],
+    leftElbow: [-1, -0.4, 0.2],
+    rightFoot: [0.1, 0.62, z + 0.1],
+    leftFoot: [-0.1, 0.6, z + 0.12],
+    rightToe: [0.3, 0.4, 1],
+    leftToe: [-0.3, 0.4, 1],
+    rightKnee: [0.3, 0.2, 1],
+    leftKnee: [-0.3, 0.2, 1],
+  };
+};
+/** Astride it: sat up with a hand on the pole, or down over the bars. */
+const astride = (t: number, z: number): Stand => {
+  const bike = z < 0.9;
+  const hip = z + 0.09;
+  const bob = bike ? wave(t, 7) * 0.003 : wave(t, 0.55) * 0.035;
+  return {
+    hip: [0, 0, hip + bob],
+    lean: bike ? 24 + wave(t, 0.2) * 5 : 1 + wave(t, 0.55) * 4,
+    roll: bike ? wave(t, 0.17) * 7 : 0,
+    yaw: 0,
+    head: [bike ? wave(t, 0.11) * 10 : wave(t, 0.08) * 26, bike ? 14 : 5],
+    right: bike ? [0.27, 0.56, 1.03] : [0.05, 0.3, hip + 0.5],
+    left: bike
+      ? [-0.27, 0.56, 1.03]
+      : turns(t, 6, 3) === 1
+        ? [-0.42, 0.1, hip + 0.82 + wave(t, 1.4) * 0.06]
+        : [-0.04, 0.3, hip + 0.32],
+    rightElbow: [0.8, -0.4, -0.6],
+    leftElbow: [-0.8, -0.4, -0.6],
+    rightFoot: [0.24, bike ? 0 : 0.14, z - 0.52],
+    leftFoot: [-0.24, bike ? 0 : 0.14, z - 0.52],
+    rightToe: [0.25, 1, 0],
+    leftToe: [-0.25, 1, 0],
+    rightKnee: [0.6, 1, 0.3],
+    leftKnee: [-0.6, 1, 0.3],
+  };
+};
 export const ACTS: Record<Use, Act> = {
+  soak: {
+    pose: soaking,
+    puff: { what: "steam", every: 0.5, at: [0.1, 0.35, 0.72] },
+    beat: { what: "splash", every: 6.5 },
+  },
+  ride: { pose: astride },
+  keys: {
+    pose: (t, z) => ({
+      ...seated(0, z),
+      lean: 5 + wave(t, 0.5) * 3,
+      yaw: wave(t, 0.25) * 6,
+      head: [wave(t, 0.25) * 10, -8 + wave(t, 1) * 5],
+      right: [0.22 + wave(t, 0.4) * 0.12, 0.43, 0.82 + Math.max(0, wave(t, 2)) * 0.03],
+      left: [-0.22 + wave(t, 0.23) * 0.1, 0.43, 0.82 + Math.max(0, wave(t, 1)) * 0.03],
+      rightElbow: [0.6, -0.8, -0.8],
+      leftElbow: [-0.6, -0.8, -0.8],
+    }),
+    away: true,
+    puff: { what: "note", every: 0.7, at: [0.2, 0.4, 1.4] },
+    beat: { what: "key", every: 0.42 },
+  },
+  eat: {
+    pose: (t) => {
+      const up = t % 2.2 > 1.1 && t % 2.2 < 1.7;
+      return {
+        ...HIPS,
+        left: [-0.05, 0.3, 1.1],
+        leftElbow: [-0.6, -0.5, -1],
+        right: up ? [0.05, 0.19, 1.56] : [0.02, 0.3, 1.26],
+        rightElbow: [0.7, -0.2, -1],
+        head: [wave(t, 0.1) * 12, up ? 6 : -10],
+      };
+    },
+    prop: "popcorn",
+    away: true,
+    beat: { what: "page", every: 2.2 },
+    ends: 15,
+  },
+  fortune: {
+    pose: (t) => ({
+      ...POCKETS,
+      lean: 9,
+      head: [wave(t, 0.13) * 8, 2],
+      ...(t % 6 < 1.4 ? { right: [0.2, 0.4, 1.05], rightElbow: [0.6, -0.5, -1] } : {}),
+    }),
+    beat: { what: "button", every: 6 },
+    ends: 13,
+  },
+  feed: {
+    pose: (t) => {
+      const snap = t % 3 > 2.1;
+      return {
+        ...STANDING,
+        lean: snap ? -9 : 9,
+        head: [0, snap ? 4 : -8],
+        right: snap ? [0.22, 0.12, 1.36] : [0.06, 0.38, 1.28 + wave(t, 1.5) * 0.02],
+        rightElbow: [0.7, -0.5, -1],
+        left: [-0.28, 0.1, 0.95],
+      };
+    },
+    beat: { what: "stir", every: 3 },
+    ends: 9,
+  },
   sit: { pose: seated },
   sleep: {
     pose: lying,

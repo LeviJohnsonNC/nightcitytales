@@ -160,6 +160,8 @@ const spotOnItem = (item: Item, [a, d, z = 0]: readonly number[]) => {
   const p = turned([a!, d!], item.turn);
   return { x: item.x + p.x, y: item.y + p.y, z: item.z + z };
 };
+/** What can be got at from any side of it. */
+const ROUND_IT = new Set<Use>(["sleep", "sit", "punch", "look", "soak", "ride", "keys"]);
 /** Where somebody could stand to get at a thing: in front of it first, then either end. */
 function besides(item: Item, good: Good): Spot[] {
   const [w, d] = good.size;
@@ -179,7 +181,7 @@ function besides(item: Item, good: Good): Spot[] {
     [w / 2 + gap, d * 0.3],
     [0, d / 2 + gap],
   ];
-  const all = good.uses?.some((u) => u === "sleep" || u === "sit" || u === "punch" || u === "look");
+  const all = good.uses?.some((u) => ROUND_IT.has(u));
   // What hangs over a sink is looked at across the sink.
   const over: [number, number][] =
     good.on === "wall"
@@ -260,7 +262,7 @@ export function doingOf(
   }
   if (!best) return { reason: `You can't get to the ${good.name.toLowerCase()}.` };
   const { stand, way } = best;
-  if (use === "sit") {
+  if (use === "sit" || use === "ride" || use === "keys") {
     const seat = seats(item).reduce((a, b) =>
       Math.hypot(b.x - stand.x, b.y - stand.y) < Math.hypot(a.x - stand.x, a.y - stand.y) ? b : a,
     );
@@ -268,7 +270,8 @@ export function doingOf(
     return { item: id, use, stand, way, at: seat, face, ...(screen ? { screen: screen.id } : {}) };
   }
   // Lying down, the head is at the back.
-  if (use === "sleep") return { item: id, use, stand, way, at: spotOnItem(item, good.lie!), face };
+  if (use === "sleep" || use === "soak")
+    return { item: id, use, stand, way, at: spotOnItem(item, good.lie!), face };
   if (use === "shower")
     return { item: id, use, stand, way, at: spotOnItem(item, [0, 0, 0.06]), face };
   const to = { x: item.x - stand.x, y: item.y - stand.y };
