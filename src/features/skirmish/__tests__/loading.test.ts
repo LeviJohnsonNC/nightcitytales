@@ -25,7 +25,7 @@ import { gunsOf, pocketsOf, resume, savedOf, usedUp, type SavedFight } from "../
 import { wardrobeOf } from "../skirmishCast";
 import { alsoIn, inLoad, loads, shotAt, underfoot } from "../skirmishModel";
 import { wordsFor } from "../skirmishWords";
-import type { SkirmishSound } from "../sound/skirmishSound";
+import { SkirmishSound } from "../sound/skirmishSound";
 import { Director } from "../stage/director";
 
 vi.mock("@/assets/neon-storm-front.mp3.asset.json", () => ({ default: { url: "music.mp3" } }));
@@ -106,7 +106,7 @@ describe("one of theirs, lying there", () => {
 });
 
 describe("any gun in the city", () => {
-  const quiet = { play: () => {} } as unknown as SkirmishSound;
+  const quiet = new SkirmishSound();
   it("starts every fight there is", () => {
     for (const setup of SETUPS)
       for (const gun of SHELF) {

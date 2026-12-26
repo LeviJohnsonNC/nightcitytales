@@ -1,0 +1,170 @@
+import { describe, expect, it, vi } from "vitest";
+import { seededRng } from "@/engine";
+import { act, startSkirmish, type Skirmish } from "@/engine/skirmish";
+import { Body } from "../figures/body";
+import { SkirmishSound } from "../sound/skirmishSound";
+import { Director } from "../stage/director";
+import { artOf, strikePoint, surfaceOf } from "../stage/impact";
+import { whatHappened } from "../fightReport";
+import type { LiveEncounter } from "@/features/campaign/encounterState";
+
+vi.mock("@/assets/neon-storm-front.mp3.asset.json", () => ({ default: { url: "music.mp3" } }));
+
+function stage(state: Skirmish, mode = "normal") {
+  const sound = new SkirmishSound();
+  const sounds = vi.spyOn(sound, "play");
+  const mix = vi.spyOn(sound, "rush");
+  const d = new Director(
+    state,
+    () => null,
+    sound,
+    () => mode === "calm",
+  );
+  d.hurried = mode === "hurried";
+  let now = performance.now();
+  async function play(result: ReturnType<typeof act>) {
+    const frames = [];
+    let done = false;
+    const playback = d.play(result.events, result.state).then(() => {
+      done = true;
+    });
+    for (let i = 0; i < 1800 && !done; i++) {
+      const { people } = d.frame((now += 20), { width: 1440, height: 900 });
+      frames.push({
+        echoes: Object.values(people).filter((p) => p.echo),
+        at: { ...people["you"]!.at },
+      });
+      await Promise.resolve();
+    }
+    expect(done).toBe(true);
+    await playback;
+    expect(d.told).toEqual(result.state);
+    return frames;
+  }
+  return { play, d, mix, sounds };
+}
+const bodyOf = (kind: "heavyPistol" | "shotgun") =>
+  new Body({ x: 0, y: 0 }, 0, { woman: false, build: 1 }, "runner", kind);
+
+describe("physical combat", () => {
+  it("lifts the pistol at the wrist and loads the stock into the shoulder, then recovers", () => {
+    function recoil(kind: "heavyPistol" | "shotgun") {
+      const b = bodyOf(kind);
+      b.mode = "aim";
+      b.settle();
+      const muzzle = () => b.spot("grip", [0, 0.6, 0]).z;
+      const chest = b.spot("chest").x;
+      const z = muzzle();
+      b.recoil(1);
+      for (let i = 0; i < 3; i++) b.update(16);
+      const peak = { lift: muzzle() - z, push: chest - b.spot("chest").x };
+      for (let i = 0; i < 34; i++) b.update(16);
+      expect(Math.abs(muzzle() - z)).toBeLessThan(0.025);
+      expect(Math.abs(chest - b.spot("chest").x)).toBeLessThan(0.025);
+      return peak;
+    }
+    const pistol = recoil("heavyPistol"),
+      stock = recoil("shotgun");
+    expect(pistol.lift).toBeGreaterThan(2 * stock.lift);
+    expect(stock.push).toBeGreaterThan(2 * pistol.push);
+  });
+  it("reads the upholstery over the wooden frame and the actual material elsewhere", () => {
+    const { arena } = startSkirmish("club", seededRng(5), "solo");
+    const material = (label: string) => {
+      const piece = arena.cover!.find((p) => p.label === label)!;
+      return surfaceOf(piece, artOf(arena, piece));
+    };
+    expect(material("Booth")).toBe("vinyl");
+    expect(material("The bar")).toBe("wood");
+    expect(material("Speaker stack")).toBe("steel");
+    expect(material("Planter")).toBe("masonry");
+  });
+  it.each(["normal", "hurried", "calm"])(
+    "hits the near face and breaks only the confirmed planter in %s playback",
+    async (mode) => {
+      const rng = seededRng(25);
+      const initial = startSkirmish("club", rng, "tech");
+      const state = act(initial, { kind: "move", to: { col: 3, row: 4 } }, rng).state;
+      const { play, d, sounds } = stage(state, mode);
+      const shot = act(state, { kind: "shoot", targetId: "foe_2" }, rng);
+      const before = structuredClone(shot.state);
+      const thud = vi.spyOn(d, "thud");
+      const labels = vi.spyOn(d, "pop");
+      const atCover = vi.spyOn(d, "shout");
+      await play(shot);
+      expect(thud).toHaveBeenCalledOnce();
+      expect(atCover.mock.calls.map((c) => c[1])).toContain("Cover gone");
+      expect(labels.mock.calls.map((c) => c[1])).not.toContain("Miss");
+      const [piece, where, destroyed] = thud.mock.calls[0]!;
+      expect(piece.label).toBe("Planter");
+      expect(destroyed).toBe(true);
+      expect(where.z).toBeLessThan(0.95);
+      expect(sounds.mock.calls.map(([key]) => key)).toEqual(
+        expect.arrayContaining(["shotgun", "hit_stone", "break"]),
+      );
+      const { x, y, width } = piece.rect;
+      expect(strikePoint(piece, "planter", { x: x - 3, y: y + 1 }, { x: x + 4, y: y + 1 }).x).toBe(
+        x,
+      );
+      expect(strikePoint(piece, "planter", { x: x + 4, y: y + 1 }, { x: x - 3, y: y + 1 }).x).toBe(
+        x + width,
+      );
+      expect(shot.state).toEqual(before);
+      expect(state.cover).toEqual(initial.cover);
+    },
+  );
+  it.each(["normal", "hurried", "calm"])(
+    "keeps sprint echoes on the route and clears them at the plant in %s playback",
+    async (mode) => {
+      const rng = seededRng(5);
+      const state = startSkirmish("club", rng, "solo");
+      const { play, mix } = stage(state, mode);
+      const boost = act(state, { kind: "chrome", piece: "sandevistan" }, rng);
+      expect((await play(boost)).every((f) => !f.echoes.length)).toBe(true);
+      const run = act(boost.state, { kind: "move", to: { col: 6, row: 6 } }, rng);
+      const frames = await play(run);
+      expect(Math.max(...frames.map((f) => f.echoes.length))).toBe(mode === "normal" ? 2 : 0);
+      const path = [frames[0]!.at];
+      for (const { echoes, at } of frames) {
+        path.push(at);
+        for (const echo of echoes) {
+          expect(Math.hypot(at.x - echo.at.x, at.y - echo.at.y)).toBeGreaterThan(0.8);
+          expect(path.some((p) => Math.hypot(p.x - echo.at.x, p.y - echo.at.y) < 0.4)).toBe(true);
+        }
+      }
+      expect(frames.at(-1)!.echoes).toEqual([]);
+      expect(mix.mock.calls).toEqual([[true], [false]]);
+    },
+  );
+  it.each([1, 2])("keeps open hits and misses clear of cover effects on seed %i", async (seed) => {
+    const rng = seededRng(seed);
+    const initial = startSkirmish("club", rng, "tech");
+    const { play, d } = stage(initial);
+    const shot = act(initial, { kind: "shoot", targetId: "foe_1" }, rng);
+    const thud = vi.spyOn(d, "thud");
+    const labels = vi.spyOn(d, "pop");
+    await play(shot);
+    expect(thud).not.toHaveBeenCalled();
+    expect(labels.mock.calls.some((c) => c[1] === "Miss")).toBe(seed === 2);
+    expect(d.told.fighters["foe_1"]!.hp).toBe(seed === 1 ? 0 : 22);
+    expect(d.told.fighters["you"]!.loaded[0]).toBe(initial.fighters["you"]!.loaded[0]! - 1);
+  });
+  it("resumes the hurt stride only for the injured player and reports the same leg", async () => {
+    const rng = seededRng(5);
+    const state: Skirmish = { ...startSkirmish("club", rng, "solo"), injury: "leg" };
+    const { play, d, sounds } = stage(state);
+    expect(d.troupe.get("you").body.lame).toBe(true);
+    expect(d.troupe.get("foe_1").body.lame).toBe(false);
+    await play(act(state, { kind: "move", to: { col: 5, row: 4 } }, rng));
+    const steps = sounds.mock.calls.filter(([key]) => key === "step");
+    expect(steps.length).toBeGreaterThan(2);
+    expect(steps[0]![2]).toBeGreaterThan(steps[1]![2]!);
+    expect(steps[2]![2]).toEqual(steps[0]![2]);
+    const from = { sp: 0, guns: [], was: [], rounds: [], grenades: [], injury: null };
+    const live = { state: { combatants: {} }, data: {} } as unknown as LiveEncounter;
+    expect(whatHappened(state, { live, saved: { from } }).injury).toBe("leg");
+    expect(
+      whatHappened(state, { live, saved: { from: { ...from, injury: "leg" } } }).injury,
+    ).toBeNull();
+  });
+});

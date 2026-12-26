@@ -5,11 +5,19 @@ import type Phaser from "phaser";
 import type { Arena, Point } from "@/engine";
 import type { StageBoard } from "@/features/play/courtyard/boardStage";
 import type { battlefieldProjection } from "@/features/play/battlefieldProjection";
+import type { Surface } from "./impact";
 import { shardsOf } from "./shatter";
 import { layGrime } from "./grime";
 import { CELL, CLOUD, CLOUDS, FLAMES, GLOW, paintStains, STAIN, STAINS, FIRE } from "./stains";
 
 export type Spot = Point & { z: number };
+const FRAGMENTS: Record<Surface, readonly number[]> = {
+  steel: [0x8599ac, 0x29384d, 0xc0d2de],
+  masonry: [0xdacdb7, 0x928781, 0xb9afa5],
+  wood: [0xd79d61, 0x8a5135, 0xedc68f],
+  vinyl: [0xfbe5ac, 0x362139, 0xe9caab],
+  glass: [0xd6ffff, 0x62c8dc, 0x98b9da],
+};
 type Bit = Spot & {
   vx: number;
   vy: number;
@@ -19,6 +27,7 @@ type Bit = Spot & {
   size: number;
   color: number;
   /** What it does when it reaches the floor, and how it is drawn on the way. */
+  fragment?: Surface;
   kind: "blood" | "spark" | "ember" | "casing" | "chip";
 };
 type Puff = Spot & {
@@ -573,6 +582,55 @@ export class Effects {
         alpha: 0.45,
       });
   }
+  /** The first spray comes back off the struck face. Only a confirmed break
+   * sends the actual pieces of furniture downrange. */
+  impact(at: Spot, from: Point, surface: Surface, breaks: boolean, shotgun: boolean) {
+    const [dx, dy] = unit(at, from);
+    const steel = surface === "steel",
+      soft = surface === "vinyl",
+      stone = surface === "masonry";
+    const force = shotgun ? 1.32 : 1;
+    const calm = this.calm();
+    const count = calm ? 3 : Math.round((breaks ? 15 : 9) * force);
+    const colors = FRAGMENTS[surface];
+    for (let i = 0; i < count; i++) {
+      const spark = steel && i % 3 !== 0;
+      const speed =
+        (calm ? 0.34 : force) * (spark ? 4 + this.random() * 5 : 0.8 + this.random() * 2.6);
+      const side = this.spread(speed * 0.94);
+      this.bits.push({
+        ...at,
+        vx: dx * speed - dy * side,
+        vy: dy * speed + dx * side,
+        vz: calm ? 0.3 : (0.5 + this.random() * (stone ? 1.8 : 3.2)) * force,
+        age: 0,
+        life: spark ? 175 + this.random() * 200 : 2800,
+        size: spark ? 0.027 : (stone ? 0.035 : 0.065) + this.random() * 0.08,
+        color: spark ? 0xff7b24 : colors[i % colors.length]!,
+        kind: spark ? "spark" : "chip",
+        fragment: surface,
+      });
+    }
+    if (steel) {
+      this.glow(at, 0.78 * force, 0xffad45, 125, 0.85);
+      this.light(at, [1, 0.56, 0.2], 1.1, 125);
+    }
+    const clouds = calm ? 1 : stone ? 5 : soft ? 3 : 1;
+    for (let i = 0; i < clouds; i++) {
+      const side = this.spread(1.2);
+      this.puff({
+        ...at,
+        vx: dx * 0.7 - dy * side,
+        vy: dy * 0.7 + dx * side,
+        vz: 0.15 + this.random() * 0.55,
+        life: stone ? 820 : 480,
+        from: 0.12,
+        to: (stone ? 0.92 : 0.52) * force,
+        alpha: stone ? 0.4 : 0.32,
+        colors,
+      });
+    }
+  }
   /** What comes off something that has been hit instead of somebody. */
   chips(at: Spot, color: number, n: number, hard: boolean) {
     for (let i = 0; i < n; i++) {
@@ -617,6 +675,7 @@ export class Effects {
   }
   /** Something standing about comes apart, thrown away from `from`. */
   shatter(coverId: string, from: Point, power: number) {
+    if (this.calm()) return;
     const image = this.board.pictureOf(coverId);
     const { scene } = this.board;
     if (!image || image.getData("destroyed")) return;
@@ -1072,6 +1131,12 @@ export class Effects {
         b.vx = b.vx * drag + this.spread(5) * s;
         b.vy = b.vy * drag + this.spread(5) * s;
         b.vz = b.vz * drag - GRAVITY * 0.22 * s;
+      } else if (b.fragment === "vinyl") {
+        // Foam and strips of covering lose their speed and flutter down.
+        const drag = Math.exp(-s * 3.8);
+        b.vx *= drag;
+        b.vy *= drag;
+        b.vz = b.vz * drag - GRAVITY * 0.55 * s;
       } else b.vz -= GRAVITY * s;
       b.x += b.vx * s;
       b.y += b.vy * s;
@@ -1088,7 +1153,8 @@ export class Effects {
       }
       if (b.kind === "spark" || b.kind === "ember") return false;
       b.z = 0;
-      b.vz = Math.abs(b.vz) > 1.4 ? -b.vz * 0.34 : 0;
+      const bounce = b.fragment === "vinyl" ? 0 : b.fragment === "masonry" ? 0.21 : 0.34;
+      b.vz = Math.abs(b.vz) > 1.4 ? -b.vz * bounce : 0;
       b.vx *= 0.42;
       b.vy *= 0.42;
       if (b.vz) return true;
@@ -1097,7 +1163,7 @@ export class Effects {
       this.brass.push({
         a: { x: b.x - Math.cos(way) * half, y: b.y - Math.sin(way) * half },
         b: { x: b.x + Math.cos(way) * half, y: b.y + Math.sin(way) * half },
-        width: b.kind === "casing" ? 0.03 : b.size,
+        width: b.kind === "casing" || b.fragment === "wood" ? 0.03 : b.size,
         color: this.dim(b.color, b),
       });
       if (this.brass.length > 160) this.brass.shift();
@@ -1194,7 +1260,12 @@ export class Effects {
       } else if (b.kind === "chip") {
         const way = b.age * 0.012 + b.size * 900;
         const [x, y] = [Math.cos(way) * b.size * m, Math.sin(way) * b.size * m];
-        const flat = 0.35 + 0.3 * Math.sin(b.age * 0.02);
+        const flat =
+          b.fragment === "wood"
+            ? 0.15
+            : b.fragment === "masonry"
+              ? 0.78
+              : 0.35 + 0.3 * Math.sin(b.age * 0.02);
         over
           .fillStyle(b.color, 1)
           .fillTriangle(at.x - x, at.y - y, at.x + x, at.y + y, at.x - y * flat, at.y + x * flat);

@@ -102,6 +102,7 @@ export class SkirmishSound {
   private master!: GainNode;
   private effects!: GainNode;
   private room!: GainNode;
+  private ambience!: GainNode;
   private score!: GainNode;
   private open!: BiquadFilterNode;
   private track: HTMLAudioElement | null = null;
@@ -125,13 +126,15 @@ export class SkirmishSound {
     this.master.connect(squeeze).connect(context.destination);
     this.effects = context.createGain();
     this.effects.connect(this.master);
+    this.ambience = context.createGain();
+    this.ambience.connect(this.master);
     this.rain(this.raining);
     // The club gives everything back, a little late and a lot duller.
     this.room = context.createGain();
     this.room.gain.value = 0.32;
     const echo = context.createConvolver();
     echo.buffer = this.roomTone(context);
-    this.room.connect(echo).connect(this.master);
+    this.room.connect(echo).connect(this.ambience);
     this.score = context.createGain();
     this.score.gain.value = 0;
     this.open = context.createBiquadFilter();
@@ -195,7 +198,14 @@ export class SkirmishSound {
     level.gain.value = gain;
     const side = context.createStereoPanner();
     side.pan.value = Math.max(-0.7, Math.min(0.7, pan * 0.7));
-    source.connect(level).connect(side);
+    if (name === "shotgun") {
+      const stock = context.createBiquadFilter();
+      stock.type = "lowshelf";
+      stock.frequency.value = 165;
+      stock.gain.value = 3;
+      source.connect(stock).connect(level);
+    } else source.connect(level);
+    level.connect(side);
     side.connect(this.effects);
     side.connect(this.room);
     source.start();
@@ -233,10 +243,15 @@ export class SkirmishSound {
       source.loop = true;
       this.weather = context.createGain();
       this.weather.gain.value = 0;
-      source.connect(this.weather).connect(this.effects);
+      source.connect(this.weather).connect(this.ambience);
       source.start();
     }
     this.weather.gain.setTargetAtTime(level * 0.16, context.currentTime, 0.12);
+  }
+  /** Duck only rain, fire and the room return. Footfalls and warnings stay dry. */
+  rush(on: boolean) {
+    if (!this.context) return;
+    this.ambience.gain.setTargetAtTime(on ? 0.18 : 1, this.context.currentTime, on ? 0.035 : 0.018);
   }
   private burning = 0;
   /** Something burning in the room, for as long as it is: from 0, nothing, to 1, most of it. */
@@ -252,7 +267,7 @@ export class SkirmishSound {
       source.loop = true;
       this.flames = context.createGain();
       this.flames.gain.value = 0;
-      source.connect(this.flames).connect(this.effects);
+      source.connect(this.flames).connect(this.ambience);
       source.start();
     }
     this.flames.gain.setTargetAtTime(much && 0.35 + much * 0.65, context.currentTime, 0.4);
@@ -276,6 +291,7 @@ export class SkirmishSound {
     void this.context?.close();
     this.context = null;
     this.weather = null;
+    this.flames = null;
   }
 }
 const LOUD = new Set<SoundName>([

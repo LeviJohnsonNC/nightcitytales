@@ -1,3 +1,10 @@
+# Physical combat · 26 December 2026 00:40 UTC
+
+- LeviJohnsonNC/nightcitytales · codex/physical-combat from main 8a3c2132. Heywood #563 merged and tested well.
+- Solo seed 5 sprint and Tech seed 25 planter baselines captured locally. Local recoil, gait, sprint and material effects.
+- Eleven physical playback tests passed. Rechecking captures and running the full suite before the PR. Local music 404.
+- Resume with “Read docs/AI_HANDOFF.md and finish the physical combat pass.”
+
 # Every home, moving and first homes · 26 December 2026
 
 - claude/quirky-thompson-6irlym from main f769f08. #562 merged; the owner said "Start part 2 now".
