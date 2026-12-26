@@ -38,16 +38,20 @@ for (const [name, query, title] of [
     const order = page.locator(".combat-initiative");
     await expect(order.locator("img[data-face]")).toHaveCount(name === "in a bar" ? 4 : 3);
     await expect(order).toContainText("others here");
+    // Tracing a click on software WebGL can outlast an entire swing.
+    // Step the real queue through the opening frames, then let it settle.
+    const epoch = Date.now();
+    await page.clock.install({ time: epoch });
+    await page.clock.pauseAt(epoch + 3000);
+    const skip = page.getByRole("button", { name: "Skip playback" });
     for (const what of ["They shoot", "They swing", "They run", "You shoot"]) {
-      const skip = page.getByRole("button", { name: "Skip playback" });
-      // A short move can finish while Playwright is still tracing the click.
-      // Start watching for playback before triggering it.
-      await Promise.all([
-        expect(skip).toBeVisible(),
-        page.getByRole("button", { name: what }).click(),
-      ]);
+      await page.getByRole("button", { name: what }).click();
+      await page.clock.runFor(32);
+      await expect(skip).toBeVisible();
+      await page.clock.fastForward(2600);
       await expect(skip).toBeHidden({ timeout: 20000 });
     }
+    await page.clock.resume();
     expect(errors).toEqual([]);
     expect(missing).toEqual([]);
   });

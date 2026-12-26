@@ -1,25 +1,79 @@
+import type { Injury } from "@/engine/skirmish";
 import type { Device } from "./chrome";
-import { BUILT } from "../play/people/figureParts";
+import { BUILT, type HeldKind } from "../play/people/figureParts";
 import { unit } from "../play/people/frames";
 import type { Appearance } from "../play/people/appearance";
-import { Studio } from "../skirmish/figures/studio";
+import { Studio, type Rgb } from "../skirmish/figures/studio";
+import { bearing } from "../skirmish/figures/bearing";
+import { changeHands, EXCHANGE } from "../skirmish/figures/handling";
 import { Body } from "../skirmish/figures/body";
-import { figureOf } from "../skirmish/skirmishCast";
+import { CAST, figureOf } from "../skirmish/skirmishCast";
 import { IDLE } from "../home/stage/acts";
 import { clothing } from "./dress";
 
-/** A straight-on inspection camera in the same figure studio as the apartment. */
+export type Light = "day" | "neon" | "amber" | "frost";
+export type Pose = "still" | "idle" | "walk" | "ready";
+type Lighting = { key: Rgb; low: Rgb; high: Rgb; rims: [Rgb, Rgb] };
+// Give the hands and holster time to read in the mirror. The board keeps its own clock.
+const DRAW_RATE = 0.56;
+const lights: Record<Light, Lighting> = {
+  day: {
+    key: [0.54, 0.84, 0.68],
+    low: [0.85, 0.9, 1.01],
+    high: [0.94, 0.92, 0.92],
+    rims: [
+      [0.88, 0.59, 0.44],
+      [0.4, 0.75, 0.99],
+    ],
+  },
+  neon: {
+    key: [-0.96, 0.47, 0.72],
+    low: [0.8, 0.41, 0.82],
+    high: [0.67, 0.84, 1.14],
+    rims: [
+      [1.58, 0.045, 0.65],
+      [0.16, 1.3, 1.5],
+    ],
+  },
+  amber: {
+    key: [0.82, 0.6, 0.72],
+    low: [0.77, 0.56, 0.6],
+    high: [1.1, 0.83, 0.7],
+    rims: [
+      [1.56, 0.64, 0.21],
+      [0.15, 0.88, 1.11],
+    ],
+  },
+  frost: {
+    key: [-0.6, 0.33, 0.66],
+    low: [0.42, 0.57, 0.78],
+    high: [0.7, 0.97, 1.04],
+    rims: [
+      [0.4, 1.18, 1.02],
+      [0.58, 0.35, 1.54],
+    ],
+  },
+};
+
+/** The same body and equipment as the moving board. Render on demand
+ * for a still and cap the moving mirror so it can share a phone with the room. */
 export class Preview {
   private studio: Studio;
   private gl: WebGL2RenderingContext;
   private body?: Body;
   private parts: ReturnType<typeof clothing> = [];
+  private swap?:
+    { left: number; kind: HeldKind | null; parts: ReturnType<typeof clothing> } | undefined;
   private wanted = 0;
   private frame = 0;
-  private until = 0;
   private zoom = true;
   private angle = 0;
-  private neon = false;
+  private light: Light = "day";
+  private pose: Pose = "still";
+  private elapsed = 0;
+  private previous = 0;
+  private paused = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  private deployed: Device | undefined;
 
   constructor(canvas: HTMLCanvasElement) {
     const gl = canvas.getContext("webgl2", {
@@ -33,47 +87,128 @@ export class Preview {
     this.studio = new Studio(0, 0, gl);
     gl.enable(gl.DEPTH_TEST);
   }
-  async dress(look: Appearance) {
+  async dress(
+    look: Appearance,
+    pose: Pose = "still",
+    injury: Injury | null = null,
+    hurt = 0,
+    weapon?: HeldKind | null,
+  ) {
     const request = ++this.wanted;
-    const { body, head } = figureOf(look, null);
-    const layers = clothing(look, body, head);
+    const role = look.style?.role ?? "solo";
+    const kit = look.kit?.weapons;
+    const kind =
+      pose !== "ready" || weapon === null
+        ? null
+        : (kit?.find((w) => w.kind === weapon)?.kind ?? kit?.[0]?.kind ?? null);
+    const { body, head, held } = figureOf(look, kind);
+    const layers = clothing(look, body, head, kind);
+    if (held) layers.push({ part: held, colors: look.colors });
     await this.studio.load(layers.map((p) => p.part));
     if (request !== this.wanted) return;
-    const pose = new Body({ x: 0, y: 0 }, Math.PI / 2, BUILT[body]!, "runner", null, look.size);
-    pose.as = { ...IDLE(0), head: [0, 0] };
-    pose.settle();
-    this.body = pose;
+    const style = bearing(role, look.kit, look.style?.wardrobe.attitude, injury, hurt);
+    const spec = BUILT[body]!,
+      manner = CAST[role].manner;
+    const previous = this.body;
+    // Keep the exact stride, expression and spring offsets when the player
+    // recolors the same garment. Respect pause even half way through a step.
+    const keep =
+      previous &&
+      this.pose === pose &&
+      previous.spec === spec &&
+      previous.size === look.size &&
+      previous.manner === manner &&
+      previous.bearing?.role === role &&
+      previous.bearing.mood === style.mood &&
+      previous.bearing.injury === injury &&
+      previous.bearing.hurt === hurt;
+    this.pose = pose;
+    this.deployed = undefined;
+    if (keep && previous) {
+      const rig = previous;
+      rig.bearing = style;
+      if (rig.kind !== kind && !this.paused && !rig.behind) {
+        if (this.swap?.kind === kind) this.swap.parts = layers;
+        else {
+          rig.play(changeHands(rig.kind, kind), DRAW_RATE);
+          this.swap = { left: EXCHANGE / DRAW_RATE, kind, parts: layers };
+        }
+        this.draw();
+        return;
+      }
+      if (this.swap || rig.kind !== kind) {
+        rig.stop();
+        rig.kind = kind;
+        rig.settle();
+      }
+    } else {
+      const rig = new Body({ x: 0, y: 0 }, Math.PI / 2, spec, manner, kind, look.size);
+      rig.bearing = style;
+      rig.strolls = pose !== "ready";
+      rig.quiet = this.paused;
+      if (pose === "walk") rig.pace = 1.44;
+      else if (pose !== "ready") {
+        rig.as = { ...IDLE(0), head: [0, 0] };
+        if (pose === "idle") rig.idleAt = 0;
+      }
+      rig.settle();
+      this.elapsed = 0;
+      this.previous = performance.now();
+      this.body = rig;
+    }
+    this.swap = undefined;
     this.parts = layers;
     this.draw();
   }
-  view(angle: number, zoom: boolean, neon: boolean) {
-    const turned = angle !== this.angle;
+  view(angle: number, zoom: boolean, light: Light, paused = false) {
     this.angle = angle;
     this.zoom = zoom;
-    this.neon = neon;
-    if (turned && !matchMedia("(prefers-reduced-motion: reduce)").matches)
-      this.until = performance.now() + 490;
+    this.light = light;
+    if (this.paused !== paused) this.previous = performance.now();
+    this.paused = paused;
     this.draw();
   }
-  private deployed: Device | undefined;
-  private previous = 0;
   deploy(device?: Device) {
     this.deployed = device;
-    this.previous = performance.now();
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      for (const p of this.parts) if (p.device) p.extension = p.device === device ? 1 : 0;
-    } else this.until = Math.max(this.until, this.previous + 330);
     this.draw();
   }
+  private tick = () => {
+    if (performance.now() - this.previous < 1000 / 30 - 1) {
+      this.frame = requestAnimationFrame(this.tick);
+      return;
+    }
+    this.draw();
+  };
   private draw = () => {
     cancelAnimationFrame(this.frame);
-    const { studio, gl, body, neon, zoom } = this;
+    const { studio, gl, body, zoom } = this;
     if (!body) return;
     const now = performance.now();
-    const step = (now - this.previous) / 260;
+    const ms = Math.min(90, Math.max(0, now - this.previous));
     this.previous = now;
+    const animate = !this.paused;
+    if (animate) {
+      body.quiet = false;
+      this.elapsed += ms * 0.001;
+      if (this.pose === "idle") body.idleAt = this.elapsed;
+      // The mirror tracks the root. Let the rig travel at its true speed
+      // so the back of a long coat catches air just as it does in the room.
+      if (this.pose === "walk") body.at.y += body.pace * ms * 0.001;
+      const draw = this.swap;
+      if (draw && ms >= draw.left) {
+        body.update(draw.left);
+        body.kind = draw.kind;
+        this.parts = draw.parts;
+        this.swap = undefined;
+        body.update(ms - draw.left);
+      } else {
+        if (draw) draw.left -= ms;
+        body.update(ms);
+      }
+    }
     for (const p of this.parts)
       if (p.device) {
+        const step = animate ? ms / 260 : 1;
         p.extension = Math.max(
           0,
           Math.min(1, (p.extension ?? 0) + (p.device === this.deployed ? step : -step)),
@@ -82,45 +217,40 @@ export class Preview {
     gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     const k = zoom ? body.size : 1;
-    const v = zoom ? 0.54 : 2.29,
-      y = zoom ? 1.64 : 1.07;
+    const v = zoom ? 0.548 : 2.31;
     const sx = ((2 / v) * gl.canvas.height) / gl.canvas.width;
     const sy = 2 / v;
-    const matrix = [-sx / k, 0, 0, 0, 0, 0, -0.37, 0, 0, sy / k, 0, 0, 0, -y * sy, 0, 1];
-    studio.rims = neon
-      ? [
-          [1, 0.03, 0.38],
-          [0.15, 0.85, 1],
-        ]
-      : [
-          [0.7, 0.49, 0.39],
-          [0.38, 0.68, 0.89],
-        ];
+    const heading = Math.PI / 2 + (this.angle * Math.PI) / 180;
+    const head = body.bones.head.o;
+    const x = zoom ? (head[0] * Math.sin(heading) + head[1] * Math.cos(heading)) * 0.84 : 0;
+    const y = zoom ? head[2] - 0.034 : 1.038;
+    const matrix = [-sx / k, 0, 0, 0, 0, 0, -0.37, 0, 0, sy / k, 0, 0, x * sx, -y * sy, 0, 1];
+    const { rims, low, high, key } = lights[this.light];
+    studio.rims = rims;
     studio.into(
       {
         id: "preview",
         parts: this.parts,
         bones: body.bones,
         rest: body.rest,
-        heading: Math.PI / 2 + (this.angle * Math.PI) / 180,
+        heading,
         size: body.size,
-        low: neon ? [0.65, 0.38, 0.81] : [0.92, 0.94, 1.03],
-        high: neon ? [0.58, 0.81, 1.1] : [0.89, 0.87, 0.87],
+        fingers: body.fingers,
+        drape: body.drape,
+        expression: body.expression,
+        low,
+        high,
       },
       matrix,
       [0, 0, 0],
-      {
-        right: [-1, 0, 0],
-        up: [0, 0, 1],
-        to: [0, 1, 0],
-        key: unit(neon ? [-0.96, 0.35, 0.62] : [0.54, 0.84, 0.68]),
-      },
+      { right: [-1, 0, 0], up: [0, 0, 1], to: [0, 1, 0], key: unit(key) },
     );
-    if (this.until > performance.now()) this.frame = requestAnimationFrame(this.draw);
+    if (animate) this.frame = requestAnimationFrame(this.tick);
   };
   dispose() {
     this.wanted++;
     cancelAnimationFrame(this.frame);
+
     this.studio.dispose();
   }
 }

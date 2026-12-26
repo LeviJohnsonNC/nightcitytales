@@ -1,0 +1,473 @@
+/** How the player carries themselves. Everything is downstream of the
+ * recorded action. The contacts in a stride and the muzzle during a shot
+ * stay under the control of the original gait and action clips. */
+import type { CharacterId, Injury } from "@/engine/skirmish";
+import type { Wardrobe } from "@/engine/homeRoom/wardrobe";
+import type { Equipment } from "../../likeness/equipment";
+import type { V } from "../../play/people/frames";
+import type { HeldKind } from "../../play/people/figureParts";
+import { holdIt, type Mode } from "./moves";
+import { AT, type Row, type Stand } from "./pose";
+
+type Mood = Exclude<Wardrobe["attitude"], "role">;
+type Habit = {
+  mood: Mood;
+  gesture: string;
+  /** The gesture at full extension. Both hands are free at home. */
+  pose: (beat: number, t: number) => Stand;
+};
+export const HABITS: Record<CharacterId, Habit> = {
+  solo: {
+    mood: "watchful",
+    gesture: "Shoulder check",
+    pose: (beat) => ({
+      right: [-0.085, 0.2, 1.35 + 0.028 * beat],
+      rightElbow: [0.86, 0.25, -0.7],
+      left: [-0.31, 0.025, 0.95],
+      yaw: 14,
+      head: [-42, 6],
+      roll: -5,
+      aim: [-0.66, -0.46, 0.38],
+    }),
+  },
+  netrunner: {
+    mood: "restless",
+    gesture: "Phantom keys",
+    pose: (beat, t) => ({
+      left: [-0.058, 0.333, 1.147],
+      leftElbow: [-0.7, -0.25, -1],
+      right: [0.072 + 0.043 * Math.sin(t * 5), 0.36, 1.306 + 0.024 * beat],
+      rightElbow: [0.75, -0.25, -0.8],
+      aim: [-0.65, 0, -0.78],
+      lean: 8,
+      yaw: -10,
+      head: [14, 32],
+      roll: 3,
+    }),
+  },
+  tech: {
+    mood: "restless",
+    gesture: "Wrist calibration",
+    pose: (beat) => ({
+      right: [0.22, 0.32, 1.47 + 0.035 * beat],
+      rightElbow: [0.7, -0.25, -1],
+      left: [0.13, 0.32, 1.36],
+      leftElbow: [-0.8, 0.1, -1],
+      aim: [0.35 * beat, 0.47, 0.84],
+      head: [-24, 17],
+      lean: 3,
+      yaw: 4,
+    }),
+  },
+  medtech: {
+    mood: "steady",
+    gesture: "Count a pulse",
+    pose: (beat) => ({
+      left: [0.1, 0.26, 1.13],
+      leftElbow: [-1, -0.4, -0.7],
+      right: [0.04, 0.31, 1.19 + 0.006 * beat],
+      rightElbow: [1, -0.5, -0.6],
+      lean: 5,
+      head: [-8, 28],
+      yaw: 5,
+      aim: [-0.8, -0.1, -0.44],
+    }),
+  },
+  rockerboy: {
+    mood: "loose",
+    gesture: "Offbeat",
+    pose: (beat, t) => ({
+      left: [-0.38, 0.27, 1.35 + beat * 0.035],
+      leftElbow: [-0.43, -0.3, -1],
+      right: [0.1, 0.24, 1.1 + 0.081 * beat],
+      aim: [-0.49, 0.05, -0.87],
+      rightElbow: [1, -0.25, -0.6],
+      yaw: -18 + 5 * beat,
+      roll: -4 + 4 * beat,
+      lean: -3,
+      head: [27, 6 + Math.sin(t * 8 - 1) * 9],
+    }),
+  },
+  media: {
+    mood: "watchful",
+    gesture: "Frame a shot",
+    pose: (beat) => ({
+      left: [-0.16, 0.43, 1.48],
+      right: [0.15, 0.43, 1.49 + beat * 0.01],
+      leftElbow: [-1, -0.2, -0.6],
+      rightElbow: [1, -0.2, -0.6],
+      lean: 6,
+      yaw: -5,
+      roll: 7,
+      head: [8, 9],
+      aim: [-0.45, 0.48, 0.78],
+    }),
+  },
+  lawman: {
+    mood: "steady",
+    gesture: "Listen in",
+    pose: () => ({
+      left: [-0.18, 0.105, 1.55],
+      leftElbow: [-0.95, 0.34, -0.6],
+      right: [0.224, 0.05, 1.01],
+      rightElbow: [0.65, -0.85, 0],
+      lean: 3,
+      yaw: -7,
+      roll: -4,
+      head: [12, 14],
+    }),
+  },
+  exec: {
+    mood: "steady",
+    gesture: "Straighten cuffs",
+    pose: (beat) => ({
+      right: [-0.062, 0.285, 1.24],
+      rightElbow: [1, -0.4, -0.7],
+      aim: [-0.92, 0.35, 0.05],
+      left: [-0.035 + 0.04 * beat, 0.27, 1.18],
+      leftElbow: [-1, -0.6, -0.35],
+      yaw: 14,
+      lean: -3,
+      head: [-10, 25],
+    }),
+  },
+  fixer: {
+    mood: "loose",
+    gesture: "Size them up",
+    pose: () => ({
+      right: [0.068, 0.173, 1.46],
+      rightElbow: [0.32, 0.16, -1],
+      left: [0.105, 0.21, 1.165],
+      leftElbow: [-1, -0.45, -0.5],
+      aim: [-0.28, -0.36, 0.9],
+      lean: -4,
+      roll: 2,
+      yaw: -16,
+      head: [30, 8],
+    }),
+  },
+  nomad: {
+    mood: "loose",
+    gesture: "Neck stretch",
+    pose: (beat) => ({
+      right: [0.168, -0.121, 1.55],
+      rightElbow: [1, 0, 0.38],
+      left: [-0.175, 0.09, 1],
+      leftElbow: [-0.75, -1, 0],
+      yaw: 16,
+      lean: -5,
+      head: [-30 + 3 * beat, -9],
+      roll: -8,
+      aim: [-1, 0, 0],
+    }),
+  },
+};
+export type Bearing = {
+  role: CharacterId;
+  mood: Mood;
+  load: number;
+  coat: boolean;
+  injury: Injury | null;
+  hurt: number;
+};
+export function bearing(
+  role: CharacterId,
+  kit?: Equipment,
+  attitude?: Wardrobe["attitude"],
+  injury: Injury | null = null,
+  hurt = 0,
+): Bearing {
+  const armor = kit?.body?.id;
+  const weight = armor
+    ? {
+        leathers: 0.18,
+        kevlar: 0.21,
+        light_armorjack: 0.4,
+        bodyweight_suit: 0.12,
+        medium_armorjack: 0.58,
+        heavy_armorjack: 0.82,
+        flak: 0.9,
+        metalgear: 1,
+      }[armor]
+    : 0;
+  return {
+    role,
+    coat: kit?.layer === "duster",
+    mood: !attitude || attitude === "role" ? HABITS[role].mood : attitude,
+    load: Math.min(
+      1,
+      weight + (kit?.bag ? 0.1 : 0) + (kit?.weapons.some((w) => w.mount === "sling") ? 0.11 : 0),
+    ),
+    injury,
+    hurt,
+  };
+}
+const ease = (t: number) => {
+  const k = Math.max(0, Math.min(1, t));
+  return k * k * (3 - 2 * k);
+};
+const hold = (time: number, start: number, end: number, edge: number) =>
+  ease((time - start) / edge) * ease((end - time) / edge);
+const leanOn = (a: number, b: number, t: number) => a + (b - a) * t;
+const moveHand = (row: Row, index: number, [x, y, z]: V, weight: number) => {
+  row[index] = leanOn(row[index]!, x, weight);
+  row[index + 1] = leanOn(row[index + 1]!, y, weight);
+  row[index + 2] = leanOn(row[index + 2]!, z, weight);
+};
+const character = {
+  steady: { cadence: 0.86, shift: 0.022, gaze: 16, hip: 0.022, twist: 8, forward: -1.5 },
+  loose: { cadence: 0.96, shift: 0.042, gaze: 27, hip: -0.049, twist: -15, forward: -3 },
+  restless: { cadence: 1.32, shift: 0.033, gaze: 32, hip: 0.018, twist: 8, forward: 5 },
+  watchful: { cadence: 1.04, shift: 0.024, gaze: 38, hip: -0.019, twist: 14, forward: 3 },
+};
+/** A place to rest, a glance, then an occasional familiar gesture. The
+ * envelope dies away completely before it repeats. Starting to walk or
+ * picking something up hands all the joints back to the locomotion rig. */
+export function atEase(row: Row, p: Bearing, time: number, reduced = false) {
+  const { load, mood, injury, hurt } = p;
+  const style = character[mood];
+  const t = reduced ? 0 : time * style.cadence;
+  const shift = Math.sin(t * 0.78) * style.shift;
+  const lean = style.hip + shift * 0.73;
+  row[AT.hip] = lean * (1 - 0.35 * load);
+  row[AT.hip + 2]! -= load * 0.024 + hurt * 0.015;
+  row[AT.hipYaw] = style.twist * -0.48;
+  row[AT.yaw] = style.twist + 4 * Math.sin(t * 0.86);
+  row[AT.lean] = style.forward + load * 3 + hurt * 8;
+  row[AT.roll] = -lean * 72 + hurt * 3;
+  row[AT.head] = -row[AT.yaw]! * 0.8;
+  row[AT.head + 1] = (mood === "loose" ? -3 : 1) + hurt * 6;
+  row[AT.leftFoot]! -= load * 0.044;
+  row[AT.rightFoot]! += load * 0.044;
+  row[AT.rightFoot + 1]! -= mood === "loose" ? 0.085 : 0.028;
+  row[AT.leftFoot + 1]! += mood === "watchful" ? 0.063 : 0.012;
+  // Give the hand on the planted side somewhere to rest.
+  const near = -1 * (mood === "loose" || mood === "watchful" ? 1 : -1);
+  for (const s of [-1, 1]) {
+    const side = s === 1 ? AT.right : AT.left;
+    const belt = s === near && mood !== "restless";
+    moveHand(
+      row,
+      side,
+      [
+        lean * 0.42 + s * ((belt ? 0.213 : 0.262) + load * 0.055 + (p.coat ? 0.032 : 0)),
+        belt ? 0.124 : 0.056 + s * shift,
+        (belt ? 1.006 : 0.918) + load * 0.025 + shift * s * 0.45,
+      ],
+      1,
+    );
+    moveHand(
+      row,
+      s === 1 ? AT.rightElbow : AT.leftElbow,
+      [s * (belt ? 0.9 : 0.55), -0.95, belt ? 0 : -0.6],
+      1,
+    );
+  }
+  moveHand(row, AT.aim, [0, 0.3, -1], 1);
+  if (mood === "restless") {
+    row[AT.left + 1]! += 0.076 + 0.055 * Math.sin(4.3 * t);
+    row[AT.left + 2]! += 0.064 + 0.025 * Math.sin(4.3 * t + 1);
+  }
+  const loop = t % 17.7;
+  const glance = hold(loop, 6.2, 9.1, 0.61) - hold(loop, 11.5, 14.05, 0.77);
+  row[AT.head]! += style.gaze * glance;
+  row[AT.yaw]! += 8 * glance;
+  const gesture = hold(loop, 1.6, 4.95, 0.77);
+  if (gesture > 0 && injury !== "arm") {
+    const wave = Math.sin(t * (p.role === "rockerboy" ? 8 : 6));
+    const pose = HABITS[p.role].pose(wave, t);
+    for (const key of ["yaw", "lean", "roll"] as const)
+      if (pose[key] !== undefined) row[AT[key]] = leanOn(row[AT[key]]!, pose[key], gesture);
+    for (const key of ["left", "right", "leftElbow", "rightElbow", "aim"] as const)
+      if (pose[key]) moveHand(row, AT[key], pose[key], gesture);
+    if (pose.head) {
+      row[AT.head] = leanOn(row[AT.head]!, pose.head[0], gesture);
+      row[AT.head + 1] = leanOn(row[AT.head + 1]!, pose.head[1], gesture);
+    }
+    // Clear the webbing on a bulky jacket.
+    row[AT.left + 1]! += 0.042 * gesture * load;
+    row[AT.right + 1]! += 0.042 * gesture * load;
+  }
+  if (injury === "leg") {
+    row[AT.hip] = -0.057;
+    row[AT.hip + 2]! -= 0.026 + shift * 0.19;
+    row[AT.rightFoot + 1] = 0.15;
+  }
+  if (injury === "eye") row[AT.head]! += 12;
+  if (injury === "arm") cradle(row);
+}
+function cradle(row: Row) {
+  moveHand(row, AT.right, [-0.065, 0.215, 1.09], 1);
+  moveHand(row, AT.rightElbow, [0.75, -0.75, -1], 1);
+  moveHand(row, AT.aim, [-1, 0.12, 0.05], 1);
+  row[AT.roll]! += 4;
+}
+/** Add a little mass over the planted feet, then let the shoulders
+ * counter-rotate. Foot timing and distance continue to come from the path. */
+export function inStride(
+  row: Row,
+  p: Bearing,
+  turn: number,
+  walking: boolean,
+  kind: HeldKind | null,
+  behind: boolean,
+) {
+  const { load, injury, mood, hurt } = p;
+  const phase = 2 * Math.PI * turn;
+  const roll = Math.cos(phase - 1.86);
+  const sway = Math.sin(phase - 1.86);
+  const energy = mood === "restless" ? 1 : mood === "steady" ? -0.5 : 0;
+  row[AT.lean]! += load * (walking ? 3.6 : 5.7) + hurt * 5 + energy * 2.8;
+  row[AT.hip + 2]! -= load * (0.019 + 0.008 * Math.cos(2 * phase)) + hurt * 0.015;
+  row[AT.roll]! += roll * (mood === "loose" ? 3.2 : 1.4) + load * roll;
+  row[AT.yaw]! += (mood === "loose" ? 5 : 2) * sway * (1 - load * 0.67);
+  row[AT.head]! -= (mood === "loose" ? 4 : 1.8) * sway;
+  if (walking) {
+    const swing = 1 + energy * 0.23 - 0.38 * load;
+    for (const key of [AT.left, AT.right]) {
+      row[key]! += (key === AT.left ? -1 : 1) * (load * 0.05 + (p.coat ? 0.033 : 0));
+      row[key + 1] = 0.09 + (row[key + 1]! - 0.09) * swing;
+      row[key + 2]! += 0.035 * load + 0.03 * energy;
+    }
+    if (injury === "leg") {
+      const sore = Math.max(0, roll) ** 1.6;
+      row[AT.hip + 2]! -= sore * 0.063;
+      row[AT.lean]! += sore * 7;
+      row[AT.roll]! += sore * 9;
+      row[AT.rightFoot + 2] = 0.08 + (row[AT.rightFoot + 2]! - 0.08) * 0.6;
+    }
+    if (injury === "arm") cradle(row);
+  } else if (!behind && holdIt(kind) === "pistol") {
+    // Running with a pistol, keep the elbow tucked and the muzzle down.
+    moveHand(row, AT.right, [0.23, 0.31 + 0.055 * sway, 1.11 + 0.05 * roll], 1);
+    moveHand(row, AT.aim, [0.13, 0.64, -0.75], 1);
+  }
+}
+/** A second, much shorter expression of the same habits while armed.
+ * Shift the chest and chin around the held weapon. The director still
+ * owns the target, sight line and both grips. */
+function checkGuard(row: Row, role: CharacterId, t: number, weight: number) {
+  const beat = Math.sin(t * 8);
+  const brace = (yaw: number, roll: number, pitch: number, lean: number) => {
+    row[AT.yaw]! += yaw * weight;
+    row[AT.roll]! += roll * weight;
+    row[AT.head + 1]! += pitch * weight;
+    row[AT.lean]! += lean * weight;
+  };
+  switch (role) {
+    case "solo":
+      return brace(12, -4, -5, 4); // Lead with the shoulder.
+    case "netrunner":
+      return brace(-6, 5 + beat, 9, 3);
+    case "tech":
+      return brace(8, 3, 12 + beat * 2, 0); // Glance at the receiver.
+    case "medtech":
+      return brace(-7, -4, 6, 2);
+    case "rockerboy":
+      return brace(-10 + beat * 3, 5, beat * 6, -3);
+    case "media":
+      return brace(7, -6, -4, 2);
+    case "lawman":
+      return brace(-5, 5, -3, -2);
+    case "exec":
+      return brace(5, 1, -5, -5);
+    case "fixer":
+      return brace(-14, -3, -3, -3);
+    case "nomad":
+      return brace(7, 6 * beat, 1 + 3 * beat, 1); // Roll the shoulders.
+  }
+}
+/** In combat the eyes come back to the threat before the weight follows.
+ * No changes during aim, cover transitions, shield work, hits or attacks. */
+export function onGuard(
+  row: Row,
+  p: Bearing,
+  time: number,
+  mode: Mode,
+  kind: HeldKind | null,
+  behind: boolean,
+) {
+  if (behind || (mode !== "ready" && mode !== "calm" && mode !== "low")) return;
+  const { load, hurt, injury, mood } = p;
+  const style = character[mood];
+  const t = time * style.cadence;
+  const shift = Math.sin(t * 1.17);
+  const settle = hold(t % 7.9, 2.15, 4.25, 0.63);
+  const down = mode === "low";
+  row[AT.hip]! += shift * style.shift * (down ? 0.4 : 0.78);
+  row[AT.hip + 2]! -= (load * 0.022 + 0.013 * settle + hurt * 0.017) * (down ? 0.55 : 1);
+  row[AT.lean]! += load * 4 + 0.49 * style.forward + hurt * 6;
+  row[AT.roll]! += shift * (1 + hurt * 3) + (injury === "leg" ? -4 : 0);
+  row[AT.yaw]! += 0.48 * style.twist + shift * 2;
+  row[AT.head + 1]! += settle * (mood === "watchful" ? -3 : 4) + (injury === "eye" ? 5 : 0);
+  if (holdIt(kind) === "pistol") {
+    row[AT.right + 1]! -= (down ? 0.015 : 0.042) * settle;
+    row[AT.right + 2]! += 0.078 * settle;
+    row[AT.aim + 2]! += 0.18 * settle;
+  } else if (holdIt(kind) === "long" || holdIt(kind) === "light") {
+    row[AT.right + 2]! += 0.036 * settle;
+    row[AT.aim]! += 0.14 * settle;
+  } else if (kind === "sword") {
+    row[AT.right]! += 0.043 * settle;
+    row[AT.aim + 2]! += 0.32 * settle;
+  }
+  if (!down && !injury && settle > 0)
+    checkGuard(row, p.role, t, settle * (1 - load * 0.34) * (1 - hurt * 0.57));
+  if (injury === "arm") row[AT.right + 2]! -= 0.047;
+}
+
+/** Extension at the four knuckles, from index to little finger, right
+ * hand then left. Only a hand free of equipment gets the gesture. */
+const relaxed = [0.71, 0.63, 0.54, 0.47, 0.71, 0.63, 0.54, 0.47];
+const signs: Record<CharacterId, readonly number[]> = {
+  solo: [0.73, 0.8, 0.77, 0.67, 0.38, 0.33, 0.32, 0.31],
+  netrunner: [1, 0.78, 0.49, 0.26, 1, 1, 0.98, 0.97],
+  tech: [0.91, 0.43, 0.21, 0.15, 0.97, 0.18, 0.06, 0.12],
+  medtech: [0.99, 0.98, 0.08, 0.05, 0.83, 0.84, 0.78, 0.73],
+  rockerboy: [0.62, 0.17, 0.19, 0.28, 0.87, 0.08, 0.15, 0.61],
+  media: [1, 0.04, 0, 0.08, 1, 0.04, 0, 0.08],
+  lawman: [0.48, 0.41, 0.26, 0.25, 0.91, 0.94, 0.31, 0.19],
+  exec: [0.48, 0.21, 0.16, 0.13, 0.81, 0.93, 0.92, 0.79],
+  fixer: [0.69, 0.34, 0.1, 0.06, 0.41, 0.48, 0.4, 0.38],
+  nomad: [0.73, 0.78, 0.69, 0.51, 0.61, 0.56, 0.49, 0.44],
+};
+export function freeHands(p: Bearing, idleAt: number | null, quiet: boolean, out: Float32Array) {
+  const t = (idleAt ?? 0) * character[p.mood].cadence;
+  const gesture = quiet || p.injury === "arm" ? 0 : hold(t % 17.7, 1.6, 4.95, 0.77);
+  for (let i = 0; i < 8; i++) {
+    let extend = signs[p.role][i]!;
+    if (p.role === "netrunner" && i < 3)
+      extend -= 0.41 * Math.max(0, Math.sin(t * 10 - 2.1 * i)) ** 2;
+    if (p.role === "rockerboy" && i >= 4) extend += 0.08 * Math.sin(t * 8 - i * 0.43);
+    out[i] = leanOn(p.injury === "arm" && i < 4 ? 0.19 : relaxed[i]!, extend, gesture);
+  }
+}
+
+/** A blink has a fast downstroke and a slower reopening. A small eye
+ * movement leads a turn, then comes back to centre. */
+export type Expression = readonly [blink: number, glance: number, brow: number, smile: number];
+export function expression(
+  p: Bearing,
+  time: number,
+  quiet: boolean,
+  asleep: boolean,
+  idleAt: number | null,
+): Expression {
+  if (asleep) return [1, 0, 0, 0];
+  if (quiet) return [0, 0, 0, 0];
+  const blinkAt = (start: number) => {
+    const t = (time % 14.2) - start;
+    return ease(t / 0.07) * (1 - ease((t - 0.084) / 0.13));
+  };
+  const blink = blinkAt(1.24) + blinkAt(5.9) + blinkAt(6.2) + blinkAt(10.87);
+  const { mood } = p;
+  const cycle = ((idleAt ?? time) * character[mood].cadence) % 17.7;
+  const glance = hold(cycle, 6.06, 7.08, 0.18) - hold(cycle, 11.36, 12.6, 0.16);
+  const accent = hold(cycle, 1.63, 4.42, 0.52);
+  return [
+    blink,
+    glance * (idleAt === null ? 0.47 : 1),
+    idleAt === null ? -0.43 : (mood === "watchful" ? -0.46 : 0.56) * accent,
+    idleAt !== null && mood === "loose" ? accent : -p.hurt * 0.4,
+  ];
+}

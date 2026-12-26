@@ -361,3 +361,12 @@
     font-size: 0.78rem;
   }
 }
+
+@media (max-width: 760px) {
+  .pc-fit .pc-camera {
+    gap: 0.07rem;
+  }
+  .pc-fit .pc-camera button {
+    padding-inline: 0.35rem;
+  }
+}

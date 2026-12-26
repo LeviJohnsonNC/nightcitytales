@@ -1,5 +1,7 @@
 /** Keeping one of the new fights: every turn of it written down as soon as it is decided,
  * while it is still being watched, and the player's pockets settled when it is over. */
+import { readKept } from "@/engine/homeRoom/kept";
+import { HOME_ROOM_FLAG } from "../campaign/homeRoom";
 import { liveInventory } from "../play/liveInventory";
 import { refreshedCast } from "./lifeCast";
 import { setLoads } from "@/features/campaign/gunLoads";
@@ -126,6 +128,7 @@ export async function loadFight(campaignId: string) {
     equipment: {
       rows: liveInventory(full.inventory, character),
       implants: full.cyberware,
+      wardrobe: readKept(full.flags.find((f) => f.flag === HOME_ROOM_FLAG)?.value)?.room.wardrobe,
       startSp: saved.from.sp,
       gunRows: saved.from.guns.map((g) => g.id),
     },

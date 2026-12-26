@@ -327,7 +327,7 @@ export class Guests {
   private async enter(friend: Friend, already: boolean) {
     const { gl } = this.host;
     if (!gl || this.round.has(friend.key)) return;
-    const person = this.bodies.get(friend.key) ?? new Person(gl);
+    const person = this.bodies.get(friend.key) ?? new Person(gl, this.still);
     this.bodies.set(friend.key, person);
     const used = new Set([...this.round.values()].map((r) => r.slot));
     const r: Round = {

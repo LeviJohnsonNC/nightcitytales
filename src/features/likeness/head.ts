@@ -36,12 +36,18 @@ export function sculptHead(f: Likeness, covered = false, chrome?: Chrome) {
     const tip = f.nose === "wide" ? 15 : f.nose === "narrow" ? 9 : 11.5;
     const offset = f.nose === "crooked" ? 5 * bump(z + 16, 15) : 0;
     const bone =
-      6 * bump(ax - 42, 19) * bump(z + 20, 15) + 5 * bump(ax - 30, 30) * bump(z - 17, 10);
+      8 * bump(ax - 44, 19) * bump(z + 21, 16) +
+      5 * bump(ax - 30, 30) * bump(z - 17, 10) -
+      (f.face === "round" ? 1 : 4) * bump(ax - 54, 17) * bump(z + 47, 19);
     const nose =
-      (14 * bump(z + 12, 29) + 13 * bump(z + 30, 10)) * bump(x - offset, tip) +
-      10 * bump(z + 34, 7) * bump(ax - 11, 7);
-    const mouth = 8 * bump(x, 32) * bump(z + 59, 17) + 6 * bump(x, 23) * bump(z + 94, 10);
-    const socket = 6 * bump(ax - 33, 19) * bump(z, 11);
+      (15 * bump(z + 12, 29) + 16 * bump(z + 30, 10)) * bump(x - offset, tip) +
+      11 * bump(z + 34, 7) * bump(ax - 11, 7) -
+      1.8 * bump(x, 3.2) * bump(z + 46, 6);
+    const mouth =
+      9 * bump(x, 32) * bump(z + 59, 16) +
+      8 * bump(x, 24) * bump(z + 92, 12) -
+      1.8 * bump(z + 73, 6) * bump(x, 14);
+    const socket = 7 * bump(ax - 33, 21) * bump(z - 2, 12);
     const depth = 95 * Math.sqrt(Math.max(0, 1 - ((z - 13) / 111) ** 2));
     const j = lower(z);
     const center = -6 + 49 * j;
@@ -57,7 +63,6 @@ export function sculptHead(f: Likeness, covered = false, chrome?: Chrome) {
       -6 + 49 * j + 104 * Math.cos(a) * Math.sqrt(Math.max(0, 1 - ((z - 14) / 110) ** 2));
     return [x, Math.cos(a) > 0 ? front(x, z) : back, z];
   });
-  b.bead("skin", [0, -9, -76], [44, 45, 54], 20, 0.76);
   const on = (x: number, z: number, lift = 1.2): V => [x, front(x, z) + lift, z];
   const line = (mat: Made, coords: [number, number][], r: number | number[], lift = 1, open = 1) =>
     b.strand(
@@ -68,7 +73,7 @@ export function sculptHead(f: Likeness, covered = false, chrome?: Chrome) {
       6,
       open,
     );
-  const eyeH = { wide: 8.2, narrow: 4.6, almond: 6.4, hooded: 5.4 }[f.eyes];
+  const eyeH = { wide: 7.5, narrow: 4.5, almond: 5.8, hooded: 5.1 }[f.eyes];
   const brow = { natural: 3.6, arched: 3.2, heavy: 5.6, fine: 2.1 }[f.brow];
   for (const s of [-1, 1]) {
     // Helix, concha and lobe.
@@ -87,6 +92,7 @@ export function sculptHead(f: Likeness, covered = false, chrome?: Chrome) {
       [2, 3, 4, 3, 1],
     );
     if (f.metal === "earrings" || f.metal === "both") {
+      b.flex(5, ([, , z]) => [0, 0, Math.max(0, -z - 31)]);
       b.bead("metal", [side, 6, -31], [4, 4, 4]);
       b.strand(
         "metal",
@@ -98,6 +104,7 @@ export function sculptHead(f: Likeness, covered = false, chrome?: Chrome) {
         1.55,
       );
     }
+    b.flex(0);
     const implant = chrome?.sites.find((l) => l.site === "eye" && sign(l.side) === s);
     const audio = chrome?.sites.find((l) => l.site === "ear" && sign(l.side) === s);
     if (audio && !covered) {
@@ -153,7 +160,9 @@ export function sculptHead(f: Likeness, covered = false, chrome?: Chrome) {
       const z = 1.8 * t + eyeH * h * edge ** 0.74;
       return [x, front(x, z) + 1.7 + edge * (4.8 - 1.9 * h * h) + offset, z];
     };
+    b.flex(2, ([x, , z]) => [0, -11, -z + (1.8 * (s * x - 32)) / 17 - 1.3]);
     b.sheet(implant ? "dark" : "inner", 16, 6, (u, v) => eye((u * 2 - 1) * s, v * 2 - 1), false);
+    b.flex(2, ([x, , z]) => [1, -12, -z + (1.8 * (s * x - 32)) / 17 - 1.3]);
     for (const ring of implant ? [1, 0.9, 0.74, 0.57, 0.39] : [1, 0.84, 0.43]) {
       b.sheet(
         implant
@@ -172,7 +181,7 @@ export function sculptHead(f: Likeness, covered = false, chrome?: Chrome) {
         18,
         4,
         (u, v) => {
-          const t = 0.37 * ring * v * Math.sin(u * tau) * s;
+          const t = 0.38 * ring * v * Math.sin(u * tau) * s;
           const h =
             clamp(
               0.5 +
@@ -184,8 +193,40 @@ export function sculptHead(f: Likeness, covered = false, chrome?: Chrome) {
         },
       );
     }
-    b.bead("white", eye(-0.12 * s, 0.35, 1.5), [1.25, 0.9, 1.25], 7);
+    b.bead("white", eye(0.12 * s, 0.35, 1.9), [1.18, 0.72, 1.18], 8);
+    b.bead("white", eye(-0.17 * s, -0.35, 1.5), [0.53, 0.4, 0.53], 6);
+    // Each lid folds down over the eyeball along its curved surface.
+    // The iris and white tuck into the socket as the lids meet.
     for (const h of [1, -1]) {
+      b.flex(1, ([x, , z]) => {
+        const t = (x * s - 32) / 17;
+        if (Math.abs(t) >= 1) return [0, 0, 0];
+        const rim = eye(t, h, 0.9);
+        const shut = eye(t, -0.27, 2.55);
+        const weight = clamp(1 - ((z - rim[2]) * h) / 3.5);
+        return [0, (shut[1] - rim[1]) * weight, (shut[2] - rim[2]) * weight];
+      });
+      b.sheet(
+        implant ? "metal" : "skin",
+        22,
+        3,
+        (u, v) => {
+          const t = (u * 2 - 1) * s;
+          const rim = eye(t, h, 1);
+          const fold = h === 1 ? v : 1 - v;
+          return [rim[0], rim[1] + 0.85 - fold * 4, rim[2] + h * fold * 3.8];
+        },
+        false,
+        0.88,
+      );
+      // Translate the whole lash, including its upper edge, to the new lid.
+      b.flex(1, ([x, , z]) => {
+        const t = (x * s - 32) / 17;
+        if (Math.abs(t) >= 1) return [0, 0, 0];
+        const rim = eye(t, h, 0.9);
+        const shut = eye(t, -0.27, 2.88);
+        return [0, shut[1] - rim[1], shut[2] - rim[2] - (z - rim[2]) * 0.44];
+      });
       const lash = h === 1 || f.makeup !== "none";
       b.strand(
         lash ? "dark" : "extra",
@@ -193,6 +234,7 @@ export function sculptHead(f: Likeness, covered = false, chrome?: Chrome) {
         [0.4, 1.1, lash ? 1.55 : 0.9, lash && f.makeup !== "none" ? 2.6 : 1.1, 1, 0.1],
       );
     }
+    b.flex(3);
     const lift = f.brow === "arched" ? 6 : 0;
     line(
       "bottom",
@@ -206,7 +248,8 @@ export function sculptHead(f: Likeness, covered = false, chrome?: Chrome) {
       [1.5, brow, brow * 0.84, 1.7, 0.2],
       2,
     );
-    if (f.eyes === "hooded" || f.age !== "smooth")
+    b.flex(0);
+    if (f.eyes !== "wide" || f.age !== "smooth")
       line(
         "extra",
         [
@@ -214,7 +257,7 @@ export function sculptHead(f: Likeness, covered = false, chrome?: Chrome) {
           [31 * s, 11],
           [48 * s, 8],
         ],
-        [0.2, 1, 0.15],
+        [0.2, f.eyes === "hooded" || f.age !== "smooth" ? 1 : 0.63, 0.15],
         0.7,
         0.7,
       );
@@ -268,7 +311,11 @@ export function sculptHead(f: Likeness, covered = false, chrome?: Chrome) {
     );
     if (f.freckles)
       for (let i = 1; i < 31; i++) {
-        const p = on(s * (10 + ((31 * i) % 44)), -15 - ((i * 17) % 19), 0.58);
+        const p = on(
+          s * (11 + 42 * (0.5 + 0.5 * Math.sin(31.3 * i * i + s))),
+          -21 + 9 * Math.sin(i * 7.12 + s * 2) - 4 * Math.cos(i * i),
+          0.52,
+        );
         b.bead("extra", p, [i % 3 ? 0.63 : 1.04, 0.58, i % 3 ? 0.67 : 1.1], 6, 0.92);
       }
     if (implant) {
@@ -376,13 +423,19 @@ export function sculptHead(f: Likeness, covered = false, chrome?: Chrome) {
   if (f.metal === "septum" || f.metal === "both")
     b.strand(
       "metal",
-      Array.from(
-        { length: 12 },
-        (_, i) =>
-          [7 * Math.sin(i * 0.52), 119 + 2 * Math.cos(i * 0.52), -40 + 7 * Math.cos(i * 0.52)] as V,
-      ),
+      Array.from({ length: 15 }, (_, i) => {
+        const t = (i * tau) / 14;
+        // The upper arc enters the septum. Measure from this nose
+        // rather than floating at the tip of the widest preset.
+        return [
+          6.8 * Math.sin(t),
+          front(0, -38) - 1.6 - 4.1 * Math.cos(t),
+          -41 + 6.8 * Math.cos(t),
+        ] as V;
+      }),
       1.45,
     );
+  b.flex(4);
   const lipZ = -60 - length * 0.32;
   for (const h of [-1, 1]) {
     b.sheet(
@@ -416,6 +469,7 @@ export function sculptHead(f: Likeness, covered = false, chrome?: Chrome) {
     [0.2, 0.7, 0.85, 0.7, 0.2],
     4,
   );
+  b.flex(0);
   if (f.scar !== "none") {
     const path: [number, number][] =
       f.scar === "brow"
@@ -503,7 +557,11 @@ export function sculptHead(f: Likeness, covered = false, chrome?: Chrome) {
         const a = (2 * u - 1) * half;
         const edge = Math.abs(a) / half;
         const base = -chin + 1 + edge ** 3 * 44;
-        const top = full || f.beard === "stubble" ? -73 + 60 * edge ** 1.35 : -73 + 16 * edge;
+        const top =
+          (full || f.beard === "stubble"
+            ? -72 + 55 * edge ** 1.92 + 5 * bump(edge - 0.43, 0.08) + 3 * bump(edge, 0.11)
+            : -73 + 16 * edge) +
+          1.08 * Math.sin(52 * a);
         const z = base + v * (top - base);
         const x = rx(z) * Math.sin(a);
         const grow = (full ? 16 : f.beard === "goatee" ? 8 : 0) * (1 - edge ** 3) * (1 - v ** 2);
@@ -550,12 +608,12 @@ export function sculptHead(f: Likeness, covered = false, chrome?: Chrome) {
       line(
         "bottom",
         [
-          [s * 1, -47],
-          [s * 13, -48],
-          [s * 22, -51],
-          [s * 28, -63],
+          [s * 0.3, -48],
+          [s * 12, -49],
+          [s * 22, -53],
+          [s * 28, f.beard === "full" ? -68 : -62],
         ],
-        [3, 5, 5, 0.8],
+        [2.7, 5, 5, f.beard === "full" ? 2.5 : 0.7],
         4,
       );
   hairOn(b, chrome?.techhair && !f.accent ? { ...f, accent: chrome.color } : f, covered);

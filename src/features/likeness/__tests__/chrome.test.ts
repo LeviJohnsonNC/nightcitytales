@@ -128,6 +128,8 @@ describe("installed cyberware", () => {
     expect(layers.find((l) => l.device)?.extension).toBe(0);
     const mesh = hardwareMesh(look.chrome!);
     expect(mesh.corners).toBeLessThan(15000);
+    const moving = new Set(mesh.motion!.filter((_, i) => i % 4 === 0).filter((j) => j >= 8));
+    expect([...moving]).toEqual([12, 13, 14, 15]);
     const bound = new Set(mesh.bones.filter((_, i) => i % 4 === 0));
     for (const name of ["foreL", "handL", "shinR", "footR"] as const)
       expect(bound.has(BONES.indexOf(name))).toBe(true);

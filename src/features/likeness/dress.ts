@@ -2,6 +2,8 @@ import type { Likeness } from "@/engine/likeness";
 import type { Appearance } from "../play/people/appearance";
 import { hex } from "../play/people/peoplePaint";
 import type { Dressed } from "../skirmish/figures/studio";
+import { artwork } from "./style";
+import { printPlate } from "./prints";
 import { alloyColors } from "./hardware";
 import { shellColors } from "./armor";
 import { storedPart, type Equipment, type Mount } from "./equipment";
@@ -41,16 +43,26 @@ export function faceColors(f: Likeness) {
   return result;
 }
 export function clothing(
-  look: Pick<Appearance, "colors" | "hat" | "likeness" | "kit" | "chrome">,
+  look: Pick<Appearance, "colors" | "hat" | "likeness" | "kit" | "chrome" | "style">,
   body: FigurePart,
   head: FigurePart,
   active: HeldKind | null = null,
   struck = 0,
 ): Dressed[] {
-  const { colors, hat, likeness, kit, chrome } = look;
+  const { colors, hat, likeness, kit, chrome, style } = look;
+  const print =
+    style && kit
+      ? {
+          tile: printPlate(artwork(style)),
+          layer: kit.layer,
+          woman: kit.woman,
+          armored: !!kit.body,
+          dye: hex(colors.glow ?? "#65efff").map((v) => v / 255),
+        }
+      : undefined;
   const face = likeness ? faceColors(likeness) : { ...colors, ...hat };
   const layers: Dressed[] = [
-    { part: body, colors, likeness, chrome },
+    { part: body, colors, likeness, chrome, print },
     {
       part: head,
       colors: chrome
@@ -81,6 +93,7 @@ export function clothing(
     }
   }
   if (!kit) return layers;
+  if (style) layers.push({ part: body, colors, likeness, chrome, tailor: kit });
   if (
     kit.body ||
     kit.head ||
@@ -93,7 +106,14 @@ export function clothing(
     kit.weapons.length ||
     kit.shield
   )
-    layers.push({ part: body, colors: shellColors(kit), armor: kit, likeness, struck });
+    layers.push({
+      part: body,
+      colors: shellColors(kit),
+      armor: kit,
+      likeness,
+      struck,
+      print: kit.body ? print : undefined,
+    });
   return layers.concat(stowed(kit, active, colors));
 }
 
@@ -112,30 +132,4 @@ export function stowed(
     parts.push({ part: storedPart(weapon), colors, mount: weapon.mount, carrier: kit });
   }
   return parts;
-}
-
-/** An inertial bend from turning or leaning. The roots never move. Multiple
- * shadow and colour passes for a pose must sample the same spring. */
-export class HairMotion {
-  private turn: number | null = null;
-  private offset = 0;
-  private rate = 0;
-  private time = 0;
-  bend(now: number, heading: number) {
-    const dt = (now - this.time) / 1000;
-    if (this.turn !== null && dt < 0.004) return this.offset;
-    if (this.turn === null || dt > 0.16) this.offset = this.rate = 0;
-    else {
-      const change = heading - this.turn;
-      this.rate -= Math.sin(change) * 0.52;
-      const h = dt / Math.ceil(dt * 120);
-      for (let t = 0; t < dt - 1e-6; t += h) {
-        this.rate -= (this.offset * 115 + this.rate * 13) * h;
-        this.offset = Math.max(-0.037, Math.min(0.037, this.offset + this.rate * h));
-      }
-    }
-    this.turn = heading;
-    this.time = now;
-    return this.offset;
-  }
 }

@@ -1,8 +1,10 @@
 /** Unsaved examples shared by /test-home and named /test-fight fixtures. */
 import { ARMOR } from "@/engine/catalog";
 import type { CampaignInventoryItem as Row } from "@/lib/backend";
-import { sampleImplants, withChrome } from "./chrome";
-import { equippedLook } from "./equipment";
+import { sampleImplants } from "./chrome";
+import { CHARACTERS } from "@/engine/skirmish";
+import { homeLooks } from "./style";
+import { readWardrobe } from "@/engine/homeRoom/wardrobe";
 import { BASE_FACE, type Likeness } from "@/engine/likeness";
 import { described } from "./describe";
 import { playerAppearance } from "../play/people/appearance";
@@ -84,10 +86,24 @@ export function reviewDweller(p: URLSearchParams) {
     }
   }
   const implants = sampleImplants((p.get("chrome") ?? "").split(","));
+  const role =
+    CHARACTERS.find((c) => c === p.get("who")) ??
+    (example.name === "Echo" ? "netrunner" : example.name === "Rook" ? "nomad" : "solo");
+  const outfits = homeLooks(example.appearance, rows, implants, role);
+  const injury = (["arm", "leg", "eye"] as const).find((s) => s === p.get("injury")) ?? null;
   return {
     ...example,
     rows,
     implants,
-    appearance: withChrome(equippedLook(example.appearance, rows), implants),
+    appearance: outfits.look,
+    outfits,
+    role,
+    injury,
   };
+}
+
+export function reviewWardrobe(p: URLSearchParams) {
+  return ["wear", "cut", "dye", "print", "attitude"].some((key) => p.has(key))
+    ? readWardrobe({ ...Object.fromEntries(p), color: p.get("dye") })
+    : undefined;
 }

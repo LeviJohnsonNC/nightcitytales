@@ -32,7 +32,8 @@ export const storedPart = (w: Carried): FigurePart =>
       : (("held-" + w.kind) as FigurePart);
 
 export type Equipment = {
-  layer: "field" | "street" | "formal" | "ribbed" | "shell" | "moto" | "hoodie" | "clubber";
+  layer:
+    "field" | "street" | "formal" | "ribbed" | "duster" | "shell" | "moto" | "hoodie" | "clubber";
   body: Shell | null;
   ablates: boolean;
   head: Shell | null;

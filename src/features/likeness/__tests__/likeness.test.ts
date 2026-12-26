@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { FollowThrough } from "../../skirmish/figures/drape";
 import { describe, it, expect } from "vitest";
 import {
   BASE_FACE,
@@ -16,7 +17,6 @@ import { playerAppearance } from "@/features/play/people/appearance";
 import { figureOf } from "@/features/skirmish/skirmishCast";
 import { exampleFor } from "../examples";
 import { described } from "../describe";
-import { HairMotion } from "../dress";
 import { sculptHead } from "../head";
 
 describe("a player's appearance", () => {
@@ -123,15 +123,17 @@ describe("a player's appearance", () => {
       ).toBe(true);
     }
   });
-  it("keeps the roots in the rig and lets the loose ends settle", () => {
-    expect(skeleton(REST, {}).head.o[2]).toBeGreaterThan(1.6);
-    const motion = new HairMotion();
-    expect(motion.bend(0, 0)).toBe(0);
-    const moved = motion.bend(20, 1);
-    expect(moved).toBeLessThan(0);
-    expect(motion.bend(20, 1)).toBe(moved);
-    for (let time = 40; time < 1600; time += 20) motion.bend(time, 1);
-    expect(motion.bend(1600, 1)).toBeCloseTo(0, 4);
-    expect(motion.bend(2100, -2)).toBe(0);
+  it("keeps the roots in the rig and lets the ends and chain settle after a turn", () => {
+    const head = skeleton(REST, {}).head.o;
+    expect(head[2]).toBeGreaterThan(1.6);
+    const motion = new FollowThrough();
+    motion.step(0.02, 0, head, 0, 0);
+    expect(motion.offset).toEqual([0, 0, 0, 0]);
+    motion.step(0.02, 1, head, 2, 0);
+    expect(motion.offset[0]).toBeLessThan(0);
+    expect(motion.offset[1]).toBeGreaterThan(0);
+    expect(motion.offset[3]).toBeGreaterThan(0);
+    for (let step = 0; step < 95; step++) motion.step(0.02, 1, head, 0, 0);
+    for (const n of motion.offset) expect(n).toBeCloseTo(0, 4);
   });
 });

@@ -85,7 +85,9 @@ test("can be played to its end with the keyboard", async ({ page, isMobile }) =>
   await page.keyboard.down(" ");
   const until = Date.now() + 300_000;
   while (Date.now() < until && !(await report.isVisible())) {
-    if (!(await end.isEnabled().catch(() => false))) {
+    // The last shot can replace this button with the report between
+    // polls. Return to the loop to check the result if that happens.
+    if (!(await end.isEnabled({ timeout: 500 }).catch(() => false))) {
       await page.waitForTimeout(150);
       continue;
     }

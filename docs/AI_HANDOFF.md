@@ -1,15 +1,18 @@
-# Installed cyberware · 26 December 2026 04:36 UTC
+# Player motion and style · 26 December 2026 11:12 UTC
 
-- LeviJohnsonNC/nightcitytales · codex/player-cyberware from main 17ba4ba3. [Equipment #573](https://github.com/LeviJohnsonNC/nightcitytales/pull/573) merged. [Earlier equipment guide](player-equipment.md).
-- Milestone 4. Use the actual installed chrome at home and in combat. Respect attachments, side preferences, clothing, existing rules and saves.
-- Implementation ba4fa446 and fa629b69 cover likeness, equipment, apartment, skirmish and browser fixtures. [Review guide and screenshots](player-cyberware.md) in the following docs commit. [Review branch PR](https://github.com/LeviJohnsonNC/nightcitytales/pulls?q=head%3Acodex%2Fplayer-cyberware).
-- fa629b69 passed 7,851 tests, typecheck, build and lint (16 warnings). Inspected Chromium home, phone layout and combat firing. See PR for wider browser and CI results. Local combat lacks the existing hosted music track.
-- Awaiting player review and merge. Verify a live ripperdoc install across reload, home and combat, plus a physical phone. No hosted saves changed.
-- Resume with “Read docs/AI_HANDOFF.md and continue installed cyberware from the latest verified revision.”
+- LeviJohnsonNC/nightcitytales · codex/player-style-motion merged with main 36d7322e. [Cyberware #575](https://github.com/LeviJohnsonNC/nightcitytales/pull/575) tested well and merged. [Prior guide](player-cyberware.md).
+- Resolved the overlap with pets #576 in src/engine/homeRoom/index.ts by exporting both modules. Typecheck, focused lint and 361 tests passed on the combined tree. See #577 for the post-merge browser and CI results.
+- Milestones 5 and 6 together. Role gestures, physical motion, apartment wardrobe and mirror, cinematic materials and lighting. Keep gear, chrome, saves and actions truthful.
+- [PR #577 and latest browser/CI results](https://github.com/LeviJohnsonNC/nightcitytales/pull/577) · [Guide, local paths and captures](player-style.md). Implementation 3f74ca2e, guide 9ae4dd97 and playback checks 4a0e0f1b pushed. See src/features/likeness, home/stage, skirmish, engine/homeRoom, tools/art/people, e2e.
+- This follow-up fits each long-coat panel to the moving thigh and shin in skirmish/figures/{body,drape}.ts. Both new coat mesh tests caught the knee clipping on 4a0e0f1b and pass with the fix. Refreshed the guide and captures. Reviewed Rook and Echo in guard, cover and aim and the same Nomad walking at home and changing weapons at Club Atlantis.
+- Local gates passed on the coat change. 7,899 tests in 519 files, typecheck, production build, lint with 16 existing warnings and changed-file formatting. Axe on the mirror passed. Earlier checks covered furniture undo/redo, free walking, landscape and all 37 applicable desktop and phone cases across the run and retries. See the PR for the combined browser pass on the coat change and its head SHA. The only skipped case is the keyboard-only fight on a phone.
+- Measured 87–90% fewer projected player shadow triangles across three apartment fixtures. No hosted saves, physical-phone timings or changes to portraits and the fixed-pose board.
+- Next confirm the final checks on #577 and let the owner review and merge. Try the shirt button at home, save a coat, then inspect that character in a fight.
+- Resume with “Read docs/AI_HANDOFF.md and continue the player motion and style milestones from the latest verified revision.”
 
 # Visitors at home · 26 December 2026
 
-- claude/quirky-thompson-6irlym from main 36d73222. Step 3 part 3 of the home; the owner: "Sure start on visitors please".
+- claude/quirky-thompson-6irlym, #579, with main 1c450d3a (#577) merged in. Step 3 part 3 of the home; the owner: "Sure start on visitors please".
 - Built: [who comes over](home.md#who-comes-over). No migration, prompt change or paid call.
 - Checked: 7,942 tests, types, lint (16 warnings), build, browser tests and accessibility of the four new cards at desktop and phone width; a knock,
   letting in, a talk, asking a second person over by typing, leaving the room and coming back, and going to bed, all through
@@ -18,29 +21,17 @@
 - Next: the owner plays it. Then step 4, break-ins, on their word. Keep the surprises in pets and visitors out of chat, PRs and docs.
 - Fresh prompt: "Read docs/AI_HANDOFF.md and docs/home.md. Fix what the owner found, or plan step 4."
 
-# A cat and a robot dog · 26 December 2026
+# The home so far · 26 December 2026
 
-- Merged as #576, not yet played by the owner: [who else lives there](home.md#who-else-lives-there).
+All merged, none of it played in the game by the owner yet:
 
-# Reasons to go home · 26 December 2026
-
-- Merged as #574, not yet played by the owner: [Humanity back at home, and one preparation before a
+- #576 [a cat and a robot dog](home.md#who-else-lives-there); #574 [Humanity back at home, and one preparation before a
   job](home.md#reasons-to-go-home).
-
-# Trophies, Role pieces and a gun rack · 26 December 2026
-
-- Merged as #572, not yet played by the owner: [what nobody can buy](home.md#what-nobody-can-buy). Never tell the owner
-  what the trophies are for ("Surprise me!"): not in chat, a PR or a doc.
-
-# Furniture shops · 26 December 2026
-
-- Merged as #567, not yet played by the owner: [42 pieces only the city's shops have](home.md#furniture-from-the-city).
-  Six keeper portraits are open (prompts in [art-style](art-style.md)); initials until then.
-
-# Every home, moving and first homes · 26 December 2026
-
-- Merged as #564, not yet played by the owner: [seven homes, moving, buying, and a first home to
-  pick](home.md#every-home-and-moving).
+- #572 [trophies, Role pieces and a gun rack](home.md#what-nobody-can-buy). Never tell the owner what the trophies are for
+  ("Surprise me!"): not in chat, a PR or a doc.
+- #567 [42 pieces only the city's shops have](home.md#furniture-from-the-city). Six keeper portraits are open (prompts in
+  [art-style](art-style.md)); initials until then.
+- #564 [seven homes, moving, buying, and a first home to pick](home.md#every-home-and-moving).
 
 # Heywood Docks · 25 December 2026 23:50 UTC
 

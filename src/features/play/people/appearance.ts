@@ -31,6 +31,10 @@ export type WeaponKind =
   | "bow";
 export type Build = "m" | "w";
 export type Appearance = {
+  style?: {
+    role: import("@/engine/skirmish").CharacterId;
+    wardrobe: import("@/engine/homeRoom/wardrobe").Wardrobe;
+  };
   chrome?: import("../../likeness/chrome").Chrome;
   kit?: import("../../likeness/equipment").Equipment;
   likeness?: import("@/engine/likeness").Likeness;

@@ -38,7 +38,7 @@ const protection: Record<ArmorId, number> = {
   metalgear: 6,
 };
 
-class Forge extends Sculpt {
+export class Forge extends Sculpt {
   // An octagonal cross section with round-over at both ends.
   panel(material: Made, center: V, half: V, slope = 0, taper = 0) {
     const levels = [

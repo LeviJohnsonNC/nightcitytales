@@ -7,27 +7,46 @@ import { remainingBodySp } from "@/engine/skirmish/enlist";
 import type { Likeness } from "@/engine/likeness";
 import type { Chrome, Device } from "../../likeness/chrome";
 import { hardwareMesh, deployedMesh } from "../../likeness/hardware";
+import { tailoringMesh } from "../../likeness/tailoring";
+import { printAtlas } from "../../likeness/prints";
 import { armorMesh } from "../../likeness/armor";
 import { mountFrame } from "../../likeness/mounts";
 import type { Equipment, Mount } from "../../likeness/equipment";
 import { sculptHead } from "@/features/likeness/head";
-import { HairMotion } from "@/features/likeness/dress";
+import type { Drape } from "./drape";
 import { BONES, REST, bonesOf, type Bone, type Bones } from "@/features/play/people/bones";
 import { skeleton } from "@/features/play/people/skeleton";
 import { cross, dot, unit, type Frame, type V } from "@/features/play/people/frames";
 import { figureUrl, type FigurePart } from "@/features/play/people/figureParts";
 import { PLACE, readMesh, type MeshData } from "@/features/play/people/meshFile";
+import { silhouette } from "./silhouette";
 import { PLATED, colorsOf, shineTable } from "./look";
 import { FRAGMENT, SHADES, VERTEX, WOUNDS } from "./shaders";
 import type { Colors } from "@/features/play/people/peoplePaint";
 import type { StagePatch } from "@/features/play/courtyard/boardStage";
 
 export type Rgb = readonly [number, number, number];
+const CLOSED = new Float32Array(8);
+const CUTS: Record<Equipment["layer"], number> = {
+  street: 1,
+  moto: 2,
+  duster: 3,
+  formal: 4,
+  ribbed: 5,
+  field: 6,
+  shell: 7,
+  hoodie: 8,
+  clubber: 9,
+};
 export type Dressed = {
+  print?:
+    | { tile: number; layer: Equipment["layer"]; woman: boolean; armored: boolean; dye: number[] }
+    | undefined;
   part: FigurePart;
   colors: Colors;
   likeness?: Likeness | undefined;
   covered?: boolean;
+  tailor?: Equipment;
   armor?: Equipment;
   chrome?: Chrome | undefined;
   hardware?: Chrome;
@@ -39,6 +58,9 @@ export type Dressed = {
 };
 /** Somebody to draw: what they have on, where their bones are and what light is on them. */
 export type Sitter = {
+  fingers?: Float32Array | undefined;
+  drape?: Drape | undefined;
+  expression?: import("./bearing").Expression | undefined;
   id: string;
   parts: readonly Dressed[];
   bones: Bones;
@@ -118,6 +140,8 @@ type Loaded = {
   vao: WebGLVertexArrayObject;
   count: number;
   data: MeshData;
+  elements: WebGLBuffer;
+  shadow?: { elements: WebGLBuffer; count: number };
 };
 const STICKS: readonly [keyof Bones, V, keyof Bones, V, number][] = [
   ["pelvis", [0, 0, 0], "chest", [0, 0, 0.1], 0.125],
@@ -146,6 +170,7 @@ export class Studio {
   private readonly gl: WebGL2RenderingContext;
   private program!: WebGLProgram;
   private closed = false;
+  private atlas: WebGLTexture | null = null;
   private readonly at = new Map<string, WebGLUniformLocation | null>();
   private readonly parts = new Map<FigurePart, Loaded>();
   private readonly colors = new WeakMap<Colors, Float32Array>();
@@ -157,7 +182,7 @@ export class Studio {
   private custom?:
     { chrome: Chrome | undefined; face: Likeness; covered: boolean; mesh: Loaded } | undefined;
   private armor?: { kit: Equipment; mesh: Loaded } | undefined;
-  private readonly motion = new HairMotion();
+  private trim?: { kit: Equipment; mesh: Loaded } | undefined;
   private readonly bones = new Float32Array(BONES.length * 12);
   private readonly sticks = new Float32Array(SHADES * 8);
   private readonly off = new Float32Array(BONES.length);
@@ -195,6 +220,7 @@ export class Studio {
       if (this.closed) return;
       this.begin();
       this.custom = undefined;
+      this.trim = undefined;
       this.armor = undefined;
       this.hardware = undefined;
       this.slides.clear();
@@ -224,6 +250,8 @@ export class Studio {
       gl.enable(gl.SCISSOR_TEST);
       gl.clearColor(0, 0, 0, 0);
     }
+    this.atlas = null;
+    gl.uniform1i(this.where("uInk"), 15);
     gl.uniform4fv(this.where("uShine"), shineTable());
     gl.uniform1f(this.where("uPlace"), 1 / PLACE);
     gl.uniform3fv(this.where("uKey"), KEY);
@@ -238,27 +266,38 @@ export class Studio {
     }
     return at;
   }
+  // A new dye/pose may be selected while the first garment is still
+  // arriving. Upload that part once, and let a failed load be retried.
+  private readonly loading = new Map<FigurePart, Promise<void>>();
   async load(parts: Iterable<FigurePart>): Promise<void> {
     await Promise.all(
-      [...new Set(parts)].map(async (part) => {
-        if (this.parts.has(part)) return;
-        const answer = await fetch(figureUrl(part));
-        if (!answer.ok || !answer.body) throw new Error(`No figure ${part}`);
-        const raw = new Uint8Array(await answer.arrayBuffer());
-        // Kept squeezed; a server that says so may already have let it out.
-        const bytes =
-          raw[0] === 0x1f && raw[1] === 0x8b
-            ? new Uint8Array(
-                await new Response(
-                  new Blob([raw]).stream().pipeThrough(new DecompressionStream("gzip")),
-                ).arrayBuffer(),
-              )
-            : raw;
-        if (!this.closed) this.parts.set(part, this.upload(readMesh(bytes)));
+      [...new Set(parts)].map((part) => {
+        if (this.parts.has(part) || this.closed) return;
+        let work = this.loading.get(part);
+        if (!work) {
+          work = this.fetchPart(part).finally(() => this.loading.delete(part));
+          this.loading.set(part, work);
+        }
+        return work;
       }),
     );
   }
-  private upload(data: MeshData): Loaded {
+  private async fetchPart(part: FigurePart) {
+    const answer = await fetch(figureUrl(part));
+    if (!answer.ok || !answer.body) throw new Error(`No figure ${part}`);
+    const raw = new Uint8Array(await answer.arrayBuffer());
+    // Kept squeezed; a server that says so may already have let it out.
+    const bytes =
+      raw[0] === 0x1f && raw[1] === 0x8b
+        ? new Uint8Array(
+            await new Response(
+              new Blob([raw]).stream().pipeThrough(new DecompressionStream("gzip")),
+            ).arrayBuffer(),
+          )
+        : raw;
+    if (!this.closed) this.parts.set(part, this.upload(readMesh(bytes)));
+  }
+  private upload(data: MeshData & { motion?: Float32Array }): Loaded {
     const { gl } = this;
     const buffers: WebGLBuffer[] = [];
     const allocate = () => {
@@ -287,7 +326,9 @@ export class Studio {
     put(3, data.open, 1, gl.UNSIGNED_BYTE, true);
     put(4, data.bones, 4, gl.UNSIGNED_BYTE, false);
     put(5, data.pull, 4, gl.UNSIGNED_BYTE, true);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, allocate());
+    if (data.motion) put(6, data.motion, 4, gl.FLOAT, false);
+    const elements = allocate();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, elements);
     const small = data.corners < 65536;
     gl.bufferData(
       gl.ELEMENT_ARRAY_BUFFER,
@@ -295,10 +336,44 @@ export class Studio {
       gl.STATIC_DRAW,
     );
     gl.bindVertexArray(null);
-    return { buffers, vao, count: small ? data.tris.length : -data.tris.length, data };
+    return { buffers, vao, elements, count: small ? data.tris.length : -data.tris.length, data };
+  }
+
+  /** Called only with the mesh's VAO bound. Reuse its exact pose and
+   * embedded material/face attributes on the smaller shadow index list. */
+  private shadowOf(mesh: Loaded) {
+    const { gl } = this;
+    if (mesh.shadow) {
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.shadow.elements);
+      return mesh.shadow.count;
+    }
+    const reduced = silhouette(mesh.data);
+    const elements = gl.createBuffer();
+    mesh.buffers.push(elements);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, elements);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, reduced, gl.STATIC_DRAW);
+    mesh.shadow = { elements, count: reduced.length };
+    return reduced.length;
   }
 
   /** One player per stage. Reuse the sculpt through every turn and shadow pass. */
+  private tailored(kit: Equipment) {
+    const was = this.trim?.kit;
+    if (
+      !this.trim ||
+      !was ||
+      was.layer !== kit.layer ||
+      was.woman !== kit.woman ||
+      !!was.body !== !!kit.body
+    ) {
+      if (this.trim) {
+        this.gl.deleteVertexArray(this.trim.mesh.vao);
+        for (const buffer of this.trim.mesh.buffers) this.gl.deleteBuffer(buffer);
+      }
+      this.trim = { kit, mesh: this.upload(tailoringMesh(kit)) };
+    }
+    return this.trim.mesh;
+  }
   private fitted(kit: Equipment) {
     if (this.armor?.kit !== kit) {
       if (this.armor) {
@@ -593,6 +668,9 @@ export class Studio {
     sitter.wounds?.slice(-WOUNDS).forEach((w, i) => wounds.set(w, i * 4));
     gl.uniform4fv(this.where("uWound"), wounds);
     gl.uniform1f(this.where("uFade"), fade);
+    gl.uniform4fv(this.where("uFingers[0]"), sitter.fingers ?? CLOSED);
+    gl.uniform4fv(this.where("uDrape"), sitter.drape ?? [0, 0, 0, 0]);
+    gl.uniform4fv(this.where("uExpression"), sitter.expression ?? [0, 0, 0, 0]);
     let moved = false;
     for (const {
       part,
@@ -607,6 +685,8 @@ export class Studio {
       struck = 0,
       mount,
       carrier,
+      print,
+      tailor,
     } of sitter.parts) {
       if ((mount && carrier) || moved) {
         const grip = mount && carrier ? mountFrame(where, mount, carrier) : where.grip;
@@ -616,15 +696,18 @@ export class Studio {
       }
       const head = !!likeness && part.startsWith("head-");
       if (device && extension <= 0) continue;
-      const mesh = device
-        ? this.extend(device, extension)
-        : hardware
-          ? this.fittedChrome(hardware)
-          : armor
-            ? this.fitted(armor)
-            : head
-              ? this.sculpt(likeness, !!covered, chrome)
-              : this.parts.get(part);
+      if (tailor && sitter.falls) continue;
+      const mesh = tailor
+        ? this.tailored(tailor)
+        : device
+          ? this.extend(device, extension)
+          : hardware
+            ? this.fittedChrome(hardware)
+            : armor
+              ? this.fitted(armor)
+              : head
+                ? this.sculpt(likeness, !!covered, chrome)
+                : this.parts.get(part);
       if (!mesh) continue;
       let table = this.colors.get(colors);
       if (!table) this.colors.set(colors, (table = colorsOf(colors)));
@@ -633,7 +716,19 @@ export class Studio {
         : 0;
       gl.uniform4f(
         this.where("uFit"),
-        device ? 5 : hardware ? 4 : armor ? 3 : likeness || chrome ? (head ? 2 : 1) : 0,
+        tailor
+          ? 6
+          : device
+            ? 5
+            : hardware
+              ? 4
+              : armor
+                ? 3
+                : likeness || chrome || print
+                  ? head
+                    ? 2
+                    : 1
+                  : 0,
         fit,
         armor
           ? armor.body
@@ -642,11 +737,7 @@ export class Studio {
           : likeness?.ink === "sleeves"
             ? 1
             : 0,
-        armor?.head
-          ? 1 - armor.head.sp / armor.head.max
-          : head
-            ? this.motion.bend(performance.now(), Math.atan2(where.head.y[1], where.head.y[0]))
-            : 0,
+        armor?.head ? 1 - armor.head.sp / armor.head.max : 0,
       );
       if (chrome && !head) {
         const arm = (side: "left" | "right") =>
@@ -673,15 +764,24 @@ export class Studio {
         chrome?.chemskin ? 1 : 0,
         chrome?.tattoo ? 1 : 0,
       );
+      if (print && !sitter.falls) {
+        if (!this.atlas && print.tile >= 0) this.atlas = printAtlas(gl);
+        gl.uniform4f(
+          this.where("uCutting"),
+          print.tile,
+          CUTS[print.layer],
+          print.woman ? 1 : 0,
+          print.armored ? 1 : 0,
+        );
+        gl.uniform3fv(this.where("uDye"), print.dye);
+      } else gl.uniform4f(this.where("uCutting"), -1, 0, 0, 0);
       gl.uniform1i(this.where("uPlated"), PLATED.has(part) ? 1 : 0);
       gl.uniform3fv(this.where("uColor"), table);
       gl.bindVertexArray(mesh.vao);
-      gl.drawElements(
-        gl.TRIANGLES,
-        Math.abs(mesh.count),
-        mesh.count > 0 ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT,
-        0,
-      );
+      const shadow = sitter.falls && sitter.parts[0]?.print && mesh.data.corners > 1500;
+      const count = shadow ? this.shadowOf(mesh) : Math.abs(mesh.count);
+      gl.drawElements(gl.TRIANGLES, count, mesh.count > 0 ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT, 0);
+      if (shadow) gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.elements);
     }
     gl.bindVertexArray(null);
   }

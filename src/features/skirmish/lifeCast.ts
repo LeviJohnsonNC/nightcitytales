@@ -2,6 +2,7 @@
  * drawn people of that same fight would have had (`play/people/appearance.ts`). */
 import { mannerOf, type Fighter, type FoeRole } from "@/engine/skirmish";
 import { playerFigure } from "@/features/play/encounterModel";
+import { combatStyle } from "../likeness/style";
 import { withChrome, type Implant } from "../likeness/chrome";
 import { equippedLook, type InFight } from "../likeness/equipment";
 import type { CampaignInventoryItem, FullCharacter } from "@/lib/backend";
@@ -59,6 +60,7 @@ export function refreshedCast(live: LiveEncounter, character: FullCharacter) {
 export function lifeCast(
   live: Pick<LiveEncounter, "id" | "state" | "data" | "sceneContext">,
   equipment?: {
+    wardrobe?: import("@/engine/homeRoom").Wardrobe | undefined;
     implants?: readonly Implant[];
     rows: CampaignInventoryItem[];
     startSp: number;
@@ -89,7 +91,13 @@ export function lifeCast(
     // Whoever turned up during it: backup, or what a Tech set down.
     if (!look) return partOf(f, who);
     const part = partFor(actor.name, look);
-    if (f.id === "you") return { ...part, does: "", manner: CAST[who].manner };
+    if (f.id === "you")
+      return {
+        ...part,
+        look: combatStyle(look, who, equipment?.wardrobe),
+        does: "",
+        manner: CAST[who].manner,
+      };
     const role = f.role as FoeRole;
     if (f.role === "bystander")
       return { ...part, does: "Nothing to do with this.", manner: "runner" };
