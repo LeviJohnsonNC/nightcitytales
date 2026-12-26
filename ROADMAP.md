@@ -57,6 +57,10 @@ figure. Merged in #575 and tested by the owner.
 physical movement, garment detail and scene lighting. Review a change of clothes at home and a
 weapon change in the same character's next fight. Check a physical phone before tuning performance.
 
+[Night City After Dark](docs/after-dark.md) follows the player work in both places.
+First come shadows and light from the room, cover and weapons. Then materials, atmosphere,
+objects, framing and a performance pass across the city.
+
 Wanted after the first cut: typed ideas the fight reacts to.
 
 ## Next to it · Somewhere to live

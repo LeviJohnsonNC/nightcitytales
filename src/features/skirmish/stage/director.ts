@@ -572,7 +572,15 @@ export class Director implements Stage {
       ratio,
       this.effects,
     );
-    return { people, cover: this.told.cover, camera: view, sheet, metre, lean };
+    return {
+      people,
+      cover: this.told.cover,
+      camera: view,
+      sheet,
+      metre,
+      lean,
+      burst: this.effects?.burst() ?? null,
+    };
   }
   /** The camera in the air keeps over whoever it is there for, and its light with it. */
   private hover(ms: number, now: number) {

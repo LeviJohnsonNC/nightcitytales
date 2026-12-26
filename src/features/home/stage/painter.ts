@@ -17,6 +17,8 @@ import type { MaterialSet } from "@/features/play/courtyard/surfaceMaterials";
 import type { Mesh } from "./build";
 import * as G from "./gl";
 import { Program, type Drawn, type Texture } from "./gl";
+import { daylightAt, roomShades, windowCenters } from "./windowLight";
+import { shadowHeight, reaches } from "../../play/people/lightReach";
 import { glowOf, lampsIn, skyOf, type Lamp } from "./lamps";
 import { boxesOf, litterOf } from "./litter";
 import { lookKey, modelOf, type Look, type Model } from "./models";
@@ -120,7 +122,7 @@ export type Live = {
     ink: readonly [number, number, number, number],
     light?: boolean,
   ) => void;
-  lampsNear: (at: V3) => { lamps: Lamp[]; low: V3; high: V3 };
+  lampsNear: (at: V3) => { lamps: Lamp[]; low: V3; high: V3; sun: number };
 };
 export type How = {
   tint?: readonly [number, number, number, number];
@@ -210,6 +212,7 @@ export class Painter {
   private things: Together | null = null;
   private whose: number[] = [];
   private lamps: Lamp[] = [];
+  private solids: ReturnType<typeof roomShades> = [];
   private lampCasters = "";
   private home: HomeRoom;
   private hidden: ReadonlySet<number> = new Set();
@@ -412,6 +415,7 @@ export class Painter {
     if (this.things) dropTogether(gl, this.things);
     this.things = together(gl, things);
     this.lamps = lampsIn(home, this.hidden);
+    this.solids = roomShades(home, this.hidden);
     const casters =
       home.items
         .filter((it) => !this.hidden.has(it.id))
@@ -609,6 +613,8 @@ export class Painter {
     this.base.use({
       ...set,
       uShine: 3,
+      uDay: this.hour === "day" ? 1 : 0,
+      uWindows: windowCenters(this.home),
       uWas: 4,
       uHas: known ? 1 : 0,
       uLow: [0, 1, 2].map((i) => sky.low[i as 0] + glow[i as 0] * 0.8),
@@ -730,6 +736,7 @@ export class Painter {
       uWay0: slot.way,
       uLight: isWindow ? window.color : sky.map((v) => v * share * 1.6),
       uWide: isWindow ? 0 : (first ? 9 : 2) / SKY,
+      uDay: this.hour === "day" ? 1 : 0,
       uPanes: isWindow ? holes.length : 0,
       uPaneAt: depth,
       uPane: Array.from({ length: PANES }, (_, i) => holes[i]).flatMap((h) =>
@@ -966,12 +973,21 @@ export class Painter {
       }))
       .sort((a, b) => b.k - a.k)
       .slice(0, S.LAMPS_LIVE)
-      .map(({ l }) => l);
+      .map(({ l }) => {
+        const [x, y, z] = l.at;
+        const by = reaches(shadowHeight(this.solids, { x, y, z }, { x: at[0], y: at[1] }), at[2]);
+        return by === 1 ? l : { ...l, color: l.color.map((v) => v * by) as unknown as V3 };
+      });
     const sum = (a: V3, k: number): V3 =>
       [0, 1, 2].map(
         (i) => a[i as 0] + glow[i as 0] + sky.sky[i as 0] * k * (0.6 + day * 0.2),
       ) as unknown as V3;
-    return { lamps: near, low: sum(sky.low, 0.22), high: sum(sky.high, 0.95) };
+    return {
+      sun: daylightAt(this.home, this.solids, at, !!day),
+      lamps: near,
+      low: sum(sky.low, 0.22),
+      high: sum(sky.high, 0.95),
+    };
   }
   private over(matrix: Float32Array, shot: Shot, part: number[], time: number): Live {
     const { gl } = this;

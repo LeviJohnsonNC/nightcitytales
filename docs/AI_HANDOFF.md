@@ -1,3 +1,12 @@
+# Night City After Dark · 26 December 2026 11:38 UTC
+
+- LeviJohnsonNC/nightcitytales · codex/night-city-after-dark from main 1c450d3e (player motion #577 merged). Worktree /private/tmp/nct-totentanz-01a2af4d. Leave the root checkout alone.
+- Owner approved all six stages together, through PR and checks. Presentation in the moving combat board and home. Keep the rules, controls, campaign, reduced motion, pets and readability intact.
+- Plan 1 light and contact, 2 materials, 3 atmosphere, 4 objects, 5 camera and personal details, 6 city coverage and performance. Start with Totentanz, Heywood Docks and the apartment. No hosted writes.
+- Stage 1 ready for an ordinary commit on 1c450d3e, in home/stage, play/courtyard, play/people and skirmish. [Lighting checks and paths](after-dark.md). Typecheck, focused lint and 428 targeted tests pass. Chromium on /test-home and /test-fight verified furniture shadows through move, undo and redo, plus a shot with and without reduced motion. Inspected the apartment by day and night, the club and the docks. Local evidence in /private/tmp/nct-ad.
+- Next push the checkpoint and open the draft. Stage 2 will address the washed-out window and flat surfaces. Full gates, phones and the later stages remain.
+- Resume with “Read docs/AI_HANDOFF.md and continue Night City After Dark on the task branch.”
+
 # Player motion and style · 26 December 2026 11:12 UTC
 
 - LeviJohnsonNC/nightcitytales · codex/player-style-motion merged with main 36d7322e. [Cyberware #575](https://github.com/LeviJohnsonNC/nightcitytales/pull/575) tested well and merged. [Prior guide](player-cyberware.md).
@@ -104,27 +113,5 @@
 - Merged as #551: [every fight in Life and the ordinary ones on jobs](skirmish.md#in-the-game) on the
   new board, saved turn by turn on the existing rows. The old one is all still there: `?fights=old`, or
   `NEW_FIGHTS`. It still runs jobs with something of their own on the map and the handwritten ones.
-
-# Illustrated Life · December 2026
-
-- Merged #544, #545 and #547 for room continuity and [outdoor](life-screen/outdoor-art.md)
-  and [everyday](life-screen/art-refresh.md) paintings. Room art follows confirmed whereabouts and is kept
-  through ordinary dialogue. See the shipped catalogs for provenance.
-
-# The same GM on Jobs, one kind first · 23 December 2026
-
-- Merged as #534: [one kind of job played in Life](one-gm.md), from the offer to the payout: get something
-  out of a place and bring it back. Prompt one-3.7.0. No migration, no paid call.
-- Checked: the suite, types, lint, build; every kind of ground fought on in phase `job` through a
-  real Postgres; one whole job in a local browser at desktop and phone, with SCRIPTED replies and
-  an in-memory save. In that run the fight was ended by hand and the I.P. tally was skipped.
-- NOT checked: a live GM running a job, or a signed-in hosted game. What to watch is in one-gm.md,
-  "Not yet".
-- Next: the owner plays one. Then the other kinds of job, one at a time.
-
-# People who remember · 23 December 2026
-
-- Merged as #533: [promises, debts, favours and slights last](one-gm.md), and strangers become contacts.
-  Not checked: a live GM recording or settling a promise.
 
 Earlier work is in the history of this file.

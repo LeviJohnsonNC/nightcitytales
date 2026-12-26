@@ -1,3 +1,6 @@
+import { showFlash } from "./flashBounce";
+import { onFigure, obstacles } from "./castLight";
+import { shadowHeight } from "../people/lightReach";
 import { rainOver } from "./fallingRain";
 import { uploadSurface } from "./staticTexture";
 import { cartWindows, paintCartWindows } from "./cartOcclusion";
@@ -15,13 +18,12 @@ import { atlasPropRegistration } from "./atlasPropRegistration";
 import { containerTexture, isInteriorProp } from "./interiorPropArt";
 import { isDead } from "./openFloor";
 import { sceneryOccludes } from "./sceneryOcclusion";
-import { CLUB_GLINTS } from "./clubLighting";
+import { CLUB_GLINTS, stagePower } from "./clubLighting";
 import { createComposedEnvironment, type ComposedEnvironment } from "./composedEnvironment";
 import { REFLECTION_MODE_DEFAULT, reflectionView, type ReflectionMode } from "./groundReflection";
 import { applyStreetPropArt } from "./streetPropArt";
 import { OVERLAY, type OverlayMode } from "../overlayModel";
 import {
-  figureLight,
   figureShadow,
   figureTints,
   lightAt,
@@ -149,6 +151,7 @@ type Unit = {
   container: Phaser.GameObjects.Container;
   sprite: Phaser.GameObjects.Image;
   shadow: Phaser.GameObjects.Ellipse;
+  contacts: Phaser.GameObjects.Image[];
   cast: Phaser.GameObjects.Image | null;
   facing: Facing;
 };
@@ -194,6 +197,7 @@ export function createCourtyard(
   const scenery: Phaser.GameObjects.Image[] = [];
   /** Each prop's contact shade: on the ground, never sorted, faded or tinted with it. */
   const contacts: Phaser.GameObjects.Image[] = [];
+  const reflections: Phaser.GameObjects.Image[] = [];
   const structures: Phaser.GameObjects.Image[] = [];
   /** Everything the night tints, and the scene's night if it has one. */
   let lit: Phaser.GameObjects.Image[] = [];
@@ -207,6 +211,8 @@ export function createCourtyard(
   let foregroundKey = "";
   let automatic = new Set<string>();
   let coverRevision = 0;
+  let solids: ReturnType<typeof obstacles> = [];
+  let rig = true;
   const sortScenery = () => {
     if (!composed) return;
     const key = `${foregroundKey}/${coverRevision}/${!!model.revealActivity}/${model.structureOnly}/${[...units.values()].map(({ container: u }) => `${u.x},${u.y},${u.visible}`).join(";")}`;
@@ -358,18 +364,20 @@ export function createCourtyard(
         light: (at) => {
           const power = night && (blackout && emergency ? emergency : night);
           if (!power || !dark()) return { low: [0.82, 0.82, 0.86], high: [1, 1, 1] };
-          return figureLight(
+          return onFigure(
+            arena,
+            solids,
+            at,
             power.config.ambient,
-            lightsOn()
-              ? lightAt(power.lights, arena.environment!.structures, at).map(
-                  (v) => v * power.config.gain,
-                )
-              : undefined,
+            lightsOn() ? power.lights : [],
+            power.config.gain,
+            rig,
           );
         },
+        shadowHeight: (from, at) => shadowHeight(solids, from, at),
         shadow: (at) => {
           const lamps = blackout && emergency ? emergency.lights : night?.lights;
-          const cast = lamps && lightsOn() ? figureShadow(lamps, at) : null;
+          const cast = lamps && lightsOn() ? figureShadow(lamps, at, solids) : null;
           if (!cast) return null;
           const [x, y] = [cast.end.x - at.x, cast.end.y - at.y];
           return { x: x / SCENE_PERSON_HEIGHT, y: y / SCENE_PERSON_HEIGHT, alpha: cast.alpha };
@@ -452,6 +460,37 @@ export function createCourtyard(
         unit.shadow
           .setVisible(!person.echo && !person.shade && !!frame)
           .setSize((person.lying ? 1.25 : 0.72) * mine, (person.lying ? 0.5 : 0.36) * mine);
+        // Independent of the projected mesh. The ankles use the same
+        // enlargement as the sprite at tactical zoom.
+        const bootScale = unitTop / (SCENE_PERSON_HEIGHT * mine);
+        if (person.soles?.length && !unit.contacts.length) {
+          if (!this.textures.exists("sole-shade")) {
+            const c = this.textures.createCanvas("sole-shade", 48, 48)!;
+            const g = c.context.createRadialGradient(24, 24, 2, 24, 24, 24);
+            g.addColorStop(0, "#030510");
+            g.addColorStop(1, "#03051000");
+            c.context.fillStyle = g;
+            c.context.fillRect(0, 0, 48, 48);
+            c.refresh();
+          }
+          for (let j = 0; j < 2; j++) {
+            const stamp = this.add.image(0, 0, "sole-shade");
+            unit.container.addAt(stamp, unit.container.getIndex(unit.sprite));
+            unit.contacts.push(stamp);
+          }
+        }
+        unit.shadow.setAlpha(person.soles ? 0.24 : 1);
+        unit.contacts.forEach((stamp, i) => {
+          const sole = person.soles?.[i];
+          stamp.setVisible(!!sole && !!frame && sole.alpha > 0);
+          if (!sole) return;
+          const ground = project(sole);
+          const diameter = sole.radius * mine * bootScale * 3;
+          stamp
+            .setPosition((ground.x - p.x) * bootScale, (ground.y - p.y) * bootScale)
+            .setDisplaySize(diameter, diameter * 0.56)
+            .setAlpha(sole.alpha);
+        });
         if (!frame || !patch) {
           unit.cast?.setVisible(false);
           continue;
@@ -706,6 +745,7 @@ export function createCourtyard(
         if (parent) prop.setAlpha(Math.min(prop.alpha, parent.alpha));
       }
       applyNight();
+      if (staged) showFlash(reflections, staged.burst, solids, scenery, structures);
     }
     private effects(time: number) {
       const frame = model.playback;
@@ -884,7 +924,7 @@ export function createCourtyard(
     const container = current.add
       .container(p.x, p.y, cast ? [cast, shadow, sprite] : [shadow, sprite])
       .setDepth(p.y);
-    return { figure: null, sheet, container, sprite, shadow, cast, facing: "se" };
+    return { figure: null, sheet, container, sprite, shadow, cast, contacts: [], facing: "se" };
   }
   const dark = () => !!night && model.night !== false;
   function destroyedCover() {
@@ -1141,6 +1181,14 @@ export function createCourtyard(
     contacts.length = 0;
     // What hangs over a counter goes with it.
     const gone = destroyedCover();
+    if (model.stage) {
+      solids = obstacles(arena, gone);
+      if (night?.spots)
+        rig = stagePower(
+          (arena.environment?.props ?? []).filter((p) => p.art === "server").map((p) => p.coverId),
+          gone,
+        );
+    }
     for (const object of structures) {
       const owners = object.getData("ownerCover") as string[] | undefined;
       if (!owners) continue;

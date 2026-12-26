@@ -72,6 +72,12 @@ type Lamp = Spot & {
   age: number;
   life: number;
 };
+// A trigger can land partway through a long frame on a slow GPU.
+// Integrate the pulse over the exposed interval, keeping its original
+// end time (including fast-forward).
+function powerAt(l: Lamp, exposure: number) {
+  return l.power * (1 - Math.max(0, l.age - exposure * 0.5) / l.life) ** 1.4;
+}
 type Pool = { image: Phaser.GameObjects.Image; age: number; ms: number; wide: number };
 type Scrap = { a: Point; b: Point; width: number; color: number };
 type Flying = Spot & {
@@ -189,6 +195,7 @@ export class Effects {
   lean = false;
   private reflections: Phaser.GameObjects.Image[] = [];
   private lights: Lamp[] = [];
+  private exposure = 0;
   private pools: Pool[] = [];
   private brass: Scrap[] = [];
   private flying: Flying[] = [];
@@ -286,7 +293,7 @@ export class Effects {
     this.lights.push({ ...at, color, power, life, age: 0 });
   }
   /** What is lighting somebody standing there for an instant, from where it is to them. */
-  lightOn(at: Point): { color: Lamp["color"]; power: number; at: [number, number, number] } | null {
+  lightOn(at: Point) {
     let best: { color: Lamp["color"]; power: number; at: [number, number, number] } | null = null;
     let most = 0.03;
     for (const { big, lit, flare } of this.flames.values()) {
@@ -305,14 +312,32 @@ export class Effects {
       };
     }
     for (const l of this.lights) {
-      const power = l.power * (1 - l.age / l.life) ** 1.4 * (this.calm() ? 0.5 : 1);
+      const power = powerAt(l, this.exposure) * (this.calm() ? 0.5 : 1);
       const far = Math.hypot(l.x - at.x, l.y - at.y);
       const felt = power / (0.4 + far * far);
       if (felt <= most) continue;
       most = felt;
       best = { color: l.color, power, at: [l.x - at.x, l.y - at.y, l.z] };
     }
-    return best;
+    if (!best) return null;
+    const [x, y, z] = best.at;
+    return { ...best, cut: this.board.shadowHeight?.({ x: x + at.x, y: y + at.y, z }, at) ?? -1 };
+  }
+
+  /** The widest flash here can also pick out nearby cover. Do not
+   * repeat it across a whole room when reduced motion is requested. */
+  burst() {
+    if (!this.lights.length || this.calm()) return null;
+    let best: Lamp | null = null,
+      power = 0.1;
+    for (const l of this.lights) {
+      const p = powerAt(l, this.exposure);
+      if (p > power) {
+        power = p;
+        best = l;
+      }
+    }
+    return best ? { ...best, power } : null;
   }
 
   glow(at: Spot, r: number, color: number, life: number, alpha = 1, floor = false) {
@@ -1215,6 +1240,7 @@ export class Effects {
     this.lines = older(this.lines);
     this.stars = older(this.stars);
     this.glows = older(this.glows);
+    this.exposure = ms;
     this.lights = older(this.lights);
     this.blade = this.blade.filter((b) => (b.age += ms) < SWEPT);
     this.arcs = older(this.arcs);

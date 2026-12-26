@@ -1,6 +1,7 @@
 /** What the card is told. The still room is drawn in layers (what each spot is, then each
  * light on it in turn, many times over from slightly different places), so its shadows have
  * soft edges; whatever moves is drawn over the top each frame. */
+import { LOUVER_PITCH } from "./windowLight";
 export const LAMPS_LIVE = 6;
 
 const HEAD = `#version 300 es
@@ -178,6 +179,7 @@ void main(){
 /** Light from one way over the whole of it: a piece of the sky, or the city through a window. */
 export const SKY_FRAGMENT = `${HEAD}${COLOR}${SPOT}
 uniform sampler2DShadow uMap; uniform mat4 uFrom; uniform vec3 uWay0, uLight; uniform float uWide;
+uniform float uDay;
 uniform int uPanes; uniform float uPaneAt; uniform vec4 uPane[4]; uniform vec4 uBars; // holes in the back wall
 void main(){
   Spot s; if(!spot(s)) discard;
@@ -198,11 +200,14 @@ void main(){
     for(int i=0;i<uPanes;i++){
       vec4 p=uPane[i]; float wide=(p.y-p.x)/uBars[i], k=(h.x-p.x)/wide;
       float bar=k<0.5||k>uBars[i]-0.5?1.0:smoothstep(0.03,0.05,abs(k-floor(k+0.5))*wide);
-      by+=smoothstep(p.x-soft,p.x+soft,h.x)*(1.0-smoothstep(p.y-soft,p.y+soft,h.x))
+      float slat=abs(fract((h.z-p.z)/${LOUVER_PITCH}+0.5)-0.5)*${LOUVER_PITCH};
+      float blind=mix(0.18,1.0,smoothstep(0.018,0.044+0.008*t,slat));
+      by+=blind*smoothstep(p.x-soft,p.x+soft,h.x)*(1.0-smoothstep(p.y-soft,p.y+soft,h.x))
         *smoothstep(p.z-soft,p.z+soft,h.z)*(1.0-smoothstep(p.w-soft,p.w+soft,h.z))*bar;
     }
     seen*=by;
-    oLight=vec4(lit(s,uWay0,0.2)*uLight*seen,1.0);
+    vec3 sign=mix(vec3(0.11,3.8,2.4),vec3(1.6,0.72,0.8),smoothstep(-0.25,0.45,sin(3.2*h.x+0.85*h.z)));
+    oLight=vec4(lit(s,uWay0,0.2)*uLight*mix(sign,vec3(1),uDay)*seen,1.0);
     return;
   }
   // Sky has no edge to be polished back: only its color, all round.
@@ -212,11 +217,39 @@ void main(){
 /** What is there without any of that, what shines by itself, and what a polished floor gives
  * back of the picture as it was a moment ago. */
 export const BASE_FRAGMENT = `${HEAD}${COLOR}${NOISE}${SPOT}
+uniform float uDay; uniform vec4 uWindows[6];
 uniform sampler2D uShine, uWas; uniform vec3 uLow, uHigh, uRight, uUp; uniform vec4 uSpan; uniform float uRound, uHas;
 void main(){
   Spot s; if(!spot(s)) discard;
   vec4 e=texelFetch(uShine,ivec2(gl_FragCoord.xy),0);
   vec3 c=s.color*(1.0-0.5*s.metal)*mix(uLow,uHigh,s.way.z*0.5+0.5);
+  // Gather nearby edges in world metres. The still buffer accumulates
+  // successive rotations so a leg meets the floor even in diffuse light.
+  float occluded=0.0;
+  float phase=hash(floor(gl_FragCoord.xy))*6.28+uRound*2.4;
+  vec2 d=vec2(cos(phase),sin(phase));
+  for(int i=0;i<8;i++){
+    d=mat2(-0.737,0.676,-0.676,-0.737)*d;
+    vec2 uv=vUv+d*(0.055+float(i)*0.043)/uSpan.xy;
+    float depth=texture(uDepth,uv).r;
+    if(depth>=1.0) continue;
+    vec3 hit=(uBack*vec4(uv*2.0-1.0,depth*2.0-1.0,1.0)).xyz-s.at;
+    float range=max(length(hit),0.001);
+    occluded+=max(0.0,dot(hit,s.way)/range-0.12)*(1.0-smoothstep(0.05,0.56,range));
+  }
+  // Light bouncing from a reveal is strongest on the jamb and sill.
+  for(int i=0;i<6;i++){
+    vec4 pane=uWindows[i]; if(pane.z==0.0) break;
+    vec2 v=pane.xy-s.at.xy;
+    vec2 q=mix(v,v.yx,pane.w);
+    float gap=max(0.0,abs(q.x)-pane.z);
+    float height=abs(s.at.z-1.36);
+    float k=max(0.0,1.0-(gap*gap+q.y*q.y*0.52+height*height*0.45)/3.4);
+    vec3 tint=mix(vec3(0.12,0.82,1.68),vec3(1.45,0.08,0.34),smoothstep(-0.38,0.55,q.x));
+    vec3 bounce=mix(tint,vec3(0.32,0.44,0.58),uDay);
+    c+=k*k*bounce*(s.color*0.57+0.084*s.gloss+0.025)*(1.0-s.metal*0.36);
+  }
+  c*=1.0-min(0.68,occluded*0.22);
   float fade=smoothstep(-1.7,-0.05,s.at.z);
   c+=lin(e.rgb)*e.a*8.0;
   if(uHas>0.5 && s.gloss>0.22 && s.at.z>-0.02){
@@ -281,7 +314,7 @@ vec3 night(vec2 p){
     float size=46.0+float(k)*38.0; vec2 q=(p+uPan*(0.10+0.07*float(k)))/size+float(k)*17.7; vec2 cell=floor(q);
     float h=hash(cell+float(k)*3.1); if(h<0.72) continue;
     vec2 at=vec2(hash(cell+4.4),hash(cell+9.1))*0.5+0.25; float r=0.10+0.16*hash(cell+2.2);
-    float d=length(q-cell-at); float disc=smoothstep(r,r*0.82,d)*(0.55+0.45*smoothstep(r*0.5,r,d));
+    float d=length(q-cell-at); float disc=(1.0-smoothstep(r*0.82,r,d))*(0.55+0.45*smoothstep(r*0.5,r,d));
     vec3 hue=h>0.93?vec3(1.0,0.25,0.5):h>0.86?vec3(0.2,0.8,1.0):h>0.8?vec3(1.0,0.62,0.25):vec3(0.45,0.5,0.75);
     float flick=0.75+0.25*sin(uTime*(0.3+h)+h*40.0);
     c+=hue*disc*flick*0.055*(1.15-y);

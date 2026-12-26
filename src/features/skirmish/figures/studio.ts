@@ -76,7 +76,8 @@ export type Sitter = {
   low: Rgb;
   high: Rgb;
   /** Lit for an instant: color, how strongly, and from where round them, in metres. */
-  flash?: { color: Rgb; power: number; at: V } | null | undefined;
+  source?: { way: Rgb; color: Rgb };
+  flash?: { color: Rgb; power: number; at: V; cut?: number } | null | undefined;
   /** Where they have been hit, as they were cut (`restSpot`), and how far it has spread. */
   wounds?: readonly (readonly [number, number, number, number])[] | undefined;
   /** Drawn in one flat color, so far. */
@@ -641,7 +642,10 @@ export class Studio {
     gl.uniform3fv(this.where("uLow"), sitter.low);
     gl.uniform3fv(this.where("uHigh"), sitter.high);
     gl.uniform3fv(this.where("uRim"), [...this.rims[0], ...this.rims[1]]);
-    const { flash, flat } = sitter;
+    const { flash, flat, source } = sitter;
+    gl.uniform3fv(this.where("uIncident"), source?.color ?? [0, 0, 0]);
+    gl.uniform3fv(this.where("uIncidentWay"), source?.way ?? [0, 0, 1]);
+    gl.uniform1f(this.where("uFlashCut"), flash?.cut ?? -1);
     gl.uniform4f(
       this.where("uFlash"),
       ...((flash ? [...flash.color, flash.power] : [0, 0, 0, 0]) as [

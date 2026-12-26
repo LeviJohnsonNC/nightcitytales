@@ -1,3 +1,5 @@
+import { contactAt } from "../../play/people/lightReach";
+import { skyOf } from "./lamps";
 import { clothing } from "@/features/likeness/dress";
 /** Whoever lives here: walking about, using what there is, and lit by the room they are in. */
 import {
@@ -620,7 +622,7 @@ export class Person {
   private shine(live: Live, z: number) {
     const body = this.body!;
     const at: V3 = [body.at.x, body.at.y, z];
-    const { lamps, low, high } = live.lampsNear(at);
+    const { lamps, low, high, sun } = live.lampsNear(at);
     const sum = [0, 1, 2].map((i) => (low[i as 0] + high[i as 0]) * 0.75);
     const way: [number, number, number] = [0, 0, 0.35];
     const each: { to: V3; power: number }[] = [];
@@ -634,6 +636,18 @@ export class Person {
       const p = Math.max(...l.color) * power;
       d.forEach((v, i) => (way[i]! += (v / (far || 1)) * p));
       each.push({ to: l.at, power: p });
+    }
+    if (sun > 0) {
+      const { way: dir, color } = skyOf(live.hour === "day").window;
+      const weight = sun * (live.hour === "day" ? 0.19 : 0.28);
+      color.forEach((c, i) => {
+        sum[i]! += weight * c;
+        way[i]! += dir[i as 0] * weight * Math.max(...color);
+      });
+      each.push({
+        to: [at[0] + dir[0] * 8, at[1] + dir[1] * 8, at[2] + dir[2] * 8],
+        power: Math.max(...color) * weight,
+      });
     }
     // Compress exposure together, preserving the hue of nearby lamps.
     // The old channel-by-channel clamp turned the brightest rooms white.
@@ -690,6 +704,21 @@ export class Person {
       this.busy && this.busy.phase !== "walk" && this.busy.doing.use === "sleep"
         ? this.busy.doing.at.z + 0.02
         : 0.02;
+    if (on < 0.04)
+      for (const bone of ["footR", "footL"] as const) {
+        const { x, y, radius: r, alpha } = contactAt(body.spot(bone, [0, 0.045, 0]));
+        if (alpha > 0)
+          live.flat(
+            [
+              [x - r, y - r, 0.022],
+              [x + r, y - r, 0.022],
+              [x + r, y + r, 0.022],
+              [x - r, y + r, 0.022],
+            ],
+            "shade",
+            [0.01, 0.012, 0.026, alpha],
+          );
+      }
     gl.disable(gl.CULL_FACE);
     gl.enable(gl.STENCIL_TEST);
     gl.enable(gl.BLEND);
@@ -730,7 +759,12 @@ export class Person {
     gl.disable(gl.STENCIL_TEST);
     gl.depthMask(true);
     gl.disable(gl.BLEND);
-    this.studio.into({ ...sitter, low: foot.tone, high: head.tone }, live.matrix, at, from);
+    this.studio.into(
+      { ...sitter, low: foot.tone, high: head.tone, source: { way: head.way, color: head.tone } },
+      live.matrix,
+      at,
+      from,
+    );
     this.drawProp(live);
     this.drawBits(live, now);
   }

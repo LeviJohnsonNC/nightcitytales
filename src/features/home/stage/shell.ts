@@ -10,6 +10,7 @@ import {
   type Plan,
   type Side,
 } from "@/engine/homeRoom";
+import { LOUVER_PITCH } from "./windowLight";
 import { Builder, type Mesh, type Rect, type Skin } from "./build";
 import type { V3 } from "./view";
 
@@ -181,6 +182,22 @@ export function shellOf(
         const x = h.at + (h.wide * i) / many;
         box(x - 0.02, x + 0.02, h.from, h.to, 0.02, 0.06, edge);
       }
+      // Outside the masonry, room-side of the view. Thin aluminium
+      // vanes leave the skyline readable and break up the light inside.
+      const slats = metal(day ? "#7b8c9a" : "#355363");
+      for (let z = h.from + LOUVER_PITCH; z < h.to - 0.06; z += LOUVER_PITCH)
+        box(h.at, to, z - 0.012, z + 0.012, 0.014, 0.085, slats, 0);
+      box(h.at - 0.02, to + 0.02, h.to - 0.055, h.to, -0.055, 0.06, frame);
+      box(
+        h.at - 0.025,
+        to + 0.025,
+        h.from - 0.023,
+        h.from,
+        -0.095,
+        -0.083,
+        { color: day ? "#4a575d" : "#25c2e5", glow: day ? 0 : 1.8 },
+        0,
+      );
       // As much of the city as there is window, and never the same bit of it twice.
       const share = Math.min(1, h.wide / 4);
       const tall = Math.min(1, ((h.to - h.from) / h.wide) * 1.88 * share);
@@ -193,7 +210,7 @@ export function shellOf(
         to,
         h.from,
         h.to,
-        { color: "#ffffff", gloss: 0.1, glow: day ? 1.15 : 1.5, pattern: "picture" },
+        { color: "#ffffff", gloss: 0.1, glow: day ? 0.42 : 1.75, pattern: "picture" },
         {
           u: city.u + city.w * off * (1 - share),
           v: city.v + city.h * (1 - tall) * 0.35,

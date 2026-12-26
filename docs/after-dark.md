@@ -1,0 +1,24 @@
+# Night City After Dark
+
+The moving battlefield and apartment share the same player. This pass puts that player
+in the light of the place they are in. All review routes below use the local, unsaved
+fixtures. Campaign state, available actions and the meaning of cover stay the same.
+
+## Lighting and contact
+
+- Try `/test-fight?fight=club&seed=5&who=solo`. Choose one team, press 1 and then Enter.
+  The light from the muzzle catches the side of a nearby object as the round leaves.
+  An intact cabinet cuts that light. An open line above a low crate can still light a
+  face. Break the lighting rack to lose the show and keep the base light.
+- Try `/test-fight?fight=yard&seed=5&who=solo`. Look at a boot as it leaves the ground.
+  The small shadow under it widens and fades. A fighter's longer projected shadow
+  weakens if the overhead light is blocked.
+- Try `/test-home`. Change the time by the window. The bars in the morning light come
+  from the blind pitch and the window opening. At night, coloured light returns from
+  each reveal. Move a wardrobe and undo the move to check both the floor and the person.
+
+The board tests the height of a ray past a box in metres. The cabinet, the wreck left
+in its place and the table someone is sitting at have different effects. The same calculation
+shades the person in the room, where the furniture already casts shadow maps. The approximation
+leaves out thin frames, the glass shower and plants. The light on scenery during a flash uses
+at most ten pooled images borrowing existing art. Reduced motion skips that extra burst.
