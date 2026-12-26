@@ -84,6 +84,8 @@ export type Hour = "night" | "day";
 /** Somewhere to put things over the picture, for as long as a frame. */
 export type Live = {
   hour: Hour;
+  /** Spend fewer samples on a moving shadow under sustained frame pressure. */
+  lean: boolean;
   gl: WebGL2RenderingContext;
   view: View;
   /** World metres to the page. */
@@ -784,6 +786,7 @@ export class Painter {
       uDay: this.hour === "day" ? 1 : 0,
       ...this.openings(isWindow),
     });
+    this.wholePage();
     G.bind(gl, 3, this.sheet);
   }
   private finish(job: Job) {
@@ -946,7 +949,7 @@ export class Painter {
     now: number,
     camera: Camera,
     live: (l: Live) => void,
-    { pick = 0, over = 0, still = false, ring = [1, 0.75, 0.35] as V3 } = {},
+    { pick = 0, over = 0, still = false, lean = false, ring = [1, 0.75, 0.35] as V3 } = {},
   ) {
     const { gl } = this;
     if (this.closed || gl.isContextLost()) return;
@@ -1015,7 +1018,7 @@ export class Painter {
     this.wholePage();
     gl.depthFunc(gl.LEQUAL);
     const matrix = matrixFor(shot.view, camera, w, h, this.near(shot.view), DEEP);
-    live(this.over(matrix, shot, part, still ? 0 : time));
+    live(this.over(matrix, shot, part, still ? 0 : time, lean));
     gl.bindVertexArray(null);
   }
   private light(at: V3) {
@@ -1048,7 +1051,13 @@ export class Painter {
       high: sum(sky.high, 0.95),
     };
   }
-  private over(matrix: Float32Array, shot: Shot, part: number[], time: number): Live {
+  private over(
+    matrix: Float32Array,
+    shot: Shot,
+    part: number[],
+    time: number,
+    lean: boolean,
+  ): Live {
     const { gl } = this;
     const lampSet = (at: V3) => {
       const { lamps, low, high } = this.light(at);
@@ -1147,6 +1156,7 @@ export class Painter {
     };
     return {
       gl,
+      lean,
       view: shot.view,
       matrix,
       model,

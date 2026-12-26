@@ -138,3 +138,28 @@ Look at the crate during the slide. When the view tilts even a fraction of
 a degree, the index selecting the picture in a batch can drift off an integer
 between two corners in WebGL 1. The board rounds that index in the fragment
 shader so pieces of the object keep their paint through the tilt.
+
+## A stable view
+
+The apartment keeps a continuous view along each wall. A vehicle crosses the
+gaps between windows. The skyline, lamps and joints in the floor stay in place
+as the camera turns. If the frame rate stays low, the renderer samples each moving person's
+shadow three times per light instead of five. Pets go from three to two. This keeps
+the width and combined opacity of the shadow. Taking a photo restores the full
+sample count for that frame. Combat uses the same measure of sustained load to
+reduce secondary effects.
+
+For a repeatable check, run a local dev server and use the two scripts below
+one at a time. The first waits for all 28 room refinements, then measures 30
+frame intervals. The second measures one exchange from the same point in
+Totentanz. Both use a desktop and phone viewport on the same computer.
+
+```sh
+node tools/scenes/home-view.mjs http://localhost:5199
+node tools/scenes/skirmish-shot.mjs http://localhost:5199 /tmp/shot-check
+```
+
+`e2e/home-camera.spec.ts` checks the light on the floor in a real photo,
+checks PNG size against the drawing buffer and exercises the controls with
+mouse and touch. A day view must light the floor in front of the window more
+strongly than the same floor beyond the edge of the frame.

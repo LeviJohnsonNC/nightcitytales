@@ -28,9 +28,8 @@ export const OUTSIDE = `
 // admitted light. The panes use the same shadow map as the skylight.
 uniform mat4 uBack, uFrom; uniform sampler2DShadow uMap;
 uniform vec3 uWay0; uniform vec4 uFlight; uniform float uSweep;
-vec3 airLane(vec3 c,vec2 uv){
+vec3 airLane(vec3 c,vec2 uv,vec2 delta){
   if(uFlight.w<0.5)return c;
-  vec2 delta=(uv-uFlight.xy)*vec2(2.0*uFlight.z,1.0);
   if(abs(delta.x)<.17&&abs(delta.y)<.07){
     float bank=.06+.065*sin(uFlight.x*4.0);
     vec2 p=delta*29.0;p.y+=p.x*bank;
@@ -73,7 +72,9 @@ vec3 airLane(vec3 c,vec2 uv){
   return c;
 }
 vec3 glazing(vec3 c,vec3 at,vec2 city){
-  c=airLane(c,city);
+  // One vehicle crossing the back of the room, in metres. Repeating
+  // the wallpaper coordinates put the same vehicle at every window.
+  if(at.y>uPaneAt) c=airLane(c,city,vec2((at.x-uSweep)*uFlight.z,1.96-at.z-uFlight.y)*.104);
   if(uDay>.5)return c;
   // Water runs down a track on the glass, never over furniture in front.
   vec2 p=vec2(at.x+at.y,at.z);

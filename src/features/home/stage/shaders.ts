@@ -393,7 +393,7 @@ vec3 night(vec2 p){
     vec2 uv=vec2(0.5)+vec2(vUv.x-0.5,0.5-vUv.y)*0.87*cover+uGlide;
     vec2 outside=uv; uv.y=(uv.y+uDay)*0.5;
     vec3 town=textureLod(uDistrict,uv,mix(1.4,2.16,uDay)).rgb;
-    town=airLane(town,outside);
+    town=airLane(town,outside,(outside-uFlight.xy)*vec2(2.0*uFlight.z,1.0));
     float air=smoothstep(0.04,0.9,y);
     c=mix(town*vec3(0.8,0.86,1.0)*(0.36+0.27*air)+vec3(0.01,0.008,0.035),
           mix(town*vec3(0.77,0.85,1.0),c,0.43)*(.72+.25*air),uDay);

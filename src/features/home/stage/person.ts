@@ -762,7 +762,9 @@ export class Person {
       .slice(0, 2)) {
       const dark = Math.min(0.62, (l.power / total) * 0.75);
       if (dark < 0.06) continue;
-      const many = 5;
+      // A triangle still samples the full disc around each source. The
+      // combined opacity below is independent of the sample count.
+      const many = live.lean ? 3 : 5;
       for (let i = 0; i < many; i++) {
         const a = (i / many) * Math.PI * 2;
         const [lx, ly] = [l.to[0] + Math.cos(a) * 0.1, l.to[1] + Math.sin(a) * 0.1];

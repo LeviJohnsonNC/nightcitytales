@@ -7,6 +7,7 @@ import {
   wallBetween,
   wallLength,
   type Hex,
+  type Opening,
   type Plan,
   type Side,
 } from "@/engine/homeRoom";
@@ -95,6 +96,28 @@ function onIt(
 }
 /** How many panes a window is in. The light through it has the same bars. */
 export const panesOf = (wide: number) => Math.max(2, Math.round(wide / 1.2));
+
+/** One slice of the district per wall, in metres. A tower with a bank
+ * of windows looks across one continuous skyline. Leave room between
+ * views for the solid wall, even when the sills are at different heights.
+ * At a single window favour a tighter crop for detail behind the blinds. */
+export function windowView(plan: Plan, h: Opening) {
+  const row = plan.windows.filter((w) => w.side === h.side);
+  const left = Math.min(...row.map((w) => w.at));
+  const right = Math.max(...row.map((w) => w.at + w.wide));
+  const high = Math.max(...row.map((w) => w.to ?? 2));
+  const low = Math.min(...row.map((w) => w.from ?? 1));
+  const across = Math.max(4.8, (right - left) * 1.07, (high - low) * 2.12);
+  const w = (right - left) / across;
+  const tall = (2 * (high - low)) / across;
+  const origin = { left: 0.07, right: 0.93, front: 0.33, back: 0.57 }[h.side];
+  return {
+    u: (1 - w) * origin + (h.at - left) / across,
+    v: (1 - tall) * 0.43 + ((high - (h.to ?? 2)) * 2) / across,
+    w: h.wide / across,
+    h: (((h.to ?? 2) - (h.from ?? 1)) * 2) / across,
+  };
+}
 
 export function shellOf(
   home: { plan: string },
@@ -199,10 +222,7 @@ export function shellOf(
         { color: day ? "#4a575d" : "#25c2e5", glow: day ? 0 : 1.8 },
         0,
       );
-      // As much of the city as there is window, and never the same bit of it twice.
-      const share = Math.min(1, h.wide / 4);
-      const tall = Math.min(1, ((h.to - h.from) / h.wide) * 1.88 * share);
-      const off = (h.at * 0.37) % 1;
+      const view = windowView(plan, h);
       wallCard(
         trim,
         plan,
@@ -213,10 +233,10 @@ export function shellOf(
         h.to,
         { color: "#ffffff", gloss: 0.34, glow: day ? 0.76 : 1.59, pattern: "window" },
         {
-          u: city.u + city.w * off * (1 - share),
-          v: city.v + city.h * (1 - tall) * 0.35,
-          w: city.w * share,
-          h: city.h * tall,
+          u: city.u + city.w * view.u,
+          v: city.v + city.h * view.v,
+          w: city.w * view.w,
+          h: city.h * view.h,
         },
         THICK - 0.005,
       );

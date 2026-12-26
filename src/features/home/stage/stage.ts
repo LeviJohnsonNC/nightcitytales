@@ -58,6 +58,7 @@ import type { Look } from "./models";
 import { closeShot } from "./closeShot";
 import { loadMaterials } from "./surfaces";
 import { BOXES, Painter, type Hour, type Live } from "./painter";
+import { FrameBudget } from "@/features/skirmish/stage/frameBudget";
 import { inMirror } from "../../likeness/style";
 import { Person, type Dweller } from "./person";
 import type { PetNoise } from "./pets/animal";
@@ -203,6 +204,7 @@ export class HomeStage {
   private dust: { at: V3; speed: V3; t: number; size: number }[] = [];
   private frames = 0;
   private last = 0;
+  private readonly budget = new FrameBudget();
   closed = false;
   private bored = 0;
   private lastUse = 0;
@@ -1370,6 +1372,7 @@ export class HomeStage {
     const { painter, person } = this;
     if (!painter || !person) return;
     // A frame can be stamped from before the room was ready, and time never runs backwards here.
+    const lean = this.budget.sample(now - this.last, this.size.width < 768);
     const ms = Math.max(0, Math.min(80, now - this.last));
     this.last = now;
     if (this.inMirror) return;
@@ -1408,6 +1411,7 @@ export class HomeStage {
     }
     painter.setHome(shown, before ? undefined : hidden);
     const over = before || tool.kind !== "hand" || this.over < BOXES ? 0 : this.over;
+    const clean = this.seen.clear || !!this.print;
     painter.frame(
       now,
       this.camera,
@@ -1420,9 +1424,13 @@ export class HomeStage {
         this.inHand(live, now);
         this.inAir(live, dt);
       },
-      this.seen.clear || this.print
-        ? { pick: 0, over: 0, still: this.still }
-        : { pick: picked ?? 0, over, still: this.still },
+      {
+        pick: clean ? 0 : (picked ?? 0),
+        over: clean ? 0 : over,
+        still: this.still,
+        // A requested photograph gets the full soft shadows even on a slow screen.
+        lean: lean && !this.print,
+      },
     );
     if (this.print) {
       const done = this.print;

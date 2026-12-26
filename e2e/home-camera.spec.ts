@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
+import type { HomeStage } from "../src/features/home/stage/stage";
 
 test("a close camera, local picture and return to decorating at home", async ({
   page,
@@ -59,4 +60,49 @@ test("a close camera, local picture and return to decorating at home", async ({
   await button("Done").click();
   await expect(follow).toHaveAttribute("aria-pressed", "false");
   expect(errors).toEqual([]);
+});
+
+test("the back window casts light on the apartment floor", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/test-home");
+  await page.getByRole("button", { name: "Make it day" }).click({ timeout: 60_000 });
+  // Read what was actually drawn. Comparing the colours of two small
+  // patches of the same floor lets different GPUs shade the room differently.
+  const patches = () =>
+    page.locator(".hm-room canvas").evaluate(async (canvas) => {
+      const s = (window as Window & { homeStage?: HomeStage }).homeStage;
+      if (!s) throw Error("Expected a running dev apartment");
+      const blob = await new Promise<Blob | null>((resolve) => s.photo(resolve));
+      if (!blob) throw Error("No picture from the apartment");
+      const image = await createImageBitmap(blob);
+      const { width, height } = canvas.getBoundingClientRect();
+      const context = new OffscreenCanvas(12, 12).getContext("2d")!;
+      const { onPage } = s;
+      function green(x: number) {
+        const spot = onPage([x, 3.16, 0]);
+        const k = image.width / width,
+          size = Math.max(4, 0.14 * spot.metre * k);
+        context.drawImage(
+          image,
+          spot.x * k - size / 2,
+          (spot.y * image.height) / height - size / 2,
+          size,
+          size,
+          0,
+          0,
+          12,
+          12,
+        );
+        const bytes = context.getImageData(0, 0, 12, 12).data;
+        let sum = 0;
+        for (let i = 1; i < bytes.length; i += 4) sum += bytes[i]!;
+        return sum / 144;
+      }
+      // Under the left pane of the container's window, and beyond its frame.
+      const difference = green(6.18) - green(8.16);
+      image.close();
+      return difference;
+    });
+  await expect.poll(patches, { timeout: 35_000 }).toBeGreaterThan(50);
 });

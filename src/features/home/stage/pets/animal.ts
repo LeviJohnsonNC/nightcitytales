@@ -871,7 +871,7 @@ export class Animal {
     for (const { l, power } of each.slice(0, 2)) {
       const dark = Math.min(0.6, (power / total) * 0.8);
       if (dark < 0.06) continue;
-      const many = 3;
+      const many = live.lean ? 2 : 3;
       for (let i = 0; i < many; i++) {
         const a = (i / many) * Math.PI * 2;
         const [lx, ly] = [l.at[0] + Math.cos(a) * 0.08, l.at[1] + Math.sin(a) * 0.08];
