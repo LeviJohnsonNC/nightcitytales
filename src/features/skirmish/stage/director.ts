@@ -5,6 +5,7 @@
  * before a shot and a moment after it. It decides nothing. Hit Points, cover and who is down
  * only change here when the round that did it lands, so what is on the screen is always as
  * far as the story has got (`told`). */
+import { dockLock } from "../dockWeather";
 import { centreOf, tileKey, tileOf, type CoverPiece, type Point, type Tile } from "@/engine";
 import {
   bladeOf,
@@ -423,6 +424,13 @@ export class Director implements Stage {
       .filter((a) => !a.down && a.id !== "you" && a.side !== "nobody")
       .map((a) => a.body.at)
       .sort((a, b) => Math.hypot(a.x - you.x, a.y - you.y) - Math.hypot(b.x - you.x, b.y - you.y));
+    // Keep the shooter in the frame when dropping a more distant bystander.
+    const lock = dockLock(this.told);
+    if (lock) {
+      const shooter = this.troupe.get(lock.id).body.at;
+      const index = others.indexOf(shooter);
+      if (index > 0) others.unshift(...others.splice(index, 1));
+    }
     // Big enough to make out, on a screen with the room for it, is far enough away.
     const least = Math.min(0.56, 27 / this.camera.resting);
     while (others.length > 1 && this.camera.fit([you, ...others]) < least) others.pop();
@@ -437,7 +445,7 @@ export class Director implements Stage {
         tower && this.camera.size.width >= 1100 ? Math.min(least, 24 / this.camera.resting) : least;
       if (this.camera.fit(wide) >= threshold) this.camera.frame(wide, 1, ms);
       else this.camera.frame(frame, 1, ms);
-    } else this.camera.frame(frame, 1, ms);
+    } else this.camera.frame(frame, 1, ms, { fitAll: !!lock });
   }
 
   // --- the board ----------------------------------------------------------------------------
@@ -487,7 +495,7 @@ export class Director implements Stage {
         now,
         aimed ? [this.troupe.muzzle(you), this.troupe.heart(aimed)] : null,
       );
-      this.drawLasers(now);
+      this.drawWeapons(now);
       for (const { at } of this.told.lobs ?? []) this.drawLob({ ...centreOf(at), z: 0.09 }, now);
       if (this.lob) this.drawLob(this.lob, now);
     }
@@ -545,8 +553,12 @@ export class Director implements Stage {
   private get fast() {
     return this.told.boosted && !this.calm() && (!this.busy || this.acting === "you");
   }
-  /** Whoever has somebody lined up, all the time they do. */
-  private drawLasers(now: number) {
+  /** The barrel darkens from the breech towards the muzzle during a vent. */
+  cooling: { id: string; progress: number } | null = null;
+  private steamAt = 0;
+  private drawWeapons(now: number) {
+    const dock = this.told.arena.key === "skirmish:yard";
+    if (this.calm()) now = 0;
     const { over } = this.floor!;
     const px = this.map.pixelsPerMetre / this.camera.scale;
     const on = (p: Spot) => {
@@ -555,13 +567,53 @@ export class Director implements Stage {
     };
     for (const f of Object.values(this.told.fighters)) {
       const [who, target] = [this.troupe.actors.get(f.id), this.troupe.actors.get(f.marks ?? "")];
-      if (!who || !target || who.down || target.down) continue;
+      if (!who || who.down) continue;
+      if (dock && f.spent) {
+        const [grip, tip] = this.troupe.edge(who);
+        const a = on(grip),
+          b = on(tip);
+        const heat = this.cooling?.id === who.id ? 1 - this.cooling.progress : 1;
+        const x = b.x + (a.x - b.x) * 0.72 * heat,
+          y = b.y + (a.y - b.y) * 0.72 * heat;
+        over.lineStyle(9 * px, 0xff4300, 0.36 * heat).lineBetween(x, y, b.x, b.y);
+        over.lineStyle(2.6 * px, 0xff9328, heat).lineBetween(x, y, b.x, b.y);
+        if (!this.cooling && !this.calm() && this.script.now >= this.steamAt) {
+          this.steamAt = this.script.now + 220;
+          this.effects?.smoke(tip, 2, 0.74, [0xd9e2ea, 0x9aa6b4]);
+        }
+      }
+      if (!target || target.down) continue;
       const heart = this.troupe.heart(target);
       // It is somebody's hands, and they are breathing.
       const [a, b] = [
         on(this.troupe.muzzle(who)),
         on({ ...heart, z: heart.z + Math.sin(now / 340) * 0.03 }),
       ];
+      if (dock) {
+        over.lineStyle(10 * px, LASER, 0.13).lineBetween(a.x, a.y, b.x, b.y);
+        over.lineStyle(3.6 * px, 0xff1425, 0.84).lineBetween(a.x, a.y, b.x, b.y);
+        over.lineStyle(1.25 * px, 0xffc6ad, 1).lineBetween(a.x, a.y, b.x, b.y);
+        // Each crossing flares briefly, then falls out of the light.
+        const count = Math.min(36, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / (24 * px)));
+        for (let i = 0; i < count; i++) {
+          const cycle = now / 440 + i * 0.618;
+          const age = cycle % 1;
+          if (age > 0.4) continue;
+          const t = (i + ((Math.floor(cycle) * 0.717 + i * 0.29) % 1)) / count;
+          const x = a.x + (b.x - a.x) * t,
+            y = a.y + (b.y - a.y) * t;
+          over
+            .lineStyle(1.5 * px, 0xff8472, 1 - age * 2.5)
+            .lineBetween(x + px, y - 5 * px, x - px, y + 6 * px);
+          over.fillStyle(0xfff2d6, 1 - age * 2.5).fillCircle(x, y, 1.85 * px);
+        }
+        for (const p of [a, b]) {
+          over.fillStyle(LASER, 0.34).fillCircle(p.x, p.y, 9 * px);
+          over.fillStyle(0xff523d, 1).fillCircle(p.x, p.y, 4 * px);
+          over.fillStyle(0xfff2e8, 1).fillCircle(p.x, p.y, 2 * px);
+        }
+        continue;
+      }
       const beat = 0.75 + 0.25 * Math.sin(now / 90);
       over.lineStyle(7 * px, LASER, 0.1 * beat).lineBetween(a.x, a.y, b.x, b.y);
       over.lineStyle(3.2 * px, LASER, 0.32 * beat).lineBetween(a.x, a.y, b.x, b.y);
@@ -925,6 +977,14 @@ export class Director implements Stage {
     yield fast ? 60 : 130;
   }
 
+  private fired(e: Shot, after: Skirmish) {
+    if (this.arena.key !== "skirmish:yard") return;
+    // Firing a sniper rifle consumes the warning without a separate unmark event.
+    const who = this.told.fighters[e.id]!;
+    if (who.marks === e.targetId) this.tell((f) => (f[e.id]!.marks = null));
+    if (gunOf(e.gun).kind === "gatling" && after.fighters[e.id]?.spent)
+      this.tell((f) => (f[e.id]!.spent = true));
+  }
   /** Lean out, raise the gun, hold it, fire, and see what it did. */
   private *shot(e: Shot, after: Skirmish, then: "down" | "stagger" | null): Beat {
     const kills = then === "down";
@@ -998,6 +1058,7 @@ export class Director implements Stage {
       yield 70;
     }
 
+    this.fired(e, after);
     if (gun.kind === "gatling") {
       // It is a while before anybody can look away from the end of that.
       this.sound.play("gatling", this.pan(e.id));
@@ -1035,6 +1096,7 @@ export class Director implements Stage {
       target.body.at.x - shooter.body.at.x,
     );
     yield 210;
+    this.fired(e, after);
     for (const [i, impact] of e.impacts.entries()) {
       yield* this.round(e, impact, i, kills && i === e.impacts.length - 1, after, line, false);
       yield 60;
@@ -1403,6 +1465,9 @@ export class Director implements Stage {
   /** Where a round that hit nobody ends up. */
   /** Rounds that nobody is counting, one after another, all round where they are meant. */
   private hose(shooter: Actor, to: Spot, n: number) {
+    // The first burst climbs against the existing braced stance.
+    const climbs =
+      this.arena.key === "skirmish:yard" && shooter.body.kind === "gatling" && !this.calm();
     let shot = 0;
     this.script.tween(26 * n, (t) => {
       for (; shot < Math.min(n, Math.ceil(t * n)); shot++) {
@@ -1417,7 +1482,7 @@ export class Director implements Stage {
         this.effects?.tracer(from, end, 0xffb46a, 90, 0.07);
         this.effects?.casing(from, { x: Math.random() - 0.5, y: Math.random() - 0.5 });
         if (shot % 2) this.effects?.chips(end, 0xffc36b, 5, true);
-        shooter.body.recoil(0.5);
+        shooter.body.recoil(climbs ? 0.32 + 0.46 * (shot / (n - 1)) : 0.5);
       }
     });
   }
@@ -1551,7 +1616,10 @@ export class Director implements Stage {
     yield 300;
     this.pop(id, "Gets back up", "note");
     this.sound.play("cloth", this.pan(id));
-    this.tell((f) => (f[id]!.staggered = false));
+    this.tell((f) => {
+      f[id]!.staggered = false;
+      f[id]!.spent = false;
+    });
     yield 520;
   }
   /** Everybody else stops. */

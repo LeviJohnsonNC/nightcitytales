@@ -1,3 +1,4 @@
+import type { DockArt } from "./heywood";
 /**
  * Tiling surface materials for composed scenes: presentation only.
  *
@@ -67,6 +68,7 @@ export type TileSource = { width: number; height: number } & CanvasImageSource;
 export type MaterialSet = Partial<Record<MaterialKey, TileSource>> & {
   totentanz?: HTMLImageElement;
   continental?: HTMLImageElement;
+  dock?: DockArt;
 };
 
 /**
@@ -80,6 +82,7 @@ export function prepareMaterials(
   makeCanvas: () => HTMLCanvasElement = () => document.createElement("canvas"),
 ): MaterialSet {
   const set: MaterialSet = {};
+  if (images.dock) set.dock = images.dock;
   if (images.continental) set.continental = images.continental;
   if (images.totentanz) set.totentanz = images.totentanz;
   for (const key of MATERIAL_KEYS) {

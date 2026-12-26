@@ -100,6 +100,14 @@ export async function loadSceneSources(
         sheets.set(file.key, image);
       });
   }
+  if (arena.key === "skirmish:yard") {
+    tiles.dock = {};
+    const dock = tiles.dock;
+    for (const key of ["asphalt", "water", "freight"] as const)
+      optional("/images/combat/heywood/" + key + ".webp", (image) => {
+        dock[key] = image;
+      });
+  }
   if (look === PLACE_LOOKS["c2"]) {
     optional("/images/combat/continental/windows.webp", (image) => {
       signatureArt.windows = image;

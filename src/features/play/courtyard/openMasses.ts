@@ -4,6 +4,7 @@
  * Each is one of the map's own solid shapes (`openGround.ts`), painted flat like the back of
  * a building (`backWalls.ts`), so a piece the board cuts down is still the same container.
  * Which face is which door is worked out from the shape and the seed, every time the same. */
+import { freightFace } from "./freightFace";
 import { CONTAINER_HEIGHT, type Point, type SceneStructure } from "@/engine";
 import type { BackFace } from "./backWalls";
 import type { FacePoint } from "./backFittings";
@@ -286,10 +287,30 @@ export function paintBoxes(
   ctx: Context,
   face: BackFace,
   tag: (t: BackFace["tags"][number]) => void,
+  freight?: HTMLImageElement,
 ) {
   const seed = seedOf(face.structure);
   const units = boxUnits(face.structure, face.edge);
   for (const u of units) paintUnit(ctx, face, u, seed);
+  if (freight) {
+    for (const u of units)
+      if (!u.end) {
+        const c = steel(face.structure, u);
+        ctx.save();
+        ctx.globalAlpha = 0.88;
+        freightFace(
+          ctx,
+          freight,
+          ["#93402e", "#ad7a32", "#b5aa8c"].includes(c),
+          u.s0,
+          u.z,
+          u.s1 - u.s0,
+          CONTAINER_HEIGHT,
+        );
+        ctx.restore();
+      }
+    return;
+  }
   for (const t of face.tags) tag(t);
   for (const w of face.windows) paintCutWindow(ctx, w, seed);
   for (const [n, u] of units.entries()) {

@@ -1,4 +1,5 @@
 /** What floats over people's heads: how they are, and what they are about to do. */
+import { dockLock } from "./dockWeather";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import {
   ArrowBigDownDash,
@@ -75,6 +76,7 @@ const SAID: ReadonlySet<Plan["kind"]> = new Set([
 
 export function Plates({ game }: { game: Controller }) {
   const { director, told, look, targets, at, busy, engage, shoot, using, go, point } = game;
+  const lock = dockLock(told);
   const plates = useRef(new Map<string, HTMLElement>());
   useLayoutEffect(() => {
     const place = () => {
@@ -117,8 +119,12 @@ export function Plates({ game }: { game: Controller }) {
             }
           }
         } else {
-          for (const { p: q } of near)
-            if (Math.abs(q.y - p.y) < 38) p.y = q.y + (p.y < q.y ? -38 : 38);
+          for (const { p: q } of near) {
+            if (Math.abs(q.y - p.y) >= 38) continue;
+            // With the full laser in view, stack the second label above the
+            // first instead of over both fighters at the foot of the beam.
+            p.y = q.y + (p.y < q.y || (lock && q.y > director.camera.margin.top + 76) ? -38 : 38);
+          }
         }
         put.push(anchor);
         node.toggleAttribute("data-away", away);
@@ -128,7 +134,7 @@ export function Plates({ game }: { game: Controller }) {
     };
     place();
     return director.onFrame(place);
-  }, [director, told]);
+  }, [director, told, lock]);
   const hold = (id: string) => (node: HTMLElement | null) => {
     if (node) plates.current.set(id, node);
     else plates.current.delete(id);
@@ -138,6 +144,12 @@ export function Plates({ game }: { game: Controller }) {
     <div className="sk-plates">
       {!you.down && (
         <div ref={hold("you")} className="sk-plate sk-you" aria-hidden>
+          {lock && (
+            <span className="sk-marked">
+              <Crosshair size={13} />
+              Marked
+            </span>
+          )}
           <Bar hp={you.hp} most={you.hpMax} />
         </div>
       )}
@@ -157,7 +169,7 @@ export function Plates({ game }: { game: Controller }) {
         const aimed = aiming && at.person === id;
         const Icon = plan && INTENT_ICON[plan.kind];
         const open = plan?.odds?.shield === "none" && plan.kind !== "strike";
-        const wrong = ailing(foe);
+        const wrong = ailing(foe, !aimed && plan?.kind === "cool");
         return (
           <button
             key={id}
@@ -170,7 +182,7 @@ export function Plates({ game }: { game: Controller }) {
             data-looked={at.person === id || undefined}
             data-dim={(aiming && !aimed) || undefined}
             disabled={busy}
-            aria-label={`${nameOf(foe)}, ${foe.turned ? "Yours for a turn. " : ""}${foe.hp} of ${foe.hpMax} Hit Points${plan ? `. ${intentOf(plan, told)}${plan.odds ? ` ${plan.odds.tenths * 10} percent` : ""}` : ""}. Aim at them.`}
+            aria-label={`${nameOf(foe)}, ${foe.marks === "you" ? "Marked you. " : ""}${foe.turned ? "Yours for a turn. " : ""}${foe.hp} of ${foe.hpMax} Hit Points${plan ? `. ${intentOf(plan, told)}${plan.odds ? ` ${plan.odds.tenths * 10} percent` : ""}` : ""}. Aim at them.`}
             onClick={() =>
               using && using.needs !== "nothing"
                 ? aimed

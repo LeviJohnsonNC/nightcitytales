@@ -46,6 +46,7 @@ import {
   type Pointing,
 } from "./skirmishModel";
 import { NOTHING_NEAR, rigged, rigsAt, type RigWay } from "./roomModel";
+import { dockRain } from "./dockWeather";
 import { SkirmishSound } from "./sound/skirmishSound";
 import { Director } from "./stage/director";
 import { partOf, type Casting } from "./skirmishCast";
@@ -200,6 +201,10 @@ export function useSkirmish(
   useEffect(() => {
     if (!busy) director.consider(picked?.id ?? null, picked?.people ?? []);
   }, [director, picked, busy]);
+
+  const rain = dockRain(told);
+  useEffect(() => sound.rain(rain), [rain, sound]);
+  useEffect(() => () => sound.rain(0), [sound]);
 
   // The music lets itself in as things go wrong.
   useEffect(() => {

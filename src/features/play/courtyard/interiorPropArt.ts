@@ -87,14 +87,21 @@ export function containerTexture(
   rotation: 0 | 90,
   paint: ContainerPaint,
   bakedShadow: boolean,
+  freight?: HTMLImageElement,
 ): string {
   const key = `${own}~${paint}`;
-  if (paint === "teal" || !isOpenProp(kind)) return own;
+  if ((!freight && paint === "teal") || !isOpenProp(kind)) return own;
   if (scene.textures.exists(key)) return key;
   const texture = scene.textures.createCanvas(key, 256, PROP_CANVAS.height)!;
   const at = (x: number, y: number, z = 0) =>
     interiorPropPoint(x, y, propHeightMetres(kind, z * 50) * PROP_PIXELS_PER_METRE, rotation);
-  paintOpenProp({ ctx: texture.context, at, rotation }, kind, condition, false, paint);
+  paintOpenProp(
+    { ctx: texture.context, at, rotation, ...(freight && { freight }) },
+    kind,
+    condition,
+    false,
+    paint,
+  );
   if (!bakedShadow) finishStreetProp(own, texture.context);
   texture.refresh();
   return key;

@@ -457,6 +457,20 @@ button.sk-tag::after {
 .sk-you > * {
   pointer-events: none;
 }
+.sk-marked {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  bottom: 9px;
+  padding: 2px 5px;
+  color: #ffe4da;
+  font: 700 12px/1.2 monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: #460b14;
+  border: 1px solid #ff5845;
+  box-shadow: 0 0 10px #fa39353d;
+}
 .sk-plate .sk-bar {
   bottom: 0;
   width: 56px;
