@@ -4,16 +4,16 @@ Try `/test-fight?at=g2&seed=5&fight=Door%20guard:pistol,Lookout:fists&crowd=few&
 This opens a fight at Air without writing a campaign. Swap `g2` for any key below.
 For the wider view, use `/scene-review?at=g2&seed=5&actors=1&reveal=0`.
 
-| Place | Key | What to look for |
-| --- | --- | --- |
-| Air | g2 | A pale ring in the polished tile below each hanging light |
-| The Afterlife | b1 | Green strips along the bar and a red break in the backlit wall |
-| Woodchipper’s Garage | v7 | Oil, rough aggregate and violet light across the service bay |
-| The Paper Lantern | h7 | Warm wood grain and narrow slats in front of the painting |
-| 1st Night City Bank | g1 | Chandeliers reflected in veined stone, soft light on the carpet |
-| Short Circuit | a11 | Cold strips and worn metal underfoot |
-| Club Atlantis | g6 | Reflected rings on the hard floor that disappear across the carpet |
-| Xanadu | t10 | The grain of the rink under the coloured lights |
+| Place                | Key | What to look for                                                   |
+| -------------------- | --- | ------------------------------------------------------------------ |
+| Air                  | g2  | A pale ring in the polished tile below each hanging light          |
+| The Afterlife        | b1  | Green strips along the bar and a red break in the backlit wall     |
+| Woodchipper’s Garage | v7  | Oil, rough aggregate and violet light across the service bay       |
+| The Paper Lantern    | h7  | Warm wood grain and narrow slats in front of the painting          |
+| 1st Night City Bank  | g1  | Chandeliers reflected in veined stone, soft light on the carpet    |
+| Short Circuit        | a11 | Cold strips and worn metal underfoot                               |
+| Club Atlantis        | g6  | Reflected rings on the hard floor that disappear across the carpet |
+| Xanadu               | t10 | The grain of the rink under the coloured lights                    |
 
 ![The Afterlife, Woodchipper’s Garage, The Paper Lantern and 1st Night City Bank in full-room view](city-combat/places.webp)
 
