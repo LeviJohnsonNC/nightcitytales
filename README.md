@@ -57,7 +57,7 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   `/test-fight` is the new one by itself, with no account and nothing saved.
 - A [home to walk about in, furnish and paint](docs/home.md) the player's own way, with money they earned: seven
   kinds, from a cube hotel to a penthouse, rented or bought. They pick the first one when they make a
-  character. `/test-home` is the same thing with play money and no account.
+  character. The best furniture is out in the city, in six shops that never have the same things two weeks running. `/test-home` is the same thing with play money and no account.
 - In [Last Call](docs/last-call-opposition.md), a lookout watches three workers
   flee and guesses which pickup to cut off. Change their route over private
   radio or bluff the enforcer over the venue's PA. The field report remembers

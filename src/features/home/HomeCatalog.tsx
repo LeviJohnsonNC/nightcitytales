@@ -162,7 +162,7 @@ export function HomeCatalog({
           <p>
             {shelf === "boxes"
               ? home.boxes.length
-                ? "Everything you brought with you. Pick something and put it down."
+                ? "Still in its box. Pick something and put it down."
                 : "That's all of it unpacked."
               : shelf === "wall" || shelf === "floor"
                 ? "Pick a finish, then hold it over the room to see it before you pay."

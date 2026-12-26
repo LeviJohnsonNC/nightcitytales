@@ -772,7 +772,11 @@ function ItemDetail({
                 </p>
               )}
               <p className={cn("text-sm", space === "fits" ? "text-success" : "text-amber")}>
-                {space ? SPACE[space] : "You'd need a place of your own to put it in."}
+                {item.key === "sold_out"
+                  ? "It's yours. New things wait in a box by the door at home."
+                  : space
+                    ? SPACE[space]
+                    : "You'd need a place of your own to put it in."}
               </p>
             </div>
           ) : (
