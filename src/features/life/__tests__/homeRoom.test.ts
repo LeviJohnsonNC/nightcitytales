@@ -2,12 +2,13 @@
  * campaign that can drop its connection between any two writes. */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { buy, squareUp, type HomeRoom, type KeptHome } from "@/engine/homeRoom";
-import { addressOf, buildingsFor, housingText } from "@/engine";
+import { addressOf, buildingsFor, getVendor, housingText, shopStock } from "@/engine";
 import { campaignHome, homeOf } from "@/features/campaign/home";
 import { commitMove } from "@/features/campaign/moving";
 import { HOME_ROOM_FLAG, noteHome, saveHome } from "@/features/campaign/homeRoom";
 import { HomeKeeper } from "@/features/home/homeKeeper";
 import type { MoveHousePayload } from "@/lib/backend";
+import { purchase } from "@/features/campaign/shopping";
 import { loadLife, sleepAtHome } from "../lifeOps";
 import { CAMPAIGN_ID, freshDb, type Db } from "./lifeTurnHarness";
 
@@ -258,5 +259,49 @@ describe("moving house", () => {
     expect(life.campaign.location_key).toBe("o3");
     expect(life.vitals.eurobucks).toBe(5000);
     expect(life.homeRoom!.room.plan).toBe("container");
+  });
+});
+
+describe("furniture from a shop", () => {
+  const shop = getVendor("home@s1");
+  const buyIt = (itemId: string) =>
+    purchase({ campaignId: CAMPAIGN_ID, vendorId: shop.id, kind: "home", itemId, quantity: 1 });
+  /** What they have out this week. */
+  const out = () =>
+    shopStock({ vendor: shop, seed: CAMPAIGN_ID, day: db.campaign.day }).filter(
+      (i) => i.price <= db.vitals.eurobucks,
+    )[0]!;
+  beforeEach(() => {
+    db.vitals.eurobucks = 3000;
+    db.campaign.location_key = "s1";
+  });
+
+  it("is paid for, in the record, and in a box by the door", async () => {
+    const { itemId, price } = out();
+    expect(await buyIt(itemId)).toMatchObject({ ok: true, spent: price });
+    expect(db.vitals.eurobucks).toBe(3000 - price);
+    const { homeRoom, inventory } = await loadLife(CAMPAIGN_ID);
+    expect(homeRoom!.room.boxes.at(-1)).toMatchObject({ good: itemId });
+    expect(inventory.some((row) => row.item_id === itemId)).toBe(false);
+    expect(db.events.filter((e) => e.type === "purchase")).toHaveLength(1);
+    // The shop's own line in the record is the only one it gets.
+    expect(kept().tab).toBe(0);
+    // There was only the one.
+    expect(await buyIt(itemId)).toMatchObject({ ok: false });
+    expect(db.vitals.eurobucks).toBe(3000 - price);
+  });
+
+  it("is never paid for without being theirs, wherever the connection drops", async () => {
+    const { itemId, price } = out();
+    for (let n = 0; n < 6; n++) {
+      db = freshDb({ eurobucks: 3000 });
+      db.campaign.location_key = "s1";
+      writes = n;
+      await buyIt(itemId).catch(() => null);
+      writes = null;
+      const { homeRoom, vitals } = await loadLife(CAMPAIGN_ID);
+      const mine = homeRoom!.room.boxes.some((b) => b.good === itemId);
+      expect(vitals.eurobucks, `after ${n} writes`).toBe(mine ? 3000 - price : 3000);
+    }
   });
 });

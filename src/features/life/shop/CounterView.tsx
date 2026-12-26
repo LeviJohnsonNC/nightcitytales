@@ -467,7 +467,7 @@ function Counter({
       {items.length === 0 ? (
         <p className="mt-1 border border-dashed border-hairline px-3 py-4 text-sm text-text-muted">
           {furniture
-            ? "Nothing left out on the floor."
+            ? "Nothing out on the floor this week. You have most of what they had."
             : "Nothing strange in this week. Ammo, kit, the usual."}
         </p>
       ) : (
@@ -868,7 +868,8 @@ function ItemDetail({
               </Button>
             ) : (
               <span className="border border-dashed border-hairline px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-text-muted">
-                None left{restock ? ` · ${restock}` : ""}
+                {piece ? "Yours" : "None left"}
+                {restock && !piece ? ` · ${restock}` : ""}
               </span>
             )}
             {canHold && (

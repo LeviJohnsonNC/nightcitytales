@@ -55,6 +55,29 @@ describe("planBrowse", () => {
   });
 });
 
+describe("furniture", () => {
+  it("goes to somebody who sells it, and past anybody who doesn't", () => {
+    const plan = planBrowse({ placeKey: "o3", from: "o3", seller: "somewhere for furniture" });
+    if (plan.kind !== "go") throw new Error(plan.kind);
+    expect(shopsAt(plan.placeKey).some((v) => v.deals.includes("home"))).toBe(true);
+  });
+
+  it("opens the furniture seller at a place that keeps two", () => {
+    const plan = planBrowse({ placeKey: "r2", from: "r2", seller: "a new couch" });
+    expect(plan).toMatchObject({ kind: "open", vendor: { id: "home@r2" } });
+    const other = planBrowse({ placeKey: "r2", from: "r2", seller: "the attendant" });
+    expect(other).toMatchObject({ kind: "open", vendor: { id: "street@r2" } });
+  });
+
+  it("is never what the nearest shop turns out to be", () => {
+    for (const from of ["s1", "w5", "h3", "b5", "t7"]) {
+      const plan = planBrowse({ placeKey: null, from, seller: "a shop" });
+      if (plan.kind !== "go") throw new Error(plan.kind);
+      expect(shopsAt(plan.placeKey).some((v) => !v.deals.includes("home"))).toBe(true);
+    }
+  });
+});
+
 describe("the browse action", () => {
   it("survives normalizing as a seller only, whatever stock the model attached", () => {
     const result = normalizeLifeResponse(

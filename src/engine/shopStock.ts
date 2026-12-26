@@ -125,6 +125,8 @@ export type ShopStockInput = {
   backRoomOpen?: boolean;
   /** How many of each item (`kind:itemId`) were bought from this seller this week. */
   bought?: Readonly<Record<string, number>>;
+  /** This seller's furniture that the character has at home: there was only the one of each. */
+  had?: readonly string[];
   /** What happened in the city lately (`shopSupply.ts`); what reaches this seller feeds its finds. */
   supply?: readonly SupplyEvent[];
   /** Finds the character sold this seller that are still on the shelf, by item id. */
@@ -169,13 +171,12 @@ function piecesOut(input: ShopStockInput, period: number): Set<string> {
     .filter((i) => i.kind === "home" && !input.vendor.backRoom.includes(i.itemId))
     .map((i) => ({ id: i.itemId, at: hash(`${input.seed}|${input.vendor.id}|${i.itemId}`) }))
     .sort((a, b) => a.at - b.at);
-  return new Set(
-    Array.from(
-      { length: Math.min(STOCK_PIECES, order.length) },
-      (_, i) => order[(period * STOCK_PIECES + i) % order.length]!.id,
-    ),
-  );
+  const turn = order.map((_, i) => order[(period * STOCK_PIECES + i) % order.length]!.id);
+  return new Set(turn.filter((id) => !gone(input, id)).slice(0, STOCK_PIECES));
 }
+/** At the character's home since before this week, so not here. */
+const gone = (input: ShopStockInput, id: string) =>
+  !!input.had?.includes(id) && !input.bought?.[stockItemKey({ kind: "home", itemId: id })];
 
 function layerOf(vendor: Vendor, item: ShelfItem): StockLayer {
   if (vendor.backRoom.includes(item.itemId)) return "back_room";
@@ -198,7 +199,7 @@ export function shopStock(input: ShopStockInput): ShelfStock[] {
   const pieces = piecesOut(input, period);
   for (const item of shelfFor(input.vendor)) {
     const layer = layerOf(input.vendor, item);
-    if (layer === "back_room" && !input.backRoomOpen) continue;
+    if (layer === "back_room" && (!input.backRoomOpen || gone(input, item.itemId))) continue;
     // What is still in the store is not mentioned.
     if (layer === "piece" && !pieces.has(item.itemId)) continue;
     const taken = Math.max(0, bought[stockItemKey(item)] ?? 0);

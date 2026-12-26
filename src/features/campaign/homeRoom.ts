@@ -80,9 +80,9 @@ export function livedIn(
 export function piecesKept(
   flags: readonly Pick<CampaignFlag, "flag" | "value">[],
   place: string,
-): number {
+): string[] {
   const kept = keptIn(flags);
-  return kept ? piecesFrom(kept.room, place).length : 0;
+  return kept ? piecesFrom(kept.room, place).map((g) => g.id) : [];
 }
 /** Bought somewhere in the city: paid for, and in a box by their door. */
 export async function sendHome(

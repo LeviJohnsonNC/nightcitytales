@@ -924,6 +924,7 @@ export const GROWING: Record<string, Make> = {
           0.1,
           { color: tint, gloss: 0.1, glow: 0.05 },
           2.1,
+          5,
         );
         if (i % 2)
           for (let j = 0; j < 3; j++)
@@ -944,7 +945,7 @@ export const GROWING: Record<string, Make> = {
         Math.cos(a) * r,
         Math.sin(a) * r,
         down ? 0.004 : 0.325,
-        () => b.cushion(0, 0, 0, 0.034, 0.022, 0.006, matt(k.second), 2),
+        () => b.cushion(0, 0, 0, 0.034, 0.022, 0.006, matt(k.second), 2, 4),
         { spin: i * 47 },
       );
     }

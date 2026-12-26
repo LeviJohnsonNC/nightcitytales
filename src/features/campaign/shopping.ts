@@ -247,7 +247,7 @@ export function backRoomOpenAt(
   flags: readonly CampaignFlag[],
 ): boolean {
   if (!vendor.place) return false;
-  if (vendor.deals.includes("home") && piecesKept(flags, vendor.place) >= PIECES_FOR_BACK)
+  if (vendor.deals.includes("home") && piecesKept(flags, vendor.place).length >= PIECES_FOR_BACK)
     return true;
   return hasFlag(places[vendor.place] ?? startingState(vendor.place), "welcome");
 }
@@ -322,6 +322,7 @@ export function shopShelf(input: {
     seed: input.campaignId,
     regular: isRegularAt(context.flags, vendor.id),
     operatorRank: input.operatorRank ?? 0,
+    had: vendor.place ? piecesKept(context.flags, vendor.place) : [],
   };
   const stock = shopStock({
     ...base,

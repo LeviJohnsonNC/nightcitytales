@@ -120,6 +120,8 @@ export function stockMark(item: StockedItem): StockMark | null {
         title: "This week's roll came up empty. It will not change until they restock.",
       };
     case "sold_out":
+      if (item.kind === "home")
+        return { text: "yours", tone: "held", title: "It's at home, or on its way there." };
       return {
         text: "cleared out",
         tone: "gone",
