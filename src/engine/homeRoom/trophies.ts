@@ -290,11 +290,12 @@ export function rolePiece(role: string | null | undefined, rank: number): Given 
 }
 
 /** What there is in a home that nobody can buy, by its place in the catalogue, and its name. */
+// What a pet drags in it has already been thanked for, at home.
 export const givenIn = (home: HomeRoom): Record<string, string> =>
   Object.fromEntries(
     [...home.items, ...home.boxes].flatMap(({ good }) => {
       const { given, name } = goodOf(good)!;
-      return given ? [[good, name]] : [];
+      return given && given !== "find" ? [[good, name]] : [];
     }),
   );
 const sameMark = (a: Mark | undefined, b: Mark) =>

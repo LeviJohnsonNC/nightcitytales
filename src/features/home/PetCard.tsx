@@ -25,7 +25,7 @@ export function PetCard({ stage, seen }: { stage: HomeStage; seen: Seen }) {
       <div className="hm-card hm-pet" role="group" aria-label="A stray cat" ref={hang(stage)}>
         <p className="hm-card-name">
           <strong>A stray cat</strong>
-          <span>A {COATS[seen.stray]!.words}. It belongs to nobody and it knows it.</span>
+          <span>{COATS[seen.stray]!.words}. It belongs to nobody and it knows it.</span>
         </p>
         <Name of="cat" start="" does="Let it stay" onName={(name) => stage.company.takeIn(name)} />
         <div className="hm-card-do">

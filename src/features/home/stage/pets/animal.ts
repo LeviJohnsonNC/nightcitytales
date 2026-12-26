@@ -404,12 +404,17 @@ export class Animal {
   }
 
   // --- making up its mind --------------------------------------------------------------------
-  private nap(long = rnd(28, 60)): Step[] {
+  private nap(long = rnd(28, 60), snug = false): Step[] {
     const dog = this.pet.kind === "dog";
-    const how = dog ? [LOAF, LIE] : [CURL, CURL, LOAF, FLOP];
+    const how = snug ? [CURL] : dog ? [LOAF, LIE] : [CURL, CURL, LOAF, FLOP];
     const pose = how[Math.floor(Math.random() * how.length)]!;
     return [
-      { do: "be", pose: breathing({ ...LOAF, lids: 0.5 }), for: rnd(2, 5), rest: true },
+      {
+        do: "be",
+        pose: breathing({ ...(snug ? CURL : LOAF), lids: 0.5 }),
+        for: rnd(2, 5),
+        rest: true,
+      },
       {
         do: "be",
         pose: breathing({ ...pose, lids: 0 }, dog ? 0.3 : 1),
@@ -490,7 +495,7 @@ export class Animal {
     }
     // On a lap that has stood up.
     if (this.at.z > 0.02 && !this.perch) return this.down();
-    if (this.perch && Math.random() < 0.3) return this.nap();
+    if (this.perch && Math.random() < 0.3) return this.nap(undefined, this.perch.sort === "snug");
     const posts = home.items.filter((i) => goodOf(i.good)!.pet?.scratch);
     const bowls = home.items.filter((i) => i.good === "bowls");
     const go = (to: Spot | null, gait: Gait, then: Step[], up = false): Step[] | null => {
@@ -508,7 +513,7 @@ export class Animal {
             Math.random() < 0.62 ? best[0] : best[Math.floor(Math.random() * best.length)];
           if (!pick || (pick.item === this.lastPerch && Math.random() < 0.4)) return null;
           const on = this.upTo(home, pick);
-          return on && [...on, ...this.nap()];
+          return on && [...on, ...this.nap(undefined, pick.sort === "snug")];
         },
       ],
       [
@@ -846,6 +851,18 @@ export class Animal {
       })
       .sort((a, b) => b.power - a.power);
     const total = each.reduce((n, e) => n + e.power, 0.4);
+    // And one from the room, where it is on it.
+    const [rx, ry, r] = [at[0], at[1], 0.2 * this.size];
+    live.flat(
+      [
+        [rx - r, ry - r, on],
+        [rx + r, ry - r, on],
+        [rx + r, ry + r, on],
+        [rx - r, ry + r, on],
+      ],
+      "shade",
+      [0, 0, 0, 0.42],
+    );
     gl.disable(gl.CULL_FACE);
     gl.enable(gl.STENCIL_TEST);
     gl.enable(gl.BLEND);
@@ -876,7 +893,7 @@ export class Animal {
     gl.disable(gl.STENCIL_TEST);
     gl.depthMask(true);
     gl.disable(gl.BLEND);
-    for (const one of parts) one.draw(put, { at });
+    for (const one of parts) one.draw(put, { at, edge: 1 });
     const { right, up, to } = live.view;
     for (const h of this.hearts) {
       if (h.t < 0) continue;

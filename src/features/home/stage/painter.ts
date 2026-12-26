@@ -121,7 +121,12 @@ export type Live = {
   ) => void;
   lampsNear: (at: V3) => { lamps: Lamp[]; low: V3; high: V3 };
 };
-export type How = { tint?: readonly [number, number, number, number]; clear?: number; at?: V3 };
+export type How = {
+  tint?: readonly [number, number, number, number];
+  clear?: number;
+  at?: V3;
+  edge?: number;
+};
 export type Flat = "ink" | "screen" | "shade";
 
 const halton = (i: number, base: number) => {
@@ -981,7 +986,7 @@ export class Painter {
     const show = (
       drawn: Drawn,
       model: Float32Array,
-      { tint = [0, 0, 0, 0], clear = 1, at }: How = {},
+      { tint = [0, 0, 0, 0], clear = 1, at, edge = 0 }: How = {},
     ) => {
       G.bind(gl, 0, this.sheet);
       G.bind(gl, 1, this.paint.get("floor")!);
@@ -994,6 +999,7 @@ export class Painter {
         uTime: time,
         uTint: tint,
         uClear: clear,
+        uEdge: edge,
         ...lampSet(at ?? [model[12]!, model[13]!, model[14]! + 0.5]),
       });
       if (clear < 1) {
@@ -1214,6 +1220,7 @@ export class Painter {
       uPaint: 1,
       uTint: [0, 0, 0, 0],
       uClear: 1,
+      uEdge: 0,
       uAt: a,
       uLights: c,
       uLow: [0.12, 0.12, 0.15],

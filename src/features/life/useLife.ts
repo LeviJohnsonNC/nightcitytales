@@ -60,7 +60,8 @@ import {
   getReadyAtHome,
   sleepAtHome,
 } from "./lifeOps";
-import type { KeptHome, ReadyId, Writing } from "@/engine/homeRoom";
+import type { KeptHome, KeptPets, ReadyId, Writing } from "@/engine/homeRoom";
+import { keepPets, petsNow } from "@/features/campaign/homePet";
 import { noteHome, saveHome } from "@/features/campaign/homeRoom";
 import type { IpTally, Playstyles } from "@/features/campaign/ipAward";
 import { commitMove } from "@/features/campaign/moving";
@@ -278,6 +279,18 @@ export function useLife(campaignId: string) {
       const next = await noteHome(campaignId, day, kept, things);
       void invalidate();
       return next;
+    },
+    /** Whoever else lives there, as they are now and as they are to be kept. */
+    pets: async (kept: KeptPets) => {
+      queryClient.setQueryData<typeof bundle>(
+        ["life", campaignId],
+        (was) =>
+          was && {
+            ...was,
+            pets: petsNow(kept, { id: campaignId, day: was.clock.day }, was.homeRoom?.room),
+          },
+      );
+      await keepPets(campaignId, kept);
     },
     /** As the campaign has it now. */
     again: async () => {

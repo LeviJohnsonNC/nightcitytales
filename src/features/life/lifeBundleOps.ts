@@ -66,6 +66,7 @@ import {
 } from "@/lib/backend";
 import { TROPHY_EVENTS } from "@/engine/homeRoom";
 import { livedIn, settleHomeBill, type LivedIn } from "@/features/campaign/homeRoom";
+import { petsOf, type AtHomePets } from "@/features/campaign/homePet";
 import { homeDoes, type AtHome } from "@/features/campaign/homeReady";
 import { givenTo } from "@/features/campaign/homeGiven";
 import { readInjury, type LastingInjury } from "@/features/campaign/injury";
@@ -121,6 +122,8 @@ export type LifeBundle = {
   homeRoom: LivedIn | null;
   /** What a night there does for them, and what they have got ready for a job. */
   home: AtHome;
+  /** Whoever else lives there. */
+  pets: AtHomePets;
   campaign: Campaign;
   vitals: CampaignVitals;
   character: FullCharacter;
@@ -365,12 +368,14 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     handle: character.character.handle?.trim() || character.character.name,
   });
   const home = livedIn(full, character);
+  const pets = petsOf(full, home?.room);
 
   return {
     ...input,
     events,
     injury: readInjury(full.flags),
-    home: homeDoes(full, character, home?.room),
+    home: homeDoes(full, character, home?.room, pets.here),
+    pets,
     homeRoom:
       home &&
       givenTo(home, {

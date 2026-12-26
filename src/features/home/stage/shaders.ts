@@ -316,7 +316,7 @@ void main(){
 /** Whatever moves. Lit by the nearest lamps, without shadows. */
 export const LIVE_FRAGMENT = `${HEAD}${COLOR}${NOISE}${SURFACE}
 out vec4 o;
-uniform vec4 uAt[${LAMPS_LIVE}]; uniform vec4 uLights[${LAMPS_LIVE}]; uniform vec3 uLow, uHigh; uniform vec4 uTint; uniform float uClear;
+uniform vec4 uAt[${LAMPS_LIVE}]; uniform vec4 uLights[${LAMPS_LIVE}]; uniform vec3 uLow, uHigh; uniform vec4 uTint; uniform float uClear, uEdge;
 void main(){
   Skin s=skin(); vec3 col=lin(s.color); vec3 n=s.way;
   vec3 c=col*mix(uLow,uHigh,n.z*0.5+0.5);
@@ -326,6 +326,8 @@ void main(){
     float fall=k/(d2+0.42); if(uAt[i].w>0.5) fall*=mix(0.07,1.0,smoothstep(0.32,0.62,l.z));
     vec3 h=normalize(l+uTo); float a=mix(0.85,0.14,s.gloss); a*=a; a*=a; float nh=max(dot(n,h),0.0), q=nh*nh*(a-1.0)+1.0;
     c+=max(dot(n,l),0.0)*fall*uLights[i].rgb*(col*(1.0-0.85*s.metal)+f0*min(a/(q*q)*0.16,8.0)); }
+  // Something small and dark would be lost in a dark room: a light edge, and a little more of the sky.
+  float edge=1.0-max(dot(n,uTo),0.0); c+=uEdge*(col*0.5+0.018)*(0.4+1.15*edge*edge*edge)*mix(vec3(0.72,0.86,1.1),vec3(1.0),0.4);
   c+=col*s.glow;
   if(vMade.z<0.99 && hash(gl_FragCoord.xy)>vMade.z) discard;
   o=vec4(mix(film(c),uTint.rgb,uTint.a),uClear);

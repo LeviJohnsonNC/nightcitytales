@@ -12,6 +12,7 @@ import { goodOf, lightAt, viewOver, wakeAt } from "@/engine/homeRoom";
 import { homeOf } from "@/features/campaign/home";
 import { gunsOf } from "@/features/campaign/homeGiven";
 import { couldGetReady, humanityIn } from "@/features/campaign/homeReady";
+import { PetKeeper } from "@/features/campaign/homePet";
 import type { LivedIn } from "@/features/campaign/homeRoom";
 import { loadShopContext } from "@/features/campaign/shopping";
 import { dwellerOf } from "@/features/home/dweller";
@@ -56,6 +57,7 @@ export function AtHome({
     enabled: rack,
   });
   const keeper = useRef<HomeKeeper | null>(null);
+  const pets = useRef<PetKeeper | null>(null);
   // The room is drawn once and outlives many renders; it asks about the game as it is by then.
   const now = useRef(life);
   useEffect(() => void (now.current = life));
@@ -68,6 +70,7 @@ export function AtHome({
     lastKit.current = equipped;
     void stage.be(dweller, true);
   }, [stage, equipped, dweller]);
+  useEffect(() => stage?.company.today(clock.day), [stage, clock.day]);
   useEffect(() => stage?.hour(lightAt(clock.minute)), [stage, clock.minute]);
   useEffect(() => stage?.lock(life.busy || life.held), [stage, life.busy, life.held]);
   useEffect(
@@ -101,6 +104,8 @@ export function AtHome({
       });
     keeper.current = begin(found);
     stage.kept = (room) => keeper.current?.change(room);
+    const kept = (pets.current = new PetKeeper((p) => now.current.home.pets(p)));
+    stage.company.kept = (p) => kept.change(p);
     stage.refuse = (use) =>
       use !== "sleep"
         ? null
@@ -116,7 +121,7 @@ export function AtHome({
       setBench(true);
     };
     stage.night = async () => {
-      if (!(await keeper.current!.flush())) return null;
+      if (!(await keeper.current!.flush()) || !(await kept.flush())) return null;
       const night = await now.current.home.sleep();
       const { up } = night;
       stage.tell(`Day ${up.day}, ${formatTimeOfDay(up.minute)}.${slept(night)}`);
@@ -137,7 +142,11 @@ export function AtHome({
       mode = stage.read().mode;
       if (was === "decorate" && mode === "live") void keeper.current?.done();
     });
-    const hidden = () => document.hidden && void keeper.current?.flush();
+    const hidden = () => {
+      if (!document.hidden) return;
+      void keeper.current?.flush();
+      void kept.flush();
+    };
     document.addEventListener("visibilitychange", hidden);
     setStage(stage);
     return () => {
@@ -145,6 +154,7 @@ export function AtHome({
       document.removeEventListener("visibilitychange", hidden);
       keepPicture(id, found.at, stage.picture());
       void keeper.current?.done();
+      void kept.flush();
       setStage(null);
     };
   };
@@ -159,6 +169,8 @@ export function AtHome({
           lightAt(clock.minute),
           still,
           viewOver(districtOfPlace(homeOf(bundle).at)?.key),
+          false,
+          { kept: bundle.pets.kept, day: clock.day, seed: id },
         )
       }
       wire={wire}
@@ -190,7 +202,7 @@ export function AtHome({
         choices: couldGetReady(seen.home, bundle),
         ready: bundle.home.ready,
         had: bundle.home.had,
-        humanity: humanityIn(seen.home, vitals, bundle.cyberware),
+        humanity: humanityIn(seen.home, vitals, bundle.cyberware, seen.pets),
       })}
       leave={
         <button type="button" className="hm-icon hm-leave" onClick={onClose}>
@@ -209,7 +221,10 @@ export function AtHome({
             talk={{
               ...talk,
               // The Game Master is told what is in the room, and what there is to spend.
-              onSay: async (text) => (await keeper.current?.flush()) !== false && onSay(text),
+              onSay: async (text) =>
+                (await keeper.current?.flush()) !== false &&
+                (await pets.current?.flush()) !== false &&
+                onSay(text),
             }}
             ask="Say or do something…"
             label="Say or do something at home"

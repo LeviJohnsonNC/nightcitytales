@@ -328,7 +328,13 @@
   height: 16px;
 }
 .hm-pet {
-  width: min(290px, calc(100vw - 16px));
+  grid-template-columns: minmax(0, 1fr);
+}
+.hm-pet .hm-card-name > span {
+  display: block;
+}
+.hm-pet .hm-card-name > span::first-letter {
+  text-transform: uppercase;
 }
 .hm-rename {
   display: inline-grid;

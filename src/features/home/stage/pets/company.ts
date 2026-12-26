@@ -95,12 +95,12 @@ export class Company {
   private about() {
     return [...this.animals].map(([who, is]) => ({ who, is }));
   }
-  /** It is this now: it was changed from somewhere else, or it is another day. */
-  household(house: Household) {
-    const another = house.day !== this.house.day;
-    this.house = house;
+  /** The day it is by now. A new one starts itself off. */
+  today(day: number) {
+    if (day === this.house.day) return;
+    this.house = { ...this.house, day };
     if (!this.host.seen.ready) return;
-    if (another) this.newDay();
+    this.newDay();
     this.together();
   }
   private keepPets(kept: KeptPets) {
@@ -399,6 +399,6 @@ export class Company {
   dayPasses() {
     const day = this.house.day + 1;
     this.passed(day);
-    this.household({ ...this.house, day });
+    this.today(day);
   }
 }
