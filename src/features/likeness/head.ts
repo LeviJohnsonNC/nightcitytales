@@ -157,14 +157,16 @@ export function sculptHead(f: Likeness, covered = false, chrome?: Chrome) {
     for (const ring of implant ? [1, 0.9, 0.74, 0.57, 0.39] : [1, 0.84, 0.43]) {
       b.sheet(
         implant
-          ? ring === 0.9 || ring === 0.57
+          ? ring === 0.9
             ? "glow"
-            : ring === 1
-              ? "metal"
-              : "dark"
+            : ring === 0.57
+              ? "top"
+              : ring === 1
+                ? "metal"
+                : "dark"
           : ring === 1 || ring < 0.5
             ? "dark"
-            : f.optics === "natural"
+            : f.optics === "natural" || chrome?.sites.some((l) => l.site === "eye")
               ? "top"
               : "glow",
         18,

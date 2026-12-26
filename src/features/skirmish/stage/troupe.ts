@@ -1,4 +1,4 @@
-import { movingPart, setStroke } from "./implantPlayback";
+import { builtIn, movingPart, setStroke } from "./implantPlayback";
 import type { Mechanism, Device } from "../../likeness/chrome";
 import { clothing } from "@/features/likeness/dress";
 /** Everybody on the floor: a body each, how they are waiting, what has been done to them, and
@@ -478,9 +478,8 @@ export class Troupe {
     if (!worn) this.wears.set(actor.part, (worn = new Map()));
     const struck = look.kit?.ablates ? this.told().tally.struck : 0;
     const carried = look.kit ? (actor.body.dropped?.kind ?? actor.body.kind) : null;
-    const device = movingPart(actor);
-    const replaces =
-      (kind === "claws" && !!device) || (kind === "knife" && device?.kind === "popup_melee");
+    // Fitted blades stay attached even when a stagger or fall retracts them.
+    const replaces = !!builtIn(look, kind);
     const key = look.kit ? [kind, carried, struck, replaces].join("/") : (kind ?? "");
     let list = worn.get(key);
     if (!list) {
@@ -684,7 +683,10 @@ export class Troupe {
         shades.set(id, shades.get(actor.id)! * 0.9);
       });
       const loose = body.dropped;
-      const held = loose && figureOf(actor.part.look, loose.kind).held;
+      const held =
+        loose &&
+        !builtIn(actor.part.look, loose.kind) &&
+        figureOf(actor.part.look, loose.kind).held;
       if (!loose || !held) continue;
       const id = `${actor.id} gun`;
       people[id] = { at: body.at, patch: null, of: actor.id };

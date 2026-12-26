@@ -711,6 +711,7 @@ export class Director implements Stage {
     this.cinema(false);
     for (const actor of this.troupe.actors.values()) {
       actor.busy = false;
+      actor.deploy = undefined;
       actor.body.pace = 0;
       if (actor.id === "you" && actor.alpha > 0) actor.alpha = after.hidden ? DIM : 1;
     }
@@ -776,7 +777,7 @@ export class Director implements Stage {
               ? "stagger"
               : null;
       // These actions use a hidden weapon for one beat without replacing
-      // the current weapon selection. Skipping recreates the actors.
+      // the current weapon selection. Clear the override at the end of the beat.
       const actor = "id" in event && event.id === "you" ? this.troupe.actors.get("you") : undefined;
       if (actor) {
         if (event.type === "shot" && event.gun === "popgun") actor.deploy = "popup_ranged";

@@ -1,3 +1,9 @@
+import { act } from "@/engine/skirmish";
+import { seededRng } from "@/engine";
+import { fightAt } from "@/engine/skirmish/__tests__/anywhere";
+import { Director } from "../../skirmish/stage/director";
+import { SkirmishSound } from "../../skirmish/sound/skirmishSound";
+import { partOf } from "../../skirmish/skirmishCast";
 import { describe, it, expect } from "vitest";
 import { BASE_FACE, readLikeness } from "@/engine/likeness";
 import { installedParts, sampleImplants, withChrome, mechanisms, type Implant } from "../chrome";
@@ -79,6 +85,13 @@ describe("installed cyberware", () => {
     ];
     expect(dwellerOf(file, [], current).look.chrome?.devices[0]).toMatchObject({ side: "right" });
     expect(JSON.stringify(file)).toBe(before);
+  });
+  it("preserves the chosen iris and hair colors with an internal speed implant", () => {
+    const chrome = fitted("sandevistan");
+    const { body, head } = figureOf(chrome, null);
+    expect(clothing(chrome, body, head)[1]!.colors).toEqual(
+      clothing(fitted(""), body, head)[1]!.colors,
+    );
   });
   it("leaves internal implants inside and never moves orphaned equipment to another limb", () => {
     const data = installedParts([
@@ -174,3 +187,53 @@ describe("installed cyberware", () => {
     expect(movingPart(actor)).toBeUndefined();
   });
 });
+
+it.each([false, true])(
+  "deploys and retracts the fitted gun in real playback, hurried %s",
+  async (hurried) => {
+    const look = fitted("cyberarm,popup_ranged");
+    const state = fightAt("g2", ["pistol"], seededRng(3));
+    state.items = { popgun: 3 };
+    state.cover = {};
+    state.arena = {
+      ...state.arena,
+      cover: [],
+      environment: { ...state.arena.environment!, structures: [], props: [] },
+    };
+    state.fighters["you"]!.tile = { col: 6, row: 6 };
+    state.fighters["foe_0"]!.tile = { col: 10, row: 6 };
+    const d = new Director(
+      state,
+      () => null,
+      new SkirmishSound(),
+      () => false,
+      (f, who) => (f.id === "you" ? { ...partOf(f, who), look } : partOf(f, who)),
+    );
+    const actor = d.troupe.get("you");
+    const held = actor.body.kind;
+    const gun = look.chrome!.devices[0]!;
+    const result = act(state, { kind: "item", what: "popgun", targetId: "foe_0" }, seededRng(6));
+    expect(result.events).toContainEqual(expect.objectContaining({ type: "shot", gun: "popgun" }));
+    const before = JSON.stringify(result.state);
+    let now = performance.now(),
+      max = 0,
+      done = false;
+    d.hurried = hurried;
+    const frame = () => d.frame((now += 33), { width: 1200, height: 800 });
+    frame();
+    void d.play(result.events, result.state).then(() => (done = true));
+    for (let i = 0; i < 400 && !done; i++) {
+      frame();
+      max = Math.max(max, actor.strokes?.get(gun) ?? 0);
+      await Promise.resolve();
+    }
+    for (let i = 0; i < 15; i++) frame();
+    expect(done).toBe(true);
+    expect(max).toBe(1);
+    expect(actor.strokes?.get(gun)).toBe(0);
+    expect(actor.body.kind).toBe(held);
+    expect(actor.deploy).toBeUndefined();
+    expect(JSON.stringify(result.state)).toBe(before);
+    d.dispose();
+  },
+);

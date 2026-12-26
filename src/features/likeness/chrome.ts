@@ -58,7 +58,6 @@ export type Chrome = {
   color: string;
   metalgear: boolean;
   sleeves: boolean;
-  helmet: boolean;
 };
 export const otherSide = (s: Side) => (s === "left" ? "right" : "left");
 export const sign = (s: Side) => (s === "right" ? 1 : -1);
@@ -136,7 +135,6 @@ export function withChrome(look: Appearance, rows: readonly Implant[] = []): App
     color: look.likeness?.accent ?? "#42ffeb",
     metalgear: look.kit?.body?.id === "metalgear",
     sleeves: !["ribbed", "clubber"].includes(look.kit?.layer ?? ""),
-    helmet: !!look.kit?.head,
   };
   const head =
     chrome.techhair ||

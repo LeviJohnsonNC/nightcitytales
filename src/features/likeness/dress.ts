@@ -54,7 +54,13 @@ export function clothing(
     {
       part: head,
       colors: chrome
-        ? { ...face, glow: chrome.color, ...(chrome.techhair && { trim: chrome.color }) }
+        ? {
+            ...face,
+            ...(chrome.tattoo || chrome.sites.some((l) => l.site === "ear" || l.site === "eye")
+              ? { glow: chrome.color }
+              : {}),
+            ...(chrome.techhair && { trim: chrome.color }),
+          }
         : face,
       chrome,
       likeness,
