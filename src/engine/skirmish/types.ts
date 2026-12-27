@@ -114,6 +114,8 @@ export type Goal = {
   /** Whoever it is about, and whoever has to come through it. */
   who?: string;
   guard?: string;
+  /** Breaking what a boss carries does as well as beating them. */
+  box?: true;
   lost?: true;
   /** What has to be seen to, how far along that is, and whether breaking it does as well. */
   work?: {

@@ -79,7 +79,7 @@ function verdict(state: Skirmish, goal: Goal): "met" | "missed" | null {
       if (who?.down) return "met";
       break;
     case "boss":
-      if (who?.down) return "met";
+      if (who?.down || (goal.box && who?.boss?.box === 0)) return "met";
   }
   // With nobody left to stop them, there is all the time in the world.
   return !standing(state, "them").length && !state.waves?.length ? "met" : null;

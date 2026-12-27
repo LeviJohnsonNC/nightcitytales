@@ -252,6 +252,11 @@ describe("a boss", () => {
           expect(puppets.length).toBe(3);
           expect(puppets.every((f) => f.down && f.beyond)).toBe(true);
           expect(state.waves).toEqual([]);
+          // Which is the end of it only where it is said to be.
+          expect(state.outcome).toBeNull();
+          const either = { ...at, goal: { ...at.goal!, box: true as const } };
+          const over = act(either, action, seededRng(seed)).state;
+          expect([over.goal!.now, over.outcome]).toEqual(["met", "won"]);
         }
       }
     }

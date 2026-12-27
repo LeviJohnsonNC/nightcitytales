@@ -209,7 +209,7 @@ export function startSkirmish(
 }
 
 /** What a fight is to be about, before anybody knows what is standing where. */
-export type Asked = Pick<Goal, "kind" | "rounds" | "who" | "guard" | "says"> & {
+export type Asked = Pick<Goal, "kind" | "rounds" | "who" | "guard" | "says" | "box"> & {
   /** `name`: what it is they have to see to. `near`: what it looks like, best first. */
   work?: { need: number; name?: string; breaks?: boolean; near?: string[] };
 };

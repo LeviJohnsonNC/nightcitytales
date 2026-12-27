@@ -269,7 +269,10 @@ export function SkirmishHud({
           {state.lent && mate && <p className="sk-lead">{nameOf(mate)}</p>}
           <div className="sk-hp">
             <strong>{you.hp}</strong>
-            <span>/ {you.hpMax} HP</span>
+            <span>
+              / {you.hpMax}
+              <i className="sk-unit"> HP</i>
+            </span>
             {!!state.extra && (
               <Tip title="Ready for this" text="Whatever hits you comes off this first.">
                 <span

@@ -946,7 +946,10 @@ button.sk-tag::after {
 }
 .sk-boss .sk-boss-hint {
   justify-content: center;
-  margin-top: 5px;
+  width: fit-content;
+  margin: 5px auto 0;
+  padding: 1px 8px;
+  background: rgb(6 8 14 / 0.72);
   font-size: 13px;
   color: #ffc4fa;
 }
@@ -1017,6 +1020,9 @@ button.sk-tag::after {
   display: flex;
   align-items: center;
   gap: 12px;
+}
+.sk-unit {
+  font-style: normal;
 }
 .sk-lead {
   font-size: 13px;
@@ -2409,7 +2415,9 @@ b.sk-own {
 }
 @media (max-width: 480px) {
   .sk-other {
+    flex: none;
     grid-template-columns: 34px;
+    width: 46px;
     min-width: 0;
     padding: 4px 5px 8px;
   }
@@ -2428,5 +2436,9 @@ b.sk-own {
   }
   .sk-strip[data-two] .sk-hp span {
     font-size: 12px;
+    white-space: nowrap;
+  }
+  .sk-strip[data-two] .sk-unit {
+    display: none;
   }
 }

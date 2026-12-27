@@ -13,6 +13,7 @@ const FREE = { all: ["box.free"] };
 const CODA: PlannedGoal = {
   kind: "boss",
   who: "coda",
+  box: true,
   says: "Stop Coda, or break the box",
   met: "Coda is down. All over the floor people have stopped and are looking for their shoes. The box is still on. “Is it my go?” it says.",
   broke:

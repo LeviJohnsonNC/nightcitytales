@@ -192,7 +192,7 @@ describe("a fight that is about something", () => {
     expect(called(fight.state, "The pier guard").role).toBe("marionette");
     expect(Object.values(fighters).filter((f) => f.role === "puppet")).toHaveLength(2);
     // And it is the same fight after a refresh.
-    await turn(fight, { type: "end" });
+    await turn(fight, { kind: "end" });
     expect((await load()).state).toEqual(JSON.parse(JSON.stringify(fight.state)));
   });
 
@@ -244,6 +244,26 @@ describe("a fight that is about something", () => {
     });
     expect(await settled()).toMatchObject({ fight: { goal: { now: "met", broke: true } } });
     expect((await card()).over).toBeTruthy();
+  });
+
+  it("fits on the ground it is fought on, whichever it is", async () => {
+    for (const [spot, fight, kind, ...did] of [
+      ["units", "kit", "catch", "major.meet"],
+      ["post", "mast", "hold", "major.meet", "sal.meet", "mast.up"],
+      ["club", "cornered", "boss", "major.meet", "coda.meet", "coda.cornered"],
+    ] as const) {
+      const before = db.events.length;
+      already(...did);
+      at(spot);
+      await say("I go on in", said());
+      expect(pendingFight(db.events), fight).toMatchObject({ fight: { story: fight } });
+      await startLifeFight(CAMPAIGN_ID);
+      const { state } = await load();
+      expect(state.goal, fight).toMatchObject({ kind, now: "on" });
+      // As if it had never been, for the next.
+      db.events.length = before;
+      ground = { scene: null, fight: null };
+    }
   });
 
   it("does not hand the player somebody they are there to look after", async () => {

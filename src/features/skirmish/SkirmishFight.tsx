@@ -293,7 +293,13 @@ function Boss({ told }: { told: Skirmish }) {
           );
         })}
       </div>
-      {!!box && <p className="sk-boss-hint">The box on their back gets the others up again</p>}
+      {!!box && (
+        <p className="sk-boss-hint">
+          {told.goal?.box
+            ? "Get behind them and shoot the box, or put them down"
+            : "The box on their back gets the others up. Shoot it from behind"}
+        </p>
+      )}
     </div>
   );
 }
