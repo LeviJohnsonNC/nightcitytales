@@ -1,4 +1,4 @@
-**Hero study · 2026-12-27 15:32:06 UTC** · codex/hero-character-proof from 4117a2c9 · [Progress, evidence and next step](hero-study/PROGRESS.md). Create the matching layered jacket, prosthetic arm, cargo pants and boots on the game skeleton. Inspect again before showing this individual in the apartment.
+**Hero study · 2026-12-27 15:32:43 UTC** · codex/hero-character-proof from 4117a2c9 · [Progress, evidence and next step](hero-study/PROGRESS.md). Keep this draft isolated. Fit the costume and test at apartment size before the owner’s review.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

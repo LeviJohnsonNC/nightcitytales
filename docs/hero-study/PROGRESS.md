@@ -15,9 +15,15 @@ Next — Fit the head and clothing to the existing skeleton and inspect the real
 Implemented single-character head topology, temple hardware, lid motion, removable eyewear and a skinned texture renderer in tools/art/hero. Compressed source art to WebP. The body is still to be built. First geometry check has finite positions across 35,643 vertices. Local only, no production imports or roster edits. #594 remains paused.
 
 Next — Capture close-ups from multiple angles in Chromium. Correct alignment and light, sculpt the haircut, then make the clothing and review the silhouette in the real apartment.
+
 ### 2026-12-27 15:32:06 UTC · 4117a2c9 · codex/hero-character-proof
 
 First playable face study. tools/art/hero holds a review-only WebGL mesh using the real Body and rest frames, three original texture sheets, a Bun offline builder and Chromium inspection tool. Aligned the brow implant to the profile, fitted lids, a removable pair of lenses, shaped locks and stubble. Reviewed front, profile, three-quarter, rear, overhead and blink in face01 to face06. Final head pass heroTs3 passes scoped tsc, ESLint and whitespace after fixing the local viewer declaration. Standalone first look exported. This is a high-detail prototype with 65,967 vertices before clothing. No runtime integration or performance claim. Local through this checkpoint.
 
 Next — Create the matching layered jacket, prosthetic arm, cargo pants and boots on the game skeleton. Inspect again before showing this individual in the apartment.
 
+### 2026-12-27 15:32:43 UTC · 88d9800e · codex/hero-character-proof
+
+88d9800e pushed to the isolated study branch. Scoped TypeScript, ESLint and browser screenshots passed for that implementation. Staged whitespace check then flagged the extra terminal newline on this record. Corrected the record writer and added build instructions. No changes to the game or #594.
+
+Next — Keep this draft isolated. Fit the costume and test at apartment size before the owner’s review.
