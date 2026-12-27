@@ -6,6 +6,7 @@ import { bladeOf, type BladeId, type SkirmishEvent } from "@/engine/skirmish";
 import { centreOf, type Point, type Tile } from "@/engine";
 import type { HeldKind } from "@/features/play/people/figureParts";
 import {
+  BACKHAND,
   BASH,
   BITE,
   BUTT,
@@ -92,7 +93,7 @@ function swingOf(blade: BladeId, held: HeldKind | null, kills: boolean): Swing {
         before: 90,
         wait: 105,
         step: 110,
-        apart: 0.98,
+        apart: 1.12,
         drawn: null,
         lands: "slice",
       };
@@ -135,7 +136,9 @@ function swingOf(blade: BladeId, held: HeldKind | null, kills: boolean): Swing {
         move: CUT,
         before: 170,
         wait: 262,
-        step: 122,
+        // The arm follows the pose on a spring. Start the hit on the
+        // last frame before the edge crosses the centre line at 416 ms.
+        step: 143,
         apart: 1.12,
         drawn: "blade_out",
         lands: "slice",
@@ -191,41 +194,65 @@ function* strike(d: Director, e: Of<"strike">, kills: boolean): Beat {
   body.look = target.body.at;
   target.eye = striker.id;
   d.cinema(true);
-  d.lens?.set({ dark: 0.6 });
-  d.camera.frame([home, target.body.at], 2.7, claws ? 260 : 420, {
+  const side = d.screenWay(dx, dy).x >= 0 ? 1 : -1;
+  d.lens?.set({ dark: 0.54 });
+  d.camera.frame([home, target.body.at], 2.55, claws ? 260 : 420, {
     snap: true,
     tight: true,
-    roll: 3.2,
-    creep: 0.08,
+    roll: side * 2.6,
   });
   const about = { id: e.targetId, tenths: e.tenths, need: e.impact.need, mine: e.id === "you" };
   d.chance?.({ ...about, roll: null });
   if (drawn) d.sound.play(drawn, d.pan(e.id));
   yield before;
   const device = movingPart(striker);
-  body.play(sided(move, device));
+  body.play(sided(claws && device ? BACKHAND : move, device));
+  const featured = wait >= 180 && !whip && d.duel(striker, target, wait);
+  if (featured) d.slow(0.69);
   yield wait;
+  if (featured) d.slow(1);
   const far = Math.hypot(target.body.at.x - home.x, target.body.at.y - home.y);
   // A whip is as long as it needs to be.
-  const reach = whip && far > 2 ? 0 : Math.max(0, far - apart);
+  const gap = claws && device ? 0.97 : apart;
+  const reach = whip && far > 2 ? 0 : Math.max(0, far - gap);
   d.script.tween(step - 2, (t) => {
     body.at = { x: home.x + dx * reach * ease.in(t), y: home.y + dy * reach * ease.in(t) };
   });
+  // Meet the lunge at the point where the two bodies will be closest.
+  if (!d.camera.held && !d.calm() && !d.hurried) {
+    const foot = { x: home.x + dx * reach, y: home.y + dy * reach };
+    d.camera.frame([foot, target.body.at], Math.max(2.62, 105 / d.camera.resting), step + 60, {
+      tight: true,
+      fitAll: true,
+      roll: -side * 3.8,
+    });
+    d.stare(e.targetId);
+    d.slow(0.76);
+  }
+  // Slip just outside the arc, then come back to the same footing.
+  // A shield takes the blow in place.
+  const evades = e.impact.ward === undefined && !e.impact.damage;
+  const stood = target.body.at;
+  const lean = (t: number) => {
+    target.body.at = { x: stood.x + dx * 0.35 * t, y: stood.y + dy * 0.35 * t };
+  };
+  if (evades) d.script.tween(step - 2, (t) => lean(ease.in(t)));
   // A blade leaves its own light behind it.
   if (whip) lash(d, striker, target);
   if (e.blade === "talon")
-    d.script.tween(230, () =>
-      d.effects?.slash(
+    d.effects?.sweep(
+      230,
+      () => [
         body.spot(device?.side === "left" ? "shinL" : "shinR"),
         body.spot(device?.side === "left" ? "footL" : "footR", [0, 0.33, 0]),
-        EDGE.claw,
-      ),
+      ],
+      EDGE.claw,
     );
-  if (claws)
-    d.script.tween(210, () => d.effects?.slash(...d.troupe.claw(striker, "handR"), EDGE.claw));
-  else if (kind === "sword") d.script.tween(330, () => d.effects?.slash(...d.troupe.edge(striker)));
+  if (claws) d.effects?.sweep(210, () => d.troupe.claw(striker, "handR"), EDGE.claw);
+  else if (kind === "sword") d.effects?.sweep(330, () => d.troupe.edge(striker));
   d.sound.play("swing", d.pan(e.id), bare ? 0.6 : 1);
   yield step;
+  d.slow(1);
   const { impact } = e;
   d.chance?.({ ...about, need: impact.need, roll: impact.roll, grade: impact.grade });
   if (impact.ward !== undefined) d.stopped(target, impact.ward, { x: dx, y: dy });
@@ -241,7 +268,7 @@ function* strike(d: Director, e: Of<"strike">, kills: boolean): Beat {
     const fall: Fall = spares ? any<Fall>(FALLS.back, FALLS.round, FALLS.head) : FALLS.round;
     d.land(target, impact, way, true, dies ? fall.jolt : null, 0, spares ? jaw(target) : undefined);
     d.freeze(dies ? 130 : bare ? 70 : 100);
-    d.camera.shake(bare ? 12 : 17);
+    d.camera.shake(bare ? 6 : 9);
     if (dies) {
       if (!spares) d.tear(target, { by: kindOfBlade(e.blade) ?? "hands" }, way);
       d.drop(target, spares ? fall : { ...fall, push: [3, 1, 0.7] }, way);
@@ -250,6 +277,8 @@ function* strike(d: Director, e: Of<"strike">, kills: boolean): Beat {
       // Once is never enough with one of these.
       yield again;
       d.sound.play(lands, d.pan(e.targetId));
+      if (!d.hurried)
+        d.effects?.contact(d.troupe.heart(target), d.screenWay(way.x, way.y), 0.69, EDGE.steel[1]);
       d.effects?.blood(d.troupe.heart(target), way, 0.9);
       d.troupe.wound(target, way, false);
       d.camera.shake(12);
@@ -262,10 +291,12 @@ function* strike(d: Director, e: Of<"strike">, kills: boolean): Beat {
       yield 95;
       d.effects?.sheathe();
       const back = { x: dx * 0.75 + dy * 0.66, y: dy * 0.75 - dx * 0.66 };
-      d.script.tween(190, () => d.effects?.slash(...d.troupe.claw(striker, "handL"), EDGE.claw));
+      d.effects?.sweep(190, () => d.troupe.claw(striker, "handL"), EDGE.claw);
       d.sound.play("swing", d.pan(e.id));
       yield 95;
       d.sound.play("slice", d.pan(e.targetId));
+      if (!d.hurried)
+        d.effects?.contact(d.troupe.heart(target), d.screenWay(back.x, back.y), 1.05, EDGE.claw[1]);
       d.effects?.blood(d.troupe.heart(target), back, 1);
       d.troupe.wound(target, back, true);
       d.camera.shake(19);
@@ -278,10 +309,14 @@ function* strike(d: Director, e: Of<"strike">, kills: boolean): Beat {
   } else {
     d.pop(e.targetId, e.targetId === "you" ? "Missed you" : "Miss", "miss");
     target.body.kick({ hip: [0, -3, -0.8], lean: [-420], head: [0, -200], roll: [220] });
-    const { at } = target.body;
-    target.body.at = { x: at.x + dx * 0.24, y: at.y + dy * 0.24 };
+    d.script.tween(315, (t) => lean(1 - ease.both(t)));
   }
-  yield kills ? 60 : 420;
+  if (!kills && impact.damage && !again && !claws && !d.hurried) {
+    d.slow(0.45);
+    yield 64;
+    d.slow(1);
+    yield 210;
+  } else yield kills ? 60 : 360;
   d.script.tween(260, (t) => {
     const back = reach * (1 - ease.both(t));
     body.at = { x: home.x + dx * back, y: home.y + dy * back };
@@ -291,6 +326,8 @@ function* strike(d: Director, e: Of<"strike">, kills: boolean): Beat {
       if (t >= 1) body.kind = heldBy(d.told.fighters[e.id]!);
     });
   if (kills) return;
+  if (!d.camera.held && !d.calm() && !d.hurried)
+    d.camera.frame([home, target.body.at], 2.12, 275, { fitAll: true });
   yield 260;
   d.relax();
   striker.busy = false;
@@ -332,7 +369,14 @@ function* parry(d: Director, e: Of<"parry">): Beat {
   yield 150;
   d.sound.play("stagger", d.pan(e.id));
   d.sound.play("punch", d.pan(e.by), 0.6);
-  d.effects?.chips(d.troupe.heart(striker), 0xd8dde6, 10, true);
+  const hit = d.troupe.heart(striker);
+  const [dx, dy] = unit(who.body.at, hit);
+  d.effects?.chips(hit, 0xd8dde6, 10, true);
+  if (!d.hurried && !d.quick) {
+    const way = d.screenWay(dx, dy);
+    d.effects?.contact(hit, way, 0.72, 0x7edfff);
+    d.camera.shove(way, 14);
+  }
   d.freeze(80);
   d.camera.shake(9);
   d.tell((f) => (f[e.id]!.hunkered = false));
@@ -395,9 +439,8 @@ function* takedown(d: Director, e: Of<"takedown">): Beat {
     body.play(sided(move, movingPart(you)));
     yield wait;
     d.sound.play("swing", d.pan(e.id));
-    if (kind === "claws")
-      d.script.tween(210, () => d.effects?.slash(...d.troupe.claw(you, "handR"), EDGE.claw));
-    else if (kind === "sword") d.script.tween(300, () => d.effects?.slash(...d.troupe.edge(you)));
+    if (kind === "claws") d.effects?.sweep(210, () => d.troupe.claw(you, "handR"), EDGE.claw);
+    else if (kind === "sword") d.effects?.sweep(300, () => d.troupe.edge(you));
     yield step;
     d.sound.play("slice", d.pan(e.targetId));
   } else {

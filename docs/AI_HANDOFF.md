@@ -1,3 +1,9 @@
+# Combat cinematography · 27 December 2026 02:14 UTC
+
+- [PR #587](https://github.com/LeviJohnsonNC/nightcitytales/pull/587) · `codex/combat-cinematography` on b013b84a. Pushed implementation `90eb348f` changes both boards in src/features/{play,skirmish}, e2e and tools/scenes. [Replay guide and frames](combat-cinematography.md). Keep the original checkout untouched. Rules, rolls and saves stay unchanged.
+- [CI on the code](https://github.com/LeviJohnsonNC/nightcitytales/actions/runs/52041032353) and all 14 Chromium comparison jobs passed. Local typecheck, lint (16 existing warnings), 8,256 tests and production build passed. A disk-full build recovered with APFS copies of public assets, all 4,195 byte-checked. Chromium passed 27 combat cases at desktop and phone widths, one keyboard-only phone skip. Local fights only. A physical phone, signed-in campaign and live audio remain unverified.
+- Last batch is docs only. Check final PR status live. No implementation blocker. Leave review and merge to the owner. Local silent reels and logs in /Users/levijohnson/.codex/visualizations/2026/12/27/01a2b4df-94b5-7052-ad1e-93aa34cd283d. Resume with “Review #587 using docs/combat-cinematography.md and my playback notes. Keep changes visual.”
+
 # Night City map · milestone 5 · 2026-12-27 00:48:01 UTC
 
 - [PR #586](https://github.com/LeviJohnsonNC/nightcitytales/pull/586) · `codex/your-night-city` on merged #584 and #585 (b1070ea0), worktree /private/tmp/nct-city-map-01a2af4d. Leave the original checkout and its assets alone.

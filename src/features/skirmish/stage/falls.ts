@@ -1,6 +1,14 @@
 /** What each kind of thing does to somebody it puts down: how it pushes them (on past, across,
  * and up), at what height, and how much of them goes with it. */
 import type { V } from "@/features/play/people/frames";
+import { ease } from "./script";
+
+/** Hit fast, let the instant of separation hang, then let gravity
+ * catch up before they meet the floor. Time since the hit in story ms. */
+export function fallRate(ms: number) {
+  if (ms < 86) return 0.56 - 0.38 * ease.both(ms / 86);
+  return 0.18 + 0.82 * ease.both(Math.min(1, (ms - 86) / 242));
+}
 
 export type Fall = {
   push: V;

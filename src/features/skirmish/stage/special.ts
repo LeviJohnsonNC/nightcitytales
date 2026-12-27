@@ -334,20 +334,33 @@ function* hurl(d: Director, e: Of<"hurl">, after: Skirmish): Beat {
   const stop = e.into ? { x: ends.x + way.x * 0.45, y: ends.y + way.y * 0.45 } : ends;
   const long = Math.hypot(stop.x - held.x, stop.y - held.y);
   const ms = Math.max(170, (long / 12.5) * 1000);
-  body.play(FLUNG);
+  // Time the brace for impact to the actual crossing, even through cover.
+  body.play(FLUNG, FLUNG.keys.at(-1)![0] / ms);
   d.sound.play("swing", d.pan(e.id));
   d.sound.play(d.voiceOf(target, false), d.pan(e.targetId));
   d.camera.shake(12);
-  d.camera.frame([stop], 1.9, 260, { snap: true, roll: 3.4 });
+  const track = !d.hurried && !d.calm() && !d.camera.held;
+  const chase = d.camera.track(stop, ms, d.screenWay(way.x, way.y).x * 4.5);
+  if (track) d.stare(e.targetId);
+  else if (!d.camera.held) d.camera.frame([held, stop], 1.9, 260, { snap: true, fitAll: true });
   const kills = e.hp <= 0;
   const broken = e.cover.map((c) => ({
     ...c,
     piece: d.told.arena.cover!.find((p) => p.id === c.id)!,
     done: false,
   }));
+  let inFlight = true;
   d.script.tween(ms, (t) => {
+    // The last small step of a tween can fall after the beat has
+    // ended. Never lift a body back up or cancel the impact framing.
+    if (!inFlight) return;
     body.at = { x: held.x + (stop.x - held.x) * t, y: held.y + (stop.y - held.y) * t };
     body.lift = 0.14 + 0.55 * Math.sin(Math.PI * Math.min(1, t * 1.02)) * Math.min(1, long / 4);
+    if (track && !d.camera.held && !d.hurried) {
+      const high = Math.sin(t * Math.PI);
+      d.slow(1 - high * 0.44);
+      chase(t, body.at, 0.9 + body.lift, 2.26 - high * 0.29);
+    }
     for (const b of broken) {
       const { rect } = b.piece;
       const at = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2, z: 0.7 };
@@ -361,7 +374,16 @@ function* hurl(d: Director, e: Of<"hurl">, after: Skirmish): Beat {
     }
   });
   yield ms;
+  inFlight = false;
+  body.at = stop;
+  d.slow(1);
+  if (track && !d.camera.held)
+    d.camera.frame([stop, ...(e.other ? [d.troupe.get(e.other.id).body.at] : [])], 2.32, 200, {
+      snap: true,
+      fitAll: true,
+    });
   const hit = { ...body.at, z: 1 };
+  d.effects?.dust(body.at, 1.25);
   if (e.into === "wall") {
     d.effects?.chips(hit, 0x8d8a92, 26, false);
     d.sound.play("hit_stone", d.pan(e.targetId));

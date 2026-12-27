@@ -7,6 +7,8 @@ import { standingWater } from "@/features/play/courtyard/afterRain";
 import type { StageBoard } from "@/features/play/courtyard/boardStage";
 import type { battlefieldProjection } from "@/features/play/battlefieldProjection";
 import type { Surface } from "./impact";
+import { drawContact, type Contact } from "@/features/play/courtyard/impactFlash";
+import { wake, type Flight } from "./flight";
 import { shardsOf } from "./shatter";
 import { layGrime } from "./grime";
 import { CELL, CLOUD, CLOUDS, FLAMES, GLOW, paintStains, STAIN, STAINS, FIRE } from "./stains";
@@ -44,6 +46,8 @@ type Puff = Spot & {
   alpha: number;
   /** Burning: it lights what is behind it instead of covering it. */
   hot: boolean;
+  /** Large blasts can pass behind a figure as well as in front of it. */
+  inScene?: boolean;
   frame: string;
   turn: number;
   spin: number;
@@ -57,6 +61,8 @@ type Line = {
   color: number;
   /** All of it at once, end to end, and then none of it. */
   bolt?: true;
+  flight?: Flight | undefined;
+  lead?: boolean;
 };
 type Star = { at: () => Spot; way: Spot; big: number; age: number; life: number; turn: number };
 type Glow = Spot & {
@@ -69,6 +75,7 @@ type Glow = Spot & {
 };
 type Lamp = Spot & {
   color: readonly [number, number, number];
+  radius: number;
   power: number;
   age: number;
   life: number;
@@ -293,8 +300,8 @@ export class Effects {
       ...p,
     });
   }
-  private light(at: Spot, color: Lamp["color"], power: number, life: number) {
-    this.lights.push({ ...at, color, power, life, age: 0 });
+  private light(at: Spot, color: Lamp["color"], power: number, life: number, radius = 0) {
+    this.lights.push({ ...at, color, power, life, age: 0, radius });
   }
   /** What is lighting somebody standing there for an instant, from where it is to them. */
   lightOn(at: Point) {
@@ -316,9 +323,12 @@ export class Effects {
       };
     }
     for (const l of this.lights) {
-      const power = powerAt(l, this.exposure) * (this.calm() ? 0.5 : 1);
-      const far = Math.hypot(l.x - at.x, l.y - at.y);
-      const felt = power / (0.4 + far * far);
+      // The shader expects a point source. Keep its inverse square
+      // falloff outside the fireball and limit exposure inside it.
+      const square = 0.4 + (l.x - at.x) ** 2 + (l.y - at.y) ** 2;
+      const felt =
+        (powerAt(l, this.exposure) * (this.calm() ? 0.5 : 1)) / Math.max(square, l.radius ** 2);
+      const power = felt * square;
       if (felt <= most) continue;
       most = felt;
       best = { color: l.color, power, at: [l.x - at.x, l.y - at.y, l.z] };
@@ -403,8 +413,16 @@ export class Effects {
     });
   }
   /** One round, drawn as the streak it leaves. */
-  tracer(a: Spot, b: Spot, color: number, life: number, width = 0.05) {
-    this.lines.push({ a, b, age: 0, life, width, color });
+  tracer(
+    a: Spot,
+    b: Spot,
+    color: number,
+    life: number,
+    width = 0.05,
+    flight?: Flight,
+    lead = false,
+  ) {
+    this.lines.push({ a, b, age: 0, life, width, color, flight, lead });
   }
   /** The same, but it is already there. */
   bolt(a: Spot, b: Spot, color: number, life: number, width = 0.05) {
@@ -442,11 +460,11 @@ export class Effects {
         vx: toward.x * (1 + i * 0.75),
         vy: toward.y * (1 + i * 0.75),
         vz: 0.25 - i * 0.12,
-        life: 210 + i * 55 + much * 90,
-        from: 0.09,
-        to: 0.32 + much * 0.38,
-        colors: [0xe02836, 0x8c1220],
-        alpha: 0.8,
+        life: 145 + i * 35 + much * 65,
+        from: 0.06,
+        to: 0.21 + much * 0.21,
+        colors: [0xbe1931, 0x69101e],
+        alpha: 0.43,
       });
     // And what it writes on the floor behind them.
     const far = 0.7 + much * 0.7 + this.random() * 0.4;
@@ -486,11 +504,11 @@ export class Effects {
         vx: this.spread(1.6) + toward.x,
         vy: this.spread(1.6) + toward.y,
         vz: 0.5 + this.random(),
-        life: 420 + this.random() * 260,
-        from: 0.14,
-        to: 0.62,
-        colors: [0xe02836, 0x7c0f1c],
-        alpha: 0.72,
+        life: 210 + this.random() * 180,
+        from: 0.08,
+        to: 0.4,
+        colors: [0xbe1931, 0x65101e],
+        alpha: 0.35,
       });
     this.stain("splat", at, 0.95 * much + this.random() * 0.4);
   }
@@ -566,15 +584,48 @@ export class Effects {
     const image = this.stain("pool", at, 0.05);
     this.pools.push({ image, age: 0, ms: 5200, wide: wide * (0.85 + this.random() * 0.3) });
   }
-  /** The edge of a blade going past: call it every frame it is moving. */
-  slash(a: Spot, b: Spot, color: Edge = EDGE.steel) {
+  private stride: { born: number; points: Spot[] }[] = [];
+  /** Expose the moving head and shoulders on the same frames as the
+   * runner, in world space. No chord across the inside of a corner. */
+  streak(now: number, points?: Spot[]) {
+    const trail = this.stride;
+    if (!points) {
+      trail.length = 0;
+      return;
+    }
+    while (trail.length && now - trail[0]!.born > 175) trail.shift();
+    const last = trail.at(-1);
+    if (!last || now - last.born >= 11) trail.push({ born: now, points });
+    const m = this.map.pixelsPerMetre;
+    for (let i = 1; i < trail.length; i++) {
+      const a = trail[i - 1]!,
+        b = trail[i]!;
+      const k = 1 - (now - a.born) / 175;
+      const color = between([0xff1b70, 0x8825ff, 0x166dff, 0x3ffff1], k);
+      for (let j = 0; j < (this.lean ? 1 : b.points.length); j++) {
+        const p = this.at(a.points[j]!),
+          q = this.at(b.points[j]!);
+        const width = m * (j ? 0.021 : 0.044) * (0.5 + k / 2);
+        this.bright.lineStyle(width * 4.5, color, 0.21 * k).lineBetween(p.x, p.y, q.x, q.y);
+        this.bright.lineStyle(width, color, 0.99 * k).lineBetween(p.x, p.y, q.x, q.y);
+      }
+    }
+  }
+  private swing?: { left: number; sample: () => [Spot, Spot]; color: Edge };
+  /** Trace the hilt and the tip after the body moves each frame. */
+  sweep(ms: number, sample: () => [Spot, Spot], color: Edge = EDGE.steel) {
+    this.sheathe();
+    this.swing = { left: ms, sample, color };
+    this.slash(...sample(), color);
+  }
+  private slash(a: Spot, b: Spot, color: Edge) {
     const last = this.blade.at(-1);
-    // Told more often than anybody moves.
     if (last && Math.hypot(last.b.x - b.x, last.b.y - b.y, last.b.z - b.z) < 0.03) return;
     this.blade.push({ a, b, age: 0, color });
   }
   /** Where one cut ends and the next begins. */
   sheathe() {
+    delete this.swing;
     this.blade = [];
   }
   /** Current jumping from one place to another, never the same way twice. */
@@ -955,10 +1006,10 @@ export class Effects {
   }
   blast(at: Point, radius: number) {
     const middle = { ...at, z: 0.35 };
-    this.glow({ ...at, z: 0.6 }, radius * 2.4, 0xfff4dc, 170);
+    this.glow({ ...at, z: 0.6 }, radius * 1.8, 0xffe5ab, 126, 0.82);
     this.glow({ ...at, z: 0 }, radius * 4.4, 0xff7a2c, 900, 0.95, true);
-    this.glow({ ...at, z: 1 }, radius * 1.7, 0xff6a1c, 620, 0.85);
-    this.light({ ...at, z: 0.7 }, [1, 0.62, 0.28], 30, 620);
+    this.glow({ ...at, z: 1 }, radius * 1.7, 0xff6a1c, 400, 0.32);
+    this.light({ ...at, z: 0.44 }, [1, 0.52, 0.22], 11, 530, radius * 0.54);
     const round = (
       n: number,
       wide: number,
@@ -972,7 +1023,13 @@ export class Effects {
         const way = ((i + this.random()) / n) * Math.PI * 2,
           far = this.random() ** 0.6 * radius * wide;
         const [cx, cy] = [Math.cos(way), Math.sin(way)];
-        this.puff({ x: at.x + cx * far, y: at.y + cy * far, z: 0.3, ...make(i, cx, cy) });
+        this.puff({
+          x: at.x + cx * far,
+          y: at.y + cy * far,
+          z: 0.3,
+          inScene: true,
+          ...make(i, cx, cy),
+        });
       }
     };
     // Smoke first, so the fire is in front of it.
@@ -989,16 +1046,17 @@ export class Effects {
       alpha: 0.62,
     }));
     // Dust, running out along the floor.
-    round(26, 0.18, (_, x, y) => ({
+    const speed = radius * 5.4;
+    round(30, 0.15, (_, x, y) => ({
       z: 0.1,
-      vx: x * (9 + this.random() * 3),
-      vy: y * (9 + this.random() * 3),
-      vz: 0.12,
-      life: 620 + this.random() * 420,
-      from: 0.3,
-      to: 1 + this.random() * 0.5,
-      colors: [0xc9a183, 0x7c7480],
-      alpha: 0.42,
+      vx: x * (speed + this.random() * 2),
+      vy: y * (speed + this.random() * 2),
+      vz: 0.2,
+      life: 460 + this.random() * 380,
+      from: 0.28,
+      to: 1 + this.random() * 0.45,
+      colors: [0xffedd2, 0xa78273, 0x726872],
+      alpha: 0.57,
     }));
     // The ball of it, thrown up and out.
     round(24, 0.22, (i, x, y) => ({
@@ -1011,7 +1069,7 @@ export class Effects {
       from: 0.45,
       to: 1.2 + this.random() * 0.8,
       colors: FLAME,
-      alpha: i % 4 ? 0.85 : 1,
+      alpha: i % 4 ? 0.43 : 0.76,
       hot: true,
       spin: this.spread(220),
     }));
@@ -1031,7 +1089,8 @@ export class Effects {
           from: 0.34 - k * 0.03,
           to: 0.5 - k * 0.05,
           colors: FLAME,
-          alpha: 0.8,
+          alpha: 0.68,
+          inScene: true,
           hot: true,
         });
     }
@@ -1168,7 +1227,15 @@ export class Effects {
       });
   }
 
-  step(ms: number) {
+  private contacts: (Contact & { at: Spot })[] = [];
+  contact(at: Spot, direction: Point, size: number, color: number) {
+    if (this.calm()) return;
+    this.contacts.push({ at, direction, age: 0, ms: 138 + size * 93, size, color });
+    this.glow(at, size * 0.74, color, 88, 0.6);
+  }
+
+  step(ms: number, exposure = ms) {
+    this.contacts = this.contacts.filter((hit) => (hit.age += exposure) < hit.ms);
     if (ms <= 0) return;
     this.lived += ms;
     for (const track of this.prints) {
@@ -1284,12 +1351,16 @@ export class Effects {
     const older = <T extends { age: number; life: number }>(list: T[]) =>
       list.filter((x) => (x.age += ms) < x.life);
     this.puffs = older(this.puffs);
-    this.lines = older(this.lines);
+    this.lines = this.lines.filter((l) => (l.flight ? l.flight.t < 1 : (l.age += ms) < l.life));
     this.stars = older(this.stars);
     this.glows = older(this.glows);
     this.exposure = ms;
     this.lights = older(this.lights);
     this.blade = this.blade.filter((b) => (b.age += ms) < SWEPT);
+    if (this.swing) {
+      this.slash(...this.swing.sample(), this.swing.color);
+      if ((this.swing.left -= ms) <= 0) delete this.swing;
+    }
     this.arcs = older(this.arcs);
     this.rings = older(this.rings);
   }
@@ -1398,7 +1469,7 @@ export class Effects {
         last = now;
       }
     for (const l of this.lines) {
-      const t = l.age / l.life;
+      const t = l.flight?.t ?? l.age / l.life;
       const a = this.at(l.a),
         b = this.at(l.b);
       if (l.bolt) {
@@ -1413,9 +1484,10 @@ export class Effects {
             .lineBetween(a.x, a.y, b.x, b.y);
         continue;
       }
+      if (l.flight && l.lead) wake(bright, a, b, l.flight, m, l.color, this.lean);
       // The tail burns off first, so it reads as going somewhere.
-      const tail = Math.min(1, t * 1.25);
-      const head = Math.min(1, l.life > 100 ? t * 1.6 + 0.12 : 1);
+      const head = l.flight?.head ?? Math.min(1, l.life > 100 ? t * 1.6 + 0.12 : 1);
+      const tail = l.flight ? Math.max(0, head - 0.34) : Math.min(1, t * 1.25);
       const from = { x: a.x + (b.x - a.x) * tail, y: a.y + (b.y - a.y) * tail };
       const to = { x: a.x + (b.x - a.x) * head, y: a.y + (b.y - a.y) * head };
       const [nx, ny] = [-(to.y - from.y), to.x - from.x];
@@ -1438,6 +1510,7 @@ export class Effects {
     for (const a of this.arcs) this.crackle(a, m);
     for (const b of this.beams) this.shaft(b, m);
     for (const s of this.stars) this.star(s, m);
+    for (const hit of this.contacts) drawContact(bright, this.at(hit.at), hit, m, this.lean);
     this.burns(m);
     this.fly(m);
     this.shine(m);
@@ -1603,7 +1676,11 @@ export class Effects {
         .setAngle(p.turn)
         .setTint(between(p.colors, t))
         .setBlendMode(p.hot ? "ADD" : "NORMAL")
-        .setDepth(depth.over + (p.hot ? 1 : 0))
+        // Sort the centre of a large plume against the scenery. A
+        // figure between us and the fire stays silhouetted against it.
+        .setDepth(
+          p.inScene ? this.board.depthAt(this.map.unproject(at)) : depth.over + (p.hot ? 1 : 0),
+        )
         .setAlpha(p.alpha * Math.min(1, t * 14 + 0.25) * (1 - t) ** (p.hot ? 0.8 : 1.15));
     }
   }

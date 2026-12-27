@@ -117,7 +117,7 @@ import { CameraControls } from "./combatBoard/CameraControls";
 import { BoardDefs, DiagramFloor, MoveSquares, ShotPlayback } from "./combatBoard/BoardLayers";
 import { ActorUnit, CoverPieceView } from "./combatBoard/BoardPieces";
 import { acting } from "./combatBeat";
-import { reactionCamera } from "./combatBoard/reactionCamera";
+import { attackCamera, reactionCamera } from "./combatBoard/reactionCamera";
 import { ReactionShot, ReactionTrail } from "./combatBoard/ReactionShot";
 import { fieldLook } from "./lastCallAppearance";
 import { raisedKind } from "./people/appearance";
@@ -555,14 +555,23 @@ export function CombatBoard({
     arena.extent.height,
   );
   const performing = acting(playback);
+  const hasScenicArt = theme !== null;
+  const scenic = hasScenicArt && artEnabled && artReady;
+  const unitTop = (scale?: number) =>
+    theme === "composed" ? composedUnitMetrics(arena, scale).top : theme === "street" ? 58 : 88;
   const camera =
     manualCamera ??
     reactionCamera(playback, project, boardSize) ??
+    attackCamera(
+      playback,
+      effects.shotAge,
+      project,
+      boardSize,
+      playback && scenic ? unitTop() : 68,
+    ) ??
     (arena.environment
       ? battlefieldActionCamera(arena, actionFrame.points, boardSize)
       : { x: 0, y: 0, zoom: theme ? 1.25 : 1 });
-  const hasScenicArt = theme !== null;
-  const scenic = hasScenicArt && artEnabled && artReady;
   const cover = coverStatuses(arena, live.cover);
   const actors = live.state.order.flatMap((id) => {
     const actor = live.state.combatants[id],
@@ -757,8 +766,7 @@ export function CombatBoard({
    */
   const pxPerUnit = Math.min(boardSize.width / cameraWidth, boardSize.height / cameraHeight);
   const ui = 1 / pxPerUnit;
-  const scenicUnitTop =
-    theme === "composed" ? composedUnitMetrics(arena, pxPerUnit).top : theme === "street" ? 58 : 88;
+  const scenicUnitTop = unitTop(pxPerUnit);
   const viewOrigin = {
     x: 550 - cameraWidth / 2 + displayCamera.x,
     y: 340 - cameraHeight / 2 + displayCamera.y,
@@ -2014,18 +2022,20 @@ export function CombatBoard({
               cover={cover}
               ui={ui}
             />
-            {playback && impactPoint && playbackActor && (
-              <ShotPlayback
-                key={playback.sequence}
-                playback={playback}
-                impactPoint={impactPoint}
-                playbackActor={playbackActor}
-                project={project}
-                scenic={scenic}
-                scenicUnitTop={scenicUnitTop}
-                ui={ui}
-              />
-            )}
+            {(playback?.kind === "attack" || playback?.kind === "cover") &&
+              impactPoint &&
+              playbackActor && (
+                <ShotPlayback
+                  key={playback.sequence}
+                  playback={playback}
+                  impactPoint={impactPoint}
+                  playbackActor={playbackActor}
+                  project={project}
+                  scenic={scenic}
+                  scenicUnitTop={scenicUnitTop}
+                  ui={ui}
+                />
+              )}
           </svg>
           {playback && onSkipPlayback && (
             <button className="combat-skip" onClick={onSkipPlayback}>

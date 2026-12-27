@@ -38,6 +38,7 @@ import type { Solid } from "../figures/ragdoll";
 import { Flying } from "../figures/flying";
 import { Standing } from "../figures/standing";
 import { KEY, Studio, type Dressed, type Sitter } from "../figures/studio";
+import { charging, duelAngle, firingAngle, lightCloseUp, type Insert } from "./closeUp";
 import { carBones, droneBones, ROOM, STILL } from "../figures/thing";
 import { unit, type Effects } from "./effects";
 
@@ -108,6 +109,7 @@ const angle = (a: Point, b: Point) => Math.atan2(b.y - a.y, b.x - a.x);
 export class Troupe {
   readonly actors = new Map<string, Actor>();
   private studio: Studio | null = null;
+  private glass?: HTMLCanvasElement;
   private closed = false;
   private board: StageBoard | null = null;
   private ghosts: Ghost[] = [];
@@ -171,6 +173,8 @@ export class Troupe {
   }
   dispose() {
     this.closed = true;
+    this.glass?.remove();
+    this.studio?.canvas.remove();
     this.studio?.dispose();
     this.studio = null;
   }
@@ -599,6 +603,7 @@ export class Troupe {
     },
     ratio: number,
     effects: Effects | null,
+    insert?: Insert,
   ): { people: Record<string, StagePerson>; sheet: HTMLCanvasElement | null; metre: number } {
     const people: Record<string, StagePerson> = {};
     const { studio, board } = this;
@@ -612,7 +617,7 @@ export class Troupe {
     const light = (at: Point) => board?.light(at) ?? { low: [1, 1, 1], high: [1, 1, 1] };
     for (const g of this.trail.length ? this.ghosts.concat(this.trail) : this.ghosts) {
       const t = Math.min(1, (now - g.born) / (g.sprint ? 270 : LINGER));
-      const i = Math.min(FADE.length - 1.001, t * (FADE.length - 1));
+      const i = Math.min(FADE.length - 1.001, t * (FADE.length - 1) * (g.sprint ? 1.7 : 1));
       const [a, b] = [FADE[Math.floor(i)]!, FADE[Math.floor(i) + 1]!];
       const k = i % 1;
       const mixed = [0, 1, 2].map((c) => a[c]! + (b[c]! - a[c]!) * k);
@@ -623,7 +628,7 @@ export class Troupe {
         patch: null,
         echo: true,
         lying: true,
-        alpha: (g.sprint ? 0.8 : 0.62) * (1 - t) ** 1.1,
+        alpha: (g.sprint ? 1 : 0.62) * (1 - t) ** 1.1,
       };
     }
     for (const actor of this.actors.values()) {
@@ -753,6 +758,45 @@ export class Troupe {
       shades.set(id, prop.kind === "car" ? 0.6 : 0.34);
     }
     if (!studio) return { people, sheet: null, metre };
+    if (insert) {
+      const { size, side, t, duel } = insert;
+      const actor = this.get(duel?.id ?? "you");
+      const { body } = actor;
+      const defender = duel && this.get(duel.target);
+      const here = (p: Point & { z: number }): V => [p.x - body.at.x, p.y - body.at.y, p.z];
+      const density = camera.lean ? 0.75 : ratio;
+      const head = here(body.spot("head", [0, 0, 0.05]));
+      const grip = here(body.spot("grip", [0, 0, duel ? 0 : 0.05]));
+      const muzzle = here(this.muzzle(actor));
+      const charge = charging(insert, grip, muzzle);
+      const subject = sitters.find((s) => s.id === actor.id)!;
+      if (charge) subject.flash = charge;
+      const angle = defender
+        ? duelAngle(size, density, head, here(defender.body.spot("head")), side, t)
+        : firingAngle(size, density, head, muzzle, body.heading, side, t);
+      studio.closeUp(
+        subject,
+        angle,
+        defender && {
+          sitter: sitters.find((s) => s.id === defender.id)!,
+          at: here({ ...defender.body.at, z: 0 }),
+        },
+      );
+      if (!studio.canvas.parentElement) {
+        studio.canvas.className = "sk-close-up";
+        this.glass ??= document.createElement("canvas");
+        this.glass.className = "sk-optics";
+        insert.layer.prepend(this.glass, studio.canvas);
+      }
+      const glass = this.glass!;
+      glass.toggleAttribute("data-flash", insert.flash > 0);
+      lightCloseUp(glass, insert, angle, muzzle, grip, !!duel && body.kind === "sword", charge);
+      return { people, sheet: null, metre };
+    }
+    if (studio.canvas.parentElement) {
+      studio.canvas.remove();
+      this.glass?.remove();
+    }
     const whose = (id: string) => people[id.replace(/ shade$/, "")]!;
     const patches = studio.draw(
       sitters.filter((s) => camera.inside(whose(s.id).at)),

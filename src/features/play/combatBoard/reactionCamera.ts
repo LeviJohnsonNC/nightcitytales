@@ -1,6 +1,56 @@
 import type { PlaybackFrame } from "../combatPlayback";
 import { acting } from "../combatBeat";
+import { SHOT_TIMING } from "../courtyard/characterAnimation";
 import type { BoardSize, Project } from "./boardTypes";
+
+/** Hold both ends of a saved attack in frame. The shooter leads for
+ * the windup. A short push into the hit yields to a wider recovery.
+ * Never change the selected camera or displace an objective beat. */
+export function attackCamera(
+  frame: PlaybackFrame | null | undefined,
+  age: number | null,
+  project: Project,
+  { width, height }: BoardSize,
+  top: number,
+) {
+  if (
+    age === null ||
+    !frame?.actorId ||
+    frame.animate === false ||
+    (frame.kind !== "attack" && frame.kind !== "cover") ||
+    width < 260 ||
+    height < 210
+  )
+    return null;
+  const from = frame.live.data[frame.actorId]?.position;
+  const to = frame.aim ?? (frame.targetId && frame.live.data[frame.targetId]?.position);
+  if (!from || !to) return null;
+
+  const a = project(from),
+    b = project(to);
+  const dx = b.x - a.x,
+    dy = b.y - a.y;
+  const base = Math.min(width / 1100, height / 680);
+  const headroom = Math.min(108, height * 0.23);
+  const footroom = Math.min(123, height * 0.27);
+  const room = height - headroom - footroom;
+  const scale = Math.min(
+    (width - Math.min(width * 0.28, 174)) / (Math.abs(dx) + top * 1.36),
+    room / (Math.abs(dy) + top * 1.36),
+    174 / top,
+  );
+  const ramp = (t: number) => Math.min(1, Math.max(0, t));
+  const t = ramp(age / SHOT_TIMING.impact);
+  const hit = ramp((age - SHOT_TIMING.fire) / 130);
+  const release = ramp((age - SHOT_TIMING.impact) / 275);
+  const bias = (hit * hit * (3 - 2 * hit) - 0.5) * 0.12;
+  const zoom = scale * (0.9 + 0.1 * (1 - (1 - t) ** 2) - 0.08 * (1 - (1 - release) ** 3));
+  return {
+    x: (a.x + b.x) / 2 - 550 + Math.min(top, Math.max(-top, dx)) * bias,
+    y: (a.y + b.y) / 2 - 340 - top / 2 + (footroom - headroom) / (2 * zoom),
+    zoom: zoom / base,
+  };
+}
 
 /** A single cut frames the WHOLE saved path, including its first step.
  * Reserve the head, the camera bar, the speaker strip and Skip. The frame

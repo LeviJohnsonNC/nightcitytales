@@ -45,6 +45,9 @@ export type StageFrame = {
   airTime?: number;
   airLevel?: number;
   burst?: import("./flashBounce").Burst | null;
+  /** The performer the close camera is following. Ease any foreground
+   * obstruction while they are being watched. */
+  subject?: string;
   people: Record<string, StagePerson>;
   cover: CoverDamage;
   /** The middle of the picture, in the board's own units, how close, and how far tipped. */

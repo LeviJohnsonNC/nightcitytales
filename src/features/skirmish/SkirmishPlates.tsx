@@ -343,7 +343,20 @@ export function DieChip({ game: { director, die } }: { game: Controller }) {
       const fitsLeft = p.x >= room;
       const fitsRight = width - p.x >= room;
       const left = fitsLeft !== fitsRight ? fitsLeft : !!by && by.x > p.x + 4;
-      pin(p.x + (left ? -gap : gap), p.y, left ? 100 : 0);
+      const x = p.x + (left ? -gap : gap);
+      // A close pair can leave no room on either side. Put the die
+      // under the exchange instead of across the other fighter's face.
+      if (
+        by &&
+        Math.abs(by.x - (x + (left ? -48 : 48))) < gap + 48 &&
+        Math.abs(by.y - p.y) < director.camera.seen + 24
+      ) {
+        pin(
+          p.x,
+          Math.min(height * 0.84, Math.max(by.y, p.y) + director.camera.seen * 1.55 + 32),
+          50,
+        );
+      } else pin(x, p.y, left ? 100 : 0);
     };
     place();
     return director.onFrame(place);

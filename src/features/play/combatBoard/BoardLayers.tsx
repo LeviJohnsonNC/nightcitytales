@@ -5,6 +5,7 @@
  */
 import { tileKey, type Point, type Tile } from "@/engine";
 import type { PlaybackFrame } from "../combatPlayback";
+import { SHOT_TIMING } from "../courtyard/characterAnimation";
 import type { Interaction } from "../combatInteraction";
 import type { CombatantData } from "../encounterModel";
 import { overlayMode } from "../overlayModel";
@@ -212,6 +213,17 @@ export function ShotPlayback({
   scenicUnitTop: number;
   ui: number;
 }) {
+  const a = project(playbackActor.position);
+  const b = project(impactPoint);
+  const hand = a.y - 20;
+  const hit = b.y - (playback.kind === "cover" ? 10 : 20);
+  const melee = playback.attackStyle === "melee";
+  const stroke = playback.hit === false ? "#d1b4a0" : melee ? "#ff6278" : "#ffcd7f";
+  const edge = melee ? `Q ${(a.x + b.x) / 2} ${Math.min(hand, hit) - 42}` : "L";
+  const dx = b.x - a.x,
+    dy = hit - hand;
+  const miss = playback.hit === false ? (28 * ui) / (Math.hypot(dx, dy) || 1) : 0;
+  const impact = { animationDelay: SHOT_TIMING.impact + "ms" };
   return (
     <g
       className={
@@ -219,21 +231,35 @@ export function ShotPlayback({
       }
       pointerEvents="none"
     >
-      <line
-        x1={project(playbackActor.position).x}
-        y1={project(playbackActor.position).y - 20}
-        x2={project(impactPoint).x}
-        y2={project(impactPoint).y - (playback.kind === "cover" ? 10 : 20)}
-        stroke={playback.impact === "MISS" ? "#d1b4a0" : "#ffcd7f"}
-        strokeWidth="3"
-        className="combat-tracer"
-      />
+      {!scenic && (
+        <g fill="none">
+          <path
+            d={`M ${a.x} ${hand} ${edge} ${b.x - dy * miss} ${hit + dx * miss}`}
+            pathLength={1}
+            stroke={stroke}
+            strokeLinecap="round"
+            strokeWidth={(melee ? 5 : 3) * ui}
+            style={{ animationDelay: SHOT_TIMING.fire + "ms" }}
+            className="combat-tracer"
+          />
+          {playback.hit === true && (
+            <g transform={`translate(${b.x}, ${hit}) scale(${ui})`}>
+              <circle
+                r="20"
+                strokeWidth="3"
+                stroke={stroke}
+                className="combat-contact"
+                style={impact}
+              />
+            </g>
+          )}
+        </g>
+      )}
       <text
-        transform={`translate(${project(impactPoint).x},${
-          project(impactPoint).y - (scenic ? scenicUnitTop + 4 : 68)
-        }) scale(${ui}) translate(0,-30)`}
+        transform={`translate(${b.x},${b.y - (scenic ? scenicUnitTop + 4 : 68)}) scale(${ui}) translate(0,-30)`}
         textAnchor="middle"
         className="combat-impact"
+        style={impact}
       >
         {playback.impact}
       </text>
