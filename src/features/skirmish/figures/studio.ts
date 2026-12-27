@@ -437,6 +437,16 @@ export class Studio {
   /** Draw everybody, `metre` pixels to a metre of height, and say where each of them is. */
   draw(sitters: readonly Sitter[], metre: number): Map<string, Patch> {
     const { gl } = this;
+    let { width: sheetWidth, height: sheetHeight } = this.sheet ?? this.canvas;
+    if (this.sheet) {
+      // The board still has the texture it used before the cut. A close-up
+      // must not permanently raise the cost of every subsequent sheet upload.
+      this.sheet = null;
+      gl.useProgram(this.program);
+      gl.uniform3fv(this.where("uKey"), KEY);
+      gl.uniform3fv(this.where("uTo"), TO);
+      gl.uniform3fv(this.where("uRimWay"), [...side(-1, 0.35, -0.35), ...side(1, 0.3, -0.35)]);
+    }
     const fine = (i: number) => sitters[i]!.fine ?? 1;
     const px = metre * WIDE;
     // How much of the picture each needs: every joint, and room round it for clothes.
@@ -484,7 +494,6 @@ export class Studio {
       for (const foot of ["footR", "footL"] as const) see(spotOn(b[foot], [0, 0.16, 0]), 0.1);
       return { left, right, top, bottom, to };
     });
-    let { width: sheetWidth, height: sheetHeight } = this.canvas;
     const room = (scale: number) => {
       const spots: { x: number; y: number }[] = [];
       let [x, y, row] = [1, 1, 0];
@@ -545,6 +554,37 @@ export class Studio {
     });
     gl.flush();
     return patches;
+  }
+  private sheet: { width: number; height: number } | null = null;
+  /** Give the entire drawing surface to one performer for an insert. Same skin,
+   * light, weapon, springs and WebGL context as the figure on the board. */
+  closeUp(
+    sitter: Sitter,
+    shot: {
+      width: number;
+      height: number;
+      view: Float32Array;
+      to: V;
+      right: V;
+      up: V;
+      key: V;
+      side: number;
+      t: number;
+    },
+    other?: { sitter: Sitter; at: V },
+  ) {
+    const { canvas, gl } = this;
+    this.sheet ??= { width: canvas.width, height: canvas.height };
+    if (canvas.width !== shot.width) canvas.width = shot.width;
+    if (canvas.height !== shot.height) canvas.height = shot.height;
+    gl.disable(gl.SCISSOR_TEST);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(this.program);
+    gl.uniform2f(this.where("uClose"), shot.side, shot.t);
+    this.into(sitter, shot.view, [0, 0, 0], shot);
+    if (other) this.into(other.sitter, shot.view, other.at, shot);
+    gl.uniform2f(this.where("uClose"), 0, 0);
   }
   /** One of them straight into a room somebody else is drawing: `view` takes metres in the
    * room to the page, `at` is what they stand on, and `from` where they are looked at from.

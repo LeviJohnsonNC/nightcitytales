@@ -8,6 +8,7 @@ test.use({
 
 async function begin(page: Page, who = "Solo", where = "Totentanz") {
   const wrong: string[] = [];
+  await page.addInitScript(() => localStorage.setItem("combat-muted", "true"));
   page.on("pageerror", (e) => wrong.push(e.message));
   page.on("response", (r) => {
     if (r.status() >= 400 && !r.url().includes("/__l5e/"))
@@ -21,6 +22,23 @@ async function begin(page: Page, who = "Solo", where = "Totentanz") {
   await page.getByRole("button", { name: /One team/ }).click();
   await expect(page.getByText("Your turn")).toBeVisible({ timeout: 60_000 });
   return wrong;
+}
+
+/** Observe every cut, including ones shorter than an assertion's polling interval. */
+async function cuts(page: Page) {
+  return page.locator(".sk-over").evaluateHandle((layer) => {
+    const seen = { count: 0, flashed: false };
+    const changes = new MutationObserver((records) => {
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (node instanceof HTMLCanvasElement && node.matches(".sk-close-up")) seen.count++;
+        }
+        if (record.attributeName === "data-flash") seen.flashed = true;
+      }
+    });
+    changes.observe(layer, { childList: true, subtree: true, attributeFilter: ["data-flash"] });
+    return seen;
+  });
 }
 
 test("shows the chance and what it is made of, then fires", async ({ page }) => {
@@ -40,11 +58,14 @@ test("shows the chance and what it is made of, then fires", async ({ page }) => 
     .toBeLessThan(before);
   // Back to the body, which cannot kill outright: a kill gives an action back.
   await page.getByRole("button", { name: /^Body/ }).click();
+  const seen = await cuts(page);
   const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual([]);
   await page.getByRole("button", { name: /^Fire/ }).click();
   await expect(page.getByText("1 action left")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("button", { name: /End turn/ })).toBeEnabled({ timeout: 30_000 });
+  expect(await seen.jsonValue()).toEqual({ count: 1, flashed: true });
+  await expect(page.locator(".sk-close-up, .sk-optics")).toHaveCount(0);
   expect(wrong).toEqual([]);
 });
 
@@ -84,6 +105,7 @@ test("keeps damage visible above the bar with motion reduced", async ({ page, is
   await expect(page.getByText("2 actions")).toBeVisible();
   if (isMobile) await page.setViewportSize(portrait);
   await shoot.click();
+  const seen = await cuts(page);
   // Check actual pixels during playback. A zero-duration fade used to
   // leave the number in the document but invisible for its entire life.
   const [atImpact] = await Promise.all([
@@ -115,7 +137,36 @@ test("keeps damage visible above the bar with motion reduced", async ({ page, is
     inFrame: true,
     beside: true,
   });
+  expect(await seen.jsonValue()).toEqual({ count: 0, flashed: false });
   await expect(page.getByText("1 action left")).toBeVisible({ timeout: 30_000 });
+  expect(wrong).toEqual([]);
+});
+
+test("hurries out of the shoulder angle and keeps the next shot on the board", async ({ page }) => {
+  test.setTimeout(120_000);
+  const wrong = await begin(page);
+  const seen = await cuts(page);
+  const shoot = page.getByRole("button", { name: /^Shoot/ });
+  const fire = page.getByRole("button", { name: /^Fire/ });
+  await shoot.click();
+  await Promise.all([
+    page.waitForFunction(() => {
+      const cut = document.querySelector(".sk-close-up");
+      const die = document.querySelector(".sk-die-chance");
+      if (!cut || !die || die.textContent !== "100%") return false;
+      const rect = cut.getBoundingClientRect();
+      return rect.width === innerWidth && rect.height === innerHeight;
+    }),
+    fire.click(),
+  ]);
+  await page.keyboard.down(" ");
+  await expect(page.locator(".sk-close-up, .sk-optics")).toHaveCount(0);
+  await expect(page.getByText("1 action left")).toBeVisible({ timeout: 30_000 });
+  await page.keyboard.up(" ");
+  await shoot.click();
+  await fire.click();
+  await expect(page.locator(".sk-die-face[data-grade]")).toBeAttached({ timeout: 30_000 });
+  expect((await seen.jsonValue()).count).toBe(1);
   expect(wrong).toEqual([]);
 });
 

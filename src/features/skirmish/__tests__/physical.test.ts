@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { seededRng } from "@/engine";
 import { act, startSkirmish, type Skirmish } from "@/engine/skirmish";
 import { Body } from "../figures/body";
+import { BACKHAND, CUT, grabOf, RIP } from "../figures/moves";
+import { sided } from "../stage/implantPlayback";
 import { SkirmishSound } from "../sound/skirmishSound";
 import { Director } from "../stage/director";
 import { artOf, strikePoint, surfaceOf } from "../stage/impact";
@@ -33,6 +35,8 @@ function stage(state: Skirmish, mode = "normal") {
       frames.push({
         echoes: Object.values(people).filter((p) => p.echo),
         at: { ...people["you"]!.at },
+        pace: d.pace,
+        bank: d.camera.roll,
       });
       await Promise.resolve();
     }
@@ -47,6 +51,86 @@ const bodyOf = (kind: "heavyPistol" | "shotgun") =>
   new Body({ x: 0, y: 0 }, 0, { woman: false, build: 1 }, "runner", kind);
 
 describe("physical combat", () => {
+  it.each([false, true])(
+    "keeps the support hand around the sword hilt through the windup (woman %s)",
+    (woman) => {
+      const blade = new Body({ x: 0, y: 0 }, 0, { woman, build: 1 }, "rusher", "sword");
+      blade.settle();
+      blade.play(CUT);
+      for (let ms = 16; ms <= 384; ms += 16) {
+        blade.update(16);
+        if (ms < 80) continue;
+        const palm = blade.spot("handL", [0, 0.045, 0]);
+        const hilt = blade.spot("grip", [0, -0.105, 0]);
+        expect(Math.hypot(palm.x - hilt.x, palm.y - hilt.y, palm.z - hilt.z)).toBeLessThan(0.08);
+      }
+    },
+  );
+
+  it.each(["both", "left", "right"] as const)(
+    "crosses the target on both cuts with blades on %s",
+    (side) => {
+      const single = side !== "both";
+      const device = single ? { kind: "wolvers" as const, side, name: "Wolvers" } : undefined;
+      for (const woman of [false, true]) {
+        const b = new Body({ x: 0, y: 0 }, Math.PI / 2, { woman, build: 1 }, "rusher", "claws");
+        b.settle();
+        b.play(sided(single ? BACKHAND : RIP, device));
+        for (let ms = 16; ms <= 416; ms += 16) {
+          b.update(16);
+          // Sample either side of 215 and 405 ms. The contact sits
+          // on the blade, not on an invisible weapon on the other hand.
+          if (ms !== 208 && ms !== 224 && ms !== 400 && ms !== 416) continue;
+          const hand = side === "left" || (!single && ms > 300) ? "handL" : "handR";
+          const edge = b.spot(hand, single ? [0, 0.19, -0.043] : [0, 0.26, 0.03]);
+          expect(Math.abs(edge.x)).toBeLessThan(0.18);
+          expect(edge.y).toBeGreaterThan(single ? 0.87 : 1);
+          expect(edge.z).toBeGreaterThan(1);
+          expect(edge.z).toBeLessThan(1.5);
+        }
+      }
+    },
+  );
+
+  it.each([
+    ["rifle", 0.32, 0.03, 0.8],
+    ["shotgun", 0.27, -0.03, 1.7],
+    ["sniper", 0.378, 0.024, 2.1],
+    ["rail", 0.36, 0.02, 2.4],
+  ] as const)("shoulders the %s clear of the visor even in cover", (kind, stock, drop, kick) => {
+    for (const mode of ["aim", "lowAim"] as const)
+      for (const woman of [false, true]) {
+        const b = new Body({ x: 0, y: 0 }, Math.PI / 2, { woman, build: 1 }, "runner", kind);
+        b.mode = mode;
+        b.quiet = true;
+        b.settle();
+        b.brace = 1;
+        for (let i = 0; i < 26; i++) b.update(16);
+        for (let frame = 0; frame < 5; frame++) {
+          const face = b.spot("head", [0, 0.055, 0]);
+          const shoulder = b.spot("armR");
+          const heel = b.spot("grip", [0, -stock, drop]);
+          const palm = b.spot("handL", [0, 0.055, 0]);
+          const barrel = b.spot("grip", [0, grabOf(kind), 0.016]);
+          if (!frame)
+            expect(
+              Math.hypot(heel.x - shoulder.x, heel.y - shoulder.y, heel.z - shoulder.z),
+            ).toBeLessThan(0.09);
+          expect(Math.hypot(palm.x - barrel.x, palm.y - barrel.y, palm.z - barrel.z)).toBeLessThan(
+            0.08,
+          );
+          for (const y of [-0.25, -0.125, 0, 0.125]) {
+            const sight = b.spot("grip", [0, y, kind === "shotgun" ? 0.07 : 0.12]);
+            expect(
+              Math.hypot(face.x - sight.x, face.y - sight.y, face.z - sight.z),
+            ).toBeGreaterThan(0.13);
+          }
+          if (!frame) b.recoil(kick);
+          b.update(16);
+        }
+      }
+  });
+
   it("lifts the pistol at the wrist and loads the stock into the shoulder, then recovers", () => {
     function recoil(kind: "heavyPistol" | "shotgun") {
       const b = bodyOf(kind);
@@ -124,6 +208,16 @@ describe("physical combat", () => {
       const run = act(boost.state, { kind: "move", to: { col: 6, row: 6 } }, rng);
       const frames = await play(run);
       expect(Math.max(...frames.map((f) => f.echoes.length))).toBe(mode === "normal" ? 2 : 0);
+      const rate = Math.min(...frames.map((f) => f.pace));
+      const bank = Math.max(...frames.map((f) => Math.abs(f.bank)));
+      if (mode === "normal") {
+        expect(rate).toBeLessThan(0.55);
+        expect(bank).toBeGreaterThan(0.03);
+      } else {
+        expect(rate).toBe(1);
+        expect(bank).toBe(0);
+      }
+      expect(frames.at(-1)!.pace).toBe(1);
       const path = [frames[0]!.at];
       for (const { echoes, at } of frames) {
         path.push(at);
@@ -136,6 +230,30 @@ describe("physical combat", () => {
       expect(mix.mock.calls).toEqual([[true], [false]]);
     },
   );
+  it("drops the exposures on the first hurried frame and lands on the same square", async () => {
+    const rng = seededRng(5);
+    const boosted = act(
+      startSkirmish("club", rng, "solo"),
+      { kind: "chrome", piece: "sandevistan" },
+      rng,
+    );
+    const run = act(boosted.state, { kind: "move", to: { col: 6, row: 6 } }, rng);
+    const { d } = stage(boosted.state);
+    const play = d.play(run.events, run.state);
+    let now = performance.now();
+    for (let i = 0; d.busy && i < 60; i++) {
+      const { people } = d.frame((now += 16), { width: 390, height: 844 });
+      const echoes = Object.values(people).some((p) => p.echo);
+      if (d.hurried) expect(echoes).toBe(false);
+      else if (echoes) d.hurried = true;
+    }
+    expect(d.hurried).toBe(true);
+    expect(d.busy).toBe(false);
+    await play;
+    expect(d.told).toEqual(run.state);
+    expect(d.pace).toBe(1);
+  });
+
   it.each([1, 2])("keeps open hits and misses clear of cover effects on seed %i", async (seed) => {
     const rng = seededRng(seed);
     const initial = startSkirmish("club", rng, "tech");

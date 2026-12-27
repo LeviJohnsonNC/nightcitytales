@@ -63,6 +63,12 @@ Follow a conversation at home or save a picture without the controls. The combat
 leads a run through cover and keeps a shot's impact in view. Check the room and board on
 a physical phone before changing the frame budget again.
 
+The [combat camera](docs/combat-cinematography.md) follows long shots, close duels,
+throws and falls. The original board also frames saved attacks. The seed 5 rifle
+shot returned control in about 1.38 seconds before and after on the same Mac.
+Play the Tech's shotgun hit and miss on a physical phone and check the return to
+the board in a saved fight before tuning the pace again.
+
 Wanted after the first cut: typed ideas the fight reacts to.
 
 ## Next to it · Somewhere to live
@@ -987,7 +993,7 @@ deliberate: a person's opinion of you changes access, not the printed cost.
 
 ## Night City on your Agent
 
-Map milestones 1–4 share one [city map](docs/city-map.md) in Life and play.
+Map milestones 1–5 share one [city map](docs/city-map.md) in Life and play.
 
 1. The campaign clock lights a movable 3D model. The original flat map works
    independently of the renderer.
@@ -1002,6 +1008,10 @@ Map milestones 1–4 share one [city map](docs/city-map.md) in Life and play.
    a security zone or check a regular haunt against an outstanding promise.
    The city keeps its three-signal cap. Public facts, familiar routines and
    current sightings have distinct labels.
+5. [Your Night City](docs/your-night-city.md) keeps a campaign's favorite
+   stops, earned intel and memories at the places they happened. Surprise me
+   can fit a new venue into a trip. In the apartment, rotate the city above
+   the floor and take a favorite or district into that same planner.
 
 The atlas remains authoritative for positions, district crossings and travel
 time. The visible route is a schematic. Visit allowances are estimates, and

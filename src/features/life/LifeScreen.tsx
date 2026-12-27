@@ -86,7 +86,7 @@ import {
 } from "./lifeCheckView";
 import { PreviouslyCard } from "@/features/play/ClosingFrameCard";
 import { previouslyFor, readDismissed, writeDismissed } from "@/features/campaign/previously";
-import { MapButton } from "@/features/atlas/MapButton";
+import { useCityMap } from "@/features/atlas/useCityMap";
 import { carriedKit } from "@/features/play/carriedKit";
 import { SheetDrawer } from "@/features/play/SheetDrawer";
 import { CharacterCard, VitalBar } from "./hud/CharacterCard";
@@ -843,6 +843,12 @@ function CampaignLife({
   // Theirs only while they are standing in it, and not with somebody swinging at them.
   const inside = homeOpen && !!bundle?.homeRoom && homeOf(bundle).here && !life.fight;
   const soundControls = useLifeSound(life, inside);
+  const atlas = useCityMap({
+    compact: true,
+    bundle,
+    onTravel: life.depart,
+    travelBusy: life.busy || life.held,
+  });
   const lucyHook = life.hook?.missionId === NIGHT_AT_THE_OPERA.id ? life.hook : null;
   const [draft, setDraft] = useState("");
   const [submitted, setSubmitted] = useState("");
@@ -1434,9 +1440,12 @@ function CampaignLife({
     return (
       <TooltipProvider delayDuration={150}>
         <div className="life-play">
+          {atlas.dialog}
           <Suspense fallback={null}>
             <AtHome
               life={life}
+              onMap={atlas.show}
+              planning={atlas.open}
               key={bundle.homeRoom!.at}
               home={bundle.homeRoom!}
               talk={talkFrom(() => setHomeOpen(false))}
@@ -1449,6 +1458,7 @@ function CampaignLife({
   return (
     <TooltipProvider delayDuration={150}>
       <div className="life-play">
+        {atlas.dialog}
         <div className={lucyHook ? "life-shell lucy-shell" : "life-shell life-illustrated"}>
           <header className="life-mast">
             <div className="life-brand">
@@ -1457,12 +1467,7 @@ function CampaignLife({
             </div>
             {!illustrated && <span className="life-campaign">{bundle.campaign.name}</span>}
             <div className="life-utilities">
-              <MapButton
-                compact
-                bundle={bundle}
-                onTravel={life.depart}
-                travelBusy={life.busy || life.held}
-              />
+              {atlas.pin}
               <NCAmp compact>{soundControls}</NCAmp>
               {illustrated && (
                 <nav className="life-header-nav" aria-label="Campaign">

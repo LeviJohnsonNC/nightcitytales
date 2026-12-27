@@ -99,11 +99,19 @@ export const viewOf = (facing: Facing) => ({
   flipX: facing.endsWith("w"),
 });
 
-/** Where the end of the barrel is, from the feet, in pixels of the drawing. */
-export function muzzleAt(weapon: WeaponKind | null, facing: Facing): { x: number; y: number } {
-  const pose = holdOf(weapon) === "long" ? "fireRifle" : "firePistol";
+/** Position of the barrel or the striking edge, from the feet, in pixels of the drawing. */
+export function muzzleAt(
+  weapon: WeaponKind | null,
+  facing: Facing,
+  swing = false,
+): { x: number; y: number } {
+  const pose = swing ? "strike" : holdOf(weapon) === "long" ? "fireRifle" : "firePistol";
   const tips = (muzzles as unknown as Record<string, Record<string, number[]>>)[weapon ?? "pistol"];
-  const tip = tips?.[pose] ?? [PERSON_CELL.width / 2, 60, PERSON_CELL.width / 2, 60];
+  // An empty fist has no weapon layer. These are the two projections
+  // of the strike pose's grip in tools/art/people/figure.ts.
+  const tip =
+    tips?.[pose] ??
+    (swing ? [143, 96, 138, 50] : [PERSON_CELL.width / 2, 60, PERSON_CELL.width / 2, 60]);
   const { back, flipX } = viewOf(facing);
   const x = tip[back ? 2 : 0]! - PERSON_CELL.width / 2;
   return { x: flipX ? -x : x, y: tip[back ? 3 : 1]! - PERSON_CELL.foot };

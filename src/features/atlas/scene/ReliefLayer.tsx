@@ -5,13 +5,14 @@ import type { createRenderer } from "./renderer";
 
 type Scene = {
   frame: Frame;
-  view: View;
+  // A projected model can turn on the same clock as its shader and pins.
+  view: View | ((deltaMs: number) => View);
   minute: number;
   district: string | undefined;
   address: Point | undefined;
   animate: boolean;
 };
-type Props = Scene & { onFailure: () => void };
+type Props = Scene & { onFailure: () => void; hologram?: boolean };
 
 /** Camera changes require one frame even when animation is paused. Ambient
  * frames never set React state or move DOM pins. Don't render behind a hidden
@@ -70,7 +71,8 @@ export function ReliefLayer(props: Props) {
           slow = 0;
         }
       } else slow = Math.max(0, slow - 1);
-      if (moving) elapsed += Math.min(64, interval);
+      const delta = moving ? Math.min(64, interval) : 0;
+      elapsed += delta;
       previous = now;
       dirty = false;
       const { width, height } = frame;
@@ -80,7 +82,7 @@ export function ReliefLayer(props: Props) {
         4096 / Math.max(width, height),
       );
       try {
-        engine.draw(view, {
+        engine.draw(typeof view === "function" ? view(delta) : view, {
           width: Math.max(1, Math.round(width * scale)),
           height: Math.max(1, Math.round(height * scale)),
           minute,
@@ -110,7 +112,7 @@ export function ReliefLayer(props: Props) {
     Promise.all([import("./renderer"), loadRelief(controller.signal)])
       .then(([{ createRenderer }, model]) => {
         if (controller.signal.aborted) return;
-        engine = createRenderer(el, model);
+        engine = createRenderer(el, model, next.current.hologram);
         schedule();
       })
       .catch(failed);

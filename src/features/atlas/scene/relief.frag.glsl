@@ -7,6 +7,7 @@ in vec2 signUV;
 flat in int mat;
 uniform float mirror, zone, time, daylight, sunset;
 uniform sampler2D signs;
+uniform bool hologram;
 uniform vec3 pin;
 out vec4 px;
 
@@ -121,6 +122,39 @@ void main(){
         float sweep=1.-smoothstep(.0,.013,abs(d-.07-.25*pulse));
         c+=lit*vec3(.33,.206,.022)+sweep*vec3(.39,.27,.046)*sin(pulse*3.14159);
         c+=vec3(.156,.056,.043)*lit*sin(wpos.y*88.+time*3.4);
+    }
+    if(hologram){
+        // Let the land outside the streets dissolve into the projector.
+        // Published addresses keep their ground coordinates and heights.
+        float radius=length((pos-vec2(.12,-2.56))/vec2(8.8,10.4));
+        float fade=1.-smoothstep(.69,1.02,radius);
+        float alpha=.93;
+        if(mat==0||mat==50||mat==51||mat==52||mat==53){
+            if(mat==0) c=vec3(.09,1.,1.28);
+            if(mat==50)c=vec3(1.22,.23,.48);
+            if(mat==51)c=vec3(.09,.37,.66);
+        } else if(mat==55||mat==56||mat==9||mat==13||mat==14||mat==21||mat==22||
+            mat==25||mat==29||(mat>=32&&mat<=35)||(mat>=37&&mat<=49)){
+            vec2 grid=abs(fract(pos*2.+.5)-.5);
+            float rule=1.-smoothstep(.0,.017,min(grid.x,grid.y));
+            c=vec3(.013,.082,.18)+c*.24+vec3(.01,.24,.32)*rule;
+            alpha=.76;
+        } else {
+            float height=smoothstep(.3,2.,wpos.y);
+            float top=abs(N.y);
+            float shade=max(0.,dot(N,normalize(vec3(-.5,.8,.4))));
+            float bright=clamp(dot(c,vec3(.4,.62,.23)),.0,1.);
+            vec3 body=mix(vec3(.021,.076,.194),vec3(.064,.34,.60),shade);
+            body+=vec3(.034,.205,.23)*height;
+            body+=vec3(.104,.42,.435)*top;
+            float window=smoothstep(.81,.92,fract(wpos.y*11.));
+            body+=vec3(.046,.19,.17)*window;
+            float corporate=1.-smoothstep(.15,1.74,distance(pos,vec2(-.58,-2.45)));
+            body=mix(body,vec3(.79,.093,.49)*(.28+height*.5+top*.6+window*.29),corporate);
+            c=mix(body,c,smoothstep(.28,.88,bright)) + vec3(.12,.28,.44)*bright;
+        }
+        px=vec4(c*c*fade*fade,alpha*fade);
+        return;
     }
     vec3 air=vec3(.052,.108,.209)+daylight*vec3(.252,.339,.363)+sunset*vec3(.32,.154,.074);
     if(mirror>.5){

@@ -225,6 +225,10 @@ export class Painter {
   private things: Together | null = null;
   private whose: number[] = [];
   private lamps: Lamp[] = [];
+  private projector: Lamp | null = null;
+  private lights() {
+    return this.projector ? [...this.lamps, this.projector] : this.lamps;
+  }
   private solids: ReturnType<typeof roomShades> = [];
   private lampCasters = "";
   private home: HomeRoom;
@@ -898,7 +902,7 @@ export class Painter {
     this.mixing = 1;
     this.job = {
       shot: this.shotFor(view, spare),
-      lamps: this.lamps,
+      lamps: this.lights(),
       round: 0,
       step: 0,
       jitter: [0, 0],
@@ -919,7 +923,7 @@ export class Painter {
   get finished() {
     return this.settled && this.job!.round >= ROUNDS;
   }
-  private rework(zoom: number, now: number) {
+  private rework(zoom: number, now: number, cut: boolean) {
     const want = Math.min(260, Math.max(36, zoom * this.dpr));
     const sharp = want > this.density * 1.12 || want < this.density * 0.7;
     if (this.dirty || (sharp && !this.turning)) this.begin(zoom);
@@ -931,7 +935,7 @@ export class Painter {
     if (took > 0 && took < 400)
       this.pace = Math.max(2, Math.min(24, this.pace * (took > 27 ? 0.8 : took < 19 ? 1.1 : 1)));
     if (job.round === 0) {
-      const all = this.turning || !this.front;
+      const all = cut || this.turning || !this.front;
       const most = all ? 999 : Math.max(5, this.pace * 1.5);
       for (let i = 0; i < most; i++)
         if (this.step(job)) {
@@ -948,11 +952,26 @@ export class Painter {
     now: number,
     camera: Camera,
     live: (l: Live) => void,
-    { pick = 0, over = 0, still = false, lean = false, ring = [1, 0.75, 0.35] as V3 } = {},
+    {
+      pick = 0,
+      over = 0,
+      still = false,
+      lean = false,
+      ring = [1, 0.75, 0.35] as V3,
+      projector = null as Lamp | null,
+    } = {},
   ) {
     const { gl } = this;
     if (this.closed || gl.isContextLost()) return;
-    this.rework(camera.zoom, now);
+    // A cut to or from the projector needs a matching first exposure
+    // before the room can be held as a static backdrop.
+    const cut = projector !== this.projector;
+    if (cut) {
+      this.projector = projector;
+      this.dirty = true;
+    }
+    this.rework(camera.zoom, now, cut);
+    if (cut) this.mixing = 1;
     const shot = this.front;
     if (!shot) return;
     const [pw, ph] = [this.canvas.width, this.canvas.height];
@@ -1022,9 +1041,10 @@ export class Painter {
   }
   private light(at: V3) {
     const sky = skyOf(this.hour === "day");
-    const glow = glowOf(this.lamps, this.home);
+    const lamps = this.lights();
+    const glow = glowOf(lamps, this.home);
     const day = this.hour === "day" ? 1 : 0;
-    const near = this.lamps
+    const near = lamps
       .map((l) => ({
         l,
         k:

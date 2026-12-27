@@ -4,6 +4,7 @@ in vec2 uv;
 uniform sampler2D scene;
 uniform float daylight, sunset, time;
 uniform vec2 direction;
+uniform bool hologram;
 out vec4 px;
 
 // Reflections in the near field are mirrored geometry. At the city scale
@@ -31,6 +32,19 @@ void main(){
              +max(c-.027-minLight,vec3(0.))*.71;
     vec3 col=sqrt(max(vec3(0.),base+bloom*(.96-daylight*.34)));
     col=mix(vec3(dot(col,vec3(.23,.6,.17))),col,1.12);
+    if(hologram){
+        // The city floats over the actual room. Use land coverage for its
+        // silhouette, letting emissive signs spill over the shore.
+        vec3 light=sqrt(max(vec3(0.),src.rgb+bloom*.56));
+        float line=.93+.07*sin(gl_FragCoord.y*1.69+time*2.3);
+        float wave=fract(uv.y*.84-time*.12);
+        float sweep=smoothstep(.88,.985,wave)*(1.-smoothstep(.985,1.,wave));
+        float shore=max(0.,src.a-textureLod(scene,uv,1.9).a);
+        light+=vec3(.15,.96,1.12)*(shore*1.37+sweep*.24)*src.a;
+        // Premultiplied output. The unoccupied water is transparent.
+        px=vec4(light*line,src.a);
+        return;
+    }
     float vignette=1.06-.52*dot(uv-.5,uv-.5);
     px=vec4(col*vignette,1.);
 }

@@ -58,10 +58,10 @@ export type RenderSettings = {
 
 /** The map owns this context and every allocation in it. Opening the Agent
  * multiple times must not strand render targets or animation loops. */
-export function createRenderer(canvas: HTMLCanvasElement, relief: Relief) {
+export function createRenderer(canvas: HTMLCanvasElement, relief: Relief, hologram = false) {
   const gl = canvas.getContext("webgl2", {
     antialias: false,
-    alpha: false,
+    alpha: hologram,
     powerPreference: "low-power",
   });
   if (!gl) throw new Error("WebGL 2 unavailable");
@@ -156,8 +156,11 @@ export function createRenderer(canvas: HTMLCanvasElement, relief: Relief) {
     const light = (p: WebGLProgram) =>
       ["time", "daylight", "sunset"].map((k) => gl.getUniformLocation(p, k));
     const uniforms = [light(main), light(fx)];
+    gl.useProgram(fx);
+    gl.uniform1i(gl.getUniformLocation(fx, "hologram"), Number(hologram));
     gl.useProgram(main);
     gl.uniform1i(at("signs"), 1);
+    gl.uniform1i(at("hologram"), Number(hologram));
     let w = 0,
       h = 0;
     const draw = (
