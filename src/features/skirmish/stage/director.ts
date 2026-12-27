@@ -115,6 +115,7 @@ export class Director implements Stage {
     side: number;
     fired?: number;
     duel?: Insert["duel"];
+    gun?: Insert["gun"];
   } | null = null;
   private lastDuel: number | null = null;
   private lastInsert: number | null = null;
@@ -625,6 +626,7 @@ export class Director implements Stage {
             size,
             side: this.insert.side,
             duel: this.insert.duel,
+            gun: this.insert.gun,
             flash: since < 0 ? 0 : 1 - since / 62,
             t: Math.min(1, (this.script.now - this.insert.born) / this.insert.ms),
           }
@@ -1263,7 +1265,16 @@ export class Director implements Stage {
       gun.kind !== "gatling"
     ) {
       this.lastInsert = this.told.round;
-      this.insert = { born: this.script.now, ms: hold, side: -roll };
+      const kind = gun.kind;
+      this.insert = {
+        born: this.script.now,
+        ms: hold,
+        side: -roll,
+        gun: {
+          power: leaves(e.gun, e.round).heavy,
+          charge: kind === "rail" || kind === "scream" || kind === "zap" ? kind : null,
+        },
+      };
     }
     this.chance?.({
       id: follows ? e.id : e.targetId,

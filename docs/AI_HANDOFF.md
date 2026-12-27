@@ -1,8 +1,8 @@
-# Combat cinematography · 27 December 2026 01:49 UTC
+# Combat cinematography · 27 December 2026 01:56 UTC
 
 - [PR #587](https://github.com/LeviJohnsonNC/nightcitytales/pull/587) · `codex/combat-cinematography` on b013b84a in /private/tmp/nct-combat-01a2b4df. Keep the owner's original checkout untouched. Combat presentation only. Preserve rules, actions, rolls and saves.
-- Pushed 8f3fe513. Both boards in src/features/{play,skirmish} and e2e. This checkpoint adds the brief ink treatment on a finishing hit and fits the Wolvers’ return stroke to the equipped arm. Next review the weapon shelf, run final gates and assemble the review reel. No blockers.
-- Passed 263 skirmish tests, typecheck and scoped lint. Original board passed 54 focused tests and 4/4 desktop/phone e2e/life-fight. Unsaved frames and logs at /Users/levijohnson/.codex/visualizations/2026/12/27/01a2b4df-94b5-7052-ad1e-93aa34cd283d (rip-verify, rip1, ink2, exchange-browser2, paired4, city1, rush2, toss3, duel5, impact-profile).
+- Pushed aeba7120. Both boards in src/features/{play,skirmish} and e2e. This batch fits the long-gun stocks and lights rail and energy weapons. Next run final timing and browser checks, full local gates and assemble the short review reel. No blockers.
+- 268 skirmish tests, typecheck and scoped lint passed. Original board passed 54 focused tests and 4/4 desktop/phone e2e/life-fight. Unsaved frames and logs at /Users/levijohnson/.codex/visualizations/2026/12/27/01a2b4df-94b5-7052-ad1e-93aa34cd283d (chargeverify, charge1, rip1, ink2, exchange-browser2, paired4, city1, rush2, toss3, duel5, impact-profile).
 
 # Night City map · milestone 5 · 2026-12-27 00:48:01 UTC
 

@@ -377,8 +377,8 @@ const AIM: Record<Hold, Stand> = {
     lean: 10,
     yaw: -24,
     head: [24, 6],
-    right: [0.13, 0.27, 1.365],
-    aim: [-0.03, 1, 0],
+    right: [0.182, 0.327, 1.349],
+    aim: [-0.028, 1, 0],
     both: 1,
     rightElbow: [1, -0.35, -0.55],
   },
@@ -604,10 +604,22 @@ export function stance(
     });
   switch (mode) {
     case "aim":
-      return say(kind === "gatling" ? ROTARY : AIM[hold]);
-    case "lowAim":
-      if (kind === "gatling") return say({ ...ROTARY, hip: RISEN.hip });
-      return say({ ...AIM[hold], ...RISEN, ...lowered(AIM[hold], 0.13) });
+    case "lowAim": {
+      const low = mode === "lowAim";
+      if (kind === "gatling") return say(low ? { ...ROTARY, hip: RISEN.hip } : ROTARY);
+      const aimed = AIM[hold];
+      const pose = low ? { ...aimed, ...RISEN, ...lowered(aimed, 0.13) } : aimed;
+      if (hold !== "long") return say(pose);
+      // Fit the butt pads drawn in tools/art/people/figure.ts. The pump
+      // stock is shorter and slopes down. The rail and scope sit farther out.
+      const [x, y, z] = pose.right!;
+      const forward =
+        kind === "shotgun" ? -0.043 : kind === "sniper" || kind === "rail" ? 0.047 : 0;
+      return say({
+        ...pose,
+        right: [x, y + forward - (low ? 0.04 : 0), z + (kind === "shotgun" ? 0.039 : 0)],
+      });
+    }
     case "low":
       return say(LOW[hold]);
     case "hunker":

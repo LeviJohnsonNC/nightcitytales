@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { dot, type V } from "@/features/play/people/frames";
-import { duelAngle, firingAngle } from "../stage/closeUp";
+import { charging, duelAngle, firingAngle } from "../stage/closeUp";
 
 describe("the defender's shoulder", () => {
   it.each([
@@ -29,6 +29,19 @@ describe("the defender's shoulder", () => {
 });
 
 describe("over the shoulder", () => {
+  it("moves the charge from the coils to the muzzle without lighting a conventional gun", () => {
+    const hand: V = [0, 0, 1.36],
+      end: V = [0, 1, 1.36];
+    const pulse = (t: number) => charging({ t, gun: { power: 2.4, charge: "rail" } }, hand, end)!;
+    expect(pulse(0).power).toBe(0);
+    expect(pulse(0.5).at[1]).toBeGreaterThan(pulse(0).at[1]);
+    expect(pulse(0.5).at[1]).toBeLessThan(pulse(1).at[1]);
+    expect(pulse(1).at).toEqual(end);
+    expect(pulse(1).power).toBe(1);
+    expect(charging({ t: 1, gun: { power: 1, charge: null } }, hand, end)).toBeUndefined();
+    expect(charging({ t: 1 }, hand, end)).toBeUndefined();
+  });
+
   it.each([
     [1440, 900],
     [390, 844],

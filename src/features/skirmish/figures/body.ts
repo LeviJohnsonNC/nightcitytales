@@ -607,13 +607,14 @@ export class Body {
         // Draw the stock into the shoulder and meet it with the cheek.
         // A handgun comes up to the eye with the elbows nearly straight.
         const k = this.brace;
-        row[AT.lean]! += k * (stock ? 8 : 4);
-        row[AT.roll]! += k * (stock ? 5 : 2);
+        row[AT.lean]! += k * 4;
+        row[AT.roll]! += k * (stock ? -0.75 : 2);
         row[AT.head + 1]! += k * 4;
         row[AT.hip + 2]! -= k * 0.036;
-        row[AT.right + 1]! += k * (stock ? -0.033 : 0.04);
-        row[AT.right + 2]! += k * (stock ? 0.048 : 0.062);
-        row[AT.rightElbow + 2]! += k * (stock ? 0.23 : 0.08);
+        if (stock) row[AT.right]! += k * 0.031;
+        row[AT.right + 1]! += k * (stock ? 0.005 : 0.04);
+        row[AT.right + 2]! += k * (stock ? -0.012 : 0.062);
+        row[AT.rightElbow + 2]! += k * 0.08;
       }
     }
     if (!clip && this.bearing && this.pace > (this.strolls ? AMBLE : 0.3))

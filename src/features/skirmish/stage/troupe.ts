@@ -38,7 +38,7 @@ import type { Solid } from "../figures/ragdoll";
 import { Flying } from "../figures/flying";
 import { Standing } from "../figures/standing";
 import { KEY, Studio, type Dressed, type Sitter } from "../figures/studio";
-import { duelAngle, firingAngle, lightCloseUp, type Insert } from "./closeUp";
+import { charging, duelAngle, firingAngle, lightCloseUp, type Insert } from "./closeUp";
 import { carBones, droneBones, ROOM, STILL } from "../figures/thing";
 import { unit, type Effects } from "./effects";
 
@@ -766,11 +766,16 @@ export class Troupe {
       const here = (p: Point & { z: number }): V => [p.x - body.at.x, p.y - body.at.y, p.z];
       const density = camera.lean ? 0.75 : ratio;
       const head = here(body.spot("head", [0, 0, 0.05]));
+      const grip = here(body.spot("grip", [0, 0, duel ? 0 : 0.05]));
+      const muzzle = here(this.muzzle(actor));
+      const charge = charging(insert, grip, muzzle);
+      const subject = sitters.find((s) => s.id === actor.id)!;
+      if (charge) subject.flash = charge;
       const angle = defender
         ? duelAngle(size, density, head, here(defender.body.spot("head")), side, t)
-        : firingAngle(size, density, head, here(this.muzzle(actor)), body.heading, side, t);
+        : firingAngle(size, density, head, muzzle, body.heading, side, t);
       studio.closeUp(
-        sitters.find((s) => s.id === actor.id)!,
+        subject,
         angle,
         defender && {
           sitter: sitters.find((s) => s.id === defender.id)!,
@@ -785,14 +790,7 @@ export class Troupe {
       }
       const glass = this.glass!;
       glass.toggleAttribute("data-flash", insert.flash > 0);
-      lightCloseUp(
-        glass,
-        insert,
-        angle,
-        here(this.muzzle(actor)),
-        here(body.spot("grip")),
-        !!duel && body.kind === "sword",
-      );
+      lightCloseUp(glass, insert, angle, muzzle, grip, !!duel && body.kind === "sword", charge);
       return { people, sheet: null, metre };
     }
     if (studio.canvas.parentElement) {

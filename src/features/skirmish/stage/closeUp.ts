@@ -11,6 +11,7 @@ export type Insert = {
   side: number;
   t: number;
   flash: number;
+  gun?: { power: number; charge: "rail" | "zap" | "scream" | null } | undefined;
   duel?: { id: string; target: string } | undefined;
 };
 
@@ -138,15 +139,28 @@ function perspective(
   };
 }
 
+/** Gather light along the rail, or inside a dish. Both the lens and
+ * the reflection on the hands follow the same point in space. */
+export function charging({ gun, t }: Pick<Insert, "gun" | "t">, grip: V, muzzle: V) {
+  const kind = gun?.charge;
+  if (!kind) return;
+  const power = t * t;
+  const color: V =
+    kind === "rail" ? [0.08, 0.61, 1] : kind === "scream" ? [1, 0.71, 0.16] : [0.94, 0.13, 1];
+  const at = mix(grip, muzzle, kind === "rail" ? 0.24 + 0.76 * ease.both(t) : 0.77 + 0.23 * power);
+  return { at, power, color };
+}
+
 /** Defocused signs slipping behind the shoulder, then a flash in front of
  * it. Project both ends of the recoiling gun through the same lens. */
 export function lightCloseUp(
   glass: HTMLCanvasElement,
-  { size: { width, height }, side, t, flash }: Insert,
+  { size: { width, height }, side, t, flash, gun }: Insert,
   shot: ReturnType<typeof firingAngle>,
   muzzle: V,
   grip: V,
   sword: boolean,
+  charge: ReturnType<typeof charging>,
 ) {
   const scale = Math.min(1, 1080 / Math.max(width, height));
   const w = Math.round(width * scale),
@@ -165,7 +179,8 @@ export function lightCloseUp(
       start = shot.project(grip);
     ctx.translate(end.x, end.y);
     ctx.rotate(Math.atan2(end.y - start.y, end.x - start.x));
-    ctx.scale(m, m);
+    const power = Math.min(1.12, 0.63 + (gun?.power ?? 1) * 0.24);
+    ctx.scale(m * power, m * power);
     const bloom = ctx.createRadialGradient(0, 0, 0, 0, 0, 0.6);
     bloom.addColorStop(0, "#ffffe5");
     bloom.addColorStop(0.11, "#ffcd74df");
@@ -187,10 +202,11 @@ export function lightCloseUp(
       ctx.strokeStyle = "#ffcd83";
       ctx.stroke();
     }
+    // An incandescent core runs down the bore, with shorter jets to either side.
     ctx.scale(flash, flash);
-    for (let i = 0; i < 17; i++) {
+    for (let i = 0; i < 13; i++) {
       ctx.save();
-      ctx.rotate(Math.sin(i * 24.2) * 1.06);
+      ctx.rotate(Math.sin(i * 24.2) * 0.77);
       ctx.beginPath();
       ctx.moveTo(-0.012, 0.039);
       const length = i === 0 ? 0.5 : 0.19 + 0.13 * Math.cos(i * 31.8);
@@ -221,19 +237,36 @@ export function lightCloseUp(
       }
     }
   }
-  if (sword && !flash && t > 0.24 && t < 0.98) {
+  if (charge || (sword && t > 0.24 && t < 0.98)) {
     // The strip light catches the blade from its guard to its tip.
     const travel = (t - 0.24) / 0.74;
-    const p = shot.project(mix(grip, muzzle, 0.13 + 0.87 * travel));
+    const p = shot.project(charge?.at ?? mix(grip, muzzle, 0.13 + 0.87 * travel));
+    const tint = charge
+      ? `rgb(${charge.color.map((c) => Math.round(c * 255)).join(" ")})`
+      : "#87e8ff";
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     ctx.translate(p.x, p.y);
     ctx.rotate(-side * 0.21);
-    ctx.globalAlpha = Math.sin(Math.PI * travel);
+    ctx.globalAlpha = charge?.power ?? Math.sin(Math.PI * travel);
     ctx.scale(m, m);
+    if (charge) {
+      for (let i = 0; i < 23; i++) {
+        const a = i * 2.4 + t * 0.77;
+        const r = 0.009 + 0.22 * (1 - t) * (0.6 + 0.4 * Math.cos(i * 52));
+        const x = Math.cos(a),
+          y = Math.sin(a);
+        ctx.strokeStyle = i % 4 ? tint : "#ffffff";
+        ctx.lineWidth = 0.003;
+        ctx.beginPath();
+        ctx.moveTo(x * r, y * r);
+        ctx.lineTo(x * r * 1.46, y * r * 1.46);
+        ctx.stroke();
+      }
+    }
     const bloom = ctx.createRadialGradient(0, 0, 0, 0, 0, 0.14);
     bloom.addColorStop(0, "#ffffff");
-    bloom.addColorStop(0.2, "#87e8ffc0");
-    bloom.addColorStop(1, "#2289ff00");
+    bloom.addColorStop(0.18, tint);
+    bloom.addColorStop(1, "transparent");
     ctx.fillStyle = bloom;
     ctx.fillRect(-0.15, -0.15, 0.3, 0.3);
     ctx.scale(3, 0.08);

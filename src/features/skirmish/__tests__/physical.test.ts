@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { seededRng } from "@/engine";
 import { act, startSkirmish, type Skirmish } from "@/engine/skirmish";
 import { Body } from "../figures/body";
-import { BACKHAND, CUT, RIP } from "../figures/moves";
+import { BACKHAND, CUT, grabOf, RIP } from "../figures/moves";
 import { sided } from "../stage/implantPlayback";
 import { SkirmishSound } from "../sound/skirmishSound";
 import { Director } from "../stage/director";
@@ -91,6 +91,45 @@ describe("physical combat", () => {
       }
     },
   );
+
+  it.each([
+    ["rifle", 0.32, 0.03, 0.8],
+    ["shotgun", 0.27, -0.03, 1.7],
+    ["sniper", 0.378, 0.024, 2.1],
+    ["rail", 0.36, 0.02, 2.4],
+  ] as const)("shoulders the %s clear of the visor even in cover", (kind, stock, drop, kick) => {
+    for (const mode of ["aim", "lowAim"] as const)
+      for (const woman of [false, true]) {
+        const b = new Body({ x: 0, y: 0 }, Math.PI / 2, { woman, build: 1 }, "runner", kind);
+        b.mode = mode;
+        b.quiet = true;
+        b.settle();
+        b.brace = 1;
+        for (let i = 0; i < 26; i++) b.update(16);
+        for (let frame = 0; frame < 5; frame++) {
+          const face = b.spot("head", [0, 0.055, 0]);
+          const shoulder = b.spot("armR");
+          const heel = b.spot("grip", [0, -stock, drop]);
+          const palm = b.spot("handL", [0, 0.055, 0]);
+          const barrel = b.spot("grip", [0, grabOf(kind), 0.016]);
+          if (!frame)
+            expect(
+              Math.hypot(heel.x - shoulder.x, heel.y - shoulder.y, heel.z - shoulder.z),
+            ).toBeLessThan(0.09);
+          expect(Math.hypot(palm.x - barrel.x, palm.y - barrel.y, palm.z - barrel.z)).toBeLessThan(
+            0.08,
+          );
+          for (const y of [-0.25, -0.125, 0, 0.125]) {
+            const sight = b.spot("grip", [0, y, kind === "shotgun" ? 0.07 : 0.12]);
+            expect(
+              Math.hypot(face.x - sight.x, face.y - sight.y, face.z - sight.z),
+            ).toBeGreaterThan(0.13);
+          }
+          if (!frame) b.recoil(kick);
+          b.update(16);
+        }
+      }
+  });
 
   it("lifts the pistol at the wrist and loads the stock into the shoulder, then recovers", () => {
     function recoil(kind: "heavyPistol" | "shotgun") {
