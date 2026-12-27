@@ -98,6 +98,11 @@ if (paper === "long")
       },
     },
   });
+if (paper === "address")
+  void row(
+    "place_changed",
+    placeChangedEventData({ placeKey: "n3", flag: "welcome", day: 8, set: true }),
+  );
 if (paper === "mixed" || paper === "place")
   void row(
     "place_changed",

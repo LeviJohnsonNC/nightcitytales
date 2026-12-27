@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Locator, type Page } from "@playwright/test";
+import { weekdayFor } from "../src/engine/clock";
 import type { SheetItem } from "../src/engine/screamsheet";
 import type { HomeStage } from "../src/features/home/stage/stage";
 import { apartment, watchPanels } from "./fixtures/night-city-broadcast/local";
@@ -65,12 +66,12 @@ const escape = (page: Page) => page.keyboard.press("Escape");
 const correct = async (surface: Locator, item: SheetItem) => {
   await expect(surface).toBeVisible();
   const words = await surface.ariaSnapshot();
-  for (const text of [item.kicker, item.headline, item.deck, item.placeName]) {
+  const date = item.day === null ? "Earlier" : "Day " + item.day + " · " + weekdayFor(item.day);
+  for (const text of [item.kicker, item.headline, item.deck, item.placeName, date]) {
     if (!text) continue;
     await expect(surface.getByText(text, { exact: true })).toBeVisible();
     expect(words).toContain(text);
   }
-  await expect(surface).toContainText(item.day === null ? "Earlier" : "Day " + item.day + " · ");
   expect(words).not.toContain("private reason");
   if (!item.placeName) await expect(surface).not.toContainText("Club Atlantis");
   expect(await surface.evaluate((s) => s.scrollWidth - s.clientWidth)).toBeLessThanOrEqual(1);
@@ -220,12 +221,27 @@ test("an open apartment refreshes its cutting and releases the set on a campaign
   await button(page, "Watch TV").click();
   await button(page, "City desk").click();
   await correct(tv.locator("article"), leak!);
+  // Put this edition on an actual wall. Its last frame would otherwise
+  // remain visible behind the viewer until the room resumes drawing.
+  await escape(page);
+  await expect(button(page, "Watch TV")).toBeFocused();
+  await page.waitForFunction(() => {
+    const set = Reflect.get(Reflect.get(window.homeStage, "painter")!, "tv");
+    return set.texture && Reflect.get(set, "receiver")?.current.show === "desk";
+  });
+  await button(page, "Watch TV").click();
   await button(page, /^Read cutting/).click();
   await correct(clip.locator("article"), leak!);
   await page.evaluate(() => window.broadcastFixture.refresh());
   await expect(clip).toHaveCount(0);
   await expect(tv.locator(".nc-glass")).toHaveAttribute("data-show", "vellum");
-  await button(page, "City desk").click();
+  await expect(page.locator(".nc-shade[data-replaced]")).toHaveCSS(
+    "background-color",
+    "rgb(6, 8, 13)",
+  );
+  await expect.poll(() => sets(page)).toMatchObject({ linked: true, texture: false, error: 0 });
+  await expect(page.locator(".nc-viewer:focus-within")).toBeVisible();
+  await page.keyboard.press("ArrowRight");
   const [next] = await headlines(page);
   expect(next!.key).not.toBe(leak!.key);
   await correct(tv.locator("article"), next!);
@@ -341,6 +357,7 @@ for (const [paper, kind] of [
   ["undated", "place"],
   ["old", "place"],
   ["long", "job"],
+  ["address", "place"],
 ] as const) {
   test(`published words survive the TV and the cutting · ${paper}`, async ({ page, isMobile }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
@@ -354,6 +371,7 @@ for (const [paper, kind] of [
       expect(item!.headline + " " + item!.deck).toContain("Sable");
     if (paper === "undated") expect(item!.day).toBeNull();
     if (paper === "long") expect(item!.headline.length).toBeGreaterThan(120);
+    if (paper === "address") expect(item!.placeName!.length).toBeGreaterThan(50);
     const open = button(page, "Broadcast");
     await open.click();
     await button(page, "City desk").click();
@@ -364,6 +382,43 @@ for (const [paper, kind] of [
       ["old", "undated"].includes(paper) ? "Archive" : "In print",
     );
     expect(await tv.ariaSnapshot()).not.toMatch(/breaking/i);
+    if (isMobile && (paper === "long" || paper === "address")) {
+      for (const [width, height] of [
+        [568, 320],
+        [580, 320],
+        [640, 360],
+        [667, 375],
+        [800, 600],
+        [844, 390],
+        [1024, 600],
+        [320, 568],
+      ] as const) {
+        await page.setViewportSize({ width, height });
+        await expect
+          .poll(
+            () =>
+              tv.evaluate((el) => {
+                const picture = el.querySelector(".nc-glass")!.getBoundingClientRect();
+                const title = el.querySelector("header")!.getBoundingClientRect();
+                return Math.max(
+                  el.scrollHeight - el.clientHeight,
+                  el.scrollWidth - el.clientWidth,
+                  title.bottom - picture.top,
+                  picture.bottom - el.getBoundingClientRect().bottom,
+                );
+              }),
+            { message: paper + " at " + width + "×" + height },
+          )
+          .toBeLessThanOrEqual(1);
+        for (const control of [
+          button(page, "Close broadcast"),
+          button(page, /^Read cutting/),
+          tv.locator(".nc-presets button").last(),
+        ]) {
+          await expect(control).toBeInViewport({ ratio: 0.99 });
+        }
+      }
+    }
     await button(page, /^Read cutting/).click();
     await correct(page.locator(".nc-cutting article"), item!);
     await button(page, "Close cutting").click();

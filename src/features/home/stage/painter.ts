@@ -968,6 +968,10 @@ export class Painter {
     for (let i = 0; i < steps; i++) if (this.step(job) && job.round >= ROUNDS) return;
   }
 
+  releaseBroadcast() {
+    this.tv.release();
+  }
+
   /** A frame: a little more of the picture, then the page, then whatever is moving on it. */
   frame(
     now: number,
@@ -1411,7 +1415,7 @@ export class Painter {
 
   dispose() {
     this.closed = true;
-    this.tv.release();
+    this.releaseBroadcast();
     this.gl.getExtension("WEBGL_lose_context")?.loseContext();
   }
 }

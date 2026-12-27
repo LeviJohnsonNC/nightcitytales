@@ -54,8 +54,10 @@ The masthead, rotating wire globe and studio colours carry no incident informati
 
 The normal paper keeps its date groups, first-visit baseline and explicit
 dismissal watermark. Tuning, switching surfaces, opening a cutting and leaving
-the TV alone never mark the paper read. A fresh edition replaces the receiver.
-Changing campaigns retires the old surface and its selection.
+the TV alone never mark the paper read. A fresh edition retires the old
+texture, even if the room is held still behind the viewer. The viewer
+continues to accept keyboard input. Changing campaigns closes the old
+surface and its selection.
 
 | Local source                             | Result on TV and paper                                                                                        |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
@@ -153,6 +155,14 @@ The [phone reel](evidence/phone.mp4) includes all three products, the
 interruption, traffic, the apartment and both routes to the cutting. It ends
 with an empty paper and independent programming in the second campaign.
 These are local Chromium captures at 390×844. The automated suite also uses Pixel 7 emulation.
+
+At 568×320 the landscape layout keeps the sponsor’s fine print legible
+below the picture. A long headline or a 51-character venue name leaves
+the title, tuning controls and **Read cutting** in view.
+
+| Sponsor caption                                                        | Long edition                                                                   |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| ![Vellum with a readable signature clause](evidence/landscape-ad.webp) | ![NC8 and the cutting control on a short screen](evidence/landscape-desk.webp) |
 
 ## Artwork and sizes
 

@@ -640,7 +640,16 @@ export class HomeStage {
   mirror: (() => void) | null = null;
   // The same player in the mirror is already using a second WebGL canvas.
   inMirror = false;
-  broadcast: Receiver | null = null;
+  private receiver: Receiver | null = null;
+  get broadcast() {
+    return this.receiver;
+  }
+  set broadcast(next: Receiver | null) {
+    // An edition can change even while the viewer holds the room still.
+    // Retire the old picture here instead of waiting for another draw.
+    if (this.receiver && this.receiver !== next) this.painter?.releaseBroadcast();
+    this.receiver = next;
+  }
   // The projection keeps a single clean render of this room behind the
   // city. No second game loop, no hidden movement or clock advancement.
   private city: "paint" | "held" | "planner" | null = null;

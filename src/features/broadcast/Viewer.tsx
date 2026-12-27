@@ -25,8 +25,13 @@ export function Broadcast({
   children: ReactElement | null;
   stage?: { broadcast: Receiver | null };
 }) {
-  const receiver = useMemo(() => new Receiver(edition), [edition]);
-  const [open, setOpen] = useState(false);
+  const { receiver, token } = useMemo(
+    () => ({ receiver: new Receiver(edition), token: Symbol() }),
+    [edition],
+  );
+  // Keep just an identity for the paused room, never its previous edition.
+  const [openedOn, setOpenedOn] = useState<symbol | null>(null);
+  const open = openedOn !== null;
   const active = !!stage || open;
   useLayoutEffect(() => {
     if (!active) return;
@@ -47,10 +52,13 @@ export function Broadcast({
   }, [receiver, stage, active]);
   if (!children) return null;
   return (
-    <Dialog.Root open={open} onOpenChange={setOpen}>
+    <Dialog.Root open={open} onOpenChange={(next) => setOpenedOn(next ? token : null)}>
       <Dialog.Trigger asChild>{children}</Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="nc-shade" />
+        <Dialog.Overlay
+          className="nc-shade"
+          data-replaced={(!!stage && openedOn !== token) || undefined}
+        />
         <Viewer receiver={receiver} />
       </Dialog.Portal>
     </Dialog.Root>
