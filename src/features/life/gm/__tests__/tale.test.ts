@@ -4,7 +4,6 @@
  *
  * Only the model is scripted, as in `story.test.ts`.
  */
-import { appendFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import {
   eventsHere,
@@ -182,13 +181,6 @@ async function onTheWire(plot: string, n: number) {
   return { id, tie };
 }
 
-const LOG = (line: string) =>
-  process.env["TRACE"] &&
-  appendFileSync(
-    process.env["TRACE"],
-    `${line}
-`,
-  );
 describe.each(PLOTS.map((p, i) => [i + 1, p.id] as const))("the %ith of them", (n, plot) => {
   it("is offered, taken, played to an end and settled, and the next one is another", async () => {
     const { id, tie } = await onTheWire(plot, n);
@@ -246,24 +238,6 @@ describe.each(PLOTS.map((p, i) => [i + 1, p.id] as const))("the %ith of them", (
     expect(db.campaign.phase).toBe("aftermath");
     expect(db.vitals.eurobucks).toBeLessThanOrEqual(pays * 3);
     const ending = readStoryEnd(db.events.find((e) => e.type === "job_settled")!.data)!;
-    LOG(
-      [
-        plot,
-        turnsTaken,
-        ending.title,
-        db.vitals.eurobucks,
-        pays,
-        "fights",
-        db.events.filter((e) => e.type === "life_fight_settled").length,
-        "day",
-        db.campaign.day,
-        tie.feels,
-        db.npcs
-          .map((n) => `${n.name} ${n.disposition} ${n.status}`)
-          .slice(6)
-          .join("; "),
-      ].join(" | "),
-    );
     expect(ending.after.length).toBeGreaterThan(0);
     // Whoever they knew already is the same person afterwards, and there is one of them.
     expect(db.npcs.filter((p) => p.npc_id === tie.key)).toHaveLength(1);

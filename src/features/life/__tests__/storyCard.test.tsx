@@ -74,5 +74,8 @@ it("knows a name from a word it is part of", () => {
   expect(callsBy("“Nat,” she says.", "Nat")).toBe(true);
   expect(callsBy("Naturally, the docks are shut.", "Nat")).toBe(false);
   expect(callsBy("They went by the docks.", "Doc")).toBe(false);
+  const family = ["Ada Moss", "Ben Moss"];
+  expect(callsBy("“Ben Moss,” she says.", "Ada Moss", family)).toBe(false);
+  expect(callsBy("“Ben Moss,” she says.", "Ben Moss", family)).toBe(true);
   expect(callsBy("Trace looks up.", "Trace Santiago")).toBe(true);
 });

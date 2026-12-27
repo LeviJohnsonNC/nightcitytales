@@ -180,7 +180,7 @@ const tail: Complication = {
           id: "tail.sold",
           when: later(tale, "tail.seen", ["tail.told", "tail.out"]),
           is: `The face with the noodle packet has gone. There is a warm place on the wall where somebody was leaning, and a screamsheet with the player’s last three stops written down the margin, and a number that is not ${client.first}’s.`,
-          note: `Whoever was following you has sold where you have been to ${tale.crew.name}. They will be ready.`,
+          note: `Whoever was following you has told ${tale.crew.name} everywhere you have been, for money. They will be ready.`,
         },
       ],
       steps: [

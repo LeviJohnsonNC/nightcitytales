@@ -20,6 +20,8 @@ type Asks = {
   gender?: "male" | "female";
   old?: true;
   hair?: PersonLook["hair"];
+  /** Whose family they are, and so whose name they have. */
+  of?: Person;
 };
 /** Somebody in it, by the part they play, with the words for talking about them. */
 export type Person = {
@@ -138,7 +140,7 @@ export function dealer(
           man: "man" as const,
           self: "himself" as const,
         };
-    const name = `${first} ${surname()}`;
+    const name = `${first} ${asks.of?.name.split(" ").at(-1) ?? surname()}`;
     return {
       id,
       name,

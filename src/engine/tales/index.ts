@@ -236,7 +236,7 @@ export type Past = {
   /** Places they know the way about in. */
   knows: ReadonlySet<string>;
 };
-const LOOKS = 40;
+const LOOKS = 24;
 /** The next one: a plot they have not seen for longest, about something it was not about the
  * last time, on ground they know if there is a choice, with nobody in it who shares a name with
  * somebody they have met. */

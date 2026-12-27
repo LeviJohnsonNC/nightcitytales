@@ -29,6 +29,7 @@ export const CHROME: Plot = {
     const market = d.place("market");
     const end = d.place(on({ graves: "ruin", recall: "office", partner: "stores" } as const));
     const part = d.pick(["arm", "hand"]);
+    const aPart = part === "arm" ? "an arm" : "a hand";
     const many = d.pick(["nine", "eleven", "fourteen"]);
     return {
       title: d.pick(["Warranty Void", "Somebody Else’s Hands", "The Cheap Ones"]),
@@ -40,7 +41,7 @@ export const CHROME: Plot = {
         says: on({
           graves: `They buried somebody in the winter, good chrome and all, and went back with flowers and found the ground soft.`,
           recall: `They know somebody who answers the phones at a chrome maker. All leave has been canceled, and there is a word on the wall of the office, and the word is “amnesty”.`,
-          partner: `They had a ${part} looked at in that clinic once. It was not ${doc.first} who did it, whatever the bill said. It was the other one, at night, and very cheap.`,
+          partner: `They had ${aPart} looked at in that clinic once. It was not ${doc.first} who did it, whatever the bill said. It was the other one, at night, and very cheap.`,
         }),
         note: on({
           graves: `People who were buried with good chrome have been dug up.`,
@@ -53,7 +54,7 @@ export const CHROME: Plot = {
         line: "a ripperdoc who is not sleeping",
         client: doc,
         org: "a street clinic",
-        pitch: `“${doc.name} fits chrome for people who can’t pay for chrome. Good work, secondhand parts, no questions. In the last ten days ${many} of ${doc.his} patients have come back in with a ${part} that does things. Opens doors. Writes. One of them woke up with it round somebody’s neck. ${doc.He} wants to know what’s wrong with the parts, and where they came from, and for it to stop. ${d.pays}, and your next fitting at cost.”`,
+        pitch: `“${doc.name} fits chrome for people who can’t pay for chrome. Good work, secondhand parts, no questions. In the last ten days ${many} of ${doc.his} patients have come back in with ${aPart} that does things. Opens doors. Writes. One of them woke up with it round somebody’s neck. ${doc.He} wants to know what’s wrong with the parts, and where they came from, and for it to stop. ${d.pays}, and your next fitting at cost.”`,
         ask: `Find out what is wrong with the ${part}s, and put a stop to it`,
         risk: `Somebody has been selling those parts cheap. ${crew.Name} have been seen about.`,
         spot: "clinic",
@@ -261,7 +262,7 @@ export const CHROME: Plot = {
           with: "sick",
           says: on({
             graves: `It wakes at four. It feels about for something that is not there, a second pillow by the look of it, and pats the place. Then it makes a cup of tea, very neatly, with two sugars. ${sick.first} does not take sugar. It has been somebody’s hand for a long time, and nobody has told it that they are dead.`,
-            recall: `At the hour it jumps, like a dog that has heard its name. It opens and shuts eleven times, and then it goes for the nearest thing that is warm. Then it stops, and it is only ${part === "arm" ? "an arm" : "a hand"} again. ${sick.first} has been keeping count on the wall. It is never a minute early.`,
+            recall: `At the hour it jumps, like a dog that has heard its name. It opens and shuts eleven times, and then it goes for the nearest thing that is warm. Then it stops, and it is only ${aPart} again. ${sick.first} has been keeping count on the wall. It is never a minute early.`,
             partner: `Nothing, for an hour. Then ${sick.first} nods off, and it unties the cord. It goes through ${sick.first}’s own pockets, finds nothing, and starts very gently on the player’s. It is quick, and light, and it has been taught.`,
           }),
           note: on({
@@ -469,7 +470,7 @@ export const CHROME: Plot = {
                     near: ["server-rack", "data-term", "terminal", "console", "cabinet"],
                   },
                   says: "Shut off the gray cabinet before the hour",
-                  met: `The clock stopped at four minutes to. Somewhere a ${part} that had been about to do something scratched its owner’s nose.`,
+                  met: `The clock stopped at four minutes to. Somewhere ${aPart} that had been about to do something scratched its owner’s nose.`,
                   broke: `There was a good deal of smoke. All over the city, on the hour, ${many} ${part}s did nothing at all.`,
                   missed: `The hour struck. It went out one last time, and somebody across the city screamed. Then they got it unplugged.`,
                 },

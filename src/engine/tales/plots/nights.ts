@@ -14,7 +14,7 @@ export const NIGHTS: Plot = {
     const truth = drawn as Truth;
     const on = <T>(all: Record<Truth, T>) => by(truth, all);
     const kin = d.who("kin", { as: d.pick(["worker", "cook", "shopkeeper"] as const), old: true });
-    const lost = d.who("lost", { as: "worker" });
+    const lost = d.who("lost", { as: "worker", of: kin });
     const mate = d.who("mate", { as: d.pick(["punk", "street", "clubber"] as const) });
     const boss = d.who("boss", { as: "office" });
     const crew = d.crew(
