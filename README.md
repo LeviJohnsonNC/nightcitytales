@@ -34,7 +34,9 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   limited time, money, attention, goodwill and risk on it. Shopping, ripperdoc
   visits, downtime and travel all happen here. [One Game Master](docs/one-gm.md)
   runs it: you type what you do, all of it happens, and you roll when something
-  is at stake.
+  is at stake. [Faces of Night City](docs/faces-of-night-city/README.md) gives
+  twelve familiar speakers a brief, silent performance. You can type while
+  they move or expand the original portrait.
 - **Hook** is an offer. `accept_hook` is the only door into a job, and only the
   player opens it: with the button, or by saying yes out loud.
 - **Job** is played one of two ways. Bringing something back from somewhere is played

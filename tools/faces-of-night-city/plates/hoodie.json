@@ -1,7 +1,5 @@
 {
   "prompt": "Create a single clean occlusion plate underneath the moving hand on this existing cyberpunk game portrait. Exact surgical edit. Match the exact portrait-oriented 3:4 frame, scale, composition, artwork and lighting of the source. Remove only the raised cybernetic hand, its forearm and the graphic stickers in the lower left foreground. Fill the small area of torso hidden behind the hand continuing the orange zipper and dark canvas utility vest, shirt and chains. Keep exactly the original configuration of the necklaces, the open orange jacket under the vest, matte dark shirt and high collar. Upholstered orange canvas and charcoal Kevlar, heavy deep shadows. Preserve all strokes, face, hair, clothing, pose and city lights. No new features. Used only to fill fleeting gaps behind a moving hand. No text, no poster, no letters.",
-  "refs": [
-    "public/images/cast/kit-mwangi.webp"
-  ],
+  "refs": ["public/images/cast/kit-mwangi.webp"],
   "id": "c924ebcd-29d6-419e-a9a6-0c48a503833e"
 }
