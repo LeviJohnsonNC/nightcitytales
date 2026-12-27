@@ -1,0 +1,287 @@
+/** The jobs the game puts together by itself, as stories (`engine/stories`).
+ *
+ * One is a plot written by hand, with what is really going on in it, who is in it, where it
+ * happens and what else gets in the way all drawn from the number in its own id. Nothing about
+ * it is stored but that id, which also carries whoever out of the player's own past is in it,
+ * so it reads the same on every load however their life has moved on since. House rule. Pure. */
+import data from "@/data/missions/tales.json";
+import { rollJobSeed } from "../missions/generator";
+import type { PlannedGoal } from "../stories/fightPlan";
+import type { Case, Story, StoryPerson, When } from "../stories/storyTypes";
+import { stableKey } from "../mission";
+import type { RNG } from "../types";
+import { complicate } from "./complications";
+import { dealer, type TaleTier } from "./deal";
+import { PLOTS } from "./plots";
+import type { Tale } from "./tale";
+
+export type { TaleTier } from "./deal";
+export { PLOTS } from "./plots";
+
+/** Somebody the player knows, who turns up in it: glad to see them, or not. */
+export type TaleTie = {
+  feels: "warm" | "sour";
+  key: string;
+  name: string;
+  /** Who they are to the player, in a few words. */
+  is: string;
+  gender?: "male" | "female";
+};
+export type TaleSeed = {
+  plot: string;
+  seed: number;
+  tier: TaleTier;
+  tie?: TaleTie;
+  /** A faction with a reason to be against them. */
+  foe?: string;
+  /** The last job anybody heard about, which is why whoever is paying asked for them. */
+  after?: string;
+};
+
+export const TALE_PREFIX = "tale-";
+const SHAPE = /^tale-([a-z]+)-([0-9a-f]{8})-([012])(?:-([A-Za-z0-9_.]+))?$/;
+
+/** What an id has to carry past its number, in letters any row can hold. */
+const packed = (value: unknown) =>
+  btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(value))))
+    .replace(/\+/g, "_")
+    .replace(/\//g, ".")
+    .replace(/=+$/, "");
+function unpacked(text: string): unknown {
+  try {
+    const raw = atob(text.replace(/_/g, "+").replace(/\./g, "/"));
+    return JSON.parse(new TextDecoder().decode(Uint8Array.from(raw, (c) => c.charCodeAt(0))));
+  } catch {
+    return null;
+  }
+}
+
+export function taleId({ plot, seed, tier, tie, foe, after }: TaleSeed): string {
+  const past = [
+    tie && [tie.feels === "sour" ? 0 : 1, tie.key, tie.name, tie.is, tie.gender],
+    foe,
+    after,
+  ];
+  const rest = past.some(Boolean) ? `-${packed(past.map((x) => x ?? 0))}` : "";
+  return `${TALE_PREFIX}${plot}-${(seed >>> 0).toString(16).padStart(8, "0")}-${tier}${rest}`;
+}
+
+const words = (x: unknown): string | undefined => (typeof x === "string" && x ? x : undefined);
+/** The other way about. Null for anything that is not one of these. */
+export function readTaleId(id: string): TaleSeed | null {
+  const [, plot, seed, tier, rest] = SHAPE.exec(id) ?? [];
+  if (!plot || !PLOTS.some((p) => p.id === plot)) return null;
+  const past = rest ? unpacked(rest) : [];
+  if (!Array.isArray(past)) return null;
+  const [who, foe, after] = past as unknown[];
+  const [warm, key, name, is, gender] = Array.isArray(who) ? (who as unknown[]) : [];
+  const known = words(key) && words(name);
+  return {
+    plot,
+    seed: parseInt(seed!, 16) >>> 0,
+    tier: Number(tier) as TaleTier,
+    ...(known && {
+      tie: {
+        feels: warm ? ("warm" as const) : ("sour" as const),
+        key: words(key)!,
+        name: words(name)!,
+        is: words(is) ?? "somebody the player knows",
+        ...((gender === "male" || gender === "female") && { gender }),
+      },
+    }),
+    ...(words(foe) && { foe: words(foe)! }),
+    ...(words(after) && { after: words(after)! }),
+  };
+}
+export const isTale = (id: string | null | undefined): boolean => !!id && !!readTaleId(id);
+
+/** Everybody in it by the id the rest of the game will know them by. A plot calls people by the
+ * part they play, and the next job has somebody else playing it. */
+function named(story: Story, ids: ReadonlyMap<string, string>): Story {
+  const as = (id: string) => ids.get(id) ?? id;
+  const flag = (f: string) =>
+    f.replace(/^(.+)\.(met|dead|out)$/, (_, who, how) => `${as(who)}.${how}`);
+  const when = (w: When): When => ({
+    ...w,
+    ...(w.all && { all: w.all.map(flag) }),
+    ...(w.any && { any: w.any.map(flag) }),
+    ...(w.not && { not: w.not.map(flag) }),
+    ...(w.some && { some: [w.some[0], w.some[1].map(flag)] as [number, string[]] }),
+    ...(w.since && { since: [flag(w.since[0]), w.since[1]] as [string, number] }),
+  });
+  const conditions = new Set(["when", "needs", "open", "until", "phone"]);
+  /** Every condition there is, wherever it stands. */
+  const walk = <T>(value: T): T => {
+    if (Array.isArray(value)) return value.map(walk) as T;
+    if (!value || typeof value !== "object") return value;
+    return Object.fromEntries(
+      Object.entries(value).map(([k, v]) => [
+        k,
+        conditions.has(k) && v ? when(v as When) : walk(v),
+      ]),
+    ) as T;
+  };
+  const side = (list: Case<{ who: string }>[]) => list.map((c) => ({ ...c, who: as(c.who) }));
+  const goal = (g: Case<PlannedGoal>) => ({
+    ...g,
+    ...(g.who && { who: as(g.who) }),
+    ...(g.guard && { guard: as(g.guard) }),
+  });
+  const s = walk(story);
+  return {
+    ...s,
+    people: s.people.map((p) => ({ ...p, id: as(p.id) })),
+    steps: s.steps.map((x) => (x.with ? { ...x, with: as(x.with) } : x)),
+    events: s.events.map((e) =>
+      e.threat ? { ...e, threat: { ...e.threat, who: as(e.threat.who) } } : e,
+    ),
+    fights: s.fights.map((f) => ({
+      ...f,
+      who: side(f.who),
+      ...(f.beside && { beside: side(f.beside) }),
+      ...(f.plan && {
+        plan: {
+          ...f.plan,
+          ...(f.plan.goal && { goal: f.plan.goal.map(goal) }),
+          ...(f.plan.as && {
+            as: Object.fromEntries(Object.entries(f.plan.as).map(([id, role]) => [as(id), role])),
+          }),
+        },
+      }),
+    })),
+    endings: s.endings.map((e) => ({
+      ...e,
+      ...(e.keeps && { keeps: e.keeps.map((k) => ({ ...k, who: as(k.who) })) }),
+      ...(e.leaves && {
+        leaves: e.leaves.map((l) => (l.who ? { ...l, who: as(l.who) } : l)),
+      }),
+    })),
+  };
+}
+
+const QUIT = "quit";
+function told(id: string, tale: Tale, pays: number, from: TaleSeed): Story {
+  const { offer, left, crew: _, mid: __, main: ___, gift: ____, ...rest } = tale;
+  const { client, org, ...said } = offer;
+  const story: Story = {
+    ...rest,
+    id,
+    pays,
+    from: { jobs: 0, reputation: 0 },
+    quit: QUIT,
+    offer: {
+      ...said,
+      client: client.name,
+      clientOrg: org,
+      pitch: from.after
+        ? `They asked for you. They had heard about “${from.after}”. ${said.pitch}`
+        : said.pitch,
+    },
+    endings: [
+      ...rest.endings,
+      {
+        id: QUIT,
+        title: "Walked away",
+        over: "You dropped it.",
+        after: [{ is: left }],
+        pay: [{ share: 0, says: "Nobody paid for that." }],
+        broker: -1,
+      },
+    ],
+  };
+  const known = (p: StoryPerson) =>
+    p.id === from.tie?.key
+      ? p.id
+      : p.name.startsWith("The ")
+        ? `${id.slice(0, 40).replace(/[^a-z0-9]+/g, "_")}_${stableKey(p.name)}`
+        : `met_${stableKey(p.name)}`;
+  return named(story, new Map(story.people.map((p) => [p.id, known(p)])));
+}
+
+const made = new Map<string, Story>();
+/** The whole of one, from its id. Null for an id that is not one of these. */
+export function taleStory(id: string): Story | null {
+  const kept = made.get(id);
+  if (kept) return kept;
+  const from = readTaleId(id);
+  if (!from) return null;
+  const plot = PLOTS.find((p) => p.id === from.plot)!;
+  const deal = dealer(from.seed, from.tier, from.foe);
+  const truth = deal.pick(plot.truths);
+  const story = told(id, complicate(plot.tell(deal, truth), deal, from.tie), deal.pays, from);
+  // A few at a time is all anybody ever has open.
+  if (made.size > 200) made.clear();
+  made.set(id, story);
+  return story;
+}
+
+/** What was behind one, so the next of its kind can be about something else. */
+export function truthIn(id: string): string | null {
+  const from = readTaleId(id);
+  if (!from) return null;
+  return dealer(from.seed, from.tier, from.foe).pick(PLOTS.find((p) => p.id === from.plot)!.truths);
+}
+
+/** What the player's life has in it that a job could be made of. */
+export type Past = {
+  tier: TaleTier;
+  /** Every job there has been, the oldest first. */
+  offered: readonly string[];
+  ties: readonly TaleTie[];
+  /** Factions that would like a word with them. */
+  foes: readonly string[];
+  after?: string | null;
+  /** Names that are somebody else's already. */
+  taken: readonly string[];
+  /** Places they know the way about in. */
+  knows: ReadonlySet<string>;
+};
+const LOOKS = 24;
+/** The next one: a plot they have not seen for longest, about something it was not about the
+ * last time, on ground they know if there is a choice, with nobody in it who shares a name with
+ * somebody they have met. */
+export function nextTale(past: Past, rng: RNG, inDistrict: (placeKey: string) => string): string {
+  const seen = past.offered.flatMap((id) => readTaleId(id)?.plot ?? []);
+  const last = (plot: string) => seen.lastIndexOf(plot);
+  const oldest = Math.min(...PLOTS.map((p) => last(p.id)));
+  const plots = PLOTS.filter((p) => last(p.id) === oldest);
+  const plot = plots[Math.floor(rng() * plots.length)]!;
+  const before = [...past.offered].reverse().find((id) => readTaleId(id)?.plot === plot.id);
+  const was = before ? truthIn(before) : null;
+  // Their past is in some of them and not in all of them.
+  const one = <T>(list: readonly T[], odds: number): T | undefined =>
+    list.length && rng() < odds ? list[Math.floor(rng() * list.length)] : undefined;
+  const tie = one(past.ties, data.past.tie);
+  const foe = one(past.foes, data.past.foe);
+  const after = past.after && rng() < data.past.after ? past.after : undefined;
+  const drawn = Array.from({ length: LOOKS }, () =>
+    taleId({
+      plot: plot.id,
+      seed: rollJobSeed(rng),
+      tier: past.tier,
+      ...(tie && { tie }),
+      ...(foe && { foe }),
+      ...(after && { after }),
+    }),
+  );
+  const taken = new Set(past.taken.flatMap((name) => name.toLowerCase().split(" ")));
+  const score = (id: string) => {
+    const story = taleStory(id)!;
+    const clash = story.people.some(
+      (p) =>
+        p.id !== tie?.key &&
+        !p.name.startsWith("The ") &&
+        p.name
+          .toLowerCase()
+          .split(" ")
+          .some((w) => taken.has(w)),
+    );
+    const spot = story.spots.find((s) => s.id === story.offer.spot)!;
+    return (
+      (clash ? 0 : 4) +
+      (truthIn(id) !== was ? 2 : 0) +
+      (past.knows.has(inDistrict(spot.placeKey)) ? 1 : 0)
+    );
+  };
+  return drawn.reduce((best, id) => (score(id) > score(best) ? id : best));
+}

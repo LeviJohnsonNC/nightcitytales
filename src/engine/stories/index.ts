@@ -1,7 +1,8 @@
-/** Every story there is, and the shape the rest of the game knows a job by. */
+/** Every story written out whole, and the shape the rest of the game knows a job by. */
 import { advance, type Mission, type MissionRuntime } from "../mission";
 import { districtOfPlace, getPlace } from "../geography";
 import { OPEN_BEAT } from "../missions/generator";
+import { taleStory } from "../tales";
 import type { Story } from "./storyTypes";
 import { REAPING_THE_REAPER } from "./reapingTheReaper";
 import { STAYING_VIGILANT } from "./stayingVigilant";
@@ -15,6 +16,7 @@ export type * from "./storyTypes";
 
 export const STORIES: readonly Story[] = [STAYING_VIGILANT, REAPING_THE_REAPER];
 
+/** The same job over and over, so nobody works it out twice. */
 const missions = new Map<string, Mission>();
 
 /** The two beats a story can end in. The one it is played in is every open job's. */
@@ -82,7 +84,7 @@ export function storyMission(story: Story): Mission {
 }
 
 export const storyOf = (missionId: string | null | undefined): Story | null =>
-  STORIES.find((s) => s.id === missionId) ?? null;
+  STORIES.find((s) => s.id === missionId) ?? (missionId ? taleStory(missionId) : null);
 
 /** Out of it, one way or the other. */
 export const closeTheStory = (mission: Mission, runtime: MissionRuntime, met: boolean) =>
