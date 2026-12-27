@@ -4,7 +4,7 @@
  * Only the model is scripted, as in `story.test.ts`.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { seededRng } from "@/engine";
+import { readFightGoal, seededRng } from "@/engine";
 import { REAPING_THE_REAPER as story } from "@/engine/stories/reapingTheReaper";
 import { act, type Skirmish, type SkirmishAction } from "@/engine/skirmish";
 import type { Ground } from "../../__tests__/fightHarness";
@@ -207,7 +207,7 @@ describe("a fight that is about something", () => {
       fight: { id: "feed", ending: "won", goal: { now: "met", broke: true } },
     });
     expect(words()).toContain("went to pieces");
-    expect(db.events.filter((e) => e.type === "fight_goal")).toHaveLength(1);
+    expect(db.events.filter((e) => readFightGoal(e.data))).toHaveLength(1);
   });
 
   it("does not say it was done when it was not", async () => {

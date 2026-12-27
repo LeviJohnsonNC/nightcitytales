@@ -128,7 +128,7 @@ export function useSkirmish(
   const [log, setLog] = useState<string[]>([]);
   const [no, setNo] = useState<{ text: string; key: number } | null>(null);
   const working = useRef(false);
-  const current = useRef(state);
+  const current = useRef(whole);
 
   useEffect(() => {
     director.chance = setDie;

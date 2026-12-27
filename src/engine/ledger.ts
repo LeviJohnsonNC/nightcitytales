@@ -97,7 +97,9 @@ export const LEDGER_EVENTS = {
   peopleRemember: "people_remember",
   jobMoved: "job_moved",
   storyMoved: "story_moved",
-  fightGoal: "fight_goal",
+  /** Saved with the fight, and the database takes only four kinds of row there: this is how the
+   * other side came out of it, so it is one of those (`readFightGoal` tells it from the rest). */
+  fightGoal: "morale",
   movedHouse: "moved_house",
   milestone: "milestone",
   placeChanged: "place_changed",

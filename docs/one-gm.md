@@ -162,7 +162,7 @@ owner plays these fresh, so what is true in one is only in its own file in `src/
    stands beside the player. [The Standoff](#before-the-first-blow) comes first, as always.
    **It may be [about something](skirmish.md#when-it-is-about-something)** (`plan` on a fight,
    `stories/fightPlan.ts`): what to do and by when, who else is coming, who fights as what. The
-   Standoff card says so before it starts. How it came out is a `fight_goal` row and a flag
+   Standoff card says so before it starts. How it came out is saved with the fight (`readFightGoal`) and is a flag
    (`<fight>.done`, `.missed`, `.broke`, `.hurt`) that anything later can ask about, so what the
    player got done beforehand can change a fight and what they did in it can change the ending.
 7. **One person they know can come along** (`stories/partner.ts`, `crew` in `skirmish.json`).
