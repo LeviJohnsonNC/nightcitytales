@@ -123,8 +123,9 @@ ready to commit to this." In order:
     2026, each its own pull request:
     1. ~~An engine for jobs that are small worlds, and the first of them, "Staying Vigilant".~~
        Built, not yet played.
-    2. Fights with something to do in them besides winning (a timer, somebody to protect, a
-       chase, a boss), one partner on the big jobs, and a second mission.
+    2. ~~Fights with something to do in them besides winning (a timer, somebody to protect, a
+       chase, a boss), one partner on the big jobs, and a second mission, "Reaping the Reaper".~~
+       Built, not yet played.
     3. Jobs the game puts together itself to the same shape, from about twelve plots written by
        hand.
     4. The other missions, about two at a time. "A Night at the Opera" rebuilt the same way.

@@ -43,26 +43,21 @@
 - Next confirm the final checks on #577 and let the owner review and merge. Try the shirt button at home, save a coat, then inspect that character in a fight.
 - Resume with “Read docs/AI_HANDOFF.md and continue the player motion and style milestones from the latest verified revision.”
 
-# The big jobs, part 1 · 26 December 2026
+# The big jobs, part 2 · 27 December 2026
 
-- claude/quirky-thompson-6irlym, on main 849cd1a (the new map included). The owner approved a [five-part plan](../ROADMAP.md) and said "Please proceed".
-- Built: [an engine for jobs that are small worlds](one-gm.md#the-big-jobs), run by Life's GM, and the first, "Staying Vigilant".
-  Prompt one-3.9.0. No migration, no paid call. The owner plays unspoiled: nothing of the plot in chat, PRs or docs.
-- Checked: see the PR for the suite and local play with a scripted Game Master.
+- claude/quirky-thompson-6irlym, on main b1070ea. Part 1 merged as #585, not yet played by the owner, who said "Start part 2 now please".
+- Built: [fights that are about something](skirmish.md#when-it-is-about-something), two bosses, [one partner](one-gm.md#the-big-jobs)
+  who does as they are told, and a second mission, "Reaping the Reaper". No migration, no prompt change, no paid call.
+  The owner plays unspoiled: nothing of the plots in chat, PRs or docs.
+- Checked: see the PR for the suite, the practice fights and local play with a scripted Game Master.
 - Not checked: how a real model runs a whole mission. Ask the owner before a paid run.
-- Next: the owner plays it. Then part 2: fights with goals, one partner, a second mission.
-- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/one-gm.md. Fix what the owner found in Staying Vigilant, or start part 2."
+- Next: the owner plays both. Then part 3: jobs the game puts together itself.
+- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/one-gm.md. Fix what the owner found in the big jobs, or start part 3."
 
-# The Standoff, part 3 · 26 December 2026
+# The Standoff · 26 December 2026
 
-- claude/quirky-thompson-6irlym, on main 1b586dd. Parts 1 and 2 merged as #580 and #581; the owner: "Yes please start part 3".
-- Built: fights on sabotage, protection and investigation jobs wait on [the same card](one-gm.md#before-the-first-blow).
-  No migration, no prompt change, no paid call.
-- Checked: see the PR for the suite. Through `/play` on a local copy of the database with a scripted Game Master: failing,
-  running, paying, giving up, a typed idea, hitting first and fighting, on both boards; accessibility at both widths.
-- Not checked: how a real model reads typed ideas, or how the Job GM tells the minute after. Ask the owner before a paid run.
-- Next: the owner plays it. Home break-ins, bosses and other jobs run by Life's GM wait for their word.
-- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/one-gm.md. Fix what the owner found in the Standoff."
+- Merged as #580, #581 and #582: [everything but fighting](one-gm.md#before-the-first-blow), in Life and on the older jobs. Not yet played by
+  the owner. How a real model reads typed ideas is unchecked. Ask before a paid run.
 
 # The home so far · 26 December 2026
 
