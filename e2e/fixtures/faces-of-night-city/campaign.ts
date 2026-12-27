@@ -12,20 +12,21 @@ const people = {
   winnie: ["t10", "Rink rail", "Winnie Jet", "Hear it? Right under the wheels."],
   zuzu: ["t10", "Padded booth", "Zuzu Max", "You should see the other wheel."],
   olin: ["t10", "Rinkside bar", "Olin Soto", "You know the words to this one?"],
-  harlan: ["t9", "Front stoop", "Harlan Poe", "Second one’s in tune. Mostly."],
+  harlan: ["t9", "Front stoop", "Harlan Poe", "That one’s for doors. Dogs get the loud one."],
   ayu: ["t9", "Palms courtyard", "Ayu Lin", "Give it a week. You’ll see."],
   inez: ["t9", "Burning Bright Bodega", "Inez Solano", "Leave a little room for the bread."],
   ilsa: ["g6", "Velvet alcove", "Ilsa Bräun", "I can give you a minute."],
-  kit: ["g6", "Downstairs bar", "Kit Mwangi", "Same time tomorrow?"],
+  kit: ["g6", "Downstairs bar", "Kit Mwangi", "Buy the name. The story’s free."],
   door: ["g6", "Downstairs bar", "The bouncer", "Those stairs go all the way up."],
-  keeper: ["o3", "counter", "Mama Ishii", "Take a good look."],
+  keeper: ["o3", "Counter", "Mama Ishii", "Still warm. You can check."],
 } as const;
 export type Person = keyof typeof people;
 export type Shot = {
   who: Person;
   day?: number;
   minute?: number;
-  cut?: "anonymous" | "mention" | "call" | "look" | "item" | "away" | "dead" | "travel";
+  cut?:
+    "anonymous" | "mention" | "ambiguous" | "call" | "look" | "item" | "away" | "dead" | "travel";
 };
 let db = freshDb();
 export const api = fakeBackend(() => db);
@@ -53,20 +54,36 @@ export function visit({ who, day = 1, minute = 1315, cut }: Shot, words?: string
     at,
     gm_notes: { where, view: { at } },
   });
-  append("player_input", words ?? (cut === "look" ? "I look around." : "What’s the story?"), {
-    requestId: "local",
-  });
+  const questions: Partial<Record<Person, string>> = {
+    merle: "Can we talk?",
+    harlan: "What’s with the bells?",
+    keeper: "How fresh is it?",
+  };
+  append(
+    "player_input",
+    words ?? (cut === "look" ? "I look around." : (questions[who] ?? "What’s the story?")),
+    {
+      requestId: "local",
+    },
+  );
   const voice =
     cut === "call" ? { contactKey: id, role: "Fixer", direction: "incoming", name } : null;
   append(
     "life_narration",
     cut === "mention"
       ? "Someone mentions Gio Katz and Tavi Yoo."
-      : (cut === "anonymous" ? "The bartender" : name) + " replies, “" + line + "”",
+      : cut === "ambiguous"
+        ? "Gio and Tavi look up. “Who’s asking?”"
+        : cut === "look" && who === "gio"
+          ? "The ice cracks. Blue light runs under the bar."
+          : (cut === "anonymous" ? "The bartender" : name) + " replies, “" + line + "”",
     {
       title: where,
       at,
-      gm_notes: { where, view: { at, ...(cut === "mention" ? {} : { speaker }) } },
+      gm_notes: {
+        where,
+        ...(cut !== "ambiguous" && { view: { at, ...(cut === "mention" ? {} : { speaker }) } }),
+      },
       ...(voice && { agentCall: voice }),
       ...(who === "door" && {
         walkOns: [{ subject: "club-bouncer", gender: "male", face: "club-bouncer-male-young" }],

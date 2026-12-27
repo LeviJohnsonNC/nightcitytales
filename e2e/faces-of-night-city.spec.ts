@@ -1,5 +1,10 @@
 import { test, expect } from "@playwright/test";
 import { localLife } from "./fixtures/faces-of-night-city/browser";
+import { review } from "./fixtures/faces-of-night-city/review";
+import { lighting } from "./fixtures/faces-of-night-city/frames";
+import { cast } from "./fixtures/faces-of-night-city/cast";
+import { cuts } from "./fixtures/faces-of-night-city/cuts";
+import { reel } from "./fixtures/faces-of-night-city/reel";
 
 test("a saved speaker yields to the room without remounting the reply", async ({ page }) => {
   const { hero, next, verify } = await localLife(page);
@@ -13,7 +18,6 @@ test("a saved speaker yields to the room without remounting the reply", async ({
   verify();
 });
 
-import { review } from "./fixtures/faces-of-night-city/review";
 if (process.env["FACES_REVIEW"]) review(process.env["FACES_REVIEW"]);
 
 if (process.env["FACES_BOARD"]) {
@@ -100,8 +104,10 @@ test("the rink and stoop replace the previous take and release its decoder", asy
   verify();
 });
 
-import { lighting } from "./fixtures/faces-of-night-city/frames";
 if (process.env["FACES_LIGHT"]) lighting(process.env["FACES_LIGHT"]);
 
-import { cast } from "./fixtures/faces-of-night-city/cast";
 cast(process.env["FACES_CAST"]);
+
+test.describe("conversation cuts", cuts);
+
+if (process.env["FACES_REEL"]) reel(process.env["FACES_REEL"]);

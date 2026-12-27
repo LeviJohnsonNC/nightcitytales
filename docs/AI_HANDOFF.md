@@ -38,7 +38,7 @@
 
 # Faces of Night City · 27 December 2026
 
-- [Progress and next check](faces-of-night-city/PROGRESS.md) · codex/faces-of-night-city from bfc761da. 27 Dec · Draft #590. Updated main integrated. Thirty silent takes on disk. Reviewing interruptions, the reel and responsive frames.
+- [Progress and next check](faces-of-night-city/PROGRESS.md) · codex/faces-of-night-city from bfc761da. 27 Dec · Draft #590. All 18 interruption checks passed. Reviewing the revised entrance, page suspension and measurements before the final gates.
 
 # Player motion and style · 26 December 2026 11:12 UTC
 

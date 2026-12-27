@@ -10,7 +10,7 @@ export async function localLife(page: Page, shot: Shot = { who: "gio" }) {
       if (url.hostname !== "fonts.googleapis.com") failures.push(url.pathname);
       return route.abort();
     }
-    return route.continue();
+    return route.fallback();
   });
   const fixtures = "/e2e/fixtures/faces-of-night-city";
   const methods =

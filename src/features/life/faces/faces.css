@@ -153,6 +153,16 @@
     display: none;
   }
 }
+@media (max-width: 63.99rem) and (max-height: 38rem) {
+  /* Leave the same space for two lines of name, place and clock even
+   * when the keyboard collapses the shot above the visible viewport. */
+  .life-spread:has(.life-entry textarea:focus) > .life-hero[data-picture] {
+    min-height: 8.25rem;
+  }
+  .life-spread:has(.life-entry textarea:focus) > .life-hero .life-location {
+    padding-block: 0.4rem;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .life-spread .faces-take {
     display: none;

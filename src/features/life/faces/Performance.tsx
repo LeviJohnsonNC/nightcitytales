@@ -17,6 +17,8 @@ export function Performance({ src }: { src: string }) {
       return;
 
     let visible = false;
+    let parked = false;
+    let attempt = 0;
     let finished = false;
     const release = () => {
       video.pause();
@@ -37,8 +39,8 @@ export function Performance({ src }: { src: string }) {
       observe.disconnect();
       cover.disconnect();
       document.removeEventListener("visibilitychange", sync);
-      window.removeEventListener("pagehide", pause);
-      window.removeEventListener("pageshow", sync);
+      window.removeEventListener("pagehide", page);
+      window.removeEventListener("pageshow", page);
       video.removeEventListener("playing", show);
       video.removeEventListener("ended", stop);
       video.removeEventListener("error", fallback);
@@ -49,8 +51,10 @@ export function Performance({ src }: { src: string }) {
       delete video.dataset["playing"];
       release();
     }
-    function pause() {
-      video.pause();
+    function page(event: PageTransitionEvent) {
+      // A cover can close during pagehide, before visibilitychange.
+      parked = event.type === "pagehide";
+      sync();
     }
     function show() {
       video.dataset["playing"] = "true";
@@ -59,19 +63,23 @@ export function Performance({ src }: { src: string }) {
       if (finished) return;
       if (
         !visible ||
+        parked ||
         document.hidden ||
         hero.closest('[aria-hidden="true"],[inert]') ||
         document.body.hasAttribute("data-scroll-locked")
       ) {
-        pause();
+        // Only our own pause makes a pending play rejection obsolete.
+        attempt++;
+        video.pause();
         return;
       }
       if (!video.hasAttribute("src")) video.src = src;
-      if (video.paused)
-        void video.play().catch((error: unknown) => {
-          if (!finished && !(error instanceof DOMException && error.name === "AbortError"))
-            fallback();
+      if (video.paused) {
+        const ticket = ++attempt;
+        void video.play().catch(() => {
+          if (!finished && ticket === attempt) fallback();
         });
+      }
     }
     observe.observe(hero);
     for (let node: HTMLElement | null = hero; node; node = node.parentElement) {
@@ -81,8 +89,8 @@ export function Performance({ src }: { src: string }) {
       });
     }
     document.addEventListener("visibilitychange", sync);
-    window.addEventListener("pagehide", pause);
-    window.addEventListener("pageshow", sync);
+    window.addEventListener("pagehide", page);
+    window.addEventListener("pageshow", page);
     motion.addEventListener("change", fallback);
     video.addEventListener("playing", show);
     video.addEventListener("ended", stop);
