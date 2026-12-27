@@ -1,0 +1,114 @@
+/** Only served through Playwright route substitutions. No hosted campaign. */
+import { generateJob, placeChangedEventData, screamsheet } from "@/engine";
+import { buy, firstHome, squareUp, type Wish } from "@/engine/homeRoom";
+import { CAMPAIGN_ID, fakeBackend, freshDb } from "@/features/life/__tests__/lifeTurnHarness";
+
+const params = new URLSearchParams(location.search);
+const paper = params.get("paper") ?? "mixed";
+const screens = params.get("screens") ?? "both";
+const db = freshDb({ location: "p4", day: 8 });
+db.campaign.housing_id = "studio_apartment";
+db.campaign.home_place_key = "p4";
+db.campaign.known_places = ["p4", "g6", "d4"];
+db.campaign.minute = params.has("day") ? 720 : 1320;
+db.character.character.handle = "Sable";
+const local = fakeBackend(() => db);
+
+let room = { ...firstHome("studio", "p4", []), eurobucks: 12000 };
+function place(good: string, x: number, y: number, turn: Wish["turn"] = 0) {
+  const bought = buy(room, squareUp(room, { good, x, y, turn }));
+  if (!bought.ok) throw new Error(good + " · " + bought.reason);
+  room = bought.home;
+}
+place("sideboard", 4.5, 5.75);
+place("plant_big", 3.25, 5.5);
+place("desk", 0.5, 1, 1);
+place("sofa", 4.35, 2.35, 2);
+place("rug_persian", 4.35, 3.9);
+place("coffee", 4.4, 3.9);
+place("bottles", 4.45, 3.8);
+place("sign_ramen", 0, 4.5, 1);
+place("floorlamp", 2.25, 5.45);
+place("arcade", 0.5, 3.35, 1);
+place("poster_city", 0.9, 6);
+if (screens !== "none" && screens !== "crt") place("wallscreen", 4.5, 6);
+if (screens === "both" || screens === "crt") place("tv", 0.45, 1, 1);
+for (const it of room.items) {
+  if (it.good === "bulb" && it.x < 4) it.on = false;
+  if (screens === "off" && it.good === "wallscreen") it.on = false;
+}
+void local.setCampaignFlag(CAMPAIGN_ID, "home_room", {
+  v: 1,
+  rev: 1,
+  by: "fixture",
+  charge: 0,
+  tab: 0,
+  bill: null,
+  room,
+} as never);
+
+const row = (type: string, data: unknown) =>
+  local.appendCampaignEvent({ campaign_id: CAMPAIGN_ID, type, data });
+const job = (marks: string[], extra: Record<string, unknown> = {}) =>
+  row("job_settled", {
+    day: 8,
+    placeKey: "g6",
+    findings: marks.map((observation) => ({ observation, count: 1, because: "private reason" })),
+    payment: { agreed: 500, paid: 500 },
+    ...extra,
+  });
+if (paper === "mixed" || paper === "undated")
+  void row("place_changed", placeChangedEventData({ placeKey: "a2", flag: "shut", set: true }));
+if (paper === "mixed" || paper === "old")
+  void row(
+    "place_changed",
+    placeChangedEventData({ placeKey: "a1", flag: "raided", day: 2, set: true }),
+  );
+if (paper === "mixed" || paper === "fight")
+  void row("life_fight_settled", { day: 7, marks: { at: "d4", loud: true, seen: true } });
+if (paper === "mixed" || paper === "named") void job(["loud", "named"]);
+if (paper === "leak")
+  void job(["clean"], { evidenceEnding: "leaked", missionId: generateJob(4).id, placeKey: null });
+if (paper === "quiet") void job(["clean"]);
+if (paper === "long")
+  void job([], {
+    story: {
+      id: "test",
+      title: "Unprinted",
+      news: {
+        headline:
+          "The last repair shop under the viaduct has a new address and an old sign that still says it will stay open until the next train comes through",
+        deck: "The lettering on the door is fresh. The hours are still written on a strip of tape.",
+      },
+    },
+  });
+if (paper === "mixed" || paper === "place")
+  void row(
+    "place_changed",
+    placeChangedEventData({ placeKey: "g6", flag: "locked_down", day: 8, set: true }),
+  );
+void local.appendCampaignEvent({
+  campaign_id: CAMPAIGN_ID,
+  type: "life_narration",
+  summary: "The lift hums in the hall.",
+  data: { title: "Home again" },
+});
+
+const writes: string[] = [];
+export const api = new Proxy(local, {
+  get(target, key: keyof typeof local) {
+    const original = target[key];
+    if (typeof original !== "function" || /^(get|list|read|find)/.test(key)) return original;
+    return (...args: unknown[]) => {
+      writes.push(key);
+      return Reflect.apply(original, target, args);
+    };
+  },
+});
+Object.assign(window, {
+  broadcastFixture: {
+    items: () => screamsheet({ events: db.events, handle: "Sable" }),
+    writes,
+    clock: () => [db.campaign.day, db.campaign.minute],
+  },
+});

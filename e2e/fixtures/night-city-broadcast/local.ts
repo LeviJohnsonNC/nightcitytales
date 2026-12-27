@@ -1,0 +1,62 @@
+import type { Page } from "@playwright/test";
+
+// Load the real Life loop over the same in-memory backend as the map tests.
+// The application still prepares the bundle, paper, apartment and projector.
+export async function isolate(page: Page) {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.addInitScript(() => {
+    localStorage.setItem("nct.music", "off");
+    localStorage.setItem("combat-muted", "true");
+    performance.setResourceTimingBufferSize(6000);
+  });
+  await page.route("**/*", (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (url.hostname !== "127.0.0.1" || request.method() !== "GET") {
+      if (url.hostname !== "fonts.googleapis.com") errors.push(url.pathname);
+      return route.abort();
+    }
+    return route.continue();
+  });
+  return errors;
+}
+
+export async function apartment(page: Page, query = "") {
+  const errors = await isolate(page);
+  const routes = {
+    index:
+      "getCampaign,getCharacter,updateCampaign,updateCampaignVitals,setCampaignClock,upsertMissionProgress,settleJob,closeAftermath,listCurrentJobEvents,setCampaignPhase,setInventoryQuantity,setInventoryAmmo,listCampaignFlags,setCampaignFlag,listCampaignNpcs,findCampaignNpc,saveCampaignNpc,setNpcDisposition,setNpcStatus,findSavedLifeCheck,recordLifeCheck,appendCampaignEvent,listCampaignEvents,lastCampaignEventOfType,listCampaignEventsOfTypes,listLatestCampaignEventsOfTypes,listCampaignEventsAfter,listSituations,upsertSituation,upsertSituations,markSituationShown,setSituationStatus,resolveTimedHook,listClocks,upsertClock,listCampaignFactions,upsertFactionStanding,listCampaignPlaces,upsertCampaignPlace,listCampaignTruths,recordTruthDiscovery,readCampaignScene",
+    life: "setCampaignClock",
+    campaigns: "appendCampaignEvent,updateCampaign",
+  };
+  for (const [mod, methods] of Object.entries(routes)) {
+    const path = "/src/lib/backend/" + mod + ".ts";
+    await page.route("**" + path + "*", (r) =>
+      r.request().url().includes("originalForBroadcast")
+        ? r.continue()
+        : r.fulfill({
+            contentType: "application/javascript",
+            body: `export * from "${path}?originalForBroadcast";import {api} from "/e2e/fixtures/night-city-broadcast/campaign.ts";export const {${methods}}=api;`,
+          }),
+    );
+  }
+  await page.route("**/src/features/dev/SceneReview.tsx*", (r) =>
+    r.fulfill({
+      contentType: "application/javascript",
+      body: 'import React from "/node_modules/.vite/deps/react.js";import {LifeScreen} from "/src/features/life/LifeScreen.tsx";export function SceneReview(){return React.createElement(LifeScreen,{campaignId:"camp-1"});}',
+    }),
+  );
+  await page.goto("/scene-review?broadcast&" + query, { waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: "Your place", exact: true }).waitFor({ timeout: 60000 });
+  return errors;
+}
+
+export async function street(page: Page, at: string, hour: string, framing = "") {
+  const errors = await isolate(page);
+  await page.goto(`/scene-review?at=${at}&outside=here&hour=${hour}&weather=rain${framing}`, {
+    waitUntil: "domcontentloaded",
+  });
+  await page.getByText("Scenery only · shared shipping renderer").waitFor({ timeout: 60000 });
+  return errors;
+}

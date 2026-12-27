@@ -64,6 +64,10 @@
 - Merged as #580, #581 and #582: [everything but fighting](one-gm.md#before-the-first-blow), in Life and on the older jobs. Not yet played by
   the owner. How a real model reads typed ideas is unchecked. Ask before a paid run.
 
+# Night City Broadcast · 27 December 2026 03:46 UTC
+
+- [Progress and next steps](night-city-broadcast/PROGRESS.md) · codex/night-city-broadcast from bfc761da. Public-copy adapter, 45 focused tests and base captures ready. Station work next. Owner merges.
+
 # The home so far · 26 December 2026
 
 All merged, none of it played in the game by the owner yet:
