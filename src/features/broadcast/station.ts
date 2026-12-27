@@ -19,6 +19,61 @@ function bug(c: Pen, x: number, y: number) {
   c.restore();
 }
 
+/** Passing traffic, from the same fixed camera. Keep the exhaust on the
+ * flight path. The distant pair have a lower angular speed. */
+function aircar(c: Pen, x: number, y: number, scale: number, daylight: boolean) {
+  c.save();
+  c.translate(x, y);
+  c.scale(scale, Math.abs(scale));
+  c.rotate(-0.075);
+  const wake = c.createLinearGradient(-209, 0, 5, 0);
+  wake.addColorStop(0, "#61d5ff00");
+  wake.addColorStop(0.85, "#67e4ff8c");
+  wake.addColorStop(1, "#ebffff");
+  c.fillStyle = wake;
+  c.fillRect(-209, 4, 214, 2.5);
+  c.fillRect(-127, 11, 137, 1.5);
+  // Fuselage and underslung fan housings.
+  c.fillStyle = "#080e20";
+  c.beginPath();
+  c.moveTo(3, 9);
+  c.lineTo(-6, -17);
+  c.lineTo(5, -16);
+  c.lineTo(23, -5);
+  c.lineTo(39, -6);
+  c.quadraticCurveTo(67, -23, 91, -2);
+  c.lineTo(111, 5);
+  c.lineTo(104, 11);
+  c.lineTo(56, 15);
+  c.lineTo(36, 21);
+  c.lineTo(21, 12);
+  c.fill();
+  c.fillStyle = daylight ? "#a0b9cf" : "#3f6692";
+  c.beginPath();
+  c.moveTo(4, 1);
+  c.lineTo(91, -2);
+  c.lineTo(107, 6);
+  c.lineTo(29, 10);
+  c.fill();
+  c.fillStyle = daylight ? "#323242" : "#65d6f8";
+  c.beginPath();
+  c.moveTo(49, -6);
+  c.quadraticCurveTo(64, -16, 82, -5);
+  c.lineTo(62, -5);
+  c.fill();
+  c.fillStyle = "#081324";
+  c.fillRect(11, 2, 45, 8);
+  c.fillRect(65, 4, 14, 10);
+  c.fillStyle = "#ffc561";
+  c.fillRect(-3, -16, 10, 2);
+  c.fillRect(12, 3, 40, 2);
+  c.fillStyle = "#c3faff";
+  c.fillRect(94, 4, 14, 2.5);
+  disc(c, 3, 6, 3.6, "#92efff");
+  disc(c, 18, 10, 2.2, "#f74726");
+  c.restore();
+}
+
 function traffic(c: Pen, art: Artwork, p: Extract<Programme, { show: "traffic" }>, t: number) {
   c.fillStyle = black;
   c.fillRect(0, 0, 1280, 720);
@@ -29,29 +84,9 @@ function traffic(c: Pen, art: Artwork, p: Extract<Programme, { show: "traffic" }
     const h = city.height / 2;
     c.drawImage(city, 18 + t * 11, p.daylight ? h : 0, (h * 16) / 9 - 17, h - 10, 0, 0, 1280, 720);
   }
-  const x = -250 + t * 239,
-    y = 385 - t * 16;
-  c.save();
-  c.translate(x, y);
-  c.rotate(-0.067);
-  const wake = c.createLinearGradient(-230, 0, 0, 0);
-  wake.addColorStop(0, "#67feff00");
-  wake.addColorStop(1, "#72fff9");
-  c.fillStyle = wake;
-  c.fillRect(-230, 4, 225, 3);
-  c.fillStyle = black;
-  c.beginPath();
-  c.moveTo(0, 10);
-  c.lineTo(-8, -13);
-  c.lineTo(26, -6);
-  c.lineTo(73, -6);
-  c.lineTo(96, 7);
-  c.lineTo(46, 13);
-  c.fill();
-  c.fillStyle = "#aae5e5";
-  c.fillRect(42, -3, 30, 4);
-  disc(c, 2, 5, 4, "#ff5f45");
-  c.restore();
+  aircar(c, 1150 - t * 137, 240 - t * 10, -0.38, p.daylight);
+  aircar(c, 1390 - t * 137, 222 - t * 10, -0.34, p.daylight);
+  aircar(c, -250 + t * 239, 419 - t * 18, 1.13, p.daylight);
   bug(c, 70, 52);
   c.fillStyle = black;
   c.fillRect(58, 554, 554, 106);

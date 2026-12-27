@@ -55,6 +55,21 @@ function vellum(c: Pen, photo: HTMLImageElement | null, t: number, small: boolea
   c.translate(-675, -582);
   if (photo) c.drawImage(photo, 0, 0, 1280, 720);
   signatures(c, t);
+  // The gilt ferrule and chrome finger catch a single narrow light.
+  // The specular travels down the barrel into the nib, then goes dark.
+  if (photo && t > 1.8 && t < 4.9) {
+    const v = (t - 1.8) / 3.1;
+    c.globalCompositeOperation = "lighter";
+    c.globalAlpha = Math.sin(v * Math.PI) * 0.74;
+    const x = 981 - v * 303,
+      y = 105 + v * 502;
+    flare(c, x, y, 10 + Math.cos(v * 12) * 5, "#ffdb9b");
+    const glow = c.createRadialGradient(x, y, 0, x, y, 33);
+    glow.addColorStop(0, "#ffb553b3");
+    glow.addColorStop(1, "#ff9d1500");
+    c.fillStyle = glow;
+    c.fillRect(x - 33, y - 33, 66, 66);
+  }
   c.restore();
   const reveal = ease((t - 1.38) / 0.82);
   c.save();
@@ -250,8 +265,8 @@ function ratwire(c: Pen, art: Artwork, t: number, small: boolean) {
   c.beginPath();
   c.moveTo(0, 0);
   c.lineTo(678, 18);
-  c.lineTo(613, 482);
-  c.lineTo(16, 459);
+  c.lineTo(613, 495);
+  c.lineTo(16, 463);
   c.fill();
   c.fillStyle = acid;
   c.fillRect(39, -62, 310, 69);

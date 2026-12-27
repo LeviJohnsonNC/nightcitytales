@@ -81,7 +81,14 @@ type Shot = {
   whose: number[];
   rounds: number;
 };
-type Job = { shot: Shot; lamps: Lamp[]; round: number; step: number; jitter: [number, number] };
+type Job = {
+  shot: Shot;
+  lamps: Lamp[];
+  round: number;
+  step: number;
+  jitter: [number, number];
+  retint: boolean;
+};
 export type Hour = "night" | "day";
 /** Somewhere to put things over the picture, for as long as a frame. */
 export type Live = {
@@ -900,7 +907,7 @@ export class Painter {
     job.jitter = [halton(job.round, 2) - 0.5, halton(job.round, 3) - 0.5];
     return true;
   }
-  private begin(zoom: number) {
+  private begin(zoom: number, retint: boolean) {
     const view = viewFrom(this.yaw);
     const want = Math.min(260, Math.max(36, zoom * this.dpr));
     if (!this.turning && (want > this.density * 1.12 || want < this.density * 0.7))
@@ -915,6 +922,7 @@ export class Painter {
       round: 0,
       step: 0,
       jitter: [0, 0],
+      retint,
     };
     this.dirty = false;
   }
@@ -932,10 +940,10 @@ export class Painter {
   get finished() {
     return this.settled && this.job!.round >= ROUNDS;
   }
-  private rework(zoom: number, now: number, cut: boolean) {
+  private rework(zoom: number, now: number, cut: boolean, retint: boolean) {
     const want = Math.min(260, Math.max(36, zoom * this.dpr));
     const sharp = want > this.density * 1.12 || want < this.density * 0.7;
-    if (this.dirty || (sharp && !this.turning)) this.begin(zoom);
+    if (this.dirty || (sharp && !this.turning)) this.begin(zoom, retint && !sharp && !cut);
     const job = this.job;
     if (!job || job.round >= ROUNDS) return;
     // As much as can be done without anybody noticing.
@@ -953,7 +961,11 @@ export class Painter {
         }
       return;
     }
-    for (let i = 0; i < this.pace; i++) if (this.step(job) && job.round >= ROUNDS) return;
+    // The first exposure follows a TV cut immediately. Spread the remaining
+    // soft-shadow samples across frames, especially at close zoom. Furniture,
+    // camera and projector changes still use the normal budget.
+    const steps = job.retint ? Math.min(6, this.pace) : this.pace;
+    for (let i = 0; i < steps; i++) if (this.step(job) && job.round >= ROUNDS) return;
   }
 
   /** A frame: a little more of the picture, then the page, then whatever is moving on it. */
@@ -974,9 +986,19 @@ export class Painter {
   ) {
     const { gl } = this;
     if (this.closed || gl.isContextLost()) return;
-    this.tv.update(broadcast, this.sets, now, viewFrom(this.yaw), camera, this, hold);
+    const view = this.front?.view;
+    this.tv.update(
+      broadcast,
+      this.sets,
+      now,
+      view?.yaw === this.yaw ? view : viewFrom(this.yaw),
+      camera,
+      this,
+      hold,
+    );
     // Only a change of programme relights the room. Camera movement and
     // individual video frames do not invalidate any cached shadows.
+    const retint = this.tv.tint !== this.tint && this.finished;
     if (this.tv.tint !== this.tint) {
       this.tint = this.tv.tint;
       this.lamps = cast(lampsIn(this.home, this.hidden), this.sets, this.tint);
@@ -989,7 +1011,7 @@ export class Painter {
       this.projector = projector;
       this.dirty = true;
     }
-    this.rework(camera.zoom, now, cut);
+    this.rework(camera.zoom, now, cut, retint);
     if (cut) this.mixing = 1;
     const shot = this.front;
     if (!shot) return;

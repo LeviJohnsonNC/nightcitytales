@@ -11,6 +11,23 @@
     display: none;
   }
 }
+/* Fit the extra icon between the existing narrow toolbar breakpoints.
+   Keep Leave visible on the same row as the projector and the set. */
+@media (min-width: 338px) and (max-width: 374px),
+  (min-width: 500px) and (max-width: 590px) and (max-height: 500px) {
+  .hm-tools:has(.nc-watch) {
+    gap: 2px;
+  }
+  .hm-tools:has(.nc-watch) > .hm-icon:not(.hm-leave),
+  .hm-tools:has(.nc-watch) .hm-who > .hm-icon,
+  .hm-tools:has(.nc-watch) > .no-print {
+    min-width: 34px;
+    width: 34px;
+  }
+  .hm-tools:has(.nc-watch) > .hm-leave {
+    padding-inline: 5px;
+  }
+}
 .nc-shade {
   position: fixed;
   inset: 0;

@@ -27,14 +27,13 @@ export class Television {
     screen: Screen,
     held: boolean,
   ) {
+    if (!receiver || !sets.length) {
+      if (this.receiver) this.release();
+      return;
+    }
     if (this.receiver !== receiver) {
       this.release();
       this.receiver = receiver;
-    }
-    if (!receiver) return;
-    if (!sets.length) {
-      this.release();
-      return;
     }
     let pixels = 0;
     for (const it of sets) {

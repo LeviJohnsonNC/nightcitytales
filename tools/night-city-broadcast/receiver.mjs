@@ -56,6 +56,30 @@ try {
     return gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
   });
   verifyRenderer(renderer);
+  if (phone) {
+    for (const width of [320, 338, 355, 360, 375, 412, 441, 568, 844]) {
+      await page.setViewportSize({ width, height: width > 500 ? 375 : 844 });
+      await page.waitForTimeout(120);
+      const tools = await page.locator(".hm-tools").evaluate((tray) => {
+        const buttons = [...tray.querySelectorAll("button")]
+          .map((b) => b.getBoundingClientRect())
+          .filter((b) => b.width);
+        return {
+          rows: new Set(buttons.map((b) => Math.round(b.top))).size,
+          hidden: buttons.filter(
+            (b) => b.left < 0 || b.right > innerWidth || b.bottom > innerHeight,
+          ).length,
+        };
+      });
+      console.log(width, tools);
+    }
+    await page.setViewportSize(viewport);
+  }
+  // Let the existing arrival bubbles and notices finish before framing the set.
+  await page.waitForTimeout(6300);
+  await page.waitForFunction(
+    () => !window.homeStage.read().said && !window.homeStage.read().bubble,
+  );
   await capture("room");
   await click("Watch TV");
   await capture("vellum");
@@ -86,23 +110,31 @@ try {
   const performance = await page.evaluate(async () => {
     const s = window.homeStage;
     const r = s.broadcast;
+    const from = window.broadcastFixture.writes.length;
     r.pause(false);
     const intervals = [];
+    const cutFrames = [];
     let last,
+      cutTime,
       cut = 0,
       finish = 0;
     for (let i = 0; i < 460; i++) {
       const t = await new Promise(requestAnimationFrame);
       if (last) intervals.push(t - last);
       last = t;
-      if (r.current.show === "desk" && !cut) cut = i;
+      if (r.current.show === "desk" && !cut) {
+        cut = i;
+        cutTime = t;
+      }
+      if (cut && t - cutTime < 250) cutFrames.push(intervals.at(-1));
       if (cut && i > cut && s.painter.finished && !finish) finish = i;
     }
     return {
       intervals,
+      cutFrames,
       cut,
       finish,
-      writes: window.broadcastFixture.writes,
+      writes: window.broadcastFixture.writes.slice(from),
       glError: s.gl.getError(),
     };
   });
@@ -112,13 +144,16 @@ try {
     performance.cut,
     performance.finish,
     { median: metrics[229], p95: metrics[436], worst: metrics.at(-1) },
+    "worst within 250ms of cut",
+    performance.cut ? Math.max(...performance.cutFrames) : null,
     "WebGL",
     performance.glError,
     "writes",
     performance.writes,
   );
   await writeFile(dir + "/motion.json", JSON.stringify(performance));
-  if (errors.length) throw Error(JSON.stringify(errors));
+  if (errors.length || performance.glError || performance.writes.length)
+    throw Error(JSON.stringify({ errors, gl: performance.glError, writes: performance.writes }));
 } catch (e) {
   await page.screenshot({ path: dir + "/failure.png" }).catch(() => {});
   throw e;

@@ -61,6 +61,7 @@ const home = async (page: Page) => {
 };
 const escape = (page: Page) => page.keyboard.press("Escape");
 const correct = async (surface: Locator, item: SheetItem) => {
+  await expect(surface).toBeVisible();
   const words = await surface.ariaSnapshot();
   for (const text of [item.kicker, item.headline, item.deck, item.placeName]) {
     if (!text) continue;
@@ -91,6 +92,21 @@ test("one powered room, one real story and a matching cutting without a paper re
   expect(from.seen).toBe("0");
   const watch = button(page, "Watch TV");
   await expect(watch).toBeInViewport({ ratio: 0.98 });
+  if (isMobile) {
+    const original = page.viewportSize()!;
+    for (const width of [320, 338, 360, 375, 568]) {
+      await page.setViewportSize({ width, height: width === 568 ? 320 : 710 });
+      await expect(button(page, "Leave")).toBeInViewport({ ratio: 0.98 });
+      const row = await page.locator(".hm-tools").evaluate((tray) => {
+        const ys = Array.from(tray.querySelectorAll("button"))
+          .filter((b) => b.offsetWidth > 0)
+          .map((b) => Math.round(b.getBoundingClientRect().top));
+        return new Set(ys).size;
+      });
+      expect(row, "Controls at " + width).toBe(1);
+    }
+    await page.setViewportSize(original);
+  }
   await watch.click();
   const play = button(page, "Play broadcast");
   await expect(play).toBeFocused();
@@ -385,6 +401,13 @@ test("late, missing and unusable artwork leaves manual tuning and the real cutti
   });
   await button(page, "Broadcast").click();
   await expect(button(page, "Manual tuning only")).toBeDisabled();
+  await expect(button(page, "Previous programme")).toBeFocused();
+  // Reopening the same edition keeps the tuned programme, even without a canvas.
+  await expect(button(page, "City desk")).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("ArrowLeft");
+  await expect(button(page, "Vellum")).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("ArrowRight");
+  await correct(page.locator(".nc-desk"), item!);
   await button(page, "Ratwire").click();
   await expect(page.locator(".nc-caption")).toBeVisible();
   await button(page, "City desk").click();
