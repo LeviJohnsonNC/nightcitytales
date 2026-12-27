@@ -97,6 +97,7 @@ import type { LifeActionCard } from "./lifeResponse";
 import { planBrowse } from "./browseIntent";
 import { standingAt } from "@/features/campaign/favours";
 import { hookKeyFor, hookUpsert, offerTerms } from "./hookOffer";
+import { isWritten } from "./nextJob";
 import { askOracle, spendWire } from "@/features/campaign/oracles";
 import { commitmentsStatus, dayBrief } from "@/features/status/statusModel";
 import { travelTo } from "@/features/atlas/travel";
@@ -113,9 +114,7 @@ import { kindOfTrip, placesToOffer, type TurnOutcome } from "./lifeModel";
 import {
   type LifeBundle,
   type TurnOptions,
-  seedFilterFrom,
   rollWireForward,
-  knownDistrictsOf,
   knownVenueKeysOf,
 } from "./lifeBundleOps";
 
@@ -757,14 +756,8 @@ export async function applyResponse(
       // The wire moves on, so the same job is never offered twice — and
       // tonight's roll is spent, so the NEXT job does not turn up this evening
       // too if the player walks away from this one.
-      // A story was never on it: what was is still waiting.
-      if (!mission.story)
-        await rollWireForward(
-          campaignId,
-          knownDistrictsOf(bundle.campaign),
-          seedFilterFrom(bundle.climb.tier, bundle.standings),
-          mission,
-        );
+      // One of the big ones was never on it: what was is still waiting.
+      if (!isWritten(missionId)) await rollWireForward(campaignId, bundle.work, mission);
       await spendWire(campaignId, clock.day);
       const to = nextPhase(bundle.phase, "offer_hook");
       if (to) await setCampaignPhase(campaignId, to);

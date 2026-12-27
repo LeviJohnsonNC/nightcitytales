@@ -135,8 +135,8 @@ alone.
 
 ## The big jobs
 
-The owner chose this on 26 December 2026: official missions remixed, and later jobs of the same
-shape that the game puts together itself. The first is "Staying Vigilant". It is offered once,
+The owner chose this on 26 December 2026: official missions remixed, and jobs of the same
+shape that [the game puts together itself](#the-ones-the-game-puts-together). The first is "Staying Vigilant". It is offered once,
 to somebody with a couple of jobs behind them, and can be failed for good. The second is "Reaping
 the Reaper", for somebody with a few more and a name. No spoilers here: the
 owner plays these fresh, so what is true in one is only in its own file in `src/engine/stories/`.
@@ -178,6 +178,38 @@ owner plays these fresh, so what is true in one is only in its own file in `src/
 All of it is `story_moved` rows, read back by `storyNow.ts`. There is no table and no migration.
 A test plays each story six hundred times at random and fails if one of them ever gets stuck.
 None of the numbers have been playtested.
+
+### The ones the game puts together
+
+Most work after the first quick job is one of these: two in three, with a quick one between
+(`life/nextJob.ts`). They run on everything above, so nothing that plays a job knows the
+difference. They are meant to take 20 to 40 minutes. The missions stay the best of them, and still
+come round first when the player is ready.
+
+1. **A plot is written by hand** (`src/engine/tales/plots/`). There are twelve. Each says who is in
+   it, what there is to find, the last night of it and how it can end, and each has two or three
+   things that could really be going on. Which one it is changes the people, the clues, the fight
+   and the endings, not only a line at the end.
+2. **The rest is drawn** (`deal.ts` over `tales.json`, `houseRule: true`): names, faces, voices,
+   real places near each other, who is on the other side, what it pays. Then one or two
+   **complications** that have nothing to do with the plot and get tangled in it
+   (`complications.ts`): somebody else after the same thing, somebody with a better offer.
+3. **It uses the life they have had.** Somebody who likes the player may ring with something.
+   Somebody who does not may be on the other side, by name, with their own number. A faction with a
+   reason may be who they are up against. A client may have asked for them because of the last job.
+   None of that is in every one, and all of it is somebody or something that really happened.
+4. **The whole of it is in its id** (`tale-<plot>-<seed>-<tier>-<their past>`, `taleStory`). Nothing
+   else is stored, so a job reads the same on every load however life has moved on since. Whoever
+   the player knows keeps their own key, so what a job does to them lasts.
+5. **No two running are alike.** Every plot comes round before any is seen again, and then with
+   something else behind it. Nobody shares a name with somebody the player knows, when there is a
+   choice, and nobody hostile hires them.
+
+A new plot is a file there and a row in `plots/index.ts`. `tales.test.ts` holds every plot and every
+truth to what the missions are held to: it plays them at random until they end, and fails if one
+gets stuck or if anything in it can never be reached. `tale.test.ts` plays one of each through the
+real turns, from the call to the money. Keep what is true in them out of docs, commits and pull
+requests, as with the missions.
 
 ## When it turns violent
 

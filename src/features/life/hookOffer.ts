@@ -15,6 +15,7 @@ import {
   findFactionIn,
   generateJob,
   isOpenJob,
+  isTale,
   missionFitsTier,
   getMission,
   placeIntel,
@@ -39,8 +40,8 @@ import type { SituationUpsert } from "@/lib/backend";
 import type { LifeWireOffer } from "./lifeContext";
 
 /**
- * The campaign flag holding the seed of the job that is next on the wire.
- * Stored rather than re-rolled so the same work is waiting across a reload: a
+ * The campaign flag holding the job that is next on the wire: its seed, or its
+ * whole id when it is one the game put together (`engine/tales`). Stored rather than re-rolled so the same work is waiting across a reload: a
  * job that evaporates because the page refreshed is not a job.
  */
 export const NEXT_JOB_SEED_FLAG = "next_job_seed";
@@ -185,11 +186,12 @@ export function hookKeyFor(offer: MissionOffer, missionId: string): string {
 // The job waiting on the wire.
 // ---------------------------------------------------------------------------
 
-/** The seed of the job currently on the wire, or null when none is stored. */
-export function nextJobSeedFrom(flags: CampaignFlag[]): number | null {
+/** The job currently on the wire, by its seed or its id, or null when none is stored. */
+export function nextJobFrom(flags: CampaignFlag[]): number | string | null {
   const row = flags.find((f) => f.flag === NEXT_JOB_SEED_FLAG);
   const value = row?.value;
   if (typeof value === "number" && Number.isFinite(value)) return value >>> 0;
+  if (typeof value === "string" && isTale(value)) return value;
   return null;
 }
 
@@ -406,8 +408,8 @@ export function pickJobSeed(
   );
 }
 
-/** Set once a job Life's own Game Master runs has been offered. Until then the next one
- * always is, and after that every other one. */
+/** Set once a quick job Life's own Game Master runs has been offered. Until then the next one
+ * always is. */
 export const OPEN_JOB_OFFERED = "open_job_offered";
 /** One seed in fourteen names such a job, so this many looks always find a few that fit. */
 const OPEN_SEED_CANDIDATES = 600;

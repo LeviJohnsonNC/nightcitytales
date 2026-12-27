@@ -41,7 +41,9 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   [in Life, with the same Game Master](docs/one-gm.md): case the place, talk your way in,
   break in or fight for it, over as many days as the client will wait. So are the
   [big jobs](docs/one-gm.md#the-big-jobs), which are small worlds with something true in them
-  that nobody says at the start, and several ways to end. Every other kind
+  that nobody says at the start, and several ways to end. Some are written by hand, and most of
+  the work on offer is [put together by the game](docs/one-gm.md#the-ones-the-game-puts-together),
+  partly out of who the character already knows. Every other kind
   runs a mission as a beat graph, with combat as a mode inside it rather
   than a phase of its own. Combat fills the screen with an angled battlefield on
   RED's 2 m battlemat grid — every square a Move Action reaches is lit, with the
