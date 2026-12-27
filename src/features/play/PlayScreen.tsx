@@ -913,6 +913,8 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
     setWeaponId(savedWeaponId);
   }, [weaponStorageKey]);
   const [rollingAttack, setRollingAttack] = useState(false);
+  const [mapEncounter, setMapEncounter] = useState<string | null>(null);
+  const readingMap = mapEncounter !== null && play.encounter?.id === mapEncounter;
 
   const locked =
     rollingAttack ||
@@ -1015,6 +1017,7 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
     return (
       <CombatBoard
         key={play.encounter.id}
+        covered={readingMap}
         playerPortrait={playerPortrait}
         live={play.encounter}
         capability={play.capability}
@@ -1148,6 +1151,22 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
                 ))}
               </select>
             </label>
+            {(readingMap ||
+              (!locked &&
+                !play.combatBusy &&
+                !play.pendingAttack &&
+                !openingIntent &&
+                !play.playback.locked &&
+                play.capability?.turn.isPlayerTurn &&
+                play.encounter.state.status === "active")) && (
+              <MapButton
+                bundle={bundle}
+                tactical
+                compact
+                open={readingMap}
+                onOpenChange={(open) => setMapEncounter(open ? play.encounter!.id : null)}
+              />
+            )}
             <SheetDrawer
               character={bundle.character}
               cashOnHand={bundle.vitals.eurobucks}

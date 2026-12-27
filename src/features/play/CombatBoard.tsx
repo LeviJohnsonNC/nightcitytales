@@ -136,6 +136,7 @@ import "./combatBoard/heldActions.css";
 
 type Props = {
   playerPortrait?: string | null;
+  covered?: boolean;
   live: LiveEncounter | null;
   capability: CapabilitySnapshot | null;
   moveHistory?: readonly { type: string; data: unknown }[];
@@ -237,6 +238,7 @@ export function CombatBoard({
   dice,
   checkRecovery,
   busy = false,
+  covered = false,
   statusText,
   title,
   objective,
@@ -257,7 +259,7 @@ export function CombatBoard({
   initialCamera,
   onRevealActivityChange,
 }: Props) {
-  const effects = useCombatFeedback(playback);
+  const effects = useCombatFeedback(playback, covered);
   const [failedWeaponArt, setFailedWeaponArt] = useState<string | null>(null);
   const [artReady, setArtReady] = useState(false);
   const [artEnabled, setArtEnabled] = useState(true);
@@ -379,7 +381,7 @@ export function CombatBoard({
   // A route can outlive focus on the SVG (readout, camera, or the body
   // after a button unmounts). Dialogs and text editors own their Escape.
   useEffect(() => {
-    if (!boardMounted || dice) return;
+    if (!boardMounted || dice || covered) return;
     const escape = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented || event.isComposing || event.repeat)
         return;
@@ -398,7 +400,7 @@ export function CombatBoard({
     };
     window.addEventListener("keydown", escape);
     return () => window.removeEventListener("keydown", escape);
-  }, [boardMounted, dice]);
+  }, [boardMounted, dice, covered]);
 
   // A preview belongs to the board on which it was made.
   useEffect(() => {
@@ -1322,6 +1324,7 @@ export function CombatBoard({
       onPointerDownCapture={(event) => {
         if (
           toolsOpen &&
+          event.currentTarget.contains(event.target as Node) &&
           !(event.target as Element).closest(".combat-utilities, .combat-tools-toggle")
         )
           setToolsOpen(false);
@@ -1513,6 +1516,7 @@ export function CombatBoard({
           <ScenicFeed
             hasScenicArt={hasScenicArt}
             artEnabled={artEnabled}
+            covered={covered}
             artReady={artReady}
             arena={arena}
             live={live}

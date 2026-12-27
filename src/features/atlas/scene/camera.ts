@@ -3,8 +3,9 @@ import { MAP_PICTURE, placeOnMap } from "../mapWarp";
 
 // The model was baked in units of 50 pixels of the warped neon print.
 // All movement, path finding and saved positions stay in atlas space.
-export const MAP_WIDTH = MAP_PICTURE.width / 50;
-export const MAP_HEIGHT = MAP_PICTURE.height / 50;
+const PRINT_PIXELS_PER_UNIT = 50;
+export const MAP_WIDTH = MAP_PICTURE.width / PRINT_PIXELS_PER_UNIT;
+export const MAP_HEIGHT = MAP_PICTURE.height / PRINT_PIXELS_PER_UNIT;
 export const GROUND = 0.26;
 export type Point = { x: number; z: number };
 export type Vec3 = [number, number, number];
@@ -26,6 +27,13 @@ const RAD = Math.PI / 180;
 const FOCAL = 1 / Math.tan(16 * RAD);
 export const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
 
+/** Limit automatic shots to 3.25 CSS pixels per print pixel so neighboring
+ * blocks stay legible. Manual zoom keeps its usual range. */
+export function shotDistance(frame: Frame, distance: number) {
+  if (!frame.flat) return distance;
+  return Math.max(distance, (frame.height * 0.5 * FOCAL) / (PRINT_PIXELS_PER_UNIT * 3.25));
+}
+
 export function constrain(cam: Camera): Camera {
   return {
     ...cam,
@@ -39,7 +47,8 @@ export function constrain(cam: Camera): Camera {
 
 /** The exact same basis feeds the GPU, the projected HTML buttons and ray/ground picking.
  * Flat mode is a north-up orthographic view with identical coordinates and zoom. */
-export function cameraView(cam: Camera, { width, height, flat }: Frame) {
+export function cameraView(cam: Camera, { width, height, flat }: Frame, shift = 0) {
+  const principalX = width * (0.5 + shift);
   const { x, y, z, dist } = cam;
   const az = flat ? 0 : cam.az * RAD,
     el = flat ? Math.PI / 2 : cam.el * RAD;
@@ -59,19 +68,30 @@ export function cameraView(cam: Camera, { width, height, flat }: Frame) {
     const depth = flat ? dist : dist - (a * back[0] + b * back[1] + c * back[2]);
     const scale = focal / Math.max(0.01, depth);
     return {
-      x: width * 0.5 + (a * ca - c * sa) * scale,
+      x: principalX + (a * ca - c * sa) * scale,
       y: height * 0.5 - (a * up[0] + b * up[1] + c * up[2]) * scale,
       depth,
     };
   }
   function ground(px: number, py: number): Point {
-    const u = (px - width * 0.5) / focal,
+    const u = (px - principalX) / focal,
       v = (height * 0.5 - py) / focal;
     const d = flat ? dist : (dist * se + y - GROUND) / Math.max(0.05, se - v * ce);
     const along = (dist - d) * ce - v * d * se;
     return { x: x + along * sa + u * d * ca, z: z + along * ca - u * d * sa };
   }
-  return { right, up, back, center, dist, aspect: width / height, f: FOCAL, project, ground };
+  return {
+    right,
+    up,
+    back,
+    center,
+    dist,
+    shift,
+    aspect: width / height,
+    f: FOCAL,
+    project,
+    ground,
+  };
 }
 export type View = ReturnType<typeof cameraView>;
 

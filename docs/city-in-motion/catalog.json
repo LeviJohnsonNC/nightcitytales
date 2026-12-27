@@ -1,0 +1,152 @@
+{
+  "source": "Sound, original location ambience and effects for Night City Tales. The map also reuses Life recordings where indicated in mapSound.ts.",
+  "encoding": "32 kHz mono MP3, 64 kbps loops and 96 kbps one-shots. Source processing in order, converted to 32 kHz mono before static gain. Levels measured on the encoded files (a short tap is measured in a 450 ms window).",
+  "recordings": {
+    "harbor": {
+      "seconds": 26,
+      "prompt": "Futuristic industrial harbor at midnight, environmental sound effect, wide stereo perspective standing on a wet pier between huge cargo cranes. Steady low distant machinery turning over, salt water slaps concrete, chain rattle and a brief mellow deep two-tone ship foghorn receding into the far channel around second seven, a container quietly settles far to the right later. Seamless continuous ambience bed, ends in the same gentle lapping, low hum and air as it starts, no fade or big transients. Pure location sound, no music, no speech, no birds.",
+      "referenceSha256": "44e2c47d472cc65d4794ce4f026b8c432439bf00d87af70db4c6913b5147dc25"
+    },
+    "downtown": {
+      "seconds": 24,
+      "prompt": "Continuous stereo field recording, after midnight looking down into a dense futuristic canyon of high rises. Fine wet road hiss and tire spray, far electric taxis whoosh from side to side, one very distant two-note emergency siren glides by in the middle. Spacious urban air, smooth low ventilation rumble. Quiet constant background level throughout, no silence, no people talking, no voices, no music, no beat. Begin and end on the same stable airy distant traffic bed to loop in a game.",
+      "referenceSha256": "e65a54029d9bcb40ec4b6a7305d56caac0943aad180bb06de0cf306b7941e85e"
+    },
+    "afterhours": {
+      "seconds": 23,
+      "prompt": "Original nightclub exterior ambience for a fictional neon alley, heard from outside the insulated door. A restrained muffled underground industrial kick at 120 BPM and deep pulsing subwoofer leaking through the concrete, no melody or vocals. Occasional soft buzz from high voltage signs, the far sound of a tire cutting through rain. Keep the pulse steady and low behind the street, filtered as if through a wall. Consistent ambience for a loop, no crowd talking, no intelligible words, no builds, no cut out.",
+      "referenceSha256": "24317a29b67f3b50c30cceeab704ee36874559fb7ceb37c8ee2fe30af6cdb894"
+    },
+    "foundry": {
+      "seconds": 24,
+      "prompt": "Stereo location ambience inside a vast exterior robotics fabrication district. A broad distant drone from transformers, muffled turbine whine changing pitch gently, short bursts of compressed air and a huge far-off steel stamping press resonating across the yards, with a precise little servo movement in the distance. Continuous and evocative, never harsh, spacious. Only real mechanical sound, no score, music, voices, alarms or rhythmic beat. Identical steady background at both ends for a clean loop.",
+      "referenceSha256": "813eff7baef26c71a1070ece360273f38ce8c820092c24363abe93ff320534f0"
+    },
+    "outskirts": {
+      "seconds": 23,
+      "prompt": "Ambience from a windswept ridge at the edge of a ruined futuristic city. Stereo dry wind stirring scraps of paper, tensioned cables humming softly, electrical crackle on ruined power pylons, metal signs creaking in the grit. Barely audible delayed echo of a cargo vehicle far below once in the middle. Quiet isolated barren urban wind, dark and airy, no voices, no music, no close transients. Consistent start and end for a continuous loop.",
+      "referenceSha256": "84297a1e85498dea5afb763b66cfd46a8b93e1c55fc86281b25375f6463a85bc"
+    },
+    "ui": {
+      "seconds": 8,
+      "prompt": "Three isolated, minimal tactile sci-fi interface sounds for a cyberpunk navigation device, with distinct silence between. At 0.4 seconds one short soft precision glass tap with a crisp electronic pip, at 3 seconds an airy stereo descending digital lens swipe with tiny mechanical ratchet, at 5.8 seconds one warm two-part sonar confirmation chime with a very short echo. Black quiet background, each separated by complete silence and no other sounds, no music, no speech.",
+      "referenceSha256": "5c9e9127864ed0245d42f1ae633ade2dbcf561a2d03de7bcc5cc8ff155612ffe"
+    },
+    "motor": {
+      "seconds": 5,
+      "prompt": "A very short cinematic vehicle departure sound effect. Point of view from a powerful retrofitted street car on a wet street at night. A restrained electric starter click at the beginning, the engine climbs smoothly into a quick throaty acceleration and upshift, stereo rush of tires over wet pavement, then recedes away to a quiet tail. Tight future combustion engine and turbine hybrid, convincing mass. No music, no horns, no speech.",
+      "referenceSha256": "6d524c729f34feb909aa01066cbd0ea5ba51e51c50a30515a5d474c4e7c21b14"
+    },
+    "horn": {
+      "seconds": 6,
+      "prompt": "One isolated marine sound effect. A single deep, resonant, unmistakable ocean-going freighter foghorn blast lasting two seconds, heard from a nearby pier. Start at 0.3 seconds, then decay slowly echoing off metal containers across the harbor. Strong and clear horn tone followed by a long echo, against near silence. No music, speech or engines.",
+      "referenceSha256": "2f042ceb495dea01f8def8e71da68cc597ec10118d915e210d3c00620624fe20"
+    },
+    "lens": {
+      "seconds": 2.5,
+      "prompt": "One extremely short, soft descending electronic sci-fi shutter swipe for opening a navigation screen. A stereo glassy granular digital whoosh, a brief tight mechanical tick at the very end. Very quick onset, short natural tail dissolves into silence. No chime, music, beat or voices.",
+      "referenceSha256": "ba3635947059e444fb4b6a34dd56fdbbab8636a6ec6dec3e9816d7c3a5db3c8f"
+    }
+  },
+  "sounds": [
+    {
+      "asset": "harbor.mp3",
+      "seconds": 24.0,
+      "bytes": 192716,
+      "sources": ["harbor", "horn"],
+      "filters": "[0:a]highpass=f=44,volume=10dB[a];[1:a]lowpass=f=870,volume=-15dB,adelay=4800:all=1[b];[a][b]amix=inputs=2:normalize=0:duration=first,atrim=0.14:25.64,asetpts=PTS-STARTPTS,asplit=3[u][v][w];[u]atrim=1.5:24,asetpts=PTS-STARTPTS[body];[v]atrim=start=24,asetpts=PTS-STARTPTS[tail];[w]atrim=end=1.5,asetpts=PTS-STARTPTS[head];[tail][head]acrossfade=d=1.5:c1=qsin:c2=qsin[join];[body][join]concat=n=2:v=0:a=1",
+      "gainDb": 7.0,
+      "lufs": -26.0,
+      "peak": -11.1,
+      "sha256": "0b780a6be5775b2d8176f959122c7c31e52fa43adf4cd2068239fce4b1489e8b"
+    },
+    {
+      "asset": "downtown.mp3",
+      "seconds": 22.0,
+      "bytes": 176876,
+      "sources": ["downtown"],
+      "filters": "[0:a]highpass=f=44,volume=17dB,atrim=0.14:23.69,asetpts=PTS-STARTPTS,asplit=3[u][v][w];[u]atrim=1.55:22,asetpts=PTS-STARTPTS[body];[v]atrim=start=22,asetpts=PTS-STARTPTS[tail];[w]atrim=end=1.55,asetpts=PTS-STARTPTS[head];[tail][head]acrossfade=d=1.55:c1=qsin:c2=qsin[join];[body][join]concat=n=2:v=0:a=1",
+      "gainDb": 5.4,
+      "lufs": -25.9,
+      "peak": -11.6,
+      "sha256": "270d1e1efb588be826dbe34076524fa97791afb1b4a75d104731f3f8eb86ffcf"
+    },
+    {
+      "asset": "foundry.mp3",
+      "seconds": 22.0,
+      "bytes": 176876,
+      "sources": ["foundry"],
+      "filters": "[0:a]highpass=f=55,volume=16dB,acompressor=threshold=0.0625:ratio=4:attack=3:release=220,atrim=0.14:23.64,asetpts=PTS-STARTPTS,asplit=3[u][v][w];[u]atrim=1.5:22,asetpts=PTS-STARTPTS[body];[v]atrim=start=22,asetpts=PTS-STARTPTS[tail];[w]atrim=end=1.5,asetpts=PTS-STARTPTS[head];[tail][head]acrossfade=d=1.5:c1=qsin:c2=qsin[join];[body][join]concat=n=2:v=0:a=1",
+      "gainDb": 5.9,
+      "lufs": -25.9,
+      "peak": -11.0,
+      "sha256": "3022c3b9d505ecbbe6c56f8e306d313487ffc05ba2c25778b16f21034d99ff23"
+    },
+    {
+      "asset": "outskirts.mp3",
+      "seconds": 21.0,
+      "bytes": 168812,
+      "sources": ["outskirts"],
+      "filters": "[0:a]highpass=f=51,volume=4dB,acompressor=threshold=0.11:ratio=3:attack=3:release=250,atrim=0.14:22.69,asetpts=PTS-STARTPTS,asplit=3[u][v][w];[u]atrim=1.55:21,asetpts=PTS-STARTPTS[body];[v]atrim=start=21,asetpts=PTS-STARTPTS[tail];[w]atrim=end=1.55,asetpts=PTS-STARTPTS[head];[tail][head]acrossfade=d=1.55:c1=qsin:c2=qsin[join];[body][join]concat=n=2:v=0:a=1",
+      "gainDb": 10.7,
+      "lufs": -25.9,
+      "peak": -9.2,
+      "sha256": "a9b5a46a11a160141a017dd7b69722706a7c53f8f9e073825cb39be7ace3530a"
+    },
+    {
+      "asset": "afterhours.mp3",
+      "seconds": 21.0,
+      "bytes": 168812,
+      "sources": ["afterhours", "downtown"],
+      "filters": "[0:a]highpass=f=39,volume=18dB,asoftclip=type=tanh:threshold=0.35,equalizer=f=174:width_type=o:width=1.65:g=7[a];[1:a]highpass=f=160,lowpass=f=1200,volume=14dB[b];[a][b]amix=inputs=2:normalize=0:duration=first,atrim=0.14:22.740000000000002,asetpts=PTS-STARTPTS,asplit=3[u][v][w];[u]atrim=1.6:21,asetpts=PTS-STARTPTS[body];[v]atrim=start=21,asetpts=PTS-STARTPTS[tail];[w]atrim=end=1.6,asetpts=PTS-STARTPTS[head];[tail][head]acrossfade=d=1.6:c1=qsin:c2=qsin[join];[body][join]concat=n=2:v=0:a=1",
+      "gainDb": -8.7,
+      "lufs": -26.0,
+      "peak": -12.1,
+      "sha256": "4de096761ea4d1a7b9632ed163368fdda86f33e65e7c5ec6b574f91f157bf5d5"
+    },
+    {
+      "asset": "motor.mp3",
+      "seconds": 3.01,
+      "bytes": 37196,
+      "sources": ["motor"],
+      "filters": "[0:a]atrim=0.2:3.21,asetpts=PTS-STARTPTS,afade=t=in:d=0.003,highpass=f=51,afade=t=out:st=2.48:d=0.53",
+      "gainDb": -3.4,
+      "lufs": -23.0,
+      "peak": -10.5,
+      "sha256": "fa12e5be24c130ce2989cebec33c81445adbf012a1831f4b74c998f81aedaf76"
+    },
+    {
+      "asset": "lens.mp3",
+      "seconds": 0.76,
+      "bytes": 10412,
+      "sources": ["lens"],
+      "filters": "[0:a]atrim=0:0.76,asetpts=PTS-STARTPTS,afade=t=in:d=0.003,lowpass=f=6400,afade=t=out:st=0.52:d=0.22",
+      "gainDb": 12.9,
+      "lufs": -26.4,
+      "peak": -11.6,
+      "sha256": "f7e82d99c40a7592f020b1ea7fce14fac87f0d7c8006d0298dccc5e755a16356"
+    },
+    {
+      "asset": "arrive.mp3",
+      "seconds": 0.94,
+      "bytes": 12572,
+      "sources": ["ui"],
+      "filters": "[0:a]atrim=5.51:6.45,asetpts=PTS-STARTPTS,afade=t=in:d=0.003,afade=t=out:st=0.66:d=0.25",
+      "gainDb": -0.2,
+      "lufs": -25.4,
+      "peak": -10.7,
+      "sha256": "ef923ae2beee372693300d9d85b4be1abac9a12fdc8c97a667fd487f656b5b64"
+    },
+    {
+      "asset": "tap.mp3",
+      "seconds": 0.114,
+      "bytes": 2636,
+      "sources": ["ui"],
+      "filters": "[0:a]atrim=5.53:5.63,asetpts=PTS-STARTPTS,afade=t=in:d=0.003,afade=t=out:st=0.046:d=0.051,asetrate=42000",
+      "gainDb": -5.7,
+      "lufs": -35.0,
+      "peak": -20.4,
+      "sha256": "4c86a0b281c0c0dcb367092bf711f84e206c7753811df6c22362b16766ae789e"
+    }
+  ]
+}

@@ -13,9 +13,13 @@ import combatMusic from "@/assets/neon-storm-front.mp3.asset.json";
 const COMBAT_TRACK_NAME = "Neon Storm Front";
 const MUSIC_LEVEL = 0.3;
 
-export function useCombatFeedback(frame?: PlaybackFrame | null) {
+export function useCombatFeedback(frame?: PlaybackFrame | null, covered = false) {
   const [muted, setMuted] = useState(false);
   const [volume, setVolume] = useState(0.45);
+  const silent = useRef(covered);
+  useEffect(() => {
+    silent.current = covered || muted;
+  }, [covered, muted]);
   const [reduced, setReduced] = useState(false);
   const [shake, setShake] = useState({ x: 0, y: 0, age: 0, sequence: -1 });
   const audio = useRef<ReturnType<typeof createCombatAudio> | null>(null);
@@ -37,7 +41,7 @@ export function useCombatFeedback(frame?: PlaybackFrame | null) {
     music.current = track;
     const unlock = () => {
       controller.unlock();
-      if (localStorage.getItem("combat-muted") !== "true") {
+      if (!silent.current) {
         void track.play().catch(() => {});
       }
     };
@@ -45,7 +49,7 @@ export function useCombatFeedback(frame?: PlaybackFrame | null) {
       if (document.hidden) {
         controller.stop();
         track.pause();
-      } else if (localStorage.getItem("combat-muted") !== "true") {
+      } else if (!silent.current) {
         void track.play().catch(() => {});
       }
     };
@@ -73,9 +77,9 @@ export function useCombatFeedback(frame?: PlaybackFrame | null) {
     const track = music.current;
     if (!track) return;
     track.volume = volume * MUSIC_LEVEL;
-    if (muted) track.pause();
+    if (muted || covered || document.hidden) track.pause();
     else void track.play().catch(() => {});
-  }, [muted, volume]);
+  }, [muted, volume, covered]);
   // The fight is scored by its own track, so the playlist steps aside for as
   // long as that is audible and comes back when it is not (muted, or over).
   useEffect(() => {

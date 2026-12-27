@@ -37,6 +37,8 @@ import type { HomeStage, Seen } from "./stage/stage";
 import "./home.css";
 
 export type HomeParts = {
+  /** The map temporarily owns the speakers. Preserve radio and mute settings. */
+  planning?: boolean;
   /** Draw it on this. */
   make: (canvas: HTMLCanvasElement, still: boolean) => HomeStage;
   /** Everything that has to hear about it; hands back how to stop, called while it is still up. */
@@ -127,6 +129,7 @@ function Over({
   beside,
   tools,
   leave,
+  planning,
   help,
   foot,
   does,
@@ -165,7 +168,7 @@ function Over({
   const asked = useCallback(() => setAsking(false), []);
   const [shelf, setShelf] = useState<Shelf>("sleep");
   const [muted, setMuted] = useState(() => remembered("combat-muted") === "true");
-  useEffect(() => sound.mute(muted), [sound, muted]);
+  useEffect(() => sound.mute(muted || !!planning), [sound, muted, planning]);
   const playing = seen.home.items.some((it) => it.good === "radio" && it.on);
   useEffect(() => sound.tuned(playing), [sound, playing]);
 

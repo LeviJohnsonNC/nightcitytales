@@ -410,6 +410,35 @@
   .nc-hints {
     display: none;
   }
+  /* Keep the orbit fan separate from the expand and framing controls on
+     short displays. On taller phones make the entire button a thumb target. */
+  @container (width >= 300px) and (height >= 234px) {
+    .nc-viewport :is(.nc-dock button, .nc-expand) {
+      min-width: 40px;
+      min-height: 40px;
+    }
+    .nc-fallback {
+      top: 56px;
+    }
+  }
+  @container (width >= 314px) and (height >= 262px) {
+    .nc-viewport :is(.nc-dock button, .nc-expand) {
+      min-width: 44px;
+      min-height: 44px;
+    }
+    .nc-fallback {
+      top: 60px;
+    }
+  }
+  @container (height < 145px) and (width >= 425px) {
+    .nc-modes,
+    .nc-viewport .nc-expand {
+      top: 2px;
+    }
+    .nc-shots {
+      bottom: 2px;
+    }
+  }
   .nc-viewport .nc-pin::after {
     content: "";
     position: absolute;

@@ -4,6 +4,7 @@
  */
 import { Suspense, lazy, memo, useRef, useState } from "react";
 import { MapPin } from "lucide-react";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { DEFAULT_START, describePosition } from "@/engine";
 import type { MapCampaign } from "./campaignAtlas";
 import type { TripRequest } from "@/engine/mapTravel";
@@ -30,6 +31,8 @@ export type MapProps = {
   onTravel?: Trip;
   travelBusy?: boolean | undefined;
   compact?: boolean;
+  tactical?: boolean;
+  loadFailed?: boolean;
   open?: boolean | undefined;
   onOpenChange?: ((v: boolean) => void) | undefined;
 };
@@ -42,6 +45,8 @@ export function useCityMap({
   onTravel,
   travelBusy,
   compact = false,
+  tactical = false,
+  loadFailed = false,
   open: openProp,
   onOpenChange,
 }: MapProps) {
@@ -53,22 +58,37 @@ export function useCityMap({
   const mounted = everOpened || open;
   const trigger = useRef<HTMLButtonElement>(null);
   const source = useRef<HTMLButtonElement | null>(null);
-  const [request, setRequest] = useState<{ fromHome: Trip; address: string | null } | null>(null);
+  const cancelled = useRef(false);
+  function returnFocus() {
+    const target = source.current?.isConnected ? source.current : trigger.current;
+    target?.focus({ preventScroll: true });
+    source.current = null;
+  }
+  const [request, setRequest] = useState<{
+    fromHome: Trip;
+    address: string | null;
+    bearing: number;
+  } | null>(null);
   function show(
     button: HTMLButtonElement,
     fromHome: Trip | null = null,
     address: string | null = null,
+    bearing = -22,
   ) {
+    cancelled.current = false;
     source.current = button;
-    setRequest(fromHome ? { fromHome, address } : null);
+    setRequest(fromHome ? { fromHome, address, bearing } : null);
     setEverOpened(true);
     setOpen(true);
   }
   function change(next: boolean) {
-    if (!next) setRequest(null);
+    if (!next) {
+      cancelled.current = true;
+      setRequest(null);
+    }
     setOpen(next);
   }
-  const pin = bundle && (
+  const pin = (tactical || bundle) && (
     <button
       ref={trigger}
       type="button"
@@ -78,34 +98,50 @@ export function useCityMap({
     >
       <MapPin className="h-4 w-4 shrink-0 text-accent" />
       <span className="max-w-[9rem] truncate font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground sm:max-w-[16rem]">
-        {compact ? "Map" : describePosition(bundle.campaign.location_key ?? DEFAULT_START)}
+        {compact || !bundle
+          ? "Map"
+          : describePosition(bundle.campaign.location_key ?? DEFAULT_START)}
       </span>
     </button>
   );
+  const loading = (
+    <Dialog open={open} onOpenChange={change}>
+      <DialogContent
+        aria-describedby={undefined}
+        onCloseAutoFocus={(e) => {
+          // A resolved lazy import hands focus directly to the full map.
+          // Only an explicit dismissal should focus its launch button.
+          e.preventDefault();
+          if (cancelled.current) returnFocus();
+        }}
+        className="w-[min(320px,88vw)] border-cyan-300/50 bg-[#071628] text-cyan-200"
+      >
+        <DialogTitle className="flex items-center gap-3 font-mono text-xs uppercase tracking-widest">
+          <MapPin size={18} />
+          <span role="status">
+            {loadFailed ? "Map unavailable. Close to return to combat." : "Loading Night City…"}
+          </span>
+        </DialogTitle>
+      </DialogContent>
+    </Dialog>
+  );
   const dialog =
     mounted && bundle ? (
-      <Suspense
-        fallback={
-          <span role="status" className="sr-only">
-            Loading the city map…
-          </span>
-        }
-      >
+      <Suspense fallback={loading}>
         <MapModal
           open={open}
-          returnFocus={() => {
-            const target = source.current?.isConnected ? source.current : trigger.current;
-            target?.focus({ preventScroll: true });
-            source.current = null;
-          }}
+          returnFocus={returnFocus}
           onOpenChange={change}
           key={bundle.campaign.id}
           bundle={bundle}
-          onTravel={request?.fromHome ?? onTravel}
+          entrance={tactical ? "combat" : request?.bearing}
+          onTravel={tactical ? undefined : (request?.fromHome ?? onTravel)}
           address={request?.address ?? null}
           travelBusy={travelBusy}
         />
       </Suspense>
+    ) : tactical && open ? (
+      loading
     ) : null;
   return { pin, dialog, open, show };
 }

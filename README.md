@@ -229,7 +229,11 @@ leg at a time. The [six map layers](docs/map-layers.md) let you find regular
 haunts, search public stock, filter shops by district security and trace a
 disclosed lead. [Your Night City](docs/your-night-city.md) collects favorites,
 past events and hard-earned intel. Try **Surprise me** before a meeting or open
-the hologram at home to plan from the apartment.
+the hologram at home to plan from the apartment. [City in Motion](docs/city-in-motion.md)
+follows each confirmed leg through its crossings to an arrival at the right
+hour. Skip the ride at any time or make travel instant. Use Map settings for
+optional location sound and 3D detail. The flat view also works at home.
+During your turn in a campaign fight, the map is available for inspection.
 [Night City on your Agent](docs/city-map.md) covers the controls and how the
 city model is built.
 

@@ -842,13 +842,13 @@ function CampaignLife({
   const bundle = life.bundle;
   // Theirs only while they are standing in it, and not with somebody swinging at them.
   const inside = homeOpen && !!bundle?.homeRoom && homeOf(bundle).here && !life.fight;
-  const soundControls = useLifeSound(life, inside);
   const atlas = useCityMap({
     compact: true,
     bundle,
     onTravel: life.depart,
     travelBusy: life.busy || life.held,
   });
+  const soundControls = useLifeSound(life, inside || atlas.open);
   const lucyHook = life.hook?.missionId === NIGHT_AT_THE_OPERA.id ? life.hook : null;
   const [draft, setDraft] = useState("");
   const [submitted, setSubmitted] = useState("");

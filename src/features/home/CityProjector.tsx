@@ -13,7 +13,7 @@ type Props = {
   planning?: boolean;
   from?: string | null | undefined;
   favorites?: string[] | undefined;
-  onPlan?: (button: HTMLButtonElement, address: string | null) => void;
+  onPlan?: (button: HTMLButtonElement, address: string | null, bearing: number) => void;
 };
 
 /** One projector in every floor plan. The standalone room can orbit
@@ -29,17 +29,18 @@ export function CityProjector({
 }: Props) {
   const [open, setOpen] = useState(false);
   const launcher = useRef<HTMLButtonElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
   const switching = useRef(false);
   useLayoutEffect(() => {
     if (!open && !planning) return;
     stage.projectCity(planning ? "planner" : "project");
     return () => stage.projectCity(null);
   }, [stage, open, planning]);
-  function plan(address: string | null) {
+  function plan(address: string | null, bearing: number) {
     if (!launcher.current || !onPlan) return;
     switching.current = true;
     setOpen(false);
-    onPlan(launcher.current, address);
+    onPlan(launcher.current, address, bearing);
   }
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
@@ -73,9 +74,17 @@ export function CityProjector({
               </span>
             }
           >
-            <City {...{ from, minute, favorites }} onPlan={onPlan ? plan : undefined} />
+            <City
+              {...{ from, minute, favorites, closeButton }}
+              onPlan={onPlan ? plan : undefined}
+            />
           </Suspense>
-          <Dialog.Close className="hm-unplug" aria-label="Close hologram" title="Close hologram">
+          <Dialog.Close
+            ref={closeButton}
+            className="hm-unplug"
+            aria-label="Close hologram"
+            title="Close hologram"
+          >
             <X aria-hidden />
           </Dialog.Close>
         </Dialog.Content>
