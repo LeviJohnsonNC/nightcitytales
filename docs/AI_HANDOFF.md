@@ -1,9 +1,9 @@
-# Night City map · milestone 6 · 2026-12-27 02:47:12 UTC
+# Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 
 - [City in Motion](city-in-motion.md) · [PR #588](https://github.com/LeviJohnsonNC/nightcitytales/pull/588) · `codex/city-in-motion` from #586 (b013b84a) with #587 (5254bfd5). Worktree /private/tmp/nct-city-map-01a2af4d. Keep the original checkout and its unrelated changes untouched. Logs in /private/tmp/nct-journey-01a2af4d.
 - Confirmed-leg travel, adaptive city detail, optional map sound, instant and 2D choices, apartment and combat transitions. Changes in src/features/{atlas,home,life,play,skirmish}, src/lib/sceneMixer.ts, public/audio/map-v1, e2e and docs. No rules, save or schema changes.
-- Implementation ee3a0b85 and local guide 1143e5c2 passed 8,221 tests (testsFinal6), typecheck, lint with 16 existing warnings and all targeted browser checks before bringing in #587. Hand-merged the two handoffs. CombatBoard, useCombatFeedback and skirmish.css auto-merged with both features intact. Next verify the combined revision against both campaign boards, full suite, production build and CI. Earlier isolated Chromium evidence in wideFinal6 (52 map cases), homeFinal6 (6 home-camera cases) and roomsClear6 (10 map/home cases). Captured and reviewed a 49.2-second demo and 4 guide frames locally. Vite 127.0.0.1:5813. No hosted campaign accessed.
-- Resume with “Check #588 and the combined camera and map code, finish verification and leave it ready for me to merge.”
+- Implementation e9efa35a on #588 passed [CI](https://github.com/LeviJohnsonNC/nightcitytales/actions/runs/52046596065) with 8,269 tests, formatting, lint (16 existing warnings), typecheck and migration replay (fresh runner after a registry limit before SQL). Local buildFinal6 passed. All 4,204 public files matched byte for byte. Across wideFinal6, roomsClear6, homeFinal6, boardIntegration6 and phoneRetry6, 99 distinct Chromium cases passed and one phone keyboard case was skipped. Two phone setup timeouts cleared with a single worker and unchanged tests. No known map blocker. Isolated campaigns and touch emulation only. Reviewed the 49-second clip with sound at /Users/levijohnson/.codex/visualizations/2026/12/25/01a2af4d-6307-7350-ac92-542a3d597ac4/City-in-Motion/City-in-Motion.mp4. Last change is this handoff only.
+- Check #588 live for final CI and review. Leave merge to the owner. After merge, resume with “Review City in Motion in a hosted campaign and on a physical phone using my playback notes.”
 
 # Combat cinematography merged in #587
 
