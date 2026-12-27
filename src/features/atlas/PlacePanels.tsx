@@ -19,7 +19,7 @@ import {
   Wrench,
   X,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { memo, type ReactNode } from "react";
 import { clockDigits } from "@/engine/mapTravel";
 import type { useMapPlanner } from "./useMapPlanner";
 import type { PersonalMap } from "./usePersonalMap";
@@ -50,7 +50,8 @@ function Artwork({ entry }: { entry: Entry }) {
   return art ? <img {...art} alt="" sizes="(max-width: 680px) 92vw, 400px" /> : null;
 }
 
-function AddressRow({
+// Map settings, camera controls and focus changes leave the directory intact.
+const AddressRow = memo(function AddressRow({
   saved,
   entry,
   minutes,
@@ -123,7 +124,7 @@ function AddressRow({
       <ChevronRight aria-hidden />
     </button>
   );
-}
+});
 
 type BrowserProps = {
   book: PersonalMap;
@@ -407,7 +408,8 @@ export function DirectoryPanel({
             <AddressRow
               key={entry.key}
               saved={book.selection.favorites.has(entry.key)}
-              {...{ entry, minutes, onPick, overlay, query }}
+              {...{ entry, minutes, onPick, overlay }}
+              query={overlay ? query : ""}
             />
           ))}
         </div>
@@ -529,7 +531,8 @@ export function PlacePanel({
             <AddressRow
               key={entry.key}
               saved={book.selection.favorites.has(entry.key)}
-              {...{ entry, minutes, onPick, overlay, query }}
+              {...{ entry, minutes, onPick, overlay }}
+              query={overlay ? query : ""}
             />
           ))}
           {!districtPlaces.length && <p className="nc-note">No places in range.</p>}

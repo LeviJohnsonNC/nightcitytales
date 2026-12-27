@@ -104,5 +104,14 @@ describe("map pins", () => {
         v,
       ),
     ).toMatch(/^M410,310 L410,\d+$/);
+    const leg = [
+      { x: 0, z: 0 },
+      { x: 0, z: 5 },
+    ];
+    const cursor = v.project(leg[0]!, 0.34);
+    const path = routePath(leg, v, 0.34);
+    expect(path).toMatch(/^M410,\d+ L410,\d+$/);
+    expect(path.startsWith("M410," + Math.round(cursor.y) + " ")).toBe(true);
+    expect(path).not.toEqual(routePath(leg, v));
   });
 });

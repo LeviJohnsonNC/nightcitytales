@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ChevronRight, MapPin, Moon, Sun } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { describePosition } from "@/engine/geography";
+import { describePosition, resolvePosition } from "@/engine/geography";
 import { partOfDay } from "@/engine/clock";
 import { clockDigits, type TripRequest } from "@/engine/mapTravel";
 import { campaignAtlas, type MapCampaign, type MapSession } from "./campaignAtlas";
@@ -20,7 +20,6 @@ import "./motion.css";
 import { useMapSettings } from "./mapSettings";
 import { useJourney } from "./useJourney";
 import { useMapSound } from "./useMapSound";
-import { placeKeyOf } from "@/engine/geography";
 
 import { useReducedMotion } from "./useReducedMotion";
 
@@ -64,6 +63,7 @@ export function MapModal({
     start,
     focus,
     departing,
+    pick: selectAddress,
   } = planner;
   const [dossier, setDossier] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
@@ -86,7 +86,9 @@ export function MapModal({
     if (open) lastFrame.current = playing;
   }, [open, playing]);
   const journey = open ? playing : lastFrame.current;
-  const soundTarget = journey?.leg.request.to ?? selected?.key ?? placeKeyOf(from) ?? from;
+  const origin = resolvePosition(from);
+  const soundTarget =
+    journey?.leg.request.to ?? selected?.key ?? origin?.placeKey ?? origin?.districtKey ?? from;
   useMapSound(
     open,
     settings.options,
@@ -117,10 +119,13 @@ export function MapModal({
       sidebar.current?.focus({ preventScroll: true });
   }, [selected?.key, inserting, open, overlay?.active, planner.idea?.entry.key]);
 
-  const pick = (key: string) => {
-    setExpanded(false);
-    planner.pick(key);
-  };
+  const pick = useCallback(
+    (key: string) => {
+      setExpanded(false);
+      selectAddress(key);
+    },
+    [selectAddress],
+  );
   const information = (key: string) => {
     const signal = entries.get(key)?.signal;
     const here = session.placeHere(key);
@@ -202,8 +207,9 @@ export function MapModal({
               <b>{clockDigits(clock)}</b>
             </div>
           </header>
-          <div className="nc-main">
+          <div className="nc-main" aria-busy={departing || undefined}>
             <MapViewport
+              departing={departing}
               entrance={entrance}
               {...{ from, focus, entries, trace, selected, visible, flat, expanded, animate }}
               overlay={overlay}
@@ -229,7 +235,9 @@ export function MapModal({
               inert={departing || undefined}
             >
               <div className="nc-scroll" ref={sidebar} tabIndex={-1}>
-                {selected ? (
+                {/* Never mount the hidden address list behind a journey. The
+                    trip can advance the itinerary and reprice the whole city. */}
+                {journey ? null : selected ? (
                   <>
                     <button className="nc-back" onClick={planner.browse}>
                       <ArrowLeft />
@@ -352,6 +360,11 @@ export function MapModal({
               )}
             </aside>
           </div>
+          {departing && (
+            <span className="sr-only" role="status">
+              Confirming travel…
+            </span>
+          )}
         </DialogContent>
       </Dialog>
       {dossier && open && (

@@ -68,6 +68,20 @@
   color: #b2c9df;
   font-size: 12px;
 }
+.nc-touch-tip {
+  display: none;
+}
+@media (pointer: coarse) {
+  .nc-preferences .nc-touch-tip {
+    display: block;
+    border-top: 1px solid #22374d;
+    margin: 0;
+    padding: 12px 0 3px;
+  }
+}
+.nc-atlas:has(.nc-main[aria-busy]) > button:last-child {
+  visibility: hidden;
+}
 .nc-modes button[data-sound] {
   color: var(--cyan);
   box-shadow: inset 0 -2px currentColor;

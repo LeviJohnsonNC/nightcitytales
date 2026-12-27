@@ -126,6 +126,12 @@ export function useMapCamera(
     let origin: ReturnType<typeof sample>,
       turning = false,
       drag = false;
+    // Reserve double-tap for bare ground. A pin still responds immediately,
+    // and a pinch, cancelled touch or pan can never count as either tap.
+    type Tap = { x: number; y: number; at: number; device: string };
+    let lastTap: Tap | undefined;
+    let touchDown: Tap | undefined;
+    let second = false;
     let start = current.current;
     function begin() {
       origin = sample();
@@ -134,15 +140,28 @@ export function useMapCamera(
     }
     function down(e: PointerEvent) {
       if (pointers.size >= 2 || e.button === 1) return;
-      pointers.set(e.pointerId, position(e));
+      const pt = position(e);
+      const interactive = (e.target as Element).closest("button");
+      pointers.set(e.pointerId, pt);
+      touchDown = undefined;
+      second = false;
       if (pointers.size === 1) {
         drag = false;
         turning = !flat && (e.button === 2 || e.shiftKey);
+        if (!interactive && e.button === 0 && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+          touchDown = { ...pt, at: e.timeStamp, device: e.pointerType };
+          second =
+            !!lastTap &&
+            lastTap.device === e.pointerType &&
+            e.timeStamp - lastTap.at < 325 &&
+            Math.hypot(pt.x - lastTap.x, pt.y - lastTap.y) <= (e.pointerType === "mouse" ? 8 : 22);
+        }
       } else drag = true;
+      lastTap = undefined;
       begin();
       // Let a tap land on its real button. Take capture only after movement
       // or when starting from the background.
-      if (!(e.target as HTMLElement).closest("button")) host.setPointerCapture(e.pointerId);
+      if (!interactive) host.setPointerCapture(e.pointerId);
     }
     function slide(e: PointerEvent) {
       if (!origin || !pointers.has(e.pointerId)) return;
@@ -158,6 +177,12 @@ export function useMapCamera(
         return;
       }
       const point = cameraView(start, frame).ground(origin.x, origin.y);
+      if (second && touchDown?.device === "touch") {
+        // Drag on the second tap for one-handed zoom, anchored at the thumb.
+        const dist = start.dist * Math.exp(clamp(-dy * 0.009, -2.4, 2.4));
+        move(anchor(constrain({ ...start, dist }), frame, point, origin.x, origin.y));
+        return;
+      }
       const turn = dest.span && !flat ? dest.angle - origin.angle : 0;
       const dist = dest.span ? (start.dist * origin.span) / dest.span : start.dist;
       move(
@@ -166,6 +191,17 @@ export function useMapCamera(
     }
     function up(event: PointerEvent) {
       if (!pointers.delete(event.pointerId)) return;
+      if (
+        event.type === "pointerup" &&
+        touchDown &&
+        !drag &&
+        event.timeStamp - touchDown.at < 290
+      ) {
+        if (second) zoom(0.56, touchDown.x, touchDown.y);
+        else lastTap = { ...touchDown, at: event.timeStamp };
+      }
+      touchDown = undefined;
+      second = false;
       if (pointers.size) begin();
       else origin = undefined;
     }
@@ -178,12 +214,14 @@ export function useMapCamera(
     }
     function wheel(e: WheelEvent) {
       e.preventDefault();
+      lastTap = undefined;
       const { x, y } = position(e);
       const step = e.deltaMode === 0 ? 1 : 18;
       zoom(Math.exp(clamp(e.deltaY * step * 0.0019, -0.6, 0.6)), x, y);
     }
     function key(e: KeyboardEvent) {
       if (e.target !== host || e.ctrlKey || e.altKey || e.metaKey) return;
+      lastTap = undefined;
       const dx = Number(e.key === "ArrowRight") - Number(e.key === "ArrowLeft");
       const dy = Number(e.key === "ArrowDown") - Number(e.key === "ArrowUp");
       if (e.key === "+" || e.key === "=") zoom(0.74);

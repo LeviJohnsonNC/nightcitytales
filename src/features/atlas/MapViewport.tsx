@@ -39,6 +39,7 @@ import { useMapCamera } from "./scene/useMapCamera";
 
 const MAP_MUTE = "saturate(0.8) brightness(0.9)";
 type Props = {
+  departing: boolean;
   entrance: number | "combat" | undefined;
   overlay: ActiveLayers | null;
   focus: Focus;
@@ -65,6 +66,7 @@ type Props = {
 };
 
 export function MapViewport({
+  departing,
   entrance,
   overlay,
   focus,
@@ -109,7 +111,7 @@ export function MapViewport({
   const corner = view?.project({ x: -MAP_WIDTH / 2, z: -MAP_HEIGHT / 2 });
   const far = view?.project({ x: MAP_WIDTH / 2, z: MAP_HEIGHT / 2 });
   return (
-    <div className="nc-viewport">
+    <div className="nc-viewport" inert={departing || undefined}>
       <div
         className="nc-surface"
         ref={surface}

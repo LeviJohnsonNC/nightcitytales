@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   minutesUntil,
   planRoute,
@@ -189,22 +189,28 @@ export function useMapPlanner(
     resetSearch();
     setBy(null);
   }
-  function show(address: string) {
-    setPreview(null);
-    const district = entries.get(address)?.isDistrict;
-    setKey(address);
-    setFocus({ kind: district ? "district" : "place", key: address });
-    setError(null);
-  }
-  function pick(address: string) {
-    if (lock.current || !entries.has(address)) return;
-    const entry = entries.get(address)!;
-    if (!entry.isDistrict) {
-      const route = withAddress(from, picker, address);
-      if (route) setPicker({ ...EMPTY_PICKER, stops: route });
-    }
-    show(address);
-  }
+  const show = useCallback(
+    (address: string) => {
+      setPreview(null);
+      const district = entries.get(address)?.isDistrict;
+      setKey(address);
+      setFocus({ kind: district ? "district" : "place", key: address });
+      setError(null);
+    },
+    [entries],
+  );
+  const pick = useCallback(
+    (address: string) => {
+      if (lock.current || !entries.has(address)) return;
+      const entry = entries.get(address)!;
+      if (!entry.isDistrict) {
+        const route = withAddress(from, picker, address);
+        if (route) setPicker({ ...EMPTY_PICKER, stops: route });
+      }
+      show(address);
+    },
+    [entries, from, picker, show],
+  );
   function browse() {
     setPreview(null);
     setKey(null);

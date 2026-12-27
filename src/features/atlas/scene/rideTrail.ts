@@ -1,7 +1,9 @@
+import { routePath } from "../mapPins";
 import { along, type Journey, type Shot } from "../journey";
 import { type Frame, type Point, type View } from "./camera";
 
 const full = Math.PI * 2;
+const elevation = 0.34;
 const colors = { cab: "#ffe961", foot: "#57fbff", vehicle: "#ff5087" };
 
 /** This is an instrument layer on the glass, projected with the exact city
@@ -34,26 +36,14 @@ export function rideTrail(
   const { point, progress, time, arrived } = shot;
   const ink = colors[ride];
   const pulse = (time % 1120) / 1120;
-  const screen = (p: Point) => view.project(p, 0.34);
+  const screen = (p: Point) => view.project(p, elevation);
   const cursor = screen(point);
-  const drawLine = (points: Point[], color: string, px: number, dash: number[] = []) => {
-    ctx.beginPath();
+  const drawLine = (line: Path2D, color: string, px: number, dash: number[] = []) => {
     ctx.setLineDash(dash);
     ctx.lineDashOffset = -time * 0.036;
-    let drawing = false;
-    for (const p of points) {
-      const { x, y, depth } = screen(p);
-      if (depth <= 0.03) {
-        drawing = false;
-        continue;
-      }
-      if (drawing) ctx.lineTo(x, y);
-      else ctx.moveTo(x, y);
-      drawing = true;
-    }
     ctx.lineWidth = px;
     ctx.strokeStyle = color;
-    ctx.stroke();
+    ctx.stroke(line);
     ctx.setLineDash([]);
   };
   const ring = (p: Point, r: number, weight: number, color: string) => {
@@ -65,8 +55,10 @@ export function rideTrail(
     ctx.strokeStyle = color;
     ctx.stroke();
   };
-  const trail = [...path.slice(0, point.i), point];
-  const ahead = [point, ...path.slice(point.i)];
+  // Clip once per path, then reuse it for the halo, core and dashes. A
+  // long leg can run through the near plane while the cursor stays in view.
+  const trail = new Path2D(routePath([...path.slice(0, point.i), point], view, elevation));
+  const ahead = new Path2D(routePath([point, ...path.slice(point.i)], view, elevation));
   const end = path.at(-1)!;
   ctx.lineJoin = "round";
   ctx.lineCap = "round";

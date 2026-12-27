@@ -275,6 +275,21 @@ for (const board of ["skirmish", "legacy"]) {
     const prior = await turn.innerText();
     const counter = page.locator(".sk-ap > span");
     const actions = modern ? await counter.innerText() : null;
+    // Close during the first dynamic import, then reopen normally. A late
+    // load must neither pull focus back nor leave the board covered.
+    let resume!: () => void;
+    const held = new Promise<void>((resolve) => {
+      resume = resolve;
+    });
+    await page.route("**/src/features/atlas/MapModal.tsx*", async (route) => {
+      await held;
+      await route.continue();
+    });
+    await opener.click();
+    await expect(page.getByText("Loading Night City…")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(opener).toBeFocused();
+    resume();
     await opener.click();
     const atlas = page.getByRole("dialog", { name: "Map of Night City" });
     await expect(atlas).toBeVisible({ timeout: 30000 });

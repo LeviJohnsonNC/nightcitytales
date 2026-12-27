@@ -187,9 +187,11 @@ test("blocked and stale trips keep the plan and never create a receipt", async (
   await expect(page.locator("output")).toHaveText("[]");
   await page.goto("/scene-review?atlas&stale");
   await button(page, "Open the map of Night City").click();
+  await moving(page);
   await page.locator(".nc-featured").getByText("Xanadu").click();
   await dialog.locator(".nc-go").click();
   await expect(dialog.getByRole("alert")).toContainText("The trip changed");
+  await expect(dialog.locator(".nc-film")).toHaveCount(0);
   await expect(dialog.locator(".nc-go")).toBeEnabled();
   await expect(page.locator("output")).toHaveText("[]");
   expect(errors).toEqual([]);
@@ -693,6 +695,7 @@ test("cinematic travel waits for the receipt, follows the first leg and keeps th
   const film = dialog.locator(".nc-film");
   await expect(film).toHaveAttribute("data-ride", "cab");
   await expect(film.locator("h3")).toHaveText("Xanadu");
+  await expect(dialog.locator(".nc-results")).toHaveCount(0);
   await expect(film.locator(".nc-film-times")).toContainText("23:59");
   const skip = button(page, "Skip travel animation");
   await expect(skip).toBeFocused();
@@ -720,6 +723,11 @@ test("cinematic sound is opt-in, crosses midnight and closes itself on arrival",
   await button(page, "Map settings").click();
   const sound = page.getByRole("switch", { name: "Map sound" });
   await expect(sound).not.toBeChecked();
+  const preferences = await new AxeBuilder({ page })
+    .include(".nc-preferences")
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(preferences.violations.map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual([]);
   expect(audio).toEqual([]);
   await sound.check();
   await expect.poll(() => audio).toContain("harbor.mp3");
@@ -851,5 +859,54 @@ test("instant travel follows motion settings and a hidden tab never replays a jo
   await trigger.click();
   await expect(dialog.locator(".nc-film")).toHaveCount(0);
   expect(JSON.parse((await page.locator("main > output").textContent())!)).toHaveLength(2);
+  expect(errors).toEqual([]);
+});
+
+test("bare ground zooms at the tap and never selects an address", async ({ page }, info) => {
+  const { dialog, errors } = await openMap(page);
+  const phone = info.project.name === "phone";
+  await button(page, "2D").click();
+  const map = dialog.locator(".nc-surface");
+  const picture = dialog.locator(".nc-paper");
+  // Chromium directs taps near a button to that button even when the exact
+  // pixel is empty. Pick ground with a thumb's clearance on all sides.
+  await button(page, "Hide labels").click();
+  const bounds = (await map.boundingBox())!;
+  const x = Math.round(bounds.x + bounds.width * 0.38);
+  const y = Math.round(bounds.y + bounds.height * 0.28);
+  const before = (await picture.boundingBox())!;
+  if (phone) {
+    await page.touchscreen.tap(x, y);
+    await page.touchscreen.tap(x, y);
+  } else await page.mouse.dblclick(x, y);
+  await expect
+    .poll(async () => (await picture.boundingBox())!.width)
+    .toBeGreaterThan(before.width * 1.5);
+  const after = (await picture.boundingBox())!;
+  expect((x - after.x) / after.width).toBeCloseTo((x - before.x) / before.width, 3);
+  expect((y - after.y) / after.height).toBeCloseTo((y - before.y) / before.height, 3);
+  await expect(dialog.locator(".nc-go")).toHaveCount(0);
+  if (phone) {
+    const touch = await page.context().newCDPSession(page);
+    await page.touchscreen.tap(x, y);
+    const point = { x, y };
+    await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [point] });
+    await touch.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [{ x, y: y + 62 }],
+    });
+    await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await touch.detach();
+    await expect
+      .poll(async () => (await picture.boundingBox())!.width)
+      .toBeGreaterThan(after.width * 1.5);
+    await expect(dialog.locator(".nc-go")).toHaveCount(0);
+    await button(page, "Map settings").tap();
+    await expect(page.getByText(/with one thumb/)).toBeVisible();
+    await button(page, "Close map settings").tap();
+    await button(page, "Whole city").tap();
+    await button(page, "Your location").tap();
+    await expect(dialog.locator(".nc-sidebar h2").first()).toHaveText("Heywood Docks");
+  }
   expect(errors).toEqual([]);
 });

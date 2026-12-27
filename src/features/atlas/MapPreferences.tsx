@@ -78,6 +78,10 @@ export function MapPreferences({
               <output>{options.volume}%</output>
             </label>
           )}
+          <p className="nc-touch-tip">
+            Double-tap the map to zoom in. Hold the second tap and drag up or down to zoom with one
+            thumb.
+          </p>
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>

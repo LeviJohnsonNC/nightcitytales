@@ -53,10 +53,7 @@
       "asset": "harbor.mp3",
       "seconds": 24.0,
       "bytes": 192716,
-      "sources": [
-        "harbor",
-        "horn"
-      ],
+      "sources": ["harbor", "horn"],
       "filters": "[0:a]highpass=f=44,volume=10dB[a];[1:a]lowpass=f=870,volume=-15dB,adelay=4800:all=1[b];[a][b]amix=inputs=2:normalize=0:duration=first,atrim=0.14:25.64,asetpts=PTS-STARTPTS,asplit=3[u][v][w];[u]atrim=1.5:24,asetpts=PTS-STARTPTS[body];[v]atrim=start=24,asetpts=PTS-STARTPTS[tail];[w]atrim=end=1.5,asetpts=PTS-STARTPTS[head];[tail][head]acrossfade=d=1.5:c1=qsin:c2=qsin[join];[body][join]concat=n=2:v=0:a=1",
       "gainDb": 7.0,
       "lufs": -26.0,
@@ -67,9 +64,7 @@
       "asset": "downtown.mp3",
       "seconds": 22.0,
       "bytes": 176876,
-      "sources": [
-        "downtown"
-      ],
+      "sources": ["downtown"],
       "filters": "[0:a]highpass=f=44,volume=17dB,atrim=0.14:23.69,asetpts=PTS-STARTPTS,asplit=3[u][v][w];[u]atrim=1.55:22,asetpts=PTS-STARTPTS[body];[v]atrim=start=22,asetpts=PTS-STARTPTS[tail];[w]atrim=end=1.55,asetpts=PTS-STARTPTS[head];[tail][head]acrossfade=d=1.55:c1=qsin:c2=qsin[join];[body][join]concat=n=2:v=0:a=1",
       "gainDb": 5.4,
       "lufs": -25.9,
@@ -80,9 +75,7 @@
       "asset": "foundry.mp3",
       "seconds": 22.0,
       "bytes": 176876,
-      "sources": [
-        "foundry"
-      ],
+      "sources": ["foundry"],
       "filters": "[0:a]highpass=f=55,volume=16dB,acompressor=threshold=0.0625:ratio=4:attack=3:release=220,atrim=0.14:23.64,asetpts=PTS-STARTPTS,asplit=3[u][v][w];[u]atrim=1.5:22,asetpts=PTS-STARTPTS[body];[v]atrim=start=22,asetpts=PTS-STARTPTS[tail];[w]atrim=end=1.5,asetpts=PTS-STARTPTS[head];[tail][head]acrossfade=d=1.5:c1=qsin:c2=qsin[join];[body][join]concat=n=2:v=0:a=1",
       "gainDb": 5.9,
       "lufs": -25.9,
@@ -93,9 +86,7 @@
       "asset": "outskirts.mp3",
       "seconds": 21.0,
       "bytes": 168812,
-      "sources": [
-        "outskirts"
-      ],
+      "sources": ["outskirts"],
       "filters": "[0:a]highpass=f=51,volume=4dB,acompressor=threshold=0.11:ratio=3:attack=3:release=250,atrim=0.14:22.69,asetpts=PTS-STARTPTS,asplit=3[u][v][w];[u]atrim=1.55:21,asetpts=PTS-STARTPTS[body];[v]atrim=start=21,asetpts=PTS-STARTPTS[tail];[w]atrim=end=1.55,asetpts=PTS-STARTPTS[head];[tail][head]acrossfade=d=1.55:c1=qsin:c2=qsin[join];[body][join]concat=n=2:v=0:a=1",
       "gainDb": 10.7,
       "lufs": -25.9,
@@ -106,10 +97,7 @@
       "asset": "afterhours.mp3",
       "seconds": 21.0,
       "bytes": 168812,
-      "sources": [
-        "afterhours",
-        "downtown"
-      ],
+      "sources": ["afterhours", "downtown"],
       "filters": "[0:a]highpass=f=39,volume=18dB,asoftclip=type=tanh:threshold=0.35,equalizer=f=174:width_type=o:width=1.65:g=7[a];[1:a]highpass=f=160,lowpass=f=1200,volume=14dB[b];[a][b]amix=inputs=2:normalize=0:duration=first,atrim=0.14:22.740000000000002,asetpts=PTS-STARTPTS,asplit=3[u][v][w];[u]atrim=1.6:21,asetpts=PTS-STARTPTS[body];[v]atrim=start=21,asetpts=PTS-STARTPTS[tail];[w]atrim=end=1.6,asetpts=PTS-STARTPTS[head];[tail][head]acrossfade=d=1.6:c1=qsin:c2=qsin[join];[body][join]concat=n=2:v=0:a=1",
       "gainDb": -8.7,
       "lufs": -26.0,
@@ -120,9 +108,7 @@
       "asset": "motor.mp3",
       "seconds": 3.01,
       "bytes": 37196,
-      "sources": [
-        "motor"
-      ],
+      "sources": ["motor"],
       "filters": "[0:a]atrim=0.2:3.21,asetpts=PTS-STARTPTS,afade=t=in:d=0.003,highpass=f=51,afade=t=out:st=2.48:d=0.53",
       "gainDb": -3.4,
       "lufs": -23.0,
@@ -133,9 +119,7 @@
       "asset": "lens.mp3",
       "seconds": 0.76,
       "bytes": 10412,
-      "sources": [
-        "lens"
-      ],
+      "sources": ["lens"],
       "filters": "[0:a]atrim=0:0.76,asetpts=PTS-STARTPTS,afade=t=in:d=0.003,lowpass=f=6400,afade=t=out:st=0.52:d=0.22",
       "gainDb": 12.9,
       "lufs": -26.4,
@@ -146,9 +130,7 @@
       "asset": "arrive.mp3",
       "seconds": 0.94,
       "bytes": 12572,
-      "sources": [
-        "ui"
-      ],
+      "sources": ["ui"],
       "filters": "[0:a]atrim=5.51:6.45,asetpts=PTS-STARTPTS,afade=t=in:d=0.003,afade=t=out:st=0.66:d=0.25",
       "gainDb": -0.2,
       "lufs": -25.4,
@@ -159,9 +141,7 @@
       "asset": "tap.mp3",
       "seconds": 0.114,
       "bytes": 2636,
-      "sources": [
-        "ui"
-      ],
+      "sources": ["ui"],
       "filters": "[0:a]atrim=5.53:5.63,asetpts=PTS-STARTPTS,afade=t=in:d=0.003,afade=t=out:st=0.046:d=0.051,asetrate=42000",
       "gainDb": -5.7,
       "lufs": -35.0,
