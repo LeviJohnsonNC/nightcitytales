@@ -25,7 +25,9 @@ const hair = `M202 88 L196 91 L197 86 Q191 85 192 76 L188 68 L193 67 L186 58
 const glass = `M0 343 L0 252 Q21 236 42 253 L46 282 L80 283 L78 316 L73 318 L74 343
  L306 343 L306 297 Q332 291 365 296 L365 324 L512 309 L512 344 Z`;
 const breathe = (t: number) => Math.sin((t - 0.3) * 1.55);
-const down = (t: number) => ease(1.39, 0.56, t);
+// Enter from the exact eye line of the poster. The eyes find the peel
+// just before the chin follows, then come back up ahead of the head.
+const down = (t: number) => ease(0.055, 0.46, t) * ease(1.39, 0.56, t);
 const finish = (t: number) => ease(0, 0.93, t);
 const shoulders = (t: number) =>
   joint(
@@ -40,7 +42,7 @@ const blue = (x: number, y: number, t: number): Light => {
   return [-6 * f, 22 * f, 53 * f];
 };
 function garnish(t: number) {
-  const roll = 1 - finish(t),
+  const roll = ease(0.01, 0.3, t) * (1 - finish(t)),
     rest = ease(0.82, 1.57, t),
     twist = Math.sin(finish(t) * Math.PI);
   return joint(
@@ -140,8 +142,8 @@ export const gio: Take = {
           turn: [-15 * dip + 1.2 * slack, -10 * dip - 0.7 * slack, -3.7 * dip - 0.55 * slack],
           shift: [-2 * dip, 1.4 * dip, 3 * dip],
           mouth: ease(1.27, 1.73, t) * (0.51 + 1.19 * ease(2.89, 1.92, t)),
-          lid: ease(0.72, 0.44, t) * 0.68,
-          gaze: ease(0.71, 0.55, t),
+          lid: ease(0.025, 0.24, t) * ease(0.72, 0.44, t) * 0.68,
+          gaze: ease(0, 0.14, t) * ease(0.71, 0.55, t),
           light: ([x, y]) => {
             const rim = spot(x, y, 286, 59, 12, 63);
             const f = bell(t - 1.44, 0.58) * rim;

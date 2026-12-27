@@ -6,7 +6,9 @@ Life cuts from the room to the speaker established by the last exchange. Type at
 
 ## Watch the hands
 
-- At Club Atlantis, the pick and peel turn together between Gio’s fingers. His eyes find you before his chin comes up. The blue reflection crosses the other cuff while he listens.
+[Closeups sampled from the shipped clips](gesture.webp) show the peel as it winds onto the steel, the pool of pink light on the braid, and the moment of contact at the bell.
+
+- At Club Atlantis, Gio starts on the same eye line as his painting. His gaze drops to the peel a fraction ahead of his chin. The pick and peel turn together between his fingers. His eyes find you before his chin comes up. The blue reflection crosses the other cuff while he listens.
 - At Xanadu, Merle’s elbow and braced knee stay planted. Her silver braid follows her shoulders, then swings past them. The pink reflection travels along the plait before she blinks.
 - On the Woodland Park stoop the near end of the grip extends under Harlan’s hand. The row has a near bell within reach of his left thumb. Its clapper lags the shell. His fingers have gone still by the time he looks up.
 - On Ilsa Bräun’s original portrait the blue lens is on her left, screen right. Only its aperture and highlight change. Her eyelid covers it.
