@@ -392,6 +392,14 @@ export const POPCORN_SPOTS: StorySpot[] = [
     id: "set",
     name: "The set at Minimallism",
     placeKey: "x5",
+    ground: {
+      at: "market",
+      light: "flood",
+      walls: "panel",
+      state: "ruined",
+      weather: "dry",
+      things: ["stall", "crates", "planters", "barriers", "generator"],
+    },
     why: "Fanta Senait is shooting a film in a dead shopping mall, and it is not going well.",
     now: [
       {
@@ -427,7 +435,7 @@ export const POPCORN_SPOTS: StorySpot[] = [
     id: "garden",
     name: "Jack ‘N’ the Green",
     placeKey: "x4",
-    open: { all: ["cookie.list"] },
+    open: { all: ["cookie.list"], not: ["lemon"] },
     why: "There is a lemon here. There may not be another one in the city.",
     now: [
       {
@@ -510,7 +518,7 @@ export const POPCORN_SPOTS: StorySpot[] = [
       state: "kept",
       things: ["desk", "cabinets", "computers", "books"],
     },
-    open: { all: ["fanta.meet"] },
+    open: { all: ["fanta.meet"], not: ["canned"] },
     why: "The film is insured here. If it is never finished, somebody gets paid.",
     now: [
       {
@@ -522,7 +530,7 @@ export const POPCORN_SPOTS: StorySpot[] = [
     id: "supper",
     name: "Soprano’s",
     placeKey: "a12",
-    open: { any: ["finch.tells", "teresa.tells", "mal.trade", "mal.sells"] },
+    open: { any: ["finch.tells", "teresa.tells", "mal.trade", "mal.sells"], not: ["canned"] },
     why: "Softly Bose put up the money. He holds court here, because the waiters have to be polite.",
     now: [
       {
