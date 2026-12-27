@@ -1,0 +1,23 @@
+# Night City Tales · hero study
+
+Art review of a single man from the reference. No roster changes until the owner approves the proof. Start from 4117a2c9 in /private/tmp/nct-character-art-01a2af4d. Keep the primary checkout untouched. Local captures and logs under /private/tmp/nct-character-evidence-01a2af4d. The owner requested an isolated demonstration before going wide. Leave merging to them. No rules, model calls, saves or hosted campaign writes.
+
+## Checkpoints
+
+### 2026-12-27 15:19:28 UTC · 4117a2c9 · codex/hero-character-proof
+
+Confirmed main at 4117a2c9. Paused #594 in draft at 7099654c. This clean branch excludes those changes. Generated a matching front and profile sheet and an outfit turnaround for the owner’s target character. Both source files and prompts are local in the Solo/art review folder. No in-engine evidence yet.
+
+Next — Fit the head and clothing to the existing skeleton and inspect the real-time result, with and without eyewear, before any wider decision.
+
+### 2026-12-27 15:25:38 UTC · 4117a2c9 · codex/hero-character-proof
+
+Implemented single-character head topology, temple hardware, lid motion, removable eyewear and a skinned texture renderer in tools/art/hero. Compressed source art to WebP. The body is still to be built. First geometry check has finite positions across 35,643 vertices. Local only, no production imports or roster edits. #594 remains paused.
+
+Next — Capture close-ups from multiple angles in Chromium. Correct alignment and light, sculpt the haircut, then make the clothing and review the silhouette in the real apartment.
+### 2026-12-27 15:32:06 UTC · 4117a2c9 · codex/hero-character-proof
+
+First playable face study. tools/art/hero holds a review-only WebGL mesh using the real Body and rest frames, three original texture sheets, a Bun offline builder and Chromium inspection tool. Aligned the brow implant to the profile, fitted lids, a removable pair of lenses, shaped locks and stubble. Reviewed front, profile, three-quarter, rear, overhead and blink in face01 to face06. Final head pass heroTs3 passes scoped tsc, ESLint and whitespace after fixing the local viewer declaration. Standalone first look exported. This is a high-detail prototype with 65,967 vertices before clothing. No runtime integration or performance claim. Local through this checkpoint.
+
+Next — Create the matching layered jacket, prosthetic arm, cargo pants and boots on the game skeleton. Inspect again before showing this individual in the apartment.
+

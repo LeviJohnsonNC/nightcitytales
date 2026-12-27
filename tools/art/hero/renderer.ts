@@ -1,0 +1,174 @@
+import { BONES, type Bones } from "@/features/play/people/bones";
+import { type V, dot } from "@/features/play/people/frames";
+import { turnBy } from "@/features/skirmish/figures/body";
+import type { Studio } from "@/features/skirmish/figures/studio";
+import { Sculpt, WIDTH } from "./mesh";
+import { vertex, fragment } from "./material";
+import { head } from "./head";
+import { shades } from "./glasses";
+
+export function sculpt() {
+  const m = new Sculpt();
+  head(m);
+  shades(m);
+  return m;
+}
+function transforms(out: Float32Array, rest: Bones, pose: Bones, heading: number) {
+  const turn = turnBy(heading);
+  for (let i = 0; i < BONES.length; i++) {
+    const bone = BONES[i]!;
+    const r = rest[bone],
+      f = pose[bone];
+    const s = 1 / dot(r.x, r.x);
+    const x = turn(f.x),
+      y = turn(f.y),
+      z = turn(f.z),
+      o = turn(f.o);
+    const b = i * 16;
+    for (let j = 0; j < 3; j++) {
+      const row = b + j;
+      for (let k = 0; k < 3; k++)
+        out[row + k * 4] = s * (x[j]! * r.x[k]! + y[j]! * r.y[k]! + z[j]! * r.z[k]!);
+      out[row + 12] = o[j]! - out[row]! * r.o[0] - out[row + 4]! * r.o[1] - out[row + 8]! * r.o[2];
+    }
+    out[b + 15] = 1;
+  }
+}
+export async function pictures(head: string, outfit: string, crown: string) {
+  return Promise.all(
+    [head, outfit, crown].map(async (url) => {
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      return image;
+    }),
+  );
+}
+
+/** A review-only renderer. The room supplies the same pose, projection, lamps,
+ * stencil mask and contact shadows that it normally sends to Studio.into. */
+export function renderer(gl: WebGL2RenderingContext, images: HTMLImageElement[], model = sculpt()) {
+  const program = gl.createProgram();
+  for (const [kind, code] of [
+    [gl.VERTEX_SHADER, vertex],
+    [gl.FRAGMENT_SHADER, fragment],
+  ] as const) {
+    const shader = gl.createShader(kind)!;
+    gl.shaderSource(shader, code);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS))
+      throw Error(gl.getShaderInfoLog(shader) ?? "shader");
+    gl.attachShader(program, shader);
+    gl.deleteShader(shader);
+  }
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS))
+    throw Error(gl.getProgramInfoLog(program) ?? "link");
+  const locations = new Map<string, WebGLUniformLocation>();
+  const u = (name: string) => {
+    if (!locations.has(name)) locations.set(name, gl.getUniformLocation(program, name)!);
+    return locations.get(name)!;
+  };
+  const vao = gl.createVertexArray(),
+    vbo = gl.createBuffer(),
+    ebo = gl.createBuffer();
+  const old = gl.getParameter(gl.VERTEX_ARRAY_BINDING);
+  gl.bindVertexArray(vao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+  const vertices = model.vertices,
+    elements = model.elements;
+  gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
+  let offset = 0;
+  [3, 3, 4, 3, 3, 4].forEach((size, i) => {
+    gl.enableVertexAttribArray(i);
+    gl.vertexAttribPointer(i, size, gl.FLOAT, false, 4 * WIDTH, 4 * offset);
+    offset += size;
+  });
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ebo);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, elements, gl.STATIC_DRAW);
+  gl.bindVertexArray(old);
+  gl.bindBuffer(gl.ARRAY_BUFFER, null);
+  const active = gl.getParameter(gl.ACTIVE_TEXTURE);
+  const units = [12, 13, 14];
+  const textures = images.map((image, i) => {
+    const tex = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0 + units[i]!);
+    const prev = gl.getParameter(gl.TEXTURE_BINDING_2D);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.bindTexture(gl.TEXTURE_2D, prev);
+    return tex;
+  });
+  gl.activeTexture(active);
+  const skin = new Float32Array(BONES.length * 16),
+    projection = new Float32Array(16);
+  const closed = new Float32Array(8);
+  const pieces = model.pieces;
+  const state = {
+    glasses: true,
+    rims: [
+      [1.17, 0.34, 0.19],
+      [0.09, 0.85, 1.18],
+    ] as [V, V],
+    count: vertices.length / WIDTH,
+    triangles: elements.length / 3,
+    dispose: () => {
+      gl.deleteVertexArray(vao);
+      gl.deleteBuffer(vbo);
+      gl.deleteBuffer(ebo);
+      gl.deleteProgram(program);
+      textures.forEach((tex) => gl.deleteTexture(tex));
+    },
+    into: (...args: Parameters<Studio["into"]>) => {
+      const [who, matrix, at, from, alpha = 1] = args;
+      const { size, falls, bones, rest, heading, expression, fingers, flash } = who;
+      const { right, up, to, key } = from;
+      for (let r = 0; r < 4; r++) {
+        const x = matrix[r]!,
+          y = matrix[r + 4]!,
+          z = matrix[r + 8]!,
+          w = matrix[r + 12]!;
+        projection[r] = x * size;
+        projection[r + 4] = y * size;
+        projection[r + 8] = (falls ? x * falls.x + y * falls.y : z) * size;
+        projection[r + 12] = x * at[0] + y * at[1] + z * at[2] + w;
+      }
+      transforms(skin, rest, bones, heading);
+      gl.useProgram(program);
+      gl.bindVertexArray(vao);
+      gl.uniformMatrix4fv(u("skin"), false, skin);
+      gl.uniformMatrix4fv(u("view"), false, projection);
+      gl.uniform4fv(u("expression"), expression ?? [0, 0, 0, 0]);
+      gl.uniform4fv(u("hand"), fingers ?? closed);
+      gl.uniform1f(u("alpha"), alpha);
+      gl.uniform1i(u("flatPass"), falls ? 1 : 0);
+      gl.uniform3fv(u("key"), key);
+      gl.uniform3fv(u("to"), to);
+      gl.uniform3fv(u("right"), right);
+      gl.uniform3fv(u("up"), up);
+      gl.uniform3fv(u("low"), who.low);
+      gl.uniform3fv(u("high"), who.high);
+      gl.uniform3fv(u("warm"), state.rims[0]);
+      gl.uniform3fv(u("cool"), state.rims[1]);
+      gl.uniform4fv(u("flash"), flash ? [...flash.color, flash.power] : [0, 0, 0, 0]);
+      gl.uniform3fv(u("source"), flash?.at ?? [0, 0, 1]);
+      textures.forEach((tex, i) => {
+        gl.activeTexture(gl.TEXTURE0 + units[i]!);
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.uniform1i(u(["portrait", "outfit", "crown"][i]!), units[i]!);
+      });
+      for (const p of pieces) {
+        if ((p.glasses && !state.glasses) || (falls && p.detail)) continue;
+        gl.drawElements(gl.TRIANGLES, p.count, gl.UNSIGNED_INT, p.first * 4);
+      }
+      gl.bindVertexArray(null);
+      gl.activeTexture(gl.TEXTURE0);
+    },
+  };
+  return state;
+}
