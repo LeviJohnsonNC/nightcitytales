@@ -986,7 +986,7 @@ deliberate: a person's opinion of you changes access, not the printed cost.
 
 ## Night City on your Agent
 
-Map milestones 1–4 share one [city map](docs/city-map.md) in Life and play.
+Map milestones 1–5 share one [city map](docs/city-map.md) in Life and play.
 
 1. The campaign clock lights a movable 3D model. The original flat map works
    independently of the renderer.
@@ -1001,6 +1001,10 @@ Map milestones 1–4 share one [city map](docs/city-map.md) in Life and play.
    a security zone or check a regular haunt against an outstanding promise.
    The city keeps its three-signal cap. Public facts, familiar routines and
    current sightings have distinct labels.
+5. [Your Night City](docs/your-night-city.md) keeps a campaign's favorite
+   stops, earned intel and memories at the places they happened. Surprise me
+   can fit a new venue into a trip. In the apartment, rotate the city above
+   the floor and take a favorite or district into that same planner.
 
 The atlas remains authoritative for positions, district crossings and travel
 time. The visible route is a schematic. Visit allowances are estimates, and

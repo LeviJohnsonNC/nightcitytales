@@ -1,9 +1,9 @@
-# Night City map · milestone 5 · 2026-12-27 00:40:11 UTC
+# Night City map · milestone 5 · 2026-12-27 00:48:01 UTC
 
 - [PR #586](https://github.com/LeviJohnsonNC/nightcitytales/pull/586) · `codex/your-night-city` on merged #584 and #585 (b1070ea0), worktree /private/tmp/nct-city-map-01a2af4d. Leave the original checkout and its assets alone.
 - Scope is Surprise me within the trip, earned intel, personal history, campaign favorites and a full city hologram inside the apartment. Keep live signals capped, travel in Life and the atlas authoritative. Logs in /private/tmp/nct-explore-01a2af4d.
-- Published c39f00da passed CI including 8,208 tests and migration replay. This checkpoint keeps the price and action together on a short phone. All 42 map-specific desktop and phone cases passed on the compact panel plus lint, formatting and typecheck. The six existing camera cases passed earlier. Reviewed seven apartments, isolated Life and Play, 23 sizes and 20 dedicated card layouts. Guide, README, roadmap and three screenshots remain local. Next finish shared apartment regressions, full tests and production build, then publish docs and verify the precise PR head. No hosted writes.
-- Resume with “Check this branch and the PR against current main before continuing the five milestone 5 map features.”
+- Implementation `295aa057` pushed. [Player guide, implementation notes and screenshots](your-night-city.md) cover `src/features/{atlas,campaign,home,life,play}`, `src/lib/backend/campaigns.ts` and `e2e/`. Lint had 16 existing warnings and no errors. Formatting, typecheck, 8,208 tests, production build and 60 desktop/phone Chromium cases passed. Checked all seven housing layouts. [CI on the code](https://github.com/LeviJohnsonNC/nightcitytales/actions/runs/52032937604) passed including migration replay on retry after a registry pull limit. Local test campaigns only, no hosted saves or physical devices.
+- The last commit adds only the guide, screenshots, handoff, README and roadmap. Check #586 live for the exact final CI and merge status. Leave merging to the owner. After merge, resume with “Merged #586. Continue the city map with milestone 6, travel animation, transitions and sound.”
 
 # City map milestone 4 merged in #584
 
