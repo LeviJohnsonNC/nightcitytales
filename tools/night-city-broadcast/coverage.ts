@@ -6,8 +6,12 @@ import { DISTRICTS } from "../../src/engine/geography";
 import { PLACE_FLAGS } from "../../src/engine/placeState";
 import { placeChangedEventData } from "../../src/engine/ledger";
 import { generateJob } from "../../src/engine/missions/generator";
+import { GROUNDS, OUTDOOR_HOURS } from "../../src/engine/outdoors";
+import { groundScene } from "../../src/engine/placeLayout";
 import { screamsheet, type SheetEvent } from "../../src/engine/screamsheet";
 import { tune } from "../../src/features/broadcast/feed";
+import { backFaces } from "../../src/features/play/courtyard/backWalls";
+import { exposedSpans } from "../../src/features/play/courtyard/frontage";
 
 const handle = "PRIVATE-SENDER";
 function verify(event: SheetEvent, district?: string) {
@@ -74,3 +78,44 @@ for (let seed = 1; seed <= 128; seed++) {
 }
 assert.ok(leaks && place.inPrint && place.archive && place.empty);
 console.log({ place, quiet, leaks });
+// Optional layout census. "here" uses the venue's own map. Other values
+// describe possible nearby spots. These counts precede camera and light culling.
+if (process.argv.includes("--streets")) {
+  for (const at of GROUNDS) {
+    const venues = new Set<string>(),
+      districts = new Set<string>();
+    const counts = { boards: 0, exposed: 0, tall: 0, maxHung: 0 };
+    for (const district of DISTRICTS)
+      for (const venue of district.locations)
+        for (const hour of OUTDOOR_HOURS) {
+          counts.boards++;
+          const { arena } = groundScene(
+            venue.key,
+            { at, weather: "rain", things: [] },
+            hour,
+          ).layout;
+          const env = arena.environment;
+          if (!env?.outdoors) continue;
+          let hung = 0;
+          const surfaces = new Set<string>();
+          for (const { structure, edge, screens } of backFaces(arena)) {
+            for (const panel of screens ?? []) {
+              hung++;
+              const spans = exposedSpans(structure, edge, env.structures);
+              if (!spans.some(([a, b]) => a <= panel.s - panel.w / 2 && b >= panel.s + panel.w / 2))
+                continue;
+              const key = [structure.id, edge, panel.n].join("/");
+              assert(!surfaces.has(key), key);
+              surfaces.add(key);
+              if (panel.h > panel.w) counts.tall++;
+              venues.add(venue.key);
+              districts.add(district.key);
+            }
+          }
+          assert(hung <= 4);
+          counts.maxHung = Math.max(counts.maxHung, hung);
+          counts.exposed += surfaces.size;
+        }
+    console.log({ at, venues: venues.size, districts: districts.size, ...counts });
+  }
+}

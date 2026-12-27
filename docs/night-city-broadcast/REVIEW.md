@@ -125,6 +125,24 @@ geometry, collision, cover or targets. A sign changes programme every
 The same spot has a separate vertical composition. The ad never carries
 the player's name, incident footage or a headline onto a tactical board.
 
+For a live comparison with the local Vite server running, open either address in
+a fresh browser tab. Change `hour=day` to `hour=night` for the same camera
+after sunset. These are the game's existing scenery-only review controls.
+
+```text
+http://127.0.0.1:5815/scene-review?at=o3&outside=here&hour=day&weather=rain&cam=-355,-113,2.6
+http://127.0.0.1:5815/scene-review?at=g11&outside=here&hour=day&weather=rain&cam=-395,-195,2.3
+```
+
+Run `bun tools/night-city-broadcast/coverage.ts --streets` for a layout check.
+On the venues' own maps, **21 venues in 15 districts** have an exposed sign.
+Counting day and night separately gives 90 landscape and 24 portrait surfaces.
+All 4,060 combinations of 203 places, ten ground choices and two hours in
+rain respected the original four-sign limit. They included 3,898 exposed
+surfaces, of which 946 were tall. Nearby ground choices can reuse a map.
+These are possible placements before camera and lighting checks. The pictures
+above and the board test show actual rendered displays.
+
 ### Phone review
 
 | At home                                 | NC8                                     | The cutting                                 | Long edition                                 |
