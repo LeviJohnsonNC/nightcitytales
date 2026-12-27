@@ -344,3 +344,55 @@
     margin-top: 4px;
   }
 }
+
+/* Fade the one full-size target without resizing it or affecting hit testing. */
+.nc-atlas[data-motion="on"][data-state="open"] {
+  animation: nc-map-in 0.22s ease-out both;
+}
+.nc-atlas[data-motion="on"][data-state="closed"] {
+  animation: nc-map-out 0.16s ease-in both;
+  pointer-events: none;
+}
+.nc-atlas[data-motion="on"] .nc-relief[data-ready="true"] {
+  animation: nc-map-in 0.32s ease-out both;
+}
+.nc-atlas[data-motion="on"][data-state="open"] .nc-viewport::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background: linear-gradient(0deg, transparent 90%, #45f9ff19 98%, #44ffff88 99.6%, transparent);
+  animation: nc-scan 0.62s cubic-bezier(0.27, 0.74, 0.24, 1) both;
+}
+@keyframes nc-map-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes nc-map-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes nc-scan {
+  from {
+    transform: translateY(-22%);
+  }
+  to {
+    transform: translateY(110%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nc-atlas[data-state],
+  .nc-atlas[data-state] .nc-viewport::before,
+  .nc-atlas[data-state] .nc-relief {
+    animation: none;
+  }
+}

@@ -57,6 +57,7 @@ export function AtHome({
     button: HTMLButtonElement,
     depart: (req: TripRequest) => Promise<void>,
     address: string | null,
+    bearing: number,
   ) => void;
   talk: Talk;
   onClose: () => void;
@@ -266,7 +267,7 @@ export function AtHome({
               from={bundle.campaign.location_key}
               favorites={bundle.favoritePlaces}
               minute={clock.minute}
-              onPlan={(button, address) =>
+              onPlan={(button, address, bearing) =>
                 onMap(
                   button,
                   async (request) => {
@@ -275,6 +276,7 @@ export function AtHome({
                     await now.current.depart(request);
                   },
                   address,
+                  bearing,
                 )
               }
             />

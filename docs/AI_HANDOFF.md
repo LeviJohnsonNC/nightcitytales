@@ -1,8 +1,8 @@
-# Night City map · milestone 6 · 2026-12-27 01:30:14 UTC
+# Night City map · milestone 6 · 2026-12-27 01:56:01 UTC
 
-- `codex/city-in-motion` from merged #586 (b013b84a). Worktree /private/tmp/nct-city-map-01a2af4d. Keep the original checkout and its unrelated changes untouched. Logs in /private/tmp/nct-journey-01a2af4d.
+- [PR #588](https://github.com/LeviJohnsonNC/nightcitytales/pull/588) · `codex/city-in-motion` from merged #586 (b013b84a). Worktree /private/tmp/nct-city-map-01a2af4d. Keep the original checkout and its unrelated changes untouched. Logs in /private/tmp/nct-journey-01a2af4d.
 - Aim for optional confirmed-leg cinematics, arrival and screen transitions, district sound and effects, adaptive detail and mobile controls with reduced motion and a fast flat map. Keep travel authority in Life.
-- First checkpoint on the task branch, pending publication. Added confirmed travel films, shared audio mixer, map sound assets, preferences and frame pacing in src/features/atlas, src/lib/sceneMixer.ts, Life and Home. All 100 targeted tests passed across focused runs after consolidating the flat image filter, plus scoped lint and typecheck. Reviewed original sounds, MP3s, seams, touch 2D vehicle and desktop 3D cab in isolated Chromium. Next finish local rooftop detail, screen transitions, controls, integration tests and full gates. No hosted campaign used.
+- First checkpoint 6181c212 passed CI. This second checkpoint adds close-range roof details (~11,136 extra triangles and 1.07 MB peak in sample), home and combat camera transfers, read-only maps in both campaign fights, sound/rendering guards, loading focus and isolated browser fixtures. Local Chromium on desktop and phone passed delayed receipt, sound, midnight, reduced motion, visibility and context loss (motion6a), followed by 8/8 fallback preference, projector to Life and combat tests (handoff6a) after correcting the fallback notice on reopen. 93 atlas unit tests and interim typecheck passed, scoped lint has existing skirmish export warnings. No live writes. Next polish touch controls, verify actual playback, run full gates and finish PR.
 - Resume with “Check the branch and PR, then finish city map milestone 6 from this handoff.”
 
 # Night City map · milestone 5 merged in #586

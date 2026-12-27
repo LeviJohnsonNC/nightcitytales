@@ -16,7 +16,7 @@ type Scene = {
   driving?: boolean;
   quality: Quality;
 };
-type Props = Scene & { onFailure: () => void; hologram?: boolean };
+type Props = Scene & { onFailure: () => void; hologram?: boolean; onReady?: () => void };
 
 /** Camera changes require one frame even when animation is paused. Ambient
  * frames never set React state or move DOM pins. Don't render behind a hidden
@@ -98,6 +98,7 @@ export function ReliefLayer(props: Props) {
       if (first) {
         first = false;
         setReady(true);
+        next.current.onReady?.();
       }
       if (moving) schedule();
     }
@@ -112,7 +113,7 @@ export function ReliefLayer(props: Props) {
     Promise.all([import("./renderer"), loadRelief(controller.signal)])
       .then(([{ createRenderer }, model]) => {
         if (controller.signal.aborted) return;
-        engine = createRenderer(el, model, next.current.hologram);
+        engine = createRenderer(el, model, next.current.hologram, refresh);
         schedule();
       })
       .catch(failed);

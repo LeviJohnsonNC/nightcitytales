@@ -128,6 +128,10 @@ export function SceneReview() {
   });
   const [trips, setTrips] = useState<TripRequest[]>([]);
   const depart = async (request: TripRequest) => {
+    if (params.has("hold"))
+      await new Promise<void>((resolve) =>
+        window.addEventListener("fixture-arrived", () => resolve(), { once: true }),
+      );
     if (params.has("stale"))
       throw new Error("The trip changed. Check your route and departure time again.");
     setTrips((previous) => [...previous, request]);

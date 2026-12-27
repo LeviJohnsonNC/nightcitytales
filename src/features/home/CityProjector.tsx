@@ -13,7 +13,7 @@ type Props = {
   planning?: boolean;
   from?: string | null | undefined;
   favorites?: string[] | undefined;
-  onPlan?: (button: HTMLButtonElement, address: string | null) => void;
+  onPlan?: (button: HTMLButtonElement, address: string | null, bearing: number) => void;
 };
 
 /** One projector in every floor plan. The standalone room can orbit
@@ -35,11 +35,11 @@ export function CityProjector({
     stage.projectCity(planning ? "planner" : "project");
     return () => stage.projectCity(null);
   }, [stage, open, planning]);
-  function plan(address: string | null) {
+  function plan(address: string | null, bearing: number) {
     if (!launcher.current || !onPlan) return;
     switching.current = true;
     setOpen(false);
-    onPlan(launcher.current, address);
+    onPlan(launcher.current, address, bearing);
   }
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>

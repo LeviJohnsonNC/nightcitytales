@@ -2,7 +2,7 @@
  * loader, map, apartment and travel all use one isolated campaign. */
 import { CAMPAIGN_ID, fakeBackend, freshDb } from "@/features/life/__tests__/lifeTurnHarness";
 
-const db = freshDb({ location: "p4", day: 3 });
+const db = freshDb({ location: location.search.includes("fight-map") ? "d4" : "p4", day: 3 });
 db.campaign.housing_id = "studio_apartment";
 db.campaign.home_place_key = "p4";
 db.campaign.known_places = ["p4", "d4", "g6", "s1"];

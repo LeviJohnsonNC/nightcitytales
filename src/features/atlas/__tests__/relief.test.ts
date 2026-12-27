@@ -15,6 +15,7 @@ import {
 } from "../scene/camera";
 import { RELIEF_URL, decodeRelief, districtMaterials } from "../scene/relief";
 import { cityMesh } from "../scene/cityMesh";
+import { rooftopTiles } from "../scene/rooftops";
 import { mapLight } from "../scene/renderer";
 import { showpiece, SHOWPIECES } from "../scene/landmarks";
 import { placeOnMap } from "../mapWarp";
@@ -37,6 +38,26 @@ describe("Night City relief", () => {
     for (const district of DISTRICTS)
       expect(materials.has(districtMaterials[district.key]!)).toBe(true);
     expect(new Set(strips.filter((_, i) => i % 5 === 0))).toEqual(new Set([0, 50, 51, 52, 53]));
+  });
+  it("builds bounded local detail on demand and reuses a tile across small pans", () => {
+    const detail = rooftopTiles(decodeRelief(data));
+    const origin = atAddress("d4")!;
+    const close = detail([origin.x, 0.4, origin.z])!;
+    expect(close.length).toBeGreaterThan(0);
+    expect(detail([origin.x, 1, origin.z])).toBeUndefined();
+    const kinds = new Set<number>();
+    for (const d of DISTRICTS) {
+      const { x, z } = atAddress(d.key)!;
+      const mesh = detail([x, 0.25, z]);
+      if (!mesh) continue;
+      expect(mesh.length % 24).toBe(0);
+      expect(mesh.length / 24).toBeLessThan(20000);
+      expect(mesh.every(Number.isFinite)).toBe(true);
+      for (let i = 0; i < mesh.length; i += 8) kinds.add(mesh[i + 3]!);
+    }
+    expect(kinds.has(78) && kinds.has(79)).toBe(true);
+    const again = detail([origin.x, 0.4, origin.z])!;
+    expect(Buffer.from(again.buffer).equals(Buffer.from(close.buffer))).toBe(true);
   });
   it("attaches traffic to strips and builds signs, smoke and aircraft in bounded batches", () => {
     const model = decodeRelief(data);

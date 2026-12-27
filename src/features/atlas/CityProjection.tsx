@@ -26,7 +26,7 @@ type Props = {
   from?: string | null | undefined;
   favorites?: string[] | undefined;
   minute: number;
-  onPlan?: ((key: string | null) => void) | undefined;
+  onPlan?: ((key: string | null, bearing: number) => void) | undefined;
 };
 
 function locate(key: string) {
@@ -312,7 +312,11 @@ export default function CityProjection({ from, minute, favorites = [], onPlan }:
           <ChevronDown aria-hidden />
         </div>
         {onPlan && (
-          <button type="button" className="hm-plan" onClick={() => onPlan(key || null)}>
+          <button
+            type="button"
+            className="hm-plan"
+            onClick={() => onPlan(key || null, bearing.current)}
+          >
             {key ? "Preview trip" : "Open city map"}
             <ArrowUpRight />
           </button>

@@ -25,7 +25,12 @@ import type { Focus } from "./scene/framing";
 
 /** Session-local route ideas survive closing the dialog but never write a
  * campaign event. Only the explicit departure below leaves this component. */
-export function useMapPlanner(session: MapSession, open = true, address?: string | null) {
+export function useMapPlanner(
+  session: MapSession,
+  open = true,
+  address?: string | null,
+  tactical = false,
+) {
   const { from, clock, vehicle, entries } = session;
   const [choice, setChoice] = useState<Ride>(vehicle ? "vehicle" : "cab");
   const ride = choice === "vehicle" && !vehicle ? "cab" : choice;
@@ -46,7 +51,7 @@ export function useMapPlanner(session: MapSession, open = true, address?: string
   const [area, setArea] = useState<Coverage | null>(null);
   const enabled = active.length > 0;
   const index = useMemo(() => (enabled ? session.layers() : null), [session, enabled]);
-  const personal = usePersonalMap(session, open && active.includes("personal"));
+  const personal = usePersonalMap(session, open && active.includes("personal"), tactical);
   const { selection } = personal;
   const overlay = useMemo(
     () => index && activeLayers(index, active, area, selection),

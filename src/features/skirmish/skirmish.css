@@ -2180,3 +2180,36 @@ b.sk-own {
 .sk-memo-go button:disabled {
   opacity: 0.55;
 }
+/* The fight uses its own controls. Leave room for the turn indicator. */
+.sk-corner .sk-map {
+  min-height: 40px;
+  justify-content: center;
+  color: var(--sk-cyan);
+  background: var(--sk-panel);
+}
+@media (max-width: 510px) {
+  .sk-corner:has(.sk-map) {
+    gap: 4px;
+    right: max(8px, env(safe-area-inset-right));
+  }
+  .sk-map span {
+    display: none;
+  }
+  .sk-corner .sk-map {
+    width: 40px;
+    padding: 0;
+  }
+  .sk-corner .sk-map svg {
+    width: 19px;
+    height: 19px;
+  }
+}
+@media (max-width: 374px) {
+  .sk-screen:has(.sk-map) .sk-top {
+    left: max(6px, env(safe-area-inset-left));
+  }
+  .sk-screen:has(.sk-map) .sk-round {
+    gap: 6px;
+    padding-inline: 6px;
+  }
+}

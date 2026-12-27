@@ -48,7 +48,7 @@ export function TravelFilm({ journey, frame, paint, paper, onSkip }: Props) {
     paint,
     () => () => {
       const shot = journeyShot(journey, frame, performance.now(), !!art && !broken);
-      const view = cameraView(shot.camera, frame);
+      const view = cameraView(shot.camera, frame, shot.shift);
       if (route.current) rideTrail(route.current, frame, view, journey, shot);
       const print = paper.current;
       if (print) {

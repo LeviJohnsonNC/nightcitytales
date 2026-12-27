@@ -1,3 +1,4 @@
+import type { rooftopTiles } from "./rooftops";
 import type { View, Point } from "./camera";
 import { cityMesh } from "./cityMesh";
 import { displayNames } from "./landmarks";
@@ -54,11 +55,17 @@ export type RenderSettings = {
   district?: string | undefined;
   address?: Point | undefined;
   mirrors: boolean;
+  details: boolean;
 };
 
 /** The map owns this context and every allocation in it. Opening the Agent
  * multiple times must not strand render targets or animation loops. */
-export function createRenderer(canvas: HTMLCanvasElement, relief: Relief, hologram = false) {
+export function createRenderer(
+  canvas: HTMLCanvasElement,
+  relief: Relief,
+  hologram = false,
+  refresh: () => void,
+) {
   const gl = canvas.getContext("webgl2", {
     antialias: false,
     alpha: hologram,
@@ -71,7 +78,9 @@ export function createRenderer(canvas: HTMLCanvasElement, relief: Relief, hologr
     dispose.push(() => release(obj));
     return obj;
   }
+  let destroyed = false;
   function destroy() {
+    destroyed = true;
     while (dispose.length) dispose.pop()!();
     if (gl && !gl.isContextLost()) gl.getExtension("WEBGL_lose_context")?.loseContext();
   }
@@ -103,22 +112,52 @@ export function createRenderer(canvas: HTMLCanvasElement, relief: Relief, hologr
         const b = resource(gl.createBuffer(), (b) => gl.deleteBuffer(b));
         gl.bindBuffer(type, b);
         gl.bufferData(type, data, gl.STATIC_DRAW);
+        return b;
       };
-      buffer(gl.ARRAY_BUFFER, data);
+      const positions = buffer(gl.ARRAY_BUFFER, data);
       const count = indices ? 1 : 2;
       for (let i = 0; i < count; i++) {
         gl.enableVertexAttribArray(i);
         gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 16 * count, i * 16);
       }
       if (indices) buffer(gl.ELEMENT_ARRAY_BUFFER, indices);
-      return vao;
+      return { vao, positions };
     };
     const { positions, elements, lights, models, roadEdges } = cityMesh(relief);
     const buildings = upload(positions, elements),
       objects = upload(models),
       points = upload(lights);
+    // No close-up module, GPU storage or mesh building on the overview,
+    // in the projector, on Saver or until the player actually zooms in.
+    let requested = false;
+    let roofs: ReturnType<typeof rooftopTiles> | undefined;
+    let local: ReturnType<typeof upload> | undefined;
+    let localCount = 0;
+    const detail = (center: View["center"]) => {
+      if (!requested) {
+        requested = true;
+        void import("./rooftops")
+          .then(({ rooftopTiles }) => {
+            if (destroyed) return;
+            roofs = rooftopTiles(relief);
+            refresh();
+          })
+          .catch(() => {
+            /* The standard relief remains fully interactive offline. */
+          });
+      }
+      const data = roofs?.(center);
+      if (data) {
+        if (!local) local = upload(data);
+        else {
+          gl.bindBuffer(gl.ARRAY_BUFFER, local.positions);
+          gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW);
+        }
+        localCount = data.length / 8;
+      }
+    };
     // Only the street vertices at the end of the mesh have nonzero offsets.
-    gl.bindVertexArray(buildings);
+    gl.bindVertexArray(buildings.vao);
     const edges = resource(gl.createBuffer(), (b) => gl.deleteBuffer(b));
     gl.bindBuffer(gl.ARRAY_BUFFER, edges);
     gl.bufferData(gl.ARRAY_BUFFER, positions.length * 2, gl.STATIC_DRAW);
@@ -148,7 +187,8 @@ export function createRenderer(canvas: HTMLCanvasElement, relief: Relief, hologr
     const at = (name: string) => gl.getUniformLocation(main, name);
     const axes = ["right", "up", "back", "center"] as const;
     const basis = axes.map((k) => [k, at(k)] as const);
-    const lens = at("lens"),
+    const shift = at("shift"),
+      lens = at("lens"),
       zone = at("zone"),
       pin = at("pin"),
       mirror = at("mirror");
@@ -165,7 +205,7 @@ export function createRenderer(canvas: HTMLCanvasElement, relief: Relief, hologr
       h = 0;
     const draw = (
       view: View,
-      { width, height, minute, district, address, time, mirrors }: RenderSettings,
+      { width, height, minute, district, address, time, mirrors, details }: RenderSettings,
     ) => {
       const { daylight, sunset } = mapLight(minute);
       const activate = (program: WebGLProgram, index: number) => {
@@ -197,19 +237,27 @@ export function createRenderer(canvas: HTMLCanvasElement, relief: Relief, hologr
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       activate(main, 0);
       for (const [name, loc] of basis) gl.uniform3fv(loc, view[name]);
+      gl.uniform1f(shift, 2 * view.shift);
       gl.uniform4f(lens, view.f / view.aspect, view.f, view.dist, h * 1.58);
       gl.uniform3f(pin, address?.x ?? 0, address?.z ?? 0, address ? 1 : 0);
       gl.uniform1f(zone, district ? (districtMaterials[district] ?? -1) : -1);
       const solid = (reflect: number) => {
         gl.uniform1f(mirror, reflect);
-        gl.bindVertexArray(buildings);
+        gl.bindVertexArray(buildings.vao);
         gl.drawElements(gl.TRIANGLES, triangles, gl.UNSIGNED_INT, 0);
-        gl.bindVertexArray(objects);
+        gl.bindVertexArray(objects.vao);
         gl.drawArrays(gl.TRIANGLES, 0, props);
       };
       if (mirrors && view.dist < 11) solid(1);
       solid(0);
-      gl.bindVertexArray(points);
+      if (details && !hologram && view.dist < 5.7) {
+        detail(view.center);
+        if (local && localCount) {
+          gl.bindVertexArray(local.vao);
+          gl.drawArrays(gl.TRIANGLES, 0, localCount);
+        }
+      }
+      gl.bindVertexArray(points.vao);
       gl.enable(gl.BLEND);
       gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE);
       gl.depthMask(false);

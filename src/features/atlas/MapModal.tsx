@@ -25,6 +25,7 @@ import { placeKeyOf } from "@/engine/geography";
 import { useReducedMotion } from "./useReducedMotion";
 
 type Controls = {
+  entrance?: number | "combat" | undefined;
   address?: string | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -43,12 +44,13 @@ export function MapModal({
   onOpenChange,
   returnFocus,
   session,
+  entrance,
   address,
   onTravel,
   travelBusy,
 }: Controls & { session: MapSession }) {
   const { clock, from } = session;
-  const planner = useMapPlanner(session, open, address);
+  const planner = useMapPlanner(session, open, address, entrance === "combat");
   const {
     overlay,
     selected,
@@ -72,7 +74,18 @@ export function MapModal({
   const [paused, setPaused] = useState<boolean | null>(null);
   const animate = !(paused ?? prefersReduced);
   const close = () => onOpenChange(false);
-  const { journey, afterTravel } = useJourney(open, animate && settings.options.travel, close);
+  const { journey: playing, afterTravel } = useJourney(
+    open,
+    animate && settings.options.travel,
+    close,
+  );
+  // Radix retains the scene for its short exit fade. Keep the final shot
+  // intact through that fade without retaining a GL context once it ends.
+  const lastFrame = useRef(playing);
+  useEffect(() => {
+    if (open) lastFrame.current = playing;
+  }, [open, playing]);
+  const journey = open ? playing : lastFrame.current;
   const soundTarget = journey?.leg.request.to ?? selected?.key ?? placeKeyOf(from) ?? from;
   useMapSound(
     open,
@@ -148,6 +161,9 @@ export function MapModal({
           aria-describedby={undefined}
           data-expanded={expanded || !!journey || undefined}
           data-journey={journey ? journey.leg.request.ride : undefined}
+          data-entrance={
+            entrance === "combat" ? "combat" : entrance === undefined ? "city" : "home"
+          }
           data-motion={animate ? "on" : "off"}
           onOpenAutoFocus={(event) => {
             event.preventDefault();
@@ -187,27 +203,26 @@ export function MapModal({
             </div>
           </header>
           <div className="nc-main">
-            {open && (
-              <MapViewport
-                {...{ from, focus, entries, trace, selected, visible, flat, expanded, animate }}
-                overlay={overlay}
-                minute={clock.minute}
-                stops={(planner.idea ?? plan).legs.map((leg) => leg.request.to)}
-                onFocus={planner.setFocus}
-                frameResults={planner.frameResults}
-                onPick={pick}
-                settings={settings}
-                journey={journey}
-                onSkip={close}
-                onFailure={() => setFallback(true)}
-                onFlat={(next) => {
-                  setFallback(false);
-                  settings.update({ flat: next });
-                }}
-                onPause={() => setPaused(animate)}
-                onExpand={() => setExpanded(!expanded)}
-              />
-            )}
+            <MapViewport
+              entrance={entrance}
+              {...{ from, focus, entries, trace, selected, visible, flat, expanded, animate }}
+              overlay={overlay}
+              minute={clock.minute}
+              stops={(planner.idea ?? plan).legs.map((leg) => leg.request.to)}
+              onFocus={planner.setFocus}
+              frameResults={planner.frameResults}
+              onPick={pick}
+              settings={settings}
+              journey={journey}
+              onSkip={close}
+              onFailure={() => setFallback(true)}
+              onFlat={(next) => {
+                setFallback(false);
+                settings.update({ flat: next });
+              }}
+              onPause={() => setPaused(animate)}
+              onExpand={() => setExpanded(!expanded)}
+            />
             <aside
               className="nc-sidebar"
               aria-label="City directory and trip"
@@ -307,7 +322,11 @@ export function MapModal({
                   {!first ? (
                     <p>{inserting ? "Choose a different stop." : "You’re here"}</p>
                   ) : !onTravel ? (
-                    <p>Route preview · Travel resumes in Life</p>
+                    <p>
+                      {entrance === "combat"
+                        ? "Combat · Route preview only"
+                        : "Route preview · Travel resumes in Life"}
+                    </p>
                   ) : (
                     <button
                       className="nc-go"

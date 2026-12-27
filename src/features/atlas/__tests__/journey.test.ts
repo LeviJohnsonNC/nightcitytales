@@ -28,6 +28,18 @@ describe("presentation of a single saved map trip", () => {
     expect(end.point.z).toBeCloseTo(atAddress("d4")!.z, 8);
     expect(end.camera.el).toBe(23);
   });
+  it("reframes the destination without changing the signed landmark's perspective", () => {
+    const leg = planRoute(start, [{ key: "d4" }]).legs[0]!;
+    const trip = confirmedJourney(leg, 0)!;
+    const wide = { width: 1360, height: 800, flat: false };
+    const end = journeyShot(trip, wide, trip.duration);
+    const centre = cameraView(end.camera, wide, end.shift);
+    expect(centre.project(end.camera, end.camera.y).x).toBeCloseTo(wide.width * 0.265);
+    const pixel = centre.project(atAddress("d4")!);
+    expect(centre.ground(pixel.x, pixel.y).z).toBeCloseTo(atAddress("d4")!.z);
+    expect(journeyShot(trip, frame, trip.duration).shift).toBeCloseTo(0);
+    expect(journeyShot(trip, wide, trip.duration, false).shift).toBeCloseTo(0);
+  });
   it("retains precise origins, the real vehicle and same-district paths", () => {
     const from = positionKey("d4", { x: 250, y: 350 });
     const leg = planRoute(

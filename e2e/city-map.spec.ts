@@ -668,3 +668,188 @@ test("surprise me fits a stay and the onward trip before a deadline", async ({ p
   await fits(page);
   expect(errors).toEqual([]);
 });
+
+async function moving(page: Page) {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(page.locator(".nc-atlas")).toHaveAttribute("data-motion", "on");
+}
+
+test("cinematic travel waits for the receipt, follows the first leg and keeps the next one", async ({
+  page,
+}) => {
+  const { dialog, trigger, errors } = await openMap(page, "minute=1430&hold");
+  await moving(page);
+  await button(page, "Cab").click();
+  await dialog.locator(".nc-featured").getByText("Totentanz").click();
+  await button(page, "Stop on the way").click();
+  await page.getByRole("searchbox").fill("Xanadu");
+  await dialog.locator(".nc-results .nc-address").first().click();
+  await dialog.locator(".nc-go").click();
+  await expect(dialog.locator(".nc-go")).toHaveText("Travelling…");
+  await expect(dialog.locator(".nc-film")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event("fixture-arrived")));
+  const film = dialog.locator(".nc-film");
+  await expect(film).toHaveAttribute("data-ride", "cab");
+  await expect(film.locator("h3")).toHaveText("Xanadu");
+  await expect(film.locator(".nc-film-times")).toContainText("23:59");
+  const skip = button(page, "Skip travel animation");
+  await expect(skip).toBeFocused();
+  await expect(skip).toBeInViewport();
+  await skip.click();
+  await expect(trigger).toBeFocused();
+  const receipt = JSON.parse((await page.locator("main > output").textContent())!);
+  expect(receipt).toHaveLength(1);
+  expect(receipt[0]).toMatchObject({ from: "heywood_docks", ride: "cab", to: "t10", minutes: 9 });
+  await trigger.click();
+  await expect(dialog.locator(".nc-go")).toContainText("Travel to Totentanz");
+  await expect(dialog.locator(".nc-film")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("cinematic sound is opt-in, crosses midnight and closes itself on arrival", async ({
+  page,
+}) => {
+  const audio: string[] = [];
+  page.on("request", (req) => {
+    if (req.url().includes("/audio/")) audio.push(req.url().split("/").at(-1)!);
+  });
+  const { dialog, trigger, errors } = await openMap(page, "minute=1430");
+  await moving(page);
+  await button(page, "Map settings").click();
+  const sound = page.getByRole("switch", { name: "Map sound" });
+  await expect(sound).not.toBeChecked();
+  expect(audio).toEqual([]);
+  await sound.check();
+  await expect.poll(() => audio).toContain("harbor.mp3");
+  await expect(page.getByRole("slider", { name: "Map volume" })).toHaveValue("32");
+  await button(page, "Close map settings").click();
+  await button(page, "Cab").click();
+  await dialog.locator(".nc-featured").getByText("Totentanz").click();
+  await expect.poll(() => audio).toContain("afterhours.mp3");
+  await dialog.locator(".nc-go").click();
+  const film = dialog.locator(".nc-film");
+  await expect(film).toHaveAttribute("data-stage", "moving");
+  await expect(film).toContainText("Day 4 · 00:08");
+  await expect(film).toHaveAttribute("data-stage", "arrived");
+  await expect(trigger).toBeFocused();
+  expect(audio).toEqual(expect.arrayContaining(["tap.mp3", "cab.mp3", "arrive.mp3"]));
+  await trigger.click();
+  await expect(dialog.locator(".nc-clock")).toContainText("00:08");
+  await button(page, "Map settings").click();
+  await sound.uncheck();
+  await button(page, "Close map settings").click();
+  await button(page, "Close").click();
+  await expect(trigger).toBeFocused();
+  const count = audio.length;
+  await trigger.click();
+  await dialog.locator(".nc-featured").getByText("Club Atlantis").click();
+  await expect(dialog.locator(".nc-photo")).toBeVisible();
+  expect(audio).toHaveLength(count);
+  expect(errors).toEqual([]);
+});
+
+test("explicit flat, instant travel and quality persist, automatic fallback is temporary", async ({
+  page,
+}) => {
+  const loads: string[] = [];
+  page.on("request", (r) => {
+    if (/relief-v1.bin|\/scene\/renderer.ts|\/scene\/rooftops.ts/.test(r.url()))
+      loads.push(r.url());
+  });
+  const { dialog, trigger, errors } = await openMap(page);
+  await button(page, "Close").click();
+  await trigger.click();
+  await expect(dialog.locator(".nc-fallback")).toBeVisible();
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await trigger.click();
+  await expect(dialog.locator(".nc-fallback")).toBeVisible();
+  await button(page, "2D").click();
+  await expect(dialog.locator(".nc-fallback")).toHaveCount(0);
+  await button(page, "Map settings").click();
+  await page.getByRole("switch", { name: "Cinematic travel" }).uncheck();
+  await page.getByLabel("3D detail").selectOption("saver");
+  await button(page, "Close map settings").click();
+  const count = loads.length;
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await trigger.click();
+  await expect(dialog.locator(".nc-paper")).toBeVisible();
+  expect(loads).toHaveLength(count);
+  await moving(page);
+  await button(page, "Map settings").click();
+  await expect(page.getByLabel("3D detail")).toHaveValue("saver");
+  await expect(page.getByRole("switch", { name: "Cinematic travel" })).not.toBeChecked();
+  await button(page, "Close map settings").click();
+  await dialog.locator(".nc-featured").getByText("Xanadu").click();
+  await dialog.locator(".nc-go").click();
+  await expect(trigger).toBeFocused({ timeout: 2500 });
+  expect(JSON.parse((await page.locator("main > output").textContent())!)).toHaveLength(1);
+  expect(errors).toEqual([]);
+});
+
+test("detail is local to close-ups, context loss and Escape do not replay the receipt", async ({
+  page,
+}) => {
+  test.setTimeout(105000);
+  const imports: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/scene/rooftops.ts")) imports.push(r.url());
+  });
+  const { dialog, errors, trigger } = await openMap(page, "nomad", true);
+  const scene = dialog.locator(".nc-relief");
+  await button(page, "Map settings").click();
+  await page.getByLabel("3D detail").selectOption("saver");
+  await button(page, "Close map settings").click();
+  await expect(scene).toHaveAttribute("data-detail", "saver");
+  await dialog.locator(".nc-featured").getByText("Totentanz").click();
+  await expect(dialog.locator(".nc-go")).toBeVisible();
+  expect(imports).toHaveLength(0);
+  await button(page, "Map settings").click();
+  await page.getByLabel("3D detail").selectOption("high");
+  await expect(scene).toHaveAttribute("data-detail", "high");
+  await expect.poll(() => imports.length).toBe(1);
+  await button(page, "Close map settings").click();
+  await moving(page);
+  await dialog.locator(".nc-go").click();
+  await expect(dialog.locator(".nc-film")).toHaveAttribute("data-ride", "vehicle");
+  await scene.evaluate((el) =>
+    (el as HTMLCanvasElement)
+      .getContext("webgl2")!
+      .getExtension("WEBGL_lose_context")!
+      .loseContext(),
+  );
+  await expect(dialog.locator(".nc-paper")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  expect(JSON.parse((await page.locator("main > output").textContent())!)).toHaveLength(1);
+  expect(errors).toEqual([]);
+});
+
+test("instant travel follows motion settings and a hidden tab never replays a journey", async ({
+  page,
+}) => {
+  const { dialog, trigger, errors } = await openMap(page);
+  await button(page, "Walk").click();
+  await dialog.locator(".nc-featured").getByText("Totentanz").click();
+  await dialog.locator(".nc-go").click();
+  await expect(trigger).toBeFocused({ timeout: 2200 });
+  await trigger.click();
+  await moving(page);
+  await dialog.locator(".nc-featured").getByText("Club Atlantis").click();
+  await dialog.locator(".nc-go").click();
+  await expect(dialog.locator(".nc-film")).toHaveAttribute("data-ride", "foot");
+  await page.evaluate(() => {
+    Object.defineProperty(document, "hidden", { configurable: true, value: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect(trigger).toBeFocused({ timeout: 2200 });
+  await page.evaluate(() => {
+    Reflect.deleteProperty(document, "hidden");
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await trigger.click();
+  await expect(dialog.locator(".nc-film")).toHaveCount(0);
+  expect(JSON.parse((await page.locator("main > output").textContent())!)).toHaveLength(2);
+  expect(errors).toEqual([]);
+});

@@ -12,6 +12,7 @@ import { whatHappened } from "./fightReport";
 import { resume } from "./fightState";
 import { lifeCast } from "./lifeCast";
 import { keep, remembered, SkirmishFight, useFightSound } from "./SkirmishFight";
+import { FightMap } from "@/features/atlas/FightMap";
 import { INJURY } from "./skirmishGear";
 
 const KNOWN = "skirmish-known";
@@ -82,7 +83,8 @@ function Kept({
   onOver: () => void;
 }) {
   const { live, saved, day, portrait } = fight;
-  const { sound, button } = useFightSound();
+  const [readingMap, setReadingMap] = useState(false);
+  const { sound, button } = useFightSound(readingMap);
   const [status, setStatus] = useState<Keeping>("kept");
   const [keeper] = useState(() => new FightKeeper(campaignId, day, live, saved, setStatus));
   const [first] = useState(() => !remembered(KNOWN));
@@ -115,6 +117,18 @@ function Kept({
         room={live}
         sound={sound}
         loading={where}
+        covered={readingMap}
+        corner={(canInspect) => (
+          <div className="sk-corner">
+            {(readingMap || (canInspect && status === "kept")) && (
+              <FightMap campaignId={campaignId} open={readingMap} onOpenChange={setReadingMap} />
+            )}
+            {button}
+            <Link to="/roster" className="sk-leave">
+              Menu
+            </Link>
+          </div>
+        )}
         face={
           picture ? (
             <img src={picture} alt="" className="sk-own" />
@@ -152,12 +166,6 @@ function Kept({
           />
         )}
       </SkirmishFight>
-      <div className="sk-corner">
-        {button}
-        <Link to="/roster" className="sk-leave">
-          Menu
-        </Link>
-      </div>
     </main>
   );
 }

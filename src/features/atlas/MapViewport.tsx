@@ -39,6 +39,7 @@ import { useMapCamera } from "./scene/useMapCamera";
 
 const MAP_MUTE = "saturate(0.8) brightness(0.9)";
 type Props = {
+  entrance: number | "combat" | undefined;
   overlay: ActiveLayers | null;
   focus: Focus;
   onFocus: (focus: Focus) => void;
@@ -64,6 +65,7 @@ type Props = {
 };
 
 export function MapViewport({
+  entrance,
   overlay,
   focus,
   onFocus,
@@ -88,14 +90,15 @@ export function MapViewport({
   onExpand,
 }: Props) {
   const [labels, setLabels] = useState(true);
-  const [failed, setFailed] = useState(false);
+  const failed = flat && !settings.options.flat;
   const [rotate, setRotate] = useState(false);
-  const { surface, frame, view, camera, zoom, orbit } = useMapCamera(
+  const { surface, frame, view, camera, zoom, orbit, onReady } = useMapCamera(
     focus,
     from,
     flat,
     animate,
     !!journey,
+    entrance,
   );
   const paint = useRef<(() => View) | null>(null);
   const paper = useRef<HTMLImageElement>(null);
@@ -146,6 +149,7 @@ export function MapViewport({
           <ReliefLayer
             view={journey ? () => paint.current?.() ?? view : view}
             driving={!!journey}
+            onReady={onReady}
             quality={settings.options.quality}
             frame={frame}
             minute={journey?.leg.arrival.minute ?? minute}
@@ -156,10 +160,7 @@ export function MapViewport({
                 : undefined
             }
             animate={animate}
-            onFailure={() => {
-              setFailed(true);
-              onFailure();
-            }}
+            onFailure={onFailure}
           />
         )}
         {!journey && view && districts && (
@@ -188,13 +189,7 @@ export function MapViewport({
       ) : (
         <>
           <div className="nc-modes nc-dock">
-            <button
-              aria-pressed={!flat}
-              onClick={() => {
-                setFailed(false);
-                onFlat(false);
-              }}
-            >
+            <button aria-pressed={!flat} onClick={() => onFlat(false)}>
               3D
             </button>
             <button aria-pressed={flat} onClick={() => onFlat(true)}>

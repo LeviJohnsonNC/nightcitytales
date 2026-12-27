@@ -1,5 +1,6 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { anchor, cameraView, clamp, constrain, fly, type Camera, type Frame } from "./camera";
+import { projectionPose } from "./projection";
 import { frameTarget, SKYLINE, type Focus } from "./framing";
 
 export function useMapCamera(
@@ -7,7 +8,8 @@ export function useMapCamera(
   from: string,
   flat: boolean,
   animate: boolean,
-  playing = false,
+  playing: boolean,
+  entrance: number | "combat" | undefined,
 ) {
   const surface = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -16,6 +18,7 @@ export function useMapCamera(
   const current = useRef<Camera>(SKYLINE);
   const request = useRef(0);
   const first = useRef(true);
+  const [loaded, setLoaded] = useState(false);
   const show = useCallback((cam: Camera) => {
     current.current = cam;
     commit(cam);
@@ -44,27 +47,46 @@ export function useMapCamera(
   const last = useRef<{ frame: Frame; focus: Focus; from: string; animate: boolean } | null>(null);
   useLayoutEffect(() => {
     if (playing || !frame.width || !frame.height) return;
+    const opening = first.current && animate && !frame.flat && entrance !== undefined;
+    if (opening && !loaded) {
+      const origin =
+        entrance === "combat"
+          ? { ...frameTarget({ kind: "here" }, frame, from), el: 69, dist: 2.9 }
+          : { ...projectionPose(frame), az: entrance };
+      move(origin);
+      return;
+    }
     const prior = last.current;
     last.current = { frame, focus, from, animate };
     // Changing motion preferences must not recenter a manual orbit.
     if (prior?.frame === frame && prior.focus === focus && prior.from === from) return;
     const target = frameTarget(focus, frame, from);
     const start = current.current;
-    if (first.current || !animate || prior?.frame !== frame) {
-      first.current = false;
+    first.current = false;
+    if (!opening && (!animate || prior?.frame !== frame)) {
       move(target);
       return;
     }
     const now = performance.now();
-    const duration = clamp(460 + Math.hypot(target.x - start.x, target.z - start.z) * 48, 460, 910);
+    const duration = opening
+      ? entrance === "combat"
+        ? 730
+        : 1030
+      : clamp(460 + Math.hypot(target.x - start.x, target.z - start.z) * 48, 460, 910);
     const tick = (time: number) => {
       const progress = (time - now) / duration;
-      show(fly(start, target, progress));
+      const next = fly(start, target, progress);
+      if (opening && progress < 1) {
+        // Log zoom leaves time to read the last few blocks from the tabletop.
+        const f = progress * progress * (3 - 2 * progress);
+        next.dist = start.dist * (target.dist / start.dist) ** f;
+      }
+      show(next);
       if (progress < 1) request.current = requestAnimationFrame(tick);
     };
     request.current = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(request.current);
-  }, [focus, frame, from, animate, move, show, playing]);
+  }, [focus, frame, from, animate, move, show, playing, loaded, entrance]);
 
   const zoom = useCallback(
     (ratio: number, x = frame.width / 2, y = frame.height / 2) => {
@@ -196,6 +218,7 @@ export function useMapCamera(
   }, [frame, from, move, orbit, zoom, flat, playing]);
   return {
     surface,
+    onReady: () => setLoaded(true),
     frame,
     camera,
     view: frame.width && frame.height ? cameraView(camera, frame) : null,

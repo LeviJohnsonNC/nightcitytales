@@ -1,7 +1,7 @@
 import { getDistrict, resolvePosition } from "@/engine/geography";
 import type { RoutePlan } from "@/engine/mapTravel";
 import { traceRoute } from "./itinerary";
-import { atAddress, cameraView, clamp, fly, GROUND, type Frame, type Point } from "./scene/camera";
+import { atAddress, clamp, fly, GROUND, type Frame, type Point } from "./scene/camera";
 import { frameTarget } from "./scene/framing";
 
 export type Leg = RoutePlan["legs"][number];
@@ -71,16 +71,13 @@ export function journeyShot(journey: Journey, frame: Frame, now: number, hasArt 
   const target = frameTarget({ kind: "place", key: request.to }, frame, request.from);
   const reveal = clamp((time - arrival + 460) / 1400, 0, 1);
   const camera = fly(chase, { ...target, az: target.az + 7 * (reveal - 1) }, reveal);
-  if (hasArt && frame.width >= frame.height * 1.25 && time > arrival) {
-    // Slide the destination into the left pane of the arrival shot.
-    const { right, f, aspect } = cameraView(camera, frame);
-    const enter = clamp((time - arrival) / 620, 0, 1);
-    const slide = (enter * enter * (3 - 2 * enter) * 0.47 * camera.dist * aspect) / f;
-    camera.x += right[0] * slide;
-    camera.z += right[2] * slide;
-  }
+  // Move the lens centre for the split image. A sideways dolly would
+  // displace closer buildings and hide the destination behind them.
+  const enter =
+    hasArt && frame.width >= frame.height * 1.25 ? clamp((time - arrival) / 620, 0, 1) : 0;
+  const shift = -0.235 * enter * enter * (3 - 2 * enter);
   const crossing = path.find(
     (p) => p.crossing && Math.abs(p.at / total - progress) < 0.14,
   )?.crossing;
-  return { time, point, camera, progress, crossing, arrived: time >= arrival };
+  return { time, point, camera, shift, progress, crossing, arrived: time >= arrival };
 }

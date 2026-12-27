@@ -17,6 +17,7 @@ import { memoryNames, type MemoryKind, type Moment, type PlaceKnowledge } from "
 import type { PersonalMap } from "./usePersonalMap";
 
 export function SavePlace({ entry, book }: { entry: Entry; book: PersonalMap }) {
+  if (book.readOnly) return null;
   const saved = book.selection.favorites.has(entry.key);
   return (
     <button
