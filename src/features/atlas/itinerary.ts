@@ -49,7 +49,7 @@ export type RouteTrace = {
 
 /** The engine supplies district hops and named crossings, not turn-by-turn
  * driving directions. Include every bridge at the centre of the actual span. */
-export function traceRoute(plan: RoutePlan): RouteTrace {
+export function traceRoute(plan: Pick<RoutePlan, "legs">): RouteTrace {
   const points: Point[] = [];
   const spans: RouteTrace["spans"] = [];
   const add = (p: Point | undefined) => {

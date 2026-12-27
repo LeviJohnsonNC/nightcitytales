@@ -6,11 +6,12 @@
 
 Open **Map** in Life or the location pin in play. The clock in the header belongs to the campaign. Moving the camera, looking up a service and planning a route leave the clock alone.
 
-1. Drag to pan. Use the wheel or pinch to zoom at a point. Hold Shift while dragging to orbit and tilt, or twist two fingers to turn. The compass opens discrete steps and a north reset. With the map focused, use arrows, Shift with arrows, plus, minus and Home.
+1. Drag to pan. Use the wheel or pinch to zoom at a point. Double-tap open ground to zoom in. Hold the second tap and drag vertically for one-thumb zoom. Hold Shift while dragging to orbit and tilt, or twist two fingers to turn. The compass opens discrete steps and a north reset. With the map focused, use arrows, Shift with arrows, plus, minus and Home.
 2. **City** frames the atlas and **Here** goes to your position. Pick a district to see its addresses. Select a venue, read its activities and open **Full dossier**. The eye hides secondary labels. The pause button stops ambient motion and camera flights. Reduced motion starts paused.
 3. Try **Ammo**, **Repairs** or **Cyberware**. Tap a time label or use the directory. A single matching address comes into view. **Results** frames a broader search. The directory keeps every match even where labels would collide. Use **Surprise me** to pick an open candidate from the results.
 4. Pick a destination and compare **Cab**, **Walk** and your available Motorpool vehicle. Set **Arrive by**. Select **Stop on the way** and allow time at the stop. The directory checks the whole trip against your deadline. **Add stop** extends a trip after the last address. **Route** shows the crossings.
 5. The large button names the next destination and the time the trip will spend. Confirm only if you want to leave. The next visit estimate is for planning. Spend the actual time there through play. Reopen the map to check the remaining route against the new clock.
+6. **Skip** ends the travel animation. For instant travel, turn off **Cinematic travel** in **Map settings**. Use the same panel to turn on location sound or adjust 3D detail. The map remembers an explicit **2D** selection.
 
 ![A Nomad plans a 15-minute visit to Club Atlantis before Totentanz, crossing San Morro Bridge](city-map/city-meeting.webp)
 
@@ -20,7 +21,7 @@ These are captures of the shipping map component in Chromium. The in-memory camp
 
 ## Scope
 
-Map milestones 1–3 cover the 3D view, venue exploration and trip planning. [Milestone 4](map-layers.md) adds six information layers to the same controls. [Milestone 5](your-night-city.md) adds suggested trips, favorites, personal history, earned intel and an apartment hologram. The directory includes 24 districts and 203 venues, including house-rule addresses. They use the original atlas coordinates and existing artwork. The earlier stand-alone design study is separate from the game.
+Map milestones 1–3 cover the 3D view, venue exploration and trip planning. [Milestone 4](map-layers.md) adds six information layers to the same controls. [Milestone 5](your-night-city.md) adds suggested trips, favorites, personal history, earned intel and an apartment hologram. [Milestone 6](city-in-motion.md) adds optional cinematic travel, local sound, adaptive detail and a read-only map during combat. The directory includes 24 districts and 203 venues, including house-rule addresses. They use the original atlas coordinates and existing artwork. The earlier stand-alone design study is separate from the game.
 
 ## How it works
 

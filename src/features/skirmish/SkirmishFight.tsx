@@ -50,10 +50,10 @@ export const keep = (key: string, value: string) => {
 };
 
 /** What it sounds like, for as long as the screen is up. */
-export function useFightSound() {
+export function useFightSound(covered = false) {
   const [sound] = useState(() => new SkirmishSound());
   const [muted, setMuted] = useState(() => remembered("combat-muted") === "true");
-  useEffect(() => sound.mute(muted), [sound, muted]);
+  useEffect(() => sound.mute(muted || covered), [sound, muted, covered]);
   useEffect(() => {
     if (muted) return;
     holdMusic("Neon Storm Front");
@@ -88,6 +88,8 @@ export function SkirmishFight({
   room: given,
   face,
   notice,
+  covered = false,
+  corner,
   onTurned,
   children,
 }: {
@@ -104,6 +106,8 @@ export function SkirmishFight({
   face?: ReactNode;
   /** Anything the player should know that is not about the fight. */
   notice?: ReactNode;
+  covered?: boolean;
+  corner?: (canInspect: boolean) => ReactNode;
   onTurned?: (turned: Turned) => void;
   /** What there is to read once it is over. */
   children: (state: Skirmish) => ReactNode;
@@ -132,13 +136,14 @@ export function SkirmishFight({
     return () => watch.disconnect();
   }, [director]);
   useEffect(() => () => director.dispose(), [director]);
-  useKeys(game, started && ready && !told.outcome);
+  useKeys(game, started && ready && !told.outcome && !covered);
   const you = youIn(told);
   const over = !busy && !!state.outcome;
   return (
     <>
-      <Board game={game} live={started && ready}>
+      <Board game={game} live={started && ready && !covered}>
         <CourtyardLayer
+          paused={covered}
           live={room}
           camera={{ x: 0, y: 0, zoom: 1 }}
           stage={director}
@@ -186,6 +191,7 @@ export function SkirmishFight({
         {game.no?.text ?? game.log.at(-1) ?? ""}
       </p>
       {started && over && children(state)}
+      {corner?.(started && ready && !busy && !state.outcome && state.actions > 0)}
     </>
   );
 }
@@ -471,7 +477,14 @@ function useKeys(game: Controller, live: boolean) {
         latest.current;
       const { items, rummage } = latest.current;
       const { using, pick, go, nextWay, shoot, nextThing, workIt, reload, press } = latest.current;
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (
+        e.defaultPrevented ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.altKey ||
+        (e.target as Element)?.closest?.('[role="dialog"]')
+      )
+        return;
       if (busy) {
         if (e.key === " ") {
           e.preventDefault();

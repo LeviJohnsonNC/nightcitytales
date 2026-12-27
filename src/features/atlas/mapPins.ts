@@ -262,8 +262,8 @@ export function mapPins(
 
 /** Clip in map space before dividing by depth. Connecting a point behind the
  * camera directly to the next would draw a phantom leg across the harbour. */
-export function routePath(points: Point[], view: View) {
-  const path = points.map((p) => view.project(p));
+export function routePath(points: Point[], view: View, elevation?: number) {
+  const path = points.map((p) => view.project(p, elevation));
   const near = 0.05;
   function end(i: number, j: number) {
     let p = path[i]!;
@@ -271,7 +271,7 @@ export function routePath(points: Point[], view: View) {
       const a = points[i]!,
         b = points[j]!,
         u = (near - p.depth) / (path[j]!.depth - p.depth);
-      p = view.project({ x: a.x + (b.x - a.x) * u, z: a.z + (b.z - a.z) * u });
+      p = view.project({ x: a.x + (b.x - a.x) * u, z: a.z + (b.z - a.z) * u }, elevation);
     }
     return Math.round(p.x) + "," + Math.round(p.y);
   }

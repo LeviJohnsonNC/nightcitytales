@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   minutesUntil,
   planRoute,
@@ -25,7 +25,12 @@ import type { Focus } from "./scene/framing";
 
 /** Session-local route ideas survive closing the dialog but never write a
  * campaign event. Only the explicit departure below leaves this component. */
-export function useMapPlanner(session: MapSession, open = true, address?: string | null) {
+export function useMapPlanner(
+  session: MapSession,
+  open = true,
+  address?: string | null,
+  tactical = false,
+) {
   const { from, clock, vehicle, entries } = session;
   const [choice, setChoice] = useState<Ride>(vehicle ? "vehicle" : "cab");
   const ride = choice === "vehicle" && !vehicle ? "cab" : choice;
@@ -46,7 +51,7 @@ export function useMapPlanner(session: MapSession, open = true, address?: string
   const [area, setArea] = useState<Coverage | null>(null);
   const enabled = active.length > 0;
   const index = useMemo(() => (enabled ? session.layers() : null), [session, enabled]);
-  const personal = usePersonalMap(session, open && active.includes("personal"));
+  const personal = usePersonalMap(session, open && active.includes("personal"), tactical);
   const { selection } = personal;
   const overlay = useMemo(
     () => index && activeLayers(index, active, area, selection),
@@ -184,22 +189,28 @@ export function useMapPlanner(session: MapSession, open = true, address?: string
     resetSearch();
     setBy(null);
   }
-  function show(address: string) {
-    setPreview(null);
-    const district = entries.get(address)?.isDistrict;
-    setKey(address);
-    setFocus({ kind: district ? "district" : "place", key: address });
-    setError(null);
-  }
-  function pick(address: string) {
-    if (lock.current || !entries.has(address)) return;
-    const entry = entries.get(address)!;
-    if (!entry.isDistrict) {
-      const route = withAddress(from, picker, address);
-      if (route) setPicker({ ...EMPTY_PICKER, stops: route });
-    }
-    show(address);
-  }
+  const show = useCallback(
+    (address: string) => {
+      setPreview(null);
+      const district = entries.get(address)?.isDistrict;
+      setKey(address);
+      setFocus({ kind: district ? "district" : "place", key: address });
+      setError(null);
+    },
+    [entries],
+  );
+  const pick = useCallback(
+    (address: string) => {
+      if (lock.current || !entries.has(address)) return;
+      const entry = entries.get(address)!;
+      if (!entry.isDistrict) {
+        const route = withAddress(from, picker, address);
+        if (route) setPicker({ ...EMPTY_PICKER, stops: route });
+      }
+      show(address);
+    },
+    [entries, from, picker, show],
+  );
   function browse() {
     setPreview(null);
     setKey(null);

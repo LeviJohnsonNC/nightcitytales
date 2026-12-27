@@ -74,6 +74,8 @@ vec3 stage(vec3 N){
             +vec3(.84,.04,.26)*max(0.,N.y)+vec3(.82)*glint;
     }
     if(mat==77)return vec3(.41,.14,.93)*pulse;
+    if(mat==78)return vec3(.29,.44,.54)+vec3(.14)*abs(N.y);
+    if(mat==79)return vec3(1.42,.061,.022)*(.29+.71*smoothstep(.35,.75,sin(time*3.+wpos.z*9.)));
     if(mat>=90)return mat==90?vec3(.15,.21,.32):mat==91?vec3(.36,.84,1.23):vec3(1.21,.19,.037);
     vec3 lit=texture(signs,vec2(signUV.x,(float(mat-80)+signUV.y)/6.)).rgb;
     float scan=.23*pow(max(0.,sin(signUV.x*6.-time*2.5)),4.);

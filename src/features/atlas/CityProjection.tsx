@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type RefObject, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowUpRight,
   ChevronDown,
@@ -15,17 +15,21 @@ import { DISTRICTS, describePosition, getPlace, getDistrict } from "@/engine/geo
 import { MAP_PICTURE } from "./mapWarp";
 import { atAddress, clamp, MAP_HEIGHT, MAP_WIDTH, type Point, type View } from "./scene/camera";
 import { projectionOrbit } from "./scene/projection";
+import { readMapSettings } from "./mapSettings";
 import { ReliefLayer } from "./scene/ReliefLayer";
 import { useReducedMotion } from "./useReducedMotion";
 
 const count = DISTRICTS.reduce((n, d) => n + d.locations.length, 0);
 const districts = [...DISTRICTS].sort((a, b) => a.name.localeCompare(b.name));
 
+type Obstacle = { left: number; right: number; bottom: number };
+
 type Props = {
+  closeButton: RefObject<HTMLButtonElement | null>;
   from?: string | null | undefined;
   favorites?: string[] | undefined;
   minute: number;
-  onPlan?: ((key: string | null) => void) | undefined;
+  onPlan?: ((key: string | null, bearing: number) => void) | undefined;
 };
 
 function locate(key: string) {
@@ -76,12 +80,19 @@ function Emitter() {
 
 /** Each pin and building moves through the same lens on the renderer's
  * clock, including when a slow device drops the ambient animation. */
-export default function CityProjection({ from, minute, favorites = [], onPlan }: Props) {
+export default function CityProjection({
+  from,
+  minute,
+  favorites = [],
+  onPlan,
+  closeButton,
+}: Props) {
   const owner = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLDivElement>(null);
-  const bounds = useRef({ half: 0, height: 0, top: 0, right: 0 });
+  const bounds = useRef({ half: 0, height: 0, controls: [] as Obstacle[] });
   const [size, setSize] = useState({ width: 0, height: 0 });
-  const [flat, setFlat] = useState(false);
+  const [settings] = useState(readMapSettings);
+  const [flat, setFlat] = useState(settings.flat);
   const still = useReducedMotion();
   const [paused, setPaused] = useState<boolean | null>(null);
   const moving = !flat && !(paused ?? still);
@@ -98,46 +109,71 @@ export default function CityProjection({ from, minute, favorites = [], onPlan }:
   const beacon = useRef<HTMLDivElement>(null);
   const dots = useRef<HTMLDivElement>(null);
   const starred = favorites.filter((k) => k !== from);
-  const lit = target ? atAddress(target) : undefined;
+  const lit = useMemo(() => (target ? atAddress(target) : undefined), [target]);
   const marks = starred
     .filter((k) => k !== target)
     .slice(0, 16)
     .map((k) => atAddress(k));
   const label = key ? locate(key) : from ? "Home" : "Night City";
   const Icon = key ? (starred.includes(key) ? Star : Crosshair) : from ? House : Layers3;
-  // Read the DOM once per selection or resize, never on an orbit frame.
-  useLayoutEffect(() => {
-    const tag = beacon.current?.firstElementChild;
-    if (!tag) return;
-    const scene = owner.current!.getBoundingClientRect();
-    const head = title.current!.getBoundingClientRect();
-    const box = tag.getBoundingClientRect();
-    bounds.current = {
-      half: box.width * 0.5,
-      height: box.height,
-      top: head.bottom - scene.top + 8,
-      right: head.right - scene.left + 8,
-    };
-  }, [frame, label]);
+  const place = useCallback(
+    (el: Element | null | undefined, p: Point | undefined, view: View) => {
+      if (!(el instanceof HTMLElement) || !p) return;
+      const { x, y } = view.project(p);
+      el.style.transform = "translate3d(" + x.toFixed(1) + "px," + y.toFixed(1) + "px,0)";
+      if (el === beacon.current) {
+        const box = bounds.current;
+        const center = clamp(x, box.half + 5, frame.width - box.half - 5);
+        let ceiling = 5;
+        for (const control of box.controls) {
+          if (center - box.half < control.right && center + box.half > control.left)
+            ceiling = Math.max(ceiling, control.bottom);
+        }
+        const above = y - ceiling - box.height;
+        const below = above < 12;
+        const stem = below
+          ? Math.min(Math.max(25, ceiling - y), frame.height - y - box.height - 5)
+          : Math.min(36, above);
+        el.toggleAttribute("data-below", below);
+        el.style.setProperty("--stem", Math.max(0, stem) + "px");
+        el.style.setProperty("--shift", center - x + "px");
+      }
+    },
+    [frame],
+  );
 
-  const place = (el: Element | null | undefined, p: Point | undefined, view: View) => {
-    if (!(el instanceof HTMLElement) || !p) return;
-    const { x, y } = view.project(p);
-    el.style.transform = "translate3d(" + x.toFixed(1) + "px," + y.toFixed(1) + "px,0)";
-    if (el === beacon.current) {
-      const box = bounds.current;
-      const center = clamp(x, box.half + 5, frame.width - box.half - 5);
-      const ceiling = center - box.half < box.right ? Math.max(5, box.top) : 5;
-      const above = y - ceiling - box.height;
-      const below = above < 12;
-      const stem = below
-        ? Math.min(Math.max(25, ceiling - y), frame.height - y - box.height - 5)
-        : Math.min(36, above);
-      el.toggleAttribute("data-below", below);
-      el.style.setProperty("--stem", Math.max(0, stem) + "px");
-      el.style.setProperty("--shift", center - x + "px");
-    }
-  };
+  // Text can reflow after a resize or a font swap, even on a paused
+  // projector. Reposition just the tag without polling layout on orbit frames.
+  useLayoutEffect(() => {
+    const el = beacon.current;
+    const tag = el?.firstElementChild;
+    if (!tag || !orbit) return;
+    const scene = owner.current!;
+    const controls = [title.current, closeButton.current].filter((el) => el !== null);
+    const fit = () => {
+      const rect = scene.getBoundingClientRect();
+      const box = tag.getBoundingClientRect();
+      bounds.current = {
+        half: box.width * 0.5,
+        height: box.height,
+        controls: controls.map((control) => {
+          const { left, right, bottom } = control.getBoundingClientRect();
+          return {
+            left: left - rect.left - 8,
+            right: right - rect.left + 8,
+            bottom: bottom - rect.top + 8,
+          };
+        }),
+      };
+      place(el, lit, orbit(bearing.current));
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(tag);
+    controls.forEach((control) => observer.observe(control));
+    return () => observer.disconnect();
+  }, [orbit, lit, place, closeButton]);
+
   function camera(delta: number) {
     bearing.current = (bearing.current + delta * 0.0045) % 360;
     const view = orbit!(bearing.current);
@@ -220,6 +256,7 @@ export default function CityProjection({ from, minute, favorites = [], onPlan }:
             ) : (
               <ReliefLayer
                 hologram
+                quality={settings.quality}
                 frame={frame}
                 view={camera}
                 minute={minute}
@@ -309,7 +346,11 @@ export default function CityProjection({ from, minute, favorites = [], onPlan }:
           <ChevronDown aria-hidden />
         </div>
         {onPlan && (
-          <button type="button" className="hm-plan" onClick={() => onPlan(key || null)}>
+          <button
+            type="button"
+            className="hm-plan"
+            onClick={() => onPlan(key || null, bearing.current)}
+          >
             {key ? "Preview trip" : "Open city map"}
             <ArrowUpRight />
           </button>

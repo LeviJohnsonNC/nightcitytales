@@ -21,6 +21,7 @@ import type {
  */
 export function ScenicFeed({
   hasScenicArt,
+  covered,
   artEnabled,
   artReady,
   arena,
@@ -45,6 +46,7 @@ export function ScenicFeed({
   handleArtFailure,
 }: {
   hasScenicArt: boolean;
+  covered: boolean;
   artEnabled: boolean;
   artReady: boolean;
   arena: BoardArena;
@@ -73,7 +75,7 @@ export function ScenicFeed({
       {hasScenicArt && (artEnabled || artReady) && (
         <CourtyardLayer
           key={arena.key}
-          paused={!artEnabled}
+          paused={covered || !artEnabled}
           live={live}
           revealActivity={revealActivity}
           lights={lights !== false}

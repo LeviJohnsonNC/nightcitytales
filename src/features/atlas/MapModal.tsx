@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ChevronRight, MapPin, Moon, Sun } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { describePosition } from "@/engine/geography";
+import { describePosition, resolvePosition } from "@/engine/geography";
 import { partOfDay } from "@/engine/clock";
 import { clockDigits, type TripRequest } from "@/engine/mapTravel";
 import { campaignAtlas, type MapCampaign, type MapSession } from "./campaignAtlas";
@@ -16,10 +16,15 @@ import { useMapPlanner } from "./useMapPlanner";
 import "./cityMap.css";
 import "./personalMap.css";
 import "./mapLayers.css";
+import "./motion.css";
+import { useMapSettings } from "./mapSettings";
+import { useJourney } from "./useJourney";
+import { useMapSound } from "./useMapSound";
 
 import { useReducedMotion } from "./useReducedMotion";
 
 type Controls = {
+  entrance?: number | "combat" | undefined;
   address?: string | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -38,12 +43,13 @@ export function MapModal({
   onOpenChange,
   returnFocus,
   session,
+  entrance,
   address,
   onTravel,
   travelBusy,
 }: Controls & { session: MapSession }) {
   const { clock, from } = session;
-  const planner = useMapPlanner(session, open, address);
+  const planner = useMapPlanner(session, open, address, entrance === "combat");
   const {
     overlay,
     selected,
@@ -57,13 +63,40 @@ export function MapModal({
     start,
     focus,
     departing,
+    pick: selectAddress,
   } = planner;
   const [dossier, setDossier] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
-  const [flat, setFlat] = useState(false);
+  const settings = useMapSettings();
+  const [fallback, setFallback] = useState(false);
+  const flat = settings.options.flat || fallback;
   const prefersReduced = useReducedMotion();
   const [paused, setPaused] = useState<boolean | null>(null);
   const animate = !(paused ?? prefersReduced);
+  const close = () => onOpenChange(false);
+  const { journey: playing, afterTravel } = useJourney(
+    open,
+    animate && settings.options.travel,
+    close,
+  );
+  // Radix retains the scene for its short exit fade. Keep the final shot
+  // intact through that fade without retaining a GL context once it ends.
+  const lastFrame = useRef(playing);
+  useEffect(() => {
+    if (open) lastFrame.current = playing;
+  }, [open, playing]);
+  const journey = open ? playing : lastFrame.current;
+  const origin = resolvePosition(from);
+  const soundTarget =
+    journey?.leg.request.to ?? selected?.key ?? origin?.placeKey ?? origin?.districtKey ?? from;
+  useMapSound(
+    open,
+    settings.options,
+    entries.get(soundTarget),
+    journey?.leg.arrival.minute ?? clock.minute,
+    overlay?.active.join() ?? "",
+    journey,
+  );
   const sidebar = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const first = plan.legs[0];
@@ -86,10 +119,13 @@ export function MapModal({
       sidebar.current?.focus({ preventScroll: true });
   }, [selected?.key, inserting, open, overlay?.active, planner.idea?.entry.key]);
 
-  const pick = (key: string) => {
-    setExpanded(false);
-    planner.pick(key);
-  };
+  const pick = useCallback(
+    (key: string) => {
+      setExpanded(false);
+      selectAddress(key);
+    },
+    [selectAddress],
+  );
   const information = (key: string) => {
     const signal = entries.get(key)?.signal;
     const here = session.placeHere(key);
@@ -128,7 +164,11 @@ export function MapModal({
         <DialogContent
           className="nc-atlas translate-x-0 translate-y-0"
           aria-describedby={undefined}
-          data-expanded={expanded || undefined}
+          data-expanded={expanded || !!journey || undefined}
+          data-journey={journey ? journey.leg.request.ride : undefined}
+          data-entrance={
+            entrance === "combat" ? "combat" : entrance === undefined ? "city" : "home"
+          }
           data-motion={animate ? "on" : "off"}
           onOpenAutoFocus={(event) => {
             event.preventDefault();
@@ -141,7 +181,7 @@ export function MapModal({
             }
           }}
         >
-          <header className="nc-bar">
+          <header className="nc-bar" inert={departing || undefined}>
             <DialogTitle tabIndex={-1} ref={title}>
               <span className="sr-only">Map of </span>Night <em>City</em>
               <i />
@@ -167,28 +207,37 @@ export function MapModal({
               <b>{clockDigits(clock)}</b>
             </div>
           </header>
-          <div className="nc-main">
-            {open && (
-              <MapViewport
-                {...{ from, focus, entries, trace, selected, visible, flat, expanded, animate }}
-                overlay={overlay}
-                minute={clock.minute}
-                stops={(planner.idea ?? plan).legs.map((leg) => leg.request.to)}
-                onFocus={planner.setFocus}
-                frameResults={planner.frameResults}
-                onPick={pick}
-                onFlat={setFlat}
-                onPause={() => setPaused(animate)}
-                onExpand={() => setExpanded(!expanded)}
-              />
-            )}
+          <div className="nc-main" aria-busy={departing || undefined}>
+            <MapViewport
+              departing={departing}
+              entrance={entrance}
+              {...{ from, focus, entries, trace, selected, visible, flat, expanded, animate }}
+              overlay={overlay}
+              minute={clock.minute}
+              stops={(planner.idea ?? plan).legs.map((leg) => leg.request.to)}
+              onFocus={planner.setFocus}
+              frameResults={planner.frameResults}
+              onPick={pick}
+              settings={settings}
+              journey={journey}
+              onSkip={close}
+              onFailure={() => setFallback(true)}
+              onFlat={(next) => {
+                setFallback(false);
+                settings.update({ flat: next });
+              }}
+              onPause={() => setPaused(animate)}
+              onExpand={() => setExpanded(!expanded)}
+            />
             <aside
               className="nc-sidebar"
               aria-label="City directory and trip"
               inert={departing || undefined}
             >
               <div className="nc-scroll" ref={sidebar} tabIndex={-1}>
-                {selected ? (
+                {/* Never mount the hidden address list behind a journey. The
+                    trip can advance the itinerary and reprice the whole city. */}
+                {journey ? null : selected ? (
                   <>
                     <button className="nc-back" onClick={planner.browse}>
                       <ArrowLeft />
@@ -281,12 +330,16 @@ export function MapModal({
                   {!first ? (
                     <p>{inserting ? "Choose a different stop." : "You’re here"}</p>
                   ) : !onTravel ? (
-                    <p>Route preview · Travel resumes in Life</p>
+                    <p>
+                      {entrance === "combat"
+                        ? "Combat · Route preview only"
+                        : "Route preview · Travel resumes in Life"}
+                    </p>
                   ) : (
                     <button
                       className="nc-go"
                       disabled={departing || travelBusy}
-                      onClick={() => void planner.depart(onTravel, () => onOpenChange(false))}
+                      onClick={() => void planner.depart(onTravel, afterTravel(first))}
                     >
                       <strong>
                         {departing
@@ -307,6 +360,11 @@ export function MapModal({
               )}
             </aside>
           </div>
+          {departing && (
+            <span className="sr-only" role="status">
+              Confirming travel…
+            </span>
+          )}
         </DialogContent>
       </Dialog>
       {dossier && open && (

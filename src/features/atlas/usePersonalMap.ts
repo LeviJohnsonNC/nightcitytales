@@ -7,7 +7,7 @@ import { personalHistory, type MemoryKind } from "./personalMap";
 
 /** Bookmarks live in the campaign's existing flags. The two turn caches
  * can outlive this dialog, including a switch from the apartment to Life. */
-export function usePersonalMap(session: MapSession, active: boolean) {
+export function usePersonalMap(session: MapSession, active: boolean, readOnly = false) {
   const { campaignId, records, knowledge } = session;
   const client = useQueryClient();
   const [tab, setTab] = useState<PersonalTab>("stops");
@@ -64,10 +64,11 @@ export function usePersonalMap(session: MapSession, active: boolean) {
       setTopic(null);
     },
     setTopic,
+    readOnly,
     saving: star.isPending,
     failed: star.isError ? star.variables.key : null,
     toggleFavorite(key: string) {
-      if (!star.isPending) star.mutate({ key, value: !favorites.has(key) });
+      if (!readOnly && !star.isPending) star.mutate({ key, value: !favorites.has(key) });
     },
   };
 }

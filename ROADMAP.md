@@ -992,7 +992,7 @@ deliberate: a person's opinion of you changes access, not the printed cost.
 
 ## Night City on your Agent
 
-Map milestones 1–5 share one [city map](docs/city-map.md) in Life and play.
+Map milestones 1–6 share one [city map](docs/city-map.md) in Life and play.
 
 1. The campaign clock lights a movable 3D model. The original flat map works
    independently of the renderer.
@@ -1011,6 +1011,11 @@ Map milestones 1–5 share one [city map](docs/city-map.md) in Life and play.
    stops, earned intel and memories at the places they happened. Surprise me
    can fit a new venue into a trip. In the apartment, rotate the city above
    the floor and take a favorite or district into that same planner.
+6. [City in Motion](docs/city-in-motion.md) follows a confirmed walk, cab or
+   vehicle trip to its arrival scene. District sound is opt-in. The map carries
+   the apartment's bearing into 3D, streams nearby rooftop detail and adjusts
+   rendering to the device. Combat gets a read-only map between actions.
+   One-thumb controls, instant travel and a remembered 2D view are available.
 
 The atlas remains authoritative for positions, district crossings and travel
 time. The visible route is a schematic. Visit allowances are estimates, and
