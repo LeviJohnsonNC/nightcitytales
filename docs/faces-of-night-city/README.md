@@ -18,6 +18,12 @@ The reels use the real Life screen and local, invented exchanges. The fixture ch
 
 [Desktop before](before-1366-gio.webp) · [Desktop after](after-1366-gio.webp) · [Phone before](before-390-gio.webp) · [Phone after](after-390-gio.webp)
 
+## From a conversation to the news
+
+[Desktop](together-desktop.webp) · [Phone](together-phone.webp) · [Walkthrough and sound checks](PERFORMANCE.md#from-the-bar-to-the-map)
+
+Read each board across, then down. Follow a draft from Gio through the trip home, the TV report, a matching Screamsheet cutting, the map and back to the composer. The paper draws on an earlier public event in the local fixture. At the end the player adds two words to the same draft.
+
 ## Watch the hands
 
 [Closeups sampled from the shipped clips](gesture.webp) show the peel as it winds onto the steel, the pool of pink light on the braid, and the moment of contact at the bell.

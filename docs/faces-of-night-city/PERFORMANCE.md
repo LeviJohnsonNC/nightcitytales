@@ -90,6 +90,30 @@ To check the labels over a changing picture, I paused each of the 30 files at 1.
 
 In 19 of 192 shots the small place name had one or more pixels below its target. The lowest contrast ratio was 2.09, on a lit sleeve. The repeated check on the committed style found none below target. The lowest ratio under the place name was 7.05. These measurements sample specific moments in Chromium. They don't certify every frame or every browser.
 
+## From the bar to the map
+
+[Desktop sequence](together-desktop.webp) · [Phone sequence](together-phone.webp)
+
+After [Broadcast](https://github.com/LeviJohnsonNC/nightcitytales/pull/591) reached main, I merged `4117a2c9f1158f079c570bf5e498f676908985e1` into Faces. At `de5d8f23caecb3ccd5686dceff7a746eaae1961f` the two browser suites passed all 38 Faces and 36 Broadcast cases. I also exercised the following sequence in one Life session, without a reload or a test jump between locations.
+
+The local Playwright setup used the Broadcast fixture’s furnished apartment and mixed paper. I set its opening location to Club Atlantis at 21:55 on day nine and appended an arrival, a question and an attributed reply from Gio in the downstairs bar. The fixture already had a public story about Club Atlantis on day eight. These are synthetic events. The bar conversation does not create a headline.
+
+1. Type “I keep my voice low. Who else knows?” while Gio looks up. On a short phone, scroll up for his eyes. Opening status pauses him. Choose **Home**. The ordinary Life travel action takes 19 minutes in this example. The previous movie is paused, detached and has no source.
+2. Choose **Watch TV**. Hide the page and show it again, pause the broadcast and tune to **City desk**. Open the cutting and close it. The receiver stays still behind the cutting. Focus returns to its opener and then to **Watch TV**. No listener stays attached to the closed viewer.
+3. Leave the room, open status and expand **More status and tools** if needed. Open **Screamsheet** and read the first cutting. Its text matches the TV cutting. Both show the published day, place, headline and deck. Neither includes private notes. The TV does not mark the paper read. Only closing the paper advances the local read marker.
+4. Close status, open the map and wait for the 3D city. Close it and check focus on the map button. Return to the composer and append “ Still there?” to the original draft.
+
+I ran that sequence on desktop at 1280 × 800 and on emulated touch at 412 × 839 with motion and Life and map sound on, then with reduced motion and sound off. I repeated the four visits with Web Audio analysers connected in parallel to the output paths. On all eight visits, after initial campaign setup only the deliberate trip changed the campaign. The three calls set the clock, updated the location and appended one travel event. The TV, paper and map added no writes. Cash, inventory and the saved apartment matched throughout. No requests went to hosted game services.
+
+The apartment can keep an ambient loop running behind its mute. In both active visits with analysers I turned the room sound on, measured a signal, muted it and checked the level again. The muted TV and cutting samples measured zero. Life sound suspended in the apartment, the room context closed on exit, the map had the sole active signal while open and its context closed on return. In the two quiet visits with analysers all samples were silent and no performance movie loaded. These were signal and playback checks, without a headphone or physical-device listening test.
+
+The following command runs the two committed suites. The additional walkthrough used a local fixture and is described above.
+
+```sh
+PW_PORT=5814 bunx playwright test e2e/faces-of-night-city.spec.ts \
+  e2e/night-city-broadcast.spec.ts --workers=1
+```
+
 ## Existing suites
 
 | Browser spec        | Passed | Total |
