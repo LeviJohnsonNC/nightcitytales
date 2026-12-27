@@ -705,6 +705,7 @@ export function createCourtyard(
         }
       }
       sortScenery();
+      const subject = staged?.subject && units.get(staged.subject)?.container;
       for (const prop of [...scenery, ...structures]) {
         const lowCutaway =
           prop.getData("activityLayer") === "cutaway" &&
@@ -715,7 +716,12 @@ export function createCourtyard(
             ["full", "automatic"].includes(prop.getData("activityLayer")));
         if (!prop.visible || prop.getData("destroyed") || prop.getData("solid")) continue;
         if (sectional || lowCutaway) {
-          prop.setAlpha(1);
+          // In a staged room, the short foreground wall can still hide a fall.
+          // Only fade the sections in front of the current subject.
+          const wall = prop.getData("foregroundStructure") as SceneStructure | undefined;
+          const hidden =
+            subject && wall?.style === "interior-wall" && sceneryOccludes(prop, subject, unitTop);
+          prop.setAlpha(hidden ? 0.27 : 1);
           continue;
         }
         const cart = prop.getData("cartOcclusion") as
@@ -749,15 +755,16 @@ export function createCourtyard(
           prop.setAlpha(1);
           continue;
         }
-        const obstructs = [...units.values()].some(({ container: unit }) =>
+        const inFront = (unit: Phaser.GameObjects.Container) =>
           sceneryOccludes(
             prop.getData("inkBounds") ?? prop,
             unit,
             unitTop,
             prop.getData("occlusionMask"),
-          ),
-        );
-        prop.setAlpha(obstructs ? 0.4 : 1);
+          );
+        const watching = subject && inFront(subject);
+        const obstructs = watching || activeUnits.some(({ container }) => inFront(container));
+        prop.setAlpha(watching ? 0.2 : obstructs ? 0.4 : 1);
       }
       // A fixture fades with what it hangs from: a sign on a ghosted wall is ghosted too.
       for (const prop of structures) {

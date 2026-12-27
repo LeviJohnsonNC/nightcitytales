@@ -141,7 +141,8 @@
 .sk-over:has(.sk-close-up)::after {
   z-index: 2;
 }
-.sk-board:has(.sk-close-up) .sk-plates {
+.sk-board:has(.sk-close-up) .sk-plates,
+.sk-over:has(.sk-close-up) .sk-pop {
   visibility: hidden;
 }
 .sk-board:has(.sk-close-up) .sk-die {
@@ -409,7 +410,7 @@ button.sk-tag::after {
   white-space: nowrap;
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 26px;
+  font-size: 30px;
   line-height: 1;
   color: #fff;
   text-shadow:
@@ -429,6 +430,42 @@ button.sk-tag::after {
   font-size: 18px;
   color: #cdd6e6;
 }
+.sk-pop > span:has(b) {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-style: italic;
+  font-variant-numeric: tabular-nums;
+}
+.sk-pop > span b {
+  padding: 4px 8px;
+  color: var(--sk-ink);
+  background: #cdd6e6;
+  font: 800 14px/1 var(--font-display);
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  text-shadow: none;
+  transform: skewX(-12deg);
+  box-shadow:
+    -3px 0 0 #090a11,
+    -6px 0 0 currentColor,
+    0 3px 0 #090a11;
+}
+.sk-pop > .sk-pop-critical:has(b) {
+  font-size: clamp(34px, 6vh, 54px);
+  color: #fff1bd;
+  text-shadow:
+    2px 3px 0 #7e2308,
+    0 0 16px #ff710580,
+    0 0 3px #060a10;
+}
+.sk-pop > .sk-pop-critical b {
+  background: var(--sk-amber);
+  box-shadow:
+    -3px 0 0 #090a11,
+    -6px 0 0 var(--sk-amber),
+    0 3px 0 #090a11;
+}
 .sk-pop > .sk-pop-good {
   font-size: 18px;
   color: var(--sk-cyan);
@@ -445,7 +482,7 @@ button.sk-tag::after {
 @keyframes sk-pop {
   0% {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(1.7);
+    transform: translate(-50%, -50%) scale(1.27);
   }
   12% {
     opacity: 1;
@@ -456,7 +493,7 @@ button.sk-tag::after {
   }
   100% {
     opacity: 0;
-    transform: translate(-50%, -80%) scale(1);
+    transform: translate(-50%, -60%) scale(1);
   }
 }
 

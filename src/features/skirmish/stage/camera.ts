@@ -2,6 +2,7 @@
  * lets go the moment the player takes hold of it. */
 import type { Point } from "@/engine";
 import type { battlefieldProjection } from "@/features/play/battlefieldProjection";
+import type { Flight } from "./flight";
 import { ease } from "./script";
 
 export type Size = { width: number; height: number };
@@ -32,12 +33,19 @@ export class Camera {
   /** Who asked for the picture last. Whatever the player asked for stays until the next beat. */
   held = false;
   private goal: Look;
-  private glide: { from: Look; born: number; ms: number; way: (t: number) => number } | null = null;
+  private glide: {
+    from: Look;
+    born: number;
+    ms: number;
+    way: (t: number) => number;
+    flight?: Flight;
+  } | null = null;
   /** Creeping in while nothing happens: so much closer every second. */
   private creep = 0;
   private lean = 0;
   private shaking = 0;
   private punch = 0;
+  private kick = { x: 0, y: 0, age: 1 };
   size: Size = { width: 1100, height: 680 };
 
   constructor(
@@ -133,7 +141,7 @@ export class Camera {
       creep?: number;
       tight?: boolean;
       toward?: Point;
-      round?: boolean;
+      round?: boolean | Flight;
     } = {},
   ) {
     const box = this.around(points, tight);
@@ -144,6 +152,7 @@ export class Camera {
     const to = { x: box.x, y: box.y, scale };
     if (toward && !this.calm()) this.lead(to, toward, box.spanX, box.spanY);
     this.go(to, ms, round ? withRound : snap ? ease.snap : ease.both);
+    if (this.glide && typeof round === "object") this.glide.flight = round;
     this.lean = this.calm() ? 0 : (roll * Math.PI) / 180;
     this.creep = this.calm() ? 0 : creep;
   }
@@ -180,8 +189,15 @@ export class Camera {
         : null;
     if (!this.glide) Object.assign(this, this.goal);
   }
+  /** A hit can start the next move in the very same frame. Land this one
+   * first, unless the player has already taken over. */
+  arrive(flight: Flight) {
+    if (this.glide?.flight !== flight) return;
+    this.glide = null;
+    Object.assign(this, this.goal);
+  }
   /** Keep up with somebody who is moving. */
-  follow(point: Point, close: number, dt: number, stiff = 190, toward?: Point) {
+  follow(point: Point, close: number, dt: number, stiff = 190, toward?: Point, up = 0.9) {
     if (this.held) return;
     const at = this.map.project(point);
     const scale = this.resting * close;
@@ -189,7 +205,7 @@ export class Camera {
     this.creep = 0;
     const to = {
       x: at.x,
-      y: at.y - 0.9 * this.perMetre,
+      y: at.y - up * this.perMetre,
       scale,
     };
     if (toward && !this.calm()) this.lead(to, toward, 0, HEAD * this.perMetre, true);
@@ -199,6 +215,22 @@ export class Camera {
     this.y += (to.y - this.y) * by;
     this.scale += (to.scale - this.scale) * by;
     this.goal = { x: this.x, y: this.y, scale: this.scale };
+  }
+  /** Pan with the body as it spins. Level the horizon and make room
+   * either side for the landing. */
+  descend(at: Point, up: number, close: number, roll: number, t: number, dt: number) {
+    if (this.held || this.calm()) return;
+    const settle = ease.both(Math.min(1, t));
+    this.lean = (roll * (1 - settle) * Math.PI) / 180;
+    const scale = Math.min(close * this.resting, this.size.width / 3, this.size.height / 3.8);
+    this.follow(
+      at,
+      (scale * (1 - 0.16 * settle)) / this.resting,
+      dt,
+      86,
+      undefined,
+      Math.max(0.26, up),
+    );
   }
   /** The player moves it by hand. */
   pan(dx: number, dy: number) {
@@ -233,6 +265,11 @@ export class Camera {
   shake(by: number) {
     if (!this.calm()) this.shaking = Math.max(this.shaking, by);
   }
+  /** A shove along the incoming blow with a single damped return. */
+  shove(way: Point, pixels: number) {
+    if (this.calm() || this.held) return;
+    this.kick = { x: way.x * pixels, y: way.y * pixels, age: 0 };
+  }
   /** Knocked closer for an instant, or further away. */
   thump(by: number) {
     if (!this.calm()) this.punch += by;
@@ -240,10 +277,11 @@ export class Camera {
   private clock = 0;
   step(dt: number) {
     this.clock += dt;
+    this.kick.age = this.held || this.calm() ? 1 : Math.min(1, this.kick.age + dt / 240);
     if (this.glide) {
-      const { from, born, ms, way } = this.glide;
-      const t = Math.min(1, (this.clock - born) / ms);
-      const e = way(t);
+      const { from, born, ms, way, flight } = this.glide;
+      const t = flight?.t ?? Math.min(1, (this.clock - born) / ms);
+      const e = flight?.pan ?? way(t);
       this.x = from.x + (this.goal.x - from.x) * e;
       this.y = from.y + (this.goal.y - from.y) * e;
       this.scale = from.scale + (this.goal.scale - from.scale) * e;
@@ -261,10 +299,12 @@ export class Camera {
   /** What the board wants to be told, in its own units. */
   view() {
     const jolt = this.shaking * (this.perMetre / this.seen);
+    const { x, y, age } = this.kick;
+    const kick = Math.sin(age * 8.6) * (1 - age) ** 3 * (this.perMetre / this.seen);
     const base = Math.min(this.size.width / 1100, this.size.height / 680);
     return {
-      x: this.x - 550 + Math.sin(this.clock * 0.071) * jolt,
-      y: this.y - 340 + Math.cos(this.clock * 0.093) * jolt,
+      x: this.x - 550 - x * kick + Math.sin(this.clock * 0.071) * jolt,
+      y: this.y - 340 - y * kick + Math.cos(this.clock * 0.093) * jolt,
       zoom: this.seen / (this.perMetre * base),
       roll: this.roll + Math.sin(this.clock * 0.061) * this.shaking * 0.0006,
     };

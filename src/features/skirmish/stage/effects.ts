@@ -7,6 +7,8 @@ import { standingWater } from "@/features/play/courtyard/afterRain";
 import type { StageBoard } from "@/features/play/courtyard/boardStage";
 import type { battlefieldProjection } from "@/features/play/battlefieldProjection";
 import type { Surface } from "./impact";
+import { drawContact, type Contact } from "./contact";
+import { wake, type Flight } from "./flight";
 import { shardsOf } from "./shatter";
 import { layGrime } from "./grime";
 import { CELL, CLOUD, CLOUDS, FLAMES, GLOW, paintStains, STAIN, STAINS, FIRE } from "./stains";
@@ -57,6 +59,8 @@ type Line = {
   color: number;
   /** All of it at once, end to end, and then none of it. */
   bolt?: true;
+  flight?: Flight | undefined;
+  lead?: boolean;
 };
 type Star = { at: () => Spot; way: Spot; big: number; age: number; life: number; turn: number };
 type Glow = Spot & {
@@ -403,8 +407,16 @@ export class Effects {
     });
   }
   /** One round, drawn as the streak it leaves. */
-  tracer(a: Spot, b: Spot, color: number, life: number, width = 0.05) {
-    this.lines.push({ a, b, age: 0, life, width, color });
+  tracer(
+    a: Spot,
+    b: Spot,
+    color: number,
+    life: number,
+    width = 0.05,
+    flight?: Flight,
+    lead = false,
+  ) {
+    this.lines.push({ a, b, age: 0, life, width, color, flight, lead });
   }
   /** The same, but it is already there. */
   bolt(a: Spot, b: Spot, color: number, life: number, width = 0.05) {
@@ -442,11 +454,11 @@ export class Effects {
         vx: toward.x * (1 + i * 0.75),
         vy: toward.y * (1 + i * 0.75),
         vz: 0.25 - i * 0.12,
-        life: 210 + i * 55 + much * 90,
-        from: 0.09,
-        to: 0.32 + much * 0.38,
-        colors: [0xe02836, 0x8c1220],
-        alpha: 0.8,
+        life: 145 + i * 35 + much * 65,
+        from: 0.06,
+        to: 0.21 + much * 0.21,
+        colors: [0xbe1931, 0x69101e],
+        alpha: 0.43,
       });
     // And what it writes on the floor behind them.
     const far = 0.7 + much * 0.7 + this.random() * 0.4;
@@ -486,11 +498,11 @@ export class Effects {
         vx: this.spread(1.6) + toward.x,
         vy: this.spread(1.6) + toward.y,
         vz: 0.5 + this.random(),
-        life: 420 + this.random() * 260,
-        from: 0.14,
-        to: 0.62,
-        colors: [0xe02836, 0x7c0f1c],
-        alpha: 0.72,
+        life: 210 + this.random() * 180,
+        from: 0.08,
+        to: 0.4,
+        colors: [0xbe1931, 0x65101e],
+        alpha: 0.35,
       });
     this.stain("splat", at, 0.95 * much + this.random() * 0.4);
   }
@@ -1168,7 +1180,15 @@ export class Effects {
       });
   }
 
-  step(ms: number) {
+  private contacts: Contact[] = [];
+  contact(at: Spot, direction: Point, size: number, color: number) {
+    if (this.calm()) return;
+    this.contacts.push({ at, direction, age: 0, ms: 138 + size * 93, size, color });
+    this.glow(at, size * 0.74, color, 88, 0.6);
+  }
+
+  step(ms: number, exposure = ms) {
+    this.contacts = this.contacts.filter((hit) => (hit.age += exposure) < hit.ms);
     if (ms <= 0) return;
     this.lived += ms;
     for (const track of this.prints) {
@@ -1284,7 +1304,7 @@ export class Effects {
     const older = <T extends { age: number; life: number }>(list: T[]) =>
       list.filter((x) => (x.age += ms) < x.life);
     this.puffs = older(this.puffs);
-    this.lines = older(this.lines);
+    this.lines = this.lines.filter((l) => (l.flight ? l.flight.t < 1 : (l.age += ms) < l.life));
     this.stars = older(this.stars);
     this.glows = older(this.glows);
     this.exposure = ms;
@@ -1398,7 +1418,7 @@ export class Effects {
         last = now;
       }
     for (const l of this.lines) {
-      const t = l.age / l.life;
+      const t = l.flight?.t ?? l.age / l.life;
       const a = this.at(l.a),
         b = this.at(l.b);
       if (l.bolt) {
@@ -1413,9 +1433,10 @@ export class Effects {
             .lineBetween(a.x, a.y, b.x, b.y);
         continue;
       }
+      if (l.flight && l.lead) wake(bright, a, b, l.flight, m, l.color, this.lean);
       // The tail burns off first, so it reads as going somewhere.
-      const tail = Math.min(1, t * 1.25);
-      const head = Math.min(1, l.life > 100 ? t * 1.6 + 0.12 : 1);
+      const head = l.flight?.head ?? Math.min(1, l.life > 100 ? t * 1.6 + 0.12 : 1);
+      const tail = l.flight ? Math.max(0, head - 0.34) : Math.min(1, t * 1.25);
       const from = { x: a.x + (b.x - a.x) * tail, y: a.y + (b.y - a.y) * tail };
       const to = { x: a.x + (b.x - a.x) * head, y: a.y + (b.y - a.y) * head };
       const [nx, ny] = [-(to.y - from.y), to.x - from.x];
@@ -1438,6 +1459,7 @@ export class Effects {
     for (const a of this.arcs) this.crackle(a, m);
     for (const b of this.beams) this.shaft(b, m);
     for (const s of this.stars) this.star(s, m);
+    for (const hit of this.contacts) drawContact(bright, this.at(hit.at), hit, m, this.lean);
     this.burns(m);
     this.fly(m);
     this.shine(m);

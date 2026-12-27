@@ -3,6 +3,8 @@
  *
  * One pass over the finished picture, and only while there is something for it to do. */
 import type Phaser from "phaser";
+import type { Flight } from "./flight";
+import type { Spot } from "./effects";
 import type { Point } from "@/engine";
 
 const WAVES = ["uWaveA", "uWaveB"] as const;
@@ -11,6 +13,7 @@ const FRAGMENT = `
 precision highp float;
 uniform sampler2D uMainSampler;
 uniform vec2 uMiddle;
+uniform vec2 uPass;
 uniform float uAspect;
 /** How far it is smeared, how far apart the colors are, how dark the corners, how cold. */
 uniform vec4 uSmear;
@@ -38,6 +41,8 @@ void main() {
   vec2 out_ = uv - uMiddle;
   float far = length(out_ * vec2(uAspect, 1.0));
   vec2 along = out_ * (uSmear.x * far + uSmear.y * (0.25 + far)) + push * 0.5;
+  // Let the room streak past the bullet. Hold its tip sharp.
+  along += uPass * smoothstep(0.045, 0.42, far);
   vec3 sum = vec3(0.0), much = vec3(0.0);
   // A different place to start from at every pixel, so that a smear is a smear and not a
   // row of copies.
@@ -105,21 +110,41 @@ export class Lens {
     const within = (n: number) => Math.max(0.24, Math.min(0.76, n));
     this.middle = { x: within(at.x / size.width), y: within(1 - at.y / size.height) };
   }
+  private pass: { from: Spot; to: Spot; flight: Flight } | null = null;
+  follow(from: Spot, to: Spot, flight: Flight) {
+    this.pass = { from, to, flight };
+  }
   private uniforms: { name: string; value: number | number[] }[] = [];
   step(ms: number, size: { width: number; height: number }, scale: number, lean = false) {
     for (const key of Object.keys(this.now) as (keyof Glass)[])
       this.now[key] += (this.want[key] - this.now[key]) * (1 - Math.exp(-ms / 130));
     this.wash[3] *= Math.exp(-ms / 170);
     this.waves = this.waves.filter((w) => (w.age += ms) < w.ms);
+    if (this.pass?.flight.t === 1 || this.calm()) this.pass = null;
     const busy =
       !this.calm() &&
-      (this.waves.length > 0 ||
+      (!!this.pass ||
+        this.waves.length > 0 ||
         this.wash[3] > 0.01 ||
         Object.values(this.now).some((v) => Math.abs(v) > 0.008));
     this.fit(busy);
     if (!busy) return;
     const { smear, split, dark, cold } = this.now;
+    let pass = [0, 0];
+    if (this.pass) {
+      const { from, to, flight } = this.pass;
+      const a = this.toScreen(from, from.z),
+        b = this.toScreen(to, to.z);
+      const dx = b.x - a.x,
+        dy = b.y - a.y;
+      this.look({ x: a.x + dx * flight.head, y: a.y + dy * flight.head }, size);
+      const peak = Math.sin(Math.PI * flight.pan);
+      const distance = Math.max(1, Math.hypot(dx, dy));
+      const streak = Math.min(lean ? 14 : 42, distance * 0.038) * peak;
+      pass = [((dx / distance) * streak) / size.width, ((-dy / distance) * streak) / size.height];
+    }
     this.uniforms = [
+      { name: "uPass", value: pass },
       { name: "uSamples", value: lean ? 3 : 8 },
       { name: "uMiddle", value: [this.middle.x, this.middle.y] },
       { name: "uAspect", value: size.width / size.height },

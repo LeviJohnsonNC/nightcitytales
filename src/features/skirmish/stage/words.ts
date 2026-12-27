@@ -12,6 +12,7 @@ type Pop = {
   /** Pixels above that, clear of words already there, and how tall these are. */
   over: number;
   tall: number;
+  wide: number;
   born: number;
   life: number;
 };
@@ -22,7 +23,14 @@ export class Words {
     private readonly layer: () => HTMLElement | null,
     private readonly camera: Camera,
   ) {}
-  say(at: Point, text: string, kind: PopKind, now: number, up = OVER_HEAD) {
+  say(
+    at: Point,
+    text: string,
+    kind: PopKind,
+    now: number,
+    up = OVER_HEAD,
+    grade?: "Critical" | "Graze",
+  ) {
     const layer = this.layer();
     if (!layer) return;
     const node = document.createElement("div");
@@ -30,6 +38,11 @@ export class Words {
     const words = document.createElement("span");
     words.className = `sk-pop-${kind}`;
     words.textContent = text;
+    if (grade) {
+      const banner = document.createElement("b");
+      banner.textContent = grade;
+      words.prepend(banner);
+    }
     node.append(words);
     layer.append(node);
     // Whatever is already said over them stays readable: the next words go above it.
@@ -46,6 +59,7 @@ export class Words {
       up,
       over,
       tall,
+      wide: words.offsetWidth,
       born: now,
       life: kind === "critical" ? 1500 : 1150,
     });
@@ -62,7 +76,21 @@ export class Words {
         // The intent comes back above the bar when the player has control.
         if (intents) p.y = Math.min(p.y, this.camera.inside(p, 44).y - 22);
       }
-      pop.node.style.transform = `translate(${p.x}px, ${p.y - pop.over}px)`;
+      const { width, height } = this.camera.size;
+      // Keep the stack together above the action as a close camera tilts.
+      // Leave the corners for the turn banner and the exit.
+      const top = this.camera.wide ? Math.max(46, height * 0.09) + 6 : 8;
+      const group = this.pops.filter(
+        (other) =>
+          Math.hypot(other.at.x - pop.at.x, other.at.y - pop.at.y) < 0.6 && other.up === pop.up,
+      );
+      const high = Math.max(...group.map((other) => other.over + other.tall / 2));
+      const pad = pop.wide / 2 + 7;
+      const x = Math.min(width - pad, Math.max(pad, p.x));
+      const y = Math.max(top + high, p.y) - pop.over;
+      // Do not pin old numbers to a new shot on the other side of the room.
+      pop.node.hidden = p.x < -pad || p.x > width + pad || p.y < -height / 3;
+      pop.node.style.transform = `translate(${x}px, ${y}px)`;
       return true;
     });
   }
