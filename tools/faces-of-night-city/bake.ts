@@ -13,8 +13,16 @@ import { merleAlt, winnie } from "./rail";
 import { olin, zuzu } from "./rinkside";
 import { harlanAlt, inez, ayu } from "./park";
 import { kit, kitSeated } from "./kit";
+import { tallyTakes } from "./tally";
+import { dinhTakes } from "./dinh";
+import { rosalindTakes } from "./rosalind";
+import { yuriTakes } from "./yuri";
 
 const takes: Record<string, Take> = {
+  ...yuriTakes,
+  ...rosalindTakes,
+  ...dinhTakes,
+  ...tallyTakes,
   kit,
   "kit-2": kitSeated(),
   "kit-3": kitSeated(true),

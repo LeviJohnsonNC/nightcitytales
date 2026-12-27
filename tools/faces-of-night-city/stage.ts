@@ -80,6 +80,9 @@ export type Surface = {
   depth: (x: number, y: number) => number;
   step?: number;
   rig: (seconds: number) => Pose;
+  /** How far past the opposing outline to sample for an underpainting,
+   * in source pixels. Useful when paint glints extend past a hard contour. */
+  clearance?: number;
   /** A separately painted clean plate, if available. */
   plate?: string;
   /** Blend a matching clean plate only where the limb can uncover it. */
@@ -349,7 +352,30 @@ export async function stage({ source, surfaces }: Take, sub = 1) {
       for (const [n, m] of masks.entries())
         if (n > i && !surfaces[n].prop)
           for (let k = 0; k < front.length; k++) front[k] = Math.max(front[k], m[k]);
-      seam(pixels, front, masks[i], width, height);
+      if (surface.clearance) {
+        // The very next texel can still be skin or a highlight on chrome.
+        // Sample the material past that edge, then diffuse the fill inside
+        // the cut. The visible paint around the joint must remain untouched.
+        const raw = { width, height, channels: 1 as const };
+        // Sharp treats black as foreground. Erode black to grow our white cut.
+        const outer = await sharp(front, { raw })
+          .erode(surface.clearance)
+          .greyscale()
+          .raw()
+          .toBuffer();
+        const fill = Buffer.from(pixels);
+        seam(fill, outer, masks[i], width, height);
+        const diffuse = await sharp(fill, { raw: { width, height, channels: 3 } })
+          .blur(2.1)
+          .raw()
+          .toBuffer();
+        for (let j = 0; j < front.length; j++) {
+          if (!front[j]) continue;
+          const weight = front[j] / 255;
+          for (let c = 3 * j; c < 3 * j + 3; c++)
+            pixels[c] = pixels[c] * (1 - weight) + diffuse[c] * weight;
+        }
+      } else seam(pixels, front, masks[i], width, height);
     }
     layers.push(mesh(surface, { width, height, pixels, mask: masks[i] }));
   }

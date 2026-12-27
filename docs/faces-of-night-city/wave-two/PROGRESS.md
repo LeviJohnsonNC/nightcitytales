@@ -12,3 +12,25 @@
 
 - Local Playwright on port 5814 captured all three original paintings for each of the ten speakers on desktop and emulated touch, using e1928373 application code and new test data. Both visits passed. Saw two framing problems worth fixing. The large caption covers Tally’s fingers on desktop and Boro’s glass competes with the long name on phone.
 - Split the four fixer and six ripperdoc exchanges out of the local test harness. Scoped formatting and lint passed. The captures and scripts stay local in faces.local. No runtime change yet. After splitting the fixture, the four existing standing cast and cut tests passed with one worker on 5814. First checkpoint ready for a draft, with performance work ahead.
+
+## Tally and Dinh · 15:44 UTC
+
+- Draft [#596](https://github.com/LeviJohnsonNC/nightcitytales/pull/596) opened on cccad1ae. Local work in tools/faces-of-night-city adds the two performances, their fingers and wrists, brow and reflection controls, and an optional clearance for hidden surfaces. The original 30 takes and the client are untouched.
+- Compared enlarged drafts against the paintings. Rebuilt the table behind Tally’s alternating fingers, softened the fill under glossy edges, adjusted Dinh's glasses, jaw and wrist, and followed the fleck to the ashtray. Checked first, peak, blink and rest frames. First trial encodes stay local.
+- Next inspect the last contour adjustments, encode the six at 24 fps, then stage Rosalind and Yuri. Playback and release checks are still ahead.
+
+## Four fixers in Life · 15:58 UTC
+
+- Local since cccad1ae. Added the four rigs, all twelve silent 24 fps VP9 clips, exact portrait selection and camera tests. Rosalind pauses with her index on the braid. Yuri’s chain travels with the hooked finger. Consolidated shared helpers and checked enlarged frames after revisions.
+- Focused tests passed 33/33. Browser replay passed 4/4 for all six fixers at 1366×768 and 390×844. Scoped lint and strict compiler checks on the offline renderer passed. The Life crops then showed a caption over Yuri’s hand and half of Tally’s face at 1024×1366. A shorter phone probe tried to seek a correctly unloaded offscreen clip. Revising the framing and scrolling into view before inspecting it.
+- Next review the revised shots, commit the fixers and build the clinics. Full gates and PR evidence remain. No hosted traffic.
+
+## Short phone probe · 15:59 UTC
+
+- Both attempts to inspect a playing clip at 320×568 with the reply focused reached an offscreen portrait. The failure screenshot shows the entire face hidden by the fixed mast. The browser considers the full rectangle in view, so scrollIntoViewIfNeeded did nothing. The camera was right to withhold playback.
+- The local inspection now scrolls to page top before seeking, leaving the draft focused. Increased specificity of the tablet rule after measuring a 1004 px painting height where the intended cap had lost the cascade. No change to production playback.
+
+## Fixer checkpoint · 16:00 UTC
+
+- The revised five-gesture check passed on the 320×568 phone with draft focused and the 1024×1366 tablet. Inspected those shots and 1440×640 and 1366×768. The sleeve, cigarette, chain and fingers clear the lettering. At the tallest shape, assess the space under seated poses once the rest of the cast is in.
+- Publishing the four actors, offline tools, 12 verified clips, Life framing and coverage as a checkpoint on #596. Next up are Sørenson, Kalinić and Zhou. Release checks still ahead.

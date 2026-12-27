@@ -38,7 +38,7 @@
 
 # Faces of Night City · 27 December 2026
 
-- [Wave 2 progress](faces-of-night-city/wave-two/PROGRESS.md) · codex/faces-of-night-city-wave-2 from e1928373. 15:33 UTC · Baseline captured. Building 30 performances for the four remaining fixers and all six ripperdocs. See the progress log for checks.
+- [Wave 2 progress](faces-of-night-city/wave-two/PROGRESS.md) · codex/faces-of-night-city-wave-2 from e1928373. 16:00 UTC · PR #596. Fixer checkpoint ready to push after focused and crop checks. Next stage six doctors, review all 30 and run release checks.
 
 # Player motion and style · 26 December 2026 11:12 UTC
 

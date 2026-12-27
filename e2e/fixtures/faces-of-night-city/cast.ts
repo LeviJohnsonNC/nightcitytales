@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { localLife } from "./browser";
 import { checkHands, frame } from "./frames";
+import { fixers } from "./contacts";
 import type { Person } from "./campaign";
 
 export function cast(folder?: string) {
@@ -8,6 +9,7 @@ export function cast(folder?: string) {
     "Club Atlantis": ["gio", "tavi", "lenora"],
     "Woodland Park": ["harlan", "ayu", "inez"],
     "Standing cast": ["kit", "ilsa"],
+    "Fixer portraits": Object.keys(fixers) as Person[],
     Xanadu: ["merle", "olin", "winnie", "zuzu"],
   };
   for (const [where, people] of Object.entries(venues)) {
@@ -31,7 +33,7 @@ export function cast(folder?: string) {
         const height = (await hero.boundingBox())!.height;
         for (const who of people) {
           const variants = new Set<string>();
-          const recurring = who === "kit" || who === "ilsa";
+          const recurring = who === "kit" || who === "ilsa" || who in fixers;
           const days = recurring ? [1, 2, 3] : [1, 2];
           for (const day of days) {
             const id = who + (day === 1 ? "" : recurring ? "-" + day : "-alt");
