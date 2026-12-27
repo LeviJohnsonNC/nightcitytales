@@ -19,6 +19,8 @@
  * room up until the portrait is whole, then blend only the matching take. */
 .life-spread > .life-hero[data-face] > .faces-portrait {
   animation: none;
+  /* Reduced motion still sets a nonzero duration on every element. */
+  transition-property: none;
 }
 .life-spread > .life-hero[data-face] > .faces-portrait:not([data-painted]) {
   opacity: 0;

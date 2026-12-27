@@ -317,6 +317,8 @@ export function cuts() {
     await expect(video).toBeHidden();
     await next({ who: "harlan" });
     await expect(still).toHaveAttribute("alt", "Harlan Poe");
+    await expect(still).toHaveCSS("transition-property", "none");
+    await expect(still).toHaveCSS("opacity", "1");
     await expect(video).toBeHidden();
     expect(seen).toEqual([]);
     await page.emulateMedia({ reducedMotion: "no-preference" });
