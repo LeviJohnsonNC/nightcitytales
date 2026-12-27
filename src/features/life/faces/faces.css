@@ -1,0 +1,78 @@
+/* The original portrait owns the box and accessible name throughout. */
+.life-spread > .life-hero[data-face] {
+  background: #0d1015;
+}
+.life-spread .faces-take {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 28%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 140ms ease;
+}
+.life-spread .faces-take[data-playing] {
+  opacity: 1;
+}
+.life-spread > .life-hero[data-face]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset: 0;
+  background: radial-gradient(ellipse 72% 82% at 53% 33%, transparent 48%, #05071057);
+}
+.life-spread .faces-room {
+  display: none;
+}
+@media (max-width: 63.99rem) {
+  .life-spread > .life-hero[data-face] > :is(img, .faces-take) {
+    inset: 0 0 auto auto;
+    height: 123%;
+    width: auto;
+    max-width: 100%;
+    object-position: 50% 12%;
+    mask-image: linear-gradient(to right, transparent, #000 28%);
+  }
+  .life-spread .faces-room {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: -3;
+    pointer-events: none;
+    background: var(--room) center/cover;
+    opacity: 0.54;
+  }
+  .life-spread > .life-hero[data-face]::after {
+    background:
+      linear-gradient(90deg, #090b10d4 0, #0a0b11a8 22%, transparent 57%),
+      linear-gradient(0deg, #0a0d14ac, transparent 30%);
+  }
+  .life-spread > .life-hero[data-face] .life-location {
+    max-width: 49%;
+    padding-right: 0;
+    text-shadow: 0 2px 6px #070910;
+  }
+  .life-spread > .life-hero[data-face] .life-hero-kicker {
+    line-height: 1.24;
+    font-size: 0.66rem;
+  }
+  .life-spread > .life-hero[data-face] .life-portrait-clock {
+    display: block;
+    margin-top: 0.15rem;
+    font-size: 0.65rem;
+    color: #d2d9df;
+  }
+  .life-spread > .life-hero[data-face] .life-portrait-clock b {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .life-spread .faces-take {
+    display: none;
+    transition: none;
+  }
+}

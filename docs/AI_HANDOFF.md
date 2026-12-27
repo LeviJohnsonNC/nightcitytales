@@ -38,7 +38,7 @@
 
 # Faces of Night City · 27 December 2026
 
-- [Progress and next check](faces-of-night-city/PROGRESS.md) · codex/faces-of-night-city from bfc761da. Baseline captures and camera tests complete. Next stage Gio. No application change yet.
+- [Progress and next check](faces-of-night-city/PROGRESS.md) · codex/faces-of-night-city from bfc761da. Draft #590. Gio at Club Atlantis passed phone and desktop checks. Next Merle and Harlan.
 
 # Player motion and style · 26 December 2026 11:12 UTC
 

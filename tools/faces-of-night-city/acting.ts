@@ -1,0 +1,190 @@
+import {
+  add,
+  arc,
+  bell,
+  clamp,
+  ease,
+  joint,
+  spot,
+  sq,
+  type Joint,
+  type Light,
+  type Surface,
+  type Vec,
+} from "./stage";
+
+type Eye = [x: number, y: number, half: number];
+export type Features = {
+  eyes: [Eye, Eye];
+  jaw: number;
+  head: string;
+  centre?: [number, number];
+  crown?: number;
+  gaze?: [number, number];
+  blinks: number[];
+  // Position of nose tip and high cheek in this particular sitting.
+  nose?: [number, number];
+  lip?: [number, number];
+};
+
+type Acting = {
+  neck?: Joint;
+  turn: Vec;
+  shift?: Vec;
+  gaze?: number;
+  mouth?: number;
+  lid?: number;
+  light?: (p: Vec, q: Vec) => Light;
+};
+
+export function blink(t: number, beats: number[]) {
+  return Math.max(
+    0,
+    ...beats.map((peak) => ease(peak - 0.086, peak, t) * ease(peak + 0.138, peak + 0.026, t)),
+  );
+}
+
+/** The lid closes over the painted eye. Use the skin and brush marks just
+ * above the lash line, with a crease and a narrow contact shadow. */
+function lids(pixels: Buffer, w: number, eyes: Eye[], amount: number, tilt: number, gaze: number) {
+  for (const [cx, cy, half] of eyes) {
+    const scale = half * 2;
+    const color: Light = [0, 0, 0];
+    // Match the lid to the local cheek and temple, including reflected light.
+    for (let j = 0; j < 6; j++)
+      for (let i = -4; i <= 4; i++) {
+        const idx =
+          (Math.round(cy * 2 + scale * (1.11 + j * 0.069)) * w +
+            Math.round(cx * 2 + (i * scale) / 6)) *
+          3;
+        for (let c = 0; c < 3; c++) color[c] += pixels[idx + c] / 54;
+      }
+    const co = Math.cos(tilt),
+      si = Math.sin(tilt);
+    const at = (x: number, y: number) => 3 * (Math.round(y - 0.5) * w + Math.round(x - 0.5));
+    // Paint from below, away from the samples above the eye.
+    for (let j = Math.ceil(scale * 0.8); j >= -scale * 0.8; j--)
+      for (let i = Math.floor(-scale * 1.2); i <= scale * 1.2; i++) {
+        const u = (i * co + j * si) / scale;
+        const v = (j * co - i * si) / scale;
+        if (Math.abs(u) > 1.1) continue;
+        const curve = Math.max(0, 1 - u * u);
+        const open = -0.51 * curve - 0.08;
+        const lower = 0.28 * curve + 0.09;
+        const line = open + (lower - open) * amount;
+        const strength =
+          ease(1.1, 0.69, Math.abs(u)) *
+          ease(open - 0.22, open + 0.07, v) *
+          ease(line + 0.16, line - 0.01, v);
+        const dest = at(cx * 2 + i, cy * 2 + j);
+        const theta = gaze * 0.34;
+        const rise = scale * (v * (1 - Math.cos(theta)) + Math.sin(theta) * arc(Math.hypot(u, v)));
+        const iris = at(cx * 2 + i, cy * 2 + j - rise);
+        const exposed =
+          ease(0.9, 0.56, Math.abs(u)) *
+          ease(lower + 0.05, lower - 0.05, v) *
+          ease(open, open + 0.1, v);
+        const albedo = at(cx * 2 + i, cy * 2 + 1.36 * scale + j * 0.63);
+        const shade =
+          0.75 +
+          0.24 * bell(v - line + 0.29, 0.25) -
+          0.71 * bell(v - line + 0.055, 0.107) -
+          0.22 * bell(v - open, 0.13);
+        for (let c = 0; c < 3; c++) {
+          const k = dest + c;
+          const natural = pixels[k] * (1 - exposed) + pixels[iris + c] * exposed;
+          const skin = (0.2 * pixels[albedo + c] + 0.8 * color[c]) * shade;
+          pixels[k] = Math.min(255, Math.max(0, natural * (1 - strength) + strength * skin));
+        }
+      }
+  }
+}
+
+/** Local axes follow the line through the eyes, including the sitter's own
+ * asymmetry. The brow, nose bridge, sockets, cheekbones and chin are at
+ * different depths. Rotations originate just in front of the ears. */
+export function head(f: Features, act: (time: number) => Acting): Surface {
+  const [[lx, ly], [rx, ry]] = f.eyes;
+  const d = Math.hypot(rx - lx, ry - ly);
+  const a = Math.atan2(ry - ly, rx - lx),
+    co = Math.cos(a),
+    si = Math.sin(a);
+  const x0 = (lx + rx) / 2,
+    y0 = (ly + ry) / 2;
+  const [nx, ny] = f.nose ?? [x0 - 0.53 * d * si, y0 + 0.66 * d * co];
+  const [ox, oy] = f.centre ?? [x0 - 0.46 * d, y0 + 0.07 * d];
+  const eye = (x: number, y: number) =>
+    spot(x, y, lx, ly, 0.4 * d, 0.2 * d) + spot(x, y, rx, ry, 0.4 * d, 0.2 * d);
+  return {
+    name: "head",
+    path: f.head,
+    step: 1,
+    depth(x, y) {
+      const u = ((x - x0) * co + (y - y0) * si) / d,
+        v = ((y - y0) * co - (x - x0) * si) / d;
+      const cranium = arc(Math.hypot((x - ox) / (1.72 * d), (y - oy) / (2.25 * d)));
+      const plane = arc(Math.hypot(u / 1.4, v / 2.1));
+      const nasal =
+        0.32 * spot(x, y, nx, ny, 0.25 * d, 0.28 * d) +
+        0.21 * spot(x, y, nx, ny - d * 0.33, 0.17 * d, 0.58 * d);
+      const cheek = 0.16 * spot(Math.abs(u), v, 0.72, 0.45, 0.45, 0.35);
+      const chin = 0.26 * spot(u, v, 0, 1.42, 0.56, 0.47);
+      return 54 + d * (0.94 * cranium + 0.5 * plane + nasal + cheek + chin - 0.1 * eye(x, y));
+    },
+    rig(t) {
+      const { neck, turn, shift, mouth = 0, lid = 0, gaze = 0, light } = act(t);
+      const swivel = joint([ox, oy, 54], turn, shift);
+      const blinked = Math.max(blink(t, f.blinks), lid);
+      return {
+        move(p) {
+          let next = p;
+          if (f.lip && mouth) {
+            const [x, y] = f.lip;
+            const muscle = mouth * spot(p[0], p[1], x, y, d * 0.29, d * 0.39);
+            next = add(p, [d * 0.037, -d * 0.059, d * 0.015], muscle);
+          }
+          const q = neck ? neck(next) : next;
+          return swivel(q);
+        },
+        light,
+        detail:
+          blinked > 0.01 || gaze
+            ? (pixels, width) => lids(pixels, width, f.eyes, blinked, a, gaze)
+            : undefined,
+      };
+    },
+  };
+}
+
+export function set(
+  plate?: string,
+  light?: (x: number, y: number, seconds: number) => Light,
+): Surface {
+  return {
+    name: "set",
+    plate,
+    depth: () => -200,
+    step: 5,
+    rig: (t) => ({ light: light ? ([x, y]) => light(x, y, t) : undefined }),
+  };
+}
+export function chest(
+  path: string,
+  cx: number,
+  shoulder: number,
+  move: (t: number) => Joint,
+  light?: (x: number, y: number, t: number) => Light,
+): Surface {
+  return {
+    name: "chest",
+    path,
+    depth: (x, y) => 3 + 22 * arc((x - cx) / 118) + 7 * bell(y - shoulder - 58, 66),
+    rig: (t) => {
+      const pose = move(t);
+      return {
+        move: (p) => pose(p, ease(336, shoulder + 18, p[1])),
+        light: light ? ([x, y]) => light(x, y, t) : undefined,
+      };
+    },
+  };
+}

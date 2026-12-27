@@ -1,11 +1,14 @@
 import { Expand } from "lucide-react";
-import { useId, useState } from "react";
+import { useId, useState, type CSSProperties } from "react";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { formatLifeClock, placeKeyOf, type GameClock } from "@/engine";
 import { sceneArt, type SceneArt } from "./sceneArt";
 import type { ItemMoment } from "./sceneMoment";
 import type { ScenePortrait } from "./scenePortrait";
+import { conversationShot } from "./faces/shot";
+import { Performance } from "./faces/Performance";
 import "./life.css";
+import "./faces/faces.css";
 
 const focalPoints: Record<string, string> = { o3: "50% 49%", p4: "67% 38%" };
 
@@ -49,6 +52,11 @@ export function SceneHero({
   const focus = focusItem ?? focusPortrait;
   const picture = focus?.artwork ?? scene.artwork;
   const art = picture && !failed.has(picture.src) ? picture : undefined;
+  const shot =
+    illustrated && focusPortrait && !focusItem && art
+      ? conversationShot(focusPortrait, locationKey, clock, scene, base.title)
+      : null;
+  const room = scene.artwork?.srcSet?.match(/(\/images\/[^ ,]+) 512w/)?.[1] ?? scene.artwork?.src;
   const alt = focus?.name ?? scene.alt;
   const title = focus?.name ?? scene.title;
   const imageTitle =
@@ -57,11 +65,20 @@ export function SceneHero({
     <section
       aria-labelledby={titleId}
       className="life-hero"
+      data-face={shot?.light}
+      data-hour={shot?.hour}
       data-picture={!!art}
       data-portrait={!!focusPortrait}
       data-item={!!focusItem}
       data-room={!!scene.viewCaption || selected.title !== base.title}
     >
+      {shot && room?.startsWith("/images/") && (
+        <div
+          className="faces-room"
+          aria-hidden="true"
+          style={{ "--room": `url("${room}")` } as CSSProperties}
+        />
+      )}
       {art && (
         <img
           key={art.src}
@@ -84,6 +101,7 @@ export function SceneHero({
           }
         />
       )}
+      {shot?.take && <Performance key={shot.take} src={shot.take} />}
       <div className="life-location">
         {illustrated && (
           <p className="life-hero-kicker">{focus ? scene.title : scene.subtitle || "Night City"}</p>
@@ -93,7 +111,10 @@ export function SceneHero({
           {focus ? (
             <>
               {focus.role}
-              <span className="life-portrait-clock"> · {formatLifeClock(clock)}</span>
+              <span className="life-portrait-clock">
+                <b aria-hidden="true"> · </b>
+                {formatLifeClock(clock)}
+              </span>
             </>
           ) : (
             [scene.viewCaption && art ? scene.viewCaption : scene.subtitle, formatLifeClock(clock)]

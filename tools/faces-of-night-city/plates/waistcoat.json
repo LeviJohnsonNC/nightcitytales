@@ -1,0 +1,5 @@
+{
+  "prompt": "Use case: precise-object-edit. Image 1 is the locked-off frame for a painterly animation. We need the exact same painting with only the hands, forearms, pick and orange peel out of the way so that we see his entire unbroken waistcoat and tie. Lower both forearms and hands below the bottom edge, taking the peel and pick with them. Preserve his upper arms right down to the elbows. Complete the small previously hidden parts of the man's dark textured waistcoat, narrow silk tie, tie bar and crumpled white dress shirt where the hands and forearms are now absent. Preserve the position and proportions of his head, neck, shoulders, tie, vest and elbow spacing precisely as in the original. The result should look exactly like the source painting with empty space in front of the bartender's chest. Preserve the background, the counter and the glass on it. 3:2 landscape. Strong, irregular broken-colour impasto oil brushwork, painterly night lighting. No text, no captions, no additional effects.",
+  "refs": ["public/images/life-pilot-v1/gio-katz.webp"],
+  "id": "2cf9fa39-d803-4795-a8a1-c030704fae58"
+}

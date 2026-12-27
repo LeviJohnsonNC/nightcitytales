@@ -13,3 +13,10 @@
 - All ten painted identities have contact art. Guest cards have initials and generic models disagree with the artwork. Kit Mwangi already uses a stable orange hoodie and undercut. Plan narrow key and name checked corrections in M5.
 - 36 camera and selection tests, typecheck, focused lint, two Playwright interaction tests, two baseline recordings and the board passed. The original phone crop hides hand work. Hero image decode to the next frame from DOM insertion took 64 ms desktop and 47 ms phone in the first sample. Both had 16.7 ms p95 frame intervals. More samples in M6.
 - Local checkpoint for the draft PR. Next build and inspect Gio at the bar. No campaign, service or data changes.
+
+## M2 · 04:01 UTC
+
+- [Draft PR 590](https://github.com/LeviJohnsonNC/nightcitytales/pull/590) opened at 1fc304221ce7b72c6162d442c02157248f9c9fac. M1 committed and pushed. M2 tested on top of that revision, staged for its own commit.
+- Gio finishes a curl of fresh peel on a steel pick, looks up and listens. Rendered the articulated geometry, cloth and glass offline. Revised the eyelids, removed exposed streaks behind both wrists and inspected the prop and hand contacts enlarged. The 4.75 s silent VP9 take is 441,628 bytes. The original high priority image, name, dialogue controls and expansion stay available.
+- Focused lint and typecheck passed, 36 fast tests passed. Six Playwright cases on 5814 passed including both captures, 24 repeated changes per viewport, typing, pause under expand and one-shot playback. Phone and desktop samples in faces.local/gio had 41 and 44 ms poster delays. More measurements and failure handling checks due in M6.
+- Next stage the silver braid and the bell at the rail and stoop. No blocker. The phone is emulated.

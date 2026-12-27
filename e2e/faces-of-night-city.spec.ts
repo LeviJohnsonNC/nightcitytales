@@ -38,3 +38,32 @@ if (process.env["FACES_BOARD"]) {
       .screenshot({ path: process.env["FACES_BOARD"]!, timeout: 45000 });
   });
 }
+
+test("Gio listens once, pauses under the expanded portrait and leaves the typed reply alone", async ({
+  page,
+}) => {
+  const { hero, verify } = await localLife(page);
+  const reply = page.locator("#life-intent");
+  const take = hero.locator("video");
+  const expand = hero.getByRole("button", { name: "Expand image of Gio Katz" });
+  await expect(reply).toBeEditable();
+  await reply.fill("Which glass did you use?");
+  await expect(take).toHaveAttribute("data-playing", "true");
+  await expect(reply).toBeFocused();
+  await expect(take).toHaveJSProperty("muted", true);
+  await expect(take).toHaveJSProperty("loop", false);
+  await expand.click();
+  const viewer = page.getByRole("dialog", { name: "Gio Katz" });
+  await expect(viewer.getByRole("img", { name: "Gio Katz" })).toBeVisible();
+  await expect(take).toHaveJSProperty("paused", true);
+  await page.keyboard.press("Escape");
+  await expect(expand).toBeFocused();
+  await expect(take).toHaveJSProperty("paused", false);
+  await reply.focus();
+  await reply.press("End");
+  await reply.pressSequentially(" I’ll wait.", { delay: 35 });
+  await expect(take).toHaveJSProperty("ended", true);
+  await expect(reply).toBeFocused();
+  await expect(reply).toHaveValue("Which glass did you use? I’ll wait.");
+  verify();
+});
