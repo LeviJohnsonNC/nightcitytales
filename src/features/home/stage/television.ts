@@ -66,8 +66,13 @@ export class Television {
       }
       if (!this.picture.draw(receiver, pixels > 96 ? 12 : pixels > 42 ? 8 : 4)) return;
       gl.activeTexture(gl.TEXTURE1);
-      if (!this.texture) this.texture = painted(gl, this.canvas!);
-      else {
+      if (!this.texture) {
+        // Own the handle before the first upload so a rejected canvas
+        // cannot strand a bound texture until the whole room closes.
+        this.texture = gl.createTexture();
+        if (!this.texture) throw new Error("TV texture unavailable");
+        painted(gl, this.canvas!, this.texture);
+      } else {
         gl.bindTexture(gl.TEXTURE_2D, this.texture);
         gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, this.canvas!);
         gl.generateMipmap(gl.TEXTURE_2D);

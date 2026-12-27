@@ -64,9 +64,9 @@
 - Merged as #580, #581 and #582: [everything but fighting](one-gm.md#before-the-first-blow), in Life and on the older jobs. Not yet played by
   the owner. How a real model reads typed ideas is unchecked. Ask before a paid run.
 
-# Night City Broadcast · 27 December 2026 04:46 UTC
+# Night City Broadcast · 27 December 2026 05:02 UTC
 
-- [Progress and next steps](night-city-broadcast/PROGRESS.md) · codex/night-city-broadcast from bfc761da. [Draft #591](https://github.com/LeviJohnsonNC/nightcitytales/pull/591) · Measured cut and memory against base, tuned the phone toolbar and lighting workload. Finishing evidence and full validation. Owner merges.
+- [Progress and next steps](night-city-broadcast/PROGRESS.md) · codex/night-city-broadcast from bfc761da. [Draft #591](https://github.com/LeviJohnsonNC/nightcitytales/pull/591) · Verified room texture cleanup on upload rejection, live edition replacement and board teardown. Finalizing measurements, review guide and checks. ECR blocked a prior database job before checkout. Owner merges.
 
 # The home so far · 26 December 2026
 

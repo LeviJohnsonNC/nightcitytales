@@ -83,7 +83,16 @@ export async function watchPanels(page: Page) {
               above:wall ? image.depth-wall.depth : null,
               frame:c.toDataURL().length}];
           });
+          const { events, textures } = scene;
+          const previous = new Set(events.listeners("postupdate"));
           install(owner,...args);
+          if (!window.firstDisplaysGone) {
+            const installed = events.listeners("postupdate").filter(fn => !previous.has(fn));
+            if (!installed.length) throw Error("The first wall has no display handler");
+            window.firstDisplaysGone = () =>
+              !Object.keys(textures.list).some(k => k.startsWith("broadcast-")) &&
+              !events.listeners("postupdate").some(fn => installed.includes(fn));
+          }
         }`,
         }),
   );

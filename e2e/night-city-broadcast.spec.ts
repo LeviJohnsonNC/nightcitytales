@@ -21,6 +21,8 @@ test.setTimeout(150_000);
 declare global {
   interface Window {
     homeStage: HomeStage;
+    failedTextureAlive?(): boolean;
+    firstDisplaysGone(): boolean;
     panels(): {
       key: string;
       visible: boolean;
@@ -205,6 +207,48 @@ test("a later edition displaces the selected story and a campaign swap closes ev
   expect(errors).toEqual([]);
 });
 
+test("an open apartment refreshes its cutting and releases the set on a campaign change", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const errors = await apartment(page, "paper=leak");
+  await home(page);
+  const from = await state(page);
+  const [leak] = await headlines(page);
+  const tv = page.locator(".nc-viewer");
+  const clip = page.locator(".nc-cutting");
+  await button(page, "Watch TV").click();
+  await button(page, "City desk").click();
+  await correct(tv.locator("article"), leak!);
+  await button(page, /^Read cutting/).click();
+  await correct(clip.locator("article"), leak!);
+  await page.evaluate(() => window.broadcastFixture.refresh());
+  await expect(clip).toHaveCount(0);
+  await expect(tv.locator(".nc-glass")).toHaveAttribute("data-show", "vellum");
+  await button(page, "City desk").click();
+  const [next] = await headlines(page);
+  expect(next!.key).not.toBe(leak!.key);
+  await correct(tv.locator("article"), next!);
+  expect(await tv.ariaSnapshot()).not.toContain(leak!.headline);
+  await button(page, /^Read cutting/).click();
+  await correct(clip.locator("article"), next!);
+  expect(await state(page)).toEqual(from);
+  await page.evaluate(() => window.broadcastFixture.swap());
+  await expect(clip).toHaveCount(0);
+  await expect(tv).toHaveCount(0);
+  await expect(button(page, "Your place")).toBeVisible();
+  await page.waitForFunction(() => {
+    const old = window.homeStage;
+    return old.closed && !old.broadcast && old.gl?.isContextLost();
+  });
+  await status(page);
+  await button(page, /^Screamsheet/).click();
+  await expect(page.getByTestId("sheet-empty")).toBeVisible();
+  await expect(button(page, /^Read cutting/)).toHaveCount(0);
+  expect((await state(page)).seen).toBe(from.seen);
+  expect(errors).toEqual([]);
+});
+
 test("wordless glass follows the shipping combat board and never displaces the grid", async ({
   page,
   isMobile,
@@ -275,6 +319,18 @@ test("wordless glass follows the shipping combat board and never displaces the g
   await expect(grid).toBeVisible();
   await expect(stage.locator("canvas")).toBeVisible();
   expect((await panels()).length).toBeLessThanOrEqual(4);
+  // Remount the real combat renderer through its existing review switch.
+  // The previous panel handlers and textures must leave with the board.
+  await expect.poll(() => page.evaluate(() => window.firstDisplaysGone())).toBe(false);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByRole("combobox", { name: "Reflections" }).selectOption("skip");
+  await expect
+    .poll(() => page.evaluate(() => window.firstDisplaysGone()), { timeout: 30000 })
+    .toBe(true);
+  await expect
+    .poll(async () => (await panels()).length, { timeout: 60000 })
+    .toBeGreaterThanOrEqual(2);
+  await expect.poll(alignment).toBeLessThan(1);
   expect(errors).toEqual([]);
 });
 
@@ -671,10 +727,31 @@ test("company stays put while watching, and the receiver rests during sleep", as
 
 test("a failed room texture leaves the real controls and an anonymous desk intact", async ({
   page,
+  isMobile,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const errors = await apartment(page, "paper=leak&screens=crt");
-  await page.evaluate(() => {
+  await page.evaluate((failCanvas) => {
+    if (!failCanvas) {
+      const original = WebGL2RenderingContext.prototype.texImage2D;
+      Object.defineProperty(WebGL2RenderingContext.prototype, "texImage2D", {
+        configurable: true,
+        value: function (this: WebGL2RenderingContext, ...args: unknown[]) {
+          const source = args.at(-1);
+          if (
+            source instanceof HTMLCanvasElement &&
+            source.width === 384 &&
+            source.height === 216
+          ) {
+            const picture = this.getParameter(this.TEXTURE_BINDING_2D);
+            if (picture) window.failedTextureAlive = () => this.isTexture(picture);
+            throw new Error("No room upload");
+          }
+          return Reflect.apply(original, this, args);
+        },
+      });
+      return;
+    }
     const original = HTMLCanvasElement.prototype.getContext;
     Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
       configurable: true,
@@ -684,7 +761,7 @@ test("a failed room texture leaves the real controls and an anonymous desk intac
         return Reflect.apply(original, this, args);
       },
     });
-  });
+  }, isMobile);
   await home(page);
   await expect
     .poll(() =>
@@ -702,6 +779,7 @@ test("a failed room texture leaves the real controls and an anonymous desk intac
       texture: false,
       error: 0,
     });
+  if (!isMobile) expect(await page.evaluate(() => window.failedTextureAlive?.())).toBe(false);
   const from = await state(page);
   const [leak] = await headlines(page);
   const watch = button(page, "Watch TV");

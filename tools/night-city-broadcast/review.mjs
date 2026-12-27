@@ -72,7 +72,7 @@ async function sample(name, visit) {
 try {
   if (!process.argv.includes("--street")) {
     await sample("apartment", async (page, capture) => {
-      const errors = await apartment(page);
+      const errors = await apartment(page, process.argv.includes("--day") ? "day" : "");
       await page.getByRole("button", { name: /open full status/ }).click();
       await page
         .getByRole("button", { name: /Screamsheet/ })
@@ -86,9 +86,6 @@ try {
       await page.keyboard.press("Escape");
       await button(page, "Your place").click();
       await page.waitForFunction(() => window.homeStage?.painter?.finished);
-      await page.evaluate(() => {
-        window.homeStage.alone = () => {};
-      });
       await page.waitForTimeout(1200);
       if (close) {
         await page.evaluate(() => {
@@ -108,7 +105,7 @@ try {
         await sample(name, async (page, capture) => {
           const framing =
             at === "g11"
-              ? "&cam=-395,-164,2.3"
+              ? "&cam=-395,-195,2.3"
               : at === "x4"
                 ? "&cam=-456,-127,2.15"
                 : "&cam=-355,-113,2.6";
