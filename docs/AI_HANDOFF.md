@@ -1,3 +1,5 @@
+**Character art · 2026-12-27 14:34:36 UTC** · codex/character-models from 4117a2c9 · [Progress, evidence and next step](character-art/PROGRESS.md). Replace the shared character forms, including garments, boots, faces and chrome, and compare the same poses.
+
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 
 - [City in Motion](city-in-motion.md) · [PR #588](https://github.com/LeviJohnsonNC/nightcitytales/pull/588) · `codex/city-in-motion` from #586 (b013b84a) with #587 (5254bfd5). Worktree /private/tmp/nct-city-map-01a2af4d. Keep the original checkout and its unrelated changes untouched. Logs in /private/tmp/nct-journey-01a2af4d.
