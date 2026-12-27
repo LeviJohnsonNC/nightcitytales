@@ -63,25 +63,43 @@ function spiral(t: number, steel: boolean) {
       ? 0.86
       : (7.4 + 1.78 * bell(u, 0.16) + 2.4 * u + 2.25 * ease(0.93, 0.01, t) * u) *
         (1 + 0.075 * Math.cos(9 * u));
-    const x =
-      axis + (steel ? 0 : edge * (6.28 + 1.77 * Math.sin(4.15 * u) + 0.26 * Math.cos(71 * u)));
+    // A paring knife cuts a slightly ragged edge. The pith is thinner
+    // at the turned-up end and thicker where the thumb presses it.
+    const cut =
+      6.12 +
+      1.48 * Math.sin(4.15 * u) +
+      0.29 * Math.cos(71 * u) +
+      0.32 * Math.sin(131 * u + v * 2) -
+      1.28 * ease(0.86, 1, u);
+    const x = axis + (steel ? 0 : edge * cut + 1.4 * Math.sin(17 * u) * edge * edge);
     const y = Math.sin(theta) * radius;
     const z = -Math.cos(theta) * radius;
     const p = pose([293 + 0.957 * x - 0.29 * y, 228.6 + 0.29 * x + 0.957 * y, 126 + z]);
     const glint = bell(u + 0.1 - t * 1.2, 0.12);
     if (steel) {
       const spec = bell(v - 0.64, 0.047) + 0.45 * bell(v - 0.54, 0.028);
-      return [p, add([39, 31, 29], [168, 179, 203], spec + 0.54 * glint)];
+      const reflected = bell(u - 0.31, 0.18) * bell(v - 0.5, 0.24);
+      return [
+        p,
+        add(add([39, 31, 29], [168, 179, 203], spec + 0.54 * glint), [59, 26, 4], reflected),
+      ];
     }
-    const fleck = Math.sin(875 * u + v * 52) * Math.sin(290 * u - v * 29) * 0.139;
+    // Pores travel with the skin. Use a fixed distribution in UV so
+    // the underside doesn't show a moiré pattern as it rolls away.
+    const seed = Math.sin(411.73 * u + 271.56 * v) * 15417.16;
+    const pore = seed - Math.floor(seed);
+    const fleck = (pore - 0.5) * 0.41 + Math.sin(119 * u - 10 * v) * 0.04;
     const spec = bell(Math.cos(theta + 0.38) + 0.9, 0.31) * bell(v - 0.5, 0.33);
-    const diffuse = 0.79 - 0.28 * Math.cos(theta) - 0.19 * Math.sin(theta) + fleck;
+    const diffuse =
+      (0.75 - 0.23 * Math.cos(theta) - 0.18 * Math.sin(theta) + fleck) *
+      (1 - 0.21 * bell(u, 0.115) - 0.12 * bell(u - 0.985, 0.08));
     const rind = add(
-      [235 * diffuse, 114 * diffuse, 9 * diffuse],
-      [59, 77, 72],
-      spec + 0.31 * glint,
+      [223 * diffuse, 102 * diffuse, 14 * diffuse],
+      [55, 70, 62],
+      spec * (0.66 + pore * 0.58) + 0.21 * glint,
     );
-    return [p, add(rind, [47, 72, 51], ease(0.386, 0.5, Math.abs(edge)) * diffuse)];
+    const pith = ease(0.26 + pore * 0.11, 0.5, Math.abs(edge)) * diffuse;
+    return [p, add(rind, [64, 98, 73], pith)];
   };
 }
 export const gio: Take = {
