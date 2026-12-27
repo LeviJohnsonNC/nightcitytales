@@ -102,11 +102,16 @@ try {
     });
   }
   if (!process.argv.includes("--home")) {
-    for (const at of ["o3", "j4"])
+    for (const at of process.argv.includes("--park") ? ["g11", "x4"] : ["o3", "g11", "x4"])
       for (const hour of ["day", "night"]) {
         const name = at + "-" + hour;
         await sample(name, async (page, capture) => {
-          const framing = at === "j4" ? "&cam=410,-150,2.5" : "&cam=-355,-113,2.6";
+          const framing =
+            at === "g11"
+              ? "&cam=-395,-164,2.3"
+              : at === "x4"
+                ? "&cam=-456,-127,2.15"
+                : "&cam=-355,-113,2.6";
           const errors = await street(page, at, hour, close ? framing : "");
           await page.waitForTimeout(500);
           await capture(name);

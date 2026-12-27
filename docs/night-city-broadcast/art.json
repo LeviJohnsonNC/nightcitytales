@@ -1,0 +1,43 @@
+{
+  "tool": "OpenAI built-in imagegen, original illustrations for Night City Tales",
+  "exports": "Local cwebp -m 6 -sharp_yuv, quality 85 at 1280×720 or 80 at 512×512 with alpha for Ratwire. Panel editions use quality 76 at 480×270 or 224×224. Text and moving parts drawn in code.",
+  "directory": "public/images/night-city-broadcast/",
+  "plates": [
+    {
+      "name": "vellum",
+      "prompt": "Use case: ads-marketing. Create a new, original widescreen 16:9 master plate for a sublime, painfully expensive Night City cybernetic hand TV commercial. Input 1 is a style reference for the intricate workmanship of cyberware in our game. Input 2 conveys our world only. Do NOT include those objects or places in the shot. The clean luxury product fantasy the corps would sell in that world. Single edge-to-edge cinematic frame, no inset, no lettering or overlay.\nAn astonishingly beautiful immaculate CHROME ROBOTIC RIGHT HAND in the instant of signing a contract, holding a slim lacquer-black and gold fountain pen between thumb and index, elegant long articulated silver fingers, the pen nib poised almost touching the glossy black desktop at about 57% x, 79% y. Side-on profile. The mirror-polished forearm enters from the UPPER RIGHT edge. Exactly one hand, luxurious titanium finger segments articulated over black exposed joints, delicate gold servos and wires, like elaborate fine jewelry, bright white and ice-blue strip lights reflected along its edges, sharp vermilion reflections. The image must READ AS A HAND even at thumbnail scale. Clear powerful diagonal gesture on the RIGHT HALF. Low lens at glass table level. Partial reflection on the black table in the bottom fifth. Absolutely NO marks on the table yet. No paper. Behind the hand a spectacular huge flat vermilion-red circle of light against a deep blood-red to near black seamless studio cyc. Left 42 percent is clean dark oxblood negative space for copy to be added later. \nStyle: late 1980s airbrush sci-fi advertising as a meticulously painterly digital oil illustration with matte-painting finish, subtly visible brushwork, stunning chiaroscuro, high-contrast graphic silhouette, cinematic rim lighting, premium product photography composition, retro-futurist neon noir. Luxurious and seductive. No human skin, no person, no other objects, no HUD, no lettering, no logos, no borders, no collage, no watermark. Landscape 16:9.",
+      "refs": [
+        "public/images/cyberware/cybereye-512.webp",
+        "public/images/life-refresh-v1/bedsit-lamps-worn-512.webp"
+      ],
+      "transparent": false
+    },
+    {
+      "name": "sunspit",
+      "prompt": "Use case: ads-marketing. Create a new original product plate for a manic, irreverent Night City cyberpunk soda commercial, an impossibly delicious advertisement a punk would see on a train platform and remember all night. The reference images are for the workmanship and world of consumer products in our game ONLY. Do not include the reference objects, people, text or settings. Wide 16:9 single full-bleed artwork.\nA spectacular icy TANGERINE ORANGE SODA CAN as a miniature industrial fusion reactor. In mid-air, kicked 20 degrees off vertical, top tipping towards upper right, low heroic perspective, the bottom of the can visible. Large and entirely within the picture, centered at 68% horizontal, 49% vertical; occupying about 73% of frame height. Exuberant fat, squat soda-can silhouette, chrome crimped rim, safety pull tab, condensation droplets, utilitarian gunmetal vent clamps with glowing orange indicator lights, a dramatic round cutaway window into a backlit glowing fresh ORANGE SLICE wired like the core of the reactor, radiant amber flesh and pith, chunky black hazard stripes, a few turquoise machinery details. No writing. Explosive golden-orange soda splash and vivid arcs of twisted fresh orange peel erupt behind the can, carbonated bubbles and flying small triangular shards of ice frozen in high-speed macro action. Give these elements a bold pop art silhouette on a plain intensely saturated swimming-pool turquoise sky with a few faint halftone dots like ink. The LEFT 38% stays calm clear turquoise with almost no detail for added branding. Impossibly juicy and playful. \nStyle: late-80s / 90s analogue cyberpunk painted advertising, surreal, punk pop, high-end cinematic product key art. Meticulously detailed painterly digital oil painting with matte-painting finish and crisp hard edges, dramatic highlights, candy enamel, high-key studio lighting. Extreme clarity at thumbnail size. No typography or logos, no watermark, no overlay, no collage, no other cans, no person, no fruit on the left. Wide landscape.",
+      "refs": [
+        "public/images/gear/kibble_pack-512.webp",
+        "public/images/life-refresh-v1/little-europe-street-day-512.webp"
+      ],
+      "transparent": false
+    },
+    {
+      "name": "sleepwalk",
+      "prompt": "Use case: ads-marketing. New original master plate for an eerily beautiful, high-end late-night commercial in our retro-futuristic cyberpunk game. The two reference images are for the level of crafted machinery and atmospheric neon material finish ONLY. Do not reproduce these objects or locations. Single wide 16:9 frame, edge to edge.\nA glowing bioluminescent luna moth carries a pocket-sized DREAM CASSETTE across a dream world. Front view. The spectacular huge symmetrical luminous wings are made of glass, veined like fine printed circuits, each marked with a single intensely luminous magenta eyespot. The insect's body IS a very legible horizontal chunky black retro-futurist cassette tape with two pearly shining silver spools and pink magnetic tape, fine jacks, ribbon cables, ridged enamel tech. Beautiful thin streaming fiber optic tail filaments like the train of a comet falling from the bottom of the cassette. Wings like stained glass fans in pearl cyan and pale periwinkle. Very clear iconic silhouette at thumbnail size. Center of the cassette is at 68% x, 48% y. BOTH wings fully visible. Moth spans the right 57% of the image. It floats in a vast fathomless ultramarine-indigo midnight void of a few glittering stars and faded violet iridescent auroral haze. Deep electric violet mist on lower edge only. LEFT 38% is dark empty negative space, to add typography later. Palette of midnight blue and pale electric seafoam with small hot pink accents. \nHigh end digital oil illustration, analogue airbrushed cyberpunk album art, aged chrome with visible details and scuffs, painterly matte painting finish and soft neon bloom. Gorgeous, tactile, surreal, luminous. Elegant gothic 1980s futurism. Avoid overly fine detail, busy background, any humans or city, any real brands, text, labels, numbers, logos, watermark, borders and collage. Wide landscape.",
+      "refs": [
+        "public/images/cyberware/braindance_recorder-512.webp",
+        "public/images/life-refresh-v1/bedsit-lamps-worn-512.webp"
+      ],
+      "transparent": false
+    },
+    {
+      "name": "ratwire",
+      "prompt": "Use case: illustration-story. Make a standalone pirate station street stencil asset for a game. The reference images situate this in our industrial neon-noir cyberpunk world and are for technological and material vocabulary ONLY. All new artwork in its own fierce graphic style. A loose illegal gang tag scrawled on TV glass. Transparent background. No poster, no paper. Square.\nONE huge instant-read graphic of a snarling skeletal CYBORG RAT HEAD with two bent TV antennae sticking up from its ears. Side profile facing to the RIGHT. Sharp incisors bared, jaws wide open, long jagged snout, two circular ears with corroded electrical contacts, X for eye. Fierce, mischievous, expressive and very simple. Late-80s DIY hardcore punk fanzine, photocopy distress, unmistakable savage hand cut woodblock shapes, coarse halftone, broad slashes of a battered marker and a few aerosol paint drips. Three flat ink colors: warm bone white, thick jet black shadows, brilliant acidic yellow-green spray accents. Dynamic diagonal thrust. Chunky graphic high contrast silhouette filling 85% of frame, breathing room all round. Needs to work over moving TV picture. No grays or soft shadows. No letters, no words or numbers, no line of text or logo type, no white border, no badge, no human, no other details, no watermark, no perspective mockup. Fully isolated on transparency.",
+      "refs": [
+        "public/images/gear/kibble_pack-512.webp",
+        "public/images/life-refresh-v1/bedsit-lamps-worn-512.webp"
+      ],
+      "transparent": true
+    }
+  ]
+}
