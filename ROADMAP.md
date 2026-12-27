@@ -132,8 +132,9 @@ ready to commit to this." In order:
     2. ~~Fights with something to do in them besides winning (a timer, somebody to protect, a
        chase, a boss), one partner on the big jobs, and a second mission, "Reaping the Reaper".~~
        Built, not yet played.
-    3. Jobs the game puts together itself to the same shape, from about twelve plots written by
-       hand.
+    3. ~~[Jobs the game puts together itself](docs/one-gm.md#the-ones-the-game-puts-together) to the
+       same shape, from twelve plots written by hand and the player's own past.~~ Built, not yet
+       played.
     4. The other missions, about two at a time. "A Night at the Opera" rebuilt the same way.
     5. The remaining kinds move over, and the older Job screen and its GM go.
 

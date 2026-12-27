@@ -169,6 +169,15 @@ six hundred times), and keep its secrets out of docs, commits and pull requests:
 these unspoiled. A fight in one can be about something (`plan`, `stories/fightPlan.ts`), and one
 person the player knows can come along (`stories/partner.ts`).
 
+Most of the work on offer is the same thing put together by the game (`docs/one-gm.md`, "The ones the
+game puts together"): `engine/tales/` over `tales.json` (`houseRule: true`). A plot is written by hand
+(`plots/`), with several things that could be true in it; people, places, who is against them and what
+else goes wrong are drawn from the number in the job's id. `taleStory(id)` rebuilds the whole story from
+that id, which also carries whoever out of the player's past is in it, and nothing else is stored: so
+changing a plot, a list or the order anything is drawn in changes jobs people are in the middle of. Add
+to the ends of lists. `life/nextJob.ts` decides which job is next (a quick one first, then two of these
+for every quick one) and who could be in it. The same secrecy goes for what is true in them.
+
 A fight can break out anywhere in Life (`docs/one-gm.md`, "When it turns violent"). The GM
 says who and with what, off the closed kinds in `life-fight.json` (`houseRule: true`), and
 `fightFrom` (`gm/answer.server.ts`) decides whether it may start: the player's own typed words
@@ -1260,7 +1269,7 @@ publishing.ts` moves a faction's clock DOWN and their standing with it, and it
 - **Reputation is derived, never stored.** `engine/reputation.ts` reads it off
   every `job_settled` receipt on each Life load, and the work on offer
   (`job-tiers.json`) is enforced by which job seed `pickJobSeed` draws, never by
-  editing a job. A new way to earn Reputation is a new row in
+  editing a job. A generated story takes its fee from the tier in its id. A new way to earn Reputation is a new row in
   `reputation-deeds.json` read from something the engine already recorded, not
   a number the narrator supplies.
   A rise is told, not diffed: Reputation and the tier move at settlement, where

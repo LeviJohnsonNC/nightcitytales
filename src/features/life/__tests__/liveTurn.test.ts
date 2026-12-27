@@ -775,6 +775,18 @@ describe("reloading in Life", () => {
   });
 });
 
+/** Two jobs with a story behind them, which is when a quick one is due (`nextJob.ts`). */
+const quickNext = () =>
+  ["00000001", "00000002"].forEach((seed) =>
+    db.situations.push({
+      situation_key: `was_${seed}`,
+      category: "hook",
+      status: "resolved",
+      title: "",
+      data: { missionId: `tale-nights-${seed}-0` },
+    } as unknown as (typeof db.situations)[number]),
+  );
+
 describe("what the model cannot do", () => {
   it("cannot put a job on the table on a night the wire said was quiet", async () => {
     db.replies.push(reply({ proposedActions: [{ kind: "hook_offer" }] }));
@@ -787,6 +799,7 @@ describe("what the model cannot do", () => {
 
   it("offers the saved Last Call venue once through the ordinary fixer call", async () => {
     const backend = fakeBackend(() => db);
+    quickNext();
     await backend.setCampaignFlag(CAMPAIGN_ID, NEXT_JOB_SEED_FLAG, 6);
     await backend.setCampaignFlag(CAMPAIGN_ID, OPEN_JOB_OFFERED, true);
     vi.mocked(consultWire).mockResolvedValueOnce({ offered: true, key: "offer", rolled: false });
@@ -808,6 +821,7 @@ describe("what the model cannot do", () => {
       const seed = RETRIEVAL_PLAYTEST_SEEDS[site];
       const mission = generateJob(seed);
       const backend = fakeBackend(() => db);
+      quickNext();
       await backend.setCampaignFlag(CAMPAIGN_ID, NEXT_JOB_SEED_FLAG, seed);
       await backend.setCampaignFlag(CAMPAIGN_ID, WAREHOUSE_OFFERED, true);
       await backend.setCampaignFlag(CAMPAIGN_ID, OPEN_JOB_OFFERED, true);

@@ -52,16 +52,16 @@
 - Next confirm the final checks on #577 and let the owner review and merge. Try the shirt button at home, save a coat, then inspect that character in a fight.
 - Resume with “Read docs/AI_HANDOFF.md and continue the player motion and style milestones from the latest verified revision.”
 
-# The big jobs, part 2 · 27 December 2026
+# The big jobs, part 3 · 27 December 2026
 
-- claude/quirky-thompson-6irlym, on main 5254bfd. Part 1 merged as #585, not yet played by the owner, who said "Start part 2 now please".
-- Built: [fights that are about something](skirmish.md#when-it-is-about-something), two bosses, [one partner](one-gm.md#the-big-jobs)
-  who does as they are told, and a second mission, "Reaping the Reaper". No migration, no prompt change, no paid call.
+- claude/quirky-thompson-6irlym, on main bfc761d. Parts 1 and 2 merged as #585 and #589, not yet played by the owner.
+- Built: [jobs the game puts together itself](one-gm.md#the-ones-the-game-puts-together), twelve plots, made partly of who and
+  what the player already knows, and two in three of the jobs on offer. No migration, no prompt change, no paid call.
   The owner plays unspoiled: nothing of the plots in chat, PRs or docs.
-- Checked: see the PR for the suite, the practice fights and local play with a scripted Game Master.
-- Not checked: how a real model runs a whole mission. Ask the owner before a paid run.
-- Next: the owner plays both. Then part 3: jobs the game puts together itself.
-- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/one-gm.md. Fix what the owner found in the big jobs, or start part 3."
+- Checked: see the PR for the suite and local play with a scripted Game Master.
+- Not checked: how a real model runs a whole job. Ask the owner before a paid run.
+- Next: the owner plays some. Then part 4: two more missions, and "A Night at the Opera" rebuilt.
+- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/one-gm.md. Fix what the owner found in the big jobs, or start part 4."
 
 # The Standoff · 26 December 2026
 
