@@ -39,11 +39,13 @@ export function portraitOfFace(
   face: SceneFace,
   allowUnnamed = false,
   day = 1,
+  local?: { key: string; name: string } | null,
 ): ScenePortrait | null {
   if (face.kind === "story") return null;
   if (face.kind === "person")
     return {
-      castId: face.npc.id,
+      // Legacy prose can identify a directory face by name alone.
+      ...(local && matchesCast(local.key, local.name, face.npc) && { castId: face.npc.id }),
       name: face.npc.name,
       role: face.npc.role,
       artwork:

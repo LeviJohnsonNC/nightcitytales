@@ -267,7 +267,7 @@ export function lifeSceneMoment(input: {
   const candidates = [
     ...keepers.map(({ portrait }) => portrait),
     ...faces.flatMap((face) => {
-      const portrait = portraitOfFace(face, false, input.day);
+      const portrait = portraitOfFace(face, false, input.day, input.localPerson);
       return portrait ? [portrait] : [];
     }),
   ];

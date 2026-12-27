@@ -13,6 +13,9 @@ import { chance } from "@/engine/outdoorScene";
 import { fullLook, gangIn, type LookId, type PersonLook } from "@/engine/personLook";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import type { CombatantData } from "../encounterModel";
+import { findNpc } from "@/features/cast/npcDirectory";
+import { regular, matchesCast } from "@/features/life/faces/identity";
+import { regularDrawing } from "@/features/life/faces/wardrobe";
 import { fieldLook } from "../lastCallAppearance";
 import type { Colors } from "./peoplePaint";
 
@@ -106,6 +109,13 @@ function inColor(wear: string, colors: Colors, color: string): Colors {
 
 type Taken = { outfits: Set<string>; heads: Set<string>; glows: string[] };
 
+// Contacts saved by generateCast use campaign keys. Keep the artwork
+// key through the entire drawing so their seed and build agree at home.
+function drawingKey(key: string, name: string) {
+  const npc = findNpc(name);
+  return npc?.kind === "cast" && matchesCast(key, name, npc) ? npc.id : key;
+}
+
 /** Dress one person, away from what everybody before them is wearing. */
 function dress(
   key: string,
@@ -115,7 +125,15 @@ function dress(
   fight: number,
   taken: Taken,
 ): Appearance {
+  key = drawingKey(key, name);
   const seed = seedOf(key);
+  const size = 0.95 + chance(seed, "size") * 0.09;
+  const person = regular(key, name);
+  if (person) {
+    const drawing = regularDrawing(person.id, size);
+    taken.heads.add(drawing.head);
+    return drawing;
+  }
   const known = cast[key];
   const gang = known ? null : gangIn(name);
   const spec = allLooks[look.as] ?? allLooks["street"]!;
@@ -195,7 +213,7 @@ function dress(
     head,
     colors,
     hat: hat ? { extra: pick(alike ? fight : seed, "hat", hat) } : {},
-    size: 0.95 + chance(seed, "size") * 0.09,
+    size,
   };
 }
 
@@ -296,7 +314,13 @@ export function appearances(
   const fight = seedOf(live.id);
   // Whoever has a face goes first, so that it is a stranger who changes to suit.
   const rank = (a: Person, d: CombatantData) =>
-    a.isPlayer ? 0 : cast[d.key] ? 1 : a.side === "neutral" ? 3 : 2;
+    a.isPlayer
+      ? 0
+      : cast[drawingKey(d.key, a.name)] || regular(d.key, a.name)
+        ? 1
+        : a.side === "neutral"
+          ? 3
+          : 2;
   const people = Object.values(live.state.combatants)
     .flatMap((actor) => {
       const data = live.data[actor.id];

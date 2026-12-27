@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { gmNotesEventData, type GmNotes } from "@/engine";
 import type { CampaignEvent, CampaignNpc, Json } from "@/lib/backend";
 import { stableKey } from "@/engine/mission";
+import { sceneFaces } from "../../sceneFaceModel";
 import { SceneHero } from "../../SceneHero";
 import { sceneArt } from "../../sceneArt";
 import { conversationShot } from "../shot";
@@ -196,6 +197,23 @@ describe("silent takes", () => {
     expect(local("t10", "winnie", "Rinkside bar").take).toBeNull();
     expect(local("t9", "harlan", "Burning Bright Bodega").take).toBeNull();
     expect(local("g6", "gio", "Street outside the club").take).toBeNull();
+  });
+  it("keeps a name-only attribution static even when a guest shares a directory name", () => {
+    const name = "Kit Mwangi";
+    const summary = "Kit Mwangi answers, “A minute.”";
+    const old = row(3, "life_narration", { at: "g6" }, summary);
+    const input = {
+      ...state(old),
+      player: "I ask Kit Mwangi to wait.",
+      faces: sceneFaces({ text: summary, walkOns: [], present: [name], people: [] }),
+    };
+    const select = (key: string) =>
+      lifeSceneMoment({ ...input, localPerson: { name, key } }).portrait;
+    const confirmed = select(stableKey(name));
+    expect(confirmed?.castId).toBe("kit-mwangi");
+    expect(select("met_kit_mwangi")?.artwork).toEqual(confirmed?.artwork);
+    expect(select("met_kit_mwangi")?.castId).toBeUndefined();
+    expect(lifeSceneMoment(input).portrait?.castId).toBeUndefined();
   });
   it("keeps an optical closeup on the right identity even when display names collide", () => {
     const cast = { ...met, name: "Ilsa Bräun", npc_id: "ilsa-braun", data: {} };

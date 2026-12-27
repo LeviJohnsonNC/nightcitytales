@@ -15,6 +15,7 @@ import { acquaintanceOf } from "@/features/campaign/people";
 import { inventoryRequestOf } from "@/features/campaign/chatInventory";
 import { sceneArt as catalogArt } from "@/features/chargen/art";
 import type { CampaignEvent, CampaignNpc } from "@/lib/backend";
+import { venuePeople } from "./faces/identity";
 import type { SceneArt } from "./sceneArt";
 import type { ScenePortrait } from "./scenePortrait";
 
@@ -45,20 +46,6 @@ export function pilotRoomArt(room: MadeUpRoom) {
   }
   return undefined;
 }
-
-// Public names and roles only. Authored venue profiles stay on the server.
-const venuePeople = [
-  { at: "t10", id: "olin", name: "Olin Soto", role: "Bartender" },
-  { at: "t10", id: "merle", name: "Merle Cade", role: "Bouncer" },
-  { at: "t10", id: "winnie", name: "Winnie Jet", role: "Muses skater" },
-  { at: "t10", id: "zuzu", name: "Zuzu Max", role: "Muses blocker" },
-  { at: "g6", id: "gio", name: "Gio Katz", role: "Bartender" },
-  { at: "g6", id: "tavi", name: "Tavi Yoo", role: "Dance tech" },
-  { at: "g6", id: "lenora", name: "Lenora Winn", role: "Off-duty Exec" },
-  { at: "t9", id: "inez", name: "Inez Solano", role: "Bodega cook" },
-  { at: "t9", id: "harlan", name: "Harlan Poe", role: "Bike courier" },
-  { at: "t9", id: "ayu", name: "Ayu Lin", role: "Palms gardener" },
-] as const;
 
 export function pilotPerson(
   location: string,

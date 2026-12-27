@@ -62,3 +62,10 @@
 - Passed 57 focused tests, both typechecks and scoped lint. Two passes on 5814 each checked six sittings on desktop and phone. Widened the seated Kit shots on the second pass for the knuckles at the table. See faces.local/cast2.
 - The first board used a directory key. [Campaign keys before model changes](before-recurring.webp) reproduced both mismatches using callersOf and the same Studio as the original board. The saved names map to kit_mwangi and ilsa_br_un. None of the 36 standing cast’s generated keys are direct keys in the drawing catalog.
 - Local checkpoint for #590. Next align the drawings, verify the full set and finish the video comparison, cuts, benchmarks and integration. No blocker.
+
+## M5 · Drawings and exports · 05:16 UTC
+
+- 140f75aa committed and pushed. 99e449d42d3628afcc09fa412944fc2e75787300 committed locally with a more uneven citrus cut and the later eyelid pass. Tested the appearance changes on this head. [Coverage](README.md#what-performs) · [Sources and sizes](ASSETS.md).
+- Rebuilt all 30 WebMs. Five needed fresh exports after the acting refinements. Repeated those five from source. All 30 encoded video streams now match the local builds, excluding container IDs. FFprobe confirmed one VP9 stream per file at 24 fps. No sound tracks. The 21 background recipes reference existing project art.
+- 102 focused tests, application and renderer typechecks and scoped lint passed. Saved keys resolve to the corresponding 36 existing drawings. Tested all ten regulars with first and full names, two unrelated Kits, the 32 shop keys and the original player path. Shared stage unchanged.
+- The model board and interruption run are queued on the shared lock. Review the new board before finalising the drawings. Concurrent M6 work includes the browser cut suite, frame measurements and the reel. Main advanced to ad904c04. Merge updated main into this branch before full validation. No other blocker.

@@ -38,7 +38,7 @@
 
 # Faces of Night City · 27 December 2026
 
-- [Progress and next check](faces-of-night-city/PROGRESS.md) · codex/faces-of-night-city from bfc761da. 27 Dec · Draft #590. All 30 takes exercised locally. Checking saved identities across home and combat, then interruptions and timing.
+- [Progress and next check](faces-of-night-city/PROGRESS.md) · codex/faces-of-night-city from bfc761da. 27 Dec · Draft #590. Thirty silent clips verified. Checking the model board and interruption cases before merging main into this branch.
 
 # Player motion and style · 26 December 2026 11:12 UTC
 
