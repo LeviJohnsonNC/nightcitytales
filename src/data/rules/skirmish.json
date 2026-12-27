@@ -2292,7 +2292,19 @@
     "quick": 2,
     "start": 4,
     "near": 8,
-    "wired": ["server", "dj", "arcade", "speaker", "terminal", "console", "cabinet", "backbar"]
+    "wired": [
+      "server-rack",
+      "data-term",
+      "junction-box",
+      "server",
+      "dj",
+      "arcade",
+      "speaker",
+      "terminal",
+      "console",
+      "cabinet",
+      "backbar"
+    ]
   },
   "bosses": {
     "note": "Somebody worth a fight to themselves. Their Hit Points are in `bars`, and no one hit takes them past the end of a bar. Nothing knocks them off their stride until the last of those, and nobody finishes one by hand with more than `finish` of the whole left. At the end of their turn they mark the floor, and what is marked goes up as their next turn begins: `leap` brings them down on it, `pulse` comes out of the speakers. For each bar: `every` how many turns between those, `many` how many at once. `wakes` is how many of whoever they are running they get back up at the end of a turn, `most` how many times any one of those gets up, and `box` how many good hits it takes to break what they are doing it with, which is on their back. `stronger` is what each Rank the player has past the usual one adds to their Hit Points.",
@@ -2324,6 +2336,28 @@
         "box": 3
       }
     }
+  },
+  "crew": {
+    "note": "Who comes along on a big job: anybody who likes the player this much (`least`), for nothing from `free` up and for a `share` of the fee, paid before they leave the house, below it. The best `most` of them are asked about. `as` is what each of the six is good at, `any` what anybody else might be, `kinds` what they carry when the old board has to draw it.",
+    "least": 1,
+    "free": 2,
+    "share": 0.1,
+    "most": 4,
+    "as": {
+      "ripperdoc": "sawbones",
+      "fixer": "trigger",
+      "landlord": "bruiser",
+      "friend": "wirehead",
+      "old_flame": "trigger"
+    },
+    "any": ["trigger", "bruiser", "wirehead"],
+    "does": {
+      "trigger": "A rifle, and a steady hand",
+      "bruiser": "A shotgun, and no patience",
+      "sawbones": "Patches people up, and shoots back",
+      "wirehead": "Machines, locks and a submachine gun"
+    },
+    "kinds": { "trigger": "enforcer", "bruiser": "chrome", "sawbones": "pistol", "wirehead": "smg" }
   },
   "mates": {
     "note": "Somebody who came with the player and does as they are told: `actions` a turn of their own, and rounds for as long as it takes. Whoever goes down can be got back up once, by somebody beside them, with `raises` of their Hit Points. A `sawbones` can do that and patch somebody up for `heals`, `uses` times.",

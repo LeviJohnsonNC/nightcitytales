@@ -4,6 +4,8 @@
  * `story_moved` row on the ledger, and `storyNow.ts` works out the rest from the story
  * itself. The ledger reads these, so this file knows nothing about any story. Pure. */
 
+import type { GoalEnd } from "./fightPlan";
+
 export type StoryMove = {
   missionId: string;
   day: number;
@@ -19,7 +21,9 @@ export type StoryMove = {
   /** Steps somebody has pointed them at. */
   hinted?: string[];
   /** "calm" is one that never came to blows. */
-  fight?: { id: string; ending: "won" | "left" | "lost" | "calm" };
+  fight?: { id: string; ending: "won" | "left" | "lost" | "calm"; goal?: GoalEnd };
+  /** Who the player has with them from here on, or that they have been carried home. */
+  crew?: { id: string; name: string; gone?: true };
   dead?: string[];
   /** Down or run off, and out of this for good. */
   out?: string[];
@@ -42,7 +46,27 @@ export function readStoryMove(value: unknown): StoryMove | null {
   }
   const fight = (v["fight"] ?? {}) as Record<string, unknown>;
   const ending = FOUGHT.find((e) => e === fight["ending"]);
-  if (typeof fight["id"] === "string" && ending) move.fight = { id: fight["id"], ending };
+  const goal = (fight["goal"] ?? {}) as Record<string, unknown>;
+  const now = (["met", "missed"] as const).find((g) => g === goal["now"]);
+  if (typeof fight["id"] === "string" && ending)
+    move.fight = {
+      id: fight["id"],
+      ending,
+      ...(now && {
+        goal: {
+          now,
+          ...(goal["broke"] === true && { broke: true as const }),
+          ...(goal["hurt"] === true && { hurt: true as const }),
+        },
+      }),
+    };
+  const crew = (v["crew"] ?? {}) as Record<string, unknown>;
+  if (typeof crew["id"] === "string" && typeof crew["name"] === "string")
+    move.crew = {
+      id: crew["id"],
+      name: crew["name"],
+      ...(crew["gone"] === true && { gone: true as const }),
+    };
   if (typeof ended === "string" && ended) move.ended = ended;
   return move;
 }

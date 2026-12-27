@@ -287,6 +287,8 @@ const inAStory = z
           .strict(),
       )
       .max(20),
+    /** Which of them came along because the player asked. */
+    partner: key.optional(),
     extras: z.array(z.object(drawn).strict()).max(10),
     simply: z
       .array(

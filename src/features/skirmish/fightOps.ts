@@ -1,5 +1,7 @@
 /** Keeping one of the new fights: every turn of it written down as soon as it is decided,
  * while it is still being watched, and the player's pockets settled when it is over. */
+import { findNpc, npcArtwork } from "@/features/cast/npcDirectory";
+import { faceOfContact } from "@/features/life/alsoHere";
 import { readKept } from "@/engine/homeRoom/kept";
 import { HOME_ROOM_FLAG } from "../campaign/homeRoom";
 import { liveInventory } from "../play/liveInventory";
@@ -135,6 +137,14 @@ export async function loadFight(campaignId: string) {
     live,
     saved,
     day: full.campaign.day,
+    /** Whoever the player knows, by the key they have on the board. */
+    faces: Object.fromEntries(
+      full.npcs.flatMap((npc) => {
+        const known = findNpc(npc.name);
+        const face = faceOfContact(campaignId, npc) ?? (known && npcArtwork(known).src);
+        return face ? [[npc.npc_id ?? npc.name, face]] : [];
+      }),
+    ) as Record<string, string>,
     portrait: { path: portrait_path, id: portrait_id },
   } as const;
 }

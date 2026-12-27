@@ -72,6 +72,7 @@ import { turnSchema, type GmAnswer, type GmAsk, type GmCheck, type GmTurn } from
 import {
   asStoryFight,
   dueFight,
+  partnerIn,
   storyDone,
   storyFightRoom,
   storyFightWith,
@@ -418,9 +419,12 @@ function fightFrom(
       ...(ground && { ground }),
       ...typedIt,
     });
+  // Somebody they brought along on a job is in whatever they are in.
+  const partner = partnerIn(ask.story, against);
   return {
     against,
-    others,
+    others: others.filter((p) => p.id !== partner?.id),
+    ...(partner && { beside: [partner], mate: partner.id }),
     crowd: fight.crowd,
     // Nobody sets out to kill somebody they have not warned.
     wants: fight.wants === "kill" && !warned ? "beat" : fight.wants,

@@ -25,8 +25,13 @@ const DOES: Partial<Record<Fighter["role"], string>> = {
   shield: CAST.aegis.does,
   burner: CAST.kiln.does,
   sniper: "Sniper. First a red line, then the shot.",
+  runner: CAST.zero.does,
+  puppet: CAST.jax.does,
+  marionette: CAST.tomas.does,
+  mauler: CAST.meathook.does,
+  conductor: CAST.maestro.does,
 };
-const MANNERS: Partial<Record<ReturnType<typeof mannerOf>, Manner>> = {
+const MANNERS: Partial<Record<ReturnType<typeof mannerOf> | Fighter["role"], Manner>> = {
   rusher: "rusher",
   flanker: "ghost",
   gunner: "heavy",
@@ -36,6 +41,15 @@ const MANNERS: Partial<Record<ReturnType<typeof mannerOf>, Manner>> = {
   guard: "suit",
   cop: "heavy",
   pro: "ghost",
+  runner: CAST.zero.manner,
+  puppet: CAST.jax.manner,
+  marionette: CAST.tomas.manner,
+  mauler: CAST.meathook.manner,
+  conductor: CAST.maestro.manner,
+  minded: CAST.noor.manner,
+  trigger: CAST.ash.manner,
+  bruiser: CAST.rook.manner,
+  wirehead: CAST.sparrow.manner,
 };
 
 const partFor = (name: string, look: Appearance): Pick<Part, "name" | "voice" | "look"> => ({
@@ -104,7 +118,7 @@ export function lifeCast(
     return {
       ...part,
       does: actor.side === "friendly" ? "On your side." : (DOES[role] ?? ""),
-      manner: MANNERS[mannerOf(role)] ?? "runner",
+      manner: MANNERS[role] ?? MANNERS[mannerOf(role)] ?? "runner",
       ...(role === "shield" && { carries: "held-shield" as const }),
       ...(role === "burner" && { carries: "held-tank" as const }),
     };

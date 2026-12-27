@@ -177,13 +177,18 @@ export async function applyJobScene(
 export async function fightOnJob(
   bundle: LifeBundle,
   at: string,
-  { against, story }: Pick<LifeFight, "against" | "story">,
+  { against, story, beside }: Pick<LifeFight, "against" | "story" | "beside">,
   result: LifeFightResult,
   /** How much noise it made, when nobody swung. A fight always makes the same. */
   noise: number | null = null,
 ): Promise<string | null> {
   if (bundle.story)
-    return fightOnStory(bundle, { against, ...(story && { story }) }, result, noise !== null);
+    return fightOnStory(
+      bundle,
+      { against, ...(beside && { beside }), ...(story && { story }) },
+      result,
+      noise !== null,
+    );
   const { job } = bundle;
   const on = onTheJob(bundle);
   if (!job || !on) return null;

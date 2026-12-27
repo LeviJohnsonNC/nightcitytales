@@ -91,7 +91,18 @@ export function storyNow(story: Story, moves: readonly StoryMove[], today: numbe
     add(move.dead, ".dead");
     add([...(move.dead ?? []), ...(move.out ?? [])], ".out");
     move.hinted?.forEach((id) => hinted.add(id));
-    if (move.fight) add([".over", `.${move.fight.ending}`].map((s) => move.fight!.id + s));
+    if (move.fight) {
+      const { id, ending, goal } = move.fight;
+      add([".over", `.${ending}`].map((s) => id + s));
+      if (goal)
+        add(
+          [
+            goal.now === "met" ? ".done" : ".missed",
+            goal.broke && ".broke",
+            goal.hurt && ".hurt",
+          ].flatMap((s) => (s ? [id + s] : [])),
+        );
+    }
     for (const id of move.missed ?? []) {
       heat = Math.min(HEAT_MOST, heat + 1);
       if (move.day === today) shut.add(id);

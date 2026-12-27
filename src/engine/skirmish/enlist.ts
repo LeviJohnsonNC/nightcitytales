@@ -13,6 +13,7 @@ import {
   itemOf,
   roleOfThreat,
   SKIRMISH,
+  specOf,
   takesOf,
   type BladeId,
   type CharacterId,
@@ -251,10 +252,16 @@ export function theOthers(
     sp: number;
     /** Nothing for somebody with no part in it. */
     profile: Pick<ThreatProfile, "key" | "ref" | "dex" | "attackSkill" | "move"> | null;
+    /** What they fight as, where a story says so. All of it is that one's, body and all. */
+    as?: Other["role"];
   }[],
 ): Other[] {
   const seen = new Map<string, number>();
-  return people.map(({ profile, sp, ...p }) => {
+  return people.map(({ profile, sp, as, ...p }) => {
+    if (as) {
+      const { hp, armor, skill, move } = specOf(as);
+      return { ...p, role: as, hp, hpMax: hp, armor, skill, move };
+    }
     if (!profile || p.side === "nobody")
       return {
         ...p,

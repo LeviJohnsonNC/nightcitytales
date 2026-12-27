@@ -30,15 +30,16 @@ export type HudPerson = {
   lastSeenDay?: number | undefined;
 };
 
+/** The picture somebody they know has everywhere, or null when there is none. */
+export function faceOnFile(person: Pick<HudPerson, "name" | "face">) {
+  const npc = findNpc(person.name);
+  if (person.face) return { src: person.face };
+  return person.face === null || !npc ? null : npcArtwork(npc);
+}
+
 function Face({ person, size }: { person: HudPerson; size: "md" | "sm" }) {
   const [failed, setFailed] = useState(false);
-  const npc = findNpc(person.name);
-  const portrait = person.face
-    ? { src: person.face }
-    : person.face === null || !npc
-      ? null
-      : npcArtwork(npc);
-  const art = failed ? null : portrait;
+  const art = failed ? null : faceOnFile(person);
   const band = dispositionBand(person.disposition);
   return (
     <span

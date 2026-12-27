@@ -45,6 +45,7 @@ import {
   type CharacterId,
   type ChromeId,
   type FoeRole,
+  type FriendRole,
   type GunId,
   type Injury,
   type ItemId,
@@ -209,14 +210,14 @@ export function startSkirmish(
 
 /** What a fight is to be about, before anybody knows what is standing where. */
 export type Asked = Pick<Goal, "kind" | "rounds" | "who" | "guard" | "says"> & {
-  /** `name`: what it is they have to see to. */
-  work?: { need: number; name?: string; breaks?: boolean };
+  /** `name`: what it is they have to see to. `near`: what it looks like, best first. */
+  work?: { need: number; name?: string; breaks?: boolean; near?: string[] };
 };
 /** Make it about that, if there is any way it could be. */
 function setGoal(state: Skirmish, { work, ...asked }: Asked) {
   const goal: Goal = { ...asked, now: "on" };
   if (asked.kind === "work") {
-    const thing = work && workThing(state);
+    const thing = work && workThing(state, work.near);
     if (!thing) return;
     goal.work = {
       coverId: thing.id,
@@ -240,7 +241,7 @@ function setGoal(state: Skirmish, { work, ...asked }: Asked) {
   state.goal = goal;
 }
 /** Something standing well across the room that somebody could get beside. */
-function workThing(state: Skirmish): CoverPiece | null {
+function workThing(state: Skirmish, like: string[] = []): CoverPiece | null {
   const ground = groundOf(state.arena, state.cover);
   const walk = walkTo(state, youIn(state).tile);
   const all = [...ground.shields].flatMap(([key, { coverId }]) => {
@@ -251,7 +252,11 @@ function workThing(state: Skirmish): CoverPiece | null {
     if (!near.length || dangersOf(state.arena).get(coverId)?.kind === "cooks") return [];
     const cost = Math.min(...near);
     // A turn and a half off, and on something that looks as if it would take a plug.
-    const wired = (SKIRMISH.goals.wired as string[]).includes(art ?? "") ? 6 : 0;
+    const wired = like.includes(art ?? "")
+      ? 30 - like.indexOf(art!) * 6
+      : (SKIRMISH.goals.wired as string[]).includes(art ?? "")
+        ? 6
+        : 0;
     return [{ id: coverId, score: wired - Math.abs(cost - youIn(state).move * 2.4) }];
   });
   const best = all.sort((a, b) => b.score - a.score || a.id.localeCompare(b.id))[0];
@@ -310,7 +315,7 @@ export type Other = {
   name: string;
   side: Fighter["side"];
   /** Nothing for somebody with no part in it. */
-  role: FoeRole | null;
+  role: FoeRole | FriendRole | null;
   tile: Tile;
   hp: number;
   hpMax: number;

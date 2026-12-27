@@ -6,22 +6,33 @@
 import {
   closeStory,
   closeTheStory,
+  goalInWords,
   LEDGER_EVENTS,
   nextLead,
+  partnerIn,
+  planOf,
   spotOpen,
   stepsHere,
   storyNow,
+  storyOf,
   type LifeFight,
   type LifeFightResult,
+  type PlanNow,
   type StoryMove,
 } from "@/engine";
 import { storyMovedEventData, type GmStakes } from "@/engine/ledger";
 import { saveMissionRuntime } from "@/features/campaign/missionState";
 import { settleMission } from "@/features/play/playSettleOps";
-import { appendCampaignEvent, type Json } from "@/lib/backend";
-import type { LifeBundle } from "./lifeBundleOps";
+import {
+  appendCampaignEvent,
+  listLatestCampaignEventsOfTypes,
+  updateCampaignVitals,
+  type FullCampaign,
+  type Json,
+} from "@/lib/backend";
+import { loadLife, type LifeBundle } from "./lifeBundleOps";
 import type { GmAnswer } from "./gm/schema";
-import { onTheStory, type LifeStory } from "./lifeStory";
+import { couldCome, onTheStory, openStoryFrom, partnerNow, type LifeStory } from "./lifeStory";
 
 type Step = Omit<StoryMove, "missionId" | "day">;
 const some = (list: readonly string[]) => (list.length ? [...list] : undefined);
@@ -34,8 +45,11 @@ function inWords({ story, moves }: LifeStory, day: number, step: Step): string {
   if (over) return over.over;
   const fresh = after.notes.slice(before.notes.length).map((n) => n.note);
   const hint = story.steps.find((s) => step.hinted?.includes(s.id))?.hint;
+  const { crew } = step;
+  const came =
+    crew && (crew.gone ? `${crew.name} is out of it.` : `${crew.name} is coming with you.`);
   return (
-    [...fresh, ...(hint ? [hint] : [])].join(" ") ||
+    [...fresh, ...(hint ? [hint] : []), ...(came ? [came] : [])].join(" ") ||
     (step.missed ? "That did not work, and somebody noticed." : "Something moved on the job.")
   );
 }
@@ -149,10 +163,37 @@ export async function applyStoryScene(
   } as Step);
 }
 
+/** The story a campaign is on, off its own rows and nothing else. */
+export async function storyIn(full: FullCampaign): Promise<LifeStory | null> {
+  if (!storyOf(full.campaign.current_mission_id)) return null;
+  return openStoryFrom(
+    full,
+    await listLatestCampaignEventsOfTypes(full.campaign.id, [
+      "mission_started",
+      LEDGER_EVENTS.storyMoved,
+    ]),
+  );
+}
+/** What one of its fights is about, as things stand today. */
+export const planFor = (run: LifeStory | null, fight: string, day: number): PlanNow | null =>
+  run && planOf(run.story, fight, storyNow(run.story, run.moves, day));
+
+/** Somebody the player knows comes along, for whatever they asked. Asked for twice, they come
+ * once: with somebody already there, nobody else could. */
+export async function bringAlong(campaignId: string, id: string): Promise<void> {
+  const bundle = await loadLife(campaignId);
+  const offer = onTheStory(bundle) && couldCome(bundle).find((o) => o.id === id);
+  if (!offer) return;
+  const { eurobucks } = bundle.vitals;
+  if (offer.asks > eurobucks) throw new Error("You do not have that much on you.");
+  await step(bundle, bundle.story!, { crew: { id: offer.id, name: offer.name } });
+  if (offer.asks) await updateCampaignVitals(campaignId, { eurobucks: eurobucks - offer.asks });
+}
+
 /** What a fight did to the story, and what the Game Master is told of it. */
 export async function fightOnStory(
   bundle: LifeBundle,
-  { story: id, against }: Pick<LifeFight, "story" | "against">,
+  { story: id, against, beside }: Pick<LifeFight, "story" | "against" | "beside">,
   result: LifeFightResult,
   /** It was got out of without a blow. */
   calm: boolean,
@@ -168,19 +209,32 @@ export async function fightOnStory(
   // Whoever is beaten is out of it. Whoever was talked round may yet be back.
   const out = ending === "won" ? theirs(against) : theirs(result.down);
   const known = id && story.fights.some((f) => f.id === id);
-  if (!known && !dead.length && !out.length) return null;
+  const { goal } = result;
+  const plan = known ? planOf(story, id, on.now)?.goal : undefined;
+  // Whoever they brought is carried home, or does not go home.
+  const partner = partnerIn(run.moves);
+  const down = [...result.dead, ...result.down].some((p) => p.id === partner?.id);
+  const home = beside && partner && down && { ...partner, gone: true as const };
+  if (!known && !dead.length && !out.length && !home) return null;
   const after = await step(bundle, run, {
-    ...(known && { fight: { id, ending } }),
+    ...(known && { fight: { id, ending, ...(goal && { goal }) } }),
+    ...(home && { crew: home }),
     dead: some(dead),
     out: some(out.filter((x) => !dead.includes(x))),
     met: some(theirs(against).filter((x) => !on.now.flags.has(`${x}.met`))),
   } as Step);
   const now = storyNow(story, after.moves, bundle.clock.day);
-  if (now.over) return `That is the end of the job. ${now.over.over}`;
+  const came = goalInWords(plan, goal);
+  const hurt = home && !result.dead.some((p) => p.id === home.id);
+  const said = [
+    ...came,
+    ...(hurt ? [`${home.name} is alive, needs a ripperdoc, and is out of this job.`] : []),
+  ];
+  if (now.over) return [...said, `That is the end of the job. ${now.over.over}`].join(" ");
   const fresh = now.notes.slice(on.now.notes.length).map((n) => n.note);
   // Somewhere they were about to be sent is somewhere they can go now.
   const opened = story.spots.filter((s) => spotOpen(s, now) && !spotOpen(s, on.now));
-  return [...fresh, ...opened.map((s) => s.why)].join(" ") || null;
+  return [...said, ...fresh, ...opened.map((s) => s.why)].join(" ") || null;
 }
 
 /** It is over: what it paid, what became of everybody, and the wrap-up every job has. */
@@ -192,6 +246,17 @@ export async function settleStory(bundle: LifeBundle): Promise<void> {
   if (!now.over) throw new Error("This job is not finished yet.");
   const closing = closeStory(story, now, now.over, payout);
   const met = closing.pays > 0 && closing.brokerStanding >= 0;
+  // Somebody who saw it through beside them thinks the more of them for it.
+  const partner = met && partnerNow(bundle);
+  if (partner)
+    closing.story.keeps.push({
+      id: partner.id,
+      name: partner.name,
+      by: 1,
+      is: "",
+      look: {},
+      at: "",
+    });
   const next = closeTheStory(mission, runtime, met);
   if (next !== runtime) await saveMissionRuntime(campaign.id, next);
   await settleMission(

@@ -47,10 +47,12 @@ import {
   type StandoffOver,
 } from "@/engine";
 import {
+  LEDGER_EVENTS,
   lifeFightSettledEventData,
   readBattlefieldRecap,
   readGmNotes,
   readAttackEventData,
+  readFightGoal,
   readLifeFightSettled,
   readStandoffRolled,
 } from "@/engine/ledger";
@@ -79,6 +81,8 @@ import {
 import { loadLife, type LifeBundle } from "../lifeBundleOps";
 import { cityNotices, moveClock } from "../lifeApplyOps";
 import { fightOnJob } from "../lifeJobOps";
+import { partnerNow } from "../lifeStory";
+import { planFor, storyIn } from "../lifeStoryOps";
 import { passOnHook } from "../lifeHookOps";
 import { liveTurn } from "../lifeTurnOps";
 import { promptOf, standoffId, standoffTries } from "./standoffRows";
@@ -226,8 +230,14 @@ export async function startLifeFight(campaignId: string): Promise<void> {
   if (pending?.stage !== "start") return;
   const { standoff } = pending;
   const npcs = await listCampaignNpcs(campaignId);
-  const { day, minute } = (await getCampaign(campaignId))!.campaign;
+  const full = (await getCampaign(campaignId))!;
+  const { day, minute } = full.campaign;
   const { fight, scene } = lifeFightMap(pending, { events, npcs, day, minute });
+  const story = await storyIn(full);
+  const plan = fight.story ? planFor(story, fight.story, day) : null;
+  // Whoever they brought is as good as they ever were at whatever it is they do.
+  const partner = partnerNow({ story, npcs });
+  const as = partner && partner.id === fight.mate ? { [partner.id]: partner.as } : null;
   const saved = await stageScene(campaignId, scene);
   await enterSceneCombat(
     campaignId,
@@ -236,6 +246,10 @@ export async function startLifeFight(campaignId: string): Promise<void> {
     undefined,
     aimGoal(fight.wants),
     standoff.edge === "first" || standoff.edge === "late" ? standoff.edge : undefined,
+    {
+      ...((plan || as) && { plan: { ...plan, as: { ...plan?.as, ...as } } }),
+      ...(fight.mate && { mate: fight.mate }),
+    },
   );
 }
 
@@ -374,9 +388,17 @@ async function settle(
   const { vitals } = bundle;
   const standoff = standoffAfter(fight.fight, standoffTries(bundle.events, fight.id));
   const fought = lifeFightResult(pending.status, recap);
+  const from = bundle.events.map((e) => e.type).lastIndexOf("encounter_started");
+  const events = bundle.events.slice(Math.max(0, from));
+  const goal = events
+    .flatMap((e) => (e.type === LEDGER_EVENTS.fightGoal ? (readFightGoal(e.data) ?? []) : []))
+    .find((g) => g.encounterId === pending.encounterId);
   // Anybody who thought better of it before it began backed out of it too.
-  const result = {
+  const result: LifeFightResult = {
     ...fought,
+    ...(goal && {
+      goal: { now: goal.now, ...(goal.broke && { broke: true }), ...(goal.hurt && { hurt: true }) },
+    }),
     ran: [...fought.ran, ...standoff.gone],
     broken: [...new Set([...fought.broken, ...standoff.wrecked.map((t) => t.name)])],
     wrecked: [...fought.wrecked, ...standoff.wrecked.map((t) => t.piece)],
@@ -387,8 +409,6 @@ async function settle(
   const to = loss?.to ? nearestWithTag(fight.at, loss.to, { limit: 1 })[0]?.key : undefined;
   const wokeAt = to ?? fight.at;
   const hp = loss ? Math.max(1, vitals.hp_current) : vitals.hp_current;
-  const from = bundle.events.map((e) => e.type).lastIndexOf("encounter_started");
-  const events = bundle.events.slice(Math.max(0, from));
   const after = fightAftermath({
     fight: fight.fight,
     result,

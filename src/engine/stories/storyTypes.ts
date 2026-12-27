@@ -14,12 +14,14 @@ import type { FightAim, FightCrowd, FighterKind } from "../lifeFight";
 import type { FightGround } from "../outdoors";
 import type { MadeUpRoom } from "../indoors";
 import type { PersonLook } from "../personLook";
+import type { FightPlan } from "./fightPlan";
 
 /** What has to be so. Every part that is there has to hold.
  *
  * Flags are the ids of steps taken and events that have happened, and also:
- * `<fight>.over`, `.won`, `.left`, `.lost`, or `.calm` when it never came to blows; `<person>.met`, `.dead`, and `.out` for
- * dead, down or run off. */
+ * `<fight>.over`, `.won`, `.left`, `.lost`, or `.calm` when it never came to blows, and for one
+ * that was about something `.done` or `.missed`, with `.broke` and `.hurt` (`fightPlan.ts`);
+ * `<person>.met`, `.dead`, and `.out` for dead, down or run off. */
 export type When = {
   all?: string[];
   any?: string[];
@@ -133,8 +135,11 @@ export type StoryFight = {
   crowd: FightCrowd;
   /** The spot it is fought at, for what that is like. */
   at?: string;
-  /** Whoever would be on the player's side. */
+  /** Whoever would be on the player's side. The first does as they are told, unless the player
+   * brought somebody of their own. */
   beside?: Case<{ who: string }>[];
+  /** What it is about, when it is about more than who is left standing. */
+  plan?: FightPlan;
 };
 
 export type StoryPay = Case<{

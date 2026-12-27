@@ -90,7 +90,8 @@ import { MapButton } from "@/features/atlas/MapButton";
 import { carriedKit } from "@/features/play/carriedKit";
 import { SheetDrawer } from "@/features/play/SheetDrawer";
 import { CharacterCard, VitalBar } from "./hud/CharacterCard";
-import { PeopleStrip } from "./hud/PeopleStrip";
+import { faceOnFile, PeopleStrip } from "./hud/PeopleStrip";
+import { planFor } from "./lifeStoryOps";
 import { ResourceStrip } from "./hud/ResourceStrip";
 import {
   formatMoney,
@@ -1227,6 +1228,12 @@ function CampaignLife({
       key={facing.id}
       facing={facing}
       beside={life.beside.map((p) => p.name)}
+      about={
+        facing.fight.story
+          ? planFor(bundle.story, facing.fight.story, bundle.clock.day)?.goal?.says
+          : undefined
+      }
+      mate={life.beside.find((p) => p.id === facing.fight.mate)?.name}
       cash={bundle.vitals.eurobucks}
       busy={waiting}
       luckRemaining={luckLeft}
@@ -1746,6 +1753,12 @@ function CampaignLife({
                       story={life.story}
                       ready={bundle.home.ready}
                       busy={life.busy || life.held || life.travelBusy}
+                      faces={(id) => {
+                        const who = life.people.find((p) => p.key === id);
+                        return who && faceOnFile(who)?.src;
+                      }}
+                      cash={bundle.vitals.eurobucks}
+                      onAsk={life.bringAlong}
                       onTravel={life.travelTo}
                       onClose={life.closeJob}
                     />

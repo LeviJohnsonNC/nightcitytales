@@ -42,10 +42,75 @@ function Met({ person }: { person: Person }) {
   );
 }
 
+/** Who is with them, or who might be. */
+function Along({
+  story: { partner, couldAsk },
+  faces,
+  cash,
+  busy,
+  onAsk,
+}: Pick<Parameters<typeof StoryCard>[0], "story" | "faces" | "cash" | "busy" | "onAsk">) {
+  const [open, setOpen] = useState(false);
+  if (partner)
+    return (
+      <div className="flex min-w-0 items-center gap-2.5">
+        <FacePlate src={faces(partner.id)} name={partner.name} className="size-12" />
+        <span className="min-w-0">
+          <JobLabel>With you</JobLabel>
+          <span className="block font-bold leading-tight">{partner.name}</span>
+          <span className="block text-xs text-muted-foreground">{partner.does}.</span>
+        </span>
+      </div>
+    );
+  if (!couldAsk.length) return null;
+  return (
+    <div>
+      <Button
+        size="sm"
+        variant="outline"
+        className="h-auto min-h-8 whitespace-normal py-1 text-left"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        Bring somebody along
+      </Button>
+      {open && (
+        <ul className="mt-2 divide-y divide-border/50">
+          {couldAsk.map((who) => (
+            <li key={who.id} className="flex items-center gap-2.5 py-2">
+              <FacePlate src={faces(who.id)} name={who.name} className="size-12" />
+              <span className="min-w-0 flex-1">
+                <span className="block font-bold leading-tight">{who.name}</span>
+                <span className="block text-xs text-muted-foreground">{who.does}.</span>
+              </span>
+              <Button
+                size="sm"
+                variant="outline"
+                className="shrink-0"
+                disabled={busy || who.asks > cash}
+                aria-label={`Bring ${who.name}${who.asks ? ` for ${who.asks}eb` : ", who asks for nothing"}`}
+                onClick={() => onAsk(who.id)}
+              >
+                {who.asks ? `${who.asks}eb` : "For nothing"}
+              </Button>
+            </li>
+          ))}
+          <li className="pt-2 text-xs text-muted-foreground">
+            One person, until it is over. You say what they do in a fight, and they can be killed.
+          </li>
+        </ul>
+      )}
+    </div>
+  );
+}
+
 export function StoryCard({
   story,
   ready,
   busy,
+  faces,
+  cash,
+  onAsk,
   onTravel,
   onClose,
 }: {
@@ -53,6 +118,10 @@ export function StoryCard({
   /** What they got ready at home and have not used. */
   ready?: Ready | null;
   busy: boolean;
+  /** Somebody the player knows, as they are pictured everywhere else. */
+  faces: (id: string) => string | null | undefined;
+  cash: number;
+  onAsk: (id: string) => void;
   onTravel: (placeKey: string) => void;
   onClose: () => void;
 }) {
@@ -111,6 +180,7 @@ export function StoryCard({
           {hint}
         </p>
       ))}
+      <Along {...{ story, faces, cash, busy, onAsk }} />
       {ready && <JobReady ready={ready} />}
       {knows.length > 0 && (
         <div>
