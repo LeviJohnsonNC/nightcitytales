@@ -17,9 +17,13 @@ export type Features = {
   jaw: number;
   head: string;
   centre?: [number, number];
+  /** Additional geometry worn on the head, e.g. a projecting hat brim. */
+  profile?: (x: number, y: number, depth: number) => number;
   fringe?: Surface["fringe"];
   croppedHair?: boolean;
   blinks: number[];
+  /** Edge of a physical frame in front of a moving eye. */
+  occluded?: (x: number, y: number) => boolean;
   // Position of nose tip and high cheek in this particular sitting.
   nose?: [number, number];
   lip?: [number, number];
@@ -54,8 +58,11 @@ function lids(
   tilt: number,
   gaze: number,
   glance: number,
+  occluded?: Features["occluded"],
 ) {
-  const sphere = glance ? Buffer.from(pixels) : pixels;
+  // Both horizontal shifts and looking up can sample rows we have
+  // already painted. Keep the sphere independent of the lid pass.
+  const sphere = glance || gaze ? Buffer.from(pixels) : pixels;
   for (const [cx, cy, half] of eyes) {
     const scale = half * 2;
     const color: Light = [0, 0, 0];
@@ -76,7 +83,7 @@ function lids(
       for (let i = Math.floor(-scale * 1.2); i <= scale * 1.2; i++) {
         const u = (i * co + j * si) / scale;
         const v = (j * co - i * si) / scale;
-        if (Math.abs(u) > 1.1) continue;
+        if (Math.abs(u) > 1.1 || occluded?.(cx + i / 2, cy + j / 2)) continue;
         const curve = Math.max(0, 1 - u * u);
         const open = -0.51 * curve - 0.08;
         const lower = 0.28 * curve + 0.09;
@@ -153,7 +160,8 @@ export function head(f: Features, act: (time: number) => Acting): Surface {
         0.21 * spot(x, y, nx, ny - d * 0.33, 0.17 * d, 0.58 * d);
       const cheek = 0.16 * spot(Math.abs(u), v, 0.72, 0.45, 0.45, 0.35);
       const chin = 0.26 * spot(u, v, 0, 1.42, 0.56, 0.47);
-      return 54 + d * (0.94 * cranium + 0.5 * plane + nasal + cheek + chin - 0.1 * eye(x, y));
+      const z = 54 + d * (0.94 * cranium + 0.5 * plane + nasal + cheek + chin - 0.1 * eye(x, y));
+      return f.profile?.(x, y, z) ?? z;
     },
     rig(t) {
       const { neck, turn, shift, mouth = 0, lid = 0, gaze = 0, glance = 0, free, light } = act(t);
@@ -176,7 +184,7 @@ export function head(f: Features, act: (time: number) => Acting): Surface {
         light,
         detail:
           blinked > 0.01 || gaze || glance
-            ? (pixels, width) => lids(pixels, width, f.eyes, blinked, a, gaze, glance)
+            ? (pixels, width) => lids(pixels, width, f.eyes, blinked, a, gaze, glance, f.occluded)
             : undefined,
       };
     },

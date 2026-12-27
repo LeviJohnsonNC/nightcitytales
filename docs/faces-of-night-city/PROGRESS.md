@@ -48,3 +48,10 @@
 - Watched Olin’s fingertips come off the lip of the tap tray, Winnie’s gloved wrist bounce and Zuzu’s wheel turn in her palm. Repaired edge artifacts behind the hands, the lapel under the second braid and a stray finger reflection on the rim. Enlarged samples in faces.local/render.
 - 55 focused tests, both typechecks and scoped lint passed. Two pairs of Playwright cases on 5814 passed, with 16 desktop and phone frames per pass. Reframed three low gestures after the first phone check. See faces.local/rink. Added a maximum right inset for the backing image on wider phones to recheck with all sizes.
 - No blocker. Woodland Park paint studies are separate from this commit. Next finish the park, the recurring cast, the model comparison and the cut and timing checks.
+
+## M5 · Woodland Park · 04:52 UTC
+
+- Xanadu committed and pushed at 7a6439a66bb16cab4b268b923baade56266bc68a. Checked the park on that head plus this checkpoint. All twenty venue paintings now have takes. Harlan and Ayu use separate daytime and nighttime exteriors.
+- Verified light through the opening under Ayu’s elbow, shadow from the hat and contact at the planter. Removed a stray second handlebar from the closer view of Harlan. In that pose he looks up without reaching for a bell. Inez’s eyes lift over her frames. Fixed sampling that smeared an upwards glance.
+- Passed 55 focused tests, application and renderer typechecks, scoped lint and two Playwright cases on 5814. Compared 24 local frames in faces.local/cast at 11:44 a.m. and 9:55 p.m. on desktop and phone emulation. Bodega interior light stays warm.
+- No blocker. Kit and Ilsa studies follow separately. Check contact, guest and fight continuity, then cut stress, the reel, full validation and branch comparison.

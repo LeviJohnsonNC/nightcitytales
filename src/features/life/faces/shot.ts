@@ -27,6 +27,26 @@ const sittings: Record<string, Sitting> = {
   [wave + "venue-t10-zuzu-primary.webp"]: { at: "t10", area: "booth", take: "zuzu" },
   [wave + "venue-t10-zuzu-alternate.webp"]: { at: "t10", area: "booth", take: "zuzu-alt" },
   [pilot + "harlan-poe.webp"]: { at: "t9", area: "stoop", take: "harlan", daylight: "harlan-day" },
+  [pilot + "harlan-poe-alternate.webp"]: {
+    at: "t9",
+    area: "stoop",
+    take: "harlan-alt",
+    daylight: "harlan-alt-day",
+  },
+  [pilot + "inez-solano.webp"]: { at: "t9", area: "bodega", take: "inez" },
+  [pilot + "inez-solano-alternate.webp"]: { at: "t9", area: "bodega", take: "inez-alt" },
+  [wave + "venue-t9-ayu-primary.webp"]: {
+    at: "t9",
+    area: "courtyard",
+    take: "ayu",
+    daylight: "ayu-day",
+  },
+  [wave + "venue-t9-ayu-alternate.webp"]: {
+    at: "t9",
+    area: "courtyard",
+    take: "ayu-alt",
+    daylight: "ayu-alt-day",
+  },
 };
 
 // Prop-free closeups can follow a known contact. The ID and painting
@@ -39,7 +59,8 @@ const closeups: Record<string, { id: string; take: string }> = {
 // centred crop would put a walk-on's eyes under the phone caption.
 function framing(src: string) {
   const sitting = sittings[src];
-  if (sitting && ["winnie", "olin", "zuzu"].includes(sitting.take)) return "hands";
+  if (sitting && ["winnie", "olin", "zuzu", "harlan-alt", "ayu"].includes(sitting.take))
+    return "hands";
   if (src.startsWith("/images/cast/")) return "close";
   const id = /^\/images\/flavor\/([^/]+)\.webp$/.exec(src)?.[1];
   const face = id && flavor.entries.find((row) => row.id === id)?.face;

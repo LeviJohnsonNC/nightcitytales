@@ -19,7 +19,17 @@ import { merleAlt, winnie } from "./rail";
 
 import { olin, zuzu } from "./rinkside";
 
+import { harlanAlt, inez, ayu } from "./park";
+
 const takes: Record<string, Take> = {
+  ayu: ayu(),
+  "ayu-day": ayu(false, true),
+  "ayu-alt": ayu(true),
+  "ayu-alt-day": ayu(true, true),
+  inez: inez(),
+  "inez-alt": inez(true),
+  "harlan-alt": harlanAlt(),
+  "harlan-alt-day": harlanAlt(true),
   zuzu: zuzu(),
   "zuzu-alt": zuzu(true),
   olin: olin(),

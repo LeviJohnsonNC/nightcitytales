@@ -1,0 +1,8 @@
+{
+  "prompt": "Repaint the first 3:2 cinematic cyberpunk game image as the exact same shot later at NIGHT, preserving all architecture, orange sunshade, foliage, signs, composition, camera, details and scale exactly. No humans, no lettering. Only the lighting and train position change. The train now passes behind the palms at frame LEFT with bright cyan lit running lights and a gilt headlight, through the gap on the upper left before the ivy. Windows and two dreamy luminous pink and turquoise animated signs shine on the skyline in the upper left gap in the leaves, city lights in the gap visible at far right too. Chiaroscuro rich and dark, deep midnight blues and purples with bright amber pools from the warm lantern on the left and the lantern on the right. Indian yellow flecks of light fall on the plants. Bright highlights on the leaves. Preserve textured, luxurious broken brush strokes, warm hued flowers and the intimate hand painted noir feel of the original. Second image is project's authoritative Night City nighttime Palms lighting reference.",
+  "refs": [
+    "tools/faces-of-night-city/plates/palms-day.webp",
+    "public/images/life-outdoor-v1/palms-courtyard-night-512.webp"
+  ],
+  "id": "b406a41f-8588-4e3c-8144-8cba59a39a7a"
+}

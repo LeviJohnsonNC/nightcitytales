@@ -6,6 +6,7 @@ import type { Person } from "./campaign";
 export function cast(folder?: string) {
   const venues: Record<string, Person[]> = {
     "Club Atlantis": ["gio", "tavi", "lenora"],
+    "Woodland Park": ["harlan", "ayu", "inez"],
     Xanadu: ["merle", "olin", "winnie", "zuzu"],
   };
   for (const [where, people] of Object.entries(venues)) {
@@ -40,7 +41,8 @@ export function cast(folder?: string) {
             await expect(clip).toHaveAttribute("aria-hidden", "true");
             await expect(still).toHaveAttribute("alt", new RegExp(who, "i"));
             await still.evaluate((img: HTMLImageElement) => img.decode());
-            variants.add((await still.getAttribute("src"))!);
+            const painting = (await still.getAttribute("src"))!;
+            variants.add(painting);
             if (folder) {
               await frame(hero, 1.48);
               await page.waitForTimeout(260);
@@ -48,6 +50,25 @@ export function cast(folder?: string) {
                 path: folder + "/" + info.project.name + "-" + id + ".png",
                 scale: "css",
               });
+            }
+            if (where === "Woodland Park") {
+              await next({ who, day, minute: 704 });
+              await expect(still).toHaveAttribute("src", painting);
+              await expect(hero).toHaveAttribute("data-hour", "day");
+              const file = id + (who === "inez" ? "" : "-day");
+              await expect(clip).toHaveAttribute(
+                "src",
+                "/images/faces-of-night-city/" + file + ".webm",
+              );
+              await expect(clip).toHaveAttribute("data-playing", "true");
+              if (folder) {
+                await frame(hero, 1.48);
+                await page.waitForTimeout(260);
+                await hero.screenshot({
+                  path: folder + "/" + info.project.name + "-" + id + "-day.png",
+                  scale: "css",
+                });
+              }
             }
             expect(Math.abs((await hero.boundingBox())!.height - height)).toBeLessThan(1);
             await expect(reply).toBeFocused();
