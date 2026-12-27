@@ -51,7 +51,7 @@
 
 # The big jobs, part 2 · 27 December 2026
 
-- claude/quirky-thompson-6irlym, on main b1070ea. Part 1 merged as #585, not yet played by the owner, who said "Start part 2 now please".
+- claude/quirky-thompson-6irlym, on main 5254bfd. Part 1 merged as #585, not yet played by the owner, who said "Start part 2 now please".
 - Built: [fights that are about something](skirmish.md#when-it-is-about-something), two bosses, [one partner](one-gm.md#the-big-jobs)
   who does as they are told, and a second mission, "Reaping the Reaper". No migration, no prompt change, no paid call.
   The owner plays unspoiled: nothing of the plots in chat, PRs or docs.
