@@ -4,8 +4,11 @@ import { CAMPAIGN_ID, fakeBackend, freshDb } from "@/features/life/__tests__/lif
 import { CAST_PLAN_KEY } from "@/engine/cast";
 import { stableKey } from "@/engine/mission";
 import type { Json } from "@/lib/backend";
+import { fixers, ripperdocs } from "./contacts";
 
 const people = {
+  ...fixers,
+  ...ripperdocs,
   gio: ["g6", "Downstairs bar", "Gio Katz", "You want the story or just the name?"],
   tavi: ["g6", "Dance floor", "Tavi Yoo", "Four beats. Watch the lights."],
   lenora: ["g6", "Velvet alcove", "Lenora Winn", "There’s room. Mind the heels."],
@@ -40,13 +43,16 @@ export function visit({ who, day = 1, minute = 1315, cut }: Shot, words?: string
   const [at, where, name, line] = people[who];
   db = freshDb({ location: at, day });
   db.campaign.minute = minute;
-  const contact = who === "kit" || who === "ilsa";
+  const doc = who in ripperdocs;
+  const contact = doc || who in fixers || who === "kit" || who === "ilsa";
   const id = contact ? stableKey(name) : who === "keeper" ? "street@o3" : who;
-  // Loading a fresh campaign otherwise draws a different fixer on every cut.
-  // The missing-contact case must keep Kit off the campaign's books.
-  const fixer = contact && cut !== "away" ? name : "Rosalind Achebe";
+  // Choose the named fixture in the real campaign seed. For an absent
+  // speaker choose someone else in the same role, even if seed 1 drew them.
+  const present = contact && cut !== "away";
+  const fixer = present && !doc ? name : who === "rosalind" ? "Kit Mwangi" : "Rosalind Achebe";
+  const ripperdoc = present && doc ? name : who === "reg" ? "Meiling Zhou" : "Reg Amankwah";
   Object.assign(db.character.lifepath!.general!, {
-    [CAST_PLAN_KEY]: { seed: 1, picks: { fixer } },
+    [CAST_PLAN_KEY]: { seed: 1, picks: { fixer, ripperdoc } },
   });
   if (contact && cut === "dead") {
     void api.saveCampaignNpc(CAMPAIGN_ID, id, { name });
@@ -74,7 +80,9 @@ export function visit({ who, day = 1, minute = 1315, cut }: Shot, words?: string
     },
   );
   const voice =
-    cut === "call" ? { contactKey: id, role: "Fixer", direction: "incoming", name } : null;
+    cut === "call"
+      ? { contactKey: id, role: doc ? "Ripperdoc" : "Fixer", direction: "incoming", name }
+      : null;
   append(
     "life_narration",
     cut === "mention"
