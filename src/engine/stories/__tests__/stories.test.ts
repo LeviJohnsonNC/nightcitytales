@@ -41,6 +41,8 @@ it("is offered once, and only to somebody with a job or two behind them", () => 
   const ready = { jobs: first.from.jobs, reputation: first.from.reputation };
   expect(nextStory(ready, [])?.id).toBe(first.id);
   expect(nextStory({ ...ready, jobs: 0 }, [])).toBeNull();
+  // Nor again to somebody who had it the way it used to be told.
+  expect(nextStory(ready, [first.was!])).toBeNull();
   expect(
     nextStory(
       ready,

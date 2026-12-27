@@ -30,6 +30,12 @@ const backend = vi.hoisted(() => async () => {
     () => ground,
   );
 });
+// One that is not the first there is, so that it is this one that comes up.
+vi.mock("@/engine", async (original) => ({
+  ...(await original<object>()),
+  nextStory: ({ jobs }: { jobs: number }, seen: string[]) =>
+    seen.includes(story.id) || jobs < story.from.jobs ? null : story,
+}));
 vi.mock("@/lib/backend", () => backend());
 vi.mock("@/lib/backend/campaigns", () => backend());
 vi.mock("@/lib/backend/life", () => backend());
