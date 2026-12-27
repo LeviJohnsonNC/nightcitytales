@@ -9,7 +9,8 @@ import { gzipSync } from "node:zlib";
 import { REST } from "@/features/play/people/bones";
 import { packMesh, PLACE, readMesh, type MeshData } from "@/features/play/people/meshFile";
 import { BUILT, FIGURE_PARTS } from "@/features/play/people/figureParts";
-import { body, headOn, slightBody, slightHead, weapon, type HeldKind } from "./figure";
+import { headOn, slightBody, weapon, type HeldKind } from "./figure";
+import { clothingMesh } from "./cut/clothing";
 import { meshOf, together, type Mesh } from "./mesh";
 import { MADE_AT } from "@/features/skirmish/figures/thing";
 import { car, drone, hunter, turret } from "./props";
@@ -70,13 +71,6 @@ function thing(id: keyof typeof THINGS): Mesh {
   const by = MADE_AT[id];
   return { ...made, place: made.place.map((v) => v * by) };
 }
-/** A great deal of thin cloth, cut a little less finely than the rest to keep the file small. */
-const COARSER: Record<string, number> = {
-  sawbones: 1.32,
-  robe: 1.16,
-  nurse: 1.16,
-  firefighter: 1.1,
-};
 const only = process.argv.slice(2);
 for (const name of FIGURE_PARTS) {
   if (only.length && !only.includes(name)) continue;
@@ -93,10 +87,7 @@ for (const name of FIGURE_PARTS) {
   }
   const mesh =
     kind === "body"
-      ? meshOf(body(outfit(id as OutfitName, woman), REST, true), slightHead(REST), {
-          built: outfit(id as OutfitName, woman),
-          fine: COARSER[id] ?? 1,
-        })
+      ? null
       : kind === "head"
         ? meshOf(headOn(headOf(id as HeadName, woman), REST), slightBody(REST, woman), {
             most: 0.0058,
@@ -114,12 +105,13 @@ for (const name of FIGURE_PARTS) {
                       ? "chest"
                       : "grip",
             });
-  const data = whole(mesh);
+  const data = mesh ? whole(mesh) : clothingMesh(outfit(id as OutfitName, woman));
   const packed = packMesh(data);
   const back = readMesh(packed);
   if (
     back.tris.some((v, i) => v !== data.tris[i]) ||
-    back.place.some((v, i) => v !== data.place[i])
+    back.place.some((v, i) => v !== data.place[i]) ||
+    data.motion?.some((v, i) => !back.motion || Math.abs(v - back.motion[i]!) > 1 / 128)
   )
     throw new Error(`${name} does not read back`);
   const small = gzipSync(packed, { level: 9 });

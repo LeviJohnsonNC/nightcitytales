@@ -18,7 +18,7 @@ export class Sculpt {
     this.joint = BONES.indexOf(name);
     this.origin = mul(origin, 1000);
   }
-  // Optional, live meshes only. Baked scenery and packed body files stay unchanged.
+  // Gesture coordinates travel with the surface, including prebuilt faces and hands.
   private motion?: number[];
   private feature = 0;
   private delta: ((v: V, u: number, t: number) => V) | undefined;
@@ -142,7 +142,7 @@ export class Sculpt {
       open,
     );
   }
-  finish(): MeshData & { motion?: Float32Array } {
+  finish(): MeshData {
     const corners = this.xyz.length;
     const place = new Int16Array(corners * 3),
       normal = new Int8Array(corners * 3);

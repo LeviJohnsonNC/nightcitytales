@@ -298,7 +298,7 @@ export class Studio {
         : raw;
     if (!this.closed) this.parts.set(part, this.upload(readMesh(bytes)));
   }
-  private upload(data: MeshData & { motion?: Float32Array }): Loaded {
+  private upload(data: MeshData): Loaded {
     const { gl } = this;
     const buffers: WebGLBuffer[] = [];
     const allocate = () => {

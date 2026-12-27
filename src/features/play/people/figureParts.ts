@@ -4,6 +4,10 @@ import type { WeaponKind } from "./appearance";
 export type HeldKind = WeaponKind | "sniper" | "claws" | "gatling" | "flame" | "rail" | "zap";
 /** Every outfit, head and weapon there is a moving figure of, and what is not a person. */
 export const FIGURE_PARTS = [
+  "body-cowl-m",
+  "body-cowl-w",
+  "body-pop-m",
+  "body-pop-w",
   "body-field-m",
   "body-field-w",
   "body-street-m",
@@ -203,6 +207,10 @@ export const figureUrl = (part: FigurePart) => `/images/people/figures/${part}.f
 /** Whose shoulders each of the bodies was cut for: the bones that move it are measured the
  * same way, and the tool that cuts them refuses to disagree. */
 export const BUILT: Partial<Record<FigurePart, { woman: boolean; build: number }>> = {
+  "body-cowl-m": { woman: false, build: 1 },
+  "body-cowl-w": { woman: true, build: 1 },
+  "body-pop-m": { woman: false, build: 1 },
+  "body-pop-w": { woman: true, build: 1 },
   "body-field-m": { woman: false, build: 1 },
   "body-field-w": { woman: true, build: 1 },
   "body-street-m": { woman: false, build: 1 },

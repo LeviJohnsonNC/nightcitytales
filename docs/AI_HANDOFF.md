@@ -1,4 +1,4 @@
-**Character art · 2026-12-27 14:34:36 UTC** · codex/character-models from 4117a2c9 · [Progress, evidence and next step](character-art/PROGRESS.md). Replace the shared character forms, including garments, boots, faces and chrome, and compare the same poses.
+**Character art · 2026-12-27 14:53:19 UTC** · codex/character-models from 4117a2c9 · [Progress, evidence and next step](character-art/PROGRESS.md). Rebuild all faces and hair, preserving authored headgear and the player's installed hardware.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

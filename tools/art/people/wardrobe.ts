@@ -258,6 +258,18 @@ export const OUTFITS = {
 const FIGHTING = {
   // The player's own wardrobe has no built-in prostheses, badges or carried kit.
   // Armor and equipment attach independently to these moving layers.
+  cowl: {
+    both: { top: "hoodie", legs: "slim", shoes: "trainers", extras: ["piping", "glowsoles"] },
+  },
+  pop: {
+    both: {
+      top: "bomber",
+      legs: "slim",
+      shoes: "platforms",
+      extras: ["chain", "piping", "glowsoles"],
+    },
+    woman: { top: "crop", sleeve: "none", extras: ["chain", "glowsoles"] },
+  },
   field: { both: { top: "coverall", sleeve: "long", legs: "cargo", extras: ["gloves", "piping"] } },
   street: {
     both: {

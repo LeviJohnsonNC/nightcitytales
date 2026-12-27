@@ -158,52 +158,24 @@ function waist(b: Forge, { body, layer, woman }: Cut) {
   b.panel("metal", [vest ? -115 : -137, vest ? 104 : 123, 19], [15, 6, 9], 5);
 }
 
+/** The last, sole, instep and laces are on the underlying shoe. Only the
+ * small pieces which change with the outfit belong to the moving trim. */
 function kicks(b: Forge, cut: Cut) {
   const bind = bonesOf(skeleton(REST, { woman: cut.woman }));
-  const tailored = cut.layer === "formal";
-  // Heel, sole and laces follow the foot. Straps above the bend
-  // follow the shin so they stay put even in a full crouch.
   for (const s of [-1, 1]) {
     const foot = s === 1 ? "footR" : "footL";
     const shin = s === 1 ? "shinR" : "shinL";
+    const dress = cut.layer === "formal";
+    const trainer = cut.layer === "street" || cut.layer === "hoodie";
+    const width = dress ? 51 : trainer ? 56 : 60;
+    // Brass heel clip and a recessed light, attached to the actual shoe.
     b.attach(foot, bind[foot].o);
-    const at = (x: number, y: number, z: number): V => [(x + y * 0.12) * s, y - x * 0.12, z];
-    const width = tailored ? 48 : 58;
-    b.panel("dark", at(0, 44, -63), [width, 127, 16]);
-    b.panel("shoes", at(0, 96, -40), [width - 4, 72, 26], 0, -0.14);
-    b.panel("leather", at(0, -21, -25), [width, 56, 37], 0, 0.09);
-    b.panel("trim", at(0, 169, -53), [width - 11, 3, 4]);
-    b.panel("glow", at(2, -79, -38), [width - 15, 4, 5]);
-    if (tailored) {
-      b.attach(shin, bind[foot].o);
-      b.band("bottom", 57, 56, 29, 27, 7, -0.06);
-      b.band("dark", 59, 58, 16, 7, 5);
-      b.panel("metal", [s * 56, 16, 22], [5, 13, 6], s * 2);
-      continue;
-    }
-    b.panel("glow", at(56, 55, -56), [5, 72, 3]);
-    b.panel("shoes", at(0, 35, 0), [53, 55, 31]);
-    for (let i = 0; i < 4; i++) {
-      b.panel(
-        i === 2 ? "trim" : "inner",
-        at(0, 97 - i * 15, -7 + i * 11),
-        [42, 7, 5],
-        (i % 2 ? 6 : -6) * s,
-      );
-    }
+    b.panel("metal", [s * 8, -62, -33], [27, 5, 8], 4 * s);
+    b.panel(dress ? "inner" : "glow", [s * 9, -67, -33], [18, 2, 2.5], 4 * s);
     b.attach(shin, bind[foot].o);
-    b.sheet("leather", 16, 5, (u, v) => {
-      const x = Math.sin(u * tau),
-        y = Math.cos(u * tau);
-      const r = 56 + v * 14;
-      return [x * r - s * v * 10, y * r + 31 * v, 4 + 140 * v + 11 * y];
-    });
-    for (const dz of [65, 110]) {
-      b.band("dark", 72, 71, dz, 13, dz * 0.19);
-      b.panel("metal", [s * 36, dz * 0.2 + 57, dz], [14, 13, 10], s * 2);
-      b.panel("trim", [s * 38, dz * 0.2 + 71, dz], [9, 2, 4]);
-    }
-    b.band("trim", 68, 69, 130, 3, 25);
+    const z = trainer || dress ? 24 : 119;
+    b.panel("leather", [s * (width - 5), z * 0.18 + 25, z], [6, 18, 13], s * 3);
+    b.panel("trim", [s * (width + 1), z * 0.18 + 23, z + 1], [2, 11, 5], s * 3);
   }
 }
 export function tailoringMesh(cut: Cut) {

@@ -140,10 +140,11 @@ void fabric(inout vec3 color,inout vec4 finish,inout vec3 glow){
       }
       // Vertical panel joins, kick tape and ribbing on the trouser knees.
       if(z<972.0 && vMade==5){
+        float strength=1.0-smoothstep(712.0,909.0,z);
         float leg=x-96.0-0.09*(915.0-z);
         float outer=abs(leg)-48.0;
-        color*=1.0-0.36*smoothstep(-4.0,5.0,outer);
-        color+=tape*stripe(outer,1.15,aa)*0.31;
+        color*=1.0-0.28*smoothstep(-4.0,5.0,outer)*strength;
+        color+=tape*stripe(outer,1.15,aa)*0.31*strength;
         float knee=z+abs(leg)*0.41;
         float guard=bar(knee,476.0,590.0,aa)*step(40.0,p.y);
         color*=1.0+guard*(0.23+0.21*sin(knee*0.39));

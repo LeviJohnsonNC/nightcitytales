@@ -16,3 +16,15 @@ Stage 1, controls. Built tools/scenes/character-study.mjs using the shipping Pre
 
 Next — Replace the shared character forms, including garments, boots, faces and chrome, and compare the same poses.
 
+### 2026-12-27 14:50:32 UTC · 73161414 · codex/character-models
+
+Draft [#594](https://github.com/LeviJohnsonNC/nightcitytales/pull/594) pushed through 73161414. Local edits to tools/art/people/cut, bakeMesh, wardrobe, likeness tailoring and the moving figures replace 89 body meshes. First 99 focused tests passed before second cut. Reviewed forms2 and forms3 from local Metal. Adjusted shoulders, replaced the separate seat with continuous trouser panels, added armor and four player bases without permanent hardware. Partial rebake in progress. No known blocker.
+
+Next — Inspect the plated cast, rebake all 93 bodies and run focused tests before committing. Heads, materials, motion, legacy sheets and portraits still to do.
+
+### 2026-12-27 14:53:19 UTC · 73161414 · codex/character-models
+
+Stage 2. Local models and the optional movement tail are ready for the first geometry commit on #594. 93 bodies (11,992,890 bytes, down from 15,659,695 for 89). Includes isolated player pop and hoodie versions, fitted shoes, hands, the plated cast and baked contact shade. Local bodyALL2, bodyTest2 (102/102 focused tests), types1, standalone cut tool typecheck, changed-file ESLint and bodyfinal Metal captures passed. Full suite, build, e2e and phone performance checks pending after later changes. No hosted data or gameplay changes.
+
+Next — Rebuild all faces and hair, preserving authored headgear and the player's installed hardware.
+

@@ -886,8 +886,12 @@ const KNOWN: ReadonlySet<string> = new Set(FIGURE_PARTS);
  * because a fight nobody can see is worse than a wrong hat. */
 export function figureOf({ wear, head, build, kit }: Look, kind: HeldKind | null) {
   const one = (name: string, other: FigurePart) => (KNOWN.has(name) ? (name as FigurePart) : other);
+  // The NPC versions carry permanent implants. A saved player wears
+  // the same cut with bare arms under their installed hardware.
+  const cloth =
+    kit?.layer === "clubber" ? "pop" : kit?.layer === "hoodie" ? "cowl" : (kit?.layer ?? wear);
   return {
-    body: one(`body-${kit?.layer ?? wear}-${build}`, `body-merc-${build}`),
+    body: one(`body-${cloth}-${build}`, `body-merc-${build}`),
     head: one(`head-${head}-${build}`, build === "w" ? "head-undercut-w" : "head-shades-m"),
     held: kind && one(`held-${kind}`, "held-heavyPistol"),
   };
