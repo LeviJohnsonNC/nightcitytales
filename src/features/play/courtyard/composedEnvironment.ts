@@ -25,6 +25,7 @@ import { fixtureExtent } from "./afterRainArt";
 import { entranceLights, paintFrontageIdentity } from "./frontageIdentity";
 import { createRainSurface } from "./afterRain";
 import { backElevation, backFaces, type BackFace } from "./backWalls";
+import { wallBroadcast } from "./wallBroadcast";
 import { backLights, paintFittingGlow, paintFittings } from "./backFittings";
 import { fires, isWet, thingLights, unlit } from "./outdoorLight";
 import { paintBackCut, paintBackFace, paintBackGround, paintLitter } from "./backLane";
@@ -80,7 +81,7 @@ import {
   type Pass,
   type StorefrontArt,
 } from "./storefront";
-import { paintFrontageGround, type Edge } from "./frontage";
+import { exposedSpans, paintFrontageGround, type Edge } from "./frontage";
 import {
   INTERSECTION_NIGHT,
   nightFor,
@@ -1003,6 +1004,19 @@ export function* createComposedEnvironment(
         .setData("foregroundStructure", materialised ? s : undefined)
         .setData("foregroundRole", "building")
         .setData("sortRect", s.rect);
+      if (building) {
+        for (const f of back)
+          for (const panel of f.screens ?? []) {
+            const exposed = exposedSpans(s, f.edge, env.structures);
+            if (exposed.some(([a, b]) => a <= panel.s - panel.w / 2 && b >= panel.s + panel.w / 2))
+              wallBroadcast(
+                building,
+                panel,
+                facePainter(s, f.edge, project, metre).at,
+                f.look.hour === "day",
+              );
+          }
+      }
       if (occluders.has(structure.id)) {
         const rooms = env.outdoors ? cutRooms(s, arena.extent) : [];
         add(

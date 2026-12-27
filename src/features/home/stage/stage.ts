@@ -54,6 +54,7 @@ import {
   NO_PETS,
   type Pet,
 } from "@/engine/homeRoom";
+import type { Receiver } from "@/features/broadcast/receiver";
 import type { Look } from "./models";
 import { closeShot } from "./closeShot";
 import { loadMaterials, materialImage } from "./surfaces";
@@ -639,6 +640,16 @@ export class HomeStage {
   mirror: (() => void) | null = null;
   // The same player in the mirror is already using a second WebGL canvas.
   inMirror = false;
+  private receiver: Receiver | null = null;
+  get broadcast() {
+    return this.receiver;
+  }
+  set broadcast(next: Receiver | null) {
+    // An edition can change even while the viewer holds the room still.
+    // Retire the old picture here instead of waiting for another draw.
+    if (this.receiver && this.receiver !== next) this.painter?.releaseBroadcast();
+    this.receiver = next;
+  }
   // The projection keeps a single clean render of this room behind the
   // city. No second game loop, no hidden movement or clock advancement.
   private city: "paint" | "held" | "planner" | null = null;
@@ -1403,7 +1414,13 @@ export class HomeStage {
     const lean = this.budget.sample(now - this.last, this.size.width < 768);
     const ms = Math.max(0, Math.min(80, now - this.last));
     this.last = now;
-    if (this.inMirror || this.city === "held" || this.city === "planner") return;
+    if (
+      this.inMirror ||
+      this.city === "held" ||
+      this.city === "planner" ||
+      this.broadcast?.watching
+    )
+      return;
     const dt = ms / 1000;
     if (this.spin) {
       this.spin.t = Math.min(1, this.spin.t + dt / 0.42);
@@ -1460,6 +1477,13 @@ export class HomeStage {
         this.inAir(live, dt);
       },
       {
+        broadcast: this.broadcast,
+        hold:
+          !!this.city ||
+          before ||
+          this.seen.mode !== "live" ||
+          this.seen.dark ||
+          this.seen.doing === "sleep",
         projector: this.city
           ? {
               item: -1,
