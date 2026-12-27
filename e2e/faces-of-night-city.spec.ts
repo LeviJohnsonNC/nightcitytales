@@ -102,3 +102,6 @@ test("the rink and stoop replace the previous take and release its decoder", asy
 
 import { lighting } from "./fixtures/faces-of-night-city/frames";
 if (process.env["FACES_LIGHT"]) lighting(process.env["FACES_LIGHT"]);
+
+import { cast } from "./fixtures/faces-of-night-city/cast";
+cast(process.env["FACES_CAST"]);

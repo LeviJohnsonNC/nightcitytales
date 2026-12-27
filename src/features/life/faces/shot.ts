@@ -7,9 +7,15 @@ import type { ScenePortrait } from "../scenePortrait";
 // Bind the take to an exact sitting. Replacing an illustration is safe
 // even when the artist reuses the same character slot in the manifest.
 const pilot = "/images/life-pilot-v1/";
+const wave = "/images/life-wave-two-v1/";
 type Sitting = { at: string; area: string; take: string; daylight?: string };
 const sittings: Record<string, Sitting> = {
   [pilot + "gio-katz.webp"]: { at: "g6", area: "bar", take: "gio" },
+  [pilot + "gio-katz-alternate.webp"]: { at: "g6", area: "bar", take: "gio-alt" },
+  [pilot + "tavi-yoo.webp"]: { at: "g6", area: "floor", take: "tavi" },
+  [pilot + "tavi-yoo-alternate.webp"]: { at: "g6", area: "floor", take: "tavi-alt" },
+  [wave + "venue-g6-lenora-primary.webp"]: { at: "g6", area: "alcove", take: "lenora" },
+  [wave + "venue-g6-lenora-alternate.webp"]: { at: "g6", area: "alcove", take: "lenora-alt" },
   [pilot + "merle-cade.webp"]: { at: "t10", area: "rail", take: "merle" },
   [pilot + "harlan-poe.webp"]: { at: "t9", area: "stoop", take: "harlan", daylight: "harlan-day" },
 };

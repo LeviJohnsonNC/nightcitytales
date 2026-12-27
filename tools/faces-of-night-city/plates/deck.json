@@ -1,0 +1,8 @@
+{
+  "prompt": "Create the clean backdrop for a conversation animation in our original game painting. Keep the camera geometry, distance and color of reference one locked. Only remove the person with the dark top, tool sling and raised knee at centre, revealing behind them a low music stage with a glossy dark floor, dim blue circular hologram at right, two oblique cold-white stage beams high right, and orange fluorescent stair lights to the left. Use the same position and painted brush detail as the first image, high contrast on a varnished surface, grain of a black canvas, barely-lit spatter of copper red. The second image shows the texture of the hard equipment cases on the floor. Leave the left foreground case edge and the coiled cord as seen in the first image, and leave negative space in the centre. Same blue crescent. A futuristic subterranean club in Night City. No people, photorealism, readable text, logos, symbols, posters or grids. Horizontal 3:2.",
+  "refs": [
+    "public/images/life-pilot-v1/tavi-yoo.webp",
+    "public/images/life-pilot-v1/tavi-yoo-alternate.webp"
+  ],
+  "id": "d5d04a2d-6fc0-4143-b854-14a78591b31c"
+}

@@ -11,7 +11,16 @@ import { harlan } from "./harlan";
 
 import { ilsa } from "./ilsa";
 
+import { tavi } from "./tavi";
+
+import { gioAlt, lenora } from "./club";
+
 const takes: Record<string, Take> = {
+  "gio-alt": gioAlt,
+  lenora: lenora(),
+  "lenora-alt": lenora(true),
+  tavi: tavi(),
+  "tavi-alt": tavi(true),
   gio,
   ilsa,
   merle,

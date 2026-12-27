@@ -34,3 +34,10 @@
 - Protected the braid from the narrow caption, moved a left-aligned walk-on away from the text using the existing contact crop, kept wrists in frame on portrait tablets and removed a confusing double exposure of the bike. Unified the phone height reserved for the room, item and person.
 - Passed 55 focused tests, lint on touched source and tests, application typecheck, strict renderer check and two serialized Playwright comparisons on 5814. Sixty captures at eight viewport sizes in faces.local/light3, including the bouncer and keeper, with paired day and night readings at 390 and 1366. No horizontal overflow. All captured portrait heights within 1 CSS pixel of the room.
 - Started uncommitted Tavi poses in the offline renderer. Next fix ear and neck contact on the second pose, extend all ten and Kit and compare guest and combat likenesses. No blocker.
+
+## M5 · Club Atlantis · 04:32 UTC
+
+- M4 committed and pushed at 68dc3563a537f1830ef34bb1020eb0020dd36297. Checked the Club Atlantis extension against that head plus this checkpoint for draft #590.
+- All six Club Atlantis paintings now perform. Gio at rest keeps his wrists down. Tavi catches the stage light in the turn and the drop earring follows a fraction later. Lenora's temple rests against her hand as her shoulders settle. Corrected a jaw seam and earring contact on the second Tavi.
+- 55 focused tests, application and renderer types, scoped lint and two Playwright cases on 5814 passed. Examined 12 hero captures in faces.local/cast. Both day variants kept the focused draft and released the previous face on a room cut. Local Chromium, phone emulated.
+- No blocker. Next complete both Xanadu and Woodland Park sittings, check guest and combat continuity and stress cuts and fallback.

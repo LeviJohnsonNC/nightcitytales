@@ -25,11 +25,13 @@ export type Features = {
   lip?: [number, number];
 };
 
-type Acting = {
+export type Acting = {
   neck?: Joint;
   turn: Vec;
   shift?: Vec;
+  free?: (p: Vec) => number;
   gaze?: number;
+  glance?: number;
   mouth?: number;
   lid?: number;
   light?: (p: Vec, q: Vec) => Light;
@@ -44,7 +46,16 @@ export function blink(t: number, beats: number[]) {
 
 /** The lid closes over the painted eye. Use the skin and brush marks just
  * above the lash line, with a crease and a narrow contact shadow. */
-function lids(pixels: Buffer, w: number, eyes: Eye[], amount: number, tilt: number, gaze: number) {
+function lids(
+  pixels: Buffer,
+  w: number,
+  eyes: Eye[],
+  amount: number,
+  tilt: number,
+  gaze: number,
+  glance: number,
+) {
+  const sphere = glance ? Buffer.from(pixels) : pixels;
   for (const [cx, cy, half] of eyes) {
     const scale = half * 2;
     const color: Light = [0, 0, 0];
@@ -71,13 +82,18 @@ function lids(pixels: Buffer, w: number, eyes: Eye[], amount: number, tilt: numb
         const lower = 0.28 * curve + 0.09;
         const line = open + (lower - open) * amount;
         const strength =
+          ease(0, 0.14, amount) *
           ease(1.1, 0.69, Math.abs(u)) *
           ease(open - 0.22, open + 0.07, v) *
           ease(line + 0.16, line - 0.01, v);
         const dest = at(cx * 2 + i, cy * 2 + j);
         const theta = gaze * 0.34;
         const rise = scale * (v * (1 - Math.cos(theta)) + Math.sin(theta) * arc(Math.hypot(u, v)));
-        const iris = at(cx * 2 + i, cy * 2 + j - rise);
+        // Inverse projection on the sphere, clipped to the sclera below.
+        const angle = (glance * Math.PI) / 180;
+        const across =
+          scale * (u * (1 - Math.cos(angle)) + Math.sin(angle) * arc(Math.hypot(u, v)));
+        const iris = at(cx * 2 + i - across * co, cy * 2 + j - rise - across * si);
         const exposed =
           ease(0.9, 0.56, Math.abs(u)) *
           ease(lower + 0.05, lower - 0.05, v) *
@@ -91,7 +107,7 @@ function lids(pixels: Buffer, w: number, eyes: Eye[], amount: number, tilt: numb
           0.22 * bell(v - open, 0.13);
         for (let c = 0; c < 3; c++) {
           const k = dest + c;
-          const natural = pixels[k] * (1 - exposed) + pixels[iris + c] * exposed;
+          const natural = pixels[k] * (1 - exposed) + sphere[iris + c] * exposed;
           const fine = ease(15, 30, scale);
           const ridge = 0.74 + 0.18 * bell(v + 0.05, 0.18) - 0.09 * bell(v + 0.29, 0.028);
           const pigment = 0.2 * pixels[albedo + c] + 0.8 * color[c];
@@ -140,7 +156,7 @@ export function head(f: Features, act: (time: number) => Acting): Surface {
       return 54 + d * (0.94 * cranium + 0.5 * plane + nasal + cheek + chin - 0.1 * eye(x, y));
     },
     rig(t) {
-      const { neck, turn, shift, mouth = 0, lid = 0, gaze = 0, light } = act(t);
+      const { neck, turn, shift, mouth = 0, lid = 0, gaze = 0, glance = 0, free, light } = act(t);
       const swivel = joint([ox, oy, 54], turn, shift);
       const blinked = Math.max(blink(t, f.blinks), lid);
       return {
@@ -155,12 +171,12 @@ export function head(f: Features, act: (time: number) => Acting): Surface {
           const hit = swivel(q);
           if (f.croppedHair && p[1] < 16 && hit[1] > p[1])
             hit[1] = p[1] + (hit[1] - p[1]) * ease(0, 16, p[1]);
-          return hit;
+          return free ? add(p, [hit[0] - p[0], hit[1] - p[1], hit[2] - p[2]], free(p)) : hit;
         },
         light,
         detail:
-          blinked > 0.01 || gaze
-            ? (pixels, width) => lids(pixels, width, f.eyes, blinked, a, gaze)
+          blinked > 0.01 || gaze || glance
+            ? (pixels, width) => lids(pixels, width, f.eyes, blinked, a, gaze, glance)
             : undefined,
       };
     },
