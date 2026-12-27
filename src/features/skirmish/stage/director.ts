@@ -105,6 +105,8 @@ export class Director implements Stage {
   private opening = true;
   private plan: PlanView | null = null;
   private cine = false;
+  private insert: { born: number; ms: number; side: number; fired?: number } | null = null;
+  private lastInsert: number | null = null;
   /** Held down, the story hurries. */
   hurried = false;
   /** Which of them is acting, for whoever labels them. */
@@ -564,6 +566,9 @@ export class Director implements Stage {
     for (const tell of this.frames) tell();
     const view = this.camera.view();
     const near = this.camera.seen * 3;
+    const since = this.insert?.fired === undefined ? -1 : this.script.now - this.insert.fired;
+    if (this.hurried || this.camera.held || this.calm() || since >= 62) this.insert = null;
+    const layer = this.insert && this.layer();
     const { people, sheet, metre } = this.troupe.picture(
       this.script.now,
       {
@@ -578,6 +583,15 @@ export class Director implements Stage {
       },
       ratio,
       this.effects,
+      layer && this.insert
+        ? {
+            layer,
+            size,
+            side: this.insert.side,
+            flash: since < 0 ? 0 : 1 - since / 62,
+            t: Math.min(1, (this.script.now - this.insert.born) / this.insert.ms),
+          }
+        : undefined,
     );
     return {
       people,
@@ -1169,6 +1183,28 @@ export class Director implements Stage {
     yield e.fitted ? 340 : e.reaction ? 130 : ready ? 120 : 300;
     // The held breath. The number under the die is still turning.
     const hold = e.reaction ? 130 : mine ? 560 : 420;
+    if (!e.fitted && !e.reaction && !shooter.thing && !this.calm() && !this.hurried) {
+      const { body } = shooter;
+      this.script.tween(hold + 190, (t) => {
+        const ms = t * (hold + 190);
+        body.brace = ease.both(Math.min(1, ms / (hold * 0.68), (hold + 190 - ms) / 190));
+      });
+    }
+    // One cut to the player per round, whether the shot will hit or miss.
+    // Keep a fitted gun, a reaction and a follow-up on the board.
+    if (
+      mine &&
+      !e.fitted &&
+      !e.reaction &&
+      !this.calm() &&
+      !this.hurried &&
+      !this.camera.held &&
+      this.told.round !== this.lastInsert &&
+      gun.kind !== "gatling"
+    ) {
+      this.lastInsert = this.told.round;
+      this.insert = { born: this.script.now, ms: hold, side: -roll };
+    }
     this.chance?.({
       id: follows ? e.id : e.targetId,
       tenths: e.odds.tenths,
@@ -1182,6 +1218,9 @@ export class Director implements Stage {
       yield 70;
     }
 
+    if (this.insert && follows && leaves(e.gun, e.round).flash && gun.kind !== "rail")
+      this.insert.fired = this.script.now;
+    else this.insert = null;
     this.fired(e, after);
     if (gun.kind === "gatling") {
       // It is a while before anybody can look away from the end of that.

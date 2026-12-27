@@ -1,0 +1,46 @@
+import { describe, expect, it } from "vitest";
+import { dot, type V } from "@/features/play/people/frames";
+import { firingAngle } from "../stage/closeUp";
+
+describe("over the shoulder", () => {
+  it.each([
+    [1440, 900],
+    [390, 844],
+    [320, 568],
+    [568, 320],
+    [2560, 1080],
+  ])(
+    "keeps the eye and the flash on the same side of the line throughout the cut at %i x %i",
+    (width, height) => {
+      for (const side of [1, -1])
+        for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+          const head: V = [0, 0.1, 1.65];
+          for (const muzzle of [
+            [0.1, 0.76, 1.48],
+            [0.1, 1.27, 1.39],
+            [0.1, 0.97, 1.7],
+          ] as const) {
+            const lens = firingAngle({ width, height }, 2, head, muzzle, Math.PI / 2, side, t);
+            expect(lens.width).toBeLessThanOrEqual(1600);
+            expect(lens.height).toBeLessThanOrEqual(1280);
+            expect(dot(lens.to, lens.up)).toBeCloseTo(0);
+            expect(dot(lens.to, lens.right)).toBeCloseTo(0);
+            expect((lens.project(muzzle).x - lens.project(head).x) * side).toBeGreaterThan(0);
+            for (const p of [head, muzzle]) {
+              const pos = lens.project(p);
+              expect(pos.x).toBeGreaterThan(0);
+              expect(pos.x).toBeLessThan(width);
+              expect(pos.y).toBeGreaterThan(height * 0.09);
+              expect(pos.y).toBeLessThan(height * 0.91);
+              // The glow in CSS pixels must stay on the point drawn in WebGL.
+              const clip = (r: number) =>
+                [...p, 1].reduce((s, v, i) => s + v * lens.view[4 * i + r]!, 0);
+              expect(clip(3)).toBeGreaterThan(0);
+              expect(((clip(0) / clip(3) + 1) * width) / 2).toBeCloseTo(pos.x, 2);
+              expect(((1 - clip(1) / clip(3)) * height) / 2).toBeCloseTo(pos.y, 2);
+            }
+          }
+        }
+    },
+  );
+});

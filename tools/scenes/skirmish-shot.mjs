@@ -40,7 +40,7 @@ async function shot(width, height) {
     const frames = (window.framesDrawn = []);
     gl.clear = function (bits) {
       if (
-        !this.canvas.isConnected &&
+        (!this.canvas.isConnected || this.canvas.classList.contains("sk-close-up")) &&
         this.canvas.width >= 256 &&
         bits & this.DEPTH_BUFFER_BIT &&
         document.querySelector(".sk-you")
@@ -61,7 +61,11 @@ async function shot(width, height) {
       return clear.apply(this, arguments);
     };
     gl.drawElements = function (mode, count) {
-      if (!this.canvas.isConnected && frames.length && mode === this.TRIANGLES)
+      if (
+        (!this.canvas.isConnected || this.canvas.classList.contains("sk-close-up")) &&
+        frames.length &&
+        mode === this.TRIANGLES
+      )
         frames.at(-1).triangles += count / 3;
       return draw.apply(this, arguments);
     };

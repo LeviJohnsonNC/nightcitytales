@@ -38,6 +38,7 @@ import type { Solid } from "../figures/ragdoll";
 import { Flying } from "../figures/flying";
 import { Standing } from "../figures/standing";
 import { KEY, Studio, type Dressed, type Sitter } from "../figures/studio";
+import { firingAngle, lightCloseUp, type Insert } from "./closeUp";
 import { carBones, droneBones, ROOM, STILL } from "../figures/thing";
 import { unit, type Effects } from "./effects";
 
@@ -108,6 +109,7 @@ const angle = (a: Point, b: Point) => Math.atan2(b.y - a.y, b.x - a.x);
 export class Troupe {
   readonly actors = new Map<string, Actor>();
   private studio: Studio | null = null;
+  private glass?: HTMLCanvasElement;
   private closed = false;
   private board: StageBoard | null = null;
   private ghosts: Ghost[] = [];
@@ -171,6 +173,8 @@ export class Troupe {
   }
   dispose() {
     this.closed = true;
+    this.glass?.remove();
+    this.studio?.canvas.remove();
     this.studio?.dispose();
     this.studio = null;
   }
@@ -599,6 +603,7 @@ export class Troupe {
     },
     ratio: number,
     effects: Effects | null,
+    insert?: Insert,
   ): { people: Record<string, StagePerson>; sheet: HTMLCanvasElement | null; metre: number } {
     const people: Record<string, StagePerson> = {};
     const { studio, board } = this;
@@ -753,6 +758,38 @@ export class Troupe {
       shades.set(id, prop.kind === "car" ? 0.6 : 0.34);
     }
     if (!studio) return { people, sheet: null, metre };
+    if (insert) {
+      const actor = this.get("you");
+      const { body } = actor;
+      const here = (p: Point & { z: number }): V => [p.x - body.at.x, p.y - body.at.y, p.z];
+      const angle = firingAngle(
+        insert.size,
+        camera.lean ? 0.75 : ratio,
+        here(body.spot("head", [0, 0, 0.05])),
+        here(this.muzzle(actor)),
+        body.heading,
+        insert.side,
+        insert.t,
+      );
+      studio.closeUp(
+        sitters.find((s) => s.id === actor.id)!,
+        angle,
+      );
+      if (!studio.canvas.parentElement) {
+        studio.canvas.className = "sk-close-up";
+        this.glass ??= document.createElement("canvas");
+        this.glass.className = "sk-optics";
+        insert.layer.prepend(this.glass, studio.canvas);
+      }
+      const glass = this.glass!;
+      glass.toggleAttribute("data-flash", insert.flash > 0);
+      lightCloseUp(glass, insert, angle, here(this.muzzle(actor)), here(body.spot("grip")));
+      return { people, sheet: null, metre };
+    }
+    if (studio.canvas.parentElement) {
+      studio.canvas.remove();
+      this.glass?.remove();
+    }
     const whose = (id: string) => people[id.replace(/ shade$/, "")]!;
     const patches = studio.draw(
       sitters.filter((s) => camera.inside(whose(s.id).at)),

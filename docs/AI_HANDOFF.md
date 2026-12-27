@@ -1,3 +1,9 @@
+# Combat cinematography · 27 December 2026 00:42 UTC
+
+- `codex/combat-cinematography` from b1070ea0 in /private/tmp/nct-combat-01a2b4df. Keep the owner's original checkout untouched. Upgrade animation, speed and camera on the moving fight board. Preserve the engine, saves, outcomes and controls.
+- First checkpoint in src/features/skirmish/{stage,figures}, skirmish.css and tools/scenes/skirmish-shot.mjs. The shooter braces and a perspective camera follows the live rig into the flash. Next sync the tracer, stage contact and review the complete action. No blocker.
+- 39 focused tests and typecheck passed. Metal Chromium frames under /Users/levijohnson/.codex/visualizations/2026/12/27/01a2b4df-94b5-7052-ad1e-93aa34cd283d. Club shot before 1382/1381 ms, first cut 1817/1468 under load then 1399/1373 with one 92 ms gap. Recheck timing, hurry, reduced motion and full gates before handoff.
+
 # 2026-12-26 · City map milestone 4 · six information layers
 
 - [PR #584](https://github.com/LeviJohnsonNC/nightcitytales/pull/584) · `codex/map-layers` on merged #583 (`849cd1a4`), separate worktree `/private/tmp/nct-city-map-01a2af4d`. Leave the original checkout and its assets untouched.

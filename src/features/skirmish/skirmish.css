@@ -110,6 +110,46 @@
   transform: none;
 }
 
+/* Cut in on the actual shooter. The board keeps moving out of focus. */
+.sk-board:has(.sk-close-up) .courtyard-canvas canvas {
+  filter: blur(16px) saturate(1.55) brightness(0.83);
+  transform: scale(1.12);
+}
+.sk-close-up,
+.sk-optics {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.sk-optics {
+  filter: blur(3px);
+  mix-blend-mode: screen;
+}
+.sk-optics[data-flash] {
+  filter: none;
+  z-index: 1;
+}
+.sk-close-up {
+  filter: contrast(1.12);
+  background: linear-gradient(115deg, #fe0c5314, transparent 42%, #00d7f032);
+}
+.sk-over:has(.sk-close-up) {
+  isolation: isolate;
+}
+.sk-over:has(.sk-close-up)::before,
+.sk-over:has(.sk-close-up)::after {
+  z-index: 2;
+}
+.sk-board:has(.sk-close-up) .sk-plates {
+  visibility: hidden;
+}
+.sk-board:has(.sk-close-up) .sk-die {
+  top: 84%;
+  left: 50%;
+  transform: translateX(-50%) !important;
+}
+
 /* Whoever the pointer is on, and what a click would do to them */
 .sk-mark {
   --mark: var(--sk-soft);
