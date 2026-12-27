@@ -578,15 +578,21 @@ export class Effects {
     const image = this.stain("pool", at, 0.05);
     this.pools.push({ image, age: 0, ms: 5200, wide: wide * (0.85 + this.random() * 0.3) });
   }
-  /** The edge of a blade going past: call it every frame it is moving. */
-  slash(a: Spot, b: Spot, color: Edge = EDGE.steel) {
+  private swing?: { left: number; sample: () => [Spot, Spot]; color: Edge };
+  /** Trace the hilt and the tip after the body moves each frame. */
+  sweep(ms: number, sample: () => [Spot, Spot], color: Edge = EDGE.steel) {
+    this.sheathe();
+    this.swing = { left: ms, sample, color };
+    this.slash(...sample(), color);
+  }
+  private slash(a: Spot, b: Spot, color: Edge) {
     const last = this.blade.at(-1);
-    // Told more often than anybody moves.
     if (last && Math.hypot(last.b.x - b.x, last.b.y - b.y, last.b.z - b.z) < 0.03) return;
     this.blade.push({ a, b, age: 0, color });
   }
   /** Where one cut ends and the next begins. */
   sheathe() {
+    delete this.swing;
     this.blade = [];
   }
   /** Current jumping from one place to another, never the same way twice. */
@@ -1310,6 +1316,10 @@ export class Effects {
     this.exposure = ms;
     this.lights = older(this.lights);
     this.blade = this.blade.filter((b) => (b.age += ms) < SWEPT);
+    if (this.swing) {
+      this.slash(...this.swing.sample(), this.swing.color);
+      if ((this.swing.left -= ms) <= 0) delete this.swing;
+    }
     this.arcs = older(this.arcs);
     this.rings = older(this.rings);
   }

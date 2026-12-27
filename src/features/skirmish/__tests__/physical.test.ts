@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { seededRng } from "@/engine";
 import { act, startSkirmish, type Skirmish } from "@/engine/skirmish";
 import { Body } from "../figures/body";
+import { CUT } from "../figures/moves";
 import { SkirmishSound } from "../sound/skirmishSound";
 import { Director } from "../stage/director";
 import { artOf, strikePoint, surfaceOf } from "../stage/impact";
@@ -47,6 +48,22 @@ const bodyOf = (kind: "heavyPistol" | "shotgun") =>
   new Body({ x: 0, y: 0 }, 0, { woman: false, build: 1 }, "runner", kind);
 
 describe("physical combat", () => {
+  it.each([false, true])(
+    "keeps the support hand around the sword hilt through the windup (woman %s)",
+    (woman) => {
+      const blade = new Body({ x: 0, y: 0 }, 0, { woman, build: 1 }, "rusher", "sword");
+      blade.settle();
+      blade.play(CUT);
+      for (let ms = 16; ms <= 384; ms += 16) {
+        blade.update(16);
+        if (ms < 80) continue;
+        const palm = blade.spot("handL", [0, 0.045, 0]);
+        const hilt = blade.spot("grip", [0, -0.105, 0]);
+        expect(Math.hypot(palm.x - hilt.x, palm.y - hilt.y, palm.z - hilt.z)).toBeLessThan(0.08);
+      }
+    },
+  );
+
   it("lifts the pistol at the wrist and loads the stock into the shoulder, then recovers", () => {
     function recoil(kind: "heavyPistol" | "shotgun") {
       const b = bodyOf(kind);

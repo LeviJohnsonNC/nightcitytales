@@ -38,7 +38,7 @@ import type { Solid } from "../figures/ragdoll";
 import { Flying } from "../figures/flying";
 import { Standing } from "../figures/standing";
 import { KEY, Studio, type Dressed, type Sitter } from "../figures/studio";
-import { firingAngle, lightCloseUp, type Insert } from "./closeUp";
+import { duelAngle, firingAngle, lightCloseUp, type Insert } from "./closeUp";
 import { carBones, droneBones, ROOM, STILL } from "../figures/thing";
 import { unit, type Effects } from "./effects";
 
@@ -759,21 +759,23 @@ export class Troupe {
     }
     if (!studio) return { people, sheet: null, metre };
     if (insert) {
-      const actor = this.get("you");
+      const { size, side, t, duel } = insert;
+      const actor = this.get(duel?.id ?? "you");
       const { body } = actor;
+      const defender = duel && this.get(duel.target);
       const here = (p: Point & { z: number }): V => [p.x - body.at.x, p.y - body.at.y, p.z];
-      const angle = firingAngle(
-        insert.size,
-        camera.lean ? 0.75 : ratio,
-        here(body.spot("head", [0, 0, 0.05])),
-        here(this.muzzle(actor)),
-        body.heading,
-        insert.side,
-        insert.t,
-      );
+      const density = camera.lean ? 0.75 : ratio;
+      const head = here(body.spot("head", [0, 0, 0.05]));
+      const angle = defender
+        ? duelAngle(size, density, head, here(defender.body.spot("head")), side, t)
+        : firingAngle(size, density, head, here(this.muzzle(actor)), body.heading, side, t);
       studio.closeUp(
         sitters.find((s) => s.id === actor.id)!,
         angle,
+        defender && {
+          sitter: sitters.find((s) => s.id === defender.id)!,
+          at: here({ ...defender.body.at, z: 0 }),
+        },
       );
       if (!studio.canvas.parentElement) {
         studio.canvas.className = "sk-close-up";
@@ -783,7 +785,14 @@ export class Troupe {
       }
       const glass = this.glass!;
       glass.toggleAttribute("data-flash", insert.flash > 0);
-      lightCloseUp(glass, insert, angle, here(this.muzzle(actor)), here(body.spot("grip")));
+      lightCloseUp(
+        glass,
+        insert,
+        angle,
+        here(this.muzzle(actor)),
+        here(body.spot("grip")),
+        !!duel && body.kind === "sword",
+      );
       return { people, sheet: null, metre };
     }
     if (studio.canvas.parentElement) {

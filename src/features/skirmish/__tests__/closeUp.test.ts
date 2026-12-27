@@ -1,6 +1,32 @@
 import { describe, expect, it } from "vitest";
 import { dot, type V } from "@/features/play/people/frames";
-import { firingAngle } from "../stage/closeUp";
+import { duelAngle, firingAngle } from "../stage/closeUp";
+
+describe("the defender's shoulder", () => {
+  it.each([
+    [1440, 900],
+    [390, 844],
+    [320, 568],
+    [568, 320],
+    [2560, 1080],
+  ])("holds the attacker in frame as the defender leaves it at %i × %i", (width, height) => {
+    for (const side of [-1, 1])
+      for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+        for (const span of [1.4, 2, 3.2]) {
+          const face: V = [0, 0, 1.56];
+          const near: V = [0, span, 1.75];
+          const lens = duelAngle({ width, height }, 2, face, near, side, t);
+          const farEye = lens.project(face);
+          expect((lens.project(near).x - farEye.x) * side).toBeGreaterThan(0);
+          const fromCentre = side * (0.5 - farEye.x / width);
+          expect(fromCentre).toBeGreaterThan(0.1);
+          expect(fromCentre).toBeLessThan(0.32);
+          expect(farEye.y / height).toBeGreaterThan(0.35);
+          expect(farEye.y / height).toBeLessThan(0.65);
+        }
+      }
+  });
+});
 
 describe("over the shoulder", () => {
   it.each([

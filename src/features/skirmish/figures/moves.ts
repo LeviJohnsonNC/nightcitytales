@@ -800,6 +800,9 @@ export const CUT: Move = {
         head: [26, -4],
         right: [0.26, -0.02, 1.5],
         left: [0.1, 0.06, 1.44],
+        // The other hand closes around the hilt behind the leading fist.
+        both: 1,
+        grab: -0.113,
         aim: [0.25, -0.5, 0.83],
       },
     ],
@@ -859,6 +862,8 @@ export const CUT: Move = {
         head: [-48, -12],
         right: [-0.36, 0.46, 0.9],
         left: [-0.42, -0.04, 1.02],
+        // Let go with the trailing hand as the edge sweeps past.
+        both: 0,
         aim: [-0.92, 0.36, -0.2],
         rightElbow: [0.6, 0.8, 0.1],
       },

@@ -11,6 +11,7 @@ export type Insert = {
   side: number;
   t: number;
   flash: number;
+  duel?: { id: string; target: string } | undefined;
 };
 
 /** Eye and muzzle in metres from the figure's feet. Orbit on the same side
@@ -32,8 +33,6 @@ export function firingAngle(
   const across: V = [-Math.sin(yaw), Math.cos(yaw), 0];
   const right = unit(add(across, mul(cross(to, across), -side * (0.22 - t * 0.15))));
   const up = cross(to, right);
-  const key = unit(add(add(mul(right, side * 0.93), up), mul(to, -0.42)));
-
   const centre = add(mix(head, muzzle, 0.38), [0, 0, -0.09 - narrow * 0.14]);
   const distance = 2.15 - sweep * 0.76;
   const span = Math.abs(dot(sub(muzzle, head), right));
@@ -42,6 +41,65 @@ export function firingAngle(
     (span * 1.12 + 0.33) / aspect,
     Math.abs(dot(sub(head, muzzle), up)) + 0.74,
   );
+  return perspective({ width, height }, ratio, side, t, { to, right, up, centre, distance, high });
+}
+
+/** Move from the side of the pair toward the defender's shoulder as
+ * the blade rises. In portrait look along the line from the outset. */
+export function duelAngle(
+  size: Size,
+  ratio: number,
+  attacker: V,
+  defender: V,
+  side: number,
+  t: number,
+) {
+  const across = sub(defender, attacker);
+  const separation = Math.hypot(across[0], across[1]);
+  const aspect = size.width / size.height;
+  const narrow = Math.min(1, Math.max(0, (1.48 - aspect) / 1.04));
+  const turn = ease.both(t) * 0.58 + t * 0.42;
+  const heading = Math.atan2(across[1], across[0]);
+  const high = 1.88 - 0.96 * turn + 0.12 * narrow;
+  const distance = separation + 1.32;
+  const anchor = 0.3 - 0.18 * turn;
+  const depth = separation / (2 * distance);
+  const span =
+    high *
+    aspect *
+    (anchor * (1 + depth) + (0.33 + 0.19 * turn + 0.2 * narrow * (1 - turn)) * (1 - depth));
+  const yaw = heading - side * Math.asin(Math.min(0.94, span / Math.max(0.01, separation)));
+  const to = unit([Math.cos(yaw), Math.sin(yaw), -0.095 + 0.18 * turn]);
+  const horizontal: V = [-Math.sin(yaw), Math.cos(yaw), 0];
+  const right = unit(add(horizontal, mul(cross(to, horizontal), side * (0.14 - 0.22 * turn))));
+  const up = cross(to, right);
+  // The near head grows faster than the far one. Anchor the striker
+  // after perspective division and only let the near shoulder leave.
+  const inset = dot(across, to) / 2;
+  const far = high * (1 + inset / distance);
+  const centre = add(
+    add(attacker, mul(to, inset)),
+    add(mul(right, side * anchor * far * aspect), mul(up, (turn * 0.11 - 0.066) * far)),
+  );
+  return perspective(size, ratio, side, t, { to, right, up, centre, distance, high });
+}
+
+function perspective(
+  { width, height }: Size,
+  ratio: number,
+  side: number,
+  t: number,
+  {
+    to,
+    right,
+    up,
+    centre,
+    distance,
+    high,
+  }: { to: V; right: V; up: V; centre: V; distance: number; high: number },
+) {
+  const aspect = width / height;
+  const key = unit(add(add(mul(right, side * 0.93), up), mul(to, -0.42)));
   const eye = add(centre, mul(to, distance));
   const far = 12,
     near = 0.12;
@@ -88,6 +146,7 @@ export function lightCloseUp(
   shot: ReturnType<typeof firingAngle>,
   muzzle: V,
   grip: V,
+  sword: boolean,
 ) {
   const scale = Math.min(1, 1080 / Math.max(width, height));
   const w = Math.round(width * scale),
@@ -161,6 +220,24 @@ export function lightCloseUp(
         ctx.fillRect(x, y, side * (0.05 + seed * 0.19) * m, 1 + seed * 5);
       }
     }
+  }
+  if (sword && !flash && t > 0.24 && t < 0.98) {
+    // The strip light catches the blade from its guard to its tip.
+    const travel = (t - 0.24) / 0.74;
+    const p = shot.project(mix(grip, muzzle, 0.13 + 0.87 * travel));
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    ctx.translate(p.x, p.y);
+    ctx.rotate(-side * 0.21);
+    ctx.globalAlpha = Math.sin(Math.PI * travel);
+    ctx.scale(m, m);
+    const bloom = ctx.createRadialGradient(0, 0, 0, 0, 0, 0.14);
+    bloom.addColorStop(0, "#ffffff");
+    bloom.addColorStop(0.2, "#87e8ffc0");
+    bloom.addColorStop(1, "#2289ff00");
+    ctx.fillStyle = bloom;
+    ctx.fillRect(-0.15, -0.15, 0.3, 0.3);
+    ctx.scale(3, 0.08);
+    ctx.fillRect(-0.15, -0.15, 0.3, 0.3);
   }
   ctx.restore();
 }

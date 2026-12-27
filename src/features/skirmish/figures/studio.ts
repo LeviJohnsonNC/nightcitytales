@@ -571,6 +571,7 @@ export class Studio {
       side: number;
       t: number;
     },
+    other?: { sitter: Sitter; at: V },
   ) {
     const { canvas, gl } = this;
     this.sheet ??= { width: canvas.width, height: canvas.height };
@@ -582,6 +583,7 @@ export class Studio {
     gl.useProgram(this.program);
     gl.uniform2f(this.where("uClose"), shot.side, shot.t);
     this.into(sitter, shot.view, [0, 0, 0], shot);
+    if (other) this.into(other.sitter, shot.view, other.at, shot);
     gl.uniform2f(this.where("uClose"), 0, 0);
   }
   /** One of them straight into a room somebody else is drawing: `view` takes metres in the

@@ -34,6 +34,7 @@ import { Flying } from "../figures/flying";
 import { heldBy, kindOf, nameOf, partOf, type Casting } from "../skirmishCast";
 import type { SkirmishSound } from "../sound/skirmishSound";
 import { Flight } from "./flight";
+import type { Insert } from "./closeUp";
 import { FrameBudget } from "./frameBudget";
 import { Camera, type Size } from "./camera";
 import { byHand, going } from "./byHand";
@@ -107,7 +108,14 @@ export class Director implements Stage {
   private plan: PlanView | null = null;
   private cine = false;
   private subject: string | undefined;
-  private insert: { born: number; ms: number; side: number; fired?: number } | null = null;
+  private insert: {
+    born: number;
+    ms: number;
+    side: number;
+    fired?: number;
+    duel?: Insert["duel"];
+  } | null = null;
+  private lastDuel: number | null = null;
   private lastInsert: number | null = null;
   private falling: { actor: Actor; born: number; close: number; roll: number } | null = null;
   /** Held down, the story hurries. */
@@ -572,7 +580,14 @@ export class Director implements Stage {
     const view = this.camera.view();
     const near = this.camera.seen * 3;
     const since = this.insert?.fired === undefined ? -1 : this.script.now - this.insert.fired;
-    if (this.hurried || this.camera.held || this.calm() || since >= 62) this.insert = null;
+    if (
+      this.hurried ||
+      this.camera.held ||
+      this.calm() ||
+      since >= 62 ||
+      (this.insert?.duel && this.script.now >= this.insert.born + this.insert.ms)
+    )
+      this.insert = null;
     const layer = this.insert && this.layer();
     const { people, sheet, metre } = this.troupe.picture(
       this.script.now,
@@ -593,6 +608,7 @@ export class Director implements Stage {
             layer,
             size,
             side: this.insert.side,
+            duel: this.insert.duel,
             flash: since < 0 ? 0 : 1 - since / 62,
             t: Math.min(1, (this.script.now - this.insert.born) / this.insert.ms),
           }
@@ -1738,8 +1754,33 @@ export class Director implements Stage {
     const high = actor.part.voice === "high";
     return last ? (high ? "die_high" : "die_low") : high ? "hurt_high" : "hurt_low";
   }
+  /** Only linger on a real pair about to meet, at most once a round. */
+  duel(striker: Actor, defender: Actor, ms: number) {
+    if (
+      this.calm() ||
+      this.hurried ||
+      this.quick ||
+      this.camera.held ||
+      this.lastDuel === this.told.round ||
+      striker.thing ||
+      defender.thing ||
+      (striker.id !== "you" && defender.id !== "you")
+    )
+      return false;
+    const a = striker.body.at,
+      b = defender.body.at;
+    if (Math.hypot(b.x - a.x, b.y - a.y) > 3.25) return false;
+    this.lastDuel = this.told.round;
+    this.insert = {
+      born: this.script.now,
+      ms,
+      side: this.screenWay(b.x - a.x, b.y - a.y).x > 0 ? 1 : -1,
+      duel: { id: striker.id, target: defender.id },
+    };
+    return true;
+  }
   /** Which way across the screen a direction on the floor goes. */
-  private screenWay(dx: number, dy: number): Point {
+  screenWay(dx: number, dy: number): Point {
     const a = this.map.project({ x: 0, y: 0 }),
       b = this.map.project({ x: dx, y: dy });
     const far = Math.hypot(b.x - a.x, b.y - a.y) || 1;
