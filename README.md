@@ -176,6 +176,11 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   when the engine says somebody said their name. A dock tile on Life carries
   what you have not read, a turn that sets a headline off says so in its
   receipts, and Aftermath shows the cutting for the job just finished.
+- **Night City Broadcast** puts the Screamsheet on your TV. Between a
+  corporate spot and a pirate interruption, NC8 runs a public story. Choose
+  **City desk → Read cutting** to see the same words on paper. A quiet job
+  stays quiet. Watch from a powered set at home or open **Broadcast** on
+  your Agent. Street screens carry the ads and station marks.
 - **The Rap Sheet** is your file as a card you can post — hand-drawn on a canvas
   in two shapes (4:5 and 9:16), coloured by Role, with the stats, the people in
   your life, and for a campaign its record. Made on the device from your own

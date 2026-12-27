@@ -692,6 +692,12 @@ soundtrack, and a second holder has to be ordered against it first.
   nothing sets in play, so there is no event for the sheet to print, and they
   remain decoration. Fame is printed from Reputation 3 and quotes the printed
   ladder.
+- **[Night City Broadcast](docs/night-city-broadcast/REVIEW.md).** The same
+  cutting reaches the apartment and the Agent. NC8 prefers today or
+  yesterday, labels older stories as archive and gives up the slot when the
+  paper is empty. Watching leaves the paper unread. Vellum, Sunspit and
+  Sleepwalk buy the breaks. Ratwire steals the picture. Across town those
+  same spots play on the existing wall displays, without campaign copy.
 - **The Rap Sheet.** The shareable character card this file said needed an
   image-rendering dependency. It did not: the card is hand-drawn on a canvas, no
   package added. Two shapes, themed by Role, with the stats, the six people, and

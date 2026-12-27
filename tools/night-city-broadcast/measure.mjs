@@ -85,12 +85,16 @@ async function watch(trigger, station) {
   await page.waitForTimeout(180);
   if (station === "City desk") {
     await click(/^Read cutting/);
-    await page.locator(".nc-cutting").waitFor();
+    // Let the dialog take focus before dispatching Escape. Each nested
+    // dialog returns focus to its opener after detaching the portal.
+    await page.locator(".nc-cutting:focus-within").waitFor();
     await exit();
     await page.locator(".nc-cutting").waitFor({ state: "detached" });
+    await page.locator(".nc-viewer .nc-inspect:focus").waitFor();
   }
   await exit();
   await page.locator(".nc-viewer").waitFor({ state: "detached" });
+  await button(trigger).and(page.locator(":focus")).waitFor();
   assert.deepEqual(await state(), origin);
   const listeners = await page.evaluate(() => window.homeStage.broadcast?.listeners.size ?? 0);
   assert.equal(listeners, 0);
@@ -102,9 +106,16 @@ async function paper(extra) {
   await click(/^Screamsheet/);
   const first = page.getByTestId("sheet-item").first();
   await first.waitFor();
+  await page.locator('[role="dialog"]:focus-within:has([data-testid="sheet-item"])').waitFor();
   await exit();
   await first.waitFor({ state: "detached" });
+  await button(/^Screamsheet/)
+    .and(page.locator(":focus"))
+    .waitFor();
   await exit();
+  await button(/open full status/)
+    .and(page.locator(":focus"))
+    .waitFor();
   await button("Your place").waitFor();
 }
 try {
@@ -203,6 +214,7 @@ try {
   assert.deepEqual(errors, []);
   await writeFile(output + "/cycles.json", JSON.stringify(results, null, 2));
 } catch (error) {
+  await writeFile(output + "/incomplete.json", JSON.stringify(results, null, 2));
   await page.screenshot({ path: output + "/cycles-failure.png" }).catch(() => {});
   throw error;
 } finally {
