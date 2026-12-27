@@ -64,9 +64,9 @@
 - Merged as #580, #581 and #582: [everything but fighting](one-gm.md#before-the-first-blow), in Life and on the older jobs. Not yet played by
   the owner. How a real model reads typed ideas is unchecked. Ask before a paid run.
 
-# Night City Broadcast · 27 December 2026 05:36 UTC
+# Night City Broadcast · 27 December 2026 05:47 UTC
 
-- [Progress and next steps](night-city-broadcast/PROGRESS.md) · codex/night-city-broadcast from bfc761da. [Draft #591](https://github.com/LeviJohnsonNC/nightcitytales/pull/591) · [Review and clips](night-city-broadcast/REVIEW.md). Eight GitHub workflows passed at 8c40e366. Verifying small screens, retiring the held TV texture when news changes and checking both recordings. Owner merges.
+- [Progress and next steps](night-city-broadcast/PROGRESS.md) · codex/night-city-broadcast from bfc761da. [Draft #591](https://github.com/LeviJohnsonNC/nightcitytales/pull/591) · [Local review](night-city-broadcast/REVIEW.md). 8,461 tests and 52 public-route checks passed. Both films now include the paused TV cutting. Checking one remaining phone layout case and final browser gates. Owner merges.
 
 # The home so far · 26 December 2026
 

@@ -36,17 +36,30 @@ async function take(page, name, play, top = 0) {
   const frames = [];
   const origin = performance.now();
   let previous;
+  let held = false;
   const advance = () => {
     const now = Math.round(((performance.now() - origin) * fps) / 1000);
     while (frames.length < now && previous) frames.push(previous);
   };
   dev.on("Page.screencastFrame", ({ data, sessionId }) => {
     void dev.send("Page.screencastFrameAck", { sessionId }).catch(() => {});
+    if (held) return;
     advance();
     previous = Buffer.from(data, "base64");
   });
+  // The viewer intentionally stops its animation loop on opening a cutting.
+  // Chromium can omit the last composited frame from the screencast. Sample
+  // the actual paused viewport and keep it for the rest of this take.
+  const holdCutting = async (ms) => {
+    await page.locator(".nc-cutting:focus-within").waitFor();
+    const still = await page.screenshot({ type: "jpeg", quality: 96 });
+    held = true;
+    advance();
+    previous = still;
+    await page.waitForTimeout(ms);
+  };
   await dev.send("Page.startScreencast", { format: "jpeg", quality: 96 });
-  await play();
+  await play(holdCutting);
   await dev.send("Page.stopScreencast");
   advance();
   await dev.detach();
@@ -124,13 +137,13 @@ try {
   await page.waitForFunction(() => window.homeStage.broadcast.seconds > 5.95);
   await esc();
   await page.locator(".nc-viewer").waitFor({ state: "detached" });
-  await take(page, "home", async () => {
+  await take(page, "home", async (holdCutting) => {
     await page.waitForFunction(() => window.homeStage.broadcast.current.show === "desk");
     await wait(1540);
     await click("Watch TV");
-    await wait(1920);
+    await wait(2340);
     await click(/^Read cutting/);
-    await wait(1810);
+    await holdCutting(2200);
   });
   const printed = await page.locator(".nc-cutting article").innerText();
   await esc();
@@ -146,13 +159,13 @@ try {
   await page.getByTestId("sheet-item").first().waitFor();
   await wait(600);
   await page.screenshot({ path: directory + "/agent.png" });
-  await take(page, "paper", async () => {
-    await wait(1300);
+  await take(page, "paper", async (holdCutting) => {
+    await wait(1560);
     await page
       .getByRole("button", { name: /^Read cutting/ })
       .first()
       .click();
-    await wait(1650);
+    await holdCutting(2140);
   });
   assert.equal(await page.locator(".nc-cutting article").innerText(), printed);
   await page.evaluate(() => window.broadcastFixture.swap());
@@ -161,11 +174,16 @@ try {
   await page.getByTestId("sheet-empty").waitFor();
   await wait(500);
   await page.screenshot({ path: directory + "/empty.png" });
-  await esc();
-  await click("Broadcast");
-  assert.equal(await page.getByRole("button", { name: "City desk" }).count(), 0);
-  await click("Sleepwalk");
-  await wait(3500);
+  const emptyEdition = async () => {
+    await wait(1880);
+    await esc();
+    await click("Broadcast");
+    assert.equal(await page.getByRole("button", { name: "City desk" }).count(), 0);
+    await click("Sleepwalk");
+    await wait(3500);
+  };
+  if (process.argv.includes("--full")) await take(page, "empty", emptyEdition);
+  else await emptyEdition();
   await page.screenshot({ path: directory + "/quiet.png" });
   assert.deepEqual(errors, []);
   await page.close();

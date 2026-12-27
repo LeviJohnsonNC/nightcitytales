@@ -1,6 +1,6 @@
 # Night City Broadcast
 
-[Watch the 23-second reel](evidence/broadcast.mp4) · [Compare apartment and street frames](#before-and-after) · [Measurements](#measurements) · [Reproduce the checks](#reproduce-the-checks)
+[Watch the 24-second reel](evidence/broadcast.mp4) · [Compare apartment and street frames](#before-and-after) · [Measurements](#measurements) · [Reproduce the checks](#reproduce-the-checks)
 
 Vellum sells an executive cyberhand with the line _Your name. On everything._
 Ratwire freezes the picture, circles the clause that keeps the signature
@@ -150,8 +150,9 @@ above and the board test show actual rendered displays.
 | ![Phone room](evidence/phone-home.webp) | ![Phone desk](evidence/phone-desk.webp) | ![Phone print](evidence/phone-cutting.webp) | ![Phone long text](evidence/phone-long.webp) |
 
 The [phone reel](evidence/phone.mp4) includes all three products, the
-interruption, traffic, the apartment and the cutting. These are local Chromium
-captures at 390×844. The automated suite also uses Pixel 7 emulation.
+interruption, traffic, the apartment and both routes to the cutting. It ends
+with an empty paper and independent programming in the second campaign.
+These are local Chromium captures at 390×844. The automated suite also uses Pixel 7 emulation.
 
 ## Artwork and sizes
 
@@ -310,10 +311,11 @@ node "$tools/reel.mjs" "$out/small" --metal --phone --full
 Add `--home --day` to a review run in a separate directory for the noon
 comparison. The two reels use Chromium’s actual frame captures at wall-clock
 pace, encoded at 24 fps. The recording script selects shows with the real presets.
-The home cut and street changes happen automatically. Only the takes are
-joined and the street toolbar cropped. The Agent cutting frame comes from
-the paper take. The desktop clip is 1280×800, 22.75 seconds and 2,307,793
-bytes. The phone clip is 390×844, 28.42 seconds and 1,028,126 bytes.
+The home cut and street changes happen automatically. The recorder samples
+the paused viewport on opening each cutting because Chromium can omit the
+last still frame from its stream. The takes are joined and the street toolbar
+cropped. The desktop clip is 1280×800, 24.38 seconds and 2,416,107 bytes.
+The phone clip is 390×844, 36.29 seconds and 1,240,848 bytes.
 
 For the tested revisions, regressions, CI and any limits, see the
 [progress record](PROGRESS.md).
