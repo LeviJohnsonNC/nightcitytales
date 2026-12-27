@@ -637,5 +637,81 @@
         8.3, 8.4, 8.4, 8.2, 8.4, 8.4, 8.3, 8.3, 8.3, 8.4, 8.3, 8.4, 8.3, 8.3
       ]
     }
+  },
+  "followUp": {
+    "ref": "4480596f1fd1f112bbb7d512f92c4fff04c75285",
+    "layouts": {
+      "fixture": "touch Chromium, 1× device scale, Agent City desk in reduced motion. Wait 80 ms and two animation frames after each resize.",
+      "widths": [
+        320, 360, 370, 371, 375, 390, 414, 480, 512, 539, 540, 551, 568, 600, 640, 667, 720, 768,
+        800, 801, 824, 843, 880, 960, 1024, 1280, 1440
+      ],
+      "heights": [
+        320, 350, 351, 360, 390, 414, 480, 540, 541, 568, 600, 640, 641, 667, 671, 690, 704, 720,
+        768, 800
+      ],
+      "pairs": "For widths below 540, height ≥ max(568, min(640, width × 1.35)). Otherwise height ≥ 0.33 × width.",
+      "byEdition": {
+        "long": {
+          "sizes": 431,
+          "horizontalOverflow": 0,
+          "verticalOverflow": 0,
+          "minTitleToGlassGap": 0,
+          "minClearanceBelowGlass": 9,
+          "minKickerClearanceFromStudioBug": 8
+        },
+        "address": {
+          "sizes": 431,
+          "horizontalOverflow": 0,
+          "verticalOverflow": 0,
+          "minTitleToGlassGap": 0,
+          "minClearanceBelowGlass": 7,
+          "minKickerClearanceFromStudioBug": 8
+        },
+        "place": {
+          "sizes": 431,
+          "horizontalOverflow": 0,
+          "verticalOverflow": 0,
+          "minTitleToGlassGap": 0,
+          "minClearanceBelowGlass": 9,
+          "minKickerClearanceFromStudioBug": 8
+        }
+      }
+    },
+    "tabSwitch": {
+      "fixture": "Local headless Chromium, real second page. Disabled forced focus on the initial Playwright browser session in a temporary probe. Sampled at 150 ms and 950 ms after hiding, then 380 ms after returning.",
+      "samples": [
+        {
+          "surface": "room start",
+          "visibility": "hidden",
+          "seconds": 0.5417
+        },
+        {
+          "surface": "room stay",
+          "visibility": "hidden",
+          "seconds": 0.5417
+        },
+        {
+          "surface": "room return",
+          "visibility": "visible",
+          "seconds": 0.9179
+        },
+        {
+          "surface": "viewer start",
+          "visibility": "hidden",
+          "seconds": 0.2001
+        },
+        {
+          "surface": "viewer stay",
+          "visibility": "hidden",
+          "seconds": 0.2001
+        },
+        {
+          "surface": "viewer return",
+          "visibility": "visible",
+          "seconds": 0.5768
+        }
+      ]
+    }
   }
 }

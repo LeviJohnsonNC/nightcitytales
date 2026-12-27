@@ -250,6 +250,13 @@ The regular phone sample had one interval above 17 ms. Toolbar controls stayed
 on one row with no off-screen buttons at 320, 338, 355, 360, 375, 412, 441,
 568 and 844 pixels.
 
+On `4480596f` the Agent viewer also ran through **431 viewport sizes** in
+touch emulation for each of three editions. The long headline, long address
+and Club Atlantis stories had zero horizontal or vertical overflow across
+all 1,293 layouts. The picture never overlapped the title. The review waited
+for the emulated rotation to settle before measuring. See `followUp` in the
+[sample data](measurements.json) for dimensions and clearance.
+
 ### Street samples
 
 Each static camera used 120 measured frame intervals. Every median was
@@ -288,8 +295,13 @@ projector and combat renderer. It compares visible and accessible words,
 runs axe on the viewer and cutting, exercises keyboard and touch layouts,
 checks focus return, power, moves, packing, local reload, company, sleep,
 decoration, map, slow and failed assets, missing canvas and failed GPU upload.
-It simulates hidden tabs via the document visibility signal. A board remount
-checks that the old textures and update handler are gone.
+A board remount checks that the old textures and update handler are gone.
+
+The spec exercises the document visibility signal deterministically.
+A separate local Chromium check disabled Playwright’s forced focus in the
+test process and brought a second tab to the front. The browser delivered
+the visibility changes. The room stayed at 0.5417 s and the viewer at 0.2001 s
+over their hidden intervals. Each resumed on return.
 
 For matched captures, start `node tools/night-city-broadcast/base.mjs` in one
 terminal. In another, run the first two capture commands below. Stop that

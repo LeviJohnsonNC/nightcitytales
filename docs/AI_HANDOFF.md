@@ -64,9 +64,9 @@
 - Merged as #580, #581 and #582: [everything but fighting](one-gm.md#before-the-first-blow), in Life and on the older jobs. Not yet played by
   the owner. How a real model reads typed ideas is unchecked. Ask before a paid run.
 
-# Night City Broadcast · 27 December 2026 06:15 UTC
+# Night City Broadcast · 27 December 2026 06:29 UTC
 
-- [Progress and next steps](night-city-broadcast/PROGRESS.md) · codex/night-city-broadcast from bfc761da. [Draft #591](https://github.com/LeviJohnsonNC/nightcitytales/pull/591) · [Clips, cameras and phone frames](night-city-broadcast/REVIEW.md). 8,461 tests and build passed, latest focused five phone cases green. Full browser runs serialized with Faces. No merge or hosted review. Owner merges.
+- [Progress and next steps](night-city-broadcast/PROGRESS.md) · codex/night-city-broadcast from bfc761da. [Draft #591](https://github.com/LeviJohnsonNC/nightcitytales/pull/591) · [Films, cameras and phone frames](night-city-broadcast/REVIEW.md). 36/36 Broadcast cases and CI green on 4480596f. 1,293 layout checks and real tab switching passed. Completing the existing regressions and final walkthrough. Owner merges.
 
 # The home so far · 26 December 2026
 
