@@ -38,7 +38,7 @@
 
 # Faces of Night City · 27 December 2026
 
-- [Progress and next check](faces-of-night-city/PROGRESS.md) · codex/faces-of-night-city from bfc761da. 14:06 UTC · Six milestones pushed to #590. 8fd5949c passed CI, build and 38 Faces cases. Validating the new main merge and replacing the interrupted browser comparison. Owner merges.
+- [Progress and next check](faces-of-night-city/PROGRESS.md) · codex/faces-of-night-city from bfc761da. 14:33 UTC · c01edd40 on #590 passed CI and 38 Faces cases. All ten Dispatch exceptions match 4949b110. Broadcast is now on main. Next integrate and run both suites and the combined walkthrough. Owner merges.
 
 # Player motion and style · 26 December 2026 11:12 UTC
 
