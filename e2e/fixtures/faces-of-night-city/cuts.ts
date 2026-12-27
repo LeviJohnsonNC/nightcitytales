@@ -433,6 +433,46 @@ export function cuts() {
     verify();
   });
 
+  test("the sticky header can hide a face still inside the browser viewport", async ({ page }) => {
+    const seen = requests(page);
+    await page.setViewportSize({ width: 390, height: 481 });
+    const { hero, verify, next } = await localLife(page);
+    const video = hero.locator("video");
+    const input = page.locator("#life-intent");
+    await expect(video).toHaveAttribute("data-playing", "true");
+    await input.fill("I wait for the rest.");
+    // Scrolling a third of the frame past the mast keeps the entire box
+    // in the viewport while hiding the eyes.
+    await hero.evaluate((node) =>
+      window.scrollTo({ top: node.clientHeight / 3, behavior: "instant" }),
+    );
+    await expect(hero).toBeInViewport({ ratio: 0.99 });
+    await expect(video).toHaveJSProperty("paused", true);
+    await expect(video).toHaveJSProperty("ended", false);
+    // Leave the bottom edge of the hero inside the viewport, but behind
+    // the opaque masthead. Ordinary viewport intersection still reports it.
+    await hero.evaluate((node) => {
+      const mast = document.querySelector(".life-mast")!.getBoundingClientRect();
+      window.scrollBy({
+        top: node.getBoundingClientRect().bottom - mast.bottom / 2,
+        behavior: "instant",
+      });
+    });
+    await expect(hero).toBeInViewport();
+    await expect(video).toHaveJSProperty("paused", true);
+    await next({ who: "merle" });
+    await hero.getByRole("img").evaluate((image: HTMLImageElement) => image.decode());
+    await expect(hero.getByRole("heading")).toHaveText("Merle Cade");
+    await expect(hero).toBeInViewport();
+    await expect(video).not.toHaveAttribute("src", /.+/);
+    expect(seen.some((url) => url.endsWith("/merle.webm"))).toBe(false);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await expect(video).toHaveAttribute("data-playing", "true");
+    await expect(input).toBeFocused();
+    await expect(input).toHaveValue("I wait for the rest.");
+    verify();
+  });
+
   test("a hidden tab or a covered portrait suspends the same take", async ({ page }) => {
     const seen = requests(page);
     await page.addInitScript(() =>

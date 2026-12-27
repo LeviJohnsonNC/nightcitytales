@@ -1,5 +1,38 @@
 import { useEffect, useRef } from "react";
 
+// On phones the masthead can cover a whole portrait while the browser
+// still reports an intersection. Keep the gaze in view before running a
+// gesture. The mast can change height on rotation or when text wraps.
+function watchFrame(hero: HTMLElement, onVisible: (visible: boolean) => void) {
+  const mast = hero.closest(".life-illustrated")?.querySelector<HTMLElement>(".life-mast");
+  const threshold = 0.75;
+  let observer: IntersectionObserver | undefined;
+  let inset = -1;
+  function measure() {
+    const height = mast?.offsetHeight ?? 0;
+    if (height === inset) return;
+    inset = height;
+    observer?.disconnect();
+    observer = new IntersectionObserver(
+      (entries, source) => {
+        if (source !== observer) return;
+        const latest = entries.at(-1);
+        onVisible(!!latest?.isIntersecting && latest.intersectionRatio >= threshold);
+      },
+      { rootMargin: `-${height}px 0px 0px`, threshold },
+    );
+    observer.observe(hero);
+  }
+  measure();
+  const resize = mast && typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+  if (mast) resize?.observe(mast, { box: "border-box" });
+  return () => {
+    resize?.disconnect();
+    observer?.disconnect();
+    observer = undefined;
+  };
+}
+
 /** A short silent take over a normal, accessible image. No application
  * callbacks. Keeping the video keyed by the exact take isolates pending
  * play/decode events when a second speaker interrupts the first. */
@@ -27,16 +60,12 @@ export function Performance({ src }: { src: string }) {
         video.load();
       }
     };
-    const observe = new IntersectionObserver(([entry]) => {
-      visible = !!entry?.isIntersecting;
-      sync();
-    });
     // Radix puts aria-hidden on the covered branch, including for sheets.
     // Watch only our ancestors, never keystrokes in the composer.
     const cover = new MutationObserver(sync);
     function stop() {
       finished = true;
-      observe.disconnect();
+      stopWatching();
       cover.disconnect();
       document.removeEventListener("visibilitychange", sync);
       window.removeEventListener("pagehide", page);
@@ -81,7 +110,10 @@ export function Performance({ src }: { src: string }) {
         });
       }
     }
-    observe.observe(hero);
+    const stopWatching = watchFrame(hero, (inFrame) => {
+      visible = inFrame;
+      sync();
+    });
     for (let node: HTMLElement | null = hero; node; node = node.parentElement) {
       cover.observe(node, {
         attributes: true,

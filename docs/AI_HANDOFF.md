@@ -38,7 +38,7 @@
 
 # Faces of Night City · 27 December 2026
 
-- [Progress and next check](faces-of-night-city/PROGRESS.md) · codex/faces-of-night-city from bfc761da. 07:28 UTC · All six milestones at b272d016. See #590 for review films and release checks. Owner merges.
+- [Progress and next check](faces-of-night-city/PROGRESS.md) · codex/faces-of-night-city from bfc761da. 07:42 UTC · Six milestones on #590. Fixed playback behind the header after WebKit review. Rechecking the release candidate. Owner merges.
 
 # Player motion and style · 26 December 2026 11:12 UTC
 
