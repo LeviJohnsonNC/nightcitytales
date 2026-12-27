@@ -22,7 +22,6 @@ import {
   standing,
   swapIds,
   trueId,
-  waysOf,
   youIn,
   type ItemId,
   type MateAction,
@@ -47,6 +46,7 @@ import {
   takesLuck,
   usualWay,
   wayOn,
+  waysToTry,
   type Mode,
   type Pointing,
 } from "./skirmishModel";
@@ -389,8 +389,7 @@ export function useSkirmish(
       }
       if (at.mode !== "aim" || !at.person) return;
       const targetId = at.person;
-      const gun = gunIn(youIn(state));
-      const ways = (gun ? waysOf(gun) : []).filter(
+      const ways = waysToTry(state, state.fighters[targetId]!).filter(
         (how) => !refusal(state, { kind: "shoot", targetId, how }),
       );
       const now = ways.indexOf(wayOn(state, state.fighters[targetId]!, at.way));

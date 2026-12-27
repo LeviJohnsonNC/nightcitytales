@@ -1,7 +1,6 @@
 /** What a fight is about, in as few words as it takes: for the corner of the screen, for the
  * moment it is settled, and for the record afterwards. */
 import {
-  boxed,
   goalRounds,
   mateIn,
   workRate,
@@ -83,10 +82,7 @@ export function goalLine(state: Skirmish): GoalLine | null {
       return line(guard ? `Get ${nameOf(guard)} out` : "Get out", "Both of you, to the way out");
     case "boss": {
       const who = state.fighters[goal.who!]!;
-      return line(
-        `Take ${named(who)} down`,
-        boxed(who) ? "The box on their back keeps the others up" : "",
-      );
+      return line(`Take ${named(who)} down`);
     }
   }
 }

@@ -76,6 +76,11 @@ export const WAYS: Record<Way, { name: string; does: (gun: GunId) => string }> =
     does: (gun) => `${gunOf(gun).burst} rounds. Hit or miss, they stay put and shoot badly.`,
   },
 };
+/** What some have on their back is not a tank. */
+export const BOX: (typeof WAYS)["tank"] = {
+  name: "Box",
+  does: () => "It comes off a piece at a time, and nobody gets back up without it.",
+};
 /** What a gun is good for, in a line. */
 export const GUN: Partial<Record<GunId, string>> = {
   heavy_pistol: "Goes for a head, an arm or a leg.",

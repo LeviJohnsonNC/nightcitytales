@@ -42,14 +42,13 @@ import {
   spareFor,
   wardOf,
   takesOf,
-  waysAt,
-  waysOf,
+  type Way,
   youIn,
   type Odds,
   type SkirmishAction,
 } from "@/engine/skirmish";
 import { useMinWidth } from "@/hooks/use-min-width";
-import { faceOf, isThing, nameOf } from "./skirmishCast";
+import { faceOf, nameOf } from "./skirmishCast";
 import { BLADE_ICON, CHROME_ICON, ROLE_ICON } from "./skirmishIcons";
 import { inWords } from "./skirmishWords";
 import {
@@ -58,6 +57,7 @@ import {
   kitOf,
   roleWay,
   usesOf,
+  BOX,
   WAYS,
   type Gear,
   type GearId,
@@ -78,6 +78,7 @@ import {
   throwAt,
   underfoot,
   wayOn,
+  waysToTry,
 } from "./skirmishModel";
 import { NOTHING_NEAR, worthIt } from "./roomModel";
 import { helpable, workWords } from "./goalWords";
@@ -813,12 +814,12 @@ function Aiming({ game }: { game: Controller }) {
   const gun = gunIn(you);
   if (!gun) return null;
   // What is not there to be aimed at is not offered. What is behind a shield is, crossed out.
-  const ways = waysOf(gun)
-    .filter((how) => !isThing(foe) || waysAt(gun, foe, you.tile).includes(how))
-    .map((how) => ({
-      why: refuse({ kind: "shoot", targetId: foe.id, how }),
-      ...shotAt(state, foe, how, at.luck)!,
-    }));
+  const ways = waysToTry(state, foe).map((how) => ({
+    why: refuse({ kind: "shoot", targetId: foe.id, how }),
+    ...shotAt(state, foe, how, at.luck)!,
+  }));
+  /** What is on their back is not the same thing on everybody's. */
+  const named = (how: Way) => (how === "tank" && foe.boss ? BOX : WAYS[how]);
   const way = wayOn(state, foe, at.way);
   const shot = ways.find((w) => w.how === way) ?? ways[0]!;
   const held = shielded(state, foe);
@@ -858,7 +859,7 @@ function Aiming({ game }: { game: Controller }) {
               onClick={() => setWay(w.how)}
               title={w.why ?? undefined}
             >
-              <span>{WAYS[w.how].name}</span>
+              <span>{named(w.how).name}</span>
               <strong>{w.odds ? `${w.odds.tenths * 10}%` : "–"}</strong>
               <small data-kills={(w.odds && w.kills) || undefined}>
                 {w.odds ? (w.each[1] ? `${w.each[0]}–${w.each[1]}` : w.besides) : "Shield"}
@@ -868,7 +869,7 @@ function Aiming({ game }: { game: Controller }) {
             </button>
           ))}
           <p>
-            {WAYS[shot.how].does(gun)}
+            {named(shot.how).does(gun)}
             {loaded !== takesOf(gun)[0] &&
               ` ${roundOf(loaded).name}: ${inWords(roundOf(loaded).what)}`}
             {also && <em className="sk-also"> And {also}.</em>}

@@ -477,6 +477,9 @@ export class Director implements Stage {
     const lock = dockLock(this.told);
     const least = Math.min(0.56, 27 / this.camera.resting);
     const frame = [you];
+    /** What this is about is worth a look at the start, wherever there is room for it. */
+    const { goal } = this.told;
+    const thing = this.arena.cover?.find((c) => c.id === goal?.work?.coverId)?.rect;
     // Use actual threats, never a hover forecast. Only request a plan when
     // the cast won't fit. A distant ally mustn't displace a blade or laser.
     if (this.camera.fit([you, ...others.map((a) => a.body.at)]) < least) {
@@ -498,6 +501,10 @@ export class Director implements Stage {
     for (const actor of others) {
       const at = actor.body.at;
       if (frame.length === 1 || this.camera.fit([...frame, at]) >= least) frame.push(at);
+    }
+    if (thing && goal?.now === "on") {
+      const at = { x: thing.x + thing.width / 2, y: thing.y + thing.height / 2 };
+      if (this.camera.fit([...frame, at]) >= Math.min(least, 0.5)) frame.push(at);
     }
     // Open on the entrance beneath the sign. Only include the far wall
     // while the entire cast still reads at tactical scale.

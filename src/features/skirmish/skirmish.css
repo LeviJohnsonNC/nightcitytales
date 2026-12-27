@@ -773,6 +773,15 @@ button.sk-tag::after {
   gap: 8px;
   pointer-events: none;
 }
+@media (min-width: 1100px) {
+  /* What it is about goes beside whose turn it is, off the corner of the room. */
+  .sk-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    max-width: calc(50vw - 232px);
+  }
+}
 .sk-round {
   display: flex;
   align-items: baseline;
@@ -934,6 +943,12 @@ button.sk-tag::after {
   background: #ff3df2;
   box-shadow: 0 0 7px #ff3df2;
   transform: rotate(45deg);
+}
+.sk-boss .sk-boss-hint {
+  justify-content: center;
+  margin-top: 5px;
+  font-size: 13px;
+  color: #ffc4fa;
 }
 .sk-boss > div {
   display: flex;
@@ -2361,4 +2376,57 @@ b.sk-own {
 }
 .sk-memo-go button:disabled {
   opacity: 0.55;
+}
+
+/* The one worth a fight to themselves, under the buttons where there is no room between them. */
+@media (max-width: 900px) {
+  .sk-boss {
+    top: calc(max(14px, env(safe-area-inset-top)) + 46px);
+    left: 16px;
+    right: 16px;
+    width: auto;
+    transform: none;
+  }
+  .sk-boss strong {
+    font-size: 17px;
+  }
+  .sk-about[data-kind="boss"] {
+    display: none;
+  }
+}
+@media (max-width: 900px) and (max-height: 520px) {
+  .sk-boss {
+    top: max(10px, env(safe-area-inset-top));
+    left: 200px;
+    right: 150px;
+  }
+  .sk-boss .sk-boss-hint {
+    display: none;
+  }
+  .sk-about {
+    padding-block: 4px 5px;
+  }
+}
+@media (max-width: 480px) {
+  .sk-other {
+    grid-template-columns: 34px;
+    min-width: 0;
+    padding: 4px 5px 8px;
+  }
+  .sk-other-face {
+    grid-row: auto;
+    height: 28px;
+  }
+  .sk-other-name {
+    display: none;
+  }
+  .sk-other-pips {
+    justify-content: center;
+  }
+  .sk-strip[data-two] .sk-bar-big {
+    width: 62px;
+  }
+  .sk-strip[data-two] .sk-hp span {
+    font-size: 12px;
+  }
 }

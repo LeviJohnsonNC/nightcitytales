@@ -241,7 +241,12 @@ function About({ told }: { told: Skirmish }) {
   if (!line) return null;
   const { says, more, done, need, urgent, missed } = line;
   return (
-    <div className="sk-about" data-urgent={urgent || undefined} data-missed={missed || undefined}>
+    <div
+      className="sk-about"
+      data-kind={told.goal!.kind}
+      data-urgent={urgent || undefined}
+      data-missed={missed || undefined}
+    >
       <strong>{says}</strong>
       {need !== undefined && (
         <span className="sk-about-pips" role="img" aria-label={`${done} of ${need}`}>
@@ -288,6 +293,7 @@ function Boss({ told }: { told: Skirmish }) {
           );
         })}
       </div>
+      {!!box && <p className="sk-boss-hint">The box on their back gets the others up again</p>}
     </div>
   );
 }
