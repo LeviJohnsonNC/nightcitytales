@@ -5,6 +5,7 @@ import { OPEN_BEAT } from "../missions/generator";
 import { taleStory } from "../tales";
 import type { Story } from "./storyTypes";
 import { A_NIGHT_AT_THE_OPERA } from "./aNightAtTheOpera";
+import { AGENTS_OF_DESIRE } from "./agentsOfDesire";
 import { REAPING_THE_REAPER } from "./reapingTheReaper";
 import { STAYING_VIGILANT } from "./stayingVigilant";
 
@@ -20,6 +21,7 @@ export const STORIES: readonly Story[] = [
   A_NIGHT_AT_THE_OPERA,
   STAYING_VIGILANT,
   REAPING_THE_REAPER,
+  AGENTS_OF_DESIRE,
 ];
 
 /** The same job over and over, so nobody works it out twice. */
