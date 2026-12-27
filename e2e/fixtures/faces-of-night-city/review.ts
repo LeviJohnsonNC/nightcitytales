@@ -123,7 +123,7 @@ function measure(output: string, baseline: boolean) {
     ] as const) {
       await next({ who });
       await expect(hero.getByRole("heading")).toHaveText(title);
-      await hero.locator(":scope > img").evaluate((e: HTMLImageElement) => e.decode());
+      await hero.getByRole("img").evaluate((e: HTMLImageElement) => e.decode());
       await page.waitForTimeout(2350);
       await page.screenshot({ path: file(who + ".png"), scale: "css" });
     }

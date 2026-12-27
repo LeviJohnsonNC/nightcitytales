@@ -18,6 +18,31 @@ export async function frame(hero: Locator, time: number) {
     await painted;
   }, time);
 }
+export async function checkHands(hero: Locator, who: "olin" | "winnie" | "zuzu") {
+  // These three gestures run along the bottom of the frame.
+  // Check actual lettering against the visible hand, including
+  // the crop of the 3:2 image in the desktop column.
+  const clear = await hero.evaluate((e, who) => {
+    const video = e.querySelector("video")!;
+    const box = video.getBoundingClientRect();
+    const range = document.createRange();
+    range.selectNodeContents(e.querySelector("h1, h2")!);
+    const letters = range.getBoundingClientRect();
+    const width = Math.max(box.width, (box.height * video.videoWidth) / video.videoHeight);
+    const anchor = parseFloat(getComputedStyle(video).objectPosition) / 100;
+    const left = box.left + (box.width - width) * anchor;
+    const x = left + ((who === "olin" ? 182 : who === "winnie" ? 151 : 293) / 512) * width;
+    const radius = width * 0.045;
+    const frame = e.getBoundingClientRect();
+    return (
+      x - radius > frame.left &&
+      x + radius < frame.right &&
+      (letters.left > x + radius || letters.right < x - radius)
+    );
+  }, who);
+  expect(clear, "caption clear of " + who + "'s gesture").toBe(true);
+}
+
 export function lighting(folder: string) {
   test("review the light at the same beat in each room", async ({ page }, info) => {
     test.setTimeout(180000);
@@ -44,6 +69,9 @@ export function lighting(folder: string) {
         ["merle", 2.18],
         ["harlan", 0.423],
         ["ilsa", 0.46],
+        ["olin", 0.58],
+        ["winnie", 0.61],
+        ["zuzu", 0.39],
         ["keeper", 0],
         ["door", 0],
       ] as const satisfies readonly [Person, number][]) {
@@ -57,9 +85,10 @@ export function lighting(folder: string) {
             who === "keeper" ? "Mama" : who === "door" ? /bouncer/i : new RegExp(who, "i"),
           );
           await expect(hero).toHaveAttribute("data-hour", part);
-          await hero.locator(":scope > img").evaluate((el: HTMLImageElement) => el.decode());
+          await hero.getByRole("img").evaluate((el: HTMLImageElement) => el.decode());
           if (time) await frame(hero, time);
           await page.waitForTimeout(260);
+          if (who === "olin" || who === "winnie" || who === "zuzu") await checkHands(hero, who);
           const file = folder + "/" + width + "-" + who + "-" + part;
           await hero.screenshot({ path: file + ".png", scale: "css" });
           const layout = await hero.evaluate((e) => {

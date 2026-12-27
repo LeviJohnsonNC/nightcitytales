@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { localLife } from "./browser";
-import { frame } from "./frames";
+import { checkHands, frame } from "./frames";
 import type { Person } from "./campaign";
 
 export function cast(folder?: string) {
@@ -27,7 +27,7 @@ export function cast(folder?: string) {
         const clip = hero.locator("video");
         const reply = page.locator("#life-intent");
         await reply.fill("I’ll wait until you’re finished.");
-        const still = hero.locator(":scope > img");
+        const still = hero.getByRole("img");
         const height = (await hero.boundingBox())!.height;
         for (const who of people) {
           const variants = new Set<string>();
@@ -44,6 +44,9 @@ export function cast(folder?: string) {
             await expect(clip).toHaveAttribute("aria-hidden", "true");
             await expect(still).toHaveAttribute("alt", new RegExp(who, "i"));
             await still.evaluate((img: HTMLImageElement) => img.decode());
+            if (day === 1 && (who === "olin" || who === "winnie" || who === "zuzu")) {
+              await checkHands(hero, who);
+            }
             const painting = (await still.getAttribute("src"))!;
             variants.add(painting);
             if (folder) {

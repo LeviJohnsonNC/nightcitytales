@@ -48,7 +48,7 @@
 .life-spread > .life-hero[data-framing="left"] {
   --focus: 17% 22%;
 }
-.life-spread > .life-hero[data-face] > :is(img, .faces-take) {
+.life-spread > .life-hero[data-face] > :is(.faces-portrait, .faces-take) {
   object-position: var(--focus);
 }
 /* Light just the edges. Leave the sitter's central skin, eyes and
@@ -73,6 +73,34 @@
   background: var(--room) center/cover;
   opacity: 0.64;
 }
+.life-spread > .life-hero[data-face] > img.faces-room {
+  display: block;
+  object-position: center;
+}
+/* The moving hand is low on the left in two of the Xanadu paintings.
+ * Keep the caption and its shadow on the other side of the counter. */
+@media (min-width: 64rem) {
+  .life-spread > .life-hero[data-framing^="hands"] {
+    --caption-edge: left;
+  }
+  .life-spread > .life-hero[data-framing="hands-left"] {
+    --caption-edge: right;
+    --focus: 34% 26%;
+  }
+  .life-spread > .life-hero[data-framing="hands-left"] .life-location {
+    text-align: right;
+  }
+  .life-spread > .life-hero[data-framing^="hands"]::after {
+    background:
+      radial-gradient(
+        ellipse 81% 48% at var(--caption-edge) bottom,
+        #0d1015f0 0,
+        #0d1015af 40%,
+        transparent 92%
+      ),
+      linear-gradient(0deg, #0d101590, transparent 25%);
+  }
+}
 /* A very tall tablet otherwise cuts off both sides of the gesture.
  * Continue the frame with the selected room under the caption. */
 @media (min-width: 64rem) and (max-aspect-ratio: 6/5) {
@@ -82,9 +110,14 @@
     filter: blur(12px);
     background-position: 50% 75%;
   }
-  .life-spread > .life-hero[data-face]:not([data-framing="close"]) > :is(img, .faces-take) {
+  .life-spread
+    > .life-hero[data-face]:not([data-framing="close"])
+    > :is(.faces-portrait, .faces-take) {
     height: min(100%, 98vw);
     mask-image: linear-gradient(to bottom, #000 79%, transparent);
+  }
+  .life-spread > .life-hero[data-framing^="hands"] > :is(.faces-portrait, .faces-take) {
+    mask-image: linear-gradient(to bottom, #000 92%, transparent);
   }
 }
 @media (max-width: 63.99rem) {
@@ -93,7 +126,7 @@
   .life-spread > .life-hero[data-picture] {
     min-height: clamp(10.5rem, 21svh, 15rem);
   }
-  .life-spread > .life-hero[data-face] > :is(img, .faces-take) {
+  .life-spread > .life-hero[data-face] > :is(.faces-portrait, .faces-take) {
     inset: 0 0 auto auto;
     height: 123%;
     width: auto;
@@ -103,23 +136,26 @@
   }
   /* A lower gesture needs the full height of its painting, including
    * the table edge. The label can sit on the rink behind it. */
-  .life-spread > .life-hero[data-framing="hands"] > :is(img, .faces-take) {
+  .life-spread > .life-hero[data-framing^="hands"] > :is(.faces-portrait, .faces-take) {
     height: 100%;
     object-position: center;
   }
-  .life-spread > .life-hero[data-framing="hands"]::after {
+  .life-spread > .life-hero[data-framing^="hands"]::after {
     background: linear-gradient(90deg, #090b10d4 0, #0a0b11a8 22%, transparent 55%);
   }
   .life-spread > .life-hero[data-face="rink"] .faces-room {
     width: max(68%, 100% - 7rem);
     background-position: right center;
   }
-  .life-spread > .life-hero[data-framing="left"] > :is(img, .faces-take) {
+  .life-spread > .life-hero[data-face="rink"] > img.faces-room {
+    object-position: right center;
+  }
+  .life-spread > .life-hero[data-framing="left"] > :is(.faces-portrait, .faces-take) {
     max-width: 61%;
     object-position: left top;
     mask-image: linear-gradient(to right, transparent, #000 21%);
   }
-  .life-spread > .life-hero[data-framing="close"] > :is(img, .faces-take) {
+  .life-spread > .life-hero[data-framing="close"] > :is(.faces-portrait, .faces-take) {
     top: -5%;
     height: 129%;
   }

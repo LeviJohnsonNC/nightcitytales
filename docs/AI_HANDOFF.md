@@ -38,7 +38,7 @@
 
 # Faces of Night City · 27 December 2026
 
-- [Progress and next check](faces-of-night-city/PROGRESS.md) · codex/faces-of-night-city from bfc761da. 27 Dec · Draft #590. All 18 interruption checks passed. Reviewing the revised entrance, page suspension and measurements before the final gates.
+- [Progress and next check](faces-of-night-city/PROGRESS.md) · codex/faces-of-night-city from bfc761da. 27 Dec · Draft #590. Checked the delayed room cut, the active draft and 90 crops. Comparing Dispatch against main before final checks.
 
 # Player motion and style · 26 December 2026 11:12 UTC
 

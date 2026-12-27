@@ -1,5 +1,5 @@
 import { Expand } from "lucide-react";
-import { useId, useState, type CSSProperties } from "react";
+import { useId, useState } from "react";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { formatLifeClock, placeKeyOf, type GameClock } from "@/engine";
 import { sceneArt, type SceneArt } from "./sceneArt";
@@ -7,6 +7,7 @@ import type { ItemMoment } from "./sceneMoment";
 import type { ScenePortrait } from "./scenePortrait";
 import { conversationShot } from "./faces/shot";
 import { Performance } from "./faces/Performance";
+import { RoomImage } from "./faces/RoomImage";
 import "./life.css";
 import "./faces/faces.css";
 
@@ -56,7 +57,13 @@ export function SceneHero({
     illustrated && focusPortrait && !focusItem && art
       ? conversationShot(focusPortrait, locationKey, clock, scene, base)
       : null;
-  const room = scene.artwork?.srcSet?.match(/(\/images\/[^ ,]+) 512w/)?.[1] ?? scene.artwork?.src;
+  const room = !focus
+    ? art
+    : shot && scene.artwork && !failed.has(scene.artwork.src)
+      ? scene.artwork
+      : undefined;
+  const sizes = illustrated ? "(min-width: 1024px) 58vw, 100vw" : "(min-width: 1024px) 69vw, 100vw";
+  const onFail = (src: string) => setFailed((previous) => new Set([...previous, src]));
   const alt = focus?.name ?? scene.alt;
   const title = focus?.name ?? scene.title;
   const imageTitle =
@@ -73,33 +80,31 @@ export function SceneHero({
       data-item={!!focusItem}
       data-room={!!scene.viewCaption || selected.title !== base.title}
     >
-      {shot && room?.startsWith("/images/") && (
-        <div
-          className="faces-room"
-          aria-hidden="true"
-          style={{ "--room": `url("${room}")` } as CSSProperties}
-        />
-      )}
-      {art && (
+      {focus && art && (
         <img
           key={art.src}
+          className={shot ? "faces-portrait" : undefined}
           src={art.src}
           srcSet={art.srcSet || undefined}
-          sizes={
-            illustrated ? "(min-width: 1024px) 58vw, 100vw" : "(min-width: 1024px) 69vw, 100vw"
-          }
+          sizes={sizes}
           fetchPriority="high"
           alt={alt}
-          onError={() => setFailed((previous) => new Set([...previous, art.src]))}
-          style={
-            focus
-              ? undefined
-              : {
-                  objectPosition: scene.focalPoint
-                    ? scene.focalPoint.map((value) => `${value * 100}%`).join(" ")
-                    : focalPoints[placeKeyOf(locationKey) ?? ""],
-                }
+          onError={() => onFail(art.src)}
+        />
+      )}
+      {room && (
+        <RoomImage
+          key={room.src}
+          art={room}
+          alt={scene.alt}
+          sizes={sizes}
+          position={
+            scene.focalPoint
+              ? scene.focalPoint.map((value) => `${value * 100}%`).join(" ")
+              : focalPoints[placeKeyOf(locationKey) ?? ""]
           }
+          behind={!!shot}
+          onFail={onFail}
         />
       )}
       {shot?.take && <Performance key={shot.take} src={shot.take} />}

@@ -45,7 +45,7 @@ export function cuts() {
     for (const cut of ["mention", "ambiguous", "away", "dead", "look"] as const) {
       const gone = await remember(video);
       await next({ who: cut === "dead" || cut === "away" ? "kit" : "gio", cut });
-      await expect(title).toHaveText("Downstairs bar");
+      await expect(title, "return to the room on " + cut).toHaveText("Downstairs bar");
       await expect(hero).toHaveAttribute("data-portrait", "false");
       await expect(video).toHaveCount(0);
       await gone();
@@ -119,6 +119,69 @@ export function cuts() {
     await expect(video).toHaveCount(1);
     await expect(video).toHaveAttribute("src", /tavi-alt\.webm$/);
     await expect(video).toHaveAttribute("data-playing", "true");
+    verify();
+  });
+
+  test("the painted room stays behind a delayed speaker and returns without another transfer", async ({
+    page,
+  }) => {
+    const requests: string[] = [];
+    page.on("request", (r) => {
+      if (r.resourceType() === "image") requests.push(new URL(r.url()).pathname);
+    });
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(/\/(?:gio-katz(?:-512)?\.webp|gio\.webm)$/, async (route) => {
+      await held;
+      await route.continue();
+    });
+    const { hero, next, verify } = await localLife(page, { who: "gio", cut: "look" });
+    const poster = hero.getByRole("img");
+    await poster.evaluate((v: HTMLImageElement) => v.decode());
+    const room = (await poster.elementHandle())!;
+    const src = await room.evaluate((v: HTMLImageElement) => new URL(v.currentSrc).pathname);
+    const count = () => requests.filter((path) => path === src).length;
+    const initial = count();
+    expect(initial).toBeGreaterThan(0);
+    const reply = page.locator("#life-intent");
+    await reply.fill("I keep my voice low.");
+    try {
+      await next({ who: "gio" });
+      await expect(poster).toHaveAttribute("alt", "Gio Katz");
+      await expect(poster).toHaveCount(1);
+      await expect(poster).toHaveJSProperty("complete", false);
+      expect(
+        await room.evaluate((v: HTMLImageElement) => v.isConnected && v.naturalWidth > 0 && !v.alt),
+      ).toBe(true);
+      await expect(hero.locator("img.faces-room")).toBeVisible();
+      if (process.env["FACES_LIGHT"]) {
+        await hero.screenshot({
+          path: process.env["FACES_LIGHT"] + "/" + page.viewportSize()!.width + "-loading.png",
+          scale: "css",
+        });
+      }
+      await expect(reply).toBeFocused();
+      await expect(reply).toHaveValue("I keep my voice low.");
+    } finally {
+      release();
+    }
+    await expect(hero.locator("video")).toHaveAttribute("data-playing", "true");
+    await next({ who: "gio", cut: "look" });
+    await expect(hero.getByRole("heading")).toHaveText("Downstairs bar");
+    expect(await room.evaluate((v: HTMLImageElement) => v.isConnected && !!v.alt)).toBe(true);
+    expect(count()).toBe(initial);
+    await next({ who: "merle" });
+    await expect(poster).toHaveAttribute("alt", "Merle Cade");
+    expect(await room.evaluate((v) => v.isConnected)).toBe(false);
+    // Returning directly on a speaker must not resurrect the large image
+    // we left behind. The small phone backdrop is still appropriate.
+    await next({ who: "gio" });
+    await expect(poster).toHaveAttribute("alt", "Gio Katz");
+    await expect(hero.locator("img.faces-room")).toHaveCount(0);
+    await expect(hero.locator("video")).toHaveAttribute("data-playing", "true");
+    await room.dispose();
     verify();
   });
 

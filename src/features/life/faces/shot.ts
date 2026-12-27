@@ -64,8 +64,8 @@ const closeups: Record<string, { id: string; take: string }> = {
 // centred crop would put a walk-on's eyes under the phone caption.
 function framing(src: string) {
   const sitting = sittings[src];
-  if (sitting && ["winnie", "olin", "zuzu", "harlan-alt", "ayu"].includes(sitting.take))
-    return "hands";
+  if (sitting?.take === "olin" || sitting?.take === "winnie") return "hands-left";
+  if (sitting && ["zuzu", "harlan-alt", "ayu"].includes(sitting.take)) return "hands";
   if (closeups[src]?.id === "kit-mwangi" && closeups[src].take !== "kit") return "hands";
   if (src.startsWith("/images/cast/")) return "close";
   const id = /^\/images\/flavor\/([^/]+)\.webp$/.exec(src)?.[1];
