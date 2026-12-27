@@ -38,10 +38,10 @@ const wardrobe: Record<(typeof venuePeople)[number]["id"], Outfit> = {
   },
   lenora: {
     wear: "suit",
-    head: "messy",
+    head: "swept",
     build: "w",
     skin: 1,
-    hair: "#c39775",
+    hair: "#966044",
     cloth: { top: "#382430", inner: "#8a7378", trim: "#805f47", bottom: "#372431" },
   },
   merle: {
@@ -60,12 +60,20 @@ const wardrobe: Record<(typeof venuePeople)[number]["id"], Outfit> = {
     },
   },
   olin: {
-    wear: "bartender",
+    // The open, sleeveless vest keeps the bowling shirt silhouette.
+    wear: "punk",
     head: "messybeard",
     build: "m",
     skin: 4,
     hair: "#251719",
-    cloth: { top: "#8d3034", extra: "#f4d5a6", bottom: "#36272b", trim: "#993940" },
+    cloth: {
+      top: "#8d3034",
+      leather: "#e5bd8c",
+      inner: "#802320",
+      extra: "#88252a",
+      bottom: "#36272b",
+      trim: "#993940",
+    },
   },
   winnie: {
     wear: "tank",

@@ -90,6 +90,8 @@ describe("the drawing belongs to an identity", () => {
     const picture = (key: string) =>
       personAppearance({ key, name: venuePeople.find((p) => p.id === key)!.name });
     expect(picture("gio")).toMatchObject({ wear: "bartender", colors: { top: "#fff8ee" } });
+    expect(picture("olin")).toMatchObject({ wear: "punk", colors: { leather: "#e5bd8c" } });
+    expect(picture("lenora")).toMatchObject({ wear: "suit", head: "swept" });
     expect(picture("merle")).toMatchObject({ head: "braid", colors: { hair: "#ded7ce" } });
     expect(picture("harlan")).toMatchObject({ wear: "poncho", colors: { metal: "#b5c6cf" } });
     expect(picture("inez")).toMatchObject({
