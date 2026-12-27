@@ -420,7 +420,10 @@ export function ledgerOf(input: {
       met ? "It got done." : "It did not get done.",
       fightGoalEventData(live.id, {
         now: met ? "met" : "missed",
-        ...(goal.work?.broken && { broke: true as const }),
+        ...((goal.work?.broken ||
+          Object.values(now.fighters).some(
+            (f) => f.boss?.box !== undefined && f.boss.box <= 0,
+          )) && { broke: true as const }),
         ...(goal.lost && { hurt: true as const }),
       }),
     );

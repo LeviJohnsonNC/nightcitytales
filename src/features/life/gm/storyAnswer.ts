@@ -117,8 +117,8 @@ export function asStoryFight(
     crowd: fight.crowd,
     wants: fight.wants,
     story: fight.id,
-    // Whoever the player brought is first of them, and does as they say.
-    ...(beside.length && { beside, mate: beside[0]!.id }),
+    ...(beside.length && { beside }),
+    ...(beside.some((p) => p.id === fight.mate) && { mate: fight.mate! }),
     ...(said?.typed && { typed: true as const }),
     ...(ground && { ground }),
   };

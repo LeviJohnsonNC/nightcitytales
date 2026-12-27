@@ -969,6 +969,13 @@ export const REAPING_THE_REAPER: Story = {
   ],
 
   events: [
+    // First, so that nothing else rings on the night itself.
+    {
+      id: "doors",
+      when: { any: ["tonight", "cornered.lost", "cornered.left"], not: ["box.free", "coda.out"] },
+      is: "At the same second every agent in the street lights up with the same picture: a hand on a fader. “Doors are open,” says a young woman, out of all of them at once. “I’m on in five minutes. Everybody can come.” People stop where they are and put their heads on one side. A few of them start to walk.",
+      note: "The doors are open at MindNutz Lover. The voice is calling the whole city to MindNutz Lover.",
+    },
     {
       id: "feed",
       at: "arcade",
@@ -1017,12 +1024,7 @@ export const REAPING_THE_REAPER: Story = {
       when: { heat: 3, not: ["muffled", "box.free", "doors", "coda.cornered"] },
       is: "A bus has stopped across the road with its doors open and its engine running. The driver is walking toward the player down the white line, smiling, with a wheel brace. “She says you’re being ever so rude,” he says.",
       threat: { who: "driver", over: "asking any more questions about her" },
-    },
-    {
-      id: "doors",
-      when: { any: ["tonight", "cornered.lost", "cornered.left"], not: ["box.free", "coda.out"] },
-      is: "At the same second every agent in the street lights up with the same picture: a hand on a fader. “Doors are open,” says a young woman, out of all of them at once. “I’m on in five minutes. Everybody can come.” People stop where they are and put their heads on one side. A few of them start to walk.",
-      note: "The doors are open at MindNutz Lover. The voice is calling the whole city to MindNutz Lover.",
+      until: { any: ["driver.over"] },
     },
     {
       id: "cornered",
@@ -1046,6 +1048,7 @@ export const REAPING_THE_REAPER: Story = {
       when: { all: ["box.free"], not: ["major.comes"] },
       is: "Two people in plain jackets and good boots come across the empty floor. Lieutenant Tanzia keeps her weapon pointed at the ground. The major’s compliments, she says, and she will take that now. The rest of the money is in an envelope, and there is more in it than there was going to be.",
       threat: { who: "tanzia", over: "leaving with the box" },
+      until: { any: ["collect.over"] },
     },
   ],
 

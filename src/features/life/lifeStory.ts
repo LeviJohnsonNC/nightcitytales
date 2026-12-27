@@ -18,6 +18,7 @@ import {
   partnerIn,
   partnerKind,
   peopleHere,
+  planOf,
   sideOf,
   spentOn,
   spotsHere,
@@ -231,13 +232,18 @@ export function storyForGm(
     .filter(({ who }) => who.some((id) => ids.has(id)))
     .map(({ fight, who }) => {
       const spot = story.spots.find((s) => s.id === fight.at);
+      const beside = [
+        ...(partner ? [partner.id] : []),
+        ...sideOf(fight.beside, now).filter((id) => !who.includes(id)),
+      ].slice(0, 3);
+      // Somebody who is there to be looked after is not also there to be told what to do.
+      const guard = planOf(story, fight.id, now)?.goal?.guard;
+      const mate = beside.find((id) => id !== guard);
       return {
         id: fight.id,
         who,
-        beside: [
-          ...(partner ? [partner.id] : []),
-          ...sideOf(fight.beside, now).filter((id) => !who.includes(id)),
-        ].slice(0, 3),
+        beside,
+        ...(mate && { mate }),
         wants: fight.wants,
         crowd: fight.crowd,
         ...(spot?.room && { room: spot.room }),

@@ -321,6 +321,8 @@ const inAStory = z
             id: key,
             who: z.array(key).max(6),
             beside: z.array(key).max(3),
+            /** Which of them does as the player says. */
+            mate: key.optional(),
             wants: z.enum(FIGHT_AIMS),
             crowd: z.enum(CROWDS),
             room: storyRoom.optional(),

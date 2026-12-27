@@ -49,6 +49,6 @@ export type GoalEnd = { now: "met" | "missed"; broke?: true; hurt?: true };
 /** The same in the story's own words. */
 export function goalInWords(goal: PlannedGoal | undefined, end: GoalEnd | undefined): string[] {
   if (!goal || !end) return [];
-  const said = end.now === "missed" ? goal.missed : ((end.broke && goal.broke) ?? goal.met);
-  return [said || goal.met, end.hurt && goal.hurt].filter((s): s is string => !!s);
+  const said = end.now === "missed" ? goal.missed : (end.broke && goal.broke) || goal.met;
+  return [said, end.hurt && goal.hurt].filter((s): s is string => !!s);
 }
