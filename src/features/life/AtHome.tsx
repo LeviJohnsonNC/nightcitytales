@@ -18,6 +18,7 @@ import {
   type KeptGuests,
   type KeptPets,
 } from "@/engine/homeRoom";
+import { tune } from "@/features/broadcast/feed";
 import { homeOf } from "@/features/campaign/home";
 import { gunsOf } from "@/features/campaign/homeGiven";
 import { couldGetReady, humanityIn } from "@/features/campaign/homeReady";
@@ -65,6 +66,11 @@ export function AtHome({
   const bundle = life.bundle!;
   const id = bundle.campaign.id;
   const { clock, vitals } = bundle;
+  const district = districtOfPlace(homeOf(bundle).at)?.key;
+  const edition = useMemo(
+    () => tune(bundle.sheet, clock, district),
+    [bundle.sheet, clock, district],
+  );
   const dweller = useMemo(
     () => ({
       ...dwellerOf(bundle.character, bundle.inventory, bundle.cyberware),
@@ -237,6 +243,8 @@ export function AtHome({
   const { onSay } = talk;
   return (
     <HomeView
+      key={id}
+      broadcast={edition}
       planning={planning}
       make={(canvas, still) =>
         new HomeStage(
@@ -245,7 +253,7 @@ export function AtHome({
           dweller,
           lightAt(clock.minute),
           still,
-          viewOver(districtOfPlace(homeOf(bundle).at)?.key),
+          viewOver(district),
           false,
           { kept: bundle.pets.kept, day: clock.day, seed: id },
           { kept: bundle.guests.kept, ...visiting },
