@@ -245,7 +245,10 @@ export function lifeSceneMoment(input: {
       if (contact)
         return { ...plain, portrait: portraitOfContact(input.campaignId, contact, input.day) };
       const local = input.localPerson?.key === speaker.id ? input.localPerson : null;
-      return { ...plain, portrait: local ? portraitOfCastName(local.name, input.day) : null };
+      return {
+        ...plain,
+        portrait: local ? portraitOfCastName(local.name, input.day, local.key) : null,
+      };
     }
     const keeper = speaker.kind === "person" && keepers.find((person) => person.id === speaker.id);
     if (keeper) return { ...plain, portrait: keeper.portrait };

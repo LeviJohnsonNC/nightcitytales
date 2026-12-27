@@ -7,6 +7,7 @@ export function cast(folder?: string) {
   const venues: Record<string, Person[]> = {
     "Club Atlantis": ["gio", "tavi", "lenora"],
     "Woodland Park": ["harlan", "ayu", "inez"],
+    "Standing cast": ["kit", "ilsa"],
     Xanadu: ["merle", "olin", "winnie", "zuzu"],
   };
   for (const [where, people] of Object.entries(venues)) {
@@ -30,8 +31,10 @@ export function cast(folder?: string) {
         const height = (await hero.boundingBox())!.height;
         for (const who of people) {
           const variants = new Set<string>();
-          for (const day of [1, 2]) {
-            const id = who + (day === 2 ? "-alt" : "");
+          const recurring = who === "kit" || who === "ilsa";
+          const days = recurring ? [1, 2, 3] : [1, 2];
+          for (const day of days) {
+            const id = who + (day === 1 ? "" : recurring ? "-" + day : "-alt");
             await next({ who, day, minute: 1315 });
             await expect(clip).toHaveAttribute(
               "src",
@@ -74,7 +77,7 @@ export function cast(folder?: string) {
             await expect(reply).toBeFocused();
             await expect(reply).toHaveValue("I’ll wait until you’re finished.");
           }
-          expect(variants.size).toBe(2);
+          expect(variants.size).toBe(days.length);
         }
         await next({ who: people[0]!, cut: "look" });
         await expect(clip).toHaveCount(0);

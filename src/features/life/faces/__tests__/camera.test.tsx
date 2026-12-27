@@ -2,13 +2,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { gmNotesEventData, type GmNotes } from "@/engine";
 import type { CampaignEvent, CampaignNpc, Json } from "@/lib/backend";
+import { stableKey } from "@/engine/mission";
 import { SceneHero } from "../../SceneHero";
 import { sceneArt } from "../../sceneArt";
 import { conversationShot } from "../shot";
 import { lifeSceneMoment, roomScene } from "../../sceneMoment";
 import { faceOfContact } from "../../alsoHere";
 import { pilotPerson } from "../../scenePilot";
-import { portraitOfContact, speakingPortrait } from "../../scenePortrait";
+import { portraitOfCastName, portraitOfContact, speakingPortrait } from "../../scenePortrait";
 
 const row = (seq: number, type: string, data: Json, summary = ""): CampaignEvent => ({
   seq,
@@ -210,6 +211,32 @@ describe("silent takes", () => {
     expect(select("ilsa-braun")).toMatch(/\/ilsa\.webm$/);
     expect(select("another-id")).toBeNull();
   });
+  it.each([
+    ["kit-mwangi", "Kit Mwangi", "kit"],
+    ["ilsa-braun", "Ilsa Bräun", "ilsa"],
+  ])(
+    "follows %s around the portrait rotation but never gives the take to a namesake",
+    (key, name, file) => {
+      const base = sceneArt("t10");
+      for (const day of [1, 2, 3, 4]) {
+        const person = { ...met, name, npc_id: key, data: {} };
+        const select = (id: string) =>
+          conversationShot(
+            portraitOfContact("local", { ...person, npc_id: id }, day)!,
+            "t10",
+            { day, minute: 740 },
+            base,
+            base,
+          );
+        const expected = file + (day === 2 || day === 3 ? "-" + day : "");
+        expect(select(key).take).toBe("/images/faces-of-night-city/" + expected + ".webm");
+        expect(select(stableKey(name)).take).toBe(select(key).take);
+        expect(portraitOfCastName(name, day, stableKey(name))?.castId).toBe(key);
+        expect(portraitOfCastName(name, day, "another-id")?.castId).toBeUndefined();
+        expect(select("met_" + key).take).toBeNull();
+      }
+    },
+  );
   it("keeps another room, an unknown painting and a returned contact elsewhere static", () => {
     const base = sceneArt("g6");
     const choose = (portrait: NonNullable<ReturnType<typeof pilotPerson>>, scene = base) =>

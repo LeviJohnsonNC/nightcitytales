@@ -4,24 +4,20 @@ import { mkdir } from "node:fs/promises";
 import sharp from "sharp";
 import { stage, type Take } from "./stage";
 import { gio } from "./gio";
-
 import { merle } from "./merle";
-
 import { harlan } from "./harlan";
-
-import { ilsa } from "./ilsa";
-
+import { ilsa, ilsaSeated } from "./ilsa";
 import { tavi } from "./tavi";
-
 import { gioAlt, lenora } from "./club";
-
 import { merleAlt, winnie } from "./rail";
-
 import { olin, zuzu } from "./rinkside";
-
 import { harlanAlt, inez, ayu } from "./park";
+import { kit, kitSeated } from "./kit";
 
 const takes: Record<string, Take> = {
+  kit,
+  "kit-2": kitSeated(),
+  "kit-3": kitSeated(true),
   ayu: ayu(),
   "ayu-day": ayu(false, true),
   "ayu-alt": ayu(true),
@@ -44,6 +40,8 @@ const takes: Record<string, Take> = {
   "tavi-alt": tavi(true),
   gio,
   ilsa,
+  "ilsa-2": ilsaSeated(),
+  "ilsa-3": ilsaSeated(true),
   merle,
   harlan: harlan(),
   "harlan-day": harlan(true),

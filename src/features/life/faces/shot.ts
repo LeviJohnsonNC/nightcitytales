@@ -53,6 +53,11 @@ const sittings: Record<string, Sitting> = {
 // must agree. The legacy name-only contact fallback remains a still.
 const closeups: Record<string, { id: string; take: string }> = {
   "/images/cast/ilsa-braun.webp": { id: "ilsa-braun", take: "ilsa" },
+  [wave + "cast-ilsa-braun-2.webp"]: { id: "ilsa-braun", take: "ilsa-2" },
+  [wave + "cast-ilsa-braun-3.webp"]: { id: "ilsa-braun", take: "ilsa-3" },
+  "/images/cast/kit-mwangi.webp": { id: "kit-mwangi", take: "kit" },
+  "/images/life-wave-three-v1/cast-kit-mwangi-2.webp": { id: "kit-mwangi", take: "kit-2" },
+  "/images/life-wave-three-v1/cast-kit-mwangi-3.webp": { id: "kit-mwangi", take: "kit-3" },
 };
 
 // The painted circle for the contact thumbnail tells us when the usual
@@ -61,6 +66,7 @@ function framing(src: string) {
   const sitting = sittings[src];
   if (sitting && ["winnie", "olin", "zuzu", "harlan-alt", "ayu"].includes(sitting.take))
     return "hands";
+  if (closeups[src]?.id === "kit-mwangi" && closeups[src].take !== "kit") return "hands";
   if (src.startsWith("/images/cast/")) return "close";
   const id = /^\/images\/flavor\/([^/]+)\.webp$/.exec(src)?.[1];
   const face = id && flavor.entries.find((row) => row.id === id)?.face;

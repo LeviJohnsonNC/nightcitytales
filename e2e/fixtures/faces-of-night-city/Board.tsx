@@ -1,7 +1,10 @@
 /** Likeness comparison only, no guest invitation or encounter. The guest and
  * fight drawings come from the same lookups as their respective stages. */
 import { useEffect, useRef } from "react";
+import { stableKey } from "@/engine/mission";
+import { callersOf } from "@/features/campaign/homeGuests";
 import { dressed } from "@/features/home/friends";
+import { faceOnFile } from "@/features/life/hud/PeopleStrip";
 import { faceOfContact } from "@/features/life/alsoHere";
 import { pilotPerson } from "@/features/life/scenePilot";
 import { portraitOfContact } from "@/features/life/scenePortrait";
@@ -24,19 +27,30 @@ const board = [
   ["t9", "harlan"],
   ["t9", "inez"],
   ["t9", "ayu"],
-  ["", "kit-mwangi"],
-].map(([at, key]) => {
-  const primary = pilotPerson(at!, key!);
-  const name = primary?.name ?? "Kit Mwangi";
-  const contact = {
+  ["", "Kit Mwangi"],
+  ["", "Ilsa Bräun"],
+].map(([at, who]) => {
+  const primary = pilotPerson(at!, who!);
+  const name = primary?.name ?? who!;
+  const key = primary ? who! : stableKey(name);
+  const contact: CampaignNpc = {
+    id: key,
+    campaign_id: "local",
+    created_at: "",
+    updated_at: "",
+    location: at ?? null,
+    notes: null,
     name,
     npc_id: key,
     status: "alive",
-    data: primary ? { met: { was: { at, who: key }, is: primary.role, day: 1 } } : {},
-  } as CampaignNpc;
+    disposition: 1,
+    data: primary
+      ? { met: { was: { at: at!, who: key }, is: primary.role, day: 1 } }
+      : { role: "fixer", dossier: { wants: "-", fear: "-", secret: "-", breakingPoint: "-" } },
+  };
   const first = portraitOfContact("local", contact)!;
   const second = portraitOfContact("local", contact, 2)!;
-  const guest = dressed([{ key: key!, name, role: primary ? "met" : "fixer", disposition: 1 }])[0]!;
+  const guest = dressed(callersOf([contact]))[0]!;
   const encounter = {
     id: "local",
     state: { combatants: { friend: { id: "friend", name, side: "neutral", isPlayer: false } } },
@@ -49,7 +63,7 @@ const board = [
     second,
     guest,
     fight,
-    phone: primary ? faceOfContact("local", contact) : first.artwork.src,
+    phone: faceOnFile({ name, face: faceOfContact("local", contact) })?.src,
   };
 });
 async function draw(studio: Studio, canvas: HTMLCanvasElement, look: Part["look"], turn: number) {

@@ -1,6 +1,7 @@
 // Loaded only through Playwright's route substitutions. Reuse the Life
 // campaign adapter. Both a reload and a new turn start with a real ledger.
 import { CAMPAIGN_ID, fakeBackend, freshDb } from "@/features/life/__tests__/lifeTurnHarness";
+import { stableKey } from "@/engine/mission";
 import type { Json } from "@/lib/backend";
 
 const people = {
@@ -38,8 +39,7 @@ export function visit({ who, day = 1, minute = 1315, cut }: Shot, words?: string
   db = freshDb({ location: at, day });
   db.campaign.minute = minute;
   const contact = who === "kit" || who === "ilsa";
-  const id =
-    who === "ilsa" ? "ilsa-braun" : contact ? "kit-mwangi" : who === "keeper" ? "street@o3" : who;
+  const id = contact ? stableKey(name) : who === "keeper" ? "street@o3" : who;
   if (contact && cut !== "away") {
     void api.saveCampaignNpc(CAMPAIGN_ID, id, { name });
     if (cut === "dead") db.npcs[0]!.status = "dead";

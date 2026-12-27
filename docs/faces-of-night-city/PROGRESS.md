@@ -55,3 +55,10 @@
 - Verified light through the opening under Ayu’s elbow, shadow from the hat and contact at the planter. Removed a stray second handlebar from the closer view of Harlan. In that pose he looks up without reaching for a bell. Inez’s eyes lift over her frames. Fixed sampling that smeared an upwards glance.
 - Passed 55 focused tests, application and renderer typechecks, scoped lint and two Playwright cases on 5814. Compared 24 local frames in faces.local/cast at 11:44 a.m. and 9:55 p.m. on desktop and phone emulation. Bodega interior light stays warm.
 - No blocker. Kit and Ilsa studies follow separately. Check contact, guest and fight continuity, then cut stress, the reel, full validation and branch comparison.
+
+## M5 · Kit and Ilsa · 05:04 UTC
+
+- Woodland Park committed and pushed at 5edc5ccba46a304ea6e0b58dfc644ea4643dfe63. Tested that revision with six recurring closeups and contact identity checks. Kit pulls a glove up at the vest and rests against the other hand in the later sittings. Ilsa’s left iris follows the eyelid through all three.
+- Passed 57 focused tests, both typechecks and scoped lint. Two passes on 5814 each checked six sittings on desktop and phone. Widened the seated Kit shots on the second pass for the knuckles at the table. See faces.local/cast2.
+- The first board used a directory key. [Campaign keys before model changes](before-recurring.webp) reproduced both mismatches using callersOf and the same Studio as the original board. The saved names map to kit_mwangi and ilsa_br_un. None of the 36 standing cast’s generated keys are direct keys in the drawing catalog.
+- Local checkpoint for #590. Next align the drawings, verify the full set and finish the video comparison, cuts, benchmarks and integration. No blocker.

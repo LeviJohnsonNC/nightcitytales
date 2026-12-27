@@ -6,6 +6,7 @@ type Sitting = {
   source: string;
   seconds: number;
   face: Features;
+  finishHead?: (skull: Surface) => Surface;
   // Upper outline down to the stationary parts of the setting.
   shape: string;
   body: (t: number) => Joint;
@@ -27,6 +28,7 @@ export function sitting({
   source,
   seconds,
   face,
+  finishHead,
   shape,
   body,
   perform,
@@ -67,7 +69,7 @@ export function sitting({
           };
         },
       },
-      skull,
+      finishHead ? finishHead(skull) : skull,
       ...foreground,
     ],
   };

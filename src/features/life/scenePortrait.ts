@@ -6,6 +6,7 @@ import { acquaintanceOf } from "@/features/campaign/people";
 import type { CampaignNpc } from "@/lib/backend";
 import { artOfContact, keeperOfContact } from "./alsoHere";
 import { keeperImage, keeperSlug } from "./shop/keeperArt";
+import { matchesCast } from "./faces/identity";
 import { pilotContact } from "./scenePilot";
 import { sceneArt as catalogArt } from "@/features/chargen/art";
 
@@ -72,11 +73,11 @@ export function portraitOfKeeper(vendorId: string, name: string, day = 1): Scene
   };
 }
 
-export function portraitOfCastName(name: string, day = 1): ScenePortrait | null {
+export function portraitOfCastName(name: string, day = 1, key?: string): ScenePortrait | null {
   const npc = NPC_DIRECTORY.find((entry) => entry.name === name);
   return npc && isPerson(npc)
     ? {
-        castId: npc.id,
+        ...(matchesCast(key, name, npc) && { castId: npc.id }),
         name: npc.name,
         role: npc.role,
         artwork: laterPortrait(`life.cast.${npc.id}`, npc.name, day) ?? npcArtwork(npc),
@@ -104,7 +105,7 @@ export function portraitOfContact(
   );
   return npc && isPerson(npc)
     ? {
-        ...(npc.id === contact.npc_id && npc.name === contact.name && { castId: npc.id }),
+        ...(matchesCast(contact.npc_id, contact.name, npc) && { castId: npc.id }),
         name: npc.name,
         role: npc.role,
         artwork: laterPortrait(`life.cast.${npc.id}`, npc.name, day) ?? npcArtwork(npc),
