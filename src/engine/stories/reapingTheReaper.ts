@@ -1024,7 +1024,6 @@ export const REAPING_THE_REAPER: Story = {
       when: { heat: 3, not: ["muffled", "box.free", "doors", "coda.cornered"] },
       is: "A bus has stopped across the road with its doors open and its engine running. The driver is walking toward the player down the white line, smiling, with a wheel brace. “She says you’re being ever so rude,” he says.",
       threat: { who: "driver", over: "asking any more questions about her" },
-      until: { any: ["driver.over"] },
     },
     {
       id: "cornered",
@@ -1048,7 +1047,6 @@ export const REAPING_THE_REAPER: Story = {
       when: { all: ["box.free"], not: ["major.comes"] },
       is: "Two people in plain jackets and good boots come across the empty floor. Lieutenant Tanzia keeps her weapon pointed at the ground. The major’s compliments, she says, and she will take that now. The rest of the money is in an envelope, and there is more in it than there was going to be.",
       threat: { who: "tanzia", over: "leaving with the box" },
-      until: { any: ["collect.over"] },
     },
   ],
 
