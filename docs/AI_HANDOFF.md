@@ -38,7 +38,7 @@
 
 # Faces of Night City · 27 December 2026
 
-- [Progress and next check](faces-of-night-city/PROGRESS.md) · codex/faces-of-night-city from bfc761da. 14:48 UTC · Six milestones on #590. de5d8f23 includes Broadcast and passed CI, 8,505 tests, 74 browser cases and eight combined walkthroughs. Comparing Dispatch with main, then owner review.
+- [Progress and next check](faces-of-night-city/PROGRESS.md) · codex/faces-of-night-city from bfc761da. 15:08 UTC · Complete on [#590](https://github.com/LeviJohnsonNC/nightcitytales/pull/590). de5d8f23 includes Broadcast. CI, build, 8,505 tests, 74 browser cases and eight walkthroughs passed. Ten Dispatch failures match main. Owner reviews and merges.
 
 # Player motion and style · 26 December 2026 11:12 UTC
 

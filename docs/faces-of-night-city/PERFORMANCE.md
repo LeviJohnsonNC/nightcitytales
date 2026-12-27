@@ -125,7 +125,7 @@ PW_PORT=5814 bunx playwright test e2e/faces-of-night-city.spec.ts \
 | Combat presentation |     32 |    32 |
 | Combat acting       |     14 |    24 |
 
-The five failures below occurred on both layouts. For a control, I ran the ten cases from a local archive of main `ad904c0437f86c963eee62999f576d2831c30185` with no Faces code, clips or changes to the tests. I checked 1,968 files against the archive and compared the Playwright assertion site, action, reported mismatch and page snapshot for each trace. All ten matched after removing the generated element reference numbers. These are failures in the existing Dispatch office preview tests and remain open.
+At `de5d8f23caecb3ccd5686dceff7a746eaae1961f`, 68 of 78 existing cases passed. The five Dispatch office preview cases below failed on both layouts. I ran just those ten cases in a separate archive of main `4117a2c9f1158f079c570bf5e498f676908985e1`, which included Broadcast and no Faces changes. I checked 6,421 files against Git, including the source, assets, tests and build configuration, then installed the frozen dependencies separately. All ten failed at the same assertion or timed out at the same request. The actions, reported mismatches and page snapshots matched after removing generated element references. The desktop control sampled the interim “Reading…” label on line 500 where the Faces run sampled “Preview changes” twice. Both ended at the identical dialog without “AI assisted”. These existing failures remain open.
 
 | [Dispatch test source](../../e2e/combat-acting.spec.ts) | Same observation on both branches                                    |
 | ------------------------------------------------------- | -------------------------------------------------------------------- |
