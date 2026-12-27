@@ -119,7 +119,11 @@ export function storyNow(story: Story, moves: readonly StoryMove[], today: numbe
     notes,
     over: null,
   };
-  for (const { id, when } of story.turns ?? []) if (holds(when, now)) flags.set(id, now.day);
+  for (const { id, when, note } of story.turns ?? [])
+    if (holds(when, now)) {
+      flags.set(id, now.day);
+      if (note) notes.push({ id, note });
+    }
   now.over =
     (ended ? endingOf(story, ended) : null) ??
     story.endings.find((e) => e.when && holds(e.when, now)) ??

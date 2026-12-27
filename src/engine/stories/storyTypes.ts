@@ -191,8 +191,9 @@ export type Story = {
   quit: string;
   /** The first line on the card. */
   goal: Case<{ is: string }>[];
-  /** What becomes so by itself, once other things are. Looked at in order. */
-  turns?: { id: string; when: When }[];
+  /** What becomes so by itself, once other things are. Looked at in order. `note` is what
+   * the player knows from then on. */
+  turns?: { id: string; when: When; note?: string }[];
   people: StoryPerson[];
   spots: StorySpot[];
   steps: StoryStep[];

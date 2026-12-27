@@ -12,6 +12,7 @@ import {
   nextStory,
   payFor,
   peopleHere,
+  planOf,
   seededRng,
   spotOpen,
   stepsHere,
@@ -24,6 +25,7 @@ import {
   type When,
 } from "@/engine";
 
+const GOALS = ["done", "missed", "broke", "hurt"];
 /** Every condition in it, with where it was written. */
 function conditions(story: Story): [string, When][] {
   const out: [string, When][] = [];
@@ -53,7 +55,7 @@ function everyFlag(story: Story): Set<string> {
   for (const e of story.events) [e.id, ...(e.sets ?? [])].forEach((f) => made.add(f));
   for (const t of story.turns ?? []) made.add(t.id);
   for (const f of story.fights)
-    for (const x of ["over", "won", "left", "lost", "calm"]) made.add(`${f.id}.${x}`);
+    for (const x of ["over", "won", "left", "lost", "calm", ...GOALS]) made.add(`${f.id}.${x}`);
   for (const p of story.people) for (const x of ["met", "dead", "out"]) made.add(`${p.id}.${x}`);
   return made;
 }
@@ -88,8 +90,12 @@ describe.each(STORIES.map((s) => [s.id, s] as const))("%s", (_, story) => {
       if (e.threat) expect(people).toContain(e.threat.who);
       if (e.fight) expect(story.fights.map((f) => f.id)).toContain(e.fight);
     }
-    for (const f of story.fights)
+    for (const f of story.fights) {
       for (const { who } of [...f.who, ...(f.beside ?? [])]) expect(people).toContain(who);
+      for (const g of f.plan?.goal ?? [])
+        for (const id of [g.who, g.guard]) if (id) expect(people).toContain(id);
+      for (const id of Object.keys(f.plan?.as ?? {})) expect(people).toContain(id);
+    }
     for (const e of story.endings)
       for (const { who } of [...(e.keeps ?? []), ...(e.leaves ?? [])])
         if (who) expect(people).toContain(who);
@@ -140,8 +146,21 @@ describe.each(STORIES.map((s) => [s.id, s] as const))("%s", (_, story) => {
             const who = story.fights.find((f) => f.id === fight)!.who.map((w) => w.who);
             const calm = !won && rng() < 0.3;
             const left = !won && !calm && rng() < 0.3;
+            const about = planOf(story, fight, now())?.goal;
+            const met = won && rng() < 0.7;
             add({
-              fight: { id: fight, ending: won ? "won" : calm ? "calm" : left ? "left" : "lost" },
+              fight: {
+                id: fight,
+                ending: won ? "won" : calm ? "calm" : left ? "left" : "lost",
+                ...(about &&
+                  !calm && {
+                    goal: {
+                      now: met || (won && about.kind === "boss") ? "met" : "missed",
+                      ...(won && about.broke && rng() < 0.3 && { broke: true as const }),
+                      ...(about.guard && rng() < 0.3 && { hurt: true as const }),
+                    },
+                  }),
+              },
               ...(won && { out: who }),
             });
           }
@@ -175,6 +194,7 @@ describe.each(STORIES.map((s) => [s.id, s] as const))("%s", (_, story) => {
       all.map((x) => x.id).filter((id) => !seen.has(id));
     expect(missed(story.steps, seenSteps)).toEqual([]);
     expect(missed(story.events, seenEvents)).toEqual([]);
+    if (process.env["SEE_ENDS"]) console.log(story.id, Object.fromEntries(ended));
     for (const n of ended.values()) expect(n).toBeLessThan(300);
     expect(ended.size).toBeGreaterThan(3);
   }, 20_000);

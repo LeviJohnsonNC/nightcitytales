@@ -3,6 +3,7 @@ import { advance, type Mission, type MissionRuntime } from "../mission";
 import { districtOfPlace, getPlace } from "../geography";
 import { OPEN_BEAT } from "../missions/generator";
 import type { Story } from "./storyTypes";
+import { REAPING_THE_REAPER } from "./reapingTheReaper";
 import { STAYING_VIGILANT } from "./stayingVigilant";
 
 export * from "./fightPlan";
@@ -12,7 +13,7 @@ export * from "./storyMoves";
 export * from "./storyNow";
 export type * from "./storyTypes";
 
-export const STORIES: readonly Story[] = [STAYING_VIGILANT];
+export const STORIES: readonly Story[] = [STAYING_VIGILANT, REAPING_THE_REAPER];
 
 const missions = new Map<string, Mission>();
 

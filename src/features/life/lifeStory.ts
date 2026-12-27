@@ -137,8 +137,15 @@ export function leadsTo(at: AtStory, placeKey: string): boolean {
 }
 
 /** Whether a passage brings somebody in, by the name people call them. */
-export const callsBy = (text: string, name: string): boolean =>
-  new RegExp(`(?<!\\p{L})${name.split(" ")[0]}(?!\\p{L})`, "u").test(text);
+export function callsBy(text: string, name: string): boolean {
+  const [, unnamed] = /^The (.+)/.exec(name) ?? [];
+  // Somebody with no name is known by all of what they are called, and anybody else by any of
+  // it that is theirs alone.
+  if (unnamed) return new RegExp(`(?<!\\p{L})${unnamed}(?!\\p{L})`, "iu").test(text);
+  const theirs = name.split(" ").filter((w) => !TITLES.has(w));
+  return new RegExp(`(?<!\\p{L})(${theirs.join("|")})(?!\\p{L})`, "u").test(text);
+}
+const TITLES = new Set(["Lieutenant", "Corporal", "Major", "Mother", "Big"]);
 
 const daysLeft = (days: number) =>
   days <= 0 ? "that is tonight" : days === 1 ? "that is tomorrow" : `${days} days from now`;
