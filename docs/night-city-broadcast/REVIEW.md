@@ -67,6 +67,16 @@ Changing campaigns retires the old surface and its selection.
 | A headline of more than 120 characters   | The viewer and cutting carry the complete text, including at 320 px.                                          |
 | New publication while reading            | The new key replaces the old selection. A campaign switch removes the old dialogs.                            |
 
+The optional `bun tools/night-city-broadcast/coverage.ts` audit checks the
+adapter against the engine for 203 venues in 24 districts, 10 flags set or
+cleared, four day values and four event keys. Of **64,960 synthetic cases**,
+11,368 had current news, 11,368 had an archive item and 42,224 had no story.
+The audit supplies each published item twice, checks the exact six retained
+fields and verifies that another receiving district and hour give the same
+story. All 128 clean job seeds stayed off air. The 20 investigation seeds
+also ran with an explicit leak, each with an anonymous sender. These are
+engine and adapter comparisons. They do not count as browser visits.
+
 Only the intermissions use the receiving district and light. Traffic is a
 separate programme using the game's public day and night skylines. The combat
 board has no editorial feed. Its tiny screens show wordless station marks,
@@ -186,7 +196,7 @@ issued a campaign write. Deliberate paper dismissal retains its usual local
 read behaviour.
 
 Network sizes come from Chromium’s encoded responses including headers.
-The landing fixture fetched no Broadcast pictures. The full stress run
+Life fetched no Broadcast pictures before a screen was opened. The full stress run
 requested 540,984 bytes of distinct Broadcast art and 3,815,702 including
 repeats. Playwright routing disables the HTTP cache. Dev-server totals
 include modules and unrelated game assets. These figures are separate from
