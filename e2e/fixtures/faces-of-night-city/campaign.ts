@@ -1,6 +1,7 @@
 // Loaded only through Playwright's route substitutions. Reuse the Life
 // campaign adapter. Both a reload and a new turn start with a real ledger.
 import { CAMPAIGN_ID, fakeBackend, freshDb } from "@/features/life/__tests__/lifeTurnHarness";
+import { CAST_PLAN_KEY } from "@/engine/cast";
 import { stableKey } from "@/engine/mission";
 import type { Json } from "@/lib/backend";
 
@@ -41,9 +42,15 @@ export function visit({ who, day = 1, minute = 1315, cut }: Shot, words?: string
   db.campaign.minute = minute;
   const contact = who === "kit" || who === "ilsa";
   const id = contact ? stableKey(name) : who === "keeper" ? "street@o3" : who;
-  if (contact && cut !== "away") {
+  // Loading a fresh campaign otherwise draws a different fixer on every cut.
+  // The missing-contact case must keep Kit off the campaign's books.
+  const fixer = contact && cut !== "away" ? name : "Rosalind Achebe";
+  Object.assign(db.character.lifepath!.general!, {
+    [CAST_PLAN_KEY]: { seed: 1, picks: { fixer } },
+  });
+  if (contact && cut === "dead") {
     void api.saveCampaignNpc(CAMPAIGN_ID, id, { name });
-    if (cut === "dead") db.npcs[0]!.status = "dead";
+    db.npcs[0]!.status = "dead";
   }
   const speaker =
     who === "door"
