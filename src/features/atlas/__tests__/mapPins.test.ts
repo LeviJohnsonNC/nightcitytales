@@ -66,6 +66,21 @@ describe("map pins", () => {
     const hit = plot(pins, single, frame, true).find((p) => p.key === "g6");
     expect(hit).toMatchObject({ x: 410, y: 310, text: true });
   });
+  it("quotes a suggested detour once and numbers the existing stop after it", () => {
+    const v = cameraView(frameTarget({ kind: "city" }, frame, "s1"), frame);
+    const pins = mapPins(
+      entries,
+      "s1",
+      ["t10", "d4"],
+      { ...trace, suggestion: "t10" },
+      undefined,
+      new Map([["t10", 38]]),
+      v,
+      frame,
+    );
+    expect(pins.filter((p) => p.key === "t10")).toMatchObject([{ minutes: 38 }]);
+    expect(pins.filter((p) => p.kind === "stop")).toMatchObject([{ key: "d4", number: 2 }]);
+  });
   it("keeps route guides finite while passing the near plane", () => {
     const v = cameraView(
       { ...frameTarget({ kind: "city" }, frame, "s1"), x: 0, z: 0, el: 21, dist: 1 },

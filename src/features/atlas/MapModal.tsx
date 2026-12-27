@@ -173,7 +173,7 @@ export function MapModal({
                 {...{ from, focus, entries, trace, selected, visible, flat, expanded, animate }}
                 overlay={overlay}
                 minute={clock.minute}
-                stops={stops.map((s) => s.key)}
+                stops={(planner.idea ?? plan).legs.map((leg) => leg.request.to)}
                 onFocus={planner.setFocus}
                 frameResults={planner.frameResults}
                 onPick={pick}

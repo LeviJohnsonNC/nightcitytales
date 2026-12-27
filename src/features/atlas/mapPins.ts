@@ -158,6 +158,9 @@ export function mapPins(
   const origin = atAddress(from);
   if (origin) pins.push({ key: from, label: "You", kind: "you", point: origin });
   stops.forEach((key, i) => {
+    // Keep the candidate's timed search pin. Later stops still carry
+    // the numbers they would have if the player accepted this route.
+    if (key === trace.suggestion) return;
     const stop = entries.get(key);
     if (stop) pins.push({ key, label: stop.name, point: stop.point, kind: "stop", number: i + 1 });
   });
@@ -202,7 +205,7 @@ export function mapPins(
   for (const entry of candidates) {
     const { key, name, point, isDistrict, known, signal, clinic } = entry;
     if (visible && !visible.has(key) && selected?.key !== key) continue;
-    if (key === from || stops.includes(key)) continue;
+    if (key === from || (key !== trace.suggestion && stops.includes(key))) continue;
     const minutes = selected ? undefined : (visible?.get(key) ?? undefined);
     const base = { key, label: name, point, known, minutes };
     const notes = overlay?.notes.get(key);

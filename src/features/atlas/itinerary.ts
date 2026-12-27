@@ -41,7 +41,11 @@ export function remainingStops(from: string, stops: Stop[]) {
   return keep;
 }
 
-export type RouteTrace = { points: Point[]; spans: { point: Point; name: string }[] };
+export type RouteTrace = {
+  points: Point[];
+  spans: { point: Point; name: string }[];
+  suggestion?: string;
+};
 
 /** The engine supplies district hops and named crossings, not turn-by-turn
  * driving directions. Include every bridge at the centre of the actual span. */
@@ -74,6 +78,5 @@ export function traceRoute(plan: RoutePlan): RouteTrace {
 export function quoteAddress(start: RouteStart, picker: Picker, key: string) {
   const stops = withAddress(start.from, picker, key);
   if (!stops) return;
-  const plan = planRoute(start, stops);
-  return { minutes: plan.minutes, arrival: plan.arrival, margin: plan.margin };
+  return planRoute(start, stops);
 }

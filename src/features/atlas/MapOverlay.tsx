@@ -97,7 +97,13 @@ export function MapOverlay({
   const line = closeup ? "" : routePath(trace.points, view);
   return (
     <>
-      <svg aria-hidden className="nc-route-line" width={frame.width} height={frame.height}>
+      <svg
+        aria-hidden
+        className="nc-route-line"
+        data-suggestion={trace.suggestion}
+        width={frame.width}
+        height={frame.height}
+      >
         {line && (
           <>
             <path d={line} className="nc-route-edge" />

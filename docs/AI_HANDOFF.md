@@ -1,8 +1,8 @@
-# Night City map · milestone 5 · 2026-12-27 00:29:36 UTC
+# Night City map · milestone 5 · 2026-12-27 00:33:45 UTC
 
 - [PR #586](https://github.com/LeviJohnsonNC/nightcitytales/pull/586) · `codex/your-night-city` on merged #584 and #585 (b1070ea0), worktree /private/tmp/nct-city-map-01a2af4d. Leave the original checkout and its assets alone.
 - Scope is Surprise me within the trip, earned intel, personal history, campaign favorites and a full city hologram inside the apartment. Keep live signals capped, travel in Life and the atlas authoritative. Logs in /private/tmp/nct-explore-01a2af4d.
-- Building on published 668e6514, this checkpoint covers atlas and apartment layout, history search, Local Expert progress and the integrated isolated Life test. Typecheck, lint (16 pre-existing warnings), scoped formatting, 80 atlas tests and all 48 map and apartment browser cases passed across runs (the earlier check for blocked travel now accepts the preview first). Inspected all seven homes, Life, Play and 23 layouts. Local README, roadmap and guide edits await screenshots. Next run the full suite and build, add visual evidence and finish PR checks. No hosted campaigns touched.
+- Published through c2fdab3c. All 48 desktop and phone cases passed across runs. Inspected seven apartment plans and the Life and Play screens on isolated backends. The local proposal now replaces the saved line only while the candidate is active. Six preview tests, all 23 widths, pin tests, typecheck and scoped lint passed. Next record the final build, run the full suite and production build, publish the README, roadmap and guides with screenshots, then check CI. No hosted campaigns touched.
 - Resume with “Check this branch and the PR against current main before continuing the five milestone 5 map features.”
 
 # City map milestone 4 merged in #584

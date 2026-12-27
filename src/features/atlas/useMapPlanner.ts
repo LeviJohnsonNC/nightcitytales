@@ -67,7 +67,6 @@ export function useMapPlanner(session: MapSession, open = true, address?: string
     return picker.stops.some((s) => s.key === selected.key) ? picker.stops : [];
   }, [selected, picker, from]);
   const plan = useMemo(() => planRoute(start, stops), [start, stops]);
-  const trace = useMemo(() => traceRoute(plan), [plan]);
   const options = useMemo(() => directoryTimes(entries, start, picker), [entries, start, picker]);
   const matches = useMemo(() => {
     const found = new Set(
@@ -89,6 +88,12 @@ export function useMapPlanner(session: MapSession, open = true, address?: string
   const estimate = useMemo(
     () => idea && quoteAddress(start, picker, idea.key),
     [idea, start, picker],
+  );
+  // Draw the proposed journey from the very quote on the card. The
+  // footer and departure keep using the original plan until acceptance.
+  const trace = useMemo(
+    () => (idea && estimate ? { ...traceRoute(estimate), suggestion: idea.key } : traceRoute(plan)),
+    [idea, estimate, plan],
   );
   const filtered = !!query.trim() || !!need || !!by || enabled;
   const visible = useMemo(() => {
