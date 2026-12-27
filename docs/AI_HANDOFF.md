@@ -1,4 +1,4 @@
-**Character art · 2026-12-27 14:53:19 UTC** · codex/character-models from 4117a2c9 · [Progress, evidence and next step](character-art/PROGRESS.md). Rebuild all faces and hair, preserving authored headgear and the player's installed hardware.
+**Character art · 2026-12-27 15:08:50 UTC** · codex/character-models from 4117a2c9 · [Progress, evidence and next step](character-art/PROGRESS.md). Give materials physical relief and believable light. Check garment fit, idle and action poses across both rooms and fights before broad verification.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

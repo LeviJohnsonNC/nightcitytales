@@ -755,6 +755,7 @@ export class Studio {
       if (!mesh) continue;
       let table = this.colors.get(colors);
       if (!table) this.colors.set(colors, (table = colorsOf(colors)));
+      const castHead = !head && part.startsWith("head-") && !!mesh.data.motion;
       const fit = likeness
         ? { lean: -0.12, regular: 0, athletic: 0.12, broad: 0.19 }[likeness.build]
         : 0;
@@ -768,19 +769,21 @@ export class Studio {
               ? 4
               : armor
                 ? 3
-                : likeness || chrome || print
-                  ? head
-                    ? 2
-                    : 1
-                  : 0,
+                : head || castHead
+                  ? 2
+                  : likeness || chrome || print
+                    ? 1
+                    : 0,
         fit,
         armor
           ? armor.body
             ? 1 - remainingBodySp(armor.body.sp, struck) / armor.body.max
             : 0
-          : likeness?.ink === "sleeves"
-            ? 1
-            : 0,
+          : castHead
+            ? -1
+            : likeness?.ink === "sleeves"
+              ? 1
+              : 0,
         armor?.head ? 1 - armor.head.sp / armor.head.max : 0,
       );
       if (chrome && !head) {

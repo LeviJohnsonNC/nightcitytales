@@ -100,6 +100,7 @@ void main() {
       float swing=clamp(11.0*uDrape.w+6.0*uDrape.x,-0.62,0.62);
       p.xyz+=aFlex.w*0.001*vec3(swing,-6.0*uDrape.y,0.5*swing*swing);
     }
+    if(aFlex.x==7.0)vLocks.z=-1.0;
     if(aFlex.x==6.0){
       vLocks=aFlex.yzw;
       // The fitted scalp and roots stay registered with the skull.
@@ -211,6 +212,15 @@ void main() {
   vec3 N = normalize(vNormal);
   vec3 own = uColor[vMade];
   vec3 cheek=(vPattern-vec3(0.0,-0.002,1.666))*1000.0;
+  // A hat and eyebrows can use the same dye index, with different finishes.
+  bool portraitPart=uFit.x==2.0 && vLocks.z>=0.0;
+  bool baked=portraitPart && uFit.z<0.0;
+  if(baked){
+    if(vMade==3)own=mix(vec3(0.21,0.128,0.092),uColor[10],0.19);
+    if(vMade==4)own=vec3(0.84,0.81,0.77);
+    if(vMade==13)own=uColor[1]*vec3(0.71,0.63,0.61);
+    if(vMade==5)own=uColor[2]*0.61;
+  }
   vec4 shine = uShine[vMade];
   bool ceramic = uPlated && vMade == ${MADE.top};
   if (ceramic) shine.xy = vec2(0.84, 9.0);
@@ -244,7 +254,7 @@ void main() {
         float trace=abs(sin(t.x+floor(t.y)*0.65));
         own=mix(own,vec3(0.06,0.08,0.12),0.84*(1.0-smoothstep(0.22,0.37,trace)));
       }
-    }else if(uFit.x==2.0&&(vMade==2||vMade==8||vMade==5||vMade==7)){
+    }else if(portraitPart&&(vMade==2||vMade==8||vMade==5||vMade==7)){
       // Fibre coordinates run along the curved strand, including each
       // individual braid. Fade to the mean at game-board distances.
       vec3 p=(vPattern-vec3(0.0,-0.002,1.666))*1000.0;
@@ -253,9 +263,23 @@ void main() {
       float detail=1.0-smoothstep(1.0,3.0,fwidth(f));
       float silk=sin(comb)*0.14+sin(2.0*comb+f*3.5)*0.065;
       float fibre=0.81+0.11*sin(comb*0.43)+silk*detail;
-      if(vLocks.z>1.5){
-        float cut=smoothstep(0.0,0.45,vLocks.y);
-        float shaved = 0.12+0.58*(1.0-cut);
+      if(vLocks.z>4.5) {
+        // Soften the cheeks into the beard. Fine stubble is skin with
+        // follicle shadow, rather than a solid patch painted on the jaw.
+        float scatter=.5+.5*grain(p*.043);
+        float fill=1.0-smoothstep(.72,1.05,vLocks.y+.11*scatter);
+        float density=(vMade==7?.42:.94)*(.25+.75*fill);
+        vec3 dye=baked?uColor[2]*.64:uColor[5];
+        own=mix(uColor[1],dye,density+detail*(scatter-.5)*.21);
+        own*=1.0+detail*(.17*sin(f*3.1+p.z*.67)+.09*sin(f*7.3+p.z*.4));
+        shine.xy=vec2(.13,19.);
+      }else if(vLocks.z>3.5){
+        float curls=grain(p*.014)+.56*grain(p*.044);
+        own*=.74+.27*curls;
+        shine.xy=vec2(.17,16.);
+      }else if(vLocks.z>1.5){
+        float cut=smoothstep(0.03,0.48,vLocks.y);
+        float shaved = 0.11+0.82*(1.0-cut);
         float fleck=grain(p*0.046)*detail;
         if(vLocks.z>2.5 && p.y<58.0 && p.y>-46.0 && p.z<77.0){
           float slit=p.z-33.0+0.41*p.y;
@@ -266,7 +290,7 @@ void main() {
         shine.xy=vec2(0.18,17.0);
       }else if(vMade==5||vMade==7){
         float stubble=0.5+0.5*grain(p*0.051);
-        own=mix(uColor[5],uColor[1],(vMade==7?0.45:0.018)+stubble*(vMade==7?0.31:0.08)*detail);
+        own=mix(baked?uColor[2]*0.59:uColor[5],uColor[1],(vMade==7?0.45:0.018)+stubble*(vMade==7?0.31:0.08)*detail);
         own*=1.0+0.15*sin(f*4.9+p.z*0.36)*detail;
         shine.xy=vec2(0.14,19.0);
       }else{
@@ -361,7 +385,7 @@ void main() {
   }
   if(uChrome.x>0.5 && uFit.x==2.0 && vMade==8)
     shade+=own*(0.45+0.34*sin(60.0*vCut.z+26.0*vCut.x));
-  if(uFit.x==2.0 && !raw && wet<0.5)shade=portrait(shade,own,N,cheek,min(face,1.0));
+  if(portraitPart && !raw && wet<0.5)shade=portrait(shade,own,N,cheek,min(face,1.0));
   if(!raw)shade+=glow*(1.0-wet);
   if(uFit.x>0.0 && !lamp)shade=shoulder(shade);
   if (uClose.x != 0.0) {

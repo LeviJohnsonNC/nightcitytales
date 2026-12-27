@@ -30,7 +30,52 @@ describe("the cast's shared patterns", () => {
         }
       }
   });
-  it("weights every thumb and independently extends all eight fingers on both hands", () => {
+  it("keeps lids, pupils, brows and lips mobile beneath the cast’s rigid fittings", () => {
+    for (const part of FIGURE_PARTS.filter((n) => n.startsWith("head-"))) {
+      const mesh = load(part);
+      const channels = new Set<number>();
+      expect(mesh.motion?.length, part).toBe(mesh.corners * 4);
+      for (let i = 0; i < mesh.corners; i++) {
+        const feature = mesh.motion![4 * i]!;
+        channels.add(feature);
+        if (feature > 7 || mesh.bones[i * 4] !== BONES.indexOf("head")) throw Error(part);
+        if (
+          feature === 7 &&
+          (mesh.motion![4 * i + 1] || mesh.motion![4 * i + 2] || mesh.motion![4 * i + 3])
+        )
+          throw Error("Moving headgear on " + part);
+      }
+      for (const channel of [1, 2, 3, 4]) expect(channels.has(channel), part).toBe(true);
+      if (/-(?:shades|helmet|cap|visor|patch|riot|optics|glasses)-/.test(part))
+        expect(channels.has(7), part).toBe(true);
+    }
+  });
+  it("retains curls, hair grain and distinct fingers after compression", () => {
+    for (const [part, id] of [
+      ["head-afro-w", 6],
+      ["head-shades-w", 6],
+      ["body-furcoat-w", 9],
+    ] as const) {
+      const mesh = load(part);
+      const field = mesh.motion!;
+      let count = 0,
+        extent = 0;
+      for (let i = 0; i < field.length; i += 4)
+        if (field[i] === id) {
+          count++;
+          extent = Math.max(
+            extent,
+            Math.abs(field[i + 1]!),
+            Math.abs(field[i + 2]!),
+            Math.abs(field[i + 3]!),
+          );
+        }
+      expect(count).toBeGreaterThan(40);
+      expect(extent).toBeGreaterThanOrEqual(part.startsWith("head-") ? 1 : 40);
+      if (part === "head-afro-w") expect(extent).toBe(4);
+    }
+  });
+  it("independently extends all eight fingers and plants both shoes", () => {
     for (const part of FIGURE_PARTS.filter((n) => n.startsWith("body-"))) {
       const m = load(part);
       const ids = new Set<number>();

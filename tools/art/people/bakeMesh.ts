@@ -9,12 +9,13 @@ import { gzipSync } from "node:zlib";
 import { REST } from "@/features/play/people/bones";
 import { packMesh, PLACE, readMesh, type MeshData } from "@/features/play/people/meshFile";
 import { BUILT, FIGURE_PARTS } from "@/features/play/people/figureParts";
-import { headOn, slightBody, weapon, type HeldKind } from "./figure";
+import { weapon, type HeldKind } from "./figure";
 import { clothingMesh } from "./cut/clothing";
 import { meshOf, together, type Mesh } from "./mesh";
 import { MADE_AT } from "@/features/skirmish/figures/thing";
 import { car, drone, hunter, turret } from "./props";
-import { headOf, outfit, type HeadName, type OutfitName } from "./wardrobe";
+import { headMesh } from "./cut/heads";
+import { outfit, type HeadName, type OutfitName } from "./wardrobe";
 
 const OUT = "public/images/people/figures";
 mkdirSync(OUT, { recursive: true });
@@ -85,27 +86,26 @@ for (const name of FIGURE_PARTS) {
     if ((worn.build ?? 1) !== BUILT[name]?.build || !!worn.woman !== BUILT[name]?.woman)
       throw new Error(`${name} is built ${worn.build ?? 1}, which BUILT does not say`);
   }
-  const mesh =
+  const data =
     kind === "body"
-      ? null
+      ? clothingMesh(outfit(id as OutfitName, woman))
       : kind === "head"
-        ? meshOf(headOn(headOf(id as HeadName, woman), REST), slightBody(REST, woman), {
-            most: 0.0058,
-          })
-        : kind === "thing"
-          ? thing(id as keyof typeof THINGS)
-          : meshOf(weapon(id as HeldKind, REST), [], {
-              // A blade in each arm goes where that arm does, and a shield is strapped to one.
-              only:
-                id === "claws"
-                  ? (p) => (p[0] > 0 ? "handR" : "handL")
-                  : id === "shield"
-                    ? "foreL"
-                    : id === "tank"
-                      ? "chest"
-                      : "grip",
-            });
-  const data = mesh ? whole(mesh) : clothingMesh(outfit(id as OutfitName, woman));
+        ? headMesh(id as HeadName, woman)
+        : whole(
+            kind === "thing"
+              ? thing(id as keyof typeof THINGS)
+              : meshOf(weapon(id as HeldKind, REST), [], {
+                  // A blade in each arm goes where that arm does, and a shield is strapped to one.
+                  only:
+                    id === "claws"
+                      ? (p) => (p[0] > 0 ? "handR" : "handL")
+                      : id === "shield"
+                        ? "foreL"
+                        : id === "tank"
+                          ? "chest"
+                          : "grip",
+                }),
+          );
   const packed = packMesh(data);
   const back = readMesh(packed);
   if (

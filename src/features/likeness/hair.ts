@@ -1,10 +1,18 @@
 import type { Likeness } from "@/engine/likeness";
 import type { V } from "../play/people/frames";
 import { Sculpt, tau } from "./sculpt";
+import { cutHair, coiledHair, fallingHair, sweepHair } from "./locks";
 
+export type HairDetail = "regular" | "locs" | "fringe" | "receding" | "swept";
 /** Locks start under a fitted scalp. Separate ridges take the rim light.
  * Colour and streaks stay attached to the same locks around a full turn. */
-export function hairOn(b: Sculpt, f: Likeness, covered = false) {
+export function hairOn(
+  b: Sculpt,
+  f: Likeness,
+  surface: (angle: number, height: number) => V,
+  covered = false,
+  detail: HairDetail = "regular",
+) {
   const style = f.hair;
   const span = { shorter: 0.72, standard: 1, longer: 1.28 }[f.length];
   if (style === "bald") return;
@@ -15,6 +23,25 @@ export function hairOn(b: Sculpt, f: Likeness, covered = false) {
   // Hair is tucked under head armor. Longer ends emerge at the nape.
   if (covered) {
     const braided = style === "braids";
+    // Short tufts still show below the edge of a cap or helmet.
+    for (const s of [1, -1])
+      for (let k = 0; k < 10; k++) {
+        const a = s * (1.09 + k * 0.215);
+        const p = surface(a, 38),
+          q = surface(a, 7);
+        b.strand(
+          "hair",
+          [
+            p,
+            [q[0] * 1.04, q[1] * 1.04, 7],
+            [q[0] * 1.05, q[1] * 1.02, -18 - Math.sin(k) * 4 - k * 5],
+          ],
+          [6, 9, 0.52],
+          0.67,
+          5,
+        );
+      }
+    if (style === "bun") b.bead("hair", [0, -101, -5], [46, 36, 37], 13);
     if (!braided && !["ponytail", "long", "bob"].includes(style)) return;
     const n = style === "ponytail" ? 5 : braided ? 11 : 18;
     for (let i = 0; i < n; i++) {
@@ -53,11 +80,15 @@ export function hairOn(b: Sculpt, f: Likeness, covered = false) {
           0.049 * Math.cos(3 * a) +
           0.015 * Math.sin(a * 8) +
           0.013 * Math.cos(25 * a) -
-          0.14 * temple);
+          0.14 * temple -
+          (detail === "receding" ? 0.49 * Math.max(0, c) : 0));
+    // Keep a constant offset from this particular skull. An ellipsoid
+    // clips a broad brow and floats over the temples of a narrow face.
+    const p = surface(a, 14 + 109.8 * Math.sin(h));
     return [
-      (85 + lift) * Math.sin(a) * Math.cos(h),
-      -6 + (105 + lift) * c * Math.cos(h),
-      14 + (112 + lift) * Math.sin(h),
+      p[0] + lift * Math.sin(a) * Math.cos(h),
+      p[1] + lift * c * Math.cos(h),
+      p[2] + lift * Math.sin(h),
     ];
   };
   const razor = style === "mohawk" || style === "undercut";
@@ -65,54 +96,52 @@ export function hairOn(b: Sculpt, f: Likeness, covered = false) {
   b.sheet(low ? "bottom" : "hair", 64, 18, (u, v) => {
     // Turn the hairline back into the skull, including at the nape.
     const a = u * tau;
-    if (v < 0.1) return scalp(a, v === 0 ? 1.003 : 1, v === 0 ? -13 : low ? 0 : 2);
-    return scalp(a, (1 - v) * 1.09, low ? 2 : 5);
+    if (v < 0.1) return scalp(a, v === 0 ? 1.003 : 1, v === 0 ? -6 : low ? 1.9 : 3);
+    return scalp(a, (1 - v) * 1.09, low ? 3.2 : 5);
   });
   locks();
   if (style === "buzz") return;
   if (style === "afro" || style === "curls") {
-    const big = style === "afro";
-    const curls = big ? 114 : 123;
-    for (let i = 0; i < curls; i++) {
-      const a = i * 2.39996;
-      const r = (big ? 29 : 15) * (1 + 0.16 * Math.cos(i * 42));
-      const c = scalp(a, Math.sqrt(i / curls) * (big ? 0.94 : 0.96), r * (big ? 1.42 : 0.92));
-      b.bead(tint(i * 7), c, [r, r, r * 1.1], 8, 0.71 + 0.18 * Math.sin(i) ** 2);
-      const twist: V[] = [];
-      for (let j = 0; j <= 5; j++) {
-        const q = i + 1.16 * j;
-        twist.push([c[0] + r * Math.cos(q), c[1] + r * Math.sin(q), c[2] + r * (j / 3 - 0.45)]);
-      }
-      b.strand(tint(i), twist, [r * 0.22, r * 0.33, r * 0.38, r * 0.34, r * 0.28, 0.4], 1, 5);
-    }
-    return;
+    return coiledHair(b, scalp, tint, style === "afro", span);
   }
-  if (style === "long" || style === "bob" || style === "braids") {
-    const braid = style === "braids",
-      bob = style === "bob";
-    const n = braid ? 15 : 32;
+  if (style === "long" || style === "bob")
+    return fallingHair(b, f, scalp, tint, span, detail === "fringe");
+  if (style === "braids") {
+    const locs = detail === "locs";
+    const n = locs ? 21 : 15;
     for (let i = 0; i < n; i++) {
       const a = 0.83 + (i * (tau - 1.66)) / (n - 1);
       const x = Math.sin(a),
         y = Math.cos(a);
-      const length =
-        span * (bob ? 84 : braid ? 223 : 268) +
-        (bob ? 4 : 16) * Math.sin(i * 2.45) +
-        (bob ? 32 * y + 13 * x : 24 * Math.min(0, y));
-      const over = !bob && (i === 0 || i === n - 1);
+      const length = span * 224 + 16 * Math.sin(i * 2.45) + 24 * Math.min(0, y);
+      const over = i === 0 || i === n - 1;
       const end: V = over
         ? [x * 130, 176, -length]
-        : [x * (bob ? 87 : 142), y * (bob ? 111 : 124) - 8, -length];
+        : [x * (133 + 11 * Math.cos(7 * i)), y * 135 - 32, -length];
       const back: V = over ? [x * 109, 111, -55] : [x * 98, y * 114 - 12, -49];
       b.strand(
         tint(i),
         [scalp(a, 0.14, 3), scalp(a, 0.51, 13), [x * 96, y * 114 - 8, 23], back, end],
-        [6, 14, 16, braid ? 9 : 16, bob ? 4 : 1],
+        [6, 14, 16, locs ? 12 : 9, locs ? 8 : 1],
         0.83,
         8,
         0.95,
       );
-      if (braid) {
+      if (locs) {
+        if (i % 3 === 0)
+          b.strand(
+            "metal",
+            [
+              [end[0], end[1], end[2] + 19],
+              [end[0], end[1], end[2] + 14],
+            ],
+            10,
+            1,
+            8,
+          );
+        continue;
+      }
+      {
         // Three interlocking ropes, running past the shoulders to a cuff.
         for (let lock = 0; lock < 3; lock++) {
           const strand: V[] = [];
@@ -136,93 +165,71 @@ export function hairOn(b: Sculpt, f: Likeness, covered = false) {
         );
       }
     }
-    // The part is slightly off centre. A short side is tucked back,
-    // the opposite fringe sweeps around the brow, leaving the eye clear.
-    if (bob || style === "long") {
-      for (let j = 0; j < 12; j++) {
-        const t = j / 11;
+    for (const s of [1, -1]) {
+      // Parallel feed-in braids and a pair of short metal cuffs
+      // break up the smooth cap between the two longer face braids.
+      for (let j = 0; j < 5; j++) {
+        const x = 9 + j * 11;
+        b.strand(
+          tint(j + 3),
+          [
+            [s * x, 90 - j * 5, 62 - j * 1.2],
+            [s * x, 79 - j * 4, 90 - j * 3.6],
+            [s * (x - 2), 45, 123 - j * 6],
+            [s * (x - 1), -12, 132 - j * 6],
+            [s * (x - 3), -78 + j * 4, 100 - j * 3],
+          ],
+          [1.8, 5.7, 6, 5.5, 1.2],
+          0.96,
+          6,
+          0.9,
+        );
+      }
+      for (let j = 0; j < 4; j++) {
+        const z = 59 - j * 3;
         b.strand(
           tint(j),
           [
-            [-40 + t * 24, 8, 116],
-            [-38 + 16 * t, 56, 106 + 9 * t],
-            [-18 + 48 * t, 88, 88 - 23 * t],
-            [17 + 42 * t, 96 - 12 * t, 64 - 36 * t],
-            [51 + 21 * t, 84 - 5 * t, 34 - 62 * t],
-            [75 + 10 * t, 64 + 13 * t, 2 - 112 * t * span],
+            [0, 26, 124],
+            [s * 26, 64, 103 + j * 2],
+            [s * 61, 71, z],
+            [s * 81, 60, -8],
+            [s * (76 + j * 5), 47, -103 * Math.min(span, 1) + j * 6],
           ],
-          [3, 10, 12, 11, 7, 0.3],
-          0.77,
-          7,
-          0.82 + 0.16 * t,
+          [2, 9, 11, 7, 0.2],
         );
       }
-      for (let j = 0; j < 5; j++) {
-        b.strand(
-          tint(j + 2),
-          [
-            [-35, 20, 115],
-            [-45 - j * 3, 58, 85],
-            [-61 - j * 4, 73 - j * 4, 54],
-            [-79 - j * 3, 57 - j * 6, 17],
-            [-84, 16, -52 - j * 6],
-          ],
-          [5, 10, 8, 6, 0.4],
-          0.85,
-          7,
-        );
+      for (const z of [-83, -90]) {
+        const along = (-55 - z) / Math.max(7, span * 223 - 55);
+        b.bead("metal", [s * (81 + along * 16), 111 + along * 65, z], [14, 14, 3.1], 8);
       }
-    } else
-      for (const s of [1, -1]) {
-        // Parallel feed-in braids and a pair of short metal cuffs
-        // break up the smooth cap between the two longer face braids.
-        for (let j = 0; j < 5; j++) {
-          const x = 9 + j * 11;
-          b.strand(
-            tint(j + 3),
-            [
-              [s * x, 90 - j * 5, 62 - j * 1.2],
-              [s * x, 79 - j * 4, 90 - j * 3.6],
-              [s * (x - 2), 45, 123 - j * 6],
-              [s * (x - 1), -12, 132 - j * 6],
-              [s * (x - 3), -78 + j * 4, 100 - j * 3],
-            ],
-            [1.8, 5.7, 6, 5.5, 1.2],
-            0.96,
-            6,
-            0.9,
-          );
-        }
-        for (let j = 0; j < 4; j++) {
-          const z = 59 - j * 3;
-          b.strand(
-            tint(j),
-            [
-              [0, 26, 124],
-              [s * 26, 64, 103 + j * 2],
-              [s * 61, 71, z],
-              [s * 81, 60, -8],
-              [s * (76 + j * 5), 47, -103 * Math.min(span, 1) + j * 6],
-            ],
-            [2, 9, 11, 7, 0.2],
-          );
-        }
-        for (const z of [-83, -90]) {
-          const along = (-55 - z) / Math.max(7, span * 223 - 55);
-          b.bead("metal", [s * (81 + along * 16), 111 + along * 65, z], [14, 14, 3.1], 8);
-        }
-      }
+    }
     return;
   }
   if (style === "bun" || style === "ponytail") {
     for (let i = 0; i < 24; i++) {
-      const a = (tau * i) / 24;
+      const a = (tau * i) / 24 + 0.07 * Math.sin(8.65 * i);
       b.strand(
         tint(i),
         [scalp(a, 1, 2), scalp(a, 0.69, 7), scalp(a, 0.45, 9), [0, -94, 91]],
         [2, 6, 7, 4],
       );
     }
+    for (const s of [-1, 1])
+      for (let i = 0; i < 4; i++) {
+        b.strand(
+          i === 1 ? tint(i) : "hair",
+          [
+            scalp(s * 1.13, 0.8, 4),
+            [s * (67 + 3 * i), 53 + 2 * i, 42],
+            [s * (79 + 1.4 * i), 33 + i * 3, 6],
+            [s * (74 + i * 2), 29 + 4 * i, -25 - i * 11],
+          ],
+          [2.8, 3, 2, 0.14],
+          0.75,
+          5,
+        );
+      }
     b.bead("metal", [0, -92, 88], [32, 23, 29]);
     if (style === "bun") {
       b.bead("hair", [0, -108, 116], [58, 48, 50], 18);
@@ -272,7 +279,8 @@ export function hairOn(b: Sculpt, f: Likeness, covered = false) {
           -3 + Math.sin(a - sweep) * (102 + h),
           15 + Math.cos(a - sweep) * (111 + h),
         ];
-        b.strand(
+        sweepHair(
+          b,
           tint(i + row * 2),
           [
             point(-8, 0, x),
@@ -282,62 +290,31 @@ export function hairOn(b: Sculpt, f: Likeness, covered = false) {
           ],
           [6, 10, 7, 0.28],
           0.77,
-          7,
-          0.83 + 0.05 * (i % 4),
+          i + row * 5,
+          row === 0 ? 2 : 1,
         );
       }
     return;
   }
   if (style === "spikes") {
-    for (let i = 0; i < 61; i++) {
+    for (let i = 0; i < 87; i++) {
       const a = i * 2.39996,
-        t = Math.sqrt(i / 61);
-      b.strand(
+        t = Math.sqrt(i / 87);
+      sweepHair(
+        b,
         tint(i),
         [
           scalp(a, t, 0),
           scalp(a, t, 16),
-          scalp(a + 0.18 * Math.sin(i) + 0.14, t * 0.8, span * (47 + 19 * Math.sin(i))),
+          scalp(a + 0.12 * Math.sin(i) + 0.11, t * 0.85, span * (31 + 12 * Math.sin(i))),
+          scalp(a + 0.23 * Math.sin(i) + 0.24, t * 0.68, span * (43 + 24 * Math.sin(i))),
         ],
-        [13, 15, 0.4],
+        [11, 12, 7, 0.14],
+        0.72,
+        i,
       );
     }
     return;
   }
-  const sweep = style === "undercut";
-  // A controlled break in the hairline rather than a straight helmet rim.
-  if (style !== "fade")
-    for (let j = 0; j < 9; j++) {
-      const t = j / 8;
-      b.strand(
-        tint(j),
-        [
-          [-43, 19, 103],
-          [-49 + 53 * t, 54, 108 + 11 * t],
-          [9 + 36 * t, 93 - t * 6, 84 - 18 * t],
-          [48 + 24 * t, 85 - 18 * t, 56 - 41 * t],
-          [63 + 14 * t, 61 + 9 * t, (sweep ? -34 : 20) + 46 * (1 - t)],
-        ],
-        [3, 10, 11, 7, 0.1],
-        0.72,
-      );
-    }
-  for (let i = 0; i < 24; i++) {
-    const t = i / 23;
-    const volume = (style === "fade" ? -5 : 15) + Math.sin(t * 3) * (style === "fade" ? 9 : 13);
-    b.strand(
-      tint(i),
-      [
-        scalp(-1.4 + 2.3 * t, 0.88, 0),
-        scalp(-0.98 + 1.65 * t, 0.64, volume),
-        scalp(0.1 + t, 0.34, volume),
-        scalp(1.19 + t, 0.63, volume * 0.85),
-        sweep ? [88, 73 - 90 * t, -38 + t * 99] : scalp(1.5 + 1.5 * t, 0.9, 9),
-      ],
-      [5, 12, 16, 13, 0.5],
-      0.8,
-      8,
-      0.86 + (i % 3) * 0.07,
-    );
-  }
+  cutHair(b, style, scalp, tint, span, detail === "swept");
 }

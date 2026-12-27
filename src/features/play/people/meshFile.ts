@@ -19,7 +19,7 @@ const MAGIC = 0x4e435450;
 // assets and rigid parts keep exactly the old layout. The four channels
 // compress separately. A strand needs finer coordinates than a knuckle.
 const FLEX = 0x58454c46;
-const precision = (feature: number) => (feature === 6 ? 4096 : 64);
+const precision = (feature: number) => (feature === 6 ? 2048 : 64);
 
 export function packMesh(m: MeshData): Uint8Array {
   const n = m.corners;

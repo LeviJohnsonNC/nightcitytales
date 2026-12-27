@@ -7,7 +7,7 @@ vec3 reflectCity(vec3 rgb,vec3 base,vec3 normal,float face,float ao,vec3 room,ve
   bool shell=uFit.x==3.0 || uFit.x==4.0 || uFit.x==5.0;
   bool bright=shell || metal;
   bool skin=vMade==1 || vMade==14;
-  bool hair=uFit.x==2.0 && (vMade==2 || vMade==8 || vMade==5);
+  bool hair=uFit.x==2.0 && vLocks.z>=0.0 && (vMade==2 || vMade==8 || vMade==5);
   float shine=clamp(surface.x,0.0,1.0);
   vec3 reflection=reflect(-uTo,normal);
   float direction=dot(reflection,uRimWay[1]);

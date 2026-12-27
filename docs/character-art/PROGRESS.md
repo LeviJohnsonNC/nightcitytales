@@ -28,3 +28,15 @@ Stage 2. Local models and the optional movement tail are ready for the first geo
 
 Next — Rebuild all faces and hair, preserving authored headgear and the player's installed hardware.
 
+### 2026-12-27 15:05:24 UTC · 2ff3f64b · codex/character-models
+
+Body milestone 2ff3f64b confirmed on #594. Local draft of shared sculpted anatomy, new hair, eyewear and preset-specific hats, implants and masks. First 80-head pass complete after adjusting the hair coordinate packing scale. The 102 focused tests passed during generation. A simultaneous capture had a fetch error while files changed. Rerun on the completed asset set with request diagnostics, then run the suite on a stable tree.
+
+Next — Inspect both builds, all heads and 14 player cuts in the renderer. Refine visible seams and repeat the tests before committing.
+
+### 2026-12-27 15:08:50 UTC · 2ff3f64b · codex/character-models
+
+Stage 3. Player and preset faces share the anatomical surface, expression channels, 14 haircuts and new eyewear. Added bespoke helmets, visors, masks and accessories under tools/art/people/cut and replaced all 80 heads (8,433,838 bytes). Reran capture after generation. Inspected hair2b across the cast and both frames, then refined cap coverage, stubble, fringe, locs and hair fit. Latest anatomy2 includes 28 cuts, Role heads, portraits, player turns and the apartment. Captures, facesTest2 (104/104), facesTS2, standalone art typecheck, formatting and changed lint passed. Local on 2ff3f64b ahead of #594 until next push. No remaining fetch problem.
+
+Next — Give materials physical relief and believable light. Check garment fit, idle and action poses across both rooms and fights before broad verification.
+
