@@ -1,7 +1,7 @@
 import { AudioLines, Cross, MapPin, Radio } from "lucide-react";
 import type { Entry } from "./directory";
 import type { ActiveLayers } from "./mapLayers";
-import { layerIcons, layerColor } from "./layerStyle";
+import { layerIcons, layerColor, layerGlyph } from "./layerStyle";
 import type { RouteTrace } from "./itinerary";
 import { isCloseup, routePath, mapPins, plot, type Plotted } from "./mapPins";
 import { showpiece } from "./scene/landmarks";
@@ -9,7 +9,7 @@ import type { Frame, View } from "./scene/camera";
 
 function Mark({ pin }: { pin: Plotted }) {
   if (pin.note) {
-    const Glyph = layerIcons[pin.note.layer];
+    const Glyph = layerGlyph(pin.note);
     return <Glyph aria-hidden />;
   }
   if (pin.kind === "clinic") return <Cross />;
@@ -97,7 +97,13 @@ export function MapOverlay({
   const line = closeup ? "" : routePath(trace.points, view);
   return (
     <>
-      <svg aria-hidden className="nc-route-line" width={frame.width} height={frame.height}>
+      <svg
+        aria-hidden
+        className="nc-route-line"
+        data-suggestion={trace.suggestion}
+        width={frame.width}
+        height={frame.height}
+      >
         {line && (
           <>
             <path d={line} className="nc-route-edge" />

@@ -224,8 +224,11 @@ and searchable directory support the same trips. Compare modes, set an arrival
 time and plan a stop before a meeting. Only Life can confirm a departure, one
 leg at a time. The [six map layers](docs/map-layers.md) let you find regular
 haunts, search public stock, filter shops by district security and trace a
-disclosed lead. See [Night City on your Agent](docs/city-map.md) for controls,
-screenshots and how the city model is built.
+disclosed lead. [Your Night City](docs/your-night-city.md) collects favorites,
+past events and hard-earned intel. Try **Surprise me** before a meeting or open
+the hologram at home to plan from the apartment.
+[Night City on your Agent](docs/city-map.md) covers the controls and how the
+city model is built.
 
 ## Stack
 

@@ -7,6 +7,7 @@ layout(location=2) in vec2 roadEdge;
 uniform vec3 center, right, up, back;
 uniform vec4 lens;
 uniform float mirror, time;
+uniform bool hologram;
 out vec3 wpos;
 out float depth, intensity;
 out vec2 signUV;
@@ -42,6 +43,8 @@ void main(){
     if(mat==0 || mat==50 || mat==52){
         wp.xz+=roadEdge*smoothstep(10.,42.,lens.z)*(mat==50?2.65:1.95);
     }
+    // Vertical exaggeration makes the skyline legible in a tabletop view.
+    if(hologram) wp.y+=max(0.,wp.y-.26)*.92;
     wpos=wp;
     if(mirror>0.){
         wp.y=.1214-wp.y;

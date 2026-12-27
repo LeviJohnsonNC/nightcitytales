@@ -14,21 +14,13 @@ import { LayerBar } from "./LayerControls";
 import { Allowance, Deadline, Itinerary, Modes } from "./TravelTools";
 import { useMapPlanner } from "./useMapPlanner";
 import "./cityMap.css";
+import "./personalMap.css";
 import "./mapLayers.css";
 
-const REDUCED = "(prefers-reduced-motion: reduce)";
-function useReducedMotion() {
-  const [reduce, setReduce] = useState(() => window.matchMedia(REDUCED).matches);
-  useEffect(() => {
-    const media = window.matchMedia(REDUCED);
-    const update = () => setReduce(media.matches);
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, []);
-  return reduce;
-}
+import { useReducedMotion } from "./useReducedMotion";
 
 type Controls = {
+  address?: string | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   returnFocus?: () => void;
@@ -46,11 +38,12 @@ export function MapModal({
   onOpenChange,
   returnFocus,
   session,
+  address,
   onTravel,
   travelBusy,
 }: Controls & { session: MapSession }) {
   const { clock, from } = session;
-  const planner = useMapPlanner(session);
+  const planner = useMapPlanner(session, open, address);
   const {
     overlay,
     selected,
@@ -91,7 +84,7 @@ export function MapModal({
     // switch, provide a stable focus target if the old control disappeared.
     if (open && document.activeElement === document.body)
       sidebar.current?.focus({ preventScroll: true });
-  }, [selected?.key, inserting, open, overlay?.active]);
+  }, [selected?.key, inserting, open, overlay?.active, planner.idea?.entry.key]);
 
   const pick = (key: string) => {
     setExpanded(false);
@@ -180,7 +173,7 @@ export function MapModal({
                 {...{ from, focus, entries, trace, selected, visible, flat, expanded, animate }}
                 overlay={overlay}
                 minute={clock.minute}
-                stops={stops.map((s) => s.key)}
+                stops={(planner.idea ?? plan).legs.map((leg) => leg.request.to)}
                 onFocus={planner.setFocus}
                 frameResults={planner.frameResults}
                 onPick={pick}
@@ -202,6 +195,8 @@ export function MapModal({
                       Explore
                     </button>
                     <PlacePanel
+                      key={selected.key}
+                      book={planner.personal}
                       overlay={overlay}
                       query={planner.query}
                       entry={selected}
@@ -216,52 +211,55 @@ export function MapModal({
                     </PlacePanel>
                   </>
                 ) : (
-                  <>
-                    {inserting && (
-                      <div className="nc-adding">
-                        <div className="nc-inline">
-                          <b>
-                            {before
-                              ? "Before " + stopName(before.key)
-                              : "After " + stopName(stops.at(-1)!.key)}
-                          </b>
-                          <button className="nc-text" onClick={planner.cancelAdding}>
-                            Cancel
-                          </button>
+                  <DirectoryPanel
+                    book={planner.personal}
+                    onTab={planner.personalTab}
+                    idea={planner.idea}
+                    dismiss={planner.dismiss}
+                    overlay={overlay}
+                    matches={planner.matches}
+                    query={planner.query}
+                    onQuery={planner.setQuery}
+                    need={planner.need}
+                    onNeed={planner.setNeed}
+                    districts={planner.districts}
+                    onDistricts={planner.setDistricts}
+                    filtered={planner.filtered}
+                    onArea={planner.toggleArea}
+                    deadline={!!by}
+                    insertion={
+                      inserting && (
+                        <div className="nc-adding">
+                          <div className="nc-inline">
+                            <b>
+                              {before
+                                ? "Before " + stopName(before.key)
+                                : "After " + stopName(stops.at(-1)!.key)}
+                            </b>
+                            <button className="nc-text" onClick={planner.cancelAdding}>
+                              Cancel
+                            </button>
+                          </div>
+                          {before && (
+                            <label>
+                              Time at new stop
+                              <Allowance
+                                label="Time at new stop"
+                                value={picker.stay}
+                                onChange={planner.allowance}
+                              />
+                            </label>
+                          )}
+                          <p>Times include the entire trip.</p>
                         </div>
-                        {before && (
-                          <label>
-                            Time at new stop
-                            <Allowance
-                              label="Time at new stop"
-                              value={picker.stay}
-                              onChange={planner.allowance}
-                            />
-                          </label>
-                        )}
-                        <p>Times include the entire trip.</p>
-                      </div>
-                    )}
-                    <DirectoryPanel
-                      overlay={overlay}
-                      matches={planner.matches}
-                      query={planner.query}
-                      onQuery={planner.setQuery}
-                      need={planner.need}
-                      onNeed={planner.setNeed}
-                      districts={planner.districts}
-                      onDistricts={planner.setDistricts}
-                      filtered={planner.filtered}
-                      onArea={planner.toggleArea}
-                      deadline={!!by}
-                      changing={inserting}
-                      onPick={pick}
-                      onSurprise={planner.surprise}
-                      clear={planner.clearFilters}
-                    >
-                      {tripTools}
-                    </DirectoryPanel>
-                  </>
+                      )
+                    }
+                    onPick={pick}
+                    onSurprise={planner.surprise}
+                    clear={planner.clearFilters}
+                  >
+                    {tripTools}
+                  </DirectoryPanel>
                 )}
               </div>
               {planner.error && (
