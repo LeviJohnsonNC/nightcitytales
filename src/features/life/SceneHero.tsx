@@ -1,5 +1,5 @@
 import { Expand } from "lucide-react";
-import { useId, useState } from "react";
+import { useId, useState, type CSSProperties } from "react";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { formatLifeClock, placeKeyOf, type GameClock } from "@/engine";
 import { sceneArt, type SceneArt } from "./sceneArt";
@@ -84,6 +84,11 @@ export function SceneHero({
         <img
           key={art.src}
           className={shot ? "faces-portrait" : undefined}
+          style={
+            shot?.centre === undefined
+              ? undefined
+              : ({ "--faces-centre": shot.centre } as CSSProperties)
+          }
           src={art.src}
           srcSet={art.srcSet || undefined}
           sizes={sizes}

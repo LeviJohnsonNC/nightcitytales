@@ -62,6 +62,26 @@ export function cuts() {
     await next({ who: "door" });
     await expect(image).toHaveAttribute("src", /club-bouncer-male-young\.webp$/);
     await expect(video).toHaveCount(0);
+    if (page.viewportSize()!.width < 500) {
+      // The bouncer stands well left of centre. Even with the keyboard
+      // up, his face needs space between the last letter and Expand.
+      const size = page.viewportSize()!;
+      await page.setViewportSize({ width: 320, height: 481 });
+      const gap = await image.evaluate(async (img: HTMLImageElement) => {
+        await img.decode();
+        const frame = img.closest("section")!;
+        const box = img.getBoundingClientRect();
+        const width = Math.max(box.width, (box.height * img.naturalWidth) / img.naturalHeight);
+        const offset = parseFloat(getComputedStyle(img).objectPosition) / 100;
+        // The painted contact crop is centred at 290 in the 1024px source.
+        const centre = box.left + (box.width - width) * offset + (width * 290) / 1024;
+        const name = frame.querySelector("h1,h2")!.getBoundingClientRect();
+        const button = frame.querySelector(".life-expand")!.getBoundingClientRect();
+        return Math.min(centre - name.right, button.left - centre);
+      });
+      expect(gap).toBeGreaterThan(35);
+      await page.setViewportSize(size);
+    }
     await next({ who: "keeper" });
     await expect(title).toHaveText("Mama Ishii");
     await expect(video).toHaveCount(0);
@@ -256,6 +276,10 @@ export function cuts() {
       await expect(hero).toHaveAttribute("data-face", "rink");
       await expect(hero).toHaveCSS("background-image", /radial-gradient/);
       await expect(hero.locator("img.faces-room")).toHaveCount(0);
+      if (page.viewportSize()!.width < 1024) {
+        const room = await hero.locator(".faces-room").boundingBox();
+        expect(Math.abs(room!.width - (await hero.boundingBox())!.width)).toBeLessThan(1);
+      }
       await expect(input).toBeFocused();
       if (process.env["FACES_LIGHT"]) {
         await hero.screenshot({
@@ -268,6 +292,7 @@ export function cuts() {
     }
     await expect(take).toHaveAttribute("data-playing", "true");
     await expect(image).toHaveCSS("opacity", "1");
+    await expect(image).toHaveCSS("animation-name", "none");
     await expect(input).toHaveValue("One lap, then.");
     verify();
   });

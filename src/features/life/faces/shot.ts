@@ -60,18 +60,28 @@ const closeups: Record<string, { id: string; take: string }> = {
   "/images/life-wave-three-v1/cast-kit-mwangi-3.webp": { id: "kit-mwangi", take: "kit-3" },
 };
 
-// The painted circle for the contact thumbnail tells us when the usual
-// centred crop would put a walk-on's eyes under the phone caption.
-function framing(src: string) {
+// The square for a walk-on's contact thumbnail locates their face in the
+// original 1024px painting. Don't reuse this crop for a different sitting.
+function walkOnCentre(src: string) {
+  const id = /^\/images\/flavor\/([^/]+)\.webp$/.exec(src)?.[1];
+  const face = id && flavor.entries.find((row) => row.id === id)?.face;
+  return face ? (face.x + face.size / 2) / 1024 : undefined;
+}
+
+function framing(src: string, centre: number | undefined) {
+  if (centre !== undefined) return centre < 0.4 ? "walk-left" : "walk";
   const sitting = sittings[src];
   if (sitting?.take === "olin" || sitting?.take === "winnie") return "hands-left";
   if (sitting && ["zuzu", "harlan-alt", "ayu"].includes(sitting.take)) return "hands";
   if (closeups[src]?.id === "kit-mwangi" && closeups[src].take !== "kit") return "hands";
   if (src.startsWith("/images/cast/")) return "close";
-  const id = /^\/images\/flavor\/([^/]+)\.webp$/.exec(src)?.[1];
-  const face = id && flavor.entries.find((row) => row.id === id)?.face;
-  if (face && face.x + face.size / 2 < 410) return "left";
-  return "wide";
+  // Torrell and Chiang share the counter and all three paintings.
+  if (
+    src === "/images/keepers/armorer-a13.webp" ||
+    /^\/images\/life-wave-three-v1\/keeper-armorer-a13-[23]\.webp$/.test(src)
+  )
+    return "pair";
+  return sitting || closeups[src] ? "wide" : "still";
 }
 
 /** Never start with a caption. The same person can be "Bartender", "Gio"
@@ -118,5 +128,6 @@ export function conversationShot(
       take = "/images/faces-of-night-city/" + file + ".webm";
     }
   }
-  return { light, hour, take, framing: framing(portrait.artwork.src) };
+  const centre = walkOnCentre(portrait.artwork.src);
+  return { light, hour, take, centre, framing: framing(portrait.artwork.src, centre) };
 }

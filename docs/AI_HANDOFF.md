@@ -38,7 +38,7 @@
 
 # Faces of Night City · 27 December 2026
 
-- [Progress and next check](faces-of-night-city/PROGRESS.md) · codex/faces-of-night-city from bfc761da. 27 Dec · Draft #590. Checked the delayed room cut, the active draft and 90 crops. Comparing Dispatch against main before final checks.
+- [Progress and next check](faces-of-night-city/PROGRESS.md) · codex/faces-of-night-city from bfc761da. 27 Dec · #590 from bfc761da. Phone crops and opaque cuts passed 105 focused tests. Browser validation and evidence in progress.
 
 # Player motion and style · 26 December 2026 11:12 UTC
 

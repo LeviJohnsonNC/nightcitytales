@@ -15,9 +15,13 @@
     radial-gradient(ellipse 29% 45% at 72% 14%, var(--bounce), transparent),
     linear-gradient(177deg, var(--wash) 25%, #15151b);
 }
+/* The old image reveal superimposed the bar taps on a face. Keep the
+ * room up until the portrait is whole, then blend only the matching take. */
+.life-spread > .life-hero[data-face] > .faces-portrait {
+  animation: none;
+}
 .life-spread > .life-hero[data-face] > .faces-portrait:not([data-painted]) {
   opacity: 0;
-  animation: none;
 }
 .life-spread > .life-hero[data-hour="day"] {
   --wash: #735b49;
@@ -63,7 +67,7 @@
 .life-spread > .life-hero[data-framing="close"] {
   --focus: 50% 17%;
 }
-.life-spread > .life-hero[data-framing="left"] {
+.life-spread > .life-hero[data-framing="walk-left"] {
   --focus: 17% 22%;
 }
 .life-spread > .life-hero[data-face] > :is(.faces-portrait, .faces-take) {
@@ -161,21 +165,40 @@
   .life-spread > .life-hero[data-framing^="hands"]::after {
     background: linear-gradient(90deg, #090b10d4 0, #0a0b11a8 22%, transparent 55%);
   }
+  /* Preserve the full rink during loading. Subdue the crowd behind the name. */
   .life-spread > .life-hero[data-face="rink"] .faces-room {
-    width: max(68%, 100% - 7rem);
+    mask-image: linear-gradient(90deg, #0004, #000 58%);
     background-position: right center;
   }
   .life-spread > .life-hero[data-face="rink"] > img.faces-room {
     object-position: right center;
   }
-  .life-spread > .life-hero[data-framing="left"] > :is(.faces-portrait, .faces-take) {
-    max-width: 61%;
-    object-position: left top;
-    mask-image: linear-gradient(to right, transparent, #000 21%);
+  /* Put the painted head between the caption and expand. Object-position
+   * pins the same fraction of image and frame. Leave a third of the hero
+   * to the right of that point when the full painting is too wide. */
+  .life-spread > .life-hero[data-framing^="walk"] > .faces-portrait {
+    max-width: calc(34% / (1 - var(--faces-centre)));
+    object-position: calc(100% * var(--faces-centre)) 12%;
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 min(25%, calc(var(--faces-centre) * 66%))
+    );
+  }
+  .life-spread > .life-hero[data-framing="still"] > .faces-portrait {
+    object-position: 50% 12%;
+  }
+  /* Both faces need to clear the name on one side and Expand on the other. */
+  .life-spread > .life-hero[data-framing="pair"] > .faces-portrait {
+    height: 100%;
+    width: min(78%, 22rem);
+    object-position: 50% 10%;
   }
   .life-spread > .life-hero[data-framing="close"] > :is(.faces-portrait, .faces-take) {
     top: -5%;
+    right: 1.35rem;
     height: 129%;
+    mask-image: linear-gradient(to right, transparent, #000 23%, #000 84%, transparent);
   }
   .life-spread .faces-room {
     display: block;
