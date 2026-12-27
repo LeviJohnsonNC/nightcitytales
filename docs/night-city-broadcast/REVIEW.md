@@ -193,35 +193,39 @@ All eight loads were verified and baseline art transfers were zero. The
 comparison is scoped to those modules. It is a local performance sample, with
 no claim about a physical phone, a hosted session or GPU memory consumption.
 
-| Apartment, first 8.5 seconds sampled      |          Original |         Broadcast |
-| ----------------------------------------- | ----------------: | ----------------: |
-| Animation frame intervals                 |               999 |             1,001 |
-| Median / p95 / p99 in ms                  | 8.3 / 10.3 / 10.4 | 8.3 / 10.2 / 10.4 |
-| Intervals above 17 ms                     |                 4 |                 3 |
-| Longest interval, both at 2.542 s         |          125.0 ms |          133.4 ms |
-| First entry, click to ready and fully lit |          1,264 ms |          1,032 ms |
-| Median of next five entries               |            661 ms |            680 ms |
-| All dev-server bytes at first open        |        44,734,179 |        44,929,106 |
-| Of those, new Broadcast art               |                 0 |            12,522 |
-| V8 heap after GC at first open            |        55,484,848 |        55,648,516 |
-| V8 heap after sixth exit and GC           |        59,031,308 |        59,089,260 |
-| Backing storage after sixth exit          |        71,217,514 |        71,449,156 |
-| JS listeners after each exit              |               349 |               350 |
-| Remaining canvases after each exit        |                 0 |                 0 |
+| Apartment, first 8.5 seconds sampled      |          Original |         Broadcast | Broadcast recheck |
+| ----------------------------------------- | ----------------: | ----------------: | ----------------: |
+| Animation frame intervals                 |               999 |             1,001 |               995 |
+| Median / p95 / p99 in ms                  | 8.3 / 10.3 / 10.4 | 8.3 / 10.2 / 10.4 | 8.3 / 10.1 / 10.4 |
+| Intervals above 17 ms                     |                 4 |                 3 |                 4 |
+| Longest interval                          |          125.0 ms |          133.4 ms |          132.0 ms |
+| First entry, click to ready and fully lit |          1,264 ms |          1,032 ms |          1,058 ms |
+| Median of next five entries               |            661 ms |            680 ms |            660 ms |
+| All dev-server bytes at first open        |        44,734,179 |        44,929,106 |        45,116,464 |
+| Of those, new Broadcast art               |                 0 |            12,522 |            12,522 |
+| V8 heap after GC at first open            |        55,484,848 |        55,648,516 |        55,643,936 |
+| V8 heap after sixth exit and GC           |        59,031,308 |        59,089,260 |        59,337,168 |
+| Backing storage after sixth exit          |        71,217,514 |        71,449,156 |        71,456,428 |
+| JS listeners after each exit              |               349 |               350 |               350 |
+| Remaining canvases after each exit        |                 0 |                 0 |                 0 |
 
-The first automatic cut was 7.209 s into the sample, well after the longest
-interval. There was no interval over 17 ms at that cut. Both runs included
-a paper visit after every exit. Each returned to zero canvases, with WebGL
-contexts lost on leave. The final heap difference was 57,952 bytes. Heap size
-rises in both traces, so these six visits cannot establish a long-term bound.
+The first two runs had their longest interval at 2.542 s. The recheck
+on `c7528332` peaked at 2.567 s. Both Broadcast samples cut to the news
+later, at 7.209 and 7.235 s. Neither cut had an interval over 17 ms.
+Every exit included a visit to the paper. Each left zero canvases, with
+the WebGL context lost on leaving the room. The sixth exit’s heap was
+57,952 bytes above baseline in the first comparison and 305,860 bytes
+above in the recheck. Heap size rose across visits in all three runs.
+Six visits cannot establish a long-term bound.
 
-The additional 18 viewer openings and six Agent visits exercised changing
-channels, reading the news and returning by keyboard. The viewer listener
-count returned to zero on every close. With the room still mounted, total
-JS listeners stayed at 370 and backing storage at 71,287,486 bytes after
-6, 12 and 18 openings. The final Agent exit returned to 350 listeners and
-zero canvases. No watch session moved the clock, changed the read marker or
-issued a campaign write. Deliberate paper dismissal retains its usual local
+Each Broadcast run also opened the viewer 18 times and visited the Agent
+six times, switching channels, reading the news and returning by keyboard.
+The viewer listener count returned to zero on every close. With the room
+still mounted, total JS listeners stayed at 370 after 6, 12 and 18 openings.
+Backing storage stayed at 71,287,486 bytes in the first run and 71,295,024
+in the recheck. The last Agent exit returned to 350 listeners and zero
+canvases. Watching never moved the clock, changed the read marker or
+issued a campaign write. Dismissing the paper retains its normal local
 read behaviour.
 
 Network sizes come from Chromium’s encoded responses including headers.

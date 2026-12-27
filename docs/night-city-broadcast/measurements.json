@@ -712,6 +712,245 @@
           "seconds": 0.5768
         }
       ]
+    },
+    "recheckRef": "c7528332fdd7fd41bf05d21277d5c75a52a9f687",
+    "recheck": {
+      "before": false,
+      "visits": [
+        {
+          "opening": 1058,
+          "js": 57067936,
+          "backingStorageSize": 72639413,
+          "jsEventListeners": 350,
+          "nodes": 525,
+          "canvases": 0,
+          "bytes": 45894073,
+          "art": 12522,
+          "unique": 12522
+        },
+        {
+          "opening": 664,
+          "js": 57870968,
+          "backingStorageSize": 71456511,
+          "jsEventListeners": 350,
+          "nodes": 525,
+          "canvases": 0,
+          "bytes": 47248225,
+          "art": 25044,
+          "unique": 12522
+        },
+        {
+          "opening": 675,
+          "js": 58497048,
+          "backingStorageSize": 71457163,
+          "jsEventListeners": 350,
+          "nodes": 525,
+          "canvases": 0,
+          "bytes": 48602377,
+          "art": 37566,
+          "unique": 12522
+        },
+        {
+          "opening": 660,
+          "js": 58763148,
+          "backingStorageSize": 71456332,
+          "jsEventListeners": 350,
+          "nodes": 525,
+          "canvases": 0,
+          "bytes": 49956529,
+          "art": 50088,
+          "unique": 12522
+        },
+        {
+          "opening": 659,
+          "js": 59165224,
+          "backingStorageSize": 71456440,
+          "jsEventListeners": 350,
+          "nodes": 525,
+          "canvases": 0,
+          "bytes": 51310681,
+          "art": 62610,
+          "unique": 12522
+        },
+        {
+          "opening": 651,
+          "js": 59337168,
+          "backingStorageSize": 71456428,
+          "jsEventListeners": 350,
+          "nodes": 525,
+          "canvases": 0,
+          "bytes": 52664833,
+          "art": 75132,
+          "unique": 12522
+        }
+      ],
+      "closeups": [
+        {
+          "times": [
+            {
+              "station": "Vellum",
+              "ms": 292
+            },
+            {
+              "station": "Sunspit",
+              "ms": 298
+            },
+            {
+              "station": "Sleepwalk",
+              "ms": 285
+            },
+            {
+              "station": "Ratwire",
+              "ms": 297
+            },
+            {
+              "station": "Traffic",
+              "ms": 261
+            },
+            {
+              "station": "City desk",
+              "ms": 336
+            }
+          ],
+          "js": 60750172,
+          "backingStorageSize": 71295024,
+          "jsEventListeners": 370,
+          "nodes": 336,
+          "canvases": 1,
+          "bytes": 55667999,
+          "art": 1225870,
+          "unique": 540984
+        },
+        {
+          "times": [
+            {
+              "station": "Vellum",
+              "ms": 257
+            },
+            {
+              "station": "Sunspit",
+              "ms": 288
+            },
+            {
+              "station": "Sleepwalk",
+              "ms": 288
+            },
+            {
+              "station": "Ratwire",
+              "ms": 286
+            },
+            {
+              "station": "Traffic",
+              "ms": 289
+            },
+            {
+              "station": "City desk",
+              "ms": 321
+            }
+          ],
+          "js": 60843576,
+          "backingStorageSize": 71295024,
+          "jsEventListeners": 370,
+          "nodes": 336,
+          "canvases": 1,
+          "bytes": 57077223,
+          "art": 2294562,
+          "unique": 540984
+        },
+        {
+          "times": [
+            {
+              "station": "Vellum",
+              "ms": 268
+            },
+            {
+              "station": "Sunspit",
+              "ms": 293
+            },
+            {
+              "station": "Sleepwalk",
+              "ms": 276
+            },
+            {
+              "station": "Ratwire",
+              "ms": 290
+            },
+            {
+              "station": "Traffic",
+              "ms": 289
+            },
+            {
+              "station": "City desk",
+              "ms": 357
+            }
+          ],
+          "js": 60863772,
+          "backingStorageSize": 71295024,
+          "jsEventListeners": 370,
+          "nodes": 336,
+          "canvases": 1,
+          "bytes": 58486447,
+          "art": 3363254,
+          "unique": 540984
+        }
+      ],
+      "cold": {
+        "js": 47299096,
+        "backingStorageSize": 62005967,
+        "jsEventListeners": 181,
+        "nodes": 293,
+        "canvases": 0,
+        "bytes": 40033046,
+        "art": 0,
+        "unique": 0
+      },
+      "open": {
+        "js": 55643936,
+        "backingStorageSize": 70699373,
+        "jsEventListeners": 231,
+        "nodes": 455,
+        "canvases": 1,
+        "bytes": 45116464,
+        "art": 12522,
+        "unique": 12522
+      },
+      "playback": {
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Pro, Unspecified Version)",
+        "shows": ["vellum", "desk"],
+        "frames": 995,
+        "median": 8.3,
+        "p95": 10.1,
+        "p99": 10.4,
+        "max": 132,
+        "changes": [0, 7235],
+        "stalls": [
+          [1652, 33.3],
+          [2567, 132],
+          [5293, 33.3],
+          [6402, 33.4]
+        ],
+        "glError": 0
+      },
+      "after": {
+        "js": 59747860,
+        "backingStorageSize": 71460403,
+        "jsEventListeners": 350,
+        "nodes": 532,
+        "canvases": 0,
+        "bytes": 58938895,
+        "art": 3815702,
+        "unique": 540984
+      },
+      "files": [
+        "vellum-panel.webp",
+        "vellum.webp",
+        "sunspit.webp",
+        "sunspit-panel.webp",
+        "sleepwalk.webp",
+        "sleepwalk-panel.webp",
+        "ratwire.webp",
+        "ratwire-panel.webp"
+      ]
     }
   }
 }
