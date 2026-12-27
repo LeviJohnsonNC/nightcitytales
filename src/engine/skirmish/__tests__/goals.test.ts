@@ -202,16 +202,16 @@ describe("a boss", () => {
   it("is never taken past the end of a bar by one hit, nor knocked off their stride", () => {
     let s = safe(startSkirmish("meathook", seededRng(8), "solo", "railgun"));
     const boss = find(s);
-    s = but(s, boss.id, { armor: 0, hp: 65 });
+    s = but(s, boss.id, { armor: 0, hp: 47 });
     s = but(s, "you", { tile: beside(s, boss.tile) });
     for (let seed = 1; seed < 20; seed++) {
       const next = act(s, { kind: "shoot", targetId: boss.id }, seededRng(seed));
       const hit = next.events.find((e) => e.type === "shot");
       if (hit?.type !== "shot" || !hit.impacts.some((i) => i.damage)) continue;
       const after = next.state.fighters[boss.id]!;
-      expect(after.hp).toBeGreaterThanOrEqual(64);
+      expect(after.hp).toBeGreaterThanOrEqual(46);
       expect(after.staggered).toBe(false);
-      if (after.hp === 64) {
+      if (after.hp === 46) {
         expect(after.boss!.bar).toBe(1);
         expect(next.events.some((e) => e.type === "phase")).toBe(true);
         return;

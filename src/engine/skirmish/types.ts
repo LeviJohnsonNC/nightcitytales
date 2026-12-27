@@ -107,6 +107,8 @@ export type Fighter = {
 export type Goal = {
   kind: "all" | "hold" | "work" | "catch" | "out" | "boss";
   now: "on" | "met" | "missed";
+  /** What the player is told they are doing here, where there is a better way to put it. */
+  says?: string;
   /** How many there are to last, or to do it in. */
   rounds?: number;
   /** Whoever it is about, and whoever has to come through it. */

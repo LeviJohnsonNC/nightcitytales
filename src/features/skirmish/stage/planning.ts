@@ -8,6 +8,8 @@ import { squaresOutline } from "@/features/play/overlayModel";
 
 type Shielded = { side: Side; level: Exclude<ShieldLevel, "none"> };
 export type PlanView = {
+  /** Whoever is being told what to do. */
+  by: string;
   /** Squares a single action reaches, and the ones it takes the whole turn to get to. */
   near: Tile[];
   far: Tile[];
@@ -86,7 +88,6 @@ export function drawPlan(
 ) {
   paint.clear();
   over.clear();
-  if (!view) return;
   const px = map.pixelsPerMetre / scale;
   const at = (p: Point, up = 0): Point => {
     const q = map.project(p);
@@ -152,7 +153,7 @@ export function drawPlan(
     shape(over, [at(a, 0.05), at(b, 0.05), at(b, high), at(a, high)], color, alpha * 0.3, alpha, 2);
   };
 
-  const loud = view.quiet ? 0.35 : 1;
+  const loud = view?.quiet ? 0.35 : 1;
   const breath = 0.5 + 0.5 * Math.sin(now / 420);
   /** The four corners of something standing about, and the middle of it. */
   const foot = (id: string) => {
@@ -169,6 +170,47 @@ export function drawPlan(
   const middleOf = (id: string) => {
     const rect = state.arena.cover?.find((c) => c.id === id)?.rect;
     return rect && { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+  };
+  /** Whatever this is about, where it can be pointed at. */
+  const aim = (state: Skirmish, view: PlanView) => {
+    const { goal } = state;
+    if (goal?.now !== "on" || state.outcome) return;
+    const pin = (p: Point, up: number, color: number) => {
+      const top = at(p, up + breath * 0.12);
+      const w = 0.2 * map.pixelsPerMetre;
+      over
+        .fillStyle(INK, 0.85)
+        .fillTriangle(
+          ...([top.x - w * 1.35, top.y - w * 1.55, top.x + w * 1.35, top.y - w * 1.55] as const),
+          ...([top.x, top.y + w * 0.35] as const),
+        );
+      over
+        .fillStyle(color, 1)
+        .fillTriangle(
+          ...([top.x - w, top.y - w * 1.3, top.x + w, top.y - w * 1.3, top.x, top.y] as const),
+        );
+    };
+    if (goal.work) {
+      const corners = foot(goal.work.coverId);
+      const middle = middleOf(goal.work.coverId);
+      if (corners && middle) {
+        shape(paint, corners, GREEN, 0.2 + breath * 0.14, 1, 2.8);
+        ring(paint, middle, 1.5 + breath * 0.14, GREEN, 0.7, 2.2);
+        pin(middle, 1.75, GREEN);
+      }
+    }
+    if (goal.kind === "out" && state.exit) {
+      for (const t of state.exit.tiles)
+        shape(paint, square(t), GREEN, 0.18 + breath * 0.12, 0.9, 2.2);
+      const [first] = state.exit.tiles;
+      if (first) pin(centreOf(first), 1.9, GREEN);
+    }
+    if (goal.kind === "catch") {
+      shape(paint, square(state.door), AMBER, 0.16 + breath * 0.12, 0.95, 2.4);
+      const who = state.fighters[goal.who ?? ""];
+      if (who && !who.down)
+        ring(paint, centreOf(who.tile), 0.72, AMBER, view.quiet ? 0.5 : 0.95, 3);
+    }
   };
   /** Squares nobody should be on: hatched, with a hard edge round all of them together. */
   const danger = (tiles: readonly Tile[], color: number, alpha: number) => {
@@ -190,6 +232,36 @@ export function drawPlan(
       paint.lineBetween(p.x, p.y, q.x, q.y);
     }
   };
+  // What is about to come down on the floor, for as long as it is about to, whoever's turn it is.
+  for (const o of state.omens ?? []) {
+    const by = state.fighters[o.by];
+    if (!by || by.down) continue;
+    danger(o.tiles, RED, 1);
+    const c = centreOf(o.at);
+    const beat = 1 - ((now / 900) % 1);
+    ring(paint, c, 0.35, RED, 0.95, 2.6);
+    ring(paint, c, 0.35 + beat * 2.1, RED, 0.85 * (1 - beat * 0.7), 2.4);
+    if (o.what === "leap") {
+      // Up, over, and down on it.
+      const from = centreOf(by.tile);
+      const high = 1.6 + Math.hypot(c.x - from.x, c.y - from.y) * 0.1;
+      const arc = Array.from({ length: 25 }, (_, i) => {
+        const t = i / 24;
+        return at(
+          { x: from.x + (c.x - from.x) * t, y: from.y + (c.y - from.y) * t },
+          4 * high * t * (1 - t),
+        );
+      });
+      const shift = Math.floor(now / 90) % 3;
+      arc.slice(1).forEach((q, i) => {
+        if ((i + 3 - shift) % 3 === 2) return;
+        over.lineStyle(2.4 * px, RED, 0.75).lineBetween(arc[i]!.x, arc[i]!.y, q.x, q.y);
+      });
+    }
+  }
+  if (!view) return;
+  aim(state, view);
+
   for (const [tiles, color, fill, line] of [
     [view.far, AMBER, 0.035, 0.4],
     [view.near, CYAN, 0.075, 0.75],
@@ -244,7 +316,7 @@ export function drawPlan(
   }
 
   // What they mean to do. Whoever the player is looking at is drawn out in full.
-  const you = state.fighters["you"]!;
+  const you = state.fighters[view.by] ?? state.fighters["you"]!;
   const mine = view.going ? view.going.path.at(-1)! : you.tile;
   // The player's four corners are a different silhouette from a destination
   // or an attack circle. Keep a dark keyline against the lighted floor.
@@ -289,16 +361,20 @@ export function drawPlan(
     const looked = view.focus === plan.id;
     const melee = meleeRisk(plan);
     const color =
-      plan.kind === "flee"
-        ? STEEL
-        : plan.kind === "search"
-          ? VIOLET
-          : state.fighters[plan.id]!.turned
-            ? CYAN
-            : melee
-              ? MELEE
-              : RED;
-    const after = plan.targetId === "you" ? mine : state.fighters[plan.targetId]!.tile;
+      state.fighters[plan.id]!.side === "you"
+        ? CYAN
+        : plan.kind === "flee"
+          ? state.fighters[plan.id]!.runs
+            ? AMBER
+            : STEEL
+          : plan.kind === "search"
+            ? VIOLET
+            : state.fighters[plan.id]!.turned
+              ? CYAN
+              : melee
+                ? MELEE
+                : RED;
+    const after = plan.targetId === view.by ? mine : state.fighters[plan.targetId]!.tile;
     const alpha = (looked ? 1 : view.focus ? 0.18 : 0.5) * (view.quiet && !looked ? 0.4 : 1);
     const end = plan.path.at(-1)!;
     // A sight line and the target's approach can run on top of each

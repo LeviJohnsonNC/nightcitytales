@@ -16,11 +16,16 @@ import {
   bagged,
   gunIn,
   itemsIn,
+  lend,
+  mateReady,
   refusal,
   standing,
+  swapIds,
+  trueId,
   waysOf,
   youIn,
   type ItemId,
+  type MateAction,
   type RoleWay,
   type Skirmish,
   type SkirmishAction,
@@ -80,6 +85,15 @@ const idle = (state: Skirmish): Pointing => ({
   luck: 0,
 });
 
+/** Which of the two of them the player is giving orders to. */
+export type Lead = "you" | "mate";
+/** The fight as whoever is being told what to do sees it. With one of them out of actions it is
+ * the other's turn to be told. */
+function seenBy(state: Skirmish, lead: Lead): Skirmish {
+  const theirs = mateReady(state) && (lead === "mate" || state.actions < 1);
+  return theirs && !state.outcome ? lend(state) : state;
+}
+
 /** A fight as it is walked in on: how it stands, the dice, and who everybody is drawn as. */
 export type Opening = { state: Skirmish; rng: RNG; cast?: Casting };
 /** What one thing the player did came to. */
@@ -94,7 +108,12 @@ export function useSkirmish(
   const layer = useRef<HTMLDivElement>(null);
   const [first] = useState(open);
   const rng = useRef(first.rng);
-  const [state, setState] = useState<Skirmish>(first.state);
+  /** The fight as it is. */
+  const [whole, setWhole] = useState<Skirmish>(first.state);
+  const [lead, setLead] = useState<Lead>("you");
+  /** The fight with whoever is being told what to do as `you`: everything that is offered,
+   * worked out or pointed at is theirs. */
+  const state = useMemo(() => seenBy(whole, lead), [whole, lead]);
   const [director] = useState(
     () => new Director(first.state, () => layer.current, sound, calmly, first.cast),
   );
@@ -123,7 +142,8 @@ export function useSkirmish(
     (next: Opening) => {
       current.current = next.state;
       rng.current = next.rng;
-      setState(next.state);
+      setWhole(next.state);
+      setLead("you");
       setAt(idle(next.state));
       void director.recast(next.state);
     },
@@ -135,18 +155,20 @@ export function useSkirmish(
   }, [onTurned]);
 
   const act_ = useCallback(
-    async (action: SkirmishAction) => {
+    async (does: SkirmishAction) => {
       if (working.current) return;
+      const action: SkirmishAction =
+        state.lent && does.kind !== "end" ? { kind: "mate", does: does as MateAction } : does;
       const why = refusal(current.current, action);
       if (why) {
-        sound.play(action.kind === "shoot" ? "empty" : "tick");
+        sound.play(does.kind === "shoot" ? "empty" : "tick");
         setNo({ text: why, key: Date.now() });
         return;
       }
       working.current = true;
       setNo(null);
       // Getting another blade ready is part of making up their mind, and changes nothing else.
-      if (action.kind !== "swap" || !action.to) {
+      if (does.kind !== "swap" || !does.to) {
         setBusy(true);
         setAt((was) => ({
           ...was,
@@ -163,26 +185,48 @@ export function useSkirmish(
         const result: Turned = act(current.current, next, rng.current);
         current.current = result.state;
         turned.current?.(result);
-        setState(result.state);
+        setWhole(result.state);
         setLog((lines) => [...lines, ...wordsFor(result.events, result.state)].slice(-60));
         await director.play(result.events, result.state);
         // With nothing left to spend, the turn is over: nobody has to say so.
         next =
-          !result.state.outcome && next.kind !== "end" && result.state.actions < 1
+          !result.state.outcome &&
+          next.kind !== "end" &&
+          result.state.actions < 1 &&
+          !mateReady(result.state)
             ? { kind: "end" }
             : null;
       }
-      setAt((was) => (action.kind === "swap" ? { ...was, way: usualWay(current.current) } : was));
+      // Whoever has something left to do is asked next, and a new turn starts with the player.
+      const then = current.current;
+      const to: Lead =
+        action.kind === "mate" && then.round === whole.round && mateReady(then) ? "mate" : "you";
+      setLead(to);
+      const seen = seenBy(then, to);
+      const same = does.kind !== "swap" && !!seen.lent === !!state.lent;
+      setAt((was) => (same ? was : { ...was, way: usualWay(seen) }));
       working.current = false;
       setBusy(false);
     },
-    [director, sound],
+    [director, sound, state, whole],
+  );
+  /** Turn to the other one of them, if they have anything left to do. */
+  const turnTo = useCallback(
+    (to: Lead) => {
+      const next = seenBy(current.current, to);
+      if (working.current || !!next.lent === !!state.lent) return;
+      sound.play("tick");
+      setLead(to);
+      setAt(idle(next));
+    },
+    [state, sound],
   );
 
   // They were caught flat-footed, or left before their turn was finished: it is not theirs.
   useEffect(() => {
     const now = current.current;
-    if (!now.outcome && now.actions < 1) void act_({ kind: "end" });
+    if (!working.current && !now.outcome && now.actions < 1 && !mateReady(now))
+      void act_({ kind: "end" });
   }, [act_]);
 
   const gear = useMemo(
@@ -194,15 +238,24 @@ export function useSkirmish(
   const using =
     (at.mode === "item" ? items.find((i) => i.what === at.item) : gear.get(at.mode as GearId)) ??
     null;
-  const look = useMemo(() => (state.outcome ? null : lookAt(state, at, using)), [state, at, using]);
+  /** With everybody in it called what they are called on the board. */
+  const look = useMemo(() => {
+    if (state.outcome) return null;
+    const seen = lookAt(state, at, using);
+    return state.lent ? swapIds(seen, state.lent.id) : seen;
+  }, [state, at, using]);
   const targets = useMemo(() => (state.outcome ? [] : shots(state, at.way)), [state, at.way]);
   /** Everything in the room worth a look from here, the best of it first. */
   const things = useMemo(() => (state.outcome ? [] : rigged(state)), [state]);
   useEffect(() => director.show(busy || !look ? null : look.view), [director, look, busy]);
   const eyed = at.mode === "aim" || using?.needs === "person" ? at.person : null;
   useEffect(() => {
-    if (!busy) director.aim(eyed);
-  }, [director, eyed, busy]);
+    if (!busy) director.aim(eyed && trueId(state, eyed));
+  }, [director, eyed, busy, state]);
+  const commands = state.lent?.id ?? "you";
+  useEffect(() => {
+    if (!busy) director.follow(commands);
+  }, [director, commands, busy]);
   const picked = at.mode === "thing" ? look?.rig : null;
   useEffect(() => {
     if (!busy) director.consider(picked?.id ?? null, picked?.people ?? []);
@@ -388,14 +441,14 @@ export function useSkirmish(
         const luck = takesLuck(using) ? now.luck : 0;
         return void act_(luck ? ({ ...action, luck } as SkirmishAction) : action);
       }
-      say(refusal(current.current, askFor(using, now)) ?? "Not there.");
+      say(refusal(state, askFor(using, now)) ?? "Not there.");
     },
-    [using, at, act_, say],
+    [using, at, act_, say, state],
   );
   /** Get ready to do something with a thing, or do it if they are. */
   const workIt = useCallback(
     (id: string) => {
-      const rigs = rigsAt(current.current, id);
+      const rigs = rigsAt(state, id);
       if (at.mode === "thing" && at.thing === id) {
         const how = at.rig ?? rigs.find((r) => !r.why)?.how;
         return how && void act_({ kind: how, coverId: id });
@@ -404,7 +457,7 @@ export function useSkirmish(
       if (can) return point({ mode: "thing", thing: id, rig: can.how, tile: null, person: null });
       if (rigs[0]) say(rigs[0].why!);
     },
-    [at.mode, at.thing, at.rig, act_, point, say],
+    [at.mode, at.thing, at.rig, act_, point, say, state],
   );
   const nextThing = useCallback(
     (by: 1 | -1) => {
@@ -417,8 +470,7 @@ export function useSkirmish(
   );
   const shoot = useCallback(
     (targetId: string) => {
-      const { fighters } = current.current;
-      const how = wayOn(current.current, fighters[targetId]!, at.way);
+      const how = wayOn(state, state.fighters[targetId]!, at.way);
       // Never more than does any good: another way of taking the shot may need less of it.
       const most = at.person === targetId ? (luckOn(state, at, null)?.most ?? 0) : 0;
       const luck = Math.min(at.luck, most);
@@ -454,6 +506,8 @@ export function useSkirmish(
     engage,
     recast,
     state,
+    whole,
+    turnTo,
     /** Who everybody is drawn as. */
     cast: first.cast ?? partOf,
     told,

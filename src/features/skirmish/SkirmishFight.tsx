@@ -11,7 +11,16 @@ import {
 } from "react";
 import { Volume2, VolumeX } from "lucide-react";
 import type { Point } from "@/engine";
-import { dangerOn, gunIn, inBag, moveCost, youIn, type Skirmish } from "@/engine/skirmish";
+import {
+  dangerOn,
+  gunIn,
+  inBag,
+  mateReady,
+  moveCost,
+  trueId,
+  youIn,
+  type Skirmish,
+} from "@/engine/skirmish";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import { holdMusic, releaseMusic } from "@/features/music/musicDirector";
 import { CourtyardLayer } from "@/features/play/courtyard/CourtyardLayer";
@@ -26,6 +35,8 @@ import {
   underfoot,
   wouldDo,
 } from "./skirmishModel";
+import { bossIn, goalLine, helpable } from "./goalWords";
+import { nameOf } from "./skirmishCast";
 import { keyOf, SkirmishHud, TargetCard } from "./SkirmishHud";
 import { Mark } from "./SkirmishMark";
 import { DieChip, Plates } from "./SkirmishPlates";
@@ -87,6 +98,7 @@ export function SkirmishFight({
   loading,
   room: given,
   face,
+  mateFace,
   notice,
   onTurned,
   children,
@@ -102,6 +114,8 @@ export function SkirmishFight({
   room?: LiveEncounter;
   /** The player's own, where there is a picture of them. */
   face?: ReactNode;
+  /** And of whoever came with them. */
+  mateFace?: ReactNode;
   /** Anything the player should know that is not about the fight. */
   notice?: ReactNode;
   onTurned?: (turned: Turned) => void;
@@ -174,11 +188,12 @@ export function SkirmishFight({
         </p>
       )}
       {started && !over && <Banner game={game} notice={notice} />}
+      {started && ready && !over && <Boss told={told} />}
       <div ref={hud} className="sk-hud" data-shown={(started && ready && !over) || undefined}>
         {started && ready && !over && (
           <>
             <TargetCard game={game} />
-            <SkirmishHud game={game} face={face} />
+            <SkirmishHud game={game} face={face} mateFace={mateFace} />
           </>
         )}
       </div>
@@ -208,6 +223,7 @@ function Banner({
         <span>Round {told.round}</span>
         <strong>{theirs ? "Their turn" : "Your turn"}</strong>
       </p>
+      <About told={told} />
       {coming > 0 && <p className="sk-coming">More of them in {coming}</p>}
       {notice}
       {no && (
@@ -215,6 +231,63 @@ function Banner({
           {no.text}
         </p>
       )}
+    </div>
+  );
+}
+
+/** What this is about, and how much time there is for it. */
+function About({ told }: { told: Skirmish }) {
+  const line = goalLine(told);
+  if (!line) return null;
+  const { says, more, done, need, urgent, missed } = line;
+  return (
+    <div className="sk-about" data-urgent={urgent || undefined} data-missed={missed || undefined}>
+      <strong>{says}</strong>
+      {need !== undefined && (
+        <span className="sk-about-pips" role="img" aria-label={`${done} of ${need}`}>
+          {Array.from({ length: need }, (_, i) => (
+            <i key={i} data-done={i < done! || undefined} />
+          ))}
+        </span>
+      )}
+      {more && <span>{more}</span>}
+    </div>
+  );
+}
+/** Somebody worth a fight to themselves gets the top of the screen to themselves too. */
+function Boss({ told }: { told: Skirmish }) {
+  const who = bossIn(told);
+  if (!who) return null;
+  const { bars, box } = who.boss!;
+  const each = who.hpMax / bars;
+  return (
+    <div
+      className="sk-boss"
+      role="img"
+      aria-label={`${nameOf(who)}: ${who.hp} of ${who.hpMax} HP${box ? `, and a box on their back that takes ${box} more` : ""}`}
+    >
+      <p>
+        <strong>{nameOf(who)}</strong>
+        {who.boss!.box !== undefined && (
+          <span data-gone={!box || undefined}>
+            {box ? "Box" : "Box gone"}
+            {Array.from({ length: box ?? 0 }, (_, i) => (
+              <i key={i} />
+            ))}
+          </span>
+        )}
+      </p>
+      <div>
+        {Array.from({ length: bars }, (_, i) => {
+          const full = Math.max(0, Math.min(1, (who.hp - each * i) / each)) * 100;
+          return (
+            <span key={i} className="sk-bar">
+              <i className="sk-bar-late" style={{ width: `${full}%` }} />
+              <i className="sk-bar-now" style={{ width: `${full}%` }} />
+            </span>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -296,7 +369,9 @@ function Board({
   children: React.ReactNode;
 }) {
   const { director, busy, at, look, act, point, engage, setMode, state, refuse } = game;
-  const { using, go, shoot, workIt } = game;
+  const { using, go, shoot, workIt, turnTo } = game;
+  /** Whoever that is to whoever is being told what to do. */
+  const known = (id: string | null) => id && trueId(state, id);
   const placing = at.mode === "throw" || using?.needs === "square";
   /** There is a card up about somebody or something, and the pointer is on its way to it. */
   const picking =
@@ -314,8 +389,10 @@ function Board({
   };
   /** Somebody, or the plate over their head. */
   const under = (p: Point, e: React.PointerEvent, reach: number) =>
-    (e.target as HTMLElement).closest?.<HTMLElement>(".sk-plate")?.dataset["id"] ??
-    director.personAt(p, reach);
+    known(
+      (e.target as HTMLElement).closest?.<HTMLElement>(".sk-plate")?.dataset["id"] ??
+        director.personAt(p, reach),
+    );
   /** Something that would do something, or the tag over it: never in front of a square that
    * could be walked to. */
   const thingAt = (p: Point, e: React.PointerEvent) => {
@@ -333,7 +410,10 @@ function Board({
     point({ person, thing, tile: person || thing ? null : tile });
   };
   const choose = (p: Point, touch: boolean, e: React.PointerEvent) => {
-    const person = director.personAt(p, touch ? 24 : 14);
+    const person = known(director.personAt(p, touch ? 24 : 14));
+    // Clicking on the other one of the two is turning to them.
+    if (person && at.mode === "move" && person === (state.lent?.id ?? state.mate?.id))
+      return turnTo(state.lent ? "you" : "mate");
     if (placing) {
       const tile = director.tileAt(p);
       if (!tile) return;
@@ -510,6 +590,13 @@ function useKeys(game: Controller, live: boolean) {
         q: () => (at.mode === "thing" ? nextThing(-1) : nextTarget(-1)),
         e: () => (at.mode === "thing" ? nextThing(1) : nextTarget(1)),
         r: () => nextThing(1),
+        tab: () => latest.current.turnTo(state.lent ? "you" : "mate"),
+        v: () => state.goal?.work && void act({ kind: "work" }),
+        c: () => {
+          const { refuse } = latest.current;
+          const hurt = helpable(state, (targetId) => refuse({ kind: "help", targetId }));
+          if (hurt) void act({ kind: "help", targetId: hurt.id });
+        },
         p: () => youIn(state).burning && void act({ kind: "douse" }),
         "2": () => void act({ kind: "watch" }),
         "3": () => void act({ kind: "hunker" }),
@@ -523,7 +610,7 @@ function useKeys(game: Controller, live: boolean) {
           kitOf(state).map((id) => [keyOf(id, state.fitted), () => pick(id)] as const),
         ),
         i: () => items.length > 0 && rummage(),
-        h: () => void act({ kind: "hide" }),
+        h: () => !state.lent && void act({ kind: "hide" }),
         u: () => press(e.shiftKey ? -1 : 1),
         l: () => state.exit?.yours && void act({ kind: "leave" }),
         w: () => nextWay(1),
@@ -543,7 +630,8 @@ function useKeys(game: Controller, live: boolean) {
         },
         " ": () => director.rest(300),
       };
-      if (!does[key]) return;
+      // Only there to be used when there is somebody to turn to: otherwise it is the page's own.
+      if (!does[key] || (key === "tab" && (!mateReady(latest.current.whole) || onButton))) return;
       e.preventDefault();
       does[key]();
     };

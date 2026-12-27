@@ -97,8 +97,11 @@ export const GUN: Partial<Record<GunId, string>> = {
 export const kitOf = (state: Skirmish): Exclude<GearId, "item">[] => [
   ...(youIn(state).blade ? (["strike"] as const) : []),
   ...state.fitted,
-  "role",
-  ...(standing(state, "them").some((f) => listens(state, f)) ? (["talk"] as const) : []),
+  // Whoever came along does what anybody could. The rest is the player's own.
+  ...(state.lent ? [] : (["role"] as const)),
+  ...(!state.lent && standing(state, "them").some((f) => listens(state, f))
+    ? (["talk"] as const)
+    : []),
 ];
 /** What a wound that stays does, once there is a ripperdoc bill for it. */
 export const INJURY: Record<Injury, { name: string; does: string }> = {

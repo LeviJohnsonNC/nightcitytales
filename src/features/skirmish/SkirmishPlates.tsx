@@ -208,7 +208,13 @@ export function Plates({ game }: { game: Controller }) {
         if (id === "you" || foe.down || foe.hp <= 0 || foe.side === "nobody") return null;
         if (foe.side === "you")
           return (
-            <div key={id} ref={hold(id)} className="sk-plate sk-you" aria-hidden>
+            <div
+              key={id}
+              ref={hold(id)}
+              className="sk-plate sk-you"
+              data-looked={id === told.mate?.id || id === told.goal?.guard || undefined}
+              aria-hidden
+            >
               <span className="sk-name">{nameOf(foe)}</span>
               <Bar hp={foe.hp} most={foe.hpMax} />
             </div>
@@ -216,6 +222,7 @@ export function Plates({ game }: { game: Controller }) {
         const plan = busy ? undefined : look?.plans.find((p) => p.id === id);
         const shot = targets.find((t) => t.foe.id === id);
         const aiming = at.mode === "aim" || using?.needs === "person";
+        const boxes = foe.boss?.box ?? 0;
         const aimed = aiming && at.person === id;
         const Icon = plan && INTENT_ICON[plan.kind];
         const open = plan?.odds?.shield === "none" && plan.kind !== "strike";
@@ -271,6 +278,13 @@ export function Plates({ game }: { game: Controller }) {
                   : at.person === id || SAID.has(plan.kind)
                     ? intentOf(plan, told)
                     : null}
+              </span>
+            )}
+            {boxes > 0 && !aimed && (
+              <span className="sk-box" aria-hidden>
+                {Array.from({ length: boxes }, (_, i) => (
+                  <i key={i} />
+                ))}
               </span>
             )}
             {wrong.length > 0 && <span className="sk-ails">{wrong.join(", ")}</span>}

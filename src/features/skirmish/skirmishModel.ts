@@ -480,6 +480,7 @@ export function lookAt(state: Skirmish, at: Pointing, gear: Gear | null = null):
         }
       : null,
     view: {
+      by: "you",
       near,
       far,
       quiet: at.mode !== "move",

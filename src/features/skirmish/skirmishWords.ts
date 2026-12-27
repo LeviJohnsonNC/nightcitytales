@@ -12,6 +12,7 @@ import type {
 } from "@/engine/skirmish";
 import { bladeOf, grenadeOf, gunOf, roundOf } from "@/engine/skirmish";
 import { crowdLine } from "@/engine/bystanders";
+import { goalSaid, thing } from "./goalWords";
 import { nameOf } from "./skirmishCast";
 import { INJURY } from "./skirmishGear";
 import { thingName } from "./roomModel";
@@ -272,6 +273,34 @@ export function wordsFor(events: SkirmishEvent[], after: Skirmish): string[] {
         return [`${did(e.id, "burn", "burns")} for ${e.damage}.`];
       case "douse":
         return [`${did(e.id, "put yourself", "puts it")} out.`];
+      case "goal":
+        return [`${goalSaid(after, e.now)}.`];
+      case "work":
+        return [`${did(e.id, "work", "works")} on the ${thing(after)}: ${e.done} of ${e.need}.`];
+      case "phase":
+        return [`${who(e.id)} is hurt, and angry about it.`];
+      case "shrug":
+        return [`${who(e.id)} shrugs it off.`];
+      case "omen":
+        return [
+          `${who(e.id)} ${e.what === "leap" ? "is going to come down on" : "is about to blow the speakers by"} what is marked on the floor. Be off it by the end of your turn.`,
+        ];
+      case "slam":
+        return [
+          `${who(e.id)} ${e.what === "leap" ? "comes down on it" : "blows the speakers"}. ${takes(e.hurt)}`,
+        ];
+      case "wake":
+        return [`${who(e.id)} gets ${e.up.map((u) => whom(u.id)).join(" and ")} back up.`];
+      case "box":
+        return [
+          e.left
+            ? `The box on their back is cracked. ${e.left} more would do it.`
+            : "The box on their back comes apart.",
+        ];
+      case "drop":
+        return [
+          `${e.ids.map((id) => who(id)).join(" and ")} ${e.ids.length > 1 ? "drop" : "drops"} where they stand.`,
+        ];
       case "over":
         return after.outcome === "left"
           ? []
