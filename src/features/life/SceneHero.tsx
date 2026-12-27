@@ -67,6 +67,7 @@ export function SceneHero({
       className="life-hero"
       data-face={shot?.light}
       data-hour={shot?.hour}
+      data-framing={shot?.framing}
       data-picture={!!art}
       data-portrait={!!focusPortrait}
       data-item={!!focusItem}
@@ -112,7 +113,7 @@ export function SceneHero({
             <>
               {focus.role}
               <span className="life-portrait-clock">
-                <b aria-hidden="true"> · </b>
+                <span aria-hidden="true"> · </span>
                 {formatLifeClock(clock)}
               </span>
             </>

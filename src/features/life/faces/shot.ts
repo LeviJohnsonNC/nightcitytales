@@ -1,4 +1,5 @@
 import { hourAt, placeKeyOf, type GameClock } from "@/engine";
+import flavor from "@/data/cast/flavor-art.json";
 import { sceneArt as catalogArt } from "@/features/chargen/art";
 import type { SceneArt } from "../sceneArt";
 import type { ScenePortrait } from "../scenePortrait";
@@ -19,6 +20,16 @@ const closeups: Record<string, { id: string; take: string }> = {
   "/images/cast/ilsa-braun.webp": { id: "ilsa-braun", take: "ilsa" },
 };
 
+// The painted circle for the contact thumbnail tells us when the usual
+// centred crop would put a walk-on's eyes under the phone caption.
+function framing(src: string) {
+  if (src.startsWith("/images/cast/")) return "close";
+  const id = /^\/images\/flavor\/([^/]+)\.webp$/.exec(src)?.[1];
+  const face = id && flavor.entries.find((row) => row.id === id)?.face;
+  if (face && face.x + face.size / 2 < 410) return "left";
+  return "wide";
+}
+
 /** Never start with a caption. The same person can be "Bartender", "Gio"
  * or "Gio Katz". Start with the illustration Life already selected. */
 export function conversationShot(
@@ -30,7 +41,14 @@ export function conversationShot(
 ) {
   const place = placeKeyOf(location);
   const hour = hourAt(clock.minute);
-  const light = place === "g6" ? "club" : place === "t10" ? "rink" : hour;
+  const light =
+    place === "g6"
+      ? "club"
+      : place === "t10"
+        ? "rink"
+        : place === "t9" && scene.artwork?.src === catalogArt("life.area.t9.bodega", "").src
+          ? "bodega"
+          : hour;
   const sitting = sittings[portrait.artwork.src];
   const closeup = closeups[portrait.artwork.src];
   let take =
@@ -53,5 +71,5 @@ export function conversationShot(
       take = "/images/faces-of-night-city/" + file + ".webm";
     }
   }
-  return { light, hour, take };
+  return { light, hour, take, framing: framing(portrait.artwork.src) };
 }

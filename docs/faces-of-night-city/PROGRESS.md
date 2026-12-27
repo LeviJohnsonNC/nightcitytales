@@ -27,3 +27,10 @@
 - Merle keeps the rail under her elbow. Replaced the fabric exposed as the braid swings and corrected hard hair edges. Harlan’s left chrome thumb clears a modeled brass bell after one pluck. Checked contact in 40–70 ms steps. The near end of the grip and third bell extend the two in the original. Ilsa’s lens closes behind the eyelid. Her quiet take requires matching cast ID and art.
 - 55 focused tests, typecheck, focused lint and a separate strict TypeScript check of the offline renderer passed. Both sizes passed the 8-case Playwright run on 5814 and the 2-case repeat with the optical closeup. Inspected desktop and emulated phone crops and local timed samples from the encoded clips.
 - No blocker. Next refine lighting, composition and short-screen cuts. Continue with the rest of the cast, continuity fixes, broader stress checks and the review reel.
+
+## M4 · 04:24 UTC
+
+- Pushed M3 as 926c280b230211f85c39f7fd9b09d86fc5a5782d. Tested light and framing on that head plus these changes. [Day and night](light.webp). #590 is still a draft.
+- Protected the braid from the narrow caption, moved a left-aligned walk-on away from the text using the existing contact crop, kept wrists in frame on portrait tablets and removed a confusing double exposure of the bike. Unified the phone height reserved for the room, item and person.
+- Passed 55 focused tests, lint on touched source and tests, application typecheck, strict renderer check and two serialized Playwright comparisons on 5814. Sixty captures at eight viewport sizes in faces.local/light3, including the bouncer and keeper, with paired day and night readings at 390 and 1366. No horizontal overflow. All captured portrait heights within 1 CSS pixel of the room.
+- Started uncommitted Tavi poses in the offline renderer. Next fix ear and neck contact on the second pose, extend all ten and Kit and compare guest and combat likenesses. No blocker.

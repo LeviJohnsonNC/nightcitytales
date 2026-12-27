@@ -11,6 +11,12 @@ Life cuts from the room to the speaker established by the last exchange. Type at
 - On the Woodland Park stoop the near end of the grip extends under Harlan’s hand. The row has a near bell within reach of his left thumb. Its clapper lags the shell. His fingers have gone still by the time he looks up.
 - On Ilsa Bräun’s original portrait the blue lens is on her left, screen right. Only its aperture and highlight change. Her eyelid covers it.
 
+## See the same moment at two hours
+
+[Day on the left and night on the right](light.webp) shows the stoop at 11:44 a.m. and 9:55 p.m. and matched beats at the club and rink. The stoop uses two separately lit plates of the same street. Inside the club and rink the fixtures still dominate during the day. The edge light shifts without a tint across the eyes. A narrow screen keeps the setting beside the speaker. Very tall tablets keep both hands in view.
+
+The comparison uses the shipping Life screen with a synthetic local ledger. The camera test seeks to fixed times **only for these stills**. Interaction checks use normal playback.
+
 ## How to inspect a take
 
 The original paintings supply the likeness, clothes, texture and hand silhouettes. The [offline renderer](../../tools/faces-of-night-city/stage.ts) projects textured surfaces through a fixed camera, resolves their depth, and samples their motion at 24 frames a second. The actor files specify each sitting’s silhouette, eye line, joints and pace. Moving props have their own geometry. The [background and occlusion plates](../../tools/faces-of-night-city/plates/) are original ImageGen edits of project art. Each WebP has a same-named JSON file with its exact references and prompt. No generation, rig data or extra runtime libraries ship with the client.

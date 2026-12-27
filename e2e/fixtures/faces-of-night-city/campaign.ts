@@ -16,6 +16,7 @@ const people = {
   inez: ["t9", "Burning Bright Bodega", "Inez Solano", "Leave a little room for the bread."],
   ilsa: ["g6", "Velvet alcove", "Ilsa Bräun", "I can give you a minute."],
   kit: ["g6", "Downstairs bar", "Kit Mwangi", "Same time tomorrow?"],
+  door: ["g6", "Downstairs bar", "The bouncer", "Those stairs go all the way up."],
   keeper: ["o3", "counter", "Mama Ishii", "Take a good look."],
 } as const;
 export type Person = keyof typeof people;
@@ -43,7 +44,10 @@ export function visit({ who, day = 1, minute = 1315, cut }: Shot, words?: string
     void api.saveCampaignNpc(CAMPAIGN_ID, id, { name });
     if (cut === "dead") db.npcs[0]!.status = "dead";
   }
-  const speaker = { id, kind: contact ? "contact" : "person" };
+  const speaker =
+    who === "door"
+      ? { id: "club-bouncer", kind: "walkon" }
+      : { id, kind: contact ? "contact" : "person" };
   append("life_narration", "The lights come on.", {
     title: where,
     at,
@@ -64,6 +68,9 @@ export function visit({ who, day = 1, minute = 1315, cut }: Shot, words?: string
       at,
       gm_notes: { where, view: { at, ...(cut === "mention" ? {} : { speaker }) } },
       ...(voice && { agentCall: voice }),
+      ...(who === "door" && {
+        walkOns: [{ subject: "club-bouncer", gender: "male", face: "club-bouncer-male-young" }],
+      }),
     },
   );
   if (cut === "item")

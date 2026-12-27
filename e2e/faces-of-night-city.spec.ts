@@ -99,3 +99,6 @@ test("the rink and stoop replace the previous take and release its decoder", asy
   await expect(reply).toBeFocused();
   verify();
 });
+
+import { lighting } from "./fixtures/faces-of-night-city/frames";
+if (process.env["FACES_LIGHT"]) lighting(process.env["FACES_LIGHT"]);

@@ -1,6 +1,32 @@
 /* The original portrait owns the box and accessible name throughout. */
 .life-spread > .life-hero[data-face] {
+  --source: #ff9e5945;
+  --bounce: #448dff47;
+  --focus: 50% 26%;
   background: #0d1015;
+}
+.life-spread > .life-hero[data-hour="day"] {
+  --source: #ffda954a;
+  --bounce: #98e2ff3d;
+}
+.life-spread > .life-hero[data-face="bodega"] {
+  --source: #ffad4559;
+}
+.life-spread > .life-hero[data-face="club"] {
+  --source: #60e5ff38;
+  --bounce: #9450e038;
+}
+.life-spread > .life-hero[data-face="club"][data-hour="night"] {
+  --source: #0c9cff55;
+  --bounce: #dc39923d;
+}
+.life-spread > .life-hero[data-face="rink"] {
+  --source: #ff962c40;
+  --bounce: #ff799b35;
+}
+.life-spread > .life-hero[data-face="rink"][data-hour="night"] {
+  --source: #ff841634;
+  --bounce: #e918664f;
 }
 .life-spread .faces-take {
   position: absolute;
@@ -9,7 +35,6 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 28%;
   pointer-events: none;
   opacity: 0;
   transition: opacity 140ms ease;
@@ -17,34 +42,76 @@
 .life-spread .faces-take[data-playing] {
   opacity: 1;
 }
+.life-spread > .life-hero[data-framing="close"] {
+  --focus: 50% 17%;
+}
+.life-spread > .life-hero[data-framing="left"] {
+  --focus: 17% 22%;
+}
+.life-spread > .life-hero[data-face] > :is(img, .faces-take) {
+  object-position: var(--focus);
+}
+/* Light just the edges. Leave the sitter's central skin, eyes and
+ * local highlights in the painter's palette, including on a still. */
 .life-spread > .life-hero[data-face]::before {
   content: "";
   position: absolute;
   z-index: -1;
   pointer-events: none;
   inset: 0;
-  background: radial-gradient(ellipse 72% 82% at 53% 33%, transparent 48%, #05071057);
+  background:
+    radial-gradient(ellipse 39% 80% at -7% 23%, var(--source), transparent),
+    radial-gradient(ellipse 39% 81% at 104% 42%, var(--bounce), transparent),
+    radial-gradient(ellipse 72% 82% at 53% 33%, transparent 48%, #05071057);
 }
 .life-spread .faces-room {
   display: none;
+  position: absolute;
+  inset: 0;
+  z-index: -3;
+  pointer-events: none;
+  background: var(--room) center/cover;
+  opacity: 0.64;
+}
+/* A very tall tablet otherwise cuts off both sides of the gesture.
+ * Continue the frame with the selected room under the caption. */
+@media (min-width: 64rem) and (max-aspect-ratio: 6/5) {
+  .life-spread [data-face]:not([data-framing="close"]) > .faces-room {
+    display: block;
+    opacity: 0.22;
+    filter: blur(12px);
+    background-position: 50% 75%;
+  }
+  .life-spread > .life-hero[data-face]:not([data-framing="close"]) > :is(img, .faces-take) {
+    height: min(100%, 98vw);
+    mask-image: linear-gradient(to bottom, #000 79%, transparent);
+  }
 }
 @media (max-width: 63.99rem) {
+  /* Identical reservation on arrival, speaker, item and room cuts. Keep
+   * Life's existing compact keyboard layout for short screens. */
+  .life-spread > .life-hero[data-picture] {
+    min-height: clamp(10.5rem, 21svh, 15rem);
+  }
   .life-spread > .life-hero[data-face] > :is(img, .faces-take) {
     inset: 0 0 auto auto;
     height: 123%;
     width: auto;
-    max-width: 100%;
-    object-position: 50% 12%;
+    max-width: 78%;
+    object-position: 14% 12%;
     mask-image: linear-gradient(to right, transparent, #000 28%);
+  }
+  .life-spread > .life-hero[data-framing="left"] > :is(img, .faces-take) {
+    max-width: 61%;
+    object-position: left top;
+    mask-image: linear-gradient(to right, transparent, #000 21%);
+  }
+  .life-spread > .life-hero[data-framing="close"] > :is(img, .faces-take) {
+    top: -6%;
+    height: 140%;
   }
   .life-spread .faces-room {
     display: block;
-    position: absolute;
-    inset: 0;
-    z-index: -3;
-    pointer-events: none;
-    background: var(--room) center/cover;
-    opacity: 0.54;
   }
   .life-spread > .life-hero[data-face]::after {
     background:
@@ -56,6 +123,9 @@
     padding-right: 0;
     text-shadow: 0 2px 6px #070910;
   }
+  .life-spread > .life-hero[data-face] .life-location :is(h1, h2) {
+    font-size: clamp(1.48rem, 7.44vw, 3rem);
+  }
   .life-spread > .life-hero[data-face] .life-hero-kicker {
     line-height: 1.24;
     font-size: 0.66rem;
@@ -66,7 +136,7 @@
     font-size: 0.65rem;
     color: #d2d9df;
   }
-  .life-spread > .life-hero[data-face] .life-portrait-clock b {
+  .life-spread > .life-hero[data-face] .life-portrait-clock > span {
     display: none;
   }
 }
