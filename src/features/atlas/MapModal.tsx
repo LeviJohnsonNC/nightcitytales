@@ -211,56 +211,55 @@ export function MapModal({
                     </PlacePanel>
                   </>
                 ) : (
-                  <>
-                    {inserting && (
-                      <div className="nc-adding">
-                        <div className="nc-inline">
-                          <b>
-                            {before
-                              ? "Before " + stopName(before.key)
-                              : "After " + stopName(stops.at(-1)!.key)}
-                          </b>
-                          <button className="nc-text" onClick={planner.cancelAdding}>
-                            Cancel
-                          </button>
+                  <DirectoryPanel
+                    book={planner.personal}
+                    onTab={planner.personalTab}
+                    idea={planner.idea}
+                    dismiss={planner.dismiss}
+                    overlay={overlay}
+                    matches={planner.matches}
+                    query={planner.query}
+                    onQuery={planner.setQuery}
+                    need={planner.need}
+                    onNeed={planner.setNeed}
+                    districts={planner.districts}
+                    onDistricts={planner.setDistricts}
+                    filtered={planner.filtered}
+                    onArea={planner.toggleArea}
+                    deadline={!!by}
+                    insertion={
+                      inserting && (
+                        <div className="nc-adding">
+                          <div className="nc-inline">
+                            <b>
+                              {before
+                                ? "Before " + stopName(before.key)
+                                : "After " + stopName(stops.at(-1)!.key)}
+                            </b>
+                            <button className="nc-text" onClick={planner.cancelAdding}>
+                              Cancel
+                            </button>
+                          </div>
+                          {before && (
+                            <label>
+                              Time at new stop
+                              <Allowance
+                                label="Time at new stop"
+                                value={picker.stay}
+                                onChange={planner.allowance}
+                              />
+                            </label>
+                          )}
+                          <p>Times include the entire trip.</p>
                         </div>
-                        {before && (
-                          <label>
-                            Time at new stop
-                            <Allowance
-                              label="Time at new stop"
-                              value={picker.stay}
-                              onChange={planner.allowance}
-                            />
-                          </label>
-                        )}
-                        <p>Times include the entire trip.</p>
-                      </div>
-                    )}
-                    <DirectoryPanel
-                      book={planner.personal}
-                      onTab={planner.personalTab}
-                      idea={planner.idea}
-                      dismiss={planner.dismiss}
-                      overlay={overlay}
-                      matches={planner.matches}
-                      query={planner.query}
-                      onQuery={planner.setQuery}
-                      need={planner.need}
-                      onNeed={planner.setNeed}
-                      districts={planner.districts}
-                      onDistricts={planner.setDistricts}
-                      filtered={planner.filtered}
-                      onArea={planner.toggleArea}
-                      deadline={!!by}
-                      changing={inserting}
-                      onPick={pick}
-                      onSurprise={planner.surprise}
-                      clear={planner.clearFilters}
-                    >
-                      {tripTools}
-                    </DirectoryPanel>
-                  </>
+                      )
+                    }
+                    onPick={pick}
+                    onSurprise={planner.surprise}
+                    clear={planner.clearFilters}
+                  >
+                    {tripTools}
+                  </DirectoryPanel>
                 )}
               </div>
               {planner.error && (

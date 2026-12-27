@@ -144,7 +144,7 @@ type BrowserProps = {
   deadline: boolean;
   onArea: (value: Coverage) => void;
   clear: () => void;
-  changing: boolean;
+  insertion: ReactNode;
   children: ReactNode;
 };
 
@@ -167,9 +167,10 @@ export function DirectoryPanel({
   deadline,
   onArea,
   clear,
-  changing,
+  insertion,
   children,
 }: BrowserProps) {
+  const changing = !!insertion;
   const home = matches.find((m) => m.entry.home)?.entry;
   const places = matches.filter((m) => !m.entry.isDistrict);
   const zones = matches.filter((m) => m.entry.isDistrict);
@@ -189,6 +190,9 @@ export function DirectoryPanel({
       : list;
   return (
     <>
+      {/* On a short screen, keep the proposal and its price together.
+          Keep the stay control and onward destination just beneath it. */}
+      {!idea && insertion}
       <div className="nc-inline nc-browse-head">
         <h2>
           {changing
@@ -258,6 +262,7 @@ export function DirectoryPanel({
           )}
         </section>
       )}
+      {idea && insertion}
       {overlay?.personal && <PersonalTabs book={book} onTab={onTab} />}
       <div className="nc-search">
         <Search aria-hidden />

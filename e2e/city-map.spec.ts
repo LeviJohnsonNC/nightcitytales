@@ -643,6 +643,19 @@ test("surprise me fits a stay and the onward trip before a deadline", async ({ p
   const idea = dialog.locator(".nc-idea");
   await expect(idea).toContainText("Xanadu");
   await expect(idea).toContainText("Whole trip");
+  const initialSize = page.viewportSize()!;
+  for (const size of [
+    { width: 320, height: 568 },
+    { width: 568, height: 320 },
+  ]) {
+    await page.setViewportSize(size);
+    await expect(idea.getByRole("button", { name: /Add stop/ })).toBeInViewport({ ratio: 0.99 });
+    await expect(idea.getByRole("button", { name: "Dismiss suggestion" })).toBeInViewport({
+      ratio: 0.99,
+    });
+  }
+  await page.setViewportSize(initialSize);
+  await expect(page.getByLabel("Time at new stop")).toHaveValue("15");
   await expect(dialog.locator(".nc-route-line")).toHaveAttribute("data-suggestion", "t10");
   await button(page, "Route").click();
   await expect(dialog.locator(".nc-route-light")).toHaveAttribute("d", /L/);
