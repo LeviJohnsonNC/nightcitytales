@@ -1,6 +1,9 @@
 import { fileURLToPath } from "node:url";
 import { writeFile, readFile } from "node:fs/promises";
+
 const root = fileURLToPath(new URL(".", import.meta.url));
+const output = process.argv[2];
+if (!output || !output.endsWith(".html")) throw Error("Provide an output path ending in .html");
 const built = await Bun.build({
   entrypoints: [root + "study.ts"],
   format: "iife",
@@ -15,7 +18,8 @@ const art = await Promise.all(
       "data:image/webp;base64," + (await readFile(root + file + ".webp")).toString("base64"),
   ),
 );
+const page = await readFile(root + "viewer.html", "utf8");
 await writeFile(
-  process.argv[2],
-  `<!doctype html><html><head><meta charset="utf-8"><title>Study</title><style>*{margin:0}body{background:radial-gradient(ellipse at 86% 74%,#123449,transparent 57%),radial-gradient(ellipse at 8% 34%,#552326,#100e16 70%);overflow:hidden}canvas{display:block;width:100vw;height:100vh;touch-action:none}</style></head><body><canvas></canvas><script>window.art=${JSON.stringify(art)};${js}</script></body></html>`,
+  output,
+  page.replace("<!-- study -->", () => `<script>window.art=${JSON.stringify(art)};${js}</script>`),
 );

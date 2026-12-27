@@ -59,7 +59,8 @@ function shell(x: number, y: number, front = true): Vertex & { joint: Joint } {
   let relief = 0;
   if (front) {
     relief =
-      -10 * smooth(1, -4, gap) +
+      -10 * smooth(6, -6, gap) -
+      13 * smooth(200, 161, y) * smooth(9, -4, gap) +
       2.1 * bell(gap - 1, 1.7) +
       1.9 * bell(y - 266, 22) * bell(Math.abs(x) - 66, 14) -
       1.8 * bell(x, 4) * smooth(182, 233, y) +
@@ -105,29 +106,18 @@ function shell(x: number, y: number, front = true): Vertex & { joint: Joint } {
 function raisedCollar(m: Sculpt) {
   m.joint = "chest";
   // Knit undershirt follows the neck up inside the open jacket.
-  m.ring("jacket", 46, 13, (a, t) => {
+  m.ring("jacket", 58, 21, (a, t) => {
     const s = Math.sin(a),
       c = Math.cos(a);
-    const y =
-      lerp(152 + 11 * c + 14 * c * c, 200, t) - 1.1 * Math.sin(t * 26) + 1.4 * bell(t, 0.05);
-    const r = 42 + 11 * t + 1.2 * Math.sin(9.4 * t) - 14 * bell(t, 0.08);
+    const y = lerp(150 + 10 * c + 8 * c * c, 196 - 2 * c * c, t) + 2 * bell(t, 0.055);
+    const edge = 2.7 * bell(t - 0.08, 0.043) - 7 * bell(t, 0.056);
+    const r = 39 + 12 * t + 0.74 * Math.sin(9.4 * t) + edge;
     return {
-      p: [s * r * wide, c * (78 + t * 26 - 15 * bell(t, 0.067)) - 20, height(y)],
-      uv: [448 - 78 * s, 136 + 35 * t - 14 * s * s],
+      p: [s * r * wide, c * (82 + t * 18 + edge * 1.6 - 12 * bell(t - 1, 0.125)) - 19, height(y)],
+      uv: [448 - 85 * s, 131 + 47 * t - 23 * s * s],
       occlusion: 0.71 + 0.27 * t,
     };
   });
-  m.tube(
-    "rubber",
-    8,
-    56,
-    (t) => {
-      const a = t * 2 * Math.PI,
-        c = Math.cos(a);
-      return [73 * Math.sin(a), 74 * c - 19, height(152 + 11 * c + 14 * c * c)];
-    },
-    4.3,
-  );
   // A continuous crescent connects the two lapels behind the head.
   m.patch(
     "jacket",
@@ -273,7 +263,7 @@ function raisedCollar(m: Sculpt) {
       15,
       (u, t) => ({
         p: join(u, t),
-        uv: [447 + side * (136 - 20 * u), 76 + 57 * t + 6 * (1 - u)],
+        uv: [447 - side * (132 - 21 * u), 86 + 40 * t + 3 * (1 - u)],
         occlusion: 0.82,
       }),
       false,
@@ -300,11 +290,11 @@ function raisedCollar(m: Sculpt) {
       (u, t) => {
         const y = lerp(132, hi, t),
           inner = bone(0, y).p;
-        const root = shell(0.86 * section(field, y, 1) * side, Math.max(165, y)).p;
+        const root = shell(1.11 * section(field, y, 1) * side, Math.max(165, y)).p;
         return {
-          p: mix(inner, add(root, [0, -5, 0]), u),
-          uv: [446 + 125 * side + 42 * u, 88 + 42 * t],
-          occlusion: 0.63,
+          p: mix(inner, add(root, [0, -29, -7]), u),
+          uv: [447 - (126 + u * 18) * side, 95 + 30 * t],
+          occlusion: 0.46 + 0.28 * (1 - u),
         };
       },
       false,

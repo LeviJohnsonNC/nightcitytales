@@ -10,7 +10,7 @@ try {
   });
   page.on("console", (m) => console.log(m.text().slice(0, 220)));
   page.on("pageerror", (e) => console.log("error", String(e).slice(0, 240)));
-  await page.goto(pathToFileURL(root + "/stage.html").href);
+  await page.goto(pathToFileURL(root + "/stage.html").href + "?capture");
   await page.waitForFunction(() => window.model, {}, { timeout: 7000 });
   console.log(
     await page.evaluate(() => [window.model.sample.count, window.model.sample.triangles]),
@@ -19,6 +19,7 @@ try {
     await page.evaluate((p) => window.model.draw(p), p);
     await page.screenshot({ path: root + "/" + tag + "/" + id + ".png" });
   }
+  await page.evaluate(() => window.model.check());
 } finally {
   await browser.close();
 }

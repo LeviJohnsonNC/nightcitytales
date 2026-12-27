@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b0d13" />
+    <title>Solo · Night City Tales</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --paper: #f5f1e9;
+        --muted: #c9c3ba;
+        --ember: #ff553b;
+        --red: #6b2920;
+        --blue: #17415b;
+        --base: #100f17;
+        --gut: clamp(18px, 3.3vw, 54px);
+        --line: 1px solid #feeacf38;
+        --height: 48px;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #090c11;
+        color: var(--paper);
+        font:
+          15px system-ui,
+          sans-serif;
+        user-select: none;
+        -webkit-user-select: none;
+        overflow: hidden;
+      }
+      body[data-light="1"] {
+        --blue: #113464;
+        --red: #78204b;
+        --base: #0b0718;
+      }
+      body[data-light="2"] {
+        --blue: #647d86;
+        --red: #867667;
+        --base: #28333e;
+      }
+      main {
+        position: fixed;
+        inset: 0;
+        isolation: isolate;
+        background:
+          radial-gradient(ellipse at 81% 63%, var(--blue), transparent 55%),
+          radial-gradient(ellipse at 25% 37%, var(--red), var(--base) 68%);
+      }
+      main::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(
+            116deg,
+            transparent 36%,
+            #fff1 36.1%,
+            transparent 36.33%,
+            transparent 58%,
+            #0002 58.4%,
+            transparent 72%
+          ),
+          radial-gradient(ellipse at 50% 45%, transparent 28%, #05070c7d 78%, #07090df5);
+        opacity: 0.77;
+      }
+      main::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: linear-gradient(#06080b80, transparent 18%, transparent 72%, #030509b3 100%);
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        cursor: grab;
+        position: absolute;
+        inset: 0;
+        touch-action: none;
+      }
+      canvas:active {
+        cursor: grabbing;
+      }
+      canvas:focus-visible {
+        outline-offset: -4px;
+      }
+      #floor {
+        pointer-events: none;
+        overflow: hidden;
+        position: absolute;
+        inset: 0;
+      }
+      body.capture #floor {
+        display: none;
+      }
+      #floor i {
+        position: absolute;
+        left: 0;
+        top: 0;
+        height: 72px;
+        width: 192px;
+        transform-origin: 0 0;
+        background: radial-gradient(
+          ellipse closest-side,
+          #01020aef,
+          #02040977 53%,
+          transparent 100%
+        );
+        will-change: transform;
+      }
+      header,
+      footer {
+        position: fixed;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        left: max(var(--gut), env(safe-area-inset-left));
+        right: max(var(--gut), env(safe-area-inset-right));
+        pointer-events: none;
+        gap: 14px;
+      }
+      header {
+        top: max(var(--gut), env(safe-area-inset-top));
+      }
+      footer {
+        bottom: max(var(--gut), env(safe-area-inset-bottom));
+      }
+      small,
+      #meter,
+      #hint {
+        font:
+          600 11px/1.2 "SFMono-Regular",
+          Consolas,
+          monospace;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+      }
+      small {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        text-shadow: 0 2px 6px #000b;
+      }
+      #signal {
+        fill: var(--ember);
+        width: 29px;
+        height: 15px;
+      }
+      h1 {
+        font:
+          italic 900 clamp(38px, 5.6vw, 94px)/0.9 "Helvetica Neue",
+          Arial,
+          sans-serif;
+        letter-spacing: -0.07em;
+        margin: 0.14em 0 0.05em -0.06em;
+        text-transform: uppercase;
+      }
+      #tools,
+      #focus,
+      #action {
+        pointer-events: auto;
+        display: flex;
+        align-items: center;
+        padding: 4px;
+        gap: 2px;
+        background: #0b0f14e8;
+        border: var(--line);
+        box-shadow: 0 8px 26px #05091329;
+        border-radius: 12px;
+      }
+      #tools {
+        align-self: flex-start;
+      }
+      button {
+        background: transparent;
+        color: var(--muted);
+        border: 0;
+        padding: 0 17px;
+        height: var(--height);
+        border-radius: 8px;
+        cursor: pointer;
+        font: 600 14px/1 system-ui;
+        min-width: var(--height);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+      }
+      button:focus-visible,
+      canvas:focus-visible {
+        outline: 2px solid #73eafc;
+      }
+      button[aria-pressed="true"] {
+        background: var(--paper);
+        color: #11151b;
+      }
+      button[aria-pressed="true"] svg {
+        stroke: #11151b;
+      }
+      button span {
+        min-width: 2.6em;
+        text-align: left;
+      }
+      button.icon {
+        padding: 0;
+      }
+      button svg {
+        width: 21px;
+        height: 21px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      @media (hover: hover) {
+        button:hover {
+          color: #fff;
+          background: #ffffff29;
+        }
+        button[aria-pressed="true"]:hover {
+          color: #090c11;
+          background: #fff;
+        }
+      }
+      button[disabled] {
+        pointer-events: none;
+        opacity: 0.5;
+      }
+      #meter {
+        position: fixed;
+        top: 50%;
+        right: max(var(--gut), env(safe-area-inset-right));
+        display: flex;
+        flex-direction: column;
+        gap: 13px;
+        align-items: end;
+        transform: translateY(-50%);
+        pointer-events: none;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+      #meter::before,
+      #meter::after {
+        content: "";
+        display: block;
+        background: repeating-linear-gradient(to bottom, #fff5 0 1px, transparent 1px 9px);
+        width: 9px;
+        height: 55px;
+      }
+      #hint {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        text-align: center;
+        font-size: 10px;
+        color: #dfd9d0;
+        text-shadow: 0 2px 6px #030305;
+      }
+      #hint::before {
+        content: "↔";
+        font: 21px/1 system-ui;
+        letter-spacing: 0;
+      }
+      #play[aria-label="Pause"] .start,
+      #play[aria-label="Play"] .pause {
+        display: none;
+      }
+      #notice {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        background: #0b0d13;
+        color: var(--paper);
+        padding: 2rem;
+        text-align: center;
+        z-index: 3;
+      }
+      #notice:empty {
+        display: none;
+      }
+      body.capture :is(header, footer, #meter, #notice) {
+        display: none;
+      }
+      body.capture main::before,
+      body.capture main::after {
+        display: none;
+      }
+      body.capture main {
+        background:
+          radial-gradient(ellipse at 86% 74%, #123449, transparent 57%),
+          radial-gradient(ellipse at 8% 34%, #552326, #100e16 70%);
+      }
+      @media (max-width: 870px) {
+        #hint {
+          display: none;
+        }
+        button {
+          padding: 0 12px;
+        }
+        #tools span {
+          display: none;
+        }
+        #tools button {
+          padding: 0;
+        }
+      }
+      @media (max-width: 590px), (max-height: 480px) {
+        :root {
+          --height: 42px;
+          --gut: 14px;
+        }
+        button {
+          font-size: 13px;
+          padding: 0 10px;
+        }
+        #tools span,
+        #meter,
+        #hint {
+          display: none;
+        }
+        #tools button {
+          padding: 0;
+        }
+        small {
+          font-size: 9px;
+          letter-spacing: 0.07em;
+          gap: 6px;
+        }
+        h1 {
+          font-size: 35px;
+        }
+        #signal {
+          width: 20px;
+        }
+        #focus,
+        #action,
+        #tools {
+          gap: 1px;
+          padding: 3px;
+        }
+        footer {
+          gap: 6px;
+        }
+        #action button {
+          padding: 0 9px;
+        }
+        #action .icon {
+          padding: 0;
+        }
+      }
+      @media (max-width: 390px) {
+        :root {
+          --gut: 10px;
+        }
+        button {
+          padding: 0 8px;
+        }
+        #pose svg {
+          display: none;
+        }
+      }
+      @media (max-width: 345px) {
+        :root {
+          --gut: 7px;
+          --height: 40px;
+        }
+        #signal {
+          display: none;
+        }
+        #focus button,
+        #action button {
+          padding: 0 5px;
+        }
+        #action .icon {
+          padding: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main aria-label="3D character">
+      <div id="floor"><i></i><i></i></div>
+      <canvas
+        tabindex="0"
+        aria-label="Solo. Drag to turn and tilt, pinch or scroll to zoom, or use the arrow and plus or minus keys."
+      ></canvas>
+    </main>
+    <header>
+      <div>
+        <small
+          ><svg id="signal" viewBox="0 0 30 15" aria-hidden="true">
+            <path d="M0 15 7 0h6L6 15zm9 0 7-15h5l-7 15zm8 0 7-15h6l-7 15z" />
+          </svg>
+          Night City Tales</small
+        >
+        <h1>Solo</h1>
+      </div>
+      <div id="tools" role="group" aria-label="View settings">
+        <button id="glasses" aria-label="Shades" aria-pressed="false" title="Toggle shades (G)">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="m2 10 2-5m18 5-2-5M2 10h8l-1 6a2 2 0 0 1-2 1H5a3 3 0 0 1-3-3zm12 0h8v4a3 3 0 0 1-3 3h-2a2 2 0 0 1-2-1zm-4 1q2-2 4 0"
+            /></svg
+          ><span>Shades</span>
+        </button>
+        <button id="light" aria-label="Lighting" title="Change lighting (L)">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="4.2" />
+            <path
+              d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"
+            /></svg
+          ><span>Studio</span>
+        </button>
+        <button id="reset" class="icon" aria-label="Reset view" title="Reset view (R)">
+          <svg viewBox="0 0 24 24"><path d="M3 5v6h6M3.4 10a8.5 8.5 0 1 1 1.9 8" /></svg>
+        </button>
+      </div>
+    </header>
+    <div id="meter" aria-hidden="true"><span>0°</span></div>
+    <footer>
+      <div id="focus" role="group" aria-label="Framing">
+        <button aria-pressed="true">Face</button>
+        <button aria-pressed="false">Jacket</button>
+        <button aria-pressed="false">Full body</button>
+      </div>
+      <div id="hint">Drag to turn</div>
+      <div id="action" role="group" aria-label="Motion">
+        <button id="pose" title="Change pose (P)">
+          <svg viewBox="0 0 24 24">
+            <circle cx="14" cy="4.1" r="2" />
+            <path d="M5 13 7 9l5-1 4 4h4M12 8l-2 7 5 2 1 5m-6-7-2 5-4 1" /></svg
+          ><span>Idle</span>
+        </button>
+        <button id="play" class="icon" aria-label="Pause" title="Play or pause (Space)">
+          <svg viewBox="0 0 24 24">
+            <path class="pause" d="M8 5v14m8 0v14" stroke-width="4" />
+            <path class="start" d="M7 5v14l12-7z" fill="currentColor" />
+          </svg>
+        </button>
+      </div>
+    </footer>
+    <div id="notice" role="status">Loading the model…</div>
+    <!-- study -->
+  </body>
+</html>

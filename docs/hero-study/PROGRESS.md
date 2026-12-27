@@ -45,3 +45,15 @@ Next — Inspect the one character in the local test apartment, compare actual f
 Complete single-character model. Head through boots, a hand in the right pocket, anatomical left cyberarm, a textured role-switcher portrait and two geometry densities. Reviewed full1–2, hands1–2 and four apartment captures on Chromium/Metal. apt4 uses the same stock Solo location, pose framing and zoom for the comparison. Night and day both rendered. 20,001 room vertices, 33,598 triangles and 3,458 shadow triangles. Scoped tool tsc, ESLint and diff checks passed in heroTS10. Review only, not production. No physical device or campaign validation.
 
 Next — Check this one man in motion and in the test fight. Test the viewer and collect comparison footage, then run repository checks. No changes to the rest of the cast.
+
+### 2026-12-27 16:04:36 UTC · daca28dd · codex/hero-character-proof
+
+Pushed through daca28dd on draft #595. Local explorer in tools/art/hero now uses the game’s Body for idle, walk and guard. Offline viewer-check on ui1 passed interaction and responsive geometry at 1280, 390, 320 and 832 px, including paused motion. The screenshots exposed square boot shadows and a clipping issue between the collar and shirt. Revised the floor scale and inspected collarA/B plus a diagnostic material pass. No changes outside the study. The moving hands, shoulder material and pocket still need attention.
+
+Next — Finish those surfaces, repeat offline and local apartment checks on the changed implementation and test the same actor in the unsaved fight. Keep #594 paused.
+
+### 2026-12-27 16:05:06 UTC · daca28dd · codex/hero-character-proof
+
+ui2 corrected the floor shadow and shirt intersection. Scoped tsc, lint and diff checks passed in heroTS13. All four offline viewport checks passed with animation, rotation, glasses, lighting, pause with a frozen stride, reset, no network requests and no GL errors. Inspected the phone face, body and walking frames. This is an isolated art proof with a manually fitted garment.
+
+Next — Refine the pocket, hands and shoulder visible during the walk. Then check the same actor on the combat board and capture the review reel.
