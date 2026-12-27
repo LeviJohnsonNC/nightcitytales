@@ -8,6 +8,7 @@ db.campaign.home_place_key = "p4";
 db.campaign.known_places = ["p4", "d4", "g6", "s1"];
 export const api = fakeBackend(() => db);
 void api.setCampaignFlag(CAMPAIGN_ID, "map.favorite.g6", true);
+void api.setCampaignFlag(CAMPAIGN_ID, "map.favorite.w6", true);
 void api.appendCampaignEvent({
   campaign_id: CAMPAIGN_ID,
   type: "life_narration",

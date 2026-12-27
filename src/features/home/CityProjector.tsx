@@ -29,6 +29,7 @@ export function CityProjector({
 }: Props) {
   const [open, setOpen] = useState(false);
   const launcher = useRef<HTMLButtonElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
   const switching = useRef(false);
   useLayoutEffect(() => {
     if (!open && !planning) return;
@@ -73,9 +74,17 @@ export function CityProjector({
               </span>
             }
           >
-            <City {...{ from, minute, favorites }} onPlan={onPlan ? plan : undefined} />
+            <City
+              {...{ from, minute, favorites, closeButton }}
+              onPlan={onPlan ? plan : undefined}
+            />
           </Suspense>
-          <Dialog.Close className="hm-unplug" aria-label="Close hologram" title="Close hologram">
+          <Dialog.Close
+            ref={closeButton}
+            className="hm-unplug"
+            aria-label="Close hologram"
+            title="Close hologram"
+          >
             <X aria-hidden />
           </Dialog.Close>
         </Dialog.Content>

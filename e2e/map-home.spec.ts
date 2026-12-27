@@ -63,7 +63,7 @@ async function apartment(page: Page, paper = false) {
   await expect(projection.locator(paper ? ".hm-flat-city" : "canvas[data-ready=true]")).toBeVisible(
     { timeout: 30000 },
   );
-  await expect(projection.locator(".hm-holo-title")).toContainText("1 saved");
+  await expect(projection.locator(".hm-holo-title")).toContainText("2 saved");
   expect(loads).toBe(1);
   const clear = () => {
     expect(failures).toEqual([]);
@@ -94,10 +94,7 @@ test("a home hologram is lazy, keyboard controlled and shares its saved pins and
   await select.selectOption("norcal_military_base");
   const label = lit.locator("b");
   await expect(label).toContainText(/Military Base/i);
-  for (let i = 0; i < 12; ++i) {
-    const previous = await lit.getAttribute("style");
-    await button(page, "Rotate right").click();
-    await expect.poll(() => lit.getAttribute("style")).not.toEqual(previous);
+  async function checkClearance() {
     await expect(label).toBeInViewport({ ratio: 0.99 });
     await expect
       .poll(() =>
@@ -115,6 +112,35 @@ test("a home hologram is lazy, keyboard controlled and shares its saved pins and
       )
       .toEqual([]);
   }
+  async function checkOrbit() {
+    for (let i = 0; i < 12; ++i) {
+      const previous = await lit.getAttribute("style");
+      await button(page, "Rotate right").click();
+      await expect.poll(() => lit.getAttribute("style")).not.toEqual(previous);
+      await checkClearance();
+    }
+  }
+  await checkOrbit();
+  // Late font metrics can change either box without moving the paused
+  // camera or changing the viewport. Both changes must clear the title.
+  const wrap = await page.addStyleTag({ content: ".hm-beacon b { line-height: 24px }" });
+  await checkClearance();
+  await wrap.evaluate((el) => {
+    el.parentNode?.removeChild(el);
+  });
+  await expect(lit).not.toHaveAttribute("data-below", "");
+  const taller = await page.addStyleTag({
+    content: ".hm-holo-title strong { margin-bottom: 32px }",
+  });
+  await checkClearance();
+  await taller.evaluate((el) => {
+    el.parentNode?.removeChild(el);
+  });
+  // A long saved address swings underneath the close control in landscape.
+  await page.setViewportSize({ width: 568, height: 320 });
+  await select.selectOption("w6");
+  await expect(label).toHaveText("Pleasant Valley Apartments");
+  await checkOrbit();
   await page.setViewportSize(viewport);
   await select.selectOption("g6");
   await expect(lit).toHaveText("Club Atlantis");
@@ -143,7 +169,7 @@ test("a home hologram is lazy, keyboard controlled and shares its saved pins and
   await button(page, "Close").click();
   await expect(launch).toBeFocused();
   await launch.click();
-  await expect(projection.locator(".hm-holo-title")).toContainText("2 saved");
+  await expect(projection.locator(".hm-holo-title")).toContainText("3 saved");
   await expect(select.locator('option[value="t10"]')).toHaveText("Xanadu");
   await button(page, "Open city map").click();
   await expect(atlas.locator(".nc-stop")).toHaveCount(2);
