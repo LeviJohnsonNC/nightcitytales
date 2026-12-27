@@ -4,7 +4,18 @@ import type { SheetItem } from "../src/engine/screamsheet";
 import type { HomeStage } from "../src/features/home/stage/stage";
 import { apartment, watchPanels } from "./fixtures/night-city-broadcast/local";
 
-test.use({ launchOptions: { args: ["--enable-unsafe-swiftshader"] } });
+// Match the project's scene timing rig on macOS. Use the headless
+// software renderer on other platforms, including Linux CI.
+test.use({
+  launchOptions:
+    process.platform === "darwin"
+      ? {
+          channel: "chromium",
+          ignoreDefaultArgs: ["--enable-unsafe-swiftshader"],
+          args: ["--enable-gpu", "--use-angle=metal"],
+        }
+      : { args: ["--enable-unsafe-swiftshader"] },
+});
 test.setTimeout(150_000);
 
 declare global {
@@ -190,6 +201,7 @@ test("wordless glass follows the shipping combat board and never displaces the g
   });
   await page.emulateMedia({ reducedMotion: "reduce" });
   // One camera is held fixed so both real panels are in frame at once.
+  const original = page.viewportSize()!;
   await page.setViewportSize({ width: 1440, height: 900 });
   const selection = isMobile ? "g11&hour=night&cam=-395,-164,2.3" : "o3&hour=day&cam=-355,-113,2.6";
   await page.goto("/scene-review?outside=here&weather=rain&actors=1&at=" + selection, {
@@ -230,16 +242,457 @@ test("wordless glass follows the shipping combat board and never displaces the g
   await expect(grid).toHaveAttribute("viewBox", initialView!);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await expect.poll(panels, { timeout: 20000 }).not.toEqual(initial);
-  const rect = await stage.evaluate((el) => {
-    const a = el.querySelector("canvas")!.getBoundingClientRect();
-    const b = el.querySelector("svg.combat-arena")!.getBoundingClientRect();
-    return Math.max(
-      Math.abs(a.x - b.x),
-      Math.abs(a.y - b.y),
-      Math.abs(a.width - b.width),
-      Math.abs(a.height - b.height),
+  const alignment = () =>
+    stage.evaluate((el) => {
+      const a = el.querySelector("canvas")!.getBoundingClientRect();
+      const b = el.querySelector("svg.combat-arena")!.getBoundingClientRect();
+      return Math.max(
+        Math.abs(a.x - b.x),
+        Math.abs(a.y - b.y),
+        Math.abs(a.width - b.width),
+        Math.abs(a.height - b.height),
+      );
+    });
+  expect(await alignment()).toBeLessThan(1);
+  await page.setViewportSize(original);
+  await expect.poll(alignment).toBeLessThan(1);
+  await expect(grid).toBeVisible();
+  await expect(stage.locator("canvas")).toBeVisible();
+  expect((await panels()).length).toBeLessThanOrEqual(4);
+  expect(errors).toEqual([]);
+});
+
+for (const [paper, kind] of [
+  ["named", "job"],
+  ["fame", "fame"],
+  ["fight", "fight"],
+  ["undated", "place"],
+  ["old", "place"],
+  ["long", "job"],
+] as const) {
+  test(`published words survive the TV and the cutting · ${paper}`, async ({ page, isMobile }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
+    const errors = await apartment(page, "paper=" + paper);
+    await status(page);
+    const from = await state(page);
+    const [item] = await headlines(page);
+    expect(item?.kind).toBe(kind);
+    if (paper === "named" || paper === "fame")
+      expect(item!.headline + " " + item!.deck).toContain("Sable");
+    if (paper === "undated") expect(item!.day).toBeNull();
+    if (paper === "long") expect(item!.headline.length).toBeGreaterThan(120);
+    const open = button(page, "Broadcast");
+    await open.click();
+    await button(page, "City desk").click();
+    const tv = page.locator(".nc-viewer");
+    await correct(tv.locator("article"), item!);
+    expect(await tv.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    await expect(tv.locator("footer b")).toHaveText(
+      ["old", "undated"].includes(paper) ? "Archive" : "In print",
     );
+    expect(await tv.ariaSnapshot()).not.toMatch(/breaking/i);
+    await button(page, /^Read cutting/).click();
+    await correct(page.locator(".nc-cutting article"), item!);
+    await button(page, "Close cutting").click();
+    await button(page, "Close broadcast").click();
+    await expect(open).toBeFocused();
+    expect(await state(page)).toEqual(from);
+    expect(errors).toEqual([]);
   });
-  expect(rect).toBeLessThan(1);
+}
+
+for (const [screens, paper] of [
+  ["none", "quiet"],
+  ["off", "empty"],
+]) {
+  test(`an empty paper and independent Agent programming · ${screens}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const loads: string[] = [];
+    page.on("request", (r) => {
+      if (r.url().includes("/images/night-city-broadcast/")) loads.push(r.url());
+    });
+    const errors = await apartment(page, "screens=" + screens + "&paper=" + paper);
+    await home(page);
+    await expect(button(page, "Watch TV")).toHaveCount(0);
+    expect(await page.evaluate(() => window.homeStage.broadcast)).toBeNull();
+    await button(page, "Leave").click();
+    await status(page);
+    expect(loads).toEqual([]);
+    expect(await headlines(page)).toEqual([]);
+    const from = await state(page);
+    await button(page, "Broadcast").click();
+    const view = page.locator(".nc-viewer");
+    for (const station of ["Sunspit", "Sleepwalk", "Traffic", "Vellum", "Ratwire"]) {
+      await button(page, station).click();
+      await expect(button(page, station)).toHaveAttribute("aria-pressed", "true");
+      await expect(view.locator("article")).toHaveCount(0);
+      await expect(button(page, "City desk")).toHaveCount(0);
+      await expect(button(page, /^Read cutting/)).toHaveCount(0);
+    }
+    await expect.poll(() => loads.length).toBeGreaterThanOrEqual(4);
+    await escape(page);
+    await expect(view).toHaveCount(0);
+    expect(await state(page)).toEqual(from);
+    await button(page, /^Screamsheet/).click();
+    await expect(page.getByTestId("sheet-empty")).toBeVisible();
+    await escape(page);
+    expect((await state(page)).seen).toBeNull();
+    expect(errors).toEqual([]);
+  });
+}
+
+test("late, missing and unusable artwork leaves manual tuning and the real cutting", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const errors = await apartment(page, "screens=none&paper=place");
+  let ready!: () => void;
+  const hold = new Promise<void>((done) => {
+    ready = done;
+  });
+  await page.route("**/images/night-city-broadcast/vellum.webp", async (route) => {
+    await hold;
+    await route.continue();
+  });
+  await page.route("**/images/night-city-broadcast/sunspit.webp", (route) =>
+    route.fulfill({ status: 503 }),
+  );
+  await status(page);
+  const [item] = await headlines(page);
+  const from = await state(page);
+  await button(page, "Broadcast").click();
+  const glass = page.locator(".nc-viewer canvas");
+  const sample = () => glass.evaluate((c: HTMLCanvasElement) => c.toDataURL().length);
+  const early = await sample();
+  await expect(page.locator(".nc-caption")).toContainText("Vellum executive");
+  ready();
+  await expect.poll(sample).toBeGreaterThan(early + 10000);
+  await button(page, "Sunspit").click();
+  await expect(page.locator(".nc-caption")).toContainText("Contains no sun");
+  await button(page, "City desk").click();
+  await correct(page.locator(".nc-desk"), item!);
+  await escape(page);
+  await page.evaluate(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
+      configurable: true,
+      value: function (this: HTMLCanvasElement, ...args: unknown[]) {
+        if (this.closest(".nc-glass")) return null;
+        return Reflect.apply(original, this, args);
+      },
+    });
+  });
+  await button(page, "Broadcast").click();
+  await expect(button(page, "Manual tuning only")).toBeDisabled();
+  await button(page, "Ratwire").click();
+  await expect(page.locator(".nc-caption")).toBeVisible();
+  await button(page, "City desk").click();
+  await button(page, /^Read cutting/).click();
+  await correct(page.locator(".nc-cutting article"), item!);
+  await escape(page);
+  await escape(page);
+  expect(await state(page)).toEqual(from);
+  expect(errors).toEqual([]);
+});
+
+const pickSet = (page: Page, good: "tv" | "wallscreen") =>
+  page.evaluate((good) => {
+    const stage = window.homeStage;
+    stage.pick(stage.home.items.find((it) => it.good === good)!.id);
+  }, good);
+const sets = (page: Page) =>
+  page.evaluate(() => {
+    const s = window.homeStage;
+    const p = Reflect.get(s, "painter")!;
+    const texture = Reflect.get(p, "tv").texture;
+    const set = (name: string) => s.home.items.find((i) => i.good === name);
+    return {
+      wall: set("wallscreen")?.on ?? null,
+      wallX: set("wallscreen")?.x ?? null,
+      tube: set("tv")?.on ?? null,
+      linked: !!s.broadcast,
+      texture: !!texture && p.gl.isTexture(texture),
+      error: p.gl.getError(),
+    };
+  });
+
+test("a shared texture follows both power switches, moving, packing and a room reload", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const errors = await apartment(page, "keep&paper=place");
+  await home(page);
+  const watch = button(page, "Watch TV");
+  await expect
+    .poll(() => sets(page))
+    .toMatchObject({
+      wall: true,
+      tube: true,
+      linked: true,
+      texture: true,
+      error: 0,
+    });
+  const before = await sets(page);
+  const card = page.locator(".hm-card");
+  const power = (action: "on" | "off") =>
+    card.getByRole("button", { name: "Turn " + action, exact: true }).click({ timeout: 15000 });
+  await pickSet(page, "tv");
+  await power("off");
+  await expect(watch).toBeVisible();
+  await expect.poll(() => sets(page)).toEqual({ ...before, tube: false });
+  await pickSet(page, "wallscreen");
+  await power("off");
+  await expect(watch).toHaveCount(0);
+  await expect
+    .poll(() => sets(page))
+    .toEqual({
+      ...before,
+      wall: false,
+      tube: false,
+      linked: false,
+      texture: false,
+    });
+  await pickSet(page, "wallscreen");
+  await power("on");
+  await expect.poll(() => sets(page)).toEqual({ ...before, tube: false });
+  await button(page, "Decorate").click();
+  await expect(watch).toHaveCount(0);
+  await pickSet(page, "wallscreen");
+  await card.getByRole("button", { name: "Move", exact: true }).click();
+  await page.waitForTimeout(400);
+  const to = await page.evaluate(() => {
+    const s = window.homeStage;
+    const it = s.home.items.find((it) => it.good === "wallscreen")!;
+    return s.onPage([it.x + 0.5, it.y, it.z]);
+  });
+  await page.mouse.move(to.x, to.y);
+  await page.mouse.click(to.x, to.y);
+  await expect.poll(() => sets(page)).toMatchObject({ wall: true, wallX: before.wallX! + 0.5 });
+  await button(page, "Done").click();
+  await expect.poll(() => sets(page)).toMatchObject({ texture: true, error: 0 });
+  await button(page, "Decorate").click();
+  await pickSet(page, "wallscreen");
+  await card.getByRole("button", { name: "Put it away" }).click();
+  await button(page, "Done").click();
+  await expect(watch).toHaveCount(0);
+  const packed = { wall: null, wallX: null, tube: false, linked: false, texture: false, error: 0 };
+  await expect.poll(() => sets(page)).toEqual(packed);
+  await button(page, "Leave").click();
+  await expect(button(page, "Your place")).toBeVisible();
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await home(page);
+  await expect.poll(() => sets(page)).toEqual(packed);
+  await expect(watch).toHaveCount(0);
+  await pickSet(page, "tv");
+  await power("on");
+  await expect
+    .poll(() => sets(page))
+    .toEqual({ ...packed, tube: true, linked: true, texture: true });
+  const from = await state(page);
+  const [story] = await headlines(page);
+  await watch.click();
+  await button(page, "City desk").click();
+  await correct(page.locator(".nc-desk"), story!);
+  await escape(page);
+  await expect(watch).toBeFocused();
+  expect(await state(page)).toEqual(from);
+  expect(errors).toEqual([]);
+});
+
+const airtime = (page: Page) => page.evaluate(() => window.homeStage.broadcast!.seconds);
+const frozen = async (page: Page) => {
+  const time = await airtime(page);
+  await page.waitForTimeout(450);
+  expect(await airtime(page)).toBe(time);
+};
+const running = async (page: Page) => {
+  const time = await airtime(page);
+  await expect.poll(() => airtime(page)).not.toEqual(time);
+};
+const hide = (page: Page, hidden: boolean) =>
+  page.evaluate((hidden) => {
+    if (hidden) Object.defineProperty(document, "hidden", { configurable: true, value: true });
+    else Reflect.deleteProperty(document, "hidden");
+    document.dispatchEvent(new Event("visibilitychange"));
+  }, hidden);
+
+test("the room cuts to a consequence, then yields to the map, decoration and a hidden tab", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const errors = await apartment(page, "paper=place&screens=wall");
+  await home(page);
+  const from = await state(page);
+  const [item] = await headlines(page);
+  const show = () => page.evaluate(() => window.homeStage.broadcast!.current.show);
+  await expect.poll(show).toBe("vellum");
+  await running(page);
+  await hide(page, true);
+  await frozen(page);
+  await hide(page, false);
+  await running(page);
+  await expect.poll(show, { timeout: 40000 }).toBe("desk");
+  const watch = button(page, "Watch TV");
+  await watch.click();
+  const pause = button(page, "Pause broadcast");
+  await expect(pause).toBeFocused();
+  await correct(page.locator(".nc-desk"), item!);
+  await page.keyboard.press("Space");
+  await expect(button(page, "Play broadcast")).toBeFocused();
+  await frozen(page);
+  await page.keyboard.press("Space");
+  await running(page);
+  await hide(page, true);
+  await frozen(page);
+  await hide(page, false);
+  await running(page);
+  await escape(page);
+  await expect(watch).toBeFocused();
+  // Turn the wall out of view and return. A concealed set must
+  // never keep the animation or the texture upload loop running.
+  await page.keyboard.press("e");
+  await page.keyboard.press("e");
+  await expect.poll(async () => (await sets(page)).texture).toBe(false);
+  await frozen(page);
+  await page.keyboard.press("q");
+  await page.keyboard.press("q");
+  await expect.poll(async () => (await sets(page)).texture).toBe(true);
+  await running(page);
+  const project = button(page, "Project Night City");
+  await project.click();
+  const map = page.getByRole("dialog", { name: "Night City hologram" });
+  await expect(map.locator("canvas[data-ready=true]")).toBeVisible({ timeout: 30000 });
+  await frozen(page);
+  await escape(page);
+  await expect(project).toBeFocused();
+  await running(page);
+  await button(page, "Decorate").click();
+  await expect(watch).toHaveCount(0);
+  await frozen(page);
+  await button(page, "Done").click();
+  await running(page);
+  for (let i = 0; i < 4; i++) {
+    await watch.click();
+    await expect(pause).toBeFocused();
+    await button(page, "Ratwire").click();
+    await escape(page);
+    await expect(watch).toBeFocused();
+    expect(
+      await page.evaluate(() => {
+        const r = window.homeStage.broadcast!;
+        return [r.watching, Reflect.get(r, "listeners").size, window.homeStage.read().doing];
+      }),
+    ).toEqual([false, 0, null]);
+  }
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect
+    .poll(() => page.evaluate(() => window.homeStage.broadcast!.read().paused))
+    .toBe(true);
+  await frozen(page);
+  expect(await state(page)).toEqual(from);
+  expect(errors).toEqual([]);
+});
+
+test("company stays put while watching, and the receiver rests during sleep", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const errors = await apartment(page, "company&paper=place");
+  await home(page);
+  await button(page, "Ask somebody over").click();
+  const invite = button(page, /Ask Fern over/);
+  await expect(invite).toBeVisible();
+  await invite.click();
+  const here = () =>
+    page.evaluate(() =>
+      window.homeStage
+        .read()
+        .guests.filter((g) => !g.going)
+        .map((g) => g.name),
+    );
+  await expect.poll(here, { timeout: 40000 }).toContain("Fern");
+  const watch = button(page, "Watch TV");
+  await watch.click();
+  const from = await state(page);
+  await button(page, "Play broadcast").click();
+  await running(page);
+  await button(page, "City desk").click();
+  await button(page, /^Read cutting/).click();
+  await escape(page);
+  await button(page, "Play broadcast").click();
+  await running(page);
+  await escape(page);
+  await expect(watch).toBeFocused();
+  expect(await here()).toContain("Fern");
+  expect(await state(page)).toEqual(from);
+  await page.evaluate(() => {
+    const s = window.homeStage;
+    s.pick(s.home.items.find((it) => s.usesOf(it.id).includes("sleep"))!.id);
+  });
+  await page.locator(".hm-card").getByRole("button", { name: "Sleep" }).click();
+  await page.waitForFunction(() => window.homeStage.read().doing === "sleep", null, {
+    timeout: 40000,
+  });
+  await expect(watch).toHaveCount(0);
+  await frozen(page);
+  await expect(button(page, "Project Night City")).toBeDisabled();
+  await expect(watch).toBeVisible({ timeout: 50000 });
+  await expect.poll(async () => (await state(page)).clock).not.toEqual(from.clock);
+  await watch.click();
+  const morning = await state(page);
+  await button(page, "City desk").click();
+  await correct(page.locator(".nc-desk"), (await headlines(page))[0]!);
+  await escape(page);
+  expect(await state(page)).toEqual(morning);
+  expect(errors).toEqual([]);
+});
+
+test("a failed room texture leaves the real controls and an anonymous desk intact", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const errors = await apartment(page, "paper=leak&screens=crt");
+  await page.evaluate(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
+      configurable: true,
+      value: function (this: HTMLCanvasElement, ...args: unknown[]) {
+        if (this.width === 384 && this.height === 216 && args[0] === "2d")
+          throw new Error("No room picture");
+        return Reflect.apply(original, this, args);
+      },
+    });
+  });
+  await home(page);
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        Reflect.get(Reflect.get(Reflect.get(window.homeStage, "painter")!, "tv"), "failed"),
+      ),
+    )
+    .toBe(true);
+  await expect
+    .poll(() => sets(page))
+    .toMatchObject({
+      wall: null,
+      tube: true,
+      linked: true,
+      texture: false,
+      error: 0,
+    });
+  const from = await state(page);
+  const [leak] = await headlines(page);
+  const watch = button(page, "Watch TV");
+  await watch.click();
+  await button(page, "City desk").click();
+  await correct(page.locator(".nc-desk"), leak!);
+  expect(await page.locator(".nc-viewer").ariaSnapshot()).not.toContain("Sable");
+  await escape(page);
+  await expect(watch).toBeFocused();
+  expect(await state(page)).toEqual(from);
+  await pickSet(page, "tv");
+  await page.locator(".hm-card").getByRole("button", { name: "Turn off" }).click();
+  await expect(watch).toHaveCount(0);
+  await button(page, "Leave").click();
+  await expect(button(page, "Your place")).toBeVisible();
   expect(errors).toEqual([]);
 });

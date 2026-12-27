@@ -13,6 +13,13 @@ db.campaign.known_places = ["p4", "g6", "d4"];
 db.campaign.minute = params.has("day") ? 720 : 1320;
 db.character.character.handle = "Sable";
 const local = fakeBackend(() => db);
+if (params.has("company")) {
+  void local.saveCampaignNpc(CAMPAIGN_ID, "guest", {
+    name: "Fern",
+    data: { met: { is: "a neighbour", was: { who: "neighbour", at: "p4" }, day: 2 } },
+  });
+  void local.setNpcDisposition("npc-guest", 5);
+}
 
 let room = { ...firstHome("studio", "p4", []), eurobucks: 12000 };
 function place(good: string, x: number, y: number, turn: Wish["turn"] = 0) {
@@ -37,15 +44,22 @@ for (const it of room.items) {
   if (it.good === "bulb" && it.x < 4) it.on = false;
   if (screens === "off" && it.good === "wallscreen") it.on = false;
 }
-void local.setCampaignFlag(CAMPAIGN_ID, "home_room", {
-  v: 1,
-  rev: 1,
-  by: "fixture",
-  charge: 0,
-  tab: 0,
-  bill: null,
-  room,
-} as never);
+const kept = params.has("keep") && sessionStorage.getItem("test-broadcast-room");
+void local.setCampaignFlag(
+  CAMPAIGN_ID,
+  "home_room",
+  kept
+    ? JSON.parse(kept)
+    : ({
+        v: 1,
+        rev: 1,
+        by: "fixture",
+        charge: 0,
+        tab: 0,
+        bill: null,
+        room,
+      } as never),
+);
 
 const row = (type: string, data: unknown) =>
   local.appendCampaignEvent({ campaign_id: db.campaign.id, type, data });
@@ -70,6 +84,8 @@ if (paper === "mixed" || paper === "named") void job(["loud", "named"]);
 if (paper === "leak")
   void job(["clean"], { evidenceEnding: "leaked", missionId: generateJob(4).id, placeKey: null });
 if (paper === "quiet") void job(["clean"]);
+// A sufficiently public deed on a story without its own headline.
+if (paper === "fame") void job(["loud", "named"], { story: { id: "test", title: "Unprinted" } });
 if (paper === "long")
   void job([], {
     story: {
@@ -101,6 +117,8 @@ export const api = new Proxy(local, {
     if (typeof original !== "function" || /^(get|list|read|find|last)/.test(key)) return original;
     return (...args: unknown[]) => {
       writes.push(key === "setCampaignFlag" ? key + "/" + args[1] : key);
+      if (key === "setCampaignFlag" && args[1] === "home_room" && params.has("keep"))
+        sessionStorage.setItem("test-broadcast-room", JSON.stringify(args[2]));
       return Reflect.apply(original, target, args);
     };
   },
