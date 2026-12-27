@@ -280,14 +280,14 @@ export const NIGHT_AT_THE_OPERA: Mission = {
       title: "Background",
       page: 6,
       readAloud:
-        "Net 54 Crimewatchers: a string of missing persons across the University District claims its latest victim — Lucy Rhinemeyer, 19, daughter of Rocklin Augmentics Executive Engineer George Edward Rhinemeyer. Seven women gone in four weeks; NCPD has no leads. Early the next morning, a message arrives from Mr. Rhinemeyer's representative offering 500eb up front and 2,000eb per head on recovery, in whatever state you find her.",
+        "Net 54 Crimewatchers: a string of missing persons across the University District claims its latest victim — Lucy Rhinemeyer, 19. Her father, George Edward Rhinemeyer, is an executive engineer at Rocklin Augmentics. That makes seven women gone in four weeks; NCPD has no leads. Early the next morning, a message arrives from Mr. Rhinemeyer's representative offering 500eb up front and 2,000eb per head on recovery, in whatever state you find her.",
       gmBrief:
         "Set the neon-noir tone. A grieving Exec, a missing daughter, and a fee that is better than the work looks. Play it as the straightforward recovery it is being sold as — you have not been told otherwise, and neither has the Edgerunner.",
       truths: [
         {
           id: "pawn",
           kind: "motive",
-          fact: "This was never a recovery job. The Edgerunner is a pawn in a scheme by The Master, a Philharmonic Vampyre leader, to quietly deal with one of their own.",
+          fact: "This was never a recovery job. The Edgerunner is a pawn in a scheme: The Master, who leads the Philharmonic Vampyres, wants one of their own dealt with quietly.",
           skill: "deduction",
           difficulty: "Professional",
           // The Master says it himself when the Crew is finally received as a
@@ -336,9 +336,9 @@ export const NIGHT_AT_THE_OPERA: Mission = {
       title: "Getting Tickets",
       page: 7,
       gmBrief:
-        "A garish poster advertises 'A Night at the Opera with the Philharmonic Vampyres' at the old Night City Symphony Hall, just off campus — tomorrow night, tickets via Garden Patch, dress code 'Old World meets New World: Drama, Sensuality, Black Velvet, Danger.' Six students at the bus stop gossip: the shows are theatrical (and notoriously debauched), and the missing women have everyone on edge. One student gripes that their psychology thesis advisor has gone silent and stopped answering mail — a thread worth pulling.",
+        "A poster in three shades of red promises a night at the opera, with the Philharmonic Vampyres, tomorrow. It is at the Symphony Hall, just off campus. Tickets are on Garden Patch, and the dress code is black velvet and danger. Six students at the bus stop gossip: the shows are theatrical (and notoriously debauched), and the missing women have everyone on edge. One student gripes that their psychology thesis advisor has gone silent and stopped answering mail — a thread worth pulling.",
       playerBrief:
-        "A poster on campus: 'A Night at the Opera with the Philharmonic Vampyres', old Symphony Hall, tomorrow night, tickets through Garden Patch. Dress code is black velvet and danger. Student gossip says the shows get debauched — and that one psychology advisor has gone quiet and stopped answering mail.",
+        "A poster on campus for tomorrow’s show: a night at the opera, with the Philharmonic Vampyres, at the old Symphony Hall, tickets through Garden Patch. Dress code is black velvet and danger. Student gossip says the shows get debauched — and that one psychology advisor has gone quiet and stopped answering mail.",
       exits: [
         { to: "night_at_opera", label: "Buy tickets and attend the show" },
         {
@@ -534,7 +534,7 @@ export const NIGHT_AT_THE_OPERA: Mission = {
       title: "Epilogue",
       page: 14,
       gmBrief:
-        "With therapy, Lucy Rhinemeyer will live a full life again. The other six women are returned to their families; Rocklin Augmentics pays for postmortem biosculpting so they can be buried with their own faces. The Crew is paid the remainder of their wages. If they staked Ruthven through the heart — or did something equally dramatic, like taking his head — they've earned a favor with the Philharmonic Vampyres. The curtain falls on Night City. Lock your doors.",
+        "With therapy, Lucy Rhinemeyer will live a full life again. The families of the other six get them back; Rocklin Augmentics pays for postmortem biosculpting so they can be buried with their own faces. The Crew is paid the remainder of their wages. If they staked Ruthven through the heart — or did something equally dramatic, like taking his head — they've earned a favor with the Philharmonic Vampyres. The curtain falls on Night City. Lock your doors.",
       playerBrief: "It's over. Time to settle up, and to see what the night cost you.",
       exits: [],
     },

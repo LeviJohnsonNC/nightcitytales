@@ -71,7 +71,7 @@ const {
   needsOpening,
   openingJobId,
 } = await import("../openingOps");
-const { NIGHT_AT_THE_OPERA } = await import("@/engine");
+const { A_NIGHT_AT_THE_OPERA } = await import("@/engine");
 
 const DOORS: OpeningChoice[] = ["take_work", "see_someone", "just_living", "role_action"];
 
@@ -137,8 +137,8 @@ describe("chooseOpening", () => {
     expect(calls).toEqual(["situations", "event", "phase", "flag"]);
     const event = appendCampaignEvent.mock.calls[0]![0];
     expect(event).toMatchObject({ campaign_id: "c1", type: "hook_offered" });
-    expect((event["data"] as { missionId: string }).missionId).toBe(NIGHT_AT_THE_OPERA.id);
-    expect(openingJobId()).toBe(NIGHT_AT_THE_OPERA.id);
+    expect((event["data"] as { missionId: string }).missionId).toBe(A_NIGHT_AT_THE_OPERA.id);
+    expect(openingJobId()).toBe(A_NIGHT_AT_THE_OPERA.id);
   });
 
   it("take_work does not force an illegal phase move outside Life", async () => {

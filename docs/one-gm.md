@@ -136,10 +136,11 @@ alone.
 ## The big jobs
 
 The owner chose this on 26 December 2026: official missions remixed, and jobs of the same
-shape that [the game puts together itself](#the-ones-the-game-puts-together). The first is "Staying Vigilant". It is offered once,
-to somebody with a couple of jobs behind them, and can be failed for good. The second is "Reaping
-the Reaper", for somebody with a few more and a name. No spoilers here: the
-owner plays these fresh, so what is true in one is only in its own file in `src/engine/stories/`.
+shape that [the game puts together itself](#the-ones-the-game-puts-together). Each is
+offered once, and can be failed for good. There are five, and which comes next goes by how many
+jobs the player has behind them and what name they have (`from`, `nextStory`): "A Night at the
+Opera", which a new campaign can open with, then "Staying Vigilant", "Popcorn-Flavored Kibble",
+"Reaping the Reaper" and "Agents of Desire". No spoilers here: the owner plays these fresh, so what is true in one is only in its own file in `src/engine/stories/`.
 
 1. **A job like this is a small world.** People who want things, places that change, things to
    find out, things that happen if they are left alone, and several endings. Nothing in it is a
