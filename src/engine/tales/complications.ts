@@ -653,12 +653,14 @@ const COMPLICATIONS = [rival, tail, cop, offer, insider, plea, press];
 /** Somebody the player already knows. Their own number, and their own mind about them. */
 function known(tale: Tale, d: Deal, tie: TaleTie, n: number): Part {
   const { key, name } = tie;
-  const first = name.split(" ")[0]!;
+  // Whatever they are called to their face, which is not “Dr.”.
+  const words = name.split(" ").filter((w) => !/[."“”]/.test(w));
+  const first = words[0] ?? name;
   const base = {
     id: key,
     name,
     card: tie.is,
-    is: `${tie.is}. The player knows them already`,
+    is: `To the player: “${tie.is}”. The two of them have known each other since before this job`,
     voice: "the way they have always talked to the player",
     look: tie.gender ? { gender: tie.gender } : {},
   };

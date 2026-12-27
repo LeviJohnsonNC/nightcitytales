@@ -236,11 +236,16 @@ export type Past = {
   /** Places they know the way about in. */
   knows: ReadonlySet<string>;
 };
-const LOOKS = 24;
+const LOOKS = 40;
 /** The next one: a plot they have not seen for longest, about something it was not about the
  * last time, on ground they know if there is a choice, with nobody in it who shares a name with
  * somebody they have met. */
-export function nextTale(past: Past, rng: RNG, inDistrict: (placeKey: string) => string): string {
+export function nextTale(
+  past: Past,
+  rng: RNG,
+  inDistrict: (placeKey: string) => string,
+  factionIn: (said: string) => string | null = () => null,
+): string {
   const seen = past.offered.flatMap((id) => readTaleId(id)?.plot ?? []);
   const last = (plot: string) => seen.lastIndexOf(plot);
   const oldest = Math.min(...PLOTS.map((p) => last(p.id)));
@@ -267,7 +272,7 @@ export function nextTale(past: Past, rng: RNG, inDistrict: (placeKey: string) =>
   const taken = new Set(past.taken.flatMap((name) => name.toLowerCase().split(" ")));
   const score = (id: string) => {
     const story = taleStory(id)!;
-    const clash = story.people.some(
+    const alike = story.people.filter(
       (p) =>
         p.id !== tie?.key &&
         !p.name.startsWith("The ") &&
@@ -275,11 +280,14 @@ export function nextTale(past: Past, rng: RNG, inDistrict: (placeKey: string) =>
           .toLowerCase()
           .split(" ")
           .some((w) => taken.has(w)),
-    );
+    ).length;
+    // Nobody hires somebody they would sooner have shot.
+    const hired = factionIn(story.offer.clientOrg);
     const spot = story.spots.find((s) => s.id === story.offer.spot)!;
     return (
-      (clash ? 0 : 4) +
-      (truthIn(id) !== was ? 2 : 0) +
+      (hired && past.foes.includes(hired) ? 0 : 100) +
+      (truthIn(id) !== was ? 50 : 0) -
+      alike * 2 +
       (past.knows.has(inDistrict(spot.placeKey)) ? 1 : 0)
     );
   };

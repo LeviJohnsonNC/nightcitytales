@@ -7,7 +7,11 @@
     [1500, 1600, 1800, 2000]
   ],
   "complications": [1, 2, 2],
-  "past": { "tie": 0.7, "foe": 0.6, "after": 0.4 },
+  "past": {
+    "tie": 0.7,
+    "foe": 0.6,
+    "after": 0.4
+  },
   "strangers": {
     "men": [
       "Abel",
@@ -37,7 +41,49 @@
       "Wendell",
       "Yusuf",
       "Zoltan",
-      "Cormac"
+      "Cormac",
+      "Aldo",
+      "Amadou",
+      "Aurelio",
+      "Bram",
+      "Casimir",
+      "Corentin",
+      "Dmitri",
+      "Edvin",
+      "Ezekiel",
+      "Florin",
+      "Goran",
+      "Hamid",
+      "Horacio",
+      "Ignatius",
+      "Isidro",
+      "Jarek",
+      "Joaquin",
+      "Kofi",
+      "Leandro",
+      "Ludo",
+      "Malik",
+      "Marek",
+      "Milos",
+      "Nestor",
+      "Oleg",
+      "Omari",
+      "Oswin",
+      "Piotr",
+      "Radu",
+      "Reuben",
+      "Rolf",
+      "Sandor",
+      "Sefu",
+      "Stellan",
+      "Tadeo",
+      "Thaddeus",
+      "Tomasz",
+      "Ulises",
+      "Vadim",
+      "Wojtek",
+      "Yannick",
+      "Zubin"
     ],
     "women": [
       "Adaeze",
@@ -67,7 +113,47 @@
       "Zofia",
       "Bronagh",
       "Imogen",
-      "Dolores"
+      "Dolores",
+      "Adela",
+      "Amara",
+      "Annika",
+      "Beatriz",
+      "Bettina",
+      "Cosima",
+      "Danuta",
+      "Eleni",
+      "Farida",
+      "Fatou",
+      "Galina",
+      "Hedda",
+      "Henrike",
+      "Ilana",
+      "Ines",
+      "Jadwiga",
+      "Jovana",
+      "Kateryna",
+      "Keiko",
+      "Lorna",
+      "Ludmila",
+      "Maren",
+      "Mirembe",
+      "Nkechi",
+      "Odile",
+      "Olena",
+      "Paloma",
+      "Perpetua",
+      "Ramona",
+      "Renata",
+      "Rhona",
+      "Saoirse",
+      "Solveig",
+      "Tatsuki",
+      "Thandiwe",
+      "Valeria",
+      "Wilhelmina",
+      "Xiomara",
+      "Yevgenia",
+      "Zuleika"
     ],
     "names": [
       "Abara",
@@ -113,7 +199,93 @@
       "Szabo",
       "Tremblay",
       "Vantongeren",
-      "Wojcik"
+      "Wojcik",
+      "Adjei",
+      "Albescu",
+      "Andrade",
+      "Arslan",
+      "Baptiste",
+      "Bielski",
+      "Bogdanov",
+      "Brannigan",
+      "Caruso",
+      "Chaudhry",
+      "Chukwu",
+      "Corrigan",
+      "Dabrowski",
+      "Delacroix",
+      "Diallo",
+      "Drummond",
+      "Echeverria",
+      "Eriksen",
+      "Fontaine",
+      "Fujimoto",
+      "Gallardo",
+      "Gbeho",
+      "Grimaldi",
+      "Gunnarsson",
+      "Halvorsen",
+      "Hashemi",
+      "Hernanz",
+      "Holloway",
+      "Ilves",
+      "Jovanovic",
+      "Juarez",
+      "Kamara",
+      "Katsaros",
+      "Kessler",
+      "Kobayashi",
+      "Kruger",
+      "Laurier",
+      "Lazarov",
+      "Leclerc",
+      "Lombardi",
+      "Maalouf",
+      "Madaki",
+      "Mancuso",
+      "Marchenko",
+      "Mendieta",
+      "Mikkelsen",
+      "Moravec",
+      "Mukherjee",
+      "Nassar",
+      "Ndiaye",
+      "Nowicki",
+      "Obuya",
+      "Olufemi",
+      "Osterberg",
+      "Paszek",
+      "Peralta",
+      "Pietrangeli",
+      "Qureshi",
+      "Radcliffe",
+      "Rahimi",
+      "Renaud",
+      "Rosales",
+      "Sabatini",
+      "Sandoval",
+      "Sorokin",
+      "Stavros",
+      "Szymanski",
+      "Takahashi",
+      "Tamboli",
+      "Thibault",
+      "Trujillo",
+      "Uchida",
+      "Urbanek",
+      "Valdivia",
+      "Vasile",
+      "Verhoeven",
+      "Villalobos",
+      "Voss",
+      "Wachowicz",
+      "Weatherby",
+      "Wiebe",
+      "Xenakis",
+      "Yamadera",
+      "Yeboah",
+      "Zawadi",
+      "Zielinski"
     ]
   },
   "manners": [
@@ -234,62 +406,109 @@
     {
       "name": "The one with the gold teeth",
       "is": "smiles so that people will look at them",
-      "look": { "hair": "short", "color": "yellow" }
+      "look": {
+        "hair": "short",
+        "color": "yellow"
+      }
     },
     {
       "name": "The one in the rain hat",
       "is": "has not taken it off indoors in years",
-      "look": { "hair": "hat", "color": "green" }
+      "look": {
+        "hair": "hat",
+        "color": "green"
+      }
     },
     {
       "name": "The quiet one",
       "is": "has not said a word since coming in and is the one to watch",
-      "look": { "hair": "tied", "color": "black", "dye": "black" }
+      "look": {
+        "hair": "tied",
+        "color": "black",
+        "dye": "black"
+      }
     },
     {
       "name": "The one with the neck tattoo",
       "is": "keeps looking at a photograph and putting it away",
-      "look": { "hair": "bald", "color": "red" }
+      "look": {
+        "hair": "bald",
+        "color": "red"
+      }
     },
     {
       "name": "The big one",
       "is": "has to turn a little sideways for doors",
-      "look": { "hair": "bald", "color": "gray", "gender": "male" }
+      "look": {
+        "hair": "bald",
+        "color": "gray",
+        "gender": "male"
+      }
     },
     {
       "name": "The one with the pink mohawk",
       "is": "is having a lovely time",
-      "look": { "hair": "mohawk", "dye": "pink", "color": "pink" }
+      "look": {
+        "hair": "mohawk",
+        "dye": "pink",
+        "color": "pink"
+      }
     },
     {
       "name": "The one with one glove",
       "is": "does not explain the glove",
-      "look": { "hair": "short", "dye": "white", "color": "white" }
+      "look": {
+        "hair": "short",
+        "dye": "white",
+        "color": "white"
+      }
     },
     {
       "name": "The redhead",
       "is": "chews gum, and stops chewing when it matters",
-      "look": { "hair": "long", "dye": "red", "color": "orange", "gender": "female" }
+      "look": {
+        "hair": "long",
+        "dye": "red",
+        "color": "orange",
+        "gender": "female"
+      }
     },
     {
       "name": "The one in the hood",
       "is": "stays by the door because somebody told them to",
-      "look": { "hair": "hood", "color": "purple" }
+      "look": {
+        "hair": "hood",
+        "color": "purple"
+      }
     },
     {
       "name": "The old hand",
       "is": "has done this for thirty years and would like to be sitting down",
-      "look": { "hair": "short", "dye": "gray", "color": "brown", "old": true }
+      "look": {
+        "hair": "short",
+        "dye": "gray",
+        "color": "brown",
+        "old": true
+      }
     },
     {
       "name": "The one with the blue hair",
       "is": "is new, and very keen",
-      "look": { "hair": "big", "dye": "blue", "color": "blue" }
+      "look": {
+        "hair": "big",
+        "dye": "blue",
+        "color": "blue"
+      }
     },
     {
       "name": "The one with the long braid",
       "is": "ties it back before doing anything, and has just tied it back",
-      "look": { "hair": "tied", "dye": "blond", "color": "gray", "gender": "female" }
+      "look": {
+        "hair": "tied",
+        "dye": "blond",
+        "color": "gray",
+        "gender": "female"
+      }
     }
   ],
   "crews": {
