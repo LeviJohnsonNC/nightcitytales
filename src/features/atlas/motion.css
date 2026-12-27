@@ -278,6 +278,10 @@
     0 0 36px #030a19bb,
     3px 3px 0 #034769;
 }
+/* A five-line corporate name must leave room above it for the moving marker. */
+.nc-film-caption h3[data-long] {
+  font-size: clamp(21px, min(5.4vw, 7.6vh), 94px);
+}
 .nc-film-meter {
   position: relative;
   height: 3px;

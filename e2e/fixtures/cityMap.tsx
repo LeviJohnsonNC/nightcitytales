@@ -151,7 +151,8 @@ export function SceneReview() {
         travelBusy={params.has("busy")}
         {...(params.has("job") ? {} : { onTravel: depart })}
       />
-      <output>{JSON.stringify(trips)}</output>
+      {/* Long receipts must not change the emulated phone's viewport on rotation. */}
+      <output style={{ overflowWrap: "anywhere" }}>{JSON.stringify(trips)}</output>
     </main>
   );
 }

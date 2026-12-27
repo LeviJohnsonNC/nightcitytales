@@ -1,5 +1,13 @@
 import { DISTRICTS } from "@/engine/geography";
-import { atAddress, fitPoints, GROUND, type Point, type Frame, type Camera } from "./camera";
+import {
+  atAddress,
+  fitPoints,
+  GROUND,
+  shotDistance,
+  type Point,
+  type Frame,
+  type Camera,
+} from "./camera";
 import { showpiece } from "./landmarks";
 
 export type Focus =
@@ -16,6 +24,11 @@ function neighbourhood(points: Point[], frame: Frame) {
 }
 
 export function frameTarget(focus: Focus, frame: Frame, from: string): Camera {
+  const camera = compose(focus, frame, from);
+  return frame.flat ? { ...camera, dist: shotDistance(frame, camera.dist) } : camera;
+}
+
+function compose(focus: Focus, frame: Frame, from: string): Camera {
   const here = atAddress(from) ?? core;
   switch (focus.kind) {
     case "skyline": {

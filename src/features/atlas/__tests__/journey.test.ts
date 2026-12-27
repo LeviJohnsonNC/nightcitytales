@@ -4,7 +4,9 @@ import { planRoute } from "@/engine/mapTravel";
 import { getVehicle, vehicleTravelRule } from "@/engine/vehicles";
 import { along, confirmedJourney, journeyShot, REVEAL_MS } from "../journey";
 import { readMapSettings } from "../mapSettings";
-import { atAddress, cameraView } from "../scene/camera";
+import { atAddress, cameraView, MAP_WIDTH } from "../scene/camera";
+import { frameTarget } from "../scene/framing";
+import { MAP_PICTURE } from "../mapWarp";
 import { traceRoute } from "../itinerary";
 
 const start = { from: "heywood_docks", clock: { day: 3, minute: 1430 }, ride: "cab" as const };
@@ -50,6 +52,27 @@ describe("presentation of a single saved map trip", () => {
     expect(trip.path[0]).toMatchObject(atAddress(from)!);
     expect(trip.leg.request.mode).toEqual(leg.request.mode);
     expect(trip.path).toHaveLength(2);
+  });
+  it("keeps the print legible in large flat views during a flight and on landing", () => {
+    const f = { width: 1440, height: 900, flat: true };
+    const trip = confirmedJourney(planRoute(start, [{ key: "t10" }]).legs[0]!, 0)!;
+    const place = frameTarget({ kind: "place", key: "t10" }, f, start.from);
+    const poses = [
+      place,
+      frameTarget({ kind: "here" }, f, start.from),
+      ...Array.from(
+        { length: 25 },
+        (_, i) => journeyShot(trip, f, (i * trip.duration) / 24).camera,
+      ),
+    ];
+    for (const pose of poses) {
+      const view = cameraView(pose, f);
+      const left = view.project({ x: -MAP_WIDTH / 2, z: 0 });
+      const right = view.project({ x: MAP_WIDTH / 2, z: 0 });
+      expect((right.x - left.x) / MAP_PICTURE.width).toBeLessThanOrEqual(3.251);
+    }
+    expect(cameraView(place, f).project(atAddress("t10")!)).toMatchObject({ x: 720, y: 450 });
+    expect(cameraView({ ...place, dist: 1 }, f).dist).toBe(1);
   });
   it("does not play a nonexistent or stationary segment", () => {
     const leg = planRoute(start, [{ key: "d4" }]).legs[0]!;

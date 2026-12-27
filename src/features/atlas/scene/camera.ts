@@ -3,8 +3,9 @@ import { MAP_PICTURE, placeOnMap } from "../mapWarp";
 
 // The model was baked in units of 50 pixels of the warped neon print.
 // All movement, path finding and saved positions stay in atlas space.
-export const MAP_WIDTH = MAP_PICTURE.width / 50;
-export const MAP_HEIGHT = MAP_PICTURE.height / 50;
+const PRINT_PIXELS_PER_UNIT = 50;
+export const MAP_WIDTH = MAP_PICTURE.width / PRINT_PIXELS_PER_UNIT;
+export const MAP_HEIGHT = MAP_PICTURE.height / PRINT_PIXELS_PER_UNIT;
 export const GROUND = 0.26;
 export type Point = { x: number; z: number };
 export type Vec3 = [number, number, number];
@@ -25,6 +26,13 @@ export function atAddress(key: string): Point | undefined {
 const RAD = Math.PI / 180;
 const FOCAL = 1 / Math.tan(16 * RAD);
 export const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
+
+/** Limit automatic shots to 3.25 CSS pixels per print pixel so neighboring
+ * blocks stay legible. Manual zoom keeps its usual range. */
+export function shotDistance(frame: Frame, distance: number) {
+  if (!frame.flat) return distance;
+  return Math.max(distance, (frame.height * 0.5 * FOCAL) / (PRINT_PIXELS_PER_UNIT * 3.25));
+}
 
 export function constrain(cam: Camera): Camera {
   return {

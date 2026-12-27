@@ -128,7 +128,7 @@ export function TravelFilm({ journey, frame, paint, paper, onSkip }: Props) {
           </span>
           <span className="nc-film-bridge" ref={crossing} aria-hidden />
         </div>
-        <h3>{target}</h3>
+        <h3 data-long={target.length > 24 || undefined}>{target}</h3>
         <div className="nc-film-meter" aria-hidden>
           <div ref={bar} />
         </div>

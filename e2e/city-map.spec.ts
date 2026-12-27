@@ -910,3 +910,53 @@ test("bare ground zooms at the tap and never selects an address", async ({ page 
   }
   expect(errors).toEqual([]);
 });
+
+test("a long address leaves the route and Skip visible through a mid-trip rotation", async ({
+  page,
+}, info) => {
+  const small = info.project.name === "phone";
+  const sizes: [number, number][] = small
+    ? [
+        [320, 568],
+        [568, 320],
+        [390, 844],
+      ]
+    : [
+        [1280, 720],
+        [768, 1024],
+      ];
+  const { dialog, errors, trigger } = await openMap(page, "minute=1428&nomad");
+  await button(page, "2D").click();
+  await dialog.getByRole("searchbox").fill("Petrochem & SovOil");
+  await dialog.locator(".nc-results .nc-address").first().click();
+  await moving(page);
+  await dialog.locator(".nc-go").click();
+  const film = dialog.locator(".nc-film");
+  await expect(film.locator("h3")).toHaveText(
+    "Petrochem & SovOil Joint Temporary Housing Solution",
+  );
+  const skip = button(page, "Skip travel animation");
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height });
+    await expect(skip).toBeInViewport({ ratio: 0.98 });
+    await expect(film.locator(".nc-film-caption")).toBeInViewport({ ratio: 0.98 });
+    await expect
+      .poll(() =>
+        film.evaluate((el) => {
+          const cap = el.querySelector(".nc-film-caption")!.getBoundingClientRect();
+          const screen = el.getBoundingClientRect();
+          return (
+            cap.top > screen.top + screen.height * 0.53 &&
+            cap.bottom <= document.documentElement.clientHeight &&
+            el.scrollWidth <= el.clientWidth + 1 &&
+            (window.visualViewport?.scale ?? 1) === 1
+          );
+        }),
+      )
+      .toBe(true);
+  }
+  await skip.click();
+  await expect(trigger).toBeFocused();
+  expect(JSON.parse((await page.locator("main > output").textContent())!)).toHaveLength(1);
+  expect(errors).toEqual([]);
+});

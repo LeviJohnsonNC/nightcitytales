@@ -1,8 +1,8 @@
-# Night City map · milestone 6 · 2026-12-27 02:08:02 UTC
+# Night City map · milestone 6 · 2026-12-27 02:31:14 UTC
 
 - [PR #588](https://github.com/LeviJohnsonNC/nightcitytales/pull/588) · `codex/city-in-motion` from merged #586 (b013b84a). Worktree /private/tmp/nct-city-map-01a2af4d. Keep the original checkout and its unrelated changes untouched. Logs in /private/tmp/nct-journey-01a2af4d.
 - Aim for optional confirmed-leg cinematics, arrival and screen transitions, district sound and effects, adaptive detail and mobile controls with reduced motion and a fast flat map. Keep travel authority in Life.
-- CI passed on 2b67e82d. This checkpoint adds anchored one-thumb zoom, larger targets, held-travel controls, clipped trail paths and fewer off-screen renders. Verified typecheck, full lint (16 prior warnings), changed-file formatting, 93 atlas tests, eight phone layouts, thumb gestures, 10/10 extra6 checks covering keyboard focus, cancellation, held and stale trips and settings accessibility. Isolated 1440×900 Chromium on Metal submitted ~60 trip frames/s (cadence6d), phone-sized Saver ~24 (saverCamera6). No >50ms main-thread tasks in those two runs after removing hidden address rows during travel. Next run complete tests, production build, desktop and phone regression suite, then finish capture and documentation. No hosted campaign tested.
+- Previous implementation 15d6a523 passed both CI jobs (52042311953), 8,220 tests, production build and local Chromium suite6 (81 passes, one mobile keyboard skip). This checkpoint in src/features/atlas and e2e limits automatic 2D magnification and protects long captions on rotation. Local checks passed with 94 atlas tests, both new rotation cases, typecheck, changed code formatting and lint (16 existing warnings). Docs and screenshots are local. Next check wideFinal6 for both map suites, rerun the full unit suite and build, review the demo and finalize the PR. Local campaigns only, Vite on 127.0.0.1:5813.
 - Resume with “Check the branch and PR, then finish city map milestone 6 from this handoff.”
 
 # Night City map · milestone 5 merged in #586

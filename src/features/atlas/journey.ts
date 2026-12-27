@@ -1,7 +1,15 @@
 import { getDistrict, resolvePosition } from "@/engine/geography";
 import type { RoutePlan } from "@/engine/mapTravel";
 import { traceRoute } from "./itinerary";
-import { atAddress, clamp, fly, GROUND, type Frame, type Point } from "./scene/camera";
+import {
+  atAddress,
+  clamp,
+  fly,
+  GROUND,
+  shotDistance,
+  type Frame,
+  type Point,
+} from "./scene/camera";
 import { frameTarget } from "./scene/framing";
 
 export type Leg = RoutePlan["legs"][number];
@@ -66,7 +74,9 @@ export function journeyShot(journey: Journey, frame: Frame, now: number, hasArt 
     y: GROUND + 0.065,
     el: 35 + 24 * speed,
     az: -31 + 28 * progress,
-    dist: (near + speed * lift + 1.9 * (1 - clamp(time / 840, 0, 1)) ** 2) * wide,
+    dist:
+      shotDistance(frame, near * wide) +
+      (speed * lift + 1.9 * (1 - clamp(time / 840, 0, 1)) ** 2) * wide,
   };
   const target = frameTarget({ kind: "place", key: request.to }, frame, request.from);
   const reveal = clamp((time - arrival + 460) / 1400, 0, 1);
