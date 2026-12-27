@@ -13,6 +13,7 @@ import {
   type Item,
   type Side,
 } from "@/engine/homeRoom";
+import type { Receiver } from "@/features/broadcast/receiver";
 import type { MaterialSet } from "@/features/play/courtyard/surfaceMaterials";
 import type { Mesh } from "./build";
 import * as G from "./gl";
@@ -29,6 +30,7 @@ import * as S from "./shaders";
 import { innerShadesOf, panesOf, shadesOf, shellOf } from "./shell";
 import { drawTogether, dropTogether, together, type Placed, type Together } from "./still";
 import { Surfaces } from "./surfaces";
+import { cast, television, Television } from "./television";
 import {
   cross,
   flatten,
@@ -225,6 +227,9 @@ export class Painter {
   private things: Together | null = null;
   private whose: number[] = [];
   private lamps: Lamp[] = [];
+  private sets: Item[] = [];
+  private readonly tv: Television;
+  private tint: V3 | null = null;
   private projector: Lamp | null = null;
   private lights() {
     return this.projector ? [...this.lamps, this.projector] : this.lamps;
@@ -272,6 +277,7 @@ export class Painter {
       throw new Error("This browser cannot draw the room");
     gl.getExtension("OES_texture_float_linear");
     this.gl = gl;
+    this.tv = new Television(gl);
     this.home = home;
     this.still = new Program(gl, S.SCENE_VERTEX, S.STILL_FRAGMENT);
     this.shade = new Program(gl, S.SHADE_VERTEX, S.SHADE_FRAGMENT);
@@ -444,7 +450,10 @@ export class Painter {
     }
     if (this.things) dropTogether(gl, this.things);
     this.things = together(gl, things);
-    this.lamps = lampsIn(home, this.hidden);
+    this.sets = home.items.filter(
+      (it) => it.on && television(it.good) && !this.hidden.has(it.id) && !this.gone(it),
+    );
+    this.lamps = cast(lampsIn(home, this.hidden), this.sets, this.tint);
     this.solids = roomShades(home, this.hidden);
     const casters =
       home.items
@@ -959,10 +968,20 @@ export class Painter {
       lean = false,
       ring = [1, 0.75, 0.35] as V3,
       projector = null as Lamp | null,
+      broadcast = null as Receiver | null,
+      hold = false,
     } = {},
   ) {
     const { gl } = this;
     if (this.closed || gl.isContextLost()) return;
+    this.tv.update(broadcast, this.sets, now, viewFrom(this.yaw), camera, this, hold);
+    // Only a change of programme relights the room. Camera movement and
+    // individual video frames do not invalidate any cached shadows.
+    if (this.tv.tint !== this.tint) {
+      this.tint = this.tv.tint;
+      this.lamps = cast(lampsIn(this.home, this.hidden), this.sets, this.tint);
+      this.dirty = true;
+    }
     // A cut to or from the projector needs a matching first exposure
     // before the room can be held as a static backdrop.
     const cut = projector !== this.projector;
@@ -1222,22 +1241,29 @@ export class Painter {
   ) {
     const { screens } = this.model(look);
     if (!screens.length) return;
+    const tv = television(look.good);
+    const picture = tv && this.tv.texture;
+    if (picture) G.bind(this.gl, 1, picture);
     const m = placed(at.x, at.y, at.z, (at.turn * Math.PI) / 2);
     const to = (p: V3): V3 => [
       m[0]! * p[0] + m[4]! * p[1] + m[12]!,
       m[1]! * p[0] + m[5]! * p[1] + m[13]!,
       p[2] + m[14]!,
     ];
+    // Bring the phosphor just clear of the glass, still depth tested
+    // against the furniture and people between it and the viewer.
+    const corner = (p: V3) => to(tv ? [p[0], p[1] - 0.012, p[2]] : p);
     for (const s of screens)
-      flat(s.corners.map(to) as unknown as readonly [V3, V3, V3, V3], 2, [1, 1, 1, s.bright], {
+      flat(s.corners.map(corner) as unknown as readonly [V3, V3, V3, V3], 2, [1, 1, 1, s.bright], {
         uSeed: (look.id * 0.37) % 1,
-        uChannel:
-          look.good === "tv" || look.good === "wallscreen"
+        uChannel: picture
+          ? look.good === "tv"
+            ? 3
+            : 2
+          : tv
             ? this.skyline
-              ? this.hour === "day"
-                ? 1
-                : 0
-              : -1
+              ? Number(this.hour === "day")
+              : -3
             : look.good === "arcade"
               ? -1
               : -2,
@@ -1363,6 +1389,7 @@ export class Painter {
 
   dispose() {
     this.closed = true;
+    this.tv.release();
     this.gl.getExtension("WEBGL_lose_context")?.loseContext();
   }
 }

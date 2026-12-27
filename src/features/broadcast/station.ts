@@ -135,7 +135,7 @@ function wallHeadline(c: Pen, p: Extract<Programme, { show: "desk" }>) {
   if (lines.length * size <= 362)
     lines.forEach((line, i) => c.fillText(line, 56, 236 + size * (i + 0.93), 869));
   else label(c, "SCREAMSHEET", 56, 443, `1000 92px ${heavy}`, black, 0, 860);
-  label(c, p.archive ? "ARCHIVE" : "PRINT", 27, 680, `bold 33px ${mono}`, "#fff", 1, 163);
+  label(c, p.archive ? "ARCHIVE" : "IN PRINT", 27, 680, `bold 33px ${mono}`, "#fff", 1, 163);
   label(
     c,
     [dayLabel(item.day), item.placeName].filter(Boolean).join("  /  "),

@@ -6,7 +6,7 @@ import { CAMPAIGN_ID, fakeBackend, freshDb } from "@/features/life/__tests__/lif
 const params = new URLSearchParams(location.search);
 const paper = params.get("paper") ?? "mixed";
 const screens = params.get("screens") ?? "both";
-const db = freshDb({ location: "p4", day: 8 });
+let db = freshDb({ location: "p4", day: 8 });
 db.campaign.housing_id = "studio_apartment";
 db.campaign.home_place_key = "p4";
 db.campaign.known_places = ["p4", "g6", "d4"];
@@ -48,7 +48,7 @@ void local.setCampaignFlag(CAMPAIGN_ID, "home_room", {
 } as never);
 
 const row = (type: string, data: unknown) =>
-  local.appendCampaignEvent({ campaign_id: CAMPAIGN_ID, type, data });
+  local.appendCampaignEvent({ campaign_id: db.campaign.id, type, data });
 const job = (marks: string[], extra: Record<string, unknown> = {}) =>
   row("job_settled", {
     day: 8,
@@ -98,17 +98,33 @@ const writes: string[] = [];
 export const api = new Proxy(local, {
   get(target, key: keyof typeof local) {
     const original = target[key];
-    if (typeof original !== "function" || /^(get|list|read|find)/.test(key)) return original;
+    if (typeof original !== "function" || /^(get|list|read|find|last)/.test(key)) return original;
     return (...args: unknown[]) => {
-      writes.push(key);
+      writes.push(key === "setCampaignFlag" ? key + "/" + args[1] : key);
       return Reflect.apply(original, target, args);
     };
   },
 });
-Object.assign(window, {
-  broadcastFixture: {
-    items: () => screamsheet({ events: db.events, handle: "Sable" }),
-    writes,
-    clock: () => [db.campaign.day, db.campaign.minute],
+export const fixture = {
+  items: () => screamsheet({ events: db.events, handle: db.character.character.handle ?? "" }),
+  writes,
+  clock: () => [db.campaign.day, db.campaign.minute],
+  publish: () =>
+    row(
+      "place_changed",
+      placeChangedEventData({ placeKey: "a2", flag: "shut", set: true, day: 8 }),
+    ),
+  async swap() {
+    db = freshDb({ location: "p4", day: 8 });
+    db.campaign.id = db.vitals.campaign_id = "camp-2";
+    db.campaign.home_place_key = "p4";
+    db.campaign.housing_id = "studio_apartment";
+    db.character.character.handle = "Indigo";
+    await row("life_narration", { title: "Another morning" });
+    return db.campaign.id;
   },
-});
+};
+
+// The route shim imports the stable URL. An HMR timestamp on a second
+// import would give the scene and the backend two independent papers.
+Object.assign(window, { broadcastSource: fixture });

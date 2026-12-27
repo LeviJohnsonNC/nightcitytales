@@ -473,7 +473,15 @@ float panel(vec2 p,vec2 c,vec2 size){
   return 1.0-smoothstep(.0,.012,max(e.x,e.y));
 }
 vec3 channel(vec2 p,float t,float seed){
-  float clock=t*.154+seed*8.0, shot=floor(clock), roll=fract(clock);
+  if(uChannel>=2.){
+    // Keep the original frame inside the tube's narrower aspect ratio.
+    vec2 uv=vec2(p.x,1.-p.y);
+    if(uChannel>2.5)uv.y=(uv.y-.5)*1.394+.5;
+    else uv.x=(uv.x-.5)*1.038+.5;
+    vec3 picture=texture(uPaint,uv).rgb;
+    return any(lessThan(uv,vec2(0.)))||any(greaterThan(uv,vec2(1.)))?vec3(.008,.012,.02):picture;
+  }
+  if(uChannel< -2.5)return vec3(.012,.023,.058);
   vec3 red=vec3(1.,.08,.17),cyan=vec3(.13,1.,.95);
   vec3 c=vec3(.02,.04,.1);
   if(uChannel< -1.5){
@@ -490,17 +498,6 @@ vec3 channel(vec2 p,float t,float seed){
   if(uChannel>=0.){
     vec2 sky=vec2(.09+.82*p.x+.045*sin(.47*t+seed*6.),(.67-.47*p.y+.048*cos(.4*t+seed*5.)+uChannel)*.5);
     c=texture(uDistrict,sky).rgb;
-    if(mod(shot,3.)==2.)c=c.bgr*vec3(.5,1.,1.3);
-    // A station bug, ticker, and diagonal banner across the feed.
-    vec2 q=p-vec2(.05*p.y,0.);
-    c=mix(c,vec3(.012,.023,.058),panel(q,vec2(.5,.127),vec2(1.1,.224))*.91);
-    c=mix(c,red,panel(q,vec2(.096,.188),vec2(.18,.119)));
-    c+=cyan*panel(q,vec2(.275,.195),vec2(.137,.048));
-    float z=p.x*26.+t*1.32;
-    c+=vec3(.84,.93,1.)*(.25+.7*hash(vec2(floor(z),5.)))*step(.29,fract(z))*panel(p,vec2(.53,.092),vec2(.9,.035));
-    c+=vec3(.95)*panel(q,vec2(.656,.189),vec2(.53,.038));
-    c=mix(c,red,panel(q,vec2(.849,.864),vec2(.125,.116)));
-    c+=panel(q,vec2(.835,.869),vec2(.027,.067))*vec3(1.);
   }else{
     // The old racing cabinet.
     vec2 q=vec2(p.x-.5,p.y-.45);

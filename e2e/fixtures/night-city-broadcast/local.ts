@@ -44,7 +44,7 @@ export async function apartment(page: Page, query = "") {
   await page.route("**/src/features/dev/SceneReview.tsx*", (r) =>
     r.fulfill({
       contentType: "application/javascript",
-      body: 'import React from "/node_modules/.vite/deps/react.js";import {LifeScreen} from "/src/features/life/LifeScreen.tsx";export function SceneReview(){return React.createElement(LifeScreen,{campaignId:"camp-1"});}',
+      body: 'export {SceneReview} from "/e2e/fixtures/night-city-broadcast/Scene.tsx";',
     }),
   );
   await page.goto("/scene-review?broadcast&" + query, { waitUntil: "domcontentloaded" });

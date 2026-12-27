@@ -1,0 +1,499 @@
+/* Television controls sit alongside the room's existing utilities. */
+.hm-tools .nc-watch {
+  padding: 0 10px;
+  color: var(--hm-lamp);
+}
+@media (max-width: 939px), (max-height: 500px) {
+  .hm-tools .nc-watch {
+    padding: 0;
+  }
+  .nc-watch span {
+    display: none;
+  }
+}
+.nc-shade {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: #06080dcc;
+}
+.nc-viewer,
+.nc-cutting {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 91;
+  max-height: calc(100dvh - 20px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  font-family: var(--font-sans);
+  outline: none;
+}
+.nc-viewer {
+  --tube: #92f5e2;
+  --warm: #ffbc6d;
+  --ivory: #f7f1dd;
+  width: min(1060px, 96vw, max(640px, 170dvh - 310px));
+  padding: 0 clamp(9px, 1.65vw, 22px) 18px;
+  color: var(--ivory);
+  background: linear-gradient(167deg, #303139, #202028 22%, #13141a 75%, #25242a);
+  border-radius: 17px;
+  border: 1px solid #66636b;
+  box-shadow:
+    inset 0 2px 1px #fffbef30,
+    inset 0 -3px 0 #0a090d,
+    0 22px 70px #000b;
+}
+.nc-viewer button,
+.nc-inspect,
+.nc-cutting button {
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.nc-viewer button:focus-visible,
+.nc-inspect:focus-visible,
+.nc-cutting button:focus-visible {
+  outline: 2px solid #8ffff3;
+  outline-offset: 2px;
+}
+.nc-viewer svg,
+.nc-inspect svg,
+.nc-cutting svg {
+  width: 18px;
+  height: 18px;
+}
+.nc-viewer header,
+.nc-transport,
+.nc-controls,
+.nc-print-top,
+.nc-dateline {
+  display: flex;
+  align-items: center;
+}
+.nc-viewer header {
+  gap: 18px;
+  min-height: 52px;
+}
+.nc-viewer h2 {
+  font: 900 italic clamp(14px, 2vw, 18px)/1 var(--font-display);
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.nc-viewer h2 em {
+  color: var(--warm);
+}
+.nc-viewer header i {
+  flex: 1;
+  height: 12px;
+  background: repeating-linear-gradient(
+    112deg,
+    #090a0e 0 4px,
+    #ffffff0e 5px 6px,
+    transparent 6px 9px
+  );
+}
+.nc-viewer header button {
+  border-radius: 7px;
+}
+.nc-viewer header button:hover {
+  background: #121216;
+}
+.nc-glass {
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #050609;
+  box-shadow:
+    0 0 0 5px #09090c,
+    0 -6px 1px #08090d,
+    0 6px 1px #ffffff38;
+}
+.nc-glass canvas {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  display: block;
+}
+.nc-glass[data-failed] canvas {
+  display: none;
+}
+.nc-glass[data-show="desk"] {
+  background: #fbf5e8;
+}
+.nc-glass[data-show="desk"] canvas {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  height: 100%;
+}
+.nc-caption {
+  font-size: 15px;
+  padding: 12px;
+  line-height: 1.35;
+}
+@container (min-width: 551px) {
+  .nc-glass:not([data-failed]) .nc-caption {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    padding: 0;
+    white-space: nowrap;
+    clip-path: inset(50%);
+  }
+}
+.nc-desk {
+  display: flex;
+  flex-direction: column;
+  min-height: 56.25cqw;
+  padding-top: 10.1cqw;
+  color: #0b151c;
+  overflow-wrap: anywhere;
+}
+.nc-glass[data-failed] .nc-desk {
+  padding-top: 0;
+  min-height: auto;
+}
+.nc-copy {
+  width: 71%;
+  padding: 2.5cqw 0 2.5cqw 4.2cqw;
+  margin: auto 0;
+}
+.nc-copy strong {
+  color: #bf2018;
+  font: 700 clamp(15px, 2.35cqw, 28px)/1.22 var(--font-mono);
+  letter-spacing: 0.07em;
+}
+.nc-copy h3 {
+  font: 900 clamp(26px, 5.55cqw, 60px)/0.99 var(--font-display);
+  letter-spacing: -0.045em;
+  margin: 0.22em 0 0.32em;
+  text-wrap: balance;
+}
+.nc-copy[data-long] h3 {
+  font-size: clamp(22px, 3.95cqw, 44px);
+}
+.nc-copy p {
+  font-size: max(17px, 2.48cqw);
+  line-height: 1.22;
+  font-weight: 500;
+}
+.nc-desk footer {
+  display: flex;
+  align-items: center;
+  gap: 2.6cqw;
+  background: #0b151c;
+  color: #fbf5e8;
+  font: bold max(14px, 2.08cqw)/1.27 var(--font-mono);
+  min-height: 8.2cqw;
+}
+.nc-desk footer b {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  min-width: 17%;
+  text-transform: uppercase;
+  background: #cb221a;
+  color: white;
+}
+.nc-desk footer span + span {
+  padding: 0 2cqw;
+  border-left: 2px solid #f6efdeaa;
+}
+@container (max-width: 550px) {
+  .nc-glass[data-show="desk"] canvas {
+    height: 56.25cqw;
+  }
+  .nc-copy {
+    width: 100%;
+    padding: 16px;
+    background: #fbf5e8;
+  }
+  .nc-desk footer {
+    flex-wrap: wrap;
+    padding: 0 10px 0 0;
+    gap: 4px 9px;
+  }
+  .nc-desk footer b {
+    padding: 10px;
+  }
+  .nc-desk footer span + span {
+    padding: 7px 10px;
+    border: 0;
+  }
+}
+.nc-controls {
+  padding: 20px 0 12px;
+  gap: 16px;
+}
+.nc-transport {
+  gap: 6px;
+}
+.nc-transport button,
+.nc-presets button {
+  box-shadow:
+    inset 0 1px 0 #ffffff2a,
+    0 2px 1px #050508;
+  border-radius: 5px;
+  background: #32333c;
+}
+.nc-transport svg {
+  fill: currentColor;
+}
+.nc-transport button:nth-child(2) {
+  width: 68px;
+  color: #151722;
+  background: var(--ivory);
+}
+.nc-tuned {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  color: var(--tube);
+}
+.nc-tuned span {
+  color: #b9bdc8;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+}
+.nc-tuned strong {
+  font-size: 17px;
+  letter-spacing: 0.04em;
+}
+.nc-presets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 6px;
+}
+.nc-presets button {
+  gap: 9px;
+  font-size: 15px;
+  font-weight: 650;
+  color: #eee8dd;
+}
+.nc-presets button span {
+  font: 500 12px var(--font-mono);
+  opacity: 0.78;
+}
+.nc-presets button[aria-pressed="true"] {
+  color: #12202a;
+  background: var(--tube);
+}
+.nc-transport button:hover,
+.nc-presets button:hover,
+.nc-controls .nc-inspect:hover {
+  filter: brightness(1.2);
+}
+.nc-inspect {
+  padding-inline: 13px;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--color-accent);
+}
+.nc-inspect:hover {
+  text-decoration: underline;
+}
+.nc-controls .nc-inspect {
+  margin-left: auto;
+  font-size: 16px;
+  color: #1b1115;
+  background: var(--warm);
+  box-shadow:
+    inset 0 2px 0 #ffffff55,
+    0 2px 0 #080909;
+  border-radius: 5px;
+}
+@media (max-width: 800px) {
+  .nc-controls {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .nc-tuned {
+    flex-direction: column;
+    gap: 1px;
+  }
+  .nc-presets {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .nc-presets button {
+    gap: 6px;
+    font-size: 14px;
+  }
+  .nc-presets button span {
+    display: none;
+  }
+  .nc-viewer {
+    width: min(96vw, 720px);
+  }
+}
+@media (max-width: 550px) {
+  .nc-controls .nc-inspect {
+    flex: 100%;
+  }
+  .nc-transport button:nth-child(2) {
+    width: 55px;
+  }
+  .nc-viewer header {
+    gap: 9px;
+  }
+  .nc-tuned {
+    margin-left: auto;
+    text-align: right;
+    align-items: end;
+  }
+  .nc-tuned strong {
+    font-size: 15px;
+  }
+  .nc-tuned span {
+    font-size: 11px;
+  }
+}
+
+/* The actual cutting. Dry offset ink, a soft fold and ragged trim. */
+.nc-shade.nc-ink {
+  z-index: 92;
+  background: #060709db;
+}
+.nc-cutting {
+  z-index: 93;
+  width: min(92vw, 595px);
+  padding: clamp(16px, 4vw, 32px);
+  color: #191915;
+  background:
+    linear-gradient(92deg, #0000 47%, #6753310c 49.75%, #fffef655 50%, #0000 51.5%),
+    repeating-linear-gradient(0deg, #42230d07 0 1px, transparent 1px 3px),
+    linear-gradient(153deg, #eee6ce, #fbf4dc 65%, #dfd4b8);
+  clip-path: polygon(
+    0 0,
+    100% 0.4%,
+    100% 99%,
+    90% 99.2%,
+    88% 98.7%,
+    86% 99.4%,
+    72% 99.2%,
+    71% 99.8%,
+    27% 99.5%,
+    25% 98.9%,
+    24% 99.7%,
+    0 100%
+  );
+  overflow-wrap: anywhere;
+}
+.nc-print-top,
+.nc-dateline {
+  justify-content: space-between;
+  gap: 6px;
+}
+.nc-print-top {
+  padding-bottom: 5px;
+  border-bottom: 6px solid currentColor;
+}
+.nc-print-top h2 {
+  text-transform: uppercase;
+  font: 1000 italic clamp(18px, 6.2vw, 44px)/1 var(--font-display);
+  letter-spacing: -0.06em;
+}
+.nc-print-top button {
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+.nc-print-top button:hover {
+  background: #211f17;
+  color: white;
+}
+.nc-cutting button:focus-visible {
+  outline-color: #8f1a1d;
+}
+.nc-dateline {
+  margin: 3px 0 22px;
+  border-block: 1.5px solid;
+  padding: 7px 0;
+  font: 600 clamp(12px, 2vw, 15px)/1.25 var(--font-mono);
+  flex-wrap: wrap;
+}
+.nc-dateline strong {
+  color: #ab2017;
+  letter-spacing: 0.03em;
+}
+.nc-cutting article {
+  border-bottom: 5px double;
+  padding-bottom: 20px;
+}
+.nc-cutting h3 {
+  font: 900 clamp(29px, 6.7vw, 49px)/1 var(--font-display);
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.nc-cutting p {
+  margin-top: 17px;
+  font:
+    clamp(18px, 3.4vw, 23px)/1.3 Georgia,
+    serif;
+}
+.nc-cutting footer {
+  margin-top: 24px;
+  font: 600 15px var(--font-mono);
+}
+
+.nc-transport button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+@media (min-width: 580px) and (max-height: 540px) {
+  .nc-viewer {
+    width: min(98vw, calc(170dvh + 110px));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 190px;
+    grid-template-rows: auto auto 1fr;
+    column-gap: 16px;
+    padding: 0 12px 12px;
+  }
+  .nc-viewer header {
+    grid-column: 1 / -1;
+    min-height: 48px;
+  }
+  .nc-glass {
+    grid-row: 2 / 4;
+    align-self: center;
+  }
+  .nc-glass:not([data-failed]) .nc-caption {
+    clip-path: inset(50%);
+    position: absolute;
+  }
+  .nc-controls {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 5px;
+    padding: 0;
+  }
+  .nc-tuned {
+    flex-direction: row;
+    gap: 7px;
+  }
+  .nc-controls .nc-inspect {
+    margin: 0;
+    width: 100%;
+  }
+  .nc-presets {
+    align-self: start;
+    grid-template-columns: repeat(2, 1fr);
+    padding-top: 8px;
+  }
+  .nc-presets button {
+    font-size: 13px;
+  }
+  .nc-presets button span {
+    display: none;
+  }
+}

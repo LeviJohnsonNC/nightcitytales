@@ -64,9 +64,9 @@
 - Merged as #580, #581 and #582: [everything but fighting](one-gm.md#before-the-first-blow), in Life and on the older jobs. Not yet played by
   the owner. How a real model reads typed ideas is unchecked. Ask before a paid run.
 
-# Night City Broadcast · 27 December 2026 03:54 UTC
+# Night City Broadcast · 27 December 2026 04:09 UTC
 
-- [Progress and next steps](night-city-broadcast/PROGRESS.md) · codex/night-city-broadcast from bfc761da. [Draft #591](https://github.com/LeviJohnsonNC/nightcitytales/pull/591) · Published desk, art and station clock tested in isolation. Apartment integration next. Owner merges.
+- [Progress and next steps](night-city-broadcast/PROGRESS.md) · codex/night-city-broadcast from bfc761da. [Draft #591](https://github.com/LeviJohnsonNC/nightcitytales/pull/591) · Home and Agent path passed initial browser checks. Shipping street displays next. Owner merges.
 
 # The home so far · 26 December 2026
 

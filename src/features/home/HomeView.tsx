@@ -18,6 +18,7 @@ import {
   RotateCcw,
   RotateCw,
   Swords,
+  Tv,
   Undo2,
   Volume2,
   VolumeX,
@@ -25,6 +26,8 @@ import {
   ZoomOut,
 } from "lucide-react";
 import { goodOf, HOME_RANKS, planOf, type Humanity } from "@/engine/homeRoom";
+import { tune, type Edition } from "@/features/broadcast/feed";
+import { Broadcast } from "@/features/broadcast/Viewer";
 import { keep, remembered } from "@/features/skirmish/SkirmishFight";
 import { press } from "./homeWords";
 import { HomeCard } from "./HomeCard";
@@ -33,10 +36,14 @@ import { HomeReady, HumanityLine, type HomeDoes } from "./HomeReady";
 import { PetCard, PetRow } from "./PetCard";
 import { GuestBook, GuestCard, GuestRow } from "./GuestCard";
 import { HomeSound } from "./sound/homeSound";
+import { television } from "./stage/television";
 import type { HomeStage, Seen } from "./stage/stage";
 import "./home.css";
 
+const offAir = tune([]);
+
 export type HomeParts = {
+  broadcast?: Edition;
   /** The map temporarily owns the speakers. Preserve radio and mute settings. */
   planning?: boolean;
   /** Draw it on this. */
@@ -128,6 +135,7 @@ function Over({
   sound,
   beside,
   tools,
+  broadcast = offAir,
   leave,
   planning,
   help,
@@ -315,6 +323,26 @@ function Over({
         </Purse>
         <div className="hm-tools">
           {tools(stage, seen)}
+          {seen.home.items.some((it) => it.on && television(it.good)) && (
+            <Broadcast edition={broadcast} stage={stage}>
+              {seen.ready &&
+              !planning &&
+              !decorating &&
+              !seen.before &&
+              !seen.dark &&
+              seen.doing !== "sleep" ? (
+                <button
+                  type="button"
+                  className="hm-icon nc-watch"
+                  aria-label="Watch TV"
+                  title="Watch TV"
+                >
+                  <Tv aria-hidden />
+                  <span>TV</span>
+                </button>
+              ) : null}
+            </Broadcast>
+          )}
           <button
             type="button"
             className="hm-icon"

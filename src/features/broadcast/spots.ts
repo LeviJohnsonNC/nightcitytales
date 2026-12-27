@@ -250,8 +250,8 @@ function ratwire(c: Pen, art: Artwork, t: number, small: boolean) {
   c.beginPath();
   c.moveTo(0, 0);
   c.lineTo(678, 18);
-  c.lineTo(613, 462);
-  c.lineTo(16, 455);
+  c.lineTo(613, 482);
+  c.lineTo(16, 459);
   c.fill();
   c.fillStyle = acid;
   c.fillRect(39, -62, 310, 69);

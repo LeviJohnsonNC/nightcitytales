@@ -5,39 +5,41 @@ export const channels = {
     station: "Vellum",
     kind: "Sponsor",
     seconds: 8,
-    description:
-      "A mirror-chrome hand signs in gold. Vellum executive cyberhand. Your name. On everything. Signature rights retained by Vellum.",
+    description: "A mirror-chrome hand signs in gold.",
+    caption:
+      "Vellum executive cyberhand. Your name. On everything. Signature rights retained by Vellum.",
     glow: [1, 0.12, 0.04],
   },
   sunspit: {
     station: "Sunspit",
     kind: "Sponsor",
     seconds: 7,
-    description:
-      "Sunspit citrus soda. A tangerine reactor bursts through a spray of orange peel and ice. Contains no sun.",
+    description: "A tangerine reactor bursts through a spray of orange peel and ice.",
+    caption: "Sunspit citrus soda. Contains no sun.",
     glow: [0.25, 0.86, 0.93],
   },
   sleepwalk: {
     station: "Sleepwalk",
     kind: "Sponsor",
     seconds: 9,
-    description:
-      "Sleepwalk dream cassettes. A tape with luminous moth wings. Side B. Somebody else’s summer.",
+    description: "A tape with luminous moth wings.",
+    caption: "Sleepwalk dream cassettes. Side B. Somebody else’s summer.",
     glow: [0.41, 0.38, 1],
   },
   ratwire: {
     station: "Ratwire",
     kind: "Pirate TV",
     seconds: 7,
-    description:
-      "A rat skull hijacks the Vellum spot and circles the fine print. Signature rights retained by Vellum. Who owns your name?",
+    description: "A rat skull hijacks the Vellum spot and circles the fine print.",
+    caption: "“Signature rights retained by Vellum.” Who owns your name?",
     glow: [0.88, 1, 0.08],
   },
   traffic: {
     station: "NC8",
     kind: "Traffic cam",
     seconds: 7,
-    description: "Night City Channel 8. A street camera looks across the skyline.",
+    description: "A street camera looks across the skyline.",
+    caption: "Night City Channel 8 · Traffic cam",
     glow: [0.23, 0.6, 0.92],
   },
   desk: {
@@ -45,6 +47,7 @@ export const channels = {
     kind: "City desk",
     seconds: 14,
     description: "From the Screamsheet",
+    caption: "",
     glow: [0.86, 0.93, 0.98],
   },
 } as const;
