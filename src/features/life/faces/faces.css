@@ -101,6 +101,15 @@
   display: block;
   object-position: center;
 }
+/* The place name can cross a white cuff or a street light. Keep the
+ * shadow on the small letters so it leaves the reflection intact. */
+.life-spread > .life-hero[data-face] .life-hero-kicker {
+  color: #b9efeb;
+  text-shadow:
+    0 0 2px #03070e,
+    0 1px 4px #03070e,
+    0 0 8px #02060d;
+}
 /* The moving hand is low on the left in two of the Xanadu paintings.
  * Keep the caption and its shadow on the other side of the counter. */
 @media (min-width: 64rem) {
