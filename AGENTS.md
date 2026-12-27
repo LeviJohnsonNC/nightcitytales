@@ -1032,8 +1032,10 @@ Generated player-facing prose should use the house voice from
   historical and is never mutated by play. `start_campaign` snapshots the
   saved character's cyberware into it.
 
-The current starter mission is `A Night at the Opera`, defined in
-`src/engine/missions/nightAtTheOpera.ts` as a beat graph.
+The current starter mission is `A Night at the Opera`, a story in
+`src/engine/stories/aNightAtTheOpera.ts`. The beat graph of the same name in
+`src/engine/missions/nightAtTheOpera.ts` stays only for campaigns already on it or offered it
+(`was`, `storyTypes.ts`), and the new one is never offered to those.
 
 ## Character creation and persistence
 

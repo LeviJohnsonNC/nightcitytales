@@ -15,9 +15,10 @@
  * playOps.ts follow. useOpening.ts binds these to the query client.
  */
 import {
-  NIGHT_AT_THE_OPERA,
+  A_NIGHT_AT_THE_OPERA,
   phaseOf,
   roleAffordance,
+  storyMission,
   type CastMember,
   type OpeningChoice,
 } from "@/engine";
@@ -108,10 +109,8 @@ export async function generateOpening(bundle: OpeningBundle): Promise<Opening> {
 /**
  * The job the first door puts on the table.
  *
- * The authored opener, deliberately. "A Night at the Opera" is the book's own
- * recommended starter and the strongest first job in the game: a real
- * investigation with withheld truths and a climax, against a generated job's
- * five beats. It used to be reachable only from a button on the character list,
+ * The authored opener, deliberately. "A Night at the Opera" is a whole
+ * story, and gentle enough for somebody with a pistol and no friends yet. It used to be reachable only from a button on the character list,
  * which is the wrong place for a choice the character is making.
  *
  * It is an OFFER, not a job. The player can question it, argue the fee up, or
@@ -119,7 +118,7 @@ export async function generateOpening(bundle: OpeningBundle): Promise<Opening> {
  * being fixed is a strong first hand, not a rail.
  */
 function openingJob() {
-  return NIGHT_AT_THE_OPERA;
+  return storyMission(A_NIGHT_AT_THE_OPERA);
 }
 
 /** A stable situation key per door, so applying twice cannot double-seed. */
@@ -224,7 +223,13 @@ export async function chooseOpening(bundle: OpeningBundle, choice: OpeningChoice
 
   switch (choice) {
     case "take_work":
-      await postHookOffer(campaignId, phaseOf(bundle.campaign.phase), openingJob());
+      await postHookOffer(
+        campaignId,
+        phaseOf(bundle.campaign.phase),
+        openingJob(),
+        undefined,
+        bundle.cast.find((c) => c.role === "fixer") ?? null,
+      );
       break;
     case "see_someone":
       await seedSeeSomeone(campaignId, bundle.cast, day);

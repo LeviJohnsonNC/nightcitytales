@@ -4,6 +4,9 @@ import { districtOfPlace, getPlace } from "../geography";
 import { OPEN_BEAT } from "../missions/generator";
 import { taleStory } from "../tales";
 import type { Story } from "./storyTypes";
+import { A_NIGHT_AT_THE_OPERA } from "./aNightAtTheOpera";
+import { AGENTS_OF_DESIRE } from "./agentsOfDesire";
+import { POPCORN_FLAVORED_KIBBLE } from "./popcornFlavoredKibble";
 import { REAPING_THE_REAPER } from "./reapingTheReaper";
 import { STAYING_VIGILANT } from "./stayingVigilant";
 
@@ -13,8 +16,15 @@ export * from "./storyClose";
 export * from "./storyMoves";
 export * from "./storyNow";
 export type * from "./storyTypes";
+export { A_NIGHT_AT_THE_OPERA };
 
-export const STORIES: readonly Story[] = [STAYING_VIGILANT, REAPING_THE_REAPER];
+export const STORIES: readonly Story[] = [
+  A_NIGHT_AT_THE_OPERA,
+  STAYING_VIGILANT,
+  POPCORN_FLAVORED_KIBBLE,
+  REAPING_THE_REAPER,
+  AGENTS_OF_DESIRE,
+];
 
 /** The same job over and over, so nobody works it out twice. */
 const missions = new Map<string, Mission>();
@@ -96,5 +106,9 @@ export const nextStory = (
   offered: readonly string[],
 ): Story | null =>
   STORIES.find(
-    (s) => !offered.includes(s.id) && jobs >= s.from.jobs && reputation >= s.from.reputation,
+    (s) =>
+      !offered.includes(s.id) &&
+      !(s.was && offered.includes(s.was)) &&
+      jobs >= s.from.jobs &&
+      reputation >= s.from.reputation,
   ) ?? null;

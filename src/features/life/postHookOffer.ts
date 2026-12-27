@@ -1,6 +1,6 @@
-import { missionOffer, nextPhase, type GamePhase, type Mission } from "@/engine";
+import { missionOffer, nextPhase, type CastMember, type GamePhase, type Mission } from "@/engine";
 import { appendCampaignEvent, setCampaignPhase, upsertSituations } from "@/lib/backend";
-import { hookKeyFor, hookUpsert, offerTerms } from "./hookOffer";
+import { hookKeyFor, hookUpsert, offerTerms, offerThrough } from "./hookOffer";
 
 /** Put a selected offer on the table. The player still has to accept it. */
 export async function postHookOffer(
@@ -8,8 +8,10 @@ export async function postHookOffer(
   phase: GamePhase,
   mission: Mission,
   dueDay?: number,
+  /** Whoever in this campaign rings up with it, when somebody does. */
+  broker: CastMember | null = null,
 ): Promise<void> {
-  const offer = missionOffer(mission);
+  const offer = offerThrough(missionOffer(mission), broker);
   const terms = offerTerms(mission);
   const key = hookKeyFor(offer, mission.id);
   await upsertSituations(campaignId, [hookUpsert(key, mission, offer, terms, dueDay)]);

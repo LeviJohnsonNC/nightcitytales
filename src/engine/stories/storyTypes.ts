@@ -185,6 +185,8 @@ export type Story = {
   pays: number;
   /** Who gets it: this many jobs behind them, and this much of a name. */
   from: { jobs: number; reputation: number };
+  /** The mission it used to be, for whoever has already been offered that one. */
+  was?: string;
   /** Days until it is settled without them, and as what. */
   days: { most: number; ends: string };
   /** What dropping it is. */
