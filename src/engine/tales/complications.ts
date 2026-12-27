@@ -448,24 +448,30 @@ const insider: Complication = {
       ],
       finale: {
         fewer: "insider.fewer",
-        waves: [
-          {
-            when: { all: ["insider.lied"] },
-            round: 2,
-            warned: 1,
-            foes: [{ role: "tough", name: `Somebody ${first} swore would not be here` }],
-          },
-        ],
+        ...(liar && {
+          waves: [
+            {
+              when: { all: ["insider.lied"] },
+              round: 2,
+              warned: 1,
+              foes: [{ role: "tough", name: `Somebody ${first} swore would not be here` }],
+            },
+          ],
+        }),
       },
       after: [
         {
           when: { all: ["insider.fewer"] },
           is: `${first} parked the van outside a police station, with the keys in it, and got on a bus.`,
         },
-        {
-          when: { all: ["insider.lied"] },
-          is: `${first} has a new jacket. ${He} was wearing it when somebody asked ${him} what had gone wrong.`,
-        },
+        ...(liar
+          ? [
+              {
+                when: { all: ["insider.lied"] },
+                is: `${first} has a new jacket. ${He} was wearing it when somebody asked ${him} what had gone wrong.`,
+              },
+            ]
+          : []),
       ],
       keeps: [
         {

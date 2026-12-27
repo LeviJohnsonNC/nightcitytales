@@ -99,6 +99,15 @@ export function namesOnlyWhatIsThere(story: Story, flags = everyFlag(story)) {
 export function isWellMade(story: Story) {
   const ids = [...story.steps, ...story.events, ...(story.turns ?? [])].map((x) => x.id);
   expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
+  // What the game itself says of people and fights: a step by one of those names would be done
+  // before anybody had done it.
+  const kept = [
+    ...story.people.flatMap((p) => [".met", ".dead", ".out"].map((s) => p.id + s)),
+    ...story.fights.flatMap((f) =>
+      [".over", ".won", ".lost", ".calm", ".left"].map((s) => f.id + s),
+    ),
+  ];
+  expect(ids.filter((id) => kept.includes(id))).toEqual([]);
   for (const p of story.people) expect(p.front.at(-1)!.when, p.id).toBeUndefined();
   for (const e of story.endings) expect(e.pay.at(-1)!.when, e.id).toBeUndefined();
   expect(story.goal.at(-1)!.when).toBeUndefined();
