@@ -15,6 +15,7 @@ import { DISTRICTS, describePosition, getPlace, getDistrict } from "@/engine/geo
 import { MAP_PICTURE } from "./mapWarp";
 import { atAddress, clamp, MAP_HEIGHT, MAP_WIDTH, type Point, type View } from "./scene/camera";
 import { projectionOrbit } from "./scene/projection";
+import { readMapSettings } from "./mapSettings";
 import { ReliefLayer } from "./scene/ReliefLayer";
 import { useReducedMotion } from "./useReducedMotion";
 
@@ -81,7 +82,8 @@ export default function CityProjection({ from, minute, favorites = [], onPlan }:
   const title = useRef<HTMLDivElement>(null);
   const bounds = useRef({ half: 0, height: 0, top: 0, right: 0 });
   const [size, setSize] = useState({ width: 0, height: 0 });
-  const [flat, setFlat] = useState(false);
+  const [settings] = useState(readMapSettings);
+  const [flat, setFlat] = useState(settings.flat);
   const still = useReducedMotion();
   const [paused, setPaused] = useState<boolean | null>(null);
   const moving = !flat && !(paused ?? still);
@@ -220,6 +222,7 @@ export default function CityProjection({ from, minute, favorites = [], onPlan }:
             ) : (
               <ReliefLayer
                 hologram
+                quality={settings.quality}
                 frame={frame}
                 view={camera}
                 minute={minute}

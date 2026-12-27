@@ -16,6 +16,11 @@ import { useMapPlanner } from "./useMapPlanner";
 import "./cityMap.css";
 import "./personalMap.css";
 import "./mapLayers.css";
+import "./motion.css";
+import { useMapSettings } from "./mapSettings";
+import { useJourney } from "./useJourney";
+import { useMapSound } from "./useMapSound";
+import { placeKeyOf } from "@/engine/geography";
 
 import { useReducedMotion } from "./useReducedMotion";
 
@@ -60,10 +65,23 @@ export function MapModal({
   } = planner;
   const [dossier, setDossier] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
-  const [flat, setFlat] = useState(false);
+  const settings = useMapSettings();
+  const [fallback, setFallback] = useState(false);
+  const flat = settings.options.flat || fallback;
   const prefersReduced = useReducedMotion();
   const [paused, setPaused] = useState<boolean | null>(null);
   const animate = !(paused ?? prefersReduced);
+  const close = () => onOpenChange(false);
+  const { journey, afterTravel } = useJourney(open, animate && settings.options.travel, close);
+  const soundTarget = journey?.leg.request.to ?? selected?.key ?? placeKeyOf(from) ?? from;
+  useMapSound(
+    open,
+    settings.options,
+    entries.get(soundTarget),
+    journey?.leg.arrival.minute ?? clock.minute,
+    overlay?.active.join() ?? "",
+    journey,
+  );
   const sidebar = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const first = plan.legs[0];
@@ -128,7 +146,8 @@ export function MapModal({
         <DialogContent
           className="nc-atlas translate-x-0 translate-y-0"
           aria-describedby={undefined}
-          data-expanded={expanded || undefined}
+          data-expanded={expanded || !!journey || undefined}
+          data-journey={journey ? journey.leg.request.ride : undefined}
           data-motion={animate ? "on" : "off"}
           onOpenAutoFocus={(event) => {
             event.preventDefault();
@@ -141,7 +160,7 @@ export function MapModal({
             }
           }}
         >
-          <header className="nc-bar">
+          <header className="nc-bar" inert={departing || undefined}>
             <DialogTitle tabIndex={-1} ref={title}>
               <span className="sr-only">Map of </span>Night <em>City</em>
               <i />
@@ -177,7 +196,14 @@ export function MapModal({
                 onFocus={planner.setFocus}
                 frameResults={planner.frameResults}
                 onPick={pick}
-                onFlat={setFlat}
+                settings={settings}
+                journey={journey}
+                onSkip={close}
+                onFailure={() => setFallback(true)}
+                onFlat={(next) => {
+                  setFallback(false);
+                  settings.update({ flat: next });
+                }}
                 onPause={() => setPaused(animate)}
                 onExpand={() => setExpanded(!expanded)}
               />
@@ -286,7 +312,7 @@ export function MapModal({
                     <button
                       className="nc-go"
                       disabled={departing || travelBusy}
-                      onClick={() => void planner.depart(onTravel, () => onOpenChange(false))}
+                      onClick={() => void planner.depart(onTravel, afterTravel(first))}
                     >
                       <strong>
                         {departing

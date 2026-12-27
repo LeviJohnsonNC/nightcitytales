@@ -236,6 +236,7 @@ export function AtHome({
   const { onSay } = talk;
   return (
     <HomeView
+      planning={planning}
       make={(canvas, still) =>
         new HomeStage(
           canvas,

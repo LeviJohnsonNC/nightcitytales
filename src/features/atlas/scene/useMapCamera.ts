@@ -2,7 +2,13 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { anchor, cameraView, clamp, constrain, fly, type Camera, type Frame } from "./camera";
 import { frameTarget, SKYLINE, type Focus } from "./framing";
 
-export function useMapCamera(focus: Focus, from: string, flat: boolean, animate: boolean) {
+export function useMapCamera(
+  focus: Focus,
+  from: string,
+  flat: boolean,
+  animate: boolean,
+  playing = false,
+) {
   const surface = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const frame = useMemo(() => ({ ...size, flat }), [size, flat]);
@@ -37,7 +43,7 @@ export function useMapCamera(focus: Focus, from: string, flat: boolean, animate:
 
   const last = useRef<{ frame: Frame; focus: Focus; from: string; animate: boolean } | null>(null);
   useLayoutEffect(() => {
-    if (!frame.width || !frame.height) return;
+    if (playing || !frame.width || !frame.height) return;
     const prior = last.current;
     last.current = { frame, focus, from, animate };
     // Changing motion preferences must not recenter a manual orbit.
@@ -58,7 +64,7 @@ export function useMapCamera(focus: Focus, from: string, flat: boolean, animate:
     };
     request.current = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(request.current);
-  }, [focus, frame, from, animate, move, show]);
+  }, [focus, frame, from, animate, move, show, playing]);
 
   const zoom = useCallback(
     (ratio: number, x = frame.width / 2, y = frame.height / 2) => {
@@ -78,7 +84,7 @@ export function useMapCamera(focus: Focus, from: string, flat: boolean, animate:
 
   useLayoutEffect(() => {
     const host = surface.current!;
-    if (!frame.width || !frame.height) return;
+    if (playing || !frame.width || !frame.height) return;
     const position = (event: MouseEvent) => {
       const rect = host.getBoundingClientRect();
       return { x: event.clientX - rect.left, y: event.clientY - rect.top };
@@ -187,7 +193,7 @@ export function useMapCamera(focus: Focus, from: string, flat: boolean, animate:
       host.removeEventListener("wheel", wheel);
       host.removeEventListener("keydown", key);
     };
-  }, [frame, from, move, orbit, zoom, flat]);
+  }, [frame, from, move, orbit, zoom, flat, playing]);
   return {
     surface,
     frame,

@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { type Frame, type View, type Point } from "./camera";
+import type { Quality } from "../mapSettings";
+import { frameBudget } from "./frameBudget";
 import { loadRelief } from "./relief";
 import type { createRenderer } from "./renderer";
 
@@ -11,6 +13,8 @@ type Scene = {
   district: string | undefined;
   address: Point | undefined;
   animate: boolean;
+  driving?: boolean;
+  quality: Quality;
 };
 type Props = Scene & { onFailure: () => void; hologram?: boolean };
 
@@ -33,12 +37,10 @@ export function ReliefLayer(props: Props) {
     let engine: ReturnType<typeof createRenderer> | undefined;
     let ticket = 0,
       previous = 0,
-      elapsed = 0,
-      budget = 2_600_000,
-      slow = 0;
+      elapsed = 0;
+    let budget: ReturnType<typeof frameBudget> | undefined;
     let dirty = true,
-      first = true,
-      ambient = true;
+      first = true;
 
     const failed = () => {
       if (!controller.signal.aborted) next.current.onFailure();
@@ -54,42 +56,40 @@ export function ReliefLayer(props: Props) {
     function render(now: number) {
       ticket = 0;
       if (!engine || document.hidden) return;
-      const { view, frame, minute, district, address, animate } = next.current;
-      const moving = animate && ambient;
+      const {
+        view,
+        frame,
+        minute,
+        district,
+        address,
+        animate,
+        quality,
+        driving = false,
+      } = next.current;
+      const compact = Math.min(frame.width, frame.height) < 540;
+      if (!budget || budget.quality !== quality || budget.compact !== compact)
+        budget = frameBudget(quality, compact);
+      const moving = animate && (budget.ambient() || driving);
       if (!dirty && !moving) return;
-      if (!dirty && now - previous < 32) {
+      if (!dirty && now - previous < budget.interval(driving)) {
         schedule();
         return;
       }
-      // Sustained slow presentation gets fewer pixels and one geometry pass.
-      // With a software rasterizer stop scheduling background frames altogether.
       const interval = now - previous;
-      if (moving && previous > 0 && interval > 70) {
-        if (++slow >= 5) {
-          if (budget === 700_000) ambient = false;
-          budget = 700_000;
-          slow = 0;
-        }
-      } else slow = Math.max(0, slow - 1);
+      if (moving && previous > 0) budget.sample(interval);
       const delta = moving ? Math.min(64, interval) : 0;
       elapsed += delta;
       previous = now;
       dirty = false;
-      const { width, height } = frame;
-      const scale = Math.min(
-        Math.sqrt(budget / (width * height)),
-        width < 640 ? 2 : 1.65,
-        4096 / Math.max(width, height),
-      );
+      const target = budget.target(frame);
+      if (el.dataset["detail"] !== target.level) el.dataset["detail"] = target.level;
       try {
         engine.draw(typeof view === "function" ? view(delta) : view, {
-          width: Math.max(1, Math.round(width * scale)),
-          height: Math.max(1, Math.round(height * scale)),
+          ...target,
           minute,
           district,
           address,
           time: elapsed / 1000,
-          mirrors: budget > 700_000,
         });
       } catch {
         failed();

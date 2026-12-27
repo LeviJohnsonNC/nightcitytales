@@ -1,9 +1,13 @@
-# Night City map · milestone 5 · 2026-12-27 00:48:01 UTC
+# Night City map · milestone 6 · 2026-12-27 01:30:14 UTC
 
-- [PR #586](https://github.com/LeviJohnsonNC/nightcitytales/pull/586) · `codex/your-night-city` on merged #584 and #585 (b1070ea0), worktree /private/tmp/nct-city-map-01a2af4d. Leave the original checkout and its assets alone.
-- Scope is Surprise me within the trip, earned intel, personal history, campaign favorites and a full city hologram inside the apartment. Keep live signals capped, travel in Life and the atlas authoritative. Logs in /private/tmp/nct-explore-01a2af4d.
-- Implementation `295aa057` pushed. [Player guide, implementation notes and screenshots](your-night-city.md) cover `src/features/{atlas,campaign,home,life,play}`, `src/lib/backend/campaigns.ts` and `e2e/`. Lint had 16 existing warnings and no errors. Formatting, typecheck, 8,208 tests, production build and 60 desktop/phone Chromium cases passed. Checked all seven housing layouts. [CI on the code](https://github.com/LeviJohnsonNC/nightcitytales/actions/runs/52032937604) passed including migration replay on retry after a registry pull limit. Local test campaigns only, no hosted saves or physical devices.
-- The last commit adds only the guide, screenshots, handoff, README and roadmap. Check #586 live for the exact final CI and merge status. Leave merging to the owner. After merge, resume with “Merged #586. Continue the city map with milestone 6, travel animation, transitions and sound.”
+- `codex/city-in-motion` from merged #586 (b013b84a). Worktree /private/tmp/nct-city-map-01a2af4d. Keep the original checkout and its unrelated changes untouched. Logs in /private/tmp/nct-journey-01a2af4d.
+- Aim for optional confirmed-leg cinematics, arrival and screen transitions, district sound and effects, adaptive detail and mobile controls with reduced motion and a fast flat map. Keep travel authority in Life.
+- First checkpoint on the task branch, pending publication. Added confirmed travel films, shared audio mixer, map sound assets, preferences and frame pacing in src/features/atlas, src/lib/sceneMixer.ts, Life and Home. All 100 targeted tests passed across focused runs after consolidating the flat image filter, plus scoped lint and typecheck. Reviewed original sounds, MP3s, seams, touch 2D vehicle and desktop 3D cab in isolated Chromium. Next finish local rooftop detail, screen transitions, controls, integration tests and full gates. No hosted campaign used.
+- Resume with “Check the branch and PR, then finish city map milestone 6 from this handoff.”
+
+# Night City map · milestone 5 merged in #586
+
+- [Your Night City](your-night-city.md) shipped campaign stars, personal records, Surprise me and apartment holograms. Implementation 295aa057 passed 8,208 tests, build and 60 desktop/phone Chromium cases. Local campaigns only. PR #586 CI passed on fd8af432 including migration replay on retry after a public registry limit.
 
 # City map milestone 4 merged in #584
 
