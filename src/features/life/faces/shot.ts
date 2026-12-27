@@ -8,7 +8,7 @@ import type { ScenePortrait } from "../scenePortrait";
 // even when the artist reuses the same character slot in the manifest.
 const pilot = "/images/life-pilot-v1/";
 const wave = "/images/life-wave-two-v1/";
-type Sitting = { at: string; area: string; take: string; daylight?: string };
+type Sitting = { at: string; area: string | string[]; take: string; daylight?: string };
 const sittings: Record<string, Sitting> = {
   [pilot + "gio-katz.webp"]: { at: "g6", area: "bar", take: "gio" },
   [pilot + "gio-katz-alternate.webp"]: { at: "g6", area: "bar", take: "gio-alt" },
@@ -16,7 +16,16 @@ const sittings: Record<string, Sitting> = {
   [pilot + "tavi-yoo-alternate.webp"]: { at: "g6", area: "floor", take: "tavi-alt" },
   [wave + "venue-g6-lenora-primary.webp"]: { at: "g6", area: "alcove", take: "lenora" },
   [wave + "venue-g6-lenora-alternate.webp"]: { at: "g6", area: "alcove", take: "lenora-alt" },
-  [pilot + "merle-cade.webp"]: { at: "t10", area: "rail", take: "merle" },
+  // The yellow stripe runs along the bar too. Both pictures show Merle
+  // against it. The booth has a seat and a window onto the rink instead.
+  [pilot + "merle-cade.webp"]: { at: "t10", area: ["rail", "bar"], take: "merle" },
+  [pilot + "merle-cade-alternate.webp"]: { at: "t10", area: ["rail", "bar"], take: "merle-alt" },
+  [pilot + "olin-soto.webp"]: { at: "t10", area: "bar", take: "olin" },
+  [pilot + "olin-soto-alternate.webp"]: { at: "t10", area: "bar", take: "olin-alt" },
+  [wave + "venue-t10-winnie-primary.webp"]: { at: "t10", area: "rail", take: "winnie" },
+  [wave + "venue-t10-winnie-alternate.webp"]: { at: "t10", area: "rail", take: "winnie-alt" },
+  [wave + "venue-t10-zuzu-primary.webp"]: { at: "t10", area: "booth", take: "zuzu" },
+  [wave + "venue-t10-zuzu-alternate.webp"]: { at: "t10", area: "booth", take: "zuzu-alt" },
   [pilot + "harlan-poe.webp"]: { at: "t9", area: "stoop", take: "harlan", daylight: "harlan-day" },
 };
 
@@ -29,6 +38,8 @@ const closeups: Record<string, { id: string; take: string }> = {
 // The painted circle for the contact thumbnail tells us when the usual
 // centred crop would put a walk-on's eyes under the phone caption.
 function framing(src: string) {
+  const sitting = sittings[src];
+  if (sitting && ["winnie", "olin", "zuzu"].includes(sitting.take)) return "hands";
   if (src.startsWith("/images/cast/")) return "close";
   const id = /^\/images\/flavor\/([^/]+)\.webp$/.exec(src)?.[1];
   const face = id && flavor.entries.find((row) => row.id === id)?.face;
@@ -65,8 +76,11 @@ export function conversationShot(
     const src = scene.artwork.src;
     // Accept a venue-wide shot or this area. Never bring a bar to the
     // dance floor, an unpictured room, a different venue or the street.
-    const room = `life.area.${place}.${sitting.area}`;
-    const local = src === catalogArt(room, "").src || src === catalogArt(room + "." + hour, "").src;
+    const areas = Array.isArray(sitting.area) ? sitting.area : [sitting.area];
+    const local = areas.some((area) => {
+      const room = `life.area.${place}.${area}`;
+      return src === catalogArt(room, "").src || src === catalogArt(room + "." + hour, "").src;
+    });
     const venue =
       scene.title === base.title &&
       scene.precision === "place" &&

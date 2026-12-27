@@ -1,0 +1,8 @@
+{
+  "prompt": "Prepare one clean occlusion plate for game animation. Surgical edit, exact registered match to the FIRST 3:2 game painting. Replace the area occupied by her hand, wheel and forearm below chest height at the center of the picture in viewer lower right with the fine worn textured black cloth of her tank top and inner folds of her gold windbreaker behind it. No wheel and no hand in front of the tank top. Use the second image as a reference for what that fabric looks like on the same person. The top of her jacket, the hand by her face and the rest of her body remain exactly like the FIRST picture. Keep the exact background and table, framing, rich oil paint brushwork, same sitter, position, lights, palette, composition. No additional items, no text. Only those slivers of fabric behind her wrist will be seen.",
+  "refs": [
+    "public/images/life-wave-two-v1/venue-t10-zuzu-primary.webp",
+    "public/images/life-wave-two-v1/venue-t10-zuzu-alternate.webp"
+  ],
+  "id": "03222046-d9e1-4028-a0ae-da5bd807a7ba"
+}

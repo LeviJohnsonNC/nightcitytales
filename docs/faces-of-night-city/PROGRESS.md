@@ -41,3 +41,10 @@
 - All six Club Atlantis paintings now perform. Gio at rest keeps his wrists down. Tavi catches the stage light in the turn and the drop earring follows a fraction later. Lenora's temple rests against her hand as her shoulders settle. Corrected a jaw seam and earring contact on the second Tavi.
 - 55 focused tests, application and renderer types, scoped lint and two Playwright cases on 5814 passed. Examined 12 hero captures in faces.local/cast. Both day variants kept the focused draft and released the previous face on a room cut. Local Chromium, phone emulated.
 - No blocker. Next complete both Xanadu and Woodland Park sittings, check guest and combat continuity and stress cuts and fallback.
+
+## M5 · Xanadu · 04:42 UTC
+
+- Club Atlantis committed and pushed at addabe16e4f87e91d6c50c269919c0a489ac9a7a. Tested the eight takes at the rail, bar and booth against that head plus this checkpoint. Both Merle portraits can face the rink from the bar as well as the rail. This changes which already selected paintings perform, never who can speak.
+- Watched Olin’s fingertips come off the lip of the tap tray, Winnie’s gloved wrist bounce and Zuzu’s wheel turn in her palm. Repaired edge artifacts behind the hands, the lapel under the second braid and a stray finger reflection on the rim. Enlarged samples in faces.local/render.
+- 55 focused tests, both typechecks and scoped lint passed. Two pairs of Playwright cases on 5814 passed, with 16 desktop and phone frames per pass. Reframed three low gestures after the first phone check. See faces.local/rink. Added a maximum right inset for the backing image on wider phones to recheck with all sizes.
+- No blocker. Woodland Park paint studies are separate from this commit. Next finish the park, the recurring cast, the model comparison and the cut and timing checks.

@@ -9,7 +9,7 @@ const people = {
   lenora: ["g6", "Velvet alcove", "Lenora Winn", "There’s room. Mind the heels."],
   merle: ["t10", "Rink rail", "Merle Cade", "One lap first. Then we’ll talk."],
   winnie: ["t10", "Rink rail", "Winnie Jet", "Hear it? Right under the wheels."],
-  zuzu: ["t10", "Rinkside bar", "Zuzu Max", "You should see the other wheel."],
+  zuzu: ["t10", "Padded booth", "Zuzu Max", "You should see the other wheel."],
   olin: ["t10", "Rinkside bar", "Olin Soto", "You know the words to this one?"],
   harlan: ["t9", "Front stoop", "Harlan Poe", "Second one’s in tune. Mostly."],
   ayu: ["t9", "Palms courtyard", "Ayu Lin", "Give it a week. You’ll see."],

@@ -15,7 +15,18 @@ import { tavi } from "./tavi";
 
 import { gioAlt, lenora } from "./club";
 
+import { merleAlt, winnie } from "./rail";
+
+import { olin, zuzu } from "./rinkside";
+
 const takes: Record<string, Take> = {
+  zuzu: zuzu(),
+  "zuzu-alt": zuzu(true),
+  olin: olin(),
+  "olin-alt": olin(true),
+  "merle-alt": merleAlt,
+  winnie: winnie(),
+  "winnie-alt": winnie(true),
   "gio-alt": gioAlt,
   lenora: lenora(),
   "lenora-alt": lenora(true),

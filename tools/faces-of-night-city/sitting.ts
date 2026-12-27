@@ -15,6 +15,7 @@ type Sitting = {
   // Support points for this pose, such as a wrist resting on a bar.
   weight: (x: number, y: number) => number;
   back?: Surface;
+  lining?: Pick<Surface, "plate" | "reveal">;
   bounce?: Pass;
   foreground?: Surface[];
 };
@@ -32,6 +33,7 @@ export function sitting({
   throat,
   weight,
   back,
+  lining,
   bounce,
   foreground = [],
 }: Sitting): Take {
@@ -45,6 +47,7 @@ export function sitting({
       back ?? set(),
       {
         name: "posture",
+        ...lining,
         path: shape,
         depth: (x, y) => 5 + 20 * arc((x - centre) / 148) + 6 * bell(y - base - 32, 77),
         rig(t) {

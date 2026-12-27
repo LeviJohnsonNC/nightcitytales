@@ -101,6 +101,19 @@
     object-position: 14% 12%;
     mask-image: linear-gradient(to right, transparent, #000 28%);
   }
+  /* A lower gesture needs the full height of its painting, including
+   * the table edge. The label can sit on the rink behind it. */
+  .life-spread > .life-hero[data-framing="hands"] > :is(img, .faces-take) {
+    height: 100%;
+    object-position: center;
+  }
+  .life-spread > .life-hero[data-framing="hands"]::after {
+    background: linear-gradient(90deg, #090b10d4 0, #0a0b11a8 22%, transparent 55%);
+  }
+  .life-spread > .life-hero[data-face="rink"] .faces-room {
+    width: max(68%, 100% - 7rem);
+    background-position: right center;
+  }
   .life-spread > .life-hero[data-framing="left"] > :is(img, .faces-take) {
     max-width: 61%;
     object-position: left top;

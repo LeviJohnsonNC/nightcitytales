@@ -6,6 +6,7 @@ import type { Person } from "./campaign";
 export function cast(folder?: string) {
   const venues: Record<string, Person[]> = {
     "Club Atlantis": ["gio", "tavi", "lenora"],
+    Xanadu: ["merle", "olin", "winnie", "zuzu"],
   };
   for (const [where, people] of Object.entries(venues)) {
     test(

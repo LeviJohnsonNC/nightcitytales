@@ -188,7 +188,11 @@ describe("silent takes", () => {
     expect(local("t9", "harlan", "Front stoop", 710).take).toMatch(/\/harlan-day\.webm$/);
     expect(local("t9", "harlan", "Front stoop").take).toMatch(/\/harlan\.webm$/);
     expect(local("g6", "gio", "Dance floor").take).toBeNull();
-    expect(local("t10", "merle", "Rinkside bar").take).toBeNull();
+    expect(local("t10", "merle", "Rinkside bar").take).toMatch(/\/merle\.webm$/);
+    expect(local("t10", "merle", "Padded booth").take).toBeNull();
+    expect(local("t10", "zuzu", "Padded booth").take).toMatch(/\/zuzu\.webm$/);
+    expect(local("t10", "olin", "Rink rail").take).toBeNull();
+    expect(local("t10", "winnie", "Rinkside bar").take).toBeNull();
     expect(local("t9", "harlan", "Burning Bright Bodega").take).toBeNull();
     expect(local("g6", "gio", "Street outside the club").take).toBeNull();
   });
