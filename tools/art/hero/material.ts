@@ -49,6 +49,7 @@ flat in int part;
 uniform sampler2D portrait;
 uniform sampler2D outfit;
 uniform sampler2D crown;
+uniform sampler2D hide;
 uniform vec3 key, to, right, up, low, high, warm, cool;
 uniform float alpha;
 uniform bool flatPass;
@@ -106,18 +107,26 @@ void main(){
       glossy=.039+cornea*.16;hard=28.+cornea*67.;
       base*=vec3(1.036,1.006,.993);
     }else{base=mix(base,vec3(.079,.058,.051),.28);glossy=.016;hard=24.;}
+  }else if(part==${F.jacket}){
+    base=swatch(hide,vec2(1774,887),uv,by);
+    glossy=.057;hard=37.;
+    float red=smoothstep(.024,.19,base.r-base.g);
+    base*=mix(vec3(1.),vec3(1.09,.914,.86),red);
   }else if(part==${F.cloth}||part==${F.hide}||part==${F.skin}||metal){
     base=swatch(outfit,vec2(1536,1024),uv,by);
     if(part==${F.hide}) {glossy=.072;hard=34.;}
     if(part==${F.cloth}) {glossy=.019;hard=13.;}
-    if(part==${F.skin}) {glossy=.035;hard=27.;}
-    if(metal){glossy=.31;hard=62.;}
+    if(part==${F.skin}) {base*=vec3(.91,.82,.81);glossy=.031;hard=27.;}
+    if(metal){
+      base*=part==${F.bright}?vec3(.67,.72,.78):vec3(.53,.59,.64);
+      glossy=.23;hard=62.;
+    }
   }else if(part==${F.frame}){
     base=vec3(.112,.115,.129);glossy=.21;hard=71.;
   }else if(part==${F.brass}){
     base=vec3(.58,.298,.131);glossy=.35;hard=41.;
   }else if(part==${F.lining}){
-    base=vec3(.36,.066,.044);glossy=.062;hard=45.;
+    base=vec3(.445,.074,.048);glossy=.062;hard=45.;
   }else if(part==${F.stitch}){base=vec3(.49,.306,.232);glossy=.02;}
   else if(part==${F.ink}){base=vec3(.047,.035,.032);glossy=.041;}
   else if(part==${F.glow}) {base=vec3(0.,.72,.92);glint=.26;}

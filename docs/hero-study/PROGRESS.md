@@ -27,3 +27,9 @@ Next — Create the matching layered jacket, prosthetic arm, cargo pants and boo
 88d9800e pushed to the isolated study branch. Scoped TypeScript, ESLint and browser screenshots passed for that implementation. Staged whitespace check then flagged the extra terminal newline on this record. Corrected the record writer and added build instructions. No changes to the game or #594.
 
 Next — Keep this draft isolated. Fit the costume and test at apartment size before the owner’s review.
+
+### 2026-12-27 15:42:37 UTC · 7372dc4f · codex/hero-character-proof
+
+Draft #595 confirmed at 7372dc4f. This checkpoint adds a higher-resolution jacket sheet, wrapped lapels, sleeve folds, strap, belt, two moving hands and a panelled left forearm. Reviewed chest1–2 and sleeve1–3 from elevated, back, front and both three-quarter angles. The upper body now has 103,178 vertices. Corrected the zipper’s joint type. Scoped tsc, ESLint and diff checks pass in heroTS6. Nothing from the study is imported by production.
+
+Next — Fit cargo trousers and boots to the same skeleton. Then test the stance, motion, detailed and simplified renders and the real apartment lighting. Keep both drafts unmerged.

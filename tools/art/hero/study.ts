@@ -4,7 +4,7 @@ import { bearing } from "@/features/skirmish/figures/bearing";
 import { unit, cross, dot, mul, add, type V, rad } from "@/features/play/people/frames";
 import { IDLE } from "@/features/home/stage/acts";
 
-export async function study(canvas: HTMLCanvasElement, art: [string, string, string]) {
+export async function study(canvas: HTMLCanvasElement, art: string[]) {
   const gl = canvas.getContext("webgl2", {
     alpha: true,
     antialias: true,
@@ -17,7 +17,7 @@ export async function study(canvas: HTMLCanvasElement, art: [string, string, str
   body.bearing = bearing("solo");
   body.strolls = true;
   body.quiet = true;
-  body.as = { ...IDLE(0), hip: [0, 0, 0.936], head: [0, 0], roll: 0, yaw: 0 };
+  body.as = { ...IDLE(0), hip: [0, 0, 0.936], head: [0, 0], aim: [0, 0.09, -1], roll: 0, yaw: 0 };
   body.settle();
   gl.enable(gl.DEPTH_TEST);
   const draw = ({
@@ -84,7 +84,7 @@ export async function study(canvas: HTMLCanvasElement, art: [string, string, str
 }
 declare global {
   interface Window {
-    art: [string, string, string];
+    art: string[];
     model: Awaited<ReturnType<typeof study>>;
   }
 }

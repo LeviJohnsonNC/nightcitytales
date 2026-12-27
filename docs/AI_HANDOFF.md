@@ -1,4 +1,4 @@
-**Hero study · 2026-12-27 15:32:43 UTC** · codex/hero-character-proof from 4117a2c9 · [Progress, evidence and next step](hero-study/PROGRESS.md). Keep this draft isolated. Fit the costume and test at apartment size before the owner’s review.
+**Hero study · 2026-12-27 15:42:37 UTC** · codex/hero-character-proof from 4117a2c9 · [Progress, evidence and next step](hero-study/PROGRESS.md). Fit cargo trousers and boots to the same skeleton. Then test the stance, motion, detailed and simplified renders and the real apartment lighting. Keep both drafts unmerged.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

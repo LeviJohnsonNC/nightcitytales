@@ -60,6 +60,7 @@ export const FINISH = {
   lining: 15,
   head: 16,
   neck: 17,
+  jacket: 18,
 } as const;
 export type Finish = keyof typeof FINISH;
 export type Joint = Bone | readonly [Bone, Bone, number];

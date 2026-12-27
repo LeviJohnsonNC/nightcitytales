@@ -10,7 +10,7 @@ const built = await Bun.build({
 if (!built.success) throw built.logs[0];
 const js = await built.outputs[0].text();
 const art = await Promise.all(
-  ["head", "outfit", "crown"].map(
+  ["head", "outfit", "crown", "hide"].map(
     async (file) =>
       "data:image/webp;base64," + (await readFile(root + file + ".webp")).toString("base64"),
   ),

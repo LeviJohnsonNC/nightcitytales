@@ -5,12 +5,14 @@ import type { Studio } from "@/features/skirmish/figures/studio";
 import { Sculpt, WIDTH } from "./mesh";
 import { vertex, fragment } from "./material";
 import { head } from "./head";
+import { outfit } from "./outfit";
 import { shades } from "./glasses";
 
 export function sculpt() {
   const m = new Sculpt();
   head(m);
   shades(m);
+  outfit(m);
   return m;
 }
 function transforms(out: Float32Array, rest: Bones, pose: Bones, heading: number) {
@@ -34,9 +36,9 @@ function transforms(out: Float32Array, rest: Bones, pose: Bones, heading: number
     out[b + 15] = 1;
   }
 }
-export async function pictures(head: string, outfit: string, crown: string) {
+export async function pictures(...sheets: string[]) {
   return Promise.all(
-    [head, outfit, crown].map(async (url) => {
+    sheets.map(async (url) => {
       const image = new Image();
       image.src = url;
       await image.decode();
@@ -89,7 +91,7 @@ export function renderer(gl: WebGL2RenderingContext, images: HTMLImageElement[],
   gl.bindVertexArray(old);
   gl.bindBuffer(gl.ARRAY_BUFFER, null);
   const active = gl.getParameter(gl.ACTIVE_TEXTURE);
-  const units = [12, 13, 14];
+  const units = [11, 12, 13, 14];
   const textures = images.map((image, i) => {
     const tex = gl.createTexture();
     gl.activeTexture(gl.TEXTURE0 + units[i]!);
@@ -160,7 +162,7 @@ export function renderer(gl: WebGL2RenderingContext, images: HTMLImageElement[],
       textures.forEach((tex, i) => {
         gl.activeTexture(gl.TEXTURE0 + units[i]!);
         gl.bindTexture(gl.TEXTURE_2D, tex);
-        gl.uniform1i(u(["portrait", "outfit", "crown"][i]!), units[i]!);
+        gl.uniform1i(u(["portrait", "outfit", "crown", "hide"][i]!), units[i]!);
       });
       for (const p of pieces) {
         if ((p.glasses && !state.glasses) || (falls && p.detail)) continue;
