@@ -1,5 +1,6 @@
 // Private local walkthrough for reviewers. No change to the game's routes.
 // node tools/night-city-broadcast/visit.mjs
+import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { createServer } from "vite";
 import { apartment } from "../../e2e/fixtures/night-city-broadcast/local.ts";
@@ -36,19 +37,50 @@ try {
     "Alt/Option + 2 switches to a second, empty campaign. Reload to start again. Close Chromium to finish.",
   );
   if (check) {
-    await page.getByRole("button", { name: "Watch TV" }).click();
-    await page.getByRole("button", { name: "City desk" }).click();
-    await page.getByRole("button", { name: /^Read cutting/ }).click();
-    await page.locator(".nc-cutting").waitFor();
+    const click = (name) =>
+      page.getByRole("button", { name, exact: typeof name === "string" }).click();
+    const paper = async () => {
+      await click(/open full status/);
+      if (!(await page.getByRole("button", { name: /^Screamsheet/ }).isVisible()))
+        await page.getByText("More status and tools", { exact: true }).click();
+      await click(/^Screamsheet/);
+    };
+    const read = async () => {
+      await page
+        .getByRole("button", { name: /^Read cutting/ })
+        .first()
+        .click();
+      await page.locator(".nc-cutting:focus-within").waitFor();
+      return page.locator(".nc-cutting article").innerText();
+    };
+    await click("Watch TV");
+    await click("City desk");
+    const fromTV = await read();
+    assert.match(fromTV, /Club Atlantis/);
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    await click("Leave");
+    await paper();
+    assert.equal(await read(), fromTV);
     await page.keyboard.press("Alt+2");
     await page.getByRole("button", { name: "Your place", exact: true }).waitFor();
-    if (errors.length || (await page.evaluate(() => window.broadcastFixture.items().length)))
-      throw Error("Unexpected walkthrough state " + errors.join(", "));
+    await paper();
+    await page.getByTestId("sheet-empty").waitFor();
+    await page.keyboard.press("Escape");
+    await click("Broadcast");
+    await page.getByRole("button", { name: "Traffic", exact: true }).waitFor();
+    assert.equal(await page.getByRole("button", { name: "City desk" }).count(), 0);
+    assert.equal(await page.evaluate(() => window.broadcastFixture.items().length), 0);
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.getByRole("button", { name: "Your place", exact: true }).click();
     await page.getByRole("button", { name: "Watch TV" }).waitFor({ timeout: 60000 });
-    if (errors.length || !(await page.evaluate(() => window.broadcastFixture.items().length)))
-      throw Error("The first local edition did not return " + errors.join(", "));
+    await click("Watch TV");
+    await click("City desk");
+    assert.equal(await read(), fromTV);
+    assert.deepEqual(errors, []);
+    console.log(
+      "Matched TV and paper. Empty edition, traffic and original edition on reload verified.",
+    );
   } else await page.waitForEvent("close", { timeout: 0 });
 } finally {
   await browser?.close();
