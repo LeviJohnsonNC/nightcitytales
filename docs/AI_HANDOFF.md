@@ -1,8 +1,8 @@
-# Night City map · milestone 6 · 2026-12-27 02:43:48 UTC
+# Night City map · milestone 6 · 2026-12-27 02:45:41 UTC
 
 - [PR #588](https://github.com/LeviJohnsonNC/nightcitytales/pull/588) · `codex/city-in-motion` from merged #586 (b013b84a). Worktree /private/tmp/nct-city-map-01a2af4d. Keep the original checkout and its unrelated changes untouched. Logs in /private/tmp/nct-journey-01a2af4d.
 - Aim for optional confirmed-leg cinematics, arrival and screen transitions, district sound and effects, adaptive detail and mobile controls with reduced motion and a fast flat map. Keep travel authority in Life.
-- Earlier e506f944 passed CI (52044804426). This checkpoint protects projector labels beside the title and close control during rotation and late text resize. A real Pleasant Valley overlap in landscape is now gone. Inspected 227 measured labels at 361 poses in 12 sizes (projectResolved6), no remaining collisions. Updated apartment tests passed on desktop and touch. 83 distinct Chromium passes across wideFinal6 (52 city-map), roomsClear6 (10 apartment/map), homeFinal6 (6 home-camera), suite6 (15 combat and one intentional phone keyboard skip). Lint, focused formatting and typecheck passed, 16 existing warnings. Next finish local full tests, build, screenshots, docs and PR. No hosted campaign or physical device. Vite 127.0.0.1:5813.
+- PR #588 has code through ee3a0b85. Confirmed 83 distinct Chromium passes across wideFinal6 (52 city-map), roomsClear6 (10 map/home), homeFinal6 (6 camera) and suite6 (15 combat, one intentional keyboard phone skip). All 227 measured address labels cleared both projector controls in 12 sizes over 360 bearings and flat. Lint, types, guide links, asset hashes and formats passed. Local 49.2-second chaptered preview inspected and heard. Main just merged combat cinematography #587 at 5254bfd5. Next merge origin/main here with both handoffs, check both combat boards, full suite, build and CI before marking ready. Vite on 127.0.0.1:5813. Local campaigns only.
 - Resume with “Check the branch and PR, then finish city map milestone 6 from this handoff.”
 
 # Night City map · milestone 5 merged in #586
