@@ -33,3 +33,15 @@ Next — Keep this draft isolated. Fit the costume and test at apartment size be
 Draft #595 confirmed at 7372dc4f. This checkpoint adds a higher-resolution jacket sheet, wrapped lapels, sleeve folds, strap, belt, two moving hands and a panelled left forearm. Reviewed chest1–2 and sleeve1–3 from elevated, back, front and both three-quarter angles. The upper body now has 103,178 vertices. Corrected the zipper’s joint type. Scoped tsc, ESLint and diff checks pass in heroTS6. Nothing from the study is imported by production.
 
 Next — Fit cargo trousers and boots to the same skeleton. Then test the stance, motion, detailed and simplified renders and the real apartment lighting. Keep both drafts unmerged.
+
+### 2026-12-27 15:50:21 UTC · a6f3e56f · codex/hero-character-proof
+
+PR #595 holds the head, jacket and upper body through a6f3e56f. Full mesh now fitted locally with trouser folds, cargo pockets and straps, boots and a pocket-specific rest pose. Corrected the knee UV limits and wrist position in full2 and pocket. Added a smaller room cut and a shadow index set. Local probes report 20,001 room vertices, 33,598 triangles and 3,458 triangles per shadow versus 236,202 full-detail triangles. No timing claim yet. Standalone code through heroTs8 passed. The new room-only adapter is unverified.
+
+Next — Inspect the one character in the local test apartment, compare actual framing and measure submission timings. Refine any gaps, then finish motion and the offline review.
+
+### 2026-12-27 15:55:14 UTC · a6f3e56f · codex/hero-character-proof
+
+Complete single-character model. Head through boots, a hand in the right pocket, anatomical left cyberarm, a textured role-switcher portrait and two geometry densities. Reviewed full1–2, hands1–2 and four apartment captures on Chromium/Metal. apt4 uses the same stock Solo location, pose framing and zoom for the comparison. Night and day both rendered. 20,001 room vertices, 33,598 triangles and 3,458 shadow triangles. Scoped tool tsc, ESLint and diff checks passed in heroTS10. Review only, not production. No physical device or campaign validation.
+
+Next — Check this one man in motion and in the test fight. Test the viewer and collect comparison footage, then run repository checks. No changes to the rest of the cast.

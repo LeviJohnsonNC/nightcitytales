@@ -385,6 +385,7 @@ function haircut(m: Sculpt) {
       lock(a, y, sweep, len, lift, 0.7 + rand() * 2.88, false);
     }
   }
+  if (m.room) return;
   m.detail = true;
   for (let i = 0; i < 312; i++) {
     const a = rand() * TAU;
@@ -445,6 +446,7 @@ export function head(m: Sculpt) {
   haircut(m);
   throat(m);
   for (const side of [-1, 1]) ears(m, side);
+  if (m.room) return;
   m.detail = true;
   stubble(m);
   for (const side of [-1, 1]) {

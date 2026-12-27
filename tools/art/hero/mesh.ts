@@ -77,14 +77,14 @@ export type Vertex = {
 export type Surface = (u: number, v: number) => Vertex;
 export const WIDTH = 20;
 export type Piece = {
-  finish: Finish;
   first: number;
   count: number;
   glasses: boolean;
-  detail: boolean;
 };
 export class Sculpt {
+  constructor(readonly room = false) {}
   private data: number[] = [];
+  private shadow: number[] = [];
   private indices: number[] = [];
   readonly pieces: Piece[] = [];
   joint: Joint = "head";
@@ -96,8 +96,17 @@ export class Sculpt {
   get elements() {
     return new Uint32Array(this.indices);
   }
+  get silhouette() {
+    return new Uint32Array(this.shadow);
+  }
   /** A grid, optionally joined along its vertical seam. u cross v points out. */
   patch(finish: Finish, cols: number, rows: number, f: Surface, loop = false, reverse = false) {
+    const casts = !this.detail && !this.glasses && cols * rows >= 119 && finish !== "hair";
+    if (this.room) {
+      if (this.detail) return;
+      cols = Math.max(loop ? 3 : 1, Math.round(cols * 0.4));
+      rows = Math.max(1, Math.round(rows * 0.39));
+    }
     const start = this.data.length / WIDTH;
     const stride = cols + (loop ? 0 : 1);
     const patch: Vertex[] = [];
@@ -108,21 +117,24 @@ export class Sculpt {
     const p = (x: number, y: number) => patch[index(x, y)]!.p;
     const prev = this.pieces.at(-1);
     const span = cols * rows * 6;
-    if (
-      prev &&
-      prev.finish === finish &&
-      prev.glasses === this.glasses &&
-      prev.detail === this.detail
-    )
-      prev.count += span;
-    else
-      this.pieces.push({
-        finish,
-        first: this.indices.length,
-        count: span,
-        glasses: this.glasses,
-        detail: this.detail,
-      });
+    if (prev && prev.glasses === this.glasses) prev.count += span;
+    else this.pieces.push({ first: this.indices.length, count: span, glasses: this.glasses });
+    // Project only the large forms. Reuse the actual moving surface, with
+    // fewer indices between the boundaries and identical joint positions.
+    if (casts) {
+      const nx = Math.min(cols, Math.max(loop ? 4 : 2, Math.round(cols / (this.room ? 2.75 : 7))));
+      const ny = Math.min(rows, Math.max(2, Math.round(rows / (this.room ? 3.5 : 9))));
+      const corner = (x: number, y: number) =>
+        start + index(Math.round((x * cols) / nx), Math.round((y * rows) / ny));
+      for (let y = 0; y < ny; y++)
+        for (let x = 0; x < nx; x++) {
+          const a = corner(x, y),
+            b = corner(x + 1, y),
+            c = corner(x, y + 1),
+            d = corner(x + 1, y + 1);
+          this.shadow.push(a, b, c, b, d, c);
+        }
+    }
     for (let y = 0; y <= rows; y++)
       for (let x = 0; x < stride; x++) {
         const i = index(x, y),

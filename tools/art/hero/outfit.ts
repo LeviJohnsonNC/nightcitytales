@@ -86,7 +86,10 @@ function shell(x: number, y: number, front = true): Vertex & { joint: Joint } {
       ? side * Math.min(Math.abs(sampled), edge - 6 + smooth(-5, 4, dx) * 11)
       : sampled;
   const backY = Math.max(hideY(y), 78 + Math.abs(px) * 0.34);
-  const frontY = Math.max(hideY(y), 151 + Math.abs(px) * 0.09);
+  const frontY = Math.min(
+    Math.max(hideY(y), 151 + Math.abs(px) * 0.09),
+    Math.abs(x) < 46 ? 783 : 844,
+  );
   return {
     p: [width(x), 1.84 * (front ? depth : -depth) - 9, height(y)],
     joint: hinge(y),

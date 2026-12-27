@@ -4,15 +4,17 @@ import { turnBy } from "@/features/skirmish/figures/body";
 import type { Studio } from "@/features/skirmish/figures/studio";
 import { Sculpt, WIDTH } from "./mesh";
 import { vertex, fragment } from "./material";
+import { cargo } from "./cargo";
 import { head } from "./head";
 import { outfit } from "./outfit";
 import { shades } from "./glasses";
 
-export function sculpt() {
-  const m = new Sculpt();
+export function sculpt(room = false) {
+  const m = new Sculpt(room);
   head(m);
   shades(m);
   outfit(m);
+  cargo(m);
   return m;
 }
 function transforms(out: Float32Array, rest: Bones, pose: Bones, heading: number) {
@@ -78,7 +80,11 @@ export function renderer(gl: WebGL2RenderingContext, images: HTMLImageElement[],
   gl.bindVertexArray(vao);
   gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
   const vertices = model.vertices,
-    elements = model.elements;
+    elements = model.elements,
+    shadow = model.silhouette;
+  const indices = new Uint32Array(elements.length + shadow.length);
+  indices.set(elements);
+  indices.set(shadow, elements.length);
   gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
   let offset = 0;
   [3, 3, 4, 3, 3, 4].forEach((size, i) => {
@@ -87,7 +93,7 @@ export function renderer(gl: WebGL2RenderingContext, images: HTMLImageElement[],
     offset += size;
   });
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ebo);
-  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, elements, gl.STATIC_DRAW);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
   gl.bindVertexArray(old);
   gl.bindBuffer(gl.ARRAY_BUFFER, null);
   const active = gl.getParameter(gl.ACTIVE_TEXTURE);
@@ -116,9 +122,10 @@ export function renderer(gl: WebGL2RenderingContext, images: HTMLImageElement[],
     rims: [
       [1.17, 0.34, 0.19],
       [0.09, 0.85, 1.18],
-    ] as [V, V],
+    ] as readonly [V, V],
     count: vertices.length / WIDTH,
     triangles: elements.length / 3,
+    shadow: shadow.length / 3,
     dispose: () => {
       gl.deleteVertexArray(vao);
       gl.deleteBuffer(vbo);
@@ -149,6 +156,11 @@ export function renderer(gl: WebGL2RenderingContext, images: HTMLImageElement[],
       gl.uniform4fv(u("hand"), fingers ?? closed);
       gl.uniform1f(u("alpha"), alpha);
       gl.uniform1i(u("flatPass"), falls ? 1 : 0);
+      if (falls) {
+        gl.drawElements(gl.TRIANGLES, shadow.length, gl.UNSIGNED_INT, elements.length * 4);
+        gl.bindVertexArray(null);
+        return;
+      }
       gl.uniform3fv(u("key"), key);
       gl.uniform3fv(u("to"), to);
       gl.uniform3fv(u("right"), right);
@@ -165,7 +177,7 @@ export function renderer(gl: WebGL2RenderingContext, images: HTMLImageElement[],
         gl.uniform1i(u(["portrait", "outfit", "crown", "hide"][i]!), units[i]!);
       });
       for (const p of pieces) {
-        if ((p.glasses && !state.glasses) || (falls && p.detail)) continue;
+        if (p.glasses && !state.glasses) continue;
         gl.drawElements(gl.TRIANGLES, p.count, gl.UNSIGNED_INT, p.first * 4);
       }
       gl.bindVertexArray(null);

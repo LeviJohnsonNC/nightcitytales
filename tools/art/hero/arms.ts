@@ -69,8 +69,8 @@ function coatSleeve(m: Sculpt, side: Side, upper: Bone, fore: Bone) {
         2.6 * Math.cos(d * 0.19 - 2.6 * c)) *
       bunch;
     const radius = crease + extra + 4.8 * bell(d - 315, 6) - 5 * bell(d - 322, 3.4);
-    const x = s * (section(sleeve, d, 1) + radius),
-      z = c * (section(sleeve, d, 2) + radius);
+    const x = 0.93 * s * (section(sleeve, d, 1) + radius),
+      z = 0.966 * c * (section(sleeve, d, 2) + radius);
     const k = smooth(208, 337, d);
     const p = mix(a(x, d, z), b(x, d - 285, z), k);
     const rel = lerp(

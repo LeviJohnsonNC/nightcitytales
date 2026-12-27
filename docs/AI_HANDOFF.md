@@ -1,4 +1,4 @@
-**Hero study · 2026-12-27 15:42:37 UTC** · codex/hero-character-proof from 4117a2c9 · [Progress, evidence and next step](hero-study/PROGRESS.md). Fit cargo trousers and boots to the same skeleton. Then test the stance, motion, detailed and simplified renders and the real apartment lighting. Keep both drafts unmerged.
+**Hero study · 2026-12-27 15:55:14 UTC** · codex/hero-character-proof from 4117a2c9 · [Progress, evidence and next step](hero-study/PROGRESS.md). Check this one man in motion and in the test fight. Test the viewer and collect comparison footage, then run repository checks. No changes to the rest of the cast.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

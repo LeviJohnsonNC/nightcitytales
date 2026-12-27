@@ -155,7 +155,7 @@ void main(){
   float turn=dot(normal,right);
   vec3 edge=warm*light(dot(normal,normalize(-right+up*.46-to*.26)),3.6);
   edge+=cool*light(dot(normal,normalize(right+up*.26-to*.24)),3.6);
-  float strength=metal?.75:hair?.14:part==${F.ink}?.065:face?.27:.38;
+  float strength=metal?.75:hair?.14:part==${F.ink}?.065:part==${F.rubber}?.085:face?.27:.33;
   shade+=(edge+fres*mix(warm,cool,smoothstep(-.55,.55,turn))*.36)*strength*ao;
   if(metal)shade+=bandlight*.25+vec3(.17,.16,.14)*band(y,.85,.32);
   if(part==${F.frame})shade+=.122*bandlight;
