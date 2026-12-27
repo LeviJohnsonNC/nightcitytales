@@ -17,19 +17,10 @@ import "./cityMap.css";
 import "./personalMap.css";
 import "./mapLayers.css";
 
-const REDUCED = "(prefers-reduced-motion: reduce)";
-function useReducedMotion() {
-  const [reduce, setReduce] = useState(() => window.matchMedia(REDUCED).matches);
-  useEffect(() => {
-    const media = window.matchMedia(REDUCED);
-    const update = () => setReduce(media.matches);
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, []);
-  return reduce;
-}
+import { useReducedMotion } from "./useReducedMotion";
 
 type Controls = {
+  address?: string | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   returnFocus?: () => void;
@@ -47,11 +38,12 @@ export function MapModal({
   onOpenChange,
   returnFocus,
   session,
+  address,
   onTravel,
   travelBusy,
 }: Controls & { session: MapSession }) {
   const { clock, from } = session;
-  const planner = useMapPlanner(session, open);
+  const planner = useMapPlanner(session, open, address);
   const {
     overlay,
     selected,

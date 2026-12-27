@@ -1,0 +1,458 @@
+/* The apartment is the backdrop. Keep the live room in place and leave
+   the room controls out of the shot until the projection closes. */
+.hm-icon.hm-project {
+  border-color: #4ddde38c;
+  color: #78ffff;
+  background: linear-gradient(135deg, #152d3c, #09131cf2);
+  padding-inline: 13px;
+}
+@media (max-width: 900px), (max-height: 540px) {
+  .hm-project span {
+    display: none;
+  }
+  .hm-icon.hm-project {
+    padding: 0;
+  }
+}
+body:has(.hm-projection) .hm-over {
+  visibility: hidden;
+}
+.hm-shade,
+.hm-projection {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+}
+.hm-shade {
+  background:
+    linear-gradient(180deg, rgba(1, 6, 14, 0.62), transparent 26%, transparent 71%, #020417ad),
+    radial-gradient(ellipse at 19% 53%, #02122705 8%, #02071952 39%, #0207179e),
+    radial-gradient(ellipse at 61% 48%, #010916c9, #02122442 52%, #12042420);
+}
+.hm-projection {
+  --aqua: #65fdff;
+  --pad: clamp(18px, 3.2vw, 58px);
+  color: #f7fcff;
+  font-family: var(--font-sans);
+  isolation: isolate;
+  overflow: hidden;
+  outline: none;
+  user-select: none;
+  -webkit-user-select: none;
+  background:
+    radial-gradient(ellipse 40% 37% at 60% 76%, #10eaff29, transparent 80%),
+    radial-gradient(ellipse 38% 56% at 43% 45%, #27ecff1c, transparent);
+}
+.hm-projection button,
+.hm-holo-picker,
+.hm-dial {
+  background: #060e20ed;
+  border: 1px solid #63e9fc5e;
+  border-radius: 5px;
+}
+.hm-projection button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  color: var(--aqua);
+  cursor: pointer;
+}
+.hm-projection :is(button, select):hover {
+  background: #0d3749;
+  color: white;
+  border-color: var(--aqua);
+}
+.hm-projection :focus-visible {
+  outline: 2px solid #fff593;
+  outline-offset: 2px;
+}
+.hm-projection svg:not(.hm-disc) {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.hm-unplug {
+  position: absolute;
+  right: max(var(--pad), env(safe-area-inset-right));
+  top: max(var(--pad), env(safe-area-inset-top));
+}
+.hm-holo-boot,
+.hm-projection .nc-loading {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font: 600 12px var(--font-mono);
+  background: #04172a;
+  color: var(--aqua);
+  padding: 9px 13px;
+}
+.hm-holo-title {
+  position: absolute;
+  top: max(var(--pad), env(safe-area-inset-top));
+  left: max(var(--pad), env(safe-area-inset-left));
+  pointer-events: none;
+  z-index: 1;
+  text-shadow:
+    0 2px 8px #01010d,
+    0 0 16px #03061a;
+}
+.hm-holo-title small,
+.hm-holo-title p,
+.hm-beacon b,
+.hm-dial span {
+  display: flex;
+  align-items: center;
+  gap: 0.65em;
+  font: 600 clamp(10px, 0.9vw, 14px) var(--font-mono);
+}
+.hm-holo-title small {
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: var(--aqua);
+}
+.hm-holo-title strong {
+  display: block;
+  text-transform: uppercase;
+  font-size: clamp(32px, 4.3vw, 84px);
+  letter-spacing: -0.055em;
+  line-height: 1;
+  margin: 12px 0;
+  font-weight: 950;
+  font-style: italic;
+}
+.hm-holo-title strong i {
+  color: var(--aqua);
+}
+.hm-holo-title p span {
+  color: #ff598e;
+}
+.hm-holo {
+  position: absolute;
+  inset: 0 0 0 20%;
+  --base: 79%;
+}
+.hm-model {
+  position: absolute;
+  inset: 1% 0 18%;
+  touch-action: none;
+  outline-offset: -3px;
+  cursor: grab;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+.hm-model:active {
+  cursor: grabbing;
+}
+.hm-model:focus-visible {
+  outline-offset: -3px;
+}
+.hm-model .nc-relief,
+.hm-flat-city {
+  pointer-events: none;
+  display: block;
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  max-width: none;
+  mask-image: radial-gradient(ellipse 50% 50%, black 72%, transparent 100%);
+}
+.hm-model .nc-relief {
+  filter: drop-shadow(0 0 8px #02d7f83a);
+}
+.hm-flat-city {
+  filter: hue-rotate(-13deg) saturate(1.15) brightness(1.55);
+  mix-blend-mode: screen;
+  opacity: 0.92;
+}
+.hm-holo[data-flat] .hm-model {
+  cursor: auto;
+}
+.hm-holo:not([data-flat]) .hm-model:not(:has([data-ready="true"])) :is(.hm-beacon, .hm-stars) {
+  visibility: hidden;
+}
+.hm-emitter {
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  color: #6dfbff;
+}
+.hm-disc {
+  position: absolute;
+  left: 50%;
+  top: var(--base);
+  width: min(44%, 47vh);
+  height: auto;
+  transform: translate(-50%, -50%) scaleY(0.26);
+  filter: drop-shadow(0 0 7px cyan);
+  background: radial-gradient(
+    closest-side,
+    #eeffff 0%,
+    #64ffffdb 12%,
+    #0fc4e581 39%,
+    #03dcff16 79%,
+    transparent
+  );
+}
+.hm-shaft,
+.hm-shaft:before,
+.hm-shaft:after {
+  position: absolute;
+  content: "";
+  inset: 15% 0 calc(100% - var(--base));
+  background: conic-gradient(
+    from -52deg at 50% 100%,
+    transparent 0deg,
+    #06cffe16 13deg,
+    #06cffe52 30deg,
+    #058cff29 45deg,
+    #81f8ff80 53deg,
+    #1babff24 65deg,
+    #03ebfa33 83deg,
+    transparent 104deg
+  );
+  mask-image: linear-gradient(0deg, #000, transparent 77%);
+}
+.hm-shaft:before {
+  inset: 0;
+  background: repeating-conic-gradient(
+    from -42deg at 50% 100%,
+    #7cfdff91 0deg,
+    transparent 0.22deg,
+    transparent 6deg
+  );
+  clip-path: polygon(5% 0, 95% 0, 50.5% 100%, 49.5% 100%);
+}
+.hm-shaft:after {
+  inset: 0 25%;
+  background: radial-gradient(ellipse 44% 82% at 50% 100%, #16f6ff9c, transparent);
+}
+.hm-holo[data-moving] .hm-orbit {
+  animation: hm-light-turn 30s linear infinite;
+}
+@keyframes hm-light-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.hm-stars i,
+.hm-beacon {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+.hm-stars i svg:not(.hm-disc) {
+  width: 14px;
+  height: 14px;
+  transform: translate(-50%, -50%);
+  fill: #ffea65;
+  stroke: #19083d;
+  stroke-width: 1.3;
+  filter: drop-shadow(0 0 4px #ef7e11);
+}
+.hm-beacon:before,
+.hm-beacon:after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  background: #fff396;
+  box-shadow: 0 0 10px #ffd95a;
+}
+.hm-beacon:before {
+  height: 36px;
+  width: 2px;
+}
+.hm-beacon:after {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  transform: translate(-4px, 5px);
+}
+.hm-beacon b {
+  position: absolute;
+  width: max-content;
+  max-width: min(165px, 36vw);
+  transform: translate(-50%, -100%);
+  top: -36px;
+  background: #fff284;
+  color: #150c26;
+  padding: 5px 9px;
+  box-shadow: 0 0 0 2px #21192a;
+  font-weight: 800;
+}
+.hm-beacon b svg:not(.hm-disc) {
+  width: 14px;
+  height: 14px;
+}
+.hm-holo-panel {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  align-items: center;
+  position: absolute;
+  left: 50%;
+  bottom: max(env(safe-area-inset-bottom), var(--pad));
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 28px);
+}
+.hm-dial {
+  display: flex;
+  flex: none;
+}
+.hm-dial span {
+  color: var(--aqua);
+  padding-inline: 14px;
+  height: 44px;
+}
+.hm-dial button {
+  border: 0;
+  background: transparent;
+}
+.hm-holo-picker {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  height: 46px;
+  align-items: center;
+  color: var(--aqua);
+}
+.hm-holo-picker svg {
+  position: absolute;
+  left: 12px;
+  pointer-events: none;
+}
+.hm-holo-picker svg:last-child {
+  right: 11px;
+  left: auto;
+}
+.hm-holo-picker select {
+  width: clamp(185px, 23vw, 325px);
+  height: 100%;
+  max-width: 100%;
+  appearance: none;
+  border-radius: 4px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  text-overflow: ellipsis;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 630;
+  padding: 0 39px;
+}
+.hm-holo-picker option,
+.hm-holo-picker optgroup {
+  background: #081524;
+  color: #e1ffff;
+}
+.hm-projection .hm-plan {
+  flex: none;
+  height: 46px;
+  gap: 14px;
+  font-weight: 800;
+  background: var(--aqua);
+  color: #061222;
+  padding-inline: 20px;
+  font-size: 15px;
+  border: 0;
+}
+@media (max-aspect-ratio: 9/10) {
+  .hm-holo {
+    inset: 6% 0 16%;
+    --base: 74%;
+  }
+  .hm-model {
+    inset: 5% 0 27%;
+  }
+  .hm-disc,
+  .hm-shaft {
+    margin-left: 11%;
+  }
+  .hm-shaft {
+    right: -11%;
+  }
+  .hm-disc {
+    width: 59%;
+  }
+  .hm-shade {
+    background:
+      linear-gradient(180deg, #030818ab, #02172f94 40%, #02153a26 76%, #01071abc),
+      radial-gradient(ellipse at 50% 40%, #011224c7, transparent);
+  }
+}
+@media (max-width: 610px) {
+  .hm-holo-panel {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 7px;
+    width: calc(100vw - 28px);
+  }
+  .hm-holo-picker select {
+    width: 100%;
+    font-size: 16px;
+  }
+  .hm-plan {
+    grid-column: 1/-1;
+  }
+  .hm-holo-title strong {
+    margin: 7px 0;
+  }
+  .hm-holo-title small {
+    letter-spacing: 0.09em;
+  }
+  .hm-holo-title small svg:not(.hm-disc) {
+    height: 14px;
+    width: 14px;
+  }
+}
+@media (max-height: 560px) {
+  .hm-holo {
+    --base: 74%;
+  }
+  .hm-holo-panel {
+    bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  .hm-holo-title {
+    top: 12px;
+  }
+  .hm-holo-title strong {
+    font-size: 24px;
+    margin: 6px 0;
+  }
+  .hm-holo-title small {
+    font-size: 9px;
+  }
+  .hm-holo-title p {
+    max-width: 27vw;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .hm-holo-picker select {
+    font-size: 14px;
+  }
+}
+@media (max-width: 610px) and (max-height: 560px) {
+  .hm-holo-panel {
+    display: flex;
+    gap: 5px;
+  }
+  .hm-projection button {
+    min-width: 36px;
+    min-height: 38px;
+  }
+  .hm-projection .hm-plan {
+    padding-inline: 10px;
+  }
+  .hm-plan svg {
+    display: none;
+  }
+  .hm-dial span {
+    padding-inline: 4px;
+  }
+}

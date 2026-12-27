@@ -24,7 +24,7 @@ import {
   type Sitter,
 } from "@/features/skirmish/figures/studio";
 import { figureOf, type Part } from "@/features/skirmish/skirmishCast";
-import { ACTS, IDLE, type Heard, type Puff } from "./acts";
+import { ACTS, IDLE, PROJECT, type Heard, type Puff } from "./acts";
 import { Builder, type Mesh } from "./build";
 import { chrome, cloth, curve, enamel, lit, matt, shaded, steel } from "./models/kit";
 import { guitarShape } from "./models/having";
@@ -686,10 +686,23 @@ export class Person {
     const tone = lit.map((v) => v * exposure) as unknown as Rgb;
     return { tone, way: unit(way), each };
   }
+  // Pose only the held frame. Keep a seated person in their chair and
+  // leave the original skeleton, walking path and carried items alone.
+  private atProjector() {
+    const b = this.body;
+    if (!b || (this.busy && this.busy.phase !== "walk") || b.bearing?.injury === "arm") return b;
+    const pose = new Body({ ...b.at }, b.face, b.spec, b.manner, null, b.size);
+    pose.as = PROJECT;
+    pose.quiet = true;
+    pose.settle();
+    pose.fingers = new Float32Array([1, 0.9, 0.51, 0.32, 0.7, 0.64, 0.52, 0.4]);
+    return pose;
+  }
+
   /** `first` is the first of the ten marks their shadow goes by, which nobody else may use. */
-  draw(live: Live, home: HomeRoom, now: number, first = 1) {
+  draw(live: Live, home: HomeRoom, now: number, first = 1, projecting = false) {
     this.drawBag(live, home);
-    const { body } = this;
+    const body = projecting ? this.atProjector() : this.body;
     if (!body) return;
     const { gl, view } = live;
     const sitter: Sitter = {

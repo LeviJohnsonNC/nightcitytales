@@ -639,6 +639,27 @@ export class HomeStage {
   mirror: (() => void) | null = null;
   // The same player in the mirror is already using a second WebGL canvas.
   inMirror = false;
+  // The projection keeps a single clean render of this room behind the
+  // city. No second game loop, no hidden movement or clock advancement.
+  private city: "paint" | "held" | "planner" | null = null;
+  projectCity(mode: "project" | "planner" | null) {
+    this.blur();
+    this.city = mode === "project" ? "paint" : mode;
+  }
+  private projectionCamera(): Camera {
+    const { width, height } = this.size;
+    const { at, head, feet } = this.person!.tall;
+    const center = flatten(this.view, [at.x, at.y, (head + feet) / 2]);
+    const portrait = width < height * 0.9;
+    const zoom = portrait
+      ? Math.min(width * 0.33, height * 0.19)
+      : Math.min(width * 0.226, height * 0.387);
+    return {
+      x: center.x + (width * (portrait ? 0.31 : 0.304)) / zoom,
+      y: center.y + (height * (portrait ? 0.146 : 0.036)) / zoom,
+      zoom,
+    };
+  }
   private dressed(): Dweller {
     return { ...this.who, look: inMirror(this.who, this.home.wardrobe ?? AS_WORN) };
   }
@@ -765,6 +786,7 @@ export class HomeStage {
 
   // --- the camera --------------------------------------------------------------------------
   resize() {
+    if (this.city === "held") this.city = "paint";
     const box = this.canvas.getBoundingClientRect();
     this.size = { width: Math.max(1, box.width), height: Math.max(1, box.height) };
     this.painter?.resize(box.width, box.height, Math.min(2, window.devicePixelRatio || 1));
@@ -1381,7 +1403,7 @@ export class HomeStage {
     const lean = this.budget.sample(now - this.last, this.size.width < 768);
     const ms = Math.max(0, Math.min(80, now - this.last));
     this.last = now;
-    if (this.inMirror) return;
+    if (this.inMirror || this.city === "held" || this.city === "planner") return;
     const dt = ms / 1000;
     if (this.spin) {
       this.spin.t = Math.min(1, this.spin.t + dt / 0.42);
@@ -1390,14 +1412,19 @@ export class HomeStage {
       if (t >= 1) this.spin = null;
       this.looked = true;
     }
-    painter.setYaw(this.yaw, !!this.spin);
-    this.view = viewFrom(this.yaw);
-    this.words(ms);
-    this.alone(dt);
-    person.update(ms, this.home);
-    this.company.live(dt);
-    this.guests.live(dt);
-    this.aim(dt);
+    // Keep the resident in profile facing the model, independent of the
+    // camera they chose for decorating. The saved view never changes.
+    const yaw = this.city ? person.facing - Math.PI / 4 + 0.42 : this.yaw;
+    painter.setYaw(yaw, !this.city && !!this.spin);
+    this.view = viewFrom(yaw);
+    if (!this.city) {
+      this.words(ms);
+      this.alone(dt);
+      person.update(ms, this.home);
+      this.company.live(dt);
+      this.guests.live(dt);
+      this.aim(dt);
+    }
     if (this.looked && !this.spin) {
       this.looked = false;
       const { tool } = this.seen;
@@ -1417,20 +1444,32 @@ export class HomeStage {
     }
     painter.setHome(shown, before ? undefined : hidden);
     const over = before || tool.kind !== "hand" || this.over < BOXES ? 0 : this.over;
-    const clean = this.seen.clear || !!this.print;
+    const clean = this.seen.clear || !!this.print || !!this.city;
+    const { at } = person.tall;
+    const right = this.view.right;
     painter.frame(
       now,
-      this.camera,
+      this.city ? this.projectionCamera() : this.camera,
       (live) => {
         if (before) return;
-        this.paintedOver(live, now);
-        person.draw(live, this.home, now);
+        if (!this.city) this.paintedOver(live, now);
+        person.draw(live, this.home, now, 1, !!this.city);
         this.guests.draw(live, now);
         this.company.draw(live, now);
         this.inHand(live, now);
         this.inAir(live, dt);
       },
       {
+        projector: this.city
+          ? {
+              item: -1,
+              at: [at.x + right[0] * 1.42, at.y + right[1] * 1.42, 1.14],
+              color: [0.38, 10, 13],
+              reach: 3.7,
+              wide: [0.52, 0.52, 0.34],
+              down: false,
+            }
+          : null,
         pick: clean ? 0 : (picked ?? 0),
         over: clean ? 0 : over,
         still: this.still,
@@ -1438,6 +1477,10 @@ export class HomeStage {
         lean: lean && !this.print,
       },
     );
+    if (this.city) {
+      this.city = "held";
+      return;
+    }
     if (this.print) {
       const done = this.print;
       this.print = null;

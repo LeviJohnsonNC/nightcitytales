@@ -1,8 +1,8 @@
-# Night City map · milestone 5 · 2026-12-26 23:50:40 UTC
+# Night City map · milestone 5 · 2026-12-27 00:06:59 UTC
 
 - [PR #586](https://github.com/LeviJohnsonNC/nightcitytales/pull/586) · `codex/your-night-city` on merged #584 and #585 (b1070ea0), worktree /private/tmp/nct-city-map-01a2af4d. Leave the original checkout and its assets alone.
 - Scope is Surprise me within the trip, earned intel, personal history, campaign favorites and a full city hologram inside the apartment. Keep live signals capped, travel in Life and the atlas authoritative. Logs in /private/tmp/nct-explore-01a2af4d.
-- Data 1c734f1f, UI dcf39eba and integration of #585. Retained both map favorites and story reads in src/features/life/lifeBundleOps.ts. Typecheck and 163 combined tests passed. Pre-integration, 12 new e2e scenarios passed and desktop/phone screenshots inspected. Next project the city at home, then verify all screens, docs and CI.
+- Published data 1c734f1f, personal controls dcf39eba and integration c8f9a5f7. Projection implementation in src/features/{home,atlas,life} with a new shader, in-room light and pose, plus a shared planner. Inspected all seven plans with an isolated Life backend across two iterations. Studio → Xanadu → Club Atlantis retained the second leg. Typecheck, scoped lint, 323 related tests and the revised pose + all-address fit suite (235) passed. Next finish apartment e2e coverage, review the full flow, publish docs and verify local and remote gates. No hosted writes.
 - Resume with “Check this branch and the PR against current main before continuing the five milestone 5 map features.”
 
 # City map milestone 4 merged in #584

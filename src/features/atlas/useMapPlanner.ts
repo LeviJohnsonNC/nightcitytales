@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   minutesUntil,
   planRoute,
@@ -25,7 +25,7 @@ import type { Focus } from "./scene/framing";
 
 /** Session-local route ideas survive closing the dialog but never write a
  * campaign event. Only the explicit departure below leaves this component. */
-export function useMapPlanner(session: MapSession, open = true) {
+export function useMapPlanner(session: MapSession, open = true, address?: string | null) {
   const { from, clock, vehicle, entries } = session;
   const [choice, setChoice] = useState<Ride>(vehicle ? "vehicle" : "cab");
   const ride = choice === "vehicle" && !vehicle ? "cab" : choice;
@@ -132,6 +132,19 @@ export function useMapPlanner(session: MapSession, open = true) {
     }
     origin.current = from;
   }, [from]);
+
+  // Opening the whole city resumes a plan. An explicit address from the
+  // apartment is the same as picking that address in the directory.
+  const openedAddress = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    const next = open ? (address ?? null) : null;
+    if (next === openedAddress.current) return;
+    openedAddress.current = next;
+    if (next) {
+      resetSearch();
+      pick(next);
+    }
+  });
 
   function toggleLayer(layer: Layer) {
     if (lock.current) return;
