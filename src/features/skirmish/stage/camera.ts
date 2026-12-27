@@ -216,6 +216,19 @@ export class Camera {
     this.scale += (to.scale - this.scale) * by;
     this.goal = { x: this.x, y: this.y, scale: this.scale };
   }
+  /** Follow a throw on the same clock as the projectile. Lead it by
+   * a few frames, then unwind the bank as it reaches the far end. */
+  track(end: Point, duration: number, bank: number) {
+    let last = 0;
+    return (t: number, at: Point, up: number, close: number) => {
+      const dt = (t - last) * duration;
+      last = t;
+      if (this.held || this.calm()) return;
+      this.lean = (Math.PI / 180) * bank * (1 - 1.32 * ease.both(t));
+      const scale = Math.min(this.resting * close, this.size.width / 4.4, this.size.height / 4.2);
+      this.follow(at, scale / this.resting, dt, 55, end, up);
+    };
+  }
   /** Pan with the body as it spins. Level the horizon and make room
    * either side for the landing. */
   descend(at: Point, up: number, close: number, roll: number, t: number, dt: number) {

@@ -46,6 +46,8 @@ type Puff = Spot & {
   alpha: number;
   /** Burning: it lights what is behind it instead of covering it. */
   hot: boolean;
+  /** Large blasts can pass behind a figure as well as in front of it. */
+  inScene?: boolean;
   frame: string;
   turn: number;
   spin: number;
@@ -73,6 +75,7 @@ type Glow = Spot & {
 };
 type Lamp = Spot & {
   color: readonly [number, number, number];
+  radius: number;
   power: number;
   age: number;
   life: number;
@@ -297,8 +300,8 @@ export class Effects {
       ...p,
     });
   }
-  private light(at: Spot, color: Lamp["color"], power: number, life: number) {
-    this.lights.push({ ...at, color, power, life, age: 0 });
+  private light(at: Spot, color: Lamp["color"], power: number, life: number, radius = 0) {
+    this.lights.push({ ...at, color, power, life, age: 0, radius });
   }
   /** What is lighting somebody standing there for an instant, from where it is to them. */
   lightOn(at: Point) {
@@ -320,9 +323,12 @@ export class Effects {
       };
     }
     for (const l of this.lights) {
-      const power = powerAt(l, this.exposure) * (this.calm() ? 0.5 : 1);
-      const far = Math.hypot(l.x - at.x, l.y - at.y);
-      const felt = power / (0.4 + far * far);
+      // The shader expects a point source. Keep its inverse square
+      // falloff outside the fireball and limit exposure inside it.
+      const square = 0.4 + (l.x - at.x) ** 2 + (l.y - at.y) ** 2;
+      const felt =
+        (powerAt(l, this.exposure) * (this.calm() ? 0.5 : 1)) / Math.max(square, l.radius ** 2);
+      const power = felt * square;
       if (felt <= most) continue;
       most = felt;
       best = { color: l.color, power, at: [l.x - at.x, l.y - at.y, l.z] };
@@ -973,10 +979,10 @@ export class Effects {
   }
   blast(at: Point, radius: number) {
     const middle = { ...at, z: 0.35 };
-    this.glow({ ...at, z: 0.6 }, radius * 2.4, 0xfff4dc, 170);
+    this.glow({ ...at, z: 0.6 }, radius * 1.8, 0xffe5ab, 126, 0.82);
     this.glow({ ...at, z: 0 }, radius * 4.4, 0xff7a2c, 900, 0.95, true);
-    this.glow({ ...at, z: 1 }, radius * 1.7, 0xff6a1c, 620, 0.85);
-    this.light({ ...at, z: 0.7 }, [1, 0.62, 0.28], 30, 620);
+    this.glow({ ...at, z: 1 }, radius * 1.7, 0xff6a1c, 400, 0.32);
+    this.light({ ...at, z: 0.44 }, [1, 0.52, 0.22], 11, 530, radius * 0.54);
     const round = (
       n: number,
       wide: number,
@@ -990,7 +996,13 @@ export class Effects {
         const way = ((i + this.random()) / n) * Math.PI * 2,
           far = this.random() ** 0.6 * radius * wide;
         const [cx, cy] = [Math.cos(way), Math.sin(way)];
-        this.puff({ x: at.x + cx * far, y: at.y + cy * far, z: 0.3, ...make(i, cx, cy) });
+        this.puff({
+          x: at.x + cx * far,
+          y: at.y + cy * far,
+          z: 0.3,
+          inScene: true,
+          ...make(i, cx, cy),
+        });
       }
     };
     // Smoke first, so the fire is in front of it.
@@ -1007,16 +1019,17 @@ export class Effects {
       alpha: 0.62,
     }));
     // Dust, running out along the floor.
-    round(26, 0.18, (_, x, y) => ({
+    const speed = radius * 5.4;
+    round(30, 0.15, (_, x, y) => ({
       z: 0.1,
-      vx: x * (9 + this.random() * 3),
-      vy: y * (9 + this.random() * 3),
-      vz: 0.12,
-      life: 620 + this.random() * 420,
-      from: 0.3,
-      to: 1 + this.random() * 0.5,
-      colors: [0xc9a183, 0x7c7480],
-      alpha: 0.42,
+      vx: x * (speed + this.random() * 2),
+      vy: y * (speed + this.random() * 2),
+      vz: 0.2,
+      life: 460 + this.random() * 380,
+      from: 0.28,
+      to: 1 + this.random() * 0.45,
+      colors: [0xffedd2, 0xa78273, 0x726872],
+      alpha: 0.57,
     }));
     // The ball of it, thrown up and out.
     round(24, 0.22, (i, x, y) => ({
@@ -1029,7 +1042,7 @@ export class Effects {
       from: 0.45,
       to: 1.2 + this.random() * 0.8,
       colors: FLAME,
-      alpha: i % 4 ? 0.85 : 1,
+      alpha: i % 4 ? 0.43 : 0.76,
       hot: true,
       spin: this.spread(220),
     }));
@@ -1049,7 +1062,8 @@ export class Effects {
           from: 0.34 - k * 0.03,
           to: 0.5 - k * 0.05,
           colors: FLAME,
-          alpha: 0.8,
+          alpha: 0.68,
+          inScene: true,
           hot: true,
         });
     }
@@ -1635,7 +1649,11 @@ export class Effects {
         .setAngle(p.turn)
         .setTint(between(p.colors, t))
         .setBlendMode(p.hot ? "ADD" : "NORMAL")
-        .setDepth(depth.over + (p.hot ? 1 : 0))
+        // Sort the centre of a large plume against the scenery. A
+        // figure between us and the fire stays silhouetted against it.
+        .setDepth(
+          p.inScene ? this.board.depthAt(this.map.unproject(at)) : depth.over + (p.hot ? 1 : 0),
+        )
         .setAlpha(p.alpha * Math.min(1, t * 14 + 0.25) * (1 - t) ** (p.hot ? 0.8 : 1.15));
     }
   }

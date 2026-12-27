@@ -10,7 +10,8 @@ import {
   type Skirmish,
   type SkirmishEvent,
 } from "@/engine/skirmish";
-import { LOB, PLACE, THROW } from "../figures/moves";
+import { PLACE } from "../figures/moves";
+import { toss } from "./toss";
 import type { SoundName } from "../sound/skirmishSound";
 import type { Director } from "./director";
 import { unit, type Spot } from "./effects";
@@ -355,9 +356,8 @@ function* lob(d: Director, e: Of<"lob">, after: Skirmish): Beat {
   const actor = d.troupe.get(e.id);
   const at = centreOf(e.at);
   d.acting = e.id;
-  d.camera.frame([actor.body.at, at], 1.4, 460, { snap: true, roll: -1.4 });
   d.cinema(true);
-  yield* flight(d, actor, at, null);
+  yield* toss(d, actor, at, "belt");
   const lying = after.lobs?.find((l) => l.id === e.lob) ?? {
     id: e.lob,
     kind: e.kind,
@@ -366,7 +366,7 @@ function* lob(d: Director, e: Of<"lob">, after: Skirmish): Beat {
   };
   d.lob = null;
   d.tell((f) => delete f[e.id]!.belt, { lobs: [...(d.told.lobs ?? []), lying] });
-  d.camera.frame([at], 1.7, 380, { snap: true, roll: 2, creep: 0.08 });
+  if (!d.camera.held) d.camera.frame([at], 1.7, 380, { snap: true, roll: 2, creep: 0.08 });
   d.shout({ ...at, z: 0.9 }, "Goes off next turn", "bad");
   for (let i = 0; i < 4; i++) {
     d.sound.play("tick", 0, 0.8);
@@ -398,50 +398,9 @@ function* sendBack(d: Director, e: Of<"return">): Beat {
   d.tell(() => {}, { lobs: (d.told.lobs ?? []).filter((l) => l.id !== e.lob) });
   d.sound.play("grab", d.pan(e.id));
   d.pop(e.id, "Yours, I think", "good");
-  d.camera.frame([body.at, at], 1.45, 420, { snap: true, roll: 1.6 });
-  yield* flight(d, you, at, home);
+  yield* toss(d, you, at, home);
   d.lob = { ...at, z: 0.08 };
   yield 120;
-}
-/** Out of somebody's hand, along to there, and once off the floor. */
-function* flight(d: Director, actor: Actor, at: Point, back: Point | null): Beat {
-  const { body } = actor;
-  actor.busy = true;
-  body.face = Math.atan2(at.y - body.at.y, at.x - body.at.x);
-  body.mode = "ready";
-  body.look = at;
-  d.sound.play("pin", d.pan(actor.id));
-  yield back ? 60 : 200;
-  actor.empty = true;
-  body.play(THROW);
-  d.script.tween(LOB, (t) => t < 1 && (d.lob = d.troupe.hand(actor)));
-  yield LOB;
-  d.sound.play("swing", d.pan(actor.id), 0.6);
-  const from = d.troupe.hand(actor);
-  if (back) {
-    const was = { ...body.at };
-    d.script.tween(300, (t) => {
-      body.at = { x: was.x + (back.x - was.x) * t, y: was.y + (back.y - was.y) * t };
-    });
-  }
-  const arc = (a: Spot, b: Spot, high: number, ms: number) =>
-    d.script.tween(ms, (t) => {
-      d.lob = {
-        x: a.x + (b.x - a.x) * t,
-        y: a.y + (b.y - a.y) * t,
-        z: a.z + (b.z - a.z) * t + 4 * high * t * (1 - t),
-      };
-    });
-  const [dx, dy] = unit(from, at);
-  const first = { x: at.x - dx * 0.7, y: at.y - dy * 0.7, z: 0.08 };
-  const ms = 380 + Math.hypot(at.x - from.x, at.y - from.y) * 26;
-  arc(from, first, 1.7, ms);
-  yield ms;
-  actor.empty = actor.busy = false;
-  d.sound.play("bounce", 0, 0.9);
-  arc(first, { ...at, z: 0.08 }, 0.3, 200);
-  yield 200;
-  d.sound.play("bounce", 0, 0.6);
 }
 /** One that has been lying there all this time has run out of it. */
 export function* runsOut(d: Director, at: Tile): Beat {

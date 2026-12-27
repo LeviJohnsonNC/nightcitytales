@@ -29,7 +29,7 @@ import type { V } from "@/features/play/people/frames";
 import { paceOf } from "../figures/gait";
 import { barrel, eyePort, movingPart, sided } from "./implantPlayback";
 import { changeHands, EXCHANGE } from "../figures/handling";
-import { holdIt, JACK, LOB, REACH, RELOAD, SLIDE, STUMBLE, SWAP, THROW } from "../figures/moves";
+import { holdIt, JACK, REACH, RELOAD, SLIDE, STUMBLE, SWAP } from "../figures/moves";
 import { Flying } from "../figures/flying";
 import { heldBy, kindOf, nameOf, partOf, type Casting } from "../skirmishCast";
 import type { SkirmishSound } from "../sound/skirmishSound";
@@ -48,6 +48,7 @@ import { routeOf, SLID } from "./route";
 import { ease, Script, type Beat } from "./script";
 import { arsenal, beam, goesThrough, leaves, runsOut, ruptures, wave } from "./arsenal";
 import { goesOff } from "./grenades";
+import { drawGrenade, toss, type Grenade } from "./toss";
 import { hazard } from "./hazards";
 import { done, fromTheShoulder, special } from "./special";
 import { DIM, unseen } from "./unseen";
@@ -98,7 +99,7 @@ export class Director implements Stage {
   private frozen = 0;
   private rushing = false;
   pace = 1;
-  lob: Spot | null = null;
+  lob: Grenade | null = null;
   /** One shot straight after another, with no time to look at any of them. */
   quick = false;
   private aimAt: string | null = null;
@@ -572,8 +573,10 @@ export class Director implements Stage {
         aimed ? [this.troupe.muzzle(you), this.troupe.heart(aimed)] : null,
       );
       this.drawWeapons(now);
-      for (const { at } of this.told.lobs ?? []) this.drawLob({ ...centreOf(at), z: 0.09 }, now);
-      if (this.lob) this.drawLob(this.lob, now);
+      const calm = this.calm() || this.hurried;
+      for (const { at } of this.told.lobs ?? [])
+        drawGrenade(this.floor, { ...centreOf(at), z: 0.09 }, this.camera.seen, now, calm);
+      if (this.lob) drawGrenade(this.floor, this.lob, this.camera.seen, this.script.now, calm);
     }
     this.words.place(now, !this.busy);
     for (const tell of this.frames) tell();
@@ -729,17 +732,6 @@ export class Director implements Stage {
       over.fillStyle(LASER, 0.35).fillCircle(b.x, b.y, 7 * px);
       over.fillStyle(0xffd6cf, 1).fillCircle(b.x, b.y, 2.4 * px);
     }
-  }
-  private drawLob(lob: Spot, now: number) {
-    const { over, paint } = this.floor!;
-    const [p, m] = [this.map.project(lob), this.map.pixelsPerMetre];
-    const y = p.y - lob.z * m;
-    paint.fillStyle(0x000000, 0.45).fillEllipse(p.x, p.y, 0.26 * m, 0.14 * m);
-    over.fillStyle(0x10161c, 1).fillCircle(p.x, y, 0.075 * m);
-    over.fillStyle(0x4b5a50, 1).fillCircle(p.x - 0.015 * m, y - 0.015 * m, 0.055 * m);
-    if (Math.sin(now / 38) < -0.2) return;
-    over.fillStyle(0xff3a2a, 0.22).fillCircle(p.x, y, 0.17 * m);
-    over.fillStyle(0xffb09a, 1).fillCircle(p.x, y, 0.034 * m);
   }
   pop(id: string, text: string, kind: PopKind, up?: number) {
     this.words.say(this.troupe.get(id).body.at, text, kind, this.last, up);
@@ -2040,52 +2032,23 @@ export class Director implements Stage {
       if (e.hurt.every((h) => h.hp > 0)) done(this);
       return;
     }
-    const you = this.troupe.get(e.id);
-    const { body } = you;
     const at = centreOf(e.at);
     this.acting = e.id;
-    you.busy = true;
-    body.face = Math.atan2(at.y - body.at.y, at.x - body.at.x);
-    body.mode = "ready";
-    body.look = at;
-    this.camera.frame([body.at, at], 1.42, 520, { snap: true, roll: 1.4 });
     this.cinema(true);
     this.lens?.set({ dark: 0.5 });
-    this.sound.play("pin", this.pan(e.id));
-    yield 160;
-    you.empty = true;
-    body.play(THROW);
-    this.script.tween(LOB, (t) => t < 1 && (this.lob = this.troupe.hand(you)));
-    yield LOB;
-    this.sound.play("swing", this.pan(e.id), 0.6);
-    const from = this.troupe.hand(you);
-    const flight = 380 + Math.hypot(at.x - from.x, at.y - from.y) * 26;
-    const arc = (a: Spot, b: Spot, high: number, ms: number) =>
-      this.script.tween(ms, (t) => {
-        this.lob = {
-          x: a.x + (b.x - a.x) * t,
-          y: a.y + (b.y - a.y) * t,
-          z: a.z + (b.z - a.z) * t + 4 * high * t * (1 - t),
-        };
-      });
-    const [dx, dy] = unit(from, at);
-    const first = { x: at.x - dx * 0.8, y: at.y - dy * 0.8, z: 0.08 };
-    const rests = { ...at, z: 0.08 };
-    arc(from, first, 1.7, flight);
-    yield flight;
-    you.empty = you.busy = false;
-    this.sound.play("bounce", 0, 0.9);
-    arc(first, rests, 0.32, 210);
-    yield 210;
-    this.sound.play("bounce", 0, 0.6);
-    this.camera.frame([at], 1.5, 460, { snap: true, roll: -2, creep: 0.3 });
+    yield* toss(this, this.troupe.get(e.id), at, "hand");
+    if (!this.camera.held && !this.calm() && !this.hurried)
+      this.camera.frame([at], 2.64, 390, { tight: true, roll: -2.2, creep: 0.14 });
     for (const wait of [110, 90, 70, 60]) {
       this.sound.play("tick", 0, 0.9);
       yield wait;
     }
     this.lob = null;
     if (blows) yield* this.burst(e, after, at);
-    else yield* goesOff(this, e, after);
+    else {
+      if (!this.camera.held) this.camera.frame([at], 1.52, 300, { snap: true });
+      yield* goesOff(this, e, after);
+    }
   }
   /** It goes off, and takes the room with it. */
   *burst(
@@ -2094,24 +2057,38 @@ export class Director implements Stage {
     at: Point,
     wide = 3.2,
   ): Beat {
+    const subjects = e.hurt.map(({ id }) => this.troupe.get(id).body.at);
     for (const { id, destroyed } of e.cover) {
       const { rect } = this.arena.cover!.find((c) => c.id === id)!;
       const middle = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2, z: 0.6 };
       if (destroyed) {
+        if (!e.hurt.length) subjects.push(middle);
         this.effects?.shatter(id, at, 9);
         if (Math.random() < 0.7) this.effects?.burn(middle, 3000 + Math.random() * 4000, 0.9);
       } else this.effects?.chips(middle, 0x8d8a92, 14, false);
     }
+    // Pull back with the shock front, wide enough to see who it reached.
+    if (!this.camera.held)
+      this.camera.frame([at, ...subjects], 1.66, 505, {
+        snap: true,
+        fitAll: true,
+        roll: this.hurried ? 0 : 1.8,
+      });
     this.effects?.blast(at, wide);
     this.sound.play("explosion");
     this.lens?.look(this.camera.toScreen(at, 0.5), this.camera.size);
     this.lens?.wave(at, 0.3, 11, 0.075, 720);
-    this.lens?.hit({ split: 0.15, smear: 0.4 });
-    this.lens?.tint(1, 0.9, 0.7, 0.75);
-    this.freeze(80);
-    this.camera.shake(34);
-    this.camera.thump(0.13);
-    this.slow(0.42);
+    this.lens?.hit({ split: 0.082, smear: 0.19 });
+    this.lens?.tint(1, 0.79, 0.56, 0.4);
+    this.freeze(44);
+    this.camera.shake(24);
+    this.camera.thump(-0.1);
+    // A fast ignition, suspension while the pieces separate, then
+    // the weight returns as they start coming down.
+    this.script.tween(335, (t) => {
+      const ramp = t < 0.26 ? 1 - t / 0.26 : (t - 0.26) / 0.74;
+      this.slow(0.24 + 0.76 * ease.in(ramp));
+    });
     const cover = { ...this.told.cover };
     for (const { id } of e.cover) cover[id] = after.cover[id] ?? cover[id] ?? 0;
     this.tell(

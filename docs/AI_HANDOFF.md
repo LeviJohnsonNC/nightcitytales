@@ -1,8 +1,8 @@
-# Combat cinematography · 27 December 2026 01:09 UTC
+# Combat cinematography · 27 December 2026 01:19 UTC
 
 - [PR #587](https://github.com/LeviJohnsonNC/nightcitytales/pull/587) · `codex/combat-cinematography` from b1070ea0 in /private/tmp/nct-combat-01a2b4df. Keep the owner's original checkout untouched. Combat presentation only. Preserve rules, actions, rolls and saves.
-- Pushed shoulder camera and impact tracking through 2918b13b. Next checkpoint adds defender view, katana grip, current-frame trails, contact timing and browser checks in src/features/skirmish, e2e/test-fight.spec.ts. Next track grenade throws, movement and the hydraulic toss (the target leaves frame). Full gates pending. No blockers.
-- 249 skirmish tests, typecheck and scoped lint (5 existing warnings) passed on that batch. 6/6 camera browser checks passed before blade work. Metal rifle 1376/1378 ms vs 1382/1381 baseline. Unsaved desktop and phone frames and logs in /Users/levijohnson/.codex/visualizations/2026/12/27/01a2b4df-94b5-7052-ad1e-93aa34cd283d (duel5, duel-verify, camera-browser, impact-profile).
+- Pushed through 15fb52f9 (shoulder camera, hits, falls, duels and playback checks). This checkpoint in src/features/skirmish/{stage,figures,__tests__} adds a shared grenade flight, hydraulic toss, timed reactions and explosion lighting. Next sprint motion and the original board.
+- 259 skirmish tests, typecheck and scoped lint passed on the throw batch. 6/6 camera browser checks passed before blade work. Metal rifle 1376/1378 ms vs 1382/1381 baseline. No blockers. Full gates pending. Unsaved desktop and phone frames and logs in /Users/levijohnson/.codex/visualizations/2026/12/27/01a2b4df-94b5-7052-ad1e-93aa34cd283d (toss-verify, toss2, toss3, duel5, camera-browser, impact-profile).
 
 # 2026-12-26 · City map milestone 4 · six information layers
 
