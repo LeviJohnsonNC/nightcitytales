@@ -1,0 +1,167 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { gmNotesEventData, type GmNotes } from "@/engine";
+import type { CampaignEvent, CampaignNpc, Json } from "@/lib/backend";
+import { SceneHero } from "../../SceneHero";
+import { lifeSceneMoment } from "../../sceneMoment";
+import { faceOfContact } from "../../alsoHere";
+import { pilotPerson } from "../../scenePilot";
+import { portraitOfContact, speakingPortrait } from "../../scenePortrait";
+
+const row = (seq: number, type: string, data: Json, summary = ""): CampaignEvent => ({
+  seq,
+  type,
+  data,
+  summary,
+  id: String(seq),
+  campaign_id: "fixture",
+  created_at: "",
+  beat_id: null,
+  roll: null,
+});
+const bar = (
+  seq: number,
+  speaker: NonNullable<GmNotes["view"]>["speaker"],
+  summary = "The bartender answers.",
+) =>
+  row(
+    seq,
+    "life_narration",
+    {
+      at: "g6",
+      ...gmNotesEventData({
+        where: "Downstairs bar",
+        view: { at: "g6", ...(speaker && { speaker }) },
+      }),
+    } as Json,
+    summary,
+  );
+const earlier = bar(1, undefined);
+const player = row(2, "player_input", { requestId: "turn" }, "What’s the story?");
+const gio = bar(3, { id: "gio", kind: "person" });
+const state = (
+  narration = gio,
+  events = [earlier, player, narration],
+): Parameters<typeof lifeSceneMoment>[0] => ({
+  campaignId: "fixture",
+  location: "g6",
+  day: 1,
+  minute: 1315,
+  narration,
+  events,
+  contacts: [],
+  dead: [],
+  faces: [],
+  player: player.summary,
+  blocked: false,
+  checking: false,
+});
+const met = {
+  npc_id: "gio",
+  name: "Gio",
+  status: "alive",
+  data: { met: { is: "Bartender", was: { at: "g6", who: "gio" }, day: 1 } },
+} as unknown as CampaignNpc;
+
+describe("the conversation camera", () => {
+  it("shows only the name the player earned, including in the expand control", () => {
+    for (const [words, label] of [
+      ["He answers.", "Bartender"],
+      ["Gio answers.", "Gio"],
+      ["Gio Katz answers.", "Gio Katz"],
+    ] as const) {
+      const shot = lifeSceneMoment(state({ ...gio, summary: words }));
+      expect(shot.portrait?.name).toBe(label);
+      const html = renderToStaticMarkup(
+        <SceneHero illustrated locationKey="g6" clock={{ day: 1, minute: 1315 }} {...shot} />,
+      );
+      expect(html).toContain('alt="' + label + '"');
+      expect(html).toContain('aria-label="Expand image of ' + label + '"');
+      if (label !== "Gio Katz") expect(html).not.toContain("Katz");
+      if (label === "Bartender") expect(html).not.toContain("Gio");
+    }
+  });
+
+  it("establishes a new room before dialogue and releases the camera for decisions and departures", () => {
+    const base = state();
+    expect(lifeSceneMoment(base).portrait).toMatchObject({ name: "Bartender", role: "Here" });
+    for (const change of [
+      { blocked: true },
+      { checking: true },
+      { events: [player, gio] },
+      { location: "t10" },
+      { player: "I look around the bar." },
+      { player: "I study the room." },
+      ...["player_input", "travelled", "agent_call_ended", "encounter_started", "day_began"].map(
+        (type) => ({ events: [...base.events, row(4, type, {})] }),
+      ),
+    ])
+      expect(lifeSceneMoment({ ...base, ...change })).toMatchObject({ portrait: null, item: null });
+    const acquired = row(4, "inventory_changed", {
+      mode: "take",
+      request_id: "turn",
+      item_id: "braindance_viewer",
+      quantity: 1,
+    });
+    expect(lifeSceneMoment(state(gio, [...base.events, acquired]))).toMatchObject({
+      portrait: null,
+      item: { role: "Acquired" },
+    });
+    expect(
+      lifeSceneMoment(state(gio, [...base.events, row(4, "downtime_bills", { total: 20 })])),
+    ).toMatchObject({ portrait: null, scene: { title: "Bills paid" } });
+  });
+  it("never upgrades prose, another venue, a dead contact or a missing contact to a local speaker", () => {
+    const contact = state(bar(3, { id: "gio", kind: "contact" }));
+    expect(lifeSceneMoment({ ...contact, contacts: [met] }).portrait?.name).toBe("Gio");
+    expect(lifeSceneMoment(contact).portrait).toBeNull();
+    expect(
+      lifeSceneMoment({ ...contact, contacts: [{ ...met, status: "dead" }] }).portrait,
+    ).toBeNull();
+    expect(
+      lifeSceneMoment(state(bar(3, undefined, "“Gio Katz,” somebody says."))).portrait,
+    ).toBeNull();
+    expect(lifeSceneMoment(state(bar(3, { id: "olin", kind: "person" }))).portrait).toBeNull();
+    const options = [pilotPerson("g6", "gio")!, pilotPerson("g6", "tavi")!];
+    expect(
+      speakingPortrait(
+        options,
+        "I ask Gio Katz and Tavi Yoo.",
+        "Gio Katz says, “Yes.” Tavi Yoo answers, “No.”",
+      ),
+    ).toBeNull();
+    expect(
+      portraitOfContact("fixture", {
+        ...met,
+        data: { met: { is: "Bartender", was: { at: "t10", who: "gio" }, day: 1 } },
+      }),
+    ).toBeNull();
+  });
+  it("keeps all ten identities on their own alternating frame and stable contact picture", () => {
+    const files = new Set<string>();
+    for (const [at, ids] of Object.entries({
+      g6: ["gio", "tavi", "lenora"],
+      t10: ["merle", "olin", "winnie", "zuzu"],
+      t9: ["harlan", "ayu", "inez"],
+    })) {
+      for (const who of ids) {
+        const first = pilotPerson(at, who)!;
+        const contact = {
+          ...met,
+          npc_id: who,
+          name: first.name,
+          data: { met: { is: first.role, was: { at, who }, day: 1 } },
+        };
+        const second = pilotPerson(at, who, 2)!;
+        expect(faceOfContact("fixture", contact)).toBe(
+          first.artwork.src.replace(".webp", "-512.webp"),
+        );
+        expect(portraitOfContact("fixture", contact, 2)).toEqual(second);
+        expect(pilotPerson(at, who, 3)).toEqual(first);
+        files.add(first.artwork.src);
+        files.add(second.artwork.src);
+      }
+    }
+    expect(files.size).toBe(20);
+  });
+});

@@ -36,6 +36,10 @@
 - 835772b3 added six review images and updated the guide. Prettier flagged only the tables and the source size array in the changed files. Aligned both and checked that the content is identical. The local gallery has 219 pages and 246 bookmarks (pdfGpu6). The silent preview has 740 fixed-step frames (cut6). Verify all eight workflows and mergeability on the latest head of #578. If still a draft, mark ready once green. Owner reviews and merges.
 - Resume with “Read docs/AI_HANDOFF.md and check PR #578 against main.”
 
+# Faces of Night City · 27 December 2026
+
+- [Progress and next check](faces-of-night-city/PROGRESS.md) · codex/faces-of-night-city from bfc761da. Baseline captures and camera tests complete. Next stage Gio. No application change yet.
+
 # Player motion and style · 26 December 2026 11:12 UTC
 
 - LeviJohnsonNC/nightcitytales · codex/player-style-motion merged with main 36d7322e. [Cyberware #575](https://github.com/LeviJohnsonNC/nightcitytales/pull/575) tested well and merged. [Prior guide](player-cyberware.md).

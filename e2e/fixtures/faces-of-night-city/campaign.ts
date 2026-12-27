@@ -1,0 +1,86 @@
+// Loaded only through Playwright's route substitutions. Reuse the Life
+// campaign adapter. Both a reload and a new turn start with a real ledger.
+import { CAMPAIGN_ID, fakeBackend, freshDb } from "@/features/life/__tests__/lifeTurnHarness";
+import type { Json } from "@/lib/backend";
+
+const people = {
+  gio: ["g6", "Downstairs bar", "Gio Katz", "You want the story or just the name?"],
+  tavi: ["g6", "Dance floor", "Tavi Yoo", "Four beats. Watch the lights."],
+  lenora: ["g6", "Velvet alcove", "Lenora Winn", "There’s room. Mind the heels."],
+  merle: ["t10", "Rink rail", "Merle Cade", "One lap first. Then we’ll talk."],
+  winnie: ["t10", "Rink rail", "Winnie Jet", "Hear it? Right under the wheels."],
+  zuzu: ["t10", "Rinkside bar", "Zuzu Max", "You should see the other wheel."],
+  olin: ["t10", "Rinkside bar", "Olin Soto", "You know the words to this one?"],
+  harlan: ["t9", "Front stoop", "Harlan Poe", "Second one’s in tune. Mostly."],
+  ayu: ["t9", "Palms courtyard", "Ayu Lin", "Give it a week. You’ll see."],
+  inez: ["t9", "Burning Bright Bodega", "Inez Solano", "Leave a little room for the bread."],
+  kit: ["g6", "Downstairs bar", "Kit Mwangi", "Same time tomorrow?"],
+  keeper: ["o3", "counter", "Mama Ishii", "Take a good look."],
+} as const;
+export type Person = keyof typeof people;
+export type Shot = {
+  who: Person;
+  day?: number;
+  minute?: number;
+  cut?: "anonymous" | "mention" | "call" | "look" | "item" | "away" | "dead" | "travel";
+};
+let db = freshDb();
+export const api = fakeBackend(() => db);
+
+function append(type: string, summary: string, data: Json) {
+  void api.appendCampaignEvent({ campaign_id: CAMPAIGN_ID, type, summary, data });
+}
+
+export function visit({ who, day = 1, minute = 1315, cut }: Shot, words?: string) {
+  const [at, where, name, line] = people[who];
+  db = freshDb({ location: at, day });
+  db.campaign.minute = minute;
+  const contact = who === "kit";
+  const id = contact ? "kit-mwangi" : who === "keeper" ? "street@o3" : who;
+  if (contact && cut !== "away") {
+    void api.saveCampaignNpc(CAMPAIGN_ID, id, { name });
+    if (cut === "dead") db.npcs[0]!.status = "dead";
+  }
+  const speaker = { id, kind: contact ? "contact" : "person" };
+  append("life_narration", "The lights come on.", {
+    title: where,
+    at,
+    gm_notes: { where, view: { at } },
+  });
+  append("player_input", words ?? (cut === "look" ? "I look around." : "What’s the story?"), {
+    requestId: "local",
+  });
+  const voice =
+    cut === "call" ? { contactKey: id, role: "Fixer", direction: "incoming", name } : null;
+  append(
+    "life_narration",
+    cut === "mention"
+      ? "Someone mentions Gio Katz and Tavi Yoo."
+      : (cut === "anonymous" ? "The bartender" : name) + " replies, “" + line + "”",
+    {
+      title: where,
+      at,
+      gm_notes: { where, view: { at, ...(cut === "mention" ? {} : { speaker }) } },
+      ...(voice && { agentCall: voice }),
+    },
+  );
+  if (cut === "item")
+    append("inventory_changed", "Picked it up.", {
+      request_id: "local",
+      mode: "take",
+      item_id: "braindance_viewer",
+      quantity: 1,
+    });
+  if (cut === "travel") {
+    append("travelled", "Across town.", { from: at, to: "p4" });
+    db.campaign.location_key = "p4";
+  }
+}
+visit(JSON.parse(new URLSearchParams(location.search).get("shot") ?? '{"who":"gio"}') as Shot);
+// Only the remote turn is replaced. Keep LifeScreen submission and invalidation.
+export async function liveTurn(_bundle: unknown, words: string) {
+  await new Promise<void>((resolve) =>
+    window.addEventListener("answer", () => resolve(), { once: true }),
+  );
+  visit({ who: "gio", cut: "look" }, words);
+}
