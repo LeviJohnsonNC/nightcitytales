@@ -1,0 +1,5 @@
+{
+  "prompt": "Create a hidden-surface texture for an original video game animation from this painting. Keep the entire frame pixel-aligned with the reference (3:2), only making a tiny repair to what will be hidden behind the hand resting on the bicycle. REMOVE ONLY that bare hand with the chrome thumb and wrist on the handlebar at screen right. Reveal the shadowed folds of the rough, wet dark olive poncho immediately BEHIND it, down to the lower edge of the poncho and the grip on which the wrist was resting. Keep the wrapped black grip horizontal in exactly the same place, extending just enough to support the forearm. The bicycle bells, the brake handle, the bike, and the upper body in a worn rain cape are unchanged. No new objects, no change to any lighting, head, clothing or background. The existing arm will be layered back over this plate.",
+  "refs": ["public/images/life-pilot-v1/harlan-poe.webp"],
+  "id": "ca760ae3-67b6-411b-bb88-680331757ba0"
+}

@@ -1,0 +1,8 @@
+{
+  "prompt": "Use case: precise-object-edit. Clean background plate for a cinematic, painterly animation, horizontal 3:2. Take image 1 as a completely locked camera and REMOVE THE MAN and only the man. Complete the door, ivy, glowing shop window, wall, warm railing and concrete steps that would be seen behind him. Preserve the cropped bicycle, handlebar and its hanging brass bells, yellow cargo box exactly in position and in silhouette at lower right. Preserve all architecture of image 1, nose of a weathered cargo bike, rusted steel stair rail. The camera stays at street level looking across the Woodland Park front stoop. Tiny blue headlights on the elevated rapid transit, dense vertical future megastructures, thin hanging power cables overhead and one vivid cyan strip of light on a high train. Warm light from inside the bodega and a deep nocturnal blue-black sky, damp pavement catching hard cobalt highlights and fiery golden reflections, inspired by image 2. Strong, irregular broken-colour impasto oil brushwork. Same angle and crop as image 1. No figures or people, no text or captions, no readable signs.",
+  "refs": [
+    "public/images/life-pilot-v1/harlan-poe.webp",
+    "public/images/life-outdoor-v1/woodland-front-stoop-night-512.webp"
+  ],
+  "id": "f5c0566a-9292-4003-ac14-2bf45cb0207c"
+}

@@ -1,0 +1,9 @@
+{
+  "prompt": "Clean background plate for character animation. Surgical edit to first supplied original 3:2 game artwork. Completely remove the bicycle with its handlebars, all bells, brake lines, cargo box, and any other foreground objects at the bottom right. That patch should show the cobblestone street behind it, wet and catching highlights. No remaining handlebars anywhere! Keep everything else pixel perfect, identical: daylight, rain-slick surface glimmering, amber bodega seen through shop window, ivy leaves, peeling paint, metal stair railing, tiny turquoise train on elevated rail between huge towers of a future megacity at far right. Preserve the gritty complexity of these beautiful thick painted oil strokes, composition, lighting, camera and scale of EVERYTHING. Nothing else changed. No people. No words. Second image shows what position the teenager-free adult courier and his actual bike will be in later over this empty set, third shows the game location in daylight. Only return the empty set of FIRST image, with no bike.",
+  "refs": [
+    "tools/faces-of-night-city/plates/stoop-day.webp",
+    "public/images/life-pilot-v1/harlan-poe-alternate.webp",
+    "public/images/life-outdoor-v1/woodland-front-stoop-day-512.webp"
+  ],
+  "id": "e3a61742-dbae-4ee0-818d-fcf535671978"
+}

@@ -1,0 +1,8 @@
+{
+  "prompt": "Use case: identity-preserve. Create a single clean background plate for an original painterly animated scene, horizontal 3:2 composition. The FIRST image is a locked-off camera shot at the downstairs glass bar of Club Atlantis, Night City. Remove the bartender completely and remove his orange twist, leave all his surroundings exactly aligned to the same camera. Keep the jigger, cocktail shaker and amber glass with the large clear ice cube on the counter in the exact same positions. Paint in the missing background behind him only. The second image establishes the room and its actual stained-glass ribs, tech, blue and fuchsia nightlife. Give the area seen through the curved art deco windows the specificity and depth of lived-in cyberpunk Night City, tiers of luminous maglev track gleaming electric blue against megatowers far below in cool atmospheric haze, one floating cobalt hologram ring, abstract pink window lights. Extend the glass counter top subtly lit from underneath with electric blue at the bottom edge. Heavy rough palette knife and oil brush marks, jumble of small saturated chips of colored light, vibrant yet dark blue and amber chiaroscuro exactly matching the first image. Retain shadow and breathing room in the center. No people, no extra objects on bar, no text, no writing or logos. No montage. This is a clean plate for the exact first shot.",
+  "refs": [
+    "public/images/life-pilot-v1/gio-katz.webp",
+    "public/images/life-pilot-v1/atlantis-downstairs-bar-512.webp"
+  ],
+  "id": "5bed29ed-ed75-4026-89b4-527b7e83befb"
+}

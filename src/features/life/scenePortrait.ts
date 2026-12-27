@@ -6,6 +6,7 @@ import { acquaintanceOf } from "@/features/campaign/people";
 import type { CampaignNpc } from "@/lib/backend";
 import { artOfContact, keeperOfContact } from "./alsoHere";
 import { keeperImage, keeperSlug } from "./shop/keeperArt";
+import { matchesCast } from "./faces/identity";
 import { pilotContact } from "./scenePilot";
 import { sceneArt as catalogArt } from "@/features/chargen/art";
 
@@ -13,6 +14,8 @@ export type ScenePortrait = {
   name: string;
   role: string;
   artwork: PlaceArtwork;
+  /** Only an identity confirmed by the standing cast, never a name-only contact match. */
+  castId?: string;
 };
 
 /** Existing identities keep their canonical portrait on the first day of
@@ -36,10 +39,13 @@ export function portraitOfFace(
   face: SceneFace,
   allowUnnamed = false,
   day = 1,
+  local?: { key: string; name: string } | null,
 ): ScenePortrait | null {
   if (face.kind === "story") return null;
   if (face.kind === "person")
     return {
+      // Legacy prose can identify a directory face by name alone.
+      ...(local && matchesCast(local.key, local.name, face.npc) && { castId: face.npc.id }),
       name: face.npc.name,
       role: face.npc.role,
       artwork:
@@ -69,10 +75,11 @@ export function portraitOfKeeper(vendorId: string, name: string, day = 1): Scene
   };
 }
 
-export function portraitOfCastName(name: string, day = 1): ScenePortrait | null {
+export function portraitOfCastName(name: string, day = 1, key?: string): ScenePortrait | null {
   const npc = NPC_DIRECTORY.find((entry) => entry.name === name);
   return npc && isPerson(npc)
     ? {
+        ...(matchesCast(key, name, npc) && { castId: npc.id }),
         name: npc.name,
         role: npc.role,
         artwork: laterPortrait(`life.cast.${npc.id}`, npc.name, day) ?? npcArtwork(npc),
@@ -100,6 +107,7 @@ export function portraitOfContact(
   );
   return npc && isPerson(npc)
     ? {
+        ...(matchesCast(contact.npc_id, contact.name, npc) && { castId: npc.id }),
         name: npc.name,
         role: npc.role,
         artwork: laterPortrait(`life.cast.${npc.id}`, npc.name, day) ?? npcArtwork(npc),

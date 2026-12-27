@@ -1,0 +1,9 @@
+{
+  "prompt": "Make a precise 3:2 landscape painted animation background. Take the FIRST original Night City Tales portrait and only remove the woman completely including hair, glasses, pencil, head, arms and clothes. Fill behind her by extending the open bodega window that is behind her head. View through the store window onto a dense retrofuturist megacity of blue, purple, weathered steel, a stacking elevated maglev interchange and dense apartment blocks with faint amber glimmer of warm fluorescent lights. Keep it subtle and dark as in reference, no lettering. Preserve the left energy snack shelves, the hanging plant top left, the red and yellow awning, the tarnished warm lamp at top right, the old espresso brewer and the fry basket and counter. Hand painted gritty tactile painterly strokes in rich amber and cool blues, no people, no additional changes. Second reference is the same person in the same shot, third shows game location. Hold precise framing of FIRST image. This is the clean area exposed behind the head as it moves.",
+  "refs": [
+    "public/images/life-pilot-v1/inez-solano-512.webp",
+    "public/images/life-pilot-v1/inez-solano-alternate-512.webp",
+    "public/images/life-pilot-v1/woodland-bodega-512.webp"
+  ],
+  "id": "519e52a1-37ff-4b71-9668-d1acca55a0d2"
+}

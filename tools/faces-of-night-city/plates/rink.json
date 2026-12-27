@@ -1,0 +1,8 @@
+{
+  "prompt": "Use case: precise-object-edit. Create a single clean background plate for a painterly cinematic animated conversation in an underground cyberpunk roller rink at night, horizontal 3:2. Image 1 is the locked camera. Remove only the woman completely and fill behind her, preserve the original camera, the painted iron fence against the left edge, the scuffed yellow rail that slopes from lower left up towards center, and the reflections on the rink in precisely the same places. Fill missing space with a worn red rink wall, faded boards, a dark view of the far stands softly out of focus. Image 2 informs the Night City setting. Keep the camera and the intimacy of the FIRST image, amber industrial lights, hot pink neon tube reflections, broken lines of pink on the polished floor. One small distant holographic skate made of flickering gold light as decoration on the far side of the rink in the upper right, between the uprights. No people, no type, no letters or captions. Heavy rough brush marks, tiny chips of almost pure broken color, lived-in noir digital oils, the first image's composition and mood. No montage.",
+  "refs": [
+    "public/images/life-pilot-v1/merle-cade.webp",
+    "public/images/life-pilot-v1/xanadu-rink-rail-512.webp"
+  ],
+  "id": "46874d61-0279-40d0-bee6-42857e3edcc8"
+}

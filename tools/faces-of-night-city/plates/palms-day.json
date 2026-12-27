@@ -1,0 +1,10 @@
+{
+  "prompt": "Clean environment plate for a close conversation in this game. Match the FIRST reference's exact 3:2 wide composition with nobody in it. Remove the woman, all limbs, clothes, hat and hair. Keep the concrete raised planters, palm leaves upper left corner and trailing green vines on steps on right with the exact positions, scale, and colors from the FIRST shot. Frame left orange fabric shade, dense plants with thin gold specks and sunflowers, rain-speckled metal containers and planters at edge right. Fill in behind the sitter. Broken sun and cool shade in DAYTIME. Aggressively cyberpunk skyline of Night City beyond the garden, rich detail of solar retrofits, public maglev bridge of magenta steel and train with blue running lights cutting between supertall towers in haze, tiny cyan and pink holographic energy signs in distant upper left gap under the palms, housing built from rust-red shipping containers. Match the intimacy of image 1 and gamelike painted oils, broken high-chroma brush strokes with tiny yellow flecks, textured air. Image 2 shows alternate exact viewpoint, image 3 is daylight architecture reference, image 4 is the same garden at night. No people or hats. No words, no legible text, no watermarks. One shot, no collage, a deep space visible around a character to be added later.",
+  "refs": [
+    "public/images/life-wave-two-v1/venue-t9-ayu-primary-512.webp",
+    "public/images/life-wave-two-v1/venue-t9-ayu-alternate-512.webp",
+    "public/images/life-outdoor-v1/palms-courtyard-day-512.webp",
+    "public/images/life-outdoor-v1/palms-courtyard-night-512.webp"
+  ],
+  "id": "7fb2bd4e-6058-48e2-b024-f7b0241dc064"
+}

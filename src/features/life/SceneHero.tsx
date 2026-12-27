@@ -1,11 +1,15 @@
 import { Expand } from "lucide-react";
-import { useId, useState } from "react";
+import { useId, useState, type CSSProperties } from "react";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { formatLifeClock, placeKeyOf, type GameClock } from "@/engine";
 import { sceneArt, type SceneArt } from "./sceneArt";
 import type { ItemMoment } from "./sceneMoment";
 import type { ScenePortrait } from "./scenePortrait";
+import { conversationShot } from "./faces/shot";
+import { Performance } from "./faces/Performance";
+import { RoomImage } from "./faces/RoomImage";
 import "./life.css";
+import "./faces/faces.css";
 
 const focalPoints: Record<string, string> = { o3: "50% 49%", p4: "67% 38%" };
 
@@ -49,6 +53,17 @@ export function SceneHero({
   const focus = focusItem ?? focusPortrait;
   const picture = focus?.artwork ?? scene.artwork;
   const art = picture && !failed.has(picture.src) ? picture : undefined;
+  const shot =
+    illustrated && focusPortrait && !focusItem && art
+      ? conversationShot(focusPortrait, locationKey, clock, scene, base)
+      : null;
+  const room = !focus
+    ? art
+    : shot && scene.artwork && !failed.has(scene.artwork.src)
+      ? scene.artwork
+      : undefined;
+  const sizes = illustrated ? "(min-width: 1024px) 58vw, 100vw" : "(min-width: 1024px) 69vw, 100vw";
+  const onFail = (src: string) => setFailed((previous) => new Set([...previous, src]));
   const alt = focus?.name ?? scene.alt;
   const title = focus?.name ?? scene.title;
   const imageTitle =
@@ -57,33 +72,51 @@ export function SceneHero({
     <section
       aria-labelledby={titleId}
       className="life-hero"
+      data-face={shot?.light}
+      data-hour={shot?.hour}
+      data-framing={shot?.framing}
       data-picture={!!art}
       data-portrait={!!focusPortrait}
       data-item={!!focusItem}
       data-room={!!scene.viewCaption || selected.title !== base.title}
     >
-      {art && (
+      {focus && art && (
         <img
           key={art.src}
+          className={shot ? "faces-portrait" : undefined}
+          style={
+            shot?.centre === undefined
+              ? undefined
+              : ({ "--faces-centre": shot.centre } as CSSProperties)
+          }
           src={art.src}
           srcSet={art.srcSet || undefined}
-          sizes={
-            illustrated ? "(min-width: 1024px) 58vw, 100vw" : "(min-width: 1024px) 69vw, 100vw"
-          }
+          sizes={sizes}
           fetchPriority="high"
           alt={alt}
-          onError={() => setFailed((previous) => new Set([...previous, art.src]))}
-          style={
-            focus
-              ? undefined
-              : {
-                  objectPosition: scene.focalPoint
-                    ? scene.focalPoint.map((value) => `${value * 100}%`).join(" ")
-                    : focalPoints[placeKeyOf(locationKey) ?? ""],
-                }
-          }
+          onLoad={(e) => {
+            // Some browsers paint WebP in strips. Reveal the whole frame.
+            e.currentTarget.dataset["painted"] = "true";
+          }}
+          onError={() => onFail(art.src)}
         />
       )}
+      {room && (
+        <RoomImage
+          key={room.src}
+          art={room}
+          alt={scene.alt}
+          sizes={sizes}
+          position={
+            scene.focalPoint
+              ? scene.focalPoint.map((value) => `${value * 100}%`).join(" ")
+              : focalPoints[placeKeyOf(locationKey) ?? ""]
+          }
+          behind={!!shot}
+          onFail={onFail}
+        />
+      )}
+      {shot?.take && <Performance key={shot.take} src={shot.take} />}
       <div className="life-location">
         {illustrated && (
           <p className="life-hero-kicker">{focus ? scene.title : scene.subtitle || "Night City"}</p>
@@ -93,7 +126,10 @@ export function SceneHero({
           {focus ? (
             <>
               {focus.role}
-              <span className="life-portrait-clock"> · {formatLifeClock(clock)}</span>
+              <span className="life-portrait-clock">
+                <span aria-hidden="true"> · </span>
+                {formatLifeClock(clock)}
+              </span>
             </>
           ) : (
             [scene.viewCaption && art ? scene.viewCaption : scene.subtitle, formatLifeClock(clock)]

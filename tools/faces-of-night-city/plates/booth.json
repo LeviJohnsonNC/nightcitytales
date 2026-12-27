@@ -1,0 +1,9 @@
+{
+  "prompt": "Create a matching production clean background plate of the cyberpunk Xanadu rink in the same rich gritty palette-knife oil style as the attached game art, 3:2 horizontal aspect. Match the precise perspective and composition behind the sitter in the FIRST reference, and the second reference is the same view to help. REMOVE THE WOMAN COMPLETELY, no people, no wheel. Paint the missing parts behind her. Preserve the thin background strip of rows of amber bottles at far left, the yellow black hazard stripe on a dark post around x=26%, left amber cage bulb around x=34% very near top of frame, another smaller amber cage bulb at x=72% y=11%, the out of focus dark industrial walls and hazy cyberpunk neon tubes of the roller derby rink in the middle distance rich in magenta and amber, the winged roller skate pennant at x=88% y=15%, the empty track and deep oxblood battered stitched vinyl booth back running across the frame around 53% height. A narrow strip of reflective metal table on the lower edge. No lettering, no extra lamps, no windows or outdoors, no near objects, don't change camera, palette or exposure. This will be used to fill a few slivers of background parallax behind this figure.",
+  "refs": [
+    "public/images/life-wave-two-v1/venue-t10-zuzu-primary-512.webp",
+    "public/images/life-wave-two-v1/venue-t10-zuzu-alternate-512.webp",
+    "public/images/life-pilot-v1/olin-soto-512.webp"
+  ],
+  "id": "ab620a45-fb43-4be3-863e-dbed7f9a9335"
+}

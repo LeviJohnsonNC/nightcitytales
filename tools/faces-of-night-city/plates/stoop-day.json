@@ -1,0 +1,8 @@
+{
+  "prompt": "Use case: lighting-weather. Create the identical locked-off clean background plate from image 1, but at 11:00 in the morning in Night City. Horizontal 3:2 composition. Keep all geometry and small details of the first picture precisely in place including the steps, steel railing, storefront, bicycle handlebar and brass bells and the gold cargo box at bottom right. Image 2 is the daylight and cyberpunk infrastructure reference only. Bright soft city daylight from upper left, drying pavement with a few pools of reflected light. Amber bouncing off the upper step in front of the bodega, wet leaves catch glints of sun. In the distance a lattice of cyberpunk mass transit rails with visible cyan strip lighting and massive vertical favelas with atmospheric haze, high blue sky. No people, no text, no logos, no change of viewpoint. Strong, irregular broken-colour impasto oil brushwork, handcrafted cinematic key art.",
+  "refs": [
+    "tools/faces-of-night-city/plates/stoop.webp",
+    "public/images/life-outdoor-v1/woodland-front-stoop-day-512.webp"
+  ],
+  "id": "e5299e20-d97a-4de5-ae52-93b7293a963f"
+}
