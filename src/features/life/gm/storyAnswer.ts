@@ -194,7 +194,8 @@ export function storyDone(
   // Something that cannot be undone is done alone, and by them.
   const last = did.find((s) => s.final);
   const taken = last ? [last] : did;
-  const met = story.people.filter((p) => callsBy(turn.scene, p.name));
+  const names = story.people.map((p) => p.name);
+  const met = story.people.filter((p) => callsBy(turn.scene, p.name, names));
   const quits = !!turn.story?.quits && droppedIt(ask.player);
   const costs = taken.reduce((sum, s) => sum + (s.costs ?? 0), 0);
   return {

@@ -14,7 +14,7 @@ export * from "./lastCall";
 import { GARAGE_HOLDOUT } from "./garageHoldout";
 import { WAREHOUSE_MANIFEST } from "./warehouseManifest";
 import { jobFromId } from "./generator";
-import { STORIES, storyMission } from "../stories";
+import { storyMission, storyOf } from "../stories";
 
 export { BATTLEFIELD_PLAYTEST, NIGHT_AT_THE_OPERA };
 export * from "./warehouseManifest";
@@ -39,7 +39,7 @@ export const MISSIONS: Record<string, Mission> = {
 export function getMission(id: string): Mission {
   const mission = MISSIONS[id];
   if (mission) return mission;
-  const story = STORIES.find((s) => s.id === id);
+  const story = storyOf(id);
   if (story) return storyMission(story);
   const generated = jobFromId(id);
   if (generated) return generated;

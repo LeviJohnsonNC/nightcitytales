@@ -1,0 +1,649 @@
+{
+  "houseRule": true,
+  "note": "What a job the game puts together by itself is made of, past its plot (engine/tales): who can be in it, where it can happen, who can be against it. All of it ours. None of the numbers has been playtested.",
+  "pays": [
+    [600, 700, 800, 900],
+    [1000, 1100, 1200, 1400],
+    [1500, 1600, 1800, 2000]
+  ],
+  "complications": [1, 2, 2],
+  "past": {
+    "tie": 0.7,
+    "foe": 0.6,
+    "after": 0.4
+  },
+  "strangers": {
+    "men": [
+      "Abel",
+      "Anton",
+      "Bashir",
+      "Cato",
+      "Dario",
+      "Desmond",
+      "Emeka",
+      "Farid",
+      "Gideon",
+      "Hollis",
+      "Ivo",
+      "Jonas",
+      "Kenji",
+      "Lazar",
+      "Matteo",
+      "Nikolai",
+      "Osman",
+      "Pascal",
+      "Quentin",
+      "Rafael",
+      "Silvio",
+      "Tobias",
+      "Umar",
+      "Viktor",
+      "Wendell",
+      "Yusuf",
+      "Zoltan",
+      "Cormac",
+      "Aldo",
+      "Amadou",
+      "Aurelio",
+      "Bram",
+      "Casimir",
+      "Corentin",
+      "Dmitri",
+      "Edvin",
+      "Ezekiel",
+      "Florin",
+      "Goran",
+      "Hamid",
+      "Horacio",
+      "Ignatius",
+      "Isidro",
+      "Jarek",
+      "Joaquin",
+      "Kofi",
+      "Leandro",
+      "Ludo",
+      "Malik",
+      "Marek",
+      "Milos",
+      "Nestor",
+      "Oleg",
+      "Omari",
+      "Oswin",
+      "Piotr",
+      "Radu",
+      "Reuben",
+      "Rolf",
+      "Sandor",
+      "Sefu",
+      "Stellan",
+      "Tadeo",
+      "Thaddeus",
+      "Tomasz",
+      "Ulises",
+      "Vadim",
+      "Wojtek",
+      "Yannick",
+      "Zubin"
+    ],
+    "women": [
+      "Adaeze",
+      "Birgit",
+      "Carmela",
+      "Delphine",
+      "Esra",
+      "Fumiko",
+      "Greta",
+      "Halima",
+      "Ingrid",
+      "Joana",
+      "Katya",
+      "Leocadia",
+      "Mirela",
+      "Noemi",
+      "Oksana",
+      "Petra",
+      "Rosalind",
+      "Shirin",
+      "Tamsin",
+      "Ursula",
+      "Vesna",
+      "Winifred",
+      "Ximena",
+      "Yara",
+      "Zofia",
+      "Bronagh",
+      "Imogen",
+      "Dolores",
+      "Adela",
+      "Amara",
+      "Annika",
+      "Beatriz",
+      "Bettina",
+      "Cosima",
+      "Danuta",
+      "Eleni",
+      "Farida",
+      "Fatou",
+      "Galina",
+      "Hedda",
+      "Henrike",
+      "Ilana",
+      "Ines",
+      "Jadwiga",
+      "Jovana",
+      "Kateryna",
+      "Keiko",
+      "Lorna",
+      "Ludmila",
+      "Maren",
+      "Mirembe",
+      "Nkechi",
+      "Odile",
+      "Olena",
+      "Paloma",
+      "Perpetua",
+      "Ramona",
+      "Renata",
+      "Rhona",
+      "Saoirse",
+      "Solveig",
+      "Tatsuki",
+      "Thandiwe",
+      "Valeria",
+      "Wilhelmina",
+      "Xiomara",
+      "Yevgenia",
+      "Zuleika"
+    ],
+    "names": [
+      "Abara",
+      "Balogun",
+      "Castellan",
+      "Dvorak",
+      "Eklund",
+      "Farrow",
+      "Galvao",
+      "Hadzic",
+      "Ibarra",
+      "Jansky",
+      "Kowalczyk",
+      "Lindqvist",
+      "Marchetti",
+      "Nakashima",
+      "Okonjo",
+      "Petrossian",
+      "Quispe",
+      "Reinholt",
+      "Santangelo",
+      "Tarkovic",
+      "Ullman",
+      "Varga",
+      "Whitlock",
+      "Yilmaz",
+      "Zapata",
+      "Achterberg",
+      "Boateng",
+      "Cordeiro",
+      "Demirci",
+      "Fairweather",
+      "Grushko",
+      "Haldane",
+      "Iwasaki",
+      "Kaminska",
+      "Lomax",
+      "Mbeki",
+      "Novotny",
+      "Oyelaran",
+      "Pellegrino",
+      "Rasmussen",
+      "Szabo",
+      "Tremblay",
+      "Vantongeren",
+      "Wojcik",
+      "Adjei",
+      "Albescu",
+      "Andrade",
+      "Arslan",
+      "Baptiste",
+      "Bielski",
+      "Bogdanov",
+      "Brannigan",
+      "Caruso",
+      "Chaudhry",
+      "Chukwu",
+      "Corrigan",
+      "Dabrowski",
+      "Delacroix",
+      "Diallo",
+      "Drummond",
+      "Echeverria",
+      "Eriksen",
+      "Fontaine",
+      "Fujimoto",
+      "Gallardo",
+      "Gbeho",
+      "Grimaldi",
+      "Gunnarsson",
+      "Halvorsen",
+      "Hashemi",
+      "Hernanz",
+      "Holloway",
+      "Ilves",
+      "Jovanovic",
+      "Juarez",
+      "Kamara",
+      "Katsaros",
+      "Kessler",
+      "Kobayashi",
+      "Kruger",
+      "Laurier",
+      "Lazarov",
+      "Leclerc",
+      "Lombardi",
+      "Maalouf",
+      "Madaki",
+      "Mancuso",
+      "Marchenko",
+      "Mendieta",
+      "Mikkelsen",
+      "Moravec",
+      "Mukherjee",
+      "Nassar",
+      "Ndiaye",
+      "Nowicki",
+      "Obuya",
+      "Olufemi",
+      "Osterberg",
+      "Paszek",
+      "Peralta",
+      "Pietrangeli",
+      "Qureshi",
+      "Radcliffe",
+      "Rahimi",
+      "Renaud",
+      "Rosales",
+      "Sabatini",
+      "Sandoval",
+      "Sorokin",
+      "Stavros",
+      "Szymanski",
+      "Takahashi",
+      "Tamboli",
+      "Thibault",
+      "Trujillo",
+      "Uchida",
+      "Urbanek",
+      "Valdivia",
+      "Vasile",
+      "Verhoeven",
+      "Villalobos",
+      "Voss",
+      "Wachowicz",
+      "Weatherby",
+      "Wiebe",
+      "Xenakis",
+      "Yamadera",
+      "Yeboah",
+      "Zawadi",
+      "Zielinski"
+    ]
+  },
+  "manners": [
+    {
+      "voice": "quick and low, stops dead whenever a door opens",
+      "habit": "counts the exits out loud and does not know it"
+    },
+    {
+      "voice": "slow, warm, calls everybody “friend” and means about half of them",
+      "habit": "is always eating something out of a paper bag"
+    },
+    {
+      "voice": "clipped, exact, corrects other people’s numbers",
+      "habit": "writes things on the back of one hand"
+    },
+    {
+      "voice": "a smoker’s rasp, laughs at the end of sad sentences",
+      "habit": "keeps an unlit cigarette behind one ear for emergencies"
+    },
+    {
+      "voice": "soft enough that people lean in, and never repeats it",
+      "habit": "folds any scrap of paper into a small neat boat"
+    },
+    {
+      "voice": "loud, sorry about being loud, loud again",
+      "habit": "stands too close and has a hand on somebody’s shoulder"
+    },
+    {
+      "voice": "flat as a timetable, with one joke in ten and no warning",
+      "habit": "wears two watches and trusts neither"
+    },
+    {
+      "voice": "old-fashioned manners, “if you would be so kind”",
+      "habit": "has polished shoes in every weather, and looks at other people’s"
+    },
+    {
+      "voice": "talks round a thing three times before saying it",
+      "habit": "turns a ring with somebody else’s initials on it"
+    },
+    {
+      "voice": "bored, a drawl, wakes up only when money is mentioned",
+      "habit": "flips a dead credchip across the knuckles"
+    },
+    {
+      "voice": "sing-song, half of it to the dog that died last year",
+      "habit": "still carries the lead"
+    },
+    {
+      "voice": "no small talk at all, answers a question with a yes or a no and waits",
+      "habit": "keeps both hands where people can see them"
+    },
+    {
+      "voice": "swears beautifully and never at anybody",
+      "habit": "has a new plaster on a different finger every day"
+    },
+    {
+      "voice": "breathless, three subjects at once, comes back to the first",
+      "habit": "hums the jingle off the noodle ads when frightened"
+    },
+    {
+      "voice": "reads people’s faces back to them: “you did not like that”",
+      "habit": "one eye is chrome and a second behind the other"
+    },
+    {
+      "voice": "gravel and patience, the voice of somebody who trained dogs or soldiers",
+      "habit": "sits down very slowly on account of a knee"
+    },
+    {
+      "voice": "bright, brittle, customer service on the last hour of a double",
+      "habit": "straightens whatever is on the table until it is parallel"
+    },
+    {
+      "voice": "whispers names and says everything else out loud",
+      "habit": "touches wood, and carries a piece of it since there is so little about"
+    },
+    {
+      "voice": "deadpan, quotes a grandmother who was plainly a criminal",
+      "habit": "sharpens a pencil with a knife much too big for it"
+    },
+    {
+      "voice": "grand, theatrical, drops to a mutter for the important part",
+      "habit": "wears a coat that used to belong to somebody famous, and says so"
+    },
+    {
+      "voice": "a stammer that goes away completely when angry",
+      "habit": "has a port behind the ear and keeps scratching round it"
+    },
+    {
+      "voice": "always sounds as if somebody else might be listening, and says hello to them",
+      "habit": "takes the battery out of an agent before sitting down"
+    },
+    {
+      "voice": "young slang, badly used, a beat behind",
+      "habit": "has a jacket covered in enamel pins, one for each job walked out of"
+    },
+    {
+      "voice": "patient, explains everything twice, the second time with a drawing",
+      "habit": "smells of solder and oranges"
+    },
+    {
+      "voice": "says the unkind thing first to get it over with",
+      "habit": "gives people things: a sweet, a lighter, a good chair"
+    },
+    {
+      "voice": "a radio voice, every word finished",
+      "habit": "cannot pass a mirror and does not like what is in it"
+    },
+    {
+      "voice": "asks permission for everything and then does not wait for it",
+      "habit": "has glowing tattoos that brighten when lying, and forgets that"
+    },
+    {
+      "voice": "hoarse from shouting over machines, and shouts in quiet rooms",
+      "habit": "has metal filings in every seam of every pocket"
+    }
+  ],
+  "muscle": [
+    {
+      "name": "The one with the gold teeth",
+      "is": "smiles so that people will look at them",
+      "look": {
+        "hair": "short",
+        "color": "yellow"
+      }
+    },
+    {
+      "name": "The one in the rain hat",
+      "is": "has not taken it off indoors in years",
+      "look": {
+        "hair": "hat",
+        "color": "green"
+      }
+    },
+    {
+      "name": "The quiet one",
+      "is": "has not said a word since coming in and is the one to watch",
+      "look": {
+        "hair": "tied",
+        "color": "black",
+        "dye": "black"
+      }
+    },
+    {
+      "name": "The one with the neck tattoo",
+      "is": "keeps looking at a photograph and putting it away",
+      "look": {
+        "hair": "bald",
+        "color": "red"
+      }
+    },
+    {
+      "name": "The big one",
+      "is": "has to turn a little sideways for doors",
+      "look": {
+        "hair": "bald",
+        "color": "gray",
+        "gender": "male"
+      }
+    },
+    {
+      "name": "The one with the pink mohawk",
+      "is": "is having a lovely time",
+      "look": {
+        "hair": "mohawk",
+        "dye": "pink",
+        "color": "pink"
+      }
+    },
+    {
+      "name": "The one with one glove",
+      "is": "does not explain the glove",
+      "look": {
+        "hair": "short",
+        "dye": "white",
+        "color": "white"
+      }
+    },
+    {
+      "name": "The redhead",
+      "is": "chews gum, and stops chewing when it matters",
+      "look": {
+        "hair": "long",
+        "dye": "red",
+        "color": "orange",
+        "gender": "female"
+      }
+    },
+    {
+      "name": "The one in the hood",
+      "is": "stays by the door because somebody told them to",
+      "look": {
+        "hair": "hood",
+        "color": "purple"
+      }
+    },
+    {
+      "name": "The old hand",
+      "is": "has done this for thirty years and would like to be sitting down",
+      "look": {
+        "hair": "short",
+        "dye": "gray",
+        "color": "brown",
+        "old": true
+      }
+    },
+    {
+      "name": "The one with the blue hair",
+      "is": "is new, and very keen",
+      "look": {
+        "hair": "big",
+        "dye": "blue",
+        "color": "blue"
+      }
+    },
+    {
+      "name": "The one with the long braid",
+      "is": "ties it back before doing anything, and has just tied it back",
+      "look": {
+        "hair": "tied",
+        "dye": "blond",
+        "color": "gray",
+        "gender": "female"
+      }
+    }
+  ],
+  "crews": {
+    "maelstrom": {
+      "name": "Maelstrom",
+      "one": "a Maelstrom ganger",
+      "faction": "maelstrom",
+      "looks": ["chromer", "chromer", "chromer"],
+      "kinds": ["chrome", "smg", "chrome"],
+      "how": "They have more metal than face, and stand very still while it hums."
+    },
+    "tygers": {
+      "name": "the Tyger Claws",
+      "one": "a Tyger Claw",
+      "faction": "tyger_claws",
+      "looks": ["ganger", "punk", "rocker"],
+      "kinds": ["blade", "pistol", "smg"],
+      "how": "They are beautifully dressed, and one of them bows."
+    },
+    "valentinos": {
+      "name": "the Valentinos",
+      "one": "a Valentino",
+      "faction": "valentinos",
+      "looks": ["ganger", "tough", "street"],
+      "kinds": ["pistol", "pistol", "smg"],
+      "how": "They say good evening, and wait to have it said back."
+    },
+    "sixth": {
+      "name": "6th Street",
+      "one": "one of 6th Street",
+      "faction": "sixth_street",
+      "looks": ["soldier", "tough", "street"],
+      "kinds": ["smg", "pistol", "enforcer"],
+      "how": "They hold the street the way they were once taught to, with somebody watching each end."
+    },
+    "scavs": {
+      "name": "scavvers",
+      "one": "a scavver",
+      "faction": "scavengers",
+      "looks": ["scavver", "scavver", "ragged"],
+      "kinds": ["smg", "blade", "pistol"],
+      "how": "They look at people the way other people look at parked cars."
+    },
+    "militech": {
+      "name": "Militech contractors",
+      "one": "a Militech contractor",
+      "faction": "militech",
+      "looks": ["soldier", "soldier", "solo"],
+      "kinds": ["guard", "smg", "enforcer"],
+      "how": "They have no badges on, and the squares of clean cloth where the badges were."
+    },
+    "saka": {
+      "name": "some quiet Arasaka people",
+      "one": "an Arasaka man in a plain coat",
+      "faction": "arasaka",
+      "looks": ["suit", "guard", "guard"],
+      "kinds": ["guard", "pistol", "enforcer"],
+      "how": "Officially the firm has not been in this city for years. They are polite about it."
+    },
+    "kestrel": {
+      "name": "the Kestrel people",
+      "one": "a Kestrel agent",
+      "looks": ["guard", "guard", "tough"],
+      "kinds": ["guard", "guard", "enforcer"],
+      "how": "KESTREL ASSET RECOVERY, it says on the jackets, and on the van. They have a form for everything."
+    },
+    "ostlers": {
+      "name": "the Ostlers",
+      "one": "an Ostler",
+      "looks": ["tough", "worker", "street"],
+      "kinds": ["enforcer", "fists", "pistol"],
+      "how": "Cousins, all of them, with the same nose. They do collections."
+    },
+    "glass": {
+      "name": "the Mirrors",
+      "one": "one of the Mirrors",
+      "looks": ["punk", "clubber", "ganger"],
+      "kinds": ["smg", "blade", "pistol"],
+      "how": "They wear mirrored visors, so that nobody can say which of them it was."
+    }
+  },
+  "places": {
+    "meet": [
+      "a7",
+      "a10",
+      "a11",
+      "b2",
+      "c6",
+      "e2",
+      "e3",
+      "g9",
+      "h7",
+      "j6",
+      "l2",
+      "n5",
+      "n7",
+      "n12",
+      "o2",
+      "p12",
+      "t6",
+      "u6",
+      "v5",
+      "w8"
+    ],
+    "home": [
+      "a1",
+      "a3",
+      "b7",
+      "e5",
+      "f5",
+      "g7",
+      "i4",
+      "j2",
+      "j7",
+      "n3",
+      "t1",
+      "t4",
+      "u2",
+      "v4",
+      "w4",
+      "w6",
+      "x2"
+    ],
+    "cubes": ["a4", "b8", "b12", "h6", "n13", "p4", "w2", "w7"],
+    "clinic": ["a14", "e6", "f10", "i3", "j5", "k5", "m5", "n15", "o4", "s5", "u7", "v8", "w9"],
+    "stores": ["s1", "s2", "l3", "u1", "u3", "k2", "h3", "j1", "v7", "i10"],
+    "office": ["b13", "c3", "e4", "g10", "n4", "n9", "p11", "s3", "u4"],
+    "club": ["c4", "d4", "g6", "i2", "n8", "o1", "p2", "q2", "t10", "v6"],
+    "market": ["h8", "i9", "k3", "o3", "p1", "t9", "x5"],
+    "village": ["e1", "h5", "i6", "i8", "j3", "j4", "l4", "p8", "u5", "v3"],
+    "camp": ["k4", "v1"],
+    "ruin": ["d1", "f6", "i7", "x3"],
+    "shop": ["a13", "b14", "e7", "f11", "h4", "l5", "m6", "n14", "q5", "u8", "w1"],
+    "rich": ["c1", "p6", "q3", "r3"],
+    "hotel": ["h2", "p3", "t4"],
+    "rest": ["a9", "k1", "q4"]
+  }
+}

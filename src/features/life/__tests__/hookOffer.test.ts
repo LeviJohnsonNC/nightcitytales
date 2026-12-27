@@ -15,7 +15,7 @@ import {
   hookKeyFor,
   hookUpsert,
   liveHookSituation,
-  nextJobSeedFrom,
+  nextJobFrom,
   offerTerms,
   printedPayout,
   wireOfferFor,
@@ -99,9 +99,9 @@ describe("the job on the wire", () => {
   });
 
   it("reads a stored seed back, and reports none when nothing is stored", () => {
-    expect(nextJobSeedFrom([flag(SEED)])).toBe(SEED);
-    expect(nextJobSeedFrom([])).toBeNull();
-    expect(nextJobSeedFrom([flag("not a seed")])).toBeNull();
+    expect(nextJobFrom([flag(SEED)])).toBe(SEED);
+    expect(nextJobFrom([])).toBeNull();
+    expect(nextJobFrom([flag("not a seed")])).toBeNull();
   });
 });
 

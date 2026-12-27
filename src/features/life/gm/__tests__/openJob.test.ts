@@ -11,6 +11,7 @@ import {
   DEFAULT_START,
   generateJob,
   isOpenJob,
+  isTale,
   JOB_DAYS,
   missionOffer,
   jobFile,
@@ -269,13 +270,14 @@ describe("taking it", () => {
     expect((await card())?.title).toBe(mission.title);
   });
 
-  it("puts one on the wire until one has been offered, and then takes turns", async () => {
+  it("puts one on the wire until one has been offered, and then a longer one, for good", async () => {
     expect(isOpenJob((await loadLife(CAMPAIGN_ID)).wire && generateJob(seedOnTheWire()))).toBe(
       true,
     );
     await say("I call my fixer and ask what's going", said({ offer: "made" }));
     expect(db.flags.some((f) => f.flag === OPEN_JOB_OFFERED)).toBe(true);
     const next = seedOnTheWire();
+    expect(isTale(String(next))).toBe(true);
     await loadLife(CAMPAIGN_ID);
     expect(seedOnTheWire()).toBe(next);
   });
