@@ -10,6 +10,8 @@ In the Life phase, go to Club Atlantis and ask to sit at the downstairs bar. Let
 
 Start typing “I keep my voice low.” while he looks up. The typing never drives his mouth. Expand the painting, close it and keep typing. Submit “I look around.” on its own to see the room. To change speakers, move to the dance floor, establish that view and address the dance tech there. The camera follows the attributed reply. A request alone doesn't guarantee a particular answer.
 
+On a short phone the browser may scroll the reply into view. A gesture waits while the bar at the top hides more than a quarter of the picture. Scroll back when you’re ready. The place name has [a small shadow to keep it readable](lettering.webp) even where a white sleeve crosses behind it.
+
 [Desktop conversation reel](conversations.mp4) · [Phone conversation reel](conversations-phone.mp4) · [Contact and model comparison](likeness.webp) · [Timing and checks](PERFORMANCE.md)
 
 The reels use the real Life screen and local, invented exchanges. The fixture changes Gio to Kit to the room while the same reply stays in progress. That interruption is a stress test. In play, submitting a reply ends the closeup. Both reels then visit Merle, Harlan by day and Mama Ishii, who keeps her painted portrait.
