@@ -60,3 +60,32 @@ export async function street(page: Page, at: string, hour: string, framing = "")
   await page.getByText("Scenery only · shared shipping renderer").waitFor({ timeout: 60000 });
   return errors;
 }
+
+/** Observe the real Phaser children and texture sources in tests only.
+ * The board renders with the shipping function and unchanged arguments. */
+export async function watchPanels(page: Page) {
+  const errors = await isolate(page);
+  const path = "/src/features/play/courtyard/wallBroadcast.ts";
+  await page.route("**" + path + "*", (r) =>
+    r.request().url().includes("?actualPanel")
+      ? r.continue()
+      : r.fulfill({
+          contentType: "application/javascript",
+          body: `import {wallBroadcast as install} from "${path}?actualPanel";
+        export function wallBroadcast(owner,...args) {
+          const scene=owner.scene;
+          window.panels=()=>scene.children.list.flatMap(image=>{
+            const key=image.texture?.key;
+            if (!key?.startsWith("broadcast-")) return [];
+            const c=image.texture.getSourceImage();
+            const wall=scene.children.list.find(i=>key.startsWith("broadcast-"+i.texture?.key+"-"));
+            return [{key,visible:image.visible,width:c.width,height:c.height,
+              above:wall ? image.depth-wall.depth : null,
+              frame:c.toDataURL().length}];
+          });
+          install(owner,...args);
+        }`,
+        }),
+  );
+  return errors;
+}

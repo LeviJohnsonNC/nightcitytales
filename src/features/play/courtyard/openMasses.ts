@@ -4,6 +4,7 @@
  * Each is one of the map's own solid shapes (`openGround.ts`), painted flat like the back of
  * a building (`backWalls.ts`), so a piece the board cuts down is still the same container.
  * Which face is which door is worked out from the shape and the seed, every time the same. */
+import { ident } from "@/features/broadcast/billboard";
 import { cargoDoors, stencil, waybill } from "./cargoDetails";
 import { freightFace } from "./freightFace";
 import { CONTAINER_HEIGHT, type Point, type SceneStructure } from "@/engine";
@@ -680,10 +681,10 @@ export function hangScreens(faces: readonly BackFace[], chance: number) {
   }
 }
 
-/** What is on it. Never a word: a face, an eye, a bottle, a hand, a skyline. */
+/** The bezel and the off-air test card are part of the cached wall, even
+ * where only a cutaway is visible. No picture adds cover or a new light. */
 export function paintScreen(ctx: Context, p: WallScreen) {
   const [x, z, w, h] = [p.s - p.w / 2, p.z, p.w, p.h];
-  const other = NEON[(NEON.indexOf(p.color) + 1 + (p.n % 3)) % NEON.length]!;
   rect(ctx, x - 0.16, z - 0.2, w + 0.32, h + 0.36, "#07090bd0");
   rect(ctx, x - 0.12, z - 0.12, w + 0.24, h + 0.24, "#2a3134");
   rect(ctx, x - 0.12, z + h + 0.09, w + 0.24, 0.03, "#8d9794");
@@ -691,199 +692,10 @@ export function paintScreen(ctx: Context, p: WallScreen) {
   ctx.beginPath();
   ctx.rect(x, z, w, h);
   ctx.clip();
-  const g = ctx.createLinearGradient(x, z + h, x + w, z);
-  g.addColorStop(0, shade(p.color, 0.5));
-  g.addColorStop(1, shade(other, 0.34));
-  ctx.fillStyle = g;
-  ctx.fillRect(x, z, w, h);
-  const u = Math.min(w, h);
-  ctx.translate(x + w / 2, z + h / 2);
-  const pale = mix(p.color, "#ffffff", 0.62);
-  switch (p.n % 5) {
-    case 0: {
-      // A face from the side, with something across the eyes.
-      const k = u * 0.5;
-      shape(
-        ctx,
-        [
-          [-0.2, -1],
-          [-0.26, -0.5],
-          [-0.62, -0.42],
-          [-0.66, 0.2],
-          [-0.5, 0.72],
-          [-0.05, 0.95],
-          [0.42, 0.8],
-          [0.6, 0.4],
-          [0.62, 0.14],
-          [0.8, -0.12],
-          [0.64, -0.18],
-          [0.66, -0.34],
-          [0.58, -0.4],
-          [0.6, -0.56],
-          [0.42, -0.7],
-          [0.16, -0.66],
-          [0.2, -1],
-        ].map(([a, b]) => [a! * k, b! * k] as const),
-        pale,
-      );
-      shape(
-        ctx,
-        [
-          [-0.66, 0.2],
-          [-0.5, 0.78],
-          [-0.02, 1.02],
-          [0.46, 0.86],
-          [0.5, 0.62],
-          [0.0, 0.6],
-          [-0.2, 0.1],
-          [-0.3, -0.5],
-          [-0.66, -0.5],
-        ].map(([a, b]) => [a! * k, b! * k] as const),
-        shade(other, 0.42),
-      );
-      shape(
-        ctx,
-        [
-          [-0.1, 0.34],
-          [0.7, 0.32],
-          [0.72, 0.06],
-          [-0.1, 0.12],
-        ].map(([a, b]) => [a! * k, b! * k] as const),
-        other,
-      );
-      if (w > h)
-        for (let i = 0; i < 4; i++)
-          rect(
-            ctx,
-            u * 0.62,
-            u * (0.26 - i * 0.18),
-            u * (0.34 - i * 0.05),
-            u * 0.07,
-            i ? veil(pale, 0.7) : other,
-          );
-      break;
-    }
-    case 1: {
-      const k = u * 0.44;
-      ctx.beginPath();
-      ctx.moveTo(-k * 1.7, 0);
-      ctx.quadraticCurveTo(0, k * 1.5, k * 1.7, 0);
-      ctx.quadraticCurveTo(0, -k * 1.5, -k * 1.7, 0);
-      ctx.fillStyle = pale;
-      ctx.fill();
-      disc(ctx, 0, 0, k * 0.66, other);
-      disc(ctx, 0, 0, k * 0.5, shade(other, 0.4));
-      disc(ctx, 0, 0, k * 0.24, "#0a0a10");
-      disc(ctx, -k * 0.2, k * 0.2, k * 0.12, "#ffffff");
-      for (let i = 0; i < 8; i++) {
-        ctx.save();
-        ctx.rotate((i / 8) * Math.PI * 2);
-        rect(ctx, k * 0.72, -k * 0.03, k * 0.2, k * 0.06, pale);
-        ctx.restore();
-      }
-      break;
-    }
-    case 2: {
-      const k = u * 0.42;
-      const left = w > h ? -u * 0.5 : 0;
-      ctx.translate(left, 0);
-      rect(ctx, -k * 0.34, -k, k * 0.68, k * 1.25, other);
-      shape(
-        ctx,
-        [
-          [-k * 0.34, k * 0.25],
-          [k * 0.34, k * 0.25],
-          [k * 0.14, k * 0.62],
-          [-k * 0.14, k * 0.62],
-        ],
-        other,
-      );
-      rect(ctx, -k * 0.14, k * 0.6, k * 0.28, k * 0.34, pale);
-      rect(ctx, -k * 0.34, -k * 0.6, k * 0.68, k * 0.5, pale);
-      disc(ctx, 0, -k * 0.35, k * 0.17, p.color);
-      rect(ctx, -k * 0.26, -k * 0.95, k * 0.09, k * 1.15, "#ffffff66");
-      for (let i = 0; i < 9; i++)
-        disc(
-          ctx,
-          k * (0.6 + roll(p.n, i) * 0.5) * (i % 2 ? 1 : -1),
-          k * (roll(p.n, i, 2) * 1.8 - 0.9),
-          k * 0.05 * (1 + roll(p.n, i, 3)),
-          veil(pale, 0.8),
-        );
-      if (w > h)
-        for (let i = 0; i < 3; i++)
-          rect(
-            ctx,
-            u * 0.5,
-            u * (0.2 - i * 0.2),
-            u * (0.7 - i * 0.16),
-            u * 0.1,
-            i ? veil(pale, 0.7) : pale,
-          );
-      break;
-    }
-    case 3: {
-      // A chromed hand, open.
-      const k = u * 0.46;
-      for (const [a, l] of [
-        [-0.5, 0.86],
-        [-0.17, 1],
-        [0.15, 0.95],
-        [0.46, 0.74],
-      ] as const) {
-        rect(ctx, k * a - k * 0.12, -k * 0.1, k * 0.24, k * l, pale);
-        for (const t of [0.3, 0.62])
-          rect(
-            ctx,
-            k * a - k * 0.12,
-            -k * 0.1 + k * l * t,
-            k * 0.24,
-            k * 0.05,
-            shade(p.color, 0.5),
-          );
-      }
-      shape(
-        ctx,
-        [
-          [-k * 0.64, 0],
-          [k * 0.6, 0],
-          [k * 0.42, -k * 0.8],
-          [-k * 0.42, -k * 0.8],
-        ],
-        pale,
-      );
-      shape(
-        ctx,
-        [
-          [k * 0.5, -k * 0.3],
-          [k * 0.98, k * 0.16],
-          [k * 0.84, k * 0.32],
-          [k * 0.4, -k * 0.02],
-        ],
-        pale,
-      );
-      disc(ctx, 0, -k * 0.34, k * 0.2, other);
-      disc(ctx, 0, -k * 0.34, k * 0.1, "#ffffff");
-      break;
-    }
-    default: {
-      for (let i = 0; i < 12; i++) {
-        const t = i / 12;
-        const up = h * (0.24 + roll(p.n, i, 5) * 0.6);
-        rect(
-          ctx,
-          -w / 2 + t * w + 0.04,
-          -h / 2,
-          w / 12 - 0.08,
-          up,
-          i % 3 ? veil(pale, 0.75) : other,
-        );
-      }
-      disc(ctx, w * 0.2, h * 0.24, u * 0.17, pale);
-    }
-  }
+  ctx.translate(x, z + h);
+  ctx.scale(1, -1);
+  ident(ctx, w, h);
   ctx.restore();
-  // The lines it is made of.
   for (let y = z; y < z + h; y += 0.11) rect(ctx, x, y, w, 0.03, "#00000038");
 }
 

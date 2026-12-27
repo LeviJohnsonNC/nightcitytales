@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import type { SheetItem } from "../src/engine/screamsheet";
 import type { HomeStage } from "../src/features/home/stage/stage";
-import { apartment } from "./fixtures/night-city-broadcast/local";
+import { apartment, watchPanels } from "./fixtures/night-city-broadcast/local";
 
 test.use({ launchOptions: { args: ["--enable-unsafe-swiftshader"] } });
 test.setTimeout(150_000);
@@ -10,6 +10,14 @@ test.setTimeout(150_000);
 declare global {
   interface Window {
     homeStage: HomeStage;
+    panels(): {
+      key: string;
+      visible: boolean;
+      width: number;
+      height: number;
+      above: number | null;
+      frame: number;
+    }[];
     broadcastFixture: {
       items(): SheetItem[];
       clock(): number[];
@@ -167,5 +175,71 @@ test("a later edition displaces the selected story and a campaign swap closes ev
   await button(page, /^Screamsheet/).click();
   await expect(page.getByTestId("sheet-empty")).toBeVisible();
   await expect(button(page, /^Read cutting/)).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("wordless glass follows the shipping combat board and never displaces the grid", async ({
+  page,
+  isMobile,
+}) => {
+  const errors = await watchPanels(page);
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.pathname.includes("/images/night-city-broadcast/")) requests.push(url.pathname);
+  });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  // One camera is held fixed so both real panels are in frame at once.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const selection = isMobile ? "g11&hour=night&cam=-395,-164,2.3" : "o3&hour=day&cam=-355,-113,2.6";
+  await page.goto("/scene-review?outside=here&weather=rain&actors=1&at=" + selection, {
+    waitUntil: "domcontentloaded",
+  });
+  await page.waitForFunction(
+    () => performance.getEntriesByName("courtyard-rendered").length > 0,
+    null,
+    { timeout: 80000 },
+  );
+  const stage = page.locator(".combat-stage");
+  const grid = stage.locator("svg.combat-arena");
+  await expect(grid).toBeVisible();
+  const panels = () => page.evaluate(() => window.panels?.().filter((p) => p.visible) ?? []);
+  await expect.poll(async () => (await panels()).length).toBeGreaterThanOrEqual(2);
+  await expect.poll(() => requests.length).toBeGreaterThanOrEqual(2);
+  await page.waitForTimeout(700);
+  const initial = await panels();
+  expect(initial.length).toBeLessThanOrEqual(4);
+  for (const panel of initial) {
+    expect(panel.above).toBeGreaterThan(0);
+    expect(panel.above).toBeLessThan(1);
+    expect(Math.max(panel.width, panel.height)).toBeLessThanOrEqual(224);
+    expect(panel.frame).toBeGreaterThan(1000);
+  }
+  expect(requests.some((url) => url.endsWith("-tower.webp"))).toBe(isMobile);
+  expect(
+    requests.every((url) => /\/(vellum|sunspit|sleepwalk|ratwire)-(panel|tower)\.webp$/.test(url)),
+  ).toBe(true);
+  const initialView = await grid.getAttribute("viewBox");
+  await page.waitForTimeout(1700);
+  expect(await panels()).toEqual(initial);
+  const lights = page.getByRole("checkbox", { name: "Lights", exact: true });
+  await lights.uncheck();
+  await expect.poll(panels).toEqual([]);
+  await lights.check();
+  await expect.poll(panels).toEqual(initial);
+  await expect(grid).toHaveAttribute("viewBox", initialView!);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect.poll(panels, { timeout: 20000 }).not.toEqual(initial);
+  const rect = await stage.evaluate((el) => {
+    const a = el.querySelector("canvas")!.getBoundingClientRect();
+    const b = el.querySelector("svg.combat-arena")!.getBoundingClientRect();
+    return Math.max(
+      Math.abs(a.x - b.x),
+      Math.abs(a.y - b.y),
+      Math.abs(a.width - b.width),
+      Math.abs(a.height - b.height),
+    );
+  });
+  expect(rect).toBeLessThan(1);
   expect(errors).toEqual([]);
 });

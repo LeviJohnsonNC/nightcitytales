@@ -1,6 +1,6 @@
 {
   "tool": "OpenAI built-in imagegen, original illustrations for Night City Tales",
-  "exports": "Local cwebp -m 6 -sharp_yuv, quality 85 at 1280×720 or 80 at 512×512 with alpha for Ratwire. Panel editions use quality 76 at 480×270 or 224×224. Text and moving parts drawn in code.",
+  "exports": "Local cwebp -m 6 -sharp_yuv, quality 85 at 1280×720 or 80 at 512×512 with alpha for Ratwire. Panel editions use quality 76 at 480×270 or 224×224. Text and moving parts drawn in code. Portrait billboards use quality 77 at 180×320.",
   "directory": "public/images/night-city-broadcast/",
   "plates": [
     {
@@ -38,6 +38,24 @@
         "public/images/life-refresh-v1/bedsit-lamps-worn-512.webp"
       ],
       "transparent": true
+    },
+    {
+      "name": "vellum-tower",
+      "prompt": "Use case: ads-marketing. Art direct a NEW vertical composition for a narrow neon advertising tower in our Night City Tales game. The provided image is our own widescreen product art. Match the illustrated chrome materials, distinctive palette, high-contrast lighting, late-1980s cyberpunk airbrush style. This is a complementary shot for the same product. One continuous, very striking full-bleed vertical 9:16 painting, individual billboard artwork only, NO border, signage frame, advertising text, numerals, glyphs, watermark, scene, skyline, person or lettering. For legibility at miniature size make the product very LARGE, iconic and centered in the tall frame, with an instantly readable silhouette. No multiple shots. A single immaculate mirror-polished cybernetic hand, held upright, a sculpture in silver and black. Elegant wrist and forearm rise from the bottom center with a few fine gold cables, beautiful jointed robotic chrome fingers gently holding a gold fountain pen up towards the light. Long middle and index fingers visible in elegant oblique profile, thumb on the pen, anatomically precise joints, expensive and effortless. Behind the upper hand, a flat blazing vermilion scarlet sun disk against an almost black oxblood-red background. The hand fills 88% of the frame. Rim lights of icy white along the shining fingertips. This is luxury in a corporate dystopia.",
+      "refs": ["public/images/night-city-broadcast/vellum-panel.webp"],
+      "transparent": false
+    },
+    {
+      "name": "sunspit-tower",
+      "prompt": "Use case: ads-marketing. Art direct a NEW vertical composition for a narrow neon advertising tower in our Night City Tales game. The provided image is our own widescreen product art. Match the illustrated chrome materials, distinctive palette, high-contrast lighting, late-1980s cyberpunk airbrush style. This is a complementary shot for the same product. One continuous, very striking full-bleed vertical 9:16 painting, individual billboard artwork only, NO border, signage frame, advertising text, numerals, glyphs, watermark, scene, skyline, person or lettering. For legibility at miniature size make the product very LARGE, iconic and centered in the tall frame, with an instantly readable silhouette. No multiple shots. The same squat ORANGE REACTOR SODA CAN, electrified orange-slice power core front and centre, vent clamps, condensation and black hazard stripes. A new angle, hurtling straight up, twisted slightly counterclockwise, heroic chrome pop tab, roaring jet of vivid orange soda and shattered ice blasting out of the bottom like a rocket engine. Glowing amber. Fluid, explosive, graphic. Fill the tall panel on a vivid pure turquoise field with clear contrast around the silhouette. One looping bright orange twist of peel like the orbital trail of a satellite.",
+      "refs": ["public/images/night-city-broadcast/sunspit-panel.webp"],
+      "transparent": false
+    },
+    {
+      "name": "sleepwalk-tower",
+      "prompt": "Use case: ads-marketing. Art direct a NEW vertical composition for a narrow neon advertising tower in our Night City Tales game. The provided image is our own widescreen product art. Match the illustrated chrome materials, distinctive palette, high-contrast lighting, late-1980s cyberpunk airbrush style. This is a complementary shot for the same product. One continuous, very striking full-bleed vertical 9:16 painting, individual billboard artwork only, NO border, signage frame, advertising text, numerals, glyphs, watermark, scene, skyline, person or lettering. For legibility at miniature size make the product very LARGE, iconic and centered in the tall frame, with an instantly readable silhouette. No multiple shots. A luminous dream cassette with TWO GIANT ERECT GLASS LUNA MOTH WINGS rising high above it in a V, glowing mint traceries and violet veins like stained glass microcircuits, big hot-pink luminous eyespots. Wings span full width of upper 60 percent in portrait format. Rectangular black retro cassette body with two bright spools facing us at center, a long braid of streaming phosphorescent fiber optic strands descending from the tape towards the bottom. On a pure indigo night-sky field scattered with a few large bright four-pointed stars, violet aurora at bottom. Dreamy, magical, electric, gorgeous, luminous, detailed.",
+      "refs": ["public/images/night-city-broadcast/sleepwalk-panel.webp"],
+      "transparent": false
     }
   ]
 }
