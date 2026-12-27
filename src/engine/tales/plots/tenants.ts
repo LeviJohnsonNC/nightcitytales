@@ -389,6 +389,15 @@ export const TENANTS: Plot = {
           ],
         }),
         {
+          id: "door.held",
+          what: `stand in the hall with them and wait for six o’clock`,
+          at: "house",
+          needs: { all: ["why"], not: ["end", "end.back"] },
+          says: `Somebody has found the player a chair. Nobody on the stairs is talking. The clock in the hall has not worked for years, and everybody is looking at it.`,
+          note: `You are in the hall at ${block}, and it is nearly six.`,
+          hint: `They will come at six. The place to be then is the hall, whenever you are ready for it.`,
+        },
+        {
           id: "end.back",
           what: "get everybody back in through the cellar before the locks are changed",
           at: "house",
@@ -446,7 +455,7 @@ export const TENANTS: Plot = {
         {
           id: "end",
           at: "house",
-          when: { all: ["why"], not: ["end.back"] },
+          when: { all: ["door.held"], not: ["end.back"] },
           is:
             `Six in the morning. ${crew.how} ${crew.boss.name} reads the letter out in the hall in a voice that carries up seven floors, and says that anybody who wants a hand with their furniture has only to say so. ` +
             on({
