@@ -1,16 +1,17 @@
-# Night City map · milestone 6 · 2026-12-27 02:45:41 UTC
+# Night City map · milestone 6 · 2026-12-27 02:47:12 UTC
 
-- [PR #588](https://github.com/LeviJohnsonNC/nightcitytales/pull/588) · `codex/city-in-motion` from merged #586 (b013b84a). Worktree /private/tmp/nct-city-map-01a2af4d. Keep the original checkout and its unrelated changes untouched. Logs in /private/tmp/nct-journey-01a2af4d.
-- Aim for optional confirmed-leg cinematics, arrival and screen transitions, district sound and effects, adaptive detail and mobile controls with reduced motion and a fast flat map. Keep travel authority in Life.
-- PR #588 has code through ee3a0b85. Confirmed 83 distinct Chromium passes across wideFinal6 (52 city-map), roomsClear6 (10 map/home), homeFinal6 (6 camera) and suite6 (15 combat, one intentional keyboard phone skip). All 227 measured address labels cleared both projector controls in 12 sizes over 360 bearings and flat. Lint, types, guide links, asset hashes and formats passed. Local 49.2-second chaptered preview inspected and heard. Main just merged combat cinematography #587 at 5254bfd5. Next merge origin/main here with both handoffs, check both combat boards, full suite, build and CI before marking ready. Vite on 127.0.0.1:5813. Local campaigns only.
-- Resume with “Check the branch and PR, then finish city map milestone 6 from this handoff.”
+- [City in Motion](city-in-motion.md) · [PR #588](https://github.com/LeviJohnsonNC/nightcitytales/pull/588) · `codex/city-in-motion` from #586 (b013b84a) with #587 (5254bfd5). Worktree /private/tmp/nct-city-map-01a2af4d. Keep the original checkout and its unrelated changes untouched. Logs in /private/tmp/nct-journey-01a2af4d.
+- Confirmed-leg travel, adaptive city detail, optional map sound, instant and 2D choices, apartment and combat transitions. Changes in src/features/{atlas,home,life,play,skirmish}, src/lib/sceneMixer.ts, public/audio/map-v1, e2e and docs. No rules, save or schema changes.
+- Implementation ee3a0b85 and local guide 1143e5c2 passed 8,221 tests (testsFinal6), typecheck, lint with 16 existing warnings and all targeted browser checks before bringing in #587. Hand-merged the two handoffs. CombatBoard, useCombatFeedback and skirmish.css auto-merged with both features intact. Next verify the combined revision against both campaign boards, full suite, production build and CI. Earlier isolated Chromium evidence in wideFinal6 (52 map cases), homeFinal6 (6 home-camera cases) and roomsClear6 (10 map/home cases). Captured and reviewed a 49.2-second demo and 4 guide frames locally. Vite 127.0.0.1:5813. No hosted campaign accessed.
+- Resume with “Check #588 and the combined camera and map code, finish verification and leave it ready for me to merge.”
 
-# Night City map · milestone 5 merged in #586
+# Combat cinematography merged in #587
 
-- [Your Night City](your-night-city.md) shipped campaign stars, personal records, Surprise me and apartment holograms. Implementation 295aa057 passed 8,208 tests, build and 60 desktop/phone Chromium cases. Local campaigns only. PR #586 CI passed on fd8af432 including migration replay on retry after a public registry limit.
+- [Replay guide and frames](combat-cinematography.md) · [#587](https://github.com/LeviJohnsonNC/nightcitytales/pull/587). Both boards in src/features/{play,skirmish}, e2e and tools/scenes. Implementation 90eb348f passed [CI](https://github.com/LeviJohnsonNC/nightcitytales/actions/runs/52041032353), all 14 comparison jobs, 8,256 tests, build and 27 Chromium cases with one keyboard phone skip. Local silent reels and logs in /Users/levijohnson/.codex/visualizations/2026/12/27/01a2b4df-94b5-7052-ad1e-93aa34cd283d. Check live sound, physical phone and a signed-in fight before tuning.
 
-# City map milestone 4 merged in #584
+# Night City map · milestones 4 and 5
 
+- [Your Night City](your-night-city.md) in [#586](https://github.com/LeviJohnsonNC/nightcitytales/pull/586) shipped campaign stars, personal records, Surprise me and apartment holograms. Implementation 295aa057 passed 8,208 tests, build and 60 Chromium cases. Local campaigns only. CI passed on fd8af432 including migration replay on retry after a public registry limit.
 - [Six layers](map-layers.md) shipped in [PR #584](https://github.com/LeviJohnsonNC/nightcitytales/pull/584). The first four milestones share the Life and Play map. All 8,157 tests, migration replay, production build and 26 map browser cases passed. Local campaigns and simulated phones only.
 
 # Earlier map work · milestones 1–3 merged in #583

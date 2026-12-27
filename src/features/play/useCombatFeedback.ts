@@ -21,7 +21,7 @@ export function useCombatFeedback(frame?: PlaybackFrame | null, covered = false)
     silent.current = covered || muted;
   }, [covered, muted]);
   const [reduced, setReduced] = useState(false);
-  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const [shake, setShake] = useState({ x: 0, y: 0, age: 0, sequence: -1 });
   const audio = useRef<ReturnType<typeof createCombatAudio> | null>(null);
   const music = useRef<HTMLAudioElement | null>(null);
   const played = useRef({ sequence: -1, cues: new Set<number>() });
@@ -88,7 +88,7 @@ export function useCombatFeedback(frame?: PlaybackFrame | null, covered = false)
     return () => releaseMusic();
   }, [muted]);
   useEffect(() => {
-    setOffset({ x: 0, y: 0 });
+    setShake({ x: 0, y: 0, age: 0, sequence: -1 });
     if (!frame || frame.animate === false) {
       audio.current?.stop();
       return;
@@ -104,7 +104,11 @@ export function useCombatFeedback(frame?: PlaybackFrame | null, covered = false)
     let raf = 0;
     const tick = () => {
       const elapsed = Date.now() - start;
-      setOffset(feedbackOffset(frame, elapsed, reduced || document.hidden));
+      setShake({
+        ...feedbackOffset(frame, elapsed, reduced || document.hidden),
+        age: elapsed,
+        sequence: frame.sequence,
+      });
       if (elapsed < 500 && !reduced) raf = requestAnimationFrame(tick);
     };
     tick();
@@ -117,7 +121,15 @@ export function useCombatFeedback(frame?: PlaybackFrame | null, covered = false)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [frame?.sequence, frame?.animate, muted, volume, reduced]);
   return {
-    offset,
+    offset: !reduced && frame?.sequence === shake.sequence ? shake : { x: 0, y: 0 },
+    // Use the existing feedback clock. A new cut can render once
+    // before the effect starts, while the previous age is in state.
+    shotAge:
+      !frame || frame.animate === false || reduced
+        ? null
+        : shake.sequence === frame.sequence
+          ? shake.age
+          : 0,
     muted,
     volume,
     toggleMute: () => {

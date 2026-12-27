@@ -174,6 +174,7 @@ uniform vec4 uShine[${MATERIALS}];
 uniform vec3 uKey;
 uniform vec4 uFit;
 uniform vec3 uTo;
+uniform vec2 uClose;
 /** What the room does to it: dimmer and colored, at the feet and at the head. */
 uniform vec3 uLow;
 uniform vec3 uHigh;
@@ -363,7 +364,35 @@ void main() {
   if(uFit.x==2.0 && !raw && wet<0.5)shade=portrait(shade,own,N,cheek,min(face,1.0));
   if(!raw)shade+=glow*(1.0-wet);
   if(uFit.x>0.0 && !lamp)shade=shoulder(shade);
-  shade = mix(shade, uFlat.rgb, uFlat.a);
+  if (uClose.x != 0.0) {
+    // Crosslight on the edge of the jacket, the cheek and the hard
+    // surfaces of the weapon. The strip travels with the lens.
+    vec3 ahead = vec3(0.16, 0.86, 1.0);
+    vec3 behind = vec3(1.0, 0.075, 0.19);
+    vec3 R = reflect(-uTo, N);
+    vec3 rim = vec3(0.0);
+    for (int i=0; i<2; i++) {
+      vec3 neon = (i==0)==(uClose.x>0.0) ? behind : ahead;
+      float side = max(0.0,dot(N,uRimWay[i]));
+      float stripe = max(0.0,dot(R,uRimWay[i]));
+      rim += neon*(side*side*(0.28 + 1.6*edge) + pow(stripe,22.0)*(0.35+shine.x));
+    }
+    float band = 1.0-smoothstep(0.02,0.18,abs(R.z-0.6+uClose.y));
+    float grain = fract(52.98*fract(dot(gl_FragCoord.xy,vec2(0.0671,0.00584))))-0.5;
+    if(!lamp) {
+      shade = shade*vec3(0.33,0.42,0.58)+own*lit*lit*vec3(0.42,0.48,0.48);
+      shade += ahead*band*shine.x*0.58;
+    }
+    shade += rim*(0.3+0.7*open) + vec3(0.012,0.022,0.044) + grain*0.042;
+  }
+  if (uFlat.a > 0.0) {
+    // Catch the silhouette and the folds in the exposure. Opaque
+    // projected shadows took the early return above.
+    float band = smoothstep(0.28,0.8,sin(106.0*vPlace.z+vPlace.x*8.0));
+    vec3 print = uFlat.rgb*(0.31+edge*2.1+0.33*band)
+      + vec3(0.52,0.8,0.92)*edge*edge;
+    shade = mix(shade, print, uFlat.a);
+  }
   float a = uFade;
   color = vec4(min(shade, vec3(1.0)) * a, a);
 }`;

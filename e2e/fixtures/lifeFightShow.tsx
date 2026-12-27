@@ -39,6 +39,7 @@ const attack = (actorId: string, targetId: string, melee = false, down = false):
 const from = live.data[foe]!.position;
 const shows: Record<string, CombatFrame[]> = {
   "They shoot": [attack(foe, "player")],
+  "They miss": [{ ...attack(foe, "player"), hit: false, impact: "MISS" }],
   "They swing": [attack(other!, "player", true)],
   "You shoot": [attack("player", foe, false, true)],
   "They run": [

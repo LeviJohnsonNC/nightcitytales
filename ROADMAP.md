@@ -63,6 +63,12 @@ Follow a conversation at home or save a picture without the controls. The combat
 leads a run through cover and keeps a shot's impact in view. Check the room and board on
 a physical phone before changing the frame budget again.
 
+The [combat camera](docs/combat-cinematography.md) follows long shots, close duels,
+throws and falls. The original board also frames saved attacks. The seed 5 rifle
+shot returned control in about 1.38 seconds before and after on the same Mac.
+Play the Tech's shotgun hit and miss on a physical phone and check the return to
+the board in a saved fight before tuning the pace again.
+
 Wanted after the first cut: typed ideas the fight reacts to.
 
 ## Next to it · Somewhere to live
