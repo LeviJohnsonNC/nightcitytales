@@ -135,7 +135,9 @@ ready to commit to this." In order:
     3. ~~[Jobs the game puts together itself](docs/one-gm.md#the-ones-the-game-puts-together) to the
        same shape, from twelve plots written by hand and the player's own past.~~ Built, not yet
        played.
-    4. The other missions, about two at a time. "A Night at the Opera" rebuilt the same way.
+    4. The other missions, about two at a time. ~~"A Night at the Opera" rebuilt the same way,
+       "Popcorn-Flavored Kibble" and "Agents of Desire".~~ Built, not yet played. Four of the
+       book's nine are left.
     5. The remaining kinds move over, and the older Job screen and its GM go.
 
 Typed plans in fights are paused. This replaces the
