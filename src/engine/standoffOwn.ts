@@ -211,7 +211,9 @@ export function ownMoves(input: {
       edges: [{ label: friend.name, value: friend.feels }],
     });
   // One is plenty to choose from: whatever is nearest to hand.
-  const thing = over("room") ? undefined : things[0];
+  // Nobody who came to kill sits down for a drink first.
+  const sits = fight.wants !== "kill";
+  const thing = over("room") ? undefined : things.find((t) => sits || t.how !== "drink");
   if (thing) {
     const from: Words & { skills: string[]; end: string; dv?: number } = data.room[thing.how];
     own.push({
