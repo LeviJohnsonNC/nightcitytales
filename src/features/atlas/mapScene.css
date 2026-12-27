@@ -94,6 +94,14 @@
 [data-motion="on"] .nc-route-ticks {
   animation: nc-drive 1.4s linear infinite;
 }
+.nc-route-line[data-suggestion] .nc-route-light {
+  stroke: var(--cyan);
+  stroke-dasharray: 12 9;
+  filter: drop-shadow(0 0 4px #00cbe4);
+}
+.nc-route-line[data-suggestion] .nc-route-ticks {
+  display: none;
+}
 @keyframes nc-drive {
   to {
     stroke-dashoffset: -44;

@@ -32,6 +32,7 @@ import { playerAppearance } from "../play/people/appearance";
 import { readyDoes, slept } from "./homeWords";
 import { dressed } from "./friends";
 import { HomeView } from "./HomeView";
+import { CityProjector } from "./CityProjector";
 import type { Visiting } from "./stage/guests/guests";
 import { HomeStage } from "./stage/stage";
 
@@ -216,6 +217,13 @@ export function HomeScreen() {
       )}
       tools={(stage, seen) => (
         <>
+          {seen.mode === "live" && (
+            <CityProjector
+              stage={stage}
+              disabled={!seen.ready || seen.doing === "sleep" || seen.dark}
+              minute={seen.hour === "day" ? 720 : 1260}
+            />
+          )}
           {model && (
             <AppearanceButton
               model={model}

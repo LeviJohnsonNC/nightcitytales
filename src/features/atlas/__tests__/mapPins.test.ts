@@ -37,6 +37,18 @@ describe("map pins", () => {
     expect(pins.map((p) => p.key)).toEqual(["s1", "g6", "t10"]);
     expect(plot(pins, v, frame, false).map((p) => p.key)).toEqual(["s1", "g6"]);
   });
+  it.each([
+    [490, 306],
+    [471, 291],
+  ])("keeps North Heywood clear of a landscape phone's zoom control (%i × %i)", (width, height) => {
+    const screen = { width, height, flat: false };
+    const here = "heywood_docks";
+    const view = cameraView(frameTarget({ kind: "skyline" }, screen, here), screen);
+    const pins = mapPins(entries, here, [], trace, undefined, null, view, screen);
+    const marker = plot(pins, view, screen, true).find((p) => p.key === "north_heywood")!;
+    expect(marker.x + 16).toBeLessThan(width - 47);
+    expect(marker.x - marker.dx).toBeCloseTo(view.project(marker.point).x);
+  });
   it("gives the shortest filtered trips priority and exposes their real quote", () => {
     const times = new Map([
       ["s1", 7],
@@ -53,6 +65,21 @@ describe("map pins", () => {
     );
     const hit = plot(pins, single, frame, true).find((p) => p.key === "g6");
     expect(hit).toMatchObject({ x: 410, y: 310, text: true });
+  });
+  it("quotes a suggested detour once and numbers the existing stop after it", () => {
+    const v = cameraView(frameTarget({ kind: "city" }, frame, "s1"), frame);
+    const pins = mapPins(
+      entries,
+      "s1",
+      ["t10", "d4"],
+      { ...trace, suggestion: "t10" },
+      undefined,
+      new Map([["t10", 38]]),
+      v,
+      frame,
+    );
+    expect(pins.filter((p) => p.key === "t10")).toMatchObject([{ minutes: 38 }]);
+    expect(pins.filter((p) => p.kind === "stop")).toMatchObject([{ key: "d4", number: 2 }]);
   });
   it("keeps route guides finite while passing the near plane", () => {
     const v = cameraView(

@@ -31,6 +31,8 @@ import { shortName } from "@/features/home/guestWords";
 import { HomeKeeper } from "@/features/home/homeKeeper";
 import { keepPicture } from "@/features/home/homePicture";
 import { HomeView } from "@/features/home/HomeView";
+import { CityProjector } from "@/features/home/CityProjector";
+import type { TripRequest } from "@/engine/mapTravel";
 import { press, readyDoes, slept } from "@/features/home/homeWords";
 import { HomeStage } from "@/features/home/stage/stage";
 import { HomeSheet } from "./HomeSheet";
@@ -44,10 +46,18 @@ export function AtHome({
   life,
   home: found,
   talk,
+  onMap,
+  planning,
   onClose,
 }: {
   life: Life;
   home: LivedIn;
+  planning: boolean;
+  onMap: (
+    button: HTMLButtonElement,
+    depart: (req: TripRequest) => Promise<void>,
+    address: string | null,
+  ) => void;
   talk: Talk;
   onClose: () => void;
 }) {
@@ -219,6 +229,10 @@ export function AtHome({
       setStage(null);
     };
   };
+  const saveHome = async () =>
+    (await keeper.current?.flush()) === true &&
+    (await pets.current?.flush()) !== false &&
+    (await guests.current?.flush()) !== false;
   const { onSay } = talk;
   return (
     <HomeView
@@ -241,8 +255,29 @@ export function AtHome({
           {safe ? formatLifeClock(clock) : <span role="status">Saving…</span>}
         </p>
       )}
-      tools={(stage) => (
+      tools={(stage, seen) => (
         <>
+          {seen.mode === "live" && (
+            <CityProjector
+              stage={stage}
+              disabled={!seen.ready || seen.doing === "sleep" || seen.dark}
+              planning={planning}
+              from={bundle.campaign.location_key}
+              favorites={bundle.favoritePlaces}
+              minute={clock.minute}
+              onPlan={(button, address) =>
+                onMap(
+                  button,
+                  async (request) => {
+                    if (!(await saveHome()))
+                      throw new Error("Your apartment hasn’t saved yet. Try again.");
+                    await now.current.depart(request);
+                  },
+                  address,
+                )
+              }
+            />
+          )}
           <MirrorButton stage={stage} name={bundle.character.character.name} resident={dweller} />
           <HomeSheet
             life={life}
@@ -286,10 +321,7 @@ export function AtHome({
               onSay: async (text) => {
                 // Whoever they have just asked over is here by the time anybody answers.
                 for (const { key } of askedOver(text, visiting.friends)) stage?.guests.comeNow(key);
-                const kept =
-                  (await keeper.current?.flush()) !== false &&
-                  (await pets.current?.flush()) !== false &&
-                  (await guests.current?.flush()) !== false;
+                const kept = await saveHome();
                 const about = stage?.read().guests ?? [];
                 const said =
                   visitor &&

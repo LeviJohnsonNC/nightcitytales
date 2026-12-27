@@ -62,6 +62,20 @@ const HIPS: Stand = {
   right: [0.17, 0.02, 1.0],
   rightElbow: [1, -0.5, 0],
 };
+/** A hand over the projector, weight on the back foot. */
+export const PROJECT: Stand = {
+  ...HIPS,
+  hip: [-0.036, -0.018, 0.934],
+  lean: 4,
+  yaw: -12,
+  head: [5, -8],
+  right: [0.195, 0.422, 1.205],
+  rightElbow: [0.63, -0.46, -1],
+  left: [-0.202, 0.066, 0.979],
+  leftElbow: [-0.7, -1, 0.04],
+  rightFoot: [0.15, 0.175, 0.08],
+  leftFoot: [-0.15, -0.15, 0.08],
+};
 /** With nothing to do, and nobody watching. */
 export const IDLE = (t: number): Stand => {
   const pose = [STANDING, HIPS, STANDING, POCKETS][turns(t, 6.5, 4)]!;
