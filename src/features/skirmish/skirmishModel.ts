@@ -164,7 +164,7 @@ function besidesThat(state: Skirmish, foe: Fighter, how: Way): string | null {
   const you = youIn(state);
   const { does } = gunOf(gunIn(you)!);
   const { sleeps } = roundOf(inGun(you));
-  if (how === "tank") return "Blows up";
+  if (how === "tank") return foe.boss ? "Cracks it" : "Blows up";
   if (does === "acid") return "Eats armor";
   if (does === "scream") return "Deafens";
   if (does === "fry") return metal(foe) ? "Stops it" : gunIn(foe) ? "Jams it" : null;
@@ -183,6 +183,16 @@ export function wayOn(state: Skirmish, foe: Fighter, how: Way): Way {
   const gun = gunIn(you);
   const ways = gun ? waysAt(gun, foe, you.tile) : [];
   return ways.includes(how) ? how : (ways[0] ?? how);
+}
+/** Every way there is to go for somebody, whether or not it can be done from here, and what they
+ * have on their back where it shows. A machine is only offered what there is of it. */
+export function waysToTry(state: Skirmish, foe: Fighter): readonly Way[] {
+  const you = youIn(state);
+  const gun = gunIn(you);
+  if (!gun) return [];
+  const from = waysAt(gun, foe, you.tile);
+  if (metal(foe)) return from;
+  return [...waysOf(gun), ...(from.includes("tank") ? (["tank"] as const) : [])];
 }
 /** Whether it is only their shield that stops it. */
 export function shielded(state: Skirmish, foe: Fighter): boolean {
@@ -214,7 +224,7 @@ export function shotAt(state: Skirmish, foe: Fighter, how: Way, luck = 0): Shot 
     each,
     rounds,
     damage,
-    kills: how === "tank" || damage[0] >= foe.hp,
+    kills: how === "tank" ? !foe.boss : damage[0] >= foe.hp,
     besides: besidesThat(state, foe, how),
     also: gun.stream
       ? sprayOf(state, you.tile, foe.tile, id).people.filter((p) => p !== foe.id && p !== "you")
@@ -480,6 +490,7 @@ export function lookAt(state: Skirmish, at: Pointing, gear: Gear | null = null):
         }
       : null,
     view: {
+      by: "you",
       near,
       far,
       quiet: at.mode !== "move",

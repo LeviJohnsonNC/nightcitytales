@@ -1,7 +1,7 @@
 /** What the harder ones do that nobody else does: a red line on somebody, a shield in the
  * face, a gun that has to cool, somebody else's hands in your chrome, and the dead getting up.
  * Told by the director like the rest of a fight. Nothing is decided here. */
-import { centreOf } from "@/engine";
+import { centreOf, type Tile } from "@/engine";
 import type { SkirmishEvent } from "@/engine/skirmish";
 import type { V } from "@/features/play/people/frames";
 import { BASH, INJECT, REACH, REVIVE, STUMBLE } from "../figures/moves";
@@ -9,6 +9,7 @@ import type { Director } from "./director";
 import { unit, type Spot } from "./effects";
 import { ease, type Beat } from "./script";
 import { done, face } from "./special";
+import type { Actor } from "./troupe";
 
 type Of<T extends SkirmishEvent["type"]> = Extract<SkirmishEvent, { type: T }>;
 export type Theirs = Of<"mark" | "unmark" | "shove" | "cool" | "breach" | "raise" | "mend">;
@@ -274,32 +275,9 @@ function* raise(d: Director, e: Of<"raise">): Beat {
     d.lens?.tint(0.4, 1, 0.6, 0.2 * hard);
     yield 210;
   }
-  const you = d.troupe.minds(target);
-  const at = you ? Math.atan2(you.body.at.y - body.at.y, you.body.at.x - body.at.x) : 0;
-  target.down = false;
-  target.busy = true;
-  target.open.length = 0;
-  body.rise(at, RISES);
-  d.sound.play(d.voiceOf(target, false), d.pan(e.targetId));
-  d.tell((f) => {
-    const now = f[e.targetId]!;
-    now.down = false;
-    now.beyond = now.staggered = true;
-    now.hp = e.hp;
-    now.tile = e.at;
-    now.trouble = now.dazed = now.pinnedBy = null;
-  });
-  const from = { ...body.at },
-    to = d.troupe.spot(e.at);
-  d.script.tween(RISES, (t) => {
-    const k = ease.both(t);
-    body.at = { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k };
-    if (Math.random() < 0.05) d.effects?.drip(body.at);
-  });
-  yield RISES * 0.4;
-  body.dropped = null;
-  yield RISES * 0.15;
-  d.pop(e.targetId, "Back up", "bad");
+  getsUp(d, target, { id: e.targetId, at: e.at, hp: e.hp });
+  yield RISES * 0.55;
+  d.pop(e.targetId, "Back up", d.ours(e.targetId) ? "good" : "bad");
   d.sound.play("cloth", d.pan(e.targetId));
   yield RISES * 0.45 + 60;
   const back = centreOf(d.told.fighters[e.id]!.tile);
@@ -309,7 +287,34 @@ function* raise(d: Director, e: Of<"raise">): Beat {
   yield 180;
 }
 /** Milliseconds from flat out to upright. */
-const RISES = 1150;
+export const RISES = 1150;
+/** Off the floor and on to their feet, and not at their best. */
+export function getsUp(d: Director, who: Actor, now: { id: string; at: Tile; hp: number }) {
+  const { body } = who;
+  const other = d.troupe.minds(who);
+  const at = other ? Math.atan2(other.body.at.y - body.at.y, other.body.at.x - body.at.x) : 0;
+  who.down = false;
+  who.busy = true;
+  who.open.length = 0;
+  body.rise(at, RISES);
+  d.sound.play(d.voiceOf(who, false), d.pan(now.id));
+  d.tell((f) => {
+    const one = f[now.id]!;
+    one.down = false;
+    one.staggered = true;
+    one.hp = now.hp;
+    one.tile = now.at;
+    one.trouble = one.dazed = one.pinnedBy = null;
+  });
+  const from = { ...body.at },
+    to = d.troupe.spot(now.at);
+  d.script.tween(RISES, (t) => {
+    const k = ease.both(t);
+    body.at = { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k };
+    if (t > 0.4) body.dropped = null;
+    if (Math.random() < 0.05) d.effects?.drip(body.at);
+  });
+}
 
 function* mend(d: Director, e: Of<"mend">): Beat {
   const [who, target] = [d.troupe.get(e.id), d.troupe.get(e.targetId)];
@@ -325,7 +330,7 @@ function* mend(d: Director, e: Of<"mend">): Beat {
   d.effects?.ring(target.body.at, 1.4, MENDS, 520);
   d.tell((f) => (f[e.targetId]!.hp = e.hp));
   target.open.length = 0;
-  d.pop(e.targetId, `+${e.healed}`, "bad");
+  d.pop(e.targetId, `+${e.healed}`, d.ours(e.targetId) ? "good" : "bad");
   yield 560;
   done(d);
 }

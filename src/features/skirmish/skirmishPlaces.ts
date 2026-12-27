@@ -56,12 +56,30 @@ export const placeOf = (setup: SetupId): Place => PLACES[floorOf(setup)];
 /** The fights there are to have in a place: the ordinary one first. */
 export const fightsAt = (floor: FloorId): SetupId[] =>
   SETUPS.filter((id) => floorOf(id) === floor).sort(
-    (a, b) => +!!setupOf(a).second - +!!setupOf(b).second,
+    (a, b) =>
+      +!!setupOf(a).goal - +!!setupOf(b).goal || +!!setupOf(a).waves[0] - +!!setupOf(b).waves[0],
   );
 
 const COUNT = ["None", "One", "Two", "Three", "Four", "Five", "Six"];
+/** The ones that are about something. */
+const ABOUT: Partial<Record<SetupId, { name: string; words: string }>> = {
+  hold: {
+    name: "Hold out",
+    words: "Seven rounds until your ride. They keep coming. Ash is with you.",
+  },
+  maestro: { name: "The Maestro", words: "He runs everybody in the room. Rook is with you." },
+  feed: { name: "Off the air", words: "Five rounds to pull the plug on something." },
+  walkout: { name: "Get her out", words: "Noor saw something. The far gate, alive." },
+  runner: { name: "The courier", words: "He is not here to fight. Don't let him reach the gate." },
+  meathook: { name: "Meathook", words: "One of them. Watch the floor. Rook is with you." },
+};
 export const fightWords = (setup: SetupId) => {
-  const { foes, second } = setupOf(setup);
+  const about = ABOUT[setup];
+  if (about) return about;
+  const {
+    foes,
+    waves: [second],
+  } = setupOf(setup);
   const many = COUNT[foes.length]!;
   return second
     ? {

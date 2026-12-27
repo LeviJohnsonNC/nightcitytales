@@ -15,7 +15,9 @@ import {
   gunIn,
   gunOf,
   plans,
-  setupOf,
+  stillToCome,
+  bossOf,
+  mateReady,
   roleOf,
   shieldsAt,
   sightLine,
@@ -47,6 +49,7 @@ import { pockets } from "./pockets";
 import { routeOf, SLID } from "./route";
 import { ease, Script, type Beat } from "./script";
 import { arsenal, beam, goesThrough, leaves, runsOut, ruptures, wave } from "./arsenal";
+import { aboutIt } from "./goals";
 import { goesOff } from "./grenades";
 import { drawGrenade, toss, type Grenade } from "./toss";
 import { hazard } from "./hazards";
@@ -102,6 +105,8 @@ export class Director implements Stage {
   lob: Grenade | null = null;
   /** One shot straight after another, with no time to look at any of them. */
   quick = false;
+  /** Whoever is being told what to do: the player, or somebody who came with them. */
+  private lead = "you";
   private aimAt: string | null = null;
   private pointed: string | null = null;
   private reached: readonly string[] = [];
@@ -381,6 +386,19 @@ export class Director implements Stage {
   show(plan: PlanView | null) {
     this.plan = plan;
   }
+  /** Somebody else is being told what to do. */
+  follow(id: string) {
+    if (this.lead === id) return;
+    this.lead = id;
+    if (!this.busy) this.rest(380);
+  }
+  /** Whoever does what the player says. */
+  mine(id: string) {
+    return id === "you" || id === this.told.mate?.id;
+  }
+  ours(id: string) {
+    return this.told.fighters[id]?.side === "you";
+  }
   /** Raise the gun at somebody and look at the two of them, or put it down again. Whoever has
    * to lean out to see or be seen does it now, so that the eye agrees with the chance. */
   aim(id: string | null) {
@@ -388,7 +406,7 @@ export class Director implements Stage {
     this.aimAt = id;
     this.relax();
     if (this.busy) return;
-    if (id) this.square(this.troupe.get("you"), this.troupe.get(id));
+    if (id) this.square(this.troupe.get(this.lead), this.troupe.get(id));
     this.compose(320);
   }
   /** Look at something standing about, and at everybody it would reach, or stop looking. */
@@ -411,7 +429,7 @@ export class Director implements Stage {
     if (!this.busy && !this.told.outcome && !this.camera.held) this.compose(220);
   }
   private compose(ms: number) {
-    const you = this.troupe.get("you");
+    const you = this.troupe.get(this.lead);
     if (this.aimAt) {
       const target = this.troupe.get(this.aimAt);
       const a = you.lean ?? you.body.at,
@@ -463,9 +481,9 @@ export class Director implements Stage {
   /** Keep the room in view where possible. On a small screen give the player,
    * a live lock and incoming melee attacks priority. */
   rest(ms = 620) {
-    const you = this.troupe.get("you").body.at;
+    const you = this.troupe.get(this.lead).body.at;
     const others = [...this.troupe.actors.values()]
-      .filter((a) => !a.down && a.id !== "you" && a.side !== "nobody")
+      .filter((a) => !a.down && a.id !== this.lead && a.side !== "nobody")
       .sort(
         (a, b) =>
           Math.hypot(a.body.at.x - you.x, a.body.at.y - you.y) -
@@ -474,6 +492,9 @@ export class Director implements Stage {
     const lock = dockLock(this.told);
     const least = Math.min(0.56, 27 / this.camera.resting);
     const frame = [you];
+    /** What this is about is worth a look at the start, wherever there is room for it. */
+    const { goal } = this.told;
+    const thing = this.arena.cover?.find((c) => c.id === goal?.work?.coverId)?.rect;
     // Use actual threats, never a hover forecast. Only request a plan when
     // the cast won't fit. A distant ally mustn't displace a blade or laser.
     if (this.camera.fit([you, ...others.map((a) => a.body.at)]) < least) {
@@ -495,6 +516,10 @@ export class Director implements Stage {
     for (const actor of others) {
       const at = actor.body.at;
       if (frame.length === 1 || this.camera.fit([...frame, at]) >= least) frame.push(at);
+    }
+    if (thing && goal?.now === "on") {
+      const at = { x: thing.x + thing.width / 2, y: thing.y + thing.height / 2 };
+      if (this.camera.fit([...frame, at]) >= Math.min(least, 0.5)) frame.push(at);
     }
     // Open on the entrance beneath the sign. Only include the far wall
     // while the entire cast still reads at tactical scale.
@@ -576,7 +601,7 @@ export class Director implements Stage {
       }
     }
     if (this.floor) {
-      const you = this.troupe.get("you"),
+      const you = this.troupe.get(this.lead),
         aimed = this.aimAt && this.troupe.actors.get(this.aimAt);
       drawPlan(
         this.floor,
@@ -779,7 +804,8 @@ export class Director implements Stage {
     }
     this.mood();
     // Back to the whole of it, to think.
-    if (!after.outcome && after.actions > 0) this.rest(this.hurried ? 0 : 300);
+    if (!after.outcome && (after.actions > 0 || mateReady(after)))
+      this.rest(this.hurried ? 0 : 300);
     // A reduced-motion return can complete between frames. Reposition
     // the result before React puts the controls back over it.
     this.words.place(this.last, true);
@@ -815,15 +841,15 @@ export class Director implements Stage {
         (e.type === "shot" && gunOf(e.gun).spares)
       )
         this.dozing.add(e.targetId);
+      else if (e.type === "drop") for (const id of e.ids) this.dozing.add(id);
       else if (e.type === "blast") for (const id of e.slept ?? []) this.dozing.add(id);
-    const { fighters, setup } = this.told;
-    const medic =
-      Object.values(fighters).some((f) => f.role === "medic" && !f.down) ||
-      !!(setup && setupOf(setup).second)?.foes.some(
-        (as, i) => roleOf(as) === "medic" && !fighters[`late_${i + 1}`],
-      );
-    if (!medic) return;
-    for (const e of events) if (e.type === "down" && !e.beyond) this.whole.add(e.id);
+    // Anybody somebody might yet get up again falls in one piece.
+    const raises = [...Object.values(this.told.fighters), ...stillToCome(this.told)].some(
+      (f) => !f.down && (f.role === "medic" || bossOf(f.role)?.wakes),
+    );
+    const mate = this.told.mate?.id;
+    for (const e of events)
+      if (e.type === "down" && !e.beyond && (raises || e.id === mate)) this.whole.add(e.id);
   }
   private *story(events: SkirmishEvent[], after: Skirmish): Beat {
     this.keep(events);
@@ -961,6 +987,7 @@ export class Director implements Stage {
           yield* hazard(this, event, after);
           yield* arsenal(this, event, after);
           yield* pockets(this, event, after);
+          yield* aboutIt(this, event, after);
       }
       if (actor) actor.deploy = undefined;
     }
@@ -1009,8 +1036,11 @@ export class Director implements Stage {
     }
     this.acting = null;
     this.tell((f) => {
-      f["you"]!.hunkered = false;
-      f["you"]!.watching = 0;
+      for (const one of Object.values(f)) {
+        if (!this.mine(one.id)) continue;
+        one.hunkered = one.staggered = false;
+        one.watching = 0;
+      }
     });
     this.sound.play("turn_you");
     // The turn event closes the sequence. Let play() start one return
@@ -1184,7 +1214,7 @@ export class Director implements Stage {
   private *shot(e: Shot, after: Skirmish, then: "down" | "stagger" | null): Beat {
     const kills = then === "down";
     const [shooter, target] = [this.troupe.get(e.id), this.troupe.get(e.targetId)];
-    const mine = e.id === "you";
+    const mine = this.mine(e.id);
     const gun = gunOf(e.gun);
     this.acting = e.id;
     if (this.quick) return yield* this.snap(e, after, kills);
@@ -1365,7 +1395,7 @@ export class Director implements Stage {
     follows: boolean,
   ): Beat {
     const [shooter, target] = [this.troupe.get(e.id), this.troupe.get(e.targetId)];
-    const mine = e.id === "you";
+    const mine = this.mine(e.id);
     const kind = (!e.fitted && shooter.body.kind) || kindOf(e.gun);
     const out = leaves(e.gun, e.round);
     const { heavy } = out;
@@ -1936,7 +1966,7 @@ export class Director implements Stage {
     const chest = actor.body.spot("chest");
     if (!this.dozing.has(id)) this.effects?.pool(chest, id === "you" ? 2 : 1.7);
     this.pace = 1;
-    if (id !== "you") this.sound.play("down");
+    if (!this.ours(id)) this.sound.play("down");
     yield id === "you" ? 1100 : 190;
     this.relax();
     for (const a of this.troupe.actors.values()) if (!a.down) a.busy = false;
@@ -1962,8 +1992,8 @@ export class Director implements Stage {
     this.sound.play("stagger", this.pan(e.id));
     this.pop(
       e.id,
-      e.id === "you" ? "Staggered" : "Staggered: loses a turn",
-      e.id === "you" ? "bad" : "good",
+      this.mine(e.id) ? "Staggered" : "Staggered: loses a turn",
+      this.ours(e.id) ? "bad" : "good",
     );
     const to = e.to ? this.troupe.spot(e.to) : home;
     this.script.tween(330, (t) => {

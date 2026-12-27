@@ -287,6 +287,8 @@ const inAStory = z
           .strict(),
       )
       .max(20),
+    /** Which of them came along because the player asked. */
+    partner: key.optional(),
     extras: z.array(z.object(drawn).strict()).max(10),
     simply: z
       .array(
@@ -319,6 +321,8 @@ const inAStory = z
             id: key,
             who: z.array(key).max(6),
             beside: z.array(key).max(3),
+            /** Which of them does as the player says. */
+            mate: key.optional(),
             wants: z.enum(FIGHT_AIMS),
             crowd: z.enum(CROWDS),
             room: storyRoom.optional(),

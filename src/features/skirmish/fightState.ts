@@ -22,6 +22,8 @@ import {
   type CombatantRoleEffects,
   type CoverPiece,
   type EncounterState,
+  type PlannedGoal,
+  type PlanNow,
   type ThreatProfile,
 } from "@/engine";
 import { centreOf, tileOf } from "@/engine/grid";
@@ -39,10 +41,12 @@ import {
   takesOf,
   theOthers,
   unload,
+  type Asked,
   type Bag,
   type GrenadeId,
   type Injury,
   type ItemId,
+  type Other,
   type RoundId,
   type Rounds,
   type Skirmish,
@@ -303,6 +307,18 @@ export const gunsOf = (
     };
   });
 
+const foughtAs = (as: Other["role"] | undefined) => as && { as };
+/** What it is about, with everybody in it by the row they have in this fight. Nothing, when it is
+ * about somebody who is not here. */
+function aboutThem(
+  { met: _, missed: __, broke: ___, hurt: ____, who, guard, ...goal }: PlannedGoal,
+  keyed: (key: string | undefined) => string | undefined,
+): Asked | undefined {
+  const [whom, ward] = [keyed(who), keyed(guard)];
+  if (who && !whom) return undefined;
+  return { ...goal, ...(whom && { who: whom }), ...(ward && { guard: ward }) };
+}
+
 /** The start of one, on the map of the place, with whoever was there. */
 export function openFight(input: {
   character: FullCharacter;
@@ -322,9 +338,16 @@ export function openFight(input: {
   ready?: FightReady | null;
   /** Who got the jump on whom before it began, when somebody did. */
   jump?: "first" | "late";
+  /** What a story says it is about, by the keys everybody has in their scene. */
+  plan?: PlanNow | null;
+  /** Which of the player's own side does as they say. */
+  mate?: string;
 }): SavedFight {
-  const { arena, data, injury, ready, jump } = input;
+  const { arena, data, injury, ready, jump, plan } = input;
   const actors = Object.values(input.state.combatants);
+  const keyed = (key: string | undefined) => actors.find((c) => data[c.id]!.key === key)?.id;
+  const mate = keyed(input.mate);
+  const goal = plan?.goal && aboutThem(plan.goal, keyed);
   const player = actors.find((c) => c.isPlayer)!;
   const on = (c: Combatant) => tileOf(arena, data[c.id]!.position);
   const {
@@ -357,11 +380,15 @@ export function openFight(input: {
           hpMax: c.hpMax,
           sp: c.spBody,
           profile: c.side === "neutral" ? null : (input.profiles.get(data[c.id]!.key) ?? null),
+          ...foughtAs(plan?.as?.[data[c.id]!.key] ?? (c.id === mate ? "trigger" : undefined)),
         })),
     ),
     exit: { ...exitsOf(arena), yours: true },
     deadly: input.toKill ? player.body : null,
     ...(jump && { jump }),
+    ...(goal && { goal }),
+    ...(plan?.waves && { waves: plan.waves }),
+    ...(mate && { mate }),
   });
   return savedOf(state, arena, {
     sp: player.spBody,
@@ -431,6 +458,8 @@ export function writtenOn(live: LiveEncounter, now: Skirmish, from: Pockets): Li
     combatants[id] = {
       ...c,
       hp,
+      // Somebody a story makes more of than what they carry would.
+      hpMax: Math.max(c.hpMax, id === player.id ? 0 : f.hpMax),
       woundState: woundStateFor(hp, c.hpMax, c.seriouslyWoundedThreshold),
       defeated: f.down,
     };

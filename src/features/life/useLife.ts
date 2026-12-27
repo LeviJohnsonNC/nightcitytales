@@ -17,6 +17,7 @@ import { faceOfContact } from "./alsoHere";
 import { acquaintanceOf } from "@/features/campaign/people";
 import { jobCard } from "./lifeJob";
 import { storyCard } from "./lifeStory";
+import { bringAlong } from "./lifeStoryOps";
 import { lifePeople } from "./lifeModel";
 import { MAX_LIFE_OPTIONS, mergeOptions, venueOptions } from "./lifeOptions";
 import { type LifeActionCard } from "./lifeResponse";
@@ -188,6 +189,11 @@ export function useLife(campaignId: string) {
 
   const closeJob = useMutation({
     mutationFn: () => settleOpenJob(campaignId),
+    onSettled: invalidate,
+  });
+
+  const along = useMutation({
+    mutationFn: (id: string) => bringAlong(campaignId, id),
     onSettled: invalidate,
   });
 
@@ -477,6 +483,7 @@ export function useLife(campaignId: string) {
     job: bundle ? jobCard({ ...bundle, vehicle: vehicleRule, fighting: !!fight }) : null,
     story: bundle ? storyCard({ ...bundle, vehicle: vehicleRule }) : null,
     closeJob: () => closeJob.mutate(),
+    bringAlong: (id: string) => along.mutate(id),
     narration: latestNarration,
     agentCall: bundle ? currentAgentCall(bundle.events) : null,
     endingCall: hangUp.isPending,
@@ -512,6 +519,7 @@ export function useLife(campaignId: string) {
       check.isPending ||
       accept.isPending ||
       closeJob.isPending ||
+      along.isPending ||
       decline.isPending ||
       push.isPending ||
       travel.isPending ||
@@ -529,6 +537,7 @@ export function useLife(campaignId: string) {
         hangUp.error ??
         accept.error ??
         closeJob.error ??
+        along.error ??
         decline.error ??
         push.error ??
         travel.error ??

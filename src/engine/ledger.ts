@@ -18,6 +18,7 @@ import {
   type JobTold,
 } from "./jobMoves";
 import type { StoryEnd } from "./stories/storyClose";
+import type { GoalEnd } from "./stories/fightPlan";
 import { readStoryMove, type StoryMove } from "./stories/storyMoves";
 import { MATTER_HOWS, isMemoryKind, type MatterChange, type PeopleMemory } from "./memories";
 import { readObservation, type SocialObservation } from "./socialAttempt";
@@ -96,6 +97,9 @@ export const LEDGER_EVENTS = {
   peopleRemember: "people_remember",
   jobMoved: "job_moved",
   storyMoved: "story_moved",
+  /** Saved with the fight, and the database takes only four kinds of row there: this is how the
+   * other side came out of it, so it is one of those (`readFightGoal` tells it from the rest). */
+  fightGoal: "morale",
   movedHouse: "moved_house",
   milestone: "milestone",
   placeChanged: "place_changed",
@@ -2186,6 +2190,22 @@ export const storyMovedEventData = (move: StoryMove) => ({ story: move });
 export const readStoryMoved = (data: unknown): StoryMove | null =>
   readStoryMove(payloadOf({ data })["story"]);
 
+/** How what a fight was about came out, written once, as the fight ends. */
+export const fightGoalEventData = (encounterId: string, end: GoalEnd) => ({ encounterId, ...end });
+export function readFightGoal(data: unknown): (GoalEnd & { encounterId: string }) | null {
+  const d = payloadOf({ data });
+  const encounterId = str(d["encounterId"]);
+  const now = (["met", "missed"] as const).find((n) => n === d["now"]);
+  return encounterId && now
+    ? {
+        encounterId,
+        now,
+        ...(d["broke"] === true && { broke: true as const }),
+        ...(d["hurt"] === true && { hurt: true as const }),
+      }
+    : null;
+}
+
 const FIGHTERS: readonly string[] = FIGHTER_KINDS;
 const AIMS: readonly string[] = FIGHT_AIMS;
 const CROWD_SIZES: readonly string[] = CROWDS;
@@ -2210,7 +2230,7 @@ function readLifeFight(value: unknown): LifeFight | null {
   const [crowd, wants] = [str(d["crowd"]) ?? "", str(d["wants"]) ?? ""];
   if (!against.length || !CROWD_SIZES.includes(crowd) || !AIMS.includes(wants)) return null;
   const ground = readGround(d["ground"]);
-  const [beside, story] = [fighters(d["beside"]), str(d["story"])];
+  const [beside, story, mate] = [fighters(d["beside"]), str(d["story"]), str(d["mate"])];
   return {
     against,
     others: people(d["others"]).map(({ person }) => person),
@@ -2218,6 +2238,7 @@ function readLifeFight(value: unknown): LifeFight | null {
     wants: wants as LifeFight["wants"],
     ...(ground && { ground }),
     ...(beside.length && { beside }),
+    ...(mate && beside.some((p) => p.id === mate) && { mate }),
     ...(story && { story }),
     ...(d["typed"] === true && { typed: true as const }),
     ...(d["again"] === true && { again: true as const }),

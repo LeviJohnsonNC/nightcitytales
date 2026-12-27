@@ -35,6 +35,8 @@ const worth = (edges: PendingCheck["edges"] = []) =>
 export function StandoffCard({
   facing,
   beside,
+  about,
+  mate,
   own,
   cash,
   busy,
@@ -52,6 +54,9 @@ export function StandoffCard({
   facing: Facing;
   /** Whoever is about to step in on their side. */
   beside: string[];
+  /** What a fight in a story would be about, and which of their own does as they say in it. */
+  about?: string | undefined;
+  mate?: string | undefined;
   /** What only they could do about it: their Role's move, a friend, something in the room. */
   own: readonly OwnMove[];
   cash: number;
@@ -208,7 +213,13 @@ export function StandoffCard({
             <p>
               {theyWant(facing)}{" "}
               {beside.length ? `On your side if it starts: ${listed(beside)}.` : ""}
+              {mate && ` ${mate} does what you say.`}
             </p>
+            {about && (
+              <p>
+                If it comes to it: <strong>{about}</strong>.
+              </p>
+            )}
             {!last && line && <p className="life-check-outcome">{line}</p>}
           </div>
           {!edge && (

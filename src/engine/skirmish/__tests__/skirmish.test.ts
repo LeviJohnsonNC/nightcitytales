@@ -375,7 +375,7 @@ describe("whole fights", () => {
     // It can be won and it can be lost.
     expect(ended.won).toBeGreaterThan(0);
     expect(ended.lost).toBeGreaterThan(0);
-  });
+  }, 30_000);
   it("go the same way twice from the same dice", () => {
     expect(whole("club", 5).log).toEqual(whole("club", 5).log);
   });

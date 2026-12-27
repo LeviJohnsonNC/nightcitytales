@@ -66,14 +66,17 @@ describe("the places there are to fight in", () => {
       expect(blocked.has(tileKey(tile)), tileKey(tile)).toBe(false);
   });
   it.each(SETUPS)("have room for everybody who is in one: %s", (id) => {
-    const { floor, foes } = setupOf(id);
+    const { floor, foes, goal } = setupOf(id);
     const { posts } = FLOORS[floor]();
+    const room = Object.values(posts).flat().length;
+    expect(room).toBeGreaterThanOrEqual(foes.length);
     const wanted = new Map<FoeRole, number>();
     for (const p of foes) {
       const role = roleOf(p) as FoeRole;
       wanted.set(role, (wanted.get(role) ?? 0) + 1);
     }
-    for (const [role, n] of wanted)
+    // The ones that are about something put them wherever there is room.
+    for (const [role, n] of goal ? [] : wanted)
       expect(posts[role]?.length ?? 0, role).toBeGreaterThanOrEqual(n);
     for (let seed = 1; seed <= 12; seed++) {
       const s = startSkirmish(id, seededRng(seed));
@@ -338,8 +341,12 @@ it("everybody does what they said they would, wherever they are", () => {
         const { state, events } = act(s, { kind: "end" }, rng);
         // Whoever goes first has nothing in the way of what they said.
         const first = said[0];
-        if (first && first.path.length > 1) {
-          const move = did(events, "move").find((e) => e.id === first.id);
+        // Unless something marked has just gone up under somebody and thrown them about.
+        const thrown = did(events, "slam").some((e) => e.hurt.length);
+        if (first && !thrown && first.path.length > 1) {
+          const move = [...did(events, "move"), ...did(events, "flee")].find(
+            (e) => e.id === first.id,
+          );
           expect(move?.path.at(-1), `${setup} ${seed}`).toEqual(first.path.at(-1));
         }
         s = state;

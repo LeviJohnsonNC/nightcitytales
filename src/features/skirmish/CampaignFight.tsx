@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { youIn, type Skirmish } from "@/engine/skirmish";
+import { mateIn, youIn, type Skirmish } from "@/engine/skirmish";
 import { portraitArt, portraitById } from "@/features/chargen/art";
 import { usePortraitUrl } from "@/features/chargen/usePortraitUrl";
 import { initialsOf } from "@/features/cast/faceInitials";
@@ -136,6 +136,7 @@ function Kept({
             <b className="sk-own">{initialsOf(youIn(saved.state).name ?? "")}</b>
           )
         }
+        mateFace={<MateFace fight={fight} />}
         notice={
           <>
             {trouble}
@@ -167,6 +168,18 @@ function Kept({
         )}
       </SkirmishFight>
     </main>
+  );
+}
+
+/** Whoever does as the player says, as they are pictured everywhere else. */
+function MateFace({ fight: { live, saved, faces } }: { fight: CampaignFightData }) {
+  const mate = mateIn(saved.state);
+  if (!mate) return null;
+  const key = live.data[mate.id]?.key ?? "";
+  return faces[key] ? (
+    <img src={faces[key]} alt="" className="sk-own" />
+  ) : (
+    <b className="sk-own">{initialsOf(mate.name ?? "")}</b>
   );
 }
 

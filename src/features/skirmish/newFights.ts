@@ -1,4 +1,4 @@
-import { findMission, LIFE_FIGHT, type AuthoredScene } from "@/engine";
+import { findMission, LIFE_FIGHT, type AuthoredScene, type PlanNow } from "@/engine";
 import { readLoads } from "@/features/campaign/gunLoads";
 import { readyToFight } from "@/features/campaign/homeReady";
 import { readInjury } from "@/features/campaign/injury";
@@ -53,6 +53,8 @@ export function theNewWay(
   full: Pick<FullCampaign, "cyberware" | "flags" | "campaign">,
   character: Pick<FullCharacter, "character" | "roleAbility">,
   jump?: "first" | "late",
+  /** What a story's own fight is about, and who does as the player says in it. */
+  about?: { plan?: PlanNow | null; mate?: string },
 ) {
   if (!newFights() || !isPlainFight(scene, full.campaign.current_mission_id)) return {};
   const ready = readyToFight(full, character);
@@ -63,6 +65,8 @@ export function theNewWay(
       loads: readLoads(full.flags),
       ...(ready && { ready }),
       ...(jump && { jump }),
+      ...(about?.plan && { plan: about.plan }),
+      ...(about?.mate && { mate: about.mate }),
     },
   };
 }

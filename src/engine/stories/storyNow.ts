@@ -80,6 +80,34 @@ export function storyNow(story: Story, moves: readonly StoryMove[], today: numbe
       if (note && !notes.some((n) => n.note === note)) notes.push({ id, note });
     }
   };
+  const now: StoryNow = {
+    flags,
+    day: today - startedOn,
+    due: startedOn + story.days.most,
+    heat: 0,
+    shut,
+    hinted,
+    notes,
+    over: null,
+  };
+  /** What has become so by itself, dated from when it first was, and no longer so once it is
+   * not. */
+  const turned = new Set<string>();
+  const turn = (then: StoryNow) => {
+    for (const { id, when, note } of story.turns ?? []) {
+      if (turned.has(id)) {
+        if (holds(when, then)) continue;
+        turned.delete(id);
+        flags.delete(id);
+        const at = notes.findIndex((n) => n.id === id);
+        if (at >= 0) notes.splice(at, 1);
+      } else if (!flags.has(id) && holds(when, then)) {
+        turned.add(id);
+        flags.set(id, then.day);
+        if (note) notes.push({ id, note });
+      }
+    }
+  };
   let heat = 0;
   let ended: string | null = null;
   for (const move of moves) {
@@ -91,24 +119,27 @@ export function storyNow(story: Story, moves: readonly StoryMove[], today: numbe
     add(move.dead, ".dead");
     add([...(move.dead ?? []), ...(move.out ?? [])], ".out");
     move.hinted?.forEach((id) => hinted.add(id));
-    if (move.fight) add([".over", `.${move.fight.ending}`].map((s) => move.fight!.id + s));
+    if (move.fight) {
+      const { id, ending, goal } = move.fight;
+      add([".over", `.${ending}`].map((s) => id + s));
+      if (goal)
+        add(
+          [
+            goal.now === "met" ? ".done" : ".missed",
+            goal.broke && ".broke",
+            goal.hurt && ".hurt",
+          ].flatMap((s) => (s ? [id + s] : [])),
+        );
+    }
     for (const id of move.missed ?? []) {
       heat = Math.min(HEAT_MOST, heat + 1);
       if (move.day === today) shut.add(id);
     }
     ended ??= move.ended ?? null;
+    turn({ ...now, day: on, heat });
   }
-  const now: StoryNow = {
-    flags,
-    day: today - startedOn,
-    due: startedOn + story.days.most,
-    heat,
-    shut,
-    hinted,
-    notes,
-    over: null,
-  };
-  for (const { id, when } of story.turns ?? []) if (holds(when, now)) flags.set(id, now.day);
+  now.heat = heat;
+  turn(now);
   now.over =
     (ended ? endingOf(story, ended) : null) ??
     story.endings.find((e) => e.when && holds(e.when, now)) ??

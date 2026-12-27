@@ -23,6 +23,9 @@ const shown = (at: LifeStory, location_key = "g6", today = day) =>
     <StoryCard
       story={storyCard({ story: at, campaign: { location_key, day: today } })!}
       busy={false}
+      faces={() => null}
+      cash={500}
+      onAsk={() => {}}
       onTravel={() => {}}
       onClose={() => {}}
     />,

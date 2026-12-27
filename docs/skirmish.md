@@ -40,6 +40,30 @@ a repeatable check of the time from firing to choosing the next action.
 Desktop: point and click, or keys (1 to 7, arrows, W and S for where to aim, Enter, Backspace, F, X),
 and hold Space to hurry. Phone: tap a square once to see and again to go; tap a person, then the button.
 
+## When it is about something
+
+Winning is not always being the last one standing. A fight can have a goal (`engine/skirmish/goals.ts`,
+`goals` in `skirmish.json`), shown at the top of the screen with what is left of it:
+
+| Goal               | What it asks                                                                                                |
+| ------------------ | ----------------------------------------------------------------------------------------------------------- |
+| Hold out           | Last a number of rounds.                                                                                    |
+| Get something done | Reach a thing and work on it in time. A Netrunner or a Tech is quicker. Some can be shot to pieces instead. |
+| Stop somebody      | They run for the way out, a little later than you would like.                                               |
+| Get somebody out   | Both of you, to the way out. They follow by themselves.                                                     |
+| A boss             | Three bars of Hit Points, and worse with each one gone.                                                     |
+
+- **Done is done:** the fight ends there, whoever is still up. Too late is never the end of it. There is
+  still getting out.
+- **More of them may be on the way,** heard a round before they come in.
+- **What a boss is about to do is marked on the floor** a turn ahead (`bosses.ts`). One comes down on
+  where you were standing. The other runs everybody in the room off a box on their back, and gets them up
+  again until somebody gets behind it.
+- **Somebody who came with you** (`mate.ts`) has two actions of their own every turn. Tab, their picture or a
+  click on them, and the buttons are theirs. Down is not dead: anybody beside them can get them up once.
+  No more than one, and never more than you can keep in your head.
+- Six of the fights on `/test-fight` are these.
+
 ## Who you are
 
 Ten people, one for each Role. Each has two guns, one piece of chrome and one thing only their Role
@@ -511,6 +535,5 @@ tilted. It is not the game: Mesa draws the same frames whole. Take pictures with
 
 ## Next
 
-The owner plays it in the game. Then step 4 of [what you own](#what-you-own). Then bosses, bigger jobs and a crew; and the jobs still on the old
-board. Typed ideas the fight reacts to are wanted, after the
+The owner plays it in the game. Then the jobs still on the old board. Typed ideas the fight reacts to are wanted, after the
 first cut.

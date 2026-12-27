@@ -3,6 +3,7 @@ import { remainingBodySp } from "@/engine/skirmish/enlist";
 import { counted, lifeFightId } from "@/engine";
 import { youIn, type Skirmish } from "@/engine/skirmish";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
+import { goalSaid } from "./goalWords";
 import { looseIn, readyUsed, roundsIn, spent, thrown, type SavedFight } from "./fightState";
 
 const counts = (n: number) => (n === 1 ? "Helped with one attack" : `Helped with ${n} attacks`);
@@ -27,7 +28,7 @@ export function whatHappened(
       i ? looseIn(from, state) : from.rounds.reduce((n, r) => n + r.n, 0),
     ),
   ) as [number, number];
-  const { tally } = state;
+  const { tally, goal } = state;
   const grenades = thrown(from, state);
   const items = spent(from, state);
   const ready = readyUsed(from, state);
@@ -47,6 +48,14 @@ export function whatHappened(
       gaveUp.length && `Gave up: ${who(gaveUp)}.`,
     ].filter((line) => !!line) as string[],
     tally: [
+      ...(goal && goal.kind !== "all"
+        ? [
+            [
+              goal.says ?? "What it was about",
+              goal.now === "met" ? goalSaid(state, "met") : goalSaid(state, "missed"),
+            ],
+          ]
+        : []),
       ["Rounds", `${state.round}`],
       ...(tally.fired ? [["Shots landed", `${tally.hits} of ${tally.fired}`]] : []),
       ["Damage taken", `${tally.taken}`],

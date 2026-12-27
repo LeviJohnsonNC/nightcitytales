@@ -1,5 +1,6 @@
 /** Telling somebody it is over. `skirmish.json`'s `talk` says what makes them believe it. */
 import { rollDie } from "../dice";
+import { isPuppet } from "./bosses";
 import { groundOf, sees } from "./ground";
 import { metresOf } from "./odds";
 import { SKIRMISH } from "./rules";
@@ -16,6 +17,8 @@ export const listens = (state: Skirmish, foe: Fighter): boolean =>
   !foe.told &&
   !foe.turned &&
   !flies(foe) &&
+  !foe.boss &&
+  !isPuppet(foe) &&
   (foe.trouble === "dropped" || (standing(state, "them").length === 1 && !moreComing(state)));
 
 /** The chance they put it down, and what it is made of. */
@@ -51,6 +54,7 @@ export function talkRefusal(state: Skirmish, id: string): string | null {
   const foe = state.fighters[id];
   if (!foe || foe.down || foe.side !== "them") return "Nobody there.";
   if (flies(foe)) return "It is not listening.";
+  if (foe.boss || isPuppet(foe)) return "They are past listening.";
   if (foe.told) return "They have heard it, and they're still here.";
   if (!listens(state, foe)) return "Not while they think they're winning.";
   const { tile } = youIn(state);

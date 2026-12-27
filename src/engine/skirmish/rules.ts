@@ -173,7 +173,18 @@ export type SetupId = keyof typeof data.setups;
 export type Setup = {
   floor: FloorId;
   foes: PersonId[];
-  second: { warned: number; round: number; foes: PersonId[] } | null;
+  waves: { warned: number; round: number; foes: PersonId[] }[];
+  /** What it is about, when it is about more than who is left. */
+  goal?: {
+    kind: "hold" | "work" | "catch" | "out" | "boss";
+    rounds?: number;
+    need?: number;
+    breaks?: boolean;
+    who?: PersonId;
+  };
+  /** Whoever came with them, and whoever they are looking after. */
+  mate?: PersonId;
+  guard?: PersonId;
 };
 export type GunId = Exclude<keyof typeof data.guns, "note">;
 export type BladeId = keyof typeof data.blades;

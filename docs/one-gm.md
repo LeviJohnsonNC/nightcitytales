@@ -137,7 +137,8 @@ alone.
 
 The owner chose this on 26 December 2026: official missions remixed, and later jobs of the same
 shape that the game puts together itself. The first is "Staying Vigilant". It is offered once,
-to somebody with a couple of jobs behind them, and can be failed for good. No spoilers here: the
+to somebody with a couple of jobs behind them, and can be failed for good. The second is "Reaping
+the Reaper", for somebody with a few more and a name. No spoilers here: the
 owner plays these fresh, so what is true in one is only in its own file in `src/engine/stories/`.
 
 1. **A job like this is a small world.** People who want things, places that change, things to
@@ -159,9 +160,18 @@ owner plays these fresh, so what is true in one is only in its own file in `src/
    Whoever turns up says what they want before anybody swings, except people who came to kill.
 6. **A fight is the mission's own,** with its own people, what they carry, where it is and who
    stands beside the player. [The Standoff](#before-the-first-blow) comes first, as always.
-7. **The card** (`StoryCard.tsx`) has the point of it now, where there is something to be had,
+   **It may be [about something](skirmish.md#when-it-is-about-something)** (`plan` on a fight,
+   `stories/fightPlan.ts`): what to do and by when, who else is coming, who fights as what. The
+   Standoff card says so before it starts. How it came out is saved with the fight (`readFightGoal`) and is a flag
+   (`<fight>.done`, `.missed`, `.broke`, `.hurt`) that anything later can ask about, so what the
+   player got done beforehand can change a fight and what they did in it can change the ending.
+7. **One person they know can come along** (`stories/partner.ts`, `crew` in `skirmish.json`).
+   The card offers whoever likes the player enough, for nothing or for a share of the fee, and
+   what each is good at. They are with the player everywhere on that job, speak for themselves,
+   and are told what to do in its fights. Whoever goes down is carried home and is out of it.
+8. **The card** (`StoryCard.tsx`) has the point of it now, where there is something to be had,
    what they know and who they have met. It never says how.
-8. **It ends in one of several ways,** some of them bad, and the wrap-up says what became of
+9. **It ends in one of several ways,** some of them bad, and the wrap-up says what became of
    everybody. People they won over stay as contacts, trouble they left open follows them, and
    the Screamsheet prints it (`storyClose.ts`).
 

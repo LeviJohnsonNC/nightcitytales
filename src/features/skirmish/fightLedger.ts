@@ -5,6 +5,7 @@ import {
   attackEventData,
   coverAttackerData,
   deathSaveEventData,
+  fightGoalEventData,
   LEDGER_EVENTS,
   readThingWent,
   thingWentData,
@@ -410,5 +411,22 @@ export function ledgerOf(input: {
         });
     }
   });
+  // What it was about, once there is no more to be done about it.
+  const { goal, outcome } = now;
+  if (goal && outcome) {
+    const met = goal.now === "met";
+    push(
+      LEDGER_EVENTS.fightGoal,
+      met ? "It got done." : "It did not get done.",
+      fightGoalEventData(live.id, {
+        now: met ? "met" : "missed",
+        ...((goal.work?.broken ||
+          Object.values(now.fighters).some(
+            (f) => f.boss?.box !== undefined && f.boss.box <= 0,
+          )) && { broke: true as const }),
+        ...(goal.lost && { hurt: true as const }),
+      }),
+    );
+  }
   return rows;
 }

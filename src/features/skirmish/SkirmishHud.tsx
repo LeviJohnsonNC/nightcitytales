@@ -10,7 +10,9 @@ import {
   EyeOff,
   FireExtinguisher,
   Flame,
+  HeartPulse,
   MessageSquareWarning,
+  PlugZap,
   RotateCw,
   Shield,
   ShieldHalf,
@@ -30,6 +32,8 @@ import {
   inBag,
   inGun,
   leaveBy,
+  lend,
+  mateIn,
   metresOf,
   nextGun,
   roundOf,
@@ -38,14 +42,13 @@ import {
   spareFor,
   wardOf,
   takesOf,
-  waysAt,
-  waysOf,
+  type Way,
   youIn,
   type Odds,
   type SkirmishAction,
 } from "@/engine/skirmish";
 import { useMinWidth } from "@/hooks/use-min-width";
-import { faceOf, isThing, nameOf } from "./skirmishCast";
+import { faceOf, nameOf } from "./skirmishCast";
 import { BLADE_ICON, CHROME_ICON, ROLE_ICON } from "./skirmishIcons";
 import { inWords } from "./skirmishWords";
 import {
@@ -54,6 +57,7 @@ import {
   kitOf,
   roleWay,
   usesOf,
+  BOX,
   WAYS,
   type Gear,
   type GearId,
@@ -74,8 +78,10 @@ import {
   throwAt,
   underfoot,
   wayOn,
+  waysToTry,
 } from "./skirmishModel";
 import { NOTHING_NEAR, worthIt } from "./roomModel";
+import { helpable, workWords } from "./goalWords";
 import { Rigging } from "./SkirmishThings";
 import { Tip } from "./SkirmishTip";
 import type { Controller } from "./useSkirmish";
@@ -102,9 +108,63 @@ export const keyOf = (id: GearId, fitted: readonly GearId[]) =>
         ? "7"
         : (KEYS[fitted.indexOf(id)] ?? "");
 
-export function SkirmishHud({ game, face }: { game: Controller; face?: ReactNode }) {
-  const { told, state, busy, at, act, setMode, nextTarget, refuse, targets, aimAt, gear, pick } =
-    game;
+/** The telling of it, with whoever is being told what to do as `you`. */
+const toldAs = ({ told, state }: Controller) => (state.lent ? lend(told) : told);
+
+/** Whoever else there is to tell what to do, and what they have left. */
+function Other({ game, face }: { game: Controller; face: ReactNode }) {
+  const { told, state, whole, busy, turnTo } = game;
+  const mate = mateIn(told);
+  if (!mate) return null;
+  const who = state.lent ? youIn(told) : mate;
+  const left = state.lent ? whole.actions : whole.mate!.actions;
+  const name = state.lent ? "You" : nameOf(mate);
+  const why = who.down ? "Down" : left < 1 ? "Done for this turn" : null;
+  return (
+    <Tip
+      title={state.lent ? "Back to you" : `Tell ${name} what to do`}
+      hotkey="Tab"
+      cost={why ?? (left === 1 ? "1 action left" : `${left} actions left`)}
+      text={
+        state.lent
+          ? "Your own actions, and everything only you can do."
+          : "Two actions of their own every turn. Or click on them."
+      }
+    >
+      <button
+        type="button"
+        className="sk-other"
+        disabled={busy || !!why}
+        data-down={who.down || undefined}
+        onClick={() => turnTo(state.lent ? "you" : "mate")}
+        aria-label={`${state.lent ? "Back to you" : `Tell ${name} what to do`}. ${who.hp} of ${who.hpMax} HP. ${why ?? `${left} left`}.`}
+      >
+        <span className="sk-other-face">{face}</span>
+        <span className="sk-other-name">{name}</span>
+        <span className="sk-other-pips">
+          {Array.from({ length: Math.max(2, left) }, (_, i) => (
+            <i key={i} data-left={(!who.down && i < left) || undefined} />
+          ))}
+        </span>
+        <span className="sk-bar" style={{ "--cells": who.hpMax / 5 } as React.CSSProperties}>
+          <i className="sk-bar-now" style={{ width: `${(who.hp / who.hpMax) * 100}%` }} />
+        </span>
+      </button>
+    </Tip>
+  );
+}
+
+export function SkirmishHud({
+  game,
+  face,
+  mateFace,
+}: {
+  game: Controller;
+  face?: ReactNode;
+  mateFace?: ReactNode;
+}) {
+  const { state, busy, at, act, setMode, nextTarget, refuse, targets, aimAt, gear, pick } = game;
+  const told = toldAs(game);
   const { things, nextThing, items, rummage } = game;
   const you = youIn(told);
   const mine = youIn(state);
@@ -116,6 +176,11 @@ export function SkirmishHud({ game, face }: { game: Controller; face?: ReactNode
   const near = nearlyGone(state);
   const lob = busy ? null : underfoot(state);
   const kinds = loads(state);
+  const mate = mateIn(game.told);
+  const own = face ?? <img src={faceOf(game.whole.who)} alt="" />;
+  const theirs = mateFace ?? <b className="sk-own">{mate ? nameOf(mate).charAt(0) : ""}</b>;
+  const work = busy ? null : workWords(state);
+  const hurt = busy ? null : helpable(state, (targetId) => refuse({ kind: "help", targetId }));
   const sides = shieldsAt(groundOf(told.arena, told.cover), you.tile);
   const cover = sides.some((s) => s.level === "full")
     ? "Full cover"
@@ -192,18 +257,22 @@ export function SkirmishHud({ game, face }: { game: Controller; face?: ReactNode
     (state.exit?.yours ? 1 : 0) +
     (items.length ? 1 : 0) +
     (rooms ? 1 : 0);
-  const oneLine = useMinWidth(Math.max(1181, 540 + most * 72));
+  const oneLine = useMinWidth(Math.max(1181, (mate ? 650 : 540) + most * 72));
   const useful = handy(state, items);
   const anyShot = targets.some((t) => t.odds) && mine.loaded[mine.gun]! > 0;
   const out = leaveBy(state);
   return (
-    <div className="sk-strip" data-stacked={!oneLine || undefined}>
+    <div className="sk-strip" data-stacked={!oneLine || undefined} data-two={!!mate || undefined}>
       <div className="sk-me">
-        <span className="sk-face">{face ?? <img src={faceOf(state.who)} alt="" />}</span>
+        <span className="sk-face">{state.lent ? theirs : own}</span>
         <div>
+          {state.lent && mate && <p className="sk-lead">{nameOf(mate)}</p>}
           <div className="sk-hp">
             <strong>{you.hp}</strong>
-            <span>/ {you.hpMax} HP</span>
+            <span>
+              / {you.hpMax}
+              <i className="sk-unit"> HP</i>
+            </span>
             {!!state.extra && (
               <Tip title="Ready for this" text="Whatever hits you comes off this first.">
                 <span
@@ -257,6 +326,7 @@ export function SkirmishHud({ game, face }: { game: Controller; face?: ReactNode
             {told.injury && <em className="sk-hurt">{INJURY[told.injury].name}</em>}
           </p>
         </div>
+        <Other game={game} face={state.lent ? own : theirs} />
       </div>
 
       <div className="sk-acts">
@@ -291,8 +361,30 @@ export function SkirmishHud({ game, face }: { game: Controller; face?: ReactNode
                 },
               )
             : null}
+          {hurt
+            ? button(
+                "c",
+                hurt.down ? "Get up" : "Patch up",
+                HeartPulse,
+                { kind: "help", targetId: hurt.id },
+                {
+                  tip: hurt.down
+                    ? `Get ${state.lent && hurt.id === state.lent.id ? "you" : nameOf(hurt)} back on their feet, once, with some of it left in them.`
+                    : `${SKIRMISH.mates.heals} HP back, out of the bag. ${state.mate!.uses} left.`,
+                  hot: true,
+                },
+              )
+            : null}
+          {work &&
+            button(
+              "v",
+              work.label,
+              PlugZap,
+              { kind: "work" },
+              { tip: work.tip, next: work.next || null, hot: !refuse({ kind: "work" }) },
+            )}
           {gear.has("talk") && !busy && special(gear.get("talk")!)}
-          {!state.hidden && !busy && !refuse({ kind: "hide" })
+          {!state.hidden && !state.lent && !busy && !refuse({ kind: "hide" })
             ? button(
                 "h",
                 "Hide",
@@ -382,7 +474,8 @@ export function SkirmishHud({ game, face }: { game: Controller; face?: ReactNode
                 do: game.reload,
               },
             )}
-          {(state.setup || bombs > 0) &&
+          {!state.lent &&
+            (state.setup || bombs > 0) &&
             button("5", "Grenade", Bomb, null, {
               on: at.mode === "throw",
               count: bombs,
@@ -413,7 +506,7 @@ export function SkirmishHud({ game, face }: { game: Controller; face?: ReactNode
               do: () => (at.mode === "thing" ? setMode("move") : nextThing(1)),
             })}
           {state.fitted.map((id) => special(gear.get(id)!))}
-          {special(gear.get("role")!)}
+          {gear.has("role") && special(gear.get("role")!)}
           {state.exit?.yours &&
             button(
               "l",
@@ -450,7 +543,9 @@ const HEALS: ReadonlySet<Gear["what"]> = new Set(["hypo", "bag"]);
 const COST = ["Free", "1 action", "2 actions", "3 actions", "4 actions"] as const;
 
 /** What is out, what is left in it, and what is next round. */
-function InHand({ game: { told, busy, act } }: { game: Controller }) {
+function InHand({ game }: { game: Controller }) {
+  const { busy, act } = game;
+  const told = toldAs(game);
   const you = youIn(told);
   const thing = (at: number) => {
     const id = you.guns[at];
@@ -722,12 +817,12 @@ function Aiming({ game }: { game: Controller }) {
   const gun = gunIn(you);
   if (!gun) return null;
   // What is not there to be aimed at is not offered. What is behind a shield is, crossed out.
-  const ways = waysOf(gun)
-    .filter((how) => !isThing(foe) || waysAt(gun, foe, you.tile).includes(how))
-    .map((how) => ({
-      why: refuse({ kind: "shoot", targetId: foe.id, how }),
-      ...shotAt(state, foe, how, at.luck)!,
-    }));
+  const ways = waysToTry(state, foe).map((how) => ({
+    why: refuse({ kind: "shoot", targetId: foe.id, how }),
+    ...shotAt(state, foe, how, at.luck)!,
+  }));
+  /** What is on their back is not the same thing on everybody's. */
+  const named = (how: Way) => (how === "tank" && foe.boss ? BOX : WAYS[how]);
   const way = wayOn(state, foe, at.way);
   const shot = ways.find((w) => w.how === way) ?? ways[0]!;
   const held = shielded(state, foe);
@@ -767,7 +862,7 @@ function Aiming({ game }: { game: Controller }) {
               onClick={() => setWay(w.how)}
               title={w.why ?? undefined}
             >
-              <span>{WAYS[w.how].name}</span>
+              <span>{named(w.how).name}</span>
               <strong>{w.odds ? `${w.odds.tenths * 10}%` : "–"}</strong>
               <small data-kills={(w.odds && w.kills) || undefined}>
                 {w.odds ? (w.each[1] ? `${w.each[0]}–${w.each[1]}` : w.besides) : "Shield"}
@@ -777,7 +872,7 @@ function Aiming({ game }: { game: Controller }) {
             </button>
           ))}
           <p>
-            {WAYS[shot.how].does(gun)}
+            {named(shot.how).does(gun)}
             {loaded !== takesOf(gun)[0] &&
               ` ${roundOf(loaded).name}: ${inWords(roundOf(loaded).what)}`}
             {also && <em className="sk-also"> And {also}.</em>}
@@ -823,7 +918,7 @@ function Why({ odds }: { odds: Odds }) {
 function Luck({ game }: { game: Controller }) {
   const { at, state, using, press } = game;
   const luck = luckOn(state, at, using);
-  if (!luck || (!luck.left && !state.setup)) return null;
+  if (!luck || state.lent || (!luck.left && !state.setup)) return null;
   const on = Math.min(at.luck, luck.most);
   return (
     <div className="sk-luck" role="group" aria-label="Luck" data-on={on > 0 || undefined}>

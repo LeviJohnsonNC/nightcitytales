@@ -11,16 +11,23 @@ import {
   fightOf,
   firstOf,
   getPlace,
+  goodAt,
   LEDGER_EVENTS,
   lookInWords,
+  partnerDoes,
+  partnerIn,
+  partnerKind,
   peopleHere,
+  planOf,
   sideOf,
+  spentOn,
   spotsHere,
   stepsHere,
   storyNow,
   storyOf,
   travelMinutes,
   whereIs,
+  wouldCome,
   worthGoing,
   type Story,
   type StoryEvent,
@@ -30,7 +37,9 @@ import {
   type TravelModeRule,
 } from "@/engine";
 import { readStoryMoved } from "@/engine/ledger";
-import type { Campaign, CampaignEvent } from "@/lib/backend";
+import { castMemberFrom } from "@/features/campaign/castSeeding";
+import { acquaintanceOf, keyOf } from "@/features/campaign/people";
+import type { Campaign, CampaignEvent, CampaignNpc } from "@/lib/backend";
 import { PACKET_BUDGET } from "@/features/narration/packetBudget";
 import { runOf, type HeldRun, type JobRun } from "./lifeJob";
 
@@ -71,6 +80,51 @@ export function onTheStory({ story, campaign }: AtStory) {
   return { now, at, here: spotsHere(story.story, now, at).length > 0 };
 }
 
+type Knows = { npcs?: readonly CampaignNpc[] };
+const roleOf = (npc: CampaignNpc) => castMemberFrom(npc)?.role ?? "met";
+/** Whoever the player could ask along. Not the one who passed the work on, who has never
+ * heard of it, and nobody who is in it already. */
+export function couldCome({ story: run, npcs = [] }: Pick<AtStory, "story"> & Knows) {
+  if (!run || partnerIn(run.moves)) return [];
+  const not = new Set([
+    run.broker.key,
+    ...run.story.people.map((p) => p.id),
+    ...spentOn(run.moves),
+  ]);
+  return wouldCome(
+    npcs
+      .filter((n) => n.status !== "dead" && !not.has(keyOf(n)))
+      .map((n) => ({ id: keyOf(n), name: n.name, role: roleOf(n), feels: n.disposition })),
+    run.payout,
+  );
+}
+/** Whoever is with them now, and what they are any good at. */
+export function partnerNow({ story: run, npcs = [] }: Pick<AtStory, "story"> & Knows) {
+  const partner = run && partnerIn(run.moves);
+  const row = partner && npcs.find((n) => keyOf(n) === partner.id && n.status !== "dead");
+  return row ? { ...partner, row, as: goodAt({ id: partner.id, role: roleOf(row) }) } : null;
+}
+/** The same for whoever plays them. */
+function playedPartner(partner: NonNullable<ReturnType<typeof partnerNow>>) {
+  const { row, id, name, as } = partner;
+  const member = castMemberFrom(row);
+  const met = acquaintanceOf(row);
+  const look = met?.look ?? {};
+  return {
+    id,
+    name,
+    is: `${member ? `the player’s ${member.role.replace("_", " ")}, ${member.standing}` : met?.is || "somebody the player knows"}. The player’s partner on this job. ${partnerDoes(as)}`,
+    voice: "the way they have always talked to the player",
+    wants: "to see this through and get them both home",
+    shows: "They came because the player asked them to, and they have opinions about it.",
+    where: "with" as const,
+    looks: met?.look ? lookInWords(met.look) : "as in contacts",
+    how: "Beside the player, wherever that is. They watch the door, talk to people, say what they make of it, and do nothing big without being told to",
+    kind: partnerKind(as),
+    look,
+  };
+}
+
 /** Whether going there is going to something in the story, which gets a scene of its own. */
 export function leadsTo(at: AtStory, placeKey: string): boolean {
   const on = onTheStory(at);
@@ -84,8 +138,15 @@ export function leadsTo(at: AtStory, placeKey: string): boolean {
 }
 
 /** Whether a passage brings somebody in, by the name people call them. */
-export const callsBy = (text: string, name: string): boolean =>
-  new RegExp(`(?<!\\p{L})${name.split(" ")[0]}(?!\\p{L})`, "u").test(text);
+export function callsBy(text: string, name: string): boolean {
+  const [, unnamed] = /^The (.+)/.exec(name) ?? [];
+  // Somebody with no name is known by all of what they are called, and anybody else by any of
+  // it that is theirs alone.
+  if (unnamed) return new RegExp(`(?<!\\p{L})${unnamed}(?!\\p{L})`, "iu").test(text);
+  const theirs = name.split(" ").filter((w) => !TITLES.has(w));
+  return new RegExp(`(?<!\\p{L})(${theirs.join("|")})(?!\\p{L})`, "u").test(text);
+}
+const TITLES = new Set(["Lieutenant", "Corporal", "Major", "Mother", "Big"]);
 
 const daysLeft = (days: number) =>
   days <= 0 ? "that is tonight" : days === 1 ? "that is tomorrow" : `${days} days from now`;
@@ -121,7 +182,7 @@ function played(
  * who has made a threat here that has not been answered.
  */
 export function storyForGm(
-  input: AtStory & { quiet: boolean; warned: readonly { who: string }[]; cash: number },
+  input: AtStory & Knows & { quiet: boolean; warned: readonly { who: string }[]; cash: number },
 ) {
   const on = onTheStory(input);
   if (!on || !input.story) return undefined;
@@ -152,7 +213,9 @@ export function storyForGm(
   const present = story.people.filter(
     (p) => (here.includes(p) || brought.includes(p.id)) && !now.flags.has(`${p.id}.out`),
   );
+  const partner = partnerNow(input);
   const reach = [
+    ...(partner ? [playedPartner(partner)] : []),
     ...present.map((p) => played(story, now, p, whereIs(p, now) === "with" ? "with" : "here")),
     ...phone.filter((p) => !present.includes(p)).map((p) => played(story, now, p, "phone")),
   ];
@@ -169,10 +232,18 @@ export function storyForGm(
     .filter(({ who }) => who.some((id) => ids.has(id)))
     .map(({ fight, who }) => {
       const spot = story.spots.find((s) => s.id === fight.at);
+      const beside = [
+        ...(partner ? [partner.id] : []),
+        ...sideOf(fight.beside, now).filter((id) => !who.includes(id)),
+      ].slice(0, 3);
+      // Somebody who is there to be looked after is not also there to be told what to do.
+      const guard = planOf(story, fight.id, now)?.goal?.guard;
+      const mate = beside.find((id) => id !== guard);
       return {
         id: fight.id,
         who,
-        beside: sideOf(fight.beside, now).filter((id) => !who.includes(id)),
+        beside,
+        ...(mate && { mate }),
         wants: fight.wants,
         crowd: fight.crowd,
         ...(spot?.room && { room: spot.room }),
@@ -200,6 +271,7 @@ export function storyForGm(
       ...(s.room && { room: s.room.name }),
     })),
     people: reach,
+    ...(partner && { partner: partner.id }),
     extras: extras.map(({ id, name, kind, look }) => ({ id, name, kind, look })),
     simply: simply.map(({ id, what, says, costs, final, ends }) => ({
       id,
@@ -241,7 +313,8 @@ export function storyCard({
   story: run,
   campaign,
   vehicle,
-}: AtStory & { vehicle?: TravelModeRule | null | undefined }) {
+  npcs,
+}: AtStory & Knows & { vehicle?: TravelModeRule | null | undefined }) {
   if (!run) return null;
   const { story, moves, broker, payout, mission } = run;
   const now = storyNow(story, moves, campaign.day);
@@ -298,6 +371,21 @@ export function storyCard({
             ? ("out of it" as const)
             : null,
       })),
+    partner: (() => {
+      const partner = partnerNow({ story: run, ...(npcs && { npcs }) });
+      return (
+        partner && {
+          id: partner.id,
+          name: partner.name,
+          does: partnerDoes(partner.as),
+        }
+      );
+    })(),
+    /** Who they know that would come along, and for what. */
+    couldAsk: couldCome({ story: run, ...(npcs && { npcs }) }).map((o) => ({
+      ...o,
+      does: partnerDoes(o.as),
+    })),
     noticed: now.heat >= 3 ? ("a lot" as const) : now.heat ? ("some" as const) : null,
   };
 }

@@ -23,3 +23,6 @@ export * from "./tactics";
 export * from "./who";
 export * from "./stealth";
 export * from "./talk";
+export * from "./goals";
+export * from "./bosses";
+export * from "./mate";

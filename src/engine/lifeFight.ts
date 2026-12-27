@@ -8,6 +8,7 @@ import data from "@/data/rules/life-fight.json";
 import type { CombatGoal } from "./combatGoal";
 import type { FightGround } from "./outdoors";
 import type { PersonLook } from "./personLook";
+import type { GoalEnd } from "./stories/fightPlan";
 import type { PlaceTag } from "./places";
 
 /** Every key of a table, as the closed list a schema wants. */
@@ -52,6 +53,8 @@ export type LifeFight = {
   ground?: FightGround;
   /** Whoever is on the player’s side already, in a story that says so. */
   beside?: LifeFighter[];
+  /** Which of them does as the player says, on a job big enough to bring somebody to. */
+  mate?: string;
   /** The fight of a story’s own that this is (`engine/stories`). */
   story?: string;
   /** It was the player’s own words that started it, so they can say they never meant it. */
@@ -142,6 +145,8 @@ export type LifeFightResult = {
   /** Furniture nobody will be using again, by name and by which piece it was. */
   broken: string[];
   wrecked: string[];
+  /** How what it was about came out, when it was about something. */
+  goal?: GoalEnd;
 };
 
 /** What a finished fight says happened, and nothing it does not say. */

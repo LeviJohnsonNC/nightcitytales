@@ -97,6 +97,14 @@ describe("a move for every Role", () => {
     }
   });
 
+  it("sits nobody down for a drink who came to kill", () => {
+    const things = [{ how: "drink", name: "the bar", piece: "c2" } as const, SHELF];
+    const near = (wants: LifeFight["wants"]) =>
+      mine("", fight({ wants }), [], { role: null, things })[0]?.thing?.how;
+    expect(near("beat")).toBe("drink");
+    expect(near("kill")).toBe("tip");
+  });
+
   it("is not offered again once it has failed, and a crowd is needed to turn one", () => {
     const [solo] = mine("solo");
     expect(mine("solo", fight(), [rolled(solo!, false)])).toEqual([]);

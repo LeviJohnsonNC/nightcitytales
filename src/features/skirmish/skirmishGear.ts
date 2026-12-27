@@ -76,6 +76,11 @@ export const WAYS: Record<Way, { name: string; does: (gun: GunId) => string }> =
     does: (gun) => `${gunOf(gun).burst} rounds. Hit or miss, they stay put and shoot badly.`,
   },
 };
+/** What some have on their back is not a tank. */
+export const BOX: (typeof WAYS)["tank"] = {
+  name: "Box",
+  does: () => "It comes off a piece at a time, and nobody gets back up without it.",
+};
 /** What a gun is good for, in a line. */
 export const GUN: Partial<Record<GunId, string>> = {
   heavy_pistol: "Goes for a head, an arm or a leg.",
@@ -97,8 +102,11 @@ export const GUN: Partial<Record<GunId, string>> = {
 export const kitOf = (state: Skirmish): Exclude<GearId, "item">[] => [
   ...(youIn(state).blade ? (["strike"] as const) : []),
   ...state.fitted,
-  "role",
-  ...(standing(state, "them").some((f) => listens(state, f)) ? (["talk"] as const) : []),
+  // Whoever came along does what anybody could. The rest is the player's own.
+  ...(state.lent ? [] : (["role"] as const)),
+  ...(!state.lent && standing(state, "them").some((f) => listens(state, f))
+    ? (["talk"] as const)
+    : []),
 ];
 /** What a wound that stays does, once there is a ripperdoc bill for it. */
 export const INJURY: Record<Injury, { name: string; does: string }> = {

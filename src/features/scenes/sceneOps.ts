@@ -43,6 +43,8 @@ export async function enterSceneCombat(
   goal?: CombatGoal,
   /** Who got the jump on whom, when somebody did. */
   jump?: "first" | "late",
+  /** What a story's own fight is about, and who does as the player says in it. */
+  about?: Parameters<typeof theNewWay>[4],
 ): Promise<void> {
   const row = await readCampaignScene(campaignId, sceneId);
   if (!row) throw new Error("You are no longer at this scene.");
@@ -86,7 +88,7 @@ export async function enterSceneCombat(
     ...(effects ? { roleEffects: effects } : {}),
     goal: goal ?? saved.scene.context?.goal ?? "repel",
     ...(jump && { jump }),
-    ...theNewWay(saved.scene, full, character, jump),
+    ...theNewWay(saved.scene, full, character, jump, about),
   });
 }
 

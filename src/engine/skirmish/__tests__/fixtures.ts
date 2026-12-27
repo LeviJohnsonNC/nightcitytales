@@ -8,12 +8,15 @@ import {
   dangersOf,
   gunIn,
   itemsIn,
+  lend,
+  mateReady,
   reachOf,
   refusal,
   ROUNDS,
   standing,
   waysOf,
   youIn,
+  type MateAction,
   type Skirmish,
   type SkirmishAction,
 } from "..";
@@ -90,6 +93,15 @@ function every(s: Skirmish, kind: SkirmishAction["kind"]): SkirmishAction[] {
     case "wreck":
     case "topple":
       return [...dangersOf(s.arena).keys()].map((coverId) => ({ kind, coverId }));
+    case "help":
+      return s.order.map((targetId) => ({ kind, targetId }));
+    // Whatever they are told to do is one of the player's own, done by somebody else.
+    case "mate":
+      return mateReady(s)
+        ? (["move", "shoot", "strike", "takedown", "reload", "hunker", "work", "help"] as const)
+            .flatMap((k) => every(lend(s), k))
+            .map((does) => ({ kind, does: does as MateAction }))
+        : [];
     default:
       return [{ kind }];
   }
@@ -100,6 +112,11 @@ export function anything(s: Skirmish, rng: RNG): SkirmishAction {
     ...KINDS,
     ...REST,
     ...(s.items ? (["item", "item"] as const) : []),
+    ...(s.mate ? (["mate", "mate", "mate"] as const) : []),
+    ...(s.goal?.work ? (["work", "work"] as const) : []),
+    ...(s.order.some((id) => s.fighters[id]!.side === "you" && s.fighters[id]!.down)
+      ? (["help"] as const)
+      : []),
     ...ALSO.filter((k) => (k === "leave" ? s.exit?.yours : youIn(s).blade)),
   ];
   while (kinds.length) {

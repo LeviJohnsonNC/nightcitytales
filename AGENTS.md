@@ -166,7 +166,8 @@ player sees (`storyCard`: only what they have found out). `gm/storyAnswer.ts` ho
 to that list and `lifeStoryOps.ts` writes it. A story ends through the settlement every job has.
 Write a new one in our own words, keep every ending reachable (`stories.test.ts` plays it at random
 six hundred times), and keep its secrets out of docs, commits and pull requests: the owner plays
-these unspoiled.
+these unspoiled. A fight in one can be about something (`plan`, `stories/fightPlan.ts`), and one
+person the player knows can come along (`stories/partner.ts`).
 
 A fight can break out anywhere in Life (`docs/one-gm.md`, "When it turns violent"). The GM
 says who and with what, off the closed kinds in `life-fight.json` (`houseRule: true`), and
@@ -234,7 +235,9 @@ where somebody last had eyes on the player, never where the player is), `talk.ts
 and a Role move at a Rank is `roleMoveOf(who, rank)`, never `roleMoves` read straight. What is in a
 pocket or folded into an arm is one Items button: a row in `items` and `kit.items`, a case in `items.ts`, words in
 `skirmishGear.ts` and a picture in `stage/pockets.ts`; what is always working is a row in `kit.traits`, asked for by
-name where it counts. A place is a floor drawn in text (`clubFloor.ts`) and a row in `skirmishPlaces.ts`. A limb
+name where it counts. What a fight is about, besides who is left standing, is `goals.ts`: meeting it ends the fight,
+missing it never does. A boss is `bosses.ts`, and whoever came with the player is `mate.ts` (`lend` puts them where
+the player stands, so every rule and button is the same one). A place is a floor drawn in text (`clubFloor.ts`) and a row in `skirmishPlaces.ts`. A limb
 coming off is a picture and never a rule.
 
 An arena is furnished from a library rather than from scratch.

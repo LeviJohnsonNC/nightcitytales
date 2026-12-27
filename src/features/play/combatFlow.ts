@@ -181,7 +181,7 @@ export async function beginEncounter(input: {
   /** Fought the new way (`features/skirmish`): what the player's body brings to it. */
   skirmish?: Pick<
     Parameters<typeof openFight>[0],
-    "cyberware" | "injury" | "loads" | "ready" | "jump"
+    "cyberware" | "injury" | "loads" | "ready" | "jump" | "plan" | "mate"
   >;
 }): Promise<{ live: LiveEncounter; lines: string[] }> {
   const data: Record<string, CombatantData> = {};

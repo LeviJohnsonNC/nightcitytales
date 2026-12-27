@@ -32,7 +32,8 @@ export const storyPeople = (story: InStory) =>
 
 /** The story as the Game Master sees it, without what only the engine reads. */
 export function storyShown(story: InStory) {
-  const { people, extras: _, fights: __, simply, rolls, happens, goingOn, ...rest } = story;
+  const { people, extras: _, fights: __, partner: ____, ...other } = story;
+  const { simply, rolls, happens, goingOn, ...rest } = other;
   const { notAgainToday, knows, here, brokerId: ___, ...top } = rest;
   const phone = people.filter((p) => p.where === "phone");
   return {
@@ -61,6 +62,14 @@ export function storyShown(story: InStory) {
 
 /** Whether what walks in stops everything else until it has been answered. */
 const stops = (story: InStory | undefined) => !!(story?.happens?.threat || story?.happens?.fight);
+
+/** Whoever the player brought, as somebody in a fight, unless the player has gone for them. */
+export function partnerIn(story: InStory | undefined, against: readonly { id: string }[]) {
+  const who = story?.people.find((p) => p.id === story.partner);
+  if (!who || against.some((a) => a.id === who.id)) return null;
+  const { id, name, kind, look } = who;
+  return { id, name, kind, look: readPersonLook(look) ?? {} };
+}
 
 /** The story's own fight these people belong to, if they belong to one. The one that is in
  * this very place wins over one that could be anywhere. */
@@ -109,6 +118,7 @@ export function asStoryFight(
     wants: fight.wants,
     story: fight.id,
     ...(beside.length && { beside }),
+    ...(beside.some((p) => p.id === fight.mate) && { mate: fight.mate! }),
     ...(said?.typed && { typed: true as const }),
     ...(ground && { ground }),
   };

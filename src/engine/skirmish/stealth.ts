@@ -59,6 +59,7 @@ export const quietly = (state: Skirmish, foe: Fighter): boolean =>
   !foe.down &&
   foe.side === "them" &&
   !flies(foe) &&
+  !foe.boss &&
   foe.hp <= H.quietly &&
   !!lungeTo(state, foe, SKIRMISH.strike.squares);
 
