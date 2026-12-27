@@ -40,3 +40,9 @@ Stage 3. Player and preset faces share the anatomical surface, expression channe
 
 Next — Give materials physical relief and believable light. Check garment fit, idle and action poses across both rooms and fights before broad verification.
 
+### 2026-12-27 15:18:34 UTC · c1caf772 · codex/character-models
+
+Owner paused the cast after reviewing the faces in c1caf772. The unreferenced material experiment was moved out of the worktree. PR #594 remains a draft, unmerged. No new models or runtime changes in this checkpoint.
+
+Next — Keep this draft paused. Review a single separately built reference character from main before considering any further cast work.
+
