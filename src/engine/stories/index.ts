@@ -6,6 +6,7 @@ import { taleStory } from "../tales";
 import type { Story } from "./storyTypes";
 import { A_NIGHT_AT_THE_OPERA } from "./aNightAtTheOpera";
 import { AGENTS_OF_DESIRE } from "./agentsOfDesire";
+import { POPCORN_FLAVORED_KIBBLE } from "./popcornFlavoredKibble";
 import { REAPING_THE_REAPER } from "./reapingTheReaper";
 import { STAYING_VIGILANT } from "./stayingVigilant";
 
@@ -20,6 +21,7 @@ export { A_NIGHT_AT_THE_OPERA };
 export const STORIES: readonly Story[] = [
   A_NIGHT_AT_THE_OPERA,
   STAYING_VIGILANT,
+  POPCORN_FLAVORED_KIBBLE,
   REAPING_THE_REAPER,
   AGENTS_OF_DESIRE,
 ];
