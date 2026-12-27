@@ -284,7 +284,10 @@ and a free loopback port. The scripts here ran with Bun 1.3.10 and Node
 25.9.0. The interactive visit starts its own server. Close it before starting
 a separate Vite process. The manual demo and automated checks both intercept
 the local application's backend imports in the browser. The fixture blocks
-requests outside loopback and browser writes to a server.
+requests outside loopback and browser writes to a server. The `--verify`
+option checks the whole route from the powered TV to the matching Agent
+cutting, switches campaigns with that cutting open, checks the empty
+paper and remaining traffic programme, then reloads the first campaign.
 
 ```sh
 export PW_PORT=5815

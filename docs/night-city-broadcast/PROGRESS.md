@@ -1,5 +1,27 @@
 # Night City Broadcast
 
+[PR #591](https://github.com/LeviJohnsonNC/nightcitytales/pull/591) · [Walkthrough, films and frames](REVIEW.md) · [Measurements](measurements.json) · [Art sources and prompts](art.json)
+
+## Handoff · 27 December 2026, 06:57 UTC
+
+All six milestones are implemented on `codex/night-city-broadcast`. The game
+code is at `4480596f`. The later evidence and verified walkthrough are pushed
+at `5df809228dc8ec4406cc86c6177b0a73698f2ced`. The PR records the exact final
+revision, local validation, and [GitHub checks](https://github.com/LeviJohnsonNC/nightcitytales/pull/591/checks).
+The branch starts from `bfc761da` and includes main `ad904c04` by ordinary merge.
+
+- **Playtest** · 36/36 Broadcast cases. Another 179 existing browser cases
+  passed with one standing skip for keyboard-only play on phone. The reviewer
+  script passed the full TV, Agent, empty campaign and reload path.
+- **Local scope** · In-memory campaigns, Chromium, Metal and phone emulation.
+  No hosted saves, paid game calls or physical phone. No known blocker.
+- **Integration** · The comparison with open Faces PR #590 at `1e2121e6`
+  was conflict-free in Git. Combined play remains for after the first merge.
+  The owner decides when to merge.
+
+<details>
+<summary>Implementation and validation log · 27 December 2026 UTC</summary>
+
 - 2026-12-27 03:41 UTC · `LeviJohnsonNC/nightcitytales`, `codex/night-city-broadcast`, /private/tmp/nct-broadcast-bfc761da. Base and initial fetched main `bfc761da7f3c027c9b8a586f9db05f9d76a8bda3`. Frozen install passed. Port 5815 reserved for this worktree, GPU and full gates use /private/tmp/nct-visual-review-bfc761da.lock.
 - Local evidence root `/Users/levijohnson/.codex/visualizations/2026/12/27/01a2b592-076d-7273-9c94-27c8d566cefe/Broadcast`. Local-only Playwright fixtures. Keep hosted saves, paid endpoints, other branches and the owner's checkout untouched.
 - Starting state · No implementation committed or pushed yet. Read the publication, grouping and browser watermark paths. Life already supplies every eligible item. Only a paper dismissal marks it read. The room already draws screen quads over the lit page. Public wall elevations are cached. No shared dependency required.
@@ -40,3 +62,6 @@
 - 06:31 UTC · All 52 city-map tests passed, including phone rotation and the late journey and return cases. Verified the dimension sets and six tab visibility samples in [measurements](measurements.json) against their probe logs. Checkpointing these on top of 4480596f before the repeat room and tactical checks.
 
 - 06:46 UTC · Regression count now 179 unique passes plus the existing phone skip, including 32/32 combat presentation tests. Rechecked the original timing run on c7528332fdd7fd41bf05d21277d5c75a52a9f687 (same game code as pushed 4480596f). Median 8.3 ms, p95 10.1 ms, peak 132 ms at +2.567 s. No interval over 17 ms at the automatic +7.235 s cut. Zero canvases after each exit, +305,860 bytes versus baseline after six exits and GC. All three columns in the guide checked against raw measurements. Repeating the 18 home cases before stopping only the Broadcast server to verify the expanded two-campaign script. Next finish checks and publish the final revision. No known game defect.
+
+- 06:57 UTC · Committed and pushed 5df809228dc8ec4406cc86c6177b0a73698f2ced, including both performance runs and the expanded reviewer script. Repeated 18/18 room, wardrobe and map cases. Cold-start visit --verify matched the home and Agent text, changed campaigns with a cutting open, confirmed an empty sheet with Traffic and no desk, then restored the first story on reload. Server closed. Fresh main ad904c04 is an ancestor. Git merge-tree clean with separate Faces 1e2121e6. Release checks and the exact head are tracked on #591. No known blocker.
+</details>

@@ -64,9 +64,9 @@
 - Merged as #580, #581 and #582: [everything but fighting](one-gm.md#before-the-first-blow), in Life and on the older jobs. Not yet played by
   the owner. How a real model reads typed ideas is unchecked. Ask before a paid run.
 
-# Night City Broadcast · 27 December 2026 06:46 UTC
+# Night City Broadcast · 27 December 2026 06:57 UTC
 
-- [Progress and next steps](night-city-broadcast/PROGRESS.md) · codex/night-city-broadcast from bfc761da. [Draft #591](https://github.com/LeviJohnsonNC/nightcitytales/pull/591) · [Films and measured comparisons](night-city-broadcast/REVIEW.md). All 36 Broadcast tests and 179 existing cases passed, one standing keyboard-only phone skip. Rechecking the room and local walkthrough before final gates. Owner merges.
+- [Progress and next steps](night-city-broadcast/PROGRESS.md) · codex/night-city-broadcast from bfc761da. [PR #591](https://github.com/LeviJohnsonNC/nightcitytales/pull/591) · [Walkthrough, films and measurements](night-city-broadcast/REVIEW.md). All six milestones implemented. 36/36 Broadcast browser cases, 179 existing passes, one existing phone skip. Local fixtures only. Check both features together once one reaches main. Owner merges.
 
 # The home so far · 26 December 2026
 
