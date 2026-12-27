@@ -158,7 +158,7 @@ export const WITNESS: Plot = {
           is: `the one who is going to be tried for it: enormous, slow, exact, and on the end of a tag that lets ${held.him} go as far as one bar and back`,
           wants: on({
             leak: "to be left to finish a game of dominoes",
-            paid: "to know who hates ${held.him} that much".replace("${held.him}", held.him),
+            paid: `to know who hates ${held.him} that much`,
             found: "it done with, one way or the other",
           }),
           kind: "enforcer",

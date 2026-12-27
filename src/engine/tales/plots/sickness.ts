@@ -150,11 +150,7 @@ export const SICKNESS: Plot = {
             {
               is: on({
                 water: `${owner.He} talks about costs. ${owner.He} will not take a glass of water, even from ${owner.his} own jug.`,
-                trial:
-                  `${owner.He} says that there is an agreement with a partner, and that he cannot discuss partners, and has a new watch.`.replace(
-                    "that he",
-                    `that ${owner.he}`,
-                  ),
+                trial: `${owner.He} says that there is an agreement with a partner, and that ${owner.he} cannot discuss partners, and has a new watch.`,
                 guest: `${owner.He} would very much like it to stop. ${owner.He} has not slept either. ${owner.He} looks at a picture of the sea on ${owner.his} own wall as if somebody else had hung it.`,
               }),
             },
