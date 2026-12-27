@@ -1129,8 +1129,9 @@ export const STUMBLE: Move = {
 export const LOB = 545;
 
 // --- what chrome and a Role do ----------------------------------------------------------------
-/** Both arms open: one blade across, and the other back the way it came. */
-export const RIP: Move = {
+/** The elbow opens just ahead of each contact. A single implanted blade
+ * comes back across on the same wrist. Mirror the whole stroke for the left. */
+const crossCut = (single: boolean): Move => ({
   firm: 46,
   loose: true,
   keys: [
@@ -1152,24 +1153,34 @@ export const RIP: Move = {
       130,
       {
         hip: [0.03, -0.1, 0.75],
-        yaw: -54,
-        head: [48, -4],
-        right: [0.46, -0.32, 1.5],
+        yaw: -39,
+        head: [36, -4],
+        right: [0.5, 0, 1.5],
         left: [-0.16, 0.4, 1.16],
-        aim: [0.6, -0.6, 0.5],
+        aim: [0.65, 0, 0.32],
         rightElbow: [1, -0.4, 0],
+      },
+    ],
+    [
+      194,
+      {
+        hip: [-0.02, 0.13, 0.74],
+        yaw: 26,
+        right: [0.08, 0.99, 1.29],
+        aim: [-0.15, 1, -0.1],
+        rightElbow: [0.8, -0.2, -0.1],
       },
     ],
     [
       215,
       {
-        hip: [-0.02, 0.12, 0.72],
+        hip: [-0.02, 0.13, 0.73],
         lean: 22,
-        yaw: 34,
-        head: [-26, -8],
-        right: [-0.14, 0.62, 1.2],
+        yaw: 45,
+        head: [-34, -8],
+        right: [-0.05, 0.96, 1.24],
         left: [-0.52, 0.02, 1.34],
-        aim: [-0.75, 0.66, -0.1],
+        aim: [-0.3, 1, -0.12],
         leftFoot: [-0.13, 0.44, 0.08],
         rightFoot: [0.17, -0.3, 0.1],
       },
@@ -1177,27 +1188,43 @@ export const RIP: Move = {
     [
       300,
       {
-        yaw: 54,
+        yaw: 52,
         head: [-44, -6],
-        right: [-0.42, 0.42, 0.94],
-        left: [-0.56, -0.18, 1.52],
+        right: single ? [-0.48, 0.46, 0.86] : [-0.44, 0.51, 0.93],
+        left: single ? [-0.42, 0.06, 1.42] : [-0.6, -0.19, 1.52],
         leftElbow: [-1, -0.4, 0.1],
         aim: [-1, 0.1, -0.2],
       },
+    ],
+    [
+      378,
+      single
+        ? { yaw: 5, right: [0.02, 1.09, 1.17], aim: [-0.24, 1, 0.2] }
+        : { yaw: -16, left: [-0.18, 1.0, 1.25], leftElbow: [-0.8, -0.1, 0] },
     ],
     [
       400,
       {
         hip: [0.03, 0.18, 0.7],
         lean: 28,
-        yaw: -24,
+        yaw: single ? -17 : -38,
         head: [20, -10],
-        left: [0.14, 0.64, 1.14],
-        right: [0.2, 0.1, 1.0],
+        left: single ? [-0.4, 0.29, 1.28] : [-0.03, 0.94, 1.16],
+        right: single ? [0.08, 0.97, 1.31] : [0.2, 0.1, 1.0],
+        aim: single ? [0.22, 1, 0.34] : [-0.4, 0.45, -0.32],
         rightFoot: [0.16, 0.2, 0.09],
       },
     ],
-    [500, { yaw: -58, head: [46, -8], left: [0.46, 0.36, 0.88], right: [0.44, -0.14, 1.06] }],
+    [
+      500,
+      {
+        yaw: -58,
+        head: [46, -8],
+        left: single ? [-0.1, 0.52, 1.12] : [0.45, 0.53, 0.9],
+        right: single ? [0.6, 0.3, 1.52] : [0.44, -0.14, 1.06],
+        aim: [0.82, 0.28, 0.48],
+      },
+    ],
     [
       820,
       {
@@ -1212,7 +1239,9 @@ export const RIP: Move = {
       },
     ],
   ],
-};
+});
+export const RIP = crossCut(false);
+export const BACKHAND = crossCut(true);
 /** Down, up with everything, and whatever is under them on the way back. */
 export const LEAP = { crouch: 230, fly: 620, land: 260 } as const;
 export const JUMP: Move = {

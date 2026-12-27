@@ -7,6 +7,9 @@ import type { Flight } from "./flight";
 import type { Spot } from "./effects";
 import type { Point } from "@/engine";
 
+// Real milliseconds, including the pause on a hit.
+const HOLD = 94,
+  FADE = 292;
 const WAVES = ["uWaveA", "uWaveB"] as const;
 const FRAGMENT = `
 #pragma phaserTemplate(shaderName)
@@ -14,6 +17,8 @@ precision highp float;
 uniform sampler2D uMainSampler;
 uniform vec2 uMiddle;
 uniform vec2 uPass;
+// Screen direction of impact, exposure, height in CSS pixels.
+uniform vec4 uStrike;
 uniform float uAspect;
 /** How far it is smeared, how far apart the colors are, how dark the corners, how cold. */
 uniform vec4 uSmear;
@@ -64,7 +69,31 @@ void main() {
   color = mix(color, light * uWash.rgb * 1.7 + color * 0.15, uWash.a);
   color *= 1.0 - uSmear.z * smoothstep(0.28, 0.95, far);
   color += lift * color * 1.5 + max(0.0, lift) * 0.05;
-  gl_FragColor = vec4(color, boundedSampler(uMainSampler, uv).a);
+  vec4 still = boundedSampler(uMainSampler,uv);
+  if (uStrike.z>0.0) {
+    // A single inked impression of the actual impact, registered to the
+    // direction of the shot. Peel the color back from the edges first.
+    vec2 d = out_ * vec2(uAspect,1.0);
+    vec2 axis = uStrike.xy;
+    vec2 page = vec2(dot(d,axis),dot(d,vec2(-axis.y,axis.x)));
+    vec2 px = axis * vec2(1.0/uAspect,1.0) / uStrike.w;
+    vec3 luma = vec3(0.29,0.58,0.13);
+    float tone = dot(still.rgb,luma);
+    float front = dot(boundedSampler(uMainSampler,uv-2.7*px).rgb,luma);
+    float back = dot(boundedSampler(uMainSampler,uv+3.5*px).rgb,luma);
+    float rim = smoothstep(0.09,0.31,max(front,back)-tone);
+    float pitch = dot(page,vec2(0.27,0.96))*uStrike.w;
+    float hatch = smoothstep(0.32,0.46,abs(fract(pitch*0.23)-0.5));
+    float ink = tone * (0.93+start*0.14) - hatch*0.038;
+    vec3 print = mix(vec3(0.007,0.01,0.044),vec3(0.018,0.15,0.23),smoothstep(0.10,0.24,ink));
+    print = mix(print, vec3(0.05,0.39,0.54),smoothstep(0.32,0.39,ink));
+    print = mix(print,vec3(0.73,0.97,1.0),smoothstep(0.48,0.58,ink));
+    print = mix(print,vec3(1.0,0.41,0.12),smoothstep(0.18,0.39,still.r-still.b)*smoothstep(0.23,0.56,tone));
+    print += rim * (front>back ? vec3(0.04,0.89,1.0) : vec3(1.0,0.22,0.08));
+    float weight = uStrike.z * (1.0 - smoothstep(0.16,0.82,length(page*vec2(0.85,1.55))));
+    color = mix(color,print,weight);
+  }
+  gl_FragColor = vec4(color, still.a);
 }`;
 
 type Controller = Phaser.Filters.Controller & { lens?: Lens };
@@ -110,6 +139,10 @@ export class Lens {
     const within = (n: number) => Math.max(0.24, Math.min(0.76, n));
     this.middle = { x: within(at.x / size.width), y: within(1 - at.y / size.height) };
   }
+  private strike: { way: Point; age: number } | null = null;
+  finish(way: Point) {
+    this.strike ??= { way, age: 0 };
+  }
   private motion: { at: Point; way: Point; amount: number } | null = null;
   /** A single exposure in the direction of travel. */
   pan(at: Point, way: Point, amount: number) {
@@ -120,17 +153,26 @@ export class Lens {
     this.pass = { from, to, flight };
   }
   private uniforms: { name: string; value: number | number[] }[] = [];
-  step(ms: number, size: { width: number; height: number }, scale: number, lean = false) {
+  step(
+    ms: number,
+    size: { width: number; height: number },
+    scale: number,
+    lean = false,
+    hurry = false,
+  ) {
     for (const key of Object.keys(this.now) as (keyof Glass)[])
       this.now[key] += (this.want[key] - this.now[key]) * (1 - Math.exp(-ms / 130));
     this.wash[3] *= Math.exp(-ms / 170);
     this.waves = this.waves.filter((w) => (w.age += ms) < w.ms);
     if (this.pass?.flight.t === 1 || this.calm()) this.pass = null;
+    if (this.strike && (hurry || this.calm() || (this.strike.age += ms) >= HOLD + FADE))
+      this.strike = null;
     const motion = this.motion;
     this.motion = null;
     const busy =
       !this.calm() &&
-      (!!motion ||
+      (!!this.strike ||
+        !!motion ||
         !!this.pass ||
         this.waves.length > 0 ||
         this.wash[3] > 0.01 ||
@@ -156,7 +198,19 @@ export class Lens {
       const streak = Math.min(lean ? 14 : 42, distance * 0.038) * peak;
       pass = [((dx / distance) * streak) / size.width, ((-dy / distance) * streak) / size.height];
     }
+    const strike = this.strike;
     this.uniforms = [
+      {
+        name: "uStrike",
+        value: strike
+          ? [
+              strike.way.x,
+              -strike.way.y,
+              1 - Math.max(0, (strike.age - HOLD) / FADE) ** 0.7,
+              size.height,
+            ]
+          : [0, 0, 0, 1],
+      },
       { name: "uPass", value: pass },
       { name: "uSamples", value: lean ? 3 : 8 },
       { name: "uMiddle", value: [this.middle.x, this.middle.y] },

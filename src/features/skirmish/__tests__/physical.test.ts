@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { seededRng } from "@/engine";
 import { act, startSkirmish, type Skirmish } from "@/engine/skirmish";
 import { Body } from "../figures/body";
-import { CUT } from "../figures/moves";
+import { BACKHAND, CUT, RIP } from "../figures/moves";
+import { sided } from "../stage/implantPlayback";
 import { SkirmishSound } from "../sound/skirmishSound";
 import { Director } from "../stage/director";
 import { artOf, strikePoint, surfaceOf } from "../stage/impact";
@@ -62,6 +63,31 @@ describe("physical combat", () => {
         const palm = blade.spot("handL", [0, 0.045, 0]);
         const hilt = blade.spot("grip", [0, -0.105, 0]);
         expect(Math.hypot(palm.x - hilt.x, palm.y - hilt.y, palm.z - hilt.z)).toBeLessThan(0.08);
+      }
+    },
+  );
+
+  it.each(["both", "left", "right"] as const)(
+    "crosses the target on both cuts with blades on %s",
+    (side) => {
+      const single = side !== "both";
+      const device = single ? { kind: "wolvers" as const, side, name: "Wolvers" } : undefined;
+      for (const woman of [false, true]) {
+        const b = new Body({ x: 0, y: 0 }, Math.PI / 2, { woman, build: 1 }, "rusher", "claws");
+        b.settle();
+        b.play(sided(single ? BACKHAND : RIP, device));
+        for (let ms = 16; ms <= 416; ms += 16) {
+          b.update(16);
+          // Sample either side of 215 and 405 ms. The contact sits
+          // on the blade, not on an invisible weapon on the other hand.
+          if (ms !== 208 && ms !== 224 && ms !== 400 && ms !== 416) continue;
+          const hand = side === "left" || (!single && ms > 300) ? "handL" : "handR";
+          const edge = b.spot(hand, single ? [0, 0.19, -0.043] : [0, 0.26, 0.03]);
+          expect(Math.abs(edge.x)).toBeLessThan(0.18);
+          expect(edge.y).toBeGreaterThan(single ? 0.87 : 1);
+          expect(edge.z).toBeGreaterThan(1);
+          expect(edge.z).toBeLessThan(1.5);
+        }
       }
     },
   );

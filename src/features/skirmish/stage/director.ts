@@ -559,7 +559,7 @@ export class Director implements Stage {
     this.hover(ms, now);
     this.followFall(real);
     this.camera.step(this.hurried ? real * 3 : real, this.hurried);
-    this.lens?.step(real, size, this.camera.seen, lean);
+    this.lens?.step(real, size, this.camera.seen, lean, this.hurried);
     this.effects?.draw();
     const runner = this.rushing?.body;
     if (runner) {
@@ -1574,6 +1574,18 @@ export class Director implements Stage {
   drop(target: Actor, fall: Fall, way: Point, close?: number) {
     const side = Math.random() < 0.5 ? 1 : -1;
     const [on, across, up] = fall.push;
+    // Wait for the last blow in a combination. A knockdown gets one
+    // exposure, even when three rounds or both blades got them there.
+    if (
+      !this.quick &&
+      !this.hurried &&
+      !this.calm() &&
+      !this.camera.held &&
+      !target.thing &&
+      target.id !== "you" &&
+      !this.dozing.has(target.id)
+    )
+      this.lens?.finish(this.screenWay(way.x, way.y));
     this.collapse(
       target,
       [way.x * on - way.y * across * side, way.y * on + way.x * across * side, up],

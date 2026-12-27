@@ -6,6 +6,7 @@ import { bladeOf, type BladeId, type SkirmishEvent } from "@/engine/skirmish";
 import { centreOf, type Point, type Tile } from "@/engine";
 import type { HeldKind } from "@/features/play/people/figureParts";
 import {
+  BACKHAND,
   BASH,
   BITE,
   BUTT,
@@ -92,7 +93,7 @@ function swingOf(blade: BladeId, held: HeldKind | null, kills: boolean): Swing {
         before: 90,
         wait: 105,
         step: 110,
-        apart: 0.98,
+        apart: 1.12,
         drawn: null,
         lands: "slice",
       };
@@ -205,14 +206,15 @@ function* strike(d: Director, e: Of<"strike">, kills: boolean): Beat {
   if (drawn) d.sound.play(drawn, d.pan(e.id));
   yield before;
   const device = movingPart(striker);
-  body.play(sided(move, device));
+  body.play(sided(claws && device ? BACKHAND : move, device));
   const featured = wait >= 180 && !whip && d.duel(striker, target, wait);
   if (featured) d.slow(0.69);
   yield wait;
   if (featured) d.slow(1);
   const far = Math.hypot(target.body.at.x - home.x, target.body.at.y - home.y);
   // A whip is as long as it needs to be.
-  const reach = whip && far > 2 ? 0 : Math.max(0, far - apart);
+  const gap = claws && device ? 0.97 : apart;
+  const reach = whip && far > 2 ? 0 : Math.max(0, far - gap);
   d.script.tween(step - 2, (t) => {
     body.at = { x: home.x + dx * reach * ease.in(t), y: home.y + dy * reach * ease.in(t) };
   });
@@ -275,6 +277,8 @@ function* strike(d: Director, e: Of<"strike">, kills: boolean): Beat {
       // Once is never enough with one of these.
       yield again;
       d.sound.play(lands, d.pan(e.targetId));
+      if (!d.hurried)
+        d.effects?.contact(d.troupe.heart(target), d.screenWay(way.x, way.y), 0.69, EDGE.steel[1]);
       d.effects?.blood(d.troupe.heart(target), way, 0.9);
       d.troupe.wound(target, way, false);
       d.camera.shake(12);
@@ -291,6 +295,8 @@ function* strike(d: Director, e: Of<"strike">, kills: boolean): Beat {
       d.sound.play("swing", d.pan(e.id));
       yield 95;
       d.sound.play("slice", d.pan(e.targetId));
+      if (!d.hurried)
+        d.effects?.contact(d.troupe.heart(target), d.screenWay(back.x, back.y), 1.05, EDGE.claw[1]);
       d.effects?.blood(d.troupe.heart(target), back, 1);
       d.troupe.wound(target, back, true);
       d.camera.shake(19);

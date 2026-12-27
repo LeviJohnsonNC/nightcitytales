@@ -7,6 +7,7 @@ import { Camera } from "../stage/camera";
 import { Director } from "../stage/director";
 import { fallRate } from "../stage/falls";
 import { Flight } from "../stage/flight";
+import { Lens } from "../stage/lens";
 
 vi.mock("@/assets/neon-storm-front.mp3.asset.json", () => ({ default: { url: "music.mp3" } }));
 
@@ -92,6 +93,15 @@ describe("the instant of a finishing shot", () => {
         new SkirmishSound(),
         () => mode === "reduce",
       );
+      // No WebGL context is required to observe what the director sends to the lens.
+      const board = { cameras: { main: {} }, renderer: {} } as unknown as Phaser.Scene;
+      const lens = new Lens(board, (p, z) => director.camera.toScreen(p, z), director.calm);
+      director.lens = lens;
+      const finish = vi.spyOn(lens, "finish");
+      const exposure = () => {
+        const v = lens.read().find((u) => u.name === "uStrike")?.value;
+        return Array.isArray(v) ? v[2]! : 0;
+      };
       let now = performance.now();
       const size = { width: 390, height: 844 };
       director.frame(now, size);
@@ -103,11 +113,17 @@ describe("the instant of a finishing shot", () => {
         if (chip?.roll != null) seen.push(chip.roll);
       };
       const play = director.play(action.events, action.state);
-      let minPace = 1;
+      let minPace = 1,
+        shown = 0;
       while (director.busy && now - at < 4800) {
         director.hurried = mode === "hurry in flight" && now - at >= 735;
         const frame = director.frame((now += mode === "slow frames" ? 60 : 16), size);
         minPace = Math.min(minPace, director.pace);
+        if (exposure() > 0) {
+          shown++;
+          expect(director.told.fighters["foe_1"]!.hp).toBe(hit.hp);
+          expect(seen).toEqual([hit.roll]);
+        }
         if (director.told.fighters["foe_1"]!.hp === hit.hp) {
           expect(seen).toEqual([hit.roll]);
         }
@@ -118,6 +134,10 @@ describe("the instant of a finishing shot", () => {
       expect(seen).toEqual([hit.roll]);
       expect(director.told).toEqual(expected.state);
       expect(action).toEqual(expected);
+      const show = mode === "normal" || mode === "slow frames";
+      expect(finish).toHaveBeenCalledTimes(show ? 1 : 0);
+      expect(shown > 0).toBe(show);
+      expect(exposure()).toBe(0);
       expect(director.pace).toBe(1);
       expect(now - at).toBeLessThan(mode === "hurry in flight" ? 1500 : 3500);
       if (mode === "normal") expect(minPace).toBeLessThan(0.22);
