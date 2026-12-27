@@ -127,7 +127,7 @@ export function withFights(db: () => Db, ground: () => Ground) {
         mortal_save_failures: saved.player.mortal_save_failures,
       });
       // What save_encounter_state takes, and nothing else: a row it refuses is a fight that never ends.
-      for (const { type } of saved.events ?? [])
+      for (const { type } of (saved.events ?? []) as { type: string }[])
         if (!["attack", "death_save", "morale", "cover_damaged"].includes(type))
           throw new Error(`unsupported combat event ${type}`);
       for (const event of saved.events ?? [])
