@@ -617,7 +617,7 @@ export class Troupe {
     const light = (at: Point) => board?.light(at) ?? { low: [1, 1, 1], high: [1, 1, 1] };
     for (const g of this.trail.length ? this.ghosts.concat(this.trail) : this.ghosts) {
       const t = Math.min(1, (now - g.born) / (g.sprint ? 270 : LINGER));
-      const i = Math.min(FADE.length - 1.001, t * (FADE.length - 1));
+      const i = Math.min(FADE.length - 1.001, t * (FADE.length - 1) * (g.sprint ? 1.7 : 1));
       const [a, b] = [FADE[Math.floor(i)]!, FADE[Math.floor(i) + 1]!];
       const k = i % 1;
       const mixed = [0, 1, 2].map((c) => a[c]! + (b[c]! - a[c]!) * k);
@@ -628,7 +628,7 @@ export class Troupe {
         patch: null,
         echo: true,
         lying: true,
-        alpha: (g.sprint ? 0.8 : 0.62) * (1 - t) ** 1.1,
+        alpha: (g.sprint ? 1 : 0.62) * (1 - t) ** 1.1,
       };
     }
     for (const actor of this.actors.values()) {

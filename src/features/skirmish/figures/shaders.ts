@@ -385,7 +385,14 @@ void main() {
     }
     shade += rim*(0.3+0.7*open) + vec3(0.012,0.022,0.044) + grain*0.042;
   }
-  shade = mix(shade, uFlat.rgb, uFlat.a);
+  if (uFlat.a > 0.0) {
+    // Catch the silhouette and the folds in the exposure. Opaque
+    // projected shadows took the early return above.
+    float band = smoothstep(0.28,0.8,sin(106.0*vPlace.z+vPlace.x*8.0));
+    vec3 print = uFlat.rgb*(0.31+edge*2.1+0.33*band)
+      + vec3(0.52,0.8,0.92)*edge*edge;
+    shade = mix(shade, print, uFlat.a);
+  }
   float a = uFade;
   color = vec4(min(shade, vec3(1.0)) * a, a);
 }`;

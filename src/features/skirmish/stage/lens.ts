@@ -110,6 +110,11 @@ export class Lens {
     const within = (n: number) => Math.max(0.24, Math.min(0.76, n));
     this.middle = { x: within(at.x / size.width), y: within(1 - at.y / size.height) };
   }
+  private motion: { at: Point; way: Point; amount: number } | null = null;
+  /** A single exposure in the direction of travel. */
+  pan(at: Point, way: Point, amount: number) {
+    this.motion = { at, way, amount };
+  }
   private pass: { from: Spot; to: Spot; flight: Flight } | null = null;
   follow(from: Spot, to: Spot, flight: Flight) {
     this.pass = { from, to, flight };
@@ -121,9 +126,12 @@ export class Lens {
     this.wash[3] *= Math.exp(-ms / 170);
     this.waves = this.waves.filter((w) => (w.age += ms) < w.ms);
     if (this.pass?.flight.t === 1 || this.calm()) this.pass = null;
+    const motion = this.motion;
+    this.motion = null;
     const busy =
       !this.calm() &&
-      (!!this.pass ||
+      (!!motion ||
+        !!this.pass ||
         this.waves.length > 0 ||
         this.wash[3] > 0.01 ||
         Object.values(this.now).some((v) => Math.abs(v) > 0.008));
@@ -131,7 +139,12 @@ export class Lens {
     if (!busy) return;
     const { smear, split, dark, cold } = this.now;
     let pass = [0, 0];
-    if (this.pass) {
+    if (motion) {
+      const { at, way, amount } = motion;
+      this.look(this.toScreen(at, 1.02), size);
+      const span = amount * Math.min(lean ? 19 : 48, size.width * 0.068);
+      pass = [(way.x * span) / size.width, (-way.y * span) / size.height];
+    } else if (this.pass) {
       const { from, to, flight } = this.pass;
       const a = this.toScreen(from, from.z),
         b = this.toScreen(to, to.z);

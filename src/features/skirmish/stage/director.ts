@@ -97,7 +97,7 @@ export class Director implements Stage {
   private airLevel = 1;
   /** Real milliseconds everything is stopped dead for, when something lands. */
   private frozen = 0;
-  private rushing = false;
+  private rushing: Actor | null = null;
   pace = 1;
   lob: Grenade | null = null;
   /** One shot straight after another, with no time to look at any of them. */
@@ -545,7 +545,7 @@ export class Director implements Stage {
     if (this.hurried || this.calm()) this.frozen = 0;
     const stopped = Math.min(real, this.frozen);
     this.frozen -= stopped;
-    const rate = this.hurried ? 4 : this.pace;
+    const rate = this.hurried ? 4 : this.calm() ? 1 : this.pace;
     const ms = (real - stopped) * rate;
     this.script.step(ms);
     // With the world slowed down, only one of them is still moving at the speed they think.
@@ -558,9 +558,22 @@ export class Director implements Stage {
     this.airLevel += ((attention ? 0.39 : 1) - this.airLevel) * (1 - Math.exp(-real / 145));
     this.hover(ms, now);
     this.followFall(real);
-    this.camera.step(this.hurried ? real * 3 : real);
+    this.camera.step(this.hurried ? real * 3 : real, this.hurried);
     this.lens?.step(real, size, this.camera.seen, lean);
     this.effects?.draw();
+    const runner = this.rushing?.body;
+    if (runner) {
+      if (this.hurried || this.calm()) {
+        this.troupe.plant();
+        this.effects?.streak(this.script.now);
+      } else {
+        this.effects?.streak(this.script.now, [
+          runner.spot("head", [0, 0.08, 0.04]),
+          runner.spot("armL"),
+          runner.spot("armR"),
+        ]);
+      }
+    }
     if (this.floor) {
       const you = this.troupe.get("you"),
         aimed = this.aimAt && this.troupe.actors.get(this.aimAt);
@@ -1037,13 +1050,16 @@ export class Director implements Stage {
     const slides = settles && covered && long > 2.4 && !body.lame && speed > 4 && !air;
     const route = routeOf(way, fast ? RUSH : speed, slides && !fast);
     const trace = fast && !this.calm() && !this.hurried;
+    const featured = trace && route.ms > 247;
+    const travelling = !fast && actor.id === "you" && !air && !body.lame && route.total > 3;
+    if (featured) this.cinema(true);
     actor.busy = true;
     actor.lean = null;
     body.look = null;
     body.brisk = fast ? 26 : 15;
     if (fast) {
       this.sound.play("sandevistan", this.pan(actor.id), 0.5);
-      this.rushing = true;
+      this.rushing = actor;
       this.sound.rush(true);
       this.lens?.set({ cold: 0.68, dark: 0.48 });
       if (trace) this.troupe.trace(actor, this.script.now);
@@ -1060,6 +1076,7 @@ export class Director implements Stage {
     // Look a short way along the path the player has already seen. A
     // glance round a bend stops at the last square, even in a sprint.
     this.camera.held = false;
+    let running = true;
     this.script.tween(route.ms, (t) => {
       const elapsed = t * route.ms;
       const now = route.at(elapsed);
@@ -1093,24 +1110,49 @@ export class Director implements Stage {
         if (hurt) this.sound.play("cloth", this.pan(actor.id), 0.65);
         if (hurt || Math.random() < 0.4) this.effects?.dust(body.at, hurt ? 0.66 : 0.5);
       }
-      if (fast) {
-        if (trace && now.left > 0.55) this.troupe.trace(actor, this.script.now);
-        this.stare(actor.id);
+      const tracking = running && !this.hurried && !this.calm() && !this.camera.held;
+      if (trace && tracking && now.left > 0.55) this.troupe.trace(actor, this.script.now);
+      const look = tracking ? route.at(elapsed + (fast ? 106 : 278)).point : undefined;
+      let close = fast ? 1.42 : 1.2;
+      let bank = 0;
+      if (tracking && now.heading !== null && (featured || travelling)) {
+        const way = this.screenWay(Math.cos(now.heading), Math.sin(now.heading));
+        const push = Math.min(1, now.speed / (fast ? RUSH : speed));
+        const brake = ease.both(Math.max(0, (t - 0.64) / 0.36));
+        bank = way.x * (fast ? 4.3 : slides ? 2.5 : 1.5) * push;
+        close = fast ? 2.05 + 0.34 * brake : 1.42 + (slides ? 0.44 : 0) * brake;
+        this.lens?.pan(body.at, way, push * (fast ? 1 - 0.6 * brake : 0.12));
+        // Ease into the plant without moving a foot off the chosen path.
+        if (fast) {
+          this.subject = actor.id;
+          this.slow(1 - 0.56 * brake);
+        }
       }
-      this.camera.follow(
-        body.at,
-        fast ? 1.42 : actor.id === "you" ? 1.18 : 1.2,
-        elapsed - previous,
-        fast ? 78 : 154,
-        this.calm() || this.camera.held ? undefined : route.at(elapsed + (fast ? 136 : 278)).point,
-      );
+      if (running)
+        this.camera.follow(
+          body.at,
+          close,
+          elapsed - previous,
+          fast ? 62 : 154,
+          look,
+          slid ? 0.69 : 0.94,
+          bank,
+        );
       if (scuff && t >= 1) this.effects?.slide(scuff, body.at);
       previous = elapsed;
     });
     yield route.ms;
+    running = false;
     if (fast) {
+      this.slow(1);
       this.troupe.plant();
-      this.rushing = false;
+      this.effects?.streak(this.script.now);
+      this.rushing = null;
+      if (featured && !this.camera.held && !this.hurried) {
+        this.camera.frame([body.at], 1.84, 183, { tight: true });
+        this.camera.thump(0.045);
+        this.effects?.dust(body.at, 0.72);
+      }
       this.sound.rush(false);
       this.sound.play(slid ? "land" : "step", this.pan(actor.id), 0.95);
     }
@@ -1124,7 +1166,8 @@ export class Director implements Stage {
     }
     if (!air) this.sound.play("cloth", this.pan(actor.id));
     if (fast) this.mood();
-    yield fast ? 60 : 130;
+    yield featured ? 100 : fast ? 60 : 130;
+    if (featured) this.cinema(false);
   }
 
   private fired(e: Shot, after: Skirmish) {

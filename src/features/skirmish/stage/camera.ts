@@ -197,8 +197,9 @@ export class Camera {
     Object.assign(this, this.goal);
   }
   /** Keep up with somebody who is moving. */
-  follow(point: Point, close: number, dt: number, stiff = 190, toward?: Point, up = 0.9) {
+  follow(point: Point, close: number, dt: number, stiff = 190, toward?: Point, up = 0.9, bank = 0) {
     if (this.held) return;
+    this.lean = this.calm() ? 0 : (bank * Math.PI) / 180;
     const at = this.map.project(point);
     const scale = this.resting * close;
     this.glide = null;
@@ -224,9 +225,9 @@ export class Camera {
       const dt = (t - last) * duration;
       last = t;
       if (this.held || this.calm()) return;
-      this.lean = (Math.PI / 180) * bank * (1 - 1.32 * ease.both(t));
+      const angle = bank * (1 - 1.32 * ease.both(t));
       const scale = Math.min(this.resting * close, this.size.width / 4.4, this.size.height / 4.2);
-      this.follow(at, scale / this.resting, dt, 55, end, up);
+      this.follow(at, scale / this.resting, dt, 55, end, up, angle);
     };
   }
   /** Pan with the body as it spins. Level the horizon and make room
@@ -234,7 +235,6 @@ export class Camera {
   descend(at: Point, up: number, close: number, roll: number, t: number, dt: number) {
     if (this.held || this.calm()) return;
     const settle = ease.both(Math.min(1, t));
-    this.lean = (roll * (1 - settle) * Math.PI) / 180;
     const scale = Math.min(close * this.resting, this.size.width / 3, this.size.height / 3.8);
     this.follow(
       at,
@@ -243,6 +243,7 @@ export class Camera {
       86,
       undefined,
       Math.max(0.26, up),
+      roll * (1 - settle),
     );
   }
   /** The player moves it by hand. */
@@ -288,9 +289,16 @@ export class Camera {
     if (!this.calm()) this.punch += by;
   }
   private clock = 0;
-  step(dt: number) {
+  step(dt: number, hurried = false) {
     this.clock += dt;
-    this.kick.age = this.held || this.calm() ? 1 : Math.min(1, this.kick.age + dt / 240);
+    // Speeding through a move should not multiply the camera kick
+    // or carry a bank from the previous shot into the next one.
+    if (hurried || this.calm()) {
+      this.lean = this.roll = this.creep = 0;
+      this.shaking = this.punch = 0;
+      this.kick.age = 1;
+    }
+    this.kick.age = this.held ? 1 : Math.min(1, this.kick.age + dt / 240);
     if (this.glide) {
       const { from, born, ms, way, flight } = this.glide;
       const t = flight?.t ?? Math.min(1, (this.clock - born) / ms);

@@ -34,6 +34,8 @@ function stage(state: Skirmish, mode = "normal") {
       frames.push({
         echoes: Object.values(people).filter((p) => p.echo),
         at: { ...people["you"]!.at },
+        pace: d.pace,
+        bank: d.camera.roll,
       });
       await Promise.resolve();
     }
@@ -141,6 +143,16 @@ describe("physical combat", () => {
       const run = act(boost.state, { kind: "move", to: { col: 6, row: 6 } }, rng);
       const frames = await play(run);
       expect(Math.max(...frames.map((f) => f.echoes.length))).toBe(mode === "normal" ? 2 : 0);
+      const rate = Math.min(...frames.map((f) => f.pace));
+      const bank = Math.max(...frames.map((f) => Math.abs(f.bank)));
+      if (mode === "normal") {
+        expect(rate).toBeLessThan(0.55);
+        expect(bank).toBeGreaterThan(0.03);
+      } else {
+        expect(rate).toBe(1);
+        expect(bank).toBe(0);
+      }
+      expect(frames.at(-1)!.pace).toBe(1);
       const path = [frames[0]!.at];
       for (const { echoes, at } of frames) {
         path.push(at);
@@ -153,6 +165,30 @@ describe("physical combat", () => {
       expect(mix.mock.calls).toEqual([[true], [false]]);
     },
   );
+  it("drops the exposures on the first hurried frame and lands on the same square", async () => {
+    const rng = seededRng(5);
+    const boosted = act(
+      startSkirmish("club", rng, "solo"),
+      { kind: "chrome", piece: "sandevistan" },
+      rng,
+    );
+    const run = act(boosted.state, { kind: "move", to: { col: 6, row: 6 } }, rng);
+    const { d } = stage(boosted.state);
+    const play = d.play(run.events, run.state);
+    let now = performance.now();
+    for (let i = 0; d.busy && i < 60; i++) {
+      const { people } = d.frame((now += 16), { width: 390, height: 844 });
+      const echoes = Object.values(people).some((p) => p.echo);
+      if (d.hurried) expect(echoes).toBe(false);
+      else if (echoes) d.hurried = true;
+    }
+    expect(d.hurried).toBe(true);
+    expect(d.busy).toBe(false);
+    await play;
+    expect(d.told).toEqual(run.state);
+    expect(d.pace).toBe(1);
+  });
+
   it.each([1, 2])("keeps open hits and misses clear of cover effects on seed %i", async (seed) => {
     const rng = seededRng(seed);
     const initial = startSkirmish("club", rng, "tech");

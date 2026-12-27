@@ -584,6 +584,33 @@ export class Effects {
     const image = this.stain("pool", at, 0.05);
     this.pools.push({ image, age: 0, ms: 5200, wide: wide * (0.85 + this.random() * 0.3) });
   }
+  private stride: { born: number; points: Spot[] }[] = [];
+  /** Expose the moving head and shoulders on the same frames as the
+   * runner, in world space. No chord across the inside of a corner. */
+  streak(now: number, points?: Spot[]) {
+    const trail = this.stride;
+    if (!points) {
+      trail.length = 0;
+      return;
+    }
+    while (trail.length && now - trail[0]!.born > 175) trail.shift();
+    const last = trail.at(-1);
+    if (!last || now - last.born >= 11) trail.push({ born: now, points });
+    const m = this.map.pixelsPerMetre;
+    for (let i = 1; i < trail.length; i++) {
+      const a = trail[i - 1]!,
+        b = trail[i]!;
+      const k = 1 - (now - a.born) / 175;
+      const color = between([0xff1b70, 0x8825ff, 0x166dff, 0x3ffff1], k);
+      for (let j = 0; j < (this.lean ? 1 : b.points.length); j++) {
+        const p = this.at(a.points[j]!),
+          q = this.at(b.points[j]!);
+        const width = m * (j ? 0.021 : 0.044) * (0.5 + k / 2);
+        this.bright.lineStyle(width * 4.5, color, 0.21 * k).lineBetween(p.x, p.y, q.x, q.y);
+        this.bright.lineStyle(width, color, 0.99 * k).lineBetween(p.x, p.y, q.x, q.y);
+      }
+    }
+  }
   private swing?: { left: number; sample: () => [Spot, Spot]; color: Edge };
   /** Trace the hilt and the tip after the body moves each frame. */
   sweep(ms: number, sample: () => [Spot, Spot], color: Edge = EDGE.steel) {
