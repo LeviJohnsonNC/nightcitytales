@@ -229,6 +229,49 @@ export function cuts() {
     verify();
   });
 
+  test("a direct cut across town waits for the whole painting without holding the previous face", async ({
+    page,
+  }) => {
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(/\/(?:merle-cade(?:-512)?\.webp|merle\.webm)$/, async (route) => {
+      await held;
+      await route.continue();
+    });
+    const { hero, next, verify } = await localLife(page);
+    const image = hero.getByRole("img");
+    const take = hero.locator("video");
+    await expect(take).toHaveAttribute("data-playing", "true");
+    const previous = await remember(take);
+    const input = page.locator("#life-intent");
+    await input.fill("One lap, then.");
+    try {
+      await next({ who: "merle" });
+      await expect(image).toHaveAttribute("alt", "Merle Cade");
+      await previous();
+      await expect(image).toHaveJSProperty("complete", false);
+      await expect(image).toHaveCSS("opacity", "0");
+      await expect(hero).toHaveAttribute("data-face", "rink");
+      await expect(hero).toHaveCSS("background-image", /radial-gradient/);
+      await expect(hero.locator("img.faces-room")).toHaveCount(0);
+      await expect(input).toBeFocused();
+      if (process.env["FACES_LIGHT"]) {
+        await hero.screenshot({
+          path: process.env["FACES_LIGHT"] + "/" + page.viewportSize()!.width + "-direct.png",
+          scale: "css",
+        });
+      }
+    } finally {
+      release();
+    }
+    await expect(take).toHaveAttribute("data-playing", "true");
+    await expect(image).toHaveCSS("opacity", "1");
+    await expect(input).toHaveValue("One lap, then.");
+    verify();
+  });
+
   test("an unavailable illustration falls through to its venue", async ({ page }) => {
     await page.route("**/images/life-pilot-v1/gio-katz*.webp", (r) => r.abort());
     const { hero, verify } = await localLife(page);

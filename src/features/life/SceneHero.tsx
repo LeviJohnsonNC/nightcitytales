@@ -89,6 +89,10 @@ export function SceneHero({
           sizes={sizes}
           fetchPriority="high"
           alt={alt}
+          onLoad={(e) => {
+            // Some browsers paint WebP in strips. Reveal the whole frame.
+            e.currentTarget.dataset["painted"] = "true";
+          }}
           onError={() => onFail(art.src)}
         />
       )}

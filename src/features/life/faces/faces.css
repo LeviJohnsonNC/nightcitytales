@@ -3,16 +3,33 @@
   --source: #ff9e5945;
   --bounce: #448dff47;
   --focus: 50% 26%;
+  --wash: #48322c;
   background: #0d1015;
 }
+/* A jump straight to a speaker has no prior room to hold. Use the
+ * incoming painting's light until the whole image can be shown. Never
+ * leave a former speaker or a different room under the new caption. */
+.life-spread > .life-hero[data-face]:not(:has(> img.faces-room)) {
+  background:
+    radial-gradient(ellipse 20% 49% at 18% 24%, var(--source), transparent),
+    radial-gradient(ellipse 29% 45% at 72% 14%, var(--bounce), transparent),
+    linear-gradient(177deg, var(--wash) 25%, #15151b);
+}
+.life-spread > .life-hero[data-face] > .faces-portrait:not([data-painted]) {
+  opacity: 0;
+  animation: none;
+}
 .life-spread > .life-hero[data-hour="day"] {
+  --wash: #735b49;
   --source: #ffda954a;
   --bounce: #98e2ff3d;
 }
 .life-spread > .life-hero[data-face="bodega"] {
+  --wash: #533523;
   --source: #ffad4559;
 }
 .life-spread > .life-hero[data-face="club"] {
+  --wash: #2a3e59;
   --source: #60e5ff38;
   --bounce: #9450e038;
 }
@@ -21,6 +38,7 @@
   --bounce: #dc39923d;
 }
 .life-spread > .life-hero[data-face="rink"] {
+  --wash: #502622;
   --source: #ff962c40;
   --bounce: #ff799b35;
 }
