@@ -1,4 +1,5 @@
 import { airFor, raining } from "./atmosphere";
+import { attackCue, drawAttack } from "./attackEffects";
 import { makeReturns } from "./floorReturns";
 import { showFlash } from "./flashBounce";
 import { prepareSprites, propLight } from "./spriteLight";
@@ -608,16 +609,18 @@ export function createCourtyard(
           given: !!data.contactOutcome,
         });
         const animated = !motion.matches && frame?.animate !== false;
-        // A small recoil/settle supports the authored pose; feet never drive position.
-        const recoil =
-          pose === "fire" && animated
-            ? Math.sin(
-                Math.min(
-                  1,
-                  (elapsed - SHOT_TIMING.fire) / (SHOT_TIMING.recover - SHOT_TIMING.fire),
-                ) * Math.PI,
-              )
-            : 0;
+        // Accelerate into the change of pose, then ease the recoil out.
+        // This offset affects only the drawing, never the unit's anchor.
+        const fire = Math.max(
+          0,
+          Math.min(1, (elapsed - SHOT_TIMING.fire) / (SHOT_TIMING.recover - SHOT_TIMING.fire)),
+        );
+        const push = animated ? Math.sin(Math.sqrt(fire) * Math.PI) : 0;
+        const recoil = pose === "fire" ? push : 0;
+        const toward = pose === "strike" && aim ? project(aim) : p;
+        const dx = toward.x - p.x;
+        const dy = toward.y - p.y;
+        const lunge = push * Math.min(0.3, (unitTop * 0.32) / Math.max(1, Math.hypot(dx, dy)));
         const side = unit.facing.endsWith("e") ? 1 : -1;
         const fall =
           pose === "fall"
@@ -632,10 +635,14 @@ export function createCourtyard(
             : 0;
         unit.sprite
           .setPosition(
-            -side * recoil * 2,
-            -recoil + breathe - (pose === "fall" ? (1 - fall) * 5 : 0),
+            dx * lunge - side * recoil * unitTop * 0.051,
+            dy * lunge - recoil * 0.95 + breathe - (pose === "fall" ? (1 - fall) * 5 : 0),
           )
-          .setAngle(pose === "hurt" && animated ? -side * 4 : 0);
+          .setAngle(
+            pose === "hurt" && animated
+              ? -side * 4
+              : side * (pose === "strike" ? push * 5 : -recoil * 2.3),
+          );
         unit.sprite.setAlpha(actor.defeated && !departure && data.exitReason !== "dead" ? 0.6 : 1);
         const under = actor.defeated && data.exitReason !== "dead" ? 0x879aa5 : 0xffffff;
         drawUnit(this, unit, {
@@ -786,64 +793,32 @@ export function createCourtyard(
           this.weather.lineBetween(x, y, x - 4, y + 13);
         }
       }
-      if (
-        frame &&
-        ["attack", "cover"].includes(frame.kind) &&
-        frame.attackStyle !== "melee" &&
-        frame.animate !== false &&
-        !motion.matches &&
-        elapsed >= SHOT_TIMING.fire &&
-        elapsed < SHOT_TIMING.impact + 80 &&
-        frame.actorId
-      ) {
-        const unit = units.get(frame.actorId);
-        const aim =
-          frame.aim ?? (frame.targetId ? model.live.data[frame.targetId]?.position : null);
-        if (unit && aim) {
-          const muzzle = muzzleAt(unit.figure?.weapon ?? null, unit.facing),
-            size = unitScale * (unit.figure?.look.size ?? 1),
-            p = project(aim);
-          const x = unit.container.x + unit.sprite.x + muzzle.x * size,
-            y = unit.container.y + unit.sprite.y + muzzle.y * size;
-          this.flash
-            .lineStyle(2, 0xffd599, 0.8)
-            .lineBetween(
-              x,
-              y,
-              p.x + (frame.hit === false ? 32 : 0),
-              p.y - (frame.kind === "cover" ? 16 : 0.55 * unitTop),
-            );
-          this.flash.fillStyle(0xffd599, 0.24).fillCircle(x, y, 18);
-          this.flash.fillStyle(0xfff4cb, 0.95).fillCircle(x, y, 4);
-        }
-      }
-      if (
-        frame?.hit === true &&
-        frame.animate !== false &&
-        !motion.matches &&
-        elapsed >= SHOT_TIMING.impact &&
-        elapsed < SHOT_TIMING.impact + 250
-      ) {
-        const aim =
-          frame.aim ?? (frame.targetId ? model.live.data[frame.targetId]?.position : null);
-        if (aim) {
-          const point = project(aim),
-            progress = (elapsed - SHOT_TIMING.impact) / 250;
-          const color = frame.kind === "cover" ? 0xffc783 : 0xc69587;
-          this.flash.fillStyle(color, (1 - progress) * 0.85);
-          for (let i = 0; i < 7; i++) {
-            const angle = i * 2.4;
-            this.flash.fillCircle(
-              point.x + Math.cos(angle) * progress * 22,
-              point.y -
-                (frame.kind === "cover" ? 16 : 0.55 * unitTop) +
-                Math.sin(angle) * progress * 15 +
-                progress * progress * 12,
-              (1 - progress) * 2.3,
-            );
-          }
-        }
-      }
+      if (!frame?.actorId) return;
+      const cue = attackCue(frame, elapsed, motion.matches);
+      if (!cue) return;
+      const unit = units.get(frame.actorId);
+      const aim = frame.aim ?? (frame.targetId && model.live.data[frame.targetId]?.position);
+      if (!unit || !aim) return;
+      const size = unitScale * (unit.figure?.look.size ?? 1);
+      const tip = muzzleAt(unit.figure?.weapon ?? null, unit.facing, frame.attackStyle === "melee");
+      const c = Math.cos(unit.sprite.rotation) * size,
+        s = Math.sin(unit.sprite.rotation) * size;
+      const from = {
+        x: unit.container.x + unit.sprite.x + tip.x * c - tip.y * s,
+        y: unit.container.y + unit.sprite.y + tip.y * c + tip.x * s,
+      };
+      const p = project(aim);
+      drawAttack(
+        this.flash,
+        frame,
+        cue,
+        from,
+        {
+          x: p.x,
+          y: p.y - (frame.kind === "cover" ? 16 : 0.55 * unitTop),
+        },
+        unitTop,
+      );
     }
   }
   /** Put one drawing of somebody on their spot, in the light that is there. */

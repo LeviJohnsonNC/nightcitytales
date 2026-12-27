@@ -981,18 +981,40 @@
   animation: combat-impact 0.8s ease-out both;
 }
 .combat-tracer {
-  animation: combat-tracer 0.5s ease-out both;
+  animation: combat-tracer 155ms linear both;
 }
 @keyframes combat-tracer {
   0% {
     opacity: 0;
+    stroke-dasharray: 0.5 1.1;
+    stroke-dashoffset: 0.5;
   }
   12% {
     opacity: 1;
   }
-  70%,
+  39% {
+    opacity: 1;
+    stroke-dasharray: 0.5 1.1;
+    stroke-dashoffset: -0.5;
+  }
   100% {
     opacity: 0;
+    stroke-dasharray: 0.5 1.1;
+    stroke-dashoffset: -1.05;
+  }
+}
+.combat-contact {
+  opacity: 0;
+  animation: combat-contact 214ms ease-out;
+}
+@keyframes combat-contact {
+  from {
+    opacity: 1;
+    transform: scale(0.28);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.5);
   }
 }
 @keyframes combat-impact {
@@ -1032,6 +1054,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .combat-impact,
+  .combat-contact,
   .combat-tracer {
     animation: none;
   }
@@ -1040,6 +1063,7 @@
   }
 }
 
+.combat-shot-playback.no-motion .combat-contact,
 .combat-shot-playback.no-motion .combat-tracer,
 .combat-shot-playback.no-motion .combat-impact {
   animation: none;
@@ -1177,14 +1201,6 @@
     margin-top: 10px;
   }
 }
-/* Scenic shots originate at the directional sprite's muzzle in Phaser. */
-.combat-scenic .combat-tracer {
-  visibility: hidden;
-}
-.combat-scenic .combat-impact {
-  animation-delay: 220ms;
-}
-
 .combat-volume {
   width: 65px;
   accent-color: #65eee0;

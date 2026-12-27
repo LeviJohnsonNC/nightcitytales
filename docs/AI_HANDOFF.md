@@ -1,8 +1,8 @@
-# Combat cinematography · 27 December 2026 01:25 UTC
+# Combat cinematography · 27 December 2026 01:39 UTC
 
 - [PR #587](https://github.com/LeviJohnsonNC/nightcitytales/pull/587) · `codex/combat-cinematography` on b013b84a in /private/tmp/nct-combat-01a2b4df. Keep the owner's original checkout untouched. Combat presentation only. Preserve rules, actions, rolls and saves.
-- Pushed through cc415461. 550be17d adds the sprint camera and fixes roll during hurry. Merging main (#586), preserving its handoff below. Next check the older board, then full gates. No blockers.
-- 260 skirmish tests, typecheck and scoped lint passed on the sprint batch. 6/6 camera browser cases before melee. Metal rifle 1376/1378 ms vs 1382/1381 baseline. Unsaved desktop and phone frames and logs in /Users/levijohnson/.codex/visualizations/2026/12/27/01a2b4df-94b5-7052-ad1e-93aa34cd283d (rush-verify2, rush2, toss3, duel5, camera-browser, impact-profile).
+- Pushed ad220c4d including shoulder, flight, force and falls, duel, grenade and sprint in src/features/skirmish. This batch shares flashes with src/features/play and frames saved attacks on the original board, including diagram view. Next verify the moving board with Life characters, run full gates and cut the review reel. No blockers.
+- Original board passed 54 focused tests, typecheck, scoped lint and 4/4 desktop/phone e2e/life-fight. Test now measures pan to a screen pixel after resizing and exact zoom. 260 skirmish tests at 550be17d. Unsaved frames and logs in /Users/levijohnson/.codex/visualizations/2026/12/27/01a2b4df-94b5-7052-ad1e-93aa34cd283d (exchange-verify, exchange-final, exchange-browser2, paired4, rush2, toss3, duel5, impact-profile).
 
 # Night City map · milestone 5 · 2026-12-27 00:48:01 UTC
 

@@ -7,7 +7,7 @@ import { standingWater } from "@/features/play/courtyard/afterRain";
 import type { StageBoard } from "@/features/play/courtyard/boardStage";
 import type { battlefieldProjection } from "@/features/play/battlefieldProjection";
 import type { Surface } from "./impact";
-import { drawContact, type Contact } from "./contact";
+import { drawContact, type Contact } from "@/features/play/courtyard/impactFlash";
 import { wake, type Flight } from "./flight";
 import { shardsOf } from "./shatter";
 import { layGrime } from "./grime";
@@ -1227,7 +1227,7 @@ export class Effects {
       });
   }
 
-  private contacts: Contact[] = [];
+  private contacts: (Contact & { at: Spot })[] = [];
   contact(at: Spot, direction: Point, size: number, color: number) {
     if (this.calm()) return;
     this.contacts.push({ at, direction, age: 0, ms: 138 + size * 93, size, color });

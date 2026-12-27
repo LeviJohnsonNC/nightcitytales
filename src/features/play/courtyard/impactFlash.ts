@@ -2,10 +2,8 @@
  * through hit stop, while the physical spray and debris hang in the air. */
 import type Phaser from "phaser";
 import type { Point } from "@/engine";
-import type { Spot } from "./effects";
 
 export type Contact = {
-  at: Spot;
   direction: Point;
   age: number;
   ms: number;
