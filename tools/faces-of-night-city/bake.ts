@@ -5,7 +5,19 @@ import sharp from "sharp";
 import { stage, type Take } from "./stage";
 import { gio } from "./gio";
 
-const takes: Record<string, Take> = { gio };
+import { merle } from "./merle";
+
+import { harlan } from "./harlan";
+
+import { ilsa } from "./ilsa";
+
+const takes: Record<string, Take> = {
+  gio,
+  ilsa,
+  merle,
+  harlan: harlan(),
+  "harlan-day": harlan(true),
+};
 const [id, folder = "faces.local/render", ...stills] = process.argv.slice(2);
 const take = takes[id];
 if (!take) throw new Error("Choose " + Object.keys(takes).join(", "));
@@ -38,7 +50,7 @@ if (stills.length) {
       "pipe:0",
       "-an",
       "-vf",
-      "scale=1024:-2:flags=lanczos",
+      height > width ? "scale=864:-2:flags=lanczos" : "scale=1024:-2:flags=lanczos",
       "-c:v",
       "libvpx-vp9",
       "-row-mt",

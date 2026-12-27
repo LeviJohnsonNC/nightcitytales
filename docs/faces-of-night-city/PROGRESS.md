@@ -20,3 +20,10 @@
 - Gio finishes a curl of fresh peel on a steel pick, looks up and listens. Rendered the articulated geometry, cloth and glass offline. Revised the eyelids, removed exposed streaks behind both wrists and inspected the prop and hand contacts enlarged. The 4.75 s silent VP9 take is 441,628 bytes. The original high priority image, name, dialogue controls and expansion stay available.
 - Focused lint and typecheck passed, 36 fast tests passed. Six Playwright cases on 5814 passed including both captures, 24 repeated changes per viewport, typing, pause under expand and one-shot playback. Phone and desktop samples in faces.local/gio had 41 and 44 ms poster delays. More measurements and failure handling checks due in M6.
 - Next stage the silver braid and the bell at the rail and stoop. No blocker. The phone is emulated.
+
+## M3 · 04:14 UTC
+
+- M2 committed and pushed as 717e36ef8f0b4a3ecaee9219e8ad91137649eae6. Tested this checkpoint on top of that head for #590. [Performance frames](acting.webp) and [art direction](README.md).
+- Merle keeps the rail under her elbow. Replaced the fabric exposed as the braid swings and corrected hard hair edges. Harlan’s left chrome thumb clears a modeled brass bell after one pluck. Checked contact in 40–70 ms steps. The near end of the grip and third bell extend the two in the original. Ilsa’s lens closes behind the eyelid. Her quiet take requires matching cast ID and art.
+- 55 focused tests, typecheck, focused lint and a separate strict TypeScript check of the offline renderer passed. Both sizes passed the 8-case Playwright run on 5814 and the 2-case repeat with the optical closeup. Inspected desktop and emulated phone crops and local timed samples from the encoded clips.
+- No blocker. Next refine lighting, composition and short-screen cuts. Continue with the rest of the cast, continuity fixes, broader stress checks and the review reel.

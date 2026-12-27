@@ -2,11 +2,9 @@ import {
   add,
   arc,
   bell,
-  clamp,
   ease,
   joint,
   spot,
-  sq,
   type Joint,
   type Light,
   type Surface,
@@ -19,8 +17,8 @@ export type Features = {
   jaw: number;
   head: string;
   centre?: [number, number];
-  crown?: number;
-  gaze?: [number, number];
+  fringe?: Surface["fringe"];
+  croppedHair?: boolean;
   blinks: number[];
   // Position of nose tip and high cheek in this particular sitting.
   nose?: [number, number];
@@ -85,15 +83,24 @@ function lids(pixels: Buffer, w: number, eyes: Eye[], amount: number, tilt: numb
           ease(lower + 0.05, lower - 0.05, v) *
           ease(open, open + 0.1, v);
         const albedo = at(cx * 2 + i, cy * 2 + 1.36 * scale + j * 0.63);
+        const crease = at(cx * 2 + i, cy * 2 + i * si - scale * (0.54 * curve + 0.12 - 0.18 * v));
         const shade =
           0.75 +
           0.24 * bell(v - line + 0.29, 0.25) -
-          0.71 * bell(v - line + 0.055, 0.107) -
+          0.71 * bell(v - line + 0.055, 0.107 - 0.045 * ease(15, 30, scale)) -
           0.22 * bell(v - open, 0.13);
         for (let c = 0; c < 3; c++) {
           const k = dest + c;
           const natural = pixels[k] * (1 - exposed) + pixels[iris + c] * exposed;
-          const skin = (0.2 * pixels[albedo + c] + 0.8 * color[c]) * shade;
+          const fine = ease(15, 30, scale);
+          const ridge = 0.74 + 0.18 * bell(v + 0.05, 0.18) - 0.09 * bell(v + 0.29, 0.028);
+          const pigment = 0.2 * pixels[albedo + c] + 0.8 * color[c];
+          const texture =
+            (0.48 * pixels[crease + c] + 0.42 * pixels[albedo + c] + 0.1 * color[c]) *
+            (ridge +
+              0.058 * ((Math.sin(i * 12.9898 + j * 78.233) * 43758.5453) % 1) +
+              0.027 * Math.sin(i * 0.71 + j * 0.45));
+          const skin = (pigment * (1 - fine) + texture * fine) * shade;
           pixels[k] = Math.min(255, Math.max(0, natural * (1 - strength) + strength * skin));
         }
       }
@@ -118,6 +125,7 @@ export function head(f: Features, act: (time: number) => Acting): Surface {
   return {
     name: "head",
     path: f.head,
+    fringe: f.fringe,
     step: 1,
     depth(x, y) {
       const u = ((x - x0) * co + (y - y0) * si) / d,
@@ -144,7 +152,10 @@ export function head(f: Features, act: (time: number) => Acting): Surface {
             next = add(p, [d * 0.037, -d * 0.059, d * 0.015], muscle);
           }
           const q = neck ? neck(next) : next;
-          return swivel(q);
+          const hit = swivel(q);
+          if (f.croppedHair && p[1] < 16 && hit[1] > p[1])
+            hit[1] = p[1] + (hit[1] - p[1]) * ease(0, 16, p[1]);
+          return hit;
         },
         light,
         detail:

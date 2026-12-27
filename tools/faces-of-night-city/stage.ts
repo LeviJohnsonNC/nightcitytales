@@ -82,6 +82,12 @@ export type Surface = {
   rig: (seconds: number) => Pose;
   /** A separately painted clean plate, if available. */
   plate?: string;
+  /** Blend a matching clean plate only where the limb can uncover it. */
+  reveal?: (x: number, y: number) => number;
+  /** Defocus beyond the focal plane, e.g. behind a street foreground. */
+  focus?: (x: number, y: number) => number;
+  /** Edge coverage of flyaways in the hair silhouette. */
+  fringe?: (x: number, y: number) => number;
   /** Small hard-surface props with their own geometry, parameterised by
    * length and angle. The parameterisation can also wind a strip of peel. */
   prop?: {
@@ -288,6 +294,27 @@ export async function stage({ source, surfaces }: Take, sub = 1) {
     sharp(f).removeAlpha().resize(width, height, { fit: "fill" }).raw().toBuffer();
   const base = await load(source);
   const masks = await Promise.all(surfaces.map((s) => contour(s.path, width, height)));
+  for (const [i, surface] of surfaces.entries()) {
+    if (!surface.fringe) continue;
+    const mask = masks[i];
+    const feather = await sharp(mask, { raw: { width, height, channels: 1 } })
+      .blur(6)
+      .greyscale()
+      .raw()
+      .toBuffer();
+    for (let n = 0; n < mask.length; n++) {
+      const k = surface.fringe((n % width) / 2, ((n / width) | 0) / 2);
+      if (!k) continue;
+      const edge = feather[n] / 255;
+      const rim = ease(
+        54,
+        171,
+        base[3 * n] * 0.42 + base[3 * n + 1] * 0.52 + base[3 * n + 2] * 0.06,
+      );
+      const coverage = Math.max(ease(0.09, 0.85, edge), ease(0.008, 0.42, edge) * rim);
+      mask[n] = mask[n] * (1 - k) + 255 * k * coverage;
+    }
+  }
   const layers: Layer[] = [];
   for (const [i, surface] of surfaces.entries()) {
     const pixels = surface.prop
@@ -295,6 +322,28 @@ export async function stage({ source, surfaces }: Take, sub = 1) {
       : surface.plate
         ? await load(surface.plate)
         : Buffer.from(base);
+    if (surface.focus) {
+      const bokeh = await sharp(pixels, { raw: { width, height, channels: 3 } })
+        .blur(1.84)
+        .raw()
+        .toBuffer();
+      for (let n = 0; n < width * height; n++) {
+        const k = clamp(surface.focus((n % width) / 2, ((n / width) | 0) / 2));
+        for (let ch = 0; ch < 3; ch++) {
+          const m = n * 3 + ch;
+          pixels[m] = pixels[m] * (1 - k) + bokeh[m] * k;
+        }
+      }
+    }
+    if (surface.reveal) {
+      for (let n = 0; n < width * height; n++) {
+        const k = surface.reveal((n % width) / 2, ((n / width) | 0) / 2);
+        for (let ch = 0; ch < 3; ch++) {
+          const m = n * 3 + ch;
+          pixels[m] = base[m] * (1 - k) + pixels[m] * k;
+        }
+      }
+    }
     if (!surface.plate && !surface.prop && i + 1 < surfaces.length) {
       const front = Buffer.alloc(width * height);
       for (const [n, m] of masks.entries())

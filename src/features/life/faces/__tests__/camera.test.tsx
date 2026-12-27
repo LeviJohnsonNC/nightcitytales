@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import { gmNotesEventData, type GmNotes } from "@/engine";
 import type { CampaignEvent, CampaignNpc, Json } from "@/lib/backend";
 import { SceneHero } from "../../SceneHero";
-import { lifeSceneMoment } from "../../sceneMoment";
+import { sceneArt } from "../../sceneArt";
+import { conversationShot } from "../shot";
+import { lifeSceneMoment, roomScene } from "../../sceneMoment";
 import { faceOfContact } from "../../alsoHere";
 import { pilotPerson } from "../../scenePilot";
 import { portraitOfContact, speakingPortrait } from "../../scenePortrait";
@@ -163,5 +165,57 @@ describe("the conversation camera", () => {
       }
     }
     expect(files.size).toBe(20);
+  });
+});
+
+describe("silent takes", () => {
+  function local(at: string, who: string, where: string, minute = 1315) {
+    const event = row(1, "life_narration", {
+      at,
+      ...gmNotesEventData({ where, view: { at } }),
+    } as Json);
+    return conversationShot(
+      pilotPerson(at, who)!,
+      at,
+      { day: 1, minute },
+      roomScene(at, event, false, minute),
+      sceneArt(at),
+    );
+  }
+  it("matches a precise sitting, its surroundings and the game's clock", () => {
+    expect(local("g6", "gio", "Downstairs bar").take).toMatch(/\/gio\.webm$/);
+    expect(local("t10", "merle", "Rink rail").take).toMatch(/\/merle\.webm$/);
+    expect(local("t9", "harlan", "Front stoop", 710).take).toMatch(/\/harlan-day\.webm$/);
+    expect(local("t9", "harlan", "Front stoop").take).toMatch(/\/harlan\.webm$/);
+    expect(local("g6", "gio", "Dance floor").take).toBeNull();
+    expect(local("t10", "merle", "Rinkside bar").take).toBeNull();
+    expect(local("t9", "harlan", "Burning Bright Bodega").take).toBeNull();
+    expect(local("g6", "gio", "Street outside the club").take).toBeNull();
+  });
+  it("keeps an optical closeup on the right identity even when display names collide", () => {
+    const cast = { ...met, name: "Ilsa Bräun", npc_id: "ilsa-braun", data: {} };
+    const base = sceneArt("g6");
+    const select = (id: string) =>
+      conversationShot(
+        portraitOfContact("local", { ...cast, npc_id: id })!,
+        "g6",
+        { day: 1, minute: 1315 },
+        base,
+        base,
+      ).take;
+    expect(select("ilsa-braun")).toMatch(/\/ilsa\.webm$/);
+    expect(select("another-id")).toBeNull();
+  });
+  it("keeps another room, an unknown painting and a returned contact elsewhere static", () => {
+    const base = sceneArt("g6");
+    const choose = (portrait: NonNullable<ReturnType<typeof pilotPerson>>, scene = base) =>
+      conversationShot(portrait, "g6", { day: 1, minute: 1250 }, scene, base).take;
+    const sitter = pilotPerson("g6", "gio")!;
+    expect(choose(sitter)).toMatch(/\/gio\.webm$/);
+    expect(
+      choose({ ...sitter, artwork: { src: "/images/unfamiliar.webp", srcSet: "" } }),
+    ).toBeNull();
+    expect(choose(pilotPerson("t9", "harlan")!)).toBeNull();
+    expect(choose(sitter, { ...base, viewCaption: "Room illustration" })).toBeNull();
   });
 });

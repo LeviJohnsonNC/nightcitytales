@@ -14,6 +14,7 @@ const people = {
   harlan: ["t9", "Front stoop", "Harlan Poe", "Second one’s in tune. Mostly."],
   ayu: ["t9", "Palms courtyard", "Ayu Lin", "Give it a week. You’ll see."],
   inez: ["t9", "Burning Bright Bodega", "Inez Solano", "Leave a little room for the bread."],
+  ilsa: ["g6", "Velvet alcove", "Ilsa Bräun", "I can give you a minute."],
   kit: ["g6", "Downstairs bar", "Kit Mwangi", "Same time tomorrow?"],
   keeper: ["o3", "counter", "Mama Ishii", "Take a good look."],
 } as const;
@@ -35,8 +36,9 @@ export function visit({ who, day = 1, minute = 1315, cut }: Shot, words?: string
   const [at, where, name, line] = people[who];
   db = freshDb({ location: at, day });
   db.campaign.minute = minute;
-  const contact = who === "kit";
-  const id = contact ? "kit-mwangi" : who === "keeper" ? "street@o3" : who;
+  const contact = who === "kit" || who === "ilsa";
+  const id =
+    who === "ilsa" ? "ilsa-braun" : contact ? "kit-mwangi" : who === "keeper" ? "street@o3" : who;
   if (contact && cut !== "away") {
     void api.saveCampaignNpc(CAMPAIGN_ID, id, { name });
     if (cut === "dead") db.npcs[0]!.status = "dead";

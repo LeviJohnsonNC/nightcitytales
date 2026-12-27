@@ -13,6 +13,8 @@ export type ScenePortrait = {
   name: string;
   role: string;
   artwork: PlaceArtwork;
+  /** Only an identity confirmed by the standing cast, never a name-only contact match. */
+  castId?: string;
 };
 
 /** Existing identities keep their canonical portrait on the first day of
@@ -40,6 +42,7 @@ export function portraitOfFace(
   if (face.kind === "story") return null;
   if (face.kind === "person")
     return {
+      castId: face.npc.id,
       name: face.npc.name,
       role: face.npc.role,
       artwork:
@@ -73,6 +76,7 @@ export function portraitOfCastName(name: string, day = 1): ScenePortrait | null 
   const npc = NPC_DIRECTORY.find((entry) => entry.name === name);
   return npc && isPerson(npc)
     ? {
+        castId: npc.id,
         name: npc.name,
         role: npc.role,
         artwork: laterPortrait(`life.cast.${npc.id}`, npc.name, day) ?? npcArtwork(npc),
@@ -100,6 +104,7 @@ export function portraitOfContact(
   );
   return npc && isPerson(npc)
     ? {
+        ...(npc.id === contact.npc_id && npc.name === contact.name && { castId: npc.id }),
         name: npc.name,
         role: npc.role,
         artwork: laterPortrait(`life.cast.${npc.id}`, npc.name, day) ?? npcArtwork(npc),

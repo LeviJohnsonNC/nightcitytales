@@ -67,3 +67,35 @@ test("Gio listens once, pauses under the expanded portrait and leaves the typed 
   await expect(reply).toHaveValue("Which glass did you use? I’ll wait.");
   verify();
 });
+
+test("the rink and stoop replace the previous take and release its decoder", async ({ page }) => {
+  const { hero, next, verify } = await localLife(page, { who: "merle" });
+  const video = hero.locator("video");
+  const reply = page.locator("#life-intent");
+  await expect(video).toHaveAttribute("src", /\/merle\.webm$/);
+  await expect(video).toHaveAttribute("data-playing", "true");
+  await reply.fill("I lean against the rail.");
+  for (const [minute, file] of [
+    [745, "harlan-day"],
+    [1315, "harlan"],
+  ] as const) {
+    const previous = await video.elementHandle();
+    await next({ who: "harlan", minute });
+    await expect(video).toHaveAttribute("src", "/images/faces-of-night-city/" + file + ".webm");
+    await expect(video).toHaveAttribute("data-playing", "true");
+    expect(
+      await previous!.evaluate(
+        (v: HTMLVideoElement) => !v.isConnected && v.paused && !v.hasAttribute("src"),
+      ),
+    ).toBe(true);
+    await previous!.dispose();
+    await expect(reply).toBeFocused();
+    await expect(reply).toHaveValue("I lean against the rail.");
+  }
+  await next({ who: "ilsa" });
+  await expect(video).toHaveAttribute("src", /\/ilsa\.webm$/);
+  await expect(hero.getByRole("img")).toHaveAttribute("alt", "Ilsa Bräun");
+  await expect(video).toHaveAttribute("data-playing", "true");
+  await expect(reply).toBeFocused();
+  verify();
+});

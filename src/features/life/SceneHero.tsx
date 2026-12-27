@@ -54,7 +54,7 @@ export function SceneHero({
   const art = picture && !failed.has(picture.src) ? picture : undefined;
   const shot =
     illustrated && focusPortrait && !focusItem && art
-      ? conversationShot(focusPortrait, locationKey, clock, scene, base.title)
+      ? conversationShot(focusPortrait, locationKey, clock, scene, base)
       : null;
   const room = scene.artwork?.srcSet?.match(/(\/images\/[^ ,]+) 512w/)?.[1] ?? scene.artwork?.src;
   const alt = focus?.name ?? scene.alt;

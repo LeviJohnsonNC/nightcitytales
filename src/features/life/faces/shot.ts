@@ -1,6 +1,23 @@
 import { hourAt, placeKeyOf, type GameClock } from "@/engine";
+import { sceneArt as catalogArt } from "@/features/chargen/art";
 import type { SceneArt } from "../sceneArt";
 import type { ScenePortrait } from "../scenePortrait";
+
+// Bind the take to an exact sitting. Replacing an illustration is safe
+// even when the artist reuses the same character slot in the manifest.
+const pilot = "/images/life-pilot-v1/";
+type Sitting = { at: string; area: string; take: string; daylight?: string };
+const sittings: Record<string, Sitting> = {
+  [pilot + "gio-katz.webp"]: { at: "g6", area: "bar", take: "gio" },
+  [pilot + "merle-cade.webp"]: { at: "t10", area: "rail", take: "merle" },
+  [pilot + "harlan-poe.webp"]: { at: "t9", area: "stoop", take: "harlan", daylight: "harlan-day" },
+};
+
+// Prop-free closeups can follow a known contact. The ID and painting
+// must agree. The legacy name-only contact fallback remains a still.
+const closeups: Record<string, { id: string; take: string }> = {
+  "/images/cast/ilsa-braun.webp": { id: "ilsa-braun", take: "ilsa" },
+};
 
 /** Never start with a caption. The same person can be "Bartender", "Gio"
  * or "Gio Katz". Start with the illustration Life already selected. */
@@ -9,18 +26,32 @@ export function conversationShot(
   location: string | null,
   clock: GameClock,
   scene: SceneArt,
-  venue: string,
+  base: SceneArt,
 ) {
   const place = placeKeyOf(location);
   const hour = hourAt(clock.minute);
-  const src = portrait.artwork.src;
   const light = place === "g6" ? "club" : place === "t10" ? "rink" : hour;
-  const take =
-    src === "/images/life-pilot-v1/gio-katz.webp" &&
-    place === "g6" &&
-    (scene.title === venue ||
-      scene.artwork?.src === "/images/life-pilot-v1/atlantis-downstairs-bar.webp")
-      ? "/images/faces-of-night-city/gio.webm"
+  const sitting = sittings[portrait.artwork.src];
+  const closeup = closeups[portrait.artwork.src];
+  let take =
+    closeup && closeup.id === portrait.castId
+      ? "/images/faces-of-night-city/" + closeup.take + ".webm"
       : null;
+  if (sitting && sitting.at === place && scene.artwork) {
+    const src = scene.artwork.src;
+    // Accept a venue-wide shot or this area. Never bring a bar to the
+    // dance floor, an unpictured room, a different venue or the street.
+    const room = `life.area.${place}.${sitting.area}`;
+    const local = src === catalogArt(room, "").src || src === catalogArt(room + "." + hour, "").src;
+    const venue =
+      scene.title === base.title &&
+      scene.precision === "place" &&
+      ((!scene.viewCaption && src === base.artwork?.src) ||
+        src === catalogArt(`life.venue.${place}.${hour}`, "").src);
+    if (local || venue) {
+      const file = hour === "day" && sitting.daylight ? sitting.daylight : sitting.take;
+      take = "/images/faces-of-night-city/" + file + ".webm";
+    }
+  }
   return { light, hour, take };
 }
