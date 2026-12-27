@@ -264,7 +264,7 @@ body:has(.hm-projection) .hm-over {
   box-shadow: 0 0 10px #ffd95a;
 }
 .hm-beacon:before {
-  height: 36px;
+  height: var(--stem, 36px);
   width: 2px;
 }
 .hm-beacon:after {
@@ -276,14 +276,24 @@ body:has(.hm-projection) .hm-over {
 .hm-beacon b {
   position: absolute;
   width: max-content;
-  max-width: min(165px, 36vw);
+  max-width: min(180px, 48vw);
+  overflow-wrap: anywhere;
   transform: translate(-50%, -100%);
-  top: -36px;
+  left: var(--shift, 0);
+  top: calc(-1 * var(--stem, 36px));
   background: #fff284;
   color: #150c26;
   padding: 5px 9px;
   box-shadow: 0 0 0 2px #21192a;
   font-weight: 800;
+}
+.hm-beacon[data-below]:before {
+  top: 0;
+  bottom: auto;
+}
+.hm-beacon[data-below] b {
+  top: var(--stem);
+  transform: translateX(-50%);
 }
 .hm-beacon b svg:not(.hm-disc) {
   width: 14px;

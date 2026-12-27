@@ -184,6 +184,21 @@ describe("evidence at an address", () => {
     expect(local.get("s2")?.asALocal.length).toBeGreaterThan(0);
     expect(local.get("g6")).toBeUndefined();
   });
+  it("keeps neighbourhood knowledge out of the four venue progress bars", () => {
+    const { character } = freshDb();
+    character.skills.push({
+      ...character.skills[0]!,
+      skill_id: "local_expert",
+      level: 6,
+      specialization: "Heywood Docks",
+    });
+    const places = { s1: { ...startingState("s1"), visits: 6 } };
+    const local = knowledgeOf(directory({}), places, character);
+    expect(local.get("s2")).toMatchObject({ visits: 0, opened: 3, next: 6 });
+    expect(local.get("s1")).toMatchObject({ visits: 6, opened: 4, next: null });
+    expect(local.get("s1")?.asALocal).toEqual(placeIntel("s1", places.s1, 6)?.asALocal);
+    expect(local.get("s1")?.asALocal.length).toBeGreaterThan(0);
+  });
   it("limits private search words to their chosen personal tab and topic", () => {
     const p: PersonalSelection = {
       favorites: new Set(["p4"]),

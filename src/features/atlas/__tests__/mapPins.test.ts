@@ -37,6 +37,18 @@ describe("map pins", () => {
     expect(pins.map((p) => p.key)).toEqual(["s1", "g6", "t10"]);
     expect(plot(pins, v, frame, false).map((p) => p.key)).toEqual(["s1", "g6"]);
   });
+  it.each([
+    [490, 306],
+    [471, 291],
+  ])("keeps North Heywood clear of a landscape phone's zoom control (%i × %i)", (width, height) => {
+    const screen = { width, height, flat: false };
+    const here = "heywood_docks";
+    const view = cameraView(frameTarget({ kind: "skyline" }, screen, here), screen);
+    const pins = mapPins(entries, here, [], trace, undefined, null, view, screen);
+    const marker = plot(pins, view, screen, true).find((p) => p.key === "north_heywood")!;
+    expect(marker.x + 16).toBeLessThan(width - 47);
+    expect(marker.x - marker.dx).toBeCloseTo(view.project(marker.point).x);
+  });
   it("gives the shortest filtered trips priority and exposes their real quote", () => {
     const times = new Map([
       ["s1", 7],

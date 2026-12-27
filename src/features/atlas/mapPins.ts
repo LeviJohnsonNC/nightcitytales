@@ -34,6 +34,11 @@ export type Plotted = Pin & { x: number; y: number; text: boolean; dx: number; d
 export function plot(pins: Pin[], view: View, frame: Frame, labels: boolean) {
   const { width, height } = frame;
   const small = width < 640 || height < 420;
+  // Match the right-hand docks in mapScene.css. The camera buttons
+  // share a single horizontal strip on very short screens.
+  const narrow = width < 540 || height < 460;
+  const toolsLeft = width - (height < 205 ? 129 : narrow ? 47 : 60);
+  const toolsHeight = height < 205 ? 19 : narrow ? 58 : 67;
   // On a phone, keep distinct, tappable glyphs where six wide time labels
   // would obscure most of the city. The directory retains every title.
   const compact = small && pins.filter((p) => p.note).length > 4;
@@ -70,19 +75,24 @@ export function plot(pins: Pin[], view: View, frame: Frame, labels: boolean) {
       const shift = shifts[attempt - choices.length] ?? 0;
       const symbol = icon || shift !== 0;
       const inset = timed && labels && !symbol ? Math.min(width / 2 - 18, 3 + textWidth / 2) : 23;
-      const dx =
+      const proposed =
         shift ||
         (essential || timed
           ? Math.min(width - inset - (timed ? 28 : 0), Math.max(inset, x)) - x
           : 0);
       if (shift && (x + shift < 18 || x + shift > width - 66)) continue;
-      const xx = x + dx,
-        yy = y + dy;
+      const yy = y + dy;
+      const nearTools = Math.abs(yy - height / 2) < toolsHeight + Math.max(16, size);
+      const xx = nearTools
+        ? Math.min(x + proposed, toolsLeft - Math.max(16, size) - 3)
+        : x + proposed;
+      const dx = xx - x;
       const text =
         labels &&
         !symbol &&
         xx > textWidth * 0.5 &&
         xx < width - textWidth * 0.5 - 25 &&
+        (Math.abs(yy - height / 2) > toolsHeight + 40 || xx + textWidth * 0.5 < toolsLeft) &&
         yy - 34 > minY;
       const half = text ? Math.max(size, textWidth * 0.5) : size;
       const box = {

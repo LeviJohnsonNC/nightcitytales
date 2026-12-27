@@ -155,7 +155,9 @@ export function knowledgeOf(
       known: intel.known,
       asALocal: intel.asALocal,
       visits: intel.visits,
-      opened: opened.length,
+      // Neighbourhood knowledge adds facts without unlocking the
+      // venue's final, visit-only tier.
+      opened: INTEL_LADDER.filter((step) => opened.includes(step.rung)).length,
       next: next?.visits ?? null,
     });
   }

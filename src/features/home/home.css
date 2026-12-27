@@ -1305,6 +1305,7 @@
     width: 33px;
   }
   .hm-tools > .hm-leave {
+    width: auto;
     padding-inline: 4px;
   }
 }
@@ -1320,6 +1321,15 @@
   .hm-tools {
     flex: 1;
     max-width: max-content;
+  }
+  /* Life has a reply field under the room. Leave it on screen when
+     returning from the map, even with notices in the left column. */
+  .hm-over:has(.hm-foot):not([data-decorating], [data-clear]) .hm-top {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  .hm-over:has(.hm-foot):not([data-decorating], [data-clear]) .hm-purse {
+    max-height: 100%;
   }
   .hm-purse {
     width: clamp(174px, 34vw, 263px);

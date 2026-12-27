@@ -84,11 +84,28 @@ export function LayerSummary({
   entry: Entry;
   query: string;
 }) {
+  const words = normalize(query)
+    .split(" ")
+    .filter((word) => word && !entry.keywords.includes(word));
   return (
     <>
       {notes.map((note, i) => {
         const { layer, title, detail } = note;
         const matches = stockMatch(note, query);
+        // A person's name can occur in an older entry. Show the line
+        // that earned this result even when a more recent one exists.
+        const fact = words.length
+          ? note.facts?.find((line) => {
+              const text = normalize(line);
+              return words.every((word) => text.includes(word));
+            })
+          : undefined;
+        if (fact)
+          return (
+            <small key={i} data-layer={layer} className="nc-reason nc-found">
+              {fact}
+            </small>
+          );
         return (
           <small data-layer={layer} className="nc-reason" key={i}>
             <em>{matches.length ? matches.slice(0, 2).join(" · ") : title}</em>

@@ -1,5 +1,11 @@
 /* The star edits a saved preference. A lit signal still means something
    is happening now, independent of favorites and the record of a visit. */
+.nc-address .nc-found {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
 .nc-saved {
   color: #ffdb71;
 }
@@ -290,6 +296,29 @@
   display: block;
   margin-top: 8px;
   color: var(--gold);
+}
+/* On a short phone the first entry should be visible above Travel.
+   Keep the top-down map useful, including its full-screen shortcut. */
+@media (max-width: 620px) and (orientation: portrait) and (min-height: 466px) {
+  .nc-atlas:not([data-expanded]) .nc-main:has(.nc-photo[data-record]) {
+    grid-template-rows: clamp(152px, 28dvh, 255px) minmax(0, 1fr);
+  }
+}
+@media (max-width: 800px), (max-height: 700px) {
+  .nc-photo[data-record] {
+    min-height: 83px;
+    padding: 11px;
+    padding-right: 101px;
+  }
+  .nc-photo[data-record] h2 {
+    font-size: clamp(18px, 5.9cqw, 24px);
+  }
+  .nc-photo[data-record]::after {
+    background: linear-gradient(0deg, #040915 0%, #070c1b92 62%, transparent);
+  }
+  .nc-photo[data-record] ~ .nc-place-records {
+    margin-top: 6px;
+  }
 }
 @container (max-width:330px) {
   .nc-directory-tools .nc-text {

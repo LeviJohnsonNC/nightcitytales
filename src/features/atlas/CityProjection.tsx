@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { DISTRICTS, describePosition, getPlace, getDistrict } from "@/engine/geography";
 import { MAP_PICTURE } from "./mapWarp";
-import { atAddress, MAP_HEIGHT, MAP_WIDTH, type Point, type View } from "./scene/camera";
+import { atAddress, clamp, MAP_HEIGHT, MAP_WIDTH, type Point, type View } from "./scene/camera";
 import { projectionOrbit } from "./scene/projection";
 import { ReliefLayer } from "./scene/ReliefLayer";
 import { useReducedMotion } from "./useReducedMotion";
@@ -78,6 +78,8 @@ function Emitter() {
  * clock, including when a slow device drops the ambient animation. */
 export default function CityProjection({ from, minute, favorites = [], onPlan }: Props) {
   const owner = useRef<HTMLDivElement>(null);
+  const title = useRef<HTMLDivElement>(null);
+  const bounds = useRef({ half: 0, height: 0, top: 0, right: 0 });
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [flat, setFlat] = useState(false);
   const still = useReducedMotion();
@@ -103,10 +105,38 @@ export default function CityProjection({ from, minute, favorites = [], onPlan }:
     .map((k) => atAddress(k));
   const label = key ? locate(key) : from ? "Home" : "Night City";
   const Icon = key ? (starred.includes(key) ? Star : Crosshair) : from ? House : Layers3;
+  // Read the DOM once per selection or resize, never on an orbit frame.
+  useLayoutEffect(() => {
+    const tag = beacon.current?.firstElementChild;
+    if (!tag) return;
+    const scene = owner.current!.getBoundingClientRect();
+    const head = title.current!.getBoundingClientRect();
+    const box = tag.getBoundingClientRect();
+    bounds.current = {
+      half: box.width * 0.5,
+      height: box.height,
+      top: head.bottom - scene.top + 8,
+      right: head.right - scene.left + 8,
+    };
+  }, [frame, label]);
+
   const place = (el: Element | null | undefined, p: Point | undefined, view: View) => {
     if (!(el instanceof HTMLElement) || !p) return;
     const { x, y } = view.project(p);
     el.style.transform = "translate3d(" + x.toFixed(1) + "px," + y.toFixed(1) + "px,0)";
+    if (el === beacon.current) {
+      const box = bounds.current;
+      const center = clamp(x, box.half + 5, frame.width - box.half - 5);
+      const ceiling = center - box.half < box.right ? Math.max(5, box.top) : 5;
+      const above = y - ceiling - box.height;
+      const below = above < 12;
+      const stem = below
+        ? Math.min(Math.max(25, ceiling - y), frame.height - y - box.height - 5)
+        : Math.min(36, above);
+      el.toggleAttribute("data-below", below);
+      el.style.setProperty("--stem", Math.max(0, stem) + "px");
+      el.style.setProperty("--shift", center - x + "px");
+    }
   };
   function camera(delta: number) {
     bearing.current = (bearing.current + delta * 0.0045) % 360;
@@ -135,7 +165,7 @@ export default function CityProjection({ from, minute, favorites = [], onPlan }:
   };
   return (
     <>
-      <div className="hm-holo-title">
+      <div className="hm-holo-title" ref={title}>
         <small>
           <Layers3 aria-hidden /> Apartment projection
         </small>

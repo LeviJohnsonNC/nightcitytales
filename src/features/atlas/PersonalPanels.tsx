@@ -179,18 +179,19 @@ export function PlaceRecords({ entry, book }: { entry: Entry; book: PersonalMap 
   const info = knowledge.get(entry.key);
   const all = history.get(entry.key) ?? [];
   const moments = tab === "history" && topic ? all.filter((m) => m.kind === topic) : all;
+  const intel = info && (
+    <details className="nc-intel" open={tab === "intel"}>
+      <summary>
+        <ScanLine aria-hidden />
+        Place intel <span>{info.known.length}</span>
+        <ChevronDown aria-hidden />
+      </summary>
+      <Intel info={info} />
+    </details>
+  );
   return (
     <div className="nc-place-records">
-      {info && (
-        <details className="nc-intel" open={tab === "intel"}>
-          <summary>
-            <ScanLine aria-hidden />
-            Place intel <span>{info.known.length}</span>
-            <ChevronDown aria-hidden />
-          </summary>
-          <Intel info={info} />
-        </details>
-      )}
+      {tab !== "history" && intel}
       {!!moments.length && (
         <details className="nc-history" open={tab === "history"}>
           <summary>
@@ -201,6 +202,7 @@ export function PlaceRecords({ entry, book }: { entry: Entry; book: PersonalMap 
           <MemoryList rows={moments} />
         </details>
       )}
+      {tab === "history" && intel}
     </div>
   );
 }

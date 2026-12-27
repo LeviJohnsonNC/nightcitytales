@@ -31,7 +31,7 @@ export type LayerNote = {
   detail?: string;
   stock?: string[];
   personal?: "favorites" | "history" | "intel";
-  search?: string;
+  facts?: string[];
 };
 export type LayerIndex = {
   addresses: Map<string, LayerNote[]>;
@@ -192,13 +192,13 @@ function personalRows(index: LayerIndex, p: PersonalSelection) {
         rows.filter((r) => r.layer !== "personal"),
       );
   }
-  function mark(key: string, title: string, detail: string, search = "") {
+  function mark(key: string, title: string, detail: string, facts: string[] = []) {
     addresses.set(key, [
       {
         layer: "personal",
         title,
         detail,
-        search,
+        facts,
         personal: p.tab === "stops" ? "favorites" : p.tab,
       },
       ...(addresses.get(key) ?? []),
@@ -213,7 +213,7 @@ function personalRows(index: LayerIndex, p: PersonalSelection) {
         key,
         visits ? visits + (visits === 1 ? " visit" : " visits") : "Local Expert",
         info.known.length + " known " + (info.known.length === 1 ? "detail" : "details"),
-        info.known.join(" "),
+        info.known,
       );
     }
   } else {
@@ -229,7 +229,11 @@ function personalRows(index: LayerIndex, p: PersonalSelection) {
         key,
         label,
         first.title,
-        moments.map((m) => [memoryNames[m.kind], m.title, m.detail].join(" ")).join(" "),
+        moments.map((m) =>
+          [m.day === null ? null : "Day " + m.day, memoryNames[m.kind], m.title, m.detail]
+            .filter(Boolean)
+            .join(" · "),
+        ),
       );
     }
   }
@@ -269,8 +273,8 @@ export function activeLayers(
       key,
       normalize(
         visible
-          .map(({ title, detail, stock, search }) =>
-            [title, detail, search, ...(stock ?? [])].join(" "),
+          .map(({ title, detail, stock, facts }) =>
+            [title, detail, ...(facts ?? []), ...(stock ?? [])].join(" "),
           )
           .join(" "),
       ),

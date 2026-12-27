@@ -181,6 +181,8 @@ test("blocked and stale trips keep the plan and never create a receipt", async (
   const { dialog, errors } = await openMap(page, "busy");
   await button(page, "Ammo").click();
   await button(page, "Surprise me").click();
+  await expect(dialog.locator(".nc-go")).toHaveCount(0);
+  await dialog.getByRole("button", { name: /Preview trip/ }).click();
   await expect(dialog.locator(".nc-go")).toBeDisabled();
   await expect(page.locator("output")).toHaveText("[]");
   await page.goto("/scene-review?atlas&stale");
@@ -533,9 +535,12 @@ test("personal history filters fights, people and outcomes without undo or GM de
   await expect(record).toContainText("a wall of smoke");
   await expect(record).not.toContainText("Abandoned");
   await button(page, "Explore").click();
-  await filter.selectOption("people");
+  await filter.selectOption("");
   await page.getByRole("searchbox").fill("Silk");
   await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText("her brother");
+  await expect(rows).not.toContainText("stood down");
+  await filter.selectOption("people");
   await rows.click();
   await expect(record).toContainText("her brother");
   await expect(record).not.toContainText("stood down");

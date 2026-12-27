@@ -227,7 +227,12 @@ export function DirectoryPanel({
           </button>
           <div aria-live="polite">
             <small>
-              {idea.entry.known ? "Return visit" : "New to you"} · {idea.entry.district.name}
+              {book.selection.knowledge.get(idea.entry.key)?.visits
+                ? "Return visit"
+                : idea.entry.known
+                  ? "Known place"
+                  : "New to you"}{" "}
+              · {idea.entry.district.name}
             </small>
             <h3>{idea.entry.name}</h3>
             <p>
@@ -436,7 +441,7 @@ export function PlacePanel({
   const blurb = isDistrict ? district.blurb : getPlace(entry.key)?.blurb;
   return (
     <>
-      <div className="nc-photo">
+      <div className="nc-photo" data-record={showRecords || undefined}>
         <Artwork entry={entry} />
         <SavePlace entry={entry} book={book} />
         <div>
@@ -449,6 +454,7 @@ export function PlacePanel({
           Favorite change didn’t save. Try again.
         </p>
       )}
+      {showRecords && <PlaceRecords entry={entry} book={book} />}
       <div className="nc-inline nc-detail-nav">
         <button className="nc-text" onClick={openDossier}>
           Full dossier <ArrowUpRight />
@@ -460,7 +466,6 @@ export function PlacePanel({
           </button>
         )}
       </div>
-      {showRecords && <PlaceRecords entry={entry} book={book} />}
       {overlay && <LayerDetails overlay={overlay} query={query} entry={entry} />}
       {signal && !overlay?.notes.get(entry.key)?.some((n) => n.title === signal.label) && (
         <div className="nc-signal">
