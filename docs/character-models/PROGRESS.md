@@ -307,3 +307,9 @@ Next — Refine movement at the beard and lip, street and uniform headwear and e
 The beard follows the mouth and cheek deformation. The hairs share a curved growth line, continuous chin dyes and a separate sweep across the upper lip. Rechecked beardBefore, beardAfterA–C and the synchronized expression study beardMotionA. whiskerFit passed 99 tests, typecheck and lint with the same one HMR warning.
 
 Next — Fit Harker, Officer Boyd, Coyote, Diesel and Mercy's headwear and inspect hands, small screens, gallery, actual scene motion and remaining CI on #597.
+
+## 2026-12-28 08:31:16 UTC · codex/night-city-character-models at 9b5a9263
+
+Harker and Officer Boyd now share a small shield motif, on a pressed western hat with stitched brim and a peaked uniform cap. Improved the lens in cast-study to inspect the underside of a moving attachment. Adjusted texture seams and visor seating after serviceA/B, checked from below and above in serviceLow, boydUnder and serviceHigh. serviceFit passed 99 tests, types and lint with the known HMR warning.
+
+Next — Refine Coyote, Diesel and Mercy, then finish grip checks, the interactive gallery, gameplay films, local gates and PR #597.

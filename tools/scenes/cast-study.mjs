@@ -68,6 +68,14 @@ try {
       // reframe the shot around one joint in the actor's own space.
       const aim = args.find((a) => a.startsWith("focus="))?.slice(6);
       if (aim) {
+        const elevation =
+          (Number(args.find((a) => a.startsWith("elev="))?.slice(5) ?? 0) * Math.PI) / 180;
+        const span = Number(
+          args.find((a) => a.startsWith("span="))?.slice(5) ??
+            (aim.startsWith("hand") ? 0.24 : 0.41),
+        );
+        const c = Math.cos(elevation),
+          s = Math.sin(elevation);
         const into = preview.studio.into.bind(preview.studio);
         preview.studio.into = (who, m, at, from, fade) => {
           const { o, y } = who.bones[aim];
@@ -76,7 +84,8 @@ try {
               v + y[i] * (aim.startsWith("hand") ? 0.061 : aim.startsWith("foot") ? 0.084 : 0),
           );
           const angle = who.heading;
-          const sx = 2 / (aim.startsWith("hand") ? 0.24 : 0.41);
+          const sx = 2 / span;
+          const depth = -where[0] * Math.cos(angle) + where[1] * Math.sin(angle);
           const x = where[0] * Math.sin(angle) + where[1] * Math.cos(angle);
           into(
             who,
@@ -86,20 +95,20 @@ try {
               0,
               0,
               0,
+              (-s * sx) / who.size,
+              -0.36 * c,
               0,
-              -0.36,
               0,
-              0,
-              sx / who.size,
-              0,
+              (c * sx) / who.size,
+              -0.36 * s,
               0,
               sx * x,
-              -sx * where[2],
+              -sx * (where[2] * c - depth * s),
               0,
               1,
             ],
             at,
-            from,
+            { ...from, up: [0, -s, c], to: [0, c, s] },
             fade,
           );
         };

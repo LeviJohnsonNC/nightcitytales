@@ -427,6 +427,20 @@ void main(){
     base*=.85+.14*speck;
     base=mix(base,vec3(.61,.603,.59),sat(.69*wear+.42*scratch*speck));
     glossy=.119+.115*wear;hard=48.;
+  }else if(part==${F.twill}||part==${F.felt}){
+    bool felt=part==${F.felt};
+    vec2 path=uv.xy*2.68;
+    vec2 hideUV=1.-abs(fract((path+vec2(.31*path.y,.24*path.x))/vec2(193.,594.))*2.-1.);
+    vec3 texel=texture(hide,(vec2(1221.,408.)+hideUV*vec2(96.,308.))/vec2(1774.,887.),-.38).rgb;
+    float worn=dot(texel,vec3(.3,.54,.16));
+    vec2 detail=1.-smoothstep(vec2(1.47),vec2(5.21),fwidth(path));
+    float weave=sin(path.y+.74*path.x)*detail.y*.057+cos(path.x+.31*path.y)*detail.x*.039;
+    float nap=hash2(floor(path))-.5;
+    float dye=(felt?.356:.502)+(felt?2.25:1.23)*worn+(felt?.23:.09)*nap+(felt?.21:1.)*weave;
+    vec3 band=felt?vec3(.187,.099,.073):headDye[0]*.34;
+    base=mix(headDye[0],band,uv.z)*dye;
+    base+=vec3(.073,.068,.061)*smoothstep(.21,.44,worn);
+    glossy=felt?.041:.023;hard=felt?27.:16.;
   }else if(part==${F.rib}){
     vec2 grid=uv.xy*vec2(.91,2.64);
     vec2 keep=1.-smoothstep(vec2(1.31),vec2(4.27),fwidth(grid));
