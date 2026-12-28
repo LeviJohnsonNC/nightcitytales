@@ -821,6 +821,7 @@ export const STITCH_TO_WEAR: Story = {
     },
     {
       id: "late",
+      when: { any: ["noon.lost", "noon.left"] },
       title: "Saturday, noon",
       over: "It went off in the middle of the market.",
       after: [

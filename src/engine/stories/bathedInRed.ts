@@ -716,6 +716,7 @@ export const BATHED_IN_RED: Story = {
     },
     {
       id: "late",
+      when: { any: ["masks.lost", "masks.left"] },
       title: "Two obituaries",
       over: "Nobody chose, so the Red Knight did. Neither of them came back.",
       news: [

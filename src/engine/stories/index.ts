@@ -8,6 +8,7 @@ import { A_NIGHT_AT_THE_OPERA } from "./aNightAtTheOpera";
 import { AGENTS_OF_DESIRE } from "./agentsOfDesire";
 import { BATHED_IN_RED } from "./bathedInRed";
 import { DRUMMER_AND_THE_WHALE } from "./drummerAndTheWhale";
+import { ONE_RED_NIGHT } from "./oneRedNight";
 import { POPCORN_FLAVORED_KIBBLE } from "./popcornFlavoredKibble";
 import { REAPING_THE_REAPER } from "./reapingTheReaper";
 import { STAYING_VIGILANT } from "./stayingVigilant";
@@ -30,6 +31,7 @@ export const STORIES: readonly Story[] = [
   AGENTS_OF_DESIRE,
   DRUMMER_AND_THE_WHALE,
   BATHED_IN_RED,
+  ONE_RED_NIGHT,
 ];
 
 /** The same job over and over, so nobody works it out twice. */
