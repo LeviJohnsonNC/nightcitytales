@@ -1,6 +1,6 @@
 # Character creation, rebuilt: part 3 built · 28 December 2026 21:20 UTC
 
-- claude/determined-bell-747kiy from main 5649f76c, PR_LINK. [What each answer does now](character-creation-plan.md#part-3-as-built) ·
+- claude/determined-bell-747kiy from main 5649f76c, [PR #604](https://github.com/LeviJohnsonNC/nightcitytales/pull/604). [What each answer does now](character-creation-plan.md#part-3-as-built) ·
   [every picture it needs, as prompts](character-creation-art.md). Parts 1 and 2 are merged (#600, #602). `/create` is not touched.
 - `src/engine/{startingLife,wants,outfits}.ts`, `src/features/campaign/{startingLife,fromBefore,wants,you}.ts`, `src/features/life/{wantOps,WantCard}`. No migration.
 - **Nobody can save a character with the new answers yet**, so it is played with part 4: scenes 12 to 15, saving, old drafts, `/create`.
