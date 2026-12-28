@@ -1,4 +1,4 @@
-**Four characters · 2026-12-28 16:44:36 UTC** · Night City Tales on codex/character-likeness-pilot from 2beabe3d. Null, Sterling, Diesel and Ember only. [Pilot record](character-pilot/PROGRESS.md) at 05da2634. M3 continues with the hairline, beard and hardware, then the M4 body and in-game shots. Keep #601 a draft through review.
+**Four characters · 2026-12-28 16:58:02 UTC** · Night City Tales on codex/character-likeness-pilot from 2beabe3d. Null, Sterling, Diesel and Ember only. [Pilot record](character-pilot/PROGRESS.md) at d9138c3a. M4. Compare bodies in the shipping rooms and fights, tailor the silhouettes and motion, then test the firing angle. Keep Vex and the rest of the cast unchanged.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

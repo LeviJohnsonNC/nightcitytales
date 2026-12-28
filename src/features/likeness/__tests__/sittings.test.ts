@@ -93,6 +93,29 @@ describe("paired portrait fittings", () => {
       }
     }
   });
+  it("fits signature hair only to exposed hairstyles and keeps Diesel's cut off shared portraits", () => {
+    const nullLook = design(CAST.netrunner.look);
+    const sterling = design(CAST.exec.look);
+    const diesel = design(CAST.nomad.look);
+    expect(nullLook.surfaces).toContain("fitted-nia-fringe");
+    expect(sterling.surfaces).toContain("fitted-ren-hair-bun");
+    expect(sterling.surfaces.has("hair-bun")).toBe(false);
+    expect(diesel.surfaces).toContain("fitted-canyon-beard-goatee");
+    expect(diesel.surfaces).toContain("fitted-canyon-beard-mustache");
+    expect(diesel.marks[3]).toBe(1);
+    const custom = design(
+      playerAppearance("Any", {
+        ...ember.look,
+        likeness: { ...ember.traits, beard: "goatee", hair: "bun" },
+      }),
+    );
+    expect(custom.surfaces).toContain("hair-bun");
+    expect(custom.surfaces).toContain("fitted-kaia-beard-goatee");
+    expect(custom.marks[3]).toBe(0);
+    expect([...custom.surfaces].some((s) => s.includes("canyon") || s.includes("ren-"))).toBe(
+      false,
+    );
+  });
   it.each(SITTINGS)("keeps %s on the same landmarks across detail levels", (id) => {
     const name = fittedPiece(id, "base")!;
     function landmarks(tier: string) {

@@ -15,8 +15,10 @@ import {
   type Sections,
   type Vertex,
 } from "./mesh";
+import { trim } from "./trim";
 import { facialHair, piercing, scalp } from "./head";
 import { eyes } from "./eyes";
+import { updo, fringe } from "./signatureHair";
 import { ports } from "./ports";
 import { inlays } from "./inlays";
 
@@ -417,9 +419,12 @@ export function sittings(m: Sculpt) {
       side(angle - 0.37 * Math.sin(angle), section(rows, t, 1)),
     );
     eyes(m, id, front);
-    if (id === "canyon" || id === "kaia") facialHair(m, surface);
+    if (id === "ren") updo(m);
+    if (id === "nia") fringe(m);
+    if (id === "canyon") trim(m, front);
+    if (id === "kaia") facialHair(m, surface);
     if (id === "nia" || id === "kaia") piercing(m, front);
-    ports(m, front);
+    ports(m, front, id === "ren" || id === "canyon" ? id : undefined);
     if (id === "nia") inlays(m, surface);
   }
   m.remount = undefined;

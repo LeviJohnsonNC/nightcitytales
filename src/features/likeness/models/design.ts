@@ -372,6 +372,8 @@ function cut(look: Look) {
   const surfaces = sitting
     ? new Set(Array.from(parts, (name) => fittedPiece(sitting, name) ?? name))
     : parts;
+  if (sitting === "nia" && parts.has("hair-undercut"))
+    surfaces.add(fittedPiece(sitting, "fringe")!);
   return {
     f,
     plate,
@@ -400,7 +402,7 @@ function cut(look: Look) {
             : 1,
       { none: 0, stubble: 1, goatee: 2, mustache: 3, full: 4 }[f.beard],
       { natural: 0, luminous: 1, cybernetic: 2, mirrorshades: 0 }[f.optics],
-      0,
+      Number(sitting === "canyon" && f.beard === "goatee"),
       { none: 0, liner: 1, crimson: 2, plum: 3 }[f.makeup],
       { none: 0, brow: 1, cheek: 2 }[f.scar],
       { none: 0, teardrop: 1, circuit: 2, sleeves: 3 }[f.ink],

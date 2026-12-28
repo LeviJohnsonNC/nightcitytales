@@ -37,6 +37,7 @@ export function detailFile(part: string) {
   if (isMachine(part)) return part;
   if (part.startsWith("fitted-")) {
     const id = part.split("-")[1];
+    if (part.endsWith("-hair-bun")) return "fitted-" + id + "-bun";
     // Keep optional facial hair and equipment out of a bare portrait.
     const trim = part.includes("-beard-")
       ? "-whiskers"

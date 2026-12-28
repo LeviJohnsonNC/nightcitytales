@@ -32,10 +32,13 @@ export function sittingFor({ signature, likeness: f }: Look, plate: Plate): Sitt
 export function fittedPiece(id: Sitting, part: string) {
   if (
     part === "base" ||
+    (part === "hair-bun" && id === "ren") ||
+    (part === "fringe" && id === "nia") ||
     /^(optic[LR]|eye[LR]|scope[LR]|seams|tattoo)$/.test(part) ||
     (part === "temples" && id === "nia") ||
     (part === "septum" && (id === "nia" || id === "kaia")) ||
-    (part.startsWith("beard-") && (id === "canyon" || id === "kaia"))
+    (id === "canyon" && (part === "beard-mustache" || part === "beard-goatee")) ||
+    (id === "kaia" && part.startsWith("beard-"))
   )
     return "fitted-" + id + "-" + part;
   return;

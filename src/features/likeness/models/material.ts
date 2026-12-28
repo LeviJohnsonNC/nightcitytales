@@ -378,6 +378,11 @@ void main(){
       float contrast=smoothstep(.23,.73,length(paint[4]-paint[3]));
       base+=paint[4]*contrast*accent*(.16+.16*fibre)*(.56+.44*rootLight)*(1.-.55*chalk);
       base=mix(base,base/(.87+.45*max(max(base.r,base.g),base.b)),lightHair*.68);
+      if(reg[2].y<0. && marks[3].w==7. && style.w<.5) {
+        // A narrow blue sheen follows the combed surface through the twist.
+        float sail=exp(-24.*(along-.13)*(along-.13))*sat(dot(normal,key)+.42);
+        base+=vec3(.072,.097,.131)*(.16+1.27*sail)*(.5+.63*groove+.72*strands);
+      }
       if(marks[3].w==5.) {
         // Long straight locks retain dark lowlights between lifted layers
         // and a deeper root. Keep pale dye out of the shadows below a part.

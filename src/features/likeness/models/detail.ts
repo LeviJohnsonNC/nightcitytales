@@ -47,6 +47,11 @@ vec3 scalpHair(vec3 base,vec3 p){
     float temple=gauss(p.y-11.,27.)*side;
     level-=20.*side+32.*temple+9.*gauss(p.y+73.,21.);
   }
+  if(reg[2].y<0. && cut==7. && style.w<.5) {
+    float rear=1.-smoothstep(-93.,-21.,p.y);
+    level-=4.*side+2.*gauss(p.y-7.,21.)+8.*rear;
+    level+=9.*gauss(p.y-28.,14.);
+  }
   float d=p.z-level+3.9*(seed-.5)-.92*cos(.39*p.x);
   float above=gauss(p.z-61.,28.);
   if(cut==5.){
@@ -193,6 +198,17 @@ vec3 beard(vec3 base,vec3 p){
   float join=smoothstep(19.,25.,x)*(1.-smoothstep(27.,39.,x))*gauss(y-67.,16.);
   float mass=mode==3.?moustache:mode==2.?max(max(join,chin),moustache):
       max(join,max(max(moustache,whiskers),bridge));
+  if(marks[0].w>.5) {
+    // Diesel. A cut bevel over the corners and a slim centre beneath
+    // the lip. The shaven cheeks carry short growth up to the scar.
+    float upper=gauss(y-53.-.012*x*x,5.7)*(1.-smoothstep(22.,32.,x));
+    upper*= .69+.31*smoothstep(.3,5.,x);
+    float edge=mix(82.,89.,smoothstep(4.,15.,x))-6.*smoothstep(17.,26.,x);
+    float sole=smoothstep(edge-4.,edge+4.,y)*(1.-smoothstep(18.,32.,x+(y-97.)*.14));
+    float dust=hash2(floor(p.xz*2.4+vec2(.92,.21)*p.y));
+    float shade=whiskers*smoothstep(12.,36.,x)*(1.-smoothstep(55.,67.,x));
+    mass=max(max(upper*.92,sole*.88),max(.34*join,shade*(.21+.32*dust)));
+  }
   mass*=smoothstep(-21.,12.,p.y);
   if(mass<=.002)return base;
   vec3 original=beardSample(p);
@@ -319,8 +335,19 @@ vec3 characterSkin(vec3 base,vec4 coords,vec2 eye,float cornea,inout float glint
     float circuit=min(stroke(q,vec2(183.,-29.),vec2(181.,48.)),stroke(q,vec2(181.,48.),vec2(141.,80.)));
     circuit=min(circuit,stroke(q,vec2(141.,80.),vec2(135.,115.)));
     float pin=length(q-vec2(135.,115.));
-    base*=1.-.89*max(max(band(circuit,0.,3.6),band(circuit,10.,1.9)),band(pin,0.,8.));
-    glint+=.4*band(pin,0.,3.);
+    if(reg[2].y<0.){
+      // Sink a pair of traces into the pigment. The fine outer leg
+      // stops short of the terminal and has a single reflective point.
+      float limb=band(circuit,9.,2.15)*(1.-smoothstep(67.,87.,q.y));
+      float ink=max(band(circuit,0.,4.62),max(limb,band(pin,0.,8.4)));
+      base=mix(base,vec3(.081,.059,.087),.92*ink);
+      float node=band(pin,0.,4.)+.37*band(circuit,0.,1.1)*gauss(y-71.,23.);
+      base+=paint[9]*node*.74;
+      glint+=node*.43;
+    }else{
+      base*=1.-.89*max(max(band(circuit,0.,3.6),band(circuit,10.,1.9)),band(pin,0.,8.));
+      glint+=.4*band(pin,0.,3.);
+    }
   }
   base=focusEye(base,coords.xy-eye,cornea,uv.x<0.?marks[3].x:marks[3].y,glint);
   return base;
