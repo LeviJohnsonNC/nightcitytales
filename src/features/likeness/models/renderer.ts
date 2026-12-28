@@ -240,12 +240,7 @@ export class Models {
     gl.uniform1f(u("browTone"), outfit.brow);
     gl.uniform4fv(u("style"), outfit.hair);
     const raised = outfit.parts.has("rider") || outfit.parts.has("fur");
-    // A close crop has no ends to fold around a collar. Moving the
-    // back of a buzz cut out by the lapel width produces a rigid fin.
-    gl.uniform1f(
-      u("collar"),
-      outfit.f.hair === "buzz" ? 0 : outfit.parts.has("stand") ? 2 : raised ? 1 : 0,
-    );
+    gl.uniform1f(u("collar"), outfit.parts.has("stand") ? 2 : raised ? 1 : 0);
     const [x, y, z] = bones.handR.o,
       hip = bones.pelvis.o;
     gl.uniform1f(

@@ -49,10 +49,22 @@ vec3 exposed(vec4 uv,float by,bool scalp,bool throat,bool ear){
     if(FITTED){
       vec3 skin=swatch(portrait,vec2(1774,887),vec4(face,uv.zw),by);
       // Switch between samples, never interpolate UVs across the matte.
-      float back=1.-smoothstep(-19.,15.,bound.y);
-      vec2 clean=vec2(a.x+bound.x*1.63,140.+(1743.-bound.z)*.46);
-      vec3 rear=texture(portrait,clean/vec2(1774.,887.),-.23).rgb;
-      return mix(skin,rear*.89,back);
+      // The two portrait views stop at the ear. Wrap a clean patch over
+      // the back, crossing to the profile at the temple and over the top.
+      float back=1.-smoothstep(-32.,23.,bound.y);
+      float rise=smoothstep(1712.,1770.,bound.z);
+      float area=max(back,rise);
+      if(area<=0.)return skin;
+      vec2 atlas=vec2(1774.,887.);
+      vec2 rear=vec2(b.w-114.+bound.x*2.14,176.-(bound.z-1672.)*1.36);
+      vec2 side=vec2(b.w-126.-bound.y*1.81,173.-(bound.z-1710.)*1.49-.88*max(0.,1662.-bound.z));
+      vec2 over=vec2(b.w-131.+bound.x*2.30,172.+bound.y*1.48);
+      vec3 scalpBack=texture(portrait,rear/atlas,-.22).rgb;
+      vec3 temple=texture(portrait,side/atlas,-.22).rgb;
+      vec3 top=texture(portrait,over/atlas,-.22).rgb;
+      float turn=smoothstep(22.,65.,abs(bound.x));
+      vec3 patchSkin=mix(mix(scalpBack*.945,temple*.96,turn),top*.978,rise);
+      return mix(skin,patchSkin,area);
     }
     // Keep the jaw inside both source silhouettes. A long or narrow
     // chin can otherwise pick up the grey gap between the two profiles.

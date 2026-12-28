@@ -72,7 +72,8 @@ void main() {
       float sway=min(1.,length(flex.yzw)/62.);
       local+=flex.yzw*style.x+sway*1000.*vec3(drape.x,-drape.y,drape.z);
       // Locks flowing over a turned-up collar follow its outer curve.
-      // Fade from the nape so a head turn still moves the roots freely.
+      // Let only free ends lift. Sweeping a tied root outwards with the
+      // rest of the hair leaves a visible wedge above a tall collar.
       if (collar>.5 && local.z<1684. && local.y<49.){
         vec2 arm=local.xy+vec2(0.,16.);
         float span=max(1.,length(arm));
@@ -80,7 +81,8 @@ void main() {
         float drapeOut=high?(1.-smoothstep(1590.,1699.,local.z)):
           (1.-smoothstep(1559.,1684.,local.z))*(1.-smoothstep(-51.,49.,local.y));
         float outwards=high?143.-span*.95:149.-span*.936;
-        local.xy+=arm/span*min(68.,max(0.,outwards))*drapeOut;
+        float freeEnd=max(smoothstep(.022,.22,sway),1.-smoothstep(1560.,1624.,local.z));
+        local.xy+=arm/span*min(68.,max(0.,outwards))*drapeOut*freeEnd;
       }
     }else if(j==9)local+=flex.yzw*pocket;
     else if(j==8){
@@ -471,9 +473,8 @@ void main(){
       base=exposed(uv,by,scalp,neck,part==${F.face});
       float blend=(scalp||neck)?nape(bound):0.;
       if(blend>0.){
-        // Stay on the clean upper forehead. Brow creases read as a seam
-        // when that patch wraps around a short cut or a shaved nape.
-        vec2 patchUV=vec2(reg[0].x+bound.x*1.72,max(83.,122.-(bound.z-1612.)*1.12+.0027*bound.x*bound.x));
+        // The clean upper profile avoids forehead creases on bare skin.
+        vec2 patchUV=vec2(reg[1].w-110.+bound.x*2.11,170.-(bound.z-1623.)*1.44);
         vec3 patchColor=texture(portrait,patchUV/vec2(1774.,887.),-.36).rgb;
         float spine=gauss(bound.x,8.6);
         float fold=gauss(bound.z+.013*bound.x*bound.x-1622.,7.3);

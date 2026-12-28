@@ -21,7 +21,11 @@ Approved starting point [#601](https://github.com/LeviJohnsonNC/nightcitytales/p
 
 - 2026-12-28 20:49 UTC. The first split lowered all downloads but still grew buffers in five Maestro pairings. Separated further overlapping styles. `tools/art/models/sceneCost.ts` verifies both builds under 10 Roles × 12 setups and ten stock room looks. Savings for each fight range from 417,086 to 1,711,043 compressed bytes, and 338,272 to 12,389,008 geometry bytes. Costs 3–27 extra file requests. Matched 1,925 named surfaces across both mesh tiers against the previous build, including all 5,868,260 vertices and their shadow and visible triangles. 260 tests, lint on touched files and typecheck passed. Chromium and WebKit recovered from a missing cut. WebKit uses the project’s temporary 2215 cache. The Rivet / Two-Thumbs visit passed the framing and speech checks on both builds. Looking closely at the guest exposed streaks in the bare scalp at this angle.
 
+- 2026-12-28 21:02 UTC. `2a958f24` pushed. Examined all 43 selectable heads bare, 84 styled examples, and high-angle visits. Reworked scalp sampling, tapered the buzz, fixed loose tips dragging hair roots, and pulled in the temples of Koa, Morrow, Rusk and Serge just enough to clear the ears. These five source edits and regenerated meshes remain local for verification. Evidence in `baldControl`, `bareFix`, `myFaces6`, `rootA`, `templesB`.
+
+- 2026-12-28 21:05 UTC. Metal rendered 2,304 saved-look inputs across every frame × age × face × nose × brow × eyes, with varied styling. All matched their decoded traits and expected plates with no renderer fallback or GL errors. Examined samples including brightness and contrast extremes. Separately checked all 84 combinations of frame, cut and length in `stylesFinal`, and matched `styles0` on the pilot. The cropped pixels differed for each of the 2,304 varied looks. This does not imply 2,304 unique base models. Targeted lint, 260 tests and typecheck passed. Confirmed room savings of 460,561–575,290 compressed bytes and fight savings of 418,420–1,711,043 with current meshes. Next check refreshed portraits.
+
 ## Remaining
 
-- Check skin continuity on bare crowns, then review the full cast, outfits, actual visitors and live fights. Verify transfers, frame times and request overhead against the approved build.
-- Publish evidence, run the final gates and finalize #603 for the owner. Local fixtures only.
+- Capture final cast, movement, rooms, guests and live fights. Check real loads, delayed requests and frame times.
+- Finish the gates, review material and #603 for the owner. Keep hosted campaigns untouched.

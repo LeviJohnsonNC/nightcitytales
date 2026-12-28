@@ -480,9 +480,35 @@ function tuck(m: Sculpt) {
 export function cuts(m: Sculpt) {
   m.joint = "head";
   m.part = "hair-buzz";
-  // The short fibres give way to stubble before the base of the skull.
+  // The scalp supplies the close fade. Let fine, short fibres break
+  // the silhouette without drawing a hard edge around the taper.
   const buzz = (a: number) => line(a) - 29 - 88 * smooth(0.08, -0.69, Math.cos(a));
-  cap(m, "coil", 2.02, buzz, 0, "nap");
+  const rnd = noise(389);
+  const many = m.room ? 68 : 452;
+  for (let i = 0; i < many; i++) {
+    const a = (rnd() - 0.5) * TAU;
+    const row = lerp(37, buzz(a) - 24, rnd());
+    const drift = rnd() * 0.05 - 0.008;
+    const length = 1.2 + rnd() * 1.65;
+    const comb = spline(
+      above(a, row, -1.2),
+      above(a + drift * 0.39, row - 3, length * 0.73),
+      above(a + drift, row - 6, length),
+    );
+    ribbon(
+      m,
+      comb,
+      radial(a),
+      m.room ? 0.26 : 0.095 + 0.16 * rnd(),
+      "coil",
+      rnd(),
+      0,
+      0.32,
+      [0, 0, 0],
+      3,
+      "nap",
+    );
+  }
   babyHair(m, (a) => buzz(a) - 13, 9133, 2.52);
   tuck(m);
   lengths(m);
