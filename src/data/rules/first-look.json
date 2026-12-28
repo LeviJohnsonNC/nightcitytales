@@ -1,0 +1,168 @@
+{
+  "houseRule": true,
+  "_note": "House rule. The first things character creation asks: what they call you, how old you are, how your hair is cut and how you carry yourself. Handles are only ideas for somebody who has none. `age.dice` d10s added to `age.from` is the age the dice give. `hair` ties a drawn cut to the book's Hairstyle table both ways, so a roll on the table can be drawn and a cut picked by eye still files a table answer; a color from `dyes` files `dyed` instead, and highlights file `streaked`. `first` is what somebody might walk in with, by frame, so no two new characters start as the same person. `manners` does the same for the book's Personality table: `files` is the row a manner is saved as, and `rolled` the rows that come out as it. None of it moves a die, a DV or a price.",
+  "handles": [
+    "Ember",
+    "Static",
+    "Nine Lives",
+    "Cutter",
+    "Halo",
+    "Rook",
+    "Low Tide",
+    "Saint",
+    "Domino",
+    "Paper Moon"
+  ],
+  "age": {
+    "default": 27,
+    "dice": 2,
+    "from": 18
+  },
+  "hair": {
+    "natural": ["black", "brown", "auburn", "ginger", "blonde", "silver"],
+    "dyes": ["magenta", "red", "violet", "blue", "cyan", "emerald"],
+    "first": {
+      "curved": ["bob", "braids", "long", "ponytail", "bun", "curls", "undercut", "afro"],
+      "straight": ["crop", "fade", "undercut", "mohawk", "spikes", "buzz", "curls", "braids"]
+    },
+    "dyed": "Wild colors",
+    "streaked": "Striped",
+    "cuts": [
+      {
+        "id": "crop",
+        "name": "Crop",
+        "files": "Neat and short"
+      },
+      {
+        "id": "buzz",
+        "name": "Buzz cut",
+        "files": "Neat and short"
+      },
+      {
+        "id": "fade",
+        "name": "Fade",
+        "files": "Short and curly"
+      },
+      {
+        "id": "undercut",
+        "name": "Undercut",
+        "files": "Neat and short"
+      },
+      {
+        "id": "mohawk",
+        "name": "Mohawk",
+        "files": "Mohawk"
+      },
+      {
+        "id": "spikes",
+        "name": "Spikes",
+        "files": "Short and spiked"
+      },
+      {
+        "id": "bob",
+        "name": "Bob",
+        "files": "Neat and short"
+      },
+      {
+        "id": "long",
+        "name": "Long",
+        "files": "Long and straight"
+      },
+      {
+        "id": "braids",
+        "name": "Braids",
+        "files": "Long and straight"
+      },
+      {
+        "id": "ponytail",
+        "name": "Ponytail",
+        "files": "Long and straight"
+      },
+      {
+        "id": "bun",
+        "name": "Bun",
+        "files": "Neat and short"
+      },
+      {
+        "id": "curls",
+        "name": "Curls",
+        "files": "Short and curly"
+      },
+      {
+        "id": "afro",
+        "name": "Afro",
+        "files": "Wild and all over"
+      },
+      {
+        "id": "bald",
+        "name": "Bald",
+        "files": "Bald"
+      }
+    ],
+    "rolled": {
+      "Mohawk": {
+        "hair": "mohawk"
+      },
+      "Long and ratty": {
+        "hair": "long"
+      },
+      "Short and spiked": {
+        "hair": "spikes"
+      },
+      "Wild and all over": {
+        "hair": "afro"
+      },
+      "Bald": {
+        "hair": "bald"
+      },
+      "Striped": {
+        "hair": "undercut",
+        "color": "magenta",
+        "accent": "cyan"
+      },
+      "Wild colors": {
+        "hair": "bob",
+        "color": "magenta"
+      },
+      "Neat and short": {
+        "hair": "crop"
+      },
+      "Short and curly": {
+        "hair": "curls"
+      },
+      "Long and straight": {
+        "hair": "braids"
+      }
+    }
+  },
+  "manners": [
+    {
+      "id": "steady",
+      "name": "Steady",
+      "says": "Nothing in here is news to you.",
+      "files": "Stable and serious",
+      "rolled": ["Stable and serious", "Arrogant, proud, and aloof", "Intellectual and detached"]
+    },
+    {
+      "id": "loose",
+      "name": "Loose",
+      "says": "You lean on things. People lean back.",
+      "files": "Friendly and outgoing",
+      "rolled": ["Friendly and outgoing", "Silly and fluff-headed"]
+    },
+    {
+      "id": "restless",
+      "name": "Restless",
+      "says": "Something about you is always leaving.",
+      "files": "Moody, rash, and headstrong",
+      "rolled": ["Moody, rash, and headstrong", "Rebellious, antisocial, and violent"]
+    },
+    {
+      "id": "watchful",
+      "name": "Watchful",
+      "says": "You had the exits before you had a chair.",
+      "files": "Sneaky and deceptive",
+      "rolled": ["Sneaky and deceptive", "Shy and secretive", "Picky, fussy, and nervous"]
+    }
+  ]
+}

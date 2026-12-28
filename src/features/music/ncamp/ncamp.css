@@ -432,6 +432,11 @@
   box-shadow: 0 6px 16px rgb(0 0 0 / 0.6);
 }
 
+.ncamp-layer[data-rise] .ncamp-stack {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+
 .ncamp-window {
   position: relative;
   background: var(--frame);

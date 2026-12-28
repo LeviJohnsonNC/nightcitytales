@@ -18,6 +18,8 @@ export * from "./cyberwareInstall";
 export * from "./improvementPoints";
 export * from "./advancement";
 export * from "./lifepath";
+export * from "./outfits";
+export * from "./firstLook";
 export * from "./roleLifepath";
 export * from "./catalog";
 export * from "./consumables";

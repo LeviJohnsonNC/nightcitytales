@@ -33,6 +33,23 @@ export type FixerVoice = {
   verdict: string;
   /** How they open each chapter of the Lifepath. */
   chapters: Record<LifepathChapterId, string>;
+  /** What they say in the new creator (`features/creator`). */
+  sitdown: Sitdown;
+};
+
+/** `{handle}` and `{role}` stand for what the player answered. */
+export type Sitdown = {
+  /** Why you would pick them, short enough for a card on a phone. */
+  hook: string;
+  hello: string;
+  who: string;
+  /** Once they have been given a name to call you. */
+  named: string;
+  way: string;
+  look: string;
+  /** Looking at the first picture. */
+  photo: string;
+  end: string;
 };
 
 /** The chapters the Lifepath is asked in. */

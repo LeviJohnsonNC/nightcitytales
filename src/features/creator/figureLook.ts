@@ -1,0 +1,49 @@
+/** The person being made, as the figure the rest of the game draws. */
+import { outfitPieces, type MannerId } from "@/engine";
+import type { Likeness } from "@/engine/likeness";
+import { playerLook } from "@/engine/personLook";
+import { CHARACTERS, type CharacterId } from "@/engine/skirmish";
+import type { ChargenState } from "@/features/chargen/store";
+import { homeLooks, inMirror } from "@/features/likeness/style";
+import { playerAppearance } from "@/features/play/people/appearance";
+import type { CampaignInventoryItem } from "@/lib/backend";
+import { faceNow, mannerNow, outfitNow } from "./answers";
+
+/** Clothes as the wardrobe reads them: the outfit's own catalog pieces, worn. */
+const worn = (outfit: string) =>
+  outfitPieces(outfit).map((item_id, i) => ({
+    id: `outfit-${i}`,
+    slot: item_id.split(":")[2],
+    item_id,
+    kind: "gear",
+    quantity: 1,
+    condition: "ok",
+    equipped: true,
+  })) as unknown as CampaignInventoryItem[];
+
+export function dressed(who: {
+  role: string | null;
+  outfit: string;
+  manner: MannerId;
+  face: Likeness;
+}) {
+  const role: CharacterId = CHARACTERS.find((c) => c === who.role) ?? "solo";
+  const look = { ...playerLook({ role, identity: { age: null, sex: null } }), likeness: who.face };
+  // Their face is already on it, so the name only has to be the same every time.
+  const looks = homeLooks(playerAppearance("you", look), worn(who.outfit), [], role);
+  return inMirror(looks, {
+    wear: "street",
+    cut: "own",
+    color: "original",
+    print: "none",
+    attitude: who.manner,
+  });
+}
+
+export const figureOfNow = (state: ChargenState) =>
+  dressed({
+    role: state.roleId,
+    outfit: outfitNow(state),
+    manner: mannerNow(state),
+    face: faceNow(state),
+  });

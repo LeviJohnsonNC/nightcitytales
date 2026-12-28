@@ -65,7 +65,7 @@ const COMMITTED_FILES = import.meta.glob<string>(
     import: "default",
   },
 );
-const MEDIA = /\.(png|jpe?g|webp|mp3|m4a|ogg|wav)$/;
+const MEDIA = /\.(png|jpe?g|webp|mp3|m4a|ogg|wav|mp4|webm)$/;
 
 const COMMITTED = new Map<string, string>();
 for (const [path, url] of Object.entries(COMMITTED_FILES)) {

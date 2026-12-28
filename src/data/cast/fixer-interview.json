@@ -1,5 +1,5 @@
 {
-  "note": "What each fixer says while a new character is being made. Presentation copy in the house voice (src/lib/prose-style.ts): no rules values, no numbers, no em-dashes. Keys are the names in cast-content.json's fixer pool, and a test holds every fixer to a line for every step and every Role. `ask` is the question on each step; `roles` is the reaction to the Role the player picks; `verdict` closes the file.",
+  "note": "What each fixer says while a new character is being made. Presentation copy in the house voice (src/lib/prose-style.ts): no rules values, no numbers, no em-dashes. Keys are the names in cast-content.json's fixer pool, and a test holds every fixer to a line for every step and every Role. `ask` is the question on each step; `roles` is the reaction to the Role the player picks; `verdict` closes the file. `sitdown` is what they say in the new creator (src/features/creator): `{handle}` and `{role}` are filled in with what the player answered.",
   "fixers": {
     "Ilsa Bräun": {
       "where": "An office above a Northside freight yard. Heated, quiet, and full of actual paper.",
@@ -43,6 +43,16 @@
         "people": "Who knows you? Who owes you, and who would like to see you fail? These are the people who arrive at my door.",
         "drive": "And what do you want? A person who does not know is a person who can be bought by anyone.",
         "work": "Last. The work itself. How did you come to do what you do?"
+      },
+      "sitdown": {
+        "hook": "Moves freight that does not exist.",
+        "hello": "Sit. You are four minutes early. I will write that down. On paper. Paper can be burned.",
+        "who": "First line of the form. What do people call you?",
+        "named": "{handle}. It fits on the line. Good.",
+        "way": "{role}. There is more than one kind. Be precise.",
+        "look": "Stand up, please. I describe people for a living and I dislike guessing.",
+        "photo": "Clear, and in focus. You have no idea how rare that is.",
+        "end": "The first page is in order, {handle}. The second page is where people start lying."
       }
     },
     "Marcus \"Tally\" Oyelaran": {
@@ -87,6 +97,16 @@
         "people": "Okay, the good part. Who loves you, who hates you, who got away? I want names. Names are my whole business.",
         "drive": "What are you after, in the end? Money, revenge, a quiet life? No wrong answers. Some expensive ones.",
         "work": "And the job. How'd you end up doing what you do? There's always a story."
+      },
+      "sitdown": {
+        "hook": "Buys the first drink. Writes it down.",
+        "hello": "Come in, come in, sit. You want something? On me. I'm just going to make a little note.",
+        "who": "Now what do I write at the top of the page?",
+        "named": "{handle}. Look at that. Already sounds like somebody who owes me a drink.",
+        "way": "{role}. Good. What kind? They all say the same word and mean something else.",
+        "look": "Stand up a second, let me get a look at you. Humor me.",
+        "photo": "Oh, that's good. That's going on the inside cover.",
+        "end": "That's a face and a name, {handle}. Drink up. Next I want to know where you come from."
       }
     },
     "Dinh Bao Tran": {
@@ -131,6 +151,16 @@
         "people": "Who knows your face. Who wants it gone. Who you would go back for.",
         "drive": "What you want. One sentence.",
         "work": "How you learned the work. Where. Who taught you."
+      },
+      "sitdown": {
+        "hook": "Sells doors. Times them to the second.",
+        "hello": "Sit facing the escalator. Twenty minutes before the lunch rush. I ask. You answer. Short is fine.",
+        "who": "What do I call you. Say it once.",
+        "named": "{handle}. Good. I only need to hear it once.",
+        "way": "{role}. Which kind. It changes which door I send you through.",
+        "look": "Stand up. Guards remember clothes first, hair second, faces last.",
+        "photo": "Good. I will know you from across a lobby.",
+        "end": "First part done, {handle}. Nobody has looked at us twice. Stay seated."
       }
     },
     "Rosalind Achebe": {
@@ -175,6 +205,16 @@
         "people": "The fun part. Who adores you, who loathes you, and who broke your heart? Leave nothing out.",
         "drive": "What do you want, in the end? Be honest. I find ambition terribly attractive.",
         "work": "And the work. How did someone like you become someone like this?"
+      },
+      "sitdown": {
+        "hook": "Charming on behalf of dangerous people.",
+        "hello": "Darling, sit. Order anything, the house knows me. My clients will never meet you, so tonight I do it for them.",
+        "who": "Let us start with something I can say out loud in nice rooms.",
+        "named": "{handle}. I can already hear it on the right sort of guest list.",
+        "way": "{role}. Lovely. Clients always ask which sort, and they pay by the answer.",
+        "look": "Stand up for me, darling. Turn. The clothes speak before you do.",
+        "photo": "Oh, that will do nicely. I know three people who would frame it.",
+        "end": "A name, a trade and a face worth paying for. {handle}, darling, another drink."
       }
     },
     "Yuri Pastrana": {
@@ -219,6 +259,16 @@
         "people": "Who's your family, who's your enemy, who broke your heart? Out here that is the whole story of a person.",
         "drive": "And what do you want? A road? A home? Somebody's head? I don't judge.",
         "work": "The work now. How did you learn it? Who taught you?"
+      },
+      "sitdown": {
+        "hook": "Calls you family. Drives like it too.",
+        "hello": "Sit down, sit down! You look like you drove here in something terrible. Drink this.",
+        "who": "What do we shout when your truck is on fire, eh?",
+        "named": "{handle}! Ha! I can shout that over an engine.",
+        "way": "{role}! Good! What kind? My cousin was the other kind. We don't talk about it.",
+        "look": "Up, up, on your feet! Let the whole bar see what the road dragged in.",
+        "photo": "Look at that face! That one goes on the wall behind the bar.",
+        "end": "Now we know who's sitting here, {handle}. Eat something. Then you tell me where you're from."
       }
     },
     "Kit Mwangi": {
@@ -263,6 +313,16 @@
         "people": "Friends, enemies, exes. I probably have a file on at least one of them. Let's see if I'm right.",
         "drive": "End game? What do you actually want? Everybody lies on this one. Try not to.",
         "work": "And the work. How'd you get into it? I love a good origin."
+      },
+      "sitdown": {
+        "hook": "Knows your secrets. Wants your version.",
+        "hello": "Hey. Sit, sit. I already know some of this, I just want to hear how you tell it.",
+        "who": "Handle first. That's the one that matters. Make it good.",
+        "named": "{handle}. Nobody's using it. I checked while you were saying it.",
+        "way": "{role}, sure, I had that. What I don't have is which kind.",
+        "look": "Stand up. I've got you on four cameras and none of them does you justice.",
+        "photo": "Better than the one I had. Don't ask which one I had.",
+        "end": "Okay, {handle}, that's page one and I'm not even bored. Keep going."
       }
     }
   }
