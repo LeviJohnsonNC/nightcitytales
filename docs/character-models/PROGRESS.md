@@ -313,3 +313,9 @@ Next — Fit Harker, Officer Boyd, Coyote, Diesel and Mercy's headwear and inspe
 Harker and Officer Boyd now share a small shield motif, on a pressed western hat with stitched brim and a peaked uniform cap. Improved the lens in cast-study to inspect the underside of a moving attachment. Adjusted texture seams and visor seating after serviceA/B, checked from below and above in serviceLow, boydUnder and serviceHigh. serviceFit passed 99 tests, types and lint with the known HMR warning.
 
 Next — Refine Coyote, Diesel and Mercy, then finish grip checks, the interactive gallery, gameplay films, local gates and PR #597.
+
+## 2026-12-28 08:37:28 UTC · codex/night-city-character-models at c08e2be9
+
+Replaced the racing cap and tied cloth silhouettes, added pleats and a pulse to Mercy's fitted mask, and limited the mask shadow to the jaw. Checked wrapViewA/B, mercyC/D and napePre/napeFixed, correcting the chin and hair clearances. Moved glasses to a 124,294-byte file, separate from the 239,794-byte protective headwear. headwearFit passed 335 tests, typecheck and lint with the existing HMR warning. 9b5a9263 passed all 16 GitHub jobs.
+
+Next — Inspect hands next. gripRP1 shows the support hand landing past the pistol grip. Then finish the gallery and gameplay films, full checks and CI on #597.

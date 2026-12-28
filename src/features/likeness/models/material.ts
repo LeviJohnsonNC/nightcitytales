@@ -665,9 +665,12 @@ void main(){
   if(part==${F.ceramic})shade+=.072*bandlight*ao;
   if(part==${F.iris})shade+=.51*bandlight*ao;
   if(part==${F.chassis}||part==${F.graphite})shade+=.108*bandlight*ao;
-  if(scalp){
+  if(scalp||neck){
+     // Hat shadow follows the head into the nape. A respirator shades
+     // the lower cheek and under the jaw, not the back of the skull.
      shade*=1.-.27*headFit.x*smoothstep(1621.,1710.,bound.z);
-     shade*=1.-.26*headFit.z*(1.-smoothstep(1618.,1669.,bound.z));
+     float underMask=smoothstep(-6.,41.,bound.y)*smoothstep(1512.,1586.,bound.z);
+     shade*=1.-.26*headFit.z*(1.-smoothstep(1618.,1669.,bound.z))*underMask;
   }
   shade+=glint;
   shade+=ao*fixture*(light(dot(normal,bounce),2.)*(.28*base+.19*fres)+glossy*light(dot(r,bounce),10.));

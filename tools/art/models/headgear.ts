@@ -110,26 +110,71 @@ function display(m: Sculpt) {
 }
 function sanitary(m: Sculpt) {
   m.part = "scrubMask";
-  m.patch("canvas", 38, 18, (u, v) => {
-    const a = lerp(-1.47, 1.47, u),
-      c = Math.cos(a);
-    const edge = c * bell(a, 0.27);
-    const top = 1652 + 2 * c + 2 * edge;
-    const bottom = 1601 - 56 * c;
-    const r = 111 + 7 * Math.cos(v * 3.2) + 1.87 * Math.sin(7 * v * Math.PI);
+  // Cup the fabric over the nose and return under the chin. Gather
+  // each pleat as it approaches the elastic sewn beside the cheeks.
+  const cloth = (a: number, t: number, h = 0): Vertex => {
+    const c = Math.cos(a),
+      s = Math.sin(a);
+    const bridge = bell(a, 0.31);
+    const top = 1652 - 6 * c + 12 * bridge;
+    const bottom = 1588 - 45 * c;
+    const darts = 2.39 * Math.sin(21 * t + 1.47 * c) + 1.31 * Math.cos(42 * t + 3 * c);
+    const pleat = darts * bell(t - 0.52, 0.38) * smooth(0.16, 0.8, c);
+    const tuck = smooth(0.836, 1.006, t);
+    const reach = 108 + 6 * bridge + 6 * bell(t - 0.33, 0.32) + pleat - 42 * tuck;
+    const r = 72.5 - 12.87 * tuck + 2.51 * Math.cos(2.7 * t);
     return {
-      p: [72 * Math.sin(a), c * r + 4 * edge, lerp(top, bottom, v)],
-      uv: [1193 + 157 * u, 378 + 75 * v],
+      p: [(r + h) * s, c * (reach + h) + 3 + tuck, lerp(top, bottom, t) - 0.56 * c * pleat],
+      uv: [(a + 1.5) * 89, t * 94, 0.12, 0, 0],
+      occlusion: 0.89 + 0.041 * pleat - 0.27 * smooth(0.69, 1, t),
     };
-  });
-  for (const side of [-1, 1]) {
-    const ear = spline(
-      [side * 63, 67, 1651],
-      [side * 76, -5, 1669],
-      [side * 80, -21, 1634],
-      [side * 66, 61, 1575],
+  };
+  m.patch("twill", 47, 49, (u, t) => cloth((u - 0.5) * 2.55, t));
+  for (const t of [0.01, 0.988]) {
+    m.tube(
+      "twill",
+      7,
+      47,
+      (u) => cloth((u - 0.5) * 2.55, t).p,
+      2.34,
+      (u, a) => ({ uv: [u * 217, a * 2, 0.51, 0, 0] }),
     );
-    m.tube("rubber", 6, 16, ear, 2.26);
+  }
+  for (const s of [-1, 1]) {
+    const seam = (u: number, t: number, h = 0) => cloth(s * (1.27 - 0.153 * u), t, h).p;
+    const ear = spline(
+      seam(0.36, 0.074),
+      [s * 78, 5, 1666],
+      [s * 74, -14, 1670],
+      [s * 73, -32, 1651],
+      [s * 76, -19, 1626],
+      seam(0.32, 0.884),
+    );
+    m.tube("rubber", 6, 22, ear, 2.05);
+    m.patch(
+      "twill",
+      7,
+      21,
+      (u, t) => ({ p: seam(u, t, 1.27), uv: [u * 16, t * 64, 0.71, 0, 0] }),
+      false,
+      s === 1,
+    );
+    m.tube("hatEdge", 5, 9, (u) => seam(0.5, 0.11 + 0.31 * u, 2.52), 1.48);
+    m.tube("nickel", 6, 9, (u) => cloth(s * 0.35 * u, 0.046, 1.4).p, 1.28);
+  }
+  // One short pulse printed over the filter, in the color of Mercy's kit.
+  const marks: [number, number][] = [
+    [0.38, 0.46],
+    [0.58, 0.46],
+    [0.63, 0.357],
+    [0.695, 0.581],
+    [0.76, 0.451],
+    [0.96, 0.451],
+  ];
+  for (let k = 1; k < marks.length; k++) {
+    const [a, t] = marks[k - 1]!,
+      [b, v] = marks[k]!;
+    m.tube("hatEdge", 5, 7, (u) => cloth(lerp(a, b, u), lerp(t, v, u), 2.6).p, 1.32);
   }
 }
 function hood(m: Sculpt) {

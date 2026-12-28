@@ -537,6 +537,12 @@ describe("the models packed for Studio", () => {
     expect(design(CAST.coyote.look).parts).toContain("tieback");
     expect(design(CAST.lawman.look).parts.has("tieback")).toBe(false);
   });
+  it("keeps eyewear independent of shells and a medic's cloth together", () => {
+    expect(detailFile("glasses")).toBe(detailFile("shades"));
+    expect(detailFile("shades")).not.toBe(detailFile("ballistic"));
+    expect(detailFile("scrubMask")).toBe(detailFile("scrubcap"));
+    expect(detailFile("scrubMask")).not.toBe(detailFile("respirator"));
+  });
   it("uses actual head protection and uncovers the same person when it comes off", () => {
     const model = (head: string) =>
       design(reviewDweller(new URLSearchParams({ model: "ember", head, guns: "" }))!.appearance);

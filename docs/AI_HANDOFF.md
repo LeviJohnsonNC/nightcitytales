@@ -1,4 +1,4 @@
-**Models · 2026-12-28 08:31:16 UTC** · codex/night-city-character-models from e1928373, checked through 9b5a9263. [Evidence and checkpoints](character-models/PROGRESS.md). Refine Coyote, Diesel and Mercy, then finish grip checks, the interactive gallery, gameplay films, local gates and PR #597.
+**Models · 2026-12-28 08:37:28 UTC** · codex/night-city-character-models from e1928373, checked through c08e2be9. [Evidence and checkpoints](character-models/PROGRESS.md). Inspect hands next. gripRP1 shows the support hand landing past the pistol grip. Then finish the gallery and gameplay films, full checks and CI on #597.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

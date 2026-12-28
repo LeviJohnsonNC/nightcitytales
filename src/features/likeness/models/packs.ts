@@ -80,18 +80,18 @@ export function detailFile(part: string) {
   if (/^(?:light-)?(?:platforms|trainers|heels)[LR]$/.test(part)) return "nightshoes";
   if (/^(?:pants|boots|shoes|light-boots|satchel|calf-|slim|pressed|plain)/.test(part))
     return "footwear";
+  // The mirror and most portraits need a single pair of glasses.
+  // Keep the helmet shell, rebreather and uniform fittings out of it.
+  if (/^(?:goggles|wrap|lifted|rounds|glasses|patch|screen|shades)$/.test(part))
+    return "spectacles";
   if (
-    /^(?:ballistic|headRails|flakBand|shield|respirator|mandible|jaw|leathercap|kevlarcap|hood|scrubMask|goggles|wrap|lifted|rounds|glasses|patch|screen|shades)$/.test(
+    /^(?:ballistic|headRails|flakBand|shield|respirator|mandible|jaw|leathercap|kevlarcap|hood)$/.test(
       part,
     )
   )
     return "visors";
-  if (
-    /^(?:cap|beanie|brim|peaked|hardhat|firehat|chef|bandana|scrubcap|catEars|headscarf)$/.test(
-      part,
-    )
-  )
-    return "hats";
+  if (/^(?:scrubMask|bandana|scrubcap|headscarf)$/.test(part)) return "headwraps";
+  if (/^(?:cap|beanie|brim|peaked|hardhat|firehat|chef|catEars)$/.test(part)) return "hats";
   if (/^(?:head|belt|fore|wrist[LR]|hand|metal|alloyHand|glove|seal|reader|bare|bionic)/.test(part))
     return "detail";
   return "accessories";
