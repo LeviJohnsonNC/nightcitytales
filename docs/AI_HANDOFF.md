@@ -1,4 +1,4 @@
-**Models · 2026-12-28 09:46:31 UTC** · codex/night-city-character-models from e1928373, checked through 959bd5b8. [Evidence and checkpoints](character-models/PROGRESS.md). Compare the trainers, sleeves and street cloth with the approved Solo and audit body reads at the actual game camera. Then finish badges, gallery, films, validation and #597.
+**Models · 2026-12-28 09:56:07 UTC** · codex/night-city-character-models from e1928373, checked through 703fd832. [Evidence and checkpoints](character-models/PROGRESS.md). hipCheck1 shows the hand tucking through the plain fabric on wide frames. Fit pocket openings beyond the cargo cut, improve trouser and sleeve silhouettes, then check roles at room and combat scale. Complete final badges, performance, gallery, films and #597.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

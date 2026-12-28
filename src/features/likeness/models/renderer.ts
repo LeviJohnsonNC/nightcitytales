@@ -50,6 +50,7 @@ function texturesFor(model: Design): readonly string[] {
   if (existing) return existing;
   const images = new Set<string>([...Object.values(sheets), model.plate, model.cloth]);
   if (model.trousers !== "cargo") images.add("tailored");
+  if (model.footwear) images.add("footwear");
   if (model.utility) images.add("utility");
   if (model.hard) images.add("ballistic");
   if (model.armor) images.add(model.armor.sheet);
@@ -190,6 +191,7 @@ export class Models {
     const cloth = bank.textures.get(outfit.cloth)!;
     const plate = outfit.armor ? bank.textures.get(outfit.armor.sheet)! : cloth;
     const leg = bank.textures.get("titanium");
+    const footwear = !falls && outfit.footwear && bank.textures.get("footwear");
     const utility = bank.textures.get("utility");
     const ink = bank.textures.get("ink");
     const { program, u } = bank.light;
@@ -266,6 +268,12 @@ export class Models {
         );
       } else gl.uniform2f(u("condition"), 0, 0);
       bindSampler(17, "shieldMap", bank.textures.get("ballistic") ?? face);
+      // Shoes and trousers never share a draw. Reuse this sampler so the
+      // material program remains within 16 active fragment samplers.
+      if (footwear) {
+        gl.activeTexture(gl.TEXTURE0 + 22);
+        gl.bindTexture(gl.TEXTURE_2D, footwear);
+      }
       bindSampler(16, "trouserMap", bank.textures.get("tailored") ?? face);
       gl.uniform1i(u("uInk"), 15);
       gl.uniform4fv(u("fabric"), outfit.fabric);
@@ -281,11 +289,14 @@ export class Models {
       for (const p of shape.pieces) {
         const count = falls ? p.shadow : p.count;
         if (count && outfit.parts.has(p.name)) {
+          const shoes = footwear && p.name.startsWith(outfit.shoes);
+          if (shoes) gl.uniform1i(u("trouserMap"), 22);
           const offset = outfit.rack?.docks.get(p.name);
           if (offset) gl.uniform4fv(u("dock"), offset);
           if (bound !== p.vao) gl.bindVertexArray((bound = p.vao));
           gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, (falls ? p.start : p.first) * 4);
           if (offset) gl.uniform4fv(u("dock"), DARK);
+          if (shoes) gl.uniform1i(u("trouserMap"), 16);
         }
       }
     // A sitter can have a sidearm, a sheath, a sling AND a drawn prop.

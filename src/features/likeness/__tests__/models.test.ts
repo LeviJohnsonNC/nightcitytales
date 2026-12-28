@@ -817,6 +817,46 @@ describe("the models packed for Studio", () => {
     expect(powered.parts).toContain("bootsL");
     expect(powered.trousers).toBe("cargo");
   });
+  it("selects the sneaker and dress atlas only for feet that actually wear it", async () => {
+    const dress = (chrome = "", carry = "", body = "") =>
+      design(
+        reviewDweller(new URLSearchParams({ model: "ember", chrome, carry, body, guns: "" }))!
+          .appearance,
+      );
+    for (const item of ["fashion:businesswear:Footwear", "fashion:urban_flash:Footwear"]) {
+      const plain = dress("", item),
+        single = dress("cyberleg", item),
+        pair = dress("cyberleg,cyberleg", item);
+      expect(plain.footwear).toBe(true);
+      expect(single.footwear).toBe(true);
+      expect(pair.footwear).toBe(false);
+      expect(pair.parts).toContain("legR");
+      expect(pair.parts).toContain("legL");
+      expect(dress("", item, "metalgear").footwear).toBe(false);
+    }
+    expect(design(CAST.solo.look).footwear).toBe(false);
+    expect(
+      await sharp(readFileSync("public/images/people/models/footwear.webp")).metadata(),
+    ).toMatchObject({ width: 1536, height: 1024 });
+    for (const file of new Set(["board", detailFile("shoesL"), detailFile("trainersL")])) {
+      const { pieces, vertices, indices } = readModel(bytes(file));
+      for (const side of ["R", "L"])
+        for (const [piece, finish] of [
+          ["trainers", FINISH.runner],
+          ["shoes", FINISH.monk],
+        ] as const) {
+          if (file !== "board" && detailFile(piece + side) !== file) continue;
+          const part = pieces.find((p) => p.name === piece + side)!;
+          expect(part, piece + side).toBeDefined();
+          const surfaces = new Set<number>();
+          for (let j = part.first; j < part.first + part.count; j++)
+            surfaces.add(vertices[indices[j]! * STRIDE + 22]!);
+          expect(surfaces).toContain(finish);
+          expect(surfaces).toContain(FINISH.sock);
+          expect(surfaces).toContain(FINISH.tread);
+        }
+    }
+  });
   it("replaces only the occupied calf and hand with fitted chrome", () => {
     const banks = ["board", "detail"].map(namesIn);
     for (const body of ["", "metalgear", "bodyweight_suit", "leathers"]) {

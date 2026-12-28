@@ -367,3 +367,9 @@ Next — Resolve weapon edge streaking and check narrow crops including the new 
 weapA–D showed smeared weapon tops. Recut the UVs on all bevelled caps and narrow faces, added worn rails, inset ticks and sight glass. The 8:9 mirror clipped the sniper and railgun on the largest example (framingB). It now centres on the projected reach while keeping scale and closeups steady. framingD measured 3 examples × 17 poses × 24 angles on Metal, framingWeb checked 17 × 8 on WebKit. Zero edge hits in either. armsMirror passed 404 tests, types and scoped lint (one warning). The previous push ee9fe9aa passed 16/16 GitHub checks.
 
 Next — Compare the trainers, sleeves and street cloth with the approved Solo and audit body reads at the actual game camera. Then finish badges, gallery, films, validation and #597.
+
+## 2026-12-28 09:56:07 UTC · codex/night-city-character-models at 703fd832
+
+703fd832 is on #597, 16/16 green. sneakA–E showed the old laces and a shin gap. Built two fitted lasts against an original boot and dress-shoe sheet, added raised lacing and a contoured calf join. Room texture 128,774 bytes, omitted for boots, heels and paired replacements. dressWeb verified a cyberleg alongside a moving dress shoe on WebKit. soleFit passed types and lint, 404/405 tests, then soleFit2 passed all 39 model checks after fixing a test that assumed the two styles were in one geometry file.
+
+Next — hipCheck1 shows the hand tucking through the plain fabric on wide frames. Fit pocket openings beyond the cargo cut, improve trouser and sleeve silhouettes, then check roles at room and combat scale. Complete final badges, performance, gallery, films and #597.

@@ -571,19 +571,21 @@ void main(){
     glossy=fabric.y; hard=22.+glossy*176.;
     if(part==${F.fabric})badge(base,glossy);
     if(condition.x>0.)base=abrasion(base,bound);
-  }else if(part==${F.runner}){
-    vec3 tex=swatch(hide,vec2(1774.,887.),uv,by);
-    base=mix(dye(tex,paint[12],.125),paint[5],.12);
-    vec2 warp=uv.xy*1.84;
-    float weave=sin(warp.y+warp.x)*sin(warp.y-warp.x);
-    float thread=1.-smoothstep(.44,2.3,fwidth(warp.x)+fwidth(warp.y));
-    base+=vec3(.069,.062,.056)*(.55+.45*weave*thread);
-    glossy=.052;hard=27.;
+  }else if(part==${F.runner}||part==${F.monk}){
+    vec3 tex=swatch(trouserMap,vec2(1536.,1024.),uv,by);
+    bool trainer=part==${F.runner};
+    float inlay=smoothstep(.125,.39,tex.r-tex.b);
+    float chrome=smoothstep(.34,.64,tex.g);
+    base=mix(tex,mix(paint[12],paint[5],.143)*(.11+1.27*tex),trainer?.49:.21);
+    base=mix(base,tex,chrome);
+    base=mix(base,paint[8]*(.42+tex.r*.84),inlay);
+    base+=vec3(.018,.017,.019);
+    glossy=trainer?.055:.132;glossy+=.148*chrome;hard=trainer?42.:69.;
   }else if(part==${F.sock}){
     base=paint[12]*.34+vec3(.023+.034*pow(.5+.5*cos(uv.x*1.17),4.));
     glossy=.012; hard=13.;
-  }else if(part==${F.tread}||part==${F.foam}){
-    vec3 rubber=part==${F.tread}?vec3(.051,.046,.054):mix(vec3(.55,.54,.5),paint[12],.42);
+  }else if(part==${F.tread}){
+    vec3 rubber=vec3(.051,.046,.054);
     base=rubber*(.85+.23*noise3d(bound*.63));
     glossy=.041;hard=26.;
   }else if(part==${F.trim}){

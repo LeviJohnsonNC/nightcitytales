@@ -62,7 +62,7 @@ export const FINISH = {
   knit: 58,
   prism: 59,
   tread: 60,
-  foam: 61,
+  monk: 61,
   runner: 62,
   sock: 63,
   laminate: 64,

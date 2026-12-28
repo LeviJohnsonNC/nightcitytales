@@ -10,6 +10,7 @@ export const ROOM_SHEETS = new Set([
   "vex",
   "crown",
   "utility",
+  "footwear",
 ]);
 export const ROOM_WIDTH = 896;
 export const ROOM_HEIGHT = 704;

@@ -350,6 +350,9 @@ function cut(look: Look) {
     plate,
     limbs,
     ...clothesCut,
+    footwear:
+      (clothesCut.shoes === "trainers" || clothesCut.shoes === "shoes") &&
+      (parts.has(clothesCut.shoes + "L") || parts.has(clothesCut.shoes + "R")),
     armor,
     utility: utility || !!(kit?.bag || kit?.tools || kit?.scanner),
     rack: loadout(kit, parts, bulk),
