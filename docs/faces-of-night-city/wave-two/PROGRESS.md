@@ -34,3 +34,14 @@
 
 - The revised five-gesture check passed on the 320×568 phone with draft focused and the 1024×1366 tablet. Inspected those shots and 1440×640 and 1366×768. The sleeve, cigarette, chain and fingers clear the lettering. At the tallest shape, assess the space under seated poses once the rest of the cast is in.
 - Publishing the four actors, offline tools, 12 verified clips, Life framing and coverage as a checkpoint on #596. Next up are Sørenson, Kalinić and Zhou. Release checks still ahead.
+
+## Ana and Boro · 28 Dec · 00:08 UTC
+
+- Rechecked worktree, recorded log and live PR after a gap. #596 remains draft, unmerged at ff47ddce on e1928373. Added the two offline performances locally. Ana’s focus travels from the raised finger back to the patient as the binocular loupes settle. Boro’s scope and wrist lock on the tool, his glass rises and his shoulders shake in the other paintings.
+- Repaired the painted cloth under the finger, scalp rim and wire loop on enlarged frame sequences. Ana’s three encodes are local. Next check Boro’s final wall fill, encode and stage Meiling Zhou. No technical blocker.
+
+## Three clinic rigs · 28 Dec · 00:13 UTC
+
+- Meiling follows the instrument with her eyes. In the leaning portrait the wrist stays planted and the tip moves above the hand. Compared eyes, fingers, hair boundaries, tool alignment and the gap below the earring at full size and enlarged.
+- Strict offline TypeScript, ESLint and formatting passed. Checked all nine local takes with ffprobe, single-track VP9 at 24 fps, 2,442,049 bytes. The eight affected Ana reference frames were byte-identical after consolidating the cloth repair. The first comparison used a shell-reserved variable and was replaced with a checked file loop.
+- This checkpoint preserves the offline work. Stage Reg, Ness and Priya next. Register all six doctors and their files together, then test the camera and cuts.

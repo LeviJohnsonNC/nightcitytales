@@ -1,5 +1,35 @@
 import { add, bell, ease, joint, spot, type Light, type Surface, type Vec } from "./stage";
 
+// Continue an adjacent painted material into the patch uncovered by
+// a moving part. Work in the sitting's coordinates, once at setup.
+export function patch(
+  box: [number, number, number, number],
+  sample: (x: number, y: number) => [u: number, v: number, coverage: number, light?: number],
+): NonNullable<Surface["underpaint"]> {
+  return (target, source, width) => {
+    const [x0, y0, x1, y1] = box;
+    for (let j = y0 * 2; j < 2 * y1; j++)
+      for (let i = x0 * 2; i < 2 * x1; i++) {
+        const [u, v, a, brightness = 1] = sample(i / 2, j / 2);
+        if (a <= 0) continue;
+        const col = Math.floor(u * 2),
+          row = Math.floor(v * 2),
+          dx = u * 2 - col,
+          dy = v * 2 - row;
+        const from = (row * width + col) * 3,
+          to = (j * width + i) * 3;
+        for (let c = 0; c < 3; c++) {
+          const p = from + c,
+            q = p + width * 3;
+          const paint =
+            (source[p] * (1 - dx) + source[p + 3] * dx) * (1 - dy) +
+            (source[q] * (1 - dx) + source[q + 3] * dx) * dy;
+          target[to + c] = Math.min(255, target[to + c] * (1 - a) + paint * brightness * a);
+        }
+      }
+  };
+}
+
 // An anticipatory movement and its return have different durations. Outside
 // the two limits the pose is at rest, including on the first and last frame.
 export const beat = (t: number, start: number, peak: number, end: number) =>

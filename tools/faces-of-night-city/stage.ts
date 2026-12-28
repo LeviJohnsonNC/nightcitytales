@@ -83,6 +83,9 @@ export type Surface = {
   /** How far past the opposing outline to sample for an underpainting,
    * in source pixels. Useful when paint glints extend past a hard contour. */
   clearance?: number;
+  /** Restore continuing fabric or set details under a moving contour.
+   * Run once per sitting, after the general edge fill. */
+  underpaint?: (pixels: Buffer, original: Buffer, width: number) => void;
   /** A separately painted clean plate, if available. */
   plate?: string;
   /** Blend a matching clean plate only where the limb can uncover it. */
@@ -377,6 +380,7 @@ export async function stage({ source, surfaces }: Take, sub = 1) {
         }
       } else seam(pixels, front, masks[i], width, height);
     }
+    surface.underpaint?.(pixels, base, width);
     layers.push(mesh(surface, { width, height, pixels, mask: masks[i] }));
   }
   const frame = Buffer.alloc(width * height * 3 * sub * sub);

@@ -38,7 +38,7 @@
 
 # Faces of Night City · 27 December 2026
 
-- [Wave 2 progress](faces-of-night-city/wave-two/PROGRESS.md) · codex/faces-of-night-city-wave-2 from e1928373. 16:00 UTC · PR #596. Fixer checkpoint ready to push after focused and crop checks. Next stage six doctors, review all 30 and run release checks.
+- [Wave 2 progress](faces-of-night-city/wave-two/PROGRESS.md) · codex/faces-of-night-city-wave-2 from e1928373. 28 Dec · 00:13 UTC · PR #596 at ff47ddce before this offline checkpoint. Three doctors staged, encoded locally, inspected and stream-checked. Next Reg, Ness and Priya, then wire and verify the 18 clinic takes together.
 
 # Player motion and style · 26 December 2026 11:12 UTC
 
