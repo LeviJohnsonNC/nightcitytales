@@ -1,4 +1,4 @@
-**Models · 2026-12-28 13:32:47 UTC** · Night City Tales on codex/night-city-character-models over main f908d0fb. [PR #597](https://github.com/LeviJohnsonNC/nightcitytales/pull/597) includes the Solo and full cast. [Review the models](character-models/REVIEW.md) · [Checks through 9856e456](character-models/PROGRESS.md). Films and gallery stay local. Confirm the current PR checks and leave merging to the owner. Next, compare the same saved character at home and in a resumed fight on a phone.
+**Four characters · 2026-12-28 16:18:37 UTC** · Night City Tales on codex/character-likeness-pilot from 2beabe3d. Null, Sterling, Diesel and Ember only. [Pilot record](character-pilot/PROGRESS.md) at 2beabe3d. Sculpt the four heads and inspect the first real fit before work on movement.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 
