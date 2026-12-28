@@ -126,6 +126,7 @@ export class Models {
     gl.uniform1fv(u("missing"), off);
     gl.uniform4fv(u("drape"), who.drape ?? DARK);
     gl.uniform4fv(u("reg"), outfit.registration);
+    gl.uniform4fv(u("contour"), outfit.contour);
     gl.uniform4fv(u("profileShape"), outfit.shape);
     gl.uniform4fv(u("features"), outfit.nose);
     gl.uniform4fv(u("style"), outfit.hair);

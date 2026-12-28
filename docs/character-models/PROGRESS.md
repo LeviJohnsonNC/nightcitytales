@@ -91,3 +91,9 @@ Next — Optimize sheet generation on software graphics without changing deadlin
 Local dacdbcab plus sheet fix in src/features/likeness/models/cards.ts, Studio and portrait.ts. Render the fixed grid and enlarged badges directly, with one 2× sampling pass. Retained the board mesh after comparing a coarser one. Corrected the stow pose and restored eyelid motion on the board and in rooms. For four characters on SwiftShader, cardsSwiftBefore was 14.615 s and swiftGrid 6.333 s. Local Playwright with the original limits passed all 3 garage seeds and 3 city block seeds (garage1 and blocks1). Scoped lint, typecheck and 2,324 focused tests passed.
 
 Next — Push dacdbcab and the loading fix to #597. Verify GitHub garage and city block. Review the remaining face similarities in faceAuditA, optimize mobile resources, regenerate role art and complete visual, local and remote verification.
+
+## 2026-12-28 03:25:09 UTC · codex/night-city-character-models at f21ee5b9
+
+In addition to f21ee5b9, 18 new front/profile pairs, individually fitted bridge, chin, mouth and eye spacing, and expanded player casting. All 33 visibly faced named humans now have separate sources, four completely covered characters reuse underlying sources, Magpie is a drone. All 32 non-Solo sources are reachable through existing player choices. Scoped lint and 17 model and card tests passed, Mac Chromium checked volumes1, crew01, crew02. 15/16 draft jobs passed at f21ee5b9, including all garage and city block seeds. Service alley seed 4 missed the 60s first board visibility limit in job 161468136993.
+
+Next — Reduce time to first board and GL memory, check service alley under SwiftShader, polish hair and enemy machines, refresh role badges, finish local, visual and GitHub verification.

@@ -13,6 +13,24 @@ import type { Look } from "@/features/skirmish/skirmishCast";
  * spacing, nose, mouth, chin, then the profile's nose and ear. Skin is a
  * cheek sample used for white balance, never a restriction on the palette. */
 export const PLATES = {
+  sage: [419, 362, 117, 487, 613, 782, 978, 1467, 435, "#ae6c45"],
+  snow: [431, 380, 106, 512, 614, 747, 1007, 1456, 429, "#c28b6b"],
+  sable: [434, 362, 109, 511, 617, 779, 980, 1473, 432, "#b17a5e"],
+  iris: [442, 380, 109, 505, 610, 746, 1008, 1461, 415, "#985b3b"],
+  cross: [420, 377, 102, 507, 609, 755, 997, 1455, 410, "#bf8767"],
+  marc: [435, 367, 108, 514, 612, 765, 973, 1488, 437, "#b47a60"],
+  lilac: [426, 401, 109, 533, 632, 772, 993, 1462, 435, "#d59b82"],
+  zuri: [428, 382, 113, 508, 619, 770, 989, 1466, 423, "#72412b"],
+  neel: [444, 375, 104, 514, 612, 766, 990, 1467, 426, "#ba8064"],
+  rio: [446, 359, 112, 491, 602, 766, 985, 1464, 433, "#ab6e4d"],
+  mari: [429, 384, 111, 511, 614, 766, 997, 1467, 434, "#c28562"],
+  indigo: [441, 378, 107, 516, 614, 752, 1018, 1474, 420, "#ac7052"],
+  vann: [434, 364, 109, 510, 611, 774, 986, 1473, 422, "#a16c4a"],
+  cy: [441, 370, 102, 515, 610, 753, 997, 1453, 419, "#c99079"],
+  rusk: [435, 347, 114, 475, 581, 777, 975, 1460, 437, "#ae7357"],
+  canyon: [425, 363, 105, 505, 606, 768, 995, 1491, 424, "#b67a57"],
+  morrow: [417, 367, 128, 500, 612, 790, 962, 1462, 426, "#996d55"],
+  maya: [435, 369, 110, 502, 606, 752, 980, 1472, 425, "#895334"],
   park: [433, 357, 103, 503, 605, 748, 998, 1484, 425, "#b57957"],
   ari: [429, 369, 104, 510, 606, 755, 972, 1467, 424, "#bd856c"],
   koa: [431, 373, 112, 501, 611, 795, 962, 1469, 436, "#91583e"],
@@ -31,33 +49,94 @@ export const PLATES = {
 } as const;
 export type Plate = keyof typeof PLATES;
 
-function plateFor(f: Likeness, woman: boolean): Plate {
-  // The facial structure picks the reference, independent of haircut,
-  // pigment, implants, ink or the current change of clothes.
-  const older = f.age !== "smooth";
-  const hooded = f.eyes === "hooded" || f.eyes === "narrow";
-  if (f.age === "weathered") {
-    if (f.face === "round" || f.nose === "wide") return woman ? "raya" : "koa";
-    if (hooded && !woman) return "park";
-    return woman ? "vera" : "oscar";
-  }
-  if (f.nose === "wide") {
-    if (f.face === "round" || f.brow === "heavy" || older) return woman ? "raya" : "koa";
-    return woman ? "kaia" : "jax";
-  }
-  if (hooded) return woman ? (older ? "dane" : "ren") : older ? "park" : "kai";
+// Additional projection in millimetres from the paired profile. Bridge,
+// chin, lips and orbital spacing. Apply before skinning, including to the
+// attachment points for eyewear, piercings and synthetic jaws.
+const contours: Record<Plate, readonly [number, number, number, number]> = {
+  lilac: [-1.5, -2, 1.4, 1.6],
+  zuri: [-6, 1.5, 3.3, 1.7],
+  rio: [-4, 2, 2, 1.1],
+  neel: [2, -1, 1, -0.5],
+  iris: [-4.2, -2, 2.7, 1.4],
+  cross: [-0.5, -1, 1, -0.4],
+  marc: [6.4, 1, -0.9, 0.3],
+  sage: [-4.4, 0.6, 2.4, 2.4],
+  snow: [-0.2, -1, 1, 0.4],
+  sable: [5.5, 2.2, -1.5, 0.9],
+  vex: [0, 0, 0, 0],
+  park: [-3, 1, -1, 1],
+  ari: [2, -2, 1, 0.3],
+  koa: [-5, 1, 1.6, 2],
+  raya: [-5, -1, 3, 2],
+  nia: [-0.5, -2, 2, 1.4],
+  dane: [2.6, -2.5, -0.8, 0.4],
+  sol: [2, 1, 0, -0.4],
+  jax: [-5, 2, 2.2, 1.9],
+  kai: [-3, 0, 0.6, -1],
+  oscar: [3.6, 2, -1.1, 1.4],
+  kaia: [-5, 0, 2.5, 1.8],
+  ren: [-2, -2, 1.5, 0.2],
+  vera: [2.2, -1.2, 0, 1],
+  ada: [-2.3, -1, 1.2, 1.3],
+  rusk: [-7.8, 6.4, 1.4, 2.5],
+  canyon: [-1, 1, 0, 0.6],
+  morrow: [-6, 4.6, 0.5, 3.4],
+  maya: [-4.1, -0.9, 2.4, 1.8],
+  vann: [-5.1, 2, 1.2, 1.4],
+  cy: [2, -0.8, -0.7, -0.6],
+  mari: [-3, -2, 1.8, 1.8],
+  indigo: [-1.5, -2.9, 2.7, 0.8],
+};
+
+// Select by bone structure and age. The rest of the player's choices,
+// including build, pigment and all cosmetics, travel with that face.
+export function plateFor(f: Likeness, woman: boolean): Plate {
+  const { face, nose, eyes, brow, age } = f;
+  const older = age === "mature";
+  const hooded = eyes === "hooded" || eyes === "narrow";
+  const broad = face === "round" || face === "square";
   if (woman) {
-    if (f.face === "round") return older ? "raya" : "ada";
-    if (f.face === "long" || f.nose === "narrow") return "dane";
-    if (older || f.face === "square") return "vera";
-    if (f.face === "heart") return f.brow === "arched" ? "nia" : "ada";
-    return f.face === "angular" ? "kaia" : "nia";
+    if (age === "weathered") {
+      if (broad || nose === "wide" || brow === "heavy") return "sage";
+      return hooded ? "raya" : "maya";
+    }
+    if (nose === "wide") {
+      if (older) return hooded ? "raya" : "maya";
+      if (broad || brow === "heavy") return "zuri";
+      return eyes === "wide" || face === "heart" ? "iris" : "kaia";
+    }
+    if (face === "round") return older ? "raya" : "mari";
+    if (hooded) return older ? "dane" : brow === "arched" ? "snow" : "ren";
+    if (face === "long" || nose === "narrow") return older ? "vera" : "dane";
+    if (face === "square") return older ? "maya" : "zuri";
+    if (face === "heart") return eyes === "wide" ? "iris" : brow === "arched" ? "nia" : "lilac";
+    if (brow === "arched" || older) return "indigo";
+    if (face === "angular") return "kaia";
+    return eyes === "wide" ? "nia" : "ada";
   }
-  if (f.face === "round" || (f.face === "square" && f.build === "broad")) return "koa";
-  if (f.face === "heart" || f.nose === "narrow" || f.brow === "fine") return "ari";
-  if (older && f.face === "long") return "oscar";
-  if (f.face === "oval" && f.eyes === "wide") return "jax";
-  return older ? "park" : "sol";
+  if (age === "weathered") {
+    if (face === "round" || nose === "wide") return "rusk";
+    if (hooded || brow === "heavy") return "sable";
+    return face === "square" ? "oscar" : "marc";
+  }
+  if (nose === "wide") {
+    if (broad || brow === "heavy") return older ? "morrow" : "koa";
+    if (face === "angular" || eyes === "wide") return "jax";
+    return older ? "canyon" : "rio";
+  }
+  if (older) {
+    if (broad) return brow === "heavy" ? "morrow" : "vann";
+    if (hooded) return "park";
+    if (face === "long" || nose === "narrow") return "oscar";
+    return nose === "crooked" ? "canyon" : "vann";
+  }
+  if (face === "long") return "cross";
+  if (hooded) return nose === "narrow" ? "cy" : "kai";
+  if (broad) return brow === "heavy" || face === "round" ? "koa" : "sol";
+  if (face === "heart" || brow === "fine") return "neel";
+  if (nose === "narrow" || brow === "arched") return "ari";
+  if (eyes === "wide") return "jax";
+  return face === "angular" ? "cy" : "sol";
 }
 
 /** Stock looks carry a head and a palette. The same head is available to
@@ -298,6 +377,7 @@ function cut(look: Look) {
       woman ? 1 : 0,
       bulk,
     ]),
+    contour: new Float32Array(contours[plate]),
     shape: new Float32Array(vex ? [0, 0, 0, 0] : shape),
     nose: new Float32Array([
       { straight: 0, wide: 0.18, narrow: -0.14, crooked: 0.03 }[f.nose],

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
-import { BASE_FACE, CUTS } from "@/engine/likeness";
+import { BASE_FACE, CUTS, TRAITS } from "@/engine/likeness";
 import { CAST, type Look } from "@/features/skirmish/skirmishCast";
 import { reviewDweller } from "../examples";
 import { hardwareMesh } from "../hardware";
@@ -10,7 +10,7 @@ import { ARMOR } from "@/engine/catalog";
 import { FIGURE_PARTS } from "@/features/play/people/figureParts";
 import { WORN, outfit } from "@/features/play/people/costumes";
 import { garment, cuts, type Wear } from "../models/wardrobe";
-import { design } from "../models/design";
+import { design, PLATES, plateFor } from "../models/design";
 import { BONES } from "@/features/play/people/bones";
 import { FINISH, STRIDE, readModel } from "../models/format";
 
@@ -36,13 +36,33 @@ describe("the models packed for Studio", () => {
       const copy = design({ ...look });
       expect(copy.plate, id).toEqual(design(look).plate);
       expect(copy.f, id).toEqual(design(look).f);
-      faces.add(copy.plate);
+      expect(copy.contour.every(Number.isFinite), id).toBe(true);
+      if (!["bulwark", "aegis", "ox", "kiln"].includes(id)) {
+        expect(faces.has(copy.plate), id).toBe(false);
+        faces.add(copy.plate);
+      }
     }
-    expect(faces.size).toBe(15);
+    expect(faces).toEqual(new Set(Object.keys(PLATES)));
     const personal = design({ ...CAST.solo.look, likeness: BASE_FACE });
     expect(personal.plate).not.toBe("vex");
     expect(personal.parts).toContain("handL");
     expect(personal.cloth).toBe("street");
+  });
+  it("offers all 32 non-signature sources through the player's actual facial controls", () => {
+    const found = new Set<string>();
+    for (const frame of TRAITS.frame)
+      for (const age of TRAITS.age)
+        for (const face of TRAITS.face)
+          for (const nose of TRAITS.nose)
+            for (const brow of TRAITS.brow)
+              for (const eyes of TRAITS.eyes)
+                found.add(
+                  plateFor(
+                    { ...BASE_FACE, frame, age, face, nose, brow, eyes },
+                    frame === "curved",
+                  ),
+                );
+    expect(found).toEqual(new Set(Object.keys(PLATES).filter((p) => p !== "vex")));
   });
   it("keeps the same face through every haircut and a change of clothes", () => {
     const base = design(person);
@@ -53,7 +73,14 @@ describe("the models packed for Studio", () => {
       const next = design({
         ...person,
         wear: "suit",
-        likeness: { ...person.likeness!, hair, color: "#eecc55" },
+        likeness: {
+          ...person.likeness!,
+          hair,
+          color: "#eecc55",
+          skin: "#4e301f",
+          build: "broad",
+          optics: "luminous",
+        },
       });
       expect(next.plate).toBe(base.plate);
       expect(next.parts.has("hair-" + hair)).toBe(hair !== "bald");

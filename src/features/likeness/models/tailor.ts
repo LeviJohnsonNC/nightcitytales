@@ -5,6 +5,7 @@ import { BONES } from "@/features/play/people/bones";
 export const fit = `
 uniform vec4 reg[3];
 uniform vec4 profileShape;
+uniform vec4 contour;
 uniform vec4 features;
 uniform vec4 drape;
 uniform float missing[${BONES.length}];
@@ -40,6 +41,12 @@ vec3 fitTo(vec3 p,float bone){
     p.y-=profileShape.w*38.*arch(y,488.,35.)*centre;
     p.y+=features.y*2.41*front*arch(y,486.,52.)*arch(x,7.,12.);
     p.y+=front*arch(y,614.,63.)*arch(x,0.,19.)*float(woman)*2.1;
+    {
+      float nose=arch(x,0.,21.)*arch(y,494.,63.);
+      p.x+=sign(p.x)*front*arch(x,32.,26.)*arch(y,402.,56.)*contour.w;
+      p.y+=front*(contour.x*nose+contour.y*arch(x,0.,40.)*arch(y,701.,60.)+
+        contour.z*arch(x,0.,24.)*arch(y,614.,41.));
+    }
     if(woman&&y>390.){
       p.y-=front*(4.6*arch(y,729.,56.)+arch(x,0.,12.)*arch(y,507.,51.)*3.41);
       p.z+=smoothstep(525.,760.,y)*6.31;
