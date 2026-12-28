@@ -1,3 +1,4 @@
+import { design } from "@/features/likeness/models/design";
 import { contactAt } from "../../play/people/lightReach";
 import { builtIn, movingPart, setStroke } from "./implantPlayback";
 import type { Mechanism, Device } from "../../likeness/chrome";
@@ -267,6 +268,8 @@ export class Troupe {
         this.told().injury,
       );
     else if (!actor.thing) actor.body.bearing = castBearing(look, manner, f.id);
+    const sitting = actor.body.bearing && design(look).sitting;
+    if (sitting && actor.body.bearing) actor.body.bearing.sitting = sitting;
     this.actors.set(f.id, actor);
     return actor;
   }

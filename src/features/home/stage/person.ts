@@ -1,3 +1,4 @@
+import { design } from "@/features/likeness/models/design";
 import { shadowPlane, soleContact } from "./shadows";
 import { skyOf } from "./lamps";
 import { AMBLE } from "@/features/skirmish/figures/stroll";
@@ -306,6 +307,8 @@ export class Person {
           look.likeness?.build,
         )
       : castBearing(look, manner, "", habit);
+    const sitting = design(look).sitting;
+    if (sitting) pose.sitting = sitting;
     // An inventory refresh at the workbench should not make the player stand up.
     if (clothesOnly && this.body) {
       this.body.bearing = pose;

@@ -1,3 +1,4 @@
+import { design } from "@/features/likeness/models/design";
 import type { Injury } from "@/engine/skirmish";
 import type { Device } from "./chrome";
 import { BUILT, type HeldKind } from "../play/people/figureParts";
@@ -127,6 +128,8 @@ export class Preview {
           look.likeness?.build,
         )
       : { ...castBearing(look, manner), injury, hurt };
+    const sitting = design(look).sitting;
+    if (sitting) style.sitting = sitting;
     const spec = BUILT[body]!;
     const previous = this.body;
     // Keep the exact stride, expression and spring offsets when the player
@@ -138,6 +141,7 @@ export class Preview {
       previous.size === look.size &&
       previous.manner === manner &&
       previous.bearing?.role === style.role &&
+      previous.bearing.sitting === style.sitting &&
       previous.bearing.offset === style.offset &&
       previous.bearing.mood === style.mood &&
       previous.bearing.waist === style.waist &&

@@ -10,6 +10,8 @@ import type { Pose } from "../../play/people/skeleton";
 import type { HeldKind } from "../../play/people/figureParts";
 import { holdIt, type Mode } from "./moves";
 import { AT, type Row, type Stand } from "./pose";
+import type { Sitting } from "../../likeness/models/sittings";
+import { fittedRest, guardPosture } from "../../likeness/models/stance";
 
 type Mood = Exclude<Wardrobe["attitude"], "role">;
 type Habit = {
@@ -268,6 +270,8 @@ export type Bearing = {
   offset?: number;
   tempo?: number;
   waist?: number;
+  /** A measured head and costume on the existing player skeleton. */
+  sitting?: Sitting;
   beltRig?: boolean;
   toolRoll?: boolean;
 };
@@ -333,7 +337,8 @@ const character = {
   restless: { cadence: 1.32, shift: 0.033, gaze: 32, hip: 0.018, twist: 8, forward: 5 },
   watchful: { cadence: 1.04, shift: 0.024, gaze: 38, hip: -0.019, twist: 14, forward: 3 },
 };
-const behindBack = (p: Bearing) => p.load === 0 && !p.coat && p.injury !== "arm";
+const behindBack = (p: Bearing) =>
+  p.sitting !== "ren" && p.load === 0 && !p.coat && p.injury !== "arm";
 
 /** Carry each wrist round the coat between the two poses. A straight
  * blend from the small of the back to a cuff would cross the torso. */
@@ -475,6 +480,7 @@ export function atEase(row: Row, p: Bearing, time: number, reduced = false) {
     row[AT.left + 2]! += 0.064 + 0.025 * Math.sin(4.3 * t + 1);
   }
   rest(row, p, shift);
+  if (p.sitting) fittedRest(row, p, p.sitting, t, shift);
   const loop = t % 17.7;
   const glance = arrived * (hold(loop, 6.2, 9.1, 0.61) - hold(loop, 11.5, 14.05, 0.77));
   row[AT.head]! += style.gaze * glance;
@@ -609,6 +615,7 @@ export function onGuard(
   row[AT.roll]! += shift * (1 + hurt * 3) + (injury === "leg" ? -4 : 0);
   row[AT.yaw]! += 0.48 * style.twist + shift * 2;
   row[AT.head + 1]! += settle * (mood === "watchful" ? -3 : 4) + (injury === "eye" ? 5 : 0);
+  if (p.sitting && !down && !injury) guardPosture(row, p.sitting, t, settle);
   if (holdIt(kind) === "pistol") {
     row[AT.right + 1]! -= (down ? 0.015 : 0.042) * settle;
     row[AT.right + 2]! += 0.078 * settle;
@@ -650,7 +657,21 @@ export function freeHands(p: Bearing, idleAt: number | null, quiet: boolean, out
     if (p.role === "netrunner" && i < 3)
       extend -= 0.41 * Math.max(0, Math.sin(t * 10 - 2.1 * i)) ** 2;
     if (p.role === "rockerboy" && i >= 4) extend += 0.08 * Math.sin(t * 8 - i * 0.43);
-    out[i] = leanOn(p.injury === "arm" && i < 4 ? 0.19 : relaxed[i]!, extend, gesture);
+    let rest = relaxed[i]!;
+    if (
+      idleAt !== null &&
+      p.injury !== "arm" &&
+      p.load === 0 &&
+      !p.beltRig &&
+      !p.toolRoll &&
+      !p.coat
+    ) {
+      // The last fingers close first at a zipper or lapel. Leave the
+      // index and thumb loose until the gesture takes over.
+      if ((p.sitting === "ren" && i < 4) || (p.sitting === "nia" && i >= 4))
+        rest -= 0.06 + 0.056 * (i % 4);
+    }
+    out[i] = leanOn(p.injury === "arm" && i < 4 ? 0.19 : rest, extend, gesture);
   }
 }
 

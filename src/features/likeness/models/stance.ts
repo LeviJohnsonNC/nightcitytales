@@ -1,4 +1,6 @@
-import type { Stand } from "@/features/skirmish/figures/pose";
+import { AT, type Row, type Stand } from "@/features/skirmish/figures/pose";
+import type { Bearing } from "@/features/skirmish/figures/bearing";
+import type { Sitting } from "./sittings";
 /** One hand at the trouser pocket, the other free. Wrist and foot targets
  * go through the same IK as the game's idle and movement clips. */
 export function pocket(t: number): Stand {
@@ -36,4 +38,99 @@ export function pivot(stand: Stand, turn: number): Stand {
     left: [-0.246, 0.076 - 0.063 * lead, 0.9],
     aim: [0, 0.33, -1],
   };
+}
+
+/** Give each silhouette a clear weight-bearing side. These are resting
+ * targets only. The same walk, gesture, glance, injury override, reach
+ * and arm springs still own the transition out of each pose. */
+export function fittedRest(row: Row, p: Bearing, id: Sitting, t: number, shift: number) {
+  const scan = Math.sin(t * 0.79);
+  const rise = Math.sin(t * 1.46);
+  const clear = p.injury !== "arm" && !p.coat && !p.beltRig && !p.toolRoll && p.load === 0;
+  const hip = row[AT.hip]!;
+  const height = row[AT.hip + 2]!;
+  switch (id) {
+    case "nia": {
+      // Null rests the alloy fingertips on the fastener under the collar.
+      row[AT.hip]! += 0.016;
+      row[AT.hipYaw] = -8;
+      row[AT.roll]! -= 1.2;
+      row[AT.yaw] = 11 + 3 * scan;
+      row[AT.lean]! -= 3;
+      row[AT.head] = -8 + 3.5 * scan;
+      row[AT.head + 1] = -14 + rise * 1.31 + p.hurt * 6;
+      row.set([0.12, 0.135, 0.08], AT.rightFoot);
+      row.set([-0.139, -0.108, 0.08], AT.leftFoot);
+      if (clear) {
+        row.set([hip + 0.238, 0.089 + shift * 0.45, height - 0.042], AT.right);
+        row.set([hip - 0.132, 0.165 + shift * 0.17, 1.286 + rise * 0.009], AT.left);
+        row.set([-0.84, -0.35, -1], AT.leftElbow);
+        row.set([0.41, -0.89, -0.65], AT.rightElbow);
+        row.set([-0.16, 0.32, -1], AT.aim);
+      }
+      break;
+    }
+    case "ren": {
+      // Sterling holds the right lapel with her weight on one heel.
+      row[AT.hip]! += 0.015;
+      row[AT.roll]! -= 1.4;
+      row[AT.yaw] = -4 + scan * 2.3;
+      row[AT.hipYaw] = 5;
+      row[AT.head] = 5 + 2.9 * scan;
+      row[AT.head + 1] = -12.7 + rise * 0.84 + p.hurt * 6;
+      row.set([0.102, -0.121, 0.08], AT.rightFoot);
+      row.set([-0.088, 0.136, 0.08], AT.leftFoot);
+      if (clear) {
+        row.set([hip + 0.119, 0.152 + shift * 0.12, height + 0.358 + 0.006 * rise], AT.right);
+        row.set([hip - 0.254, 0.067 + shift * 0.45, height - 0.057], AT.left);
+        row.set([0.67, -0.64, -1], AT.rightElbow);
+        row.set([-0.35, -0.76, -1], AT.leftElbow);
+        row.set([-0.43, -0.59, 0.85], AT.aim);
+      }
+      break;
+    }
+    case "canyon": {
+      // Diesel braces through the back boot, thumb hooked over the belt.
+      row[AT.hip]! += 0.019;
+      row[AT.hipYaw] = 7;
+      row[AT.lean]! += 2;
+      row[AT.roll]! += 1.64;
+      row[AT.head] = 17 + 3.4 * scan;
+      row[AT.head + 1] = -12 + rise * 1.2 + p.hurt * 6;
+      row.set([0.197, 0.103, 0.08], AT.rightFoot);
+      row.set([-0.16, -0.122, 0.08], AT.leftFoot);
+      if (clear) {
+        row.set([hip + 0.172, 0.056 + shift * 0.23, height + 0.077], AT.right);
+        row.set([hip - 0.259, 0.093 + shift * 0.5, height - 0.041], AT.left);
+        row.set([0.9, -0.76, -0.1], AT.rightElbow);
+        row.set([-0.42, -1, -0.54], AT.leftElbow);
+        row.set([-0.32, -0.46, -1], AT.aim);
+      }
+      break;
+    }
+    case "kaia": {
+      // A personal likeness may have any Role or wardrobe. Retain their
+      // chosen stance and clearance around the rig, including a sidearm.
+      row[AT.head + 1]! -= 8.6 + rise * 1.16;
+      if (p.role === "solo" && clear) {
+        row[AT.head]! -= 8 + 2 * scan;
+        row[AT.roll]! += 0.8;
+        row.set([hip + 0.167 + (p.waist ?? 0), 0.041 + shift * 0.16, height + 0.074], AT.right);
+        row.set([hip - 0.251 - (p.waist ?? 0), 0.092 + shift * 0.35, height - 0.04], AT.left);
+        row.set([-0.51, -0.81, -0.38], AT.leftElbow);
+      }
+    }
+  }
+}
+
+/** A small counter-rotation while checking the room. Never touch the
+ * aim track, muzzle, recorded action or combat positions. */
+export function guardPosture(row: Row, id: Sitting, t: number, hold: number) {
+  const breath = Math.sin(t * 1.22);
+  const turn = id === "nia" ? -6 : id === "ren" ? 5 : id === "canyon" ? -4 : 3;
+  const ease = 1 - 0.6 * hold;
+  row[AT.yaw]! += turn * ease;
+  row[AT.head]! -= (turn + breath * 2.2) * ease;
+  row[AT.head + 1]! -= ease * (5.24 + breath * 1.7);
+  row[AT.roll]! += turn * 0.28 * ease;
 }
