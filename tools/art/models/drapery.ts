@@ -41,24 +41,56 @@ function mantle(m: Sculpt) {
     (t) => ({ joint: panel(t * TAU, 1).joint! }),
   );
 }
-function scarf(m: Sculpt) {
-  m.part = "scarf";
+// On a coat the wrap sits inside the leather. On a suit the same
+// material has to travel outside the two pressed collar tips.
+function scarf(m: Sculpt, outside: boolean) {
+  m.part = outside ? "cravat" : "scarf";
   m.joint = "chest";
   m.cast = true;
   const at = (a: number, t: number): Vertex => {
     const s = Math.sin(a),
       c = Math.cos(a);
-    const fold = 6 * Math.sin(a * 3 + 2 * t) + 7 * Math.cos(21 * t + 3 * s);
-    const r = lerp(94, 137, t) + fold;
-    const tilt = 17 * s + 41 * c * t;
+    const front = smooth(-0.31, 0.79, c);
+    const fold = 4.8 * Math.sin(a * 3 + 2 * t) + 5.5 * Math.cos(18 * t + 3 * s);
+    const r = outside ? lerp(96, 147, t) + fold : lerp(79, 94, t) + 0.6 * fold;
+    const tilt = 11 * s + 32 * c * t;
+    const height = lerp(1572 - 22 * front, 1459 - 15 * front, t) - tilt;
+    const depth = outside ? r + front * (24 - 36 * smooth(0.76, 1, t)) : lerp(94, 149, t) + fold;
     return {
-      p: [s * r, c * r - 15, 1575 - 117 * t - tilt],
+      p: [
+        s * r,
+        c * depth - 14,
+        height - (outside ? 23 : 0) * bell(c - 0.99, 0.24) * smooth(0.74, 1, t),
+      ],
       uv: [1283 + s * 113, 177 + 226 * t],
       occlusion: 0.86 + 0.13 * Math.cos(21 * t + 3 * s),
     };
   };
   m.ring("canvas", 48, 25, at);
-  m.tube("lining", 6, 46, (t) => at(t * TAU, 0.088).p, 3.28);
+  if (outside) {
+    m.ring("canvas", 46, 6, (a, t) => {
+      const v = at(a, 1),
+        p = v.p;
+      return {
+        ...v,
+        p: [
+          p[0] * (1 - 0.19 * t),
+          p[1] * (1 - 0.31 * t),
+          p[2] - 7 * Math.sin(t * Math.PI) + 12 * t,
+        ],
+        occlusion: 0.78 - 0.49 * t,
+      };
+    });
+    m.tube(
+      "canvas",
+      6,
+      48,
+      (t) => at(t * TAU, 0.94).p,
+      2.21,
+      (t) => ({ uv: at(t * TAU, 0.94).uv!, occlusion: 0.81 }),
+    );
+  }
+  m.tube("lining", 6, 46, (t) => at(t * TAU, 0.094).p, 1.94);
   m.ring(
     "canvas",
     36,
@@ -114,6 +146,7 @@ function skirt(m: Sculpt) {
 }
 export function drapery(m: Sculpt) {
   mantle(m);
-  scarf(m);
+  scarf(m, true);
+  scarf(m, false);
   skirt(m);
 }

@@ -29,7 +29,7 @@ export function accessories(outfit: Outfit | undefined, parts: Set<string>, pane
     "holster",
     "glowsoles",
   ] as const) {
-    if (extras.has(item)) parts.add(item);
+    if (extras.has(item)) parts.add(item === "scarf" && panel === "formal" ? "cravat" : item);
   }
   if (extras.has("apron")) {
     parts.add("apronHem");

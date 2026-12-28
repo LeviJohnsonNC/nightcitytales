@@ -220,6 +220,12 @@ void main(){
       float frizz=smoothstep(.32,.78,tip)*(.34+.66*groove);
       base+=mix(vec3(.129,.115,.109),tint*.24,.42)*frizz*sheen;
       base+=.086*sheen*strands*vec3(1.01,.91,.82)*(.61+.74*glimmer);
+      // Pale dyes leave the individual roots dark. Soften the specular
+      // response in the middle of the lock and retain fine highlights.
+      float bleach=lightHair*(1.-.69*groove);
+      float paleWeight=smoothstep(.14,.85,uv.z/256.);
+      base*=1.-bleach*.33*(1.-paleWeight*.8);
+      base=mix(base,base/(.87+.45*max(max(base.r,base.g),base.b)),lightHair*.68);
     }
     if(part==${F.roots}){
       // The scalp follows the head below a layer of fibres. It gets
@@ -392,7 +398,14 @@ void main(){
     float red=smoothstep(.024,.19,base.r-base.g);
     if(vex)base*=mix(vec3(1.),vec3(1.033,.907,.829),red);
     else {
-      base=mix(dye(base,paint[5],.27),dye(base,paint[8],.29),red);
+      vec3 hideColor=dye(base,paint[5],.27);
+      vec3 dyedTrim=dye(base,paint[8],.29);
+      // Soft pigment leaves the pores, stitching and natural dark
+      // underlayer of a coloured racing jacket intact.
+      float inset=(1.-smoothstep(42.,123.,abs(bound.x)))*smoothstep(8.,62.,bound.y);
+      vec3 dark=mix(hideColor,base,.28+inset*.56);
+      vec3 lining=mix(dyedTrim*.72,base,.22);
+      base=mix(dark,lining,red);
       if(abs(bound.x)<159.)badge(base,glossy);
       if(condition.x>0.)base=abrasion(base,bound);
     }
@@ -450,6 +463,31 @@ void main(){
   vec3 bandlight=vec3(.69,.79,.86)*band(y,.42,.087)+
       warm*(band(x,-.42,.056)+band(x,-.51,.014))+
       cool*(band(x,.62,.13)+band(x,.86,.026));
+  if(part==${F.prism}){
+    // Within the lens a second reflection sits behind the coating. The
+    // outer reticle stays etched into the glass as the wearer looks around.
+    vec2 centre=uv.xy*.01-1.;
+    vec2 inner=centre+vec2(x,y)*.137;
+    float aperture=length(inner);
+    float radius=length(centre);
+    float pip=band(aperture,.32,.061);
+    vec3 optic=headDye[2];
+    float tilted=inner.y-.49*inner.x;
+    vec3 coating=mix(vec3(.018,.016,.035),.33*optic+.49*vec3(.074,.182,.224),smoothstep(-.55,.97,tilted));
+    float ring=band(radius,.82,.041);
+    float angle=atan(centre.y,centre.x+.00001);
+    float arc=smoothstep(.06,.3,cos(4.*angle+.71));
+    if(uv.z>.5){
+      coating+=optic*(.27*pip+.77*ring*arc);
+      coating+=.46*optic*band(radius,.947,.021);
+      coating*=.45+.55*smoothstep(.19,.26,aperture);
+      coating+=vec3(.68,.98,.98)*band(length(inner-vec2(.17,.23)),0.,.069);
+    }else{
+      coating+=optic*(.12*band(tilted,.27,.066)+.53*band(centre.y,-.68,.082)*smoothstep(.16,.37,centre.x));
+    }
+    base=coating+.36*bandlight+optic*.18*pow(fres,2.);
+    glossy=.44; hard=106.;
+  }
   if(part==${F.lens}){
     base=vec3(.096,.046,.041)+(1.-smoothstep(-.75,.88,uv.y))*vec3(.139,.044,.024);
     base+=vec3(.083,.084,.117)*band(y,.17,.08)+.105*bandlight;

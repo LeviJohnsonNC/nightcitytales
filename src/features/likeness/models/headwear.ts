@@ -57,9 +57,9 @@ const usesPanel = new Set([
   "ballistic",
   "respirator",
   "shield",
+  "screen",
   "mandible",
   "jaw",
-  "goggles",
   "network",
 ]);
 const rgb = (c: string) => hex(c).map((x) => x / 255);
@@ -67,7 +67,9 @@ export function headwear(look: Look, f: Likeness, parts: Set<string>, eyewear?: 
   const { kit, colors, hat } = look;
   const head = kit?.head?.id;
   const stock = look.likeness || look.signature === "solo" ? "" : look.head;
-  const selected = head ? helmet[head] : (eyewear ?? pieces[stock]);
+  const selected = head
+    ? helmet[head]
+    : (eyewear ?? (stock === "goggles" && look.signature === "zero" ? ["wrap"] : pieces[stock]));
   for (const id of selected ?? []) parts.add(id);
   if (!head && short.has(stock) && !stock.startsWith("hood") && f.hair !== "bald") {
     parts.add("tucked");
@@ -76,7 +78,8 @@ export function headwear(look: Look, f: Likeness, parts: Set<string>, eyewear?: 
   }
   if (kit?.mask) parts.add("respirator");
   if (kit?.glasses === "virtuality_goggles" && !parts.has("shield")) parts.add("screen");
-  const visor = parts.has("shield") || parts.has("screen") || parts.has("goggles");
+  const visor =
+    parts.has("shield") || parts.has("screen") || parts.has("goggles") || parts.has("wrap");
   if (
     !visor &&
     !parts.has("rounds") &&

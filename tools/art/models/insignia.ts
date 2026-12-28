@@ -95,12 +95,23 @@ function service(m: Sculpt) {
 function implants(m: Sculpt) {
   m.part = "neckport";
   m.joint = "chest";
-  m.ring("frame", 34, 6, (a, t) => ({
-    p: [(62 + t * 7) * Math.sin(a), -20 + (66 + 5 * t) * Math.cos(a), 1556 - 21 * t],
-  }));
-  m.ring("glow", 34, 4, (a, t) => ({
-    p: [66 * Math.sin(a), -20 + 69 * Math.cos(a), 1552 - 2.7 * t],
-  }));
+  // Segmented inlays about a recessed collar. Keep the insert seated in
+  // the mounting rather than projecting a luminous circle over the shirt.
+  const cuff = (a: number, t: number, d = 0): V => {
+    const c = Math.cos(a);
+    const r = 61 + d + 5 * t;
+    return [r * Math.sin(a), -18 + (r + 5) * c, 1558 - 19 * t - 5 * c];
+  };
+  m.ring("frame", 41, 7, (a, t) => ({ p: cuff(a, t) }));
+  m.ring("ink", 41, 4, (a, t) => ({ p: cuff(a, 0.05, -12 * t) }), true);
+  m.tube("rubber", 6, 39, (t) => cuff(t * TAU, 0.07), 2.26);
+  for (const s of [-1, 1]) {
+    m.tube("nickel", 6, 22, (t) => cuff(s * lerp(0.18, 1.69, t), 0.29, 1.6), 1.34);
+    for (const a of [0.31, 0.68, 1.56])
+      m.tube("glow", 5, 6, (t) => cuff(s * (a + t * 0.19), 0.33, 2.74), 1.08);
+  }
+  m.stud("frame", [0, 49, 1546], [11.23, 5.8, 8.4]);
+  m.stud("trim", [0, 54, 1546], [7.49, 3.31, 4.78]);
   m.part = "spine";
   // The housing overlaps the coat. Raised plates ride along a pair of
   // flexible leads, each anchored to the same chest-to-pelvis weights.

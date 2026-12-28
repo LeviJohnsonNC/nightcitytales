@@ -175,3 +175,9 @@ Next — Continue fabric, sleeves and hardware on the street jacket and tailored
 Local 93575995 for the new partings, patch and duster. Local follow-on street jacket has an inset knit layer, folded leather, stitched shoulder panels and a separate zipper/pull. Checked still and combat-ready (zip2Inspect, allRolesCheck and allEnemies0). panelPerf passed tsc, scoped eslint (existing SkirmishHud warning) and 44 tests. The prior pushed 92a82e84 remains all green in #597.
 
 Next — Differentiate Rivet’s and Zero’s goggles, soften the spiked cut and refine the visibly weakest clothing combinations in leadCheck. Then cast motion, room shadows, phone checks, review pack and full validation before owner review.
+
+## 2026-12-28 05:52:02 UTC · codex/night-city-character-models at 4f74adc4
+
+4f74adc4 pushed with all 16 GitHub checks passing. Local follow-on adds mirrored goggle glass and standalone visor loading, spiky and tied hair, a separated suit scarf and tie, workwear and vest. Checked screenFixChk, leadDye, pressedB, collars2, scarves1. finishes found TS2554 in headgear earpiece, restored thicker visor support, regenerated and finishesB passed tsc, scoped ESLint (existing warning) and 45 tests.
+
+Next — Give human cast and guests distinct bearing, expressions and safe motion. Address apartment shadows and camera scale, phone checks, final model review, ten fresh role stills, full local and remote validation, gallery and films. Ready #597 for owner review.

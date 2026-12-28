@@ -1,5 +1,6 @@
 import { webbing } from "./webbing";
 import { zip } from "./yoke";
+import { pressed } from "./pressed";
 import { type V } from "@/features/play/people/frames";
 import { type Cut, patterns } from "./patterns";
 import {
@@ -15,7 +16,7 @@ import {
   clamp,
 } from "./mesh";
 import { sleeves } from "./sleeves";
-import { streetCollar, sweater } from "./necklines";
+import { streetCollar, sweater, workCollar } from "./necklines";
 
 // Millimetres below the shoulder line, half-width, front and back depth.
 // Waist closes into the trouser rise. The lapels have their own seam allowance.
@@ -128,8 +129,10 @@ const point = (cut: Cut, a: number, d: number, extra = 0): Vertex => {
 export const spineDepth = (z: number) => point("street", Math.PI, 1503 - z).p[1];
 
 function collar(m: Sculpt, cut: Cut) {
+  if (cut === "formal") return;
   if (cut === "street") return streetCollar(m);
-  if (cut === "duster" || cut === "outlaw") return sweater(m, cut === "duster" ? 1558 : 1546);
+  if (cut === "worker" || cut === "outlaw") return workCollar(m, cut === "outlaw");
+  if (cut === "duster") return sweater(m, 1558);
   const g = patterns[cut];
   const high = cut === "pulse";
   const hoodie = cut === "hoodie";
@@ -137,10 +140,10 @@ function collar(m: Sculpt, cut: Cut) {
     const s = Math.sin(a),
       c = Math.cos(a);
     const front = smooth(0, 1, c);
-    const dip = hoodie ? 63 : high ? 40 : cut === "formal" ? 24 : 15;
+    const dip = hoodie ? 63 : high ? 40 : 15;
     const top = g.top + 6 - front * dip;
     const edge = 2 * bell(t - 0.12, 0.06) - (high || hoodie ? 13 : 6) * bell(t, 0.075);
-    const size = high ? 112 : hoodie ? 134 : cut === "formal" ? 81 : 78;
+    const size = high ? 112 : hoodie ? 134 : 78;
     const r = lerp(size + edge, high ? 109 : 88, smooth(0.37, 1, t)) + extra;
     const z = lerp(top, 1469 - 20 * c * c, t);
     const u = s * (r - 4) * 1.38;
@@ -256,5 +259,9 @@ export function jackets(m: Sculpt) {
     m.detail = false;
     webbing(m, cut, (a, d, h) => point(cut, a, d, h));
   }
+  m.cast = true;
+  m.detail = false;
+  m.part = "collar-formal";
+  pressed(m);
   sleeves(m);
 }

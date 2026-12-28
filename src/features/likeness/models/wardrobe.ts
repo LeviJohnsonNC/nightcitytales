@@ -33,6 +33,22 @@ export const MATERIALS = {
   shell: [0.202, 0.119, "long", "slim"],
 } as const;
 export type Pattern = keyof typeof MATERIALS;
+// Pattern-specific pigment masks in the cloth shader. Most pieces use
+// the ordinary fabric, thread and hardware mapping.
+const pigments: Partial<Record<Pattern, number>> = {
+  host: 1,
+  racer: 1,
+  apron: 2,
+  cardigan: 3,
+  lapel: 4,
+  salvage: 5,
+  street: 6,
+  formal: 7,
+  worker: 8,
+  issue: 9,
+  outlaw: 10,
+  duster: 11,
+};
 export type Wear = Look["wear"] | Equipment["layer"];
 export const cuts = {
   street: "street",
@@ -130,6 +146,7 @@ export function garment(
     for (const name of ["rider", "sleeves", "belt"]) parts.add(name);
   } else {
     parts.add("coat-" + cut);
+    if (cut === "formal" && !costume?.extras?.includes("scarf")) parts.add("collar-formal");
     if (
       (length === "bare" && cut !== "satin") ||
       cut === "shell" ||
@@ -150,23 +167,6 @@ export function garment(
   return {
     trousers,
     cloth: cut === "moto" ? "hide" : cut,
-    fabric: new Float32Array([
-      middle,
-      gloss,
-      Number(length === "bare"),
-      cut === "street"
-        ? 6
-        : cut === "host" || cut === "racer"
-          ? 1
-          : cut === "apron"
-            ? 2
-            : cut === "cardigan"
-              ? 3
-              : cut === "lapel"
-                ? 4
-                : cut === "salvage"
-                  ? 5
-                  : 0,
-    ]),
+    fabric: new Float32Array([middle, gloss, Number(length === "bare"), pigments[cut] ?? 0]),
   };
 }

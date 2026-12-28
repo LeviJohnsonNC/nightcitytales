@@ -1,4 +1,4 @@
-**Models · 2026-12-28 05:37:30 UTC** · codex/night-city-character-models from e1928373, checked through 93575995. [Evidence and checkpoints](character-models/PROGRESS.md). Differentiate Rivet’s and Zero’s goggles, soften the spiked cut and refine the visibly weakest clothing combinations in leadCheck. Then cast motion, room shadows, phone checks, review pack and full validation before owner review.
+**Models · 2026-12-28 05:52:02 UTC** · codex/night-city-character-models from e1928373, checked through 4f74adc4. [Evidence and checkpoints](character-models/PROGRESS.md). Give human cast and guests distinct bearing, expressions and safe motion. Address apartment shadows and camera scale, phone checks, final model review, ten fresh role stills, full local and remote validation, gallery and films. Ready #597 for owner review.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

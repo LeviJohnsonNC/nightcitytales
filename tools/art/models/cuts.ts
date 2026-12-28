@@ -211,22 +211,28 @@ function tie(m: Sculpt, bun: boolean) {
   const rand = noise(bun ? 9227 : 921);
   m.part = bun ? "hair-bun" : "hair-ponytail";
   const roots = (a: number) =>
-    line(a) + 12 * Math.sin(3 * a + 0.2) + 7 * Math.cos(9 * a - 0.82) - 7 * Math.cos(a);
-  cap(m, "straight", 5, roots);
+    shortLine(a) + 12 * Math.sin(3 * a + 0.2) + 12 * Math.cos(7 * a - 0.82) - 4 * Math.cos(a);
+  cap(m, "straight", 4, roots);
+  babyHair(m, roots, bun ? 7501 : 5281);
   // Tension lines converge at a single fastening behind the crown.
   const at: V = [0, -74, 1768];
-  const groups = 68;
-  for (let i = 0; i < 167; i++) {
+  const groups = 96;
+  for (let i = 0; i < 212; i++) {
     const fine = i >= groups;
     m.detail = fine;
     const a = TAU * (((i % groups) + rand() * 0.85) / groups);
     const c = Math.cos(a);
     const x = Math.sin(a);
     const path = spline(
-      above(a, roots(a) + (fine ? 24 : 11) * rand(), -2.7),
-      above(a - 0.05, lerp(115, roots(a), 0.65), 3 + rand() * 3),
-      above(a - 0.089, lerp(67, 192, (1 - c) * 0.5), 6 + 6 * rand()),
-      [x * 54 - 3, -42, 1752 + 24 * c],
+      above(
+        a,
+        roots(a) + (fine ? 38 : 22) * rand() - 9 - (bun ? 0 : 19) * smooth(0.32, 0.9, c),
+        -2.56,
+      ),
+      above(a - 0.1, lerp(93, roots(a), 0.74), 2.6 + rand() * 2.2),
+      above(a - 0.215, lerp(83, 245, (1 - c) * 0.5), 6 + 6 * rand()),
+      [x * 60 - 5, 33 * c - 9, 1756 + 25 * c + rand() * 6],
+      [x * 51 - 3, -42, 1758 + 21 * c],
       [x * 19, -66, 1775 + 11 * c],
       at,
     );
@@ -234,7 +240,7 @@ function tie(m: Sculpt, bun: boolean) {
       m,
       path,
       unit([x, c, 0.83]),
-      fine ? 0.18 + rand() * 0.61 : 2.95 + rand() * 4.1,
+      fine ? 0.097 + rand() * 0.51 : 1.94 + rand() * 3.67,
       "straight",
       rand(),
       i % 9 === 0 ? 0.79 : 0,
@@ -242,8 +248,82 @@ function tie(m: Sculpt, bun: boolean) {
     );
   }
   m.detail = false;
+  // A broken sweep over the brow hides the edge of the gathered hair.
+  // Leave one side longer on the looser ponytail.
+  for (let i = 0; i < 62; i++) {
+    const wide = i < 43;
+    const s = wide ? 1 : -1;
+    const u = (wide ? i + rand() : i - 43 + rand()) / (wide ? 43 : 19);
+    const h = rand(),
+      b = wide && !bun ? 28 + 12 * h : 2;
+    const flick = 5 * Math.cos(u * 14);
+    const path = spline(
+      [-29, 51 - u * 56, 1750 + u * 16],
+      [-21 + 11 * s, 79 - u * 51, 1759 + u * 16 + 8 * h],
+      [s * (18 + 25 * u), 88 - 48 * u, 1747 - b * 0.33 + 29 * u + 6 * h + flick],
+      [s * (45 + 14 * u), 84 - 43 * u, 1723 + 37 * u + 10 * h + flick - b * 0.7],
+      [s * (61 + 15 * h), 57 - 19 * u, 1719 + 34 * u + 9 * h - b],
+      [s * (78 + 5 * h), 38 - 19 * u, 1713 + 31 * u - b],
+      [s * (78 + 7 * h), 26 - 36 * u, 1728 + u * 27 - b],
+    );
+    const fine = i % 4 < 2;
+    const len = bun ? (fine ? lerp(0.64, 0.96, rand()) : 1) : lerp(0.54, 1, rand());
+    m.detail = fine;
+    ribbon(
+      m,
+      (t) => path(t * len),
+      (t) => unit([s * t, 1 - t, 0.67]),
+      fine ? 0.11 + rand() * 0.27 : 1.4 + rand() * 4.3,
+      "wave",
+      rand(),
+      i % 9 === 0 ? 0.76 : 0.06,
+      0.52,
+      [0, 1, -5],
+      19,
+    );
+  }
+  m.detail = false;
+  if (!bun) {
+    const strand = noise(35798);
+    for (let i = 0; i < 35; i++) {
+      const u = strand(),
+        h = strand(),
+        s = i < 28 ? 1 : -1;
+      const x = s * (47 + 22 * u);
+      const guide = spline(
+        [-32, 38, 1767],
+        [s * 2, 77, 1762 + 18 * h],
+        [s * (28 + 23 * u), 91 - u * 23, 1727 + 23 * h],
+        [x, 91 - u * 33, 1704 + 14 * h],
+        [x + s * 9, 90 - u * 39, 1671 + 32 * h],
+        [x + s * 7, 77 - u * 32, 1651 + 31 * h],
+      );
+      const long = lerp(0.71, 0.982, strand());
+      const fine = i % 4 > 0;
+      m.detail = fine;
+      ribbon(
+        m,
+        (t) => guide(t * long),
+        (t) => unit([s * 0.61 * t, 0.87, 1.1 * (1 - t)]),
+        fine ? 0.15 + strand() * 0.23 : 1.1 + strand() * 2.4,
+        "wave",
+        strand(),
+        strand() * 0.12,
+        0.56,
+        [0, 2, -16],
+        17,
+      );
+    }
+    m.detail = false;
+  }
   for (const z of [0, 6, 10])
-    m.tube(z < 6 ? "frame" : "brass", 21, 4, (t) => [0, -67 - 4 * t - z, 1769 + 4 * t + z], 22);
+    m.tube(
+      z < 6 ? "frame" : z === 6 ? "nickel" : "lining",
+      21,
+      4,
+      (t) => [0, -67 - 4 * t - z, 1769 + 4 * t + z],
+      22,
+    );
   if (bun) {
     const knot: V = [0, -103, 1796];
     globe(m, knot, [49, 45, 46], "wave", 0.13, rand(), 27, 18);
@@ -283,8 +363,8 @@ function tie(m: Sculpt, bun: boolean) {
         [s * 27, -113, 1789 + c * 26],
         [s * 39, -149 + c * 16, 1762 + c * 25],
         [s * 43, -162 + c * 36, 1658],
-        [s * 41 - 23, -182 + c * 35, 1548],
-        [s * 35, -199 + c * 28, 1417 - 102 * amount],
+        [s * 45 - 18, -173 + c * 32, 1548],
+        [s * 31 + 11 * Math.sin(a * 3), -169 + c * 26, 1417 - 102 * amount],
       );
       const scale = lerp(0.63, 1, rand());
       ribbon(

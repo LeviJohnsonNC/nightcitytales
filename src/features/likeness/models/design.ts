@@ -171,7 +171,7 @@ const rgb = (c: string) => hex(c).map((n) => n / 255);
 // Where this style leaves stubble on the shaved side, or casts a
 // shadow on the forehead. The authored Solo carries his own hairline.
 function hairline(style: string) {
-  if (style === "fade") return 1;
+  if (style === "fade" || style === "spikes") return 1;
   if (style === "mohawk") return 2;
   if (style === "fall") return 3;
   if (style === "undercut") return 4;
@@ -348,7 +348,8 @@ function cut(look: Look) {
         ? 0
         : f.hair === "buzz"
           ? 2
-          : sidepart || ["fade", "mohawk", "undercut", "fall", "coils", "cascade"].includes(style)
+          : sidepart ||
+              ["fade", "mohawk", "undercut", "fall", "coils", "cascade", "spikes"].includes(style)
             ? 3
             : 1,
       { none: 0, stubble: 1, goatee: 2, mustache: 3, full: 4 }[f.beard],

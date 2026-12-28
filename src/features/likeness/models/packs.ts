@@ -60,7 +60,7 @@ export function detailFile(part: string) {
   if (part.startsWith("hair-") || part === "tieback" || part === "tucked") return "cuts";
   if (part.startsWith("beard-")) return "beards";
   if (part === "rider" || part === "sleeves" || part === "sling-hide") return "leather";
-  const cut = /^(?:coat|sling|upper|cuff|fold)-([a-z]+)/.exec(part);
+  const cut = /^(?:coat|collar|sling|upper|cuff|fold)-([a-z]+)/.exec(part);
   if (cut && Object.hasOwn(outfits, cut[1]!)) return outfits[cut[1]!]!;
   if (/^(?:shell-|sling-|carrier$)/.test(part)) return "jackets";
   if (/^(?:pad-|servo$|knees$)/.test(part)) return "guards";
@@ -69,7 +69,7 @@ export function detailFile(part: string) {
   if (/^(?:skate|leg|thruster)[LR]$/.test(part)) return "cyberlegs";
   if (/^(?:pants|boots|shoes|satchel|calf-|slim|pressed|plain)/.test(part)) return "footwear";
   if (
-    /^(?:ballistic|headRails|flakBand|shield|respirator|mandible|jaw|network|leathercap|kevlarcap|hood|scrubMask|goggles|lifted|rounds|glasses|patch|screen|shades)$/.test(
+    /^(?:ballistic|headRails|flakBand|shield|respirator|mandible|jaw|network|leathercap|kevlarcap|hood|scrubMask|goggles|wrap|lifted|rounds|glasses|patch|screen|shades)$/.test(
       part,
     )
   )

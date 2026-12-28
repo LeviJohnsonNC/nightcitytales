@@ -70,9 +70,38 @@ vec3 cutCloth(vec4 uv,float by){
     vec3 inside=tex*.87+.06*paint[6];
     body=mix(mix(body,tex,.167)*.91,inside,collar);
   }
+  if(fabric.w==7.||fabric.w==9.){
+    // Suits and uniform shirts keep a deeper vest, tie and collar.
+    float halfWidth=fabric.w==7.?53.:22.;
+    float shirt=1.-smoothstep(halfWidth-8.,halfWidth+11.,abs(uv.x-444.));
+    shirt*=1.-smoothstep(266.,515.,uv.y);
+    if(fabric.w==7.){
+      body=mix(body,tex,shirt*.67*(1.-by));
+    }else{
+      body=mix(body,tex,shirt*.91*(1.-by));
+    }
+    body=mix(body,tex,.18+by*.08);
+  }
+  if(fabric.w==8.){
+    // Workwear has a carbon bib, padded elbows, sides and pulled zip.
+    float seam=abs(uv.x-443.);
+    float chest=(1.-smoothstep(29.,133.,seam))*(1.-by);
+    float shoulder=smoothstep(97.,212.,seam)*(1.-smoothstep(139.,256.,uv.y));
+    float back=smoothstep(135.,209.,abs(uv.z-1330.))*by;
+    float dark=max(max(chest,back),shoulder);
+    float steel=smoothstep(.36,.54,l);
+    float stain=.74+.22*pow(max(.001,l/.22),.37);
+    body=mix(body*stain,tex,.29+dark*.55);
+    body=mix(body,tex,steel);
+  }
+  if(fabric.w==10.||fabric.w==11.){
+    float front=1.-smoothstep(20.,103.,abs(uv.x-444.));
+    float bib=front*(1.-by)*(1.-smoothstep(fabric.w==11.?190.:410.,586.,uv.y));
+    body=mix(body,tex,.12+.79*bib);
+  }
   body=mix(body,tex,steel);
-  body+=tex*.4*max(0.,1.6*l-.22);
-  vec3 welt=mix(paint[8]*clamp(tex.r*1.74,.34,1.12),tex,.09);
+  body+=tex*.14*max(0.,1.5*l-.22)*(1.-smoothstep(.53,.81,l));
+  vec3 welt=mix(paint[8]*clamp(tex.r*1.58,.31,1.05),tex,.095);
   return mix(body,welt,tape);
 }
 // Project the owner's atlas directly in bind space. It stays attached to

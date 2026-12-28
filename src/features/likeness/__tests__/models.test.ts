@@ -368,6 +368,24 @@ describe("the models packed for Studio", () => {
       for (const name of all) expect(bank.has(name), tier + " " + name).toBe(true);
     }
   });
+  it("distinguishes the work lenses and race frame and closes the shirt under an evening scarf", () => {
+    const tech = design(CAST.tech.look),
+      runner = design(CAST.zero.look);
+    expect(tech.parts).toContain("goggles");
+    expect(runner.parts).toContain("wrap");
+    expect(runner.parts).not.toContain("goggles");
+    expect(runner.visor).toBe(true);
+    // The full visor uses shield glass even in a scene without helmets.
+    const visor = design(CAST.wisp.look);
+    expect(visor.parts).toContain("screen");
+    expect(visor.hard).toBe(true);
+    expect(tech.hard).toBe(false);
+    const evening = design(CAST.tomas.look);
+    expect(evening.parts).toContain("cravat");
+    expect(evening.parts).not.toContain("collar-formal");
+    expect(design(CAST.exec.look).parts).toContain("collar-formal");
+    expect(design(CAST.nomad.look).parts).toContain("scarf");
+  });
   it("fits stock implants on the authored side, keeping players free of costume hardware", () => {
     for (const wear of Object.keys(WORN) as Look["wear"][]) {
       for (const build of ["m", "w"] as const) {

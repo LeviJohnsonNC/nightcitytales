@@ -1,6 +1,7 @@
-import { add, mul, unit, type V } from "@/features/play/people/frames";
+import { add, mul, mix, unit, type V } from "@/features/play/people/frames";
 import { smooth, lerp, TAU, type Sculpt, noise } from "./mesh";
 import { cap, above, line, radial, ribbon, spline } from "./weft";
+import { edge as babyHair } from "./waves";
 
 // Stable changes of direction without a crease where an individual
 // lock leaves its root. Control points are all in millimetres.
@@ -111,50 +112,82 @@ export function mohawk(m: Sculpt) {
 // leave each one at different lengths and cross the wall behind them.
 export function spikes(m: Sculpt) {
   m.part = "hair-spikes";
-  const rand = noise(1044);
-  cap(m, "straight", 8, (a) => line(a) - 27, 0.2);
-  for (let row = 0; row < 4; row++) {
-    const count = [6, 12, 17, 17][row]!;
-    for (let j = 0; j < count; j++) {
-      const a = (TAU * (j + rand() * 0.5 + row * 0.19)) / count;
-      const front = Math.cos(a);
-      if (row === 3 && front > 0.06) continue;
-      const level = lerp(31, line(a) - 42, [0.09, 0.36, 0.64, 0.84][row]!);
-      const rise = lerp(66, 21, row / 3) * (rand() * 0.31 + 0.79);
-      const swirl = rand() * 0.43 - 0.26;
-      const up = unit(add(mul(radial(a), 0.51 + row * 0.23), [0.17, -0.44, 0.91 - row * 0.22]));
-      const root = above(a, level, 0);
-      const top = add(root, mul(up, rise));
-      const wind: V = [rand() * 24 - 13, -9 - rand() * 15, 10 + rand() * 13];
-      for (let k = 0; k < 10; k++) {
-        const fine = k > 3;
-        m.detail = fine;
-        const w = rand() - 0.5;
-        const u = a + w * 0.34;
-        const v = level + rand() * 49 - 22;
-        const curve = sweep(
-          above(u, v, -8),
-          add(above(u + swirl * 0.16, v - 28, rise * 0.31 + 7), [w * 9, 6, 6]),
-          add(top, [w * 32, rand() * 23 - 11, rand() * 18]),
-          add(
-            top,
-            add(mul(wind, rand() * 0.41 + 0.61), [w * 16, rand() * 15 - 8, rand() * 16 - 8]),
-          ),
-        );
-        const thick = fine ? 0.14 + rand() * 0.38 : 3.1 + rand() * 7.1;
-        ribbon(
-          m,
-          curve,
-          unit(add(radial(u + 0.2), [0.27, 0.13, 0.42])),
-          thick,
-          "straight",
-          rand(),
-          j % 4 === 0 ? 0.78 : rand() * 0.15,
-          0.57,
-          mul(up, rise * 0.47),
-          15,
-        );
-      }
+  const rand = noise(89321);
+  // The sides taper to stubble. Above it, separate clumps break out of
+  // one combed mass. The roots of a spike overlap their neighbours.
+  const hairline = (a: number) =>
+    180 - 58 * Math.abs(Math.sin(a)) + 37 * (1 - Math.cos(a)) + 8 * Math.cos(5 * a);
+  cap(m, "wave", 5, hairline, 0.54);
+  babyHair(m, hairline, 3355, 2.41);
+  for (let i = 0; i < 116; i++) {
+    const a = ((i + 0.44 * rand()) * TAU) / 116;
+    const drift = 0.17 + rand() * 0.44;
+    const dir = radial(a),
+      top = unit(add(dir, [0, 0, 0.66]));
+    const row = hairline(a) + 25 * rand() - 3;
+    const path = spline(
+      above(a, row, -2.7),
+      above(a + 0.44 * drift, row - 26, 4 + 5 * rand()),
+      above(a + drift, row - 59, 12 + 7 * rand()),
+      add(above(a + 1.18 * drift, Math.max(24, row - 71), 17), [4, -4, 3]),
+    );
+    ribbon(
+      m,
+      path,
+      top,
+      1.82 + rand() * 3.21,
+      "wave",
+      rand(),
+      i % 10 === 0 ? 0.8 : 0.03,
+      0.59,
+      [0, -4, 7],
+      11,
+    );
+  }
+  for (let i = 0; i < 55; i++) {
+    const a = i * 2.39996 + rand() * 0.17;
+    const lane = (i + rand()) / 55;
+    const s = Math.sin(a),
+      c = Math.cos(a);
+    const row = lerp(26, hairline(a) - 12, lane);
+    const lift = (1 - lane) * 28 + rand() * 29 + 8;
+    const flow = unit([
+      s * (0.52 + lane * 0.32) + 0.28,
+      -0.58 + 0.81 * c * (0.36 + lane * 0.61),
+      0.98 - lane * 0.33,
+    ]);
+    const direction = unit([s + 0.13, c, 0.34]);
+    const tip = add(add(above(a, row, 10), mul(flow, lift)), [
+      rand() * 13 - 3,
+      -rand() * 26,
+      6 + rand() * 9,
+    ]);
+    const pitch = rand() - 0.5;
+    const out = (t: number) => unit(add(direction, [0.11, 0.28 * t, 0.3 * (1 - t)]));
+    for (let j = 0; j < 7; j++) {
+      const f = rand() - 0.5;
+      const q = a + 0.62 * f;
+      const h = row + rand() * 45 - 21;
+      const start = above(q, h, -5);
+      const mid = add(above(q + 0.13, h + 5, 18), [5 * s, 4 * c, 4]);
+      const near = add(mix(mid, tip, 0.56), [14 * f + 7 * pitch, 9 * pitch - 5 * f, 3 + 13 * f]);
+      const end = add(tip, [17 * f, 32 * f * pitch, 6 * pitch + f * 19]);
+      const fine = j >= 3;
+      m.detail = fine;
+      const curve = sweep(start, mid, near, end);
+      const width = fine ? 0.071 + 0.25 * rand() : 1.36 + rand() * 3.92;
+      ribbon(
+        m,
+        curve,
+        out,
+        width,
+        "straight",
+        rand(),
+        i % 8 === 0 ? 0.96 : rand() * 0.18,
+        0.47,
+        mul(flow, lift * 0.46),
+        13,
+      );
     }
   }
   m.detail = false;

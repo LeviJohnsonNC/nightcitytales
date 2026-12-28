@@ -60,6 +60,7 @@ export const FINISH = {
   roots: 56,
   welt: 57,
   knit: 58,
+  prism: 59,
 } as const;
 export type Finish = keyof typeof FINISH;
 

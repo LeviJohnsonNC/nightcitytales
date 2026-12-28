@@ -40,6 +40,29 @@ export function sweater(m: Sculpt, top = 1559) {
     true,
   );
 }
+export function workCollar(m: Sculpt, vest: boolean) {
+  sweater(m, vest ? 1552 : 1559);
+  const outer = (u: number, t: number, d = 0): V => {
+    const gap = vest ? lerp(0.81, 0.41, t) : lerp(0.55, 0.32, t);
+    const a = lerp(gap, TAU - gap, u);
+    const c = Math.cos(a),
+      s = Math.sin(a);
+    const front = smooth(-0.48, 0.93, c);
+    const corner = 11 * bell(c - 0.64, 0.34);
+    const r = lerp(vest ? 113 : 89, vest ? 107 : 104, t) + d + 2.1 * bell(t - 0.16, 0.19) + corner;
+    const high = (vest ? 1570 : 1565) - front * 16 - 30 * front * Number(!vest);
+    const low = 1458 - (vest ? 80 : 24) * front;
+    return [s * r, c * (r * 0.92 + 7) - 18 + front * t * 31, lerp(high, low, t)];
+  };
+  fold(m, outer, 254, 112, vest ? 0.67 : 0.39, vest ? 0.63 : 0.05);
+  for (const side of [0, 1]) {
+    const u = side ? 0.971 : 0.029;
+    const point = outer(u, 0.28, 4);
+    m.stud("frame", point, [7.1, 5.41, 7.23]);
+    m.stud(vest ? "nickel" : "brass", add(point, [0, 3.55, 0]), [5.14, 3.9, 5.14]);
+    m.stud("ink", add(point, [0, 6.4, 0]), [2.8, 1.45, 2.8]);
+  }
+}
 export function streetCollar(m: Sculpt) {
   sweater(m);
   // The zip backs onto a padded band with separate retainers. Leave
