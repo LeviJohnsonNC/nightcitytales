@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { CHARACTERS } from "@/engine/skirmish";
 import { BONES } from "@/features/play/people/bones";
+import { at, len, sub } from "@/features/play/people/frames";
 import { BUILT } from "@/features/play/people/figureParts";
 import { reviewDweller } from "@/features/likeness/examples";
 import { IDLE } from "@/features/home/stage/acts";
@@ -144,6 +145,41 @@ describe("the moving player", () => {
       expect(reached).toBeGreaterThan(role === "lawman" ? 1.49 : 1.16);
     },
   );
+
+  it.each([false, true])("brings the Lawman's wrist to the ear under load (woman=%s)", (woman) => {
+    const { look, manner } = CAST.lawman;
+    const spec = { ...BUILT[figureOf(look, null).body]!, woman };
+    const listen = (load: number) => {
+      const body = new Body({ x: 0, y: 0 }, 0, spec, manner, null);
+      body.as = IDLE(0);
+      body.bearing = { ...bearing("lawman"), presence: "lawman", load };
+      body.strolls = true;
+      body.idleAt = 0;
+      body.settle();
+      // Start walking, settle back into the stance and follow the actual
+      // elbow and wrist springs through the hold, including their inertia.
+      const hold = [];
+      for (let f = -45; f < 270; f++) {
+        body.pace = f < 0 ? 1.44 : 0;
+        body.at.y += body.pace / 60;
+        body.idleAt = f < 0 ? null : f / 60;
+        body.update(1000 / 60);
+        if (f < 192) continue;
+        const { head, armL, foreL, handL } = body.bones;
+        const ear = at(head, [-0.086, -0.013, -0.03]);
+        // Allow the span of an open hand. The elbow stays below the
+        // shoulder and the fingers can reach without crossing the face.
+        const reach = len(sub(ear, handL.o));
+        expect(reach).toBeGreaterThan(0.13);
+        expect(reach).toBeLessThan(0.165);
+        expect(foreL.o[2]).toBeLessThan(armL.o[2]);
+        hold.push(reach);
+      }
+      return hold;
+    };
+    const bare = listen(0);
+    listen(0.8).forEach((reach, i) => expect(Math.abs(reach - bare[i]!)).toBeLessThan(0.004));
+  });
 
   it("lets a sling or heavy coat replace the Exec's hands-behind-back pose", () => {
     for (const state of [{ load: 0.11 }, { coat: true }, { injury: "arm" as const }]) {

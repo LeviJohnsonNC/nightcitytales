@@ -30,7 +30,7 @@ type Habit = {
     head: [number, number];
   };
   /** The gesture at full extension. Both hands are free at home. */
-  pose: (beat: number, t: number) => Stand;
+  pose: (beat: number, t: number, row: Readonly<Row>) => Stand;
 };
 export const HABITS: Record<CharacterId, Habit> = {
   solo: {
@@ -176,15 +176,17 @@ export const HABITS: Record<CharacterId, Habit> = {
     },
     mood: "steady",
     gesture: "Listen in",
-    pose: () => ({
-      left: [-0.18, 0.105, 1.55],
-      leftElbow: [-0.95, 0.34, -0.6],
+    pose: (_beat, _time, row) => ({
+      // Two fingers to the ear. Keep the elbow low and track the
+      // wearer's weight so the hand stays clear of both coat and brim.
+      left: [row[AT.hip]! - 0.205, row[AT.hip + 1]! + 0.124, row[AT.hip + 2]! + 0.639],
+      leftElbow: [-0.53, 1, -0.91],
       right: [0.224, 0.05, 1.01],
       rightElbow: [0.65, -0.85, 0],
-      lean: 3,
-      yaw: -7,
+      lean: 2,
+      yaw: -5,
       roll: -4,
-      head: [12, 14],
+      head: [10, -3],
     }),
   },
   exec: {
@@ -368,7 +370,10 @@ export function clearWaist(pose: Pose, p: Bearing) {
     const h = z - pose.hip[2];
     const depth = (y - pose.hip[1] - h * Math.sin(((pose.lean ?? 0) * Math.PI) / 180)) / 0.162;
     if (Math.abs(depth) >= 1 || h < -0.09) continue;
-    const edge = 0.224 * (1 - depth * depth) * ease((h + 0.09) / 0.096);
+    // Above the shoulder the raised hand can come in to the earpiece.
+    // Carrying the width of the coat up to eye level pushes it off the jaw.
+    const taper = 1 - ease((h - 0.46) / 0.12);
+    const edge = 0.224 * (1 - depth * depth) * ease((h + 0.09) / 0.096) * taper;
     const span = (x - pose.hip[0]) * side;
     if (span < edge && span > 0) pose[key] = [pose.hip[0] + edge * side, y, z];
   }
@@ -488,7 +493,7 @@ export function atEase(row: Row, p: Bearing, time: number, reduced = false) {
   const gesture = arrived * hold(loop, 1.6, 4.95, 0.77);
   if (gesture > 0 && injury !== "arm") {
     const wave = Math.sin(t * (p.role === "rockerboy" ? 8 : 6));
-    const pose = HABITS[p.role].pose(wave, t);
+    const pose = HABITS[p.role].pose(wave, t, row);
     for (const key of ["yaw", "lean", "roll"] as const)
       if (pose[key] !== undefined) row[AT[key]] = leanOn(row[AT[key]]!, pose[key], gesture);
     for (const key of ["left", "right", "leftElbow", "rightElbow", "aim"] as const)
@@ -498,8 +503,9 @@ export function atEase(row: Row, p: Bearing, time: number, reduced = false) {
       row[AT.head + 1] = leanOn(row[AT.head + 1]!, pose.head[1], gesture);
     }
     reachRound(row, p, gesture);
-    // Clear the webbing on a bulky jacket.
-    row[AT.left + 1]! += 0.042 * gesture * load;
+    // Clear the webbing on a bulky jacket. The radio hand passes
+    // above the jacket and returns to the ear at full extension.
+    row[AT.left + 1]! += 0.042 * gesture * load * (p.role === "lawman" ? 1 - gesture : 1);
     row[AT.right + 1]! += 0.042 * gesture * load;
   }
   if (injury === "leg") {

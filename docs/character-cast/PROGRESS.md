@@ -27,7 +27,11 @@ Approved starting point [#601](https://github.com/LeviJohnsonNC/nightcitytales/p
 
 - 2026-12-28 21:07 UTC. Reshot all ten badges after the scalp change. Vex still matches the pilot exactly. Verified the live picker through all ten roles and the equipped Ember image in both room and fight on Chromium and WebKit. The casual picture differs. Pilot Chromium control also passed. Early room, guest, combat and close-up checks passed for Suture, Kit, Rivet, Rook and Echo. `54cd36d6` and these nine updated WebPs are the next push. GitHub still shows #601 open, and #603 contains its commits.
 
+- 2026-12-28 21:19 UTC. `777da6ac` pushed. Matched 13 pairs of room renders and 13 pairs of phone fights against the pilot, including the five invitations via actual controls, armor, implants and all stock Roles. Same test inputs and reported results. All 142 looks rendered in `dayFinal`, `bodyFinal`, `halfLight`. Inspected every face and silhouette. The game camera visibly differs on new firing shots. The fixed-angle local review uses both real renderers, verified on 142 entries plus 84 looks in Chromium. The live high angle on Harker exposed a high elbow and fingers at the collar. Adjusted the gesture locally and compared at six points for Harker, Boyd, Reyes and Aegis, including helmet clearance. Recheck Harker's apartment and rebuild the local viewer after the change.
+
+- 2026-12-28 21:22 UTC. Radio hand stays in reach after walking and under load on both frames. Inspected the camera and helmeted variations. Lint on edits, typecheck and 262 tests passed. `actionChecks` passed Harker's new room (`apt6final`), Boyd and Reyes called up in the club, enemy sword attacks, WebKit reduced room walk and a matching Media fight with and without motion. The quieter setting used zero inserts or flashes and the same result. Chromium card and recovery checks and WebKit badge, recovery, and tower capture passed. The free shoulder in `crew6` looks truncated. Check the actual mesh before making another change.
+
 ## Remaining
 
-- Evaluate all 26 matched rooms and 26 fights (`apts` and `acts`), get the final cast renders, run stress, reduced motion, equipment and production checks.
-- Publish matched evidence and finish #603. Never merge for the owner.
+- Check Saint's off arm in the duel from the side. Finish recovery and kit checks, then test the compiled game on desktop and phone-size viewports with delayed requests and normal loads. Record the actual game in motion.
+- Finish the interactive review, repository review panels and documentation, local gates and CI. Owner merges #603.
