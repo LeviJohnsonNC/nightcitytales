@@ -51,3 +51,9 @@ Next — M4 garments, material and lighting, then measure the live firing camera
 M4 clothing. Added segmented close-fitting knees, the small lead and jacks on Null’s coat, Sterling’s folded peak lapels, pressed trousers and cuffs, the raised back of Diesel’s single messenger strap and two trims for the riding jackets. The player keeps their own print, dyes, armor, sleeves and hardware. Calibrated skin and material reflections with the room and weapon lighting. Reviewed turns, crouch, gesture, street and equipped looks and both sides of the full figure. Reran the offline bake, typecheck, focused lint, 139 likeness tests and eight Chromium Metal checks at 390 × 764 @2x. Each fight with the standard lens matched its earlier action summary and insert frame count. The compressed board is now 1,684,545 bytes.
 
 Next — M4 firing angle study on the four only. Keep the original perspective captures from look4 for the direct comparison. M5 review remains.
+
+## 2026-12-28 17:24:55 UTC · 61e48380
+
+M4C · Separate camera path for the four fitted players during the brief firing insert. The original stays intact on other rigs and the duel is unchanged. Compared three arcs. Cast/desk3 checks all five at 1366 × 810 with the original results. Prior phone trials in cast/lens1 and lens2. Typecheck, focused lint, 12 projection and charge tests passed. First comparisons use cast/look4 for unchanged firing angle and cast/oldHome for unchanged apartment conditions. Recording the merged build from a local archive on port 5887. No timing changes. Measured insert length varies by a couple of video frames between captures. Compare against the same action landmarks.
+
+Next — Check the selection portraits and go over the four full figures once more, especially the two leather outfits and Sterling’s lapel hand. M5 proof and owner approval still needed.

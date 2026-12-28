@@ -1,4 +1,4 @@
-**Four characters · 2026-12-28 17:15:56 UTC** · Night City Tales on codex/character-likeness-pilot from 2beabe3d. Null, Sterling, Diesel and Ember only. [Pilot record](character-pilot/PROGRESS.md) at caf7bccc. M4 firing angle study on the four only. Keep the original perspective captures from look4 for the direct comparison. M5 review remains.
+**Four characters · 2026-12-28 17:24:55 UTC** · Night City Tales on codex/character-likeness-pilot from 2beabe3d. Null, Sterling, Diesel and Ember only. [Pilot record](character-pilot/PROGRESS.md) at 61e48380. Check the selection portraits and go over the four full figures once more, especially the two leather outfits and Sterling’s lapel hand. M5 proof and owner approval still needed.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 
