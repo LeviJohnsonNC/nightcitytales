@@ -347,25 +347,50 @@ function contacts(m: Sculpt, side: number) {
   }
 }
 function lids(m: Sculpt, side: number, clean = false) {
-  // A strip of lid skin slides down over each cornea. The open edge is
-  // tucked into the lash line, invisible until the rig actually blinks.
-  m.patch("lid", 28, 11, (u, t) => {
+  // The top edge rolls out from under the orbital fold. The mobile
+  // lash line reaches all the way to the lower lid at full closure.
+  function at(u: number, t: number) {
     const x = side * lerp(45, 156, u);
-    const arch = Math.sin(u * Math.PI) ** 0.8;
-    const y = 409 - 9 * u - arch * (15 + 12 * (1 - t));
-    const top = skin(x, y, clean);
-    const p = add(top.p, [0, -0.3 - 1.61 * (1 - t), 0]);
-    const shut = skin(x, y + arch * t * 29, clean);
-    const travel = add(shut.p, [0, 0.35 + 1.08 * Math.sin(t * Math.PI) - 0.98 * bell(t, 0.125), 0]);
+    const arch = Math.sin(u * Math.PI) ** 0.81;
+    const y = 409 - 9 * u - arch * (17.2 + 15 * (1 - t));
+    const v = y + arch * t * (31.55 + 1.26 * Math.cos(Math.PI * u));
+    const p = add(skin(x, y, clean).p, [0, -0.31 - 1.52 * (1 - t), 0]);
+    const closed = skin(x, v, clean).p;
+    const bulge =
+      0.53 +
+      arch * (0.96 * Math.sin(t * Math.PI) - 0.34 * bell(t - 0.19, 0.07)) -
+      0.97 * bell(t, 0.134);
+    return { p, travel: add(closed, [0, bulge, 0]), x, v };
+  }
+  m.patch("lid", 30, 13, (u, t) => {
+    const { p, travel, x, v } = at(u, t);
     return {
       p,
-      normal: unit([x * 0.0023, 0.966, 0.42 - 0.68 * t]),
-      uv: [447.5 - x, y + arch * t * 29, 447.5 - x, 260 + 35 * t, smooth(0.102, 0.423, t)],
+      normal: unit([x * 0.0023, 0.966, 0.46 - 0.75 * t - 0.16 * bell(t - 0.2, 0.055)]),
+      uv: [447.5 - x, v, 447.5 - x, 260 + 35 * t, smooth(0.008, 0.278, t)],
       flex: [8, ...sub(travel, p)],
       occlusion:
-        (1 - 0.62 * smooth(0.864, 1, t)) * (1 - 0.36 * smooth(0.2, 1, Math.abs(2 * u - 1))),
+        (1 - 0.31 * smooth(0.846, 1, t)) * (1 - 0.37 * smooth(0.18, 1, Math.abs(2 * u - 1))),
     };
   });
+  if (m.room) return;
+  // Each hair belongs to both poses. The tips follow the fold down,
+  // curving away from the lower rim as the lashes meet.
+  const random = noise(side === 1 ? 347 : 247);
+  for (let i = 0; i < 47; i++) {
+    const a = 0.096 + (0.834 * (i + random())) / 47;
+    const size = bell(a - 0.66, 0.444) * (0.7 + 0.57 * random());
+    const width = 0.056 + 0.053 * random();
+    const splay = side * (2.67 * (a - 0.237) + 1.44 * (random() - 0.46));
+    const length = 2.62 * size;
+    const { p, travel } = at(a, 1);
+    m.patch("ink", 1, 3, (t, v) => {
+      const x = (t - 0.5) * 2 * width * (1 - v * 0.93);
+      const s = add(p, [splay * v + x, 0.13 + length * v, 0.29 + v * v * length * 0.82]);
+      const end = add(travel, [splay * v + x, 0.19 + length * v, -v * length * (1.15 - 0.31 * v)]);
+      return { p: s, flex: [8, ...sub(end, s)], occlusion: 0.74 + 0.22 * v };
+    });
+  }
 }
 /** The fade lies on the skull. Over it, shaped locks separate into finer
  * strands along the crown and the fringe. Their roots end inside the scalp. */

@@ -1065,6 +1065,23 @@ describe("the models packed for Studio", () => {
       expect(directions.size, file).toBeGreaterThan(64);
     }
   });
+  it("closes both eyelids on each mesh and carries the lashes with them in close-ups", () => {
+    for (const file of ["board", "likeness", "signature"]) {
+      const { vertices } = readModel(bytes(file));
+      const view = new DataView(vertices.buffer, vertices.byteOffset, vertices.byteLength);
+      const lids = new Set<number>();
+      const lashes = new Set<number>();
+      for (let i = 0; i < vertices.length; i += STRIDE) {
+        // Flex 8 is the blink. Test the downward stroke in packed millimetres.
+        if (vertices[i + 11] !== 8 || view.getInt16(i + 28, true) >= -7 * 32) continue;
+        const side = Math.sign(view.getInt16(i, true));
+        if (vertices[i + 22] === FINISH.lid) lids.add(side);
+        if (vertices[i + 22] === FINISH.ink) lashes.add(side);
+      }
+      expect(lids, file).toEqual(new Set([-1, 1]));
+      expect(lashes, file).toEqual(new Set(file === "board" ? [] : [-1, 1]));
+    }
+  });
   it("fits all eight finger curls and both opposing thumbs in the original vertex stride", () => {
     expect(STRIDE).toBe(32);
     for (const file of ["board", detailFile("handR")]) {

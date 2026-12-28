@@ -244,11 +244,29 @@ void main(){
   if(part>=${F.chassis} && part<=${F.turbine}){
     base=industrial(part,uv,fres,glossy,hard,glint);
   }else if(part==${F.lid}){
+    // v is distance from the crease to the moving rim, encoded in
+    // the forehead sample on both heads. Keep the fold in this space
+    // as the cornea disappears and the lid rolls forward.
+    float v=sat((uv.w-260.)/35.);
+    float u=sat((abs(uv.x-447.5)-45.)/111.);
+    float sweep=sin(3.14159*u);
+    float makeup=step(.5,marks[1].x);
+    float pore=hash2(floor(uv.xy*1.34));
+    float fold=.17+.061*sweep+.024*sin(16.*u)+.026*(pore-.5);
     if(!vex)uv=vec4(frontUV(uv.xy),frontUV(uv.zw));
-    vec3 skin=texture(portrait,uv.zw/vec2(1774.,887.)).rgb;
-    base=mix(texture(portrait,uv.xy/vec2(1774.,887.)).rgb,skin*vec3(.66,.549,.5),by);
+    vec3 skin=texture(portrait,uv.zw/vec2(1774.,887.),-.2).rgb;
+    vec3 tissue=skin*vec3(.849,.702,.664);
+    float warmth=sweep*(.19*gauss(v-.53,.296)+.11*(pore-.5));
+    tissue*=.69+warmth-.28*gauss(v-fold,.053)+.095*gauss(v-fold-.086,.061);
+    tissue=mix(tissue,tissue*vec3(.55,.51,.56),makeup*.62*(1.-smoothstep(.1,.48,v)));
+    base=mix(texture(portrait,uv.xy/vec2(1774.,887.)).rgb,tissue,by);
     if(!vex)base=dyedSkin(base,0.);
-    glossy=.02;
+    float width=.042+.072*makeup+.019*u;
+    float powder=mix(.16,.41,makeup)*smoothstep(.08,.9,u)*smoothstep(.28,.86,v);
+    float seam=smoothstep(1.-width-.031,1.-width*.36,v+.017*(pore-.5));
+    base=mix(base,vec3(.047,.032,.043),powder+.91*(1.-powder)*seam);
+    glossy=.015+.032*sweep*gauss(v-.461,.28);
+    hard=37.;
   }else if(part==${F.strand}||part==${F.roots}||part==${F.nap}||part==${F.scruff}){
     vec3 silk=texture(fibres,uv.xy/1254.,-.42).rgb;
     float v=dot(silk,vec3(.45,.39,.16));

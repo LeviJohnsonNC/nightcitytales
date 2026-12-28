@@ -433,3 +433,9 @@ Next — Push merge to #597 and check GitHub. Finish eyelid detail, portraits, g
 Reproduced an end-of-throw pop while testing the updated hand animation. In a 17 ms frame a late tween could restore the grenade to 97.6% flight after the director had placed it. throw17 failed as expected. Scoped the three handoff samples to their beat without changing timing, landing or outcome. Added the 17 ms case. throwAndBlink passed lint, typecheck and 407 tests across 34 files including this and the eyelid work. GitHub passed 2/2 on f367c398 after retrying a Docker download limit.
 
 Next — Commit the isolated handoff fix and the verified blink, refresh portraits, check apartment controls at phone widths, build review footage and finish the suite.
+
+## 2026-12-28 11:09:50 UTC · codex/night-city-character-models at 42f39721
+
+Gave the upper lids a softer moving fold with lashes on the detail mesh. Both eyes close over luminous optics on either mesh. Rebuilt ten role cards and inspected their crops. BlinkC and blinkSafari show closure. WebKit roleFilmWK matched Rook's equipped portrait in the room and combat, with a different home shirt. throwAndBlink typecheck, scoped lint and 407 tests passed. Private castAlbumK drew 556 configurations, 142 thumbnails, albumFramesK 1,464 full poses at phone aspect with no clipping. controlDeskK and controlPhoneK exercised offline selection, wardrobe, optics, poses and lighting in Chromium and WebKit. The ready gallery and movie still need final review.
+
+Next — Push the new portraits, check the space available to the actor on narrow phones, finish the film and gallery, run complete tests and CI, then leave #597 to the owner.

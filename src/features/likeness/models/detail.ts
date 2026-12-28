@@ -226,9 +226,12 @@ vec3 characterSkin(vec3 base,vec4 coords,vec2 eye,float cornea,inout float glint
     float end=154.+8.*marks[3].z;
     float sweep=sat((x-129.)/(end-129.));
     float width=1.1+4.5*smoothstep(-.8,.42,tip);
-    float arc=y+15.6*(1.-tip*tip)+3.6*tip;
+    // The tail of the liner stays on the skin, with its inner end
+    // following the lash line down to the outer corner during a blink.
+    float travel=expression.x;
+    float arc=y+(15.6-29.*travel)*(1.-tip*tip)+3.6*tip;
     float liner=band(arc,0.,width)*(1.-smoothstep(.72,.98,abs(tip)));
-    float extension=stroke(vec2(x,y+sin(sweep*3.14)*2.),vec2(128.,-9.),vec2(end,-22.));
+    float extension=stroke(vec2(x,y+sin(sweep*3.14)*2.),vec2(128.,-9.+18.*travel),vec2(end,-22.+14.*travel));
     float wing=1.-smoothstep(.31,1.2+5.9*(1.-sweep),extension);
     float lash=max(wing,liner);
     float powder=gauss(arc+2.2,10.)*(1.-smoothstep(.41,1.17,abs(tip)));

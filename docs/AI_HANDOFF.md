@@ -1,4 +1,4 @@
-**Models · 2026-12-28 11:08:08 UTC** · codex/night-city-character-models with main f908d0fb, checked through f367c398. [Evidence and checkpoints](character-models/PROGRESS.md). Commit the isolated handoff fix and the verified blink, refresh portraits, check apartment controls at phone widths, build review footage and finish the suite.
+**Models · 2026-12-28 11:09:50 UTC** · codex/night-city-character-models with main f908d0fb, checked through 42f39721. [Evidence and checkpoints](character-models/PROGRESS.md). Push the new portraits, check the space available to the actor on narrow phones, finish the film and gallery, run complete tests and CI, then leave #597 to the owner.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 
