@@ -24,7 +24,14 @@ export type StoryLeft = {
 };
 export type StoryNews = { headline: string; deck: string };
 /** What a story's receipt keeps of how it ended. */
-export type StoryEnd = { id: string; title: string; after: string[]; news?: StoryNews };
+export type StoryEnd = {
+  id: string;
+  title: string;
+  after: string[];
+  news?: StoryNews;
+  /** Whoever came along went home, and nobody died who had not come at them. */
+  home?: true;
+};
 export type StoryClosing = StoryEnd & { keeps: StoryKeeps[]; leaves: StoryLeft[] };
 
 const homeOf = (story: Story, person: StoryPerson): string => {

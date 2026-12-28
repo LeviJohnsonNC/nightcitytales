@@ -79,6 +79,7 @@ export const LEDGER_EVENTS = {
   fightGoal: "morale",
   movedHouse: "moved_house",
   milestone: "milestone",
+  wantReached: "want_reached",
   placeChanged: "place_changed",
   favourCalled: "favour_called",
   injuryMended: "injury_mended",
@@ -782,7 +783,9 @@ export function readJobSettledFactions(raw: unknown): string[] {
     if (!line || typeof line !== "object") continue;
     const d = line as RawPayload;
     const key = str(d["key"]);
-    if (d["kind"] === "standing" && key && !out.includes(key)) out.push(key);
+    // Whoever thinks more of them for it was not crossed.
+    const warmer = (num(d["after"]) ?? 0) > (num(d["before"]) ?? 0);
+    if (d["kind"] === "standing" && key && !warmer && !out.includes(key)) out.push(key);
   }
   return out;
 }
@@ -805,6 +808,37 @@ export function readStoryEnd(raw: unknown): StoryEnd | null {
     title,
     after: (Array.isArray(d["after"]) ? d["after"] : []).filter((a) => typeof a === "string"),
     ...(headline && deck && { news: { headline, deck } }),
+    ...(d["home"] === true && { home: true as const }),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// want_reached — a rung of what they want (`engine/wants.ts`), written once, the first
+// time it is true. Read back so that it stays reached, and by the Screamsheet and the
+// home for the last of the three.
+// ---------------------------------------------------------------------------
+
+export type WantReached = {
+  want: string;
+  /** Which of the three, from nought. */
+  rung: number;
+  day: number;
+  /** What was said about it at the time. */
+  says?: string;
+  /** This was the last of them. */
+  all?: true;
+};
+export const wantReachedEventData = (reached: WantReached): WantReached => reached;
+export function readWantReachedEventData(raw: unknown): WantReached | null {
+  const d = payloadOf({ data: raw });
+  const [want, rung, day, says] = [str(d["want"]), num(d["rung"]), num(d["day"]), str(d["says"])];
+  if (!want || rung === null || day === null) return null;
+  return {
+    want,
+    rung,
+    day,
+    ...(says && { says }),
+    ...(d["all"] === true && { all: true as const }),
   };
 }
 

@@ -392,6 +392,8 @@ export const askSchema = z
         /** What they told their fixer about themselves, and how what they wear goes down here. */
         whoTheyAre: upTo(PACKET_BUDGET.whoTheyAre).optional(),
         wears: line.optional(),
+        /** What they are after, how far along they are and what comes next. */
+        wants: upTo(PACKET_BUDGET.want).optional(),
         reputation: line.optional(),
         home: line.optional(),
         hurt: line.optional(),

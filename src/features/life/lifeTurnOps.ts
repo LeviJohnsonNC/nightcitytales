@@ -75,6 +75,7 @@ import { applyResponse } from "./lifeApplyOps";
 import { consultOracles } from "./lifeOracleOps";
 import { acceptHook, passOnHook, pushHook } from "./lifeHookOps";
 import { applyJobScene } from "./lifeJobOps";
+import { enemyKeyOf, noteHunt } from "./wantOps";
 import { applyStoryScene } from "./lifeStoryOps";
 import { gmTakes, gmTurn, isGmCheck, settleGmCheck } from "./gm/gmTurnOps";
 import type { GmAnswer } from "./gm/schema";
@@ -265,6 +266,10 @@ async function narrated(
  * in a scene while their trouble waits somewhere else does not.
  */
 async function dealtWith(bundle: LifeBundle, { met, call, people }: GmAnswer): Promise<void> {
+  // Somebody on the phone has not been looked in the eye.
+  const phoned = [call, currentAgentCall(bundle.events)?.contactKey];
+  const enemy = enemyKeyOf(bundle.npcs);
+  if (enemy && met.includes(enemy) && !phoned.includes(enemy)) await noteHunt(bundle, "faced");
   const seen = new Set([...met, call, ...people.warmer.map((w) => w.who)]);
   const known = bundle.npcs.map((n) => n.npc_id ?? n.name).filter((key) => seen.has(key));
   for (const key of known) {

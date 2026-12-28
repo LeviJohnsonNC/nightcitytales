@@ -49,10 +49,11 @@ import {
   readStoryEnd,
   readLifeFightMarks,
   readPlaceChangedEventData,
+  readWantReachedEventData,
 } from "./ledger";
 import { findMission } from "./missions";
 import type { Observation } from "./clocks";
-import { deedLevel } from "./reputation";
+import { reputationAfter } from "./reputation";
 import { REPUTATION } from "./rulesData";
 
 type Template = { h: string; d: string };
@@ -68,6 +69,7 @@ type SheetFile = {
   decks: { named: string; unnamed: string; witness: string; seen: string };
   counts: string[];
   fame: FameBand[];
+  wants: Record<string, Group>;
 };
 
 const FILE = data as unknown as SheetFile;
@@ -98,7 +100,7 @@ export const JOB_HEADLINE_ORDER: Observation[] = [
 /** The row shape this reads: an event, structurally. */
 export type SheetEvent = { id: string; seq: number; type: string; data?: unknown };
 
-export type SheetKind = "place" | "job" | "fame" | "fight";
+export type SheetKind = "place" | "job" | "fame" | "fight" | "want";
 export type SheetTone = "good" | "bad" | "neutral";
 
 export type SheetItem = {
@@ -296,11 +298,33 @@ function fameItem(
   };
 }
 
-const KIND_ORDER: Record<SheetKind, number> = { job: 0, fight: 0, fame: 1, place: 2 };
+/** Somebody in this city got what they wanted, which is news. Nobody says who: only a name on
+ * everybody's lips already is one the paper prints. */
+function wantItem(event: SheetEvent, handle: string): SheetItem | null {
+  const reached = readWantReachedEventData(event.data);
+  const group = reached?.all && FILE.wants[reached.want];
+  if (!reached || !group) return null;
+  const key = `want:${event.id}`;
+  const { h, d } = pick(group.items, key);
+  return {
+    key,
+    seq: event.seq,
+    day: reached.day,
+    kind: "want",
+    tone: group.tone,
+    kicker: group.kicker,
+    headline: fill(h, { handle }),
+    deck: d ? fill(d, { handle }) : null,
+    placeKey: null,
+    placeName: null,
+  };
+}
+
+const KIND_ORDER: Record<SheetKind, number> = { job: 0, fight: 0, fame: 1, want: 1, place: 2 };
 
 export type ScreamsheetInput = {
-  /** Every `place_changed`, `job_settled`, `life_fight_settled` and `mission_started` row, in
-   * any order. */
+  /** Every `place_changed`, `job_settled`, `life_fight_settled`, `want_reached` and
+   * `mission_started` row, in any order. */
   events: SheetEvent[];
   /** The character's handle — what goes in print when the engine says they were named. */
   handle: string;
@@ -342,6 +366,11 @@ export function screamsheet(input: ScreamsheetInput): SheetItem[] {
       if (fight) items.push(fight);
       continue;
     }
+    if (event.type === LEDGER_EVENTS.wantReached) {
+      const got = wantItem(event, handle);
+      if (got) items.push(got);
+      continue;
+    }
     if (event.type !== LEDGER_EVENTS.jobSettled) continue;
 
     const meta = readJobSettledMeta(payloadOf(event));
@@ -369,12 +398,13 @@ export function screamsheet(input: ScreamsheetInput): SheetItem[] {
 
     const settled = readJobSettledEventData(payloadOf(event));
     if (!settled) continue;
-    const deed = deedLevel(settled);
-    if (deed > reputation) {
-      const fame = fameItem(event, deed, (settled.noticed.named ?? 0) > 0, where, meta.day, handle);
+    const risen = reputationAfter(reputation, settled);
+    if (risen > reputation) {
+      const said = (settled.noticed.named ?? 0) > 0;
+      const fame = fameItem(event, risen, said, where, meta.day, handle);
       if (fame) items.push(fame);
     }
-    reputation = Math.max(reputation, deed);
+    reputation = risen;
   }
 
   return items

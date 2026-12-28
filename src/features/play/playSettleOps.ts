@@ -50,6 +50,7 @@ export async function settleMission(
   const item = mission.retrieval?.item;
   const settled = await settleAftermath({
     campaignId: campaign.id,
+    character,
     missionId: mission.id,
     playerName: character.character.name,
     agreed,

@@ -82,6 +82,7 @@ import { cityNotices, moveClock } from "../lifeApplyOps";
 import { fightOnJob } from "../lifeJobOps";
 import { goodAtOf } from "@/features/campaign/fromBefore";
 import { partnerNow } from "../lifeStory";
+import { enemyKeyOf, noteHunt } from "../wantOps";
 import { planFor, storyIn } from "../lifeStoryOps";
 import { passOnHook } from "../lifeHookOps";
 import { liveTurn } from "../lifeTurnOps";
@@ -329,6 +330,19 @@ const hurtIn = (events: readonly Row[]) =>
     return !!hit?.playerTarget && hit.criticalInjury;
   });
 
+/** Whoever they came here for was on the other side of it: looked in the eye, and with nowhere
+ * left to run to, done with. */
+async function facedThem(
+  bundle: LifeBundle,
+  { fight }: Pick<Started, "fight">,
+  /** Who got away from a fight they won. Null for one they did not. */
+  ran: readonly { id: string }[] | null,
+): Promise<void> {
+  const foe = fight.against.find((p) => p.id === enemyKeyOf(bundle.npcs));
+  if (!foe) return;
+  await noteHunt(bundle, ran && !ran.some((p) => p.id === foe.id) ? "beaten" : "faced");
+}
+
 /** What a fight does to people and to the job on the table, which are both facts: asked
  * for twice, they come out the same. */
 export async function settlePeople(
@@ -448,6 +462,7 @@ async function settle(
       wound_state: woundStateFor(hp, vitals.hp_max, vitals.seriously_wounded_threshold),
       mortal_save_failures: 0,
     });
+  await facedThem(bundle, fight, result.ending === "won" ? result.ran : null);
   await settlePeople(bundle, fight, after);
   await appendCampaignEvent({
     campaign_id: campaignId,
@@ -531,6 +546,7 @@ export async function settleStandoff(
           // Somebody making for the door is noticed. Somebody who talked them round is not.
           left ? ALARM.found : 0,
         );
+  await facedThem(bundle, pending, null);
   await settlePeople(
     bundle,
     pending,

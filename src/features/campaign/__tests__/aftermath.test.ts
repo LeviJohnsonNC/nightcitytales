@@ -53,6 +53,7 @@ const hit = (target: string) =>
 function input() {
   return {
     campaignId: "c",
+    character: { lifepath: null },
     missionId: "mission-1",
     playerName: PLAYER,
     agreed: 1000,

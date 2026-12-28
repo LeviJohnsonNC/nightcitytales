@@ -1,0 +1,204 @@
+/* What they want: the strip under their own face, and the card at the top of Within reach. */
+.want-strip {
+  position: relative;
+  display: grid;
+  width: 100%;
+  min-height: 44px;
+  gap: 0.25rem;
+  padding: 0.6rem 1.6rem 0.65rem 0.75rem;
+  border: 0;
+  border-left: 3px solid var(--color-ember);
+  background: linear-gradient(90deg, rgb(255 61 154 / 13%), transparent 85%);
+  color: #f4eee6;
+  text-align: left;
+  cursor: pointer;
+}
+.want-strip:hover {
+  background: linear-gradient(90deg, rgb(255 61 154 / 22%), transparent 95%);
+}
+.want-strip:focus-visible,
+.want-doors button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.want-strip-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+.want-strip-top b {
+  font: 700 0.98rem/1.2 var(--font-display);
+}
+.want-strip-next {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: #cfcad0;
+  font-size: 0.84rem;
+  line-height: 1.35;
+}
+.want-strip-more {
+  position: absolute;
+  top: 50%;
+  right: 0.4rem;
+  width: 1rem;
+  height: 1rem;
+  margin-top: -0.5rem;
+  color: #cfcad0;
+}
+.want-pips {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+.want-pips i {
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid #8b8790;
+  transform: rotate(45deg) scale(0.8);
+}
+.want-pips i[data-next="true"] {
+  border-color: var(--color-ember);
+}
+.want-pips i[data-done] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  box-shadow: 0 0 8px var(--color-accent);
+}
+
+.want-card {
+  padding: 1rem;
+  border: 1px solid rgb(255 61 154 / 45%);
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgb(255 61 154 / 16%), transparent 60%), #17161b;
+  color: #f4eee6;
+}
+.want-kicker {
+  color: var(--color-ember);
+  font: 600 0.72rem/1.2 var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.want-card h3 {
+  margin-top: 0.3rem;
+  font: 800 1.45rem/1.1 var(--font-display);
+}
+.want-line {
+  margin-top: 0.4rem;
+  color: #cfcad0;
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+.want-line b {
+  color: #f4eee6;
+}
+.want-got {
+  margin-top: 0.9rem;
+  color: var(--color-accent);
+}
+.want-card ol {
+  display: grid;
+  gap: 0.9rem;
+  margin-top: 1rem;
+}
+.want-card ol > li {
+  display: grid;
+  grid-template-columns: 1.8rem minmax(0, 1fr);
+  gap: 0.7rem;
+  color: #a9a5ad;
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+.want-card ol > li[data-next],
+.want-card ol > li[data-done] {
+  color: #dcd6da;
+}
+.want-card ol > li > div > * + * {
+  margin-top: 0.35rem;
+}
+.want-mark {
+  display: grid;
+  width: 1.8rem;
+  height: 1.8rem;
+  place-items: center;
+  border: 1.5px solid currentcolor;
+  font: 700 0.85rem/1 var(--font-mono);
+}
+.want-card li[data-next] .want-mark {
+  border-color: var(--color-ember);
+  color: var(--color-ember);
+}
+.want-card li[data-done] .want-mark {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: #111015;
+}
+.want-mark svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  stroke-width: 3;
+}
+.want-rung {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem;
+  font: 700 1.02rem/1.3 var(--font-display);
+}
+.want-card li[data-next] .want-rung,
+.want-card li[data-done] .want-rung {
+  color: #fff;
+}
+.want-rung small {
+  flex: none;
+  color: #bdb8c0;
+  font: 500 0.75rem/1 var(--font-mono);
+}
+.want-count {
+  color: #f4eee6;
+  font: 500 0.8rem/1.3 var(--font-mono);
+}
+.want-count > span {
+  display: block;
+  height: 6px;
+  margin-bottom: 0.3rem;
+  background: #38353d;
+}
+.want-count i {
+  display: block;
+  height: 100%;
+  background: var(--color-ember);
+}
+.want-doors {
+  display: grid;
+  gap: 0.4rem;
+}
+.want-doors button {
+  display: grid;
+  width: 100%;
+  min-height: 48px;
+  gap: 0.15rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid #4a464f;
+  background: #201e25;
+  text-align: left;
+  cursor: pointer;
+}
+.want-doors button:hover:not(:disabled) {
+  border-color: var(--color-ember);
+  background: #2a2430;
+}
+.want-doors button:disabled {
+  opacity: 0.55;
+}
+.want-doors b {
+  color: #fff;
+  font: 700 0.95rem/1.2 var(--font-display);
+}
+.want-doors span {
+  color: #c4bfc6;
+  font-size: 0.82rem;
+  line-height: 1.35;
+}

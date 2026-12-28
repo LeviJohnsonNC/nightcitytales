@@ -42,17 +42,20 @@ import {
   settleJob,
   type CampaignEvent,
   type Json,
+  type FullCharacter,
   type SettleJobPayload,
 } from "@/lib/backend";
 import { callsOf } from "./fromBefore";
 import { rememberNoticed } from "./people";
 import { applyPlaceObservations } from "./placeState";
 import { tallyFrom } from "./tally";
+import { noticedInside } from "./wants";
 
 export const SETTLEMENT_EVENT = "job_settled";
 
 export type AftermathInput = {
   campaignId: string;
+  character: Pick<FullCharacter, "lifepath">;
   missionId: string;
   playerName: string;
   agreed: number;
@@ -259,7 +262,15 @@ export async function settleAftermath(input: AftermathInput): Promise<AftermathR
       hidden: after.hidden === true,
     });
   }
-  for (const change of pressureChange.standings) {
+  const standings = pressureChange.standings.map((s) => ({ ...s }));
+  // Whoever they want in with has been watching how they work.
+  const inside = noticedInside({ ...input, flags: full.flags, against: input.factionId });
+  if (inside) {
+    const already = standings.find((s) => s.factionId === inside.factionId);
+    if (already) already.delta += inside.delta;
+    else standings.push(inside);
+  }
+  for (const change of standings) {
     const row = factionRows.find((faction) => faction.faction_id === change.factionId);
     const before = row?.standing ?? 0;
     const after = clampStanding(before + change.delta);

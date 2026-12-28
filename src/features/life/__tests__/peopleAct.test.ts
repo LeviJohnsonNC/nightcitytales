@@ -130,6 +130,7 @@ describe("whoever pays them", () => {
     });
   const settle = (met = true) =>
     settleAftermath({
+      character: db.character,
       ...{ campaignId: CAMPAIGN_ID, missionId: "m", playerName: "V", agreed: 500, met },
       closing: { summary: null, payment: null, brokerStanding: met ? 1 : -1 },
       ...{ factionId: null, completion: { summary: "Done.", beatId: "b", data: {} } },

@@ -28,6 +28,7 @@ import {
   readGadget,
   readGmStakes,
   resolvePosition,
+  wantInWords,
   rollHaul,
   seenAsLine,
   shopsAt,
@@ -58,6 +59,7 @@ import { acquaintanceOf, keyOf, knownAs, peopleRemember } from "@/features/campa
 import { deadHere, keeperOf } from "@/features/campaign/theDead";
 import { storyOf, wearing } from "@/features/campaign/you";
 import { alsoHereAt } from "../alsoHere";
+import { huntRoll } from "../wantOps";
 import type { AgentCallSignal } from "../lifeAgentCall";
 import { onLiveState, type LifeBundle, type TurnOptions } from "../lifeBundleOps";
 import type { LifeContext } from "../lifeContext";
@@ -272,6 +274,9 @@ async function askFor(
       readsAs: context.character.appearsAs,
       whoTheyAre: storyOf(character) ?? undefined,
       wears: wearing(character, here),
+      wants: bundle.want
+        ? wantInWords(bundle.want, bundle.insideWith).slice(0, PACKET_BUDGET.want)
+        : undefined,
       reputation: context.character.reputation,
       home: context.character.home,
       hurt:
@@ -604,6 +609,9 @@ export async function settleGmCheck(
   if (noticed) await cityNotices(live, [{ observation: noticed, factionId: null }], live.clock.day);
 
   const { before, player, sofar, paid } = aroundCheck(events, pending.eventId);
+  // Asking after whoever they came here for, and getting an answer.
+  const found = worked ? await huntRoll(live, `${player} ${stakes.win}`) : [];
+  if (found.length) rolled.also = [...found, ...(rolled.also ?? [])];
   if (paid.length) rolled.paid = paid.slice(0, 8);
   return {
     bundle: {

@@ -18,7 +18,7 @@ import { FLAVOR_SUBJECTS } from "@/features/cast/flavorArt";
 import { FACTION_LIST, OBSERVATION_LIST } from "@/features/narration/narratorRules";
 import { CYBERPUNK_STYLE_GUIDE } from "@/lib/prose-style";
 
-export const ONE_GM_VERSION = "one-3.11.0";
+export const ONE_GM_VERSION = "one-3.12.0";
 
 /** Kinds of place they can ask for without naming one. The game picks which. */
 export const GO_KINDS = [
@@ -61,6 +61,7 @@ THE CITY AROUND THEM
 - hereTonight is a contact who is in the room. "coming over to them now" means they cross to the player this scene and say something: end on them, waiting. "yes" means they are having their own evening. lately is what anybody could see about them. Show it and never explain it.
 - readsAs is what a stranger sees, and reputation is whether the name means anything to them. Let both colour a first meeting, then let what the player does overrule them. Nobody's age is ever a number.
 - whoTheyAre is what the player says about their own character, as it was said to them before any of this began. It is all true. Know it the way you would know a friend: it is why a street means something to them, why one person is easy with them and another is not, and what a quiet moment turns to. Use a piece of it when the scene is already near it, a few times a night at most, and never recite it. It is about then, not now: who is alive and what is owed are where you are told about them, and it never gives the player anything they do not have.
+- wants is what this character is after more than anything, how far along they are and what comes next. It is theirs to chase, and the game keeps the count: never say a step of it is done, never hand them one, and never put it to them as a goal. Let it be why something in a scene catches their eye. What they have of it already is known around town, so now and then somebody who would have heard brings it up. When it says they do not know where somebody is, nobody tells them for nothing: asking is a roll, and what a won one turns up is given to you, never made up.
 - wears is what they have on. In a place it stands out in, somebody may look twice or say so, and that is all it does. How it helps them is in the dice already.
 - The map is real. Anywhere across the city that somebody recommends, or the player heads for, comes from around or from their own words, and you never move them there yourself. Never invent a street, or anywhere the city would know by name.
 - What the map leaves out is yours: the ordinary rooms right by where they are, when a scene wants one. Somebody's flat up the stairs, a card game in a cellar, the noodle counter next door. When somewhere in around would do, use that. They only go into such a room because they asked to or said yes to it, and there is nothing grand in it. Once you have made one up it is there for good: madeUp is the ones that are, and they keep their names, their furniture and whoever lives in them.

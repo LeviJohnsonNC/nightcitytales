@@ -126,6 +126,7 @@ import { homeOf } from "@/features/campaign/home";
 import { pictureOf } from "@/features/home/homePicture";
 import { ClimbIntro } from "./ClimbIntro";
 import { climbLogLine } from "@/features/campaign/climbNews";
+import { WantStrip } from "./WantCard";
 import { WithinReachSheet } from "./WithinReachSheet";
 import type { LifeActionCard } from "./lifeResponse";
 import { cardInput } from "./lifeOptions";
@@ -221,6 +222,7 @@ function LifeEvent({
     // the points that pay for the next one. Kept in the log, not flashed, so the
     // player can scroll back to the night it happened.
     case "milestone":
+    case "want_reached":
     case "skill_raised":
     case "role_rank_raised":
     case "ip_awarded":
@@ -363,6 +365,7 @@ const LIFE_EVENT_TYPES = new Set([
   "favour_called",
   // The climb: what went up, and what paid for it.
   "milestone",
+  "want_reached",
   "skill_raised",
   "role_rank_raised",
   "ip_awarded",
@@ -787,6 +790,7 @@ function LifeRail({
         injury={bundle.injury ? injuryName(bundle.injury) : undefined}
         cash={compact ? formatMoney(status.money.eurobucks) : undefined}
       />
+      {bundle.want && <WantStrip want={bundle.want} onOpen={() => setReachOpen(true)} />}
 
       {compact ? (
         <>
@@ -1009,6 +1013,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
             tierName: bundle.climb.tier.tier.name,
           },
           sheet: bundle.sheet,
+          want: bundle.want,
           ...(bundle.homeRoom ? { given: givenIn(bundle.homeRoom.room) } : {}),
         })
       : null,

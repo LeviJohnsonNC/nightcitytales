@@ -39,6 +39,8 @@ import {
   type Goal,
   nextStory,
   type StoryEnd,
+  type FactionId,
+  type WantNow,
 } from "@/engine";
 import {
   appendCampaignEvent,
@@ -106,6 +108,8 @@ import { readTheDead, type Dead } from "@/features/campaign/theDead";
 import type { OracleAnswer } from "@/features/campaign/oracles";
 import { loadPlaceStates } from "@/features/campaign/placeState";
 import { tallyFrom, type CampaignTally } from "@/features/campaign/tally";
+import { doorOf } from "@/features/campaign/wants";
+import { wantsNow } from "./wantOps";
 import {
   judgeAndAward,
   readLastAward,
@@ -230,6 +234,10 @@ export type LifeBundle = {
   storyEnds: StoryEnd[];
   /** What the city has printed about the character, newest first. Empty on a quiet life. */
   sheet: SheetItem[];
+  /** What they said they want and how far along they are. Null for whoever was never asked. */
+  want: WantNow | null;
+  /** Whose door it is, for whoever wants in somewhere. */
+  insideWith: FactionId | null;
 };
 
 export async function loadLife(campaignId: string, reconcileOffer = true): Promise<LifeBundle> {
@@ -266,6 +274,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     newsRows,
     memoryRows,
     trophyRows,
+    wantRows,
     jobRows,
   ] = await Promise.all([
     listCampaignEvents(campaignId),
@@ -289,6 +298,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     listLatestCampaignEventsOfTypes(campaignId, [LEDGER_EVENTS.peopleRemember], MEMORIES_READ),
     // What turns into something for the shelf at home.
     listCampaignEventsOfTypes(campaignId, [...TROPHY_EVENTS]),
+    listCampaignEventsOfTypes(campaignId, [LEDGER_EVENTS.wantReached]),
     // The job they are on: its newest rows, however long the campaign has run.
     isOpenRun(full)
       ? listLatestCampaignEventsOfTypes(campaignId, [
@@ -421,8 +431,24 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     ...newsRows.filter((row) => row.type === LEDGER_EVENTS.lifeFightSettled),
     ...memoryRows,
   ];
+  // A rung they have come to since anybody last looked is written down here, once.
+  const wants = await wantsNow(
+    {
+      ...input,
+      flags: full.flags,
+      clock,
+      places,
+      reputation: climb.reputation.level,
+      standings: standingsFrom(factionRows),
+      truths: truths.rows.map((row) => row.truth_key),
+      memories,
+      settledJobs,
+      moves: trophyRows.filter((row) => row.type === LEDGER_EVENTS.movedHouse),
+    },
+    wantRows,
+  );
   const sheet = screamsheet({
-    events: [...newsRows, ...settledJobs],
+    events: [...newsRows, ...settledJobs, ...wants.rows],
     handle: character.character.handle?.trim() || character.character.name,
   });
   const home = livedIn(full, character);
@@ -437,7 +463,10 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
       ...newsRows.filter((row) => row.type === LEDGER_EVENTS.placeChanged),
     ],
     ...input,
-    events,
+    // What was written down a moment ago belongs in the log like the rest of it.
+    events: [...events, ...wants.rows.filter((row) => !wantRows.some((r) => r.id === row.id))],
+    want: wants.now,
+    insideWith: wants.now?.id === "inside" ? doorOf(full.flags) : null,
     injury: readInjury(full.flags),
     home: homeDoes(full, character, home?.room, pets.here),
     pets,
@@ -447,7 +476,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
       home &&
       givenTo(home, {
         ...input,
-        events: [...trophyRows, ...newsRows, ...settledJobs],
+        events: [...trophyRows, ...newsRows, ...settledJobs, ...wants.rows],
         flags: full.flags,
         memories,
         sheet,

@@ -29,6 +29,7 @@ import type {
   FullCharacter,
   Json,
   MissionProgress,
+  MoveHousePayload,
   SettleJobPayload,
   SituationUpsert,
 } from "@/lib/backend";
@@ -50,6 +51,8 @@ export type Db = {
   places: CampaignPlace[];
   events: CampaignEvent[];
   missions: MissionProgress[];
+  /** Keys of what they have found out. Nothing at all is a database without the table. */
+  truths?: string[];
   /** Model replies, consumed one per `lifeTurnFn` call. */
   replies: LifeWireResponse[];
   /** Something that happens while the model is thinking (a purchase, a favour). */
@@ -252,6 +255,15 @@ export function fakeBackend(db: () => Db) {
         const prior = findNpc(key);
         if (prior) Object.assign(prior, { disposition });
         else db().npcs.push(npcRow(key, { name, disposition, data: clone(data ?? {}) }));
+      }
+      for (const { faction_id, name, standing } of p.factions) {
+        const prior = db().factions.find((f) => f.faction_id === faction_id);
+        if (prior) Object.assign(prior, { standing });
+        else
+          db().factions.push({
+            ...{ id: `fac-${faction_id}`, campaign_id: CAMPAIGN_ID, notes: null },
+            ...{ faction_id, name, standing },
+          } as unknown as CampaignFaction);
       }
       for (const { situation_key, npc_key, due_day, ...row } of p.situations)
         situationRow({
@@ -515,7 +527,28 @@ export function fakeBackend(db: () => Db) {
       else db().places.push(row);
       return clone(row);
     },
-    listCampaignTruths: async () => ({ available: false, rows: [] }),
+    listCampaignTruths: async () => ({
+      available: !!db().truths,
+      rows: (db().truths ?? []).map((truth_key) => ({ truth_key })),
+    }),
+    /** `move_house`: what it costs, where they live now, and the receipt, or none of it. */
+    moveHouse: async ({ request_id: id, summary, expected, move }: MoveHousePayload) => {
+      const [c, { eurobucks }] = [db().campaign, db().vitals];
+      if (expected.eurobucks !== eurobucks || expected.day !== c.day)
+        throw new Error("campaign changed");
+      db().vitals.eurobucks -= move.deposit;
+      Object.assign(c, {
+        housing_id: move.to_housing,
+        lifestyle_id: move.to_lifestyle,
+        home_place_key: move.to_place,
+        location_key: move.to_place,
+        day: move.day_after,
+        minute: move.minute_after,
+      });
+      const data = { ...move, day: move.day_after } as Json;
+      event({ id, campaign_id: c.id, type: "moved_house", summary, data });
+      return data;
+    },
     recordTruthDiscovery: async () => null,
     readCampaignScene: async () => null,
   };
