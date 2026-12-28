@@ -217,7 +217,7 @@ Every fight is [the one in docs/skirmish.md](docs/skirmish.md): `src/engine/skir
 (`houseRule: true`, not the book's rules) and `src/features/skirmish/`. There was an older board beside it, with
 its own rules, until December 2026; don't bring it back. A fight starts from a saved scene through `beginFight`
 and ends through the one transaction. One saved on the old board is let go of when it is opened (`letGo`,
-`fightOps.ts`). The whole state is on the player's combatant row
+`fightOps.ts`), through that same transaction (`callOffFight`): the database refuses a changed status alone. The whole state is on the player's combatant row
 (`data.skirmish`), read by `resume` and written by `writtenOn` (`fightState.ts`) with rows that say the
 same in the terms of the encounter (`stateFromRows`); `fightLedger.ts` writes the usual `attack` rows, because settlement, the
 Screamsheet and the Game Master read those; `fightOps.ts` saves each turn once and settles what was
