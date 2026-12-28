@@ -6,6 +6,7 @@ import {
   evacuationPath,
   onSquare,
   type EvacuationLayout,
+  type Point,
   type Signal,
 } from "@/engine";
 import {
@@ -18,8 +19,13 @@ import {
   pickupRace,
   type Pickup,
 } from "@/engine/evacuationOpposition";
-import type { ContactChoice } from "@/engine/closeContact";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
+
+/** The same fight with the player standing somewhere else. */
+export function afterStop(live: LiveEncounter, at: Point) {
+  const actor = playerCombatant(live.state)!;
+  return { ...live, data: { ...live.data, [actor.id]: { ...live.data[actor.id]!, position: at } } };
+}
 
 export function rescueOpponent(live: LiveEncounter, key: string) {
   return Object.values(live.state.combatants).find(
@@ -44,44 +50,7 @@ export function crewOpposition(live: LiveEncounter | null | undefined) {
 
 /** Forecast only the immediate change. A crew member still takes their
  * own turn, and a newly open pickup is no guarantee of safe arrival. */
-export function contactRoute(live: LiveEncounter, choice: ContactChoice) {
-  const layout = live.sceneContext?.evacuation;
-  if (!layout) return;
-  const { kind, targetId, to } = choice;
-  const person = live.data[targetId];
-  if (!person) return;
-  const order = crewOpposition(live);
-  if (order?.source === "lookout" && order.phase !== "spent" && order.enforcerId === targetId) {
-    const dislodged =
-      kind === "shove" &&
-      to &&
-      order.phase === "contesting" &&
-      !onSquare(pickupAt(layout, order.target).squares, to);
-    if (kind === "grab" || kind === "restrain" || kind === "yield" || dislodged)
-      return { stop: true, text: "Interception at " + order.label + " called off." };
-  }
-  const actor = playerCombatant(live.state);
-  const signal = actor && live.data[actor.id]?.evacuationSignal;
-  if (kind !== "assist" || !to || !signal || live.state.combatants[targetId]?.side !== "neutral")
-    return;
-  const after = { ...live, data: { ...live.data, [targetId]: { ...person, position: to } } };
-  const route = crewRoute(after, targetId, layout, signal);
-  if (!route) return { stop: false, text: "No open route to the signaled pickup from there." };
-  return {
-    stop: false,
-    text:
-      route.label +
-      " · " +
-      (route.race === "enforcer first"
-        ? "enforcer acts first"
-        : route.arrives
-          ? "in reach next turn"
-          : "more than one Move away") +
-      ".",
-  };
-}
 
-/** Re-evaluate occupancy at each initiative slot, including the player's stop. */
 export function crewRoute(
   live: LiveEncounter,
   id: string,

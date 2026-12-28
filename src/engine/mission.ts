@@ -167,15 +167,14 @@ export type Mission = {
   source: string;
   patron?: string;
   reward?: MissionReward;
-  extraction?: { contact: string; recipe: "office" | "warehouse" };
+  /** Something to be got out of a place, with everything needed to work out what is really
+   * waiting (`openJob.ts`). */
   retrieval?: {
     item: string;
-    recipe: "warehouse" | "office";
-    /** Set when the Game Master of Life can run it (`openJob.ts`), which is everything
-     * needed to work out what is really waiting. */
-    open?: { seed: number; target: string; the: string; crew: string; fee: number };
+    open: { seed: number; target: string; the: string; crew: string; fee: number };
   };
-  investigation?: import("./missions/investigation").Investigation;
+  /** One of the jobs the game no longer has: a name in somebody's record (`missions/retired.ts`). */
+  retired?: true;
   /** Set on a story (`stories/`), which Life's Game Master runs. */
   story?: string;
   /**
@@ -439,7 +438,7 @@ export function missionPayout(mission: Mission, crewSize = 1): MissionPayout | n
   const onCompletion = reward.eurobucksPerHead * Math.max(1, crewSize);
   const total = upfront + onCompletion;
   // These jobs pay the entire fee when the battlefield objective is met.
-  if (mission.retrieval || mission.extraction) return { upfront: 0, onCompletion: total, total };
+  if (mission.retrieval) return { upfront: 0, onCompletion: total, total };
   return {
     upfront,
     onCompletion,

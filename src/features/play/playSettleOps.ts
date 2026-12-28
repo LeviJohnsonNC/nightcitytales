@@ -1,28 +1,15 @@
-import {
-  GARAGE_HOLDOUT,
-  lastCallSite,
-  isAuthoredCombatJob,
-  RETRIEVAL_BEAT,
-  type GarageOutcome,
-  type ManifestOutcome,
-} from "@/engine";
 /**
- * How a job ends: settling a finished mission, the I.P. award, the return to
- * Life, and the Job-specific consequence of a death. Split out of playOps.ts,
- * which re-exports what other modules use. No React and no TanStack Query in
- * here.
+ * How a job ends: settling it, the I.P. award, the return to Life, and what a death does to
+ * it. No React and no TanStack Query in here.
  */
-
 import { commitDeathSave as commitCombatDeathSave, type RolledDeathSave } from "./combatOps";
 import {
   LEDGER_EVENTS,
   failMission,
-  evidenceEnding,
   agreedMissionFee,
   findFactionIn,
   luckPoolMax,
   milestoneEventData,
-  missionPayout,
   nextPhase,
   phaseOf,
   type FactionId,
@@ -35,7 +22,6 @@ import { settleAftermath } from "@/features/campaign/aftermath";
 import { climbNews, milestoneWritten } from "@/features/campaign/climbNews";
 import { judgeAndAward, type IpTally } from "@/features/campaign/ipAward";
 import { runtimeToUpsert, saveMissionRuntime } from "@/features/campaign/missionState";
-import { revealComplication } from "@/features/campaign/oracles";
 import {
   appendCampaignEvent,
   closeAftermath,
@@ -47,149 +33,52 @@ import { statsRecord } from "./playModel";
 import type { PlayBundle } from "./playBundleOps";
 
 /**
- * A finished job: pay the printed reward into the campaign's eurobucks, write
- * the wrap-up to the ledger, and close the campaign. Every number comes from
- * the mission's own reward block — nothing is invented here.
+ * A finished job: the wrap-up, the money, and whatever it leaves behind, all in the one
+ * transaction `settleAftermath` prepares. What it pays is what was agreed, or what the ending
+ * says; nothing is invented here.
  */
 export async function settleMission(
-  bundle: Pick<PlayBundle, "campaign" | "character" | "agreedPayout"> & Partial<PlayBundle>,
+  {
+    campaign,
+    character,
+    agreedPayout,
+  }: Pick<PlayBundle, "campaign" | "character" | "agreedPayout">,
   runtime: MissionRuntime,
   mission: Mission,
-  combatOutcome?: ManifestOutcome | GarageOutcome,
-  /** How a job Life's own Game Master ran ended (`engine/openJob.ts`). */
-  closing?: JobClosing,
+  met: boolean,
+  closing: JobClosing,
 ): Promise<void> {
-  if (
-    (isAuthoredCombatJob(mission.id) ||
-      ((mission.retrieval || mission.extraction) &&
-        runtime.completedBeats.includes(RETRIEVAL_BEAT))) &&
-    !combatOutcome
-  )
-    throw new Error("Resolve the combat objective before settling the job.");
-  const campaignId = bundle.campaign.id;
-  const printed = missionPayout(mission);
-  // A fee argued upwards at the offer is what this job pays. The printed reward
-  // is the floor, never a cap the negotiation is quietly reverted to.
-  const total = agreedMissionFee(mission, bundle.agreedPayout);
-  const payout = printed
-    ? {
-        ...printed,
-        total,
-        ...(mission.retrieval || mission.extraction ? { onCompletion: total } : {}),
-      }
-    : null;
-  const done = runtime.objectives.filter((o) => o.status === "done").length;
-  // What was AGREED, not what arrived: the settlement receipt records the
-  // amount that actually lands. Completion and settlement are committed in the
-  // same transaction so a retry cannot duplicate either ledger row.
-  const ending = mission.investigation ? evidenceEnding(runtime) : null;
-  const evidence =
-    ending && mission.investigation ? { ending, inquiry: mission.investigation } : undefined;
-  const garage = mission.id === GARAGE_HOLDOUT.id;
+  // A fee argued upwards at the offer is what this job pays. The printed reward is the floor,
+  // never a cap the negotiation is quietly reverted to.
+  const agreed = agreedMissionFee(mission, agreedPayout);
   const item = mission.retrieval?.item;
-  const contact = mission.extraction?.contact;
-  const rescue = lastCallSite(mission.id);
-  const combatSummary = rescue
-    ? combatOutcome === "escaped"
-      ? `Got the whole shift out of ${rescue.name} for ${total}eb.`
-      : "The rescue was incomplete. No fee was paid."
-    : contact
-      ? combatOutcome === "escaped"
-        ? `Got ${contact} out alive for ${total}eb.`
-        : combatOutcome === "defeated"
-          ? `Could not get ${contact} out. No fee was paid.`
-          : `Left without ${contact}. No fee was paid.`
-      : item
-        ? combatOutcome === "delivered"
-          ? `Delivered ${item} for ${total}eb.`
-          : `Left without ${item}. No delivery fee was paid.`
-        : combatOutcome === "escaped"
-          ? `Got Inez and her car out for ${total}eb.`
-          : combatOutcome === "delivered"
-            ? `Delivered the original freight manifest for ${total}eb.`
-            : combatOutcome === "withdrew"
-              ? garage
-                ? "Left without Inez. No fee was paid."
-                : "Left the warehouse without the manifest. No delivery fee was paid."
-              : garage
-                ? "The garage was overrun. No fee was paid."
-                : "The guard held the warehouse. No delivery fee was paid.";
-  const completionSummary = combatOutcome
-    ? (closing?.summary ?? combatSummary)
-    : evidence
-      ? {
-          delivered: `You delivered the signed file to ${mission.offer?.patronName} for ${total}eb.`,
-          leaked: `You gave the signed file to the Screamsheet and gave up ${total}eb.`,
-          buried: `You destroyed the file and gave up ${total}eb. ${evidence.inquiry.source} left a private number for next week.`,
-        }[evidence.ending]
-      : payout
-        ? `${mission.title} complete — ${payout.total}eb agreed (${payout.upfront}eb up front, ${payout.onCompletion}eb on delivery); ${done}/${runtime.objectives.length} objectives closed.`
-        : `${mission.title} complete — ${done}/${runtime.objectives.length} objectives closed. This job records no printed payout.`;
-
-  // The trip home. What the job cost is read off its own ledger, the money is
-  // rolled for, whoever walked away becomes somebody the campaign remembers,
-  // and what is left over is written into Life with a day attached.
-  const aftermath = await settleAftermath({
-    campaignId,
+  const settled = await settleAftermath({
+    campaignId: campaign.id,
     missionId: mission.id,
-    playerName: bundle.character.character.name,
-    agreed: total,
-    ...(item ? { retrievalItem: item } : {}),
-    ...(contact ? { extractionContact: contact } : {}),
-    ...(evidence ? { evidence } : {}),
-    ...(combatOutcome
-      ? { authoredObjectiveMet: combatOutcome === "escaped" || combatOutcome === "delivered" }
-      : {}),
-    ...(closing ? { lived: closing } : {}),
-    messy: done < runtime.objectives.length,
+    playerName: character.character.name,
+    agreed,
+    met,
+    item,
+    closing,
     factionId: missionFaction(mission),
     completion: {
-      summary: completionSummary,
+      summary:
+        closing.summary ??
+        (met && item ? `Delivered ${item} for ${agreed}eb.` : `${mission.title} is over.`),
       beatId: runtime.currentBeatId,
-      data: {
-        missionId: mission.id,
-        payout,
-        ...(combatOutcome
-          ? rescue
-            ? { rescue: combatOutcome }
-            : contact
-              ? { extraction: combatOutcome }
-              : garage
-                ? { garage: combatOutcome }
-                : { manifest: combatOutcome }
-          : {}),
-      } as unknown as Json,
+      data: { missionId: mission.id, met } as unknown as Json,
     },
   });
 
-  // A null report means this job had already been settled. The phase fallback
-  // below can repair an older campaign that was stranded before Aftermath.
-  // Now that it is over, show the player the die that was thrown before it
-  // began. A complication they never noticed is worth showing too, and so is a
-  // clean brief: it is the evidence that the job's shape was rolled, not
-  // written to suit how the job was going.
-  if (evidence && !aftermath) return; // An earlier request already committed the choice.
-  if (!mission.retrieval && !mission.extraction) await revealComplication(campaignId, mission.id);
+  // A campaign is a life and not a job: surviving a night's work wins nothing, and the run
+  // goes on. Confirmed here, at the moment the job actually ends.
+  await updateCampaign(campaign.id, { status: "active" });
 
-  // A finished job writes the campaign's status, rather than leaving it to be
-  // written later or not at all.
-  //
-  // What it writes is "active", because a campaign is a life and not a job:
-  // surviving a night's work is not winning anything, and the run continues.
-  // Until now nothing wrote it here at all — `settle_job` moves the phase and
-  // touches no status, and `close_aftermath` only writes one once the player
-  // deliberately leaves the wrap-up screen. So a campaign sat in Aftermath had
-  // a status nothing had confirmed since the job was accepted. It is confirmed
-  // here, at the moment the job actually ends.
-  await updateCampaign(campaignId, { status: "active" });
-
-  // The phase moves to aftermath — the wrap-up screen — and only the player's
-  // press moves it on to Life. The AI never performs this transition.
-  // The settlement transaction owns the normal phase transition. The fallback
-  // only repairs an older already-settled campaign that was left in Job.
-  if (!aftermath) {
-    const after = nextPhase(phaseOf(bundle.campaign.phase), "end_job");
-    if (after) await setCampaignPhase(campaignId, after);
+  // The settlement transaction moves the phase to Aftermath itself. Nothing back means the job
+  // was settled already, by a campaign that was left stranded in Job.
+  if (!settled) {
+    const after = nextPhase(phaseOf(campaign.phase), "end_job");
+    if (after) await setCampaignPhase(campaign.id, after);
   }
 }
 
@@ -198,8 +87,7 @@ export async function settleMission(
  *
  * Scans authored mission text ("a Tyger Claws crew, and they are not new at
  * this"), which is this project's own content, so findFactionIn is the right
- * tool for it. A job whose opposition is nobody in particular returns null, and
- * the bodies still raise Heat.
+ * tool for it. A job whose opposition is nobody in particular returns null.
  */
 function missionFaction(mission: Mission): FactionId | null {
   const named = [mission.offer?.opposition, ...mission.beats.flatMap((b) => b.opposition ?? [])];

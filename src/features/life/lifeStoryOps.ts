@@ -263,7 +263,7 @@ export async function settleStory(bundle: LifeBundle): Promise<void> {
     { campaign, character, agreedPayout: payout },
     next,
     mission,
-    met ? "delivered" : "withdrew",
+    met,
     closing,
   );
 }

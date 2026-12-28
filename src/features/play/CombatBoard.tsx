@@ -1,14 +1,6 @@
 import { EvacuationControls, EvacuationMap } from "./combatBoard/EvacuationControls";
 import { evacuationActions } from "./evacuationCombat";
-import {
-  PlanButton,
-  ProtectionDialog,
-  ProjectedPath,
-  type ProtectionControls,
-} from "./combatBoard/Protection";
-import type { ProtectionIdea } from "@/engine/protectionIntent";
-import { gripWarning, routeChanges, afterStop, outlook, describeOutlook } from "./protectionRoutes";
-import { crewPreview } from "./crewRoute";
+import { afterStop, crewPreview } from "./crewRoute";
 import { pickupForecast } from "./pickupForecast";
 import { evacuationExit, onSquare, type Signal, type EvacuationCommand } from "@/engine";
 import { EvidenceControls, EvidenceMap } from "./combatBoard/EvidenceControls";
@@ -53,7 +45,6 @@ import {
   battlefieldActionCamera,
   playerCamera,
 } from "./courtyard/courtyardPresentation";
-import { ContactButton, ContactMark, type ContactControls } from "./combatBoard/ContactButton";
 import { activeWatch } from "./heldAction";
 import { HoldButton, HoldStrip, WatchMap } from "./combatBoard/HeldActions";
 import { watchRisk, DIAGONAL_COST, type HoldChoice, battlefieldFor } from "@/engine";
@@ -140,8 +131,6 @@ type Props = {
   live: LiveEncounter | null;
   capability: CapabilitySnapshot | null;
   moveHistory?: readonly { type: string; data: unknown }[];
-  contact?: ContactControls | undefined;
-  protection?: ProtectionControls | undefined;
   onHold?: (choice: HoldChoice) => void;
   actionFailed?: boolean;
   onMoveTo?: (point: Point) => void;
@@ -153,8 +142,6 @@ type Props = {
   onGarage?: (command: GarageCommand) => void;
   onExtraction?: (command: ExtractionCommand) => void;
   onLeaveLifeFight?: () => void;
-  onDispatch?: (() => void) | undefined;
-  nextDispatch?: DispatchPlan | undefined;
   onDecoy?: (() => void) | undefined;
   onEvacuation?: (command: EvacuationCommand) => void;
   onEvidence?: (command: EvidenceCommand) => void;
@@ -164,25 +151,16 @@ type Props = {
   onShutter?: () => void;
   onSecurityDoor?: () => void;
   shutterResult?: RollRecord | undefined;
-  terrainDialog?:
-    | ReactNode
-    | ((
-        reach: import("@/engine/grid").ReachField | null,
-        preview: (at: Point) => void,
-      ) => ReactNode);
   onDismissManifestError?: () => void;
   weaponId: string | null;
   onWeaponId: (id: string) => void;
   dice?: ReactNode;
-  checkRecovery?: ReactNode;
   busy?: boolean;
   statusText?: string | undefined;
   title?: string;
   objective?: string;
   tools?: ReactNode;
   journal?: ReactNode;
-  improvisation?: ReactNode;
-  cancelReview?: () => void;
   openingRequest?: ReactNode;
   openingRecap?: ReactNode;
   playback?: PlaybackFrame | null;
@@ -208,8 +186,6 @@ export function CombatBoard({
   capability,
   moveHistory = [],
   actionFailed,
-  contact,
-  protection,
   onHold,
   onMoveTo,
   onEndTurn,
@@ -218,8 +194,6 @@ export function CombatBoard({
   shotChance,
   onEvacuation,
   onDecoy,
-  onDispatch,
-  nextDispatch,
   onEvidence,
   evidenceError,
   onDismissEvidenceError,
@@ -231,12 +205,10 @@ export function CombatBoard({
   onShutter,
   onSecurityDoor,
   shutterResult,
-  terrainDialog,
   onDismissManifestError,
   weaponId,
   onWeaponId,
   dice,
-  checkRecovery,
   busy = false,
   covered = false,
   statusText,
@@ -244,8 +216,6 @@ export function CombatBoard({
   objective,
   tools,
   journal,
-  improvisation,
-  cancelReview,
   openingRequest,
   openingRecap,
   playback,
@@ -322,27 +292,8 @@ export function CombatBoard({
   const readoutId = useId();
   const toolsId = useId();
   const [toolsOpen, setToolsOpen] = useState(false);
-  const [panel, setPanel] = useState<"journal" | "improvise" | null>(null);
-  useEffect(() => {
-    if (contact?.idea || protection?.idea) setPanel(null);
-  }, [contact?.idea, protection?.idea]);
-  const [plan, setPlan] = useState<{ version: number; idea: ProtectionIdea } | null>(null);
-  const [pin, setPin] = useState<{
-    round: number;
-    idea: ProtectionIdea;
-    at: Point;
-    version: number;
-  } | null>(null);
-  const planning = protection?.idea ?? (plan?.version === live?.version ? plan?.idea : undefined);
-  useEffect(() => {
-    setPin(null);
-    setPlan(null);
-  }, [live?.id]);
+  const [panel, setPanel] = useState<"journal" | null>(null);
   const proposed = intent.type === "move-preview" ? intent.tile : null;
-  const forecasts = useMemo(() => {
-    if (!live || !proposed) return [];
-    return routeChanges(live, centreOf(proposed));
-  }, [live, proposed]);
   /** The combatant whose dossier is open. Their art is on file; the fight is not. */
   const [dossier, setDossier] = useState<string | null>(null);
   const [manualCamera, setCamera] = useState<{ x: number; y: number; zoom: number } | null>(
@@ -407,11 +358,6 @@ export function CombatBoard({
     setIntent((current) => (current.type === "move-preview" ? IDLE : current));
   }, [live?.id, live?.version]);
 
-  const terrainDialogOpen = !!terrainDialog;
-  useEffect(() => {
-    if (dice || terrainDialogOpen)
-      setPanel((current) => (current === "improvise" ? null : current));
-  }, [dice, terrainDialogOpen]);
   /**
    * Every square this Move Action reaches, walked once by the engine.
    *
@@ -446,11 +392,6 @@ export function CombatBoard({
       occupied,
     });
   }, [live, capability, occupied]);
-  const pitchStop = useMemo(() => {
-    if (!live || !moveField || !nextDispatch) return null;
-    const room = dispatchOfficeState(live, true, true);
-    return room && pitchPosition(room, nextDispatch, moveField);
-  }, [live, moveField, nextDispatch]);
   const rescueLayout = live?.sceneContext?.evacuation;
   const pursuit = useMemo(() => pickupForecast(live), [live]);
   const { reserved: pinObstacles, controls: markerControls } = usePinObstacles(
@@ -468,11 +409,8 @@ export function CombatBoard({
         : null,
     [live, activeSignal, proposed],
   );
-  // A typed signal commits through the same channel. Return to its live routes
-  // only after the new signal is visible in saved state.
   useEffect(() => {
     setPreviewSignal(null);
-    if (activeSignal) setPanel((current) => (current === "improvise" ? null : current));
   }, [activeSignal, live?.id]);
   const approaches = useMemo(() => {
     if (!live || !moveField) return null;
@@ -685,38 +623,7 @@ export function CombatBoard({
       ? watchRisk(route.path, watch.zone, watch.actor, live.data[watch.actor.id]!)
       : null;
   const crossing = risk?.step ?? -1;
-  const resume =
-    pin &&
-    live.state.round === pin.round &&
-    (pin.version === live.version ||
-      (live.version === pin.version + 1 &&
-        player?.data.position.x === pin.at.x &&
-        player.data.position.y === pin.at.y))
-      ? pin.idea
-      : undefined;
   const checkingStop = interaction.type === "move-preview" && route?.ok && !playback;
-  const releaseWarning = checkingStop ? gripWarning(live) : null;
-  const changes = checkingStop ? forecasts : [];
-  const consequences = [
-    releaseWarning,
-    ...changes.map(
-      (c) =>
-        c.after.name +
-        " · " +
-        c.text +
-        (c.after.arrives && c.after.threat ? " · " + c.after.threat : ""),
-    ),
-  ].filter(Boolean);
-  const selectedPerson = resume?.personId;
-  const projected =
-    checkingStop &&
-    selectedPerson &&
-    live.data[selectedPerson] &&
-    !live.state.combatants[selectedPerson]?.defeated
-      ? outlook(afterStop(live, route.position), selectedPerson)
-      : null;
-  if (projected && !changes.some((c) => c.after.id === selectedPerson))
-    consequences.push(projected.name + " · " + describeOutlook(projected));
   const hasDiagonal =
     route?.ok &&
     route.path.some((p, i, path) => i > 0 && p.x !== path[i - 1]!.x && p.y !== path[i - 1]!.y);
@@ -898,8 +805,6 @@ export function CombatBoard({
       return null;
     }
     if (evidence) {
-      if (pitchStop && remaining?.action && samePoint(at, centreOf(pitchStop.tile)))
-        return "In reach · " + pitchStop.names.join(", ");
       const { exit, atDesk, atDoor } = evidencePosition(evidence.layout, at);
       if (evidence.handoff && exit)
         return evidence.data.dispatch?.escaped
@@ -1228,7 +1133,6 @@ export function CombatBoard({
         cover,
         ...(hasDiagonal ? [`Diagonal step · ${DIAGONAL_COST} squares`] : []),
       ];
-      lines.splice(risk ? 2 : 1, 0, ...consequences.filter((s): s is string => !!s));
       if (breaksLookoutSight) lines.push("Breaks the lookout’s current sightline");
       if (objectiveAtDestination) lines.push(objectiveAtDestination);
       if (laterNote) lines.push(laterNote);
@@ -1397,24 +1301,6 @@ export function CombatBoard({
         {evidence && (
           <EvidenceControls
             returning={performing?.kind === "recover"}
-            onDispatch={onDispatch}
-            nextDispatch={nextDispatch?.move}
-            pitch={
-              pitchStop && remaining?.action && canMove && canCommit
-                ? {
-                    ...pitchStop,
-                    preview: () => {
-                      setLandmarkId(undefined);
-                      setCamera(null);
-                      setActionFrame({
-                        id: live.id,
-                        points: [evidence.at, centreOf(pitchStop.tile), ...framingPoints(live)],
-                      });
-                      dispatch({ kind: "preview-stop", tile: pitchStop.tile });
-                    },
-                  }
-                : null
-            }
             action={evidence}
             spotted={actors
               .filter(
@@ -1895,7 +1781,6 @@ export function CombatBoard({
                 onInspect={busy ? undefined : onShutter}
               />
             )}
-            {contact && <ContactMark live={live} frame={playback} project={project} ui={ui} />}
             {playback && <ReactionTrail frame={playback} project={project} ui={ui} />}
             {cues && <DispatchEffects cues={cues} project={project} ui={ui} scenic={scenic} />}
             {!performing && evidence && officePins && (
@@ -1978,27 +1863,6 @@ export function CombatBoard({
                 selected={checkingStop && activeSignal ? activeSignal : selectedSignal}
               />
             )}
-            {changes.map((c) => (
-              <ProjectedPath
-                key={c.after.id}
-                next={
-                  c.after.blocked && route?.ok ? { ...c.after, path: [route.position] } : c.after
-                }
-                project={project}
-                ui={ui}
-                risk={c.risk}
-              />
-            ))}
-            {projected &&
-              !projected.waiting &&
-              !changes.some((c) => c.after.id === selectedPerson) && (
-                <ProjectedPath
-                  next={projected}
-                  project={project}
-                  ui={ui}
-                  risk={projected.blocked}
-                />
-              )}
             {landmark && <LandmarkOutline place={landmark} project={project} />}
             {/* Who everybody is, in screen pixels and above everything standing:
                 one readable size at every zoom, kept on screen and apart, and saying
@@ -2073,13 +1937,12 @@ export function CombatBoard({
             </button>
           )}
           <div
-            hidden={!!evacuation?.walkOut && interaction.type === "idle" && !checkRecovery}
+            hidden={!!evacuation?.walkOut && interaction.type === "idle"}
             data-move-preview={
-              interaction.type === "move-preview" && !checkRecovery ? "" : undefined
+              interaction.type === "move-preview" ? "" : undefined
             }
             className={`combat-map-hint ${feedback ? "has-feedback" : ""}`}
           >
-            {!playback && checkRecovery}
             {feedback && !playback && (
               <div className="combat-feedback" role="status">
                 <p>{feedback}</p>
@@ -2094,11 +1957,6 @@ export function CombatBoard({
             {!playback && (
               <>
                 <span className="combat-eyebrow">{hintTitle}</span>
-                {resume && checkingStop && !showReadout && canCommit && onMoveTo && (
-                  <button className="combat-confirm protect-confirm-move" onClick={confirmMove}>
-                    Confirm move
-                  </button>
-                )}
                 {hintBody}
               </>
             )}
@@ -2150,7 +2008,6 @@ export function CombatBoard({
           spotTile={spotTile}
           route={route}
           endsTurn={endsTurn}
-          consequences={consequences.length ? consequences.join(" · ") : null}
           spotSquares={spotSquares}
           objectiveAtDestination={
             [objectiveAtDestination, laterNote].filter(Boolean).join(" · ") || null
@@ -2198,15 +2055,6 @@ export function CombatBoard({
       <CombatCommand
         hold={
           <>
-            {contact && (
-              <ContactButton
-                key={live.id + "-" + live.version + "-" + (contact.idea?.text ?? "")}
-                live={live}
-                controls={contact}
-                enabled={canCommit}
-                onInspect={() => dispatch({ kind: "cancel" })}
-              />
-            )}
             {onHold && capability && weapon && (
               <HoldButton
                 key={live.version + "-" + weapon.itemId}
@@ -2240,9 +2088,6 @@ export function CombatBoard({
         reload={reload}
         onReload={onReload}
         weapon={weapon}
-        improvisation={improvisation || !!protection}
-        hasPlan={!!resume}
-        setPanel={setPanel}
         weaponArt={weaponArt}
         failedWeaponArt={failedWeaponArt}
         setFailedWeaponArt={setFailedWeaponArt}
@@ -2252,56 +2097,11 @@ export function CombatBoard({
         canResume={canResume}
         onEndTurn={onEndTurn}
       />
-      {typeof terrainDialog === "function"
-        ? terrainDialog(canMove ? moveField : null, (at) => {
-            setPreviewSignal(null);
-            dispatch({ kind: "preview-stop", tile: tileOf(arena, at) });
-          })
-        : terrainDialog}
-      {protection && planning && (
-        <ProtectionDialog
-          key={live.id + "-" + live.version}
-          initial={planning}
-          live={live}
-          controls={protection}
-          onDispatch={onDispatch}
-          reach={canMove ? moveField : null}
-          enabled={canCommit}
-          close={() => {
-            setPlan(null);
-            setPin(null);
-            protection.close();
-          }}
-          preview={(at, idea) => {
-            setPlan(null);
-            protection.close();
-            setPreviewSignal(null);
-            setPin({ idea, round: live.state.round, version: live.version, at });
-            dispatch({ kind: "preview-stop", tile: tileOf(arena, at) });
-          }}
-        />
-      )}
       <CombatDialogs
-        cancelReview={cancelReview}
         dossierNpc={dossierNpc}
         setDossier={setDossier}
-        panel={terrainDialog ? null : panel}
+        panel={panel}
         setPanel={setPanel}
-        improvisation={
-          <>
-            {protection && (
-              <PlanButton
-                resume={resume ? live.state.combatants[resume.personId ?? ""]?.name : undefined}
-                open={() => {
-                  setPanel(null);
-                  dispatch({ kind: "cancel" });
-                  setPlan({ version: live.version, idea: resume ?? { goal: "options", text: "" } });
-                }}
-              />
-            )}
-            {improvisation}
-          </>
-        }
         journal={journal}
       />
     </section>

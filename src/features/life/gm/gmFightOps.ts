@@ -20,6 +20,7 @@ import {
   fightAftermath,
   whatTheRoomDid,
   FIGHT_SOURS,
+  GRUDGE_DUE_DAYS,
   GRUDGES_MOST,
   getPlace,
   hourAt,
@@ -57,7 +58,6 @@ import {
   readStandoffRolled,
 } from "@/engine/ledger";
 import { enterSceneCombat, stageScene } from "@/features/scenes/sceneOps";
-import { GRUDGE_DUE_DAYS } from "@/features/campaign/aftermath";
 import { injuryLine, type LastingInjury } from "@/features/campaign/injury";
 import { acquaintanceOf, keyOf } from "@/features/campaign/people";
 import { homeOf } from "@/features/campaign/home";

@@ -3,7 +3,6 @@ import {
   CornerUpLeft,
   Crosshair,
   Footprints,
-  MessageSquare,
   RotateCcw,
   SkipForward,
   X,
@@ -38,9 +37,6 @@ export function CombatCommand({
   reload,
   onReload,
   weapon,
-  improvisation,
-  hasPlan,
-  setPanel,
   weaponArt,
   failedWeaponArt,
   setFailedWeaponArt,
@@ -69,9 +65,6 @@ export function CombatCommand({
   reload: ActionVerdict | null;
   onReload: ((weaponId: string) => void) | undefined;
   weapon: RaisedWeapon;
-  improvisation: ReactNode;
-  hasPlan: boolean;
-  setPanel: (panel: "journal" | "improvise" | null) => void;
   weaponArt: ReturnType<typeof itemArt> | null;
   failedWeaponArt: string | null;
   setFailedWeaponArt: (src: string | null) => void;
@@ -193,17 +186,6 @@ export function CombatCommand({
           <RotateCcw />
           <span>
             Reload<small>{reload?.ok ? "1 Action" : "Unavailable"}</small>
-          </span>
-        </button>
-        <button
-          disabled={!canAct || !improvisation || !!dice}
-          className="combat-improvise"
-          onClick={() => setPanel("improvise")}
-        >
-          <MessageSquare />
-          <span>
-            {hasPlan ? "Your plan" : "Try something…"}
-            <small>{hasPlan ? "Review next step" : "Your own idea"}</small>
           </span>
         </button>
       </div>

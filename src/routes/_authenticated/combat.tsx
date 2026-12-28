@@ -1,4 +1,3 @@
-import { CombatJobPlaytest, type CombatPlaytest } from "@/features/dev/CombatJobPlaytest";
 import { sceneFixtures } from "@/features/dev/sceneFixtures";
 import { stageScene } from "@/features/scenes/sceneOps";
 /**
@@ -38,21 +37,7 @@ export const Route = createFileRoute("/_authenticated/combat")({
       { name: "robots", content: "noindex" },
     ],
   }),
-  validateSearch: (search: Record<string, unknown>): { playtest?: CombatPlaytest } => {
-    const playtest = search["playtest"];
-    return playtest === "last-call" ||
-      playtest === "warehouse" ||
-      playtest === "inquiry" ||
-      playtest === "garage" ||
-      playtest === "retrieval" ||
-      playtest === "extraction" ||
-      playtest === "melee" ||
-      playtest === "rent" ||
-      playtest === "expiring-offer"
-      ? { playtest }
-      : {};
-  },
-  component: CombatPage,
+  component: CombatHarness,
 });
 
 const SCENE_FIXTURES = sceneFixtures();
@@ -99,11 +84,6 @@ function Choice({
       {children}
     </button>
   );
-}
-
-function CombatPage() {
-  const { playtest } = Route.useSearch();
-  return playtest ? <CombatJobPlaytest key={playtest} job={playtest} /> : <CombatHarness />;
 }
 
 function CombatHarness() {
@@ -190,55 +170,6 @@ function CombatHarness() {
         <h1 className="text-2xl font-bold tracking-tight">Battlefield harness</h1>
         <Link to="/scene-review" className="text-neon-cyan underline">
           Review scenery without changing a campaign
-        </Link>
-        <Link
-          to="/combat"
-          search={{ playtest: "warehouse" }}
-          className="block text-neon-cyan underline"
-        >
-          Run The Warehouse Manifest playtest
-        </Link>
-        <Link
-          to="/combat"
-          search={{ playtest: "last-call" }}
-          className="block text-neon-cyan underline"
-        >
-          Run the Last Call playtest
-        </Link>
-        <Link
-          to="/combat"
-          search={{ playtest: "garage" }}
-          className="block text-neon-cyan underline"
-        >
-          Run the Garage Holdout playtest
-        </Link>
-        <Link
-          to="/combat"
-          search={{ playtest: "retrieval" }}
-          className="block text-neon-cyan underline"
-        >
-          Run the generated fixer retrieval playtest
-        </Link>
-        <Link
-          to="/combat"
-          search={{ playtest: "inquiry" }}
-          className="block text-neon-cyan underline"
-        >
-          Run the Quiet Inquiry playtest
-        </Link>
-        <Link
-          to="/combat"
-          search={{ playtest: "extraction" }}
-          className="block text-neon-cyan underline"
-        >
-          Run the person extraction playtest
-        </Link>
-        <Link
-          to="/combat"
-          search={{ playtest: "melee" }}
-          className="block text-neon-cyan underline"
-        >
-          Run the close-quarters playtest
         </Link>
         <p className="text-sm text-muted-foreground">
           Drops a character straight into a fight so the board can be exercised without playing to

@@ -118,7 +118,7 @@ import {
   saveLiveEncounter,
   type LiveEncounter,
 } from "@/features/campaign/encounterState";
-import type { GmEnemy } from "@/features/gm/gmResponse";
+import type { GmEnemy } from "./encounterModel";
 import {
   appendCampaignEvent,
   recordCombatMove,

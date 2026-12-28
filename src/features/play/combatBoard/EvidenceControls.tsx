@@ -13,7 +13,6 @@ import {
   alibiThrough,
   dispatchAudience,
   dispatchExitLabel,
-  type DispatchMove,
 } from "@/engine/dispatch";
 import { fileStatus, trickNames } from "./dispatchCopy";
 import { evidenceRouteLabels, type evidenceActions } from "../evidenceCombat";
@@ -41,9 +40,6 @@ export function EvidenceControls({
   onRoute,
   onCommand,
   onDoor,
-  onDispatch,
-  nextDispatch,
-  pitch,
   error,
   dismiss,
 }: Props & {
@@ -53,9 +49,6 @@ export function EvidenceControls({
   selected: ManifestRouteKind | undefined;
   onCommand: ((command: EvidenceCommand) => void) | undefined;
   onDoor: (() => void) | undefined;
-  onDispatch?: (() => void) | undefined;
-  nextDispatch?: DispatchMove | undefined;
-  pitch?: { names: string[]; cost: number; preview: () => void } | null;
   error: string | undefined;
   dismiss: (() => void) | undefined;
 }) {
@@ -178,26 +171,6 @@ export function EvidenceControls({
           </small>
         </span>
       </div>
-      {onDispatch && (
-        <button type="button" className="dispatch-switch" disabled={busy} onClick={onDispatch}>
-          <Waypoints size={17} aria-hidden />
-          <span>
-            {nextDispatch ? "Next step" : "The Switch"}
-            <small>{nextDispatch ? trickNames[nextDispatch] : "Plan a tactic"}</small>
-          </span>
-        </button>
-      )}
-      {pitch && (
-        <button className="dispatch-pitch" type="button" onClick={pitch.preview} disabled={busy}>
-          <Route size={16} />
-          <span>
-            Find a spot
-            <small>
-              {pitch.names.join(" + ")} · {pitch.cost} sq
-            </small>
-          </span>
-        </button>
-      )}
       {taken ? (
         exit && !waiting ? (
           <button

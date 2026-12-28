@@ -3,7 +3,7 @@
  * thousands of times through the engine's own functions.
  *
  * WHAT IT IS. The deterministic half of the loop — what a job pays and how that
- * pays out (`rollPayment`), what a job's mark on the city is worth as
+ * pays out (`jobPayment`), what a job's mark on the city is worth as
  * Reputation (`reputationFrom`), what work that Reputation brings
  * (`jobTierFor`, `pickJobSeed`), what rent and the Lifestyle take
  * (`billsDue`), what Improvement Points buy (`roleRankRaiseCost`,
@@ -31,11 +31,10 @@ import {
   DOWNTIME_MONTH_DAYS,
   billsDue,
   deedLevel,
+  jobPayment,
   jobTierFor,
-  manifestPayment,
   missionPayout,
   reputationFrom,
-  rollPayment,
   roleRankRaiseCost,
   seededRng,
   skillRaiseCost,
@@ -337,11 +336,12 @@ export function playCareer(params: CareerParams): Career {
       const opposition = mission.force?.members.length ?? 0;
       const noticed =
         profile === "escape" ? { clean: 1 } : noticedFor(params.playstyle, opposition, rng);
-      const messy = !noticed.clean && !!noticed.loud;
       const combat = profile && { ...resolveCareerCombat(profile, kit, combatRng), profile };
-      const paid = combat
-        ? manifestPayment(agreed, combat.outcome === "escaped")
-        : rollPayment({ agreed, messy, rng });
+      const paid = jobPayment({
+        agreed,
+        met: !combat || combat.outcome === "escaped",
+        closing: { summary: null, payment: null, brokerStanding: 0 },
+      });
       check(paid.paid <= paid.agreed, `paid ${paid.paid} of ${paid.agreed} agreed`, day);
       check(paid.paid >= 0, "a negative payment", day);
       eurobucks += paid.paid;

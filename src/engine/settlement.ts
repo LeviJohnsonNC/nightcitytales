@@ -369,30 +369,3 @@ export function looksLikeAPerson(name: string): boolean {
   // "Guard Captain Reyes" is a person who happens to be a guard captain.
   return !generic || words.length >= 3;
 }
-
-export type Survivor = { name: string };
-
-/**
- * People the player fought, who have a name, and who did not die.
- *
- * Read from the ledger rather than the encounter rows because by the time a job
- * settles the fight is closed and gone. An attack names its target; a Death
- * Save names who it was for. Between them the ledger knows who was left
- * standing without anything needing to have been kept alive for it.
- */
-export function survivorsFrom(input: SettlementReadInput): Survivor[] {
-  const events = eventsForThisJob(input.events);
-  const fought = new Set<string>();
-  for (const event of events) {
-    if (event.type !== LEDGER_EVENTS.attack) continue;
-    const data = readAttackEventData(payloadOf(event));
-    if (!data || data.attacker !== input.playerName) continue;
-    if (looksLikeAPerson(data.target)) fought.add(data.target);
-  }
-  for (const event of events) {
-    if (event.type !== LEDGER_EVENTS.deathSave) continue;
-    const data = readDeathSaveEventData(payloadOf(event));
-    if (data?.died) fought.delete(data.combatant);
-  }
-  return [...fought].map((name) => ({ name }));
-}

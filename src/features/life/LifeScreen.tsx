@@ -45,7 +45,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ChevronDown, House, ShoppingBag } from "lucide-react";
 import {
-  NIGHT_AT_THE_OPERA,
+  A_NIGHT_AT_THE_OPERA,
   formatLifeClock,
   clampLuckSpend,
   formatDuration,
@@ -124,6 +124,7 @@ import { browseLinkFor, newestBrowse } from "./browseIntent";
 import { standingAt } from "@/features/campaign/favours";
 import { DockTile } from "./hud/DockTile";
 import { RipperdocSheet } from "./RipperdocSheet";
+import { RoleSheet } from "./RoleSheet";
 import { WorkshopSheet } from "./WorkshopSheet";
 import { ScreamsheetSheet } from "./ScreamsheetSheet";
 import { RecordSheet } from "./RecordSheet";
@@ -762,6 +763,8 @@ function LifeRail({
       />
       {/* Renders nothing at all for a character without Maker. */}
       <WorkshopSheet bundle={bundle} />
+      {/* Nor this for a Role with nothing to set. */}
+      <RoleSheet bundle={bundle} narrate={life.narrateFixedResult} />
     </>
   );
   const tools = (
@@ -849,7 +852,7 @@ function CampaignLife({
     travelBusy: life.busy || life.held,
   });
   const soundControls = useLifeSound(life, inside || atlas.open);
-  const lucyHook = life.hook?.missionId === NIGHT_AT_THE_OPERA.id ? life.hook : null;
+  const lucyHook = life.hook?.missionId === A_NIGHT_AT_THE_OPERA.id ? life.hook : null;
   const [draft, setDraft] = useState("");
   const [submitted, setSubmitted] = useState("");
   const sending = useRef(false);

@@ -48,12 +48,15 @@ export async function getActiveCampaignForCharacter(characterId: string): Promis
 /** The route only needs to choose a screen. Read these facts in one
  * snapshot without loading a second copy of the character's inventory,
  * vitals, factions, missions or the battlefield. Keep parents with no fight. */
-type ScreenRow = Pick<Campaign, "status" | "phase" | "current_mission_id" | "location_key"> & {
+export type CampaignScreenRow = Pick<
+  Campaign,
+  "status" | "phase" | "current_mission_id" | "location_key"
+> & {
   campaign_flags: Pick<CampaignFlag, "flag">[];
   encounters: { id: string }[];
   mission_progress: Pick<MissionProgress, "mission_id" | "current_beat_id" | "completed_beats">[];
 };
-export async function getCampaignScreen(id: string): Promise<ScreenRow | null> {
+export async function getCampaignScreen(id: string): Promise<CampaignScreenRow | null> {
   return unwrap(
     await backendClient
       .from("campaigns")
@@ -62,7 +65,7 @@ export async function getCampaignScreen(id: string): Promise<ScreenRow | null> {
       )
       .eq("id", id)
       .eq("encounters.status", "active")
-      .maybeSingle<ScreenRow>(),
+      .maybeSingle<CampaignScreenRow>(),
   );
 }
 
@@ -624,11 +627,8 @@ export type SettleJobPayload = {
 export type SettleJobResult = { eventId: string; receipt: Json; alreadySettled: boolean };
 
 /** Commit one job's closeout exactly once, in one database transaction. */
-export async function settleJob(
-  payload: SettleJobPayload,
-  operation: "settle_job" | "settle_investigation" = "settle_job",
-): Promise<SettleJobResult> {
-  const { data, error } = await backendClient.rpc(operation, {
+export async function settleJob(payload: SettleJobPayload): Promise<SettleJobResult> {
+  const { data, error } = await backendClient.rpc("settle_job", {
     payload: payload as unknown as Json,
   });
   if (error) throw new Error(error.message);

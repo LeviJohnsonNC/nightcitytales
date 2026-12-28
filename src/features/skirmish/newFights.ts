@@ -1,4 +1,4 @@
-import { findMission, LIFE_FIGHT, type AuthoredScene, type PlanNow } from "@/engine";
+import { LIFE_FIGHT, type AuthoredScene, type PlanNow } from "@/engine";
 import { readLoads } from "@/features/campaign/gunLoads";
 import { readyToFight } from "@/features/campaign/homeReady";
 import { readInjury } from "@/features/campaign/injury";
@@ -24,27 +24,10 @@ export function newFights(): boolean {
   }
 }
 
-/** Whether there is nothing to a fight but the people in it. A job with something of its own
- * on the map (a van to mend, a file to take, somebody to walk out) is still played on the old
- * board, which is the one that knows about those. */
-export function isPlainFight(scene: AuthoredScene, missionId: string | null = null): boolean {
-  if (scene.template === LIFE_FIGHT) return true;
-  const mission = findMission(missionId);
-  const { context, layout } = scene;
-  const on = layout.arena.environment;
-  return !!(
-    scene.template === "adventure-composition" &&
-    on &&
-    !on.manifest &&
-    !on.garageHoldout &&
-    !on.extraction &&
-    !context?.evidence &&
-    !context?.evacuation &&
-    !mission?.retrieval &&
-    !mission?.extraction &&
-    !mission?.investigation
-  );
-}
+/** Whether this is a fight the new way knows how to run: one that broke out in Life, or on a
+ * job, which is played there too. What the test page stages with something of its own on the
+ * map is still played on the old board, which is the one that knows about those. */
+export const isPlainFight = (scene: AuthoredScene): boolean => scene.template === LIFE_FIGHT;
 
 /** What starts one of them the new way: the player's own body, chrome and all. Nothing, when
  * this is one for the old board. */
@@ -56,7 +39,7 @@ export function theNewWay(
   /** What a story's own fight is about, and who does as the player says in it. */
   about?: { plan?: PlanNow | null; mate?: string },
 ) {
-  if (!newFights() || !isPlainFight(scene, full.campaign.current_mission_id)) return {};
+  if (!newFights() || !isPlainFight(scene)) return {};
   const ready = readyToFight(full, character);
   return {
     skirmish: {

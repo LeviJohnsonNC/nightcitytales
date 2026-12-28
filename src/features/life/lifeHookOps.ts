@@ -7,11 +7,9 @@
  */
 
 import {
-  advance,
   canAsk,
   getSkill,
   hookAskSpec,
-  isOpenJob,
   jobFile,
   jobNow,
   JOB_DAYS,
@@ -28,13 +26,11 @@ import {
   BROKER_DEFAULT_STAT,
   type HookAsk,
   type Opposition,
-  canTravel,
   nextLead,
   storyNow,
   storyOf,
 } from "@/engine";
 import { startTheStory } from "./lifeStoryOps";
-import { NIGHT_AT_THE_OPERA, OPERA_OPENING_BEAT } from "@/engine/missions/nightAtTheOpera";
 import {
   appendCampaignEvent,
   findCampaignNpc,
@@ -55,7 +51,6 @@ import {
   rememberOpposition,
 } from "@/features/campaign/npcOpposition";
 import { rememberDeclined } from "@/features/campaign/worldTick";
-import { rollComplicationFor } from "@/features/campaign/oracles";
 import { spendReady } from "@/features/campaign/homeReady";
 import { addToTally } from "@/features/campaign/tally";
 import type { LifeBundle } from "./lifeBundleOps";
@@ -63,7 +58,7 @@ import type { LifeBundle } from "./lifeBundleOps";
 /**
  * The ONLY door into a job. The player's, never the narrator's: they press it, or say
  * yes in so many words. The hook is marked taken, a mission is started, and the phase
- * moves to `job`, at which point the existing play machinery owns the screen.
+ * moves to `job`. The screen and the Game Master stay the ones they have.
  */
 export async function acceptHook(bundle: LifeBundle): Promise<void> {
   const hook = bundle.hook;
@@ -75,12 +70,8 @@ export async function acceptHook(bundle: LifeBundle): Promise<void> {
   // THE job, not A job: the mission that was pitched, generated before the offer
   // was ever made and carried on the hook ever since.
   const { missionId, mission } = hook;
-  const started = startMission(mission);
   // Accepting the offer has already answered "Take the job" in the background beat.
-  const runtime =
-    mission.id === NIGHT_AT_THE_OPERA.id
-      ? advance(mission, started, OPERA_OPENING_BEAT)
-      : openTheJob(mission, started);
+  const runtime = openTheJob(mission, startMission(mission));
   if (hook.dueDay !== undefined) {
     const result = await resolveTimedHook(campaignId, hook.situationKey, {
       command: "accept",
@@ -92,31 +83,14 @@ export async function acceptHook(bundle: LifeBundle): Promise<void> {
     return;
   }
   await saveMissionRuntime(campaignId, runtime);
-  const stays = !!(mission.retrieval || mission.extraction || mission.story);
-  const destination = stays ? null : hook.offer.districtKey;
-  const moveTo = destination && canTravel(destination) ? destination : null;
-  const knownNow = new Set<string>(
-    Array.isArray(bundle.campaign.known_places)
-      ? (bundle.campaign.known_places as unknown[]).filter(
-          (v): v is string => typeof v === "string",
-        )
-      : [],
-  );
-  if (moveTo) knownNow.add(moveTo);
   await updateCampaign(campaignId, {
     current_mission_id: missionId,
     ip_awarded: null,
     status: "active",
-    ...(moveTo ? { location_key: moveTo, known_places: [...knownNow] } : {}),
   });
   // A fee that was argued upwards is carried on the campaign, so the job pays
   // what was agreed rather than what was printed.
   await setCampaignFlag(campaignId, JOB_PAYOUT_FLAG, hook.terms.payout as unknown as Json);
-  // What the brief left out, rolled the moment they take the work and kept from
-  // everyone until the job is over. Neither the player nor the model knows
-  // whether this job has a lie in it, which is the only way "the employer lied"
-  // can land as a discovery rather than as a twist somebody chose to write.
-  if (!stays) await rollComplicationFor(campaignId, missionId);
   // A job is a session: the Luck Pool refills on the same boundary IP is awarded on.
   await updateCampaignVitals(campaignId, {
     luck_current: luckPoolMax(statsRecord(bundle.character)),
@@ -150,7 +124,6 @@ export async function acceptHook(bundle: LifeBundle): Promise<void> {
  * the client's patience is counted from, and what the player got out of the broker. */
 async function startTheClock(bundle: LifeBundle, hook: LifeHook): Promise<void> {
   const { campaign, clock } = bundle;
-  if (!isOpenJob(hook.mission)) return;
   const story = storyOf(hook.missionId);
   if (story) {
     const { ready } = bundle.home;

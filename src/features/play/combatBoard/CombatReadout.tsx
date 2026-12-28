@@ -34,7 +34,6 @@ export function CombatReadout({
   spotTile,
   route,
   endsTurn,
-  consequences,
   spotSquares,
   objectiveAtDestination,
   sheltered,
@@ -72,7 +71,6 @@ export function CombatReadout({
   spotTile: Tile | null;
   route: RoutePreview | null;
   endsTurn: boolean;
-  consequences: string | null;
   spotSquares: number | undefined;
   objectiveAtDestination: string | null;
   sheltered: Set<string> | null;
@@ -175,11 +173,6 @@ export function CombatReadout({
               (route?.reason ?? "Select a square.")
             )}
           </p>
-          {consequences && (
-            <p className="protect-note" aria-live="polite">
-              {consequences}
-            </p>
-          )}
           {objectiveAtDestination && <p>{objectiveAtDestination}</p>}
           {futureShot && target && (
             <p className="combat-future">

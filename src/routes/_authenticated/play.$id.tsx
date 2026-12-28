@@ -6,7 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { PlayScreen } from "@/features/play/PlayScreen";
 import { CampaignFight } from "@/features/skirmish/CampaignFight";
 import { LifeScreen } from "@/features/life/LifeScreen";
-import { isOpenRun } from "@/features/life/lifeJob";
+import { letGoOfOldJob } from "@/features/life/oldJob";
 import { OpeningScreen } from "@/features/opening/OpeningScreen";
 import { Descent } from "@/features/opening/descent/Descent";
 import { descentArmed } from "@/features/opening/descent/descentClock";
@@ -26,9 +26,8 @@ export const Route = createFileRoute("/_authenticated/play/$id")({
 });
 
 /**
- * The application — never the AI — decides which screen the campaign is on.
- * Life owns everything between jobs; the job machinery only takes the screen
- * once the player has accepted a hook.
+ * The application — never the AI — decides which screen the campaign is on. Life is all of
+ * it, jobs included, except a fight, the wrap-up when a job is over, and the end.
  */
 function PlayPage() {
   const { id } = Route.useParams();
@@ -41,8 +40,9 @@ function PlayPage() {
   const { data, isPending, error } = useQuery({
     queryKey: ["campaign-phase", id],
     queryFn: async () => {
-      const campaign = await getCampaignScreen(id);
-      if (!campaign) throw new Error("Campaign not found.");
+      const row = await getCampaignScreen(id);
+      if (!row) throw new Error("Campaign not found.");
+      const campaign = await letGoOfOldJob(id, row);
       if (campaign.status === "abandoned") return { status: "abandoned" } as const;
       const flags = campaign.campaign_flags;
       return {
@@ -50,7 +50,6 @@ function PlayPage() {
         opening: needsOpening(campaign, flags),
         quickOpening: flags.some((flag) => flag.flag === QUICK_OPENING_FLAG),
         combat: campaign.encounters.length > 0,
-        openJob: isOpenRun({ campaign, missions: campaign.mission_progress }),
         status: campaign.status,
         location: campaign.location_key,
       };

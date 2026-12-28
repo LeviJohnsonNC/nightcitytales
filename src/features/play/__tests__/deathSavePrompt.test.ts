@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import type { CampaignEvent } from "@/lib/backend";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import { deathSaveOwed, pendingDeathSaveFrom } from "../deathSavePrompt";
-import { newestPrompt } from "../playOps";
 
 const event = (over: Partial<CampaignEvent>): CampaignEvent =>
   ({
@@ -96,21 +95,6 @@ describe("deathSavePrompt", () => {
 
 it("can recover an owed roll without relying on ledger events", () => {
   expect(pendingDeathSaveFrom(encounter())?.combatant.id).toBe("p");
-});
-
-describe("newestPrompt", () => {
-  const events = [event({ id: "chk" }), event({ id: "atk" })];
-
-  it("shows only the newest prompt when both are unresolved", () => {
-    expect(newestPrompt(events, { eventId: "chk" }, { eventId: "atk" })).toBe("attack");
-    expect(newestPrompt(events, { eventId: "atk" }, { eventId: "chk" })).toBe("check");
-  });
-
-  it("passes a lone prompt through", () => {
-    expect(newestPrompt(events, { eventId: "chk" }, null)).toBe("check");
-    expect(newestPrompt(events, null, { eventId: "atk" })).toBe("attack");
-    expect(newestPrompt(events, null, null)).toBeNull();
-  });
 });
 
 describe("mortally wounded player capabilities", () => {

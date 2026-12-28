@@ -1,43 +1,55 @@
 /**
  * Pure mappings from persisted rows into the shapes the play loop needs: the GM
- * character summary, the skill-check actor, NPC summaries, and rolling event
- * lines. No React, no I/O — so it can be unit-tested and reused by the hook.
+ * character summary and the skill-check actor. No React, no I/O — so it can be unit-tested and reused by the hook.
  */
 import {
   BASIC_SKILL_IDS,
-  clampDisposition,
   currentStats,
   areaForCheck,
   getSkill,
   isAreaScoped,
-  isGuarded,
   localExpertLevel,
   skillCheckLabel,
-  publicView,
   skillLevelFor,
   STAT_ORDER,
-  type MissionStatus,
   type SkillCheckActor,
   type StatKey,
 } from "@/engine";
-import type { GmCharacterSummary, GmNpcSummary } from "@/features/gm/gmContext";
-import {
-  castMemberFrom,
-  guardednessOf,
-  appearsAsProp,
-  knownFactsOf,
-} from "@/features/campaign/castSeeding";
-import type { GmSuggestedAction } from "@/features/gm/gmResponse";
+import { appearsAsProp } from "@/features/campaign/castSeeding";
 import type {
   CampaignCyberware,
-  CampaignEvent,
   CampaignInventoryItem,
   CampaignNpc,
   CampaignVitals,
   FullCharacter,
 } from "@/lib/backend";
-import { seenAsFor } from "@/features/cast/npcLooks";
 import { liveInventory } from "./liveInventory";
+
+/** What the narrator is told about the character. */
+export type CharacterSummary = {
+  name: string;
+  handle?: string;
+  /** Sex and how old they look, as a stranger would read them: "man, elderly". */
+  appearsAs?: string;
+  /** Reputation, who knows, and whether a stranger met this turn has heard of them. */
+  reputation?: string;
+  role: string;
+  hp: number;
+  hpMax: number;
+  woundState: string;
+  /** Something a fight did that stays with them, in words. */
+  injury?: string;
+  humanity?: number;
+  humanityMax?: number;
+  eurobucks?: number;
+  stats: Record<string, number>;
+  keySkills: { skill: string; id: string; base: number }[];
+  /**
+   * Every skill the model may name this turn — trained skills plus the Basic
+   * Skills anyone rolls at Level 0 — so it always has a real id for the action.
+   */
+  availableSkills?: { skill: string; id: string; base: number }[];
+};
 
 /** One piece of chrome, as far as what it does goes. */
 export type Fitted = Pick<CampaignCyberware, "item_id">;
@@ -233,7 +245,7 @@ export function characterSummary(
   inventory: CampaignInventoryItem[] = [],
   cyberware: Fitted[] = [],
   districtKey?: string | null,
-): GmCharacterSummary {
+): CharacterSummary {
   const context = {
     vitals,
     inventory,
@@ -264,62 +276,13 @@ export function characterSummary(
  * clicking it must not degrade into plain prose the model may narrate away: the
  * tag is passed back as an engine note. An untagged suggestion is just its label.
  */
-export function suggestionInput(suggestion: GmSuggestedAction): string {
+export function suggestionInput(suggestion: {
+  label: string;
+  skill?: string | null;
+}): string {
   const skill = suggestion.skill?.trim();
   if (!skill) return suggestion.label;
   return `${suggestion.label}\n(ENGINE: this action leans on ${skill}. If it can plausibly fail, propose a skill_check with that skillId and a DV from the published table, and stop.)`;
-}
-
-/**
- * The people in the room, as the job prompt wants them.
- *
- * Carries the same public half Life has always carried: who this person is to
- * the character, whichever rungs of their dossier the player has actually
- * earned, and whether they have closed up. It used to carry a name, a number
- * and a status — so a fixer the character had spent a week reading arrived on a
- * job as a stranger, and everything learned about them was unusable in the half
- * of the game where it mattered.
- *
- * What they want, fear and are hiding stays with the engine until it is learned
- * (see engine/cast.ts). `today` is for suspicion's cooling.
- */
-export function npcSummaries(npcs: CampaignNpc[], today: number): GmNpcSummary[] {
-  return npcs.map((npc) => {
-    const member = castMemberFrom(npc);
-    const guarded = isGuarded(guardednessOf(npc, today));
-    const view = member ? publicView(member, knownFactsOf(npc), guarded) : null;
-    return {
-      name: npc.name,
-      disposition: npc.disposition,
-      status: npc.status,
-      ...(npc.npc_id ? { key: npc.npc_id } : {}),
-      ...(npc.location ? { notes: `at ${npc.location}` } : {}),
-      ...(guarded ? { guarded: true } : {}),
-      ...(seenAsFor(npc.name) ? { seenAs: seenAsFor(npc.name)! } : {}),
-      ...(view
-        ? {
-            standing: view.standing,
-            ...(view.tie ? { tie: view.tie } : {}),
-            ...(view.known.length ? { known: view.known } : {}),
-          }
-        : {}),
-    };
-  });
-}
-
-/**
- * Where an NPC's disposition lands after the GM shifts it.
- *
- * The scale is small and the column enforces it, so a run of hostile turns
- * cannot drive someone to -12; it bottoms out at hostile. An NPC the campaign
- * has never filed starts from neutral, which is what a stranger is.
- */
-export function npcDispositionAfter(
-  npc: { disposition: number } | null,
-  delta: number,
-): { disposition: number; isNew: boolean } {
-  const current = npc?.disposition ?? 0;
-  return { disposition: clampDisposition(current + delta), isNew: npc === null };
 }
 
 /**
@@ -332,49 +295,4 @@ export function findNpcByKey(npcs: CampaignNpc[], key: string, name?: string): C
   if (byKey) return byKey;
   const wanted = (name ?? key).trim().toLowerCase();
   return npcs.find((npc) => npc.name.trim().toLowerCase() === wanted) ?? null;
-}
-
-/** The most recent ledger entries as short lines for the rolling GM summary. */
-/**
- * Ledger rows that are dice trace rather than fiction, and have no business in
- * a rolling summary. The secret ones especially: a GM handed its own oracle
- * rolls back as "recent events" would be reading answers it was never told.
- */
-const UNSUMMARIZED_EVENT_TYPES = new Set([
-  "oracle_roll",
-  "oracle_secret",
-  // The prompt rows behind the dice cards. The GM proposed the attack itself,
-  // or the player clicked a target on the board; either way what the GM needs
-  // is the RESULT, which arrives as its own row. Left in, a handful of prompts
-  // fills the whole window and the fiction falls out of the bottom of it.
-  "check_prompt",
-  "attack_prompt",
-  "death_save_prompt",
-]);
-
-export function recentEventLines(events: CampaignEvent[], limit = 8): string[] {
-  return events
-    .filter((e) => !UNSUMMARIZED_EVENT_TYPES.has(e.type))
-    .slice(-limit)
-    .map((e) => e.summary ?? e.type)
-    .filter((line): line is string => Boolean(line));
-}
-
-/**
- * How the current job ended, or null while it is still being played.
- *
- * A campaign is the character's ongoing run; a mission is one job inside it.
- * Finishing a job therefore does NOT end the campaign — only death does. So the
- * two outcomes are read from different places: the job's own runtime says it
- * reached a Resolution, and the campaign's status says the character is gone.
- */
-export type JobOutcome = "died" | "completed" | null;
-
-export function jobOutcome(
-  campaignStatus: string,
-  missionStatus: MissionStatus | null,
-): JobOutcome {
-  if (campaignStatus === "lost") return "died";
-  if (missionStatus === "completed") return "completed";
-  return null;
 }

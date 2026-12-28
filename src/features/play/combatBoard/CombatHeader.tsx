@@ -18,7 +18,7 @@ export function CombatHeader({
   arena: BoardArena;
   tools: ReactNode;
   effects: ReturnType<typeof useCombatFeedback>;
-  setPanel: (panel: "journal" | "improvise" | null) => void;
+  setPanel: (panel: "journal" | null) => void;
 }) {
   return (
     <header className="combat-header">

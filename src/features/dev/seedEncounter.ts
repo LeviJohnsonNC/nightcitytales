@@ -33,7 +33,7 @@ import {
 import { saveMissionRuntime } from "@/features/campaign/missionState";
 import { startCampaignForCharacter } from "@/features/campaign/newCampaign";
 import { beginEncounter } from "@/features/play/combatFlow";
-import type { GmEnemy } from "@/features/gm/gmResponse";
+import type { GmEnemy } from "@/features/play/encounterModel";
 import {
   appendCampaignEvent,
   getActiveCampaignForCharacter,

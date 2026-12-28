@@ -71,7 +71,6 @@ import {
   platingSp,
   type WoundStateCode,
 } from "@/engine";
-import type { GmEnemy } from "@/features/gm/gmResponse";
 import type {
   CampaignInventoryItem,
   CampaignVitals,
@@ -83,6 +82,22 @@ import type {
 import type { StartEncounterPayload } from "@/lib/backend";
 import { liveInventory } from "./liveInventory";
 import { effectiveStatsRecord, type Fitted } from "./playModel";
+
+/**
+ * A hostile, as much of one as the model is allowed to author.
+ *
+ * A NAME and a stable KEY, which are fiction, and a PROFILE key from the
+ * engine's closed threat list, which is a choice between things the engine
+ * already priced. Everything mechanical — REF, BODY, HP, SP, skill, weapon,
+ * damage dice, MOVE — comes off that profile in data/rules/threats.json.
+ */
+export type GmEnemy = {
+  /** Stable key the GM uses to refer to this hostile in later attacks. */
+  key: string;
+  name: string;
+  /** A key from the engine's THREATS list. Anything else reads as a street thug. */
+  profile: string;
+};
 
 /** Per-combatant turn bookkeeping: one Action and one Move a Round (CP:R pg. 165). */
 export type CombatantTurnState = {
