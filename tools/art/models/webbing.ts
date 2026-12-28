@@ -35,16 +35,18 @@ export function webbing(m: Sculpt, name: string, surface: Pattern) {
     m.detail = false;
   }
   // A short padded yoke turns over the shoulder and into the other half.
+  const crest =
+    name === "duster"
+      ? 83
+      : name === "hide" || name === "bunker" || name === "vector" || name === "kevlar"
+        ? 53
+        : 22;
   m.patch("webbing", 9, 19, (u, t) => {
     const a = strap(u, 0, false).p,
       b = strap(u, 0, true).p;
     const [x, y, z] = mix(a, b, t);
     return {
-      p: [
-        x - 18 * Math.sin(Math.PI * t),
-        y,
-        z + (name === "duster" ? 83 : 53) * Math.sin(Math.PI * t),
-      ],
+      p: [x - 18 * Math.sin(Math.PI * t), y, z + (crest + (u - 0.5) * 12) * Math.sin(Math.PI * t)],
       uv: [65 * u, t * 343],
     };
   });

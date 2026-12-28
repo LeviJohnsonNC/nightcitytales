@@ -24,6 +24,7 @@ uniform vec4 hand[2];
 uniform vec3 arc[2];
 uniform float pocket;
 uniform vec4 style;
+uniform float collar;
 out vec3 N;
 out vec3 W;
 out vec3 bound;
@@ -44,6 +45,14 @@ void main() {
     if(j==10){
       float sway=min(1.,length(flex.yzw)/62.);
       local+=flex.yzw*style.x+sway*1000.*vec3(drape.x,-drape.y,drape.z);
+      // Locks flowing over a turned-up collar follow its outer curve.
+      // Fade from the nape so a head turn still moves the roots freely.
+      if (collar>.5 && local.z<1684. && local.y<49.){
+        vec2 arm=local.xy+vec2(0.,16.);
+        float span=max(1.,length(arm));
+        float drapeOut=(1.-smoothstep(1559.,1684.,local.z))*(1.-smoothstep(-51.,49.,local.y));
+        local.xy+=arm/span*min(68.,max(0.,149.-span*.936))*drapeOut;
+      }
     }else if(j==9)local+=flex.yzw*pocket;
     else if(j==8)local+=flex.yzw*expression.x;
     else {
@@ -113,6 +122,9 @@ vec3 swatch(sampler2D art, vec2 size, vec4 uv, float by){
   return mix(a,b,by);
 }
 
+float gauss(float x,float width){
+ float q=x/width; return exp(-q*q);
+}
 ${complexion}
 ${detail}
 ${textiles}
@@ -151,20 +163,48 @@ void main(){
     float tip=smoothstep(.58,.955,uv.z/256.);
     float streak=clamp(uv.w/256.,0.,1.);
     vec3 tint=mix(paint[3],paint[4],max(tip*mix(.54,1.,style.w),streak)*style.y);
+    // Pigment lives below the cuticle. Darker roots and gaps collect
+    // between overlapping locks. Light follows the strand as it turns.
     float fibre=pow(max(.0001,v),.85);
-    float rootLight=smoothstep(.01,.55,uv.z/256.);
-    base=(.17+fibre*1.84)*tint*(.81+rootLight*.19)+max(0.,fibre-.24)*vec3(.29,.266,.259);
+    float rootLight=smoothstep(.02,.49,uv.z/256.);
+    float value=max(max(tint.r,tint.g),tint.b);
+    float hue=value-min(min(tint.r,tint.g),tint.b);
+    vec3 root=mix(vec3(.062,.04,.037),tint,mix(.64,.31,smoothstep(.23,.7,value)));
+    vec3 dye=mix(root,tint,.34+.66*rootLight);
+    vec2 sweep=vec2(uv.x*.00176,uv.y*.00058);
+    vec2 grain=(1.-abs(fract(sweep)*2.-1.))*.447+.017;
+    float strands=.5*(texture(fibres,grain,-.23).r+silk.r);
+    float lightHair=smoothstep(.35,.75,value)*(1.-smoothstep(.09,.44,hue));
+    float body=mix(.086+fibre*1.42+.58*strands,.16+fibre*1.19+.47*strands,lightHair);
+    base=dye*body*(.72+.26*rootLight)+vec3(.27,.215,.196)*max(0.,fibre-.19);
+    vec3 axis=dFdy(W)*dFdx(uv.x)-dFdx(W)*dFdy(uv.x);
+    axis*=inversesqrt(max(1.e-15,dot(axis,axis)));
+    float along=dot(normalize(key+to),axis);
+    float sheen=exp(-14.*along*along)*sat(dot(normal,key)+.31);
+    float glimmer=pow(max(.001,strands),1.49);
+    base+=mix(vec3(.173,.171,.169),dye*.47,.4)*glimmer*(.19+sheen*(2.7-lightHair*1.46))*(1.-.25*hue);
+    if(part==${F.strand}){
+      vec3 cap=vec3(bound.xy-vec2(0.,-6.),max(0.,bound.z-1680.))/vec3(73.,99.,107.);
+      float reach=length(cap)-1.;
+      // Light fades where a lock is leaving the scalp or crossing a
+      // darker underlayer. The ends and loose fibres catch the key.
+      float contact=(1.-smoothstep(.01,.25,reach))*smoothstep(1608.,1710.,bound.z);
+      base*=1.-contact*mix(.36,.68,smoothstep(.11,.55,value));
+      float cavity=1.-smoothstep(.06,.44,by);
+      base*=mix(.66+.34*strands,1.,cavity);
+      base+=vec3(.032,.026,.02)*abs(.5-strands);
+    }
     if(part==${F.nap}){
        float fade=sat((uv.z/256.-.41)*1.9)*.68;
        base=mix(base,paint[1]*(.7+v),.28+fade);
     }
     if(part==${F.scruff}){
         float saturated=max(max(paint[3].r,paint[3].g),paint[3].b)-min(min(paint[3].r,paint[3].g),paint[3].b);
-        vec3 darkHair=mix(paint[3],vec3(.069,.048,.045),.69*smoothstep(.17,.48,saturated));
+        vec3 darkHair=mix(paint[3],vec3(.069,.048,.045),.92*smoothstep(.17,.48,saturated));
         base=darkHair*(.46+fibre)+vec3(.42*max(.06,fibre-.042));
     }
     if(style.z>0.&&part!=${F.scruff})base+=paint[9]*.55*pow(sat(v*1.7),3.);
-    glossy=part==${F.scruff}?.026:.066;hard=48.;hair=true;
+    glossy=part==${F.scruff}?.018:.021;hard=28.;hair=true;
   }else if(face || hair){
     vec2 eye=vec2(uv.x<448.?350.:545.,402.);
     vec2 offset=uv.xy-eye;

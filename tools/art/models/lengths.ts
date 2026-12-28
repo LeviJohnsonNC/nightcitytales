@@ -1,13 +1,13 @@
 import { add, mix, mul, sub, unit, type V } from "@/features/play/people/frames";
 import { bell, lerp, clamp, smooth, noise, type Sculpt, type Vertex } from "./mesh";
-import { above, cap, line, radial, ribbon, spline, uv } from "./weft";
+import { above, cap, line, radial, ribbon, spline, uv, settle } from "./weft";
 
 /** Inverted bob and long side part. Each side sweeps out from a real
  * parting, follows the cheek and turns inward at the cut line. */
 export function lengths(m: Sculpt, long = false) {
   const rand = noise(long ? 3321 : 1331);
   m.part = long ? "hair-long" : "hair-bob";
-  cap(m, "straight", 7, (a) => line(a) - 19);
+  cap(m, "straight", long ? 4 : 7, (a) => line(a) - 19);
   for (const s of [1, -1] as const) {
     const curtain = (u: number, t: number, layer = 0): Vertex => {
       const front = 1 - smooth(0, 0.26, u);
@@ -24,7 +24,7 @@ export function lengths(m: Sculpt, long = false) {
       const roots = above(
         a,
         24 + Math.min(1, t / 0.45) ** 1.72 * 295,
-        10 + 5 * Math.sin(t * 5) + layer,
+        (long ? 15 : 10) + 5 * Math.sin(t * 5) + layer,
       );
       const ripple = Math.sin(36 * u + t * 3 + layer) * 0.89 + Math.sin(112 * u - t * 6) * 0.6;
       const h = lerp(1777, tip, t);
@@ -44,8 +44,20 @@ export function lengths(m: Sculpt, long = false) {
       );
       const bend = Math.sin(t * Math.PI);
       p = add(p, [-23 * (1 - amount), s * front * 8 * bend, 0]);
+      if (long) {
+        // Fall either side of the trapezius. Carry the leading locks
+        // past the high collar, then let the heavier curtain rest aft.
+        const fall = smooth(1646, 1461, z);
+        const sideLock = 1 - smooth(0.11, 0.49, u);
+        p = add(p, [
+          s * side * (19 + 14 * sideLock) * fall,
+          -lerp(27, 166, sideLock ** 2) * fall,
+          0,
+        ]);
+      }
       return {
         p,
+        joint: settle(p),
         uv: uv(
           "straight",
           0.036 + u * 0.88 + 0.036 * bend,
@@ -84,6 +96,37 @@ export function lengths(m: Sculpt, long = false) {
         [0, long ? -25 : 0, long ? -86 : -37],
         18,
       );
+    }
+    // Separate tapering locks continue over the collar, clear of the
+    // curtain. Let the heavy side of the part fall lower than the other.
+    if (long) {
+      for (let i = 0; i < 33; i++) {
+        const fine = i >= 12;
+        m.detail = fine;
+        const u = ((i % 12) + rand()) / 12;
+        const length = (s > 0 ? 1386 : 1423) + 34 * rand();
+        const x = s * (65 + 27 * u);
+        const guide = spline(
+          [s * (64 + 12 * u), 54 - 21 * u, 1718],
+          [s * (79 + 12 * u), 42 - 12 * u, 1673],
+          [s * (78 + 14 * u), 53 - 19 * u, 1613],
+          [s * (89 + 18 * u), 76 - 20 * u, 1556],
+          [s * (91 + 24 * u), 102 - 13 * u, (length + 1548) / 2],
+          [x + 14 * s, 121 + 10 * rand(), length],
+        );
+        ribbon(
+          m,
+          guide,
+          [s * 0.65, 1, -0.034],
+          fine ? 0.2 + rand() * 0.33 : 3 + rand() * 6,
+          "straight",
+          rand(),
+          i % 6 === 0 ? 0.64 : 0.07,
+          0.56,
+          [s * 4, 7, -72],
+          21,
+        );
+      }
     }
     m.detail = false;
   }

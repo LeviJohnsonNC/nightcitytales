@@ -1,4 +1,4 @@
-**Models · 2026-12-28 03:40:25 UTC** · codex/night-city-character-models from e1928373, checked through aab8b02b. [Evidence and checkpoints](character-models/PROGRESS.md). Improve hair and collar fit per hairIssue. Review nonhuman combatants and portraits, verify local build, tests, visual evidence and GitHub jobs.
+**Models · 2026-12-28 03:55:09 UTC** · codex/night-city-character-models from e1928373, checked through fea84fad. [Evidence and checkpoints](character-models/PROGRESS.md). Cover Magpie, recon drone and turret with their existing bone motion. Replace old skirmish thumbnails and custom model fallbacks, then recheck scenes, tests, CI and review assets for #597.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

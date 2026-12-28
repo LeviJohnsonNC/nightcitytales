@@ -288,11 +288,20 @@ function throat(m: Sculpt) {
       c = Math.cos(a),
       y = lerp(438, 941, t);
     const base = smooth(618, 940, y);
-    const r = lerp(163, 216, base) - 6 * bell(y - 670, 72);
+    // Sternomastoid bands sweep from the mastoids towards the inside
+    // edges of the clavicles. Keep a narrow recess just behind each.
+    const muscle = lerp(-0.28, 0.94, smooth(526, 912, y));
+    const tendon = bell(c - muscle, 0.18) * bell(y - 730, 189);
+    const recess = bell(c - muscle + 0.24, 0.17) * bell(y - 721, 155);
+    const cord = 14 * tendon - 5 * recess;
+    const r = lerp(161, 215, base) - 17 * bell(y - 723, 91) + cord;
     const depth =
       1430 -
       39 * base -
-      c * lerp(c > 0 ? 174 : 161, c > 0 ? 194 : 182, base) +
+      c *
+        (lerp(c > 0 ? 174 : 161, c > 0 ? 194 : 182, base) +
+          cord +
+          11 * bell(c - 1, 0.055) * bell(y - 791, 24)) +
       9 * bell(Math.abs(s) - 0.39, 0.12) * base;
     return {
       p: xyz(s * r, y, depth),
@@ -304,7 +313,11 @@ function throat(m: Sculpt) {
         smooth(0.83, 0.42, c),
       ],
       joint: ["head", "chest", smooth(558, 838, y)],
-      occlusion: lerp(0.88 - 0.46 * smooth(-0.4, 0.77, c), 0.83, base) - 0.12 * smooth(0.86, 1, t),
+      occlusion:
+        lerp(0.85 - 0.48 * smooth(-0.47, 0.77, c), 0.78, base) -
+        0.14 * smooth(0.8, 1, t) +
+        0.06 * tendon -
+        0.135 * recess,
     };
   });
 }

@@ -1,112 +1,33 @@
 import { add, mul, unit, type V } from "@/features/play/people/frames";
-import { smooth, lerp, TAU, type Sculpt, noise, bell } from "./mesh";
+import { lerp, TAU, type Sculpt, noise } from "./mesh";
 import { cap, above, line, radial, ribbon, spline, globe } from "./weft";
 import { braids } from "./braids";
 import { lengths } from "./lengths";
+import { mohawk, spikes, undercut } from "./swept";
 
-function mohawk(m: Sculpt) {
-  m.part = "hair-mohawk";
-  const rand = noise(16722);
-
-  // A curved ridge from the widow's peak all the way down the nape.
-  for (let i = 0; i < 166; i++) {
-    const fine = i >= 85;
-    m.detail = fine;
-    const u = ((i % 85) + rand()) / 85;
-    const a = lerp(-0.935, 1.956, u);
-    const r = rand(),
-      s = rand() > 0.5 ? 1 : -1;
-    const k = rand(),
-      x = (k - 0.5) * 58;
-    const dir = -Math.sin(a),
-      z = Math.cos(a);
-    const h = (0.625 + 0.375 * Math.cos(2.29 * u)) * (48 + r * 36) + (fine ? 6 : 0);
-    const b = Math.cos(a) * 94,
-      f = dir * 99 - 11;
-    const v = 1677 + b;
-    const sweep = lerp(-63, -32, u);
-    const point = spline(
-      [x * 0.88, f * 0.73, v - b * 0.19],
-      [x * 1.09 + s * 4, f + dir * 9, v + z * 12],
-      [x * 0.93 + s * 7, f + h * dir * 0.6 + sweep * 0.27, v + h * 0.77 * z + 8],
-      [x * 0.82 + s * (8 * r + 4), f + h * dir * 0.46 + sweep, v + h * z + 27 * (1 - u)],
-    );
-    const w = fine ? 0.28 + rand() * 0.51 : 10 + rand() * 11;
-    ribbon(
-      m,
-      point,
-      unit([s * 0.57, dir, z]),
-      (t) => w * (0.014 + smooth(0, 0.22, t) * (1 - smooth(0.32, 1, t))),
-      "straight",
-      rand(),
-      i % 6 === 0 || k < 0.139 ? 0.96 : rand() * 0.29,
-      0.71,
-      [s * 3, -9, h * 0.3],
-      12,
-    );
-  }
-  m.detail = false;
-}
-
-function crew(m: Sculpt, kind: "crop" | "fade" | "undercut" | "spikes") {
+function crew(m: Sculpt, kind: "crop" | "fade") {
   m.part = "hair-" + kind;
-  const rand = noise({ fade: 399, undercut: 2209, spikes: 1044, crop: 21 }[kind]);
-  const punk = kind === "spikes";
-  const part = kind === "undercut";
+  const rand = noise(kind === "fade" ? 399 : 21);
   const close = kind === "fade";
-  // A short taper lies directly on the skull. The swept section over
-  // the part, and the gaps between longer spikes, have their own volume.
-  const edge = (a: number) => {
-    const side = Math.abs(Math.sin(a));
-    const c = Math.cos(a);
-    const base = line(a);
-    if (close) return lerp(181, 109, side) + 35 * (1 - c);
-    if (part) return lerp(182, 121, side) + 38 * (1 - c) + Math.sin(a) * 32;
-    return base - 20;
-  };
-  cap(m, punk ? "straight" : "wave", close ? 6 : part ? 10 : 9, edge, 0.27);
+  const edge = (a: number) =>
+    close ? lerp(173, 104, Math.abs(Math.sin(a))) + 31 * (1 - Math.cos(a)) : line(a) - 21;
+  cap(m, "wave", close ? 6 : 9, edge, 0.27);
   const count = close ? 59 : 76;
   for (let i = 0; i < 206; i++) {
     const fine = i >= count;
     m.detail = fine;
     const t = ((i % count) + rand()) / count;
     const a = t * TAU + rand() * 0.22;
-    const rise = punk
-      ? 34 + rand() * 41
-      : close
-        ? 7 + rand() * 12
-        : part
-          ? 11 + rand() * 21
-          : 15 + rand() * 8;
-    const start = lerp(46, Math.max(61, punk ? Math.min(edge(a), 262) : edge(a) - 10), rand());
-    const sign = rand() < 0.5 ? -1 : 1;
-    const drift = part ? 0.54 : (0.18 + 0.29 * rand()) * sign;
-    let curve;
-    if (!part) {
-      const out = above(a, start, -3);
-      const top = above(a + drift * 0.7, Math.max(28, start - 57), rise);
-      const end = above(a + drift, start + (punk ? -41 : 19), rise * (punk ? 1.32 : 0.37));
-      curve = spline(
-        out,
-        above(a + drift * 0.43, start - 36, rise * 0.71),
-        top,
-        add(end, punk ? [rand() * 22 - 12, -27, rand() * 17] : [2, 2, 0]),
-      );
-    } else {
-      const u = rand() - 0.55,
-        x = 93 * u,
-        y = -71 + rand() * 158;
-      // Broad side-swept arc from the shaved part to the long temple.
-      const h = Math.cos((y - 5) / 89) * 22;
-      curve = spline(
-        [-46 + x * 0.31, y * 0.86, 1740 + h * 0.86],
-        [-26 + x * 0.31, y * 1.04, 1756 + h + rise * 1.03],
-        [18 + x * 0.39, y * 1.08, 1754 + h + rise * 1.46],
-        [61 + x * 0.45, y * 0.95 + 12, 1749 + h - 10 * u],
-        [88 + x * 0.47, y * 0.76 + 6, 1719 + h - 17 * u - rand() * 25],
-      );
-    }
-    const axis = part ? unit([0.36, Math.cos(a) * 0.44, 0.9]) : unit(add(radial(a), [0, 0, 1.16]));
+    const rise = close ? 7 + rand() * 12 : 15 + rand() * 8;
+    const start = lerp(46, Math.max(61, edge(a) - 10), rand());
+    const drift = (0.18 + 0.29 * rand()) * (rand() < 0.5 ? -1 : 1);
+    const curve = spline(
+      above(a, start, -3),
+      above(a + drift * 0.43, start - 36, rise * 0.71),
+      above(a + drift * 0.7, Math.max(28, start - 57), rise),
+      add(above(a + drift, start + 19, rise * 0.37), [2, 2, 0]),
+    );
+    const axis = unit(add(radial(a), [0, 0, 1.16]));
     const w = fine ? 0.18 + 0.52 * rand() : 5.1 + rand() * 10;
     ribbon(
       m,
@@ -159,20 +80,23 @@ function curls(m: Sculpt, afro = false) {
 function tie(m: Sculpt, bun: boolean) {
   const rand = noise(bun ? 9227 : 921);
   m.part = bun ? "hair-bun" : "hair-ponytail";
-  cap(m, "straight", 7);
+  const roots = (a: number) =>
+    line(a) + 12 * Math.sin(3 * a + 0.2) + 7 * Math.cos(9 * a - 0.82) - 7 * Math.cos(a);
+  cap(m, "straight", 5, roots);
   // Tension lines converge at a single fastening behind the crown.
   const at: V = [0, -74, 1768];
-  for (let i = 0; i < 94; i++) {
-    const fine = i >= 42;
+  const groups = 68;
+  for (let i = 0; i < 167; i++) {
+    const fine = i >= groups;
     m.detail = fine;
-    const a = TAU * (((i % 42) + rand()) / 42);
+    const a = TAU * (((i % groups) + rand() * 0.85) / groups);
     const c = Math.cos(a);
     const x = Math.sin(a);
     const path = spline(
-      above(a, line(a) + 7, -2),
-      above(a, lerp(126, line(a), 0.48), 7),
-      above(a, lerp(90, 192, (1 - c) * 0.5), 9 + 3 * rand()),
-      [x * 48, -47, 1761 + 24 * c],
+      above(a, roots(a) + (fine ? 24 : 11) * rand(), -2.7),
+      above(a - 0.05, lerp(115, roots(a), 0.65), 3 + rand() * 3),
+      above(a - 0.089, lerp(67, 192, (1 - c) * 0.5), 6 + 6 * rand()),
+      [x * 54 - 3, -42, 1752 + 24 * c],
       [x * 19, -66, 1775 + 11 * c],
       at,
     );
@@ -180,7 +104,7 @@ function tie(m: Sculpt, bun: boolean) {
       m,
       path,
       unit([x, c, 0.83]),
-      fine ? 0.24 + rand() * 0.39 : 6 + rand() * 7,
+      fine ? 0.18 + rand() * 0.61 : 2.95 + rand() * 4.1,
       "straight",
       rand(),
       i % 9 === 0 ? 0.79 : 0,
@@ -249,13 +173,15 @@ function tie(m: Sculpt, bun: boolean) {
     m.detail = false;
   }
   for (const s of [-1, 1])
-    for (let i = 0; i < 4; i++) {
-      const end = 1617 + rand() * 46;
+    for (let i = 0; i < 7; i++) {
+      const end = (s > 0 ? 1618 : 1637) + rand() * 36;
+      const side = 65 + rand() * 6;
       const curve = spline(
-        above(s * 0.94, 213, 5),
-        [s * 64, 73, 1700],
-        [s * (67 + rand() * 7), 58, 1650],
-        [s * 57, 67, end],
+        above(s * 1.02, 202, 3),
+        [s * side, 61 + s * 6, 1694],
+        [s * (side + 4.2), 49 + 4 * rand(), 1660],
+        [s * (side + 5), 49 + 6 * rand(), end + 6],
+        [s * (side + 6), 57 + 6 * rand(), end],
       );
       ribbon(m, curve, [s, 1, 0], i === 1 ? 2.5 : 0.61, "straight", rand(), 0.1);
     }
@@ -313,7 +239,10 @@ export function cuts(m: Sculpt) {
   lengths(m, true);
   braids(m);
   mohawk(m);
-  for (const kind of ["crop", "fade", "undercut", "spikes"] as const) crew(m, kind);
+  undercut(m);
+  spikes(m);
+  crew(m, "crop");
+  crew(m, "fade");
   for (const full of [false, true]) {
     curls(m, full);
     tie(m, full);

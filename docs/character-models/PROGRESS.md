@@ -109,3 +109,9 @@ Next — Push #597 for alley CI. Separate optional close-up parts and reduce tex
 Pushed aab8b02b to #597. Locally split detailed mesh into 26 optional files using packs.ts and bake.ts, keep the shared compact shadow mesh, downsample room inputs and release inactive portrait resources. Replaced unbounded restoration look references with file ids. Verified 37 named humans, 3 examples and 2 repeat selections (trimLoad). 12.53 MB detailed geometry for Solo vs 52.04 before, 14.28 MB for Media at the end. Real Solo room pixels 11.01M to 3.30M, night/day walk passed at 390 CSS px DPR 2 on M1 Pro, p95 9.4 ms (smallVex, no GL errors). Club aim/shot passed (packClub, before room downsample). Scoped lint, typecheck and 18 model/card tests passed (memoryOK). 15/16 CI jobs passed including alley with final CI still running on aab8b02b.
 
 Next — Improve hair and collar fit per hairIssue. Review nonhuman combatants and portraits, verify local build, tests, visual evidence and GitHub jobs.
+
+## 2026-12-28 03:55:09 UTC · codex/night-city-character-models at fea84fad
+
+All 16 GitHub jobs on aab8b02b passed. On fea84fad plus local hair, neck, shoulder and sleeve changes in tools/art/models and src/features/likeness/models, rebuilt both tiers and checked 14 cuts plus five roles on WebKit (hairFinalWeb). Compared front/profile/back of long hair, tied hair and uniforms (tieBase through tieC2). The long locks share shoulder motion, clear raised collars and keep sharper tips. Scoped lint, typecheck and 18 tests passed (hairFinalVerify). Echo room walk, 390 CSS px DPR 2, reached both destinations with p95 10 ms before the last fit edits. Her fixture thumbnail still uses stock art.
+
+Next — Cover Magpie, recon drone and turret with their existing bone motion. Replace old skirmish thumbnails and custom model fallbacks, then recheck scenes, tests, CI and review assets for #597.

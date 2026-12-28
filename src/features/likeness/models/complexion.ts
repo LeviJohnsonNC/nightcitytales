@@ -24,14 +24,21 @@ vec3 exposed(vec4 uv,float by,bool scalp,bool throat,bool ear){
    depth=b.w+(uv.z-1447.)*1.035;
    y=reg[2].x+(uv.w-443.)*1.045;
  }else if(throat){
-    // The side of the neck has no clothing or beard baked into it.
-    depth=mix(1335.,1512.,sat((uv.z-1256.)/362.));
-    y=mix(591.,764.,sat((uv.w-533.)/176.));
-    vec3 throatColor=texture(portrait,vec2(depth,y)/vec2(1774.,887.)).rgb;
-    vec2 underJaw=vec2(a.x+bound.x*1.66,782.+23.*sat((uv.w-544.)/107.));
-    vec3 neck=mix(texture(portrait,underJaw/vec2(1774.,887.)).rgb,throatColor,.72);
-    neck=mix(neck,texture(portrait,vec2(a.x+bound.x*1.72,213.)/vec2(1774.,887.)).rgb,.29);
-    return neck * (.93+.089*cos(bound.x*.06+bound.z*.008));
+    // Wrap skin from below this person's ear. On short necks, the
+    // background begins just behind the nape, before the edge of the photo.
+    float down=sat((uv.w-544.)/151.);
+    depth=b.w-166.+sat((uv.z-1268.)/302.)*213.;
+    y=mix(589.,801.,down);
+    vec3 throatColor=texture(portrait,vec2(depth,y)/vec2(1774.,887.),-.45).rgb;
+    vec2 underJaw=vec2(a.x+bound.x*1.9,b.y+3.+down*52.);
+    vec3 neck=mix(texture(portrait,underJaw/vec2(1774.,887.),-.27).rgb,throatColor,.61);
+    vec3 pigment=texture(portrait,vec2(a.x+bound.x*2.27,166.+bound.z-1510.)/vec2(1774.,887.),-.38).rgb;
+    neck=mix(neck,pigment,.32);
+    float throat=1.-smoothstep(7.,53.,abs(bound.x));
+    float jaw=smoothstep(-21.,27.,bound.y)*smoothstep(1510.,1580.,bound.z);
+    float line=bound.z-.087*abs(bound.x)+.6*sin(bound.x*.11)-1544.;
+    float folds=gauss(line,1.91)+.62*gauss(line-17.+2.7*sin(bound.x*.055),1.58);
+    return neck*(.96-.28*jaw-.106*throat-.062*folds+.084*cos(bound.x*.072+bound.z*.019));
  }else if(scalp){
     // Keep the jaw inside both source silhouettes. A long or narrow
     // chin can otherwise pick up the grey gap between the two profiles.

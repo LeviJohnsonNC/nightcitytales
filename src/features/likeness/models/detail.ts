@@ -7,9 +7,6 @@ float hash2(vec2 v) {
   p+=dot(p,p.yzx+33.33);
   return fract((p.x+p.y)*p.z);
 }
-float gauss(float x,float width){
- float q=x/width; return exp(-q*q);
-}
 float stroke(vec2 p,vec2 a,vec2 b){
  vec2 d=b-a;
  return length(p-a-d*sat(dot(p-a,d)/dot(d,d)));
@@ -36,13 +33,17 @@ vec3 scalpHair(vec3 base,vec3 p){
   float d=p.z-level+1.6*(seed-.5)-1.15*cos(.39*p.x);
   if(d< -7.)return base;
   float shortCut=step(2.,styleId);
-  float density=mix(.88,.31,shortCut);
-  density+=shortCut*.4*smoothstep(16.,60.,d);
+  float density=mix(.88,.45,shortCut);
+  density+=shortCut*(.46*smoothstep(11.,45.,d)+.12*gauss(d-4.,4.));
   vec3 tint=paint[3];
   if(styleId==2.)tint=mix(tint,paint[4],.48*style.y*gauss(p.x-19.,10.));
-  float grow=smoothstep(-8.,12.,d);
-  float root=(.82+.24*seed)*density*grow;
-  vec3 roots=mix(tint,vec3(.048,.034,.03),mix(.69,.82,shortCut));
+  float grow=smoothstep(-8.,11.,d);
+  float trim=smoothstep(0.,18.,d)*shortCut;
+  float root=(.88+.14*seed)*density*grow;
+  float nap=hash2(floor(vec2(p.y,p.z+p.x*.52)*1.16));
+  root+=trim*(nap-.45)*.101;
+  root+=step(1.,styleId)*side*gauss(p.y-39.,4.1)*smoothstep(8.,27.,p.z)*.12;
+  vec3 roots=mix(tint,vec3(.061,.047,.045),mix(.73,.89,shortCut));
   if(styleId>=3.){
     // A double razor line above the temple, slanted back toward the ear.
     float edge=p.z - 41. - p.y*.27;
@@ -78,7 +79,7 @@ vec3 beard(vec3 base,vec3 p){
   float seed=hash2(floor(vec2(p.x-.59*p.y,p.z*.74)*3.1));
   float opacity=sat(mass*mix(.59,.99,step(1.5,mode))*(.41+.51*darker+.21*seed));
   float saturation=max(paint[3].r,max(paint[3].b,paint[3].g))-min(paint[3].r,min(paint[3].b,paint[3].g));
-  vec3 roots=mix(paint[3],vec3(.058,.055,.048),.69*smoothstep(.16,.48,saturation));
+  vec3 roots=mix(paint[3],vec3(.058,.049,.044),.94*smoothstep(.16,.48,saturation));
   vec3 color=roots*(.21+hairContrast*1.29)+hairContrast*vec3(.42,.32,.28);
   return mix(base,color,opacity);
 }

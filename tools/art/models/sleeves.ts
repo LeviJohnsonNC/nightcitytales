@@ -72,16 +72,19 @@ function tailor(m: Sculpt, side: Side, cut: Cut | "bare" | "bionic") {
     const bone = joint === 1 ? fore : ([arm, fore, joint] as const);
     const occlusion = 1 - 0.27 * smooth(-0.29, -0.97, s) - 0.08 * bell(d - 306, 20);
     if (pattern) {
-      const y = lerp(pattern[0]![0]!, pattern.at(-1)![0]!, clamp((d + 54) / (reach + 54)));
+      const y = lerp(pattern[0]![0]! + 22, pattern.at(-1)![0]! - 3, clamp((d + 54) / (reach + 54)));
       const outer = section(pattern, y, 1),
         inner = section(pattern, y, 2);
-      const across = lerp(inner, outer, 0.49 + 0.42 * s - 0.1 * s ** 8);
+      // Unroll around the shoulder. A projected sine can flatten a
+      // single column of pixels across the entire outside of the arm.
+      const angle = Math.asin(s) / (Math.PI * 0.5);
+      const across = lerp(inner, outer, 0.47 + 0.411 * (s * 0.27 + angle * 0.73));
       const front = right ? across : 887 - across;
       return {
         p,
         joint: bone,
         occlusion,
-        uv: [front, y, 1774 - front, y, smooth(0.09, -0.09, c)],
+        uv: [front, y, 1774 - front, y, smooth(0.24, -0.24, c)],
       };
     }
     // Sample a continuous strip of skin or brushed alloy, not jacket pixels.
@@ -111,6 +114,22 @@ function tailor(m: Sculpt, side: Side, cut: Cut | "bare" | "bionic") {
     (a, t) => span(a, lerp(-55, bare ? 544 : Math.min(344, reach), t)),
     !right,
   );
+  if (!exposed) {
+    // Bound seam at the shoulder and a small saddle of fabric over it.
+    // Keep these inside the joint so they follow the arm when it raises.
+    m.detail = true;
+    const start = crisp ? -0.52 : -1.02;
+    const edge = (t: number) =>
+      span(
+        lerp(start, Math.PI - start, t),
+        9 + 12 * Math.cos(t * TAU) + 7 * Math.sin(t * TAU),
+        1.1,
+      );
+    m.tube(crisp ? "lining" : "rubber", 5, 28, (t) => edge(t).p, crisp ? 0.83 : 1.38);
+    for (let i = 0; i < 14; i++)
+      m.tube("lining", 4, 2, (t) => edge((i + 0.1 + 0.48 * t) / 14).p, crisp ? 0.96 : 1.54);
+    m.detail = false;
+  }
   if (short || rolled || cut === "worker") {
     if (cut === "worker") m.part = "fold-" + cut + suffix;
     const at = cut === "worker" ? 344 : reach;

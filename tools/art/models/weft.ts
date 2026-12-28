@@ -36,11 +36,15 @@ export function above(a: number, y: number, h: number) {
   const normal = unit([Math.sin(a), Math.cos(a), 1.31 * smooth(258, 31, y) + 6 * bell(y - 22, 34)]);
   return add(p, mul(normal, h));
 }
+// Weight long locks towards the shoulders as they settle over a coat.
+// Leave the tips free to follow momentum when the head turns.
+export const settle = (p: V): Vertex["joint"] =>
+  p[2] < 1615 ? ["head", "chest", 0.82 * smooth(1615, 1465, p[2])] : undefined;
 export type Fibre = "straight" | "wave" | "coil" | "braid";
-export function uv(kind: Fibre, u: number, t: number, mix: number, level = t): Tex {
+export function uv(kind: Fibre, u: number, t: number, mix: number, level = t, edge = 0): Tex {
   const at = kind === "wave" || kind === "braid" ? 627 : 0;
   const down = kind === "coil" || kind === "braid" ? 627 : 0;
-  return [at + 12 + clamp(u) * 602, down + 8 + clamp(t) * 606, level * 256, mix * 256, 0];
+  return [at + 12 + clamp(u) * 602, down + 8 + clamp(t) * 606, level * 256, mix * 256, edge];
 }
 /** The last two coordinates drive the strand tip and the secondary dye.
  * A lock is continuous around its curved spine even with only two columns
@@ -86,11 +90,20 @@ export function ribbon(
           : width(t);
       const arc = (u - 0.5) * (whisp ? 1.92 : 3.39);
       const bend = add(mul(side, Math.sin(arc) * w), mul(normal, Math.cos(arc) * depth * w));
+      const p = add(centre, bend);
       return {
-        p: add(centre, bend),
+        p,
+        joint: settle(p),
         normal: unit(add(normal, mul(side, Math.sin(arc) * 0.62))),
-        uv: uv(texture, x + u * (0.066 + 0.16 * random(2)), shift + 0.59 * t, streak, t),
-        occlusion: (0.72 + random(7) * 0.28) * (0.82 + 0.18 * Math.cos(arc)),
+        uv: uv(
+          texture,
+          x + u * (0.066 + 0.16 * random(2)),
+          shift + 0.59 * t,
+          streak,
+          t,
+          whisp ? 0 : Math.pow(Math.abs(u - 0.5) * 2, 1.45),
+        ),
+        occlusion: (0.73 + random(7) * 0.29) * (0.84 + 0.16 * Math.cos(arc)),
         flex: [10, ...mul(growth, t * t)],
       };
     },

@@ -103,10 +103,11 @@ const point = (cut: Cut, a: number, d: number, extra = 0): Vertex => {
   );
   const uvY = lerp(g.shoulder, g.hem, clamp((d - 20) / (base - 20)));
   const u = spow(s, 0.965) * lerp(uvX, Math.min(91, g.span[0]), smooth(55, -18, d));
-  const collarRow = cut === "field" || cut === "ribbed" || cut === "shell" || cut === "worker";
-  const v = collarRow
-    ? uvY + 7 * s * s * neck
-    : lerp(uvY, g.chin + 13, smooth(51, -22, d)) + 17 * s * s * neck;
+  // Keep the fibre direction through the shoulder. Each row of the neck
+  // opening needs real height on the garment, even above the front yoke.
+  const turtleneck = cut === "field" || cut === "shell" || cut === "worker";
+  const start = cut === "ribbed" ? 76 : turtleneck ? g.shoulder - 51 : g.chin + 13;
+  const v = lerp(uvY, start, smooth(42, -33, d)) + (turtleneck ? 7 : 17) * s * s * neck;
   const shadow =
     1 - 0.23 * smooth(0.72, 0.99, Math.abs(s)) - 0.16 * neck - 0.07 * bell(d - base + 55, 6);
   return {
@@ -128,7 +129,7 @@ function collar(m: Sculpt, cut: Cut) {
     const dip = hoodie ? 63 : high ? 40 : cut === "formal" ? 24 : 15;
     const top = g.top + 6 - front * dip;
     const edge = 2 * bell(t - 0.12, 0.06) - (high || hoodie ? 13 : 6) * bell(t, 0.075);
-    const size = high ? 118 : hoodie ? 137 : cut === "formal" ? 84 : 85;
+    const size = high ? 112 : hoodie ? 134 : cut === "formal" ? 81 : 78;
     const r = lerp(size + edge, high ? 109 : 88, smooth(0.37, 1, t)) + extra;
     const z = lerp(top, 1469 - 20 * c * c, t);
     const u = s * (r - 4) * 1.38;
@@ -147,6 +148,15 @@ function collar(m: Sculpt, cut: Cut) {
   if (turtleneck) {
     m.tube("frame", 6, 48, (t) => neck(t * TAU, 0.146, 2).p, 1.92);
     m.tube("rubber", 6, 48, (t) => neck(t * TAU, 0.27, 2).p, 2.36);
+    m.tube("lining", 6, 48, (t) => neck(t * TAU, 0.055, 1).p, 1.95);
+    m.detail = true;
+    // Clasps either side of the zip, fastened through the rolled edge.
+    for (const side of [-1, 1]) {
+      const at = (t: number) => neck(side * (0.43 + t * 0.21), 0.176, 3).p;
+      m.tube("frame", 6, 6, at, 3.05);
+      m.tube("trim", 5, 6, (t) => neck(side * (0.45 + t * 0.17), 0.165, 6).p, 1.36);
+    }
+    m.detail = false;
   }
   // The rolled lip and the shadowed interior of the opening are both
   // visible when the camera comes down from above.
