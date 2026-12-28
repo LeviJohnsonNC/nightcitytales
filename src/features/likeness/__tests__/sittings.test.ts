@@ -179,7 +179,19 @@ describe("paired portrait fittings", () => {
       print: "jackal",
     } as const;
     const jacket = design(inMirror(outfits, street));
-    const racing = "fitted-kaia-racing";
+    const racing = "racing-trim";
+    // Keep the actual cut through a change of facial source, without
+    // making the second wearer load the first one's geometry.
+    const other = design({ ...inMirror(outfits, street), likeness: BASE_FACE });
+    expect(other.sitting).not.toBe("kaia");
+    expect(other.surfaces).toContain(racing);
+    expect(boardFile(racing)).toBe("board");
+    expect(detailFile(racing)).toBe(detailFile("rider"));
+    const suit = design(CAST.lund.look);
+    expect(suit.surfaces).toContain("satin-lapels");
+    expect(suit.surfaces).not.toContain("fitted-ren-lapel");
+    expect(nomad.surfaces).not.toContain(racing);
+    expect(design(CAST.solo.look).surfaces).not.toContain(racing);
     expect(jacket.surfaces).toContain(racing);
     for (const tier of [boardFile(racing), detailFile(racing)]) {
       expect(file(tier).pieces.some((part) => part.name === racing && part.count > 0)).toBe(true);

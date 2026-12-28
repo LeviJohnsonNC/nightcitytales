@@ -98,7 +98,9 @@ export function detailFile(part: string) {
   )
     return "tucked";
   if (part.startsWith("hair-")) return "cuts";
-  if (part === "rider" || part === "sleeves" || part === "sling-hide") return "leather";
+  if (part === "satin-lapels") return "evening";
+  if (part === "racing-trim" || part === "rider" || part === "sleeves" || part === "sling-hide")
+    return "leather";
   const cut = /^(?:coat|collar|sling|upper|cuff|fold)-([a-z]+)/.exec(part);
   if (cut && Object.hasOwn(outfits, cut[1]!)) return outfits[cut[1]!]!;
   if (/^(?:shell-|sling-|carrier$)/.test(part)) return "jackets";

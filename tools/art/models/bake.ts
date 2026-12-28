@@ -20,6 +20,7 @@ import { protection } from "./vest";
 import { legs } from "./cyberleg";
 import { gaiters } from "./gaiters";
 import { cargo } from "./cargo";
+import { tailoredCuts } from "./signatureGarments";
 import { sitting } from "./sittings";
 import { SITTINGS } from "@/features/likeness/models/sittings";
 import { drapery } from "./drapery";
@@ -54,6 +55,7 @@ function assemble(room: boolean) {
   props(m);
   blades(m);
   carriers(m);
+  tailoredCuts(m);
   return m;
 }
 

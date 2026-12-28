@@ -3,37 +3,13 @@ import { leatherSleeve } from "./arms";
 import { lowerLeg } from "./guards";
 import { point } from "./jackets";
 import { leather } from "./leather";
-import { lerp, smooth, bell, section, type Finish, type Sculpt, type Vertex } from "./mesh";
+import { lerp, smooth, bell, section, type Sculpt } from "./mesh";
+import { pipe, inset, bind, type Panel } from "./seams";
 import { shell } from "./outfit";
 import { sleeveCut } from "./sleeves";
 
 type Side = 1 | -1;
 const sides = [1, -1] as const;
-type Trace = (t: number) => Vertex;
-type Panel = (u: number, t: number, h: number) => Vertex;
-
-// Run every edge, ferrule and stitch on the surface's own two-bone
-// weights. Continuous piping stays on the material all the way to a crouch.
-function pipe(m: Sculpt, path: Trace, material: Finish, radius: number, rows = 18) {
-  m.tube(
-    material,
-    7,
-    rows,
-    (t) => path(t).p,
-    radius,
-    (t) => ({ joint: path(t).joint }),
-  );
-}
-function inset(m: Sculpt, p: Vertex, mat: Finish, r: number) {
-  m.stud(mat, p.p, [r, r * 0.89, r], { joint: p.joint }, 9);
-}
-function bind(m: Sculpt, panel: Panel, mat: Finish, r: number) {
-  for (const side of [0, 1]) {
-    pipe(m, (t) => panel(t, side, 0), mat, r);
-    pipe(m, (t) => panel(side, t, 0), mat, r);
-  }
-}
-
 /** Slim articulated kneecap over riding leathers or a larger overlapping
  * pair on the road gear. The leg underneath is thinner at Null's knee. */
 function knee(m: Sculpt, s: Side, slim: boolean) {
@@ -88,7 +64,7 @@ function knee(m: Sculpt, s: Side, slim: boolean) {
 
 /** A pair of angled satin peaks rising off the pinstripe coat. Fold
  * away from the tie at the top. The long edge ends at the waist button. */
-function suit(m: Sculpt, s: Side) {
+function suit(m: Sculpt, s: Side, signature: boolean) {
   const lapel: Panel = (u, t, h) => {
     const d = lerp(13 - u * 21, 318 - 13 * u, t);
     const outer = section(
@@ -127,20 +103,28 @@ function suit(m: Sculpt, s: Side) {
       occlusion: 0.75 + 0.23 * Math.sin(Math.PI * u),
     };
   };
-  m.patch("satin", 17, 42, (u, t) => lapel(u, t, 0), false, s < 0);
-  for (const edge of [0, 1])
-    m.patch(
-      "ink",
-      5,
-      42,
-      (u, t) => lapel(edge, t, -11 * u),
-      false,
-      s > 0 ? edge === 1 : edge === 0,
-    );
-  pipe(m, (t) => lapel(0.023, t, 0.4), "frame", 3.1, 31);
-  pipe(m, (t) => lapel(0.059, t, 2.6), "brass", 1.59, 31);
-  pipe(m, (t) => lapel(0.92, t, 1.4), "ink", 2.84, 33);
-  pipe(m, (t) => lapel(0.82, 0.026 + 0.21 * t, 2.9), "brass", 1.97);
+  if (!signature) {
+    m.patch("satin", 17, 42, (u, t) => lapel(u, t, 0), false, s < 0);
+    for (const edge of [0, 1])
+      m.patch(
+        "ink",
+        5,
+        42,
+        (u, t) => lapel(edge, t, -11 * u),
+        false,
+        s > 0 ? edge === 1 : edge === 0,
+      );
+    pipe(m, (t) => lapel(0.023, t, 0.4), "frame", 3.1, 31);
+    pipe(m, (t) => lapel(0.059, t, 2.6), "brass", 1.59, 31);
+    pipe(m, (t) => lapel(0.92, t, 1.4), "ink", 2.84, 33);
+    pipe(m, (t) => lapel(0.82, 0.026 + 0.21 * t, 2.9), "brass", 1.97);
+    // Small vent with a turned edge across the back shoulder.
+    const seam = (t: number, h: number) =>
+      point("formal", s * (3.14159 - 1.08 * t), 94 - 52 * t, h);
+    pipe(m, (t) => seam(t, 1.8), "frame", 3.6);
+    pipe(m, (t) => seam(t, 4.1), "brass", 1.84);
+    return;
+  }
   // The left brass pin is two machined wings over a contrasting stone.
   if (s < 0) {
     const path = (side: number, t: number, h: number) =>
@@ -160,10 +144,6 @@ function suit(m: Sculpt, s: Side) {
     pipe(m, (t) => cuff(t, d, 5.6), "brass", 2.37);
   }
   inset(m, cuff(0.36, 484, 7), "nickel", 5.81);
-  // Small vent with a turned edge across the back shoulder.
-  const seam = (t: number, h: number) => point("formal", s * (3.14159 - 1.08 * t), 94 - 52 * t, h);
-  pipe(m, (t) => seam(t, 1.8), "frame", 3.6);
-  pipe(m, (t) => seam(t, 4.1), "brass", 1.84);
 }
 
 /** Null. A flexible lead follows the yoke to three sockets on the right
@@ -397,7 +377,7 @@ export function signatureGarments(m: Sculpt, id: string) {
   m.detail = false;
   if (id === "ren") {
     m.part = "fitted-ren-lapel";
-    for (const side of sides) suit(m, side);
+    for (const side of sides) suit(m, side, true);
   }
   if (id === "nia") {
     m.part = "fitted-nia-harness";
@@ -417,11 +397,19 @@ export function signatureGarments(m: Sculpt, id: string) {
     m.part = "fitted-canyon-messenger";
     messenger(m);
   }
-  if (id === "kaia") {
-    m.part = "fitted-kaia-racing";
-    for (const side of sides) {
-      road(m, side, true);
-      fairing(m, side);
-    }
+}
+
+/** Pattern pieces shared across wearers. The pin and rank bars stay
+ * with Sterling, the road leathers and satchel with Diesel. */
+export function tailoredCuts(m: Sculpt) {
+  m.joint = "chest";
+  m.cast = false;
+  m.detail = false;
+  m.part = "satin-lapels";
+  for (const side of sides) suit(m, side, false);
+  m.part = "racing-trim";
+  for (const side of sides) {
+    road(m, side, true);
+    fairing(m, side);
   }
 }

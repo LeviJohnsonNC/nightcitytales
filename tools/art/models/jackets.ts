@@ -1,3 +1,4 @@
+import { tailoring } from "./tailoring";
 import { webbing } from "./webbing";
 import { binding, saddle, tags, zip } from "./yoke";
 import { pressed } from "./pressed";
@@ -238,6 +239,7 @@ export function jackets(m: Sculpt) {
       };
     });
     collar(m, cut);
+    tailoring(m, cut, (a, d, h) => point(cut, a, d, h));
     if (cut === "ribbed") {
       binding(m, (a, d, h) => point(cut, a, d, h));
       tags(m, (a, d, h) => point(cut, a, d, h));

@@ -1,4 +1,4 @@
-**Character cast · 2026-12-28 20:22 UTC** · [PR #603](https://github.com/LeviJohnsonNC/nightcitytales/pull/603) · codex/character-cast-fittings from the approved 487d3933 (#601), isolated checkout in /private/tmp/nct-four-integration-01a2af4d. [Milestone 6 progress, evidence and next steps](character-cast/PROGRESS.md). Heads, hair and stance verified locally. Next inspect costume and armor detail and take the fitted cast through the game. Owner merges.
+**Character cast · 2026-12-28 20:33 UTC** · [PR #603](https://github.com/LeviJohnsonNC/nightcitytales/pull/603) · codex/character-cast-fittings from the approved 487d3933 (#601), isolated checkout in /private/tmp/nct-four-integration-01a2af4d. [Milestone 6 progress, evidence and next steps](character-cast/PROGRESS.md). Heads, hair, stance, equipment and clothing passes in place. Next compare scene cost and verify the cast in the game. Owner merges.
 
 # Character creation, rebuilt: part 2 built · 28 December 2026 18:10 UTC
 

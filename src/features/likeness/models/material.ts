@@ -851,12 +851,17 @@ void main(){
     float angle=atan(centre.y,centre.x+.00001);
     float arc=smoothstep(.06,.3,cos(4.*angle+.71));
     if(uv.z>.5){
-      coating+=optic*(.27*pip+.77*ring*arc);
+      // The recessed iris follows the reflection under the etched outer reticle.
+      float ringLight=band(aperture,.46,.071)+.43*band(aperture,.61,.017);
+      coating+=optic*(.76*pip+.82*ring*arc+.48*ringLight);
       coating+=.46*optic*band(radius,.947,.021);
       coating*=.45+.55*smoothstep(.19,.26,aperture);
       coating+=vec3(.68,.98,.98)*band(length(inner-vec2(.17,.23)),0.,.069);
     }else{
-      coating+=optic*(.12*band(tilted,.27,.066)+.53*band(centre.y,-.68,.082)*smoothstep(.16,.37,centre.x));
+      // Welders have a deep rectangular lens behind an amber gauge.
+      float tick=band(centre.y,-.35,.111)*smoothstep(.61,.94,abs(centre.x));
+      coating+=optic*(.32*band(tilted,.27,.066)+.63*band(centre.y,-.68,.082)*smoothstep(.16,.37,centre.x)+tick*.76);
+      coating+=.17*vec3(.59,.92,.99)*band(centre.x+.14*centre.y,-.31,.17)*band(centre.y,.24,.72);
     }
     base=coating+.36*bandlight+optic*.18*pow(fres,2.);
     glossy=.44; hard=106.;
@@ -927,7 +932,15 @@ void main(){
   if(part==${F.frame}||part==${F.laminate})shade+=.122*bandlight;
   if(part==${F.nickel})shade+=.19*bandlight*ao;
   if(part==${F.lens})shade+=.096*bandlight;
-  if(part==${F.faceglass})shade+=.34*bandlight+fres*headDye[2]*.225;
+  if(part==${F.faceglass}){
+    // A second, tinted reflection beneath the bright outer pane. Drive
+    // this from the view and the two scene lights, including in still mode.
+    float bank=y+.14*x-.04;
+    float pane=band(bank,.28,.23)+.56*band(bank,-.24,.057);
+    float side=band(x,-.33,.13)+.7*band(x,.54,.07);
+    vec3 city=mix(warm,cool,smoothstep(-.32,.51,x));
+    shade+=.38*bandlight+headDye[2]*(fres*.23+.11*pane)+city*(.105*side+.13*pane);
+  }
   if(part==${F.ceramic})shade+=.072*bandlight*ao;
   if(part==${F.iris})shade+=.51*bandlight*ao;
   if(part==${F.chassis}||part==${F.graphite})shade+=.108*bandlight*ao;

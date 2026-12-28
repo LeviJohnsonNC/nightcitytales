@@ -15,7 +15,9 @@ Approved starting point [#601](https://github.com/LeviJohnsonNC/nightcitytales/p
 
 - 2026-12-28 20:22 UTC. Adjusted the six remaining Role stances. The Tech hooks the apron, the Media holds her strap clear of the lens, and the Fixer holds her lapel. Added individual balance and armor clearance for visitors, patrol and heavy fighters, using their existing role and clock. Kept the Solo, the pilot and personal gestures. Inspected side views, wrists, and six moments each for a 16-person sample. All 259 focused tests passed including fixed feet, guard and injury separation and reduced motion. Typecheck and touched-file lint passed.
 
+- 2026-12-28 20:33 UTC. Extended the cuts to their matching garments, keeping signature trim and armor gates. Fitted real clasps, vest edges, vented seals, visor reflections, seams and closures. Inspected front and rear on 50 outfits, 8 visor samples and 7 armored close-ups. Targeted lint, typecheck and 259 tests passed. Local controls in /private/tmp/nct-cast6-01a2af4d include `pilot-build`, `evidence/day0`, `body0`, `jackets0` and `jackets1`. Common board now 1,555,663 bytes. Through `ff0085a5` already pushed. This clothing pass is the next checkpoint.
+
 ## Remaining
 
-- Complete the wardrobe and hard-surface pass. Check representative player controls, armor, weapons, implants and the picker. Inspect full cast, apartment, visitors and combat including reduced motion.
-- Verify scene cost and behavior against the pilot. Publish before/after materials and finalize #603. Local fixtures only. Owner merges.
+- Compare cold assets, GPU uploads and frame timing to 487d3933. Check customization, equipment and the picker, repeat the final cast, home, visitor, combat and motion checks.
+- Publish before/after evidence with verification and finalize #603. Local fixtures only. Owner merges.
