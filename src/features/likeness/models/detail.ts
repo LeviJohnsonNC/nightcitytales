@@ -186,6 +186,10 @@ vec3 beard(vec3 base,vec3 p){
   float bottom=59.2+.007*x*x-y;
   float moustache=smoothstep(-3.,2.5,min(top,bottom))*(1.-smoothstep(23.,33.,x));
   float chin=smoothstep(72.,81.,y)*(1.-smoothstep(20.,34.,x));
+  if(reg[2].y<0.){
+    moustache*=smoothstep(48.,53.,y)*(1.-smoothstep(58.,61.,y-.007*x*x));
+    chin*=smoothstep(78.,87.,y);
+  }
   float join=smoothstep(19.,25.,x)*(1.-smoothstep(27.,39.,x))*gauss(y-67.,16.);
   float mass=mode==3.?moustache:mode==2.?max(max(join,chin),moustache):
       max(join,max(max(moustache,whiskers),bridge));
@@ -273,6 +277,7 @@ vec3 characterSkin(vec3 base,vec4 coords,vec2 eye,float cornea,inout float glint
   }
   if(marks[1].z==2.){
     vec2 q=vec2(uv.x+min(y,0.)*.14,y);
+    if(reg[2].y<0.)q.x+=smoothstep(129.,177.,uv.x)*15.;
     float circuit=min(stroke(q,vec2(183.,-29.),vec2(181.,48.)),stroke(q,vec2(181.,48.),vec2(141.,80.)));
     circuit=min(circuit,stroke(q,vec2(141.,80.),vec2(135.,115.)));
     float pin=length(q-vec2(135.,115.));

@@ -20,6 +20,7 @@ import { protection } from "./vest";
 import { legs } from "./cyberleg";
 import { gaiters } from "./gaiters";
 import { cargo } from "./cargo";
+import { sittings } from "./sittings";
 import { drapery } from "./drapery";
 import { loadout } from "./loadout";
 import { utility } from "./utility";
@@ -52,6 +53,7 @@ function assemble(room: boolean) {
   props(m);
   blades(m);
   carriers(m);
+  sittings(m);
   return m;
 }
 

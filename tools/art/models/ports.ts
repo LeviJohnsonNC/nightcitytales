@@ -6,13 +6,13 @@ type Way = readonly (readonly [number, number])[];
 
 /** Machined optic rails, seams and audio sockets. Each item follows
  * the same moving surface as the tissue beneath it. */
-export function ports(m: Sculpt) {
+export function ports(m: Sculpt, surface = skin) {
   m.joint = "head";
   m.cast = false;
   for (const side of [-1, 1]) {
     const id = side > 0 ? "R" : "L";
     const at = (x: number, y: number, h: number): V => {
-      const p = skin(side * x, y, true).p;
+      const p = surface(side * x, y, true).p;
       return add(p, mul(unit([(side * x) / 162, 0.82, 0]), h));
     };
     const trace = (coords: Way, metal: Finish, r: number, h: number) => {

@@ -35,6 +35,16 @@ export function isMachine(part: string) {
 }
 export function detailFile(part: string) {
   if (isMachine(part)) return part;
+  if (part.startsWith("fitted-")) {
+    const id = part.split("-")[1];
+    // Keep optional facial hair and equipment out of a bare portrait.
+    const trim = part.includes("-beard-")
+      ? "-whiskers"
+      : /-(optic[LR]|eye[LR]|scope[LR]|tattoo)$/.test(part)
+        ? "-optics"
+        : "";
+    return "fitted-" + id + trim;
+  }
   // Only a weapon being held, shelved, on the sling, etc. can require
   // its high resolution parts. Keep their grip transforms independent.
   if (part.startsWith("helm-")) return "faceplates";

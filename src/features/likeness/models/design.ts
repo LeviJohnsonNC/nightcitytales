@@ -3,6 +3,7 @@ import profiles from "./profiles.json";
 import { loadout } from "./loadout";
 import { accessories } from "./accessories";
 import { protection } from "./protection";
+import { fittedPiece, sittingFor } from "./sittings";
 import { role } from "./casting";
 import { resident } from "./residents";
 import { stranger } from "./stranger";
@@ -207,6 +208,7 @@ function cut(look: Look) {
   const baseFace = likeness ?? fromHead(look, top, fitting === "eyes");
   const f = actor ? { ...baseFace, face: actor[1], ...actor[2] } : baseFace;
   const plate = vex ? "vex" : (actor?.[0] ?? plateFor(f, woman));
+  const sitting = sittingFor(look, plate);
   const [x, y, half, nose, mouth, chin, profile, ear, row, sample] = PLATES[plate];
   const wear = kit?.layer ?? look.wear;
   const line = BUILT[("body-" + wear + "-" + look.build) as FigurePart];
@@ -366,9 +368,15 @@ function cut(look: Look) {
   const skin = rgb(f.skin),
     base = rgb(sample);
   const multi = skin.map((s, i) => (s * 0.78 + base[i]! * 0.22) / Math.max(base[i]!, 0.06));
+  const rack = loadout(kit, parts, bulk);
+  const surfaces = sitting
+    ? new Set(Array.from(parts, (name) => fittedPiece(sitting, name) ?? name))
+    : parts;
   return {
     f,
     plate,
+    sitting,
+    surfaces,
     limbs,
     ...clothesCut,
     trouserSheet: ({ cargo: null, pressed: "tailored", plain: "denim", slim: "carbon" } as const)[
@@ -379,7 +387,7 @@ function cut(look: Look) {
       (parts.has(clothesCut.shoes + "L") || parts.has(clothesCut.shoes + "R")),
     armor,
     utility: utility || !!(kit?.bag || kit?.tools || kit?.scanner),
-    rack: loadout(kit, parts, bulk),
+    rack,
     ...cover,
     marks: new Float32Array([
       f.hair === "bald"
@@ -435,7 +443,8 @@ function cut(look: Look) {
       profile,
       ear,
       row,
-      vex ? 1 : 0,
+      // Positive for the Solo, negative for a head shaped at bake time.
+      vex ? 1 : sitting ? -1 : 0,
       woman ? 1 : 0,
       bulk,
     ]),

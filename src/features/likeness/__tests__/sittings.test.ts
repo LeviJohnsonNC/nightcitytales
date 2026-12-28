@@ -1,0 +1,139 @@
+import { readFileSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
+import { describe, expect, it } from "vitest";
+import { BASE_FACE, readLikeness } from "@/engine/likeness";
+import { playerAppearance } from "@/features/play/people/appearance";
+import { CAST } from "@/features/skirmish/skirmishCast";
+import { exampleFor, reviewDweller } from "../examples";
+import { design } from "../models/design";
+import { FINISH, readModel, STRIDE, type Model } from "../models/format";
+import { detailFile } from "../models/packs";
+import { fittedPiece, SITTINGS } from "../models/sittings";
+
+const cache = new Map<string, Model>();
+function file(name: string) {
+  if (!cache.has(name)) {
+    const packed = readFileSync("public/images/people/models/" + name + ".bin");
+    cache.set(name, readModel(new Uint8Array(gunzipSync(packed)).buffer));
+  }
+  return cache.get(name)!;
+}
+const ember = exampleFor("ember")!;
+
+describe("paired portrait fittings", () => {
+  it("leaves every other signature, Vex and people sharing a photograph alone", () => {
+    const expected = new Map<string, string>([
+      ["netrunner", "nia"],
+      ["exec", "ren"],
+      ["nomad", "canyon"],
+    ]);
+    for (const [id, { look, thing }] of Object.entries(CAST)) {
+      if (thing) continue;
+      const d = design({ ...look });
+      expect(d.sitting, id).toBe(expected.get(id));
+      if (!d.sitting) expect(d.surfaces).toBe(d.parts);
+    }
+    expect(design(CAST.media.look).plate).toBe(design(ember.appearance).plate);
+    expect(design(CAST.solo.look).parts.has("solo")).toBe(true);
+    for (const change of [
+      { brow: "heavy" },
+      { nose: "wide" },
+      { eyes: "wide" },
+      { age: "mature" },
+      { face: "heart" },
+      { frame: "straight" },
+    ] as const) {
+      const other = design({ ...ember.appearance, likeness: { ...ember.traits, ...change } });
+      expect(other.sitting).toBeUndefined();
+    }
+    expect(design({ ...CAST.netrunner.look, likeness: BASE_FACE }).sitting).toBeUndefined();
+  });
+  it("follows a saved structure across identities, dyes and equipped loadouts", () => {
+    const traits = readLikeness(JSON.parse(JSON.stringify(ember.traits)))!;
+    const appearance = playerAppearance("Somebody else", {
+      ...ember.look,
+      likeness: {
+        ...traits,
+        hair: "buzz",
+        color: "#241133",
+        skin: "#bd7b62",
+        optics: "mirrorshades",
+        beard: "full",
+        metal: "septum",
+      },
+    });
+    const changed = design(appearance);
+    expect(changed.sitting).toBe("kaia");
+    expect(changed.f.skin).toBe("#bd7b62");
+    expect(changed.parts).toContain("shades");
+    expect(changed.surfaces).toContain("fitted-kaia-septum");
+    const armed = reviewDweller(
+      new URLSearchParams(
+        "model=ember&body=light_armorjack&head=kevlar&chrome=cybereye,targeting_scope,cyberarm,light_tattoo",
+      ),
+    )!;
+    const inGear = design(armed.appearance);
+    expect(inGear.sitting).toBe("kaia");
+    expect(inGear.armor).toBeTruthy();
+    expect([...inGear.surfaces]).toContainEqual(expect.stringMatching(/^fitted-kaia-eye[LR]$/));
+    for (const plan of [
+      changed,
+      inGear,
+      design(CAST.netrunner.look),
+      design(CAST.nomad.look),
+      design(CAST.exec.look),
+    ]) {
+      expect(plan.surfaces.has("base")).toBe(false);
+      for (const part of plan.surfaces) {
+        for (const tier of ["board", detailFile(part)])
+          expect(
+            file(tier).pieces.some((p) => p.name === part && p.count > 0),
+            part + " in " + tier,
+          ).toBe(true);
+      }
+    }
+  });
+  it.each(SITTINGS)("keeps %s on the same landmarks across detail levels", (id) => {
+    const name = fittedPiece(id, "base")!;
+    function landmarks(tier: string) {
+      const { vertices: v, pieces, indices } = file(tier);
+      const view = new DataView(v.buffer, v.byteOffset, v.byteLength);
+      const piece = pieces.find((p) => p.name === name)!;
+      const points = new Set(indices.subarray(piece.first, piece.first + piece.count));
+      const eyelids = new Set<number>();
+      let chin = Infinity,
+        nose = 0,
+        crown = 0,
+        width = 0;
+      let lit = 0,
+        front = 0;
+      for (const point of points) {
+        const offset = point * STRIDE;
+        const read = (index: number) => view.getInt16(offset + index, true) / 16;
+        const finish = v[offset + 22];
+        if (finish === FINISH.lid && v[offset + 11] === 8 && read(28) < -11)
+          eyelids.add(Math.sign(read(0)));
+        if (finish !== FINISH.head) continue;
+        chin = Math.min(chin, read(4));
+        nose = Math.max(nose, read(2));
+        width = Math.max(width, read(0));
+        crown = Math.max(crown, read(4));
+        if (read(2) > 70 && Math.abs(read(0)) < 38 && Math.abs(read(4) - 1657) < 55) {
+          front++;
+          if (view.getInt8(offset + 9) > 30) lit++;
+        }
+      }
+      expect(eyelids).toEqual(new Set([-1, 1]));
+      expect(lit / front).toBeGreaterThan(0.94);
+      expect(crown - chin).toBeGreaterThan(224);
+      expect(crown - chin).toBeLessThan(256);
+      expect(nose).toBeGreaterThan(104);
+      expect(nose).toBeLessThan(118);
+      return [chin, nose, width, crown];
+    }
+    const full = landmarks(detailFile(name)),
+      room = landmarks("board");
+    // A different camera must not give the same person a different profile.
+    for (const [i, mm] of full.entries()) expect(Math.abs(room[i]! - mm)).toBeLessThan(1.6);
+  });
+});

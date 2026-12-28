@@ -1,4 +1,4 @@
-**Four characters · 2026-12-28 16:18:37 UTC** · Night City Tales on codex/character-likeness-pilot from 2beabe3d. Null, Sterling, Diesel and Ember only. [Pilot record](character-pilot/PROGRESS.md) at 2beabe3d. Sculpt the four heads and inspect the first real fit before work on movement.
+**Four characters · 2026-12-28 16:34:58 UTC** · Night City Tales on codex/character-likeness-pilot from 2beabe3d. Null, Sterling, Diesel and Ember only. [Pilot record](character-pilot/PROGRESS.md) at 04efb453. M3 — compare modeled eyes, verify blinks on both sides, style the facial hair, wisps and hardware. M4 needs a camera comparison, body, clothing and stance. Leave wider use on hold.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

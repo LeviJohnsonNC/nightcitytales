@@ -2,13 +2,13 @@
 
 Compare against `2beabe3d` with the same rig, camera, hour, outfit, device scale and action on both sides. Hold further casting until the owner sees the game in motion. Vex is the unchanged control.
 
-| Player | Source | Watch on the turn |
-| --- | --- | --- |
-| Null · Netrunner | nia | Cheek volume, brow and lip width, septum and swept fringe |
-| Sterling · Exec | ren | Bridge and chin in profile, eye depth, plum lip line, temple hair |
-| Diesel · Nomad | canyon | Jaw hinge, chin and moustache in three-quarter view |
-| Ember · custom | kaia | Angular face, dark brown skin in both lights, cheek scar, amber eyes, silver braids with cyan tips |
-| Vex · Solo | vex | Red lapel, shades, whiskers and signature stance stay intact |
+| Player           | Source | Watch on the turn                                                                                  |
+| ---------------- | ------ | -------------------------------------------------------------------------------------------------- |
+| Null · Netrunner | nia    | Cheek volume, brow and lip width, septum and swept fringe                                          |
+| Sterling · Exec  | ren    | Bridge and chin in profile, eye depth, plum lip line, temple hair                                  |
+| Diesel · Nomad   | canyon | Jaw hinge, chin and moustache in three-quarter view                                                |
+| Ember · custom   | kaia   | Angular face, dark brown skin in both lights, cheek scar, amber eyes, silver braids with cyan tips |
+| Vex · Solo       | vex    | Red lapel, shades, whiskers and signature stance stay intact                                       |
 
 ## Repeatable checks
 

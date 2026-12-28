@@ -414,7 +414,9 @@ void main(){
       if(neck&&blend>0.)base=mix(base,scalpHair(base,bound-vec3(0.,-2.,1666.)),blend);
       if(scalp) {
          base=characterSkin(base,uv,eye,cornea,glint);
-         base=beard(base,bound-vec3(0.,-2.,1666.));
+         vec3 whisker=bound-vec3(0.,-2.,1666.);
+         if(reg[2].y<0.)whisker.z=(400.-uv.y)*.321;
+         base=beard(base,whisker);
          float fold=gauss(bound.y+15.,17.)*gauss(bound.z-1644.,29.);
          base*=1.-.29*fold*smoothstep(44.,64.,abs(bound.x));
       }

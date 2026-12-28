@@ -67,7 +67,7 @@ function texturesFor(model: Design): readonly string[] {
 
 type Bank = ReturnType<typeof library>;
 function fits(model: Design, shapes: Bank["board"]) {
-  for (const part of model.parts) if (!shapes.byName.has(part)) return false;
+  for (const part of model.surfaces) if (!shapes.byName.has(part)) return false;
   return true;
 }
 
@@ -92,7 +92,7 @@ export class Models {
     const images = new Set(models.flatMap(texturesFor));
     const packs = new Set<string>(models.length && !singleModel(mode) ? ["board"] : []);
     const closeUps = () => {
-      for (const model of models) for (const part of model.parts) packs.add(detailFile(part));
+      for (const model of models) for (const part of model.surfaces) packs.add(detailFile(part));
       for (const part of parts)
         if (part.startsWith("held-")) packs.add(detailFile(heldSurface(part)));
     };
@@ -307,7 +307,7 @@ export class Models {
     if (!dropped)
       for (const p of shape.pieces) {
         const count = falls ? p.shadow : p.count;
-        if (count && outfit.parts.has(p.name)) {
+        if (count && outfit.surfaces.has(p.name)) {
           const other =
             footwear && p.name.startsWith(outfit.shoes) ? 22 : skirt && p.name === "skirt" ? 23 : 0;
           if (other) gl.uniform1i(u("trouserMap"), other);

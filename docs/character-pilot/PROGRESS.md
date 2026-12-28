@@ -15,3 +15,15 @@ Next — Collect matched baseline captures before code edits, then check the fac
 M1 · Baseline verified on 2beabe3d. [Review cases and timing](REVIEW.md). Chromium Metal captured the four angles, cargo apartment and live action insert for each player and control. Before captures are in cast/baseline-angles and cast/pre under the local logs. The motion comparison still needs both takes. No game edits at this checkpoint.
 
 Next — Sculpt the four heads and inspect the first real fit before work on movement.
+
+## 2026-12-28 16:31:00 UTC · 04efb453
+
+[Draft #601](https://github.com/LeviJohnsonNC/nightcitytales/pull/601) has M1 at 04efb453. Local work includes measured front and side profiles in tools/art/models/sittings.ts, crown continuity, a shared fitting for lids and skin mounts, and selection in src/features/likeness/models. The custom face is gated to the exact bone and age choices of Ember independently of cosmetics. Changed the angle study to check the actual mounted surfaces. The first bake passed its binary round trip. On visual inspection the first study had horizontal lip creases extending into the cheek. Blending depth instead of texture rows removed them in study2. Working on jaw, nose and lip contours. No readiness claim. No wider use.
+
+Next — Check the revised sculpt from multiple angles, both mesh tiers and the edge of the beard. Add scope and geometry tests before the M2 checkpoint.
+
+## 2026-12-28 16:34:58 UTC · 04efb453
+
+M2 · Code and baked surfaces ready for a checkpoint. The day study from four angles is cast/study3. All eight local Metal scene checks completed under cast/fit, including the expected face and shot results. The first blink grid, cast/blink2, exposes visible edges at the lid and a fading pupil. The current board is 1,594,113 bytes vs 1,504,416. Only the chosen close-up packs are loaded at portrait size. Likeness tests passed 128/128 and targeted lint passed. Fixed two missing returns in the fit selector, then typecheck, its lint and 6 scope and mesh tests passed. No full run yet. PR #601 remains a draft.
+
+Next — M3 — compare modeled eyes, verify blinks on both sides, style the facial hair, wisps and hardware. M4 needs a camera comparison, body, clothing and stance. Leave wider use on hold.
