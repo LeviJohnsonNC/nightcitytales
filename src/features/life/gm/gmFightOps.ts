@@ -80,6 +80,7 @@ import {
 import { loadLife, type LifeBundle } from "../lifeBundleOps";
 import { cityNotices, moveClock } from "../lifeApplyOps";
 import { fightOnJob } from "../lifeJobOps";
+import { goodAtOf } from "@/features/campaign/fromBefore";
 import { partnerNow } from "../lifeStory";
 import { planFor, storyIn } from "../lifeStoryOps";
 import { passOnHook } from "../lifeHookOps";
@@ -235,7 +236,14 @@ export async function startLifeFight(campaignId: string): Promise<void> {
   const plan = fight.story ? planFor(story, fight.story, day) : null;
   // Whoever they brought is as good as they ever were at whatever it is they do.
   const partner = partnerNow({ story, npcs });
-  const as = partner && partner.id === fight.mate ? { [partner.id]: partner.as } : null;
+  const theirs = partner && partner.id === fight.mate ? [[partner.id, partner.as] as const] : [];
+  // And so is a friend who steps in, once it is more than hands.
+  for (const { id, kind } of besideNow(fight, standoff, feelingsOf(npcs))) {
+    const good = npcs.find((n) => keyOf(n) === id);
+    const as = kind !== "fists" && good && goodAtOf(good);
+    if (as && !theirs.length) theirs.push([id, as]);
+  }
+  const as = theirs.length ? Object.fromEntries(theirs) : null;
   const saved = await stageScene(campaignId, scene);
   await enterSceneCombat(
     campaignId,

@@ -91,7 +91,16 @@ import {
   type JobSeedFilter,
   type LifeHook,
 } from "./hookOffer";
-import { drawJob, heardAbout, stillStands, tiesFrom, type Work } from "./nextJob";
+import { acquaintanceOf } from "@/features/campaign/people";
+import {
+  drawJob,
+  heardAbout,
+  payerIn,
+  stillStands,
+  theirCall,
+  tiesFrom,
+  type Work,
+} from "./nextJob";
 import { castMemberInRole, ensureCast } from "@/features/campaign/castSeeding";
 import { readTheDead, type Dead } from "@/features/campaign/theDead";
 import type { OracleAnswer } from "@/features/campaign/oracles";
@@ -353,18 +362,19 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
   });
   const filter = seedFilterFrom(climb.tier, standingsFrom(factionRows));
   const dead = readTheDead(full.flags);
-  const offered = situationRows.flatMap((row) => {
-    const id = (row.data as { missionId?: unknown } | null)?.missionId;
-    return typeof id === "string" ? [id] : [];
+  const offers = situationRows.flatMap((row) => {
+    const { missionId: id, brokerKey: by } = (row.data ?? {}) as Record<string, unknown>;
+    return typeof id === "string" ? [{ id, by: typeof by === "string" ? by : "" }] : [];
   });
+  const gone = dead.map((d) => d.name);
+  const payer = payerIn(cast.npcs, gone);
   const work: Work = {
-    offered,
+    offered: offers.map((o) => o.id),
+    calls: offers.map((o) => o.by),
+    payer,
     known: knownDistrictsOf(full.campaign),
     filter,
-    ties: tiesFrom(
-      cast.npcs,
-      dead.map((d) => d.name),
-    ),
+    ties: tiesFrom(cast.npcs, gone),
     after: heardAbout(settledJobs),
     taken: [
       character.character.name,
@@ -378,12 +388,21 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
   // else was going. The other one waits its turn.
   const story = nextStory(
     { jobs: tallyFrom(full.flags).jobsFinished, reputation: climb.reputation.level },
-    offered,
+    work.offered,
   );
-  // Work comes through the fixer the character actually has, not a new name.
+  // Work comes through the fixer the character actually has, not a new name, or through
+  // whoever else said they would ring.
+  const caller =
+    !story && payer && theirCall(work)
+      ? {
+          key: payer.key,
+          name: payer.npc.name,
+          standing: acquaintanceOf(payer.npc)?.is ?? "",
+        }
+      : castMemberInRole(cast.npcs, "fixer");
   const { missionId: wireMissionId, wire } = wireOfferFor(
     story ? story.id : next,
-    castMemberInRole(cast.npcs, "fixer"),
+    caller,
     places,
     // A job on the character's own streets arrives knowing more than a job
     // across the city, before they have accepted anything.
@@ -567,7 +586,11 @@ export async function rollWireForward(
   work: Work,
   offered: Mission,
 ): Promise<void> {
-  const job = drawJob({ ...work, offered: [...work.offered, offered.id] });
+  const job = drawJob({
+    ...work,
+    offered: [...work.offered, offered.id],
+    calls: [...(work.calls ?? []), theirCall(work) ? work.payer!.key : ""],
+  });
   await setCampaignFlag(campaignId, NEXT_JOB_SEED_FLAG, job as unknown as Json);
 }
 

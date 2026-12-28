@@ -34,6 +34,7 @@ import {
   type SituationUpsert,
 } from "@/lib/backend";
 import { castMemberFrom } from "./castSeeding";
+import { movesOnOf } from "./fromBefore";
 
 /** The situation key an arc beat is filed under. One per person, like a move. */
 export function arcSituationKey(npcKey: string): string {
@@ -70,6 +71,13 @@ export function arcPeopleFor(npcs: CampaignNpc[], campaignId: string): ArcPerson
     out.push(person);
   }
   return out;
+}
+
+/** Somebody who was always going to make a first move by today, and has not made it. */
+export function overdueFoe(npcs: CampaignNpc[], campaignId: string, day: number): ArcPerson | null {
+  const npc = npcs.find((n) => (movesOnOf(n) ?? Infinity) <= day);
+  const person = npc && arcPersonFor(npc, campaignId);
+  return person && person.state.stage === 0 ? person : null;
 }
 
 /** What somebody looks like tonight, if they have a story. */

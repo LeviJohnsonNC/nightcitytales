@@ -18,6 +18,7 @@ import {
   matterNews,
   paidBack,
   memoryId,
+  NOTICED,
   peopleAfter,
   readPersonLook,
   stableKey,
@@ -41,6 +42,7 @@ import { flavorSubjectLabel, FLAVOR_SUBJECTS } from "@/features/cast/flavorArt";
 import type { Dead } from "./theDead";
 import {
   appendCampaignEvent,
+  fileStartingEvent,
   saveCampaignNpc,
   setNpcDisposition,
   listSituations,
@@ -356,4 +358,21 @@ export async function rememberDay(input: {
   const now = npcs.find((n) => keyOf(n) === turn.who.key);
   const disposition = (now && colder.get(now.id)) ?? turn.who.disposition;
   return { turn, news: matterNews({ ...turn, who: { ...turn.who, disposition } }, day) };
+}
+
+/** A first fixer finding out about a second one, once however many times it is written. */
+export async function rememberNoticed(
+  campaignId: string,
+  fixer: CampaignNpc,
+  other: string,
+  day: number,
+): Promise<void> {
+  const fact = NOTICED.fact.replace("{other}", other);
+  const made = { who: keyOf(fixer), name: fixer.name, at: "", day, kind: "slight" as const, fact };
+  const memories = [{ id: memoryId(made), ...made }];
+  await fileStartingEvent(campaignId, "noticed", {
+    type: LEDGER_EVENTS.peopleRemember,
+    summary: fixer.name,
+    data: peopleRememberEventData({ memories, changes: [], warmer: [] }) as unknown as Json,
+  });
 }

@@ -23,6 +23,7 @@ import { asDeed, memoryId, type Memory, type MemoryKind } from "./memories";
 import { stableKey } from "./mission";
 import { ORIGIN_COLDER, originOf } from "./origins";
 import { nightOfTheirs } from "./readBack";
+import type { FriendRole } from "./skirmish/rules";
 import type { You, YourPeople } from "./you";
 import { dangerOf, friendOf, takenFrom, type Payer } from "./yourPeople";
 
@@ -40,6 +41,8 @@ export type StartingContact = {
   sex?: Sex;
   /** A portrait on file, for somebody the city has no picture of by name. */
   face?: string;
+  /** They ring with work: whose it is, whose it never is, and whose back it is behind. */
+  calls?: { from: FactionId | null; not: FactionId | null; behind: string | null };
 };
 /** What one of the six starts with that a stranger's would not. */
 export type StartingCast = {
@@ -49,6 +52,8 @@ export type StartingCast = {
   /** How badly they want the player, and the day they are sure to have moved by. */
   danger?: number;
   movesOn?: number;
+  /** What they were always any good at, for whoever has the player’s back. */
+  goodAt?: FriendRole;
 };
 export type StartingItem = { kind: ItemKind; itemId: string };
 export type StartingLife = {
@@ -151,7 +156,11 @@ export function startingLife(input: {
   colder(origin.cold, ORIGIN_COLDER);
 
   const friend = people.friend ? member("friend") : undefined;
-  if (friend) remember(friend, "promise", asDeed(lower(friendOf(people.friend)!.asks)));
+  if (friend) {
+    const { asks, goodAt } = friendOf(people.friend)!;
+    out.cast[friend.key] = { goodAt };
+    remember(friend, "promise", asDeed(lower(asks)));
+  }
 
   const enemy = people.enemy ? member("enemy") : undefined;
   const night = nightOfTheirs({ you, people });
@@ -181,7 +190,13 @@ export function startingLife(input: {
   const { payer, supplier } = people;
   if (payer) {
     const { name, at, is, sex, face } = payer;
-    inPhone({ name, at, is, feels: starts.payer, ...(sex && { sex }), ...(face && { face }) });
+    const calls = {
+      from: payer.with,
+      not: payer.rival,
+      behind: payer.kind === "fixer" ? (member("fixer")?.key ?? null) : null,
+    };
+    const feels = starts.payer;
+    inPhone({ name, at, is, feels, calls, ...(sex && { sex }), ...(face && { face }) });
     colder(payer.rival, starts.rival);
   }
   if (supplier?.shop) {

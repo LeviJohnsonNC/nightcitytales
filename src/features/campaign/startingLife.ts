@@ -54,7 +54,7 @@ export function startingLifeFor(input: {
 
 /** Somebody they knew before any of this, as the phone keeps everybody. */
 export function contactRow(contact: StartingContact, day: number): StartingNpc {
-  const { key, name, is, at, who, feels, sex, face } = contact;
+  const { key, name, is, at, who, feels, sex, face, calls } = contact;
   const gender = sex === "nonbinary" ? undefined : sex;
   const look = readPersonLook({
     ...lookFromWords(`${name}, ${is}`),
@@ -65,7 +65,12 @@ export function contactRow(contact: StartingContact, day: number): StartingNpc {
     key,
     name,
     disposition: feels,
-    data: { lastSeenDay: day, met, ...(face && { portraitFace: face }) } as unknown as Json,
+    data: {
+      lastSeenDay: day,
+      met,
+      ...(face && { portraitFace: face }),
+      ...(calls && { calls }),
+    } as unknown as Json,
   };
 }
 

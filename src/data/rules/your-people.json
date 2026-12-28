@@ -356,8 +356,9 @@
     ]
   },
   "starts": {
-    "note": "noticed is what a first fixer holds against the player the first time a job for the second one is finished.",
+    "note": "calls.one: one offer in this many is brought by whoever pays the player besides the fixer, starting with the second. noticed is what a first fixer holds against the player the first time a job for the second one is finished.",
     "payer": 1,
+    "calls": { "one": 2 },
     "rival": -1,
     "visits": 6,
     "favor": "a favor, for opening the back room to you",

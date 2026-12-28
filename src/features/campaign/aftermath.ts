@@ -17,6 +17,7 @@ import {
   describeSettlement,
   jobPayment,
   getFaction,
+  NOTICED,
   readMechanicalCost,
   jobApproach,
   jobApproachData,
@@ -34,6 +35,7 @@ import {
 } from "@/engine";
 import {
   getCampaign,
+  listCampaignEventsOfTypes,
   listCampaignFactions,
   listCurrentJobEvents,
   listClocks,
@@ -42,6 +44,8 @@ import {
   type Json,
   type SettleJobPayload,
 } from "@/lib/backend";
+import { callsOf } from "./fromBefore";
+import { rememberNoticed } from "./people";
 import { applyPlaceObservations } from "./placeState";
 import { tallyFrom } from "./tally";
 
@@ -165,6 +169,29 @@ export async function settleAftermath(input: AftermathInput): Promise<AftermathR
         disposition: after,
       });
       people.push({ key: brokerKey, name: existing.name, before: existing.disposition, after });
+    }
+  }
+
+  // The first job they finish for a second fixer is the one the first fixer hears about.
+  const ringer = brokerKey ? full.npcs.find((npc) => npc.npc_id === brokerKey) : undefined;
+  const behind = ringer && callsOf(ringer)?.behind;
+  const fixer = behind ? full.npcs.find((npc) => npc.npc_id === behind) : undefined;
+  if (ringer && fixer && fixer.status !== "dead" && payment.brokerStanding > 0) {
+    const settled = await listCampaignEventsOfTypes(input.campaignId, [SETTLEMENT_EVENT]);
+    const paidBefore = settled.some((e) => {
+      const { brokerKey: by, payment: was } = (e.data ?? {}) as Partial<AftermathReport>;
+      return by === brokerKey && (was?.brokerStanding ?? 0) > 0;
+    });
+    if (!paidBefore) {
+      const after = clampDisposition(fixer.disposition + NOTICED.by);
+      npcPlans.set(behind!, {
+        id: fixer.id,
+        npc_key: behind!,
+        name: fixer.name,
+        disposition: after,
+      });
+      people.push({ key: behind!, name: fixer.name, before: fixer.disposition, after });
+      await rememberNoticed(input.campaignId, fixer, ringer.name, full.campaign.day);
     }
   }
 
