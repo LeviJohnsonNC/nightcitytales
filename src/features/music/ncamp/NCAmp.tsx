@@ -172,10 +172,19 @@ const TRANSPORT: { glyph: Glyph; label: string; run: () => void }[] = [
   { glyph: "next", label: "Next (B)", run: next },
 ];
 
+/** How wide the windows are drawn, before any zoom (`.ncamp-stack`). */
+const WIDTH = 275;
+
 export function NCAmp({
   compact = false,
+  rise = false,
   children,
-}: { compact?: boolean; children?: ReactNode } = {}) {
+}: {
+  compact?: boolean;
+  /** For a player at the bottom of the screen: the windows open above it. */
+  rise?: boolean;
+  children?: ReactNode;
+} = {}) {
   const state = useSyncExternalStore(subscribePlayer, getPlayerState, getPlayerState);
   const [ui, setUi] = useUi();
 
@@ -207,19 +216,24 @@ export function NCAmp({
   // at its z-index: the game's later controls painted through them. So they are
   // rendered on the body, fixed under the strip and kept there as the page scrolls.
   const anchor = useRef<HTMLDivElement>(null);
-  const [at, setAt] = useState<{ top: number; right: number } | null>(null);
+  const [at, setAt] = useState<{ edge: number; left: number; right: number } | null>(null);
   useLayoutEffect(() => {
     if (!ui.open) return;
     let frame = 0;
-    const place = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const r = anchor.current?.getBoundingClientRect();
-        if (r) setAt({ top: r.bottom, right: document.documentElement.clientWidth - r.right });
+    const measure = () => {
+      const r = anchor.current?.getBoundingClientRect();
+      if (!r) return;
+      setAt({
+        edge: rise ? window.innerHeight - r.top : r.bottom,
+        left: r.left,
+        right: document.documentElement.clientWidth - r.right,
       });
     };
-    const r = anchor.current?.getBoundingClientRect();
-    if (r) setAt({ top: r.bottom, right: document.documentElement.clientWidth - r.right });
+    const place = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measure);
+    };
+    measure();
     window.addEventListener("scroll", place, true);
     window.addEventListener("resize", place);
     return () => {
@@ -227,7 +241,7 @@ export function NCAmp({
       window.removeEventListener("scroll", place, true);
       window.removeEventListener("resize", place);
     };
-  }, [ui.open]);
+  }, [ui.open, rise]);
 
   const radioPanel = useRef<HTMLDivElement>(null);
   const radioOpened = useRef(false);
@@ -242,10 +256,23 @@ export function NCAmp({
     }
   }, [compactOpen]);
   const preferredZoom = ui.double ? 2 : 1.5;
-  const zoom =
-    compactOpen && at
-      ? Math.min(preferredZoom, (document.documentElement.clientWidth - at.right - 8) / 275)
-      : preferredZoom;
+  const across = at ? document.documentElement.clientWidth : 0;
+  const zoom = !at
+    ? preferredZoom
+    : rise
+      ? Math.min(preferredZoom, (across - 16) / WIDTH)
+      : compactOpen
+        ? Math.min(preferredZoom, (across - at.right - 8) / WIDTH)
+        : preferredZoom;
+  // Opening upward it starts from the button's own left edge, and never off either side.
+  const where = !at
+    ? undefined
+    : rise
+      ? {
+          bottom: at.edge,
+          right: Math.min(across - 8 - WIDTH * zoom, Math.max(8, across - at.left - WIDTH * zoom)),
+        }
+      : { top: at.edge, right: at.right };
 
   const nextVis = (): VisMode =>
     ui.vis === "spectrum" ? "scope" : ui.vis === "scope" ? "off" : "spectrum";
@@ -278,7 +305,8 @@ export function NCAmp({
           <div
             className="ncamp ncamp-layer"
             data-skin={ui.skin}
-            style={{ top: at.top, right: at.right }}
+            data-rise={rise || undefined}
+            style={where}
           >
             <div
               className="ncamp-stack"
@@ -288,9 +316,9 @@ export function NCAmp({
               aria-label="NCAmp"
               style={{
                 zoom,
-                ...(compactOpen && at
+                ...(compactOpen || rise
                   ? {
-                      maxHeight: (window.innerHeight - at.top - 8) / zoom,
+                      maxHeight: (window.innerHeight - at.edge - 8) / zoom,
                       overflowY: "auto" as const,
                     }
                   : {}),

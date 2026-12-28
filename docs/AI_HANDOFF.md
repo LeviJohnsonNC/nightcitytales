@@ -1,4 +1,15 @@
-**Four characters · 2026-12-28 17:56:07 UTC** · Night City Tales on codex/character-likeness-pilot from 2beabe3d. Null, Sterling, Diesel and Ember only. [Pilot record](character-pilot/PROGRESS.md) at e663ae54. Complete the owner gallery and rerun timed-out Playwright checks, then merge origin/main’s creator handoff with the pilot record and test the combination. Hold expansion.
+**Four characters · 2026-12-28 18:10:30 UTC** · Night City Tales on codex/character-likeness-pilot from 2beabe3d with main 86af701a. Null, Sterling, Diesel and Ember only. [Pilot record](character-pilot/PROGRESS.md) at 00d0a86a. Check the combined creator, finish two finer hand placements and rerun the comparison and browser checks. [PR #601](https://github.com/LeviJohnsonNC/nightcitytales/pull/601) remains a four-character review.
+
+# Character creation, rebuilt: part 1 built · 28 December 2026 16:20 UTC
+
+- [PR #600](https://github.com/LeviJohnsonNC/nightcitytales/pull/600), claude/determined-bell-747kiy from 2beabe3d. [The plan](character-creation-plan.md) ·
+  [every picture it needs, as prompts](character-creation-art.md). `/create` is not touched.
+- Part 1 of four is act one at `/test-create`: `src/features/creator`, `src/engine/{firstLook,outfits}.ts` and their data. The owner said yes to all five questions at the end of the plan.
+- Held by `creator.test.ts`, `firstLook.test.ts` and `e2e/test-create.spec.ts` (three screens, dice only, reload, no 3D, no paid request). Not seen on a real phone.
+- **Waits for the owner to play it.** Parts 2 to 4 each wait for their word.
+- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/character-creation-plan.md. Here is what I thought of part 1: …"
+
+**Models · 2026-12-28 13:32:47 UTC** · Night City Tales on codex/night-city-character-models over main f908d0fb. [PR #597](https://github.com/LeviJohnsonNC/nightcitytales/pull/597) includes the Solo and full cast. [Review the models](character-models/REVIEW.md) · [Checks through 9856e456](character-models/PROGRESS.md). Films and gallery stay local. Confirm the current PR checks and leave merging to the owner. Next, compare the same saved character at home and in a resumed fight on a phone.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 
@@ -88,23 +99,12 @@ All merged, none of it played in the game by the owner yet:
 - #567 [42 pieces only the city's shops have](home.md#furniture-from-the-city). Six keeper portraits are open (prompts in
   [art-style](art-style.md)); initials until then.
 - #564 [seven homes, moving, buying, and a first home to pick](home.md#every-home-and-moving).
+- #562 [the container in the real game](home.md#in-the-game).
 
-# Heywood Docks · 25 December 2026 23:50 UTC
+# Combat art, merged · 25 December 2026
 
-- [PR #563](https://github.com/LeviJohnsonNC/nightcitytales/pull/563) merged. The owner tested [Heywood](heywood.md) and liked it.
-- fe87b983 passed 7,514 tests, typecheck, build and lint (16 warnings). Seed 3, narrow view, reduced motion and venue isolation checked.
-- Captures at 2d1f5c3a. Rain heard separately. Hosted play and physical phone unverified here.
-
-# Home in the game, part 1 · 25 December 2026
-
-- Merged as #562: [the container in the real game](home.md#in-the-game). Real money, saved with the campaign,
-  own character, real nights, and a line for the Game Master.
-
-# Previous combat art · 25 December 2026
-
-- [Continental](continental.md) merged in [#561](https://github.com/LeviJohnsonNC/nightcitytales/pull/561). Takeover and expiry checked at 3142e562.
-- [Totentanz](totentanz.md) merged in [#560](https://github.com/LeviJohnsonNC/nightcitytales/pull/560). Lighting and playback checked through 997d6a9f.
-- Both passed typecheck, build, lint and tests. Hosted play, physical phone and full mix unverified.
+- [Heywood](heywood.md) (#563, tested and liked by the owner), [Continental](continental.md) (#561),
+  [Totentanz](totentanz.md) (#560). Physical phone and full mix unverified.
 
 # The player's side of a fight · 25 December 2026
 

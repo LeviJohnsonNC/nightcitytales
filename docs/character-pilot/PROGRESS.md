@@ -75,3 +75,9 @@ Next — Refresh only Null, Sterling and Diesel’s stock picker thumbnails. Cap
 E663ae54 updated only the three stock role thumbnails. The game’s Ember card was identical between the two equipped scenes, distinct on changing to streetwear. The offline review now has 60 angles per head and body per side plus both phone recordings and fixed-camera comparisons. All five paired walks arrived at frames 75 and 135. All opening shots start on frame 48. Vex’s two complete rotations differ by at most one channel level. The stock cards and four side-by-side boards were inspected. Software Chromium timed out late in two checks while processing the recordings. Investigation is open. New main 86af701a adds a separate character creator. The only overlapping file is docs/AI_HANDOFF.md.
 
 Next — Complete the owner gallery and rerun timed-out Playwright checks, then merge origin/main’s creator handoff with the pilot record and test the combination. Hold expansion.
+
+## 2026-12-28 18:10:30 UTC · 00d0a86a
+
+The offline gallery passed Chromium Metal and WebKit. Both engines decoded all 1,200 angles and 15 clips. Compared the four desktop firing poses and Vex. Confirmed Diesel’s shot left Saint staggered at 8 of 22 HP in both builds. Badges, cards, no-GL, restored surfaces and role checks passed on both engines. A side view showed Null’s left hand hovering as she turned. A local wrist test tracks her fastener and Sterling’s lapel through both glances. Current main 86af701a overlapped only in the handoff. Kept all of main’s handoff and prepended this record. The combined checkout is /private/tmp/nct-four-integration-01a2af4d on port 5874. The earlier software run continues separately on the unchanged build.
+
+Next — Check the combined creator, finish two finer hand placements and rerun the comparison and browser checks. [PR #601](https://github.com/LeviJohnsonNC/nightcitytales/pull/601) remains a four-character review.

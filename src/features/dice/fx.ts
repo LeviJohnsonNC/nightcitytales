@@ -289,3 +289,15 @@ export function buzz(pattern: number | number[]): void {
     /* some browsers throw without a gesture */
   }
 }
+
+/** A camera over a door: the relay, the flash charging down and the shutter. */
+export function playShutter(): void {
+  const a = live();
+  if (!a) return;
+  const { c, out } = a;
+  const now = c.currentTime;
+  click(c, out, now, 0.9, 3200);
+  click(c, out, now + 0.07, 0.7, 1400);
+  tone(c, out, now + 0.02, 5200, 0.5, 0.05, "sine");
+  duckMusic(900);
+}

@@ -641,6 +641,14 @@ not in the JSON, or the next run will drop them. Re-running it should leave
 - `src/features/chargen/` owns the character-creation wizard, Zustand state,
   validation orchestration, draft syncing, character-sheet presentation, and
   save-payload assembly.
+- `src/features/creator/` is the character creation being rebuilt in four parts ([the plan](docs/character-creation-plan.md)),
+  on `/test-create` until the last one; `/create` is still chargen's. It adds no second character: `answers.ts` turns every answer
+  into a patch on chargen's own store, so both creators make the same `ChargenState`. `scenes.ts` is the list of scenes and the only
+  place that says when one is done and what the lit button reads; `Chair.tsx` is the one frame around them all, and its button never
+  moves (`e2e/test-create.spec.ts` measures it). `dice.ts` decides a scene, `Tray.tsx` writes it once the dice land. Rules and lists are
+  `engine/firstLook.ts` over `first-look.json` and `engine/outfits.ts` over `outfits.json` (`houseRule: true`). `stage.ts` holds the one live
+  figure; a device that cannot draw it must still be able to finish. What the fixers say is `sitdown` in `fixer-interview.json`, and a
+  Role's three lines (`roleCards.ts`) name moves the engine really has.
 - `src/features/roster/` owns saved-character lists, sheets, duplication, and
   edit-as-new-draft behavior.
 - `src/features/play/` owns what surrounds a turn: which screen a campaign is on
@@ -873,6 +881,7 @@ Public routes:
 - `/test-fight` — the new fight on its own, or `?at=<place>` with the game's own people and maps
   (docs/skirmish.md); no auth data or campaign writes
 - `/test-home` — the home on its own, with play money (docs/home.md); no auth data or campaign writes
+- `/test-create` — act one of the new character creation (docs/character-creation-plan.md); kept in the browser, no auth data, nothing paid
 - `/api/generate-portrait` (server HTTP route)
 
 Routes under `src/routes/_authenticated/` require a Supabase user session:
@@ -1278,7 +1287,7 @@ typecheck, tests, and a production build in proportion to the change. Do not use
 formatting commands indiscriminately in a dirty worktree.
 
 `bun run test:browser` runs the pages anybody can open (`/`, `/login`, `/style`,
-`/scene-review`, `/shop-review`, `/test-fight`, `/test-home`) in a real Chromium: no script error, nothing requested that is
+`/scene-review`, `/shop-review`, `/test-fight`, `/test-home`, `/test-create`) in a real Chromium: no script error, nothing requested that is
 missing, no sideways scroll at desktop and phone width, and an axe scan against
 WCAG 2 A and AA (`e2e/`, `playwright.config.ts`). It needs `bunx playwright
 install chromium` once, is not part of `bun run test`, and runs in CI only by
