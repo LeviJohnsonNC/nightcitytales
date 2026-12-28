@@ -15,7 +15,11 @@ import {
   type MadeUpRoom,
 } from "@/engine";
 import { centreOf, reachableTiles, tileOf } from "@/engine/grid";
-import { sceneCombatants, startEncounterPayload } from "@/features/play/encounterModel";
+import {
+  callOffPayload,
+  sceneCombatants,
+  startEncounterPayload,
+} from "@/features/play/encounterModel";
 
 const template = readFileSync(
   new URL("../../supabase/replay/life-fight.test.sql", import.meta.url),
@@ -149,6 +153,27 @@ for (const [at, room, ground] of spots)
         .replace("__FIGHT__", () => literal(first.encounter))
         .replace("__AGAIN_MANIFEST__", () => literal({ version: 1, scene: again.scene }))
         .replace("__AGAIN__", () => literal(again.encounter))
+        .replace("__CALL_OFF__", () =>
+          literal(
+            callOffPayload(
+              {
+                id: "__ENCOUNTER__",
+                version: 0,
+                layout: { version: again.scene.layout.version },
+                round: 1,
+                active_index: 0,
+                order_ids: again.encounter.order_ids ?? [],
+              },
+              {
+                hp_current: 0,
+                hp_max: 40,
+                seriously_wounded_threshold: 20,
+                wound_state: "mortal",
+                mortal_save_failures: 2,
+              },
+            ),
+          ),
+        )
         .replace("__MOVED__", () => literal(moved))
         .replace("__DAMAGE__", () => literal(piece ? { [piece.id]: coverMaxHp(piece) } : {})),
     );

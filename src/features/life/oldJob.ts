@@ -6,11 +6,13 @@
 import { DEFAULT_START, phaseOf } from "@/engine";
 import {
   appendCampaignEvent,
+  getActiveFight,
+  getCampaign,
   setCampaignPhase,
   updateCampaign,
-  updateEncounter,
   type CampaignScreenRow,
 } from "@/lib/backend";
+import { callOffFight } from "@/features/campaign/oldFight";
 import { isOpenRun } from "./lifeJob";
 
 export const FELL_THROUGH =
@@ -28,7 +30,10 @@ export async function letGoOfOldJob(
   row: CampaignScreenRow,
 ): Promise<CampaignScreenRow> {
   if (!onOldJob(row)) return row;
-  for (const fight of row.encounters) await updateEncounter(fight.id, { status: "resolved" });
+  if (row.encounters.length) {
+    const [full, fight] = await Promise.all([getCampaign(id), getActiveFight(id)]);
+    if (fight && full?.vitals) await callOffFight(fight, full.vitals);
+  }
   // The line first: a failure after it leaves them on the job, and the next look finishes it.
   await appendCampaignEvent({
     campaign_id: id,

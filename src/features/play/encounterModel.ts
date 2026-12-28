@@ -30,10 +30,12 @@ import type {
   Campaign,
   CampaignInventoryItem,
   CampaignVitals,
+  Encounter,
   EncounterCombatant,
   FullCharacter,
   FullEncounter,
   Json,
+  SaveEncounterPayload,
 } from "@/lib/backend";
 import { liveInventory } from "./liveInventory";
 import { effectiveStatsRecord, type Fitted } from "./playModel";
@@ -357,5 +359,45 @@ export function startEncounterPayload(input: {
         data: (input.data[c.id] ?? {}) as unknown as Json,
       };
     }),
+  };
+}
+
+/** The last save of a fight nobody can go on with (`campaign/oldFight.ts`). Its receipt says it
+ * was called off, so nothing is owed for it (`pendingFight`), and nothing about it is told. */
+export function callOffPayload(
+  encounter: Pick<Encounter, "id" | "version" | "layout" | "round" | "active_index" | "order_ids">,
+  vitals: Pick<
+    CampaignVitals,
+    "hp_current" | "hp_max" | "seriously_wounded_threshold" | "wound_state" | "mortal_save_failures"
+  >,
+): SaveEncounterPayload {
+  const layout = encounter.layout as { version?: number } | null;
+  const down = vitals.hp_current < 1;
+  return {
+    encounter_id: encounter.id,
+    version: encounter.version,
+    lifecycle_version: 1,
+    ...(typeof layout?.version === "number" && { layout_version: layout.version }),
+    round: encounter.round,
+    active_index: encounter.active_index,
+    order_ids: encounter.order_ids as string[],
+    status: "resolved",
+    combatants: [],
+    player: {
+      hp_current: down ? 1 : vitals.hp_current,
+      wound_state: down
+        ? woundStateFor(1, vitals.hp_max, vitals.seriously_wounded_threshold)
+        : vitals.wound_state,
+      mortal_save_failures: down ? 0 : vitals.mortal_save_failures,
+    },
+    completion: {
+      summary: "It came to nothing.",
+      data: {
+        encounterId: encounter.id,
+        status: "resolved",
+        calledOff: true,
+        sceneResult: { version: 1 },
+      },
+    },
   };
 }

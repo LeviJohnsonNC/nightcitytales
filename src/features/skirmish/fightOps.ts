@@ -16,7 +16,8 @@ import {
   saveLiveEncounter,
   type LiveEncounter,
 } from "@/features/campaign/encounterState";
-import { DEFAULT_START, woundStateFor } from "@/engine";
+import { callOffFight } from "@/features/campaign/oldFight";
+import { DEFAULT_START } from "@/engine";
 import {
   appendCampaignEvent,
   getActiveFight,
@@ -25,8 +26,8 @@ import {
   setInventoryAmmo,
   setInventoryQuantity,
   updateCampaignVitals,
-  updateEncounter,
   type FullCampaign,
+  type FullEncounter,
 } from "@/lib/backend";
 import type { Skirmish, SkirmishEvent } from "@/engine/skirmish";
 import { ledgerOf } from "./fightLedger";
@@ -126,14 +127,9 @@ export const BLEW_OVER =
   "It blows over. Somebody shouts, somebody runs, and by the time you look round there is nobody left to swing at. You are still on your feet, and nothing is broken that wasn't before.";
 
 /** Let go of one of those: nobody is charged for it, and the player is where they stood. */
-async function letGo({ campaign, vitals }: FullCampaign, encounterId: string) {
-  await updateEncounter(encounterId, { status: "resolved" });
-  if (vitals && vitals.hp_current < 1)
-    await updateCampaignVitals(campaign.id, {
-      hp_current: 1,
-      wound_state: woundStateFor(1, vitals.hp_max, vitals.seriously_wounded_threshold),
-      mortal_save_failures: 0,
-    });
+async function letGo({ campaign, vitals }: FullCampaign, fight: FullEncounter) {
+  if (!vitals) throw new Error("This fight could not be loaded.");
+  await callOffFight(fight, vitals);
   // With nothing about a fight on it, this is also what says none is owed (`pendingFight`).
   await appendCampaignEvent({
     campaign_id: campaign.id,
@@ -148,7 +144,7 @@ export async function loadFight(campaignId: string) {
   const [full, fight] = await Promise.all([getCampaign(campaignId), getActiveFight(campaignId)]);
   if (!full || !fight) return { kind: "none" } as const;
   if (!goesOn(fight)) {
-    await letGo(full, fight.encounter.id);
+    await letGo(full, fight);
     return { kind: "none" } as const;
   }
   const live = liveFrom(fight);

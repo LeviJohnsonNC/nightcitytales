@@ -141,6 +141,8 @@ export function pendingFight(events: readonly Row[]): PendingFight | null {
       return settled && { stage: "tell", report: settled.report, rolled };
     }
     if (event.type === "encounter_ended") {
+      // Called off, not fought out (`campaign/oldFight.ts`): nothing came of it.
+      if (data["calledOff"]) return null;
       const id = lifeFightId(data["origin"]);
       const fight = id ? startedBy(events.find((e) => e.id === id)) : null;
       return fight

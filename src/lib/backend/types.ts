@@ -115,7 +115,6 @@ export type FullCampaign = {
 // types are refreshed by the deployment workflow after the migration is applied.
 export type Encounter = Row<"encounters"> & { origin?: Json | null };
 export type EncounterInsert = Insert<"encounters">;
-export type EncounterUpdate = Update<"encounters">;
 
 export type EncounterCombatant = Row<"encounter_combatants">;
 

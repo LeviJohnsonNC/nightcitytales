@@ -3,7 +3,7 @@
  * /src/lib/backend, the only layer allowed to touch the Cloud client.
  */
 import { backendClient } from "./client";
-import type { Encounter, EncounterCombatant, EncounterUpdate, FullEncounter, Json } from "./types";
+import type { Encounter, EncounterCombatant, FullEncounter, Json } from "./types";
 
 function unwrap<T>(res: { data: T | null; error: { message: string } | null }): T {
   if (res.error) throw new Error(res.error.message);
@@ -165,10 +165,4 @@ export async function getEncounter(id: string): Promise<FullEncounter | null> {
     .eq("encounter_id", id)
     .order("initiative", { ascending: false });
   return { encounter, combatants: unwrap(combatantsRes) ?? [] };
-}
-
-export async function updateEncounter(id: string, patch: EncounterUpdate): Promise<Encounter> {
-  return unwrap(
-    await backendClient.from("encounters").update(patch).eq("id", id).select("*").single(),
-  );
 }
