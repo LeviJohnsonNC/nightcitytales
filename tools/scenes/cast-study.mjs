@@ -262,6 +262,9 @@ try {
         }
         const raise = params.get("raise");
         if (raise) {
+          // The ready preview may already hold a sidearm. An override
+          // must replace that prop before the renderer fits either palm.
+          preview.parts = preview.parts.filter((p) => p.mount || !p.part.startsWith("held-"));
           const part = "held-" + raise;
           await preview.studio.load([part], [look], "portrait");
           const rig = preview.body;

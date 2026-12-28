@@ -305,6 +305,8 @@ function fingers(m: Sculpt, side: Side, hand: Bone, metal: boolean, gloves = fal
   const p = armSpace(pose[hand], side, 0.39);
   const palm = [
     // mm, width, depth, UV row and the two sides of the hand.
+    [-31, 0.58, 0.74, 438, 175, 22, 577, 25, 960, 22, 1331, 24],
+    [-24, 16, 22, 451, 176, 42, 577, 44, 960, 42, 1331, 44],
     [-16, 22, 28, 466, 177, 56, 577, 60, 961, 55, 1331, 54],
     [1, 26.6, 32, 493, 178, 60, 575, 61, 957, 57, 1331, 51],
     [22, 26, 38, 545, 181, 63, 576, 68, 958, 56, 1333, 58],
@@ -317,9 +319,9 @@ function fingers(m: Sculpt, side: Side, hand: Bone, metal: boolean, gloves = fal
   m.ring(
     layer,
     24,
-    15,
+    21,
     (a, t) => {
-      const y = lerp(-16, 92, t);
+      const y = lerp(-31, 92, t);
       const c = spow(Math.cos(a), 0.72),
         s = spow(Math.sin(a), 0.81);
       const z = c * section(palm, y, 2);
@@ -331,6 +333,8 @@ function fingers(m: Sculpt, side: Side, hand: Bone, metal: boolean, gloves = fal
         (1.7 * Math.cos(z * 0.303) * bell(y - 56, 24) + 1.1 * bell(y - 73, 8)) * smooth(0, 1, s);
       return {
         p: p(s * section(palm, y, 1) + tendons, y, z),
+        // Carry the heel of the palm into the sleeve as the wrist rolls.
+        joint: [side > 0 ? "foreR" : "foreL", hand, smooth(-37, 9, y)],
         uv: [outer, row, inside, row + 17 * t, smooth(0.39, -0.28, s)],
         occlusion: 0.99 - 0.21 * smooth(-0.25, -0.87, s),
       };
@@ -388,6 +392,7 @@ function fingers(m: Sculpt, side: Side, hand: Bone, metal: boolean, gloves = fal
           : [246 + 72 * t + Math.cos(a) * 6, 579 + t * 187],
         occlusion: 0.96 - 0.21 * bell(t - 0.44, 0.048),
         flex: [11, ...sub(pad(t, a, true), start)],
+        curl: [t * 40, 0],
       };
     },
     side < 0,
@@ -398,7 +403,10 @@ function fingers(m: Sculpt, side: Side, hand: Bone, metal: boolean, gloves = fal
       [0.74, 12.6, "rubber"],
     ] as const) {
       const pos = p(...thumb(t));
-      m.stud(material, pos, [r, r, r], { flex: [11, ...sub(p(...thumb(t, true)), pos)] });
+      m.stud(material, pos, [r, r, r], {
+        flex: [11, ...sub(p(...thumb(t, true)), pos)],
+        curl: [t * 40, 0],
+      });
     }
     m.tube("glow", 7, 4, (t) => p(27.2, 28 + t * 18, 0), 1.28);
   }

@@ -35,6 +35,7 @@ uniform mat4 skin[${BONES.length}];
 uniform vec4 expression;
 uniform vec4 hand[2];
 uniform mat2x3 handPlane[2];
+uniform vec3 contact;
 uniform bool fist;
 uniform float pocket;
 uniform vec4 style;
@@ -74,7 +75,25 @@ void main() {
       }
     }else if(j==9)local+=flex.yzw*pocket;
     else if(j==8)local+=flex.yzw*expression.x;
-    else if(j==11){if(fist)local+=flex.yzw;}
+    else if(j==11){
+      if(fist)local+=flex.yzw;
+      else{
+        bool right=int(bones.x+.5)==${BONES.indexOf("handR")};
+        // The base joint stays on the palm. Swing around the back of
+        // a handle before straightening the thumb along its other side.
+        float t=curl.x/120.;
+        float close=smoothstep(.06,.72,t);
+        float around=close*(1.-smoothstep(.47,.968,t));
+        mat2x3 plane=handPlane[right?0:1];
+        vec3 edge=cross(plane[0],plane[1])*(right?1.:-1.);
+        if(right){
+          local+=contact.x*(plane*vec2(-29.*close-7.*around,-11.*close-27.*around)-edge*22.*around);
+        }else{
+          local+=contact.y*(plane*vec2(34.*close,close)+edge*20.*close);
+          local+=contact.z*(plane*vec2(-1.*close,-35.*close)+edge*7.*close);
+        }
+      }
+    }
     else {
       // A knuckle closes along an arc. Straight interpolation alone
       // shortens the distal phalanx half way through the movement.

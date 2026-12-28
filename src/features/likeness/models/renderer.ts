@@ -5,7 +5,7 @@ import { type V, dot } from "@/features/play/people/frames";
 import { turnBy } from "@/features/skirmish/figures/body";
 import type { Sitter, Dressed } from "@/features/skirmish/figures/studio";
 import type { Look } from "@/features/skirmish/skirmishCast";
-import { bind, handPlanes, smooth, supporting } from "./hands";
+import { bind, handPlanes, smooth, supporting, heldFits } from "./hands";
 import { design, type Design } from "./design";
 import { library, sheets, type GL, type Mode } from "./library";
 import { finishOf } from "./machinery";
@@ -36,7 +36,6 @@ function transforms(out: Float32Array, rest: Bones, pose: Bones, heading: number
 
 const GRIP = BONES.indexOf("grip");
 const GRIP_MATRIX = "skin[" + GRIP + "]";
-const LONG = new Set(["held-rifle", "held-shotgun", "held-sniper", "held-rail", "held-launcher"]);
 const CLOSED = new Float32Array(8);
 const DARK = [0, 0, 0, 0];
 const materials = Object.entries(sheets);
@@ -194,9 +193,17 @@ export class Models {
     const utility = bank.textures.get("utility");
     const ink = bank.textures.get("ink");
     const { program, u } = bank.light;
-    const held = who.parts.find((piece) => !piece.mount && LONG.has(piece.part));
+    const held = who.parts.find((piece) => !piece.mount && heldFits.has(piece.part));
     const dropped = who.parts[0]?.part.startsWith("held-");
-    transforms(this.skin, bind, held && !dropped ? supporting(bones, held.part) : bones, heading);
+    const fitting =
+      held && !dropped
+        ? supporting(
+            bones,
+            held.part,
+            who.parts.some((p) => p.part === "held-shield"),
+          )
+        : undefined;
+    transforms(this.skin, bind, fitting?.bones ?? bones, heading);
     gl.useProgram(program);
     gl.uniform1i(u("rigid"), 0);
     let bound: WebGLVertexArrayObject | undefined;
@@ -205,6 +212,7 @@ export class Models {
     gl.uniform4fv(u("expression"), expression ?? DARK);
     gl.uniform4fv(u("hand"), fingers ?? CLOSED);
     gl.uniformMatrix2x3fv(u("handPlane"), false, handPlanes);
+    gl.uniform3f(u("contact"), fitting?.primary ?? 0, fitting?.brace ?? 0, fitting?.support ?? 0);
     gl.uniform1i(u("fist"), who.clenched ? 1 : 0);
     gl.uniform1fv(u("missing"), off);
     gl.uniform4fv(u("drape"), who.drape ?? DARK);

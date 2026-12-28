@@ -319,3 +319,9 @@ Next — Refine Coyote, Diesel and Mercy, then finish grip checks, the interacti
 Replaced the racing cap and tied cloth silhouettes, added pleats and a pulse to Mercy's fitted mask, and limited the mask shadow to the jaw. Checked wrapViewA/B, mercyC/D and napePre/napeFixed, correcting the chin and hair clearances. Moved glasses to a 124,294-byte file, separate from the 239,794-byte protective headwear. headwearFit passed 335 tests, typecheck and lint with the existing HMR warning. 9b5a9263 passed all 16 GitHub jobs.
 
 Next — Inspect hands next. gripRP1 shows the support hand landing past the pistol grip. Then finish the gallery and gameplay films, full checks and CI on #597.
+
+## 2026-12-28 08:49:01 UTC · codex/night-city-character-models at c98f5f05
+
+Reused the original two-bone solver to fit the drawing pose to a pistol, SMG and long arms. The heel of the palm blends into the sleeve and the thumb moves around the handle. gripFit1 exposed widened test keys. Fixed types and ensured the cast-study prop override replaces a default ready weapon. gripFit2 passed 131 tests, types and lint with the HMR warning. Measured both wrists across five modes and styles including shields and sampled two reloads and finishers. Compared gripL1, gripRP1 and contactA–J. The pushed c98f5f05 passed 16 jobs.
+
+Next — Finish heavy weapons, blades, bow and hand finishes, review actual gameplay and the gallery, run full local checks and CI on #597.

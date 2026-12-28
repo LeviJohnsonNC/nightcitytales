@@ -702,8 +702,13 @@ describe("the models packed for Studio", () => {
       for (let i = 0; i < vertices.length; i += STRIDE) {
         const flex = vertices[i + 11]!;
         const bone = BONES[vertices[i + 6]!]!;
-        if (flex === 11) thumbs.add(bone);
-        if (vertices[i + 30] || vertices[i + 31]) {
+        if (flex === 11) {
+          thumbs.add(bone);
+          // Progress on the thumb lives in the first of the two curl
+          // bytes. The other fingers store an offset in their palm plane.
+          if (vertices[i + 30]! > 120 || vertices[i + 31])
+            throw Error("Invalid thumb axis on " + bone);
+        } else if (vertices[i + 30] || vertices[i + 31]) {
           if (flex >= 8 || bone !== (flex < 4 ? "handR" : "handL"))
             throw Error("Invalid finger on " + bone);
           digits.add(flex);

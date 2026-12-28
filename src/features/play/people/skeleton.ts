@@ -52,7 +52,7 @@ export type Pose = {
 export type Bent = Record<"ar" | "al" | "lr" | "ll", V>;
 
 /** Two bones from `a` reaching for `b`, bending towards `pole`. */
-function bend(a: V, b: V, l1: number, l2: number, pole: V, last?: V) {
+export function bend(a: V, b: V, l1: number, l2: number, pole: V, last?: V) {
   const to = sub(b, a);
   const reach = Math.min(len(to), (l1 + l2) * 0.996);
   const dir = unit(to);
