@@ -2,6 +2,7 @@
  * Pure mappings from persisted rows into the shapes the play loop needs: the GM
  * character summary and the skill-check actor. No React, no I/O — so it can be unit-tested and reused by the hook.
  */
+import { homeTurf } from "@/features/campaign/you";
 import {
   BASIC_SKILL_IDS,
   currentStats,
@@ -122,7 +123,7 @@ export function actorFor(full: FullCharacter, context?: CurrentStatsContext): Sk
       level: s.level,
       specialization: s.specialization,
     })),
-    homeDistrictKey: full.finance?.home_district_key ?? null,
+    homeDistrictKey: homeTurf(full),
     districtKey: context?.districtKey ?? null,
   };
 }
@@ -144,7 +145,7 @@ export function localExpertIn(full: FullCharacter, districtKey: string | null | 
       specialization: s.specialization,
     })),
     districtKey,
-    full.finance?.home_district_key ?? null,
+    homeTurf(full),
   );
 }
 

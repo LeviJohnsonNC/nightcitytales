@@ -14,6 +14,10 @@
  * than they had, the band above the one they were in — rather than whatever the
  * next step happens to be by the time they look again.
  *
+ * What a character said they WANT, in the interview, is the one exception, and it is not in
+ * this file: `wants.ts`. The owner said yes to it on purpose. The player picks it, once,
+ * before the game begins; the engine only measures how far along it is.
+ *
  * Pure: plain state in, plain progress out.
  */
 import {

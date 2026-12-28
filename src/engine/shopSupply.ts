@@ -19,7 +19,7 @@
  * Pure: ledger rows in, supply out. Nothing here is stored.
  */
 import supply from "@/data/atlas/shop-supply.json";
-import { itemCost, type ItemKind } from "./catalog";
+import { isLoose, itemCost, type ItemKind } from "./catalog";
 import { isFactionId } from "./factions";
 import { looksLikeGadget, provenanceSegment, readGadget, type Provenance } from "./gadgets";
 import { districtOfPlace, getPlace } from "./geography";
@@ -119,7 +119,7 @@ const SELL = supply.sell as { fraction: number; kinds: string[] };
  * chrome are not bought back at all.
  */
 export function sellPrice(vendor: Vendor, kind: ItemKind, itemId: string): number | null {
-  if (!SELL.kinds.includes(kind)) return null;
+  if (!SELL.kinds.includes(kind) || isLoose(itemId)) return null;
   const find = kind === "gear" && looksLikeGadget(itemId);
   if (find && !readGadget(itemId)) return null;
   if (!vendor.deals.includes(kind) && !(find && vendor.finds > 0)) return null;

@@ -15,7 +15,7 @@ import {
 } from "@/features/cast/ambientPeople";
 import { keeperImage } from "./shop/keeperArt";
 import { pilotContact } from "./scenePilot";
-import { flavorArt } from "@/features/cast/flavorArt";
+import { flavorArt, flavorFace } from "@/features/cast/flavorArt";
 import type { CampaignNpc } from "@/lib/backend";
 
 export type AlsoHere = {
@@ -31,11 +31,8 @@ export function artOfContact(campaignId: string, npc: CampaignNpc) {
   const met = acquaintanceOf(npc);
   const was = met?.was;
   if (!was) return undefined;
-  const saved = (npc.data as { portraitFace?: unknown } | null)?.portraitFace;
-  if (typeof saved === "string") {
-    const art = flavorArt(was.who, undefined, saved);
-    if (art?.id === saved) return art;
-  }
+  const saved = flavorFace((npc.data as { portraitFace?: unknown } | null)?.portraitFace);
+  if (saved) return saved;
   const one = alsoHereAt(campaignId, was.at).people.find((p) => p.subject === was.who);
   return one && flavorArt(one.subject, one.gender, one.face);
 }

@@ -1,13 +1,12 @@
-# Character creation, rebuilt: part 2 built · 28 December 2026 18:10 UTC
+# Character creation, rebuilt: part 3 built · 28 December 2026 21:20 UTC
 
-- [PR #602](https://github.com/LeviJohnsonNC/nightcitytales/pull/602), claude/determined-bell-747kiy from main 86af701a. [The plan](character-creation-plan.md#part-2-as-built) ·
-  [every picture it needs, as prompts](character-creation-art.md). Part 1 is merged ([#600](https://github.com/LeviJohnsonNC/nightcitytales/pull/600)) and was liked. `/create` is not touched.
-- Scenes 6 to 11 and the story read back, at `/test-create`: `src/features/creator`, `src/engine/{origins,yourPeople,tenDice,sayings,badNight}.ts` and their data.
-- **The game does not act on the new answers yet.** That is part 3, and what the cards promise is the list for it.
-- Held by `past.test.ts`, `creator.test.ts`, `yourPast.test.ts` and `e2e/test-create.spec.ts`. The painted picture has only been tried
-  against a stand-in for the image service, and nothing on a real phone.
-- **Waits for the owner to play it.** Parts 3 and 4 each wait for their word.
-- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/character-creation-plan.md. Here is what I thought of part 2: …"
+- claude/determined-bell-747kiy from main 5649f76c, [PR #604](https://github.com/LeviJohnsonNC/nightcitytales/pull/604). [What each answer does now](character-creation-plan.md#part-3-as-built) ·
+  [every picture it needs, as prompts](character-creation-art.md). Parts 1 and 2 are merged (#600, #602). `/create` is not touched.
+- `src/engine/{startingLife,wants,outfits}.ts`, `src/features/campaign/{startingLife,fromBefore,wants,you}.ts`, `src/features/life/{wantOps,WantCard}`. No migration.
+- **Nobody can save a character with the new answers yet**, so it is played with part 4: scenes 12 to 15, saving, old drafts, `/create`.
+- One rule changed for everybody: Reputation 7 can be earned (a second big night at 6).
+- Prompts changed (`one-3.12.0`, opening `1.2.0`) and were not run with a real model: that costs money, so ask first.
+- **Part 4 waits for the owner's word.** Fresh prompt: "Read docs/AI_HANDOFF.md and docs/character-creation-plan.md. Start part 4."
 
 **Models · 2026-12-28 13:32:47 UTC** · Night City Tales on codex/night-city-character-models over main f908d0fb. [PR #597](https://github.com/LeviJohnsonNC/nightcitytales/pull/597) includes the Solo and full cast. [Review the models](character-models/REVIEW.md) · [Checks through 9856e456](character-models/PROGRESS.md). Films and gallery stay local. Confirm the current PR checks and leave merging to the owner. Next, compare the same saved character at home and in a resumed fight on a phone.
 

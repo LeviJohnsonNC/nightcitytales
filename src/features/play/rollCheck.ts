@@ -28,12 +28,16 @@ import {
   type RNG,
   resolvePosition,
   skillCheckForCharacter,
+  dressedFor,
+  getFashion,
   isNumb,
+  outfitPieces,
   woundPenalty,
   type WoundStateCode,
 } from "@/engine";
 import { readyForCheck, type Ready } from "@/engine/homeRoom";
 import { readyOnJob } from "@/features/campaign/homeReady";
+import { youFrom } from "@/features/campaign/you";
 import type { Campaign, CampaignInventoryItem, CampaignVitals, FullCharacter } from "@/lib/backend";
 import { oppositionFor, type CheckRoll, type PendingCheck } from "./checkPrompt";
 import { actorFor, statsRecord, type Fitted } from "./playModel";
@@ -61,6 +65,8 @@ type CheckSetup = {
   role: { label: string; value: number }[];
   /** What the carried kit prints for this Skill (a Medscanner on First Aid); a Facedown has none. */
   kit: { label: string; value: number }[];
+  /** Being dressed for the room they are talking in; a Facedown has none. */
+  clothes: { label: string; value: number }[];
   /** What they got ready at home, on the first roll it is any help with; a Facedown has none. */
   ready: { label: string; value: number }[];
 };
@@ -103,8 +109,19 @@ function checkSetup(input: RollCheckInput): CheckSetup {
       input.inventory.filter((row) => row.quantity > 0).map((row) => row.item_id),
       pending.skillId,
     ),
+    clothes: clothesFor(input),
     ready: [readyForCheck(readyOnJob(input.ready, input), pending.skillId) ?? []].flat(),
   };
+}
+
+/** Somebody dressed for the room is listened to in it, unless it is all over the phone, or a
+ * piece of what they have on is already on their side by name. */
+function clothesFor({ campaign, character, pending }: RollCheckInput) {
+  const { outfit } = youFrom(character);
+  if (!outfit || pending.away) return [];
+  const pieces = outfitPieces(outfit).map((id) => getFashion(id).name);
+  if (pending.edges?.some((e) => pieces.includes(e.label))) return [];
+  return dressedFor(outfit, campaign.location_key ?? DEFAULT_START, pending.skillId);
 }
 
 /** What a check looks like before the die: the real total it rolls from, and the chance. */
@@ -117,6 +134,8 @@ export type CheckPreview = {
   percent: number;
   /** Luck, wounds and Role bonuses, labelled, so the chip can say what moved it. */
   modifiers: { label: string; value: number }[];
+  /** The ones the player brought it by being who they are: said out loud, before the die. */
+  helps: { label: string; value: number }[];
 };
 
 /**
@@ -130,7 +149,8 @@ export function previewPendingCheck(input: RollCheckInput): CheckPreview | null 
   const isFacedown = pending.skillId === FACEDOWN_CHECK_ID && pending.opposition;
   const modifiers = isFacedown
     ? setup.personal
-    : [...setup.personal, ...setup.role, ...setup.kit, ...setup.ready];
+    : [...setup.personal, ...setup.role, ...setup.kit, ...setup.clothes, ...setup.ready];
+  const helps = [...(pending.edges ?? []), ...(isFacedown ? [] : setup.clothes)];
   // STAT + Skill is read from the actor the roll will use, by the lookups the
   // roll uses, rather than from the number the card was drawn with: a card can
   // be a few turns old, and the roll is made from what is true now.
@@ -144,10 +164,10 @@ export function previewPendingCheck(input: RollCheckInput): CheckPreview | null 
 
   if (pending.opposition) {
     const theirs = pending.opposition.statValue + pending.opposition.skillLevel;
-    return { base, against: theirs, percent: opposedPercent(base, theirs), modifiers };
+    return { base, against: theirs, percent: opposedPercent(base, theirs), modifiers, helps };
   }
   if (pending.dv === null) return null;
-  return { base, against: pending.dv, percent: checkPercent(base, pending.dv), modifiers };
+  return { base, against: pending.dv, percent: checkPercent(base, pending.dv), modifiers, helps };
 }
 
 /** The character as the roll reads them: live stats, and the ground they stand on. */
@@ -166,9 +186,9 @@ function rollingActor(input: RollCheckInput) {
 export function rollPendingCheck(input: RollCheckInput, rng?: RNG): CheckRoll {
   const { character, pending } = input;
   const actor = rollingActor(input);
-  const { luckSpent, personal, role, kit, ready } = checkSetup(input);
+  const { luckSpent, personal, role, kit, clothes, ready } = checkSetup(input);
   // What the Role and the kit bring to this particular check ride after Luck and wounds.
-  const situational = [...personal, ...role, ...kit, ...ready];
+  const situational = [...personal, ...role, ...kit, ...clothes, ...ready];
   const readied = ready.length ? { readied: true as const } : {};
   const modifiers = situational.length > 0 ? { modifiers: situational } : {};
 

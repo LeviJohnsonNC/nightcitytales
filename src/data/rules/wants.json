@@ -1,0 +1,94 @@
+{
+  "houseRule": true,
+  "note": "What it takes to get what you want. Six wants (origins.json) with three rungs each, and every rung is measured from something the campaign already records: Reputation, the homes on the moving receipts, a standing, the truths found, how people feel, what was promised. `name` is the Reputation each rung asks for. `door`: a rung counts for a home that rents for more than the first one did; whoever was handed theirs needs one of their own from `least` up; the last rung is owning a `good` one or dearer. `blood` is how an enemy has to feel for it to count as peace, and how many days ahead the word on where they will be can reach. `inside` is the standing each rung asks for, and what one finished job that was not against them adds, for a character who wants in there and nobody else. `truth`: a district has to hide at least `least` things to count, and the last rung takes `districts` of them. `nobody` is how close somebody has to be, and how many things the player said they would do and did. `says` is how each rung is reached (`next`), what the log says when it is (`landed`) and what people have heard once all three are (`heard`), which the Game Master is told. A rung once reached stays reached (engine/wants.ts).",
+  "name": { "reputation": [3, 5, 7] },
+  "door": { "least": "studio_apartment", "good": "two_bedroom" },
+  "blood": { "peace": 1, "ahead": 7 },
+  "inside": { "standing": [2, 5, 8], "job": 1 },
+  "truth": { "least": 3, "districts": 3 },
+  "nobody": { "closest": 3, "kept": 3 },
+  "says": {
+    "name": {
+      "next": [
+        "Get talked about. Loud work and big pay go round the block. Clean work doesn't.",
+        "Bigger jobs, more people watching. Leave somebody alive to tell it.",
+        "One night like that is luck. Get as big as word of mouth goes, then do it again."
+      ],
+      "landed": [
+        "The noodle counter knows your order now, and so does the rest of the block.",
+        "Strangers tell stories about you. Some of them are even true.",
+        "There's a drink with your name on it. It isn't cheap."
+      ],
+      "heard": "there is a drink named after them, and strangers know the name"
+    },
+    "door": {
+      "next": [
+        "Your {home} was a start. Rent anywhere better, from Home.",
+        "Stop paying somebody else. The cheapest one worth having is {price}.",
+        "Now a good one. Two bedrooms or better, and that starts at {price}."
+      ],
+      "landed": [
+        "You got out of where you started. The new walls are thicker.",
+        "It's yours. Nobody gets to raise the rent.",
+        "You own somewhere good, and nobody else has the key."
+      ],
+      "heard": "they own their place outright, somewhere good, which almost nobody they grew up with ever will"
+    },
+    "blood": {
+      "next": [
+        "Nobody gives {who} up for nothing. Ask around, lean on somebody, follow them home.",
+        "{who} will be at {place} {when}. Be there first.",
+        "End it your way. Beat them, make your peace, or see their trouble through to the end."
+      ],
+      "now": "{who} is at {place} right now.",
+      "lost": "{who} keeps to {place}. Try again on another night.",
+      "landed": [
+        "You know where {who} goes.",
+        "You looked {who} in the eye.",
+        "It's finished with {who}, and it was your way."
+      ],
+      "heard": "it is finished between them and {who}, however it was done, and nobody picks that kind of fight with them lightly now"
+    },
+    "inside": {
+      "next": [
+        "Every job you finish that isn't against {who} gets noticed. So does a favor.",
+        "They know the name now. Keep finishing work, and stay off their toes.",
+        "They like you. Make it so they'd miss you."
+      ],
+      "pick": "Whose door is it? Pick one, and your work starts getting noticed there.",
+      "landed": [
+        "{who} takes your call.",
+        "{who} sends a car for you.",
+        "You're one of theirs at {who}."
+      ],
+      "heard": "they are in at {who}, all the way in, and people have started being careful around them"
+    },
+    "truth": {
+      "next": [
+        "Every place is hiding something. Look closer, and win the roll.",
+        "All of it, in one district. {place} is the closest: {found} found, {left} still buried.",
+        "{done} down. {place} is next: {found} found, {left} still buried."
+      ],
+      "landed": [
+        "You dug up something somebody hid.",
+        "There's nothing left hidden in {place}.",
+        "Three districts, and not one secret left in them."
+      ],
+      "heard": "they know what is buried under half this city, and there are people who would rather they did not"
+    },
+    "nobody": {
+      "next": [
+        "Get close to somebody. {who} is the nearest you have.",
+        "Take somebody along on a big job, and bring everybody home.",
+        "Do what you said you'd do. {kept} kept, {open} still open."
+      ],
+      "alone": "Get close to somebody. You need somebody first.",
+      "landed": [
+        "{who} would do anything for you.",
+        "Everybody walked back in the door. You counted twice.",
+        "Nobody's waiting on you for anything."
+      ],
+      "heard": "they pay what they owe and bring everybody home, so people who would not go anywhere with anybody would go with them"
+    }
+  }
+}

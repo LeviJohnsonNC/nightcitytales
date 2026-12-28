@@ -17,6 +17,7 @@ import {
   describeSettlement,
   jobPayment,
   getFaction,
+  NOTICED,
   readMechanicalCost,
   jobApproach,
   jobApproachData,
@@ -34,21 +35,27 @@ import {
 } from "@/engine";
 import {
   getCampaign,
+  listCampaignEventsOfTypes,
   listCampaignFactions,
   listCurrentJobEvents,
   listClocks,
   settleJob,
   type CampaignEvent,
   type Json,
+  type FullCharacter,
   type SettleJobPayload,
 } from "@/lib/backend";
+import { callsOf } from "./fromBefore";
+import { rememberNoticed } from "./people";
 import { applyPlaceObservations } from "./placeState";
 import { tallyFrom } from "./tally";
+import { noticedInside } from "./wants";
 
 export const SETTLEMENT_EVENT = "job_settled";
 
 export type AftermathInput = {
   campaignId: string;
+  character: Pick<FullCharacter, "lifepath">;
   missionId: string;
   playerName: string;
   agreed: number;
@@ -168,6 +175,29 @@ export async function settleAftermath(input: AftermathInput): Promise<AftermathR
     }
   }
 
+  // The first job they finish for a second fixer is the one the first fixer hears about.
+  const ringer = brokerKey ? full.npcs.find((npc) => npc.npc_id === brokerKey) : undefined;
+  const behind = ringer && callsOf(ringer)?.behind;
+  const fixer = behind ? full.npcs.find((npc) => npc.npc_id === behind) : undefined;
+  if (ringer && fixer && fixer.status !== "dead" && payment.brokerStanding > 0) {
+    const settled = await listCampaignEventsOfTypes(input.campaignId, [SETTLEMENT_EVENT]);
+    const paidBefore = settled.some((e) => {
+      const { brokerKey: by, payment: was } = (e.data ?? {}) as Partial<AftermathReport>;
+      return by === brokerKey && (was?.brokerStanding ?? 0) > 0;
+    });
+    if (!paidBefore) {
+      const after = clampDisposition(fixer.disposition + NOTICED.by);
+      npcPlans.set(behind!, {
+        id: fixer.id,
+        npc_key: behind!,
+        name: fixer.name,
+        disposition: after,
+      });
+      people.push({ key: behind!, name: fixer.name, before: fixer.disposition, after });
+      await rememberNoticed(input.campaignId, fixer, ringer.name, full.campaign.day);
+    }
+  }
+
   // Whoever they came out of a story knowing, who is somebody to ring from now on.
   for (const { id, name, by, is, look, at } of story?.keeps ?? []) {
     const existing = full.npcs.find((npc) => npc.npc_id === id);
@@ -232,7 +262,15 @@ export async function settleAftermath(input: AftermathInput): Promise<AftermathR
       hidden: after.hidden === true,
     });
   }
-  for (const change of pressureChange.standings) {
+  const standings = pressureChange.standings.map((s) => ({ ...s }));
+  // Whoever they want in with has been watching how they work.
+  const inside = noticedInside({ ...input, flags: full.flags, against: input.factionId });
+  if (inside) {
+    const already = standings.find((s) => s.factionId === inside.factionId);
+    if (already) already.delta += inside.delta;
+    else standings.push(inside);
+  }
+  for (const change of standings) {
     const row = factionRows.find((faction) => faction.faction_id === change.factionId);
     const before = row?.standing ?? 0;
     const after = clampStanding(before + change.delta);
@@ -269,6 +307,7 @@ export async function settleAftermath(input: AftermathInput): Promise<AftermathR
         title: story.title,
         after: story.after,
         ...(story.news && { news: story.news }),
+        ...(story.home && { home: true as const }),
       },
     }),
     payment,

@@ -180,7 +180,9 @@ export function RipperdocSheet({
                       >
                         <span className="flex items-center gap-1.5 text-sm font-medium">
                           <span className="min-w-0 flex-1 truncate">{item.name}</span>
-                          <span className="num shrink-0">{itemQuote.cost}eb</span>
+                          <span className="num shrink-0">
+                            {itemQuote.brought ? "Yours" : `${itemQuote.cost}eb`}
+                          </span>
                         </span>
                         <span className="block font-mono text-[11px] text-muted-foreground">
                           {item.install} · {item.slotsUsed} slot{item.slotsUsed === 1 ? "" : "s"} ·
@@ -226,7 +228,11 @@ export function RipperdocSheet({
                   disabled={clinic.busy || !quote.available}
                   onClick={() => clinic.install(selected.id)}
                 >
-                  {clinic.busy ? "On the table…" : `Install for ${quote.cost}eb`}
+                  {clinic.busy
+                    ? "On the table…"
+                    : quote.brought && !quote.cost
+                      ? "Put yours in"
+                      : `Install for ${quote.cost}eb`}
                 </Button>
               </section>
             )}

@@ -22,6 +22,7 @@
  *
  * Pure: rows in, lines out. No React, no Query.
  */
+import { homeTurf } from "@/features/campaign/you";
 import {
   getCyberware,
   getFaction,
@@ -154,7 +155,7 @@ export function thenAndNow(input: {
 }): ClimbSection[] {
   const sections: ClimbSection[] = [];
   const roleId = input.character.character.role ?? null;
-  const home = input.character.finance?.home_district_key ?? null;
+  const home = homeTurf(input.character);
 
   // Growth: what the I.P. bought.
   const growth = [...rankLine(input.events, roleId), ...skillLines(input.events, home)];

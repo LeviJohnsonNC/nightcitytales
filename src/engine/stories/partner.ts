@@ -9,14 +9,16 @@ const C = data.crew;
 export type Partner = { id: string; name: string };
 /** Somebody who might be asked. `role` is what they are to the player: one of the six, or
  * "met" for anybody who came along since. */
-export type Askable = Partner & { role: string; feels: number };
+export type Askable = Partner & { role: string; feels: number; good?: FriendRole | null };
 export type Offer = Askable & { asks: number; as: FriendRole };
 
-/** The same person is good at the same thing every time. */
+/** The same person is good at the same thing every time: what they were always good at, if the
+ * player said, and otherwise what goes with who they are. */
 const hashed = (text: string) =>
   [...text].reduce((n, c) => Math.imul(n ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
-export const goodAt = ({ id, role }: Pick<Askable, "id" | "role">): FriendRole =>
-  ((C.as as Record<string, string>)[role] ?? C.any[hashed(id) % C.any.length]) as FriendRole;
+export const goodAt = ({ id, role, good }: Pick<Askable, "id" | "role" | "good">): FriendRole =>
+  good ??
+  (((C.as as Record<string, string>)[role] ?? C.any[hashed(id) % C.any.length]) as FriendRole);
 /** What that is on the card, and what they would be carrying. */
 export const partnerDoes = (as: FriendRole): string => (C.does as Record<string, string>)[as] ?? "";
 export const partnerKind = (as: FriendRole) => (C.kinds as Record<string, FighterKind>)[as]!;

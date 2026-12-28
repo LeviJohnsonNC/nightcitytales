@@ -11,6 +11,7 @@ import {
   goodOf,
   ROLE_PIECE_RANKS,
   TROPHIES,
+  WANTED,
   WALL_SURFACES,
   type Category,
   type Good,
@@ -339,6 +340,7 @@ function Earned({ stage, seen }: { stage: HomeStage; seen: Seen }) {
   const mine = ROLES.find((g) => had.has(g.id));
   const kind = (mine && had.get(mine.id)!.mark?.kind) ?? 0;
   const count = TROPHIES.filter((g) => had.has(g.id)).length;
+  const wanted = WANTED.filter((g) => had.has(g.id));
   return (
     <>
       {stage.playMoney ? (
@@ -368,6 +370,15 @@ function Earned({ stage, seen }: { stage: HomeStage; seen: Seen }) {
             {tile(mine)}
           </>
         )
+      )}
+      {wanted.length > 0 && (
+        <>
+          <div className="hm-shop" data-wide>
+            <strong>What you wanted</strong>
+            <span>You said so on the first day. You got it.</span>
+          </div>
+          {wanted.map(tile)}
+        </>
       )}
       <div className="hm-shop" data-wide>
         <strong>What you've done</strong>

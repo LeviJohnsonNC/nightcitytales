@@ -142,6 +142,8 @@ export type PendingCheck = {
   /** What else is on their side for this one, by name: what they have on show, the name they
    * go by. It is rolled with, on any check, a Facedown included. */
   edges?: { label: string; value: number }[];
+  /** It is being said down a phone, so nobody can see how they are dressed. */
+  away?: true;
   intent: string;
   beatId: string | null;
 };
@@ -182,6 +184,7 @@ type PromptData = {
   skillId?: unknown;
   dv?: unknown;
   intent?: unknown;
+  away?: unknown;
   opposition?: PromptOpposition;
 };
 
@@ -321,6 +324,7 @@ export function describePendingCheck(
     // Offered for either shape of check against a person: what the approach
     // reaches and what having tried costs.
     reads: opposition || target ? readOfferFor(skillId) : null,
+    ...(data.away === true && { away: true as const }),
     intent: typeof data.intent === "string" ? data.intent : "",
     beatId: event.beat_id ?? null,
   };

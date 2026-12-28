@@ -26,6 +26,7 @@
  *
  * Pure: rows in, a sheet out. No React, no canvas, no storage.
  */
+import { homeTurf } from "@/features/campaign/you";
 import {
   CAST_ROLES,
   STAT_ORDER,
@@ -429,7 +430,7 @@ function baseSource(character: FullCharacter): Omit<RapSheetSource, "associates"
     chromeIds: character.cyberware.map((c) => c.item_id),
     lifepathGeneral: character.lifepath?.general ?? null,
     portraitPath: character.character.portrait_path ?? null,
-    homeDistrictKey: character.finance?.home_district_key ?? null,
+    homeDistrictKey: homeTurf(character),
   };
 }
 

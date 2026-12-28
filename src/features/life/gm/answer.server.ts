@@ -567,6 +567,9 @@ function sceneView(
   return view;
 }
 
+/** They are handing money over, in their own words. */
+const PAYS_UP = /\b(?:pay|paid|paying|owed?|debts?|settle|squared?|money|cash|eddies|eb)\b/i;
+
 /** The reply, held to what the engine owns. */
 export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): GmAnswer {
   const { written, people, prices } = whoAndWhat(ask);
@@ -592,6 +595,11 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
   /** Money leaves them only at a figure they typed, or a small one. */
   const said = new Set(offers(ask.player));
   const theirs = (amount: number) => said.has(amount) || amount <= TIP_MOST;
+  /** Money they already owe has a figure on it. They only have to say they are paying. */
+  const debts = ask.between?.filter((b) => b.owed) ?? [];
+  const payingUp = PAYS_UP.test(ask.player);
+  const isDebt = (amount: number, to: string) =>
+    payingUp && debts.some((b) => b.owed === amount && find(b.who) && find(b.who) === find(to));
   let unsaid = false;
 
   // An answer to a job only counts when there is one, and pushing on it is the
@@ -680,7 +688,8 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
     }
     for (const { amount, to } of settled || story?.costs ? [] : turn.pays) {
       if (amount <= 0) continue;
-      if (theirs(amount)) costs.push({ what: nameOf(to) || "handed over", amount });
+      if (theirs(amount) || isDebt(amount, to))
+        costs.push({ what: nameOf(to) || "handed over", amount });
       else unsaid = true;
     }
   }
@@ -691,6 +700,9 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
     const to = nameOf(who);
     return costs.filter((c) => to && c.what === to).reduce((sum, c) => sum + c.amount, 0);
   };
+
+  /** What they owed somebody and have now paid, all of it. Nothing else settles money. */
+  const squared = debts.filter((b) => lentTo(b.who) >= b.owed!);
 
   // They have only just arrived, or are about to find out whether they get to leave.
   const trip = check || pushing || fight || ask.arrived ? null : tripFrom(ask, turn.go);
@@ -753,11 +765,16 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
           kind: what,
           fact: short(fact),
           days: isMatterKind(what) ? days : -1,
-          ...(what === "owes_you" && lentTo(who) && { lent: lentTo(who) }),
+          ...(what === "owes_you" &&
+            lentTo(who) &&
+            !squared.some((b) => find(b.who) === find(who)) && { lent: lentTo(who) }),
         }))
         .filter((r) => r.who && r.fact)
         .slice(0, 6),
-      settled: turn.settled.filter(({ id }) => ask.between?.some((b) => b.id === id)),
+      settled: [
+        ...turn.settled.filter(({ id }) => ask.between?.some((b) => b.id === id && !b.owed)),
+        ...squared.map(({ id }) => ({ id, how: "kept" as const })),
+      ],
       warmer: turn.warmer
         .map(({ who, by }) => ({ who: find(who)?.id ?? short(who, 60), by: Math.sign(by) }))
         .filter(({ who, by }) => who && by)

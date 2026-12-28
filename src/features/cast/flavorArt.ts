@@ -79,6 +79,12 @@ export function flavorArt(
 /** Every subject slug with at least one variant on file, for content tooling. */
 export const FLAVOR_SUBJECTS: string[] = [...new Set(ENTRIES.map((e) => e.subject))].sort();
 
+/** One picture on file, by its own id. */
+export function flavorFace(id: unknown): FlavorArtwork | undefined {
+  const entry = ENTRIES.find((e) => e.id === id);
+  return entry && artworkFor(entry);
+}
+
 /** "dive-bar-tender" -> "Dive Bar Tender", for printing the subject list in a prompt. */
 export function flavorSubjectLabel(subject: string): string {
   return subject

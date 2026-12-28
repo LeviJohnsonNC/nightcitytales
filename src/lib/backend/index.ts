@@ -5,6 +5,7 @@ export * from "./roster";
 export * from "./drafts";
 export * from "./portraits";
 export * from "./campaigns";
+export * from "./starting";
 export * from "./cyberware";
 export * from "./home";
 export * from "./neighborhood";

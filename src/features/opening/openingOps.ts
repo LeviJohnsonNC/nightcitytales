@@ -76,21 +76,24 @@ export function needsOpening(
 
 /** Everything the cold open is written from. Seeds the cast if it is not there. */
 export async function loadOpeningBundle(campaignId: string): Promise<OpeningBundle> {
-  const full = await getCampaign(campaignId);
-  if (!full) throw new Error("Campaign not found.");
-  if (!full.vitals) throw new Error("That campaign has no vitals row.");
-  const character = await getCharacter(full.campaign.character_id);
+  const found = await getCampaign(campaignId);
+  if (!found) throw new Error("Campaign not found.");
+  if (!found.vitals) throw new Error("That campaign has no vitals row.");
+  const character = await getCharacter(found.campaign.character_id);
   if (!character) throw new Error("That campaign has no character.");
 
   // The doors point at real people, so the six have to exist before the prose
   // is written rather than after.
   const flags = await listCampaignFlags(campaignId);
   const npcs = await listCampaignNpcs(campaignId);
-  const seeded = await ensureCast({ campaignId, flags, character, npcs });
+  const { day } = found.campaign;
+  const seeded = await ensureCast({ campaignId, flags, character, npcs, day });
+  // What they came into it with went in at the same time.
+  const now = (seeded.seeded && (await getCampaign(campaignId))) || found;
 
   return {
-    campaign: full.campaign,
-    vitals: full.vitals,
+    campaign: now.campaign,
+    vitals: now.vitals ?? found.vitals,
     character,
     cast: castFrom(seeded.npcs),
   };

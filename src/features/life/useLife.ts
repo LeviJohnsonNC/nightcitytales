@@ -14,7 +14,7 @@ import { betweenYou, peopleRemember } from "@/features/campaign/people";
 import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { faceOfContact } from "./alsoHere";
-import { acquaintanceOf } from "@/features/campaign/people";
+import { isStranger } from "@/features/campaign/people";
 import { jobCard } from "./lifeJob";
 import { storyCard } from "./lifeStory";
 import { bringAlong } from "./lifeStoryOps";
@@ -23,6 +23,7 @@ import { MAX_LIFE_OPTIONS, mergeOptions, venueOptions } from "./lifeOptions";
 import { type LifeActionCard } from "./lifeResponse";
 import {
   DEFAULT_START,
+  type FactionId,
   type HookAsk,
   type WoundStateCode,
   deductionOffer,
@@ -64,6 +65,7 @@ import {
 import type { KeptGuests, KeptHome, KeptPets, ReadyId, Writing } from "@/engine/homeRoom";
 import { guestsNow, keepGuests, noteVisit } from "@/features/campaign/homeGuests";
 import { homeOf } from "@/features/campaign/home";
+import { pickDoor } from "@/features/campaign/wants";
 import { keepPets, petsNow } from "@/features/campaign/homePet";
 import { noteHome, saveHome } from "@/features/campaign/homeRoom";
 import type { IpTally, Playstyles } from "@/features/campaign/ipAward";
@@ -214,6 +216,12 @@ export function useLife(campaignId: string) {
       if (!bundle) throw new Error("Still loading.");
       return setPinnedGoals(bundle, goals);
     },
+    onSuccess: invalidate,
+  });
+
+  /** Whose door it is, for whoever wants in somewhere. */
+  const door = useMutation({
+    mutationFn: (id: FactionId) => pickDoor(campaignId, id),
     onSuccess: invalidate,
   });
 
@@ -466,8 +474,7 @@ export function useLife(campaignId: string) {
           const npc = bundle.npcs.find((n) => (n.npc_id ?? n.name) === person.key);
           return {
             ...person,
-            face:
-              npc && (faceOfContact(campaignId, npc) ?? (acquaintanceOf(npc) ? null : undefined)),
+            face: npc && (faceOfContact(campaignId, npc) ?? (isStranger(npc) ? null : undefined)),
             between: betweenYou(open, npc, bundle.clock.day),
           };
         })
@@ -607,6 +614,8 @@ export function useLife(campaignId: string) {
     pin: (goal: Goal) => pins.mutate(withPinned(pinnedGoals, goal)),
     unpin: (key: string) => pins.mutate(withoutPinned(pinnedGoals, key)),
     pinsBusy: pins.isPending,
+    pickDoor: (id: FactionId) => door.mutate(id),
+    doorBusy: door.isPending,
     /** Move house, or change what you eat. Priced by the engine, one transaction. */
     moveTo: (target: Home) => move.mutateAsync(target),
     moveBusy: move.isPending,

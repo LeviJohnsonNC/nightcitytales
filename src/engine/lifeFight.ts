@@ -125,6 +125,7 @@ type Recap = {
     isPlayer: boolean;
     hp: number;
     disposition: string;
+    gaveUp?: boolean;
   }[];
   objects: { id?: string; name: string; destroyed: boolean }[];
 };
@@ -134,7 +135,8 @@ export type LifeFightResult = {
   /** People by what became of them, in the names the player saw. */
   dead: Person[];
   down: Person[];
-  ran: Person[];
+  /** Whoever is out of it and on their feet, and which of them had put their hands up. */
+  ran: (Person & { gaveUp?: true })[];
   standing: Person[];
   /** Whoever took the player's side. They are in one of the lists above if they fell. */
   beside: Person[];
@@ -150,8 +152,8 @@ export type LifeFightResult = {
 /** What a finished fight says happened, and nothing it does not say. */
 export function lifeFightResult(status: string, recap: Recap): LifeFightResult {
   const others = recap.actors.filter((a) => !a.isPlayer);
-  const who = (list: typeof others): Person[] =>
-    list.map((a) => ({ id: a.entityId, name: a.name }));
+  const who = (list: typeof others): LifeFightResult["ran"] =>
+    list.map((a) => ({ id: a.entityId, name: a.name, ...(a.gaveUp && { gaveUp: true as const }) }));
   const player = recap.actors.find((a) => a.isPlayer);
   const down = (a: (typeof others)[number]) =>
     a.disposition === "out_of_fight" || (a.disposition === "present" && a.hp <= 0);

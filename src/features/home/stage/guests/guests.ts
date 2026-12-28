@@ -523,7 +523,8 @@ export class Guests {
     }
     const roll = Math.random();
     const trophy = home.items.find(
-      (it) => goodOf(it.good)!.given === "trophy" && !told.has(`item:${it.id}`),
+      (it) =>
+        ["trophy", "want"].includes(goodOf(it.good)!.given ?? "") && !told.has(`item:${it.id}`),
     );
     if (trophy && roll < 0.4) {
       told.add(`item:${trophy.id}`);

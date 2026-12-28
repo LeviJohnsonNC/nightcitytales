@@ -4,6 +4,7 @@
  * One place, so the Within Reach sheet, the Growth chip and the receipts all
  * measure the same pinned goal against the same state.
  */
+import { homeTurf } from "@/features/campaign/you";
 import {
   goalProgress,
   hasCyberware,
@@ -37,7 +38,7 @@ export function goalStateFrom(input: {
       .filter((row) => hasCyberware(row.item_id))
       .map((row) => ({ id: row.id, itemId: row.item_id, foundationId: row.foundational_for })),
     standings: input.standings.filter((s) => isFactionId(s.factionId)),
-    homeDistrictKey: input.character.finance?.home_district_key ?? null,
+    homeDistrictKey: homeTurf(input.character),
   };
 }
 

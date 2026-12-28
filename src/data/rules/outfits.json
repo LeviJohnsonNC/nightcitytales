@@ -1,57 +1,139 @@
 {
   "houseRule": true,
-  "_note": "House rule. The book sells clothes a piece at a time; character creation offers each of its ten styles as one outfit, made of the pieces in `pieces`, priced from catalog.json. The clothing budget is the book's own. An outfit over that budget costs the difference between looking the part and eating, so the Roles in `byRight` have theirs paid for, and everybody else pays out of the gear purse. `fits` and `out` say where an outfit belongs and where it draws a look: words for the player, and no rule reads them yet. `first` is what each Role has on when it stands up.",
+  "_note": "House rule. The book sells clothes a piece at a time; character creation offers each of its ten styles as one outfit, made of the pieces in `pieces`, priced from catalog.json. The clothing budget is the book's own. An outfit over that budget costs the difference between looking the part and eating, so the Roles in `byRight` have theirs paid for, and everybody else pays out of the gear purse. `fits` and `out` are where an outfit belongs and where it draws a look: the words the player reads, each with the place tags (places.gameplay.json) it means, and `combat_zone` for the districts that are one. Dressed for the room is `room.worth` on a check made by talking to people there (`room.skills`), by name; out of place costs nothing, and the Game Master is told so that somebody can say something. `first` is what each Role has on when it stands up.",
   "pieces": ["Jacket", "Top", "Bottoms", "Footwear"],
+  "room": {
+    "label": "Dressed for the room",
+    "worth": 1,
+    "skills": [
+      "persuasion",
+      "conversation",
+      "streetwise",
+      "trading",
+      "bribery",
+      "business",
+      "bureaucracy",
+      "acting",
+      "personal_grooming",
+      "wardrobe_style"
+    ]
+  },
   "outfits": [
     {
       "id": "generic_chic",
-      "fits": "anywhere nobody is looking",
-      "out": "clubs, boardrooms"
+      "fits": {
+        "diners": ["food"],
+        "clinics": ["clinic", "ripperdoc"],
+        "the train": ["transit"]
+      },
+      "out": {
+        "clubs": ["club"],
+        "boardrooms": ["corp_hq"]
+      }
     },
     {
       "id": "gang_colors",
-      "fits": "gang turf, bars",
-      "out": "police, corporate lobbies"
+      "fits": {
+        "gang turf": ["gang_turf"],
+        "bars": ["bar"]
+      },
+      "out": {
+        "police": ["police"],
+        "corporate lobbies": ["corp_hq"]
+      }
     },
     {
       "id": "nomad_leathers",
-      "fits": "camps, garages, docks",
-      "out": "towers, fine dining"
+      "fits": {
+        "camps": ["nomad"],
+        "garages": ["garage", "repair"],
+        "docks": ["docks"]
+      },
+      "out": {
+        "towers": ["corp_hq", "luxury_housing"],
+        "fine dining": ["restaurant"]
+      }
     },
     {
       "id": "urban_flash",
-      "fits": "clubs, bars, the strip",
-      "out": "docks, camps"
+      "fits": {
+        "clubs": ["club"],
+        "bars": ["bar"],
+        "arenas": ["stadium"]
+      },
+      "out": {
+        "docks": ["docks"],
+        "camps": ["nomad"]
+      }
     },
     {
       "id": "leisurewear",
-      "fits": "streets, shops, parks",
-      "out": "the Combat Zone"
+      "fits": {
+        "shops": ["shop"],
+        "parks": ["park"],
+        "days out": ["leisure"]
+      },
+      "out": {
+        "the Combat Zone": ["combat_zone"]
+      }
     },
     {
       "id": "asia_pop",
-      "fits": "clubs, night markets",
-      "out": "funerals, precincts"
+      "fits": {
+        "clubs": ["club"],
+        "night markets": ["market"],
+        "arenas": ["stadium"]
+      },
+      "out": {
+        "temples": ["religious"],
+        "precincts": ["police"]
+      }
     },
     {
       "id": "bohemian",
-      "fits": "studios, clubs, markets",
-      "out": "corporate lobbies"
+      "fits": {
+        "studios": ["studio", "media"],
+        "clubs": ["club"],
+        "markets": ["market"]
+      },
+      "out": {
+        "corporate lobbies": ["corp_hq"]
+      }
     },
     {
       "id": "bag_lady_chic",
-      "fits": "camps, the Combat Zone",
-      "out": "anywhere with a doorman"
+      "fits": {
+        "container camps": ["container_housing", "flophouse"],
+        "ruins": ["derelict"],
+        "the Combat Zone": ["combat_zone"]
+      },
+      "out": {
+        "anywhere with a doorman": ["hotel", "restaurant", "luxury_housing", "corp_hq"]
+      }
     },
     {
       "id": "businesswear",
-      "fits": "towers, banks, City Hall",
-      "out": "gang turf"
+      "fits": {
+        "towers": ["corp_hq", "office"],
+        "banks": ["bank"],
+        "City Hall": ["government"]
+      },
+      "out": {
+        "gang turf": ["gang_turf"]
+      }
     },
     {
       "id": "high_fashion",
-      "fits": "penthouses, galas",
-      "out": "everywhere else, after dark"
+      "fits": {
+        "penthouses": ["luxury_housing"],
+        "good hotels": ["hotel"],
+        "the best tables": ["restaurant"]
+      },
+      "out": {
+        "gang turf": ["gang_turf"],
+        "the docks": ["docks"],
+        "ruins": ["derelict"]
+      }
     }
   ],
   "byRight": {

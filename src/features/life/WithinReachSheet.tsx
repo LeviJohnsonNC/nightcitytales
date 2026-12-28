@@ -7,6 +7,8 @@
  * a list of jobs to do. Up to three pins; the Growth chip follows the first, and
  * a pin coming within reach or arriving is a receipt under the log.
  *
+ * What the character said they want stands over all of it, with its three rungs (`WantCard`).
+ *
  * It also carries the spend card, because a week of life now earns I.P. and the
  * only other places to spend it were Aftermath and the roster.
  */
@@ -21,6 +23,7 @@ import { formatMoney } from "@/features/status/statusModel";
 import { ClimbPanel } from "./ClimbPanel";
 import { DockTile } from "./hud/DockTile";
 import type { useLife } from "./useLife";
+import { WantCard } from "./WantCard";
 
 type Life = ReturnType<typeof useLife>;
 
@@ -144,7 +147,17 @@ export function WithinReachSheet({
         <SheetHeader>
           <SheetTitle>Within reach</SheetTitle>
         </SheetHeader>
-        <p className="mt-1 text-xs text-muted-foreground">
+        {bundle.want && (
+          <div className="mt-4">
+            <WantCard
+              want={bundle.want}
+              insideWith={bundle.insideWith}
+              onPick={life.pickDoor}
+              busy={life.doorBusy}
+            />
+          </div>
+        )}
+        <p className="mt-4 text-xs text-muted-foreground">
           What each thing you earn buys next, and how far away it is. Pin up to {MAX_PINNED_GOALS};
           the Growth chip follows the first.
         </p>

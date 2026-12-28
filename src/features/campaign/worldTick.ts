@@ -23,6 +23,7 @@ import {
   describeMove,
   dueArcBeat,
   fillArc,
+  fireBeat,
   somebodyMoves,
   tickTheWorld,
   type NpcMove,
@@ -41,7 +42,7 @@ import {
   type SituationUpsert,
 } from "@/lib/backend";
 import { logOpenOracle } from "./oracles";
-import { arcPeopleFor, saveFiredBeat, situationForBeat } from "./arcs";
+import { arcPeopleFor, overdueFoe, saveFiredBeat, situationForBeat } from "./arcs";
 import { acquaintanceOf, rememberDay } from "./people";
 
 /** The last in-world day the world was allowed to move. */
@@ -235,8 +236,11 @@ export async function runWorldTick(input: WorldTickInput): Promise<WorldTickResu
   // unless a grudge has come due, which is somebody coming for you and outranks
   // anybody's subplot. Still one person: an arc beat IS the day's move.
   const busy = !!decision.person?.grudgeDue;
-  const fired =
-    somebodyMoves(decision.roll) && !busy
+  // Somebody who said they were coming comes, whatever the roll said.
+  const foe = busy ? null : overdueFoe(input.npcs, input.campaignId, input.day);
+  const fired = foe
+    ? fireBeat(foe, input.day)
+    : somebodyMoves(decision.roll) && !busy
       ? dueArcBeat(arcPeopleFor(input.npcs, input.campaignId), input.day)
       : null;
   // A day the player named with somebody is that day, whatever the roll said, and the one
@@ -248,7 +252,7 @@ export async function runWorldTick(input: WorldTickInput): Promise<WorldTickResu
     eurobucks: input.eurobucks,
     day: input.day,
     stirring: somebodyMoves(decision.roll) && !fired,
-    busy,
+    busy: busy || !!foe,
   });
   if (matter) {
     const { who, memory, why } = matter.turn;

@@ -28,6 +28,11 @@ ready to commit to this."
 6. **What was won is settled first,** then a second call writes what came of it from
    what is really in their pocket. If that call fails, the roll and winnings are kept.
 
+Somebody made on the new scenes comes with more to know (`gmTurnOps.ts`, `campaign/you.ts`): who they are, in the words
+they were read back in; what they have on, and whether it belongs here; and what they want, how far along they are and
+what comes next. It can use all of it and give none of it: the engine counts the rungs (`engine/wants.ts`). Whoever they
+are hunting is found by asking and winning, and the roll says where they go.
+
 Three things it is told so that it can't promise what the game won't keep:
 
 - **No work tonight** (`noWork`). They asked for a job and the game has none, so whoever they

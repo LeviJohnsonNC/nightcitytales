@@ -74,6 +74,8 @@ export const LifeProposedActionSchema = z.discriminatedUnion("kind", [
     opposingSkillLevel: z.number().int(),
     opposingStatValue: z.number().int(),
     intent: z.string(),
+    /** Said down a phone. Whoever is being talked to cannot see them. */
+    away: z.literal(true).optional(),
   }),
   /** COOL + Reputation + 1d10 each; the loser backs down. The engine rolls both. */
   z.object({
