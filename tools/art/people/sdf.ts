@@ -455,9 +455,3 @@ export function render(
     }
   return out;
 }
-
-/** Where in its cell a point on a figure comes out. */
-export function onScreen(p: V, view: View, cell: Cell): [number, number] {
-  const { right, up } = camera(view);
-  return [cell.width / 2 + dot(p, right) * cell.metre, cell.foot - dot(p, up) * cell.metre];
-}

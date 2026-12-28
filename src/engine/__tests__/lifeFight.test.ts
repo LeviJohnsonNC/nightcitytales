@@ -4,7 +4,7 @@ import {
   FIGHTER_KINDS,
   composeLifeFight,
   fighterProfile,
-  isThreatKey,
+  threatFor,
   lifeFightExit,
   lifeFightId,
   lifeFightResult,
@@ -107,7 +107,8 @@ describe("a fight in the place they were already in", () => {
 
 describe("who may come at them", () => {
   it("only ever uses printed opponents", () => {
-    for (const kind of FIGHTER_KINDS) expect(isThreatKey(fighterProfile(kind))).toBe(true);
+    for (const kind of FIGHTER_KINDS)
+      expect(threatFor(fighterProfile(kind)).key).toBe(fighterProfile(kind));
   });
 
   it("holds a crowd to a few, and to one professional", () => {

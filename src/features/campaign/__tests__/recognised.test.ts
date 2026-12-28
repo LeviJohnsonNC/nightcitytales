@@ -18,8 +18,6 @@ import {
   type ReputationStanding,
 } from "@/engine";
 import type { CampaignEvent, FullCharacter } from "@/lib/backend";
-import { normalizeGmResponse } from "@/features/gm/gmResponse";
-import { GM_SYSTEM_PROMPT } from "@/features/gm/gmSystemPrompt";
 import { normalizeLifeResponse } from "@/features/life/lifeResponse";
 import { LIFE_SYSTEM_PROMPT } from "@/features/life/lifeSystemPrompt";
 import { REPUTATION_RULE } from "@/features/narration/narratorRules";
@@ -114,33 +112,7 @@ describe("a Facedown", () => {
     throw new Error("No tie found in 5000 seeds.");
   });
 
-  it("is proposed by either narrator, with the other side clamped to a person", () => {
-    const gm = normalizeGmResponse(
-      {
-        narration: "He fills the doorway.",
-        proposedActions: [
-          {
-            kind: "stare_down",
-            npcName: "Bouncer",
-            opposingCool: 14,
-            opposingReputation: -3,
-            intent: "get past",
-          },
-        ],
-      },
-      quiet,
-    );
-    expect(gm.proposedActions).toEqual([
-      {
-        kind: "facedown",
-        npcKey: "Bouncer",
-        npcName: "Bouncer",
-        opposingCool: 10,
-        opposingReputation: 0,
-        intent: "get past",
-      },
-    ]);
-
+  it("is proposed by the narrator, with the other side clamped to a person", () => {
     const life = normalizeLifeResponse(
       {
         situation: { title: "The bar", description: "A rival at the bar." },
@@ -149,8 +121,8 @@ describe("a Facedown", () => {
             kind: "facedown",
             npcKey: "rival",
             npcName: "Vex",
-            opposingCool: 6,
-            opposingReputation: 2,
+            opposingCool: 14,
+            opposingReputation: -3,
             intent: "make her leave",
           },
         ],
@@ -161,8 +133,8 @@ describe("a Facedown", () => {
       kind: "facedown",
       npcKey: "rival",
       npcName: "Vex",
-      opposingCool: 6,
-      opposingReputation: 2,
+      opposingCool: 10,
+      opposingReputation: 0,
       intent: "make her leave",
     });
   });
@@ -223,13 +195,11 @@ describe("a Facedown", () => {
 });
 
 describe("the rule", () => {
-  it("is one text, in both narrators' prompts", () => {
-    expect(GM_SYSTEM_PROMPT).toContain(REPUTATION_RULE);
+  it("is in the narrator's prompt", () => {
     expect(LIFE_SYSTEM_PROMPT).toContain(REPUTATION_RULE);
   });
 
-  it("is offered as an action shape in both", () => {
-    expect(GM_SYSTEM_PROMPT).toMatch(/"kind": "facedown"/);
+  it("is offered as an action shape", () => {
     expect(LIFE_SYSTEM_PROMPT).toMatch(/"kind":"facedown"/);
   });
 });

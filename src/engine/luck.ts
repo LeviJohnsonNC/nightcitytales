@@ -60,8 +60,3 @@ export function luckModifier(points: number): RollModifier | null {
   const spend = Math.max(0, Math.trunc(points));
   return spend > 0 ? { label: LUCK_MODIFIER_LABEL, value: spend } : null;
 }
-
-/** The pool after a spend. Never negative. */
-export function luckAfterSpend(remaining: number, spend: number): number {
-  return Math.max(0, Math.trunc(remaining) - clampLuckSpend(spend, remaining));
-}

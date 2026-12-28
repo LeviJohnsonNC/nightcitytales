@@ -21,7 +21,6 @@ import { drawJob, heardAbout, kindDue, stillStands, tiesFrom, type Work } from "
 
 const work = (over: Partial<Work> = {}): Work => ({
   offered: [],
-  started: true,
   known: new Set(["watson"]),
   filter: { tier: JOB_TIERS[0]!, hostile: new Set() },
   ties: [],
@@ -29,12 +28,16 @@ const work = (over: Partial<Work> = {}): Work => ({
   taken: ["Vega Moss"],
   ...over,
 });
+/** A quick job somebody has had. */
+const QUICK = jobIdForSeed(
+  Array.from({ length: 99 }, (_, i) => i).find((i) => !generateJob(i).retired)!,
+);
 const idOf = (job: number | string) => (typeof job === "number" ? jobIdForSeed(job) : job);
 
 describe("which job comes next", () => {
   it("is a quick one, then two with a story for every quick one, for good", () => {
     const rng = seededRng(8);
-    let at = work({ started: false });
+    let at = work();
     const kinds: string[] = [];
     for (let i = 0; i < 13; i++) {
       const job = drawJob(at, rng);
@@ -42,7 +45,7 @@ describe("which job comes next", () => {
       const id = idOf(job);
       if (!i) expect(isOpenJob(generateJob(job as number))).toBe(true);
       kinds.push(isTale(id) ? "tale" : "quick");
-      at = { ...at, offered: [...at.offered, id], started: true };
+      at = { ...at, offered: [...at.offered, id] };
     }
     expect(kinds.join(" ")).toBe(
       "quick tale tale quick tale tale quick tale tale quick tale tale quick",
@@ -51,8 +54,15 @@ describe("which job comes next", () => {
 
   it("does not count the big ones, which come round when they are ready to", () => {
     const [a, b] = PLOTS.map((p, seed) => taleId({ plot: p.id, seed, tier: 0 }));
-    expect(kindDue({ started: true, offered: [a!, STORIES[0]!.id] })).toBe("tale");
-    expect(kindDue({ started: true, offered: [a!, b!, STORIES[0]!.id] })).toBe("quick");
+    expect(kindDue({ offered: [a!, STORIES[0]!.id] })).toBe("tale");
+    expect(kindDue({ offered: [a!, b!, STORIES[0]!.id] })).toBe("quick");
+  });
+
+  it("does not count a job the game no longer has", () => {
+    const old = ["night-at-the-opera", "warehouse_manifest", jobIdForSeed(4)];
+    expect(generateJob(4).retired).toBe(true);
+    expect(kindDue({ offered: old })).toBe("quick");
+    expect(stillStands(4, work())).toBe(false);
   });
 
   it("goes through every plot before any comes round again, and then with something else in it", () => {
@@ -61,7 +71,7 @@ describe("which job comes next", () => {
     const plots = () => offered.map((id) => readTaleId(id)!.plot);
     for (let i = 0; i < PLOTS.length * 2; i++) {
       // Only what has a story: the quick ones between are neither here nor there.
-      const quick = Math.floor(i / 2) ? [jobIdForSeed(1)] : [];
+      const quick = [QUICK];
       offered.push(drawJob(work({ offered: [...offered, ...quick] }), rng) as string);
     }
     const [first, second] = [plots().slice(0, PLOTS.length), plots().slice(PLOTS.length)];
@@ -79,7 +89,7 @@ describe("which job comes next", () => {
     const taken = ["Yusuf Tarkovic", "Petra Zapata"];
     for (let i = 0; i < 18; i++) {
       const filter = { tier: JOB_TIERS[i % 3]!, hostile };
-      const story = taleStory(drawJob(work({ filter, taken }), rng) as string)!;
+      const story = taleStory(drawJob(work({ offered: [QUICK], filter, taken }), rng) as string)!;
       const employer = findFactionIn(story.offer.clientOrg);
       expect(employer && hostile.has(employer)).toBeFalsy();
       for (const { name } of story.people)
@@ -91,8 +101,8 @@ describe("which job comes next", () => {
   it("is thought of again when somebody in it has died", () => {
     const tie = { feels: "warm", key: "wren", name: "Wren", is: "An old friend" } as const;
     const id = taleId({ plot: PLOTS[0]!.id, seed: 4, tier: 0, tie });
-    expect(stillStands(id, work({ ties: [tie] }))).toBe(true);
-    expect(stillStands(id, work())).toBe(false);
+    expect(stillStands(id, work({ offered: [QUICK], ties: [tie] }))).toBe(true);
+    expect(stillStands(id, work({ offered: [QUICK] }))).toBe(false);
     expect(stillStands("tale-nowhere-00000001-0", work())).toBe(false);
   });
 });

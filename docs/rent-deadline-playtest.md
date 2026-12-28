@@ -1,5 +1,8 @@
 # Rent deadline playtest
 
+> Written about the older fight board, which was taken out in December 2026 with its `/combat`
+> page ([what replaced it](skirmish.md)). The code is in the history of this repository.
+
 Sign in and open `/combat?playtest=rent`. Select **Create test campaign** twice, once per run. Each launch creates a separate disposable Solo and save. Keep both `/play/…` links.
 
 Both runs start in Little Europe on day 58 at 6:00 PM with **18/40 HP**, a **Serious** wound, Kevlar **SP 7**, a Very Heavy Pistol, and **995 eb**. Open the Cash detail to check that **1,100 eb** is due in two days. Both saves already have the same **600 eb** retrieval at Cortex Complex on the table. Use normal dice for the job.

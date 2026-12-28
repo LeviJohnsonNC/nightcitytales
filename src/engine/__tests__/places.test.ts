@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import gameplay from "@/data/atlas/places.gameplay.json";
 import {
-  ARENA_KEYS,
   DEFAULT_ARENA_KEY,
   applyObservations,
   DISTRICTS,
@@ -172,10 +171,12 @@ describe("finding ground by what is on it", () => {
 
 describe("where a fight would happen", () => {
   // Every place's own ground is held to a map that exists in placeLayout.test.ts.
-  it("only ever names an authored arena or a floor plan", () => {
+  it("only ever names a kind of ground or a floor plan", () => {
     for (const [, arena] of FILE.arenaByTag)
       expect(
-        ARENA_KEYS.includes(arena) || arena.endsWith("_interior"),
+        ["street", "alley", "warehouse", "parking_structure", "rooftop", "open_ground"].includes(
+          arena,
+        ) || arena.endsWith("_interior"),
         `${arena} is mapped but does not exist`,
       ).toBe(true);
   });

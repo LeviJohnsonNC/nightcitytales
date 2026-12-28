@@ -11,7 +11,6 @@
  */
 import type { MissionStatus } from "./campaign";
 import type { ForceSize, ThreatMember } from "./threats";
-import type { BeatTruth } from "./truth";
 
 export type BeatType = "background" | "hook" | "dev" | "opdev" | "cliff" | "climax" | "resolution";
 
@@ -48,8 +47,6 @@ export type BeatExit = {
 export type BeatObjective = { key: string; text: string };
 
 export type Beat = {
-  /** Public, coordinate-free composition facts. Never put concealed truths here. */
-  scene?: import("./sceneFacts").SceneFacts;
   id: string;
   type: BeatType;
   title: string;
@@ -63,8 +60,7 @@ export type Beat = {
    * Stage directions and what is OPENLY true — the tone to set, the geography
    * to frame, what the scene is. The beat's concealed facts do not belong here:
    * this string reaches the model every turn of the beat, so a twist written
-   * into it is a twist the narrator has been told and asked to sit on. Those
-   * go in `truths`.
+   * into it is a twist the narrator has been told and asked to sit on.
    */
   gmBrief: string;
   /**
@@ -81,12 +77,6 @@ export type Beat = {
    * different objective the moment one is inserted above it.
    */
   objectives?: (string | BeatObjective)[];
-  /**
-   * What this beat is holding back: the facts the player has no way of knowing
-   * yet, each with the Skill that would find it. Withheld from the prompt until
-   * discovered — see `truth.ts`.
-   */
-  truths?: BeatTruth[];
   checks?: BeatCheck[];
   opposition?: string[];
   /** True when this beat is a fight the combat engine resolves. */
@@ -167,15 +157,14 @@ export type Mission = {
   source: string;
   patron?: string;
   reward?: MissionReward;
-  extraction?: { contact: string; recipe: "office" | "warehouse" };
+  /** Something to be got out of a place, with everything needed to work out what is really
+   * waiting (`openJob.ts`). */
   retrieval?: {
     item: string;
-    recipe: "warehouse" | "office";
-    /** Set when the Game Master of Life can run it (`openJob.ts`), which is everything
-     * needed to work out what is really waiting. */
-    open?: { seed: number; target: string; the: string; crew: string; fee: number };
+    open: { seed: number; target: string; the: string; crew: string; fee: number };
   };
-  investigation?: import("./missions/investigation").Investigation;
+  /** One of the jobs the game no longer has: a name in somebody's record (`missions/retired.ts`). */
+  retired?: true;
   /** Set on a story (`stories/`), which Life's Game Master runs. */
   story?: string;
   /**
@@ -304,36 +293,6 @@ export function startMission(mission: Mission): MissionRuntime {
   };
 }
 
-/**
- * A runtime parked on a named beat, without playing the beats before it.
- *
- * `startMission` puts a job at its opening. Reaching a beat in the middle of
- * one normally means playing there, which is correct for a player and useless
- * for a harness that wants to stand on the climax and look at it.
- *
- * Deliberately NOT a shortcut a player can take: nothing in the play loop calls
- * this, and mission movement still goes through `advance`. It exists so a
- * developer tool can construct a position the engine agrees is well-formed
- * rather than hand-writing a runtime object and hoping.
- *
- * Throws on a beat this mission does not have, because a typo'd beat id should
- * fail where it is written rather than resolve to somewhere plausible.
- */
-export function runtimeAtBeat(mission: Mission, beatId: string): MissionRuntime {
-  const beat = getBeat(mission, beatId);
-  return {
-    missionId: mission.id,
-    currentBeatId: beat.id,
-    // Nothing was played to get here, so nothing is completed. The objectives
-    // are this beat's own — a harness has no history to merge.
-    completedBeats: [],
-    branchChoices: {},
-    objectives: objectivesFor(beat),
-    flags: [],
-    status: "active",
-  };
-}
-
 export function currentBeat(mission: Mission, runtime: MissionRuntime): Beat {
   return getBeat(mission, runtime.currentBeatId);
 }
@@ -381,23 +340,6 @@ export function advance(mission: Mission, runtime: MissionRuntime, exitTo: strin
   };
 }
 
-/**
- * Mark the mission failed (e.g. the player character died).
- *
- * Anything still open failed with it. A dead Edgerunner does not leave a job
- * with three objectives eternally "active" — that reads as a job still in
- * progress everywhere the objectives are counted.
- */
-export function failMission(runtime: MissionRuntime): MissionRuntime {
-  return {
-    ...runtime,
-    status: "failed",
-    objectives: runtime.objectives.map((o) =>
-      o.status === "active" ? { ...o, status: "failed" } : o,
-    ),
-  };
-}
-
 /** A beat with no exits, or a Resolution, ends its line. */
 export function isTerminal(beat: Beat): boolean {
   return beat.type === "resolution" || beat.exits.length === 0;
@@ -439,7 +381,7 @@ export function missionPayout(mission: Mission, crewSize = 1): MissionPayout | n
   const onCompletion = reward.eurobucksPerHead * Math.max(1, crewSize);
   const total = upfront + onCompletion;
   // These jobs pay the entire fee when the battlefield objective is met.
-  if (mission.retrieval || mission.extraction) return { upfront: 0, onCompletion: total, total };
+  if (mission.retrieval) return { upfront: 0, onCompletion: total, total };
   return {
     upfront,
     onCompletion,

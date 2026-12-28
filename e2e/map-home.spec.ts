@@ -252,95 +252,90 @@ test("a projector flight reaches Life through one map and honors the remembered 
   clear();
 });
 
-for (const board of ["skirmish", "legacy"]) {
-  test(board + " · the map leaves combat, tools and keyboard focus intact", async ({ page }) => {
-    test.setTimeout(130_000);
-    await page.addInitScript(() => {
-      localStorage.setItem("combat-muted", "true");
-      localStorage.setItem("skirmish-known", "yes");
-    });
-    const errors: string[] = [],
-      writes: string[] = [];
-    page.on("pageerror", (e) => errors.push(e.message));
-    await page.route("**/*", (r) => {
-      const req = r.request();
-      if (req.method() !== "GET") writes.push(req.method());
-      if (
-        req.method() !== "GET" ||
-        new URL(req.url()).hostname !== "127.0.0.1" ||
-        req.url().endsWith(".mp3")
-      )
-        return r.abort();
-      return r.continue();
-    });
-    await mockCampaign(page);
-    await page.route("**/src/features/campaign/encounterState.ts*", (r) =>
-      r.request().url().includes("baseFight")
-        ? r.continue()
-        : r.fulfill({
-            contentType: "application/javascript",
-            body: 'export * from "/src/features/campaign/encounterState.ts?baseFight"; export async function loadLiveEncounter(){return (await import("/e2e/fixtures/mapEncounter.ts")).loadLiveEncounter();}',
-          }),
-    );
-    await page.route("**/src/features/dev/SceneReview.tsx*", (r) =>
-      r.fulfill({
-        contentType: "application/javascript",
-        body: 'export {SceneReview} from "/e2e/fixtures/mapFight.tsx";',
-      }),
-    );
-    await page.goto("/scene-review?fight-map&" + board, { waitUntil: "domcontentloaded" });
-    const modern = board === "skirmish";
-    const turn = page.locator(modern ? ".sk-round" : ".combat-turn-strip");
-    const tools = button(page, "Field tools and locations");
-    await expect(page.locator(modern ? ".sk-hud[data-shown]" : ".combat-screen")).toBeVisible({
-      timeout: 60_000,
-    });
-    if (await tools.isVisible()) await tools.click();
-    const opener = button(page, "Open the map of Night City");
-    await expect(opener).toBeInViewport();
-    const prior = await turn.innerText();
-    const counter = page.locator(".sk-ap > span");
-    const actions = modern ? await counter.innerText() : null;
-    // Close during the first dynamic import, then reopen normally. A late
-    // load must neither pull focus back nor leave the board covered.
-    let resume!: () => void;
-    const held = new Promise<void>((resolve) => {
-      resume = resolve;
-    });
-    await page.route("**/src/features/atlas/MapModal.tsx*", async (route) => {
-      await held;
-      await route.continue();
-    });
-    await opener.click();
-    await expect(page.getByText("Loading Night City…")).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(opener).toBeFocused();
-    resume();
-    await opener.click();
-    const atlas = page.getByRole("dialog", { name: "Map of Night City" });
-    await expect(atlas).toBeVisible({ timeout: 30000 });
-    await button(page, "2D").click();
-    const search = atlas.getByRole("searchbox");
-    await search.pressSequentially("xanadu");
-    await expect(search).toHaveValue("xanadu");
-    await search.press("ArrowLeft");
-    await atlas.locator(".nc-sidebar").getByText("Xanadu", { exact: true }).first().click();
-    await expect(atlas.locator(".nc-depart")).toContainText("Combat · Route preview only");
-    await expect(atlas.locator(".nc-go,.nc-save")).toHaveCount(0);
-    await page.keyboard.press("Escape");
-    await expect(atlas).not.toBeVisible();
-    await expect(opener).toBeFocused();
-    await expect(turn).toHaveText(prior, { useInnerText: true });
-    if (modern) {
-      expect(actions).toMatch(/^\d+ actions?( left)?$/);
-      await expect(counter).toHaveText(actions!, { useInnerText: true });
-    }
-    await opener.click();
-    await expect(atlas.locator(".nc-depart")).toContainText("Combat");
-    await expect(atlas.locator(".nc-paper")).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(opener).toBeFocused();
-    expect(errors).toEqual([]);
-    expect(writes).toEqual([]);
+test("the map leaves combat, tools and keyboard focus intact", async ({ page }) => {
+  test.setTimeout(130_000);
+  await page.addInitScript(() => {
+    localStorage.setItem("combat-muted", "true");
+    localStorage.setItem("skirmish-known", "yes");
   });
-}
+  const errors: string[] = [],
+    writes: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("**/*", (r) => {
+    const req = r.request();
+    if (req.method() !== "GET") writes.push(req.method());
+    if (
+      req.method() !== "GET" ||
+      new URL(req.url()).hostname !== "127.0.0.1" ||
+      req.url().endsWith(".mp3")
+    )
+      return r.abort();
+    return r.continue();
+  });
+  await mockCampaign(page);
+  await page.route("**/src/lib/backend/encounters.ts*", (r) =>
+    r.request().url().includes("baseFight")
+      ? r.continue()
+      : r.fulfill({
+          contentType: "application/javascript",
+          body: 'export * from "/src/lib/backend/encounters.ts?baseFight"; export async function getActiveFight(){return (await import("/e2e/fixtures/mapEncounter.ts")).getActiveFight();}',
+        }),
+  );
+  await page.route("**/src/features/dev/SceneReview.tsx*", (r) =>
+    r.fulfill({
+      contentType: "application/javascript",
+      body: 'export {SceneReview} from "/e2e/fixtures/mapFight.tsx";',
+    }),
+  );
+  await page.goto("/scene-review?fight-map", { waitUntil: "domcontentloaded" });
+  const turn = page.locator(".sk-round");
+  const tools = button(page, "Field tools and locations");
+  await expect(page.locator(".sk-hud[data-shown]")).toBeVisible({
+    timeout: 60_000,
+  });
+  if (await tools.isVisible()) await tools.click();
+  const opener = button(page, "Open the map of Night City");
+  await expect(opener).toBeInViewport();
+  const prior = await turn.innerText();
+  const counter = page.locator(".sk-ap > span");
+  const actions = await counter.innerText();
+  // Close during the first dynamic import, then reopen normally. A late
+  // load must neither pull focus back nor leave the board covered.
+  let resume!: () => void;
+  const held = new Promise<void>((resolve) => {
+    resume = resolve;
+  });
+  await page.route("**/src/features/atlas/MapModal.tsx*", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await opener.click();
+  await expect(page.getByText("Loading Night City…")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(opener).toBeFocused();
+  resume();
+  await opener.click();
+  const atlas = page.getByRole("dialog", { name: "Map of Night City" });
+  await expect(atlas).toBeVisible({ timeout: 30000 });
+  await button(page, "2D").click();
+  const search = atlas.getByRole("searchbox");
+  await search.pressSequentially("xanadu");
+  await expect(search).toHaveValue("xanadu");
+  await search.press("ArrowLeft");
+  await atlas.locator(".nc-sidebar").getByText("Xanadu", { exact: true }).first().click();
+  await expect(atlas.locator(".nc-depart")).toContainText("Combat · Route preview only");
+  await expect(atlas.locator(".nc-go,.nc-save")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(atlas).not.toBeVisible();
+  await expect(opener).toBeFocused();
+  await expect(turn).toHaveText(prior, { useInnerText: true });
+  expect(actions).toMatch(/^\d+ actions?( left)?$/);
+  await expect(counter).toHaveText(actions, { useInnerText: true });
+  await opener.click();
+  await expect(atlas.locator(".nc-depart")).toContainText("Combat");
+  await expect(atlas.locator(".nc-paper")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(opener).toBeFocused();
+  expect(errors).toEqual([]);
+  expect(writes).toEqual([]);
+});

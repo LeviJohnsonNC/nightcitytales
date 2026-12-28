@@ -1,7 +1,6 @@
 import { reviewSeed } from "./sceneReviewQuery";
 /** Static review fixtures only. No simulated turn loop or campaign writes. */
 import {
-  battlefieldFor,
   coverDamageFrom,
   getPlace,
   groundName,
@@ -35,7 +34,6 @@ export function sceneReviewEncounter(
       name: "Review character",
       side: "friendly" as const,
       position: scene.layout.arena.playerStart,
-      profile: null,
     },
     ...scene.actors,
   ];
@@ -44,14 +42,12 @@ export function sceneReviewEncounter(
     env?.interior?.access.filter((a) => a.id.endsWith("_approach")) ?? env?.entrances ?? [];
   return {
     id: "scene-review",
-    arena: scene.layout.arena.key,
     layout: named
       ? { ...scene.layout, arena: { ...scene.layout.arena, label: named } }
       : scene.layout,
     ...(place
       ? { origin: { version: 1, source: { manifest: { scene: { locationKey: place } } } } }
       : {}),
-    ...(scene.context ? { sceneContext: scene.context } : {}),
     version: 0,
     cover: {},
     state: {
@@ -89,11 +85,6 @@ export function sceneReviewEncounter(
           key: a.id,
           ...("look" in a && a.look ? { look: a.look } : {}),
           position: atEntrances && entrances[i] ? entrances[i]!.position : a.position,
-          weaponName: a.profile?.weaponName ?? "",
-          damageDice: a.profile?.damageDice ?? 0,
-          rangeType: a.profile?.rangeType ?? null,
-          move: 6,
-          attackSkill: 10,
         },
       ]),
     ),
@@ -118,11 +109,7 @@ export function readSceneReview(value: unknown): {
   const ids = live.state.order;
   if (!Array.isArray(raw.positions) || raw.positions.length !== ids.length)
     throw new Error("Invalid review positions");
-  const positions = readBattlefieldPositions(
-    { ...scene.layout, arena: battlefieldFor(live) },
-    raw.positions,
-    live.cover,
-  );
+  const positions = readBattlefieldPositions(scene.layout, raw.positions, live.cover);
   ids.forEach((id, i) => {
     live.data[id]!.position = positions[i]!;
   });

@@ -9,7 +9,6 @@ import {
   LUCK_MODIFIER_LABEL,
   LUCK_RULES,
   clampLuckSpend,
-  luckAfterSpend,
   luckModifier,
   luckPoolMax,
   luckRemaining,
@@ -70,12 +69,6 @@ describe("spending", () => {
   it("adds no modifier at all when nothing was dedicated", () => {
     expect(luckModifier(0)).toBeNull();
     expect(luckModifier(-1)).toBeNull();
-  });
-
-  it("leaves the pool short by what was spent, never below zero", () => {
-    expect(luckAfterSpend(6, 4)).toBe(2);
-    expect(luckAfterSpend(2, 2)).toBe(0);
-    expect(luckAfterSpend(2, 99)).toBe(0);
   });
 });
 

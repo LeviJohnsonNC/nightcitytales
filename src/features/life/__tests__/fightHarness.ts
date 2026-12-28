@@ -10,6 +10,14 @@ export type Ground = {
   fight: FullEncounter | null;
 };
 
+/** The fight that is on, the way the game reads it. */
+export async function loadLiveEncounter() {
+  const { getActiveFight } = await import("@/lib/backend");
+  const { liveFrom } = await import("@/features/campaign/encounterState");
+  const fight = await getActiveFight(CAMPAIGN_ID);
+  return fight && liveFrom(fight);
+}
+
 /** No two fights share an id, or the guard against ending a turn twice eats the second. */
 let fights = 0;
 
@@ -39,20 +47,6 @@ export function withFights(db: () => Db, ground: () => Ground) {
       }
       return structuredClone(ground().scene);
     },
-    /** On a job the scene waits for no narration of its own: the job's turn has told it. */
-    stageAdventureScene: async (_id: string, scene: AuthoredScene) => {
-      if (ground().scene?.manifest.scene.anchor !== scene.anchor)
-        ground().scene = {
-          id: `scene-${db().events.length}`,
-          campaign_id: CAMPAIGN_ID,
-          status: "ready",
-          revision: 0,
-          encounter_id: null,
-          summary: null,
-          manifest: JSON.parse(JSON.stringify({ version: 1, scene })),
-        };
-      return structuredClone(ground().scene);
-    },
     readCampaignScene: async () => structuredClone(ground().scene),
     startEncounter: async (p: StartEncounterPayload) => {
       if (JSON.stringify(p.layout) !== JSON.stringify(ground().scene!.manifest.scene.layout))
@@ -76,7 +70,7 @@ export function withFights(db: () => Db, ground: () => Ground) {
               phase: db().campaign.phase,
               location: db().campaign.location_key,
               missionId: db().campaign.current_mission_id,
-              beatId: p.adventure_beat ?? null,
+              beatId: null,
               source: {
                 sceneId: ground().scene!["id"],
                 sceneRevision: 0,
@@ -98,7 +92,6 @@ export function withFights(db: () => Db, ground: () => Ground) {
         type: "encounter_started",
         summary: "It starts.",
         data: { encounterId: id },
-        ...(p.beat_id && { beat_id: p.beat_id }),
       });
       return id;
     },

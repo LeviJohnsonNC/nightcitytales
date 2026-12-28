@@ -1,12 +1,5 @@
 import { expect, it } from "vitest";
-import {
-  composeScene,
-  composeAdventureScene,
-  readBattlefieldSnapshot,
-  readSceneFacts,
-  readSceneManifest,
-  rectsOverlap,
-} from "../index";
+import { composeScene, readBattlefieldSnapshot, rectsOverlap } from "../index";
 import { placeSceneClusters } from "../sceneClusters";
 
 it("keeps complete work pods and their shared working aisles in all office topologies", () => {
@@ -81,40 +74,6 @@ it("preserves outdoor customer/handling space through saving and later placement
       false,
     );
     expect(JSON.stringify(arena)).toBe(before);
-  }
-});
-
-it.each([
-  ["office", "workstation"],
-  ["office", "meeting"],
-  ["office", "reception"],
-  ["office", "seating"],
-  ["office", "server"],
-  ["nightclub", "bar"],
-  ["nightclub", "seating"],
-  ["nightclub", "freight"],
-  ["nightclub", "reception"],
-  ["nightclub", "performance"],
-  ["intersection", "vendor"],
-  ["intersection", "freight"],
-  ["intersection", "utilities"],
-])("keeps adventure facts bound to %s %s groups", (locationType, kind) => {
-  for (let seed = 0; seed < 6; seed++) {
-    const scene = composeAdventureScene({
-      locationKey: "north_heywood",
-      identity: `activity:${seed}`,
-      name: "Activity review",
-      enemies: [{ key: "guard", name: "Mara", profile: "street_thug" }],
-      facts: readSceneFacts({
-        locationType,
-        objects: [{ id: "anchor", label: "Named activity", kind }],
-        entities: [{ id: "worker", name: "Kiro", role: "worker" }],
-        relationships: [{ entity: "worker", relation: "works_at", target: "anchor" }],
-      }),
-    })!;
-    expect(scene.context!.objects[0]!.coverIds.length).toBeGreaterThan(0);
-    expect(scene.actors.some((a) => a.id === "worker")).toBe(true);
-    expect(readSceneManifest(JSON.parse(JSON.stringify({ version: 1, scene })))).toEqual(scene);
   }
 });
 

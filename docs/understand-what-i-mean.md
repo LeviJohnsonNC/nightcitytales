@@ -1,5 +1,8 @@
 # Understand What I Mean
 
+> Some of what this describes was taken out in December 2026 with the older jobs and their
+> Game Master ([what replaced them](one-gm.md)). The code is in the history of this repository.
+
 > I raise my voice so Ganger 1 hears me complain that Luz refused to show me
 > a single page. I want him blaming me, not her.
 
@@ -43,15 +46,15 @@ speaker, audience and consequences before you spend the Action.
 
 ## Interpretation boundary
 
-The [plan reader](../src/engine/creativePlan.ts) and
-[office reading](../src/engine/officeMeaning.ts) separate an observer from
+The plan reader and
+office reading separate an observer from
 an addressee, a request from a personal pitch and a lure from a desired exit.
-[Protection](../src/engine/protectionIntent.ts) gets the same distinctions
-before [office routing](../src/engine/dispatchIntent.ts). An attempt to buy
+Protection gets the same distinctions
+before office routing. An attempt to buy
 time may belong to the protection preview. It can't make a guard follow a
 script or move a civilian automatically.
 
-For unfamiliar office wording the [classifier](../src/features/gm/dispatchIdea.ts)
+For unfamiliar office wording the classifier
 can suggest the purpose and how closely an available play fits. It receives
 the proposal, bounded prior wording on replies and a small context with the
 dispatcher, listeners, custody and tactics tried. The client supplies context,
@@ -174,7 +177,7 @@ weren't verified here. The phone views above use a Chromium fixture with
 the real planning hook and saving disabled. These examples are known
 regressions and cannot measure blind understanding.
 
-The [classifier evaluation](../evals/dispatch.eval.ts) has 30 phrases.
+The classifier evaluation has 30 phrases.
 `DISPATCH_ROUTES_ONLY=1 bun run eval evals/dispatch.eval.ts` checks
 that they reach the classifier through the local readers. All 30 passed.
 `REPEAT=3 bun run eval evals/dispatch.eval.ts` still needs a configured

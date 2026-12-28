@@ -2,15 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   DIAGONAL_COST,
   TILE_METRES,
-  arenaFor,
   blockedTiles,
   centreOf,
-  combatMoveSquares,
   gridExtent,
   pathTo,
   reachableTiles,
-  freeTileNear,
-  snapToOpenTile,
   tileKey,
   tileOf,
   type Arena,
@@ -61,30 +57,6 @@ describe("the battlemat lattice", () => {
     expect(
       blockedTiles({ ...arena, cover: [{ ...arena.cover![0]!, blocksMovement: false }] }, {}).size,
     ).toBe(0);
-  });
-  it("finds somebody arriving the nearest square that is open and nobody's", () => {
-    // On the crate: the nearest open square instead.
-    expect(freeTileNear(arena, {}, { x: 9, y: 9 }, new Set())).toEqual({ x: 9, y: 7 });
-    // That one taken: the next nearest, never a shared one.
-    const taken = new Set([tileKey(tileOf(arena, { x: 9, y: 7 }))]);
-    const next = freeTileNear(arena, {}, { x: 9, y: 9 }, taken)!;
-    expect(taken.has(tileKey(tileOf(arena, next)))).toBe(false);
-    expect(next.x % 2 === 1 && next.y % 2 === 1).toBe(true);
-    // Off the board, or between squares: onto the lattice.
-    expect(freeTileNear(arena, {}, { x: 0, y: 0 }, new Set())).toEqual({ x: 1, y: 1 });
-    // A board with every square taken has no room.
-    const all = new Set<string>();
-    const { cols, rows } = gridExtent(arena);
-    for (let col = 0; col < cols; col += 1)
-      for (let row = 0; row < rows; row += 1) all.add(tileKey({ col, row }));
-    expect(freeTileNear(arena, {}, { x: 5, y: 5 }, all)).toBeNull();
-  });
-  it("never leaves a body standing inside cover", () => {
-    // The centre of the crate's own square is not somewhere to put anybody.
-    expect(snapToOpenTile(arena, {}, { x: 9, y: 9 })).not.toEqual({ x: 9, y: 9 });
-    expect(snapToOpenTile(arena, {}, { x: 9, y: 9 })).toEqual({ x: 9, y: 7 });
-    expect(snapToOpenTile(arena, { crate: 1000 }, { x: 9, y: 9 })).toEqual({ x: 9, y: 9 });
-    expect(snapToOpenTile(arena, {}, { x: 2.4, y: 3.7 })).toEqual({ x: 3, y: 3 });
   });
 });
 
@@ -151,25 +123,5 @@ describe("what a Move Action reaches", () => {
     expect(path.at(-1)).toEqual(at(3, 0));
     expect(path).toHaveLength(4);
     expect(pathTo(f, at(9, 9))).toBeNull();
-  });
-});
-
-describe("MOVE, in squares", () => {
-  it("is the raw stat, and the printed metres are twice it", () => {
-    expect(combatMoveSquares(6, "none")).toBe(6);
-    expect(combatMoveSquares(6, "serious")).toBe(6);
-    // Mortally Wounded is −6 MOVE with a floor of 1 square (CP:R pg. 186).
-    expect(combatMoveSquares(6, "mortal")).toBe(1);
-    expect(combatMoveSquares(0, "none")).toBe(0);
-  });
-});
-
-describe("the courtyard, on the lattice", () => {
-  const yard = arenaFor("night_shift_grid");
-  it("puts every section on whole squares and every spawn on a centre", () => {
-    expect(gridExtent(yard)).toEqual({ cols: 12, rows: 12 });
-    expect(blockedTiles(yard, {}).size).toBe(yard.cover!.length);
-    for (const point of [yard.playerStart, ...yard.hostileSlots])
-      expect(snapToOpenTile(yard, {}, point)).toEqual(point);
   });
 });

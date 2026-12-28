@@ -41,12 +41,6 @@ export const AUTOFIRE_DV: Record<AutofireRangeType, (number | null)[]> = {
   assault_rifle: [17, 16, 15, 13, 15],
 };
 
-/** Autofire damage-multiplier cap by weapon type (CP:R pg. 173): SMG 3, AR 4. */
-export const AUTOFIRE_MAX_MULTIPLIER: Record<AutofireRangeType, number> = {
-  smg: 3,
-  assault_rifle: 4,
-};
-
 /** The 0-based range band for a distance in m/yds, or null if beyond 800. */
 export function rangeBandIndex(meters: number): number | null {
   if (meters < 0) throw new Error(`rangeBandIndex: distance cannot be negative (${meters}).`);

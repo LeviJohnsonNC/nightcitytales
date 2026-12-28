@@ -23,8 +23,6 @@ const COURT = "cam=-20,-170,2.6";
 const SHOTS = [
   ["seed7-roof-actors-off", `${S7}&actors=0&reveal=0`],
   ["seed7-reveal-actors", `${S7}&actors=1&reveal=1`],
-  ["seed7-plan", `${S7}&actors=1&reveal=1`, "plan"],
-  ["seed7-target", `${S7}&actors=1&reveal=1`, "target"],
   ["seed7-neutral", `${S7}&actors=0&reveal=0&night=0`],
   ["seed0", "place=intersection&seed=0&actors=0&reveal=0"],
   ["seed0-neutral", "place=intersection&seed=0&actors=0&reveal=0&night=0"],
@@ -40,24 +38,13 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH,
   args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--no-sandbox"],
 });
-for (const [name, query, act] of SHOTS) {
+for (const [name, query] of SHOTS) {
   if (only && !only.includes(name)) continue;
   const page = await browser.newPage({ viewport: { width: 1800, height: 1300 } });
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(`http://127.0.0.1:${port}/scene-review?${query}`, { waitUntil: "networkidle" });
   await page.waitForTimeout(6500);
-  const box = async (selector) => (await page.$(selector))?.boundingBox();
-  if (act === "plan") {
-    // hover then click a square beside the player: the route is previewed, not walked
-    const you = await box('g.combat-unit[aria-label*="your character"]');
-    await page.mouse.move(you.x + you.width / 2 - 150, you.y + you.height - 50);
-    await page.mouse.click(you.x + you.width / 2 - 150, you.y + you.height - 50);
-  } else if (act === "target") {
-    const rifleman = await box('g.combat-unit[aria-label*="rifleman"]');
-    await page.mouse.click(rifleman.x + rifleman.width / 2, rifleman.y + rifleman.height / 2);
-    await page.mouse.move(900, 1250);
-  }
   await page.waitForTimeout(900);
   const clip = await (await page.$("canvas")).boundingBox();
   await page.screenshot({ path: `${out}/${name}.jpg`, type: "jpeg", quality: 84, clip });

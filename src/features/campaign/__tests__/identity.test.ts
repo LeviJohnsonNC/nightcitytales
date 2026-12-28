@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { GM_SYSTEM_PROMPT } from "@/features/gm/gmSystemPrompt";
 import { LIFE_SYSTEM_PROMPT } from "@/features/life/lifeSystemPrompt";
 import { appearsAsProp, identityFrom } from "../castSeeding";
 
@@ -18,10 +17,8 @@ describe("who the character is on sight, in the campaign", () => {
     expect(appearsAsProp(saved(undefined))).toEqual({});
   });
 
-  it("gives both narrators the same rule, and keeps difficulty out of it", () => {
-    for (const prompt of [GM_SYSTEM_PROMPT, LIFE_SYSTEM_PROMPT]) {
-      expect(prompt).toContain("WHO THEY ARE ON SIGHT");
-      expect(prompt).toContain("never changes a difficulty");
-    }
+  it("tells the narrator what to do with it, and keeps difficulty out of it", () => {
+    expect(LIFE_SYSTEM_PROMPT).toContain("WHO THEY ARE ON SIGHT");
+    expect(LIFE_SYSTEM_PROMPT).toContain("never changes a difficulty");
   });
 });

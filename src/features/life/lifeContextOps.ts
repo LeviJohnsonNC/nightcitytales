@@ -217,9 +217,6 @@ export function buildContext(bundle: LifeBundle, turn: TurnOptions = {}): LifeCo
     inventory: bundle.inventory,
     cyberware: bundle.cyberware,
     roleState: bundle.campaign.role_state,
-    encounter: null,
-    events: bundle.events,
-    beatId: null,
   });
 
   const positionDistrict = position ? getDistrict(position.districtKey) : undefined;

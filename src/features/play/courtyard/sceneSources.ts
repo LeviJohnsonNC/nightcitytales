@@ -1,8 +1,5 @@
 import { placeDossier, PLACE_IMAGE_WIDTHS } from "@/features/atlas/placeDossiers";
-import { battlefieldFor } from "@/engine";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
-import { scenicTheme, STREET_PROPS } from "./scenicPresentation";
-import { PROP_KINDS, hasYardProps } from "./propPresentation";
 import { parkedAt, sedanPaints } from "./sedanPaint";
 import { propSource } from "./propTextures";
 import { scenePropKeys, streetPropFiles } from "./streetPropArt";
@@ -10,8 +7,6 @@ import { MATERIAL_KEYS, ROOM_GRAIN_URL, materialUrl, type MaterialSet } from "./
 import { STOREFRONT_ART_FILES, type StorefrontArt } from "./storefront";
 import { ARCHITECTURE_ART_FILES, type ArchitectureArt } from "./architecturePack";
 import { fightPlace, lookFor, PLACE_LOOKS, usesRoomFinish } from "./placeLook";
-import type { WeaponKind } from "../people/appearance";
-import { paintPeople, type Figure } from "../people/peopleAtlas";
 import { BEAR_ART, type SignatureArt } from "./roomSignatures";
 
 /** These images are inputs to 2D painters. Decode alongside the Phaser import,
@@ -19,41 +14,33 @@ import { BEAR_ART, type SignatureArt } from "./roomSignatures";
  * textures are drawn. The same file may supply several damage states. */
 export async function loadSceneSources(
   live: LiveEncounter,
-  playerWeapon: WeaponKind | null = null,
   /** Whoever is running the board brings its own people (`boardStage.ts`). */
   cast?: () => Promise<unknown>,
 ) {
-  const arena = live.layout?.arena ?? battlefieldFor(live);
-  const theme = scenicTheme(arena);
-  if (!theme) throw new Error("No scenic art for this layout");
-  const composed = theme === "composed";
-  const street = theme === "street" || composed;
+  const arena = live.layout.arena;
   const env = arena.environment;
+  if (!env) throw new Error("No scenic art for this layout");
   const look = lookFor(arena, live.origin);
   const signatureArt: SignatureArt = {};
-  const parked = (env?.props ?? []).filter((p) => p.art.startsWith("sedan-") && p.clusterId);
+  const parked = env.props.filter((p) => p.art.startsWith("sedan-") && p.clusterId);
   const carPaints = sedanPaints(
     parked.map((p) => p.clusterId!),
     parkedAt(parked.flatMap((p) => arena.cover?.find((c) => c.id === p.coverId)?.rect ?? [])),
   );
-  const kinds = composed
-    ? env!.props.map((p) => p.art)
-    : street
-      ? Object.values(STREET_PROPS)
-      : hasYardProps(arena.key)
-        ? PROP_KINDS
-        : ["cargo" as const];
-  const assets = [
-    ...(street ? [] : ["ground"]),
-    ...new Set(kinds.map(propSource).filter((source) => source !== "procedural-interior")),
-  ];
-  const contactShading =
-    composed &&
-    !!env &&
-    ["intersection", "alley", "warehouse", "garage", "office", "nightclub", "residential"].includes(
-      env.recipe,
-    );
-  const neededProps = composed ? scenePropKeys(env!.props, carPaints) : undefined;
+  const kinds = env.props.map((p) => p.art);
+  const assets = [...new Set(kinds.map(propSource))].filter(
+    (source) => source !== "procedural-interior",
+  );
+  const contactShading = [
+    "intersection",
+    "alley",
+    "warehouse",
+    "garage",
+    "office",
+    "nightclub",
+    "residential",
+  ].includes(env.recipe);
+  const neededProps = scenePropKeys(env.props, carPaints);
   const streetProps = contactShading ? streetPropFiles(kinds, neededProps) : [];
 
   const files = new Map<string, Promise<HTMLImageElement>>();
@@ -86,7 +73,7 @@ export async function loadSceneSources(
       optional(materialUrl(key), (image) => {
         tiles[key] = image;
       });
-    if (!env?.interior) {
+    if (!env.interior) {
       for (const key of Object.keys(STOREFRONT_ART_FILES) as (keyof StorefrontArt)[])
         optional(STOREFRONT_ART_FILES[key], (image) => {
           storefrontArt[key] = image;
@@ -148,15 +135,9 @@ export async function loadSceneSources(
     optional(BEAR_ART, (image) => {
       signatureArt.bear = image;
     });
-  const people = cast
-    ? cast().then(() => new Map<string, Figure>())
-    : paintPeople(live, playerWeapon);
-  await Promise.all([...requests, people]);
+  await Promise.all([...requests, cast?.()]);
   return {
-    people: await people,
     arena,
-    composed,
-    street,
     kinds: [...new Set(kinds)],
     carPaints,
     contactShading,

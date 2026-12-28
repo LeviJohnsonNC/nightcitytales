@@ -145,16 +145,18 @@ hand (`engine/venueProfile.ts`, `venue-profiles.json`, `houseRule: true`, SERVER
 else has its staff and the city's usual prices. There is no evening mode. Don't build one: a night
 out is ordinary Life, and nothing there asks the player to confirm what they typed.
 
-One kind of job is played in Life too, by the same GM (`docs/one-gm.md`, "When they are on a
-job"): a generated retrieval with `retrieval.open`. The campaign's phase is still `job` and
-Aftermath is the usual one; only the screen and the GM differ (`campaignScreen`, `isOpenRun`).
+Every job is played in Life, by the same GM: there is no Job screen and no Job GM, and none should
+come back. The campaign's phase is still `job` and Aftermath is the usual one (`campaignScreen`).
+The quick kind (`docs/one-gm.md`, "When they are on a job") is a generated retrieval with
+`retrieval.open`. A campaign still on one of the older kinds is let go of when it is opened
+(`life/oldJob.ts`), and `engine/missions/retired.ts` keeps their names so that old rows still read.
 `engine/openJob.ts` over `open-jobs.json` (`houseRule: true`) draws the whole job from its id,
 `engine/jobMoves.ts` folds `job_moved` rows into where it stands, and neither is stored anywhere
 else. `lifeJob.ts` decides what the GM is told (`jobForGm`) and what the player sees (`jobCard`);
 an easy way (`knack`) or what is wrong with the thing (`wrinkle`) reaches the GM only once it is
 found out or in hand. `answer.server.ts` holds what the GM says happened to where the player
 stands and what they typed, and `lifeJobOps.ts` writes it. Never add a step to a job that the
-GM can take alone. Every other kind of job still runs on `features/play` and `features/gm`.
+GM can take alone.
 
 The big jobs are stories (`docs/one-gm.md`, "The big jobs"), and Life's GM runs those too. A story
 is data: people, places, steps, events, fights and endings with conditions on them, one file each
@@ -194,8 +196,7 @@ player could do there (their Role, a friend, something on the map, and what they
 `StandoffCard.tsx` shows it. Each roll is an ordinary check with `standoff` on its row, how things stand is folded
 from those rows, and an ending is a `life_fight_settled` row marked `quiet`: read `quiet` before treating one as a
 fight. What the player types there is read by its own small call (`gm/ideaTurn.server.ts`), which sets no number.
-A fight the Job GM starts waits on the same card: `narrate` holds it on the narration (`engine/jobFight.ts`), `play/jobFightRows.ts` reads
-it back and `play/jobStandoffOps.ts` settles or starts it. Never start one straight from a turn (only the test battlefield still does).
+Never start a fight straight from a turn (only the test battlefield does).
 What a fight leaves behind is `engine/fightMarks.ts`, read off the fight's own rows: `theDead.ts` keeps
 who is dead (their own row, or the `the_dead` flag for anybody without one) and fills a dead
 fixer's, ripperdoc's or landlord's chair (`castSuccessor`), `keeperOf` is who runs a shop now, and
@@ -208,24 +209,21 @@ off closed lists (`people-looks.json`, `houseRule: true`), `engine/personLook.ts
 fills the rest from a person's name, and `features/play/people/` dresses the room and draws it from
 parts made by `tools/art/people`. Every look needs its files in `public/images/people`
 (`people.test.ts`). A look is a picture: no rule, roll or prompt reads it. `by` is what they stood
-at, and `engine/standingAt.ts` puts them beside it. The faces in the turn order are cut from the same
-drawings (`people/faces.ts`). `/scene-review?at=l1&fight=The nurse:fists@the desk&also=An old
+at, and `engine/standingAt.ts` puts them beside it. The faces beside a scene in Life are cut
+from the same drawings (`people/faces.ts`). `/scene-review?at=l1&fight=The nurse:fists@the desk&also=An old
 man&crowd=few` draws a whole fight.
 
-There are two fights, side by side ([docs/skirmish.md](docs/skirmish.md)). The new one is
-`src/engine/skirmish/` over `skirmish.json` (`houseRule: true`, not the book's rules) and
-`src/features/skirmish/`, and the game uses it for every fight in Life and every ordinary one on a job.
-The old one, which everything else here about fights describes, still runs what has something of its own
-on the map, finishes what was started on it, and takes over again with `?fights=old` or `NEW_FIGHTS`
-(`newFights.ts`, `isPlainFight`). Both start from the same saved scene through `beginEncounter` and end
-through the same transaction. Don't mix their rules, and don't take the old one out until the owner has
-played the new one in the game. In a new fight the whole state is on the player's combatant row
+Every fight is [the one in docs/skirmish.md](docs/skirmish.md): `src/engine/skirmish/` over `skirmish.json`
+(`houseRule: true`, not the book's rules) and `src/features/skirmish/`. There was an older board beside it, with
+its own rules, until December 2026; don't bring it back. A fight starts from a saved scene through `beginFight`
+and ends through the one transaction. One saved on the old board is let go of when it is opened (`letGo`,
+`fightOps.ts`), through that same transaction (`callOffFight`): the database refuses a changed status alone. The whole state is on the player's combatant row
 (`data.skirmish`), read by `resume` and written by `writtenOn` (`fightState.ts`) with rows that say the
-same in the old terms; `fightLedger.ts` writes the usual `attack` rows, because settlement, the
+same in the terms of the encounter (`stateFromRows`); `fightLedger.ts` writes the usual `attack` rows, because settlement, the
 Screamsheet and the Game Master read those; `fightOps.ts` saves each turn once and settles what was
 used up once. A lasting injury is `features/campaign/injury.ts`, a campaign flag. `act` decides a whole turn before a frame is drawn; `stage/director.ts` only tells it. A
 chance is made in `shotOdds` and nowhere else, and an enemy does what `plans` showed. Its people are
-moving figures (`figures/`, cut by `tools/art/people/bakeMesh.ts`), not the drawn poses above. The ten
+moving figures (`figures/`, cut by `tools/art/people/bakeMesh.ts`), not the drawn poses above, which are what `/scene-review` shows. The ten
 characters are data (`characters` in `skirmish.json`); chrome and Role moves are `kit.ts`, their buttons
 `skirmishGear.ts`, their telling `stage/special.ts`. What the six harder enemies want is `tactics.ts`,
 and `stage/theirs.ts` tells it; each needs something that beats it, shown on the board before it
@@ -261,27 +259,16 @@ material a bus is made of is a judgement, and each entry carries the row it
 was read against. Three entries are scenery at 0 HP: a fence stops a person
 and no bullet, which the engine already models and nothing had used.
 
-Scene-backed encounters may carry an immutable `layout` snapshot. Read their
-geometry through `battlefieldFor(live)`, never by resolving `live.arena` alone.
-`battlefieldSnapshot.ts` validates saved bounds, grid positions, object IDs and
-frozen material HP; unknown versions or invalid positions fail explicitly rather
-than moving actors or substituting open ground. Legacy encounters without a
-snapshot keep the authored-arena path. The authored North Heywood proof is
-available only through the existing `/combat` harness; see
-`docs/north-heywood-proof.md` for its limits and deployment prerequisite.
-New scene entries use `start_scene_encounter` and carry an immutable origin.
-Their save payloads require lifecycle protocol 1 and a terminal result when the
-fight ends. Queue NPC/attack events into `saveLiveEncounter` for these fights;
-never append another `encounter_ended` after the transaction has committed it.
-Legacy encounters without `origin` retain their previous protocol. `features/scenes` stages persistent authored instances before combat and reads
-those snapshots for entry. `campaign_scenes` owns their stable identity and result;
-the scene completion trigger runs in the receipt transaction. One fight per scene
-is supported for now. `sceneAttackIntent.ts` recognizes a narrow full-command
-vocabulary at saved scenes. The entry RPC persists its request in the immutable
-origin; attack previews recover it only while the first Action remains unspent.
-Do not bypass initiative or resolve a shot inside the entry parser.
-This is not yet a whole-command transaction or automatic
-scene generation from prose.
+An encounter carries its ground as an immutable `layout` snapshot. Read it through
+`battlefieldFor(live)`. `battlefieldSnapshot.ts` validates saved bounds, grid positions,
+object IDs and frozen material HP; unknown versions or invalid positions fail explicitly
+rather than moving actors or substituting open ground. An encounter starts through
+`start_scene_encounter` and carries an immutable origin. Its save payloads require
+lifecycle protocol 1 and a terminal result when the fight ends. Queue NPC/attack events
+into the save for it; never append another `encounter_ended` after the transaction has
+committed it. `features/scenes` stages the ground before the fight and reads it back for
+entry (`enterSceneCombat`). `campaign_scenes` owns its stable identity and result; the
+scene completion trigger runs in the receipt transaction. One fight per scene.
 
 Every place has one inside, the same on every visit and in every campaign. `arenaForPlace`
 says what kind of ground it is: a place's own row in `place-layouts.json` (`houseRule: true`),
@@ -349,7 +336,7 @@ zones, clusters, static structures and art bindings are frozen inside the arena;
 render them from `arena.environment`, never infer them from a fixture key. Use
 `shotObstacles` for visibility that includes permanent structures; `coverBlocking`
 returns only attackable cover. Static structures have no HP. The outer persistent
-scene manifest/lifecycle remain v1. Legacy layouts continue to load unchanged.
+scene manifest/lifecycle remain v1.
 Recipe v2 adds saved exterior entrances and three spatial variants per recipe.
 `/scene-review` uses the shipping renderer and engine readers with static fixtures;
 it must not become a separate combat loop. Recipe v3 adds office/nightclub/warehouse/garage
@@ -358,20 +345,7 @@ rooms and saved opening/access constraints. `interiorRecipes.ts` authors spaces;
 adds residential frontage and driveways. `sceneClusters.ts` is the placement
 machinery shared with outdoor recipes.
 `interiorPropArt.ts` supplies a reusable provisional furniture kit, not a location
-renderer. Interior walls remain permanent. The cross-aisle Warehouse Manifest
-has a shutter over part of its loading-aisle entrance. The frozen manifest
-layout holds the shutter and control positions. `battlefieldFor` reads the
-player's saved open flag to resolve movement and line of sight for both sides.
-`saveLiveEncounter` queues the skill check receipt with the Action and flag.
-Office extraction freezes its interior service doorway in `ExtractionLayout`.
-`battlefieldFor` overlays the closed door from the player's encounter data, and
-`saveLiveEncounter` stores the flag and Action together. See `docs/scene-composition.md`
-for the opt-in harness and acceptance evidence. `adventureScene.ts` binds coordinate-free
-`SceneFacts` to these recipes for normal Job encounter starts. Authored beat facts
-win over model suggestions; persisted scene facts win over both. Keep the normal
-route through `beginAdventureEncounter` and the guarded adventure RPCs: generic
-fixture staging permits travel and must not be used for a delayed GM response.
-See `docs/adventure-composition.md` for the deployment prerequisite and limits.
+renderer. Interior walls remain permanent. See `docs/scene-composition.md`.
 
 A check shows its chance before the die, and the chance is made of what the die
 is rolled with. `features/play/rollCheck.ts` assembles Luck, the wound tax and
@@ -408,7 +382,7 @@ the row so it reads the same every time. Four rules hold it, and tests hold the
 rules: it says nothing the engine did not record (atmosphere may colour a fact,
 never add one — no digit, quotation or money in any template); the character is
 named only when the engine says somebody said the name (`named`) or from
-Reputation 5 (the first rung of the printed ladder that says "your name"), and a `clean` job has no crime headline. A deliberately leaked investigation file can still print anonymously; no dial is ever shown, only a flag
+Reputation 5 (the first rung of the printed ladder that says "your name"), and a `clean` job has no crime headline. A big job writes its own headline (`readStoryEnd`); no dial is ever shown, only a flag
 that was set; an empty sheet says so. Every flag the engine can set must have a
 headline or an explained reason it has none. Reading it back needed two ledger
 changes and no migration: `place_changed` rows carry the in-world `day`
@@ -669,24 +643,21 @@ not in the JSON, or the next run will drop them. Re-running it should leave
   save-payload assembly.
 - `src/features/roster/` owns saved-character lists, sheets, duplication, and
   edit-as-new-draft behavior.
-- `src/features/play/` owns campaign loading and the player-facing turn loop.
-  `playOps.ts` is what a turn DOES — load, ask the model, validate, resolve in
-  the engine, sequence the writes — and `usePlay.ts` is the thin half that binds
-  it to TanStack Query. `playOps.ts` re-exports the `play*Ops.ts` modules beside
-  it (bundle, turn, role, truth, settle, scene), which hold the code.
-- `src/features/play/combatOps.ts` owns shared combat loading, board actions,
-  turn handover and death-save persistence. It accepts `CombatBundle`, which
-  requires no mission or narrator. `commitDeathSave` in `playSettleOps.ts` handles
-  the Job-specific consequence of death; active encounters can overlay Life/Hook without changing their phase.
-- `src/features/life/` owns the Life phase: its screen, its own system prompt and
+- `src/features/play/` owns what surrounds a turn: which screen a campaign is on
+  (`campaignScreen.ts`), the header, the painted ground and people fights stand on
+  (`courtyard/`, `people/`), how a check is rolled (`rollCheck.ts`), death, and Aftermath (`PlayScreen.tsx`, `playSettleOps.ts`). It has
+  no turn of its own: `features/life/` does. `usePlay.ts` binds it to TanStack Query.
+- `src/features/life/` owns Life and every job: its screen, its own system prompt and
   response schema, the situation funnel, and the shop, ripperdoc and record
   sheets. Life's schema deliberately cannot start a job: only the player's yes does. Split the
   same way as play: `lifeOps.ts` is the turn, `useLife.ts` binds it to React.
   `lifeOps.ts` re-exports the `life*Ops.ts` modules beside it (bundle, context,
   oracle, apply, turn, hook), which hold the code.
-- `src/features/gm/` owns the AI GM prompt, context, response schema, and model
-  call for the kinds of Job Life's GM does not run yet. Those run from a separate prompt.
-- `src/features/narration/` owns the prompt text those two prompts SHARE.
+- `src/features/gm/` owns two small calls that are not turns: the I.P. judgement and
+  reading an idea typed into a pitch. The game's GM is `features/life/gm/`.
+- `src/features/narration/` owns the prompt text Life's two prompts SHARE (the GM's, and the
+  older narrator's behind "Suggest actions"); what follows was learned when there was a Job
+  prompt as well.
   Separate prompts is the design; five sections of the same rule written twice,
   no two copies saying the same thing, was the accident. Life told the narrator
   to state "a distance in metres... a price" among its concrete specifics while
@@ -809,11 +780,9 @@ not in the JSON, or the next run will drop them. Re-running it should leave
   are assumptions it states out loud; it plays no combat and charges no kit, so
   its surpluses are upper bounds. It restates no rule — keep it that way, or it
   verifies a game that is not the one shipped.
-- `src/features/dev/` holds developer tooling, currently the `/combat`
-  battlefield harness. It contains no game logic: it seeds a fixture through the
-  same calls the play loop makes and hands off to `/play/:id`, so what it
-  exercises is the shipping code rather than a parallel one. Keep it that way —
-  a harness with its own turn loop verifies a driver production never runs.
+- `src/features/dev/` also holds the review pages (`/scene-review`, `/shop-review`). They
+  show shipping code with static fixtures and contain no game logic. Keep it that way: a
+  page with its own turn loop verifies a driver production never runs.
 
 Prefer keeping rule decisions in the engine, persistence details in the backend
 adapter, and feature modules focused on orchestration and presentation.
@@ -899,7 +868,7 @@ Public routes:
 - `/`
 - `/login`
 - `/style`
-- `/scene-review` — static composition/targeting review; no auth data or campaign writes
+- `/scene-review` — static composition review; no auth data or campaign writes
 - `/shop-review` — the shop's Counter from fixtures; no auth data or campaign writes
 - `/test-fight` — the new fight on its own, or `?at=<place>` with the game's own people and maps
   (docs/skirmish.md); no auth data or campaign writes
@@ -912,10 +881,6 @@ Routes under `src/routes/_authenticated/` require a Supabase user session:
 - `/roster`
 - `/character/:id`
 - `/play/:id`
-- `/combat` — the battlefield harness, a developer tool that writes to real
-  campaign data. Deliberately unlinked from navigation; reaching it still
-  requires a signed-in Supabase session, same as every other route under this
-  layout.
 
 The protected layout currently performs a client-side session check with SSR
 disabled. Database authorization must still rely on RLS rather than the route
@@ -970,23 +935,21 @@ Paid AI calls run in seven authenticated handlers:
 - Lifepath background, self-description and handle-suggestion generation
   through `src/lib/background.functions.ts`, each a named job on the closed
   list in `background.jobs.ts`.
-- Job and Life turns, the cold open, and the end-of-session I.P. judgement through
+- Life's turns (which are a job's too), the cold open, and the end-of-session I.P. judgement through
   their respective server functions.
 - Reading what the player typed to get out of a fight, through
   `src/features/life/gm/ideaTurn.server.ts`.
 - Character portraits through `src/routes/api/generate-portrait.ts`.
 
 The direct OpenAI provider is `src/lib/openai.server.ts`. The
-server requires `OPENAI_API_KEY`. The Job model is overridden with `GM_MODEL`
-and the Life model with `LIFE_MODEL`, which falls back to `GM_MODEL` — Life read
-`GM_MODEL` before it had an override of its own, so an existing setting keeps
-steering both loops until somebody deliberately splits them.
+server requires `OPENAI_API_KEY`. The turn's model is overridden with `LIFE_MODEL`, which
+falls back to `GM_MODEL`, so a setting from before the two were one keeps working.
 
 Every narration turn records its own provenance in the ledger: which narrator,
 at which prompt version, asked which model, and which model the gateway says
 replied. Build it with `turnProvenanceData` and read it with
 `readTurnProvenance` (`src/engine/ledger.ts`); the server functions supply it,
-and `playTurnOps.ts`/`lifeApplyOps.ts` write it beside `walkOns`. The prompt versions
+and `lifeApplyOps.ts` writes it beside `walkOns`. The prompt versions
 were dead exports before this — bumped about nineteen times between the two
 prompts and read by nothing — which made "did that revision make the GM worse"
 an unanswerable question rather than a hard one. A silently swapped model is the
@@ -1033,9 +996,9 @@ Generated player-facing prose should use the house voice from
   saved character's cyberware into it.
 
 The current starter mission is `A Night at the Opera`, a story in
-`src/engine/stories/aNightAtTheOpera.ts`. The beat graph of the same name in
-`src/engine/missions/nightAtTheOpera.ts` stays only for campaigns already on it or offered it
-(`was`, `storyTypes.ts`), and the new one is never offered to those.
+`src/engine/stories/aNightAtTheOpera.ts`. Campaigns that played the beat graph
+of the same name are never offered it (`was`, `storyTypes.ts`). All nine of the owner's big jobs are
+in `src/engine/stories/index.ts`, in the order they are offered.
 
 ## Character creation and persistence
 
@@ -1196,7 +1159,7 @@ contributor needs to know while editing the code next to one.
 
 - **`campaign_npcs` has no `(campaign_id, npc_id)` uniqueness constraint.** Look
   a person up by key before writing them, and never create one from a key the
-  model supplied — `playTurnOps.ts` and `lifeApplyOps.ts` both ignore an unknown key
+  model supplied — `lifeApplyOps.ts` ignores an unknown key
   rather than filing a row for it. A stranger who becomes a contact gets a key the engine
   makes from their name (`acquaintanceKey` in `features/campaign/people.ts`), looked up first.
 - **The ledger is auditable, not tamper-proof.** An authenticated user can
@@ -1226,11 +1189,8 @@ contributor needs to know while editing the code next to one.
   anything above the Rank. Role-gated place actions (`roleActions` in
   `place-actions.json`) are the same bargain — a real venue, an ordinary Skill,
   their own small budget beside the five.
-- **Combat Role effects are recomputed, never persisted.** Combatant rows carry
-  none, so `combatRoleEffects` is re-applied to the player on every load. Add a
-  new one to `CombatantRoleEffects` AND to that helper, or it will work for one
-  turn and then quietly stop. The "first this Round" marks (`lastHitRound`,
-  `lastDamagedRound`) do persist, in the row's `data`.
+- **What a Role brings to a fight is worked out when it starts** (`combatRoleEffects`,
+  `roleAbilityModel.ts`) and read by `openFight` (`fightState.ts`). A new one goes in `CombatantRoleEffects` and that helper.
 - **A Tech's bench spends the clock, not just money.** `engine/fabrication.ts`
   is pure arithmetic over the Maker table; `features/campaign/fabricating.ts`
   writes, and it advances the campaign clock by the build's printed duration
@@ -1549,38 +1509,11 @@ The rules:
 
 See `docs/checkpoint-architecture-art-pilot.md` and `docs/checkpoint-corner-finish.md`.
 
-### The tactical overlay (play/actorMarkers.ts, play/overlayModel.ts)
+### What is drawn over the ground
 
-The combat board's SVG is in scene units (its `viewBox` follows the camera), so anything drawn in it scales
-with the zoom. The rules:
-
-- **Words, bars and markers are drawn in screen pixels.** `ActorMarker` uses `scale(ui)`, where `ui` is one
-  screen pixel measured from the board's real size. Lines use `vector-effect: non-scaling-stroke`. Never put a
-  label in scene units: it was 36 px at play zoom and 5 px on a phone.
-- **A marker says as much as the person's part calls for.**
-  - `markerFor` decides it: the locked target and anyone hovered, focused or aimed at get the name and HP.
-  - You get a caret, threats a diamond, allies a disc. Bystanders get nothing at rest.
-  - Faction is carried by shape as well as colour.
-- **`layoutMarkers`** keeps markers on screen, off the controls, off each other and off fixed labels such as
-  "IN THE WAY".
-- **The movement overlay follows the interaction** (`overlayMode`): an edge at rest, squares and a route while
-  planning, firing squares while aiming, only the edge while a target is the point. The edge is
-  `squaresOutline` of the engine's move field, never a drawn shape.
+- **An edge round squares** is `squaresOutline` (`skirmish/stage/outline.ts`), never a drawn shape.
 - **The cutaway footprint** is a cut solid (`paintCutawayFloor`), never a dark floor that reads as a room.
   A fight made to the GM's description outside is the exception: `cutRooms.ts` puts furnished rooms in it.
-
-- **The board's outline** (`boardOutline`) is left out wherever it would cross a building or run behind one. A
-  building cut away for the reveal hides only its own footprint. An overlay line is never printed across a
-  building.
-- **The information card** (`calloutPlacement.ts`) is placed in this order:
-  - above the person or square;
-  - else under the feet;
-  - else beside them.
-
-  It never covers the camera buttons. It covers a person, a name or the caption only when every place would.
-  On touch it carries a dismiss button (one level back, like Escape).
-
-See `docs/checkpoint-presentation.md` and `docs/checkpoint-building-pilot.md`.
 
 ### Homes and sheds (courtyard/buildingFaces.ts)
 

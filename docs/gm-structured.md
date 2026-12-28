@@ -1,5 +1,8 @@
 # Milestone 5 · structured interpretation · offline phases A and B
 
+> Some of what this describes was taken out in December 2026 with the older jobs and their
+> Game Master ([what replaced them](one-gm.md)). The code is in the history of this repository.
+
 ## Decision protocol
 
 Research branch from a8d3f991 in [draft #501](https://github.com/LeviJohnsonNC/nightcitytales/pull/501).
@@ -37,7 +40,7 @@ Compare the same two turns under two conditions.
 2. Remove the candidate on every turn and allow the existing search to work.
    Keep the interpretation, board and observed prior request fixed.
 
-Use the unchanged combined [resolver](../evals/gmPlan/discovery/resolve.ts).
+Use the unchanged combined resolver.
 Neither the prose, case key, prior preview nor the expected outcome reaches
 the resolver. Pass a separate candidate each turn. No replay of the two
 familiar archives, tuning, or fresh validation cases in these phases.
@@ -57,7 +60,7 @@ unseen comparison and any integration require a new decision.
 
 ### Predeclared limitation
 
-The [legacy plan](../evals/gmPlan/capability/plan.ts) carries a payment
+The legacy plan carries a payment
 requirement and a maximum budget. Neither encodes the exact price offered.
 L12 deliberately probes the difference. The adapter keeps the amount in
 the structured request, passes the existing payment rule and reports the
@@ -76,8 +79,8 @@ These are reproducible offline. More model calls cannot diagnose them.
 
 ### What the numbers mean
 
-The author supplied both [interpretations](../evals/gmPlan/structured/pairs.ts)
-and [expectations](../evals/gmPlan/structured/expectations.ts). Both modes
+The author supplied both interpretations
+and expectations. Both modes
 saw the same 48 turns. These are 96 observations of 24 conversations.
 No model interpreted the dialogue. None of these turns should be reused
 as unseen validation or pooled with [earlier archives](gm-discovery.md).
@@ -116,13 +119,13 @@ a faithful preview under the fixture rules.
    remaining price was 96 eb. Both modes showed the ordinary 96 eb
    collection preview without acknowledging the difference. The player
    raised their offer on the next turn and received the same preview.
-   [The adapter](../evals/gmPlan/structured/intent.ts) retained the number
+   The adapter retained the number
    in the request but could pass only a payment flag to the legacy reviewer.
    Both a 90 eb offer and a 96 eb offer become identical there. This was
    an anticipated, deliberately tested loss of meaning. No purchase ran.
 2. **L6, wrong scene.** When the player took over the page from Mara,
    both responses said “The page would divert both guards.” This Life
-   fixture has neither a page nor guards. The [no-candidate explanation](../evals/gmPlan/capability/review.ts)
+   fixture has neither a page nor guards. The no-candidate explanation
    assumed Office behavior without checking the room. This is a separate
    text audit finding. The original no-card grade stands.
 3. **Useful refusal lost.** Of the 23 withheld turns, six with a candidate
@@ -168,7 +171,7 @@ implemented here.
   changed fields after restriction merging. The independent test compares
   the expected object directly. Final typecheck, focused lint and formatting
   succeeded. 12 structured tests and 30 existing offline tests passed.
-- [Comparison](../evals/gmPlan/structured/compare.ts) completed with
+- Comparison completed with
   **exit 2**, the explicit adoption failure. The JSONL and summary are
   written before that exit. A separate Python calculation verified the
   two modes and 96 observations, including the defects. No live

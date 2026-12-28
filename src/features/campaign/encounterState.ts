@@ -1,31 +1,23 @@
-import type { SceneAttackIntent } from "@/engine";
 /**
  * Persisting a fight. The engine (src/engine/encounter.ts) owns the state
  * transitions; this module loads the rows into engine state and writes the
  * changed combatants back. It never decides anything mechanical.
  */
 import {
-  arenaFor,
   battlefieldFor,
   battlefieldResult,
   battlefieldResultText,
   encounterEndEventData,
-  encounterSceneContext,
-  type SceneContext,
   readBattlefieldSnapshot,
   readBattlefieldPositions,
   type BattlefieldSnapshot,
   coverDamageFrom,
-  placeOnGrid,
-  samePoint,
-  type Arena,
   type CoverDamage,
   type EncounterState,
   wayOut,
 } from "@/engine";
 import {
-  getActiveFight,
-  getCampaign,
+  type Campaign,
   type Json,
   type CampaignEventInsert,
   getEncounter,
@@ -46,11 +38,9 @@ export type LiveEncounter = {
   state: EncounterState;
   /** Per-combatant extras (weapon, position, GM key) keyed by combatant id. */
   data: Record<string, CombatantData>;
-  /** Which of the engine's arenas this fight is happening on. */
-  arena: string | null;
-  layout?: BattlefieldSnapshot;
+  /** The ground it is on, frozen as it was when the fight began. */
+  layout: BattlefieldSnapshot;
   origin?: Json;
-  sceneContext?: SceneContext;
   /**
    * Damage taken by each piece of that arena's cover, keyed by its authored id.
    *
@@ -69,163 +59,70 @@ export type LiveEncounter = {
    * afterwards is measured from where they are standing.
    */
   version: number;
-  /** This version was read from loose metre positions in a pre-grid save. */
-  loosePositionVersion?: number;
 };
 
-function gridRoster(
-  ground: Arena,
-  cover: CoverDamage,
-  state: EncounterState,
-  data: Record<string, CombatantData>,
-) {
-  const positions = placeOnGrid(
-    ground,
-    cover,
-    state.order.map((id) => ({
-      position: data[id]!.position,
-      defeated: state.combatants[id]!.defeated,
-    })),
-  );
-  return Object.fromEntries(
-    state.order.map((id, i) => [id, { ...data[id]!, position: positions[i]! }]),
-  );
-}
-
-function liveFrom(full: FullEncounter): LiveEncounter {
-  const arena = full.encounter.arena ?? null;
-  const layout =
-    full.encounter.layout == null ? undefined : readBattlefieldSnapshot(full.encounter.layout);
-  if (full.encounter.origin && (full.encounter.origin as { version?: unknown }).version !== 1)
+export function liveFrom(full: FullEncounter): LiveEncounter {
+  const { encounter } = full;
+  const layout = readBattlefieldSnapshot(encounter.layout);
+  if (encounter.origin && (encounter.origin as { version?: unknown }).version !== 1)
     throw new Error("Unsupported scene origin. Refresh the game.");
-  const sceneContext = encounterSceneContext(full.encounter.origin);
-  const ground = layout?.arena ?? arenaFor(arena);
-  // Read against the authored arena: an id no arena knows is dropped rather
-  // than trusted into a live fight. The database validated shape and sign;
-  // identity is this layer's to check.
-  const cover = coverDamageFrom(ground, full.encounter.cover);
-  const state = {
-    ...stateFromRows(full),
-    ...(ground.environment?.manifest ||
-    ground.environment?.garageHoldout ||
-    sceneContext?.evacuation ||
-    ground.environment?.extraction
-      ? { requiresExtraction: true }
-      : {}),
-  };
+  // Read against the ground it is on: an id it does not have is dropped rather than trusted
+  // into a live fight. The database checked shape and sign; identity is this layer's to check.
+  const cover = coverDamageFrom(layout.arena, encounter.cover);
   const data: Record<string, CombatantData> = Object.fromEntries(
-    full.combatants.map((row) => [row.id, combatantDataOf(row)]),
+    full.combatants.map((row) => {
+      const stood = (row.data as { position?: unknown } | null)?.position;
+      return [row.id, combatantDataOf(row, readBattlefieldPositions(layout, [stood], cover)[0]!)];
+    }),
   );
-  const currentLayout = layout && {
-    ...layout,
-    arena: battlefieldFor({ arena, layout, state, data, sceneContext }),
-  };
-  const version = full.encounter.version ?? 0;
-  const roster = currentLayout ? data : gridRoster(ground, cover, state, data);
-  let needsAlignment = false;
-  for (const row of full.combatants) {
-    if (currentLayout) {
-      roster[row.id]!.position = readBattlefieldPositions(
-        currentLayout,
-        [(row.data as { position?: unknown })?.position],
-        cover,
-      )[0]!;
-    } else {
-      const raw = (row.data as { position?: CombatantData["position"] })?.position;
-      if (!raw || !samePoint(raw, roster[row.id]!.position)) needsAlignment = true;
-    }
-  }
-  if (currentLayout)
-    readBattlefieldPositions(
-      currentLayout,
-      full.combatants.filter((row) => !row.defeated).map((row) => data[row.id]!.position),
-      cover,
-    );
-  return {
-    id: full.encounter.id,
-    state,
-    data: roster,
-    arena,
-    ...(layout ? { layout } : {}),
-    ...(sceneContext ? { sceneContext } : {}),
-    ...(full.encounter.origin ? { origin: full.encounter.origin } : {}),
+  readBattlefieldPositions(
+    layout,
+    full.combatants.filter((row) => !row.defeated).map((row) => data[row.id]!.position),
     cover,
-    version,
-    ...(needsAlignment ? { loosePositionVersion: version } : {}),
+  );
+  return {
+    id: encounter.id,
+    state: stateFromRows(full),
+    data,
+    layout,
+    ...(encounter.origin ? { origin: encounter.origin } : {}),
+    cover,
+    version: encounter.version ?? 0,
   };
 }
 
-/** The campaign's fight in progress, if there is one. */
-export async function loadLiveEncounter(campaignId: string): Promise<LiveEncounter | null> {
-  const full = await getActiveFight(campaignId);
-  return full ? liveFrom(full) : null;
-}
+/** Whether a row is a fight this game can go on with. One kept on the board it used to have
+ * has nothing of the new kind on the player's row (`skirmish/fightState.ts`). */
+export const goesOn = (full: FullEncounter): boolean =>
+  full.combatants.some((c) => c.is_player && (c.data as Partial<CombatantData> | null)?.skirmish);
 
-/** Persist a freshly rolled encounter and return it as live state. */
+/** Write a fight that is about to start, and read back what was committed: the same words sent
+ * twice are one fight. */
 export async function createLiveEncounter(input: {
-  campaignId: string;
+  campaign: Campaign;
   name: string;
-  beatId: string | null;
-  characterId: string;
   state: EncounterState;
   data: Record<string, CombatantData>;
-  arena: string | null;
-  layout?: BattlefieldSnapshot;
-  sceneSource?: Json;
-  sceneRef?: { id: string; revision: number };
-  initiatingIntent?: SceneAttackIntent;
+  layout: BattlefieldSnapshot;
+  sceneSource: Json;
+  sceneRef: { id: string; revision: number };
 }): Promise<LiveEncounter> {
-  const data = input.layout
-    ? input.data
-    : gridRoster(arenaFor(input.arena), {}, input.state, input.data);
-  const payload = startEncounterPayload({ ...input, data });
-  if (input.layout) {
-    const full = await getCampaign(input.campaignId);
-    if (!full) throw new Error("Campaign not found.");
-    payload.lifecycle_version = 1;
-    payload.command_id = crypto.randomUUID();
-    payload.expected_origin = {
-      phase: full.campaign.phase,
-      location: full.campaign.location_key,
-      missionId: full.campaign.current_mission_id,
-    };
-    if (input.sceneSource) payload.scene_source = input.sceneSource;
-    if (
-      input.sceneRef &&
-      input.beatId &&
-      (input.sceneSource as { template?: string } | undefined)?.template === "adventure-composition"
-    )
-      payload.adventure_beat = input.beatId;
-    if (input.sceneRef) payload.scene_ref = input.sceneRef;
-    if (input.initiatingIntent) payload.initiating_intent = input.initiatingIntent;
-  }
-  const id = await startEncounterRpc(payload);
-  if (input.layout) {
-    // Read the committed state, including on an entry receipt replay.
-    const persisted = await getEncounter(id);
-    if (!persisted) throw new Error("Created encounter could not be loaded. Reload the campaign.");
-    const restored = liveFrom(persisted);
-    // Role effects are derived, not stored. Keep the entry caller's calculation
-    // on the matching player for the opening NPC turns.
-    for (const actor of Object.values(restored.state.combatants)) {
-      const source = actor.isPlayer
-        ? Object.values(input.state.combatants).find((c) => c.isPlayer)
-        : input.state.combatants[actor.id];
-      const effects = source?.roleEffects;
-      if (effects) actor.roleEffects = effects;
-    }
-    return restored;
-  }
-  // A row nobody has saved yet is at the column's default.
-  return {
-    id,
-    state: input.state,
-    data,
-    arena: input.arena,
-    ...(input.layout ? { layout: input.layout } : {}),
-    cover: {},
-    version: 0,
-  };
+  const { campaign } = input;
+  const id = await startEncounterRpc({
+    ...startEncounterPayload(input),
+    lifecycle_version: 1,
+    command_id: crypto.randomUUID(),
+    expected_origin: {
+      phase: campaign.phase,
+      location: campaign.location_key,
+      missionId: campaign.current_mission_id,
+    },
+    scene_source: input.sceneSource,
+    scene_ref: input.sceneRef,
+  });
+  const persisted = await getEncounter(id);
+  if (!persisted) throw new Error("Created encounter could not be loaded. Reload the campaign.");
+  return liveFrom(persisted);
 }
 
 /**
@@ -246,63 +143,39 @@ const CHANGED = "encounter changed";
 
 /** Build the completion receipt for a fight that ended. */
 export function encounterEndReceipt(live: LiveEncounter) {
-  const won = live.state.status === "friendlies_won";
-  // "All down" is no longer true of every win. They may have broken and run,
-  // or taken what they came for and gone — and the ledger already carries which
-  // it was, line by line. This says only the thing that is true in all three.
+  const arena = battlefieldFor(live);
   const player = Object.values(live.state.combatants).find((c) => c.isPlayer);
   const door =
-    player && live.layout && live.state.status === "resolved"
-      ? wayOut(battlefieldFor(live), live.origin, live.data[player.id]!.position)
+    player && live.state.status === "resolved"
+      ? wayOut(arena, live.origin, live.data[player.id]!.position)
       : null;
-  const result = live.layout
-    ? battlefieldResult({
-        state: live.state,
-        ...(door?.reached ? { leftBy: door.label } : {}),
-        evidence: live.sceneContext?.evidence,
-        evacuation: live.sceneContext?.evacuation,
-        arena: battlefieldFor(live),
-        cover: live.cover,
-        data: live.data,
-      })
-    : null;
-  const departures = live.state.order.flatMap((id) => {
-    const actor = live.state.combatants[id]!;
-    const row = live.data[id];
-    if (actor.side !== "hostile" || !actor.defeated) return [];
-    if (row?.contactOutcome === "restrained") return [actor.name + " is restrained and alive."];
-    if (row?.contactOutcome === "surrendered") return [actor.name + " surrendered."];
-    return row?.exitCause === "morale" ? [actor.name + " broke and withdrew."] : [];
+  const result = battlefieldResult({
+    state: live.state,
+    ...(door?.reached ? { leftBy: door.label } : {}),
+    arena,
+    cover: live.cover,
+    data: live.data,
   });
-  const summary = result
-    ? battlefieldResultText(result)
-    : won
-      ? departures.length
-        ? [...departures, "The fight is over."].join(" ")
-        : "The opposition is finished; the fight is over."
-      : "The player is down; the fight is over.";
   return {
-    summary,
+    summary: battlefieldResultText(result),
     data: encounterEndEventData({
       encounterId: live.id,
       status: live.state.status,
-      ...(result ? { sceneResult: result } : {}),
+      sceneResult: result,
     }) as unknown as Json,
   };
 }
 
 export function encounterSavePayload(
   live: LiveEncounter,
-  ammo: { inventoryId: string; loaded: number } | null = null,
   events: CampaignEventInsert[] = [],
-  check?: SaveEncounterPayload["check"],
 ): SaveEncounterPayload {
   const player = Object.values(live.state.combatants).find((c) => c.isPlayer);
   if (!player) throw new Error("The encounter has no player combatant.");
   const armor = live.data[player.id]?.armor;
   const payload: SaveEncounterPayload = {
     encounter_id: live.id,
-    ...(live.layout ? { layout_version: live.layout.version } : {}),
+    layout_version: live.layout.version,
     round: live.state.round,
     cover: live.cover,
     active_index: live.state.activeIndex,
@@ -321,18 +194,7 @@ export function encounterSavePayload(
           sp_body: c.spBody,
           defeated: c.defeated,
           initiative: c.initiative,
-          // The "first this Round" marks live on the engine combatant, and the
-          // row's `data` is the only column that can hold them. Folded in here
-          // so a saved fight reads back knowing whose Spot Weakness and whose
-          // Damage Deflection are already spent this Round.
-          data: {
-            ...live.data[id],
-            ...(typeof c.deathSaveRound === "number" ? { deathSaveRound: c.deathSaveRound } : {}),
-            ...(typeof c.lastHitRound === "number" ? { lastHitRound: c.lastHitRound } : {}),
-            ...(typeof c.lastDamagedRound === "number"
-              ? { lastDamagedRound: c.lastDamagedRound }
-              : {}),
-          } as never,
+          data: (live.data[id] ?? {}) as never,
         },
       ];
     }),
@@ -348,14 +210,10 @@ export function encounterSavePayload(
         : {}),
     },
     version: live.version,
-    ...(ammo ? { ammo: { inventory_id: ammo.inventoryId, loaded: ammo.loaded } } : {}),
-    ...(check ? { check } : {}),
   };
   if (live.origin) payload.lifecycle_version = 1;
   if (live.origin || events.length) payload.events = events;
   if (live.state.status !== "active") {
-    if (live.origin && !live.layout)
-      throw new Error("Scene encounter is missing its saved layout.");
     payload.completion = encounterEndReceipt(live);
   }
   return payload;
@@ -371,12 +229,10 @@ export function encounterSavePayload(
  */
 export async function saveLiveEncounter(
   live: LiveEncounter,
-  ammo: { inventoryId: string; loaded: number } | null = null,
   events: CampaignEventInsert[] = [],
-  check?: SaveEncounterPayload["check"],
 ): Promise<LiveEncounter> {
   try {
-    await saveEncounter(encounterSavePayload(live, ammo, events, check));
+    await saveEncounter(encounterSavePayload(live, events));
   } catch (error) {
     if (
       error instanceof Error &&

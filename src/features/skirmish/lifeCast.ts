@@ -72,7 +72,7 @@ export function refreshedCast(live: LiveEncounter, character: FullCharacter) {
 
 /** The looks are worked out once: nobody changes clothes halfway through. */
 export function lifeCast(
-  live: Pick<LiveEncounter, "id" | "state" | "data" | "sceneContext">,
+  live: Pick<LiveEncounter, "id" | "state" | "data">,
   equipment?: {
     wardrobe?: import("@/engine/homeRoom").Wardrobe | undefined;
     implants?: readonly Implant[];

@@ -29,7 +29,7 @@ cp .env.example .env     # fill in OPENAI_API_KEY
 bun run eval             # every scenario and pair, five runs each
 REPEAT=5 bun run eval    # more runs (vitest rejects a --repeat flag, so it is a variable)
 ONLY=life-stares-down-a-stranger REPEAT=3 bun run eval   # just these ids (scenarios, pairs or sessions)
-bun run eval -t job-risky-intent
+bun run eval -t life-prices-nothing
 bun run eval:compare     # the two newest runs, side by side
 ```
 
@@ -69,7 +69,7 @@ The eval calls the model the way play does, which is WITHOUT strict structured
 output (`openai.server.ts` leaves `supportsStructuredOutputs` off). The
 first live run had it on, and under it the model wrote every proposed action as
 a JSON string, so the eval reported risky intents never reaching the dice: a
-failure of the harness, not of the narrator. When a Job turn comes back as
+failure of the harness, not of the narrator. When a turn comes back as
 prose instead of an object, the eval salvages it the way play does rather than
 failing the scenario.
 
@@ -146,7 +146,7 @@ version and model that wrote it, and scoring it costs nothing:
 ```sh
 bun run eval:replay --file rows.json         # rows exported from campaign_events
 bun run eval:replay                          # reads the project's own ledger
-bun run eval:replay --since 2026-09-20 --narrator gm --json groups.json
+bun run eval:replay --since 2026-09-20 --narrator life --json groups.json
 ```
 
 Reading the project needs `SUPABASE_URL` and one of:

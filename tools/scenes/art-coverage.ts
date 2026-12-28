@@ -2,8 +2,7 @@
  * Count saved 2 m cover sections, not pixels, buildings, furniture groups or entire venues.
  * Use the rendering keys for intact sections, including rotation-specific replacements. */
 import { existsSync } from "node:fs";
-import { ARENAS, composeScene, sceneRecipeForArena } from "../../src/engine";
-import { scenicTheme } from "../../src/features/play/courtyard/scenicPresentation";
+import { composeScene } from "../../src/engine";
 import { propTexture } from "../../src/features/play/courtyard/propPresentation";
 import { isInteriorProp } from "../../src/features/play/courtyard/interiorPropArt";
 import { streetPropFiles } from "../../src/features/play/courtyard/streetPropArt";
@@ -16,13 +15,6 @@ function present(url: string) {
   return false;
 }
 for (const key of MATERIAL_KEYS) present(materialUrl(key));
-console.table(
-  ARENAS.map((arena) => ({
-    arena: arena.key,
-    saved: scenicTheme(arena) ?? "diagram",
-    adventureDefault: sceneRecipeForArena(arena.key) ?? "authored",
-  })),
-);
 const recipes = [
   "nightclub",
   "warehouse",

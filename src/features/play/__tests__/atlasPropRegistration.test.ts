@@ -5,13 +5,13 @@
  */
 import { describe, expect, it } from "vitest";
 import { atlasPropRegistration } from "../courtyard/atlasPropRegistration";
-import { PROP_KINDS, type PropCondition, type PropKind } from "../courtyard/propPresentation";
+import type { PropCondition, PropKind } from "../courtyard/propPresentation";
 
 const CONDITIONS: PropCondition[] = ["intact", "damaged", "wrecked"];
-const ATLAS: PropKind[] = [...PROP_KINDS, "workbench", "food-cart"];
+const ATLAS: PropKind[] = ["workbench", "food-cart"];
 
 describe("atlasPropRegistration", () => {
-  it("registers every yard prop kind and the atlas street kinds", () => {
+  it("registers every kind drawn from an atlas", () => {
     for (const kind of ATLAS)
       for (const condition of CONDITIONS)
         expect(() => atlasPropRegistration(kind, condition), kind).not.toThrow();

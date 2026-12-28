@@ -68,26 +68,6 @@ export function courtyardCamera(
   };
 }
 
-/** Constant speed along the saved route; interpolation never supplies a command position. */
-export function routePosition(path: Point[], progress: number): Point | null {
-  if (!path.length) return null;
-  const lengths = path.slice(1).map((p, i) => Math.hypot(p.x - path[i]!.x, p.y - path[i]!.y));
-  let remaining = lengths.reduce((sum, n) => sum + n, 0) * Math.min(1, Math.max(0, progress));
-  for (let i = 0; i < lengths.length; i++) {
-    const length = lengths[i]!;
-    if (length > 0 && remaining <= length) {
-      const a = path[i]!,
-        b = path[i + 1]!;
-      return {
-        x: a.x + ((b.x - a.x) * remaining) / length,
-        y: a.y + ((b.y - a.y) * remaining) / length,
-      };
-    }
-    remaining -= length;
-  }
-  return path[path.length - 1]!;
-}
-
 /** A composition fitted to a snapshot of the participants, not a tracking camera. */
 export function battlefieldActionCamera(
   arena: Arena,
@@ -96,15 +76,10 @@ export function battlefieldActionCamera(
 ) {
   const fallback = battlefieldCameraPreset(arena);
   if (!arena.environment || !positions.length) return fallback;
-  // The dedicated street, retrieval and holdout compositions keep their
-  // established margin. Other rooms used to show virtually the same view
+  // The street composition keeps its established margin. Other rooms used to show virtually the same view
   // for both Play and Overview, regardless of how close the actors were.
   const outdoors = !!arena.environment.outdoors;
-  const wideMargin =
-    !outdoors &&
-    (arena.environment.recipe === "intersection" ||
-      !!arena.environment.manifest ||
-      !!arena.environment.garageHoldout);
+  const wideMargin = !outdoors && arena.environment.recipe === "intersection";
   if (!wideMargin && positions.length === 1) return fallback;
   const { width, height } = viewport;
   if (width <= 48 || height <= 0) return fallback;
@@ -131,9 +106,7 @@ export function battlefieldActionCamera(
     (height - topInset - bottomInset) / (bottom - top),
   );
   const limit = wideMargin
-    ? arena.environment.manifest && width < 600
-      ? 2.7
-      : 2.15
+    ? 2.15
     : outdoors
       ? // On a phone the picture is as wide as the fight, not as wide as the block.
         width < 600
@@ -174,21 +147,6 @@ export function battlefieldActionCamera(
     y: (top + bottom) / 2 - 340 - (topInset - bottomInset) / (2 * baseScale * zoom),
     zoom,
   };
-}
-
-/** Frame the player's part of the floor once. Near a corner, keep more of
- * the playable side of the room on screen. Panning afterwards is manual. */
-export function playerCamera(
-  arena: Arena,
-  position: Point,
-  viewport: { width: number; height: number },
-) {
-  const p = battlefieldProjection(arena.extent.width, arena.extent.height).project(position);
-  const zoom = 2.5;
-  const scale = Math.min(viewport.width / 1100, viewport.height / 680) * zoom;
-  const offset = (v: number, size: number) =>
-    Math.sign(v) * Math.max(0, Math.abs(v) - (size * 0.21) / scale);
-  return { x: offset(p.x - 550, viewport.width), y: offset(p.y - 340 - 14, viewport.height), zoom };
 }
 
 /** The HTML controls and SVG stay in CSS pixels. Only the scenery gets a

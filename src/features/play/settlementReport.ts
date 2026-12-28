@@ -36,7 +36,6 @@ export type SettlementView = {
   approach: string | null;
   lines: SettlementLine[];
   payment: { key: string; agreed: number; paid: number } | null;
-  survivors: string[];
   /** Whether it came to a fight in Life, which was charged for the moment it was over. */
   fought: boolean;
   mechanical: JobMechanicalCost;
@@ -192,9 +191,6 @@ export function settlementFrom(events: CampaignEvent[]): SettlementView | null {
     }
 
     const payment = bag(data["payment"]);
-    const survivors = Array.isArray(data["survivors"])
-      ? data["survivors"].filter((n): n is string => typeof n === "string")
-      : [];
 
     return {
       lines,
@@ -207,7 +203,6 @@ export function settlementFrom(events: CampaignEvent[]): SettlementView | null {
               paid: payment["paid"],
             }
           : null,
-      survivors,
       fought: foughtInLife(events.slice(0, i)),
       mechanical: mechanicalFrom(data["mechanical"]),
       pressure: changesFrom(data["pressure"]),

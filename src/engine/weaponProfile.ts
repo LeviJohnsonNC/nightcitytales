@@ -12,9 +12,9 @@
  * Melee attacks use an opposed check with the target's Evasion.
  */
 import { getWeapon, type CatalogWeapon } from "./catalog";
-import { BRAWLING_ROF, BRAWLING_WEAPON, brawlingDamageDice, withinMeleeReach } from "./melee";
+import { BRAWLING_ROF, BRAWLING_WEAPON, brawlingDamageDice } from "./melee";
 import { findSkillByName } from "./rulesData";
-import { singleShotDV, type WeaponRangeType } from "./combatTables";
+import type { WeaponRangeType } from "./combatTables";
 
 /**
  * Catalog weapon id → the printed Range DV table it is rolled against
@@ -100,35 +100,4 @@ export function weaponProfile(itemId: string, body = 0): WeaponProfile {
     magazine: w.magazine,
     raw: w,
   };
-}
-
-/**
- * The Single Shot DV for this weapon at a distance, or null when the weapon has
- * no printed range profile or the target is out of range.
- */
-export function weaponAttackDv(profile: WeaponProfile, meters: number): number | null {
-  if (profile.melee || !profile.rangeType) return null;
-  return singleShotDV(profile.rangeType, meters);
-}
-
-/**
- * Why this weapon cannot be used for an attack right now, phrased for
- * the player, or null when it can. Never guesses a substitute value.
- */
-export function weaponAttackGap(profile: WeaponProfile, meters: number): string | null {
-  if (profile.melee) {
-    if (profile.damageDice === null)
-      return `${profile.name} has no damage value in the rules data.`;
-    return withinMeleeReach(meters) ? null : `${profile.name} is out of reach at ${meters} m.`;
-  }
-  if (!profile.rangeType) {
-    return `${profile.name} has no Range DV entry in the rules data (catalog.json → weapons).`;
-  }
-  if (profile.damageDice === null) {
-    return `${profile.name} has no Nd6 damage value in the rules data (catalog.json → weapons).`;
-  }
-  if (weaponAttackDv(profile, meters) === null) {
-    return `${profile.name} cannot reach a target at ${meters} m.`;
-  }
-  return null;
 }

@@ -63,9 +63,8 @@ for (const [name, query] of SHOTS) {
       };
       requestAnimationFrame(tick);
     });
-    for (const label of ["Zoom in", "Zoom in", "Zoom out", "Zoom out", "Zoom out"]) {
-      const b = page.locator(`button[aria-label="${label}"]`);
-      if (await b.isEnabled()) await b.click();
+    for (const zoom of ["1.2", "1.4", "1.2", "1", "0.8"]) {
+      await page.getByLabel("Scenery zoom").fill(zoom);
       await page.waitForTimeout(500);
     }
     await page.waitForTimeout(3000);

@@ -227,23 +227,6 @@ export function isSearchSkill(skillId: string): boolean {
   return SEARCH_SKILLS.has(skillId);
 }
 
-/**
- * Whether this Skill finds anything in THIS pool.
- *
- * `isSearchSkill` reads the city-wide templates, which are all Perception — so
- * on its own it turned away every other Skill a beat declares, and a mission
- * truth written for Human Perception or Conversation could never be rolled for.
- * A beat brings its own Skills with it, so the pool has to be asked as well as
- * the templates.
- *
- * Asked of the whole pool rather than the undiscovered part of it: a Skill that
- * has already found the one thing it could find here still searched, and the
- * caller wants "there is nothing left" rather than "that was not a search".
- */
-export function searchesFor(skillId: string, truths: readonly Truth[]): boolean {
-  return isSearchSkill(skillId) || truths.some((truth) => truth.found.skillId === skillId);
-}
-
 const SEARCH_SKILLS: ReadonlySet<string> = new Set([
   ...FILE.fromTags.map((t) => t.skill),
   ...FILE.fromFlags.map((t) => t.skill),
@@ -321,105 +304,8 @@ export function searchWith(args: {
 // The concealed half of a mission beat.
 // ---------------------------------------------------------------------------
 
-/**
- * A fact a beat is holding back, as the mission content declares it.
- *
- * Missions carry their secrets in `gmBrief`, which goes to the model every turn
- * of that beat. So on beat one of Night at the Opera the narrator was told the
- * whole solution — that the Edgerunner is a pawn in The Master's scheme — and
- * asked to spend four beats of investigation not letting on. `JobCard.tsx` is
- * careful never to render a gmBrief to the player; the prompt had no such care.
- *
- * These are what comes out of those briefs: the facts the player has no way of
- * knowing yet, each with the Skill and published difficulty that would find it,
- * and optionally the beat that reveals it whatever anybody rolled.
- */
-export type BeatTruth = {
-  /** Unique within the beat. Combined with the beat to make the truth's key. */
-  id: string;
-  fact: string;
-  /** The printed Skill that finds it. */
-  skill: string;
-  /** A published Difficulty Value BY NAME, resolved through checkDV. */
-  difficulty: string;
-  /**
-   * The beat that makes this plain regardless of any check.
-   *
-   * Without this a twist could simply never land: the complication beat's whole
-   * job is to reveal that the floor plan was wrong, and a story that reaches it
-   * should not depend on somebody having rolled well earlier. A truth with no
-   * `revealedAt` is only ever found by looking.
-   */
-  revealedAt?: string;
-  kind?: TruthKind;
-  /**
-   * Other truths in this mission that must already be found before this one
-   * can be worked out. An entry is `id` for a truth in the same beat, or
-   * `beatId:id` for one in another beat.
-   *
-   * This is what Deduction runs on. A conclusion is not a thing lying in a
-   * drawer: it is what the pieces add up to, so it is unreachable — not merely
-   * hard — until the pieces are in hand. A conclusion that also carries
-   * `revealedAt` is still handed over when the story reaches that beat: the
-   * prerequisites gate working it out EARLY, and never gate the plot.
-   */
-  needs?: string[];
-};
-
 /** The Skill that works a conclusion out of what is already known. */
 export const DEDUCTION_SKILL = "deduction";
-
-/**
- * Resolve one `needs` entry to the truth key it names.
- *
- * `id` means a truth in the same beat; `beatId:id` one in another beat of the
- * same mission. Nothing crosses missions: a conclusion is about this job.
- */
-export function beatNeedKey(args: { missionId: string; beatId: string; need: string }): string {
-  const colon = args.need.indexOf(":");
-  const beatId = colon === -1 ? args.beatId : args.need.slice(0, colon);
-  const id = colon === -1 ? args.need : args.need.slice(colon + 1);
-  return truthKey({ kind: "beat", key: `${args.missionId}:${beatId}` }, id);
-}
-
-/** The truths one beat is holding, as engine truths with stable keys. */
-export function truthsInBeat(args: {
-  missionId: string;
-  beatId: string;
-  truths: readonly BeatTruth[] | undefined;
-}): Truth[] {
-  if (!args.truths?.length) return [];
-  const subject: TruthSubject = { kind: "beat", key: `${args.missionId}:${args.beatId}` };
-  return args.truths.map((truth) => ({
-    key: truthKey(subject, truth.id),
-    kind: truth.kind ?? "historical",
-    fact: truth.fact,
-    subject,
-    found: { skillId: truth.skill, dv: getDV(truth.difficulty) },
-    needs: (truth.needs ?? []).map((need) =>
-      beatNeedKey({ missionId: args.missionId, beatId: args.beatId, need }),
-    ),
-  }));
-}
-
-/**
- * Every truth the whole job is holding, across all its beats.
- *
- * Deduction is the one Skill whose pool is not the room. Searching a desk finds
- * what is in the desk; working something out happens wherever the character is
- * standing when it clicks, off everything they have gathered. So a conclusion
- * declared in the office beat can be reached from the warehouse, and the beats
- * are taken as a structural list rather than a Mission import — the engine's
- * truth module has no business knowing what else a mission carries.
- */
-export function truthsInMission(args: {
-  missionId: string;
-  beats: readonly { id: string; truths?: readonly BeatTruth[] | undefined }[];
-}): Truth[] {
-  return args.beats.flatMap((beat) =>
-    truthsInBeat({ missionId: args.missionId, beatId: beat.id, truths: beat.truths }),
-  );
-}
 
 /**
  * The conclusions this character could reach right now: a Deduction truth they
@@ -451,27 +337,4 @@ export function deductionOffer(
   // leap to make, so the DV on offer is the nearest one.
   const easiest = reachable[reachable.length - 1];
   return easiest ? { dv: easiest.found.dv, count: reachable.length } : null;
-}
-
-/**
- * The truths a beat reveals on arrival, whatever anybody rolled.
- *
- * Read against the beat the story has actually reached, so a twist lands when
- * the mission reaches the scene that exposes it. Everything else in the beat
- * stays hidden until somebody looks.
- */
-export function truthsRevealedAt(args: {
-  missionId: string;
-  beatId: string;
-  truths: readonly BeatTruth[] | undefined;
-  /** The beat the story is standing on now. */
-  atBeatId: string;
-}): Truth[] {
-  const revealed = new Set(
-    (args.truths ?? []).filter((t) => t.revealedAt === args.atBeatId).map((t) => t.id),
-  );
-  if (!revealed.size) return [];
-  return truthsInBeat(args).filter((truth) =>
-    revealed.has(truth.key.slice(truth.key.lastIndexOf("::") + 2)),
-  );
 }

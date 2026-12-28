@@ -1,5 +1,8 @@
 # Scene combat: foundation and next contract
 
+> Written about the older fight board, which was taken out in December 2026 with its `/combat`
+> page ([what replaced it](skirmish.md)). The code is in the history of this repository.
+
 The shared operations are implemented in `features/play/combatOps.ts`. They accept
 campaign state, character, kit, events, encounter and an optional beat reference.
 They neither load a mission nor ask a narrator to resolve combat. `playOps.ts`

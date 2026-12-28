@@ -1,4 +1,3 @@
-import { WAREHOUSE_OFFERED, LAST_CALL_OFFERED } from "@/engine";
 /**
  * Loading a Life turn's bundle: the campaign, the people, the situation funnel,
  * the job on the wire and the climb, plus the small bundle-level writes (pinned
@@ -11,9 +10,7 @@ import { readStoryEnd } from "@/engine/ledger";
 import { readNeighborhood, type Neighborhood } from "@/engine/neighborhood";
 import {
   ageSituations,
-  generateJob,
   getMission,
-  isOpenJob,
   mergeSituations,
   missionOffer,
   selectSituation,
@@ -88,7 +85,6 @@ import {
   hookUpsert,
   liveHookSituation,
   nextJobFrom,
-  OPEN_JOB_OFFERED,
   offerTerms,
   wireOfferFor,
   NEXT_JOB_SEED_FLAG,
@@ -361,7 +357,6 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
   });
   const work: Work = {
     offered,
-    started: full.flags.some((row) => row.flag === OPEN_JOB_OFFERED),
     known: knownDistrictsOf(full.campaign),
     filter,
     ties: tiesFrom(
@@ -391,16 +386,13 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     // A job on the character's own streets arrives knowing more than a job
     // across the city, before they have accepted anything.
     (districtKey) => localExpertIn(character, districtKey),
-    !full.flags.some((flag) => flag.flag === WAREHOUSE_OFFERED),
-    !full.flags.some((flag) => flag.flag === LAST_CALL_OFFERED),
   );
 
   const hookRow = liveHookSituation(merged);
   let hook = hookRow ? hookFromSituation(hookRow) : null;
   if (hookRow && !hook) {
-    // A hook written before offers carried a mission. Rather than guess at what
-    // job was meant, bind it to the one on the wire and roll a fresh one on:
-    // from here the offer and the job it starts are the same object.
+    // An offer of a job there no longer is, or one written before offers carried a job at all.
+    // The offer stands: it is for what was on the wire, and a fresh one is rolled on.
     hook = await bindLegacyHook(campaignId, hookRow, next, work);
   }
 
@@ -573,13 +565,7 @@ export async function rollWireForward(
   work: Work,
   offered: Mission,
 ): Promise<void> {
-  const quick = isOpenJob(offered) && !offered.story;
-  if (quick) await setCampaignFlag(campaignId, OPEN_JOB_OFFERED, true);
-  const job = drawJob({
-    ...work,
-    offered: [...work.offered, offered.id],
-    started: work.started || quick,
-  });
+  const job = drawJob({ ...work, offered: [...work.offered, offered.id] });
   await setCampaignFlag(campaignId, NEXT_JOB_SEED_FLAG, job as unknown as Json);
 }
 

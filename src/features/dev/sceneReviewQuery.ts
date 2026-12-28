@@ -11,7 +11,6 @@ import {
   type OutdoorHour,
   type SceneEnvironment,
 } from "@/engine";
-import { WAREHOUSE_MANIFEST_SEEDS } from "@/engine/warehouseScene";
 import { isRoomPlan, PLAN_RECIPE } from "@/engine/roomPlans";
 import {
   REFLECTION_MODE_DEFAULT,
@@ -94,33 +93,25 @@ function readFight(p: URLSearchParams) {
 }
 export function readReviewQuery(search: string) {
   const p = new URLSearchParams(search);
-  const manifest = p.get("job") === "manifest";
   const room = p.get("room");
   /** An ordinary room, drawn in its own recipe's finish. */
-  const plan = !manifest && isRoomPlan(room) ? room : null;
+  const plan = isRoomPlan(room) ? room : null;
   const seed = reviewSeed(p.get("seed") ?? "1") ?? 1;
   /** One place on the map, as a fight there is drawn: its own fixed plan and finish. */
-  const at = !manifest && !plan && getPlace(p.get("at") ?? "") ? p.get("at") : null;
+  const at = !plan && getPlace(p.get("at") ?? "") ? p.get("at") : null;
   const outside = at ? readOutside(p) : null;
   const inside = at && !outside ? readInside(p) : null;
   return {
-    manifest,
-    timings: p.get("timings") === "1",
     plan,
     at,
     outside,
     inside,
     fight: at ? readFight(p) : null,
-    kind: (manifest
-      ? "warehouse"
-      : plan
-        ? PLAN_RECIPE[plan]
-        : (REVIEW_KINDS.find((k) => k === p.get("place")) ??
-          "intersection")) as SceneEnvironment["recipe"],
-    seed:
-      manifest && !WAREHOUSE_MANIFEST_SEEDS.includes(seed) ? WAREHOUSE_MANIFEST_SEEDS[0]! : seed,
-    adventure: !manifest && !plan && !at && p.get("adventure") === "1",
-    actors: p.get("actors") === "1" || !!p.get("fight") || (manifest && !p.has("actors")),
+    kind: (plan
+      ? PLAN_RECIPE[plan]
+      : (REVIEW_KINDS.find((k) => k === p.get("place")) ??
+        "intersection")) as SceneEnvironment["recipe"],
+    seed,
     entrances: p.get("access") === "1",
     structureOnly: p.get("view") === "structure",
     revealActivity: p.get("reveal") !== "0",
@@ -133,10 +124,6 @@ export function readReviewQuery(search: string) {
     reflections: readReflect(p.get("reflect")),
     /** A fixed camera (scene offset x, y and zoom), so a capture can be repeated exactly. */
     camera: ((c) => (c ? { x: c[0]!, y: c[1]!, zoom: c[2]! } : null))(numbers(p.get("cam"), 3)),
-    /** Where the review character stands, in metres: a fixture choice, not a rule. */
-    player: ((c) => (c ? { x: c[0]!, y: c[1]! } : null))(numbers(p.get("player"), 2)),
-    /** Where the scene's first hostile stands, in metres: the same kind of fixture choice. */
-    foe: ((c) => (c ? { x: c[0]!, y: c[1]! } : null))(numbers(p.get("foe"), 2)),
     framing: p.get("framing") === "overview" ? ("overview" as const) : ("play" as const),
     damage:
       ["intact", "damaged", "destroyed", "mixed"].find((d) => d === p.get("damage")) ?? "intact",
@@ -146,8 +133,6 @@ export function reviewQuery(value: ReturnType<typeof readReviewQuery>): string {
   const query = new URLSearchParams({
     place: value.kind,
     seed: String(value.seed),
-    adventure: value.adventure ? "1" : "0",
-    actors: value.actors ? "1" : "0",
     access: value.entrances ? "1" : "0",
     view: value.structureOnly ? "structure" : "furnished",
     reveal: value.revealActivity ? "1" : "0",
@@ -157,8 +142,6 @@ export function reviewQuery(value: ReturnType<typeof readReviewQuery>): string {
     framing: value.framing,
     damage: value.damage,
   });
-  if (value.timings) query.set("timings", "1");
-  if (value.manifest) query.set("job", "manifest");
   if (value.plan) query.set("room", value.plan);
   if (value.at) query.set("at", value.at);
   if (value.outside) {
@@ -173,8 +156,6 @@ export function reviewQuery(value: ReturnType<typeof readReviewQuery>): string {
   }
   for (const [k, v] of Object.entries(value.fight?.said ?? {})) if (v) query.set(k, v);
   if (value.camera) query.set("cam", [value.camera.x, value.camera.y, value.camera.zoom].join(","));
-  if (value.player) query.set("player", [value.player.x, value.player.y].join(","));
-  if (value.foe) query.set("foe", [value.foe.x, value.foe.y].join(","));
   return query.toString();
 }
 /** Six demonstrated combinations, grouped by topology for side-by-side review. */

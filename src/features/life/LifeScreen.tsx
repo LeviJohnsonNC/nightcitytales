@@ -45,22 +45,16 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ChevronDown, House, ShoppingBag } from "lucide-react";
 import {
-  NIGHT_AT_THE_OPERA,
+  A_NIGHT_AT_THE_OPERA,
   formatLifeClock,
-  clampLuckSpend,
   formatDuration,
   getSkill,
   knownTerms,
-  luckModifier,
   luckPoolMax,
   luckRemaining,
-  opposedCheckForCharacter,
   openAsks,
   resolveSkillId,
-  skillCheckForCharacter,
   DEFAULT_START,
-  woundActionPenalty,
-  type WoundStateCode,
   resolvePosition,
 } from "@/engine";
 
@@ -105,12 +99,7 @@ import { IpTallyCard } from "@/features/play/IpTallyCard";
 import { snapshotOf } from "@/features/status/receipts";
 import { useReceipts } from "@/features/status/useReceipts";
 import { MobileStatusBar } from "@/features/play/mobileShell";
-import {
-  actorFor,
-  gmSkillList,
-  statsRecord,
-  type CurrentStatsContext,
-} from "@/features/play/playModel";
+import { gmSkillList, statsRecord, type CurrentStatsContext } from "@/features/play/playModel";
 import { type CheckRoll, type PendingCheck } from "@/features/play/checkPrompt";
 import { previewPendingCheck, rollPendingCheck } from "@/features/play/rollCheck";
 import { RollLine } from "@/features/play/RollLine";
@@ -124,6 +113,7 @@ import { browseLinkFor, newestBrowse } from "./browseIntent";
 import { standingAt } from "@/features/campaign/favours";
 import { DockTile } from "./hud/DockTile";
 import { RipperdocSheet } from "./RipperdocSheet";
+import { RoleSheet } from "./RoleSheet";
 import { WorkshopSheet } from "./WorkshopSheet";
 import { ScreamsheetSheet } from "./ScreamsheetSheet";
 import { RecordSheet } from "./RecordSheet";
@@ -152,11 +142,7 @@ function Label({ children }: { children: React.ReactNode }) {
 type Climber = { roleId: string | null; homeDistrictKey: string | null };
 const NO_CLIMBER: Climber = { roleId: null, homeDistrictKey: null };
 function lifeEventText(event: CampaignEvent) {
-  return (
-    (event.type === "encounter_ended" ? readSceneCombatEnd(event.data)?.summary : undefined) ??
-    event.summary ??
-    ""
-  );
+  return event.summary ?? "";
 }
 
 function LifeEvent({
@@ -762,6 +748,8 @@ function LifeRail({
       />
       {/* Renders nothing at all for a character without Maker. */}
       <WorkshopSheet bundle={bundle} />
+      {/* Nor this for a Role with nothing to set. */}
+      <RoleSheet bundle={bundle} narrate={life.narrateFixedResult} />
     </>
   );
   const tools = (
@@ -826,17 +814,11 @@ function LifeRail({
   );
 }
 
-export function LifeScreen(props: { campaignId: string; sceneControls?: ReactNode }) {
+export function LifeScreen(props: { campaignId: string }) {
   return <CampaignLife key={props.campaignId} {...props} />;
 }
 
-function CampaignLife({
-  campaignId,
-  sceneControls,
-}: {
-  campaignId: string;
-  sceneControls?: ReactNode;
-}) {
+function CampaignLife({ campaignId }: { campaignId: string }) {
   const life = useLife(campaignId);
   const [homeOpen, setHomeOpen] = useState(false);
   const bundle = life.bundle;
@@ -849,7 +831,7 @@ function CampaignLife({
     travelBusy: life.busy || life.held,
   });
   const soundControls = useLifeSound(life, inside || atlas.open);
-  const lucyHook = life.hook?.missionId === NIGHT_AT_THE_OPERA.id ? life.hook : null;
+  const lucyHook = life.hook?.missionId === A_NIGHT_AT_THE_OPERA.id ? life.hook : null;
   const [draft, setDraft] = useState("");
   const [submitted, setSubmitted] = useState("");
   const sending = useRef(false);
@@ -1716,7 +1698,6 @@ function CampaignLife({
                             {localActions}
                           </div>
                         )}
-                        {sceneControls}
                       </>
                     }
                   />

@@ -18,30 +18,14 @@ import { useDrawnFace } from "@/features/play/people/drawnFace";
 /** Somebody in the job they are on: nobody painted them, so they are drawn as in a fight. */
 function StoryFace({
   face: { id, name, card, look },
-  scene,
 }: {
   face: Extract<SceneFace, { kind: "story" }>;
-  scene: boolean;
 }) {
   const src = useDrawnFace(id, name, look);
   return (
-    <div
-      title={card}
-      className={scene ? "opera-face" : "flex w-[5.5rem] shrink-0 flex-col gap-1 text-left"}
-    >
-      <FacePlate
-        src={src}
-        name={name}
-        alt={`${name}. ${card}`}
-        className={scene ? "opera-face-image" : "size-[5.5rem]"}
-      />
-      <span
-        className={
-          scene
-            ? "opera-face-name"
-            : "line-clamp-2 text-xs font-semibold leading-tight text-foreground"
-        }
-      >
+    <div title={card} className="flex w-[5.5rem] shrink-0 flex-col gap-1 text-left">
+      <FacePlate src={src} name={name} alt={`${name}. ${card}`} className="size-[5.5rem]" />
+      <span className="line-clamp-2 text-xs font-semibold leading-tight text-foreground">
         {name}
       </span>
     </div>
@@ -51,35 +35,25 @@ function StoryFace({
 export function SceneFaces({
   faces,
   compact = false,
-  scene = false,
 }: {
   faces: readonly SceneFace[];
   compact?: boolean;
-  scene?: boolean;
 }) {
   if (faces.length === 0) return null;
   return (
-    <section
-      aria-label="Who is here"
-      className={scene ? "opera-faces" : compact ? "life-faces" : "space-y-2"}
-    >
+    <section aria-label="Who is here" className={compact ? "life-faces" : "space-y-2"}>
       <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-        {compact || scene ? "In this scene" : "Here"}
+        {compact ? "In this scene" : "Here"}
       </p>
-      <ul className={scene ? "opera-cast" : "-mx-1 flex gap-3 overflow-x-auto px-1 pb-1"}>
+      <ul className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-1">
         {faces.map((face) => (
           <li key={face.key} className="shrink-0">
             {face.kind === "story" ? (
-              <StoryFace face={face} scene={scene} />
+              <StoryFace face={face} />
             ) : face.kind === "person" ? (
-              <NpcFace
-                scene={scene}
-                npc={face.npc}
-                ringClass={face.tone ? RING[face.tone] : undefined}
-              />
+              <NpcFace npc={face.npc} ringClass={face.tone ? RING[face.tone] : undefined} />
             ) : (
               <WalkOnFace
-                scene={scene}
                 subject={face.subject}
                 gender={face.gender}
                 face={face.face}

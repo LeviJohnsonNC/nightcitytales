@@ -3,14 +3,13 @@
  * The first is a quick one, so nobody's first evening of work is a long one. After that two in
  * three are jobs with a story of their own that the game puts together (`engine/tales`), partly
  * out of the life this character has already had, and the third is one of the quick ones. The
- * two ways a quick one can be run take turns. Pure. */
+ * big written ones come round when they are ready to, whatever else there has been. Pure. */
 import {
   districtOfPlace,
   findFactionIn,
   findMission,
-  isOpenJob,
+  generateJob,
   isTale,
-  jobIdForSeed,
   JOB_TIERS,
   nextTale,
   readTaleId,
@@ -27,14 +26,12 @@ import { acquaintanceOf } from "@/features/campaign/people";
 import { findNpc } from "@/features/cast/npcDirectory";
 import { lookOfNpcId } from "@/features/cast/npcLooks";
 import type { CampaignEvent, CampaignNpc } from "@/lib/backend";
-import { pickJobSeed, pickOpenJobSeed, type JobSeedFilter } from "./hookOffer";
+import { pickJobSeed, type JobSeedFilter } from "./hookOffer";
 
 /** Everything about a campaign that has a say in what work turns up. */
 export type Work = {
   /** Every job they have been offered, the oldest first. */
   offered: readonly string[];
-  /** Whether one Life's own Game Master runs has ever been among them. */
-  started: boolean;
   /** The districts they know their way about in. */
   known: Set<string>;
   filter: JobSeedFilter;
@@ -48,32 +45,27 @@ const TALES_BETWEEN = 2;
 /** The big ones come round when they are ready to, whatever else there has been. */
 export const isWritten = (id: string): boolean => STORIES.some((s) => s.id === id);
 
-export function kindDue({ offered, started }: Pick<Work, "offered" | "started">) {
-  if (!started) return "first" as const;
-  const lately = offered.filter((id) => !isWritten(id)).slice(-TALES_BETWEEN);
-  return lately.length === TALES_BETWEEN && lately.every(isTale)
-    ? ("quick" as const)
-    : ("tale" as const);
+export function kindDue({ offered }: Pick<Work, "offered">): "quick" | "tale" {
+  // One of the jobs there used to be says nothing about what this character has had.
+  const had = offered.filter((id) => !isWritten(id) && !findMission(id)?.retired);
+  const lately = had.slice(-TALES_BETWEEN);
+  return !had.length || (lately.length === TALES_BETWEEN && lately.every(isTale))
+    ? "quick"
+    : "tale";
 }
 
 /** Whether what is waiting is still what should be: the right kind of job, and nobody in it
  * who has died since it was thought of. */
 export function stillStands(job: number | string, work: Work): boolean {
   const due = kindDue(work);
-  if (typeof job === "number")
-    return due === "quick" || (due === "first" && isOpenJob(findMission(jobIdForSeed(job))!));
+  if (typeof job === "number") return due === "quick" && !generateJob(job).retired;
   const from = readTaleId(job);
   return !!from && due === "tale" && (!from.tie || work.ties.some((t) => t.key === from.tie!.key));
 }
 
 export function drawJob(work: Work, rng: RNG = Math.random): number | string {
   const { offered, known, filter, ties, after } = work;
-  const due = kindDue(work);
-  if (due !== "tale") {
-    const last = [...offered].reverse().find((id) => !isWritten(id) && !isTale(id));
-    const open = due === "first" || !(last && isOpenJob(findMission(last)));
-    return (open ? pickOpenJobSeed : pickJobSeed)(known, rng, filter);
-  }
+  if (kindDue(work) === "quick") return pickJobSeed(known, rng, filter);
   return nextTale(
     {
       tier: Math.max(

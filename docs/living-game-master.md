@@ -1,5 +1,8 @@
 # The Living Game Master
 
+> Some of what this describes was taken out in December 2026 with the older jobs and their
+> Game Master ([what replaced them](one-gm.md)). The code is in the history of this repository.
+
 > I tell Ganger 2 I just saw another payment go through and ask him how much of it his partner told him about.
 
 In the [#489 test](think-like-a-gm-ii.md#published-results) the game split that
@@ -75,11 +78,11 @@ sides. The chime leaves the route open. Neither barricades Reception.
 
 ## Boundaries
 
-- [Purpose](../src/engine/officePurpose.ts) and the [plan reader](../src/engine/dispatchIntent.ts)
-  keep a pretext and its purpose together. The optional [classifier](../src/features/gm/dispatchIdea.ts)
+- Purpose and the plan reader
+  keep a pretext and its purpose together. The optional classifier
   may suggest a purpose for review using the current wording, witness name
   and limited prior player wording. It has no dice, campaign ledger, map
-  or authority to choose the new plays. The [review](../src/features/play/dispatchIdea.ts)
+  or authority to choose the new plays. The review
   preserves compatible limits. An unavailable provider still leaves local
   interpretations and questions.
 - [Eligibility](../src/engine/dispatch.ts), [actual guard turns](../src/engine/dispatchTurns.ts)
@@ -190,7 +193,7 @@ the previous function inside a rolled-back test transaction correctly
 failed the deployment check and named the missing file. The check passed
 again on the new body.
 
-The 26 [classifier eval](../evals/dispatch.eval.ts) phrases reach the
+The 26 classifier eval phrases reach the
 provider path. `REPEAT=3 bun run eval evals/dispatch.eval.ts` stopped
 before requests because OPENAI_API_KEY was unavailable locally. Rerun in
 a configured environment. Mocked proposals and known prompts cannot

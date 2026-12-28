@@ -1,5 +1,8 @@
 # Night City Tales · independent playtest
 
+> Written about the older fight board, which was taken out in December 2026 with its `/combat`
+> page ([what replaced it](skirmish.md)). The code is in the history of this repository.
+
 Use a fresh testing conversation. Read only this page until you have returned the
 first report. Don't look at release notes, examples, other reports or source.
 If you have prior exposure to this build, disclose it. Label this an agent

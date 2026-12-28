@@ -62,7 +62,10 @@ export function LucyOffer({ hook, location, busy, composer, onAccept, onPass, on
             <Radio aria-hidden="true" size={18} /> Net 54 Crimewatchers
           </p>
           <h1 id="lucy-title">Lucy Rhinemeyer is missing</h1>
-          <p>Lucy, 19, is the seventh woman to disappear near the university in four weeks.</p>
+          <p>
+            A nursing student, and the seventh person to disappear near the university in five
+            weeks.
+          </p>
         </div>
         <div className="lucy-photo">
           <img
@@ -82,7 +85,7 @@ export function LucyOffer({ hook, location, busy, composer, onAccept, onPass, on
             <Mail size={16} aria-hidden="true" /> {offer.brokerLine}
           </p>
           <h2 id="lucy-sender">{offer.brokerName}</h2>
-          <blockquote>“{offer.pitch}”</blockquote>
+          <blockquote>{offer.pitch}</blockquote>
           {terms.learned.includes("patron") && (
             <p className="lucy-client">
               On behalf of {offer.patronName} · {offer.patronOrg}

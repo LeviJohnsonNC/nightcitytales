@@ -20,6 +20,7 @@ import {
   fightAftermath,
   whatTheRoomDid,
   FIGHT_SOURS,
+  GRUDGE_DUE_DAYS,
   GRUDGES_MOST,
   getPlace,
   hourAt,
@@ -38,7 +39,6 @@ import {
   stableKey,
   woundStateFor,
   type FightAftermath,
-  type JobFight,
   type LifeFight,
   type LifeFightResult,
   type LifeLoss,
@@ -57,7 +57,6 @@ import {
   readStandoffRolled,
 } from "@/engine/ledger";
 import { enterSceneCombat, stageScene } from "@/features/scenes/sceneOps";
-import { GRUDGE_DUE_DAYS } from "@/features/campaign/aftermath";
 import { injuryLine, type LastingInjury } from "@/features/campaign/injury";
 import { acquaintanceOf, keyOf } from "@/features/campaign/people";
 import { homeOf } from "@/features/campaign/home";
@@ -98,8 +97,6 @@ export type Started = {
   fight: LifeFight;
   /** The made-up room it broke out in, as it was described. */
   room: MadeUpRoom | null;
-  /** On a job of the older kind: the encounter it would be, and where in the job. */
-  job?: { held: JobFight; beatId: string | null };
 };
 /** `start` still has everything open. `calm` is one that was got out of on a roll, and what
  * came of that has not been written down yet. */
@@ -132,7 +129,6 @@ export function pendingFight(events: readonly Row[]): PendingFight | null {
   for (let i = events.length - 1; i >= 0; i--) {
     const event = events[i]!;
     const data = (event.data ?? {}) as Record<string, unknown>;
-    // A job of the older kind settles its own (`features/play/jobFightRows.ts`).
     if (["encounter_started", "travelled", "gm_narration"].includes(event.type)) return null;
     if (event.type === "life_fight_settled") {
       const settled = readLifeFightSettled(data);
@@ -145,6 +141,8 @@ export function pendingFight(events: readonly Row[]): PendingFight | null {
       return settled && { stage: "tell", report: settled.report, rolled };
     }
     if (event.type === "encounter_ended") {
+      // Called off, not fought out (`campaign/oldFight.ts`): nothing came of it.
+      if (data["calledOff"]) return null;
       const id = lifeFightId(data["origin"]);
       const fight = id ? startedBy(events.find((e) => e.id === id)) : null;
       return fight
@@ -243,7 +241,6 @@ export async function startLifeFight(campaignId: string): Promise<void> {
     campaignId,
     saved.id,
     saved.revision,
-    undefined,
     aimGoal(fight.wants),
     standoff.edge === "first" || standoff.edge === "late" ? standoff.edge : undefined,
     {

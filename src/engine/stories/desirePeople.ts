@@ -232,7 +232,7 @@ export const DESIRE_PEOPLE: StoryPerson[] = [
   },
   {
     id: "fife",
-    name: "Fife",
+    name: "Sprocket",
     card: "One of the Buttkickers",
     is: "a small quick person with two pistols and a grudge about being picked last",
     voice: "chirpy, vicious, counts out loud",

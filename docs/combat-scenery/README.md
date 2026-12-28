@@ -1,5 +1,8 @@
 # Combat scenery
 
+> Written about the older fight board, which was taken out in December 2026 with its `/combat`
+> page ([what replaced it](../skirmish.md)). The code is in the history of this repository.
+
 **[Latest lighting comparison and review](lighting.md)** includes these camera changes. The gallery below records the earlier #471 pass.
 
 [Review #471](https://github.com/LeviJohnsonNC/nightcitytales/pull/471) follows [the Last Call readability fixes](../last-call.md#board-readability-recheck). Start with **Play** to see the view a player gets. Use **Overview** to compare the same whole floor at the same scale. The **Phone** images show the portrait layout.

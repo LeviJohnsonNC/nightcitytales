@@ -30,16 +30,8 @@ vi.mock("@/lib/backend", () => ({
   settleJob,
 }));
 
-const {
-  GRUDGE_DUE_DAYS,
-  SETTLEMENT_EVENT,
-  SURVIVOR_DISPOSITION,
-  alreadySettled,
-  brokerKeyFor,
-  scarsFor,
-  settleAftermath,
-  survivorKey,
-} = await import("../aftermath");
+const { SETTLEMENT_EVENT, alreadySettled, brokerKeyFor, settleAftermath } =
+  await import("../aftermath");
 
 const PLAYER = "Vela Ruiz";
 let sequence = 0;
@@ -64,7 +56,8 @@ function input() {
     missionId: "mission-1",
     playerName: PLAYER,
     agreed: 1000,
-    messy: false,
+    met: true,
+    closing: { summary: null, payment: null, brokerStanding: 0 },
     factionId: null,
     completion: {
       summary: "Mission complete.",
@@ -84,11 +77,6 @@ beforeEach(() => {
 });
 
 describe("settlement identities", () => {
-  it("makes stable keys from names", () => {
-    expect(survivorKey("Kiro Tanaka")).toBe("kiro_tanaka");
-    expect(survivorKey("!!!")).toBe("survivor");
-  });
-
   it("reads the broker from the most recent job", () => {
     expect(
       brokerKeyFor([
@@ -103,19 +91,6 @@ describe("settlement identities", () => {
     expect(
       alreadySettled([ev("mission_started"), ev(SETTLEMENT_EVENT), ev("mission_started")]),
     ).toBe(false);
-  });
-});
-
-describe("durable residue", () => {
-  it("persists grudges, not duplicate wound or armor situations", () => {
-    expect(scarsFor(10, ["Vex"])).toEqual([
-      expect.objectContaining({
-        situation_key: "grudge_vex",
-        npc_key: "vex",
-        due_day: 10 + GRUDGE_DUE_DAYS,
-      }),
-    ]);
-    expect(scarsFor(10, [])).toEqual([]);
   });
 });
 
@@ -139,7 +114,6 @@ describe("atomic settlement preparation", () => {
 
     const report = await settleAftermath(input());
 
-    expect(report?.survivors).toEqual(["Vex"]);
     expect(report?.approach).toBe("You made one attack. Someone else made one attack.");
     expect(report?.mechanical.hp).toEqual({ before: 30, after: 24, lost: 6 });
     expect(report?.mechanical.armor).toEqual([
@@ -151,21 +125,17 @@ describe("atomic settlement preparation", () => {
         campaign_id: "c",
         mission_id: "mission-1",
         job_event_id: start.id,
-        payment: expect.objectContaining({ agreed: 1000 }),
+        payment: { agreed: 1000, paid: 1000 },
+        roll: null,
         completion: {
           summary: "Mission complete.",
           beat_id: "beat-3",
           data: { missionId: "mission-1" },
         },
-        npcs: [
-          expect.objectContaining({
-            npc_key: "vex",
-            disposition: SURVIVOR_DISPOSITION,
-          }),
-        ],
-        situations: [expect.objectContaining({ situation_key: "grudge_vex" })],
+        // Whoever they fought was dealt with when the fight was (`gmFightOps.ts`).
+        npcs: [],
+        situations: [],
       }),
-      "settle_job",
     );
   });
 
@@ -186,10 +156,10 @@ describe("atomic settlement preparation", () => {
 
     const report = await settleAftermath(input());
 
-    // The peak is the biggest hit landed, the thread is Vex still being out there.
+    // The peak is the biggest hit landed.
     expect(report?.frame).toMatchObject({
       peak: { kind: "big_hit", headline: "Your Sniper Rifle did 15 to Vex." },
-      thread: { kind: "survivor", text: "Vex walked away from it, and is still out there." },
+      thread: null,
     });
     // And it is in what is stored, through the same reader Aftermath and Life use.
     const sent = settleJob.mock.calls[0]![0] as { receipt: unknown };
@@ -220,23 +190,21 @@ describe("atomic settlement preparation", () => {
     expect(readClosingFrameEventData(sent.receipt)).toBeNull();
   });
 
-  it("uses fresh campaign people and day", async () => {
-    npcs = [
-      {
-        id: "npc-vex",
-        npc_id: "vex",
-        name: "Vex",
-        disposition: 1,
-        status: "alive",
-        data: {},
-      } as unknown as CampaignNpc,
-    ];
-    liveEvents = [ev("mission_started"), hit("Vex")];
-
-    const report = await settleAftermath(input());
-
-    expect(report?.people).toContainEqual({ key: "vex", name: "Vex", before: 1, after: 0 });
-    expect(report?.scars[0]?.dueDay).toBe(10 + GRUDGE_DUE_DAYS);
+  it("pays nothing for a job that was not done, and tells the broker what it told them", async () => {
+    npcs = [{ id: "n", npc_id: "wakako", name: "Wakako", disposition: 1 } as CampaignNpc];
+    liveEvents = [ev("mission_started", { brokerKey: "wakako" })];
+    const report = await settleAftermath({
+      ...input(),
+      met: false,
+      item: "the crate",
+      closing: { summary: null, payment: null, brokerStanding: -1 },
+    });
+    expect(report?.payment).toMatchObject({ key: "forgone", paid: 0, withheld: 1000 });
+    expect(report?.people).toEqual([{ key: "wakako", name: "Wakako", before: 1, after: 0 }]);
+    expect(settleJob.mock.calls[0]![0]).toMatchObject({
+      payment: { agreed: 1000, paid: 0 },
+      npcs: [{ id: "n", npc_key: "wakako", disposition: 0 }],
+    });
   });
 
   it("does no work when the current job is already settled", async () => {
@@ -266,82 +234,5 @@ describe("atomic settlement preparation", () => {
     liveEvents = [ev("narration")];
     await expect(settleAftermath(input())).rejects.toThrow("mission_started");
     expect(settleJob).not.toHaveBeenCalled();
-  });
-});
-
-describe("investigation endings through the player's scene choice", () => {
-  it.each([
-    ["resolution", "delivered", 3200],
-    ["leaked", "leaked", 0],
-    ["buried", "buried", 0],
-  ] as const)(
-    "settles %s and carries only its consequences into Life",
-    async (to, ending, paid) => {
-      const { advance, generateJob, getBeat, runtimeAtBeat, screamsheet, stableKey } =
-        await import("@/engine");
-      const { takeExit } = await import("@/features/play/playSceneOps");
-      const mission = generateJob(4);
-      const inquiry = mission.investigation!;
-      const runtime = advance(mission, runtimeAtBeat(mission, "climax"), "evidence");
-      const beat = getBeat(mission, runtime.currentBeatId);
-      expect(beat.evidenceDecision).toBe(true);
-      expect(beat.playerBrief).toContain(inquiry.source);
-      const start = ev("mission_started", { missionId: mission.id });
-      liveEvents = [start];
-      const bundle = {
-        campaign: { id: "c", phase: "job" },
-        character: { character: { name: PLAYER } },
-        encounter: null,
-        mission,
-        beat,
-        runtime,
-        agreedPayout: 3200,
-      } as unknown as import("@/features/play/playBundleOps").PlayBundle;
-      await takeExit(
-        bundle,
-        beat.exits.find((exit) => exit.to === to)!,
-      );
-      const [payload, operation] = settleJob.mock.calls[0]!;
-      expect(operation).toBe("settle_investigation");
-      expect(payload.completion.beat_id).toBe(to);
-      expect(payload.payment).toEqual({ agreed: 3200, paid });
-      expect(payload.roll).toBeNull();
-      expect(payload.receipt.evidenceEnding).toBe(ending);
-      const sheet = screamsheet({
-        events: [start, ev("job_settled", payload.receipt)],
-        handle: PLAYER,
-      });
-      expect(sheet).toHaveLength(ending === "leaked" ? 1 : 0);
-      if (ending === "leaked") {
-        expect(sheet[0]?.headline).toContain(mission.offer!.patronName);
-        expect(sheet[0]?.deck).toContain(inquiry.source);
-        expect(JSON.stringify(sheet)).not.toContain(PLAYER);
-      }
-      const key = stableKey(inquiry.source);
-      if (ending === "buried") {
-        expect(payload.npcs).toContainEqual(
-          expect.objectContaining({ name: inquiry.source, npc_key: key, disposition: 1 }),
-        );
-        expect(payload.situations).toContainEqual(
-          expect.objectContaining({
-            situation_key: `evidence_call_${start.id}`,
-            npc_key: key,
-            data: { availableFromDay: 17 },
-          }),
-        );
-      } else {
-        expect(payload.npcs).toEqual([]);
-        expect(payload.situations).toEqual([]);
-      }
-    },
-  );
-
-  it("reads a legacy investigation at Payday without assigning it a new ending", async () => {
-    const { evidenceEnding, generateJob, runtimeAtBeat } = await import("@/engine");
-    const mission = generateJob(4);
-    const runtime = runtimeAtBeat(mission, "resolution");
-    expect(
-      evidenceEnding({ ...runtime, status: "completed", branchChoices: { climax: "resolution" } }),
-    ).toBeNull();
   });
 });

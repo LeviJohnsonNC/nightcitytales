@@ -1,4 +1,4 @@
-# The new fight
+# The fight
 
 The owner, 24 December 2026: combat "just feels clunky and not fun yet". The aim is 10 out of 10,
 like XCOM ("tense turn-based tactics collide with painful long-term trade-offs") and Syndicate
@@ -9,10 +9,10 @@ After the first version: "the first combat I actually wanted to play again". Aft
 needed"), grittier, and with injuries that last. That came in two halves: **the player's side** (ten
 characters), and **theirs** (six new enemies and three places to meet them).
 
-Then, with nobody playing yet, "I'm leaning towards you putting this into the main game". So it is a
-new fight beside the old one, and **the game now uses the new one**: every fight in Life, and the
-ordinary fights on jobs. [In the game](#in-the-game) says what that joins up and what still runs on
-the old board. `/test-fight` is still there: three places, no account, nothing saved.
+Then, with nobody playing yet, "I'm leaning towards you putting this into the main game". So **every
+fight in the game is this one**, in Life and on jobs. [In the game](#in-the-game) says what that joins
+up. The older board, with its own rules, was taken out in December 2026 at the owner's word. `/test-fight`
+is still there: three places, no account, nothing saved.
 
 See [Physical combat](physical-combat.md) for recoil, cover impacts, sprint trails and the injured stride.
 [Combat gear](combat-gear.md) shows the new figures from both sides and how to replay the changes.
@@ -314,15 +314,14 @@ and glow sticks. To try it: `/test-fight?at=g6&fight=The bouncer:pistol&carry=ai
 
 | What                      | How                                                                                              |
 | ------------------------- | ------------------------------------------------------------------------------------------------ |
-| Which board               | `newFights.ts`. `isPlainFight` says whether there is nothing to a fight but the people in it     |
 | The player                | `enlist.ts` reads the character's own guns, armor, chrome, Skills, HP, injury and loose rounds   |
 | A Solo's Combat Awareness | Precision is on every attack; Spot Weakness and Deflection are the first hit each way in a round |
 | Everybody else            | `theOthers`, from the kind the GM or the job gave them. Bystanders run, hide or freeze as before |
 | The place                 | the same saved map, with the ways out as squares (`exits.ts`)                                    |
 | Their looks               | `lifeCast.ts`: dressed as the GM described them, in the outfits of [people.md](people.md)        |
 | Keeping it                | `fightOps.ts`. Every turn is saved as it is decided, on the encounter's existing rows            |
-| What the ledger says      | `fightLedger.ts` writes the same `attack` and `death_save` rows the old fights do                |
-| The screen                | `CampaignFight.tsx`, in place of the board on `/play/:id`; `fightReport.ts` is the card after    |
+| What the ledger says      | `fightLedger.ts` writes the `attack` and `death_save` rows settlement and the GM read            |
+| The screen                | `CampaignFight.tsx`, over the page on `/play/:id`; `fightReport.ts` is the card after            |
 
 - **It can be left and come back to.** The whole fight is on the player's own combatant row
   (`data.skirmish`), beside rows that say the same thing in the game's own terms, so no migration.
@@ -332,11 +331,8 @@ and glow sticks. To try it: `/test-fight?at=g6&fight=The bouncer:pistol&carry=ai
 - **Losing in Life** costs what it always did, and the Game Master says where they come round. **On a
   job** they come round on 1 HP with the job still to finish. **Dying** needs somebody who means to
   kill, and one roll of a d10 against BODY.
-- **The old board still runs** what has something of its own on the map: a van to mend, a file or a
-  parcel to take, people to walk out, and the jobs written by hand. It also finishes any fight that was
-  started on it.
-- **To go back:** open the game once with `?fights=old` on the end of its address, in that browser
-  (`?fights=new` undoes it), or turn `NEW_FIGHTS` off in `newFights.ts` for everybody.
+- **A fight saved on the old board** is let go of when it is opened: it blows over, whoever was playing is
+  on their feet with at least 1 HP, nothing is charged, and one line in the story says so (`letGo`).
 - `/test-fight?at=g2&fight=the bouncer:fists&crowd=few` puts any place's fight on that page, with no
   account.
 
@@ -428,8 +424,8 @@ who is dead.
 
 - **A piece of kit is offered only where it would work.** The buttons ask `refusal`, the same
   question `act` asks, and say its answer when they cannot be pressed.
-- **How far somebody can get is `reach.ts`,** a quicker way to the answer the old board's
-  `reachableTiles` gives. A test holds the two together. Every plan is made again whenever the pointer
+- **How far somebody can get is `reach.ts`,** a quicker way to the answer `reachableTiles`
+  (`engine/grid.ts`) gives. A test holds the two together. Every plan is made again whenever the pointer
   moves, so this has to stay quick.
 
 ## Checked
@@ -535,5 +531,4 @@ tilted. It is not the game: Mesa draws the same frames whole. Take pictures with
 
 ## Next
 
-The owner plays it in the game. Then the jobs still on the old board. Typed ideas the fight reacts to are wanted, after the
-first cut.
+The owner plays it in the game. Typed ideas the fight reacts to are wanted, after the first cut.

@@ -1,21 +1,11 @@
-/** Somebody put together from their body, head and weapon, ready for the board.
+/** Somebody put together from their body and head, for their picture.
  *
  * The parts are read once, colored on this side and laid over each other into one small
  * sheet that holds only the poses they need, each cut down to what is drawn in it. */
-import type Phaser from "phaser";
-import type { LiveEncounter } from "@/features/campaign/encounterState";
-import { paintSurface, uploadSurface } from "../courtyard/staticTexture";
-import { appearances, partsOf, weaponIn, type Appearance, type WeaponKind } from "./appearance";
+import { paintSurface } from "../courtyard/staticTexture";
+import { partsOf, type Appearance } from "./appearance";
 import { colorIn, colorTable } from "./peoplePaint";
-import { posesFor } from "./peoplePose";
-import {
-  PERSON_CELL,
-  poseCell,
-  SHEET,
-  SHEET_COLUMNS,
-  WEAPON_POSES,
-  type PoseName,
-} from "./peopleSheet";
+import { PERSON_CELL, poseCell, SHEET, SHEET_COLUMNS, type PoseName } from "./peopleSheet";
 
 const { width: W, height: H } = PERSON_CELL;
 type Cut = {
@@ -29,9 +19,7 @@ type Cut = {
 };
 export type Figure = {
   look: Appearance;
-  weapon: WeaponKind | null;
-  /** Full size, and half for when they are small on the screen. */
-  sheets: [HTMLCanvasElement, HTMLCanvasElement];
+  sheet: HTMLCanvasElement;
   cuts: Cut[];
 };
 export const frameName = (pose: PoseName, back: boolean) => `${pose}/${back ? "b" : "f"}`;
@@ -112,12 +100,10 @@ const GAP = 4;
 
 export async function paintFigure(
   look: Appearance,
-  weapon: WeaponKind | null,
-  /** Whether they fight, or just the poses that are wanted. */
-  fights: boolean | readonly PoseName[],
+  /** The poses that are wanted. */
+  poses: readonly PoseName[],
   files: Files = new Map(),
 ): Promise<Figure> {
-  const poses = typeof fights === "boolean" ? posesFor(weapon, fights) : fights;
   const cells = poses.flatMap((pose) =>
     [false, true].map((back) => ({
       pose,
@@ -126,15 +112,12 @@ export async function paintFigure(
       data: new Uint8ClampedArray(W * H * 4),
     })),
   );
-  for (const { part, both } of loadParts(files, partsOf(look, weapon))) {
+  for (const { part, both } of loadParts(files, partsOf(look))) {
     // Both are read before anybody else can use the canvases they go through.
     const pixels = reader(await decode(both[0]), await decode(both[1]));
     const kind = part.split("/")[0];
-    const table = colorTable(
-      kind === "head" ? { ...look.colors, ...look.hat } : kind === "weapon" ? {} : look.colors,
-    );
-    for (const { pose, cell, data } of cells) {
-      if (kind === "weapon" && WEAPON_POSES[pose] === "none") continue;
+    const table = colorTable(kind === "head" ? { ...look.colors, ...look.hat } : look.colors);
+    for (const { cell, data } of cells) {
       const over = pixels.light(cell);
       colorIn(over, pixels.matter(cell), table);
       layOver(data, over);
@@ -165,45 +148,5 @@ export async function paintFigure(
       cut.width,
       cut.height,
     );
-  const half = paintSurface(ACROSS / 2, full.canvas.height / 2);
-  half.context.imageSmoothingQuality = "high";
-  half.context.drawImage(full.canvas, 0, 0, half.canvas.width, half.canvas.height);
-  return { look, weapon, sheets: [full.canvas, half.canvas], cuts: packed.map((p) => p.cut) };
+  return { look, sheet: full.canvas, cuts: packed.map((p) => p.cut) };
 }
-
-/** Everybody in the fight who is not drawn yet. Their files come together, and are put
- * together one person at a time: the parts are big until they are cut down. */
-export async function paintPeople(
-  live: LiveEncounter,
-  playerWeapon: WeaponKind | null,
-  drawn: ReadonlyMap<string, Appearance> = new Map(),
-): Promise<Map<string, Figure>> {
-  const files: Files = new Map();
-  const people = [...appearances(live, drawn)]
-    .filter(([id]) => !drawn.has(id))
-    .map(([id, look]) => {
-      const { isPlayer, side } = live.state.combatants[id]!;
-      const fights = side !== "neutral";
-      const weapon = isPlayer ? playerWeapon : fights ? weaponIn(live.data[id]!) : null;
-      loadParts(files, partsOf(look, weapon));
-      return { id, look, weapon, fights };
-    });
-  const out = new Map<string, Figure>();
-  for (const { id, look, weapon, fights } of people)
-    out.set(id, await paintFigure(look, weapon, fights, files));
-  return out;
-}
-
-/** Give the board a figure's two sheets. Every pose keeps the whole cell's size and foot,
- * so nothing that places somebody needs to know how it was cut. */
-export function uploadFigure(scene: Phaser.Scene, key: string, figure: Figure): void {
-  for (const [i, sheet] of figure.sheets.entries()) {
-    const by = i ? 2 : 1;
-    const texture = uploadSurface(scene, figureKey(key, !!i), sheet);
-    for (const c of figure.cuts)
-      texture
-        .add(c.name, 0, c.x / by, c.y / by, c.width / by, c.height / by)
-        ?.setTrim(W / by, H / by, c.left / by, c.top / by, c.width / by, c.height / by);
-  }
-}
-export const figureKey = (key: string, small: boolean) => (small ? `${key}@half` : key);

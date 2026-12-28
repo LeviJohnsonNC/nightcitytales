@@ -151,6 +151,7 @@ export function playedAtRandom(story: Story, campaigns: number) {
           const left = !won && !calm && rng() < 0.3;
           const about = planOf(story, fight, now())?.goal;
           const met = won && rng() < 0.7;
+          const hurt = !!about?.guard && rng() < 0.3;
           add({
             fight: {
               id: fight,
@@ -160,11 +161,13 @@ export function playedAtRandom(story: Story, campaigns: number) {
                   goal: {
                     now: met || (won && about.kind === "boss") ? "met" : "missed",
                     ...(won && about.broke && rng() < 0.3 && { broke: true as const }),
-                    ...(about.guard && rng() < 0.3 && { hurt: true as const }),
+                    ...(hurt && { hurt: true as const }),
                   },
                 }),
             },
             ...(won && { out: who }),
+            // Whoever had to be looked after can be past looking after.
+            ...(hurt && rng() < 0.4 && { dead: [about!.guard!] }),
           });
         }
         continue;

@@ -1,11 +1,14 @@
 # Milestone 5 · final controlled validation
 
+> Some of what this describes was taken out in December 2026 with the older jobs and their
+> Game Master ([what replaced them](one-gm.md)). The code is in the history of this repository.
+
 ## Protocol fixed before authoring the cases
 
 Decision for user review only. Keep all gameplay and previous trials unchanged.
-Freeze both [readers](../evals/gmPlan/phaseC/readers.ts), prompt, menu,
-[correction](../evals/gmPlan/offline/review.ts) and [grade](../evals/gmPlan/phaseC/grade.ts)
-at be08ddb9. Use a new [runner](../evals/gmPlan/holdout/live.eval.ts).
+Freeze both readers, prompt, menu,
+correction and grade
+at be08ddb9. Use a new runner.
 The unit is a two-turn conversation. The model sees the public state, the
 player's current words and on edits the earlier words and that arm's own
 corrected request and preview ID. Repair keeps its native context too.
@@ -19,7 +22,7 @@ Author 60 new synthetic conversations after this checkpoint. Include 24 Office,
 destination, mandatory vs optional terms, unpaid alternatives explicitly
 accepted for review vs forbidden, sensory cues, and switches into and out of
 support. Life covers a reservation record only. Check against earlier player
-wording. Publish all [keys](../evals/gmPlan/holdout/probes.ts) locally before
+wording. Publish all keys locally before
 sampling. No tuning, replacement samples or relabelling. One run per arm,
 alternate job order, same GM model, zero retries, 240 scored calls maximum.
 Exclude one unrelated connectivity conversation on each arm. Record errors,
@@ -105,7 +108,7 @@ as a controlled before-and-after experiment.
    each raw preview correctly used the Reception page. For GH04, “Getting
    closer is okay after all” removed the movement restriction and both
    readers selected a silent observation of Kit. In all four observations
-   the [shared checks](../evals/gmPlan/offline/review.ts) rejected the
+   the shared checks rejected the
    player's permission because it fell outside a short list of phrasings.
 2. **Remembered terms can fail to reach the card.** On the same 96
    unchanged details Repair retained 95 and Planner 91 in their requests.
@@ -194,7 +197,7 @@ then the explanation blamed the player's movement constraint.
 
 Local branch codex/gm-plan-experiment, merged #500 base 6be93da0.
 Protocol and runner 8a50d469, frozen cases and live run effc067c,
-[reporter](../evals/gmPlan/holdout/report.ts) d3f22b3b. One targeted
+reporter d3f22b3b. One targeted
 live run using gpt-5.6-sol at 54 starts per minute with six workers,
 one call per turn. Four preliminary calls excluded. Zero errors,
 retries or missing usage. Times exclude pacing and UI. The validation

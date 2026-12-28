@@ -130,7 +130,7 @@ function madeUp(p: URLSearchParams) {
     inventory,
     cyberware: list("chrome", "sandevistan").map((item_id) => ({ item_id })),
     injury: (["arm", "leg", "eye"] as const).find((v) => p.get("injury") === v) ?? null,
-    arena: live.layout!.arena,
+    arena: live.layout.arena,
     state: live.state,
     data: live.data,
     profiles: new Map(scene.actors.flatMap((a) => (a.profile ? [[a.id, a.profile] as const] : []))),

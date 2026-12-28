@@ -15,9 +15,6 @@ import {
   jobApproach,
   ipAwardedEventData,
   readSettlement,
-  LAST_CALL_CREW,
-  LAST_CALL_SITES,
-  lastCallId,
   attackEventData,
   coverAttackerData,
 } from "@/engine";
@@ -226,55 +223,13 @@ describe("who earned the credit", () => {
     );
   });
 
-  it("keeps the crew and separate exits, prices all the noise, and grounds even a hostile model assessment", async () => {
-    const site = LAST_CALL_SITES.find((s) => s.recipe === "warehouse")!;
-    const crew = LAST_CALL_CREW.map((person) => ({
-      ...person,
-      safe: { via: "Loading dock", round: 3 },
-    }));
-    const end = event("encounter_ended", "Shift rescued", {
-      origin: { missionId: lastCallId(site) },
-      sceneResult: {
-        version: 1,
-        battlefield: site.name,
-        actors: crew.map((p) => ({
-          entityId: p.id,
-          name: p.name,
-          isPlayer: false,
-          hp: 20,
-          woundState: "none",
-          disposition: "withdrawn",
-        })),
-        rescue: { crew, outcome: "escaped", leftVia: "Receiving" },
-      },
-    });
-    const call = (kind: string) => {
-      const data = JSON.parse(JSON.stringify(end.data));
-      data.sceneResult.rescue.radio = { kind, pickup: "Receiving" };
-      return event("encounter_ended", "Shift rescued", data);
-    };
-    expect(jobApproach([start, call("fooled")], "River")).toContain(
-      "The enforcer bought your false call for Receiving. Ren, Kit and Val made it out via Loading dock.",
-    );
-    expect(jobApproach([start, call("exposed")], "River")).toContain("saw through the false call");
-    expect(jobApproach([start, call("reported")], "River")).not.toContain("false call");
-    expect(jobApproach([start, own, end], "River")).not.toContain("without making an attack");
-    expect(jobApproach([start, event("attack", "Unknown"), end], "River")).not.toContain(
-      "without making an attack",
-    );
-    const events = [own, start, incoming, incoming, incoming, end];
-    const approach = jobApproach(events, "River");
-    expect(approach).toBe(
-      "Ren, Kit and Val made it out via Loading dock. You left via Receiving. You got the whole shift out without making an attack. Others made 3 attacks.",
-    );
-    expect(readSettlement({ events, playerName: "River" })).toContainEqual(
-      expect.objectContaining({ observation: "loud", because: "3 shots at people" }),
-    );
+  it("keeps the engine's own account of a job, whatever the judge says about it", async () => {
     io.lastCampaignEventOfType.mockResolvedValue(null);
     // The complete job account survives even when the prompt only sees the tail.
+    const approach = jobApproach([start, own, incoming, incoming], "River")!;
     io.listCampaignEventsAfter.mockResolvedValue([
       ...Array(120).fill(incoming),
-      event("job_settled", "3 shots at people", { approach }),
+      event("job_settled", "2 shots at people", { approach }),
     ]);
     io.commitIpAward.mockResolvedValue(40);
     vi.mocked(ipJudgementFn).mockResolvedValue({
@@ -289,19 +244,18 @@ describe("who earned the credit", () => {
       campaignId: "c",
       day: 2,
       kind: "job",
-      title: "Last Call",
+      title: "A quiet errand",
       finished: true,
-      outcome: "escaped",
+      outcome: "done",
       objectives: [],
       playstyles: { primary: "warrior", secondary: "roleplayer" },
     });
-    expect(ipJudgementFn).toHaveBeenCalledWith({
-      data: {
-        userPrompt: expect.stringMatching(
-          /PLAYER CHECKS AND ATTACKS IN SHOWN WINDOW: 0[\s\S]+whole shift out without making an attack[\s\S]+OTHER \[attack\][\s\S]+WHOLE SCENE/,
-        ),
-      },
-    });
+    const { userPrompt } = vi.mocked(ipJudgementFn).mock.lastCall![0]!.data as {
+      userPrompt: string;
+    };
+    expect(userPrompt).toContain("PLAYER CHECKS AND ATTACKS IN SHOWN WINDOW: 0");
+    expect(userPrompt).toContain(approach);
+    expect(userPrompt).toContain("OTHER [attack]");
     expect(tally.award.ip).toBe(40);
     expect(tally.base).toEqual({ source: "group", ip: 40 });
     expect(tally.standout).toEqual({ source: "warrior", ip: 20 });

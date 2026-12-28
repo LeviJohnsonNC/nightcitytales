@@ -6,11 +6,12 @@
  * only bounds were ad-hoc `slice()` calls scattered between the renderers and
  * their callers. Some lists were capped in one place, some in the other, and
  * several were not capped at all: the kit a character carries, the people in
- * the room, what they have learned about somewhere, the objectives still open.
+ * the room, what they have learned about somewhere.
  * Each of those grows with play, so the packet grew with play, and nothing
  * anywhere would have said so.
  *
- * Measured before any of this was written, on a Job turn with the largest
+ * Measured before any of this was written, on a turn of the Job
+ * narrator there used to be, with the largest
  * dossier, thirty capability lines and ten people present:
  *
  *   system prompt   31,004 chars
@@ -41,8 +42,6 @@
 export const PACKET_BUDGET = {
   /** Weapons, kit and chrome. Grows every time they buy anything. */
   capabilities: 24,
-  /** Named battlefield obstacles of each kind. Additional pieces stay on the board. */
-  battlefieldObstacles: 10,
   /** Finds carried, each with its contract. A line apiece, so few. */
   gadgets: 4,
   /** What they bought, sold or argued over at a counter since the narrator last spoke. */
@@ -53,8 +52,7 @@ export const PACKET_BUDGET = {
   storyNotes: 24,
   /** Big jobs that are over, newest kept: how each came out. */
   storyEnds: 2,
-  /** People in the room, and what the player has worked out about each. */
-  npcsPresent: 8,
+  /** What the player has worked out about each person. */
   npcKnown: 4,
   /** The floor plan of where they are, a line a room. */
   rooms: 8,
@@ -66,8 +64,6 @@ export const PACKET_BUDGET = {
   outside: 2,
   /** Rooms the GM made up: the ones by here, and as many again across the city. */
   madeUp: 4,
-  /** Objectives still open. A mission can author many; few are live at once. */
-  objectives: 8,
   /** Venues and districts within reach. Bounded by the atlas, capped anyway. */
   nearby: 8,
   neighbours: 8,

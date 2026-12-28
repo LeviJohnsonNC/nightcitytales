@@ -1,5 +1,8 @@
 # Milestone 5 · controlled alternative discovery
 
+> Some of what this describes was taken out in December 2026 with the older jobs and their
+> Game Master ([what replaced them](one-gm.md)). The code is in the history of this repository.
+
 ## Scope frozen before implementation
 
 Both [prior archives](gm-planner-revision.md) are development evidence.
@@ -164,8 +167,8 @@ or implemented here.
 
 ## Implementation and verification
 
-[Resolver](../evals/gmPlan/discovery/resolve.ts), [tests](../evals/gmPlan/discovery/discovery.eval.ts)
-and [replay](../evals/gmPlan/discovery/replay.ts) are isolated under
+Resolver, tests
+and replay are isolated under
 evals/gmPlan/discovery. No production changes. The replay checks both
 source hashes, the frozen Planner and control files, original term misses,
 menu and board identity, exact prior previews, conditional disclosures

@@ -1,5 +1,8 @@
 # The Game Master Listens
 
+> Written about the older fight board, which was taken out in December 2026 with its `/combat`
+> page ([what replaced it](skirmish.md)). The code is in the history of this repository.
+
 ## Start blind
 
 Send **only [the blind brief](understand-what-i-mean-blind.md)** to a fresh tester.

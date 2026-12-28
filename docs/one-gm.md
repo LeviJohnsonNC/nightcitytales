@@ -91,9 +91,10 @@ Commitments, and what is between them on the person in Contacts.
 
 ## When they are on a job
 
-The owner chose this on 23 December 2026. One kind of job so far: go to a place, get one thing
-out of it and bring it back. The other kinds still run on the older Job screen with their own
-Game Master, until the owner has played this one.
+The owner chose this on 23 December 2026, and on 27 December that it is the only way there is.
+This is the quick kind: go to a place, get one thing out of it and bring it back. The other two
+are [the big jobs](#the-big-jobs) and
+[the ones the game puts together](#the-ones-the-game-puts-together).
 
 The player never leaves Life. The same Game Master, box and dice carry on from the offer to
 the payout, and the days in between are ordinary days: they can sleep on it, shop, see people
@@ -125,7 +126,8 @@ and ask around.
 
 Nothing about it is stored but what happened: `job_moved` rows (`engine/jobMoves.ts`), read
 back into where the job stands. There is no table and no migration. A job somebody was already
-on when this arrived finishes on the screen it started on (`isRunOpen`).
+on from before falls through the next time they open the game, with a line that says so and
+nothing charged (`oldJob.ts`).
 
 The GM never sees an easy way that has not been found, what will be wrong with the thing, or
 who the client is unless the player got that out of the broker. `jobForGm` in
@@ -137,10 +139,11 @@ alone.
 
 The owner chose this on 26 December 2026: official missions remixed, and jobs of the same
 shape that [the game puts together itself](#the-ones-the-game-puts-together). Each is
-offered once, and can be failed for good. There are five, and which comes next goes by how many
+offered once, and can be failed for good. There are nine, and which comes next goes by how many
 jobs the player has behind them and what name they have (`from`, `nextStory`): "A Night at the
 Opera", which a new campaign can open with, then "Staying Vigilant", "Popcorn-Flavored Kibble",
-"Reaping the Reaper" and "Agents of Desire". No spoilers here: the owner plays these fresh, so what is true in one is only in its own file in `src/engine/stories/`.
+"Reaping the Reaper", "Haven't Got a Stitch to Wear", "Agents of Desire", "Drummer and the
+Whale", "Bathed in Red" and "One Red Night". No spoilers here: the owner plays these fresh, so what is true in one is only in its own file in `src/engine/stories/`.
 
 1. **A job like this is a small world.** People who want things, places that change, things to
    find out, things that happen if they are left alone, and several endings. Nothing in it is a
@@ -177,7 +180,8 @@ Opera", which a new campaign can open with, then "Staying Vigilant", "Popcorn-Fl
    the Screamsheet prints it (`storyClose.ts`).
 
 All of it is `story_moved` rows, read back by `storyNow.ts`. There is no table and no migration.
-A test plays each story six hundred times at random and fails if one of them ever gets stuck.
+A test plays each story six hundred times at random, with somebody the player was looking after
+dying in some of them, and fails if one ever gets stuck.
 None of the numbers have been playtested.
 
 ### The ones the game puts together
@@ -350,27 +354,6 @@ Nothing new is stored. A roll is a `skill_check` row with `standoff` on it
 picks up in the middle and a roll sent twice counts once. An ending is a `life_fight_settled`
 row marked `quiet`, and from there the minute after is told the way it is after a fight.
 
-**The other kinds of job** (sabotage, protection, investigation) still have their own Game
-Master, and get the same card. When that GM starts a fight, `narrate` holds it instead: the
-narration keeps the whole encounter (`jobFightEventData`), and nobody is on the board until
-the player presses Fight. What differs there:
-
-- The people are the job's own. `engine/jobFight.ts` reads them as people a standoff knows how
-  to be had with, and gives a stock name off the list a face: "Boostergang Chromer 2" is "the
-  second booster".
-- Seeing them off opens the way on, and the GM is told nobody is there any more, so it cannot
-  put them back. The player still can, by going after them.
-- Backing off, running and giving up leave the job to be done and them in the way of it, with
-  one failed try in them the next time. Nobody is barred from anywhere.
-- Only police and corporate guards have a cell to put anybody in.
-- If it starts, `engine/jobFightScene.ts` draws the job's own map: without whoever left or
-  what got wrecked, with the officer a badge brought, and by the way out after a failed run.
-- No friend talks to them and nobody's memories count, only how they feel about the player.
-
-`play/jobFightRows.ts` reads all of it back off the ledger and `play/jobStandoffOps.ts` writes
-it. The set pieces started from a button on the job's own screen (recoveries, extractions, the
-garage, the warehouse, Last Call) are gone into on purpose and start as they always did.
-
 **Typing something** is one small ask of its own (`ideaTurn.server.ts`), not a turn. The model
 says what kind of thing it is, which Skill, who would resist it, how well it fits, and what
 winning and losing look like. `readIdea` holds that to the rules: an idea that would simply
@@ -433,7 +416,7 @@ Dealing with them is also what puts the fact on their dossier, so the two agree.
   saying which thing in the way it was for, so nothing moves; it hints at an easy way; or it
   nags about the job when they are doing something else. Four days, the difficulties and the
   prices are guesses.
-- Guarding, rescuing, delivering and the rest still use the older Job screen. The ripperdoc,
+- The ripperdoc,
   moving house and favours wait until the job is over, as they always have.
 - It does not know what happened in evenings played before it. That mode is gone, and its
   rows in an old save are left alone.

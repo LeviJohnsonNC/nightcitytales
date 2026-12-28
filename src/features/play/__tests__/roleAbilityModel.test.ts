@@ -6,7 +6,6 @@
  */
 import { describe, expect, it } from "vitest";
 import type { Campaign, FullCharacter } from "@/lib/backend";
-import type { LiveEncounter } from "@/features/campaign/encounterState";
 import {
   combatAwarenessAllocation,
   combatAwarenessFor,
@@ -14,13 +13,11 @@ import {
   liveMotorpool,
   liveVehicleRule,
   motorpoolSwapState,
-  withPlayerRoleEffects,
   liveRoleAbility,
   execTeam,
   makerSpecialtyBudget,
   medicineDoses,
   medicineSkills,
-  pendingBackup,
   roleCheckModifiers,
   withAbilityState,
 } from "../roleAbilityModel";
@@ -207,24 +204,6 @@ describe("Tech — Maker specialties", () => {
   });
 });
 
-describe("Lawman — Backup on its way", () => {
-  it("reads a call that landed", () => {
-    const stored = campaign({
-      backup: { pending: { tierName: "Local Beat Cops", arrivesOnRound: 5, groups: 1 } },
-    });
-    expect(pendingBackup(stored)).toEqual({
-      tierName: "Local Beat Cops",
-      arrivesOnRound: 5,
-      groups: 1,
-    });
-  });
-
-  it("is null when nothing is inbound, or the record is junk", () => {
-    expect(pendingBackup(campaign())).toBeNull();
-    expect(pendingBackup(campaign({ backup: { pending: { tierName: 12 } } }))).toBeNull();
-  });
-});
-
 describe("Exec — the team", () => {
   it("reads the roster and the slots the Rank supports", () => {
     const stored = campaign({
@@ -264,17 +243,7 @@ describe("Medtech — doses and Skills", () => {
   });
 });
 
-describe("carrying a Solo's division into a fight that was saved and read back", () => {
-  /**
-   * Combatant rows carry no Role effects, so an encounter rehydrated from the
-   * database came back with the Solo's whole Role Ability switched off. Only
-   * Initiative survived, because Initiative is rolled once at the start and
-   * stored as a number — Precision Attack, Spot Weakness, Damage Deflection and
-   * Fumble Recovery all quietly stopped applying from the second turn onward.
-   *
-   * The fix recomputes rather than persists, which is also what lets a division
-   * made between fights reach the next one.
-   */
+describe("a Solo's division in a fight", () => {
   // Rank 10: three points into Precision Attack (+1), four into Fumble
   // Recovery, and the last three on Spot Weakness.
   const solo = character("solo", 10);
@@ -283,25 +252,6 @@ describe("carrying a Solo's division into a fight that was saved and read back",
       allocation: { precision_attack: 3, fumble_recovery: 4, spot_weakness: 3 },
     },
   });
-
-  const live = (): LiveEncounter =>
-    ({
-      id: "e1",
-      state: {
-        round: 2,
-        order: ["pc", "goon"],
-        activeIndex: 0,
-        status: "active",
-        combatants: {
-          pc: { id: "pc", isPlayer: true, name: "Vincent" },
-          goon: { id: "goon", isPlayer: false, name: "Scav" },
-        },
-      },
-      data: {},
-      arena: null,
-      cover: {},
-      version: 3,
-    }) as unknown as LiveEncounter;
 
   it("hands the combat engine every effect the division bought", () => {
     const effects = combatRoleEffects(divided, solo, []);
@@ -318,21 +268,6 @@ describe("carrying a Solo's division into a fight that was saved and read back",
 
   it("is null for every Role that changes nothing in a fight", () => {
     expect(combatRoleEffects(campaign(), character("fixer", 6), [])).toBeNull();
-  });
-
-  it("puts the effects back on the player and on nobody else", () => {
-    const restored = withPlayerRoleEffects(live(), combatRoleEffects(divided, solo, []));
-    expect(restored!.state.combatants["pc"]!.roleEffects).toMatchObject({ fumbleRecovery: true });
-    expect(restored!.state.combatants["goon"]!.roleEffects).toBeUndefined();
-    // Everything else about the fight is untouched.
-    expect(restored!.version).toBe(3);
-    expect(restored!.state.round).toBe(2);
-  });
-
-  it("leaves the encounter alone when there is nothing to put back", () => {
-    const before = live();
-    expect(withPlayerRoleEffects(before, null)).toBe(before);
-    expect(withPlayerRoleEffects(null, { attack: 2 })).toBeNull();
   });
 });
 

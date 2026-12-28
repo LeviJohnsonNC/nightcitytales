@@ -1,5 +1,8 @@
 # North Heywood authored combat proof
 
+> Written about the older fight board, which was taken out in December 2026 with its `/combat`
+> page ([what replaced it](skirmish.md)). The code is in the history of this repository.
+
 This covers the authored scene milestones, Phases 2a–2c, of the approved plan. It exercises a specific scene
 through the existing combat engine and diagram board. Automatic conversion of
 adventure prose is not enabled.

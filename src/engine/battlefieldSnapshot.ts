@@ -1,10 +1,6 @@
-import { officeExtractionGround, readExtractionLayout } from "./officeExtraction";
-import { readGarageHoldoutLayout } from "./garageHoldout";
-import { readManifestLayout, warehouseGround } from "./warehouseManifest";
-import { playerCombatant, type EncounterState } from "./encounter";
 import { readSceneEnvironment } from "./sceneEnvironment";
-/** Frozen geometry for a fight. Unknown versions fail closed; legacy rows use their arena key. */
-import { arenaFor, rectContains, type Arena, type Point } from "./battlefield";
+/** Frozen geometry for a fight. Unknown versions fail closed. */
+import { rectContains, type Arena, type Point } from "./battlefield";
 import { blockedTiles, reachableTiles, tileKey, tileOf } from "./grid";
 import { coverMaxHp, COVER_MATERIAL_KEYS, type CoverDamage } from "./cover";
 
@@ -87,17 +83,7 @@ export function readBattlefieldSnapshot(value: unknown): BattlefieldSnapshot {
     }),
   };
   if (raw["version"] === 2) {
-    const environment = object(source["environment"]);
-    arena.environment = readSceneEnvironment(environment, arena);
-    if (environment["manifest"] !== undefined)
-      arena.environment.manifest = readManifestLayout(environment["manifest"], arena);
-    if (environment["extraction"] !== undefined)
-      arena.environment.extraction = readExtractionLayout(environment["extraction"], arena);
-    if (environment["garageHoldout"] !== undefined)
-      arena.environment.garageHoldout = readGarageHoldoutLayout(
-        environment["garageHoldout"],
-        arena,
-      );
+    arena.environment = readSceneEnvironment(object(source["environment"]), arena);
   } else if (source["environment"] !== undefined)
     throw new Error("Composition requires battlefield version 2.");
   const occupied = new Set<string>();
@@ -152,24 +138,7 @@ export function snapshotBattlefield(arena: Arena): BattlefieldSnapshot {
   });
 }
 
-export function battlefieldFor(encounter: {
-  arena: string | null;
-  layout?: BattlefieldSnapshot | undefined;
-  state?: EncounterState;
-  sceneContext?: import("./sceneFacts").SceneContext | undefined;
-  data?: Record<string, { warehouseShutterOpen?: true; officeSecurityDoorClosed?: true }>;
-}): Arena {
-  const arena = encounter.layout?.arena ?? arenaFor(encounter.arena);
-  const door =
-    encounter.sceneContext?.evidence?.securityDoorZone ??
-    arena.environment?.extraction?.securityDoorZone;
-  if (!arena.environment?.manifest?.shutter && !door) return arena;
-  const player = encounter.state && playerCombatant(encounter.state);
-  const data = player && encounter.data?.[player.id];
-  return arena.environment?.manifest?.shutter
-    ? warehouseGround(arena, data?.warehouseShutterOpen === true)
-    : officeExtractionGround(arena, data?.officeSecurityDoorClosed === true, door);
-}
+export const battlefieldFor = ({ layout }: { layout: BattlefieldSnapshot }): Arena => layout.arena;
 
 /** Stored actors are validated, never silently snapped onto different ground. */
 export function readBattlefieldPositions(

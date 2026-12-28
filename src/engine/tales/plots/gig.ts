@@ -582,6 +582,25 @@ export const GIG: Plot = {
           ],
         },
         {
+          id: "fallen",
+          when: { all: ["star.dead"] },
+          title: "Lights up",
+          over: `${star.first} is dead. You were an arm’s length away.`,
+          after: [
+            is(
+              `They leave a microphone at the front of the stage now, wherever ${band} play, switched on. Nobody sings into it.`,
+            ),
+            is(
+              `${fan.first} stood outside until it was light. ${fan.He} said that somebody ought to.`,
+            ),
+          ],
+          pay: share(
+            0.3,
+            "The band sent some of it. There was no note. They did not know what to put.",
+          ),
+          broker: -1,
+        },
+        {
           id: "late",
           title: "It stops",
           over: `${star.first} went on without you.`,

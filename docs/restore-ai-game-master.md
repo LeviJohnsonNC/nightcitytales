@@ -1,5 +1,8 @@
 # Restore the AI Game Master
 
+> Written about the older fight board, which was taken out in December 2026 with its `/combat`
+> page ([what replaced it](skirmish.md)). The code is in the history of this repository.
+
 **Testing blind?** Read only the [independent brief](understand-what-i-mean-blind.md)
 until the first reports are frozen. Use separate testers for Quiet Inquiry
 and Last Call. Keep the directed examples below out of both conversations.

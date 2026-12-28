@@ -63,7 +63,7 @@ describe("the drawing belongs to an identity", () => {
     const live = bystander(key, name);
     expect(live).toEqual(guest!.dweller.look);
     expect(personAppearance({ key, name: short.name })).toEqual(live);
-    for (const part of partsOf(live, null))
+    for (const part of partsOf(live))
       expect(existsSync("public/images/people/" + part + ".webp")).toBe(true);
   });
   it("keeps each illustrated keeper on the right shop key, with initials when no picture exists", () => {
@@ -136,19 +136,12 @@ describe("the drawing belongs to an identity", () => {
     expect(stranger!.dweller.look).not.toEqual(original);
     expect(personAppearance({ key, name: "Another" })).not.toEqual(original);
   });
-  it("leaves strangers, the player and the Last Call hard hat separate", () => {
+  it("leaves strangers and the player separate", () => {
     const contact = { key: "gio", name: "Pat", role: "met" as const, disposition: 1 };
     const [stranger, other] = dressed([contact, { ...contact, key: "met_gio", name: "Gio Katz" }]);
     expect(stranger!.face).toBeNull();
     expect(other!.face).toBeNull();
     expect(other!.dweller.look).not.toEqual(personAppearance({ key: "gio", name: "Gio Katz" }));
     expect(playerAppearance("Gio Katz", { as: "nurse" }).wear).toBe("nurse");
-    const crew = {
-      id: "shift",
-      state: { combatants: { one: { id: "one", name: "Kit", side: "neutral", isPlayer: false } } },
-      sceneContext: { evacuation: true },
-      data: { one: { key: "shift_kit" } },
-    } as unknown as Parameters<typeof appearances>[0];
-    expect(appearances(crew).get("one")).toMatchObject({ head: "hardhat", wear: "hivis" });
   });
 });

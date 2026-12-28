@@ -1,5 +1,8 @@
 # Conversation camera checks
 
+> Some of what this describes was taken out in December 2026 with the older jobs and their
+> Game Master ([what replaced them](../one-gm.md)). The code is in the history of this repository.
+
 The Life screen can cut between the room, the speaker and an item while a player is typing. These checks use the normal client with a local, invented campaign. They don't exercise an account, a hosted turn or physical phone hardware.
 
 [Desktop clip](conversations.mp4) · [Phone clip](conversations-phone.mp4) · [Portrait variants](README.md#what-performs) · [Source and export sizes](ASSETS.md)
@@ -127,13 +130,13 @@ PW_PORT=5814 bunx playwright test e2e/faces-of-night-city.spec.ts \
 
 At `de5d8f23caecb3ccd5686dceff7a746eaae1961f`, 68 of 78 existing cases passed. The five Dispatch office preview cases below failed on both layouts. I ran just those ten cases in a separate archive of main `4117a2c9f1158f079c570bf5e498f676908985e1`, which included Broadcast and no Faces changes. I checked 6,421 files against Git, including the source, assets, tests and build configuration, then installed the frozen dependencies separately. All ten failed at the same assertion or timed out at the same request. The actions, reported mismatches and page snapshots matched after removing generated element references. The desktop control sampled the interim “Reading…” label on line 500 where the Faces run sampled “Preview changes” twice. Both ended at the identical dialog without “AI assisted”. These existing failures remain open.
 
-| [Dispatch test source](../../e2e/combat-acting.spec.ts) | Same observation on both branches                                    |
-| ------------------------------------------------------- | -------------------------------------------------------------------- |
-| Decoy refinement, line 169                              | Staff entrance remained unselected after the dummy envelope request. |
-| Improvised alarm, line 229                              | The preview had zero alternatives where two were expected.           |
-| Private listener, line 389                              | No Ganger 1 alternatives appeared where two were expected.           |
-| Improvised method, line 500                             | The dialog did not show the expected “AI assisted” label.            |
-| Closing on a slow reply, line 614                       | The test timed out waiting for its local deferred review request.    |
+| Dispatch test source              | Same observation on both branches                                    |
+| --------------------------------- | -------------------------------------------------------------------- |
+| Decoy refinement, line 169        | Staff entrance remained unselected after the dummy envelope request. |
+| Improvised alarm, line 229        | The preview had zero alternatives where two were expected.           |
+| Private listener, line 389        | No Ganger 1 alternatives appeared where two were expected.           |
+| Improvised method, line 500       | The dialog did not show the expected “AI assisted” label.            |
+| Closing on a slow reply, line 614 | The test timed out waiting for its local deferred review request.    |
 
 ```sh
 PW_PORT=5814 bunx playwright test e2e/life-fight.spec.ts e2e/map-home.spec.ts \

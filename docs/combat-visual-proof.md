@@ -1,5 +1,8 @@
 # Night Shift courtyard — visual proof
 
+> Written about the older fight board, which was taken out in December 2026 with its `/combat`
+> page ([what replaced it](skirmish.md)). The code is in the history of this repository.
+
 The courtyard now includes the character animation and richer-prop passes.
 Open `/combat`, select **Night Shift courtyard**, choose a character/opposition,
 and launch. This uses the existing campaign encounter creation and `/play/:id`

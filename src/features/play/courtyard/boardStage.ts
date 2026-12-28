@@ -1,11 +1,10 @@
-/** Somebody else running the board.
+/** What runs the board.
  *
- * Ordinarily the board works out for itself where everybody stands and how, from the saved
- * fight and one beat of playback. A stage takes that over: each frame it says where people
- * are, what is still standing and where the camera is, and it can draw on the floor and over
- * everybody's heads. It brings its own pictures of people too, drawn afresh for every frame
- * on a canvas of its own (`StageFrame.sheet`). The room, its light, the sorting and the way a
- * thing in front of somebody fades stay the board's. */
+ * Each frame a stage says where people are, what is still standing and where the camera is,
+ * and it can draw on the floor and over everybody's heads. It brings its own pictures of
+ * people too, drawn afresh for every frame on a canvas of its own (`StageFrame.sheet`). The
+ * room, its light, the sorting and the way a thing in front of somebody fades stay the
+ * board's. */
 import type Phaser from "phaser";
 import type { CoverDamage, Point } from "@/engine";
 

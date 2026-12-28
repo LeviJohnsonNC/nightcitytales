@@ -92,55 +92,6 @@ export const WIRE_BROKE_BONUS = 1;
 export const WIRE_ASKED_AROUND_BONUS = 2;
 
 /**
- * What the job's brief left out. Rolled once, in secret, when the player takes
- * the work, and handed to the GM as something it must build the job around.
- */
-export const COMPLICATION: OracleTable = {
-  id: "complication",
-  label: "Complication",
-  die: 6,
-  visibility: "secret",
-  entries: [
-    {
-      from: 1,
-      to: 1,
-      key: "employer_lied",
-      text: "The employer lied about something material. What they said the job was is not what it is.",
-    },
-    {
-      from: 2,
-      to: 2,
-      key: "rival_crew",
-      text: "Another crew is working the same target, and they got there first or are about to.",
-    },
-    {
-      from: 3,
-      to: 3,
-      key: "target_moved",
-      text: "The target is not where the brief said. It moved, or it never was there.",
-    },
-    {
-      from: 4,
-      to: 4,
-      key: "police",
-      text: "There is an NCPD operation already running on this location tonight.",
-    },
-    {
-      from: 5,
-      to: 5,
-      key: "personal",
-      text: "Somebody the character already knows is caught up in this, on the wrong side of it.",
-    },
-    {
-      from: 6,
-      to: 6,
-      key: "none",
-      text: "No complication. The job is exactly what it was described as.",
-    },
-  ],
-};
-
-/**
  * What the evening is like when nothing is already demanding attention.
  *
  * Weighted toward nothing on purpose. A quiet turn is a real result, and the
@@ -200,7 +151,7 @@ export const OPEN_QUESTION: OracleTable = {
   ],
 };
 
-export const ORACLE_TABLES: OracleTable[] = [WORK_ON_THE_WIRE, COMPLICATION, STREET, OPEN_QUESTION];
+export const ORACLE_TABLES: OracleTable[] = [WORK_ON_THE_WIRE, STREET, OPEN_QUESTION];
 
 const BY_ID = new Map(ORACLE_TABLES.map((t) => [t.id, t]));
 
@@ -294,11 +245,6 @@ export function wireOffersWork(result: OracleResult): boolean {
 /** True when the street has produced something the character has to deal with. */
 export function streetIntrudes(result: OracleResult): boolean {
   return result.tableId === STREET.id && result.key === "intrudes";
-}
-
-/** True when a job's complication is a real one rather than a clean brief. */
-export function isRealComplication(result: OracleResult): boolean {
-  return result.tableId === COMPLICATION.id && result.key !== "none";
 }
 
 /** "Work on the wire: 1d6(5) → Word is going around…" for the ledger. */

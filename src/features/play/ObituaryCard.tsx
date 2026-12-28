@@ -25,7 +25,7 @@ import { THEN_AND_NOW_EVENTS, thenAndNow } from "@/features/campaign/thenAndNow"
 import { listCampaignEventsOfTypes } from "@/lib/backend";
 import { RapSheetButton } from "@/features/rapsheet/RapSheetButton";
 import { sourceFromCampaign } from "@/features/rapsheet/rapSheetModel";
-import type { PlayBundle } from "./playOps";
+import type { PlayBundle } from "./playBundleOps";
 import "./obituary.css";
 
 const TONE: Record<ObituaryTone, string> = {

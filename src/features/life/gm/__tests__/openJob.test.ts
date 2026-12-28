@@ -22,7 +22,7 @@ import { pendingChecksFrom } from "@/features/play/checkPrompt";
 import { rollPendingCheck } from "@/features/play/rollCheck";
 import type { Ground } from "../../__tests__/fightHarness";
 import { CAMPAIGN_ID, freshDb, type Db } from "../../__tests__/lifeTurnHarness";
-import { NEXT_JOB_SEED_FLAG, offerThrough, OPEN_JOB_OFFERED } from "../../hookOffer";
+import { NEXT_JOB_SEED_FLAG, offerThrough } from "../../hookOffer";
 import { sceneBeforeTrip } from "../../lifeArrival";
 import { isOpenRun, jobCard, jobInWords } from "../../lifeJob";
 import type { GmAsk, GmTurn } from "../schema";
@@ -75,7 +75,8 @@ const { commitLifeCheck, goToTheJob, liveTurn, loadLife, settleOpenJob, takeTheJ
   await import("../../lifeOps");
 const { pendingFight, settleLifeFight, startLifeFight } = await import("../gmFightOps");
 const { commitStandoffRoll, endStandoff, standoffCheck } = await import("../standoffOps");
-const { loadLiveEncounter, saveLiveEncounter } = await import("@/features/campaign/encounterState");
+const { loadLiveEncounter } = await import("../../__tests__/fightHarness");
+const { saveLiveEncounter } = await import("@/features/campaign/encounterState");
 
 const said = (over: Partial<GmTurn> = {}): GmTurn => ({
   speaker: "",
@@ -275,7 +276,6 @@ describe("taking it", () => {
       true,
     );
     await say("I call my fixer and ask what's going", said({ offer: "made" }));
-    expect(db.flags.some((f) => f.flag === OPEN_JOB_OFFERED)).toBe(true);
     const next = seedOnTheWire();
     expect(isTale(String(next))).toBe(true);
     await loadLife(CAMPAIGN_ID);
@@ -437,7 +437,7 @@ describe("the people keeping it", () => {
     };
   };
   async function end(status: "friendlies_won" | "friendlies_lost", down: "them" | "player") {
-    const live = (await loadLiveEncounter(CAMPAIGN_ID))!;
+    const live = (await loadLiveEncounter())!;
     for (const c of Object.values(live.state.combatants))
       if (c.isPlayer === (down === "player")) Object.assign(c, { hp: 0, defeated: true });
     await saveLiveEncounter({ ...live, state: { ...live.state, status } });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AUTOFIRE_MAX_MULTIPLIER, autofireDV, rangeBandIndex, singleShotDV } from "../combatTables";
+import { autofireDV, rangeBandIndex, singleShotDV } from "../combatTables";
 
 describe("rangeBandIndex", () => {
   it("maps distances to the 8 range bands (CP:R pg. 173)", () => {
@@ -44,12 +44,5 @@ describe("autofireDV", () => {
 
   it("has no Autofire band beyond 100 m/yds", () => {
     expect(autofireDV("assault_rifle", 150)).toBeNull();
-  });
-});
-
-describe("AUTOFIRE_MAX_MULTIPLIER", () => {
-  it("caps at SMG 3 and Assault Rifle 4", () => {
-    expect(AUTOFIRE_MAX_MULTIPLIER.smg).toBe(3);
-    expect(AUTOFIRE_MAX_MULTIPLIER.assault_rifle).toBe(4);
   });
 });

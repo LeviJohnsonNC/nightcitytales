@@ -1,5 +1,8 @@
 # Last Call · Keeping the battlefield in view
 
+> Written about the older fight board, which was taken out in December 2026 with its `/combat`
+> page ([what replaced it](../skirmish.md)). The code is in the history of this repository.
+
 [Startup and hosted recheck for #474](startup.md) · [Review #473](https://github.com/LeviJohnsonNC/nightcitytales/pull/473) · [Hosted recheck](#hosted-recheck) · [Previous lighting gallery](../combat-scenery/lighting.md)
 
 The published #472 test passed all seven scenery checks, 14 lighting cycles, three cover restorations, crew arrival labels and movement persistence. It also caught four problems during play. These screenshots come from local disposable campaigns in Chromium. Open an image for the full frame.

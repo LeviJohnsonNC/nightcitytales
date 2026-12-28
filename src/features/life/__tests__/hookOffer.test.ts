@@ -4,7 +4,6 @@ import {
   generateJob,
   jobIdForSeed,
   missionOffer,
-  NIGHT_AT_THE_OPERA,
   settleHookAsk,
   type LifeSituation,
 } from "@/engine";
@@ -22,7 +21,8 @@ import {
   NEXT_JOB_SEED_FLAG,
 } from "../hookOffer";
 
-const SEED = 0x1234abcd;
+/** One the game still has. */
+const SEED = Array.from({ length: 200 }, (_, seed) => seed).find((s) => !generateJob(s).retired)!;
 
 function situationFrom(upsert: ReturnType<typeof hookUpsert>): LifeSituation {
   return {
@@ -109,21 +109,11 @@ describe("hook round trip", () => {
   const mission = generateJob(SEED);
   const offer = missionOffer(mission);
 
-  it("restores a negotiated Opera offer from before the representative had player-facing copy", () => {
-    const mission = NIGHT_AT_THE_OPERA;
-    const current = missionOffer(mission);
-    const prior = { ...current, brokerName: mission.patron!, brokerLine: mission.source };
-    const terms = settleHookAsk(offerTerms(mission), prior, "pay", {
-      success: true,
-      margin: 2,
-    }).terms;
-    const key = hookKeyFor(prior, mission.id);
-    const saved = hookFromSituation(situationFrom(hookUpsert(key, mission, prior, terms)));
-    expect(saved?.offer).toEqual(current);
-    expect(saved?.situationKey).toBe(key);
-    expect(saved?.terms).toEqual(terms);
-    expect(current.pitch).not.toContain(current.patronOrg);
-    expect(current.opposition).not.toBe("Unknown.");
+  it("is no offer at all once the job is one the game no longer has", () => {
+    const old = generateJob(4);
+    expect(old.retired).toBe(true);
+    const terms = offerTerms(mission);
+    expect(hookFromSituation(situationFrom(hookUpsert("hook_old", old, offer, terms)))).toBeNull();
   });
 
   it("survives being written and read back", () => {

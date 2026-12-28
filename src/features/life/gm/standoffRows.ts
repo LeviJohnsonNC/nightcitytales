@@ -1,5 +1,5 @@
-/** The rolls of a standoff, as the ledger has them. Read by whoever is running it: Life's
- * own Game Master (`gmFightOps.ts`) or a job of the older kind (`play/jobFightRows.ts`). */
+/** The rolls of a standoff, as the ledger has them. Read by
+ * `gmFightOps.ts`. */
 import type { StandoffTry } from "@/engine";
 import { readStandoffRolled } from "@/engine/ledger";
 import type { CampaignEvent } from "@/lib/backend";

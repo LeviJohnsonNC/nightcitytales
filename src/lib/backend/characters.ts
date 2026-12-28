@@ -20,14 +20,6 @@ function unwrap<T>(res: { data: T | null; error: { message: string } | null }): 
   return res.data as T;
 }
 
-export async function listCharacters(): Promise<Character[]> {
-  const res = await backendClient
-    .from("characters")
-    .select("*")
-    .order("created_at", { ascending: false });
-  return unwrap(res) ?? [];
-}
-
 export async function getCharacter(id: string): Promise<FullCharacter | null> {
   const characterRes = await backendClient
     .from("characters")
