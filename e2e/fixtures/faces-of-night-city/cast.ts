@@ -4,6 +4,34 @@ import { checkHands, frame } from "./frames";
 import { fixers, ripperdocs } from "./contacts";
 import type { Person } from "./campaign";
 
+// Fixed moments for the optional comparison frames only. Catch the
+// moving finger or instrument and avoid incidental mid-blink stills.
+const stillAt: Record<string, number> = {
+  "tally-2": 1.34,
+  "tally-3": 0.61,
+  dinh: 0.58,
+  "dinh-2": 1.15,
+  "dinh-3": 0.94,
+  rosalind: 0.77,
+  "rosalind-3": 0.49,
+  yuri: 0.62,
+  "yuri-2": 0.67,
+  "yuri-3": 0.89,
+  ana: 1.14,
+  "ana-3": 1.05,
+  boro: 0.48,
+  "boro-2": 0.72,
+  meiling: 0.65,
+  "meiling-2": 1.97,
+  "meiling-3": 0.58,
+  reg: 1.07,
+  "reg-2": 1.1,
+  "reg-3": 1.45,
+  priya: 1.73,
+  "priya-2": 1.74,
+  "priya-3": 1.81,
+};
+
 export function cast(folder?: string) {
   framing();
   const venues: Record<string, Person[]> = {
@@ -54,12 +82,18 @@ export function cast(folder?: string) {
             const painting = (await still.getAttribute("src"))!;
             variants.add(painting);
             if (folder) {
-              await frame(hero, 1.48);
+              await frame(hero, stillAt[id] ?? 1.48);
               await page.waitForTimeout(260);
               await hero.screenshot({
                 path: folder + "/" + info.project.name + "-" + id + ".png",
                 scale: "css",
               });
+              if ((who in fixers || who in ripperdocs) && day === 1) {
+                await page.screenshot({
+                  path: folder + "/full-" + info.project.name + "-" + id + ".png",
+                  scale: "css",
+                });
+              }
             }
             if (where === "Woodland Park") {
               await next({ who, day, minute: 704 });

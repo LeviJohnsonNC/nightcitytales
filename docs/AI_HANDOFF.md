@@ -38,7 +38,7 @@
 
 # Faces of Night City · 27 December 2026
 
-- [Wave 2 progress](faces-of-night-city/wave-two/PROGRESS.md) · codex/faces-of-night-city-wave-2 from e1928373. 28 Dec · 00:38 UTC · Draft #596 on e1928373. All 30 new takes and camera integration. Scoped checks, 39 focused tests and eight browser cases passed. Next measure, film, run release and combined checks.
+- [Wave 2 progress](faces-of-night-city/wave-two/PROGRESS.md) · codex/faces-of-night-city-wave-2 from e1928373. 28 Dec · 01:04 UTC · Draft [#596](https://github.com/LeviJohnsonNC/nightcitytales/pull/596), 30 takes, 39 focused tests and 2,527 reduced-motion views checked. Final recordings and release gates underway.
 
 # Player motion and style · 26 December 2026 11:12 UTC
 

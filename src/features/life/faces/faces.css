@@ -350,6 +350,11 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  /* A nonzero global duration can leave the previous speaker's type
+   * size in the next frame. Switch the caption and portrait together. */
+  .life-spread > .life-hero[data-picture] :is(.life-location, h1, h2) {
+    transition-property: none;
+  }
   .life-spread .faces-take {
     display: none;
     transition: none;

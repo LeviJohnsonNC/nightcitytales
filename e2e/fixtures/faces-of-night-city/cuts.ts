@@ -354,6 +354,12 @@ export function cuts() {
     await expect(still).toHaveCSS("transition-property", "none");
     await expect(still).toHaveCSS("opacity", "1");
     await expect(video).toBeHidden();
+    await next({ who: "boro" });
+    const name = ripperdocs.boro[2];
+    await expect(hero.getByRole("heading")).toHaveAccessibleName(name);
+    await expect(hero.getByRole("heading")).toHaveCSS("transition-property", "none");
+    await expect(still).toHaveAttribute("alt", name);
+    await expect(video).not.toHaveAttribute("src", /.+/);
     expect(seen).toEqual([]);
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await next({ who: "merle" });

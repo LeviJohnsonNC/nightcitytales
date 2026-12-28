@@ -1,5 +1,5 @@
 import { set, type Features } from "./acting";
-import { beat, neon } from "./movement";
+import { beat, neon, patch } from "./movement";
 import { plate, sitting } from "./sitting";
 import { add, arc, bell, ease, joint, spot, type Surface, type Vec } from "./stage";
 
@@ -90,6 +90,52 @@ const ash: Surface = {
   },
 };
 
+// Rebuild only the strip of dark sleeve behind the old plume. Keep
+// the smouldering butt and its reflection in the far rim of the tray.
+const cloth = patch([97, 254, 135, 298], (x, y) => {
+  const centre = 111 + 10 * ease(286, 268, y);
+  const opacity = ease(16, 7, Math.abs(x - centre)) * ease(254, 263, y) * ease(297, 293, y);
+  return [x + 27, y, opacity, 1.13];
+});
+
+// The slow curl in the tray starts below his hand. Its denser strand
+// follows the air displaced by the wrist. The fleck passes in front.
+const smoke: Surface = {
+  name: "smoke in the tray",
+  depth: () => 68,
+  rig: () => ({}),
+  prop: {
+    columns: 23,
+    rows: 57,
+    frame: (t) => (u, v) => {
+      const age = 1.8 * v + 0.62 * v * v;
+      const eddy = Math.sin(7.3 * (age - t) + 1.3 * v);
+      const phase = 1.2 + 4.13 * (age - t) + 0.54 * eddy;
+      const spread = 5.2 + 10 * v + 1.7 * eddy;
+      const curl = (2.2 + 5.6 * v) * Math.sin(phase) + 1.15 * Math.cos(phase * 2.3 + age);
+      const wake = beat(t - 0.25 * v, 0.48, 0.98, 1.62);
+      const x = 112 + ease(0, 0.2, v) * (v * (9 - 6 * Math.sin(1.97 * t)) + curl - 10 * wake * v);
+      const across = 2 * u - 1;
+      const thread = across - 0.34 * Math.sin(1.22 * phase + v);
+      const split = across + 0.41 * Math.cos(phase + 1.54 * v);
+      const alpha =
+        (0.152 * bell(across, 0.65) + 0.142 * bell(thread, 0.17) + 0.128 * bell(split, 0.12)) *
+        (0.9 + 0.26 * Math.cos(1.39 * phase) + 0.13 * Math.sin(11 * across + 11.7 * (age - t))) *
+        ease(0, 0.1, v) *
+        ease(1, 0.42, v);
+      return [
+        [
+          x + spread * across,
+          298.5 - (47 + 4.1 * Math.sin(1.87 * t)) * v,
+          68 + 5 * Math.cos(phase),
+        ],
+        [161, 165, 175],
+        alpha,
+      ];
+    },
+  },
+};
+
 const gesture = (i: number): Surface => {
   const first = i === 0,
     raised = i === 1;
@@ -163,7 +209,7 @@ function dinh(i: number) {
     seconds: first ? 4.92 : raised ? 4.75 : 4.49,
     face,
     back: backdrop,
-    lining: { clearance: 5 },
+    lining: { clearance: 5, underpaint: i === 2 ? cloth : undefined },
     throat: first ? [246, 387] : raised ? [268, 164] : [259, 186],
     shape: first
       ? "M6 688 L55 553 L98 455 L143 410 L129 390 L202 323 L225 277 L338 214 L368 257 L387 312 L488 342 L514 355 L514 690Z"
@@ -210,7 +256,7 @@ function dinh(i: number) {
       const pin = beat(t, 0.8, 1.09, 1.47) * clip;
       return [66 * pin, 52 * pin, 21 * pin];
     },
-    foreground: i === 2 ? [gesture(i), ash] : [gesture(i)],
+    foreground: i === 2 ? [gesture(i), smoke, ash] : [gesture(i)],
   });
 }
 export const dinhTakes = { dinh: dinh(0), "dinh-2": dinh(1), "dinh-3": dinh(2) };
