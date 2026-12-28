@@ -183,9 +183,8 @@ export class Models {
     gl.uniform4fv(u("profileShape"), outfit.shape);
     gl.uniform4fv(u("features"), outfit.nose);
     gl.uniform4fv(u("style"), outfit.hair);
-    const raised =
-      outfit.parts.has("rider") || outfit.parts.has("stand") || outfit.parts.has("fur");
-    gl.uniform1f(u("collar"), raised ? 1 : 0);
+    const raised = outfit.parts.has("rider") || outfit.parts.has("fur");
+    gl.uniform1f(u("collar"), outfit.parts.has("stand") ? 2 : raised ? 1 : 0);
     const [x, y, z] = bones.handR.o,
       hip = bones.pelvis.o;
     gl.uniform1f(

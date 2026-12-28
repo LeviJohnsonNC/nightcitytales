@@ -180,6 +180,24 @@ describe("the models packed for Studio", () => {
     expect(thug.parts).toContain("eyeL");
     expect(thug.parts).not.toContain("eyeR");
   });
+  it("keeps the shaved temple on the portrait side, independent of player hair", () => {
+    const thug = design(residentOf("street-thug-2").appearance);
+    const regina = design(residentOf("regina-jones").appearance);
+    const mirela = design(residentOf("mirela-ionescu").appearance);
+    for (const face of [thug, regina, mirela]) expect(face.parts).toContain("hair-sidefall");
+    expect(thug.hair[3]).toBe(0);
+    expect(mirela.hair[3]).toBe(-1);
+    expect(regina.parts).toContain("patch");
+    const shorter = design(residentOf("sasha-bright-ito").appearance);
+    expect(shorter.parts).toContain("hair-sidecut");
+    expect(shorter.hair[3]).toBe(-1);
+    const player = design({
+      ...residentOf("mirela-ionescu").appearance,
+      likeness: { ...BASE_FACE, hair: "undercut", length: "longer" },
+    });
+    expect(player.parts).toContain("hair-fall");
+    expect(player.hair[3]).toBe(0);
+  });
   it("keeps the gallery away from written descriptions, namesakes and additional fighters", () => {
     const first = { key: "street_thug_1", name: "Street Thug 1" };
     expect(personAppearance(first).sitter?.portrait).toBe("street-thug-1");

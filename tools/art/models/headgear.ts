@@ -23,31 +23,72 @@ function earpiece(m: Sculpt, side: number, chunky: boolean) {
     chunky ? 1.69 : 0.74,
   );
 }
-function optics(m: Sculpt, id: "goggles" | "glasses" | "patch") {
+/** A stitched pad and a slender angled strap. The strap passes above
+ * the brow on the sighted side, clear of the eye and under the hair. */
+function eyepatch(m: Sculpt) {
+  m.part = "patch";
+  const edge = (a: number, r: number): V => {
+    const c = Math.cos(a);
+    const span = 24 + 4 * c;
+    const x = 36 + span * r * spow(Math.sin(a), 0.91);
+    const z = 1666 + 20 * r * spow(c, 0.82) - 0.068 * (x - 36);
+    return [x, 105 - 0.0059 * x * x + 2.7 * (1 - r * r), z];
+  };
+  m.ring("pilot", 41, 9, (a, t) => ({
+    p: edge(a, t),
+    uv: [1298 + 114 * Math.sin(a) * t, 448 + 92 * Math.cos(a) * t],
+  }));
+  m.tube("rubber", 7, 41, (t) => edge(TAU * t, 1), 2.44);
+  m.tube("frame", 6, 41, (t) => edge(TAU * t, 0.89), 0.71);
+  m.tube(
+    "rubber",
+    8,
+    51,
+    spline(
+      edge(0.89, 1),
+      [69, 57, 1682],
+      [76, 23, 1688],
+      [76, -21, 1694],
+      [53, -76, 1709],
+      [0, -109, 1717],
+      [-56, -76, 1721],
+      [-73, -17, 1718],
+      [-69, 33, 1713],
+      [-54, 70, 1708],
+      [-25, 95, 1697],
+      [3, 104, 1686],
+      edge(-0.97, 0.99),
+    ),
+    2.47,
+  );
+  for (const a of [0.96, -0.94]) {
+    const p = edge(a, 0.83);
+    m.stud("brass", add(p, [0, 1.5, 0]), [2.06, 1.4, 2.06], {}, 7);
+    m.stud("rubber", add(p, [0, 2.61, 0]), [0.95, 0.68, 0.94], {}, 6);
+  }
+}
+function optics(m: Sculpt, id: "goggles" | "glasses") {
   m.part = id;
   const magnify = id === "goggles";
-  const one = id === "patch";
-  for (const side of one ? [1] : [-1, 1]) {
+  for (const side of [-1, 1]) {
     const edge = (a: number, r: number): V => {
-      const k = magnify ? 0.69 : one ? 0.52 : 0.88;
+      const k = magnify ? 0.69 : 0.88;
       const x = 37 + spow(Math.sin(a), k) * (magnify ? 31 : 27) * r;
-      const y = spow(Math.cos(a), k) * (magnify ? 30 : one ? 26 : 21) * r;
+      const y = spow(Math.cos(a), k) * (magnify ? 30 : 21) * r;
       return [side * x, (magnify ? 126 : 106) - x * x * 0.0048 + 1.4 * Math.cos(a), 1665 + y];
     };
     const ring = (r: number) => (t: number) => edge(TAU * t, r);
-    if (!one) earpiece(m, side, magnify);
-    if (magnify || one) {
+    earpiece(m, side, magnify);
+    if (magnify) {
       m.ring(
-        one ? "tactical" : "faceglass",
+        "faceglass",
         32,
         7,
         (a, t) => {
           const p = edge(a, t);
           return {
             p: add(p, [0, (1 - t) * 5, 0]),
-            uv: one
-              ? [1298 + 107 * Math.sin(a) * t, 448 + 75 * Math.cos(a) * t]
-              : [315 + 74 * Math.sin(a) * t, 403 + 52 * Math.cos(a) * t],
+            uv: [315 + 74 * Math.sin(a) * t, 403 + 52 * Math.cos(a) * t],
           };
         },
         side < 0,
@@ -57,34 +98,13 @@ function optics(m: Sculpt, id: "goggles" | "glasses" | "patch") {
         29,
         7,
         (a, t) => ({
-          p: add(edge(a, 1 + 0.059 * Math.sin(t * Math.PI)), [0, -t * (magnify ? 29 : 13), 0]),
+          p: add(edge(a, 1 + 0.059 * Math.sin(t * Math.PI)), [0, -t * 29, 0]),
         }),
         side < 0,
       );
       m.tube("rubber", 7, 37, ring(1.03), 4.3);
       m.tube("nickel", 6, 34, ring(0.904), 2.3);
       m.tube("led", 6, 20, (t) => edge(lerp(2.74, 4.48, t), 0.78), 1.46);
-      if (one) {
-        m.tube(
-          "rubber",
-          7,
-          29,
-          spline(
-            edge(0.64, 0.99),
-            [69, 52, 1697],
-            [79, -49, 1708],
-            [26, -108, 1689],
-            [-61, -71, 1670],
-            [-78, 18, 1676],
-            [-58, 79, 1697],
-            [0, 103, 1695],
-            edge(-0.85, 0.97),
-          ),
-          4.4,
-        );
-        m.stud("frame", [38, 108, 1667], [14, 4, 14]);
-        m.stud("led", [38, 112, 1667], [5, 3, 5]);
-      }
     } else {
       m.tube("frame", 8, 42, ring(1), 1.84);
       m.tube("nickel", 6, 24, (t) => edge(t * 2.21, 1), 0.84);
@@ -92,14 +112,13 @@ function optics(m: Sculpt, id: "goggles" | "glasses" | "patch") {
       m.tube("led", 5, 9, (t) => edge(1.01 + t * 0.51, 0.915), 0.52);
     }
   }
-  if (!one)
-    m.tube(
-      "frame",
-      6,
-      17,
-      (t) => [lerp(-13, 13, t), magnify ? 125 : 107, 1664 + 5 * Math.sin(Math.PI * t)],
-      magnify ? 6.1 : 1.98,
-    );
+  m.tube(
+    "frame",
+    6,
+    17,
+    (t) => [lerp(-13, 13, t), magnify ? 125 : 107, 1664 + 5 * Math.sin(Math.PI * t)],
+    magnify ? 6.1 : 1.98,
+  );
 }
 function display(m: Sculpt) {
   m.part = "screen";
@@ -191,7 +210,8 @@ export function headgear(m: Sculpt) {
   hood(m);
   sanitary(m);
   m.cast = false;
-  for (const kind of ["goggles", "glasses", "patch"] as const) optics(m, kind);
+  eyepatch(m);
+  for (const kind of ["goggles", "glasses"] as const) optics(m, kind);
   display(m);
   eyewear(m);
   jaw(m);

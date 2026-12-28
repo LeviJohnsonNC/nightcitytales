@@ -46,6 +46,7 @@ void main() {
   if(flex.x>=0.0){
     int j=int(flex.x+0.5);
     if(j==10){
+      if(style.w<0.){local.x=-local.x; n.x=-n.x;}
       float sway=min(1.,length(flex.yzw)/62.);
       local+=flex.yzw*style.x+sway*1000.*vec3(drape.x,-drape.y,drape.z);
       // Locks flowing over a turned-up collar follow its outer curve.
@@ -53,8 +54,11 @@ void main() {
       if (collar>.5 && local.z<1684. && local.y<49.){
         vec2 arm=local.xy+vec2(0.,16.);
         float span=max(1.,length(arm));
-        float drapeOut=(1.-smoothstep(1559.,1684.,local.z))*(1.-smoothstep(-51.,49.,local.y));
-        local.xy+=arm/span*min(68.,max(0.,149.-span*.936))*drapeOut;
+        bool high=collar>1.5;
+        float drapeOut=high?(1.-smoothstep(1590.,1699.,local.z)):
+          (1.-smoothstep(1559.,1684.,local.z))*(1.-smoothstep(-51.,49.,local.y));
+        float outwards=high?143.-span*.95:149.-span*.936;
+        local.xy+=arm/span*min(68.,max(0.,outwards))*drapeOut;
       }
     }else if(j==9)local+=flex.yzw*pocket;
     else if(j==8)local+=flex.yzw*expression.x;
@@ -170,7 +174,7 @@ void main(){
     float v=dot(silk,vec3(.45,.39,.16));
     float tip=smoothstep(.58,.955,uv.z/256.);
     float streak=clamp(uv.w/256.,0.,1.);
-    vec3 tint=mix(paint[3],paint[4],max(tip*mix(.54,1.,style.w),streak)*style.y);
+    vec3 tint=mix(paint[3],paint[4],max(tip*mix(.54,1.,max(0.,style.w)),streak)*style.y);
     // Pigment lives below the cuticle. Darker roots and gaps collect
     // between overlapping locks. Light follows the strand as it turns.
     float fibre=pow(max(.0001,v),.85);
@@ -366,6 +370,9 @@ void main(){
     float fibre=pow(max(.0001,dot(silk,vec3(.46,.41,.13))),.63);
     base=mix(paint[6],paint[8],.41)*(.16+1.81*fibre);
     glossy=.067; hard=38.; hair=true;
+  }else if(part==${F.welt}){
+    base=hideFold(uv,by,glossy); hard=38.;
+    if(condition.x>0.)base=abrasion(base,bound);
   }else if(part==${F.fabric}||part==${F.sleeve}){
     base=cutCloth(uv,by);
     glossy=fabric.y; hard=22.+glossy*176.;

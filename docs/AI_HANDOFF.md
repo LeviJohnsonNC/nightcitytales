@@ -1,4 +1,4 @@
-**Models · 2026-12-28 05:23:54 UTC** · codex/night-city-character-models from e1928373, checked through 19232124. [Evidence and checkpoints](character-models/PROGRESS.md). Refine the distinctive longer cuts and outerwear at combat, portrait and room distances. Then control personality and movement, shadows and phone performance. Full local and remote verification and visual review pack still due.
+**Models · 2026-12-28 05:32:17 UTC** · codex/night-city-character-models from e1928373, checked through 92a82e84. [Evidence and checkpoints](character-models/PROGRESS.md). Continue fabric, sleeves and hardware on the street jacket and tailored outfits, then personality and movement, shadows and phone checks. Rebuild the ten role stills, run the full checks, finish review gallery and footage, and ready #597 for owner review.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

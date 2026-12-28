@@ -1,6 +1,7 @@
 import { add, type V } from "@/features/play/people/frames";
 import { type Vertex, type Joint, Sculpt, lerp, smooth, bell, spow, noise, TAU } from "./mesh";
 import { uv } from "./weft";
+import { stormCollar } from "./leather";
 
 const turn = Math.PI;
 type Side = -1 | 1;
@@ -78,28 +79,6 @@ function train(m: Sculpt, side: Side) {
     );
   }
 }
-function stand(a: number, t: number): V {
-  const s = Math.sin(a),
-    c = Math.cos(a);
-  const front = smooth(0.06, 0.83, c);
-  const width = lerp(148, 92, t) + 11 * bell(t - 0.043, 0.06);
-  const fold = 13 * front * bell(t - 0.29, 0.32);
-  const z = lerp(1621 - 41 * front, 1457 - 46 * front, t);
-  return [s * (width + fold), c * (width * 0.87 + 9 + fold) - 27 + 51 * front * t, z];
-}
-function up(m: Sculpt) {
-  const path = (u: number, t: number) => stand(lerp(0.68 - 0.25 * t, TAU - 0.68 + 0.25 * t, u), t);
-  m.patch("sleeve", 50, 13, (u, t) => ({
-    p: path(u, t),
-    uv: [1332 + 119 * Math.sin(lerp(0.72, TAU - 0.72, u)), 18 + 90 * t],
-  }));
-  m.tube("ink", 7, 49, (t) => path(t, 0), 5.1);
-  m.tube("glow", 6, 48, (t) => add(path(t, 0), [0, 1, 4.6]), 1.8);
-  for (const u of [0, 1]) {
-    m.tube("ink", 6, 16, (t) => path(u, t), 5);
-    m.tube("trim", 6, 16, (t) => add(path(u, t), [0, 4.5, 0]), 2.36);
-  }
-}
 function pelt(m: Sculpt) {
   const seeded = noise(9982);
   const rim = (u: number, t: number): V => {
@@ -141,7 +120,7 @@ export function trench(m: Sculpt) {
   for (const side of [-1, 1] as const) train(m, side);
   m.joint = "chest";
   m.part = "stand";
-  up(m);
+  stormCollar(m);
   m.part = "fur";
   pelt(m);
 }

@@ -1,8 +1,8 @@
 import { add, mul, type V } from "@/features/play/people/frames";
 import { bind } from "@/features/likeness/models/hands";
 import { armSpace } from "./arms";
-import { type Finish, Sculpt, TAU, lerp, spow, bell, smooth } from "./mesh";
-import { hinge } from "./jackets";
+import { type Finish, type Vertex, Sculpt, TAU, lerp, spow } from "./mesh";
+import { hinge, spineDepth } from "./jackets";
 import { casework } from "./utility";
 
 function box(m: Sculpt, finish: Finish, p: V, size: V, roll = 0) {
@@ -102,14 +102,52 @@ function implants(m: Sculpt) {
     p: [66 * Math.sin(a), -20 + 69 * Math.cos(a), 1552 - 2.7 * t],
   }));
   m.part = "spine";
-  for (let i = 0; i < 7; i++) {
-    const z = 1459 - 53 * i,
-      x = -140 + 24 * bell(i, 1.27) + 13 * smooth(2, 6, i);
+  // The housing overlaps the coat. Raised plates ride along a pair of
+  // flexible leads, each anchored to the same chest-to-pelvis weights.
+  for (const s of [-1, 1]) {
+    const line = (t: number): V => {
+      const z = 1461 - 327 * t;
+      return [s * 13, spineDepth(z) - 10, z];
+    };
+    m.tube("rubber", 8, 29, line, 8.4, (t) => ({ joint: hinge(line(t)[2]) }));
+    m.tube(
+      "frame",
+      6,
+      26,
+      (t) => add(line(t), [0, -7, 0]),
+      3.1,
+      (t) => ({ joint: hinge(line(t)[2]) }),
+    );
+  }
+  for (let i = 0; i < 8; i++) {
+    const z = 1459 - i * 45;
+    const y = spineDepth(z) - 3;
     m.joint = hinge(z);
-    const center: V = [0, x, z];
-    m.stud("frame", center, [39, 29, 32]);
-    m.tube("nickel", 8, 5, (t) => add(center, [51 * (t - 0.5), -23, 0]), 9);
-    m.tube(i % 3 ? "ink" : "glow", 6, 5, (t) => add(center, [22 * (t - 0.5), -31, 0]), 3.43);
+    const w = i === 0 ? 36 : i === 7 ? 25 : 30;
+    const segment = (a: number, t: number, d: number, full: number): Vertex => {
+      const x = w * spow(Math.sin(a), 0.46);
+      const h = 17 * spow(Math.cos(a), 0.61) - (5 * Math.abs(x)) / w;
+      const size = full * spow(Math.sin(t * Math.PI), 0.29);
+      return {
+        p: [x * size, y + d - 14 * spow(Math.cos(t * Math.PI), 0.63), z + h * size],
+        occlusion: 0.81 + 0.19 * Math.cos(t * Math.PI),
+      };
+    };
+    m.ring("rubber", 18, 11, (a, t) => segment(a, t, 1, 1.17));
+    m.ring("frame", 18, 11, (a, t) => segment(a, t, -9, 0.94));
+    m.tube(
+      "nickel",
+      7,
+      8,
+      (t) => [w * 1.64 * (t - 0.5), y - 22, z - 10 * Math.abs(t - 0.5) + 7.5],
+      2.8,
+    );
+    m.tube("ink", 6, 6, (t) => [28 * (t - 0.5), y - 23, z - 4], 4.7);
+    m.tube("glow", 6, 5, (t) => [lerp(-10, i % 3 ? 2 : 10, t), y - 27, z - 4], 1.81);
+    m.detail = true;
+    for (const s of [-1, 1])
+      m.stud("brass", [s * w * 0.71, y - 21, z - 5], [2.13, 2.8, 2.13], {}, 6);
+    m.detail = false;
   }
   m.part = "wristscreen";
   m.joint = "foreL";

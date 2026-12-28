@@ -260,7 +260,10 @@ function cut(look: Look) {
   }
   const cover = headwear(look, f, parts, fitted?.eyewear);
   if (vex || f.metal === "earrings" || f.metal === "both") parts.add("earrings");
-  const style = haircut(look, f);
+  const parting = haircut(look, f);
+  const mirror = parting.endsWith("-reverse");
+  const style = mirror ? parting.slice(0, -8) : parting;
+  const sidepart = style === "sidecut" || style === "sidefall";
   if (!vex && !cover.covered && f.hair !== "bald") {
     if (style === "plait" || style === "knot") {
       parts.add("hair-pinned");
@@ -345,7 +348,7 @@ function cut(look: Look) {
         ? 0
         : f.hair === "buzz"
           ? 2
-          : ["fade", "mohawk", "undercut", "fall", "coils", "cascade"].includes(style)
+          : sidepart || ["fade", "mohawk", "undercut", "fall", "coils", "cascade"].includes(style)
             ? 3
             : 1,
       { none: 0, stubble: 1, goatee: 2, mustache: 3, full: 4 }[f.beard],
@@ -363,13 +366,14 @@ function cut(look: Look) {
       Number(parts.has("eyeL")),
       // A stable fraction from the actor’s registered eye line.
       ((Math.round(half * 7 + x + y * 3) + nose) % 37) / 37,
-      cover.covered ? 0 : hairline(style),
+      cover.covered ? 0 : sidepart ? (mirror ? 3 : 4) : hairline(style),
     ]),
     hair: new Float32Array([
       f.length === "shorter" ? -1 : f.length === "longer" ? 1 : 0,
       f.accent ? 1 : 0,
       chrome?.techhair ? 1 : 0,
-      f.hair === "braids" ? 1 : 0,
+      // Negative mirrors only the side part. Positive carries a full braid accent.
+      mirror ? -1 : f.hair === "braids" ? 1 : 0,
     ]),
     parts,
     wear,

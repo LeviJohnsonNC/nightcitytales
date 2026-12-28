@@ -51,6 +51,7 @@ export function detailFile(part: string) {
   if (part === "hair-pinned" || part === "knot" || part === "plait") return "pinned";
   if (part === "hair-braids") return "braids";
   if (part === "hair-long" || part === "hair-bob") return "lengths";
+  if (part === "hair-sidecut" || part === "hair-sidefall") return part.slice(5);
   if (part === "hair-afro") return "afro";
   if (part === "hair-curls") return "curls";
   if (part === "hair-ponytail" || part === "hair-bun") return "ties";

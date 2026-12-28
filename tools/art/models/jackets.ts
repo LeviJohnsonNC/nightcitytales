@@ -121,6 +121,10 @@ const point = (cut: Cut, a: number, d: number, extra = 0): Vertex => {
   };
 };
 
+// Follow the back of the coat, including its folds. A single mounting
+// line is enough for the close-fitting layers carrying external chrome.
+export const spineDepth = (z: number) => point("street", Math.PI, 1503 - z).p[1];
+
 function collar(m: Sculpt, cut: Cut) {
   const g = patterns[cut];
   const high = cut === "street" || cut === "pulse";

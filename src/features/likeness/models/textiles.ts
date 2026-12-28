@@ -6,6 +6,21 @@ uniform vec4 fabric;
 uniform sampler2D uInk;
 uniform vec3 uDye;
 uniform float printTile;
+// A folded leather panel, using the actual hide between the back seams.
+// Pigment is strongest in the creases. The grain catches broad light along
+// rolled edges. The third and fourth coordinates select dye and trim.
+vec3 hideFold(vec4 uv,float by,inout float shine){
+  vec3 grain=texture(hide,uv.xy/vec2(1774.,887.),-.37).rgb;
+  float l=dot(grain,vec3(.24,.65,.11));
+  vec3 tint=mix(paint[5],paint[8],uv.w/256.);
+  vec3 black=vec3(.032,.031,.041);
+  vec3 coat=mix(black,tint,uv.z/256.);
+  vec3 leather=mix(coat*(.24+.79*pow(max(.039,l/.217),1.27)),grain,.32);
+  float polished=smoothstep(.12,.44,l);
+  shine=.043+polished*.076+by*.06;
+  vec3 abrasion=mix(vec3(.33,.261,.194),tint,.29);
+  return leather+polished*(.31*grain+.53*by*abrasion);
+}
 vec3 cutCloth(vec4 uv,float by){
   vec3 tex=swatch(clothMap,vec2(1774,887),uv,by);
   float l=dot(tex,vec3(.24,.64,.12));

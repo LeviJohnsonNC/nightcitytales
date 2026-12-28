@@ -3,6 +3,7 @@ import { bell, smooth, lerp, TAU, type Sculpt, noise } from "./mesh";
 import { cap, above, line, radial, ribbon, spline, globe } from "./weft";
 import { braids } from "./braids";
 import { pinned } from "./pinned";
+import { sidepart } from "./sidepart";
 import { coils } from "./coils";
 import { waves, edge as babyHair } from "./waves";
 import { lengths } from "./lengths";
@@ -376,6 +377,7 @@ export function cuts(m: Sculpt) {
   crew(m, "crop");
   crew(m, "fade");
   for (const full of [false, true]) {
+    sidepart(m, full);
     coils(m, full);
     curls(m, full);
     tie(m, full);

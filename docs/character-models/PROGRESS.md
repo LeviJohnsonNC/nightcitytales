@@ -163,3 +163,9 @@ Next — Close the remaining gap with Vex on hair, jackets and the lighting on t
 Local 19232124 for head shape and local hair refinement. Rebuilt the fade and crop with overlapping locks, broke up the perimeter on both densities of curls, added scalp and strand shading and lightweight hair wisps. Split the close files (a buzz cut now uses about 94 KB). shortPass passed tsc, scoped lint (one existing warning) and 43 tests. Chromium orbit captures hairSet1, earCurl3 and crew1. Matching plates to the street figures in who exposed the need for a longer asymmetric cut and slimmer patch. Production is still the independent draft #597.
 
 Next — Refine the distinctive longer cuts and outerwear at combat, portrait and room distances. Then control personality and movement, shadows and phone performance. Full local and remote verification and visual review pack still due.
+
+## 2026-12-28 05:32:17 UTC · codex/night-city-character-models at 92a82e84
+
+92a82e84 pushed and all 16 GitHub checks passed. New local side-part cuts fitted in both directions to seven illustrated characters, new eyepatch and storm collar with rolled edge and dye, hair clearance and spine casing following the back. Chromium captures slashMacro4, storm1 and backs1. cutPass passed scoped ESLint (existing SkirmishHud warning), tsc, 44 tests including parting, patch and player override checks. No changes to game state.
+
+Next — Continue fabric, sleeves and hardware on the street jacket and tailored outfits, then personality and movement, shadows and phone checks. Rebuild the ten role stills, run the full checks, finish review gallery and footage, and ready #597 for owner review.
