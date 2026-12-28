@@ -4,6 +4,7 @@ import { gunzipSync } from "node:zlib";
 import { BASE_FACE, CUTS } from "@/engine/likeness";
 import { CAST, type Look } from "@/features/skirmish/skirmishCast";
 import { reviewDweller } from "../examples";
+import { hardwareMesh } from "../hardware";
 import { ARMOR_STYLE } from "../equipment";
 import { ARMOR } from "@/engine/catalog";
 import { FIGURE_PARTS } from "@/features/play/people/figureParts";
@@ -153,6 +154,51 @@ describe("the models packed for Studio", () => {
       expect([...design(sidearm).parts].some((p) => p.startsWith("sling-"))).toBe(false);
     }
   });
+  it("replaces only the occupied calf and hand with fitted chrome", () => {
+    const banks = ["board", "detail"].map(
+      (t) => new Set(readModel(bytes(t)).pieces.map((p) => p.name)),
+    );
+    for (const body of ["", "metalgear", "bodyweight_suit", "leathers"]) {
+      const example = (chrome: string) =>
+        reviewDweller(new URLSearchParams({ model: "echo", guns: "", body, chrome }))!.appearance;
+      const covered = design(example("cyberarm,realskinn_covering,cyberleg,realskinn_covering"));
+      expect(covered.parts.has("handL")).toBe(true);
+      expect(covered.parts.has("bootsR")).toBe(true);
+      expect(covered.parts.has("legR")).toBe(false);
+      const plated = example(
+        "cyberarm,plastic_covering,cyberarm_cyberdeck,cyberleg,superchrome_covering,skate_foot,jump_booster",
+      );
+      const { parts, limbs, trousers } = design(plated);
+      expect(Array.from(limbs)).toEqual([0, 2, 3, 0]);
+      for (const tag of [
+        "handR",
+        "metalL",
+        "bootsL",
+        "calf-" + trousers + "L",
+        "legR",
+        "skateR",
+        "thrusterR",
+      ])
+        expect(parts.has(tag), tag).toBe(true);
+      expect(parts.has("readerL")).toBe(body !== "metalgear");
+      for (const tag of [
+        "handL",
+        "metalR",
+        "bootsR",
+        "calf-" + trousers + "R",
+        "legL",
+        "skateL",
+        "thrusterL",
+      ])
+        expect(parts.has(tag), tag).toBe(false);
+      for (const names of banks) for (const tag of parts) expect(names.has(tag), tag).toBe(true);
+      const bare = example("cyberarm,cyberleg").chrome!;
+      expect(hardwareMesh(bare, true).tris.length).toBe(0);
+      expect(hardwareMesh(bare).tris.length).toBeGreaterThan(0);
+      const tools = example("cyberarm,wolvers,interface_plugs").chrome!;
+      expect(hardwareMesh(tools, true).tris.length).toBeGreaterThan(0);
+    }
+  });
   it("places optical rails and audio sockets only at the chosen sites", () => {
     const chrome: NonNullable<Look["chrome"]> = {
       sites: [
@@ -192,7 +238,10 @@ describe("the models packed for Studio", () => {
         "metalL",
         "metalR",
         "pants",
-        "boots",
+        "bootsL",
+        "bootsR",
+        "calf-cargoL",
+        "calf-cargoR",
         "rifle",
       ])
         expect(names.has(name), name).toBe(true);

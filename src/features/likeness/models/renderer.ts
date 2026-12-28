@@ -55,6 +55,8 @@ export class Models {
     if (models.some((l) => l.trousers !== "cargo")) cloth.add("tailored");
     if (models.some((l) => l.hard)) cloth.add("ballistic");
     for (const model of models) if (model.armor) cloth.add(model.armor.sheet);
+    if (models.some((l) => l.limbs[2] || l.limbs[3])) cloth.add("titanium");
+    if (models.some((l) => l.f.ink === "sleeves")) cloth.add("ink");
     if (!plates.size) return;
     try {
       const bank = library(this.gl);
@@ -96,6 +98,10 @@ export class Models {
     if (outfit.hard && !bank.textures.has("ballistic")) return;
     const plate = outfit.armor ? bank.textures.get(outfit.armor.sheet) : cloth;
     if (!bank.board || !face || !cloth || !plate) return;
+    const leg = bank.textures.get("titanium");
+    const ink = bank.textures.get("ink");
+    if ((!leg && (outfit.limbs[2] || outfit.limbs[3])) || (!ink && outfit.f.ink === "sleeves"))
+      return;
     const shape =
       !falls && (this.mode === "portrait" || from.side !== undefined) && bank.detail
         ? bank.detail
@@ -143,6 +149,9 @@ export class Models {
       bindSampler(6, "portrait", face);
       bindSampler(14, "clothMap", cloth);
       bindSampler(18, "vestMap", plate);
+      bindSampler(19, "titaniumMap", leg ?? face);
+      bindSampler(20, "inkMap", ink ?? face);
+      gl.uniform4fv(u("limbs"), outfit.limbs);
       const body = look.kit?.body;
       const armour = outfit.armor;
       if (body && armour) {

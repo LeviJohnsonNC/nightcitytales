@@ -331,7 +331,7 @@ function fingers(m: Sculpt, side: Side, hand: Bone, metal: boolean) {
         occlusion: 0.99 - 0.21 * smooth(-0.25, -0.87, s),
       };
     },
-    metal,
+    side < 0,
   );
   const thumb = (t: number) =>
     p(-4 - 26 * Math.sin(1.65 * t) * t, 16 + 83 * t, 14 + 41 * Math.sin(t * 1.86));
@@ -453,5 +453,41 @@ export function arms(m: Sculpt) {
       if (!metal) m.part = "hand" + (side > 0 ? "R" : "L");
       fingers(m, side, hand, metal);
     }
+    const at = armSpace(pose[fore], side, 0.42);
+    const id = side === 1 ? "R" : "L";
+    m.joint = fore;
+    m.part = "seal" + id;
+    // The socket rounds over where bare metal meets the upper sleeve.
+    const cap = (a: number, t: number, extra = 0): Vertex => {
+      const r = lerp(65, 54, t) + 3.42 * Math.sin(t * Math.PI) + extra;
+      return {
+        p: at(Math.sin(a) * r, lerp(12, 81, t), Math.cos(a) * (r + 4)),
+        uv: [956 + 64 * Math.cos(a), 83 + 42 * t],
+        joint: [side === 1 ? "armR" : "armL", fore, 0.77 + 0.23 * t],
+      };
+    };
+    m.ring("frame", 30, 11, cap, side < 0);
+    for (const t of [0.67, 0.85]) {
+      m.tube(
+        t === 0.67 ? "alloy" : "glow",
+        7,
+        32,
+        (u) => cap(u * TAU, t, 1).p,
+        t === 0.67 ? 4.13 : 1.57,
+        (u) => ({ joint: cap(u * TAU, t).joint, uv: [929, 274] }),
+      );
+    }
+    m.part = "reader" + id;
+    m.stud("frame", at(52, 126, 0), [19, 33, 31]);
+    m.patch(
+      "ink",
+      11,
+      15,
+      (u, t) => ({ p: at(72 - 5 * t, 79 + 91 * t, (u - 0.5) * 46) }),
+      false,
+      side < 0,
+    );
+    for (let i = 0; i < 4; i++)
+      m.tube("glow", 6, 6, (t) => at(74 - i * 1.19, 93 + i * 14, -11 + 18 * t - i * 2.1), 1.73);
   }
 }

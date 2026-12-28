@@ -77,8 +77,9 @@ export function garment(
   const [middle, gloss, length, trousers] = MATERIALS[cut];
   parts.add(trousers === "cargo" ? "pants" : trousers);
   if (trousers === "cargo") parts.add("satchel");
-  parts.add(trousers === "pressed" ? "shoes" : "boots");
   for (const side of ["L", "R"] as const) {
+    parts.add((trousers === "pressed" ? "shoes" : "boots") + side);
+    parts.add("calf-" + trousers + side);
     const metal = side === "L" ? metalL : metalR;
     if (!metal && length === "rolled") parts.add("fore" + side);
     if (!metal && length !== "long") parts.add("wrist" + side);

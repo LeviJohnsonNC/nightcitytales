@@ -180,7 +180,7 @@ export class Studio {
   private readonly at = new Map<string, WebGLUniformLocation | null>();
   private readonly parts = new Map<FigurePart, Loaded>();
   private readonly colors = new WeakMap<Colors, Float32Array>();
-  private hardware?: { chrome: Chrome; mesh: Loaded } | undefined;
+  private hardware?: { chrome: Chrome; mesh: Loaded; fittedModel: boolean } | undefined;
   private slides = new Map<
     Device,
     { mesh: Loaded; axis: V; offset: V; start: number; length: number }
@@ -398,8 +398,8 @@ export class Studio {
     }
     return this.armor.mesh;
   }
-  private fittedChrome(chrome: Chrome) {
-    if (this.hardware?.chrome !== chrome) {
+  private fittedChrome(chrome: Chrome, fittedModel: boolean) {
+    if (this.hardware?.chrome !== chrome || this.hardware.fittedModel !== fittedModel) {
       if (this.hardware) {
         for (const { mesh } of [this.hardware, ...this.slides.values()]) {
           this.gl.deleteVertexArray(mesh.vao);
@@ -407,7 +407,7 @@ export class Studio {
         }
         this.slides.clear();
       }
-      this.hardware = { chrome, mesh: this.upload(hardwareMesh(chrome)) };
+      this.hardware = { chrome, fittedModel, mesh: this.upload(hardwareMesh(chrome, fittedModel)) };
     }
     return this.hardware.mesh;
   }
@@ -776,7 +776,7 @@ export class Studio {
         : device
           ? this.extend(device, extension)
           : hardware
-            ? this.fittedChrome(hardware)
+            ? this.fittedChrome(hardware, !!rendered)
             : armor
               ? this.fitted(armor, !!rendered)
               : head

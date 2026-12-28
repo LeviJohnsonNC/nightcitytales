@@ -200,10 +200,36 @@ function cut(look: Look) {
     parts.add("opticR");
     parts.add("opticL");
   }
+  const limbs = new Float32Array(4);
+  if (vex) limbs[1] = 1;
   if (chrome?.threading) parts.add("seams");
   if (chrome?.tattoo) parts.add("tattoo");
   for (const limb of chrome?.sites ?? []) {
     const id = limb.side === "right" ? "R" : "L";
+    if ((limb.site === "arm" || limb.site === "leg") && limb.finish !== "realskinn_covering") {
+      const leg = limb.site === "leg";
+      limbs[(leg ? 2 : 0) + (id === "L" ? 1 : 0)] = {
+        alloy: 1,
+        plastic_covering: 2,
+        superchrome_covering: 3,
+      }[limb.finish];
+      if (leg) {
+        parts.delete("shoes" + id);
+        parts.delete("boots" + id);
+        parts.delete("calf-" + clothesCut.trousers + id);
+        parts.add("leg" + id);
+        if (limb.options.includes("skate_foot")) parts.add("skate" + id);
+        if (limb.options.includes("jump_booster")) parts.add("thruster" + id);
+      } else if (!chrome?.metalgear) {
+        parts.add("seal" + id);
+        if (
+          limb.options.some(
+            (option) => option.includes("scanner") || option === "cyberarm_cyberdeck",
+          )
+        )
+          parts.add("reader" + id);
+      }
+    }
     if (limb.site === "eye") {
       parts.add("optic" + id);
       parts.add("eye" + id);
@@ -221,6 +247,7 @@ function cut(look: Look) {
   return {
     f,
     plate,
+    limbs,
     ...clothesCut,
     armor,
     ...cover,

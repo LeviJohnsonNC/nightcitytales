@@ -1,4 +1,5 @@
 import { BONES } from "@/features/play/people/bones";
+import { augment } from "./augment";
 import { enamel } from "./enamel";
 import { textiles } from "./textiles";
 import { detail } from "./detail";
@@ -118,6 +119,7 @@ float noise3d(vec3 p) {
   return sin(p.x*61.+sin(p.y*47.)*1.7)*sin(p.y*53.+p.z*23.)*sin(p.z*71.-p.x*31.);
 }
 ${enamel}
+${augment}
 void main(){
   vec3 rest=bound*.001;
   if(lost>0.003 && lost+noise3d(rest*1.4)*.13>.5)discard;
@@ -155,8 +157,12 @@ void main(){
        float fade=sat((uv.z/256.-.41)*1.9)*.68;
        base=mix(base,paint[1]*(.7+v),.28+fade);
     }
-    if(part==${F.scruff})base=paint[3]*(.53+fibre)+vec3(.48*max(.06,fibre-.042));
-    if(style.z>0.)base+=paint[9]*.55*pow(sat(v*1.7),3.);
+    if(part==${F.scruff}){
+        float saturated=max(max(paint[3].r,paint[3].g),paint[3].b)-min(min(paint[3].r,paint[3].g),paint[3].b);
+        vec3 darkHair=mix(paint[3],vec3(.069,.048,.045),.69*smoothstep(.17,.48,saturated));
+        base=darkHair*(.46+fibre)+vec3(.42*max(.06,fibre-.042));
+    }
+    if(style.z>0.&&part!=${F.scruff})base+=paint[9]*.55*pow(sat(v*1.7),3.);
     glossy=part==${F.scruff}?.026:.066;hard=48.;hair=true;
   }else if(face || hair){
     vec2 eye=vec2(uv.x<448.?350.:545.,402.);
@@ -187,7 +193,15 @@ void main(){
       glint+=cornea*wet*band(point,0.,2.6)*.55;
       glossy=.039+cornea*.16;hard=28.+cornea*67.;
       base*=vec3(1.036,1.006,.993);
+      if(marks[2].w>.5){
+         float shimmer=pow(1.-facing,1.71);
+         base+=paint[9]*.26*shimmer*(1.-cornea);
+         glossy+=.072;
+      }
     }else{base=mix(base,vec3(.079,.058,.051),.28);glossy=.016;hard=24.;}
+  }else if(part==${F.titanium}){
+    base=chromeFinish(swatch(titaniumMap,vec2(1254),uv,by),true,glossy,hard);
+    metal=true;
   }else if(part==${F.panel}||part==${F.prop}){
     base=swatch(hardware,vec2(1536,1024),uv,by);
     bool plate=part==${F.prop};
@@ -264,10 +278,19 @@ void main(){
     if(part==${F.hide}) {if(!vex&&bound.z<332.)base=mix(base,dye(base,paint[12],.243),.69);glossy=.072;hard=34.;}
     if(part==${F.cloth}) {glossy=.019;hard=13.;}
     if(!vex&&part==${F.cloth})base=dye(base,paint[7],.238);
-    if(part==${F.skin}) {base*=vex?vec3(.93,.84,.79):(.92*paint[1]+.08*vec3(.63,.4,.31))/vec3(.716,.553,.454);glossy=.033;hard=27.;}
+    if(part==${F.skin}) {
+      base*=vex?vec3(.93,.84,.79):(.86*paint[1]+.14*vec3(.63,.4,.31))/vec3(.768,.592,.481);
+      if(!vex)base/=1.+max(0.,max(base.r,base.g)-.821)*.67;
+      glossy=.029;hard=27.;
+    }
+    if(part==${F.skin}&&!vex){
+      base=tattoo(base);
+      if(marks[2].w>.5)base+=paint[9]*.18*pow(1.-facing,1.75);
+    }
     if(metal){
       base*=part==${F.bright}?vec3(.82,.87,.93):vec3(.72,.76,.8);
       glossy=.23;hard=62.;
+      if(!vex)base=chromeFinish(base,false,glossy,hard);
     }
   }else if(part==${F.frame}){
     base=vec3(.112,.115,.129);glossy=.21;hard=71.;

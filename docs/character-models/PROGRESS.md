@@ -55,3 +55,9 @@ Next — Checkpoint faces in #597. Replace legacy body protection on fitted char
 Pushed distinct faces as 3abaa362. The two draft checks passed. Added fitted two-sided protection, eight upper-arm patterns, straps cut from each jacket and vest, articulated knees and powered forearm/shin panels. The fitted path now applies actual remaining body SP to damage, keeps the emblems in the cloth, shares the rifle between the hand and the back and connects the boot at a full lunge. The .fig backup retains its own armor. Checked 573 focused tests, scoped lint and typecheck. Inspected plate1, plate2, bend2 and strapped in Chromium Metal. The new tools/scenes/cast-fight.mjs test captured the real 1280x720 unsaved club fixture (club1), the original shot after close-up hit Saint for 6, with no GL errors or compact-figure warning. The ten static role thumbnails still need a final rebake.
 
 Next — Checkpoint armor in #597. Fit remaining chrome and occupational clothing, verify other character paths and weapons, then regenerate portraits, test mobile gameplay, budget, build and CI.
+
+## 2026-12-28 02:27:42 UTC · codex/night-city-character-models at 8647af72
+
+Pushed armor as 8647af72. Both draft checks passed. Added independent articulated limbs, moving fingers, knee, cyberfoot and leg variations, original hardware and sleeve textures. Realskinn and limb sides follow equipment, accessories and deployed devices still use their existing mounts. Verified 574 focused tests, types, scoped lint, Chromium Metal (metal2, ink1) and WebKit (deployed1) with eight deployed devices.
+
+Next — Checkpoint cyberware in #597. Fit stock cast hardware and occupation-specific outfits, remaining render paths and weapon detail. Then regenerate portraits, verify mobile gameplay, budgets, build and CI.

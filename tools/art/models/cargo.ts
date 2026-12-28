@@ -397,69 +397,72 @@ const legScan = [
 ];
 export function cargo(m: Sculpt) {
   for (const side of [-1, 1] as const) {
+    const id = side > 0 ? "R" : "L";
+    // Independent lower legs allow a fitted prosthesis to replace only
+    // its own calf and boot. Both halves meet exactly on the same row.
     m.part = "pants";
-    m.patch("cloth", 52, 94, (u, t) => trousers(side, u, lerp(431, 867, t)), false, side < 0);
+    m.patch("cloth", 52, 57, (u, t) => trousers(side, u, lerp(431, 695, t)), false, side < 0);
+    m.part = "calf-cargo" + id;
+    m.patch("cloth", 52, 37, (u, t) => trousers(side, u, lerp(695, 867, t)), false, side < 0);
+    m.part = "pants";
     hipPocket(m, side);
     m.part = "satchel";
     satchel(m, side);
-    m.part = "boots";
+    m.part = "boots" + id;
     shoes(m, side);
-    m.part = "shoes";
+    m.part = "shoes" + id;
     shoes(m, side, true);
     for (const style of ["pressed", "plain", "slim"]) {
       m.part = style;
       const formal = style === "pressed",
         snug = style === "slim";
       const length = formal ? 952 : 875;
-      m.patch(
-        "dress",
-        32,
-        60,
-        (u, t) => {
-          const y = lerp(425, length, t),
-            row = lerp(425, 863, t);
-          const v = trousers(side, u, row);
-          const [x, depth] = v.p;
-          const by = v.uv![4] ?? 0;
-          const pixel = lerp(23, 1221, t);
-          const inside = section(legScan, pixel, 1),
-            outside = section(legScan, pixel, 2);
-          const across = lerp(
-            Math.sin(Math.PI * u),
-            0.5 - 0.5 * Math.cos(u * TAU),
-            smooth(213, 388, pixel),
-          );
-          const px = side * lerp(inside, outside, across);
-          const split = smooth(505, 607, row);
-          const calf = smooth(714, 820, row);
-          const axis = section(cut, row, 1);
-          const offset = section(cut, row, 2);
-          const fold = formal ? 0.15 : 0.04;
-          const press = bell(u - 0.245, 0.026) - bell(u - 0.755, 0.026);
-          const straight = smooth(537, 738, row);
-          const taper = snug ? 0.78 : formal ? 0.88 + 0.236 * calf : 0.91;
-          const x1 = lerp(
-            x,
-            side * (axis - section(cut, row, 3) * Math.cos(TAU * u)),
-            straight * fold * 4,
-          );
-          const leg = lerp(x1, axis * side, split * (1 - taper));
-          const p = lerp(depth, offset, split * (1 - taper));
-          const fall = lerp(z(row), z(y), smooth(719, 867, row));
-          const ankle = formal ? smooth(782, 850, row) : 0;
-          return {
-            ...v,
-            p: [
-              lerp(leg, side * (166 - 66 * Math.cos(TAU * u)), ankle),
-              lerp(p, 12 + Math.sin(TAU * u) * 79, ankle) + (formal ? press * 6 * split : 0),
-              fall,
-            ],
-            uv: [338 - px, pixel, 921 + px, pixel, by],
-          };
-        },
-        false,
-        side < 0,
-      );
+      const pattern = (u: number, t: number): Vertex => {
+        const y = lerp(425, length, t),
+          row = lerp(425, 863, t);
+        const v = trousers(side, u, row);
+        const [x, depth] = v.p;
+        const by = v.uv![4] ?? 0;
+        const pixel = lerp(23, 1221, t);
+        const inside = section(legScan, pixel, 1),
+          outside = section(legScan, pixel, 2);
+        const across = lerp(
+          Math.sin(Math.PI * u),
+          0.5 - 0.5 * Math.cos(u * TAU),
+          smooth(213, 388, pixel),
+        );
+        const px = side * lerp(inside, outside, across);
+        const split = smooth(505, 607, row);
+        const calf = smooth(714, 820, row);
+        const axis = section(cut, row, 1);
+        const offset = section(cut, row, 2);
+        const fold = formal ? 0.15 : 0.04;
+        const press = bell(u - 0.245, 0.026) - bell(u - 0.755, 0.026);
+        const straight = smooth(537, 738, row);
+        const taper = snug ? 0.78 : formal ? 0.88 + 0.236 * calf : 0.91;
+        const x1 = lerp(
+          x,
+          side * (axis - section(cut, row, 3) * Math.cos(TAU * u)),
+          straight * fold * 4,
+        );
+        const leg = lerp(x1, axis * side, split * (1 - taper));
+        const p = lerp(depth, offset, split * (1 - taper));
+        const fall = lerp(z(row), z(y), smooth(719, 867, row));
+        const ankle = formal ? smooth(782, 850, row) : 0;
+        return {
+          ...v,
+          p: [
+            lerp(leg, side * (166 - 66 * Math.cos(TAU * u)), ankle),
+            lerp(p, 12 + Math.sin(TAU * u) * 79, ankle) + (formal ? press * 6 * split : 0),
+            fall,
+          ],
+          uv: [338 - px, pixel, 921 + px, pixel, by],
+        };
+      };
+      const knee = (695 - 425) / (863 - 425);
+      m.patch("dress", 32, 37, (u, t) => pattern(u, t * knee), false, side < 0);
+      m.part = "calf-" + style + id;
+      m.patch("dress", 32, 23, (u, t) => pattern(u, lerp(knee, 1, t)), false, side < 0);
     }
   }
 }

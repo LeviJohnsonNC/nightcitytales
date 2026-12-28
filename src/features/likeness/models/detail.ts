@@ -77,7 +77,9 @@ vec3 beard(vec3 base,vec3 p){
   float hairContrast=(original.r+original.g)*.5;
   float seed=hash2(floor(vec2(p.x-.59*p.y,p.z*.74)*3.1));
   float opacity=sat(mass*mix(.59,.99,step(1.5,mode))*(.41+.51*darker+.21*seed));
-  vec3 color=paint[3]*(.21+hairContrast*1.29)+hairContrast*vec3(.42,.32,.28);
+  float saturation=max(paint[3].r,max(paint[3].b,paint[3].g))-min(paint[3].r,min(paint[3].b,paint[3].g));
+  vec3 roots=mix(paint[3],vec3(.058,.055,.048),.69*smoothstep(.16,.48,saturation));
+  vec3 color=roots*(.21+hairContrast*1.29)+hairContrast*vec3(.42,.32,.28);
   return mix(base,color,opacity);
 }
 vec3 characterSkin(vec3 base,vec4 coords,vec2 eye,float cornea,inout float glint){

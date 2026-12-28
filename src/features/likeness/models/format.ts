@@ -45,6 +45,7 @@ export const FINISH = {
   piping: 41,
   signal: 42,
   webbing: 43,
+  titanium: 44,
 } as const;
 export type Finish = keyof typeof FINISH;
 

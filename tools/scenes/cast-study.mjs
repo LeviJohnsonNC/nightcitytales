@@ -75,7 +75,8 @@ try {
         const params = new URLSearchParams(query);
         const [subject, option, frame = "m"] = key.split("-");
         const suit = subject === "helm" || subject === "body" || subject === "armor";
-        params.set("model", suit ? frame : key);
+        params.set("model", suit || subject === "deploy" ? frame : key);
+        if (subject === "deploy") params.set("deploy", option);
         if (suit && subject !== "body") params.set("head", option);
         if (suit && subject !== "helm") params.set("body", option);
         let look =
@@ -110,12 +111,22 @@ try {
           rig.crouched = 1;
           rig.settle();
         }
+        if (params.has("deploy")) {
+          const device = look.chrome?.devices.find((d) => d.kind === params.get("deploy"));
+          if (!device) throw Error(key + " lacks " + params.get("deploy"));
+          preview.deploy(device);
+          if (!preview.parts.some((p) => p.device === device && p.extension === 1))
+            throw Error("Mechanism failed to extend");
+        }
         const body = preview.parts.find((p) => p.armor);
         if (body) body.struck = Number(params.get("struck") ?? 0);
         if (
           !preview.studio.models.ready ||
           !preview.studio.models.bank.textures.has(model.plate) ||
           !preview.studio.models.bank.textures.has(model.cloth) ||
+          ((model.limbs[2] || model.limbs[3]) &&
+            !preview.studio.models.bank.textures.has("titanium")) ||
+          (model.f.ink === "sleeves" && !preview.studio.models.bank.textures.has("ink")) ||
           (model.armor && !preview.studio.models.bank.textures.has(model.armor.sheet)) ||
           (model.hard && !preview.studio.models.bank.textures.has("ballistic"))
         )
