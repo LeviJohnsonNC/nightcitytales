@@ -58,7 +58,7 @@ const rgb = (c: string) => hex(c).map((x) => x / 255);
 export function headwear(look: Look, f: Likeness, parts: Set<string>) {
   const { kit, colors, hat } = look;
   const head = kit?.head?.id;
-  const stock = look.likeness || look.signature ? "" : look.head;
+  const stock = look.likeness || look.signature === "solo" ? "" : look.head;
   const selected = head ? helmet[head] : pieces[stock];
   for (const id of selected ?? []) parts.add(id);
   if (!head && short.has(stock) && !stock.startsWith("hood") && f.hair !== "bald") {

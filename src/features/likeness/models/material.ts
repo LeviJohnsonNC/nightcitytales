@@ -148,13 +148,14 @@ void main(){
     float tip=smoothstep(.58,.955,uv.z/256.);
     float streak=clamp(uv.w/256.,0.,1.);
     vec3 tint=mix(paint[3],paint[4],max(tip*mix(.54,1.,style.w),streak)*style.y);
-    float fibre=pow(max(.0001,v),.73);
-    base=(.163+fibre*1.62)*tint+max(0.,fibre-.235)*vec3(.22,.187,.16);
+    float fibre=pow(max(.0001,v),.85);
+    float rootLight=smoothstep(.01,.55,uv.z/256.);
+    base=(.17+fibre*1.84)*tint*(.81+rootLight*.19)+max(0.,fibre-.24)*vec3(.29,.266,.259);
     if(part==${F.nap}){
        float fade=sat((uv.z/256.-.41)*1.9)*.68;
        base=mix(base,paint[1]*(.7+v),.28+fade);
     }
-    if(part==${F.scruff})base=paint[3]*(.31+fibre)+vec3(.36*max(.01,fibre-.096));
+    if(part==${F.scruff})base=paint[3]*(.53+fibre)+vec3(.48*max(.06,fibre-.042));
     if(style.z>0.)base+=paint[9]*.55*pow(sat(v*1.7),3.);
     glossy=part==${F.scruff}?.026:.066;hard=48.;hair=true;
   }else if(face || hair){

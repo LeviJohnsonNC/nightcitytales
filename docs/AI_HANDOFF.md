@@ -1,4 +1,4 @@
-**Models · 2026-12-28 01:53:51 UTC** · codex/night-city-character-models from e1928373, checked through a094647b. [Evidence and checkpoints](character-models/PROGRESS.md). Checkpoint in #597. Widen face variety, fit the eight armor types and hardware, occupational details and remaining paths. Verify real gameplay and performance before handoff.
+**Models · 2026-12-28 02:04:30 UTC** · codex/night-city-character-models from e1928373, checked through 932172d5. [Evidence and checkpoints](character-models/PROGRESS.md). Checkpoint faces in #597. Replace legacy body protection on fitted characters, then hardware, job outfits, remaining paths and gameplay checks.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

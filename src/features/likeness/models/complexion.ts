@@ -25,20 +25,32 @@ vec3 exposed(vec4 uv,float by,bool scalp,bool throat,bool ear){
    y=reg[2].x+(uv.w-443.)*1.045;
  }else if(throat){
     // The side of the neck has no clothing or beard baked into it.
-    depth=mix(1312.,1559.,sat((uv.z-1278.)/383.));
-    y=mix(587.,776.,sat((uv.w-533.)/176.));
+    depth=mix(1335.,1512.,sat((uv.z-1256.)/362.));
+    y=mix(591.,764.,sat((uv.w-533.)/176.));
     vec3 throatColor=texture(portrait,vec2(depth,y)/vec2(1774.,887.)).rgb;
     vec2 underJaw=vec2(a.x+bound.x*1.66,782.+23.*sat((uv.w-544.)/107.));
-    return mix(texture(portrait,underJaw/vec2(1774.,887.)).rgb,throatColor,.82);
+    vec3 neck=mix(texture(portrait,underJaw/vec2(1774.,887.)).rgb,throatColor,.72);
+    neck=mix(neck,texture(portrait,vec2(a.x+bound.x*1.72,213.)/vec2(1774.,887.)).rgb,.29);
+    return neck * (.93+.089*cos(bound.x*.06+bound.z*.008));
  }else if(scalp){
+    // Keep the jaw inside both source silhouettes. A long or narrow
+    // chin can otherwise pick up the grey gap between the two profiles.
+    float lower=smoothstep(512.,692.,uv.y);
+    float lateral=smoothstep(72.,167.,abs(uv.x-447.5));
+    face.x=mix(face.x,a.x,lower*lateral*.235);
+    face.y-=lower*lateral*13.;
+    y-=smoothstep(557.,759.,uv.y)*smoothstep(1088.,1261.,depth)*46.;
     float radius=sqrt(sat(1.-pow(clamp(abs(y-306.)/305.,0.,1.),2.)));
     float edge=mix(1330.+286.*radius,1510.,smoothstep(404.,568.,y));
-    depth=clamp(depth,1344.-300.*radius,edge);
+    float backLimit=mix(1344.-300.*radius,1108.,smoothstep(434.,598.,y));
+    depth=clamp(depth,backLimit,edge);
     // No ear can wrap onto the back of the head. Use the same
     // person's forehead as a clean patch of skin behind the tragus.
-    vec2 clean=vec2(a.x+bound.x*1.86,161.+(1716.-bound.z)*.56);
+    vec2 clean=vec2(a.x+bound.x*1.72,126.+(1747.-bound.z)*.482);
     vec3 back=texture(portrait,clean/vec2(1774.,887.),-.23).rgb;
-    float edgeMix=smoothstep(1318.,1380.,uv.z)*smoothstep(218.,320.,uv.y);
+    back=mix(back,texture(portrait,(clean+vec2(54.,-29.))/vec2(1774.,887.),-.19).rgb,.33);
+    back*=.95-.18*smoothstep(376.,556.,uv.y);
+    float edgeMix=smoothstep(1307.,1394.,uv.z)*smoothstep(145.,325.,uv.y);
     edgeMix=max(edgeMix,smoothstep(1525.,1682.,uv.z));
     vec3 profile=texture(portrait,vec2(depth,y)/vec2(1774.,887.),-.21).rgb;
     return mix(texture(portrait,face/vec2(1774.,887.),-.25).rgb,mix(profile,back*.916,edgeMix),by);

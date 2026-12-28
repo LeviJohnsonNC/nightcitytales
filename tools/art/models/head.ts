@@ -63,8 +63,8 @@ const bare = [
   [137, 191, 1100, 1357, 1628, 0, 32],
   [187, 213, 1079, 1370, 1661, 0, 32],
   [245, 223, 1067, 1380, 1682, 0, 32],
-  [298, 223, 1062, 1390, 1689, 0, 32],
-  [341, 219, 1060, 1395, 1686, 0, 31],
+  [298, 223, 1062, 1390, 1681, 0, 32],
+  [341, 219, 1060, 1395, 1674, 0, 31],
   ...skull
     .filter((r) => r[0] >= 361)
     .map(([y, r, x, m, b, w, n]) => [
@@ -72,7 +72,23 @@ const bare = [
       r * (1 - 0.062 * bell(y - 633, 86)),
       x,
       m,
-      b - 12 * bell(y - 443, 71),
+      y >= 601
+        ? b
+        : section(
+            [
+              [298, 1681],
+              [341, 1674],
+              [390, 1660],
+              [435, 1642],
+              [484, 1612],
+              [517, 1588],
+              [562, 1546],
+              [601, 1469],
+              [614, 1447],
+            ],
+            y,
+            1,
+          ),
       w,
       n,
     ]),
@@ -272,11 +288,11 @@ function throat(m: Sculpt) {
       c = Math.cos(a),
       y = lerp(438, 941, t);
     const base = smooth(618, 940, y);
-    const r = lerp(165, 236, base) - 6 * bell(y - 670, 72);
+    const r = lerp(163, 216, base) - 6 * bell(y - 670, 72);
     const depth =
       1430 -
-      19 * base -
-      c * lerp(c > 0 ? 172 : 166, c > 0 ? 206 : 200, base) +
+      39 * base -
+      c * lerp(c > 0 ? 174 : 161, c > 0 ? 194 : 182, base) +
       9 * bell(Math.abs(s) - 0.39, 0.12) * base;
     return {
       p: xyz(s * r, y, depth),
@@ -287,7 +303,7 @@ function throat(m: Sculpt) {
         lerp(541, 703, t),
         smooth(0.83, 0.42, c),
       ],
-      joint: ["head", "chest", smooth(563, 890, y)],
+      joint: ["head", "chest", smooth(558, 838, y)],
       occlusion: lerp(0.88 - 0.46 * smooth(-0.4, 0.77, c), 0.83, base) - 0.12 * smooth(0.86, 1, t),
     };
   });
@@ -447,13 +463,13 @@ function whiskers(m: Sculpt, kind: "full" | "goatee" | "stubble" | "mustache") {
   const short = kind === "goatee",
     n = moustache ? 21 : sparse ? 29 : short ? 23 : 55;
   const random = noise(9021);
-  const depth = moustache ? 1.3 : sparse ? 0.24 : short ? 3.4 : 5.6;
+  const depth = moustache ? 1.05 : sparse ? 0.24 : short ? 2.63 : 4.1;
   const angle = moustache ? 0.465 : short ? 0.48 : 1.43;
   const ridge = (x: number, t: number, lift: number): Vertex => {
     const a = x * angle,
       d = Math.abs(a);
     const start = moustache
-      ? 552 + 79 * d * d
+      ? 549 + 78 * d * d
       : section(
           [
             [0, 663],
@@ -466,7 +482,7 @@ function whiskers(m: Sculpt, kind: "full" | "goatee" | "stubble" | "mustache") {
           d,
           1,
         );
-    const end = moustache ? 578 + 121 * d * d : 763 - 87 * smooth(0.17, 1.6, d);
+    const end = moustache ? 579 + 106 * d * d : 764 - 88 * smooth(0.17, 1.6, d);
     const y = lerp(start, end, t);
     const h =
       depth *
@@ -478,7 +494,7 @@ function whiskers(m: Sculpt, kind: "full" | "goatee" | "stubble" | "mustache") {
     return {
       p: add(root, [h * Math.sin(a), h * Math.cos(a), -down]),
       uv: [323 + 264 * x, 668 + 501 * t],
-      occlusion: 0.66 + 0.22 * t,
+      occlusion: 0.84 + 0.11 * t,
     };
   };
   if (!sparse) m.patch("scruff", n, 12, (u, t) => ridge(u * 2 - 1, t, -1.38));
@@ -524,11 +540,12 @@ function stubble(m: Sculpt, kind: "stubble" | "full" | "goatee" | "mustache" | "
     const fuller = kind === "full" || kind === "goatee";
     const fall = (1.15 + rise * 1.54 + random() * 1.24) * (fuller ? 2.67 : moustache ? 1.77 : 1);
     const sweep = (random() - 0.55) * (fuller ? 3.5 : 1.3) + (moustache ? a * 8 : 0);
-    const width = kind === "vex" ? 0.044 + random() * 0.138 : 0.118 + random() * 0.238;
+    const width =
+      kind === "vex" ? 0.044 + random() * 0.138 : 0.069 + random() * (fuller ? 0.211 : 0.124);
     m.patch(kind === "vex" ? "ink" : "scruff", 1, 2, (u, t) => {
       const across = sweep * t * t + (u - 0.5) * 2 * width * (1 - t * 0.95);
       const reach =
-        (t * (1.04 + rise * 1.13) - 0.5 + 0.52 * Math.sin(t * Math.PI)) * (fuller ? 3.81 : 1);
+        (t * (1.04 + rise * 1.13) - 0.5 + 0.52 * Math.sin(t * Math.PI)) * (fuller ? 2.51 : 1);
       return {
         p: add(root, [side * reach + front * across, front * reach - side * across, -fall * t]),
         normal: dir,

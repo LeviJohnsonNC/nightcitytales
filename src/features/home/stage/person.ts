@@ -292,7 +292,7 @@ export class Person {
       "room",
     );
     if (request !== this.fitting) return false;
-    this.pocket = look.signature === "vex";
+    this.pocket = look.signature === "solo" && !look.likeness;
     const pose = look.style
       ? bearing(look.style.role, look.kit, look.style.wardrobe.attitude, injury, hurt)
       : this.pocket

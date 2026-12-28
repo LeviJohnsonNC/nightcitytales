@@ -71,7 +71,7 @@ function tailor(m: Sculpt, side: Side, cut: Cut | "bare" | "bionic") {
       const y = lerp(pattern[0]![0]!, pattern.at(-1)![0]!, clamp((d + 54) / 581));
       const outer = section(pattern, y, 1),
         inner = section(pattern, y, 2);
-      const across = lerp(inner, outer, 0.5 + 0.48 * s);
+      const across = lerp(inner, outer, 0.49 + 0.42 * s - 0.1 * s ** 8);
       const front = right ? across : 887 - across;
       return {
         p,
@@ -102,6 +102,35 @@ function tailor(m: Sculpt, side: Side, cut: Cut | "bare" | "bionic") {
   const bare = cut === "bare";
   m.ring(finish, 30, bare ? 48 : 33, (a, t) => span(a, lerp(-55, bare ? 544 : 344, t)), !right);
   if (!exposed) {
+    if (!tight && !crisp) {
+      // Folded pen pocket on the outer arm. Its piping bridges the
+      // photographic front/back seam even when the elbow points at camera.
+      const at = (u: number, t: number, h: number) =>
+        span(0.89 + u * 1.38, 47 + t * 119 + 8 * u, h);
+      m.patch(
+        "sleeve",
+        10,
+        9,
+        (u, t) => {
+          const v = at(u, t, 1 + 5.9 * smooth(0, 0.17, Math.min(u, t, 1 - u, 1 - t)));
+          const y = pattern![0]![0]!;
+          const down = lerp(y + 110, y + 232, t);
+          const x = lerp(section(pattern!, down, 2), section(pattern!, down, 1), 0.21 + u * 0.61);
+          return {
+            ...v,
+            uv: [right ? x : 887 - x, down],
+            occlusion: 0.78 + 0.22 * Math.sin(u * Math.PI),
+          };
+        },
+        false,
+        !right,
+      );
+      m.tube("frame", 5, 17, (t) => at(t, 0.19, 7).p, 2.21);
+      m.detail = true;
+      m.tube("nickel", 6, 9, (t) => at(0.08 + 0.094 * t, 0.19 + 0.19 * t, 8).p, 2.03);
+      for (const u of [0, 1]) m.tube("rubber", 5, 13, (t) => at(u, t, 1.6).p, 1.2);
+      m.detail = false;
+    }
     m.part = "cuff-" + cut + suffix;
     m.joint = fore;
     m.ring(finish, 27, 24, (a, t) => span(a, lerp(330, 544, t)), !right);

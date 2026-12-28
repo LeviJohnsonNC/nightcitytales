@@ -25,7 +25,7 @@ export type Who = Pick<Fighter, "id" | "role" | "as" | "name">;
 export type CastId = CharacterId | PersonId;
 /** Clothes nobody wears who does not move (`tools/art/people/wardrobe.ts`). */
 type Wear = Appearance["wear"] | "breacher" | "hauler" | "sawbones";
-export type Look = Omit<Appearance, "wear"> & { wear: Wear; signature?: "vex" };
+export type Look = Omit<Appearance, "wear"> & { wear: Wear; signature?: CastId };
 export type Part = {
   name: string;
   /** What they are for, in a line. */
@@ -47,7 +47,13 @@ const look = (
   hat: Appearance["hat"] = {},
 ): Look => ({ wear, build, head, size, colors, hat });
 
-export const CAST: Record<CastId, Part> = {
+// Carry the actor id on the look so dressing, cloning and background
+// loading preserve the face independently of this table's object identity.
+function named(cast: Record<CastId, Part>) {
+  for (const id of Object.keys(cast) as CastId[]) cast[id].look.signature = id;
+  return cast;
+}
+export const CAST = named({
   // Ten people to be.
   solo: {
     name: "Vex",
@@ -57,7 +63,6 @@ export const CAST: Record<CastId, Part> = {
     // Only the named skirmish Solo has this signature outfit. Campaign
     // players keep their own identity, wardrobe and installed hardware.
     look: {
-      signature: "vex",
       ...look("runner", "m", "shades", 1.02, {
         top: "#30282a",
         inner: "#232228",
@@ -864,7 +869,7 @@ export const CAST: Record<CastId, Part> = {
       hair: "#f7f7ff",
     }),
   },
-};
+});
 /** Who somebody in a fight is drawn as. `who` is what the player is. */
 export type Casting = (f: Who, who: CharacterId) => Part;
 /** The people above: the ones a test fight has. */

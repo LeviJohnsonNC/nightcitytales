@@ -43,3 +43,9 @@ Next — Checkpoint the first fitted patterns. Finish headwear and armor, refine
 Pushed clothing checkpoint a094647b and verified its two GitHub CI jobs. Local headgear pass covers fitted helmets, visors, masks, work helmets, hats with tucked hair, glasses, jaws and optical units. New tools/art/models/{ballistic,millinery,headgear}.ts and src/features/likeness/models/{headwear,enamel}.ts, with the legacy armor renderer retaining its original helmet for fallback. Full named and generated head coverage, actual armor IDs and both model banks validated. Scoped lint, project typecheck, 341 tests across 28 files, Chromium Metal (caps3, helm1) and WebKit (headsetWK) passed. Reviewed and corrected protruding shell liner, brims and hood opening.
 
 Next — Checkpoint in #597. Widen face variety, fit the eight armor types and hardware, occupational details and remaining paths. Verify real gameplay and performance before handoff.
+
+## 2026-12-28 02:04:30 UTC · codex/night-city-character-models at 932172d5
+
+Pushed helmet work at 932172d5, two draft checks passed. Extended the source set from nine to fifteen registered faces. The stock role id follows copied looks and explicit player likeness takes precedence. Refined cheek, jaw, nose, facial hair, neck binding, collars and sleeve seams after front, quarter, side and back inspection (named1, named2, relief2, sewnSides). Scoped lint, project typecheck, 571 focused tests across 33 files and nine model checks on the final rebake passed. Body review (bodyCurrent) showed legacy torso and shoulder plates cutting into the new outfits. Three original ballistic plates generated for the next pass.
+
+Next — Checkpoint faces in #597. Replace legacy body protection on fitted characters, then hardware, job outfits, remaining paths and gameplay checks.

@@ -24,6 +24,21 @@ describe("the models packed for Studio", () => {
     expect(design(person).parts).toContain("handL");
     expect(design(person).parts).not.toContain("metalL");
   });
+  it("preserves identities when a look is copied and lets personal choices take priority", () => {
+    const faces = new Set<string>();
+    for (const [id, { look, thing }] of Object.entries(CAST)) {
+      if (thing) continue;
+      const copy = design({ ...look });
+      expect(copy.plate, id).toEqual(design(look).plate);
+      expect(copy.f, id).toEqual(design(look).f);
+      faces.add(copy.plate);
+    }
+    expect(faces.size).toBe(15);
+    const personal = design({ ...CAST.solo.look, likeness: BASE_FACE });
+    expect(personal.plate).not.toBe("vex");
+    expect(personal.parts).toContain("handL");
+    expect(personal.cloth).toBe("street");
+  });
   it("keeps the same face through every haircut and a change of clothes", () => {
     const base = design(person);
     const models = ["board", "detail"].map(

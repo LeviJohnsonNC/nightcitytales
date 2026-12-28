@@ -101,7 +101,10 @@ const point = (cut: Cut, a: number, d: number, extra = 0): Vertex => {
   );
   const uvY = lerp(g.shoulder, g.hem, clamp((d - 20) / (base - 20)));
   const u = spow(s, 0.965) * lerp(uvX, Math.min(91, g.span[0]), smooth(55, -18, d));
-  const v = lerp(uvY, g.chin + 13, smooth(51, -22, d)) + 17 * s * s * neck;
+  const collarRow = cut === "field" || cut === "ribbed" || cut === "shell" || cut === "worker";
+  const v = collarRow
+    ? uvY + 7 * s * s * neck
+    : lerp(uvY, g.chin + 13, smooth(51, -22, d)) + 17 * s * s * neck;
   const shadow =
     1 - 0.23 * smooth(0.72, 0.99, Math.abs(s)) - 0.16 * neck - 0.07 * bell(d - base + 55, 6);
   return {
@@ -120,22 +123,27 @@ function collar(m: Sculpt, cut: Cut) {
     const s = Math.sin(a),
       c = Math.cos(a);
     const front = smooth(0, 1, c);
-    const dip = hoodie ? 63 : high ? 42 : cut === "formal" ? 24 : 20;
+    const dip = hoodie ? 63 : high ? 40 : cut === "formal" ? 24 : 15;
     const top = g.top + 6 - front * dip;
-    const edge = 2 * bell(t - 0.12, 0.06) - 14 * bell(t, 0.075);
-    const size = high ? 118 : hoodie ? 137 : cut === "formal" ? 76 : 69;
+    const edge = 2 * bell(t - 0.12, 0.06) - (high || hoodie ? 13 : 6) * bell(t, 0.075);
+    const size = high ? 118 : hoodie ? 137 : cut === "formal" ? 84 : 85;
     const r = lerp(size + edge, high ? 109 : 88, smooth(0.37, 1, t)) + extra;
     const z = lerp(top, 1469 - 20 * c * c, t);
     const u = s * (r - 4) * 1.38;
-    const y = lerp(g.chin + 3, g.shoulder + 13, t) - s * s * 8;
+    const y = lerp(g.chin + 8, g.shoulder - 6, t) - s * s * 3;
     return {
-      p: [s * r, c * (r * 0.88 + 5 + extra) - 11, z],
+      p: [s * r, c * (r * 0.91 + 8 + extra) - 16, z],
       uv: [g.centre - u, y, 1331 + u, lerp(14, g.shoulder + 51, t), smooth(0.13, -0.14, c)],
       occlusion: 0.93 - 0.27 * bell(t, 0.083) - 0.19 * front * (1 - t),
     };
   };
   m.joint = "chest";
-  m.ring("sleeve", 46, 12, (a, t) => neck(a, t));
+  const turtleneck = ["field", "shell", "worker", "ribbed", "clubber"].includes(cut);
+  m.ring(turtleneck ? "rubber" : "sleeve", 46, 12, (a, t) => neck(a, t));
+  if (turtleneck) {
+    m.tube("frame", 6, 48, (t) => neck(t * TAU, 0.146, 2).p, 1.92);
+    m.tube("rubber", 6, 48, (t) => neck(t * TAU, 0.27, 2).p, 2.36);
+  }
   // The rolled lip and the shadowed interior of the opening are both
   // visible when the camera comes down from above.
   m.ring(

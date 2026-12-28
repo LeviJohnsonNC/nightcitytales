@@ -73,7 +73,7 @@ export function garment(
   metalL: boolean,
   metalR: boolean,
 ) {
-  const cut: Pattern = signature === "vex" ? "moto" : cuts[wear];
+  const cut: Pattern = signature === "solo" ? "moto" : cuts[wear];
   const [middle, gloss, length, trousers] = MATERIALS[cut];
   parts.add(trousers === "cargo" ? "pants" : trousers);
   if (trousers === "cargo") parts.add("satchel");

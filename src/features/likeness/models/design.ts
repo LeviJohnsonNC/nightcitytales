@@ -1,3 +1,4 @@
+import { role } from "./casting";
 import { headwear } from "./headwear";
 import { garment } from "./wardrobe";
 import { BASE_FACE, type Likeness } from "@/engine/likeness";
@@ -9,6 +10,12 @@ import type { Look } from "@/features/skirmish/skirmishCast";
  * spacing, nose, mouth, chin, then the profile's nose and ear. Skin is a
  * cheek sample used for white balance, never a restriction on the palette. */
 export const PLATES = {
+  park: [433, 357, 103, 503, 605, 748, 998, 1484, 425, "#b57957"],
+  ari: [429, 369, 104, 510, 606, 755, 972, 1467, 424, "#bd856c"],
+  koa: [431, 373, 112, 501, 611, 795, 962, 1469, 436, "#91583e"],
+  raya: [430, 377, 115, 500, 617, 784, 982, 1460, 437, "#985c43"],
+  nia: [432, 393, 108, 517, 625, 753, 996, 1468, 432, "#b07557"],
+  dane: [424, 375, 108, 512, 621, 751, 992, 1463, 428, "#c7907b"],
   vex: [447.5, 402, 97.5, 515, 612, 767, 980, 1447, 443, "#97624c"],
   sol: [423, 369, 105, 510, 610, 780, 959, 1464, 424, "#a3694c"],
   jax: [439, 358, 107, 494, 600, 767, 982, 1483, 414, "#7b513e"],
@@ -22,16 +29,32 @@ export const PLATES = {
 export type Plate = keyof typeof PLATES;
 
 function plateFor(f: Likeness, woman: boolean): Plate {
-  if (f.age === "weathered") return woman ? "vera" : "oscar";
-  if (f.eyes === "narrow" || f.eyes === "hooded") return woman ? "ren" : "kai";
-  if (f.nose === "wide" || hex(f.skin)[0] < 144) return woman ? "kaia" : "jax";
-  if (woman) {
-    if (f.freckles || f.face === "round") return "ada";
-    if (f.age === "mature" || f.face === "square" || f.face === "long") return "vera";
-    return f.face === "angular" ? "kaia" : "ren";
+  // The facial structure picks the reference, independent of haircut,
+  // pigment, implants, ink or the current change of clothes.
+  const older = f.age !== "smooth";
+  const hooded = f.eyes === "hooded" || f.eyes === "narrow";
+  if (f.age === "weathered") {
+    if (f.face === "round" || f.nose === "wide") return woman ? "raya" : "koa";
+    if (hooded && !woman) return "park";
+    return woman ? "vera" : "oscar";
   }
-  if (f.face === "round" || f.face === "heart") return "kai";
-  return f.age === "mature" && f.face === "long" ? "oscar" : "sol";
+  if (f.nose === "wide") {
+    if (f.face === "round" || f.brow === "heavy" || older) return woman ? "raya" : "koa";
+    return woman ? "kaia" : "jax";
+  }
+  if (hooded) return woman ? (older ? "dane" : "ren") : older ? "park" : "kai";
+  if (woman) {
+    if (f.face === "round") return older ? "raya" : "ada";
+    if (f.face === "long" || f.nose === "narrow") return "dane";
+    if (older || f.face === "square") return "vera";
+    if (f.face === "heart") return f.brow === "arched" ? "nia" : "ada";
+    return f.face === "angular" ? "kaia" : "nia";
+  }
+  if (f.face === "round" || (f.face === "square" && f.build === "broad")) return "koa";
+  if (f.face === "heart" || f.nose === "narrow" || f.brow === "fine") return "ari";
+  if (older && f.face === "long") return "oscar";
+  if (f.face === "oval" && f.eyes === "wide") return "jax";
+  return older ? "park" : "sol";
 }
 
 /** Stock looks carry a head and a palette. The same head is available to
@@ -114,22 +137,24 @@ export function design(look: Look) {
 }
 function cut(look: Look) {
   const { chrome, kit, likeness } = look;
-  const f = likeness ?? fromHead(look);
+  const actor = likeness ? undefined : role(look);
+  const f =
+    likeness ?? (actor ? { ...fromHead(look), face: actor[1], ...actor[2] } : fromHead(look));
   const woman = look.build === "w";
-  const vex = look.signature === "vex";
-  const plate = vex ? "vex" : plateFor(f, woman);
+  const vex = actor?.[0] === "vex";
+  const plate = vex ? "vex" : (actor?.[0] ?? plateFor(f, woman));
   const [x, y, half, nose, mouth, chin, profile, ear, row, sample] = PLATES[plate];
   const wear = kit?.layer ?? look.wear;
   const line = BUILT[("body-" + wear + "-" + look.build) as FigurePart];
   const clothes = { ...PLAIN, ...look.colors };
   const shape = (
     {
-      oval: [-0.05, 0, 0, 0],
-      angular: [-0.036, 0.04, -0.043, 0],
-      square: [0.086, 0.035, 0.03, -0.02],
-      round: [0.08, 0.1, 0.121, -0.09],
-      heart: [-0.097, 0.048, -0.03, -0.02],
-      long: [-0.08, -0.05, -0.047, 0.1],
+      oval: [-0.014, 0, 0, 0],
+      angular: [-0.033, 0.054, -0.077, 0],
+      square: [0.128, 0.012, 0.027, -0.023],
+      round: [0.103, 0.096, 0.138, -0.117],
+      heart: [-0.102, 0.063, -0.005, -0.064],
+      long: [-0.065, -0.052, -0.029, 0.079],
     } as const
   )[f.face];
   const bulk = likeness
@@ -146,7 +171,13 @@ function cut(look: Look) {
     metal("right") ? "metalR" : "handR",
     metal("left") ? "metalL" : "handL",
   ]);
-  const clothesCut = garment(wear, look.signature, parts, metal("left"), metal("right"));
+  const clothesCut = garment(
+    wear,
+    actor ? look.signature : undefined,
+    parts,
+    metal("left"),
+    metal("right"),
+  );
   const cover = headwear(look, f, parts);
   if (vex || f.metal === "earrings" || f.metal === "both") parts.add("earrings");
   if (!vex && !cover.covered && f.hair !== "bald") parts.add("hair-" + f.hair);

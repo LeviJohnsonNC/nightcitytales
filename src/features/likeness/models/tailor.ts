@@ -28,22 +28,30 @@ vec3 fitTo(vec3 p,float bone){
     float tip=centre*arch(y,502.,42.);
     float socket=arch(x,31.,19.)*arch(y,402.,21.)*front;
     float brow=arch(y,361.,19.)*arch(x,32.,23.)*front;
-    float skull=1.-.025*float(woman);
-    p.x*=skull + jaw*(profileShape.x-.077*float(woman)) + cheek*profileShape.y +
+    float throat=1.-smoothstep(0.,46.,p.y);
+    float skull=1.-.024*float(woman);
+    p.x*=skull + (1.-.59*throat)*jaw*(profileShape.x-.056*float(woman)) + cheek*profileShape.y +
         features.x*arch(y,496.,62.)*centre;
     p.x+=features.y*tip*3.1;
     p.y*=skull+profileShape.z*cheek*front*.53;
-    p.y+=(1.7*features.z-2.1*float(woman))*brow-1.7*tip*float(woman);
+    p.y+=(2.58*features.z-2.35*float(woman))*brow-2.4*tip*float(woman);
+    p.y+=profileShape.y*36.*arch(x,45.,20.)*cheek*front;
+    p.y+=profileShape.x*28.*arch(y,628.,100.)*arch(x,46.,19.)*front;
+    p.y-=profileShape.w*38.*arch(y,488.,35.)*centre;
+    p.y+=features.y*2.41*front*arch(y,486.,52.)*arch(x,7.,12.);
     p.y+=front*arch(y,614.,63.)*arch(x,0.,19.)*float(woman)*2.1;
     if(woman&&y>390.){
       p.y-=front*(4.6*arch(y,729.,56.)+arch(x,0.,12.)*arch(y,507.,51.)*3.41);
       p.z+=smoothstep(525.,760.,y)*6.31;
-      p.x*=1.-smoothstep(527.,753.,y)*.082;
+      p.x*=1.-smoothstep(527.,753.,y)*.044;
     }
     p.z+=((z-1650.)*smoothstep(390.,740.,y)*profileShape.w)
       + socket*features.w*(z-1665.) + brow*(.83+1.8*float(features.z==.55));
     p.z+=(1666.-z)*.024*float(woman);
-    if(reg[2].y<.5)p.y+=front*arch(x,44.,22.)*arch(y,544.,60.)*2.42;
+    if(reg[2].y<.5){
+      p.y+=front*arch(x,44.,22.)*arch(y,544.,60.)*(2.42+profileShape.z*41.);
+      p.y+=front*arch(y,684.,77.)*(profileShape.x*23.-.4);
+    }
  } else if(bone!=19.){
     float waist=arch(z,1120.,131.);
     float chest=arch(z,1344.,107.);

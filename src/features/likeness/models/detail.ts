@@ -36,13 +36,13 @@ vec3 scalpHair(vec3 base,vec3 p){
   float d=p.z-level+1.6*(seed-.5)-1.15*cos(.39*p.x);
   if(d< -7.)return base;
   float shortCut=step(2.,styleId);
-  float density=mix(.94,.41,shortCut);
+  float density=mix(.88,.31,shortCut);
   density+=shortCut*.4*smoothstep(16.,60.,d);
   vec3 tint=paint[3];
   if(styleId==2.)tint=mix(tint,paint[4],.48*style.y*gauss(p.x-19.,10.));
-  float grow=smoothstep(-5.,7.,d);
+  float grow=smoothstep(-8.,12.,d);
   float root=(.82+.24*seed)*density*grow;
-  vec3 roots=mix(tint,vec3(.048,.034,.03),mix(.64,.59,shortCut));
+  vec3 roots=mix(tint,vec3(.048,.034,.03),mix(.69,.82,shortCut));
   if(styleId>=3.){
     // A double razor line above the temple, slanted back toward the ear.
     float edge=p.z - 41. - p.y*.27;
@@ -59,9 +59,9 @@ vec3 beard(vec3 base,vec3 p){
   float y=-p.z;
   float cheek=mix(76.,41.,smoothstep(7.,65.,x))-20.*smoothstep(46.,68.,x);
   float bridge=gauss(x-62.,10.)*gauss(p.y-16.,25.)*(1.-smoothstep(7.,29.,p.z));
-  float whiskers=smoothstep(cheek-8.,cheek+5.,y);
+  float whiskers=smoothstep(cheek-11.,cheek+6.,y+5.);
   float top=y-47.-.007*x*x;
-  float bottom=60.9+.007*x*x-y;
+  float bottom=59.2+.007*x*x-y;
   float moustache=smoothstep(-3.,2.5,min(top,bottom))*(1.-smoothstep(23.,33.,x));
   float chin=smoothstep(72.,81.,y)*(1.-smoothstep(20.,34.,x));
   float join=smoothstep(19.,25.,x)*(1.-smoothstep(27.,39.,x))*gauss(y-67.,16.);
@@ -75,8 +75,9 @@ vec3 beard(vec3 base,vec3 p){
   vec3 original=swatch(whiskersMap,vec2(1774.,887.),mask,side);
   float darker=1.-smoothstep(.21,.67,original.r);
   float hairContrast=(original.r+original.g)*.5;
-  float opacity=sat(mass*mix(.44,.987,step(1.5,mode))*(.27+.73*darker));
-  vec3 color=paint[3]*(.29+hairContrast*1.44)+hairContrast*vec3(.64,.49,.43);
+  float seed=hash2(floor(vec2(p.x-.59*p.y,p.z*.74)*3.1));
+  float opacity=sat(mass*mix(.59,.99,step(1.5,mode))*(.41+.51*darker+.21*seed));
+  vec3 color=paint[3]*(.21+hairContrast*1.29)+hairContrast*vec3(.42,.32,.28);
   return mix(base,color,opacity);
 }
 vec3 characterSkin(vec3 base,vec4 coords,vec2 eye,float cornea,inout float glint){
