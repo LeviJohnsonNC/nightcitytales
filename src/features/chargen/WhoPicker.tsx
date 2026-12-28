@@ -41,7 +41,7 @@ const GLYPH: Record<Sex, { paths: string[]; tone: string; on: string; off: strin
   },
 };
 
-function SexGlyph({ sex, lit }: { sex: Sex; lit: boolean }) {
+export function SexGlyph({ sex, lit }: { sex: Sex; lit: boolean }) {
   return (
     <svg
       viewBox="0 0 24 24"

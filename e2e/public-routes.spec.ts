@@ -19,6 +19,7 @@ const ROUTES = [
   { path: "/shop-review", name: "shop review" },
   { path: "/test-fight", name: "test fight" },
   { path: "/test-home", name: "test home" },
+  { path: "/test-create", name: "test create" },
 ] as const;
 
 /**

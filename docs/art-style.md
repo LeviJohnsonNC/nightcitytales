@@ -808,6 +808,9 @@ Painterly cyberpunk illustration for a game UI card, rendered as a digital oil p
 
 ### Must-have: the ways to work
 
+None of these is drawn yet. They are also set 3 of the pictures for
+[the rebuilt creator](character-creation-art.md), which has the rest of what that plan needs.
+
 The Skills step opens on three cards per Role — "Pick how you work" — and
 each is one picture of that way of working, mid-action. Thirty in all, three
 per Role. A card with no file keeps its plain look, so they can arrive one

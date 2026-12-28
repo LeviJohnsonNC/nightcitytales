@@ -1,0 +1,72 @@
+{
+  "houseRule": true,
+  "_note": "House rule. The book sells clothes a piece at a time; character creation offers each of its ten styles as one outfit, made of the pieces in `pieces`, priced from catalog.json. The clothing budget is the book's own. An outfit over that budget costs the difference between looking the part and eating, so the Roles in `byRight` have theirs paid for, and everybody else pays out of the gear purse. `fits` and `out` say where an outfit belongs and where it draws a look: words for the player, and no rule reads them yet. `first` is what each Role has on when it stands up.",
+  "pieces": ["Jacket", "Top", "Bottoms", "Footwear"],
+  "outfits": [
+    {
+      "id": "generic_chic",
+      "fits": "anywhere nobody is looking",
+      "out": "clubs, boardrooms"
+    },
+    {
+      "id": "gang_colors",
+      "fits": "gang turf, bars",
+      "out": "police, corporate lobbies"
+    },
+    {
+      "id": "nomad_leathers",
+      "fits": "camps, garages, docks",
+      "out": "towers, fine dining"
+    },
+    {
+      "id": "urban_flash",
+      "fits": "clubs, bars, the strip",
+      "out": "docks, camps"
+    },
+    {
+      "id": "leisurewear",
+      "fits": "streets, shops, parks",
+      "out": "the Combat Zone"
+    },
+    {
+      "id": "asia_pop",
+      "fits": "clubs, night markets",
+      "out": "funerals, precincts"
+    },
+    {
+      "id": "bohemian",
+      "fits": "studios, clubs, markets",
+      "out": "corporate lobbies"
+    },
+    {
+      "id": "bag_lady_chic",
+      "fits": "camps, the Combat Zone",
+      "out": "anywhere with a doorman"
+    },
+    {
+      "id": "businesswear",
+      "fits": "towers, banks, City Hall",
+      "out": "gang turf"
+    },
+    {
+      "id": "high_fashion",
+      "fits": "penthouses, galas",
+      "out": "everywhere else, after dark"
+    }
+  ],
+  "byRight": {
+    "businesswear": ["exec"]
+  },
+  "first": {
+    "rockerboy": "urban_flash",
+    "solo": "gang_colors",
+    "netrunner": "asia_pop",
+    "tech": "leisurewear",
+    "medtech": "generic_chic",
+    "media": "bohemian",
+    "lawman": "generic_chic",
+    "exec": "businesswear",
+    "fixer": "urban_flash",
+    "nomad": "nomad_leathers"
+  }
+}

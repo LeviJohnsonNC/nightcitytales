@@ -1,0 +1,366 @@
+# Character creation, rebuilt
+
+A plan, written 2026-12-28 at the owner's request. **Part 1 is built, on `/test-create`, and waits for the
+owner to play it** ([what stands in for what](#part-1-as-built)). Parts 2 to 4 are not. Revised the same day after checking its promises against the code
+([what that changed](#what-a-second-look-changed)). The clickable mock-up is linked from the pull request; the paste-ready image prompts are in
+[character-creation-art.md](character-creation-art.md).
+
+## The idea
+
+It stays an interview across a fixer's desk. What changes is what the player is doing in the chair.
+
+1. **You are on screen from the second minute.** The game already draws the player as a moving 3D figure
+   (`src/features/likeness`), free and instantly, wearing real clothes, chrome and guns. Today it hides behind a
+   button on step ten. It becomes the center of the creator.
+2. **Every choice is a picture, one line, one gain and one price.** No tables, no paragraphs, no rule text. Detail is
+   always one tap away and never in the way.
+3. **An answer that changes nothing in the game is cut.** Every one that stays is read by something afterwards.
+4. **One button, always in the same place, that says what it does.**
+5. **One way through.** Choose everything, or let the dice have any scene, or all the rest.
+
+## What is wrong today
+
+Measured on 2026-12-28 at `2beabe3d`, walking `/create` with a stubbed session, 1440×900 and 390×844. "Tall" is
+how many screens a page is.
+
+| Page                          | Words | Buttons | Pictures | Desktop tall | Phone tall |
+| ----------------------------- | ----: | ------: | -------: | -----------: | ---------: |
+| The Meet                      |   176 |         |          |          1.3 |        3.5 |
+| What You Do                   |   342 |      38 |          |          1.9 |        3.5 |
+| Who is still out there, dealt |   607 |      66 |          |          2.3 |        5.8 |
+| What You've Got               |   154 |      47 |          |          1.3 |        3.5 |
+| Night Market                  | 1,359 |     125 |        2 |          3.9 |        8.1 |
+| Chrome                        |   310 |      36 |        2 |          1.5 |        3.9 |
+| Where You Sleep               |   541 |     108 |          |          2.6 |        5.4 |
+
+Button counts include about 13 for the music player and Back/Next.
+
+### Found on top of the owner's notes
+
+- **On a phone, every step opens on the list of steps.** The step itself starts about 790px down an 844px screen, so
+  the first thing after every Next is a table of contents.
+- **The work questions do nothing.** Clients, suppliers, partner, workspace and who is gunning for you are saved as
+  `role_specific` and read by the sheet and the portrait prompt only. The game never sees them.
+- **The woven story is thrown away.** It is a paid call, it is saved as `lifepath.narrative`, and nothing in the game
+  reads it. The Game Master has never seen one.
+- **The game forgets how you work.** The preset picked on the Skills step (Trauma Surgeon) sets numbers and is not
+  saved.
+- **The Game Master is told almost nothing about who you said you were.** Personality, values, goal, crisis and
+  childhood reach the first scene and the Rap Sheet, never an ordinary turn.
+- **Only the first friend, enemy and love are people.** "Add another" writes a line nobody reads.
+- **Your own words lose.** Rewriting an answer with the pencil keeps the printed one too, and the cast and the opening
+  read the printed one first.
+- **The photo prompt guesses an age** ("early twenties" to "mid forties", `portraitStages.ts` `AGES`) and sends it next
+  to the age the player typed.
+- **The Role picker tells people not to pick the Netrunner** ("Not built yet… Pick another Role for now"), though they
+  have had a signature move in fights and in a standoff for some time. The picker shows neither move for any Role.
+- **Rule notes for us are on screen**: "No one Roll 1d10 or choose one.", "Do not roll HL during chargen.", "how the
+  printed Streetrat/Edgerunner outfit strings decompose", "HOW A EXEC READS IT".
+- **The shop has no pictures and we own the pictures**: 29 weapons, 16 armor, 48 gear, 30 chrome.
+- "Who is still out there" shows a tick before it has been opened, so it can be missed entirely.
+
+## What a second look changed
+
+The shape held up: an interview, four acts, one button, one screen per scene, pictures that say what they give and what they
+cost, points or dice, one purse, no migration. These were in the first version and did not hold up, or were missing.
+
+| Found                                                                                                                                                                                                                     | Changed to                                                                                                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **The first version could only be judged late.** Part 1 put the old pages in a new frame: a 1,359-word market inside a one-screen shell. The look was not finished until part 5, and every part changed the live creator. | Build beside the old one at `/test-create`, as the home and the fights were. Part 1 is act one, finished. `/create` switches once, when all of it is good.                    |
+| **Three generated photos would not be the same person.** The route only makes pictures from words (`images/generations`), and the prompt never sees the figure's face, skin or hair.                                      | The first two photos are taken of the live figure: the same face every time, at once, free. Only the file photo is generated.                                                 |
+| **It dropped two things the owner likes.** The music player lives in the bar the plan replaced. "Your story so far" was kept only as an ending.                                                                           | The player stays in the bar. The file stays open beside the scene on a desktop and behind the corner photo on a phone, and every answer writes its line as it lands.          |
+| **390×844 is not what a phone shows.** With the browser's own bars it is nearer 390×664. There the mock-up's people, wants, skills and home scenes overflow by 12 to 80px.                                                | 390×664 and 360×640 are the sizes to pass. Those scenes show less at once.                                                                                                    |
+| **Rolled STATs would be refused.** New characters save as `complete_package`, and that check wants exactly 62 points.                                                                                                     | The save says the numbers were rolled, and the check asks whether each could have come off the Role's own table.                                                              |
+| **There is no such thing as owing the ripperdoc money.** `people_remember` counts what the player lent, never what they owe. It also softened the trade the owner asked to see.                                           | No tab. Chrome costs Humanity and the money for guns, out of one purse, and the biggest job is cut from 2,400eb to 1,900 so that a kit still fits.                            |
+| **Every friend is the same friend.** All six come along for nothing and are good at the same thing (`crew.as.friend`).                                                                                                    | Each friend gets one of the four things a partner can already be good at, and says so on the card.                                                                            |
+| **Work only ever comes through one person**, whoever sits in the fixer's chair (`lifeBundleOps.ts`).                                                                                                                      | The offer is asked who is calling. Haggling and settling already work with any caller, so it is one file to change. Everybody who pays is a named person, not "a gang".       |
+| **Only a Media can publish**, so nine Roles could never finish "the truth".                                                                                                                                               | Its last rung is what is hidden in three districts.                                                                                                                           |
+| **Dressed wrong cost a point**, but clothes are changed at home, so it would punish somebody for being out.                                                                                                               | Clothes only ever help. Standing out is something people remark on.                                                                                                           |
+| **"Weave my story" would have gone on being a paid call** that can contradict what the game knows.                                                                                                                        | The five cards are made from the lines already written for each answer. Free, instant and always true.                                                                        |
+| **The thirty ways hold Skills and nothing else.** Numbers, kit and chrome for each would have been thirty sets to write by hand.                                                                                          | Numbers are worked out from the way's own Skills. The kit is the Role's printed one with the weapon its Skills use. Chrome is one ordered list per Role, cut at three depths. |
+
+## The flow
+
+Four acts, fifteen scenes, each made to fit one screen on a phone. (Today is eleven steps, which are fifteen pages once
+the five story chapters are counted.) The target is 12 to 15 minutes for a first character and under a minute for all
+dice. That target is a guess until somebody has played it.
+
+**The chair** is what every scene shares: the place behind, the fixer's line at the top, the scene in the middle, the
+photo clipped to the corner, and a bar along the bottom. The bar holds Back, how far through the four acts you are, the
+music player (one small button on a phone), a die, and the one lit button. When something is missing the button says what ("Pick who wants you dead"). Enter presses it.
+The step list and the second pair of buttons go; the acts on the bar open the list for jumping back.
+
+**The file** is the photo and the story so far. Open beside the scene on a desktop; on a phone, tap the photo. Each answer
+writes one line into it, and the line shows by the photo for a moment as it lands. Dice are thrown where the player can see
+them, with the tray and sounds the creator has now.
+
+### Act one: the meet
+
+| Scene           | What the player does                                                                                                                            | What it does in the game                                                                                                                   |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1 The meet      | Picks one of three fixers. As now, with the voice line louder and the button under it.                                                          | Your fixer, as now.                                                                                                                        |
+| 2 Who's asking  | Handle (dice for ideas), gender, age. A real name is optional. The photo in the corner is a silhouette.                                         | Handle, `identity`. Everybody can use your name from here on, starting with the fixer.                                                     |
+| 3 What you do   | The carousel stays. One moving picture, one line, and three things only this Role can do. "Tell me more" has the rest.                          | Role. The three are moves the engine already runs.                                                                                         |
+| 4 How you do it | Three ways to be that Role, as full pictures (`skill-presets.json`, already written).                                                           | Saved. Suggests STATs, sets Skills, puts the right weapon in the kit, and the GM is told.                                                  |
+| 5 How you look  | The figure, full height, turning. Ten complete outfits, hair, face and four ways to carry yourself. Then **take the picture**: the first photo. | Clothes on the figure everywhere. Where you fit and where you stand out (below). The way you carry yourself is told to the GM in one line. |
+
+**The wow, per Role.** All of these exist today in `skirmish.json` `roleMoves`, `standoff.json` `roles` or
+`roleOpening.ts`. The picker should be generated from them so it cannot promise what the game does not do.
+
+| Role      | The line                                                           | In a fight                                               | Before one                            | In the city                        |
+| --------- | ------------------------------------------------------------------ | -------------------------------------------------------- | ------------------------------------- | ---------------------------------- |
+| Rockerboy | One voice at the back. Then the whole room picks a side: yours.    | Noise: throws them out from behind cover                 | Turn the crowd on them                | Doors open on your name            |
+| Solo      | You had already decided who goes down first.                       | Everybody: one shot at every one of them you can see     | Tell them how it ends                 | The first shot is always yours     |
+| Netrunner | They came with guns and chrome. Now the chrome is working for you. | Hack: jam a gun, blind an eye, turn one on their friends | Kill the lights, and be gone          | You find what the locks are hiding |
+| Tech      | You built it, you broke it, and you know when theirs will jam.     | Turret                                                   | Their weapon jams, win or lose        | Build what the city won't sell you |
+| Medtech   | You know exactly what keeps somebody alive. And what does not.     | Black case: patch yourself, or give them all of it       | Tell them what is wrong with them     | Your own pharmacy, faster healing  |
+| Media     | Smile. You're live.                                                | Go live: nobody has cover from you                       | Go live, and it costs nothing to fail | One story can hurt a corporation   |
+| Lawman    | You make one call, and the street door comes in.                   | Backup, through the door, on your side                   | Show the badge                        | The system, from the inside        |
+| Exec      | Everybody in this room has a price. You brought a budget.          | Buy out: one of them takes the money and goes home       | Offer them a better job               | The company houses you             |
+| Fixer     | You hid a gun in here three years ago. You hide one everywhere.    | Stash                                                    | Say who they answer to                | You can always get it, and cheaper |
+| Nomad     | Family, and four tons of it, through the wall.                     | The car                                                  | Whistle up your ride                  | A machine of your own outside      |
+
+Playing the NET itself is still not built. The Netrunner's "Tell me more" says so plainly, and the card stops telling
+people to pick somebody else.
+
+**Clothes that matter.** The 90 price buttons become ten outfits, all of which the figure can already wear.
+
+- Eight of the ten cost under the book's 800eb clothing budget as a full outfit (jacket, top, bottoms, shoes: 70 to
+  320eb), so the first one is simply yours. Businesswear is 1,550eb: the Exec's by right, anybody else pays from the
+  purse. High Fashion is 7,500eb: shown, locked, something to want.
+- Each outfit has two or three kinds of place where it belongs, read from the place tags the atlas already has. Dressed for
+  the room is a named +1 on the check card when you talk to people there. Elsewhere there is no penalty; the GM is told
+  you stand out and people remark on it. Before a fight, `standoff.json` `shows` already counts businesswear and High
+  Fashion, and stays as it is. The two never count twice.
+- Pieces and Fashionware are in "Change a piece", for whoever wants them.
+
+### Act two: your past
+
+| Scene               | What the player does                                                                                 | What it does in the game                                                                                                             |
+| ------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| 6 Where you're from | One of eight pictures. Replaces cultural origin, language, family background and childhood.          | A home district you know, one Skill the street taught you, one organization that starts a step colder.                               |
+| 7 Your people       | Four pins on the board, each a real face: **has your back, wants you dead, pays you, supplies you**. | Each is a person in the campaign with one benefit and one price (below).                                                             |
+| 8 What you want     | One of six wants, each with three rungs.                                                             | Shown in Life, measured by the engine, told to the GM. Reaching the top one makes the Screamsheet and leaves something in your home. |
+
+**Where you're from** is the book's ten family backgrounds with the three corporate ones made one: the towers, the convoy,
+the gang block, the Combat Zone, no address, the stacks, the reclaimed ruins, the trade (edgerunner parents). The Skill is
+two free levels, never past 6, and takes the place of the free Language 4, which is given quietly and can be changed in the
+full Skill list.
+
+**Your people.** Three faces to choose from for each pin, or the dice.
+
+- **Has your back.** All six already start at +2, step into a fight (`stepsIn`) and come along on a big job for nothing.
+  What differs is what each is good at: shooting, hitting, patching people up, or machines and locks (`crew.does`). The
+  price is that they ask for things too: one promise on the books from the start (`people-remember`). The Role's old
+  partner question is this person.
+- **Wants you dead.** The enemy comes with a danger rating and **something you walked away with**. A grudge (●) leaves
+  you 200eb. Somebody looking for you (●●) leaves you a real gun or a piece of chrome. Somebody who will come
+  themselves (●●●) leaves you about 1,000eb of something good, and their first move is in the first ten days. It sets
+  how far along their own story starts (`arcs.ts`) and how often they are in your jobs (`nextJob.ts` `tiesFrom`). The
+  Role's "who's gunning for you" is folded in here.
+- **Pays you.** The answer to "if local fixers send me clients, we should actually do this". Three named people: a second
+  fixer, somebody in a gang, somebody inside a company. They start warm, and some of the work on offer is theirs: they are
+  the one who calls, haggles and remembers how it went. The price: whoever they are against starts cold, and a second
+  fixer is something your first one notices. What a job pays stays with the job tiers. (Whoever is calling must be kept out of
+  the cast of their own job: `tiesFrom` would otherwise pick them as a friend who turns up in it.)
+- **Supplies you.** A real shopkeeper, out of the 26 in the city who sell gear. You start as their regular, with the back room open
+  (the `welcome` flag). The price: they expect a favor back, once. "Nobody. I scavenge" is
+  a fourth choice: no shop, and one strange find to start with.
+
+The tragic love question goes. The person does not: one of the city's old flames is still dealt, quietly, and the player
+finds out in play.
+
+**What you want.** A name (Reputation 3, 5, 7). A door that locks (move up, own it, own a good one). Blood (find them,
+face them, end it). The inside (one organization, from stranger to one of theirs). The truth (one thing
+hidden in a district, all of it, then three districts). Nobody left behind (somebody at their best with you, a big job where everybody
+comes home, every debt paid). Rung one is meant to land in the first few evenings. The reward is never a bonus: it is a
+headline, something for the wall, and people having something to say.
+
+### Act three: what you're made of
+
+| Scene                  | What the player does                                                                                                                                                                         | What it does in the game                                                                           |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| 9 Your numbers         | Two doors, both on screen: **hand out 62 points** or **throw all ten dice**. Ten dice land round the figure. Two big reroll chips work on any die, and the better one stays.                 | STATs. Both doors stay open and going back never gives a new throw.                                |
+| 10 What you're good at | Your way already spent the points. Pick three things people say about you ("never misses a lie", "drives like it is stolen") and watch real odds move. **Every Skill** opens the full table. | The three become `support` in `presetEntries`, which already spends 86 points exactly and legally. |
+| 11 The bad night       | A short scene that is played, not read: the night it went wrong with whoever wants you dead. Three beats, two or three choices in each, one or two real rolls with your real numbers.        | What you got out with, a scar or a debt, and who saw. All of it real afterwards.                   |
+
+**The dice are fair.** Rolling each STAT on the Role's own table (the book's fast method) averages 60 to 61 points in
+total. With two rerolls spent on the worst dice it averages 62 to 63, against 62 for handing points out. (20,000 rolls per
+Role; keeping the better die rather than the new one moves that by less than 0.1.) So neither door is the smart one.
+
+**The bad night** replaces the family crisis, what the enemy did, and "Weave my story". It is written by hand, costs
+nothing to run, and doubles as the first lesson in how a roll works, before anything is at stake. Three of them, picked by
+the enemy and by where you are from; more only if the owner wants more after playing them. It never says anything the
+game's own facts about that enemy could contradict. Losing a roll never blocks it; it costs something and moves on. "Let the
+dice tell it" skips to the outcome. What happened stays happened: changing your numbers afterwards does not replay it. The
+second photo is taken the morning after.
+
+**The story read back** is the end of the act. The fixer reads your file as five cards, one at a time, each with its picture
+and under 25 words, made from the lines already written for each answer. Any line can be struck out or rewritten, and what
+is on the cards goes to the GM. No AI call.
+
+### Act four: the street
+
+| Scene              | What the player does                                                                                                                                                                                          | What it does in the game                                                                               |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| 12 The chair       | Your campaign's real ripperdoc, with a face and a voice. Tap a part of the figure, or take one of three jobs: **keep your soul, some work, more metal than meat**. Chrome appears on the body as you pick it. | Chrome, Humanity, EMP, as the book has them. The doc is somebody you have met.                         |
+| 13 What you carry  | Your kit is laid out already, as pictures. Tap a slot for three swaps. One purse. The full shelves are one tap away.                                                                                          | Gear, ammunition, cash. What is not spent is in your pocket.                                           |
+| 14 Where you sleep | One question: which door is yours. Three addresses on a small map, one already picked. Then the first thing you put on the shelf.                                                                             | Home, rent, district. The thing on the shelf is in the room (`most_valued_possession`, already wired). |
+| 15 The file        | The last photo, your board, the fixer's verdict, and one button: **Enter Night City**.                                                                                                                        | The save, as now.                                                                                      |
+
+**The trade, made visible.** As Humanity goes, the figure gains metal, the light in the room goes colder, the photo loses
+warmth, and the numbers are said in human terms: "reading a liar: 7 in 10, now 3 in 10". Your friend has a line about it.
+The other price is what you walk out carrying. For a Medtech the three jobs take 300, 1,300 and 1,900eb of the 2,550, and
+the kit in the next scene packs itself to fit what is left. No job may take so much that a gun, armor and the tool of your
+trade no longer fit. A Netrunner's lightest one still has what they need to work.
+
+**One purse.** The book's 2,550eb for gear and chrome. The printed kits for the ten Roles, chrome and 500eb cash
+included, come to 2,520 to 2,810eb, so starting from a laid-out kit is fair. (Five Netrunner programs were not priced in
+that.) The separate clothing money and the "money about to evaporate" panel go with the 90 buttons.
+
+**Homes** need new pictures: what you see when you open the door, painted, one for each. The 3D rooms stay in the game.
+
+### The photo
+
+Two photographs of the live figure and one generated picture, where today there are three generated ones. They stop being
+one picture that gets less blurred. The earlier ones stay clipped behind the newest.
+
+| When             | What it is                                                               |
+| ---------------- | ------------------------------------------------------------------------ |
+| 2 Who's asking   | A silhouette against the door. Drawn by the page, costs nothing.         |
+| 5 How you look   | **First photo:** the figure, off the camera over the fixer's door. Free. |
+| 11 The bad night | **Second photo:** the figure, the morning after, hard light. Free.       |
+| 12 and 13        | The live figure, in what you just bought. Costs nothing.                 |
+| 15 The file      | **The file photo:** generated. Chrome, clothes, kit, lit properly.       |
+
+The file photo should be the same person. The way to do that is to send the figure's own picture with the request. **Nobody
+has tried it on the image service this app uses**, and trying costs money: a handful of pictures, asked for with a price
+first, in part 4. If it does not work, the figure's face, skin and hair go into the prompt as words, which is already more
+than it gets today. Today's guessed age goes either way.
+
+It is ordered when the player leaves scene 13, so it has two scenes to arrive. **Nothing waits for it.** If it is late or
+fails, the photo of the figure is what gets saved and shown in Life, with Retake where it is now. And if the figure's photo
+turns out good enough on its own, the paid one can go altogether: that is for the owner to say after part 1.
+
+## What stays the book's
+
+| Kept as printed                                                                                                                                | Bent, and why                                                                                                                                                                                         | Gone from creation                                                                                                                               |
+| ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Ten Roles at Rank 4. 62 points, 2 to 8. Ten dice on the Role's own table. 86 Skill points, none past 6. 2,550eb. Humanity, HP and Death Saves. | Two rerolls (the book has none, we had one). Lifepath tables become pictures with effects. An outfit in place of 800eb. One street Skill in place of a free language. The enemy leaves you something. | Streetrat and Edgerunner as separate doors. Cultural origin. The language question. The tragic love question. Rolling how many friends you have. |
+
+## How it is built
+
+No migration is needed. New answers ride in the general Lifepath JSON the way `castPlan` and identity do.
+
+- **A second creator, then a switch.** `/test-create` is public, saves nothing and calls nothing paid, like `/test-home`.
+  It uses the real store, engine and figure, and a written list of handles where the real page asks for ideas. In part 4 the same scenes go behind `/create` and the old panels are deleted.
+- **New answers also write the old rows.** The opening, the Rap Sheet, the character sheet, the cast, the portrait prompt,
+  handle ideas, the home picker and the export all read today's Lifepath shape. Writing the matching old entry beside each
+  new answer keeps every one of them working, and every saved character as it is.
+- **A card and what it does are one row of data**, in `src/data/rules/origins.json` (`houseRule: true`), read by one pure
+  module, `src/engine/origins.ts`. A row whose gain or price nothing reads fails a test.
+- **What a campaign starts with is written once.** Standings, the `welcome` flag, the second person who pays, what the
+  enemy left you and the first promise go in before the flag `ensureCast` sets last, each as a value and not a change, so a
+  dropped connection or a second tab cannot pay anybody twice.
+- **Legal characters** are the same check with two additions: numbers that were rolled, and two levels in the Skill the
+  street taught you on top of the 86.
+- **What the GM is told** is one line, "Who they are", under its own cap in `packetBudget.ts`. It changes the prompt, so
+  `ONE_GM_VERSION` goes up.
+- **The want** is three more kinds of goal in `engine/goals.ts` read from events that exist. That file says it is a price list
+  and not a quest board. This bends that: the player picks it, once, and the engine only measures it. The owner should say
+  yes to that on purpose.
+- **The figure** is up to 5 MB of models and pictures on top of the page (measured on a dev server, where some came down
+  twice). It starts loading during scene 2, behind the silhouette. No 3D on the device, or a slow line, gets a still and
+  every choice still works.
+- **Reused as they are**: `presetEntries`, `checkOdds`, `loadoutHumanity`, `fixerCandidates`, `castCandidates`, the likeness
+  editor and `Turntable`, the dice tray, `itemArt`, `suggestedHome`.
+- **Old drafts** open on the first scene they have no answer for and keep rolled numbers. Saved characters are not touched.
+- **Dice are never fished.** Rolls, rerolls spent and the bad night stay on the draft through every door.
+- **To write by hand:** eight origins, six wants, three nights, ten chrome lists, one line for each friend, enemy and
+  supplier, and what the six fixers and six ripperdocs say in the new scenes (about sixty short lines).
+
+## In what order
+
+Four parts, each its own pull request. The owner plays each one on a phone before the next starts.
+
+**1. Act one, finished.** `/test-create` with the shell and scenes 1 to 5: the meet, who's asking, what you do, how you do it,
+how you look, and the first photo. This is where the look, the button and the figure on a phone are proved or changed.
+
+- _Done when_ the owner has played it on their phone and says the quality is right, and the checks below pass for five
+  scenes.
+- _Art first:_ one Role all the way (its moment, its loop and its three ways) before any of the others. The Medtech, say. If the
+  owner likes that Role, the prompts are right and the rest can be made. If not, five were wasted and not a hundred. The other
+  nine Roles use today's paintings until then.
+
+**2. Your past, and what you're made of.** Scenes 6 to 11 on the same page, with the three bad nights and the read-back.
+
+- _Done when_ every combination the page can produce is a legal character, and no scene is just a form.
+
+**3. The game keeps its word.** Everything a card promises, working in Life, for characters that have the new answers. Nobody
+has them yet, so nothing changes for anybody.
+
+- _Done when_ every gain and every price in the data has a test that starts a campaign in memory and finds it there, and every
+  rung of every want can be reached by all ten Roles.
+
+**4. The street, and the switch.** Scenes 12 to 15, the file photo, saving, old drafts, `/create` on the new scenes, the old
+panels deleted.
+
+- _Done when_ the owner has made a character on the real site, played their first evening, and seen their fixer, friend,
+  enemy, the person who pays and the shop all be who they picked.
+
+The rest of the art lands whenever it is ready. Every picture has a named slot and a stand-in.
+
+## How we will know it works
+
+**Checked by machine, on every part**
+
+- A browser walks every scene at 390×664, 360×640 and 1280×720: the button is in the same place, the page does not scroll,
+  nothing is cut off, no script error, axe is clean. It uses the fake session `e2e/portrait.spec.ts` already has.
+- No scene shows more than 80 words before a tap (the mock-up's worst is 85, "Where you're from").
+- All-dice from any scene, for ten Roles and thirty ways, ends in a character the save accepts.
+- Reload, Back and a second tab: nothing lost, no roll given twice, nothing granted twice.
+- With 3D off, and with the figure's files blocked, every scene can still be finished.
+- Saved characters and drafts from before still open in the roster, the Rap Sheet, the opening and Life.
+- No request to a paid route from `/test-create` at all, and from `/create` only the file photo, handle ideas and retakes.
+- Nothing the player sees is a rule note, or names a rule that is ours to follow.
+
+**Judged by looking.** Every pull request has a picture of every scene at phone and desktop size, beside today's page.
+
+**Judged by the owner, playing.** Did you ever look for the button? Did a Role make you want to be it? Was any scene a chore?
+How long did it take? The target of 12 to 15 minutes is a guess until then.
+
+**Still not known**
+
+- How the figure runs on a real phone. Its own notes say nobody has checked. Part 1 answers it.
+- Whether the image service can keep the figure's face. Part 4 answers it, with the owner's go-ahead.
+- Whether the GM makes good use of who you said you were. A test can show it is told; only play shows it is used. The owner's
+  own play comes first, and a paid check only if that is not enough.
+- Whether the numbers feel right: what an enemy leaves you, how often the person who pays calls. They are data, to be tuned.
+
+## Questions for the owner
+
+Each has a recommendation, and silence can mean "go with it".
+
+1. The tragic love question goes, and the old flame turns up as a surprise. **Yes.**
+2. The bad night is played, with real rolls. **Yes.**
+3. A reroll keeps the better die. **Yes.**
+4. A more dangerous enemy leaves you with something better. **Yes.**
+5. What you want is tracked in Life with three rungs. **Yes.**
+
+The ripperdoc's tab was a sixth. It is gone.
+
+## Part 1, as built
+
+The owner said "Build part 1", with yes to all five questions. It is `src/features/creator`, on `/test-create`.
+Pictures: [a phone](character-creation/part-1-phone.jpg), [a desktop](character-creation/part-1-desktop.jpg), and
+[the same pages today](character-creation/before.jpg).
+
+- **Pictures that stand in for better ones.** Each new file in [the art list](character-creation-art.md) drops into its slot.
+  - Role cards are today's ten Role paintings, cropped to the person. They wait for `moment-<role>`, still or moving.
+  - The three ways show places from the pictures we already have. They wait for `way-<role>-<way>`.
+- **The photo** is taken off the live figure on the player's own device, as a frame from the camera over the fixer's door.
+  Taking another costs nothing. Without 3D it is a dark shape against the light, and the scene says to pick by name.
+- **Six fixers move** once picked, from the films we already had. The films do not loop, so each fades back to its still between takes.
+- **Ten whole faces** to pick by name, beside the full editor behind Fine-tune. New faces are dealt their own hair, skin and features.
+- **The dice in "How you look"** throw clothes, hair, face and manner together.
+- **On its side** a phone has no room for a scene, so that scene scrolls. Upright, nothing does.
