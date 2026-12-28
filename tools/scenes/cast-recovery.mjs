@@ -116,6 +116,8 @@ try {
     ["missing-face", "portrait", ["vex.webp"], [false, true]],
     ["missing-small", "room", ["room/hide.webp"], [true, true]],
     ["missing-board", "room", ["board.bin"], [true, true]],
+    ["missing-cut", "room", ["room-hair-mohawk.bin"], [true, true]],
+    ["lost-cut", "board", ["room-hair-mohawk.bin", "crests.bin"], [true, false]],
     ["missing-close", "portrait", ["crests.bin"], [true, true]],
     ["missing-both", "board", ["crests.bin", "board.bin"], [true, false]],
     ["lost-saint", "board", ["fitted-sol.bin", "board-sol.bin"], [true, false]],

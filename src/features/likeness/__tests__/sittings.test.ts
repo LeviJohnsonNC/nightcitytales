@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { BASE_FACE, readLikeness } from "@/engine/likeness";
@@ -41,6 +41,26 @@ describe("paired portrait fittings", () => {
         expect(needsFittings(new Set([...standard, ...extra]))).toBe(true);
       }
     }
+  });
+  it("loads only the worn cut and fits each board look inside the pilot's shared body budget", () => {
+    const pilotBoard = 1_504_416;
+    for (const [id, { look, thing }] of Object.entries(CAST)) {
+      if (thing) continue;
+      const { surfaces } = design(look);
+      const packs = new Set([...surfaces].map(boardFile));
+      let bytes = 0;
+      for (const pack of packs) {
+        bytes += statSync("public/images/people/models/" + pack + ".bin").size;
+        for (const piece of file(pack).pieces)
+          if (piece.name.startsWith("hair-")) expect(surfaces, id).toContain(piece.name);
+      }
+      expect(bytes, id).toBeLessThan(pilotBoard);
+    }
+    expect(detailFile("fitted-oscar-beard-stubble")).not.toBe(
+      detailFile("fitted-oscar-beard-full"),
+    );
+    expect(detailFile("shell-bunker")).toBe(detailFile("sling-bunker"));
+    expect(detailFile("shell-bunker")).not.toBe(detailFile("shell-vector"));
   });
   it("mounts a dedicated head for every human, keeping Vex's original", () => {
     for (const [id, { look, thing }] of Object.entries(CAST)) {

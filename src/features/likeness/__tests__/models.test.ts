@@ -1082,7 +1082,7 @@ describe("the models packed for Studio", () => {
       expect(parts).not.toContain(absent);
   });
   it("packs smooth strand directions separately from a hand on both mesh tiers", () => {
-    for (const file of ["board", detailFile("hair-long")]) {
+    for (const file of [boardFile("hair-long"), detailFile("hair-long")]) {
       const { vertices } = readModel(bytes(file));
       const data = new DataView(vertices.buffer, vertices.byteOffset, vertices.byteLength);
       let encoded = 0,

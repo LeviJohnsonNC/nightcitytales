@@ -19,7 +19,9 @@ Approved starting point [#601](https://github.com/LeviJohnsonNC/nightcitytales/p
 
 - 2026-12-28 20:43 UTC. Through `5b8f1aeb` pushed. The nape was picking up lines on the forehead. Changed the sample, checked 12 cuts at 90°, 123° and 174°, and rendered all ten stock portraits (Vex unchanged). Production build passed. Against `487d3933`, the first 8 compiled game samples on Metal show another 83 KiB of meshes for Rivet at home and 956 KiB for Harker at the docks. Those are aggregate file sizes for distinct requests. Checked offline totals against the live loads. All 120 seeded Role × setup combinations currently cost more. Inspect how unused parts are bundled before signing off. Both local builds request a host-only audio path that is unavailable locally. Audio is outside this review.
 
+- 2026-12-28 20:49 UTC. The first split lowered all downloads but still grew buffers in five Maestro pairings. Separated further overlapping styles. `tools/art/models/sceneCost.ts` verifies both builds under 10 Roles × 12 setups and ten stock room looks. Savings for each fight range from 417,086 to 1,711,043 compressed bytes, and 338,272 to 12,389,008 geometry bytes. Costs 3–27 extra file requests. Matched 1,925 named surfaces across both mesh tiers against the previous build, including all 5,868,260 vertices and their shadow and visible triangles. 260 tests, lint on touched files and typecheck passed. Chromium and WebKit recovered from a missing cut. WebKit uses the project’s temporary 2215 cache. The Rivet / Two-Thumbs visit passed the framing and speech checks on both builds. Looking closely at the guest exposed streaks in the bare scalp at this angle.
+
 ## Remaining
 
-- Remove downloads of unrelated cuts, armor and trims. Recheck all 10 rooms and 120 seeded scenarios, including transfer and upload measurements in game. Keep the visible geometry and remember that additional requests have a cost.
-- Verify the final cast, customization, outfits, visitors and combat. Publish the comparison and run full checks on #603. Local fixtures only. Owner merges.
+- Check skin continuity on bare crowns, then review the full cast, outfits, actual visitors and live fights. Verify transfers, frame times and request overhead against the approved build.
+- Publish evidence, run the final gates and finalize #603 for the owner. Local fixtures only.

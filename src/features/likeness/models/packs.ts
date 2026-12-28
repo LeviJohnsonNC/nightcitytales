@@ -1,6 +1,8 @@
-/** Keep the shared figures together. The additional room surfaces of
- * each measured head travel only with the person wearing them. */
+/** The room and the combat board share a body and props. Hair is the
+ * largest family of mutually exclusive pieces. Keep only worn cuts and
+ * faces on each canvas, including when the player has visitors. */
 export function boardFile(part: string) {
+  if (part.startsWith("hair-")) return "room-" + part;
   return part.startsWith("fitted-") ? "board-" + part.split("-")[1] : "board";
 }
 /** Both tiers have separate fittings. A room can load only its
@@ -11,7 +13,7 @@ export function needsFittings(packs: ReadonlySet<string>) {
 }
 
 export function isBoardFile(id: string) {
-  return id === "board" || id.startsWith("board-");
+  return id === "board" || id.startsWith("board-") || id.startsWith("room-hair-");
 }
 
 const outfits: Record<string, string> = {
@@ -21,25 +23,25 @@ const outfits: Record<string, string> = {
   host: "service",
   lapel: "service",
   salvage: "service",
-  street: "outerwear",
+  street: "street",
   hoodie: "outerwear",
-  field: "outerwear",
+  field: "field",
   shell: "outerwear",
   jersey: "basics",
   ribbed: "basics",
-  worker: "basics",
-  outlaw: "basics",
+  worker: "worker",
+  outlaw: "outlaw",
   satin: "nightlife",
-  clubber: "nightlife",
+  clubber: "clubber",
   pulse: "nightlife",
   splice: "nightlife",
   formal: "evening",
-  tailcoat: "evening",
-  veil: "evening",
-  duster: "evening",
+  tailcoat: "tailcoat",
+  veil: "veil",
+  duster: "duster",
   smock: "uniforms",
-  triage: "uniforms",
-  issue: "uniforms",
+  triage: "triage",
+  issue: "issue",
 };
 /** Independent files. A camera or a Tech's deployable never has to pull
  * a portrait, a uniform, or another machine into the same scene. */
@@ -53,6 +55,7 @@ export function detailFile(part: string) {
     if (part.endsWith("-hair-braids")) return "fitted-" + id + "-braids";
     if (part.endsWith("-hair-bun")) return "fitted-" + id + "-bun";
     // Keep optional facial hair and equipment out of a bare portrait.
+    if (part.endsWith("-beard-stubble")) return "fitted-" + id + "-stubble";
     const trim = part.includes("-beard-")
       ? "-whiskers"
       : /-(optic[LR]|eye[LR]|scope[LR]|tattoo)$/.test(part)
@@ -73,29 +76,21 @@ export function detailFile(part: string) {
     return "longarms";
   }
   if (part === "vex" || part === "solo") return "signature";
-  if (/^hair-(?:tousled|swept|fall)$/.test(part)) return "waves";
-  if (part === "hair-coils" || part === "hair-cascade") return "coils";
+  if (part === "hair-swept" || part === "hair-fall") return "waves";
+  if (
+    /^hair-(?:coils|cascade|tousled|spikes|braids|bob|sidecut|sidefall|afro|curls|ponytail|fade|crop)$/.test(
+      part,
+    )
+  )
+    return part.slice(5);
   if (part === "sunhat" || part === "plait-low") return "straw";
   if (part === "hair-pinned" || part === "knot" || part === "plait") return "pinned";
-  if (part === "hair-braids") return "braids";
   if (part === "hair-long") return "lengths";
-  if (part === "hair-bob") return "bob";
-  if (part === "hair-sidecut" || part === "hair-sidefall") return part.slice(5);
-  if (part === "hair-afro") return "afro";
-  if (part === "hair-curls") return "curls";
   if (part === "hair-bun") return "ties";
-  if (part === "hair-ponytail") return "ponytail";
-  if (part === "hair-spikes" || part === "hair-mohawk") return "crests";
-  if (part === "hair-fade") return "fade";
-  if (part === "hair-crop") return "crop";
+  if (part === "hair-mohawk") return "crests";
   if (part === "hair-undercut") return "salon";
-  if (
-    part === "hat-braids" ||
-    part === "hat-bob" ||
-    part === "hat-long" ||
-    part === "tieback" ||
-    part === "hat-curls"
-  )
+  if (part === "tieback") return "tieback";
+  if (part === "hat-braids" || part === "hat-bob" || part === "hat-long" || part === "hat-curls")
     return "tucked";
   if (part.startsWith("hair-")) return "cuts";
   if (part === "satin-lapels") return "evening";
@@ -103,7 +98,12 @@ export function detailFile(part: string) {
     return "leather";
   const cut = /^(?:coat|collar|sling|upper|cuff|fold)-([a-z]+)/.exec(part);
   if (cut && Object.hasOwn(outfits, cut[1]!)) return outfits[cut[1]!]!;
+  // A matching strap belongs to the same pack as its vest. Separate the
+  // heavy shells and the soft caps from gear commonly seen on patrol.
+  const vest = /^(?:shell|sling)-(kevlar|aegis|bunker)$/.exec(part);
+  if (vest) return "vest-" + vest[1];
   if (/^(?:shell-|sling-|carrier$)/.test(part)) return "jackets";
+  if (/^(?:pad-(?:strap|welt|contacts|powered)|servo)$/.test(part)) return "braces";
   if (/^(?:pad-|servo$|knees$|tasset[LR]$)/.test(part)) return "guards";
   if (
     /^(?:optic|eye|scope|ear[LR]|array|seams|temples|jawBrace|boom|tattoo|bridge|septum|earrings)/.test(
@@ -112,7 +112,8 @@ export function detailFile(part: string) {
   )
     return "implants";
   if (/^(?:skate|leg|thruster)[LR]$/.test(part)) return "cyberlegs";
-  if (/^(?:light-)?(?:platforms|trainers|heels)[LR]$/.test(part)) return "nightshoes";
+  if (/^(?:light-)?trainers[LR]$/.test(part)) return "trainers";
+  if (/^(?:light-)?(?:platforms|heels)[LR]$/.test(part)) return "nightshoes";
   if (
     /^(?:pants|boots|riderBoot|reflector|shoes|light-boots|satchel|calf-|slim|pressed|plain)/.test(
       part,
@@ -121,19 +122,17 @@ export function detailFile(part: string) {
     return "footwear";
   // The mirror and most portraits need a single pair of glasses.
   // Keep the helmet shell, rebreather and uniform fittings out of it.
-  if (/^(?:goggles|wrap|lifted|rounds|glasses|patch|screen|shades)$/.test(part))
-    return "spectacles";
-  if (
-    /^(?:ballistic|headRails|flakBand|shield|respirator|mandible|jaw|leathercap|kevlarcap|hood)$/.test(
-      part,
-    )
-  )
+  if (/^(?:goggles|wrap|lifted)$/.test(part)) return "goggles";
+  if (/^(?:rounds|glasses|patch|screen|shades)$/.test(part)) return "spectacles";
+  if (part === "kevlarcap" || part === "leathercap") return "caps";
+  if (/^(?:ballistic|headRails|flakBand|shield|respirator|mandible|jaw|hood)$/.test(part))
     return "visors";
   if (/^(?:scrubMask|bandana|scrubcap|headscarf)$/.test(part)) return "headwraps";
   if (/^(?:cap|beanie|brim|brimBadge|peaked|hardhat|firehat|chef|catEars)$/.test(part))
     return "hats";
   if (/^(?:head|belt|fore|wrist[LR]|hand|metal|alloyHand|glove|seal|reader|bare|bionic)/.test(part))
     return "detail";
+  if (part === "fur" || part === "backpack") return part;
   return "accessories";
 }
 

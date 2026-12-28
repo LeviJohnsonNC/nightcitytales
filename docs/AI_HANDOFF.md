@@ -1,4 +1,4 @@
-**Character cast · 2026-12-28 20:43 UTC** · [PR #603](https://github.com/LeviJohnsonNC/nightcitytales/pull/603) · codex/character-cast-fittings from the approved 487d3933 (#601), isolated checkout in /private/tmp/nct-four-integration-01a2af4d. [Milestone 6 progress, evidence and next steps](character-cast/PROGRESS.md). Refined a seam and updated the ten Role images. Profiling heavier fights before the final gallery, behavior tests and launch checks. Owner merges.
+**Character cast · 2026-12-28 20:49 UTC** · [PR #603](https://github.com/LeviJohnsonNC/nightcitytales/pull/603) · codex/character-cast-fittings from the approved 487d3933 (#601), isolated checkout in /private/tmp/nct-four-integration-01a2af4d. [Milestone 6 progress, evidence and next steps](character-cast/PROGRESS.md). Mesh and cost checks complete. Next check bare crowns under high camera angles and capture the final cast, room and fights. Owner merges.
 
 # Character creation, rebuilt: part 2 built · 28 December 2026 18:10 UTC
 
