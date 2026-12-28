@@ -638,6 +638,38 @@ describe("the models packed for Studio", () => {
         for (const names of banks) expect(names.has(piece), piece).toBe(true);
     }
   });
+  it("sews the two shirt collars around the neck opening and reserves the tag rims for the close view", () => {
+    for (const cut of ["ribbed", "jersey"]) {
+      const name = "coat-" + cut;
+      for (const file of ["board", detailFile(name)]) {
+        const { vertices, indices, pieces } = readModel(bytes(file));
+        const view = new DataView(vertices.buffer, vertices.byteOffset, vertices.byteLength);
+        const cloth = pieces.find((p) => p.name === name)!;
+        let collar = 0,
+          tags = 0,
+          firstRow = Infinity;
+        for (const index of indices.subarray(cloth.first, cloth.first + cloth.count)) {
+          const j = index * STRIDE;
+          const z = view.getInt16(j + 4, true) / 16;
+          const finish = vertices[j + 22];
+          if (finish === FINISH.knit && z > 1520) collar++;
+          if (finish === FINISH.nickel && z > 1320) tags++;
+          // The black centre at the top of the source panel is empty
+          // space. A front-facing triangle there paints a hole on the chest.
+          if (
+            finish === FINISH.fabric &&
+            Math.abs(view.getInt16(j, true) / 16) < 24 &&
+            view.getInt16(j + 2, true) > 0
+          )
+            firstRow = Math.min(firstRow, view.getInt16(j + 14, true) / 8);
+        }
+        expect(collar, name).toBeGreaterThan(0);
+        expect(tags > 0, name).toBe(cut === "ribbed" && file !== "board");
+        expect(firstRow, name).toBeGreaterThanOrEqual(97);
+        expect(firstRow, name).toBeLessThan(127);
+      }
+    }
+  });
   it("bends the Kevlar shoulder panels with the same two joints as the jacket sleeves", () => {
     for (const file of ["board", detailFile("pad-strap")]) {
       const { vertices, indices, pieces } = readModel(bytes(file));

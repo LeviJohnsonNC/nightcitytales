@@ -48,6 +48,7 @@ const pigments: Partial<Record<Pattern, number>> = {
   issue: 9,
   outlaw: 10,
   duster: 11,
+  ribbed: 12,
 };
 export type Wear = Look["wear"] | Equipment["layer"];
 export const cuts = {

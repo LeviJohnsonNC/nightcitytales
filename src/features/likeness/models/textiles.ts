@@ -99,6 +99,14 @@ vec3 cutCloth(vec4 uv,float by){
     float bib=front*(1.-by)*(1.-smoothstep(fabric.w==11.?190.:410.,586.,uv.y));
     body=mix(body,tex,.12+.79*bib);
   }
+  if(fabric.w==12.){
+    // The plates under the wire rims are brushed steel. Dye only the
+    // surrounding jersey, keeping both metal tags neutral.
+    vec2 p=abs(uv.xy-vec2(449.,292.));
+    float pair=(1.-smoothstep(39.,47.,p.x))*(1.-smoothstep(47.,57.,p.y));
+    float stamp=smoothstep(.17,.29,l)*pair*(1.-by);
+    body=mix(body,tex,stamp);
+  }
   body=mix(body,tex,steel);
   body+=tex*.14*max(0.,1.5*l-.22)*(1.-smoothstep(.53,.81,l));
   vec3 welt=mix(paint[8]*clamp(tex.r*1.58,.31,1.05),tex,.095);

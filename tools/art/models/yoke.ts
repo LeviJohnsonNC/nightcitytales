@@ -1,7 +1,132 @@
-import { type Sculpt, type Vertex, TAU, smooth, lerp, bell } from "./mesh";
+import { type Sculpt, type Vertex, TAU, smooth, lerp, bell, section } from "./mesh";
+import { add } from "@/features/play/people/frames";
 import { leather } from "./leather";
 
 type Surface = (a: number, d: number, e?: number) => Vertex;
+/** Ribbed facing around an open armhole. Keep the stitches on the
+ * chest so the arm can roll independently under them when aiming. */
+export function binding(m: Sculpt, panel: Surface) {
+  for (const side of [-1, 1]) {
+    const rim = (a: number, t: number, extra = 0): Vertex => {
+      const c = Math.cos(a),
+        s = Math.sin(a);
+      const width = 2 * t - 1;
+      const radius = s > 0 ? 0.532 : 0.637;
+      const d = 83 - (78 + width * 4.9) * c;
+      const swivel = side * (Math.PI * 0.5 - (radius + 0.078 * c + 0.053 * width) * s);
+      const roll = 1.91 * bell(t - 0.32, 0.231) + 0.67 * bell(t - 0.82, 0.1);
+      const v = panel(swivel, d, 1.91 + roll + extra);
+      return {
+        ...v,
+        p: [v.p[0], v.p[1], v.p[2] + (3.75 + roll + extra) * smooth(18, 0, d)],
+        uv: [a * 84, t * 14],
+        occlusion: 0.71 + 0.24 * bell(t - 0.47, 0.34),
+      };
+    };
+    m.ring("knit", 58, 6, rim, side < 0);
+    m.detail = true;
+    m.tube(
+      "frame",
+      5,
+      54,
+      (t) => rim(t * TAU, 0.89, 0.75).p,
+      0.87,
+      (t) => ({ joint: rim(t * TAU, 0.89).joint! }),
+    );
+    m.detail = false;
+  }
+}
+
+/** The two chains and tag faces follow the drawing in the shirt. Read
+ * positions back from its front panel so the edges stay on their paint,
+ * including when the torso weights change in the middle of the stamp. */
+export function tags(m: Sculpt, panel: Surface) {
+  if (m.room) return;
+  m.detail = true;
+  const at = (x: number, y: number, h: number): Vertex => {
+    let a = (449 - x) / 286,
+      d = (y - 105) / 1.54 - 25;
+    for (let i = 0; i < 3; i++) {
+      const [u, v] = panel(a, d).uv!;
+      a += (u - x) / (284 * Math.cos(a));
+      d += (y - v) / 1.54;
+    }
+    const p = panel(a, d);
+    return { ...p, p: [p.p[0], p.p[1] + h, p.p[2]] };
+  };
+  const strand = (path: (t: number) => Vertex, width: number, count: number, edge = false) => {
+    m.tube(
+      edge ? "frame" : "nickel",
+      5,
+      count,
+      (t) => path(t).p,
+      width,
+      (t) => ({ joint: path(t).joint }),
+    );
+  };
+  // Sample the two necklace paths in the panel's own pixels. Both
+  // chains cast a narrow dark line on the pale and dark dyes.
+  const chains = [
+    [0, 199, 249],
+    [27, 190, 228],
+    [51, 172, 199],
+    [71, 150, 168],
+    [87, 129, 141],
+    [99, 109, 122],
+    [105, 99, 110],
+  ];
+  for (const side of [-1, 1]) {
+    const upper = (t: number) => at(447 + side * 99 * t, section(chains, 99 * t, 1), 1.82);
+    const lower = (t: number) =>
+      at(447 + side * (7 + 97 * t), section(chains, 7 + 97 * t, 2), 2.37);
+    for (const curve of [upper, lower]) {
+      strand(curve, 1.48, 23, true);
+      strand((t) => ({ ...curve(t), p: add(curve(t).p, [0, 0.8, 0.52]) }), 1.04, 25);
+    }
+  }
+  // One tag crosses the other. Each catches a narrow specular edge
+  // while the original scratches and recessed eyelets stay on the face.
+  for (const [cx, cy, tilt, height] of [
+    [463, 282, -0.205, 3.42],
+    [434, 301, 0.151, 6.35],
+  ] as const) {
+    const badge = (u: number, v: number, lip = 0) => {
+      const x = (u - 0.5) * (42 - 10 * bell(Math.min(v, 1 - v), 0.064));
+      const y = (v - 0.5) * (78 - 10 * bell(Math.min(u, 1 - u), 0.07));
+      return at(
+        cx + x * Math.cos(tilt) - y * Math.sin(tilt),
+        cy + y * Math.cos(tilt) + x * Math.sin(tilt),
+        height + v * 1.28 + lip,
+      );
+    };
+    m.patch("sleeve", 10, 13, badge, false, true);
+    for (const path of [
+      (t: number) => badge(0.02, t),
+      (t: number) => badge(0.98, t),
+      (t: number) => badge(t, 0.02),
+      (t: number) => badge(t, 0.98),
+    ])
+      strand(path, 1.22, 13);
+    strand(
+      (t) => badge(0.5 + Math.cos(t * TAU) * 0.135, 0.13 + Math.sin(t * TAU) * 0.072, 0.5),
+      1.32,
+      14,
+      true,
+    );
+    strand(
+      (t) =>
+        badge(
+          0.5 + 0.052 * Math.cos(t * TAU),
+          0.04 + 0.09 * Math.sin(t * TAU),
+          1.62 * Math.cos(t * TAU),
+        ),
+      1.17,
+      14,
+    );
+  }
+  m.detail = false;
+}
+
 /** This saddle runs across the shoulder from the front of the collar to
  * the back yoke. The arm is free to roll under it in a two-handed stance.
  * Measure the slider and the piping on the same cut as the sling. */

@@ -1,5 +1,5 @@
 import { webbing } from "./webbing";
-import { saddle, zip } from "./yoke";
+import { binding, saddle, tags, zip } from "./yoke";
 import { pressed } from "./pressed";
 import { type V } from "@/features/play/people/frames";
 import { type Cut, patterns } from "./patterns";
@@ -16,7 +16,7 @@ import {
   clamp,
 } from "./mesh";
 import { sleeves } from "./sleeves";
-import { streetCollar, sweater, workCollar } from "./necklines";
+import { crewNeck, streetCollar, sweater, workCollar } from "./necklines";
 
 // Millimetres below the shoulder line, half-width, front and back depth.
 // Waist closes into the trouser rise. The lapels have their own seam allowance.
@@ -112,8 +112,12 @@ const point = (cut: Cut, a: number, d: number, extra = 0): Vertex => {
   // Keep the fibre direction through the shoulder. Each row of the neck
   // opening needs real height on the garment, even above the front yoke.
   const turtleneck = cut === "field" || cut === "shell" || cut === "worker";
-  const start = cut === "ribbed" ? 76 : turtleneck ? g.shoulder - 51 : g.chin + 13;
-  const v = lerp(uvY, start, smooth(42, -33, d)) + (turtleneck ? 7 : 17) * s * s * neck;
+  const start = turtleneck ? g.shoulder - 51 : g.chin + 13;
+  // The opening above the front panel is filled by the real neck.
+  const v =
+    cut === "ribbed" || cut === "jersey"
+      ? lerp(105, g.hem, clamp((d + 25) / (base + 25))) - 31 * s * s * neck
+      : lerp(uvY, start, smooth(42, -33, d)) + (turtleneck ? 7 : 17) * s * s * neck;
   const shadow =
     1 - 0.23 * smooth(0.72, 0.99, Math.abs(s)) - 0.16 * neck - 0.07 * bell(d - base + 55, 6);
   return {
@@ -130,6 +134,8 @@ export const spineDepth = (z: number) => point("street", Math.PI, 1503 - z).p[1]
 
 function collar(m: Sculpt, cut: Cut) {
   if (cut === "formal") return;
+  if (cut === "ribbed" || cut === "jersey")
+    return crewNeck(m, (a, d, h) => point(cut, a, d, h), cut === "ribbed");
   if (cut === "street") return streetCollar(m);
   if (cut === "worker" || cut === "outlaw") return workCollar(m, cut === "outlaw");
   if (cut === "duster") return sweater(m, 1558);
@@ -155,9 +161,7 @@ function collar(m: Sculpt, cut: Cut) {
     };
   };
   m.joint = "chest";
-  const turtleneck = ["field", "shell", "worker", "ribbed", "clubber", "jersey", "splice"].includes(
-    cut,
-  );
+  const turtleneck = ["field", "shell", "worker", "clubber", "splice"].includes(cut);
   m.ring(turtleneck ? "rubber" : "sleeve", 46, 12, (a, t) => neck(a, t));
   if (turtleneck) {
     m.tube("frame", 6, 48, (t) => neck(t * TAU, 0.146, 2).p, 1.92);
@@ -234,6 +238,10 @@ export function jackets(m: Sculpt) {
       };
     });
     collar(m, cut);
+    if (cut === "ribbed") {
+      binding(m, (a, d, h) => point(cut, a, d, h));
+      tags(m, (a, d, h) => point(cut, a, d, h));
+    }
     if (cut === "street") {
       saddle(m, (a, d, h) => point(cut, a, d, h));
       zip(m, (a, d, h) => point(cut, a, d, h));

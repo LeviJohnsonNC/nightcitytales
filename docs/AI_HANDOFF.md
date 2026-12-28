@@ -1,4 +1,4 @@
-**Models · 2026-12-28 11:22:48 UTC** · codex/night-city-character-models with main f908d0fb, checked through 0db4cf8b. [Evidence and checkpoints](character-models/PROGRESS.md). Fit the two short shirt collars and inspect the rolled seams. Refresh the private viewer and footage from the verified meshes, then review game captures, complete regression checks and leave #597 ready.
+**Models · 2026-12-28 11:31:44 UTC** · codex/night-city-character-models with main f908d0fb, checked through 0fde34dc. [Evidence and checkpoints](character-models/PROGRESS.md). Try a small matching face in the existing aiming panel using only already loaded assets. Keep the current controls and measure at phone width before accepting. Refresh gallery and film, full checks and owner review.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

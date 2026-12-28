@@ -445,3 +445,9 @@ Next — Push the new portraits, check the space available to the actor on narro
 Pushed 0db4cf8b to #597, 2/2 green. At home the resident finishes the first walk with a planted turn, cleared by a new route or task. Small screens share the walking hint strip with temporary messages, the local preview keeps its extra buttons clear and Follow can show the actor's face. homeLook1 passed scoped lint, typecheck and 403 tests. Inspected the entrance and layout at 14 sizes in Chromium and WebKit (hudE and hudESafari). All six desktop and phone camera cases passed in closeComfort. Moved the phone assertions into parallel reads, verified the updated phone case in closeLayout. The 33-shot reel proof revealed a shirt collar crossing the chest texels in a close-up.
 
 Next — Fit the two short shirt collars and inspect the rolled seams. Refresh the private viewer and footage from the verified meshes, then review game captures, complete regression checks and leave #597 ready.
+
+## 2026-12-28 11:31:44 UTC · codex/night-city-character-models at 0fde34dc
+
+The home changes at 0fde34dc are on #597 with both jobs green. Rebuilt the two crew necks so the collar and skin meet above the shirt. Bound the sleeveless openings, rounded the shoulders in aim, and raised the two steel tags and chains off the ribbed shirt. Compared topsBefore, shirtA–E, shirtD and tagRaisedE on the two frames in rest and aim. shirtSweep passed typecheck, scoped lint and 408 tests including both levels of detail and the collar UV boundary. The extra chain geometry stays off the board.
+
+Next — Try a small matching face in the existing aiming panel using only already loaded assets. Keep the current controls and measure at phone width before accepting. Refresh gallery and film, full checks and owner review.

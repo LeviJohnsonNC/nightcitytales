@@ -34,6 +34,25 @@ const limb = [
   [536, 29, 33],
 ];
 
+// Skin crosses the shoulder joint without a sleeve seam. Build the three
+// heads of the deltoid broadly around it and let them narrow to a point
+// between the biceps and triceps. Distances are from the glenoid socket.
+function upperArm(d: number, s: number, c: number) {
+  const top = bell(d - 24, 67);
+  const side = bell(s - 0.99, 0.58);
+  const front = bell(c - 0.93, 0.44);
+  const back = bell(c + 0.89, 0.52);
+  const channel = bell(d - 121 + 54 * c * c, 23) * smooth(-0.1, 0.5, s);
+  return (
+    top * (3.3 * side + 3.2 * front + 2.4 * back) -
+    channel * 2.9 +
+    4.8 * back * bell(d - 174, 68) +
+    3.1 * side * bell(d - 169, 57) -
+    1.83 * bell(c - 0.49, 0.21) * side * bell(d - 167, 68) -
+    2.1 * front * bell(d - 240, 29)
+  );
+}
+
 export function sleeveCut(side: Side, cut: Cut | "bare" | "bionic") {
   const right = side === 1;
   const suffix = right ? "R" : "L",
@@ -64,7 +83,7 @@ export function sleeveCut(side: Side, cut: Cut | "bare" | "bionic") {
       accordion;
     const cuff = bell(d - 489, 15) * 5.7 - bell(d - 501, 4) * 4;
     const fold = exposed ? 0 : tight ? 0.23 * wave : crisp ? 0.41 * wave : wave + cuff;
-    const add = start * ease + fold + lift;
+    const add = start * ease + fold + lift + (cut === "bare" ? upperArm(d, s, c) : 0);
     const outside = section(limb, d, 1) + add;
     const biceps = bell(d - 145, 61) * bell(c - 1, 0.28);
     const radius = section(limb, d, 2) + add + biceps * (exposed ? 4 : 1.6);
@@ -72,13 +91,17 @@ export function sleeveCut(side: Side, cut: Cut | "bare" | "bionic") {
       z = radius * c;
     // Tuck the open ring inside the yoke. Near the clavicle the fabric
     // stays with the chest as the arm rolls forward into aim.
-    const turn = smooth(53, -55, d);
-    const tuck = smooth(-17, -55, d);
+    const turn = smooth(exposed ? 63 : 53, -55, d);
+    const tuck = exposed ? 0.24 * smooth(-34, -55, d) : smooth(-17, -55, d);
     const seat = mix(shoulder(x, d, z), [side * (exposed ? 144 : 132), -18, 1472], tuck * 0.79);
-    const p = mix(seat, elbow(x, d - 285, z), joint);
+    const mixed = mix(seat, elbow(x, d - 285, z), joint);
+    // Round the exposed shoulder above the armhole. Allow the mass of
+    // the deltoid to build above the pivot and taper down to the arm.
+    const cap = exposed ? bell(d + 6, 45) * smooth(-0.46, 0.79, s) : 0;
+    const p: typeof mixed = [mixed[0] + 2.65 * cap * side, mixed[1], mixed[2] + 5 * cap];
     const bone =
       turn > 0
-        ? ([arm, "chest", turn * (exposed ? 0.48 : 0.67)] as const)
+        ? ([arm, "chest", turn * (exposed ? 0.32 : 0.67)] as const)
         : joint === 1
           ? fore
           : ([arm, fore, joint] as const);
@@ -199,7 +222,17 @@ function tailor(m: Sculpt, side: Side, cut: Cut | "bare" | "bionic") {
     finish,
     30,
     bare ? 48 : short ? 21 : 33,
-    (a, t) => span(a, lerp(-55, bare ? 544 : Math.min(344, reach), t)),
+    // Spend a few more rings around the bare shoulder cap. Moving
+    // down a long arm at a fixed step made the deltoid look squared off.
+    (a, t) =>
+      span(
+        a,
+        lerp(
+          -55,
+          bare ? 544 : Math.min(344, reach),
+          bare ? (t * (1 - 0.67 * Math.exp(-6 * t))) / (1 - 0.67 * Math.exp(-6)) : t,
+        ),
+      ),
     !right,
   );
   if (cut === "street" || cut === "duster") topPanel(m, span, right, cut === "duster");

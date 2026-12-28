@@ -40,6 +40,55 @@ export function sweater(m: Sculpt, top = 1559) {
     true,
   );
 }
+/** Bind the short neck of a tee to the same surface as the shoulder.
+ * The outside falls lower on the chest. Its top lip rolls in towards
+ * the skin so a turn will not expose a paper-thin edge. */
+export function crewNeck(
+  m: Sculpt,
+  panel: (a: number, d: number, h: number) => Vertex,
+  tank: boolean,
+) {
+  const edge = (a: number, t: number): Vertex => {
+    const c = Math.cos(a),
+      s = Math.sin(a);
+    const front = Math.max(0, c) ** 3;
+    const yoke = -18 + (tank ? 21 : 18) * front;
+    const d = lerp(-29, yoke, t);
+    const hem =
+      1.74 * bell(t - 0.16, 0.115) - 1.6 * bell(t - 0.82, 0.06) + 1.06 * bell(t - 0.945, 0.052);
+    const puff = hem + lerp(8, 3, t) + 1.8 * front;
+    const { p } = panel(a, d, puff);
+    const z = p[2] + 2.25 + 1.7 * s * s + (tank ? 1 : 9) * (1 - t) * (1 - 0.5 * front);
+    return {
+      p: [p[0], p[1] - 1.6 * (1 - t), z],
+      uv: [(a + Math.PI) * 71, t * 25],
+      occlusion: 0.89 + 0.049 * hem - 0.21 * bell(t, 0.08) - 0.075 * bell(t - 0.83, 0.072),
+    };
+  };
+  m.joint = "chest";
+  m.ring("knit", 58, 14, edge);
+  m.ring(
+    "knit",
+    58,
+    4,
+    (a, t) => {
+      const { p } = edge(a, 0);
+      return {
+        p: [p[0] * (1 - 0.47 * t), p[1] * (1 - 0.47 * t) - 5 * t, p[2] - 16 * t],
+        uv: [(a + Math.PI) * 71, -22 * t],
+        occlusion: 0.68 - 0.48 * t,
+      };
+    },
+    true,
+  );
+  m.ring("lining", 58, 3, (a, t) => {
+    const { p } = edge(a, 1);
+    return {
+      p: [p[0] * (1 - 0.08 * t), p[1] * (1 - 0.14 * t), p[2] - 4 * t],
+      occlusion: 0.77 - 0.39 * t,
+    };
+  });
+}
 export function workCollar(m: Sculpt, vest: boolean) {
   sweater(m, vest ? 1552 : 1559);
   const outer = (u: number, t: number, d = 0): V => {
