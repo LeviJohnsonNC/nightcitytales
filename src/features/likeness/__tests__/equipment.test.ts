@@ -1,4 +1,6 @@
 import { describe, it, expect } from "vitest";
+import { CHARACTERS } from "@/engine/skirmish";
+import { getGearPackage } from "@/engine/gearPackages";
 import { ARMOR } from "@/engine/catalog";
 import { BONES } from "@/features/play/people/bones";
 import { BUILT, FIGURE_PARTS } from "@/features/play/people/figureParts";
@@ -98,9 +100,52 @@ describe("the character's physical equipment", () => {
       layer: "formal",
       weapons: [],
       clothes: ["Urban Flash Top", "Businesswear Jacket", "Businesswear Bottoms"],
+      bottoms: "pressed",
     });
     expect(figureOf(dressed, null).body).toBe("body-formal-w");
     expect(equippedLook(ember, [...rows, light]).kit?.layer).toBe("field");
+  });
+  it("reads every printed role outfit from the inventory rows used by Streetrat and Edgerunner", () => {
+    const saved = CHARACTERS.map((role) => {
+      const rows = getGearPackage(role).outfit.map((name, i) =>
+        row(name, "package:outfit", { id: String(i), equipped: false }),
+      );
+      const original = structuredClone(rows);
+      const { kit } = equippedLook(ember, rows);
+      expect(rows).toEqual(original);
+      // Every printed role gets at least one top, lower and shoe.
+      expect(kit?.bottoms, role).toBeDefined();
+      expect(kit?.footwear, role).toBeDefined();
+      expect(
+        kit?.clothes.some((c) => c.endsWith(" Top")),
+        role,
+      ).toBe(true);
+      return [role, kit] as const;
+    });
+    const byRole = new Map(saved);
+    expect(byRole.get("fixer")?.clothes).toContain("Urban Flash Footwear");
+    expect(byRole.get("fixer")?.clothes).toContain("Generic Chic Contact Lenses");
+    expect(byRole.get("medtech")?.clothes).toContain("Generic Chic Jacket");
+    expect(byRole.get("media")?.glasses).toBe("mirrorshades");
+    expect(byRole.get("rockerboy")?.clothes).toContain("Urban Flash Bottoms");
+    expect(byRole.get("nomad")?.bottoms).toBe("cargo");
+    expect(byRole.get("nomad")?.fashionHat?.shape).toBe("brim");
+    expect(byRole.get("exec")?.jewellery).toBe(true);
+    expect(
+      equippedLook(ember, [row("Generic Chic: Moonboots, No Such Thing", "package:outfit")]).kit
+        ?.clothes,
+    ).toEqual([]);
+  });
+  it("honours independent footwear and bottoms ahead of damaged or spare pieces", () => {
+    const outfit = equippedLook(ember, [
+      row("fashion:nomad_leathers:Footwear", "fashion", { condition: "broken" }),
+      row("fashion:businesswear:Footwear", "fashion", { equipped: false }),
+      row("fashion:urban_flash:Footwear", "fashion"),
+      row("Nomad Leathers: Bottoms x3", "package:outfit"),
+    ]);
+    expect(outfit.kit).toMatchObject({ bottoms: "cargo", footwear: "trainers", glowsoles: true });
+    expect(outfit.colors.bottom).toBe("#302426");
+    expect(outfit.colors.shoes).toBe("#343045");
   });
   it("wears glasses or a mask only when equipped and keeps the saved face intact", () => {
     const eyes = row("virtuality_goggles", "gear");

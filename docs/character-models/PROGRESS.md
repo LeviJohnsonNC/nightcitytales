@@ -337,3 +337,9 @@ Next — Inspect close detail on bare hands and carried props, refresh the offli
 The close camera exposed thin pads on half-open fingers. The original interpolation flattened the curved tips. The hand shader now rotates around each shaft and both sets of knuckles carry the moving surfaces, including a close-only nail bed on bare skin. The vertex stride stays at 32 and the combined packed board and hand models are smaller. Compared tipsA–F, hiltN, handsUpA/B and handIcons on Metal. knuckleFit passed 133 tests, types and targeted lint with one existing warning. Full review of the 37 outfits (garbA–C) showed repeated cargo pouches and boots.
 
 Next — Check lower-body variation against the actual outfit descriptions, refine equipment, then refresh gallery, film play and run final gates for #597.
+
+## 2026-12-28 09:14:42 UTC · codex/night-city-character-models at 3bed676d
+
+Resolved the ten fashion lines into separate top, lower, hat and shoe choices, using the outfit book when there is no purchase. Bodyweight and Metalgear keep their own silhouette. Canonical rows and all ten printed starter packages now work, including Urbanflash, singular Bottom, Tops and the missing separator. No save or rules changes. Shop eyewear has clear frames and the bought brim no longer includes Harker’s shield. Checked mixed purchases and a prosthesis (garbMix/Heavy), street defaults and jewelry (accA–C, chainA). garment1 passed 157. garment2 caught map access in a test. garment3 passed 159 tests plus types and targeted lint (one warning). 9e18c968 passed all 16 GitHub jobs.
+
+Next — Finish lower-body differentiation and prop detail, refresh badges and gallery, capture the actual apartment and combat and run the final local and remote gates on #597.

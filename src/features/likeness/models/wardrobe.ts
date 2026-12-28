@@ -1,4 +1,4 @@
-import type { Outfit } from "@/features/play/people/costumes";
+import { outfit, type Outfit } from "@/features/play/people/costumes";
 import type { Equipment } from "../equipment";
 import type { Look } from "@/features/skirmish/skirmishCast";
 
@@ -105,8 +105,15 @@ export function garment(
   parts: Set<string>,
   metalL: boolean,
   metalR: boolean,
-  costume?: Outfit,
-  special?: Pattern,
+  {
+    costume,
+    special,
+    kit,
+  }: {
+    costume?: Outfit | undefined;
+    special?: Pattern | undefined;
+    kit?: Equipment | undefined;
+  } = {},
 ) {
   const cut: Pattern =
     special ??
@@ -118,19 +125,29 @@ export function garment(
           ? "satin"
           : cuts[wear]);
   const [middle, gloss, length, standard] = MATERIALS[cut];
+  // Only borrow leg and shoe cuts for a player's kit. A stock costume
+  // can imply a cyberlimb, insignia or an accessory the player never owned.
+  const lower = kit ? outfit(kit.layer, kit.woman) : costume;
+  const integrated = kit?.body?.id === "metalgear" || kit?.body?.id === "bodyweight_suit";
   const trousers =
-    costume?.legs === "cargo"
+    (!integrated && kit?.bottoms) ||
+    (lower?.legs === "cargo"
       ? "cargo"
-      : costume?.legs === "slim" || costume?.legs === "tights" || costume?.legs === "skirt"
+      : lower?.legs === "slim" || lower?.legs === "tights" || lower?.legs === "skirt"
         ? "slim"
-        : standard;
+        : lower?.legs === "trousers" && standard === "cargo"
+          ? "plain"
+          : standard);
+  const shoes =
+    (!integrated && kit?.footwear) ||
+    (lower ? (lower.shoes ?? "boots") : standard === "pressed" ? "shoes" : "boots");
+  const lit = !integrated && kit?.footwear ? kit.glowsoles : lower?.extras?.includes("glowsoles");
   const rolled = length === "rolled" || (cut === "worker" && costume?.sleeve === "rolled");
   parts.add(trousers === "cargo" ? "pants" : trousers);
   if (trousers === "cargo") parts.add("satchel");
-  const shoes = costume ? (costume.shoes ?? "boots") : trousers === "pressed" ? "shoes" : "boots";
   for (const side of ["L", "R"] as const) {
     parts.add(shoes + side);
-    if (costume?.extras?.includes("glowsoles")) parts.add("light-" + shoes + side);
+    if (lit) parts.add("light-" + shoes + side);
     parts.add("calf-" + trousers + side);
     const metal = side === "L" ? metalL : metalR;
     if (!metal && rolled) parts.add("fore" + side);

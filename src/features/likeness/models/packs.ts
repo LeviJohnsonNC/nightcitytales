@@ -91,7 +91,8 @@ export function detailFile(part: string) {
   )
     return "visors";
   if (/^(?:scrubMask|bandana|scrubcap|headscarf)$/.test(part)) return "headwraps";
-  if (/^(?:cap|beanie|brim|peaked|hardhat|firehat|chef|catEars)$/.test(part)) return "hats";
+  if (/^(?:cap|beanie|brim|brimBadge|peaked|hardhat|firehat|chef|catEars)$/.test(part))
+    return "hats";
   if (/^(?:head|belt|fore|wrist[LR]|hand|metal|alloyHand|glove|seal|reader|bare|bionic)/.test(part))
     return "detail";
   return "accessories";

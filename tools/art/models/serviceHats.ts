@@ -105,8 +105,6 @@ export function brimmed(m: Sculpt) {
       m.stud("brass", pos, [3.7, 3.3, 3.51]);
     }
   }
-  const [, y, z] = crown(0, 0.913, 6).p;
-  insignia(m, y, z, 0.825, "brass");
   m.detail = true;
   // Scalloped saddle stitching just inside the turned rim.
   for (let i = 0; i < 145; i++) {
@@ -114,6 +112,10 @@ export function brimmed(m: Sculpt) {
     m.tube("brass", 3, 3, (t) => add(brim(a + t * 0.026, 0.919).p, [0, 0, 1.03]), 0.62);
   }
   m.detail = false;
+  // The badge belongs to Harker. A shop-bought brim shares the cut.
+  m.part = "brimBadge";
+  const [, y, z] = crown(0, 0.913, 6).p;
+  insignia(m, y, z, 0.825, "brass");
 }
 // Boyd's cap has an overhanging crown, piping at the break and a second
 // narrow strap just above the bill. None of the hardware floats at the back.

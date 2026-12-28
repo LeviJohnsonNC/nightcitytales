@@ -245,8 +245,7 @@ function cut(look: Look) {
     parts,
     metal("left"),
     metal("right"),
-    costume,
-    fitted?.top,
+    { costume, special: fitted?.top, kit },
   );
   const armor = protection(look, parts, !!costume, extras.has("kneepads"));
   const utility = accessories(
@@ -258,6 +257,7 @@ function cut(look: Look) {
     const panel = kit.body?.id === "kevlar" ? "kevlar" : (armor?.sheet ?? clothesCut.cloth);
     parts.add("sling-" + panel);
   }
+  if (kit?.jewellery && !kit.body) parts.add("chain");
   const cover = headwear(look, f, parts, fitted?.eyewear);
   if (vex || f.metal === "earrings" || f.metal === "both") parts.add("earrings");
   const parting = haircut(look, f);

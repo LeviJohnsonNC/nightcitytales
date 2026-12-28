@@ -15,7 +15,7 @@ import { CAST, type Look } from "@/features/skirmish/skirmishCast";
 import { reviewDweller } from "../examples";
 import { hardwareMesh } from "../hardware";
 import { ARMOR_STYLE } from "../equipment";
-import { ARMOR } from "@/engine/catalog";
+import { ARMOR, FASHION_STYLES } from "@/engine/catalog";
 import { FIGURE_PARTS } from "@/features/play/people/figureParts";
 import { WORN, outfit } from "@/features/play/people/costumes";
 import { garment, cuts, type Wear } from "../models/wardrobe";
@@ -623,6 +623,90 @@ describe("the models packed for Studio", () => {
       expect([...design(sidearm).parts].some((p) => p.startsWith("sling-"))).toBe(false);
     }
   });
+  it("dresses a player from fashion slots until protected by a helmet or suit", () => {
+    const carry =
+      "fashion:nomad_leathers:Hats,fashion:generic_chic:Glasses,fashion:urban_flash:Jewelry";
+    const look = (model: string, head = "", body = "", extra = "") =>
+      design(
+        reviewDweller(new URLSearchParams({ model, guns: "", carry: carry + extra, head, body }))!
+          .appearance,
+      );
+    for (const id of ["ember", "echo", "rook"]) {
+      const street = look(id);
+      expect(street.parts).toContain("brim");
+      expect(street.parts).not.toContain("rounds");
+      expect(street.parts).toContain("glasses");
+      expect(street.parts).not.toContain("brimBadge");
+      expect(design(CAST.lawman.look).parts).toContain("brimBadge");
+      expect(street.parts).toContain("chain");
+      const goggles = look(id, "", "", ",virtuality_goggles");
+      expect(goggles.parts).not.toContain("glasses");
+      expect(goggles.parts).toContain("screen");
+      const geared = look(id, "metalgear", "metalgear");
+      expect(geared.parts).toContain("shield");
+      for (const tag of ["brim", "chain", "rounds", "glasses", "shades"])
+        expect(geared.parts).not.toContain(tag);
+    }
+  });
+  it("chooses a cut per purchased slot through the mirror and reuses both meshes", () => {
+    const banks = ["board", "detail"].map(namesIn);
+    const fits = new Set<string>(),
+      shoes = new Set<string>();
+    for (const style of FASHION_STYLES) {
+      const mixed = reviewDweller(
+        new URLSearchParams({
+          model: "ember",
+          guns: "",
+          body: "light_armorjack",
+          carry: "fashion:" + style.id + ":Bottoms,fashion:" + style.id + ":Footwear",
+        }),
+      )!;
+      const gear = design(mixed.appearance);
+      const street = design(mixed.outfits.street);
+      expect(gear.trousers, style.name).toBe(street.trousers);
+      expect(gear.shoes, style.name).toBe(street.shoes);
+      expect(gear.shoes).toBe(mixed.appearance.kit?.footwear);
+      expect(gear.trousers).toBe(mixed.appearance.kit?.bottoms);
+      expect(gear.armor).toBeDefined();
+      expect(street.armor).toBeUndefined();
+      expect(mixed.outfits.casual.kit?.footwear).toBeUndefined();
+      fits.add(gear.trousers);
+      shoes.add(gear.shoes);
+      for (const look of [gear, street])
+        for (const part of look.parts)
+          for (const bank of banks) expect(bank.has(part), part + " on " + style.name).toBe(true);
+    }
+    expect(fits).toEqual(new Set(["pressed", "plain", "slim", "cargo"]));
+    expect(shoes).toEqual(new Set(["shoes", "boots", "heels", "trainers", "platforms"]));
+  });
+  it("leaves luminous soles on just the dressed leg and gives a full suit priority", () => {
+    const carry = "fashion:businesswear:Bottoms,fashion:urban_flash:Footwear";
+    const wear = (body: string) =>
+      design(
+        reviewDweller(
+          new URLSearchParams({
+            model: "rook",
+            carry,
+            guns: "",
+            chrome: "cyberleg",
+            body,
+          }),
+        )!.appearance,
+      );
+    const suit = wear("");
+    expect(suit.trousers).toBe("pressed");
+    expect(suit.parts).toContain("legR");
+    expect(suit.parts).toContain("trainersL");
+    expect(suit.parts).toContain("light-trainersL");
+    expect(suit.parts).not.toContain("trainersR");
+    expect(suit.parts).not.toContain("light-trainersR");
+    expect(suit.parts).not.toContain("satchel");
+    expect(wear("bodyweight_suit").trousers).toBe("slim");
+    const powered = wear("metalgear");
+    expect(powered.parts).toContain("knees");
+    expect(powered.parts).toContain("bootsL");
+    expect(powered.trousers).toBe("cargo");
+  });
   it("replaces only the occupied calf and hand with fitted chrome", () => {
     const banks = ["board", "detail"].map(namesIn);
     for (const body of ["", "metalgear", "bodyweight_suit", "leathers"]) {
@@ -630,7 +714,8 @@ describe("the models packed for Studio", () => {
         reviewDweller(new URLSearchParams({ model: "echo", guns: "", body, chrome }))!.appearance;
       const covered = design(example("cyberarm,realskinn_covering,cyberleg,realskinn_covering"));
       expect(covered.parts.has("handL")).toBe(true);
-      expect(covered.parts.has("bootsR")).toBe(true);
+      const shoe = body ? "boots" : "trainers";
+      expect(covered.parts.has(shoe + "R")).toBe(true);
       expect(covered.parts.has("legR")).toBe(false);
       const plated = example(
         "cyberarm,plastic_covering,cyberarm_cyberdeck,cyberleg,superchrome_covering,skate_foot,jump_booster",
@@ -640,7 +725,7 @@ describe("the models packed for Studio", () => {
       for (const tag of [
         "handR",
         "metalL",
-        "bootsL",
+        shoe + "L",
         "calf-" + trousers + "L",
         "legR",
         "skateR",
@@ -651,7 +736,7 @@ describe("the models packed for Studio", () => {
       for (const tag of [
         "handL",
         "metalR",
-        "bootsR",
+        shoe + "R",
         "calf-" + trousers + "R",
         "legL",
         "skateL",

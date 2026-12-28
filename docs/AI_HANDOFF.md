@@ -1,4 +1,4 @@
-**Models · 2026-12-28 09:04:53 UTC** · codex/night-city-character-models from e1928373, checked through 9e18c968. [Evidence and checkpoints](character-models/PROGRESS.md). Check lower-body variation against the actual outfit descriptions, refine equipment, then refresh gallery, film play and run final gates for #597.
+**Models · 2026-12-28 09:14:42 UTC** · codex/night-city-character-models from e1928373, checked through 3bed676d. [Evidence and checkpoints](character-models/PROGRESS.md). Finish lower-body differentiation and prop detail, refresh badges and gallery, capture the actual apartment and combat and run the final local and remote gates on #597.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

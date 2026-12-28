@@ -58,8 +58,9 @@ const rgb = (c: string) => hex(c).map((x) => x / 255);
 export function headwear(look: Look, f: Likeness, parts: Set<string>, eyewear?: readonly string[]) {
   const { kit, colors, hat } = look;
   const head = kit?.head?.id;
-  const stock = look.likeness || look.signature === "solo" ? "" : look.head;
-  const garden = stock === "brim" && look.sitter?.portrait === "ayu";
+  const bought = head ? undefined : kit?.fashionHat;
+  const stock = bought?.shape ?? (look.likeness || look.signature === "solo" ? "" : look.head);
+  const garden = !bought && stock === "brim" && look.sitter?.portrait === "ayu";
   const selected = head
     ? helmet[head]
     : garden
@@ -68,7 +69,8 @@ export function headwear(look: Look, f: Likeness, parts: Set<string>, eyewear?: 
   for (const id of selected ?? []) parts.add(id);
   // These fittings belong to the character's issued uniform. A player
   // swapping in their own likeness or a helmet always gets the chosen kit.
-  if (!head && !eyewear) {
+  if (!head && !eyewear && !bought) {
+    if (stock === "brim" && look.signature === "lawman") parts.add("brimBadge");
     if (stock === "riot" && look.signature === "bulwark") parts.add("helm-sight");
     if (stock === "riot" && look.signature === "aegis") parts.add("helm-brow");
     if (stock === "welder" && look.signature === "ox") parts.add("helm-arc");
@@ -87,19 +89,24 @@ export function headwear(look: Look, f: Likeness, parts: Set<string>, eyewear?: 
   if (kit?.glasses === "virtuality_goggles" && !parts.has("shield")) parts.add("screen");
   const visor =
     parts.has("shield") || parts.has("screen") || parts.has("goggles") || parts.has("wrap");
+  if (!visor && kit?.clearGlasses && !parts.has("rounds") && f.optics !== "mirrorshades")
+    parts.add("glasses");
   if (
     !visor &&
     !parts.has("rounds") &&
     (kit?.glasses === "mirrorshades" ||
       kit?.glasses === "smart_glasses" ||
       f.optics === "mirrorshades")
-  )
+  ) {
+    parts.delete("glasses");
     parts.add("shades");
+  }
   const gear = head ? ARMOR_STYLE[head] : null;
   const textile = hat.extra ?? colors.extra ?? colors.top ?? "#38435a";
   const dyedWithCoat =
     stock.startsWith("hood") || (stock === "beanie" && look.sitter?.portrait === "armorer@m6");
-  const surface = gear?.surface ?? (dyedWithCoat ? colors.top : hat.extra) ?? textile;
+  const surface =
+    gear?.surface ?? bought?.dye ?? (dyedWithCoat ? colors.top : hat.extra) ?? textile;
   const edge = gear?.edge ?? hat.trim ?? colors.trim ?? "#b0afb0";
   const light = gear?.light ?? hat.glow ?? colors.glow ?? "#55d4ff";
   return {
