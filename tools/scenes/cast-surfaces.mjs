@@ -119,6 +119,70 @@ try {
   await button("Retract").waitFor();
   await shot("deployed");
 
+  // A long device label used to cover the helmet at phone width.
+  // This unsaved display fixture cycles each mechanism through the same control.
+  const devices = [
+    "popup_ranged",
+    "popup_melee",
+    "popup_grenade_launcher",
+    "rippers",
+    "scratchers",
+    "slice_n_dice",
+    "wolvers",
+    "talon_foot",
+  ];
+  await page.goto(
+    base +
+      "/test-home?model=rook&head=light_armorjack&body=heavy_armorjack&chrome=cyberarm," +
+      devices.slice(0, -1).join(",") +
+      ",cyberleg," +
+      devices.at(-1),
+  );
+  await button("Inspect equipment").click();
+  await button("Deploy Popup Ranged Weapon").waitFor();
+  const deploy = page.locator(".pc-deploy");
+  for (const [width, height] of [
+    [320, 568],
+    [390, 765],
+    [780, 360],
+    [1280, 800],
+  ]) {
+    await page.setViewportSize({ width, height });
+    for (const lens of ["Close-up", "Full body"]) {
+      await button(lens).click();
+      await tick();
+      const frame = await page.locator(model).evaluate((c) => {
+        const a = c.getBoundingClientRect();
+        const b = document.querySelector(".pc-deploy").getBoundingClientRect();
+        const bar = document.querySelector(".pc-camera").getBoundingClientRect();
+        return {
+          clear: b.top >= a.bottom - 1 && bar.top >= b.bottom - 1,
+          ratio: c.width / c.height,
+          visible: a.width / a.height,
+        };
+      });
+      assert.ok(frame.clear, "Equipment control overlaps the figure or camera");
+      if (lens === "Close-up")
+        assert.ok(
+          Math.abs(frame.ratio - Math.min(2, frame.visible)) < 0.02,
+          "The shoulders end inside the preview",
+        );
+      await shot("inspector-" + width + (lens === "Close-up" ? "-face" : "-body"));
+    }
+  }
+  await page.setViewportSize({ width: 320, height: 568 });
+  const labels = new Set();
+  for (let i = 0; i < devices.length; i++) {
+    const label = await deploy.innerText();
+    assert.match(label, /^Deploy /);
+    labels.add(label);
+    await deploy.click();
+  }
+  assert.equal(labels.size, devices.length);
+  await button("Retract").click();
+  await button("Deploy Popup Ranged Weapon").waitFor();
+  await page.setViewportSize({ width: 390, height: 765 });
+
   const file = ".sk-photo canvas";
   await page.goto(base + "/test-fight?seed=5&who=solo&fight=club");
   await page.waitForFunction(() => performance.getEntriesByName("courtyard-rendered").length > 0);

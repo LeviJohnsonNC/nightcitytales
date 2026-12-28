@@ -81,12 +81,17 @@
   max-width: 70%;
   text-align: center;
 }
+/* An entire device name can span the helmet on a small screen. Give
+ * the action its own row and keep the camera strip below it. */
+.pc-loadout .pc-stage[data-device="true"] .pc-surface {
+  bottom: calc(3rem + 44px);
+}
 .pc-fit .pc-deploy {
   position: absolute;
-  top: 0.4rem;
-  right: 0.4rem;
+  bottom: 3rem;
+  left: 0;
+  width: 100%;
   min-height: 44px;
-  max-width: 90%;
   background: #0b1923ee;
   color: var(--ice);
   font: 600 0.73rem var(--font-mono, monospace);
@@ -352,6 +357,12 @@
   .pc-kit {
     min-height: 0;
     max-height: calc(100dvh - 5.7rem - clamp(12rem, 38dvh, 24rem));
+  }
+  .pc-loadout .pc-stage[data-device="true"] {
+    height: calc(clamp(12rem, 38dvh, 24rem) + 44px);
+  }
+  .pc-stage[data-device="true"] + .pc-kit {
+    max-height: max(6rem, calc(100dvh - 5.7rem - clamp(12rem, 38dvh, 24rem) - 44px));
   }
   .pc-kit dd {
     font-size: 0.86rem;

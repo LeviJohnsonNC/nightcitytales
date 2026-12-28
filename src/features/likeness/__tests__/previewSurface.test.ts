@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { WORLD } from "@/features/play/people/frames";
-import { previewSize, PreviewPace, previewCentre } from "../previewSurface";
+import { closeFrame, previewSize, PreviewPace, previewCentre } from "../previewSurface";
 
 describe("the appearance mirror", () => {
   it("sizes the image to the visible portrait and caps larger surfaces", () => {
@@ -16,6 +16,32 @@ describe("the appearance mirror", () => {
     ] as const) {
       const size = previewSize(w, h, 2.625);
       expect(9 * size.width).toBe(8 * size.height);
+    }
+  });
+  it("fills a phone close-up without shrinking the face or cropping the shoulders at a portrait edge", () => {
+    const square = closeFrame(800, 900);
+    const phone = previewSize(364, 243, 2, true);
+    expect(phone).toEqual({ width: 728, height: 486 });
+    expect(closeFrame(phone.width, phone.height)).toEqual(square);
+    const tall = previewSize(299, 432, 2, true);
+    expect(tall).toEqual({ width: 598, height: 864 });
+    const portrait = closeFrame(tall.width, tall.height);
+    expect((portrait.span * tall.width) / tall.height).toBeCloseTo((square.span * 8) / 9);
+    expect(portrait.below - square.below).toBeCloseTo((portrait.span - square.span) / 4);
+  });
+  it("keeps oversized or rotated close-ups in the existing pixel budget", () => {
+    for (const [w, h] of [
+      [390, 239],
+      [120, 710],
+      [2128, 2020],
+      [2048, 340],
+      [0, 0],
+    ] as const) {
+      const size = previewSize(w, h, 3, true);
+      expect(size.width * size.height).toBeLessThanOrEqual(1024 * 1152);
+      expect(size.width * size.height).toBeGreaterThan(0);
+      expect(size.width / size.height).toBeGreaterThanOrEqual(0.55);
+      expect(size.width / size.height).toBeLessThanOrEqual(2.01);
     }
   });
   it("keeps long props inside both mirror edges without chasing short grips or aiming at camera", () => {

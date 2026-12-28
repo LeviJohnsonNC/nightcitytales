@@ -20,12 +20,30 @@ export function previewCentre(
   return Math.sign(horizontal) * Math.min(Math.max(0, halfWidth - 0.46), Math.max(ease, clear));
 }
 
-/** Match the visible 8:9 rectangle inside object-fit: contain. A small
- * allowance keeps fine hair and embroidery sharp at normal density. */
-export function previewSize(width: number, height: number, density: number) {
+/** Full figures only need the central portrait. At face distance the
+ * shoulders continue into the sides of a wide phone panel. Render that
+ * extra width within the same pixel budget, preserving the scale. */
+export function previewSize(width: number, height: number, density: number, close = false) {
+  if (close && width > 0 && height > 0) {
+    const w = Math.min(width, height * 2);
+    const h = Math.min(height, width * 1.8);
+    const scale = Math.min(Math.max(1.22, density), Math.sqrt((1024 * 1152) / (w * h)));
+    return {
+      width: Math.max(1, Math.floor(w * scale)),
+      height: Math.max(1, Math.floor(h * scale)),
+    };
+  }
   const units = Math.round(Math.min(width / 8, height / 9) * Math.max(1.22, density));
   const n = Math.min(128, Math.max(32, units));
   return { width: n * 8, height: n * 9 };
+}
+
+/** Keep the face as large as the 8 × 9 shot. On a taller screen,
+ * place most of the extra room below the jaw. */
+export function closeFrame(width: number, height: number) {
+  const span = 0.548;
+  const extra = span * Math.max(0, (8 * height) / (9 * width) - 1);
+  return { span: span + extra, below: 0.034 + extra * 0.25 };
 }
 
 /** Automatic breathing is ornamental in the editor. Below five frames per

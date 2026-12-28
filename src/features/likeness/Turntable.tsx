@@ -30,6 +30,7 @@ export default function Turntable({
   const drag = useRef<number | null>(null);
   const [extended, setExtended] = useState(-1);
   const devices = look.chrome?.devices ?? [];
+  const hasDevice = !lighting && !model && devices.length > 0;
   const [angle, setAngle] = useState(14);
   const [zoom, setZoom] = useState(!!model);
   const [neon, setNeon] = useState(false);
@@ -44,8 +45,6 @@ export default function Turntable({
     // belongs to its canvas forever, so never reuse that element.
     const node = document.createElement("canvas");
     const pane = surface.current!;
-    const measure = () => previewSize(pane.clientWidth, pane.clientHeight, window.devicePixelRatio);
-    Object.assign(node, measure());
     node.setAttribute("aria-label", "Rotating 3D character preview");
     let view: Preview;
     try {
@@ -55,15 +54,6 @@ export default function Turntable({
       return;
     }
     pane.append(node);
-    const resize = new ResizeObserver(() => {
-      const { width, height } = measure();
-      if (node.width !== width || node.height !== height) {
-        node.width = width;
-        node.height = height;
-        view.redraw();
-      }
-    });
-    resize.observe(pane);
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const adapt = () => setPaused(motion.matches);
     motion.addEventListener("change", adapt);
@@ -83,7 +73,6 @@ export default function Turntable({
     node.addEventListener("webglcontextrestored", restored);
     preview.current = view;
     return () => {
-      resize.disconnect();
       motion.removeEventListener("change", adapt);
       preview.current = null;
       node.removeEventListener("webglcontextlost", lost);
@@ -92,6 +81,32 @@ export default function Turntable({
       view.dispose();
     };
   }, [generation]);
+  useEffect(() => {
+    const pane = surface.current!;
+    const node = pane.querySelector("canvas");
+    const view = preview.current;
+    if (!node || !view) return;
+    const fit = () => {
+      const { width, height } = previewSize(
+        pane.clientWidth,
+        pane.clientHeight,
+        window.devicePixelRatio,
+        zoom,
+      );
+      if (node.width === width && node.height === height) return false;
+      node.width = width;
+      node.height = height;
+      return true;
+    };
+    // view() below paints on mount and when changing lenses. Only
+    // a later layout change needs to request another frame itself.
+    fit();
+    const resize = new ResizeObserver(() => {
+      if (fit()) view.redraw();
+    });
+    resize.observe(pane);
+    return () => resize.disconnect();
+  }, [zoom, generation]);
   useEffect(() => {
     const view = preview.current;
     if (!view) return;
@@ -115,7 +130,13 @@ export default function Turntable({
     preview.current?.view(angle, zoom, light, paused);
   }, [angle, zoom, light, paused, generation]);
   return (
-    <div className="pc-stage" data-light={light} data-neon={light === "neon"} data-zoom={zoom}>
+    <div
+      className="pc-stage"
+      data-light={light}
+      data-neon={light === "neon"}
+      data-zoom={zoom}
+      data-device={hasDevice}
+    >
       <div
         className="pc-surface"
         ref={surface}
@@ -150,7 +171,7 @@ export default function Turntable({
           />
         </div>
       )}
-      {!lighting && !model && devices.length > 0 && !status && (
+      {hasDevice && !status && (
         <button
           className="pc-deploy"
           type="button"

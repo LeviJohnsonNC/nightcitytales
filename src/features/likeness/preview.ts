@@ -10,7 +10,7 @@ import { Body } from "../skirmish/figures/body";
 import { CAST, figureOf, type Look } from "../skirmish/skirmishCast";
 import { IDLE } from "../home/stage/acts";
 import { clothing } from "./dress";
-import { PreviewPace, previewCentre } from "./previewSurface";
+import { closeFrame, PreviewPace, previewCentre } from "./previewSurface";
 
 export type Light = "day" | "neon" | "amber" | "frost";
 export type Pose = "still" | "idle" | "walk" | "ready";
@@ -259,7 +259,8 @@ export class Preview {
     gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     const k = zoom ? body.size : 1;
-    const v = zoom ? 0.548 : 2.31;
+    const portrait = zoom ? closeFrame(gl.canvas.width, gl.canvas.height) : null;
+    const v = portrait?.span ?? 2.31;
     const sx = ((2 / v) * gl.canvas.height) / gl.canvas.width;
     const sy = 2 / v;
     const heading = Math.PI / 2 + (this.angle * Math.PI) / 180;
@@ -273,7 +274,7 @@ export class Preview {
       : held
         ? previewCentre(body.bones.grip, studio.tip(held.part), heading, body.size, 1 / sx)
         : 0;
-    const y = zoom ? head[2] - 0.034 : 1.038;
+    const y = portrait ? head[2] - portrait.below : 1.038;
     const matrix = [-sx / k, 0, 0, 0, 0, 0, -0.37, 0, 0, sy / k, 0, 0, x * sx, -y * sy, 0, 1];
     const { rims, low, high, key } = lights[this.light];
     studio.rims = rims;
