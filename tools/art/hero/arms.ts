@@ -89,6 +89,26 @@ function coatSleeve(m: Sculpt, side: Side, upper: Bone, fore: Bone) {
     };
   };
   m.ring("jacket", 40, 74, (n, t) => shell(n, lerp(-61, 354, t)), side < 0);
+  // The shoulder piece is cut from its own quilted swatch. Keep the
+  // padding and the small welt attached to the upper arm as it lifts.
+  const panel = (u: number, t: number): Vertex => {
+    const angle = lerp(-0.46, 3.32, u);
+    const curve = Math.sin(u * Math.PI);
+    const span = lerp(-43 - 10 * curve, 48 + 24 * curve, t);
+    const hem = Math.min(1, curve * 7, Math.sin(Math.PI * t) * 7);
+    const ridge = 1.35 * Math.cos(10 * Math.PI * u - 1.6 * t);
+    const patch = shell(angle, span, 1.75 + hem * (3.6 + ridge));
+    return { ...patch, uv: [lerp(119, 724, u), lerp(395, 882, t)], occlusion: 0.91 + 0.09 * hem };
+  };
+  m.patch("panel", 42, 19, panel, false, side < 0);
+  m.tube(
+    "rubber",
+    7,
+    46,
+    (t) => panel(t, 1).p,
+    1.58,
+    () => ({ joint: upper }),
+  );
   for (const d of [322, 345]) {
     m.tube(
       "rubber",
@@ -299,11 +319,11 @@ function fingers(m: Sculpt, side: Side, hand: Bone) {
     13,
     18,
     thumb,
-    (t) => (19.8 - 10.3 * t + 1.2 * bell(t - 0.7, 0.09)) * (1 - 0.91 * smooth(0.88, 1, t)),
+    (t) => (19.8 - 10.3 * t + 1.2 * bell(t - 0.7, 0.09)) * (1 - 0.91 * smooth(0.916, 1, t)),
     (t, a) => ({
       uv: metal
         ? [881 - 81 * t + Math.cos(a) * 9, 579 + t * 180]
-        : [248 + 64 * t + Math.cos(a) * 9, 572 + t * 193],
+        : [246 + 72 * t + Math.cos(a) * 6, 579 + t * 187],
       occlusion: 0.96 - 0.21 * bell(t - 0.44, 0.048),
     }),
   );

@@ -88,7 +88,7 @@ function shell(x: number, y: number, front = true): Vertex & { joint: Joint } {
       : sampled;
   const backY = Math.max(hideY(y), 78 + Math.abs(px) * 0.34);
   const frontY = Math.min(
-    Math.max(hideY(y), 151 + Math.abs(px) * 0.09),
+    Math.max(hideY(y), 137 + Math.abs(px) * 0.138),
     Math.abs(x) < 46 ? 783 : 844,
   );
   return {
@@ -210,20 +210,20 @@ function raisedCollar(m: Sculpt) {
       const source =
         side > 0
           ? [
-              [35, 358, 332],
-              [73, 349, 294],
+              [35, 356, 341],
+              [73, 349, 296],
               [126, 347, 243],
-              [163, 349, 306],
+              [163, 349, 304],
               [214, 352, 238],
               [258, 354, 311],
               [301, 355, 340],
               [354, 357, 351],
             ]
           : [
-              [35, 538, 565],
-              [72, 545, 602],
-              [126, 550, 646],
-              [164, 547, 580],
+              [35, 541, 550],
+              [72, 545, 592],
+              [126, 550, 642],
+              [164, 547, 590],
               [220, 537, 665],
               [259, 528, 592],
               [302, 522, 543],
@@ -250,7 +250,7 @@ function raisedCollar(m: Sculpt) {
         -c * (127 + 13 * t) - 22,
         height(lerp(125 + 21 * s * s, 186 + 14 * s * s, t)),
       ];
-      const end = bone(1, lerp(141, 182, t)).p;
+      const end = bone(1, lerp(132, 182, t)).p;
       return add(mix(back, end, u), [
         side * 2.5 * Math.sin(u * Math.PI),
         0,
@@ -263,8 +263,8 @@ function raisedCollar(m: Sculpt) {
       15,
       (u, t) => ({
         p: join(u, t),
-        uv: [447 - side * (132 - 21 * u), 86 + 40 * t + 3 * (1 - u)],
-        occlusion: 0.82,
+        uv: [447 - side * (119 - 14 * u), 78 + 43 * t + 2 * (1 - u)],
+        occlusion: 0.72,
       }),
       false,
       side > 0,
@@ -284,7 +284,7 @@ function raisedCollar(m: Sculpt) {
       side > 0,
     );
     m.patch(
-      "jacket",
+      "lining",
       9,
       35,
       (u, t) => {
@@ -293,8 +293,7 @@ function raisedCollar(m: Sculpt) {
         const root = shell(1.11 * section(field, y, 1) * side, Math.max(165, y)).p;
         return {
           p: mix(inner, add(root, [0, -29, -7]), u),
-          uv: [447 - (126 + u * 18) * side, 95 + 30 * t],
-          occlusion: 0.46 + 0.28 * (1 - u),
+          occlusion: 0.23 + 0.31 * (1 - u),
         };
       },
       false,
@@ -408,8 +407,8 @@ function belt(m: Sculpt) {
 }
 export function outfit(m: Sculpt) {
   m.joint = "chest";
-  m.ring("jacket", 96, 70, (a, t) => {
-    const y = lerp(159, 429, t);
+  m.ring("jacket", 120, 80, (a, t) => {
+    const y = lerp(159, 429, 0.63 * t + 0.37 * t * t);
     return shell(section(torso, y, 1) * Math.sin(a), y, Math.cos(a) > 0);
   });
   raisedCollar(m);

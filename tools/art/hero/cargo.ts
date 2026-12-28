@@ -181,21 +181,15 @@ function satchel(m: Sculpt, side: Side) {
     const reach = w + (top ? 9 : 0);
     const px = x + Math.sin(yaw) * reach,
       py = d + Math.cos(yaw) * (reach + 9) - 7;
-    const adjust = side > 0 ? 1 : 0;
+    const row = top ? lerp(375, 584, v) : lerp(386, 982, v);
     return {
       p: [side * px, py, z(y)],
-      uv: [
-        side > 0 ? lerp(211, 170, u) : lerp(393, 431, u),
-        y - adjust * 4,
-        1218 + u * 71,
-        y,
-        smooth(0.17, 0.67, u),
-      ],
+      uv: [lerp(top ? 878 : 844, top ? 1373 : 1396, u), row],
       occlusion: 0.87 + 0.13 * bevel - 0.18 * bell(v - 0.33, 0.04) * Number(!top),
     };
   };
   for (const lid of [false, true]) {
-    m.patch("hide", 20, 15, (u, t) => pouch(u, t, lid), false, side < 0);
+    m.patch("panel", 20, 15, (u, t) => pouch(u, t, lid), false, side < 0);
     const bridge = (u: number, t: number, edge: number) => {
       const a = pouch(u, t, lid);
       const back = lid
@@ -222,7 +216,7 @@ function satchel(m: Sculpt, side: Side) {
       );
     }
   }
-  for (const v of [0.18, 0.82]) {
+  for (const v of [0.174, 0.81]) {
     const p = pouch(v, 0.78, true).p;
     m.stud("frame", p, [4.5, 5, 4]);
   }
@@ -311,11 +305,11 @@ function shoes(m: Sculpt, side: Side) {
       s = Math.sin(a);
     const instep = section(boot, row, 2),
       heel = section(boot, row, 3);
-    const depth = lerp(heel, instep * 0.96, 0.5 + 0.5 * spow(c, 0.77)) + extra * c;
+    const depth = lerp(heel, instep * 0.928, 0.5 + 0.5 * spow(c, 0.77)) + extra * c;
     const toe = smooth(930, 971, row);
     const x =
       spow(s, 0.78 - 0.08 * toe) *
-      (section(boot, row, 1) * 0.91 + extra) *
+      (section(boot, row, 1) * 0.835 + extra) *
       (1 - 0.08 * toe * bell(depth - 61, 41));
     const shift = section(boot, row, 4);
     const front = side > 0 ? shift : 604 - shift;
@@ -334,7 +328,7 @@ function shoes(m: Sculpt, side: Side) {
         y,
         blend,
       ],
-      occlusion: 1 - 0.25 * bell(row - 855, 14) - 0.16 * bell(row - 988, 1.84),
+      occlusion: 0.81 - 0.21 * bell(row - 855, 14) - 0.16 * bell(row - 988, 1.84),
     };
   };
   m.ring("hide", 48, 38, (a, t) => wall(a, lerp(847, 988, t)));
@@ -356,7 +350,7 @@ function shoes(m: Sculpt, side: Side) {
     return { p: add(mul(base, t * 0.999), mul(p, 1 - t * 0.999)) };
   });
   for (const y of [-59, -31, -3, 55, 83, 111, 139, 167, 195]) {
-    const half = y > 188 ? 43 : y < 0 ? 50 : 57;
+    const half = y > 188 ? 34 : y < 0 ? 46 : 51;
     m.ring("rubber", 12, 4, (a, t) => ({
       p: place(half * spow(Math.sin(a), 0.38), y + spow(Math.cos(a), 0.38) * 9, (1 - t) * 7),
     }));

@@ -1,12 +1,13 @@
 import { renderer, sculpt } from "./renderer";
 import { Body, SQUARE } from "@/features/skirmish/figures/body";
 import { bearing } from "@/features/skirmish/figures/bearing";
-import { unit, cross, dot, mul, add, type V, rad } from "@/features/play/people/frames";
+import { unit, cross, dot, mul, add, type V, rad, at } from "@/features/play/people/frames";
 import { lean } from "./pose";
+import { smooth } from "./mesh";
 import { IDLE } from "@/features/home/stage/acts";
 import type { Stand } from "@/features/skirmish/figures/pose";
 
-export type Motion = "still" | "idle" | "walk" | "ready";
+export type Motion = "still" | "idle" | "walk" | "ready" | "aim";
 type RigLight = { side: number; low: V; high: V; rims: readonly [V, V] };
 const lights: RigLight[] = [
   {
@@ -97,7 +98,11 @@ export function camera(canvas: HTMLCanvasElement, art: HTMLImageElement[], mesh 
   }: Take = {}) => {
     const idle = motion === "idle";
     body.quiet = motion === "still";
-    body.strolls = motion !== "ready";
+    sample.carry = motion === "aim";
+    body.kind = sample.carry ? "rifle" : null;
+    body.mode = sample.carry ? "aim" : "ready";
+    body.brace = sample.carry ? 1 : 0;
+    body.strolls = motion !== "ready" && !sample.carry;
     body.pace = motion === "walk" ? 1.44 : 0;
     body.as = body.strolls ? { ...(relax || idle ? lean(seconds) : neutral()), ...adjust } : null;
     if (idle && body.as && !relax) {
@@ -125,6 +130,20 @@ export function camera(canvas: HTMLCanvasElement, art: HTMLImageElement[], mesh 
       head[1] * track,
       centre + (head[2] - anchor[2]) * track,
     ];
+    // Leave room for the barrel as the camera swings to a side view.
+    // A tight portrait still follows the face.
+    let shift = 0;
+    if (sample.carry) {
+      const muzzle = at(body.bones.grip, [0, 0.667, 0.05]);
+      const nose = dot(right, muzzle),
+        shoulder = dot(right, head);
+      const front = Math.max(0.25, nose, shoulder + 0.25),
+        rear = Math.min(-0.25, nose, shoulder - 0.25);
+      const frame = smooth(0.59, 1.53, height);
+      shift = (front + rear) * 0.5 * frame;
+      const required = ((front - rear + 0.091) * canvas.height) / canvas.width;
+      height += Math.max(0, required - height) * frame;
+    }
     const rig = lights[light] ?? lights[0]!;
     const key = unit(add(mul(up, 0.67), add(mul(right, rig.side), mul(to, 0.64))));
     const x = (2 * canvas.height) / (canvas.width * height),
@@ -142,7 +161,7 @@ export function camera(canvas: HTMLCanvasElement, art: HTMLImageElement[], mesh 
       up[2] * y,
       -to[2] * 0.37,
       0,
-      -dot(centrePoint, right) * x,
+      -(dot(centrePoint, right) + shift) * x,
       -dot(centrePoint, up) * y,
       0,
       1,

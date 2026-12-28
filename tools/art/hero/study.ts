@@ -6,7 +6,7 @@ async function study(canvas: HTMLCanvasElement, art: string[]) {
   return camera(
     canvas,
     await pictures(...art),
-    sculpt(new URLSearchParams(location.search).has("room")),
+    sculpt(new URLSearchParams(location.search).has("room"), true),
   );
 }
 type Model = Awaited<ReturnType<typeof study>>;
@@ -21,7 +21,7 @@ const $ = <T extends HTMLElement = HTMLElement>(selector: string) =>
   document.querySelector<T>(selector)!;
 const canvas = $<HTMLCanvasElement>("canvas");
 const capture = new URLSearchParams(location.search).has("capture");
-const actions = ["idle", "walk", "ready"] as const;
+const actions = ["idle", "walk", "ready", "aim"] as const;
 const moods = ["Studio", "Neon", "Day"];
 const sizes = [0.466, 0.98, 2.375];
 const centres = [1.586, 1.33, 0.853];
@@ -55,7 +55,9 @@ function view(model: Model) {
     document.body.dataset["light"] = String(mood);
     shades.setAttribute("aria-pressed", String(wearing));
     play.setAttribute("aria-label", paused ? "Play" : "Pause");
-    $("#pose span").textContent = ["Idle", "Walk", "Guard"][action]!;
+    const label = ["Idle", "Walk", "Guard", "Aim"][action]!;
+    $("#pose span").textContent = label;
+    pose.setAttribute("aria-label", "Pose · " + label);
     $("#light span").textContent = moods[mood]!;
     light.setAttribute("aria-label", "Lighting · " + moods[mood]);
     frameButtons.forEach((b, i) => b.setAttribute("aria-pressed", String(i === frame)));
@@ -72,7 +74,14 @@ function view(model: Model) {
     const goal =
       sizes[frame]! * zoom * (mobile ? (frame === 0 ? 1.19 : frame === 1 ? 1.15 : 1.08) : 1);
     const offset =
-      centres[frame]! - (action === 2 ? [0.095, 0.078, 0.038][frame]! : action === 1 ? 0.032 : 0);
+      centres[frame]! -
+      (action === 3
+        ? [0.018, 0.046, 0.04][frame]!
+        : action === 2
+          ? [0.095, 0.078, 0.038][frame]!
+          : action === 1
+            ? 0.032
+            : 0);
     const target = aim[frame]!;
     const k = reduced.matches || !height ? 1 : 1 - Math.exp(-dt * 0.016);
     height = lerp(height, goal, k);
@@ -160,6 +169,7 @@ function view(model: Model) {
   };
   pose.onclick = () => {
     action = (action + 1) % actions.length;
+    if (action === 3 && Math.abs(angle) < 35) angle = angle < 0 ? -56 : 56;
     frameTo(2);
   };
   reset.onclick = () => {

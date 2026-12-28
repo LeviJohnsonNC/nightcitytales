@@ -19,7 +19,7 @@ function apply(studio: Studio, images: HTMLImageElement[], detail: boolean) {
   const { gl, sit } = patch;
   const closeUp = studio.closeUp;
   const start = performance.now();
-  const mesh = sculpt(!detail);
+  const mesh = sculpt(!detail, true);
   const model = renderer(gl, images, mesh);
   const restore = badge(".sk-face img", images, mesh);
   let close: Parameters<Studio["closeUp"]>[1] | null = null;
@@ -48,6 +48,7 @@ function apply(studio: Studio, images: HTMLImageElement[], detail: boolean) {
     else if (close) counts.insert++;
     else counts.body++;
     model.rims = studio.rims;
+    model.carry = who.parts.some((p) => p.part === "held-rifle");
     try {
       model.into(who, view, null, close ?? board, fade);
     } finally {
@@ -56,7 +57,10 @@ function apply(studio: Studio, images: HTMLImageElement[], detail: boolean) {
     const held = who.parts.filter((p) => p.part.startsWith("held-"));
     if (held.length) {
       counts.gun++;
-      sit.call(studio, { ...who, parts: held }, rotate, view, fade);
+      // Keep the stock silhouette for the low-resolution shadow. The
+      // fitted rifle uses the same grip transform and muzzle position.
+      const parts = who.falls ? held : held.filter((p) => p.part !== "held-rifle");
+      if (parts.length) sit.call(studio, { ...who, parts }, rotate, view, fade);
     }
   };
   return {

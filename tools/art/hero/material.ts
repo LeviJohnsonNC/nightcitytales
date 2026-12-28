@@ -35,6 +35,11 @@ void main() {
       local+=flex.yzw*t+arc[j/4]*4.*t*(1.-t)*smoothstep(9.,76.,length(flex.yzw));
     }
   }
+  if(int(material.z+.5)==${F.head}&&p.y>33.){
+    vec2 brow=(uv.xy-vec2(uv.x<448.?347.:548.,351.))/vec2(67.,22.);
+    vec2 mouth=(uv.xy-vec2(uv.x<448.?381.:514.,602.))/vec2(33.,21.);
+    local.z+=expression.z*1.72*exp(-dot(brow,brow))+expression.w*1.4*exp(-dot(mouth,mouth));
+  }
   mat4 bone=skin[int(joints.x+0.5)]*(1.-joints.z)+skin[int(joints.y+0.5)]*joints.z;
   vec4 world=bone*vec4(local*.001,1.);
   gl_Position=view*world;
@@ -59,6 +64,7 @@ uniform sampler2D outfit;
 uniform sampler2D crown;
 uniform sampler2D hide;
 uniform sampler2D sleeves;
+uniform sampler2D hardware;
 uniform vec3 key, to, right, up, low, high, warm, cool;
 uniform float alpha;
 uniform bool flatPass;
@@ -91,15 +97,19 @@ void main(){
   bool hair=part==${F.hair};
   bool metal=part==${F.alloy} || part==${F.bright};
   float cornea=0.;
-  if(face || hair){
+  if(part==${F.lid}){
+    vec3 skin=texture(portrait,uv.zw/vec2(1774.,887.)).rgb;
+    base=mix(texture(portrait,uv.xy/vec2(1774.,887.)).rgb,skin*vec3(.66,.549,.5),by);
+    glossy=.02;
+  }else if(face || hair){
     vec2 eye=vec2(uv.x<448.?350.:545.,402.);
     vec2 offset=uv.xy-eye;
-    cornea=(1.-smoothstep(.77,1.,length(offset/vec2(43.,13.))))*(1.-by);
+    cornea=(1.-smoothstep(.77,1.,length(offset/vec2(43.,13.))))*(1.-by)*(1.-expression.x*.94);
     uv.x-=expression.y*7.*cornea;
     base=swatch(portrait,vec2(1774,887),uv,by);
     if(scalp||neck){
       vec3 raw=vec3(bound.x,-bound.y-2.,1666.-bound.z)/.321+vec3(0.,1360.,400.);
-      float lateral=abs(raw.x);
+
       vec2 rear=vec2(456.+raw.x*.92,clamp(raw.z+6.-max(raw.z-612.,0.)*.62,34.,752.));
       vec3 back=texture(crown,rear/vec2(1774.,887.),-.4).rgb;
       float behind=smoothstep(1432.,1554.,raw.y);
@@ -117,11 +127,20 @@ void main(){
       glossy=.039+cornea*.16;hard=28.+cornea*67.;
       base*=vec3(1.036,1.006,.993);
     }else{base=mix(base,vec3(.079,.058,.051),.28);glossy=.016;hard=24.;}
+  }else if(part==${F.panel}||part==${F.prop}){
+    base=swatch(hardware,vec2(1536,1024),uv,by);
+    bool plate=part==${F.prop};
+    hard=plate?51.:24.;
+    glossy=plate?.112:.043;
+    if(plate){
+      float led=smoothstep(.22,.52,max(base.b-base.r,base.r-base.b))*smoothstep(.49,.81,max(base.r,base.b));
+      base+=led*base*.62;
+    }
   }else if(part==${F.jacket}){
     base=swatch(hide,vec2(1774,887),uv,by);
-    glossy=.057;hard=37.;
+    glossy=.044;hard=36.;
     float red=smoothstep(.024,.19,base.r-base.g);
-    base*=mix(vec3(1.),vec3(1.09,.914,.86),red);
+    base*=mix(vec3(1.),vec3(1.033,.907,.829),red);
   }else if(part==${F.cloth}||part==${F.hide}||part==${F.skin}||metal){
     if(metal||part==${F.skin})base=swatch(sleeves,vec2(1536,1024),uv,by);
     else base=swatch(outfit,vec2(1536,1024),uv,by);
@@ -162,13 +181,14 @@ void main(){
   vec3 shade=base*mix(fill,tint,.53)*(.44*ambient+.69*around)*ao;
   float spec=light(dot(normal,halfWay),hard)*glossy;
   shade+=mix(tint,vec3(1.,.92,.84),.65)*spec*ao*(.42+min(lightness*2.3,1.));
-  float depth=dot(normal,to);
+
   float turn=dot(normal,right);
   vec3 edge=warm*light(dot(normal,normalize(-right+up*.46-to*.26)),3.6);
   edge+=cool*light(dot(normal,normalize(right+up*.26-to*.24)),3.6);
-  float strength=metal?.75:hair?.14:part==${F.ink}?.065:part==${F.rubber}?.085:face?.27:.33;
+  float strength=part==${F.lining}?.065:metal?.75:hair?.14:part==${F.ink}?.065:part==${F.rubber}?.085:face?.27:.33;
   shade+=(edge+fres*mix(warm,cool,smoothstep(-.55,.55,turn))*.36)*strength*ao;
   if(metal)shade+=bandlight*.25+vec3(.17,.16,.14)*band(y,.85,.32);
+  if(part==${F.prop})shade+=.045*bandlight*ao;
   if(part==${F.frame})shade+=.122*bandlight;
   if(part==${F.lens})shade+=.096*bandlight;
   shade+=glint;

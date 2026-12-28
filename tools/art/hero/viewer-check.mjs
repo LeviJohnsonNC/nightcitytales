@@ -75,6 +75,16 @@ try {
     await page.keyboard.press("p");
     await settle();
     assert.equal(await page.textContent("#pose span"), "Guard");
+    await press("#pose");
+    await settle();
+    assert.equal(await page.textContent("#pose span"), "Aim");
+    assert.equal(await page.evaluate(() => window.model.sample.carry), true);
+    await shot("aim");
+    await press("#light");
+    assert.equal(await page.getAttribute("body", "data-light"), "2");
+    await press("#focus button:nth-child(1)");
+    await page.waitForTimeout(mobile ? 60 : 540);
+    await shot("aimFace");
     await page.keyboard.press("r");
     await settle();
     assert.equal(await turn(), before);

@@ -247,7 +247,7 @@ function throat(m: Sculpt) {
         smooth(0.83, 0.42, c),
       ],
       joint: ["head", "chest", smooth(563, 890, y)],
-      occlusion: lerp(0.95 - 0.38 * smooth(-0.4, 0.77, c), 0.94, base) - 0.12 * smooth(0.86, 1, t),
+      occlusion: lerp(0.88 - 0.46 * smooth(-0.4, 0.77, c), 0.83, base) - 0.12 * smooth(0.86, 1, t),
     };
   });
 }
@@ -279,25 +279,21 @@ function contacts(m: Sculpt, side: number) {
 function lids(m: Sculpt, side: number) {
   // A strip of lid skin slides down over each cornea. The open edge is
   // tucked into the lash line, invisible until the rig actually blinks.
-  m.patch("face", 22, 6, (u, t) => {
-    const x = side * lerp(50, 153, u),
-      arch = Math.sin(u * Math.PI) ** 0.82;
-    const y = 410 - 9 * u - 15 * arch;
-    const top = skin(x, y),
-      bot = skin(x, y + 30 * arch);
-    const p = add(top.p, [0, -1.65 * (1 - t), 1.6 * (1 - t)]);
-    const travel = add(bot.p, [0, 0.85, 0]);
+  m.patch("lid", 28, 11, (u, t) => {
+    const x = side * lerp(45, 156, u);
+    const arch = Math.sin(u * Math.PI) ** 0.8;
+    const y = 409 - 9 * u - arch * (15 + 12 * (1 - t));
+    const top = skin(x, y);
+    const p = add(top.p, [0, -0.3 - 1.61 * (1 - t), 0]);
+    const shut = skin(x, y + arch * t * 29);
+    const travel = add(shut.p, [0, 0.35 + 1.08 * Math.sin(t * Math.PI) - 0.98 * bell(t, 0.125), 0]);
     return {
       p,
-      normal: [side * 0.24, 0.962, 0.12],
-      uv: [447.5 - x, y - 14 + 12 * t],
-      flex: [
-        8,
-        (travel[0] - p[0]) * t,
-        (travel[1] - p[1]) * t + Math.sin(t * Math.PI) * 2,
-        (travel[2] - p[2]) * t,
-      ],
-      occlusion: t > 0.9 ? 0.42 : 0.93,
+      normal: unit([x * 0.0023, 0.966, 0.42 - 0.68 * t]),
+      uv: [447.5 - x, y + arch * t * 29, 447.5 - x, 260 + 35 * t, smooth(0.102, 0.423, t)],
+      flex: [8, ...sub(travel, p)],
+      occlusion:
+        (1 - 0.62 * smooth(0.864, 1, t)) * (1 - 0.36 * smooth(0.2, 1, Math.abs(2 * u - 1))),
     };
   });
 }

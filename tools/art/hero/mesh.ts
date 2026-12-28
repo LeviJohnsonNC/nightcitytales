@@ -61,6 +61,9 @@ export const FINISH = {
   head: 16,
   neck: 17,
   jacket: 18,
+  panel: 19,
+  prop: 20,
+  lid: 21,
 } as const;
 export type Finish = keyof typeof FINISH;
 export type Joint = Bone | readonly [Bone, Bone, number];
@@ -80,6 +83,7 @@ export type Piece = {
   first: number;
   count: number;
   glasses: boolean;
+  rifle: boolean;
 };
 export class Sculpt {
   constructor(readonly room = false) {}
@@ -89,6 +93,7 @@ export class Sculpt {
   readonly pieces: Piece[] = [];
   joint: Joint = "head";
   glasses = false;
+  rifle = false;
   detail = false;
   get vertices() {
     return new Float32Array(this.data);
@@ -101,7 +106,8 @@ export class Sculpt {
   }
   /** A grid, optionally joined along its vertical seam. u cross v points out. */
   patch(finish: Finish, cols: number, rows: number, f: Surface, loop = false, reverse = false) {
-    const casts = !this.detail && !this.glasses && cols * rows >= 119 && finish !== "hair";
+    const casts =
+      !this.detail && !this.glasses && !this.rifle && cols * rows >= 119 && finish !== "hair";
     if (this.room) {
       if (this.detail) return;
       cols = Math.max(loop ? 3 : 1, Math.round(cols * 0.4));
@@ -117,8 +123,14 @@ export class Sculpt {
     const p = (x: number, y: number) => patch[index(x, y)]!.p;
     const prev = this.pieces.at(-1);
     const span = cols * rows * 6;
-    if (prev && prev.glasses === this.glasses) prev.count += span;
-    else this.pieces.push({ first: this.indices.length, count: span, glasses: this.glasses });
+    if (prev && prev.glasses === this.glasses && prev.rifle === this.rifle) prev.count += span;
+    else
+      this.pieces.push({
+        first: this.indices.length,
+        count: span,
+        glasses: this.glasses,
+        rifle: this.rifle,
+      });
     // Project only the large forms. Reuse the actual moving surface, with
     // fewer indices between the boundaries and identical joint positions.
     if (casts) {

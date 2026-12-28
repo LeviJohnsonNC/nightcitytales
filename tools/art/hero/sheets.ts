@@ -9,5 +9,6 @@ export function sheets() {
     new URL("./crown.webp", import.meta.url).href,
     new URL("./hide.webp", import.meta.url).href,
     new URL("./hands.webp", import.meta.url).href,
+    new URL("./hardware.webp", import.meta.url).href,
   );
 }

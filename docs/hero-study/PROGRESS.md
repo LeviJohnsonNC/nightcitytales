@@ -69,3 +69,9 @@ Next — Repeat the fight with the atomic teardown, inspect the pose during the 
 heroTS16 passed. The first attempt to drive the fight clock before page load timed out waiting for the board in club2. Installing it after aiming resolved that. Real-time phone clip club3 and frame-stepped desktop club4 both returned controls with ‘You hit Saint for 6’, no GL errors, gun and close-up submissions, and unchanged preview counters after teardown. Inspected the face, hands, rifle shot and HUD. Solo’s hands use their own new atlas. Background figures retain the game renderer.
 
 Next — Bring the shoulder, pocket fabric and the single pictured rifle up to the same standard in close-up. Verify the final viewer, apartment and test-fight captures and publish the review on #595 only.
+
+### 2026-12-28 00:25:47 UTC · e64fceea · codex/hero-character-proof
+
+New detail atlas, shoulder padding, motion-responsive grip, rolled cuffs, cargo pocket texture, boots, eye closure, angular collar sampling and rifle pose in the explorer. Inspected aimA, club5, apt5, eye1–2, fitB, ui3 and collarFix. The matched shot returned the same recorded hit and GL checks passed. Desktop, landscape and two phone layouts passed offline including the added Aim control. Scoped tsc passed. Corrected the single Prettier space reported in heroTS18 and confirmed lint on that file plus git diff --check. Prior CI run 52193751554 on e64fceea reported a Docker registry data limit during Initialize containers, before SQL ran.
+
+Next — Check motion in the local room and in the final combat scene. Finish the review media, estimate draw and memory costs for this one actor, verify the repository and watch current GitHub checks. No cast rollout.

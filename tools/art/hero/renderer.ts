@@ -8,14 +8,16 @@ import { gripArc } from "./arms";
 import { cargo } from "./cargo";
 import { head } from "./head";
 import { outfit } from "./outfit";
+import { rifle, supporting } from "./rifle";
 import { shades } from "./glasses";
 
-export function sculpt(room = false) {
+export function sculpt(room = false, armed = false) {
   const m = new Sculpt(room);
   head(m);
   shades(m);
   outfit(m);
   cargo(m);
+  if (armed) rifle(m);
   return m;
 }
 function transforms(out: Float32Array, rest: Bones, pose: Bones, heading: number) {
@@ -98,9 +100,9 @@ export function renderer(gl: WebGL2RenderingContext, images: HTMLImageElement[],
   gl.bindVertexArray(old);
   gl.bindBuffer(gl.ARRAY_BUFFER, null);
   const active = gl.getParameter(gl.ACTIVE_TEXTURE);
-  const samplers = ["portrait", "outfit", "crown", "hide", "sleeves"];
+  const samplers = ["portrait", "outfit", "crown", "hide", "sleeves", "hardware"];
   if (images.length !== samplers.length) throw Error("Missing art for the study");
-  const units = [11, 12, 13, 14, 15];
+  const units = [10, 11, 12, 13, 14, 15];
   const textures = images.map((image, i) => {
     const tex = gl.createTexture();
     gl.activeTexture(gl.TEXTURE0 + units[i]!);
@@ -122,6 +124,7 @@ export function renderer(gl: WebGL2RenderingContext, images: HTMLImageElement[],
   const pieces = model.pieces;
   const state = {
     glasses: true,
+    carry: false,
     rims: [
       [1.17, 0.34, 0.19],
       [0.09, 0.85, 1.18],
@@ -159,7 +162,7 @@ export function renderer(gl: WebGL2RenderingContext, images: HTMLImageElement[],
           projection[r + 8] = (falls ? x * falls.x + y * falls.y : z) * size;
           projection[r + 12] = x * at[0] + y * at[1] + z * at[2] + w;
         }
-      transforms(skin, rest, bones, heading);
+      transforms(skin, rest, state.carry ? supporting(bones) : bones, heading);
       gl.useProgram(program);
       gl.bindVertexArray(vao);
       gl.uniformMatrix4fv(u("skin"), false, skin);
@@ -199,7 +202,7 @@ export function renderer(gl: WebGL2RenderingContext, images: HTMLImageElement[],
         gl.uniform1i(u(samplers[i]!), units[i]!);
       });
       for (const p of pieces) {
-        if (p.glasses && !state.glasses) continue;
+        if ((p.glasses && !state.glasses) || (p.rifle && !state.carry)) continue;
         gl.drawElements(gl.TRIANGLES, p.count, gl.UNSIGNED_INT, p.first * 4);
       }
       gl.bindVertexArray(null);
