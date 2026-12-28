@@ -1,83 +1,209 @@
 import { add, mul, unit, type V } from "@/features/play/people/frames";
-import { lerp, TAU, type Sculpt, noise } from "./mesh";
+import { bell, smooth, lerp, TAU, type Sculpt, noise } from "./mesh";
 import { cap, above, line, radial, ribbon, spline, globe } from "./weft";
 import { braids } from "./braids";
 import { pinned } from "./pinned";
 import { coils } from "./coils";
-import { waves } from "./waves";
+import { waves, edge as babyHair } from "./waves";
 import { lengths } from "./lengths";
 import { mohawk, spikes, undercut } from "./swept";
 
+function shortLine(a: number) {
+  const c = Math.cos(a);
+  const temple = 94 * smooth(0.89, 0.1, c) - 19 * smooth(0.02, -0.65, c);
+  const nape = smooth(-0.23, -0.93, c);
+  return (
+    192 +
+    temple +
+    244 * nape +
+    12 * bell(Math.sin(a), 0.27) +
+    5 * Math.sin(a * 7) +
+    3 * Math.sin(a * 13)
+  );
+}
 function crew(m: Sculpt, kind: "crop" | "fade") {
   m.part = "hair-" + kind;
   const rand = noise(kind === "fade" ? 399 : 21);
   const close = kind === "fade";
   const edge = (a: number) =>
-    close ? lerp(173, 104, Math.abs(Math.sin(a))) + 31 * (1 - Math.cos(a)) : line(a) - 21;
-  cap(m, "wave", close ? 6 : 9, edge, 0.27);
-  const count = close ? 59 : 76;
-  for (let i = 0; i < 206; i++) {
-    const fine = i >= count;
-    m.detail = fine;
-    const t = ((i % count) + rand()) / count;
-    const a = t * TAU + rand() * 0.22;
-    const rise = close ? 7 + rand() * 12 : 15 + rand() * 8;
-    const start = lerp(46, Math.max(61, edge(a) - 10), rand());
-    const drift = (0.18 + 0.29 * rand()) * (rand() < 0.5 ? -1 : 1);
-    const curve = spline(
-      above(a, start, -3),
-      above(a + drift * 0.43, start - 36, rise * 0.71),
-      above(a + drift * 0.7, Math.max(28, start - 57), rise),
-      add(above(a + drift, start + 19, rise * 0.37), [2, 2, 0]),
+    close
+      ? lerp(191, 115, Math.abs(Math.sin(a))) + 33 * (1 - Math.cos(a)) + 5 * Math.cos(a * 9)
+      : shortLine(a);
+  cap(m, "wave", close ? 6 : 8, edge, 0.27);
+  babyHair(m, edge, close ? 279 : 118);
+  // Short hair is combed across the skull. Let each tier overlap the
+  // roots of the one below it, with a few counter-clockwise curls.
+  for (let tier = 0; tier < 5; tier++) {
+    const count = [47, 42, 34, 25, 13][tier]!;
+    for (let i = 0; i < count; i++) {
+      const a = ((i + rand() * 0.72) * TAU) / count;
+      const u = tier / 5 + 0.17 * rand();
+      const high = (close ? 6 : 8) + rand() * 7;
+      const span = (0.39 + rand() * 0.57) * (rand() < 0.26 ? -1 : 1);
+      const offset = rand() * TAU;
+      const fall = (rand() - 0.27) * (close ? 55 : 85);
+      const wave = rand() * 0.096;
+      const angle = (t: number) => a + span * (t - 0.33) + wave * Math.sin(6.28 * t + offset);
+      const row = (t: number) =>
+        lerp(edge(angle(t)) - 13, 37, u) + fall * (t - 0.53) + 12 * Math.sin(9 * t + offset);
+      const bend = (t: number): V => {
+        const y = Math.max(28, row(t));
+        const k = angle(t);
+        const rise = high * Math.sin(Math.PI * t) ** 0.71 + 1.94 * Math.sin(7.3 * t + offset) - 2.7;
+        return above(k, y, rise);
+      };
+      const knots = Array.from({ length: 7 }, (_, i) => bend(i / 6));
+      const path = spline(...knots);
+      const out = (t: number) => unit(add(radial(angle(t)), [0, 0, 0.4 + u * 1.74]));
+      const w = 1.6 + rand() * (close ? 4.8 : 6.5);
+      ribbon(
+        m,
+        path,
+        out,
+        w,
+        "wave",
+        rand(),
+        i % 7 === 3 ? 0.81 : rand() * 0.13,
+        0.71,
+        [0, 0, high * 0.44],
+        12,
+      );
+      if (i % 2 === 0) {
+        m.detail = true;
+        const dy = rand() * 9 - 4.5;
+        const dx = rand() * 6 - 3;
+        const loose = (t: number) =>
+          add(path(t), mul(out(t), Math.sin(Math.PI * t) * (w * 0.81 + 2.57) + t * 1.75));
+        ribbon(
+          m,
+          (t) => add(loose(t), [dx, dy, 1.4 * t]),
+          out,
+          0.11 + rand() * 0.23,
+          "straight",
+          rand(),
+          i % 8 === 4 ? 0.86 : 0,
+          0.59,
+          [0, 0, high * 0.44],
+          11,
+        );
+        m.detail = false;
+      }
+    }
+  }
+  if (close || m.room) return;
+  // The area between the sideburns and the nape is taller. Weave
+  // shorter locks in both directions through the exposed undercoat.
+  for (let i = 0; i < 123; i++) {
+    const a = lerp(1.31, 4.97, rand()),
+      t = rand();
+    const delta = (rand() < 0.59 ? 1 : -1) * lerp(0.14, 0.57, rand());
+    const row = lerp(83, edge(a) - 14, t);
+    const h = lerp(9, 14, rand());
+    const path = spline(
+      above(a, row, 1),
+      above(a + delta * 0.24, row - 34, h),
+      above(a + delta * 0.47, Math.min(edge(a + delta * 0.47) - 8, row + 22 * rand() - 10), h),
+      above(a + delta, Math.min(edge(a + delta), row + 27), 0),
     );
-    const axis = unit(add(radial(a), [0, 0, 1.16]));
-    const w = fine ? 0.18 + 0.52 * rand() : 5.1 + rand() * 10;
     ribbon(
       m,
-      curve,
-      axis,
-      w,
-      "straight",
+      path,
+      radial(a),
+      1.2 + rand() * 2.8,
+      "wave",
       rand(),
-      i % 10 === 0 ? 0.99 : rand() * 0.14,
-      0.72,
-      [0, 0, rise * 0.54],
-      13,
+      rand() * 0.43,
+      0.67,
+      [0, 0, 4],
+      9,
     );
   }
-  m.detail = false;
 }
 function curls(m: Sculpt, afro = false) {
   const rand = noise(afro ? 743 : 1931);
+  // Distribute clumps on the scalp instead of stacking a fringe of
+  // identical rings. The shorter set is pushed up over one temple.
   m.part = afro ? "hair-afro" : "hair-curls";
-  const front = afro ? 20 : 12;
-  cap(m, "coil", front, (a) => line(a) + 12);
-  // Nest smaller tight coils between the larger lobes. Stage and insert
-  // retain the same outline. Tiny flyaways only need to survive a close-up.
-  for (let tier = 0; tier < 5; tier++) {
-    const count = 5 + tier * 4;
-    for (let i = 0; i < count; i++) {
-      const a = TAU * ((i + 0.33 * tier) / count);
-      const t = tier / 5 + rand() * 0.098;
-      const at = lerp(29, line(a), t);
-      const p = above(a, at, afro ? 34 + rand() * 18 : 13 + rand() * 11);
-      const r = (afro ? 30 : 21) * (0.88 + rand() * 0.27) * lerp(1, 0.73, t ** 3);
-      const tone = rand() > 0.78 ? 0.48 : 0.03;
-      globe(m, p, [r, r * 0.88, r], "coil", tone, rand(), 13, 8);
-      if (!m.room) {
-        const dir = radial(a);
-        for (let j = 0; j < 2; j++) {
-          const q = add(p, mul(unit(add(dir, [0, 0, 1 - t])), r * 0.83));
-          const offset = TAU * rand(),
-            spin = TAU * (1.4 + rand());
-          const curve = (u: number): V => {
-            const k = u * spin + offset;
-            return add(q, [Math.cos(k) * r * 0.47, Math.sin(k) * r * 0.45, (0.67 - u) * r * 1.43]);
-          };
-          ribbon(m, curve, dir, j ? 0.42 : 2.16, "straight", rand(), tone, 0.66, [0, 0, -3], 18);
-        }
-      }
+  const edge = (a: number) => shortLine(a) - (afro ? 12 : 0) - 7 * bell(Math.cos(a) - 0.12, 0.38);
+  cap(m, "coil", afro ? 23 : 14, edge);
+  babyHair(m, edge, afro ? 227 : 199);
+  // Delicate broken curls soften the outline where the temples taper.
+  if (!m.room) {
+    const twist = noise(31077);
+    for (let i = 0; i < 84; i++) {
+      const a = (twist() - 0.5) * 4.77;
+      const dir = radial(a);
+      const n: V = [dir[1], -dir[0], 0];
+      const phase = twist() * TAU;
+      const k = edge(a) + 19 * twist();
+      const root = above(a, k, 1);
+      const path = (t: number) => {
+        const angle = phase + TAU * t * 1.57;
+        const s = Math.sin(Math.PI * t) ** 0.54;
+        const shift = 4.6 * Math.sin(angle) * s;
+        return add(
+          root,
+          add(
+            mul(dir, t * (afro ? 22 : 12) + 2 * s),
+            add(mul(n, 5 * Math.cos(angle) * s), [0, 0, -4 + 16 * t + shift]),
+          ),
+        );
+      };
+      ribbon(m, path, dir, 0.12 + 0.48 * twist(), "coil", twist(), 0.12, 0.46, [0, 0, 1], 13);
     }
+  }
+  const count = afro ? 191 : 137;
+  for (let i = 0; i < count; i++) {
+    const a = i * 2.39996 + rand() * 0.17;
+    const u = (i + rand()) / count;
+    const v = Math.sin(a),
+      w = Math.cos(a);
+    const top = 1 - smooth(0.1, 0.9, u);
+    const at = lerp(26, edge(a), u);
+    const dir = unit(add(radial(a), [0, 0, 1.51 * top + 2.1 * bell(u, 0.16)]));
+    const axis: V = [w, -v, 0];
+    const down: V = [v * dir[2], w * dir[2], -v * dir[0] - w * dir[1]];
+    const hump = bell(v - 0.6, 0.69) * smooth(-0.34, 0.6, w);
+    const lift = afro ? lerp(53, 22, u ** 1.4) + 4 * hump : lerp(21, 4, u) + hump * 12;
+    const inset = 1 - smooth(0.77, 1, u);
+    const d = lift + (rand() - 0.49) * (afro ? 19 : 11);
+    const r = (afro ? 18 : 13.5) * lerp(1.19, 0.65, u ** 2) * lerp(0.75, 1.36, rand());
+    const p = add(above(a, at, d), [top * (afro ? -6 : 9), -2, -(1 - inset) * 5]);
+    const tone = rand() < 0.16 ? 0.64 : 0.04;
+    globe(m, p, [r, r * 0.9, r * 1.09], "coil", tone, rand(), 10, 7);
+    const coils = afro ? 3 : 2;
+    for (let j = 0; j < coils; j++) {
+      const spin = rand() < 0.44 ? -1 : 1;
+      const phase = rand() * TAU;
+      const width = r * (afro ? 0.24 : 0.38) * (0.72 + rand() * 0.62);
+      const n = (afro ? 1.72 : 1.32) + 0.68 * rand();
+      const lane = (j / (coils - 1) - 0.5) * r * 0.93;
+      const diameter = lerp(0.36, 0.86, rand()) * r;
+      const path = (t: number): V => {
+        const s = phase + t * spin * n * TAU;
+        const fade = Math.sin(Math.PI * t);
+        const span = diameter * fade ** 0.4;
+        const xx = lane + Math.cos(s) * span;
+        const yy = (t - 0.49) * r * 1.86 + Math.sin(s) * span * 0.77;
+        const zz = r * (0.46 + fade * 0.61) + 0.33 * span * Math.sin(s + 1);
+        return add(p, add(mul(dir, zz), add(mul(axis, xx), mul(down, yy))));
+      };
+      m.detail = j !== 0;
+      const fine = j === coils - 1;
+      ribbon(
+        m,
+        path,
+        dir,
+        fine ? 0.35 : width,
+        "coil",
+        rand(),
+        tone,
+        0.64,
+        [0, 0, -3],
+        fine ? 19 : 14,
+      );
+    }
+    m.detail = false;
   }
 }
 function tie(m: Sculpt, bun: boolean) {
@@ -236,7 +362,8 @@ function tuck(m: Sculpt) {
 export function cuts(m: Sculpt) {
   m.joint = "head";
   m.part = "hair-buzz";
-  cap(m, "coil", 2.28, (a) => line(a) - 28, 0, "nap");
+  cap(m, "coil", 2.02, (a) => line(a) - 29, 0, "nap");
+  babyHair(m, (a) => line(a) - 42, 9133, 2.52);
   tuck(m);
   lengths(m);
   lengths(m, true);

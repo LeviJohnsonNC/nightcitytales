@@ -21,6 +21,7 @@ float stipple(vec2 p,float density){
 vec3 scalpHair(vec3 base,vec3 p){
   float styleId=marks[0].x;
   if(styleId<.5)return base;
+  float cut=marks[3].w;
   float face=smoothstep(0.,90.,p.y);
   float side=smoothstep(29.,68.,abs(p.x));
   float recess=gauss(abs(p.x)-46.,14.)*5.;
@@ -31,8 +32,20 @@ vec3 scalpHair(vec3 base,vec3 p){
   // wedge reads like paint, particularly over the lighter skin values.
   level-=6.*side*gauss(p.y-10.,16.);
   level+=1.52*side*sin(.101*p.y+.23*p.x)+marks[3].z*3.;
-  float seed=hash2(floor(vec2(p.x+p.y,p.z)*2.7));
+  vec3 rootCell=floor(p*2.7);
+  float seed=hash2(rootCell.xz+vec2(.794,.366)*rootCell.y);
   float d=p.z-level+3.9*(seed-.5)-.92*cos(.39*p.x);
+  float above=gauss(p.z-61.,28.);
+  if(cut==5.){
+    float fringe=smoothstep(-11.,48.,p.x)*smoothstep(-2.,61.,p.z);
+    float shade=max(fringe,side*smoothstep(-42.,57.,p.z));
+    base*=1.-.24*shade;
+  }else if(cut==3.||cut==4.){
+    float sideLight=smoothstep(-26.,27.,cut==4.?p.x:-p.x);
+    base*=1.-above*(.11+.17*sideLight);
+  }else if(cut==7.){
+    base*=1.-above*.19;
+  }
   if(d< -23.)return base;
   float shortCut=step(2.,styleId);
   float density=mix(.84,.39,shortCut);
@@ -47,6 +60,20 @@ vec3 scalpHair(vec3 base,vec3 p){
   root+=side*gauss(p.y-6.,9.4)*smoothstep(-6.,17.,p.z)*.083;
   root+=side*gauss(p.y-16.,21.1)*smoothstep(-6.,24.,p.z)*.032;
   vec3 roots=mix(tint,vec3(.061,.047,.045),mix(.73,.89,shortCut));
+  if(cut>=1. && cut<=4.){
+    // A small comb of darker roots where the fade meets a longer crest.
+    float line=cut==1.?83.-.25*p.y:94.-.17*p.y;
+    float crest=cut==2.?1.-smoothstep(16.,35.,abs(p.x)):.82;
+    if(cut==2.)line-=20.+14.*gauss(p.y-75.,19.);
+    float grown=smoothstep(-5.,16.,p.z-line+seed*8.)*crest;
+    root=max(root,.41*grown+min(.57,root));
+    root*=.8+.2*gauss(d-6.,15.);
+  }
+  if(cut==6.){
+    float hairline=d+recess*.3+2.*sin(.184*p.x);
+    float shortHair=smoothstep(-6.,8.,hairline+seed*2.8);
+    root=mix(root,max(root,.68*shortHair+.048*seed),.89);
+  }
   if(styleId>=3.){
     // A double razor line above the temple, slanted back toward the ear.
     float edge=p.z - 39. - p.y*.27-1.8*marks[3].z;

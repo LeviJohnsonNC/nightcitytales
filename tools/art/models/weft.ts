@@ -71,30 +71,34 @@ export function ribbon(
     side = centre;
   const whisp = typeof width === "number" && width < 1;
   const steps = whisp ? 1 : m.room ? 5 : 4;
+  const frame = (t: number) => {
+    if (last === t) return;
+    centre = path(t);
+    const axis = unit(sub(path(clamp(t + 0.001)), path(clamp(t - 0.001))));
+    const facing = typeof out === "function" ? out(t) : out;
+    side = unit(cross(axis, facing));
+    normal = unit(cross(side, axis));
+    last = t;
+  };
+  const radius = (t: number) =>
+    typeof width === "number"
+      ? width * (0.02 + Math.sin(t * Math.PI) ** 0.59) * (1.24 - 0.56 * t)
+      : width(t);
   m.patch(
     finish,
     steps,
     n,
     (u, t) => {
-      if (last !== t) {
-        centre = path(t);
-        const axis = unit(sub(path(clamp(t + 0.001)), path(clamp(t - 0.001))));
-        const facing = typeof out === "function" ? out(t) : out;
-        side = unit(cross(axis, facing));
-        normal = unit(cross(side, axis));
-        last = t;
-      }
-      const w =
-        typeof width === "number"
-          ? width * (0.02 + Math.sin(t * Math.PI) ** 0.59) * (1.24 - 0.56 * t)
-          : width(t);
+      frame(t);
+      const w = radius(t);
       const arc = (u - 0.5) * (whisp ? 1.92 : 3.39);
       const bend = add(mul(side, Math.sin(arc) * w), mul(normal, Math.cos(arc) * depth * w));
-      const p = add(centre, bend);
+      const ripple = whisp ? 0 : Math.sin(choice * 11 + u * 15 + t * 3.1) * 0.084;
+      const p = add(centre, add(bend, mul(normal, ripple * w)));
       return {
         p,
         joint: settle(p),
-        normal: unit(add(normal, mul(side, Math.sin(arc) * 0.62))),
+        normal: unit(add(normal, mul(side, Math.sin(arc) * 0.76 + ripple * 1.4))),
         uv: uv(
           texture,
           x + u * (0.066 + 0.16 * random(2)),
@@ -110,6 +114,50 @@ export function ribbon(
     false,
     true,
   );
+
+  // Comb one or two fine strands off a lock. The roots share the guide,
+  // while the tips separate, catch the rim light and follow its momentum.
+  // They add neither geometry nor shadow work to the apartment mesh.
+  if (m.room || whisp || radius(0.42) < 3.1 || n < 9 || finish !== "strand") return;
+  const cast = m.cast;
+  m.cast = false;
+  const count = choice > 0.68 ? 2 : 1;
+  for (let i = 0; i < count; i++) {
+    const lane = random(19 + i) > 0.5 ? 1 : -1;
+    const a = lane * lerp(0.56, 1.66, random(26 + i));
+    const bias = lerp(0.4, 1.64, random(13 + i));
+    const start = lerp(0.02, 0.34, random(10 + i));
+    const fly = lerp(0.76, 4.66, random(20 + i));
+    const breadth = 0.085 + 0.21 * random(31 + i);
+    m.patch(
+      finish,
+      1,
+      Math.max(8, Math.round(0.79 * n)),
+      (u, v) => {
+        const t = lerp(start, 1, v);
+        frame(t);
+        const fraction = Math.sin(v * Math.PI);
+        const w = radius(t);
+        const split = v * v;
+        const arc = a - 0.44 * lane * fraction + 0.33 * Math.sin(v * 5.6 + bias);
+        const x1 =
+          w * Math.sin(arc) + fly * split * lane + (u - 0.5) * 2 * breadth * (1 - 0.85 * v);
+        const lift = w * depth * Math.cos(arc) + v * fly + 0.54 * fly * fraction - 0.44 * (1 - v);
+        const p = add(centre, add(mul(side, x1), mul(normal, lift)));
+        return {
+          p,
+          joint: settle(p),
+          normal: unit(add(normal, mul(side, 0.46 * lane))),
+          uv: uv(texture, x + 0.116 * lane + u * 0.004, shift + 0.59 * t, streak, t, 0),
+          occlusion: 0.86 + v * 0.14,
+          flex: [10, ...mul(growth, t * t)],
+        };
+      },
+      false,
+      true,
+    );
+  }
+  m.cast = cast;
 }
 export function globe(
   m: Sculpt,
@@ -141,7 +189,7 @@ export function cap(
   height: number,
   edge: (a: number) => number = line,
   flow = 0,
-  texture: Finish = "strand",
+  texture: Finish = "roots",
 ) {
   for (const s of [1, -1]) {
     const path = (u: number, t: number): Vertex => {

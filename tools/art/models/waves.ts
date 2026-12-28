@@ -40,7 +40,7 @@ export function edge(m: Sculpt, root: (a: number) => number, seed: number, reach
   const rand = noise(seed);
   for (let i = 0; i < 103; i++) {
     const a = (rand() * 2 - 1) * reach;
-    const span = rand() * 16;
+    const span = rand() * 8.1;
     const d = rand() * 0.13 - 0.055;
     const f = spline(
       above(a, root(a) + 0.71 * span, -1.2),
@@ -48,7 +48,7 @@ export function edge(m: Sculpt, root: (a: number) => number, seed: number, reach
       above(a + d * 0.6, root(a) - 7, 3.8 + rand()),
       above(a + d, root(a) - 27, 5),
     );
-    ribbon(m, f, radial(a), 0.12 + 0.36 * rand(), "straight", rand(), 0, 0.51, [0, 0, 0], 6);
+    ribbon(m, f, radial(a), 0.086 + 0.19 * rand(), "straight", rand(), 0, 0.51, [0, 0, 0], 6);
   }
 }
 

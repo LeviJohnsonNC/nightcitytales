@@ -157,7 +157,7 @@ void main(){
   bool metal=part==${F.alloy} || part==${F.bright};
   float cornea=0.;
   bool vex=reg[2].y>0.;
-  if(part>=${F.chassis}){
+  if(part>=${F.chassis} && part<=${F.turbine}){
     base=industrial(part,uv,fres,glossy,hard,glint);
   }else if(part==${F.lid}){
     if(!vex)uv=vec4(frontUV(uv.xy),frontUV(uv.zw));
@@ -165,7 +165,7 @@ void main(){
     base=mix(texture(portrait,uv.xy/vec2(1774.,887.)).rgb,skin*vec3(.66,.549,.5),by);
     if(!vex)base=dyedSkin(base,0.);
     glossy=.02;
-  }else if(part==${F.strand}||part==${F.nap}||part==${F.scruff}){
+  }else if(part==${F.strand}||part==${F.roots}||part==${F.nap}||part==${F.scruff}){
     vec3 silk=texture(fibres,uv.xy/1254.,-.42).rgb;
     float v=dot(silk,vec3(.45,.39,.16));
     float tip=smoothstep(.58,.955,uv.z/256.);
@@ -201,18 +201,44 @@ void main(){
       float cavity=1.-smoothstep(.06,.44,by);
       base*=mix(.66+.34*strands,1.,cavity);
       base+=vec3(.032,.026,.02)*abs(.5-strands);
+      // A second, finer highlight follows the individual strands in
+      // each broad lock. Integrate it away under minification.
+      float twist=.62*sin(.019*uv.y+.082*uv.x)+1.1*sin(.009*uv.y);
+      float line=uv.x*.426+twist;
+      float separate=1.-smoothstep(.21,1.39,fwidth(line));
+      float fibreId=hash2(vec2(floor(line),floor(uv.x/627.)));
+      float striation=sin(6.283185*line)*.5+.5;
+      float stray=pow(striation,3.7)*fibreId;
+      float streakLight=(stray-.094)*separate;
+      float groove=sin(uv.x*.19+sin(uv.y*.021))*.5+.5;
+      base*=.91+.16*groove+.3*streakLight;
+      base+=vec3(.15,.13,.12)*streakLight*(.58+sheen+.21*rootLight);
+      float frizz=smoothstep(.32,.78,tip)*(.34+.66*groove);
+      base+=mix(vec3(.129,.115,.109),tint*.24,.42)*frizz*sheen;
+      base+=.086*sheen*strands*vec3(1.01,.91,.82)*(.61+.74*glimmer);
+    }
+    if(part==${F.roots}){
+      // The scalp follows the head below a layer of fibres. It gets
+      // neither dyed tips nor the glossy flash of the longer locks.
+      float taper=smoothstep(.64,.98,uv.z/256.);
+      float seed=hash2(floor(bound.xz*vec2(1.61,1.78)+bound.y*2.));
+      float close=marks[3].w==1.||marks[3].w==3.||marks[3].w==4.?1.:0.;
+      vec3 basal=mix(paint[3],vec3(.048,.032,.035),.56+.12*close);
+      float fade=marks[3].w==1.?1.:0.;
+      vec3 skin=mix(basal,paint[1],mix(.24,.58,close)*(.58+.61*seed));
+      base=mix(mix(base,basal*(.65+fibre),.68),skin,mix(.8,.34,fade)*taper);
     }
     if(part==${F.nap}){
        // Clip to a soft hairline instead of washing out the crown.
        // In a close crop, the uncut centre of the skull stays dark
        // and only the last few millimetres taper back to the skin.
        float tip=uv.z/256.;
-       float edge=smoothstep(.54,.968,tip);
+       float edge=smoothstep(.48,.965,tip);
        float bristle=hash2(floor(vec2(uv.x+.73*bound.z,uv.y)*1.79));
        float grain=(bristle-.5)*.12*(.43+edge);
        vec3 shade=mix(vec3(.034,.026,.031),tint,.87);
        base=mix(shade*(.55+fibre),base,.14);
-       base=mix(base,paint[1]*(.57+.36*v),.051+.56*edge)+grain;
+       base=mix(base,paint[1]*(.57+.36*v),.046+(marks[3].w==7.?.24:.5)*edge)+grain;
     }
     if(part==${F.scruff}){
         float saturated=max(max(paint[3].r,paint[3].g),paint[3].b)-min(min(paint[3].r,paint[3].g),paint[3].b);

@@ -14,10 +14,53 @@ function sweep(start: V, lower: V, upper: V, end: V) {
   };
 }
 
+// A second row of shorter hairs turns up from the skin before joining
+// the swept top. Each root starts just under the scalp, and tapers out
+// at a different point along the temple or the ridge.
+function fringe(m: Sculpt, sidePart: boolean) {
+  const rand = noise(sidePart ? 719341 : 83098);
+  const locks = sidePart ? 47 : 31;
+  const accent = sidePart ? 0.052 : 0.12;
+  for (let i = 0; i < locks + (m.room ? 0 : 124); i++) {
+    const fine = i >= locks;
+    const f = ((i % locks) + rand()) / locks;
+    const a = sidePart ? lerp(-1.07, 0.47, f) : lerp(-0.294, 0.294, f);
+    const first =
+      (sidePart ? 133 : 188) +
+      rand() * (fine ? 33 : 18) +
+      5 * Math.cos(13 * a) -
+      8 * Math.abs(a) +
+      (sidePart ? 16 * (a + 0.34) : 3 * Math.cos(7 * a));
+    const rise = 8 + rand() * (fine ? 13 : 8);
+    const drift = (sidePart ? 0.31 : 0.003) + rand() * (sidePart ? 0.27 : 0.089) - 0.049;
+    const path = spline(
+      above(a, first, -1.8),
+      above(a + 0.1 * drift, first - 25, 1.32 + rand()),
+      above(a + 0.41 * drift, first - 57, rise * 0.46),
+      above(a + 0.8 * drift, first - 85, rise * 0.97),
+      above(a + drift, Math.max(39, first - 141), rise * 1.31),
+    );
+    const width = fine ? 0.072 + rand() * 0.23 : 1.27 + rand() * 2.63;
+    ribbon(
+      m,
+      path,
+      unit(add(radial(a), [0, 0, 0.48])),
+      width,
+      "wave",
+      rand(),
+      rand() * accent,
+      0.49,
+      [sidePart ? 3 : 0, -3, 7],
+      10,
+    );
+  }
+}
+
 // A central ridge following the skull. Rather than extrude cones out of a
 // cap, let the roots rise almost vertically and comb the tips backwards.
 export function mohawk(m: Sculpt) {
   m.part = "hair-mohawk";
+  fringe(m, false);
   const rand = noise(16722);
   for (let i = 0; i < 406; i++) {
     const fine = i >= 166;
@@ -125,6 +168,7 @@ export function undercut(m: Sculpt) {
   const edge = (a: number) =>
     lerp(86, 78, Math.abs(Math.sin(a))) + 24 * (1 - Math.cos(a)) + Math.sin(a) * 25;
   cap(m, "straight", 5, edge, 0.61);
+  fringe(m, true);
   for (let i = 0; i < 272; i++) {
     const fine = i >= 106;
     m.detail = fine;

@@ -157,3 +157,9 @@ Next — Keep the approved Solo as a direct comparator. Refine facial materials,
 Pushed 2401e4a3 and 230b92e3 to #597 (15 GitHub jobs green, migration in progress at last check). Compared Vex, role and custom heads at high zoom. New eye optics, tapered liner and scars, ear texture, short and full beard geometry and finish. Added 16 front and side measurements per non-Solo plate with a byte-identical rebuild via bun tools/art/models/measure.ts. Applied them before skinning, keeping the approved Solo on his original surface. profileMatch passed scoped lint (existing Fast Refresh warning), typecheck and 43 tests. See barEye2, earD, profilesWk (WebKit neon), roomProfile (390x688 Chromium Metal at DPR2, zoomed Rook followed day/night, route out/back, gl=0, sampled rAF p95 9.7ms, not device performance). The newer artwork lives locally until the next push.
 
 Next — Close the remaining gap with Vex on hair, jackets and the lighting on the smaller poses, then cast movement, expression, actor shadows, phone checks, full suites, gallery and PR. Keep the outfit and appearance choices independent.
+
+## 2026-12-28 05:23:54 UTC · codex/night-city-character-models at 19232124
+
+Local 19232124 for head shape and local hair refinement. Rebuilt the fade and crop with overlapping locks, broke up the perimeter on both densities of curls, added scalp and strand shading and lightweight hair wisps. Split the close files (a buzz cut now uses about 94 KB). shortPass passed tsc, scoped lint (one existing warning) and 43 tests. Chromium orbit captures hairSet1, earCurl3 and crew1. Matching plates to the street figures in who exposed the need for a longer asymmetric cut and slimmer patch. Production is still the independent draft #597.
+
+Next — Refine the distinctive longer cuts and outerwear at combat, portrait and room distances. Then control personality and movement, shadows and phone performance. Full local and remote verification and visual review pack still due.

@@ -168,6 +168,19 @@ function fromHead(look: Look): Likeness {
   };
 }
 const rgb = (c: string) => hex(c).map((n) => n / 255);
+// Where this style leaves stubble on the shaved side, or casts a
+// shadow on the forehead. The authored Solo carries his own hairline.
+function hairline(style: string) {
+  if (style === "fade") return 1;
+  if (style === "mohawk") return 2;
+  if (style === "fall") return 3;
+  if (style === "undercut") return 4;
+  if (style === "bob" || style === "long") return 5;
+  if (style === "buzz") return 6;
+  if (style === "braids" || style === "ponytail" || style === "bun") return 7;
+  return 0;
+}
+
 const cache = new WeakMap<Look, Design>();
 export type Design = ReturnType<typeof cut>;
 export function design(look: Look) {
@@ -348,8 +361,9 @@ function cut(look: Look) {
       Number(!!chrome?.chemskin),
       Number(parts.has("eyeR")),
       Number(parts.has("eyeL")),
+      // A stable fraction from the actor’s registered eye line.
       ((Math.round(half * 7 + x + y * 3) + nose) % 37) / 37,
-      0,
+      cover.covered ? 0 : hairline(style),
     ]),
     hair: new Float32Array([
       f.length === "shorter" ? -1 : f.length === "longer" ? 1 : 0,
