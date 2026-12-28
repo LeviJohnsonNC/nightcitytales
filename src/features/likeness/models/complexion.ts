@@ -8,7 +8,7 @@ vec2 frontUV(vec2 uv){
   float row=y<=402.?mix(10.,a.y,(y-10.)/392.):
      y<=515.?mix(a.y,a.w,(y-402.)/113.):
      y<=612.?mix(a.w,b.x,(y-515.)/97.):mix(b.x,b.y,(y-612.)/155.);
-  if(reg[2].y<0.) return vec2(a.x+(uv.x-447.5)*a.z/97.5,row);
+  if(FITTED) return vec2(a.x+(uv.x-447.5)*a.z/97.5,row);
   float across=(uv.x-447.5)*mix(a.z/97.5,.95,1.-smoothstep(254.,347.,y));
   float orbit=(1.-smoothstep(26.,53.,abs(y-402.)))*(1.-smoothstep(49.,86.,abs(abs(uv.x-447.5)-97.5)));
   row=mix(row, a.y+(row-a.y)*.883,orbit);
@@ -46,7 +46,7 @@ vec3 exposed(vec4 uv,float by,bool scalp,bool throat,bool ear){
     float folds=gauss(line,1.91)+.62*gauss(line-17.+2.7*sin(bound.x*.055),1.58);
     return neck*(.96-.28*jaw-.106*throat-.062*folds+.084*cos(bound.x*.072+bound.z*.019));
  }else if(scalp){
-    if(reg[2].y<0.){
+    if(FITTED){
       vec3 skin=swatch(portrait,vec2(1774,887),vec4(face,uv.zw),by);
       // Switch between samples, never interpolate UVs across the matte.
       float back=1.-smoothstep(-19.,15.,bound.y);

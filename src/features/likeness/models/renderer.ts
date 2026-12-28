@@ -136,7 +136,7 @@ export class Models {
   }
   private async fetch(images: Set<string>, packs: Set<string>) {
     try {
-      const bank = library(this.gl);
+      const bank = library(this.gl, packs);
       const failed = await bank.load(images, packs, this.mode);
       if (failed) this.warn(failed.reason);
       if (this.gl.isContextLost()) return;

@@ -9,7 +9,7 @@ import { inMirror } from "../style";
 import { AS_WORN } from "@/engine/homeRoom/wardrobe";
 import { design } from "../models/design";
 import { FINISH, readModel, STRIDE, type Model } from "../models/format";
-import { boardFile, detailFile } from "../models/packs";
+import { boardFile, detailFile, needsFittings } from "../models/packs";
 import { fittedPiece, SITTINGS } from "../models/sittings";
 
 const cache = new Map<string, Model>();
@@ -23,6 +23,24 @@ function file(name: string) {
 const ember = exampleFor("ember")!;
 
 describe("paired portrait fittings", () => {
+  it("only compiles the extra eye and cloth treatment for scenes using fitted meshes", () => {
+    const original = [design(CAST.solo.look), design(CAST.saint.look)];
+    const fitted = [
+      design(CAST.netrunner.look),
+      design(CAST.exec.look),
+      design(CAST.nomad.look),
+      design(ember.appearance),
+    ];
+    for (const tier of [boardFile, detailFile]) {
+      const standard = original.flatMap((model) => [...model.surfaces].map(tier));
+      expect(needsFittings(new Set(standard))).toBe(false);
+      for (const model of fitted) {
+        const extra = [...model.surfaces].map(tier);
+        expect(needsFittings(new Set(extra))).toBe(true);
+        expect(needsFittings(new Set([...standard, ...extra]))).toBe(true);
+      }
+    }
+  });
   it("leaves every other signature, Vex and people sharing a photograph alone", () => {
     const expected = new Map<string, string>([
       ["netrunner", "nia"],

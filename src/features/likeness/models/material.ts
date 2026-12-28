@@ -19,7 +19,13 @@ float nape(vec3 p){
 }
 `;
 
-export const vertex = `#version 300 es
+// A context with only the standard meshes can drop the extra skin,
+// eye and cloth branches at compile time. The mixed program still
+// chooses the fitting independently on each draw.
+const fitting = (mixed: boolean) => (mixed ? "(reg[2].y<0.)" : "false");
+
+export const vertex = (mixed: boolean) => `#version 300 es
+#define FITTED ${fitting(mixed)}
 precision highp float;
 layout(location=0) in vec3 position;
 layout(location=1) in vec4 normalFlex;
@@ -79,13 +85,13 @@ void main() {
     }else if(j==9)local+=flex.yzw*pocket;
     else if(j==8){
       float down=expression.x;
-      if(reg[2].y<0.){
+      if(FITTED){
         // Aiming and smiling both narrow the aperture. They keep a full
         // blink possible, and at rest the neutral expression is exact.
         down+= (1.-down)*(.119*max(0.,-expression.z)+.083*max(0.,expression.w));
       }
       local+=flex.yzw*down;
-      if(reg[2].y<0.){
+      if(FITTED){
         local.y+=3.9*down*(1.-down)*smoothstep(2.,9.,-flex.w);
         if(material.z==${F.lid}.){
           n.z-=.43*down;
@@ -154,7 +160,7 @@ void main() {
     local.x+=sign(p.x)*(1.15*min(tension,0.)+2.22*abs(pull)+.62*lift)*smoothstep(1.,14.,abs(p.x));
     local.y+=1.35*lift-1.68*abs(pull)-.84*min(tension,0.);
     local.z+=tension*(3.26-1.09*smoothstep(65.,131.,face.x))+pull*4.24+lift*2.3;
-    if(reg[2].y<0.){
+    if(FITTED){
       // Draw the outer cheek up with a half smile, purse the lower lip
       // under strain and let the chin follow it into a flinch.
       float gather=arch(face.x,90.,54.)*arch(face.y,474.,61.);
@@ -190,7 +196,8 @@ void main() {
   part=int(material.z+.5);
 }`;
 
-export const fragment = `#version 300 es
+export const fragment = (mixed: boolean) => `#version 300 es
+#define FITTED ${fitting(mixed)}
 precision highp float;
 in vec3 N;
 in vec3 W;
@@ -269,7 +276,7 @@ void main(){
   bool vex=reg[2].y>0.;
   if(part>=${F.chassis} && part<=${F.turbine}){
     base=industrial(part,uv,fres,glossy,hard,glint);
-  }else if(part==${F.cornea}){
+  }else if(FITTED && part==${F.cornea}){
     base=globeColor(uv,normal,glint);
     hard=108.;
     glossy=.028;
@@ -296,7 +303,7 @@ void main(){
     float powder=mix(.16,.41,makeup)*smoothstep(.08,.9,u)*smoothstep(.28,.86,v);
     float seam=smoothstep(1.-width-.031,1.-width*.36,v+.017*(pore-.5));
     base=mix(base,vec3(.047,.032,.043),powder+.91*(1.-powder)*seam);
-    if(reg[2].y<0.){
+    if(FITTED){
       // Root the fold in the open-lid photograph. Colour and gloss travel
       // down with the lid while the eye retains its full contrast behind it.
       vec3 quiet=texture(portrait,frontUV(resting)/vec2(1774.,887.),-.21).rgb;
@@ -378,7 +385,7 @@ void main(){
       float contrast=smoothstep(.23,.73,length(paint[4]-paint[3]));
       base+=paint[4]*contrast*accent*(.16+.16*fibre)*(.56+.44*rootLight)*(1.-.55*chalk);
       base=mix(base,base/(.87+.45*max(max(base.r,base.g),base.b)),lightHair*.68);
-      if(reg[2].y<0. && marks[3].w==7. && style.w<.5) {
+      if(FITTED && marks[3].w==7. && style.w<.5) {
         // A narrow blue sheen follows the combed surface through the twist.
         float sail=exp(-24.*(along-.13)*(along-.13))*sat(dot(normal,key)+.42);
         base+=vec3(.072,.097,.131)*(.16+1.27*sail)*(.5+.63*groove+.72*strands);
@@ -444,7 +451,7 @@ void main(){
     vec2 eye=vec2(uv.x<448.?350.:545.,402.);
     vec2 offset=uv.xy-eye;
     cornea=(1.-smoothstep(.77,1.,length(offset/vec2(43.,13.))))*(1.-by)*(1.-expression.x*.94);
-    if(reg[2].y<0.)cornea=0.;
+    if(FITTED)cornea=0.;
     uv.x-=expression.y*7.*cornea;
     if(!vex){
       base=exposed(uv,by,scalp,neck,part==${F.face});
@@ -462,7 +469,7 @@ void main(){
       if(scalp) {
          base=characterSkin(base,uv,eye,cornea,glint);
          vec3 whisker=bound-vec3(0.,-2.,1666.);
-         if(reg[2].y<0.)whisker.z=(400.-uv.y)*.321;
+         if(FITTED)whisker.z=(400.-uv.y)*.321;
          base=beard(base,whisker);
          float fold=gauss(bound.y+15.,17.)*gauss(bound.z-1644.,29.);
          base*=1.-.29*fold*smoothstep(44.,64.,abs(bound.x));
@@ -487,7 +494,7 @@ void main(){
       glint+=cornea*wet*band(point,0.,vex?2.6:3.52)*(vex?.55:.68);
       glossy=.039+cornea*.16;hard=28.+cornea*67.;
       base*=vec3(1.036,1.006,.993);
-      if(scalp&&reg[2].y<0.)skinFinish(uv,base,glossy,hard);
+      if(scalp&&FITTED)skinFinish(uv,base,glossy,hard);
       if(marks[2].w>.5){
          float shimmer=pow(1.-facing,1.71);
          base+=paint[9]*.26*shimmer*(1.-cornea);
@@ -676,7 +683,7 @@ void main(){
   }else if(part==${F.fabric}||part==${F.sleeve}){
     base=cutCloth(uv,by);
     glossy=fabric.y; hard=22.+glossy*176.;
-    if(reg[2].y<0. && fabric.w==7.){
+    if(FITTED && fabric.w==7.){
       // Keep the collar pearlescent while separating the brushed shirt
       // from the low-sheen wool. The weave follows the original cut.
       float wool=1.-smoothstep(.29,.65,dot(base,vec3(.22,.71,.07)));
@@ -716,7 +723,7 @@ void main(){
     base=mix(raw,tex,.12+zip*.72);
     base=mix(base,paint[8]*(.38+1.11*lightness),piping);
     glossy=(race?.066:.034)+zip*.111;hard=race?49.:29.;
-    if(reg[2].y<0. && race) {
+    if(FITTED && race) {
       // Matte carbon panels between the brushed zippers. Control the
       // highlights already in the trousers plate before relighting it.
       float band=smoothstep(.13,.48,lightness);
@@ -728,7 +735,7 @@ void main(){
     if(part==${F.shoe}){base=mix(tex*.73,dye(tex,paint[12],.138),.72);glossy=.2;hard=58.;}
     else{
       base=dye(tex,paint[7],.208);glossy=.032;hard=26.;
-      if(reg[2].y<0. && fabric.w==7.){
+      if(FITTED && fabric.w==7.){
         float x=uv.x*.073;
         float stripe=pow(.5+.5*cos(x*6.283185),12.)*(1.-smoothstep(.22,.7,fwidth(x)));
         base=base*.89+.025*stripe;
@@ -861,8 +868,8 @@ void main(){
   vec3 edge=warm*light(dot(normal,normalize(-right+up*.46-to*.26)),3.6);
   edge+=cool*light(dot(normal,normalize(right+up*.26-to*.24)),3.6);
   float strength=part==${F.lining}?.065:metal?.75:hair?.14:part==${F.ink}?.065:part==${F.rubber}?.085:face?.27:.33;
-  if(part==${F.cornea})strength=.037;
-  if(reg[2].y<0.&&face){
+  if(FITTED && part==${F.cornea})strength=.037;
+  if(FITTED&&face){
     // The broad key lights the cheek, a narrower sheen rolls over the
     // nose and lips. Keep some warm bounce in the turning plane.
     float facingKey=dot(normal,key);
@@ -874,7 +881,7 @@ void main(){
     shade+=.24*sheen*ao*(.23+.77*cheek)*mix(vec3(1.,.75,.61),tint,.44);
     strength=.43;
   }
-  if(reg[2].y<0.){
+  if(FITTED){
     // Let the lamp nearest the subject cut a warm and cool silhouette.
     // Use different widths for cloth, rubbed hide and polished alloy.
     bool outer=part==${F.fabric}||part==${F.sleeve}||part==${F.welt}||
@@ -932,7 +939,7 @@ void main(){
     float gleam=band(r.z,.6-insert.y,.18);
     shade+=mix(warm,cool,step(0.,insert.x))*(.031+.16*gleam)*fres;
   }
-  if(face&&reg[2].y<0.){
+  if(face&&FITTED){
     // Protect the bright side of a face in the muzzle flash without
     // crushing the shadow colour of the other cheek.
     float peak=max(shade.r,max(shade.g,shade.b));

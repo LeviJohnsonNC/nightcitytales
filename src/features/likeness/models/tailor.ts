@@ -62,7 +62,7 @@ vec3 fitTo(vec3 p,float bone){
  if (bone==2.){
     // A paired sitting is already shaped, including the fitted blink
     // and skin-mounted contacts. Scale the complete assembly together.
-    if(reg[2].y<0.)return woman ? (p-vec3(0.,0.,1666.))*.976+vec3(0.,0.,1666.) : p;
+    if(FITTED)return woman ? (p-vec3(0.,0.,1666.))*.976+vec3(0.,0.,1666.) : p;
     vec3 raw=p;
     float y=400.+(1666.-z)/.321;
     float cheek=arch(y,480.,87.);

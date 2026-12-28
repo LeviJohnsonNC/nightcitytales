@@ -3,6 +3,13 @@
 export function boardFile(part: string) {
   return part.startsWith("fitted-") ? "board-" + part.split("-")[1] : "board";
 }
+/** Both tiers have separate fittings. A room can load only its
+ * board file and a portrait only its detailed file. */
+export function needsFittings(packs: ReadonlySet<string>) {
+  for (const id of packs) if (id.startsWith("board-") || id.startsWith("fitted-")) return true;
+  return false;
+}
+
 export function isBoardFile(id: string) {
   return id === "board" || id.startsWith("board-");
 }

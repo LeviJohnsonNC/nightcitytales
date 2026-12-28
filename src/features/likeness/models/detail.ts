@@ -47,7 +47,7 @@ vec3 scalpHair(vec3 base,vec3 p){
     float temple=gauss(p.y-11.,27.)*side;
     level-=20.*side+32.*temple+9.*gauss(p.y+73.,21.);
   }
-  if(reg[2].y<0. && cut==7. && style.w<.5) {
+  if(FITTED && cut==7. && style.w<.5) {
     float rear=1.-smoothstep(-93.,-21.,p.y);
     level-=4.*side+2.*gauss(p.y-7.,21.)+8.*rear;
     level+=9.*gauss(p.y-28.,14.);
@@ -191,14 +191,14 @@ vec3 beard(vec3 base,vec3 p){
   float bottom=59.2+.007*x*x-y;
   float moustache=smoothstep(-3.,2.5,min(top,bottom))*(1.-smoothstep(23.,33.,x));
   float chin=smoothstep(72.,81.,y)*(1.-smoothstep(20.,34.,x));
-  if(reg[2].y<0.){
+  if(FITTED){
     moustache*=smoothstep(48.,53.,y)*(1.-smoothstep(58.,61.,y-.007*x*x));
     chin*=smoothstep(78.,87.,y);
   }
   float join=smoothstep(19.,25.,x)*(1.-smoothstep(27.,39.,x))*gauss(y-67.,16.);
   float mass=mode==3.?moustache:mode==2.?max(max(join,chin),moustache):
       max(join,max(max(moustache,whiskers),bridge));
-  if(marks[0].w>.5) {
+  if(FITTED && marks[0].w>.5) {
     // Diesel. A cut bevel over the corners and a slim centre beneath
     // the lip. The shaven cheeks carry short growth up to the scar.
     float upper=gauss(y-53.-.012*x*x,5.7)*(1.-smoothstep(22.,32.,x));
@@ -268,13 +268,13 @@ vec3 characterSkin(vec3 base,vec4 coords,vec2 eye,float cornea,inout float glint
     float width=1.1+4.5*smoothstep(-.8,.42,tip);
     // The tail of the liner stays on the skin, with its inner end
     // following the lash line down to the outer corner during a blink.
-    float travel=reg[2].y<0.?0.:expression.x;
+    float travel=FITTED?0.:expression.x;
     float arc=y+(15.6-29.*travel)*(1.-tip*tip)+3.6*tip;
     float liner=band(arc,0.,width)*(1.-smoothstep(.72,.98,abs(tip)));
     float extension=stroke(vec2(x,y+sin(sweep*3.14)*2.),vec2(128.,-9.+18.*travel),vec2(end,-22.+14.*travel));
     float wing=1.-smoothstep(.31,1.2+5.9*(1.-sweep),extension);
     float lash=max(wing,liner);
-    if(reg[2].y<0.){
+    if(FITTED){
       float sweep=stroke(uv*vec2(sign(uv.x),1.),vec2(136.,-3.),vec2(end+3.,-14.));
       lash=max((1.-smoothstep(.2,4.4-3.7*smoothstep(137.,161.,x),sweep))*.72,liner*.29);
     }
@@ -285,7 +285,7 @@ vec3 characterSkin(vec3 base,vec4 coords,vec2 eye,float cornea,inout float glint
       float arc=1.-min(1.,x*x/5970.);
       float lip=min(y-(210.-arc*(18.+cupid)),210.+arc*27.-y);
       vec3 tint=cosmetic==2.?vec3(.64,.033,.109):vec3(.36,.084,.255);
-      if(reg[2].y<0.){
+      if(FITTED){
         float fullness=smoothstep(104.,112.,reg[0].z);
         float span=71.+7.*fullness;
         float bow=sat(1.-x*x/(span*span));
@@ -331,11 +331,11 @@ vec3 characterSkin(vec3 base,vec4 coords,vec2 eye,float cornea,inout float glint
   }
   if(marks[1].z==2.){
     vec2 q=vec2(uv.x+min(y,0.)*.14,y);
-    if(reg[2].y<0.)q.x+=smoothstep(129.,177.,uv.x)*15.;
+    if(FITTED)q.x+=smoothstep(129.,177.,uv.x)*15.;
     float circuit=min(stroke(q,vec2(183.,-29.),vec2(181.,48.)),stroke(q,vec2(181.,48.),vec2(141.,80.)));
     circuit=min(circuit,stroke(q,vec2(141.,80.),vec2(135.,115.)));
     float pin=length(q-vec2(135.,115.));
-    if(reg[2].y<0.){
+    if(FITTED){
       // Sink a pair of traces into the pigment. The fine outer leg
       // stops short of the terminal and has a single reflective point.
       float limb=band(circuit,9.,2.15)*(1.-smoothstep(67.,87.,q.y));

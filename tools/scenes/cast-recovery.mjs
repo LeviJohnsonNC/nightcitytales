@@ -58,10 +58,13 @@ try {
     });
     let actors, rigs, uniforms;
     window.test = {
-      open(mode, fitted) {
+      choose(fitted) {
         actors = [CAST.solo.look, fitted ? CAST.netrunner.look : CAST.saint.look];
         rigs = actors.map(sitterForCard);
         uniforms = rigs.map((r) => r.parts.map((p) => p.part));
+      },
+      open(mode, fitted) {
+        this.choose(fitted);
         fixture++;
         this.mode = mode;
         this.studio?.dispose();
@@ -171,6 +174,29 @@ try {
       );
     }
   }
+  // Start on the standard Solo and Saint. Loading a fitted actor later
+  // must update that same context, retain both actors and avoid swapping
+  // the program again when the player switches back.
+  const transition = await page.evaluate(async () => {
+    const test = window.test;
+    const bank = test.studio.models.bank;
+    const first = bank.light;
+    test.choose(true);
+    await test.load();
+    const second = bank.light;
+    const mixed = test.render().alpha;
+    test.choose(false);
+    await test.load();
+    return [first.mixed, second.mixed, bank.light === second, mixed.every((n) => n > 12000)];
+  });
+  assert.deepEqual(transition, [false, true, true, true]);
+  await sample("returned", [true, true]);
+  assert.deepEqual(results.returned.alpha, results.normal.alpha);
+  await page.evaluate(async () => {
+    window.test.choose(true);
+    await window.test.load();
+  });
+  await sample("mixed", [true, true]);
   const restored = await page.evaluate(async () => {
     const studio = window.test.studio;
     const canvas = studio.canvas;
@@ -192,6 +218,7 @@ try {
       { timeout: 30000 },
     );
     await sample("restored", [true, true]);
+    assert.deepEqual(results.restored.alpha, results.mixed.alpha);
   }
   assert.deepEqual(errors, []);
   console.log(JSON.stringify({ results, restored }));
