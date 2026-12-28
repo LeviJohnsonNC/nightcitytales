@@ -75,3 +75,15 @@ Next — Bring the shoulder, pocket fabric and the single pictured rifle up to t
 New detail atlas, shoulder padding, motion-responsive grip, rolled cuffs, cargo pocket texture, boots, eye closure, angular collar sampling and rifle pose in the explorer. Inspected aimA, club5, apt5, eye1–2, fitB, ui3 and collarFix. The matched shot returned the same recorded hit and GL checks passed. Desktop, landscape and two phone layouts passed offline including the added Aim control. Scoped tsc passed. Corrected the single Prettier space reported in heroTS18 and confirmed lint on that file plus git diff --check. Prior CI run 52193751554 on e64fceea reported a Docker registry data limit during Initialize containers, before SQL ran.
 
 Next — Check motion in the local room and in the final combat scene. Finish the review media, estimate draw and memory costs for this one actor, verify the repository and watch current GitHub checks. No cast rollout.
+
+### 2026-12-28 00:35:53 UTC · 488fa68e · codex/hero-character-proof
+
+The 488fa68e checkpoint is pushed. CI run 52194839977 passed both applicable jobs including migrations. The local board now shares its shader and six textures with the denser firing insert. club6 captured a rifle attack, the same hit for six and a working return to the board. apt7 recorded the walk in both directions at phone width. Inspected tune1, portraitFinal and collar1–3, refined the cheek plane, articulated wrist band and folded lapel hardware. These follow-up changes are local until the next checkpoint.
+
+Next — Validate the final actor in the fixtures and offline viewer. Save a comparison and motion reel, check geometry budgets and rerun the repo gates. Hold all work on other characters for the owner’s art review.
+
+### 2026-12-28 00:38:33 UTC · 488fa68e · codex/hero-character-proof
+
+Local final geometry, shader, fixture adapters and verification tool pass the focused TypeScript project, lint and whitespace (heroTS20). Bun verify checks topology, attributes, weights, arms meeting both grips and the source dimensions. aptFinal captured both lighting states, 136 frames and two arrivals on Metal. Its 120 live requestAnimationFrame intervals averaged 8.41 ms with the stock actor and 8.43 ms with the study at 390 × 688, 2×. clubFinal and clubPhoneFinal returned the same six-point result after a working firing insert at 1280 × 720 and 390 × 760, without GL errors. The refreshed Solo.html passed uiFinal in four offline sizes. Sent the private comparison to the owner.
+
+Next — Checkpoint this single-actor implementation to draft #595. Prepare motion evidence, check full repository gates and gather CI results. No broader changes without art approval.

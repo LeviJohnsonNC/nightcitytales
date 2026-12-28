@@ -211,7 +211,36 @@ function lower(m: Sculpt, side: Side, fore: Bone, hand: Bone) {
     (a, t) => surface(a, lerp(19, chrome ? 243 : 264, t)),
     side < 0,
   );
-  if (!chrome) return;
+  if (!chrome) {
+    // A narrow double leather band bridges the separate hand and forearm
+    // projections. Follow both bones through the bend at the rifle grip.
+    const wrap = (a: number, t: number) => {
+      const d = lerp(229, 269, t);
+      const lift =
+        6.4 +
+        1.8 * Math.sin(t * Math.PI) -
+        2.4 * bell(t - 0.37, 0.055) -
+        7 * bell(t, 0.063) -
+        6.5 * bell(1 - t, 0.064);
+      const anchor = surface(a, d, lift);
+      return { ...anchor, uv: [427 + Math.sin(a * 3) * 28, 227 + 68 * t] as Tex };
+    };
+    m.ring("jacket", 32, 18, wrap);
+    for (const t of [0.13, 0.41, 0.89])
+      m.tube(
+        t === 0.41 ? "frame" : "ink",
+        5,
+        32,
+        (u) => wrap(u * TAU, t).p,
+        1.45,
+        (u) => ({ joint: wrap(u * TAU, t).joint! }),
+      );
+    for (const a of [0.88, 1.6, 2.32]) {
+      const { p, joint } = wrap(a, 0.65);
+      m.stud("brass", p, [3.24, 3.24, 3.24], { joint: joint! }, 8);
+    }
+    return;
+  }
   for (const [a, b] of [
     [0.085, 0.93],
     [1.02, 2.38],

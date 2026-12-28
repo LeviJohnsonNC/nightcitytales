@@ -1,4 +1,4 @@
-**Hero study · 2026-12-28 00:25:47 UTC** · codex/hero-character-proof from 4117a2c9 · [Progress, evidence and next step](hero-study/PROGRESS.md). Check motion in the local room and in the final combat scene. Finish the review media, estimate draw and memory costs for this one actor, verify the repository and watch current GitHub checks. No cast rollout.
+**Hero study · 2026-12-28 00:38:33 UTC** · codex/hero-character-proof from 4117a2c9 · [Progress, evidence and next step](hero-study/PROGRESS.md). Checkpoint this single-actor implementation to draft #595. Prepare motion evidence, check full repository gates and gather CI results. No broader changes without art approval.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

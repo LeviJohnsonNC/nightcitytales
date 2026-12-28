@@ -157,7 +157,7 @@ void main(){
     base=vec3(.58,.298,.131);glossy=.35;hard=41.;
   }else if(part==${F.lining}){
     base=vec3(.445,.074,.048);glossy=.062;hard=45.;
-  }else if(part==${F.stitch}){base=vec3(.49,.306,.232);glossy=.02;}
+  }else if(part==${F.nickel}){base=vec3(.39,.375,.362);glossy=.4;hard=73.;}
   else if(part==${F.ink}){base=vec3(.047,.035,.032);glossy=.041;}
   else if(part==${F.glow}) {base=vec3(0.,.72,.92);glint=.26;}
   vec3 r=reflect(-to,normal);
@@ -190,6 +190,7 @@ void main(){
   if(metal)shade+=bandlight*.25+vec3(.17,.16,.14)*band(y,.85,.32);
   if(part==${F.prop})shade+=.045*bandlight*ao;
   if(part==${F.frame})shade+=.122*bandlight;
+  if(part==${F.nickel})shade+=.19*bandlight*ao;
   if(part==${F.lens})shade+=.096*bandlight;
   shade+=glint;
   shade+=ao*fixture*(light(dot(normal,bounce),2.)*(.28*base+.19*fres)+glossy*light(dot(r,bounce),10.));

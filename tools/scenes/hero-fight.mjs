@@ -45,13 +45,13 @@ try {
   await page.mouse.move(5, 5);
   await page.waitForTimeout(2900);
   if (options.includes("control")) await take("control");
-  const gpu = await page.evaluate(async (detail) => {
+  const gpu = await page.evaluate(async (light) => {
     const { fitFight } = await import("/tools/art/hero/fight.ts");
-    const study = (window.testActor = await fitFight(detail));
+    const study = (window.testActor = await fitFight(light));
     const gl = study.gl,
       ext = gl.getExtension("WEBGL_debug_renderer_info");
     return gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
-  }, options.includes("full"));
+  }, options.includes("light"));
   verifyRenderer(gpu);
   console.log(gpu);
   await page.waitForTimeout(440);
@@ -102,13 +102,19 @@ try {
     const { counts, gl, model } = window.testActor;
     // Capture and uninstall within one browser task. A frame can run between evaluates.
     window.testActor.close();
-    return { counts, error: gl.getError(), triangles: model.triangles };
+    return {
+      counts,
+      error: gl.getError(),
+      triangles: model.triangles,
+      close: model.closeTriangles,
+    };
   });
   console.log(state);
   await page.waitForTimeout(280);
   const returned = await page.evaluate(() => window.testActor.counts);
   assert.deepEqual(returned, state.counts);
   assert.equal(state.error, 0);
+  if (!options.includes("light")) assert.ok(state.close > state.triangles);
   for (const k of ["body", "gun", "insert", "others"]) assert.ok(state.counts[k] > 0, k);
   assert.deepEqual(errors, []);
   console.log("OK", width, height);

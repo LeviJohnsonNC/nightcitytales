@@ -52,9 +52,56 @@ export async function pictures(...sheets: string[]) {
   );
 }
 
+/** The board and insert have different geometry budgets but share the
+ * same six textures and shader. Keep only draw ranges after uploading. */
+function upload(gl: WebGL2RenderingContext, model: Sculpt) {
+  const vao = gl.createVertexArray(),
+    vbo = gl.createBuffer(),
+    ebo = gl.createBuffer();
+  const oldArray = gl.getParameter(gl.ARRAY_BUFFER_BINDING);
+  const old = gl.getParameter(gl.VERTEX_ARRAY_BINDING);
+  gl.bindVertexArray(vao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+  const vertices = model.vertices,
+    elements = model.elements,
+    shadow = model.silhouette;
+  const indices = new Uint32Array(elements.length + shadow.length);
+  indices.set(elements);
+  indices.set(shadow, elements.length);
+  gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
+  let offset = 0;
+  [3, 3, 4, 3, 3, 4].forEach((size, i) => {
+    gl.enableVertexAttribArray(i);
+    gl.vertexAttribPointer(i, size, gl.FLOAT, false, 4 * WIDTH, 4 * offset);
+    offset += size;
+  });
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ebo);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
+  gl.bindVertexArray(old);
+  gl.bindBuffer(gl.ARRAY_BUFFER, oldArray);
+
+  return {
+    vao,
+    pieces: model.pieces,
+    count: vertices.length / WIDTH,
+    triangles: elements.length / 3,
+    shadow: shadow.length / 3,
+    dispose() {
+      gl.deleteVertexArray(vao);
+      gl.deleteBuffer(vbo);
+      gl.deleteBuffer(ebo);
+    },
+  };
+}
+
 /** A review-only renderer. The room supplies the same pose, projection, lamps,
  * stencil mask and contact shadows that it normally sends to Studio.into. */
-export function renderer(gl: WebGL2RenderingContext, images: HTMLImageElement[], model = sculpt()) {
+export function renderer(
+  gl: WebGL2RenderingContext,
+  images: HTMLImageElement[],
+  model = sculpt(),
+  insert?: Sculpt,
+) {
   const program = gl.createProgram();
   for (const [kind, code] of [
     [gl.VERTEX_SHADER, vertex],
@@ -76,29 +123,8 @@ export function renderer(gl: WebGL2RenderingContext, images: HTMLImageElement[],
     if (!locations.has(name)) locations.set(name, gl.getUniformLocation(program, name)!);
     return locations.get(name)!;
   };
-  const vao = gl.createVertexArray(),
-    vbo = gl.createBuffer(),
-    ebo = gl.createBuffer();
-  const old = gl.getParameter(gl.VERTEX_ARRAY_BINDING);
-  gl.bindVertexArray(vao);
-  gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
-  const vertices = model.vertices,
-    elements = model.elements,
-    shadow = model.silhouette;
-  const indices = new Uint32Array(elements.length + shadow.length);
-  indices.set(elements);
-  indices.set(shadow, elements.length);
-  gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
-  let offset = 0;
-  [3, 3, 4, 3, 3, 4].forEach((size, i) => {
-    gl.enableVertexAttribArray(i);
-    gl.vertexAttribPointer(i, size, gl.FLOAT, false, 4 * WIDTH, 4 * offset);
-    offset += size;
-  });
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ebo);
-  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
-  gl.bindVertexArray(old);
-  gl.bindBuffer(gl.ARRAY_BUFFER, null);
+  const main = upload(gl, model);
+  const fine = insert && upload(gl, insert);
   const active = gl.getParameter(gl.ACTIVE_TEXTURE);
   const samplers = ["portrait", "outfit", "crown", "hide", "sleeves", "hardware"];
   if (images.length !== samplers.length) throw Error("Missing art for the study");
@@ -121,7 +147,6 @@ export function renderer(gl: WebGL2RenderingContext, images: HTMLImageElement[],
   const skin = new Float32Array(BONES.length * 16),
     projection = new Float32Array(16);
   const closed = new Float32Array(8);
-  const pieces = model.pieces;
   const state = {
     glasses: true,
     carry: false,
@@ -129,13 +154,14 @@ export function renderer(gl: WebGL2RenderingContext, images: HTMLImageElement[],
       [1.17, 0.34, 0.19],
       [0.09, 0.85, 1.18],
     ] as readonly [V, V],
-    count: vertices.length / WIDTH,
-    triangles: elements.length / 3,
-    shadow: shadow.length / 3,
+    count: main.count,
+    triangles: main.triangles,
+    shadow: main.shadow,
+    closeTriangles: fine?.triangles ?? main.triangles,
+    close: false,
     dispose: () => {
-      gl.deleteVertexArray(vao);
-      gl.deleteBuffer(vbo);
-      gl.deleteBuffer(ebo);
+      main.dispose();
+      fine?.dispose();
       gl.deleteProgram(program);
       textures.forEach((tex) => gl.deleteTexture(tex));
     },
@@ -164,7 +190,8 @@ export function renderer(gl: WebGL2RenderingContext, images: HTMLImageElement[],
         }
       transforms(skin, rest, state.carry ? supporting(bones) : bones, heading);
       gl.useProgram(program);
-      gl.bindVertexArray(vao);
+      const shape = fine && state.close && !falls ? fine : main;
+      gl.bindVertexArray(shape.vao);
       gl.uniformMatrix4fv(u("skin"), false, skin);
       gl.uniformMatrix4fv(u("view"), false, projection);
       gl.uniform4fv(u("expression"), expression ?? [0, 0, 0, 0]);
@@ -179,7 +206,7 @@ export function renderer(gl: WebGL2RenderingContext, images: HTMLImageElement[],
       gl.uniform1f(u("alpha"), alpha);
       gl.uniform1i(u("flatPass"), falls ? 1 : 0);
       if (falls) {
-        gl.drawElements(gl.TRIANGLES, shadow.length, gl.UNSIGNED_INT, elements.length * 4);
+        gl.drawElements(gl.TRIANGLES, main.shadow * 3, gl.UNSIGNED_INT, main.triangles * 12);
         gl.bindVertexArray(null);
         return;
       }
@@ -201,7 +228,7 @@ export function renderer(gl: WebGL2RenderingContext, images: HTMLImageElement[],
         gl.bindTexture(gl.TEXTURE_2D, tex);
         gl.uniform1i(u(samplers[i]!), units[i]!);
       });
-      for (const p of pieces) {
+      for (const p of shape.pieces) {
         if ((p.glasses && !state.glasses) || (p.rifle && !state.carry)) continue;
         gl.drawElements(gl.TRIANGLES, p.count, gl.UNSIGNED_INT, p.first * 4);
       }

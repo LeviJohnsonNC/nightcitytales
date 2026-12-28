@@ -91,8 +91,14 @@ function point(a: number, y: number): Vertex {
   const middle = section(skull, y, 3),
     back = section(skull, y, 4);
   const jaw = smooth(500, 614, y) * (1 - smooth(670, 766, y));
-  const cheek = smooth(510, 579, y) * (1 - smooth(620, 730, y)) * smooth(61, 140, Math.abs(x));
-  const midline = lerp(section(skull, y, 2), 1086, cheek);
+  // The profile includes the sharp break under the nose. Blend it out
+  // towards the cheekbone so the philtrum ends inside the smile lines.
+  const cheek = smooth(347, 442, y) * (1 - smooth(623, 745, y)) * smooth(34, 98, Math.abs(x));
+  const midline = lerp(
+    section(skull, y, 2),
+    1086 + 6 * bell(y - 559, 40) - 11 * bell(y - 497, 46),
+    cheek,
+  );
   let depth =
     c < 0
       ? lerp(middle, back, -c)

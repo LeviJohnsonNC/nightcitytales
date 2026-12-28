@@ -14,13 +14,13 @@ type Patch = {
   sit: (s: Sitter, rotate: (p: V) => V, view: readonly number[], fade: number) => void;
 };
 const board = { key: KEY, right: RIGHT, up: UP, to: TO };
-function apply(studio: Studio, images: HTMLImageElement[], detail: boolean) {
+function apply(studio: Studio, images: HTMLImageElement[], light: boolean) {
   const patch = studio as unknown as Patch;
   const { gl, sit } = patch;
   const closeUp = studio.closeUp;
   const start = performance.now();
-  const mesh = sculpt(!detail, true);
-  const model = renderer(gl, images, mesh);
+  const mesh = sculpt(true, true);
+  const model = renderer(gl, images, mesh, light ? undefined : sculpt(false, true));
   const restore = badge(".sk-face img", images, mesh);
   let close: Parameters<Studio["closeUp"]>[1] | null = null;
   const counts = {
@@ -48,6 +48,7 @@ function apply(studio: Studio, images: HTMLImageElement[], detail: boolean) {
     else if (close) counts.insert++;
     else counts.body++;
     model.rims = studio.rims;
+    model.close = !!close;
     model.carry = who.parts.some((p) => p.part === "held-rifle");
     try {
       model.into(who, view, null, close ?? board, fade);
@@ -79,7 +80,7 @@ function apply(studio: Studio, images: HTMLImageElement[], detail: boolean) {
 
 /** The prototype hook lives only until the fixture first submits its player.
  * Restore it immediately, including if the test fixture isn't available. */
-export async function fitFight(detail = false) {
+export async function fitFight(light = false) {
   if (!import.meta.env.DEV || location.pathname !== "/test-fight")
     throw Error("Use the unsaved test fight");
   const images = await sheets();
@@ -97,7 +98,7 @@ export async function fitFight(detail = false) {
         clearTimeout(timer);
         restore();
         try {
-          resolve(apply(this, images, detail));
+          resolve(apply(this, images, light));
         } catch (e) {
           reject(e);
         }

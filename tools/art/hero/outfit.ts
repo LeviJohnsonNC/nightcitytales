@@ -1,5 +1,5 @@
 import { arms } from "./arms";
-import { add, mix, type V } from "@/features/play/people/frames";
+import { add, mix, sub, cross, unit, mul, type V } from "@/features/play/people/frames";
 import { bell, clamp, lerp, section, smooth, spow, Sculpt, type Joint, type Vertex } from "./mesh";
 
 /** Coordinates follow the garment, in pixels on the front and rear
@@ -91,10 +91,22 @@ function shell(x: number, y: number, front = true): Vertex & { joint: Joint } {
     Math.max(hideY(y), 137 + Math.abs(px) * 0.138),
     Math.abs(x) < 46 ? 783 : 844,
   );
+  // The lapels are separate folded surfaces. Where they lift off the
+  // chest, project the black leather from the back of the jacket so
+  // there isn't a second set of fasteners underneath.
+  const lining = front
+    ? smooth(-2, 4, dx) * (1 - smooth(218, 264, y)) * (1 - smooth(0.73, 0.95, Math.abs(s)))
+    : 0;
   return {
     p: [width(x), 1.84 * (front ? depth : -depth) - 9, height(y)],
     joint: hinge(y),
-    uv: [447 - px, frontY, 1329 + px, backY, smooth(0.09, -0.09, front ? face : -face)],
+    uv: [
+      447 - px,
+      frontY,
+      front && face > 0.2 ? 1356 + 0.69 * px : 1329 + px,
+      front && face > 0.2 ? 481 + 2.19 * (y - 163) : backY,
+      Math.max(lining, smooth(0.09, -0.09, front ? face : -face)),
+    ],
     occlusion:
       1 -
       0.14 * bell(gap + 2, 4) * Number(front) -
@@ -170,7 +182,7 @@ function raisedCollar(m: Sculpt) {
     const field =
       side > 0
         ? [
-            [132, 32, 39, -12, -21],
+            [132, 33, 38, -16, -23],
             [142, 35, 59, 14, -22],
             [161, 41, 76, 66, 14],
             [176, 43, 90, 88, 57],
@@ -178,8 +190,8 @@ function raisedCollar(m: Sculpt) {
             [203, 43, 81, 96, 77],
             [208, 43, 81, 97, 78],
             [224, 43, 63, 103, 95],
-            [241, 43, 51, 113, 110],
-            [260, 43, 44, 119, 118],
+            [241, 39, 49, 113, 110],
+            [260, 36.4, 36.8, 119, 118],
           ]
         : [
             [132, 38, 44, -12, -21],
@@ -191,7 +203,7 @@ function raisedCollar(m: Sculpt) {
             [214, 37, 101, 110, 89],
             [226, 34, 68, 118, 107],
             [239, 32, 49, 122, 114],
-            [257, 31, 32, 124, 124],
+            [257, 30, 30.4, 124, 124],
           ];
     const lo = 132,
       hi = side > 0 ? 260 : 257;
@@ -206,7 +218,7 @@ function raisedCollar(m: Sculpt) {
         Math.sin(u * Math.PI) * 8 +
         6 * bell(y - 189, 4) * u;
       const pin = 1.1 * bell(u - 0.807, 0.16) * (bell(y - 176, 4.1) + bell(y - 208, 3.8));
-      const p: V = [width(x), depth + pin, height(y)];
+      const p: V = [width(x), lerp(depth + pin, base[1] + 0.9, smooth(hi - 23, hi, y)), height(y)];
       const source =
         side > 0
           ? [
@@ -231,14 +243,66 @@ function raisedCollar(m: Sculpt) {
             ];
       const r = clamp(hideY(y), 35, 354);
       const texX = lerp(section(source, r, 1, 0.12), section(source, r, 2, 0.23), u);
+      // Project flat grain below the metal snaps, including at oblique angles.
+      const studs =
+        side > 0
+          ? [
+              [265, 125],
+              [262, 213],
+            ]
+          : [
+              [631, 127],
+              [643, 220],
+            ];
+      const zone = studs.some(([cx, cy]) => Math.hypot((texX - cx!) * 0.78, r - cy!) < 17);
+      const grain = smooth(73, 23, r);
       return {
         p,
-        uv: [texX, r],
+        uv: [texX, r, 341 - u * 34, 78 + 29 * Math.sin(r * 0.068) * 0.48 + 7 * u, zone ? 1 : grain],
         occlusion: 0.94 - 0.3 * smooth(167, 134, y) - 0.16 * bell(y - 190, 2.7),
       };
     };
     m.patch("jacket", 16, 43, (u, t) => bone(u, lerp(lo, hi, t)), false, side < 0);
-    for (const edge of [0, 1]) m.tube("lining", 6, 46, (t) => bone(edge, lerp(lo, hi, t)).p, 1.75);
+    for (const edge of [0, 1])
+      m.tube(
+        "lining",
+        6,
+        46,
+        (t) => bone(edge, lerp(lo, hi, t)).p,
+        (t) => 1.35 * smooth(1.025, 0.93, t),
+      );
+    for (const [u, y] of side > 0
+      ? ([
+          [0.805, 175],
+          [0.791, 207],
+        ] as const)
+      : ([
+          [0.805, 179],
+          [0.815, 212],
+        ] as const)) {
+      const anchor = bone(u, y).p;
+      // The snaps stay round on the sloping leather.
+      const across = mul(unit(sub(bone(u + 0.015, y).p, bone(u - 0.015, y).p)), side);
+      const normal = unit(cross(across, sub(bone(u, y + 1).p, bone(u, y - 1).p)));
+      const up = cross(across, normal);
+      m.ring(
+        "nickel",
+        15,
+        6,
+        (a, t) => {
+          const edge = Math.sin(t * Math.PI * 0.74 + 0.014);
+          const r = 6.35 * edge;
+          const x = r * Math.sin(a),
+            z = r * Math.cos(a);
+          const cap = 3.28 * Math.cos(t * Math.PI * 0.74) + 1.28;
+          return {
+            p: add(anchor, add(add(mul(across, x), mul(up, z)), mul(normal, cap))),
+            occlusion: 0.87 - 0.61 * smooth(0.47, 0.8, t),
+          };
+        },
+        true,
+      );
+    }
     // Fold back to the standing collar at the shoulder, including the
     // underside seen from the elevated apartment camera.
     const join = (u: number, t: number) => {
@@ -300,7 +364,7 @@ function raisedCollar(m: Sculpt) {
       side < 0,
     );
     const crease = 190;
-    m.tube("lining", 6, 16, (t) => bone(t, crease - 3 * t).p, 1.09);
+    m.tube("lining", 6, 16, (t) => bone(t, crease - 3 * t).p, 0.86);
   }
 }
 function front(m: Sculpt) {

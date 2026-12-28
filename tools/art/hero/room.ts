@@ -61,13 +61,18 @@ export async function fit(stage: Fixture, detail = false) {
     sample.into(...args);
   };
   body.update = (ms) => {
-    const resting = body.idleAt;
+    const resting = body.idleAt,
+      originalPose = body.as;
     if (review.pocket && resting !== null && !body.sleeping) {
       body.as = lean(body.quiet ? 0 : resting);
       body.idleAt = null;
     }
-    update.call(body, ms);
-    body.idleAt = resting;
+    try {
+      update.call(body, ms);
+    } finally {
+      body.as = originalPose;
+      body.idleAt = resting;
+    }
   };
   return review;
 }
