@@ -33,6 +33,7 @@ import {
   shopsAt,
   type LifeSituation,
   type Observation,
+  looksForWork,
 } from "@/engine";
 import {
   appendCampaignEvent,
@@ -75,6 +76,7 @@ import {
   remembered,
   roomNow,
   roomsMadeUp,
+  seenToOn,
   tonightFrom,
   warnedHere,
   barredHere,
@@ -276,6 +278,9 @@ async function askFor(
         ]
           .filter(Boolean)
           .join("; ") || undefined,
+      seenTo: seenToOn(events, clock.day)
+        ? "already patched up today, and there is no more to be done until tomorrow"
+        : undefined,
       cash: vitals.eurobucks,
       skills: Object.fromEntries(actor.skills.map((s) => [s.skillId, s.level])),
       carrying: withinBudget(
@@ -403,6 +408,9 @@ async function askFor(
           theyKnow: some(wire.familiar, PACKET_BUDGET.placeKnown),
         })
       : undefined,
+    noWork:
+      (!wire && !hookOnTable && bundle.phase === "life" && !settled && looksForWork(player)) ||
+      undefined,
     offered: hookOnTable
       ? only({
           title: hookOnTable.title,
@@ -591,7 +599,8 @@ export async function settleGmCheck(
   const noticed = worked ? null : noticedWhenItFails(pending.skillId);
   if (noticed) await cityNotices(live, [{ observation: noticed, factionId: null }], live.clock.day);
 
-  const { before, player, sofar } = aroundCheck(events, pending.eventId);
+  const { before, player, sofar, paid } = aroundCheck(events, pending.eventId);
+  if (paid.length) rolled.paid = paid.slice(0, 8);
   return {
     bundle: {
       ...(await onLiveState(live)),

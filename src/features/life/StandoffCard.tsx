@@ -39,6 +39,7 @@ export function StandoffCard({
   mate,
   own,
   cash,
+  said = "",
   busy,
   luckRemaining,
   check,
@@ -60,6 +61,8 @@ export function StandoffCard({
   /** What only they could do about it: their Role's move, a friend, something in the room. */
   own: readonly OwnMove[];
   cash: number;
+  /** What they had just typed when it came to this, which nobody has answered yet. */
+  said?: string | undefined;
   busy: boolean;
   luckRemaining: number;
   /** What one of them would be, as a check. */
@@ -80,7 +83,7 @@ export function StandoffCard({
   const [all, setAll] = useState(false);
   const more = useRef<HTMLUListElement>(null);
   const [asked, setAsked] = useState<StandoffChoice | null>(null);
-  const [words, setWords] = useState("");
+  const [words, setWords] = useState(said.slice(0, MOST_WORDS));
   const [answer, setAnswer] = useState("");
   const [reading, setReading] = useState(false);
   const [landed, setLanded] = useState<(StandoffRolled & { n: number }) | null>(null);

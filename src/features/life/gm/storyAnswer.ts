@@ -197,14 +197,16 @@ export function storyDone(
   { rolling, fighting }: { rolling: boolean; fighting: boolean },
 ): GmAnswer["story"] {
   const { story } = ask;
-  if (!story || ask.rolled) return null;
+  if (!story) return null;
   const said = turn.story?.did.map((id) => id.trim()) ?? [];
   const open = !!ask.player.trim() && !fighting && !stops(story);
   const did = open
     ? story.simply.filter(
         (s) =>
-          (said.includes(s.id) && !(s.final && rolling)) ||
-          (!s.final && !s.costs && toldIn(turn.scene, s.gives)),
+          // What a roll led to may tell them this as well. It never spends or ends anything.
+          !(ask.rolled && (s.final || s.costs)) &&
+          ((said.includes(s.id) && !(s.final && rolling)) ||
+            (!s.final && !s.costs && toldIn(turn.scene, s.gives))),
       )
     : [];
   // Something that cannot be undone is done alone, and by them.
@@ -212,11 +214,11 @@ export function storyDone(
   const taken = last ? [last] : did;
   const names = story.people.map((p) => p.name);
   const met = story.people.filter((p) => callsBy(turn.scene, p.name, names));
-  const quits = !!turn.story?.quits && droppedIt(ask.player);
+  const quits = !ask.rolled && !!turn.story?.quits && droppedIt(ask.player);
   const costs = taken.reduce((sum, s) => sum + (s.costs ?? 0), 0);
   return {
     did: quits ? [] : taken.map((s) => s.id),
-    ...(story.happens && { seen: story.happens.id }),
+    ...(story.happens && !ask.rolled && { seen: story.happens.id }),
     met: met.map((p) => p.id),
     quits,
     costs: quits ? 0 : costs,

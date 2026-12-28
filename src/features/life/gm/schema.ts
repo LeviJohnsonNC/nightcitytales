@@ -29,7 +29,15 @@ import { JOB_PARTS, JOB_THINGS, type JobPart, type JobThing } from "@/engine/job
 import type { LifeProposedAction } from "../lifeResponse";
 
 /** Things only the game's own hands can do, wherever they are standing. */
-export const CHORES = ["sleep", "shop", "use", "reload", "repair_armor", "pay_bills"] as const;
+export const CHORES = [
+  "sleep",
+  "shop",
+  "use",
+  "reload",
+  "patch_up",
+  "repair_armor",
+  "pay_bills",
+] as const;
 /** What a turn did about work: put tonight's job in front of them, or their answer to it. */
 export const OFFERS = ["none", "made", "yes", "no", "pay", "patron", "risk"] as const;
 
@@ -383,6 +391,7 @@ export const askSchema = z
         reputation: line.optional(),
         home: line.optional(),
         hurt: line.optional(),
+        seenTo: line.optional(),
         cash: int,
         skills: z.record(z.string().max(60), z.number()),
         carrying: lines,
@@ -470,6 +479,8 @@ export const askSchema = z
       })
       .strict()
       .optional(),
+    /** They are looking for work, and the game has none for them tonight. */
+    noWork: z.literal(true).optional(),
     tonight: z.array(exchange).max(20),
     player: z.string().max(4000),
     /** They have only just got here, and how. */
@@ -491,6 +502,8 @@ export const askSchema = z
         got: line.optional(),
         kept: line.optional(),
         also: lines.optional(),
+        /** What this turn already charged them for, before the dice. */
+        paid: lines.optional(),
       })
       .strict()
       .optional(),

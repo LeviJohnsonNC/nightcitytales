@@ -3,6 +3,7 @@ import { composeLifeFight } from "../../lifeFightScene";
 import type { FighterKind, LifeFight } from "../../lifeFight";
 import { tileOf } from "../../grid";
 import type { RNG } from "../../types";
+import type { Asked } from "../fight";
 import { enlist, exitsOf, startFight, theOthers, type Sheet, type Skirmish } from "..";
 
 export const SHEET: Omit<Sheet, "tile"> = {
@@ -33,11 +34,13 @@ export function fightAt(
     ground,
     friend,
     deadly = null,
+    goal,
   }: {
     sheet?: Partial<Sheet>;
     ground?: LifeFight["ground"];
     friend?: FighterKind;
     deadly?: number | null;
+    goal?: Asked;
   } = {},
 ): Skirmish {
   const { layout, actors } = composeLifeFight({
@@ -73,6 +76,7 @@ export function fightAt(
       ),
       exit: { ...exitsOf(arena), yours: true },
       deadly,
+      ...(goal && { goal }),
     },
     rng,
   );

@@ -289,6 +289,16 @@ export function isAnswerableQuestion(question: unknown): question is string {
  */
 const CHASING_WORK =
   /\b(look(ing)?|ask(ing)?|hunt(ing)?|shop(ping)?|scout(ing)?|check(ing)?|put out|reach(ing)? out|hit(ting)? up|call(ing)?)\b[^.?!]{0,40}\b(work|a job|jobs|gig|gigs|contract|contracts|a score|scores|fixer|my fixer)\b/i;
+/** The same, said out loud to somebody. A question about work is somebody looking for it. */
+const SAID_SO = [
+  /\bhiring\b/i,
+  /\bneeds? (?:any|some)(?:thing|one|body) (?:do(?:ing|ne)|for a job)\b/i,
+  /\bmak(?:e|ing) (?:some |any |a (?:little|bit of) |quick |easy )?(?:money|cash|eddies|eurobucks)\b/i,
+  /\bi(?:['’]m| am)? (?:really )?(?:need|want|could use|could do with|after) (?!to )(?:[\w-]+,? ){0,3}(?:work|jobs?|gigs?)\b/i,
+  /\b(?:any|some|a|got) (?!the )(?:[\w-]+ ){0,2}(?:work|jobs?|gigs?) (?:for me|going|tonight|on offer)\b/i,
+  /\bany (?:[\w-]+ )?(?:work|jobs?|gigs?)\s*\?/i,
+  /\bwhat(?:['’]s| is) the (?:job|gig|work)\b/i,
+];
 
 /**
  * True when the player's turn was them going out to find work.
@@ -298,5 +308,5 @@ const CHASING_WORK =
  * decide it saw.
  */
 export function looksForWork(input: string): boolean {
-  return CHASING_WORK.test(input);
+  return CHASING_WORK.test(input) || SAID_SO.some((way) => way.test(input));
 }

@@ -150,7 +150,9 @@ export async function liveTurn(
   if (gm && !turn.fixedResult) {
     // Somebody walking up while they only looked round has not been dealt with yet.
     if (asked.said) await dealtWith(bundle, gm.answer);
-    if (await answerOffer(bundle, gm.answer.offer, asked.said)) return;
+    const ended = await answerOffer(bundle, gm.answer.offer, asked.said);
+    // "I'm in, on my way": the job is theirs, and they still have to get there.
+    if (ended && !outcome.travelled) return;
   }
 
   // Somebody came over, because the engine said so before the turn ran. It is

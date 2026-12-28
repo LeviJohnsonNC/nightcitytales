@@ -114,7 +114,7 @@ export function tonightFrom(events: readonly Row[], here: string, today: number)
 export function aroundCheck<T extends Row>(
   events: readonly T[],
   promptId: string,
-): { before: T[]; player: string; sofar: string } {
+): { before: T[]; player: string; sofar: string; paid: string[] } {
   const at = events.findIndex((e) => e.id === promptId);
   let from = Math.max(0, at);
   while (from > 0 && events[from]!.type !== "player_input") from--;
@@ -123,8 +123,18 @@ export function aroundCheck<T extends Row>(
     before: events.slice(0, from),
     player: turn?.player ?? "",
     sofar: turn?.scene ?? "",
+    // Already out of their pocket, so that the second half does not charge for it again.
+    paid: events
+      .slice(from, at)
+      .flatMap((e) =>
+        e.type === "life_action" ? (/^Paid \d+eb — (.+)$/.exec(e.summary ?? "")?.[1] ?? []) : [],
+      ),
   };
 }
+
+/** Whether somebody has already seen to their wounds that day. */
+export const seenToOn = (events: readonly Row[], day: number): boolean =>
+  events.some((e) => (e.data as { patchedUp?: unknown } | null)?.patchedUp === day);
 
 /** Where in the place they were last standing, if they have not left since. */
 export function whereabouts(events: readonly Row[]): string {

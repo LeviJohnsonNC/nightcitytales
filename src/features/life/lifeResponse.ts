@@ -89,6 +89,8 @@ export const LifeProposedActionSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("reload"), weapon: z.string().optional() }),
   z.object({ kind: z.literal("pay_bills") }),
   z.object({ kind: z.literal("repair_armor") }),
+  /** Somebody sees to their wounds: the player, or whoever `by` is. */
+  z.object({ kind: z.literal("patch_up"), by: z.string().optional() }),
   z.object({
     kind: z.literal("travel"),
     destination: z.string().optional(),

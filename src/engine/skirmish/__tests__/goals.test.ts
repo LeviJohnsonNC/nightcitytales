@@ -23,6 +23,9 @@ import {
   type SkirmishAction,
   type SkirmishEvent,
 } from "..";
+import { metresOf } from "../odds";
+import { reachOf } from "../who";
+import { fightAt } from "./anywhere";
 import { anything } from "./fixtures";
 
 const ABOUT = SETUPS.filter((id) => setupOf(id).goal);
@@ -127,6 +130,22 @@ describe("something to see to", () => {
     const { s: after } = run(there, [{ kind: "work" }]);
     expect(after.goal!.work!.done).toBe(1);
     expect(after.actions).toBe(there.actions - 1);
+  });
+  it("is never so near that it is done before anybody has got up", () => {
+    let tried = 0;
+    for (const place of ["g2", "g6", "i7", "o3"])
+      for (const near of [["junction-box", "cabinet"], ["terminal"], []]) {
+        const s = fightAt(place, ["pistol"], seededRng(7), {
+          goal: { kind: "work", rounds: 7, work: { need: 5, near } },
+        });
+        const at = s.goal && workAt(s);
+        if (!at) continue;
+        tried++;
+        const you = youIn(s);
+        const within = [...reachOf(s, you, 1).values()].some((r) => metresOf(r.tile, at) < 2.9);
+        expect(within, `${place} ${near}`).toBe(false);
+      }
+    expect(tried).toBeGreaterThan(6);
   });
   it("is done twice as fast by somebody who knows how, and that is the end of it", () => {
     const { there } = begin("tech");

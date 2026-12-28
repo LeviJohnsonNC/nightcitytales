@@ -276,6 +276,15 @@ describe("playing it", () => {
     expect(JSON.stringify(packets.at(-1))).toContain("yellow helmet");
   });
 
+  it("counts what the roll led to telling them, and never what would end it", async () => {
+    at("afterlife");
+    const { says } = story.steps.find((s) => s.id === "trace.meet")!;
+    await say("I look the room over", trying("any", { skill: "perception" }));
+    turns = [said({ scene: says })];
+    await press(1);
+    expect(moves().flatMap((m) => m["did"] ?? [])).toEqual(["trace.meet"]);
+  });
+
   it("costs something to fail, and shuts that door for the day and no longer", async () => {
     already("trace.meet");
     at("container");
@@ -445,7 +454,7 @@ describe("how it ends", () => {
     expect(end.after.join(" ")).toContain("Trace said his part first");
     expect(end.news?.headline).toBeTruthy();
     const names = db.npcs.map((n) => n.name);
-    for (const name of ["Trace Santiago", "Nat", "Bullhorn", "Juno Pell"])
+    for (const name of ["Trace Santiago", "Nat", "Bullhorn", "Birdie Pell"])
       expect(names).toContain(name);
     expect(db.situations.some((s) => s.title.includes("Lowball"))).toBe(true);
     await settleOpenJob(CAMPAIGN_ID);

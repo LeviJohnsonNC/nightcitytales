@@ -295,6 +295,19 @@ describe("looksForWork", () => {
     }
   });
 
+  it("hears it said out loud to somebody", () => {
+    for (const said of [
+      "Who's hiring?",
+      "Ask the bouncer if he knows of any good ways to make money tonight, doesn't have to be legal",
+      "Anybody need anything doing?",
+      "Hey Carl, I need work. Got anything?",
+      "Got any work for me?",
+      "So what's the job?",
+      "I'm after a quick, quiet gig.",
+    ])
+      expect(looksForWork(said), said).toBe(true);
+  });
+
   it("does not fire on work merely being mentioned", () => {
     for (const said of [
       "I tell her the job went badly.",
@@ -302,6 +315,9 @@ describe("looksForWork", () => {
       "I think about the last contract while I eat.",
       "The fixer owes me money and I want it.",
       "I look at the scar on my arm.",
+      "I need to work on my aim.",
+      "I want to forget the job.",
+      "Some job that was. Another beer.",
     ]) {
       expect(looksForWork(said)).toBe(false);
     }

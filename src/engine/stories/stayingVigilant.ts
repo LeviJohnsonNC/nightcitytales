@@ -370,7 +370,7 @@ export const STAYING_VIGILANT: Story = {
     },
     {
       id: "juno",
-      name: "Juno Pell",
+      name: "Birdie Pell",
       card: "Flies for the Magpies",
       is: "half of a two-person flier crew: a pilot in an old flight jacket who lives on a barge with a patched gyrocopter on its roof. Cheerful, broke, and not as stupid as people hope",
       voice: "loud over an engine that is not running. Everything is “no problem”",
@@ -402,7 +402,7 @@ export const STAYING_VIGILANT: Story = {
       name: "Dobbs",
       card: "Shoots for the Magpies",
       is: "the other half: a gunner with a long rifle, a bad back and a crossword",
-      voice: "gloomy, precise, right more often than Juno would like",
+      voice: "gloomy, precise, right more often than Birdie would like",
       wants: "to stop taking work from people who call him by his first name",
       front: [{ is: "He has not thought the convoy was funny at any point." }],
       look: { as: "nomad", gender: "male", hair: "hat", color: "brown", old: true },
@@ -542,7 +542,7 @@ export const STAYING_VIGILANT: Story = {
       now: [
         {
           when: { not: ["mags.gone"] },
-          is: "A rusty barge at the end of the float homes with a gyrocopter tied down on its roof. Juno Pell and Dobbs live aboard and are both in.",
+          is: "A rusty barge at the end of the float homes with a gyrocopter tied down on its roof. Birdie Pell and Dobbs live aboard and are both in.",
         },
         {
           when: { all: ["mags.gone"] },
@@ -943,7 +943,7 @@ export const STAYING_VIGILANT: Story = {
       what: "warn the Magpies who is coming for them",
       with: "juno",
       needs: { not: ["mags.gone"] },
-      says: "Juno laughs, and then sees that Dobbs has not. They were on Route 9: they flew ahead and called the trucks. Nobody said there were kids. They will be gone by dark, and they will not be taking any more calls from Lowball.",
+      says: "Birdie laughs, and then sees that Dobbs has not. They were on Route 9: they flew ahead and called the trucks. Nobody said there were kids. They will be gone by dark, and they will not be taking any more calls from Lowball.",
       note: "The Magpies flew for the crews on Route 9. They have been warned, and are clearing out.",
     },
     {
@@ -978,7 +978,7 @@ export const STAYING_VIGILANT: Story = {
       with: "juno",
       needs: { all: ["gyro"], not: ["gyro.past"], any: ["ume.saw", "two", ...PROOF] },
       roll: { resists: true },
-      says: "There is a lot of static, and then Dobbs’s voice, not Juno’s, asking how they know. And then the engine note changing as it turns away.",
+      says: "There is a lot of static, and then Dobbs’s voice, not Birdie’s, asking how they know. And then the engine note changing as it turns away.",
     },
     {
       id: "camp.air",

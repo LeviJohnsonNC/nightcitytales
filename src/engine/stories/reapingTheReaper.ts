@@ -72,7 +72,7 @@ export const REAPING_THE_REAPER: Story = {
     {
       id: "kit.tells",
       when: { any: ["kit.done", "kit.calm"] },
-      note: "Kit, a courier, put the boxes up for cash: the arcade, Mister Rice Guy, a night bus, a laundromat. The cash came from Coda.",
+      note: "Pim, a courier, put the boxes up for cash: the arcade, Mister Rice Guy, a night bus, a laundromat. The cash came from Coda.",
     },
     {
       id: "leash",
@@ -295,7 +295,7 @@ export const REAPING_THE_REAPER: Story = {
     },
     {
       id: "kit",
-      name: "Kit",
+      name: "Pim",
       card: "A courier, in a hurry",
       is: "a courier of twenty in an orange jacket and the best running shoes in South Night City, who carries what is handed over and does not listen to it",
       voice: "breathless, chatty, “not my business, is it”",
@@ -893,9 +893,9 @@ export const REAPING_THE_REAPER: Story = {
     },
     {
       id: "relays.pull",
-      what: "go round every address Kit gave them and pull the boxes out",
+      what: "go round every address Pim gave them and pull the boxes out",
       needs: { all: ["kit.tells"], not: ["leash"] },
-      says: "It takes hours, and it is mostly stairs. A laundromat, a bus depot, a cat with a panel behind it, two more that Kit had forgotten about. Each one gets as far as “There you are” before the wire comes out.",
+      says: "It takes hours, and it is mostly stairs. A laundromat, a bus depot, a cat with a panel behind it, two more that Pim had forgotten about. Each one gets as far as “There you are” before the wire comes out.",
       note: "You pulled the boxes out all over the city. Whatever happens at the club stays at the club.",
     },
 
@@ -1100,7 +1100,7 @@ export const REAPING_THE_REAPER: Story = {
             kind: "catch",
             who: "kit",
             says: "Stop the courier",
-            met: "Kit has had enough, and talks: it was only boxes, for cash, to an arcade and a cat and a laundry and a bus. The cash came from Coda, at the club. Coda wanted the tapes out of this unit before anybody heard them.",
+            met: "Pim has had enough, and talks: it was only boxes, for cash, to an arcade and a cat and a laundry and a bus. The cash came from Coda, at the club. Coda wanted the tapes out of this unit before anybody heard them.",
             missed:
               "The orange jacket went over a gate and was gone. Whoever sent it will know somebody was here.",
           },
@@ -1500,7 +1500,7 @@ export const REAPING_THE_REAPER: Story = {
       after: [
         {
           when: { not: ["relays.cut"] },
-          is: "It went out from every box Kit had hung, and people danced where they were until they could not. The power company shut down half the south of the city to stop it.",
+          is: "It went out from every box Pim had hung, and people danced where they were until they could not. The power company shut down half the south of the city to stop it.",
         },
         {
           when: { all: ["relays.cut"] },

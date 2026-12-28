@@ -329,9 +329,14 @@ function choreFrom({ what, with: thing, much }: GmTurn["does"][number]): LifePro
   if (what === "sleep") return { kind: "rest", hours: clamp(much || 8, 1, 24) };
   if (what === "shop") return { kind: "browse", ...(item && { seller: item }) };
   if (what === "reload") return { kind: "reload", ...(item && { weapon: item }) };
+  if (what === "patch_up") return { kind: "patch_up", ...(item && { by: item }) };
   if (what === "use") return item ? { kind: "use_item", item, quantity: clamp(much, 1, 99) } : null;
   return { kind: what };
 }
+
+/** An id nobody here answers to, as something to call them: "motel-desk-clerk". */
+const spoken = (who: string) =>
+  /^[a-z\d]+(?:[-_][a-z\d]+)+$/.test(who) ? `the ${who.replace(/[-_]/g, " ")}` : who;
 
 type Named = { find: (who: string) => { id: string } | undefined; nameOf: (who: string) => string };
 const slug = (who: string) => words(who).join("_").slice(0, 60);
@@ -579,7 +584,7 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
     return said ? (list.find(goesBy) ?? (first.length === 1 ? first[0] : undefined)) : undefined;
   };
   const find = (who: string) => among(everybody, who);
-  const nameOf = (who: string) => find(who)?.name ?? short(who, 60);
+  const nameOf = (who: string) => find(who)?.name ?? spoken(short(who, 60));
   /** A walk-on with no name yet, who has just said what it is. */
   const calledNow = (id: string) => turn.faces.find((f) => f.id === id)?.name.trim();
   const settled = !!ask.rolled;
@@ -601,10 +606,10 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
         ? turn.offer
         : "none";
 
-  const spoken = roomFrom(ask, turn);
-  const fight = fightFrom(ask, turn, { find, nameOf }, spoken);
+  const inWords = roomFrom(ask, turn);
+  const fight = fightFrom(ask, turn, { find, nameOf }, inWords);
   const own = storyFightRoom(ask, fight);
-  const room = own === undefined ? spoken : own;
+  const room = own === undefined ? inWords : own;
 
   let check: GmCheck | null = null;
   if (turn.roll && !settled && !pushing && !fight && !storyStops(ask)) {
@@ -669,7 +674,8 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
       const asked = item.trim().toLowerCase();
       const it = menu.find((i) => i.id === asked || i.name.toLowerCase() === asked);
       const many = clamp(quantity, 1, 8);
-      if (it)
+      // Fries bought before the dice are not bought again after them.
+      if (it && !ask.rolled?.paid?.some((p) => p === it.name || p.endsWith(`× ${it.name}`)))
         costs.push({ what: many > 1 ? `${many} × ${it.name}` : it.name, amount: it.price * many });
     }
     for (const { amount, to } of settled || story?.costs ? [] : turn.pays) {
@@ -687,8 +693,7 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
   };
 
   // They have only just arrived, or are about to find out whether they get to leave.
-  const trip =
-    check || pushing || fight || ask.arrived || offer === "yes" ? null : tripFrom(ask, turn.go);
+  const trip = check || pushing || fight || ask.arrived ? null : tripFrom(ask, turn.go);
   const does = turn.does.flatMap((chore) => {
     const last = chore.what === "sleep" || chore.what === "shop";
     // What ends a turn waits for the dice, and for them to get there.

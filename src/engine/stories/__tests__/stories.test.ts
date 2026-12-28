@@ -3,6 +3,7 @@
  * to go next. Reads no plot out loud, so a failure here spoils as little as it can. */
 import { describe, expect, it } from "vitest";
 import { getMission, nextStory, peopleHere, stepsHere, STORIES, storyNow, whereIs } from "@/engine";
+import cast from "@/data/cast/cast-content.json";
 import { isWellMade, namesOnlyWhatIsThere, playedAtRandom } from "./storyChecks";
 
 describe.each(STORIES.map((s) => [s.id, s] as const))("%s", (_, story) => {
@@ -20,6 +21,15 @@ describe.each(STORIES.map((s) => [s.id, s] as const))("%s", (_, story) => {
     for (const n of ended.values()) expect(n).toBeLessThan(300);
     expect(ended.size).toBeGreaterThan(3);
   }, 20_000);
+
+  it("buries nobody afterwards who was only beaten", () => {
+    // Winning a fight is not killing whoever was in it. Only their being dead is.
+    const graves = story.endings
+      .flatMap((e) => e.after)
+      .filter(({ is, when }) => when && /\bthey buried\b/i.test(is));
+    for (const { is, when } of graves)
+      expect([...(when!.all ?? []), ...(when!.any ?? [])].join(), is).toContain(".dead");
+  });
 
   it("can be told nothing from somewhere that has nothing to do with it", () => {
     const now = storyNow(story, [{ missionId: story.id, day: 1 }], 1);
@@ -49,4 +59,20 @@ it("is offered once, and only to somebody with a job or two behind them", () => 
       STORIES.map((s) => s.id),
     ),
   ).toBeNull();
+});
+
+it("shares no name with anybody the player may already know", () => {
+  // Two people called the same thing in one scene, and nobody can tell who was meant.
+  const words = (name: string) => name.match(/\p{Lu}[\p{L}’'-]{2,}/gu) ?? [];
+  const known = new Set(
+    (JSON.stringify(cast).match(/"\p{Lu}[^"\\]*"/gu) ?? [])
+      .map((n) => n.slice(1, -1))
+      .filter((n) => n.split(" ").length === 2)
+      .flatMap(words),
+  );
+  expect(known.size).toBeGreaterThan(30);
+  const clash = STORIES.flatMap((s) => s.people)
+    .filter((p) => words(p.name).some((w) => known.has(w)))
+    .map((p) => p.name);
+  expect(clash).toEqual([]);
 });

@@ -239,6 +239,7 @@ export const RECOVERY_RULES = recovery as unknown as {
   healing: { hpPerDayOfRest: string; requiresStabilized: boolean; note: string };
   month: { days: number };
   armorRepair: { costPerMissingSpFraction: number };
+  patchUp: { days: number; medicTimes: number; bag: string; roles: string[] };
   medtechSelfCare: {
     hpPerDayPerSkillLevels: number;
     maxBonusHpPerDay: number;

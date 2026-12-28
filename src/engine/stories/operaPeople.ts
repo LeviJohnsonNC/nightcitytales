@@ -233,7 +233,7 @@ export const OPERA_PEOPLE: StoryPerson[] = [
   },
   {
     id: "cole",
-    name: "Cole",
+    name: "Tobin",
     card: "Was clearing out the professor’s office",
     is: "a man in a Rocklin Augmentics windbreaker with a list, a shredder and a hand truck, on time and a half",
     voice: "bored, reasonable, “I just work here”",
@@ -250,8 +250,8 @@ export const OPERA_PEOPLE: StoryPerson[] = [
     id: "brandt",
     name: "Brandt",
     card: "Was helping him",
-    is: "Cole’s partner, who does the lifting and is standing in front of a computer with his arms folded",
-    voice: "says “Cole” in a number of ways",
+    is: "Tobin’s partner, who does the lifting and is standing in front of a computer with his arms folded",
+    voice: "says “Tobin” in a number of ways",
     wants: "for the bar on the screen to get to the end",
     front: [{ is: "He is very casually not letting anybody see the screen." }],
     look: { as: "guard", gender: "male", hair: "bald", color: "blue" },
@@ -387,7 +387,7 @@ export const OPERA_PEOPLE: StoryPerson[] = [
       "his seven alive until he has fixed it. He has forgotten that this was not always his plan",
     front: [
       {
-        when: { any: ["huntver.yields", "ruthven.calm"] },
+        when: { any: ["huntver.yields", "ruthven.calm", "ruthven.won"] },
         is: "The cloak is folded over a pew. He has his reading glasses on. He asks what day it is, and then asks for a pen.",
       },
       {
