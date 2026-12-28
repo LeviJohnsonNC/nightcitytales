@@ -11,7 +11,7 @@ export function updo(m: Sculpt) {
   const rand = noise(713);
   const hairline = (a: number) => {
     const c = Math.cos(a);
-    const rear = lerp(303, 476, smooth(0.09, -0.92, c));
+    const rear = lerp(315, 506, smooth(0.09, -0.98, c)) - 16 * bell(Math.abs(a) - 2.14, 0.35);
     return (
       lerp(line(a) - 10 - 13 * bell(a + 0.51, 0.22), rear, smooth(0.28, -0.29, c)) +
       3 * Math.sin(7 * a) +
@@ -31,12 +31,14 @@ export function updo(m: Sculpt) {
       back = smooth(0.5, -0.7, c);
     const row = hairline(a) - rand() * 10;
     const off = rand();
+    // Sweep inward around the back, letting wisps cross the larger locks.
+    const pull = 0.37 * s + 0.115 * Math.sin(6 * a) + 0.041 * Math.cos(14 * a) + 0.17 * (off - 0.5);
     const path = spline(
       above(a, row + 2, -2),
-      above(a + 0.043, row - 21, 1.45 + 1.61 * off),
-      above(a + 0.089, row * 0.69, 5.8 + off * 3),
-      above(a + 0.15, row * 0.38 + 31, 9.4 + off * 3),
-      [s * 60, 42 * c - 18 - 47 * back, 1771 + 21 * c + 5 * off],
+      above(a + 0.02 + pull * 0.077, row - 24, 0.96 + 2.93 * off),
+      above(a + 0.065 + pull * 0.73, row * 0.74, 4.3 + off * 6),
+      above(a + 0.16 + pull * 1.31, row * 0.41 + 22, 6.4 + off * 8.7),
+      [s * (62 - 10 * back) + off * 6, 42 * c - 16 - 57 * back, 1777 + 24 * c + 6 * off],
       [s * 38 - 3, 26 * c - 49 - 25 * back, 1787 + 16 * c],
       add(knot, [s * 16, 13 * c, -9]),
     );
@@ -44,7 +46,7 @@ export function updo(m: Sculpt) {
       m,
       path,
       (t) => unit([s, c, 0.49 + 1.6 * t]),
-      fine ? 0.11 + rand() * 0.34 : 2.4 + rand() * 2.94,
+      fine ? 0.13 + rand() * 0.41 : 1.96 + rand() * 3.86,
       "straight",
       rand(),
       0,
@@ -60,7 +62,7 @@ export function updo(m: Sculpt) {
     for (let i = 0; i < 335; i++) {
       const a = TAU * ((i + rand()) / 335 - 0.5);
       const row = hairline(a) + rand() * (Math.abs(a) < 1.17 ? 6 : 14);
-      const bend = 0.022 + 0.14 * rand();
+      const bend = 0.044 + 0.296 * rand() + 0.136 * Math.sin(4 * a);
       const sweep = spline(
         above(a, row, -0.4),
         above(a + bend * 0.13, row - 10, 1.01),
@@ -116,9 +118,9 @@ export function updo(m: Sculpt) {
     const fine = i >= 32;
     m.detail = fine;
     const a = (TAU * (i + 0.71 * rand())) / 32;
-    const radius = 49 + rand() * 2.9;
+    const radius = 48 + rand() * 4.6 + (fine ? 4.6 * rand() : 0);
     const curve = (t: number): V => {
-      const theta = a + t * 3.71;
+      const theta = a + t * 3.71 + 0.17 * Math.cos(4 * a + 6 * t);
       const r = radius * Math.sin(t * Math.PI) ** 0.78;
       return add(knot, [
         Math.cos(theta) * r,
@@ -130,7 +132,7 @@ export function updo(m: Sculpt) {
       m,
       curve,
       (t) => unit([Math.cos(a + t * 3.71), Math.sin(a + t * 3.71), 1.1 - 2.2 * t]),
-      fine ? 0.18 + rand() * 0.39 : 5.9,
+      fine ? 0.16 + rand() * 0.37 : 4.2 + rand() * 2.94,
       "straight",
       rand(),
       0,
@@ -158,7 +160,7 @@ export function updo(m: Sculpt) {
       m.detail = fine;
       const h = rand() - 0.5;
       const side = s > 0 ? 1 : 0.61;
-      const width = 65 + h * 4;
+      const width = 65 + h * (fine ? 8 : 3);
       const curl = spline(
         [s * 46, 67, 1743],
         [s * 58, 66 + h * 7, 1725],
@@ -173,7 +175,7 @@ export function updo(m: Sculpt) {
         m,
         (t) => curl(t * n),
         [s, 1, 0.1],
-        fine ? 0.062 + rand() * 0.24 : 0.66 + rand() * 0.93,
+        fine ? 0.062 + rand() * 0.24 : 1.03 + rand() * 0.76,
         "straight",
         rand(),
         0,

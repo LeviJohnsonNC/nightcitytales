@@ -19,6 +19,7 @@ import { signatureGarments } from "./signatureGarments";
 import { trim } from "./trim";
 import { facialHair, piercing, scalp } from "./head";
 import { eyes } from "./eyes";
+import { braids } from "./braids";
 import { updo, fringe } from "./signatureHair";
 import { ports } from "./ports";
 import { inlays } from "./inlays";
@@ -423,7 +424,10 @@ export function sittings(m: Sculpt) {
     if (id === "ren") updo(m);
     if (id === "nia") fringe(m);
     if (id === "canyon") trim(m, front);
-    if (id === "kaia") facialHair(m, surface);
+    if (id === "kaia") {
+      braids(m, true);
+      facialHair(m, surface);
+    }
     if (id === "nia" || id === "kaia") piercing(m, front);
     ports(m, front, id === "ren" || id === "canyon" ? id : undefined);
     if (id === "nia") inlays(m, surface);

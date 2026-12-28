@@ -77,10 +77,12 @@ describe("paired portrait fittings", () => {
     const inGear = design(armed.appearance);
     expect(inGear.sitting).toBe("kaia");
     expect(inGear.armor).toBeTruthy();
+    expect(inGear.surfaces.has("fitted-kaia-hair-braids")).toBe(false);
     expect([...inGear.surfaces]).toContainEqual(expect.stringMatching(/^fitted-kaia-eye[LR]$/));
     for (const plan of [
       changed,
       inGear,
+      design(ember.appearance),
       design(CAST.netrunner.look),
       design(CAST.nomad.look),
       design(CAST.exec.look),
@@ -99,6 +101,9 @@ describe("paired portrait fittings", () => {
     const nullLook = design(CAST.netrunner.look);
     const sterling = design(CAST.exec.look);
     const diesel = design(CAST.nomad.look);
+    const braids = design(ember.appearance);
+    expect(braids.surfaces).toContain("fitted-kaia-hair-braids");
+    expect(braids.surfaces.has("hair-braids")).toBe(false);
     expect(nullLook.surfaces).toContain("fitted-nia-fringe");
     expect(sterling.surfaces).toContain("fitted-ren-hair-bun");
     expect(sterling.surfaces.has("hair-bun")).toBe(false);

@@ -33,6 +33,7 @@ export function fittedPiece(id: Sitting, part: string) {
   if (
     part === "base" ||
     (part === "hair-bun" && id === "ren") ||
+    (part === "hair-braids" && id === "kaia") ||
     (part === "fringe" && id === "nia") ||
     /^(optic[LR]|eye[LR]|scope[LR]|seams|tattoo)$/.test(part) ||
     (part === "temples" && id === "nia") ||
