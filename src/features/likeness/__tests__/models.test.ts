@@ -153,6 +153,28 @@ describe("the models packed for Studio", () => {
                 );
     expect(found).toEqual(new Set(Object.keys(PLATES).filter((p) => p !== "vex")));
   });
+  it("carries the mirror's length and the scene's hair description to both tiers", () => {
+    for (const [hair, length, part] of [
+      ["crop", "longer", "hair-tousled"],
+      ["undercut", "longer", "hair-fall"],
+      ["curls", "shorter", "hair-coils"],
+      ["curls", "longer", "hair-cascade"],
+      ["bun", "longer", "knot"],
+    ] as const) {
+      const next = design({ ...person, likeness: { ...person.likeness!, hair, length } });
+      expect(next.parts).toContain(part);
+      expect(next.plate).toBe(design(person).plate);
+      for (const tier of ["board", "detail"]) expect(namesIn(tier)).toContain(part);
+    }
+    const curls = personAppearance({
+      key: "guest_curly",
+      name: "Dancer",
+      look: { hair: "big", gender: "female", head: "messy" },
+    });
+    expect(design(curls).parts).toContain("hair-curls");
+    expect(design(residentOf("merle").appearance).parts).toContain("plait");
+    expect(design(residentOf("gio").appearance).parts).toContain("hair-tousled");
+  });
   it("keeps the same face through every haircut and a change of clothes", () => {
     const base = design(person);
     const models = ["board", "detail"].map(namesIn);

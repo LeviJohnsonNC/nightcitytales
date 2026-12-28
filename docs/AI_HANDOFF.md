@@ -1,4 +1,4 @@
-**Models · 2026-12-28 04:30:59 UTC** · codex/night-city-character-models from e1928373, checked through 68069b90. [Evidence and checkpoints](character-models/PROGRESS.md). Refine expressions, hair, eyewear and costumes on the resident pass, then independent motion for enemies and guests. Recheck visuals, performance, full suite and create the review gallery and reel for #597.
+**Models · 2026-12-28 04:40:22 UTC** · codex/night-city-character-models from e1928373, checked through fd2f0270. [Evidence and checkpoints](character-models/PROGRESS.md). Dress the regulars and shopkeepers, close shoulder seams across poses, check the faces as they turn, then movement for enemies and guests. Complete the broader scene, performance, documentation and PR review passes.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

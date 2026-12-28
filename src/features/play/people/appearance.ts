@@ -43,7 +43,7 @@ export type Appearance = {
   likeness?: import("@/engine/likeness").Likeness;
   /** Stable casting independent of today's outfit and hair dye. Only
    * curated people carry an art key. No campaign names in a drawing. */
-  sitter?: { seed: number; portrait?: string; old?: boolean };
+  sitter?: { seed: number; portrait?: string; old?: boolean; curls?: boolean };
   build: Build;
   wear: OutfitId;
   head: HeadId;
@@ -215,7 +215,12 @@ function dress(
   };
   const hat = hats[head];
   return {
-    sitter: { seed, ...(known && { portrait: key }), ...(look.old && { old: true }) },
+    sitter: {
+      seed,
+      ...(known && { portrait: key }),
+      ...(look.old && { old: true }),
+      ...(!known && look.hair === "big" && { curls: true }),
+    },
     ...(face && { likeness: face }),
     build,
     wear: wear as OutfitId,

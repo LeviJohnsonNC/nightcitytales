@@ -4,6 +4,7 @@ import { protection } from "./protection";
 import { role } from "./casting";
 import { resident } from "./residents";
 import { stranger } from "./stranger";
+import { haircut } from "./styling";
 import { headwear } from "./headwear";
 import { garment } from "./wardrobe";
 import { BASE_FACE, type Likeness } from "@/engine/likeness";
@@ -204,7 +205,7 @@ function fromHead(look: Look): Likeness {
     frame: look.build === "w" ? "curved" : "straight",
     skin: colors.skin ?? PLAIN.skin,
     color,
-    hair: styles[pattern.hair],
+    hair: look.sitter?.curls && pattern.hair === "messy" ? "curls" : styles[pattern.hair],
     beard: pattern.beard === "moustache" ? "mustache" : (pattern.beard ?? "none"),
     age,
     ...person,
@@ -286,7 +287,13 @@ function cut(look: Look) {
   }
   const cover = headwear(look, f, parts);
   if (vex || f.metal === "earrings" || f.metal === "both") parts.add("earrings");
-  if (!vex && !cover.covered && f.hair !== "bald") parts.add("hair-" + f.hair);
+  const style = haircut(look, f);
+  if (!vex && !cover.covered && f.hair !== "bald") {
+    if (style === "plait" || style === "knot") {
+      parts.add("hair-pinned");
+      parts.add(style);
+    } else parts.add("hair-" + style);
+  }
   if (!vex && (f.metal === "septum" || f.metal === "both")) parts.add("septum");
   if (!vex && !cover.headFit[2] && f.beard !== "none") {
     parts.add("beard-" + f.beard);
@@ -365,7 +372,7 @@ function cut(look: Look) {
         ? 0
         : f.hair === "buzz"
           ? 2
-          : ["fade", "mohawk", "undercut"].includes(f.hair)
+          : ["fade", "mohawk", "undercut", "fall", "coils", "cascade"].includes(style)
             ? 3
             : 1,
       { none: 0, stubble: 1, goatee: 2, mustache: 3, full: 4 }[f.beard],

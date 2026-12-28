@@ -2,6 +2,9 @@ import { add, mul, unit, type V } from "@/features/play/people/frames";
 import { lerp, TAU, type Sculpt, noise } from "./mesh";
 import { cap, above, line, radial, ribbon, spline, globe } from "./weft";
 import { braids } from "./braids";
+import { pinned } from "./pinned";
+import { coils } from "./coils";
+import { waves } from "./waves";
 import { lengths } from "./lengths";
 import { mohawk, spikes, undercut } from "./swept";
 
@@ -241,9 +244,12 @@ export function cuts(m: Sculpt) {
   mohawk(m);
   undercut(m);
   spikes(m);
+  pinned(m);
+  for (const style of ["tousled", "swept", "fall"] as const) waves(m, style);
   crew(m, "crop");
   crew(m, "fade");
   for (const full of [false, true]) {
+    coils(m, full);
     curls(m, full);
     tie(m, full);
   }
