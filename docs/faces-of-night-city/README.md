@@ -4,6 +4,8 @@ Life cuts from the room to the speaker established by the last exchange. Type at
 
 ![Gio looks up from a citrus twist. Merle leans in, her braid following. Harlan taps a bell with his left thumb. Ilsa’s left lens adjusts before a blink.](acting.webp)
 
+[Wave 2](wave-two/README.md) adds the other four fixers and all six ripperdocs. The two waves cover 22 people in 60 silent takes. [Watch the contacts in Life](wave-two/Life-desktop.mp4) or [compare the ten likenesses](wave-two/likeness.webp).
+
 ## Try a conversation
 
 In the Life phase, go to Club Atlantis and ask to sit at the downstairs bar. Let the room appear first. On an odd campaign day, address the bartender directly. Try “I ask the bartender what he’s making.” Look for the strip of citrus on the steel pick. On even days he’s leaning on folded sleeves. He can still be labelled **Bartender** if he hasn’t introduced himself.
@@ -54,7 +56,7 @@ bun tools/faces-of-night-city/bake.ts merle faces.local/check
 
 ## What performs
 
-The room gets the first turn when the player enters a newly pictured space. A decoded view stays behind a new speaker in that room. A complete portrait replaces the room in one cut so the furniture can't show through a face. If the player arrives directly on a speaker, the room’s light shows until the whole portrait is ready. Small screens can use a 512-pixel version of the room as a backdrop. On an established shot, the saved Life speaker, place and painting must agree. The venue-wide view also works. A change of area or a return to a similar room elsewhere cannot put a person's workplace in the wrong place. A matched cast closeup can follow a local contact. An active call stays in the voice strip.
+The room gets the first turn when the player enters a newly pictured space. A decoded view stays behind a new speaker in that room. A complete portrait replaces the room in one cut so the furniture can't show through a face. If the player arrives directly on a speaker, the room’s light shows until the whole portrait is ready. A phone, tall tablet or wide composition can use the 512-pixel painting of the current room behind the speaker. On an established shot, the saved Life speaker, place and painting must agree. The venue-wide view also works. A change of area or a return to a similar room elsewhere cannot put a person's workplace in the wrong place. A matched cast closeup can follow a local contact. An active call stays in the voice strip.
 
 | Person                                            | Life closeup                                                                                                       | Contact and guest card                                                                   | Guest and fight drawing                          |
 | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- | ------------------------------------------------ |
@@ -70,7 +72,9 @@ The room gets the first turn when the player enters a newly pictured space. A de
 | Ayu Lin                                           | In the courtyard, the hat and its shadow dip together. Two poses in both sun and lamplight.                        | Original garden portrait                                                                 | Brimmed hat, braid and coveralls                 |
 | Kit Mwangi                                        | A glove catches the vest. In two seated views, the cheek rests against a metal hand.                               | Original directory portrait                                                              | Existing undercut and orange hoodie              |
 | Ilsa Bräun                                        | A small change of focus through three portraits.                                                                   | Original directory portrait                                                              | Existing silver crop and long coat               |
-| Other 34 standing cast                            | Shared framing and edge light on all three original stills                                                         | Directory portrait                                                                       | Existing catalog model on both ID formats        |
+| [More fixers](wave-two/README.md#the-fixers)      | Tally counts, Dinh taps ash, Rosalind holds your gaze and Yuri catches a chain. Three sittings apiece.             | Original directory portrait                                                              | Existing catalog model on both ID formats        |
+| [Ripperdocs](wave-two/README.md#the-ripperdocs)   | Three performances each, from the sway of Ana’s loupes to the late curl of Ness’s fingers.                         | Original directory portrait                                                              | Existing catalog model on both ID formats        |
+| Other 24 standing cast                            | Shared framing and edge light on all three original stills                                                         | Directory portrait                                                                       | Existing catalog model on both ID formats        |
 | Shopkeepers                                       | Shared light on 26 illustrated keepers and both of their later portraits                                           | Matched keeper image for 26. Initials for six without art.                               | Existing keeper models                           |
 | Walk-ons                                          | Shared framing on the selected still. 107 original faces and 48 matching second views.                             | Life keeps the illustrated contact. A guest without a confirmed portrait keeps initials. | Existing look from the encounter or acquaintance |
 | Unknown identity, missing art or unsupported room | Original still if available, then the existing room fallback                                                       | Existing initials or image                                                               | Existing drawing                                 |
@@ -79,7 +83,7 @@ The room gets the first turn when the player enters a newly pictured space. A de
 
 All cards stay still. The comparison uses the names the fixture earned. In play the label can be a role, first name or full name. No guest invitation, story, fight, disposition or rule is created by these drawings. Low-resolution character models use existing parts. The drawings can suggest a jacket, glasses or silver hair. Their geometry cannot reproduce the exact fingertip chrome, cut of a sleeve or aperture of a single eye in the paintings.
 
-[After on saved campaign keys](likeness.webp) · [Before on saved campaign keys](before-recurring.webp) · [Painting sources, prompt recipes and sizes for all 30 exports](ASSETS.md)
+[After on saved campaign keys](likeness.webp) · [Before on saved campaign keys](before-recurring.webp) · [First 30 takes and painting sources](ASSETS.md) · [Wave 2 sources and sizes](wave-two/ASSETS.md)
 
 ## Reproduce the review
 
