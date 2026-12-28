@@ -4,17 +4,23 @@
  * unchanged. This module is loaded only on demand. */
 import { bonesOf, REST } from "@/features/play/people/bones";
 import { BUILT } from "@/features/play/people/figureParts";
+import { holdOf } from "@/features/play/people/peoplePose";
 import { POSES } from "@/features/play/people/sheetPoses";
 import { skeleton } from "@/features/play/people/skeleton";
 import { PERSON_CELL, WEAPON_POSES, type PoseName } from "@/features/play/people/peopleSheet";
 import type { Appearance, WeaponKind } from "@/features/play/people/appearance";
 import { figureOf } from "@/features/skirmish/skirmishCast";
 import { leant, photograph } from "@/features/skirmish/figures/portrait";
-import { Studio, TO, WIDE, type Sitter } from "@/features/skirmish/figures/studio";
+import { Studio, TO, type Sitter } from "@/features/skirmish/figures/studio";
 import { clothing } from "../dress";
 
 type Cell = { pose: PoseName; name: string; back: boolean; data: Uint8ClampedArray };
 const { width, height, foot, metre } = PERSON_CELL;
+// MSAA on the scratch canvas resolves the same samples again when
+// downscaling. One 2× render keeps the sharp portrait and pose edges.
+const scale = 2,
+  across = 3;
+const cell = { x: width * scale * 0.5, y: foot * scale };
 const pitch = (31 * Math.PI) / 180 - Math.asin(TO[2]);
 const loose = new Float32Array([0.69, 0.54, 0.5, 0.46, 0.75, 0.55, 0.51, 0.46]);
 
@@ -24,7 +30,12 @@ let current: Studio | undefined;
 let retire: ReturnType<typeof setTimeout> | undefined;
 let drawing = 0;
 async function borrow<T>(work: (studio: Studio) => Promise<T>) {
-  const studio = (current ??= new Studio(1024, 1024));
+  const studio = (current ??= new Studio(
+    width * across * scale,
+    height * 2 * scale,
+    undefined,
+    false,
+  ));
   clearTimeout(retire);
   drawing++;
   try {
@@ -41,14 +52,16 @@ export function prepare(look: Appearance, weapon: WeaponKind | null) {
   const { body, head, held } = figureOf(look, weapon);
   const parts = clothing(look, body, head, weapon);
   const ready = held ? [...parts, { part: held, colors: look.colors }] : parts;
+  const stowed = look.kit && weapon ? clothing(look, body, head) : parts;
   const frame = BUILT[body]!;
   const rest = bonesOf(skeleton(REST, frame));
   function actor(id: string, pose: PoseName, heading: number, tilt?: number): Sitter {
-    const armed = weapon && WEAPON_POSES[pose] !== "none";
+    const need = WEAPON_POSES[pose];
+    const armed = weapon && (need === "any" || need === holdOf(weapon));
     const bones = bonesOf(skeleton(POSES[pose], frame));
     return {
       id,
-      parts: armed ? ready : parts,
+      parts: armed ? ready : pose === "dead" ? parts : stowed,
       rest,
       heading,
       size: 1,
@@ -59,7 +72,7 @@ export function prepare(look: Appearance, weapon: WeaponKind | null) {
     };
   }
   return {
-    ready,
+    wardrobe: [...new Set([...ready, ...stowed].map((p) => p.part))],
     actor,
     cell: ({ name, pose, back }: Pick<Cell, "name" | "pose" | "back">) =>
       actor(name, pose, back ? Math.PI / 2 : 0, pitch),
@@ -70,7 +83,7 @@ export async function warm(group: readonly Request[]) {
   if (!group.length) return;
   await borrow((studio) =>
     studio.load(
-      group.flatMap(({ look, weapon }) => prepare(look, weapon).ready.map((p) => p.part)),
+      group.flatMap(({ look, weapon }) => prepare(look, weapon).wardrobe),
       group.map((p) => p.look),
       "room",
     ),
@@ -90,11 +103,7 @@ function badge(studio: Studio, rig: ReturnType<typeof prepare>) {
 export async function card(look: Appearance) {
   return borrow(async (studio) => {
     const rig = prepare(look, null);
-    await studio.load(
-      rig.ready.map((p) => p.part),
-      [look],
-      "room",
-    );
+    await studio.load(rig.wardrobe, [look], "room");
     return badge(studio, rig);
   });
 }
@@ -105,46 +114,22 @@ export async function impressions(
 ) {
   return borrow(async (studio) => {
     const rig = prepare(look, weapon);
-    await studio.load(
-      rig.ready.map((p) => p.part),
-      [look],
-      "room",
-    );
+    await studio.load(rig.wardrobe, [look], "room");
     const face = badge(studio, rig);
     const pad = document.createElement("canvas");
-    const across = 4;
+
     pad.width = width * across;
     pad.height = height * 2;
     const pen = pad.getContext("2d", { willReadFrequently: true })!;
     pen.imageSmoothingQuality = "high";
-    const scale = 2;
+
     for (let i = 0; i < cells.length; i += across * 2) {
       const batch = cells.slice(i, i + across * 2);
       const cast = batch.map(rig.cell);
-      const cuts = studio.draw(cast, (metre * scale) / WIDE);
-      const by = studio.scale * scale;
-      pen.clearRect(0, 0, pad.width, pad.height);
-      for (const [n, c] of batch.entries()) {
-        const x = (n % across) * width,
-          y = Math.floor(n / across) * height;
-        const patch = cuts.get(c.name)!;
-        pen.save();
-        pen.beginPath();
-        pen.rect(x, y, width, height);
-        pen.clip();
-        pen.drawImage(
-          studio.canvas,
-          patch.x,
-          patch.y,
-          patch.width,
-          patch.height,
-          x + width * 0.5 - patch.footX / by,
-          y + foot - patch.footY / by,
-          patch.width / by,
-          patch.height / by,
-        );
-        pen.restore();
-      }
+      studio.stamp(cast, across, width * scale, height * scale, metre * scale, cell);
+      const high = height * Math.ceil(batch.length / across);
+      pen.globalCompositeOperation = "copy";
+      pen.drawImage(studio.canvas, 0, 0, pad.width * scale, high * scale, 0, 0, pad.width, high);
       const data = pen.getImageData(0, 0, pad.width, pad.height).data;
       for (const [n, c] of batch.entries()) {
         const start = ((n % across) * width + Math.floor(n / across) * height * pad.width) * 4;

@@ -85,3 +85,9 @@ Next — Checkpoint cards in #597. Fit all held props, regenerate thumbnails, me
 Fit all 20 held parts on both tiers including both blades on their correct hands, Kiln’s tanks, Aegis’s shield, loose and stowed weapons. Reused the rider’s hardware sheet. Verified corrected shield UVs (carriers4), checked 16 props in WebKit (weaponswk) and both body frames on Metal. Types, scoped lint and 2,324 tests passed. Holding this checkpoint locally while fixing garage readiness on 5723d450. The GitHub software renderer spent 61 s assembling seed 9. Local smaller fixture cardsSwiftBefore spent 14.615 s preparing four sheets.
 
 Next — Optimize sheet generation on software graphics without changing deadlines. Recheck the real garage workflow, portrait art, memory, scene review, full tests and CI on #597.
+
+## 2026-12-28 03:13:06 UTC · codex/night-city-character-models at dacdbcab
+
+Local dacdbcab plus sheet fix in src/features/likeness/models/cards.ts, Studio and portrait.ts. Render the fixed grid and enlarged badges directly, with one 2× sampling pass. Retained the board mesh after comparing a coarser one. Corrected the stow pose and restored eyelid motion on the board and in rooms. For four characters on SwiftShader, cardsSwiftBefore was 14.615 s and swiftGrid 6.333 s. Local Playwright with the original limits passed all 3 garage seeds and 3 city block seeds (garage1 and blocks1). Scoped lint, typecheck and 2,324 focused tests passed.
+
+Next — Push dacdbcab and the loading fix to #597. Verify GitHub garage and city block. Review the remaining face similarities in faceAuditA, optimize mobile resources, regenerate role art and complete visual, local and remote verification.

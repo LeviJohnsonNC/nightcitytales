@@ -163,11 +163,10 @@ export async function mugshot(who: CharacterId, width: number, height: number) {
  * joint rather than searching for the highest pixel of a weapon or hat. */
 export function photograph(studio: Studio, sitter: Sitter, width: number, height: number) {
   const metre = height / 0.58;
-  const patch = studio.draw([sitter], metre).get(sitter.id)!;
+  const k = 2;
   const out = document.createElement("canvas");
   out.width = width;
   out.height = height;
-  const k = studio.scale;
   // Where the middle of the head comes in the picture.
   const { o, z } = sitter.bones.head;
   const [x, y] = [Math.cos(sitter.heading), Math.sin(sitter.heading)];
@@ -175,18 +174,10 @@ export function photograph(studio: Studio, sitter: Sitter, width: number, height
   const at: V = [local[0]! * y + local[1]! * x, -local[0]! * x + local[1]! * y, local[2]!];
   const px = metre * WIDE * sitter.size * k;
   const [across, up] = [dot(at, RIGHT) * px, dot(at, UP) * px];
-  out
-    .getContext("2d")!
-    .drawImage(
-      studio.canvas,
-      patch.x + patch.footX + across - (width * k) / 2,
-      patch.y + patch.footY - up - height * k * 0.52,
-      width * k,
-      height * k,
-      0,
-      0,
-      width,
-      height,
-    );
+  studio.stamp([sitter], 1, width * k, height * k, metre * WIDE * k, {
+    x: width * k * 0.5 - across,
+    y: height * k * 0.52 + up,
+  });
+  out.getContext("2d")!.drawImage(studio.canvas, 0, 0, width * k, height * k, 0, 0, width, height);
   return out;
 }

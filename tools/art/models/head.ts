@@ -565,7 +565,7 @@ export function head(m: Sculpt) {
     m.ring("head", m.room ? 130 : 164, m.room ? 116 : 143, (a, t) =>
       point(a, lerp(clean ? 24 : 9, 767, t), clean),
     );
-    if (!m.room) for (const side of [-1, 1]) lids(m, side, clean);
+    for (const side of [-1, 1]) lids(m, side, clean);
   }
   m.part = "vex";
   haircut(m);

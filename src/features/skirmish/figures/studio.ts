@@ -198,7 +198,7 @@ export class Studio {
     [0.16, 0.78, 1],
   ];
 
-  constructor(width = 1024, height = 1024, host?: WebGL2RenderingContext) {
+  constructor(width = 1024, height = 1024, host?: WebGL2RenderingContext, multisample = true) {
     this.guest = !!host;
     if (host) {
       this.canvas = host.canvas as HTMLCanvasElement;
@@ -211,7 +211,7 @@ export class Studio {
     this.canvas.height = height;
     const gl = this.canvas.getContext("webgl2", {
       alpha: true,
-      antialias: true,
+      antialias: multisample,
       depth: true,
       premultipliedAlpha: true,
       preserveDrawingBuffer: true,
@@ -447,6 +447,33 @@ export class Studio {
     return this.custom.mesh;
   }
 
+  /** Pre-sized cells for the older board and for small portraits. Clip off
+   * pixels that will never be sampled and read the grid out only once. */
+  stamp(
+    sitters: readonly Sitter[],
+    columns: number,
+    width: number,
+    height: number,
+    scale: number,
+    foot: { x: number; y: number },
+  ) {
+    const { gl, canvas } = this;
+    const w = columns * width,
+      h = Math.ceil(sitters.length / columns) * height;
+    if (canvas.width < w) canvas.width = w;
+    if (canvas.height < h) canvas.height = h;
+    gl.useProgram(this.program);
+    gl.enable(gl.SCISSOR_TEST);
+    gl.scissor(0, canvas.height - h, w, h);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    for (const [index, sitter] of sitters.entries()) {
+      const x = (index % columns) * width;
+      const y = canvas.height - height * (1 + Math.floor(index / columns));
+      gl.viewport(x, y, width, height);
+      gl.scissor(x, y, width, height);
+      this.sit(sitter, turn(sitter.heading), this.onPatch(sitter, scale, width, height, foot), 1);
+    }
+  }
   /** Draw everybody, `metre` pixels to a metre of height, and say where each of them is. */
   draw(sitters: readonly Sitter[], metre: number): Map<string, Patch> {
     const { gl } = this;

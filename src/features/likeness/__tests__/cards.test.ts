@@ -70,6 +70,19 @@ describe("the saved campaign board", () => {
     expect(fitted.chrome?.sites.some((l) => l.site === "arm")).toBe(true);
     expect(fitted.kit?.body).toMatchObject({ id: "heavy_armorjack", sp: 3 });
     expect(fitted.kit?.weapons.map((w) => w.kind)).toContain("rifle");
+    const rig = prepare(fitted, "rifle");
+    for (const [pose, drawn] of [
+      ["idle", false],
+      ["fireRifle", true],
+      ["strike", false],
+      ["run1", true],
+    ] as const) {
+      const guns = rig
+        .cell({ name: pose, pose, back: false })
+        .parts.filter((p) => p.part === "held-rifle");
+      expect(guns, pose).toHaveLength(1);
+      expect(!guns[0]!.mount, pose).toBe(drawn);
+    }
     for (const [id, look] of looks)
       if (id !== "player") expect(boardOutfit(live, id, look, kit)).toBe(look);
     expect({ live, kit }).toEqual(keep);
