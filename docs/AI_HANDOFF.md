@@ -1,4 +1,4 @@
-**Hero study · 2026-12-28 00:48:08 UTC** · codex/hero-character-proof from 4117a2c9 · [Progress, evidence and next step](hero-study/PROGRESS.md). Finish repeatable WebKit checks on the review scripts, the production build and formatting. Commit review-only frames and instructions with the pivot fix and update draft #595. Keep #594 paused pending the owner’s review.
+**Hero study · 2026-12-28 00:53:08 UTC** · codex/hero-character-proof from 4117a2c9 · [Progress, evidence and next step](hero-study/PROGRESS.md). Owner art review of #595. Verify its latest CI before merging. Keep #594 paused. Only with approval, test a second contrasting character against this quality target before planning a cast rollout.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 
