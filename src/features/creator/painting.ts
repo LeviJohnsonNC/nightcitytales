@@ -11,7 +11,8 @@ import type { PortraitFacts, PortraitMoment } from "@/features/chargen/portraitP
 import { genderFromPronouns } from "@/features/chargen/selfDescription";
 import type { ChargenState } from "@/features/chargen/store";
 import { SKIN, SWATCHES } from "@/features/likeness/describe";
-import { ageNow, faceNow, mannerNow, outfitNow, wayOf } from "./answers";
+import { ageNow, mannerNow, outfitNow, wayOf } from "./answers";
+import { faceAt } from "./past";
 import { ROLE_NAME } from "./roleCards";
 
 /** One for each of `SKIN`, darkest first. */
@@ -120,7 +121,7 @@ export function faceSays(face: Likeness): { label: string; value: string }[] {
 
 /** Everything the painter is told. Nothing here is a guess: it is all what the player picked. */
 export function sitterFacts(state: ChargenState, moment: PortraitMoment): PortraitFacts {
-  const face = faceNow(state);
+  const face = faceAt(state, moment);
   const way = wayOf(state);
   const manner = mannerOf(mannerNow(state));
   const outfit = outfitNow(state);

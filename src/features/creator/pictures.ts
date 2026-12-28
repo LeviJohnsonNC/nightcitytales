@@ -8,7 +8,10 @@
 import { uploadedAsset } from "@/features/chargen/art";
 import { fixerVoice } from "@/features/chargen/interview";
 import { wayArtName } from "@/features/chargen/SkillWays";
-import { findNpc } from "@/features/cast/npcDirectory";
+import type { BadNight, Origin, Payer, Supplier, Want } from "@/engine";
+import { findNpc, npcArtwork } from "@/features/cast/npcDirectory";
+import { itemPictures } from "@/features/life/shop/itemArt";
+import { keeperImage } from "@/features/life/shop/keeperArt";
 import { WAYS } from "./ways";
 
 export type Picture = {
@@ -79,3 +82,23 @@ export function wayPicture(role: string, way: string): Picture {
 
 export const outfitStill = (outfit: string, frame: "straight" | "curved"): string =>
   `/images/creator/${outfit.replaceAll("_", "-")}-${frame}.webp`;
+
+/** A painting made for the creator, or somewhere in the city it would have been taken. */
+function placed(slot: string, place: string): Picture {
+  const painted = uploadedAsset(slot);
+  return painted
+    ? { src: painted }
+    : { src: `/images/places/${place}.webp`, small: `/images/places/${place}-640.webp` };
+}
+export const originPicture = ({ id, place }: Origin): Picture =>
+  placed(`origin-${id.replaceAll("_", "-")}`, place);
+export const wantPicture = ({ id, place }: Want): Picture => placed(`want-${id}`, place);
+export const nightPicture = (night: BadNight, beat: number): Picture =>
+  placed(`night-${night.id}-${beat + 1}`, night.places[beat]!);
+
+/** Whoever is behind a pin: the cast's own portraits, a face off the street, a keeper, or a thing. */
+export const personFace = (name: string): string => npcArtwork(findNpc(name)!).src;
+export const payerFace = (payer: Payer): string =>
+  payer.face ? `/images/flavor/${payer.face}-face.webp` : personFace(payer.name);
+export const supplierFace = ({ id, shop }: Supplier): string =>
+  (shop && keeperImage(id)) || itemPictures("gear", id, false)[0]!.url;

@@ -6,14 +6,17 @@
  * draft `/create` keeps, and there is no account behind it.
  */
 import { create } from "zustand";
-import { rollJobSeed, seededRng } from "@/engine";
+import { nightOf, rollJobSeed, seededRng, type Pin, type SkillCheckResult } from "@/engine";
+import { appendRoll } from "@/features/chargen/rollLogStore";
 import { PORTRAIT_MOMENTS, type PortraitMoment } from "@/features/chargen/portraitPrompt";
 import { draftPayload, useChargenStore, type ChargenState } from "@/features/chargen/store";
 import { keep, remembered } from "@/features/skirmish/SkirmishFight";
 import { forgetWay, lookBasis } from "./answers";
-import type { Decision } from "./dice";
+import { decide, type Decision } from "./dice";
+import { actOut, nightNow } from "./past";
+import { CARDS } from "./readback";
 import { ROLE_IDS } from "./roleCards";
-import { askOf, furthest, isPage, PAGES, type PageId } from "./scenes";
+import { askOf, furthest, isPage, nextPin, PAGES, type PageId, type Showing } from "./scenes";
 
 /** Who was standing there when a picture was taken, and on which side of the bad night. */
 export type Sitting = { basis: string; moment: PortraitMoment };
@@ -34,6 +37,12 @@ type Seat = {
   /** Dice in the air: what they will write once they land. */
   throwing: Decision | null;
   landed: boolean;
+  /** The pin that is open on the board of people, or null for the board itself. */
+  pin: Pin | null;
+  /** What just happened in the bad night, until they have read it. */
+  came: { result: SkillCheckResult | null; landed: boolean } | null;
+  /** The card being read back. */
+  card: number;
 };
 const EMPTY: Seat = {
   page: "meet",
@@ -45,6 +54,9 @@ const EMPTY: Seat = {
   trouble: null,
   throwing: null,
   landed: false,
+  pin: null,
+  came: null,
+  card: 0,
 };
 export const useSeat = create<Seat>(() => EMPTY);
 
@@ -63,14 +75,23 @@ export function rolesDealt(seed: number): string[] {
 export const isOf = (photo: Photo | null, state: ChargenState): boolean =>
   photo !== null && photo.basis === lookBasis(state);
 
+/** What the page has up, for the button and for whoever is across the table. */
+export function showingNow(state: ChargenState, seat: Seat): Showing {
+  const photographed = isOf(seat.photo, state);
+  return {
+    role: seat.front,
+    photographed,
+    morning: photographed && seat.photo?.moment === "morning",
+    developing: seat.painting !== null,
+    pin: seat.pin,
+    came: seat.came !== null,
+    card: seat.card,
+  };
+}
 export const askNow = () => {
   const state = useChargenStore.getState();
   const seat = useSeat.getState();
-  return askOf(seat.page, state, {
-    role: seat.front,
-    photographed: isOf(seat.photo, state),
-    developing: seat.painting !== null,
-  });
+  return askOf(seat.page, state, showingNow(state, seat));
 };
 
 /** Somebody nobody has met yet. */
@@ -85,8 +106,10 @@ export function sitDown() {
 }
 
 export function goTo(page: PageId) {
+  const { photo, front, throwing, landed } = useSeat.getState();
+  // Walking away from dice in the air does not call them back.
+  if (throwing && !landed) useChargenStore.getState().patch(throwing.patch);
   const state = useChargenStore.getState();
-  const { photo, front } = useSeat.getState();
   // A page past an answer that has since been taken back is not there yet.
   const reach = PAGES.indexOf(furthest(state, isOf(photo, state)));
   useSeat.setState({
@@ -95,12 +118,57 @@ export function goTo(page: PageId) {
     throwing: null,
     landed: false,
     front: page === "role" && state.roleId ? state.roleId : front,
+    pin: nextPin(state),
+    came: null,
+    card: 0,
   });
 }
+/** On to the next page or back to the last. Reading back turns its own cards first. */
 export const step = (by: 1 | -1) => {
-  const at = PAGES.indexOf(useSeat.getState().page) + by;
+  const { page, card } = useSeat.getState();
+  if (page === "end" && card + by >= 0) return useSeat.setState({ card: card + by });
+  const at = PAGES.indexOf(page) + by;
   if (PAGES[at]) goTo(PAGES[at]);
 };
+
+/** What the lit button does without leaving the page. False when there is nothing left but to go on. */
+export function within(): boolean {
+  const { page, pin, came } = useSeat.getState();
+  const state = useChargenStore.getState();
+  if (page === "people") {
+    const next = nextPin(state);
+    if (!next && !pin) return false;
+    useSeat.setState({ pin: next });
+    return true;
+  }
+  if (page === "numbers" && !state.stats.int) {
+    throwDice(decide(page, state, Math.random));
+    return true;
+  }
+  if (came) useSeat.setState({ came: null });
+  return came !== null;
+}
+
+/** Put dice in the air. A scene with nothing left to throw has only something to write. */
+export function throwDice(thrown: Decision) {
+  useSeat.setState({ throwing: null, landed: false, looking: false });
+  if (!thrown.dice.length) return useChargenStore.getState().patch(thrown.patch);
+  // A fresh tray, so the same dice thrown twice are thrown twice.
+  requestAnimationFrame(() => useSeat.setState({ throwing: thrown }));
+}
+
+/** Do something in the bad night. It has happened from here on, whatever the die looks like. */
+export function act(pick: number) {
+  const store = useChargenStore.getState();
+  const night = nightOf(nightNow(store)!.soFar.id)!;
+  const { result, patch } = actOut(store, night, pick, Math.random);
+  if (result) appendRoll("The bad night", result);
+  store.patch(patch);
+  useSeat.setState({ came: { result, landed: !result } });
+}
+/** The die in the bad night has stopped. */
+export const actLanded = () =>
+  useSeat.setState(({ came }) => ({ came: came && { ...came, landed: true } }));
 
 /** Take the Role in the middle. A different one brings its own three ways. */
 export function takeRole() {

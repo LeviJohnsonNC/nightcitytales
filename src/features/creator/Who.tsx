@@ -4,7 +4,7 @@ import { AGE_MAX, AGE_MIN, HANDLES, SEXES, sexLabel } from "@/engine";
 import { useChargenStore } from "@/features/chargen/store";
 import { ageNow, faceNow, outfitNow, walkIn } from "./answers";
 import { outfitStill } from "./pictures";
-import { ageSays } from "./told";
+import { ageSays } from "./readback";
 
 /** Scene 2. What they call you, and who a stranger sees. */
 export function Who() {

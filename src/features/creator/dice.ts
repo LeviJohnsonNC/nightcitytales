@@ -6,26 +6,51 @@
  * log. Pure, given its dice. What comes back is what to show tumbling and what to write.
  */
 import {
+  dangerOf,
   fixerCandidates,
   HAIRCUTS,
   mannerOf,
+  nightLeft,
+  nightOf,
+  nightOptions,
+  nightWords,
   outfitOf,
   presetsFor,
+  SAYINGS_PICKED,
   sexLabel,
+  STAT_ORDER,
+  statThrown,
   throwAge,
+  throwAgain,
   throwFace,
+  throwFaceOf,
   throwGender,
   throwHair,
   throwHandle,
   throwManner,
+  throwOrigin,
   throwOutfit,
   throwOver,
+  throwTenDice,
+  throwWant,
   type RNG,
+  type StatKey,
   type RollResult,
 } from "@/engine";
 import { fixerShortName } from "@/features/chargen/interview";
 import type { ChargenState } from "@/features/chargen/store";
-import { walkIn, lookLike, sitWith, swatch, workAs } from "./answers";
+import { lookLike, numbered, sitWith, swatch, walkIn, workAs, youOf } from "./answers";
+import {
+  actOut,
+  bornIn,
+  facesFor,
+  nightNow,
+  pinUp,
+  saidNow,
+  saidOf,
+  shortName,
+  wanting,
+} from "./past";
 import { ROLE_IDS, ROLE_NAME } from "./roleCards";
 import type { BuiltScene } from "./scenes";
 
@@ -110,5 +135,107 @@ export function decide(page: BuiltScene, state: ChargenState, rng: RNG): Decisio
         }),
       };
     }
+    case "from": {
+      const thrown = throwOrigin(rng);
+      return { dice, patch: bornIn(state, say("Where you're from", thrown, thrown.value.name).id) };
+    }
+    case "people": {
+      const faces = facesFor(state);
+      const friend = throwFaceOf(faces.friend, rng);
+      const enemy = throwFaceOf(faces.enemy, rng);
+      const payer = throwFaceOf(faces.payer, rng);
+      const supplier = throwFaceOf(faces.supplier, rng);
+      say("Has your back", friend, shortName(friend.value));
+      say(dangerOf(enemy.value.danger).name, enemy, shortName(enemy.value.name));
+      say("Pays you", payer, payer.value.name);
+      say("Supplies you", supplier, supplier.value.name);
+      let patch: Partial<ChargenState> = {};
+      const pin = (which: Parameters<typeof pinUp>[1], id: string) =>
+        (patch = { ...patch, ...pinUp({ ...state, ...patch }, which, id) });
+      pin("friend", friend.value);
+      pin("enemy", enemy.value.name);
+      pin("payer", payer.value.id);
+      pin("supplier", supplier.value.id);
+      return { dice, patch };
+    }
+    case "want": {
+      const thrown = throwWant(rng);
+      return { dice, patch: wanting(state, say("What you want", thrown, thrown.value.name).id) };
+    }
+    case "numbers": {
+      // Ten dice are thrown once. After that this only turns the page to them.
+      if (youOf(state).numbers?.dice) return { dice, patch: numbered(state, { by: "dice" }) };
+      const thrown = throwTenDice(state.roleId!, rng);
+      STAT_ORDER.forEach((stat, i) => {
+        const { result } = thrown.rolls[i]!;
+        const value = statThrown(state.roleId!, stat, thrown.dice[stat]);
+        say(stat.toUpperCase(), { value, sides: 10, rolls: result.rolls, result }, String(value));
+      });
+      return { dice, patch: numbered(state, { by: "dice", dice: thrown.dice }) };
+    }
+    case "skills": {
+      const { offered } = saidNow(state);
+      const picks = new Set<string>();
+      while (picks.size < SAYINGS_PICKED) {
+        const thrown = throwOver(offered, offered.length, rng);
+        // They only say it once: the same face again is thrown again.
+        if (picks.has(thrown.value.id)) continue;
+        picks.add(say(ORDER[picks.size]!, thrown, thrown.value.says).id);
+      }
+      return { dice, patch: saidOf(state, [...picks]) };
+    }
+    case "night":
+      return theRest(state, rng);
+  }
+}
+/** Throw one of their ten again, if there is a throw left for it. */
+export function again(state: ChargenState, stat: StatKey, rng: RNG): Decision | null {
+  const roleId = state.roleId!;
+  const before = youOf(state).numbers?.dice;
+  const thrown = before && throwAgain(roleId, before, stat, rng);
+  if (!thrown) return null;
+  const { result } = thrown.roll;
+  const value = statThrown(roleId, stat, result.rolls);
+  const kept = value > statThrown(roleId, stat, before[stat]);
+  return {
+    dice: [
+      {
+        label: stat.toUpperCase(),
+        sides: 10,
+        rolls: result.rolls,
+        result,
+        says: kept ? `${value}. That's better` : `${value}. Keep the old one`,
+      },
+    ],
+    patch: numbered(state, { dice: thrown.dice }),
+  };
+}
+
+const ORDER = ["First", "Second", "Third"];
+
+/** Let the dice tell what is left of the night: what they do, and how it goes. */
+function theRest(state: ChargenState, rng: RNG): Decision {
+  const dice: Tumble[] = [];
+  let patch: Partial<ChargenState> = {};
+  for (;;) {
+    const now = { ...state, ...patch };
+    const told = nightNow(now);
+    if (!told || nightLeft(told.soFar).over) return { dice, patch };
+    const night = nightOf(told.soFar.id)!;
+    const options = nightOptions(night, told.soFar.turns.length, told.actor);
+    const { value: option, ...thrown } = throwOver(options, 6, rng);
+    const played = actOut(now, night, options.indexOf(option), rng);
+    const label = nightWords(option.do, told.cast);
+    if (played.result) {
+      const { rolls, success } = played.result;
+      dice.push({
+        label,
+        sides: 10,
+        rolls,
+        result: played.result,
+        says: success ? "Made it" : "Missed",
+      });
+    } else dice.push({ label, ...thrown, says: "And that was that" });
+    patch = { ...patch, ...played.patch };
   }
 }

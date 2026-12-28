@@ -37,7 +37,7 @@ export async function takePicture(moment: PortraitMoment): Promise<void> {
   const now = useChargenStore.getState();
   const basis = lookBasis(now);
   const stage = theStage();
-  await stage?.dress(figureOfNow(now));
+  await stage?.dress(figureOfNow(now, moment));
   const up = stage?.state === "up" ? stage : null;
   const [src, signedIn] = await Promise.all([
     developed({

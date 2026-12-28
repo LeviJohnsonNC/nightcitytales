@@ -1,6 +1,9 @@
 /** What the fixer across the table says, given what they have been told. */
+import { nightLeft } from "@/engine";
 import { fixerVoice } from "@/features/chargen/interview";
 import type { ChargenState } from "@/features/chargen/store";
+import { youOf } from "./answers";
+import { CARDS } from "./readback";
 import { ROLE_NAME } from "./roleCards";
 import type { PageId, Showing } from "./scenes";
 
@@ -41,7 +44,17 @@ export function fixerLine(
       return say(sitdown.way);
     case "look":
       return say(showing.looking ? sitdown.photo : sitdown.look);
+    case "from":
+    case "people":
+    case "want":
+    case "numbers":
+    case "skills":
+      return say(sitdown[page]);
+    case "night":
+      return say(
+        nightLeft(youOf(state).night).over && !showing.came ? sitdown.morning : sitdown.night,
+      );
     case "end":
-      return say(sitdown.end);
+      return say(showing.card < CARDS.length ? sitdown.read : sitdown.end);
   }
 }

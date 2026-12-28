@@ -9,28 +9,46 @@ import { skipAll } from "@/features/dice/cascade";
 import { NCAmp } from "@/features/music/ncamp/NCAmp";
 import { useGameMusic } from "@/features/music/useGameMusic";
 import { useMinWidth } from "@/hooks/use-min-width";
-import { ageNow, readYou, walkIn } from "./answers";
+import { ageNow, walkIn, youOf } from "./answers";
 import { takePicture } from "./camera";
 import { decide } from "./dice";
-import { End } from "./End";
+import { From } from "./From";
 import { figureOfNow } from "./figureLook";
 import { File, useStory } from "./File";
 import { fixerLine } from "./lines";
 import { Look } from "./Look";
-import { Meet } from "./Meet";
 import { Loop } from "./Loop";
+import { Meet } from "./Meet";
+import { Night } from "./Night";
+import { Numbers } from "./Numbers";
+import { People } from "./People";
 import { Darkroom, Photo, photoSays } from "./Photo";
 import { fixerPictures, rolePicture, THE_ROOM, wayPicture } from "./pictures";
+import { ReadBack } from "./ReadBack";
 import { Road } from "./Road";
 import { Role } from "./Role";
+import { CARDS } from "./readback";
 import { askOf, PAGES, SCENES, type PageId } from "./scenes";
-import { askNow, goTo, isOf, sitDown, step, takeRole, useSeat } from "./seat";
+import {
+  askNow,
+  isOf,
+  showingNow,
+  sitDown,
+  step,
+  takeRole,
+  throwDice,
+  useSeat,
+  within,
+} from "./seat";
 import { closeStage, theStage } from "./stage";
 import { Tray } from "./Tray";
+import { Skills } from "./Skills";
+import { Want } from "./Want";
 import { Way } from "./Way";
 import { Who } from "./Who";
 import "@/features/chargen/interview.css";
 import "./chair.css";
+import "./past.css";
 
 const PAGE: Record<PageId, () => React.JSX.Element | null> = {
   meet: Meet,
@@ -38,7 +56,13 @@ const PAGE: Record<PageId, () => React.JSX.Element | null> = {
   role: Role,
   way: Way,
   look: Look,
-  end: End,
+  from: From,
+  people: People,
+  want: Want,
+  numbers: Numbers,
+  skills: Skills,
+  night: Night,
+  end: ReadBack,
 };
 
 /** What is behind the page: the room it happens in, or a blur of what is being picked. */
@@ -50,7 +74,7 @@ function useBehind(page: PageId): { src: string | null; blur: boolean } {
     const { src, small } = rolePicture(front);
     return { src: small ?? src, blur: true };
   }
-  const { way } = readYou(state.lifepath.general);
+  const { way } = youOf(state);
   if (page === "way" && state.roleId && way) {
     const { src, small } = wayPicture(state.roleId, way);
     return { src: small ?? src, blur: true };
@@ -69,10 +93,10 @@ export function Chair() {
   useGameMusic();
   const state = useChargenStore();
   const seat = useSeat();
-  const { page, front, photo, looking, painting, throwing, landed, turned } = seat;
+  const { page, photo, looking, painting, throwing, landed, turned } = seat;
   const wide = useMinWidth(1000);
   const photographed = isOf(photo, state);
-  const showing = { role: front, photographed, developing: painting !== null };
+  const showing = showingNow(state, seat);
   const ask = askOf(page, state, showing);
   const line = fixerLine(page, state, { ...showing, turned, looking });
   const fixer = state.castPlan?.picks.fixer;
@@ -126,14 +150,16 @@ export function Chair() {
 
   const press = useCallback(() => {
     const now = useSeat.getState();
-    if (now.throwing && !now.landed) return skipAll();
+    if ((now.throwing && !now.landed) || now.came?.landed === false) return skipAll();
     if (performance.now() - opened.current < 350) return;
     if (!askNow().ready) return nudge();
     const store = useChargenStore.getState();
     if (now.page === "who") store.patch(walkIn(store, { age: ageNow(store) }));
     if (now.page === "role") takeRole();
+    if (within()) return;
     if (now.page === "look" && !isOf(now.photo, store)) return void hold("door");
-    if (now.page === "end") return sure ? sitDown() : setSure(true);
+    if (now.page === "night" && !showingNow(store, now).morning) return void hold("morning");
+    if (now.page === "end" && now.card === CARDS.length) return sure ? sitDown() : setSure(true);
     step(1);
   }, [sure, hold]);
 
@@ -155,10 +181,7 @@ export function Chair() {
 
   const roll = () => {
     if (page === "end" || (throwing && !landed)) return skipAll();
-    useSeat.setState({ throwing: null, landed: false, looking: false });
-    const thrown = decide(page, useChargenStore.getState(), Math.random);
-    // A fresh tray, so the same dice thrown twice are thrown twice.
-    requestAnimationFrame(() => useSeat.setState({ throwing: thrown }));
+    throwDice(decide(page, useChargenStore.getState(), Math.random));
   };
 
   // On a phone the new line shows by the photo for a moment; beside the scene it just appears.
@@ -190,7 +213,7 @@ export function Chair() {
   }, [hung]);
 
   const Scene = PAGE[page];
-  const name = page === "end" ? "Act one, done" : SCENES.find((s) => s.id === page)!.name;
+  const name = page === "end" ? "Your story, read back" : SCENES.find((s) => s.id === page)!.name;
   return (
     <div className="chair" data-page={page}>
       <div className="behind" aria-hidden>

@@ -33,6 +33,10 @@ const showing = {
   role: "solo",
   photographed: false,
   developing: false,
+  morning: false,
+  pin: null,
+  came: false,
+  card: 0,
   turned: false,
   looking: false,
 };

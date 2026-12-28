@@ -898,10 +898,12 @@
   margin: 10px 0 0;
   padding: 0;
   list-style: none;
-  font-size: 0.98rem;
-  line-height: 1.4;
+  font-size: 1.05rem;
+  line-height: 1.42;
 }
 .story li {
+  padding-left: 14px;
+  border-left: 2px solid var(--color-ember);
   animation: written 0.9s both;
 }
 @keyframes written {
@@ -1182,48 +1184,6 @@
   color: var(--color-ember);
 }
 
-/* The end of what is built */
-.end {
-  display: grid;
-  grid-template: "photo name" auto "words words" auto / 140px minmax(0, 1fr);
-  align-content: center;
-  align-items: center;
-  gap: 18px;
-  width: 100%;
-  max-width: 62rem;
-  margin: auto;
-}
-.end-photo {
-  grid-area: photo;
-  rotate: -2deg;
-  filter: drop-shadow(0 20px 30px #000);
-}
-.end-name {
-  grid-area: name;
-}
-.end-name h2 {
-  font-size: clamp(1.9rem, 6vw, 3.4rem);
-  font-weight: 800;
-  overflow-wrap: anywhere;
-}
-.end-name p {
-  margin: 4px 0 0;
-  font-size: 1.1rem;
-}
-.end-words {
-  grid-area: words;
-}
-.end-next {
-  margin: 16px 0 0;
-  padding-top: 14px;
-  border-top: 1px solid rgb(236 241 255 / 0.16);
-  color: #cfd5ee;
-}
-.end .story {
-  gap: 7px;
-  margin: 0;
-}
-
 @media (max-width: 999px) and (max-height: 700px) {
   .role-words > p {
     margin-block: 2px 6px;
@@ -1243,9 +1203,6 @@
   }
   .thumb {
     flex-basis: 78px;
-  }
-  .end .story {
-    font-size: 0.9rem;
   }
 }
 
@@ -1484,16 +1441,6 @@
   }
   .chair-sheet:has(.road-list) {
     max-width: 860px;
-  }
-  .end {
-    grid-template: "photo name" auto "photo words" auto / 330px minmax(0, 1fr);
-    gap: 14px 56px;
-  }
-  .end-name {
-    align-self: end;
-  }
-  .end-words {
-    align-self: start;
   }
 }
 

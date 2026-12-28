@@ -276,7 +276,7 @@ const VENDORS_BY_ID = new Map(VENDORS.map((v) => [v.id, v]));
 // ---------------------------------------------------------------------------
 
 /** One seller at one place in the atlas, as `place-shops.json` states it. */
-type PlaceShop = {
+export type PlaceShop = {
   place: string;
   vendor: VendorId;
   label: string;
