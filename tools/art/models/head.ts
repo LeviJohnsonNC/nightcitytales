@@ -661,18 +661,14 @@ export function head(m: Sculpt) {
   m.part = "head";
   throat(m);
   for (const side of [1, -1]) ears(m, side);
-  for (const clean of [false, true]) {
-    m.part = clean ? "base" : "solo";
-    m.ring("head", m.room ? 130 : 164, m.room ? 116 : 143, (a, t) =>
-      point(a, lerp(clean ? 24 : 9, 767, t), clean),
-    );
-    for (const side of [-1, 1]) lids(m, side, clean);
-  }
+  // Vex is the only face in the shared file. The others mount their
+  // own measured heads, eyelids, facial hair and piercings together.
+  m.part = "solo";
+  m.ring("head", m.room ? 130 : 164, m.room ? 116 : 143, (a, t) => point(a, lerp(9, 767, t)));
+  for (const side of [-1, 1]) lids(m, side);
   m.part = "vex";
   haircut(m);
   if (!m.room) stubble(m);
-  facialHair(m);
-  piercing(m);
   m.part = "bridge";
   for (const side of [-1, 1]) contacts(m, side);
 }

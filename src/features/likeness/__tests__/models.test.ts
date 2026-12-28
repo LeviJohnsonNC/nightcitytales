@@ -149,7 +149,7 @@ describe("the models packed for Studio", () => {
     for (const id of residents) {
       const { appearance: look } = residentOf(id);
       expect(look.sitter?.portrait, id).toBe(id);
-      const { plate, f, parts } = design(look);
+      const { plate, f, surfaces } = design(look);
       const identity = [plate, f.face, f.brow, f.nose, f.eyes].join("/");
       expect(plate, id).not.toBe("vex");
       expect(seen.has(identity), id).toBe(false);
@@ -157,7 +157,7 @@ describe("the models packed for Studio", () => {
       expect(f.skin).toBe(look.colors.skin);
       expect(f.color).toBe(look.colors.hair);
       for (const set of models)
-        for (const part of parts) expect(set.has(part), id + "/" + part).toBe(true);
+        for (const part of surfaces) expect(set.has(part), id + "/" + part).toBe(true);
     }
     expect(seen.size).toBe(91);
     expect(design(residentOf("merle").appearance).f.age).toBe("weathered");
@@ -215,7 +215,7 @@ describe("the models packed for Studio", () => {
       expect(appearance.sitter?.portrait, id).toBe(id);
       const subject = design(appearance);
       for (const bank of banks)
-        for (const part of subject.parts) expect(bank.has(part), id + "/" + part).toBe(true);
+        for (const part of subject.surfaces) expect(bank.has(part), id + "/" + part).toBe(true);
     }
     const seen = new Set<string>();
     for (const force of FORCES)
@@ -397,14 +397,14 @@ describe("the models packed for Studio", () => {
       expect(next.plate).toBe(base.plate);
       expect(next.parts.has("hair-" + hair)).toBe(hair !== "bald");
       for (const names of models)
-        for (const name of next.parts) expect(names.has(name), name).toBe(true);
+        for (const name of next.surfaces) expect(names.has(name), name).toBe(true);
     }
   });
   it("packs both sides of every sleeve and every named combatant on both tiers", () => {
     const all = new Set<string>();
     for (const { look } of Object.values(CAST)) {
       const model = design(look);
-      for (const p of model.parts) all.add(p);
+      for (const p of model.surfaces) all.add(p);
       expect(model.palette.every(Number.isFinite)).toBe(true);
       for (const file of [model.plate, model.cloth])
         expect(
@@ -414,8 +414,8 @@ describe("the models packed for Studio", () => {
     for (const key of FIGURE_PARTS) {
       const [piece, head, build] = key.split("-");
       if (piece !== "head" || !head || (build !== "w" && build !== "m")) continue;
-      const { parts } = design({ ...CAST.netrunner.look, head, build });
-      for (const name of parts) all.add(name);
+      const { surfaces } = design({ ...CAST.netrunner.look, head, build });
+      for (const name of surfaces) all.add(name);
     }
     for (const name of Object.keys(cuts)) {
       expect(Object.hasOwn(WORN, name), name).toBe(true);
@@ -439,7 +439,7 @@ describe("the models packed for Studio", () => {
           wear: wear as Look["wear"],
           build,
         });
-        for (const p of rig.parts) all.add(p);
+        for (const p of rig.surfaces) all.add(p);
       }
     }
     for (const tier of ["board", "detail"]) {
@@ -611,7 +611,8 @@ describe("the models packed for Studio", () => {
           hair,
         ).toEqual(wanted ? [wanted] : []);
         expect(look.marks[0] === 0).toBe(hair === "bald");
-        for (const part of look.parts) for (const bank of banks) expect(bank, part).toContain(part);
+        for (const part of look.surfaces)
+          for (const bank of banks) expect(bank, part).toContain(part);
       }
     const garden = design(residentOf("ayu").appearance);
     expect(garden.parts).toContain("sunhat");
@@ -644,7 +645,7 @@ describe("the models packed for Studio", () => {
       expect(worn.plate).toBe(bare.plate);
       expect(worn.parts.has("hair-braids")).toBe(false);
       expect(worn.parts.has("shield")).toBe(row.id === "metalgear");
-      for (const piece of worn.parts)
+      for (const piece of worn.surfaces)
         for (const names of banks) expect(names.has(piece), piece).toBe(true);
     }
   });
@@ -705,7 +706,7 @@ describe("the models packed for Studio", () => {
       for (const body of Object.keys(ARMOR_STYLE)) {
         const look = reviewDweller(new URLSearchParams({ model, body, guns: "" }))!.appearance;
         expect(look.kit?.body?.id).toBe(body);
-        const { parts, armor } = design(look);
+        const { parts, armor, surfaces } = design(look);
         const tag = [...parts].find((p) => p.startsWith("pad-"));
         expect(tag).toBeDefined();
         variants.add(tag!);
@@ -720,7 +721,7 @@ describe("the models packed for Studio", () => {
         expect(parts.has("knees")).toBe(["heavy_armorjack", "flak", "metalgear"].includes(body));
         expect(parts.has("servo")).toBe(body === "metalgear");
         expect(parts.has("coat-field")).toBe(false);
-        for (const n of parts) for (const b of banks) expect(b.has(n), n).toBe(true);
+        for (const n of surfaces) for (const b of banks) expect(b.has(n), n).toBe(true);
       }
       expect(variants.size).toBe(Object.keys(ARMOR_STYLE).length);
     }
@@ -864,7 +865,7 @@ describe("the models packed for Studio", () => {
       fits.add(gear.trousers);
       shoes.add(gear.shoes);
       for (const look of [gear, street])
-        for (const part of look.parts)
+        for (const part of look.surfaces)
           for (const bank of banks) expect(bank.has(part), part + " on " + style.name).toBe(true);
     }
     expect(fits).toEqual(new Set(["pressed", "plain", "slim", "cargo"]));
@@ -1022,7 +1023,7 @@ describe("the models packed for Studio", () => {
       const plated = example(
         "cyberarm,plastic_covering,cyberarm_cyberdeck,cyberleg,superchrome_covering,skate_foot,jump_booster",
       );
-      const { parts, limbs, trousers } = design(plated);
+      const { parts, limbs, trousers, surfaces } = design(plated);
       expect(Array.from(limbs)).toEqual([0, 2, 3, 0]);
       for (const tag of [
         "handR",
@@ -1045,7 +1046,7 @@ describe("the models packed for Studio", () => {
         "thrusterL",
       ])
         expect(parts.has(tag), tag).toBe(false);
-      for (const names of banks) for (const tag of parts) expect(names.has(tag), tag).toBe(true);
+      for (const names of banks) for (const tag of surfaces) expect(names.has(tag), tag).toBe(true);
       const bare = example("cyberarm,cyberleg").chrome!;
       expect(hardwareMesh(bare, true).tris.length).toBe(0);
       expect(hardwareMesh(bare).tris.length).toBeGreaterThan(0);
@@ -1108,7 +1109,8 @@ describe("the models packed for Studio", () => {
     }
   });
   it("closes both eyelids on each mesh and carries the lashes with them in close-ups", () => {
-    for (const file of ["board", "likeness", "signature"]) {
+    const heads = ["solo", ...SITTINGS.map((id) => "fitted-" + id + "-base")];
+    for (const file of heads.flatMap((name) => [boardFile(name), detailFile(name)])) {
       const { vertices } = readModel(bytes(file));
       const view = new DataView(vertices.buffer, vertices.byteOffset, vertices.byteLength);
       const lids = new Set<number>();
@@ -1121,7 +1123,7 @@ describe("the models packed for Studio", () => {
         if (vertices[i + 22] === FINISH.ink) lashes.add(side);
       }
       expect(lids, file).toEqual(new Set([-1, 1]));
-      expect(lashes, file).toEqual(new Set(file === "board" ? [] : [-1, 1]));
+      expect(lashes, file).toEqual(new Set(isBoardFile(file) ? [] : [-1, 1]));
     }
   });
   it("fits all eight finger curls and both opposing thumbs in the original vertex stride", () => {
@@ -1210,6 +1212,17 @@ describe("the models packed for Studio", () => {
   for (const tier of ["board", "detail"])
     it("can draw each packed " + tier + " surface and its own shadow", () => {
       const names = namesIn(tier);
+      // Logical slots can be shared. The meshes tested here must be
+      // the ones the game will bind, including fitted replacements.
+      for (const retired of [
+        "base",
+        "septum",
+        "beard-mustache",
+        "beard-stubble",
+        "beard-goatee",
+        "beard-full",
+      ])
+        expect(names.has(retired), retired).toBe(false);
       for (const name of [
         "head",
         "vex",

@@ -73,7 +73,6 @@ export function detailFile(part: string) {
     return "longarms";
   }
   if (part === "vex" || part === "solo") return "signature";
-  if (part === "base") return "likeness";
   if (/^hair-(?:tousled|swept|fall)$/.test(part)) return "waves";
   if (part === "hair-coils" || part === "hair-cascade") return "coils";
   if (part === "sunhat" || part === "plait-low") return "straw";
@@ -99,7 +98,6 @@ export function detailFile(part: string) {
   )
     return "tucked";
   if (part.startsWith("hair-")) return "cuts";
-  if (part.startsWith("beard-")) return "beards";
   if (part === "rider" || part === "sleeves" || part === "sling-hide") return "leather";
   const cut = /^(?:coat|collar|sling|upper|cuff|fold)-([a-z]+)/.exec(part);
   if (cut && Object.hasOwn(outfits, cut[1]!)) return outfits[cut[1]!]!;

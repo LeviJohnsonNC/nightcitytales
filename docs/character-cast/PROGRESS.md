@@ -11,6 +11,8 @@ Approved starting point [#601](https://github.com/LeviJohnsonNC/nightcitytales/p
 
 - 2026-12-28 20:13 UTC. Draft [#603](https://github.com/LeviJohnsonNC/nightcitytales/pull/603) includes the pilot branch and `e9d446ba`. Saved the pilot production output for matched timings. Inspected 28 hair and hat combinations from three angles. Recut the long layers and the bob, changed the light response on pale locks, pulled the updos together from the nape, tapered the crop and fade and separated aligned braid hardware. Rechecked a fold in the bob. Split three shared hair downloads by style. Targeted lint and the 193 tests passed. Review cost in scenes next.
 
+- 2026-12-28 20:16 UTC. Removed the shared head, piercing and whiskers that no longer mount. Common board is 1,503,232 bytes, below 1,504,416 at the approved starting point. This excludes individual fitted head files and is not a total scene cost. Corrected the test that still opened the retired model and check lid and lash travel for all 44 in both tiers. Typecheck, lint of touched files, 193 tests and recovery on Chromium/Metal passed. Capture `atRest0` is the current movement control.
+
 ## Remaining
 
 - Direct posture, wardrobe and equipment detail independently of source sharing. Inspect the actual picker, apartment, visitors and combat including reduced motion.
