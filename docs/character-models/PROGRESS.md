@@ -259,3 +259,9 @@ Next — Finish warmLooks on both layouts for equipment and wardrobe. Profile sm
 The wardrobe and equipment browser checks passed on desktop and phone (warmLooks 6/6). Compact texture evaluation measured <0.53/255 mean error for the higher quality setting in both views on Metal Chromium and WebKit, with 95% of channels within 2/255 of the reference.
 
 Next — Compile the most common room surfaces, verify fallback behavior and transfer cost, finish the offline gallery, film the game and check the final build before marking #597 ready.
+
+## 2026-12-28 07:41:30 UTC · codex/night-city-character-models at 04fe9a6c
+
+Nine optional room textures fit the actual GPU cap (compile with bun tools/art/models/room.ts). Measured unique cold character asset bytes in two local phone apartments from netA to netC fell from 3,662,328 to 2,120,632 and 4,331,835 to 2,213,918. Combat uses originals. roomMipChecks passed types, 331 tests and lint with one Fast Refresh warning. WebKit initially served a previously decoded image in missing-small, so cast-recovery isolates fixture URLs and retains the retry URL. drawRestoreDwk and drawRestoreD passed missing small file → full source, missing face, missing tiers, per-person fallback and WebGL restoration.
+
+Next — Inspect the latest close-up faces and silhouettes and address visible weak spots, then update the interactive gallery, film actual scenes and run the full review gates on #597.

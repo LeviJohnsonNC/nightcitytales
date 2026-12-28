@@ -1,5 +1,6 @@
 import { type Model, type Piece, readModel, STRIDE } from "./format";
 import { vertex, fragment } from "./material";
+import { ROOM_SHEETS, ROOM_WIDTH, ROOM_HEIGHT } from "./room";
 
 const root = "/images/people/models/";
 export type GL = WebGL2RenderingContext;
@@ -113,16 +114,25 @@ function lighting(gl: GL) {
   return { program, u };
 }
 
-async function photo(name: string, gl: GL, mode: Mode) {
+async function decode(path: string) {
   const img = new Image();
-  img.src = root + name + ".webp";
+  img.src = root + path + ".webp";
   await img.decode();
+  return img;
+}
+
+async function photo(name: string, gl: GL, mode: Mode) {
+  // A missing compact file should cost one extra request, never a face.
+  const img =
+    mode === "room" && ROOM_SHEETS.has(name)
+      ? await decode("room/" + name).catch(() => decode(name))
+      : await decode(name);
   if (gl.isContextLost()) throw Error("Character context lost");
   let source: TexImageSource = img;
   // Room figures are at most a few hundred pixels high. Spend full
   // resolution on close-ups and portraits, including the approval view.
   if (mode === "room") {
-    const ratio = Math.min(1, 896 / img.width, 704 / img.height);
+    const ratio = Math.min(1, ROOM_WIDTH / img.width, ROOM_HEIGHT / img.height);
     if (ratio < 1) {
       const small = document.createElement("canvas");
       small.width = Math.round(img.width * ratio);

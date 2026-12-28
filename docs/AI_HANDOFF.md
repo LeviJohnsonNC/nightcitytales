@@ -1,4 +1,4 @@
-**Models · 2026-12-28 07:39:29 UTC** · codex/night-city-character-models from e1928373, checked through 8ace99ba. [Evidence and checkpoints](character-models/PROGRESS.md). Compile the most common room surfaces, verify fallback behavior and transfer cost, finish the offline gallery, film the game and check the final build before marking #597 ready.
+**Models · 2026-12-28 07:41:30 UTC** · codex/night-city-character-models from e1928373, checked through 04fe9a6c. [Evidence and checkpoints](character-models/PROGRESS.md). Inspect the latest close-up faces and silhouettes and address visible weak spots, then update the interactive gallery, film actual scenes and run the full review gates on #597.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

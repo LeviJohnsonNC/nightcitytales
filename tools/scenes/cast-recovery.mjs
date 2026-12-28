@@ -28,7 +28,9 @@ try {
     if (u.pathname === "/recovery")
       return r.fulfill({ contentType: "text/html", body: "<!doctype html><body></body>" });
     if (u.pathname.startsWith("/images/people/")) {
-      const file = u.pathname.split("/").at(-1);
+      const file = u.pathname.includes("/models/room/")
+        ? "room/" + u.pathname.split("/").at(-1)
+        : u.pathname.split("/").at(-1);
       paths.push(file);
       if (blocked.includes(file)) return r.abort();
     }
@@ -41,11 +43,25 @@ try {
       import("/src/features/skirmish/skirmishCast.ts"),
       import("/src/features/likeness/models/cards.ts"),
     ]);
+    // A decoded image can satisfy a later Image.src without a request
+    // in WebKit. Isolate fixtures but leave retries on the same URL.
+    let fixture = 0;
+    const imageSrc = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src");
+    Object.defineProperty(HTMLImageElement.prototype, "src", {
+      ...imageSrc,
+      set(path) {
+        imageSrc.set.call(
+          this,
+          path.startsWith("/images/people/models/") ? path + "?fixture=" + fixture : path,
+        );
+      },
+    });
     const actors = [CAST.solo.look, CAST.saint.look];
     const rigs = actors.map((look) => prepare(look, null));
     const uniforms = rigs.map((r) => r.wardrobe);
     window.test = {
       open(mode) {
+        fixture++;
         this.mode = mode;
         this.studio?.dispose();
         this.studio = new Studio(560, 520);
@@ -92,6 +108,7 @@ try {
   }
   for (const [id, mode, assets, ready] of [
     ["missing-face", "portrait", ["vex.webp"], [false, true]],
+    ["missing-small", "room", ["room/hide.webp"], [true, true]],
     ["missing-board", "room", ["board.bin"], [true, true]],
     ["missing-close", "portrait", ["crests.bin"], [true, true]],
     ["missing-both", "board", ["crests.bin", "board.bin"], [true, false]],
@@ -104,6 +121,11 @@ try {
       await window.test.load();
     }, mode);
     for (const file of assets) assert.ok(paths.includes(file), "Missing injection " + file);
+    if (mode === "room") {
+      assert.ok(paths.includes("room/hide.webp") && paths.includes("room/strand.webp"));
+      assert.equal(paths.includes("hide.webp"), id === "missing-small");
+      assert.ok(!paths.includes("strand.webp"));
+    } else assert.ok(!paths.some((path) => path.startsWith("room/")));
     if (!assets.length)
       assert.ok(!paths.includes("board.bin"), "Portrait loaded an unused shadow mesh");
     const wanted = uniforms.flatMap((parts, i) => (ready[i] ? [] : parts.map((p) => p + ".fig")));
@@ -115,7 +137,11 @@ try {
       paths.length = 0;
       await page.evaluate(() => window.test.load());
       await sample("fixed-" + id, [true, true]);
-      assert.deepEqual(paths.sort(), [...assets].sort(), "A retry must retain successful uploads");
+      assert.deepEqual(
+        paths.sort(),
+        id === "missing-small" ? [] : [...assets].sort(),
+        "A retry must retain successful uploads",
+      );
     }
   }
   const restored = await page.evaluate(async () => {

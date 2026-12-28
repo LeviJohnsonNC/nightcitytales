@@ -8,6 +8,8 @@ import { stableKey } from "@/engine/mission";
 import { NPC_DIRECTORY, isPerson } from "@/features/cast/npcDirectory";
 import { readdirSync, readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
+import sharp from "sharp";
+import { ROOM_SHEETS, ROOM_WIDTH, ROOM_HEIGHT } from "../models/room";
 import { BASE_FACE, CUTS, TRAITS } from "@/engine/likeness";
 import { CAST, type Look } from "@/features/skirmish/skirmishCast";
 import { reviewDweller } from "../examples";
@@ -43,6 +45,22 @@ function namesIn(tier: string) {
   return namesByTier.get(tier)!;
 }
 describe("the models packed for Studio", () => {
+  it("keeps the small room files at the same size and aspect as the browser downsample", async () => {
+    const root = "public/images/people/models/";
+    for (const name of ROOM_SHEETS) {
+      const file = name + ".webp";
+      const source = readFileSync(root + file);
+      const room = readFileSync(root + "room/" + file);
+      const { width, height } = await sharp(source).metadata();
+      const scale = Math.min(1, ROOM_WIDTH / width, ROOM_HEIGHT / height);
+      expect(await sharp(room).metadata(), name).toMatchObject({
+        format: "webp",
+        width: Math.round(width * scale),
+        height: Math.round(height * scale),
+      });
+      expect(room.length, name).toBeLessThan(source.length);
+    }
+  });
   const stock = { ...CAST.netrunner.look };
   delete stock.signature;
   const person: Look = { ...CAST.netrunner.look, likeness: { ...BASE_FACE, frame: "curved" } };
