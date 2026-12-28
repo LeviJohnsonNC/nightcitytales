@@ -879,7 +879,6 @@ export class Guests {
     return [at.x, at.y, head + 0.22];
   }
   draw(live: Live, now: number) {
-    for (const r of this.round.values())
-      r.person.draw(live, this.host.home, now, 100 + r.slot * 12);
+    for (const r of this.round.values()) r.person.draw(live, this.host.home, now);
   }
 }

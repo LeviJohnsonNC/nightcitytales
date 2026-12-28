@@ -199,3 +199,9 @@ Next — Fit trainers, heels and raised soles from the costume book, refine boot
 5cbc2dfd local hand work compared with #597 at 631321f3 (15/16 checks passed, service alley before canceled in actions/checkout; after passed). Local footwear follow-on fits boots, flats, heels, trainers and platforms. Authored lights are now attached to each shoe and removed under its own prosthesis. Checked the five looks and full bodies (treads1, treads2, runway1). shoesCheck passed typecheck, scoped lint (existing warning) and 89 tests. nightshoes preloads only with those outfits.
 
 Next — Push both checkpoints, verify the service alley jobs at the new head. Refine softness and contact in the apartment and check real performance. Revisit stance, the fur collar and weak looks, regenerate the role badges and finish the testing, film and gallery for owner review.
+
+## 2026-12-28 06:25:00 UTC · codex/night-city-character-models at 798641be
+
+798641be pushed, all 16 GitHub jobs passed including both Service Alley checks. Local apartment shadows use a two-channel 256² RG8 target, at most two projections instead of ten and separate boot contact. softShadow passed typecheck, scoped lint (existing warning) and 2,709 tests. roomBefore and softA on M1 Pro Chromium Retina both median 8.3ms, shadowWK 13ms, GL0. Phone follow tightened with space for dialogue. lensSuite 323 passed. visitorA/visitorWK revealed a collision so the camera now accounts for dialogue height. Fixers and ripperdocs take their own habits. lensVisitor passed typecheck, scoped lint (existing warning) and 325 tests. visitorB WebKit and visitorSmall Chromium kept heads clear. No physical phone, campaign writes or paid game calls.
+
+Next — Commit apartment and visitor improvements for #597. Exercise appearance, camera, wardrobe, chrome and equipment on both layouts. Review stance, fur and weaker combinations, regenerate the role portraits and complete full checks, gallery and footage for owner review.

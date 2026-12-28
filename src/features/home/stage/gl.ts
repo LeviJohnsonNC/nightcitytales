@@ -114,7 +114,7 @@ export function draw(gl: WebGL2RenderingContext, drawn: Drawn) {
   gl.drawElements(gl.TRIANGLES, drawn.count, gl.UNSIGNED_INT, 0);
 }
 
-export type Kind = "color" | "light" | "depth" | "id" | "shade";
+export type Kind = "color" | "light" | "depth" | "id" | "shade" | "silhouette";
 export type Texture = { tex: WebGLTexture; width: number; height: number };
 export function texture(
   gl: WebGL2RenderingContext,
@@ -130,10 +130,16 @@ export function texture(
     id: [gl.RGBA8, false],
     depth: [gl.DEPTH_COMPONENT24, false],
     shade: [gl.DEPTH_COMPONENT24, true],
+    silhouette: [gl.RG8, true],
   }[kind] as [number, boolean];
-  gl.texStorage2D(gl.TEXTURE_2D, 1, inside, width, height);
+  const levels = kind === "silhouette" ? 1 + Math.floor(Math.log2(Math.max(width, height))) : 1;
+  gl.texStorage2D(gl.TEXTURE_2D, levels, inside, width, height);
   const filter = soft ? gl.LINEAR : gl.NEAREST;
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+  gl.texParameteri(
+    gl.TEXTURE_2D,
+    gl.TEXTURE_MIN_FILTER,
+    levels > 1 ? gl.LINEAR_MIPMAP_LINEAR : filter,
+  );
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);

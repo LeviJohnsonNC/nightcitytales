@@ -68,7 +68,7 @@ const civilian: Partial<Record<Look["wear"], CharacterId>> = {
   suit: "exec",
 };
 
-export function castBearing(look: Look, manner: Manner, id = ""): Bearing {
+export function castBearing(look: Look, manner: Manner, id = "", visitor?: CharacterId): Bearing {
   const { signature, wear, sitter, kit } = look;
   if (signature && Object.hasOwn(HABITS, signature)) return bearing(signature as CharacterId, kit);
 
@@ -76,7 +76,7 @@ export function castBearing(look: Look, manner: Manner, id = ""): Bearing {
     signature && Object.hasOwn(habits, signature)
       ? habits[signature as keyof typeof habits]
       : (civilian[wear] ?? motion[manner]);
-  const p = bearing(habit, kit);
+  const p = bearing(visitor ?? habit, kit);
   // A matched pair of guards can wear the same thing. Offset their weight
   // transfers, breaths and eyelids without ever moving a footfall or shot.
   const seed = sitter?.seed ?? 0;

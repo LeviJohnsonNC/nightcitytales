@@ -16,6 +16,7 @@ import {
 import type { Receiver } from "@/features/broadcast/receiver";
 import type { MaterialSet } from "@/features/play/courtyard/surfaceMaterials";
 import type { Mesh } from "./build";
+import type { ShadowPlane } from "./shadows";
 import * as G from "./gl";
 import { Program, type Drawn, type Texture } from "./gl";
 import { daylightAt, roomShades, windowCenters } from "./windowLight";
@@ -117,6 +118,7 @@ export type Live = {
     /** All of it in one color, for a shadow. */
     shade: (matrix: Float32Array, dark: number) => void;
   };
+  shadow: (plane: ShadowPlane, cast: (falls: { x: number; y: number }) => void) => void;
   flat: (
     corners: readonly [V3, V3, V3, V3],
     kind: Flat,
@@ -236,6 +238,9 @@ export class Painter {
   private lamps: Lamp[] = [];
   private sets: Item[] = [];
   private readonly tv: Television;
+  /** Two light silhouettes share a single small filtered mask, reused
+   * across residents, guests and frames. */
+  private readonly silhouette: { mask: Texture; frame: WebGLFramebuffer };
   private tint: V3 | null = null;
   private projector: Lamp | null = null;
   private lights() {
@@ -285,6 +290,9 @@ export class Painter {
     gl.getExtension("OES_texture_float_linear");
     this.gl = gl;
     this.tv = new Television(gl);
+    const mask = G.texture(gl, "silhouette", 256, 256);
+    this.silhouette = { mask, frame: G.frame(gl, [mask]) };
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     this.home = home;
     this.still = new Program(gl, S.SCENE_VERTEX, S.STILL_FRAGMENT);
     this.shade = new Program(gl, S.SHADE_VERTEX, S.SHADE_FRAGMENT);
@@ -1221,6 +1229,35 @@ export class Painter {
       view: shot.view,
       matrix,
       model,
+      shadow: ({ lights, corners, ink, span }, cast) => {
+        // Live layers draw directly to the page, with depth from the room.
+        // Leave its depth, stencil and district/sky samplers untouched.
+        const { mask, frame } = this.silhouette;
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, null);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
+        gl.viewport(0, 0, mask.width, mask.height);
+        gl.disable(gl.DEPTH_TEST);
+        gl.disable(gl.BLEND);
+        gl.disable(gl.STENCIL_TEST);
+        gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 0]);
+        try {
+          for (let i = 0; i < lights.length; i++) {
+            gl.colorMask(i === 0, i === 1, false, false);
+            cast(lights[i]!);
+          }
+        } finally {
+          gl.colorMask(true, true, true, true);
+          gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+          gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+          gl.enable(gl.DEPTH_TEST);
+        }
+        G.bind(gl, 1, mask.tex);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        flat(corners, 6, ink, { uSpan: span, uLean: lean ? 1 : 0 });
+        gl.disable(gl.BLEND);
+        G.bind(gl, 1, this.paint.get("floor")!);
+      },
       thing: (look, at, how) => model(look, placed(at.x, at.y, at.z, at.turn, at.size), how),
       mesh: (key, make, model, how) => show(this.keep(key, make), model, how),
       moving: (key, { mesh, rest }) => {

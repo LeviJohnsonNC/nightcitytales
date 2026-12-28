@@ -10,16 +10,21 @@ export function closeShot(
   { at, head, feet }: Subject,
   face: number,
   other?: V3,
+  words = 0,
 ): Camera {
   const low = flatten(view, [at.x, at.y, feet]);
   const high = flatten(view, [at.x, at.y, head]);
   // Leave some air in the direction of the gaze. Project the direction,
   // not the angle, so the composition works from all four sides.
   const gaze = Math.cos(face) * view.right[0] + Math.sin(face) * view.right[1];
-  let x = low.x + 0.415 * gaze;
-  let y = (high.y + low.y) / 2 + 0.08;
-  let wide = 3.64;
-  let tall = 3.88;
+  // 'room' already excludes the HUD. Reserve space above the hair and
+  // under a walking foot, even with the shortest available phone crop.
+  // Use the standing height, independent of the current gait or gesture.
+  let x = low.x + 0.28 * gaze;
+  let y = (high.y + low.y) / 2 + 0.03;
+  let wide = 3.12;
+  let actors = high.y - low.y;
+  let tall = Math.max(2.58, high.y - low.y + 1.15);
   if (other) {
     const b = flatten(view, other);
     const floor = flatten(view, [other[0], other[1], 0]);
@@ -27,11 +32,22 @@ export function closeShot(
       bottom = Math.min(low.y, floor.y);
     x = (low.x + b.x) / 2;
     y = (top + bottom) / 2 + 0.08;
-    wide = Math.max(wide, Math.abs(low.x - b.x) + 2.12);
-    tall = Math.max(tall, top - bottom + 1.77);
+    actors = top - bottom;
+    wide = Math.max(3.64, Math.abs(low.x - b.x) + 2.12);
+    tall = Math.max(3.64, top - bottom + 1.77);
   }
   // Keep the subject legible on portrait screens. More than the room's
   // maximum baking density would only magnify the same pixels.
-  const zoom = Math.min(260, Math.max(1, room.width) / wide, Math.max(1, room.height) / tall);
+  let zoom = Math.min(260, Math.max(1, room.width) / wide, Math.max(1, room.height) / tall);
+  if (other && words > 0) {
+    // Give the speaker's words a strip above both heads. Use existing
+    // headroom first. Only back away when that would crop a boot.
+    const text = Math.min(words + 15, room.height * 0.52);
+    const above = 0.28,
+      below = 0.39;
+    zoom = Math.min(zoom, Math.max(1, room.height - text) / (actors + above + below));
+    const space = (room.height / zoom - actors) * 0.5;
+    y += Math.max(0, text / zoom + above - space - 0.08);
+  }
   return { x, y, zoom };
 }

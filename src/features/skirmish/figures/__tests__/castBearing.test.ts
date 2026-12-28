@@ -48,6 +48,14 @@ describe("the cast in motion", () => {
     expect(castBearing(CAST.solo.look, "runner")).toEqual(bearing("solo"));
   });
 
+  it("respects a guest's trade even in street clothes without changing their clock", () => {
+    const look = { ...CAST.saint.look };
+    delete look.signature;
+    const doc = castBearing(look, "runner", "", "medtech");
+    expect(doc.role).toBe("medtech");
+    expect(doc.offset).toBe(castBearing(look, "runner").offset);
+  });
+
   it("lets doubles breathe and blink apart without distracting a shooter", () => {
     const looks = ["left", "right"].map((id) => castBearing(CAST.trooper.look, "heavy", id));
     const samples = looks.map((p) =>

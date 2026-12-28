@@ -39,6 +39,36 @@ describe("a close view at home", () => {
       }
     });
 
+  it("keeps the solo player readable on a short phone and gives a guest room", () => {
+    const view = viewFrom(0.62);
+    for (const screen of [
+      { width: 390, height: 234 },
+      { width: 375, height: 416 },
+      { width: 320, height: 205 },
+    ]) {
+      const solo = closeShot(view, screen, player, 0.8);
+      const paired = closeShot(view, screen, player, 0.8, [2, 4, 1.9]);
+      const height = solo.zoom * (player.head - player.feet) * view.up[2];
+      expect(height).toBeGreaterThan(Math.min(screen.width, screen.height) * 0.46);
+      expect(solo.zoom).toBeGreaterThan(paired.zoom);
+    }
+  });
+
+  it("clears a three-line guest bubble at either side of a conversation", () => {
+    const other = [4.1, 4.6, 1.8] as const;
+    for (const height of [172, 209, 273, 452]) {
+      const screen = { width: 390, height };
+      for (let i = 0; i < 16; i++) {
+        const view = viewFrom((Math.PI * i) / 8);
+        const camera = closeShot(view, screen, player, 1, other, 68);
+        for (const [x, y, top] of [other, [player.at.x, player.at.y, player.head] as const]) {
+          expect(onScreen(view, camera, screen, [x, y, top + 0.22]).y).toBeGreaterThan(78);
+          expect(onScreen(view, camera, screen, [x, y, 0]).y).toBeLessThan(height - 7);
+        }
+      }
+    }
+  });
+
   it("leaves look room without changing the zoom as the player turns", () => {
     const view = viewFrom(0);
     const size = { width: 1440, height: 800 };

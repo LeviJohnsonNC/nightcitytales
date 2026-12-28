@@ -914,7 +914,12 @@ export class HomeStage {
       return done(null);
     this.print = done;
   }
+  /** Reserve the largest bubble through the exchange so the camera
+   * stays steady as speakers change. */
+  private conversationHeight = 0;
   private aim(dt: number) {
+    if (!this.guests.talkingWith || this.seen.clear || !this.seen.following)
+      this.conversationHeight = 0;
     const { width: W, depth: D } = planOf(this.home.plan);
     const pan = (460 * dt) / this.camera.zoom;
     const go = (keys: string[], x: number, y: number) => {
@@ -941,6 +946,7 @@ export class HomeStage {
             this.person.tall,
             this.person.facing,
             this.companion(),
+            this.conversationHeight,
           )
         : null;
     const zoom = close ? close.zoom : this.fit() * this.wanted.zoom;
@@ -1470,7 +1476,7 @@ export class HomeStage {
       (live) => {
         if (before) return;
         if (!this.city) this.paintedOver(live, now);
-        person.draw(live, this.home, now, 1, !!this.city);
+        person.draw(live, this.home, now, !!this.city);
         this.guests.draw(live, now);
         this.company.draw(live, now);
         this.inHand(live, now);
@@ -1948,6 +1954,10 @@ export class HomeStage {
       const el = this.guests.bubbles.get(g.key);
       const spot = g.said && this.guests.top(g.key);
       if (el && spot) put(el, onScreen(this.view, this.camera, this.size, spot));
+    }
+    if (guest && this.seen.following) {
+      const words = said.reduce((sum, box) => sum + box.h + (sum ? 10 : 0), 0);
+      this.conversationHeight = Math.max(words, this.conversationHeight);
     }
   }
 

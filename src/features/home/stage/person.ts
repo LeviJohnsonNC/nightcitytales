@@ -1,4 +1,4 @@
-import { contactAt } from "../../play/people/lightReach";
+import { shadowPlane, soleContact } from "./shadows";
 import { skyOf } from "./lamps";
 import { AMBLE } from "@/features/skirmish/figures/stroll";
 import { pocket, pivot } from "@/features/likeness/models/stance";
@@ -248,6 +248,7 @@ const PROPS: Record<string, () => Mesh> = {
 export type Dweller = Pick<Part, "look" | "manner"> & {
   street?: Part["look"];
   casual?: Part["look"];
+  habit?: Bearing["role"];
   injury?: Bearing["injury"];
   hurt?: number;
 };
@@ -283,7 +284,7 @@ export class Person {
     this.studio = new Studio(0, 0, gl);
   }
   /** Come in as this person, or turn into them on the spot. */
-  async become({ look, manner, injury, hurt }: Dweller, at: Spot, clothesOnly = false) {
+  async become({ look, manner, injury, hurt, habit }: Dweller, at: Spot, clothesOnly = false) {
     const request = ++this.fitting;
     const { body, head } = figureOf(look, null);
     const layers = clothing(look, body, head);
@@ -296,7 +297,7 @@ export class Person {
     this.pocket = look.signature === "solo" && !look.likeness;
     const pose = look.style
       ? bearing(look.style.role, look.kit, look.style.wardrobe.attitude, injury, hurt)
-      : castBearing(look, manner);
+      : castBearing(look, manner, "", habit);
     // An inventory refresh at the workbench should not make the player stand up.
     if (clothesOnly && this.body) {
       this.body.bearing = pose;
@@ -713,8 +714,7 @@ export class Person {
     return pose;
   }
 
-  /** `first` is the first of the ten marks their shadow goes by, which nobody else may use. */
-  draw(live: Live, home: HomeRoom, now: number, first = 1, projecting = false) {
+  draw(live: Live, home: HomeRoom, now: number, projecting = false) {
     this.drawBag(live, home);
     const body = projecting ? this.atProjector() : this.body;
     if (!body) return;
@@ -761,62 +761,25 @@ export class Person {
       this.busy && this.busy.phase !== "walk" && this.busy.doing.use === "sleep"
         ? this.busy.doing.at.z + 0.02
         : 0.02;
-    if (on < 0.04)
-      for (const bone of ["footR", "footL"] as const) {
-        const { x, y, radius: r, alpha } = contactAt(body.spot(bone, [0, 0.045, 0]));
-        if (alpha > 0)
-          live.flat(
-            [
-              [x - r, y - r, 0.022],
-              [x + r, y - r, 0.022],
-              [x + r, y + r, 0.022],
-              [x - r, y + r, 0.022],
-            ],
-            "shade",
-            [0.01, 0.012, 0.026, alpha],
-          );
-      }
     gl.disable(gl.CULL_FACE);
-    gl.enable(gl.STENCIL_TEST);
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    gl.depthMask(false);
-    let mark = first;
-    const total = head.each.reduce((n, l) => n + l.power, 0.5);
-    for (const l of head.each
-      .slice()
-      .sort((a, b) => b.power - a.power)
-      .slice(0, 2)) {
-      const dark = Math.min(0.62, (l.power / total) * 0.75);
-      if (dark < 0.06) continue;
-      // A triangle still samples the full disc around each source. The
-      // combined opacity below is independent of the sample count.
-      const many = live.lean ? 3 : 5;
-      for (let i = 0; i < many; i++) {
-        const a = (i / many) * Math.PI * 2;
-        const [lx, ly] = [l.to[0] + Math.cos(a) * 0.1, l.to[1] + Math.sin(a) * 0.1];
-        const up = Math.max(0.7, l.to[2] - 0.6);
-        const falls = { x: (at[0] - lx) / up, y: (at[1] - ly) / up };
-        const long = Math.hypot(falls.x, falls.y);
-        const k = Math.min(1, 1.35 / (long || 1));
-        gl.stencilFunc(gl.NOTEQUAL, mark, 0xff);
-        gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
-        this.studio.into(
-          {
-            ...sitter,
-            falls: { x: falls.x * k, y: falls.y * k },
-            flat: { color: [0, 0, 0], by: 1 },
-          },
-          live.matrix,
-          [at[0], at[1], on],
-          from,
-          1 - (1 - dark) ** (1 / many),
-        );
-        mark++;
+    if (on < 0.04) {
+      for (const bone of ["footR", "footL"] as const) {
+        const contact = soleContact(body.spot(bone), body.spot(bone, [0, 0.19, 0]));
+        if (contact) live.flat(contact.corners, "shade", [0.01, 0.012, 0.026, contact.opacity]);
       }
     }
-    gl.disable(gl.STENCIL_TEST);
-    gl.depthMask(true);
+    const plane = shadowPlane(at, on, head.each, body.size, on > 0.04);
+    if (plane)
+      live.shadow(plane, (falls) => {
+        // Render white to one mask channel, independent of how many
+        // overlapping parts (or layers of armor) belong to this silhouette.
+        this.studio.into(
+          { ...sitter, falls, flat: { color: [1, 1, 1], by: 1 } },
+          plane.view,
+          [-on * falls.x, -on * falls.y, 0],
+          from,
+        );
+      });
     gl.disable(gl.BLEND);
     this.studio.into(
       { ...sitter, low: foot.tone, high: head.tone, source: { way: head.way, color: head.tone } },

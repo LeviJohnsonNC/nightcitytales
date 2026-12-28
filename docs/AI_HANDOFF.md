@@ -1,4 +1,4 @@
-**Models · 2026-12-28 06:10:17 UTC** · codex/night-city-character-models from e1928373, checked through 5cbc2dfd. [Evidence and checkpoints](character-models/PROGRESS.md). Push both checkpoints, verify the service alley jobs at the new head. Refine softness and contact in the apartment and check real performance. Revisit stance, the fur collar and weak looks, regenerate the role badges and finish the testing, film and gallery for owner review.
+**Models · 2026-12-28 06:25:00 UTC** · codex/night-city-character-models from e1928373, checked through 798641be. [Evidence and checkpoints](character-models/PROGRESS.md). Commit apartment and visitor improvements for #597. Exercise appearance, camera, wardrobe, chrome and equipment on both layouts. Review stance, fur and weaker combinations, regenerate the role portraits and complete full checks, gallery and footage for owner review.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

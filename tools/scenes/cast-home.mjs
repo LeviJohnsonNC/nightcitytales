@@ -11,9 +11,13 @@ if (!base || !dir || !["localhost", "127.0.0.1"].includes(new URL(base).hostname
 await mkdir(dir, { recursive: true });
 const browser = await launchBrowser();
 const errors = [];
+const [width, height] = (options.find((o) => o.startsWith("size="))?.slice(5) ?? "390x688")
+  .split("x")
+  .map(Number);
 try {
   const page = await browser.newPage({
-    viewport: { width: 390, height: 688 },
+    viewport: { width, height },
+    reducedMotion: options.includes("still") ? "reduce" : "no-preference",
     deviceScaleFactor: Math.max(1.5, density),
     isMobile: true,
     hasTouch: true,
@@ -38,9 +42,10 @@ try {
     {},
     { timeout: 75000 },
   );
-  await page.evaluate(() => {
+  await page.evaluate((lean) => {
     window.homeStage.alone = () => {};
-  });
+    if (lean) window.homeStage.budget.sample = () => true;
+  }, options.includes("lean"));
   await page.waitForFunction(() => !window.homeStage.person.walking);
   const spot = options.find((f) => f.startsWith("at="));
   if (spot) {
@@ -77,13 +82,14 @@ try {
   verifyRenderer(info.renderer);
   console.log(info);
   await page.waitForTimeout(840);
-  await page.evaluate(() => {
+  await page.evaluate((follow) => {
     const s = window.homeStage;
     s.set({ bubble: null, said: null, hint: null });
+    if (follow) return;
     s.zoom(124.3 / s.camera.zoom);
     s.wanted.x -= 0.25;
     s.wanted.y -= 0.2;
-  });
+  }, options.includes("follow"));
   await page.waitForTimeout(524);
   const sample = async (label) => {
     if (!options.includes("timing")) return;
@@ -135,9 +141,85 @@ try {
         position: s.person.at,
         facing: s.person.facing,
         projection: s.camera,
+        following: s.seen.following,
+        safe: s.inset,
+        feet: s.onPage([s.person.at.x, s.person.at.y, 0]),
+        head: s.onPage([s.person.at.x, s.person.at.y, s.person.tall.head]),
       };
     }),
   );
+  const guest = options.find((arg) => arg.startsWith("guest="))?.slice(6);
+  if (guest) {
+    // Ask through the shipping controls in a standalone local apartment.
+    const button = (name) => page.getByRole("button", { name, exact: true });
+    await button("Ask somebody over").click();
+    const book = page.getByRole("list", { name: "Who you could ask" });
+    await book
+      .getByRole("button", { name: guest === "first" ? /^Ask / : new RegExp(guest, "i") })
+      .first()
+      .click();
+    await page.waitForFunction(
+      () => {
+        const s = window.homeStage;
+        const guest = [...s.guests.round.values()][0];
+        return guest?.ready && !guest.person.walking && s.seen.guests.length;
+      },
+      null,
+      { timeout: 44000 },
+    );
+    const status = await page.evaluate(() => {
+      const s = window.homeStage,
+        g = [...s.guests.round.values()][0];
+      if (!s.seen.following) s.follow();
+      const who = (p) => ({
+        model: p.studio.models.ready,
+        role: p.body.bearing?.role,
+        offset: p.body.bearing?.offset,
+        location: p.at,
+        live: p.body.expression,
+      });
+      return { short: s.seen.guests[0].short, you: who(s.person), friend: who(g.person) };
+    });
+    console.log("Visitor", status);
+    assert.ok(status.you.model && status.friend.model && Number.isFinite(status.friend.offset));
+    await button(status.short).click();
+    await button("Talk").click();
+    await page.waitForFunction(() => window.homeStage.guests.talkingWith);
+    await page.waitForTimeout(840);
+    const visible = await page.evaluate(() => {
+      const s = window.homeStage;
+      const frame = ({ at, head, feet }) => [head, feet].map((z) => s.onPage([at.x, at.y, z]));
+      const bubble = [...document.querySelectorAll(".hm-bubble")]
+        .filter((el) => el.innerText.trim() && el.offsetHeight)
+        .map((el) => el.getBoundingClientRect())
+        .map((b) => ({ left: b.left, right: b.right, bottom: b.bottom }));
+      return {
+        all: [...frame(s.person.tall), ...frame(s.guests.talkingWith)],
+        inset: s.inset,
+        bubble,
+      };
+    });
+    console.log("Two shot", visible);
+    await shot("visit");
+    for (const p of visible.all) {
+      assert.ok(
+        p.y > visible.inset.top &&
+          p.y < height - visible.inset.bottom &&
+          p.x > visible.inset.left &&
+          p.x < width,
+      );
+    }
+    for (const head of [visible.all[0], visible.all[2]]) {
+      for (const b of visible.bubble) {
+        if (head.x >= b.left && head.x <= b.right)
+          assert.ok(
+            head.y - head.metre * 0.17 > b.bottom + 6,
+            "A face is behind the speech bubble",
+          );
+      }
+    }
+    await sample("visitor");
+  }
   if (options.includes("walk") || options.includes("frames")) {
     const record = options.includes("frames");
     const go = async (x, y) =>

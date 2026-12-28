@@ -35,6 +35,11 @@ export function dressed(
       dweller: {
         look: personAppearance({ key: cast?.id ?? of.key, name: of.name, look }, taken),
         manner: "runner",
+        ...(of.role === "ripperdoc"
+          ? { habit: "medtech" as const }
+          : of.role === "fixer"
+            ? { habit: "fixer" as const }
+            : {}),
       },
     };
   });
