@@ -1,4 +1,4 @@
-**Models · 2026-12-28 11:31:44 UTC** · codex/night-city-character-models with main f908d0fb, checked through 0fde34dc. [Evidence and checkpoints](character-models/PROGRESS.md). Try a small matching face in the existing aiming panel using only already loaded assets. Keep the current controls and measure at phone width before accepting. Refresh gallery and film, full checks and owner review.
+**Models · 2026-12-28 11:42:50 UTC** · codex/night-city-character-models with main f908d0fb, checked through 32ce1c40. [Evidence and checkpoints](character-models/PROGRESS.md). Refresh the owner’s offline cast study and record the fitted characters in action. Finish local checks, add PR images and verify #597 against main before owner review.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

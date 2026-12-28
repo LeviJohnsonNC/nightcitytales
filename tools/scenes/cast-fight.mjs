@@ -1,5 +1,6 @@
 /** One deterministic shot in the unsaved club fixture. No campaign access.
  * Pass 'tower' to play the first drone capture instead.
+ * Pass 'targets' to check the selected portrait, rapid switches and layout.
  * Pass 'frames' to advance the local browser clock by 1/30 s per still.
  */
 import { mkdir } from "node:fs/promises";
@@ -9,6 +10,7 @@ import { launchBrowser, positional, verifyRenderer, density } from "../art/model
 const [base, dir, ...options] = positional;
 if (!base || !dir || !["localhost", "127.0.0.1"].includes(new URL(base).hostname))
   throw Error("Local Vite URL required");
+const review = options.includes("targets");
 const frames = options.includes("frames");
 const archive = options.includes("archive");
 const fallback = options.includes("fallback");
@@ -51,6 +53,75 @@ try {
       refused++;
       return r.abort();
     });
+  let requests = 0;
+  if (review)
+    page.on("request", (r) => {
+      if (r.url().includes("/images/people/")) requests++;
+    });
+  if (review)
+    await page.addInitScript(() => {
+      const context = HTMLCanvasElement.prototype.getContext;
+      window.extraContexts = 0;
+      const measured = new WeakSet();
+      // New WebGL contexts created while selecting a target are a regression.
+      HTMLCanvasElement.prototype.getContext = function (kind, ...params) {
+        const gl = context.call(this, kind, ...params);
+        if (gl && kind.includes("webgl") && !measured.has(gl)) {
+          measured.add(gl);
+          window.extraContexts++;
+        }
+        return gl;
+      };
+    });
+  const reviewTarget = async () => {
+    const face = page.locator(".sk-target-face[data-ready]");
+    await face.waitFor({ state: "attached", timeout: 3500 });
+    const result = await face.evaluate((node) => {
+      const alpha = node.getContext("2d").getImageData(0, 0, node.width, node.height).data;
+      let visible = 0;
+      for (let i = 3; i < alpha.length; i += 4) if (alpha[i] > 150) visible++;
+      return {
+        name: document.querySelector(".sk-who h2").textContent,
+        visible,
+        photo: node.toDataURL(),
+      };
+    });
+    assert.ok(result.visible > 450, "No portrait for " + result.name);
+    return result;
+  };
+  const checkPanel = async () => {
+    const failures = await page.evaluate(() => {
+      // A browser trying to reveal a tooltip must never pan the fixed HUD.
+      const screen = document.querySelector(".sk-screen");
+      screen.scrollLeft = 100;
+      const errors = [];
+      for (const el of document.querySelectorAll(
+        ".sk-screen,.sk-who,.sk-who h2,.sk-cover,.sk-side,.sk-target-face,.sk-ways button,.sk-fire",
+      )) {
+        const { x, right, y, bottom, width, height } = el.getBoundingClientRect();
+        if (!width && !height) continue;
+        if (
+          x < -1 ||
+          right > innerWidth + 1 ||
+          y < -1 ||
+          bottom > innerHeight + 1 ||
+          (el.matches("button") && (height < 32 || width < 29)) ||
+          (!el.matches(".sk-screen") && el.scrollWidth > el.clientWidth + 2)
+        )
+          errors.push([
+            el.className || el.innerText,
+            Math.round(x),
+            Math.round(right),
+            Math.round(y),
+            Math.round(bottom),
+            el.clientWidth,
+            el.scrollWidth,
+          ]);
+      }
+      return errors;
+    });
+    assert.deepEqual(failures, [], JSON.stringify([page.viewportSize(), failures]));
+  };
   const setup = tower ? "tower&who=netrunner" : "club&who=solo";
   await page.goto(base + "/test-fight?seed=5&fight=" + setup, {
     waitUntil: "domcontentloaded",
@@ -71,6 +142,8 @@ try {
     for (const expected of required)
       assert.ok(files.has(expected), expected + " absent in " + [...files].join(","));
   }
+  const contexts = review ? await page.evaluate(() => window.extraContexts) : 0;
+  const loaded = requests;
   await take("floor");
   if (tower) {
     assert.ok(files.has("board.bin"), "No human model loaded");
@@ -83,6 +156,12 @@ try {
     await page.getByRole("button", { name: "Next target" }).click();
     await page.locator(".sk-target h2", { hasText: "Magpie" }).waitFor();
     await page.waitForTimeout(780);
+    if (review) {
+      await reviewTarget();
+      await checkPanel();
+      assert.equal(await page.evaluate(() => window.extraContexts), contexts);
+      assert.equal(requests, loaded);
+    }
     await take("target");
     await page.locator("button.sk-fire").click();
     await page
@@ -99,6 +178,53 @@ try {
     await page.locator('.sk-target[aria-label="Aiming at Saint"]').waitFor();
     await page.waitForTimeout(530);
     await take("aim");
+    if (review) {
+      const first = await reviewTarget();
+      await page.getByRole("button", { name: "Next target" }).click();
+      const next = await reviewTarget();
+      assert.notEqual(next.name, first.name);
+      assert.notEqual(next.photo, first.photo);
+      await take("next");
+      await page.getByRole("button", { name: "Previous target" }).click();
+      assert.deepEqual(await reviewTarget(), first);
+      assert.equal(await page.evaluate(() => window.extraContexts), contexts);
+      assert.equal(requests, loaded, "New model request during targeting");
+      for (const [w, h] of phone
+        ? [
+            [390, 760],
+            [375, 667],
+            [320, 568],
+            [360, 740],
+            [414, 896],
+            [568, 320],
+            [844, 390],
+          ]
+        : [
+            [1280, 720],
+            [1024, 768],
+            [768, 1024],
+            [641, 720],
+            [1366, 768],
+          ]) {
+        await page.setViewportSize({ width: w, height: h });
+        await page.waitForTimeout(200);
+        await take("aim-" + w);
+        await checkPanel();
+      }
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(510);
+      // Enter activates the focused arrow after a pointer switch.
+      await page.locator("button.sk-fire").focus();
+      console.log(
+        "Two faces round trip",
+        first.name,
+        next.name,
+        contexts,
+        "WebGL surfaces",
+        loaded,
+        "requests",
+      );
+    }
     if (frames || archive) {
       // Wait for the real fixture and its assets before taking control of
       // frame time. Continue from the clock already used by the director.

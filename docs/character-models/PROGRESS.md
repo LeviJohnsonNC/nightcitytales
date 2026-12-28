@@ -451,3 +451,9 @@ Next — Fit the two short shirt collars and inspect the rolled seams. Refresh t
 The home changes at 0fde34dc are on #597 with both jobs green. Rebuilt the two crew necks so the collar and skin meet above the shirt. Bound the sleeveless openings, rounded the shoulders in aim, and raised the two steel tags and chains off the ribbed shirt. Compared topsBefore, shirtA–E, shirtD and tagRaisedE on the two frames in rest and aim. shirtSweep passed typecheck, scoped lint and 408 tests including both levels of detail and the collar UV boundary. The extra chain geometry stays off the board.
 
 Next — Try a small matching face in the existing aiming panel using only already loaded assets. Keep the current controls and measure at phone width before accepting. Refresh gallery and film, full checks and owner review.
+
+## 2026-12-28 11:42:50 UTC · codex/night-city-character-models at 32ce1c40
+
+Both jobs passed for 32ce1c40 on draft #597. The selected target now gets a detail from the live wardrobe or the machine's visor, cached in the current troupe between frames. The actor follows trueId during squad control. Reproduced a 61 px WebKit pan of the HUD on the Magpie target and removed the fixed screen's scroll range. targetNarrowB (WebKit, seven sizes) and targetWideC (Metal, five sizes) round-tripped Saint → Bulwark → Saint with identical pixels on return, no added character requests or WebGL surfaces, and the same six damage. targetApple verified the two Magpies and one capture with the HUD anchored. No portrait in short landscape. targetCheckB passed typecheck, scoped lint with one existing Fast Refresh warning and all 408 tests. New cast-fight.mjs option targets reproduces the checks.
+
+Next — Refresh the owner’s offline cast study and record the fitted characters in action. Finish local checks, add PR images and verify #597 against main before owner review.

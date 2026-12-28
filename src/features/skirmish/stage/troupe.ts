@@ -32,6 +32,7 @@ import {
 } from "../skirmishCast";
 import { bearing } from "../figures/bearing";
 import { castBearing } from "../figures/castBearing";
+import { photograph, machinePhoto, sitterForCard } from "../figures/portrait";
 import { Body, SQUARE } from "../figures/body";
 import { CUTS, type Limb, type Piece } from "../figures/gore";
 import { GATLING_AXIS, type Mode } from "../figures/moves";
@@ -177,7 +178,50 @@ export class Troupe {
   begin(board: StageBoard) {
     this.board = board;
   }
+
+  // One request from the selected target. Only borrow the stage between
+  // frames, when neither the shot insert nor the board needs its pixels.
+  private target: { id: string; canvas: HTMLCanvasElement } | null = null;
+  private readonly photos = new WeakMap<Actor, { turned: boolean; photo: HTMLCanvasElement }>();
+  poseForTarget(id: string, canvas: HTMLCanvasElement) {
+    const request = { id, canvas };
+    this.target = request;
+    return () => {
+      if (this.target === request) this.target = null;
+    };
+  }
+
+  private showTarget(studio: Studio, sitters: Sitter[]) {
+    if (!this.target) return;
+    const { id, canvas } = this.target;
+    this.target = null;
+    const actor = this.actors.get(id);
+    if (!actor) return;
+    const turned = !!this.told().fighters[id]?.turned;
+    const { width, height } = canvas;
+    try {
+      let cached = this.photos.get(actor);
+      if (!cached || cached.turned !== turned) {
+        const sitter = sitters.find((s) => s.id === id);
+        if (!sitter) return;
+        const photo = actor.thing
+          ? machinePhoto(studio, sitter, actor.body instanceof Flying, width, height)
+          : photograph(studio, sitterForCard(actor.part.look), width, height);
+        this.photos.set(actor, (cached = { photo, turned }));
+      }
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      ctx.clearRect(0, 0, width, height);
+      ctx.drawImage(cached.photo, 0, 0);
+      canvas.dataset["ready"] = "";
+    } catch {
+      // The name and firing controls work even if the surface was lost.
+      delete canvas.dataset["ready"];
+    }
+  }
+
   dispose() {
+    this.target = null;
     this.closed = true;
     this.glass?.remove();
     this.studio?.canvas.remove();
@@ -811,6 +855,7 @@ export class Troupe {
       studio.canvas.remove();
       this.glass?.remove();
     }
+    this.showTarget(studio, sitters);
     const whose = (id: string) => people[id.replace(/ shade$/, "")]!;
     const patches = studio.draw(
       sitters.filter((s) => camera.inside(whose(s.id).at)),

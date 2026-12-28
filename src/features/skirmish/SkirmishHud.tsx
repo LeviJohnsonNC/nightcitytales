@@ -1,5 +1,5 @@
 /** The strip along the bottom: the player, what they can do, and what is in their hands. */
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { initialsOf } from "@/features/cast/faceInitials";
 import { useFittedFace } from "@/features/play/people/drawnFace";
 import {
@@ -44,6 +44,7 @@ import {
   spareFor,
   wardOf,
   takesOf,
+  trueId,
   type Way,
   youIn,
   type Odds,
@@ -707,6 +708,27 @@ function Loading({ game }: { game: Controller }) {
   );
 }
 
+/** A detail from the known target's live wardrobe. Use the same actor as
+ * the board, including when control has passed to a teammate. */
+function TargetPortrait({ game, id }: { game: Controller; id: string }) {
+  const node = useRef<HTMLCanvasElement>(null);
+  const actor = trueId(game.state, id);
+  const { troupe } = game.director;
+  useEffect(() => {
+    return node.current ? troupe.poseForTarget(actor, node.current) : undefined;
+  }, [troupe, actor]);
+  return (
+    <canvas
+      key={actor}
+      ref={node}
+      aria-hidden="true"
+      className="sk-target-face"
+      width={112}
+      height={128}
+    />
+  );
+}
+
 /** What is in their pockets, and what one of them would do. */
 function Carrying({ game, gear }: { game: Controller; gear: Gear }) {
   const { at, state, items, pickItem, go, aimAt } = game;
@@ -718,6 +740,7 @@ function Carrying({ game, gear }: { game: Controller; gear: Gear }) {
   return (
     <section className="sk-target" aria-label="What you are carrying">
       <div className="sk-who">
+        {foe && <TargetPortrait game={game} id={foe.id} />}
         <h2>{foe ? nameOf(foe) : gear.name}</h2>
         <p>{foe ? gear.name : gear.cost}</p>
         <p className="sk-cover">
@@ -863,6 +886,7 @@ function Aiming({ game }: { game: Controller }) {
         ‹
       </button>
       <div className="sk-who">
+        <TargetPortrait game={game} id={foe.id} />
         <h2>{nameOf(foe)}</h2>
         <p>{game.cast(foe, state.who).does}</p>
         <p className="sk-cover" data-open={odds?.shield === "none" || undefined}>
@@ -879,7 +903,7 @@ function Aiming({ game }: { game: Controller }) {
         </p>
       </div>
       {odds && (
-        <div className="sk-ways" role="group" aria-label="Where to shoot them">
+        <div className="sk-ways" data-shots role="group" aria-label="Where to shoot them">
           {ways.map((w) => (
             <button
               key={w.how}
@@ -988,6 +1012,7 @@ function Using({ game, gear }: { game: Controller; gear: Gear }) {
         </button>
       )}
       <div className="sk-who">
+        {foe && <TargetPortrait game={game} id={foe.id} />}
         <h2>{foe ? nameOf(foe) : "You"}</h2>
         <p>{gear.name}</p>
         <p className="sk-cover">{foe ? told(state, foe) : `${youIn(state).hp} HP`}</p>

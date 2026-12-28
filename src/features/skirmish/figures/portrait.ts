@@ -3,9 +3,10 @@
 import type { CharacterId } from "@/engine/skirmish";
 import { characterOf } from "@/engine/skirmish";
 import { BUILT } from "@/features/play/people/figureParts";
-import type { Bones } from "@/features/play/people/bones";
+import { bonesOf, REST, type Bones } from "@/features/play/people/bones";
+import { skeleton } from "@/features/play/people/skeleton";
 import { cross, dot, type V } from "@/features/play/people/frames";
-import { CAST, figureOf, kindOf } from "../skirmishCast";
+import { CAST, figureOf, kindOf, type Look } from "../skirmishCast";
 import { clothing } from "@/features/likeness/dress";
 import { IDLE } from "@/features/home/stage/acts";
 import { design } from "@/features/likeness/models/design";
@@ -172,6 +173,24 @@ export async function mugshot(who: CharacterId, width: number, height: number) {
   }
 }
 
+/** A fresh, unarmed pose for the wearer's card, independent of the combat animation. */
+export function sitterForCard(look: Look): Sitter {
+  const { body, head } = figureOf(look, null);
+  const frame = BUILT[body]!;
+  const heading = -Math.PI / 4 + 0.36;
+  const bones = bonesOf(skeleton({ ...REST, ...IDLE(0), head: [-7, 2] }, frame));
+  return {
+    id: "card",
+    parts: clothing(look, body, head),
+    rest: bonesOf(skeleton(REST, frame)),
+    heading,
+    size: look.size,
+    low: [0.92, 0.94, 1.02],
+    high: [1.12, 1.049, 1.03],
+    bones: leant(bones, heading, -0.501),
+  };
+}
+
 /** A card and a role thumbnail use the same camera. Frame the actual head
  * joint rather than searching for the highest pixel of a weapon or hat. */
 export function photograph(studio: Studio, sitter: Sitter, width: number, height: number) {
@@ -197,9 +216,6 @@ export function photograph(studio: Studio, sitter: Sitter, width: number, height
   ].some((name) => parts?.has(name));
   const metre = height / (tall ? 0.526 : hat ? 0.49 : 0.443);
   const k = 2;
-  const out = document.createElement("canvas");
-  out.width = width;
-  out.height = height;
   // Where the middle of the head comes in the picture.
   const { o, z } = sitter.bones.head;
   const [x, y] = [Math.cos(sitter.heading), Math.sin(sitter.heading)];
@@ -211,6 +227,45 @@ export function photograph(studio: Studio, sitter: Sitter, width: number, height
     x: width * k * 0.5 - across,
     y: height * k * (tall ? 0.5 : hat ? 0.449 : 0.415) + up,
   });
+  return printCard(studio, width, height, k);
+}
+
+/** The machine on the board supplies its actual paint and visor. Keep the
+ * lens level and centre the chassis, independent of its flight or recoil. */
+export function machinePhoto(
+  studio: Studio,
+  sitter: Sitter,
+  flying: boolean,
+  width: number,
+  height: number,
+) {
+  const { id, parts, rest, room, only } = sitter;
+  const k = 2;
+  studio.stamp(
+    {
+      id,
+      parts,
+      rest,
+      room,
+      only,
+      bones: rest,
+      size: 1,
+      heading: -Math.PI / 4 + 0.43,
+      low: [0.93, 0.96, 1.03],
+      high: [1.14, 1.1, 1.06],
+    },
+    width * k,
+    height * k,
+    (width * k) / (flying ? 1.52 : 1.13),
+    { x: (width * k) / 2, y: height * k * (flying ? 0.51 : 0.81) },
+  );
+  return printCard(studio, width, height, k);
+}
+
+function printCard(studio: Studio, width: number, height: number, k: number) {
+  const out = document.createElement("canvas");
+  out.width = width;
+  out.height = height;
   out.getContext("2d")!.drawImage(studio.canvas, 0, 0, width * k, height * k, 0, 0, width, height);
   return out;
 }

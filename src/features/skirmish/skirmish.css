@@ -10,7 +10,9 @@
   --sk-amber: #ffbe5c;
   position: fixed;
   inset: 0;
-  overflow: hidden;
+  /* A tooltip can extend past the edge. Keep the board and HUD anchored
+     when WebKit tries to scroll a newly selected target into view. */
+  overflow: clip;
   background: var(--sk-ink);
   color: var(--sk-text);
   font-family: var(--font-sans);
@@ -1460,6 +1462,28 @@ button.sk-tag::after {
     transform: translateY(8px);
   }
 }
+.sk-target-face {
+  display: none;
+}
+@media (min-width: 1181px), (min-height: 541px), (max-width: 511px) {
+  .sk-who:has(.sk-target-face[data-ready]) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    text-align: left;
+    column-gap: 9px;
+  }
+  .sk-target-face[data-ready] {
+    display: block;
+    grid-column: 1;
+    grid-row: 1/4;
+    width: 49px;
+    height: 56px;
+    background: linear-gradient(160deg, #20151e 15%, #562435 76%, #141820);
+    box-shadow: inset 0 0 0 1px rgb(255 138 127 / 50%);
+    pointer-events: none;
+  }
+}
 .sk-who h2 {
   font-family: var(--font-display);
   font-size: 18px;
@@ -1555,7 +1579,25 @@ button.sk-tag::after {
   line-height: 1.35;
   color: var(--sk-soft);
 }
+@media (min-width: 641px) and (max-width: 900px) {
+  .sk-target {
+    gap: 8px;
+  }
+  /* Leave enough space for four odds alongside the photo and its label. */
+  .sk-ways[data-shots] {
+    min-width: 251px;
+  }
+  .sk-ways[data-shots] button {
+    flex: 1 1 59px;
+    padding-inline: 5px;
+    min-width: 0;
+  }
+  .sk-ways[data-shots] strong {
+    font-size: 18px;
+  }
+}
 .sk-side {
+  flex-shrink: 0;
   width: 34px;
   height: 52px;
   font-size: 26px;
@@ -2115,6 +2157,10 @@ button.sk-tag::after {
   }
   .sk-side:not(:first-child) {
     grid-column: 4;
+  }
+  .sk-target-face[data-ready] {
+    width: 38.5px;
+    height: 44px;
   }
   .sk-who p:nth-of-type(1) {
     display: none;

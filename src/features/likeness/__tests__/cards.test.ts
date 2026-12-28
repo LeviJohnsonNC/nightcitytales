@@ -4,7 +4,7 @@ import { sceneReviewEncounter } from "@/features/dev/sceneReviewModel";
 import { CAST, type Look } from "@/features/skirmish/skirmishCast";
 import { lifeCast } from "@/features/skirmish/lifeCast";
 import { reviewDweller } from "../examples";
-import { sitterForCard } from "../models/cards";
+import { sitterForCard } from "@/features/skirmish/figures/portrait";
 import { design } from "../models/design";
 import { personAppearance } from "@/features/play/people/appearance";
 
