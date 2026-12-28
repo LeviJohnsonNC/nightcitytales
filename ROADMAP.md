@@ -57,6 +57,11 @@ figure. Merged in #575 and tested by the owner.
 physical movement, garment detail and scene lighting. Review a change of clothes at home and a
 weapon change in the same character's next fight. Check a physical phone before tuning performance.
 
+[The 3D cast](docs/character-models/REVIEW.md) brings the same faces, fitted clothing,
+armor and moving hands to the apartment, allies, opponents and close-ups. The target
+portraits show the fighter in front of you. Compare the same saved character at home
+and in a resumed fight on a physical phone before further camera or texture tuning.
+
 [Night City After Dark](docs/after-dark.md) ties light and shadow to the windows, cover and
 gunfire. The moving board and seven homes show wear, weather and working fixtures.
 Follow a conversation at home or save a picture without the controls. The combat camera
@@ -64,7 +69,7 @@ leads a run through cover and keeps a shot's impact in view. Check the room and 
 a physical phone before changing the frame budget again.
 
 The [combat camera](docs/combat-cinematography.md) follows long shots, close duels,
-throws and falls. The original board also frames saved attacks. The seed 5 rifle
+throws and falls. The seed 5 rifle
 shot returned control in about 1.38 seconds before and after on the same Mac.
 Play the Tech's shotgun hit and miss on a physical phone and check the return to
 the board in a saved fight before tuning the pace again.

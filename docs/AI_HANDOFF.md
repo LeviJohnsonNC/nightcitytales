@@ -1,4 +1,4 @@
-**Models · 2026-12-28 12:49:21 UTC** · codex/night-city-character-models with main f908d0fb, checked through ccf1917e. [Evidence and checkpoints](character-models/PROGRESS.md). Finish the play footage and review boards, rerun affected flows and repository checks and verify GitHub on #597. Owner controls the merge.
+**Models · 2026-12-28 13:32:47 UTC** · Night City Tales on codex/night-city-character-models over main f908d0fb. [PR #597](https://github.com/LeviJohnsonNC/nightcitytales/pull/597) includes the Solo and full cast. [Review the models](character-models/REVIEW.md) · [Checks through 9856e456](character-models/PROGRESS.md). Films and gallery stay local. Confirm the current PR checks and leave merging to the owner. Next, compare the same saved character at home and in a resumed fight on a phone.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 
