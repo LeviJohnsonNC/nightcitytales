@@ -1,4 +1,4 @@
-**Models · 2026-12-28 06:25:00 UTC** · codex/night-city-character-models from e1928373, checked through 798641be. [Evidence and checkpoints](character-models/PROGRESS.md). Commit apartment and visitor improvements for #597. Exercise appearance, camera, wardrobe, chrome and equipment on both layouts. Review stance, fur and weaker combinations, regenerate the role portraits and complete full checks, gallery and footage for owner review.
+**Models · 2026-12-28 06:47:17 UTC** · codex/night-city-character-models from e1928373, checked through d3e90433. [Evidence and checkpoints](character-models/PROGRESS.md). Commit preview performance. Improve pelt and posture, verify the roster and room, then refresh role portraits, finish the gallery and clips and validate #597 for owner review.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

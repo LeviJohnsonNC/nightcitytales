@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { RotateCcw, RotateCw, Pause, Play } from "lucide-react";
 import { CharacterPortrait } from "../roster/CharacterPortrait";
 import { Preview, type Pose, type Light } from "./preview";
@@ -6,6 +6,8 @@ import type { Injury } from "@/engine/skirmish";
 import type { HeldKind } from "../play/people/figureParts";
 import type { Appearance } from "../play/people/appearance";
 import type { Model } from "./AppearanceButton";
+import { RoomBackdrop } from "./RoomBackdrop";
+import { previewSize } from "./previewSurface";
 
 export default function Turntable({
   model,
@@ -24,6 +26,15 @@ export default function Turntable({
   injury?: Injury | null | undefined;
   hurt?: number | undefined;
 }) {
+  const backdrop = useContext(RoomBackdrop);
+  useEffect(() => {
+    if (!backdrop) return;
+    backdrop.inMirror = true;
+    backdrop.blur();
+    return () => {
+      backdrop.inMirror = false;
+    };
+  }, [backdrop]);
   const surface = useRef<HTMLDivElement>(null);
   const preview = useRef<Preview | null>(null);
   const drag = useRef<number | null>(null);
@@ -41,17 +52,27 @@ export default function Turntable({
     // Strict Mode can immediately mount again. A disposed WebGL context
     // belongs to its canvas forever, so never reuse that element.
     const node = document.createElement("canvas");
-    node.width = 800;
-    node.height = 900;
+    const pane = surface.current!;
+    const measure = () => previewSize(pane.clientWidth, pane.clientHeight, window.devicePixelRatio);
+    Object.assign(node, measure());
     node.setAttribute("aria-label", "Rotating 3D character preview");
     let view: Preview;
     try {
-      view = new Preview(node);
+      view = new Preview(node, () => setPaused(true));
     } catch {
       setStatus("3D preview unavailable.");
       return;
     }
-    surface.current!.append(node);
+    pane.append(node);
+    const resize = new ResizeObserver(() => {
+      const { width, height } = measure();
+      if (node.width !== width || node.height !== height) {
+        node.width = width;
+        node.height = height;
+        view.redraw();
+      }
+    });
+    resize.observe(pane);
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const adapt = () => setPaused(motion.matches);
     motion.addEventListener("change", adapt);
@@ -59,6 +80,7 @@ export default function Turntable({
     node.addEventListener("webglcontextlost", lost);
     preview.current = view;
     return () => {
+      resize.disconnect();
       motion.removeEventListener("change", adapt);
       preview.current = null;
       node.removeEventListener("webglcontextlost", lost);
@@ -75,7 +97,6 @@ export default function Turntable({
         if (active) {
           setStatus("");
           setExtended(-1);
-          view.deploy();
         }
       },
       () => {

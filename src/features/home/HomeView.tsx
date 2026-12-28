@@ -38,6 +38,7 @@ import { GuestBook, GuestCard, GuestRow } from "./GuestCard";
 import { HomeSound } from "./sound/homeSound";
 import { television } from "./stage/television";
 import type { HomeStage, Seen } from "./stage/stage";
+import { RoomBackdrop } from "../likeness/RoomBackdrop";
 import "./home.css";
 
 const offAir = tune([]);
@@ -322,7 +323,7 @@ function Over({
           {beside(stage)}
         </Purse>
         <div className="hm-tools">
-          {tools(stage, seen)}
+          <RoomBackdrop.Provider value={stage}>{tools(stage, seen)}</RoomBackdrop.Provider>
           {seen.home.items.some((it) => it.on && television(it.good)) && (
             <Broadcast edition={broadcast} stage={stage}>
               {seen.ready &&

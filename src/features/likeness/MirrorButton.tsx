@@ -26,13 +26,6 @@ export function MirrorButton({ stage, name, resident }: Fit) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    stage.inMirror = open;
-    if (open) stage.blur();
-    return () => {
-      stage.inMirror = false;
-    };
-  }, [open, stage]);
-  useEffect(() => {
     stage.mirror = () => setOpen(true);
     return () => {
       stage.mirror = null;

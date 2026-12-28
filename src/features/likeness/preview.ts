@@ -10,6 +10,7 @@ import { Body } from "../skirmish/figures/body";
 import { CAST, figureOf, type Look } from "../skirmish/skirmishCast";
 import { IDLE } from "../home/stage/acts";
 import { clothing } from "./dress";
+import { PreviewPace } from "./previewSurface";
 
 export type Light = "day" | "neon" | "amber" | "frost";
 export type Pose = "still" | "idle" | "walk" | "ready";
@@ -75,7 +76,12 @@ export class Preview {
   private paused = matchMedia("(prefers-reduced-motion: reduce)").matches;
   private deployed: Device | undefined;
 
-  constructor(canvas: HTMLCanvasElement) {
+  private pace = new PreviewPace();
+
+  constructor(
+    canvas: HTMLCanvasElement,
+    private readonly rest?: () => void,
+  ) {
     const gl = canvas.getContext("webgl2", {
       alpha: true,
       antialias: true,
@@ -171,7 +177,11 @@ export class Preview {
     this.zoom = zoom;
     this.light = light;
     if (this.paused !== paused) this.previous = performance.now();
+    if (this.paused && !paused) this.pace.optIn();
     this.paused = paused;
+    this.draw();
+  }
+  redraw() {
     this.draw();
   }
   deploy(device?: Device) {
@@ -179,9 +189,21 @@ export class Preview {
     this.draw();
   }
   private tick = () => {
-    if (performance.now() - this.previous < 1000 / 30 - 1) {
+    const delay = performance.now() - this.previous;
+    if (delay < 1000 / 30 - 1) {
       this.frame = requestAnimationFrame(this.tick);
       return;
+    }
+    if (this.rest) {
+      const inspecting =
+        this.pose === "still" &&
+        !this.parts.some(
+          (p) => p.device && (p.device === this.deployed ? 1 : 0) !== (p.extension ?? 0),
+        );
+      if (this.pace.hold(delay, inspecting)) {
+        this.rest();
+        return;
+      }
     }
     this.draw();
   };
