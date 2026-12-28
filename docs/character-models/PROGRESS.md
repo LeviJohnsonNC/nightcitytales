@@ -235,3 +235,9 @@ Next — Commit posture changes. Calibrate pale braid and dyed hair colors again
 e9fdb794 records role postures. The strand shader now preserves light pigment above dark roots and carries contrasting accents through minification. Look at pigment vs pig3 (WebKit), neutralBase/neutralA, emberWeight vs emberShade day, night and walk (Metal), latestE and closeNow. pigCheck scoped lint (existing warning), typecheck and 94 tests passed. The wide inspection also revealed abrupt hairline joins in the two swept styles.
 
 Next — Push stance and pigment changes. Feather abrupt mohawk and undercut hairlines, examine outfits and equipment in the game, rebuild role badges, finish gallery, films, full validations and #597 review.
+
+## 2026-12-28 07:14:26 UTC · codex/night-city-character-models at 90e83069
+
+90e83069 pushed, 15 jobs green and one still running. Local groom update adds combed banks to the two swept cuts and blends the nape, scalp, buzz dye and shading from every angle. Compare fringeBefore, fringeC, napeA through D, buzzE through buzzGt (WebKit). The compact board grew by 15,154 compressed bytes. fringeCheck scoped lint (one existing warning), typecheck and all 94 focused tests passed. Latest lineup also shows similar headgear on two pairs of enemies.
+
+Next — Commit the groom and nape pass. Check Bulwark, Aegis, Ox and Kiln with their equipment, refine their silhouette and run the relevant scene and model checks. Complete badges, gallery, footage, wider checks and #597.

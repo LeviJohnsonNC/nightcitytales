@@ -57,11 +57,80 @@ function fringe(m: Sculpt, sidePart: boolean) {
   }
 }
 
+// Short, combed-in hairs on either side of the crest. Trace the actual
+// skull in scalp coordinates rather than imposing an oval around it.
+// The undercut has one exposed bank. The ridge has one on each side.
+function bank(m: Sculpt, part: boolean, s: number) {
+  const rand = noise((part ? 8465 : 1563) + s);
+  const edge = part
+    ? spline(
+        [0.57, 193, 0.39],
+        [0.84, 142, 0.8],
+        [1.22, 106, 1],
+        [1.6, 99, 1],
+        [1.98, 108, 1],
+        [2.35, 132, 0.91],
+        [2.64, 164, 0.42],
+      )
+    : spline(
+        [0.19, 210, 0.26],
+        [0.42, 161, 0.76],
+        [0.58, 101, 1],
+        [0.88, 57, 1],
+        [1.57, 45, 1],
+        [2.31, 62, 1],
+        [2.57, 112, 0.99],
+        [2.71, 193, 0.9],
+        [2.77, 304, 0.82],
+        [2.83, 413, 0.6],
+        [2.96, 504, 0.21],
+      );
+  const count = part ? 41 : 67;
+  const rows = m.room ? count : count * 4;
+  for (let i = 0; i < rows; i++) {
+    const fine = i >= count;
+    const u = ((i % count) + rand()) / count;
+    const [angle, level, length] = edge(u);
+    const a = s * angle;
+    const y = level + (rand() - 0.32) * (fine ? 38 : 19);
+    const root = above(a, y, -1.7);
+    const direction = unit(
+      part
+        ? [s * 0.69, 0.73 * Math.cos(a), 0.81]
+        : [s * 0.61, Math.cos(a), Math.sin(angle * 0.87) * 1.4 - 0.42],
+    );
+    const scale = (fine ? 0.46 + rand() : 0.8 + 0.58 * rand()) * length;
+    const lift = mul(direction, 20 * scale);
+    const lean = mul([s * (rand() * 7 - 4), -6 - rand() * 9, 11 + 13 * rand() - 15 * u], scale);
+    const tuck = add(mul(lean, 0.87), [-s * (14 + rand() * 13) * scale, 0, 0]);
+    const path = sweep(
+      root,
+      above(a, y - 14, 3 + rand() * 5),
+      add(add(root, mul(lift, 0.76)), mul(lean, 0.54)),
+      add(add(root, lift), tuck),
+    );
+    ribbon(
+      m,
+      path,
+      unit(add(direction, [s, 0, 0.24])),
+      fine ? 0.11 + rand() * 0.26 : 1.27 + rand() * 2.42,
+      "straight",
+      rand(),
+      rand() * 0.1,
+      0.43,
+      [0, -1, 1.6],
+      7,
+    );
+  }
+}
+
 // A central ridge following the skull. Rather than extrude cones out of a
 // cap, let the roots rise almost vertically and comb the tips backwards.
 export function mohawk(m: Sculpt) {
   m.part = "hair-mohawk";
   fringe(m, false);
+  bank(m, false, -1);
+  bank(m, false, 1);
   const rand = noise(16722);
   for (let i = 0; i < 406; i++) {
     const fine = i >= 166;
@@ -78,7 +147,9 @@ export function mohawk(m: Sculpt) {
     const rootZ = 1683 + (102 - 6 * lane * lane) * sin;
     const h = (72 + rand() * 37) * (1 - 0.33 * Math.abs(lane)) * (1 - 0.7 * t) * (0.6 + 0.4 * fade);
     const reach = Math.min(1, 2.6 * t + 0.48);
-    const drift = lerp(8, 72, reach) * (1 - 0.37 * t) * (1 - 0.45 * lane * lane) + rand() * 12;
+    const drift =
+      (lerp(8, 72, reach) * (1 - 0.37 * t) * (1 - 0.45 * lane * lane) + rand() * 12) *
+      (1 - 0.67 * smooth(0.85, 1, t));
     const crest = sin * 0.44 + 0.58;
     const flare = rand() * 12 - 6;
     const curve = sweep(
@@ -202,6 +273,7 @@ export function undercut(m: Sculpt) {
     lerp(86, 78, Math.abs(Math.sin(a))) + 24 * (1 - Math.cos(a)) + Math.sin(a) * 25;
   cap(m, "straight", 5, edge, 0.61);
   fringe(m, true);
+  bank(m, true, -1);
   for (let i = 0; i < 272; i++) {
     const fine = i >= 106;
     m.detail = fine;
@@ -215,8 +287,8 @@ export function undercut(m: Sculpt) {
     const rise = (30 + 28 * front) * (1 - 0.43 * back) + rand() * 13;
     const curl = rand() * 42 + wave * 0.66;
     const curve = spline(
-      [-40 + x * 0.43, y * 0.89, roof - 23],
-      [-44 + x * 0.6, y * 1.04 + 6, roof - 3],
+      [-36 + x * 0.43, y * 0.77, roof - 17],
+      [-43 + x * 0.6, y * 0.978 + 6, roof + 1],
       [-26 + x * 0.65, y * 1.05 + front * 13, roof + rise * 0.73],
       [10 + x, y * 1.12 + front * 9, roof + rise],
       [51 + x * 0.74, y * 1.09, roof + rise * 0.72 - 4],
@@ -238,4 +310,34 @@ export function undercut(m: Sculpt) {
     );
   }
   m.detail = false;
+  // Make the shorter layers at the back follow the same sweep as
+  // the forelock. These reach down to the skull where the cap ends.
+  for (let i = 0; i < (m.room ? 24 : 94); i++) {
+    const fine = i >= 24;
+    const u = ((i % 24) + rand()) / 24;
+    const a = lerp(-2.4, -3.96, u);
+    const y = 139 + 10 * Math.sin(u * 5) + 17 * rand();
+    const drift = (0.48 + 0.51 * rand()) * (1 - 0.62 * u);
+    const p = above(a, y, 0);
+    const c = spline(
+      above(a, y + 1, -3),
+      above(a - 0.03, y - 16, 4.3),
+      add(p, [12 * drift, -3 - rand() * 7, 19 * drift]),
+      add(p, [27 * drift, -3 - rand() * 8, 37 * drift]),
+      add(p, [45 * drift, 6 - rand() * 10, 46 * drift]),
+      add(p, [67 * drift, 12 + rand() * 10, 39 * drift]),
+    );
+    ribbon(
+      m,
+      c,
+      [0, -0.83, 0.56],
+      fine ? 0.17 + rand() * 0.34 : 3 + rand() * 4,
+      "straight",
+      rand(),
+      rand() * 0.14,
+      0.59,
+      [3, -4, -8],
+      12,
+    );
+  }
 }

@@ -1,4 +1,4 @@
-**Models · 2026-12-28 07:05:51 UTC** · codex/night-city-character-models from e1928373, checked through e9fdb794. [Evidence and checkpoints](character-models/PROGRESS.md). Push stance and pigment changes. Feather abrupt mohawk and undercut hairlines, examine outfits and equipment in the game, rebuild role badges, finish gallery, films, full validations and #597 review.
+**Models · 2026-12-28 07:14:26 UTC** · codex/night-city-character-models from e1928373, checked through 90e83069. [Evidence and checkpoints](character-models/PROGRESS.md). Commit the groom and nape pass. Check Bulwark, Aegis, Ox and Kiln with their equipment, refine their silhouette and run the relevant scene and model checks. Complete badges, gallery, footage, wider checks and #597.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

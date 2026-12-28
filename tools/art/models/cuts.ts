@@ -443,8 +443,10 @@ function tuck(m: Sculpt) {
 export function cuts(m: Sculpt) {
   m.joint = "head";
   m.part = "hair-buzz";
-  cap(m, "coil", 2.02, (a) => line(a) - 29, 0, "nap");
-  babyHair(m, (a) => line(a) - 42, 9133, 2.52);
+  // The short fibres give way to stubble before the base of the skull.
+  const buzz = (a: number) => line(a) - 29 - 88 * smooth(0.08, -0.69, Math.cos(a));
+  cap(m, "coil", 2.02, buzz, 0, "nap");
+  babyHair(m, (a) => buzz(a) - 13, 9133, 2.52);
   tuck(m);
   lengths(m);
   lengths(m, true);

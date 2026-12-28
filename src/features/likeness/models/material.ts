@@ -10,6 +10,15 @@ import { fit } from "./tailor";
 import { WOUNDS } from "@/features/skirmish/figures/shaders";
 import { FINISH as F } from "./format";
 
+// Back of the neck. The jaw and neck have independent UVs and the neck
+// follows the shoulders. Meet on a single patch of skin behind the ears.
+const nape = `
+float nape(vec3 p){
+  float band=p.z+.008*p.x*p.x;
+  return (1.-smoothstep(-38.,-3.,p.y))*smoothstep(1550.,1606.,band)*(1.-smoothstep(1641.,1689.,band));
+}
+`;
+
 export const vertex = `#version 300 es
 precision highp float;
 layout(location=0) in vec3 position;
@@ -20,6 +29,7 @@ layout(location=4) in vec2 bones;
 layout(location=5) in vec3 travel;
 layout(location=6) in vec2 curl;
 ${fit}
+${nape}
 uniform mat4 view;
 uniform mat4 skin[${BONES.length}];
 uniform vec4 expression;
@@ -89,6 +99,10 @@ void main() {
     local.y+=1.35*lift-1.68*abs(pull)-.84*min(tension,0.);
     local.z+=tension*(3.26-1.09*smoothstep(65.,131.,face.x))+pull*4.24+lift*2.3;
   }
+  if((material.z==${F.head}.||material.z==${F.neck}.)&&reg[2].y<.5){
+    vec3 back=normalize(vec3(p.x,p.y+16.,-16.));
+    n=mix(n,back,nape(p));
+  }
   if(!rigid)local=fitTo(local,joints.x);
   mat4 bone=skin[int(joints.x+0.5)]*(1.-joints.z)+skin[int(joints.y+0.5)]*joints.z;
   vec4 world=bone*vec4(local*.001,1.);
@@ -148,6 +162,7 @@ vec3 swatch(sampler2D art, vec2 size, vec4 uv, float by){
 float gauss(float x,float width){
  float q=x/width; return exp(-q*q);
 }
+${nape}
 ${complexion}
 ${eyes}
 ${detail}
@@ -272,9 +287,15 @@ void main(){
        float edge=smoothstep(.48,.965,tip);
        float bristle=hash2(floor(vec2(uv.x+.73*bound.z,uv.y)*1.79));
        float grain=(bristle-.5)*.12*(.43+edge);
-       vec3 shade=mix(vec3(.034,.026,.031),tint,.87);
-       base=mix(shade*(.55+fibre),base,.14);
-       base=mix(base,paint[1]*(.57+.36*v),.046+(marks[3].w==7.?.24:.5)*edge)+grain;
+       if(marks[3].w==6.){
+         vec3 p=bound-vec3(0.,-2.,1666.);
+         base=scalpHair(paint[1]*.76,p)*(1.+.54*(fibre-.23))+.48*grain;
+         ao=mix(ao,.98,edge);
+       }else{
+         vec3 shade=mix(vec3(.034,.026,.031),tint,.87);
+         base=mix(shade*(.55+fibre),base,.14);
+         base=mix(base,paint[1]*(.57+.36*v),.046+(marks[3].w==7.?.24:.5)*edge)+grain;
+       }
     }
     if(part==${F.scruff}){
         float saturated=max(max(paint[3].r,paint[3].g),paint[3].b)-min(min(paint[3].r,paint[3].g),paint[3].b);
@@ -296,7 +317,17 @@ void main(){
     uv.x-=expression.y*7.*cornea;
     if(!vex){
       base=exposed(uv,by,scalp,neck,part==${F.face});
+      float blend=(scalp||neck)?nape(bound):0.;
+      if(blend>0.){
+        vec2 patchUV=vec2(reg[0].x+bound.x*1.72,193.-(bound.z-1612.)*1.63);
+        vec3 patchColor=texture(portrait,patchUV/vec2(1774.,887.),-.36).rgb;
+        float spine=gauss(bound.x,8.6);
+        float fold=gauss(bound.z+.013*bound.x*bound.x-1622.,7.3);
+        base=mix(base,patchColor*(.76-.057*spine-.062*fold),blend);
+        ao=mix(ao,.89,blend);
+      }
       base=dyedSkin(base,cornea);
+      if(neck&&blend>0.)base=mix(base,scalpHair(base,bound-vec3(0.,-2.,1666.)),blend);
       if(scalp) {
          base=characterSkin(base,uv,eye,cornea,glint);
          base=beard(base,bound-vec3(0.,-2.,1666.));

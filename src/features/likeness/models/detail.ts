@@ -18,6 +18,13 @@ float stipple(vec2 p,float density){
  return (1.-smoothstep(.035,.235,d))*smoothstep(density,.96,n);
 }
 
+// Very short hair has no exposed ends long enough for a dip dye.
+// Carry the accent through the same short, combed stripe at every angle.
+vec3 cropTint(vec3 p){
+  float x=p.x+.16*p.y-19.+1.7*sin(.08*p.y);
+  float stripe=.83*band(x,0.,11.)+.66*band(x,14.,3.);
+  return mix(paint[3],paint[4],style.y*stripe);
+}
 vec3 scalpHair(vec3 base,vec3 p){
   float styleId=marks[0].x;
   if(styleId<.5)return base;
@@ -51,7 +58,18 @@ vec3 scalpHair(vec3 base,vec3 p){
   float density=mix(.84,.39,shortCut);
   density+=shortCut*(.54*smoothstep(3.,36.,d)+.045*gauss(d-6.,4.));
   vec3 tint=paint[3];
-  if(styleId==2.)tint=mix(tint,paint[4],.48*style.y*gauss(p.x-19.,10.));
+  if(cut==6.){
+    // One taper across the fibres and scalp. Shorter hairs catch less
+    // light and show more of the underlying skin near the hairline.
+    float slope=1.-smoothstep(-83.,65.,p.y);
+    float hairline=d+recess*.3+1.3*sin(.184*p.x);
+    float density=smoothstep(-6.,mix(22.,46.,slope),hairline+seed*3.);
+    float nap=hash2(floor(vec2(p.y,p.z+p.x*.52)*1.75));
+    float contrast=1.-.8*smoothstep(.48,2.86,length(fwidth(p)));
+    float dye=.35+.36*density+contrast*(.12*(nap-.5)+.09*(seed-.5));
+    vec3 colour=cropTint(p)*dye+vec3((nap+seed-1.)*.055*contrast);
+    return mix(base,colour,sat(density*(.95+.16*contrast*(seed-.5))+.065*seed*smoothstep(-11.,10.,d)));
+  }
   float grow=smoothstep(-12.,14.,d);
   float trim=smoothstep(0.,18.,d)*shortCut;
   float root=(.88+.14*seed)*density*grow;
@@ -69,10 +87,23 @@ vec3 scalpHair(vec3 base,vec3 p){
     root=max(root,.41*grown+min(.57,root));
     root*=.8+.2*gauss(d-6.,15.);
   }
-  if(cut==6.){
-    float hairline=d+recess*.3+2.*sin(.184*p.x);
-    float shortHair=smoothstep(-6.,8.,hairline+seed*2.8);
-    root=mix(root,max(root,.68*shortHair+.048*seed),.89);
+  // The cropped hair under a ridge is thickest a few millimetres
+  // before the long locks emerge. Match their path over the skull.
+  if(cut==2.||cut==4.||cut==3.){
+    float taper;
+    if(cut==2.){
+      float front=smoothstep(78.,92.,p.y);
+      float nape=1.-smoothstep(-43.,48.,p.z);
+      float width=29.-front*16.-nape*17.;
+      float crest=1.-smoothstep(width-4.,width+23.,abs(p.x)+5.*(seed-.5));
+      taper=crest*smoothstep(-11.,4.,d-5.);
+    }else{
+      float exposed=smoothstep(-4.,25.,cut==3.?p.x:-p.x);
+      float arc=max(70.,96.-.0044*p.y*p.y);
+      taper=smoothstep(-23.,3.,p.z-arc+7.*seed)*(.36+.64*exposed)*smoothstep(-6.,9.,d);
+    }
+    root=mix(root,.99,taper);
+    roots*=1.-.45*taper;
   }
   if(styleId>=3.){
     // A double razor line above the temple, slanted back toward the ear.
