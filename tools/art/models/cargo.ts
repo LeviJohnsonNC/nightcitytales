@@ -341,7 +341,9 @@ export function cargo(m: Sculpt) {
       m.part = style;
       const formal = style === "pressed",
         snug = style === "slim";
-      const length = formal ? 952 : 875;
+      // The riding cuff clears a high-top by about 50 mm. Denim falls
+      // slightly lower. Both taper inside the taller combat boot.
+      const length = formal ? 952 : snug ? 898 : 907;
       const finish = formal ? "dress" : snug ? "carbon" : "denim";
       const scan = formal ? legScan : streetScan;
       const pattern = (u: number, t: number): Vertex => {

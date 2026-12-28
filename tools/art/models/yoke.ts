@@ -2,6 +2,57 @@ import { type Sculpt, type Vertex, TAU, smooth, lerp, bell } from "./mesh";
 import { leather } from "./leather";
 
 type Surface = (a: number, d: number, e?: number) => Vertex;
+/** This saddle runs across the shoulder from the front of the collar to
+ * the back yoke. The arm is free to roll under it in a two-handed stance.
+ * Measure the slider and the piping on the same cut as the sling. */
+export function saddle(m: Sculpt, panel: Surface) {
+  for (const side of [1, -1]) {
+    const yoke = (u: number, t: number, h = 0): Vertex => {
+      const centre = Math.sin(Math.PI * u);
+      const start = lerp(0.54, 0.479, t);
+      const a = side * lerp(start, Math.PI - start, u);
+      const d = lerp(-24, 43 + 67 * centre + 29 * smooth(0.49, 0.96, u), t);
+      const edge = Math.min(u * 2.27, (1 - u) * 2.27, t, 1 - t);
+      const welt = bell(edge - 0.059, 0.028);
+      const lift = lerp(
+        -3.1,
+        0.82 + 4.32 * smooth(0, 0.184, edge) + 1.63 * welt + h,
+        smooth(-23, -1, d),
+      );
+      const v = panel(a, d, lift);
+      return {
+        ...v,
+        uv: leather((u - 0.5) * 202, t * 132, 0.32 + 0.22 * centre, 0.097, 0.24 + welt * 0.5),
+        occlusion: 0.75 + 0.21 * smooth(0, 0.077, edge),
+      };
+    };
+    m.patch("welt", 36, 13, yoke, false, side < 0);
+    m.detail = true;
+    for (const edge of [0.917, 0.986])
+      m.tube(
+        edge > 0.93 ? "frame" : "welt",
+        5,
+        38,
+        (u) => yoke(u, edge, 1.42).p,
+        edge > 0.93 ? 1.71 : 1.45,
+        (u) => ({ uv: leather(199 * (u - 0.5), 119, 0.68, 0.39, 0.72) }),
+      );
+    for (const u of [0.027, 0.973]) {
+      m.tube("ink", 6, 13, (t) => yoke(u, t, 1.13).p, 1.42);
+      const v = yoke(u < 0.5 ? 0.052 : 0.943, 0.76, 3).p;
+      m.stud("frame", v, [5.5, 4.9, 5.5], {}, 8);
+      m.stud(
+        "nickel",
+        [v[0] + side * 1.24, v[1] + (u < 0.5 ? 2.2 : -2.2), v[2] + 2.1],
+        [3.34, 2.7, 3.34],
+        {},
+        8,
+      );
+    }
+    m.detail = false;
+  }
+}
+
 /** An inset in the dyed sleeve. The piping, stitched edge and rolled
  * sides have the same shoulder/chest weights as the fabric underneath. */
 export function shoulder(m: Sculpt, span: Surface, right: boolean, coat: boolean) {

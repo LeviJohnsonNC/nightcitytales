@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { gripUp, type Bones } from "@/features/play/people/bones";
 import { BUILT, type HeldKind } from "@/features/play/people/figureParts";
-import { dot, len, sub, at, unit, along, type Frame } from "@/features/play/people/frames";
+import { dot, len, sub, at, unit, along, mix, type Frame } from "@/features/play/people/frames";
 import { Body } from "@/features/skirmish/figures/body";
 import { RELOAD, FINISH, type Manner } from "@/features/skirmish/figures/moves";
 import { heldFits, supporting } from "../models/hands";
@@ -112,6 +112,38 @@ describe("visible grips", () => {
       }
       last = now;
     }
+  });
+  it("carries the stock inside the firing elbow on both frames", () => {
+    for (const manner of ["runner", "heavy"] as const)
+      for (const woman of [false, true]) {
+        const body = actor("rifle", manner, woman);
+        body.mode = "ready";
+        body.quiet = true;
+        body.settle();
+        const {
+          bones: { grip, armR, foreR, handR },
+        } = fit(body);
+        // A conservative box around the stock in rifle.ts. Allow a
+        // full sleeve on the arm, tapering toward the trigger hand.
+        for (const [start, end, r0, r1] of [
+          [armR.o, foreR.o, 0.072, 0.067],
+          [foreR.o, handR.o, 0.067, 0.032],
+        ] as const) {
+          for (let i = 0; i <= 16; i++) {
+            const t = i / 16;
+            const d = sub(mix(start, end, t), grip.o);
+            const x = dot(d, grip.x),
+              y = dot(d, grip.y),
+              z = dot(d, grip.z);
+            const distance = Math.hypot(
+              Math.max(0, Math.abs(x) - 0.024),
+              Math.max(0, -0.321 - y, y + 0.168),
+              Math.max(0, z - 0.07, (y < -0.25 ? -0.049 : -0.016) - z),
+            );
+            expect(distance, manner).toBeGreaterThan(r0 * (1 - t) + r1 * t);
+          }
+        }
+      }
   });
   it("braces the two-handled pieces but keeps a knife in one hand", () => {
     for (const kind of ["gatling", "flame", "sword", "club", "knife", "bow"] as const) {

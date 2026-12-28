@@ -117,6 +117,8 @@ const READY: Record<Manner, Partial<Record<Hold, Stand>>> = {
       head: [14, 1],
       right: [0.21, 0.15, 1.07],
       aim: [-0.55, 0.78, -0.42],
+      // Open the elbow around the butt pad while the muzzle points down.
+      rightElbow: [1, 0.62, -0.52],
       both: 1,
     },
   },
@@ -161,7 +163,7 @@ const READY: Record<Manner, Partial<Record<Hold, Stand>>> = {
       right: [0.22, 0.13, 1.03],
       aim: [-0.35, 0.93, -0.22],
       both: 1,
-      rightElbow: [1, -0.4, -0.7],
+      rightElbow: [1, 0.23, -0.57],
       rightFoot: [0.23, -0.22, 0.08],
       leftFoot: [-0.2, 0.17, 0.08],
       rightToe: [0.6, 1, 0],

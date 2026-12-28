@@ -1,5 +1,5 @@
 import { webbing } from "./webbing";
-import { zip } from "./yoke";
+import { saddle, zip } from "./yoke";
 import { pressed } from "./pressed";
 import { type V } from "@/features/play/people/frames";
 import { type Cut, patterns } from "./patterns";
@@ -234,7 +234,10 @@ export function jackets(m: Sculpt) {
       };
     });
     collar(m, cut);
-    if (cut === "street") zip(m, (a, d, h) => point(cut, a, d, h));
+    if (cut === "street") {
+      saddle(m, (a, d, h) => point(cut, a, d, h));
+      zip(m, (a, d, h) => point(cut, a, d, h));
+    }
     m.detail = true;
     m.tube(
       "rubber",

@@ -391,3 +391,15 @@ Next — Check the latest cuffs at rest and in stride. Validate and commit, then
 Jean tests passed with 408 checks across 33 files, typecheck and scoped lint (one existing warning). matchC and jeansE show distinct knees, dark stretch side seam, correct skirt and cyberleg, and no smeared pull in stride. Retried the failed registry pull alone on 0eb249c4.
 
 Next — Review the shoulder, sleeve pocket, rifle carry and exposed ankle in close-up. Recheck phones and rooms and produce gallery, badges and footage before final gates and PR review.
+
+## 2026-12-28 10:17:36 UTC · codex/night-city-character-models at 73bc8f34
+
+Pushed revision 0eb249c4 reached 16/16 after a fresh migration runner. Local 73bc8f34 fits denim and carbon. On top of that, tools/art/models now cuts a shoulder saddle, recessed sleeve pocket, fitted sling and lower cuff. In skirmish moves the two lowered rifle elbow directions clear the stock without moving the grip. Compared shoulderA–B, elbowA–B, holdNew1/3/4/5, holdTop. All six hand checks passed including a new stock-distance test. Awaiting wider tests on this batch.
+
+Next — Verify the sleeve and shoe line across outfit cuts, run scoped checks, commit and push. Finish the downloadable cast viewer, battle and apartment reviews, footage, badges and full checks before marking #597 ready.
+
+## 2026-12-28 10:19:42 UTC · codex/night-city-character-models at 73bc8f34
+
+The shoulder and clearance pass cleared typecheck, scoped lint (one existing Fast Refresh warning) and all 2,744 tests in 178 files (shoulderTests). matchD, cuffD/E compared trainers with tall boots on both frames in stride. The private offline viewer rendered all 556 pose combinations for 142 entries without a failed part, page error or network request (castAlbumC).
+
+Next — Visually audit the 142 portraits and phone framing, then the two real scenes. Finalize the review package, refresh badges, run full local and CI gates, and ready #597.

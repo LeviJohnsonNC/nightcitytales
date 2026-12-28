@@ -2,6 +2,7 @@ import { MATERIALS } from "@/features/likeness/models/wardrobe";
 import { bind } from "@/features/likeness/models/hands";
 import { mix } from "@/features/play/people/frames";
 import { armSpace } from "./arms";
+import { leather } from "./leather";
 import { shoulder as topPanel } from "./yoke";
 import { patterns, type Cut } from "./patterns";
 import { Sculpt, type Vertex, section, bell, smooth, clamp, lerp, TAU } from "./mesh";
@@ -130,6 +131,50 @@ export function sleeveCut(side: Side, cut: Cut | "bare" | "bionic") {
     pattern,
   } as const;
 }
+// Cut the utility pocket below the rolled leather cap. Join all
+// four edges to the sleeve, including the recessed track for the pull.
+function flightPocket(
+  m: Sculpt,
+  span: ReturnType<typeof sleeveCut>["span"],
+  right: boolean,
+  coat: boolean,
+) {
+  const edge = (u: number, t: number, lift = 0): Vertex => {
+    const a = 0.575 + 1.5 * u;
+    const bevel = smooth(0, 0.117, Math.min(u, 1 - u, t, 1 - t));
+    const d =
+      (coat ? 92 : 75) + t * 111 + (u - 0.5) * 13 - 9 * smooth(0.81, 1, t) * Math.abs(u - 0.5);
+    const track = bell(t - 0.227, 0.041);
+    const bead = bell(Math.min(u, 1 - u, t, 1 - t) - 0.065, 0.038);
+    const tip = span(a, d, 0.52 + bevel * 6.79 + lift - 3.1 * track + bead * 1.88);
+    return {
+      ...tip,
+      uv: leather((u - 0.5) * 108, t * 102, 0.34 + 0.13 * bevel, 0.027, 0.47 * bead),
+      occlusion: 0.71 + 0.24 * bevel - 0.23 * track,
+    };
+  };
+  m.patch("welt", 15, 16, edge, false, !right);
+  m.detail = true;
+  for (const v of [0.177, 0.255])
+    m.tube("frame", 5, 19, (t) => edge(0.096 + 0.81 * t, v, 2.39).p, 1.43);
+  for (const side of [0.086, 0.914])
+    m.tube("ink", 4, 10, (t) => edge(side, 0.09 + 0.82 * t, 1.06).p, 1.01);
+  const pull = edge(0.184, 0.231, 5).p;
+  m.stud("nickel", pull, [5.82, 5.43, 5.48], {}, 8);
+  const tag = (u: number, t: number) =>
+    edge(0.173 + 0.102 * u + 0.085 * t, 0.22 + t * 0.34, 5 + 2.3 * t);
+  m.patch(
+    "welt",
+    4,
+    9,
+    (u, t) => ({ ...tag(u, t), uv: leather(u * 12, t * 44, 0.68, 0.67, 0.47) }),
+    false,
+    !right,
+  );
+  m.tube("nickel", 5, 5, (t) => tag(t, 0.765).p, 1.41);
+  m.detail = false;
+}
+
 function tailor(m: Sculpt, side: Side, cut: Cut | "bare" | "bionic") {
   const {
     span,
@@ -201,7 +246,8 @@ function tailor(m: Sculpt, side: Side, cut: Cut | "bare" | "bionic") {
     m.part = "upper-" + cut + suffix;
   }
   if (!exposed) {
-    if (!tight && !crisp) {
+    if (cut === "street" || cut === "duster") flightPocket(m, span, right, cut === "duster");
+    else if (!tight && !crisp) {
       // Folded pen pocket on the outer arm. Its piping bridges the
       // photographic front/back seam even when the elbow points at camera.
       const at = (u: number, t: number, h: number) =>

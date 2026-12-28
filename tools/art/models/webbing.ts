@@ -16,7 +16,11 @@ export function webbing(m: Sculpt, name: string, surface: Pattern) {
     const turn = lerp(-0.79, -0.5, rise) + 1.53 * t * t + 0.24 * t + 0.34 * wrap;
     const bias = x * (0.3 - 0.14 * wrap);
     const d = lerp(12, 397, t) + x * (32 * rise + 19 * wrap);
-    const at = surface(front ? turn + bias : Math.PI - turn - bias, d, lift + bevel(u) + h);
+    const at = surface(
+      front ? turn + bias : Math.PI - turn - bias,
+      d,
+      lift + bevel(u) + h + (name === "street" ? 7.7 * smooth(94, 35, d) : 0),
+    );
     return { ...at, uv: [u * 65, t * 738], occlusion: 0.86 + 0.09 * Math.sin(Math.PI * t) };
   };
   for (const front of [true, false]) {
@@ -36,11 +40,13 @@ export function webbing(m: Sculpt, name: string, surface: Pattern) {
   }
   // A short padded yoke turns over the shoulder and into the other half.
   const crest =
-    name === "duster"
-      ? 83
-      : name === "hide" || name === "bunker" || name === "vector" || name === "kevlar"
-        ? 53
-        : 22;
+    name === "street"
+      ? 31
+      : name === "duster"
+        ? 83
+        : name === "hide" || name === "bunker" || name === "vector" || name === "kevlar"
+          ? 53
+          : 22;
   m.patch("webbing", 9, 19, (u, t) => {
     const a = strap(u, 0, false).p,
       b = strap(u, 0, true).p;
