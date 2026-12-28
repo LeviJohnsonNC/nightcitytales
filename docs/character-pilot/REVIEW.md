@@ -1,6 +1,6 @@
 # Four faces at play distance
 
-Compare against `2beabe3d` with the same rig, camera, hour, outfit, device scale and action on both sides. Hold further casting until the owner sees the game in motion. Vex is the unchanged control.
+Each pair shows the merged game at `2beabe3d` on the left and the four-character pilot at `e663ae54` on the right. Compare the same rig, hour, outfit, device scale and action. The firing close-up has its own camera study below. Vex is the control. Further casting waits for the owner's visual review.
 
 | Player           | Source | Watch on the turn                                                                                  |
 | ---------------- | ------ | -------------------------------------------------------------------------------------------------- |
@@ -9,6 +9,30 @@ Compare against `2beabe3d` with the same rig, camera, hour, outfit, device scale
 | Diesel · Nomad   | canyon | Jaw hinge, chin and moustache in three-quarter view                                                |
 | Ember · custom   | kaia   | Angular face, dark brown skin in both lights, cheek scar, amber eyes, silver braids with cyan tips |
 | Vex · Solo       | vex    | Red lapel, shades, whiskers and signature stance stay intact                                       |
+
+## Apartment
+
+The cargo container at night, using Follow in a 390 × 764 phone viewport at 2×. Both games look in the same direction at the same instant in the idle. These crops keep the original pixels and framing. Watch Null's hanging hand, Sterling's lapel, Diesel's low shoulder and Ember's thumb at the belt.
+
+![Four before and after pairs in the apartment](Apartment.webp)
+
+## Combat
+
+The opening firing frame as played. The camera starts beside the attack line for the four models, then swings toward profile. Check how the eyes, grip and muzzle read together. Null uses the SMG, Sterling a heavy pistol, Diesel the sniper rifle and Ember an assault rifle.
+
+![Before and after in the live firing close-up](Combat.webp)
+
+### Same camera on both sides
+
+For this comparison alone the browser fed the pilot's shooter through the original firing angle. Everything else, including the new geometry and lighting, stayed live. Both sets of combat pictures are from the same first firing frame in the seeded encounters, cropped equally.
+
+![Both sides through the original camera](Same-camera.webp)
+
+## Studio
+
+Thirty degrees in the game's 3D portrait viewer. All stills are game captures. Cropping, scaling, encoding and titles are the only postproduction.
+
+![Four faces seen at thirty degrees](Faces.webp)
 
 ## Repeatable checks
 

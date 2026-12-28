@@ -1,4 +1,4 @@
-**Four characters · 2026-12-28 17:42:46 UTC** · Night City Tales on codex/character-likeness-pilot from 2beabe3d. Null, Sterling, Diesel and Ember only. [Pilot record](character-pilot/PROGRESS.md) at d6f07835. Refresh only Null, Sterling and Diesel’s stock picker thumbnails. Capture M5 comparison and verification from these exact assets. No wider rollout.
+**Four characters · 2026-12-28 17:56:07 UTC** · Night City Tales on codex/character-likeness-pilot from 2beabe3d. Null, Sterling, Diesel and Ember only. [Pilot record](character-pilot/PROGRESS.md) at e663ae54. Complete the owner gallery and rerun timed-out Playwright checks, then merge origin/main’s creator handoff with the pilot record and test the combination. Hold expansion.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

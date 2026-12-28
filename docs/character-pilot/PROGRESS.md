@@ -69,3 +69,9 @@ Next — Check the rotating hair and refresh the stock picker portraits before t
 D6f07835 staggered the fitted braids and swept the fine hair at the nape. Verified 139 likeness tests and checked both hairstyles in the room and both mesh tiers. Split the additional room meshes by wearer. The original board.bin is byte identical to 2beabe3d. Each pilot adds 48,352 to 81,493 compressed bytes to it. Typecheck, focused lint and 430 tests passed. The recovery tool’s stale sitterForCard import was corrected. Chromium Metal and WebKit passed the extended file failure, repeat retry and context restoration cases (cast/fallback2).
 
 Next — Refresh only Null, Sterling and Diesel’s stock picker thumbnails. Capture M5 comparison and verification from these exact assets. No wider rollout.
+
+## 2026-12-28 17:56:07 UTC · e663ae54
+
+E663ae54 updated only the three stock role thumbnails. The game’s Ember card was identical between the two equipped scenes, distinct on changing to streetwear. The offline review now has 60 angles per head and body per side plus both phone recordings and fixed-camera comparisons. All five paired walks arrived at frames 75 and 135. All opening shots start on frame 48. Vex’s two complete rotations differ by at most one channel level. The stock cards and four side-by-side boards were inspected. Software Chromium timed out late in two checks while processing the recordings. Investigation is open. New main 86af701a adds a separate character creator. The only overlapping file is docs/AI_HANDOFF.md.
+
+Next — Complete the owner gallery and rerun timed-out Playwright checks, then merge origin/main’s creator handoff with the pilot record and test the combination. Hold expansion.
