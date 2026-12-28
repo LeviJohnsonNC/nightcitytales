@@ -152,8 +152,8 @@ function hood(m: Sculpt) {
     const edge = Math.cos(t * Math.PI);
     const fold = 5 * Math.cos(4 * a + 2 * t) + 6 * Math.sin(t * 17 - a * 4);
     const rx = 110 + 26 * t + fold;
-    const z = 1798 - 306 * t + 6 * c - 19 * smooth(0.19, 0.45, t) * smooth(0.44, 1, c);
-    const r = Math.sqrt(Math.max(0.001, 1 - Math.pow(smooth(0.33, -0.019, t), 2.8)));
+    const z = 1805 - 313 * t + 6 * c - 19 * smooth(0.19, 0.45, t) * smooth(0.44, 1, c);
+    const r = Math.sqrt(Math.max(0.001, 1 - Math.pow(smooth(0.33, 0, t), 2.8)));
     const front = 142 + 13 * edge;
     const reach = c > 0 ? front : 149 + fold;
     return [r * rx * s, -17 + r * reach * c + 19 * (1 - r), z] as V;
@@ -164,7 +164,7 @@ function hood(m: Sculpt) {
   };
   m.patch("hat", 65, 32, (u, t) => ({
     p: rim(u, t),
-    uv: [1221 + 133 * Math.cos(TAU * u), 241 + 451 * t],
+    uv: [1314 + 117 * Math.cos(TAU * u), 268 + 401 * t],
   }));
   for (const side of [0, 1]) {
     m.tube("rubber", 7, 35, (t) => rim(side, t), 8.29);

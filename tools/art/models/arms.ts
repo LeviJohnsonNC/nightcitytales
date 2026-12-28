@@ -294,10 +294,10 @@ function lower(m: Sculpt, side: Side, fore: Bone, hand: Bone, chrome: boolean) {
     }
   }
 }
-function fingers(m: Sculpt, side: Side, hand: Bone, metal: boolean) {
+function fingers(m: Sculpt, side: Side, hand: Bone, metal: boolean, gloves = false) {
   m.joint = hand;
   const matte = metal ? "frame" : "skin";
-  const layer = metal ? "alloy" : "skin";
+  const layer = metal ? "alloy" : gloves ? "glove" : "skin";
   const p = armSpace(pose[hand], side, 0.39);
   const palm = [
     // mm, width, depth, UV row and the two sides of the hand.
@@ -333,6 +333,20 @@ function fingers(m: Sculpt, side: Side, hand: Bone, metal: boolean) {
     },
     side < 0,
   );
+  if (gloves) {
+    for (const d of [-30, -10, 10, 30]) {
+      m.stud("rubber", p(18, 65, d), [8.7, 15.7, 11.8], {}, 10);
+      m.tube("frame", 5, 5, (t) => p(24.2, 26 + t * 23, d * 0.94), 2.41);
+    }
+    m.ring(
+      "rubber",
+      21,
+      5,
+      (a, t) => ({ p: p(32 * Math.sin(a), -12 + t * 27, 37.5 * Math.cos(a)) }),
+      side < 0,
+    );
+    m.tube("trim", 5, 5, (t) => p(31, 4, -14 + 28 * t), 2.46);
+  }
   const thumb = (t: number) =>
     p(-4 - 26 * Math.sin(1.65 * t) * t, 16 + 83 * t, 14 + 41 * Math.sin(t * 1.86));
   m.tube(
@@ -455,6 +469,8 @@ export function arms(m: Sculpt) {
     }
     const at = armSpace(pose[fore], side, 0.42);
     const id = side === 1 ? "R" : "L";
+    m.part = "glove" + id;
+    fingers(m, side, hand, false, true);
     m.joint = fore;
     m.part = "seal" + id;
     // The socket rounds over where bare metal meets the upper sleeve.

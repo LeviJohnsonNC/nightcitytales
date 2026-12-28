@@ -53,6 +53,7 @@ export class Models {
     const plates = new Set(models.map((l) => l.plate));
     const cloth = new Set<string>(models.map((l) => l.cloth));
     if (models.some((l) => l.trousers !== "cargo")) cloth.add("tailored");
+    if (models.some((l) => l.utility)) cloth.add("utility");
     if (models.some((l) => l.hard)) cloth.add("ballistic");
     for (const model of models) if (model.armor) cloth.add(model.armor.sheet);
     if (models.some((l) => l.limbs[2] || l.limbs[3])) cloth.add("titanium");
@@ -99,6 +100,8 @@ export class Models {
     const plate = outfit.armor ? bank.textures.get(outfit.armor.sheet) : cloth;
     if (!bank.board || !face || !cloth || !plate) return;
     const leg = bank.textures.get("titanium");
+    const utility = bank.textures.get("utility");
+    if (outfit.utility && !utility) return;
     const ink = bank.textures.get("ink");
     if ((!leg && (outfit.limbs[2] || outfit.limbs[3])) || (!ink && outfit.f.ink === "sleeves"))
       return;
@@ -148,19 +151,20 @@ export class Models {
       // units 4 and 5 between draws. The legacy print atlas uses 15.
       bindSampler(6, "portrait", face);
       bindSampler(14, "clothMap", cloth);
+      bindSampler(21, "utilityMap", utility ?? face);
       bindSampler(18, "vestMap", plate);
       bindSampler(19, "titaniumMap", leg ?? face);
       bindSampler(20, "inkMap", ink ?? face);
       gl.uniform4fv(u("limbs"), outfit.limbs);
       const body = look.kit?.body;
       const armour = outfit.armor;
-      if (body && armour) {
+      if (armour) {
         gl.uniform3fv(u("armorDye"), armour.dyes);
         const damage = who.parts.find((piece) => piece.armor)?.struck ?? 0;
         gl.uniform2f(
           u("condition"),
           armour.gloss,
-          1 - remainingBodySp(body.sp, damage) / Math.max(1, body.max),
+          body ? 1 - remainingBodySp(body.sp, damage) / Math.max(1, body.max) : 0,
         );
       } else gl.uniform2f(u("condition"), 0, 0);
       bindSampler(17, "shieldMap", bank.textures.get("ballistic") ?? face);

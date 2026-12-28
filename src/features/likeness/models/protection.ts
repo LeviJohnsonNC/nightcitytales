@@ -1,4 +1,5 @@
-import { ARMOR_STYLE, type ArmorId, type Shell } from "../equipment";
+import type { Look } from "@/features/skirmish/skirmishCast";
+import { ARMOR_STYLE, type ArmorId } from "../equipment";
 import { hex } from "@/features/play/people/peoplePaint";
 
 // These are cuts and finishes, independent of SP or the rules for a hit.
@@ -15,19 +16,37 @@ const styles = {
   metalgear: ["aegis", "aegis", "powered", 0.196],
 } as const satisfies Record<ArmorId, Protection>;
 
-export function protection(body: Shell | null | undefined, parts: Set<string>) {
-  if (!body) return undefined;
-  const [sheet, model, pad, gloss] = styles[body.id];
-  if (model !== "leathers" && model !== "bodyweight") parts.delete("coat-field");
-  parts.add("shell-" + model);
-  parts.add("pad-" + pad);
-  if (pad === "heavy" || pad === "flak" || pad === "powered") parts.add("knees");
-  if (pad === "medium") parts.add("carrier");
-  if (pad === "powered") parts.add("servo");
-  const { surface, edge, light } = ARMOR_STYLE[body.id];
+/** Uniform silhouettes borrow the player rig and keep their own livery.
+ * Purely visual. No shell (or SP) is added to the combatant. */
+const uniform: Partial<Record<Look["wear"], ArmorId>> = {
+  cop: "light_armorjack",
+  merc: "medium_armorjack",
+  breacher: "heavy_armorjack",
+  hauler: "flak",
+};
+
+export function protection(look: Look, parts: Set<string>, costumed: boolean, knees: boolean) {
+  const body = look.kit?.body;
+  const id = body?.id ?? (costumed ? uniform[look.wear] : undefined);
+  if (!id && !knees) return undefined;
+  const modelId = id ?? "light_armorjack";
+  const [sheet, model, pad, gloss] = styles[modelId];
+  if (id) {
+    if (model !== "leathers" && model !== "bodyweight") parts.delete("coat-field");
+    parts.add("shell-" + model);
+    parts.add("pad-" + pad);
+    if (pad === "heavy" || pad === "flak" || pad === "powered") parts.add("knees");
+    if (pad === "medium") parts.add("carrier");
+    if (pad === "powered") parts.add("servo");
+  }
+  if (knees) parts.add("knees");
+  const { surface, edge, light } = ARMOR_STYLE[modelId];
+  const colors = body
+    ? [surface, edge, light]
+    : [look.colors.top ?? surface, look.colors.trim ?? edge, look.colors.glow ?? light];
   return {
     sheet,
     gloss,
-    dyes: new Float32Array([surface, edge, light].flatMap((c) => hex(c).map((l) => l / 255))),
+    dyes: new Float32Array(colors.flatMap((c) => hex(c).map((l) => l / 255))),
   };
 }

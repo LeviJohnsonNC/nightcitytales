@@ -67,3 +67,9 @@ Next — Checkpoint cyberware in #597. Fit stock cast hardware and occupation-sp
 Pushed cyberware as 05964150. The atlas, compact figures and fitted characters now use one costume book. Added seven new original jackets, vests and uniforms, with separate fitted sleeves, short cuts, rolled cuffs, and authored stock prostheses down to individual hands. The civilian fitting exposed three disconnected ankle seams in the dress shoes. Closed them and checked at a crouch (sock2), alongside gang1, uniform1 and 575 passing focused tests, typecheck and scoped lint.
 
 Next — Checkpoint costume book in #597. Next fit signature accessories and silhouettes, check remaining paths, portraits and weapon detail. Then verify mobile gameplay, budgets, build and CI.
+
+## 2026-12-28 02:43:37 UTC · codex/night-city-character-models at c5915156
+
+Pushed shared costumes as c5915156 and verified both draft jobs. Added three more tailored plates, lit occupational props, armor silhouettes and unit colors, physical jewelry, identity marks, bags, work tools, medical wear, gloves and cloth draped over shoulders and legs. Fixed the first fitting’s skirt UVs, stretched apron panels and hood hotspot. Checked all roles and job groups on Metal, including 37 named humans, revised panels and close-ups in job4, packs4 and seams5. Verified eight crouches on WebKit in motion4. Types, scoped lint and 576 tests passed. Still to verify legacy saved board and life cuts. Magpie stays a drone.
+
+Next — Checkpoint #597. Fit the older board and its shared face crops from the same models. Next finish held weapons and portraits, optimize memory, verify actual scenes, full local checks and CI.

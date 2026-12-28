@@ -128,6 +128,32 @@ describe("the models packed for Studio", () => {
       }
     }
   });
+  it("keeps a uniform cosmetic and differentiates the occupational kits", () => {
+    const fitted = (name: keyof typeof CAST) => design(CAST[name].look);
+    for (const [name, piece] of [
+      ["aegis", "shell-aegis"],
+      ["ox", "backpack"],
+      ["media", "camera"],
+      ["mercy", "medbag"],
+      ["medtech", "cross"],
+      ["oracle", "mantle"],
+      ["vesper", "bag"],
+      ["boyd", "insignia"],
+      ["reyes", "gloveL"],
+      ["noor", "skirt"],
+      ["tech", "apron"],
+      ["deacon", "cables"],
+      ["hound", "studs"],
+      ["saint", "chain"],
+    ] as const) {
+      expect(fitted(name).parts.has(piece), name).toBe(true);
+      expect(CAST[name].look.kit).toBeUndefined();
+    }
+    expect(fitted("mercy").utility).toBe(true);
+    expect(fitted("bulwark").utility).toBe(false);
+    expect(design({ ...CAST.mercy.look, likeness: BASE_FACE }).parts).not.toContain("apron");
+    expect(design({ ...CAST.bulwark.look, likeness: BASE_FACE }).armor).toBeUndefined();
+  });
   it("uses actual head protection and uncovers the same person when it comes off", () => {
     const model = (head: string) =>
       design(reviewDweller(new URLSearchParams({ model: "ember", head, guns: "" }))!.appearance);

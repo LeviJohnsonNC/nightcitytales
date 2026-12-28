@@ -1,4 +1,5 @@
 import { outfit, TOPPED, headOf, type HeadName } from "@/features/play/people/costumes";
+import { accessories } from "./accessories";
 import { protection } from "./protection";
 import { role } from "./casting";
 import { headwear } from "./headwear";
@@ -154,7 +155,7 @@ function cut(look: Look) {
     const id = side === "right" ? "R" : "L";
     const fingers = metal(side) || (id === "L" && extras.has("chromeHand"));
     if (metal(side)) parts.add("metal" + id);
-    parts.add((fingers ? "alloyHand" : "hand") + id);
+    parts.add((fingers ? "alloyHand" : extras.has("gloves") ? "glove" : "hand") + id);
   }
   const clothesCut = garment(
     wear,
@@ -164,7 +165,12 @@ function cut(look: Look) {
     metal("right"),
     costume,
   );
-  const armor = protection(kit?.body, parts);
+  const armor = protection(look, parts, !!costume, extras.has("kneepads"));
+  const utility = accessories(
+    costume,
+    parts,
+    armor && !parts.has("coat-field") && costume?.top === "plate" ? armor.sheet : clothesCut.cloth,
+  );
   if (kit?.bag || kit?.weapons.some((w) => w.mount === "sling")) {
     const panel = kit.body?.id === "kevlar" ? "kevlar" : (armor?.sheet ?? clothesCut.cloth);
     parts.add("sling-" + panel);
@@ -243,6 +249,7 @@ function cut(look: Look) {
     limbs,
     ...clothesCut,
     armor,
+    utility,
     ...cover,
     marks: new Float32Array([
       cover.covered || f.hair === "bald"

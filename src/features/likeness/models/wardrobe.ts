@@ -11,6 +11,9 @@ export const MATERIALS = {
   tailcoat: [0.188, 0.064, "rolled", "pressed"],
   pulse: [0.165, 0.201, "long", "slim"],
   splice: [0.208, 0.164, "bare", "cargo"],
+  veil: [0.235, 0.034, "long", "cargo"],
+  satin: [0.157, 0.158, "bare", "slim"],
+  smock: [0.611, 0.028, "long", "plain"],
   outlaw: [0.159, 0.111, "bare", "cargo"],
   worker: [0.262, 0.032, "long", "cargo"],
   duster: [0.214, 0.059, "long", "plain"],
@@ -58,8 +61,8 @@ export const cuts = {
   punk: "outlaw",
   hoodie: "hoodie",
   scavver: "hoodie",
-  poncho: "hoodie",
-  robe: "duster",
+  poncho: "veil",
+  robe: "veil",
   rough: "duster",
   worker: "worker",
   hivis: "worker",
@@ -68,7 +71,7 @@ export const cuts = {
   shopkeeper: "tailcoat",
   hauler: "field",
   nurse: "triage",
-  doctor: "duster",
+  doctor: "smock",
   sawbones: "triage",
   medic: "field",
   firefighter: "field",
@@ -87,7 +90,9 @@ export function garment(
       ? "moto"
       : costume?.top === "bomber" && wear === "clubber"
         ? "pulse"
-        : cuts[wear];
+        : costume?.top === "dress"
+          ? "satin"
+          : cuts[wear];
   const [middle, gloss, length, standard] = MATERIALS[cut];
   const trousers =
     costume?.legs === "cargo"
@@ -108,6 +113,7 @@ export function garment(
     if (!metal && rolled) parts.add("fore" + side);
     if (!metal && (rolled || length !== "long")) parts.add("wrist" + side);
   }
+  if (cut === "smock" || wear === "robe") parts.add("tails");
   if (cut === "duster") {
     parts.add("tails");
     parts.add(wear === "furcoat" ? "fur" : "stand");
@@ -116,7 +122,12 @@ export function garment(
     for (const name of ["rider", "sleeves", "belt"]) parts.add(name);
   } else {
     parts.add("coat-" + cut);
-    if (length === "bare" || cut === "shell" || cut === "jersey" || cut === "issue")
+    if (
+      (length === "bare" && cut !== "satin") ||
+      cut === "shell" ||
+      cut === "jersey" ||
+      cut === "issue"
+    )
       parts.add("belt");
     for (const side of ["L", "R"] as const) {
       const metal = side === "L" ? metalL : metalR;

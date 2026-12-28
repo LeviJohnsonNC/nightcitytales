@@ -85,6 +85,7 @@ uniform sampler2D hide;
 uniform sampler2D sleeves;
 uniform sampler2D trouserMap;
 uniform sampler2D hardware;
+uniform sampler2D utilityMap;
 uniform sampler2D fibres;
 uniform sampler2D whiskersMap;
 uniform vec4 style;
@@ -199,6 +200,20 @@ void main(){
          glossy+=.072;
       }
     }else{base=mix(base,vec3(.079,.058,.051),.28);glossy=.016;hard=24.;}
+  }else if(part==${F.utility}){
+    base=swatch(utilityMap,vec2(1254),uv,by);
+    float shade=smoothstep(.07,.44,base.r-base.b);
+    float glass=smoothstep(.13,.69,base.b-base.r);
+    base=mix(base,mix(paint[8],base,.48)*min(1.15,base.r*1.38),shade);
+    glossy=.083+.33*glass;hard=39.+63.*glass;
+  }else if(part==${F.suede}){
+    vec3 tex=texture(hide,uv.xy/vec2(1774,887),-.31).rgb;
+    base=vec3(.061,.041,.027)+tex*vec3(1.19,.872,.651);
+    glossy=.045;hard=33.;
+  }else if(part==${F.glove}){
+    vec3 relief=swatch(sleeves,vec2(1536,1024),uv,by);
+    base=vec3(.149,.148,.166)*(.27+relief.r*1.17);
+    glossy=.057;hard=37.;
   }else if(part==${F.titanium}){
     base=chromeFinish(swatch(titaniumMap,vec2(1254),uv,by),true,glossy,hard);
     metal=true;
