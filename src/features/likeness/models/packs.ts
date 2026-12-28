@@ -86,7 +86,7 @@ export function detailFile(part: string) {
   )
     return "visors";
   if (
-    /^(?:cap|beanie|brim|peaked|hardhat|firehat|chef|bandana|scrubcap|catEars|headscarf)$/.test(
+    /^(?:cap|beanie|brim|sunhat|plait-low|peaked|hardhat|firehat|chef|bandana|scrubcap|catEars|headscarf)$/.test(
       part,
     )
   )

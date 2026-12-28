@@ -77,22 +77,71 @@ export function pinned(m: Sculpt) {
   }
   shoulderBraid(m);
 }
-function shoulderBraid(m: Sculpt) {
-  m.part = "plait";
-  const path = spline(
-    [0, -102, 1693],
-    [33, -113, 1669],
-    [71, -87, 1624],
-    [89, -39, 1593],
-    [119, 13, 1573],
-    [127, 74, 1546],
-    [111, 102, 1516],
-    [106, 126, 1470],
-    [102, 156, 1416],
-    [96, 169, 1360],
-    [87, 170, 1304],
-  );
-  const radius = (t: number) => lerp(22, 10, t) * (0.92 + 0.08 * Math.cos(t * TAU * 19));
+export function shoulderBraid(m: Sculpt, low = false) {
+  m.part = low ? "plait-low" : "plait";
+  if (low) {
+    // The edge tucked into the sweatband is smooth. Loose locks fall
+    // forward of each ear and separate again at the cheek.
+    const random = noise(48323);
+    for (const s of [-1, 1])
+      for (let i = 0; i < 9; i++) {
+        const a = i / 8,
+          depth = 61 - a * 51 + 4 * s;
+        const z = 1651 - 23 * Math.sin(a * 4.8) - random() * 19 + 8 * s;
+        const curl = i % 3 === 0 ? 1 : -1;
+        const lift = 12 + random() * 8 - 5 * s;
+        const curve = spline(
+          [s * (15 + a * 49), depth - 3, 1749],
+          [s * (31 + a * 43), depth + 1, 1721 + lift - a * 16],
+          [s * (53 + a * 26), depth + 8, 1706 + lift * 0.69 - a * 27],
+          [s * (64 + a * 18), depth + 3 + curl * 4, 1680 + lift * 0.51 - a * 22],
+          [s * (61 + a * 18) - 3, depth + curl * 5, lerp(z, 1680 - a * 22, 0.49)],
+          [s * (65 + a * 15 + curl * 5), depth - 16, z],
+        );
+        ribbon(
+          m,
+          curve,
+          radial(s * (0.36 + 0.99 * a)),
+          i % 2 ? 0.56 + random() : 2.8 + random() * 3,
+          "wave",
+          random(),
+          i === 4 ? 0.19 : 0.08,
+          0.64,
+          [0, 0, -9],
+          18,
+        );
+      }
+  }
+  // A garden hat leaves the knot at the nape and a work shirt gives
+  // less support than the turned-up collar of a motorcycle jacket.
+  const path = low
+    ? spline(
+        [0, -71, 1654],
+        [33, -91, 1639],
+        [64, -75, 1609],
+        [76, -33, 1580],
+        [101, 9, 1542],
+        [106, 51, 1511],
+        [94, 99, 1479],
+        [87, 137, 1427],
+        [86, 156, 1381],
+        [83, 160, 1326],
+        [92, 154, 1271],
+      )
+    : spline(
+        [0, -102, 1693],
+        [33, -113, 1669],
+        [71, -87, 1624],
+        [89, -39, 1593],
+        [119, 13, 1573],
+        [127, 74, 1546],
+        [111, 102, 1516],
+        [106, 126, 1470],
+        [102, 156, 1416],
+        [96, 169, 1360],
+        [87, 170, 1304],
+      );
+  const radius = (t: number) => lerp(low ? 18 : 22, 10, t) * (0.92 + 0.08 * Math.cos(t * TAU * 19));
   const bind = (t: number) => ({ joint: ["head", "chest", smooth(0.04, 0.47, t)] as const });
   for (let i = 0; i < 3; i++) {
     const phase = (i * TAU) / 3;

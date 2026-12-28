@@ -428,6 +428,17 @@ void main(){
     base*=.85+.14*speck;
     base=mix(base,vec3(.61,.603,.59),sat(.69*wear+.42*scratch*speck));
     glossy=.119+.115*wear;hard=48.;
+  }else if(part==${F.straw}){
+    vec2 grid=uv.xy*vec2(.83,1.19);
+    vec2 keep=1.-smoothstep(vec2(1.27),vec2(4.74),fwidth(grid));
+    float weft=sin(grid.y+.97*cos(grid.x*.59));
+    float warp=cos(grid.x+.6*weft);
+    float row=hash2(vec2(floor(uv.y*.19),floor(uv.x*.065)));
+    float thread=(.23*weft*keep.y+.13*warp*keep.x)+.27*(row-.57);
+    vec3 dye=mix(headDye[0]*vec3(1.,.86,.67),vec3(.25,.088,.062),uv.z);
+    base=dye*(.87+thread+.06*noise3d(bound*.021));
+    if(uv.z>.5)base+=headDye[1]*(band(uv.y,5.,1.26)+band(uv.y,20.,1.14))*.61;
+    glossy=.045;hard=23.;
   }else if(part==${F.quilt}||part==${F.aramid}){
     bool woven=part==${F.aramid};
     base=capPanel(uv.xy,woven);

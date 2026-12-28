@@ -517,7 +517,10 @@ describe("the models packed for Studio", () => {
         expect(look.marks[0] === 0).toBe(hair === "bald");
         for (const part of look.parts) for (const bank of banks) expect(bank, part).toContain(part);
       }
-    expect(design(residentOf("ayu").appearance).parts).toContain("hat-braids");
+    const garden = design(residentOf("ayu").appearance);
+    expect(garden.parts).toContain("sunhat");
+    expect(garden.parts).toContain("plait-low");
+    expect(garden.parts.has("brim")).toBe(false);
     expect(design(CAST.coyote.look).parts).toContain("tieback");
     expect(design(CAST.lawman.look).parts.has("tieback")).toBe(false);
   });

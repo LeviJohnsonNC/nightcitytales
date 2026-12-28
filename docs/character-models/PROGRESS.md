@@ -289,3 +289,9 @@ Next — Inspect the shoulder overlap and strap attachment on light armor and fi
 The upper garment now accounts for the actual rest shoulder offset. Soft armor uses the sleeve's surface and joint weights. Leather leaves the existing quilt exposed, Kevlar gains a flexible pad and stitched retention rows. Compared idle, aiming and crouched (armA, armAimB, armFitC, armFitCrouch and vestLookB). Zero changed pixels in Solo's three shoulder crops. guardFit caught two widened joint types in the extracted sleeve builder. Corrected and guardFit2 passed 333 tests, lint with one HMR warning, and types. 50c1ced4 green 16/16.
 
 Next — Finish the unarmored headwear variations against the cast art, then check the hand and prop close-ups, gallery, actual scenes, complete local gates and CI on #597.
+
+## 2026-12-28 08:18:53 UTC · codex/night-city-character-models at 17c2be19
+
+Replaced Ayu’s generic western hat with woven straw, a sun-bleached edge, loose locks and a low shoulder braid from the T9 venue art. Compared ayuLookB–E across the full turn. Tuned shoulder overlap for hide, shirts and tailored coats in yokeScaleA–C, with zero changed Solo pixels across three crops. yokeFit exposed five missing final texture components in the generator. Fixed them and yokeFit2 passed 333 tests, types and lint with the one existing HMR warning.
+
+Next — Refine uniform and street hats, check hands in motion, gallery, in-game films, full local and PR #597 gates.

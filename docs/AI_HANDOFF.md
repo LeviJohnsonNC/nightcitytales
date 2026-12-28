@@ -1,4 +1,4 @@
-**Models · 2026-12-28 08:09:51 UTC** · codex/night-city-character-models from e1928373, checked through e634b692. [Evidence and checkpoints](character-models/PROGRESS.md). Finish the unarmored headwear variations against the cast art, then check the hand and prop close-ups, gallery, actual scenes, complete local gates and CI on #597.
+**Models · 2026-12-28 08:18:53 UTC** · codex/night-city-character-models from e1928373, checked through 17c2be19. [Evidence and checkpoints](character-models/PROGRESS.md). Refine uniform and street hats, check hands in motion, gallery, in-game films, full local and PR #597 gates.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

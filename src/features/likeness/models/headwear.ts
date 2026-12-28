@@ -59,9 +59,12 @@ export function headwear(look: Look, f: Likeness, parts: Set<string>, eyewear?: 
   const { kit, colors, hat } = look;
   const head = kit?.head?.id;
   const stock = look.likeness || look.signature === "solo" ? "" : look.head;
+  const garden = stock === "brim" && look.sitter?.portrait === "ayu";
   const selected = head
     ? helmet[head]
-    : (eyewear ?? (stock === "goggles" && look.signature === "zero" ? ["wrap"] : pieces[stock]));
+    : garden
+      ? ["sunhat"]
+      : (eyewear ?? (stock === "goggles" && look.signature === "zero" ? ["wrap"] : pieces[stock]));
   for (const id of selected ?? []) parts.add(id);
   // These fittings belong to the character's issued uniform. A player
   // swapping in their own likeness or a helmet always gets the chosen kit.
@@ -74,7 +77,8 @@ export function headwear(look: Look, f: Likeness, parts: Set<string>, eyewear?: 
   // Short styles taper on the scalp. Keep longer ends visible below
   // head armor and open hats, independently of the wearer's body type.
   if (head || ["cap", "beanie", "brim", "hardhat", "bandana"].includes(stock)) {
-    if (f.hair === "ponytail") parts.add("tieback");
+    if (garden && !head && f.hair === "braids") parts.add("plait-low");
+    else if (f.hair === "ponytail") parts.add("tieback");
     else if (f.hair === "curls" || f.hair === "afro") parts.add("hat-curls");
     else if (f.hair === "braids" || f.hair === "bob" || f.hair === "long")
       parts.add("hat-" + f.hair);

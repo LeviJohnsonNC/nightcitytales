@@ -2,6 +2,7 @@ import { add, type V } from "@/features/play/people/frames";
 import { type Finish, Sculpt, TAU, lerp, smooth, bell, spow, type Vertex } from "./mesh";
 import { spline } from "./weft";
 import { panels } from "./headliners";
+import { sunhat } from "./sunhat";
 
 type Hat =
   | "cap"
@@ -237,4 +238,5 @@ export function millinery(m: Sculpt) {
     "kevlarcap",
   ] as const)
     cap(m, id);
+  sunhat(m);
 }
