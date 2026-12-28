@@ -17,7 +17,7 @@ import { File, useStory } from "./File";
 import { fixerLine } from "./lines";
 import { Look } from "./Look";
 import { Meet } from "./Meet";
-import { developed, PRINT } from "./photo";
+import { developed, PRINT } from "./developPhoto";
 import { Photo, photoSays } from "./Photo";
 import { fixerPictures, outfitStill, rolePicture, THE_ROOM, wayPicture } from "./pictures";
 import { Road } from "./Road";
