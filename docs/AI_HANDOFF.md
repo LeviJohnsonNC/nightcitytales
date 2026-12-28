@@ -1,4 +1,4 @@
-**Models · 2026-12-28 09:56:07 UTC** · codex/night-city-character-models from e1928373, checked through 703fd832. [Evidence and checkpoints](character-models/PROGRESS.md). hipCheck1 shows the hand tucking through the plain fabric on wide frames. Fit pocket openings beyond the cargo cut, improve trouser and sleeve silhouettes, then check roles at room and combat scale. Complete final badges, performance, gallery, films and #597.
+**Models · 2026-12-28 10:01:29 UTC** · codex/night-city-character-models from e1928373, checked through 854eb3d5. [Evidence and checkpoints](character-models/PROGRESS.md). Replace the shared suit texture on everyday trousers with dedicated cuts and review the shoulder and elbow in motion. Follow up with phone and room checks, gallery, final badges, films, full local gates and #597.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

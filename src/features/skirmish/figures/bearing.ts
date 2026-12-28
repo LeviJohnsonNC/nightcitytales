@@ -3,6 +3,7 @@
  * stay under the control of the original gait and action clips. */
 import type { CharacterId, Injury } from "@/engine/skirmish";
 import type { Wardrobe } from "@/engine/homeRoom/wardrobe";
+import type { Likeness } from "@/engine/likeness";
 import type { Equipment } from "../../likeness/equipment";
 import type { V } from "../../play/people/frames";
 import type { Pose } from "../../play/people/skeleton";
@@ -266,6 +267,9 @@ export type Bearing = {
   /** Independent clocks for background movement only. */
   offset?: number;
   tempo?: number;
+  waist?: number;
+  beltRig?: boolean;
+  toolRoll?: boolean;
 };
 export function rhythm(p: Bearing, time: number) {
   return time * (p.tempo ?? 1) + (p.offset ?? 0);
@@ -277,6 +281,7 @@ export function bearing(
   attitude?: Wardrobe["attitude"],
   injury: Injury | null = null,
   hurt = 0,
+  build?: Likeness["build"],
 ): Bearing {
   const armor = kit?.body?.id;
   const weight = armor
@@ -293,6 +298,13 @@ export function bearing(
     : 0;
   return {
     role,
+    ...(build && {
+      waist:
+        { lean: -0.016, regular: 0, athletic: 0.012, broad: 0.034 }[build] -
+        (kit?.woman ? 0.009 : 0),
+    }),
+    ...(kit && (kit.deck || kit.weapons.some((w) => w.mount === "hip")) && { beltRig: true }),
+    ...(kit && (kit.tools || kit.scanner) && { toolRoll: true }),
     coat: kit?.layer === "duster",
     mood: !attitude || attitude === "role" ? HABITS[role].mood : attitude,
     load: Math.min(
@@ -380,15 +392,41 @@ function rest(row: Row, p: Bearing, shift: number) {
   if (p.role === "exec" && !behindBack(p)) return;
   const free = p.role === "exec" ? 1 : Math.max(0, 1 - p.load * 1.16 - (p.coat ? 0.4 : 0));
   if (free <= 0) return;
+  const pocket = p.role === "solo" || p.role === "nomad";
   for (const key of ["left", "right"] as const) {
     const target = pose[key];
     if (!target) continue;
     const [x, y, z] = target;
-    const handX = row[AT.hip]! * (Math.abs(x) < 0.22 ? 1 : 0.65) + x;
+    // Keep a wrist clear of kit instead of aiming for a covered
+    // pocket. The free wrist can follow the slanted opening with the hip.
+    const hip = row[AT.hip]!;
+    if (pocket && key === "right" && !p.beltRig && !p.coat && p.waist !== undefined) {
+      moveHand(
+        row,
+        AT.right,
+        [
+          hip + x + p.waist + 0.005 + 0.244 * Math.max(0, p.waist),
+          0.028 + 0.16 * shift + 0.9 * p.waist + (p.role === "nomad" ? 0.004 : 0),
+          row[AT.hip + 2]! + 0.089,
+        ],
+        free,
+      );
+      continue;
+    }
+    if (key === "right" && p.beltRig && Math.abs(x) > 0.121 && Math.abs(z) < 0.11) {
+      moveHand(row, AT.right, [hip + 0.284 + (p.waist ?? 0), 0.107 + shift, 0.919], free);
+      continue;
+    }
+    if (key === "left" && p.toolRoll && x < -0.112 && Math.abs(z) < 0.11) {
+      moveHand(row, AT.left, [hip - 0.273 - (p.waist ?? 0), 0.061 + shift, 0.925], free);
+      continue;
+    }
+    const handX = hip * (Math.abs(x) < 0.22 ? 1 : 0.65) + x;
     moveHand(row, AT[key], [handX, y + shift * 0.16, z + row[AT.hip + 2]!], free);
   }
   for (const key of ["aim", "rightElbow", "leftElbow"] as const)
-    if (pose[key]) moveHand(row, AT[key], pose[key], free);
+    if (pose[key] && !(pocket && p.beltRig && key === "aim"))
+      moveHand(row, AT[key], pose[key], free);
 }
 
 /** A place to rest, a glance, then an occasional familiar gesture. The

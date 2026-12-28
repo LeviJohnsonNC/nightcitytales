@@ -296,7 +296,14 @@ export class Person {
     if (request !== this.fitting) return false;
     this.pocket = look.signature === "solo" && !look.likeness;
     const pose = look.style
-      ? bearing(look.style.role, look.kit, look.style.wardrobe.attitude, injury, hurt)
+      ? bearing(
+          look.style.role,
+          look.kit,
+          look.style.wardrobe.attitude,
+          injury,
+          hurt,
+          look.likeness?.build,
+        )
       : castBearing(look, manner, "", habit);
     // An inventory refresh at the workbench should not make the player stand up.
     if (clothesOnly && this.body) {

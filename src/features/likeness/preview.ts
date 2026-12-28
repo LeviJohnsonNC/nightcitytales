@@ -117,7 +117,14 @@ export class Preview {
     );
     if (request !== this.wanted) return;
     const style = look.style
-      ? bearing(look.style.role, look.kit, look.style.wardrobe.attitude, injury, hurt)
+      ? bearing(
+          look.style.role,
+          look.kit,
+          look.style.wardrobe.attitude,
+          injury,
+          hurt,
+          look.likeness?.build,
+        )
       : { ...castBearing(look, manner), injury, hurt };
     const spec = BUILT[body]!;
     const previous = this.body;
@@ -132,6 +139,11 @@ export class Preview {
       previous.bearing?.role === style.role &&
       previous.bearing.offset === style.offset &&
       previous.bearing.mood === style.mood &&
+      previous.bearing.waist === style.waist &&
+      previous.bearing.load === style.load &&
+      previous.bearing.coat === style.coat &&
+      previous.bearing.beltRig === style.beltRig &&
+      previous.bearing.toolRoll === style.toolRoll &&
       previous.bearing.injury === injury &&
       previous.bearing.hurt === hurt;
     this.pose = pose;

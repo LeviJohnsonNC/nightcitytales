@@ -373,3 +373,9 @@ Next — Compare the trainers, sleeves and street cloth with the approved Solo a
 703fd832 is on #597, 16/16 green. sneakA–E showed the old laces and a shin gap. Built two fitted lasts against an original boot and dress-shoe sheet, added raised lacing and a contoured calf join. Room texture 128,774 bytes, omitted for boots, heels and paired replacements. dressWeb verified a cyberleg alongside a moving dress shoe on WebKit. soleFit passed types and lint, 404/405 tests, then soleFit2 passed all 39 model checks after fixing a test that assumed the two styles were in one geometry file.
 
 Next — hipCheck1 shows the hand tucking through the plain fabric on wide frames. Fit pocket openings beyond the cargo cut, improve trouser and sleeve silhouettes, then check roles at room and combat scale. Complete final badges, performance, gallery, films and #597.
+
+## 2026-12-28 10:01:29 UTC · codex/night-city-character-models at 854eb3d5
+
+Fixed the missing hip opening in plain, slim and pressed trousers. The resting wrist in preview and apartment accounts for frame and build, and clears occupied belt mounts on both sides. hipCheck2–8 compared Ember, Rook and Echo in Solo and Nomad rests and with occupied mounts. hemChecks passed lint (one existing warning), typecheck and 407 targeted tests.
+
+Next — Replace the shared suit texture on everyday trousers with dedicated cuts and review the shoulder and elbow in motion. Follow up with phone and room checks, gallery, final badges, films, full local gates and #597.

@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { CHARACTERS } from "@/engine/skirmish";
 import { BONES } from "@/features/play/people/bones";
 import { BUILT } from "@/features/play/people/figureParts";
+import { reviewDweller } from "@/features/likeness/examples";
 import { IDLE } from "@/features/home/stage/acts";
 import { CAST, figureOf } from "../../skirmishCast";
 import { Body } from "../body";
@@ -10,6 +11,37 @@ import { freeHands, atEase, bearing, expression, inStride, onGuard } from "../be
 import { changeHands, EXCHANGE } from "../handling";
 
 describe("the moving player", () => {
+  it.each(["solo", "nomad"] as const)(
+    "rests the %s wrist at a fitted opening or outside the occupied belt",
+    (role) => {
+      const pose = (model: string, guns = "", carry = "") => {
+        const look = reviewDweller(new URLSearchParams({ model, guns, carry }))!.appearance;
+        const shape = bearing(role, look.kit, "steady", null, 0, look.likeness!.build);
+        const row = rowOf(IDLE(0));
+        atEase(row, shape, 0, true);
+        return [
+          row[AT.right]! - row[AT.hip]!,
+          row[AT.left]! - row[AT.hip]!,
+          row[AT.right + 1]!,
+        ] as const;
+      };
+      const regular = pose("ember"),
+        wide = pose("rook"),
+        slim = pose("echo");
+      expect(slim[0]).toBeLessThan(regular[0]);
+      expect(regular[0]).toBeLessThan(wide[0]);
+      expect(wide[2]).toBeGreaterThan(slim[2]);
+      for (const model of ["ember", "rook", "echo"]) {
+        const clear = pose(model);
+        const sidearm = pose(model, "heavy_pistol");
+        const kit = pose(model, "", "cyberdeck,medscanner");
+        expect(sidearm[0] - clear[0]).toBeGreaterThan(0.09);
+        expect(sidearm[1]).toBeCloseTo(clear[1]);
+        expect(kit[0]).toBeCloseTo(sidearm[0]);
+        expect(kit[1]).toBeLessThan(-0.24);
+      }
+    },
+  );
   it("gives every Role its own gesture and eases back onto the same feet", () => {
     const gestures = new Set<string>();
     for (const role of CHARACTERS) {

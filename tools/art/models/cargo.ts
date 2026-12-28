@@ -117,11 +117,12 @@ export function trousers(side: Side, t: number, y: number): Vertex {
 }
 /** The slashed hip pocket has a raised lip and a recessed opening.
  * It can receive the relaxed hand without changing hand geometry. */
-function hipPocket(m: Sculpt, side: Side) {
+function hipPocket(m: Sculpt, side: Side, tail?: (u: number, t: number) => Vertex) {
+  const finish = tail ? "dress" : "cloth";
   const rim = (u: number, t: number): Vertex => {
     const at = lerp(0.248, 0.535, u);
     const row = lerp(449, 512, u) + t * (66 - 29 * u);
-    const panel = trousers(side, at, row);
+    const panel = tail ? tail(at, (row - 425) / 438) : trousers(side, at, row);
     const fold = Math.sin(Math.PI * u) ** 0.56;
     const lift = (1 - t ** 0.64) * fold;
     const amount = 8;
@@ -133,7 +134,7 @@ function hipPocket(m: Sculpt, side: Side) {
       occlusion: (panel.occlusion ?? 1) - 0.14 * bell(t - 0.14, 0.045),
     };
   };
-  m.patch("cloth", 26, 12, rim, false, side < 0);
+  m.patch(finish, 26, 12, rim, false, side < 0);
   for (const t of [0, 0.111]) {
     m.tube(
       "rubber",
@@ -350,6 +351,7 @@ export function cargo(m: Sculpt) {
       };
       const knee = (695 - 425) / (863 - 425);
       m.patch("dress", 32, 37, (u, t) => pattern(u, t * knee), false, side < 0);
+      hipPocket(m, side, pattern);
       m.part = "calf-" + style + id;
       m.patch("dress", 32, 23, (u, t) => pattern(u, lerp(knee, 1, t)), false, side < 0);
     }

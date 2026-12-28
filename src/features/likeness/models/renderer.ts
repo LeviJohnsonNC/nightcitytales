@@ -235,7 +235,15 @@ export class Models {
       hip = bones.pelvis.o;
     gl.uniform1f(
       u("pocket"),
-      smooth(0.098, 0.034, Math.hypot(x - hip[0] - 0.16, y - hip[1] - 0.032, z - hip[2] - 0.043)),
+      smooth(
+        0.103,
+        0.036,
+        Math.hypot(
+          x - hip[0] - 0.165 * (1 + outfit.registration[11]!),
+          y - hip[1] - 0.039,
+          z - hip[2] - 0.06,
+        ),
+      ),
     );
     gl.uniform1f(u("alpha"), alpha);
     gl.uniform1i(u("flatPass"), falls ? 1 : 0);
