@@ -1,6 +1,6 @@
 /**
- * What the older fight board and the wrap-up read: the campaign, the job that is over or on,
- * the fight in progress, the climb and the pressure. No React and no TanStack Query in here.
+ * What the wrap-up and the map read: the campaign, the job that is over or on, the climb and
+ * the pressure. No React and no TanStack Query in here.
  */
 import {
   LEDGER_EVENTS,
@@ -17,7 +17,6 @@ import {
 } from "@/engine";
 import type { Ready } from "@/engine/homeRoom";
 import { readNeighborhood, type Neighborhood } from "@/engine/neighborhood";
-import type { LiveEncounter } from "@/features/campaign/encounterState";
 import { readyFor } from "@/features/campaign/homeReady";
 import { readInjury, type LastingInjury } from "@/features/campaign/injury";
 import { favoritePlaces } from "@/features/campaign/mapRecord";
@@ -32,6 +31,9 @@ import {
 import { tallyFrom, type CampaignTally } from "@/features/campaign/tally";
 import { JOB_PAYOUT_FLAG } from "@/features/life/hookOffer";
 import {
+  getCampaign,
+  getCharacter,
+  listCampaignEvents,
   listCampaignEventsOfTypes,
   listClocks,
   type Campaign,
@@ -43,7 +45,6 @@ import {
   type CampaignVitals,
   type FullCharacter,
 } from "@/lib/backend";
-import { loadCombat } from "./combatOps";
 
 export type PlayBundle = {
   /** Map data already present in the campaign read. */
@@ -59,15 +60,12 @@ export type PlayBundle = {
   character: FullCharacter;
   mission: Mission | null;
   runtime: MissionRuntime | null;
-  missionUpdatedAt?: string | null;
   beat: Beat | null;
   events: CampaignEvent[];
   npcs: CampaignNpc[];
   /** The campaign's live kit — what is carried, loaded, and left. */
   inventory: CampaignInventoryItem[];
   cyberware: CampaignCyberware[];
-  /** The fight in progress, if the GM has started one. */
-  encounter: LiveEncounter | null;
   /** Everything the campaign knows about the ground, keyed by place. */
   places: Record<string, PlaceState>;
   /**
@@ -93,8 +91,15 @@ export type PlayBundle = {
 };
 
 export async function loadPlay(campaignId: string): Promise<PlayBundle> {
-  const full = await loadCombat(campaignId);
-  const { character, events, encounter } = full;
+  const full = await getCampaign(campaignId);
+  if (!full) throw new Error("Campaign not found.");
+  const { vitals } = full;
+  if (!vitals) throw new Error("Campaign has no vitals to play with.");
+  const [character, events] = await Promise.all([
+    getCharacter(full.campaign.character_id),
+    listCampaignEvents(campaignId),
+  ]);
+  if (!character) throw new Error("This campaign's character no longer exists.");
 
   const missionId = full.campaign.current_mission_id;
   const progress = full.missions.find((row) => row.mission_id === missionId);
@@ -120,19 +125,17 @@ export async function loadPlay(campaignId: string): Promise<PlayBundle> {
     climbEvents,
     campaign: full.campaign,
     places,
-    vitals: full.vitals,
+    vitals,
     injury: readInjury(full.flags),
     ready: readyFor(full.flags, character),
     character,
     mission,
     runtime,
-    missionUpdatedAt: progress?.updated_at ?? null,
     beat,
     events,
     npcs: full.npcs,
     inventory: full.inventory,
     cyberware: full.cyberware,
-    encounter,
     neighborhood: readNeighborhood(full.flags),
     agreedPayout: agreedPayoutFrom(full.flags),
     pressure: pressureFrom(clocks),

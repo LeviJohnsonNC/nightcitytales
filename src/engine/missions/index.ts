@@ -6,19 +6,16 @@
  * as a name and nothing else. Callers cannot tell them apart, which is the point.
  */
 import type { Mission } from "../mission";
-import { BATTLEFIELD_PLAYTEST } from "./battlefieldPlaytest";
 import { jobFromId } from "./generator";
 import { retiredFromId } from "./retired";
 import { storyMission, storyOf } from "../stories";
 
-export { BATTLEFIELD_PLAYTEST };
 export * from "./generator";
 export * from "./investigation";
 export * from "./lastCall";
 
 /** Look up a mission by id — authored or generated. Throws if it is neither. */
 export function getMission(id: string): Mission {
-  if (id === BATTLEFIELD_PLAYTEST.id) return BATTLEFIELD_PLAYTEST;
   const story = storyOf(id);
   if (story) return storyMission(story);
   const known = jobFromId(id) ?? retiredFromId(id);

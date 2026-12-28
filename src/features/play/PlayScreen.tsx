@@ -1,9 +1,6 @@
-/**
- * The two screens Life does not have: a fight on the older board, and the wrap-up when a job
- * is over or a life is. Everything else happens on `LifeScreen`.
- */
+/** The wrap-up, when a job is over or a life is. Everything else happens on `LifeScreen`. */
 import { Link } from "@tanstack/react-router";
-import { useLayoutEffect, useState } from "react";
+import { useState } from "react";
 import {
   armorStoppedHit,
   eventsForThisJob,
@@ -12,8 +9,6 @@ import {
 } from "@/engine";
 import { Button } from "@/components/ui/button";
 import type { CampaignEvent } from "@/lib/backend";
-import { usePortraitUrl } from "@/features/chargen/usePortraitUrl";
-import { portraitById, portraitArt } from "@/features/chargen/art";
 import { MapButton } from "@/features/atlas/MapButton";
 import { climbNews } from "@/features/campaign/climbNews";
 import { injuryName } from "@/features/campaign/injury";
@@ -28,17 +23,9 @@ import { DowntimePanel } from "@/features/downtime/DowntimePanel";
 import { ScreamsheetItem } from "@/features/status/ScreamsheetItem";
 import { StatusStrip } from "@/features/status/StatusRail";
 import { statusView } from "@/features/status/statusModel";
-import { openingAttackIntentFrom } from "./attackPrompt";
 import { CampaignHeader } from "./CampaignHeader";
 import type { RollRecord } from "./checkPrompt";
 import { ClosingFrameCard, StoryEndCard } from "./ClosingFrameCard";
-import { CombatBoard } from "./CombatBoard";
-import { CombatCard } from "./CombatCard";
-import { compactCombatFeedback } from "./combatFeedback";
-import { CombatOpeningRecap } from "./CombatOpeningRecap";
-import { PLAYBACK_PACES } from "./combatPlayback";
-import { DeathSaveCard } from "./DeathSaveCard";
-import { raisedWeapon } from "./encounterModel";
 import { IpTallyCard } from "./IpTallyCard";
 import { MobileStatusBar } from "./mobileShell";
 import { ObituaryCard } from "./ObituaryCard";
@@ -566,35 +553,6 @@ function WrapUpCard({
 
 export function PlayScreen({ campaignId }: { campaignId: string }) {
   const play = usePlay(campaignId);
-  const appearance = play.bundle?.character.character;
-  const generatedPortrait = usePortraitUrl(appearance?.portrait_path);
-  const savedPortrait = appearance?.portrait_id ? portraitById(appearance.portrait_id) : null;
-  const playerPortrait =
-    generatedPortrait ?? (savedPortrait ? portraitArt(savedPortrait).src : null);
-  // The board and attack card share this selection. The saved attack prompt
-  // still takes precedence while a roll is pending.
-  const [weaponId, setWeaponId] = useState<string | null>(null);
-  const weaponStorageKey = play.encounter ? `nct.combat.weapon.${play.encounter.id}` : null;
-  useLayoutEffect(() => {
-    let savedWeaponId: string | null = null;
-    try {
-      if (weaponStorageKey) savedWeaponId = window.localStorage.getItem(weaponStorageKey);
-    } catch {
-      // Use the usual weapon default when browser storage is unavailable.
-    }
-    setWeaponId(savedWeaponId);
-  }, [weaponStorageKey]);
-  const [rollingAttack, setRollingAttack] = useState(false);
-  const [mapEncounter, setMapEncounter] = useState<string | null>(null);
-  const readingMap = mapEncounter !== null && play.encounter?.id === mapEncounter;
-
-  const locked =
-    rollingAttack || play.busy || Boolean(play.actionError) || Boolean(play.pendingDeathSave);
-  const { ready, cancelTiming } = play.playback;
-  useLayoutEffect(() => {
-    if (play.actionError || !play.encounter) cancelTiming();
-    else if (!locked) ready();
-  }, [locked, play.encounter, play.actionError, ready, cancelTiming]);
   if (play.isPending) {
     return <p className="p-8 text-sm text-muted-foreground">Loading the campaign…</p>;
   }
@@ -616,8 +574,7 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
   /**
    * Where they stand, collapsed.
    *
-   * Play already carries vitals, the scene, prompts and the combat board, so
-   * the rail is a strip that opens on demand rather than three standing chips.
+   * The rail is a strip that opens on demand rather than three standing chips.
    * Clocks are deliberately NOT passed as commitments here: PressurePanel below
    * is their home on this screen, and saying it twice is worse than either.
    */
@@ -639,192 +596,6 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
       <PressurePanel pressure={bundle.pressure} />
     </>
   );
-
-  if (play.encounter && play.finished !== "died") {
-    const openingIntent = openingAttackIntentFrom(bundle.events, play.encounter);
-    const requestedWeapons = openingIntent?.weapon
-      ? (play.capability?.weapons.filter((weapon) => weapon.rangeType === openingIntent.weapon) ??
-        [])
-      : [];
-    const selectedWeapon =
-      play.pendingAttack?.weaponId ??
-      (openingIntent?.weapon
-        ? (requestedWeapons.find((weapon) => weapon.itemId === weaponId)?.itemId ??
-          requestedWeapons.find((weapon) => !weapon.broken && (weapon.roundsLoaded ?? 0) > 0)
-            ?.itemId ??
-          requestedWeapons[0]?.itemId ??
-          null)
-        : weaponId);
-    return (
-      <CombatBoard
-        key={play.encounter.id}
-        covered={readingMap}
-        playerPortrait={playerPortrait}
-        live={play.encounter}
-        capability={play.capability}
-        title={bundle.campaign.name}
-        objective="Contact"
-        moveHistory={bundle.events}
-        actionFailed={!!play.actionError}
-        onHold={play.holdAction}
-        onMoveTo={play.moveTo}
-        onEndTurn={play.endTurn}
-        onReload={play.reload}
-        onAttack={play.callShot}
-        shotChance={play.shotChance}
-        onLeaveLifeFight={play.leave}
-        weaponId={selectedWeapon}
-        onWeaponId={(id) => {
-          setWeaponId(id);
-          try {
-            if (weaponStorageKey) window.localStorage.setItem(weaponStorageKey, id);
-          } catch {
-            // The selection still applies for the current page.
-          }
-          if (openingIntent?.weapon && !requestedWeapons.some((weapon) => weapon.itemId === id))
-            play.cancelShot();
-        }}
-        busy={locked}
-        playback={play.playback.playing ? play.playback.frame : null}
-        feedback={
-          play.playback.lastFrame?.live.id === play.encounter.id &&
-          (play.playback.playing || play.playback.lastFrame.kind !== "turn")
-            ? compactCombatFeedback(play.playback.lastFrame)
-            : undefined
-        }
-        feedbackDetail={
-          play.playback.lastFrame?.live.id === play.encounter.id
-            ? play.playback.lastFrame.text
-            : undefined
-        }
-        openingRecap={<CombatOpeningRecap live={play.encounter} events={bundle.events} />}
-        onSkipPlayback={play.playback.skip}
-        statusText={
-          play.actionError
-            ? "Action not saved"
-            : play.pendingDeathSave
-              ? "Death save required"
-              : play.pendingAttack && !play.combatBusy && !rollingAttack
-                ? "Shot ready"
-                : undefined
-        }
-        tools={
-          <>
-            <label className="combat-pace">
-              Playback
-              <select
-                aria-label="Playback speed"
-                value={play.playback.pace}
-                onChange={(e) => play.playback.changePace(e.currentTarget.value)}
-              >
-                {PLAYBACK_PACES.map((p) => (
-                  <option key={p}>{p}</option>
-                ))}
-              </select>
-            </label>
-            {(readingMap ||
-              (!locked &&
-                !play.combatBusy &&
-                !play.pendingAttack &&
-                !openingIntent &&
-                !play.playback.locked &&
-                play.capability?.turn.isPlayerTurn &&
-                play.encounter.state.status === "active")) && (
-              <MapButton
-                bundle={bundle}
-                tactical
-                compact
-                open={readingMap}
-                onOpenChange={(open) => setMapEncounter(open ? play.encounter!.id : null)}
-              />
-            )}
-            <SheetDrawer
-              character={bundle.character}
-              cashOnHand={bundle.vitals.eurobucks}
-              inventory={bundle.inventory}
-              cyberware={bundle.cyberware}
-            />
-          </>
-        }
-        openingRequest={
-          openingIntent && !play.pendingAttack ? (
-            <>
-              <p>{openingIntent.input}</p>
-              <p>
-                {!play.capability?.turn.isPlayerTurn
-                  ? "Initiative is resolving. Your opening request is saved."
-                  : openingIntent.weapon && !requestedWeapons.length
-                    ? "No carried pistol matches this request. Cancel to choose another weapon."
-                    : "Choose a hostile target on the battlefield."}
-              </p>
-              <button className="underline" onClick={play.cancelShot} disabled={locked}>
-                Cancel opening attack
-              </button>
-            </>
-          ) : null
-        }
-        journal={
-          <>
-            <NarrativeLog events={bundle.events} />
-            {rail}
-          </>
-        }
-        dice={
-          play.actionError ||
-          (!play.playback.locked && (play.pendingAttack || play.pendingDeathSave)) ? (
-            <>
-              {play.actionError && (
-                <div role="alert">
-                  <p className="text-sm text-destructive">{play.actionError.message}</p>
-                  {play.canRetry && (
-                    <Button size="sm" onClick={play.retry} disabled={play.busy}>
-                      Retry
-                    </Button>
-                  )}
-                  {play.dismissCombatError && (
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={play.dismissCombatError}
-                      disabled={play.busy}
-                    >
-                      Dismiss
-                    </Button>
-                  )}
-                </div>
-              )}
-              {play.pendingAttack && !play.attackFailed && (
-                <CombatCard
-                  key={play.pendingAttack.eventId}
-                  pending={play.pendingAttack}
-                  character={bundle.character}
-                  roll={(option, luckSpend) => {
-                    const result = play.rollAttack(play.pendingAttack!, option, luckSpend);
-                    setRollingAttack(true);
-                    return result;
-                  }}
-                  onSettled={() => setRollingAttack(false)}
-                  onCancel={play.cancelShot}
-                  busy={locked}
-                  capability={play.capability}
-                  luckRemaining={play.luck.remaining}
-                  weaponItemId={raisedWeapon(play.capability, selectedWeapon)?.itemId ?? null}
-                />
-              )}
-              {play.pendingDeathSave && !play.deathFailed && (
-                <DeathSaveCard
-                  key={play.pendingDeathSave.eventId}
-                  pending={play.pendingDeathSave}
-                  roll={() => play.rollDeathSave(play.pendingDeathSave!)}
-                  busy={play.deathBusy}
-                />
-              )}
-            </>
-          ) : null
-        }
-      />
-    );
-  }
 
   return (
     <div className="touch-play">
@@ -860,11 +631,6 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
             }
           />
           <div className="space-y-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
-            {play.actionError && (
-              <p role="alert" className="text-sm text-destructive">
-                {play.actionError.message}
-              </p>
-            )}
             {play.finished && <WrapUpCard bundle={bundle} status={play.finished} play={play} />}
             <details>
               <summary className="cursor-pointer py-2 text-sm">How it went</summary>

@@ -2,20 +2,8 @@
  * Backend adapter for encounters (the combat turn loop). Like every module in
  * /src/lib/backend, the only layer allowed to touch the Cloud client.
  */
-import { readAttackEventData, type HeldAttack } from "@/engine";
-import type { BackupCall } from "@/engine";
 import { backendClient } from "./client";
-import type {
-  CampaignEventInsert,
-  Encounter,
-  EncounterCombatant,
-  EncounterCombatantInsert,
-  EncounterCombatantUpdate,
-  EncounterUpdate,
-  FullEncounter,
-  Json,
-  MissionProgressInsert,
-} from "./types";
+import type { Encounter, EncounterCombatant, EncounterUpdate, FullEncounter, Json } from "./types";
 
 function unwrap<T>(res: { data: T | null; error: { message: string } | null }): T {
   if (res.error) throw new Error(res.error.message);
@@ -36,13 +24,11 @@ export type StartEncounterPayload = {
   /** Key from the engine's closed ARENAS list; null reads as open ground. */
   arena?: string | null;
   layout?: Json;
-  lifecycle_version?: 1;
-  command_id?: string;
-  expected_origin?: { phase: string; location: string | null; missionId: string | null };
-  scene_source?: Json;
-  scene_ref?: { id: string; revision: number };
-  adventure_beat?: string;
-  initiating_intent?: Json;
+  lifecycle_version: 1;
+  command_id: string;
+  expected_origin: { phase: string; location: string | null; missionId: string | null };
+  scene_source: Json;
+  scene_ref: { id: string; revision: number };
   combatants: Array<{
     id: string;
     character_id?: string | null;
@@ -112,8 +98,6 @@ export type SaveEncounterPayload = {
     body_inventory_id?: string | null;
     body_sp?: number | null;
   };
-  ammo?: { inventory_id: string; loaded: number } | null;
-  check?: { event: CampaignEventInsert; expectedLuck: number | null };
 };
 
 /** Persist a fight in one transaction. Returns the new encounter id. */
@@ -124,265 +108,28 @@ export async function startEncounter(payload: StartEncounterPayload): Promise<st
     name: string,
     args: { payload: Json },
   ) => PromiseLike<{ data: unknown; error: { message: string } | null }>;
-  const { data, error } = await rpc(
-    payload.adventure_beat
-      ? "start_adventure_scene_encounter"
-      : payload.scene_ref
-        ? payload.initiating_intent
-          ? "start_scene_attack_encounter"
-          : "start_persisted_scene_encounter"
-        : payload.lifecycle_version
-          ? "start_scene_encounter"
-          : payload.layout
-            ? "start_snapshot_encounter"
-            : "start_encounter",
-    { payload: payload as unknown as Json },
-  );
+  const { data, error } = await rpc("start_persisted_scene_encounter", {
+    payload: payload as unknown as Json,
+  });
   if (error) throw new Error(error.message);
-  if (typeof data !== "string") {
-    throw new Error("start_encounter did not return an encounter id.");
-  }
+  if (typeof data !== "string") throw new Error("The fight did not start. Try again.");
   return data;
 }
 
 /** Persist an exchange and its campaign consequences atomically. */
 export async function saveEncounter(payload: SaveEncounterPayload): Promise<void> {
-  if (payload.check) {
-    const rpc = backendClient.rpc.bind(backendClient) as (
-      name: "record_combat_check",
-      args: { payload: Json },
-    ) => PromiseLike<{ data: unknown; error: { message: string } | null }>;
-    const { data, error } = await rpc("record_combat_check", {
-      payload: payload as unknown as Json,
-    });
+  const args = { payload: payload as unknown as Json };
+  if (!payload.completion) {
+    const { error } = await backendClient.rpc("save_encounter_state", args);
     if (error) throw new Error(error.message);
-    if (data !== true) throw new Error("encounter changed");
     return;
   }
-  if (
-    heldRelease(payload) ||
-    payload.completion ||
-    (!payload.lifecycle_version && payload.events?.length)
-  ) {
-    const outcome = await sendCombatResolution(payload);
-    if (outcome.error?.code === "PT409") throw new Error("encounter changed");
-    unwrap(outcome);
-    return;
-  }
-  const { error } = await backendClient.rpc("save_encounter_state", {
-    payload: payload as unknown as Json,
-  });
-  if (error) throw new Error(error.message);
-}
-
-export type DeathSaveCommand = {
-  commandId: string;
-  event: CampaignEventInsert;
-  exchange: string;
-  campaignEnding?: string;
-  missionFailure?: { updatedAt: string | null; progress: MissionProgressInsert };
-};
-
-async function sendCombatResolution(
-  payload: SaveEncounterPayload & { deathSave?: DeathSaveCommand },
-) {
-  const send = () =>
-    backendClient.rpc(heldRelease(payload) ? "resolve_held_attack" : "record_combat_resolution", {
-      payload: payload as unknown as Json,
-    });
+  // The last word of a fight. Sent once more if the answer was lost: it is the same receipt.
+  const send = () => backendClient.rpc("record_combat_resolution", args);
   let result = await send();
   if ([0, 502, 503, 504].includes(result.status)) result = await send();
-  return result;
-}
-
-export async function recordCombatDeathSave(
-  payload: SaveEncounterPayload & { deathSave: DeathSaveCommand },
-) {
-  const result = await sendCombatResolution(payload);
-  if (result.error?.code === "PT409") return null;
-  const outcome = unwrap(result);
-  if (
-    !outcome ||
-    typeof outcome !== "object" ||
-    Array.isArray(outcome) ||
-    typeof outcome["current"] !== "boolean" ||
-    !outcome["receipt"]
-  ) {
-    throw new Error("Missing Death Save receipt.");
-  }
-  return { current: outcome["current"], receipt: outcome["receipt"] };
-}
-
-/** Retain the original roll if the response is lost after the server commits. */
-export async function recordCombatAttack(
-  payload: SaveEncounterPayload & {
-    attack: {
-      commandId: string;
-      event: CampaignEventInsert;
-      luckSpent: number;
-      expectedLuck: number | null;
-      weaponItemId: string;
-      expectedLoaded: number | null;
-    };
-  },
-) {
-  const send = () =>
-    backendClient.rpc("record_combat_attack", { payload: payload as unknown as Json });
-  let result = await send();
-  if ([0, 502, 503, 504].includes(result.status)) result = await send();
-  if (result.error?.code === "PT409") return null;
-  const outcome = unwrap(result);
-  if (
-    !outcome ||
-    typeof outcome !== "object" ||
-    Array.isArray(outcome) ||
-    typeof outcome["current"] !== "boolean" ||
-    !outcome["receipt"]
-  ) {
-    throw new Error("Missing combat attack receipt.");
-  }
-  return { current: outcome["current"], receipt: outcome["receipt"] };
-}
-
-function heldRelease(payload: SaveEncounterPayload) {
-  return payload.events?.some((event) => {
-    if (!event || typeof event !== "object" || Array.isArray(event) || event["type"] !== "attack")
-      return false;
-    const attack = readAttackEventData(event["data"]);
-    return attack?.playerAttack && attack.reaction;
-  });
-}
-
-export async function recordCombatHold(payload: {
-  encounter_id: string;
-  version: number;
-  hold: HeldAttack;
-  commandId: string;
-  summary: string;
-  beatId: string | null;
-}) {
-  const send = () =>
-    backendClient.rpc("record_combat_hold", { payload: payload as unknown as Json });
-  let result = await send();
-  if ([0, 502, 503, 504].includes(result.status)) result = await send();
-  if (result.error?.code === "PT409") return null;
-  const outcome = unwrap(result);
-  if (
-    !outcome ||
-    typeof outcome !== "object" ||
-    Array.isArray(outcome) ||
-    typeof outcome["current"] !== "boolean" ||
-    !outcome["receipt"]
-  )
-    throw new Error("Missing Hold Action receipt.");
-  return { current: outcome["current"], receipt: outcome["receipt"] };
-}
-
-/** Keep the original destination and path when the acknowledgment is lost. */
-export async function recordCombatMove(
-  payload: SaveEncounterPayload & { move: { commandId: string; event: CampaignEventInsert } },
-) {
-  const send = () =>
-    backendClient.rpc("record_combat_move", { payload: payload as unknown as Json });
-  let result = await send();
-  if ([0, 502, 503, 504].includes(result.status)) result = await send();
-  if (result.error?.code === "PT409") return null;
-  const outcome = unwrap(result);
-  if (
-    !outcome ||
-    typeof outcome !== "object" ||
-    Array.isArray(outcome) ||
-    typeof outcome["current"] !== "boolean" ||
-    !outcome["receipt"]
-  ) {
-    throw new Error("Missing combat movement receipt.");
-  }
-  return { current: outcome["current"], receipt: outcome["receipt"] };
-}
-
-/** The Journal receipt ID identifies one click, including a retry after a lost response. */
-export async function recordCombatReload(
-  payload: SaveEncounterPayload & {
-    reload: {
-      commandId: string;
-      expectedLoaded: number | null;
-      reserves: { id: string; itemId: string; before: number; after: number }[];
-      data: { itemId: string; rounds: number; loaded: number };
-      summary: string;
-    };
-  },
-) {
-  const result = await backendClient.rpc("record_combat_reload", {
-    payload: payload as unknown as Json,
-  });
-  if (result.error?.code === "PT409") return null;
-  const outcome = unwrap(result);
-  if (
-    !outcome ||
-    typeof outcome !== "object" ||
-    Array.isArray(outcome) ||
-    typeof outcome["summary"] !== "string" ||
-    typeof outcome["current"] !== "boolean"
-  ) {
-    throw new Error("Missing combat reload receipt.");
-  }
-  return { summary: outcome["summary"], current: outcome["current"] };
-}
-
-export type BackupCallCommand = {
-  campaignId: string;
-  commandId: string;
-  lastCallId: string | null;
-  context: { phase: string; missionId: string | null; location: string | null };
-  beatId: string | null;
-  encounter: SaveEncounterPayload | null;
-  pending: { tierName: string; arrivesOnRound: number; groups: number } | null;
-  summary: string;
-  roll: BackupCall;
-};
-
-export type BackupArrivalCommand = {
-  commandId: string;
-  pending: { tierName: string; arrivesOnRound: number; groups: number; callId?: string };
-  recruits: Omit<EncounterCombatantInsert, "encounter_id">[];
-  summary: string;
-  beatId?: string;
-  handoverRound?: number;
-};
-
-/** Resend the exact initiative and placement if the arrival response is lost. */
-export async function recordBackupArrival(
-  payload: SaveEncounterPayload & { arrival: BackupArrivalCommand },
-) {
-  const send = () =>
-    backendClient.rpc(heldRelease(payload) ? "resolve_held_attack" : "record_backup_arrival", {
-      payload: payload as unknown as Json,
-    });
-  let result = await send();
-  if ([0, 502, 503, 504].includes(result.status)) result = await send();
-  if (result.error?.code === "PT409") return null;
-  const outcome = unwrap(result);
-  if (
-    !outcome ||
-    typeof outcome !== "object" ||
-    Array.isArray(outcome) ||
-    typeof outcome["current"] !== "boolean" ||
-    typeof outcome["summary"] !== "string"
-  ) {
-    throw new Error("Missing Backup arrival receipt.");
-  }
-  return { current: outcome["current"], summary: outcome["summary"] };
-}
-
-/** The active encounter for a campaign, if a fight is in progress. */
-export async function getActiveEncounter(campaignId: string): Promise<Encounter | null> {
-  const res = await backendClient
-    .from("encounters")
-    .select("*")
-    .eq("campaign_id", campaignId)
-    .eq("status", "active")
-    .maybeSingle();
-  return unwrap(res);
+  if (result.error?.code === "PT409") throw new Error("encounter changed");
+  unwrap(result);
 }
 
 /** A single database snapshot ties actor positions to the same version
@@ -423,19 +170,5 @@ export async function getEncounter(id: string): Promise<FullEncounter | null> {
 export async function updateEncounter(id: string, patch: EncounterUpdate): Promise<Encounter> {
   return unwrap(
     await backendClient.from("encounters").update(patch).eq("id", id).select("*").single(),
-  );
-}
-
-export async function updateCombatant(
-  id: string,
-  patch: EncounterCombatantUpdate,
-): Promise<EncounterCombatant> {
-  return unwrap(
-    await backendClient
-      .from("encounter_combatants")
-      .update(patch)
-      .eq("id", id)
-      .select("*")
-      .single(),
   );
 }

@@ -152,24 +152,7 @@ export function snapshotBattlefield(arena: Arena): BattlefieldSnapshot {
   });
 }
 
-export function battlefieldFor(encounter: {
-  arena: string | null;
-  layout?: BattlefieldSnapshot | undefined;
-  state?: EncounterState;
-  sceneContext?: import("./sceneFacts").SceneContext | undefined;
-  data?: Record<string, { warehouseShutterOpen?: true; officeSecurityDoorClosed?: true }>;
-}): Arena {
-  const arena = encounter.layout?.arena ?? arenaFor(encounter.arena);
-  const door =
-    encounter.sceneContext?.evidence?.securityDoorZone ??
-    arena.environment?.extraction?.securityDoorZone;
-  if (!arena.environment?.manifest?.shutter && !door) return arena;
-  const player = encounter.state && playerCombatant(encounter.state);
-  const data = player && encounter.data?.[player.id];
-  return arena.environment?.manifest?.shutter
-    ? warehouseGround(arena, data?.warehouseShutterOpen === true)
-    : officeExtractionGround(arena, data?.officeSecurityDoorClosed === true, door);
-}
+export const battlefieldFor = ({ layout }: { layout: BattlefieldSnapshot }): Arena => layout.arena;
 
 /** Stored actors are validated, never silently snapped onto different ground. */
 export function readBattlefieldPositions(

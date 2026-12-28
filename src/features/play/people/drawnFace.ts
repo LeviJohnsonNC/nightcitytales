@@ -14,7 +14,7 @@ async function draw(key: string, name: string, look: PersonLook): Promise<string
     import("./peopleAtlas"),
     import("./faces"),
   ]);
-  return bustOf(await paintFigure(personAppearance({ key, name, look }), null, ["idle"]));
+  return bustOf(await paintFigure(personAppearance({ key, name, look }), ["idle"]));
 }
 
 /** Their picture, or null until there is one, or for good where one cannot be drawn. */

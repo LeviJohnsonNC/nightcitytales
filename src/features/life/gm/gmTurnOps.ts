@@ -169,7 +169,6 @@ async function askFor(
     inventory: bundle.inventory,
     cyberware: bundle.cyberware,
     roleState: bundle.campaign.role_state,
-    encounter: null,
     events,
     beatId: null,
   });

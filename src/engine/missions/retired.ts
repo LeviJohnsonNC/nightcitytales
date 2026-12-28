@@ -25,6 +25,7 @@ const WRITTEN: Record<string, string> = {
   last_call_warehouse: "Last Call · Pier Nine",
   last_call_garage: "Last Call · Redline Motors",
   last_call_intersection: "Last Call · Midnight Market",
+  "battlefield-playtest": "Battlefield Playtest",
 };
 
 export function retiredFromId(id: string): Mission | null {

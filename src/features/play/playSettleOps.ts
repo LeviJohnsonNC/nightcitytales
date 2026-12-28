@@ -1,11 +1,8 @@
 /**
- * How a job ends: settling it, the I.P. award, the return to Life, and what a death does to
- * it. No React and no TanStack Query in here.
+ * How a job ends: settling it, the I.P. award and the return to Life. No React and no TanStack Query in here.
  */
-import { commitDeathSave as commitCombatDeathSave, type RolledDeathSave } from "./combatOps";
 import {
   LEDGER_EVENTS,
-  failMission,
   agreedMissionFee,
   findFactionIn,
   luckPoolMax,
@@ -21,7 +18,6 @@ import {
 import { settleAftermath } from "@/features/campaign/aftermath";
 import { climbNews, milestoneWritten } from "@/features/campaign/climbNews";
 import { judgeAndAward, type IpTally } from "@/features/campaign/ipAward";
-import { runtimeToUpsert, saveMissionRuntime } from "@/features/campaign/missionState";
 import {
   appendCampaignEvent,
   closeAftermath,
@@ -163,18 +159,4 @@ export async function returnToLife(bundle: PlayBundle): Promise<void> {
       data: milestoneEventData({ settledEventId: news.settledEventId }) as unknown as Json,
     });
   }
-}
-
-/** An active Job fails as part of the fatal save. */
-export async function commitDeathSave(request: RolledDeathSave & { bundle: PlayBundle }) {
-  const { bundle, result } = request;
-  const runtime = bundle.runtime;
-  const failure =
-    result.died && bundle.campaign.phase === "job" && runtime?.status === "active"
-      ? {
-          updatedAt: bundle.missionUpdatedAt ?? null,
-          progress: runtimeToUpsert(bundle.campaign.id, failMission(runtime)),
-        }
-      : undefined;
-  return commitCombatDeathSave(request, failure);
 }

@@ -6,7 +6,6 @@
  * decides nothing mechanical, it only assembles what the engine needs.
  */
 import {
-  BACKUP_TIERS,
   combatAwarenessEffects,
   fieldExpertiseBonus,
   makerSpecialtyPool,
@@ -30,8 +29,6 @@ import {
 } from "@/engine";
 import type { Fitted } from "./playModel";
 import type { Campaign, FullCharacter } from "@/lib/backend";
-import type { LiveEncounter } from "@/features/campaign/encounterState";
-import type { PendingBackup } from "./backupFlow";
 
 export type LiveRoleAbility = {
   info: RoleAbilityInfo;
@@ -118,49 +115,6 @@ export function combatRoleEffects(
     damageDeflection: awareness.damageDeflection,
     spotWeakness: awareness.spotWeakness,
     fumbleRecovery: awareness.fumbleRecovery,
-  };
-}
-
-/**
- * A loaded encounter with the player's live Role effects put back on them.
- *
- * Null encounter in, null out, so the caller can hand it whatever it has.
- */
-export function withPlayerRoleEffects(
-  live: LiveEncounter | null,
-  effects: CombatantRoleEffects | null,
-): LiveEncounter | null {
-  if (!live || !effects) return live;
-  const player = Object.values(live.state.combatants).find((c) => c.isPlayer);
-  if (!player) return live;
-  return {
-    ...live,
-    state: {
-      ...live.state,
-      combatants: {
-        ...live.state.combatants,
-        [player.id]: { ...player, roleEffects: effects },
-      },
-    },
-  };
-}
-
-/** Backup that has answered and is on its way, if any. */
-export function pendingBackup(campaign: Campaign): PendingBackup | null {
-  const raw = abilityState(campaign, "backup")["pending"];
-  if (!raw || typeof raw !== "object") return null;
-  const p = raw as Record<string, unknown>;
-  if (
-    typeof p["tierName"] !== "string" ||
-    !BACKUP_TIERS.some((tier) => tier.name === p["tierName"]) ||
-    typeof p["arrivesOnRound"] !== "number"
-  )
-    return null;
-  return {
-    tierName: p["tierName"],
-    arrivesOnRound: p["arrivesOnRound"],
-    groups: typeof p["groups"] === "number" ? p["groups"] : 1,
-    ...(typeof p["callId"] === "string" ? { callId: p["callId"] } : {}),
   };
 }
 

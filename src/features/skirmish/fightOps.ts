@@ -11,16 +11,22 @@ import { spendReady } from "@/features/campaign/homeReady";
 import { setInjury } from "@/features/campaign/injury";
 import {
   EncounterChangedError,
-  loadLiveEncounter,
+  goesOn,
+  liveFrom,
   saveLiveEncounter,
   type LiveEncounter,
 } from "@/features/campaign/encounterState";
+import { DEFAULT_START, woundStateFor } from "@/engine";
 import {
+  appendCampaignEvent,
+  getActiveFight,
   getCampaign,
   getCharacter,
   setInventoryAmmo,
   setInventoryQuantity,
   updateCampaignVitals,
+  updateEncounter,
+  type FullCampaign,
 } from "@/lib/backend";
 import type { Skirmish, SkirmishEvent } from "@/engine/skirmish";
 import { ledgerOf } from "./fightLedger";
@@ -96,7 +102,6 @@ export class FightKeeper {
     if (now.outcome) await this.settle(now);
     this.live = await saveLiveEncounter(
       writtenOn(live, now, from),
-      null,
       ledgerOf({ campaignId, live, from, before, now, events }),
     );
     this.at = now;
@@ -116,13 +121,40 @@ export class FightKeeper {
   }
 }
 
-/** The fight a campaign is in: one of these, one on the old board, or none. */
+/** What Life says when a fight was left halfway on the board the game used to have. */
+export const BLEW_OVER =
+  "It blows over. Somebody shouts, somebody runs, and by the time you look round there is nobody left to swing at. You are still on your feet, and nothing is broken that wasn't before.";
+
+/** Let go of one of those: nobody is charged for it, and the player is where they stood. */
+async function letGo({ campaign, vitals }: FullCampaign, encounterId: string) {
+  await updateEncounter(encounterId, { status: "resolved" });
+  if (vitals && vitals.hp_current < 1)
+    await updateCampaignVitals(campaign.id, {
+      hp_current: 1,
+      wound_state: woundStateFor(1, vitals.hp_max, vitals.seriously_wounded_threshold),
+      mortal_save_failures: 0,
+    });
+  // With nothing about a fight on it, this is also what says none is owed (`pendingFight`).
+  await appendCampaignEvent({
+    campaign_id: campaign.id,
+    type: "life_narration",
+    summary: BLEW_OVER,
+    data: { at: campaign.location_key ?? DEFAULT_START, actions: [] },
+  });
+}
+
+/** The fight a campaign is in, or that it is in none. */
 export async function loadFight(campaignId: string) {
-  const [full, live] = await Promise.all([getCampaign(campaignId), loadLiveEncounter(campaignId)]);
-  if (!full || !live) return { kind: "none" } as const;
+  const [full, fight] = await Promise.all([getCampaign(campaignId), getActiveFight(campaignId)]);
+  if (!full || !fight) return { kind: "none" } as const;
+  if (!goesOn(fight)) {
+    await letGo(full, fight.encounter.id);
+    return { kind: "none" } as const;
+  }
+  const live = liveFrom(fight);
   const saved = savedFight(live);
-  const character = saved && (await getCharacter(full.campaign.character_id));
-  if (!saved || !character) return { kind: "old" } as const;
+  const character = await getCharacter(full.campaign.character_id);
+  if (!saved || !character) throw new Error("This fight could not be loaded.");
   const { portrait_path, portrait_id } = character.character;
   return {
     kind: "new",

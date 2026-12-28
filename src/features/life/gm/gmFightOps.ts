@@ -239,7 +239,6 @@ export async function startLifeFight(campaignId: string): Promise<void> {
     campaignId,
     saved.id,
     saved.revision,
-    undefined,
     aimGoal(fight.wants),
     standoff.edge === "first" || standoff.edge === "late" ? standoff.edge : undefined,
     {

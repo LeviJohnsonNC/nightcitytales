@@ -1,9 +1,8 @@
-import { battlefieldFor, GARAGE_MECHANIC } from "@/engine";
 /**
  * Building the capability snapshot the legality gate judges against.
  *
- * Pure mapping from persisted rows (the sheet, the campaign's kit, the live
- * fight, the event ledger) into the engine's CapabilitySnapshot. No dice, no
+ * Pure mapping from persisted rows (the sheet, the campaign's kit, the
+ * event ledger) into the engine's CapabilitySnapshot. No dice, no
  * decisions, and no invented rules values: magazine sizes, ROF and range bands
  * come from the catalog through weaponProfile, and anything the rules data does
  * not print is left null for the gate to allow.
@@ -46,8 +45,6 @@ import {
   type WeaponCapability,
   type WoundStateCode,
 } from "@/engine";
-import type { LiveEncounter } from "@/features/campaign/encounterState";
-import { spendTurn, type CombatantTurnState } from "./encounterModel";
 import type {
   CampaignEvent,
   CampaignCyberware,
@@ -142,62 +139,6 @@ export function cyberwareCapabilities(rows: CampaignCyberware[]): CyberwareCapab
   });
 }
 
-/** Who the player can currently see and shoot at. */
-export function targetCapabilities(
-  live: LiveEncounter | null,
-  previewPosition?: Point,
-): TargetCapability[] {
-  if (!live || live.state.status !== "active") return [];
-  const player = Object.values(live.state.combatants).find((c) => c.isPlayer);
-  const from = previewPosition ?? (player ? live.data[player.id]?.position : undefined);
-  const arena = battlefieldFor(live);
-  const out: TargetCapability[] = [];
-  for (const combatant of Object.values(live.state.combatants)) {
-    if (combatant.isPlayer) continue;
-    const data = live.data[combatant.id];
-    if (
-      (live.sceneContext?.evacuation || live.sceneContext?.evidence) &&
-      combatant.side === "neutral"
-    )
-      continue;
-    if (arena.environment?.garageHoldout && data?.key === GARAGE_MECHANIC) continue;
-    // Line of sight is MEASURED against the arena's cover, the same way the
-    // range is measured against its positions. A piece already shot to bits
-    // stops blocking, which is the whole point of it having HP.
-    const blocking = from && data ? shotObstacles(arena, from, data.position, live.cover) : [];
-    out.push({
-      key: data?.key ?? combatant.id,
-      id: combatant.id,
-      name: combatant.name,
-      // Measured, not remembered. The GM is TOLD how far away everyone is so it
-      // can describe the scene; it no longer gets to decide.
-      distance: from && data ? rangeMetres(from, data.position) : 0,
-      ...(from && data ? { reachDistance: metresBetween(from, data.position) } : {}),
-      defeated: combatant.defeated,
-      perceivable: blocking.length === 0,
-      ...(blocking[0] ? { coverLabel: blocking[0].label } : {}),
-    });
-  }
-  return out;
-}
-
-/** What is left of the player's Turn, from the live fight's own bookkeeping. */
-export function turnEconomy(live: LiveEncounter | null, move: number): TurnEconomy {
-  if (!live || live.state.status !== "active") return { ...EMPTY_TURN_ECONOMY, move };
-  const player = Object.values(live.state.combatants).find((c) => c.isPlayer);
-  const raw: Partial<CombatantTurnState> = (player ? live.data[player.id]?.turn : undefined) ?? {};
-  const sameRound = raw.round === live.state.round;
-  return {
-    inCombat: true,
-    isPlayerTurn: currentCombatant(live.state)?.isPlayer === true,
-    actionUsed: sameRound ? (raw.actionUsed ?? false) : false,
-    shotsThisRound: sameRound ? (raw.shotsThisRound ?? 0) : 0,
-    shotWeaponId: sameRound ? (raw.shotWeaponId ?? null) : null,
-    metresMoved: sameRound ? (raw.metresMoved ?? 0) : 0,
-    move,
-  };
-}
-
 /**
  * Checks that already failed in this beat, so the same approach is not simply
  * re-rolled. Reads the ledger's resolved skill checks; a new beat wipes the
@@ -230,7 +171,6 @@ export type SnapshotInput = {
   vitals: CampaignVitals;
   inventory: CampaignInventoryItem[];
   cyberware: CampaignCyberware[];
-  encounter: LiveEncounter | null;
   events: CampaignEvent[];
   beatId: string | null;
 };
@@ -266,38 +206,15 @@ export function buildCapabilitySnapshot(input: SnapshotInput): CapabilitySnapsho
   const ability = roleAbilityOf(input.character.character.role);
   const luckStats = { luck: stats["luck"] ?? 0 };
 
-  const fight = input.encounter?.state;
-  const player = fight ? playerCombatant(fight) : null;
-  const incapacitated =
-    fight?.status === "active" && player
-      ? player.defeated || turnDeathSaveOwed(fight)?.id === player.id
-      : input.vitals.hp_current <= 0;
-
-  const weapons = weaponCapabilities(rows);
-  if (fight?.status === "active") {
-    const brawling = weaponProfile(BRAWLING_WEAPON, stats["body"]);
-    weapons.push({
-      itemId: brawling.itemId,
-      name: brawling.name,
-      melee: true,
-      rof: brawling.rof,
-      magazine: null,
-      rangeType: null,
-      damageDice: brawling.damageDice,
-      roundsLoaded: null,
-      spareRounds: 0,
-      broken: false,
-    });
-  }
   return {
     hp: input.vitals.hp_current,
     hpMax: input.vitals.hp_max,
     woundState: input.vitals.wound_state as WoundStateCode,
-    incapacitated,
+    incapacitated: input.vitals.hp_current <= 0,
     eurobucks: input.vitals.eurobucks,
     luck: luckRemaining(input.vitals.luck_current, luckStats),
     move,
-    weapons,
+    weapons: weaponCapabilities(rows),
     items: itemCapabilities(rows),
     cyberware: cyberwareCapabilities(input.cyberware),
     roleAbility: ability
@@ -308,8 +225,8 @@ export function buildCapabilitySnapshot(input: SnapshotInput): CapabilitySnapsho
         }
       : null,
     vehicle: vehicleOut(input),
-    targets: targetCapabilities(input.encounter),
-    turn: turnEconomy(input.encounter, move),
+    targets: [],
+    turn: { ...EMPTY_TURN_ECONOMY, move },
     failedAttempts: failedAttempts(input.events, input.beatId),
   };
 }
@@ -364,83 +281,8 @@ export function renderCapabilityLines(snapshot: CapabilitySnapshot): string[] {
     `MOVE ${snapshot.move} (${snapshot.move} squares, ${snapshot.move * TILE_METRES} m per Move Action), ` +
       `Luck ${snapshot.luck} left, ${snapshot.eurobucks}eb.`,
   );
-  if (snapshot.turn.inCombat) {
-    const t = snapshot.turn;
-    lines.push(
-      `This Round: ${t.actionUsed ? "Action already spent" : "Action available"}, ` +
-        `${t.shotsThisRound} attack(s) made, ${movementBudget(snapshot).movementSquares} squares of Move left.`,
-    );
-    if (snapshot.targets.length) {
-      lines.push(
-        `Targets in the fight: ${snapshot.targets
-          .map(
-            (t2) =>
-              `${t2.name} [${t2.key}] at ${t2.distance} m${t2.defeated ? " (down)" : ""}` +
-              // Withholding, not only refusing. A model told somebody is
-              // standing there will keep proposing the shot the engine keeps
-              // refusing, and the turn becomes a loop.
-              (t2.perceivable
-                ? ""
-                : ` — NO SHOT: ${t2.coverLabel ?? "out of sight"} is in the way`),
-          )
-          .join(", ")}`,
-      );
-    }
-  }
   if (snapshot.incapacitated) {
     lines.push("They are down and Mortally Wounded: they cannot act until stabilised.");
   }
   return lines;
-}
-
-/**
- * Record that the attacker spent an attack this Round, so the ROF cap and the
- * one-Action rule have something real to read. Returns the encounter's `data`
- * map with the attacker's turn counters advanced; the caller persists it.
- *
- * What an attack COSTS is the gate's (engine/legality.ts, ATTACK_COST); this
- * only charges it.
- */
-export function withAttackSpent(
-  live: LiveEncounter,
-  attackerId: string,
-  weaponItemId: string,
-): Record<string, (typeof live.data)[string]> {
-  const existing = live.data[attackerId];
-  if (!existing) return live.data;
-  return {
-    ...live.data,
-    [attackerId]: {
-      ...existing,
-      turn: spendTurn(existing.turn, live.state.round, ATTACK_COST, weaponItemId),
-    },
-  };
-}
-
-/**
- * One round out of the weapon that just fired. Weapons the catalog gives no
- * magazine have no ammunition to spend, and a row that has never been fired
- * starts from its printed magazine.
- */
-export function ammoAfterShot(
-  rows: CampaignInventoryItem[],
-  weaponItemId: string,
-): { inventoryId: string; ammoLoaded: number; expectedLoaded: number | null } | null {
-  const row = rows.find(
-    (row) => effectiveSlot(row) === "weapon" && row.item_id === weaponItemId && row.quantity > 0,
-  );
-  if (!row) return null;
-  let magazine: number | null;
-  try {
-    magazine = weaponProfile(row.item_id).magazine;
-  } catch {
-    return null;
-  }
-  if (magazine === null) return null;
-  const loaded = row.ammo_loaded === null ? magazine : row.ammo_loaded;
-  return {
-    inventoryId: row.id,
-    ammoLoaded: Math.max(0, loaded - 1),
-    expectedLoaded: row.ammo_loaded,
-  };
 }

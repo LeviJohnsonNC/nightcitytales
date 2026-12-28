@@ -319,7 +319,6 @@ export async function applyResponse(
       inventory: kit,
       cyberware: bundle.cyberware,
       roleState: bundle.campaign.role_state,
-      encounter: null,
       events: bundle.events,
       beatId: null,
     });

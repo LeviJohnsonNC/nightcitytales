@@ -829,17 +829,11 @@ function LifeRail({
   );
 }
 
-export function LifeScreen(props: { campaignId: string; sceneControls?: ReactNode }) {
+export function LifeScreen(props: { campaignId: string }) {
   return <CampaignLife key={props.campaignId} {...props} />;
 }
 
-function CampaignLife({
-  campaignId,
-  sceneControls,
-}: {
-  campaignId: string;
-  sceneControls?: ReactNode;
-}) {
+function CampaignLife({ campaignId }: { campaignId: string }) {
   const life = useLife(campaignId);
   const [homeOpen, setHomeOpen] = useState(false);
   const bundle = life.bundle;
@@ -1719,7 +1713,6 @@ function CampaignLife({
                             {localActions}
                           </div>
                         )}
-                        {sceneControls}
                       </>
                     }
                   />

@@ -2,9 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { loadPlay } from "@/features/play/playBundleOps";
 import { MapButton } from "./MapButton";
 
-/** Campaign skirmishes load a small fighting roster. Fetch the same
- * read-only campaign context as the older board only on first inspection,
- * using a separate key so map reads cannot replace a live combat snapshot. */
+/** A fight loads a small roster. Fetch the rest of the campaign, read only, the first time
+ * the map is opened, using a separate key so map reads cannot replace a live combat snapshot. */
 export function FightMap({
   campaignId,
   open,

@@ -1,4 +1,3 @@
-import { SceneContact } from "@/features/scenes/SceneContact";
 import { campaignScreen } from "@/features/play/campaignScreen";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -51,7 +50,6 @@ function PlayPage() {
         quickOpening: flags.some((flag) => flag.flag === QUICK_OPENING_FLAG),
         combat: campaign.encounters.length > 0,
         status: campaign.status,
-        location: campaign.location_key,
       };
     },
   });
@@ -92,19 +90,10 @@ function PlayPage() {
           for (const key of ["life", "play", "campaign-phase", "scene"])
             void queryClient.invalidateQueries({ queryKey: [key, id] });
         }}
-        old={<PlayScreen campaignId={id} />}
       />
     );
   const screen = campaignScreen(data);
   if (screen === "opening")
     return <OpeningScreen key={id} campaignId={id} quick={data.quickOpening} />;
-  const sceneControls =
-    !data.combat && data.status === "active" ? (
-      <SceneContact campaignId={id} location={data.location} phase={data.phase} />
-    ) : null;
-  return screen === "play" ? (
-    <PlayScreen campaignId={id} />
-  ) : (
-    <LifeScreen campaignId={id} sceneControls={sceneControls} />
-  );
+  return screen === "play" ? <PlayScreen campaignId={id} /> : <LifeScreen campaignId={id} />;
 }

@@ -56,7 +56,7 @@ import { weaponProfile } from "@/engine/weaponProfile";
 import type { ReadyId } from "@/engine/homeRoom";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import { roundKindOf, type GunLoads } from "@/features/campaign/gunLoads";
-import { weaponAttackFactors } from "@/features/play/attackPrompt";
+import { weaponAttackFactors } from "@/features/play/attackFactors";
 import { armorLoadout, type CombatantData } from "@/features/play/encounterModel";
 import { liveInventory } from "@/features/play/liveInventory";
 import { effectiveStatsRecord } from "@/features/play/playModel";
