@@ -10,6 +10,7 @@ import { DRUMMER_AND_THE_WHALE } from "./drummerAndTheWhale";
 import { POPCORN_FLAVORED_KIBBLE } from "./popcornFlavoredKibble";
 import { REAPING_THE_REAPER } from "./reapingTheReaper";
 import { STAYING_VIGILANT } from "./stayingVigilant";
+import { STITCH_TO_WEAR } from "./stitchToWear";
 
 export * from "./fightPlan";
 export * from "./partner";
@@ -24,6 +25,7 @@ export const STORIES: readonly Story[] = [
   STAYING_VIGILANT,
   POPCORN_FLAVORED_KIBBLE,
   REAPING_THE_REAPER,
+  STITCH_TO_WEAR,
   AGENTS_OF_DESIRE,
   DRUMMER_AND_THE_WHALE,
 ];
