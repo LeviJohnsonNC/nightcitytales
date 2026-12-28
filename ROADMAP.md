@@ -496,6 +496,10 @@ facade variety, final artwork, lighting and deployed playtest acceptance remain.
 
 ## Character creation as act one
 
+A second, larger pass is planned and waits for the owner's word:
+[Character creation, rebuilt](docs/character-creation-plan.md). It replaces most of what the phases below
+made, keeping the interview. Nothing in it is built.
+
 Creation was faithful, reasonably stylish, and a form: step one asked how much
 paperwork you wanted, twenty Lifepath tables sat in compact rows behind a "roll
 all remaining" button, the character had no face or name until step nine, and
