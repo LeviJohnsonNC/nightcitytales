@@ -1,3 +1,4 @@
+import { webbing } from "./webbing";
 import { type V } from "@/features/play/people/frames";
 import { type Cut, patterns } from "./patterns";
 import {
@@ -228,6 +229,7 @@ export function jackets(m: Sculpt) {
       }
     }
     m.detail = false;
+    webbing(m, cut, (a, d, h) => point(cut, a, d, h));
   }
   sleeves(m);
 }

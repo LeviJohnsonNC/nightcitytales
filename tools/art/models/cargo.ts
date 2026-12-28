@@ -324,7 +324,7 @@ function shoes(m: Sculpt, side: Side, dress = false) {
         depth,
         z(dress ? lerp(934, 1005, (row - 847) / 158) : row) + lift,
       ),
-      joint: [name, side > 0 ? "shinR" : "shinL", upper * 0.76],
+      joint: [name, side > 0 ? "shinR" : "shinL", upper * (0.76 + 0.24 * smooth(936, 851, row))],
       uv: [
         c > 0 ? front - x * 0.448 : rear + x * 0.411,
         y,
@@ -335,6 +335,8 @@ function shoes(m: Sculpt, side: Side, dress = false) {
       occlusion: 0.81 - 0.21 * bell(row - 855, 14) - 0.16 * bell(row - 988, 1.84),
     };
   };
+  // Close the ankle to the shin even at the limit of a forward lunge.
+  m.ring("rubber", 24, 9, (a, t) => wall(a, 847 - 16 * t, -4 * t));
   m.ring(dress ? "shoe" : "hide", 48, dress ? 22 : 38, (a, t) => wall(a, lerp(847, 988, t)));
   m.ring("rubber", 48, 7, (a, t) => wall(a, lerp(987, 1005, t)));
   for (const y of [858, 877, 956, 987, 991]) {

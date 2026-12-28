@@ -40,6 +40,11 @@ export const FINISH = {
   hatEdge: 36,
   led: 37,
   canvas: 38,
+  vest: 39,
+  guard: 40,
+  piping: 41,
+  signal: 42,
+  webbing: 43,
 } as const;
 export type Finish = keyof typeof FINISH;
 

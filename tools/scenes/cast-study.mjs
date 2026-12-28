@@ -103,11 +103,20 @@ try {
         }
         if (!look) throw Error("No subject " + key);
         const model = design(look);
-        await preview.dress(look, pose);
+        await preview.dress(look, pose === "crouch" ? "ready" : pose);
+        if (pose === "crouch") {
+          const rig = preview.body;
+          rig.mode = "lowAim";
+          rig.crouched = 1;
+          rig.settle();
+        }
+        const body = preview.parts.find((p) => p.armor);
+        if (body) body.struck = Number(params.get("struck") ?? 0);
         if (
           !preview.studio.models.ready ||
           !preview.studio.models.bank.textures.has(model.plate) ||
           !preview.studio.models.bank.textures.has(model.cloth) ||
+          (model.armor && !preview.studio.models.bank.textures.has(model.armor.sheet)) ||
           (model.hard && !preview.studio.models.bank.textures.has("ballistic"))
         )
           throw Error("Fallback used for " + key);
@@ -126,10 +135,18 @@ try {
           pen.drawImage(stage, 0, 0);
           if (!args.includes("clean")) {
             pen.fillStyle = "#090912c9";
-            pen.fillRect(0, h - 27, Math.min(w, 180), 27);
-            pen.fillStyle = "#ffe2b3";
+            const label =
+              key
+                .replace(/^(body|armor|helm|wear|head)-/, "")
+                .replaceAll("_", " ")
+                .toUpperCase() +
+              " / " +
+              angle +
+              "°";
             pen.font = "bold 14px monospace";
-            pen.fillText(key.toUpperCase() + " / " + angle, 9, h - 8);
+            pen.fillRect(0, h - 27, Math.min(w, Math.ceil(pen.measureText(label).width) + 18), 27);
+            pen.fillStyle = "#ffe2b3";
+            pen.fillText(label, 9, h - 8, w - 18);
           }
           pen.restore();
           if (gl.getError() !== gl.NO_ERROR) throw Error("GL error " + key);

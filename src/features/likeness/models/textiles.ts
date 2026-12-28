@@ -27,7 +27,7 @@ void badge(inout vec3 c, inout float shine){
   if(printTile<0.||bound.z<1060.)return;
   bool back=bound.y< -48.;
   if(!back&&bound.y<28.)return;
-  vec2 uv=back?vec2(bound.x,1283.-bound.z)/231.:
+  vec2 uv=back?vec2(bound.x,1294.-bound.z)/180.:
     fabric.z>.5?vec2(-bound.x,1292.-bound.z)/188.:
     vec2(109.-bound.x,1358.-bound.z)/84.;
   vec2 q=vec2(mod(printTile,2.),floor(printTile*.5))*.5+.25+uv*.4375;
@@ -35,7 +35,13 @@ void badge(inout vec3 c, inout float shine){
   if(max(abs(uv.x),abs(uv.y))>.546)return;
   vec3 mask=textureGrad(uInk,q,dx,dy).rgb;
   vec3 ivory=mix(vec3(.94,.93,.85),uDye,.16);
-  c=c*(1.-sat(dot(mask,vec3(.96))))+ivory*mask.r*1.08+uDye*mask.g*1.52;
-  shine+=.19*mask.r;
+  // Let stitches, folds and the enamel beneath the print show through.
+  float ink=dot(c,vec3(.23,.67,.10));
+  float coverage=mix(.38,.88,smoothstep(.053,.34,ink));
+  float peel=hash2(floor(bound.xy*.9+bound.z*vec2(.2,.84)));
+  coverage*=.73+.24*peel;
+  vec3 logo=c*(1.-sat(dot(mask,vec3(.96))))+ivory*mask.r*.97+uDye*mask.g*1.16;
+  c=mix(c,logo,coverage);
+  shine+=.035*mask.r;
 }
 `;

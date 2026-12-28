@@ -96,7 +96,7 @@ uniform vec4 wound[${WOUNDS}];
 uniform vec2 insert;
 uniform vec4 reg[3];
 uniform vec4 features;
-uniform vec3 paint[12];
+uniform vec3 paint[13];
 uniform vec4 expression;
 uniform vec4 flash;
 uniform vec3 source, fixture, bounce;
@@ -197,6 +197,23 @@ void main(){
       float led=smoothstep(.22,.52,max(base.b-base.r,base.r-base.b))*smoothstep(.49,.81,max(base.r,base.b));
       base+=led*base*.62;
     }
+  }else if(part==${F.vest}||part==${F.guard}){
+    base=lamination(uv,by);
+    glossy=condition.x;hard=29.+166.*condition.x;
+    if(part==${F.vest})badge(base,glossy);
+    base=abrasion(base,bound);
+  }else if(part==${F.webbing}){
+    float crosshatch=.029*sin(.54*uv.y+sin(uv.x)*.89);
+    float seam=max(band(uv.x,7.,1.62),band(uv.x,58.,1.62));
+    float thread=.117*seam*step(.42,fract(uv.y*.112));
+    base=vec3(.083,.078,.1)+crosshatch+thread+.036*seam;
+    glossy=.043;hard=29.;
+  }else if(part==${F.piping}){
+    base=abrasion(armorDye[1]*.86,bound);
+    hard=37.;glossy=.11;
+  }else if(part==${F.signal}){
+    base=armorDye[2]*(1.36-.64*condition.y);
+    glint=.17;
   }else if(part==${F.ceramic}||part==${F.faceglass}){
     bool visor=part==${F.faceglass};
     base=ceramic(uv,by,visor);
@@ -224,11 +241,12 @@ void main(){
     base=cutCloth(uv,by);
     glossy=fabric.y; hard=22.+glossy*176.;
     if(part==${F.fabric})badge(base,glossy);
+    if(condition.x>0.)base=abrasion(base,bound);
   }else if(part==${F.trim}){
     base=paint[8];glossy=.066;hard=37.;
   }else if(part==${F.dress}||part==${F.shoe}){
     vec3 tex=part==${F.shoe}?swatch(outfit,vec2(1536,1024),uv,by):swatch(trouserMap,vec2(1254),uv,by);
-    if(part==${F.shoe}){base=tex*.72;glossy=.151;hard=49.;}
+    if(part==${F.shoe}){base=mix(tex*.72,dye(tex,paint[12],.28),.68);glossy=.151;hard=49.;}
     else{base=dye(tex,paint[7],.208);glossy=.032;hard=26.;}
   }else if(part==${F.jacket}){
     base=swatch(hide,vec2(1774,887),uv,by);
@@ -238,11 +256,12 @@ void main(){
     else {
       base=mix(dye(base,paint[5],.27),dye(base,paint[8],.29),red);
       if(abs(bound.x)<159.)badge(base,glossy);
+      if(condition.x>0.)base=abrasion(base,bound);
     }
   }else if(part==${F.cloth}||part==${F.hide}||part==${F.skin}||metal){
     if(metal||part==${F.skin})base=swatch(sleeves,vec2(1536,1024),uv,by);
     else base=swatch(outfit,vec2(1536,1024),uv,by);
-    if(part==${F.hide}) {glossy=.072;hard=34.;}
+    if(part==${F.hide}) {if(!vex&&bound.z<332.)base=mix(base,dye(base,paint[12],.243),.69);glossy=.072;hard=34.;}
     if(part==${F.cloth}) {glossy=.019;hard=13.;}
     if(!vex&&part==${F.cloth})base=dye(base,paint[7],.238);
     if(part==${F.skin}) {base*=vex?vec3(.93,.84,.79):(.92*paint[1]+.08*vec3(.63,.4,.31))/vec3(.716,.553,.454);glossy=.033;hard=27.;}

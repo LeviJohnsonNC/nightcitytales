@@ -4,6 +4,7 @@ import { gunzipSync } from "node:zlib";
 import { BASE_FACE, CUTS } from "@/engine/likeness";
 import { CAST, type Look } from "@/features/skirmish/skirmishCast";
 import { reviewDweller } from "../examples";
+import { ARMOR_STYLE } from "../equipment";
 import { ARMOR } from "@/engine/catalog";
 import { FIGURE_PARTS } from "@/features/play/people/figureParts";
 import { garment, MATERIALS, type Wear } from "../models/wardrobe";
@@ -106,6 +107,50 @@ describe("the models packed for Studio", () => {
       expect(worn.parts.has("shield")).toBe(row.id === "metalgear");
       for (const piece of worn.parts)
         for (const names of banks) expect(names.has(piece), piece).toBe(true);
+    }
+  });
+  it("fits a separate silhouette for every body protection on both sexes and both tiers", () => {
+    const banks = ["board", "detail"].map(
+      (t) => new Set(readModel(bytes(t)).pieces.map((p) => p.name)),
+    );
+    for (const model of ["ember", "rook"]) {
+      const variants = new Set<string>();
+      for (const body of Object.keys(ARMOR_STYLE)) {
+        const look = reviewDweller(new URLSearchParams({ model, body, guns: "" }))!.appearance;
+        expect(look.kit?.body?.id).toBe(body);
+        const { parts, armor } = design(look);
+        const tag = [...parts].find((p) => p.startsWith("pad-"));
+        expect(tag).toBeDefined();
+        variants.add(tag!);
+        expect(armor?.dyes.every(Number.isFinite)).toBe(true);
+        expect(
+          readFileSync("public/images/people/models/" + armor!.sheet + ".webp").toString(
+            "ascii",
+            8,
+            12,
+          ),
+        ).toBe("WEBP");
+        expect(parts.has("knees")).toBe(["heavy_armorjack", "flak", "metalgear"].includes(body));
+        expect(parts.has("servo")).toBe(body === "metalgear");
+        expect(parts.has("coat-field")).toBe(false);
+        for (const n of parts) for (const b of banks) expect(b.has(n), n).toBe(true);
+      }
+      expect(variants.size).toBe(Object.keys(ARMOR_STYLE).length);
+    }
+  });
+  it("uses the actual sling and the matching cloth pattern at every protection level", () => {
+    const models = ["board", "detail"].map(
+      (t) => new Set(readModel(bytes(t)).pieces.map((p) => p.name)),
+    );
+    for (const body of ["", ...Object.keys(ARMOR_STYLE)]) {
+      const source = new URLSearchParams({ model: "rook", body, guns: "assault_rifle" });
+      const look = reviewDweller(source)!.appearance;
+      const straps = [...design(look).parts].filter((p) => p.startsWith("sling-"));
+      expect(straps).toHaveLength(1);
+      for (const names of models) expect(names.has(straps[0]!), straps[0]).toBe(true);
+      source.set("guns", "heavy_pistol");
+      const sidearm = reviewDweller(source)!.appearance;
+      expect([...design(sidearm).parts].some((p) => p.startsWith("sling-"))).toBe(false);
     }
   });
   it("places optical rails and audio sockets only at the chosen sites", () => {

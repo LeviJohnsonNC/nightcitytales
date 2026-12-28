@@ -1,3 +1,4 @@
+import { webbing } from "./webbing";
 import { arms } from "./arms";
 import { add, mix, sub, cross, unit, mul, type V } from "@/features/play/people/frames";
 import { bell, clamp, lerp, section, smooth, spow, Sculpt, type Joint, type Vertex } from "./mesh";
@@ -481,4 +482,9 @@ export function outfit(m: Sculpt) {
   m.part = "belt";
   belt(m);
   arms(m);
+  webbing(m, "hide", (a, d, h) => {
+    const row = (d - 1503) / 1.816 + 1007;
+    const v = shell(Math.sin(a) * section(torso, row, 1), row, Math.cos(a) > 0);
+    return { ...v, p: [v.p[0] + Math.sin(a) * h, v.p[1] + Math.cos(a) * (h + 6), v.p[2]] };
+  });
 }

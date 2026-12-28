@@ -1,3 +1,4 @@
+import { protection } from "./protection";
 import { role } from "./casting";
 import { headwear } from "./headwear";
 import { garment } from "./wardrobe";
@@ -178,6 +179,11 @@ function cut(look: Look) {
     metal("left"),
     metal("right"),
   );
+  const armor = protection(kit?.body, parts);
+  if (kit?.bag || kit?.weapons.some((w) => w.mount === "sling")) {
+    const panel = kit.body?.id === "kevlar" ? "kevlar" : (armor?.sheet ?? clothesCut.cloth);
+    parts.add("sling-" + panel);
+  }
   const cover = headwear(look, f, parts);
   if (vex || f.metal === "earrings" || f.metal === "both") parts.add("earrings");
   if (!vex && !cover.covered && f.hair !== "bald") parts.add("hair-" + f.hair);
@@ -216,6 +222,7 @@ function cut(look: Look) {
     f,
     plate,
     ...clothesCut,
+    armor,
     ...cover,
     marks: new Float32Array([
       cover.covered || f.hair === "bald"
@@ -284,6 +291,7 @@ function cut(look: Look) {
       ...rgb(chrome?.color ?? clothes.glow),
       ...rgb(clothes.metal),
       ...rgb(clothes.extra),
+      ...rgb(clothes.shoes),
     ]),
   };
 }

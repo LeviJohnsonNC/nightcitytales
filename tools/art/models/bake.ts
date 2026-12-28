@@ -12,6 +12,7 @@ import { shades } from "./glasses";
 import { outfit } from "./outfit";
 import { trench } from "./trench";
 import { jackets } from "./jackets";
+import { protection } from "./vest";
 import { cargo } from "./cargo";
 import { rifle } from "./rifle";
 
@@ -26,6 +27,7 @@ function assemble(room: boolean) {
   jackets(m);
   trench(m);
   cargo(m);
+  protection(m);
   rifle(m);
   return m;
 }

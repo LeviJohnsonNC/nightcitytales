@@ -1,3 +1,5 @@
+import { mountFrame } from "../mounts";
+import { remainingBodySp } from "@/engine/skirmish/enlist";
 import { BONES, type Bones } from "@/features/play/people/bones";
 import { type V, dot } from "@/features/play/people/frames";
 import { turnBy } from "@/features/skirmish/figures/body";
@@ -52,6 +54,7 @@ export class Models {
     const cloth = new Set<string>(models.map((l) => l.cloth));
     if (models.some((l) => l.trousers !== "cargo")) cloth.add("tailored");
     if (models.some((l) => l.hard)) cloth.add("ballistic");
+    for (const model of models) if (model.armor) cloth.add(model.armor.sheet);
     if (!plates.size) return;
     try {
       const bank = library(this.gl);
@@ -91,14 +94,21 @@ export class Models {
     const face = bank.textures.get(outfit.plate);
     const cloth = bank.textures.get(outfit.cloth);
     if (outfit.hard && !bank.textures.has("ballistic")) return;
-    if (!bank.board || !face || !cloth) return;
+    const plate = outfit.armor ? bank.textures.get(outfit.armor.sheet) : cloth;
+    if (!bank.board || !face || !cloth || !plate) return;
     const shape =
       !falls && (this.mode === "portrait" || from.side !== undefined) && bank.detail
         ? bank.detail
         : bank.board;
     const { program, u } = bank.light;
-    const carry = who.parts.some((p) => p.part === "held-rifle" && !p.mount);
-    transforms(this.skin, bind, carry ? supporting(bones) : bones, heading);
+    const rifle = who.parts.find((p) => p.part === "held-rifle");
+    const pose =
+      rifle?.mount && rifle.carrier
+        ? { ...bones, grip: mountFrame(bones, rifle.mount, rifle.carrier) }
+        : rifle
+          ? supporting(bones)
+          : bones;
+    transforms(this.skin, bind, pose, heading);
     gl.useProgram(program);
     gl.bindVertexArray(shape.vao);
     gl.uniformMatrix4fv(u("skin"), false, this.skin);
@@ -132,6 +142,18 @@ export class Models {
       // units 4 and 5 between draws. The legacy print atlas uses 15.
       bindSampler(6, "portrait", face);
       bindSampler(14, "clothMap", cloth);
+      bindSampler(18, "vestMap", plate);
+      const body = look.kit?.body;
+      const armour = outfit.armor;
+      if (body && armour) {
+        gl.uniform3fv(u("armorDye"), armour.dyes);
+        const damage = who.parts.find((piece) => piece.armor)?.struck ?? 0;
+        gl.uniform2f(
+          u("condition"),
+          armour.gloss,
+          1 - remainingBodySp(body.sp, damage) / Math.max(1, body.max),
+        );
+      } else gl.uniform2f(u("condition"), 0, 0);
       bindSampler(17, "shieldMap", bank.textures.get("ballistic") ?? face);
       bindSampler(16, "trouserMap", bank.textures.get("tailored") ?? face);
       gl.uniform1i(u("uInk"), 15);
@@ -146,11 +168,11 @@ export class Models {
     }
     for (const p of shape.pieces) {
       const count = falls ? p.shadow : p.count;
-      if (count && (outfit.parts.has(p.name) || (carry && p.name === "rifle")))
+      if (count && (outfit.parts.has(p.name) || (rifle && p.name === "rifle")))
         gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, (falls ? p.start : p.first) * 4);
     }
     gl.bindVertexArray(null);
-    return { carry };
+    return { rifle };
   }
   private light(
     outfit: Design,

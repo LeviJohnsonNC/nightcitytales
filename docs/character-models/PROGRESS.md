@@ -49,3 +49,9 @@ Next — Checkpoint in #597. Widen face variety, fit the eight armor types and h
 Pushed helmet work at 932172d5, two draft checks passed. Extended the source set from nine to fifteen registered faces. The stock role id follows copied looks and explicit player likeness takes precedence. Refined cheek, jaw, nose, facial hair, neck binding, collars and sleeve seams after front, quarter, side and back inspection (named1, named2, relief2, sewnSides). Scoped lint, project typecheck, 571 focused tests across 33 files and nine model checks on the final rebake passed. Body review (bodyCurrent) showed legacy torso and shoulder plates cutting into the new outfits. Three original ballistic plates generated for the next pass.
 
 Next — Checkpoint faces in #597. Replace legacy body protection on fitted characters, then hardware, job outfits, remaining paths and gameplay checks.
+
+## 2026-12-28 02:15:57 UTC · codex/night-city-character-models at 3abaa362
+
+Pushed distinct faces as 3abaa362. The two draft checks passed. Added fitted two-sided protection, eight upper-arm patterns, straps cut from each jacket and vest, articulated knees and powered forearm/shin panels. The fitted path now applies actual remaining body SP to damage, keeps the emblems in the cloth, shares the rifle between the hand and the back and connects the boot at a full lunge. The .fig backup retains its own armor. Checked 573 focused tests, scoped lint and typecheck. Inspected plate1, plate2, bend2 and strapped in Chromium Metal. The new tools/scenes/cast-fight.mjs test captured the real 1280x720 unsaved club fixture (club1), the original shot after close-up hit Saint for 6, with no GL errors or compact-figure warning. The ten static role thumbnails still need a final rebake.
+
+Next — Checkpoint armor in #597. Fit remaining chrome and occupational clothing, verify other character paths and weapons, then regenerate portraits, test mobile gameplay, budget, build and CI.

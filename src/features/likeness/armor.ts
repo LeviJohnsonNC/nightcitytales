@@ -352,11 +352,11 @@ function limbs(b: Forge, kit: Equipment) {
   }
 }
 
-function accessories(b: Forge, kit: Equipment) {
+function accessories(b: Forge, kit: Equipment, fitted: boolean) {
   const { weapons, deck, tools, radio, bag } = kit;
   const sling = weapons.some((w) => w.mount === "sling");
   b.attach("pelvis");
-  if (weapons.length || tools || bag || deck || kit.body) {
+  if (!fitted && (weapons.length || tools || bag || deck || kit.body)) {
     b.band("leather", 180, 131, 64, 31);
     b.panel("metal", [0, 132, 64], [40, 10, 23]);
     b.panel("dark", [0, 144, 64], [22, 3, 14]);
@@ -373,7 +373,7 @@ function accessories(b: Forge, kit: Equipment) {
     b.panel("trim", [-207, 49, 13], [4, 57, 9]);
   }
   b.attach("chest");
-  if (sling || bag) {
+  if (!fitted && (sling || bag)) {
     const y = kit.body ? (protection[kit.body.id] >= 4 ? 223 : 174) : 140;
     b.strand(
       "dark",
@@ -441,11 +441,13 @@ function accessories(b: Forge, kit: Equipment) {
   }
 }
 
-export function armorMesh(kit: Equipment, fittedHead = false) {
+export function armorMesh(kit: Equipment, fitted = false) {
   const b = new Forge();
-  if (!fittedHead) helmet(b, kit);
-  torso(b, kit);
-  limbs(b, kit);
-  accessories(b, kit);
+  if (!fitted) {
+    helmet(b, kit);
+    torso(b, kit);
+    limbs(b, kit);
+  }
+  accessories(b, kit, fitted);
   return b.finish();
 }
