@@ -43,14 +43,32 @@ export function casework(
       dz = spow(Math.cos(phi), 0.23);
     const l = dx * w * 0.5,
       k = dz * h * 0.5;
-    const edge = smooth(0.87, 0.99, Math.abs(dx));
+    // Turn a second swatch round the narrow sides and lid. Projecting
+    // only the front photograph leaves a single column of stretched
+    // pixels along the entire depth of a bag or handheld device.
+    const side = smooth(0.91, 0.998, Math.abs(dx));
+    const lid = smooth(0.905, 0.997, Math.abs(dz));
+    const edge = Math.max(side, lid);
+    const cross = lerp(dz, dx, lid);
+    const other =
+      finish === "utility"
+        ? [241 + 131 * cross, 1054 + 78 * dy]
+        : finish === "prop"
+          ? [1030 + 117 * cross, 126 + 29 * dy]
+          : [414 + 259 * cross, 578 + 157 * dy];
     return {
       p: [
         x + l * Math.cos(roll) - k * Math.sin(roll),
         y + dy * d * 0.5,
         z + k * Math.cos(roll) + l * Math.sin(roll),
       ],
-      uv: [lerp(u, a, 0.5 + dx * (back ? 0.5 : -0.5)), lerp(v, b, 0.5 - 0.5 * dz)],
+      uv: [
+        lerp(u, a, 0.5 + dx * (back ? 0.5 : -0.5)),
+        lerp(v, b, 0.5 - 0.5 * dz),
+        other[0]!,
+        other[1]!,
+        edge,
+      ],
       occlusion: 1 - edge * 0.24 - 0.12 * smooth(-0.75, -0.99, dz),
     };
   });
@@ -80,7 +98,35 @@ function pack(m: Sculpt, kind: "bag" | "backpack" | "medbag") {
       z + dz * Math.cos(roll) + dx * Math.sin(roll),
     ];
   };
-  // Give each pouch a silhouette, not just its printed outline.
+  // Side gussets, compression straps and a retaining clip on each.
+  const depth = large ? 175 : 139;
+  for (const s of [1, -1]) {
+    const at = (t: number, y: number, lift = 0): V =>
+      on(0.5 + s * (0.5 + (lift - 16 * Math.pow(y * 2 - 1, 6)) / w), t, -depth * y);
+    for (const l of large ? [0.26, 0.67] : [0.39]) {
+      m.patch(
+        "webbing",
+        7,
+        13,
+        (u, t) => ({
+          p: at(l + ((u - 0.5) * 31) / h, t, 3),
+          uv: [u * 65, 2 * t * depth],
+        }),
+        false,
+        s < 0,
+      );
+      m.tube("frame", 7, 9, (t) => at(l + ((t - 0.5) * 42) / h, 0.39, 4), 8.6);
+      m.tube("nickel", 7, 6, (t) => at(l + ((t - 0.5) * 31) / h, 0.39, 8), 5.45);
+      m.tube("lining", 7, 6, (t) => at(l, 0.42 + t * 0.207, 8), 5.12);
+    }
+    m.detail = true;
+    for (const line of [0.14, 0.807]) {
+      m.tube("frame", 6, 16, (t) => at(0.076 + 0.848 * t, line, 1), 3.5);
+      m.tube("brass", 6, 16, (t) => at(0.086 + 0.828 * t, line, 3), 1.21);
+    }
+    m.detail = false;
+  }
+  // Give each pouch a shaped front and individual engraved closures.
   if (large) {
     for (const col of [0, 1])
       for (const row of [0, 1]) {

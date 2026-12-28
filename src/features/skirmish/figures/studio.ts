@@ -13,6 +13,7 @@ import { hardwareMesh, deployedMesh } from "../../likeness/hardware";
 import { tailoringMesh } from "../../likeness/tailoring";
 import { printAtlas } from "../../likeness/prints";
 import { armorMesh } from "../../likeness/armor";
+import { design } from "../../likeness/models/design";
 import { mountFrame } from "../../likeness/mounts";
 import type { Equipment, Mount } from "../../likeness/equipment";
 import { sculptHead } from "@/features/likeness/head";
@@ -188,7 +189,7 @@ export class Studio {
   >();
   private custom?:
     { chrome: Chrome | undefined; face: Likeness; covered: boolean; mesh: Loaded } | undefined;
-  private armor?: { kit: Equipment; mesh: Loaded; fittedModel: boolean } | undefined;
+  private armor?: { kit: Equipment; mesh: Loaded } | undefined;
   private trim?: { kit: Equipment; mesh: Loaded } | undefined;
   private readonly bones = new Float32Array(BONES.length * 12);
   private readonly sticks = new Float32Array(SHADES * 8);
@@ -429,13 +430,13 @@ export class Studio {
     }
     return this.trim.mesh;
   }
-  private fitted(kit: Equipment, fittedModel: boolean) {
-    if (this.armor?.kit !== kit || this.armor.fittedModel !== fittedModel) {
+  private fitted(kit: Equipment) {
+    if (this.armor?.kit !== kit) {
       if (this.armor) {
         this.gl.deleteVertexArray(this.armor.mesh.vao);
         for (const buffer of this.armor.mesh.buffers) this.gl.deleteBuffer(buffer);
       }
-      this.armor = { kit, fittedModel, mesh: this.upload(armorMesh(kit, fittedModel)) };
+      this.armor = { kit, mesh: this.upload(armorMesh(kit)) };
     }
     return this.armor.mesh;
   }
@@ -569,9 +570,17 @@ export class Studio {
       for (const name of BONES)
         if (name !== "grip" || sitter.parts.length > 2) see(b[name].o, 0.17);
       see(spotOn(b.head, [0, 0, 0.12]), 0.2);
+      const look = sitter.parts[0]?.look;
+      const rack = look?.kit ? design(look).rack : undefined;
+      if (rack && look?.kit?.shield) {
+        for (const x of [-0.254, 0.254])
+          for (const z of [-0.645, 0.31]) see(spotOn(b.chest, [x, -rack.rear * 0.001, z]), 0.061);
+      }
       for (const { mount, carrier, part } of sitter.parts)
         if (mount && carrier) {
-          const frame = mountFrame(b, mount, carrier);
+          const frame = mountFrame(b, mount, carrier, rack, part);
+          if (rack && part === "held-bow")
+            for (const z of [-0.42, 0.42]) see(spotOn(frame, [0, 0.43, z]), 0.17);
           see(spotOn(frame, [0, this.tip(part), 0]), 0.14);
           see(spotOn(frame, [0, -0.36, 0]), 0.16);
         }
@@ -839,7 +848,7 @@ export class Studio {
       if (
         rendered &&
         (part.startsWith("head-") ||
-          (part.startsWith("body-") && !hardware && !device && !armor) ||
+          (part.startsWith("body-") && !hardware && !device) ||
           rendered.includes(piece))
       )
         continue;
@@ -859,7 +868,7 @@ export class Studio {
           : hardware
             ? this.fittedChrome(hardware, !!rendered)
             : armor
-              ? this.fitted(armor, !!rendered)
+              ? this.fitted(armor)
               : head
                 ? this.sculpt(likeness, !!covered, chrome)
                 : this.parts.get(part);

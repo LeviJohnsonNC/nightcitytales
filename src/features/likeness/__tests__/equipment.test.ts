@@ -160,6 +160,23 @@ describe("the character's physical equipment", () => {
       ]).kit,
     ).toMatchObject({ bag: "medtech_bag", deck: true, mask: true });
   });
+  it("keeps the scanner distinct from the tool roll and removes the stowed shield in a fight", () => {
+    const medic = [row("medscanner", "gear"), row("bulletproof_shield", "gear")];
+    expect(equippedLook(ember, medic).kit).toMatchObject({
+      tools: false,
+      scanner: true,
+      shield: true,
+    });
+    const both = equippedLook(ember, [...medic, row("techtool", "gear")], {
+      body: 0,
+      head: 0,
+      gunRows: [],
+    });
+    expect(both.kit).toMatchObject({ tools: true, scanner: true, shield: false });
+    expect(
+      equippedLook(ember, [row("medscanner", "gear", { quantity: 0 })]).kit?.scanner,
+    ).toBeFalsy();
+  });
   it("keeps each hand, hip, back and blade mount exclusive on a weapon swap", () => {
     const rifle = row("assault_rifle", "weapon", { equipped: false }),
       pistol = row("heavy_pistol", "weapon");

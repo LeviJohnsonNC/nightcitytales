@@ -13,6 +13,9 @@ import { ROOM_SHEETS, ROOM_WIDTH, ROOM_HEIGHT } from "../models/room";
 import { BASE_FACE, CUTS, TRAITS } from "@/engine/likeness";
 import { CAST, type Look } from "@/features/skirmish/skirmishCast";
 import { reviewDweller } from "../examples";
+import { mountFrame } from "../mounts";
+import { bind as restPose } from "../models/hands";
+import { dot, at as point } from "@/features/play/people/frames";
 import { hardwareMesh } from "../hardware";
 import { ARMOR_STYLE } from "../equipment";
 import { ARMOR, FASHION_STYLES } from "@/engine/catalog";
@@ -623,6 +626,82 @@ describe("the models packed for Studio", () => {
       const sidearm = reviewDweller(source)!.appearance;
       expect([...design(sidearm).parts].some((p) => p.startsWith("sling-"))).toBe(false);
     }
+  });
+  it("seats each load against the outer layer and keeps both meshes on the proper bone", () => {
+    const banks = ["board", "detail"].map(namesIn);
+    const lift = (carry: string, guns = "heavy_pistol,heavy_melee,assault_rifle") =>
+      design(
+        reviewDweller(new URLSearchParams({ model: "ember", body: "metalgear", guns, carry }))!
+          .appearance,
+      );
+    const empty = lift("", "");
+    expect(empty.rack?.docks.size).toBe(0);
+    expect(empty.utility).toBe(false);
+    const joints: Record<string, string> = {
+      hipRig: "pelvis",
+      backShield: "chest",
+      deck: "pelvis",
+      comms: "chest",
+      scanner: "pelvis",
+      medbag: "chest",
+      backpack: "chest",
+      bag: "chest",
+      toolbelt: "pelvis",
+      wideLoop: "pelvis",
+      bladeLoop: "pelvis",
+      railClip: "chest",
+    };
+    const checked = new Set<string>();
+    for (const [bag, name] of [
+      ["carryall", "bag"],
+      ["tech_bag", "backpack"],
+      ["medtech_bag", "medbag"],
+    ] as const) {
+      const kit = [bag, "cyberdeck", "medscanner", "techtool", "radio_communicator"];
+      const setup = lift(kit.join(","));
+      const full = lift([...kit, "bulletproof_shield"].join(","));
+      expect(full.utility).toBe(true);
+      expect(full.rack!.rear).toBeGreaterThan(setup.rack!.rear);
+      expect(setup.rack!.rear).toBeGreaterThan(empty.rack!.rear);
+      expect(setup.parts.has("backShield")).toBe(false);
+      expect(setup.parts.has("bladeLoop")).toBe(true);
+      expect(full.parts.has("bladeLoop")).toBe(false);
+      for (const part of [
+        name,
+        "hipRig",
+        "deck",
+        "comms",
+        "railClip",
+        "scanner",
+        "backShield",
+        "wideLoop",
+        "toolbelt",
+      ]) {
+        expect(full.rack!.docks.get(part)?.[3], part).toBe(1);
+        expect(full.parts.has(part), part).toBe(true);
+        for (const bank of banks) expect(bank.has(part), part).toBe(true);
+      }
+      const grip = mountFrame(restPose, "sling", full.look.kit!, full.rack, "held-rifle");
+      expect(dot(grip.y, restPose.chest.z)).toBeLessThan(-0.9);
+      expect(dot(grip.z, restPose.chest.y)).toBeCloseTo(0);
+      expect(-grip.o[1] * 1000).toBeCloseTo(full.rack!.rear + 29);
+      const hip = mountFrame(restPose, "hip", full.look.kit!, full.rack);
+      expect(hip.o[0] * 1000).toBeCloseTo(full.rack!.hip);
+      const sword = mountFrame(restPose, "sheath", full.look.kit!, full.rack);
+      expect(point(sword, [0, 0.31, 0])[0]).toBeLessThan(-0.27);
+    }
+    for (const file of new Set(Object.keys(joints).map(detailFile))) {
+      const { vertices, indices, pieces } = readModel(bytes(file));
+      for (const p of pieces) {
+        if (!Object.hasOwn(joints, p.name)) continue;
+        checked.add(p.name);
+        const bones = new Set<string>();
+        for (let j = p.first; j < p.first + p.count; j++)
+          bones.add(BONES[vertices[indices[j]! * STRIDE + 6]!]!);
+        expect([...bones], p.name).toEqual([joints[p.name]]);
+      }
+    }
+    expect(checked).toEqual(new Set(Object.keys(joints)));
   });
   it("dresses a player from fashion slots until protected by a helmet or suit", () => {
     const carry =

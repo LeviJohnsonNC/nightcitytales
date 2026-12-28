@@ -349,3 +349,15 @@ Next — Finish lower-body differentiation and prop detail, refresh badges and g
 Added curved thigh plates to heavier shells, split the cargo attachments to clear sheaths and holsters, and fitted boot gaiters or reflective canvas to the appropriate costumes. armLegA–G included crouches, asymmetrical buckles and sleeve contact. gaitersA–C replaced rigid bands with tape attached to the trouser folds. sheathsA exposed the old player gear-case shapes. fieldKit passed types and lint, then exposed an incorrect test assumption (Bulwark carries a holster). Fixed that test, distinguished Ox, and passed 160 focused checks in fieldKit2.
 
 Next — Reuse the fitted pack meshes and replace the ordinary player hip pouch, deck, belt tools, radio and carried shield. Verify mount separation, style details and actual play, then finish photos, films, gallery and PR #597.
+
+## 2026-12-28 09:33:57 UTC · codex/night-city-character-models at ee9fe9aa
+
+Pushed ee9fe9aa. In the worktree, moved player cases, belt devices, sidearms and the stowed home shield onto the fitted mesh. Added a distinct medscanner, contoured uniform holsters, and shared chest and belt clearances. rack1 baked a 52,493-byte detail pack. This is a local cut pending visual and automated verification.
+
+Next — Inspect gear fit all round, check contact on the move, add coverage and verify both renderers before committing to #597. Then review weapon finishes, badges, gallery, video and checks.
+
+## 2026-12-28 09:38:54 UTC · codex/night-city-character-models at ee9fe9aa
+
+rack1–3 and pouchC–L moved all six legacy player attachments to the fitted renderer and the old uniform holster to a leather socket. Switched hard case edges to a second fabric projection, added separate medscanner, belt and magnetic retainers. The overhanging shield splays the sheath out on a walk. Inspected the load in front, rear, profile, walking and crouch cuts. rackSim passed typecheck, lint (one existing Fast Refresh warning) and 400 tests across 32 files. No change to equipment rules or campaign storage.
+
+Next — Resolve weapon edge streaking and check narrow crops including the new splayed scabbard. Then complete gallery, films, final badges, performance, full validation and #597.

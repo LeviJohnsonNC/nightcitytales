@@ -1,5 +1,6 @@
 import { outfit, TOPPED, headOf, type HeadName } from "@/features/play/people/costumes";
 import profiles from "./profiles.json";
+import { loadout } from "./loadout";
 import { accessories } from "./accessories";
 import { protection } from "./protection";
 import { role } from "./casting";
@@ -253,7 +254,7 @@ function cut(look: Look) {
     parts,
     armor && !parts.has("coat-field") && costume?.top === "plate" ? armor.sheet : clothesCut.cloth,
   );
-  if (kit?.bag || kit?.weapons.some((w) => w.mount === "sling")) {
+  if (kit?.bag || kit?.shield || kit?.weapons.some((w) => w.mount === "sling")) {
     const panel = kit.body?.id === "kevlar" ? "kevlar" : (armor?.sheet ?? clothesCut.cloth);
     parts.add("sling-" + panel);
   }
@@ -350,7 +351,8 @@ function cut(look: Look) {
     limbs,
     ...clothesCut,
     armor,
-    utility,
+    utility: utility || !!(kit?.bag || kit?.tools || kit?.scanner),
+    rack: loadout(kit, parts, bulk),
     ...cover,
     marks: new Float32Array([
       f.hair === "bald"

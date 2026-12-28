@@ -48,6 +48,7 @@ export function KitButton({ look, name }: { look: Appearance; name: string }) {
   const items = [
     bag,
     kit.tools && "Tool pouch",
+    kit.scanner && "Medscanner",
     kit.deck && "Cyberdeck",
     kit.radio && "Radio communicator",
     kit.glasses &&

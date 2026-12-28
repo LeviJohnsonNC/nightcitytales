@@ -103,6 +103,7 @@ export function clothing(
     kit.mask ||
     kit.radio ||
     kit.tools ||
+    kit.scanner ||
     kit.weapons.length ||
     kit.shield
   )

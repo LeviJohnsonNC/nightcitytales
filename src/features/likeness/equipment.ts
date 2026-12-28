@@ -46,6 +46,7 @@ export type Equipment = {
   radio: boolean;
   shield: boolean;
   tools: boolean;
+  scanner?: boolean;
   clothes: string[];
   bottoms?: "pressed" | "cargo" | "slim" | "plain";
   footwear?: import("../play/people/costumes").Outfit["shoes"];
@@ -265,7 +266,8 @@ export function equippedLook(look: Appearance, inventory: Row[], fight?: InFight
     mask: on("anti_smog_breathing_mask"),
     glasses,
     radio: has("radio_communicator"),
-    tools: has("techtool") || has("medscanner"),
+    tools: has("techtool"),
+    ...(has("medscanner") && { scanner: true }),
     shield: !fight && has("bulletproof_shield"),
     clothes: Array.from(
       clothes,

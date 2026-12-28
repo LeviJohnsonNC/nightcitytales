@@ -38,6 +38,8 @@ export function detailFile(part: string) {
   // Only a weapon being held, shelved, on the sling, etc. can require
   // its high resolution parts. Keep their grip transforms independent.
   if (part.startsWith("helm-")) return "faceplates";
+  if (/^(?:backShield|hipRig|scanner|comms|deck|railClip|wideLoop|bladeLoop)$/.test(part))
+    return "loadout";
   if (part === "rifle") return "longarms";
   if (part.startsWith("held-")) {
     if (/^held-(pistol|heavyPistol|smg|zap)$/.test(part)) return "sidearms";

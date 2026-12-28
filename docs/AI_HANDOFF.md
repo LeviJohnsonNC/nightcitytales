@@ -1,4 +1,4 @@
-**Models · 2026-12-28 09:23:27 UTC** · codex/night-city-character-models from e1928373, checked through bc1d5ce8. [Evidence and checkpoints](character-models/PROGRESS.md). Reuse the fitted pack meshes and replace the ordinary player hip pouch, deck, belt tools, radio and carried shield. Verify mount separation, style details and actual play, then finish photos, films, gallery and PR #597.
+**Models · 2026-12-28 09:38:54 UTC** · codex/night-city-character-models from e1928373, checked through ee9fe9aa. [Evidence and checkpoints](character-models/PROGRESS.md). Resolve weapon edge streaking and check narrow crops including the new splayed scabbard. Then complete gallery, films, final badges, performance, full validation and #597.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

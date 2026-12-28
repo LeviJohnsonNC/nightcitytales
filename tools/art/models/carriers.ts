@@ -48,7 +48,13 @@ export function carriers(m: Sculpt) {
   // Use the same reference frame as the compact carrier, including the
   // angle of the wrist. The shield still moves with the left forearm.
   m.joint = "foreL";
-  const f = local(carried(REST));
+  barrier(m, local(carried(REST)));
+  m.part = "backShield";
+  m.joint = "chest";
+  barrier(m, (x, y, z) => [-x * 0.74, -204 - y * 0.76, 1169 + z * 0.76], true);
+}
+
+function barrier(m: Sculpt, f: ReturnType<typeof local>, stowed = false) {
   const edge = (x: number) => Math.max(0, Math.abs(x) - 166) * 0.456;
   const h = (x: number) => 621 - Math.max(0, Math.abs(x) - 216) * 0.76;
   const atShield = (x: number, y: number, z: number) => f(x, y - edge(x), z);
@@ -132,7 +138,7 @@ export function carriers(m: Sculpt) {
       "frame",
       12,
       13,
-      (t) => atShield(s * 99, -19 - 64 * Math.sin(t * Math.PI), -176 + 342 * t),
+      (t) => atShield(s * 99, -19 - (stowed ? 16 : 64) * Math.sin(t * Math.PI), -176 + 342 * t),
       19,
     );
   m.patch(

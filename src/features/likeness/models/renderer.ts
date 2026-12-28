@@ -281,8 +281,11 @@ export class Models {
       for (const p of shape.pieces) {
         const count = falls ? p.shadow : p.count;
         if (count && outfit.parts.has(p.name)) {
+          const offset = outfit.rack?.docks.get(p.name);
+          if (offset) gl.uniform4fv(u("dock"), offset);
           if (bound !== p.vao) gl.bindVertexArray((bound = p.vao));
           gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, (falls ? p.start : p.first) * 4);
+          if (offset) gl.uniform4fv(u("dock"), DARK);
         }
       }
     // A sitter can have a sidearm, a sheath, a sling AND a drawn prop.
@@ -301,7 +304,10 @@ export class Models {
       if (mounted || (piece.mount && piece.carrier)) {
         const pose =
           piece.mount && piece.carrier
-            ? { ...bones, grip: mountFrame(bones, piece.mount, piece.carrier) }
+            ? {
+                ...bones,
+                grip: mountFrame(bones, piece.mount, piece.carrier, outfit.rack, piece.part),
+              }
             : bones;
         transforms(this.skin, bind, pose, heading, GRIP);
         gl.uniformMatrix4fv(u(GRIP_MATRIX), false, this.skin, GRIP * 16, 16);

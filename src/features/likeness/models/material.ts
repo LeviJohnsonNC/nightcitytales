@@ -42,6 +42,7 @@ uniform float pocket;
 uniform vec4 style;
 uniform float collar;
 uniform bool rigid;
+uniform vec4 dock;
 out vec3 N;
 out vec3 W;
 out vec3 bound;
@@ -142,7 +143,7 @@ void main() {
     vec3 back=normalize(vec3(p.x,p.y+16.,-16.));
     n=mix(n,back,nape(p));
   }
-  if(!rigid)local=fitTo(local,joints.x);
+  if(!rigid)local=dock.w>.5?local+dock.xyz:fitTo(local,joints.x);
   mat4 bone=skin[int(joints.x+0.5)]*(1.-joints.z)+skin[int(joints.y+0.5)]*joints.z;
   vec4 world=bone*vec4(local*.001,1.);
   gl_Position=view*world;

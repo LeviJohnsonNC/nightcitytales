@@ -85,12 +85,6 @@ function service(m: Sculpt) {
         side < 0,
       );
   }
-  m.part = "holster";
-  m.joint = "thighL";
-  box(m, "rubber", [-208, 31, 808], [74, 121, 226], -0.29);
-  box(m, "frame", [-225, 26, 817], [71, 87, 159], -0.29);
-  m.tube("ink", 9, 6, (t) => [-194 - 5 * t, 38 - 102 * t, 906 + 25 * t], 24);
-  m.tube("frame", 7, 4, (t) => [-259, 36 - 28 * t, 834 + 17 * t], 8.2);
 }
 function implants(m: Sculpt) {
   m.part = "neckport";
