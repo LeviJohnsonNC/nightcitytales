@@ -1,6 +1,12 @@
-/** Separate close-up geometry by the way actors combine it. This is also
- * the manifest used by the offline cutter. The smaller board mesh stays
- * together because it also owns the shadow pass. */
+/** Keep the shared figures together. The additional room surfaces of
+ * each measured head travel only with the person wearing them. */
+export function boardFile(part: string) {
+  return part.startsWith("fitted-") ? "board-" + part.split("-")[1] : "board";
+}
+export function isBoardFile(id: string) {
+  return id === "board" || id.startsWith("board-");
+}
+
 const outfits: Record<string, string> = {
   racer: "venues",
   apron: "venues",

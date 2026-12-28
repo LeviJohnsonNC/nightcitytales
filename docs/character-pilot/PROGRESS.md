@@ -63,3 +63,9 @@ Next — Check the selection portraits and go over the four full figures once mo
 M4D · An extra check at player distance and in profile caught the right wrists disappearing into the jackets. Diesel rests the right hand at his pouch and Ember braces against the belt. Adjusted Sterling’s grip and separated a single fitted scarf and the two street cuts. See cast/style4d, gt4c and spinStudy. All five checks in the apartment passed, along with 139 likeness tests, typecheck, focused lint and a full art round trip. Board 1,695,370 bytes. Merged game’s before footage and 60-angle head and body sequences are captured for all five including Vex. Investigating the straight row of cuffs on Ember’s braids and the even spacing around the twist. No expansion.
 
 Next — Check the rotating hair and refresh the stock picker portraits before the final footage and verification. Keep Vex, the rest of the cast and combat results as controls.
+
+## 2026-12-28 17:42:46 UTC · d6f07835
+
+D6f07835 staggered the fitted braids and swept the fine hair at the nape. Verified 139 likeness tests and checked both hairstyles in the room and both mesh tiers. Split the additional room meshes by wearer. The original board.bin is byte identical to 2beabe3d. Each pilot adds 48,352 to 81,493 compressed bytes to it. Typecheck, focused lint and 430 tests passed. The recovery tool’s stale sitterForCard import was corrected. Chromium Metal and WebKit passed the extended file failure, repeat retry and context restoration cases (cast/fallback2).
+
+Next — Refresh only Null, Sterling and Diesel’s stock picker thumbnails. Capture M5 comparison and verification from these exact assets. No wider rollout.

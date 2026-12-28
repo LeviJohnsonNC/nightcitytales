@@ -9,7 +9,7 @@ import { inMirror } from "../style";
 import { AS_WORN } from "@/engine/homeRoom/wardrobe";
 import { design } from "../models/design";
 import { FINISH, readModel, STRIDE, type Model } from "../models/format";
-import { detailFile } from "../models/packs";
+import { boardFile, detailFile } from "../models/packs";
 import { fittedPiece, SITTINGS } from "../models/sittings";
 
 const cache = new Map<string, Model>();
@@ -89,7 +89,7 @@ describe("paired portrait fittings", () => {
     ]) {
       expect(plan.surfaces.has("base")).toBe(false);
       for (const part of plan.surfaces) {
-        for (const tier of ["board", detailFile(part)])
+        for (const tier of [boardFile(part), detailFile(part)])
           expect(
             file(tier).pieces.some((p) => p.name === part && p.count > 0),
             part + " in " + tier,
@@ -154,7 +154,7 @@ describe("paired portrait fittings", () => {
     const jacket = design(inMirror(outfits, street));
     const racing = "fitted-kaia-racing";
     expect(jacket.surfaces).toContain(racing);
-    for (const tier of ["board", detailFile(racing)]) {
+    for (const tier of [boardFile(racing), detailFile(racing)]) {
       expect(file(tier).pieces.some((part) => part.name === racing && part.count > 0)).toBe(true);
     }
     for (const wear of ["equipped", "home"] as const) {
@@ -226,7 +226,7 @@ describe("paired portrait fittings", () => {
       return [chin, nose, width, crown];
     }
     const full = landmarks(detailFile(name)),
-      room = landmarks("board");
+      room = landmarks(boardFile(name));
     // A different camera must not give the same person a different profile.
     for (const [i, mm] of full.entries()) expect(Math.abs(room[i]! - mm)).toBeLessThan(1.6);
   });

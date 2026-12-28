@@ -27,17 +27,17 @@ import { design, PLATES, plateFor } from "../models/design";
 import { BONES } from "@/features/play/people/bones";
 import { FANS, ROTORS } from "../../skirmish/figures/thing";
 import { finishOf } from "../models/machinery";
-import { detailFile, heldSurface, isMachine } from "../models/packs";
+import { boardFile, detailFile, heldSurface, isBoardFile, isMachine } from "../models/packs";
 import { elementBlocks, FINISH, STRIDE, readModel } from "../models/format";
 
 function bytes(tier: string) {
   const buffer = gunzipSync(readFileSync("public/images/people/models/" + tier + ".bin"));
   return new Uint8Array(buffer).buffer;
 }
-const detailFiles = readdirSync("public/images/people/models")
-  .filter((name) => name.endsWith(".bin") && name !== "board.bin")
+const files = readdirSync("public/images/people/models")
+  .filter((name) => name.endsWith(".bin"))
   .map((name) => name.slice(0, -4));
-const filesFor = (tier: string) => (tier === "board" ? ["board"] : detailFiles);
+const filesFor = (tier: string) => files.filter((id) => isBoardFile(id) === (tier === "board"));
 const namesByTier = new Map<string, Set<string>>();
 function namesIn(tier: string) {
   if (!namesByTier.has(tier))
@@ -1219,11 +1219,11 @@ describe("the models packed for Studio", () => {
         expect(names.has(heldSurface(id)), id).toBe(true);
       for (const file of filesFor(tier)) {
         const { vertices, indices, pieces } = readModel(bytes(file));
-        if (tier === "detail")
-          for (const part of pieces) expect(detailFile(part.name), part.name).toBe(file);
+        const fileOf = tier === "board" ? boardFile : detailFile;
+        for (const part of pieces) expect(fileOf(part.name), part.name).toBe(file);
         for (const id of FIGURE_PARTS.filter((k) => k.startsWith("held-"))) {
           const name = heldSurface(id);
-          if (tier === "detail" && detailFile(name) !== file) continue;
+          if (fileOf(name) !== file) continue;
           const ranges = pieces.filter((p) => p.name === name);
           expect(ranges, name).toHaveLength(1);
           const p = ranges[0]!;

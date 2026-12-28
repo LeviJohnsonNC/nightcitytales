@@ -2,7 +2,7 @@
  * Offline garment cutting. Never tessellate a crowd on the player's phone. */
 import { writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
-import { detailFile } from "@/features/likeness/models/packs";
+import { boardFile, detailFile } from "@/features/likeness/models/packs";
 import { FINISH, MAGIC, STRIDE, readModel, type Piece } from "@/features/likeness/models/format";
 import { Sculpt, WIDTH, clamp } from "./mesh";
 import { cuts } from "./cuts";
@@ -104,7 +104,7 @@ function* divide(m: Sculpt): Generator<[string, Surface]> {
   const groups = new Map<string, Array<{ p: Piece; from: number; to: number }>>();
   let end = 0;
   for (const p of m.pieces) {
-    const id = detailFile(p.name);
+    const id = m.room ? boardFile(p.name) : detailFile(p.name);
     let bucket = groups.get(id);
     if (!bucket) groups.set(id, (bucket = []));
     let from = Infinity,
@@ -207,5 +207,5 @@ function machine(id: string, build: (m: Sculpt) => void) {
 machine("turret", turret);
 machine("hunter", (m) => aircraft(m, true));
 machine("drone", (m) => aircraft(m, false));
-save("board", assemble(true));
+for (const [id, bank] of divide(assemble(true))) save(id, bank);
 for (const [id, bank] of divide(assemble(false))) save(id, bank);

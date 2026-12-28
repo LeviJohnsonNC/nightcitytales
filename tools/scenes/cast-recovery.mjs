@@ -37,11 +37,11 @@ try {
     return r.continue();
   });
   await page.goto(base + "/recovery");
-  const uniforms = await page.evaluate(async () => {
+  await page.evaluate(async () => {
     const [{ Studio }, { CAST }, { sitterForCard }] = await Promise.all([
       import("/src/features/skirmish/figures/studio.ts"),
       import("/src/features/skirmish/skirmishCast.ts"),
-      import("/src/features/likeness/models/cards.ts"),
+      import("/src/features/skirmish/figures/portrait.ts"),
     ]);
     // A decoded image can satisfy a later Image.src without a request
     // in WebKit. Isolate fixtures but leave retries on the same URL.
@@ -56,15 +56,17 @@ try {
         );
       },
     });
-    const actors = [CAST.solo.look, CAST.saint.look];
-    const rigs = actors.map(sitterForCard);
-    const uniforms = rigs.map((r) => r.parts.map((p) => p.part));
+    let actors, rigs, uniforms;
     window.test = {
-      open(mode) {
+      open(mode, fitted) {
+        actors = [CAST.solo.look, fitted ? CAST.netrunner.look : CAST.saint.look];
+        rigs = actors.map(sitterForCard);
+        uniforms = rigs.map((r) => r.parts.map((p) => p.part));
         fixture++;
         this.mode = mode;
         this.studio?.dispose();
         this.studio = new Studio(560, 520);
+        return uniforms;
       },
       async load() {
         await this.studio.load(uniforms.flat(), actors, this.mode);
@@ -92,7 +94,6 @@ try {
         };
       },
     };
-    return uniforms;
   });
   const results = {};
   async function sample(id, ready) {
@@ -113,16 +114,34 @@ try {
     ["missing-both", "board", ["crests.bin", "board.bin"], [true, false]],
     ["phone-brief", "brief", [], [true, true]],
     ["phone-fight", "board", ["room/strand.webp"], [true, true]],
+    ["fitted-room", "room", ["board-nia.bin"], [true, true]],
+    ["fitted-portrait", "portrait", ["fitted-nia.bin"], [true, true]],
+    ["fitted-both", "board", ["fitted-nia.bin", "board-nia.bin"], [true, false]],
     ["normal", "portrait", [], [true, true]],
   ]) {
     paths.length = 0;
     blocked = assets;
     const phone = id.startsWith("phone-");
     await page.setViewportSize(phone ? { width: 390, height: 764 } : { width: 1280, height: 864 });
-    await page.evaluate(async (mode) => {
-      window.test.open(mode);
-      await window.test.load();
-    }, mode);
+    const fitted = id.startsWith("fitted-");
+    const uniforms = await page.evaluate(
+      async ([mode, fitted]) => {
+        const parts = window.test.open(mode, fitted);
+        await window.test.load();
+        return parts;
+      },
+      [mode, fitted],
+    );
+    assert.deepEqual(
+      paths.filter((file) => file.startsWith("board-")),
+      fitted ? ["board-nia.bin"] : [],
+      id,
+    );
+    if (id === "fitted-portrait") {
+      // A second failed attempt must still draw with the board geometry.
+      await page.evaluate(() => window.test.load());
+      await sample("fitted-repeated", ready);
+    }
     for (const file of assets) assert.ok(paths.includes(file), "Missing injection " + file);
     if (mode === "room") {
       assert.ok(paths.includes("room/hide.webp") && paths.includes("room/strand.webp"));

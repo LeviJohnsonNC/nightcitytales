@@ -1,4 +1,5 @@
 import { elementBlocks, type Model, type Piece, readModel, STRIDE } from "./format";
+import { isBoardFile } from "./packs";
 import { vertex, fragment } from "./material";
 import { type Mode, compactSheet, ROOM_WIDTH, ROOM_HEIGHT } from "./room";
 
@@ -205,6 +206,7 @@ class Library {
         this.calls.delete(name + ".webp");
       }
     this.detail.trim(this.gl, packs, this.calls);
+    this.board.trim(this.gl, packs, this.calls);
   }
   async load(images: ReadonlySet<string>, packs: ReadonlySet<string>, mode: Mode) {
     const jobs = [...images].map((name) =>
@@ -219,7 +221,7 @@ class Library {
         this.once(id + ".bin", async () => {
           const shape = await file(id);
           if (this.gl.isContextLost()) throw Error("Character context lost");
-          (id === "board" ? this.board : this.detail).add(this.gl, id, shape);
+          (isBoardFile(id) ? this.board : this.detail).add(this.gl, id, shape);
         }),
       );
     }

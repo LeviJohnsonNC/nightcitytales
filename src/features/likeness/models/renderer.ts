@@ -10,7 +10,7 @@ import { design, type Design } from "./design";
 import { library, sheets, type GL } from "./library";
 import { singleModel, type Mode } from "./room";
 import { finishOf } from "./machinery";
-import { detailFile, heldSurface, isMachine } from "./packs";
+import { boardFile, detailFile, heldSurface, isMachine } from "./packs";
 
 export type LightView = { to: V; right: V; up: V; key: V; side?: number; t?: number };
 function transforms(out: Float32Array, rest: Bones, pose: Bones, heading: number, first = 0) {
@@ -90,7 +90,9 @@ export class Models {
     const machines = new Set(parts.filter(isMachine).map(detailFile));
     if (!models.length && !machines.size) return;
     const images = new Set(models.flatMap(texturesFor));
-    const packs = new Set<string>(models.length && !singleModel(mode) ? ["board"] : []);
+    const board = new Set<string>();
+    for (const model of models) for (const part of model.surfaces) board.add(boardFile(part));
+    const packs = new Set<string>(singleModel(mode) ? [] : board);
     const closeUps = () => {
       for (const model of models) for (const part of model.surfaces) packs.add(detailFile(part));
       for (const part of parts)
@@ -104,14 +106,20 @@ export class Models {
     const { bank } = loaded;
     // A portrait needs only its close-up pieces and a room only the
     // board set. Try the other tier before reverting to the old figures.
-    if (models.some((model) => !fits(model, bank.board) && !fits(model, bank.detail))) {
+    // A repeat selection must keep its fallback alive even if that mesh
+    // came from the previous selection. A recovered detail can evict it.
+    if (
+      models.some(
+        (model) => !fits(model, bank.detail) && (singleModel(mode) || !fits(model, bank.board)),
+      )
+    ) {
       if (singleModel(mode)) {
-        packs.add("board");
-        await this.fetch(new Set(), new Set(["board"]));
+        for (const id of board) packs.add(id);
+        await this.fetch(new Set(), board);
       } else if (mode === "room") {
         closeUps();
         const other = new Set(packs);
-        other.delete("board");
+        for (const id of board) other.delete(id);
         await this.fetch(new Set(), other);
       }
     }
