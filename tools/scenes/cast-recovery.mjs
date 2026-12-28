@@ -1,0 +1,147 @@
+/** Offline renderer checks, on a local development server. Simulate a
+ * failed image, missing mesh, a retry and WebGL context restoration.
+ * node tools/scenes/cast-recovery.mjs http://127.0.0.1:5837 /tmp/recovery
+ */
+import { strict as assert } from "node:assert";
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { launchBrowser, positional } from "../art/models/browser.mjs";
+
+const [base, dir] = positional;
+if (!base || !dir || !["localhost", "127.0.0.1"].includes(new URL(base).hostname))
+  throw Error("Use a local Vite server");
+await mkdir(dir, { recursive: true });
+const browser = await launchBrowser();
+try {
+  const errors = [];
+  const page = await browser.newPage();
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (/GL_INVALID|WebGL: INVALID|GL_OUT_OF_MEMORY/.test(message.text()))
+      errors.push(message.text().slice(0, 150));
+  });
+  const paths = [];
+  let blocked = [];
+  await page.route("**/*", (r) => {
+    const u = new URL(r.request().url());
+    if (u.origin !== new URL(base).origin) return r.abort();
+    if (u.pathname === "/recovery")
+      return r.fulfill({ contentType: "text/html", body: "<!doctype html><body></body>" });
+    if (u.pathname.startsWith("/images/people/")) {
+      const file = u.pathname.split("/").at(-1);
+      paths.push(file);
+      if (blocked.includes(file)) return r.abort();
+    }
+    return r.continue();
+  });
+  await page.goto(base + "/recovery");
+  const uniforms = await page.evaluate(async () => {
+    const [{ Studio }, { CAST }, { prepare }] = await Promise.all([
+      import("/src/features/skirmish/figures/studio.ts"),
+      import("/src/features/skirmish/skirmishCast.ts"),
+      import("/src/features/likeness/models/cards.ts"),
+    ]);
+    const actors = [CAST.solo.look, CAST.saint.look];
+    const rigs = actors.map((look) => prepare(look, null));
+    const uniforms = rigs.map((r) => r.wardrobe);
+    window.test = {
+      open(mode) {
+        this.mode = mode;
+        this.studio?.dispose();
+        this.studio = new Studio(560, 520);
+      },
+      async load() {
+        await this.studio.load(uniforms.flat(), actors, this.mode);
+      },
+      ready() {
+        return actors.map((look) => this.studio.models.covers(look));
+      },
+      render() {
+        this.studio.stamp(
+          rigs.map((rig, index) => rig.cell({ name: "actor" + index, pose: "idle", back: false })),
+          2,
+          280,
+          520,
+          235,
+          { x: 140, y: 482 },
+        );
+        const pixels = new Uint8Array(560 * 520 * 4);
+        this.studio.readStamp(560, 520, pixels);
+        let alpha = [0, 0];
+        for (let i = 0; i < pixels.length; i += 4)
+          if (pixels[i + 3] > 127) alpha[Number((i / 4) % 560 >= 280)]++;
+        return {
+          alpha,
+          ready: this.ready(),
+          picture: this.studio.canvas.toDataURL().split(",")[1],
+        };
+      },
+    };
+    return uniforms;
+  });
+  const results = {};
+  async function sample(id, ready) {
+    const { alpha, ready: actual, picture } = await page.evaluate(() => window.test.render());
+    await writeFile(join(dir, id + ".png"), Buffer.from(picture, "base64"));
+    assert.deepEqual(actual, ready, id);
+    assert.ok(
+      alpha.every((a) => a > 12000),
+      id + " missing actor " + alpha,
+    );
+    results[id] = { alpha, ready };
+  }
+  for (const [id, mode, assets, ready] of [
+    ["missing-face", "portrait", ["vex.webp"], [false, true]],
+    ["missing-board", "room", ["board.bin"], [true, true]],
+    ["missing-close", "portrait", ["crests.bin"], [true, true]],
+    ["missing-both", "board", ["crests.bin", "board.bin"], [true, false]],
+    ["normal", "portrait", [], [true, true]],
+  ]) {
+    paths.length = 0;
+    blocked = assets;
+    await page.evaluate(async (mode) => {
+      window.test.open(mode);
+      await window.test.load();
+    }, mode);
+    for (const file of assets) assert.ok(paths.includes(file), "Missing injection " + file);
+    if (!assets.length)
+      assert.ok(!paths.includes("board.bin"), "Portrait loaded an unused shadow mesh");
+    const wanted = uniforms.flatMap((parts, i) => (ready[i] ? [] : parts.map((p) => p + ".fig")));
+    const compact = paths.filter((p) => p.endsWith(".fig"));
+    assert.deepEqual(compact.sort(), [...new Set(wanted)].sort(), id);
+    await sample(id, ready);
+    if (assets.length) {
+      blocked = [];
+      paths.length = 0;
+      await page.evaluate(() => window.test.load());
+      await sample("fixed-" + id, [true, true]);
+      assert.deepEqual(paths.sort(), [...assets].sort(), "A retry must retain successful uploads");
+    }
+  }
+  const restored = await page.evaluate(async () => {
+    const studio = window.test.studio;
+    const canvas = studio.canvas;
+    const extension = studio.gl.getExtension("WEBGL_lose_context");
+    if (!extension) return false;
+    const lost = new Promise((done) =>
+      canvas.addEventListener("webglcontextlost", () => done(), { once: true }),
+    );
+    extension.loseContext();
+    await lost;
+    await new Promise((done) => setTimeout(done, 100));
+    extension.restoreContext();
+    return true;
+  });
+  if (restored) {
+    await page.waitForFunction(
+      () => !window.test.studio.gl.isContextLost() && window.test.ready().every(Boolean),
+      {},
+      { timeout: 30000 },
+    );
+    await sample("restored", [true, true]);
+  }
+  assert.deepEqual(errors, []);
+  console.log(JSON.stringify({ results, restored }));
+} finally {
+  await browser.close();
+}

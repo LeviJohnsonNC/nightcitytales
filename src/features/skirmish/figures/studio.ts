@@ -5,7 +5,7 @@
  * the room are still the board's. */
 import { Models, type LightView } from "../../likeness/models/renderer";
 import type { Mode } from "../../likeness/models/library";
-import type { Look } from "../skirmishCast";
+import { figureOf, type Look } from "../skirmishCast";
 import { remainingBodySp } from "@/engine/skirmish/enlist";
 import type { Likeness } from "@/engine/likeness";
 import type { Chrome, Device } from "../../likeness/chrome";
@@ -236,7 +236,7 @@ export class Studio {
   }
   private begin() {
     const { gl } = this;
-    if (this.models) this.models.restore();
+    if (this.models) void this.restoreModels();
     else this.models = new Models(gl);
     this.at.clear();
     const shader = (type: number, source: string) => {
@@ -279,6 +279,24 @@ export class Studio {
   // arriving. Upload that part once, and let a failed load be retried.
   private readonly loading = new Map<FigurePart, Promise<void>>();
   private fitting = 0;
+  private readonly backups = new Set<FigurePart>();
+  private loadPart(part: FigurePart) {
+    if (this.parts.has(part) || this.closed) return;
+    let work = this.loading.get(part);
+    if (!work) {
+      work = this.fetchPart(part).finally(() => this.loading.delete(part));
+      this.loading.set(part, work);
+    }
+    return work;
+  }
+  private async restoreModels() {
+    if ((await this.models.restore()) || this.closed) return;
+    try {
+      await Promise.all([...this.backups].map((part) => this.loadPart(part)));
+    } catch (error) {
+      if (!this.closed) console.warn("Could not restore compact figures", error);
+    }
+  }
   async load(
     parts: Iterable<FigurePart>,
     looks: Iterable<Look> = [],
@@ -286,20 +304,38 @@ export class Studio {
   ): Promise<void> {
     if (this.closed) return;
     const request = ++this.fitting;
-    const wanted = [...new Set(parts)];
+    const wanted = new Set(parts);
+    const actors = Array.from(looks, (look) => ({ look, ...figureOf(look, null) }));
+    // Keep prop meshes for their effect markers. A second head and body
+    // are only needed if that person's new artwork could not be drawn.
+    const reserve = new Set<FigurePart>();
+    for (const { head, body } of actors) {
+      if (wanted.has(body)) reserve.add(body);
+      if (wanted.has(head)) reserve.add(head);
+    }
     const [select] = await Promise.all([
-      this.models.load(looks, mode, wanted),
-      ...wanted.map((part) => {
-        if (this.parts.has(part) || this.closed) return;
-        let work = this.loading.get(part);
-        if (!work) {
-          work = this.fetchPart(part).finally(() => this.loading.delete(part));
-          this.loading.set(part, work);
-        }
-        return work;
-      }),
+      this.models.load(
+        actors.map((a) => a.look),
+        mode,
+        [...wanted],
+      ),
+      ...[...wanted].map((part) => (reserve.has(part) ? undefined : this.loadPart(part))),
     ]);
-    if (!this.closed && request === this.fitting) select?.();
+    if (this.closed) return;
+    const missing = new Set<FigurePart>();
+    for (const { look, head, body } of actors)
+      if (!this.models.covers(look)) {
+        if (reserve.has(body)) missing.add(body);
+        if (reserve.has(head)) missing.add(head);
+      }
+    if (missing.size) await Promise.all([...missing].map((part) => this.loadPart(part)));
+    if (this.closed) return;
+    if (mode === "portrait") {
+      if (request !== this.fitting) return;
+      if (reserve.size) this.backups.clear();
+    }
+    for (const part of reserve) this.backups.add(part);
+    if (request === this.fitting) select?.();
   }
   private async fetchPart(part: FigurePart) {
     const answer = await fetch(figureUrl(part));
@@ -777,6 +813,11 @@ export class Studio {
     if (design && design.tile >= 0 && !this.atlas && !sitter.falls) this.atlas = printAtlas(gl);
     const rendered = this.models.draw(sitter, view, from, fade, this.rims, this.off, wounds);
     if (rendered) gl.useProgram(this.program);
+    else {
+      // Do not briefly show empty armour while a lost context recovers.
+      const first = sitter.parts[0];
+      if (first?.look && first.part.startsWith("body-") && !this.parts.has(first.part)) return;
+    }
     let moved = false;
     for (const piece of sitter.parts) {
       const {

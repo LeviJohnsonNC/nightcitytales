@@ -38,9 +38,10 @@ test("the apartment mirror previews movement and keeps only the outfit the playe
   await expect(dialog).toHaveCount(0);
   await open();
   await expect(button("Gear")).toHaveAttribute("aria-pressed", "true");
-  const coat = page.waitForResponse((r) => r.url().endsWith("/body-duster-w.fig") && r.ok());
+  const coat = page.waitForResponse((r) => r.url().endsWith("/models/duster.webp") && r.ok());
+  const cut = page.waitForResponse((r) => r.url().endsWith("/models/evening.bin") && r.ok());
   await dialog.getByLabel("Street cut").selectOption("duster");
-  await coat;
+  await Promise.all([coat, cut]);
   await dialog.getByLabel("Attitude").selectOption("loose");
   for (const name of [
     "Redline",

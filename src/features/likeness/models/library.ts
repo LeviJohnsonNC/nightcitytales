@@ -201,7 +201,10 @@ class Library {
         }),
       );
     }
-    await Promise.all(jobs);
+    // Keep every successful upload and release failed cache entries in
+    // once(). Studio can then choose a fallback for just the affected looks.
+    const results = await Promise.allSettled(jobs);
+    return results.find((r) => r.status === "rejected");
   }
 }
 const catalogs = new WeakMap<GL, Library>();

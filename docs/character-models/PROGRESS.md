@@ -247,3 +247,15 @@ Next — Commit the groom and nape pass. Check Bulwark, Aegis, Ox and Kiln with 
 94654d10 local groom. 90e83069 green 16/16 after retry of a 10-minute git fetch timeout on Office before. The masked fighters now have four fitted silhouettes on both tiers. Bulwark wears an offset sight, Aegis a split brow, Ox a welding shutter and Kiln dual filters. Compare helmetsFirst to helmetsC, helmRig (WebKit), plateGuns and plateProps. The board adds 21,584 compressed bytes with separate close-up geometry. helmsCheck found an optional equipment field in the new override test. Guarding the fixture fixed it. helmsFix lint, types and 95 tests passed. platesQuiet 200 card poses, trim unchanged, max error .0121/255, p95 8.2 ms on M1 Pro, versus 4 ms earlier in the project.
 
 Next — Push the helmet fittings to #597. Profile the warm and cold views, including shader and scene load costs. Check gallery framing and combat equipment in real scenes. Finish badges, footage, wider checks and owner handoff.
+
+## 2026-12-28 07:33:54 UTC · codex/night-city-character-models at 8ace99ba
+
+8ace99ba pushed, 16/16 passing. Local Studio and Models changes skip obsolete body and head downloads when the replacement art is complete. netA vs netB cold transfer saved 1.23 MB in club, 1 MB in tower, 1.92 MB with Lawman, 279–313 kB in two apartments. Portrait canvases now also skip board.bin (1.33 MB) unless a detail pack is missing. New tools/scenes/cast-recovery.mjs exercised one missing face, one missing mesh tier, both missing for a single actor, retry isolation and context restoration on Metal and WebKit in drawRestoreB and drawRestoreBWK. lazyLoadChecksB types, lint and 330 tests passed. Two E2E tests waited specifically for legacy clothing requests and now check the actual newer asset paths.
+
+Next — Finish warmLooks on both layouts for equipment and wardrobe. Profile smaller derived texture files and verify image quality against full-source downsamples. Remaining work on gallery framing, badges, films, complete checks and #597 owner review.
+
+## 2026-12-28 07:39:29 UTC · codex/night-city-character-models at 8ace99ba
+
+The wardrobe and equipment browser checks passed on desktop and phone (warmLooks 6/6). Compact texture evaluation measured <0.53/255 mean error for the higher quality setting in both views on Metal Chromium and WebKit, with 95% of channels within 2/255 of the reference.
+
+Next — Compile the most common room surfaces, verify fallback behavior and transfer cost, finish the offline gallery, film the game and check the final build before marking #597 ready.

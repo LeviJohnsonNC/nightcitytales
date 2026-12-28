@@ -42,12 +42,39 @@ const DARK = [0, 0, 0, 0];
 const materials = Object.entries(sheets);
 const HARDWARE_SLOT = 7 + materials.findIndex(([name]) => name === "hardware");
 
+// Stage, portrait and apartment all use this same checklist at load and
+// draw time. A missing portrait affects that person alone, and a failed
+// close-up pack can still use the complete board sculpture.
+const imagesOf = new WeakMap<Design, string[]>();
+function texturesFor(model: Design): readonly string[] {
+  const existing = imagesOf.get(model);
+  if (existing) return existing;
+  const images = new Set<string>([...Object.values(sheets), model.plate, model.cloth]);
+  if (model.trousers !== "cargo") images.add("tailored");
+  if (model.utility) images.add("utility");
+  if (model.hard) images.add("ballistic");
+  if (model.armor) images.add(model.armor.sheet);
+  if (model.limbs[2] || model.limbs[3]) images.add("titanium");
+  if (model.f.ink === "sleeves") images.add("ink");
+  if (model.plate !== "vex") images.delete("crown");
+  if (model.f.beard === "none" || model.plate === "vex") images.delete("whiskers");
+  const all = [...images];
+  imagesOf.set(model, all);
+  return all;
+}
+
+type Bank = ReturnType<typeof library>;
+function fits(model: Design, shapes: Bank["board"]) {
+  for (const part of model.parts) if (!shapes.byName.has(part)) return false;
+  return true;
+}
+
 /** Draw the new surfaces in the same depth, stencil and lighting pass
  * as the remaining armor, devices, weapons and non-human subjects. */
 export class Models {
   private ready = false;
   private warned = false;
-  private bank?: ReturnType<typeof library>;
+  private bank?: Bank;
   private readonly skin = new Float32Array(BONES.length * 16);
   private mode: Mode = "board";
   // Remember only bounded file ids for context restoration. A player can
@@ -58,40 +85,37 @@ export class Models {
   async load(looks: Iterable<Look>, mode: Mode = "board", parts: readonly string[] = []) {
     this.mode = mode;
     const models = Array.from(looks, design);
-    const plates = new Set(models.map((l) => l.plate));
-    const cloth = new Set<string>(models.map((l) => l.cloth));
-    if (models.some((l) => l.trousers !== "cargo")) cloth.add("tailored");
-    if (models.some((l) => l.utility)) cloth.add("utility");
-    if (models.some((l) => l.hard)) cloth.add("ballistic");
-    for (const model of models) if (model.armor) cloth.add(model.armor.sheet);
-    if (models.some((l) => l.limbs[2] || l.limbs[3])) cloth.add("titanium");
-    if (models.some((l) => l.f.ink === "sleeves")) cloth.add("ink");
     const machines = new Set(parts.filter(isMachine).map(detailFile));
-    if (!plates.size && !machines.size) return;
-    const images = new Set<string>(
-      plates.size ? [...Object.values(sheets), ...plates, ...cloth] : [],
-    );
-    if (!plates.has("vex")) images.delete("crown");
-    if (!models.some((m) => m.f.beard !== "none" && m.plate !== "vex")) images.delete("whiskers");
-    const packs = new Set<string>(plates.size ? ["board"] : []);
-    if (mode !== "room") {
+    if (!models.length && !machines.size) return;
+    const images = new Set(models.flatMap(texturesFor));
+    const packs = new Set<string>(models.length && mode !== "portrait" ? ["board"] : []);
+    const closeUps = () => {
       for (const model of models) for (const part of model.parts) packs.add(detailFile(part));
       for (const part of parts)
         if (part.startsWith("held-")) packs.add(detailFile(heldSurface(part)));
-    }
-    // Keep the two fallbacks independent if a remote file is absent.
-    const [people, rigs] = await Promise.all([
-      packs.size ? this.fetch(images, packs) : undefined,
-      machines.size ? this.fetch(new Set(["hardware"]), machines) : undefined,
-    ]);
-    const loaded = people ?? rigs;
-    if (mode === "portrait" && loaded) {
-      if (rigs) {
-        images.add("hardware");
-        for (const machine of machines) packs.add(machine);
+    };
+    if (mode !== "room") closeUps();
+    if (machines.size) images.add("hardware");
+    for (const id of machines) packs.add(id);
+    const loaded = await this.fetch(images, packs);
+    if (!loaded) return;
+    const { bank } = loaded;
+    // A portrait needs only its close-up pieces and a room only the
+    // board set. Try the other tier before reverting to the old figures.
+    if (models.some((model) => !fits(model, bank.board) && !fits(model, bank.detail))) {
+      if (mode === "portrait") {
+        packs.add("board");
+        await this.fetch(new Set(), new Set(["board"]));
+      } else if (mode === "room") {
+        closeUps();
+        const other = new Set(packs);
+        other.delete("board");
+        await this.fetch(new Set(), other);
       }
+    }
+    if (mode === "portrait") {
       return () => {
-        loaded.select(images, packs);
+        bank.select(images, packs);
         this.images.clear();
         this.packs.clear();
         for (const id of images) this.images.add(id);
@@ -103,26 +127,43 @@ export class Models {
   private async fetch(images: Set<string>, packs: Set<string>) {
     try {
       const bank = library(this.gl);
-      await bank.load(images, packs, this.mode);
+      const failed = await bank.load(images, packs, this.mode);
+      if (failed) this.warn(failed.reason);
       if (this.gl.isContextLost()) return;
       this.bank = bank;
       this.ready = true;
       for (const id of images) this.images.add(id);
       for (const id of packs) this.packs.add(id);
-      return bank;
+      return { bank, failed };
     } catch (error) {
-      // The previous .fig parts are loaded alongside this bank so an
-      // unavailable image or shader never costs a player their actor.
-      if (!this.warned && !this.gl.isContextLost()) {
-        console.warn("Using compact figures for unavailable character art", error);
-        this.warned = true;
-      }
+      this.warn(error);
       return undefined;
     }
   }
-  restore() {
+  private warn(error: unknown) {
+    if (!this.warned && !this.gl.isContextLost()) {
+      console.warn("Using compact figures for unavailable character art", error);
+      this.warned = true;
+    }
+  }
+  async restore() {
     this.ready = false;
-    if (this.packs.size) void this.fetch(this.images, this.packs);
+    if (!this.packs.size) return false;
+    const restored = await this.fetch(this.images, this.packs);
+    return !!restored && !restored.failed;
+  }
+  private surfaces(look: Look, close: boolean) {
+    if (!this.ready || !this.bank) return;
+    const model = design(look);
+    for (const image of texturesFor(model)) if (!this.bank.textures.has(image)) return;
+    const { detail, board } = this.bank;
+    if (close && fits(model, detail)) return detail;
+    if (fits(model, board)) return board;
+    if (!close && fits(model, detail)) return detail;
+    return;
+  }
+  covers(look: Look) {
+    return !!this.surfaces(look, this.mode === "portrait");
   }
   draw(
     who: Sitter,
@@ -137,32 +178,21 @@ export class Models {
     if (!this.ready) return;
     if (who.room) return this.drawMachine(who, view, from, alpha, rims, off, wounds);
     if (!look) return;
+    const shape = this.surfaces(
+      look,
+      !who.falls && (this.mode === "portrait" || from.side !== undefined),
+    );
+    if (!shape) return;
     const outfit = design(look);
     const bank = this.bank!;
     const { falls, bones, heading, expression, fingers, flat } = who;
     const gl = this.gl;
-    const face = bank.textures.get(outfit.plate);
-    const cloth = bank.textures.get(outfit.cloth);
-    if (outfit.hard && !bank.textures.has("ballistic")) return;
-    const plate = outfit.armor ? bank.textures.get(outfit.armor.sheet) : cloth;
-    if (!bank.board.pieces.length || !face || !cloth || !plate) return;
+    const face = bank.textures.get(outfit.plate)!;
+    const cloth = bank.textures.get(outfit.cloth)!;
+    const plate = outfit.armor ? bank.textures.get(outfit.armor.sheet)! : cloth;
     const leg = bank.textures.get("titanium");
     const utility = bank.textures.get("utility");
-    if (outfit.utility && !utility) return;
     const ink = bank.textures.get("ink");
-    if ((!leg && (outfit.limbs[2] || outfit.limbs[3])) || (!ink && outfit.f.ink === "sleeves"))
-      return;
-    // An unavailable close-up group must never leave a partial actor.
-    let shape = bank.board;
-    if (!falls && (this.mode === "portrait" || from.side !== undefined)) {
-      let complete = true;
-      for (const part of outfit.parts)
-        if (!bank.detail.byName.has(part)) {
-          complete = false;
-          break;
-        }
-      if (complete) shape = bank.detail;
-    }
     const { program, u } = bank.light;
     const held = who.parts.find((piece) => !piece.mount && LONG.has(piece.part));
     const dropped = who.parts[0]?.part.startsWith("held-");
