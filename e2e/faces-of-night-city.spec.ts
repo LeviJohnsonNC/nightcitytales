@@ -23,7 +23,8 @@ if (process.env["FACES_REVIEW"]) review(process.env["FACES_REVIEW"]);
 if (process.env["FACES_BOARD"]) {
   test.use({ launchOptions: { args: ["--enable-unsafe-swiftshader"] } });
   test("reference board", async ({ page }) => {
-    await page.setViewportSize({ width: 1300, height: 1900 });
+    const contacts = !!process.env["FACES_CONTACTS"];
+    await page.setViewportSize({ width: contacts ? 1540 : 1300, height: 1900 });
     page.on("pageerror", (e) => console.error(e.message));
     await page.route("**/*", (r) =>
       new URL(r.request().url()).hostname === "127.0.0.1" && r.request().method() === "GET"
@@ -36,7 +37,7 @@ if (process.env["FACES_BOARD"]) {
         body: 'export {SceneReview} from "/e2e/fixtures/faces-of-night-city/Board.tsx";',
       }),
     );
-    await page.goto("/scene-review");
+    await page.goto(contacts ? "/scene-review?contacts" : "/scene-review");
     await page
       .locator("#references[data-ready]")
       .screenshot({ path: process.env["FACES_BOARD"]!, timeout: 45000 });

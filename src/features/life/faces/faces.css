@@ -66,7 +66,7 @@
 .life-spread .faces-take[data-playing] {
   opacity: 1;
 }
-.life-spread > .life-hero[data-framing="close"] {
+.life-spread > .life-hero[data-framing^="close"] {
   --focus: 50% 17%;
 }
 .life-spread > .life-hero[data-framing="walk-left"] {
@@ -110,19 +110,56 @@
     0 1px 4px #03070e,
     0 0 8px #02060d;
 }
-/* The moving hand is low on the left in two of the Xanadu paintings.
- * Keep the caption and its shadow on the other side of the counter. */
+/* Keep a hyphenated name together when it fits. A longer name
+ * can still break at the hyphen within a narrow caption. */
+.life-spread .faces-hyphenated {
+  display: inline-block;
+  max-width: 100%;
+}
 @media (min-width: 64rem) {
   .life-spread > .life-hero[data-framing^="hands"] {
     --caption-edge: left;
+  }
+  /* Tally counts on the book and Rosalind crosses her hands in the
+   * middle of the table. Leave their fingertips on the open side. */
+  .life-spread > .life-hero[data-framing="hands-right"] {
+    --focus: 35% 25%;
+  }
+  .life-spread > .life-hero[data-framing="hands-right"] .life-location {
+    width: 44%;
+    padding-right: 0;
   }
   .life-spread > .life-hero[data-framing="hands-left"] {
     --caption-edge: right;
     --focus: 34% 26%;
   }
-  .life-spread > .life-hero[data-framing="hands-left"] .life-location {
+  /* Allow for the steam and cup on the far left of Reg's counter. */
+  .life-spread > .life-hero[data-framing="hands-bench"] {
+    --caption-edge: right;
+    --focus: 8% 26%;
+  }
+  .life-spread > .life-hero[data-framing="close-left"] {
+    --caption-edge: right;
+  }
+  .life-spread
+    > .life-hero:is(
+      [data-framing="hands-left"],
+      [data-framing="close-left"],
+      [data-framing="hands-bench"]
+    )
+    .life-location {
+    width: 44%;
+    margin-left: auto;
+    padding-left: 0;
     text-align: right;
   }
+  .life-spread
+    > .life-hero:is([data-framing^="hands-"], [data-framing="close-left"])
+    .life-location
+    :is(h1, h2) {
+    font-size: clamp(2rem, 3.4vw, 3.45rem);
+  }
+  .life-spread > .life-hero[data-framing="close-left"]::after,
   .life-spread > .life-hero[data-framing^="hands"]::after {
     background:
       radial-gradient(
@@ -134,23 +171,59 @@
       linear-gradient(0deg, #0d101590, transparent 25%);
   }
 }
+/* On a wide screen the chain and instrument are below the usual
+ * close crop. Continue the room under the type on the open side. */
+@media (min-width: 64rem) and (min-aspect-ratio: 3/2) {
+  .life-spread > .life-hero[data-framing="close-left"] > :is(.faces-portrait, .faces-take) {
+    width: min(100%, calc((100dvh - var(--scene-top)) * 0.817));
+    mask-image: linear-gradient(to right, #000 80%, transparent);
+  }
+  .life-spread > .life-hero[data-framing="close-left"] > .faces-room {
+    display: block;
+    background-position: 83% center;
+    opacity: 0.84;
+  }
+}
 /* A very tall tablet otherwise cuts off both sides of the gesture.
  * Continue the frame with the selected room under the caption. */
 @media (min-width: 64rem) and (max-aspect-ratio: 6/5) {
-  .life-spread [data-face]:not([data-framing="close"]) > .faces-room {
+  .life-spread > .life-hero[data-framing="close-left"] {
+    --focus: 32% 17%;
+  }
+  .life-spread [data-face]:not([data-framing^="close"]) > .faces-room {
     display: block;
     opacity: 0.22;
     filter: blur(12px);
     background-position: 50% 75%;
   }
   .life-spread
-    > .life-hero[data-face]:not([data-framing="close"])
+    > .life-hero[data-face]:not([data-framing^="close"])
     > :is(.faces-portrait, .faces-take) {
     height: min(100%, 98vw);
     mask-image: linear-gradient(to bottom, #000 79%, transparent);
   }
-  .life-spread > .life-hero[data-framing^="hands"] > :is(.faces-portrait, .faces-take) {
+  .life-spread > .life-hero[data-face][data-framing^="hands"] > :is(.faces-portrait, .faces-take) {
+    height: min(100%, 78vw);
     mask-image: linear-gradient(to bottom, #000 92%, transparent);
+  }
+  .life-spread > .life-hero[data-face][data-framing="hands-right"] {
+    --focus: 51% 25%;
+  }
+  .life-spread
+    > .life-hero[data-face][data-framing="hands-right"]
+    > :is(.faces-portrait, .faces-take) {
+    height: min(100%, 93vw);
+  }
+  .life-spread
+    > .life-hero[data-face][data-framing="hands-bench"]
+    > :is(.faces-portrait, .faces-take) {
+    height: min(100%, 61vw);
+  }
+  .life-spread > .life-hero[data-face][data-framing^="hands-"] > .faces-room {
+    filter: none;
+    opacity: 0.63;
+    background-position: 50% 68%;
+    mask-image: linear-gradient(to top, #000 12%, transparent 59%);
   }
 }
 @media (max-width: 63.99rem) {
@@ -205,11 +278,14 @@
     width: min(78%, 22rem);
     object-position: 50% 10%;
   }
-  .life-spread > .life-hero[data-framing="close"] > :is(.faces-portrait, .faces-take) {
+  .life-spread > .life-hero[data-framing^="close"] > :is(.faces-portrait, .faces-take) {
     top: -5%;
     right: 1.35rem;
     height: 129%;
     mask-image: linear-gradient(to right, transparent, #000 23%, #000 84%, transparent);
+  }
+  .life-spread > .life-hero[data-framing="close-left"] > :is(.faces-portrait, .faces-take) {
+    height: 113%;
   }
   .life-spread .faces-room {
     display: block;
@@ -226,6 +302,27 @@
   }
   .life-spread > .life-hero[data-face] .life-location :is(h1, h2) {
     font-size: clamp(1.48rem, 7.44vw, 3rem);
+  }
+  .life-spread
+    > .life-hero:is(
+      [data-framing="close-left"],
+      [data-framing="hands-left"],
+      [data-framing="hands-bench"]
+    )
+    .life-location
+    :is(h1, h2) {
+    font-size: clamp(1.29rem, 6.18vw, 2.84rem);
+  }
+  .life-spread > .life-hero[data-face] .life-location :is(h1, h2):has(.faces-hyphenated) {
+    font-size: clamp(1.12rem, 5.52vw, var(--faces-max-name, 2.55rem));
+  }
+  .life-spread > .life-hero[data-framing="hands-bench"] .life-location :is(h1, h2) {
+    max-width: min(68%, 5.15em);
+  }
+  .life-spread > .life-hero[data-framing="hands-bench"] > :is(.faces-portrait, .faces-take) {
+    max-width: 68%;
+    object-position: left center;
+    mask-image: linear-gradient(to right, transparent, #000 13%);
   }
   .life-spread > .life-hero[data-face] .life-hero-kicker {
     line-height: 1.24;
@@ -246,12 +343,18 @@
    * when the keyboard collapses the shot above the visible viewport. */
   .life-spread:has(.life-entry textarea:focus) > .life-hero[data-picture] {
     min-height: 8.25rem;
+    --faces-max-name: 1.4rem;
   }
   .life-spread:has(.life-entry textarea:focus) > .life-hero .life-location {
     padding-block: 0.4rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  /* A nonzero global duration can leave the previous speaker's type
+   * size in the next frame. Switch the caption and portrait together. */
+  .life-spread > .life-hero[data-picture] :is(.life-location, h1, h2) {
+    transition-property: none;
+  }
   .life-spread .faces-take {
     display: none;
     transition: none;

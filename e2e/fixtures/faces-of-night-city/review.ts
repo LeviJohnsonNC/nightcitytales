@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { execFileSync } from "node:child_process";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { localLife } from "./browser";
 import type { Person } from "./campaign";
 
@@ -13,26 +13,38 @@ export function review(output: string) {
 
 function measure(output: string, baseline: boolean) {
   const version = baseline ? "before" : "after";
+  const contacts = process.env["FACES_COMPARE"] === "contacts";
   test("review the conversation camera " + version, async ({ page }, testInfo) => {
     const folder = output + "/" + version + "-" + testInfo.repeatEachIndex;
     await mkdir(folder, { recursive: true });
-    if (baseline) {
-      // Use the actual old component on the same Vite server. The only
-      // source substitution resolves its relative imports in the new location.
-      const original = execFileSync(
-        "git",
-        ["show", "bfc761da7f3c:src/features/life/SceneHero.tsx"],
-        { encoding: "utf8" },
-      );
-      await mkdir("faces.local/comparison", { recursive: true });
-      await writeFile(
-        "faces.local/comparison/SceneHero.tsx",
-        original.replaceAll('"./', '"@/features/life/'),
-      );
+    if (baseline || contacts) {
+      // Keep both sides of the contact comparison on the same server and
+      // module path depth. Use the previous published camera, not just a
+      // hidden video. The two face modules stay relative to that camera.
+      const where = "faces.local/comparison/" + version;
+      await mkdir(where + "/faces", { recursive: true });
+      const base = contacts ? "e19283738b76" : "bfc761da7f3c";
+      const files = contacts
+        ? ["SceneHero.tsx", "faces/shot.ts", "faces/faces.css"]
+        : ["SceneHero.tsx"];
+      for (const file of files) {
+        const path = "src/features/life/" + file;
+        const source = baseline
+          ? execFileSync("git", ["show", base + ":" + path], { encoding: "utf8" })
+          : await readFile(path, "utf8");
+        const local =
+          file === "SceneHero.tsx"
+            ? source
+                .replaceAll('"./', '"@/features/life/')
+                .replace('"@/features/life/faces/shot"', '"./faces/shot"')
+                .replace('"@/features/life/faces/faces.css"', '"./faces/faces.css"')
+            : source.replaceAll('"../scene', '"@/features/life/scene');
+        await writeFile(where + "/" + file, local);
+      }
       await page.route("**/src/features/life/SceneHero.tsx*", (route) =>
         route.fulfill({
           contentType: "application/javascript",
-          body: 'export {SceneHero} from "/faces.local/comparison/SceneHero.tsx"',
+          body: 'export {SceneHero} from "/' + where + '/SceneHero.tsx"',
         }),
       );
     }
@@ -64,10 +76,11 @@ function measure(output: string, baseline: boolean) {
       });
       observer.observe(document, { childList: true, subtree: true });
     });
-    const { hero, next, verify } = await localLife(page);
-    await expect(hero.getByRole("heading")).toHaveText("Gio Katz");
+    const subject = contacts ? "yuri" : "gio";
+    const { hero, next, verify } = await localLife(page, { who: subject });
+    await expect(hero.getByRole("heading")).toHaveText(contacts ? "Yuri Pastrana" : "Gio Katz");
     await expect(hero.locator("video")).toHaveCount(baseline ? 0 : 1);
-    const trace = await page.evaluate(async () => {
+    const trace = await page.evaluate(async (contacts) => {
       const frames: number[] = [];
       const deadline = performance.now() + 4950;
       let last = 0;
@@ -108,30 +121,34 @@ function measure(output: string, baseline: boolean) {
           .filter(
             (r) =>
               r.name.includes("/images/") &&
-              (/gio-katz|faces-of-night-city\//.test(r.name) ||
+              (r.name.includes(contacts ? "yuri-pastrana" : "gio-katz") ||
+                r.name.includes("/faces-of-night-city/") ||
                 room?.includes(new URL(r.name).pathname)),
           )
           .map((r) => [new URL(r.name).pathname, r.encodedBodySize, r.duration]),
       };
-    });
-    await page.screenshot({ path: file("gio.png"), scale: "css" });
-    for (const [who, title] of [
-      ["merle", "Merle Cade"],
-      ["harlan", "Harlan Poe"],
-      ["keeper", "Mama Ishii"],
-      ["kit", "Kit Mwangi"],
-    ] as const) {
+    }, contacts);
+    await page.screenshot({ path: file(subject + ".png"), scale: "css" });
+    const gallery = contacts
+      ? ([] as const)
+      : ([
+          ["merle", "Merle Cade"],
+          ["harlan", "Harlan Poe"],
+          ["keeper", "Mama Ishii"],
+          ["kit", "Kit Mwangi"],
+        ] as const);
+    for (const [who, title] of gallery) {
       await next({ who });
       await expect(hero.getByRole("heading")).toHaveText(title);
       await hero.getByRole("img").evaluate((e: HTMLImageElement) => e.decode());
       await page.waitForTimeout(2350);
       await page.screenshot({ path: file(who + ".png"), scale: "css" });
     }
-    const cuts = await page.evaluate(async () => {
+    const cuts = await page.evaluate(async (contacts) => {
       const changes: number[] = [];
       const old: HTMLVideoElement[] = [];
       for (let i = 0; i < 24; i++) {
-        const who: Person = i % 2 ? "tavi" : "gio";
+        const who: Person = contacts ? (i % 2 ? "yuri" : "tally") : i % 2 ? "tavi" : "gio";
         const take = document.querySelector<HTMLVideoElement>(".life-hero video");
         if (take) old.push(take);
         const before = performance.now();
@@ -152,7 +169,7 @@ function measure(output: string, baseline: boolean) {
         changes,
         unreleased: old.filter((v) => v.isConnected || v.hasAttribute("src") || !v.paused).length,
       };
-    });
+    }, contacts);
     await next({ who: "gio", cut: "look" });
     await expect(hero.getByRole("heading")).toHaveText("Downstairs bar");
     await page.waitForTimeout(400);
