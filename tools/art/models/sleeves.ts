@@ -1,0 +1,126 @@
+import { bind } from "@/features/likeness/models/hands";
+import { mix } from "@/features/play/people/frames";
+import { armSpace } from "./arms";
+import { patterns, type Cut } from "./patterns";
+import { Sculpt, type Vertex, section, bell, smooth, clamp, lerp, TAU } from "./mesh";
+
+type Side = 1 | -1;
+// Reach from the shoulder, two radii in mm. A bent elbow has a small
+// allowance inside the fold. Deltoid wraps back around the shoulder pivot.
+const limb = [
+  [-55, 6, 6],
+  [-46, 37, 35],
+  [-28, 55, 53],
+  [-2, 63, 65],
+  [31, 66, 69],
+  [74, 61, 63],
+  [112, 54, 61],
+  [152, 53, 64],
+  [184, 51, 61],
+  [219, 47, 55],
+  [250, 44, 48],
+  [275, 45, 46],
+  [291, 46, 47],
+  [319, 48, 54],
+  [354, 52, 58],
+  [389, 50, 56],
+  [428, 44, 48],
+  [463, 38, 43],
+  [500, 32, 38],
+  [524, 30, 35],
+  [536, 29, 33],
+];
+
+function tailor(m: Sculpt, side: Side, cut: Cut | "bare" | "bionic") {
+  const right = side === 1;
+  const suffix = right ? "R" : "L",
+    arm = right ? "armR" : "armL",
+    fore = right ? "foreR" : "foreL";
+  const shoulder = armSpace(bind[arm], side, 0.47),
+    elbow = armSpace(bind[fore], side, 0.44);
+  const exposed = cut === "bare" || cut === "bionic";
+  const chrome = cut === "bionic",
+    tight = cut === "shell",
+    crisp = cut === "formal";
+  const fabric = exposed ? null : patterns[cut];
+  const pattern = fabric?.arm;
+  const ease = exposed ? 0 : crisp ? 9 : tight ? 6 : 15;
+  const span = (a: number, d: number, lift = 0): Vertex => {
+    const s = Math.sin(a),
+      c = Math.cos(a);
+    const start = smooth(-55, 3, d);
+    const joint = smooth(222, 338, d);
+    const accordion = clamp(bell(d - 293, 77) + 0.69 * bell(d - 462, 54));
+    const wave =
+      (2.91 * Math.sin(0.12 * d + 3 * c) +
+        1.67 * Math.cos(0.19 * d + s * 4) +
+        1.8 * Math.cos(0.07 * d + 3 * s)) *
+      accordion;
+    const cuff = bell(d - 489, 15) * 5.7 - bell(d - 501, 4) * 4;
+    const fold = exposed ? 0 : tight ? 0.23 * wave : crisp ? 0.41 * wave : wave + cuff;
+    const add = start * ease + fold + lift;
+    const outside = section(limb, d, 1) + add;
+    const biceps = bell(d - 145, 61) * bell(c - 1, 0.28);
+    const radius = section(limb, d, 2) + add + biceps * (exposed ? 4 : 1.6);
+    const x = outside * s,
+      z = radius * c;
+    const p = mix(shoulder(x, d, z), elbow(x, d - 285, z), joint);
+    const bone = joint === 1 ? fore : ([arm, fore, joint] as const);
+    const occlusion = 1 - 0.27 * smooth(-0.29, -0.97, s) - 0.08 * bell(d - 306, 20);
+    if (pattern) {
+      const y = lerp(pattern[0]![0]!, pattern.at(-1)![0]!, clamp((d + 54) / 581));
+      const outer = section(pattern, y, 1),
+        inner = section(pattern, y, 2);
+      const across = lerp(inner, outer, 0.5 + 0.48 * s);
+      const front = right ? across : 887 - across;
+      return {
+        p,
+        joint: bone,
+        occlusion,
+        uv: [front, y, 1774 - front, y, smooth(0.09, -0.09, c)],
+      };
+    }
+    // Sample a continuous strip of skin or brushed alloy, not jacket pixels.
+    const scan = lerp(88, 428, clamp((d + 55) / 592));
+    const reverse = 1 - smooth(-0.27, 0.25, s);
+    return {
+      p,
+      joint: bone,
+      occlusion,
+      uv: [
+        (chrome ? 959 : 181) + c * side * 59,
+        scan,
+        (chrome ? 1331 : 581) - c * side * 57,
+        scan,
+        reverse,
+      ],
+    };
+  };
+  const finish = exposed ? (chrome ? "alloy" : "skin") : "sleeve";
+  m.part = exposed ? cut + suffix : "upper-" + cut + suffix;
+  m.joint = arm;
+  const bare = cut === "bare";
+  m.ring(finish, 30, bare ? 48 : 33, (a, t) => span(a, lerp(-55, bare ? 544 : 344, t)), !right);
+  if (!exposed) {
+    m.part = "cuff-" + cut + suffix;
+    m.joint = fore;
+    m.ring(finish, 27, 24, (a, t) => span(a, lerp(330, 544, t)), !right);
+    m.ring("rubber", 26, 4, (a, t) => span(a, 543 - 3 * t, 1 - t * 17), !right);
+    m.detail = true;
+    for (const d of crisp ? [515] : [496, 521]) {
+      m.tube("rubber", 5, 28, (t) => span(t * TAU, d, 2.6).p, 1.64);
+    }
+    if (crisp)
+      for (let i = 0; i < 3; i++)
+        m.stud("nickel", span(1.55, 472 + i * 14, 2.33).p, [5, 5, 5], {}, 8);
+    m.detail = false;
+  }
+}
+export function sleeves(m: Sculpt) {
+  for (const side of [-1, 1] as const) {
+    for (const name of Object.keys(patterns) as Cut[])
+      if (patterns[name].arm) tailor(m, side, name);
+    tailor(m, side, "bare");
+    tailor(m, side, "bionic");
+  }
+}

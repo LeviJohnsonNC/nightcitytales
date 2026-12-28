@@ -439,6 +439,59 @@ function haircut(m: Sculpt) {
   }
   m.detail = false;
 }
+/** Preserve the visible mass of facial hair across camera tiers. A few
+ * tufts make the distant silhouette. Fine whiskers come in at close range. */
+function whiskers(m: Sculpt, kind: "full" | "goatee" | "stubble" | "mustache") {
+  const moustache = kind === "mustache",
+    sparse = kind === "stubble";
+  const short = kind === "goatee",
+    n = moustache ? 21 : sparse ? 29 : short ? 23 : 55;
+  const random = noise(9021);
+  const depth = moustache ? 2.2 : sparse ? 0.44 : short ? 5 : 7.2;
+  const angle = moustache ? 0.465 : short ? 0.48 : 1.43;
+  const ridge = (x: number, t: number, lift: number): Vertex => {
+    const a = x * angle,
+      d = Math.abs(a);
+    const start = moustache
+      ? 552 + 79 * d * d
+      : section(
+          [
+            [0, 663],
+            [0.3, 673],
+            [0.55, 649],
+            [0.88, 596],
+            [1.23, 563],
+            [1.45, 513],
+          ],
+          d,
+          1,
+        );
+    const end = moustache ? 578 + 121 * d * d : 763 - 87 * smooth(0.17, 1.6, d);
+    const y = lerp(start, end, t);
+    const h = depth * (Math.sin(t * 2.45) * 0.91 + 0.13) * smooth(1.04, 0.71, Math.abs(x)) + lift;
+    const root = point(a, y, true).p;
+    const down = moustache ? h * 0.52 : h * 1.64 * smooth(592, 756, y);
+    return {
+      p: add(root, [h * Math.sin(a), h * Math.cos(a), -down]),
+      uv: [323 + 264 * x, 668 + 501 * t],
+      occlusion: 0.66 + 0.22 * t,
+    };
+  };
+  if (!sparse) m.patch("scruff", n, 12, (u, t) => ridge(u * 2 - 1, t, -0.64));
+  for (let i = 0; i < n; i++) {
+    const x = ((i + random()) / n) * 2 - 1,
+      from = random() * 0.83;
+    const size = moustache ? 0.044 : sparse ? 0.006 : 0.022;
+    const tilt = (random() - 0.53) * size * 1.81;
+    m.patch("scruff", 3, 4, (u, t) =>
+      ridge(
+        x + tilt * t + size * (u * 2 - 1) * (1 - t * 0.94),
+        lerp(from, Math.min(0.996, from + 0.41), t),
+        t * (sparse ? 0.75 : 2.14) - 0.1,
+      ),
+    );
+  }
+}
 function stubble(m: Sculpt, kind: "stubble" | "full" | "goatee" | "mustache" | "vex" = "vex") {
   const random = noise(37579);
   const moustache = kind === "mustache";
@@ -496,11 +549,10 @@ export function head(m: Sculpt) {
   m.part = "vex";
   haircut(m);
   if (!m.room) stubble(m);
-  if (!m.room) {
-    for (const kind of ["full", "stubble", "goatee", "mustache"] as const) {
-      m.part = "beard-" + kind;
-      stubble(m, kind);
-    }
+  for (const kind of ["full", "stubble", "goatee", "mustache"] as const) {
+    m.part = "beard-" + kind;
+    whiskers(m, kind);
+    if (!m.room) stubble(m, kind);
   }
   m.part = "septum";
   const tip = skin(0, 546, true).p;

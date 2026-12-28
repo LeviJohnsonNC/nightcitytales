@@ -118,8 +118,8 @@ class Library {
     }
     return pending;
   }
-  async load(plates: ReadonlySet<Plate>, mode: Mode) {
-    const assets = new Set<string>([...Object.values(sheets), ...plates]);
+  async load(plates: ReadonlySet<Plate>, cloth: ReadonlySet<string>, mode: Mode) {
+    const assets = new Set<string>([...Object.values(sheets), ...plates, ...cloth]);
     if (!plates.has("vex")) assets.delete("crown");
     const jobs = [...assets].map((name) =>
       this.once(name, async () => {

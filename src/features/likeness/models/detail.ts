@@ -36,13 +36,13 @@ vec3 scalpHair(vec3 base,vec3 p){
   float d=p.z-level+1.6*(seed-.5)-1.15*cos(.39*p.x);
   if(d< -7.)return base;
   float shortCut=step(2.,styleId);
-  float density=mix(.94,.51,shortCut);
+  float density=mix(.94,.41,shortCut);
   density+=shortCut*.4*smoothstep(16.,60.,d);
   vec3 tint=paint[3];
   if(styleId==2.)tint=mix(tint,paint[4],.48*style.y*gauss(p.x-19.,10.));
   float grow=smoothstep(-5.,7.,d);
   float root=(.82+.24*seed)*density*grow;
-  vec3 roots=mix(tint,vec3(.048,.034,.03),mix(.64,.22,shortCut));
+  vec3 roots=mix(tint,vec3(.048,.034,.03),mix(.64,.59,shortCut));
   if(styleId>=3.){
     // A double razor line above the temple, slanted back toward the ear.
     float edge=p.z - 41. - p.y*.27;
@@ -50,7 +50,7 @@ vec3 scalpHair(vec3 base,vec3 p){
        smoothstep(53.,69.,p.x)*(1.-smoothstep(44.,54.,abs(p.y)));
     root*=1.-clean;
   }
-  return mix(base,roots*(.72+.64*seed),sat(root));
+  return mix(base,roots*(.81+.37*seed),sat(root));
 }
 vec3 beard(vec3 base,vec3 p){
   float mode=marks[0].y;

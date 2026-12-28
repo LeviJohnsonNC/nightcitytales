@@ -46,15 +46,19 @@ export class Models {
   constructor(private readonly gl: GL) {}
   async load(looks: Iterable<Look>, mode: Mode = "board") {
     this.mode = mode;
-    const plates = new Set([...looks].map((l) => design(l).plate));
+    const cast = Array.from(looks);
+    const models = cast.map(design);
+    const plates = new Set(models.map((l) => l.plate));
+    const cloth = new Set<string>(models.map((l) => l.cloth));
+    if (models.some((l) => l.trousers !== "cargo")) cloth.add("tailored");
     if (!plates.size) return;
     try {
       const bank = library(this.gl);
-      await bank.load(plates, mode);
+      await bank.load(plates, cloth, mode);
       if (this.gl.isContextLost()) return;
       this.bank = bank;
       this.ready = true;
-      for (const l of looks) this.seen.add(l);
+      for (const l of cast) this.seen.add(l);
     } catch (error) {
       // The previous .fig parts are loaded alongside this bank so an
       // unavailable image or shader never costs a player their actor.
@@ -84,7 +88,8 @@ export class Models {
     const { falls, bones, heading, expression, fingers, flat } = who;
     const gl = this.gl;
     const face = bank.textures.get(outfit.plate);
-    if (!bank.board || !face) return;
+    const cloth = bank.textures.get(outfit.cloth);
+    if (!bank.board || !face || !cloth) return;
     const shape =
       !falls && (this.mode === "portrait" || from.side !== undefined) && bank.detail
         ? bank.detail
@@ -124,6 +129,13 @@ export class Models {
       // The apartment keeps its district and comparison shadow map on
       // units 4 and 5 between draws. The legacy print atlas uses 15.
       bindSampler(6, "portrait", face);
+      bindSampler(14, "clothMap", cloth);
+      bindSampler(16, "trouserMap", bank.textures.get("tailored") ?? face);
+      gl.uniform1i(u("uInk"), 15);
+      gl.uniform4fv(u("fabric"), outfit.fabric);
+      const print = who.parts[0]?.print;
+      gl.uniform1f(u("printTile"), print?.tile ?? -1);
+      gl.uniform3fv(u("uDye"), print?.dye ?? [0, 0, 0]);
       materials.forEach(([sampler, file], i) =>
         bindSampler(7 + i, sampler, bank.textures.get(file) ?? face),
       );

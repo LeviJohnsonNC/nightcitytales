@@ -9,6 +9,8 @@ import { ports } from "./ports";
 import { head } from "./head";
 import { shades } from "./glasses";
 import { outfit } from "./outfit";
+import { trench } from "./trench";
+import { jackets } from "./jackets";
 import { cargo } from "./cargo";
 import { rifle } from "./rifle";
 
@@ -19,6 +21,8 @@ function assemble(room: boolean) {
   ports(m);
   shades(m);
   outfit(m);
+  jackets(m);
+  trench(m);
   cargo(m);
   rifle(m);
   return m;

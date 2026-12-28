@@ -1,4 +1,5 @@
 import { BONES } from "@/features/play/people/bones";
+import { textiles } from "./textiles";
 import { detail } from "./detail";
 import { complexion } from "./complexion";
 import { fit } from "./tailor";
@@ -80,6 +81,7 @@ uniform sampler2D outfit;
 uniform sampler2D crown;
 uniform sampler2D hide;
 uniform sampler2D sleeves;
+uniform sampler2D trouserMap;
 uniform sampler2D hardware;
 uniform sampler2D fibres;
 uniform sampler2D whiskersMap;
@@ -110,6 +112,7 @@ vec3 swatch(sampler2D art, vec2 size, vec4 uv, float by){
 
 ${complexion}
 ${detail}
+${textiles}
 float noise3d(vec3 p) {
   return sin(p.x*61.+sin(p.y*47.)*1.7)*sin(p.y*53.+p.z*23.)*sin(p.z*71.-p.x*31.);
 }
@@ -191,19 +194,37 @@ void main(){
       float led=smoothstep(.22,.52,max(base.b-base.r,base.r-base.b))*smoothstep(.49,.81,max(base.r,base.b));
       base+=led*base*.62;
     }
+  }else if(part==${F.fur}){
+    vec3 silk=texture(fibres,uv.xy/1254.,-.37).rgb;
+    float fibre=pow(max(.0001,dot(silk,vec3(.46,.41,.13))),.63);
+    base=mix(paint[6],paint[8],.41)*(.16+1.81*fibre);
+    glossy=.067; hard=38.; hair=true;
+  }else if(part==${F.fabric}||part==${F.sleeve}){
+    base=cutCloth(uv,by);
+    glossy=fabric.y; hard=22.+glossy*176.;
+    if(part==${F.fabric})badge(base,glossy);
+  }else if(part==${F.trim}){
+    base=paint[8];glossy=.066;hard=37.;
+  }else if(part==${F.dress}||part==${F.shoe}){
+    vec3 tex=part==${F.shoe}?swatch(outfit,vec2(1536,1024),uv,by):swatch(trouserMap,vec2(1254),uv,by);
+    if(part==${F.shoe}){base=tex*.72;glossy=.151;hard=49.;}
+    else{base=dye(tex,paint[7],.208);glossy=.032;hard=26.;}
   }else if(part==${F.jacket}){
     base=swatch(hide,vec2(1774,887),uv,by);
     glossy=.044;hard=36.;
     float red=smoothstep(.024,.19,base.r-base.g);
     if(vex)base*=mix(vec3(1.),vec3(1.033,.907,.829),red);
-    else base=mix(dye(base,paint[5],.27),dye(base,paint[8],.29),red);
+    else {
+      base=mix(dye(base,paint[5],.27),dye(base,paint[8],.29),red);
+      if(abs(bound.x)<159.)badge(base,glossy);
+    }
   }else if(part==${F.cloth}||part==${F.hide}||part==${F.skin}||metal){
     if(metal||part==${F.skin})base=swatch(sleeves,vec2(1536,1024),uv,by);
     else base=swatch(outfit,vec2(1536,1024),uv,by);
     if(part==${F.hide}) {glossy=.072;hard=34.;}
     if(part==${F.cloth}) {glossy=.019;hard=13.;}
     if(!vex&&part==${F.cloth})base=dye(base,paint[7],.238);
-    if(part==${F.skin}) {base*=vex?vec3(.93,.84,.79):paint[1]/vec3(.67,.46,.35);glossy=.033;hard=27.;}
+    if(part==${F.skin}) {base*=vex?vec3(.93,.84,.79):(.92*paint[1]+.08*vec3(.63,.4,.31))/vec3(.716,.553,.454);glossy=.033;hard=27.;}
     if(metal){
       base*=part==${F.bright}?vec3(.82,.87,.93):vec3(.72,.76,.8);
       glossy=.23;hard=62.;

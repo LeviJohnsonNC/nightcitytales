@@ -734,6 +734,8 @@ export class Studio {
     gl.uniform4fv(this.where("uFingers[0]"), sitter.fingers ?? CLOSED);
     gl.uniform4fv(this.where("uDrape"), sitter.drape ?? [0, 0, 0, 0]);
     gl.uniform4fv(this.where("uExpression"), sitter.expression ?? [0, 0, 0, 0]);
+    const design = sitter.parts[0]?.print;
+    if (design && design.tile >= 0 && !this.atlas && !sitter.falls) this.atlas = printAtlas(gl);
     const rendered = this.models.draw(sitter, view, from, fade, this.rims, this.off, wounds);
     if (rendered) gl.useProgram(this.program);
     let moved = false;

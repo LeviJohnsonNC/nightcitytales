@@ -1,3 +1,4 @@
+import { garment } from "./wardrobe";
 import { BASE_FACE, type Likeness } from "@/engine/likeness";
 import { hex, PLAIN } from "@/features/play/people/peoplePaint";
 import { BUILT, type FigurePart } from "@/features/play/people/figureParts";
@@ -117,15 +118,10 @@ function cut(look: Look) {
   const parts = new Set([
     "head",
     vex ? "solo" : "base",
-    "rider",
-    "sleeves",
-    "pants",
-    "boots",
-    "belt",
-    "satchel",
     metal("right") ? "metalR" : "handR",
     metal("left") ? "metalL" : "handL",
   ]);
+  const clothesCut = garment(wear, look.signature, parts, metal("left"), metal("right"));
   if (vex || f.metal === "earrings" || f.metal === "both") parts.add("earrings");
   if (!vex && !kit?.head && f.hair !== "bald") parts.add("hair-" + f.hair);
   if (!vex && (f.metal === "septum" || f.metal === "both")) parts.add("septum");
@@ -168,6 +164,7 @@ function cut(look: Look) {
   return {
     f,
     plate,
+    ...clothesCut,
     marks: new Float32Array([
       f.hair === "bald"
         ? 0

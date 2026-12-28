@@ -26,6 +26,12 @@ export const FINISH = {
   nap: 22,
   scruff: 23,
   optic: 24,
+  fabric: 25,
+  sleeve: 26,
+  trim: 27,
+  dress: 28,
+  shoe: 29,
+  fur: 30,
 } as const;
 export type Finish = keyof typeof FINISH;
 

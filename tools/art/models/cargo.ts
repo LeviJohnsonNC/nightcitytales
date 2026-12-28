@@ -294,7 +294,7 @@ const boot = [
   [998, 71, 224, -80, 171, 33],
   [1005, 68, 221, -78, 171, 32],
 ];
-function shoes(m: Sculpt, side: Side) {
+function shoes(m: Sculpt, side: Side, dress = false) {
   const name = side > 0 ? "footR" : "footL";
   const f = bind[name];
   m.joint = name;
@@ -319,7 +319,11 @@ function shoes(m: Sculpt, side: Side) {
     const blend = 1 - smooth(0.37, 0.91, Math.abs(c));
     const lift = smooth(170, 221, depth) * 6;
     return {
-      p: place(x, depth, z(row) + lift),
+      p: place(
+        x * (dress ? 0.91 : 1),
+        depth,
+        z(dress ? lerp(934, 1005, (row - 847) / 158) : row) + lift,
+      ),
       joint: [name, side > 0 ? "shinR" : "shinL", upper * 0.76],
       uv: [
         c > 0 ? front - x * 0.448 : rear + x * 0.411,
@@ -331,7 +335,7 @@ function shoes(m: Sculpt, side: Side) {
       occlusion: 0.81 - 0.21 * bell(row - 855, 14) - 0.16 * bell(row - 988, 1.84),
     };
   };
-  m.ring("hide", 48, 38, (a, t) => wall(a, lerp(847, 988, t)));
+  m.ring(dress ? "shoe" : "hide", 48, dress ? 22 : 38, (a, t) => wall(a, lerp(847, 988, t)));
   m.ring("rubber", 48, 7, (a, t) => wall(a, lerp(987, 1005, t)));
   for (const y of [858, 877, 956, 987, 991]) {
     m.tube(
@@ -349,6 +353,7 @@ function shoes(m: Sculpt, side: Side) {
     const base = place(0, 32, 2);
     return { p: add(mul(base, t * 0.999), mul(p, 1 - t * 0.999)) };
   });
+  if (dress) return;
   for (const y of [-59, -31, -3, 55, 83, 111, 139, 167, 195]) {
     const half = y > 188 ? 34 : y < 0 ? 46 : 51;
     m.ring("rubber", 12, 4, (a, t) => ({
@@ -374,6 +379,20 @@ function shoes(m: Sculpt, side: Side) {
     }
   }
 }
+// Pixel parade of the matching crease, thigh and cuff in the formal plate.
+// Stop inside the edge to leave room for mip filtering on the board.
+const legScan = [
+  [21, 0, 153],
+  [92, 0, 168],
+  [238, 0, 196],
+  [296, 6, 197],
+  [409, 35, 190],
+  [538, 56, 185],
+  [686, 82, 177],
+  [819, 89, 191],
+  [967, 102, 182],
+  [1222, 113, 175],
+];
 export function cargo(m: Sculpt) {
   for (const side of [-1, 1] as const) {
     m.part = "pants";
@@ -383,5 +402,62 @@ export function cargo(m: Sculpt) {
     satchel(m, side);
     m.part = "boots";
     shoes(m, side);
+    m.part = "shoes";
+    shoes(m, side, true);
+    for (const style of ["pressed", "plain", "slim"]) {
+      m.part = style;
+      const formal = style === "pressed",
+        snug = style === "slim";
+      const length = formal ? 952 : 875;
+      m.patch(
+        "dress",
+        32,
+        60,
+        (u, t) => {
+          const y = lerp(425, length, t),
+            row = lerp(425, 863, t);
+          const v = trousers(side, u, row);
+          const [x, depth] = v.p;
+          const by = v.uv![4] ?? 0;
+          const pixel = lerp(23, 1221, t);
+          const inside = section(legScan, pixel, 1),
+            outside = section(legScan, pixel, 2);
+          const across = lerp(
+            Math.sin(Math.PI * u),
+            0.5 - 0.5 * Math.cos(u * TAU),
+            smooth(213, 388, pixel),
+          );
+          const px = side * lerp(inside, outside, across);
+          const split = smooth(505, 607, row);
+          const calf = smooth(714, 820, row);
+          const axis = section(cut, row, 1);
+          const offset = section(cut, row, 2);
+          const fold = formal ? 0.15 : 0.04;
+          const press = bell(u - 0.245, 0.026) - bell(u - 0.755, 0.026);
+          const straight = smooth(537, 738, row);
+          const taper = snug ? 0.78 : formal ? 0.88 + 0.236 * calf : 0.91;
+          const x1 = lerp(
+            x,
+            side * (axis - section(cut, row, 3) * Math.cos(TAU * u)),
+            straight * fold * 4,
+          );
+          const leg = lerp(x1, axis * side, split * (1 - taper));
+          const p = lerp(depth, offset, split * (1 - taper));
+          const fall = lerp(z(row), z(y), smooth(719, 867, row));
+          const ankle = formal ? smooth(782, 850, row) : 0;
+          return {
+            ...v,
+            p: [
+              lerp(leg, side * (166 - 66 * Math.cos(TAU * u)), ankle),
+              lerp(p, 12 + Math.sin(TAU * u) * 79, ankle) + (formal ? press * 6 * split : 0),
+              fall,
+            ],
+            uv: [338 - px, pixel, 921 + px, pixel, by],
+          };
+        },
+        false,
+        side < 0,
+      );
+    }
   }
 }

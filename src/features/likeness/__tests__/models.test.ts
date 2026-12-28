@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { BASE_FACE, CUTS } from "@/engine/likeness";
 import { CAST, type Look } from "@/features/skirmish/skirmishCast";
+import { garment, MATERIALS, type Wear } from "../models/wardrobe";
 import { design } from "../models/design";
 import { BONES } from "@/features/play/people/bones";
 import { FINISH, STRIDE, readModel } from "../models/format";
@@ -35,6 +36,35 @@ describe("the models packed for Studio", () => {
       expect(next.parts.has("hair-" + hair)).toBe(hair !== "bald");
       for (const names of models)
         for (const name of next.parts) expect(names.has(name), name).toBe(true);
+    }
+  });
+  it("packs both sides of every sleeve and every named combatant on both tiers", () => {
+    const all = new Set<string>();
+    for (const { look } of Object.values(CAST)) {
+      const model = design(look);
+      for (const p of model.parts) all.add(p);
+      expect(model.palette.every(Number.isFinite)).toBe(true);
+      for (const file of [model.plate, model.cloth])
+        expect(
+          readFileSync("public/images/people/models/" + file + ".webp").toString("ascii", 8, 12),
+        ).toBe("WEBP");
+    }
+    for (const name of Object.keys(MATERIALS)) {
+      for (const metal of [true, false]) {
+        const pieces = new Set<string>();
+        const { cloth } = garment(name as Wear, undefined, pieces, metal, !metal);
+        for (const p of pieces) all.add(p);
+        if (cloth === "formal") {
+          expect(pieces).toContain("pressed");
+          expect(pieces).not.toContain("satchel");
+          expect(pieces.has("cuff-formalL")).toBe(!metal);
+          expect(pieces.has("cuff-formalR")).toBe(metal);
+        }
+      }
+    }
+    for (const tier of ["board", "detail"]) {
+      const bank = new Set(readModel(bytes(tier)).pieces.map((p) => p.name));
+      for (const name of all) expect(bank.has(name), tier + " " + name).toBe(true);
     }
   });
   it("places optical rails and audio sockets only at the chosen sites", () => {

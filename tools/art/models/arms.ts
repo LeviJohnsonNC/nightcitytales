@@ -20,7 +20,7 @@ type Point = (x: number, y: number, z: number) => V;
 
 /** In each limb's bind frame X is the outside of the sleeve, Y runs
  * down it and the thumb lies towards positive Z. */
-function armSpace(f: Frame, side: Side, twist: number): Point {
+export function armSpace(f: Frame, side: Side, twist: number): Point {
   const s = Math.sin(twist),
     c = Math.cos(twist);
   const outward = add(mul(f.x, -c * side), mul(f.z, s));
@@ -211,6 +211,7 @@ function lower(m: Sculpt, side: Side, fore: Bone, hand: Bone, chrome: boolean) {
     side < 0,
   );
   if (!chrome) {
+    m.part = "wrist" + (side > 0 ? "R" : "L");
     // A narrow double leather band bridges the separate hand and forearm
     // projections. Follow both bones through the bend at the rifle grip.
     const wrap = (a: number, t: number) => {
@@ -447,8 +448,9 @@ export function arms(m: Sculpt) {
   for (const side of [-1, 1] as const) {
     const [fore, hand] = side > 0 ? (["foreR", "handR"] as const) : (["foreL", "handL"] as const);
     for (const metal of [false, true]) {
-      m.part = (metal ? "metal" : "hand") + (side > 0 ? "R" : "L");
+      m.part = (metal ? "metal" : "fore") + (side > 0 ? "R" : "L");
       lower(m, side, fore, hand, metal);
+      if (!metal) m.part = "hand" + (side > 0 ? "R" : "L");
       fingers(m, side, hand, metal);
     }
   }
