@@ -427,3 +427,9 @@ Next — Integrate main by merge, preserve its retirement of the old fighting bo
 Resolved all 12 paths in the ordinary merge of main f908d0fb (#596, #598) into d77c184c. Main retired the earlier combat board. Kept it retired, removed its card sheet, adapters and old-board-only tests, and moved portrait verification to lifeCast, the current saved-fight path. Kept both the updated player appearance and the chosen companion art. Preserved main's new contact paintings and tested the numbered profiles without reintroducing the removed generic matcher. Corrected the standing pose to start from REST after the typecheck caught a partial pose. Scoped lint 0 errors, typecheck and 1,909 tests in 129 files passed (integrateB). Six portraits in Chromium, WebKit and Chromium without WebGL. Both engines passed recovery and context loss. postMergeCards verified a wardrobe change and an exact match for Ember across apartment and combat at phone width.
 
 Next — Push merge to #597 and check GitHub. Finish eyelid detail, portraits, gallery and gameplay evidence on the current game. Full checks and owner review.
+
+## 2026-12-28 11:08:08 UTC · codex/night-city-character-models at f367c398
+
+Reproduced an end-of-throw pop while testing the updated hand animation. In a 17 ms frame a late tween could restore the grenade to 97.6% flight after the director had placed it. throw17 failed as expected. Scoped the three handoff samples to their beat without changing timing, landing or outcome. Added the 17 ms case. throwAndBlink passed lint, typecheck and 407 tests across 34 files including this and the eyelid work. GitHub passed 2/2 on f367c398 after retrying a Docker download limit.
+
+Next — Commit the isolated handoff fix and the verified blink, refresh portraits, check apartment controls at phone widths, build review footage and finish the suite.

@@ -18,6 +18,18 @@ export function arc(a: Spot, b: Spot, high: number) {
   });
 }
 
+// The script carries spare time into its next beat. A tween starts on the
+// actual frame instead, so its last sample can arrive after the next beat
+// has already caught, bounced or planted the grenade.
+function* motion(d: Director, ms: number, draw: (t: number) => void): Beat {
+  let active = true;
+  d.script.tween(ms, (t) => {
+    if (active && t < 1) draw(t);
+  });
+  yield ms;
+  active = false;
+}
+
 export function* toss(d: Director, actor: Actor, at: Point, how: "hand" | "belt" | Point): Beat {
   const { body } = actor;
   const back = typeof how === "object" ? how : null;
@@ -33,8 +45,9 @@ export function* toss(d: Director, actor: Actor, at: Point, how: "hand" | "belt"
   yield back ? 60 : how === "hand" ? 160 : 200;
   actor.empty = true;
   body.play(THROW);
-  d.script.tween(LOB, (t) => t < 1 && (d.lob = d.troupe.hand(actor)));
-  yield LOB;
+  yield* motion(d, LOB, () => {
+    d.lob = d.troupe.hand(actor);
+  });
   d.sound.play("swing", d.pan(actor.id), 0.6);
   const from = d.troupe.hand(actor);
   if (back) {
@@ -52,13 +65,11 @@ export function* toss(d: Director, actor: Actor, at: Point, how: "hand" | "belt"
   const flight = 380 + distance * 26;
   const throwTo = arc(from, first, 1.7);
   const chase = d.camera.track(at, flight, side * 5);
-  d.script.tween(flight, (t) => {
-    if (t >= 1) return;
+  yield* motion(d, flight, (t) => {
     const p = throwTo(t);
     d.lob = { ...p, flight: { at: throwTo, t } };
     if (track) chase(t, p, 0.48 + p.z * 0.64, 1.83 + 0.52 * ease.both(t));
   });
-  yield flight;
   d.lob = first;
   actor.empty = actor.busy = false;
   d.sound.play("bounce", 0, 0.9);
@@ -71,10 +82,9 @@ export function* toss(d: Director, actor: Actor, at: Point, how: "hand" | "belt"
       roll: d.hurried ? 0 : -side * 2.1,
       tight: true,
     });
-  d.script.tween(ms, (t) => {
-    if (t < 1) d.lob = { ...bounce(t), flight: { at: bounce, t } };
+  yield* motion(d, ms, (t) => {
+    d.lob = { ...bounce(t), flight: { at: bounce, t } };
   });
-  yield ms;
   d.lob = rests;
   d.sound.play("bounce", 0, 0.6);
 }

@@ -1,4 +1,4 @@
-**Models · 2026-12-28 10:58:55 UTC** · codex/night-city-character-models with main f908d0fb, checked through d77c184c. [Evidence and checkpoints](character-models/PROGRESS.md). Push merge to #597 and check GitHub. Finish eyelid detail, portraits, gallery and gameplay evidence on the current game. Full checks and owner review.
+**Models · 2026-12-28 11:08:08 UTC** · codex/night-city-character-models with main f908d0fb, checked through f367c398. [Evidence and checkpoints](character-models/PROGRESS.md). Commit the isolated handoff fix and the verified blink, refresh portraits, check apartment controls at phone widths, build review footage and finish the suite.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 
