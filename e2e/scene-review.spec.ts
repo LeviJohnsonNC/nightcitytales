@@ -44,6 +44,8 @@ for (const [name, scene] of Object.entries(SCENES))
     await expect(drawn).toBeVisible({ timeout: 90_000 });
     const canvas = page.locator(".scene-review-canvas canvas");
     await expect(canvas).toHaveCount(1);
+    // The page's own styling gives the canvas its size; without it every picture is a sliver.
+    expect((await canvas.boundingBox())!.height).toBeGreaterThan(200);
     await canvas.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
     await mkdir(info.outputDir, { recursive: true });
     const picture = async (as: string) => {

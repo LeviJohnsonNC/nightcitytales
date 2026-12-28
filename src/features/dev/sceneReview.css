@@ -103,3 +103,15 @@
   color: #7dd9cf;
   text-decoration: underline;
 }
+
+/* The board's canvas fills whatever holds it; the CSS box is independent of the WebGL backing size. */
+.scene-review-canvas .courtyard-canvas {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.scene-review-canvas .courtyard-canvas canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
