@@ -480,11 +480,12 @@ export function atEase(row: Row, p: Bearing, time: number, reduced = false) {
     row[AT.left + 2]! += 0.064 + 0.025 * Math.sin(4.3 * t + 1);
   }
   rest(row, p, shift);
-  if (p.sitting) fittedRest(row, p, p.sitting, t, shift);
   const loop = t % 17.7;
   const glance = arrived * (hold(loop, 6.2, 9.1, 0.61) - hold(loop, 11.5, 14.05, 0.77));
+  const turn = 8 * glance;
+  if (p.sitting) fittedRest(row, p, p.sitting, t, shift, turn);
   row[AT.head]! += style.gaze * glance;
-  row[AT.yaw]! += 8 * glance;
+  row[AT.yaw]! += turn;
   const gesture = arrived * hold(loop, 1.6, 4.95, 0.77);
   if (gesture > 0 && injury !== "arm") {
     const wave = Math.sin(t * (p.role === "rockerboy" ? 8 : 6));

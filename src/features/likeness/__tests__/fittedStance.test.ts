@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { IDLE } from "@/features/home/stage/acts";
-import { AT, rowOf } from "@/features/skirmish/figures/pose";
+import { dot, len, sub } from "@/features/play/people/frames";
+import { skeleton } from "@/features/play/people/skeleton";
+import { AT, poseOf, rowOf } from "@/features/skirmish/figures/pose";
 import {
   atEase,
   bearing,
@@ -68,6 +70,27 @@ describe("stance and handoff for the four fitted people", () => {
       expect(wrist(idle({ ...p, ...full }, 0))).toEqual(wrist(idle({ ...original, ...full }, 0)));
     },
   );
+  it.each([
+    ["nia", "l"],
+    ["ren", "r"],
+  ] as const)("keeps %s's wrist on the turned jacket until the role gesture", (id, side) => {
+    const person = fitted(id);
+    const local = (t: number) => {
+      const pose = poseOf(idle(person, t));
+      const { chest, arms } = skeleton({ ...pose, give: 1 }, { woman: true });
+      const wrist = sub(arms[side].wrist, chest.o);
+      return [dot(wrist, chest.x), dot(wrist, chest.y), dot(wrist, chest.z)] as const;
+    };
+    const neutral = local(0);
+    // Both glances turn the torso. Allow the few millimetres of vertical
+    // movement over the fabric, with no slide away from the front.
+    for (const t of [0.7, 6, 7, 8.25, 9.5, 10.1, 11.4, 12.9]) {
+      const [across, out, up] = sub(local(t), neutral);
+      expect(Math.hypot(across, out)).toBeLessThan(0.001);
+      expect(Math.abs(up)).toBeLessThan(0.005);
+    }
+    expect(len(sub(local(2.95), neutral))).toBeGreaterThan(0.09);
+  });
   it("carries the player's role and attitude through a change of clothes", () => {
     const original = bearing("tech", undefined, "restless");
     const personalized = { ...original, sitting: "kaia" as const };

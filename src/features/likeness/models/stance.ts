@@ -1,3 +1,4 @@
+import { add, at, turned, WORLD, type V } from "@/features/play/people/frames";
 import { AT, type Row, type Stand } from "@/features/skirmish/figures/pose";
 import type { Bearing } from "@/features/skirmish/figures/bearing";
 import type { Sitting } from "./sittings";
@@ -40,10 +41,27 @@ export function pivot(stand: Stand, turn: number): Stand {
   };
 }
 
+/** Follow the turn of the coat through an idle glance. Both the wrist
+ * and the direction the elbow bends are measured in the spine frame,
+ * so the fingers stay at the fastening when the chest turns or tips. */
+function fastener(row: Row, side: "left" | "right", turn: number, hand: V, elbow: V) {
+  const spine = turned(WORLD, WORLD.o, row[AT.yaw]! + turn, row[AT.lean]!, row[AT.roll]!);
+  const hip: V = [row[AT.hip]!, row[AT.hip + 1]!, row[AT.hip + 2]!];
+  row.set(add(hip, at(spine, hand)), AT[side]);
+  row.set(at(spine, elbow), side === "left" ? AT.leftElbow : AT.rightElbow);
+}
+
 /** Give each silhouette a clear weight-bearing side. These are resting
  * targets only. The same walk, gesture, glance, injury override, reach
  * and arm springs still own the transition out of each pose. */
-export function fittedRest(row: Row, p: Bearing, id: Sitting, t: number, shift: number) {
+export function fittedRest(
+  row: Row,
+  p: Bearing,
+  id: Sitting,
+  t: number,
+  shift: number,
+  turn: number,
+) {
   const scan = Math.sin(t * 0.79);
   const rise = Math.sin(t * 1.46);
   const clear = p.injury !== "arm" && !p.coat && !p.beltRig && !p.toolRoll && p.load === 0;
@@ -61,10 +79,15 @@ export function fittedRest(row: Row, p: Bearing, id: Sitting, t: number, shift: 
       row[AT.head + 1] = -14 + rise * 1.31 + p.hurt * 6;
       row.set([0.12, 0.135, 0.08], AT.rightFoot);
       row.set([-0.139, -0.108, 0.08], AT.leftFoot);
-      if (clear) {
+      if (clear && p.injury !== "leg") {
         row.set([hip + 0.238, 0.089 + shift * 0.45, height - 0.042], AT.right);
-        row.set([hip - 0.132, 0.165 + shift * 0.17, 1.286 + rise * 0.009], AT.left);
-        row.set([-0.84, -0.35, -1], AT.leftElbow);
+        fastener(
+          row,
+          "left",
+          turn,
+          [-0.092, 0.145, 0.368 + rise * 0.004],
+          [-0.948, -0.123, -0.956],
+        );
         row.set([0.41, -0.89, -0.65], AT.rightElbow);
         row.set([-0.16, 0.32, -1], AT.aim);
       }
@@ -80,10 +103,15 @@ export function fittedRest(row: Row, p: Bearing, id: Sitting, t: number, shift: 
       row[AT.head + 1] = -12.7 + rise * 0.84 + p.hurt * 6;
       row.set([0.102, -0.121, 0.08], AT.rightFoot);
       row.set([-0.088, 0.136, 0.08], AT.leftFoot);
-      if (clear) {
-        row.set([hip + 0.137, 0.151 + shift * 0.12, height + 0.337 + 0.006 * rise], AT.right);
+      if (clear && p.injury !== "leg") {
+        fastener(
+          row,
+          "right",
+          turn,
+          [0.127, 0.162, 0.328 + rise * 0.0035],
+          [0.642, -0.626, -1.027],
+        );
         row.set([hip - 0.254, 0.067 + shift * 0.45, height - 0.057], AT.left);
-        row.set([0.67, -0.64, -1], AT.rightElbow);
         row.set([-0.35, -0.76, -1], AT.leftElbow);
         row.set([-0.31, -0.35, 0.97], AT.aim);
       }
