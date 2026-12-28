@@ -18,10 +18,6 @@ import {
   MAX_ACTION_MINUTES,
   generateCast,
   generateJob,
-  WAREHOUSE_OFFERED,
-  LAST_CALL_OFFERED,
-  LAST_CALL_SITES,
-  lastCallId,
   getArc,
   arcFor,
   freshArcState,
@@ -33,9 +29,8 @@ import type { CampaignInventoryItem, CampaignNpc, Json } from "@/lib/backend";
 import type { SceneItem } from "@/lib/backend/chatInventory";
 import { downtimeView } from "@/features/downtime/downtimeModel";
 import { DV_BANDS, pendingCheckFrom } from "@/features/play/checkPrompt";
-import { RETRIEVAL_PLAYTEST_SEEDS } from "@/features/dev/startWarehousePlaytest";
 import { consultWire } from "@/features/campaign/oracles";
-import { NEXT_JOB_SEED_FLAG, OPEN_JOB_OFFERED } from "../hookOffer";
+import { NEXT_JOB_SEED_FLAG } from "../hookOffer";
 import { currentAgentCall } from "../lifeAgentCall";
 import { currentLifeRoll, lifeRollOutcome } from "../lifeCheckView";
 import { rollPendingCheck } from "@/features/play/rollCheck";
@@ -797,41 +792,22 @@ describe("what the model cannot do", () => {
     expect(db.campaign.phase).toBe("life");
   });
 
-  it("offers the saved Last Call venue once through the ordinary fixer call", async () => {
-    const backend = fakeBackend(() => db);
-    quickNext();
-    await backend.setCampaignFlag(CAMPAIGN_ID, NEXT_JOB_SEED_FLAG, 6);
-    await backend.setCampaignFlag(CAMPAIGN_ID, OPEN_JOB_OFFERED, true);
-    vi.mocked(consultWire).mockResolvedValueOnce({ offered: true, key: "offer", rolled: false });
-    db.replies.push(reply({ proposedActions: [{ kind: "hook_offer" }] }));
-    const bundle = await loadLife(CAMPAIGN_ID);
-    const id = lastCallId(LAST_CALL_SITES[0]);
-    expect(bundle.wireMissionId).toBe(id);
-    await liveTurn(bundle, "I call my fixer and ask what work is available.");
-    const saved = await loadLife(CAMPAIGN_ID);
-    expect(saved.hook?.missionId).toBe(id);
-    expect(saved.hook?.terms.payout).toBe(1000);
-    expect(db.flags.some((flag) => flag.flag === LAST_CALL_OFFERED)).toBe(true);
-    expect(ofType("hook_offered")).toHaveLength(1);
-  });
-
-  it.each(["office", "warehouse"] as const)(
-    "posts the generated %s retrieval with the same fixer and terms the narrator saw",
-    async (site) => {
-      const seed = RETRIEVAL_PLAYTEST_SEEDS[site];
+  it.each([0, 1])(
+    "posts quick job %i with the same fixer and terms the narrator saw",
+    async (nth) => {
+      const seed = Array.from({ length: 200 }, (_, i) => i).filter((i) => !generateJob(i).retired)[
+        nth
+      ]!;
       const mission = generateJob(seed);
       const backend = fakeBackend(() => db);
       quickNext();
       await backend.setCampaignFlag(CAMPAIGN_ID, NEXT_JOB_SEED_FLAG, seed);
-      await backend.setCampaignFlag(CAMPAIGN_ID, WAREHOUSE_OFFERED, true);
-      await backend.setCampaignFlag(CAMPAIGN_ID, OPEN_JOB_OFFERED, true);
       vi.mocked(consultWire).mockResolvedValueOnce({ offered: true, key: "offer", rolled: false });
       db.replies.push(reply({ proposedActions: [{ kind: "hook_offer" }] }));
       const bundle = await loadLife(CAMPAIGN_ID);
       const wire = bundle.wire!;
       expect(bundle.phase).toBe("life");
       expect(bundle.hook).toBeNull();
-      expect(mission.retrieval?.recipe).toBe(site);
       expect(wire.brokerKey).not.toBe(mission.offer?.brokerKey);
       await liveTurn(bundle, "I call my fixer and ask what work is available.");
 

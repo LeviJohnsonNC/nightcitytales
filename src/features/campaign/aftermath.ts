@@ -1,4 +1,3 @@
-import { lastCallSite, GARAGE_HOLDOUT, garagePayment, manifestPayment } from "@/engine";
 /**
  * The trip home from a job.
  *
@@ -16,18 +15,13 @@ import {
   clampStanding,
   describePayment,
   describeSettlement,
+  jobPayment,
   getFaction,
   readMechanicalCost,
   jobApproach,
   jobApproachData,
   readSettlement,
   reportsFrom,
-  rollPayment,
-  investigationPayment,
-  stableKey,
-  type EvidenceEnding,
-  type Investigation,
-  survivorsFrom,
   tickClock,
   type ClosingFrame,
   type FactionId,
@@ -49,25 +43,22 @@ import {
   type SettleJobPayload,
 } from "@/lib/backend";
 import { applyPlaceObservations } from "./placeState";
-import { tallyFrom, type CampaignTally } from "./tally";
+import { tallyFrom } from "./tally";
 
 export const SETTLEMENT_EVENT = "job_settled";
-export const GRUDGE_DUE_DAYS = 6;
-export const SURVIVOR_DISPOSITION = -3;
 
 export type AftermathInput = {
   campaignId: string;
   missionId: string;
   playerName: string;
   agreed: number;
-  messy: boolean;
-  authoredObjectiveMet?: boolean;
-  retrievalItem?: string;
-  extractionContact?: string;
-  evidence?: { ending: EvidenceEnding; inquiry: Investigation };
-  /** Set on a job that was played out in Life, where every fight and every slip was paid
-   * for as it happened: this tells it again and charges for none of it. */
-  lived?: JobClosing;
+  /** Whether they did what they were asked to. */
+  met: boolean;
+  /** What they went to get, on a job about a thing. */
+  item?: string | undefined;
+  /** How it ended. Every fight and every slip was paid for as it happened, so this tells them
+   * again and charges for none of it. */
+  closing: JobClosing;
   factionId: FactionId | null;
   completion: { summary: string; beatId: string | null; data: Json };
 };
@@ -89,10 +80,8 @@ export type NpcReceipt = {
 
 export type AftermathReport = {
   findings: SettlementFinding[];
-  evidenceEnding?: EvidenceEnding;
   payment: PaymentOutcome;
   mechanical: JobMechanicalCost;
-  survivors: string[];
   scars: { title: string; dueDay: number | null }[];
   brokerKey: string | null;
   pressure: PressureReceipt[];
@@ -116,42 +105,11 @@ export type AftermathReport = {
   approach?: string;
 };
 
-/** A stable key for somebody the ledger only knows by name. */
-export function survivorKey(name: string): string {
-  return (
-    name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "_")
-      .replace(/^_|_$/g, "") || "survivor"
-  );
-}
-
-/** Only non-derived residue is persisted. HP and armor are derived in Life. */
-export function scarsFor(day: number, survivors: string[]) {
-  return survivors.map((name) => ({
-    situation_key: `grudge_${survivorKey(name)}`,
-    category: "pressure",
-    title: `${name} is still out there`,
-    summary: `${name} walked away from a fight with you and did not forget it.`,
-    npc_key: survivorKey(name),
-    severity: 3,
-    due_day: day + GRUDGE_DUE_DAYS,
-  }));
-}
-
 function jobStartFor(events: CampaignEvent[]): CampaignEvent | null {
   for (let i = events.length - 1; i >= 0; i -= 1) {
     if (events[i]?.type === "mission_started") return events[i] ?? null;
   }
   return null;
-}
-
-function nextTally(current: CampaignTally, bodies: number): CampaignTally {
-  return {
-    ...current,
-    jobsFinished: current.jobsFinished + 1,
-    bodies: current.bodies + Math.max(0, Math.trunc(bodies)),
-  };
 }
 
 /** The broker who owes for this job, recovered from its opening ledger event. */
@@ -182,103 +140,31 @@ export async function settleAftermath(input: AftermathInput): Promise<AftermathR
   const jobStart = jobStartFor(live);
   if (!jobStart) throw new Error("This job has no mission_started boundary.");
 
-  const story = input.lived?.story;
+  const story = input.closing.story;
   // Whatever a story ends as is known, however quietly it was gone about.
   const findings = readSettlement({ events: live, playerName: input.playerName }).filter(
     (f) => !story || f.observation !== "clean",
   );
   const mechanical = readMechanicalCost({ events: live, playerName: input.playerName });
-  const evidence = input.evidence;
-  const item = input.retrievalItem;
-  const contact = input.extractionContact;
-  const authoredPayment = input.missionId === GARAGE_HOLDOUT.id ? garagePayment : manifestPayment;
-  const payment =
-    input.authoredObjectiveMet !== undefined
-      ? {
-          ...authoredPayment(input.agreed, input.authoredObjectiveMet),
-          ...(lastCallSite(input.missionId)
-            ? {
-                text: input.authoredObjectiveMet
-                  ? "The whole shift got out."
-                  : "The whole shift had to make it out for the fee.",
-              }
-            : item
-              ? {
-                  text: input.authoredObjectiveMet
-                    ? `The client paid for ${item}.`
-                    : `${item[0]!.toUpperCase() + item.slice(1)} stayed behind.`,
-                }
-              : contact
-                ? {
-                    text: input.authoredObjectiveMet
-                      ? `The fixer paid for getting ${contact} out alive.`
-                      : `${contact} did not make it out with you.`,
-                  }
-                : {}),
-          ...(input.lived?.pays !== undefined
-            ? {
-                agreed: Math.max(input.agreed, input.lived.pays),
-                paid: input.lived.pays,
-                withheld: Math.max(0, input.agreed - input.lived.pays),
-              }
-            : {}),
-          ...(input.lived
-            ? {
-                brokerStanding: input.lived.brokerStanding,
-                ...(input.lived.payment ? { text: input.lived.payment } : {}),
-              }
-            : {}),
-        }
-      : evidence
-        ? investigationPayment(input.agreed, evidence.ending)
-        : rollPayment({ agreed: input.agreed, messy: input.messy });
-  // Somebody with a score to settle after a fight in Life has it already.
-  const survivors = input.lived
-    ? []
-    : survivorsFrom({ events: live, playerName: input.playerName }).map((s) => s.name);
+  const payment = jobPayment(input);
   // Nobody ever hears about a clean job until it is over, so that is the one thing left.
-  const unpriced = input.lived ? findings.filter((f) => f.observation === "clean") : findings;
+  const unpriced = findings.filter((f) => f.observation === "clean");
   const brokerKey = brokerKeyFor(live);
 
   const npcPlans = new Map<string, SettleJobPayload["npcs"][number]>();
   const people: NpcReceipt[] = [];
-  for (const name of survivors) {
-    const key = survivorKey(name);
-    const existing = full.npcs.find((npc) => npc.npc_id === key);
-    const after = existing ? clampDisposition(existing.disposition - 1) : SURVIVOR_DISPOSITION;
-    npcPlans.set(key, {
-      ...(existing ? { id: existing.id } : {}),
-      npc_key: key,
-      name,
-      disposition: after,
-      ...(!existing
-        ? {
-            data: {
-              promotedFrom: "survived_a_job",
-              note: "Walked away from a fight with the character, and remembers it.",
-            } as unknown as Json,
-          }
-        : {}),
-    });
-    people.push({ key, name, before: existing?.disposition ?? null, after });
-  }
 
   if (brokerKey && payment.brokerStanding !== 0) {
     const existing = full.npcs.find((npc) => npc.npc_id === brokerKey);
     if (existing) {
-      const priorPlan = npcPlans.get(brokerKey);
-      const before = priorPlan?.disposition ?? existing.disposition;
-      const after = clampDisposition(before + payment.brokerStanding);
+      const after = clampDisposition(existing.disposition + payment.brokerStanding);
       npcPlans.set(brokerKey, {
         id: existing.id,
         npc_key: brokerKey,
         name: existing.name,
         disposition: after,
       });
-      const receipt = people.find((person) => person.key === brokerKey);
-      if (receipt) receipt.after = after;
-      else
-        people.push({ key: brokerKey, name: existing.name, before: existing.disposition, after });
+      people.push({ key: brokerKey, name: existing.name, before: existing.disposition, after });
     }
   }
 
@@ -361,7 +247,7 @@ export async function settleAftermath(input: AftermathInput): Promise<AftermathR
     });
   }
 
-  const situations: SettleJobPayload["situations"] = scarsFor(full.campaign.day, survivors);
+  const situations: SettleJobPayload["situations"] = [];
   for (const { key, title, summary, who, days } of story?.leaves ?? [])
     situations.push({
       situation_key: key,
@@ -372,43 +258,11 @@ export async function settleAftermath(input: AftermathInput): Promise<AftermathR
       severity: 3,
       due_day: full.campaign.day + days,
     });
-  if (evidence?.ending === "buried") {
-    const name = evidence.inquiry.source;
-    const key = stableKey(name);
-    const existing = full.npcs.find((npc) => npc.npc_id === key);
-    if (existing?.status !== "dead") {
-      const before = npcPlans.get(key)?.disposition ?? existing?.disposition ?? 0;
-      const after = clampDisposition(before + 1);
-      npcPlans.set(key, {
-        ...(existing ? { id: existing.id } : { data: { lastSeenDay: full.campaign.day } }),
-        npc_key: key,
-        name,
-        disposition: after,
-      });
-      const person = people.find((change) => change.key === key);
-      if (person) person.after = after;
-      else people.push({ key, name, before: existing?.disposition ?? null, after });
-      const day = full.campaign.day + 7;
-      situations.push({
-        situation_key: `evidence_call_${jobStart.id}`,
-        category: "people",
-        npc_key: key,
-        severity: 4,
-        due_day: null,
-        title: `${name} left a number`,
-        summary: `A message from ${name}: “You kept my signature off that file about ${evidence.inquiry.subject}. I'm on a safe line now. Call me.”`,
-        data: { availableFromDay: day },
-      });
-    }
-  }
-  const tally = nextTally(
-    tallyFrom(full.flags),
-    unpriced.find((finding) => finding.observation === "killed")?.count ?? 0,
-  );
+  const before = tallyFrom(full.flags);
+  const tally = { ...before, jobsFinished: before.jobsFinished + 1 };
   const receipt: AftermathReport = {
     ...jobApproachData(jobApproach(live, input.playerName)),
     findings,
-    ...(evidence ? { evidenceEnding: evidence.ending } : {}),
     ...(story && {
       story: {
         id: story.id,
@@ -419,7 +273,6 @@ export async function settleAftermath(input: AftermathInput): Promise<AftermathR
     }),
     payment,
     mechanical,
-    survivors,
     scars: situations.map((situation) => ({
       title: situation.title,
       dueDay: situation.due_day ?? null,
@@ -437,32 +290,29 @@ export async function settleAftermath(input: AftermathInput): Promise<AftermathR
       title: findMission(input.missionId)?.title ?? null,
       events: live,
       playerName: input.playerName,
-      thread: { survivors, clocks: frameClocks, people, brokerKey },
+      thread: { clocks: frameClocks, people, brokerKey },
     }),
   };
 
-  const result = await settleJob(
-    {
-      campaign_id: input.campaignId,
-      job_event_id: jobStart.id,
-      mission_id: input.missionId,
-      summary: `${describePayment(payment)} ${describeSettlement(findings)}`,
-      roll: (payment.roll?.roll ?? null) as unknown as Json,
-      receipt: receipt as unknown as Json,
-      completion: {
-        summary: input.completion.summary,
-        beat_id: input.completion.beatId,
-        data: input.completion.data,
-      },
-      payment: { agreed: payment.agreed, paid: payment.paid },
-      npcs: [...npcPlans.values()],
-      situations,
-      clocks,
-      factions,
-      tally: tally as unknown as Json,
+  const result = await settleJob({
+    campaign_id: input.campaignId,
+    job_event_id: jobStart.id,
+    mission_id: input.missionId,
+    summary: `${describePayment(payment)} ${describeSettlement(findings)}`,
+    roll: (payment.roll?.roll ?? null) as unknown as Json,
+    receipt: receipt as unknown as Json,
+    completion: {
+      summary: input.completion.summary,
+      beat_id: input.completion.beatId,
+      data: input.completion.data,
     },
-    evidence ? "settle_investigation" : "settle_job",
-  );
+    payment: { agreed: payment.agreed, paid: payment.paid },
+    npcs: [...npcPlans.values()],
+    situations,
+    clocks,
+    factions,
+    tally: tally as unknown as Json,
+  });
   if (result.alreadySettled) return null;
 
   // The job happened somewhere, and that somewhere remembers it. Applied AFTER

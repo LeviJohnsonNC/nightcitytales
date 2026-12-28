@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { normalizeGmResponse } from "@/features/gm/gmResponse";
 import { normalizeLifeResponse } from "@/features/life/lifeResponse";
 import { isLowStakes } from "../narratorRules";
 
@@ -21,15 +20,5 @@ describe("reading a check marked low-stakes", () => {
     });
     expect(life.proposedActions[0]).toMatchObject({ stakes: "low" });
     expect(life.proposedActions[1]).not.toHaveProperty("stakes");
-  });
-
-  it("carries the mark through the Job normalizer", () => {
-    const gm = normalizeGmResponse({
-      narration: "n",
-      proposedActions: [
-        { kind: "skill_check", skillId: "perception", dv: 9, intent: "x", stakes: "trivial" },
-      ],
-    });
-    expect(gm.proposedActions[0]).toMatchObject({ stakes: "low" });
   });
 });

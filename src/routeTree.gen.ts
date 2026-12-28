@@ -17,7 +17,6 @@ import { Route as ShopReviewRouteImport } from './routes/shop-review'
 import { Route as StyleRouteImport } from './routes/style'
 import { Route as TestFightRouteImport } from './routes/test-fight'
 import { Route as TestHomeRouteImport } from './routes/test-home'
-import { Route as AuthenticatedCombatRouteImport } from './routes/_authenticated/combat'
 import { Route as AuthenticatedCreateRouteImport } from './routes/_authenticated/create'
 import { Route as AuthenticatedRosterRouteImport } from './routes/_authenticated/roster'
 import { Route as ApiGameRevisionRouteImport } from './routes/api/game-revision'
@@ -64,11 +63,6 @@ const TestHomeRoute = TestHomeRouteImport.update({
   path: '/test-home',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedCombatRoute = AuthenticatedCombatRouteImport.update({
-  id: '/combat',
-  path: '/combat',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
 const AuthenticatedCreateRoute = AuthenticatedCreateRouteImport.update({
   id: '/create',
   path: '/create',
@@ -109,7 +103,6 @@ export interface FileRoutesByFullPath {
   '/style': typeof StyleRoute
   '/test-fight': typeof TestFightRoute
   '/test-home': typeof TestHomeRoute
-  '/combat': typeof AuthenticatedCombatRoute
   '/create': typeof AuthenticatedCreateRoute
   '/roster': typeof AuthenticatedRosterRoute
   '/api/game-revision': typeof ApiGameRevisionRoute
@@ -125,7 +118,6 @@ export interface FileRoutesByTo {
   '/style': typeof StyleRoute
   '/test-fight': typeof TestFightRoute
   '/test-home': typeof TestHomeRoute
-  '/combat': typeof AuthenticatedCombatRoute
   '/create': typeof AuthenticatedCreateRoute
   '/roster': typeof AuthenticatedRosterRoute
   '/api/game-revision': typeof ApiGameRevisionRoute
@@ -143,7 +135,6 @@ export interface FileRoutesById {
   '/style': typeof StyleRoute
   '/test-fight': typeof TestFightRoute
   '/test-home': typeof TestHomeRoute
-  '/_authenticated/combat': typeof AuthenticatedCombatRoute
   '/_authenticated/create': typeof AuthenticatedCreateRoute
   '/_authenticated/roster': typeof AuthenticatedRosterRoute
   '/api/game-revision': typeof ApiGameRevisionRoute
@@ -161,7 +152,6 @@ export interface FileRouteTypes {
     | '/style'
     | '/test-fight'
     | '/test-home'
-    | '/combat'
     | '/create'
     | '/roster'
     | '/api/game-revision'
@@ -177,7 +167,6 @@ export interface FileRouteTypes {
     | '/style'
     | '/test-fight'
     | '/test-home'
-    | '/combat'
     | '/create'
     | '/roster'
     | '/api/game-revision'
@@ -194,7 +183,6 @@ export interface FileRouteTypes {
     | '/style'
     | '/test-fight'
     | '/test-home'
-    | '/_authenticated/combat'
     | '/_authenticated/create'
     | '/_authenticated/roster'
     | '/api/game-revision'
@@ -274,13 +262,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TestHomeRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/combat': {
-      id: '/_authenticated/combat'
-      path: '/combat'
-      fullPath: '/combat'
-      preLoaderRoute: typeof AuthenticatedCombatRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/create': {
       id: '/_authenticated/create'
       path: '/create'
@@ -327,7 +308,6 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteRouteChildren {
-  AuthenticatedCombatRoute: typeof AuthenticatedCombatRoute
   AuthenticatedCreateRoute: typeof AuthenticatedCreateRoute
   AuthenticatedRosterRoute: typeof AuthenticatedRosterRoute
   AuthenticatedCharacterIdRoute: typeof AuthenticatedCharacterIdRoute
@@ -335,7 +315,6 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
-  AuthenticatedCombatRoute: AuthenticatedCombatRoute,
   AuthenticatedCreateRoute: AuthenticatedCreateRoute,
   AuthenticatedRosterRoute: AuthenticatedRosterRoute,
   AuthenticatedCharacterIdRoute: AuthenticatedCharacterIdRoute,

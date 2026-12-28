@@ -23,7 +23,6 @@
  *    answer before the engine hands it over.
  */
 import {
-  COMPLICATION,
   OPEN_QUESTION,
   STREET,
   WIRE_ASKED_AROUND_BONUS,
@@ -31,7 +30,6 @@ import {
   WORK_ON_THE_WIRE,
   describeOracle,
   isAnswerableQuestion,
-  isRealComplication,
   rollOracle,
   wireOffersWork,
   type OracleResult,
@@ -47,8 +45,6 @@ import {
 
 /** Today's answer to "is anybody calling?", kept so it is asked once a day. */
 export const WIRE_ORACLE_FLAG = "oracle_wire";
-/** What the current job's brief left out. Written on accept, read at settlement. */
-export const COMPLICATION_FLAG = "job_complication";
 /** What the street was doing, kept so it is rolled once per part of the day. */
 export const STREET_ORACLE_FLAG = "oracle_street";
 /** A question the model asked, waiting for the dice to answer it next turn. */
@@ -111,34 +107,6 @@ export async function spendWire(campaignId: string, day: number): Promise<void> 
     key: WIRE_SPENT,
     chased: true,
   } as unknown as Json);
-}
-
-export type ComplicationMemory = {
-  missionId: string;
-  key: string;
-  text: string;
-  /** True once the player has been told, so it is not revealed twice. */
-  revealed: boolean;
-};
-
-export function complicationFrom(flags: CampaignFlag[]): ComplicationMemory | null {
-  const value = record(flagValue(flags, COMPLICATION_FLAG));
-  if (!value) return null;
-  const { missionId, key, text, revealed } = value;
-  if (typeof missionId !== "string" || typeof key !== "string" || typeof text !== "string") {
-    return null;
-  }
-  return { missionId, key, text, revealed: revealed === true };
-}
-
-/** The complication for THIS job, and only while it is still a secret. */
-export function secretComplicationFor(
-  flags: CampaignFlag[],
-  missionId: string | null,
-): ComplicationMemory | null {
-  const memory = complicationFrom(flags);
-  if (!memory || !missionId || memory.missionId !== missionId) return null;
-  return memory.key === "none" || memory.revealed ? null : memory;
 }
 
 export function pendingQuestionFrom(flags: CampaignFlag[]): string | null {
@@ -239,68 +207,6 @@ export async function consultWire(input: WireConsultInput): Promise<WireConsult>
 }
 
 // ---------------------------------------------------------------------------
-// What the brief left out.
-// ---------------------------------------------------------------------------
-
-/**
- * Roll the job's complication, once, at the moment the player takes the work.
- *
- * Rolled here rather than when the job is generated because the job on the wire
- * may never be taken, and because a complication that existed before anyone
- * agreed to anything would be one more thing sitting in storage waiting to leak.
- */
-export async function rollComplicationFor(
-  campaignId: string,
-  missionId: string,
-  rng?: RNG,
-): Promise<ComplicationMemory> {
-  const result = rollOracle(COMPLICATION, rng);
-  const memory: ComplicationMemory = {
-    missionId,
-    key: result.key,
-    text: result.text,
-    revealed: false,
-  };
-  await setCampaignFlag(campaignId, COMPLICATION_FLAG, memory as unknown as Json);
-  await logSecretOracle(campaignId, result);
-  return memory;
-}
-
-/**
- * Put the complication into the log now that the job is over.
- *
- * The player gets to see, afterwards, that the thing which went wrong was rolled
- * before the job started and not invented while it was going badly. A clean
- * brief is worth showing too: "no complication" is evidence the die was real.
- *
- * Reads its own flags, so a settlement that runs twice reveals once.
- */
-export async function revealComplication(
-  campaignId: string,
-  missionId: string | null,
-): Promise<ComplicationMemory | null> {
-  const memory = complicationFrom(await listCampaignFlags(campaignId));
-  if (!memory || memory.revealed) return null;
-  if (missionId && memory.missionId !== missionId) return null;
-  await setCampaignFlag(campaignId, COMPLICATION_FLAG, {
-    ...memory,
-    revealed: true,
-  } as unknown as Json);
-  await appendCampaignEvent({
-    campaign_id: campaignId,
-    type: "oracle_roll",
-    summary: `${COMPLICATION.label} (rolled when the job was taken): ${memory.text}`,
-    data: { table: COMPLICATION.id, key: memory.key, revealed: true } as unknown as Json,
-  });
-  return memory;
-}
-
-/** True when a stored complication is one the GM has to build the job around. */
-export function complicationIsReal(memory: ComplicationMemory | null): boolean {
-  return memory !== null && memory.key !== "none";
-}
-
-// ---------------------------------------------------------------------------
 // What the street is doing tonight.
 // ---------------------------------------------------------------------------
 
@@ -382,37 +288,17 @@ export async function answerPendingQuestion(
   campaignId: string,
   rng?: RNG,
 ): Promise<OracleAnswer | null> {
-  const pending = await pendingAnswer(campaignId, rng);
-  if (!pending) return null;
-  await pending.commit();
-  return pending.answer;
-}
-
-/**
- * The outstanding question answered, and the write that clears it, held apart.
- *
- * The Job turn hands the narrator the answer and clears the question only once
- * the narrator has replied: cleared first, a failed model call lost the
- * question, and the answer nobody ever read. An unwritten roll is rolled again
- * on the retry, which is fair: nobody met the first one.
- */
-export async function pendingAnswer(
-  campaignId: string,
-  rng?: RNG,
-): Promise<{ answer: OracleAnswer; commit: () => Promise<void> } | null> {
   const question = pendingQuestionFrom(await listCampaignFlags(campaignId));
   if (!question) return null;
   const result = rollOracle(OPEN_QUESTION, rng);
-  const commit = async () => {
-    // Cleared, not nulled: campaign_flags.value is NOT NULL, and pendingQuestionFrom
-    // already treats anything that isn't a parseable question string as "none" — so
-    // the same bare-flag sentinel setCampaignFlag defaults to elsewhere reads back
-    // as cleared without writing a value the column can't hold.
-    await setCampaignFlag(campaignId, PENDING_QUESTION_FLAG);
-    await logSecretOracle(campaignId, result);
-  };
-  return { answer: { question, answer: result.text, key: result.key }, commit };
+  // Cleared, not nulled: campaign_flags.value is NOT NULL, and pendingQuestionFrom
+  // already treats anything that isn't a parseable question string as "none" — so
+  // the same bare-flag sentinel setCampaignFlag defaults to elsewhere reads back
+  // as cleared without writing a value the column can't hold.
+  await setCampaignFlag(campaignId, PENDING_QUESTION_FLAG);
+  await logSecretOracle(campaignId, result);
+  return { question, answer: result.text, key: result.key };
 }
 
 /** Re-exported so callers do not have to reach past this module for one predicate. */
-export { isAnswerableQuestion, isRealComplication };
+export { isAnswerableQuestion };

@@ -14,15 +14,12 @@ import {
   districtOfPlace,
   findFactionIn,
   generateJob,
-  isOpenJob,
   isTale,
   missionFitsTier,
+  findMission,
   getMission,
   placeIntel,
   jobIdForSeed,
-  WAREHOUSE_MANIFEST,
-  LAST_CALL_SITES,
-  lastCallId,
   rollJobSeed,
   missionOffer,
   missionPayout,
@@ -102,12 +99,9 @@ export function hookFromSituation(situation: LifeSituation): LifeHook | null {
   const missionId = typeof data.missionId === "string" ? data.missionId : null;
   if (!missionId) return null;
 
-  let mission: Mission;
-  try {
-    mission = getMission(missionId);
-  } catch {
-    return null;
-  }
+  // One of the jobs the game used to have is not an offer any more.
+  const mission = findMission(missionId);
+  if (!mission || mission.retired) return null;
   const basePayout = int(data.basePayout, printedPayout(mission));
   // The broker is stored rather than re-derived: the person who made the offer
   // has to still be the person you are arguing with two turns later.
@@ -238,19 +232,8 @@ export function wireOfferFor(
    * something, before they have accepted anything.
    */
   localExpertIn: (districtKey: string) => number = () => 0,
-  warehouseAvailable = false,
-  lastCallAvailable = false,
 ): { missionId: string; wire: LifeWireOffer } {
-  const drawn = (seed: number) =>
-    // A job the Game Master of Life can run is never swapped for one it cannot.
-    isOpenJob(generateJob(seed))
-      ? jobIdForSeed(seed)
-      : warehouseAvailable && seed % 4 === 0
-        ? WAREHOUSE_MANIFEST.id
-        : lastCallAvailable && (seed >>> 0) % 8 === 6
-          ? lastCallId(LAST_CALL_SITES[(seed >>> 3) % LAST_CALL_SITES.length]!)
-          : jobIdForSeed(seed);
-  const missionId = typeof job === "string" ? job : drawn(job);
+  const missionId = typeof job === "string" ? job : jobIdForSeed(job);
   const mission = getMission(missionId);
   const offer = offerThrough(missionOffer(mission), broker);
   // What the character already knows about the building — because they have
@@ -321,36 +304,6 @@ const DROPPED =
 /** The same for dropping one: the GM reads what they meant, and this holds it to words. */
 export const droppedIt = (typed: string): boolean => DROPPED.test(typed.replace(/[‘’]/g, "'"));
 
-/**
- * How many candidate seeds to look at before settling on one.
- *
- * The wire prefers work on ground the character knows, because "the target is
- * holed up in Coronado Heights" only lands if they have been to Coronado
- * Heights. This is done by CHOOSING AMONG SEEDS rather than by steering the
- * generator: every draw inside generateJob is deterministic from its seed, and
- * biasing the district there would change every job every stored id names.
- *
- * The number is set by the size of the pool it is searching. Six was chosen
- * when the generator drew from eight districts, where a character who knew
- * three of them matched a given seed three times in eight and six looks found
- * one about nineteen times in twenty. The generator now draws from all
- * twenty-four, so the same three districts match one seed in eight, and six
- * looks would find one barely half the time — the preference would still be
- * there and the player would stop being able to feel it.
- *
- * Eighteen restores it: about nine times in ten, which is roughly where it was.
- * Each look is a pure deterministic generateJob, so the cost is arithmetic.
- */
-export const SEED_CANDIDATES = 18;
-
-/**
- * How many seeds to look through when the work has to fit a tier as well. A
- * Serious job needs both a top-half fee and a heavy force — about one seed in
- * ten — so eighteen looks would miss it one time in six; sixty-four miss it
- * about one time in a thousand. Each look is still pure arithmetic.
- */
-export const TIERED_SEED_CANDIDATES = 64;
-
 export type JobSeedFilter = {
   /** The work this crew gets offered (`jobTierFor`). */
   tier: JobTier;
@@ -358,81 +311,38 @@ export type JobSeedFilter = {
   hostile: Set<FactionId>;
 };
 
-/** The faction behind a job's employer, when the employer is one. */
-function patronFaction(seed: number): FactionId | null {
-  return findFactionIn(generateJob(seed).offer?.patronOrg ?? null);
-}
+/** One seed in fourteen names a job there still is, so this many looks always find a few that
+ * fit. Each look is arithmetic. */
+const SEED_CANDIDATES = 600;
 
-/**
- * Draw a seed for the next job, preferring one whose work lands somewhere the
- * character has been.
- *
- * Falls through to the first candidate when nothing matches, which is the
- * common case early on: a character who has been nowhere gets work anywhere,
- * and the city opens up as they do.
- *
- * With a filter, the work also has to be the crew's tier — the fee and the
- * force both — and nobody hostile to them is the employer. Those come first, a
- * familiar district second: getting the right kind of work matters more than
- * where it is. A seed is chosen, never a job edited, so a stored job id still
- * names the same job.
- */
+/** The seed of the next quick job: the crew's own kind of work, on ground they know if there is
+ * any, and any at all before none. A seed is chosen, never a job edited, so a stored id still
+ * names the same job. Nobody hostile to them hires them, unless there is nobody else. */
 export function pickJobSeed(
   knownDistricts: Set<string>,
   rng: RNG = Math.random,
   filter?: JobSeedFilter,
 ): number {
-  const count = filter ? TIERED_SEED_CANDIDATES : SEED_CANDIDATES;
-  const seeds = Array.from({ length: count }, () => rollJobSeed(rng));
-  const familiar = (seed: number) => {
-    const district = generateJob(seed).offer?.districtKey;
-    return district ? knownDistricts.has(district) : false;
-  };
-  if (!filter) {
-    if (!knownDistricts.size) return seeds[0]!;
-    return seeds.find(familiar) ?? seeds[0]!;
-  }
-  const hires = (seed: number) => {
-    const faction = patronFaction(seed);
-    return faction === null || !filter.hostile.has(faction);
-  };
-  const fits = seeds.filter(
-    (seed) => hires(seed) && missionFitsTier(generateJob(seed), filter.tier),
-  );
-  return (
-    fits.find(familiar) ??
-    fits[0] ??
-    seeds.find((seed) => hires(seed) && familiar(seed)) ??
-    seeds.find(hires) ??
-    seeds[0]!
-  );
-}
-
-/** Set once a quick job Life's own Game Master runs has been offered. Until then the next one
- * always is. */
-export const OPEN_JOB_OFFERED = "open_job_offered";
-/** One seed in fourteen names such a job, so this many looks always find a few that fit. */
-const OPEN_SEED_CANDIDATES = 600;
-
-/** The next job, when it should be one the Game Master of Life runs: the crew's own kind
- * of work first, on ground they know if there is any, and any at all before none. */
-export function pickOpenJobSeed(
-  knownDistricts: Set<string>,
-  rng: RNG,
-  filter: JobSeedFilter,
-): number {
   let fits: number | null = null;
+  let hires: number | null = null;
   let any: number | null = null;
-  for (let i = 0; i < OPEN_SEED_CANDIDATES; i++) {
+  for (let i = 0; i < SEED_CANDIDATES; i++) {
     const seed = rollJobSeed(rng);
     const mission = generateJob(seed);
-    if (!isOpenJob(mission)) continue;
-    const faction = patronFaction(seed);
-    if (faction !== null && filter.hostile.has(faction)) continue;
+    if (mission.retired) continue;
     any ??= seed;
-    if (!missionFitsTier(mission, filter.tier)) continue;
+    const faction = findFactionIn(mission.offer?.patronOrg ?? null);
+    if (faction !== null && filter?.hostile.has(faction)) continue;
+    hires ??= seed;
+    if (filter && !missionFitsTier(mission, filter.tier)) continue;
     if (knownDistricts.has(mission.offer?.districtKey ?? "")) return seed;
     fits ??= seed;
   }
-  return fits ?? any ?? pickJobSeed(knownDistricts, rng, filter);
+  // A die that only ever comes up one way still gets a job.
+  let next = rollJobSeed(rng);
+  while (any === null) {
+    next = (next + 1) >>> 0;
+    if (!generateJob(next).retired) any = next;
+  }
+  return fits ?? hires ?? any;
 }

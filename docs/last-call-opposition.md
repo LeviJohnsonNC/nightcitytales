@@ -1,5 +1,8 @@
 # Last Call — The opposition fights back
 
+> Some of what this describes was taken out in December 2026 with the older jobs and their
+> Game Master ([what replaced them](one-gm.md)). The code is in the history of this repository.
+
 At Midnight Market, the lookout called East in round 3. The enforcer held it in round 4. All three routes turned red. We changed the private call to West. Val beat the other two there by a round.
 
 ![The enforcer has reached East pickup. Ren, Kit and Val need a new plan.](last-call/east-held.jpg)
@@ -39,7 +42,7 @@ On success the enforcer drops any intercept and spends the next turn investigati
 
 ![The enforcer believes Loading dock. The radio is still awaiting the crew signal.](last-call/diverted.jpg)
 
-The [sighting rule and mentality choice](../src/data/rules/evacuation-opposition.json), pickup hold and [DV13 ruling](../src/data/rules/evacuation-decoy.json) are specific to this Job. The normal engine supplies movement, visibility, initiative, checks, Luck, wound effects and morale. The report reads the saved radio outcome and each person's actual exit. Existing saves without those details remain readable.
+The [sighting rule and mentality choice](../src/data/rules/evacuation-opposition.json), pickup hold and DV13 ruling are specific to this Job. The normal engine supplies movement, visibility, initiative, checks, Luck, wound effects and morale. The report reads the saved radio outcome and each person's actual exit. Existing saves without those details remain readable.
 
 ![The field report after the crew escaped through West pickup](last-call/west-report.jpg)
 

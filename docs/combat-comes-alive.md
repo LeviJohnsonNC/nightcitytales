@@ -1,5 +1,8 @@
 # Combat Comes Alive
 
+> Written about the older fight board, which was taken out in December 2026 with its `/combat`
+> page ([what replaced it](skirmish.md)). The code is in the history of this repository.
+
 **Can you tell who bought the lie?** In this saved-turn example Ganger 2 points toward Reception. Pink marks the empty folder and the route he actually takes. The gold original stays with Luz.
 
 ![Ganger 2 reacts to the empty folder and turns toward Reception](combat-comes-alive/diversion.jpg)

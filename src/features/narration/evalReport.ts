@@ -60,7 +60,8 @@ export type EvalRecord = {
   version: typeof EVAL_RECORD_VERSION;
   startedAt: string;
   provider: string;
-  prompts: { gm: string; life: string };
+  /** `gm` was the Job narrator, in runs from before it went. */
+  prompts: { gm?: string; life: string };
   repeats: number;
   scenarios: ScenarioRecord[];
   /** Scored again after the run, by `eval:rescore`, with the checks as they are now. */
@@ -318,7 +319,7 @@ function quoteOf(change: Change): string | null {
 
 function header(label: string, r: EvalRecord): string {
   const scored = r.rescored ? " · re-scored with the current checks" : "";
-  return `${label}: GM ${r.prompts.gm} · Life ${r.prompts.life} · ${r.repeats} run(s) each · ${r.startedAt}${scored}`;
+  return `${label}: ${r.prompts.gm ? `GM ${r.prompts.gm} · ` : ""}Life ${r.prompts.life} · ${r.repeats} run(s) each · ${r.startedAt}${scored}`;
 }
 
 /** Cells only one run had, a line a scenario rather than a line a check. */

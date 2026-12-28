@@ -13,7 +13,6 @@
  * ./legality.ts, which never refuses on an unknown).
  */
 import type { WeaponRangeType } from "./combatTables";
-import { RANGE_BAND_MAX, singleShotDV } from "./combatTables";
 import type { WoundStateCode } from "./campaign";
 
 /** One weapon the character is carrying, as the legality layer sees it. */
@@ -60,52 +59,6 @@ export type RoleAbilityCapability = {
   rank: number;
 };
 
-/** A combatant the player can currently see and shoot at. */
-export type TargetCapability = {
-  /** The stable key the GM uses for this combatant. */
-  key: string;
-  id: string;
-  name: string;
-  distance: number;
-  /** Unrounded distance used for melee reach. */
-  reachDistance?: number;
-  defeated: boolean;
-  /** False when the fiction has put them out of sight (smoke, cover, gone). */
-  perceivable: boolean;
-  /**
-   * What is standing in the way, when cover is why they cannot be shot.
-   *
-   * Named so the refusal can say "the dumpster is between you" rather than the
-   * generic out-of-sight line, and so the GM is told the shape of the problem
-   * instead of being left to invent one.
-   */
-  coverLabel?: string;
-};
-
-/** What is left of the player's Turn (CP:R pg. 165: one Action, one Move). */
-export type TurnEconomy = {
-  /** Whether a fight is running at all; outside combat nothing is budgeted. */
-  inCombat: boolean;
-  /** Absent on legacy callers; live encounters supply whose Turn this is. */
-  isPlayerTurn?: boolean;
-  /** True once the player has taken their Action this Round. */
-  actionUsed: boolean;
-  /** Attacks already made this Round, checked against the weapon's ROF. */
-  shotsThisRound: number;
-  /** The weapon those shots were made with, if any. */
-  shotWeaponId: string | null;
-  /** Grid cost spent this Round in metres, including the diagonal surcharge. */
-  metresMoved: number;
-  /** The character's MOVE stat. */
-  move: number;
-};
-
-/** A check already failed in this beat, for the no-free-retry rule. */
-export type FailedAttempt = {
-  skillId: string;
-  intent: string;
-};
-
 export type CapabilitySnapshot = {
   hp: number;
   hpMax: number;
@@ -128,18 +81,6 @@ export type CapabilitySnapshot = {
    * of it when there is not.
    */
   vehicle: { name: string; kind: string; seats: number } | null;
-  targets: TargetCapability[];
-  turn: TurnEconomy;
-  failedAttempts: FailedAttempt[];
-};
-
-export const EMPTY_TURN_ECONOMY: TurnEconomy = {
-  inCombat: false,
-  actionUsed: false,
-  shotsThisRound: 0,
-  shotWeaponId: null,
-  metresMoved: 0,
-  move: 0,
 };
 
 function normalise(text: string): string {
@@ -169,85 +110,6 @@ export function findItem(snapshot: CapabilitySnapshot, idOrName: string): ItemCa
     snapshot.items.find((i) => normalise(i.name).includes(needle)) ??
     null
   );
-}
-
-export function findCyberware(
-  snapshot: CapabilitySnapshot,
-  idOrName: string,
-): CyberwareCapability | null {
-  const needle = normalise(idOrName);
-  return (
-    snapshot.cyberware.find((c) => normalise(c.itemId) === needle) ??
-    snapshot.cyberware.find((c) => normalise(c.name) === needle) ??
-    snapshot.cyberware.find((c) => normalise(c.name).includes(needle)) ??
-    null
-  );
-}
-
-export function findTargetCapability(
-  snapshot: CapabilitySnapshot,
-  key: string,
-): TargetCapability | null {
-  const needle = normalise(key);
-  return (
-    snapshot.targets.find((t) => normalise(t.key) === needle) ??
-    snapshot.targets.find((t) => normalise(t.id) === needle) ??
-    snapshot.targets.find((t) => normalise(t.name) === needle) ??
-    null
-  );
-}
-
-/** True when this weapon has a printed Range DV at that distance. */
-export function withinPrintedRange(weapon: WeaponCapability, metres: number): boolean {
-  if (!weapon.rangeType) return true; // no printed table: not ours to refuse
-  return singleShotDV(weapon.rangeType, metres) !== null;
-}
-
-/** Weapons that can actually be fired right now, in carry order. */
-export function usableWeapons(snapshot: CapabilitySnapshot): WeaponCapability[] {
-  return snapshot.weapons.filter(
-    (w) => !w.broken && (w.roundsLoaded === null || w.roundsLoaded > 0),
-  );
-}
-
-/**
- * The Range DV for this weapon at this distance, or null when there is none.
- *
- * The single answer to "how hard is this shot", in the shape the capability
- * layer holds a weapon in. Melee is null because RED resolves it as an opposed
- * roll rather than against a printed DV, and a weapon the core rules give no
- * table entry is null rather than approximated to a similar gun.
- */
-export function weaponDvAt(weapon: WeaponCapability, metres: number): number | null {
-  if (weapon.melee || !weapon.rangeType) return null;
-  return singleShotDV(weapon.rangeType, metres);
-}
-
-/** One printed range band: everything out to `max` metres is this hard to hit. */
-export type WeaponBand = {
-  /** Upper bound of the band, in metres (CP:R pg. 173). */
-  max: number;
-  dv: number;
-};
-
-/**
- * Every band this weapon has a printed DV for, nearest first.
- *
- * Read straight off the table in combatTables.ts rather than described
- * anywhere, so the rings a board paints are the same numbers the To-Hit is
- * rolled against and cannot drift from them. Bands the table leaves blank are
- * OUT OF RANGE and are simply absent — a weapon's furthest ring is the edge of
- * what it can reach, which is the fact worth seeing.
- */
-export function weaponBands(weapon: WeaponCapability): WeaponBand[] {
-  if (weapon.melee || !weapon.rangeType) return [];
-  const out: WeaponBand[] = [];
-  for (const max of RANGE_BAND_MAX) {
-    const dv = singleShotDV(weapon.rangeType, max);
-    if (dv === null) continue;
-    out.push({ max, dv });
-  }
-  return out;
 }
 
 /** A one-line description of a weapon for the GM's context block. */

@@ -8,7 +8,6 @@ import {
   readSettlement,
   readMechanicalCost,
   reportsFrom,
-  survivorsFrom,
   type SettlementEvent,
 } from "../settlement";
 import { OBSERVATIONS } from "../clocks";
@@ -194,16 +193,6 @@ describe("how loudly", () => {
     const long = Array.from({ length: 30 }, () => missed("Vex"));
     expect(countOf([ev("mission_started"), ...long], "loud")).toBe(1);
   });
-
-  it("treats backup that actually came as people who saw you", () => {
-    const called = ev("backup_called", { responded: true });
-    expect(countOf([ev("mission_started"), called], "witness")).toBe(1);
-  });
-
-  it("ignores a call nobody answered", () => {
-    const unanswered = ev("backup_called", { responded: false });
-    expect(countOf([ev("mission_started"), unanswered], "witness")).toBe(0);
-  });
 });
 
 describe("being seen", () => {
@@ -250,7 +239,6 @@ describe("the shape of what it returns", () => {
       hit("b"),
       stealth(false),
       ev("encounter_started"),
-      ev("backup_called", { responded: true }),
       ...Array.from({ length: 5 }, () => missed("c")),
     ];
     for (const finding of read(busy)) {
@@ -290,39 +278,6 @@ describe("the shape of what it returns", () => {
     const findings = read([ev("mission_started"), died("a"), stealth(false)]);
     expect(describeSettlement(findings)).toContain("1 died");
     expect(describeSettlement([])).toBe("Nothing the city noticed.");
-  });
-});
-
-describe("who walked away", () => {
-  it("names somebody the player fought who did not die", () => {
-    const events = [ev("mission_started"), hit("Vex"), ev("encounter_ended")];
-    expect(survivorsFrom({ events, playerName: PLAYER }).map((s) => s.name)).toEqual(["Vex"]);
-  });
-
-  it("leaves out the dead", () => {
-    const events = [ev("mission_started"), hit("Vex"), died("Vex")];
-    expect(survivorsFrom({ events, playerName: PLAYER })).toEqual([]);
-  });
-
-  it("leaves out anyone the player never fought", () => {
-    const crossfire = ev("attack", { attacker: "Some ganger", target: "Vex", hit: true });
-    const events = [ev("mission_started"), crossfire];
-    expect(survivorsFrom({ events, playerName: PLAYER })).toEqual([]);
-  });
-
-  it("names each survivor once, however many times they were shot at", () => {
-    const events = [ev("mission_started"), missed("Vex"), hit("Vex"), missed("Vex")];
-    expect(survivorsFrom({ events, playerName: PLAYER })).toHaveLength(1);
-  });
-
-  it("counts somebody shot at and missed — they still saw you", () => {
-    const events = [ev("mission_started"), missed("Vex")];
-    expect(survivorsFrom({ events, playerName: PLAYER }).map((s) => s.name)).toEqual(["Vex"]);
-  });
-
-  it("only reads this job", () => {
-    const events = [hit("Old Enemy"), ev("mission_started"), hit("Vex")];
-    expect(survivorsFrom({ events, playerName: PLAYER }).map((s) => s.name)).toEqual(["Vex"]);
   });
 });
 
@@ -394,10 +349,5 @@ describe("cover damage is not a person", () => {
     const withoutCover = [ev("mission_started"), ...shots];
     expect(countOf(withCover, "loud")).toBe(countOf(withoutCover, "loud"));
     expect(countOf(withCover, "wounded")).toBe(countOf(withoutCover, "wounded"));
-  });
-
-  it("leaves the survivor list to people", () => {
-    const events = [ev("mission_started"), coverHit("a shipping container")];
-    expect(survivorsFrom({ events, playerName: PLAYER })).toEqual([]);
   });
 });

@@ -651,6 +651,25 @@ export const SICKNESS: Plot = {
             },
           ],
         },
+        ...those(
+          truth === "guest" && {
+            id: "fallen",
+            when: { all: ["guest.dead"] },
+            title: "Somebody else’s house",
+            over: `${guest.first} is dead, and everybody at ${name} woke up at once.`,
+            after: [
+              is(
+                "A hundred people sat up in the dark, at the same second, and did not know why they were crying.",
+              ),
+              is(
+                `They are all getting better. ${maid.first} has taken the sheets off the bed in cube ${door}, and has not put any others on.`,
+              ),
+            ],
+            pay: share(0.5, `${maid.first} paid half, and would not look at it.`),
+            broker: -1,
+            keeps: [{ who: "maid", by: -1, is: "You tried. It is not much to say to somebody." }],
+          },
+        ),
         {
           id: "late",
           title: "Taped from the outside",

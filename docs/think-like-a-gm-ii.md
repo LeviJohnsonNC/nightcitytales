@@ -1,5 +1,8 @@
 # Think Like a Game Master II · Help Me Express My Plan
 
+> Some of what this describes was taken out in December 2026 with the older jobs and their
+> Game Master ([what replaced them](one-gm.md)). The code is in the history of this repository.
+
 > “I drag one of those waiting-room chairs into the doorway between Reception and the hall so I can hear it scrape if somebody comes through behind us.”
 
 The player wants warning of pursuit. The office cannot move that chair.
@@ -51,7 +54,7 @@ separates the rulebook's tier wording from the judgment of this Job.
 
 ## How it works
 
-- [Plan constraints](../src/engine/creativePlan.ts), [office questions](../src/engine/officeIdeas.ts) and [protection](../src/engine/protectionIntent.ts) distinguish a speaker, listener, carrier and intended effect. This is a bounded vocabulary. The optional [model](../src/features/gm/dispatchIdea.ts) can suggest a new tactic for review. It has no board authority, rolls or free-text consequences.
+- Plan constraints, office questions and protection distinguish a speaker, listener, carrier and intended effect. This is a bounded vocabulary. The optional model can suggest a new tactic for review. It has no board authority, rolls or free-text consequences.
 - [Dispatch](../src/engine/dispatch.ts) owns eligibility, the audience and the check. [The combat controller](../src/features/play/dispatchCombat.ts) rechecks the current version and submits the original command on retry. The existing scene transaction commits the Action, outcome, Luck and receipt together. The following NPC turn saves separately.
 - [Door geography](../src/engine/evidenceObjective.ts) limits the path before checking a held response. The crossing guard stores the spent chime in its saved responses. [The lookout](../src/engine/evacuationOpposition.ts) uses observed steps and a bounded wait.
 - This work covers those two Jobs. It adds no general object physics, improvised combat from Life or guarantees about every unseen sentence.
@@ -65,7 +68,7 @@ Publish the client and server functions together. Check the four builds in the l
 ## Local evidence
 
 The #488 agent's exact inputs now produce **two direct previews and one
-explained alternative**. The [regression deck](../src/engine/__tests__/officeIdeas.test.ts)
+explained alternative**. The regression deck
 also includes 20 authored variations plus safety and reply cases. This
 measures regressions. It cannot establish a new player's hit rate.
 

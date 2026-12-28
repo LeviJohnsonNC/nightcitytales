@@ -3,9 +3,8 @@
  * The saved map keeps its rooms, cover and doors, and a place with no look of its own
  * is painted in the ordinary nightclub finish. */
 import type { Arena } from "@/engine";
-import { sceneRecipeForArena } from "@/engine/adventureScene";
 import { arenaForPlace } from "@/engine/places";
-import { PLAN_RECIPE, roomPlanForArena } from "@/engine/roomPlans";
+import { PLAN_RECIPE, roomPlanForArena, sceneRecipeForArena } from "@/engine/roomPlans";
 import data from "@/data/atlas/place-looks.json";
 import { madeUpLook } from "./madeUpLook";
 import { WALL_HANGINGS } from "./wallHangings";

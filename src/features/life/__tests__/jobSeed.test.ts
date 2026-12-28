@@ -7,7 +7,7 @@ import {
   seededRng,
   type FactionId,
 } from "@/engine";
-import { SEED_CANDIDATES, pickJobSeed } from "../hookOffer";
+import { pickJobSeed } from "../hookOffer";
 
 describe("the wire prefers ground you know", () => {
   it("picks a job in a district the character has walked, when one is on offer", () => {
@@ -15,7 +15,7 @@ describe("the wire prefers ground you know", () => {
     // draw inside generateJob is deterministic from its seed, and biasing the
     // district there would change every job every stored id names.
     const rng = seededRng(99);
-    const known = new Set(["rancho_coronado", "santo_domingo", "kabuki"]);
+    const known = new Set(["little_china", "heywood_docks", "upper_marina"]);
     let familiar = 0;
     for (let i = 0; i < 60; i += 1) {
       const seed = pickJobSeed(known, rng);
@@ -35,10 +35,6 @@ describe("the wire prefers ground you know", () => {
     const rng = seededRng(7);
     const seed = pickJobSeed(new Set(), rng);
     expect(generateJob(seed).offer?.districtKey).toBeTruthy();
-  });
-
-  it("looks at more than one candidate", () => {
-    expect(SEED_CANDIDATES).toBeGreaterThan(1);
   });
 });
 

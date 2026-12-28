@@ -12,7 +12,6 @@ import {
 import legacy from "@/engine/__tests__/fixtures/composed-v1.json";
 import { battlefieldProjection } from "../battlefieldProjection";
 import { propPlacement, propCondition } from "../courtyard/propPresentation";
-import { scenicTheme } from "../courtyard/scenicPresentation";
 import { sceneryOccludes } from "../courtyard/sceneryOcclusion";
 
 it("reads the actual published recipe-v1 scene unchanged rather than regenerating it", () => {
@@ -61,14 +60,6 @@ it.each([1, 3])(
       intact.groundDepth,
     ]);
     expect(wrecked.depth).toBeLessThan(intact.depth);
-  },
-);
-it.each(["alley", "office", "nightclub", "residential", "warehouse", "garage"] as const)(
-  "uses the shared renderer for %s with an unfamiliar location identifier",
-  (kind) => {
-    const arena = composeScene(kind).layout.arena;
-    arena.key = "another-location-without-a-renderer-branch";
-    expect(scenicTheme(arena)).toBe("composed");
   },
 );
 it("fades scenery for a partially overlapping silhouette but leaves foreground actors and absent units alone", () => {

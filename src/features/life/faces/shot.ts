@@ -49,15 +49,38 @@ const sittings: Record<string, Sitting> = {
   },
 };
 
-// Prop-free closeups can follow a known contact. The ID and painting
-// must agree. The legacy name-only contact fallback remains a still.
-const closeups: Record<string, { id: string; take: string }> = {
-  "/images/cast/ilsa-braun.webp": { id: "ilsa-braun", take: "ilsa" },
-  [wave + "cast-ilsa-braun-2.webp"]: { id: "ilsa-braun", take: "ilsa-2" },
-  [wave + "cast-ilsa-braun-3.webp"]: { id: "ilsa-braun", take: "ilsa-3" },
-  "/images/cast/kit-mwangi.webp": { id: "kit-mwangi", take: "kit" },
-  "/images/life-wave-three-v1/cast-kit-mwangi-2.webp": { id: "kit-mwangi", take: "kit-2" },
-  "/images/life-wave-three-v1/cast-kit-mwangi-3.webp": { id: "kit-mwangi", take: "kit-3" },
+// The initial portrait comes from the directory. The later two must match
+// the exact paintings Life selected. Another contact with the same name
+// can keep a legacy still, but can't borrow a performance.
+type Framing = "wide" | "hands" | "hands-left" | "hands-right" | "hands-bench";
+type PortraitFrame = "close" | "close-left";
+type Closeup = { id: string; take: string; frame: Framing | PortraitFrame };
+const third = "/images/life-wave-three-v1/";
+function contact(
+  id: string,
+  take: string,
+  folder: string,
+  [portrait, second, last]: [PortraitFrame, Framing, Framing] = ["close", "wide", "wide"],
+): Record<string, Closeup> {
+  return {
+    ["/images/cast/" + id + ".webp"]: { id, take, frame: portrait },
+    [folder + "cast-" + id + "-2.webp"]: { id, take: take + "-2", frame: second },
+    [folder + "cast-" + id + "-3.webp"]: { id, take: take + "-3", frame: last },
+  };
+}
+const closeups: Record<string, Closeup> = {
+  ...contact("ilsa-braun", "ilsa", wave),
+  ...contact("kit-mwangi", "kit", third, ["close", "hands", "hands"]),
+  ...contact("marcus-tally-oyelaran", "tally", third, ["close-left", "hands-right", "hands-right"]),
+  ...contact("dinh-bao-tran", "dinh", third, ["close-left", "hands-left", "hands-left"]),
+  ...contact("rosalind-achebe", "rosalind", third, ["close-left", "wide", "hands-right"]),
+  ...contact("yuri-pastrana", "yuri", wave, ["close-left", "wide", "hands-left"]),
+  ...contact("dr-ana-srenson", "ana", wave, ["close-left", "hands-right", "hands-left"]),
+  ...contact("boro-two-thumbs-kalinic", "boro", third, ["close-left", "hands-left", "hands-left"]),
+  ...contact("meiling-zhou", "meiling", wave, ["close-left", "wide", "hands-left"]),
+  ...contact("reg-amankwah", "reg", third, ["close-left", "hands-left", "hands-bench"]),
+  ...contact("dr-halvor-ness", "ness", third, ["close-left", "wide", "hands-left"]),
+  ...contact("priya-raghunathan", "priya", third, ["close-left", "hands-right", "hands-left"]),
 };
 
 // The square for a walk-on's contact thumbnail locates their face in the
@@ -73,7 +96,7 @@ function framing(src: string, centre: number | undefined) {
   const sitting = sittings[src];
   if (sitting?.take === "olin" || sitting?.take === "winnie") return "hands-left";
   if (sitting && ["zuzu", "harlan-alt", "ayu"].includes(sitting.take)) return "hands";
-  if (closeups[src]?.id === "kit-mwangi" && closeups[src].take !== "kit") return "hands";
+  if (closeups[src]) return closeups[src].frame;
   if (src.startsWith("/images/cast/")) return "close";
   // Torrell and Chiang share the counter and all three paintings.
   if (
@@ -81,7 +104,7 @@ function framing(src: string, centre: number | undefined) {
     /^\/images\/life-wave-three-v1\/keeper-armorer-a13-[23]\.webp$/.test(src)
   )
     return "pair";
-  return sitting || closeups[src] ? "wide" : "still";
+  return sitting ? "wide" : "still";
 }
 
 /** Never start with a caption. The same person can be "Bartender", "Gio"

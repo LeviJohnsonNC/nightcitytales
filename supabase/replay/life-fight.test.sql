@@ -68,6 +68,14 @@ BEGIN
     'scene_ref',jsonb_build_object('id',staged->>'id','revision',0)));
   IF (SELECT status FROM public.encounters WHERE id=enc) <> 'active'
     THEN RAISE EXCEPTION 'the second fight never started'; END IF;
+  -- Nobody can go on with it: called off, the way play does (`callOffPayload`).
+  PERFORM public.record_combat_resolution(replace(__CALL_OFF__::text,'__ENCOUNTER__',enc::text)::jsonb);
+  SET CONSTRAINTS ALL IMMEDIATE;
+  IF (SELECT status FROM public.encounters WHERE id=enc) <> 'resolved'
+    OR EXISTS(SELECT 1 FROM public.campaign_scenes WHERE campaign_id=cid AND status='combat')
+    OR (SELECT hp_current FROM public.campaign_vitals WHERE campaign_id=cid) <> 1
+    THEN RAISE EXCEPTION 'it was never let go of'; END IF;
+  SET CONSTRAINTS ALL DEFERRED;
 END $$;
 ROLLBACK;
 \echo 'ok __PHASE__ fights at __AT__'

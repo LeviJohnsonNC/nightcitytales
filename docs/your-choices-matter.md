@@ -1,5 +1,8 @@
 # Your Choices Matter
 
+> Some of what this describes was taken out in December 2026 with the older jobs and their
+> Game Master ([what replaced them](one-gm.md)). The code is in the history of this repository.
+
 After [the #480 playtest](combat-trust.md#published-results), three problems had a common cost. Players had to check whether the game had understood their choices. This release follows a decision from the first preview through the saved outcome and the IP assessment.
 
 ## What to look for
@@ -18,10 +21,10 @@ Settlement already reads the full current job. It stores a short account on the 
 
 Implementation through `8ba47741`. [PR #481](https://github.com/LeviJohnsonNC/nightcitytales/pull/481).
 
-- [Thirty first attempts](../src/engine/__tests__/dispatchChoices.test.ts) from the tester’s desktop sample pass locally. The 20 supported examples match the intended step and door. The 10 others offer a specific choice or clarification. Eleven further tests cover comparisons, conditions, mixed instructions and alternatives. These examples were used during development. They do not measure performance on unfamiliar players.
+- Thirty first attempts from the tester’s desktop sample pass locally. The 20 supported examples match the intended step and door. The 10 others offer a specific choice or clarification. Eleven further tests cover comparisons, conditions, mixed instructions and alternatives. These examples were used during development. They do not measure performance on unfamiliar players.
 - Typecheck, production build and all 5,387 tests in 412 files passed. Code lint returned ten Fast Refresh warnings and no errors. Across the three browser specs, 27 cases passed together. One desktop assertion incorrectly expected a legal bluff from a blind spot. The corrected check passed on desktop and emulated touch, covering all 28 cases across runs.
 - All 17 provider evaluation prompts reach the model fallback in a local routing check. The live suite stopped before any requests because this workspace lacks a provider key.
-- The garage fixture reproduced the overlap before the fix. The [browser regression](../e2e/combat-presentation.spec.ts) clicks the projected center with both routes ending at the same square. It covers intentional target selection, cancellation, zoom, keyboard confirmation and a single Move to (17,21). The [office preview](../e2e/combat-acting.spec.ts) checks a blind spot at the desk. The correct Staff bluff is understood but unavailable. The player can explicitly choose the intercom and later change their mind.
+- The garage fixture reproduced the overlap before the fix. The [browser regression](../e2e/combat-presentation.spec.ts) clicks the projected center with both routes ending at the same square. It covers intentional target selection, cancellation, zoom, keyboard confirmation and a single Move to (17,21). The office preview checks a blind spot at the desk. The correct Staff bluff is understood but unavailable. The player can explicitly choose the intercom and later change their mind.
 - Two disposable Pier Nine campaigns ran in desktop Chromium against local Postgres and PostgREST. Test authentication and scripted narration were local. Opponents were marked withdrawn in the disposable database to reach the clear-field branch. The crew then reached their pickup through normal End turn controls. This does not establish the frequency of a natural Walk out.
 - Ren, Val and Kit reached Loading dock on rounds 4, 5 and 6. The player walked out via Receiving. After refresh the ledger showed one ending, one payment (500 to 1,500 eb) and one 40 IP award. A deliberately incorrect stub credited the player with shooting. The saved assessment recorded no player attacks and three attempts by others, including one against cover. The [IP regression](../src/features/campaign/__tests__/ipAward.test.ts) also checks mixed activity, misses and a truncated log.
 - In a separate run the local proxy test replaced the successful response for the signal and then the successful closing response with HTTP 502. The client resent each identical payload. Both retries returned 200. Reload showed one `crew_directed`, one `encounter_ended`, no active encounter and the rescue report.

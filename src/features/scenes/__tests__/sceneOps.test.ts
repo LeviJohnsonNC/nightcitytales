@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { composeAdventureScene, northHeywoodScene } from "@/engine";
+import { composeScene } from "@/engine";
 const io = vi.hoisted(() => ({
   read: vi.fn(),
   campaign: vi.fn(),
@@ -12,7 +12,7 @@ vi.mock("@/lib/backend", () => ({
   getCharacter: io.character,
   stageAuthoredScene: vi.fn(),
 }));
-vi.mock("@/features/play/combatFlow", () => ({ beginEncounter: io.begin }));
+vi.mock("@/features/skirmish/beginFight", () => ({ beginFight: io.begin }));
 vi.mock("@/features/play/roleAbilityModel", () => ({ combatRoleEffects: () => null }));
 import { enterSceneCombat } from "../sceneOps";
 function row() {
@@ -23,17 +23,14 @@ function row() {
     revision: 0,
     encounter_id: null,
     summary: null,
-    manifest: { version: 1, scene: northHeywoodScene() },
+    manifest: { version: 1, scene: composeScene("intersection", 4) },
   };
 }
+const full = { campaign: { character_id: "p" }, vitals: { hp_current: 13 }, inventory: [] };
 beforeEach(() => {
   vi.clearAllMocks();
   io.read.mockResolvedValue(row());
-  io.campaign.mockResolvedValue({
-    campaign: { character_id: "p" },
-    vitals: { hp_current: 13 },
-    inventory: [],
-  });
+  io.campaign.mockResolvedValue(full);
   io.character.mockResolvedValue({ character: { id: "p" } });
 });
 it("enters using the saved scene identity and current player vitals", async () => {
@@ -45,8 +42,8 @@ it("enters using the saved scene identity and current player vitals", async () =
     expect.objectContaining({
       scene: saved.manifest.scene,
       sceneRef: { id: "scene", revision: 0 },
-      vitals: { hp_current: 13 },
-      beatId: null,
+      full,
+      goal: "repel",
     }),
   );
 });
@@ -71,76 +68,8 @@ it("refuses entry after leaving the scene", async () => {
   expect(io.begin).not.toHaveBeenCalled();
 });
 
-it("intercepts supported text and carries intent into the same scene entry", async () => {
-  const { trySceneAttack } = await import("../sceneOps");
-  expect(await trySceneAttack("c", "shoot the rifleman with my pistol")).toBe(true);
-  expect(io.begin).toHaveBeenCalledWith(
-    expect.objectContaining({
-      initiatingIntent: {
-        version: 1,
-        input: "shoot the rifleman with my pistol",
-        targetKey: "rifle_ganger",
-        weapon: "pistol",
-      },
-    }),
-  );
-});
-it("leaves ordinary conversation and unstaged locations in the adventure", async () => {
-  const { trySceneAttack } = await import("../sceneOps");
-  expect(await trySceneAttack("c", "ask about the neighborhood")).toBe(false);
-  expect(io.read).not.toHaveBeenCalled();
-  io.read.mockResolvedValue(null);
-  expect(await trySceneAttack("c", "open fire")).toBe(false);
-  expect(io.begin).not.toHaveBeenCalled();
-});
-it("does not let a stale adventure tab create a second fight", async () => {
-  const { trySceneAttack } = await import("../sceneOps");
+it("sends a second tab to the fight that is already on", async () => {
   io.read.mockResolvedValue({ ...row(), status: "combat", encounter_id: "e", revision: 1 });
-  expect(await trySceneAttack("c", "open fire")).toBe(true);
-  expect(io.begin).not.toHaveBeenCalled();
-});
-it("refuses an invented target without beginning combat", async () => {
-  const { trySceneAttack } = await import("../sceneOps");
-  await expect(trySceneAttack("c", "shoot the dragon")).rejects.toThrow("Name one person");
-  expect(io.begin).not.toHaveBeenCalled();
-});
-
-it("does not hand resolved scene attacks to a narrator that could respawn the cast", async () => {
-  const { trySceneAttack } = await import("../sceneOps");
-  io.read.mockResolvedValue({ ...row(), status: "resolved", encounter_id: "e", revision: 2 });
-  await expect(trySceneAttack("c", "open fire")).rejects.toThrow("fight is finished");
-  expect(io.begin).not.toHaveBeenCalled();
-});
-
-it("resumes a Job with the saved goal and beat, refusing the same scene after the beat changes", async () => {
-  const scene = composeAdventureScene({
-    identity: JSON.stringify(["c", "job", "climax"]),
-    name: "Dispatch office",
-    locationKey: "north_heywood",
-    arena: "warehouse",
-    enemies: [{ key: "guard", name: "Guard", profile: "street_thug" }],
-  })!;
-  scene.context!.goal = "delay";
-  io.read.mockResolvedValue({ ...row(), manifest: { version: 1, scene } });
-  const progress = { mission_id: "job", current_beat_id: "climax", status: "active" };
-  io.campaign.mockResolvedValue({
-    campaign: { character_id: "p", phase: "job", current_mission_id: "job" },
-    missions: [progress],
-    vitals: { hp_current: 20 },
-    inventory: [],
-    cyberware: [],
-    flags: [],
-  });
   await enterSceneCombat("c", "scene", 0);
-  expect(io.begin).toHaveBeenCalledWith(
-    expect.objectContaining({
-      beatId: "climax",
-      goal: "delay",
-      sceneRef: { id: "scene", revision: 0 },
-      scene,
-    }),
-  );
-  progress.current_beat_id = "evidence";
-  await expect(enterSceneCombat("c", "scene", 0)).rejects.toThrow("moved on");
-  expect(io.begin).toHaveBeenCalledTimes(1);
+  expect(io.begin).not.toHaveBeenCalled();
 });

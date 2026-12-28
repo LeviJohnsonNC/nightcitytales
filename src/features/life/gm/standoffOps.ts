@@ -6,9 +6,6 @@
  * (`pendingFight`), so nothing here is ever kept twice or owed. A move that ends it writes
  * the receipt a fight would have, and the Game Master tells the minute after. */
 import {
-  adventureIdentity,
-  composeJobFight,
-  spokenFor,
   DEFAULT_START,
   listed,
   ownMoves,
@@ -126,15 +123,7 @@ function thingsHere(bundle: StandoffView, facing: Facing): StandoffThing[] {
   if (known?.id === facing.id) return known.things;
   const { events, npcs, campaign } = bundle;
   let things: StandoffThing[] = [];
-  if (facing.job) {
-    const { held, beatId } = facing.job;
-    const scene = composeJobFight(held, facing.standoff, {
-      identity: adventureIdentity(campaign.id, campaign.current_mission_id, beatId),
-      locationKey: campaign.location_key ?? DEFAULT_START,
-    });
-    const kept = scene && spokenFor(scene);
-    if (scene) things = thingsAbout(scene.layout.arena).filter(({ piece }) => !kept?.has(piece));
-  } else if (facing.stage === "start") {
+  if (facing.stage === "start") {
     const { day, minute } = campaign;
     things = thingsAbout(lifeFightMap(facing, { events, npcs, day, minute }).scene.layout.arena);
   }

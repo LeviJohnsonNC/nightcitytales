@@ -155,8 +155,7 @@ describe("a fight that was saved", () => {
   const again = (saved: SavedFight, s: Skirmish) =>
     resume(
       {
-        layout: null,
-        arena: s.arena,
+        layout: { version: 2, arena: s.arena },
         cover: {},
         data: {},
         state: { combatants: {} },

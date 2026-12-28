@@ -19,7 +19,6 @@ const FULL = {
     { observation: "loud", count: 1, because: "7 shots exchanged" },
   ],
   payment: { key: "short", agreed: 1000, paid: 600 },
-  survivors: ["Vex"],
   mechanical: {
     hp: { before: 40, after: 31, lost: 9 },
     armor: [{ location: "body", before: 11, after: 9, ablated: 2 }],
@@ -50,12 +49,11 @@ describe("settlementFrom", () => {
     expect(settlementFrom([ev("gm_narration")])).toBeNull();
   });
 
-  it("reads the findings, the money and who walked away", () => {
+  it("reads the findings and the money", () => {
     const view = settlementFrom([settled(FULL)])!;
     expect(view.lines.map((l) => l.observation)).toEqual(["killed", "loud"]);
     expect(view.lines[0]).toMatchObject({ count: 2, because: "2 died" });
     expect(view.payment).toEqual({ key: "short", agreed: 1000, paid: 600 });
-    expect(view.survivors).toEqual(["Vex"]);
     expect(view.mechanical.hp).toEqual({ before: 40, after: 31, lost: 9 });
     expect(view.mechanical.armor[0]).toMatchObject({ location: "body", ablated: 2 });
     expect(view.mechanical.ammunition[0]).toMatchObject({ weapon: "Very Heavy Pistol", spent: 3 });
@@ -78,7 +76,6 @@ describe("settlementFrom", () => {
       meaning: "the character wounded someone",
     });
     expect(view.payment).toEqual(FULL.payment);
-    expect(view.survivors).toEqual(FULL.survivors);
     expect(settlementWoundText("500eb paid in full. 1 put in hospital · 7 shots exchanged")).toBe(
       "500eb paid in full. 1 wounded · 7 shots exchanged",
     );
@@ -90,9 +87,9 @@ describe("settlementFrom", () => {
   });
 
   it("shows the most recent job, not the first", () => {
-    const older = settled({ ...FULL, survivors: ["Old Enemy"] });
-    const newer = settled({ ...FULL, survivors: ["Vex"] });
-    expect(settlementFrom([older, newer])!.survivors).toEqual(["Vex"]);
+    const older = settled({ ...FULL, payment: { key: "paid", agreed: 5, paid: 5 } });
+    const newer = settled(FULL);
+    expect(settlementFrom([older, newer])!.payment).toEqual(FULL.payment);
   });
 
   it("drops a finding whose word the clock vocabulary does not know", () => {
@@ -107,7 +104,6 @@ describe("settlementFrom", () => {
       const view = settlementFrom([settled(data as Record<string, unknown>)]);
       expect(view).not.toBeNull();
       expect(view!.lines).toEqual([]);
-      expect(view!.survivors).toEqual([]);
     }
   });
 

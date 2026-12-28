@@ -484,19 +484,3 @@ export function figureLight(ambient: Rgb, light: readonly number[] = [0, 0, 0]) 
     ) as unknown as [number, number, number];
   return { low: fill(0.26), high: fill(0.52) };
 }
-export function figureTints(
-  ambient: Rgb,
-  light: readonly number[] | undefined,
-  under: number,
-  shadowX: number,
-) {
-  const side = Math.max(-1, Math.min(1, shadowX * 2)) * 0.18;
-  const fill = (v: number) =>
-    tintFor([ambient[0] + v + 0.07, ambient[1] + v + 0.04, ambient[2] + v], light, under);
-  return [
-    fill(0.52 + side),
-    fill(0.52 - side),
-    fill(0.26 + side * 0.5),
-    fill(0.26 - side * 0.5),
-  ] as const;
-}

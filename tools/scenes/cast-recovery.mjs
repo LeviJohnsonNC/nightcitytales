@@ -38,7 +38,7 @@ try {
   });
   await page.goto(base + "/recovery");
   const uniforms = await page.evaluate(async () => {
-    const [{ Studio }, { CAST }, { prepare }] = await Promise.all([
+    const [{ Studio }, { CAST }, { sitterForCard }] = await Promise.all([
       import("/src/features/skirmish/figures/studio.ts"),
       import("/src/features/skirmish/skirmishCast.ts"),
       import("/src/features/likeness/models/cards.ts"),
@@ -57,8 +57,8 @@ try {
       },
     });
     const actors = [CAST.solo.look, CAST.saint.look];
-    const rigs = actors.map((look) => prepare(look, null));
-    const uniforms = rigs.map((r) => r.wardrobe);
+    const rigs = actors.map(sitterForCard);
+    const uniforms = rigs.map((r) => r.parts.map((p) => p.part));
     window.test = {
       open(mode) {
         fixture++;
@@ -73,23 +73,22 @@ try {
         return actors.map((look) => this.studio.models.covers(look));
       },
       render() {
-        this.studio.stamp(
-          rigs.map((rig, index) => rig.cell({ name: "actor" + index, pose: "idle", back: false })),
-          2,
-          280,
-          520,
-          235,
-          { x: 140, y: 482 },
-        );
-        const pixels = new Uint8Array(560 * 520 * 4);
-        this.studio.readStamp(560, 520, pixels);
+        const pair = document.createElement("canvas");
+        pair.width = 560;
+        pair.height = 520;
+        const pen = pair.getContext("2d");
+        rigs.forEach((rig, i) => {
+          this.studio.stamp({ ...rig, id: "actor" + i }, 280, 520, 235, { x: 140, y: 482 });
+          pen.drawImage(this.studio.canvas, 0, 0, 280, 520, 280 * i, 0, 280, 520);
+        });
+        const pixels = pen.getImageData(0, 0, 560, 520).data;
         let alpha = [0, 0];
         for (let i = 0; i < pixels.length; i += 4)
           if (pixels[i + 3] > 127) alpha[Number((i / 4) % 560 >= 280)]++;
         return {
           alpha,
           ready: this.ready(),
-          picture: this.studio.canvas.toDataURL().split(",")[1],
+          picture: pair.toDataURL().split(",")[1],
         };
       },
     };

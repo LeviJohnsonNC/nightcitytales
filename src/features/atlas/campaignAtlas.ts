@@ -31,7 +31,7 @@ export type MapCampaign = Pick<
   "campaign" | "character" | "places" | "neighborhood" | "events" | "npcs"
 > &
   Partial<Pick<LifeBundle, "job" | "memories" | "dead" | "situations">> &
-  Partial<Pick<PlayBundle, "mission" | "runtime" | "beat" | "favoritePlaces" | "mapEvents">>;
+  Partial<Pick<PlayBundle, "favoritePlaces" | "mapEvents">>;
 export type MapSession = {
   campaignId: string;
   favorites: string[];

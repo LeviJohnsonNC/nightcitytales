@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { opponents } from "@/features/play/people/opponents";
 import { buildForce, FORCES, FORCE_SIZES } from "@/engine/threats";
-import { findNpcNumbered } from "@/features/cast/npcDirectory";
+import { findNpc } from "@/features/cast/npcDirectory";
 import { residents, residentOf } from "../../../../tools/art/models/residents";
 import { personAppearance, playerAppearance } from "@/features/play/people/appearance";
 import { stableKey } from "@/engine/mission";
@@ -218,15 +218,23 @@ describe("the models packed for Studio", () => {
           const { key, name } = member;
           const { sitter } = personAppearance({ key, name });
           if (!sitter?.portrait) continue;
-          expect(sitter.portrait, name).toBe(findNpcNumbered(name)?.id);
+          expect(
+            [name, name.replace(/ 1$/, "")].map((n) => findNpc(n)?.id),
+            name,
+          ).toContain(sitter.portrait);
           expect(people.has(sitter.portrait), name).toBe(false);
           people.add(sitter.portrait);
           seen.add(sitter.portrait);
         }
       }
     expect(seen).toEqual(new Set(Object.keys(opponents)));
-    expect(findNpcNumbered("Scavver 1")?.id).toBe("scavver");
-    expect(findNpcNumbered("Scavver 2")?.id).toBe("scavver-2");
+    for (const [n, id] of [
+      [1, "scavver"],
+      [2, "scavver-2"],
+    ] as const)
+      expect(personAppearance({ key: "scavver_" + n, name: "Scavver " + n }).sitter?.portrait).toBe(
+        id,
+      );
     const chromer = design(residentOf("boostergang-chromer").appearance);
     expect(chromer.parts).toContain("jaw");
     expect(chromer.parts).toContain("metalR");

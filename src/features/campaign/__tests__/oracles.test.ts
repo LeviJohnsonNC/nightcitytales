@@ -31,21 +31,15 @@ vi.mock("@/lib/backend", () => ({
 
 const {
   BROKE_BELOW,
-  COMPLICATION_FLAG,
   PENDING_QUESTION_FLAG,
   STREET_ORACLE_FLAG,
   WIRE_ORACLE_FLAG,
   answerPendingQuestion,
   askOracle,
-  complicationFrom,
-  complicationIsReal,
   consultStreet,
   consultWire,
   pendingQuestionFrom,
-  revealComplication,
-  rollComplicationFor,
   spendWire,
-  secretComplicationFor,
   wireIsOpenOn,
   wireMemoryFrom,
 } = await import("../oracles");
@@ -69,7 +63,6 @@ beforeEach(() => {
 describe("reading the stored answers", () => {
   it("reads nothing out of an empty campaign", () => {
     expect(wireMemoryFrom([])).toBeNull();
-    expect(complicationFrom([])).toBeNull();
     expect(pendingQuestionFrom([])).toBeNull();
   });
 
@@ -225,76 +218,6 @@ describe("consultWire", () => {
   });
 });
 
-describe("the complication", () => {
-  it("rolls one on accept and keeps it out of the visible log", async () => {
-    const memory = await rollComplicationFor("c", "job-1", face(6, 1));
-    expect(memory.key).toBe("employer_lied");
-    expect(memory.missionId).toBe("job-1");
-    expect(memory.revealed).toBe(false);
-    expect(ledger).toHaveLength(1);
-    expect(ledger[0]!.type).toBe("oracle_secret");
-    expect(ledger[0]!.data["secret"]).toBe(true);
-  });
-
-  it("shows the GM the secret only for the job it belongs to", async () => {
-    await rollComplicationFor("c", "job-1", face(6, 2));
-    expect(secretComplicationFor(rows(), "job-1")?.key).toBe("rival_crew");
-    expect(secretComplicationFor(rows(), "job-2")).toBeNull();
-    expect(secretComplicationFor(rows(), null)).toBeNull();
-  });
-
-  it("shows the GM nothing when the die said the brief was clean", async () => {
-    const memory = await rollComplicationFor("c", "job-1", face(6, 6));
-    expect(memory.key).toBe("none");
-    expect(complicationIsReal(memory)).toBe(false);
-    expect(secretComplicationFor(rows(), "job-1")).toBeNull();
-  });
-
-  it("puts it in the visible log once the job is over", async () => {
-    await rollComplicationFor("c", "job-1", face(6, 3));
-    ledger.length = 0;
-    const revealed = await revealComplication("c", "job-1");
-    expect(revealed?.key).toBe("target_moved");
-    expect(ledger).toHaveLength(1);
-    expect(ledger[0]!.type).toBe("oracle_roll");
-    expect(ledger[0]!.summary).toContain("The target is not where the brief said");
-  });
-
-  it("reveals a clean brief too, because that is the evidence the die was real", async () => {
-    await rollComplicationFor("c", "job-1", face(6, 6));
-    ledger.length = 0;
-    expect((await revealComplication("c", "job-1"))?.key).toBe("none");
-    expect(ledger).toHaveLength(1);
-  });
-
-  it("reveals it once and then stops", async () => {
-    await rollComplicationFor("c", "job-1", face(6, 3));
-    await revealComplication("c", "job-1");
-    ledger.length = 0;
-    expect(await revealComplication("c", "job-1")).toBeNull();
-    expect(ledger).toHaveLength(0);
-  });
-
-  it("stops the GM being shown one it has already been told", async () => {
-    await rollComplicationFor("c", "job-1", face(6, 3));
-    await revealComplication("c", "job-1");
-    expect(secretComplicationFor(rows(), "job-1")).toBeNull();
-  });
-
-  it("does not reveal another job's complication", async () => {
-    await rollComplicationFor("c", "job-1", face(6, 3));
-    expect(await revealComplication("c", "job-2")).toBeNull();
-    expect(complicationFrom(rows())?.revealed).toBe(false);
-  });
-
-  it("replaces the previous job's complication when the next one is taken", async () => {
-    await rollComplicationFor("c", "job-1", face(6, 1));
-    await rollComplicationFor("c", "job-2", face(6, 4));
-    expect(flags.size).toBe(1);
-    expect(complicationFrom(rows())).toMatchObject({ missionId: "job-2", key: "police" });
-  });
-});
-
 describe("the street", () => {
   it("rolls the evening and shows the roll", async () => {
     const quiet = await consultStreet({
@@ -377,19 +300,6 @@ describe("questions", () => {
     }
   });
 
-  it("writes nothing until the answer is committed, which the Job turn does after the model replies", async () => {
-    const { pendingAnswer } = await import("../oracles");
-    await askOracle("c", "Is the side door already unlocked?");
-    const pending = await pendingAnswer("c", face(10, 10));
-    expect(pending?.answer.key).toBe("yes_and");
-    // A failed model call here leaves the question standing and no roll logged.
-    expect(ledger).toHaveLength(0);
-    expect(pendingQuestionFrom(rows())).toBe("Is the side door already unlocked?");
-    await pending!.commit();
-    expect(ledger.map((e) => e.type)).toEqual(["oracle_secret"]);
-    expect(pendingQuestionFrom(rows())).toBeNull();
-  });
-
   it("answers each question once", async () => {
     await askOracle("c", "Is the side door already unlocked?");
     await answerPendingQuestion("c", face(10, 10));
@@ -419,7 +329,6 @@ describe("questions", () => {
 describe("what the flags are called", () => {
   it("keeps the stored names stable, because live campaigns are holding them", () => {
     expect(WIRE_ORACLE_FLAG).toBe("oracle_wire");
-    expect(COMPLICATION_FLAG).toBe("job_complication");
     expect(PENDING_QUESTION_FLAG).toBe("oracle_question");
     expect(STREET_ORACLE_FLAG).toBe("oracle_street");
   });

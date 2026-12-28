@@ -32,13 +32,13 @@ it("ships a file for every selected performance and no unreferenced takes", () =
     expect(days.size, id).toBe(id === "harlan" || id === "ayu" ? 4 : 2);
   }
   for (const person of NPC_DIRECTORY.filter((entry) => entry.kind === "cast")) {
-    const { name, id } = person;
+    const { name } = person;
     const days = new Set<string | null>();
     for (const day of [1, 2, 3]) {
       const portrait = portraitOfCastName(name, day, stableKey(name))!;
       days.add(visit("g6", portrait, day, 1315));
     }
-    if (id === "kit-mwangi" || id === "ilsa-braun") {
+    if (person.role === "Fixer" || person.role === "Ripperdoc") {
       expect(days.has(null), name).toBe(false);
       expect(days.size, name).toBe(3);
     } else expect([...days], name).toEqual([null]);

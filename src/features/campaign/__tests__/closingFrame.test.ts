@@ -16,7 +16,7 @@ import {
   type FrameEvent,
   type ThreadInput,
 } from "@/engine";
-import { attackEvent, deathSaveEvent } from "../combatLog";
+import { attackEvent, deathSaveEvent } from "./attackRows";
 import { opposedCheckEvent, skillCheckEvent } from "../skillCheckLog";
 
 const ME = "Vincent Kang";
@@ -209,23 +209,7 @@ describe("the peak of a job", () => {
 });
 
 describe("the open thread", () => {
-  const none: ThreadInput = { survivors: [], clocks: [], people: [], brokerKey: null };
-
-  it("is somebody who walked away, before anything else", () => {
-    const t = openThread({
-      ...none,
-      survivors: ["Kiro's Courier"],
-      clocks: [{ label: "Heat", before: 1, filled: 5, segments: 6, hidden: false }],
-    });
-    expect(t).toEqual({
-      kind: "survivor",
-      text: "Kiro's Courier walked away from it, and is still out there.",
-    });
-    expect(openThread({ ...none, survivors: ["A", "B", "C"] })?.text).toBe(
-      "A and 2 others walked away from it, and are still out there.",
-    );
-    expect(openThread({ ...none, survivors: ["A", "B"] })?.text).toContain("A and 1 other walked");
-  });
+  const none: ThreadInput = { clocks: [], people: [], brokerKey: null };
 
   it("is the hottest clock the job pushed, never a hidden one or one that did not move", () => {
     const t = openThread({
@@ -275,7 +259,11 @@ describe("the open thread", () => {
 
 describe("the frame as a whole", () => {
   const events = [started(), check({ dv: 21, luck: 1 })];
-  const thread: ThreadInput = { survivors: ["Gunman"], clocks: [], people: [], brokerKey: null };
+  const thread: ThreadInput = {
+    clocks: [{ label: "Heat", before: 1, filled: 5, segments: 6, hidden: false }],
+    people: [],
+    brokerKey: null,
+  };
 
   it("keeps nothing from a job with nothing to keep", () => {
     expect(
@@ -283,7 +271,7 @@ describe("the frame as a whole", () => {
         title: "A Quiet One",
         events: [started()],
         playerName: ME,
-        thread: { survivors: [], clocks: [], people: [], brokerKey: null },
+        thread: { clocks: [], people: [], brokerKey: null },
       }),
     ).toBeNull();
   });
@@ -293,7 +281,7 @@ describe("the frame as a whole", () => {
     expect(frame).toMatchObject({
       title: "Night at the Opera",
       peak: { kind: "hardest_check" },
-      thread: { kind: "survivor" },
+      thread: { kind: "clock" },
     });
     // The receipt is stored whole as jsonb: through JSON and back.
     const receipt = JSON.parse(JSON.stringify({ findings: [], frame }));
@@ -303,7 +291,7 @@ describe("the frame as a whole", () => {
   it("is a thread alone, or a peak alone, when that is all there is", () => {
     const onlyThread = closingFrame({ title: null, events: [started()], playerName: ME, thread });
     expect(onlyThread?.peak).toBeNull();
-    expect(readClosingFrameEventData({ frame: onlyThread })?.thread?.kind).toBe("survivor");
+    expect(readClosingFrameEventData({ frame: onlyThread })?.thread?.kind).toBe("clock");
   });
 
   it("reads an old receipt, or a damaged one, as no frame at all", () => {

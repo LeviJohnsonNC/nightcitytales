@@ -16,7 +16,7 @@
  * The other seven Roles are transcribed in the rules data but not modelled;
  * roleAbilityMechanics returns null for them rather than inventing anything.
  */
-import { defaultRng, rollDie, statSkillCheck, type CheckResult } from "./dice";
+import { defaultRng, rollDie } from "./dice";
 import type { RNG } from "./types";
 import rolesData from "@/data/rules/roles.json";
 
@@ -209,10 +209,6 @@ const CHARISMATIC = mechanicsOf<CharismaticMechanics>("rockerboy");
 export const CHARISMATIC_AUDIENCES: CharismaticAudience[] = CHARISMATIC?.audiences ?? [];
 export const CHARISMATIC_LOCKOUT_DAYS: number = CHARISMATIC?.failureLockoutDays ?? 0;
 
-export function charismaticAudience(id: string): CharismaticAudience | null {
-  return CHARISMATIC_AUDIENCES.find((audience) => audience.id === id) ?? null;
-}
-
 /**
  * What a Rockerboy of this Rank can ask of that size of audience, or null when
  * their Rank does not reach that far. A favour beyond your Rank is an automatic
@@ -223,30 +219,6 @@ export function charismaticFavor(rank: number, audienceId: string): string | nul
   if (!tier) return null;
   const key = audienceId as "single" | "small_group" | "huge_group";
   return tier[key] ?? null;
-}
-
-export type CharismaticImpactResult = CheckResult & {
-  audience: CharismaticAudience;
-  /** What this Rank can ask of that audience, or null when it reaches no further. */
-  favor: string | null;
-};
-
-/**
- * Winning a crowd over: Charismatic Impact Rank + 1d10 against the DV their
- * numbers set. There is no STAT and no Skill in this roll — the Rank is the
- * whole of it, which is what makes it the Rockerboy's own.
- */
-export function charismaticImpactCheck(
-  rank: number,
-  audienceId: string,
-  rng: RNG = defaultRng,
-): CharismaticImpactResult {
-  const audience = charismaticAudience(audienceId);
-  if (!audience) throw new Error(`Unknown audience "${audienceId}".`);
-  const result = statSkillCheck([{ label: "Charismatic Impact", value: Math.max(0, rank) }], rng, {
-    dv: audience.dv,
-  });
-  return { ...result, audience, favor: charismaticFavor(rank, audienceId) };
 }
 
 // ---------------------------------------------------------------------------
@@ -282,64 +254,6 @@ export const BACKUP_TIERS: BackupTier[] = BACKUP?.tiers ?? [];
 /** The group a Lawman of this Rank can call, or null below the lowest tier. */
 export function backupTierFor(rank: number): BackupTier | null {
   return BACKUP_TIERS.find((tier) => rank >= tier.minRank && rank <= tier.maxRank) ?? null;
-}
-
-/** The next tier up, for the arrival roll that sends someone better. */
-export function backupTierAbove(tier: BackupTier | null): BackupTier | null {
-  if (!tier) return null;
-  const index = BACKUP_TIERS.indexOf(tier);
-  return index >= 0 && index < BACKUP_TIERS.length - 1 ? (BACKUP_TIERS[index + 1] ?? null) : null;
-}
-
-export type BackupCall = {
-  /** The d10 rolled against the Rank. */
-  responseRoll: number;
-  responded: boolean;
-  /** Rounds until they arrive, on a 1d6. Null when nobody answered. */
-  arrivalRoll: number | null;
-  roundsUntilArrival: number | null;
-  /** Who is coming, after any tier bump. Null when nobody answered. */
-  tier: BackupTier | null;
-  /** True when the arrival roll sent someone better than the Rank calls for. */
-  tierUp: boolean;
-  /** How many groups arrive — two only at the Rank the rules name. */
-  groups: number;
-};
-
-/**
- * Call it in. Roll equal to or under your Backup Rank on a d10 to get anyone at
- * all; then 1d6 for how many Rounds until they arrive, where a 6 sends a better
- * class of help. Nobody answering is not the end of it — the rules let you try
- * again next Turn, which is the caller's business, not this function's.
- */
-export function callBackup(rank: number, rng: RNG = defaultRng): BackupCall {
-  const responseRoll = rollDie(10, rng);
-  const responded = responseRoll <= Math.max(0, Math.trunc(rank));
-  if (!responded) {
-    return {
-      responseRoll,
-      responded: false,
-      arrivalRoll: null,
-      roundsUntilArrival: null,
-      tier: null,
-      tierUp: false,
-      groups: 0,
-    };
-  }
-
-  const arrivalRoll = rollDie(6, rng);
-  const base = backupTierFor(rank);
-  const bumped = arrivalRoll === (BACKUP?.call.tierUpOnArrivalRoll ?? 6);
-  const tier = (bumped ? backupTierAbove(base) : null) ?? base;
-  return {
-    responseRoll,
-    responded: true,
-    arrivalRoll,
-    roundsUntilArrival: arrivalRoll,
-    tier,
-    tierUp: bumped && tier !== base,
-    groups: rank >= (BACKUP?.call.twoGroupsAtRank ?? 10) ? 2 : 1,
-  };
 }
 
 // ---------------------------------------------------------------------------

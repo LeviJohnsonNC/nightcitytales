@@ -236,7 +236,7 @@ export async function settleOpenJob(campaignId: string): Promise<void> {
     { campaign: bundle.campaign, character: bundle.character, agreedPayout: job.payout },
     next,
     job.mission,
-    delivered ? "delivered" : "withdrew",
+    delivered,
     jobClosing(job.file, over, job.broker.name),
   );
 }

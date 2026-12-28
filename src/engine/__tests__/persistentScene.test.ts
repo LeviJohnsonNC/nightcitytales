@@ -1,5 +1,20 @@
 import { expect, it } from "vitest";
-import { northHeywoodScene, readPersistentScene } from "../index";
+import { composeLifeFight, readPersistentScene, type AuthoredScene } from "../index";
+const SCENE: AuthoredScene = composeLifeFight({
+  id: "narration",
+  locationKey: "g6",
+  name: "Club Atlantis",
+  where: "the bar",
+  fight: {
+    against: [
+      { id: "one", name: "One", kind: "pistol" },
+      { id: "two", name: "Two", kind: "fists" },
+    ],
+    others: [],
+    crowd: "few",
+    wants: "beat",
+  },
+});
 function row() {
   return {
     id: "scene",
@@ -8,7 +23,7 @@ function row() {
     status: "ready",
     encounter_id: null,
     summary: null,
-    manifest: { version: 1, scene: northHeywoodScene() },
+    manifest: { version: 1, scene: structuredClone(SCENE) },
   };
 }
 it("reads the saved actors, profiles and layout without regenerating a template", () => {

@@ -1,5 +1,8 @@
 # Milestone 5 · capability-driven Planner · offline phases A and B
 
+> Some of what this describes was taken out in December 2026 with the older jobs and their
+> Game Master ([what replaced them](one-gm.md)). The code is in the history of this repository.
+
 ## Phase A · audit and decision rules
 
 Local starting point 55a4fb05. Read the [controlled results](gm-validation.md)
@@ -7,7 +10,7 @@ and the [earlier replay](gm-offline-correction.md) separately. Both are
 development data now. The grading rules, player words, menus, responses
 and reader prompts remain frozen. No network or integration is needed.
 
-The [audit](../evals/gmPlan/capability/audit.ts) verifies the byte hash,
+The audit verifies the byte hash,
 schedule, recorded edits and both old decisions. A candidate is the
 actual choice in the recorded model response, before any veto. A match
 also requires every labelled property and a grounded preview.
@@ -81,21 +84,21 @@ readings, so compare each with its own baseline.
 
 ### How the prototype works
 
-[Capabilities](../evals/gmPlan/capability/capabilities.ts) describe the
+Capabilities describe the
 selected card's effect, audience, compatible techniques, location and
 price. Existing menus provide board-derived facts, reach, cost and route.
 The additional synthetic Life counter uses activeHold, heldBalance and
 canAfford for a player at the seller with a single held case. It has no
 checkout operation and does not test shopping persistence or inventory.
 
-[Plans](../evals/gmPlan/capability/plan.ts) distinguish the initiator
+Plans distinguish the initiator
 from the respondent. A restriction on the respondent follows a listener
 change. A named person's restriction remains with that person. Lifting
 a spending cap requires the matching owner and amount. Separate options
 allow an unpaid proposal, a narrower audience, an uncertain benefit or a
 change of sound source. None authorizes execution.
 
-[Review](../evals/gmPlan/capability/review.ts) checks only the recorded
+Review checks only the recorded
 choice. It can inspect availability to explain an absent choice. It
 cannot supply a substitute. Costs, effects and routes are never supplied
 by the Planner. Method and purpose remain independent checks where
@@ -192,7 +195,7 @@ need separate evaluation.
 
 ### Hand-structured examples and limits
 
-[Three conversations](../evals/gmPlan/capability/examples.ts) exercise
+Three conversations exercise
 17 turns. In Office a privacy release still leaves movement blocked.
 In Garage an explicitly allowed unpaid pause can be reviewed while a
 binding payment cannot. In Life the balance is 96 eb. A 90 eb cap blocks
@@ -231,7 +234,7 @@ receipt facts separately from collection, adds explanations for absent
 choices and restored those two hits. No other grades changed between
 passes. The initial summary is preserved. No prior grade was relabelled.
 
-Use the two original traces with [the replay](../evals/gmPlan/capability/replay.ts)
+Use the two original traces with the replay
 from the experiment checkout. The output directory must be new.
 The private evidence package contains both inputs.
 

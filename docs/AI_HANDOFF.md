@@ -1,4 +1,4 @@
-**Models · 2026-12-28 10:52:04 UTC** · codex/night-city-character-models from e1928373, checked through 33b9c5cc. [Evidence and checkpoints](character-models/PROGRESS.md). Integrate main by merge, preserve its retirement of the old fighting board and its new portrait identities. Revalidate the surviving campaign path. Then refine blinks, review all gallery angles, footage and badges. Full local and GitHub gates, owner decides merge.
+**Models · 2026-12-28 10:58:55 UTC** · codex/night-city-character-models with main f908d0fb, checked through d77c184c. [Evidence and checkpoints](character-models/PROGRESS.md). Push merge to #597 and check GitHub. Finish eyelid detail, portraits, gallery and gameplay evidence on the current game. Full checks and owner review.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 
@@ -40,7 +40,7 @@
 
 # Faces of Night City · 27 December 2026
 
-- [Progress and next check](faces-of-night-city/PROGRESS.md) · codex/faces-of-night-city from bfc761da. 15:08 UTC · Complete on [#590](https://github.com/LeviJohnsonNC/nightcitytales/pull/590). de5d8f23 includes Broadcast. CI, build, 8,505 tests, 74 browser cases and eight walkthroughs passed. Ten Dispatch failures match main. Owner reviews and merges.
+- [Wave 2 progress](faces-of-night-city/wave-two/PROGRESS.md) · codex/faces-of-night-city-wave-2 from e1928373. 28 Dec · 01:33 UTC · [Wave 2 review](faces-of-night-city/wave-two/README.md) · [#596](https://github.com/LeviJohnsonNC/nightcitytales/pull/596). Tested f37b3e13, 8,515 tests, build and all 140 release browser cases passed. Check the PR for final CI. Owner reviews and merges.
 
 # Player motion and style · 26 December 2026 11:12 UTC
 
@@ -54,16 +54,20 @@
 - Next confirm the final checks on #577 and let the owner review and merge. Try the shirt button at home, save a coat, then inspect that character in a fight.
 - Resume with “Read docs/AI_HANDOFF.md and continue the player motion and style milestones from the latest verified revision.”
 
-# The big jobs, part 4 · 27 December 2026
+# Only the new jobs, and only the new fights · 28 December 2026
 
-- claude/quirky-thompson-6irlym, on main ad904c0. Parts 1 to 3 merged as #585, #589 and #592, not yet played by the owner.
-- Built: "A Night at the Opera" told again as a story (new campaigns open with it), "Popcorn-Flavored Kibble" and
-  "Agents of Desire" ([the big jobs](one-gm.md#the-big-jobs)). No migration, no prompt change, no paid call.
+- claude/quirky-thompson-6irlym, [PR #598](https://github.com/LeviJohnsonNC/nightcitytales/pull/598). Parts 1 to 4 of
+  [the big jobs](one-gm.md#the-big-jobs) merged as #585, #589, #592 and #593, not yet played by the owner. This is part 5
+  and the last four missions, then the old fight board taken out at the owner's word ("Remove old fight board").
+- Gone: the Job screen and its Game Master, typed plans, the older kinds of job; the old board, its rules, enemies'
+  thinking, `/combat` and its playtest links; their tests, evals and capture scripts. The seven per-scene review workflows
+  are one, `scene-review.yml`. A job or a fight saved on any of it is let go of when it is opened (`life/oldJob.ts`,
+  `letGo` in `skirmish/fightOps.ts`). No migration, no change to the GM's prompt, no paid call.
+- Built: "Haven't Got a Stitch to Wear", "Drummer and the Whale", "Bathed in Red", "One Red Night". Nine in all.
   The owner plays unspoiled: nothing of what is true in them in chat, PRs or docs.
-- Checked: see the PR for the suite and local play with a scripted Game Master.
+- Checked: see the PR for the suite, the browser checks and local play with a scripted Game Master.
 - Not checked: how a real model runs a whole job. Ask the owner before a paid run.
-- Next: the owner plays some. Then the book's last four missions, or part 5 (the older Job screen goes).
-- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/one-gm.md. Fix what the owner found in the big jobs, or go on with part 5."
+- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/one-gm.md. Fix what the owner found in the jobs."
 
 # The Standoff · 26 December 2026
 

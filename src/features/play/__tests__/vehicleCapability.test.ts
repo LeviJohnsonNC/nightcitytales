@@ -33,9 +33,6 @@ const snapshotFor = (full: FullCharacter, roleState: unknown) =>
     inventory: [],
     cyberware: [],
     roleState,
-    encounter: null,
-    events: [],
-    beatId: null,
   });
 
 describe("the vehicle line", () => {
@@ -82,9 +79,6 @@ describe("the vehicle line", () => {
       } as never,
       inventory: [],
       cyberware: [],
-      encounter: null,
-      events: [],
-      beatId: null,
     });
     expect(snapshot.vehicle).toBeNull();
   });

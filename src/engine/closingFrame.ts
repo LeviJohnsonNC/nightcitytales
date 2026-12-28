@@ -171,8 +171,6 @@ export function peakMoment(input: { events: FrameEvent[]; playerName: string }):
 }
 
 export type ThreadInput = {
-  /** People who walked away from a fight with the character. */
-  survivors: string[];
   /** Clocks the job moved, as settlement wrote them. */
   clocks: { label: string; before: number; filled: number; segments: number; hidden: boolean }[];
   /** People whose disposition the job moved. */
@@ -182,24 +180,11 @@ export type ThreadInput = {
 };
 
 /**
- * One thing still open. A survivor first, because that is somebody; then a
- * clock the job pushed toward a half or more of its way round; then a broker who
- * is colder than they were. A hidden clock is never named: the player has not
+ * One thing still open: a clock the job pushed toward a half or more of its way round, or a
+ * broker who is colder than they were. A hidden clock is never named: the player has not
  * been told it exists.
  */
 export function openThread(input: ThreadInput): ClosingFrame["thread"] {
-  const [first, ...rest] = input.survivors;
-  if (first) {
-    const who =
-      rest.length === 0
-        ? first
-        : `${first} and ${rest.length} other${rest.length === 1 ? "" : "s"}`;
-    return {
-      kind: "survivor",
-      text: `${who} walked away from it, and ${rest.length === 0 ? "is" : "are"} still out there.`,
-    };
-  }
-
   let hottest: ThreadInput["clocks"][number] | null = null;
   for (const clock of input.clocks) {
     if (clock.hidden || clock.segments <= 0 || clock.filled <= clock.before) continue;

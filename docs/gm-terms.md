@@ -1,5 +1,8 @@
 # Milestone 5 · exact agreements and scene explanations
 
+> Some of what this describes was taken out in December 2026 with the older jobs and their
+> Game Master ([what replaced them](one-gm.md)). The code is in the history of this repository.
+
 ## Offline protocol
 
 Baseline [#501](https://github.com/LeviJohnsonNC/nightcitytales/pull/501)
@@ -63,8 +66,8 @@ for measuring recovery. These are overlapping development observations.
 L12 now answers “You offered exactly 90 eb. This option requires 96 eb.
 Nothing committed.” After the correction to 96, both modes preview the
 collection. A higher exact offer is equally binding. A ceiling allows a
-lower price. The [structured adapter](../evals/gmPlan/structured/intent.ts)
-carries the quote through [review](../evals/gmPlan/capability/review.ts).
+lower price. The structured adapter
+carries the quote through review.
 The reviewer checks the payer, current reservation and restrictions.
 The only exception is permission to **consider** an unpaid pause. That
 proposal still discloses the omission and requires agreement. O1 withdrew
@@ -72,7 +75,7 @@ permission and the option disappeared.
 
 ### Explanations
 
-The [explanation step](../evals/gmPlan/structured/explain.ts) can return
+The explanation step can return
 a refusal only for a failed review. It checks which effects exist here.
 When search found no option, it can reuse the rejection for the requested
 subject, method and effect if the matching checks agree. It cannot replace
@@ -88,9 +91,9 @@ and a public page.
 
 ### A real social action to compare
 
-The separate [exercise](../evals/gmPlan/structured/social.ts) uses
+The separate exercise uses
 Mama Ishii at Ganymede Street Market, with a non-Fixer already present.
-The [evaluation fixture](../evals/gmPlan/capability/haggle.ts) reads the
+The evaluation fixture reads the
 existing [Haggle approaches](../src/engine/vendors.ts), [discount](../src/engine/haggle.ts)
 and [seller and day lock](../src/engine/ledger.ts) used by
 [the Counter](../src/features/life/useShop.ts). It exposes a preview only.

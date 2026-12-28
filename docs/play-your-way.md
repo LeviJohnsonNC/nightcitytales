@@ -1,5 +1,8 @@
 # Play Your Way
 
+> Some of what this describes was taken out in December 2026 with the older jobs and their
+> Game Master ([what replaced them](one-gm.md)). The code is in the history of this repository.
+
 The [published #481 playtest](your-choices-matter.md#published-results) caught a real accidental Move. A preview belongs to the player until they confirm it. An exit direction or a cover story can be part of one idea. A debrief should remember what the player pulled off, including what went wrong.
 
 ## Controls
@@ -31,7 +34,7 @@ The settlement can now follow a confirmed guard response through a handoff and a
 
 ### Live Dispatch evaluation
 
-On December 13, 2026, `REPEAT=3 bun run eval evals/dispatch.eval.ts` exercised the direct OpenAI provider with `gpt-5.6-sol`. The [17 cases](../evals/dispatch.eval.ts) each have to reach the model fallback before the test makes three requests. Each assertion checks the proposal after the same normalization used in play.
+On December 13, 2026, `REPEAT=3 bun run eval evals/dispatch.eval.ts` exercised the direct OpenAI provider with `gpt-5.6-sol`. The 17 cases each have to reach the model fallback before the test makes three requests. Each assertion checks the proposal after the same normalization used in play.
 
 | Revision   | Cases passing all three repeats | Matching attempts | Finding                                                                                                                |
 | ---------- | ------------------------------: | ----------------: | ---------------------------------------------------------------------------------------------------------------------- |

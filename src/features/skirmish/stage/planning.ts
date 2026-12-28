@@ -4,7 +4,7 @@ import type Phaser from "phaser";
 import { centreOf, type Point, type Tile } from "@/engine";
 import { SKIRMISH, type Plan, type ShieldLevel, type Side, type Skirmish } from "@/engine/skirmish";
 import type { battlefieldProjection } from "@/features/play/battlefieldProjection";
-import { squaresOutline } from "@/features/play/overlayModel";
+import { squaresOutline } from "./outline";
 
 type Shielded = { side: Side; level: Exclude<ShieldLevel, "none"> };
 export type PlanView = {

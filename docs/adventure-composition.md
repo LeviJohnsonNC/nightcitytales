@@ -1,5 +1,8 @@
 # Phase 3 — adventure context to composed encounters
 
+> Some of what this describes was taken out in December 2026 with the older jobs and their
+> Game Master ([what replaced them](one-gm.md)). The code is in the history of this repository.
+
 Normal Job `start_encounter` actions now use the shared composer for supported
 locations. The GM supplies public facts from the current beat and conversation;
 it cannot supply coordinates, collision geometry, rotations or combat statistics.
@@ -92,7 +95,7 @@ CI generates fifteen contextual scenes from the production composer and runs the
 actual staging/entry/save/completion/revisit lifecycle in disposable transactions.
 It additionally rejects stale locations and beats and checks entry replay identity.
 The Quiet Inquiry check also replayed 32 migrations and all 15 transactions on
-disposable PostgreSQL 16. The [regression test](../src/features/scenes/__tests__/quietInquiry.test.tsx)
+disposable PostgreSQL 16. The regression test
 covers all three office layouts and crew sizes, conflicting proposals, saved
 bindings, movement, damage, withdrawal and recap scope.
 

@@ -22,8 +22,8 @@ work on jobs. [The new fight](docs/skirmish.md):
    container yard.~~ Built. The second half is not yet played.
 3. ~~Into the game, in place of every fight in Life and the ordinary ones on Jobs, phones too.~~
    Built, not yet played. Health, ammunition, armor and one lasting injury carry in and out, and a
-   fight is saved turn by turn. The old board is still there (`?fights=old`), and still runs the jobs
-   with something of their own on the map: a van, a file, people to walk out.
+   fight is saved turn by turn. The old board and the `/combat` page went in December 2026; what
+   is said about them below is history.
 4. ~~Places that fight back: cars, drums and pumps that go up, fire that spreads, live wires, and
    shelves to push over on people, for both sides.~~ Built, not yet played. Difficulty waits for that.
 5. What the player owns and knows, in four steps, with the balance measured after each:
@@ -136,9 +136,10 @@ ready to commit to this." In order:
        same shape, from twelve plots written by hand and the player's own past.~~ Built, not yet
        played.
     4. The other missions, about two at a time. ~~"A Night at the Opera" rebuilt the same way,
-       "Popcorn-Flavored Kibble" and "Agents of Desire".~~ Built, not yet played. Four of the
-       book's nine are left.
-    5. The remaining kinds move over, and the older Job screen and its GM go.
+       "Popcorn-Flavored Kibble" and "Agents of Desire".~~ Built, not yet played.
+    5. ~~Only the new jobs: the older kinds, the Job screen and its GM are gone. With them, the
+       last four missions: "Haven't Got a Stitch to Wear", "Drummer and the Whale", "Bathed in
+       Red" and "One Red Night".~~ Built, not yet played.
 
 Typed plans in fights are paused. This replaces the
 [earlier campaign plan](docs/gm-campaign-roadmap.md).
@@ -215,9 +216,11 @@ scene. Outdoor artwork follows confirmed whereabouts and the game clock. The
 21 new outdoor paintings bring the dedicated catalog to 1,013 illustrations.
 The first art refresh replaces twelve frequently seen room, street, and cab
 illustrations with more visible Night City infrastructure.
-[Faces of Night City](docs/faces-of-night-city/README.md) adds 30 silent takes
-for ten venue regulars and two returning contacts. The existing speaker, room,
-light and portrait rotation choose the shot. A reply can interrupt it immediately.
+[Faces of Night City](docs/faces-of-night-city/README.md) now has 60 silent takes
+for ten venue regulars, six fixers and six ripperdocs. [Wave 2](docs/faces-of-night-city/wave-two/README.md)
+covers the remaining four fixers and all six doctors across their three portraits.
+The existing speaker, room, light and portrait rotation choose the shot.
+A reply can interrupt it immediately.
 Reduced motion keeps the original illustration. Guest and combat drawings now
 recognise saved cast keys and the illustrated regulars.
 Player trials remain the next step in assessing coverage and pacing.
@@ -2008,7 +2011,7 @@ The hosted retest kept both checks in the alley. Job narration now reads
 standing and destroyed cover from the same battlefield as the board. The
 standalone playtest uses those facts when scanning for cover.
 
-## In progress: combat as an interactive tactical mode
+## Combat as an interactive tactical mode (the old board, taken out in December 2026)
 
 `PRODUCT.md` makes the battlefield the fight and narration its support. Keep
 RED's Move, Action, weapon ROF, range tables and persistent costs while making
@@ -2340,6 +2343,7 @@ Severity is what happens if it is ignored, not how hard it is to fix:
 | 7   | Operational  | `campaign_places` (migration `20260904030000`) must be applied to any database predating it. No backfill is needed, but the first Life turn throws without the table.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | 8   | Operational  | The append-only ledger is auditable, not tamper-proof: an authenticated user can insert arbitrary event types into a campaign they own. Fine as a record, not a boundary — do not build anti-cheat on it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | 17  | ~~Resolved~~ | `tools/atlas/tag_places.py` reproduces `places.gameplay.json` exactly again: it carries the hand-added `corp_housing` tag and the `l4` fix in its PATCH table, reads `places.houserule.json` and tags every house-rule place from its own `HOUSE_RULE_TAGS`, and runs every assertion before it writes, so a failed run leaves the file as it was. A new house-rule place needs its tags added there.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| 18  | ~~Resolved~~ | The older fight board, its rules and the `/combat` page are gone, at the owner's word (28 December 2026). A fight saved on it is let go of when it is opened (`letGo`, `fightOps.ts`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | 9   | Incomplete   | Lifepath narrative, pronouns and self-description are assembled at creation and have nowhere to persist. The save payload carries them; the schema has no column.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | 10  | ~~Resolved~~ | Mission objectives close (`completes`/`fails` on a beat exit, `validateMission` rejecting an objective nothing can close), and a finished job now writes the campaign status rather than leaving it to close-out. It writes `active`: a campaign is a life, not a job. What remains is not a debt but a question — `won` is in `CAMPAIGN_STATUSES` and nothing in the game has ever written it, so nobody has decided what it would mean for a life in Night City to be over and to have gone well.                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | 11  | Incomplete   | Non-combat structured world-state deltas the GM proposes are only partially wired into persistence.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |

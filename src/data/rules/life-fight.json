@@ -36,9 +36,10 @@
     "armed": "pistol"
   },
   "marks": {
-    "note": "What a fight leaves behind. How much less somebody who fought the character thinks of them, how many people can be nursing a grudge from Life at once, and how many days a smashed place takes to put itself back together. The lines are what the Game Master is told after gunfire or a death, by how fast the district's own security comes.",
+    "note": "What a fight leaves behind. How much less somebody who fought the character thinks of them, how many people can be nursing a grudge from Life at once, how many days before one of them does something about it, and how many days a smashed place takes to put itself back together. The lines are what the Game Master is told after gunfire or a death, by how fast the district's own security comes.",
     "sours": -2,
     "grudgesMost": 3,
+    "grudgeDays": 6,
     "repairDays": 7,
     "calledIn": {
       "immediate": "{who} are already pulling up outside.",

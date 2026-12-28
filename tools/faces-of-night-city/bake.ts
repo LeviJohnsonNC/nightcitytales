@@ -13,8 +13,28 @@ import { merleAlt, winnie } from "./rail";
 import { olin, zuzu } from "./rinkside";
 import { harlanAlt, inez, ayu } from "./park";
 import { kit, kitSeated } from "./kit";
+import { tallyTakes } from "./tally";
+import { dinhTakes } from "./dinh";
+import { rosalindTakes } from "./rosalind";
+import { yuriTakes } from "./yuri";
+import { anaTakes } from "./ana";
+import { boroTakes } from "./boro";
+import { meilingTakes } from "./meiling";
+import { regTakes } from "./reg";
+import { nessTakes } from "./ness";
+import { priyaTakes } from "./priya";
 
 const takes: Record<string, Take> = {
+  ...priyaTakes,
+  ...nessTakes,
+  ...regTakes,
+  ...meilingTakes,
+  ...boroTakes,
+  ...anaTakes,
+  ...yuriTakes,
+  ...rosalindTakes,
+  ...dinhTakes,
+  ...tallyTakes,
   kit,
   "kit-2": kitSeated(),
   "kit-3": kitSeated(true),

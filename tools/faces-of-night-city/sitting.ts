@@ -16,7 +16,7 @@ type Sitting = {
   // Support points for this pose, such as a wrist resting on a bar.
   weight: (x: number, y: number) => number;
   back?: Surface;
-  lining?: Pick<Surface, "plate" | "reveal">;
+  lining?: Pick<Surface, "plate" | "reveal" | "clearance" | "underpaint">;
   bounce?: Pass;
   foreground?: Surface[];
 };

@@ -1,5 +1,8 @@
 # Milestone 5 · structured interpretation · Phase C
 
+> Some of what this describes was taken out in December 2026 with the older jobs and their
+> Game Master ([what replaced them](one-gm.md)). The code is in the history of this repository.
+
 ## Protocol before the scored conversations
 
 Use the local offline branch at 1955c243 on merged #501. Keep the
@@ -12,9 +15,9 @@ structured edit with scoped restrictions, amount, delivery, permission
 and a named beneficiary. Both choose a candidate or null and use the
 same combined resolver, disclosure and explanation rules. Adapt the
 Planner's old vocabulary only to give it the same seller, pitch and
-collection choices. Preserve its earlier [translation](../evals/gmPlan/capability/plan.ts)
+collection choices. Preserve its earlier translation
 including unowned waiting constraints and default permissions. The two
-[reader prompts and output formats](../evals/gmPlan/transfer/reader.ts)
+reader prompts and output formats
 differ. This tests complete readers, including their representational
 limits. It does not isolate prompting. Report a diagnostic on cases
 whose labels the earlier format can express too.
@@ -37,7 +40,7 @@ outside Git, and make no tuning or label changes after sampling begins.
 Reject incomplete runs. Verify board state, input schedule, reader
 outputs, effect grounding and grades from saved evidence.
 
-**Score.** Freeze the [grader](../evals/gmPlan/transfer/grade.ts) and
+**Score.** Freeze the grader and
 per-turn expectations before inference. Recognition is the presence of
 all required properties on any request. This checks selected terms,
 not extraneous constraints. Full matches require recognition plus
@@ -246,7 +249,7 @@ fixtures. There was no browser play, player rating or Life transition.
 Earlier blind playtests use different tasks and grading.
 
 Protocol and live harness exited 0. Typecheck, focused lint and format
-checks passed. The [offline report](../evals/gmPlan/transfer/report.ts)
+checks passed. The offline report
 reconstructed all 240 interpretations, previews and grades from saved
 responses. The trace check rejected missing, duplicate and altered records.
 A separate Python calculation verified each grade, effects and paired

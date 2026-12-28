@@ -1,5 +1,5 @@
 /** Only served through Playwright route substitutions. No hosted campaign. */
-import { generateJob, placeChangedEventData, screamsheet } from "@/engine";
+import { placeChangedEventData, screamsheet } from "@/engine";
 import { buy, firstHome, squareUp, type Wish } from "@/engine/homeRoom";
 import { CAMPAIGN_ID, fakeBackend, freshDb } from "@/features/life/__tests__/lifeTurnHarness";
 
@@ -81,8 +81,19 @@ if (paper === "mixed" || paper === "old")
 if (paper === "mixed" || paper === "fight")
   void row("life_fight_settled", { day: 7, marks: { at: "d4", loud: true, seen: true } });
 if (paper === "mixed" || paper === "named") void job(["loud", "named"]);
-if (paper === "leak")
-  void job(["clean"], { evidenceEnding: "leaked", missionId: generateJob(4).id, placeKey: null });
+// A story's own front page: it says what happened and never who did it.
+if (paper === "story")
+  void job(["clean"], {
+    placeKey: null,
+    story: {
+      id: "test",
+      title: "Unprinted",
+      news: {
+        headline: "Signed record ties a clinic's landlord to a disappearance in Little Europe",
+        deck: "The file turned up on three desks this morning. Nobody has said who sent it.",
+      },
+    },
+  });
 if (paper === "quiet") void job(["clean"]);
 // A sufficiently public deed on a story without its own headline.
 if (paper === "fame") void job(["loud", "named"], { story: { id: "test", title: "Unprinted" } });

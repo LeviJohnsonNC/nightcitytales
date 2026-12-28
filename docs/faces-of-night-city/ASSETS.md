@@ -1,5 +1,7 @@
 # Source and export register
 
+This register covers Wave 1. The [Wave 2 register](wave-two/ASSETS.md) lists the next 30 takes and their original portraits.
+
 Each take uses a Night City Tales illustration and the [offline renderer](../../tools/faces-of-night-city/bake.ts). The web client requests one selected silent VP9 WebM at a time, at 24 frames per second. These 30 files total 8,657,493 bytes. File size excludes transport headers. A held final frame is part of the shot.
 
 ## Performances

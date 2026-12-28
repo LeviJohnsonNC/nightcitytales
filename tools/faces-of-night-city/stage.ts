@@ -80,6 +80,12 @@ export type Surface = {
   depth: (x: number, y: number) => number;
   step?: number;
   rig: (seconds: number) => Pose;
+  /** How far past the opposing outline to sample for an underpainting,
+   * in source pixels. Useful when paint glints extend past a hard contour. */
+  clearance?: number;
+  /** Restore continuing fabric or set details under a moving contour.
+   * Run once per sitting, after the general edge fill. */
+  underpaint?: (pixels: Buffer, original: Buffer, width: number) => void;
   /** A separately painted clean plate, if available. */
   plate?: string;
   /** Blend a matching clean plate only where the limb can uncover it. */
@@ -93,7 +99,7 @@ export type Surface = {
   prop?: {
     columns: number;
     rows: number;
-    frame: (time: number) => (u: number, v: number) => [Vec, Light];
+    frame: (time: number) => (u: number, v: number) => [Vec, Light, opacity?: number];
   };
 };
 export type Take = {
@@ -102,7 +108,17 @@ export type Take = {
   surfaces: Surface[];
 };
 
-type Vertex = { p: Vec; x: number; y: number; z: number; light: Light; u: number; v: number };
+type Vertex = {
+  /** Negative on painted vertices, whose coverage comes from the texture. */
+  opacity: number;
+  p: Vec;
+  x: number;
+  y: number;
+  z: number;
+  light: Light;
+  u: number;
+  v: number;
+};
 type Texture = { pixels: Buffer; mask: Buffer; width: number; height: number };
 type Layer = { surface: Surface; texture: Texture; vertices: Vertex[]; triangles: number[] };
 const dark: Light = [0, 0, 0];
@@ -177,7 +193,16 @@ function mesh(surface: Surface, texture: Texture): Layer {
     for (let i = 0; i <= rows; i++)
       for (let j = 0; j <= columns; j++) {
         const k = vertices.length;
-        vertices.push({ p: [j / columns, i / rows, 0], x: 0, y: 0, z: 0, u: 1, v: 1, light: dark });
+        vertices.push({
+          p: [j / columns, i / rows, 0],
+          x: 0,
+          y: 0,
+          z: 0,
+          u: 1,
+          v: 1,
+          light: dark,
+          opacity: -1,
+        });
         if (i && j) {
           const a = k - columns - 2;
           // Two-sided surfaces, with the same winding test as the other geometry.
@@ -196,7 +221,7 @@ function mesh(surface: Surface, texture: Texture): Layer {
       v = y * stride;
     const p: Vec = [u / 2, v / 2, surface.depth(u / 2, v / 2)];
     index.set(key, vertices.length);
-    return vertices.push({ p, x: u, y: v, z: p[2], u, v, light: dark }) - 1;
+    return vertices.push({ p, x: u, y: v, z: p[2], u, v, light: dark, opacity: -1 }) - 1;
   }
   for (let y = 0; y * stride < height; y++)
     for (let x = 0; x * stride < width; x++) {
@@ -235,6 +260,7 @@ function draw(frame: Buffer, depth: Float32Array, layer: Layer, t: number, sub: 
     v.x = q[0] * 2 * sub - 0.5;
     v.y = q[1] * 2 * sub - 0.5;
     v.z = q[2];
+    if (model) v.opacity = model[2] ?? -1;
     v.light = model ? model[1] : light ? light(v.p, q) : dark;
   }
   for (let i = 0; i < triangles.length; i += 3) {
@@ -269,7 +295,10 @@ function draw(frame: Buffer, depth: Float32Array, layer: Layer, t: number, sub: 
           r = du * (1 - dv),
           p = (1 - du) * dv,
           q = du * dv;
-        const alpha = (s * mask[j] + r * mask[j + 1] + p * mask[j + w] + q * mask[j + w + 1]) / 255;
+        const alpha =
+          a.opacity < 0
+            ? (s * mask[j] + r * mask[j + 1] + p * mask[j + w] + q * mask[j + w + 1]) / 255
+            : ka * a.opacity + kb * b.opacity + kc * c.opacity;
         if (alpha < 0.005) continue;
         depth[at] = z;
         for (let ch = 0; ch < 3; ch++) {
@@ -349,8 +378,32 @@ export async function stage({ source, surfaces }: Take, sub = 1) {
       for (const [n, m] of masks.entries())
         if (n > i && !surfaces[n].prop)
           for (let k = 0; k < front.length; k++) front[k] = Math.max(front[k], m[k]);
-      seam(pixels, front, masks[i], width, height);
+      if (surface.clearance) {
+        // The very next texel can still be skin or a highlight on chrome.
+        // Sample the material past that edge, then diffuse the fill inside
+        // the cut. The visible paint around the joint must remain untouched.
+        const raw = { width, height, channels: 1 as const };
+        // Sharp treats black as foreground. Erode black to grow our white cut.
+        const outer = await sharp(front, { raw })
+          .erode(surface.clearance)
+          .greyscale()
+          .raw()
+          .toBuffer();
+        const fill = Buffer.from(pixels);
+        seam(fill, outer, masks[i], width, height);
+        const diffuse = await sharp(fill, { raw: { width, height, channels: 3 } })
+          .blur(2.1)
+          .raw()
+          .toBuffer();
+        for (let j = 0; j < front.length; j++) {
+          if (!front[j]) continue;
+          const weight = front[j] / 255;
+          for (let c = 3 * j; c < 3 * j + 3; c++)
+            pixels[c] = pixels[c] * (1 - weight) + diffuse[c] * weight;
+        }
+      } else seam(pixels, front, masks[i], width, height);
     }
+    surface.underpaint?.(pixels, base, width);
     layers.push(mesh(surface, { width, height, pixels, mask: masks[i] }));
   }
   const frame = Buffer.alloc(width * height * 3 * sub * sub);

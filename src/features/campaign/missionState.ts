@@ -7,14 +7,12 @@ import {
   declaredObjectives,
   flagsFromChoices,
   objectivesForBeats,
-  startMission,
   type Mission,
   type MissionObjective,
   type MissionRuntime,
   type MissionStatus,
 } from "@/engine";
 import {
-  getMissionProgress,
   upsertMissionProgress,
   type Json,
   type MissionProgress,
@@ -118,15 +116,6 @@ export function runtimeToUpsert(
     objectives: runtime.objectives as unknown as Json,
     status: runtime.status,
   };
-}
-
-/** Load a mission's runtime for a campaign, or start it fresh if not begun. */
-export async function loadMissionRuntime(
-  campaignId: string,
-  mission: Mission,
-): Promise<MissionRuntime> {
-  const row = await getMissionProgress(campaignId, mission.id);
-  return row ? progressToRuntime(mission, row) : startMission(mission);
 }
 
 /** Persist a mission runtime to mission_progress. */

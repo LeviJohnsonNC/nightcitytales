@@ -59,8 +59,6 @@ export type LifeFight = {
   story?: string;
   /** It was the player’s own words that started it, so they can say they never meant it. */
   typed?: true;
-  /** They have seen the player off once already, and are not in the mood to be talked to. */
-  again?: true;
 };
 
 const isRare = (kind: FighterKind) => "rare" in data.kinds[kind];

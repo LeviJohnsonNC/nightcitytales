@@ -1,20 +1,11 @@
 import { describe, expect, it } from "vitest";
-import {
-  composeLifeFight,
-  composeScene,
-  arenaFor,
-  rectContains,
-  coverStatuses,
-  placeHostiles,
-} from "@/engine";
+import { composeLifeFight, composeScene } from "@/engine";
 import { battlefieldProjection } from "../battlefieldProjection";
 import {
   battlefieldCameraPreset,
   battlefieldActionCamera,
   composedUnitMetrics,
   courtyardCamera,
-  routePosition,
-  playerCamera,
   scenicPixelRatio,
 } from "../courtyard/courtyardPresentation";
 
@@ -47,43 +38,6 @@ describe("courtyard presentation remains registered to the tactical input surfac
       });
       expect(fromSvg.x).toBeCloseTo(position.x);
       expect(fromSvg.y).toBeCloseTo(position.y);
-    }
-  });
-  it("plays unequal route segments at constant speed without cutting the corner", () => {
-    const path = [
-      { x: 0, y: 0 },
-      { x: 0, y: 2 },
-      { x: 8, y: 2 },
-    ];
-    expect(routePosition(path, 0.1)).toEqual({ x: 0, y: 1 });
-    expect(routePosition(path, 0.5)).toEqual({ x: 3, y: 2 });
-    expect(routePosition(path, 2)).toEqual({ x: 8, y: 2 });
-    expect(routePosition(path, -1)).toEqual({ x: 0, y: 0 });
-    expect(routePosition([], 0.5)).toBeNull();
-    expect(
-      routePosition(
-        [
-          { x: 1, y: 1 },
-          { x: 1, y: 1 },
-        ],
-        0.5,
-      ),
-    ).toEqual({ x: 1, y: 1 });
-    expect(path[0]).toEqual({ x: 0, y: 0 });
-  });
-  it("keeps authored starts and cover on playable ground, with no spawn inside a crate", () => {
-    const arena = arenaFor("night_shift");
-    expect(arena.key).toBe("night_shift");
-    expect(battlefieldCameraPreset(arena, "overview")).toEqual({ x: 0, y: 0, zoom: 0.8 });
-    for (const point of [arena.playerStart, ...placeHostiles(arena, 6)]) {
-      for (const cover of arena.cover ?? []) expect(rectContains(cover.rect, point)).toBe(false);
-    }
-    for (const status of coverStatuses(arena, {})) {
-      expect(status.hp).toBeGreaterThan(0);
-      expect(status.piece.rect.x + status.piece.rect.width).toBeLessThanOrEqual(arena.extent.width);
-      expect(status.piece.rect.y + status.piece.rect.height).toBeLessThanOrEqual(
-        arena.extent.height,
-      );
     }
   });
 });
@@ -204,7 +158,7 @@ describe("framing a composed battlefield", () => {
     "intersection",
     "alley",
     "residential",
-  ] as const)("fits the action in %s and lets the player inspect their corner", (recipe) => {
+  ] as const)("fits the action in %s whatever the size of the screen", (recipe) => {
     const arena = composeScene(recipe, 4).layout.arena;
     const { project } = battlefieldProjection(arena.extent.width, arena.extent.height);
     const group = [
@@ -224,11 +178,6 @@ describe("framing a composed battlefield", () => {
         expect(Math.abs((p.x - view.x) * view.zoom)).toBeLessThan(width / 2 - 12);
         expect(Math.abs((p.y - view.y) * view.zoom)).toBeLessThan(height / 2 - 20);
       }
-      const corner = { x: 1, y: 1 },
-        focus = playerCamera(arena, corner, size);
-      const close = courtyardCamera(width, height, focus);
-      expect(close.zoom).toBeGreaterThan(view.zoom);
-      expect(Math.abs((project(corner).x - close.x) * close.zoom)).toBeLessThan(width / 4);
     }
   });
   it("keeps small high-DPI screens sharp without scaling up a full 4K canvas", () => {

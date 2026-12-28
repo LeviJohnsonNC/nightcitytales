@@ -1,5 +1,8 @@
 # Think Like a Game Master
 
+> Written about the older fight board, which was taken out in December 2026 with its `/combat`
+> page ([what replaced it](skirmish.md)). The code is in the history of this repository.
+
 The Dispatch office tests a specific promise. When a player says “I slip Luz the signed original and ask her to get it out through Staff while the guards are distracted,” the response should tell them what Luz would do, which exit she would try, and whether the guards are actually distracted.
 
 ## What changed

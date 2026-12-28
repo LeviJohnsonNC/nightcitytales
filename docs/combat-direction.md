@@ -1,5 +1,8 @@
 # Combat worth retelling
 
+> Written about the older fight board, which was taken out in December 2026 with its `/combat`
+> page ([what replaced it](skirmish.md)). The code is in the history of this repository.
+
 The test for a fight is whether someone wants to tell a friend what happened.
 “I sent the shift through the stage door while the lookout was watching the
 front” is a better story when watching the front was **my idea**.

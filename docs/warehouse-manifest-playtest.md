@@ -1,5 +1,8 @@
 # The Warehouse Manifest playtest
 
+> Written about the older fight board, which was taken out in December 2026 with its `/combat`
+> page ([what replaced it](skirmish.md)). The code is in the history of this repository.
+
 For a campaign playtest, sign in and open `/combat?playtest=warehouse`. Select **Create test campaign** to open a fresh **The Warehouse Manifest** offer for **500 eb**. Each run creates a separate **Warehouse Playtest** character and campaign. Select **Take the job** and **Enter warehouse** in the normal game. Use the resulting `/play/…` URL to resume that run. The launcher uses the same acceptance, encounter and settlement paths as an offer from the fixer's wire. After **Take manifest**, check **Manifest in hand** and **Action spent** on the current round. Refresh before choosing **End turn** or spending an unused Move.
 
 For route inspection, open `/scene-review?job=manifest&seed=1`. Select a pickup approach, inspect the destination, then use **Variation** to try another opening. Scene Review uses the Job's saved-layout format and the regular board with a MOVE 6 character. It previews moves without writing a campaign.

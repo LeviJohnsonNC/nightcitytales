@@ -63,7 +63,7 @@ and, like the others, is excluded from the bundle.
 
 ## Evidence
 
-Chromium (software GL), `/scene-review`, the shared renderer, unedited screenshots from `tools/scenes/storefront-evidence.mjs`
+Chromium (software GL), `/scene-review`, the shared renderer, unedited screenshots from `tools/scenes/storefront-evidence.mjs` (since removed)
 (JPEG at capture). Before = `main` at 382cbb9, which already has the materials and the v7 lamp; after = this branch.
 "Close-up" is five zoom steps; "corner" is two.
 

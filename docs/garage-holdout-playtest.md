@@ -1,5 +1,8 @@
 # Garage Holdout desktop playtest
 
+> Written about the older fight board, which was taken out in December 2026 with its `/combat`
+> page ([what replaced it](skirmish.md)). The code is in the history of this repository.
+
 The signed-in launcher at `/combat?playtest=garage` lets the tester choose **Workshop and shared vehicle bay** or **Two vehicle halls**. **Create test campaign** makes a new Garage Playtest character with 40 HP, SP 7 armor, MOVE 6, a Very Heavy Pistol and 500 eb. Each run gets its own save.
 
 The beat advances repair after the last turn in each encounter round. If a standing raider occupies any marked bay square at that point, the counter stays where it was. Clearing the bay lets the repair resume. At three clear rounds the board marks the car's boarding squares. Confirming extraction resolves the encounter. The street exit supports withdrawing without the fee. All of this uses the existing scene and settlement database functions. Publication requires the migrations already used by the warehouse.

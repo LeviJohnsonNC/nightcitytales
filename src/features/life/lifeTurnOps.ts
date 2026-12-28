@@ -15,7 +15,6 @@ import {
 } from "@/features/campaign/chatInventory";
 import { isInventoryAction } from "@/features/narration/chatInventory";
 import { travelTo } from "@/features/atlas/travel";
-import { trySceneAttack } from "@/features/scenes/sceneOps";
 import { currentAgentCall, resolveAgentCall } from "./lifeAgentCall";
 import { checkResolvedLine } from "./checkResult";
 import {
@@ -99,8 +98,6 @@ export async function liveTurn(
   input: string,
   turn: TurnOptions = {},
 ): Promise<void> {
-  if (!turn.fixedResult && !turn.continuation && (await trySceneAttack(bundle.campaign.id, input)))
-    return;
   let requestId = turn.requestId;
   if (input.trim()) {
     const playerInput = await appendCampaignEvent({

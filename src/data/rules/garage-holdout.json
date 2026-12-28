@@ -1,6 +1,0 @@
-{
-  "houseRule": true,
-  "repairRounds": 3,
-  "contestRadiusMetres": 4,
-  "lookoutMorale": { "mentality": "trained", "fromRound": 8 }
-}

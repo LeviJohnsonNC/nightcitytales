@@ -2,10 +2,8 @@ import { describe, expect, it } from "vitest";
 import gameplay from "@/data/atlas/places.gameplay.json";
 import layouts from "@/data/atlas/place-layouts.json";
 import {
-  ARENA_KEYS,
   arenaForPlace,
   blockedTiles,
-  composeAdventureScene,
   placeRooms,
   placeScene,
   reachableTiles,
@@ -78,7 +76,9 @@ describe("the inside of a place", () => {
     for (const key of PLACES) {
       const arena = arenaForPlace(key);
       const known =
-        ARENA_KEYS.includes(arena) ||
+        ["street", "alley", "warehouse", "parking_structure", "rooftop", "open_ground"].includes(
+          arena,
+        ) ||
         roomPlanForArena(arena) !== undefined ||
         ["club_interior", "office_interior", "residential"].includes(arena);
       expect(known, `${key} is on ${arena}`).toBe(true);
@@ -124,21 +124,5 @@ describe("the inside of a place", () => {
     expect(roomAt("m2", "Reception, at the desk")).toBe("reception");
     expect(roomAt("b1", "out on the pavement")).toBeNull();
     expect(roomAt("b1", "")).toBeNull();
-  });
-
-  it("gives a Job the same kind of building", () => {
-    const at = (key: string) =>
-      composeAdventureScene({
-        identity: `job/${key}`,
-        locationKey: key,
-        name: "A fight",
-        arena: arenaForPlace(key),
-        enemies: [{ key: "one", name: "Somebody", profile: "ganger" }],
-      });
-    expect(at("m2")!.layout.arena.environment!.recipe).toBe("office");
-    const bar = at("b1")!.layout.arena.environment!;
-    expect(bar.zones.some((z) => z.id === "bar")).toBe(true);
-    expect(bar.zones.some((z) => z.kind === "dance")).toBe(false);
-    expect(at("g6")!.layout.arena.environment!.zones.some((z) => z.kind === "dance")).toBe(true);
   });
 });

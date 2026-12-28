@@ -1,10 +1,6 @@
 import { CROWDS, FIGHT_AIMS, FIGHTER_KINDS, type LifeFight } from "./lifeFight";
 import type { IdeaEnd, StandoffIdea, StandoffRoll } from "./standoff";
 import type { StandoffThing } from "./standoffOwn";
-import type { JobFight } from "./jobFight";
-import { combatGoalFor } from "./combatGoal";
-import { readSceneFacts } from "./sceneFacts";
-import { isThreatKey } from "./threats";
 import { readRoom, type MadeUpRoom } from "./indoors";
 import { GROUNDS, readGround, type GroundAt } from "./outdoors";
 import { readPersonLook } from "./personLook";
@@ -21,22 +17,7 @@ import type { StoryEnd } from "./stories/storyClose";
 import type { GoalEnd } from "./stories/fightPlan";
 import { readStoryMove, type StoryMove } from "./stories/storyMoves";
 import { MATTER_HOWS, isMemoryKind, type MatterChange, type PeopleMemory } from "./memories";
-import { readObservation, type SocialObservation } from "./socialAttempt";
-import { readNerve, type NerveRead } from "./readNerve";
-import type { Approach } from "./intervention";
-import type { ContactKind } from "./closeContact";
-import type { Point } from "./battlefield";
-import type { ExtractionOutcome } from "./officeExtraction";
-import { LAST_CALL_CREW, lastCallSite, LAST_CALL_SITES } from "./missions/lastCall";
-import type { EvacuationResult } from "./evacuation";
-import { garageOutcome } from "./garageHoldout";
-import { manifestOutcome } from "./warehouseManifest";
-import {
-  battlefieldResultText,
-  type battlefieldResult,
-  type DispatchReport,
-} from "./battlefieldResult";
-import { asksWithdrawal, isDispatchExit, isDispatchMove, needsDispatchExit } from "./dispatch";
+import { battlefieldResultText, type battlefieldResult } from "./battlefieldResult";
 /**
  * The payload contract for the ledger events the engine reads back.
  *
@@ -78,14 +59,10 @@ import type { Goal } from "./goals";
 
 /** The event types whose payloads carry mechanical weight. */
 export const LEDGER_EVENTS = {
-  combatHeld: "combat_held",
-  combatContact: "combat_contact",
   attack: "attack",
   coverDamage: "cover_damaged",
   deathSave: "death_save",
   skillCheck: "skill_check",
-  backupCalled: "backup_called",
-  move: "move",
   encounterStarted: "encounter_started",
   skillRaised: "skill_raised",
   ipAwarded: "ip_awarded",
@@ -358,129 +335,6 @@ export function readDeathSaveEventData(raw: unknown): DeathSaveEventData | null 
 // skill_check
 // ---------------------------------------------------------------------------
 
-type ObservationReceipt = SocialObservation & {
-  encounterId: string;
-  commandId: string;
-  margin: number;
-  opposedBy: string;
-};
-export function observationEventData(row: ObservationReceipt) {
-  return {
-    observation: row,
-    skill_id: "human_perception",
-    skill_name: "Human Perception",
-    success: row.success,
-    margin: row.margin,
-    luck_spent: 0,
-    opposed: { npc_name: row.opposedBy },
-  };
-}
-export function readObservationEventData(raw: unknown): ObservationReceipt | null {
-  const row = payloadOf({ data: raw })["observation"] as ObservationReceipt | undefined;
-  const observation = readObservation(row);
-  if (
-    !observation ||
-    !row ||
-    ![row.commandId, row.encounterId, row.opposedBy].every((s) => typeof s === "string" && s) ||
-    !Number.isSafeInteger(row.margin) ||
-    row.margin > 0 !== observation.success
-  )
-    return null;
-  return {
-    ...observation,
-    commandId: row.commandId,
-    encounterId: row.encounterId,
-    margin: row.margin,
-    opposedBy: row.opposedBy,
-  };
-}
-
-type NerveReceipt = NerveRead & {
-  encounterId: string;
-  commandId: string;
-  margin: number;
-  opposedBy: string;
-};
-export function nerveEventData(row: NerveReceipt) {
-  return {
-    nerve: row,
-    skill_id: "human_perception",
-    skill_name: "Human Perception",
-    success: row.success,
-    margin: row.margin,
-    luck_spent: 0,
-    opposed: { npc_name: row.opposedBy },
-  };
-}
-export function readNerveEventData(raw: unknown): NerveReceipt | null {
-  const row = payloadOf({ data: raw })["nerve"] as NerveReceipt | undefined;
-  const nerve = readNerve(row);
-  if (
-    !row ||
-    !nerve ||
-    ![row.commandId, row.encounterId, row.opposedBy].every((x) => typeof x === "string" && x) ||
-    !Number.isInteger(row.margin) ||
-    row.margin > 0 !== nerve.success
-  )
-    return null;
-  return {
-    ...nerve,
-    commandId: row.commandId,
-    encounterId: row.encounterId,
-    opposedBy: row.opposedBy,
-    margin: row.margin,
-  };
-}
-
-type InterventionReceipt = {
-  bargain?: true;
-  standstill?: true;
-  encounterId: string;
-  commandId: string;
-  round: number;
-  targetId: string;
-  target: string;
-  personId: string;
-  person: string;
-  method: Approach;
-  success: boolean;
-  margin: number;
-  watch: string | null;
-  intercept: string | null;
-};
-
-export function interventionEventData(row: InterventionReceipt) {
-  return {
-    intervention: row,
-    skill_id: row.method,
-    skill_name: row.method === "acting" ? "Acting" : "Persuasion",
-    success: row.success,
-    margin: row.margin,
-    luck_spent: 0,
-    opposed: { npc_name: row.target },
-  };
-}
-export function readIntervention(raw: unknown): InterventionReceipt | null {
-  const d = payloadOf({ data: raw })["intervention"] as InterventionReceipt | undefined;
-  if (
-    !d ||
-    (d.method !== "acting" && d.method !== "persuasion") ||
-    (d.bargain !== undefined && (d.bargain !== true || d.standstill !== true)) ||
-    (d.standstill !== undefined && (d.standstill !== true || d.method !== "persuasion")) ||
-    ![d.encounterId, d.commandId, d.targetId, d.target, d.personId, d.person].every(
-      (x) => typeof x === "string" && x,
-    ) ||
-    typeof d.success !== "boolean" ||
-    !Number.isInteger(d.round) ||
-    d.round < 1 ||
-    !Number.isInteger(d.margin) ||
-    d.margin > 0 !== d.success ||
-    ![d.watch, d.intercept].every((x) => x === null || typeof x === "string")
-  )
-    return null;
-  return d;
-}
-
 /** Only the half settlement reads: which Skill, and whether it landed. */
 export type SkillCheckEventData = { skillId: string; success: boolean | null };
 
@@ -539,71 +393,6 @@ export function readCheckHighlightEventData(
         ? str((opposed as RawPayload)["npc_name"])
         : null,
   };
-}
-
-/** Distance for the Journal and exact grid cost for the Move counter. */
-export function moveLegData(leg: { path: Point[]; moved: number; cost: { metres: number } }) {
-  return { path: leg.path, metres: leg.moved, costMetres: leg.cost.metres };
-}
-
-/** The encounter revision recorded alongside a committed Move. */
-export function readMoveReceiptData(
-  raw: unknown,
-): { encounterId: string; finalVersion: number } | null {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
-  const data = raw as RawPayload;
-  const encounterId = str(data["encounterId"]);
-  const finalVersion = num(data["finalVersion"]);
-  return encounterId !== null && finalVersion !== null ? { encounterId, finalVersion } : null;
-}
-
-/** The last stop is a destination suggestion, never an undo. A receipt for
- * a different round, a missing path or an old position cannot offer it. */
-export function lastMoveOrigin(
-  events: readonly { type: string; data: unknown }[],
-  encounter: { id: string; version: number; state: { round: number } },
-  at: Point,
-): Point | null {
-  for (let i = events.length - 1; i >= 0; i--) {
-    const event = events[i]!;
-    if (event.type !== LEDGER_EVENTS.move) continue;
-    const receipt = readMoveReceiptData(event.data);
-    if (!receipt || receipt.encounterId !== encounter.id) continue;
-    const data = event.data as RawPayload;
-    const path = data["path"];
-    if (
-      receipt.finalVersion > encounter.version ||
-      data["round"] !== encounter.state.round ||
-      !Array.isArray(path) ||
-      path.length < 2
-    )
-      return null;
-    const end = path.at(-1);
-    const start = path[0];
-    if (
-      end?.x !== at.x ||
-      end?.y !== at.y ||
-      !Number.isFinite(start?.x) ||
-      !Number.isFinite(start?.y)
-    )
-      return null;
-    return { x: start.x, y: start.y };
-  }
-  return null;
-}
-
-// ---------------------------------------------------------------------------
-// backup_called
-// ---------------------------------------------------------------------------
-
-/** Whether the call was answered — an unanswered radio brings nobody. */
-export type BackupCalledEventData = { responded: boolean };
-
-export function readBackupCalledEventData(raw: unknown): BackupCalledEventData | null {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
-  const d = raw as RawPayload;
-  if (typeof d["responded"] !== "boolean") return null;
-  return { responded: d["responded"] };
 }
 
 // ---------------------------------------------------------------------------
@@ -999,9 +788,7 @@ export function readJobSettledFactions(raw: unknown): string[] {
 }
 
 /** Old receipts contain no decision and cannot generate an evidence headline. */
-export function readEvidenceEnding(
-  raw: unknown,
-): import("./missions/investigation").EvidenceEnding | null {
+export function readEvidenceEnding(raw: unknown): "delivered" | "leaked" | "buried" | null {
   const ending = payloadOf({ data: raw })["evidenceEnding"];
   return ending === "delivered" || ending === "leaked" || ending === "buried" ? ending : null;
 }
@@ -1105,27 +892,6 @@ export function readAgentCallEventData(raw: unknown): AgentCall | null {
     return null;
   }
   return { contactKey, name, role, direction };
-}
-
-// ---------------------------------------------------------------------------
-// walkOns — a field riding on life_narration/gm_narration, not an event of its
-// own. Those two types are otherwise prose with no contract to break, but this
-// one field IS read back (to show a walk-on's face on the same line, including
-// on scrollback), so it gets the same round-trip guarantee as the mechanical
-// events above rather than being read ad hoc where it is rendered.
-// ---------------------------------------------------------------------------
-
-/** Directory names confirmed as physically present by this narration. */
-export function presentPeopleEventData(names: string[]): { presentPeople: string[] } {
-  return { presentPeople: names };
-}
-
-export function readPresentPeopleEventData(raw: unknown): string[] {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return [];
-  const names = (raw as RawPayload)["presentPeople"];
-  return Array.isArray(names)
-    ? names.filter((name): name is string => typeof name === "string")
-    : [];
 }
 
 /**
@@ -1376,189 +1142,7 @@ export function encounterEndEventData(input: {
   return { ...input };
 }
 
-export function readEncounterId(data: unknown) {
-  return str(payloadOf({ data })["encounterId"]);
-}
-
-/** A warehouse ending belongs to the committed encounter completion receipt. */
-export function readManifestCombatEnd(data: unknown) {
-  if (!data || typeof data !== "object") return null;
-  const { sceneResult, origin } = data as {
-    sceneResult?: { version?: unknown; manifest?: { outcome?: unknown } };
-    origin?: { missionId?: unknown };
-  };
-  const outcome =
-    sceneResult?.version === 1 ? manifestOutcome(sceneResult.manifest?.outcome) : null;
-  return outcome && typeof origin?.missionId === "string"
-    ? { outcome, missionId: origin.missionId }
-    : null;
-}
-
-/** A person extraction is settled from the committed battlefield receipt. */
-export function readExtractionCombatEnd(
-  data: unknown,
-): { outcome: ExtractionOutcome; missionId: string } | null {
-  if (!data || typeof data !== "object") return null;
-  const { sceneResult, origin } = data as {
-    sceneResult?: { version?: unknown; extraction?: { outcome?: unknown } };
-    origin?: { missionId?: unknown };
-  };
-  const outcome = sceneResult?.extraction?.outcome;
-  return sceneResult?.version === 1 &&
-    (outcome === "escaped" || outcome === "withdrew" || outcome === "defeated") &&
-    typeof origin?.missionId === "string"
-    ? { outcome, missionId: origin.missionId }
-    : null;
-}
-
-/** Require a venue, all three saved people and their actual withdrawal state
- * before a rescue can authorize a payment. */
-function readRescue(
-  value: unknown,
-  actors: Parameters<typeof battlefieldResultText>[0]["actors"],
-  title: string,
-): EvacuationResult | null {
-  const raw = value as Partial<EvacuationResult> | null;
-  const site = LAST_CALL_SITES.find((s) => s.name === title);
-  if (!site || !raw || !Array.isArray(raw.crew) || raw.crew.length !== LAST_CALL_CREW.length)
-    return null;
-  const validExit = (via: unknown) => site.exits.some((label) => label === via);
-  if (raw.leftVia !== null && !validExit(raw.leftVia)) return null;
-  const crew: EvacuationResult["crew"] = [];
-  for (const person of LAST_CALL_CREW) {
-    const saved = raw.crew.find((c) => c?.id === person.id);
-    const actor = actors.find(
-      (a) => !a.isPlayer && a.entityId === person.id && a.name === person.name,
-    );
-    if (!saved || saved.name !== person.name || !actor) return null;
-    const safe = saved.safe;
-    if (
-      safe !== null &&
-      (!safe ||
-        !Number.isSafeInteger(safe.round) ||
-        safe.round < 1 ||
-        !validExit(safe.via) ||
-        actor.disposition !== "withdrawn" ||
-        actor.hp <= 0)
-    )
-      return null;
-    crew.push({ ...person, safe: safe ? { round: safe.round, via: safe.via } : null });
-  }
-  const outcome = !raw.leftVia ? "defeated" : crew.every((c) => c.safe) ? "escaped" : "withdrew";
-  if (raw.outcome !== outcome) return null;
-  // Unrecognized optional radio details never invalidate a verified rescue.
-  const radio = raw.radio;
-  const known =
-    radio &&
-    validExit(radio.pickup) &&
-    (radio.kind === "fooled" || radio.kind === "exposed" || radio.kind === "reported");
-  return {
-    outcome,
-    crew,
-    leftVia: raw.leftVia ?? null,
-    ...(known ? { radio: { kind: radio.kind, pickup: radio.pickup } } : {}),
-  };
-}
-export function readRescueCombatEnd(data: unknown) {
-  const row = data as { origin?: { missionId?: unknown }; sceneResult?: unknown } | null;
-  const id = row?.origin?.missionId;
-  const recap = readBattlefieldRecap(row?.sceneResult);
-  return typeof id === "string" && recap?.rescue && lastCallSite(id)?.name === recap.title
-    ? { missionId: id, ...recap.rescue }
-    : null;
-}
-
-/** A garage ending comes from the committed encounter receipt. */
-export function readGarageCombatEnd(data: unknown) {
-  if (!data || typeof data !== "object") return null;
-  const { sceneResult, origin } = data as {
-    sceneResult?: { version?: unknown; garage?: { outcome?: unknown } };
-    origin?: { missionId?: unknown };
-  };
-  const outcome = sceneResult?.version === 1 ? garageOutcome(sceneResult.garage?.outcome) : null;
-  return outcome && typeof origin?.missionId === "string"
-    ? { outcome, missionId: origin.missionId }
-    : null;
-}
-
 type Recap = Parameters<typeof battlefieldResultText>[0];
-
-/** A request to use an exit is never evidence the courier made it out.
- * Ignore unrecognized tactics, and only repeat reactions from this cast. */
-function readEvidenceReport(value: unknown, actors: Recap["actors"]): Recap["evidence"] {
-  const file = value as Partial<NonNullable<Recap["evidence"]>> | null;
-  if (!file) return;
-  const { takenRound, doorClosed, leftVia, dispatch } = file;
-  if (
-    typeof doorClosed !== "boolean" ||
-    (takenRound !== null &&
-      (typeof takenRound !== "number" || !Number.isSafeInteger(takenRound) || takenRound < 1)) ||
-    (leftVia !== null && (!takenRound || (leftVia !== "Reception" && leftVia !== "Staff entrance")))
-  )
-    return;
-  const base = { takenRound, doorClosed, leftVia };
-  if (!dispatch) return base;
-
-  const actions: DispatchReport["actions"] = [];
-  for (const entry of Array.isArray(dispatch.actions) ? dispatch.actions : []) {
-    if (
-      !entry ||
-      !isDispatchMove(entry.move) ||
-      actions.some((a) => a.move === entry.move) ||
-      !Number.isSafeInteger(entry.round) ||
-      entry.round < 1 ||
-      typeof entry.success !== "boolean" ||
-      (needsDispatchExit(entry.move) ? !isDispatchExit(entry.exit) : entry.exit !== undefined)
-    )
-      continue;
-    const { move, round, success, exit } = entry;
-    const guards = entry.responders;
-    const responders =
-      success && Array.isArray(guards) && (!asksWithdrawal(move) || guards.length === 1)
-        ? actors
-            .filter(
-              (a) =>
-                !a.isPlayer &&
-                a.side === "hostile" &&
-                guards.includes(a.entityId) &&
-                (!asksWithdrawal(move) || a.disposition === "withdrawn"),
-            )
-            .map((a) => a.entityId)
-        : [];
-    actions.push({
-      move,
-      round,
-      success,
-      ...(exit ? { exit } : {}),
-      ...(responders.length ? { responders } : {}),
-      ...(move === "handoff" && success && entry.unseen === true && guards === undefined
-        ? { unseen: true as const }
-        : {}),
-    });
-  }
-  const report: DispatchReport = { actions };
-  const handoff = actions.find((a) => a.move === "handoff" && a.success);
-  const carrier = actors.find(
-    (a) => !a.isPlayer && a.side === "neutral" && a.entityId === "dispatcher" && a.hp > 0,
-  );
-  const escaped = dispatch.escaped;
-  if (escaped) {
-    if (
-      !handoff ||
-      takenRound !== handoff.round ||
-      carrier?.disposition !== "withdrawn" ||
-      !Number.isSafeInteger(escaped.round) ||
-      escaped.round < handoff.round ||
-      !isDispatchExit(escaped.exit)
-    )
-      return;
-    report.escaped = { round: escaped.round, exit: escaped.exit };
-  } else if (handoff && takenRound !== null) {
-    // The only other recovery is from a living courier inside after a win.
-    if (takenRound !== handoff.round || leftVia || carrier?.disposition !== "present") return;
-  }
-  return actions.length ? { ...base, dispatch: report } : base;
-}
 
 /** Shared projection for an encounter ending and its saved campaign scene.
  * Unknown dispositions never become deaths and legacy results stay unprojected. */
@@ -1567,8 +1151,6 @@ export function readBattlefieldRecap(result: unknown) {
   const raw = result as {
     version?: unknown;
     battlefield?: unknown;
-    rescue?: unknown;
-    evidence?: unknown;
     leftBy?: unknown;
     actors?: unknown;
     objects?: unknown;
@@ -1598,59 +1180,18 @@ export function readBattlefieldRecap(result: unknown) {
           typeof entry.destroyed === "boolean",
       )
     : [];
-  const evidence = readEvidenceReport(raw.evidence, actors);
-  const rescue = readRescue(raw.rescue, actors, raw.battlefield);
   return {
     title: raw.battlefield,
     actors,
     objects,
     ...(typeof raw.leftBy === "string" ? { leftBy: raw.leftBy } : {}),
-    ...(rescue ? { rescue } : {}),
-    ...(evidence ? { evidence } : {}),
   };
 }
 
 /** Only scene-backed endings supersede a Life narration. */
-export function readSceneCombatEnd(data: unknown): { title: string; summary?: string } | null {
-  if (!data || typeof data !== "object") return null;
-  const result = (data as { sceneResult?: unknown }).sceneResult;
-  if (!result || typeof result !== "object") return null;
-  const recap = readBattlefieldRecap(result);
-  if (!recap) return null;
-  const { title, actors, objects } = recap;
-  const outcome = garageOutcome((result as { garage?: { outcome?: unknown } }).garage?.outcome);
-  if (!outcome) return { title };
-  // Older Garage results wrote a generic "remains here" sentence after extraction.
-  return {
-    title,
-    summary: battlefieldResultText({ battlefield: title, garage: { outcome }, actors, objects }),
-  };
-}
-
-/** The entry request lives in the immutable origin, so opening NPC turns cannot lose it. */
-export function readSceneAttackIntent(
-  origin: unknown,
-): import("./sceneAttackIntent").SceneAttackIntent | null {
-  if (!origin || typeof origin !== "object") return null;
-  const source = (origin as { source?: unknown }).source;
-  if (!source || typeof source !== "object") return null;
-  const intent = (source as { initiatingIntent?: unknown }).initiatingIntent;
-  if (!intent || typeof intent !== "object") return null;
-  const value = intent as Record<string, unknown>;
-  if (
-    value["version"] !== 1 ||
-    typeof value["input"] !== "string" ||
-    !value["input"].trim() ||
-    !(value["targetKey"] === null || typeof value["targetKey"] === "string") ||
-    !(value["weapon"] === null || value["weapon"] === "pistol")
-  )
-    return null;
-  return {
-    version: 1,
-    input: value["input"],
-    targetKey: value["targetKey"],
-    weapon: value["weapon"],
-  };
+export function readSceneCombatEnd(data: unknown): { title: string } | null {
+  const recap = readBattlefieldRecap(payloadOf({ data })["sceneResult"]);
+  return recap && { title: recap.title };
 }
 
 // ---------------------------------------------------------------------------
@@ -1911,23 +1452,6 @@ export function readSoldEventData(raw: unknown): SoldEventData | null {
   };
 }
 
-/** An Office casing roll only unlocks the alternate meeting in the job that paid for it. */
-export function officeCasingData(startedId: string) {
-  return { officeCasingFor: startedId };
-}
-
-export function readOfficeCasing(raw: unknown, startedId: string): boolean | null {
-  if (
-    !raw ||
-    typeof raw !== "object" ||
-    !("officeCasingFor" in raw) ||
-    raw.officeCasingFor !== startedId
-  )
-    return null;
-  const check = readSkillCheckEventData(raw);
-  return check?.skillId === "perception" ? check.success : null;
-}
-
 /** The part of a cover receipt that the IP judge reads, even on a miss. */
 export function coverAttackerData(attacker: string, playerAttack?: boolean) {
   return { attacker, ...(playerAttack !== undefined ? { player_attack: playerAttack } : {}) };
@@ -1961,10 +1485,6 @@ export function readThingWent(data: unknown): { label: string; went: ThingWent }
   return label && went ? { label, went } : null;
 }
 
-export function readEncounterRecap(data: unknown) {
-  return readBattlefieldRecap(payloadOf({ data })["sceneResult"]);
-}
-
 /** The whole-job account sits beside the closing frame in job_settled.
  * Old receipts have no account. Never infer personal activity from noise. */
 export function jobApproachData(account: string | null) {
@@ -1973,77 +1493,6 @@ export function jobApproachData(account: string | null) {
 
 export function readJobApproach(data: unknown) {
   return str(payloadOf({ data })["approach"])?.trim() || null;
-}
-
-export type ContactEventData = {
-  kind: ContactKind;
-  targetId: string;
-  target: string;
-  round: number;
-  success: boolean;
-  from: Point;
-  to: Point;
-  watchBroken: boolean;
-};
-export function contactEventData(input: ContactEventData) {
-  return { ...input };
-}
-export function readContactEvent(data: unknown): ContactEventData | null {
-  if (!data || typeof data !== "object") return null;
-  const d = data as ContactEventData;
-  return ["grab", "shove", "assist", "restrain", "yield"].includes(d.kind) &&
-    typeof d.targetId === "string" &&
-    typeof d.target === "string" &&
-    !!d.target.trim() &&
-    Number.isInteger(d.round) &&
-    d.round > 0 &&
-    typeof d.success === "boolean" &&
-    typeof d.watchBroken === "boolean" &&
-    [d.from?.x, d.from?.y, d.to?.x, d.to?.y].every(Number.isFinite)
-    ? d
-    : null;
-}
-
-type AppealReceipt = {
-  commandId: string;
-  encounterId: string;
-  round: number;
-  listeners: { id: string; name: string }[];
-  opposedBy: string;
-  success: boolean;
-  margin: number;
-};
-
-export function appealEventData(row: AppealReceipt) {
-  return {
-    appeal: row,
-    skill_id: "persuasion",
-    skill_name: "Persuasion",
-    success: row.success,
-    margin: row.margin,
-    luck_spent: 0,
-    opposed: { npc_name: row.opposedBy },
-  };
-}
-export function readAppealEventData(raw: unknown): AppealReceipt | null {
-  const d = payloadOf({ data: raw })["appeal"] as AppealReceipt | undefined;
-  if (
-    !d ||
-    ![d.commandId, d.encounterId, d.opposedBy].every((x) => typeof x === "string" && x) ||
-    !Array.isArray(d.listeners) ||
-    !d.listeners.length ||
-    !d.listeners.every(
-      (p) => p && typeof p.id === "string" && p.id && typeof p.name === "string" && p.name,
-    ) ||
-    !d.listeners.some((p) => p.name === d.opposedBy) ||
-    !Number.isSafeInteger(d.round) ||
-    d.round < 1 ||
-    typeof d.success !== "boolean" ||
-    !Number.isInteger(d.margin) ||
-    d.margin > 0 !== d.success
-  )
-    return null;
-  return d;
 }
 
 /** Life used to have a separate evening mode, which kept its own account of itself. Saves
@@ -2241,35 +1690,6 @@ function readLifeFight(value: unknown): LifeFight | null {
     ...(mate && beside.some((p) => p.id === mate) && { mate }),
     ...(story && { story }),
     ...(d["typed"] === true && { typed: true as const }),
-    ...(d["again"] === true && { again: true as const }),
-  };
-}
-
-/** A fight a job is about to come to, on the narration that ended on it. Nothing of it is on
- * the board until the player has had the chance to do something else (`jobFight.ts`). */
-export const jobFightEventData = ({ fight, opening }: JobFight): { job_fight: JobFight } => ({
-  job_fight: { fight, opening },
-});
-
-export function readJobFight(data: unknown): JobFight | null {
-  const bag = payloadOf({ data: payloadOf({ data })["job_fight"] });
-  const fight = readLifeFight(bag["fight"]);
-  const d = payloadOf({ data: bag["opening"] });
-  const [name, arena] = [str(d["name"]), str(d["arena"])];
-  const enemies = rowsOf(d["enemies"]).flatMap((r) => {
-    const [key, called, profile] = [str(r["key"]), str(r["name"]), str(r["profile"])];
-    return key && called && profile && isThreatKey(profile) ? [{ key, name: called, profile }] : [];
-  });
-  if (!fight || !name || !enemies.length) return null;
-  return {
-    fight,
-    opening: {
-      name,
-      enemies,
-      goal: combatGoalFor(d["goal"]),
-      ...(arena && { arena }),
-      ...(d["sceneFacts"] !== undefined && { sceneFacts: readSceneFacts(d["sceneFacts"]) }),
-    },
   };
 }
 

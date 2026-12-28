@@ -1,5 +1,8 @@
 # Dispatch — The Switch
 
+> Some of what this describes was taken out in December 2026 with the older jobs and their
+> Game Master ([what replaced them](one-gm.md)). The code is in the history of this repository.
+
 For the follow-up to this published milestone see [Make Your Own Opening](creative-openings.md).
 
 Luz Varela has the signed original. You're holding an empty folder.
@@ -60,7 +63,7 @@ deliver, leak or destroy settles the Job.
 
 ## Rules and persistence
 
-- The [local interpreter](../src/engine/dispatchIntent.ts) handles familiar
+- The local interpreter handles familiar
   wording. Ordinary movement, explicit Skill Checks and item use keep their
   existing path. Tick **Skip The Switch** to send a different action through
   the regular GM turn. This resets after a successful submission.
@@ -154,12 +157,12 @@ describe opportunity and pathing, not human success rates.
 A separate AI tester supplied ten ideas without the action list. The test
 shaped the implementation, including the Bureaucracy option. On replay the
 local interpreter matched two directly, offered two useful partials and
-declined six for free. No incorrect action fired. [The exact inputs](../src/engine/__tests__/dispatchIntent.test.ts)
+declined six for free. No incorrect action fired. The exact inputs
 are regression cases now. They are no longer a blind sample. Photographs,
 copies, bribes, arbitrary remote distractions and a general rules adjudicator
 remain outside this encounter.
 
-The [seven live classifier scenarios](../evals/dispatch.eval.ts) all reach
+The seven live classifier scenarios all reach
 the fallback locally. The live run requires `OPENAI_API_KEY`, unavailable in
 this workspace. Run `REPEAT=3 bun run eval evals/dispatch.eval.ts` in a
 configured environment. The local tests do not establish model accuracy.

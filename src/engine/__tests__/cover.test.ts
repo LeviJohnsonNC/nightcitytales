@@ -9,11 +9,7 @@
  */
 import { describe, expect, it } from "vitest";
 import {
-  ARENAS,
-  COVER_MATERIALS,
-  COVER_SECTION_METRES,
   applyCoverDamage,
-  arenaFor,
   coverBetween,
   coverBlocking,
   coverDamageFrom,
@@ -100,73 +96,6 @@ describe("cover geometry", () => {
 
   it("stops blocking once the piece is gone", () => {
     expect(hasLineOfSight(ROOM, { x: 6, y: 1 }, { x: 6, y: 10 }, () => true)).toBe(true);
-  });
-
-  it("leaves open ground open", () => {
-    const open = arenaFor("open_ground");
-    expect(open.cover ?? []).toEqual([]);
-    expect(hasLineOfSight(open, open.playerStart, open.hostileSlots[0]!)).toBe(true);
-  });
-});
-
-describe("authored arenas", () => {
-  it("gives every cover piece a real material and a positive footprint", () => {
-    for (const arena of ARENAS) {
-      for (const piece of arena.cover ?? []) {
-        expect(COVER_MATERIALS.map((m) => m.key)).toContain(piece.material);
-        expect(piece.rect.width).toBeGreaterThan(0);
-        expect(piece.rect.height).toBeGreaterThan(0);
-      }
-    }
-  });
-
-  it("keeps cover ids unique within an arena", () => {
-    for (const arena of ARENAS) {
-      const ids = (arena.cover ?? []).map((p) => p.id);
-      expect(new Set(ids).size).toBe(ids.length);
-    }
-  });
-
-  it("never starts anybody standing inside cover", () => {
-    // A combatant inside a piece is degenerate: their own cover would be
-    // ignored for every shot, in both directions.
-    for (const arena of ARENAS) {
-      for (const piece of arena.cover ?? []) {
-        expect(rectContains(piece.rect, arena.playerStart)).toBe(false);
-        for (const slot of arena.hostileSlots) {
-          expect(rectContains(piece.rect, slot)).toBe(false);
-        }
-      }
-    }
-  });
-
-  it("authors every piece as one attackable 2 m section", () => {
-    // pg. 182 makes a 2 m by 2 m section the unit that can be attacked. Pieces
-    // are authored at that size so one piece is one section; a longer object
-    // (a bar, a shipping container) is several adjacent ones.
-    for (const arena of ARENAS) {
-      for (const piece of arena.cover ?? []) {
-        expect(piece.rect.width).toBeLessThanOrEqual(COVER_SECTION_METRES);
-        expect(piece.rect.height).toBeLessThanOrEqual(COVER_SECTION_METRES);
-      }
-    }
-  });
-
-  it("only authors cover that could actually stop a bullet", () => {
-    for (const arena of ARENAS) {
-      for (const piece of arena.cover ?? []) expect(isCover(piece)).toBe(true);
-    }
-  });
-
-  it("keeps every piece on the ground it is standing on", () => {
-    for (const arena of ARENAS) {
-      for (const piece of arena.cover ?? []) {
-        expect(piece.rect.x).toBeGreaterThanOrEqual(0);
-        expect(piece.rect.y).toBeGreaterThanOrEqual(0);
-        expect(piece.rect.x + piece.rect.width).toBeLessThanOrEqual(arena.extent.width);
-        expect(piece.rect.y + piece.rect.height).toBeLessThanOrEqual(arena.extent.height);
-      }
-    }
   });
 });
 
@@ -301,6 +230,6 @@ describe("the read model", () => {
   });
 
   it("is empty for ground with nothing on it", () => {
-    expect(coverStatuses(arenaFor("open_ground"), {})).toEqual([]);
+    expect(coverStatuses({ ...ROOM, cover: [] }, {})).toEqual([]);
   });
 });

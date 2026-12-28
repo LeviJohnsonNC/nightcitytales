@@ -259,11 +259,5 @@ export async function settleStory(bundle: LifeBundle): Promise<void> {
     });
   const next = closeTheStory(mission, runtime, met);
   if (next !== runtime) await saveMissionRuntime(campaign.id, next);
-  await settleMission(
-    { campaign, character, agreedPayout: payout },
-    next,
-    mission,
-    met ? "delivered" : "withdrew",
-    closing,
-  );
+  await settleMission({ campaign, character, agreedPayout: payout }, next, mission, met, closing);
 }

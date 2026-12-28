@@ -25,9 +25,7 @@ import {
   vehicleFamiliarityBonus,
   CHARISMATIC_AUDIENCES,
   RUMOR_TIERS,
-  backupTierFor,
   believabilityCheck,
-  callBackup,
   credibilityFor,
   evidenceBonus,
   fieldExpertiseBonus,
@@ -36,7 +34,6 @@ import {
   CHARISMATIC_LOCKOUT_DAYS,
   COMBAT_AWARENESS_OPTIONS,
   charismaticFavor,
-  charismaticImpactCheck,
   combatAwarenessEffects,
   combatAwarenessFits,
   combatAwarenessPool,
@@ -163,89 +160,6 @@ describe("Rockerboy — Charismatic Impact", () => {
   it("offers a low Rank nothing from a huge crowd", () => {
     // Ranks 1-2 have no Huge Group entry: there is no following yet.
     expect(charismaticFavor(2, "huge_group")).toBeNull();
-  });
-});
-
-describe("rolling Charismatic Impact", () => {
-  const face = (value: number) => () => (value - 1) / 10 + 0.001;
-
-  it("rolls Rank + 1d10 against the audience's DV", () => {
-    // Rank 4 + a 5 is 9, which clears DV8 for one person.
-    const result = charismaticImpactCheck(4, "single", face(5));
-    expect(result.total).toBe(9);
-    expect(result.dv).toBe(8);
-    expect(result.success).toBe(true);
-    expect(result.formula).toContain("Charismatic Impact");
-  });
-
-  it("is harder the more of them there are", () => {
-    // The same 9 does not move a Huge Group at DV12.
-    expect(charismaticImpactCheck(4, "huge_group", face(5)).success).toBe(false);
-  });
-
-  it("carries what that Rank can ask of them", () => {
-    expect(charismaticImpactCheck(4, "single", face(5)).favor).toContain("major favour");
-    expect(charismaticImpactCheck(2, "huge_group", face(5)).favor).toBeNull();
-  });
-
-  it("refuses an audience the rules do not describe", () => {
-    expect(() => charismaticImpactCheck(4, "stadium", face(5))).toThrow(/Unknown audience/);
-  });
-});
-
-describe("Lawman — Backup", () => {
-  /** d10 then d6, in that order, as callBackup rolls them. */
-  const rolls = (...faces: [number, number][]) => {
-    let i = 0;
-    return () => {
-      const [face, sides] = faces[i++]!;
-      return (face - 1) / sides + 0.0001;
-    };
-  };
-
-  it("answers on a roll equal to or under the Rank", () => {
-    const call = callBackup(4, rolls([4, 10], [2, 6]));
-    expect(call.responded).toBe(true);
-    expect(call.roundsUntilArrival).toBe(2);
-    expect(call.tier?.name).toBe("Local Beat Cops");
-  });
-
-  it("sends nobody on a roll over the Rank, and no tier with them", () => {
-    const call = callBackup(4, rolls([5, 10]));
-    expect(call).toMatchObject({
-      responded: false,
-      tier: null,
-      roundsUntilArrival: null,
-      groups: 0,
-    });
-  });
-
-  it("sends a better class of help when the arrival roll comes up 6", () => {
-    const call = callBackup(4, rolls([1, 10], [6, 6]));
-    expect(call.tierUp).toBe(true);
-    expect(call.tier?.name).toBe("Sheriff's Department"); // the tier above Beat Cops
-  });
-
-  it("sends two groups only at the Rank the rules name", () => {
-    expect(callBackup(10, rolls([1, 10], [3, 6])).groups).toBe(2);
-    expect(callBackup(9, rolls([1, 10], [3, 6])).groups).toBe(1);
-  });
-
-  it("has no tier above the top one to bump into", () => {
-    const call = callBackup(10, rolls([1, 10], [6, 6]));
-    expect(call.tierUp).toBe(false);
-    expect(call.tier?.name).toBe("National Law Enforcement");
-  });
-
-  it("carries the printed stat block for whoever turns up", () => {
-    expect(backupTierFor(1)).toMatchObject({
-      name: "Corporate Security",
-      count: 4,
-      combat: 8,
-      sp: 7,
-      hp: 20,
-    });
-    expect(backupTierFor(8)).toMatchObject({ name: "Recovery Zone Marshal", count: 1, hp: 50 });
   });
 });
 

@@ -1,5 +1,8 @@
 # Milestone 5 · Phase C
 
+> Some of what this describes was taken out in December 2026 with the older jobs and their
+> Game Master ([what replaced them](one-gm.md)). The code is in the history of this repository.
+
 **Decision · hold integration.** The two prototypes completed 400 live
 readings. Neither met the gates on the M4 cases or the new conversations.
 With the recorded requests held fixed, even a perfect option search
@@ -19,7 +22,7 @@ disappears when the correction rules it out.
 
 ### Two implementations
 
-Both paths are in [evals/gmPlan/phaseC](../evals/gmPlan/phaseC). The game is
+Both paths are in evals/gmPlan/phaseC. The game is
 unchanged. Both receive the same public fixtures, identified player,
 options, costs, input, preceding words and their own previous request and
 preview ID. No grade, expectation or private transcript goes to the model.
@@ -47,7 +50,7 @@ still has to recognize the right terms and decide what changed.
 ### Cases and measures
 
 Implementation checkpoint 2c6ea4c6 precedes the new probes. Freeze the
-[labels](../evals/gmPlan/phaseC/suite.ts) and [grading](../evals/gmPlan/phaseC/grade.ts)
+labels and grading
 before live sampling. Keep original Phase B grades intact.
 
 | Cohort                      | Different conversations | Runs each | Eligible first | Eligible reply | Eligible both |

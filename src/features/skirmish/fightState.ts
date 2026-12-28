@@ -56,7 +56,7 @@ import { weaponProfile } from "@/engine/weaponProfile";
 import type { ReadyId } from "@/engine/homeRoom";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import { roundKindOf, type GunLoads } from "@/features/campaign/gunLoads";
-import { weaponAttackFactors } from "@/features/play/attackPrompt";
+import { weaponAttackFactors } from "@/features/play/attackFactors";
 import { armorLoadout, type CombatantData } from "@/features/play/encounterModel";
 import { liveInventory } from "@/features/play/liveInventory";
 import { effectiveStatsRecord } from "@/features/play/playModel";
@@ -127,7 +127,7 @@ const LAUNCHERS = K.launchers as Record<
   { loads: GrenadeId; far?: true; twice?: true } | undefined
 >;
 
-/** Everything of the player's that comes into it, off the same rows the old fights read. */
+/** Everything of the player's that comes into it, off their own rows. */
 export function pocketsOf(input: {
   character: FullCharacter;
   vitals: CampaignVitals;
@@ -138,7 +138,7 @@ export function pocketsOf(input: {
   injury: Injury | null;
   /** What is in each of their guns, by the row it is on. */
   loads?: GunLoads;
-  /** What a Solo's Role Ability is set to, as the old fights read it. */
+  /** What a Solo's Role Ability is set to. */
   roleEffects?: CombatantRoleEffects | null;
 }) {
   const { character, vitals, cyberware, injury, loads = {} } = input;

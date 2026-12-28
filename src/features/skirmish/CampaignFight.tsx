@@ -20,14 +20,11 @@ export function CampaignFight({
   campaignId,
   onHold,
   onOver,
-  old,
 }: {
   campaignId: string;
   /** Kept on screen until it has been read, whatever the campaign has moved on to. */
   onHold: () => void;
   onOver: () => void;
-  /** The old board, for a fight that was started on it. */
-  old: ReactNode;
 }) {
   const { data, error, refetch, dataUpdatedAt } = useQuery({
     queryKey: ["fight", campaignId],
@@ -47,7 +44,6 @@ export function CampaignFight({
     if (kind === "new") does.current.onHold();
     if (kind === "none") does.current.onOver();
   }, [kind]);
-  if (kind === "old") return old;
   if (error)
     return (
       <p className="p-8 text-sm text-destructive" role="alert">
@@ -104,7 +100,7 @@ function Kept({
   const picture = generated ?? (preset ? portraitArt(preset).src : null);
   const mate = mateIn(saved.state);
   const companion = mate && fight.faces[live.data[mate.id]?.key ?? ""];
-  const where = live.layout?.arena.label ?? "The fight";
+  const where = live.layout.arena.label;
   const trouble = <Trouble status={status} onRetry={() => void keeper.retry()} onAgain={onAgain} />;
   return (
     <main className="sk-screen">

@@ -8,7 +8,7 @@ type Props = CourtyardModel & {
   cast?: () => Promise<unknown>;
 };
 
-/** Client-only, optional art layer. The accessible SVG above it remains the input surface. */
+/** The room, drawn: client-only. Whatever is laid over it is the input surface. */
 export function CourtyardLayer({ onReady, onFailure, cast, ...model }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const latest = useRef(model);
@@ -27,24 +27,14 @@ export function CourtyardLayer({ onReady, onFailure, cast, ...model }: Props) {
     onReady(false);
     // A same-task remount (including React Strict Mode) retires its first
     // effect immediately. Don't count or decode an abandoned set of sheets.
-    const board = new AbortController();
     async function startScene(element: HTMLDivElement) {
       await Promise.resolve();
       if (cancelled) return;
       const start = performance.mark("courtyard-start").startTime;
-      // Two animation frames give the interactive SVG a paint opportunity.
-      if (element.closest(".combat-screen"))
-        requestAnimationFrame(() =>
-          requestAnimationFrame(() => {
-            if (!cancelled) performance.mark("courtyard-diagram");
-          }),
-        );
-      const { live, playerWeapon, playerOutfit } = latest.current;
+      const { live } = latest.current;
       const images = import("./sceneSources")
         .then(({ loadSceneSources }) =>
-          cancelled
-            ? undefined
-            : loadSceneSources(live, playerWeapon, bring.current, playerOutfit, board.signal),
+          cancelled ? undefined : loadSceneSources(live, bring.current),
         )
         .then((sources) => {
           if (!cancelled) performance.measure("courtyard-assets", { start });
@@ -69,18 +59,15 @@ export function CourtyardLayer({ onReady, onFailure, cast, ...model }: Props) {
           );
         },
         () => {
-          board.abort();
           if (!cancelled) onFailure();
         },
       );
     }
     void startScene(element).catch(() => {
-      board.abort();
       if (!cancelled) onFailure();
     });
     return () => {
       cancelled = true;
-      board.abort();
       renderer.current?.destroy();
       renderer.current = null;
     };

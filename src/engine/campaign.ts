@@ -114,9 +114,6 @@ export function startingVitals(input: StartingVitalsInput): StartingVitals {
 
 export type GameClock = { day: number; minute: number };
 
-/** Day 1, 18:00 — the default opening of a campaign. */
-export const CAMPAIGN_START_CLOCK: GameClock = { day: 1, minute: 18 * 60 };
-
 /** Human-readable clock, e.g. "Day 1, 18:00". */
 export function formatClock(clock: GameClock): string {
   const hours = Math.floor(clock.minute / 60);

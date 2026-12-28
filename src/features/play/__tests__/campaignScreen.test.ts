@@ -8,13 +8,13 @@ describe("combat over the adventure", () => {
       const state = { phase, status: "active", opening: false, combat: true };
       expect(campaignScreen(state)).toBe("play");
       expect(campaignScreen({ ...state, combat: false })).toBe(
-        phase === "job" || phase === "aftermath" ? "play" : "life",
+        phase === "aftermath" ? "play" : "life",
       );
       expect(state.phase).toBe(phase);
     },
   );
   it("keeps a job Life runs in Life until it is time to be paid", () => {
-    const state = { status: "active", opening: false, combat: false, openJob: true };
+    const state = { status: "active", opening: false, combat: false };
     expect(campaignScreen({ ...state, phase: "job" })).toBe("life");
     expect(campaignScreen({ ...state, phase: "job", combat: true })).toBe("play");
     expect(campaignScreen({ ...state, phase: "aftermath" })).toBe("play");

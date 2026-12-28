@@ -1,5 +1,8 @@
 # Milestone 5 · offline correction
 
+> Some of what this describes was taken out in December 2026 with the older jobs and their
+> Game Master ([what replaced them](one-gm.md)). The code is in the history of this repository.
+
 ## Review decision
 
 **Hold integration.** The correction improved both readers on familiar
@@ -131,12 +134,12 @@ requires a decline. It saves failures before reporting the failed check.
    Declines never count as supported hits. Score each reader separately
    even though the offline resolver is shared.
 
-[Meaning](../evals/gmPlan/offline/meaning.ts) checks whether the original
+Meaning checks whether the original
 language supports a different interpretation of a method or condition.
-[Review](../evals/gmPlan/offline/review.ts) checks effect compatibility,
+Review checks effect compatibility,
 preserves vetoes and renders one review-only counteroffer where available.
-[Tests](../evals/gmPlan/offline/opposites.eval.ts) exercise paired positive
-and negative examples. [Replay](../evals/gmPlan/offline/replay.ts) writes
+Tests exercise paired positive
+and negative examples. Replay writes
 derived rows separately. They preserve the historical calls as evidence.
 Their old usage and call times say nothing about offline performance.
 

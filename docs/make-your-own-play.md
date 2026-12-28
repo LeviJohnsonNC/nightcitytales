@@ -1,5 +1,8 @@
 # Make Your Own Play
 
+> Some of what this describes was taken out in December 2026 with the older jobs and their
+> Game Master ([what replaced them](one-gm.md)). The code is in the history of this repository.
+
 > “Keep Ganger 1 arguing with me while Luz gets to Staff.”
 
 The courier, the guard and the exit are three separate decisions. A diversion can
@@ -47,15 +50,15 @@ the preview tells you what is missing.
 ## Implementation and release
 
 The engine owns [legality and responses](../src/engine/intervention.ts) and
-[grounding the idea](../src/engine/protectionIntent.ts). The optional, metered
+grounding the idea. The optional, metered
 server classifier receives the input and public roster names. It can suggest
 a supported approach. A name absent from the player's words cannot be supplied
 by the model. Ambiguous, conditional or unsupported requests stay in review.
 Without the provider, players can still choose the pair and method themselves.
 
-[Forecasts](../src/features/play/protectionRoutes.ts) reuse the crew and
+Forecasts reuse the crew and
 dispatcher planners and the same successful intervention effect used at commit.
-[The controller](../src/features/play/intervention.ts) queues one opposed
+The controller queues one opposed
 `skill_check` receipt with the Action, exact roll and guard state in
 `save_encounter_state`. The existing scene version and payload hash accept an
 identical resend of the most recent save and reject a different decision from

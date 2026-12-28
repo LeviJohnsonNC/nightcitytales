@@ -3,25 +3,20 @@ import {
   DISTRICTS,
   LEDGER_EVENTS,
   MAX_SIGNALS,
-  NIGHT_AT_THE_OPERA,
-  advance,
   districtProfile,
   generateJob,
-  getBeat,
   getDistrict,
   holdPlacedEventData,
   jobFile,
   openTheJob,
   peopleAtHaunts,
   positionKey,
-  runtimeAtBeat,
   shopStock,
   shopsAt,
   startMission,
   startingState,
   type LifeSituation,
 } from "@/engine";
-import { operaApproaches } from "@/engine/missions/nightAtTheOpera";
 import { freshDb } from "@/features/life/__tests__/lifeTurnHarness";
 import { hauntPeople } from "@/features/life/lifeModel";
 import type { CampaignEvent, CampaignNpc } from "@/lib/backend";
@@ -269,56 +264,6 @@ describe("information on the Agent map", () => {
     expect(view(b, "jobs").notes.size).toBe(0);
     expect(view(b, "jobs").unplaced[0]!.detail).toContain("Get it to Ada");
     b.job.moves.push({ ...start, ended: "delivered" });
-    expect(mapJob(b)).toBeNull();
-  });
-
-  it("stops at a disclosed district if the offer never named its building", () => {
-    const b = make();
-    const m = generateJob(7);
-    b.campaign.phase = "job";
-    b.campaign.current_mission_id = m.id;
-    const offer = {
-      ...m.offer!,
-      district: "Heywood Docks",
-      districtKey: "heywood_docks",
-      placeKey: "s4",
-      placeName: "",
-      patronName: "Hidden patron",
-      opposition: "Secret guards",
-    };
-    b.mission = { ...m, offer };
-    b.runtime = startMission(m);
-    b.beat = getBeat(m, b.runtime.currentBeatId);
-    expect(mapJob(b)?.site).toBe("heywood_docks");
-    expect([...view(b, "jobs").terms.values()].join(" ")).not.toMatch(
-      /hidden patron|secret guards/,
-    );
-    offer.placeName = "Skiv's Counter";
-    expect(mapJob(b)?.site).toBe("s4");
-    b.runtime.missionId = "old-job";
-    expect(mapJob(b)).toBeNull();
-  });
-
-  it("waits for the Opera handbill, never follows a future exit, and drops inactive objectives", () => {
-    const b = make();
-    const m = NIGHT_AT_THE_OPERA;
-    b.campaign.phase = "job";
-    b.campaign.current_mission_id = m.id;
-    b.mission = m;
-    b.runtime = advance(m, startMission(m), "hook");
-    b.beat = getBeat(m, b.runtime.currentBeatId);
-    b.runtime.objectives.push({ id: "gone", text: "Hidden target", status: "done" });
-    expect(mapJob(b)?.site).toBeNull();
-    expect(mapJob(b)?.detail).not.toContain("Hidden target");
-    b.runtime = advance(m, b.runtime, operaApproaches[0].to);
-    b.beat = getBeat(m, b.runtime.currentBeatId);
-    expect(mapJob(b)?.site).toBe("f3");
-    b.runtime = runtimeAtBeat(m, "empty_office_hours");
-    b.beat = getBeat(m, b.runtime.currentBeatId);
-    expect(mapJob(b)?.site).toBe("f4");
-    b.runtime.status = "completed";
-    expect(mapJob(b)).toBeNull();
-    b.campaign.phase = "aftermath";
     expect(mapJob(b)).toBeNull();
   });
 });

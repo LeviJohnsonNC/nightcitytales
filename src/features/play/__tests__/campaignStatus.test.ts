@@ -14,16 +14,10 @@ import { CAMPAIGN_STATUSES } from "@/engine";
  * the vocabulary the database will actually accept.
  */
 const FILES = [
-  "playOps.ts",
   "playBundleOps.ts",
-  "playTurnOps.ts",
-  "playRoleOps.ts",
-  "playTruthOps.ts",
   "playSettleOps.ts",
-  "playSceneOps.ts",
   "usePlay.ts",
   "PlayScreen.tsx",
-  "combatFlow.ts",
   "encounterModel.ts",
 ];
 

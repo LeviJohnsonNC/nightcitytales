@@ -20,6 +20,8 @@ import {
 
 export const FIGHT_SOURS: number = data.marks.sours;
 export const GRUDGES_MOST: number = data.marks.grudgesMost;
+/** Days before somebody with a grudge does something about it. */
+export const GRUDGE_DUE_DAYS: number = data.marks.grudgeDays;
 export const REPAIR_DAYS: number = data.marks.repairDays;
 
 type Person = { id: string; name: string };

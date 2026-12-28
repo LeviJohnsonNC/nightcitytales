@@ -4,12 +4,7 @@
  * player's behalf stays inspectable — the traceability the build depends on.
  */
 import type { OpposedCheckResult, SkillCheckResult } from "@/engine";
-import {
-  appendCampaignEvent,
-  type CampaignEvent,
-  type CampaignEventInsert,
-  type Json,
-} from "@/lib/backend";
+import { type CampaignEvent, type CampaignEventInsert, type Json } from "@/lib/backend";
 
 export type SkillCheckContext = {
   /** The skill id checked, e.g. "handgun". */
@@ -67,23 +62,6 @@ export function skillCheckEvent(
   };
 }
 
-/** Context shared by a combat check receipt and the control that reads it back. */
-export function readSkillCheckIntent(event: CampaignEvent, encounterId: string, intent: string) {
-  const data = event.data as { intent?: unknown; encounter_id?: unknown } | null;
-  return (
-    event.type === "skill_check" && data?.intent === intent && data.encounter_id === encounterId
-  );
-}
-
-/** Resolve-and-record helper: append the check to the ledger, returning the row. */
-export async function logSkillCheck(
-  campaignId: string,
-  result: SkillCheckResult,
-  context: SkillCheckContext = {},
-): Promise<CampaignEvent> {
-  return appendCampaignEvent(skillCheckEvent(campaignId, result, context));
-}
-
 /**
  * How an opposed roll reads in the log: both totals, and the margin between
  * them. A tie is called out by name, because losing one is not the same as
@@ -134,41 +112,6 @@ export function opposedCheckEvent(
     data: data as unknown as Json,
     ...(context.beatId ? { beat_id: context.beatId } : {}),
   };
-}
-
-/** Resolve-and-record helper for an opposed check. */
-export async function logOpposedCheck(
-  campaignId: string,
-  result: OpposedCheckResult,
-  context: SkillCheckContext & { npcKey?: string } = {},
-): Promise<CampaignEvent> {
-  return appendCampaignEvent(opposedCheckEvent(campaignId, result, context));
-}
-
-export function combatCheckAwaitingNarration(events: CampaignEvent[], encounterId: string) {
-  const narrated = new Set(
-    events
-      .filter((event) => event.type === "gm_narration")
-      .map((event) => (event.data as { resolvedCheckId?: unknown } | null)?.resolvedCheckId),
-  );
-  for (let i = events.length - 1; i >= 0; i--) {
-    const event = events[i]!;
-    if (event.type !== "skill_check") continue;
-    const data = event.data as {
-      encounter_id?: unknown;
-      prompt_event_id?: unknown;
-      combat_narration?: unknown;
-    } | null;
-    if (
-      data?.encounter_id === encounterId &&
-      typeof data.prompt_event_id === "string" &&
-      typeof data.combat_narration === "string" &&
-      !narrated.has(data.prompt_event_id)
-    ) {
-      return { event, promptId: data.prompt_event_id, input: data.combat_narration };
-    }
-  }
-  return null;
 }
 
 /** An automatic roll, as the log shows it by default: one short line. */

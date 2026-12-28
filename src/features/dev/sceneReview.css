@@ -50,9 +50,6 @@
   min-height: 280px;
   overflow: hidden;
 }
-.scene-review .combat-screen {
-  height: 100dvh;
-}
 @media (max-width: 600px) {
   .scene-review-controls {
     padding: 10px;
@@ -62,9 +59,6 @@
     flex: none;
     height: 65dvh;
     min-height: 360px;
-  }
-  .scene-review .combat-screen {
-    height: 100dvh;
   }
 }
 .scene-review-controls label {
@@ -108,4 +102,16 @@
 .scene-review-summary a {
   color: #7dd9cf;
   text-decoration: underline;
+}
+
+/* The board's canvas fills whatever holds it; the CSS box is independent of the WebGL backing size. */
+.scene-review-canvas .courtyard-canvas {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.scene-review-canvas .courtyard-canvas canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
 }

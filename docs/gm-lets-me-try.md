@@ -1,5 +1,8 @@
 # The GM Lets Me Try · Milestone 4
 
+> Written about the older fight board, which was taken out in December 2026 with its `/combat`
+> page ([what replaced it](skirmish.md)). The code is in the history of this repository.
+
 A player can watch two people to work out who is in charge. The GM can
 offer a way to study their composure and explain how much that tells them.
 A player can also bargain for room. Before they spend an Action, they need

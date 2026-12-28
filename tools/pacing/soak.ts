@@ -2,21 +2,14 @@
  * The career soak, as a report.
  *
  *   bun run tools/pacing/soak.ts            # the default sweep
- *   bun run tools/pacing/soak.ts --combat   # compare the three combat profiles
- *   bun run tools/pacing/soak.ts --mixed    # compare careers that mix those profiles
  *   bun run tools/pacing/soak.ts --careers 2000 --horizon 365
  *
  * Plays careers through the engine (`src/features/dev/careerSim.ts`) under
  * stated playstyles and job cadences, and prints how long the climb takes, whether
  * the money holds, and any invariant a career broke. Read the header of the sim
- * before trusting a number: playstyles, cadences and combat exposure are assumptions.
+ * before trusting a number: playstyles and cadences are assumptions.
  */
 import { JOB_TIERS, startingLifestylePlan, ROLE_OPENING_IDS } from "@/engine";
-import {
-  CAREER_COMBAT,
-  CAREER_COMBAT_MIXES,
-  type CareerCombatProfile,
-} from "@/features/dev/careerCombat";
 import { median, PLAYSTYLES, sweep, type SweepRow } from "@/features/dev/careerSim";
 
 const arg = (name: string, fallback: number): number => {
@@ -34,90 +27,6 @@ const day = (r: { median: number | null; reached: number }): string =>
     : `d${Math.round(r.median ?? 0)}${r.reached < 1 ? ` (${Math.round(r.reached * 100)}%)` : ""}`;
 const eb = (n: number | null): string => (n === null ? "-" : `${Math.round(n)}`);
 const pct = (n: number): string => `${Math.round(n * 100)}%`;
-
-function printCombatComparison(mixed: boolean): number {
-  console.log(
-    `Combat comparison — ${CAREERS} careers per row, ${HORIZON} days, ${START_EB}eb to start.\n` +
-      (mixed
-        ? "Each offer draws one scripted encounter profile.\n"
-        : "Each row repeats one scripted encounter profile.\n") +
-      "All use BODY 6, Kevlar and a Very Heavy Pistol.\n" +
-      "Offers use the generated fee and pay on objective completion. Recover to full HP, then take\n" +
-      "the next scheduled job. Repair and replace rounds only if affordable. Net/job covers\n" +
-      "survived jobs after purchases made and before bills. End balances cover surviving careers.\n",
-  );
-  for (const script of Object.values(CAREER_COMBAT)) {
-    const bursts = script.shotsByRound.join(" / ") || "0";
-    console.log(`  ${script.label}: ${bursts} incoming shots by round.`);
-  }
-  const violations: string[] = [];
-  const profiles = Object.keys(CAREER_COMBAT) as CareerCombatProfile[];
-  if (mixed) {
-    console.log("\nAssumed offer mix (clean escape / holdout / withdrawal):");
-    for (const mix of CAREER_COMBAT_MIXES) {
-      console.log(`  ${mix.label}: ${mix.weights.map(([, weight]) => pct(weight)).join(" / ")}`);
-    }
-  }
-  const modes = mixed ? CAREER_COMBAT_MIXES : profiles;
-  const cadences = mixed ? [4, 7, 14] : [4, 7];
-  const rows = modes.flatMap((combat) =>
-    cadences.map((daysBetweenJobs) => {
-      const { row, careers } = sweep({
-        playstyle: PLAYSTYLES[1]!,
-        combat,
-        daysBetweenJobs,
-        startingEb: START_EB,
-        spend: "rank",
-        careers: CAREERS,
-        horizon: HORIZON,
-      });
-      const survivors = careers.filter((career) => career.deathDay === null);
-      const jobs = careers.flatMap((career) => career.combatJobs);
-      const livingJobs = jobs.filter((job) => job.outcome !== "died");
-      const restDays = livingJobs.flatMap((job) => job.recoveryDays ?? []);
-      const missed = careers.map((career) => career.offersMissedRecovering);
-      violations.push(...careers.flatMap((career) => career.violations));
-      return {
-        profile: typeof combat === "string" ? CAREER_COMBAT[combat].label : combat.label,
-        "offer every": `${daysBetweenJobs}d`,
-        ...(mixed && {
-          "attempted mix": jobs.length
-            ? profiles
-                .map((profile) =>
-                  pct(jobs.filter((job) => job.profile === profile).length / jobs.length),
-                )
-                .join(" / ")
-            : "-",
-        }),
-        "completed jobs": jobs.length
-          ? pct(jobs.filter((job) => job.outcome === "escaped").length / jobs.length)
-          : "-",
-        "agreed/job eb": eb(median(jobs.map((job) => job.agreed))),
-        "upkeep/job eb": eb(median(livingJobs.map((job) => job.armorCost + job.ammoCost))),
-        "net/job eb": eb(median(livingJobs.map((job) => job.paid - job.armorCost - job.ammoCost))),
-        "rest days median/max": restDays.length
-          ? `${median(restDays)}/${restDays.reduce((max, days) => Math.max(max, days), 0)}`
-          : "-",
-        "missed offers/career": median(missed) ?? "-",
-        ...(mixed && {
-          "missed any offer": pct(missed.filter((n) => n > 0).length / careers.length),
-        }),
-        "died by horizon": pct(1 - survivors.length / careers.length),
-        "ever behind on rent": pct(row.everBehind),
-        "end eb": eb(median(survivors.map((career) => career.days.at(-1)?.eurobucks ?? START_EB))),
-      };
-    }),
-  );
-  console.table(rows);
-  console.log(
-    `Invariants: ${violations.length === 0 ? "none broken" : `${violations.length} BROKEN`}`,
-  );
-  for (const violation of violations.slice(0, 10)) console.log(`  ${violation}`);
-  return violations.length === 0 ? 0 : 1;
-}
-
-const mixed = process.argv.includes("--mixed");
-if (mixed || process.argv.includes("--combat")) process.exit(printCombatComparison(mixed));
 
 function print(rows: SweepRow[]): void {
   console.log(

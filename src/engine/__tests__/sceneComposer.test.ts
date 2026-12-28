@@ -3,7 +3,6 @@ import {
   composeScene,
   readSceneManifest,
   readBattlefieldSnapshot,
-  northHeywoodScene,
   blockedTiles,
   reachableTiles,
   tileKey,
@@ -179,12 +178,6 @@ describe("composed places", () => {
     if (fault === "zone") env.clusters[0]!.zoneId = "missing";
     if (fault === "unversioned") layout.version = 1;
     expect(() => readBattlefieldSnapshot(layout)).toThrow();
-  });
-  it("preserves version-one geometry and scenic dispatch", () => {
-    const legacy = northHeywoodScene();
-    expect(readSceneManifest({ version: 1, scene: legacy })).toEqual(legacy);
-    expect(legacy.layout.version).toBe(1);
-    expect(legacy.layout.arena.environment).toBeUndefined();
   });
   it("rotates cover sections without changing IDs or material rules", () => {
     const prop = battlefieldProp("sedan")!,

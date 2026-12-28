@@ -207,7 +207,7 @@ export function photograph(studio: Studio, sitter: Sitter, width: number, height
   const at: V = [local[0]! * y + local[1]! * x, -local[0]! * x + local[1]! * y, local[2]!];
   const px = metre * WIDE * sitter.size * k;
   const [across, up] = [dot(at, RIGHT) * px, dot(at, UP) * px];
-  studio.stamp([sitter], 1, width * k, height * k, metre * WIDE * k, {
+  studio.stamp(sitter, width * k, height * k, metre * WIDE * k, {
     x: width * k * 0.5 - across,
     y: height * k * (tall ? 0.5 : hat ? 0.449 : 0.415) + up,
   });

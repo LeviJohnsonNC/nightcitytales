@@ -96,7 +96,7 @@ canvas pattern fills do not mip-map and the slab joints and slats would shimmer.
 
 Chromium (Playwright build 1194, software GL), `/scene-review`, the shared renderer.
 Captures are unedited screenshots of the canvas, driven by the page's own controls
-with `tools/scenes/material-evidence.mjs`; they are JPEG-encoded at the capture
+with `tools/scenes/material-evidence.mjs` (since removed); they are JPEG-encoded at the capture
 step (quality 92). Before = `main` at 7832f4b, after = this branch.
 
 | View                                         | Before                                                          | After                                                         |

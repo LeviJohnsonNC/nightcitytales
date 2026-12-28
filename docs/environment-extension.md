@@ -1,5 +1,8 @@
 # Residential, warehouse and garage extension
 
+> Written about the older fight board, which was taken out in December 2026 with its `/combat`
+> page ([what replaced it](skirmish.md)). The code is in the history of this repository.
+
 Nine additional authored layouts reuse the shared composer and shipping renderer.
 Together with office/nightclub, this adds fifteen layouts to the Phase 1 proof.
 The review menu now offers seven environment families with three variations each.

@@ -17,22 +17,10 @@ import { findNpc, isPerson } from "@/features/cast/npcDirectory";
 import { regular, matchesCast } from "@/features/life/faces/identity";
 import { paintedOpponent } from "./opponents";
 import { regularDrawing } from "@/features/life/faces/wardrobe";
-import { fieldLook } from "../lastCallAppearance";
 import type { Colors } from "./peoplePaint";
 
 export type OutfitId = keyof typeof drawn.outfits;
 export type HeadId = string;
-export type WeaponKind =
-  | "pistol"
-  | "heavyPistol"
-  | "smg"
-  | "shotgun"
-  | "rifle"
-  | "launcher"
-  | "knife"
-  | "sword"
-  | "club"
-  | "bow";
 export type Build = "m" | "w";
 export type Appearance = {
   style?: {
@@ -256,42 +244,6 @@ export const personAppearance = (
 ): Appearance =>
   dress(who.key, fullLook({ ...who, look: who.look, otherwise: "street" }), who.name, 0, taken);
 
-/** The people a job was written around have their own look, which its badges show too. */
-const STAGED: Record<string, { wear: OutfitId; head: HeadId; build: Build }> = {
-  enforcer: { wear: "merc", head: "riot", build: "m" },
-  lookout: { wear: "runner", head: "hood", build: "w" },
-  ren: { wear: "worker", head: "goggles", build: "m" },
-  kit: { wear: "hivis", head: "hardhat", build: "w" },
-  val: { wear: "hoodie", head: "hood", build: "w" },
-  dispatcher: { wear: "office", head: "visor", build: "w" },
-  arc: { wear: "guard", head: "riot", build: "m" },
-  cross: { wear: "guard", head: "hoodmask", build: "m" },
-  crest: { wear: "guard", head: "mohawk", build: "w" },
-};
-
-/** Whether a badge was drawn for one person in particular, rather than for anybody. */
-export const isStaged = (badge: string | undefined) => !!badge && badge in STAGED;
-
-function staged(actor: Person, data: CombatantData, live: LiveEncounter): Appearance | null {
-  const badge = fieldLook(actor, data, live.sceneContext);
-  const spec = badge && STAGED[badge.id];
-  if (!spec) return null;
-  const seed = seedOf(badge.id);
-  return {
-    ...spec,
-    sitter: { seed },
-    colors: {
-      ...inColor(spec.wear, outfits[spec.wear]!.colors[0]!, badge.color),
-      trim: badge.seam,
-      glow: badge.color,
-      skin: pick(seed, "skin", drawn.skin),
-      hair: pick(seed, "hair", drawn.hair.natural),
-    },
-    hat: { extra: badge.color },
-    size: 1,
-  };
-}
-
 /** The player's own character, the same in a fight and out of one. */
 export function playerAppearance(
   name: string,
@@ -334,7 +286,7 @@ export function playerAppearance(
 
 /** Everybody in a fight, by id. `before` is anybody already drawn, who stays as they are. */
 export function appearances(
-  live: Pick<LiveEncounter, "id" | "state" | "data" | "sceneContext">,
+  live: Pick<LiveEncounter, "id" | "state" | "data">,
   before: ReadonlyMap<string, Appearance> = new Map(),
 ): Map<string, Appearance> {
   const taken: Taken = { outfits: new Set(), heads: new Set(), glows: [] };
@@ -369,12 +321,6 @@ export function appearances(
       out.set(id, kept);
       continue;
     }
-    const written = isPlayer ? null : staged(actor, data, live as LiveEncounter);
-    if (written) {
-      taken.heads.add(written.head);
-      out.set(id, written);
-      continue;
-    }
     if (isPlayer) {
       out.set(id, playerAppearance(name, data.look, fight, taken));
       continue;
@@ -390,44 +336,8 @@ export function appearances(
   return out;
 }
 
-/** What somebody has in their hands, or null for fists. The player's is what they raised. */
-export function weaponIn(weapon: {
-  weaponName: string;
-  rangeType: string | null;
-  meleeWeapon?: string | undefined;
-}): WeaponKind | null {
-  const { rangeType, weaponName, meleeWeapon } = weapon;
-  if (rangeType) {
-    if (/launcher|flame|rocket/.test(rangeType)) return "launcher";
-    if (/shotgun/.test(rangeType)) return "shotgun";
-    if (/rifle/.test(rangeType)) return "rifle";
-    if (/smg/.test(rangeType)) return "smg";
-    if (/bow/.test(rangeType)) return "bow";
-    return /heavy/i.test(weaponName) ? "heavyPistol" : "pistol";
-  }
-  const swung = `${meleeWeapon ?? ""} ${weaponName}`.toLowerCase();
-  if (!swung.trim() || /brawl|unarmed|fist|martial/.test(swung)) return null;
-  if (/knife|light|razor|wolver|shiv|bottle/.test(swung)) return "knife";
-  if (/heavy|katana|sword|mono|machete/.test(swung)) return "sword";
-  return "club";
-}
-
-/** The same, of something in the player's own kit. */
-export const raisedKind = (w: {
-  itemId: string;
-  name: string;
-  melee: boolean;
-  rangeType: string | null;
-}) =>
-  weaponIn({
-    weaponName: w.name,
-    rangeType: w.rangeType,
-    meleeWeapon: w.melee ? w.itemId : undefined,
-  });
-
 /** The names of the pictures somebody is put together from, the furthest back first. */
-export const partsOf = (look: Appearance, weapon: WeaponKind | null): string[] => [
+export const partsOf = (look: Appearance): string[] => [
   `body/${look.wear}-${look.build}`,
   `head/${look.head}-${look.build}`,
-  ...(weapon ? [`weapon/${weapon}`] : []),
 ];

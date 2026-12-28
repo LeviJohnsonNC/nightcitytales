@@ -1,6 +1,7 @@
 import { head, set } from "./acting";
+import { optic } from "./movement";
 import { plate, sitting } from "./sitting";
-import { add, arc, bell, ease, joint, spot, type Take, type Surface } from "./stage";
+import { add, arc, bell, ease, joint, spot, type Take } from "./stage";
 
 const coat = `M-3 392 L11 363 Q17 344 46 344 L131 336 L151 293 Q164 272 182 268
  L190 212 L315 218 L310 288 L341 309 L358 357 L424 379 Q448 382 450 408 L517 594 L518 688 L-3 688Z`;
@@ -15,45 +16,6 @@ const posture = (t: number) =>
     [-1.25 * level(t), 0, 0.33 * level(t)],
     [-1.66 * level(t), 1.84 * level(t) - 1.27 * air(t), 2.3 * air(t)],
   );
-
-// Only the existing lens, on her left. The aperture is in eye space,
-// under the lids. Preserve the original white catchlight above the blades.
-function optic(layer: Surface, x: number, y: number, radius: number): Surface {
-  return {
-    ...layer,
-    rig(t) {
-      const pose = layer.rig(t);
-      const stop = bell(t - 0.49, 0.15) - 0.25 * bell(t - 0.81, 0.14);
-      return {
-        ...pose,
-        detail(pixels, w) {
-          const r = radius * 2;
-          for (let j = -r; j <= r; j++)
-            for (let i = -r; i <= r; i++) {
-              const u = i / r,
-                v = (j / r) * 1.24;
-              const a = Math.atan2(v, u) + 0.26 * stop;
-              const d = Math.hypot(u, v) * Math.cos(Math.asin(Math.sin(a * 4)) / 4);
-              if (d > 1) continue;
-              const hole = 0.34 - 0.17 * stop;
-              const rim = bell(d - hole - 0.08, 0.086);
-              const blades =
-                (1 - ease(hole, hole + 0.07, d)) * (1 - spot(u, v, -0.3, -0.25, 0.17, 0.16));
-              const sheen =
-                bell(u + 0.72 - 1.16 * ease(0.21, 0.71, t), 0.08) * bell(d - 0.67, 0.27);
-              const k = (Math.round(y * 2 + j) * w + Math.round(x * 2 + i)) * 3;
-              for (let c = 0; c < 3; c++) {
-                const pigment = pixels[k + c];
-                const light = [16, 34, 45][c] * rim + [35, 36, 42][c] * sheen;
-                pixels[k + c] = Math.max(0, Math.min(255, pigment * (1 - 0.68 * blades) + light));
-              }
-            }
-          pose.detail?.(pixels, w);
-        },
-      };
-    },
-  };
-}
 
 export const ilsa: Take = {
   source: "public/images/cast/ilsa-braun.webp",

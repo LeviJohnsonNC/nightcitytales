@@ -1,5 +1,8 @@
 # A playable board while scenery loads
 
+> Written about the older fight board, which was taken out in December 2026 with its `/combat`
+> page ([what replaced it](../skirmish.md)). The code is in the history of this repository.
+
 [Review #474](https://github.com/LeviJohnsonNC/nightcitytales/pull/474) · [Published report for #473](README.md#published-retest) · [Hosted recheck](#hosted-recheck)
 
 The tactical diagram takes input as soon as the board is available. **Loading art…** appears under the camera switch. Use **Diagram view** to stop the build and stay on the diagram. **Scenic view** starts it again. If an essential sheet fails, the diagram stays available and the same button retries. The diagram and scenery share one camera, selection and turn. A completed scene sleeps while hidden and resumes on return. Leaving the board releases it. A page reload still requires a fresh build.

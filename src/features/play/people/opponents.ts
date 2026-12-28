@@ -1,4 +1,4 @@
-import { findNpcNumbered } from "@/features/cast/npcDirectory";
+import { findNpc } from "@/features/cast/npcDirectory";
 import { lookForProfile, type PersonLook } from "@/engine/personLook";
 import type { Appearance } from "./appearance";
 
@@ -118,7 +118,10 @@ export const opponents = {
 } as const satisfies Record<string, Study>;
 export type Opponent = keyof typeof opponents;
 export function paintedOpponent(key: string, name: string, look: PersonLook) {
-  const id = findNpcNumbered(name)?.id;
+  // The solo scavver and ganger also sit for the first member of
+  // their respective crews. Larger crews use the remaining seeded faces.
+  const numbered = /^(.+) 1$/.exec(name.trim());
+  const id = (findNpc(name) ?? (numbered ? findNpc(numbered[1]!) : null))?.id;
   if (!id || !Object.hasOwn(opponents, id)) return;
   const { profile, number, ...drawing } = opponents[id as Opponent];
   // A custom character can share a dossier name. Match buildForce's key

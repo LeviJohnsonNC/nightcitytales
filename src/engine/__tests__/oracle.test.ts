@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  COMPLICATION,
   MAX_QUESTION_LENGTH,
   OPEN_QUESTION,
   ORACLE_TABLES,
@@ -12,7 +11,6 @@ import {
   entryFor,
   getOracleTable,
   isAnswerableQuestion,
-  isRealComplication,
   looksForWork,
   rollOracle,
   streetIntrudes,
@@ -94,11 +92,6 @@ describe("nothing happens, most of the time", () => {
     expect(offer.from).toBe(WORK_ON_THE_WIRE.die);
     expect(offer.to).toBe(WORK_ON_THE_WIRE.die);
   });
-
-  it("leaves the job clean on one face of the complication die", () => {
-    const clean = COMPLICATION.entries.find((e) => e.key === "none")!;
-    expect(clean.to - clean.from + 1).toBe(1);
-  });
 });
 
 describe("entryFor", () => {
@@ -139,7 +132,7 @@ describe("rollOracle", () => {
   });
 
   it("carries the table's visibility onto the result", () => {
-    const secret = rollOracle(COMPLICATION, faceRng(COMPLICATION, 1));
+    const secret = rollOracle(OPEN_QUESTION, faceRng(OPEN_QUESTION, 1));
     expect(secret.visibility).toBe("secret");
   });
 
@@ -198,8 +191,8 @@ describe("rollOracle", () => {
   });
 
   it("is deterministic for a given seed, so a day's roll can be replayed", () => {
-    const a = rollOracle(COMPLICATION, seededRng(1312));
-    const b = rollOracle(COMPLICATION, seededRng(1312));
+    const a = rollOracle(STREET, seededRng(1312));
+    const b = rollOracle(STREET, seededRng(1312));
     expect(a.face).toBe(b.face);
     expect(a.key).toBe(b.key);
   });
@@ -234,13 +227,6 @@ describe("reading results", () => {
     expect(streetIntrudes(rollOracle(STREET, faceRng(STREET, 10)))).toBe(true);
     expect(streetIntrudes(rollOracle(STREET, faceRng(STREET, 9)))).toBe(true);
     expect(streetIntrudes(rollOracle(STREET, faceRng(STREET, 8)))).toBe(false);
-  });
-
-  it("calls every complication real except the clean brief", () => {
-    for (const entry of COMPLICATION.entries) {
-      const result = rollOracle(COMPLICATION, faceRng(COMPLICATION, entry.from));
-      expect(isRealComplication(result)).toBe(entry.key !== "none");
-    }
   });
 
   it("describes a roll for the ledger with its table and its arithmetic", () => {

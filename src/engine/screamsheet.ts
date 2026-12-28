@@ -46,7 +46,6 @@ import {
   payloadOf,
   readJobSettledEventData,
   readJobSettledMeta,
-  readEvidenceEnding,
   readStoryEnd,
   readLifeFightMarks,
   readPlaceChangedEventData,
@@ -351,19 +350,6 @@ export function screamsheet(input: ScreamsheetInput): SheetItem[] {
       meta.placeKey ?? mission?.offer?.placeKey ?? null,
       mission?.offer?.districtKey,
     );
-    if (readEvidenceEnding(event.data) === "leaked" && mission?.investigation && mission.offer) {
-      items.push({
-        key: `leak:${event.id}`,
-        seq: event.seq,
-        day: meta.day,
-        kind: "job",
-        tone: "neutral",
-        kicker: "LEAKED FILE",
-        headline: `Signed record ties ${mission.offer.patronName} to disappearance in ${mission.offer.district}`,
-        deck: `The file on ${mission.investigation.subject} bears the signature of ${mission.investigation.source}.`,
-        ...where,
-      });
-    }
     // A story writes its own headline, or there is not one.
     const told = readStoryEnd(event.data);
     if (told?.news)

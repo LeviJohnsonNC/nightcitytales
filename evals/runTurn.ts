@@ -3,19 +3,13 @@
  * something the checks can read.
  *
  * The four fields of the model call — model, schema, system, prompt — are the
- * only thing here that restates what `gmTurn.server.ts` and `lifeTurn.server.ts`
- * do, because those are server functions behind auth middleware and cannot be
- * called from a script. Everything else is imported from them: the same system
- * prompts, the same wire schemas, the same normalizers. If the real call ever
+ * only thing here that restates what `lifeTurn.server.ts` does, because that is a
+ * server function behind auth middleware and cannot be called from a script.
+ * Everything else is imported from it: the same system prompt, the same wire
+ * schema, the same normalizer. If the real call ever
  * grows a temperature or a maxTokens, it has to be added here too, and that is
  * the one drift this file can suffer.
  */
-import {
-  normalizeGmResponse,
-  salvageGmResponse,
-  GmWireResponseSchema,
-  type GmResponse,
-} from "@/features/gm/gmResponse";
 import { normalizeLifeResponse, LifeWireResponseSchema } from "@/features/life/lifeResponse";
 import type { CheckableTurn } from "@/features/narration/narratorChecks";
 import { createOpenAIProvider, OPENAI_BASE_URL, textModelFor } from "@/lib/openai.server";
@@ -100,61 +94,6 @@ export async function runTurn(scenario: Scenario, model: string): Promise<TurnRe
   const { generateObject } = await import("ai");
   const gateway = await providerFor(provider);
   model = provider.modelId(model);
-
-  if (scenario.narrator === "gm") {
-    // Play salvages a reply that was prose instead of the object
-    // (gmTurn.server.ts), so the eval does too: otherwise one of those turns
-    // fails the whole scenario and every check in it goes unmeasured.
-    let gm: GmResponse;
-    let servedModel: string | null = null;
-    try {
-      const { object, response } = await generateObject({
-        model: gateway(model),
-        schema: GmWireResponseSchema,
-        system: scenario.system,
-        prompt: scenario.packet,
-        ...(MAX_OUTPUT_TOKENS ? { maxOutputTokens: MAX_OUTPUT_TOKENS } : {}),
-      });
-      gm = normalizeGmResponse(object);
-      servedModel = response.modelId ?? null;
-    } catch (error) {
-      const text = (error as { text?: unknown })?.text;
-      const salvaged = salvageGmResponse(typeof text === "string" ? text : null);
-      if (!salvaged) throw error;
-      gm = salvaged;
-    }
-    return {
-      servedModel,
-      raw: gm,
-      turn: {
-        narration: gm.narration,
-        offeredOptions: gm.suggestedActions.map((a) => a.label),
-        npcKeys: gm.proposedActions.flatMap((a) => ("npcKey" in a && a.npcKey ? [a.npcKey] : [])),
-        observations: gm.observations.map((o) => o.observation),
-        walkOns: gm.walkOns.map((w) => w.subject),
-        walkOnNames: gm.walkOns.flatMap((w) => (w.name ? [w.name] : [])),
-        proposedActionCount: gm.proposedActions.length,
-        checks: gm.proposedActions.flatMap((a) =>
-          a.kind === "skill_check"
-            ? [{ skillId: a.skillId, dv: a.dv, lowStakes: a.stakes === "low" }]
-            : [],
-        ),
-        facedowns: gm.proposedActions.filter((a) => a.kind === "facedown").length,
-        opposed: gm.proposedActions.flatMap((a) =>
-          a.kind === "opposed_check"
-            ? [
-                {
-                  skillId: a.skillId,
-                  npcKey: a.npcKey,
-                  opposingSkillId: a.opposingSkillId,
-                  opposingTotal: a.opposingSkillLevel + a.opposingStatValue,
-                },
-              ]
-            : [],
-        ),
-      },
-    };
-  }
 
   const { object, response } = await generateObject({
     model: gateway(model),

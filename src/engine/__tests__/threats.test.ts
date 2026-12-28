@@ -13,14 +13,9 @@ import {
   DEFAULT_THREAT_KEY,
   FORCES,
   FORCE_SIZES,
-  THREAT_KEYS,
   THREAT_PROFILES,
   buildForce,
-  combatNumber,
-  describeForce,
   forceFor,
-  isThreatKey,
-  preferredRange,
   rollForceSize,
   seededRng,
   singleShotDV,
@@ -30,7 +25,7 @@ import {
 
 describe("the threat table", () => {
   it("has a unique key for every profile", () => {
-    expect(new Set(THREAT_KEYS).size).toBe(THREAT_PROFILES.length);
+    expect(new Set(THREAT_PROFILES.map((p) => p.key)).size).toBe(THREAT_PROFILES.length);
   });
 
   it("gives every profile numbers a fight can actually use", () => {
@@ -50,8 +45,7 @@ describe("the threat table", () => {
     // A range type the table has no column for would mean no DV, which means
     // the engine silently declines to resolve the attack at all.
     for (const p of THREAT_PROFILES) {
-      if (p.rangeType)
-        expect(singleShotDV(p.rangeType, preferredRange(p.rangeType))).not.toBeNull();
+      if (p.rangeType) expect(singleShotDV(p.rangeType, 6)).not.toBeNull();
       else expect(weaponProfile(p.meleeWeapon!).melee).toBe(true);
     }
   });
@@ -91,6 +85,9 @@ describe("the threat table", () => {
   });
 });
 
+const combatNumber = (p: (typeof THREAT_PROFILES)[number]) =>
+  (p.meleeWeapon ? (p.dex ?? p.ref) : p.ref) + p.attackSkill;
+
 describe("threatFor", () => {
   it("finds a profile the engine knows", () => {
     expect(threatFor("solo").name).toBe("Solo");
@@ -100,12 +97,6 @@ describe("threatFor", () => {
     expect(threatFor("cyber_dragon").key).toBe(DEFAULT_THREAT_KEY);
     expect(threatFor(null).key).toBe(DEFAULT_THREAT_KEY);
     expect(threatFor(undefined).key).toBe(DEFAULT_THREAT_KEY);
-  });
-
-  it("knows its own keys", () => {
-    expect(isThreatKey("ganger")).toBe(true);
-    expect(isThreatKey("cyber_dragon")).toBe(false);
-    expect(isThreatKey(9)).toBe(false);
   });
 });
 
@@ -127,7 +118,7 @@ describe("forces", () => {
     for (const force of FORCES) {
       for (const size of FORCE_SIZES) {
         for (const entry of force.sizes[size]) {
-          expect(isThreatKey(entry.profile)).toBe(true);
+          expect(threatFor(entry.profile).key).toBe(entry.profile);
         }
       }
     }
@@ -204,17 +195,5 @@ describe("rollForceSize", () => {
     for (let seed = 0; seed < 400; seed += 1) {
       expect(rollForceSize(seededRng(seed))).not.toBe("overwhelming");
     }
-  });
-});
-
-describe("describeForce", () => {
-  it("counts repeats rather than listing them", () => {
-    const line = describeForce(buildForce(forceFor("corporate"), "overwhelming"));
-    expect(line).toContain("4× Corporate Security");
-    expect(line).toContain("2× Militech Contractor");
-  });
-
-  it("says so when nobody is waiting", () => {
-    expect(describeForce([])).toBe("nobody");
   });
 });

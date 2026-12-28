@@ -1,6 +1,9 @@
 # Milestone 5 · frozen cases and replay
 
-[Findings and scope](gm-plan-experiment.md) · [Synthetic prompts and labels](../evals/gmPlan/cases.ts) · [Effect checks](../evals/gmPlan/menu.ts)
+> Some of what this describes was taken out in December 2026 with the older jobs and their
+> Game Master ([what replaced them](one-gm.md)). The code is in the history of this repository.
+
+[Findings and scope](gm-plan-experiment.md) · Synthetic prompts and labels · Effect checks
 
 O and G are paraphrases of the Office and Garage proposals. X denotes
 additional tactical cases. L denotes ordinary Life probes using a synthetic

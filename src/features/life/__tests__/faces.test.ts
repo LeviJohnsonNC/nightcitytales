@@ -8,10 +8,8 @@
  */
 import { describe, expect, it } from "vitest";
 import content from "@/data/cast/cast-content.json";
-import { NIGHT_AT_THE_OPERA, getBeat, shopsAt, tagsOf } from "@/engine";
+import { shopsAt, tagsOf } from "@/engine";
 import GAMEPLAY from "@/data/atlas/places.gameplay.json";
-import { renderGmUserPrompt, buildGmContext } from "@/features/gm/gmContext";
-import { npcSummaries } from "@/features/play/playModel";
 import type { CampaignNpc } from "@/lib/backend";
 import { alsoHereAt } from "../alsoHere";
 import { renderLifeUserPrompt, type LifeContext } from "../lifeContext";
@@ -68,35 +66,6 @@ describe("people in the packet", () => {
     );
     expect(prompt).toMatch(/- Ilsa Bräun \[[^\]]+\]/);
     expect(prompt).toContain("    Seen as: woman, middle-aged");
-  });
-
-  it("prints it in a job turn too", () => {
-    const beat = getBeat(NIGHT_AT_THE_OPERA, "getting_tickets");
-    const [npc] = npcSummaries([row('Marcus "Tally" Oyelaran')], 1);
-    const prompt = renderGmUserPrompt(
-      buildGmContext({
-        mission: NIGHT_AT_THE_OPERA,
-        beat,
-        availableExits: beat.exits,
-        character: {
-          name: "Vincent Kang",
-          role: "solo",
-          hp: 40,
-          hpMax: 40,
-          woundState: "none",
-          humanity: 44,
-          humanityMax: 60,
-          eurobucks: 1030,
-          stats: { ref: 8, body: 6 },
-          keySkills: [{ skill: "Handgun", id: "handgun", base: 14 }],
-        },
-        objectives: [],
-        npcsPresent: [npc!],
-        recentEvents: [],
-      }),
-      "I talk to him",
-    );
-    expect(prompt).toContain("Seen as: man, middle-aged");
   });
 
   it("says nothing for somebody it has no picture of", () => {

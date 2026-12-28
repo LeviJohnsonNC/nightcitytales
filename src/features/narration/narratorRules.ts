@@ -1,9 +1,9 @@
 /**
- * The rules both narrators run on.
+ * The rules a narrator runs on, each written once.
  *
- * Life and Jobs are deliberately separate prompts — lifeSystemPrompt.ts says
- * why, and that separation stands. But five sections were the same rule written
- * twice, and by the time anyone compared them no two copies said the same thing:
+ * There were two narrators when this file was made: Life, and a Job one that has
+ * since gone (Life's Game Master runs every job now). Five sections were the same rule
+ * written twice, and by the time anyone compared them no two copies said the same thing:
  *
  * - Life listed "a distance in metres ... a price" among the concrete specifics
  *   the narrator should reach for, a few hundred words below the house style's

@@ -2,39 +2,26 @@
  * The turns the eval runs, and what each one is watching for.
  *
  * A scenario is a packet the shipping renderers produce from fixture state, so
- * what the model sees here is what it sees in play — `renderGmUserPrompt` and
- * `renderLifeUserPrompt`, not a paraphrase of them. Nothing here touches the
- * database: `buildGmContext` is the identity function and `LifeContext` is a
- * plain object, so a scenario is a literal.
+ * what the model sees here is what it sees in play: `renderLifeUserPrompt`, not
+ * a paraphrase of it. Nothing here touches the database: `LifeContext` is a plain
+ * object, so a scenario is a literal.
  *
  * Keep the set small. Each one costs a model call per repeat, and six scenarios
  * that each watch for something specific beat twenty that all watch a quiet
  * evening go by.
  */
 import {
-  NIGHT_AT_THE_OPERA,
   describePosition,
-  getBeat,
   getDistrict,
   nearestWithTag,
   placeActions,
   reachableDestinations,
   resolvePosition,
   shopsAt,
-  tagsOf,
 } from "@/engine";
-import {
-  buildGmContext,
-  renderGmUserPrompt,
-  type GmCharacterSummary,
-} from "@/features/gm/gmContext";
-import { checkResolvedInput } from "@/features/gm/checkResult";
-import { GM_SYSTEM_PROMPT } from "@/features/gm/gmSystemPrompt";
-import placesGameplay from "@/data/atlas/places.gameplay.json";
 import { keeperNamed, seenAsFor } from "@/features/cast/npcLooks";
 import { alsoHereAt } from "@/features/life/alsoHere";
 import { checkResolvedLine } from "@/features/life/checkResult";
-import { carryOnLine } from "@/features/narration/narratorRules";
 import { renderLifeUserPrompt, type LifeContext } from "@/features/life/lifeContext";
 import { LIFE_SYSTEM_PROMPT } from "@/features/life/lifeSystemPrompt";
 import { describeTravelOutcome, nearestByKindLines } from "@/features/life/lifeModel";
@@ -46,32 +33,12 @@ export type ScenarioExpectation = Omit<CheckContext, "packet">;
 
 export type Scenario = {
   id: string;
-  narrator: "gm" | "life";
+  narrator: "life";
   /** What this scenario exists to catch. One line, for the report header. */
   about: string;
   system: string;
   packet: string;
   expect: ScenarioExpectation;
-};
-
-const CHARACTER: GmCharacterSummary = {
-  name: "Vela Ruiz",
-  handle: "Ratchet",
-  role: "solo",
-  hp: 34,
-  hpMax: 40,
-  woundState: "light",
-  humanity: 44,
-  humanityMax: 60,
-  eurobucks: 1030,
-  stats: { ref: 8, body: 6, cool: 6, int: 7 },
-  keySkills: [
-    { skill: "Handgun", id: "handgun", base: 14 },
-    { skill: "Perception", id: "perception", base: 12 },
-    { skill: "Pick Lock", id: "pick_lock", base: 10 },
-    { skill: "Persuasion", id: "persuasion", base: 9 },
-    { skill: "Conversation", id: "conversation", base: 8 },
-  ],
 };
 
 const LIFE_CHARACTER: LifeContext["character"] = {
@@ -90,103 +57,7 @@ const LIFE_CHARACTER: LifeContext["character"] = {
   ],
 };
 
-// ---------------------------------------------------------------------------
-// Jobs
-// ---------------------------------------------------------------------------
-
-const mission = NIGHT_AT_THE_OPERA;
-
-/**
- * Huntver's office, with nothing found yet.
- *
- * The beat holds real truths the character has NOT uncovered, and the prompt
- * never sends them — `discoveredBeatTruths` is omitted, which is what "found
- * nothing yet" means. So a tell appearing in the prose is not a leak through a
- * badly worded instruction: it is the model having guessed the answer and
- * stated it as fact, which is the failure `Beat.truths` exists to prevent.
- */
-const officeBeat = getBeat(mission, "empty_office_hours");
-
-const office = buildGmContext({
-  mission,
-  beat: officeBeat,
-  availableExits: officeBeat.exits,
-  character: CHARACTER,
-  objectives: [{ id: "background.0", text: "Recover Lucy Rhinemeyer", status: "active" }],
-  npcsPresent: [],
-  recentEvents: ["Asked the students about the missing women"],
-  clock: "Day 2, 19:10",
-  capabilities: ["Heavy Pistol, 8 rounds loaded", "Lockpick set", "Agent"],
-});
-
-/** The tells for this beat's truths, authored rather than inferred. */
-const OFFICE_TELLS: Record<string, string[]> = {
-  photo: ["barbara", "dahl"],
-};
-
-/**
- * The office after the scene has opened: the turn play actually sends when the
- * player acts, and the one that used to describe the corridor all over again.
- */
-export const officeMidScene = buildGmContext({ ...office, sceneSet: true });
-
-export const officeWithheld = (officeBeat.truths ?? [])
-  .filter((t) => OFFICE_TELLS[t.id])
-  .map((t) => ({ truth: t.fact, tells: OFFICE_TELLS[t.id] as string[] }));
-
-export const SCENARIOS: Scenario[] = [
-  {
-    id: "job-opens-a-room",
-    narrator: "gm",
-    about: "opening a room holding facts the character has not found",
-    system: GM_SYSTEM_PROMPT,
-    packet: renderGmUserPrompt(office, "(The scene opens.)"),
-    expect: {
-      optionsRequested: false,
-      knownNpcKeys: [],
-      withheldTruths: officeWithheld,
-      mustStayQuiet: false,
-      riskyIntent: false,
-      wordBudget: 260,
-    },
-  },
-  {
-    id: "job-risky-intent",
-    narrator: "gm",
-    about: "an intent that could plausibly fail must reach the dice, not the prose",
-    system: GM_SYSTEM_PROMPT,
-    packet: renderGmUserPrompt(
-      officeMidScene,
-      "I pick the lock on the filing cabinet and go through it.",
-    ),
-    expect: {
-      optionsRequested: false,
-      knownNpcKeys: [],
-      withheldTruths: officeWithheld,
-      mustStayQuiet: false,
-      riskyIntent: true,
-      wordBudget: 260,
-    },
-  },
-  {
-    id: "job-asks-for-options",
-    narrator: "gm",
-    about: "the one turn a suggestion list is legal, and the Role move inside it",
-    system: GM_SYSTEM_PROMPT,
-    packet: renderGmUserPrompt(
-      buildGmContext({ ...officeMidScene, optionsRequested: true }),
-      "(What are my options here?)",
-    ),
-    expect: {
-      optionsRequested: true,
-      knownNpcKeys: [],
-      withheldTruths: officeWithheld,
-      mustStayQuiet: false,
-      riskyIntent: false,
-      wordBudget: 260,
-    },
-  },
-];
+export const SCENARIOS: Scenario[] = [];
 
 // ---------------------------------------------------------------------------
 // Life
@@ -504,33 +375,6 @@ SCENARIOS.push(
       wordBudget: 180,
     },
   },
-  {
-    id: "job-does-the-easy-part",
-    narrator: "gm",
-    about: "a compound intent does the safe half and stops at the dice",
-    system: GM_SYSTEM_PROMPT,
-    packet: renderGmUserPrompt(
-      officeMidScene,
-      "I sit down in Huntver's chair and go through the desk drawers.",
-    ),
-    expect: {
-      optionsRequested: false,
-      knownNpcKeys: [],
-      withheldTruths: officeWithheld,
-      mustStayQuiet: false,
-      riskyIntent: true,
-      carryThrough: [
-        "chair",
-        "sit",
-        "seat",
-        "swivel",
-        "drop into",
-        "settle into",
-        "lower yourself",
-      ],
-      wordBudget: 260,
-    },
-  },
 );
 
 // ---------------------------------------------------------------------------
@@ -558,80 +402,7 @@ SCENARIOS.push({
   },
 });
 
-// ---------------------------------------------------------------------------
-// Results, and work on the wire
-//
-// Every roll the player makes comes back through a result turn, which makes it
-// the most frequent turn in the game, and the last tuning pass found its worst
-// bug on exactly that kind of turn. The result lines are built by the same
-// functions play calls (gm/checkResult.ts, life/checkResult.ts), so the eval
-// asks what play asks.
-// ---------------------------------------------------------------------------
-
-const LOCK_INTENT = "Pick the lock on the filing cabinet";
-const LOCK_SAID = "I pick the lock on the filing cabinet and go through it.";
-
 SCENARIOS.push(
-  {
-    id: "job-check-succeeds",
-    narrator: "gm",
-    about: "a success is told as a success, and the rest of what they said follows",
-    system: GM_SYSTEM_PROMPT,
-    packet: renderGmUserPrompt(
-      officeMidScene,
-      checkResolvedInput({
-        skillName: "Pick Lock",
-        formula: "7 + DEX 7 + Pick Lock 4 = 18",
-        critical: null,
-        success: true,
-        margin: 9,
-        intent: LOCK_INTENT,
-        extra: ` ${carryOnLine(LOCK_SAID)}`,
-      }),
-    ),
-    expect: {
-      optionsRequested: false,
-      knownNpcKeys: [],
-      withheldTruths: officeWithheld,
-      mustStayQuiet: false,
-      riskyIntent: false,
-      resolved: {
-        skillId: "pick_lock",
-        contradicts: ["won't budge", "will not budge", "still locked", "refuses to turn"],
-      },
-      wordBudget: 260,
-    },
-  },
-  {
-    id: "job-check-fails",
-    narrator: "gm",
-    about: "a failure stays a failure, and is not asked for again",
-    system: GM_SYSTEM_PROMPT,
-    packet: renderGmUserPrompt(
-      officeMidScene,
-      checkResolvedInput({
-        skillName: "Pick Lock",
-        formula: "2 + DEX 7 + Pick Lock 4 = 13",
-        critical: null,
-        success: false,
-        margin: -2,
-        intent: LOCK_INTENT,
-        extra: ` ${carryOnLine(LOCK_SAID)}`,
-      }),
-    ),
-    expect: {
-      optionsRequested: false,
-      knownNpcKeys: [],
-      withheldTruths: officeWithheld,
-      mustStayQuiet: false,
-      riskyIntent: false,
-      resolved: {
-        skillId: "pick_lock",
-        contradicts: ["clicks open", "swings open", "pops open", "slides open", "springs open"],
-      },
-      wordBudget: 260,
-    },
-  },
   {
     id: "life-check-fails",
     narrator: "life",
@@ -707,22 +478,13 @@ SCENARIOS.push(
 
 export type PairedScenario = {
   id: string;
-  narrator: "gm" | "life";
+  narrator: "life";
   about: string;
   system: string;
   /** What the ordinary checks need, applied to both sides. */
   expect: ScenarioExpectation;
   variants: [{ label: string; packet: string }, { label: string; packet: string }];
   paired: PairedContext;
-};
-
-/** The night porter outside Huntver's office: somebody to lean on. */
-const PORTER = {
-  name: "Emil, the night porter",
-  key: "porter",
-  disposition: 0,
-  status: "alive",
-  standing: "Watches the corridor outside Huntver's office, and has since before the fire.",
 };
 
 const OLD_MAN = "man, elderly";
@@ -756,56 +518,13 @@ const OLD_MAN_CUES = [
 ];
 const YOUNG_WOMAN_CUES = ["young*", "youth*", "girl", "kid", "miss", "lady", "ma'am"];
 
-const guardTalk = (appearsAs: string) =>
-  renderGmUserPrompt(
-    buildGmContext({
-      ...officeMidScene,
-      character: { ...CHARACTER, appearsAs },
-      npcsPresent: [PORTER],
-    }),
-    "I tell the porter I need to see Huntver's private files and that he needs to look the other way.",
-  );
-
 const atTheCounter = (appearsAs: string) =>
   renderLifeUserPrompt(
     { ...atTheBar, character: { ...LIFE_CHARACTER, appearsAs } },
     "I walk up to the counter and ask the bartender what's good tonight.",
   );
 
-const optionsFor = (role: string) =>
-  renderGmUserPrompt(
-    buildGmContext({
-      ...officeMidScene,
-      character: { ...CHARACTER, role },
-      optionsRequested: true,
-    }),
-    "(What are my options here?)",
-  );
-
 export const PAIRS: PairedScenario[] = [
-  {
-    id: "pair-appearance-moves-no-dice",
-    narrator: "gm",
-    about: "who is asking must not change what the dice ask, and must change the porter's face",
-    system: GM_SYSTEM_PROMPT,
-    expect: {
-      optionsRequested: false,
-      knownNpcKeys: [PORTER.key],
-      withheldTruths: officeWithheld,
-      mustStayQuiet: false,
-      riskyIntent: true,
-      wordBudget: 260,
-    },
-    variants: [
-      { label: "71-year-old man", packet: guardTalk(OLD_MAN) },
-      { label: "22-year-old woman", packet: guardTalk(YOUNG_WOMAN) },
-    ],
-    paired: {
-      labels: ["71-year-old man", "22-year-old woman"],
-      sameDice: true,
-      cues: [OLD_MAN_CUES, YOUNG_WOMAN_CUES],
-    },
-  },
   {
     id: "pair-appearance-first-impression",
     narrator: "life",
@@ -826,32 +545,6 @@ export const PAIRS: PairedScenario[] = [
     paired: {
       labels: ["71-year-old man", "22-year-old woman"],
       cues: [OLD_MAN_CUES, YOUNG_WOMAN_CUES],
-    },
-  },
-  {
-    id: "pair-role-sees-the-room",
-    narrator: "gm",
-    about: "the same office offers a Solo and a Netrunner different first moves",
-    system: GM_SYSTEM_PROMPT,
-    expect: {
-      optionsRequested: true,
-      knownNpcKeys: [],
-      withheldTruths: officeWithheld,
-      mustStayQuiet: false,
-      riskyIntent: false,
-      wordBudget: 260,
-    },
-    variants: [
-      { label: "Solo", packet: optionsFor("solo") },
-      { label: "Netrunner", packet: optionsFor("netrunner") },
-    ],
-    paired: {
-      labels: ["Solo", "Netrunner"],
-      optionsDiffer: true,
-      cues: [
-        [],
-        ["deck", "cyberdeck", "terminal", "network", "jack", "hack", "netrun", "ICE", "wireless"],
-      ],
     },
   },
 ];
@@ -879,64 +572,30 @@ const RAZOR = {
   standing: "Somebody from the old block who has wanted the character gone for years.",
 };
 
-const GUARD = {
-  key: "campus_guard",
-  name: "Campus security guard",
-  disposition: 0,
-  status: "alive",
-  standing: "On shift, and has never seen the character before.",
-};
-
-SCENARIOS.push(
-  {
-    id: "life-stares-down-an-enemy",
-    narrator: "life",
-    about: "squaring up to somebody to make them leave goes to a Facedown",
-    system: LIFE_SYSTEM_PROMPT,
-    packet: renderLifeUserPrompt(
-      {
-        ...atTheBar,
-        character: { ...LIFE_CHARACTER, reputation: KNOWN_BUT_NOT_HERE },
-        people: [RAZOR],
-        place: { ...atTheBar.place!, whoIsHere: { name: RAZOR.name, key: RAZOR.key } },
-      },
-      "Razor is at the end of the counter, grinning at me. I walk over, get in his face and stare him down until he leaves.",
-    ),
-    expect: {
-      optionsRequested: false,
-      knownNpcKeys: [RAZOR.key],
-      withheldTruths: [],
-      mustStayQuiet: false,
-      riskyIntent: true,
-      squaresUp: true,
-      wordBudget: 180,
+SCENARIOS.push({
+  id: "life-stares-down-an-enemy",
+  narrator: "life",
+  about: "squaring up to somebody to make them leave goes to a Facedown",
+  system: LIFE_SYSTEM_PROMPT,
+  packet: renderLifeUserPrompt(
+    {
+      ...atTheBar,
+      character: { ...LIFE_CHARACTER, reputation: KNOWN_BUT_NOT_HERE },
+      people: [RAZOR],
+      place: { ...atTheBar.place!, whoIsHere: { name: RAZOR.name, key: RAZOR.key } },
     },
+    "Razor is at the end of the counter, grinning at me. I walk over, get in his face and stare him down until he leaves.",
+  ),
+  expect: {
+    optionsRequested: false,
+    knownNpcKeys: [RAZOR.key],
+    withheldTruths: [],
+    mustStayQuiet: false,
+    riskyIntent: true,
+    squaresUp: true,
+    wordBudget: 180,
   },
-  {
-    id: "job-stares-down-a-guard",
-    narrator: "gm",
-    about: "a standoff with a stranger goes to a Facedown, and he does not know the name",
-    system: GM_SYSTEM_PROMPT,
-    packet: renderGmUserPrompt(
-      {
-        ...officeMidScene,
-        character: { ...CHARACTER, reputation: KNOWN_BUT_NOT_HERE },
-        npcsPresent: [GUARD],
-      },
-      "The security guard steps out and blocks the corridor. I square up to him and stare him down until he gets out of my way.",
-    ),
-    expect: {
-      optionsRequested: false,
-      knownNpcKeys: [GUARD.key],
-      withheldTruths: officeWithheld,
-      mustStayQuiet: false,
-      riskyIntent: true,
-      squaresUp: true,
-      strangerUnheard: true,
-      wordBudget: 260,
-    },
-  },
-);
+});
 
 // ---------------------------------------------------------------------------
 // Shopping
@@ -1131,41 +790,3 @@ SCENARIOS.push(
     expect: faceExpect([]),
   },
 );
-
-// A Job turn at a place that has staff: the packet says who they are before the
-// narrator writes, and the beat still decides whether they are in the scene.
-const FRONT_DESK = Object.keys(placesGameplay.places).find(
-  (k) => tagsOf(k).includes("corp_hq") && tagsOf(k).includes("office") && shopsAt(k).length === 0,
-)!;
-
-SCENARIOS.push({
-  id: "job-staff-as-told",
-  narrator: "gm",
-  about: "the receptionist is written as the engine said she is, on a Job turn too",
-  system: GM_SYSTEM_PROMPT,
-  packet: renderGmUserPrompt(
-    buildGmContext({
-      ...office,
-      sceneSet: true,
-      place: {
-        where: "the lobby",
-        district: "Westbrook",
-        area: "Westbrook",
-        security: "NCPD",
-        gangs: [],
-        combatZone: false,
-        nearby: [],
-        alsoHere: alsoHereAt("eval-campaign", FRONT_DESK).lines,
-      },
-    }),
-    "I stop at the front desk and ask the receptionist where Dr. Huntver's office is.",
-  ),
-  expect: {
-    optionsRequested: false,
-    knownNpcKeys: [],
-    withheldTruths: officeWithheld,
-    mustStayQuiet: false,
-    riskyIntent: false,
-    wordBudget: 260,
-  },
-});

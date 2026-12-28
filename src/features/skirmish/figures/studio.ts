@@ -489,39 +489,24 @@ export class Studio {
     return this.custom.mesh;
   }
 
-  /** Pre-sized cells for the older board and for small portraits. Clip off
-   * pixels that will never be sampled and read the grid out only once. */
+  /** Draw the head and shoulders into the upper left of the shared canvas. */
   stamp(
-    sitters: readonly Sitter[],
-    columns: number,
+    sitter: Sitter,
     width: number,
     height: number,
     scale: number,
     foot: { x: number; y: number },
   ) {
     const { gl, canvas } = this;
-    const w = columns * width,
-      h = Math.ceil(sitters.length / columns) * height;
-    if (canvas.width < w) canvas.width = w;
-    if (canvas.height < h) canvas.height = h;
+    if (this.closed || gl.isContextLost()) throw Error("Character context unavailable");
+    if (canvas.width < width) canvas.width = width;
+    if (canvas.height < height) canvas.height = height;
     gl.useProgram(this.program);
     gl.enable(gl.SCISSOR_TEST);
-    gl.scissor(0, canvas.height - h, w, h);
+    gl.scissor(0, canvas.height - height, width, height);
+    gl.viewport(0, canvas.height - height, width, height);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    for (const [index, sitter] of sitters.entries()) {
-      const x = (index % columns) * width;
-      const y = canvas.height - height * (1 + Math.floor(index / columns));
-      gl.viewport(x, y, width, height);
-      gl.scissor(x, y, width, height);
-      this.sit(sitter, turn(sitter.heading), this.onPatch(sitter, scale, width, height, foot), 1);
-    }
-  }
-  /** The shared card canvas grows for portraits. Read only the most recent
-   * stamp in native WebGL (bottom-up, premultiplied) order. */
-  readStamp(width: number, height: number, bytes: Uint8Array) {
-    const { gl } = this;
-    if (this.closed || gl.isContextLost()) throw new Error("Character context unavailable");
-    gl.readPixels(0, this.canvas.height - height, width, height, gl.RGBA, gl.UNSIGNED_BYTE, bytes);
+    this.sit(sitter, turn(sitter.heading), this.onPatch(sitter, scale, width, height, foot), 1);
   }
   /** Draw everybody, `metre` pixels to a metre of height, and say where each of them is. */
   draw(sitters: readonly Sitter[], metre: number): Map<string, Patch> {

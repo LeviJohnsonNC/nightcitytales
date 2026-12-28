@@ -13,7 +13,7 @@
  *
  *   bun run eval                            # three runs of everything
  *   REPEAT=5 bun run eval
- *   bun run eval -t job-risky-intent
+ *   bun run eval -t life-check-fails
  *   TRANSCRIPT=/tmp/turns.md bun run eval   # also write every turn out in full
  *   bun run eval:compare                    # the two newest runs, side by side
  *
@@ -45,7 +45,6 @@ import {
   type EvalRecord,
   type ScenarioRecord,
 } from "@/features/narration/evalReport";
-import { GM_PROMPT_VERSION } from "@/features/gm/gmSystemPrompt";
 import { LIFE_PROMPT_VERSION } from "@/features/life/lifeSystemPrompt";
 import { PAIRS as ALL_PAIRS, SCENARIOS as ALL_SCENARIOS, type Scenario } from "./scenarios";
 import { SESSIONS as ALL_SESSIONS, type Session } from "./sessions";
@@ -88,7 +87,7 @@ const record: EvalRecord = {
   version: EVAL_RECORD_VERSION,
   startedAt,
   provider: "unknown",
-  prompts: { gm: GM_PROMPT_VERSION, life: LIFE_PROMPT_VERSION },
+  prompts: { life: LIFE_PROMPT_VERSION },
   repeats: REPEATS,
   scenarios: [],
 };
@@ -100,10 +99,7 @@ beforeAll(() => {
     /* the first call says so, with the instructions */
   }
   if (TRANSCRIPT) {
-    writeFileSync(
-      TRANSCRIPT,
-      `# Narrator transcript\n\nGM prompt ${GM_PROMPT_VERSION} · Life prompt ${LIFE_PROMPT_VERSION}\n`,
-    );
+    writeFileSync(TRANSCRIPT, `# Narrator transcript\n\nLife prompt ${LIFE_PROMPT_VERSION}\n`);
   }
   const sessionCalls = SESSIONS.reduce((n, session) => n + session.inputs.length, 0);
   const calls = (SCENARIOS.length + PAIRS.length * 2 + sessionCalls) * REPEATS;
@@ -111,7 +107,7 @@ beforeAll(() => {
   // rather than expensive.
   console.log(
     `\n  ${SCENARIOS.length} scenarios + ${PAIRS.length} pairs + ${SESSIONS.length} sessions × ${REPEATS} repeat(s) = ${calls} model calls\n` +
-      `  GM prompt ${GM_PROMPT_VERSION} · Life prompt ${LIFE_PROMPT_VERSION}\n`,
+      `  Life prompt ${LIFE_PROMPT_VERSION}\n`,
   );
 });
 

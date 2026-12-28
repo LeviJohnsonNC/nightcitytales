@@ -15,21 +15,27 @@ import { Body } from "@/features/skirmish/figures/body";
 import { Studio } from "@/features/skirmish/figures/studio";
 import { figureOf, type Part } from "@/features/skirmish/skirmishCast";
 import type { CampaignNpc } from "@/lib/backend";
+import { fixers, ripperdocs } from "./contacts";
 
-const board = [
-  ["g6", "gio"],
-  ["g6", "tavi"],
-  ["g6", "lenora"],
-  ["t10", "merle"],
-  ["t10", "olin"],
-  ["t10", "winnie"],
-  ["t10", "zuzu"],
-  ["t9", "harlan"],
-  ["t9", "inez"],
-  ["t9", "ayu"],
-  ["", "Kit Mwangi"],
-  ["", "Ilsa Bräun"],
-].map(([at, who]) => {
+const contacts = new URLSearchParams(window.location.search).has("contacts");
+const people = contacts
+  ? [...Object.values(fixers), ...Object.values(ripperdocs)].map(([, , name]) => ["", name])
+  : [
+      ["g6", "gio"],
+      ["g6", "tavi"],
+      ["g6", "lenora"],
+      ["t10", "merle"],
+      ["t10", "olin"],
+      ["t10", "winnie"],
+      ["t10", "zuzu"],
+      ["t9", "harlan"],
+      ["t9", "inez"],
+      ["t9", "ayu"],
+      ["", "Kit Mwangi"],
+      ["", "Ilsa Bräun"],
+    ];
+
+const board = people.map(([at, who]) => {
   const primary = pilotPerson(at!, who!);
   const name = primary?.name ?? who!;
   const key = primary ? who! : stableKey(name);
@@ -46,7 +52,10 @@ const board = [
     disposition: 1,
     data: primary
       ? { met: { was: { at: at!, who: key }, is: primary.role, day: 1 } }
-      : { role: "fixer", dossier: { wants: "-", fear: "-", secret: "-", breakingPoint: "-" } },
+      : {
+          role: Object.values(ripperdocs).some(([, , n]) => n === name) ? "ripperdoc" : "fixer",
+          dossier: { wants: "-", fear: "-", secret: "-", breakingPoint: "-" },
+        },
   };
   const first = portraitOfContact("local", contact)!;
   const second = portraitOfContact("local", contact, 2)!;
@@ -60,7 +69,9 @@ const board = [
   return {
     name,
     first,
-    second,
+    paintings: contacts
+      ? [first, second, portraitOfContact("local", contact, 3)!]
+      : [first, second],
     guest,
     fight,
     phone: faceOnFile({ name, face: faceOfContact("local", contact) })?.src,
@@ -144,11 +155,12 @@ export function SceneReview() {
       ref={root}
       id="references"
       style={{
-        width: 1240,
+        width: contacts ? 1474 : 1240,
         background: "#0c1016",
         padding: 22,
         display: "grid",
-        gridTemplateColumns: "178px 228px 228px 100px 100px 145px 145px",
+        gridTemplateColumns:
+          "178px repeat(" + (contacts ? 3 : 2) + ", 228px) 100px 100px 145px 145px",
         alignItems: "center",
         gap: "6px",
         color: "#f4f1e7",
@@ -158,7 +170,7 @@ export function SceneReview() {
       {[
         "NIGHT CITY",
         "Life · primary",
-        "Life · alternate",
+        ...(contacts ? ["Life · second", "Life · third"] : ["Life · alternate"]),
         "Contact",
         "Guest",
         "Home model",
@@ -168,13 +180,13 @@ export function SceneReview() {
           {s}
         </strong>
       ))}
-      {board.map(({ name, first, second, guest, phone }) => (
+      {board.map(({ name, first, paintings, guest, phone }) => (
         <div key={name} style={{ display: "contents" }}>
           <div>
             {name}
             <div style={{ font: "14px monospace", color: "#b4bac5" }}>{first.role}</div>
           </div>
-          {[first, second].map((p) => (
+          {paintings.map((p) => (
             <img
               key={p.artwork.src}
               style={{ width: 228, height: 152, objectPosition: "center 16%", objectFit: "cover" }}

@@ -346,7 +346,9 @@ export function SkirmishHud({
           </span>
           <p className="sk-state">
             {you.burning && <em className="sk-alight">On fire</em>}
+            {you.burning && " · "}
             {you.pinnedBy && <em>Pinned</em>}
+            {you.pinnedBy && " · "}
             {how.join(" · ")}
             {told.injury && <em className="sk-hurt">{INJURY[told.injury].name}</em>}
           </p>

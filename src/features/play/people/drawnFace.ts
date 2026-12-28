@@ -1,5 +1,4 @@
-/** Somebody's face with no fight on: cut from the same drawing they would be on the board,
- * so they are the same person in both. Drawn once each, on the player's own machine. */
+/** The face beside a name in Life comes from the same person who would join a fight. */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Look } from "../../skirmish/skirmishCast";
 import type { PersonLook } from "@/engine/personLook";
@@ -9,22 +8,26 @@ const drawn = new Map<string, Promise<string | null>>();
 /** One after another: the parts are big until they are cut down. */
 let queue: Promise<unknown> = Promise.resolve();
 
-async function draw(key: string, name: string, look: PersonLook): Promise<string | null> {
-  const [{ personAppearance }, { paintFigure }, { bustOf }] = await Promise.all([
-    import("./appearance"),
-    import("./peopleAtlas"),
-    import("./faces"),
-  ]);
+export async function drawPerson(
+  key: string,
+  name: string,
+  look: PersonLook,
+): Promise<string | null> {
+  const { personAppearance } = await import("./appearance");
   const subject = personAppearance({ key, name, look });
   if (typeof WebGL2RenderingContext !== "undefined") {
     try {
       const { card } = await import("../../likeness/models/cards");
       return await card(subject);
     } catch {
-      // On a WebGL-free device use the same face as the backup board.
+      // Use the existing painted layers if the local 3D portrait fails.
     }
   }
-  return bustOf(await paintFigure(subject, null, ["idle"], new Map(), false));
+  const [{ paintFigure }, { bustOf }] = await Promise.all([
+    import("./peopleAtlas"),
+    import("./faces"),
+  ]);
+  return bustOf(await paintFigure(subject, ["idle"]));
 }
 
 type Photo = { key: string; src: string | null };
@@ -58,7 +61,7 @@ export function useDrawnFace(id: string, name: string, look: PersonLook): string
   const key = useMemo(() => JSON.stringify(["person", id, name, look]), [id, name, look]);
   return useLocalPortrait(
     key,
-    useCallback(() => draw(id, name, look), [id, name, look]),
+    useCallback(() => drawPerson(id, name, look), [id, name, look]),
   );
 }
 
