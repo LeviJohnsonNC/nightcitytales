@@ -9,7 +9,7 @@
 - **Waits for the owner to play it.** Parts 3 and 4 each wait for their word.
 - Fresh prompt: "Read docs/AI_HANDOFF.md and docs/character-creation-plan.md. Here is what I thought of part 2: …"
 
-**Four characters · 2026-12-28 18:39:32 UTC** · [PR #601](https://github.com/LeviJohnsonNC/nightcitytales/pull/601), codex/character-likeness-pilot over main 5649f76c. [Progress](character-pilot/PROGRESS.md) · [Comparisons](character-pilot/REVIEW.md). The four fits at 41748142 and matched captures are unchanged. Kept the new Chair from main and moved the photo import fix into its camera. Testing the combined build and local creator. Keep further characters on hold.
+**Four characters · 2026-12-28 18:51:19 UTC** · [PR #601](https://github.com/LeviJohnsonNC/nightcitytales/pull/601), codex/character-likeness-pilot over main 5649f76c. [Progress](character-pilot/PROGRESS.md) · [Comparisons](character-pilot/REVIEW.md). Verified 58f3d7c5 in the isolated checkout. The head, clothing, rest poses and firing camera are limited to Null, Sterling, Diesel and Ember’s fitted structure. The offline comparison and videos are separate. Check the PR for the final run. Owner review and merge pending. Hold wider casting.
 
 **Models · 2026-12-28 13:32:47 UTC** · Night City Tales on codex/night-city-character-models over main f908d0fb. [PR #597](https://github.com/LeviJohnsonNC/nightcitytales/pull/597) includes the Solo and full cast. [Review the models](character-models/REVIEW.md) · [Checks through 9856e456](character-models/PROGRESS.md). Films and gallery stay local. Confirm the current PR checks and leave merging to the owner. Next, compare the same saved character at home and in a resumed fight on a phone.
 
