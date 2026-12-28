@@ -169,3 +169,9 @@ Next — Refine the distinctive longer cuts and outerwear at combat, portrait an
 92a82e84 pushed and all 16 GitHub checks passed. New local side-part cuts fitted in both directions to seven illustrated characters, new eyepatch and storm collar with rolled edge and dye, hair clearance and spine casing following the back. Chromium captures slashMacro4, storm1 and backs1. cutPass passed scoped ESLint (existing SkirmishHud warning), tsc, 44 tests including parting, patch and player override checks. No changes to game state.
 
 Next — Continue fabric, sleeves and hardware on the street jacket and tailored outfits, then personality and movement, shadows and phone checks. Rebuild the ten role stills, run the full checks, finish review gallery and footage, and ready #597 for owner review.
+
+## 2026-12-28 05:37:30 UTC · codex/night-city-character-models at 93575995
+
+Local 93575995 for the new partings, patch and duster. Local follow-on street jacket has an inset knit layer, folded leather, stitched shoulder panels and a separate zipper/pull. Checked still and combat-ready (zip2Inspect, allRolesCheck and allEnemies0). panelPerf passed tsc, scoped eslint (existing SkirmishHud warning) and 44 tests. The prior pushed 92a82e84 remains all green in #597.
+
+Next — Differentiate Rivet’s and Zero’s goggles, soften the spiked cut and refine the visibly weakest clothing combinations in leadCheck. Then cast motion, room shadows, phone checks, review pack and full validation before owner review.

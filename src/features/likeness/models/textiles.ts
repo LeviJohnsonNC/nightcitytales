@@ -21,12 +21,32 @@ vec3 hideFold(vec4 uv,float by,inout float shine){
   vec3 abrasion=mix(vec3(.33,.261,.194),tint,.29);
   return leather+polished*(.31*grain+.53*by*abrasion);
 }
+// Ribbing is part of the fabric, so it follows the collar through a
+// shoulder turn. Filter away the individual loops at game distance.
+vec3 ribbed(vec2 uv){
+  float phase=uv.x*.19;
+  float separate=1.-smoothstep(.28,1.25,fwidth(phase));
+  float rib=.5+.5*cos(phase*6.283185);
+  float knit=pow(rib,2.8);
+  float stitch=.5+.5*sin(3.1*uv.y+5.41*rib);
+  float loops=(stitch-.5)*(1.-smoothstep(.32,1.42,fwidth(uv.y)));
+  vec3 yarn=mix(vec3(.096,.092,.113),paint[6],.32);
+  return yarn*(.9+separate*(.49*(knit-.35)+.26*loops));
+}
 vec3 cutCloth(vec4 uv,float by){
   vec3 tex=swatch(clothMap,vec2(1774,887),uv,by);
+  if(fabric.w==6.){
+    // The pull and teeth are separate, articulated surfaces. Continue
+    // the adjacent panel underneath the tab so it casts only one edge.
+    vec2 tab=abs(uv.xy-vec2(558.,394.));
+    vec2 limit=1.-smoothstep(vec2(14.,122.),vec2(22.,138.),tab);
+    vec3 thread=texture(clothMap,(uv.xy+vec2(42.,0.))/vec2(1774.,887.),-.32).rgb;
+    tex=mix(tex,thread,limit.x*limit.y*(1.-by));
+  }
   float l=dot(tex,vec3(.24,.64,.12));
   // Protect contrast stitching, watch chains, black waistcoats and
   // ivory racing stripes. Keep the dye on the intended fabric layer.
-  if(fabric.w>0.){
+  if(fabric.w>0.&&fabric.w<6.){
     float chroma=tex.r-tex.g;
     float warm=smoothstep(.024,.088,chroma);
     float cool=1.-warm;
@@ -44,6 +64,12 @@ vec3 cutCloth(vec4 uv,float by){
   weave*=1.-.17*smoothstep(.34,.86,lightest);
   weave=mix(weave,1.+(weave-1.)*.52,smoothstep(1.,1.85,weave));
   vec3 body=mix(paint[5]*weave,tex,.29);
+  if(fabric.w==6.){
+    float under=1.-smoothstep(59.,103.,abs(uv.x-446.));
+    float collar=under*(1.-smoothstep(185.,241.,uv.y))*(1.-by);
+    vec3 inside=tex*.87+.06*paint[6];
+    body=mix(mix(body,tex,.167)*.91,inside,collar);
+  }
   body=mix(body,tex,steel);
   body+=tex*.4*max(0.,1.6*l-.22);
   vec3 welt=mix(paint[8]*clamp(tex.r*1.74,.34,1.12),tex,.09);

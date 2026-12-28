@@ -154,17 +154,19 @@ export function garment(
       middle,
       gloss,
       Number(length === "bare"),
-      cut === "host" || cut === "racer"
-        ? 1
-        : cut === "apron"
-          ? 2
-          : cut === "cardigan"
-            ? 3
-            : cut === "lapel"
-              ? 4
-              : cut === "salvage"
-                ? 5
-                : 0,
+      cut === "street"
+        ? 6
+        : cut === "host" || cut === "racer"
+          ? 1
+          : cut === "apron"
+            ? 2
+            : cut === "cardigan"
+              ? 3
+              : cut === "lapel"
+                ? 4
+                : cut === "salvage"
+                  ? 5
+                  : 0,
     ]),
   };
 }

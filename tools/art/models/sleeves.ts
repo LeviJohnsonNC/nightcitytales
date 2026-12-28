@@ -2,6 +2,7 @@ import { MATERIALS } from "@/features/likeness/models/wardrobe";
 import { bind } from "@/features/likeness/models/hands";
 import { mix } from "@/features/play/people/frames";
 import { armSpace } from "./arms";
+import { shoulder as topPanel } from "./yoke";
 import { patterns, type Cut } from "./patterns";
 import { Sculpt, type Vertex, section, bell, smooth, clamp, lerp, TAU } from "./mesh";
 
@@ -124,6 +125,7 @@ function tailor(m: Sculpt, side: Side, cut: Cut | "bare" | "bionic") {
     (a, t) => span(a, lerp(-55, bare ? 544 : Math.min(344, reach), t)),
     !right,
   );
+  if (cut === "street" || cut === "duster") topPanel(m, span, right, cut === "duster");
   if (!exposed) {
     // Bind a narrow welt into the top of the sleeve. No trim over bare skin.
     m.detail = true;

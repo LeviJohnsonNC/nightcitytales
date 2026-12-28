@@ -59,6 +59,7 @@ export const FINISH = {
   turbine: 55,
   roots: 56,
   welt: 57,
+  knit: 58,
 } as const;
 export type Finish = keyof typeof FINISH;
 

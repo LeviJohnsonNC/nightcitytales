@@ -1,4 +1,5 @@
 import { webbing } from "./webbing";
+import { zip } from "./yoke";
 import { type V } from "@/features/play/people/frames";
 import { type Cut, patterns } from "./patterns";
 import {
@@ -14,6 +15,7 @@ import {
   clamp,
 } from "./mesh";
 import { sleeves } from "./sleeves";
+import { streetCollar, sweater } from "./necklines";
 
 // Millimetres below the shoulder line, half-width, front and back depth.
 // Waist closes into the trouser rise. The lapels have their own seam allowance.
@@ -126,8 +128,10 @@ const point = (cut: Cut, a: number, d: number, extra = 0): Vertex => {
 export const spineDepth = (z: number) => point("street", Math.PI, 1503 - z).p[1];
 
 function collar(m: Sculpt, cut: Cut) {
+  if (cut === "street") return streetCollar(m);
+  if (cut === "duster" || cut === "outlaw") return sweater(m, cut === "duster" ? 1558 : 1546);
   const g = patterns[cut];
-  const high = cut === "street" || cut === "pulse";
+  const high = cut === "pulse";
   const hoodie = cut === "hoodie";
   const neck = (a: number, t: number, extra = 0): Vertex => {
     const s = Math.sin(a),
@@ -227,6 +231,7 @@ export function jackets(m: Sculpt) {
       };
     });
     collar(m, cut);
+    if (cut === "street") zip(m, (a, d, h) => point(cut, a, d, h));
     m.detail = true;
     m.tube(
       "rubber",

@@ -370,6 +370,8 @@ void main(){
     float fibre=pow(max(.0001,dot(silk,vec3(.46,.41,.13))),.63);
     base=mix(paint[6],paint[8],.41)*(.16+1.81*fibre);
     glossy=.067; hard=38.; hair=true;
+  }else if(part==${F.knit}){
+    base=ribbed(uv.xy);hard=16.;glossy=.012;
   }else if(part==${F.welt}){
     base=hideFold(uv,by,glossy); hard=38.;
     if(condition.x>0.)base=abrasion(base,bound);
