@@ -1,0 +1,38 @@
+{
+  "houseRule": true,
+  "note": "What people say about somebody when they have left the room. Three are picked, and each puts points into one Skill: they become the `support` of the way the character works (skill-presets.json), which spends the book's points exactly. `skills` is in order of preference; a Role is offered the sayings whose Skill is in its own printed package and is not already as high as it goes. `offered` is how many, and a die has that many sides.",
+  "offered": 8,
+  "picked": 3,
+  "sayings": [
+    { "id": "lie", "says": "Never misses a lie", "skills": ["Human Perception"] },
+    { "id": "eyes", "says": "Sees everything", "skills": ["Perception"] },
+    { "id": "hands", "says": "Steady hands", "skills": ["First Aid"] },
+    { "id": "ghost", "says": "Gone before you look up", "skills": ["Stealth"] },
+    { "id": "fast", "says": "Hard to hit", "skills": ["Evasion"] },
+    {
+      "id": "door",
+      "says": "First through the door",
+      "skills": ["Handgun", "Shoulder Arms", "Brawling"]
+    },
+    { "id": "coat", "says": "Could sell you your own coat", "skills": ["Persuasion", "Trading"] },
+    { "id": "fists", "says": "Don't pick a fight with that one", "skills": ["Brawling"] },
+    { "id": "roof", "says": "Took the roof", "skills": ["Athletics"] },
+    { "id": "talk", "says": "Everybody tells them everything", "skills": ["Conversation"] },
+    { "id": "cool", "says": "Doesn't blink", "skills": ["Concentration"] },
+    { "id": "read", "says": "Actually read the book", "skills": ["Education"] },
+    { "id": "block", "says": "Knows every back street", "skills": ["Local Expert"] },
+    { "id": "fix", "says": "Fixes anything", "skills": ["Basic Tech", "Land Vehicle Tech"] },
+    { "id": "wheel", "says": "Drives like it's stolen", "skills": ["Drive Land Vehicle"] },
+    { "id": "found", "says": "Finds the one file that matters", "skills": ["Library Search"] },
+    { "id": "sherlock", "says": "Works it out first", "skills": ["Deduction"] },
+    { "id": "looks", "says": "Look at that coat", "skills": ["Wardrobe & Style"] },
+    { "id": "steel", "says": "Brought a knife. Won", "skills": ["Melee Weapon"] },
+    {
+      "id": "locks",
+      "says": "No door stays shut",
+      "skills": ["Electronics/Security Tech", "Pick Lock"]
+    },
+    { "id": "track", "says": "You can't outrun that one", "skills": ["Tracking"] },
+    { "id": "tough", "says": "Doesn't talk. Ask anybody", "skills": ["Resist Torture/Drugs"] }
+  ]
+}

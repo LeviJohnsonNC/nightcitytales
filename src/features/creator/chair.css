@@ -38,15 +38,17 @@
   z-index: -1;
   overflow: hidden;
 }
-.behind img {
+.behind > span {
   position: absolute;
   inset: 0;
+  animation: behind 0.9s both;
+}
+.behind img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  animation: behind 0.9s both;
 }
-.behind img[data-blur] {
+.behind [data-blur] {
   filter: blur(26px) saturate(1.2);
   scale: 1.15;
 }
@@ -61,7 +63,7 @@
     #090716
   );
 }
-.chair:is([data-page="look"], [data-page="end"]) .behind::after {
+.chair[data-page="look"] .behind::after {
   background: linear-gradient(
     rgb(9 7 22 / 0.8),
     rgb(9 7 22 / 0.68) 40%,
@@ -87,15 +89,21 @@
   padding-right: 96px;
 }
 .say-face {
+  position: relative;
   flex: none;
+  overflow: hidden;
   width: 52px;
   height: 52px;
   border-radius: 50%;
-  object-fit: cover;
-  object-position: 50% 12%;
   box-shadow:
     0 0 0 2px var(--color-ember),
     0 0 22px -4px var(--color-ember);
+}
+.say-face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 12%;
 }
 .say p {
   margin: 0;
@@ -286,31 +294,27 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
-.choice {
-  display: grid;
-  place-items: center;
-  gap: 4px;
-  min-height: 76px;
-  padding: 10px 6px;
-  border-radius: 4px;
-  background: var(--glass);
-  box-shadow: inset 0 0 0 1px var(--color-hairline);
-  font-weight: 500;
-  transition: box-shadow 0.2s;
+/* Three people, not three symbols: whoever is picked steps into the light. */
+.person {
+  height: clamp(124px, 23dvh, 208px);
+  background: linear-gradient(172deg, #3b1f5e, #17324f 72%, #0b0f22);
 }
-.choice svg {
-  color: var(--color-neon-purple);
+.person > img {
+  object-position: 50% 0;
+  filter: brightness(0.8) saturate(0.85);
 }
-.choice[data-sex="male"] svg {
-  color: var(--color-neon-cyan);
+.person .card-words {
+  padding: 44px 6px 10px;
+  text-align: center;
 }
-.choice[data-sex="female"] svg {
-  color: var(--color-neon-pink);
+.person .card-words b {
+  font-size: 1.05rem;
 }
-.choice[aria-pressed="true"] {
-  box-shadow:
-    inset 0 0 0 3px var(--color-ember),
-    0 0 26px -8px var(--color-ember);
+.person[aria-pressed="true"] {
+  background: linear-gradient(172deg, #a5328b, #3b3aa0 60%, #101b3d);
+}
+.person[aria-pressed="true"] > img {
+  filter: none;
 }
 .who-age {
   padding: 10px 14px 12px;
@@ -741,7 +745,52 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: 50% 5%;
   animation: developing 1.6s 0.1s both;
+}
+/* A wet print: something is there, and it is not coming up any faster for being stared at. */
+.photo-shot[data-wet] {
+  filter: brightness(0.7) saturate(0.5) blur(9px);
+  scale: 1.12;
+  animation: wet 3.4s ease-in-out infinite alternate;
+}
+@keyframes wet {
+  from {
+    filter: brightness(0.45) saturate(0.4) blur(12px);
+  }
+  to {
+    filter: brightness(1) saturate(0.7) blur(8px);
+  }
+}
+.darkroom {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  max-width: 24em;
+  margin: 0 auto;
+  text-align: center;
+  color: var(--color-text);
+  font-size: 1rem;
+  line-height: 1.4;
+}
+.darkroom p {
+  margin: 0;
+}
+.darkroom span {
+  color: #cfd5ee;
+}
+.darkroom a {
+  color: var(--color-cool);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.darkroom small {
+  color: #cfd5ee;
+  font-size: 0.85rem;
+}
+.file .darkroom {
+  margin-bottom: 14px;
+  font-size: 0.92rem;
 }
 @keyframes developing {
   from {
@@ -796,14 +845,17 @@
 .corner:active {
   rotate: 0deg;
 }
+/* Low on the scene, because the question is at the top of it. */
 .corner-note {
   position: absolute;
-  top: 98px;
+  grid-area: 2 / 1 / 3 / 2;
   right: 10px;
+  bottom: 8px;
   z-index: 9;
-  max-width: min(280px, 76vw);
+  max-width: min(330px, 88vw);
   margin: 0;
-  padding: 8px 12px;
+  border: solid #e9e1cf;
+  border-width: 7px 11px;
   border-radius: 4px;
   background: #e9e1cf;
   color: #221b2b;
@@ -812,12 +864,16 @@
   pointer-events: none;
   box-shadow: 0 8px 26px rgb(0 0 0 / 0.6);
   animation: note 3.6s both;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 @keyframes note {
   0%,
   100% {
     opacity: 0;
-    translate: 0 -8px;
+    translate: 0 8px;
   }
   8%,
   90% {
@@ -835,7 +891,8 @@
   display: none;
 }
 .file-photo {
-  width: min(100%, 212px);
+  flex: none;
+  width: min(100%, 212px, 30dvh);
   margin: 0 auto 14px;
   rotate: -2deg;
   filter: drop-shadow(0 12px 18px rgb(0 0 0 / 0.6));
@@ -851,10 +908,19 @@
   margin: 10px 0 0;
   padding: 0;
   list-style: none;
-  font-size: 0.98rem;
-  line-height: 1.4;
+  font-size: 1.05rem;
+  line-height: 1.42;
+}
+.file .story {
+  align-content: start;
+  min-height: 0;
+  padding: 4px 4px 10px 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
 .story li {
+  padding-left: 14px;
+  border-left: 2px solid var(--color-ember);
   animation: written 0.9s both;
 }
 @keyframes written {
@@ -1135,48 +1201,6 @@
   color: var(--color-ember);
 }
 
-/* The end of what is built */
-.end {
-  display: grid;
-  grid-template: "photo name" auto "words words" auto / 140px minmax(0, 1fr);
-  align-content: center;
-  align-items: center;
-  gap: 18px;
-  width: 100%;
-  max-width: 62rem;
-  margin: auto;
-}
-.end-photo {
-  grid-area: photo;
-  rotate: -2deg;
-  filter: drop-shadow(0 20px 30px #000);
-}
-.end-name {
-  grid-area: name;
-}
-.end-name h2 {
-  font-size: clamp(1.9rem, 6vw, 3.4rem);
-  font-weight: 800;
-  overflow-wrap: anywhere;
-}
-.end-name p {
-  margin: 4px 0 0;
-  font-size: 1.1rem;
-}
-.end-words {
-  grid-area: words;
-}
-.end-next {
-  margin: 16px 0 0;
-  padding-top: 14px;
-  border-top: 1px solid rgb(236 241 255 / 0.16);
-  color: #cfd5ee;
-}
-.end .story {
-  gap: 7px;
-  margin: 0;
-}
-
 @media (max-width: 999px) and (max-height: 700px) {
   .role-words > p {
     margin-block: 2px 6px;
@@ -1196,9 +1220,6 @@
   }
   .thumb {
     flex-basis: 78px;
-  }
-  .end .story {
-    font-size: 0.9rem;
   }
 }
 
@@ -1253,8 +1274,9 @@
   }
   .file {
     grid-area: file;
-    display: block;
-    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
     padding: 24px 24px 20px;
     background: rgb(13 10 31 / 0.72);
     border-left: 1px solid var(--color-hairline);
@@ -1306,8 +1328,11 @@
   .who-shape[data-known="false"] {
     filter: brightness(0) blur(12px) drop-shadow(0 0 22px rgb(161 92 255 / 0.55));
   }
-  .choice {
-    min-height: 104px;
+  .person {
+    height: clamp(190px, 34dvh, 320px);
+  }
+  .person .card-words b {
+    font-size: 1.25rem;
   }
   .role-card {
     width: min(70%, 62rem);
@@ -1434,16 +1459,6 @@
   }
   .chair-sheet:has(.road-list) {
     max-width: 860px;
-  }
-  .end {
-    grid-template: "photo name" auto "photo words" auto / 330px minmax(0, 1fr);
-    gap: 14px 56px;
-  }
-  .end-name {
-    align-self: end;
-  }
-  .end-words {
-    align-self: start;
   }
 }
 

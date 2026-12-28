@@ -3,6 +3,7 @@ import {
   AGE_FIRST,
   AGE_MAX,
   AGE_MIN,
+  FACES,
   firstOutfit,
   getLifepathTable,
   HAIR_COLORS,
@@ -24,7 +25,7 @@ import {
   throwOutfit,
   throwOver,
 } from "@/engine";
-import { CUTS } from "@/engine/likeness";
+import { BASE_FACE, CUTS, type Likeness } from "@/engine/likeness";
 import { SWATCHES } from "@/features/likeness/describe";
 
 const rows = (table: string) => getLifepathTable(table).entries.map((e) => e.value);
@@ -77,13 +78,31 @@ describe("the first look", () => {
 
   it("files a dye as a dye and highlights as highlights", () => {
     const at = (hair: "bob" | "bald", dyed: boolean, accent: string | null) =>
-      lookEntries({ outfit: "asia_pop", manner: "loose", hair: { hair, accent }, dyed })[
-        "hairstyle"
-      ]!.value;
+      lookEntries({
+        outfit: "asia_pop",
+        manner: "loose",
+        face: { ...BASE_FACE, hair, accent },
+        dyed,
+      })["hairstyle"]!.value;
     expect(at("bob", false, null)).toBe("Neat and short");
     expect(at("bob", true, null)).toBe("Wild colors");
     expect(at("bob", true, "#2fe8ff")).toBe("Striped");
     expect(at("bald", true, "#2fe8ff")).toBe("Bald");
+  });
+
+  it("reads what they are never without off their own face", () => {
+    const never = (face: Partial<Likeness>) =>
+      lookEntries({
+        outfit: "asia_pop",
+        manner: "loose",
+        face: { ...BASE_FACE, ...face },
+        dyed: false,
+      })["affectation"]!.value;
+    expect(never({})).toBe("Fingerless gloves");
+    expect(never({ scar: "brow" })).toBe("Ritual scars");
+    expect(never({ scar: "brow", ink: "circuit" })).toBe("Tattoos");
+    expect(never({ ink: "circuit", optics: "mirrorshades" })).toBe("Mirrorshades");
+    for (const { traits } of FACES) expect(rows("affectation")).toContain(never(traits));
   });
 
   it("never throws clothes nobody could pay for, or an age the file refuses", () => {
