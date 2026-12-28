@@ -645,7 +645,11 @@ export function canTravel(to: string): boolean {
  * Resolve whatever the narrator called the destination — a stored key ("b1"),
  * a printed code ("B1", "O"), a district name ("Kabuki") or a venue name
  * ("The Afterlife") — into a canonical stored location key. Undefined when the
- * name is not on the map; nothing here guesses.
+ * name is not on the map.
+ *
+ * A name cut short counts when only one place on the map it could be: "the
+ * Union Chapel" is the Union Chapel Building. With two it could be, or a word
+ * that is only a kind of place ("the clinic"), nothing here guesses.
  */
 export function resolveDestination(input: string | null | undefined): string | undefined {
   if (!input) return undefined;
@@ -655,25 +659,50 @@ export function resolveDestination(input: string | null | undefined): string | u
   const direct = resolvePosition(raw);
   if (direct) return direct.placeKey ?? direct.districtKey;
 
-  const needle = raw.toLowerCase().replace(/^the\s+/, "");
-  const norm = (s: string) => s.toLowerCase().replace(/^the\s+/, "");
+  const needle = plainName(raw);
+  if (!needle) return undefined;
+  const exact = NAMED_KEYS.find((n) => n.name === needle);
+  if (exact) return exact.key;
 
-  for (const district of DISTRICTS) {
-    if (norm(district.name) === needle) return district.key;
-  }
-  for (const district of DISTRICTS) {
-    for (const place of district.locations) {
-      if (norm(place.name) === needle) return place.key;
-    }
-  }
-  for (const landmark of LANDMARKS) {
-    if (norm(landmark.name) === needle) return landmark.key;
-  }
-  for (const street of STREETS) {
-    if (norm(street.name) === needle) return street.key;
-  }
-  return undefined;
+  if (/^(?:an?|any|some)\s/i.test(raw) || KIND_ONLY.has(needle) || needle.length < 4)
+    return undefined;
+  const could = new Set(
+    NAMED_KEYS.filter((n) => ` ${n.name} `.includes(` ${needle} `)).map((n) => n.key),
+  );
+  return could.size === 1 ? [...could][0] : undefined;
 }
+
+/** A name as people type it: no accents, no apostrophes of either kind, no "the". */
+function plainName(name: string): string {
+  return name
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f\u2018\u2019']/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9#&]+/g, " ")
+    .trim()
+    .replace(/^the /, "");
+}
+
+/** Districts first, then venues, landmarks and streets, so an exact name keeps that order. */
+const NAMED_KEYS: { name: string; key: string }[] = [
+  ...DISTRICTS,
+  ...DISTRICTS.flatMap((d) => d.locations),
+  ...LANDMARKS,
+  ...STREETS,
+].map(({ name, key }) => ({ name: plainName(name), key }));
+
+/** Words that ask for a kind of place, even where only one on the map has them in its name. */
+const KIND_ONLY = new Set(
+  (
+    "annex apartments armory bar bay bazaar bodega bridge building bunker camp campus canal carwash church " +
+    "clinic club container counter court crematorium deli den district dock docks garage gate " +
+    "greenhouse gym hall harbor highway home hospital hotel house hub inn laundry library lot market " +
+    "marina motel museum noodles nursery office offices overpass park parlor pawn pharmacy pier plaza " +
+    "playground port precinct prison restaurant ripperdoc roof school shack shelter shop shops square " +
+    "stadium stage station store street studio studios suite surplus temple theater theatre tower " +
+    "tunnel underpass university warehouse waterfront wharf yard"
+  ).split(" "),
+);
 
 /**
  * The destinations worth putting in front of the narrator: the venues underfoot,

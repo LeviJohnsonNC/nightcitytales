@@ -257,7 +257,9 @@ function workThing(state: Skirmish, like: string[] = []): CoverPiece | null {
       : (SKIRMISH.goals.wired as string[]).includes(art ?? "")
         ? 6
         : 0;
-    return [{ id: coverId, score: wired - Math.abs(cost - youIn(state).move * 2.4) }];
+    // Never so near that it is done before anybody has got up.
+    const close = cost < youIn(state).move ? 40 : 0;
+    return [{ id: coverId, score: wired - close - Math.abs(cost - youIn(state).move * 2.4) }];
   });
   const best = all.sort((a, b) => b.score - a.score || a.id.localeCompare(b.id))[0];
   return state.arena.cover?.find((c) => c.id === best?.id) ?? null;

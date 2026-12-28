@@ -301,6 +301,12 @@ export function storyForGm(
     }),
     goingOn: about.filter((e) => e !== event).map((e) => e.is),
     fights,
+    places: story.spots
+      .filter((s) => worthGoing(story, now, s))
+      .map((s) => ({
+        at: s.placeKey,
+        names: [getPlace(s.placeKey)?.name ?? s.name, s.name, ...(s.room ? [s.room.name] : [])],
+      })),
   };
   return {
     told,

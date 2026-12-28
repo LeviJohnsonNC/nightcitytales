@@ -608,7 +608,7 @@ export const A_NIGHT_AT_THE_OPERA: Story = {
             rounds: 5,
             says: "Stop the files being erased",
             work: {
-              need: 2,
+              need: 3,
               name: "The professor’s computer",
               near: ["data-term", "terminal", "console", "server-rack", "cabinet"],
             },
@@ -641,7 +641,7 @@ export const A_NIGHT_AT_THE_OPERA: Story = {
             rounds: 7,
             says: "Get the surgical lamps on",
             work: {
-              need: 2,
+              need: 5,
               name: "The lamp switch",
               near: ["junction-box", "cabinet", "console", "terminal"],
             },
@@ -703,7 +703,7 @@ export const A_NIGHT_AT_THE_OPERA: Story = {
           is: "Barbara Dahl was let go the next morning. She has a cardboard sign in the window of an old shop on Copeland, and on it, in felt pen, is “NEWS”.",
         },
         {
-          when: { any: ["huntver.yields", "ruthven.calm"] },
+          when: { any: ["huntver.yields", "ruthven.calm", "ruthven.won"], not: ["huntver.dead"] },
           is: "Alden Huntver asked to be asked how many it was. He said the names he knew, and that he was sorry about the ones he did not.",
         },
         {
@@ -763,11 +763,11 @@ export const A_NIGHT_AT_THE_OPERA: Story = {
           is: "Nobody has been told that there were eight dead people on that wall. Lucy wrote the names down, the ones there were. She has not decided who to send it to.",
         },
         {
-          when: { any: ["huntver.yields", "ruthven.calm"] },
+          when: { any: ["huntver.yields", "ruthven.calm", "ruthven.won"], not: ["huntver.dead"] },
           is: "Alden Huntver had the last of it. He is a good deal shorter now, and sleeps. He has asked which police station would be the most convenient.",
         },
         {
-          when: { all: ["ruthven.won"] },
+          when: { all: ["huntver.dead"] },
           is: "There was a dose left over with the professor’s name on it. George Rhinemeyer poured it down the sink.",
         },
         {
@@ -806,11 +806,11 @@ export const A_NIGHT_AT_THE_OPERA: Story = {
           is: "They will never be able to sit in the sun again, any of them. Lucy runs the ward, in the old green room, and is the only person in the building who can make the Master go to bed.",
         },
         {
-          when: { any: ["huntver.yields", "ruthven.calm"] },
+          when: { any: ["huntver.yields", "ruthven.calm", "ruthven.won"], not: ["huntver.dead"] },
           is: "There is a small locked room under the stage with good light and a great many books. The professor asked for the lock. He is working on it. He gets a figure wrong now and then, and Lucy checks.",
         },
         {
-          when: { all: ["ruthven.won"] },
+          when: { all: ["huntver.dead"] },
           is: "They buried Lord Ruthven in the second-best cloak. Quite a few people came. Nobody was sure which of him they were sorry for.",
         },
         {

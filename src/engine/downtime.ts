@@ -58,6 +58,19 @@ export type HealingCourse = {
 /** Days in a month, for charging monthly costs against a day counter. */
 export const DOWNTIME_MONTH_DAYS: number = RECOVERY_RULES.month.days;
 
+/** Hit Points back from having wounds seen to in a scene. Once a day does any good. */
+export function patchUp(hurt: {
+  hpCurrent: number;
+  hpMax: number;
+  body: number;
+  /** Whoever does it does it for a living, or has the bag for it. */
+  medic: boolean;
+}): number {
+  const { days, medicTimes } = RECOVERY_RULES.patchUp;
+  const worth = healingPerDay(hurt.body) * days * (hurt.medic ? medicTimes : 1);
+  return Math.max(0, Math.min(worth, hurt.hpMax - hurt.hpCurrent));
+}
+
 export type RestInput = {
   days: number;
   hpCurrent: number;

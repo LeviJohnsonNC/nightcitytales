@@ -78,7 +78,7 @@ function printedOrPlain(name: string) {
   const catalogItem = catalog.find(
     (item) => words(item.id) === words(name) || words(item.name) === words(name),
   );
-  const itemId = catalogItem?.id ?? name[0]!.toUpperCase() + name.slice(1).toLowerCase();
+  const itemId = catalogItem?.id ?? name[0]!.toUpperCase() + name.slice(1);
   return { itemId, itemKind: resolveItemKind(itemId) ?? ("gear" as const) };
 }
 
@@ -222,7 +222,14 @@ export async function applyChatInventory(input: {
     return refused(`Who are you giving ${action.item} to?`);
   }
   const availableSources = sources.filter((row) => row.quantity > 0);
-  const availableHeld = held.filter((row) => row.quantity > 0);
+  const inHand = held.filter((row) => row.quantity > 0);
+  // Two of the same thing is not a question. It is the spare one that goes.
+  const alike = inHand.every(
+    (row) => row.item_id === inHand[0]!.item_id && row.kind === inHand[0]!.kind,
+  );
+  const availableHeld = alike
+    ? [...inHand].sort((a, b) => Number(a.equipped) - Number(b.equipped)).slice(0, 1)
+    : inHand;
   if (availableSources.length > 1) {
     return refused(
       `Which ${action.item}? ${availableSources.map((row) => row.source).join(" or ")}.`,

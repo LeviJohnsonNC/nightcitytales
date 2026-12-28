@@ -28,6 +28,17 @@ ready to commit to this."
 6. **What was won is settled first,** then a second call writes what came of it from
    what is really in their pocket. If that call fails, the roll and winnings are kept.
 
+Three things it is told so that it can't promise what the game won't keep:
+
+- **No work tonight** (`noWork`). They asked for a job and the game has none, so whoever they
+  asked says so, and nobody is invented who has one.
+- **Already paid** (`rolled.paid`). A drink bought before the dice isn't bought again after them.
+- **Seen to already** (`you.seenTo`). Having wounds cleaned and closed (`patch_up`) gives back a
+  day's rest worth of HP, once a day, and twice that from a medic or a Medtech Bag (`patchUp` in
+  `recovery.json`, ours).
+
+"I'm in, on my way" is both a yes and a trip: the job starts and they set off.
+
 ## Rooms it makes up
 
 The owner, 22 December 2026: "For a lot of not-named locations I'm guessing we'll have to
@@ -178,6 +189,11 @@ Whale", "Bathed in Red" and "One Red Night". No spoilers here: the owner plays t
 9. **It ends in one of several ways,** some of them bad, and the wrap-up says what became of
    everybody. People they won over stay as contacts, trouble they left open follows them, and
    the Screamsheet prints it (`storyClose.ts`).
+
+On 28 December 2026 a live model ran one mission from the offer to an ending, played by typing as a
+player would: about 35 messages, 11 rolls, 3 fights, $3.43. It moved the job along, gave nothing away early,
+forgot nobody and got to a proper ending. What it tripped over is fixed, with a test for most of it.
+It is one run of one mission, and the changed prompt has not been in front of a live model since.
 
 All of it is `story_moved` rows, read back by `storyNow.ts`. There is no table and no migration.
 A test plays each story six hundred times at random, with somebody the player was looking after
@@ -412,7 +428,7 @@ Dealing with them is also what puts the fact on their dossier, so the two agree.
 - No live model has recorded a promise yet. The two risks to watch: it writes down promises
   nobody made, or never lets one go. How long the grace is and what a broken word costs are
   guesses.
-- No live model has run a job this way. The risks to watch: it lets a plan through without
+- No live model has run a quick job or one the game puts together. The risks to watch: it lets a plan through without
   saying which thing in the way it was for, so nothing moves; it hints at an easy way; or it
   nags about the job when they are doing something else. Four days, the difficulties and the
   prices are guesses.

@@ -52,19 +52,16 @@
 - Next confirm the final checks on #577 and let the owner review and merge. Try the shirt button at home, save a coat, then inspect that character in a fight.
 - Resume with “Read docs/AI_HANDOFF.md and continue the player motion and style milestones from the latest verified revision.”
 
-# Only the new jobs, and only the new fights · 28 December 2026
+# What a live run of a big job found · 28 December 2026
 
-- claude/quirky-thompson-6irlym, [PR #598](https://github.com/LeviJohnsonNC/nightcitytales/pull/598). Parts 1 to 4 of
-  [the big jobs](one-gm.md#the-big-jobs) merged as #585, #589, #592 and #593, not yet played by the owner. This is part 5
-  and the last four missions, then the old fight board taken out at the owner's word ("Remove old fight board").
-- Gone: the Job screen and its Game Master, typed plans, the older kinds of job; the old board, its rules, enemies'
-  thinking, `/combat` and its playtest links; their tests, evals and capture scripts. The seven per-scene review workflows
-  are one, `scene-review.yml`. A job or a fight saved on any of it is let go of when it is opened (`life/oldJob.ts`,
-  `letGo` in `skirmish/fightOps.ts`). No migration, no change to the GM's prompt, no paid call.
-- Built: "Haven't Got a Stitch to Wear", "Drummer and the Whale", "Bathed in Red", "One Red Night". Nine in all.
-  The owner plays unspoiled: nothing of what is true in them in chat, PRs or docs.
-- Checked: see the PR for the suite, the browser checks and local play with a scripted Game Master.
-- Not checked: how a real model runs a whole job. Ask the owner before a paid run.
+- claude/quirky-thompson-6irlym from f908d0f. [#598](https://github.com/LeviJohnsonNC/nightcitytales/pull/598) (only the new
+  jobs, all nine missions, the old fight board out) is merged. None of [the big jobs](one-gm.md#the-big-jobs) played by the owner yet.
+- With the owner's go-ahead (at most $4) a live model ran one mission to an ending: $3.43. Nothing more is approved.
+- Fixed since: short and job-only place names, no invented work on a quiet night, a yes that also sets off, buying twice
+  over a roll, being patched up heals, giving away the spare of two, a step told on a roll counts, a wrap-up that buried
+  somebody alive, a goal done too fast, two pairs of people with one name, words typed as trouble walked in.
+- `ONE_GM_VERSION` is one-3.10.0. **The changed prompt has not been run with a live model.** No migration.
+- The owner plays unspoiled: nothing of what is true in the missions in chat, PRs or docs.
 - Fresh prompt: "Read docs/AI_HANDOFF.md and docs/one-gm.md. Fix what the owner found in the jobs."
 
 # The Standoff · 26 December 2026

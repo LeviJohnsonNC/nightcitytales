@@ -61,6 +61,7 @@ import {
 import { NpcText } from "@/features/cast/NpcText";
 import { WalkOnStrip } from "@/features/cast/WalkOnStrip";
 import { castHere } from "./lifeContextOps";
+import { inventoryPlayerInput } from "@/features/campaign/chatInventory";
 import { acquaintanceOf } from "@/features/campaign/people";
 import { SceneFaces } from "./SceneFaces";
 import { sceneFaces } from "./sceneFaceModel";
@@ -1223,6 +1224,12 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
       }
       mate={life.beside.find((p) => p.id === facing.fight.mate)?.name}
       cash={bundle.vitals.eurobucks}
+      said={
+        // It walked in on whatever they had just typed. That is still theirs to try.
+        facing.fight.story && !facing.fight.typed
+          ? inventoryPlayerInput(bundle.events, facing.id)?.summary?.trim()
+          : undefined
+      }
       busy={waiting}
       luckRemaining={luckLeft}
       own={standoffOwn(bundle, facing)}

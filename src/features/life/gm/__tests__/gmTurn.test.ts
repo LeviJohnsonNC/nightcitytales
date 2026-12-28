@@ -351,6 +351,42 @@ describe("a roll", () => {
     expect(db.inventory[0]!.quantity).toBe(0);
   });
 
+  it("hands over one of two of the same thing, and not the one they have on", async () => {
+    const jacket = (id: string, equipped: boolean) =>
+      ({
+        id,
+        campaign_id: CAMPAIGN_ID,
+        kind: "armor",
+        item_id: "light_armorjack",
+        quantity: 1,
+        equipped,
+        slot: equipped ? "armor_body" : "gear",
+      }) as never;
+    db.inventory.push(jacket("worn", true), jacket("spare", false));
+    turns = [said({ hands: [{ item: "Light Armorjack", way: "gave", who: "Gio" }] })];
+    await say("Here, take my jacket");
+    const left = (id: string) => db.inventory.find((r) => r.id === id)!.quantity;
+    expect([left("worn"), left("spare")]).toEqual([1, 0]);
+    expect(types()).not.toContain("action_refused");
+  });
+
+  it("charges for a drink once, on whichever side of the dice it is written", async () => {
+    const buys = [{ item: "beer", quantity: 1 }];
+    const before = db.vitals.eurobucks;
+    turns = [said({ roll: lift({ cash: "none", item: "" }), buys }), said({ buys })];
+    await say("Buy a beer and lift the wallet of the man in the silver coat");
+    const after = db.vitals.eurobucks;
+    expect(after).toBeLessThan(before);
+    await press(9);
+    expect(db.vitals.eurobucks).toBe(after);
+  });
+
+  it("calls somebody by what they are when all the GM gives is an id", async () => {
+    turns = [said({ roll: lift({ against: "motel-desk-clerk" }) })];
+    await say("Talk the clerk round");
+    expect(db.events.at(-1)!.summary).toContain("opposed by the motel desk clerk");
+  });
+
   it("costs something when it goes wrong, and the city hears of it", async () => {
     turns = [said({ roll: lift() }), said({ scene: "“Hey.” His hand is on your wrist." })];
     await say("Lift his wallet");
@@ -623,6 +659,26 @@ describe("people the campaign knows", () => {
   });
 });
 
+describe("being hurt", () => {
+  const patch = (by = "") => said({ does: [{ what: "patch_up", with: by, much: 0 }] });
+  it("is a little better for having somebody see to it, once a day", async () => {
+    const { hp_max: most } = db.vitals;
+    db.vitals.hp_current = 5;
+    turns = [patch(), patch(), patch()];
+    await say("I clean the cut and tape it shut");
+    const once = db.vitals.hp_current;
+    expect(once).toBeGreaterThan(5);
+    expect(once).toBeLessThan(most);
+    expect(db.events.at(-1)!.summary).toBe(`Patched up: ${once - 5} HP back, now ${once}/${most}`);
+    await say("I do it again, better");
+    expect(db.vitals.hp_current).toBe(once);
+    expect(packets[1]).toMatchObject({ you: { seenTo: expect.any(String) } });
+    db.campaign.day += 1;
+    await say("I change the bandage");
+    expect(db.vitals.hp_current).toBeGreaterThan(once);
+  });
+});
+
 describe("work", () => {
   const tonight = () =>
     vi
@@ -646,6 +702,8 @@ describe("work", () => {
     turns = [said({ offer: "made" })];
     await say("Anybody need anything doing?");
     expect(packets[0]).not.toHaveProperty("work");
+    // And the GM is told as much, so that it does not send them after some of its own.
+    expect(packets[0]).toMatchObject({ noWork: true });
     expect(db.campaign.phase).toBe("life");
   });
 
@@ -663,6 +721,17 @@ describe("work", () => {
     await say("Fine. I'm in");
     expect(db.campaign.phase).toBe("job");
     expect(types()).toContain("mission_started");
+  });
+
+  it("starts and sets off at once, when that is what they said", async () => {
+    await onTheTable();
+    const go = { to: "Afterlife", kind: "", heading: "", blocks: 0, how: "" as const };
+    turns = [said({ offer: "yes", go }), said({ scene: "The Afterlife hums." })];
+    await say("I'm in. On my way to the Afterlife");
+    expect(db.campaign.phase).toBe("job");
+    expect(types()).toEqual(expect.arrayContaining(["travelled", "mission_started"]));
+    expect(types().at(-1)).toBe("life_narration");
+    expect(packets[1]).toHaveProperty("arrived");
   });
 
   it("never starts because the GM says so, only because they did", async () => {

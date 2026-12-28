@@ -42,6 +42,8 @@ import {
   roomMadeUpEventData,
   shopBrowsedEventData,
   FACEDOWN_CHECK_ID,
+  patchUp,
+  RECOVERY_RULES,
 } from "@/engine";
 import { resolveWalkOns } from "@/features/cast/walkOnMention";
 import { knownWalkOnNames } from "@/features/cast/walkOnNames";
@@ -90,6 +92,9 @@ import {
   worstArmor,
   type DowntimeBundle,
 } from "@/features/downtime/downtimeOps";
+import { downtimeView, recoveredVitals } from "@/features/downtime/downtimeModel";
+import { castMemberFrom } from "@/features/campaign/castSeeding";
+import { seenToOn } from "./gm/tonight";
 import type { GmAnswer } from "./gm/schema";
 import type { LifeTurnResult } from "./lifeTurn.server";
 import type { LifeActionCard } from "./lifeResponse";
@@ -538,6 +543,32 @@ export async function applyResponse(
           await refuse((error as Error).message, "resource_unavailable");
         }
       }
+    } else if (action.kind === "patch_up") {
+      const now = await downtimeBundle();
+      const { vitals } = now;
+      // Nothing to see to, or seen to already: the scene stands and the numbers do too.
+      if (seenToOn(bundle.events, clock.day)) continue;
+      const by = action.by ? findNpcByKey(bundle.npcs, action.by, action.by) : null;
+      const { bag, roles } = RECOVERY_RULES.patchUp;
+      const hands = by ? castMemberFrom(by)?.role : bundle.character.character.role;
+      const healed = patchUp({
+        hpCurrent: vitals.hp_current,
+        hpMax: vitals.hp_max,
+        body: downtimeView({ ...now, restDays: 0 }).body,
+        medic:
+          roles.includes(hands ?? "") || kit.some((row) => row.item_id === bag && row.quantity > 0),
+      });
+      if (!healed) continue;
+      const hp = vitals.hp_current + healed;
+      await updateCampaignVitals(campaignId, recoveredVitals(vitals, hp));
+      await appendCampaignEvent({
+        campaign_id: campaignId,
+        type: "life_action",
+        summary: `Patched up${by ? ` by ${by.name}` : ""}: ${healed} HP back, now ${hp}/${vitals.hp_max}`,
+        data: { patchedUp: clock.day, healed } as unknown as Json,
+      });
+      // Whatever this turn does next starts from there.
+      downtime = null;
     } else if (action.kind === "travel") {
       const vehicleRule = liveVehicleRule(bundle.campaign, bundle.character);
       const from = bundle.campaign.location_key ?? DEFAULT_START;

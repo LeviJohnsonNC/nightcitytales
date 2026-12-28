@@ -3,7 +3,7 @@
  * (`storyForGm`), and nothing off the list happens. Pure. */
 import { isSearchSkill } from "@/engine";
 import { readFighters, type LifeFight, type LifeFighter } from "@/engine/lifeFight";
-import { readRoom, type MadeUpRoom } from "@/engine/indoors";
+import { isRoomNamed, readRoom, roomKey, type MadeUpRoom } from "@/engine/indoors";
 import { LEARN_DV } from "@/engine/openJob";
 import { readGround } from "@/engine/outdoors";
 import { readPersonLook } from "@/engine/personLook";
@@ -32,7 +32,7 @@ export const storyPeople = (story: InStory) =>
 
 /** The story as the Game Master sees it, without what only the engine reads. */
 export function storyShown(story: InStory) {
-  const { people, extras: _, fights: __, partner: ____, ...other } = story;
+  const { people, extras: _, fights: __, partner: ____, places: _____, ...other } = story;
   const { simply, rolls, happens, goingOn, ...rest } = other;
   const { notAgainToday, knows, here, brokerId: ___, ...top } = rest;
   const phone = people.filter((p) => p.where === "phone");
@@ -58,6 +58,22 @@ export function storyShown(story: InStory) {
     }),
     ...(notAgainToday.length && { notAgainToday }),
   };
+}
+
+/** Which of a job's own places they meant: "the chapel", "her cube", "Huntver's office". Only
+ * when it could be just the one, or just the one is that: with a chapel and some chapel steps,
+ * "the chapel" is the chapel. Going home is always the player's own. */
+export function storyPlace(story: InStory | undefined, said: string): string | undefined {
+  const key = roomKey(said);
+  if (!key || /^(?:(?:my|back) )*home$/.test(key)) return undefined;
+  const only = (is: (name: string) => boolean) => {
+    const at = new Set((story?.places ?? []).filter((p) => p.names.some(is)).map((p) => p.at));
+    return at.size === 1 ? [...at][0] : undefined;
+  };
+  return (
+    only((n) => isRoomNamed(n, said) || isRoomNamed(said, n)) ??
+    only((n) => ` ${roomKey(n)}`.endsWith(` ${key}`))
+  );
 }
 
 /** Whether what walks in stops everything else until it has been answered. */
@@ -181,14 +197,16 @@ export function storyDone(
   { rolling, fighting }: { rolling: boolean; fighting: boolean },
 ): GmAnswer["story"] {
   const { story } = ask;
-  if (!story || ask.rolled) return null;
+  if (!story) return null;
   const said = turn.story?.did.map((id) => id.trim()) ?? [];
   const open = !!ask.player.trim() && !fighting && !stops(story);
   const did = open
     ? story.simply.filter(
         (s) =>
-          (said.includes(s.id) && !(s.final && rolling)) ||
-          (!s.final && !s.costs && toldIn(turn.scene, s.gives)),
+          // What a roll led to may tell them this as well. It never spends or ends anything.
+          !(ask.rolled && (s.final || s.costs)) &&
+          ((said.includes(s.id) && !(s.final && rolling)) ||
+            (!s.final && !s.costs && toldIn(turn.scene, s.gives))),
       )
     : [];
   // Something that cannot be undone is done alone, and by them.
@@ -196,11 +214,11 @@ export function storyDone(
   const taken = last ? [last] : did;
   const names = story.people.map((p) => p.name);
   const met = story.people.filter((p) => callsBy(turn.scene, p.name, names));
-  const quits = !!turn.story?.quits && droppedIt(ask.player);
+  const quits = !ask.rolled && !!turn.story?.quits && droppedIt(ask.player);
   const costs = taken.reduce((sum, s) => sum + (s.costs ?? 0), 0);
   return {
     did: quits ? [] : taken.map((s) => s.id),
-    ...(story.happens && { seen: story.happens.id }),
+    ...(story.happens && !ask.rolled && { seen: story.happens.id }),
     met: met.map((p) => p.id),
     quits,
     costs: quits ? 0 : costs,
