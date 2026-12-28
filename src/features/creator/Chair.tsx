@@ -208,7 +208,7 @@ export function Chair() {
     throwDice(decide(page, useChargenStore.getState(), Math.random));
   };
 
-  // On a phone the new line shows by the photo for a moment; beside the scene it just appears.
+  // On a phone the new line shows for a moment, low down; beside the scene it just appears.
   const story = useStory();
   const written = story.at(-1)?.line;
   const [note, setNote] = useState<string | null>(null);
