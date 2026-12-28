@@ -1,7 +1,7 @@
 # Character creation, rebuilt
 
-A plan, written 2026-12-28 at the owner's request. **Nothing here is built.** It waits for the
-owner's word. Revised the same day after checking its promises against the code
+A plan, written 2026-12-28 at the owner's request. **Part 1 is built, on `/test-create`, and waits for the
+owner to play it** ([what stands in for what](#part-1-as-built)). Parts 2 to 4 are not. Revised the same day after checking its promises against the code
 ([what that changed](#what-a-second-look-changed)). The clickable mock-up is linked from the pull request; the paste-ready image prompts are in
 [character-creation-art.md](character-creation-art.md).
 
@@ -348,3 +348,19 @@ Each has a recommendation, and silence can mean "go with it".
 5. What you want is tracked in Life with three rungs. **Yes.**
 
 The ripperdoc's tab was a sixth. It is gone.
+
+## Part 1, as built
+
+The owner said "Build part 1", with yes to all five questions. It is `src/features/creator`, on `/test-create`.
+Pictures: [a phone](character-creation/part-1-phone.jpg), [a desktop](character-creation/part-1-desktop.jpg), and
+[the same pages today](character-creation/before.jpg).
+
+- **Pictures that stand in for better ones.** Each new file in [the art list](character-creation-art.md) drops into its slot.
+  - Role cards are today's ten Role paintings, cropped to the person. They wait for `moment-<role>`, still or moving.
+  - The three ways show places from the pictures we already have. They wait for `way-<role>-<way>`.
+- **The photo** is taken off the live figure on the player's own device, as a frame from the camera over the fixer's door.
+  Taking another costs nothing. Without 3D it is a dark shape against the light, and the scene says to pick by name.
+- **Six fixers move** once picked, from the films we already had. The films do not loop, so each fades back to its still between takes.
+- **Ten whole faces** to pick by name, beside the full editor behind Fine-tune. New faces are dealt their own hair, skin and features.
+- **The dice in "How you look"** throw clothes, hair, face and manner together.
+- **On its side** a phone has no room for a scene, so that scene scrolls. Upright, nothing does.

@@ -1,10 +1,11 @@
-# Character creation, rebuilt: a plan · 28 December 2026 15:18 UTC
+# Character creation, rebuilt: part 1 built · 28 December 2026 16:20 UTC
 
-- claude/determined-bell-747kiy from 2beabe3d. Docs only: **nothing is built, and nothing should be until the owner says so.**
-- [The plan](character-creation-plan.md), checked against the code and revised the same day (what changed is at its top) ·
-  [every picture it needs, as prompts](character-creation-art.md) · a clickable mock-up, linked from the pull request.
-- Part 1 of four is act one, finished, at `/test-create`. Waits for the owner's word and five answers (end of the plan).
-- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/character-creation-plan.md. Build part 1."
+- [PR #600](https://github.com/LeviJohnsonNC/nightcitytales/pull/600), claude/determined-bell-747kiy from 2beabe3d. [The plan](character-creation-plan.md) ·
+  [every picture it needs, as prompts](character-creation-art.md). `/create` is not touched.
+- Part 1 of four is act one at `/test-create`: `src/features/creator`, `src/engine/{firstLook,outfits}.ts` and their data. The owner said yes to all five questions at the end of the plan.
+- Held by `creator.test.ts`, `firstLook.test.ts` and `e2e/test-create.spec.ts` (three screens, dice only, reload, no 3D, no paid request). Not seen on a real phone.
+- **Waits for the owner to play it.** Parts 2 to 4 each wait for their word.
+- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/character-creation-plan.md. Here is what I thought of part 1: …"
 
 **Models · 2026-12-28 13:32:47 UTC** · Night City Tales on codex/night-city-character-models over main f908d0fb. [PR #597](https://github.com/LeviJohnsonNC/nightcitytales/pull/597) includes the Solo and full cast. [Review the models](character-models/REVIEW.md) · [Checks through 9856e456](character-models/PROGRESS.md). Films and gallery stay local. Confirm the current PR checks and leave merging to the owner. Next, compare the same saved character at home and in a resumed fight on a phone.
 
