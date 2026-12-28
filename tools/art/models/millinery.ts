@@ -70,6 +70,8 @@ const body = (id: Hat, a: number, t: number, lift = 0): Vertex => {
     occlusion: 0.95 - 0.22 * bell(t - 0.68, 0.027),
   };
 };
+export const hardhat = (angle: number, t: number, lift = 0) => body("hardhat", angle, t, lift).p;
+
 function band(m: Sculpt, id: Hat, t: number, finish: Finish, width: number, h = 1) {
   m.tube(
     finish,

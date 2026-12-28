@@ -414,6 +414,20 @@ void main(){
     bool visor=part==${F.faceglass};
     base=ceramic(uv,by,visor);
     glossy=visor?.39:.125;hard=visor?92.:51.;
+  }else if(part==${F.laminate}){
+    // Wrap a worn ceramic sample around visor fittings. Use the local
+    // position so chips, paint and scratches turn with the wearer's head.
+    vec2 strip=vec2(bound.x+.35*bound.y,bound.z+.15*bound.y);
+    vec2 cell=abs(fract(strip/vec2(92.,82.))*2.-1.);
+    vec3 enamel=texture(shieldMap,(vec2(371.,42.)+cell*vec2(148.,132.))/vec2(1774.,887.),-.33).rgb;
+    float speck=hash2(floor(strip*2.3));
+    float l=dot(enamel,vec3(.23,.53,.24));
+    float wear=smoothstep(.26,.55,l+speck*.029);
+    float scratch=band(strip.x+.61*strip.y,1029.,.94)+band(strip.x-.53*strip.y,-916.,.68);
+    base=mix(enamel*1.18,headDye[0]*clamp(l*4.87-.28,.06,1.27),.64);
+    base*=.85+.14*speck;
+    base=mix(base,vec3(.61,.603,.59),sat(.69*wear+.42*scratch*speck));
+    glossy=.119+.115*wear;hard=48.;
   }else if(part==${F.tactical}||part==${F.hat}||part==${F.canvas}||part==${F.pilot}){
     vec3 grain=texture(hide,uv.xy/vec2(1774.,887.),-.27).rgb;
     float fabricL=dot(grain,vec3(.24,.66,.1));
@@ -422,7 +436,13 @@ void main(){
     if(part==${F.canvas})base=base*(.9+.07*cos(2.7*uv.x));
     if(part==${F.pilot})base*=vec3(.38,.37,.43);
     if(part==${F.tactical}){
-      base*=.74;glossy=.11;hard=48.;
+      // Hard hats and soft inserts share a base dye. Bring the scuffed
+      // tool-steel grain through the rigid layers of a work helmet.
+      vec2 fold=1.-abs(fract(vec2(bound.x+bound.y*.68,bound.z+bound.y*.19)/vec2(179.,78.))*2.-1.);
+      vec3 plate=texture(hardware,(vec2(911.,97.)+vec2(246.,60.)*fold)/vec2(1536.,1024.),-.34).rgb;
+      float scratch=dot(plate,vec3(.22,.63,.15));
+      base=mix(base*(.48+.86*scratch),plate,smoothstep(.29,.61,scratch)*.86);
+      glossy=.12;hard=48.;
     }
   }else if(part==${F.led}){
     base=headDye[2]*1.34;glint=.18;
@@ -599,7 +619,7 @@ void main(){
   shade+=(edge+fres*mix(warm,cool,smoothstep(-.55,.55,turn))*.36)*strength*ao;
   if(metal)shade+=bandlight*.25+vec3(.17,.16,.14)*band(y,.85,.32);
   if(part==${F.prop})shade+=.045*bandlight*ao;
-  if(part==${F.frame})shade+=.122*bandlight;
+  if(part==${F.frame}||part==${F.laminate})shade+=.122*bandlight;
   if(part==${F.nickel})shade+=.19*bandlight*ao;
   if(part==${F.lens})shade+=.096*bandlight;
   if(part==${F.faceglass})shade+=.34*bandlight+fres*headDye[2]*.225;

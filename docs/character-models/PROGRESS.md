@@ -241,3 +241,9 @@ Next — Push stance and pigment changes. Feather abrupt mohawk and undercut hai
 90e83069 pushed, 15 jobs green and one still running. Local groom update adds combed banks to the two swept cuts and blends the nape, scalp, buzz dye and shading from every angle. Compare fringeBefore, fringeC, napeA through D, buzzE through buzzGt (WebKit). The compact board grew by 15,154 compressed bytes. fringeCheck scoped lint (one existing warning), typecheck and all 94 focused tests passed. Latest lineup also shows similar headgear on two pairs of enemies.
 
 Next — Commit the groom and nape pass. Check Bulwark, Aegis, Ox and Kiln with their equipment, refine their silhouette and run the relevant scene and model checks. Complete badges, gallery, footage, wider checks and #597.
+
+## 2026-12-28 07:23:36 UTC · codex/night-city-character-models at 94654d10
+
+94654d10 local groom. 90e83069 green 16/16 after retry of a 10-minute git fetch timeout on Office before. The masked fighters now have four fitted silhouettes on both tiers. Bulwark wears an offset sight, Aegis a split brow, Ox a welding shutter and Kiln dual filters. Compare helmetsFirst to helmetsC, helmRig (WebKit), plateGuns and plateProps. The board adds 21,584 compressed bytes with separate close-up geometry. helmsCheck found an optional equipment field in the new override test. Guarding the fixture fixed it. helmsFix lint, types and 95 tests passed. platesQuiet 200 card poses, trim unchanged, max error .0121/255, p95 8.2 ms on M1 Pro, versus 4 ms earlier in the project.
+
+Next — Push the helmet fittings to #597. Profile the warm and cold views, including shader and scene load costs. Check gallery framing and combat equipment in real scenes. Finish badges, footage, wider checks and owner handoff.

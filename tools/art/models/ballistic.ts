@@ -63,6 +63,8 @@ function cast(a: number, y: number, lift = 0): Vertex {
     occlusion: 0.99 - 0.12 * bell(y - 349, 14) - 0.055 * rear,
   };
 }
+export { cast as helmetSurface };
+
 const ear = (side: number, a: number, t: number): Vertex => {
   const dx = spow(Math.sin(a), 0.68),
     dy = spow(Math.cos(a), 0.68);

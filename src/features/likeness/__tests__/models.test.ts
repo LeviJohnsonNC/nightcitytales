@@ -386,6 +386,32 @@ describe("the models packed for Studio", () => {
     expect(design(CAST.exec.look).parts).toContain("collar-formal");
     expect(design(CAST.nomad.look).parts).toContain("scarf");
   });
+  it("keeps the four masked fighters distinct on both tiers and clears their fittings on override", () => {
+    const player = reviewDweller(
+      new URLSearchParams({ model: "ember", head: "metalgear" }),
+    )!.appearance;
+    if (!player.kit?.head) throw Error("Missing Metalgear fixture");
+    const banks = ["board", "detail"].map(namesIn);
+    for (const [actor, attachment] of [
+      ["bulwark", "helm-sight"],
+      ["aegis", "helm-brow"],
+      ["ox", "helm-arc"],
+      ["kiln", "helm-smoke"],
+    ] as const) {
+      const look = CAST[actor].look;
+      const model = design({ ...look });
+      expect([...model.parts].filter((part) => part.startsWith("helm-"))).toEqual([attachment]);
+      for (const piece of [attachment, "shield", "respirator"]) {
+        expect(model.parts).toContain(piece);
+        for (const bank of banks) expect(bank.has(piece)).toBe(true);
+      }
+      expect(detailFile(attachment)).toBe("faceplates");
+      expect(design({ ...look, likeness: BASE_FACE }).parts).not.toContain(attachment);
+      const override = design({ ...look, kit: player.kit });
+      expect(override.parts).toContain("mandible");
+      expect(override.parts).not.toContain(attachment);
+    }
+  });
   it("fits stock implants on the authored side, keeping players free of costume hardware", () => {
     for (const wear of Object.keys(WORN) as Look["wear"][]) {
       for (const build of ["m", "w"] as const) {

@@ -65,6 +65,7 @@ export const FINISH = {
   foam: 61,
   runner: 62,
   sock: 63,
+  laminate: 64,
 } as const;
 export type Finish = keyof typeof FINISH;
 

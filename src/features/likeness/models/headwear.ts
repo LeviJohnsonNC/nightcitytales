@@ -71,6 +71,14 @@ export function headwear(look: Look, f: Likeness, parts: Set<string>, eyewear?: 
     ? helmet[head]
     : (eyewear ?? (stock === "goggles" && look.signature === "zero" ? ["wrap"] : pieces[stock]));
   for (const id of selected ?? []) parts.add(id);
+  // These fittings belong to the character's issued uniform. A player
+  // swapping in their own likeness or a helmet always gets the chosen kit.
+  if (!head && !eyewear) {
+    if (stock === "riot" && look.signature === "bulwark") parts.add("helm-sight");
+    if (stock === "riot" && look.signature === "aegis") parts.add("helm-brow");
+    if (stock === "welder" && look.signature === "ox") parts.add("helm-arc");
+    if (stock === "welder" && look.signature === "kiln") parts.add("helm-smoke");
+  }
   if (!head && short.has(stock) && !stock.startsWith("hood") && f.hair !== "bald") {
     parts.add("tucked");
     if (look.build === "w" && ["cap", "beanie", "brim", "hardhat", "bandana"].includes(stock))

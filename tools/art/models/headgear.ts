@@ -2,6 +2,7 @@ import { add, type V } from "@/features/play/people/frames";
 import { Sculpt, type Vertex, lerp, TAU, spow, bell, smooth } from "./mesh";
 import { spline } from "./weft";
 import { ballistic } from "./ballistic";
+import { faceplates } from "./faceplates";
 import { jaw } from "./jaw";
 import { eyewear } from "./eyewear";
 import { goggles } from "./optics";
@@ -172,6 +173,7 @@ function hood(m: Sculpt) {
 }
 export function headgear(m: Sculpt) {
   ballistic(m);
+  faceplates(m);
   millinery(m);
   hood(m);
   sanitary(m);

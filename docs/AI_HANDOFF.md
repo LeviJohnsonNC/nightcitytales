@@ -1,4 +1,4 @@
-**Models · 2026-12-28 07:14:26 UTC** · codex/night-city-character-models from e1928373, checked through 90e83069. [Evidence and checkpoints](character-models/PROGRESS.md). Commit the groom and nape pass. Check Bulwark, Aegis, Ox and Kiln with their equipment, refine their silhouette and run the relevant scene and model checks. Complete badges, gallery, footage, wider checks and #597.
+**Models · 2026-12-28 07:23:36 UTC** · codex/night-city-character-models from e1928373, checked through 94654d10. [Evidence and checkpoints](character-models/PROGRESS.md). Push the helmet fittings to #597. Profile the warm and cold views, including shader and scene load costs. Check gallery framing and combat equipment in real scenes. Finish badges, footage, wider checks and owner handoff.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 
