@@ -33,7 +33,7 @@ test("a rifle to pistol to blade swap can play back and return to the rifle", as
   const models: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("response", (r) => {
-    if (r.ok() && r.url().includes("/images/people/figures/"))
+    if (r.ok() && /\/images\/people\/(?:models|figures)\//.test(r.url()))
       models.push(r.url().split("/").at(-1)!);
   });
   await page.goto(
@@ -48,12 +48,18 @@ test("a rifle to pistol to blade swap can play back and return to the rifle", as
   }
   expect(models).toEqual(
     expect.arrayContaining([
-      "body-field-w.fig",
+      "board.bin",
+      "detail.bin",
+      "kaia.webp",
+      "field.webp",
+      "aegis.webp",
+      "ballistic.webp",
       "held-scabbard.fig",
       "held-sword.fig",
       "held-rifle.fig",
       "held-heavyPistol.fig",
     ]),
   );
+  expect(models.filter((name) => /^(body|head)-.+\.fig$/.test(name))).toEqual([]);
   expect(errors).toEqual([]);
 });

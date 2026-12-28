@@ -353,7 +353,8 @@ function limbs(b: Forge, kit: Equipment) {
 }
 
 function accessories(b: Forge, kit: Equipment) {
-  const { weapons, deck, tools, radio, bag } = kit;
+  const { weapons, deck, radio, bag } = kit;
+  const tools = kit.tools || kit.scanner;
   const sling = weapons.some((w) => w.mount === "sling");
   b.attach("pelvis");
   if (weapons.length || tools || bag || deck || kit.body) {

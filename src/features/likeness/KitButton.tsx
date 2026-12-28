@@ -1,3 +1,4 @@
+import { PauseRoom } from "./RoomBackdrop";
 import { lazy, Suspense } from "react";
 import { ShieldCheck } from "lucide-react";
 import {
@@ -48,6 +49,7 @@ export function KitButton({ look, name }: { look: Appearance; name: string }) {
   const items = [
     bag,
     kit.tools && "Tool pouch",
+    kit.scanner && "Medscanner",
     kit.deck && "Cyberdeck",
     kit.radio && "Radio communicator",
     kit.glasses &&
@@ -81,6 +83,7 @@ export function KitButton({ look, name }: { look: Appearance; name: string }) {
           </DialogDescription>
         </header>
         <div className="pc-work">
+          <PauseRoom />
           <Suspense fallback={<p role="status">Loading figure…</p>}>
             <Turntable look={look} />
           </Suspense>

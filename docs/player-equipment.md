@@ -5,7 +5,7 @@ back, zoom in and switch on neon lighting. The list shows the condition of the w
 pieces separately. The panel is read-only. The character sheet's **Appearance** editor still
 controls the person underneath.
 
-![Ember in a damaged Heavy Armorjack and light helmet, and the back of Echo’s Bodyweight Suit on a phone](player-equipment/apartment.webp)
+![Ember in a damaged Heavy Armorjack and light helmet, and the back of Echo’s Bodyweight Suit on a phone](character-models/equipment.webp)
 
 ## Try the same character in both scenes
 
@@ -25,11 +25,11 @@ not change a saved character.
    Remove `head=light_armorjack` to see Ember's hair again. Try `model=rook` and `model=echo`
    to compare a broad and a lean build.
 
-![Crops of live combat frames showing rifle, pistol and sword in the player's hands](player-equipment/combat.webp)
+![Live combat frames showing Ember switching from a rifle to a pistol to a sword](character-models/swap.webp)
 
 ## What the figure represents
 
-![Eight armor types on the same character, with matching headgear where available](player-equipment/armor.webp)
+![Eight armor types on the same character, with matching headgear where available](character-models/armor.webp)
 
 - The apartment and moving fight use the same eight body styles. The Bodyweight Suit has no
   matching helmet. Other helmets can be worn with it. A lost point of protection never turns
@@ -41,11 +41,9 @@ not change a saved character.
   Equipped eyewear and breathing masks sit over the face. A saved portrait stays as it was.
   The [wardrobe](player-style.md) can put outer gear aside in the apartment. The equipment
   inspector and fights still show what is equipped.
-- The older fixed-pose combat board uses the closest available outfit and headgear drawings
-  on newly created encounters. It has no 3D attachments. The apartment and moving board
-  also show [installed cyberware](player-cyberware.md).
+- The apartment and moving board also show [installed cyberware](player-cyberware.md).
 
-![The same Heavy Armorjack at 13, 6 and zero SP with an undamaged helmet](player-equipment/condition.webp)
+![The same Heavy Armorjack at 13, 6 and zero SP with an undamaged helmet](character-models/condition.webp)
 
 ## Where the data comes from
 
@@ -56,9 +54,9 @@ board applies the displayed strike tally to the starting body SP, including afte
 fight. The apartment reads the resulting inventory condition and refreshes when repairs land.
 Neither view writes gear, grants protection or changes the encounter.
 
-`src/features/likeness/equipment.ts` selects the pieces. The clothes and sheaths are baked with
-the project's people tools. `armor.ts` fits armor and packs, `mounts.ts` places stowed weapons,
-and the renderer shades wear in the scene. The same clothing code dresses the inspector.
+`src/features/likeness/equipment.ts` selects the pieces. The [cast renderer](character-models/REVIEW.md)
+uses `models/protection.ts` to fit armor, `mounts.ts` to place stowed weapons and the same
+clothing code in the inspector. The scene lights pick out wear in the materials.
 
 For final player review, visit home in a campaign, compare both armor slots with inventory,
 start a fight, switch weapons, reload the fight after a hit and return home. Check the same

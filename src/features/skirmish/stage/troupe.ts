@@ -31,6 +31,8 @@ import {
   type Part,
 } from "../skirmishCast";
 import { bearing } from "../figures/bearing";
+import { castBearing } from "../figures/castBearing";
+import { photograph, machinePhoto, sitterForCard } from "../figures/portrait";
 import { Body, SQUARE } from "../figures/body";
 import { CUTS, type Limb, type Piece } from "../figures/gore";
 import { GATLING_AXIS, type Mode } from "../figures/moves";
@@ -154,13 +156,18 @@ export class Troupe {
   /** And what somebody else would be, on top of that. */
   async fetch(state: Skirmish) {
     await this.loading;
-    await this.studio?.load(wardrobeOf(state, this.cast));
+    if (this.studio) await this.prepare(this.studio, state);
+  }
+  private prepare(studio: Studio, state: Skirmish) {
+    const looks = new Set<import("../skirmishCast").Look>();
+    const wardrobe = wardrobeOf(state, this.cast, looks);
+    return studio.load(wardrobe, looks);
   }
   private async open(state: Skirmish) {
     this.closed = false;
     const studio = new Studio(512, 256);
     try {
-      await studio.load(wardrobeOf(state, this.cast));
+      await this.prepare(studio, state);
     } catch (error) {
       studio.dispose();
       throw error;
@@ -171,7 +178,50 @@ export class Troupe {
   begin(board: StageBoard) {
     this.board = board;
   }
+
+  // One request from the selected target. Only borrow the stage between
+  // frames, when neither the shot insert nor the board needs its pixels.
+  private target: { id: string; canvas: HTMLCanvasElement } | null = null;
+  private readonly photos = new WeakMap<Actor, { turned: boolean; photo: HTMLCanvasElement }>();
+  poseForTarget(id: string, canvas: HTMLCanvasElement) {
+    const request = { id, canvas };
+    this.target = request;
+    return () => {
+      if (this.target === request) this.target = null;
+    };
+  }
+
+  private showTarget(studio: Studio, sitters: Sitter[]) {
+    if (!this.target) return;
+    const { id, canvas } = this.target;
+    this.target = null;
+    const actor = this.actors.get(id);
+    if (!actor) return;
+    const turned = !!this.told().fighters[id]?.turned;
+    const { width, height } = canvas;
+    try {
+      let cached = this.photos.get(actor);
+      if (!cached || cached.turned !== turned) {
+        const sitter = sitters.find((s) => s.id === id);
+        if (!sitter) return;
+        const photo = actor.thing
+          ? machinePhoto(studio, sitter, actor.body instanceof Flying, width, height)
+          : photograph(studio, sitterForCard(actor.part.look), width, height);
+        this.photos.set(actor, (cached = { photo, turned }));
+      }
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      ctx.clearRect(0, 0, width, height);
+      ctx.drawImage(cached.photo, 0, 0);
+      canvas.dataset["ready"] = "";
+    } catch {
+      // The name and firing controls work even if the surface was lost.
+      delete canvas.dataset["ready"];
+    }
+  }
+
   dispose() {
+    this.target = null;
     this.closed = true;
     this.glass?.remove();
     this.studio?.canvas.remove();
@@ -216,6 +266,7 @@ export class Troupe {
         look.style?.wardrobe.attitude,
         this.told().injury,
       );
+    else if (!actor.thing) actor.body.bearing = castBearing(look, manner, f.id);
     this.actors.set(f.id, actor);
     return actor;
   }
@@ -523,8 +574,11 @@ export class Troupe {
         const state = this.told();
         const self = state.fighters[actor.id];
         body.quiet = !detailed;
-        if (self) body.bearing.hurt = 1 - self.hp / Math.max(1, self.hpMax);
-        body.bearing.injury = state.injury;
+        if (self)
+          body.bearing.hurt = Math.min(1, Math.max(0, 1 - self.hp / Math.max(1, self.hpMax)));
+        // The player's injury is global. An opponent's limp is already
+        // accounted for by their own gait and must never borrow that injury.
+        if (actor.id === "you") body.bearing.injury = state.injury;
       }
       const devices = actor.part.look.chrome?.devices;
       if (devices?.length) {
@@ -677,6 +731,8 @@ export class Troupe {
           gone: lost,
           fine: 0.34,
           drape: body.drape,
+          fingers: body.fingers,
+          clenched: body.clenched,
           ...dark,
         });
       const off = body instanceof Flying && !actor.down ? 0.7 : 1;
@@ -695,6 +751,8 @@ export class Troupe {
         flash,
         drape: body.drape,
         expression: body.expression,
+        fingers: body.fingers,
+        clenched: body.clenched,
         wounds: actor.wounds.map((w) => [...w.at, w.r] as const),
       });
       actor.pieces.forEach(({ piece, parts: worn }, i) => {
@@ -723,7 +781,7 @@ export class Troupe {
       people[id] = { at: body.at, patch: null, of: actor.id };
       sitters.push({
         id,
-        parts: [{ part: held, colors: actor.part.look.colors }],
+        parts: [{ part: held, colors: actor.part.look.colors, look: actor.part.look }],
         bones: { ...body.bones, grip: loose.frame },
         rest: body.rest,
         only: ["grip"],
@@ -797,6 +855,7 @@ export class Troupe {
       studio.canvas.remove();
       this.glass?.remove();
     }
+    this.showTarget(studio, sitters);
     const whose = (id: string) => people[id.replace(/ shade$/, "")]!;
     const patches = studio.draw(
       sitters.filter((s) => camera.inside(whose(s.id).at)),

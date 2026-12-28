@@ -4,18 +4,17 @@ The owner, 22 December 2026: "can you do a better job with a decent variety of p
 on I want my own character to look exactly like me." And: "remember this is a cyberpunk setting
 so keep that style in mind, but make sure they're distinguishable from each other."
 
-Everybody used to be drawn as the same armored mercenary, a young nurse included. Now each
-person on the board is dressed as they were written, and their face in the turn order is cut
-from the same drawing.
+## Where to see them
 
-## See them
+Start a local fight with `/test-fight?seed=5&fight=club&who=solo`. Select the team and
+choose **Shoot**. Switch between Saint and Bulwark. Their faces come from the people
+on the board, including Bulwark’s mask. The text, chances and commands also work if
+there is no picture. Short landscape screens give that space to the firing controls.
 
-`/scene-review` composes a real fight in Life and draws it. No account, nothing saved:
-
-`/scene-review?at=l1&where=the ward&fight=The young nurse:fists@the desk,A guard:pistol&also=An old man in a green coat@the beds&crowd=packed`
-
-`fight` is who comes at the player, each `name:kind@where`; `also` is who is just there.
-Add `outside=` or `inside=` as in [place-looks.md](place-looks.md).
+For people who come from a place, try
+`/test-fight?at=g2&seed=5&fight=Door%20guard:pistol,Lookout:fists&crowd=few&who=solo&model=ember`.
+These fixtures run without an account and save nothing. See the
+[cast review](character-models/REVIEW.md) for home, gear and phone examples.
 
 ## How somebody gets their look
 
@@ -42,38 +41,26 @@ stall, a fire), it is put on the map even when the GM forgot to list it.
 
 ## How they are drawn
 
-There is no image model in this. `tools/art/people` holds a small sculptor: bodies, heads and
-weapons as solid shapes, posed and lit from the board's own angle.
+The apartment, equipment mirror and [fight](skirmish.md#the-people-move) fit
+the same face and clothes to a moving skeleton. At a distance the smaller mesh
+keeps the profile and colors. Close up, the eyes, moving lids, hair, hands,
+cloth and chrome get more detail.
 
-- 36 outfits and about 45 heads for each of two builds, 10 weapons, 25 poses, front and back.
-- Each part is two small files in `public/images/people`: how the light falls, and what each
-  pixel is made of (skin, cloth, trim, hair, glow). The board colors them (`peoplePaint.ts`),
-  so one drawing gives any number of people.
-- `peopleAtlas.ts` puts one person together, and keeps a half-size sheet for when they are
-  small on the screen. `peoplePose.ts` picks the pose.
+- `src/features/likeness/models/casting.ts` and `residents.ts` fit the familiar
+  people. `stranger.ts` gives unnamed people stable features from their identity.
+  They share a library of heads. A new line of prose does not create a new sculpt.
+- `design.ts` selects the face, hair, silhouette and equipment from each look.
+  A saved [player appearance](character-likeness.md) takes precedence over a
+  Role’s demonstration model. The [equipment](player-equipment.md) and
+  [implants](player-cyberware.md) use the campaign inventory.
+- `tools/art/models/` builds the meshes in `public/images/people/models/`.
+  See the [build and review steps](character-models/REVIEW.md#reproduce-the-checks)
+  before changing the geometry. The smaller `.fig` assets still cover missing
+  parts, some props and individual model failures.
+- The chosen target uses one still from the loaded fight. Life can draw a small
+  face for someone without their own art. Existing player portraits and
+  [painted scenes](faces-of-night-city/README.md) stay in place. The painted
+  layers in `peopleAtlas.ts` still work as a fallback for Life portraits.
 
-```sh
-bun run tools/art/people/try.ts out.png nurse-w short-w   # look at one
-bun run tools/art/people/bake.ts body/nurse               # draw them for the game
-```
-
-A new outfit is a shape in `figure.ts`, a row in `wardrobe.ts`, its colors in
-`people-drawn.json`, and a look that wears it in `people-looks.json`. `people.test.ts` fails if a
-list names a drawing that is not there.
-
-[The player's appearance](character-likeness.md) can be edited from the character sheet.
-The apartment and moving combat figures use the same fitted head and body. The older
-pose sheets select the closest available hair, headgear and outfit drawings and use the saved
-skin and hair colors. [Player equipment](player-equipment.md) describes how both scenes select
-armor, carry weapons and show damage. [Installed cyberware](player-cyberware.md) uses the
-same skeleton, down to the bone a built-in weapon slides out of.
-
-The [new fight](skirmish.md), which most of the game now uses, cuts moving figures from the same
-shapes instead of drawing poses: every outfit and head here has one, and `lifeCast.ts` dresses people
-in them from the same look. On `/test-fight`, its ten characters and the people sent after them wear outfits and heads of their own: [skirmish.md](skirmish.md), "The people move".
-
-## Not done
-
-- The older pose sheets still have two basic frames and a fixed set of poses.
-- A description alone cannot give a walk-on a custom scar or face.
-- The people a job was written around keep the badges and colors they had.
+A description can suggest an outfit or hair color. A walk-on still draws from the
+features in the library. Only the player has a full appearance editor.

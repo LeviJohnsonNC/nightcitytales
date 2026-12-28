@@ -1,3 +1,4 @@
+import { PauseRoom } from "./RoomBackdrop";
 import { lazy, Suspense, useRef, useState } from "react";
 import {
   Dialog,
@@ -68,6 +69,7 @@ export function AppearanceButton({
             are.
           </DialogDescription>
         </header>
+        <PauseRoom />
         <Suspense fallback={<p role="status">Opening the fitting room…</p>}>
           <Editor
             model={model}

@@ -1044,12 +1044,14 @@
   color: var(--hm-bad);
 }
 .hm-said {
-  position: absolute;
+  position: fixed;
   z-index: 4;
-  top: 22%;
-  left: 50%;
+  top: max(22%, var(--hm-tools-bottom, 0px));
+  left: var(--hm-edge, 0px);
+  right: 0;
+  margin-inline: auto;
   width: max-content;
-  max-width: min(440px, calc(100vw - 32px));
+  max-width: min(440px, calc(100vw - var(--hm-edge, 0px) - 32px));
   padding: 9px 15px;
   font-size: 15px;
   font-weight: 600;
@@ -1057,7 +1059,6 @@
   background: #17111a;
   border: 1px solid var(--hm-line);
   border-radius: 10px;
-  transform: translateX(-50%);
   animation: hm-shown 160ms ease-out;
 }
 .hm-said[data-bad] {
@@ -1268,6 +1269,47 @@
     gap: 5px;
   }
 }
+/* Short notices take the walking hint's slot on phones, outside the
+   stage's view of the actor and their speech bubble. */
+@media (max-width: 760px), (max-height: 500px) {
+  .hm-bottom .hm-bar:has(.hm-said[data-inline]) {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  .hm-bar .hm-said[data-inline] {
+    position: static;
+    order: -1;
+    width: 100%;
+    max-width: none;
+    padding: 6px 12px 7px;
+    font-size: 13px;
+  }
+  .hm-bar .hm-said[data-inline] + .hm-help {
+    display: none;
+  }
+}
+/* The local character preview adds the appearance editor, the cast
+   picker and the lighting switch to the regular apartment buttons. */
+@media (max-width: 505px), (max-width: 648px) and (max-height: 500px) {
+  .hm-tools:has(.hm-who) {
+    gap: 2px;
+    width: 100%;
+    max-width: 100%;
+  }
+  .hm-tools:has(.hm-who) > :is(.hm-icon, .no-print, .hm-who):not(.hm-leave) {
+    flex: 1 0 29px;
+    min-width: 29px;
+    max-width: 38px;
+    padding-inline: 0;
+  }
+  .hm-tools:has(.hm-who) .hm-who > .hm-icon {
+    min-width: 0;
+    width: 100%;
+  }
+  .hm-tools:has(.hm-who) > .hm-leave {
+    padding-inline: 5px;
+  }
+}
 @media (max-width: 385px) {
   .hm-bar:has(.hm-follow) .hm-text svg {
     display: none;
@@ -1322,13 +1364,13 @@
     flex: 1;
     max-width: max-content;
   }
-  /* Life has a reply field under the room. Leave it on screen when
-     returning from the map, even with notices in the left column. */
-  .hm-over:has(.hm-foot):not([data-decorating], [data-clear]) .hm-top {
+  /* Keep the reply field and the controls on screen even with a
+     temporary message. The money panel can scroll independently. */
+  .hm-over:has(.hm-foot, .hm-said[data-inline]):not([data-decorating], [data-clear]) .hm-top {
     flex: 1 1 0;
     min-height: 0;
   }
-  .hm-over:has(.hm-foot):not([data-decorating], [data-clear]) .hm-purse {
+  .hm-over:has(.hm-foot, .hm-said[data-inline]):not([data-decorating], [data-clear]) .hm-purse {
     max-height: 100%;
   }
   .hm-purse {

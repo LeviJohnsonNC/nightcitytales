@@ -1,6 +1,6 @@
 /** Cosmetic view of what is physically worn. Never a second inventory or a
  * source of SP. The moving fight and home share the same garment and mounts. */
-import { ARMOR, FASHION_STYLES, getFashion, getWeapon } from "@/engine/catalog";
+import { ARMOR, FASHION_STYLES, FASHION_SLOTS, getFashion, getWeapon } from "@/engine/catalog";
 import { SKIRMISH, type GunId, type BladeId } from "@/engine/skirmish";
 import type { CampaignInventoryItem as Row } from "@/lib/backend";
 import { wornLayers, type CombatantData } from "../play/encounterModel";
@@ -46,7 +46,15 @@ export type Equipment = {
   radio: boolean;
   shield: boolean;
   tools: boolean;
+  scanner?: boolean;
   clothes: string[];
+  bottoms?: "pressed" | "cargo" | "slim" | "plain";
+  footwear?: import("../play/people/costumes").Outfit["shoes"];
+  glowsoles?: boolean;
+  ridingBoots?: boolean;
+  fashionHat?: { shape: "cap" | "beanie" | "brim" | "bandana" | "headscarf"; dye: string };
+  clearGlasses?: boolean;
+  jewellery?: boolean;
 };
 export type InFight = {
   armor?: CombatantData["armor"];
@@ -85,6 +93,37 @@ function weapon(row: Row): Carried | null {
   return { kind, name, mount, id: row.id };
 }
 
+// Some role packages predate the catalogue spellings. Resolve only
+// known aliases and keep their printed inventory rows intact.
+const titleOf = (name: string) => name.toLowerCase().replace(/\s+/g, "");
+const printedSlots = new Map([
+  ...FASHION_SLOTS.map((s) => [s.toLowerCase(), s] as const),
+  ["tops", "Top"],
+  ["bottom", "Bottoms"],
+  ["hat", "Hats"],
+  ["contacts", "Contact Lenses"],
+]);
+function addOutfit(pieces: Map<string, string>, item: string) {
+  const line = item.trim();
+  const split = line.indexOf(":");
+  const style = FASHION_STYLES.find(({ name }) =>
+    split >= 0
+      ? titleOf(line.slice(0, split)) === titleOf(name)
+      : line.toLowerCase().startsWith(name.toLowerCase() + " "),
+  );
+  if (!style) return;
+  const slots = line.slice(split < 0 ? style.name.length : split + 1);
+  for (const entry of slots.split(",")) {
+    const slot = printedSlots.get(
+      entry
+        .trim()
+        .toLowerCase()
+        .replace(/ x\d+$/, ""),
+    );
+    if (slot && !pieces.has(slot)) pieces.set(slot, style.id);
+  }
+}
+
 /** Canonical purchases are style/slot pairs. Package outfits are printed
  * lines, e.g. "Urban Flash: Jacket, Bottoms x2". Only one of each is worn. */
 function fashion(rows: Row[]) {
@@ -97,35 +136,36 @@ function fashion(rows: Row[]) {
       } catch {
         continue;
       }
-    } else if (row.slot === "package:outfit") {
-      const [title, slots] = row.item_id.split(":");
-      const style = FASHION_STYLES.find(
-        (s) => s.name.toLowerCase() === title?.trim().toLowerCase(),
-      );
-      if (!style || !slots) continue;
-      for (const entry of slots.split(",")) {
-        const slot = entry
-          .trim()
-          .replace(/ x\d+$/i, "")
-          .replace(/^Tops$/i, "Top");
-        if (!pieces.has(slot)) pieces.set(slot, style.id);
-      }
-    }
+    } else if (row.slot === "package:outfit") addOutfit(pieces, row.item_id);
   }
   return pieces;
 }
 
-const fabrics: Record<string, [Equipment["layer"], string, string]> = {
-  bag_lady_chic: ["hoodie", "#7b654e", "#413b3c"],
-  generic_chic: ["street", "#475964", "#222938"],
-  leisurewear: ["hoodie", "#567393", "#2a3852"],
-  gang_colors: ["ribbed", "#b13145", "#302636"],
-  bohemian: ["ribbed", "#9f5635", "#523b51"],
-  urban_flash: ["street", "#cf6928", "#343045"],
-  asia_pop: ["clubber", "#d13480", "#3d3173"],
-  nomad_leathers: ["moto", "#73432d", "#302426"],
-  businesswear: ["formal", "#293548", "#202537"],
-  high_fashion: ["formal", "#c2b6a5", "#332e3c"],
+// Colour and silhouette are chosen together. These are presentation
+// choices for the ten catalogue styles. Bottoms and Footwear each keep
+// their own source, independently of the jacket or uniform worn above.
+function swatch(
+  layer: Equipment["layer"],
+  top: string,
+  lower: string,
+  trousers: NonNullable<Equipment["bottoms"]>,
+  shoes: NonNullable<Equipment["footwear"]>,
+  hat: NonNullable<Equipment["fashionHat"]>["shape"],
+  glowsoles = false,
+) {
+  return { layer, top, lower, trousers, shoes, hat, glowsoles };
+}
+const fabrics: Record<string, ReturnType<typeof swatch>> = {
+  bag_lady_chic: swatch("hoodie", "#7b654e", "#413b3c", "plain", "boots", "beanie"),
+  generic_chic: swatch("street", "#475964", "#222938", "plain", "trainers", "cap"),
+  leisurewear: swatch("hoodie", "#567393", "#2a3852", "slim", "trainers", "cap"),
+  gang_colors: swatch("ribbed", "#b13145", "#302636", "cargo", "boots", "bandana", true),
+  bohemian: swatch("ribbed", "#9f5635", "#523b51", "plain", "platforms", "headscarf"),
+  urban_flash: swatch("street", "#cf6928", "#343045", "slim", "trainers", "cap", true),
+  asia_pop: swatch("clubber", "#d13480", "#3d3173", "slim", "platforms", "beanie", true),
+  nomad_leathers: swatch("moto", "#73432d", "#302426", "cargo", "boots", "brim"),
+  businesswear: swatch("formal", "#293548", "#202537", "pressed", "shoes", "brim"),
+  high_fashion: swatch("formal", "#c2b6a5", "#332e3c", "slim", "heels", "brim"),
 };
 
 export function equippedLook(look: Appearance, inventory: Row[], fight?: InFight): Appearance {
@@ -160,7 +200,7 @@ export function equippedLook(look: Appearance, inventory: Row[], fight?: InFight
   const fabric = (slot: string) => fabrics[clothes.get(slot) ?? ""];
   const upper = fabric("Jacket") ?? fabric("Top");
   const base: Equipment["layer"] =
-    upper?.[0] ??
+    upper?.layer ??
     (["office", "suit", "doctor"].includes(look.wear)
       ? "formal"
       : look.wear === "nomad"
@@ -203,7 +243,18 @@ export function equippedLook(look: Appearance, inventory: Row[], fight?: InFight
     };
     weapons.sort((a, b) => order(a.id) - order(b.id));
   }
+  const lower = fabric("Bottoms");
+  const boots = fabric("Footwear");
+  const hat = fabric("Hats");
   const kit: Equipment = {
+    ...(lower && { bottoms: lower.trousers }),
+    ...(clothes.get("Footwear") === "nomad_leathers" &&
+      body?.id !== "metalgear" &&
+      body?.id !== "bodyweight_suit" && { ridingBoots: true }),
+    ...(boots && { footwear: boots.shoes, glowsoles: boots.glowsoles }),
+    ...(hat && { fashionHat: { shape: hat.hat, dye: hat.top } }),
+    ...(!glasses && clothes.has("Glasses") && { clearGlasses: true }),
+    ...(clothes.has("Jewelry") && { jewellery: true }),
     layer,
     body,
     head,
@@ -215,7 +266,8 @@ export function equippedLook(look: Appearance, inventory: Row[], fight?: InFight
     mask: on("anti_smog_breathing_mask"),
     glasses,
     radio: has("radio_communicator"),
-    tools: has("techtool") || has("medscanner"),
+    tools: has("techtool"),
+    ...(has("medscanner") && { scanner: true }),
     shield: !fight && has("bulletproof_shield"),
     clothes: Array.from(
       clothes,
@@ -223,11 +275,10 @@ export function equippedLook(look: Appearance, inventory: Row[], fight?: InFight
     ),
   };
   const colors: Colors = { ...look.colors };
-  if (upper) colors.top = upper[1];
-  const bottoms = fabric("Bottoms") ?? upper;
-  if (bottoms) colors.bottom = bottoms[2];
-  const boots = fabric("Footwear");
-  if (boots) colors.shoes = boots[2];
+  if (upper) colors.top = upper.top;
+  const bottoms = lower ?? upper;
+  if (bottoms) colors.bottom = bottoms.lower;
+  if (boots) colors.shoes = boots.lower;
   if (body) {
     const style = ARMOR_STYLE[body.id];
     colors.top =

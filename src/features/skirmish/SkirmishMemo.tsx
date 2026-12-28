@@ -23,31 +23,37 @@ import { fightsAt, fightWords, FLOORS, floorOf, PLACES, placeOf } from "./skirmi
 
 /** Whoever has been picked, alive, in the photograph on their file. */
 function Photograph({ who }: { who: CharacterId }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
   const portrait = useRef<Portrait | null>(null);
   const [bare, setBare] = useState(false);
   useEffect(() => {
-    const node = canvas.current;
-    if (!node) return;
-    const { width, height } = node.getBoundingClientRect();
-    const sharp = Math.min(2, devicePixelRatio || 1);
-    [node.width, node.height] = [Math.round(width * sharp), Math.round(height * sharp)];
+    const host = frame.current;
+    if (!host) return;
+    let live: Portrait;
     try {
-      portrait.current = new Portrait(node, matchMedia("(prefers-reduced-motion: reduce)").matches);
+      live = new Portrait(matchMedia("(prefers-reduced-motion: reduce)").matches, setBare);
     } catch {
       setBare(true);
+      return;
     }
+    portrait.current = live;
+    host.prepend(live.canvas);
+    live.resize();
+    const observer = new ResizeObserver(() => live.resize());
+    observer.observe(live.canvas);
     return () => {
-      portrait.current?.dispose();
+      observer.disconnect();
+      live.canvas.remove();
+      live.dispose();
       portrait.current = null;
     };
   }, []);
   useEffect(() => {
-    portrait.current?.show(who).catch(() => setBare(true));
+    void portrait.current?.show(who);
   }, [who]);
   return (
-    <div className="sk-photo" aria-hidden>
-      {bare ? <img src={faceOf(who)} alt="" /> : <canvas ref={canvas} />}
+    <div className="sk-photo" ref={frame} aria-hidden>
+      {bare && <img src={faceOf(who)} alt="" />}
     </div>
   );
 }
@@ -110,20 +116,20 @@ export function Brief({
             </p>
             <h2>{CAST[who].name}</h2>
             <p>{CAST[who].does}</p>
-            <ul className="sk-carries">
-              <Carries Icon={ROLE_ICON[who]} name={`${roleMoveOf(who).name}.`}>
-                {roleWords(who).does}
-              </Carries>
-              <Carries Icon={CHROME_ICON[chrome]} name={`${CHROME[chrome].label}.`}>
-                {CHROME[chrome].does}
-              </Carries>
-              {guns.map((id) => (
-                <Carries key={id} Icon={Crosshair} name={`${gunOf(id).name}.`}>
-                  {GUN[id]}
-                </Carries>
-              ))}
-            </ul>
           </div>
+          <ul className="sk-carries">
+            <Carries Icon={ROLE_ICON[who]} name={`${roleMoveOf(who).name}.`}>
+              {roleWords(who).does}
+            </Carries>
+            <Carries Icon={CHROME_ICON[chrome]} name={`${CHROME[chrome].label}.`}>
+              {CHROME[chrome].does}
+            </Carries>
+            {guns.map((id) => (
+              <Carries key={id} Icon={Crosshair} name={`${gunOf(id).name}.`}>
+                {GUN[id]}
+              </Carries>
+            ))}
+          </ul>
         </div>
         <fieldset className="sk-roster">
           <legend className="sr-only">Who you are</legend>

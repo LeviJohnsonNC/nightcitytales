@@ -387,12 +387,14 @@ moves its own people and camera.
 
 ## The people move
 
-Everywhere else people are drawings, 25 poses each. Here they are figures with 20 bones, posed every
-frame, so nothing they do is one of a few pictures.
+The [cast](character-models/REVIEW.md) uses the same fitted 3D figures as the apartment.
+The smaller board meshes and closer camera angles share a skeleton.
 
-- **The same sculptor makes them.** `bun tools/art/people/bakeMesh.ts` cuts an outfit, a head or a
-  weapon into a `.fig` file (`public/images/people/figures`; a fight loads only what the people in it wear). A new one is a row
-  in `figureParts.ts`.
+- **The model comes from the look.** `likeness/models/design.ts` fits the head, hair, outfit and
+  equipment. `tools/art/models/bake.ts` builds the meshes. The smaller `.fig` files still supply
+  some props and markers and can cover a missing model.
+- **The selected target** gets a portrait from the figure loaded into the fight. A hacked drone
+  keeps its new colors. Short landscape screens keep the room for the commands.
 - **`body.ts` is one person:** where each hand and foot wants to be (`moves.ts`, `gait.ts`), pulled
   there by springs, so they carry weight and overshoot. Feet stay where they were put.
 - **`ragdoll.ts` takes over when they die.** They fall as they were hit, over what is there.

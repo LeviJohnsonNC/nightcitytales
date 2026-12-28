@@ -464,7 +464,7 @@ void main(){
  * like, a screen that is on. */
 export const FLAT_FRAGMENT = `${HEAD}${COLOR}${NOISE}
 in vec3 vAt, vWorld, vWay; in vec2 vUv; in vec4 vColor; in vec4 vMade; flat in int vPattern;
-out vec4 o; uniform int uKind; uniform vec4 uInk; uniform float uTime, uSeed; uniform sampler2D uPaint, uNow, uColor; uniform vec4 uPart; uniform vec2 uPage;
+out vec4 o; uniform vec2 uSpan; uniform int uLean; uniform int uKind; uniform vec4 uInk; uniform float uTime, uSeed; uniform sampler2D uPaint, uNow, uColor; uniform vec4 uPart; uniform vec2 uPage;
 // Local screens use the view outside for the traffic camera. Arcade
 // cabinets and diagnostic displays also work without a district image.
 uniform sampler2D uDistrict; uniform float uChannel;
@@ -521,8 +521,26 @@ void main(){
     vec3 light=now/max(was,vec3(0.035)); light=min(mix(vec3(dot(light,vec3(0.33))),light,0.8),vec3(2.2)); o=vec4(gam(want*light),1.0);
   } else if(uKind==2){
     vec2 p=vUv; vec3 c=channel(p,uTime,uSeed); c*=0.93+0.07*sin(p.y*260.0); vec2 e=smoothstep(vec2(0.0),vec2(0.02),p)*smoothstep(vec2(0.0),vec2(0.02),1.0-p); o=vec4(c*e.x*e.y*uInk.a,1.0);
+  } else if(uKind==6){
+    // Feet stay crisp. The penumbra widens over a shoulder or an
+    // outstretched arm. Filter in metres so turning the camera is free.
+    float d=length((vUv-uInk.zw)*uSpan);
+    float width=.020+.057*smoothstep(.12,1.52,d);
+    float lod=max(.0,log2(width*256./max(uSpan.x,uSpan.y)));
+    vec2 uv=width/uSpan;
+    vec2 a=vec2(uv.x*.79,uv.y*.31);
+    vec2 b=vec2(-uv.x*.31,uv.y*.79);
+    vec2 shade=textureLod(uPaint,vUv,lod+(uLean==1?.63:0.)).rg;
+    if(uLean==0){
+      shade=.28*shade+.18*(textureLod(uPaint,vUv-a,lod).rg+
+            textureLod(uPaint,vUv+a,lod).rg+textureLod(uPaint,vUv-b,lod).rg+
+            textureLod(uPaint,vUv+b,lod).rg);
+    }
+    shade*=uInk.xy;
+    float alpha=(1.-(1.-shade.x)*(1.-shade.y))*(1.-.15*smoothstep(.38,2.54,d));
+    o=vec4(vec3(.009,.009,.024)*alpha,alpha);
   } else if(uKind==3){ // A soft round shade under somebody.
-    float d=length(vUv-0.5)*2.0; float a=uInk.a*smoothstep(1.0,0.0,d); o=vec4(uInk.rgb*a,a);
+    float d=length(vUv-0.5)*2.0; float a=uInk.a*(1.0-smoothstep(0.0,1.0,d)); o=vec4(uInk.rgb*a,a);
   } else { // Dust, sparks and light.
     float d=length(vUv-0.5)*2.0; float a=uInk.a*smoothstep(1.0,0.2,d); o=vec4(uInk.rgb*a,uKind==5?0.0:a); }
 }`;

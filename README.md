@@ -64,7 +64,9 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   at home to check armor condition and preview concealed weapons. Set the first arm, leg,
   eye or ear under Appearance → Details. Open the [wardrobe](docs/player-style.md) with
   the shirt button to try street clothes, change your stance and watch your Role's idle
-  gesture. The moving combat board uses your equipped gear.
+  gesture. The moving combat board uses your equipped gear. The
+  [3D cast](docs/character-models/REVIEW.md) shows what carries between the mirror,
+  the apartment, the people you meet and the close-ups in a fight.
 - [Night City After Dark](docs/after-dark.md) lights the moving board and the apartment.
   Follow the flash of a shot across nearby cover or watch a passing vehicle light the room.
   At home, press F or use the focus button to follow your character. Hide the controls to

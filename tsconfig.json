@@ -3,6 +3,7 @@
     "src/**/*.ts",
     "src/**/*.tsx",
     "evals/**/*.ts",
+    "tools/art/models/**/*.ts",
     "e2e/**/*.ts",
     "e2e/**/*.tsx",
     "playwright.config.ts",

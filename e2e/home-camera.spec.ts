@@ -18,10 +18,55 @@ test("a close camera, local picture and return to decorating at home", async ({
   await expect(button("Decorate")).toBeInViewport({ ratio: 0.99 });
   await follow.click();
   await expect(follow).toHaveAttribute("aria-pressed", "true");
+  // Coming through the door ends in a three-quarter view. It only
+  // applies to that walk, so orbiting afterwards shows the same person.
+  await page.waitForFunction(
+    () => {
+      const actor = (window as Window & { homeStage?: HomeStage }).homeStage?.person;
+      return actor && !actor.walking && actor.resting > 0;
+    },
+    undefined,
+    { timeout: 45_000 },
+  );
+  const facing = () =>
+    page.evaluate(() => (window as Window & { homeStage?: HomeStage }).homeStage!.person!.facing);
+  const first = await facing();
+  expect(Math.cos(first + Math.PI / 4)).toBeGreaterThan(0.8);
   if (isMobile) {
     const portrait = page.viewportSize()!;
+    const notice = page.locator(".hm-said");
+    const checkControls = async () => {
+      await page.evaluate(() =>
+        (window as Window & { homeStage?: HomeStage }).homeStage!.tell(
+          "There's a cat at your door. It has come in to see the place.",
+        ),
+      );
+      await Promise.all([
+        expect(notice).toBeInViewport({ ratio: 0.99 }),
+        expect(follow).toBeInViewport({ ratio: 0.99 }),
+        expect(button("Decorate")).toBeInViewport({ ratio: 0.99 }),
+      ]);
+      await expect
+        .poll(() =>
+          page.locator(".hm-tools").evaluate((tray) => {
+            const rows = Array.from(tray.children)
+              .filter((el) => el.clientWidth)
+              .map((el) => Math.round(el.getBoundingClientRect().top));
+            return new Set(rows).size;
+          }),
+        )
+        .toBe(1);
+      const [meter, message, control] = await Promise.all([
+        page.locator(".hm-purse").boundingBox(),
+        notice.boundingBox(),
+        follow.boundingBox(),
+      ]);
+      expect(message!.y).toBeGreaterThanOrEqual(meter!.y + meter!.height - 1);
+      expect(message!.y + message!.height).toBeLessThanOrEqual(control!.y);
+    };
+    await checkControls();
     await page.setViewportSize({ width: 568, height: 320 });
-    await expect(follow).toBeInViewport({ ratio: 0.99 });
+    await checkControls();
     await expect(page.getByRole("link", { name: "Leave" })).toBeInViewport({ ratio: 0.99 });
     const money = await page
       .getByRole("region", { name: "Your home and your money" })
@@ -31,6 +76,7 @@ test("a close camera, local picture and return to decorating at home", async ({
     await page.setViewportSize(portrait);
   }
   await page.keyboard.press("e");
+  expect(await facing()).toBeCloseTo(first);
   await button("Hide everything but the room").click();
   await expect(button("Bring everything back")).toBeFocused();
   await expect(button("Decorate")).toHaveCount(0);

@@ -1,5 +1,7 @@
-import { contactAt } from "../../play/people/lightReach";
+import { shadowPlane, soleContact } from "./shadows";
 import { skyOf } from "./lamps";
+import { AMBLE } from "@/features/skirmish/figures/stroll";
+import { pocket, pivot } from "@/features/likeness/models/stance";
 import { clothing } from "@/features/likeness/dress";
 /** Whoever lives here: walking about, using what there is, and lit by the room they are in. */
 import {
@@ -14,7 +16,8 @@ import {
 import { BUILT } from "@/features/play/people/figureParts";
 import type { Bone } from "@/features/play/people/bones";
 import { bearing, type Bearing } from "@/features/skirmish/figures/bearing";
-import { Body, SQUARE, turnBy } from "@/features/skirmish/figures/body";
+import { castBearing } from "@/features/skirmish/figures/castBearing";
+import { Body, SQUARE, turnBy, wrap } from "@/features/skirmish/figures/body";
 import { HOOK, KICK, PUNCH, UPPERCUT } from "@/features/skirmish/figures/moves";
 import {
   Studio,
@@ -245,6 +248,7 @@ const PROPS: Record<string, () => Mesh> = {
 export type Dweller = Pick<Part, "look" | "manner"> & {
   street?: Part["look"];
   casual?: Part["look"];
+  habit?: Bearing["role"];
   injury?: Bearing["injury"];
   hurt?: number;
 };
@@ -256,10 +260,12 @@ export class Person {
   private fitting = 0;
   private busy: Busy | null = null;
   private way: Spot[] = [];
+  private arrival: number | null = null;
   private step: number | null = null;
   /** Metres a second, now. */
   private speed = 0;
   private idle = 0;
+  private pocket = false;
   private bits: Bit[] = [];
   /** The bag, swinging on its chain: how far over, and how fast. */
   private readonly swing = { x: 0, y: 0, vx: 0, vy: 0 };
@@ -279,15 +285,27 @@ export class Person {
     this.studio = new Studio(0, 0, gl);
   }
   /** Come in as this person, or turn into them on the spot. */
-  async become({ look, manner, injury, hurt }: Dweller, at: Spot, clothesOnly = false) {
+  async become({ look, manner, injury, hurt, habit }: Dweller, at: Spot, clothesOnly = false) {
     const request = ++this.fitting;
     const { body, head } = figureOf(look, null);
     const layers = clothing(look, body, head);
-    await this.studio.load(layers.map((p) => p.part));
+    await this.studio.load(
+      layers.map((p) => p.part),
+      [look],
+      "room",
+    );
     if (request !== this.fitting) return false;
+    this.pocket = look.signature === "solo" && !look.likeness;
     const pose = look.style
-      ? bearing(look.style.role, look.kit, look.style.wardrobe.attitude, injury, hurt)
-      : null;
+      ? bearing(
+          look.style.role,
+          look.kit,
+          look.style.wardrobe.attitude,
+          injury,
+          hurt,
+          look.likeness?.build,
+        )
+      : castBearing(look, manner, "", habit);
     // An inventory refresh at the workbench should not make the player stand up.
     if (clothesOnly && this.body) {
       this.body.bearing = pose;
@@ -306,8 +324,8 @@ export class Person {
     next.strolls = true;
     next.bearing = pose;
     next.quiet = this.still;
-    next.idleAt = 0;
-    next.as = IDLE(0);
+    next.idleAt = this.pocket ? null : 0;
+    next.as = this.pocket ? pocket(0) : IDLE(0);
     next.settle();
     this.body = next;
     this.parts = layers;
@@ -363,15 +381,17 @@ export class Person {
     if (this.bag !== null && home.items.some((it) => it.id === this.bag)) out.push(this.bag);
     return out;
   }
-  goTo(home: HomeRoom, to: Spot): boolean {
+  goTo(home: HomeRoom, to: Spot, faceOnArrival: number | null = null): boolean {
     const way = wayTo(home, this.at, to);
     if (!way) return false;
+    this.arrival = faceOnArrival;
     if (this.busy) this.leave(null, way);
     else this.way = way.slice(1);
     this.idle = 0;
     return true;
   }
   use(doing: Doing) {
+    this.arrival = null;
     this.idle = 0;
     if (this.busy && this.busy.phase !== "walk") return this.leave(doing, doing.way);
     this.start(doing);
@@ -391,6 +411,7 @@ export class Person {
   }
   /** Up, and out of whatever it was. */
   stop() {
+    this.arrival = null;
     if (this.busy) this.leave(null, []);
     this.way = [];
   }
@@ -407,6 +428,7 @@ export class Person {
     if (!body || !this.way.length || busy) return;
     const way = wayTo(home, body.at, this.way.at(-1)!);
     this.way = way?.slice(1) ?? [];
+    if (!way) this.arrival = null;
   }
   /** Something heavy has been put down where they are standing. */
   shove(home: HomeRoom) {
@@ -456,11 +478,27 @@ export class Person {
       } else {
         this.idle += dt;
         this.speed = body.pace = 0;
-        body.idleAt = this.idle;
-        body.as = IDLE(body.bearing || this.still ? 0 : this.idle);
+        // Finish the entrance with a planted turn. The eyes and shoulders
+        // lead while the foot IK catches up. A new route or action takes over.
+        if (this.arrival !== null) {
+          body.face = this.arrival;
+          if (this.still) body.heading = this.arrival;
+          this.arrival = null;
+        }
+        const turn = wrap(body.face - body.heading);
+        if (!this.still && Math.abs(turn) > 0.09) this.pivot(body, turn);
+        else if (this.pocket) body.as = pocket(this.still ? 0 : this.idle);
+        else {
+          body.idleAt = this.idle;
+          body.as = IDLE(0);
+        }
       }
     }
     body.update(dt * 1000);
+  }
+  private pivot(body: Body, angle: number) {
+    body.as = pivot(IDLE(0), angle);
+    body.brisk = Math.min(9, 4.85 / Math.max(0.1, Math.abs(angle)));
   }
   private walk(dt: number) {
     const body = this.body!;
@@ -499,9 +537,12 @@ export class Person {
       body.at = { x: body.at.x + (d.x / far) * left, y: body.at.y + (d.y / far) * left };
       left = 0;
     }
-    body.as = null;
-    body.brisk = 9;
     body.pace = this.way.length ? this.speed : 0;
+    if (body.pace <= AMBLE) this.pivot(body, wrap(body.face - body.heading));
+    else {
+      body.as = null;
+      body.brisk = 9;
+    }
     const step = body.footfalls;
     if (step !== null && this.step !== null && step !== this.step) this.footstep();
     this.step = step;
@@ -699,8 +740,7 @@ export class Person {
     return pose;
   }
 
-  /** `first` is the first of the ten marks their shadow goes by, which nobody else may use. */
-  draw(live: Live, home: HomeRoom, now: number, first = 1, projecting = false) {
+  draw(live: Live, home: HomeRoom, now: number, projecting = false) {
     this.drawBag(live, home);
     const body = projecting ? this.atProjector() : this.body;
     if (!body) return;
@@ -747,62 +787,25 @@ export class Person {
       this.busy && this.busy.phase !== "walk" && this.busy.doing.use === "sleep"
         ? this.busy.doing.at.z + 0.02
         : 0.02;
-    if (on < 0.04)
-      for (const bone of ["footR", "footL"] as const) {
-        const { x, y, radius: r, alpha } = contactAt(body.spot(bone, [0, 0.045, 0]));
-        if (alpha > 0)
-          live.flat(
-            [
-              [x - r, y - r, 0.022],
-              [x + r, y - r, 0.022],
-              [x + r, y + r, 0.022],
-              [x - r, y + r, 0.022],
-            ],
-            "shade",
-            [0.01, 0.012, 0.026, alpha],
-          );
-      }
     gl.disable(gl.CULL_FACE);
-    gl.enable(gl.STENCIL_TEST);
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    gl.depthMask(false);
-    let mark = first;
-    const total = head.each.reduce((n, l) => n + l.power, 0.5);
-    for (const l of head.each
-      .slice()
-      .sort((a, b) => b.power - a.power)
-      .slice(0, 2)) {
-      const dark = Math.min(0.62, (l.power / total) * 0.75);
-      if (dark < 0.06) continue;
-      // A triangle still samples the full disc around each source. The
-      // combined opacity below is independent of the sample count.
-      const many = live.lean ? 3 : 5;
-      for (let i = 0; i < many; i++) {
-        const a = (i / many) * Math.PI * 2;
-        const [lx, ly] = [l.to[0] + Math.cos(a) * 0.1, l.to[1] + Math.sin(a) * 0.1];
-        const up = Math.max(0.7, l.to[2] - 0.6);
-        const falls = { x: (at[0] - lx) / up, y: (at[1] - ly) / up };
-        const long = Math.hypot(falls.x, falls.y);
-        const k = Math.min(1, 1.35 / (long || 1));
-        gl.stencilFunc(gl.NOTEQUAL, mark, 0xff);
-        gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
-        this.studio.into(
-          {
-            ...sitter,
-            falls: { x: falls.x * k, y: falls.y * k },
-            flat: { color: [0, 0, 0], by: 1 },
-          },
-          live.matrix,
-          [at[0], at[1], on],
-          from,
-          1 - (1 - dark) ** (1 / many),
-        );
-        mark++;
+    if (on < 0.04) {
+      for (const bone of ["footR", "footL"] as const) {
+        const contact = soleContact(body.spot(bone), body.spot(bone, [0, 0.19, 0]));
+        if (contact) live.flat(contact.corners, "shade", [0.01, 0.012, 0.026, contact.opacity]);
       }
     }
-    gl.disable(gl.STENCIL_TEST);
-    gl.depthMask(true);
+    const plane = shadowPlane(at, on, head.each, body.size, on > 0.04);
+    if (plane)
+      live.shadow(plane, (falls) => {
+        // Render white to one mask channel, independent of how many
+        // overlapping parts (or layers of armor) belong to this silhouette.
+        this.studio.into(
+          { ...sitter, falls, flat: { color: [1, 1, 1], by: 1 } },
+          plane.view,
+          [-on * falls.x, -on * falls.y, 0],
+          from,
+        );
+      });
     gl.disable(gl.BLEND);
     this.studio.into(
       { ...sitter, low: foot.tone, high: head.tone, source: { way: head.way, color: head.tone } },
@@ -914,6 +917,7 @@ export class Person {
   clear() {
     this.body = this.busy = this.next = this.bag = this.step = null;
     this.way = [];
+    this.arrival = null;
     this.bits = [];
     this.high = this.speed = this.idle = 0;
   }

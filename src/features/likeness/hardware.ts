@@ -259,13 +259,16 @@ function leg(b: Sculpt, c: Chrome, l: Limb) {
     for (const y of [-34, 32, 97, 157]) b.bead("metal", foot.point(0, y, -63), [28, 28, 28], 10);
 }
 
-export function hardwareMesh(c: Chrome) {
+export function hardwareMesh(c: Chrome, fitted = false) {
   const b = new Sculpt();
-  for (const l of c.sites) {
-    if (l.finish === "realskinn_covering") continue;
-    if (l.site === "arm") arm(b, c, l);
-    if (l.site === "leg") leg(b, c, l);
-  }
+  // The fitted model owns the limb and its coverings. Mechanism housings,
+  // the biomonitor and interface plugs continue to follow their live joints.
+  if (!fitted)
+    for (const l of c.sites) {
+      if (l.finish === "realskinn_covering") continue;
+      if (l.site === "arm") arm(b, c, l);
+      if (l.site === "leg") leg(b, c, l);
+    }
   // Ports and faceplates stay put even while the weapon is folded away.
   for (const d of c.devices) {
     const toe = d.kind === "talon_foot";

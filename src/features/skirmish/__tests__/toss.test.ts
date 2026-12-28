@@ -38,6 +38,8 @@ describe("hand throws", () => {
 
   it.each([
     [1440, 900, 16],
+    // A 17 ms frame advances the script by 16 ms and then a 1 ms remainder.
+    [390, 844, 17],
     [390, 844, 16],
     [320, 568, 60],
     [667, 375, 33],

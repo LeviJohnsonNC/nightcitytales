@@ -43,7 +43,7 @@ export function faceColors(f: Likeness) {
   return result;
 }
 export function clothing(
-  look: Pick<Appearance, "colors" | "hat" | "likeness" | "kit" | "chrome" | "style">,
+  look: import("../skirmish/skirmishCast").Look,
   body: FigurePart,
   head: FigurePart,
   active: HeldKind | null = null,
@@ -62,7 +62,7 @@ export function clothing(
       : undefined;
   const face = likeness ? faceColors(likeness) : { ...colors, ...hat };
   const layers: Dressed[] = [
-    { part: body, colors, likeness, chrome, print },
+    { part: body, look, colors, likeness, chrome, print },
     {
       part: head,
       colors: chrome
@@ -103,6 +103,7 @@ export function clothing(
     kit.mask ||
     kit.radio ||
     kit.tools ||
+    kit.scanner ||
     kit.weapons.length ||
     kit.shield
   )

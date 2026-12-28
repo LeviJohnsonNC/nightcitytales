@@ -1,0 +1,241 @@
+import { elementBlocks, type Model, type Piece, readModel, STRIDE } from "./format";
+import { vertex, fragment } from "./material";
+import { type Mode, compactSheet, ROOM_WIDTH, ROOM_HEIGHT } from "./room";
+
+const root = "/images/people/models/";
+export type GL = WebGL2RenderingContext;
+export const sheets = {
+  outfit: "outfit",
+  crown: "crown",
+  hide: "hide",
+  sleeves: "hands",
+  hardware: "hardware",
+  fibres: "strand",
+  whiskersMap: "whiskers",
+} as const;
+
+async function file(name: string) {
+  const response = await fetch(root + name + ".bin");
+  if (!response.ok) throw Error("Missing character surfaces");
+  const body = await response.arrayBuffer();
+  // Static hosts can set content-encoding, in which case fetch already decoded it.
+  const raw = new Uint8Array(body, 0, 2);
+  if (raw[0] !== 31 || raw[1] !== 139) return readModel(body);
+  const stream = new Blob([body]).stream().pipeThrough(new DecompressionStream("gzip"));
+  return readModel(await new Response(stream).arrayBuffer());
+}
+
+type Range = Piece & { vao: WebGLVertexArrayObject; indexType: number; indexSize: number };
+class Shapes {
+  pieces: Range[] = [];
+  private readonly buffers = new Map<
+    string,
+    { vaos: WebGLVertexArrayObject[]; vbo: WebGLBuffer; ebo: WebGLBuffer; size: number }
+  >();
+  readonly byName = new Map<string, Range>();
+  bytes = 0;
+  add(gl: GL, id: string, model: Model) {
+    const { vertices } = model;
+    const { elements, blocks } = elementBlocks(model);
+    const indexType = elements instanceof Uint16Array ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT;
+    const indexSize = elements.BYTES_PER_ELEMENT;
+    const vaos = blocks.map(() => gl.createVertexArray());
+    const vbo = gl.createBuffer(),
+      ebo = gl.createBuffer();
+    if (!vbo || !ebo || vaos.some((v) => !v)) {
+      for (const vao of vaos) gl.deleteVertexArray(vao);
+      gl.deleteBuffer(vbo);
+      gl.deleteBuffer(ebo);
+      throw new Error("No character buffers");
+    }
+    const oldArray = gl.getParameter(gl.ARRAY_BUFFER_BINDING);
+    const old = gl.getParameter(gl.VERTEX_ARRAY_BINDING);
+    gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+    gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
+    for (const [i, { base, pieces }] of blocks.entries()) {
+      const vao = vaos[i]!;
+      gl.bindVertexArray(vao);
+      const attribute = (slot: number, n: number, type: number, start: number) => {
+        gl.enableVertexAttribArray(slot);
+        gl.vertexAttribPointer(slot, n, type, false, STRIDE, base * STRIDE + start);
+      };
+      attribute(0, 3, gl.SHORT, 0);
+      attribute(1, 4, gl.BYTE, 8);
+      attribute(2, 4, gl.SHORT, 12);
+      attribute(3, 4, gl.UNSIGNED_BYTE, 20);
+      attribute(4, 2, gl.UNSIGNED_BYTE, 6);
+      attribute(5, 3, gl.SHORT, 24);
+      attribute(6, 2, gl.BYTE, 30);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ebo);
+      if (i === 0) gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, elements, gl.STATIC_DRAW);
+      for (const piece of pieces) {
+        const range = { ...piece, vao, indexType, indexSize };
+        this.pieces.push(range);
+        this.byName.set(range.name, range);
+      }
+    }
+    gl.bindVertexArray(old);
+    gl.bindBuffer(gl.ARRAY_BUFFER, oldArray);
+    const size = vertices.byteLength + elements.byteLength;
+    this.bytes += size;
+    this.buffers.set(id, { vaos, vbo, ebo, size });
+  }
+  trim(gl: GL, keep: ReadonlySet<string>, calls: Map<string, Promise<void>>) {
+    const retired = new Set<WebGLVertexArrayObject>();
+    for (const [file, storage] of this.buffers) {
+      if (keep.has(file)) continue;
+      for (const vao of storage.vaos) {
+        retired.add(vao);
+        gl.deleteVertexArray(vao);
+      }
+      this.bytes -= storage.size;
+      gl.deleteBuffer(storage.vbo);
+      gl.deleteBuffer(storage.ebo);
+      this.buffers.delete(file);
+      calls.delete(file + ".bin");
+    }
+    if (retired.size) {
+      this.pieces = this.pieces.filter((p) => !retired.has(p.vao));
+      for (const [name, p] of this.byName) if (retired.has(p.vao)) this.byName.delete(name);
+    }
+  }
+}
+
+function lighting(gl: GL) {
+  const program = gl.createProgram();
+  for (const [kind, code] of [
+    [gl.VERTEX_SHADER, vertex],
+    [gl.FRAGMENT_SHADER, fragment],
+  ] as const) {
+    const shader = gl.createShader(kind)!;
+    gl.shaderSource(shader, code);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS))
+      throw Error(gl.getShaderInfoLog(shader) ?? "shader");
+    gl.attachShader(program, shader);
+    gl.deleteShader(shader);
+  }
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS))
+    throw Error(gl.getProgramInfoLog(program) ?? "link");
+  const locations = new Map<string, WebGLUniformLocation>();
+  const u = (name: string) => {
+    if (!locations.has(name)) locations.set(name, gl.getUniformLocation(program, name)!);
+    return locations.get(name)!;
+  };
+
+  return { program, u };
+}
+
+async function decode(path: string) {
+  const img = new Image();
+  img.src = root + path + ".webp";
+  await img.decode();
+  return img;
+}
+
+async function photo(name: string, gl: GL, mode: Mode) {
+  // A missing compact file should cost one extra request, never a face.
+  const img = compactSheet(name, mode, Math.min(window.innerWidth, window.innerHeight))
+    ? await decode("room/" + name).catch(() => decode(name))
+    : await decode(name);
+  if (gl.isContextLost()) throw Error("Character context lost");
+  let source: TexImageSource = img;
+  // Room figures are at most a few hundred pixels high. Spend full
+  // resolution on close-ups and portraits, including the approval view.
+  if (mode === "room") {
+    const ratio = Math.min(1, ROOM_WIDTH / img.width, ROOM_HEIGHT / img.height);
+    if (ratio < 1) {
+      const small = document.createElement("canvas");
+      small.width = Math.round(img.width * ratio);
+      small.height = Math.round(img.height * ratio);
+      const pen = small.getContext("2d");
+      if (pen) {
+        pen.imageSmoothingQuality = "high";
+        pen.drawImage(img, 0, 0, small.width, small.height);
+        source = small;
+      }
+    }
+  }
+  const t = gl.createTexture();
+  if (!t) throw Error("No character texture");
+  const prev = gl.getParameter(gl.TEXTURE_BINDING_2D);
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.bindTexture(gl.TEXTURE_2D, prev);
+  return { image: t, area: source.width * source.height, original: img.width * img.height };
+}
+
+/** One copy per WebGL context. Apartment guests, mirrors and the
+ * actor who lives there may all be preparing their outfits concurrently. */
+class Library {
+  readonly light;
+  readonly textures = new Map<string, WebGLTexture>();
+  readonly sizes = new Map<string, { area: number; original: number }>();
+  private calls = new Map<string, Promise<void>>();
+  readonly board = new Shapes();
+  readonly detail = new Shapes();
+  constructor(private gl: GL) {
+    this.light = lighting(gl);
+  }
+  private once(name: string, task: () => Promise<void>) {
+    let pending = this.calls.get(name);
+    if (!pending) {
+      pending = task().catch((error) => {
+        this.calls.delete(name);
+        throw error;
+      });
+      this.calls.set(name, pending);
+    }
+    return pending;
+  }
+  /** Only the standalone portrait/appearance canvas has one active sitter.
+   * Never evict another resident, opponent or reinforcement in a scene. */
+  select(images: ReadonlySet<string>, packs: ReadonlySet<string>) {
+    for (const [name, t] of this.textures)
+      if (!images.has(name)) {
+        this.gl.deleteTexture(t);
+        this.textures.delete(name);
+        this.sizes.delete(name);
+        this.calls.delete(name + ".webp");
+      }
+    this.detail.trim(this.gl, packs, this.calls);
+  }
+  async load(images: ReadonlySet<string>, packs: ReadonlySet<string>, mode: Mode) {
+    const jobs = [...images].map((name) =>
+      this.once(name + ".webp", async () => {
+        const { image, area, original } = await photo(name, this.gl, mode);
+        this.textures.set(name, image);
+        this.sizes.set(name, { area, original });
+      }),
+    );
+    for (const id of packs) {
+      jobs.push(
+        this.once(id + ".bin", async () => {
+          const shape = await file(id);
+          if (this.gl.isContextLost()) throw Error("Character context lost");
+          (id === "board" ? this.board : this.detail).add(this.gl, id, shape);
+        }),
+      );
+    }
+    // Keep every successful upload and release failed cache entries in
+    // once(). Studio can then choose a fallback for just the affected looks.
+    const results = await Promise.allSettled(jobs);
+    return results.find((r) => r.status === "rejected");
+  }
+}
+const catalogs = new WeakMap<GL, Library>();
+export function library(gl: GL) {
+  let store = catalogs.get(gl);
+  if (!store) {
+    store = new Library(gl);
+    catalogs.set(gl, store);
+    gl.canvas.addEventListener("webglcontextlost", () => catalogs.delete(gl), { once: true });
+  }
+  return store;
+}

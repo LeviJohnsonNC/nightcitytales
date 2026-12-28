@@ -27,7 +27,16 @@ import {
   type V,
 } from "@/features/play/people/frames";
 import { skeleton, type Bent, type Skeleton } from "@/features/play/people/skeleton";
-import { freeHands, atEase, inStride, onGuard, expression, type Bearing } from "./bearing";
+import {
+  clearWaist,
+  freeHands,
+  atEase,
+  inStride,
+  onGuard,
+  expression,
+  rhythm,
+  type Bearing,
+} from "./bearing";
 import { FollowThrough, coatBones } from "./drape";
 import { gait, strideOf } from "./gait";
 import { AMBLE, stroll, strollOf } from "./stroll";
@@ -124,6 +133,21 @@ export class Body {
   get drape() {
     return this.quiet || this.rag ? undefined : this.follow?.offset;
   }
+  /** A fist folds to the palm. A grip leaves space for a handle. */
+  get clenched() {
+    return (
+      !!this.bearing &&
+      !this.strolls &&
+      !this.kind &&
+      !this.behind &&
+      !this.rag &&
+      (!!this.move ||
+        this.mode === "ready" ||
+        this.mode === "aim" ||
+        this.mode === "lowAim" ||
+        this.mode === "low")
+    );
+  }
   get expression() {
     if (!this.bearing) return;
     return expression(
@@ -132,6 +156,7 @@ export class Body {
       this.quiet,
       this.sleeping || !!this.rag,
       this.idleAt,
+      this.strolls ? "home" : this.move ? "aim" : this.mode,
     );
   }
   /** Seconds they have been walking, this time. */
@@ -592,14 +617,7 @@ export class Body {
         if (this.strolls && this.idleAt !== null)
           atEase(row, this.bearing, this.idleAt, this.quiet);
         else if (!this.strolls)
-          onGuard(
-            row,
-            this.bearing,
-            this.quiet ? 0 : this.lived,
-            this.mode,
-            this.kind,
-            this.behind,
-          );
+          onGuard(row, this.bearing, this.lived, this.mode, this.kind, this.behind, this.quiet);
       }
       if (!this.quiet) this.breathe(row);
       if (this.brace && !this.behind && (this.mode === "aim" || this.mode === "lowAim")) {
@@ -630,7 +648,7 @@ export class Body {
   private softLook = false;
   /** Alive, even when nothing is happening to them. */
   private breathe(row: Row) {
-    const t = this.bearing ? this.lived : this.clock / 1000;
+    const t = this.bearing ? rhythm(this.bearing, this.lived) : this.clock / 1000;
     const hard =
       this.mode === "stagger" ? 2.6 : this.mode === "calm" ? 0.7 : 1 + (this.bearing?.hurt ?? 0);
     const fast = this.mode === "stagger" ? 6.4 : this.manner === "rusher" ? 3.4 : 2.05;
@@ -732,7 +750,16 @@ export class Body {
   private bent: Bent | null = null;
   /** The skeleton as it is now, with every limb bent much as it was a moment ago. */
   private frame(): Skeleton {
-    const k = skeleton({ ...poseOf(this.now), give: 1, bent: this.bent }, this.spec);
+    const pose = poseOf(this.now);
+    if (
+      this.strolls &&
+      !this.kind &&
+      !this.move &&
+      this.bearing &&
+      (this.idleAt !== null || (this.off > 0 && this.off < 0.34))
+    )
+      clearWaist(pose, this.bearing);
+    const k = skeleton({ ...pose, give: 1, bent: this.bent }, this.spec);
     this.bent = {
       ar: k.arms.r.bent,
       al: k.arms.l.bent,
@@ -747,6 +774,15 @@ export class Body {
     const [right, ahead] = backBy(this.heading)(this.velocity);
     if (this.bearing && this.strolls && !this.kind && !this.move) {
       freeHands(this.bearing, this.idleAt, this.quiet, (this.fingers ??= new Float32Array(8)));
+    } else if (
+      this.bearing &&
+      !this.kind &&
+      !this.move &&
+      !this.rag &&
+      !this.behind &&
+      (this.mode === "fright" || this.mode === "yield")
+    ) {
+      (this.fingers ??= new Float32Array(8)).fill(this.mode === "yield" ? 0.94 : 0.71);
     } else this.fingers = undefined;
     if (this.bearing && !this.quiet && !this.sleeping) {
       const { o, y } = k.head;

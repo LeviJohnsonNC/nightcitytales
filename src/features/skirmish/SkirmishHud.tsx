@@ -1,5 +1,7 @@
 /** The strip along the bottom: the player, what they can do, and what is in their hands. */
-import { useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { initialsOf } from "@/features/cast/faceInitials";
+import { useFittedFace } from "@/features/play/people/drawnFace";
 import {
   Backpack,
   Bomb,
@@ -42,13 +44,14 @@ import {
   spareFor,
   wardOf,
   takesOf,
+  trueId,
   type Way,
   youIn,
   type Odds,
   type SkirmishAction,
 } from "@/engine/skirmish";
 import { useMinWidth } from "@/hooks/use-min-width";
-import { faceOf, nameOf } from "./skirmishCast";
+import { faceOf, nameOf, partOf } from "./skirmishCast";
 import { BLADE_ICON, CHROME_ICON, ROLE_ICON } from "./skirmishIcons";
 import { inWords } from "./skirmishWords";
 import {
@@ -154,6 +157,23 @@ function Other({ game, face }: { game: Controller; face: ReactNode }) {
   );
 }
 
+/** Read both faces from the original cast so lending a turn changes
+ * places without recasting either of them. Chosen art takes precedence. */
+function ActorFace({ game, partner = false }: { game: Controller; partner?: boolean }) {
+  const { whole, cast } = game;
+  const actor = partner ? mateIn(whole) : youIn(whole);
+  const part = useMemo(
+    () => (actor ? cast(actor, whole.who) : undefined),
+    [actor, cast, whole.who],
+  );
+  const image = useFittedFace(part?.look);
+  if (!actor) return null;
+  return image ? (
+    <img className="sk-own" src={image} alt="" />
+  ) : (
+    <b className="sk-own">{initialsOf(actor.name ?? part?.name ?? "")}</b>
+  );
+}
 export function SkirmishHud({
   game,
   face,
@@ -177,8 +197,14 @@ export function SkirmishHud({
   const lob = busy ? null : underfoot(state);
   const kinds = loads(state);
   const mate = mateIn(game.told);
-  const own = face ?? <img src={faceOf(game.whole.who)} alt="" />;
-  const theirs = mateFace ?? <b className="sk-own">{mate ? nameOf(mate).charAt(0) : ""}</b>;
+  const own =
+    face ??
+    (game.cast === partOf ? (
+      <img src={faceOf(game.whole.who)} alt="" />
+    ) : (
+      <ActorFace game={game} />
+    ));
+  const theirs = mateFace ?? (mate ? <ActorFace game={game} partner /> : null);
   const work = busy ? null : workWords(state);
   const hurt = busy ? null : helpable(state, (targetId) => refuse({ kind: "help", targetId }));
   const sides = shieldsAt(groundOf(told.arena, told.cover), you.tile);
@@ -682,6 +708,27 @@ function Loading({ game }: { game: Controller }) {
   );
 }
 
+/** A detail from the known target's live wardrobe. Use the same actor as
+ * the board, including when control has passed to a teammate. */
+function TargetPortrait({ game, id }: { game: Controller; id: string }) {
+  const node = useRef<HTMLCanvasElement>(null);
+  const actor = trueId(game.state, id);
+  const { troupe } = game.director;
+  useEffect(() => {
+    return node.current ? troupe.poseForTarget(actor, node.current) : undefined;
+  }, [troupe, actor]);
+  return (
+    <canvas
+      key={actor}
+      ref={node}
+      aria-hidden="true"
+      className="sk-target-face"
+      width={112}
+      height={128}
+    />
+  );
+}
+
 /** What is in their pockets, and what one of them would do. */
 function Carrying({ game, gear }: { game: Controller; gear: Gear }) {
   const { at, state, items, pickItem, go, aimAt } = game;
@@ -693,6 +740,7 @@ function Carrying({ game, gear }: { game: Controller; gear: Gear }) {
   return (
     <section className="sk-target" aria-label="What you are carrying">
       <div className="sk-who">
+        {foe && <TargetPortrait game={game} id={foe.id} />}
         <h2>{foe ? nameOf(foe) : gear.name}</h2>
         <p>{foe ? gear.name : gear.cost}</p>
         <p className="sk-cover">
@@ -838,6 +886,7 @@ function Aiming({ game }: { game: Controller }) {
         ‹
       </button>
       <div className="sk-who">
+        <TargetPortrait game={game} id={foe.id} />
         <h2>{nameOf(foe)}</h2>
         <p>{game.cast(foe, state.who).does}</p>
         <p className="sk-cover" data-open={odds?.shield === "none" || undefined}>
@@ -854,7 +903,7 @@ function Aiming({ game }: { game: Controller }) {
         </p>
       </div>
       {odds && (
-        <div className="sk-ways" role="group" aria-label="Where to shoot them">
+        <div className="sk-ways" data-shots role="group" aria-label="Where to shoot them">
           {ways.map((w) => (
             <button
               key={w.how}
@@ -963,6 +1012,7 @@ function Using({ game, gear }: { game: Controller; gear: Gear }) {
         </button>
       )}
       <div className="sk-who">
+        {foe && <TargetPortrait game={game} id={foe.id} />}
         <h2>{foe ? nameOf(foe) : "You"}</h2>
         <p>{gear.name}</p>
         <p className="sk-cover">{foe ? told(state, foe) : `${youIn(state).hp} HP`}</p>

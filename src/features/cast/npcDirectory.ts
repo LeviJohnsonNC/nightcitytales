@@ -167,6 +167,7 @@ export const NPC_DIRECTORY: NpcEntry[] = [
   entry("street-thug-1", "Street Thug 1", "threat", "Hostile archetype"),
   entry("street-thug-2", "Street Thug 2", "threat", "Hostile archetype"),
   entry("scavver", "Scavver", "threat", "Hostile archetype", ["scavvers", "scavver crew"]),
+  entry("scavver-2", "Scavver 2", "threat", "Hostile archetype"),
   entry("ganger", "Ganger", "threat", "Hostile archetype", ["gangers"]),
   entry("boostergang-chromer", "Boostergang Chromer", "threat", "Hostile archetype", ["chromer"]),
 ];

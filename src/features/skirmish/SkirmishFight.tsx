@@ -135,6 +135,15 @@ export function SkirmishFight({
   });
   const { director, state, told, busy, layer } = game;
   const [ready, setReady] = useState(false);
+  // Once the first frame has reached the screen, keep a still behind the file.
+  // Recasting replaces told when those figures are ready. Give them a frame,
+  // then leave the GPU to the live portrait until the player starts.
+  const [backdrop, setBackdrop] = useState<typeof told>();
+  useEffect(() => {
+    if (started || !ready || covered) return;
+    const frame = requestAnimationFrame(() => setBackdrop(told));
+    return () => cancelAnimationFrame(frame);
+  }, [started, ready, covered, told]);
   const [failed, setFailed] = useState(false);
   const [room] = useState(() => given ?? roomOf(state.arena, state.cover));
   const onFailure = useCallback(() => setFailed(true), []);
@@ -157,7 +166,7 @@ export function SkirmishFight({
     <>
       <Board game={game} live={started && ready && !covered}>
         <CourtyardLayer
-          paused={covered}
+          paused={covered || (!started && ready && backdrop === told)}
           live={room}
           camera={{ x: 0, y: 0, zoom: 1 }}
           stage={director}

@@ -2,21 +2,22 @@ import type { Injury } from "@/engine/skirmish";
 import type { Device } from "./chrome";
 import { BUILT, type HeldKind } from "../play/people/figureParts";
 import { unit } from "../play/people/frames";
-import type { Appearance } from "../play/people/appearance";
+import { castBearing } from "../skirmish/figures/castBearing";
 import { Studio, type Rgb } from "../skirmish/figures/studio";
 import { bearing } from "../skirmish/figures/bearing";
 import { changeHands, EXCHANGE } from "../skirmish/figures/handling";
 import { Body } from "../skirmish/figures/body";
-import { CAST, figureOf } from "../skirmish/skirmishCast";
+import { CAST, figureOf, type Look } from "../skirmish/skirmishCast";
 import { IDLE } from "../home/stage/acts";
 import { clothing } from "./dress";
+import { closeFrame, PreviewPace, previewCentre } from "./previewSurface";
 
 export type Light = "day" | "neon" | "amber" | "frost";
 export type Pose = "still" | "idle" | "walk" | "ready";
 type Lighting = { key: Rgb; low: Rgb; high: Rgb; rims: [Rgb, Rgb] };
 // Give the hands and holster time to read in the mirror. The board keeps its own clock.
 const DRAW_RATE = 0.56;
-const lights: Record<Light, Lighting> = {
+export const lights: Record<Light, Lighting> = {
   day: {
     key: [0.54, 0.84, 0.68],
     low: [0.85, 0.9, 1.01],
@@ -66,6 +67,7 @@ export class Preview {
     { left: number; kind: HeldKind | null; parts: ReturnType<typeof clothing> } | undefined;
   private wanted = 0;
   private frame = 0;
+  private suspended = false;
   private zoom = true;
   private angle = 0;
   private light: Light = "day";
@@ -75,7 +77,12 @@ export class Preview {
   private paused = matchMedia("(prefers-reduced-motion: reduce)").matches;
   private deployed: Device | undefined;
 
-  constructor(canvas: HTMLCanvasElement) {
+  private pace = new PreviewPace();
+
+  constructor(
+    canvas: HTMLCanvasElement,
+    private readonly rest?: () => void,
+  ) {
     const gl = canvas.getContext("webgl2", {
       alpha: true,
       antialias: true,
@@ -88,14 +95,14 @@ export class Preview {
     gl.enable(gl.DEPTH_TEST);
   }
   async dress(
-    look: Appearance,
+    look: Look,
     pose: Pose = "still",
     injury: Injury | null = null,
     hurt = 0,
     weapon?: HeldKind | null,
   ) {
     const request = ++this.wanted;
-    const role = look.style?.role ?? "solo";
+    const manner = CAST[look.style?.role ?? look.signature ?? "solo"].manner;
     const kit = look.kit?.weapons;
     const kind =
       pose !== "ready" || weapon === null
@@ -104,11 +111,23 @@ export class Preview {
     const { body, head, held } = figureOf(look, kind);
     const layers = clothing(look, body, head, kind);
     if (held) layers.push({ part: held, colors: look.colors });
-    await this.studio.load(layers.map((p) => p.part));
+    await this.studio.load(
+      layers.map((p) => p.part),
+      [look],
+      "portrait",
+    );
     if (request !== this.wanted) return;
-    const style = bearing(role, look.kit, look.style?.wardrobe.attitude, injury, hurt);
-    const spec = BUILT[body]!,
-      manner = CAST[role].manner;
+    const style = look.style
+      ? bearing(
+          look.style.role,
+          look.kit,
+          look.style.wardrobe.attitude,
+          injury,
+          hurt,
+          look.likeness?.build,
+        )
+      : { ...castBearing(look, manner), injury, hurt };
+    const spec = BUILT[body]!;
     const previous = this.body;
     // Keep the exact stride, expression and spring offsets when the player
     // recolors the same garment. Respect pause even half way through a step.
@@ -118,8 +137,14 @@ export class Preview {
       previous.spec === spec &&
       previous.size === look.size &&
       previous.manner === manner &&
-      previous.bearing?.role === role &&
+      previous.bearing?.role === style.role &&
+      previous.bearing.offset === style.offset &&
       previous.bearing.mood === style.mood &&
+      previous.bearing.waist === style.waist &&
+      previous.bearing.load === style.load &&
+      previous.bearing.coat === style.coat &&
+      previous.bearing.beltRig === style.beltRig &&
+      previous.bearing.toolRoll === style.toolRoll &&
       previous.bearing.injury === injury &&
       previous.bearing.hurt === hurt;
     this.pose = pose;
@@ -165,7 +190,11 @@ export class Preview {
     this.zoom = zoom;
     this.light = light;
     if (this.paused !== paused) this.previous = performance.now();
+    if (this.paused && !paused) this.pace.optIn();
     this.paused = paused;
+    this.draw();
+  }
+  redraw() {
     this.draw();
   }
   deploy(device?: Device) {
@@ -173,16 +202,29 @@ export class Preview {
     this.draw();
   }
   private tick = () => {
-    if (performance.now() - this.previous < 1000 / 30 - 1) {
+    const now = performance.now();
+    const delay = now - this.previous;
+    if (delay < 1000 / 30 - 1 || (this.rest && this.pace.yieldToInput(now, delay))) {
       this.frame = requestAnimationFrame(this.tick);
       return;
+    }
+    if (this.rest) {
+      const inspecting =
+        this.pose === "still" &&
+        !this.parts.some(
+          (p) => p.device && (p.device === this.deployed ? 1 : 0) !== (p.extension ?? 0),
+        );
+      if (this.pace.hold(delay, inspecting)) {
+        this.rest();
+        return;
+      }
     }
     this.draw();
   };
   private draw = () => {
     cancelAnimationFrame(this.frame);
     const { studio, gl, body, zoom } = this;
-    if (!body) return;
+    if (!body || this.suspended || gl.isContextLost()) return;
     const now = performance.now();
     const ms = Math.min(90, Math.max(0, now - this.previous));
     this.previous = now;
@@ -217,13 +259,22 @@ export class Preview {
     gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     const k = zoom ? body.size : 1;
-    const v = zoom ? 0.548 : 2.31;
+    const portrait = zoom ? closeFrame(gl.canvas.width, gl.canvas.height) : null;
+    const v = portrait?.span ?? 2.31;
     const sx = ((2 / v) * gl.canvas.height) / gl.canvas.width;
     const sy = 2 / v;
     const heading = Math.PI / 2 + (this.angle * Math.PI) / 180;
     const head = body.bones.head.o;
-    const x = zoom ? (head[0] * Math.sin(heading) + head[1] * Math.cos(heading)) * 0.84 : 0;
-    const y = zoom ? head[2] - 0.034 : 1.038;
+    const held =
+      !zoom && body.kind
+        ? this.parts.find((p) => !p.mount && p.part.startsWith("held-"))
+        : undefined;
+    const x = zoom
+      ? (head[0] * Math.sin(heading) + head[1] * Math.cos(heading)) * 0.84
+      : held
+        ? previewCentre(body.bones.grip, studio.tip(held.part), heading, body.size, 1 / sx)
+        : 0;
+    const y = portrait ? head[2] - portrait.below : 1.038;
     const matrix = [-sx / k, 0, 0, 0, 0, 0, -0.37, 0, 0, sy / k, 0, 0, x * sx, -y * sy, 0, 1];
     const { rims, low, high, key } = lights[this.light];
     studio.rims = rims;
@@ -236,6 +287,7 @@ export class Preview {
         heading,
         size: body.size,
         fingers: body.fingers,
+        clenched: body.clenched,
         drape: body.drape,
         expression: body.expression,
         low,
@@ -247,10 +299,13 @@ export class Preview {
     );
     if (animate) this.frame = requestAnimationFrame(this.tick);
   };
-  dispose() {
+  suspend() {
+    this.suspended = true;
     this.wanted++;
     cancelAnimationFrame(this.frame);
-
+  }
+  dispose() {
+    this.suspend();
     this.studio.dispose();
   }
 }

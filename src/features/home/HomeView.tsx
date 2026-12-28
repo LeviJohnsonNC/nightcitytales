@@ -38,6 +38,7 @@ import { GuestBook, GuestCard, GuestRow } from "./GuestCard";
 import { HomeSound } from "./sound/homeSound";
 import { television } from "./stage/television";
 import type { HomeStage, Seen } from "./stage/stage";
+import { RoomBackdrop } from "../likeness/RoomBackdrop";
 import "./home.css";
 
 const offAir = tune([]);
@@ -195,6 +196,13 @@ function Over({
       beside && (window.innerHeight <= 500 || (seen.following && window.innerWidth < 940))
         ? Math.ceil(purse.right + 4)
         : 0;
+    // In landscape a short notice has to fit beside the money panel
+    // and below the actual buttons, including a wrapped row.
+    if (bottom.current) {
+      const edge = beside && window.innerWidth < 2 * purse.right + 480 ? purse.right : 0;
+      bottom.current.style.setProperty("--hm-edge", edge + "px");
+      bottom.current.style.setProperty("--hm-tools-bottom", beside ? over + "px" : "0px");
+    }
     stage.room(over, bottom.current?.offsetHeight ?? 0, left);
   }, [stage, clear, seen.following]);
   useEffect(() => {
@@ -301,11 +309,6 @@ function Over({
       <p className="sr-only" role="status">
         {seen.said?.words ?? seen.bubble}
       </p>
-      {seen.said && !clear && (
-        <p className="hm-said" data-bad={seen.said.bad || undefined} key={seen.said.at} aria-hidden>
-          {seen.said.words}
-        </p>
-      )}
 
       <div className="hm-top" ref={top}>
         <Purse
@@ -322,7 +325,7 @@ function Over({
           {beside(stage)}
         </Purse>
         <div className="hm-tools">
-          {tools(stage, seen)}
+          <RoomBackdrop.Provider value={stage}>{tools(stage, seen)}</RoomBackdrop.Provider>
           {seen.home.items.some((it) => it.on && television(it.good)) && (
             <Broadcast edition={broadcast} stage={stage}>
               {seen.ready &&
@@ -445,6 +448,17 @@ function Over({
             </button>
             {!decorating && follow}
           </div>
+          {seen.said && !clear && (
+            <p
+              className="hm-said"
+              data-bad={seen.said.bad || undefined}
+              data-inline={(!decorating && !seen.doing) || undefined}
+              key={seen.said.at}
+              aria-hidden
+            >
+              {seen.said.words}
+            </p>
+          )}
           {decorating ? (
             <InHand stage={stage} seen={seen} />
           ) : (

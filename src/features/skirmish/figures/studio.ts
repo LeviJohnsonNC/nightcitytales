@@ -3,6 +3,9 @@
  * Its own small picture, kept off the page: each person in a patch of it, just big enough.
  * The board takes the patches and stands them on the floor, so the sorting, the fading and
  * the room are still the board's. */
+import { Models, type LightView } from "../../likeness/models/renderer";
+import { singleModel, type Mode } from "../../likeness/models/room";
+import { figureOf, type Look } from "../skirmishCast";
 import { remainingBodySp } from "@/engine/skirmish/enlist";
 import type { Likeness } from "@/engine/likeness";
 import type { Chrome, Device } from "../../likeness/chrome";
@@ -10,6 +13,7 @@ import { hardwareMesh, deployedMesh } from "../../likeness/hardware";
 import { tailoringMesh } from "../../likeness/tailoring";
 import { printAtlas } from "../../likeness/prints";
 import { armorMesh } from "../../likeness/armor";
+import { design } from "../../likeness/models/design";
 import { mountFrame } from "../../likeness/mounts";
 import type { Equipment, Mount } from "../../likeness/equipment";
 import { sculptHead } from "@/features/likeness/head";
@@ -39,6 +43,7 @@ const CUTS: Record<Equipment["layer"], number> = {
   clubber: 9,
 };
 export type Dressed = {
+  look?: Look;
   print?:
     | { tile: number; layer: Equipment["layer"]; woman: boolean; armored: boolean; dye: number[] }
     | undefined;
@@ -59,6 +64,7 @@ export type Dressed = {
 /** Somebody to draw: what they have on, where their bones are and what light is on them. */
 export type Sitter = {
   fingers?: Float32Array | undefined;
+  clenched?: boolean;
   drape?: Drape | undefined;
   expression?: import("./bearing").Expression | undefined;
   id: string;
@@ -170,12 +176,13 @@ export class Studio {
   private readonly guest: boolean;
   private readonly gl: WebGL2RenderingContext;
   private program!: WebGLProgram;
+  private models!: Models;
   private closed = false;
   private atlas: WebGLTexture | null = null;
   private readonly at = new Map<string, WebGLUniformLocation | null>();
   private readonly parts = new Map<FigurePart, Loaded>();
   private readonly colors = new WeakMap<Colors, Float32Array>();
-  private hardware?: { chrome: Chrome; mesh: Loaded } | undefined;
+  private hardware?: { chrome: Chrome; mesh: Loaded; fittedModel: boolean } | undefined;
   private slides = new Map<
     Device,
     { mesh: Loaded; axis: V; offset: V; start: number; length: number }
@@ -193,7 +200,7 @@ export class Studio {
     [0.16, 0.78, 1],
   ];
 
-  constructor(width = 1024, height = 1024, host?: WebGL2RenderingContext) {
+  constructor(width = 1024, height = 1024, host?: WebGL2RenderingContext, multisample = true) {
     this.guest = !!host;
     if (host) {
       this.canvas = host.canvas as HTMLCanvasElement;
@@ -206,7 +213,7 @@ export class Studio {
     this.canvas.height = height;
     const gl = this.canvas.getContext("webgl2", {
       alpha: true,
-      antialias: true,
+      antialias: multisample,
       depth: true,
       premultipliedAlpha: true,
       preserveDrawingBuffer: true,
@@ -230,6 +237,8 @@ export class Studio {
   }
   private begin() {
     const { gl } = this;
+    if (this.models) void this.restoreModels();
+    else this.models = new Models(gl);
     this.at.clear();
     const shader = (type: number, source: string) => {
       const made = gl.createShader(type)!;
@@ -270,18 +279,64 @@ export class Studio {
   // A new dye/pose may be selected while the first garment is still
   // arriving. Upload that part once, and let a failed load be retried.
   private readonly loading = new Map<FigurePart, Promise<void>>();
-  async load(parts: Iterable<FigurePart>): Promise<void> {
-    await Promise.all(
-      [...new Set(parts)].map((part) => {
-        if (this.parts.has(part) || this.closed) return;
-        let work = this.loading.get(part);
-        if (!work) {
-          work = this.fetchPart(part).finally(() => this.loading.delete(part));
-          this.loading.set(part, work);
-        }
-        return work;
-      }),
-    );
+  private fitting = 0;
+  private readonly backups = new Set<FigurePart>();
+  private loadPart(part: FigurePart) {
+    if (this.parts.has(part) || this.closed) return;
+    let work = this.loading.get(part);
+    if (!work) {
+      work = this.fetchPart(part).finally(() => this.loading.delete(part));
+      this.loading.set(part, work);
+    }
+    return work;
+  }
+  private async restoreModels() {
+    if ((await this.models.restore()) || this.closed) return;
+    try {
+      await Promise.all([...this.backups].map((part) => this.loadPart(part)));
+    } catch (error) {
+      if (!this.closed) console.warn("Could not restore compact figures", error);
+    }
+  }
+  async load(
+    parts: Iterable<FigurePart>,
+    looks: Iterable<Look> = [],
+    mode: Mode = "board",
+  ): Promise<void> {
+    if (this.closed) return;
+    const request = ++this.fitting;
+    const wanted = new Set(parts);
+    const actors = Array.from(looks, (look) => ({ look, ...figureOf(look, null) }));
+    // Keep prop meshes for their effect markers. A second head and body
+    // are only needed if that person's new artwork could not be drawn.
+    const reserve = new Set<FigurePart>();
+    for (const { head, body } of actors) {
+      if (wanted.has(body)) reserve.add(body);
+      if (wanted.has(head)) reserve.add(head);
+    }
+    const [select] = await Promise.all([
+      this.models.load(
+        actors.map((a) => a.look),
+        mode,
+        [...wanted],
+      ),
+      ...[...wanted].map((part) => (reserve.has(part) ? undefined : this.loadPart(part))),
+    ]);
+    if (this.closed) return;
+    const missing = new Set<FigurePart>();
+    for (const { look, head, body } of actors)
+      if (!this.models.covers(look)) {
+        if (reserve.has(body)) missing.add(body);
+        if (reserve.has(head)) missing.add(head);
+      }
+    if (missing.size) await Promise.all([...missing].map((part) => this.loadPart(part)));
+    if (this.closed) return;
+    if (singleModel(mode)) {
+      if (request !== this.fitting) return;
+      if (reserve.size) this.backups.clear();
+    }
+    for (const part of reserve) this.backups.add(part);
+    if (request === this.fitting) select?.();
   }
   private async fetchPart(part: FigurePart) {
     const answer = await fetch(figureUrl(part));
@@ -385,8 +440,8 @@ export class Studio {
     }
     return this.armor.mesh;
   }
-  private fittedChrome(chrome: Chrome) {
-    if (this.hardware?.chrome !== chrome) {
+  private fittedChrome(chrome: Chrome, fittedModel: boolean) {
+    if (this.hardware?.chrome !== chrome || this.hardware.fittedModel !== fittedModel) {
       if (this.hardware) {
         for (const { mesh } of [this.hardware, ...this.slides.values()]) {
           this.gl.deleteVertexArray(mesh.vao);
@@ -394,7 +449,7 @@ export class Studio {
         }
         this.slides.clear();
       }
-      this.hardware = { chrome, mesh: this.upload(hardwareMesh(chrome)) };
+      this.hardware = { chrome, fittedModel, mesh: this.upload(hardwareMesh(chrome, fittedModel)) };
     }
     return this.hardware.mesh;
   }
@@ -434,6 +489,25 @@ export class Studio {
     return this.custom.mesh;
   }
 
+  /** Draw the head and shoulders into the upper left of the shared canvas. */
+  stamp(
+    sitter: Sitter,
+    width: number,
+    height: number,
+    scale: number,
+    foot: { x: number; y: number },
+  ) {
+    const { gl, canvas } = this;
+    if (this.closed || gl.isContextLost()) throw Error("Character context unavailable");
+    if (canvas.width < width) canvas.width = width;
+    if (canvas.height < height) canvas.height = height;
+    gl.useProgram(this.program);
+    gl.enable(gl.SCISSOR_TEST);
+    gl.scissor(0, canvas.height - height, width, height);
+    gl.viewport(0, canvas.height - height, width, height);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    this.sit(sitter, turn(sitter.heading), this.onPatch(sitter, scale, width, height, foot), 1);
+  }
   /** Draw everybody, `metre` pixels to a metre of height, and say where each of them is. */
   draw(sitters: readonly Sitter[], metre: number): Map<string, Patch> {
     const { gl } = this;
@@ -481,9 +555,17 @@ export class Studio {
       for (const name of BONES)
         if (name !== "grip" || sitter.parts.length > 2) see(b[name].o, 0.17);
       see(spotOn(b.head, [0, 0, 0.12]), 0.2);
+      const look = sitter.parts[0]?.look;
+      const rack = look?.kit ? design(look).rack : undefined;
+      if (rack && look?.kit?.shield) {
+        for (const x of [-0.254, 0.254])
+          for (const z of [-0.645, 0.31]) see(spotOn(b.chest, [x, -rack.rear * 0.001, z]), 0.061);
+      }
       for (const { mount, carrier, part } of sitter.parts)
         if (mount && carrier) {
-          const frame = mountFrame(b, mount, carrier);
+          const frame = mountFrame(b, mount, carrier, rack, part);
+          if (rack && part === "held-bow")
+            for (const z of [-0.42, 0.42]) see(spotOn(frame, [0, 0.43, z]), 0.17);
           see(spotOn(frame, [0, this.tip(part), 0]), 0.14);
           see(spotOn(frame, [0, -0.36, 0]), 0.16);
         }
@@ -619,7 +701,7 @@ export class Studio {
     gl.uniform3fv(this.where("uKey"), key);
     gl.uniform3fv(this.where("uTo"), to);
     gl.uniform3fv(this.where("uRimWay"), [...rim(-1, 0.35, -0.35), ...rim(1, 0.3, -0.35)]);
-    this.sit(sitter, turn(sitter.heading), m, fade);
+    this.sit(sitter, turn(sitter.heading), m, fade, from);
   }
   /** How much smaller than asked they had to be drawn to fit. */
   scale = 1;
@@ -651,7 +733,13 @@ export class Studio {
       (2 * foot.x) / width - 1, 1 - (2 * foot.y) / height, 0, 1,
     ];
   }
-  private sit(sitter: Sitter, to: (v: V) => V, view: readonly number[], fade: number) {
+  private sit(
+    sitter: Sitter,
+    to: (v: V) => V,
+    view: readonly number[],
+    fade: number,
+    from: LightView = { to: TO, right: RIGHT, up: UP, key: KEY },
+  ) {
     const { gl } = this;
     const placed = (f: Frame): Frame => ({ o: to(f.o), x: to(f.x), y: to(f.y), z: to(f.z) });
     const where = Object.fromEntries(
@@ -715,23 +803,40 @@ export class Studio {
     gl.uniform4fv(this.where("uFingers[0]"), sitter.fingers ?? CLOSED);
     gl.uniform4fv(this.where("uDrape"), sitter.drape ?? [0, 0, 0, 0]);
     gl.uniform4fv(this.where("uExpression"), sitter.expression ?? [0, 0, 0, 0]);
+    const design = sitter.parts[0]?.print;
+    if (design && design.tile >= 0 && !this.atlas && !sitter.falls) this.atlas = printAtlas(gl);
+    const rendered = this.models.draw(sitter, view, from, fade, this.rims, this.off, wounds);
+    if (rendered) gl.useProgram(this.program);
+    else {
+      // Do not briefly show empty armour while a lost context recovers.
+      const first = sitter.parts[0];
+      if (first?.look && first.part.startsWith("body-") && !this.parts.has(first.part)) return;
+    }
     let moved = false;
-    for (const {
-      part,
-      colors,
-      likeness,
-      covered,
-      armor,
-      chrome,
-      hardware,
-      device,
-      extension = 0,
-      struck = 0,
-      mount,
-      carrier,
-      print,
-      tailor,
-    } of sitter.parts) {
+    for (const piece of sitter.parts) {
+      const {
+        part,
+        colors,
+        likeness,
+        covered,
+        armor,
+        chrome,
+        hardware,
+        device,
+        extension = 0,
+        struck = 0,
+        mount,
+        carrier,
+        print,
+        tailor,
+      } = piece;
+      if (
+        rendered &&
+        (part.startsWith("head-") ||
+          (part.startsWith("body-") && !hardware && !device) ||
+          rendered.includes(piece))
+      )
+        continue;
       if ((mount && carrier) || moved) {
         const grip = mount && carrier ? mountFrame(where, mount, carrier) : where.grip;
         transform(BONES.indexOf("grip"), grip);
@@ -746,7 +851,7 @@ export class Studio {
         : device
           ? this.extend(device, extension)
           : hardware
-            ? this.fittedChrome(hardware)
+            ? this.fittedChrome(hardware, !!rendered)
             : armor
               ? this.fitted(armor)
               : head
