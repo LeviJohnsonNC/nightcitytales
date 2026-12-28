@@ -57,3 +57,15 @@ Next — Finish those surfaces, repeat offline and local apartment checks on the
 ui2 corrected the floor shadow and shirt intersection. Scoped tsc, lint and diff checks passed in heroTS13. All four offline viewport checks passed with animation, rotation, glasses, lighting, pause with a frozen stride, reset, no network requests and no GL errors. Inspected the phone face, body and walking frames. This is an isolated art proof with a manually fitted garment.
 
 Next — Refine the pocket, hands and shoulder visible during the walk. Then check the same actor on the combat board and capture the review reel.
+
+### 2026-12-28 00:14:28 UTC · 88bf3abe · codex/hero-character-proof
+
+88bf3abe pushed on #595. Added an original palm, knuckle and prosthetic atlas, improved the finger curl and linked the pocket opening to the actor’s actual wrist position. Inspected joints0–1. The local fight experiment used the stock gun and only replaced the single test player. Scoped checks passed in heroTS15. Club1 rendered 65 close-up frames without GL errors and produced the expected hit, but one more frame ran between two Playwright calls before teardown. Changed the test to uninstall and snapshot counts in the same browser task.
+
+Next — Repeat the fight with the atomic teardown, inspect the pose during the insert, improve the shoulder and finish the visual comparison. No production changes or wider character work.
+
+### 2026-12-28 00:16:52 UTC · 88bf3abe · codex/hero-character-proof
+
+heroTS16 passed. The first attempt to drive the fight clock before page load timed out waiting for the board in club2. Installing it after aiming resolved that. Real-time phone clip club3 and frame-stepped desktop club4 both returned controls with ‘You hit Saint for 6’, no GL errors, gun and close-up submissions, and unchanged preview counters after teardown. Inspected the face, hands, rifle shot and HUD. Solo’s hands use their own new atlas. Background figures retain the game renderer.
+
+Next — Bring the shoulder, pocket fabric and the single pictured rifle up to the same standard in close-up. Verify the final viewer, apartment and test-fight captures and publish the review on #595 only.

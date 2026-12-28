@@ -1,9 +1,10 @@
 import { BONES, type Bones } from "@/features/play/people/bones";
 import { type V, dot } from "@/features/play/people/frames";
 import { turnBy } from "@/features/skirmish/figures/body";
-import type { Studio } from "@/features/skirmish/figures/studio";
-import { Sculpt, WIDTH } from "./mesh";
+import type { Studio, Sitter } from "@/features/skirmish/figures/studio";
+import { Sculpt, WIDTH, smooth } from "./mesh";
 import { vertex, fragment } from "./material";
+import { gripArc } from "./arms";
 import { cargo } from "./cargo";
 import { head } from "./head";
 import { outfit } from "./outfit";
@@ -97,7 +98,9 @@ export function renderer(gl: WebGL2RenderingContext, images: HTMLImageElement[],
   gl.bindVertexArray(old);
   gl.bindBuffer(gl.ARRAY_BUFFER, null);
   const active = gl.getParameter(gl.ACTIVE_TEXTURE);
-  const units = [11, 12, 13, 14];
+  const samplers = ["portrait", "outfit", "crown", "hide", "sleeves"];
+  if (images.length !== samplers.length) throw Error("Missing art for the study");
+  const units = [11, 12, 13, 14, 15];
   const textures = images.map((image, i) => {
     const tex = gl.createTexture();
     gl.activeTexture(gl.TEXTURE0 + units[i]!);
@@ -133,20 +136,29 @@ export function renderer(gl: WebGL2RenderingContext, images: HTMLImageElement[],
       gl.deleteProgram(program);
       textures.forEach((tex) => gl.deleteTexture(tex));
     },
-    into: (...args: Parameters<Studio["into"]>) => {
-      const [who, matrix, at, from, alpha = 1] = args;
+    // In a sheet or close-up Studio already applied the size, position
+    // and shadow transform. In the apartment we receive them separately.
+    into: (
+      who: Sitter,
+      matrix: ArrayLike<number>,
+      at: V | null,
+      from: Parameters<Studio["into"]>[3],
+      alpha = 1,
+    ) => {
       const { size, falls, bones, rest, heading, expression, fingers, flash } = who;
       const { right, up, to, key } = from;
-      for (let r = 0; r < 4; r++) {
-        const x = matrix[r]!,
-          y = matrix[r + 4]!,
-          z = matrix[r + 8]!,
-          w = matrix[r + 12]!;
-        projection[r] = x * size;
-        projection[r + 4] = y * size;
-        projection[r + 8] = (falls ? x * falls.x + y * falls.y : z) * size;
-        projection[r + 12] = x * at[0] + y * at[1] + z * at[2] + w;
-      }
+      if (!at) projection.set(matrix);
+      else
+        for (let r = 0; r < 4; r++) {
+          const x = matrix[r]!,
+            y = matrix[r + 4]!,
+            z = matrix[r + 8]!,
+            w = matrix[r + 12]!;
+          projection[r] = x * size;
+          projection[r + 4] = y * size;
+          projection[r + 8] = (falls ? x * falls.x + y * falls.y : z) * size;
+          projection[r + 12] = x * at[0] + y * at[1] + z * at[2] + w;
+        }
       transforms(skin, rest, bones, heading);
       gl.useProgram(program);
       gl.bindVertexArray(vao);
@@ -154,6 +166,13 @@ export function renderer(gl: WebGL2RenderingContext, images: HTMLImageElement[],
       gl.uniformMatrix4fv(u("view"), false, projection);
       gl.uniform4fv(u("expression"), expression ?? [0, 0, 0, 0]);
       gl.uniform4fv(u("hand"), fingers ?? closed);
+      gl.uniform3fv(u("arc"), gripArc);
+      const [x, y, z] = bones.handR.o;
+      const hip = bones.pelvis.o;
+      gl.uniform1f(
+        u("pocket"),
+        smooth(0.098, 0.034, Math.hypot(x - hip[0] - 0.16, y - hip[1] - 0.032, z - hip[2] - 0.043)),
+      );
       gl.uniform1f(u("alpha"), alpha);
       gl.uniform1i(u("flatPass"), falls ? 1 : 0);
       if (falls) {
@@ -171,10 +190,13 @@ export function renderer(gl: WebGL2RenderingContext, images: HTMLImageElement[],
       gl.uniform3fv(u("cool"), state.rims[1]);
       gl.uniform4fv(u("flash"), flash ? [...flash.color, flash.power] : [0, 0, 0, 0]);
       gl.uniform3fv(u("source"), flash?.at ?? [0, 0, 1]);
+      gl.uniform1f(u("cut"), flash?.cut ?? -1);
+      gl.uniform3fv(u("fixture"), who.source?.color ?? [0, 0, 0]);
+      gl.uniform3fv(u("bounce"), who.source?.way ?? [0, 0, 1]);
       textures.forEach((tex, i) => {
         gl.activeTexture(gl.TEXTURE0 + units[i]!);
         gl.bindTexture(gl.TEXTURE_2D, tex);
-        gl.uniform1i(u(["portrait", "outfit", "crown", "hide"][i]!), units[i]!);
+        gl.uniform1i(u(samplers[i]!), units[i]!);
       });
       for (const p of pieces) {
         if (p.glasses && !state.glasses) continue;

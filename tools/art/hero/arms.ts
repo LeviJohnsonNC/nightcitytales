@@ -147,17 +147,19 @@ function coatSleeve(m: Sculpt, side: Side, upper: Bone, fore: Bone) {
     }
   }
 }
+// Coordinates along the dorsal and palm views, from the elbow to the wrist.
+// Each horizontal section stops just short of the projected silhouette.
 const foreShape = [
-  // mm, two radii, row, outer and inner UV
-  [16, 43, 46, 381, 171, 129],
-  [54, 49, 56, 391, 170, 128],
-  [80, 51, 57, 400, 169, 122],
-  [113, 47, 53, 414, 166, 121],
-  [157, 41, 46, 438, 155, 119],
-  [194, 34, 39, 457, 148, 117],
-  [232, 29, 32, 476, 140, 114],
-  [255, 27, 29, 485, 139, 113],
-  [276, 26, 29, 493, 140, 113],
+  // mm, rx, rz, row, skin outer centre / extent, inner centre / extent, metal equivalents
+  [16, 43, 46, 48, 182, 73, 578, 71, 960, 73, 1332, 77],
+  [54, 49, 56, 119, 185, 82, 581, 88, 960, 88, 1332, 89],
+  [80, 51, 57, 160, 184, 91, 582, 94, 960, 92, 1332, 91],
+  [113, 47, 53, 220, 182, 91, 582, 95, 962, 88, 1332, 87],
+  [157, 41, 46, 305, 177, 74, 582, 78, 962, 74, 1332, 73],
+  [194, 34, 39, 371, 176, 62, 581, 67, 960, 60, 1332, 64],
+  [232, 28, 34, 439, 177, 56, 579, 60, 958, 54, 1330, 55],
+  [255, 26, 32, 486, 178, 59, 576, 61, 958, 57, 1330, 55],
+  [276, 25, 34, 530, 182, 62, 575, 63, 958, 55, 1330, 55],
 ];
 function lower(m: Sculpt, side: Side, fore: Bone, hand: Bone) {
   m.joint = fore;
@@ -170,10 +172,11 @@ function lower(m: Sculpt, side: Side, fore: Bone, hand: Bone) {
     const x = s * (section(foreShape, d, 1) + panel + lift);
     const z = c * (section(foreShape, d, 2) + panel + lift);
     const y = section(foreShape, d, 3);
-    const u = lerp(section(foreShape, d, 4), section(foreShape, d, 5), 0.5 + 0.47 * s);
-    const ux = chrome ? 608 - u : u;
-    const bx = chrome ? 490 + u : 1580 - (490 + u);
-    const uv: Tex = [ux, y, bx, y, smooth(0.27, -0.29, c)];
+    const col = chrome ? 8 : 4;
+    const across = side * c;
+    const ux = section(foreShape, d, col) + section(foreShape, d, col + 1) * across;
+    const bx = section(foreShape, d, col + 2) - section(foreShape, d, col + 3) * across;
+    const uv: Tex = [ux, y, bx, y, smooth(0.33, -0.39, s)];
     return {
       p: space(x, d, z),
       uv,
@@ -185,7 +188,7 @@ function lower(m: Sculpt, side: Side, fore: Bone, hand: Bone) {
     chrome ? "alloy" : "skin",
     32,
     30,
-    (a, t) => surface(a, lerp(19, chrome ? 243 : 276, t)),
+    (a, t) => surface(a, lerp(19, chrome ? 243 : 264, t)),
     side < 0,
   );
   if (!chrome) return;
@@ -242,6 +245,13 @@ function lower(m: Sculpt, side: Side, fore: Bone, hand: Bone) {
     }
   }
 }
+export const gripArc = new Float32Array(
+  ([1, -1] as const).flatMap((side) => {
+    const hand = armSpace(pose[side > 0 ? "handR" : "handL"], side, 0.39);
+    return [...sub(hand(-16, 13, 0), hand(0, 0, 0))];
+  }),
+);
+
 function fingers(m: Sculpt, side: Side, hand: Bone) {
   m.joint = hand;
   const metal = side < 0;
@@ -249,41 +259,53 @@ function fingers(m: Sculpt, side: Side, hand: Bone) {
   const layer = metal ? "alloy" : "skin";
   const p = armSpace(pose[hand], side, 0.39);
   const palm = [
-    [-12, 22, 26],
-    [5, 27, 30],
-    [23, 28, 38],
-    [42, 27, 44],
-    [60, 24, 43],
-    [75, 21, 40],
-    [86, 15, 36],
-    [92, 2, 27],
+    // mm, width, depth, UV row and the two sides of the hand.
+    [-16, 22, 28, 466, 177, 56, 577, 60, 961, 55, 1331, 54],
+    [1, 26.6, 32, 493, 178, 60, 575, 61, 957, 57, 1331, 51],
+    [22, 26, 38, 545, 181, 63, 576, 68, 958, 56, 1333, 58],
+    [42, 24, 44, 598, 188, 86, 568, 91, 957, 72, 1332, 75],
+    [61, 21, 43, 651, 180, 84, 562, 80, 959, 81, 1331, 80],
+    [78, 19, 41, 691, 180, 82, 568, 82, 963, 82, 1332, 81],
+    [87, 14, 38, 709, 179, 82, 567, 82, 965, 81, 1334, 81],
+    [92, 2, 30, 716, 181, 78, 565, 77, 963, 75, 1333, 76],
   ];
   m.ring(
     layer,
     24,
     15,
     (a, t) => {
-      const y = lerp(-12, 92, t);
+      const y = lerp(-16, 92, t);
       const c = spow(Math.cos(a), 0.72),
         s = spow(Math.sin(a), 0.81);
       const z = c * section(palm, y, 2);
+      const col = metal ? 8 : 4;
+      const row = section(palm, y, 3);
+      const outer = section(palm, y, col) + section(palm, y, col + 1) * c * side;
+      const inside = section(palm, y, col + 2) - section(palm, y, col + 3) * c * side;
+      const tendons =
+        (1.7 * Math.cos(z * 0.303) * bell(y - 56, 24) + 1.1 * bell(y - 73, 8)) * smooth(0, 1, s);
       return {
-        p: p(s * section(palm, y, 1), y, z),
-        uv: metal ? [483 - c * 9, lerp(496, 528, t)] : [126 + c * 10, lerp(489, 530, t)],
-        occlusion: 0.91 - 0.21 * smooth(-0.25, -0.87, s),
+        p: p(s * section(palm, y, 1) + tendons, y, z),
+        uv: [outer, row, inside, row + 17 * t, smooth(0.39, -0.28, s)],
+        occlusion: 0.99 - 0.21 * smooth(-0.25, -0.87, s),
       };
     },
     metal,
   );
   const thumb = (t: number) =>
-    p(-9 - 24 * Math.sin(2.1 * t), 18 + 78 * t, 21 + 34 * Math.sin(2.04 * t));
+    p(-4 - 26 * Math.sin(1.65 * t) * t, 16 + 83 * t, 14 + 41 * Math.sin(t * 1.86));
   m.tube(
     layer,
-    10,
-    14,
+    13,
+    18,
     thumb,
-    (t) => lerp(18, 9.1, t) * (1 - smooth(0.86, 1, t) * 0.87),
-    (t) => ({ uv: metal ? [478, 414 + t * 24] : [135, 502 + t * 21] }),
+    (t) => (19.8 - 10.3 * t + 1.2 * bell(t - 0.7, 0.09)) * (1 - 0.91 * smooth(0.88, 1, t)),
+    (t, a) => ({
+      uv: metal
+        ? [881 - 81 * t + Math.cos(a) * 9, 579 + t * 180]
+        : [248 + 64 * t + Math.cos(a) * 9, 572 + t * 193],
+      occlusion: 0.96 - 0.21 * bell(t - 0.44, 0.048),
+    }),
   );
   if (metal) {
     m.stud("frame", thumb(0.39), [15.6, 15.6, 15.6]);
@@ -292,6 +314,21 @@ function fingers(m: Sculpt, side: Side, hand: Bone) {
   }
   for (let i = 0; i < 4; i++) {
     const shift = (1.5 - i) * 20.6;
+    const digit = (
+      metal
+        ? [
+            [896, 879, 1298, 938],
+            [944, 939, 1347, 964],
+            [993, 991, 1401, 941],
+            [1035, 1037, 1249, 884],
+          ]
+        : [
+            [244, 250, 492, 930],
+            [196, 199, 552, 959],
+            [149, 147, 604, 936],
+            [108, 100, 653, 874],
+          ]
+    )[i]!;
     const reach = [-1, 4, -3, -16][i]!;
     const joint = (open: boolean, t: number, a: number) => {
       const rows = open
@@ -312,7 +349,9 @@ function fingers(m: Sculpt, side: Side, hand: Bone) {
             [1, -44, 85, 3.01],
           ];
       const bend = section(rows, t, 3);
-      const r = (11.7 - 2.98 * t - 0.64 * i) * (1 - 0.88 * smooth(0.9, 1, t));
+      const r =
+        (11.8 - 2.68 * t - 0.55 * i + 0.62 * bell(t - 0.53, 0.079) + 0.52 * bell(t - 0.77, 0.065)) *
+        (1 - 0.91 * smooth(0.907, 1, t));
       const h = r * Math.sin(a);
       return p(
         section(rows, t, 1) + Math.cos(bend) * h,
@@ -331,10 +370,16 @@ function fingers(m: Sculpt, side: Side, hand: Bone) {
             open = joint(true, t, a);
           const d = sub(open, fully);
           const k = (side > 0 ? 0 : 4) + i;
-          const texture: Tex = metal
-            ? [470 + i * 5 + Math.sin(a) * 2, 412 + t * 30]
-            : [134 - i * 5 + Math.sin(a) * 3, 506 + 16 * t];
-          // Surface normals follow the average curl as the fingers open.
+          const row = lerp(metal ? 667 : 635, digit[3]!, t);
+          const spread =
+            (i === 3 ? 10.4 : 13.3) * Math.cos(a) * (1 - 0.75 * smooth(0.92, 1, t)) * side;
+          const texture: Tex = [
+            lerp(digit[0]!, digit[1]!, t) + spread,
+            row,
+            digit[2]! - spread,
+            lerp(706, digit[3]!, t),
+            smooth(0.38, -0.38, Math.sin(a)),
+          ];
           return {
             p: fully,
             uv: texture,
@@ -352,7 +397,7 @@ function fingers(m: Sculpt, side: Side, hand: Bone) {
       segment(false, 0.51, 0.74, 3);
       segment(true, 0.74, 0.8, 2);
       segment(false, 0.8, 1, 4);
-    } else segment(false, 0, 1, 15);
+    } else segment(false, 0, 1, 21);
   }
 }
 export function arms(m: Sculpt) {

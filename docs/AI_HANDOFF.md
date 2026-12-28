@@ -1,4 +1,4 @@
-**Hero study · 2026-12-27 16:05:06 UTC** · codex/hero-character-proof from 4117a2c9 · [Progress, evidence and next step](hero-study/PROGRESS.md). Refine the pocket, hands and shoulder visible during the walk. Then check the same actor on the combat board and capture the review reel.
+**Hero study · 2026-12-28 00:16:52 UTC** · codex/hero-character-proof from 4117a2c9 · [Progress, evidence and next step](hero-study/PROGRESS.md). Bring the shoulder, pocket fabric and the single pictured rifle up to the same standard in close-up. Verify the final viewer, apartment and test-fight captures and publish the review on #595 only.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

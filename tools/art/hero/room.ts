@@ -3,9 +3,10 @@
  * and body). Everything else, including the path, is the actual game. */
 import type { Body } from "@/features/skirmish/figures/body";
 import type { Studio } from "@/features/skirmish/figures/studio";
-import { renderer, pictures, sculpt } from "./renderer";
+import { renderer, sculpt } from "./renderer";
+import { sheets } from "./sheets";
 import { bearing } from "@/features/skirmish/figures/bearing";
-import { camera } from "./camera";
+import { badge } from "./badge";
 import { lean } from "./pose";
 
 type Fixture = {
@@ -18,29 +19,14 @@ export async function fit(stage: Fixture, detail = false) {
     throw Error("Use the unsaved developer room");
   const { studio, body } = stage.person;
   const gl = stage.painter.gl;
-  const images = await pictures(
-    new URL("./head.webp", import.meta.url).href,
-    new URL("./outfit.webp", import.meta.url).href,
-    new URL("./crown.webp", import.meta.url).href,
-    new URL("./hide.webp", import.meta.url).href,
-  );
+  const images = await sheets();
   const start = performance.now();
   const mesh = sculpt(!detail);
   const sample = renderer(gl, images, mesh);
   const built = performance.now() - start;
   // Use the same 3D head for the test page's small role switcher. Restore
   // its preset portrait with the normal rig when the review is removed.
-  const icon = document.querySelector<HTMLImageElement>(".hm-who > button img");
-  const before = icon?.src;
-  if (icon) {
-    const canvas = document.createElement("canvas");
-    canvas.width = 160;
-    canvas.height = 184;
-    const lens = camera(canvas, images, mesh);
-    lens.draw({ angle: 26, pitch: 4, height: 0.405, centre: 1.621, glasses: true });
-    icon.src = canvas.toDataURL();
-    lens.close();
-  }
+  const restore = badge(".hm-who > button img", images, mesh);
   const original = studio.into;
   const manner = body.bearing;
   body.bearing = bearing("solo");
@@ -61,7 +47,7 @@ export async function fit(stage: Fixture, detail = false) {
     sample,
     pocket: true,
     close() {
-      if (icon && before) icon.src = before;
+      restore();
       studio.into = original;
       body.bearing = manner;
       body.update = update;

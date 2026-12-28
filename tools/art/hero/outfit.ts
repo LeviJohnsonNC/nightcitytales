@@ -385,7 +385,7 @@ function belt(m: Sculpt) {
     44,
     (t) => add(frame(t), [0, 3.54, 0]),
     1.53,
-    () => ({ uv: [479, 436] }),
+    () => ({ uv: [920, 289] }),
   );
   m.tube("frame", 8, 5, (t) => [lerp(31, 1, t), 128, height(433)], 2.75);
   for (const s of [1, -1])

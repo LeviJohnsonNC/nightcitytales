@@ -125,9 +125,11 @@ function hipPocket(m: Sculpt, side: Side) {
     const panel = trousers(side, at, row);
     const fold = Math.sin(Math.PI * u) ** 0.56;
     const lift = (1 - t ** 0.64) * fold;
-    const amount = side > 0 ? 31 : 12;
+    const amount = 8;
+    const stretch = side > 0 ? 23 * lift : 0;
     return {
       ...panel,
+      flex: [9, stretch * 0.87, stretch * 0.78, 0],
       p: add(panel.p, [side * amount * lift * 0.87, amount * lift * 0.78, 3 * lift]),
       occlusion: (panel.occlusion ?? 1) - 0.14 * bell(t - 0.14, 0.045),
     };
@@ -140,7 +142,10 @@ function hipPocket(m: Sculpt, side: Side) {
       28,
       (u) => rim(u, t).p,
       t === 0 ? 3.9 : 1.8,
-      (u) => ({ joint: rim(u, t).joint! }),
+      (u) => {
+        const v = rim(u, t);
+        return { joint: v.joint!, flex: v.flex! };
+      },
     );
   }
   m.patch(
@@ -149,7 +154,11 @@ function hipPocket(m: Sculpt, side: Side) {
     5,
     (u, t) => {
       const upper = rim(u, 0);
-      return { p: add(upper.p, [-side * t * 24, -t * 19, t * 4]), joint: upper.joint! };
+      return {
+        p: add(upper.p, [-side * t * 12, -t * 9, t * 1.5]),
+        joint: upper.joint!,
+        flex: [9, upper.flex![1] * (1 - t), upper.flex![2] * (1 - t), 0],
+      };
     },
     false,
     side > 0,

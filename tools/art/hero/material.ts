@@ -14,6 +14,8 @@ uniform mat4 view;
 uniform mat4 skin[${BONES.length}];
 uniform vec4 expression;
 uniform vec4 hand[2];
+uniform vec3 arc[2];
+uniform float pocket;
 out vec3 N;
 out vec3 W;
 out vec3 bound;
@@ -24,8 +26,14 @@ void main() {
   vec3 local=p;
   if(flex.x>=0.0){
     int j=int(flex.x+0.5);
-    float t=j==8?expression.x:hand[j/4][j%4];
-    local+=flex.yzw*t;
+    if(j==9)local+=flex.yzw*pocket;
+    else if(j==8)local+=flex.yzw*expression.x;
+    else {
+      // A knuckle closes along an arc. Straight interpolation alone
+      // shortens the distal phalanx half way through the movement.
+      float t=hand[j/4][j%4];
+      local+=flex.yzw*t+arc[j/4]*4.*t*(1.-t)*smoothstep(9.,76.,length(flex.yzw));
+    }
   }
   mat4 bone=skin[int(joints.x+0.5)]*(1.-joints.z)+skin[int(joints.y+0.5)]*joints.z;
   vec4 world=bone*vec4(local*.001,1.);
@@ -50,12 +58,14 @@ uniform sampler2D portrait;
 uniform sampler2D outfit;
 uniform sampler2D crown;
 uniform sampler2D hide;
+uniform sampler2D sleeves;
 uniform vec3 key, to, right, up, low, high, warm, cool;
 uniform float alpha;
 uniform bool flatPass;
 uniform vec4 expression;
 uniform vec4 flash;
-uniform vec3 source;
+uniform vec3 source, fixture, bounce;
+uniform float cut;
 out vec4 color;
 float sat(float f){return clamp(f,0.,1.);}
 float light(float n,float power){return pow(sat(n),power);}
@@ -113,12 +123,13 @@ void main(){
     float red=smoothstep(.024,.19,base.r-base.g);
     base*=mix(vec3(1.),vec3(1.09,.914,.86),red);
   }else if(part==${F.cloth}||part==${F.hide}||part==${F.skin}||metal){
-    base=swatch(outfit,vec2(1536,1024),uv,by);
+    if(metal||part==${F.skin})base=swatch(sleeves,vec2(1536,1024),uv,by);
+    else base=swatch(outfit,vec2(1536,1024),uv,by);
     if(part==${F.hide}) {glossy=.072;hard=34.;}
     if(part==${F.cloth}) {glossy=.019;hard=13.;}
-    if(part==${F.skin}) {base*=vec3(.91,.82,.81);glossy=.031;hard=27.;}
+    if(part==${F.skin}) {base*=vec3(.93,.84,.79);glossy=.033;hard=27.;}
     if(metal){
-      base*=part==${F.bright}?vec3(.67,.72,.78):vec3(.53,.59,.64);
+      base*=part==${F.bright}?vec3(.82,.87,.93):vec3(.72,.76,.8);
       glossy=.23;hard=62.;
     }
   }else if(part==${F.frame}){
@@ -161,6 +172,15 @@ void main(){
   if(part==${F.frame})shade+=.122*bandlight;
   if(part==${F.lens})shade+=.096*bandlight;
   shade+=glint;
-  if(flash.w>0.)shade+=flash.rgb*(sat(dot(normal,normalize(source-W)))+.16)*flash.a;
+  shade+=ao*fixture*(light(dot(normal,bounce),2.)*(.28*base+.19*fres)+glossy*light(dot(r,bounce),10.));
+  if(flash.w>0.){
+    vec3 d=source-W;
+    float d2=dot(d,d);
+    vec3 incoming=d*inversesqrt(max(.0001,d2));
+    vec3 reflected=flash.rgb*flash.a*mix(.16,1.,smoothstep(cut-.18,cut+.18,W.z));
+    float spark=light(dot(normal,normalize(incoming+to)),hard);
+    shade+=reflected*ao*((.21+.8*base)*(.21+.79*sat(dot(normal,incoming)))/(.38+1.4*d2)
+      +glossy*spark*4./(.8+d2));
+  }
   color=vec4(clamp(shade,0.,1.)*alpha,alpha);
 }`;
