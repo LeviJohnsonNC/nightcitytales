@@ -121,7 +121,19 @@ export function SceneHero({
         {illustrated && (
           <p className="life-hero-kicker">{focus ? scene.title : scene.subtitle || "Night City"}</p>
         )}
-        <Heading id={titleId}>{title}</Heading>
+        <Heading id={titleId}>
+          {shot && title.includes("-")
+            ? title.split(/(\S+-\S+)/).map((part, index) =>
+                index % 2 ? (
+                  <span className="faces-hyphenated" key={index}>
+                    {part}
+                  </span>
+                ) : (
+                  part
+                ),
+              )
+            : title}
+        </Heading>
         <p>
           {focus ? (
             <>

@@ -20,8 +20,14 @@ import { yuriTakes } from "./yuri";
 import { anaTakes } from "./ana";
 import { boroTakes } from "./boro";
 import { meilingTakes } from "./meiling";
+import { regTakes } from "./reg";
+import { nessTakes } from "./ness";
+import { priyaTakes } from "./priya";
 
 const takes: Record<string, Take> = {
+  ...priyaTakes,
+  ...nessTakes,
+  ...regTakes,
   ...meilingTakes,
   ...boroTakes,
   ...anaTakes,

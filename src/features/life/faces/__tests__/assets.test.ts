@@ -38,7 +38,7 @@ it("ships a file for every selected performance and no unreferenced takes", () =
       const portrait = portraitOfCastName(name, day, stableKey(name))!;
       days.add(visit("g6", portrait, day, 1315));
     }
-    if (person.role === "Fixer") {
+    if (person.role === "Fixer" || person.role === "Ripperdoc") {
       expect(days.has(null), name).toBe(false);
       expect(days.size, name).toBe(3);
     } else expect([...days], name).toEqual([null]);

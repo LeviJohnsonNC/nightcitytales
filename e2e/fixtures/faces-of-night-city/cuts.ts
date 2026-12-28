@@ -1,5 +1,6 @@
 import { expect, test, type Page, type Locator, type Route } from "@playwright/test";
 import { localLife } from "./browser";
+import { fixers, ripperdocs } from "./contacts";
 
 // Physical interruption is asserted on the old DOM element. A fresh selector
 // alone can miss a detached decoder whose promise is still live.
@@ -91,6 +92,39 @@ export function cuts() {
     await expect(hero).toHaveAttribute("data-portrait", "false");
     await expect(video).toHaveCount(0);
     await expect(call.locator("video")).toHaveCount(0);
+    verify();
+  });
+
+  test("a contact can leave, die or call without borrowing a local performance", async ({
+    page,
+  }) => {
+    test.setTimeout(100000);
+    const contacts = { ...fixers, ...ripperdocs };
+    const { hero, next, verify } = await localLife(page, { who: "keeper" });
+    const video = hero.locator("video");
+    const reply = page.locator("#life-intent");
+    const draft = "You still there?";
+    await reply.fill(draft);
+    for (const who of Object.keys(contacts) as (keyof typeof contacts)[]) {
+      const name = contacts[who][2];
+      await next({ who, day: 2 });
+      await expect(hero.getByRole("img")).toHaveAttribute("alt", name);
+      await expect(video).toHaveAttribute("data-playing", "true");
+      const gone = await remember(video);
+      for (const cut of ["away", "dead", "call"] as const) {
+        await next({ who, cut, day: 2 });
+        await expect(hero, who + " · " + cut).toHaveAttribute("data-portrait", "false");
+        await expect(video).toHaveCount(0);
+        if (cut === "away") await gone();
+        if (cut === "call") {
+          const panel = page.getByRole("region", { name: "Agent voice call" });
+          await expect(panel).toContainText(name);
+          await expect(panel.locator("video")).toHaveCount(0);
+        }
+        await expect(reply).toHaveValue(draft);
+        await expect(reply).toBeFocused();
+      }
+    }
     verify();
   });
 

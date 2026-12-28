@@ -45,3 +45,15 @@
 - Meiling follows the instrument with her eyes. In the leaning portrait the wrist stays planted and the tip moves above the hand. Compared eyes, fingers, hair boundaries, tool alignment and the gap below the earring at full size and enlarged.
 - Strict offline TypeScript, ESLint and formatting passed. Checked all nine local takes with ffprobe, single-track VP9 at 24 fps, 2,442,049 bytes. The eight affected Ana reference frames were byte-identical after consolidating the cloth repair. The first comparison used a shell-reserved variable and was replaced with a checked file loop.
 - This checkpoint preserves the offline work. Stage Reg, Ness and Priya next. Register all six doctors and their files together, then test the camera and cuts.
+
+## Ten performances staged · 28 Dec · 00:24 UTC
+
+- #596 includes first clinic tools in 6a8dabb1. All ten actors now have three selected takes locally. Reg’s hands meet and the cup steams, Ness’s lenses reflect the room and the index straightens, Priya checks the street and turns back. Moved her head around the actual hand contact after an initial turn compressed the cheek. Inspected the corrected contact, thumb and curls.
+- Strict offline compilation, lint and formatting passed. Reg’s steam needed a slower offline export, which completed. All 18 doctor files passed the single-stream, size, fps, pixel format and duration checks. The player continues to request only the selected asset.
+- Next validate portrait rotation and camera exclusions, framing in the real Life layout and the short phone. Then publish the second clinic checkpoint, review motion, measure against the original views and run release gates.
+
+## Ripperdocs in Life · 28 Dec · 00:38 UTC
+
+- Last push 6a8dabb1 passed CI. Publishing all 18 clinic takes, contact selection, the remaining three rigs and the new framing check on draft [#596](https://github.com/LeviJohnsonNC/nightcitytales/pull/596). Base remains e1928373.
+- Inspected both lighting states at phone, desktop and tablet sizes. Changed the caption side and placement of the room on wide screens. Kept Boro’s hyphenated nickname intact without changing the actual name. Found and corrected a 32 px landscape jump, then checked Reg’s cup and Meiling’s stylus at the edge of the image. The last 50 primary views have no layout change or horizontal overflow.
+- Scoped lint, strict offline TypeScript and 39/39 focused tests passed. Eight browser checks passed on 5814. These cover all 30 new choices, calls, absences, deaths, physical release of interrupted videos and one visible gesture for each actor while typing at four challenging sizes. Review films and measurements against main come next, then release and joint Broadcast checks. No open blocker.

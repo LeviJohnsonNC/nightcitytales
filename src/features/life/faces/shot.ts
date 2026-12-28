@@ -52,7 +52,7 @@ const sittings: Record<string, Sitting> = {
 // The initial portrait comes from the directory. The later two must match
 // the exact paintings Life selected. Another contact with the same name
 // can keep a legacy still, but can't borrow a performance.
-type Framing = "wide" | "hands" | "hands-left" | "hands-right";
+type Framing = "wide" | "hands" | "hands-left" | "hands-right" | "hands-bench";
 type PortraitFrame = "close" | "close-left";
 type Closeup = { id: string; take: string; frame: Framing | PortraitFrame };
 const third = "/images/life-wave-three-v1/";
@@ -60,9 +60,7 @@ function contact(
   id: string,
   take: string,
   folder: string,
-  second: Framing = "wide",
-  last: Framing = second,
-  portrait: PortraitFrame = "close",
+  [portrait, second, last]: [PortraitFrame, Framing, Framing] = ["close", "wide", "wide"],
 ): Record<string, Closeup> {
   return {
     ["/images/cast/" + id + ".webp"]: { id, take, frame: portrait },
@@ -72,11 +70,17 @@ function contact(
 }
 const closeups: Record<string, Closeup> = {
   ...contact("ilsa-braun", "ilsa", wave),
-  ...contact("kit-mwangi", "kit", third, "hands"),
-  ...contact("marcus-tally-oyelaran", "tally", third, "hands-right"),
-  ...contact("dinh-bao-tran", "dinh", third, "hands-left"),
-  ...contact("rosalind-achebe", "rosalind", third, "wide", "hands-right"),
-  ...contact("yuri-pastrana", "yuri", wave, "wide", "hands-left", "close-left"),
+  ...contact("kit-mwangi", "kit", third, ["close", "hands", "hands"]),
+  ...contact("marcus-tally-oyelaran", "tally", third, ["close-left", "hands-right", "hands-right"]),
+  ...contact("dinh-bao-tran", "dinh", third, ["close-left", "hands-left", "hands-left"]),
+  ...contact("rosalind-achebe", "rosalind", third, ["close-left", "wide", "hands-right"]),
+  ...contact("yuri-pastrana", "yuri", wave, ["close-left", "wide", "hands-left"]),
+  ...contact("dr-ana-srenson", "ana", wave, ["close-left", "hands-right", "hands-left"]),
+  ...contact("boro-two-thumbs-kalinic", "boro", third, ["close-left", "hands-left", "hands-left"]),
+  ...contact("meiling-zhou", "meiling", wave, ["close-left", "wide", "hands-left"]),
+  ...contact("reg-amankwah", "reg", third, ["close-left", "hands-left", "hands-bench"]),
+  ...contact("dr-halvor-ness", "ness", third, ["close-left", "wide", "hands-left"]),
+  ...contact("priya-raghunathan", "priya", third, ["close-left", "hands-right", "hands-left"]),
 };
 
 // The square for a walk-on's contact thumbnail locates their face in the

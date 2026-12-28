@@ -236,6 +236,12 @@ describe("silent takes", () => {
     ["dinh-bao-tran", "Dinh Bao Tran", "dinh"],
     ["rosalind-achebe", "Rosalind Achebe", "rosalind"],
     ["yuri-pastrana", "Yuri Pastrana", "yuri"],
+    ["dr-ana-srenson", "Dr. Ana Sørenson", "ana"],
+    ["boro-two-thumbs-kalinic", 'Boro "Two-Thumbs" Kalinić', "boro"],
+    ["meiling-zhou", "Meiling Zhou", "meiling"],
+    ["reg-amankwah", "Reg Amankwah", "reg"],
+    ["dr-halvor-ness", "Dr. Halvor Ness", "ness"],
+    ["priya-raghunathan", "Priya Raghunathan", "priya"],
   ])(
     "follows %s around the portrait rotation but never gives the take to a namesake",
     (key, name, file) => {
