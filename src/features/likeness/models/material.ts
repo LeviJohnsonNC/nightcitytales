@@ -36,6 +36,7 @@ uniform vec4 expression;
 uniform vec4 hand[2];
 uniform mat2x3 handPlane[2];
 uniform vec3 contact;
+uniform vec2 handle;
 uniform bool fist;
 uniform float pocket;
 uniform vec4 style;
@@ -81,6 +82,7 @@ void main() {
         bool right=int(bones.x+.5)==${BONES.indexOf("handR")};
         // The base joint stays on the palm. Swing around the back of
         // a handle before straightening the thumb along its other side.
+        local+=flex.yzw*.82*handle[right?0:1];
         float t=curl.x/120.;
         float close=smoothstep(.06,.72,t);
         float around=close*(1.-smoothstep(.47,.968,t));

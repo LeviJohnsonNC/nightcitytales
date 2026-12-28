@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import type { Bones } from "@/features/play/people/bones";
+import { gripUp, type Bones } from "@/features/play/people/bones";
 import { BUILT, type HeldKind } from "@/features/play/people/figureParts";
-import { dot, len, sub, at } from "@/features/play/people/frames";
+import { dot, len, sub, at, unit, along, type Frame } from "@/features/play/people/frames";
 import { Body } from "@/features/skirmish/figures/body";
 import { RELOAD, FINISH, type Manner } from "@/features/skirmish/figures/moves";
 import { heldFits, supporting } from "../models/hands";
@@ -84,6 +84,53 @@ describe("visible grips", () => {
     expect(shield.bones.foreL).toBe(guard.bones.foreL);
     expect(shield.brace).toBe(0);
     expect(heldFits.has("held-shield")).toBe(false);
+  });
+  it("follows through vertical lifts without rolling the sights over", () => {
+    for (const across of [-0.04, 0, 0.04]) {
+      let last: Frame | undefined;
+      for (let step = -107; step <= 107; step++) {
+        const t = (step * Math.PI) / 180;
+        const dir = unit([across, Math.cos(t), Math.sin(t)]);
+        const now = along([0, 0, 0], dir, gripUp(dir));
+        if (dot(now.y, dir) < 0.99999 || (last && dot(last.z, now.z) < 0.997))
+          throw Error("Sight rolled at " + step);
+        last = now;
+      }
+    }
+    expect(gripUp([0, -1, 0])).toEqual([0, 0, 1]);
+    const smg = actor("smg");
+    smg.quiet = true;
+    smg.mode = "ready";
+    smg.settle();
+    smg.mode = "aim";
+    let last = fit(smg).bones;
+    for (let i = 0; i < 40; i++) {
+      smg.update(16);
+      const now = fit(smg).bones;
+      for (const key of ["grip", "handR", "handL"] as const) {
+        expect(dot(last[key].z, now[key].z), key).toBeGreaterThan(Math.cos(Math.PI / 4));
+      }
+      last = now;
+    }
+  });
+  it("braces the two-handled pieces but keeps a knife in one hand", () => {
+    for (const kind of ["gatling", "flame", "sword", "club", "knife", "bow"] as const) {
+      const body = actor(kind);
+      body.quiet = true;
+      body.settle();
+      const { bones, handle } = fit(body);
+      check(body.bones, bones);
+      expect(handle?.[0], kind).toBeCloseTo(1, 2);
+      if (kind === "knife") {
+        expect(handle?.[1]).toBe(0);
+        expect(bones.handL).toBe(body.bones.handL);
+      } else {
+        expect(handle?.[1], kind).toBeGreaterThan(0.97);
+        const space = dot(sub(bones.handL.o, bones.handR.o), bones.grip.y);
+        if (kind === "club" || kind === "sword") expect(space).toBeLessThan(-0.07);
+        else expect(space).toBeGreaterThan(0.13);
+      }
+    }
   });
   it("preserves shoulder anchors, arm lengths, orthonormal frames and original muzzle through stance and reload", () => {
     for (const part of heldFits) {

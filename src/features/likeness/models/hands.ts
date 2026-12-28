@@ -42,7 +42,13 @@ function seat(upper: Frame, fore: Frame, hand: Frame, point: V, slide: V | undef
   return sub(point, mul(slide, Math.min(0.089, Math.max(0, forward - room))));
 }
 
-type Fitting = { bones: Bones; primary: number; brace: number; support: number };
+type Fitting = {
+  bones: Bones;
+  primary: number;
+  brace: number;
+  support: number;
+  handle?: readonly [number, number];
+};
 
 /** Match both palms to their own contact in the prop's frame. Leave the
  * combat pose, grip frame and trajectory intact. A reaching hand blends
@@ -56,8 +62,14 @@ export function supporting(bones: Bones, part: string, shielded = false): Fittin
       ? [bones.armR, bones.foreR, bones.handR]
       : [bones.armL, bones.foreL, bones.handL];
     const point = seat(arm, fore, hand, at(grip, target), right || sidearm ? undefined : y);
-    const hold = !right && shielded ? 0 : smooth(0.211, 0.115, len(sub(point, hand.o)));
-    const o = mix(hand.o, point, hold);
+    const gap = len(sub(point, hand.o));
+    // The support hand travels further during a lift. Begin its turn
+    // sooner to avoid catching the prop in the final two frames.
+    const hold = right ? smooth(0.211, 0.115, gap) : shielded ? 0 : smooth(0.337, 0.117, gap);
+    // As they reach out, limit how much a distant grip can
+    // pull the hand. Keep a full turn of the palm just before contact.
+    const pull = right ? 1 : 1 - smooth(0.117, 0.189, gap) * (1 - 0.117 / Math.max(0.117, gap));
+    const o = mix(hand.o, point, hold * pull);
     const span = unit(sub(hand.o, arm.o));
     const hinge = sub(fore.o, arm.o);
     const pole = unit(sub(hinge, mul(span, dot(hinge, span))));
@@ -81,6 +93,58 @@ export function supporting(bones: Bones, part: string, shielded = false): Fittin
       hold,
     ] as const;
   };
+  const bar = part === "held-flame" || part === "held-gatling";
+  const blade = part === "held-club" || part === "held-knife" || part === "held-sword";
+  if (bar || blade) {
+    // A blade and the two carrying handles run along the weapon axis.
+    // Aim the knuckles around that axis and give the thumb the end
+    // nearest the guard. The rear hand lets go during a one-handed cut.
+    const clasp = (s: 1 | -1) => {
+      if (bar)
+        return wrap(
+          s > 0,
+          [s * 0.055, s > 0 ? 0.011 : 0.205, 0.091],
+          add(mul(x, -s * 0.85), mul(z, -0.529)),
+          add(mul(x, -s * 0.529), mul(z, 0.85)),
+          mul(y, -1),
+        );
+      const fore = s > 0 ? bones.foreR : bones.foreL;
+      const elbow = sub(fore.o, grip.o);
+      const radial = unit([dot(x, elbow) + 0.041 * s, 0, dot(z, elbow) - 0.058]);
+      const a = -0.951 * radial[0] + s * 0.309 * radial[2],
+        c = -0.951 * radial[2] - s * 0.309 * radial[0];
+      const across = add(mul(x, a), mul(z, c));
+      const center = part === "held-club" ? 0.038 : part === "held-sword" ? 0.008 : -0.011;
+      return wrap(
+        s > 0,
+        [radial[0] * 0.079, center - (s > 0 ? 0.029 : 0.12), radial[2] * 0.079],
+        add(across, mul(y, 0.373)),
+        add(mul(x, -s * c), mul(z, s * a)),
+        add(y, mul(across, -0.373)),
+      );
+    };
+    const [armR, foreR, handR, r] = clasp(1);
+    const [armL, foreL, handL, l] =
+      part === "held-knife" ? ([bones.armL, bones.foreL, bones.handL, 0] as const) : clasp(-1);
+    return {
+      bones: { ...bones, armR, foreR, handR, armL, foreL, handL },
+      primary: 0,
+      brace: 0,
+      support: 0,
+      handle: [r, l],
+    };
+  }
+  if (part === "held-bow") {
+    const [armR, foreR, handR, r] = wrap(true, [0.025, -0.093, -0.021], y, x, z);
+    const [armL, foreL, handL, l] = wrap(false, [-0.032, 0.226, -0.055], y, mul(x, -1), z);
+    return {
+      bones: { ...bones, armR, foreR, handR, armL, foreL, handL },
+      primary: 0,
+      brace: 0,
+      support: 0,
+      handle: [r, l],
+    };
+  }
   // Index at the trigger guard. The other fingers descend along the rake
   // of the handle. Coordinates are local to the original grip, in metres.
   const rake = -0.282;
@@ -134,4 +198,10 @@ export const heldFits = new Set([
   "held-sniper",
   "held-rail",
   "held-launcher",
+  "held-gatling",
+  "held-flame",
+  "held-knife",
+  "held-club",
+  "held-sword",
+  "held-bow",
 ]);

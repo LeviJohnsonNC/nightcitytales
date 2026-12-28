@@ -1,5 +1,5 @@
 /** The bones a moving person is pulled about by, and where each of them is in a pose. */
-import { add, along, at, cross, dot, len, mul, sub, unit, type Frame, type V } from "./frames";
+import { add, along, at, cross, dot, len, mix, mul, sub, unit, type Frame, type V } from "./frames";
 import type { Pose, Skeleton } from "./skeleton";
 
 /** The order they are numbered in, which is in every file (`tools/art/people/mesh.ts`). */
@@ -46,6 +46,22 @@ const HEM = 0.06;
 
 /** A limb's own frame: y down it, z the way it bends. */
 const bone = (from: V, to: V, bends: V): Frame => along(from, sub(to, from), bends);
+/** Carry the weapon's top through an overhead lift. Projecting world up
+ * onto a nearly vertical aim and switching axes flips one side of the
+ * arc. The shortest rotation from forward to aim has a stable up vector
+ * there. Ease into it before the pole and keep ordinary sights level. */
+export function gripUp([x, y, z]: V): V {
+  const up: V = [0, 0, 1];
+  if (1 + y < 1e-7) return up;
+  const slope = Math.abs(z) / (1 + Math.min(0, y));
+  if (slope <= 0.56) return up;
+  const k = z / (1 + y);
+  const rotated: V = [-x * k, -z, 1 - z * k];
+  if (slope >= 0.89) return rotated;
+  const t = (slope - 0.56) / 0.33;
+  return mix(up, rotated, t * t * (3 - 2 * t));
+}
+
 /** Which way a limb bends, or `last` where it is straight and does not say. */
 function bendOf(from: V, joint: V, end: V, last: V): V {
   const dir = unit(sub(end, from));
@@ -105,11 +121,7 @@ export function bonesOf(
     hand = within(fore, unit(add(fore, mul(aim, 1.2))), 0.7);
     ar.hand = along(held, hand, ar.fore.z);
   }
-  const grip = along(
-    add(held, mul(hand, 0.045)),
-    aim,
-    Math.abs(aim[2]) > 0.9 ? cross(aim, [1, 0, 0]) : [0, 0, 1],
-  );
+  const grip = along(add(held, mul(hand, 0.045)), aim, gripUp(aim));
   return {
     pelvis: k.pelvis,
     chest: k.chest,

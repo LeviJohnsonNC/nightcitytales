@@ -1,4 +1,4 @@
-**Models · 2026-12-28 08:49:01 UTC** · codex/night-city-character-models from e1928373, checked through c98f5f05. [Evidence and checkpoints](character-models/PROGRESS.md). Finish heavy weapons, blades, bow and hand finishes, review actual gameplay and the gallery, run full local checks and CI on #597.
+**Models · 2026-12-28 08:58:03 UTC** · codex/night-city-character-models from e1928373, checked through 5b4ff522. [Evidence and checkpoints](character-models/PROGRESS.md). Inspect close detail on bare hands and carried props, refresh the offline cast gallery, capture play footage and run the full local and GitHub checks on #597.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

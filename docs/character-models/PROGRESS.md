@@ -325,3 +325,9 @@ Next — Inspect hands next. gripRP1 shows the support hand landing past the pis
 Reused the original two-bone solver to fit the drawing pose to a pistol, SMG and long arms. The heel of the palm blends into the sleeve and the thumb moves around the handle. gripFit1 exposed widened test keys. Fixed types and ensured the cast-study prop override replaces a default ready weapon. gripFit2 passed 131 tests, types and lint with the HMR warning. Measured both wrists across five modes and styles including shields and sampled two reloads and finishers. Compared gripL1, gripRP1 and contactA–J. The pushed c98f5f05 passed 16 jobs.
 
 Next — Finish heavy weapons, blades, bow and hand finishes, review actual gameplay and the gallery, run full local checks and CI on #597.
+
+## 2026-12-28 08:58:03 UTC · codex/night-city-character-models at 5b4ff522
+
+Fitted the support and leading hands to the two carrying bars, a bow, hilt and knife, leaving a shielded arm free. Kept the aim axis and solved the overhead roll continuously. In the 16 ms stance probe the SMG's peak single-step palm roll fell from 144° to 32° (snapsA/D). The authored CUT still moves quickly at its first key. Reviewed hiltD and rearD, including thumb placement and sleeve contact. gripFit3 passed 371 tests in 30 files, typecheck and targeted lint with the existing hot-reload warning. No campaign logic or shot timing changed.
+
+Next — Inspect close detail on bare hands and carried props, refresh the offline cast gallery, capture play footage and run the full local and GitHub checks on #597.

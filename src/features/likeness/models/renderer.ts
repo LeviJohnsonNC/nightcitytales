@@ -212,6 +212,7 @@ export class Models {
     gl.uniform4fv(u("expression"), expression ?? DARK);
     gl.uniform4fv(u("hand"), fingers ?? CLOSED);
     gl.uniformMatrix2x3fv(u("handPlane"), false, handPlanes);
+    gl.uniform2f(u("handle"), fitting?.handle?.[0] ?? 0, fitting?.handle?.[1] ?? 0);
     gl.uniform3f(u("contact"), fitting?.primary ?? 0, fitting?.brace ?? 0, fitting?.support ?? 0);
     gl.uniform1i(u("fist"), who.clenched ? 1 : 0);
     gl.uniform1fv(u("missing"), off);
