@@ -1,0 +1,53 @@
+import { useEffect, useRef } from "react";
+import { appendRoll } from "@/features/chargen/rollLogStore";
+import { useChargenStore } from "@/features/chargen/store";
+import { HoloDie } from "@/features/dice/HoloDie";
+import type { Decision } from "./dice";
+import { useSeat } from "./seat";
+
+/** How long the dice stay on the table once they have been read. */
+const LINGER = 2200;
+
+/** The dice, in the open. What they decide is written when the last of them lands. */
+export function Tray({ thrown }: { thrown: Decision }) {
+  const landed = useSeat((s) => s.landed);
+  const rolling = useRef(thrown.dice.reduce((n, d) => n + d.rolls.length, 0));
+  const settle = () => {
+    rolling.current -= 1;
+    if (rolling.current > 0 || useSeat.getState().landed) return;
+    for (const { label, result } of thrown.dice) appendRoll(label, result);
+    useChargenStore.getState().patch(thrown.patch);
+    useSeat.setState({
+      landed: true,
+      ...(thrown.role && { front: thrown.role, turned: true }),
+    });
+  };
+  useEffect(() => {
+    if (!landed) return;
+    const clear = setTimeout(() => useSeat.setState({ throwing: null, landed: false }), LINGER);
+    return () => clearTimeout(clear);
+  }, [landed]);
+  return (
+    <div className="tray" data-landed={landed || undefined} role="status">
+      {thrown.dice.map((die) => (
+        <div key={die.label}>
+          <span className="tray-label">{die.label}</span>
+          <span className="tray-dice">
+            {die.rolls.map((face, i) => (
+              <HoloDie
+                key={i}
+                sides={die.sides}
+                value={face}
+                autoRoll="mount"
+                size={die.rolls.length > 1 ? 40 : 52}
+                label={die.label}
+                onSettled={settle}
+              />
+            ))}
+          </span>
+          <strong>{landed ? die.says : " "}</strong>
+        </div>
+      ))}
+    </div>
+  );
+}

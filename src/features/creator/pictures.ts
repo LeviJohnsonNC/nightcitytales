@@ -9,6 +9,7 @@ import { uploadedAsset } from "@/features/chargen/art";
 import { fixerVoice } from "@/features/chargen/interview";
 import { wayArtName } from "@/features/chargen/SkillWays";
 import { findNpc } from "@/features/cast/npcDirectory";
+import { WAYS } from "./ways";
 
 export type Picture = {
   src: string;
@@ -35,7 +36,7 @@ const TAKES: Record<string, string> = {
 
 export type FixerPictures = { sitting: string | null; take: string | null; venue: string | null };
 export function fixerPictures(name: string | null | undefined): FixerPictures {
-  const id = name ? findNpc({ name })?.id : undefined;
+  const id = name ? findNpc(name)?.id : undefined;
   const venue = fixerVoice(name)?.venue;
   return {
     sitting: id ? uploadedAsset(`meet-${id}`) : null,
@@ -45,14 +46,8 @@ export function fixerPictures(name: string | null | undefined): FixerPictures {
 }
 export const THE_ROOM = () => uploadedAsset("scene-meet");
 
-/** The Role paintings were composed for a wide banner; these hold on to the heads. */
-const FACES: Record<string, string> = {
-  rockerboy: "50% 15%",
-  solo: "50% 15%",
-  lawman: "50% 15%",
-  fixer: "50% 15%",
-  nomad: "50% 15%",
-};
+/** The Role paintings are wide, with whoever it is on the right. */
+const THEM = "94% 30%";
 export function rolePicture(role: string): Picture & { film: string | null } {
   const painted = uploadedAsset(`moment-${role}.webp`);
   return {
@@ -62,28 +57,16 @@ export function rolePicture(role: string): Picture & { film: string | null } {
       : {
           src: `/images/roles/${role}.webp`,
           small: `/images/roles/${role}-800.webp`,
-          focus: FACES[role] ?? "50% 30%",
+          focus: THEM,
         }),
   };
 }
 
-/** Somewhere each way would be found working, until each has its own painting. */
-const HAUNTS: Record<string, Record<string, string>> = {
-  rockerboy: { headliner: "smash-cut", street_poet: "the-chapel-steps", riot: "metalstorm" },
-  solo: { gunslinger: "the-weighbridge", bodyguard: "the-ledger", blade: "the-verge" },
-  netrunner: { ghost: "zone-station", archivist: "night-city-university", tinkerer: "bitsnbolts" },
-  tech: { bench_genius: "the-tool-crib", gearhead: "woodchippers-garage", breaker: "1st-night-city-bank" },
-  medtech: { trauma_surgeon: "the-annex", field_medic: "picket-line-clinic", diagnostician: "the-quiet-room" },
-  media: { investigator: "worldsat-offices", face: "la-lune-blue", stringer: "old-combat-zone" },
-  exec: { dealmaker: "lermitage", operator: "ziggurat-offices", shark: "the-aurelian-suite" },
-  lawman: { detective: "hall-of-justice", enforcer: "redline", tracker: "the-underground" },
-  fixer: { broker: "ganymede-street-market", street_fixer: "the-paper-lantern", forger: "dragons-tooth-pawn" },
-  nomad: { road_warrior: "chrome-cross", scout: "the-long-camp", trader: "the-swap" },
-};
+/** Each way at work. Until it has a painting, somewhere it would be found. */
 export function wayPicture(role: string, way: string): Picture {
   const painted = uploadedAsset(wayArtName(role, way));
   if (painted) return { src: painted };
-  const place = HAUNTS[role]?.[way] ?? "the-glen";
+  const place = WAYS[role]?.[way]?.at ?? "the-glen";
   return { src: `/images/places/${place}.webp`, small: `/images/places/${place}-640.webp` };
 }
 

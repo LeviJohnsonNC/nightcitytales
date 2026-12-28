@@ -9,7 +9,7 @@
  */
 import {
   AGE_FIRST,
-  firstHair,
+  firstHead,
   firstOutfit,
   HAIR_COLORS,
   lookEntries,
@@ -61,14 +61,18 @@ const saying = (state: ChargenState, more: Partial<You>, entries?: object): Patc
   };
 };
 
+/** The palest three wash out under the lights in here. They are there to pick, not to be dealt. */
+const FIRST_SKINS = SKIN.slice(0, -3);
+
 /** The face somebody walks in with. The game's own starting face, in their own skin and hair. */
 export function firstFace(state: ChargenState): Likeness {
   const face = startingFace(state);
   const seed = state.castPlan?.seed ?? 0;
-  const { cut, color } = firstHair(seed, face.frame);
+  const { cut, color, face: traits } = firstHead(seed, face.frame);
   return {
     ...face,
-    skin: SKIN[Math.floor(seededRng(seed)() * SKIN.length)]!,
+    ...traits,
+    skin: FIRST_SKINS[Math.floor(seededRng(seed)() * FIRST_SKINS.length)]!,
     hair: cut,
     // An age that has turned somebody's hair already has.
     ...(face.age !== "weathered" && { color: swatch(color) }),

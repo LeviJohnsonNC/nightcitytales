@@ -15,6 +15,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as SceneReviewRouteImport } from './routes/scene-review'
 import { Route as ShopReviewRouteImport } from './routes/shop-review'
 import { Route as StyleRouteImport } from './routes/style'
+import { Route as TestCreateRouteImport } from './routes/test-create'
 import { Route as TestFightRouteImport } from './routes/test-fight'
 import { Route as TestHomeRouteImport } from './routes/test-home'
 import { Route as AuthenticatedCreateRouteImport } from './routes/_authenticated/create'
@@ -51,6 +52,11 @@ const ShopReviewRoute = ShopReviewRouteImport.update({
 const StyleRoute = StyleRouteImport.update({
   id: '/style',
   path: '/style',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TestCreateRoute = TestCreateRouteImport.update({
+  id: '/test-create',
+  path: '/test-create',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TestFightRoute = TestFightRouteImport.update({
@@ -101,6 +107,7 @@ export interface FileRoutesByFullPath {
   '/scene-review': typeof SceneReviewRoute
   '/shop-review': typeof ShopReviewRoute
   '/style': typeof StyleRoute
+  '/test-create': typeof TestCreateRoute
   '/test-fight': typeof TestFightRoute
   '/test-home': typeof TestHomeRoute
   '/create': typeof AuthenticatedCreateRoute
@@ -116,6 +123,7 @@ export interface FileRoutesByTo {
   '/scene-review': typeof SceneReviewRoute
   '/shop-review': typeof ShopReviewRoute
   '/style': typeof StyleRoute
+  '/test-create': typeof TestCreateRoute
   '/test-fight': typeof TestFightRoute
   '/test-home': typeof TestHomeRoute
   '/create': typeof AuthenticatedCreateRoute
@@ -133,6 +141,7 @@ export interface FileRoutesById {
   '/scene-review': typeof SceneReviewRoute
   '/shop-review': typeof ShopReviewRoute
   '/style': typeof StyleRoute
+  '/test-create': typeof TestCreateRoute
   '/test-fight': typeof TestFightRoute
   '/test-home': typeof TestHomeRoute
   '/_authenticated/create': typeof AuthenticatedCreateRoute
@@ -150,6 +159,7 @@ export interface FileRouteTypes {
     | '/scene-review'
     | '/shop-review'
     | '/style'
+    | '/test-create'
     | '/test-fight'
     | '/test-home'
     | '/create'
@@ -165,6 +175,7 @@ export interface FileRouteTypes {
     | '/scene-review'
     | '/shop-review'
     | '/style'
+    | '/test-create'
     | '/test-fight'
     | '/test-home'
     | '/create'
@@ -181,6 +192,7 @@ export interface FileRouteTypes {
     | '/scene-review'
     | '/shop-review'
     | '/style'
+    | '/test-create'
     | '/test-fight'
     | '/test-home'
     | '/_authenticated/create'
@@ -198,6 +210,7 @@ export interface RootRouteChildren {
   SceneReviewRoute: typeof SceneReviewRoute
   ShopReviewRoute: typeof ShopReviewRoute
   StyleRoute: typeof StyleRoute
+  TestCreateRoute: typeof TestCreateRoute
   TestFightRoute: typeof TestFightRoute
   TestHomeRoute: typeof TestHomeRoute
   ApiGameRevisionRoute: typeof ApiGameRevisionRoute
@@ -246,6 +259,13 @@ declare module '@tanstack/react-router' {
       path: '/style'
       fullPath: '/style'
       preLoaderRoute: typeof StyleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/test-create': {
+      id: '/test-create'
+      path: '/test-create'
+      fullPath: '/test-create'
+      preLoaderRoute: typeof TestCreateRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/test-fight': {
@@ -331,6 +351,7 @@ const rootRouteChildren: RootRouteChildren = {
   SceneReviewRoute: SceneReviewRoute,
   ShopReviewRoute: ShopReviewRoute,
   StyleRoute: StyleRoute,
+  TestCreateRoute: TestCreateRoute,
   TestFightRoute: TestFightRoute,
   TestHomeRoute: TestHomeRoute,
   ApiGameRevisionRoute: ApiGameRevisionRoute,

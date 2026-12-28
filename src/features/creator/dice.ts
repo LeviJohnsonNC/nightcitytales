@@ -13,6 +13,7 @@ import {
   presetsFor,
   sexLabel,
   throwAge,
+  throwFace,
   throwGender,
   throwHair,
   throwHandle,
@@ -88,9 +89,11 @@ export function decide(page: BuiltScene, state: ChargenState, rng: RNG): Decisio
     case "look": {
       const outfit = throwOutfit(rng, state.roleId);
       const hair = throwHair(rng);
+      const face = throwFace(rng);
       const manner = throwManner(rng);
       say("Clothes", outfit, outfitOf(outfit.value)!.name);
       say("Hair", hair, HAIRCUTS.find((c) => c.id === hair.value.hair)!.name);
+      say("Face", face, face.value.name);
       say("Manner", manner, mannerOf(manner.value)!.name);
       const { hair: cut, color, accent } = hair.value;
       return {
@@ -99,6 +102,7 @@ export function decide(page: BuiltScene, state: ChargenState, rng: RNG): Decisio
           outfit: outfit.value,
           manner: manner.value,
           face: {
+            ...face.value.traits,
             hair: cut,
             accent: accent ? swatch(accent) : null,
             ...(color && { color: swatch(color) }),

@@ -85,7 +85,7 @@ const WORDS: Record<CharacterId, Words> = {
 };
 
 export type RoleThing = {
-  when: "In a fight" | "Before one" | "In the city";
+  when: "In a fight" | "Before a fight" | "In the city";
   name: string;
   does: string;
 };
@@ -102,7 +102,7 @@ export function roleCard(id: string): RoleCard | null {
     line,
     things: [
       { when: "In a fight", name: roleMoveOf(id).name, does: fight },
-      { when: "Before one", name: roleMoveIn(id, [])!.name, does: before },
+      { when: "Before a fight", name: roleMoveIn(id, [])!.name, does: before },
       { when: "In the city", name: ROLES[id]!.roleAbility.name, does: city },
     ],
   };

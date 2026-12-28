@@ -9,6 +9,7 @@ import type { ChargenState } from "@/features/chargen/store";
 import { ageNow, faceNow, mannerNow, outfitNow, wayOf } from "./answers";
 import { ROLE_NAME } from "./roleCards";
 import { answered, type BuiltScene } from "./scenes";
+import { WAYS } from "./ways";
 
 export type Told = { page: BuiltScene; line: string };
 
@@ -29,8 +30,8 @@ function line(page: BuiltScene, state: ChargenState): string {
     case "role":
       return `You're ${/^[AEIOU]/.test(ROLE_NAME[state.roleId!]!) ? "an" : "a"} ${ROLE_NAME[state.roleId!]}, and you said so out loud.`;
     case "way": {
-      const { name, pitch } = wayOf(state)!;
-      return `The ${name}. ${pitch.split(". ")[0]!.replace(/\.?$/, ".")}`;
+      const { id, name, pitch } = wayOf(state)!;
+      return `${name}. ${WAYS[state.roleId!]?.[id]?.line ?? pitch}`;
     }
     case "look": {
       const cut = HAIRCUTS.find((c) => c.id === faceNow(state).hair)!.name.toLowerCase();

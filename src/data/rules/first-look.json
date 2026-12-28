@@ -1,6 +1,6 @@
 {
   "houseRule": true,
-  "_note": "House rule. The first things character creation asks: what they call you, how old you are, how your hair is cut and how you carry yourself. Handles are only ideas for somebody who has none. `age.dice` d10s added to `age.from` is the age the dice give. `hair` ties a drawn cut to the book's Hairstyle table both ways, so a roll on the table can be drawn and a cut picked by eye still files a table answer; a color from `dyes` files `dyed` instead, and highlights file `streaked`. `first` is what somebody might walk in with, by frame, so no two new characters start as the same person. `manners` does the same for the book's Personality table: `files` is the row a manner is saved as, and `rolled` the rows that come out as it. None of it moves a die, a DV or a price.",
+  "_note": "House rule. The first things character creation asks: what they call you, how old you are, how your hair is cut and how you carry yourself. Handles are only ideas for somebody who has none. `age.dice` d10s added to `age.from` is the age the dice give. `hair` ties a drawn cut to the book's Hairstyle table both ways, so a roll on the table can be drawn and a cut picked by eye still files a table answer; a color from `dyes` files `dyed` instead, and highlights file `streaked`. `first` is what somebody might walk in with, by frame, so no two new characters start as the same person. `faces` are ten whole faces to start from, marks included, drawn on whatever skin and hair somebody has. `manners` does the same for the book's Personality table: `files` is the row a manner is saved as, and `rolled` the rows that come out as it. None of it moves a die, a DV or a price.",
   "handles": [
     "Ember",
     "Static",
@@ -163,6 +163,168 @@
       "says": "You had the exits before you had a chair.",
       "files": "Sneaky and deceptive",
       "rolled": ["Sneaky and deceptive", "Shy and secretive", "Picky, fussy, and nervous"]
+    }
+  ],
+  "faces": [
+    {
+      "id": "open",
+      "name": "Open book",
+      "traits": {
+        "face": "oval",
+        "nose": "straight",
+        "brow": "natural",
+        "eyes": "wide",
+        "scar": "none",
+        "ink": "none",
+        "metal": "none",
+        "makeup": "none",
+        "optics": "natural",
+        "freckles": true
+      }
+    },
+    {
+      "id": "edge",
+      "name": "Knife edge",
+      "traits": {
+        "face": "angular",
+        "nose": "narrow",
+        "brow": "arched",
+        "eyes": "narrow",
+        "scar": "none",
+        "ink": "none",
+        "metal": "none",
+        "makeup": "liner",
+        "optics": "natural",
+        "freckles": false
+      }
+    },
+    {
+      "id": "hit",
+      "name": "Been hit",
+      "traits": {
+        "face": "square",
+        "nose": "crooked",
+        "brow": "heavy",
+        "eyes": "hooded",
+        "scar": "brow",
+        "ink": "none",
+        "metal": "none",
+        "makeup": "none",
+        "optics": "natural",
+        "freckles": false
+      }
+    },
+    {
+      "id": "wired",
+      "name": "Wired",
+      "traits": {
+        "face": "long",
+        "nose": "straight",
+        "brow": "fine",
+        "eyes": "almond",
+        "scar": "none",
+        "ink": "circuit",
+        "metal": "none",
+        "makeup": "none",
+        "optics": "luminous",
+        "freckles": false
+      }
+    },
+    {
+      "id": "late",
+      "name": "Up too late",
+      "traits": {
+        "face": "oval",
+        "nose": "wide",
+        "brow": "natural",
+        "eyes": "hooded",
+        "scar": "none",
+        "ink": "none",
+        "metal": "septum",
+        "makeup": "none",
+        "optics": "natural",
+        "freckles": false
+      }
+    },
+    {
+      "id": "lit",
+      "name": "Stage lit",
+      "traits": {
+        "face": "heart",
+        "nose": "narrow",
+        "brow": "arched",
+        "eyes": "almond",
+        "scar": "none",
+        "ink": "none",
+        "metal": "earrings",
+        "makeup": "plum",
+        "optics": "natural",
+        "freckles": false
+      }
+    },
+    {
+      "id": "street",
+      "name": "Street made",
+      "traits": {
+        "face": "square",
+        "nose": "wide",
+        "brow": "heavy",
+        "eyes": "narrow",
+        "scar": "cheek",
+        "ink": "teardrop",
+        "metal": "none",
+        "makeup": "none",
+        "optics": "natural",
+        "freckles": false
+      }
+    },
+    {
+      "id": "soft",
+      "name": "Butter won’t melt",
+      "traits": {
+        "face": "heart",
+        "nose": "straight",
+        "brow": "fine",
+        "eyes": "wide",
+        "scar": "none",
+        "ink": "none",
+        "metal": "none",
+        "makeup": "crimson",
+        "optics": "natural",
+        "freckles": false
+      }
+    },
+    {
+      "id": "old_money",
+      "name": "Old money",
+      "traits": {
+        "face": "long",
+        "nose": "narrow",
+        "brow": "natural",
+        "eyes": "almond",
+        "scar": "none",
+        "ink": "none",
+        "metal": "none",
+        "makeup": "none",
+        "optics": "natural",
+        "freckles": false
+      }
+    },
+    {
+      "id": "loud",
+      "name": "Loud",
+      "traits": {
+        "face": "angular",
+        "nose": "wide",
+        "brow": "arched",
+        "eyes": "wide",
+        "scar": "none",
+        "ink": "circuit",
+        "metal": "both",
+        "makeup": "none",
+        "optics": "natural",
+        "freckles": false
+      }
     }
   ]
 }

@@ -112,11 +112,28 @@ export const mannerOf = (id: string | null | undefined): Manner | null =>
 /** Colors by name: the ones people are born with, and the ones out of a bottle. */
 export const HAIR_COLORS: { natural: readonly string[]; dyes: readonly string[] } = data.hair;
 
+type FaceTraits = Pick<
+  Likeness,
+  "face" | "nose" | "brow" | "eyes" | "scar" | "ink" | "metal" | "makeup" | "optics" | "freckles"
+>;
+/** Ten whole faces to start from, on whatever skin and hair somebody has. */
+export const FACES = data.faces as { id: string; name: string; traits: FaceTraits }[];
+export const throwFace = (rng: RNG): Thrown<(typeof FACES)[number]> => throwOver(FACES, 10, rng);
+/** Which of them somebody is wearing, or null once it has been worked on by hand. */
+export const faceWorn = (face: FaceTraits) =>
+  FACES.find(({ traits }) =>
+    (Object.keys(traits) as (keyof FaceTraits)[]).every((key) => traits[key] === face[key]),
+  ) ?? null;
+
 /** What somebody walks in with, before anybody has touched it: the same every time they do. */
-export function firstHair(seed: number, frame: Likeness["frame"]): { cut: CutId; color: string } {
+export function firstHead(seed: number, frame: Likeness["frame"]) {
   const rng = seededRng((seed ^ 0x7a1c) >>> 0);
   const from = <T>(list: readonly T[]) => list[Math.floor(rng() * list.length)]!;
-  return { cut: from(data.hair.first[frame] as CutId[]), color: from(HAIR_COLORS.natural) };
+  return {
+    cut: from(data.hair.first[frame] as CutId[]),
+    color: from(HAIR_COLORS.natural),
+    face: from(FACES).traits,
+  };
 }
 
 /** The rows the look is filed under, in the book's own tables. */
