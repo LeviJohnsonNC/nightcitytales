@@ -5,7 +5,7 @@ import { type V, dot } from "@/features/play/people/frames";
 import { turnBy } from "@/features/skirmish/figures/body";
 import type { Sitter, Dressed } from "@/features/skirmish/figures/studio";
 import type { Look } from "@/features/skirmish/skirmishCast";
-import { bind, gripArc, smooth, supporting } from "./hands";
+import { bind, handPlanes, smooth, supporting } from "./hands";
 import { design, type Design } from "./design";
 import { library, sheets, type GL, type Mode } from "./library";
 import { finishOf } from "./machinery";
@@ -174,7 +174,8 @@ export class Models {
     gl.uniformMatrix4fv(u("view"), false, view);
     gl.uniform4fv(u("expression"), expression ?? DARK);
     gl.uniform4fv(u("hand"), fingers ?? CLOSED);
-    gl.uniform3fv(u("arc"), gripArc);
+    gl.uniformMatrix2x3fv(u("handPlane"), false, handPlanes);
+    gl.uniform1i(u("fist"), who.clenched ? 1 : 0);
     gl.uniform1fv(u("missing"), off);
     gl.uniform4fv(u("drape"), who.drape ?? DARK);
     gl.uniform4fv(u("reg"), outfit.registration);

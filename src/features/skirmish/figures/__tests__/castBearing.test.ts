@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { seededRng } from "@/engine";
 import { startSkirmish } from "@/engine/skirmish";
+import { BUILT } from "@/features/play/people/figureParts";
+import { Body } from "../body";
 import { CAST } from "../../skirmishCast";
 import { Troupe } from "../../stage/troupe";
 import { atEase, bearing, expression, freeHands, onGuard } from "../bearing";
@@ -8,6 +10,28 @@ import { castBearing } from "../castBearing";
 import { rowOf } from "../pose";
 
 describe("the cast in motion", () => {
+  it("clenches only an empty fighting hand and opens both palms to yield", () => {
+    const body = new Body({ x: 0, y: 0 }, 0, BUILT["body-street-w"]!, "rusher", null);
+    body.bearing = castBearing(CAST.saint.look, "rusher");
+    body.settle();
+    expect(body.clenched).toBe(true);
+    body.kind = "pistol";
+    body.settle();
+    expect(body.clenched).toBe(false);
+    expect(body.fingers).toBeUndefined();
+    body.kind = null;
+    body.behind = true;
+    expect(body.clenched).toBe(false);
+    body.behind = false;
+    body.mode = "yield";
+    body.settle();
+    expect(body.clenched).toBe(false);
+    expect(body.fingers?.every((v) => v > 0.8)).toBe(true);
+    body.mode = "ready";
+    body.strolls = true;
+    body.settle();
+    expect(body.clenched).toBe(false);
+  });
   it("gives each named human an independent clock and a fitting habit", () => {
     const people = Object.values(CAST).filter((p) => !p.thing);
     const clocks = new Set<number>();

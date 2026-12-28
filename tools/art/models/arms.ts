@@ -1,6 +1,6 @@
 import { REST, bonesOf, type Bone } from "@/features/play/people/bones";
 import { skeleton } from "@/features/play/people/skeleton";
-import { add, sub, mul, mix, unit, type Frame, type V } from "@/features/play/people/frames";
+import { add, sub, mul, mix, unit, cross, type Frame, type V } from "@/features/play/people/frames";
 import {
   type Vertex,
   type Joint,
@@ -347,24 +347,55 @@ function fingers(m: Sculpt, side: Side, hand: Bone, metal: boolean, gloves = fal
     );
     m.tube("trim", 5, 5, (t) => p(31, 4, -14 + 28 * t), 2.46);
   }
-  const thumb = (t: number) =>
-    p(-4 - 26 * Math.sin(1.65 * t) * t, 16 + 83 * t, 14 + 41 * Math.sin(t * 1.86));
-  m.tube(
+  // Oppose the thumb across the index finger when bare-knuckle fighting.
+  // Turn each circumference as well as its centre, to keep a round pad.
+  const thumb = (t: number, curled = false): V => {
+    if (!curled)
+      return [-4 - 26 * Math.sin(1.65 * t) * t, 16 + 83 * t, 14 + 41 * Math.sin(t * 1.86)];
+    const path = [
+      [0, -4, 16, 14],
+      [0.22, -15, 33, 32],
+      [0.42, -30, 51, 43],
+      [0.59, -43, 66, 45],
+      [0.76, -52, 79, 34],
+      [1, -53, 88, 12],
+    ];
+    return [section(path, t, 1), section(path, t, 2), section(path, t, 3)];
+  };
+  const pad = (t: number, a: number, curled: boolean) => {
+    const dir = unit(
+      sub(thumb(Math.min(1, t + 0.001), curled), thumb(Math.max(0, t - 0.001), curled)),
+    );
+    const x = unit(cross(dir, [0, 0, 1])),
+      z = cross(x, dir);
+    const r = (19.8 - 10.3 * t + 1.2 * bell(t - 0.7, 0.09)) * (1 - 0.91 * smooth(0.916, 1, t));
+    return p(...add(thumb(t, curled), add(mul(x, Math.sin(a) * r), mul(z, Math.cos(a) * r))));
+  };
+  m.ring(
     layer,
     13,
     18,
-    thumb,
-    (t) => (19.8 - 10.3 * t + 1.2 * bell(t - 0.7, 0.09)) * (1 - 0.91 * smooth(0.916, 1, t)),
-    (t, a) => ({
-      uv: metal
-        ? [881 - 81 * t + Math.cos(a) * 9, 579 + t * 180]
-        : [246 + 72 * t + Math.cos(a) * 6, 579 + t * 187],
-      occlusion: 0.96 - 0.21 * bell(t - 0.44, 0.048),
-    }),
+    (a, t) => {
+      const start = pad(t, a, false);
+      return {
+        p: start,
+        uv: metal
+          ? [881 - 81 * t + Math.cos(a) * 9, 579 + t * 180]
+          : [246 + 72 * t + Math.cos(a) * 6, 579 + t * 187],
+        occlusion: 0.96 - 0.21 * bell(t - 0.44, 0.048),
+        flex: [11, ...sub(pad(t, a, true), start)],
+      };
+    },
+    side < 0,
   );
   if (metal) {
-    m.stud("frame", thumb(0.39), [15.6, 15.6, 15.6]);
-    m.stud("rubber", thumb(0.74), [12.6, 12.6, 12.6]);
+    for (const [t, r, material] of [
+      [0.39, 15.6, "frame"],
+      [0.74, 12.6, "rubber"],
+    ] as const) {
+      const pos = p(...thumb(t));
+      m.stud(material, pos, [r, r, r], { flex: [11, ...sub(p(...thumb(t, true)), pos)] });
+    }
     m.tube("glow", 7, 4, (t) => p(27.2, 28 + t * 18, 0), 1.28);
   }
   for (let i = 0; i < 4; i++) {
@@ -385,34 +416,47 @@ function fingers(m: Sculpt, side: Side, hand: Bone, metal: boolean, gloves = fal
           ]
     )[i]!;
     const reach = [-1, 4, -3, -16][i]!;
-    const joint = (open: boolean, t: number, a: number) => {
-      const rows = open
-        ? [
-            [0, 2, 63, 0],
-            [0.2, 3, 84, 0.04],
-            [0.44, 2, 110, 0.13],
-            [0.57, -3, 126, 0.32],
-            [0.77, -11, 144, 0.48],
-            [1, -24, 161, 0.66],
-          ]
-        : [
-            [0, 2, 63, 0],
-            [0.2, 3, 83, 0.24],
-            [0.44, -5, 105, 0.79],
-            [0.57, -20, 113, 1.45],
-            [0.77, -38, 105, 2.33],
-            [1, -44, 85, 3.01],
-          ];
+    const joint = (state: "grip" | "extend" | "fist", t: number, a: number): V => {
+      const open = state === "extend";
+      const rows =
+        state === "fist"
+          ? [
+              [0, 2, 63, 0],
+              [0.2, 3, 83, 0.24],
+              [0.32, -1, 96, 0.72],
+              [0.44, -14, 103, 1.42],
+              [0.57, -28, 101, 1.99],
+              [0.7, -39, 91, 2.83],
+              [0.84, -38, 76, 3.6],
+              [1, -26, 65, 4.29],
+            ]
+          : open
+            ? [
+                [0, 2, 63, 0],
+                [0.2, 3, 84, 0.04],
+                [0.44, 2, 110, 0.13],
+                [0.57, -3, 126, 0.32],
+                [0.77, -11, 144, 0.48],
+                [1, -24, 161, 0.66],
+              ]
+            : [
+                [0, 2, 63, 0],
+                [0.2, 3, 83, 0.24],
+                [0.44, -5, 105, 0.79],
+                [0.57, -20, 113, 1.45],
+                [0.77, -38, 105, 2.33],
+                [1, -44, 85, 3.01],
+              ];
       const bend = section(rows, t, 3);
       const r =
         (11.8 - 2.68 * t - 0.55 * i + 0.62 * bell(t - 0.53, 0.079) + 0.52 * bell(t - 0.77, 0.065)) *
         (1 - 0.91 * smooth(0.907, 1, t));
       const h = r * Math.sin(a);
-      return p(
+      return [
         section(rows, t, 1) + Math.cos(bend) * h,
         section(rows, t, 2) + Math.sin(bend) * h + reach * t * (open ? 1 : 0.34),
         shift * (1 + (open ? 0.12 : 0.022) * t) + r * Math.cos(a),
-      );
+      ];
     };
     const segment = (metalBand: boolean, from: number, to: number, n: number) => {
       m.ring(
@@ -421,9 +465,10 @@ function fingers(m: Sculpt, side: Side, hand: Bone, metal: boolean, gloves = fal
         n,
         (a, u) => {
           const t = lerp(from, to, u);
-          const fully = joint(false, t, a),
-            open = joint(true, t, a);
-          const d = sub(open, fully);
+          const grip = joint("grip", t, a);
+          const fully = p(...grip);
+          const d = sub(p(...joint("extend", t, a)), fully);
+          const [dx, dy] = sub(joint("fist", t, a), grip);
           const k = (side > 0 ? 0 : 4) + i;
           const row = lerp(metal ? 667 : 635, digit[3]!, t);
           const spread =
@@ -439,6 +484,7 @@ function fingers(m: Sculpt, side: Side, hand: Bone, metal: boolean, gloves = fal
             p: fully,
             uv: texture,
             flex: [k, ...d],
+            curl: [dx, dy],
             occlusion: 0.96 - 0.13 * bell(t - 0.44, 0.059) - 0.13 * bell(t - 0.77, 0.065),
           };
         },

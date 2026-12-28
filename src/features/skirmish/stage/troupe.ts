@@ -688,6 +688,7 @@ export class Troupe {
           fine: 0.34,
           drape: body.drape,
           fingers: body.fingers,
+          clenched: body.clenched,
           ...dark,
         });
       const off = body instanceof Flying && !actor.down ? 0.7 : 1;
@@ -706,6 +707,8 @@ export class Troupe {
         flash,
         drape: body.drape,
         expression: body.expression,
+        fingers: body.fingers,
+        clenched: body.clenched,
         wounds: actor.wounds.map((w) => [...w.at, w.r] as const),
       });
       actor.pieces.forEach(({ piece, parts: worn }, i) => {

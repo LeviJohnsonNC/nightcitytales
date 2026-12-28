@@ -18,11 +18,11 @@ export function smooth(a: number, b: number, value: number) {
   return t * t * (3 - 2 * t);
 }
 // In the bind pose, curl toward the inside of each hand.
-export const gripArc = new Float32Array(
+export const handPlanes = new Float32Array(
   ([1, -1] as const).flatMap((side) => {
     const f = bind[side > 0 ? "handR" : "handL"];
     const outward = add(mul(f.x, -Math.cos(0.39) * side), mul(f.z, Math.sin(0.39)));
-    return [...add(mul(outward, -16), mul(f.y, 13))];
+    return [...outward, ...f.y];
   }),
 );
 

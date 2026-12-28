@@ -187,3 +187,9 @@ Next — Give human cast and guests distinct bearing, expressions and safe motio
 786b7aa4 local lenses, hair and tailoring. The local follow-on now animates unarmed residents and all human combatants. Individual clocks drive glances, blink, breathing, brows, cheek and lip shapes, with a focus lock on shots and independent hurt. A fight regression verifies personal injuries, reduced motion and drones. Removed two nonexistent street costume ids after castStride typechecking. castStep 87 passed, then castStrideB typecheck, scoped ESLint (one pre-existing warning) and all 2,703 relevant tests passed. Checked castEyes1, castShiftA, unarm01 and fist0.
 
 Next — Separate a bare fist from a grip, improve contact and silhouette shadows in the apartment, inspect footwear and the remaining weak combinations, review the real phone layouts and scenes, regenerate portraits, run full verification and finish #597 gallery, film and owner review.
+
+## 2026-12-28 06:05:33 UTC · codex/night-city-character-models at 631321f3
+
+631321f3 pushed on #597. Local hand follow-on now opposes both thumbs, articulates a fist independently of a weapon grip and shows the raised fingers on a frightened or yielding rig. Packed the in-plane curl in two spare bytes, retaining 32 bytes per vertex. Reframed real rig joints for inspection in cast-study. First compression pinched the tips; final fistDetail3, fingersOpen, yieldScene and fistAimed checked. flexB passed typecheck, scoped lint (existing warning) and 89 tests.
+
+Next — Fit trainers, heels and raised soles from the costume book, refine boot ground contact, then the apartment shadows. Final mobile and desktop review, new portraits, full validation and #597 owner gallery and film.

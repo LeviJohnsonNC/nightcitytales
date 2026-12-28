@@ -558,6 +558,26 @@ describe("the models packed for Studio", () => {
     for (const absent of ["eyeR", "scopeR", "earL", "arrayL", "metalL", "handR"])
       expect(parts).not.toContain(absent);
   });
+  it("fits all eight finger curls and both opposing thumbs in the original vertex stride", () => {
+    expect(STRIDE).toBe(32);
+    for (const file of ["board", detailFile("handR")]) {
+      const { vertices } = readModel(bytes(file));
+      const digits = new Set<number>(),
+        thumbs = new Set<string>();
+      for (let i = 0; i < vertices.length; i += STRIDE) {
+        const flex = vertices[i + 11]!;
+        const bone = BONES[vertices[i + 6]!]!;
+        if (flex === 11) thumbs.add(bone);
+        if (vertices[i + 30] || vertices[i + 31]) {
+          if (flex >= 8 || bone !== (flex < 4 ? "handR" : "handL"))
+            throw Error("Invalid finger on " + bone);
+          digits.add(flex);
+        }
+      }
+      expect([...thumbs].sort()).toEqual(["handL", "handR"]);
+      expect(digits.size).toBe(8);
+    }
+  });
   it("preserves independent moving assemblies, weapon tips and Magpie's two visor masks", () => {
     const rigs = FIGURE_PARTS.filter(isMachine);
     expect(rigs).toHaveLength(3);

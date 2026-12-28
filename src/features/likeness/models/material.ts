@@ -18,12 +18,14 @@ layout(location=2) in vec4 pixel;
 layout(location=3) in vec4 info;
 layout(location=4) in vec2 bones;
 layout(location=5) in vec3 travel;
+layout(location=6) in vec2 curl;
 ${fit}
 uniform mat4 view;
 uniform mat4 skin[${BONES.length}];
 uniform vec4 expression;
 uniform vec4 hand[2];
-uniform vec3 arc[2];
+uniform mat2x3 handPlane[2];
+uniform bool fist;
 uniform float pocket;
 uniform vec4 style;
 uniform float collar;
@@ -62,11 +64,13 @@ void main() {
       }
     }else if(j==9)local+=flex.yzw*pocket;
     else if(j==8)local+=flex.yzw*expression.x;
+    else if(j==11){if(fist)local+=flex.yzw;}
     else {
       // A knuckle closes along an arc. Straight interpolation alone
       // shortens the distal phalanx half way through the movement.
       float t=hand[j/4][j%4];
-      local+=flex.yzw*t+arc[j/4]*4.*t*(1.-t)*smoothstep(9.,76.,length(flex.yzw));
+      vec2 arc=vec2(-16.,13.)*4.*t*(1.-t)*smoothstep(9.,76.,length(flex.yzw));
+      local+=flex.yzw*t+handPlane[j/4]*(fist ? curl/3. : arc);
     }
   }
   if(int(material.z+.5)==${F.head}&&p.y>33.){

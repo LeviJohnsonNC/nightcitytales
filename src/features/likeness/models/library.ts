@@ -54,6 +54,7 @@ class Shapes {
     attribute(3, 4, gl.UNSIGNED_BYTE, 20);
     attribute(4, 2, gl.UNSIGNED_BYTE, 6);
     attribute(5, 3, gl.SHORT, 24);
+    attribute(6, 2, gl.BYTE, 30);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ebo);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
     gl.bindVertexArray(old);

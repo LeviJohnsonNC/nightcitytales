@@ -1,4 +1,4 @@
-**Models · 2026-12-28 05:58:15 UTC** · codex/night-city-character-models from e1928373, checked through 786b7aa4. [Evidence and checkpoints](character-models/PROGRESS.md). Separate a bare fist from a grip, improve contact and silhouette shadows in the apartment, inspect footwear and the remaining weak combinations, review the real phone layouts and scenes, regenerate portraits, run full verification and finish #597 gallery, film and owner review.
+**Models · 2026-12-28 06:05:33 UTC** · codex/night-city-character-models from e1928373, checked through 631321f3. [Evidence and checkpoints](character-models/PROGRESS.md). Fit trainers, heels and raised soles from the costume book, refine boot ground contact, then the apartment shadows. Final mobile and desktop review, new portraits, full validation and #597 owner gallery and film.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

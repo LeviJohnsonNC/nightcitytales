@@ -64,6 +64,46 @@ try {
       stage.height = full ? Math.round(size * (args.includes("wide") ? 0.97 : 1.97)) : size;
       const preview = new Preview(stage);
       const gl = stage.getContext("webgl2");
+      // Inspection lens. Keep the fitted mesh, pose and lights and just
+      // reframe the shot around one joint in the actor's own space.
+      const aim = args.find((a) => a.startsWith("focus="))?.slice(6);
+      if (aim) {
+        const into = preview.studio.into.bind(preview.studio);
+        preview.studio.into = (who, m, at, from, fade) => {
+          const { o, y } = who.bones[aim];
+          const where = o.map(
+            (v, i) =>
+              v + y[i] * (aim.startsWith("hand") ? 0.061 : aim.startsWith("foot") ? 0.084 : 0),
+          );
+          const angle = who.heading;
+          const sx = 2 / (aim.startsWith("hand") ? 0.24 : 0.41);
+          const x = where[0] * Math.sin(angle) + where[1] * Math.cos(angle);
+          into(
+            who,
+            [
+              -sx / who.size,
+              0,
+              0,
+              0,
+              0,
+              0,
+              -0.36,
+              0,
+              0,
+              sx / who.size,
+              0,
+              0,
+              sx * x,
+              -sx * where[2],
+              0,
+              1,
+            ],
+            at,
+            from,
+            fade,
+          );
+        };
+      }
       const ext = gl.getExtension("WEBGL_debug_renderer_info");
       const sheet = document.createElement("canvas");
       sheet.width = columns * stage.width;
@@ -251,7 +291,7 @@ try {
           (model.hard && !preview.studio.models.bank.textures.has("ballistic"))
         )
           throw Error("Fallback used for " + key);
-        for (const time of times ?? [null]) {
+        for (const time of times ?? [params.has("mode") ? 0 : null]) {
           // Sample the same idle, clock, fingers and expression as the live
           // preview. Holding a static pose lets us inspect just the eyes.
           const rig = preview.body;

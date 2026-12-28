@@ -51,7 +51,8 @@ function assemble(room: boolean) {
 
 /** The order and units here match the attribute pointers in Studio.
  * 0–7 position + bones, 8–11 normal + flex index, 12–19 UVs,
- * 20–23 blend, occlusion, finish + bone weight, 24–31 flex displacement. */
+ * 20–23 blend, occlusion, finish + bone weight, 24–29 flex displacement,
+ * 30–31 in-plane finger curl (thirds of a millimetre). */
 function pack(v: Float32Array) {
   const data = new Uint8Array((v.length / WIDTH) * STRIDE);
   const view = new DataView(data.buffer);
@@ -66,6 +67,12 @@ function pack(v: Float32Array) {
       short(2 * c, v[i + c]! * 16);
       view.setInt8(k + 8 + c, Math.round(v[i + c + 3]! * 127));
       short(24 + 2 * c, v[i + c + 17]! * 32);
+    }
+    for (let c = 0; c < 2; c++) {
+      const delta = Math.round(v[i + 20 + c]! * 3);
+      if (!Number.isFinite(delta) || Math.abs(delta) > 127)
+        throw Error("Finger curl outside range " + delta);
+      view.setInt8(k + 30 + c, delta);
     }
     data[k + 6] = v[i + 13]!;
     data[k + 7] = v[i + 14]!;

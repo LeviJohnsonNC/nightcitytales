@@ -124,6 +124,21 @@ export class Body {
   get drape() {
     return this.quiet || this.rag ? undefined : this.follow?.offset;
   }
+  /** A fist folds to the palm. A grip leaves space for a handle. */
+  get clenched() {
+    return (
+      !!this.bearing &&
+      !this.strolls &&
+      !this.kind &&
+      !this.behind &&
+      !this.rag &&
+      (!!this.move ||
+        this.mode === "ready" ||
+        this.mode === "aim" ||
+        this.mode === "lowAim" ||
+        this.mode === "low")
+    );
+  }
   get expression() {
     if (!this.bearing) return;
     return expression(
@@ -741,6 +756,15 @@ export class Body {
     const [right, ahead] = backBy(this.heading)(this.velocity);
     if (this.bearing && this.strolls && !this.kind && !this.move) {
       freeHands(this.bearing, this.idleAt, this.quiet, (this.fingers ??= new Float32Array(8)));
+    } else if (
+      this.bearing &&
+      !this.kind &&
+      !this.move &&
+      !this.rag &&
+      !this.behind &&
+      (this.mode === "fright" || this.mode === "yield")
+    ) {
+      (this.fingers ??= new Float32Array(8)).fill(this.mode === "yield" ? 0.94 : 0.71);
     } else this.fingers = undefined;
     if (this.bearing && !this.quiet && !this.sleeping) {
       const { o, y } = k.head;

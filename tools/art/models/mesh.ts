@@ -52,11 +52,13 @@ export type Vertex = {
   joint?: Joint | undefined;
   normal?: V;
   occlusion?: number;
-  /** Index of a finger followed by the displacement when gripping, in mm. */
+  /** In-plane offset from gripping to a fist, in mm. */
+  curl?: readonly [number, number];
+  /** Flex index and displacement. Fingers extend from a grip, in mm. */
   flex?: readonly [number, number, number, number];
 };
 export type Surface = (u: number, v: number) => Vertex;
-export const WIDTH = 20;
+export const WIDTH = 22;
 export class Sculpt {
   constructor(readonly room = false) {}
   private data: number[] = [];
@@ -151,6 +153,7 @@ export class Sculpt {
           BONES.indexOf(b),
           clamp(t),
           ...(point.flex ?? [-1, 0, 0, 0]),
+          ...(point.curl ?? [0, 0]),
         );
         if (y === rows || x === cols) continue;
         const left = start + i,
