@@ -1,6 +1,6 @@
 import { GATLING_AXIS } from "@/features/skirmish/figures/moves";
 import { Sculpt, lerp, type Finish } from "./mesh";
-import { point as p, surfaces } from "./rifle";
+import { point as p, surfaces, indicator } from "./rifle";
 
 // Readable silhouettes in the board view. Reuse the rider's scratched
 // panels and wrap the UVs around the bevel, so there are no extra maps.
@@ -95,6 +95,15 @@ export function props(m: Sculpt) {
     band(end - 18, end - 4, 31, 9, "frame");
     tip(end - 17, end, heavy ? 14 : 11);
     led(w, -33, 2, 54);
+    indicator(m, -33, heavy ? 92 : 77, 10.6);
+    const roof = heavy ? 75 : 69;
+    for (const side of [-1, 1]) {
+      m.tube("frame", 6, 5, (t) => p((w - 6) * side, 34 + (end - 57) * t, roof), 3.07);
+      m.tube("nickel", 6, 5, (t) => p((w - 6) * side, 37 + (end - 66) * t, roof + 2.41), 1.22);
+    }
+    for (const y of [39, 54, 69])
+      m.tube("frame", 7, 4, (t) => p((t - 0.5) * (w + 3), y + t * 9, roof), 3.49);
+    m.stud("brass", p(0, end - 33, roof), [5, 10, 4], {}, 9);
     if (heavy)
       for (let i = 0; i < 4; i++) {
         const x = 26 + i * 18;
@@ -111,6 +120,7 @@ export function props(m: Sculpt) {
   panel("tape", 18, 83, 133, -55, 76);
   tip(233, 302, 17);
   band(245, 253, 50, 21, "frame");
+  indicator(m, -16, 104);
   led(28, 12, 68, 54);
   badge(30);
 
@@ -130,6 +140,7 @@ export function props(m: Sculpt) {
     band(y, y + 11, 16, 37, "rubber");
   }
   led(33, -58, -3, 47);
+  indicator(m, -62, 103);
   badge(32);
 
   m.part = "held-sniper";
@@ -162,6 +173,7 @@ export function props(m: Sculpt) {
   panel("red", 61, 560, 711, 50, 72, 20);
   tip(597, 722, 62);
   led(60, 75, 201, 81);
+  indicator(m, -21, 154, 18);
   badge(59);
 
   m.part = "held-rail";
@@ -179,6 +191,7 @@ export function props(m: Sculpt) {
   for (const y of [306, 447, 588, 729, 870]) band(y, y + 4, 50, 62, "nickel");
   tip(941, 1000, 45);
   led(39, 21, 208, 57);
+  indicator(m, -18, 140, 19);
   badge(39);
 
   m.part = "held-zap";
@@ -198,6 +211,7 @@ export function props(m: Sculpt) {
   cap(220, 50, 51, 0, "glow");
   cap(221, 50, 42, 0, "lens");
   tip(210, 290, 8);
+  indicator(m, 12, 100);
   led(25, -17, 61, 55);
 
   m.part = "held-gatling";

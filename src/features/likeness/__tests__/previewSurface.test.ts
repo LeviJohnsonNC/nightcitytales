@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { previewSize, PreviewPace } from "../previewSurface";
+import { WORLD } from "@/features/play/people/frames";
+import { previewSize, PreviewPace, previewCentre } from "../previewSurface";
 
 describe("the appearance mirror", () => {
   it("sizes the image to the visible portrait and caps larger surfaces", () => {
@@ -16,6 +17,16 @@ describe("the appearance mirror", () => {
       const size = previewSize(w, h, 2.625);
       expect(9 * size.width).toBe(8 * size.height);
     }
+  });
+  it("keeps long props inside both mirror edges without chasing short grips or aiming at camera", () => {
+    const view = 1.027;
+    for (const angle of [0, Math.PI]) {
+      const pan = previewCentre(WORLD, 1.36, angle, 1.07, view);
+      expect(Math.abs(1.36 * 1.07 * Math.cos(angle) - pan)).toBeLessThan(view - 0.1);
+      expect(Math.abs(pan)).toBeLessThan(view - 0.45);
+      expect(Math.abs(previewCentre(WORLD, 0.29, angle, 1, view))).toBe(0);
+    }
+    expect(previewCentre(WORLD, 1.1, Math.PI / 2, 1.05, view)).toBe(0);
   });
   it("only rests a passive editor after repeated slow frames", () => {
     const pace = new PreviewPace();

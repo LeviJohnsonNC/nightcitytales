@@ -10,7 +10,7 @@ import { Body } from "../skirmish/figures/body";
 import { CAST, figureOf, type Look } from "../skirmish/skirmishCast";
 import { IDLE } from "../home/stage/acts";
 import { clothing } from "./dress";
-import { PreviewPace } from "./previewSurface";
+import { PreviewPace, previewCentre } from "./previewSurface";
 
 export type Light = "day" | "neon" | "amber" | "frost";
 export type Pose = "still" | "idle" | "walk" | "ready";
@@ -250,7 +250,15 @@ export class Preview {
     const sy = 2 / v;
     const heading = Math.PI / 2 + (this.angle * Math.PI) / 180;
     const head = body.bones.head.o;
-    const x = zoom ? (head[0] * Math.sin(heading) + head[1] * Math.cos(heading)) * 0.84 : 0;
+    const held =
+      !zoom && body.kind
+        ? this.parts.find((p) => !p.mount && p.part.startsWith("held-"))
+        : undefined;
+    const x = zoom
+      ? (head[0] * Math.sin(heading) + head[1] * Math.cos(heading)) * 0.84
+      : held
+        ? previewCentre(body.bones.grip, studio.tip(held.part), heading, body.size, 1 / sx)
+        : 0;
     const y = zoom ? head[2] - 0.034 : 1.038;
     const matrix = [-sx / k, 0, 0, 0, 0, 0, -0.37, 0, 0, sy / k, 0, 0, x * sx, -y * sy, 0, 1];
     const { rims, low, high, key } = lights[this.light];

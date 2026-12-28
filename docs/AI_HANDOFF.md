@@ -1,4 +1,4 @@
-**Models · 2026-12-28 09:38:54 UTC** · codex/night-city-character-models from e1928373, checked through ee9fe9aa. [Evidence and checkpoints](character-models/PROGRESS.md). Resolve weapon edge streaking and check narrow crops including the new splayed scabbard. Then complete gallery, films, final badges, performance, full validation and #597.
+**Models · 2026-12-28 09:46:31 UTC** · codex/night-city-character-models from e1928373, checked through 959bd5b8. [Evidence and checkpoints](character-models/PROGRESS.md). Compare the trainers, sleeves and street cloth with the approved Solo and audit body reads at the actual game camera. Then finish badges, gallery, films, validation and #597.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

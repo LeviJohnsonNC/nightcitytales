@@ -36,12 +36,62 @@ export function surfaces(m: Sculpt) {
     };
     for (const side of [-1, 1])
       m.patch("prop", steps, 12, (u, v) => patch(u, v, side), false, side === 1);
+    // Cut a full swatch for the narrow faces. Continuing the side UVs
+    // here smears one row of highlight over the entire gun in the high
+    // camera. Worn edges catch a thin line of the key on the bevel.
     for (const edge of [0, 1]) {
-      m.patch("prop", steps, 4, (u, v) => patch(u, edge, 2 * v - 1), false, !edge);
-      m.patch("prop", 5, 8, (u, v) => patch(edge, v, 2 * u - 1), false, !edge);
+      m.patch(
+        "prop",
+        steps,
+        6,
+        (u, v) => {
+          const { p } = patch(u, edge, 2 * v - 1);
+          const rim = Math.abs(v * 2 - 1);
+          return {
+            p: [p[0], p[1], p[2] + (edge ? -1 : 1) * (1 - rim ** 4) * Math.min(1.4, w * 0.063)],
+            uv: [911 + 236 * u, 95 + 65 * v],
+            occlusion: 0.93 + 0.07 * rim,
+          };
+        },
+        false,
+        !edge,
+      );
+      m.patch(
+        "prop",
+        5,
+        8,
+        (u, v) => ({
+          p: patch(edge, v, 2 * u - 1).p,
+          uv: [117 + 132 * v, 115 + 55 * u],
+          occlusion: 0.94,
+        }),
+        false,
+        !edge,
+      );
     }
   };
   return shell;
+}
+
+/** A short ceramic strip, worn central recess and three fine ticks. The
+ * indicator picks up the wearer's tint. This is trim, never an ammo HUD. */
+export function indicator(m: Sculpt, y: number, z: number, w = 13) {
+  const slot = (t: number, dx: number, h = 0) => point(dx, y + t * 48, z + 1 + h);
+  m.tube("frame", 7, 4, (t) => slot(t, 0), 4.63);
+  for (const side of [-1, 1]) {
+    m.tube("frame", 6, 4, (t) => slot(t, side * (w - 4)), 3.65);
+    m.detail = true;
+    m.tube("nickel", 5, 4, (t) => slot(t * 0.83, side * (w - 3), 3.46), 0.76);
+    m.detail = false;
+  }
+  for (const i of [0, 1, 2])
+    m.tube(
+      i === 2 ? "brass" : "glow",
+      6,
+      3,
+      (t) => slot(0.094 + i * 0.276 + t * 0.162, 0, 4.43),
+      2.18,
+    );
 }
 
 export function rifle(m: Sculpt) {
@@ -129,6 +179,25 @@ export function rifle(m: Sculpt) {
     }
     m.tube("glow", 6, 4, (t) => point(27.1 * side, lerp(81, 143, t), 47), 1.25);
     m.tube("frame", 6, 8, (t) => point(24 * side, 242 + 45 * t, 24 + 37 * t), 2.6);
+  }
+  indicator(m, -9, 119);
+  // Forward sight glass and offset notches on the narrow spine.
+  m.stud("frame", point(0, 129, 99), [14.7, 6, 11.8], {}, 11);
+  m.stud("lens", point(0, 134, 99), [10.8, 2.9, 8.65], {}, 12);
+  m.stud("glow", point(3.1, 136, 102), [3.4, 1.9, 2.04], {}, 7);
+  for (const s of [-1, 1]) {
+    m.tube("frame", 7, 5, (t) => point(11.4 * s, 144 + 172 * t, 87), 3.5);
+    m.tube("nickel", 6, 8, (t) => point(15 * s, 278 + 113 * t, 73), 1.41);
+  }
+  for (let i = 0; i < 8; i++) {
+    const y = 154 + 21 * i;
+    m.tube(
+      i === 0 || i === 7 ? "nickel" : "frame",
+      7,
+      4,
+      (t) => point((t - 0.5) * 21, y + 3 * t, 89),
+      3.84,
+    );
   }
   m.tube("rubber", 8, 4, (t) => point(0, 55 * t + 1, -22), 3.7);
   m.tube("rubber", 8, 4, (t) => point(0, 57, -22 + 33 * t), 3.7);

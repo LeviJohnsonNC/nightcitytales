@@ -1,3 +1,25 @@
+import type { Frame } from "@/features/play/people/frames";
+
+/** Move the centre of a full-length mirror towards a projected tip.
+ * Reserve space for both the prop and the opposite shoulder. Small movements in a
+ * relaxed pose stay inside the dead zone so breathing doesn't pan the camera. */
+export function previewCentre(
+  grip: Frame,
+  reach: number,
+  heading: number,
+  scale: number,
+  halfWidth: number,
+) {
+  if (reach <= 0) return 0;
+  const horizontal =
+    (grip.o[0] + grip.y[0] * reach) * Math.sin(heading) +
+    (grip.o[1] + grip.y[1] * reach) * Math.cos(heading);
+  const span = Math.abs(horizontal) * scale;
+  const ease = Math.max(0, span - 0.55) * 0.38;
+  const clear = span + 0.105 - halfWidth;
+  return Math.sign(horizontal) * Math.min(Math.max(0, halfWidth - 0.46), Math.max(ease, clear));
+}
+
 /** Match the visible 8:9 rectangle inside object-fit: contain. A small
  * allowance keeps fine hair and embroidery sharp at normal density. */
 export function previewSize(width: number, height: number, density: number) {

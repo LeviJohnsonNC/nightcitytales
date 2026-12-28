@@ -361,3 +361,9 @@ Next — Inspect gear fit all round, check contact on the move, add coverage and
 rack1–3 and pouchC–L moved all six legacy player attachments to the fitted renderer and the old uniform holster to a leather socket. Switched hard case edges to a second fabric projection, added separate medscanner, belt and magnetic retainers. The overhanging shield splays the sheath out on a walk. Inspected the load in front, rear, profile, walking and crouch cuts. rackSim passed typecheck, lint (one existing Fast Refresh warning) and 400 tests across 32 files. No change to equipment rules or campaign storage.
 
 Next — Resolve weapon edge streaking and check narrow crops including the new splayed scabbard. Then complete gallery, films, final badges, performance, full validation and #597.
+
+## 2026-12-28 09:46:31 UTC · codex/night-city-character-models at 959bd5b8
+
+weapA–D showed smeared weapon tops. Recut the UVs on all bevelled caps and narrow faces, added worn rails, inset ticks and sight glass. The 8:9 mirror clipped the sniper and railgun on the largest example (framingB). It now centres on the projected reach while keeping scale and closeups steady. framingD measured 3 examples × 17 poses × 24 angles on Metal, framingWeb checked 17 × 8 on WebKit. Zero edge hits in either. armsMirror passed 404 tests, types and scoped lint (one warning). The previous push ee9fe9aa passed 16/16 GitHub checks.
+
+Next — Compare the trainers, sleeves and street cloth with the approved Solo and audit body reads at the actual game camera. Then finish badges, gallery, films, validation and #597.
