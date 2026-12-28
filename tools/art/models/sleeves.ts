@@ -1,3 +1,4 @@
+import { MATERIALS } from "@/features/likeness/models/wardrobe";
 import { bind } from "@/features/likeness/models/hands";
 import { mix } from "@/features/play/people/frames";
 import { armSpace } from "./arms";
@@ -44,6 +45,9 @@ function tailor(m: Sculpt, side: Side, cut: Cut | "bare" | "bionic") {
     crisp = cut === "formal";
   const fabric = exposed ? null : patterns[cut];
   const pattern = fabric?.arm;
+  const short = !exposed && MATERIALS[cut][2] === "short";
+  const rolled = !exposed && MATERIALS[cut][2] === "rolled";
+  const reach = short ? 172 : rolled ? 335 : 527;
   const ease = exposed ? 0 : crisp ? 9 : tight ? 6 : 15;
   const span = (a: number, d: number, lift = 0): Vertex => {
     const s = Math.sin(a),
@@ -68,7 +72,7 @@ function tailor(m: Sculpt, side: Side, cut: Cut | "bare" | "bionic") {
     const bone = joint === 1 ? fore : ([arm, fore, joint] as const);
     const occlusion = 1 - 0.27 * smooth(-0.29, -0.97, s) - 0.08 * bell(d - 306, 20);
     if (pattern) {
-      const y = lerp(pattern[0]![0]!, pattern.at(-1)![0]!, clamp((d + 54) / 581));
+      const y = lerp(pattern[0]![0]!, pattern.at(-1)![0]!, clamp((d + 54) / (reach + 54)));
       const outer = section(pattern, y, 1),
         inner = section(pattern, y, 2);
       const across = lerp(inner, outer, 0.49 + 0.42 * s - 0.1 * s ** 8);
@@ -100,7 +104,28 @@ function tailor(m: Sculpt, side: Side, cut: Cut | "bare" | "bionic") {
   m.part = exposed ? cut + suffix : "upper-" + cut + suffix;
   m.joint = arm;
   const bare = cut === "bare";
-  m.ring(finish, 30, bare ? 48 : 33, (a, t) => span(a, lerp(-55, bare ? 544 : 344, t)), !right);
+  m.ring(
+    finish,
+    30,
+    bare ? 48 : short ? 21 : 33,
+    (a, t) => span(a, lerp(-55, bare ? 544 : Math.min(344, reach), t)),
+    !right,
+  );
+  if (short || rolled || cut === "worker") {
+    if (cut === "worker") m.part = "fold-" + cut + suffix;
+    const at = cut === "worker" ? 344 : reach;
+    const width = rolled || cut === "worker" ? 47 : 18;
+    m.ring(
+      finish,
+      29,
+      11,
+      (a, t) => span(a, at - width * (1 - t), 2 + Math.sin(t * Math.PI) * (short ? 2.4 : 7)),
+      !right,
+    );
+    m.ring("rubber", 29, 4, (a, t) => span(a, at + 1 - 4 * t, 2 - t * 22), !right);
+    if (cut !== "worker") return;
+    m.part = "upper-" + cut + suffix;
+  }
   if (!exposed) {
     if (!tight && !crisp) {
       // Folded pen pocket on the outer arm. Its piping bridges the

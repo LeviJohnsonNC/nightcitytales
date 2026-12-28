@@ -2,6 +2,8 @@
  * drawn apart and laid over each other on the board, so any head goes on any body. All
  * three hang on the same bones (`skeleton`), which nothing about a person moves but how
  * wide their shoulders are. */
+import type { Extra, Outfit, Head } from "@/features/play/people/costumes";
+export type { Hair, Top, Extra, Outfit, Head } from "@/features/play/people/costumes";
 import type { HeldKind as Held } from "@/features/play/people/figureParts";
 import { MADE } from "@/features/play/people/peopleSheet";
 import { bonesOf } from "@/features/play/people/bones";
@@ -34,114 +36,6 @@ import {
 } from "./sdf";
 
 const M = MADE;
-export type Hair =
-  | "bald"
-  | "buzz"
-  | "short"
-  | "swept"
-  | "messy"
-  | "fade"
-  | "mohawk"
-  | "bob"
-  | "long"
-  | "ponytail"
-  | "bun"
-  | "afro"
-  | "locs"
-  | "braid"
-  | "undercut"
-  | "thinning";
-export type Top =
-  | "tee"
-  | "tank"
-  | "shirt"
-  | "jacket"
-  | "bomber"
-  | "hoodie"
-  | "coat"
-  | "scrubs"
-  | "coverall"
-  | "waistcoat"
-  | "suit"
-  | "dress"
-  | "robe"
-  | "vest"
-  | "plate"
-  | "cardigan"
-  | "poncho"
-  | "crop";
-export type Extra =
-  | "apron"
-  | "toolbelt"
-  | "stripes"
-  | "badge"
-  | "stethoscope"
-  | "tie"
-  | "scarf"
-  | "bag"
-  | "backpack"
-  | "kneepads"
-  | "pauldrons"
-  | "chromeArm"
-  | "chromeArms"
-  | "gloves"
-  | "collar"
-  | "fur"
-  | "chain"
-  | "cross"
-  | "camera"
-  | "holster"
-  | "studs"
-  | "cape"
-  | "medbag"
-  | "beltbuckle"
-  | "cables"
-  | "insignia"
-  // What makes it Night City, on anybody.
-  | "piping"
-  | "chromeHand"
-  | "chromeLeg"
-  | "neckport"
-  | "wristscreen"
-  | "glowsoles"
-  | "harness"
-  | "spine";
-export type Outfit = {
-  woman?: boolean;
-  /** The player's jacket has a single surface for tailoring and screen printing. */
-  patterned?: boolean;
-  /** 1 is ordinary. */
-  build?: number;
-  belly?: number;
-  top: Top;
-  sleeve?: "none" | "short" | "rolled" | "long";
-  legs?: "trousers" | "cargo" | "slim" | "skirt" | "shorts" | "longskirt" | "tights";
-  shoes?: "boots" | "trainers" | "shoes" | "heels" | "platforms";
-  extras?: readonly Extra[];
-};
-export type Head = {
-  woman?: boolean;
-  hair: Hair;
-  beard?: "stubble" | "full" | "goatee" | "moustache";
-  hat?:
-    | "cap"
-    | "beanie"
-    | "hardhat"
-    | "brim"
-    | "helmet"
-    | "visor"
-    | "hood"
-    | "bandana"
-    | "peaked"
-    | "firehat"
-    | "chef"
-    | "scrubcap"
-    | "headscarf";
-  face?: "shades" | "goggles" | "mask" | "glasses" | "optics" | "respirator" | "patch";
-  /** What has been put in: a plate at the temple, a jaw, lit eyes, seams down the cheek. */
-  chrome?: "temple" | "jaw" | "eyes" | "seams" | "antenna";
-};
-
 export function body(spec: Outfit, pose: Pose, moving = false): Group[] {
   const k = skeleton(pose, spec);
   const { chest, pelvis, head, neck } = k;

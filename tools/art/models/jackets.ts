@@ -38,6 +38,7 @@ export const hinge = (z: number): Joint => ["chest", "pelvis", smooth(1350, 974,
 function frontSeam(cut: Cut, d: number) {
   switch (cut) {
     case "formal":
+    case "tailcoat":
       return Math.max(0, 99 - (d - 36) * 0.35);
     case "street":
       return 0.21 * d - 64;
@@ -53,7 +54,7 @@ const point = (cut: Cut, a: number, d: number, extra = 0): Vertex => {
     c = Math.cos(a),
     front = c > 0;
   const b = g.fullness;
-  const lapel = cut === "formal",
+  const lapel = cut === "formal" || cut === "tailcoat",
     loose = cut === "hoodie";
   const tank = !g.arm;
   const armour = cut === "field" || cut === "shell";
@@ -118,7 +119,7 @@ const point = (cut: Cut, a: number, d: number, extra = 0): Vertex => {
 
 function collar(m: Sculpt, cut: Cut) {
   const g = patterns[cut];
-  const high = cut === "street";
+  const high = cut === "street" || cut === "pulse";
   const hoodie = cut === "hoodie";
   const neck = (a: number, t: number, extra = 0): Vertex => {
     const s = Math.sin(a),
@@ -139,7 +140,9 @@ function collar(m: Sculpt, cut: Cut) {
     };
   };
   m.joint = "chest";
-  const turtleneck = ["field", "shell", "worker", "ribbed", "clubber"].includes(cut);
+  const turtleneck = ["field", "shell", "worker", "ribbed", "clubber", "jersey", "splice"].includes(
+    cut,
+  );
   m.ring(turtleneck ? "rubber" : "sleeve", 46, 12, (a, t) => neck(a, t));
   if (turtleneck) {
     m.tube("frame", 6, 48, (t) => neck(t * TAU, 0.146, 2).p, 1.92);

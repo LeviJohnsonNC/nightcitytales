@@ -1,4 +1,4 @@
-**Models · 2026-12-28 02:27:42 UTC** · codex/night-city-character-models from e1928373, checked through 8647af72. [Evidence and checkpoints](character-models/PROGRESS.md). Checkpoint cyberware in #597. Fit stock cast hardware and occupation-specific outfits, remaining render paths and weapon detail. Then regenerate portraits, verify mobile gameplay, budgets, build and CI.
+**Models · 2026-12-28 02:33:03 UTC** · codex/night-city-character-models from e1928373, checked through 05964150. [Evidence and checkpoints](character-models/PROGRESS.md). Checkpoint costume book in #597. Next fit signature accessories and silhouettes, check remaining paths, portraits and weapon detail. Then verify mobile gameplay, budgets, build and CI.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

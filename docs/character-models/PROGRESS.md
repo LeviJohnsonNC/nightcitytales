@@ -61,3 +61,9 @@ Next — Checkpoint armor in #597. Fit remaining chrome and occupational clothin
 Pushed armor as 8647af72. Both draft checks passed. Added independent articulated limbs, moving fingers, knee, cyberfoot and leg variations, original hardware and sleeve textures. Realskinn and limb sides follow equipment, accessories and deployed devices still use their existing mounts. Verified 574 focused tests, types, scoped lint, Chromium Metal (metal2, ink1) and WebKit (deployed1) with eight deployed devices.
 
 Next — Checkpoint cyberware in #597. Fit stock cast hardware and occupation-specific outfits, remaining render paths and weapon detail. Then regenerate portraits, verify mobile gameplay, budgets, build and CI.
+
+## 2026-12-28 02:33:03 UTC · codex/night-city-character-models at 05964150
+
+Pushed cyberware as 05964150. The atlas, compact figures and fitted characters now use one costume book. Added seven new original jackets, vests and uniforms, with separate fitted sleeves, short cuts, rolled cuffs, and authored stock prostheses down to individual hands. The civilian fitting exposed three disconnected ankle seams in the dress shoes. Closed them and checked at a crouch (sock2), alongside gang1, uniform1 and 575 passing focused tests, typecheck and scoped lint.
+
+Next — Checkpoint costume book in #597. Next fit signature accessories and silhouettes, check remaining paths, portraits and weapon detail. Then verify mobile gameplay, budgets, build and CI.

@@ -1,3 +1,4 @@
+import { outfit, TOPPED, headOf, type HeadName } from "@/features/play/people/costumes";
 import { protection } from "./protection";
 import { role } from "./casting";
 import { headwear } from "./headwear";
@@ -63,21 +64,11 @@ function plateFor(f: Likeness, woman: boolean): Plate {
 function fromHead(look: Look): Likeness {
   const { head, colors } = look;
   const color = colors.hair ?? PLAIN.hair;
+  const woman = look.build === "w";
+  const pattern = headOf(Object.hasOwn(TOPPED, head) ? (head as HeadName) : "short", woman);
   const eyes = ["optics", "visor", "jaw", "riot"].includes(head);
   const age = ["thinning", "baldbeard"].includes(head) ? "weathered" : "smooth";
-  const woman = look.build === "w";
-  const beard: Likeness["beard"] = woman
-    ? "none"
-    : head === "thinning"
-      ? "mustache"
-      : ["messybeard", "bandana", "baldshades"].includes(head)
-        ? "goatee"
-        : head.endsWith("beard")
-          ? "full"
-          : head.endsWith("stubble") || head === "beanie" || head === "brim"
-            ? "stubble"
-            : "none";
-  const styles: Record<string, Likeness["hair"]> = {
+  const styles = {
     buzz: "buzz",
     fade: "fade",
     mohawk: "mohawk",
@@ -91,40 +82,24 @@ function fromHead(look: Look): Likeness {
     afro: "afro",
     messy: "spikes",
     bald: "bald",
-    baldshades: "bald",
     thinning: "buzz",
     swept: "undercut",
-    visor: woman ? "bob" : "undercut",
-    shades: woman ? "bob" : "undercut",
-    jaw: woman ? "undercut" : "buzz",
-    goggles: woman ? "ponytail" : "spikes",
-    glasses: woman ? "bun" : "crop",
-    optics: woman ? "mohawk" : "buzz",
-    patch: woman ? "undercut" : "crop",
-    hood: "buzz",
-    hoodmask: "buzz",
-    helmet: "bald",
-    riot: "bald",
-    welder: "bald",
-    bandana: woman ? "long" : "buzz",
-    cap: woman ? "ponytail" : "buzz",
-    beanie: woman ? "long" : "buzz",
-    hardhat: woman ? "ponytail" : "buzz",
-    brim: woman ? "braids" : "buzz",
-  };
-  const variant = hex(color).reduce((a, b) => a + b, 0) % 6;
+    short: "crop",
+  } as const;
+  const variant =
+    [...hex(color), ...hex(colors.skin ?? PLAIN.skin)].reduce((a, b) => (a * 31 + b) >>> 0, 0) % 6;
   const face = (["angular", "square", "heart", "round", "long", "oval"] as const)[variant]!;
   return {
     ...BASE_FACE,
     frame: look.build === "w" ? "curved" : "straight",
     skin: colors.skin ?? PLAIN.skin,
     color,
-    hair: styles[head.replace(/(beard|stubble)$/, "")] ?? "crop",
+    hair: styles[pattern.hair],
     face,
-    beard,
+    beard: pattern.beard === "moustache" ? "mustache" : (pattern.beard ?? "none"),
     age,
     eyes: variant === 5 ? "hooded" : "almond",
-    optics: head.endsWith("shades") ? "mirrorshades" : eyes ? "cybernetic" : "natural",
+    optics: pattern.face === "shades" ? "mirrorshades" : eyes ? "cybernetic" : "natural",
     iris: eyes ? (colors.glow ?? PLAIN.glow) : variant === 3 ? "#658980" : "#8c5635",
   };
 }
@@ -161,23 +136,33 @@ function cut(look: Look) {
   const bulk = likeness
     ? { lean: -0.12, regular: 0, athletic: 0.12, broad: 0.19 }[f.build]
     : (line?.build ?? 1) - 1;
+  // A costume can specify artificial limbs on the authored cast. The
+  // player's installed hardware, including an empty loadout, always wins.
+  const costume =
+    !look.style && !likeness && !kit && !chrome && !vex ? outfit(look.wear, woman) : undefined;
+  const extras = new Set(costume?.extras);
   const hand = (side: "left" | "right") =>
     chrome?.sites.find((l) => l.side === side && l.site === "arm")?.finish;
   const metal = (side: "left" | "right") =>
-    (vex && side === "left") || (!!hand(side) && hand(side) !== "realskinn_covering");
+    extras.has("chromeArms") ||
+    (extras.has("chromeArm") && side === "right") ||
+    (vex && side === "left") ||
+    (!!hand(side) && hand(side) !== "realskinn_covering");
   const eye = (side: string) => chrome?.sites.find((l) => l.site === "eye" && l.side === side);
-  const parts = new Set([
-    "head",
-    vex ? "solo" : "base",
-    metal("right") ? "metalR" : "handR",
-    metal("left") ? "metalL" : "handL",
-  ]);
+  const parts = new Set(["head", vex ? "solo" : "base"]);
+  for (const side of ["right", "left"] as const) {
+    const id = side === "right" ? "R" : "L";
+    const fingers = metal(side) || (id === "L" && extras.has("chromeHand"));
+    if (metal(side)) parts.add("metal" + id);
+    parts.add((fingers ? "alloyHand" : "hand") + id);
+  }
   const clothesCut = garment(
     wear,
     actor ? look.signature : undefined,
     parts,
     metal("left"),
     metal("right"),
+    costume,
   );
   const armor = protection(kit?.body, parts);
   if (kit?.bag || kit?.weapons.some((w) => w.mount === "sling")) {
@@ -201,7 +186,18 @@ function cut(look: Look) {
     parts.add("opticL");
   }
   const limbs = new Float32Array(4);
-  if (vex) limbs[1] = 1;
+  function replaceLeg(id: string) {
+    parts.delete("shoes" + id);
+    parts.delete("boots" + id);
+    parts.delete("calf-" + clothesCut.trousers + id);
+    parts.add("leg" + id);
+  }
+  if (metal("left") || extras.has("chromeHand")) limbs[1] = 1;
+  if (metal("right")) limbs[0] = 1;
+  if (extras.has("chromeLeg")) {
+    limbs[3] = 1;
+    replaceLeg("L");
+  }
   if (chrome?.threading) parts.add("seams");
   if (chrome?.tattoo) parts.add("tattoo");
   for (const limb of chrome?.sites ?? []) {
@@ -214,10 +210,7 @@ function cut(look: Look) {
         superchrome_covering: 3,
       }[limb.finish];
       if (leg) {
-        parts.delete("shoes" + id);
-        parts.delete("boots" + id);
-        parts.delete("calf-" + clothesCut.trousers + id);
-        parts.add("leg" + id);
+        replaceLeg(id);
         if (limb.options.includes("skate_foot")) parts.add("skate" + id);
         if (limb.options.includes("jump_booster")) parts.add("thruster" + id);
       } else if (!chrome?.metalgear) {

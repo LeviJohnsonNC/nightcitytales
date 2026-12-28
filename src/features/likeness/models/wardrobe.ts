@@ -1,9 +1,17 @@
+import type { Outfit } from "@/features/play/people/costumes";
 import type { Equipment } from "../equipment";
 import type { Look } from "@/features/skirmish/skirmishCast";
 
 /** A dye target measured from each plate, specular response, sleeve and trouser cut.
  * The city cast and the nine loadout layers use the same clothing system. */
 export const MATERIALS = {
+  jersey: [0.184, 0.031, "short", "plain"],
+  triage: [0.232, 0.051, "short", "plain"],
+  issue: [0.187, 0.032, "long", "pressed"],
+  tailcoat: [0.188, 0.064, "rolled", "pressed"],
+  pulse: [0.165, 0.201, "long", "slim"],
+  splice: [0.208, 0.164, "bare", "cargo"],
+  outlaw: [0.159, 0.111, "bare", "cargo"],
   worker: [0.262, 0.032, "long", "cargo"],
   duster: [0.214, 0.059, "long", "plain"],
   moto: [0.21, 0.055, "rolled", "cargo"],
@@ -17,7 +25,7 @@ export const MATERIALS = {
 } as const;
 type Pattern = keyof typeof MATERIALS;
 export type Wear = Look["wear"] | Equipment["layer"];
-const cuts = {
+export const cuts = {
   street: "street",
   runner: "street",
   courier: "street",
@@ -25,13 +33,13 @@ const cuts = {
   casual: "street",
   field: "field",
   merc: "field",
-  guard: "field",
+  guard: "issue",
   breacher: "field",
   cop: "field",
   formal: "formal",
-  office: "formal",
+  office: "issue",
   suit: "formal",
-  bartender: "formal",
+  bartender: "tailcoat",
   evening: "formal",
   moto: "moto",
   nomad: "moto",
@@ -40,28 +48,28 @@ const cuts = {
   duster: "duster",
   rocker: "moto",
   clubber: "clubber",
-  chromer: "shell",
+  chromer: "splice",
   shell: "shell",
   ribbed: "ribbed",
   tank: "ribbed",
-  tee: "ribbed",
-  bouncer: "ribbed",
-  ganger: "ribbed",
-  punk: "ribbed",
+  tee: "jersey",
+  bouncer: "jersey",
+  ganger: "outlaw",
+  punk: "outlaw",
   hoodie: "hoodie",
   scavver: "hoodie",
   poncho: "hoodie",
-  robe: "hoodie",
-  rough: "hoodie",
+  robe: "duster",
+  rough: "duster",
   worker: "worker",
   hivis: "worker",
   tech: "worker",
-  cook: "street",
-  shopkeeper: "street",
+  cook: "tailcoat",
+  shopkeeper: "tailcoat",
   hauler: "field",
-  nurse: "street",
-  doctor: "formal",
-  sawbones: "field",
+  nurse: "triage",
+  doctor: "duster",
+  sawbones: "triage",
   medic: "field",
   firefighter: "field",
 } as const satisfies Record<Wear, Pattern>;
@@ -72,17 +80,33 @@ export function garment(
   parts: Set<string>,
   metalL: boolean,
   metalR: boolean,
+  costume?: Outfit,
 ) {
-  const cut: Pattern = signature === "solo" ? "moto" : cuts[wear];
-  const [middle, gloss, length, trousers] = MATERIALS[cut];
+  const cut: Pattern =
+    signature === "solo"
+      ? "moto"
+      : costume?.top === "bomber" && wear === "clubber"
+        ? "pulse"
+        : cuts[wear];
+  const [middle, gloss, length, standard] = MATERIALS[cut];
+  const trousers =
+    costume?.legs === "cargo"
+      ? "cargo"
+      : costume?.legs === "slim" || costume?.legs === "tights" || costume?.legs === "skirt"
+        ? "slim"
+        : standard;
+  const rolled = length === "rolled" || costume?.sleeve === "rolled";
   parts.add(trousers === "cargo" ? "pants" : trousers);
   if (trousers === "cargo") parts.add("satchel");
   for (const side of ["L", "R"] as const) {
-    parts.add((trousers === "pressed" ? "shoes" : "boots") + side);
+    const smart = costume
+      ? costume.shoes === "shoes" || costume.shoes === "heels"
+      : trousers === "pressed";
+    parts.add((smart ? "shoes" : "boots") + side);
     parts.add("calf-" + trousers + side);
     const metal = side === "L" ? metalL : metalR;
-    if (!metal && length === "rolled") parts.add("fore" + side);
-    if (!metal && length !== "long") parts.add("wrist" + side);
+    if (!metal && rolled) parts.add("fore" + side);
+    if (!metal && (rolled || length !== "long")) parts.add("wrist" + side);
   }
   if (cut === "duster") {
     parts.add("tails");
@@ -92,13 +116,15 @@ export function garment(
     for (const name of ["rider", "sleeves", "belt"]) parts.add(name);
   } else {
     parts.add("coat-" + cut);
-    if (length === "bare" || cut === "shell") parts.add("belt");
+    if (length === "bare" || cut === "shell" || cut === "jersey" || cut === "issue")
+      parts.add("belt");
     for (const side of ["L", "R"] as const) {
       const metal = side === "L" ? metalL : metalR;
-      if (length === "bare") parts.add((metal ? "bionic" : "bare") + side);
-      else {
+      if (length === "bare" || length === "short") parts.add((metal ? "bionic" : "bare") + side);
+      if (length !== "bare") {
         parts.add("upper-" + cut + side);
-        if (!metal) parts.add("cuff-" + cut + side);
+        if (cut === "worker" && rolled) parts.add("fold-" + cut + side);
+        if (!metal && !rolled && length === "long") parts.add("cuff-" + cut + side);
       }
     }
   }

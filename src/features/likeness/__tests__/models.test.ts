@@ -8,7 +8,8 @@ import { hardwareMesh } from "../hardware";
 import { ARMOR_STYLE } from "../equipment";
 import { ARMOR } from "@/engine/catalog";
 import { FIGURE_PARTS } from "@/features/play/people/figureParts";
-import { garment, MATERIALS, type Wear } from "../models/wardrobe";
+import { WORN, outfit } from "@/features/play/people/costumes";
+import { garment, cuts, type Wear } from "../models/wardrobe";
 import { design } from "../models/design";
 import { BONES } from "@/features/play/people/bones";
 import { FINISH, STRIDE, readModel } from "../models/format";
@@ -18,6 +19,8 @@ function bytes(tier: string) {
   return new Uint8Array(buffer).buffer;
 }
 describe("the models packed for Studio", () => {
+  const stock = { ...CAST.netrunner.look };
+  delete stock.signature;
   const person: Look = { ...CAST.netrunner.look, likeness: { ...BASE_FACE, frame: "curved" } };
   it("keeps Vex's signature limited to the stock Solo", () => {
     expect(design(CAST.solo.look).plate).toBe("vex");
@@ -75,7 +78,8 @@ describe("the models packed for Studio", () => {
       const { parts } = design({ ...CAST.netrunner.look, head, build });
       for (const name of parts) all.add(name);
     }
-    for (const name of Object.keys(MATERIALS)) {
+    for (const name of Object.keys(cuts)) {
+      expect(Object.hasOwn(WORN, name), name).toBe(true);
       for (const metal of [true, false]) {
         const pieces = new Set<string>();
         const { cloth } = garment(name as Wear, undefined, pieces, metal, !metal);
@@ -88,9 +92,40 @@ describe("the models packed for Studio", () => {
         }
       }
     }
+    for (const wear of Object.keys(WORN) as Wear[]) {
+      for (const build of ["m", "w"] as const) {
+        const rig = design({
+          ...stock,
+          wear: wear as Look["wear"],
+          build,
+        });
+        for (const p of rig.parts) all.add(p);
+      }
+    }
     for (const tier of ["board", "detail"]) {
       const bank = new Set(readModel(bytes(tier)).pieces.map((p) => p.name));
       for (const name of all) expect(bank.has(name), tier + " " + name).toBe(true);
+    }
+  });
+  it("fits stock implants on the authored side, keeping players free of costume hardware", () => {
+    for (const wear of Object.keys(WORN) as Look["wear"][]) {
+      for (const build of ["m", "w"] as const) {
+        const extras = new Set(outfit(wear, build === "w").extras);
+        const named = { ...stock, wear, build };
+        const { parts } = design(named);
+        const right = extras.has("chromeArms") || extras.has("chromeArm");
+        expect(parts.has("metalR"), wear).toBe(right);
+        expect(parts.has("alloyHandR"), wear).toBe(right);
+        expect(parts.has("metalL"), wear).toBe(extras.has("chromeArms"));
+        expect(parts.has("alloyHandL"), wear).toBe(
+          extras.has("chromeArms") || extras.has("chromeHand"),
+        );
+        expect(parts.has("legL"), wear).toBe(extras.has("chromeLeg"));
+        expect(parts.has("legR"), wear).toBe(false);
+        const player = design({ ...named, likeness: BASE_FACE });
+        expect([...player.limbs]).toEqual([0, 0, 0, 0]);
+        expect(player.parts.has("handL") && player.parts.has("handR"), wear).toBe(true);
+      }
     }
   });
   it("uses actual head protection and uncovers the same person when it comes off", () => {

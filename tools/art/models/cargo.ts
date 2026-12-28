@@ -355,7 +355,16 @@ function shoes(m: Sculpt, side: Side, dress = false) {
     const base = place(0, 32, 2);
     return { p: add(mul(base, t * 0.999), mul(p, 1 - t * 0.999)) };
   });
-  if (dress) return;
+  if (dress) {
+    // Slim trousers finish higher than the pressed suit. Cover that interval
+    // on the shin, not the foot, so it stays closed through a deep lunge.
+    m.joint = side > 0 ? "shinR" : "shinL";
+    m.ring("rubber", 26, 12, (a, t) => {
+      const r = 44 + 4 * t + 1.4 * Math.cos(t * 24);
+      return { p: place(Math.sin(a) * r, Math.cos(a) * 1.13 * r, lerp(z(835), z(953), t)) };
+    });
+    return;
+  }
   for (const y of [-59, -31, -3, 55, 83, 111, 139, 167, 195]) {
     const half = y > 188 ? 34 : y < 0 ? 46 : 51;
     m.ring("rubber", 12, 4, (a, t) => ({

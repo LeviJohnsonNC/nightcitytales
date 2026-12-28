@@ -450,7 +450,7 @@ export function arms(m: Sculpt) {
     for (const metal of [false, true]) {
       m.part = (metal ? "metal" : "fore") + (side > 0 ? "R" : "L");
       lower(m, side, fore, hand, metal);
-      if (!metal) m.part = "hand" + (side > 0 ? "R" : "L");
+      m.part = (metal ? "alloyHand" : "hand") + (side > 0 ? "R" : "L");
       fingers(m, side, hand, metal);
     }
     const at = armSpace(pose[fore], side, 0.42);
