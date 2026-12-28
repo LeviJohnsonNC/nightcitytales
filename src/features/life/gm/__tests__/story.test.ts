@@ -71,6 +71,7 @@ vi.mock("@/features/campaign/worldTick", async (original) => ({
 const { commitLifeCheck, liveTurn, loadLife, settleOpenJob, takeTheJob } =
   await import("../../lifeOps");
 const { pendingFight, settleLifeFight, startLifeFight } = await import("../gmFightOps");
+const { bringAlong } = await import("../../lifeStoryOps");
 const { endStandoff } = await import("../standoffOps");
 const { loadLiveEncounter } = await import("../../__tests__/fightHarness");
 const { saveLiveEncounter } = await import("@/features/campaign/encounterState");
@@ -459,6 +460,31 @@ describe("how it ends", () => {
     expect(db.situations.some((s) => s.title.includes("Lowball"))).toBe(true);
     await settleOpenJob(CAMPAIGN_ID);
     expect(db.vitals.eurobucks).toBe(before + agreed * 2);
+  });
+
+  it("says whether everybody came home, which takes somebody to bring", async () => {
+    already("mag.warn", "nat.found", "nat.hear", "two", "ume.saw", "bay.lockers", "bull.talks");
+    already("trace.truth", "trace.owns", "nat.with", "road", "road.over");
+    const mate = { ...db.npcs[0]!, id: "row-ada", npc_id: "ada", name: "Ada Quill", disposition: 3 };
+    db.npcs.push({ ...mate, data: { met: { role: "medtech", at: "g6", day: 1 } } } as typeof mate);
+    const start = structuredClone(db);
+    const end = async (friend: boolean, dead?: string) => {
+      db = structuredClone(start);
+      if (friend) await bringAlong(CAMPAIGN_ID, "ada");
+      if (dead) {
+        already("x");
+        const { data } = db.events.at(-1)! as unknown as { data: { story: object } };
+        data.story = { ...data.story, did: [], dead: [dead] };
+      }
+      at("camp");
+      await say("I walk her in through the gate", doing("camp.air"));
+      await settleOpenJob(CAMPAIGN_ID);
+      return readStoryEnd(receipt())!.home;
+    };
+    expect(await end(true)).toBe(true);
+    expect(await end(false)).toBeUndefined();
+    // Somebody who never came at them is somebody who did not come home.
+    expect(await end(true, "ume")).toBeUndefined();
   });
 
   it("can be sold out for a flat price, and pays nothing when the days run out", async () => {

@@ -202,20 +202,23 @@ export async function noteHunt(bundle: Hunt, what: keyof typeof HUNT): Promise<b
   });
   return true;
 }
+/** Words as well as names. Asking for a song is not asking after Song Ha-eun, unless it is
+ * written the way a name is in the middle of what they said. */
+const ALSO_A_WORD = ["the", "von", "van", "der", "song"];
 /** Whether this is about whoever they are after: by any of their names, or in so many words. */
 export function aboutEnemy(bundle: Pick<Hunt, "npcs">, words: string): boolean {
   const name = enemyOf(bundle.npcs)?.name;
   if (!name) return false;
   if (/\bmy enem(y|ies)\b/i.test(words)) return true;
   const said = words.toLowerCase();
+  if (said.includes(name.toLowerCase())) return true;
   return name
-    .toLowerCase()
     .split(/[^\p{L}\p{N}]+/u)
-    .some(
-      (part) =>
-        part.length > 2 &&
-        !["the", "von", "van", "der"].includes(part) &&
-        new RegExp(`(^|[^\\p{L}])${part}([^\\p{L}]|$)`, "u").test(said),
+    .filter((part) => part.length > 2)
+    .some((part) =>
+      ALSO_A_WORD.includes(part.toLowerCase())
+        ? new RegExp(`\\p{Ll}[ ,]+${part}([^\\p{L}]|$)`, "u").test(words)
+        : new RegExp(`(^|[^\\p{L}])${part.toLowerCase()}([^\\p{L}]|$)`, "u").test(said),
     );
 }
 /** A won roll that was about finding them turns up where they go. What the player learns by it,

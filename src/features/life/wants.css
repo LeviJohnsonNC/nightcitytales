@@ -173,32 +173,39 @@
 }
 .want-doors {
   display: grid;
+  gap: 0.6rem;
+}
+.want-doors ul {
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.4rem;
 }
 .want-doors button {
-  display: grid;
-  width: 100%;
-  min-height: 48px;
-  gap: 0.15rem;
-  padding: 0.55rem 0.75rem;
+  min-height: 44px;
+  padding: 0.4rem 0.8rem;
   border: 1px solid #4a464f;
   background: #201e25;
-  text-align: left;
+  color: #fff;
+  font: 600 0.88rem/1.2 var(--font-display);
   cursor: pointer;
 }
-.want-doors button:hover:not(:disabled) {
+.want-doors button:hover:not(:disabled),
+.want-doors button[aria-pressed="true"] {
   border-color: var(--color-ember);
-  background: #2a2430;
+  background: #3a1f33;
 }
 .want-doors button:disabled {
+  cursor: default;
   opacity: 0.55;
 }
-.want-doors b {
-  color: #fff;
-  font: 700 0.95rem/1.2 var(--font-display);
+.want-doors .want-knock {
+  width: 100%;
+  margin-top: 0.5rem;
+  border-color: var(--color-ember);
+  background: var(--color-ember);
+  color: #160a12;
+  font-weight: 700;
 }
-.want-doors span {
-  color: #c4bfc6;
-  font-size: 0.82rem;
-  line-height: 1.35;
+.want-doors .want-knock:hover:not(:disabled) {
+  background: #ff6bb3;
 }

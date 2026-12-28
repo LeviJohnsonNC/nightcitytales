@@ -10,6 +10,7 @@ import screamsheetData from "@/data/atlas/screamsheet.json";
 import { PLACE_FLAGS } from "../placeState";
 import { getPlace } from "../geography";
 import { placeChangedEventData } from "../ledger";
+import { WANTS } from "../origins";
 import { REPUTATION } from "../rulesData";
 import {
   JOB_HEADLINE_ORDER,
@@ -243,6 +244,28 @@ describe("what a job prints", () => {
     for (const item of sheet(events)) {
       expect(`${item.headline} ${item.deck ?? ""}`).not.toMatch(/[{}]/);
     }
+  });
+});
+
+describe("what somebody wanted", () => {
+  const reached = (want: string, rung: number, all = false) =>
+    row("want_reached", { want, rung, day: 9, says: "Something.", ...(all && { all }) });
+
+  it("is news once it is all theirs, and not a rung before", () => {
+    for (const { id } of WANTS) {
+      expect(sheet([reached(id, 0), reached(id, 1)])).toEqual([]);
+      const items = sheet([reached(id, 0), reached(id, 1), reached(id, 2, true)]);
+      expect(items, id).toHaveLength(1);
+      expect(items[0]).toMatchObject({ kind: "want", day: 9 });
+      expect(items[0]!.headline).not.toMatch(/[{}]/);
+      // Only one of them is a name, and only that one prints it.
+      expect(items[0]!.headline.includes(HANDLE)).toBe(id === "name");
+      expect(items[0]!.deck ?? "").not.toContain(HANDLE);
+    }
+    expect(Object.keys(screamsheetData.wants).sort()).toEqual(WANTS.map((w) => w.id).sort());
+  });
+  it("is nothing at all for a want nobody has heard of", () => {
+    expect(sheet([reached("money", 2, true)])).toEqual([]);
   });
 });
 

@@ -7,6 +7,7 @@ import {
   deedLevel,
   JOB_TIERS,
   jobTierFor,
+  REPUTATION_CAP,
   REPUTATION_JOB_CAP,
   reputationFrom,
 } from "../reputation";
@@ -59,6 +60,22 @@ describe("Reputation", () => {
     expect(rep.level).toBe(3);
     expect(rep.deeds).toBe(2);
     expect(rep.whoKnows).toBe(REPUTATION.levels.find((l) => l.level === 3)!.whoKnows);
+  });
+});
+
+describe("past what one job can do", () => {
+  const big = job({ seen: 1, named: 1, loud: 1 }, 4000);
+  const good = job({ seen: 1, loud: 1 }, 1500);
+  it("takes a second night like the first, and stops there", () => {
+    expect(deedLevel(big)).toBe(REPUTATION_JOB_CAP);
+    expect(reputationFrom([big]).level).toBe(REPUTATION_JOB_CAP);
+    expect(reputationFrom([big, job({}), job({ clean: 1 })]).level).toBe(REPUTATION_JOB_CAP);
+    expect(reputationFrom([big, big]).level).toBe(REPUTATION_CAP);
+    expect(reputationFrom([big, big, big, big]).level).toBe(REPUTATION_CAP);
+  });
+  it("is not come by without the first of them", () => {
+    expect(deedLevel(good)).toBeLessThan(REPUTATION_JOB_CAP);
+    expect(reputationFrom([good, good, good, good]).level).toBe(deedLevel(good));
   });
 });
 

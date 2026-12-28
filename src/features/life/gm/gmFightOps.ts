@@ -330,17 +330,17 @@ const hurtIn = (events: readonly Row[]) =>
     return !!hit?.playerTarget && hit.criticalInjury;
   });
 
-/** Whoever they came here for was on the other side of it: looked in the eye, and with nowhere
- * left to run to, done with. */
+/** Whoever they came here for was on the other side of it: looked in the eye, and done with too
+ * unless they got away. */
 async function facedThem(
   bundle: LifeBundle,
   { fight }: Pick<Started, "fight">,
   /** Who got away from a fight they won. Null for one they did not. */
-  ran: readonly { id: string }[] | null,
+  ran: LifeFightResult["ran"] | null,
 ): Promise<void> {
   const foe = fight.against.find((p) => p.id === enemyKeyOf(bundle.npcs));
   if (!foe) return;
-  await noteHunt(bundle, ran && !ran.some((p) => p.id === foe.id) ? "beaten" : "faced");
+  await noteHunt(bundle, ran && !ran.some((p) => p.id === foe.id && !p.gaveUp) ? "beaten" : "faced");
 }
 
 /** What a fight does to people and to the job on the table, which are both facts: asked

@@ -307,6 +307,7 @@ export async function settleAftermath(input: AftermathInput): Promise<AftermathR
         title: story.title,
         after: story.after,
         ...(story.news && { news: story.news }),
+        ...(story.home && { home: true as const }),
       },
     }),
     payment,

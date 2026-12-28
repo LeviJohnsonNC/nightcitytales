@@ -499,8 +499,9 @@ facade variety, final artwork, lighting and deployed playtest acceptance remain.
 A second, larger pass is planned in four parts:
 [Character creation, rebuilt](docs/character-creation-plan.md). It replaces most of what the phases below
 made, keeping the interview. Parts 1 and 2, from the fixer to the story read back, are
-built at `/test-create`. Part 1 has been played; part 2 waits for the owner. Part 3 makes the game act on every answer.
-`/create` is unchanged until the last part.
+built at `/test-create`. Part 3 has the game act on every answer: who they know, who wants them dead, who pays and supplies
+them, what they wear and what they want. Nobody can be saved with those answers yet, so it is first played with the last part,
+which is the street (gear, chrome, clothes, a home) and the switch. `/create` is unchanged until then.
 
 Creation was faithful, reasonably stylish, and a form: step one asked how much
 paperwork you wanted, twenty Lifepath tables sat in compact rows behind a "roll
@@ -850,8 +851,9 @@ What it found, 100 careers a row, 180 days, 500eb to start, every Role evenly:
   so it stays a decision; but it means the quietest play has no climb in work at
   all. Whether that is wanted is the owner's.
 - **The climb has a flat second half.** A loud crew reaches the Reputation cap
-  (6) and serious work by about day 40, and from there nothing new arrives in
-  work or name; Reputation 7+ is unreachable (the open question above). What is
+  and serious work by about day 40, and from there nothing new arrives in
+  work or name. The cap was 6 and is 7 since character creation's part 3: a second big
+  night, for somebody already at 6. Nothing earns 8 or more. What is
   left to climb is the Role Rank (a Rank every 10–20 awards at 300–600 I.P.) and
   Skills.
 - **The first Role Rank takes about nine weeks of weekly jobs** (day 63 at a job

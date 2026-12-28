@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   buildingsFor,
   DISTRICTS,
+  enemiesOffered,
   FACTIONS,
   isPlayersWord,
   openMatters,
@@ -18,7 +19,7 @@ import {
 } from "@/engine";
 import { LEDGER_EVENTS, readWantReachedEventData } from "@/engine/ledger";
 import { WANTED } from "@/engine/homeRoom";
-import { madeCharacter } from "@/features/campaign/__tests__/startingCharacter";
+import { madeCharacter, seedWhere } from "@/features/campaign/__tests__/startingCharacter";
 import { campaignHome } from "@/features/campaign/home";
 import { peopleIn } from "@/features/campaign/people";
 import { pickDoor } from "@/features/campaign/wants";
@@ -29,7 +30,7 @@ import { rollPendingCheck } from "@/features/play/rollCheck";
 import type { CampaignEvent, Json } from "@/lib/backend";
 import type { Ground } from "../../__tests__/fightHarness";
 import { CAMPAIGN_ID, freshDb, makeCharacter, type Db } from "../../__tests__/lifeTurnHarness";
-import { enemyKeyOf } from "../../wantOps";
+import { aboutEnemy, enemyKeyOf } from "../../wantOps";
 import type { GmAsk, GmTurn } from "../schema";
 
 let db: Db = freshDb();
@@ -124,6 +125,7 @@ const ASK = {
   ...{ skill: "streetwise", against: "", dv: 13, win: "somebody talks", lose: "nobody does" },
   ...{ cash: "none", bet: 0, item: "", past: [], learns: false, step: "" },
 } as unknown as GmTurn["roll"];
+const dealsSong = (seed: number) => enemiesOffered(seed).some((e) => e.name === "Song Ha-eun");
 let jobs = 0;
 /** A job finished well, for whoever, against whoever. */
 async function job(factionId: FactionId | null = null, met = true) {
@@ -350,6 +352,16 @@ describe("blood", () => {
   it("is not found by losing, or by asking about something else", async () => {
     expect((await find("Ask about NAME", 2)).at).toBe(0);
     expect((await find("Ask about the weather")).at).toBe(0);
+    expect(aboutEnemy({ npcs: [] }, "my enemy")).toBe(false);
+    for (const [words, about] of [
+      ["Ask the band to play a song", false],
+      ["Ask after Song Ha-eun", true],
+      ["has ha-eun been in", true],
+      ["where does my enemy sleep", true],
+    ] as const) {
+      await begin("blood", "solo", { enemy: "Song Ha-eun", seed: seedWhere(dealsSong) });
+      expect([words, aboutEnemy(db, words)]).toEqual([words, about]);
+    }
     expect((await find("Lift a wallet", 9, { win: "you have it" })).at).toBe(0);
   });
   it("is them, when they are where the card says they will be", async () => {
@@ -382,7 +394,7 @@ describe("blood", () => {
   });
   it("ends in a fight with them, and not in one with somebody else, or one they ran from", async () => {
     const plain = { as: "street", gender: "", color: "", hair: "", hair_color: "", by: "" };
-    const fight = async (who: string, ran: boolean) => {
+    const fight = async (who: string, how: object) => {
       await begin("blood");
       const them = who || enemy().name;
       const out = { at: "here", light: "lamps", walls: "brick", state: "worn" };
@@ -398,14 +410,16 @@ describe("blood", () => {
       const keeper = new FightKeeper(CAMPAIGN_ID, 3, live, saved, undefined, async () => undefined);
       const state = structuredClone(resume(live, saved));
       for (const f of Object.values(state.fighters))
-        if (f.side === "them") Object.assign(f, ran ? { fled: true, gone: true } : { down: true });
+        if (f.side === "them") Object.assign(f, { down: true, ...how });
       state.outcome = "won";
       await keeper.keep({ state, events: [] });
       await settleLifeFight(CAMPAIGN_ID);
       return (await want()).at;
     };
-    expect(await fight("the bouncer", false)).toBe(0);
-    expect(await fight("", false)).toBe(3);
+    expect(await fight("the bouncer", {})).toBe(0);
+    expect(await fight("", { gone: true })).toBe(2);
+    expect(await fight("", { gaveUp: true })).toBe(3);
+    expect(await fight("", {})).toBe(3);
     expect(WANTED.map((g) => g.id)).toContain("w_blood");
   });
 });

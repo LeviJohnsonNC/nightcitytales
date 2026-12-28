@@ -318,6 +318,23 @@ describe("what was said to somebody", () => {
   });
 });
 
+describe("what they want", () => {
+  const at = (...done: boolean[]) =>
+    snapshotOf({
+      clock: { day: 1, minute: 0 },
+      vitals: { eurobucks: 0, hp_current: 1, humanity_current: 1 },
+      npcs: [],
+      pressure: [],
+      want: { rungs: done.map((d) => ({ done: d })), landed: ["One.", "Two.", "Three."] },
+    });
+  it("says so the turn a rung is reached, and never again", () => {
+    const [none, one] = [at(false, false, false), at(false, true, false)];
+    expect(receiptsBetween(none, one).map((r) => [r.text, r.tone])).toEqual([["Two.", "good"]]);
+    expect(receiptsBetween(one, one)).toEqual([]);
+    expect(receiptsBetween(snap(), one).some((r) => r.key.startsWith("want"))).toBe(false);
+  });
+});
+
 describe("something nobody can buy", () => {
   const home = (given?: Record<string, string>) =>
     snapshotOf({

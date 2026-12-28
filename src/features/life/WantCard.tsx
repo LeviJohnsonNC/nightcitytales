@@ -4,16 +4,16 @@
  * (`engine/wants.ts`). It says how far along they are and where the next step might be, and
  * asks for nothing but whose door it is, once, from whoever wants in somewhere.
  */
+import { useState } from "react";
 import { Check, ChevronRight } from "lucide-react";
 import { FACTIONS, getFaction, getPlace, type FactionId, type WantNext, type WantNow } from "@/engine";
 import { PlaceName } from "@/features/atlas/PlaceName";
-import { formatMoney } from "@/features/status/statusModel";
 import { cn } from "@/lib/utils";
 import "./wants.css";
 
 type Bar = NonNullable<WantNext["bar"]>;
 function countOf({ at, of, what }: Bar): string {
-  if (what === "eb") return `${formatMoney(at)} of ${formatMoney(of)}`;
+  if (what === "eb") return `${at.toLocaleString("en-US")} of ${of.toLocaleString("en-US")}eb`;
   if (what === "Reputation") return `Reputation ${at} of ${of}`;
   if (what === "standing") return `Standing ${at} of ${of}`;
   return what === "found" ? `${at} of ${of} found` : `${at} of ${of}`;
@@ -48,19 +48,38 @@ export function WantStrip({ want, onOpen }: { want: WantNow; onOpen: () => void 
   );
 }
 
-/** Whose door it is. Only somebody who wants in somewhere is asked. */
+/** Whose door it is. Only somebody who wants in somewhere is asked, and only once, so the
+ * first press says who they are and the second one means it. */
 function Doors({ onPick, busy }: { onPick: (id: FactionId) => void; busy: boolean }) {
+  const [at, setAt] = useState<FactionId | null>(null);
+  const door = at && getFaction(at);
   return (
-    <ul className="want-doors">
-      {FACTIONS.map(({ id, name, blurb }) => (
-        <li key={id}>
-          <button type="button" disabled={busy} onClick={() => onPick(id)}>
-            <b>{name}</b>
-            <span>{blurb}</span>
-          </button>
-        </li>
-      ))}
-    </ul>
+    <div className="want-doors">
+      <ul>
+        {FACTIONS.map(({ id, name }) => (
+          <li key={id}>
+            <button type="button" aria-pressed={id === at} disabled={busy} onClick={() => setAt(id)}>
+              {name}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div aria-live="polite">
+        {door && (
+          <>
+            <p>{door.blurb}</p>
+            <button
+              type="button"
+              className="want-knock"
+              disabled={busy}
+              onClick={() => onPick(door.id)}
+            >
+              That's the door
+            </button>
+          </>
+        )}
+      </div>
+    </div>
   );
 }
 

@@ -652,7 +652,16 @@ not in the JSON, or the next run will drop them. Re-running it should leave
   Act two is `past.ts` and `readback.ts` beside it. New answers ride in the general Lifepath under `you` (`readYou`), and each also
   files the book's old rows, so nothing that reads a Lifepath has to change: `past.test.ts` throws the dice for whole characters
   and holds that. Its lists are `engine/origins.ts`, `yourPeople.ts`, `tenDice.ts`, `sayings.ts` and `badNight.ts` over data of the
-  same kind (`houseRule: true`). What a card promises is not acted on by the game until part 3, so do not send `/create` there before.
+  same kind (`houseRule: true`). `/create` goes there in part 4.
+  What a card promises, the game does, for whoever has the answer (`campaign/you.ts` reads it; somebody without one plays exactly as
+  before). `engine/startingLife.ts` works out what a campaign starts with (somebody who pays, a shop that knows them, what the enemy
+  left, what is owed, the bad night) and `campaign/startingLife.ts` writes it beside `ensureCast`, each thing as a value under an id of
+  its own, so a dropped line or a second tab never gives anything twice. `campaign/fromBefore.ts` is who rings with work, `outfits.ts`
+  the +1 for being dressed for the room, and `whoTheyAre` the read-back as the GM is told it. A new card needs a gain and a price that
+  something reads: `startingLife.test.ts` starts a campaign for every row there is.
+  What they want is `engine/wants.ts` over `wants.json`: three rungs each, measured on every load off things already recorded
+  (`life/wantOps.ts` gathers them), written down once as a `want_reached` row, and theirs from then on. The GM is told and can never
+  give one. The top one is a headline, something for the home and people who have heard, and never a bonus.
   A bad night is played once and stays played, the points and the dice are both kept, and `lookLike` is written down when the first
   picture is taken: a face nobody has touched is otherwise guessed from answers still to come. `camera.ts` is the one place that asks for
   a paid picture, only on a press and only for somebody signed in.
@@ -714,7 +723,9 @@ not in the JSON, or the next run will drop them. Re-running it should leave
   band, priced by the engine, with up to three pins stored as a `goals_pinned`
   ledger event. The Growth chip follows the first pin. It is a price list, not
   a quest board — nothing on it is generated or offered, and people are kept
-  off it on purpose. People are `PeopleStrip`: five faces with a disposition ring, the rest
+  off it on purpose. The one exception is at the top of it: what the character said they want
+  (`WantCard.tsx`, and a strip under their face), which the player picked and the engine only
+  measures (below). People are `PeopleStrip`: five faces with a disposition ring, the rest
   and the faction standings behind "All". `hudModel.ts` holds the bands, pips and
   who is worth a tile; they are a look, not a rule. Vitals flash and the
   balance counts when they change (`useChange.ts`), and stay still under reduced motion.
@@ -1250,7 +1261,8 @@ publishing.ts` moves a faction's clock DOWN and their standing with it, and it
   (`job-tiers.json`) is enforced by which job seed `pickJobSeed` draws, never by
   editing a job. A generated story takes its fee from the tier in its id. A new way to earn Reputation is a new row in
   `reputation-deeds.json` read from something the engine already recorded, not
-  a number the narrator supplies.
+  a number the narrator supplies. One job goes as high as word of mouth does (`jobCap`); the
+  Level above it takes a second night nearly as big, from somebody already that well known (`print`).
   A rise is told, not diffed: Reputation and the tier move at settlement, where
   no Life turn sees them change, so `features/campaign/climbNews.ts` reads the
   latest `job_settled` against the ones before it (`climbFromLastJob`). Aftermath
