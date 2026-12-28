@@ -1,5 +1,7 @@
 import { contactAt } from "../../play/people/lightReach";
 import { skyOf } from "./lamps";
+import { AMBLE } from "@/features/skirmish/figures/stroll";
+import { pocket, pivot } from "@/features/likeness/models/stance";
 import { clothing } from "@/features/likeness/dress";
 /** Whoever lives here: walking about, using what there is, and lit by the room they are in. */
 import {
@@ -260,6 +262,7 @@ export class Person {
   /** Metres a second, now. */
   private speed = 0;
   private idle = 0;
+  private pocket = false;
   private bits: Bit[] = [];
   /** The bag, swinging on its chain: how far over, and how fast. */
   private readonly swing = { x: 0, y: 0, vx: 0, vy: 0 };
@@ -283,11 +286,18 @@ export class Person {
     const request = ++this.fitting;
     const { body, head } = figureOf(look, null);
     const layers = clothing(look, body, head);
-    await this.studio.load(layers.map((p) => p.part));
+    await this.studio.load(
+      layers.map((p) => p.part),
+      [look],
+      "room",
+    );
     if (request !== this.fitting) return false;
+    this.pocket = look.signature === "vex";
     const pose = look.style
       ? bearing(look.style.role, look.kit, look.style.wardrobe.attitude, injury, hurt)
-      : null;
+      : this.pocket
+        ? bearing("solo")
+        : null;
     // An inventory refresh at the workbench should not make the player stand up.
     if (clothesOnly && this.body) {
       this.body.bearing = pose;
@@ -306,8 +316,8 @@ export class Person {
     next.strolls = true;
     next.bearing = pose;
     next.quiet = this.still;
-    next.idleAt = 0;
-    next.as = IDLE(0);
+    next.idleAt = this.pocket ? null : 0;
+    next.as = this.pocket ? pocket(0) : IDLE(0);
     next.settle();
     this.body = next;
     this.parts = layers;
@@ -456,8 +466,11 @@ export class Person {
       } else {
         this.idle += dt;
         this.speed = body.pace = 0;
-        body.idleAt = this.idle;
-        body.as = IDLE(body.bearing || this.still ? 0 : this.idle);
+        if (this.pocket) body.as = pocket(this.still ? 0 : this.idle);
+        else {
+          body.idleAt = this.idle;
+          body.as = IDLE(body.bearing || this.still ? 0 : this.idle);
+        }
       }
     }
     body.update(dt * 1000);
@@ -499,9 +512,11 @@ export class Person {
       body.at = { x: body.at.x + (d.x / far) * left, y: body.at.y + (d.y / far) * left };
       left = 0;
     }
-    body.as = null;
-    body.brisk = 9;
     body.pace = this.way.length ? this.speed : 0;
+    const turning = body.face - body.heading;
+    const angle = Math.atan2(Math.sin(turning), Math.cos(turning));
+    body.as = body.pace <= AMBLE ? pivot(IDLE(0), angle) : null;
+    body.brisk = body.as ? Math.min(9, 4.85 / Math.max(0.1, Math.abs(angle))) : 9;
     const step = body.footfalls;
     if (step !== null && this.step !== null && step !== this.step) this.footstep();
     this.step = step;

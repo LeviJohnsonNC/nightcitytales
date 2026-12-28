@@ -6,6 +6,7 @@ import { BUILT } from "@/features/play/people/figureParts";
 import type { Bones } from "@/features/play/people/bones";
 import { cross, dot, type V } from "@/features/play/people/frames";
 import { CAST, figureOf, kindOf } from "../skirmishCast";
+import { clothing } from "@/features/likeness/dress";
 import { Body } from "./body";
 import { CALL, INJECT, OFFER, PLACE, REACH, RELOAD, SHOUT, WEAVE, type Move } from "./moves";
 import { RIGHT, Studio, UP, WIDE, type Sitter } from "./studio";
@@ -26,16 +27,12 @@ const FLOURISH: Record<CharacterId, Move> = {
   nomad: RELOAD.long,
 };
 const partsOf = (who: CharacterId, armed: boolean) => {
-  const { colors, hat } = CAST[who].look;
+  const { colors } = CAST[who].look;
   const { body, head, held } = figureOf(
     CAST[who].look,
     armed ? kindOf(characterOf(who).guns[0]!) : null,
   );
-  return [
-    { part: body, colors },
-    { part: head, colors: { ...colors, ...hat } },
-    ...(held ? [{ part: held, colors }] : []),
-  ];
+  return [...clothing(CAST[who].look, body, head), ...(held ? [{ part: held, colors }] : [])];
 };
 const bodyOf = (who: CharacterId, armed: boolean, turned: number) => {
   const { manner, look } = CAST[who];
@@ -97,7 +94,11 @@ export class Portrait {
   ) {}
   async show(who: CharacterId) {
     this.wanted = who;
-    await this.studio.load(partsOf(who, true).map((p) => p.part));
+    await this.studio.load(
+      partsOf(who, true).map((p) => p.part),
+      [CAST[who].look],
+      "portrait",
+    );
     if (this.wanted !== who) return;
     this.who = who;
     this.body = bodyOf(who, true, 0.42);
@@ -145,7 +146,11 @@ export class Portrait {
 /** Head and shoulders of one of them, from the crown to the collarbone. */
 export async function mugshot(who: CharacterId, width: number, height: number) {
   const studio = new Studio(1024, 1024);
-  await studio.load(partsOf(who, false).map((p) => p.part));
+  await studio.load(
+    partsOf(who, false).map((p) => p.part),
+    [CAST[who].look],
+    "portrait",
+  );
   const body = bodyOf(who, false, 0.35);
   const metre = height / 0.58;
   const sitter = sitterOf(who, body, false);

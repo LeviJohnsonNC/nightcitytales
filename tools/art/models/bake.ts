@@ -4,6 +4,8 @@ import { writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { MAGIC, STRIDE, readModel } from "@/features/likeness/models/format";
 import { Sculpt, WIDTH, clamp } from "./mesh";
+import { cuts } from "./cuts";
+import { ports } from "./ports";
 import { head } from "./head";
 import { shades } from "./glasses";
 import { outfit } from "./outfit";
@@ -13,6 +15,8 @@ import { rifle } from "./rifle";
 function assemble(room: boolean) {
   const m = new Sculpt(room);
   head(m);
+  cuts(m);
+  ports(m);
   shades(m);
   outfit(m);
   cargo(m);

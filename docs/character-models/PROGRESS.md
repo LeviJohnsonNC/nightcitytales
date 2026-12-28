@@ -13,3 +13,21 @@ Next — Bake shared textured geometry and fit multiple faces to the existing sk
 Prepared the original Solo surfaces and eight new bare heads for production. Split clothing, shadows, palms and visible chrome by side. The offline packer in tools/art/models round-tripped both meshes (162,793 bytes board and 706,538 detail). Scoped Prettier/ESLint, three decoding/coverage tests and project typecheck passed, exit 0. The first checkpoint adds assets and tools only. No live Studio wiring yet. #595 finished 2/2 jobs.
 
 Next — Wire the new materials and packed meshes to Studio. Verify Vex under the game's own lights before adding cut and wardrobe variants.
+
+## 2026-12-28 01:10:56 UTC · codex/night-city-character-models at 01a6cc49
+
+Draft [#597](https://github.com/LeviJohnsonNC/nightcitytales/pull/597) pushed at 01a6cc49. Local wiring in Studio, clothing, person, portraits, preview, Troupe and skirmishCast now uses a shared GPU library and reuses the regular actor bones, layer list, shadow transform, wounds and cut state. Only stock Vex has the signature Solo. Initial scoped lint flagged a helper named use, now renamed. Checks underway. Hair, outfit families, cyberware fit and visual parity remain in development.
+
+Next — Exercise the live draw path in the apartment and a local model grid. Check Vex against the study and tune before reviewing the whole cast.
+
+## 2026-12-28 01:25:19 UTC · codex/night-city-character-models at 01a6cc49
+
+The preview rendered Vex, Ember, Rook and Echo on Chromium Metal. Reviewed front, side and rear, separated the bare cranium from the hero haircut, removed the duplicate throat and adjusted the lip mask. Also exercised all 14 haircut choices. Early integration passed typecheck, scoped lint and 336 focused tests before adding the remaining hair, mask and optics geometry. These edits are still local. Old class clothing and occupational headgear still need their distinct forms. Captures and logs include first, heads1/2, hair1–4, cuts1.
+
+Next — Check the current face and hand pass in both browser engines, preserve the approved stance, then checkpoint it in #597. Continue with stock headgear, wardrobe and equipment rather than treating a face-only review as the full cast.
+
+## 2026-12-28 01:32:25 UTC · codex/night-city-character-models at 01a6cc49
+
+Local live Studio integration in src/features/{home/stage,skirmish,likeness}, tools/art/models, tools/scenes/cast-{home,study}.mjs and public/images/people/models. Chromium Metal and WebKit previews show four pilots (portWeb), plus all hair choices on Chromium. Fixed a conflict with the apartment's texture units. Vex reached both day and night floor targets without GL errors (vexRoom2). Passed scoped lint, 568 tests in 33 files and typecheck after correcting a test fixture to use the suit outfit. Reran all six model tests on the corrected fixture. Generator checkpoint 01a6cc49 passed its two CI jobs.
+
+Next — Push the live integration to draft #597. Replace the shared test jacket with fitted wardrobes and headgear, verify armor, chrome and the full cast, then review motion and performance. Hold for full verification.

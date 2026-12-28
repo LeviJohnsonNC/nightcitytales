@@ -1,0 +1,240 @@
+import { BASE_FACE, type Likeness } from "@/engine/likeness";
+import { hex, PLAIN } from "@/features/play/people/peoplePaint";
+import { BUILT, type FigurePart } from "@/features/play/people/figureParts";
+import type { Look } from "@/features/skirmish/skirmishCast";
+
+/** Plate registration in 1774 x 887 source pixels. Per shot: eye line and
+ * spacing, nose, mouth, chin, then the profile's nose and ear. Skin is a
+ * cheek sample used for white balance, never a restriction on the palette. */
+export const PLATES = {
+  vex: [447.5, 402, 97.5, 515, 612, 767, 980, 1447, 443, "#97624c"],
+  sol: [423, 369, 105, 510, 610, 780, 959, 1464, 424, "#a3694c"],
+  jax: [439, 358, 107, 494, 600, 767, 982, 1483, 414, "#7b513e"],
+  kai: [430, 373, 102, 509, 609, 758, 991, 1445, 414, "#b27d64"],
+  oscar: [436, 364, 109, 512, 612, 780, 967, 1460, 427, "#b07c6a"],
+  kaia: [421, 376, 112, 523, 616, 756, 990, 1467, 419, "#925e49"],
+  ren: [429, 378, 103, 531, 617, 750, 993, 1443, 422, "#be9075"],
+  vera: [433, 382, 106, 516, 615, 760, 981, 1475, 430, "#bb836c"],
+  ada: [430, 394, 108, 527, 623, 768, 972, 1455, 431, "#c38f7c"],
+} as const;
+export type Plate = keyof typeof PLATES;
+
+function plateFor(f: Likeness, woman: boolean): Plate {
+  if (f.age === "weathered") return woman ? "vera" : "oscar";
+  if (f.eyes === "narrow" || f.eyes === "hooded") return woman ? "ren" : "kai";
+  if (f.nose === "wide" || hex(f.skin)[0] < 144) return woman ? "kaia" : "jax";
+  if (woman) {
+    if (f.freckles || f.face === "round") return "ada";
+    if (f.age === "mature" || f.face === "square" || f.face === "long") return "vera";
+    return f.face === "angular" ? "kaia" : "ren";
+  }
+  if (f.face === "round" || f.face === "heart") return "kai";
+  return f.age === "mature" && f.face === "long" ? "oscar" : "sol";
+}
+
+/** Stock looks carry a head and a palette. The same head is available to
+ * a player as independent choices, including optics and facial hair. */
+function fromHead(look: Look): Likeness {
+  const { head, colors } = look;
+  const color = colors.hair ?? PLAIN.hair;
+  const eyes = ["optics", "visor", "jaw", "riot"].includes(head);
+  const age = ["thinning", "baldbeard"].includes(head) ? "weathered" : "smooth";
+  const beard = head.endsWith("beard") ? "full" : head.endsWith("stubble") ? "stubble" : "none";
+  const styles: Record<string, Likeness["hair"]> = {
+    buzz: "buzz",
+    fade: "fade",
+    mohawk: "mohawk",
+    locs: "braids",
+    braid: "braids",
+    long: "long",
+    undercut: "undercut",
+    bun: "bun",
+    ponytail: "ponytail",
+    bob: "bob",
+    afro: "afro",
+    messy: "spikes",
+    bald: "bald",
+    baldshades: "bald",
+    thinning: "buzz",
+    swept: "undercut",
+    visor: "undercut",
+    jaw: "buzz",
+    goggles: "ponytail",
+    optics: "fade",
+  };
+  const variant = hex(color).reduce((a, b) => a + b, 0) % 6;
+  const face = (["angular", "square", "heart", "round", "long", "oval"] as const)[variant]!;
+  return {
+    ...BASE_FACE,
+    frame: look.build === "w" ? "curved" : "straight",
+    skin: colors.skin ?? PLAIN.skin,
+    color,
+    hair: styles[head.replace(/(beard|stubble)$/, "")] ?? "crop",
+    face,
+    beard,
+    age,
+    eyes: variant === 5 ? "hooded" : "almond",
+    optics: head.endsWith("shades") ? "mirrorshades" : eyes ? "cybernetic" : "natural",
+    iris: eyes ? (colors.glow ?? PLAIN.glow) : variant === 3 ? "#658980" : "#8c5635",
+  };
+}
+const rgb = (c: string) => hex(c).map((n) => n / 255);
+const cache = new WeakMap<Look, Design>();
+export type Design = ReturnType<typeof cut>;
+export function design(look: Look) {
+  let result = cache.get(look);
+  if (!result) cache.set(look, (result = cut(look)));
+  return result;
+}
+function cut(look: Look) {
+  const { chrome, kit, likeness } = look;
+  const f = likeness ?? fromHead(look);
+  const woman = look.build === "w";
+  const vex = look.signature === "vex";
+  const plate = vex ? "vex" : plateFor(f, woman);
+  const [x, y, half, nose, mouth, chin, profile, ear, row, sample] = PLATES[plate];
+  const wear = kit?.layer ?? look.wear;
+  const line = BUILT[("body-" + wear + "-" + look.build) as FigurePart];
+  const clothes = { ...PLAIN, ...look.colors };
+  const shape = (
+    {
+      oval: [-0.05, 0, 0, 0],
+      angular: [-0.036, 0.04, -0.043, 0],
+      square: [0.086, 0.035, 0.03, -0.02],
+      round: [0.08, 0.1, 0.121, -0.09],
+      heart: [-0.097, 0.048, -0.03, -0.02],
+      long: [-0.08, -0.05, -0.047, 0.1],
+    } as const
+  )[f.face];
+  const bulk = likeness
+    ? { lean: -0.12, regular: 0, athletic: 0.12, broad: 0.19 }[f.build]
+    : (line?.build ?? 1) - 1;
+  const hand = (side: "left" | "right") =>
+    chrome?.sites.find((l) => l.side === side && l.site === "arm")?.finish;
+  const metal = (side: "left" | "right") =>
+    (vex && side === "left") || (!!hand(side) && hand(side) !== "realskinn_covering");
+  const eye = (side: string) => chrome?.sites.find((l) => l.site === "eye" && l.side === side);
+  const parts = new Set([
+    "head",
+    vex ? "solo" : "base",
+    "rider",
+    "sleeves",
+    "pants",
+    "boots",
+    "belt",
+    "satchel",
+    metal("right") ? "metalR" : "handR",
+    metal("left") ? "metalL" : "handL",
+  ]);
+  if (vex || f.metal === "earrings" || f.metal === "both") parts.add("earrings");
+  if (!vex && !kit?.head && f.hair !== "bald") parts.add("hair-" + f.hair);
+  if (!vex && (f.metal === "septum" || f.metal === "both")) parts.add("septum");
+  if (!vex && f.beard !== "none") {
+    parts.add("beard-" + f.beard);
+    if (["goatee", "full"].includes(f.beard)) parts.add("beard-mustache");
+  }
+  if (vex) {
+    parts.add("vex");
+    parts.add("bridge");
+  }
+  if (
+    f.optics === "mirrorshades" ||
+    kit?.glasses === "mirrorshades" ||
+    kit?.glasses === "smart_glasses"
+  )
+    parts.add("shades");
+  if (!eye("left") && !eye("right") && f.optics === "cybernetic") {
+    parts.add("opticR");
+    parts.add("opticL");
+  }
+  if (chrome?.threading) parts.add("seams");
+  if (chrome?.tattoo) parts.add("tattoo");
+  for (const limb of chrome?.sites ?? []) {
+    const id = limb.side === "right" ? "R" : "L";
+    if (limb.site === "eye") {
+      parts.add("optic" + id);
+      parts.add("eye" + id);
+      if (limb.options.includes("targeting_scope") || limb.options.includes("cybereye_dartgun"))
+        parts.add("scope" + id);
+    }
+    if (limb.site === "ear" && !kit?.head) {
+      parts.add("ear" + id);
+      if (limb.options.includes("sensor_array")) parts.add("array" + id);
+    }
+  }
+  const skin = rgb(f.skin),
+    base = rgb(sample);
+  const multi = skin.map((s, i) => (s * 0.78 + base[i]! * 0.22) / Math.max(base[i]!, 0.06));
+  return {
+    f,
+    plate,
+    marks: new Float32Array([
+      f.hair === "bald"
+        ? 0
+        : f.hair === "buzz"
+          ? 2
+          : ["fade", "mohawk", "undercut"].includes(f.hair)
+            ? 3
+            : 1,
+      { none: 0, stubble: 1, goatee: 2, mustache: 3, full: 4 }[f.beard],
+      { natural: 0, luminous: 1, cybernetic: 2, mirrorshades: 0 }[f.optics],
+      0,
+      { none: 0, liner: 1, crimson: 2, plum: 3 }[f.makeup],
+      { none: 0, brow: 1, cheek: 2 }[f.scar],
+      { none: 0, teardrop: 1, circuit: 2, sleeves: 3 }[f.ink],
+      0,
+      Number(f.freckles),
+      Number(!!chrome?.tattoo),
+      { smooth: 0, mature: 1, weathered: 2 }[f.age],
+      Number(!!chrome?.chemskin),
+      Number(!!eye("right")),
+      Number(!!eye("left")),
+      0,
+      0,
+    ]),
+    hair: new Float32Array([
+      f.length === "shorter" ? -1 : f.length === "longer" ? 1 : 0,
+      f.accent ? 1 : 0,
+      chrome?.techhair ? 1 : 0,
+      f.hair === "braids" ? 1 : 0,
+    ]),
+    parts,
+    wear,
+    look,
+    registration: new Float32Array([
+      x,
+      y,
+      half,
+      nose,
+      mouth,
+      chin,
+      profile,
+      ear,
+      row,
+      vex ? 1 : 0,
+      woman ? 1 : 0,
+      bulk,
+    ]),
+    shape: new Float32Array(vex ? [0, 0, 0, 0] : shape),
+    nose: new Float32Array([
+      { straight: 0, wide: 0.18, narrow: -0.14, crooked: 0.03 }[f.nose],
+      f.nose === "crooked" ? 1 : 0,
+      { natural: 0, fine: -1, heavy: 1, arched: 0.55 }[f.brow],
+      { almond: 0, narrow: -0.24, wide: 0.2, hooded: -0.11 }[f.eyes],
+    ]),
+    palette: new Float32Array([
+      ...(vex ? [1, 1, 1] : multi),
+      ...skin,
+      ...rgb(f.iris),
+      ...rgb(f.color),
+      ...rgb(f.accent ?? f.color),
+      ...rgb(clothes.top),
+      ...rgb(clothes.inner),
+      ...rgb(clothes.bottom),
+      ...rgb(clothes.trim),
+      ...rgb(chrome?.color ?? clothes.glow),
+      ...rgb(clothes.metal),
+      ...rgb(clothes.extra),
+    ]),
+  };
+}

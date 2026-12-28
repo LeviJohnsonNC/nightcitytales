@@ -1,0 +1,169 @@
+import { BONES, type Bones } from "@/features/play/people/bones";
+import { type V, dot } from "@/features/play/people/frames";
+import { turnBy } from "@/features/skirmish/figures/body";
+import type { Sitter } from "@/features/skirmish/figures/studio";
+import type { Look } from "@/features/skirmish/skirmishCast";
+import { bind, gripArc, smooth, supporting } from "./hands";
+import { design, type Design } from "./design";
+import { library, sheets, type GL, type Mode } from "./library";
+
+export type LightView = { to: V; right: V; up: V; key: V; side?: number; t?: number };
+function transforms(out: Float32Array, rest: Bones, pose: Bones, heading: number) {
+  const turn = turnBy(heading);
+  for (let i = 0; i < BONES.length; i++) {
+    const bone = BONES[i]!;
+    const r = rest[bone],
+      f = pose[bone];
+    const s = 1 / dot(r.x, r.x);
+    const x = turn(f.x),
+      y = turn(f.y),
+      z = turn(f.z),
+      o = turn(f.o);
+    const b = i * 16;
+    for (let j = 0; j < 3; j++) {
+      const row = b + j;
+      for (let k = 0; k < 3; k++)
+        out[row + k * 4] = s * (x[j]! * r.x[k]! + y[j]! * r.y[k]! + z[j]! * r.z[k]!);
+      out[row + 12] = o[j]! - out[row]! * r.o[0] - out[row + 4]! * r.o[1] - out[row + 8]! * r.o[2];
+    }
+    out[b + 15] = 1;
+  }
+}
+
+const CLOSED = new Float32Array(8);
+const DARK = [0, 0, 0, 0];
+const materials = Object.entries(sheets);
+
+/** Draw the new surfaces in the same depth, stencil and lighting pass
+ * as the remaining armor, devices, weapons and non-human subjects. */
+export class Models {
+  private ready = false;
+  private warned = false;
+  private bank?: ReturnType<typeof library>;
+  private readonly skin = new Float32Array(BONES.length * 16);
+  private mode: Mode = "board";
+  private seen = new Set<Look>();
+  constructor(private readonly gl: GL) {}
+  async load(looks: Iterable<Look>, mode: Mode = "board") {
+    this.mode = mode;
+    const plates = new Set([...looks].map((l) => design(l).plate));
+    if (!plates.size) return;
+    try {
+      const bank = library(this.gl);
+      await bank.load(plates, mode);
+      if (this.gl.isContextLost()) return;
+      this.bank = bank;
+      this.ready = true;
+      for (const l of looks) this.seen.add(l);
+    } catch (error) {
+      // The previous .fig parts are loaded alongside this bank so an
+      // unavailable image or shader never costs a player their actor.
+      if (!this.warned && !this.gl.isContextLost()) {
+        console.warn("Using compact figures for unavailable character art", error);
+        this.warned = true;
+      }
+    }
+  }
+  restore() {
+    this.ready = false;
+    void this.load(this.seen, this.mode);
+  }
+  draw(
+    who: Sitter,
+    view: readonly number[],
+    from: LightView,
+    alpha: number,
+    rims: readonly [V, V],
+    off: Float32Array,
+    wounds: Float32Array,
+  ) {
+    const look = who.parts[0]?.look;
+    if (!this.ready || !look || who.room) return;
+    const outfit = design(look);
+    const bank = this.bank!;
+    const { falls, bones, heading, expression, fingers, flat } = who;
+    const gl = this.gl;
+    const face = bank.textures.get(outfit.plate);
+    if (!bank.board || !face) return;
+    const shape =
+      !falls && (this.mode === "portrait" || from.side !== undefined) && bank.detail
+        ? bank.detail
+        : bank.board;
+    const { program, u } = bank.light;
+    const carry = who.parts.some((p) => p.part === "held-rifle" && !p.mount);
+    transforms(this.skin, bind, carry ? supporting(bones) : bones, heading);
+    gl.useProgram(program);
+    gl.bindVertexArray(shape.vao);
+    gl.uniformMatrix4fv(u("skin"), false, this.skin);
+    gl.uniformMatrix4fv(u("view"), false, view);
+    gl.uniform4fv(u("expression"), expression ?? DARK);
+    gl.uniform4fv(u("hand"), fingers ?? CLOSED);
+    gl.uniform3fv(u("arc"), gripArc);
+    gl.uniform1fv(u("missing"), off);
+    gl.uniform4fv(u("drape"), who.drape ?? DARK);
+    gl.uniform4fv(u("reg"), outfit.registration);
+    gl.uniform4fv(u("profileShape"), outfit.shape);
+    gl.uniform4fv(u("features"), outfit.nose);
+    gl.uniform4fv(u("style"), outfit.hair);
+    const [x, y, z] = bones.handR.o,
+      hip = bones.pelvis.o;
+    gl.uniform1f(
+      u("pocket"),
+      smooth(0.098, 0.034, Math.hypot(x - hip[0] - 0.16, y - hip[1] - 0.032, z - hip[2] - 0.043)),
+    );
+    gl.uniform1f(u("alpha"), alpha);
+    gl.uniform1i(u("flatPass"), falls ? 1 : 0);
+    gl.uniform4fv(u("flatColor"), flat ? [...flat.color, flat.by] : DARK);
+    if (!falls) {
+      this.light(outfit, who, from, rims, wounds);
+      const bindSampler = (slot: number, name: string, texture: WebGLTexture) => {
+        gl.activeTexture(gl.TEXTURE0 + slot);
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        gl.uniform1i(u(name), slot);
+      };
+      // The apartment keeps its district and comparison shadow map on
+      // units 4 and 5 between draws. The legacy print atlas uses 15.
+      bindSampler(6, "portrait", face);
+      materials.forEach(([sampler, file], i) =>
+        bindSampler(7 + i, sampler, bank.textures.get(file) ?? face),
+      );
+      gl.activeTexture(gl.TEXTURE0);
+    }
+    for (const p of shape.pieces) {
+      const count = falls ? p.shadow : p.count;
+      if (count && (outfit.parts.has(p.name) || (carry && p.name === "rifle")))
+        gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, (falls ? p.start : p.first) * 4);
+    }
+    gl.bindVertexArray(null);
+    return { carry };
+  }
+  private light(
+    outfit: Design,
+    who: Sitter,
+    from: LightView,
+    rims: readonly [V, V],
+    wounds: Float32Array,
+  ) {
+    const gl = this.gl,
+      { u } = this.bank!.light;
+    const { right, up, key, to } = from;
+    const { flash } = who;
+    gl.uniform4fv(u("wound"), wounds);
+    gl.uniform3fv(u("paint"), outfit.palette);
+    gl.uniform4fv(u("marks"), outfit.marks);
+    gl.uniform2f(u("insert"), from.side ?? 0, from.t ?? 0);
+    gl.uniform3fv(u("key"), key);
+    gl.uniform3fv(u("to"), to);
+    gl.uniform3fv(u("right"), right);
+    gl.uniform3fv(u("up"), up);
+    gl.uniform3fv(u("low"), who.low);
+    gl.uniform3fv(u("high"), who.high);
+    gl.uniform3fv(u("warm"), rims[0]);
+    gl.uniform3fv(u("cool"), rims[1]);
+    gl.uniform4fv(u("flash"), flash ? [...flash.color, flash.power] : [0, 0, 0, 0]);
+    gl.uniform3fv(u("source"), flash?.at ?? [0, 0, 1]);
+    gl.uniform1f(u("cut"), flash?.cut ?? -1);
+    gl.uniform3fv(u("fixture"), who.source?.color ?? [0, 0, 0]);
+    gl.uniform3fv(u("bounce"), who.source?.way ?? [0, 0, 1]);
+  }
+}

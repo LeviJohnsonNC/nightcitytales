@@ -1,4 +1,4 @@
-**Models · 2026-12-28 01:05:28 UTC** · codex/night-city-character-models from e1928373, checked through e1928373. [Evidence and checkpoints](character-models/PROGRESS.md). Wire the new materials and packed meshes to Studio. Verify Vex under the game's own lights before adding cut and wardrobe variants.
+**Models · 2026-12-28 01:32:25 UTC** · codex/night-city-character-models from e1928373, checked through 01a6cc49. [Evidence and checkpoints](character-models/PROGRESS.md). Push the live integration to draft #597. Replace the shared test jacket with fitted wardrobes and headgear, verify armor, chrome and the full cast, then review motion and performance. Hold for full verification.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

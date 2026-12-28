@@ -104,7 +104,11 @@ export class Preview {
     const { body, head, held } = figureOf(look, kind);
     const layers = clothing(look, body, head, kind);
     if (held) layers.push({ part: held, colors: look.colors });
-    await this.studio.load(layers.map((p) => p.part));
+    await this.studio.load(
+      layers.map((p) => p.part),
+      [look],
+      "portrait",
+    );
     if (request !== this.wanted) return;
     const style = bearing(role, look.kit, look.style?.wardrobe.attitude, injury, hurt);
     const spec = BUILT[body]!,

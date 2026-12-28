@@ -3,6 +3,9 @@
  * Its own small picture, kept off the page: each person in a patch of it, just big enough.
  * The board takes the patches and stands them on the floor, so the sorting, the fading and
  * the room are still the board's. */
+import { Models, type LightView } from "../../likeness/models/renderer";
+import type { Mode } from "../../likeness/models/library";
+import type { Look } from "../skirmishCast";
 import { remainingBodySp } from "@/engine/skirmish/enlist";
 import type { Likeness } from "@/engine/likeness";
 import type { Chrome, Device } from "../../likeness/chrome";
@@ -39,6 +42,7 @@ const CUTS: Record<Equipment["layer"], number> = {
   clubber: 9,
 };
 export type Dressed = {
+  look?: Look;
   print?:
     | { tile: number; layer: Equipment["layer"]; woman: boolean; armored: boolean; dye: number[] }
     | undefined;
@@ -170,6 +174,7 @@ export class Studio {
   private readonly guest: boolean;
   private readonly gl: WebGL2RenderingContext;
   private program!: WebGLProgram;
+  private models!: Models;
   private closed = false;
   private atlas: WebGLTexture | null = null;
   private readonly at = new Map<string, WebGLUniformLocation | null>();
@@ -230,6 +235,8 @@ export class Studio {
   }
   private begin() {
     const { gl } = this;
+    if (this.models) this.models.restore();
+    else this.models = new Models(gl);
     this.at.clear();
     const shader = (type: number, source: string) => {
       const made = gl.createShader(type)!;
@@ -270,9 +277,15 @@ export class Studio {
   // A new dye/pose may be selected while the first garment is still
   // arriving. Upload that part once, and let a failed load be retried.
   private readonly loading = new Map<FigurePart, Promise<void>>();
-  async load(parts: Iterable<FigurePart>): Promise<void> {
-    await Promise.all(
-      [...new Set(parts)].map((part) => {
+  async load(
+    parts: Iterable<FigurePart>,
+    looks: Iterable<Look> = [],
+    mode: Mode = "board",
+  ): Promise<void> {
+    if (this.closed) return;
+    await Promise.all([
+      this.models.load(looks, mode),
+      ...[...new Set(parts)].map((part) => {
         if (this.parts.has(part) || this.closed) return;
         let work = this.loading.get(part);
         if (!work) {
@@ -281,7 +294,7 @@ export class Studio {
         }
         return work;
       }),
-    );
+    ]);
   }
   private async fetchPart(part: FigurePart) {
     const answer = await fetch(figureUrl(part));
@@ -619,7 +632,7 @@ export class Studio {
     gl.uniform3fv(this.where("uKey"), key);
     gl.uniform3fv(this.where("uTo"), to);
     gl.uniform3fv(this.where("uRimWay"), [...rim(-1, 0.35, -0.35), ...rim(1, 0.3, -0.35)]);
-    this.sit(sitter, turn(sitter.heading), m, fade);
+    this.sit(sitter, turn(sitter.heading), m, fade, from);
   }
   /** How much smaller than asked they had to be drawn to fit. */
   scale = 1;
@@ -651,7 +664,13 @@ export class Studio {
       (2 * foot.x) / width - 1, 1 - (2 * foot.y) / height, 0, 1,
     ];
   }
-  private sit(sitter: Sitter, to: (v: V) => V, view: readonly number[], fade: number) {
+  private sit(
+    sitter: Sitter,
+    to: (v: V) => V,
+    view: readonly number[],
+    fade: number,
+    from: LightView = { to: TO, right: RIGHT, up: UP, key: KEY },
+  ) {
     const { gl } = this;
     const placed = (f: Frame): Frame => ({ o: to(f.o), x: to(f.x), y: to(f.y), z: to(f.z) });
     const where = Object.fromEntries(
@@ -715,6 +734,8 @@ export class Studio {
     gl.uniform4fv(this.where("uFingers[0]"), sitter.fingers ?? CLOSED);
     gl.uniform4fv(this.where("uDrape"), sitter.drape ?? [0, 0, 0, 0]);
     gl.uniform4fv(this.where("uExpression"), sitter.expression ?? [0, 0, 0, 0]);
+    const rendered = this.models.draw(sitter, view, from, fade, this.rims, this.off, wounds);
+    if (rendered) gl.useProgram(this.program);
     let moved = false;
     for (const {
       part,
@@ -732,6 +753,13 @@ export class Studio {
       print,
       tailor,
     } of sitter.parts) {
+      if (
+        rendered &&
+        (part.startsWith("head-") ||
+          (part.startsWith("body-") && !hardware && !device && !armor) ||
+          (rendered.carry && part === "held-rifle" && !mount))
+      )
+        continue;
       if ((mount && carrier) || moved) {
         const grip = mount && carrier ? mountFrame(where, mount, carrier) : where.grip;
         transform(BONES.indexOf("grip"), grip);

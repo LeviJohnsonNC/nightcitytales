@@ -52,8 +52,33 @@ const skull = [
   [761, 59, 1086, 1128, 1180, 0, 16],
   [767, 2, 1116, 1120, 1124, 0, 16],
 ] as const;
+// Bald base. The hero's ridges belong to his hairstyle. Clear the
+// forehead on every other plate, with a round parietal arc and temples.
+const bare = [
+  [24, 0.8, 1351, 1353, 1355, 0, 32],
+  [29, 44, 1291, 1353, 1414, 0, 32],
+  [38, 74, 1254, 1353, 1461, 0, 32],
+  [59, 117, 1196, 1350, 1525, 0, 32],
+  [90, 157, 1148, 1352, 1579, 0, 32],
+  [137, 191, 1100, 1357, 1628, 0, 32],
+  [187, 213, 1079, 1370, 1661, 0, 32],
+  [245, 223, 1067, 1380, 1682, 0, 32],
+  [298, 223, 1062, 1390, 1689, 0, 32],
+  [341, 219, 1060, 1395, 1686, 0, 31],
+  ...skull
+    .filter((r) => r[0] >= 361)
+    .map(([y, r, x, m, b, w, n]) => [
+      y,
+      r * (1 - 0.062 * bell(y - 633, 86)),
+      x,
+      m,
+      b - 12 * bell(y - 443, 71),
+      w,
+      n,
+    ]),
+];
 const mm = 0.321;
-const xyz = (x: number, y: number, depth: number): V => [
+export const xyz = (x: number, y: number, depth: number): V => [
   x * mm,
   (1360 - depth) * mm - 2,
   1666 + (400 - y) * mm,
@@ -83,19 +108,20 @@ function plane(x: number, y: number) {
   );
 }
 const span = (y: number) => section(skull, y, 1);
-function point(a: number, y: number): Vertex {
-  const r = span(y),
+function point(a: number, y: number, clean = false): Vertex {
+  const rows = clean ? bare : skull;
+  const r = clean ? section(bare, y, 1) : span(y),
     s = Math.sin(a),
     c = Math.cos(a),
     x = r * s;
-  const middle = section(skull, y, 3),
-    back = section(skull, y, 4);
+  const middle = section(rows, y, 3),
+    back = section(rows, y, 4);
   const jaw = smooth(500, 614, y) * (1 - smooth(670, 766, y));
   // The profile includes the sharp break under the nose. Blend it out
   // towards the cheekbone so the philtrum ends inside the smile lines.
   const cheek = smooth(347, 442, y) * (1 - smooth(623, 745, y)) * smooth(34, 98, Math.abs(x));
   const midline = lerp(
-    section(skull, y, 2),
+    section(rows, y, 2),
     1086 + 6 * bell(y - 559, 40) - 11 * bell(y - 497, 46),
     cheek,
   );
@@ -103,37 +129,42 @@ function point(a: number, y: number): Vertex {
     c < 0
       ? lerp(middle, back, -c)
       : lerp(middle, midline, c ** (1.06 - 0.07 * jaw)) +
-        smooth(0, 0.29, c) * (plane(x, y) - section(skull, y, 5) * bell(x, section(skull, y, 6)));
+        smooth(0, 0.29, c) *
+          (plane(x, y) * (clean ? 0.76 : 1) -
+            section(rows, y, 5) * (clean ? 0.91 : 1) * bell(x, section(rows, y, 6)));
   // Turn across the cheek in the clear stretch between the eye and port.
   // Match the second view at the contact studs, keeping a single eyebrow.
-  const side = smooth(0.73, 0.38, c);
+  const side = clean ? smooth(0.683, 0.205, c) : smooth(0.73, 0.38, c);
   const h = smooth(227 - 29 * c, 101, y);
-  const rough =
-    h *
-    smooth(9, 48, y) *
-    (7 * Math.sin(9 * a + y * 0.014) +
-      3.2 * Math.sin(14 * a - y * 0.044) +
-      1.3 * Math.cos(19 * a + y * 0.066));
+  const rough = clean
+    ? 0
+    : h *
+      smooth(9, 48, y) *
+      (7 * Math.sin(9 * a + y * 0.014) +
+        3.2 * Math.sin(14 * a - y * 0.044) +
+        1.3 * Math.cos(19 * a + y * 0.066));
   depth -= rough * c;
   const lift = rough * smooth(175, 62, y);
   const v = y;
   const u = 447.5 - x;
-  const fitPort = section(
-    [
-      [338, 0],
-      [369, 12],
-      [380, 0],
-      [399, -15],
-      [421, -13],
-      [437, -10],
-      [458, -15],
-      [466, -7],
-      [482, 12],
-      [514, 0],
-    ],
-    y,
-    1,
-  );
+  const fitPort = clean
+    ? 0
+    : section(
+        [
+          [338, 0],
+          [369, 12],
+          [380, 0],
+          [399, -15],
+          [421, -13],
+          [437, -10],
+          [458, -15],
+          [466, -7],
+          [482, 12],
+          [514, 0],
+        ],
+        y,
+        1,
+      );
   const b =
     depth +
     fitPort *
@@ -141,7 +172,7 @@ function point(a: number, y: number): Vertex {
       smooth(322, 353, y) *
       (1 - smooth(484, 517, y));
   const q = clamp(b, 1054, back - 12);
-  const hair = smooth(236, 165, y);
+  const hair = clean ? 0 : smooth(236, 165, y);
   const fu =
     447.5 -
     (447.5 - u) * (1 - 0.07 * hair) -
@@ -157,7 +188,9 @@ function point(a: number, y: number): Vertex {
       0.26 * bell(q - 1420, 65) * bell(y - 455, 80),
   };
 }
-const skin = (x: number, y: number) => point(Math.asin(clamp(x / span(y), -1, 1)), y);
+export const skin = (x: number, y: number, clean = false) =>
+  point(Math.asin(clamp(x / span(y), -1, 1)), y, clean);
+export const scalp = (a: number, y: number) => point(a, Math.max(24, y), true).p;
 
 function ears(m: Sculpt, side: number) {
   // Edge of the helix, then a recess for the concha, tragus and antihelix.
@@ -206,6 +239,7 @@ function ears(m: Sculpt, side: number) {
     side < 0,
   );
   if (side === -1) {
+    m.part = "earrings";
     m.tube(
       "frame",
       9,
@@ -238,10 +272,11 @@ function throat(m: Sculpt) {
       c = Math.cos(a),
       y = lerp(438, 941, t);
     const base = smooth(618, 940, y);
-    const r = lerp(178, 218, base) - 5 * bell(y - 670, 72);
+    const r = lerp(165, 236, base) - 6 * bell(y - 670, 72);
     const depth =
-      1431 -
-      c * lerp(c > 0 ? 190 : 194, c > 0 ? 184 : 190, base) +
+      1430 -
+      19 * base -
+      c * lerp(c > 0 ? 172 : 166, c > 0 ? 206 : 200, base) +
       9 * bell(Math.abs(s) - 0.39, 0.12) * base;
     return {
       p: xyz(s * r, y, depth),
@@ -282,16 +317,16 @@ function contacts(m: Sculpt, side: number) {
     m.stud("brass", fix(u, v, 2.2), [0.38, 0.38, 0.5]);
   }
 }
-function lids(m: Sculpt, side: number) {
+function lids(m: Sculpt, side: number, clean = false) {
   // A strip of lid skin slides down over each cornea. The open edge is
   // tucked into the lash line, invisible until the rig actually blinks.
   m.patch("lid", 28, 11, (u, t) => {
     const x = side * lerp(45, 156, u);
     const arch = Math.sin(u * Math.PI) ** 0.8;
     const y = 409 - 9 * u - arch * (15 + 12 * (1 - t));
-    const top = skin(x, y);
+    const top = skin(x, y, clean);
     const p = add(top.p, [0, -0.3 - 1.61 * (1 - t), 0]);
-    const shut = skin(x, y + arch * t * 29);
+    const shut = skin(x, y + arch * t * 29, clean);
     const travel = add(shut.p, [0, 0.35 + 1.08 * Math.sin(t * Math.PI) - 0.98 * bell(t, 0.125), 0]);
     return {
       p,
@@ -404,10 +439,11 @@ function haircut(m: Sculpt) {
   }
   m.detail = false;
 }
-function stubble(m: Sculpt) {
+function stubble(m: Sculpt, kind: "stubble" | "full" | "goatee" | "mustache" | "vex" = "vex") {
   const random = noise(37579);
-  for (let i = 0; i < 1170; i++) {
-    const a = (random() - 0.5) * 3.03;
+  const moustache = kind === "mustache";
+  for (let i = 0; i < (moustache ? 480 : kind === "full" ? 2760 : 1170); i++) {
+    const a = (random() - 0.5) * (moustache ? 0.91 : kind === "goatee" ? 1.08 : 3.03);
     const start = section(
       [
         [0, 682],
@@ -422,21 +458,24 @@ function stubble(m: Sculpt) {
       1,
     );
     const end = 764 - 95 * smooth(0.12, 1.8, Math.abs(a));
-    const y = lerp(start, end, random());
-    const root = point(a, y).p;
+    const y = moustache ? lerp(548, 578, random()) + 94 * a * a : lerp(start, end, random());
+    const root = point(a, y, kind !== "vex").p;
     const side = Math.sin(a),
       front = Math.cos(a),
       rise = smooth(616, 744, y);
     const dir: V = [side, front, -rise * 1.64];
-    const fall = 1.15 + rise * 1.54 + random() * 1.24;
-    const sweep = (random() - 0.55) * 1.3;
+    const fuller = kind === "full" || kind === "goatee";
+    const fall = (1.15 + rise * 1.54 + random() * 1.24) * (fuller ? 2.67 : moustache ? 1.77 : 1);
+    const sweep = (random() - 0.55) * (fuller ? 3.5 : 1.3) + (moustache ? a * 8 : 0);
     const width = 0.044 + random() * 0.138;
-    m.patch("ink", 1, 2, (u, t) => {
+    m.patch(kind === "vex" ? "ink" : "scruff", 1, 2, (u, t) => {
       const across = sweep * t * t + (u - 0.5) * 2 * width * (1 - t * 0.95);
-      const reach = t * (1.04 + rise * 1.13) - 0.5 + 0.52 * Math.sin(t * Math.PI);
+      const reach =
+        (t * (1.04 + rise * 1.13) - 0.5 + 0.52 * Math.sin(t * Math.PI)) * (fuller ? 2.22 : 1);
       return {
         p: add(root, [side * reach + front * across, front * reach - side * across, -fall * t]),
         normal: dir,
+        uv: [140 + (i % 14) * 23, 670 + (i % 100) + t * 64],
         occlusion: 0.71,
       };
     });
@@ -445,13 +484,33 @@ function stubble(m: Sculpt) {
 export function head(m: Sculpt) {
   m.joint = "head";
   m.part = "head";
-  m.ring("head", 164, 143, (a, t) => point(a, lerp(9, 767, t)));
   throat(m);
-  for (const side of [-1, 1]) ears(m, side);
-  if (!m.room) for (const side of [-1, 1]) lids(m, side);
+  for (const side of [1, -1]) ears(m, side);
+  for (const clean of [false, true]) {
+    m.part = clean ? "base" : "solo";
+    m.ring("head", m.room ? 130 : 164, m.room ? 116 : 143, (a, t) =>
+      point(a, lerp(clean ? 24 : 9, 767, t), clean),
+    );
+    if (!m.room) for (const side of [-1, 1]) lids(m, side, clean);
+  }
   m.part = "vex";
   haircut(m);
   if (!m.room) stubble(m);
+  if (!m.room) {
+    for (const kind of ["full", "stubble", "goatee", "mustache"] as const) {
+      m.part = "beard-" + kind;
+      stubble(m, kind);
+    }
+  }
+  m.part = "septum";
+  const tip = skin(0, 546, true).p;
+  const hoop = (t: number): V => [
+    Math.cos(t * TAU) * 5.36,
+    tip[1] + 4.29,
+    tip[2] - 2.9 + Math.sin(t * TAU) * 6.26,
+  ];
+  m.tube("nickel", 8, 28, hoop, 1.13);
+  m.stud("brass", hoop(0.75), [1.76, 1.79, 1.76]);
   m.part = "bridge";
   for (const side of [-1, 1]) contacts(m, side);
 }

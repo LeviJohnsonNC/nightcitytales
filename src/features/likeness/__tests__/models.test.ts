@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
+import { BASE_FACE, CUTS } from "@/engine/likeness";
+import { CAST, type Look } from "@/features/skirmish/skirmishCast";
+import { design } from "../models/design";
 import { BONES } from "@/features/play/people/bones";
 import { FINISH, STRIDE, readModel } from "../models/format";
 
@@ -9,6 +12,58 @@ function bytes(tier: string) {
   return new Uint8Array(buffer).buffer;
 }
 describe("the models packed for Studio", () => {
+  const person: Look = { ...CAST.netrunner.look, likeness: { ...BASE_FACE, frame: "curved" } };
+  it("keeps Vex's signature limited to the stock Solo", () => {
+    expect(design(CAST.solo.look).plate).toBe("vex");
+    expect(design(CAST.solo.look).parts).toContain("metalL");
+    expect(design(person).plate).not.toBe("vex");
+    expect(design(person).parts).toContain("handL");
+    expect(design(person).parts).not.toContain("metalL");
+  });
+  it("keeps the same face through every haircut and a change of clothes", () => {
+    const base = design(person);
+    const models = ["board", "detail"].map(
+      (t) => new Set(readModel(bytes(t)).pieces.map((p) => p.name)),
+    );
+    for (const hair of CUTS) {
+      const next = design({
+        ...person,
+        wear: "suit",
+        likeness: { ...person.likeness!, hair, color: "#eecc55" },
+      });
+      expect(next.plate).toBe(base.plate);
+      expect(next.parts.has("hair-" + hair)).toBe(hair !== "bald");
+      for (const names of models)
+        for (const name of next.parts) expect(names.has(name), name).toBe(true);
+    }
+  });
+  it("places optical rails and audio sockets only at the chosen sites", () => {
+    const chrome: NonNullable<Look["chrome"]> = {
+      sites: [
+        { side: "left", site: "eye", options: ["targeting_scope"], finish: "alloy" },
+        { side: "right", site: "ear", options: ["sensor_array"], finish: "alloy" },
+        { side: "right", site: "arm", options: [], finish: "superchrome_covering" },
+        { side: "left", site: "arm", options: [], finish: "realskinn_covering" },
+      ],
+      devices: [],
+      installed: [],
+      techhair: false,
+      chemskin: false,
+      tattoo: false,
+      threading: false,
+      links: false,
+      watch: false,
+      woman: true,
+      sleeves: true,
+      metalgear: false,
+      color: "#fabc54",
+    };
+    const { parts } = design({ ...person, chrome });
+    for (const expectPart of ["eyeL", "scopeL", "earR", "arrayR", "metalR", "handL"])
+      expect(parts).toContain(expectPart);
+    for (const absent of ["eyeR", "scopeR", "earL", "arrayL", "metalL", "handR"])
+      expect(parts).not.toContain(absent);
+  });
   for (const tier of ["board", "detail"])
     it("can draw each packed " + tier + " surface and its own shadow", () => {
       const { vertices, indices, pieces } = readModel(bytes(tier));

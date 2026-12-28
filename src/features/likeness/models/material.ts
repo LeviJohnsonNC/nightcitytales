@@ -1,21 +1,26 @@
 import { BONES } from "@/features/play/people/bones";
+import { detail } from "./detail";
+import { complexion } from "./complexion";
+import { fit } from "./tailor";
+import { WOUNDS } from "@/features/skirmish/figures/shaders";
 import { FINISH as F } from "./format";
 
 export const vertex = `#version 300 es
 precision highp float;
-layout(location=0) in vec3 p;
-layout(location=1) in vec3 n;
-layout(location=2) in vec4 uv;
-layout(location=3) in vec3 material;
-layout(location=4) in vec3 joints;
-layout(location=5) in vec4 flex;
-
+layout(location=0) in vec3 position;
+layout(location=1) in vec4 normalFlex;
+layout(location=2) in vec4 pixel;
+layout(location=3) in vec4 info;
+layout(location=4) in vec2 bones;
+layout(location=5) in vec3 travel;
+${fit}
 uniform mat4 view;
 uniform mat4 skin[${BONES.length}];
 uniform vec4 expression;
 uniform vec4 hand[2];
 uniform vec3 arc[2];
 uniform float pocket;
+uniform vec4 style;
 out vec3 N;
 out vec3 W;
 out vec3 bound;
@@ -23,10 +28,20 @@ out vec4 map;
 out vec2 finish;
 flat out int part;
 void main() {
+  vec3 p=position/16.;
+  vec4 flex=vec4(normalFlex.w,travel/32.);
+  vec3 joints=vec3(bones,info.w/255.);
+  vec3 material=vec3(info.xy/255.,info.z);
+  vec3 n=normalFlex.xyz/127.;
+  vec4 uv=pixel/8.;
+  lost=mix(missing[int(bones.x)],missing[int(bones.y)],joints.z);
   vec3 local=p;
   if(flex.x>=0.0){
     int j=int(flex.x+0.5);
-    if(j==9)local+=flex.yzw*pocket;
+    if(j==10){
+      float sway=min(1.,length(flex.yzw)/62.);
+      local+=flex.yzw*style.x+sway*1000.*vec3(drape.x,-drape.y,drape.z);
+    }else if(j==9)local+=flex.yzw*pocket;
     else if(j==8)local+=flex.yzw*expression.x;
     else {
       // A knuckle closes along an arc. Straight interpolation alone
@@ -40,6 +55,7 @@ void main() {
     vec2 mouth=(uv.xy-vec2(uv.x<448.?381.:514.,602.))/vec2(33.,21.);
     local.z+=expression.z*1.72*exp(-dot(brow,brow))+expression.w*1.4*exp(-dot(mouth,mouth));
   }
+  local=fitTo(local,joints.x);
   mat4 bone=skin[int(joints.x+0.5)]*(1.-joints.z)+skin[int(joints.y+0.5)]*joints.z;
   vec4 world=bone*vec4(local*.001,1.);
   gl_Position=view*world;
@@ -65,9 +81,19 @@ uniform sampler2D crown;
 uniform sampler2D hide;
 uniform sampler2D sleeves;
 uniform sampler2D hardware;
+uniform sampler2D fibres;
+uniform sampler2D whiskersMap;
+uniform vec4 style;
 uniform vec3 key, to, right, up, low, high, warm, cool;
 uniform float alpha;
+in float lost;
 uniform bool flatPass;
+uniform vec4 flatColor;
+uniform vec4 wound[${WOUNDS}];
+uniform vec2 insert;
+uniform vec4 reg[3];
+uniform vec4 features;
+uniform vec3 paint[12];
 uniform vec4 expression;
 uniform vec4 flash;
 uniform vec3 source, fixture, bounce;
@@ -82,8 +108,15 @@ vec3 swatch(sampler2D art, vec2 size, vec4 uv, float by){
   return mix(a,b,by);
 }
 
+${complexion}
+${detail}
+float noise3d(vec3 p) {
+  return sin(p.x*61.+sin(p.y*47.)*1.7)*sin(p.y*53.+p.z*23.)*sin(p.z*71.-p.x*31.);
+}
 void main(){
-  if(flatPass){color=vec4(0.,0.,0.,alpha);return;}
+  vec3 rest=bound*.001;
+  if(lost>0.003 && lost+noise3d(rest*1.4)*.13>.5)discard;
+  if(flatPass||flatColor.a==1.){color=vec4(flatColor.rgb*alpha,alpha);return;}
   vec3 normal=normalize(N);
   float facing=sat(dot(normal,to));
   float fres=light(1.-facing,2.7);
@@ -97,17 +130,39 @@ void main(){
   bool hair=part==${F.hair};
   bool metal=part==${F.alloy} || part==${F.bright};
   float cornea=0.;
+  bool vex=reg[2].y>0.;
   if(part==${F.lid}){
+    if(!vex)uv=vec4(frontUV(uv.xy),frontUV(uv.zw));
     vec3 skin=texture(portrait,uv.zw/vec2(1774.,887.)).rgb;
     base=mix(texture(portrait,uv.xy/vec2(1774.,887.)).rgb,skin*vec3(.66,.549,.5),by);
+    if(!vex)base=dyedSkin(base,0.);
     glossy=.02;
+  }else if(part==${F.strand}||part==${F.nap}||part==${F.scruff}){
+    vec3 silk=texture(fibres,uv.xy/1254.,-.42).rgb;
+    float v=dot(silk,vec3(.45,.39,.16));
+    float tip=smoothstep(.58,.955,uv.z/256.);
+    float streak=clamp(uv.w/256.,0.,1.);
+    vec3 tint=mix(paint[3],paint[4],max(tip*mix(.54,1.,style.w),streak)*style.y);
+    float fibre=pow(max(.0001,v),.73);
+    base=(.163+fibre*1.62)*tint+max(0.,fibre-.235)*vec3(.22,.187,.16);
+    if(part==${F.nap}){
+       float fade=sat((uv.z/256.-.41)*1.9)*.68;
+       base=mix(base,paint[1]*(.7+v),.28+fade);
+    }
+    if(part==${F.scruff})base=paint[3]*(.47+fibre)+vec3(.16*fibre);
+    if(style.z>0.)base+=paint[9]*.55*pow(sat(v*1.7),3.);
+    glossy=part==${F.scruff}?.026:.066;hard=48.;hair=true;
   }else if(face || hair){
     vec2 eye=vec2(uv.x<448.?350.:545.,402.);
     vec2 offset=uv.xy-eye;
     cornea=(1.-smoothstep(.77,1.,length(offset/vec2(43.,13.))))*(1.-by)*(1.-expression.x*.94);
     uv.x-=expression.y*7.*cornea;
-    base=swatch(portrait,vec2(1774,887),uv,by);
-    if(scalp||neck){
+    if(!vex){
+      base=exposed(uv,by,scalp,neck,part==${F.face});
+      base=dyedSkin(base,cornea);
+      if(scalp)base=characterSkin(base,uv,eye,cornea,glint);
+    }else base=swatch(portrait,vec2(1774,887),uv,by);
+    if(vex&&(scalp||neck)){
       vec3 raw=vec3(bound.x,-bound.y-2.,1666.-bound.z)/.321+vec3(0.,1360.,400.);
 
       vec2 rear=vec2(456.+raw.x*.92,clamp(raw.z+6.-max(raw.z-612.,0.)*.62,34.,752.));
@@ -140,13 +195,15 @@ void main(){
     base=swatch(hide,vec2(1774,887),uv,by);
     glossy=.044;hard=36.;
     float red=smoothstep(.024,.19,base.r-base.g);
-    base*=mix(vec3(1.),vec3(1.033,.907,.829),red);
+    if(vex)base*=mix(vec3(1.),vec3(1.033,.907,.829),red);
+    else base=mix(dye(base,paint[5],.27),dye(base,paint[8],.29),red);
   }else if(part==${F.cloth}||part==${F.hide}||part==${F.skin}||metal){
     if(metal||part==${F.skin})base=swatch(sleeves,vec2(1536,1024),uv,by);
     else base=swatch(outfit,vec2(1536,1024),uv,by);
     if(part==${F.hide}) {glossy=.072;hard=34.;}
     if(part==${F.cloth}) {glossy=.019;hard=13.;}
-    if(part==${F.skin}) {base*=vec3(.93,.84,.79);glossy=.033;hard=27.;}
+    if(!vex&&part==${F.cloth})base=dye(base,paint[7],.238);
+    if(part==${F.skin}) {base*=vex?vec3(.93,.84,.79):paint[1]/vec3(.67,.46,.35);glossy=.033;hard=27.;}
     if(metal){
       base*=part==${F.bright}?vec3(.82,.87,.93):vec3(.72,.76,.8);
       glossy=.23;hard=62.;
@@ -156,10 +213,21 @@ void main(){
   }else if(part==${F.brass}){
     base=vec3(.58,.298,.131);glossy=.35;hard=41.;
   }else if(part==${F.lining}){
-    base=vec3(.445,.074,.048);glossy=.062;hard=45.;
+    base=vex?vec3(.445,.074,.048):paint[8]*.74;glossy=.062;hard=45.;
   }else if(part==${F.nickel}){base=vec3(.39,.375,.362);glossy=.4;hard=73.;}
   else if(part==${F.ink}){base=vec3(.047,.035,.032);glossy=.041;}
-  else if(part==${F.glow}) {base=vec3(0.,.72,.92);glint=.26;}
+  else if(part==${F.optic}) {base=paint[2];glint=.23;}
+  else if(part==${F.glow}) {base=vex?vec3(0.,.72,.92):paint[9];glint=.26;}
+  float wet=0.;
+  for(int i=0;i<${WOUNDS};i++)if(wound[i].w>0.){
+    vec3 d=rest-wound[i].xyz;
+    d.z*=d.z<0.?.52:1.15;
+    float radius=length(d)/wound[i].w+noise3d(rest)*.34+noise3d(rest*2.7)*.16;
+    wet=max(wet,1.-smoothstep(.72,1.,radius));
+  }
+  if(lost>.22)wet=1.;
+  base=mix(base,mix(vec3(.34,.032,.026),vec3(.16,.004,.021),wet),.94*wet);
+  glossy=mix(glossy,.21,wet);
   vec3 r=reflect(-to,normal);
   float x=dot(r,right),y=dot(r,up);
   vec3 bandlight=vec3(.69,.79,.86)*band(y,.42,.087)+
@@ -202,6 +270,15 @@ void main(){
     float spark=light(dot(normal,normalize(incoming+to)),hard);
     shade+=reflected*ao*((.21+.8*base)*(.21+.79*sat(dot(normal,incoming)))/(.38+1.4*d2)
       +glossy*spark*4./(.8+d2));
+  }
+  if(insert.x!=0.){
+    float gleam=band(r.z,.6-insert.y,.18);
+    shade+=mix(warm,cool,step(0.,insert.x))*(.031+.16*gleam)*fres;
+  }
+  if(flatColor.a>0.){
+    float stripe=smoothstep(.28,.8,sin(106.*W.z+W.x*8.));
+    vec3 trace=flatColor.rgb*(.31+fres*2.1+.33*stripe)+vec3(.52,.8,.92)*fres*fres;
+    shade=mix(shade,trace,flatColor.a);
   }
   color=vec4(clamp(shade,0.,1.)*alpha,alpha);
 }`;

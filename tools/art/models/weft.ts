@@ -1,0 +1,150 @@
+import { add, mul, unit, mix, sub, cross, type V } from "@/features/play/people/frames";
+import {
+  bell,
+  clamp,
+  lerp,
+  section,
+  smooth,
+  TAU,
+  type Tex,
+  type Vertex,
+  type Sculpt,
+  type Finish,
+} from "./mesh";
+import { scalp } from "./head";
+
+type Curve = (t: number) => V;
+export const radial = (a: number): V => [Math.sin(a), Math.cos(a), 0];
+export function spline(...knots: V[]): Curve {
+  const samples = knots.map((k, i) => [i / (knots.length - 1), ...k]);
+  return (t) => [section(samples, t, 1), section(samples, t, 2), section(samples, t, 3)];
+}
+export const line = (a: number) => {
+  const c = Math.cos(a),
+    s = Math.abs(Math.sin(a));
+  return (
+    lerp(209 + 14 * bell(s, 0.23), 548, smooth(0.57, -0.8, c)) +
+    58 * smooth(0.28, 0.96, s) -
+    24 * bell(c, 0.26) -
+    39 * bell(c - 0.47, 0.26) +
+    6 * Math.sin(7 * a) +
+    4 * Math.cos(13 * a)
+  );
+};
+export function above(a: number, y: number, h: number) {
+  const p = scalp(a, y);
+  const normal = unit([Math.sin(a), Math.cos(a), 1.31 * smooth(258, 31, y) + 6 * bell(y - 22, 34)]);
+  return add(p, mul(normal, h));
+}
+export type Fibre = "straight" | "wave" | "coil" | "braid";
+export function uv(kind: Fibre, u: number, t: number, mix: number, level = t): Tex {
+  const at = kind === "wave" || kind === "braid" ? 627 : 0;
+  const down = kind === "coil" || kind === "braid" ? 627 : 0;
+  return [at + 12 + clamp(u) * 602, down + 8 + clamp(t) * 606, level * 256, mix * 256, 0];
+}
+/** The last two coordinates drive the strand tip and the secondary dye.
+ * A lock is continuous around its curved spine even with only two columns
+ * visible on the small board. Individual flyaways are close-up only. */
+export function ribbon(
+  m: Sculpt,
+  path: Curve,
+  out: V | Curve,
+  width: number | ((t: number) => number),
+  texture: Fibre,
+  choice: number,
+  streak = 0,
+  depth = 0.39,
+  growth: V = [0, 0, 0],
+  n = 13,
+  finish: Finish = "strand",
+) {
+  const random = (v: number) => 0.5 + 0.5 * Math.sin(choice * 24.718 + v * 17.912);
+  const x = 0.023 + random(1) * 0.69,
+    shift = random(3) * 0.34;
+  let last = -1,
+    centre: V = [0, 0, 0],
+    normal = centre,
+    side = centre;
+  const whisp = typeof width === "number" && width < 1;
+  const steps = whisp ? 1 : m.room ? 5 : 4;
+  m.patch(
+    finish,
+    steps,
+    n,
+    (u, t) => {
+      if (last !== t) {
+        centre = path(t);
+        const axis = unit(sub(path(clamp(t + 0.001)), path(clamp(t - 0.001))));
+        const facing = typeof out === "function" ? out(t) : out;
+        side = unit(cross(axis, facing));
+        normal = unit(cross(side, axis));
+        last = t;
+      }
+      const w =
+        typeof width === "number"
+          ? width * (0.02 + Math.sin(t * Math.PI) ** 0.59) * (1.24 - 0.56 * t)
+          : width(t);
+      const arc = (u - 0.5) * (whisp ? 1.92 : 3.39);
+      const bend = add(mul(side, Math.sin(arc) * w), mul(normal, Math.cos(arc) * depth * w));
+      return {
+        p: add(centre, bend),
+        normal: unit(add(normal, mul(side, Math.sin(arc) * 0.62))),
+        uv: uv(texture, x + u * (0.066 + 0.16 * random(2)), shift + 0.59 * t, streak, t),
+        occlusion: (0.72 + random(7) * 0.28) * (0.82 + 0.18 * Math.cos(arc)),
+        flex: [10, ...mul(growth, t * t)],
+      };
+    },
+    false,
+    true,
+  );
+}
+export function globe(
+  m: Sculpt,
+  centre: V,
+  size: V,
+  kind: Fibre,
+  streak: number,
+  seed: number,
+  cols = 16,
+  rows = 10,
+) {
+  m.patch("strand", cols, rows, (u, t) => {
+    const a = u * TAU;
+    const b = lerp(0.012, Math.PI - 0.012, t);
+    const striation = 0.09 * Math.cos(3 * a + 4 * b) * Math.sin(b);
+    const dir: V = [Math.sin(a) * Math.sin(b), Math.cos(a) * Math.sin(b), Math.cos(b)];
+    return {
+      p: add(centre, dir.map((v, i) => v * size[i]! * (1 + striation)) as unknown as V),
+      normal: unit([dir[0] / size[0], dir[1] / size[1], dir[2] / size[2]]),
+      uv: uv(kind, 0.48 * seed + 0.51 * u, 0.31 * seed + 0.64 * t, streak, t),
+      occlusion: 0.83 + 0.15 * Math.cos(2 * a + seed * 7),
+    };
+  });
+}
+
+export function cap(
+  m: Sculpt,
+  kind: Fibre,
+  height: number,
+  edge: (a: number) => number = line,
+  flow = 0,
+  texture: Finish = "strand",
+) {
+  for (const s of [1, -1]) {
+    const path = (u: number, t: number): Vertex => {
+      const a = s * u * Math.PI;
+      const y = lerp(24, edge(a), t * t * 0.32 + t * 0.68);
+      const ridge = Math.sin(29 * a - 6 * t) * 0.52 + Math.sin(a * 43 + 4 * t) * 0.22;
+      const volume = height * (1 + 0.18 * ridge);
+      const h = lerp(volume, -2.7, smooth(0.89, 1, t));
+      const bend = flow * (1 - t) * 0.45 * s;
+      return {
+        p: above(a, y, h),
+        uv: uv(kind, u * 0.76 + 0.09 + 0.08 * Math.sin(bend + a), 0.03 + t * 0.93, 0.08 * ridge, t),
+        occlusion: 0.88 - 0.19 * smooth(0.85, 1, t),
+        flex: [10, 0, 0, Math.max(0, h - 5) * 0.43],
+      };
+    };
+    m.patch(texture, 49, 25, path, false, s < 0);
+  }
+}

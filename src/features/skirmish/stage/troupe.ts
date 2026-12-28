@@ -154,13 +154,18 @@ export class Troupe {
   /** And what somebody else would be, on top of that. */
   async fetch(state: Skirmish) {
     await this.loading;
-    await this.studio?.load(wardrobeOf(state, this.cast));
+    if (this.studio) await this.prepare(this.studio, state);
+  }
+  private prepare(studio: Studio, state: Skirmish) {
+    const looks = new Set<import("../skirmishCast").Look>();
+    const wardrobe = wardrobeOf(state, this.cast, looks);
+    return studio.load(wardrobe, looks);
   }
   private async open(state: Skirmish) {
     this.closed = false;
     const studio = new Studio(512, 256);
     try {
-      await studio.load(wardrobeOf(state, this.cast));
+      await this.prepare(studio, state);
     } catch (error) {
       studio.dispose();
       throw error;

@@ -22,6 +22,10 @@ export const FINISH = {
   panel: 18,
   prop: 19,
   lid: 20,
+  strand: 21,
+  nap: 22,
+  scruff: 23,
+  optic: 24,
 } as const;
 export type Finish = keyof typeof FINISH;
 

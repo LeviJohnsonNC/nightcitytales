@@ -1,0 +1,156 @@
+/** Local, deterministic contact sheet of the actual appearance preview.
+ * node tools/scenes/cast-study.mjs http://127.0.0.1:5837 /tmp/cast --metal
+ * Optional flags: list=solo,ember,rook,echo size=480 angles=0,38,92 full
+ */
+import { strict as assert } from "node:assert";
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { launchBrowser, positional, verifyRenderer } from "../art/models/browser.mjs";
+const [base, dir, ...args] = positional;
+if (!base || !dir || !["127.0.0.1", "localhost"].includes(new URL(base).hostname))
+  throw Error("Use a local Vite server");
+const opt = (arg, backup) =>
+  args.find((a) => a.startsWith(arg + "="))?.slice(arg.length + 1) ?? backup;
+const list = opt("list", "solo,ember,rook,echo").split(",");
+const angles = opt("angles", "24").split(",").map(Number);
+const size = Number(opt("size", "460")),
+  full = args.includes("full");
+const columns = Number(opt("cols", angles.length === 1 ? "4" : String(angles.length)));
+await mkdir(dir, { recursive: true });
+const browser = await launchBrowser();
+try {
+  const errors = [];
+  const page = await browser.newPage({
+    viewport: { width: 1200, height: 960 },
+    reducedMotion: "reduce",
+  });
+  page.on("pageerror", (e) => {
+    errors.push(e.message);
+    console.error(e.message);
+  });
+  page.on("console", (m) => {
+    if (
+      ["error", "warning"].includes(m.type()) &&
+      /compac[t] figures|GL_|shader|error|INVALID/i.test(m.text())
+    ) {
+      console.log(m.text().slice(0, 1100));
+      if (/compac[t] figures|GL_INVALID|GL_OUT_OF_MEMORY|WebGL: INVALID/.test(m.text()))
+        errors.push(m.text());
+    }
+  });
+  await page.route("**/*", (r) => {
+    const u = new URL(r.request().url());
+    if (u.origin !== new URL(base).origin) return r.abort();
+    if (u.pathname === "/cast-sheet")
+      return r.fulfill({
+        contentType: "text/html",
+        body: "<!doctype html><html><body></body></html>",
+      });
+    return r.continue();
+  });
+  await page.goto(base + "/cast-sheet");
+  const info = await page.evaluate(
+    async ({ size, full, list, angles, columns, args, query, light, pose }) => {
+      const [{ Preview }, { CAST }, { reviewDweller }, { design }, { BASE_FACE }] =
+        await Promise.all([
+          import("/src/features/likeness/preview.ts"),
+          import("/src/features/skirmish/skirmishCast.ts"),
+          import("/src/features/likeness/examples.ts"),
+          import("/src/features/likeness/models/design.ts"),
+          import("/src/engine/likeness.ts"),
+        ]);
+      const stage = document.createElement("canvas");
+      stage.width = size;
+      stage.height = full ? Math.round(size * 1.97) : size;
+      const preview = new Preview(stage);
+      const gl = stage.getContext("webgl2");
+      const ext = gl.getExtension("WEBGL_debug_renderer_info");
+      const sheet = document.createElement("canvas");
+      sheet.width = columns * stage.width;
+      sheet.height = Math.ceil((list.length * angles.length) / columns) * stage.height;
+      const pen = sheet.getContext("2d");
+      const subjects = [];
+      let i = 0;
+      for (const key of list) {
+        const params = new URLSearchParams(query);
+        params.set("model", key);
+        let look = reviewDweller(params)?.appearance ?? CAST[key]?.look;
+        const [subject, option, frame = "m"] = key.split("-");
+        if (["cut", "beard", "wear", "head", "face"].includes(subject)) {
+          const source = frame === "w" ? CAST.netrunner.look : CAST.medtech.look;
+          const face = {
+            ...BASE_FACE,
+            skin: source.colors.skin,
+            color: "#50312b",
+            frame: frame === "w" ? "curved" : "straight",
+          };
+          look = { ...source };
+          if (subject === "cut") look.likeness = { ...face, hair: option };
+          if (subject === "face") look.likeness = { ...face, face: option, hair: "bald" };
+          if (subject === "beard") look.likeness = { ...face, beard: option, hair: "buzz" };
+          if (subject === "head") look.head = option;
+          if (subject === "wear") look.wear = option;
+        }
+        if (look?.likeness && params.has("traits")) {
+          const update = JSON.parse(params.get("traits"));
+          look = { ...look, likeness: { ...look.likeness, ...update } };
+        }
+        if (!look) throw Error("No subject " + key);
+        const model = design(look);
+        await preview.dress(look, pose);
+        if (!preview.studio.models.ready) throw Error("Fallback used for " + key);
+        for (const angle of angles) {
+          preview.view(angle, !full, light, true);
+          const w = stage.width,
+            h = stage.height;
+          pen.save();
+          pen.translate((i % columns) * w, Math.floor(i / columns) * h);
+          const bg = pen.createLinearGradient(0, 0, w, h * 0.54);
+          bg.addColorStop(0, "#482029");
+          bg.addColorStop(0.52, "#1a151f");
+          bg.addColorStop(1, "#162432");
+          pen.fillStyle = bg;
+          pen.fillRect(0, 0, w, h);
+          pen.drawImage(stage, 0, 0);
+          if (!args.includes("clean")) {
+            pen.fillStyle = "#090912c9";
+            pen.fillRect(0, h - 27, Math.min(w, 180), 27);
+            pen.fillStyle = "#ffe2b3";
+            pen.font = "bold 14px monospace";
+            pen.fillText(key.toUpperCase() + " / " + angle, 9, h - 8);
+          }
+          pen.restore();
+          if (gl.getError() !== gl.NO_ERROR) throw Error("GL error " + key);
+          i++;
+        }
+        subjects.push([key, model.plate, model.f.hair, model.wear]);
+      }
+      document.body.style = "margin:0;background:#12131a";
+      document.body.append(sheet);
+      const renderer = gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
+      preview.dispose();
+      return { subjects, renderer, width: sheet.width, height: sheet.height };
+    },
+    {
+      size,
+      full,
+      list,
+      angles,
+      columns,
+      args,
+      query: opt("query", "guns="),
+      light: opt("light", "day"),
+      pose: opt("pose", "still"),
+    },
+  );
+  verifyRenderer(info.renderer);
+  console.log(JSON.stringify(info));
+  const image = await page.evaluate(
+    () => document.querySelector("canvas").toDataURL().split(",")[1],
+  );
+  await writeFile(join(dir, "Sheet.png"), Buffer.from(image, "base64"));
+  await writeFile(join(dir, "Check.json"), JSON.stringify(info, null, 2));
+  assert.deepEqual(errors, []);
+} finally {
+  await browser.close();
+}

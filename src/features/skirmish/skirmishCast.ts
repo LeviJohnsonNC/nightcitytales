@@ -25,7 +25,7 @@ export type Who = Pick<Fighter, "id" | "role" | "as" | "name">;
 export type CastId = CharacterId | PersonId;
 /** Clothes nobody wears who does not move (`tools/art/people/wardrobe.ts`). */
 type Wear = Appearance["wear"] | "breacher" | "hauler" | "sawbones";
-export type Look = Omit<Appearance, "wear"> & { wear: Wear };
+export type Look = Omit<Appearance, "wear"> & { wear: Wear; signature?: "vex" };
 export type Part = {
   name: string;
   /** What they are for, in a line. */
@@ -54,18 +54,23 @@ export const CAST: Record<CastId, Part> = {
     does: "Paid to walk in first. Hits hardest when nobody can hide.",
     voice: "low",
     manner: "runner",
-    look: look("runner", "m", "patch", 1.02, {
-      top: "#c9d2dc",
-      inner: "#23272f",
-      bottom: "#343b49",
-      shoes: "#22242a",
-      leather: "#2b2f38",
-      trim: "#37e0ff",
-      glow: "#37e0ff",
-      metal: "#a9b5c6",
-      skin: "#8a5a3c",
-      hair: "#e9edf2",
-    }),
+    // Only the named skirmish Solo has this signature outfit. Campaign
+    // players keep their own identity, wardrobe and installed hardware.
+    look: {
+      signature: "vex",
+      ...look("runner", "m", "shades", 1.02, {
+        top: "#30282a",
+        inner: "#232228",
+        bottom: "#292528",
+        shoes: "#252025",
+        leather: "#412a26",
+        trim: "#b53622",
+        glow: "#49dfff",
+        metal: "#a9b5c6",
+        skin: "#a66b50",
+        hair: "#241a18",
+      }),
+    },
   },
   netrunner: {
     name: "Null",
@@ -920,17 +925,25 @@ const THINGS: Partial<Record<CharacterId, readonly FigurePart[]>> = {
 };
 /** Everything anybody in this fight could be wearing or holding, whoever may turn up later
  * included, so that nobody stands at the door waiting for it. */
-export function wardrobeOf(state: Skirmish, cast: Casting = partOf): FigurePart[] {
+export function wardrobeOf(
+  state: Skirmish,
+  cast: Casting = partOf,
+  looks?: Set<Look>,
+): FigurePart[] {
+  if (state.who === "lawman")
+    for (const officer of [CAST.boyd, CAST.reyes]) looks?.add(officer.look);
   const parts = [...Object.values(state.fighters), ...stillToCome(state)]
     .filter((f) => f.role !== "turret" && f.role !== "officer")
-    .flatMap((f) =>
-      partsOf(cast(f, state.who), [
+    .flatMap((f) => {
+      const part = cast(f, state.who);
+      if (!part.thing) looks?.add(part.look);
+      return partsOf(part, [
         ...f.guns.map(kindOf),
         ...(f.blade ? [kindOfBlade(f.blade)] : []),
         ...(f.id === "you" ? (state.arms ?? []).map((a) => kindOfBlade(a.blade)) : []),
         ...(f.id === "you" && state.fitted.includes("wolvers") ? (["claws"] as const) : []),
-      ]),
-    );
+      ]);
+    });
   const tube =
     state.launcher || Object.keys(state.grenades).some((k) => grenadeOf(k as GrenadeId).flat);
   const theirs: FigurePart[] = [
