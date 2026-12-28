@@ -15,7 +15,7 @@ import { FINISH as F } from "./format";
 const nape = `
 float nape(vec3 p){
   float band=p.z+.008*p.x*p.x;
-  return (1.-smoothstep(-38.,-3.,p.y))*smoothstep(1550.,1606.,band)*(1.-smoothstep(1641.,1689.,band));
+  return (1.-smoothstep(-20.,4.,p.y))*smoothstep(1544.,1591.,band)*(1.-smoothstep(1651.,1693.,band));
 }
 `;
 
@@ -471,11 +471,13 @@ void main(){
       base=exposed(uv,by,scalp,neck,part==${F.face});
       float blend=(scalp||neck)?nape(bound):0.;
       if(blend>0.){
-        vec2 patchUV=vec2(reg[0].x+bound.x*1.72,193.-(bound.z-1612.)*1.63);
+        // Stay on the clean upper forehead. Brow creases read as a seam
+        // when that patch wraps around a short cut or a shaved nape.
+        vec2 patchUV=vec2(reg[0].x+bound.x*1.72,max(83.,122.-(bound.z-1612.)*1.12+.0027*bound.x*bound.x));
         vec3 patchColor=texture(portrait,patchUV/vec2(1774.,887.),-.36).rgb;
         float spine=gauss(bound.x,8.6);
         float fold=gauss(bound.z+.013*bound.x*bound.x-1622.,7.3);
-        base=mix(base,patchColor*(.76-.057*spine-.062*fold),blend);
+        base=mix(base,patchColor*(.78-.052*spine-.034*fold),blend);
         ao=mix(ao,.89,blend);
       }
       base=dyedSkin(base,cornea);

@@ -17,7 +17,9 @@ Approved starting point [#601](https://github.com/LeviJohnsonNC/nightcitytales/p
 
 - 2026-12-28 20:33 UTC. Extended the cuts to their matching garments, keeping signature trim and armor gates. Fitted real clasps, vest edges, vented seals, visor reflections, seams and closures. Inspected front and rear on 50 outfits, 8 visor samples and 7 armored close-ups. Targeted lint, typecheck and 259 tests passed. Local controls in /private/tmp/nct-cast6-01a2af4d include `pilot-build`, `evidence/day0`, `body0`, `jackets0` and `jackets1`. Common board now 1,555,663 bytes. Through `ff0085a5` already pushed. This clothing pass is the next checkpoint.
 
+- 2026-12-28 20:43 UTC. Through `5b8f1aeb` pushed. The nape was picking up lines on the forehead. Changed the sample, checked 12 cuts at 90°, 123° and 174°, and rendered all ten stock portraits (Vex unchanged). Production build passed. Against `487d3933`, the first 8 compiled game samples on Metal show another 83 KiB of meshes for Rivet at home and 956 KiB for Harker at the docks. Those are aggregate file sizes for distinct requests. Checked offline totals against the live loads. All 120 seeded Role × setup combinations currently cost more. Inspect how unused parts are bundled before signing off. Both local builds request a host-only audio path that is unavailable locally. Audio is outside this review.
+
 ## Remaining
 
-- Compare cold assets, GPU uploads and frame timing to 487d3933. Check customization, equipment and the picker, repeat the final cast, home, visitor, combat and motion checks.
-- Publish before/after evidence with verification and finalize #603. Local fixtures only. Owner merges.
+- Remove downloads of unrelated cuts, armor and trims. Recheck all 10 rooms and 120 seeded scenarios, including transfer and upload measurements in game. Keep the visible geometry and remember that additional requests have a cost.
+- Verify the final cast, customization, outfits, visitors and combat. Publish the comparison and run full checks on #603. Local fixtures only. Owner merges.
