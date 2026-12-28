@@ -439,3 +439,9 @@ Next — Commit the isolated handoff fix and the verified blink, refresh portrai
 Gave the upper lids a softer moving fold with lashes on the detail mesh. Both eyes close over luminous optics on either mesh. Rebuilt ten role cards and inspected their crops. BlinkC and blinkSafari show closure. WebKit roleFilmWK matched Rook's equipped portrait in the room and combat, with a different home shirt. throwAndBlink typecheck, scoped lint and 407 tests passed. Private castAlbumK drew 556 configurations, 142 thumbnails, albumFramesK 1,464 full poses at phone aspect with no clipping. controlDeskK and controlPhoneK exercised offline selection, wardrobe, optics, poses and lighting in Chromium and WebKit. The ready gallery and movie still need final review.
 
 Next — Push the new portraits, check the space available to the actor on narrow phones, finish the film and gallery, run complete tests and CI, then leave #597 to the owner.
+
+## 2026-12-28 11:22:48 UTC · codex/night-city-character-models at 0db4cf8b
+
+Pushed 0db4cf8b to #597, 2/2 green. At home the resident finishes the first walk with a planted turn, cleared by a new route or task. Small screens share the walking hint strip with temporary messages, the local preview keeps its extra buttons clear and Follow can show the actor's face. homeLook1 passed scoped lint, typecheck and 403 tests. Inspected the entrance and layout at 14 sizes in Chromium and WebKit (hudE and hudESafari). All six desktop and phone camera cases passed in closeComfort. Moved the phone assertions into parallel reads, verified the updated phone case in closeLayout. The 33-shot reel proof revealed a shirt collar crossing the chest texels in a close-up.
+
+Next — Fit the two short shirt collars and inspect the rolled seams. Refresh the private viewer and footage from the verified meshes, then review game captures, complete regression checks and leave #597 ready.

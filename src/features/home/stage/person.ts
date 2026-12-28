@@ -17,7 +17,7 @@ import { BUILT } from "@/features/play/people/figureParts";
 import type { Bone } from "@/features/play/people/bones";
 import { bearing, type Bearing } from "@/features/skirmish/figures/bearing";
 import { castBearing } from "@/features/skirmish/figures/castBearing";
-import { Body, SQUARE, turnBy } from "@/features/skirmish/figures/body";
+import { Body, SQUARE, turnBy, wrap } from "@/features/skirmish/figures/body";
 import { HOOK, KICK, PUNCH, UPPERCUT } from "@/features/skirmish/figures/moves";
 import {
   Studio,
@@ -260,6 +260,7 @@ export class Person {
   private fitting = 0;
   private busy: Busy | null = null;
   private way: Spot[] = [];
+  private arrival: number | null = null;
   private step: number | null = null;
   /** Metres a second, now. */
   private speed = 0;
@@ -380,15 +381,17 @@ export class Person {
     if (this.bag !== null && home.items.some((it) => it.id === this.bag)) out.push(this.bag);
     return out;
   }
-  goTo(home: HomeRoom, to: Spot): boolean {
+  goTo(home: HomeRoom, to: Spot, faceOnArrival: number | null = null): boolean {
     const way = wayTo(home, this.at, to);
     if (!way) return false;
+    this.arrival = faceOnArrival;
     if (this.busy) this.leave(null, way);
     else this.way = way.slice(1);
     this.idle = 0;
     return true;
   }
   use(doing: Doing) {
+    this.arrival = null;
     this.idle = 0;
     if (this.busy && this.busy.phase !== "walk") return this.leave(doing, doing.way);
     this.start(doing);
@@ -408,6 +411,7 @@ export class Person {
   }
   /** Up, and out of whatever it was. */
   stop() {
+    this.arrival = null;
     if (this.busy) this.leave(null, []);
     this.way = [];
   }
@@ -424,6 +428,7 @@ export class Person {
     if (!body || !this.way.length || busy) return;
     const way = wayTo(home, body.at, this.way.at(-1)!);
     this.way = way?.slice(1) ?? [];
+    if (!way) this.arrival = null;
   }
   /** Something heavy has been put down where they are standing. */
   shove(home: HomeRoom) {
@@ -473,7 +478,16 @@ export class Person {
       } else {
         this.idle += dt;
         this.speed = body.pace = 0;
-        if (this.pocket) body.as = pocket(this.still ? 0 : this.idle);
+        // Finish the entrance with a planted turn. The eyes and shoulders
+        // lead while the foot IK catches up. A new route or action takes over.
+        if (this.arrival !== null) {
+          body.face = this.arrival;
+          if (this.still) body.heading = this.arrival;
+          this.arrival = null;
+        }
+        const turn = wrap(body.face - body.heading);
+        if (!this.still && Math.abs(turn) > 0.09) this.pivot(body, turn);
+        else if (this.pocket) body.as = pocket(this.still ? 0 : this.idle);
         else {
           body.idleAt = this.idle;
           body.as = IDLE(0);
@@ -481,6 +495,10 @@ export class Person {
       }
     }
     body.update(dt * 1000);
+  }
+  private pivot(body: Body, angle: number) {
+    body.as = pivot(IDLE(0), angle);
+    body.brisk = Math.min(9, 4.85 / Math.max(0.1, Math.abs(angle)));
   }
   private walk(dt: number) {
     const body = this.body!;
@@ -520,10 +538,11 @@ export class Person {
       left = 0;
     }
     body.pace = this.way.length ? this.speed : 0;
-    const turning = body.face - body.heading;
-    const angle = Math.atan2(Math.sin(turning), Math.cos(turning));
-    body.as = body.pace <= AMBLE ? pivot(IDLE(0), angle) : null;
-    body.brisk = body.as ? Math.min(9, 4.85 / Math.max(0.1, Math.abs(angle))) : 9;
+    if (body.pace <= AMBLE) this.pivot(body, wrap(body.face - body.heading));
+    else {
+      body.as = null;
+      body.brisk = 9;
+    }
     const step = body.footfalls;
     if (step !== null && this.step !== null && step !== this.step) this.footstep();
     this.step = step;
@@ -898,6 +917,7 @@ export class Person {
   clear() {
     this.body = this.busy = this.next = this.bag = this.step = null;
     this.way = [];
+    this.arrival = null;
     this.bits = [];
     this.high = this.speed = this.idle = 0;
   }

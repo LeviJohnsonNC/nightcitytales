@@ -298,7 +298,10 @@ export class HomeStage {
       const door = { x: plan.door.at + plan.door.wide / 2, y: 0.45 };
       await this.person.become(this.dressed(), door);
       if (this.closed) return;
-      this.person.goTo(this.home, { x: plan.width * 0.56, y: plan.depth * 0.46 });
+      // Look back towards the doorway after coming in. Set this once for
+      // the entrance so turning the room still reveals the back of the coat.
+      const facing = Math.atan2(this.view.to[1], this.view.to[0]) + 0.33;
+      this.person.goTo(this.home, { x: plan.width * 0.56, y: plan.depth * 0.46 }, facing);
       this.resize();
       // From a little way off, and then in.
       this.aim(0);

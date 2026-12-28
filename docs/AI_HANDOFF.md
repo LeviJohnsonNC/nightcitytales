@@ -1,4 +1,4 @@
-**Models · 2026-12-28 11:09:50 UTC** · codex/night-city-character-models with main f908d0fb, checked through 42f39721. [Evidence and checkpoints](character-models/PROGRESS.md). Push the new portraits, check the space available to the actor on narrow phones, finish the film and gallery, run complete tests and CI, then leave #597 to the owner.
+**Models · 2026-12-28 11:22:48 UTC** · codex/night-city-character-models with main f908d0fb, checked through 0db4cf8b. [Evidence and checkpoints](character-models/PROGRESS.md). Fit the two short shirt collars and inspect the rolled seams. Refresh the private viewer and footage from the verified meshes, then review game captures, complete regression checks and leave #597 ready.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 
