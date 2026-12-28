@@ -15,11 +15,17 @@ import { FINISH as F } from "./format";
 const nape = `
 float nape(vec3 p){
   float band=p.z+.008*p.x*p.x;
-  return (1.-smoothstep(-38.,-3.,p.y))*smoothstep(1550.,1606.,band)*(1.-smoothstep(1641.,1689.,band));
+  return (1.-smoothstep(-20.,4.,p.y))*smoothstep(1544.,1591.,band)*(1.-smoothstep(1651.,1693.,band));
 }
 `;
 
-export const vertex = `#version 300 es
+// A context with only the standard meshes can drop the extra skin,
+// eye and cloth branches at compile time. The mixed program still
+// chooses the fitting independently on each draw.
+const fitting = (mixed: boolean) => (mixed ? "(reg[2].y<0.)" : "false");
+
+export const vertex = (mixed: boolean) => `#version 300 es
+#define FITTED ${fitting(mixed)}
 precision highp float;
 layout(location=0) in vec3 position;
 layout(location=1) in vec4 normalFlex;
@@ -66,7 +72,8 @@ void main() {
       float sway=min(1.,length(flex.yzw)/62.);
       local+=flex.yzw*style.x+sway*1000.*vec3(drape.x,-drape.y,drape.z);
       // Locks flowing over a turned-up collar follow its outer curve.
-      // Fade from the nape so a head turn still moves the roots freely.
+      // Let only free ends lift. Sweeping a tied root outwards with the
+      // rest of the hair leaves a visible wedge above a tall collar.
       if (collar>.5 && local.z<1684. && local.y<49.){
         vec2 arm=local.xy+vec2(0.,16.);
         float span=max(1.,length(arm));
@@ -74,10 +81,26 @@ void main() {
         float drapeOut=high?(1.-smoothstep(1590.,1699.,local.z)):
           (1.-smoothstep(1559.,1684.,local.z))*(1.-smoothstep(-51.,49.,local.y));
         float outwards=high?143.-span*.95:149.-span*.936;
-        local.xy+=arm/span*min(68.,max(0.,outwards))*drapeOut;
+        float freeEnd=max(smoothstep(.022,.22,sway),1.-smoothstep(1560.,1624.,local.z));
+        local.xy+=arm/span*min(68.,max(0.,outwards))*drapeOut*freeEnd;
       }
     }else if(j==9)local+=flex.yzw*pocket;
-    else if(j==8)local+=flex.yzw*expression.x;
+    else if(j==8){
+      float down=expression.x;
+      if(FITTED){
+        // Aiming and smiling both narrow the aperture. They keep a full
+        // blink possible, and at rest the neutral expression is exact.
+        down+= (1.-down)*(.119*max(0.,-expression.z)+.083*max(0.,expression.w));
+      }
+      local+=flex.yzw*down;
+      if(FITTED){
+        local.y+=3.9*down*(1.-down)*smoothstep(2.,9.,-flex.w);
+        if(material.z==${F.lid}.){
+          n.z-=.43*down;
+          n=normalize(n);
+        }
+      }
+    }
     else if(j==11){
       if(fist)local+=flex.yzw;
       else{
@@ -139,12 +162,23 @@ void main() {
     local.x+=sign(p.x)*(1.15*min(tension,0.)+2.22*abs(pull)+.62*lift)*smoothstep(1.,14.,abs(p.x));
     local.y+=1.35*lift-1.68*abs(pull)-.84*min(tension,0.);
     local.z+=tension*(3.26-1.09*smoothstep(65.,131.,face.x))+pull*4.24+lift*2.3;
+    if(FITTED){
+      // Draw the outer cheek up with a half smile, purse the lower lip
+      // under strain and let the chin follow it into a flinch.
+      float gather=arch(face.x,90.,54.)*arch(face.y,474.,61.);
+      float chin=arch(face.y,684.,83.)*(1.-smoothstep(35.,162.,face.x));
+      float strain=max(0.,-grin);
+      float crease=max(0.,grin)*gather;
+      local.z+=1.86*crease+1.21*pull+.88*chin*grin;
+      local.y+=.94*crease+.77*chin*strain-.73*abs(pull);
+      n=normalize(n+vec3(sign(p.x)*pull*.08,0.,.12*crease-.087*tension));
+    }
   }
   if((material.z==${F.head}.||material.z==${F.neck}.)&&reg[2].y<.5){
     vec3 back=normalize(vec3(p.x,p.y+16.,-16.));
     n=mix(n,back,nape(p));
   }
-  if(!rigid)local=dock.w>.5?local+dock.xyz:fitTo(local,joints.x);
+  if(!rigid)local=dock.w>.5?local+dock.xyz:fitTo(local,joints.x,n);
   mat4 bone=skin[int(joints.x+0.5)]*(1.-joints.z)+skin[int(joints.y+0.5)]*joints.z;
   vec4 world=bone*vec4(local*.001,1.);
   gl_Position=view*world;
@@ -164,7 +198,8 @@ void main() {
   part=int(material.z+.5);
 }`;
 
-export const fragment = `#version 300 es
+export const fragment = (mixed: boolean) => `#version 300 es
+#define FITTED ${fitting(mixed)}
 precision highp float;
 in vec3 N;
 in vec3 W;
@@ -192,7 +227,7 @@ uniform vec4 flatColor;
 uniform vec4 wound[${WOUNDS}];
 uniform vec2 insert;
 uniform vec4 reg[3];
-uniform vec4 features;
+uniform float browTone;
 uniform vec3 paint[13];
 uniform vec4 marks[4];
 uniform vec4 expression;
@@ -243,6 +278,10 @@ void main(){
   bool vex=reg[2].y>0.;
   if(part>=${F.chassis} && part<=${F.turbine}){
     base=industrial(part,uv,fres,glossy,hard,glint);
+  }else if(FITTED && part==${F.cornea}){
+    base=globeColor(uv,normal,glint);
+    hard=108.;
+    glossy=.028;
   }else if(part==${F.lid}){
     // v is distance from the crease to the moving rim, encoded in
     // the forehead sample on both heads. Keep the fold in this space
@@ -253,6 +292,7 @@ void main(){
     float makeup=step(.5,marks[1].x);
     float pore=hash2(floor(uv.xy*1.34));
     float fold=.17+.061*sweep+.024*sin(16.*u)+.026*(pore-.5);
+    vec2 resting=uv.xy;
     if(!vex)uv=vec4(frontUV(uv.xy),frontUV(uv.zw));
     vec3 skin=texture(portrait,uv.zw/vec2(1774.,887.),-.2).rgb;
     vec3 tissue=skin*vec3(.849,.702,.664);
@@ -265,6 +305,16 @@ void main(){
     float powder=mix(.16,.41,makeup)*smoothstep(.08,.9,u)*smoothstep(.28,.86,v);
     float seam=smoothstep(1.-width-.031,1.-width*.36,v+.017*(pore-.5));
     base=mix(base,vec3(.047,.032,.043),powder+.91*(1.-powder)*seam);
+    if(FITTED){
+      // Root the fold in the open-lid photograph. Colour and gloss travel
+      // down with the lid while the eye retains its full contrast behind it.
+      vec3 quiet=texture(portrait,frontUV(resting)/vec2(1774.,887.),-.21).rgb;
+      float turn=smoothstep(.03,.84,expression.x)*smoothstep(.09,.56,v);
+      vec3 lid=mix(quiet,skin*vec3(.71,.563,.547),.89*turn);
+      lid*=1.-.19*gauss(v-.33,.117)*turn;
+      lid+=vec3(.057,.028,.023)*gauss(v-.58,.26)*turn;
+      base=mix(dyedSkin(lid,0.),vec3(.043,.024,.037),(.71+.26*makeup)*seam);
+    }
     glossy=.015+.032*sweep*gauss(v-.461,.28);
     hard=37.;
   }else if(part==${F.strand}||part==${F.roots}||part==${F.nap}||part==${F.scruff}){
@@ -337,6 +387,11 @@ void main(){
       float contrast=smoothstep(.23,.73,length(paint[4]-paint[3]));
       base+=paint[4]*contrast*accent*(.16+.16*fibre)*(.56+.44*rootLight)*(1.-.55*chalk);
       base=mix(base,base/(.87+.45*max(max(base.r,base.g),base.b)),lightHair*.68);
+      if(FITTED && marks[3].w==7. && style.w<.5) {
+        // A narrow blue sheen follows the combed surface through the twist.
+        float sail=exp(-24.*(along-.13)*(along-.13))*sat(dot(normal,key)+.42);
+        base+=vec3(.072,.097,.131)*(.16+1.27*sail)*(.5+.63*groove+.72*strands);
+      }
       if(marks[3].w==5.) {
         // Long straight locks retain dark lowlights between lifted layers
         // and a deeper root. Keep pale dye out of the shadows below a part.
@@ -352,7 +407,21 @@ void main(){
         base+=pale*tint*(.017+.094*lift)*(.55+strands*.92);
         base*=1.+(groove-.5)*.162+(wave-.5)*.152;
         base/=1.+.46*pale*max(0.,max(max(base.r,base.g),base.b)-.67);
-        base+=vec3(1.,.86,.78)*(.06+.102*wave)*pow(sheen,2.1)*(.41+.59*groove)*(.56+.44*lift);
+        // Pale locks pick up two narrow reflections along the fibres.
+        // Offset the reflected and transmitted highlights with the
+        // local bend so they never form a single polished stripe.
+        float sep=along+.061*(wave-.51)+.024*(strands-.4);
+        float primary=gauss(sep-.092,.139);
+        float scatter=gauss(sep+.186,.236);
+        float root=smoothstep(1730.,1794.,bound.z);
+        float fall=1.-smoothstep(1490.,1637.,bound.z);
+        float split=abs(bound.x+19.)*.041;
+        float parting=root*(1.-smoothstep(.24,1.86,split));
+        float depth=.74+.23*smoothstep(.16,.66,strands)+.1*wave;
+        base*=mix(1., depth*(1.-.25*bank-.17*fall-.15*root-.21*parting),pale);
+        vec3 reflect=vec3(.88,.92,1.)*primary+tint*scatter*.76;
+        base+=reflect*(.08+.11*wave)*(.38+.62*groove)*(.32+.68*lift)*(.4+.6*sat(dot(normal,key)+.19));
+        base+=vec3(1.,.86,.78)*(.038+.062*wave)*pow(sheen,2.1)*(.41+.59*groove)*(.56+.44*lift);
       }
     }
     if(part==${F.roots}){
@@ -398,23 +467,27 @@ void main(){
     vec2 eye=vec2(uv.x<448.?350.:545.,402.);
     vec2 offset=uv.xy-eye;
     cornea=(1.-smoothstep(.77,1.,length(offset/vec2(43.,13.))))*(1.-by)*(1.-expression.x*.94);
+    if(FITTED)cornea=0.;
     uv.x-=expression.y*7.*cornea;
     if(!vex){
       base=exposed(uv,by,scalp,neck,part==${F.face});
       float blend=(scalp||neck)?nape(bound):0.;
       if(blend>0.){
-        vec2 patchUV=vec2(reg[0].x+bound.x*1.72,193.-(bound.z-1612.)*1.63);
+        // The clean upper profile avoids forehead creases on bare skin.
+        vec2 patchUV=vec2(reg[1].w-110.+bound.x*2.11,170.-(bound.z-1623.)*1.44);
         vec3 patchColor=texture(portrait,patchUV/vec2(1774.,887.),-.36).rgb;
         float spine=gauss(bound.x,8.6);
         float fold=gauss(bound.z+.013*bound.x*bound.x-1622.,7.3);
-        base=mix(base,patchColor*(.76-.057*spine-.062*fold),blend);
+        base=mix(base,patchColor*(.78-.052*spine-.034*fold),blend);
         ao=mix(ao,.89,blend);
       }
       base=dyedSkin(base,cornea);
       if(neck&&blend>0.)base=mix(base,scalpHair(base,bound-vec3(0.,-2.,1666.)),blend);
       if(scalp) {
          base=characterSkin(base,uv,eye,cornea,glint);
-         base=beard(base,bound-vec3(0.,-2.,1666.));
+         vec3 whisker=bound-vec3(0.,-2.,1666.);
+         if(FITTED)whisker.z=(400.-uv.y)*.321;
+         base=beard(base,whisker);
          float fold=gauss(bound.y+15.,17.)*gauss(bound.z-1644.,29.);
          base*=1.-.29*fold*smoothstep(44.,64.,abs(bound.x));
       }
@@ -438,6 +511,7 @@ void main(){
       glint+=cornea*wet*band(point,0.,vex?2.6:3.52)*(vex?.55:.68);
       glossy=.039+cornea*.16;hard=28.+cornea*67.;
       base*=vec3(1.036,1.006,.993);
+      if(scalp&&FITTED)skinFinish(uv,base,glossy,hard);
       if(marks[2].w>.5){
          float shimmer=pow(1.-facing,1.71);
          base+=paint[9]*.26*shimmer*(1.-cornea);
@@ -609,6 +683,15 @@ void main(){
     base=mix(dye,top,tipLight)*(.125+1.83*fibre+.39*grain)*(.74+.42*lock+.21*tip);
     base+=top*(shine+.075*by*tip+.069*fres);
     glossy=.021; hard=29.; hair=true;
+  }else if(part==${F.satin}){
+    // A narrow specular roll across the folded peak. The dark reverse
+    // separates this layer from the pinstriped jacket beneath it.
+    float fold=uv.x/74.;
+    float twill=sin(uv.x*3.81+uv.y*.71)*(1.-smoothstep(.46,3.,length(fwidth(uv.xy))));
+    float nap=.8-.48*abs(fold-.42)+.04*twill;
+    base=mix(paint[5],vec3(.024,.027,.042),.44)*nap;
+    base+=vec3(.042,.068,.096)*pow(sat(facing),.86);
+    glossy=.155;hard=38.;
   }else if(part==${F.knit}){
     base=ribbed(uv.xy);hard=16.;glossy=.012;
   }else if(part==${F.welt}){
@@ -617,6 +700,15 @@ void main(){
   }else if(part==${F.fabric}||part==${F.sleeve}){
     base=cutCloth(uv,by);
     glossy=fabric.y; hard=22.+glossy*176.;
+    if(FITTED && fabric.w==7.){
+      // Keep the collar pearlescent while separating the brushed shirt
+      // from the low-sheen wool. The weave follows the original cut.
+      float wool=1.-smoothstep(.29,.65,dot(base,vec3(.22,.71,.07)));
+      float line=uv.x*.067;
+      float yarn=(1.-smoothstep(.19,.8,fwidth(line)))*pow(.5+.5*cos(line*6.283185),9.);
+      base=mix(base*vec3(.89,.884,.86),base*.86+.027*yarn,wool);
+      glossy*=.7;
+    }
     if(part==${F.fabric})badge(base,glossy);
     if(condition.x>0.)base=abrasion(base,bound);
   }else if(part==${F.runner}||part==${F.monk}){
@@ -648,10 +740,24 @@ void main(){
     base=mix(raw,tex,.12+zip*.72);
     base=mix(base,paint[8]*(.38+1.11*lightness),piping);
     glossy=(race?.066:.034)+zip*.111;hard=race?49.:29.;
+    if(FITTED && race) {
+      // Matte carbon panels between the brushed zippers. Control the
+      // highlights already in the trousers plate before relighting it.
+      float band=smoothstep(.13,.48,lightness);
+      base*=1.-(.1+.29*band)*(1.-piping);
+      glossy*=.57;
+    }
   }else if(part==${F.dress}||part==${F.shoe}){
     vec3 tex=part==${F.shoe}?swatch(hide,vec2(1774,887),uv,by):swatch(trouserMap,vec2(1254),uv,by);
     if(part==${F.shoe}){base=mix(tex*.73,dye(tex,paint[12],.138),.72);glossy=.2;hard=58.;}
-    else{base=dye(tex,paint[7],.208);glossy=.032;hard=26.;}
+    else{
+      base=dye(tex,paint[7],.208);glossy=.032;hard=26.;
+      if(FITTED && fabric.w==7.){
+        float x=uv.x*.073;
+        float stripe=pow(.5+.5*cos(x*6.283185),12.)*(1.-smoothstep(.22,.7,fwidth(x)));
+        base=base*.89+.025*stripe;
+      }
+    }
   }else if(part==${F.jacket}){
     base=swatch(hide,vec2(1774,887),uv,by);
     glossy=.044;hard=36.;
@@ -748,12 +854,17 @@ void main(){
     float angle=atan(centre.y,centre.x+.00001);
     float arc=smoothstep(.06,.3,cos(4.*angle+.71));
     if(uv.z>.5){
-      coating+=optic*(.27*pip+.77*ring*arc);
+      // The recessed iris follows the reflection under the etched outer reticle.
+      float ringLight=band(aperture,.46,.071)+.43*band(aperture,.61,.017);
+      coating+=optic*(.76*pip+.82*ring*arc+.48*ringLight);
       coating+=.46*optic*band(radius,.947,.021);
       coating*=.45+.55*smoothstep(.19,.26,aperture);
       coating+=vec3(.68,.98,.98)*band(length(inner-vec2(.17,.23)),0.,.069);
     }else{
-      coating+=optic*(.12*band(tilted,.27,.066)+.53*band(centre.y,-.68,.082)*smoothstep(.16,.37,centre.x));
+      // Welders have a deep rectangular lens behind an amber gauge.
+      float tick=band(centre.y,-.35,.111)*smoothstep(.61,.94,abs(centre.x));
+      coating+=optic*(.32*band(tilted,.27,.066)+.63*band(centre.y,-.68,.082)*smoothstep(.16,.37,centre.x)+tick*.76);
+      coating+=.17*vec3(.59,.92,.99)*band(centre.x+.14*centre.y,-.31,.17)*band(centre.y,.24,.72);
     }
     base=coating+.36*bandlight+optic*.18*pow(fres,2.);
     glossy=.44; hard=106.;
@@ -779,13 +890,60 @@ void main(){
   vec3 edge=warm*light(dot(normal,normalize(-right+up*.46-to*.26)),3.6);
   edge+=cool*light(dot(normal,normalize(right+up*.26-to*.24)),3.6);
   float strength=part==${F.lining}?.065:metal?.75:hair?.14:part==${F.ink}?.065:part==${F.rubber}?.085:face?.27:.33;
+  if(FITTED && part==${F.cornea})strength=.037;
+  if(FITTED&&face){
+    // The broad key lights the cheek, a narrower sheen rolls over the
+    // nose and lips. Keep some warm bounce in the turning plane.
+    float facingKey=dot(normal,key);
+    float wrap=gauss(facingKey+.12,.43);
+    float cheek=smoothstep(7.,51.,bound.y)*gauss(bound.z-1644.,54.);
+    float sheen=.14*light(dot(normal,halfWay),9.);
+    shade*=.91+.08*smoothstep(-.25,.94,facingKey);
+    shade+=base*vec3(.16,.065,.046)*wrap*ao;
+    shade+=.24*sheen*ao*(.23+.77*cheek)*mix(vec3(1.,.75,.61),tint,.44);
+    strength=.43;
+  }
+  if(FITTED){
+    // Let the lamp nearest the subject cut a warm and cool silhouette.
+    // Use different widths for cloth, rubbed hide and polished alloy.
+    bool outer=part==${F.fabric}||part==${F.sleeve}||part==${F.welt}||
+       part==${F.jacket}||part==${F.satin}||part==${F.guard}||part==${F.vest};
+    bool pin=part==${F.nickel}||part==${F.brass}||metal;
+    bool legs=part==${F.carbon}||part==${F.denim}||part==${F.cloth}||part==${F.dress};
+    float lightKey=dot(normal,key);
+    if(outer||legs){
+      float grazing=1.-facing;
+      float depth=.78+.27*smoothstep(-.34,.94,lightKey);
+      float fold=smoothstep(.063,.37,lightness);
+      float reflectance=glossy*mix(.47,1.14,fold);
+      shade*=depth;
+      shade+=bandlight*reflectance*(.36+1.08*grazing)*ao;
+      strength=outer?.52:.299;
+      // Soft pool of shadow from the collar and the belt at their joins.
+      float meet=gauss(bound.z-990.,29.)+gauss(bound.z-1486.,38.);
+      shade*=1.-.124*meet*(1.-smoothstep(109.,224.,abs(bound.x)));
+    }
+    if(pin){
+      shade+=bandlight*ao*(.168+.15*fres);
+      strength=.66;
+    }
+    if(hair)strength=.24;
+  }
   shade+=(edge+fres*mix(warm,cool,smoothstep(-.55,.55,turn))*.36)*strength*ao;
   if(metal)shade+=bandlight*.25+vec3(.17,.16,.14)*band(y,.85,.32);
   if(part==${F.prop})shade+=.045*bandlight*ao;
   if(part==${F.frame}||part==${F.laminate})shade+=.122*bandlight;
   if(part==${F.nickel})shade+=.19*bandlight*ao;
   if(part==${F.lens})shade+=.096*bandlight;
-  if(part==${F.faceglass})shade+=.34*bandlight+fres*headDye[2]*.225;
+  if(part==${F.faceglass}){
+    // A second, tinted reflection beneath the bright outer pane. Drive
+    // this from the view and the two scene lights, including in still mode.
+    float bank=y+.14*x-.04;
+    float pane=band(bank,.28,.23)+.56*band(bank,-.24,.057);
+    float side=band(x,-.33,.13)+.7*band(x,.54,.07);
+    vec3 city=mix(warm,cool,smoothstep(-.32,.51,x));
+    shade+=.38*bandlight+headDye[2]*(fres*.23+.11*pane)+city*(.105*side+.13*pane);
+  }
   if(part==${F.ceramic})shade+=.072*bandlight*ao;
   if(part==${F.iris})shade+=.51*bandlight*ao;
   if(part==${F.chassis}||part==${F.graphite})shade+=.108*bandlight*ao;
@@ -810,6 +968,13 @@ void main(){
   if(insert.x!=0.){
     float gleam=band(r.z,.6-insert.y,.18);
     shade+=mix(warm,cool,step(0.,insert.x))*(.031+.16*gleam)*fres;
+  }
+  if(face&&FITTED){
+    // Protect the bright side of a face in the muzzle flash without
+    // crushing the shadow colour of the other cheek.
+    float peak=max(shade.r,max(shade.g,shade.b));
+    float above=max(0.,peak-.79);
+    shade*=1.-(above-above/(1.+above*5.))/max(.79,peak);
   }
   if(flatColor.a>0.){
     float stripe=smoothstep(.28,.8,sin(106.*W.z+W.x*8.));

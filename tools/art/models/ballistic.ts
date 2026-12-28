@@ -135,6 +135,27 @@ function lower(m: Sculpt) {
   m.patch("faceglass", 52, 18, (u, t) => glass(lerp(-1.38, 1.38, u), t, 1.4));
   for (const t of [0.135, 0.99])
     m.tube("frame", 7, 39, (u) => glass(lerp(-1.34, 1.34, u), t, 2.7).p, 3.6);
+  // Registration lines printed on the inside edge of the removable
+  // shield. Keep the centre of the sight line completely clear.
+  const back = m.cast;
+  m.cast = false;
+  for (const s of [-1, 1]) {
+    const rim = (u: number, h: number) => glass(s * lerp(0.53, 1.27, u), 0.862 - 0.14 * u, h).p;
+    m.tube("frame", 6, 17, (t) => rim(t, 3), 3.21);
+    m.tube("led", 6, 13, (t) => rim(0.09 + 0.47 * t, 5.65), 1.18);
+    m.detail = true;
+    for (const k of [0, 1, 2, 3]) {
+      m.tube(
+        "nickel",
+        5,
+        4,
+        (t) => glass(s * (1.01 + 0.039 * k), 0.71 - t * (k === 0 ? 0.17 : 0.084), 3).p,
+        0.76,
+      );
+    }
+    m.detail = false;
+  }
+  m.cast = back;
   m.part = "respirator";
   m.ring("pilot", 51, 13, (a, t) => {
     const c = Math.cos(a),
@@ -172,6 +193,34 @@ function lower(m: Sculpt) {
     );
     m.tube("led", 6, 6, (t) => cast(side * 0.935, lerp(612, 649, t), 3.9).p, 1.53);
   }
+  // Raised jaw seals. Follow the actual angled surface once for an
+  // unhelmeted half mask and the same shell under each helmet fitting.
+  m.cast = false;
+  for (const s of [-1, 1]) {
+    const seam = (t: number, h: number) =>
+      mouth(0.5 + s * (0.078 + 0.263 * t), 0.8 - 0.21 * t + 0.05 * Math.sin(t * Math.PI), h).p;
+    m.tube("frame", 7, 18, (t) => seam(t, 3.4), 4.17);
+    m.tube("hatEdge", 6, 16, (t) => seam(0.063 + 0.81 * t, 6.7), 1.83);
+    m.tube("led", 6, 8, (t) => seam(0.085 + 0.29 * t, 8.09), 1.56);
+    m.detail = true;
+    for (const k of [0, 1, 2]) {
+      const line = (t: number, h: number) =>
+        mouth(0.5 + s * (0.099 + 0.153 * t), 0.293 + 0.135 * k - 0.095 * t, h).p;
+      m.tube("ink", 6, 12, (t) => line(t, 3.14), 3.76);
+      m.tube("nickel", 6, 12, (t) => add(line(t, 5.88), [0, 0, 1.21]), 1.47);
+    }
+    for (const at of [0.044, 0.912]) m.stud("nickel", seam(at, 8.13), [2.21, 1.93, 2.21], {}, 7);
+    m.detail = false;
+  }
+  for (let i = 0; i < 4; i++) {
+    const slope = 0.28 + 0.121 * i;
+    const bar = (u: number, h: number) =>
+      mouth(lerp(0.469, 0.531, u), slope + 0.035 * Math.abs(2 * u - 1), h).p;
+    m.tube("frame", 7, 7, (u) => bar(u, 3.8), 3.92);
+    if (i === 0 || i === 3)
+      m.tube(i === 0 ? "nickel" : "led", 6, 6, (u) => bar(0.091 + 0.818 * u, 7.02), 1.42);
+  }
+  m.cast = back;
   m.part = "mandible";
   for (const side of [-1, 1]) {
     const pad = (u: number, t: number, raise = 0): V => {

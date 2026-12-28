@@ -4,6 +4,7 @@ import { webbing } from "./webbing";
 import type { V } from "@/features/play/people/frames";
 import { bell, clamp, lerp, section, smooth, spow, TAU, type Sculpt, type Vertex } from "./mesh";
 import { hinge } from "./jackets";
+import { clasp, pipe } from "./seams";
 import { guards } from "./guards";
 
 const fit = {
@@ -251,6 +252,58 @@ function shell(m: Sculpt, model: Pattern) {
       }
     m.detail = false;
   }
+  // Low straps on the soft vest, a pressed catch on each of the rigid
+  // shells. Leave the sternum, shoulder badge and diagonal sling free.
+  const previous = m.cast;
+  m.cast = false;
+  for (const s of [-1, 1] as const) {
+    const high = hard ? 52 : flak ? 82 : soft ? 104 : 67;
+    const start = flak ? 0.56 : 0.49;
+    const tape = (u: number, t: number, h: number) => {
+      const a = s * (start + 0.24 * u + 0.21 * (1 - t));
+      const d = lerp(1, high + 77, t) - u * (soft ? 6 : 15);
+      const r = profile(a, d, 5 + h + 2.7 * Math.sin(Math.PI * u));
+      return { ...r, uv: [u * 65, t * 278] as const };
+    };
+    m.patch("webbing", 9, 19, (u, t) => tape(u, t, 1), false, s < 0);
+    pipe(m, (t) => tape(0.02, t, 1.9), "rubber", 2.73, 13);
+    pipe(m, (t) => tape(0.98, t, 1.9), "rubber", 2.73, 13);
+    const seat = (u: number, t: number, h: number) =>
+      tape(lerp(-0.13, 1.13, u), 0.37 + 0.25 * t, h + 3.1);
+    clasp(m, seat, s < 0, "frame", soft ? "nickel" : s < 0 ? "signal" : "piping");
+    if (!soft) {
+      // A highlight broken by two gaps, visible over the top of cover.
+      for (const f of [0.05, 0.7, 0.84])
+        pipe(m, (t) => tape(0.49, f + 0.076 * t, 3.7), "piping", 2.72, 6);
+      const edge = (t: number, h: number) =>
+        profile(
+          s * (0.316 + 0.65 * t),
+          (hard ? 215 : flak ? 266 : 244) - 73 * t + 18 * Math.sin(t * 3),
+          h + 6,
+        );
+      pipe(m, (t) => edge(t, 1), "frame", 5.21, 19);
+      pipe(m, (t) => edge(t, 5.39), "piping", 2.79, 19);
+      pipe(m, (t) => edge(0.041 + 0.27 * t, 7.85), "signal", 1.92, 10);
+    }
+    // The segmented seam stops before the back-mounted spine or bag.
+    const rear = (t: number, h: number) =>
+      profile(s * (2.023 + t * 0.743), lerp(61, 183, t) - 27 * Math.sin(3 * t), h + 4);
+    pipe(m, (t) => rear(t, 1), "frame", 5.54, 17);
+    pipe(m, (t) => rear(t, 5), soft ? "nickel" : "piping", 2.81, 17);
+    m.detail = true;
+    for (const k of [0, 1, 2]) {
+      pipe(m, (t) => tape(t, 0.227 + 0.041 * k, 2.4), "nickel", 1.64, 7);
+      pipe(
+        m,
+        (t) => rear(0.676 + 0.111 * k + 0.05 * t, 6.18),
+        k === 0 ? "nickel" : "signal",
+        2.1,
+        5,
+      );
+    }
+    m.detail = false;
+  }
+  m.cast = previous;
   if (model === "vector") {
     // Additional chest rails on the medium jack only.
     m.part = "carrier";

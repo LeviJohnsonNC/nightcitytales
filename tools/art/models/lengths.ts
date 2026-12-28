@@ -32,7 +32,7 @@ export function lengths(m: Sculpt, long = false) {
       const ripple = Math.sin(36 * u + t * 3 + layer) * 0.89 + Math.sin(112 * u - t * 6) * 0.6;
       const h = lerp(1777, tip, t);
       const length = long ? 1 : 0;
-      const drift = face * (1 - front) * length;
+      const drift = smooth(0.22, 0.91, t) * (1 - front) * length;
       const outer = lerp(90, 83, face) + Math.sin(face * Math.PI) * 6 + layer + ripple + 15 * drift;
       const edge = lerp(110, 82, face) + 5 * Math.sin(face * 4) + layer + ripple;
       const z = h + 3.8 * Math.sin(28 * u + layer * 6) * t ** 6 + 7 * bell(u - 0.08, 0.06) * t;
@@ -50,9 +50,16 @@ export function lengths(m: Sculpt, long = false) {
       if (long) {
         // Fall either side of the trapezius. Carry the leading locks
         // past the high collar, then let the heavier curtain rest aft.
-        const fall = smooth(1646, 1461, z);
-        const sideLock = 1 - smooth(0.11, 0.49, u);
-        p = add(p, [side * (21 + 14 * sideLock) * fall, -lerp(27, 153, sideLock ** 2) * fall, 0]);
+        const fall = smooth(1710, 1438, z);
+        const sideLock = 1 - smooth(0.005, 0.68, u);
+        // The outside sections land together on the shoulder. Their
+        // centres take slightly different arcs around the collar.
+        const wave = Math.sin(18 * u + 9 * t + s) + 0.61 * Math.sin(37 * u - 6 * t);
+        p = add(p, [
+          side * (25 + 20 * sideLock + 9 * wave) * fall,
+          -lerp(30, 157, sideLock ** 1.7) * fall + 7 * wave * fall,
+          4 * wave * t * t,
+        ]);
       }
       return {
         p,
@@ -85,13 +92,14 @@ export function lengths(m: Sculpt, long = false) {
       s < 0,
     );
     for (let i = 0; i < (long ? 69 : 52); i++) {
-      const fine = i >= 28;
+      const fine = i >= (long ? 37 : 28);
       m.detail = fine;
-      const u = ((i % 28) + rand()) / 28;
+      const count = long ? 37 : 28;
+      const u = ((i % count) + rand()) / count;
       const phase = rand() * 6.28;
       const offset = (rand() - 0.5) * 0.105;
       const delta = (rand() - 0.39) * (long ? 63 : 32);
-      const lift = rand() * (fine ? 9 : 6) + (fine ? 6 : 2);
+      const lift = rand() * (fine ? 9 : 7) + (fine ? 6 : 3.6);
       const pitch = rand() * 0.91 + 0.68;
       const out = (t: number) => radial(s * lerp(0.67, 3.12, u + offset * t));
       const path = (t: number): V => {
@@ -105,7 +113,7 @@ export function lengths(m: Sculpt, long = false) {
           delta * t ** 3 + 1.93 * wave,
         ]);
       };
-      const w = 4.8 + rand() * 6.8;
+      const w = (long ? 3.17 : 3.9) + rand() * 5.74;
       const radius = (t: number) =>
         w * (0.018 + smooth(0, 0.19, t) * (1 - smooth(0.59 + 0.18 * pitch, 1, t)));
       ribbon(
@@ -118,8 +126,51 @@ export function lengths(m: Sculpt, long = false) {
         i % 7 === 0 ? 0.97 : rand() * 0.21,
         0.56,
         [0, long ? -25 : 0, long ? -86 : -37],
-        long ? 22 : 17,
+        long ? 27 : 19,
       );
+    }
+    // Lift fine groups out of the parting and let them twist over the
+    // temple. A second layer trails the outline, clear of the collar.
+    if (!m.room) {
+      m.detail = true;
+      const loose = noise(s === 1 ? 6295 : 1103);
+      for (let i = 0; i < 57; i++) {
+        const u = ((i % 31) + loose()) / 31;
+        const phase = loose() * Math.PI * 2;
+        const height = loose();
+        const k = u * 0.49 + 0.006;
+        const finish = (long ? 0.51 : 0.62) + (long ? 0.29 : 0.34) * height;
+        const start: V = [-26 + 12 * s, 46 - u * 92, 1763 + 9 * Math.sin(Math.PI * u)];
+        const peak: V = [26 * s, 65 - u * 115, 1784 + 10 * height];
+        const outer: V = [s * 68, 65 - u * 112, 1748 + 27 * height];
+        const side: V = [s * (90 + 7 * height), 46 - u * 104, 1696 + 18 * height];
+        const curve = spline(
+          start,
+          peak,
+          outer,
+          side,
+          add(curtain(k, long ? 0.398 : 0.584).p, [s * (7 + height * 4), 5, 0]),
+          add(curtain(k, finish).p, [s * 7, 4, 0]),
+        );
+        ribbon(
+          m,
+          (t) =>
+            add(curve(t), [
+              3 * Math.sin(t * 13 + phase),
+              5 * Math.cos(11 * t + phase),
+              2 * Math.sin(18 * t + phase),
+            ]),
+          (t) => unit([s * t, 0.46 - u * 0.7, 1 - t]),
+          i < 23 ? 0.97 + loose() * 2.85 : 0.16 + 0.43 * loose(),
+          "straight",
+          loose(),
+          i % 8 === 0 ? 0.71 : 0.08,
+          0.38,
+          [s * 3, 0, long ? -34 : -12],
+          23,
+        );
+      }
+      m.detail = false;
     }
     // Separate tapering locks continue over the collar, clear of the
     // curtain. Let the heavy side of the part fall lower than the other.
@@ -130,7 +181,7 @@ export function lengths(m: Sculpt, long = false) {
         const fine = i >= 17;
         m.detail = fine;
         const u = ((i % 17) + rand()) / 17;
-        const length = (s > 0 ? 1376 : 1416) + 83 * rand() + 16 * Math.sin(8 * u);
+        const length = (s > 0 ? 1354 : 1391) + 121 * rand() + 18 * Math.sin(8 * u);
         const phase = rand() * 6.28;
         const leak = rand() - 0.5;
         const width = s * (70 + 31 * u);
@@ -171,7 +222,7 @@ export function lengths(m: Sculpt, long = false) {
       const u = ((i % 19) + rand()) / 19;
       const fine = i >= 19;
       m.detail = fine;
-      const slide = rand() * 22;
+      const slide = rand() * 17;
       const flick = (rand() - 0.5) * 14;
       const extent = lerp(1553, 1628, rand());
       const sweeps = s > 0;
@@ -184,8 +235,8 @@ export function lengths(m: Sculpt, long = false) {
         [s * (69 + u * 15), 52 - u * 37 + slide, 1607 + u * 28],
         [s * (55 + u * 32), 42 - u * 32 + slide, extent],
       );
-      const length = lerp(sweeps ? 0.41 : 0.56, 1, rand()) - 0.09 * u;
-      const w = fine ? 0.22 + 0.49 * rand() : 5.82 + rand() * 9.87;
+      const length = lerp(sweeps ? 0.6 : 0.71, 1, rand()) - 0.062 * u;
+      const w = fine ? 0.22 + 0.49 * rand() : 3.86 + rand() * 7.41;
       ribbon(
         m,
         (t) => guide(t * length),
@@ -247,20 +298,20 @@ export function lengths(m: Sculpt, long = false) {
       shift = (rand() - 0.5) * 7;
     m.detail = fine;
     const guide = spline(
-      [-37 + shift, 54, 1767],
-      [-30 + shift, 88 + shift, 1748 + u * 27],
-      [-7 + shift * 1.4, 103 + shift * 1.81, 1719 + u * 34],
+      [-37 + shift, 49, 1758 + u * 7],
+      [-28 + shift, 87 + shift, 1748 + u * 32],
+      [-4 + shift * 1.34, 104 + shift * 1.36, 1719 + u * 44],
       [28 + shift, 106 - u * 3, 1693 + u * 27],
       [52, 92 + shift, 1677 + u * 27],
       [71, 73 + shift, 1657 + u * 15],
       [76, 56, 1613],
     );
-    const last = lerp(0.67, 0.997, rand());
+    const last = lerp(0.69, 0.994, rand());
     ribbon(
       m,
       (t) => guide(t * last),
       (t) => [t * 0.75, 1, 0.72 - t],
-      fine ? 0.18 + rand() * 0.32 : 5.2 + u * 6.8,
+      fine ? 0.18 + rand() * 0.32 : 3.7 + u * 5.42,
       "straight",
       rand(),
       i % 6 === 0 ? 0.51 : 0.05,

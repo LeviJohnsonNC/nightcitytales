@@ -36,7 +36,7 @@ import {
   wayPicture,
   type Picture,
 } from "./pictures";
-import { ReadBack } from "./ReadBack";
+import { ReadBack } from "./ReadBack.tsx";
 import { Road } from "./Road";
 import { Role } from "./Role";
 import { CARDS } from "./readback";

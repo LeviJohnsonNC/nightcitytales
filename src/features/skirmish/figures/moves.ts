@@ -813,11 +813,21 @@ export const CUT: Move = {
         yaw: -30,
         head: [26, -4],
         right: [0.26, -0.02, 1.5],
-        left: [0.1, 0.06, 1.44],
-        // The other hand closes around the hilt behind the leading fist.
-        both: 1,
+        left: [-0.22, 0.42, 1.17],
+        leftElbow: [-0.85, 0.44, -0.72],
+        both: 0,
         grab: -0.113,
         aim: [0.25, -0.5, 0.83],
+      },
+    ],
+    [
+      64,
+      {
+        // Join the hilt from in front of the chest. Keeping the elbow
+        // in the resting plane folds the arm through the ribs as we turn.
+        left: [-0.04, 0.31, 1.4],
+        leftElbow: [-0.13, 0.84, -1],
+        both: 1,
       },
     ],
     [
@@ -830,6 +840,7 @@ export const CUT: Move = {
         head: [50, -2],
         right: [0.3, -0.26, 1.56],
         left: [0.14, -0.1, 1.52],
+        leftElbow: [0.92, 0.62, -1.15],
         rightElbow: [1, -0.6, 0.1],
         aim: [0.35, -0.86, 0.36],
         leftFoot: [-0.12, 0.22, 0.14],
@@ -846,6 +857,7 @@ export const CUT: Move = {
         head: [10, -6],
         right: [0.36, 0.34, 1.52],
         left: [0.06, 0.2, 1.36],
+        leftElbow: [-0.12, 0.78, -1.15],
         aim: [0.7, 0.35, 0.62],
         leftFoot: [-0.13, 0.46, 0.08],
         leftToe: [-0.05, 1, 0],
@@ -861,7 +873,11 @@ export const CUT: Move = {
         yaw: 26,
         head: [-18, -10],
         right: [0.08, 0.66, 1.2],
-        left: [-0.16, 0.34, 1.16],
+        // Peel the trailing hand away over the guard before the hilt
+        // comes back across the jacket. The blade keeps its contact time.
+        left: [-0.31, 0.63, 1.13],
+        leftElbow: [-0.82, 0.19, -1],
+        both: 0.7,
         aim: [-0.05, 1, -0.02],
         rightElbow: [0.9, 0.2, -0.4],
       },
@@ -875,7 +891,8 @@ export const CUT: Move = {
         roll: -8,
         head: [-48, -12],
         right: [-0.36, 0.46, 0.9],
-        left: [-0.42, -0.04, 1.02],
+        left: [-0.48, 0.19, 1.03],
+        leftElbow: [-1, -0.5, -0.88],
         // Let go with the trailing hand as the edge sweeps past.
         both: 0,
         aim: [-0.92, 0.36, -0.2],
@@ -889,7 +906,8 @@ export const CUT: Move = {
         lean: 28,
         yaw: 68,
         right: [-0.44, 0.24, 0.92],
-        left: [-0.44, -0.16, 1.02],
+        left: [-0.46, 0.04, 0.9],
+        leftElbow: [-0.75, -0.55, -1],
         aim: [-0.86, -0.5, -0.1],
       },
     ],
@@ -903,6 +921,7 @@ export const CUT: Move = {
         head: [0, -6],
         right: [0.1, 0.36, 1.02],
         left: [-0.34, 0.24, 1.04],
+        leftElbow: [-0.68, -0.46, -1],
         aim: [-0.5, 0.7, -0.5],
       },
     ],

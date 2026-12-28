@@ -47,6 +47,11 @@ vec3 scalpHair(vec3 base,vec3 p){
     float temple=gauss(p.y-11.,27.)*side;
     level-=20.*side+32.*temple+9.*gauss(p.y+73.,21.);
   }
+  if(FITTED && cut==7. && style.w<.5) {
+    float rear=1.-smoothstep(-93.,-21.,p.y);
+    level-=4.*side+2.*gauss(p.y-7.,21.)+8.*rear;
+    level+=9.*gauss(p.y-28.,14.);
+  }
   float d=p.z-level+3.9*(seed-.5)-.92*cos(.39*p.x);
   float above=gauss(p.z-61.,28.);
   if(cut==5.){
@@ -186,9 +191,24 @@ vec3 beard(vec3 base,vec3 p){
   float bottom=59.2+.007*x*x-y;
   float moustache=smoothstep(-3.,2.5,min(top,bottom))*(1.-smoothstep(23.,33.,x));
   float chin=smoothstep(72.,81.,y)*(1.-smoothstep(20.,34.,x));
+  if(FITTED){
+    moustache*=smoothstep(48.,53.,y)*(1.-smoothstep(58.,61.,y-.007*x*x));
+    chin*=smoothstep(78.,87.,y);
+  }
   float join=smoothstep(19.,25.,x)*(1.-smoothstep(27.,39.,x))*gauss(y-67.,16.);
   float mass=mode==3.?moustache:mode==2.?max(max(join,chin),moustache):
       max(join,max(max(moustache,whiskers),bridge));
+  if(FITTED && marks[0].w>.5) {
+    // Diesel. A cut bevel over the corners and a slim centre beneath
+    // the lip. The shaven cheeks carry short growth up to the scar.
+    float upper=gauss(y-53.-.012*x*x,5.7)*(1.-smoothstep(22.,32.,x));
+    upper*= .69+.31*smoothstep(.3,5.,x);
+    float edge=mix(82.,89.,smoothstep(4.,15.,x))-6.*smoothstep(17.,26.,x);
+    float sole=smoothstep(edge-4.,edge+4.,y)*(1.-smoothstep(18.,32.,x+(y-97.)*.14));
+    float dust=hash2(floor(p.xz*2.4+vec2(.92,.21)*p.y));
+    float shade=whiskers*smoothstep(12.,36.,x)*(1.-smoothstep(55.,67.,x));
+    mass=max(max(upper*.92,sole*.88),max(.34*join,shade*(.21+.32*dust)));
+  }
   mass*=smoothstep(-21.,12.,p.y);
   if(mass<=.002)return base;
   vec3 original=beardSample(p);
@@ -201,6 +221,26 @@ vec3 beard(vec3 base,vec3 p){
   float opacity=sat(mass*mix(.6,.99,step(1.5,mode))*(.29+.51*darker+.18*seed+.183*grain));
   return mix(base,whiskerDye(original,p,fleck),opacity);
 }
+// A different highlight on the cheek, bridge and lower lip. Sample
+// in the same facial coordinates so the broken highlight moves with it.
+void skinFinish(vec4 uv, inout vec3 tone, inout float gloss, inout float exponent){
+  if(bound.y<19.)return;
+  vec2 q=vec2(abs(uv.x-447.5),uv.y-402.);
+  float fall=smoothstep(12.,51.,bound.y);
+  float lip=gauss(q.y-231.,12.)*(1.-smoothstep(20.,57.,q.x));
+  float plane=gauss(q.x-114.,41.)*gauss(q.y-61.,21.);
+  float bridge=gauss(q.x,19.)*gauss(q.y-65.,67.);
+  float fold=gauss(q.x-92.,48.)*gauss(q.y-2.,25.);
+  float shine=(.034*plane+.039*bridge+.106*lip)*fall;
+  float pore=(hash2(floor(uv.xy*.92))-.5)*(1.-smoothstep(.69,3.1,length(fwidth(uv.xy))));
+  gloss=(.036+shine*(1.+pore*.84))*(1.-fold*.84);
+  exponent=29.+37.*lip;
+  float flush=gauss(q.y-77.,47.)*gauss(q.x-107.,59.);
+  float smile=max(0.,expression.w)*gauss(q.y-211.,28.)*gauss(q.x-83.,15.);
+  tone*=vec3(1.+flush*.043,1.-flush*.031,1.-flush*.014)*(1.-.14*smile+.054*pore);
+  tone+=vec3(.042,.028,.026)*gauss(q.y-228.,5.)*lip*(1.+pore);
+}
+
 vec3 characterSkin(vec3 base,vec4 coords,vec2 eye,float cornea,inout float glint){
   vec3 p=bound-vec3(0.,-2.,1666.);
   base=scalpHair(base,p);
@@ -215,7 +255,7 @@ vec3 characterSkin(vec3 base,vec4 coords,vec2 eye,float cornea,inout float glint
     float wrinkle=sin(y*.68+.095*x+sin(.19*x)+.02*x*cos(y*.16));
     base*=1.+(temple+.4*gauss(y+123.,34.))*.058*wrinkle*age;
   }
-  base*=1.-features.z*brow*.13;
+  base*=1.-browTone*brow*.13;
   if(marks[2].x>0.){
     float cheek=gauss(y-62.,38.)*(1.-smoothstep(139.,180.,x));
     base*=1.-cheek*(stipple(uv/10.,.35)*.43+stipple((uv+3.)/6.7,.47)*.22);
@@ -228,12 +268,16 @@ vec3 characterSkin(vec3 base,vec4 coords,vec2 eye,float cornea,inout float glint
     float width=1.1+4.5*smoothstep(-.8,.42,tip);
     // The tail of the liner stays on the skin, with its inner end
     // following the lash line down to the outer corner during a blink.
-    float travel=expression.x;
+    float travel=FITTED?0.:expression.x;
     float arc=y+(15.6-29.*travel)*(1.-tip*tip)+3.6*tip;
     float liner=band(arc,0.,width)*(1.-smoothstep(.72,.98,abs(tip)));
     float extension=stroke(vec2(x,y+sin(sweep*3.14)*2.),vec2(128.,-9.+18.*travel),vec2(end,-22.+14.*travel));
     float wing=1.-smoothstep(.31,1.2+5.9*(1.-sweep),extension);
     float lash=max(wing,liner);
+    if(FITTED){
+      float sweep=stroke(uv*vec2(sign(uv.x),1.),vec2(136.,-3.),vec2(end+3.,-14.));
+      lash=max((1.-smoothstep(.2,4.4-3.7*smoothstep(137.,161.,x),sweep))*.72,liner*.29);
+    }
     float powder=gauss(arc+2.2,10.)*(1.-smoothstep(.41,1.17,abs(tip)));
     base=mix(base,vec3(.058,.041,.076),.81*lash+.135*powder);
     if(cosmetic>1.){
@@ -241,7 +285,21 @@ vec3 characterSkin(vec3 base,vec4 coords,vec2 eye,float cornea,inout float glint
       float arc=1.-min(1.,x*x/5970.);
       float lip=min(y-(210.-arc*(18.+cupid)),210.+arc*27.-y);
       vec3 tint=cosmetic==2.?vec3(.64,.033,.109):vec3(.36,.084,.255);
-      base=mix(base,tint*(.35+1.3*dot(base,vec3(.44,.48,.08))),smoothstep(-4.,3.,lip)*.79*(1.-smoothstep(69.,80.,x)));
+      if(FITTED){
+        float fullness=smoothstep(104.,112.,reg[0].z);
+        float span=71.+7.*fullness;
+        float bow=sat(1.-x*x/(span*span));
+        float upper=(31.+8.*fullness+1.23*cupid)*bow;
+        float lower=(41.+7.*fullness)*pow(bow,.74);
+        float colour=smoothstep(-6.,4.,min(y-210.+upper,210.+lower-y));
+        float velvet=smoothstep(.017,.56,dot(base,vec3(.53,.27,.2)));
+        vec3 plum=vec3(.323,.044,.192);
+        vec3 stain=(cosmetic==2.?tint:plum)*(.18+velvet*1.014);
+        base=mix(base,stain,.716*colour*(1.-smoothstep(span-11.,span+3.,x)));
+        base*=1.-colour*gauss(y-209.-x*.049,3.)*.28;
+      } else {
+        base=mix(base,tint*(.35+1.3*dot(base,vec3(.44,.48,.08))),smoothstep(-4.,3.,lip)*.79*(1.-smoothstep(69.,80.,x)));
+      }
     }
   }
   if(marks[1].y>0.){
@@ -273,11 +331,23 @@ vec3 characterSkin(vec3 base,vec4 coords,vec2 eye,float cornea,inout float glint
   }
   if(marks[1].z==2.){
     vec2 q=vec2(uv.x+min(y,0.)*.14,y);
+    if(FITTED)q.x+=smoothstep(129.,177.,uv.x)*15.;
     float circuit=min(stroke(q,vec2(183.,-29.),vec2(181.,48.)),stroke(q,vec2(181.,48.),vec2(141.,80.)));
     circuit=min(circuit,stroke(q,vec2(141.,80.),vec2(135.,115.)));
     float pin=length(q-vec2(135.,115.));
-    base*=1.-.89*max(max(band(circuit,0.,3.6),band(circuit,10.,1.9)),band(pin,0.,8.));
-    glint+=.4*band(pin,0.,3.);
+    if(FITTED){
+      // Sink a pair of traces into the pigment. The fine outer leg
+      // stops short of the terminal and has a single reflective point.
+      float limb=band(circuit,9.,2.15)*(1.-smoothstep(67.,87.,q.y));
+      float ink=max(band(circuit,0.,4.62),max(limb,band(pin,0.,8.4)));
+      base=mix(base,vec3(.081,.059,.087),.92*ink);
+      float node=band(pin,0.,4.)+.37*band(circuit,0.,1.1)*gauss(y-71.,23.);
+      base+=paint[9]*node*.74;
+      glint+=node*.43;
+    }else{
+      base*=1.-.89*max(max(band(circuit,0.,3.6),band(circuit,10.,1.9)),band(pin,0.,8.));
+      glint+=.4*band(pin,0.,3.);
+    }
   }
   base=focusEye(base,coords.xy-eye,cornea,uv.x<0.?marks[3].x:marks[3].y,glint);
   return base;

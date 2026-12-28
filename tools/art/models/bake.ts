@@ -2,7 +2,7 @@
  * Offline garment cutting. Never tessellate a crowd on the player's phone. */
 import { writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
-import { detailFile } from "@/features/likeness/models/packs";
+import { boardFile, detailFile } from "@/features/likeness/models/packs";
 import { FINISH, MAGIC, STRIDE, readModel, type Piece } from "@/features/likeness/models/format";
 import { Sculpt, WIDTH, clamp } from "./mesh";
 import { cuts } from "./cuts";
@@ -20,6 +20,9 @@ import { protection } from "./vest";
 import { legs } from "./cyberleg";
 import { gaiters } from "./gaiters";
 import { cargo } from "./cargo";
+import { tailoredCuts } from "./signatureGarments";
+import { sitting } from "./sittings";
+import { SITTINGS } from "@/features/likeness/models/sittings";
 import { drapery } from "./drapery";
 import { loadout } from "./loadout";
 import { utility } from "./utility";
@@ -52,6 +55,7 @@ function assemble(room: boolean) {
   props(m);
   blades(m);
   carriers(m);
+  tailoredCuts(m);
   return m;
 }
 
@@ -102,7 +106,7 @@ function* divide(m: Sculpt): Generator<[string, Surface]> {
   const groups = new Map<string, Array<{ p: Piece; from: number; to: number }>>();
   let end = 0;
   for (const p of m.pieces) {
-    const id = detailFile(p.name);
+    const id = m.room ? boardFile(p.name) : detailFile(p.name);
     let bucket = groups.get(id);
     if (!bucket) groups.set(id, (bucket = []));
     let from = Infinity,
@@ -202,8 +206,24 @@ function machine(id: string, build: (m: Sculpt) => void) {
   build(m);
   save(detailFile(m.part), m);
 }
-machine("turret", turret);
-machine("hunter", (m) => aircraft(m, true));
-machine("drone", (m) => aircraft(m, false));
-save("board", assemble(true));
-for (const [id, bank] of divide(assemble(false))) save(id, bank);
+// Batch by head. Detail buffers and whisker strands for a city of
+// people never have to be resident together, even on the art machine.
+const requested = process.argv.slice(2);
+const all = requested.length === 0;
+for (const key of requested)
+  if (key !== "common" && !SITTINGS.some((id) => key === id)) throw Error("Unknown pack " + key);
+if (all || requested.includes("common")) {
+  machine("turret", turret);
+  machine("hunter", (m) => aircraft(m, true));
+  machine("drone", (m) => aircraft(m, false));
+  for (const room of [true, false]) for (const [id, bank] of divide(assemble(room))) save(id, bank);
+}
+for (const id of SITTINGS) {
+  if (!all && !requested.includes(id)) continue;
+  const build = await sitting(id);
+  for (const room of [true, false]) {
+    const m = new Sculpt(room);
+    build(m);
+    for (const [name, bank] of divide(m)) save(name, bank);
+  }
+}

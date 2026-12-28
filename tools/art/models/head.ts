@@ -523,7 +523,7 @@ function lipHair(a: number, t: number) {
     19 * corner
   );
 }
-function upperLip(m: Sculpt) {
+function upperLip(m: Sculpt, surface: typeof scalp) {
   // With a straight hairline across the lip even the wisps read as
   // a single shape. Leave the centre thinner and sweep towards the corners.
   const rand = noise(801);
@@ -542,7 +542,7 @@ function upperLip(m: Sculpt) {
         const arc = Math.sin(t * Math.PI);
         const angle = s * (from + bend * t + 0.021 * arc + (u - 0.5) * width * (1 - 0.91 * t));
         const y = lipHair(angle, length * t);
-        const p = point(angle, y, true).p;
+        const p = surface(angle, y);
         const h = 0.75 * arc + 2.07 * t + lift - 0.8;
         return {
           p: add(p, [h * Math.sin(angle), h * Math.cos(angle), -0.53 * h]),
@@ -555,12 +555,16 @@ function upperLip(m: Sculpt) {
   }
   m.detail = false;
 }
-function whiskers(m: Sculpt, kind: "full" | "goatee" | "stubble" | "mustache") {
+function whiskers(
+  m: Sculpt,
+  kind: "full" | "goatee" | "stubble" | "mustache",
+  surface: typeof scalp,
+) {
   const moustache = kind === "mustache",
     sparse = kind === "stubble";
   const short = kind === "goatee",
     n = moustache ? 21 : sparse ? 29 : short ? 23 : 55;
-  if (moustache) upperLip(m);
+  if (moustache) upperLip(m, surface);
   const random = noise(9021);
   const depth = moustache ? 1.34 : sparse ? 0.03 : short ? 2.17 : 3.35;
   const angle = moustache ? 0.554 : short ? 0.52 : 1.491;
@@ -577,7 +581,7 @@ function whiskers(m: Sculpt, kind: "full" | "goatee" | "stubble" | "mustache") {
         (Math.sin(t * 2.87) * 0.81 + 0.098 * Math.sin(88 * x + 3 * t)) *
         smooth(1.04, 0.71, Math.abs(x)) +
       lift;
-    const root = point(a, y, true).p;
+    const root = surface(a, y);
     const down = moustache ? h * 0.85 : h * 1.79 * smooth(566, 740, y);
     return {
       p: add(root, [h * Math.sin(a), h * Math.cos(a), -down]),
@@ -601,7 +605,11 @@ function whiskers(m: Sculpt, kind: "full" | "goatee" | "stubble" | "mustache") {
     );
   }
 }
-function stubble(m: Sculpt, kind: "stubble" | "full" | "goatee" | "mustache" | "vex" = "vex") {
+function stubble(
+  m: Sculpt,
+  kind: "stubble" | "full" | "goatee" | "mustache" | "vex" = "vex",
+  surface = scalp,
+) {
   const random = noise(37579);
   const moustache = kind === "mustache";
   for (let i = 0; i < (moustache ? 480 : kind === "full" ? 2760 : 1170); i++) {
@@ -624,7 +632,7 @@ function stubble(m: Sculpt, kind: "stubble" | "full" | "goatee" | "mustache" | "
           );
     const end = 764 - 95 * smooth(0.12, 1.8, Math.abs(a));
     const y = moustache ? lipHair(a, random() * 0.91) : lerp(start, end, random());
-    const root = point(a, y, kind !== "vex").p;
+    const root = kind === "vex" ? point(a, y).p : surface(a, y);
     const side = Math.sin(a),
       front = Math.cos(a),
       rise = smooth(616, 744, y);
@@ -653,23 +661,28 @@ export function head(m: Sculpt) {
   m.part = "head";
   throat(m);
   for (const side of [1, -1]) ears(m, side);
-  for (const clean of [false, true]) {
-    m.part = clean ? "base" : "solo";
-    m.ring("head", m.room ? 130 : 164, m.room ? 116 : 143, (a, t) =>
-      point(a, lerp(clean ? 24 : 9, 767, t), clean),
-    );
-    for (const side of [-1, 1]) lids(m, side, clean);
-  }
+  // Vex is the only face in the shared file. The others mount their
+  // own measured heads, eyelids, facial hair and piercings together.
+  m.part = "solo";
+  m.ring("head", m.room ? 130 : 164, m.room ? 116 : 143, (a, t) => point(a, lerp(9, 767, t)));
+  for (const side of [-1, 1]) lids(m, side);
   m.part = "vex";
   haircut(m);
   if (!m.room) stubble(m);
+  m.part = "bridge";
+  for (const side of [-1, 1]) contacts(m, side);
+}
+export function facialHair(m: Sculpt, surface = scalp, cropped = false) {
   for (const kind of ["full", "stubble", "goatee", "mustache"] as const) {
+    if (cropped && (kind === "mustache" || kind === "goatee")) continue;
     m.part = "beard-" + kind;
-    whiskers(m, kind);
-    if (!m.room) stubble(m, kind);
+    whiskers(m, kind, surface);
+    if (!m.room) stubble(m, kind, surface);
   }
+}
+export function piercing(m: Sculpt, surface = skin) {
   m.part = "septum";
-  const tip = skin(0, 546, true).p;
+  const tip = surface(0, 546, true).p;
   const hoop = (t: number): V => [
     Math.cos(t * TAU) * 5.36,
     tip[1] + 4.29,
@@ -677,6 +690,4 @@ export function head(m: Sculpt) {
   ];
   m.tube("nickel", 8, 28, hoop, 1.13);
   m.stud("brass", hoop(0.75), [1.76, 1.79, 1.76]);
-  m.part = "bridge";
-  for (const side of [-1, 1]) contacts(m, side);
 }

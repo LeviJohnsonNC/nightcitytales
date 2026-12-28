@@ -1,3 +1,4 @@
+import { presenceOf } from "@/features/likeness/models/stance";
 import { shadowPlane, soleContact } from "./shadows";
 import { skyOf } from "./lamps";
 import { AMBLE } from "@/features/skirmish/figures/stroll";
@@ -306,6 +307,7 @@ export class Person {
           look.likeness?.build,
         )
       : castBearing(look, manner, "", habit);
+    pose.presence = presenceOf(look);
     // An inventory refresh at the workbench should not make the player stand up.
     if (clothesOnly && this.body) {
       this.body.bearing = pose;

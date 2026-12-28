@@ -5,7 +5,7 @@ import { type Sculpt, type Finish, lerp, smooth, bell } from "./mesh";
 
 /** The thin temple terminal and the jaw brace are mounted on the
  * head itself. Leave the lips and the line of the brow free to move. */
-export function inlays(m: Sculpt) {
+export function inlays(m: Sculpt, surface = scalp) {
   m.joint = "head";
   m.cast = false;
   for (const part of ["temples", "jawBrace"] as const) {
@@ -25,7 +25,7 @@ export function inlays(m: Sculpt) {
           ? 381 + 16 * column + 7 * bell(column - 0.31, 0.13)
           : 727 - 89 * column - 18 * pivot;
         const row = lerp(top, bottom, t);
-        const p = scalp(sign * a, row);
+        const p = surface(sign * a, row);
         const lift = temple ? 2.06 + h : 2.8 + 1.13 * (1 - t) + h;
         return add(p, [
           sign * Math.sin(a) * lift,

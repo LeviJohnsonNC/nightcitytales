@@ -18,7 +18,7 @@ import { getAccessToken, onAuthChange } from "@/lib/backend";
 import { faceNow, lookBasis, lookLike, outfitNow } from "./answers";
 import { figureOfNow } from "./figureLook";
 import { sitterFacts } from "./painting";
-import { developed, forThePainter, PRINT, printed } from "./photo";
+import { developed, forThePainter, PRINT, printed } from "./developPhoto";
 import { fixerPictures, outfitStill } from "./pictures";
 import { useSeat, type Sitting } from "./seat";
 import { theStage } from "./stage";

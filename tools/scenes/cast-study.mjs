@@ -292,7 +292,7 @@ try {
         if (body) body.struck = Number(params.get("struck") ?? 0);
         if (
           !preview.studio.models.ready ||
-          [...model.parts].some((part) => !preview.studio.models.bank.detail.byName.has(part)) ||
+          [...model.surfaces].some((part) => !preview.studio.models.bank.detail.byName.has(part)) ||
           !preview.studio.models.bank.textures.has(model.plate) ||
           !preview.studio.models.bank.textures.has(model.cloth) ||
           ((model.limbs[2] || model.limbs[3]) &&

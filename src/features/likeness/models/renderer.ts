@@ -10,7 +10,7 @@ import { design, type Design } from "./design";
 import { library, sheets, type GL } from "./library";
 import { singleModel, type Mode } from "./room";
 import { finishOf } from "./machinery";
-import { detailFile, heldSurface, isMachine } from "./packs";
+import { boardFile, detailFile, heldSurface, isMachine } from "./packs";
 
 export type LightView = { to: V; right: V; up: V; key: V; side?: number; t?: number };
 function transforms(out: Float32Array, rest: Bones, pose: Bones, heading: number, first = 0) {
@@ -67,7 +67,7 @@ function texturesFor(model: Design): readonly string[] {
 
 type Bank = ReturnType<typeof library>;
 function fits(model: Design, shapes: Bank["board"]) {
-  for (const part of model.parts) if (!shapes.byName.has(part)) return false;
+  for (const part of model.surfaces) if (!shapes.byName.has(part)) return false;
   return true;
 }
 
@@ -90,9 +90,11 @@ export class Models {
     const machines = new Set(parts.filter(isMachine).map(detailFile));
     if (!models.length && !machines.size) return;
     const images = new Set(models.flatMap(texturesFor));
-    const packs = new Set<string>(models.length && !singleModel(mode) ? ["board"] : []);
+    const board = new Set<string>();
+    for (const model of models) for (const part of model.surfaces) board.add(boardFile(part));
+    const packs = new Set<string>(singleModel(mode) ? [] : board);
     const closeUps = () => {
-      for (const model of models) for (const part of model.parts) packs.add(detailFile(part));
+      for (const model of models) for (const part of model.surfaces) packs.add(detailFile(part));
       for (const part of parts)
         if (part.startsWith("held-")) packs.add(detailFile(heldSurface(part)));
     };
@@ -104,14 +106,20 @@ export class Models {
     const { bank } = loaded;
     // A portrait needs only its close-up pieces and a room only the
     // board set. Try the other tier before reverting to the old figures.
-    if (models.some((model) => !fits(model, bank.board) && !fits(model, bank.detail))) {
+    // A repeat selection must keep its fallback alive even if that mesh
+    // came from the previous selection. A recovered detail can evict it.
+    if (
+      models.some(
+        (model) => !fits(model, bank.detail) && (singleModel(mode) || !fits(model, bank.board)),
+      )
+    ) {
       if (singleModel(mode)) {
-        packs.add("board");
-        await this.fetch(new Set(), new Set(["board"]));
+        for (const id of board) packs.add(id);
+        await this.fetch(new Set(), board);
       } else if (mode === "room") {
         closeUps();
         const other = new Set(packs);
-        other.delete("board");
+        for (const id of board) other.delete(id);
         await this.fetch(new Set(), other);
       }
     }
@@ -128,7 +136,7 @@ export class Models {
   }
   private async fetch(images: Set<string>, packs: Set<string>) {
     try {
-      const bank = library(this.gl);
+      const bank = library(this.gl, packs);
       const failed = await bank.load(images, packs, this.mode);
       if (failed) this.warn(failed.reason);
       if (this.gl.isContextLost()) return;
@@ -227,10 +235,9 @@ export class Models {
     // over the sleeve and keeps most of its width on narrower shoulders.
     const overlap = outfit.cloth === "hide" ? 1 : outfit.cloth === "worker" ? 0.1 : 0.67;
     gl.uniform2f(u("shoulderInset"), 1000 * (bind.armR.o[0] - who.rest.armR.o[0]), overlap);
-    gl.uniform4fv(u("contour"), outfit.contour);
-    gl.uniform4fv(u("planes"), outfit.planes);
     gl.uniform4fv(u("profileShape"), outfit.shape);
-    gl.uniform4fv(u("features"), outfit.nose);
+    gl.uniform4fv(u("relief"), outfit.relief);
+    gl.uniform1f(u("browTone"), outfit.brow);
     gl.uniform4fv(u("style"), outfit.hair);
     const raised = outfit.parts.has("rider") || outfit.parts.has("fur");
     gl.uniform1f(u("collar"), outfit.parts.has("stand") ? 2 : raised ? 1 : 0);
@@ -307,7 +314,7 @@ export class Models {
     if (!dropped)
       for (const p of shape.pieces) {
         const count = falls ? p.shadow : p.count;
-        if (count && outfit.parts.has(p.name)) {
+        if (count && outfit.surfaces.has(p.name)) {
           const other =
             footwear && p.name.startsWith(outfit.shoes) ? 22 : skirt && p.name === "skirt" ? 23 : 0;
           if (other) gl.uniform1i(u("trouserMap"), other);

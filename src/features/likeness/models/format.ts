@@ -77,6 +77,8 @@ export const FINISH = {
   reflector: 73,
   denim: 74,
   carbon: 75,
+  cornea: 76,
+  satin: 77,
 } as const;
 export type Finish = keyof typeof FINISH;
 
