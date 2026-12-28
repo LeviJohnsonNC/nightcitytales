@@ -2,7 +2,8 @@
  * Offline garment cutting. Never tessellate a crowd on the player's phone. */
 import { writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
-import { MAGIC, STRIDE, readModel } from "@/features/likeness/models/format";
+import { detailFile } from "@/features/likeness/models/packs";
+import { MAGIC, STRIDE, readModel, type Piece } from "@/features/likeness/models/format";
 import { Sculpt, WIDTH, clamp } from "./mesh";
 import { cuts } from "./cuts";
 import { ports } from "./ports";
@@ -76,7 +77,54 @@ function pack(v: Float32Array) {
   return data;
 }
 
-function exportModel(m: Sculpt) {
+type Surface = Pick<Sculpt, "vertices" | "elements" | "silhouette" | "pieces">;
+
+// Patches own their vertices, even where two materials meet. Copy only
+// the contiguous vertex ranges of this file and rebase both index lists.
+function* divide(m: Sculpt): Generator<[string, Surface]> {
+  const { vertices, elements, silhouette } = m;
+  const groups = new Map<string, Array<{ p: Piece; from: number; to: number }>>();
+  let end = 0;
+  for (const p of m.pieces) {
+    const id = detailFile(p.name);
+    let bucket = groups.get(id);
+    if (!bucket) groups.set(id, (bucket = []));
+    let from = Infinity,
+      to = 0;
+    for (let i = p.first; i < p.first + p.count; i++) {
+      const v = elements[i]!;
+      from = Math.min(from, v);
+      to = Math.max(to, v + 1);
+    }
+    if (from !== end) throw Error("Non-contiguous patch " + p.name);
+    end = to;
+    bucket.push({ p, from, to });
+  }
+  if (end * WIDTH !== vertices.length) throw Error("Unassigned vertices");
+  for (const [id, ranges] of groups) {
+    const dest = {
+      vertices: new Float32Array(ranges.reduce((n, r) => n + r.to - r.from, 0) * WIDTH),
+      elements: new Uint32Array(ranges.reduce((n, r) => n + r.p.count, 0)),
+      silhouette: new Uint32Array(ranges.reduce((n, r) => n + r.p.shadow, 0)),
+      pieces: [] as Piece[],
+    };
+    let point = 0,
+      first = 0,
+      start = 0;
+    for (const { p, from, to } of ranges) {
+      dest.pieces.push({ ...p, first, start });
+      dest.vertices.set(vertices.subarray(from * WIDTH, to * WIDTH), point * WIDTH);
+      for (let i = 0; i < p.count; i++)
+        dest.elements[first++] = elements[p.first + i]! - from + point;
+      for (let i = 0; i < p.shadow; i++)
+        dest.silhouette[start++] = silhouette[p.start + i]! - from + point;
+      point += to - from;
+    }
+    yield [id, dest];
+  }
+}
+
+function exportModel(m: Surface) {
   const surface = m.elements,
     shadows = m.silhouette;
   const packed = pack(m.vertices);
@@ -119,21 +167,18 @@ function exportModel(m: Sculpt) {
   return gzipSync(bytes, { level: 9 });
 }
 
-for (const small of [true, false]) {
-  const id = small ? "board" : "detail";
-  const m = assemble(small);
-  const out = exportModel(m);
-  writeFileSync("public/images/people/models/" + id + ".bin", out);
-  const byName: Record<string, number> = {};
-  for (const p of m.pieces) byName[p.name] = (byName[p.name] ?? 0) + p.count / 3;
+function save(id: string, m: Surface) {
+  const bytes = exportModel(m);
+  writeFileSync("public/images/people/models/" + id + ".bin", bytes);
   console.log(
     id,
-    out.length,
+    bytes.length,
     "bytes",
     m.vertices.length / WIDTH,
     "points",
     m.elements.length / 3,
     "triangles",
-    JSON.stringify(byName),
   );
 }
+save("board", assemble(true));
+for (const [id, bank] of divide(assemble(false))) save(id, bank);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { BASE_FACE, CUTS, TRAITS } from "@/engine/likeness";
 import { CAST, type Look } from "@/features/skirmish/skirmishCast";
@@ -12,11 +12,25 @@ import { WORN, outfit } from "@/features/play/people/costumes";
 import { garment, cuts, type Wear } from "../models/wardrobe";
 import { design, PLATES, plateFor } from "../models/design";
 import { BONES } from "@/features/play/people/bones";
+import { detailFile, heldSurface } from "../models/packs";
 import { FINISH, STRIDE, readModel } from "../models/format";
 
 function bytes(tier: string) {
   const buffer = gunzipSync(readFileSync("public/images/people/models/" + tier + ".bin"));
   return new Uint8Array(buffer).buffer;
+}
+const detailFiles = readdirSync("public/images/people/models")
+  .filter((name) => name.endsWith(".bin") && name !== "board.bin")
+  .map((name) => name.slice(0, -4));
+const filesFor = (tier: string) => (tier === "board" ? ["board"] : detailFiles);
+const namesByTier = new Map<string, Set<string>>();
+function namesIn(tier: string) {
+  if (!namesByTier.has(tier))
+    namesByTier.set(
+      tier,
+      new Set(filesFor(tier).flatMap((id) => readModel(bytes(id)).pieces.map((p) => p.name))),
+    );
+  return namesByTier.get(tier)!;
 }
 describe("the models packed for Studio", () => {
   const stock = { ...CAST.netrunner.look };
@@ -66,9 +80,7 @@ describe("the models packed for Studio", () => {
   });
   it("keeps the same face through every haircut and a change of clothes", () => {
     const base = design(person);
-    const models = ["board", "detail"].map(
-      (t) => new Set(readModel(bytes(t)).pieces.map((p) => p.name)),
-    );
+    const models = ["board", "detail"].map(namesIn);
     for (const hair of CUTS) {
       const next = design({
         ...person,
@@ -130,7 +142,7 @@ describe("the models packed for Studio", () => {
       }
     }
     for (const tier of ["board", "detail"]) {
-      const bank = new Set(readModel(bytes(tier)).pieces.map((p) => p.name));
+      const bank = namesIn(tier);
       for (const name of all) expect(bank.has(name), tier + " " + name).toBe(true);
     }
   });
@@ -186,9 +198,7 @@ describe("the models packed for Studio", () => {
       design(reviewDweller(new URLSearchParams({ model: "ember", head, guns: "" }))!.appearance);
     const bare = model("");
     expect(bare.parts.has("hair-braids")).toBe(true);
-    const banks = ["board", "detail"].map(
-      (t) => new Set(readModel(bytes(t)).pieces.map((p) => p.name)),
-    );
+    const banks = ["board", "detail"].map(namesIn);
     for (const row of ARMOR.filter((a) => a.sp && a.locations.includes("head"))) {
       const worn = model(row.id);
       expect(worn.plate).toBe(bare.plate);
@@ -199,9 +209,7 @@ describe("the models packed for Studio", () => {
     }
   });
   it("fits a separate silhouette for every body protection on both sexes and both tiers", () => {
-    const banks = ["board", "detail"].map(
-      (t) => new Set(readModel(bytes(t)).pieces.map((p) => p.name)),
-    );
+    const banks = ["board", "detail"].map(namesIn);
     for (const model of ["ember", "rook"]) {
       const variants = new Set<string>();
       for (const body of Object.keys(ARMOR_STYLE)) {
@@ -228,9 +236,7 @@ describe("the models packed for Studio", () => {
     }
   });
   it("uses the actual sling and the matching cloth pattern at every protection level", () => {
-    const models = ["board", "detail"].map(
-      (t) => new Set(readModel(bytes(t)).pieces.map((p) => p.name)),
-    );
+    const models = ["board", "detail"].map(namesIn);
     for (const body of ["", ...Object.keys(ARMOR_STYLE)]) {
       const source = new URLSearchParams({ model: "rook", body, guns: "assault_rifle" });
       const look = reviewDweller(source)!.appearance;
@@ -243,9 +249,7 @@ describe("the models packed for Studio", () => {
     }
   });
   it("replaces only the occupied calf and hand with fitted chrome", () => {
-    const banks = ["board", "detail"].map(
-      (t) => new Set(readModel(bytes(t)).pieces.map((p) => p.name)),
-    );
+    const banks = ["board", "detail"].map(namesIn);
     for (const body of ["", "metalgear", "bodyweight_suit", "leathers"]) {
       const example = (chrome: string) =>
         reviewDweller(new URLSearchParams({ model: "echo", guns: "", body, chrome }))!.appearance;
@@ -316,8 +320,7 @@ describe("the models packed for Studio", () => {
   });
   for (const tier of ["board", "detail"])
     it("can draw each packed " + tier + " surface and its own shadow", () => {
-      const { vertices, indices, pieces } = readModel(bytes(tier));
-      const names = new Set(pieces.map((p) => p.name));
+      const names = namesIn(tier);
       for (const name of [
         "head",
         "vex",
@@ -333,44 +336,52 @@ describe("the models packed for Studio", () => {
         "rifle",
       ])
         expect(names.has(name), name).toBe(true);
-      for (const id of FIGURE_PARTS.filter((k) => k.startsWith("held-"))) {
-        const name = id === "held-rifle" ? "rifle" : id;
-        const ranges = pieces.filter((p) => p.name === name);
-        expect(ranges, name).toHaveLength(1);
-        const p = ranges[0]!;
-        const bones = new Set<string>();
-        for (let j = p.first; j < p.first + p.count; j++) {
-          const joint = vertices[indices[j]! * STRIDE + 6]!;
-          bones.add(BONES[joint]!);
+      for (const id of FIGURE_PARTS.filter((k) => k.startsWith("held-")))
+        expect(names.has(heldSurface(id)), id).toBe(true);
+      for (const file of filesFor(tier)) {
+        const { vertices, indices, pieces } = readModel(bytes(file));
+        if (tier === "detail")
+          for (const part of pieces) expect(detailFile(part.name), part.name).toBe(file);
+        for (const id of FIGURE_PARTS.filter((k) => k.startsWith("held-"))) {
+          const name = heldSurface(id);
+          if (tier === "detail" && detailFile(name) !== file) continue;
+          const ranges = pieces.filter((p) => p.name === name);
+          expect(ranges, name).toHaveLength(1);
+          const p = ranges[0]!;
+          const bones = new Set<string>();
+          for (let j = p.first; j < p.first + p.count; j++) {
+            const joint = vertices[indices[j]! * STRIDE + 6]!;
+            bones.add(BONES[joint]!);
+          }
+          expect([...bones].sort(), name).toEqual(
+            id === "held-shield"
+              ? ["foreL"]
+              : id === "held-tank"
+                ? ["chest"]
+                : id === "held-claws"
+                  ? ["handL", "handR"]
+                  : ["grip"],
+          );
         }
-        expect([...bones].sort(), name).toEqual(
-          id === "held-shield"
-            ? ["foreL"]
-            : id === "held-tank"
-              ? ["chest"]
-              : id === "held-claws"
-                ? ["handL", "handR"]
-                : ["grip"],
-        );
-      }
-      let front = 0,
-        shadow = pieces[0]!.start;
-      for (const p of pieces) {
-        expect(p.first).toBe(front);
-        expect(p.start).toBe(shadow);
-        front += p.count;
-        shadow += p.shadow;
-      }
-      expect(front).toBe(pieces[0]!.start);
-      expect(shadow).toBe(indices.length);
-      const max = Math.max(...Object.values(FINISH));
-      for (let i = 0; i < vertices.length; i += STRIDE) {
-        if (
-          vertices[i + 6]! >= BONES.length ||
-          vertices[i + 7]! >= BONES.length ||
-          vertices[i + 22]! > max
-        )
-          throw Error("Unknown material or bone at " + i);
+        let front = 0,
+          shadow = pieces[0]!.start;
+        for (const p of pieces) {
+          expect(p.first).toBe(front);
+          expect(p.start).toBe(shadow);
+          front += p.count;
+          shadow += p.shadow;
+        }
+        expect(front).toBe(pieces[0]!.start);
+        expect(shadow).toBe(indices.length);
+        const max = Math.max(...Object.values(FINISH));
+        for (let i = 0; i < vertices.length; i += STRIDE) {
+          if (
+            vertices[i + 6]! >= BONES.length ||
+            vertices[i + 7]! >= BONES.length ||
+            vertices[i + 22]! > max
+          )
+            throw Error("Unknown material or bone at " + i);
+        }
       }
     });
   it("rejects truncated, incompatible and out-of-bounds geometry before upload", () => {

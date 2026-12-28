@@ -277,15 +277,18 @@ export class Studio {
   // A new dye/pose may be selected while the first garment is still
   // arriving. Upload that part once, and let a failed load be retried.
   private readonly loading = new Map<FigurePart, Promise<void>>();
+  private fitting = 0;
   async load(
     parts: Iterable<FigurePart>,
     looks: Iterable<Look> = [],
     mode: Mode = "board",
   ): Promise<void> {
     if (this.closed) return;
-    await Promise.all([
-      this.models.load(looks, mode),
-      ...[...new Set(parts)].map((part) => {
+    const request = ++this.fitting;
+    const wanted = [...new Set(parts)];
+    const [select] = await Promise.all([
+      this.models.load(looks, mode, wanted),
+      ...wanted.map((part) => {
         if (this.parts.has(part) || this.closed) return;
         let work = this.loading.get(part);
         if (!work) {
@@ -295,6 +298,7 @@ export class Studio {
         return work;
       }),
     ]);
+    if (!this.closed && request === this.fitting) select?.();
   }
   private async fetchPart(part: FigurePart) {
     const answer = await fetch(figureUrl(part));

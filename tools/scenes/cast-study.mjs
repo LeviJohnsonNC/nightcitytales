@@ -153,6 +153,7 @@ try {
         if (body) body.struck = Number(params.get("struck") ?? 0);
         if (
           !preview.studio.models.ready ||
+          [...model.parts].some((part) => !preview.studio.models.bank.detail.byName.has(part)) ||
           !preview.studio.models.bank.textures.has(model.plate) ||
           !preview.studio.models.bank.textures.has(model.cloth) ||
           ((model.limbs[2] || model.limbs[3]) &&
@@ -200,8 +201,10 @@ try {
       document.body.style = "margin:0;background:#12131a";
       document.body.append(sheet);
       const renderer = gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
+      const { detail, board } = preview.studio.models.bank;
+      const geometry = { detail: detail.bytes, board: board.bytes };
       preview.dispose();
-      return { subjects, renderer, width: sheet.width, height: sheet.height };
+      return { subjects, geometry, renderer, width: sheet.width, height: sheet.height };
     },
     {
       size,

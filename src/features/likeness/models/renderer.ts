@@ -8,6 +8,7 @@ import type { Look } from "@/features/skirmish/skirmishCast";
 import { bind, gripArc, smooth, supporting } from "./hands";
 import { design, type Design } from "./design";
 import { library, sheets, type GL, type Mode } from "./library";
+import { detailFile, heldSurface } from "./packs";
 
 export type LightView = { to: V; right: V; up: V; key: V; side?: number; t?: number };
 function transforms(out: Float32Array, rest: Bones, pose: Bones, heading: number, first = 0) {
@@ -47,12 +48,14 @@ export class Models {
   private bank?: ReturnType<typeof library>;
   private readonly skin = new Float32Array(BONES.length * 16);
   private mode: Mode = "board";
-  private seen = new Set<Look>();
+  // Remember only bounded file ids for context restoration. A player can
+  // edit their clothing or color hundreds of times in a single preview.
+  private readonly images = new Set<string>();
+  private readonly packs = new Set<string>();
   constructor(private readonly gl: GL) {}
-  async load(looks: Iterable<Look>, mode: Mode = "board") {
+  async load(looks: Iterable<Look>, mode: Mode = "board", parts: readonly string[] = []) {
     this.mode = mode;
-    const cast = Array.from(looks);
-    const models = cast.map(design);
+    const models = Array.from(looks, design);
     const plates = new Set(models.map((l) => l.plate));
     const cloth = new Set<string>(models.map((l) => l.cloth));
     if (models.some((l) => l.trousers !== "cargo")) cloth.add("tailored");
@@ -62,13 +65,37 @@ export class Models {
     if (models.some((l) => l.limbs[2] || l.limbs[3])) cloth.add("titanium");
     if (models.some((l) => l.f.ink === "sleeves")) cloth.add("ink");
     if (!plates.size) return;
+    const images = new Set<string>([...Object.values(sheets), ...plates, ...cloth]);
+    if (!plates.has("vex")) images.delete("crown");
+    if (!models.some((m) => m.f.beard !== "none" && m.plate !== "vex")) images.delete("whiskers");
+    const packs = new Set(["board"]);
+    if (mode !== "room") {
+      for (const model of models) for (const part of model.parts) packs.add(detailFile(part));
+      for (const part of parts)
+        if (part.startsWith("held-")) packs.add(detailFile(heldSurface(part)));
+    }
+    const loaded = await this.fetch(images, packs);
+    if (mode === "portrait" && loaded) {
+      return () => {
+        loaded.select(images, packs);
+        this.images.clear();
+        this.packs.clear();
+        for (const id of images) this.images.add(id);
+        for (const id of packs) this.packs.add(id);
+      };
+    }
+    return undefined;
+  }
+  private async fetch(images: Set<string>, packs: Set<string>) {
     try {
       const bank = library(this.gl);
-      await bank.load(plates, cloth, mode);
+      await bank.load(images, packs, this.mode);
       if (this.gl.isContextLost()) return;
       this.bank = bank;
       this.ready = true;
-      for (const l of cast) this.seen.add(l);
+      for (const id of images) this.images.add(id);
+      for (const id of packs) this.packs.add(id);
+      return bank;
     } catch (error) {
       // The previous .fig parts are loaded alongside this bank so an
       // unavailable image or shader never costs a player their actor.
@@ -76,11 +103,12 @@ export class Models {
         console.warn("Using compact figures for unavailable character art", error);
         this.warned = true;
       }
+      return undefined;
     }
   }
   restore() {
     this.ready = false;
-    void this.load(this.seen, this.mode);
+    if (this.packs.size) void this.fetch(this.images, this.packs);
   }
   draw(
     who: Sitter,
@@ -101,23 +129,30 @@ export class Models {
     const cloth = bank.textures.get(outfit.cloth);
     if (outfit.hard && !bank.textures.has("ballistic")) return;
     const plate = outfit.armor ? bank.textures.get(outfit.armor.sheet) : cloth;
-    if (!bank.board || !face || !cloth || !plate) return;
+    if (!bank.board.pieces.length || !face || !cloth || !plate) return;
     const leg = bank.textures.get("titanium");
     const utility = bank.textures.get("utility");
     if (outfit.utility && !utility) return;
     const ink = bank.textures.get("ink");
     if ((!leg && (outfit.limbs[2] || outfit.limbs[3])) || (!ink && outfit.f.ink === "sleeves"))
       return;
-    const shape =
-      !falls && (this.mode === "portrait" || from.side !== undefined) && bank.detail
-        ? bank.detail
-        : bank.board;
+    // An unavailable close-up group must never leave a partial actor.
+    let shape = bank.board;
+    if (!falls && (this.mode === "portrait" || from.side !== undefined)) {
+      let complete = true;
+      for (const part of outfit.parts)
+        if (!bank.detail.byName.has(part)) {
+          complete = false;
+          break;
+        }
+      if (complete) shape = bank.detail;
+    }
     const { program, u } = bank.light;
     const held = who.parts.find((piece) => !piece.mount && LONG.has(piece.part));
     const dropped = who.parts[0]?.part.startsWith("held-");
     transforms(this.skin, bind, held && !dropped ? supporting(bones, held.part) : bones, heading);
     gl.useProgram(program);
-    gl.bindVertexArray(shape.vao);
+    let bound: WebGLVertexArrayObject | undefined;
     gl.uniformMatrix4fv(u("skin"), false, this.skin);
     gl.uniformMatrix4fv(u("view"), false, view);
     gl.uniform4fv(u("expression"), expression ?? DARK);
@@ -181,8 +216,10 @@ export class Models {
     if (!dropped)
       for (const p of shape.pieces) {
         const count = falls ? p.shadow : p.count;
-        if (count && outfit.parts.has(p.name))
+        if (count && outfit.parts.has(p.name)) {
+          if (bound !== p.vao) gl.bindVertexArray((bound = p.vao));
           gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, (falls ? p.start : p.first) * 4);
+        }
       }
     // A sitter can have a sidearm, a sheath, a sling AND a drawn prop.
     // Each uses its own grip without moving the hands or other mounts.
@@ -190,11 +227,13 @@ export class Models {
     let mounted = false;
     for (const piece of who.parts) {
       if (!piece.part.startsWith("held-")) continue;
-      const p = shape.byName.get(piece.part === "held-rifle" ? "rifle" : piece.part);
+      const name = heldSurface(piece.part);
+      const p = shape.byName.get(name) ?? bank.board.byName.get(name);
       if (!p) continue;
       props.push(piece);
       const count = falls ? p.shadow : p.count;
       if (!count) continue;
+      if (bound !== p.vao) gl.bindVertexArray((bound = p.vao));
       if (mounted || (piece.mount && piece.carrier)) {
         const pose =
           piece.mount && piece.carrier

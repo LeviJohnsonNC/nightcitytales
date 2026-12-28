@@ -1,0 +1,64 @@
+/** Separate close-up geometry by the way actors combine it. This is also
+ * the manifest used by the offline cutter. The smaller board mesh stays
+ * together because it also owns the shadow pass. */
+const outfits: Record<string, string> = {
+  street: "outerwear",
+  hoodie: "outerwear",
+  field: "outerwear",
+  shell: "outerwear",
+  jersey: "basics",
+  ribbed: "basics",
+  worker: "basics",
+  outlaw: "basics",
+  satin: "nightlife",
+  clubber: "nightlife",
+  pulse: "nightlife",
+  splice: "nightlife",
+  formal: "evening",
+  tailcoat: "evening",
+  veil: "evening",
+  duster: "evening",
+  smock: "uniforms",
+  triage: "uniforms",
+  issue: "uniforms",
+};
+export function detailFile(part: string) {
+  // Only a weapon being held, shelved, on the sling, etc. can require
+  // its high resolution parts. Keep their grip transforms independent.
+  if (part === "rifle") return "longarms";
+  if (part.startsWith("held-")) {
+    if (/^held-(pistol|heavyPistol|smg|zap)$/.test(part)) return "sidearms";
+    if (/^held-(sword|scabbard|knife|knifesheath|club|bow|claws)$/.test(part)) return "edged";
+    if (/^held-(tank|shield|gatling|flame|rail)$/.test(part)) return "support";
+    return "longarms";
+  }
+  if (part === "vex" || part === "solo") return "signature";
+  if (part === "base") return "likeness";
+  if (part === "hair-braids") return "braids";
+  if (part === "hair-long" || part === "hair-bob") return "lengths";
+  if (part === "hair-afro" || part === "hair-curls") return "curls";
+  if (part.startsWith("hair-") || part === "tieback" || part === "tucked") return "cuts";
+  if (part.startsWith("beard-")) return "beards";
+  if (part === "rider" || part === "sleeves" || part === "sling-hide") return "leather";
+  const cut = /^(?:coat|sling|upper|cuff|fold)-([a-z]+)/.exec(part);
+  if (cut && Object.hasOwn(outfits, cut[1]!)) return outfits[cut[1]!]!;
+  if (/^(?:shell-|sling-|carrier$)/.test(part)) return "jackets";
+  if (/^(?:pad-|servo$|knees$)/.test(part)) return "guards";
+  if (/^(?:optic|eye|scope|ear[LR]|array|seams|tattoo|bridge|septum|earrings)/.test(part))
+    return "implants";
+  if (/^(?:skate|leg|thruster)[LR]$/.test(part)) return "cyberlegs";
+  if (/^(?:pants|boots|shoes|satchel|calf-|slim|pressed|plain)/.test(part)) return "footwear";
+  if (
+    /^(?:ballistic|headRails|flakBand|shield|respirator|mandible|network|leathercap|kevlarcap|hood|scrubMask|goggles|glasses|patch|screen|shades)$/.test(
+      part,
+    )
+  )
+    return "visors";
+  if (/^(?:cap|beanie|brim|peaked|hardhat|firehat|chef|bandana|scrubcap|headscarf)$/.test(part))
+    return "hats";
+  if (/^(?:head|belt|fore|wrist[LR]|hand|metal|alloyHand|glove|seal|reader|bare|bionic)/.test(part))
+    return "detail";
+  return "accessories";
+}
+
+export const heldSurface = (part: string) => (part === "held-rifle" ? "rifle" : part);

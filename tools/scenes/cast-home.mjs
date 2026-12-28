@@ -62,6 +62,10 @@ try {
       s.set({ hint: null });
       return {
         renderer: gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER),
+        pixels: [...s.person.studio.models.bank.sizes.values()].reduce(
+          ([a, b], v) => [a + v.original, b + v.area],
+          [0, 0],
+        ),
         size: body.size,
         at: body.at,
         spec: body.spec,

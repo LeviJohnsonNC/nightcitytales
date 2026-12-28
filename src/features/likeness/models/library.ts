@@ -1,5 +1,4 @@
-import { type Model, readModel, STRIDE } from "./format";
-import { type Plate } from "./design";
+import { type Model, type Piece, readModel, STRIDE } from "./format";
 import { vertex, fragment } from "./material";
 
 const root = "/images/people/models/";
@@ -15,7 +14,7 @@ export const sheets = {
   whiskersMap: "whiskers",
 } as const;
 
-async function file(name: "detail" | "board") {
+async function file(name: string) {
   const response = await fetch(root + name + ".bin");
   if (!response.ok) throw Error("Missing character surfaces");
   const body = await response.arrayBuffer();
@@ -26,30 +25,65 @@ async function file(name: "detail" | "board") {
   return readModel(await new Response(stream).arrayBuffer());
 }
 
-function upload(gl: GL, { vertices, indices, pieces }: Model) {
-  const vao = gl.createVertexArray();
-  const vbo = gl.createBuffer(),
-    ebo = gl.createBuffer();
-  const oldArray = gl.getParameter(gl.ARRAY_BUFFER_BINDING);
-  const old = gl.getParameter(gl.VERTEX_ARRAY_BINDING);
-  gl.bindVertexArray(vao);
-  gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
-  gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
-  const attribute = (slot: number, n: number, type: number, start: number) => {
-    gl.enableVertexAttribArray(slot);
-    gl.vertexAttribPointer(slot, n, type, false, STRIDE, start);
-  };
-  attribute(0, 3, gl.SHORT, 0);
-  attribute(1, 4, gl.BYTE, 8);
-  attribute(2, 4, gl.SHORT, 12);
-  attribute(3, 4, gl.UNSIGNED_BYTE, 20);
-  attribute(4, 2, gl.UNSIGNED_BYTE, 6);
-  attribute(5, 3, gl.SHORT, 24);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ebo);
-  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
-  gl.bindVertexArray(old);
-  gl.bindBuffer(gl.ARRAY_BUFFER, oldArray);
-  return { vao, pieces, byName: new Map(pieces.map((p) => [p.name, p])) };
+type Range = Piece & { vao: WebGLVertexArrayObject };
+class Shapes {
+  pieces: Range[] = [];
+  private readonly buffers = new Map<
+    string,
+    { vao: WebGLVertexArrayObject; vbo: WebGLBuffer; ebo: WebGLBuffer; size: number }
+  >();
+  readonly byName = new Map<string, Range>();
+  bytes = 0;
+  add(gl: GL, id: string, { vertices, indices, pieces }: Model) {
+    const vao = gl.createVertexArray();
+    const vbo = gl.createBuffer(),
+      ebo = gl.createBuffer();
+    if (!vao || !vbo || !ebo) throw new Error("No character buffers");
+    const oldArray = gl.getParameter(gl.ARRAY_BUFFER_BINDING);
+    const old = gl.getParameter(gl.VERTEX_ARRAY_BINDING);
+    gl.bindVertexArray(vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+    gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
+    const attribute = (slot: number, n: number, type: number, start: number) => {
+      gl.enableVertexAttribArray(slot);
+      gl.vertexAttribPointer(slot, n, type, false, STRIDE, start);
+    };
+    attribute(0, 3, gl.SHORT, 0);
+    attribute(1, 4, gl.BYTE, 8);
+    attribute(2, 4, gl.SHORT, 12);
+    attribute(3, 4, gl.UNSIGNED_BYTE, 20);
+    attribute(4, 2, gl.UNSIGNED_BYTE, 6);
+    attribute(5, 3, gl.SHORT, 24);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ebo);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
+    gl.bindVertexArray(old);
+    gl.bindBuffer(gl.ARRAY_BUFFER, oldArray);
+    const size = vertices.byteLength + indices.byteLength;
+    this.bytes += size;
+    this.buffers.set(id, { vao, vbo, ebo, size });
+    for (const piece of pieces) {
+      const range = { ...piece, vao };
+      this.pieces.push(range);
+      this.byName.set(range.name, range);
+    }
+  }
+  trim(gl: GL, keep: ReadonlySet<string>, calls: Map<string, Promise<void>>) {
+    const retired = new Set<WebGLVertexArrayObject>();
+    for (const [file, storage] of this.buffers) {
+      if (keep.has(file)) continue;
+      retired.add(storage.vao);
+      this.bytes -= storage.size;
+      gl.deleteVertexArray(storage.vao);
+      gl.deleteBuffer(storage.vbo);
+      gl.deleteBuffer(storage.ebo);
+      this.buffers.delete(file);
+      calls.delete(file + ".bin");
+    }
+    if (retired.size) {
+      this.pieces = this.pieces.filter((p) => !retired.has(p.vao));
+      for (const [name, p] of this.byName) if (retired.has(p.vao)) this.byName.delete(name);
+    }
+  }
 }
 
 function lighting(gl: GL) {
@@ -78,22 +112,40 @@ function lighting(gl: GL) {
   return { program, u };
 }
 
-async function photo(name: string, gl: GL) {
+async function photo(name: string, gl: GL, mode: Mode) {
   const img = new Image();
   img.src = root + name + ".webp";
   await img.decode();
   if (gl.isContextLost()) throw Error("Character context lost");
+  let source: TexImageSource = img;
+  // Room figures are at most a few hundred pixels high. Spend full
+  // resolution on close-ups and portraits, including the approval view.
+  if (mode === "room") {
+    const ratio = Math.min(1, 896 / img.width, 704 / img.height);
+    if (ratio < 1) {
+      const small = document.createElement("canvas");
+      small.width = Math.round(img.width * ratio);
+      small.height = Math.round(img.height * ratio);
+      const pen = small.getContext("2d");
+      if (pen) {
+        pen.imageSmoothingQuality = "high";
+        pen.drawImage(img, 0, 0, small.width, small.height);
+        source = small;
+      }
+    }
+  }
   const t = gl.createTexture();
+  if (!t) throw Error("No character texture");
   const prev = gl.getParameter(gl.TEXTURE_BINDING_2D);
   gl.bindTexture(gl.TEXTURE_2D, t);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   gl.generateMipmap(gl.TEXTURE_2D);
   gl.bindTexture(gl.TEXTURE_2D, prev);
-  return t;
+  return { image: t, area: source.width * source.height, original: img.width * img.height };
 }
 
 /** One copy per WebGL context. Apartment guests, mirrors and the
@@ -101,9 +153,10 @@ async function photo(name: string, gl: GL) {
 class Library {
   readonly light;
   readonly textures = new Map<string, WebGLTexture>();
+  readonly sizes = new Map<string, { area: number; original: number }>();
   private calls = new Map<string, Promise<void>>();
-  board?: ReturnType<typeof upload>;
-  detail?: ReturnType<typeof upload>;
+  readonly board = new Shapes();
+  readonly detail = new Shapes();
   constructor(private gl: GL) {
     this.light = lighting(gl);
   }
@@ -118,25 +171,35 @@ class Library {
     }
     return pending;
   }
-  async load(plates: ReadonlySet<Plate>, cloth: ReadonlySet<string>, mode: Mode) {
-    const assets = new Set<string>([...Object.values(sheets), ...plates, ...cloth]);
-    if (!plates.has("vex")) assets.delete("crown");
-    const jobs = [...assets].map((name) =>
-      this.once(name, async () => {
-        this.textures.set(name, await photo(name, this.gl));
+  /** Only the standalone portrait/appearance canvas has one active sitter.
+   * Never evict another resident, opponent or reinforcement in a scene. */
+  select(images: ReadonlySet<string>, packs: ReadonlySet<string>) {
+    for (const [name, t] of this.textures)
+      if (!images.has(name)) {
+        this.gl.deleteTexture(t);
+        this.textures.delete(name);
+        this.sizes.delete(name);
+        this.calls.delete(name + ".webp");
+      }
+    this.detail.trim(this.gl, packs, this.calls);
+  }
+  async load(images: ReadonlySet<string>, packs: ReadonlySet<string>, mode: Mode) {
+    const jobs = [...images].map((name) =>
+      this.once(name + ".webp", async () => {
+        const { image, area, original } = await photo(name, this.gl, mode);
+        this.textures.set(name, image);
+        this.sizes.set(name, { area, original });
       }),
     );
-    jobs.push(
-      this.once("board", async () => {
-        this.board = upload(this.gl, await file("board"));
-      }),
-    );
-    if (mode !== "room")
+    for (const id of packs) {
       jobs.push(
-        this.once("detail", async () => {
-          this.detail = upload(this.gl, await file("detail"));
+        this.once(id + ".bin", async () => {
+          const shape = await file(id);
+          if (this.gl.isContextLost()) throw Error("Character context lost");
+          (id === "board" ? this.board : this.detail).add(this.gl, id, shape);
         }),
       );
+    }
     await Promise.all(jobs);
   }
 }
