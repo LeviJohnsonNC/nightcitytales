@@ -7,6 +7,8 @@ import { MAGIC, STRIDE, readModel, type Piece } from "@/features/likeness/models
 import { Sculpt, WIDTH, clamp } from "./mesh";
 import { cuts } from "./cuts";
 import { ports } from "./ports";
+import { aircraft } from "./airframe";
+import { turret } from "./turret";
 import { head } from "./head";
 import { headgear } from "./headgear";
 import { shades } from "./glasses";
@@ -180,5 +182,14 @@ function save(id: string, m: Surface) {
     "triangles",
   );
 }
+function machine(id: string, build: (m: Sculpt) => void) {
+  const m = new Sculpt();
+  m.part = "thing-" + id;
+  build(m);
+  save(detailFile(m.part), m);
+}
+machine("turret", turret);
+machine("hunter", (m) => aircraft(m, true));
+machine("drone", (m) => aircraft(m, false));
 save("board", assemble(true));
 for (const [id, bank] of divide(assemble(false))) save(id, bank);

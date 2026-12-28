@@ -1,4 +1,5 @@
 /** One deterministic shot in the unsaved club fixture. No campaign access.
+ * Pass 'tower' to play the first drone capture instead.
  * Pass 'frames' to advance the local browser clock by 1/30 s per still.
  */
 import { mkdir } from "node:fs/promises";
@@ -12,6 +13,7 @@ const frames = options.includes("frames");
 const archive = options.includes("archive");
 const fallback = options.includes("fallback");
 const phone = options.includes("phone");
+const tower = options.includes("tower");
 const width = phone ? 390 : 1280,
   height = phone ? 760 : 720;
 await mkdir(dir, { recursive: true });
@@ -42,8 +44,15 @@ try {
     const path = new URL(response.url()).pathname;
     if (path.includes("/images/people/models/") && response.ok()) files.add(path.split("/").at(-1));
   });
-  if (fallback) await page.route("**/images/people/models/board.bin", (r) => r.abort());
-  await page.goto(base + "/test-fight?seed=5&fight=club&who=solo", {
+  const target = tower ? "thing-hunter.bin" : "board.bin";
+  let refused = 0;
+  if (fallback)
+    await page.route("**/images/people/models/" + target, (r) => {
+      refused++;
+      return r.abort();
+    });
+  const setup = tower ? "tower&who=netrunner" : "club&who=solo";
+  await page.goto(base + "/test-fight?seed=5&fight=" + setup, {
     waitUntil: "domcontentloaded",
   });
   await page.getByRole("button", { name: /one team/i }).click();
@@ -54,81 +63,109 @@ try {
   });
   await page.mouse.move(5, 5);
   await page.waitForTimeout(2900);
+  if (fallback) assert.ok(refused > 0, "The unavailable asset was never requested");
   if (!fallback) {
-    for (const expected of ["board.bin", "detail.bin", "vex.webp", "sol.webp"])
+    const required = tower
+      ? ["board.bin", "detail.bin", target]
+      : ["board.bin", "detail.bin", "vex.webp", "sol.webp"];
+    for (const expected of required)
       assert.ok(files.has(expected), expected + " absent in " + [...files].join(","));
   }
   await take("floor");
-  await page.keyboard.press("1");
-  await page.locator('.sk-target[aria-label="Aiming at Saint"]').waitFor();
-  await page.waitForTimeout(530);
-  await take("aim");
-  if (frames || archive) {
-    // Wait for the real fixture and its assets before taking control of
-    // frame time. Continue from the clock already used by the director.
-    const origin = Date.now();
-    const elapsed = await page.evaluate(() => Math.ceil(performance.now()));
-    await page.clock.install({ time: origin });
-    await page.clock.pauseAt(origin + elapsed + 200);
-  }
-  await page.evaluate(() => {
-    window.measurements = { renderers: [], errors: [], close: false };
-    const note = () => {
-      const canvas = document.querySelector("canvas.sk-close-up");
-      if (!canvas) return;
-      const gl = canvas.getContext("webgl2");
-      if (!gl || window.measurements.close) return;
-      window.measurements.close = true;
-      const ext = gl.getExtension("WEBGL_debug_renderer_info");
-      window.measurements.renderers.push(
-        gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER),
-      );
-      const err = gl.getError();
-      if (err) window.measurements.errors.push(err);
-    };
-    const observer = new MutationObserver(note);
-    observer.observe(document.body, { childList: true, subtree: true });
-  });
-  await page.keyboard.press("Enter");
-  if (frames || archive) {
-    let inserted = 0;
-    for (let i = 0; i < 144; i++) {
-      const active = await page.evaluate(() => ({
-        close: !!document.querySelector(".sk-close-up"),
-        fired: !!document.querySelector(".sk-optics[data-flash]"),
-        done:
-          !!document.querySelector("button.sk-plate:enabled") &&
-          document.body.innerText.includes("You hit Saint for 6"),
-      }));
-      if (active.close) inserted++;
-      if (active.close || active.fired || active.done) console.log("frame", i, active);
-      if (frames)
-        await page.screenshot({
-          path: join(dir, String(i).padStart(3, "0") + ".jpg"),
-          quality: 96,
-        });
-      if (archive && active.close && inserted % 5 === 1) await take("insert-" + inserted);
-      if (inserted === 3 && active.close) await take("close");
-      if (active.done) break;
-      await page.clock.runFor(Math.round(((i + 1) * 1000) / 30) - Math.round((i * 1000) / 30));
-    }
-    await page.clock.resume();
+  if (tower) {
+    assert.ok(files.has("board.bin"), "No human model loaded");
+    assert.ok(
+      !files.has("thing-turret.bin") && !files.has("thing-drone.bin"),
+      "Loaded another role's machines",
+    );
+    await page.keyboard.press("7");
+    await page.getByRole("button", { name: /Turn them/ }).click();
+    await page.getByRole("button", { name: "Next target" }).click();
+    await page.locator(".sk-target h2", { hasText: "Magpie" }).waitFor();
+    await page.waitForTimeout(780);
+    await take("target");
+    await page.locator("button.sk-fire").click();
+    await page
+      .locator("button.sk-plate[aria-label*='Yours for a turn']")
+      .waitFor({ state: "attached", timeout: 9000 });
+    await page.waitForTimeout(1180);
+    await take("captured");
+    const drones = page.locator("button.sk-plate[aria-label^='Magpie']");
+    assert.equal(await drones.count(), 2);
+    assert.equal((await drones.allTextContents()).filter((t) => t.includes("Yours")).length, 1);
+    console.log("Two Magpies, one captured", target, refused);
   } else {
-    await page.locator(".sk-close-up").waitFor({ state: "attached", timeout: 6000 });
-    await take("close");
+    await page.keyboard.press("1");
+    await page.locator('.sk-target[aria-label="Aiming at Saint"]').waitFor();
+    await page.waitForTimeout(530);
+    await take("aim");
+    if (frames || archive) {
+      // Wait for the real fixture and its assets before taking control of
+      // frame time. Continue from the clock already used by the director.
+      const origin = Date.now();
+      const elapsed = await page.evaluate(() => Math.ceil(performance.now()));
+      await page.clock.install({ time: origin });
+      await page.clock.pauseAt(origin + elapsed + 200);
+    }
+    await page.evaluate(() => {
+      window.measurements = { renderers: [], errors: [], close: false };
+      const note = () => {
+        const canvas = document.querySelector("canvas.sk-close-up");
+        if (!canvas) return;
+        const gl = canvas.getContext("webgl2");
+        if (!gl || window.measurements.close) return;
+        window.measurements.close = true;
+        const ext = gl.getExtension("WEBGL_debug_renderer_info");
+        window.measurements.renderers.push(
+          gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER),
+        );
+        const err = gl.getError();
+        if (err) window.measurements.errors.push(err);
+      };
+      const observer = new MutationObserver(note);
+      observer.observe(document.body, { childList: true, subtree: true });
+    });
+    await page.keyboard.press("Enter");
+    if (frames || archive) {
+      let inserted = 0;
+      for (let i = 0; i < 144; i++) {
+        const active = await page.evaluate(() => ({
+          close: !!document.querySelector(".sk-close-up"),
+          fired: !!document.querySelector(".sk-optics[data-flash]"),
+          done:
+            !!document.querySelector("button.sk-plate:enabled") &&
+            document.body.innerText.includes("You hit Saint for 6"),
+        }));
+        if (active.close) inserted++;
+        if (active.close || active.fired || active.done) console.log("frame", i, active);
+        if (frames)
+          await page.screenshot({
+            path: join(dir, String(i).padStart(3, "0") + ".jpg"),
+            quality: 96,
+          });
+        if (archive && active.close && inserted % 5 === 1) await take("insert-" + inserted);
+        if (inserted === 3 && active.close) await take("close");
+        if (active.done) break;
+        await page.clock.runFor(Math.round(((i + 1) * 1000) / 30) - Math.round((i * 1000) / 30));
+      }
+      await page.clock.resume();
+    } else {
+      await page.locator(".sk-close-up").waitFor({ state: "attached", timeout: 6000 });
+      await take("close");
+    }
+    await control.waitFor({ state: "attached" });
+    await page.waitForFunction(
+      () => document.body.innerText.includes("You hit Saint for 6"),
+      {},
+      { timeout: 9000 },
+    );
+    await take("return");
+    const state = await page.evaluate(() => window.measurements);
+    console.log("result", state, [...files]);
+    assert.deepEqual(state.errors, []);
+    assert.ok(state.close);
+    verifyRenderer(state.renderers[0]);
   }
-  await control.waitFor({ state: "attached" });
-  await page.waitForFunction(
-    () => document.body.innerText.includes("You hit Saint for 6"),
-    {},
-    { timeout: 9000 },
-  );
-  await take("return");
-  const state = await page.evaluate(() => window.measurements);
-  console.log("result", state, [...files]);
-  assert.deepEqual(state.errors, []);
-  assert.ok(state.close);
-  verifyRenderer(state.renderers[0]);
   assert.deepEqual(errors, []);
   console.log("OK", width, height);
 } finally {

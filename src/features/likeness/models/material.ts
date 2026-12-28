@@ -1,4 +1,5 @@
 import { BONES } from "@/features/play/people/bones";
+import { machinery } from "./machinery";
 import { augment } from "./augment";
 import { enamel } from "./enamel";
 import { textiles } from "./textiles";
@@ -25,6 +26,7 @@ uniform vec3 arc[2];
 uniform float pocket;
 uniform vec4 style;
 uniform float collar;
+uniform bool rigid;
 out vec3 N;
 out vec3 W;
 out vec3 bound;
@@ -67,7 +69,7 @@ void main() {
     vec2 mouth=(uv.xy-vec2(uv.x<448.?381.:514.,602.))/vec2(33.,21.);
     local.z+=expression.z*1.72*exp(-dot(brow,brow))+expression.w*1.4*exp(-dot(mouth,mouth));
   }
-  local=fitTo(local,joints.x);
+  if(!rigid)local=fitTo(local,joints.x);
   mat4 bone=skin[int(joints.x+0.5)]*(1.-joints.z)+skin[int(joints.y+0.5)]*joints.z;
   vec4 world=bone*vec4(local*.001,1.);
   gl_Position=view*world;
@@ -133,6 +135,7 @@ float noise3d(vec3 p) {
 }
 ${enamel}
 ${augment}
+${machinery}
 void main(){
   vec3 rest=bound*.001;
   if(lost>0.003 && lost+noise3d(rest*1.4)*.13>.5)discard;
@@ -151,7 +154,9 @@ void main(){
   bool metal=part==${F.alloy} || part==${F.bright};
   float cornea=0.;
   bool vex=reg[2].y>0.;
-  if(part==${F.lid}){
+  if(part>=${F.chassis}){
+    base=industrial(part,uv,fres,glossy,hard,glint);
+  }else if(part==${F.lid}){
     if(!vex)uv=vec4(frontUV(uv.xy),frontUV(uv.zw));
     vec3 skin=texture(portrait,uv.zw/vec2(1774.,887.)).rgb;
     base=mix(texture(portrait,uv.xy/vec2(1774.,887.)).rgb,skin*vec3(.66,.549,.5),by);
@@ -408,6 +413,8 @@ void main(){
   if(part==${F.lens})shade+=.096*bandlight;
   if(part==${F.faceglass})shade+=.34*bandlight+fres*headDye[2]*.225;
   if(part==${F.ceramic})shade+=.072*bandlight*ao;
+  if(part==${F.iris})shade+=.51*bandlight*ao;
+  if(part==${F.chassis}||part==${F.graphite})shade+=.108*bandlight*ao;
   if(scalp){
      shade*=1.-.27*headFit.x*smoothstep(1621.,1710.,bound.z);
      shade*=1.-.26*headFit.z*(1.-smoothstep(1618.,1669.,bound.z));

@@ -8,7 +8,8 @@ import type { Look } from "@/features/skirmish/skirmishCast";
 import { bind, gripArc, smooth, supporting } from "./hands";
 import { design, type Design } from "./design";
 import { library, sheets, type GL, type Mode } from "./library";
-import { detailFile, heldSurface } from "./packs";
+import { finishOf } from "./machinery";
+import { detailFile, heldSurface, isMachine } from "./packs";
 
 export type LightView = { to: V; right: V; up: V; key: V; side?: number; t?: number };
 function transforms(out: Float32Array, rest: Bones, pose: Bones, heading: number, first = 0) {
@@ -39,6 +40,7 @@ const LONG = new Set(["held-rifle", "held-shotgun", "held-sniper", "held-rail", 
 const CLOSED = new Float32Array(8);
 const DARK = [0, 0, 0, 0];
 const materials = Object.entries(sheets);
+const HARDWARE_SLOT = 7 + materials.findIndex(([name]) => name === "hardware");
 
 /** Draw the new surfaces in the same depth, stencil and lighting pass
  * as the remaining armor, devices, weapons and non-human subjects. */
@@ -64,18 +66,30 @@ export class Models {
     for (const model of models) if (model.armor) cloth.add(model.armor.sheet);
     if (models.some((l) => l.limbs[2] || l.limbs[3])) cloth.add("titanium");
     if (models.some((l) => l.f.ink === "sleeves")) cloth.add("ink");
-    if (!plates.size) return;
-    const images = new Set<string>([...Object.values(sheets), ...plates, ...cloth]);
+    const machines = new Set(parts.filter(isMachine).map(detailFile));
+    if (!plates.size && !machines.size) return;
+    const images = new Set<string>(
+      plates.size ? [...Object.values(sheets), ...plates, ...cloth] : [],
+    );
     if (!plates.has("vex")) images.delete("crown");
     if (!models.some((m) => m.f.beard !== "none" && m.plate !== "vex")) images.delete("whiskers");
-    const packs = new Set(["board"]);
+    const packs = new Set<string>(plates.size ? ["board"] : []);
     if (mode !== "room") {
       for (const model of models) for (const part of model.parts) packs.add(detailFile(part));
       for (const part of parts)
         if (part.startsWith("held-")) packs.add(detailFile(heldSurface(part)));
     }
-    const loaded = await this.fetch(images, packs);
+    // Keep the two fallbacks independent if a remote file is absent.
+    const [people, rigs] = await Promise.all([
+      packs.size ? this.fetch(images, packs) : undefined,
+      machines.size ? this.fetch(new Set(["hardware"]), machines) : undefined,
+    ]);
+    const loaded = people ?? rigs;
     if (mode === "portrait" && loaded) {
+      if (rigs) {
+        images.add("hardware");
+        for (const machine of machines) packs.add(machine);
+      }
       return () => {
         loaded.select(images, packs);
         this.images.clear();
@@ -120,7 +134,9 @@ export class Models {
     wounds: Float32Array,
   ) {
     const look = who.parts[0]?.look;
-    if (!this.ready || !look || who.room) return;
+    if (!this.ready) return;
+    if (who.room) return this.drawMachine(who, view, from, alpha, rims, off, wounds);
+    if (!look) return;
     const outfit = design(look);
     const bank = this.bank!;
     const { falls, bones, heading, expression, fingers, flat } = who;
@@ -152,6 +168,7 @@ export class Models {
     const dropped = who.parts[0]?.part.startsWith("held-");
     transforms(this.skin, bind, held && !dropped ? supporting(bones, held.part) : bones, heading);
     gl.useProgram(program);
+    gl.uniform1i(u("rigid"), 0);
     let bound: WebGLVertexArrayObject | undefined;
     gl.uniformMatrix4fv(u("skin"), false, this.skin);
     gl.uniformMatrix4fv(u("view"), false, view);
@@ -251,8 +268,55 @@ export class Models {
     gl.bindVertexArray(null);
     return props;
   }
+  private drawMachine(
+    who: Sitter,
+    view: readonly number[],
+    from: LightView,
+    alpha: number,
+    rims: readonly [V, V],
+    off: Float32Array,
+    wounds: Float32Array,
+  ) {
+    const piece = who.parts[0];
+    if (!piece || !isMachine(piece.part)) return;
+    const gl = this.gl,
+      bank = this.bank!;
+    const p = bank.detail.byName.get(piece.part);
+    const gear = bank.textures.get("hardware");
+    if (!p || !gear) return;
+    const { program, u } = bank.light;
+    const { falls, flat } = who;
+    // These pivots are already in their own frame. Human grip and body
+    // corrections would move a rotor off its axle or a barrel off the flash.
+    transforms(this.skin, who.rest, who.bones, who.heading);
+    gl.useProgram(program);
+    gl.uniform1i(u("rigid"), 1);
+    gl.uniformMatrix4fv(u("skin"), false, this.skin);
+    gl.uniformMatrix4fv(u("view"), false, view);
+    gl.uniform1fv(u("missing"), off);
+    gl.uniform1f(u("alpha"), alpha);
+    gl.uniform1i(u("flatPass"), falls ? 1 : 0);
+    gl.uniform4fv(u("flatColor"), flat ? [...flat.color, flat.by] : DARK);
+    if (!falls) {
+      this.light(undefined, who, from, rims, wounds);
+      gl.uniform3fv(u("coatings"), finishOf(piece.colors));
+      gl.activeTexture(gl.TEXTURE0 + HARDWARE_SLOT);
+      gl.bindTexture(gl.TEXTURE_2D, gear);
+      gl.uniform1i(u("hardware"), HARDWARE_SLOT);
+      gl.activeTexture(gl.TEXTURE0);
+    }
+    gl.bindVertexArray(p.vao);
+    gl.drawElements(
+      gl.TRIANGLES,
+      falls ? p.shadow : p.count,
+      gl.UNSIGNED_INT,
+      (falls ? p.start : p.first) * 4,
+    );
+    gl.bindVertexArray(null);
+    return [piece];
+  }
   private light(
-    outfit: Design,
+    outfit: Design | undefined,
     who: Sitter,
     from: LightView,
     rims: readonly [V, V],
@@ -263,10 +327,12 @@ export class Models {
     const { right, up, key, to } = from;
     const { flash } = who;
     gl.uniform4fv(u("wound"), wounds);
-    gl.uniform3fv(u("paint"), outfit.palette);
-    gl.uniform3fv(u("headDye"), outfit.headDye);
-    gl.uniform4fv(u("headFit"), outfit.headFit);
-    gl.uniform4fv(u("marks"), outfit.marks);
+    if (outfit) {
+      gl.uniform3fv(u("paint"), outfit.palette);
+      gl.uniform3fv(u("headDye"), outfit.headDye);
+      gl.uniform4fv(u("headFit"), outfit.headFit);
+      gl.uniform4fv(u("marks"), outfit.marks);
+    }
     gl.uniform2f(u("insert"), from.side ?? 0, from.t ?? 0);
     gl.uniform3fv(u("key"), key);
     gl.uniform3fv(u("to"), to);

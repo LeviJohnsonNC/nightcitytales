@@ -1,4 +1,4 @@
-**Models · 2026-12-28 03:55:09 UTC** · codex/night-city-character-models from e1928373, checked through fea84fad. [Evidence and checkpoints](character-models/PROGRESS.md). Cover Magpie, recon drone and turret with their existing bone motion. Replace old skirmish thumbnails and custom model fallbacks, then recheck scenes, tests, CI and review assets for #597.
+**Models · 2026-12-28 04:07:21 UTC** · codex/night-city-character-models from e1928373, checked through 40832fe5. [Evidence and checkpoints](character-models/PROGRESS.md). Replace old skirmish role portraits. Show the active model in the unsaved apartment and the fight’s empty portrait slots while preserving chosen pictures. Then verify role coverage, procedural residents, CI and owner review evidence.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

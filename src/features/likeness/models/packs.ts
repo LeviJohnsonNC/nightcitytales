@@ -22,7 +22,13 @@ const outfits: Record<string, string> = {
   triage: "uniforms",
   issue: "uniforms",
 };
+/** Independent files. A camera or a Tech's deployable never has to pull
+ * a portrait, a uniform, or another machine into the same scene. */
+export function isMachine(part: string) {
+  return part === "thing-turret" || part === "thing-drone" || part === "thing-hunter";
+}
 export function detailFile(part: string) {
+  if (isMachine(part)) return part;
   // Only a weapon being held, shelved, on the sling, etc. can require
   // its high resolution parts. Keep their grip transforms independent.
   if (part === "rifle") return "longarms";

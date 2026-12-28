@@ -16,7 +16,7 @@ export type Pose = "still" | "idle" | "walk" | "ready";
 type Lighting = { key: Rgb; low: Rgb; high: Rgb; rims: [Rgb, Rgb] };
 // Give the hands and holster time to read in the mirror. The board keeps its own clock.
 const DRAW_RATE = 0.56;
-const lights: Record<Light, Lighting> = {
+export const lights: Record<Light, Lighting> = {
   day: {
     key: [0.54, 0.84, 0.68],
     low: [0.85, 0.9, 1.01],

@@ -71,7 +71,57 @@ try {
       const pen = sheet.getContext("2d");
       const subjects = [];
       let i = 0;
+      const { machines, mountMachine } = await import("/tools/art/models/machine-study.ts");
+      const capture = (key, angle) => {
+        const w = stage.width,
+          h = stage.height;
+        pen.save();
+        pen.translate((i % columns) * w, Math.floor(i / columns) * h);
+        const bg = pen.createLinearGradient(0, 0, w, h * 0.54);
+        bg.addColorStop(0, "#482029");
+        bg.addColorStop(0.52, "#1a151f");
+        bg.addColorStop(1, "#162432");
+        pen.fillStyle = bg;
+        pen.fillRect(0, 0, w, h);
+        pen.drawImage(stage, 0, 0);
+        if (!args.includes("clean")) {
+          pen.fillStyle = "#090912c9";
+          const label =
+            key
+              .replace(/^(body|armor|helm|wear|head)-/, "")
+              .replaceAll("_", " ")
+              .toUpperCase() +
+            " / " +
+            angle +
+            "°";
+          pen.font = "bold 14px monospace";
+          pen.fillRect(0, h - 27, Math.min(w, Math.ceil(pen.measureText(label).width) + 18), 27);
+          pen.fillStyle = "#ffe2b3";
+          pen.fillText(label, 9, h - 8, w - 18);
+        }
+        pen.restore();
+        if (gl.getError() !== gl.NO_ERROR) throw Error("GL error " + key);
+        i++;
+      };
+
       for (const key of list) {
+        if (Object.hasOwn(machines, key)) {
+          const draw = await mountMachine(preview.studio, gl, key);
+          const name = "thing-" + machines[key];
+          const installed = preview.studio.models.bank?.detail.byName.has(name);
+          if (!installed && !args.includes("legacy")) throw Error("No model for " + key);
+          for (const angle of angles) {
+            draw(
+              angle,
+              light,
+              Number(new URLSearchParams(query).get("time")),
+              args.includes("above") ? 0.81 : 0.29,
+            );
+            capture(key, angle);
+          }
+          subjects.push([key, name, installed ? "installed" : "legacy"]);
+          continue;
+        }
         const params = new URLSearchParams(query);
         const [subject, option, frame = "m"] = key.split("-");
         const suit = subject === "helm" || subject === "body" || subject === "armor";
@@ -166,43 +216,15 @@ try {
           throw Error("Fallback used for " + key);
         for (const angle of angles) {
           preview.view(angle, !full, light, true);
-          const w = stage.width,
-            h = stage.height;
-          pen.save();
-          pen.translate((i % columns) * w, Math.floor(i / columns) * h);
-          const bg = pen.createLinearGradient(0, 0, w, h * 0.54);
-          bg.addColorStop(0, "#482029");
-          bg.addColorStop(0.52, "#1a151f");
-          bg.addColorStop(1, "#162432");
-          pen.fillStyle = bg;
-          pen.fillRect(0, 0, w, h);
-          pen.drawImage(stage, 0, 0);
-          if (!args.includes("clean")) {
-            pen.fillStyle = "#090912c9";
-            const label =
-              key
-                .replace(/^(body|armor|helm|wear|head)-/, "")
-                .replaceAll("_", " ")
-                .toUpperCase() +
-              " / " +
-              angle +
-              "°";
-            pen.font = "bold 14px monospace";
-            pen.fillRect(0, h - 27, Math.min(w, Math.ceil(pen.measureText(label).width) + 18), 27);
-            pen.fillStyle = "#ffe2b3";
-            pen.fillText(label, 9, h - 8, w - 18);
-          }
-          pen.restore();
-          if (gl.getError() !== gl.NO_ERROR) throw Error("GL error " + key);
-          i++;
+          capture(key, angle);
         }
         subjects.push([key, model.plate, model.f.hair, model.wear]);
       }
       document.body.style = "margin:0;background:#12131a";
       document.body.append(sheet);
       const renderer = gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
-      const { detail, board } = preview.studio.models.bank;
-      const geometry = { detail: detail.bytes, board: board.bytes };
+      const bank = preview.studio.models.bank;
+      const geometry = { detail: bank?.detail.bytes ?? 0, board: bank?.board.bytes ?? 0 };
       preview.dispose();
       return { subjects, geometry, renderer, width: sheet.width, height: sheet.height };
     },

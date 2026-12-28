@@ -50,6 +50,13 @@ export const FINISH = {
   glove: 46,
   suede: 47,
   barrier: 48,
+  chassis: 49,
+  graphite: 50,
+  decal: 51,
+  diode: 52,
+  iris: 53,
+  stencil: 54,
+  turbine: 55,
 } as const;
 export type Finish = keyof typeof FINISH;
 

@@ -12,7 +12,9 @@ import { WORN, outfit } from "@/features/play/people/costumes";
 import { garment, cuts, type Wear } from "../models/wardrobe";
 import { design, PLATES, plateFor } from "../models/design";
 import { BONES } from "@/features/play/people/bones";
-import { detailFile, heldSurface } from "../models/packs";
+import { FANS, ROTORS } from "../../skirmish/figures/thing";
+import { finishOf } from "../models/machinery";
+import { detailFile, heldSurface, isMachine } from "../models/packs";
 import { FINISH, STRIDE, readModel } from "../models/format";
 
 function bytes(tier: string) {
@@ -317,6 +319,51 @@ describe("the models packed for Studio", () => {
       expect(parts).toContain(expectPart);
     for (const absent of ["eyeR", "scopeR", "earL", "arrayL", "metalL", "handR"])
       expect(parts).not.toContain(absent);
+  });
+  it("preserves independent moving assemblies, weapon tips and Magpie's two visor masks", () => {
+    const rigs = FIGURE_PARTS.filter(isMachine);
+    expect(rigs).toHaveLength(3);
+    expect(isMachine("thing-car")).toBe(false);
+    for (const id of rigs) {
+      const { vertices, pieces } = readModel(bytes(detailFile(id)));
+      const view = new DataView(vertices.buffer, vertices.byteOffset, vertices.byteLength);
+      expect(pieces).toHaveLength(1);
+      expect(pieces[0]!.name).toBe(id);
+      expect(pieces[0]!.shadow).toBeGreaterThan(0);
+      const joints = new Map<string, number[][]>();
+      for (let i = 0; i < vertices.length; i += STRIDE) {
+        const joint = BONES[vertices[i + 6]!]!;
+        if (vertices[i + 6] !== vertices[i + 7]) throw Error(id + " flexes at byte " + i);
+        const points = joints.get(joint) ?? [];
+        points.push([0, 2, 4].map((d) => view.getInt16(i + d, true) / 16));
+        joints.set(joint, points);
+      }
+      const tip = (name: string) => Math.max(...joints.get(name)!.map((p) => p[1]!));
+      expect(joints.has("pelvis")).toBe(true);
+      if (id === "thing-turret") {
+        expect(joints.has("chest")).toBe(true);
+        expect(tip("armL")).toBe(600);
+        expect(tip("armR")).toBe(600);
+        continue;
+      }
+      const hunter = id === "thing-hunter";
+      for (const { bone, at } of hunter ? FANS : ROTORS) {
+        const points = joints.get(bone)!;
+        const radii = points.map((p) => Math.hypot(p[0]! - at[0] * 1000, p[1]! - at[1] * 1000));
+        expect(Math.min(...radii)).toBeLessThan(1);
+        expect(Math.max(...radii)).toBeLessThan(hunter ? 212 : 139);
+      }
+      if (hunter) {
+        expect(joints.has("head")).toBe(true);
+        expect(tip("grip")).toBe(640);
+        expect(tip("foreL")).toBeGreaterThan(490);
+        expect(tip("foreR")).toBeGreaterThan(490);
+        const red = finishOf(CAST.magpie.look.colors);
+        const cyan = finishOf({ ...CAST.magpie.look.colors, glow: "#3affff" });
+        expect(cyan[6]).toBeLessThan(red[6]!);
+        expect(cyan[7]).toBeGreaterThan(red[7]!);
+      }
+    }
   });
   for (const tier of ["board", "detail"])
     it("can draw each packed " + tier + " surface and its own shadow", () => {
