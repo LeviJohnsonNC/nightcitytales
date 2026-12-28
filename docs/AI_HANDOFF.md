@@ -1,4 +1,4 @@
-**Character cast · 2026-12-28 21:22 UTC** · [PR #603](https://github.com/LeviJohnsonNC/nightcitytales/pull/603) · codex/character-cast-fittings from the approved 487d3933 (#601), isolated checkout in /private/tmp/nct-four-integration-01a2af4d. [Milestone 6 progress, evidence and next steps](character-cast/PROGRESS.md). Through 777da6ac pushed. Radio change and test passed locally. Inspect the enemy duel then complete the review and production comparisons. Owner merges.
+**Character cast · 2026-12-28 21:29 UTC** · [PR #603](https://github.com/LeviJohnsonNC/nightcitytales/pull/603) · codex/character-cast-fittings from the approved 487d3933 (#601), isolated checkout in /private/tmp/nct-four-integration-01a2af4d. [Milestone 6 progress, evidence and next steps](character-cast/PROGRESS.md). Lawman change d30ba7ce and sword sequence ready to push. Finish motion, performance, release checks and the review. Owner merges.
 
 # Character creation, rebuilt: part 2 built · 28 December 2026 18:10 UTC
 

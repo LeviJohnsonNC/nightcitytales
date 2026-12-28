@@ -31,7 +31,9 @@ Approved starting point [#601](https://github.com/LeviJohnsonNC/nightcitytales/p
 
 - 2026-12-28 21:22 UTC. Radio hand stays in reach after walking and under load on both frames. Inspected the camera and helmeted variations. Lint on edits, typecheck and 262 tests passed. `actionChecks` passed Harker's new room (`apt6final`), Boyd and Reyes called up in the club, enemy sword attacks, WebKit reduced room walk and a matching Media fight with and without motion. The quieter setting used zero inserts or flashes and the same result. Chromium card and recovery checks and WebKit badge, recovery, and tower capture passed. The free shoulder in `crew6` looks truncated. Check the actual mesh before making another change.
 
+- 2026-12-28 21:29 UTC. `d30ba7ce` committed the listening adjustment. All 14 recovery, kit, target and motion jobs in `robust6` passed. Duel diagnostics confirmed the elbow crossed the chest during the windup even when the hand stayed on the hilt. Fixed the support arm and tested both rigs. Extended the existing hilt test to measure clearance against the moving chest and verify the blade crosses at 416 ms with a 16 ms step. Compared desktop and phone enemy turns (`meleePC`, `meleePilot`, `meleePhone`). 89 tests and targeted format/lint passed. The static gallery uses idle and still, independent of the sword animation. Refresh the viewer scripts from the final code before handoff.
+
 ## Remaining
 
-- Check Saint's off arm in the duel from the side. Finish recovery and kit checks, then test the compiled game on desktop and phone-size viewports with delayed requests and normal loads. Record the actual game in motion.
-- Finish the interactive review, repository review panels and documentation, local gates and CI. Owner merges #603.
+- Capture live movement, inspect armor, then verify both compiled builds against ordinary and delayed requests. Run full gates and finish review files.
+- Check main, finish #603 and CI. Leave the merge to the owner. Local read-only fixtures throughout.

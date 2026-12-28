@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { seededRng } from "@/engine";
 import { act, startSkirmish, type Skirmish } from "@/engine/skirmish";
+import { dot, sub } from "@/features/play/people/frames";
 import { Body } from "../figures/body";
 import { BACKHAND, CUT, grabOf, RIP } from "../figures/moves";
 import { sided } from "../stage/implantPlayback";
@@ -52,7 +53,7 @@ const bodyOf = (kind: "heavyPistol" | "shotgun") =>
 
 describe("physical combat", () => {
   it.each([false, true])(
-    "keeps the support hand around the sword hilt through the windup (woman %s)",
+    "winds the sword up with the support hand on the hilt and elbow clear of the ribs (woman %s)",
     (woman) => {
       const blade = new Body({ x: 0, y: 0 }, 0, { woman, build: 1 }, "rusher", "sword");
       blade.settle();
@@ -60,10 +61,20 @@ describe("physical combat", () => {
       for (let ms = 16; ms <= 384; ms += 16) {
         blade.update(16);
         if (ms < 80) continue;
+        // A valid two-handed grip can still fold the upper arm straight
+        // through the jacket. Project in the turning chest's own frame.
+        const { chest, foreL } = blade.bones;
+        expect(dot(sub(foreL.o, chest.o), chest.y)).toBeGreaterThan(0.15);
         const palm = blade.spot("handL", [0, 0.045, 0]);
         const hilt = blade.spot("grip", [0, -0.105, 0]);
         expect(Math.hypot(palm.x - hilt.x, palm.y - hilt.y, palm.z - hilt.z)).toBeLessThan(0.08);
       }
+      // The off hand releases gradually. Keep the blade crossing the
+      // line at the frame used by the strike director.
+      blade.update(16);
+      expect(blade.spot("grip", [0, 0.93, 0]).y).toBeLessThan(0);
+      blade.update(16);
+      expect(blade.spot("grip", [0, 0.93, 0]).y).toBeGreaterThan(0);
     },
   );
 
