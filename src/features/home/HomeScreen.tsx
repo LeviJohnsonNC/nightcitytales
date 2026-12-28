@@ -1,5 +1,5 @@
 /** The home on its own, to furnish with play money (`/test-home`). It is kept in this browser. */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Moon, Sun } from "lucide-react";
 import {
@@ -16,6 +16,7 @@ import {
   TEST_JOB_PAY,
   type CityView,
   type HomeRoom,
+  type Wardrobe,
   readGuests,
   type KeptGuests,
   type KeptPets,
@@ -26,7 +27,8 @@ import { keep, remembered } from "@/features/skirmish/SkirmishFight";
 import { CAST, faceOf } from "@/features/skirmish/skirmishCast";
 import { AppearanceButton } from "../likeness/AppearanceButton";
 import { MirrorButton } from "../likeness/MirrorButton";
-import { homeLooks } from "../likeness/style";
+import { useFittedFace } from "../play/people/drawnFace";
+import { homeLooks, inMirror } from "../likeness/style";
 import { reviewDweller, reviewWardrobe } from "../likeness/examples";
 import { playerAppearance } from "../play/people/appearance";
 import { readyDoes, slept } from "./homeWords";
@@ -260,6 +262,8 @@ export function HomeScreen() {
             />
           )}
           <Who
+            model={model}
+            wardrobe={seen.home.wardrobe}
             onChoose={() => setModel(undefined)}
             stage={stage}
             onMove={(id) => {
@@ -291,16 +295,25 @@ export function HomeScreen() {
 }
 
 function Who({
+  model,
+  wardrobe,
   stage,
   onMove,
   onChoose,
 }: {
   onChoose: () => void;
+  model: ReturnType<typeof reviewDweller>;
+  wardrobe: Wardrobe | undefined;
   stage: HomeStage;
   onMove: (plan: string) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [who, setWho] = useState(somebody);
+  const look = useMemo(
+    () => model && (wardrobe ? inMirror(model.outfits, wardrobe) : model.outfits.look),
+    [model, wardrobe],
+  );
+  const custom = useFittedFace(look);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -323,11 +336,15 @@ function Who({
         type="button"
         className="hm-icon"
         aria-expanded={open}
-        aria-label={`Who lives here: ${CAST[who].name}`}
+        aria-label={`Who lives here: ${model?.name ?? CAST[who].name}`}
         title="Who lives here"
         onClick={() => setOpen(!open)}
       >
-        <img src={faceOf(who)} alt="" width={40} height={46} />
+        {model && !custom ? (
+          <b>{model.name.charAt(0)}</b>
+        ) : (
+          <img src={custom ?? faceOf(who)} alt="" width={40} height={46} />
+        )}
       </button>
       {open && (
         <fieldset className="hm-cast">
@@ -338,7 +355,7 @@ function Who({
                 type="radio"
                 name="who"
                 className="sr-only"
-                checked={id === who}
+                checked={!model && id === who}
                 onChange={() => {
                   keep("skirmish-who", id);
                   onChoose();

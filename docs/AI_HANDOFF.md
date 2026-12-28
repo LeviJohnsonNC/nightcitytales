@@ -1,4 +1,4 @@
-**Models · 2026-12-28 04:07:21 UTC** · codex/night-city-character-models from e1928373, checked through 40832fe5. [Evidence and checkpoints](character-models/PROGRESS.md). Replace old skirmish role portraits. Show the active model in the unsaved apartment and the fight’s empty portrait slots while preserving chosen pictures. Then verify role coverage, procedural residents, CI and owner review evidence.
+**Models · 2026-12-28 04:15:07 UTC** · codex/night-city-character-models from e1928373, checked through 5b438e4b. [Evidence and checkpoints](character-models/PROGRESS.md). Inspect the city’s existing 49 directory portraits, 32 counter drawings and ten regulars against their characters. Carry familiar features, age and unique identity into procedural castings, add variation to enemy and visitor movements, verify both rigs and badges, and finish evidence and CI.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

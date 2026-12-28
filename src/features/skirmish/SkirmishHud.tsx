@@ -1,5 +1,7 @@
 /** The strip along the bottom: the player, what they can do, and what is in their hands. */
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
+import { initialsOf } from "@/features/cast/faceInitials";
+import { useFittedFace } from "@/features/play/people/drawnFace";
 import {
   Backpack,
   Bomb,
@@ -48,7 +50,7 @@ import {
   type SkirmishAction,
 } from "@/engine/skirmish";
 import { useMinWidth } from "@/hooks/use-min-width";
-import { faceOf, nameOf } from "./skirmishCast";
+import { faceOf, nameOf, partOf } from "./skirmishCast";
 import { BLADE_ICON, CHROME_ICON, ROLE_ICON } from "./skirmishIcons";
 import { inWords } from "./skirmishWords";
 import {
@@ -154,6 +156,23 @@ function Other({ game, face }: { game: Controller; face: ReactNode }) {
   );
 }
 
+/** Read both faces from the original cast so lending a turn changes
+ * places without recasting either of them. Chosen art takes precedence. */
+function ActorFace({ game, partner = false }: { game: Controller; partner?: boolean }) {
+  const { whole, cast } = game;
+  const actor = partner ? mateIn(whole) : youIn(whole);
+  const part = useMemo(
+    () => (actor ? cast(actor, whole.who) : undefined),
+    [actor, cast, whole.who],
+  );
+  const image = useFittedFace(part?.look);
+  if (!actor) return null;
+  return image ? (
+    <img className="sk-own" src={image} alt="" />
+  ) : (
+    <b className="sk-own">{initialsOf(actor.name ?? part?.name ?? "")}</b>
+  );
+}
 export function SkirmishHud({
   game,
   face,
@@ -177,8 +196,14 @@ export function SkirmishHud({
   const lob = busy ? null : underfoot(state);
   const kinds = loads(state);
   const mate = mateIn(game.told);
-  const own = face ?? <img src={faceOf(game.whole.who)} alt="" />;
-  const theirs = mateFace ?? <b className="sk-own">{mate ? nameOf(mate).charAt(0) : ""}</b>;
+  const own =
+    face ??
+    (game.cast === partOf ? (
+      <img src={faceOf(game.whole.who)} alt="" />
+    ) : (
+      <ActorFace game={game} />
+    ));
+  const theirs = mateFace ?? (mate ? <ActorFace game={game} partner /> : null);
   const work = busy ? null : workWords(state);
   const hurt = busy ? null : helpable(state, (targetId) => refuse({ kind: "help", targetId }));
   const sides = shieldsAt(groundOf(told.arena, told.cover), you.tile);

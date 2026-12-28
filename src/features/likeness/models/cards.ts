@@ -9,7 +9,7 @@ import { POSES } from "@/features/play/people/sheetPoses";
 import { skeleton } from "@/features/play/people/skeleton";
 import { PERSON_CELL, WEAPON_POSES, type PoseName } from "@/features/play/people/peopleSheet";
 import type { Appearance, WeaponKind } from "@/features/play/people/appearance";
-import { figureOf } from "@/features/skirmish/skirmishCast";
+import { figureOf, type Look } from "@/features/skirmish/skirmishCast";
 import { leant, photograph } from "@/features/skirmish/figures/portrait";
 import { Studio, TO, type Sitter } from "@/features/skirmish/figures/studio";
 import { clothing } from "../dress";
@@ -56,7 +56,7 @@ async function borrow<T>(work: (studio: Studio) => Promise<T>) {
     release(studio);
   }
 }
-export function prepare(look: Appearance, weapon: WeaponKind | null) {
+export function prepare(look: Look, weapon: WeaponKind | null) {
   const { body, head, held } = figureOf(look, weapon);
   const parts = clothing(look, body, head, weapon);
   const ready = held ? [...parts, { part: held, colors: look.colors }] : parts;
@@ -108,7 +108,7 @@ function badge(studio: Studio, rig: ReturnType<typeof prepare>) {
   if (!pixels.data.some((n, i) => i % 4 === 3 && n > 120)) throw new Error("Empty character card");
   return portrait.toDataURL("image/webp", 0.92);
 }
-export async function card(look: Appearance) {
+export async function card(look: Look) {
   return borrow(async (studio) => {
     const rig = prepare(look, null);
     await studio.load(rig.wardrobe, [look], "room");

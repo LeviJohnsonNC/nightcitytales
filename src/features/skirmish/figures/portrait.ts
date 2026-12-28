@@ -7,6 +7,9 @@ import type { Bones } from "@/features/play/people/bones";
 import { cross, dot, type V } from "@/features/play/people/frames";
 import { CAST, figureOf, kindOf } from "../skirmishCast";
 import { clothing } from "@/features/likeness/dress";
+import { IDLE } from "@/features/home/stage/acts";
+import { design } from "@/features/likeness/models/design";
+import { bearing } from "./bearing";
 import { Body } from "./body";
 import { CALL, INJECT, OFFER, PLACE, REACH, RELOAD, SHOUT, WEAVE, type Move } from "./moves";
 import { RIGHT, Studio, UP, WIDE, type Sitter } from "./studio";
@@ -44,6 +47,13 @@ const bodyOf = (who: CharacterId, armed: boolean, turned: number) => {
     armed ? kindOf(characterOf(who).guns[0]!) : null,
     look.size,
   );
+  body.bearing = bearing(who, look.kit);
+  body.quiet = !armed;
+  if (!armed) {
+    // A combative stance can put a fist or a guard across the face.
+    body.strolls = true;
+    body.as = { ...IDLE(0), head: [0, 0] };
+  }
   body.mode = "ready";
   body.settle();
   return body;
@@ -71,7 +81,10 @@ export function leant(bones: Bones, heading: number, by = LEAN): Bones {
 const sitterOf = (who: CharacterId, body: Body, armed: boolean): Sitter => ({
   id: who,
   parts: partsOf(who, armed),
-  bones: leant(body.bones, body.heading),
+  bones: leant(body.bones, body.heading, armed ? undefined : -0.555),
+  fingers: body.fingers,
+  expression: body.expression,
+  drape: body.drape,
   rest: body.rest,
   heading: body.heading,
   size: body.size,
@@ -162,7 +175,27 @@ export async function mugshot(who: CharacterId, width: number, height: number) {
 /** A card and a role thumbnail use the same camera. Frame the actual head
  * joint rather than searching for the highest pixel of a weapon or hat. */
 export function photograph(studio: Studio, sitter: Sitter, width: number, height: number) {
-  const metre = height / 0.58;
+  const look = sitter.parts[0]?.look;
+  const parts = look && design(look).parts;
+  const tall = [
+    "hair-bun",
+    "hair-afro",
+    "hair-ponytail",
+    "hair-braids",
+    "hair-mohawk",
+    "hair-spikes",
+  ].some((name) => parts?.has(name));
+  const hat = [
+    "brim",
+    "ballistic",
+    "hardhat",
+    "firehat",
+    "hood",
+    "hair-curls",
+    "peaked",
+    "cap",
+  ].some((name) => parts?.has(name));
+  const metre = height / (tall ? 0.526 : hat ? 0.49 : 0.443);
   const k = 2;
   const out = document.createElement("canvas");
   out.width = width;
@@ -176,7 +209,7 @@ export function photograph(studio: Studio, sitter: Sitter, width: number, height
   const [across, up] = [dot(at, RIGHT) * px, dot(at, UP) * px];
   studio.stamp([sitter], 1, width * k, height * k, metre * WIDE * k, {
     x: width * k * 0.5 - across,
-    y: height * k * 0.52 + up,
+    y: height * k * (tall ? 0.5 : hat ? 0.449 : 0.415) + up,
   });
   out.getContext("2d")!.drawImage(studio.canvas, 0, 0, width * k, height * k, 0, 0, width, height);
   return out;

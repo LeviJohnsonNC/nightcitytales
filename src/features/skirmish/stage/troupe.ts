@@ -682,6 +682,7 @@ export class Troupe {
           gone: lost,
           fine: 0.34,
           drape: body.drape,
+          fingers: body.fingers,
           ...dark,
         });
       const off = body instanceof Flying && !actor.down ? 0.7 : 1;
