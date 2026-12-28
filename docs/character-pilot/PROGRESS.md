@@ -27,3 +27,9 @@ Next — Check the revised sculpt from multiple angles, both mesh tiers and the 
 M2 · Code and baked surfaces ready for a checkpoint. The day study from four angles is cast/study3. All eight local Metal scene checks completed under cast/fit, including the expected face and shot results. The first blink grid, cast/blink2, exposes visible edges at the lid and a fading pupil. The current board is 1,594,113 bytes vs 1,504,416. Only the chosen close-up packs are loaded at portrait size. Likeness tests passed 128/128 and targeted lint passed. Fixed two missing returns in the fit selector, then typecheck, its lint and 6 scope and mesh tests passed. No full run yet. PR #601 remains a draft.
 
 Next — M3 — compare modeled eyes, verify blinks on both sides, style the facial hair, wisps and hardware. M4 needs a camera comparison, body, clothing and stance. Leave wider use on hold.
+
+## 2026-12-28 16:44:36 UTC · 05da2634
+
+M2 pushed at 05da2634. M3 eye and skin pass ready locally. The first full-white eye shell in cast/blink3a looked too wide and lost the lash shadow. The curved cornea now retains the original pigment, and the moving lid occludes the pupil. See cast/blink3b, blink3c, skin3 and eyesBoard. Neutral, partial and full blink assessed in detail and room meshes. Targeted lint, typecheck and six mesh tests passed including closed-lid positions on both tiers. Board 1,597,036 bytes. Test forces eye phases only for these diagnostic stills. Motion and final normal scenes remain.
+
+Next — M3 continues with the hairline, beard and hardware, then the M4 body and in-game shots. Keep #601 a draft through review.

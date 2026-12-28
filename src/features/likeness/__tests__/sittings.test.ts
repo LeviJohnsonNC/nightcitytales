@@ -101,6 +101,12 @@ describe("paired portrait fittings", () => {
       const piece = pieces.find((p) => p.name === name)!;
       const points = new Set(indices.subarray(piece.first, piece.first + piece.count));
       const eyelids = new Set<number>();
+      const eyes = new Map(
+        [-1, 1].map((sign): [number, { high: number; low: number; closed: number }] => [
+          sign,
+          { high: 0, low: Infinity, closed: Infinity },
+        ]),
+      );
       let chin = Infinity,
         nose = 0,
         crown = 0,
@@ -113,6 +119,15 @@ describe("paired portrait fittings", () => {
         const finish = v[offset + 22];
         if (finish === FINISH.lid && v[offset + 11] === 8 && read(28) < -11)
           eyelids.add(Math.sign(read(0)));
+        const eye = eyes.get(Math.sign(read(0)));
+        if (eye && Math.abs(Math.abs(read(0)) - 32) < 5) {
+          if (finish === FINISH.cornea) {
+            eye.high = Math.max(eye.high, read(4));
+            eye.low = Math.min(eye.low, read(4));
+          } else if (finish === FINISH.lid && v[offset + 11] === 8) {
+            eye.closed = Math.min(eye.closed, read(4) + read(28) * 0.5);
+          }
+        }
         if (finish !== FINISH.head) continue;
         chin = Math.min(chin, read(4));
         nose = Math.max(nose, read(2));
@@ -124,6 +139,10 @@ describe("paired portrait fittings", () => {
         }
       }
       expect(eyelids).toEqual(new Set([-1, 1]));
+      for (const eye of eyes.values()) {
+        expect(eye.high - eye.low).toBeGreaterThan(5.6);
+        expect(eye.closed).toBeLessThan(eye.low);
+      }
       expect(lit / front).toBeGreaterThan(0.94);
       expect(crown - chin).toBeGreaterThan(224);
       expect(crown - chin).toBeLessThan(256);

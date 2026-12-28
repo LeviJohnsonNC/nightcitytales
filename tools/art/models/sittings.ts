@@ -15,7 +15,8 @@ import {
   type Sections,
   type Vertex,
 } from "./mesh";
-import { facialHair, lids, piercing, scalp } from "./head";
+import { facialHair, piercing, scalp } from "./head";
+import { eyes } from "./eyes";
 import { ports } from "./ports";
 import { inlays } from "./inlays";
 
@@ -23,6 +24,8 @@ type SittingData = {
   width: number;
   mm: number;
   pivot: number;
+  // Foremost point of the cornea, in the side view.
+  cornea: number;
   // height, half width
   outline: Sections;
   // height, furthest point in profile, face behind the nasal cartilage
@@ -35,6 +38,7 @@ const measured: Record<Sitting, SittingData> = {
     width: 1400,
     mm: 0.385,
     pivot: 1071,
+    cornea: 871,
     outline: [
       [190, 196],
       [249, 194],
@@ -90,6 +94,7 @@ const measured: Record<Sitting, SittingData> = {
     width: 1400,
     mm: 0.383,
     pivot: 1068,
+    cornea: 863,
     outline: [
       [180, 197],
       [223, 197],
@@ -147,6 +152,7 @@ const measured: Record<Sitting, SittingData> = {
     width: 1480,
     mm: 0.378,
     pivot: 1128,
+    cornea: 932,
     outline: [
       [182, 197],
       [232, 201],
@@ -206,6 +212,7 @@ const measured: Record<Sitting, SittingData> = {
     width: 1400,
     mm: 0.38,
     pivot: 1075,
+    cornea: 878,
     outline: [
       [182, 197],
       [222, 198],
@@ -333,7 +340,16 @@ export function study(id: Sitting) {
     // ears. The varying exponent flattens the front across the jaw.
     const turn = scalp(Math.PI * 0.5, row)[1];
     const round = 1.03 - 0.17 * smooth(52, 136, y) * (1 - smooth(190, 282, y));
-    const f = angle > 0 ? lerp(turn, depth, angle ** round) : crown[1];
+    let f = angle > 0 ? lerp(turn, depth, angle ** round) : crown[1];
+    if (angle > 0.42 && Math.abs(y) < 42) {
+      // Turn the orbital plane forwards. A pronounced cheek can otherwise
+      // point each iris towards a different side of the room.
+      const dx = (d - half * k) * mm,
+        dz = y * mm;
+      const globe = (pivot - measured[id].cornea) * mm - (dx * dx + dz * dz) / 29;
+      const centre = (1 - smooth(3, 15, Math.abs(dx))) * (1 - smooth(3.5, 14, Math.abs(dz)));
+      f += 0.94 * centre * clamp(globe - f, -5.8, 5.8);
+    }
     const jawLift = 3.7 * smooth(44, 129, d) * bell(y - 206, 54);
     const p: V = [
       lerp(crown[0], mm * x, amount),
@@ -400,7 +416,7 @@ export function sittings(m: Sculpt) {
     m.ring("head", m.room ? 132 : 164, m.room ? 120 : 150, (angle, t) =>
       side(angle - 0.37 * Math.sin(angle), section(rows, t, 1)),
     );
-    for (const s of [-1, 1]) lids(m, s, true, front);
+    eyes(m, id, front);
     if (id === "canyon" || id === "kaia") facialHair(m, surface);
     if (id === "nia" || id === "kaia") piercing(m, front);
     ports(m, front);

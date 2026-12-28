@@ -346,7 +346,7 @@ function contacts(m: Sculpt, side: number) {
     m.stud("brass", fix(u, v, 2.2), [0.38, 0.38, 0.5]);
   }
 }
-export function lids(m: Sculpt, side: number, clean = false, surface = skin) {
+function lids(m: Sculpt, side: number, clean = false) {
   // The top edge rolls out from under the orbital fold. The mobile
   // lash line reaches all the way to the lower lid at full closure.
   function at(u: number, t: number) {
@@ -354,8 +354,8 @@ export function lids(m: Sculpt, side: number, clean = false, surface = skin) {
     const arch = Math.sin(u * Math.PI) ** 0.81;
     const y = 409 - 9 * u - arch * (17.2 + 15 * (1 - t));
     const v = y + arch * t * (31.55 + 1.26 * Math.cos(Math.PI * u));
-    const p = add(surface(x, y, clean).p, [0, -0.31 - 1.52 * (1 - t), 0]);
-    const closed = surface(x, v, clean).p;
+    const p = add(skin(x, y, clean).p, [0, -0.31 - 1.52 * (1 - t), 0]);
+    const closed = skin(x, v, clean).p;
     const bulge =
       0.53 +
       arch * (0.96 * Math.sin(t * Math.PI) - 0.34 * bell(t - 0.19, 0.07)) -
