@@ -1,5 +1,8 @@
 # The Enemy Is Watching
 
+> Written about the older fight board, which was taken out in December 2026 with its `/combat`
+> page ([what replaced it](skirmish.md)). The code is in the history of this repository.
+
 The Night lookout has given up a turn to watch the shop bench. You can
 make the crossing, but step four gives them a 70% chance to hit you.
 **Stop short** previews step three. You still have your Action. What

@@ -1,5 +1,8 @@
 # Composed combat places — Phase 1
 
+> Written about the older fight board, which was taken out in December 2026 with its `/combat`
+> page ([what replaced it](skirmish.md)). The code is in the history of this repository.
+
 The combat grid should feel like a playable slice carved out of a larger real
 place. This change adds a bounded, deterministic scene composer and two outdoor
 proofs. It does **not** yet generate a battlefield from arbitrary adventure prose.

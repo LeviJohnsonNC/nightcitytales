@@ -1,5 +1,8 @@
 # Night City Tales · independent playtest
 
+> Written about the older fight board, which was taken out in December 2026 with its `/combat`
+> page ([what replaced it](skirmish.md)). The code is in the history of this repository.
+
 Run this first, before reading any feature notes or examples. Use a signed-in
 disposable account on the [published site](https://nightcitytales.lovable.app/combat?playtest=inquiry).
 Leave personal campaigns untouched. Use normal controls and dice. No save

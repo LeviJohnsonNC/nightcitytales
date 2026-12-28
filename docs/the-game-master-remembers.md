@@ -1,5 +1,8 @@
 # The Game Master Remembers
 
+> Written about the older fight board, which was taken out in December 2026 with its `/combat`
+> page ([what replaced it](skirmish.md)). The code is in the history of this repository.
+
 Keep the good part of the player's idea when they change their mind.
 If I switch my diversion from Reception to Staff, I still want to use my
 fake document. If I decide to make a public announcement instead, show

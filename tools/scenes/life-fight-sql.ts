@@ -75,11 +75,11 @@ function composed(
   const player = you();
   const { arena } = scene.layout;
   const encounter = startEncounterPayload({
-    campaignId: cid,
-    characterId: "00000000-0000-0000-0000-000000000002",
-    beatId: null,
+    campaign: {
+      id: cid,
+      character_id: "00000000-0000-0000-0000-000000000002",
+    } as Parameters<typeof startEncounterPayload>[0]["campaign"],
     name: arena.label,
-    arena: arena.key,
     layout: scene.layout,
     state: startEncounter([player, ...others.map((o) => o.combatant)]),
     data: {

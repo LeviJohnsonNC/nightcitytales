@@ -1,5 +1,8 @@
 # Last Call · the night shift
 
+> Written about the older fight board, which was taken out in December 2026 with its `/combat`
+> page ([what replaced it](skirmish.md)). The code is in the history of this repository.
+
 Three people are on the radio. They know two pickups, but nobody will move until you make the call. In one run at The Undertow, standing just inside the front door blocked it for the entire crew. Calling the stage door kept everyone moving while the player waited near the front.
 
 ![Midnight Market showing the two pickups and a preview of three crew paths](last-call/midnight-market.jpg)

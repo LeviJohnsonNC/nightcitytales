@@ -52,16 +52,18 @@
 - Next confirm the final checks on #577 and let the owner review and merge. Try the shirt button at home, save a coat, then inspect that character in a fight.
 - Resume with “Read docs/AI_HANDOFF.md and continue the player motion and style milestones from the latest verified revision.”
 
-# Only the new jobs · 28 December 2026
+# Only the new jobs, and only the new fights · 28 December 2026
 
-- claude/quirky-thompson-6irlym, on main e192837. Parts 1 to 4 of [the big jobs](one-gm.md#the-big-jobs) merged as #585,
-  #589, #592 and #593, not yet played by the owner. This is part 5 and the last four missions.
-- Gone: the Job screen, its Game Master, typed plans, the older kinds of job, their tests and evals. A campaign on one is
-  let go of when it is opened (`life/oldJob.ts`). No migration, no change to the GM's prompt, no paid call.
+- claude/quirky-thompson-6irlym, [PR #598](https://github.com/LeviJohnsonNC/nightcitytales/pull/598). Parts 1 to 4 of
+  [the big jobs](one-gm.md#the-big-jobs) merged as #585, #589, #592 and #593, not yet played by the owner. This is part 5
+  and the last four missions, then the old fight board taken out at the owner's word ("Remove old fight board").
+- Gone: the Job screen and its Game Master, typed plans, the older kinds of job; the old board, its rules, enemies'
+  thinking, `/combat` and its playtest links; their tests, evals and capture scripts. The seven per-scene review workflows
+  are one, `scene-review.yml`. A job or a fight saved on any of it is let go of when it is opened (`life/oldJob.ts`,
+  `letGo` in `skirmish/fightOps.ts`). No migration, no change to the GM's prompt, no paid call.
 - Built: "Haven't Got a Stitch to Wear", "Drummer and the Whale", "Bathed in Red", "One Red Night". Nine in all.
   The owner plays unspoiled: nothing of what is true in them in chat, PRs or docs.
-- Kept on purpose: the old fight board (`?fights=old`), ROADMAP debt 18. Ask the owner before taking it out.
-- Checked: see the PR for the suite and local play with a scripted Game Master.
+- Checked: see the PR for the suite, the browser checks and local play with a scripted Game Master.
 - Not checked: how a real model runs a whole job. Ask the owner before a paid run.
 - Fresh prompt: "Read docs/AI_HANDOFF.md and docs/one-gm.md. Fix what the owner found in the jobs."
 

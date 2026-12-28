@@ -1,5 +1,8 @@
 # Crate material revision 2
 
+> Written about the older fight board, which was taken out in December 2026 with its `/combat`
+> page ([what replaced it](skirmish.md)). The code is in the history of this repository.
+
 2026-10-11. The user requested a calmer finish for the industrial crate.
 Source: `public/images/combat/night-shift/cargo-states.webp`.
 Edit generated with the imagegen skill/tool from that source atlas. Instruction:

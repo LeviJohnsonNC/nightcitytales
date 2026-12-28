@@ -1,5 +1,8 @@
 # Combat You Can Trust
 
+> Written about the older fight board, which was taken out in December 2026 with its `/combat`
+> page ([what replaced it](skirmish.md)). The code is in the history of this repository.
+
 > Some of what this describes was taken out in December 2026 with the older jobs and their
 > Game Master ([what replaced them](one-gm.md)). The code is in the history of this repository.
 

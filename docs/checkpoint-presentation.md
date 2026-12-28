@@ -1,5 +1,8 @@
 # Checkpoint: a clear, restrained tactical presentation
 
+> Written about the older fight board, which was taken out in December 2026 with its `/combat`
+> page ([what replaced it](skirmish.md)). The code is in the history of this repository.
+
 **Scope.** The combat board's overlay, starting from
 [`corner-finish/gameplay.jpg`](evidence/corner-finish/gameplay.jpg): the actor markers, the movement overlay,
 the targeting messages and the cutaway footprint. No artwork, lighting or geometry changes.

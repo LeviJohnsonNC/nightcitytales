@@ -1,5 +1,8 @@
 # The Game Master Makes a Ruling
 
+> Written about the older fight board, which was taken out in December 2026 with its `/combat`
+> page ([what replaced it](skirmish.md)). The code is in the history of this repository.
+
 Send [the independent brief](understand-what-i-mean-blind.md) **alone**
 to two fresh testers. Assign Quiet Inquiry to one and Last Call to the other.
 Keep this page out of those conversations until the first reports are frozen.

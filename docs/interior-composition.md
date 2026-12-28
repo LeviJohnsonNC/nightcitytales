@@ -1,5 +1,8 @@
 # Phase 2 — office and nightclub
 
+> Written about the older fight board, which was taken out in December 2026 with its `/combat`
+> page ([what replaced it](skirmish.md)). The code is in the history of this repository.
+
 Three office and three nightclub layouts now use the same composer constraints,
 cluster placement, cover sections, renderer and combat loop as the outdoor proof.
 The office organizations are central corridor, open work floor, and private room

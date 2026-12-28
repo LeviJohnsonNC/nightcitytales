@@ -54,7 +54,9 @@ const literal = (v: unknown) => "'" + JSON.stringify(v).replaceAll("'", "''") + 
 const uuid = (n: number) => `00000000-0000-0000-0000-${String(n).padStart(12, "0")}`;
 for (const kind of ["office", "nightclub", "residential", "warehouse", "garage"] as const)
   for (const seed of [1, 2, 3]) {
-    const scene = composeScene(kind, seed),
+    const composed = composeScene(kind, seed),
+      // What a scene from a job is told by, in the functions that staged one.
+      scene = adventure ? { ...composed, template: "adventure-composition" } : composed,
       arena = scene.layout.arena;
     const cast = [
       { id: "player", name: "Player", side: "friendly", position: arena.playerStart },

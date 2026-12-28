@@ -1,5 +1,8 @@
 # Tactical Freedom
 
+> Written about the older fight board, which was taken out in December 2026 with its `/combat`
+> page ([what replaced it](skirmish.md)). The code is in the history of this repository.
+
 A runner with six squares can step out two, use an Action, return two and
 still have two to reach a door. They can change their mind after seeing the
 result. Every stop is a separate decision and leaves a trace in the Journal.
