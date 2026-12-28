@@ -229,3 +229,9 @@ Next — Push the collar and editor updates. Vary role silhouettes, test movemen
 d87715c5 passed all 16 GitHub jobs. Local role posture pass adds ten resting silhouettes, clearance for the Exec’s cuffs and Lawman’s folded arms, planted feet and injury/load checks. Compare stances, postures1, poseWristA/B and poseArcC. contact-all.ts sampled 585 frames in each of 160 combinations with no deep wrist or forearm crossings. weightTests found an unsafe constructed mesh key in a new test, switched to figureOf. weightFix passed typecheck, scoped lint (existing warning) and 94 tests. emberWeight checked phone follow and walk at 8.3 ms median frame interval on M1 Pro.
 
 Next — Commit posture changes. Calibrate pale braid and dyed hair colors against samples, address weaker looks, regenerate role badges, finish offline gallery, films and full tests before readying #597 for owner review.
+
+## 2026-12-28 07:05:51 UTC · codex/night-city-character-models at e9fdb794
+
+e9fdb794 records role postures. The strand shader now preserves light pigment above dark roots and carries contrasting accents through minification. Look at pigment vs pig3 (WebKit), neutralBase/neutralA, emberWeight vs emberShade day, night and walk (Metal), latestE and closeNow. pigCheck scoped lint (existing warning), typecheck and 94 tests passed. The wide inspection also revealed abrupt hairline joins in the two swept styles.
+
+Next — Push stance and pigment changes. Feather abrupt mohawk and undercut hairlines, examine outfits and equipment in the game, rebuild role badges, finish gallery, films, full validations and #597 review.

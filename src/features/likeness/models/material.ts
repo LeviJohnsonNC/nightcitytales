@@ -189,7 +189,8 @@ void main(){
     float v=dot(silk,vec3(.45,.39,.16));
     float tip=smoothstep(.58,.955,uv.z/256.);
     float streak=clamp(uv.w/256.,0.,1.);
-    vec3 tint=mix(paint[3],paint[4],max(tip*mix(.54,1.,max(0.,style.w)),streak)*style.y);
+    float accent=max(tip*mix(.54,1.,max(0.,style.w)),streak)*style.y;
+    vec3 tint=mix(paint[3],paint[4],accent);
     // Pigment lives below the cuticle. Darker roots and gaps collect
     // between overlapping locks. Light follows the strand as it turns.
     float fibre=pow(max(.0001,v),.85);
@@ -215,8 +216,13 @@ void main(){
       float reach=length(cap)-1.;
       // Light fades where a lock is leaving the scalp or crossing a
       // darker underlayer. The ends and loose fibres catch the key.
+      // Bleached locks still have a dark seam where they touch the
+      // scalp. Weave in the base dye before evaluating the colored ends.
+      float chalk=smoothstep(.36,.75,min(min(paint[3].r,paint[3].g),paint[3].b));
+      float weave=chalk*mix(.33+.67*rootLight,.92,max(0.,style.w));
+      weave*=1.-.36*accent*(1.-lightHair);
       float contact=(1.-smoothstep(.01,.25,reach))*smoothstep(1608.,1710.,bound.z);
-      base*=1.-contact*mix(.36,.68,smoothstep(.11,.55,value));
+      base*=1.-contact*mix(.36,.68,smoothstep(.11,.55,value))*(1.-.55*weave);
       float cavity=1.-smoothstep(.06,.44,by);
       base*=mix(.66+.34*strands,1.,cavity);
       base+=vec3(.032,.026,.02)*abs(.5-strands);
@@ -239,7 +245,12 @@ void main(){
       // response in the middle of the lock and retain fine highlights.
       float bleach=lightHair*(1.-.69*groove);
       float paleWeight=smoothstep(.14,.85,uv.z/256.);
-      base*=1.-bleach*.33*(1.-paleWeight*.8);
+      base*=1.-bleach*.33*(1.-paleWeight*.8)*(1.-weave);
+      base+=tint*weave*(.22+.33*fibre+.15*strands+.12*sheen);
+      // A red or violet streak on near-black hair needs to keep its
+      // color when several fibres land in a single screen pixel.
+      float contrast=smoothstep(.23,.73,length(paint[4]-paint[3]));
+      base+=paint[4]*contrast*accent*(.16+.16*fibre)*(.56+.44*rootLight)*(1.-.55*chalk);
       base=mix(base,base/(.87+.45*max(max(base.r,base.g),base.b)),lightHair*.68);
     }
     if(part==${F.roots}){
