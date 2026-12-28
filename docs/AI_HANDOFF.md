@@ -1,4 +1,4 @@
-**Four characters · 2026-12-28 18:10:30 UTC** · Night City Tales on codex/character-likeness-pilot from 2beabe3d with main 86af701a. Null, Sterling, Diesel and Ember only. [Pilot record](character-pilot/PROGRESS.md) at 00d0a86a. Check the combined creator, finish two finer hand placements and rerun the comparison and browser checks. [PR #601](https://github.com/LeviJohnsonNC/nightcitytales/pull/601) remains a four-character review.
+**Four characters · 2026-12-28 18:38:49 UTC** · Night City Tales on codex/character-likeness-pilot from 2beabe3d with main 86af701a. Null, Sterling, Diesel and Ember only. [Pilot record](character-pilot/PROGRESS.md) at 41748142. The owner gallery and videos are ready locally. Main advanced to 5649f76c. Combine the second creator handoff and test the result. Keep other characters on hold.
 
 # Character creation, rebuilt: part 1 built · 28 December 2026 16:20 UTC
 
