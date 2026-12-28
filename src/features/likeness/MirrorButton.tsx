@@ -1,3 +1,4 @@
+import { PauseRoom } from "./RoomBackdrop";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Shirt } from "lucide-react";
 import {
@@ -58,6 +59,7 @@ export function MirrorButton({ stage, name, resident }: Fit) {
           <DialogDescription className="sr-only">
             Try a look and choose how you move. Combat always uses your equipped gear.
           </DialogDescription>
+          <PauseRoom />
           <Suspense fallback={<p role="status">Opening wardrobe…</p>}>
             {open && (
               <Wardrobe

@@ -34,6 +34,20 @@ export function previewSize(width: number, height: number, density: number) {
 export class PreviewPace {
   private late = 0;
   private automatic = true;
+  private resume = 0;
+  /** Give input and layout a chance between exceptionally expensive frames.
+   * Only applies to the automatic tick. Dragging, toggling or changing clothes
+   * always paints immediately. The next tick resumes the same animation. */
+  yieldToInput(now: number, elapsed: number) {
+    if (this.resume) {
+      if (now < this.resume) return true;
+      this.resume = 0;
+      return false;
+    }
+    if (elapsed < 200 || elapsed > 3000) return false;
+    this.resume = now + Math.min(180, elapsed / 3);
+    return true;
+  }
   optIn() {
     this.automatic = false;
   }

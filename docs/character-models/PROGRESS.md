@@ -457,3 +457,39 @@ Next — Try a small matching face in the existing aiming panel using only alrea
 Both jobs passed for 32ce1c40 on draft #597. The selected target now gets a detail from the live wardrobe or the machine's visor, cached in the current troupe between frames. The actor follows trueId during squad control. Reproduced a 61 px WebKit pan of the HUD on the Magpie target and removed the fixed screen's scroll range. targetNarrowB (WebKit, seven sizes) and targetWideC (Metal, five sizes) round-tripped Saint → Bulwark → Saint with identical pixels on return, no added character requests or WebGL surfaces, and the same six damage. targetApple verified the two Magpies and one capture with the HUD anchored. No portrait in short landscape. targetCheckB passed typecheck, scoped lint with one existing Fast Refresh warning and all 408 tests. New cast-fight.mjs option targets reproduces the checks.
 
 Next — Refresh the owner’s offline cast study and record the fitted characters in action. Finish local checks, add PR images and verify #597 against main before owner review.
+
+## 2026-12-28 11:48:05 UTC · codex/night-city-character-models at ccf1917e
+
+ccf1917e is on #597. Owner files Cast.html and Cast.mp4 are local only. castAlbumM drew 556 configurations and 142 thumbnails. albumFramesM checked the silhouettes of all 142 entries through 1,464 phone arrangements, no edge cuts. Controls passed in desktop Chromium and in reduced-motion phone Chromium and WebKit (releaseDesk, releaseMobile, releaseWK), offline. Reviewed proofC, corrected Mercy, Rook and Zero in proofD. filmCast produced 1,839 frames at 1920 × 1080, 30 fps. ffprobe confirmed 61.3 seconds, H.264. GitHub migration job 161703533194 failed before SQL at Docker pull due to the registry data limit. Wait for its companion and retry on a fresh runner.
+
+Next — Run the local desktop and phone regression suite, inspect game captures, check recovery and asset cost, finish the review notes and validate CI on #597.
+
+## 2026-12-28 12:02:50 UTC · codex/night-city-character-models at ccf1917e
+
+The failed migration job passed on a fresh runner. Both checks green on ccf1917e. Local lookFull is still running the 78 desktop/phone cases in seven suites with one worker at port 5837. The first 35 passed including axe, reduced motion and cutting out of the insert. Desktop wardrobe took 1.9 minutes and the rifle case nearly two minutes under SwiftShader. A trace showed repeated multi-second interactions on the picker. The role portrait and board currently animate together behind the file. No code edits during this run. Prepared local-only matched comparison bundles from the actual main f908d0fb and this PR under cast-source.
+
+Next — Finish lookFull, measure simultaneous picker and board work, verify any improvements on both renderers and check the three unsaved player demonstrations. Finish imagery, the gameplay film, full build and test gates and mark #597 ready for the owner.
+
+## 2026-12-28 12:18:55 UTC · codex/night-city-character-models at ccf1917e
+
+lookFull passed all 39 desktop checks through the keyboard ending. Phone cases for implants, weapon swaps and all 23 Life portrait tests passed through 66. No runtime edits during the run. Captured matched day views at 22 degrees from f908d0fb and the working branch plus both sides of all 14 cuts. Verified and shared Daylight.webp. The first unshared picker comparison selected the named fighter Rook instead of the player example Rook. Changed the capture script to use the player’s own example first, pending recapture. The standalone gallery handles the two through separate IDs. Preparing context recovery and GPU checks for the role picker and the apartment mirror.
+
+Next — Finish phone checks. Recapture player Rook in all three sets. Measure the role picker, test WebGL loss in the mirror and confirm improvements. Finish gameplay footage, working links and docs. Complete local and remote checks before marking #597 ready.
+
+## 2026-12-28 12:25:19 UTC · codex/night-city-character-models at ccf1917e
+
+Phone cases through 70 passed. Phone wardrobe case 71 exceeded its 120s test budget on reopen after saving and reloading. Trace shows 13.2s and 12.9s to press Wardrobe at the two cold room starts, 13.7s to pause the walk, 16.7s to press Wear this with live combat motion, then another 7.1s to mount the second canvas. Desktop passed narrowly. Phone shot and accessibility case 72 passed. No game edits during the run. The remote has two passing CI jobs at ccf1917e.
+
+Next — Save the failed trace when lookFull finishes. Cover the room during lazy import and keep animations from starving controls. Rerun both wardrobe projects with the same timeouts. Measure picker and lost context behavior before and after, retest the touched screens, finish game film and PR.
+
+## 2026-12-28 12:36:34 UTC · codex/night-city-character-models at ccf1917e
+
+lookFull on ccf1917e exited 1 in 44.9m with 76 passes, one phone keyboard skip, and one timeout during Reset on the phone wardrobe after reload. Copied its trace before the next run. The role menu paints the full board and copies a 1024 square figure sheet 183 times in a two-second Metal sample. lostOld reproduced a mirror that cannot recover WebGL. Matched comparison checks cover 27 pairs across 12 people and six widths. Confirmed the Rook example uses the saved player traits. A local documentation refresh is in progress. The owner moved #597 out of draft during this run.
+
+Next — Apply menu and mirror performance work and check recovery, rotation, pause and swaps. Recheck both projects with the original limits. Finish evidence, broad regressions, local game clips and verify the remote PR. Keep the owner’s merge separate.
+
+## 2026-12-28 12:49:21 UTC · codex/night-city-character-models at ccf1917e
+
+Recovered lost GPU surfaces in both Chromium with Metal and WebKit, including switching roles while lost. The mirror pauses the room during its load and leaves time for UI on very slow renderers. Both original 120 s wardrobe scenarios passed on rerun. The role picker draws directly at display density and pauses the board between changes. Captured all 640 samples of ten role flourishes at four widths with no edges cut. Typecheck, lint on the edits, 409 likeness and related tests and the final 290 skirmish checks passed. Eight gear and gesture panels are local. In the home capture, the hand height assertion had mistaken two stationary role gestures for a guard. The probe now checks walking mode throughout and hand swing during sustained movement. Two round trips passed.
+
+Next — Finish the play footage and review boards, rerun affected flows and repository checks and verify GitHub on #597. Owner controls the merge.

@@ -1878,11 +1878,13 @@ button.sk-tag::after {
 }
 .sk-file-who {
   display: grid;
-  grid-template-columns: 236px 1fr;
-  gap: 22px;
+  grid-template-columns: 236px minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  column-gap: 22px;
   margin-top: 14px;
 }
 .sk-photo {
+  grid-row: span 2;
   position: relative;
   overflow: hidden;
   min-height: 268px;
@@ -1901,6 +1903,8 @@ button.sk-tag::after {
 }
 .sk-memo .sk-file-role {
   display: flex;
+  flex-wrap: wrap;
+  column-gap: 6px;
   justify-content: space-between;
   font-size: 14px;
   font-weight: 700;
@@ -2211,11 +2215,14 @@ button.sk-tag::after {
     grid-row: 1;
   }
   .sk-file-who {
-    grid-template-columns: 116px 1fr;
-    gap: 14px;
+    grid-template-columns: clamp(112px, 37vw, 180px) minmax(0, 1fr);
+    column-gap: 14px;
+    align-items: center;
   }
   .sk-photo {
-    min-height: 168px;
+    grid-row: auto;
+    min-height: 0;
+    height: clamp(170px, 54vw, 260px);
   }
   .sk-carries {
     grid-column: 1 / -1;

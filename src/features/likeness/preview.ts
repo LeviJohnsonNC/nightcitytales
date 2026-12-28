@@ -67,6 +67,7 @@ export class Preview {
     { left: number; kind: HeldKind | null; parts: ReturnType<typeof clothing> } | undefined;
   private wanted = 0;
   private frame = 0;
+  private suspended = false;
   private zoom = true;
   private angle = 0;
   private light: Light = "day";
@@ -201,8 +202,9 @@ export class Preview {
     this.draw();
   }
   private tick = () => {
-    const delay = performance.now() - this.previous;
-    if (delay < 1000 / 30 - 1) {
+    const now = performance.now();
+    const delay = now - this.previous;
+    if (delay < 1000 / 30 - 1 || (this.rest && this.pace.yieldToInput(now, delay))) {
       this.frame = requestAnimationFrame(this.tick);
       return;
     }
@@ -222,7 +224,7 @@ export class Preview {
   private draw = () => {
     cancelAnimationFrame(this.frame);
     const { studio, gl, body, zoom } = this;
-    if (!body) return;
+    if (!body || this.suspended || gl.isContextLost()) return;
     const now = performance.now();
     const ms = Math.min(90, Math.max(0, now - this.previous));
     this.previous = now;
@@ -296,10 +298,13 @@ export class Preview {
     );
     if (animate) this.frame = requestAnimationFrame(this.tick);
   };
-  dispose() {
+  suspend() {
+    this.suspended = true;
     this.wanted++;
     cancelAnimationFrame(this.frame);
-
+  }
+  dispose() {
+    this.suspend();
     this.studio.dispose();
   }
 }

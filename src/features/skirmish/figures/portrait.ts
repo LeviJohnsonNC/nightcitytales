@@ -93,67 +93,106 @@ const sitterOf = (who: CharacterId, body: Body, armed: boolean): Sitter => ({
   high: [1.12, 1.1, 1.12],
 });
 
-/** Somebody alive on a canvas of their own, for as long as it is on the page. */
+/** The file has only one sitter. Its small canvas can keep the figure directly
+ * instead of copying a whole character sheet to another context every frame. */
 export class Portrait {
-  private readonly studio = new Studio(1024, 1024);
+  private readonly studio = new Studio(1, 1);
+  readonly canvas = this.studio.canvas;
   private body: Body | null = null;
-  private who: CharacterId | null = null;
   private wanted: CharacterId | null = null;
+  private revision = 0;
   private frame = 0;
   private last = 0;
+  private lost = false;
+  private spread = 0;
 
   constructor(
-    private readonly canvas: HTMLCanvasElement,
     private readonly calm: boolean,
-  ) {}
+    private readonly fallback: (unavailable: boolean) => void,
+  ) {
+    this.canvas.addEventListener("webglcontextlost", this.retire);
+    this.canvas.addEventListener("webglcontextrestored", this.resume);
+  }
+  resize() {
+    const { canvas } = this;
+    const bounds = canvas.getBoundingClientRect();
+    const density = Math.min(2, Math.max(1.25, devicePixelRatio || 1));
+    const width = Math.round(bounds.width * density);
+    const height = Math.round(bounds.height * density);
+    if (!width || !height || (width === canvas.width && height === canvas.height)) return;
+    canvas.width = width;
+    canvas.height = height;
+    this.draw();
+  }
+  private readonly retire = () => {
+    this.lost = true;
+    this.revision++;
+    cancelAnimationFrame(this.frame);
+    this.body = null;
+    this.fallback(true);
+  };
+  private readonly resume = () => {
+    this.lost = false;
+    if (this.wanted) void this.show(this.wanted);
+  };
   async show(who: CharacterId) {
     this.wanted = who;
-    await this.studio.load(
-      partsOf(who, true).map((p) => p.part),
-      [CAST[who].look],
-      "brief",
-    );
-    if (this.wanted !== who) return;
-    this.who = who;
-    this.body = bodyOf(who, true, 0.42);
+    if (this.lost) return;
+    const request = ++this.revision;
     cancelAnimationFrame(this.frame);
-    if (this.calm) return this.draw();
-    this.body.play(FLOURISH[who]);
-    this.last = performance.now();
-    this.frame = requestAnimationFrame(this.step);
+    this.body = null;
+    try {
+      await this.studio.load(
+        partsOf(who, true).map((p) => p.part),
+        [CAST[who].look],
+        "brief",
+      );
+      if (this.revision !== request) return;
+      this.body = bodyOf(who, true, 0.42);
+      this.spread = !this.calm && who === "rockerboy" ? 1 : 0;
+      this.last = performance.now();
+      if (!this.calm) this.body.play(FLOURISH[who]);
+      this.draw();
+      this.fallback(false);
+      if (!this.calm) this.frame = requestAnimationFrame(this.step);
+    } catch {
+      if (this.revision === request) {
+        this.body = null;
+        this.fallback(true);
+      }
+    }
   }
   dispose() {
-    this.wanted = null;
+    this.revision++;
     cancelAnimationFrame(this.frame);
+    this.canvas.removeEventListener("webglcontextlost", this.retire);
+    this.canvas.removeEventListener("webglcontextrestored", this.resume);
     this.studio.dispose();
   }
   private readonly step = (now: number) => {
-    this.body?.update(Math.min(50, now - this.last));
-    this.last = now;
-    this.draw();
+    const elapsed = now - this.last;
+    if (elapsed >= 1000 / 30 - 1) {
+      const step = Math.min(50, elapsed);
+      this.body?.update(step);
+      if (!this.body?.playing) this.spread = Math.max(0, this.spread - step / 480);
+      this.last = now;
+      this.draw();
+    }
     this.frame = requestAnimationFrame(this.step);
   };
   private draw() {
-    const { canvas, studio, body, who } = this;
-    const pen = canvas.getContext("2d");
-    if (!pen || !body || !who) return;
+    const { canvas, studio, body, wanted } = this;
+    if (!body || !wanted) return;
     const { width, height } = canvas;
-    pen.clearRect(0, 0, width, height);
-    // Their whole height, their boots, and a little air.
-    const metre = height / 2.52;
-    const patch = studio.draw([sitterOf(who, body, true)], metre).get(who)!;
-    const k = 1 / studio.scale;
-    pen.drawImage(
-      studio.canvas,
-      patch.x,
-      patch.y,
-      patch.width,
-      patch.height,
-      width * 0.5 - patch.footX * k,
-      height * 0.92 - patch.footY * k,
-      patch.width * k,
-      patch.height * k,
-    );
+    // Allow for Diesel's long barrel and Rivet kneeling. Howl throws both
+    // arms wide. Ease closer once the gesture ends, without chasing the hands.
+    const wide = this.spread * this.spread * (3 - 2 * this.spread);
+    const fit = Math.min(height * 0.96, width * (1.44 - 0.43 * wide));
+    const shift = wanted === "nomad" ? -0.067 : 0.052 * wide;
+    studio.stamp(sitterOf(wanted, body, true), width, height, (fit / 2.52) * WIDE, {
+      x: width / 2 + fit * shift,
+      y: height / 2 + fit * (wanted === "tech" ? 0.397 : 0.42),
+    });
   }
 }
 

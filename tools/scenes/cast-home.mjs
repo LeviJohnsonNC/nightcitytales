@@ -275,6 +275,8 @@ try {
           const b = person.body;
           return {
             angle: ((b.heading - Math.atan2(view.to[1], view.to[0])) * 180) / Math.PI,
+            strolling: b.strolls,
+            walkingSeconds: b.off,
             bones: b.bones,
             expression: b.expression,
             fingers: Array.from(b.fingers ?? []),
@@ -282,7 +284,11 @@ try {
         });
         const { handR, handL, pelvis } = pose.bones;
         const raised = Math.max(handR.o[2], handL.o[2]) - pelvis.o[2];
-        assert.ok(raised < 0.16, "The relaxed walk switched to a fighting guard");
+        // Idle gestures can reach the face. Check the arm swing only once
+        // the actor has stepped out of a gesture or planted pivot.
+        assert.ok(pose.strolling, "The apartment actor entered combat movement");
+        if (pose.walkingSeconds > 0.2)
+          assert.ok(raised < 0.16, "The relaxed walk switched to a fighting guard");
         poses.push(pose);
         await page.screenshot({
           path: join(dir, String(n).padStart(3, "0") + ".jpg"),

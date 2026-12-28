@@ -1,4 +1,4 @@
-import { useContext, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { RotateCcw, RotateCw, Pause, Play } from "lucide-react";
 import { CharacterPortrait } from "../roster/CharacterPortrait";
 import { Preview, type Pose, type Light } from "./preview";
@@ -6,7 +6,6 @@ import type { Injury } from "@/engine/skirmish";
 import type { HeldKind } from "../play/people/figureParts";
 import type { Appearance } from "../play/people/appearance";
 import type { Model } from "./AppearanceButton";
-import { RoomBackdrop } from "./RoomBackdrop";
 import { previewSize } from "./previewSurface";
 
 export default function Turntable({
@@ -26,15 +25,6 @@ export default function Turntable({
   injury?: Injury | null | undefined;
   hurt?: number | undefined;
 }) {
-  const backdrop = useContext(RoomBackdrop);
-  useEffect(() => {
-    if (!backdrop) return;
-    backdrop.inMirror = true;
-    backdrop.blur();
-    return () => {
-      backdrop.inMirror = false;
-    };
-  }, [backdrop]);
   const surface = useRef<HTMLDivElement>(null);
   const preview = useRef<Preview | null>(null);
   const drag = useRef<number | null>(null);
@@ -48,6 +38,7 @@ export default function Turntable({
   );
   const light = lighting ?? (neon ? "neon" : "day");
   const [status, setStatus] = useState("Loading figure…");
+  const [generation, setGeneration] = useState(0);
   useEffect(() => {
     // Strict Mode can immediately mount again. A disposed WebGL context
     // belongs to its canvas forever, so never reuse that element.
@@ -76,40 +67,53 @@ export default function Turntable({
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const adapt = () => setPaused(motion.matches);
     motion.addEventListener("change", adapt);
-    const lost = () => setStatus("The 3D preview stopped. Close and reopen this panel to retry.");
+    // The equipment sheet and editor can stay open while the browser takes
+    // back the context. Keep the React controls and replace the lost surface.
+    const lost = (event: Event) => {
+      event.preventDefault();
+      preview.current = null;
+      view.suspend();
+      setStatus("The 3D preview stopped. Close and reopen this panel to retry.");
+    };
+    const restored = () => {
+      setStatus("Loading figure…");
+      setGeneration((n) => n + 1);
+    };
     node.addEventListener("webglcontextlost", lost);
+    node.addEventListener("webglcontextrestored", restored);
     preview.current = view;
     return () => {
       resize.disconnect();
       motion.removeEventListener("change", adapt);
       preview.current = null;
       node.removeEventListener("webglcontextlost", lost);
+      node.removeEventListener("webglcontextrestored", restored);
       node.remove();
       view.dispose();
     };
-  }, []);
+  }, [generation]);
   useEffect(() => {
     const view = preview.current;
     if (!view) return;
     let active = true;
     void view.dress(look, pose, injury, hurt, weapon).then(
       () => {
-        if (active) {
+        if (active && preview.current === view) {
           setStatus("");
           setExtended(-1);
         }
       },
       () => {
-        if (active) setStatus("Could not load the figure.");
+        if (active && preview.current === view) setStatus("Could not load the figure.");
       },
     );
     return () => {
       active = false;
     };
-  }, [look, pose, injury, hurt, weapon]);
+  }, [look, pose, injury, hurt, weapon, generation]);
   useEffect(() => {
     preview.current?.view(angle, zoom, light, paused);
-  }, [angle, zoom, light, paused]);
+  }, [angle, zoom, light, paused, generation]);
   return (
     <div className="pc-stage" data-light={light} data-neon={light === "neon"} data-zoom={zoom}>
       <div

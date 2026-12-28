@@ -1,4 +1,4 @@
-**Models · 2026-12-28 11:42:50 UTC** · codex/night-city-character-models with main f908d0fb, checked through 32ce1c40. [Evidence and checkpoints](character-models/PROGRESS.md). Refresh the owner’s offline cast study and record the fitted characters in action. Finish local checks, add PR images and verify #597 against main before owner review.
+**Models · 2026-12-28 12:49:21 UTC** · codex/night-city-character-models with main f908d0fb, checked through ccf1917e. [Evidence and checkpoints](character-models/PROGRESS.md). Finish the play footage and review boards, rerun affected flows and repository checks and verify GitHub on #597. Owner controls the merge.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

@@ -28,6 +28,18 @@ describe("the appearance mirror", () => {
     }
     expect(previewCentre(WORLD, 1.1, Math.PI / 2, 1.05, view)).toBe(0);
   });
+  it("gives input a turn on a slow renderer and always resumes the animation", () => {
+    const pace = new PreviewPace();
+    pace.optIn();
+    expect(pace.yieldToInput(0, 33)).toBe(false);
+    expect(pace.yieldToInput(900, 900)).toBe(true);
+    expect(pace.yieldToInput(936, 936)).toBe(true);
+    expect(pace.yieldToInput(1080, 1080)).toBe(false);
+    expect(pace.yieldToInput(1480, 400)).toBe(true);
+    expect(pace.yieldToInput(1890, 810)).toBe(false);
+    expect(pace.yieldToInput(12000, 10110)).toBe(false);
+    expect(pace.yieldToInput(12039, 39)).toBe(false);
+  });
   it("only rests a passive editor after repeated slow frames", () => {
     const pace = new PreviewPace();
     for (const delay of [800, 24, 35, 240, 520, 6000, 50, 230, 290]) {
