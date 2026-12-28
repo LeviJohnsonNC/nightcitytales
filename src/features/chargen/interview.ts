@@ -49,6 +49,16 @@ export type Sitdown = {
   look: string;
   /** Looking at the first picture. */
   photo: string;
+  from: string;
+  people: string;
+  want: string;
+  numbers: string;
+  skills: string;
+  night: string;
+  /** Looking at the picture from the morning after. */
+  morning: string;
+  /** Before they read it all back. */
+  read: string;
   end: string;
 };
 

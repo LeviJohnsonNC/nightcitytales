@@ -1,0 +1,330 @@
+{
+  "houseRule": true,
+  "note": "The four people a new character already knows, and what each is worth and costs. Friends and enemies are two of the campaign's own cast (cast-content.json); what is here is only what this screen adds: what a friend is good at in a fight (a kind from skirmish.json's crew), the promise you already made them, what an enemy lost to you. `dangers` is what the size of a grudge leaves in your hands, and `opensWithin` how many days before they move first. A payer is a second fixer, somebody in a gang or somebody in a company, and `rival` is who starts cold because of it. A supplier is a real seller from place-shops.json. Nothing in here is read by the game yet: that is part 3 of docs/character-creation-plan.md.",
+  "friends": {
+    "Teodora \"Teo\" Vasquez": {
+      "calls": "Teo",
+      "goodAt": "trigger",
+      "gain": "A rifle behind the van seats, and a steady hand",
+      "price": "Already asked you for something. You said yes",
+      "asks": "Ride along on one of Teo's late deliveries",
+      "told": "answers at four in the morning",
+      "files": "Like an older sibling to you."
+    },
+    "Nnamdi Cole": {
+      "calls": "Nnamdi",
+      "goodAt": "sawbones",
+      "gain": "Patches you up, and nothing goes on the form",
+      "price": "Has a patient who needs a favor. You said yes",
+      "asks": "Look in on one of Nnamdi's patients",
+      "told": "knows what made every hole in you",
+      "files": "Someone with a common interest or goal."
+    },
+    "Sasha Bright-Ito": {
+      "calls": "Sasha",
+      "goodAt": "bruiser",
+      "gain": "Gets you in anywhere, and hits first",
+      "price": "You promised to be at the next show. All of it",
+      "asks": "Be at Sasha's next show, all of it",
+      "told": "put you in a song",
+      "files": "Someone you know from The Street."
+    },
+    "Wren Kovalenko": {
+      "calls": "Wren",
+      "goodAt": "wirehead",
+      "gain": "Talks to locks, cameras, anything with a board in it",
+      "price": "Wants something strange and broken for it",
+      "asks": "Bring Wren something strange and broken",
+      "told": "talks to locks and forgets to eat",
+      "files": "Like a younger sibling to you."
+    },
+    "Beniamino \"Benny\" Sarto": {
+      "calls": "Benny",
+      "goodAt": "sawbones",
+      "gain": "Stitches you up, then feeds you",
+      "price": "Needs a hand at the counter one night. You said yes",
+      "asks": "Work one night behind Benny's counter",
+      "told": "says you look thin",
+      "files": "Like a parent to you."
+    },
+    "Halima Osei": {
+      "calls": "Halima",
+      "goodAt": "trigger",
+      "gain": "Reads the contract. Shoots straighter than you'd think",
+      "price": "Needs a witness for a client. You said yes",
+      "asks": "Stand up for one of Halima's clients",
+      "told": "reads what you sign",
+      "files": "An old childhood friend."
+    }
+  },
+  "enemies": {
+    "Corrado \"Razor\" Villanueva": {
+      "calls": "Razor",
+      "crew": "Razor's crew",
+      "line": "Runs a dozen people out of a dead car dealership",
+      "takes": {
+        "2": "weapon.shotgun",
+        "3": "weapon.battleglove"
+      },
+      "files": {
+        "who": "Boosterganger",
+        "cause": "Caused a major public humiliation."
+      }
+    },
+    "Song Ha-eun": {
+      "calls": "Ha-eun",
+      "crew": "Ha-eun's contractors",
+      "line": "Never held a gun. Has signed for hundreds",
+      "takes": {
+        "2": "cyberware.targeting_scope",
+        "3": "armor.bodyweight_suit"
+      },
+      "files": {
+        "who": "Corporate exec",
+        "cause": "Caused the other to lose face or status."
+      }
+    },
+    "Deacon Ferris": {
+      "calls": "the Deacon",
+      "crew": "The Deacon's faithful",
+      "line": "Preaches against chrome to a full house every night",
+      "takes": {
+        "2": "cyberware.cyberarm",
+        "3": "cyberware.subdermal_armor"
+      },
+      "files": {
+        "who": "Ex-friend",
+        "cause": "Deserted or betrayed the other."
+      }
+    },
+    "Mirela Ionescu": {
+      "calls": "Mirela",
+      "crew": "The people Mirela sold you to",
+      "line": "A fixer. Sells crews to whoever they're about to rob",
+      "takes": {
+        "2": "weapon.sniper_rifle",
+        "3": "gear.medscanner"
+      },
+      "files": {
+        "who": "Partner or coworker",
+        "cause": "One of you was a business rival."
+      }
+    },
+    "Tobias Kanu": {
+      "calls": "Kanu",
+      "crew": "Kanu's deputies",
+      "line": "A bounty hunter with a license and all the time there is",
+      "takes": {
+        "2": "weapon.assault_rifle",
+        "3": "gear.techscanner"
+      },
+      "files": {
+        "who": "Government official",
+        "cause": "Caused the other to lose face or status."
+      }
+    },
+    "Lark Ferreira": {
+      "calls": "Lark",
+      "crew": "The people Lark sent",
+      "line": "Leaks addresses for fun. Yours was fun",
+      "takes": {
+        "2": "cyberware.cyberaudio_suite",
+        "3": "gear.braindance_viewer"
+      },
+      "files": {
+        "who": "Partner or coworker",
+        "cause": "You just don't like each other."
+      }
+    }
+  },
+  "dangers": [
+    {
+      "level": 1,
+      "name": "Holds a grudge",
+      "says": "You'll hear about it eventually",
+      "cash": 200,
+      "opensWithin": null,
+      "files": {
+        "throw": "Just themselves.",
+        "revenge": "Avoid the scum."
+      }
+    },
+    {
+      "level": 2,
+      "name": "Is asking around",
+      "says": "Your name comes up. Often",
+      "cash": 0,
+      "opensWithin": null,
+      "files": {
+        "throw": "Themselves and a few (1d6/2) friends.",
+        "revenge": "Backstab them indirectly."
+      }
+    },
+    {
+      "level": 3,
+      "name": "Is coming in person",
+      "says": "First move inside ten days",
+      "cash": 0,
+      "opensWithin": 10,
+      "files": {
+        "throw": "An entire gang (at least 1d10 + 5 people).",
+        "revenge": "Set out to murder or maim them."
+      }
+    }
+  ],
+  "payers": [
+    {
+      "id": "rosa",
+      "kind": "gang",
+      "name": "Rosa Quintero",
+      "sex": "female",
+      "age": 58,
+      "face": "auto-mechanic-female-older",
+      "with": "valentinos",
+      "rival": "sixth_street",
+      "gain": "Valentinos work, out of their garage",
+      "price": "Sixth Street hears you work for her",
+      "told": "calls about work the Valentinos won't touch"
+    },
+    {
+      "id": "umeko",
+      "kind": "gang",
+      "name": "Umeko Tan",
+      "sex": "female",
+      "age": 26,
+      "face": "tattoo-piercing-artist-female-young",
+      "with": "tyger_claws",
+      "rival": "maelstrom",
+      "gain": "Tyger Claws work. She hears their plans",
+      "price": "Maelstrom hears you work for her",
+      "told": "calls about work the Tyger Claws want done quietly"
+    },
+    {
+      "id": "dutch",
+      "kind": "gang",
+      "name": "Dutch Mallory",
+      "sex": "male",
+      "age": 60,
+      "face": "gym-trainer-male-older",
+      "with": "sixth_street",
+      "rival": "valentinos",
+      "gain": "Sixth Street work. He trains their new recruits",
+      "price": "The Valentinos hear you work for him",
+      "told": "calls about work Sixth Street can't be seen doing"
+    },
+    {
+      "id": "sung",
+      "kind": "company",
+      "name": "Martin Sung",
+      "sex": "male",
+      "age": 40,
+      "face": "corpo-mid-manager-male",
+      "with": "arasaka",
+      "rival": "militech",
+      "gain": "Arasaka work, the kind nobody there writes down",
+      "price": "Militech opens a file on you",
+      "told": "calls about work nobody at Arasaka writes down"
+    },
+    {
+      "id": "dana",
+      "kind": "company",
+      "name": "Dana Prewitt",
+      "sex": "female",
+      "age": 57,
+      "face": "corpo-mid-manager-female-older",
+      "with": "militech",
+      "rival": "arasaka",
+      "gain": "Militech work they'll deny",
+      "price": "Arasaka opens a file on you",
+      "told": "calls about work that isn't Militech's, officially"
+    },
+    {
+      "id": "vane",
+      "kind": "company",
+      "name": "Priya Vane",
+      "sex": "female",
+      "age": 32,
+      "face": "corpo-lobby-receptionist-female",
+      "with": "trauma_team",
+      "rival": "scavengers",
+      "gain": "Trauma Team's leftovers. Somebody has to",
+      "price": "The scavengers want you off their patch",
+      "told": "calls about the people Trauma Team left behind"
+    }
+  ],
+  "fixers": {
+    "gain": "Calls you with jobs of their own",
+    "price": "{fixer} will notice",
+    "told": "calls with work behind {fixer}'s back"
+  },
+  "suppliers": [
+    {
+      "at": "gun_shop@d3",
+      "line": "Cleanest guns in the district, and a theory about you"
+    },
+    {
+      "at": "gun_shop@s4",
+      "line": "Pours two drinks, then shows you the guns"
+    },
+    {
+      "at": "gun_shop@l5",
+      "line": "Grades customers. You passed"
+    },
+    {
+      "at": "gun_shop@e7",
+      "line": "Sells what a gang pawned and never came back for"
+    },
+    {
+      "at": "armorer@g15",
+      "line": "Measures you twice and won't say why"
+    },
+    {
+      "at": "armorer@m6",
+      "line": "Army surplus, under a tarp, past the wire"
+    },
+    {
+      "at": "armorer@t2",
+      "line": "Sizes you by eye. Usually right, and says so"
+    },
+    {
+      "at": "street@h4",
+      "line": "Thirty years behind that counter. Ledger in her head"
+    },
+    {
+      "at": "street@o3",
+      "line": "Hasn't stopped talking since the morning"
+    },
+    {
+      "at": "street@w1",
+      "line": "Fixes what you bring, sells what nobody collects"
+    },
+    {
+      "at": "street@k3",
+      "line": "Prices a part by the sound it makes"
+    },
+    {
+      "at": "street@b14",
+      "line": "A story for every crate, and none of them match"
+    }
+  ],
+  "supply": {
+    "price": "Expects one favor back",
+    "told": "opens the back room for you",
+    "deals": {
+      "gun_shop": "Guns, and the back room",
+      "armorer": "Armor, and the back room",
+      "street": "Ammo, parts and the back room"
+    }
+  },
+  "scavenge": {
+    "name": "Nobody",
+    "line": "You found it. You don't know what it's for yet",
+    "price": "No shop knows your name",
+    "told": "You scavenge. Nobody sells what you want",
+    "finds": [
+      "gadget.crawler.remote.conspicuous.1",
+      "gadget.lock_gun.quiet.unreliable.1",
+      "gadget.sound_puck.remote.none.1"
+    ]
+  }
+}

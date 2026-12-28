@@ -1,11 +1,11 @@
 /**
- * The first picture on the file: them, off the camera over the fixer's door.
+ * Prints: what the camera over the fixer's door saw, and a painting cut down to keep.
  *
- * Taken from the live figure on this device, so it costs nothing and is always of who is
- * standing there. The later pictures in the plan are clearer; this one is meant to look
- * like what it is.
+ * The door camera's is made from the live figure on this device, so it costs nothing and is
+ * always of who is standing there. It is meant to look like what it is.
  */
 import { photoBoxAspect } from "@/features/chargen/polaroidCrop";
+import type { PortraitMoment } from "@/features/chargen/portraitPrompt";
 
 const WIDTH = 640;
 const HEIGHT = Math.round(WIDTH / photoBoxAspect(true));
@@ -26,21 +26,52 @@ function cover(g: CanvasRenderingContext2D, img: HTMLImageElement, grow = 1, top
   g.drawImage(img, (WIDTH - w) / 2, (HEIGHT - h) * top, w, h);
 }
 
+const paper = (width: number, height: number) => {
+  const canvas = document.createElement("canvas");
+  [canvas.width, canvas.height] = [width, height];
+  return { canvas, g: canvas.getContext("2d")! };
+};
+
+/** The figure on plain grey, for somebody painting from it. */
+export function forThePainter(figure: HTMLCanvasElement): string {
+  const { canvas, g } = paper(figure.width, figure.height);
+  g.fillStyle = "#4a4c55";
+  g.fillRect(0, 0, canvas.width, canvas.height);
+  g.drawImage(figure, 0, 0);
+  return canvas.toDataURL("image/jpeg", 0.88);
+}
+
+const KINDS: [string, string][] = [
+  ["iVBOR", "png"],
+  ["/9j/", "jpeg"],
+  ["UklGR", "webp"],
+];
+/** A painting as it came, cut down to what a browser can keep hold of. */
+export async function printed(base64: string): Promise<string> {
+  const kind = KINDS.find(([start]) => base64.startsWith(start))?.[1] ?? "png";
+  const img = await loaded(`data:image/${kind};base64,${base64}`);
+  if (!img) throw new Error("The picture came back damaged.");
+  const { canvas, g } = paper(WIDTH, Math.round((WIDTH / img.naturalWidth) * img.naturalHeight));
+  g.imageSmoothingQuality = "high";
+  g.drawImage(img, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL("image/webp", 0.86);
+}
+
 export async function developed(shot: {
+  moment: PortraitMoment;
   /** The room behind them. */
   room: string | null;
   /** The live figure, already cut out, or a still of the clothes on somebody else. */
   figure: HTMLCanvasElement | null;
   still: string;
 }): Promise<string> {
-  const print = document.createElement("canvas");
-  [print.width, print.height] = [WIDTH, HEIGHT];
-  const g = print.getContext("2d")!;
+  const { canvas: print, g } = paper(WIDTH, HEIGHT);
+  const morning = shot.moment === "morning";
   g.fillStyle = "#0b1118";
   g.fillRect(0, 0, WIDTH, HEIGHT);
   const room = shot.room ? await loaded(shot.room) : null;
   if (room) {
-    g.filter = "blur(7px) brightness(0.8)";
+    g.filter = morning ? "blur(9px) brightness(1.3) saturate(0.3)" : "blur(7px) brightness(0.8)";
     cover(g, room, 1.25, 0.35);
     g.filter = "none";
   }
@@ -76,10 +107,10 @@ export async function developed(shot: {
   }
   // A cheap camera: cold in the shadows, washed out, and drawn in lines.
   g.globalCompositeOperation = "saturation";
-  g.fillStyle = "#7d8f8a80";
+  g.fillStyle = morning ? "#8a8d9ab0" : "#7d8f8a80";
   g.fillRect(0, 0, WIDTH, HEIGHT);
   g.globalCompositeOperation = "soft-light";
-  g.fillStyle = "#39c6bd66";
+  g.fillStyle = morning ? "#cfe0ff70" : "#39c6bd66";
   g.fillRect(0, 0, WIDTH, HEIGHT);
   g.globalCompositeOperation = "source-over";
   g.fillStyle = "#04080c38";
@@ -100,7 +131,7 @@ export async function developed(shot: {
   g.fillStyle = "#e8fffbdd";
   g.shadowColor = "#000";
   g.shadowBlur = 6;
-  g.fillText("DOOR 02", 26, HEIGHT - 28);
+  g.fillText(morning ? "06:14" : "DOOR 02", 26, HEIGHT - 28);
   g.textAlign = "right";
   g.fillStyle = "#ff6a6a";
   g.fillText("● REC", WIDTH - 26, 44);

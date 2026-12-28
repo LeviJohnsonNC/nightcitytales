@@ -3,11 +3,13 @@ import { outfitPieces, type MannerId } from "@/engine";
 import type { Likeness } from "@/engine/likeness";
 import { playerLook } from "@/engine/personLook";
 import { CHARACTERS, type CharacterId } from "@/engine/skirmish";
+import type { PortraitMoment } from "@/features/chargen/portraitPrompt";
 import type { ChargenState } from "@/features/chargen/store";
 import { homeLooks, inMirror } from "@/features/likeness/style";
 import { playerAppearance } from "@/features/play/people/appearance";
 import type { CampaignInventoryItem } from "@/lib/backend";
-import { faceNow, mannerNow, outfitNow } from "./answers";
+import { mannerNow, outfitNow } from "./answers";
+import { faceAt } from "./past";
 
 /** Clothes as the wardrobe reads them: the outfit's own catalog pieces, worn. */
 const worn = (outfit: string) =>
@@ -40,10 +42,10 @@ export function dressed(who: {
   });
 }
 
-export const figureOfNow = (state: ChargenState) =>
+export const figureOfNow = (state: ChargenState, moment: PortraitMoment = "door") =>
   dressed({
     role: state.roleId,
     outfit: outfitNow(state),
     manner: mannerNow(state),
-    face: faceNow(state),
+    face: faceAt(state, moment),
   });

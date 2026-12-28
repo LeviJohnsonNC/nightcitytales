@@ -3,33 +3,64 @@ import { ChevronLeft, Dices } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { findNpc, npcArtwork } from "@/features/cast/npcDirectory";
 import { fixerShortName } from "@/features/chargen/interview";
+import type { PortraitMoment } from "@/features/chargen/portraitPrompt";
 import { useChargenStore } from "@/features/chargen/store";
 import { skipAll } from "@/features/dice/cascade";
-import { playShutter } from "@/features/dice/fx";
 import { NCAmp } from "@/features/music/ncamp/NCAmp";
 import { useGameMusic } from "@/features/music/useGameMusic";
 import { useMinWidth } from "@/hooks/use-min-width";
-import { ageNow, faceNow, lookBasis, outfitNow, readYou, walkIn } from "./answers";
+import { ageNow, walkIn, youOf } from "./answers";
+import { takePicture } from "./camera";
 import { decide } from "./dice";
-import { End } from "./End";
+import { From } from "./From";
 import { figureOfNow } from "./figureLook";
 import { File, useStory } from "./File";
 import { fixerLine } from "./lines";
 import { Look } from "./Look";
+import { Loop } from "./Loop";
 import { Meet } from "./Meet";
-import { developed, PRINT } from "./developPhoto";
-import { Photo, photoSays } from "./Photo";
-import { fixerPictures, outfitStill, rolePicture, THE_ROOM, wayPicture } from "./pictures";
+import { Night } from "./Night";
+import { Numbers } from "./Numbers";
+import { People } from "./People";
+import { Darkroom, Photo, photoSays } from "./Photo";
+import { nightOf } from "@/engine";
+import { nightBeat, nightNow, originNow, wantNow } from "./past";
+import { Pic } from "./Pic";
+import {
+  fixerPictures,
+  nightPicture,
+  originPicture,
+  rolePicture,
+  THE_ROOM,
+  wantPicture,
+  wayPicture,
+  type Picture,
+} from "./pictures";
+import { ReadBack } from "./ReadBack.tsx";
 import { Road } from "./Road";
 import { Role } from "./Role";
+import { CARDS } from "./readback";
 import { askOf, PAGES, SCENES, type PageId } from "./scenes";
-import { askNow, goTo, isOf, sitDown, step, takeRole, useSeat } from "./seat";
+import {
+  askNow,
+  isOf,
+  showingNow,
+  sitDown,
+  step,
+  takeRole,
+  throwDice,
+  useSeat,
+  within,
+} from "./seat";
 import { closeStage, theStage } from "./stage";
 import { Tray } from "./Tray";
+import { Skills } from "./Skills";
+import { Want } from "./Want";
 import { Way } from "./Way";
 import { Who } from "./Who";
 import "@/features/chargen/interview.css";
 import "./chair.css";
+import "./past.css";
 
 const PAGE: Record<PageId, () => React.JSX.Element | null> = {
   meet: Meet,
@@ -37,24 +68,42 @@ const PAGE: Record<PageId, () => React.JSX.Element | null> = {
   role: Role,
   way: Way,
   look: Look,
-  end: End,
+  from: From,
+  people: People,
+  want: Want,
+  numbers: Numbers,
+  skills: Skills,
+  night: Night,
+  end: ReadBack,
 };
 
-/** What is behind the page: the room it happens in, or a blur of what is being picked. */
-function useBehind(page: PageId): { src: string | null; blur: boolean } {
+/** What is behind the page: the room it happens in, a blur of what is being picked, or where
+ * whatever is being told happened. */
+function useBehind(page: PageId): Picture & { blur?: boolean } {
   const state = useChargenStore();
-  const front = useSeat((s) => s.front);
-  const { venue } = fixerPictures(state.castPlan?.picks.fixer);
-  if (page === "role") {
-    const { src, small } = rolePicture(front);
-    return { src: small ?? src, blur: true };
+  const { front, card, came } = useSeat();
+  const { castPlan, roleId } = state;
+  const { way, night } = youOf(state);
+  const origin = originNow(state);
+  const want = wantNow(state);
+  const played = nightOf(nightNow(state)?.soFar.id ?? night?.id ?? "");
+  const room: Picture = { src: fixerPictures(castPlan?.picks.fixer).venue ?? THE_ROOM() ?? "" };
+  switch (page === "end" ? (CARDS[card] ?? "room") : page) {
+    case "role":
+      return { ...rolePicture(front), blur: true };
+    case "way":
+      return roleId && way ? { ...wayPicture(roleId, way), blur: true } : room;
+    case "night":
+      return played ? nightPicture(played, page === "end" ? 0 : nightBeat(state, !!came)) : room;
+    case "you":
+      return roleId ? rolePicture(roleId) : room;
+    case "from":
+      return page === "end" && origin ? originPicture(origin) : room;
+    case "want":
+      return page === "end" && want ? wantPicture(want) : room;
+    default:
+      return room;
   }
-  const { way } = readYou(state.lifepath.general);
-  if (page === "way" && state.roleId && way) {
-    const { src, small } = wayPicture(state.roleId, way);
-    return { src: small ?? src, blur: true };
-  }
-  return { src: venue ?? THE_ROOM(), blur: false };
 }
 
 /**
@@ -68,11 +117,12 @@ export function Chair() {
   useGameMusic();
   const state = useChargenStore();
   const seat = useSeat();
-  const { page, front, photo, looking, throwing, landed, turned } = seat;
+  const { page, photo, looking, painting, throwing, landed, turned } = seat;
   const wide = useMinWidth(1000);
   const photographed = isOf(photo, state);
-  const ask = askOf(page, state, { role: front, photographed });
-  const line = fixerLine(page, state, { role: front, photographed, turned, looking });
+  const showing = showingNow(state, seat);
+  const ask = askOf(page, state, showing);
+  const line = fixerLine(page, state, { ...showing, turned, looking });
   const fixer = state.castPlan?.picks.fixer;
   const sitter = fixer ? findNpc(fixer) : undefined;
   const behind = useBehind(page);
@@ -117,36 +167,25 @@ export function Chair() {
     )?.focus({ preventScroll: true });
   };
 
-  const takePicture = useCallback(async () => {
+  const hold = useCallback(async (moment: PortraitMoment) => {
     setTaking(true);
-    const now = useChargenStore.getState();
-    const stage = theStage();
-    try {
-      await stage?.dress(figureOfNow(now));
-      const src = await developed({
-        room: fixerPictures(now.castPlan?.picks.fixer).venue,
-        figure: stage?.state === "up" ? stage.shot(PRINT.width, PRINT.height) : null,
-        still: outfitStill(outfitNow(now), faceNow(now).frame),
-      });
-      playShutter();
-      useSeat.setState({ photo: { src, basis: lookBasis(now) }, looking: true });
-    } finally {
-      setTaking(false);
-    }
+    await takePicture(moment).finally(() => setTaking(false));
   }, []);
 
   const press = useCallback(() => {
     const now = useSeat.getState();
-    if (now.throwing && !now.landed) return skipAll();
+    if ((now.throwing && !now.landed) || now.came?.landed === false) return skipAll();
     if (performance.now() - opened.current < 350) return;
     if (!askNow().ready) return nudge();
     const store = useChargenStore.getState();
     if (now.page === "who") store.patch(walkIn(store, { age: ageNow(store) }));
     if (now.page === "role") takeRole();
-    if (now.page === "look" && !isOf(now.photo, store)) return void takePicture();
-    if (now.page === "end") return sure ? sitDown() : setSure(true);
+    if (within()) return;
+    if (now.page === "look" && !isOf(now.photo, store)) return void hold("door");
+    if (now.page === "night" && !showingNow(store, now).morning) return void hold("morning");
+    if (now.page === "end" && now.card === CARDS.length) return sure ? sitDown() : setSure(true);
     step(1);
-  }, [sure, takePicture]);
+  }, [sure, hold]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -166,13 +205,10 @@ export function Chair() {
 
   const roll = () => {
     if (page === "end" || (throwing && !landed)) return skipAll();
-    useSeat.setState({ throwing: null, landed: false, looking: false });
-    const thrown = decide(page, useChargenStore.getState(), Math.random);
-    // A fresh tray, so the same dice thrown twice are thrown twice.
-    requestAnimationFrame(() => useSeat.setState({ throwing: thrown }));
+    throwDice(decide(page, useChargenStore.getState(), Math.random));
   };
 
-  // On a phone the new line shows by the photo for a moment; beside the scene it just appears.
+  // On a phone the new line shows for a moment, low down; beside the scene it just appears.
   const story = useStory();
   const written = story.at(-1)?.line;
   const [note, setNote] = useState<string | null>(null);
@@ -188,23 +224,36 @@ export function Chair() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page]);
 
+  // A painting that turns up while they are somewhere else says so.
+  const hung = photo?.painted ? photo.src : null;
+  const seen = useRef(hung);
+  useEffect(() => {
+    if (seen.current === hung) return;
+    seen.current = hung;
+    if (!hung || useSeat.getState().looking) return;
+    setNote("Your picture's ready.");
+    const clear = setTimeout(() => setNote(null), 3600);
+    return () => clearTimeout(clear);
+  }, [hung]);
+
   const Scene = PAGE[page];
-  const name = page === "end" ? "Act one, done" : SCENES.find((s) => s.id === page)!.name;
+  const name = page === "end" ? "Your story, read back" : SCENES.find((s) => s.id === page)!.name;
   return (
     <div className="chair" data-page={page}>
       <div className="behind" aria-hidden>
         {behind.src && (
-          <img key={behind.src} src={behind.src} alt="" data-blur={behind.blur || undefined} />
+          <span key={behind.src} data-blur={behind.blur || undefined}>
+            <Pic of={behind} sizes={behind.blur ? "50vw" : "100vw"} />
+          </span>
         )}
       </div>
 
       <header className="say">
         {sitter && (
-          <img
-            className="say-face"
-            src={npcArtwork(sitter)?.src}
-            alt={fixerShortName(sitter.name)}
-          />
+          <span className="say-face">
+            <img src={npcArtwork(sitter)?.src} alt={fixerShortName(sitter.name)} />
+            {fixerPictures(fixer).face && <Loop src={fixerPictures(fixer).face!} />}
+          </span>
         )}
         <p key={line.key} className="cg-say" aria-live="polite">
           {line.text}
@@ -216,7 +265,7 @@ export function Chair() {
           <button
             type="button"
             className="corner"
-            aria-label={`Your file. ${photoSays(photographed, state.handle)}`}
+            aria-label={`Your file. ${photoSays(photographed, state.handle, !!painting)}`}
             onClick={() => setFileOpen(true)}
           >
             <Photo />
@@ -229,7 +278,13 @@ export function Chair() {
         </>
       )}
 
-      <main ref={scene} className="scene" key={page}>
+      <main
+        ref={scene}
+        className="scene"
+        key={page}
+        // The last page may be taller than a phone, and has nothing else on it to stop at.
+        tabIndex={page === "end" && seat.card === CARDS.length ? 0 : undefined}
+      >
         <h1 ref={heading} tabIndex={-1} className="sr-only">
           {name}
         </h1>
@@ -247,13 +302,9 @@ export function Chair() {
         <div className="develop">
           <i className="flash" />
           <Photo caption={state.handle.trim()} />
-          <button
-            type="button"
-            className="quiet"
-            onClick={() => useSeat.setState({ photo: null, looking: false })}
-          >
-            Take another
-          </button>
+          <Darkroom
+            again={() => useSeat.setState({ photo: null, painting: null, looking: false })}
+          />
         </div>
       )}
 

@@ -498,7 +498,8 @@ facade variety, final artwork, lighting and deployed playtest acceptance remain.
 
 A second, larger pass is planned in four parts:
 [Character creation, rebuilt](docs/character-creation-plan.md). It replaces most of what the phases below
-made, keeping the interview. Part 1, act one, is built at `/test-create` and waits for the owner to play it.
+made, keeping the interview. Parts 1 and 2, from the fixer to the story read back, are
+built at `/test-create`. Part 1 has been played; part 2 waits for the owner. Part 3 makes the game act on every answer.
 `/create` is unchanged until the last part.
 
 Creation was faithful, reasonably stylish, and a form: step one asked how much

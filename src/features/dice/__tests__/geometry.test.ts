@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import {
   D10,
   D6,
+  D8,
   dot,
   faceFor,
   frontFace,
@@ -28,6 +29,7 @@ function flatness(mesh: Mesh): number {
 
 describe.each([
   ["d10", D10, 10, 11],
+  ["d8", D8, 8, 9],
   ["d6", D6, 6, 7],
 ] as const)("the %s", (_name, mesh, sides, oppositeSum) => {
   it("has one face per number, each flat", () => {

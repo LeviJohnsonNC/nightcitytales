@@ -1,4 +1,4 @@
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { Route } from "@/routes/api/generate-portrait";
 import { getAccessToken, uploadPortrait } from "@/lib/backend";
 import { generatePortrait } from "../portraitGeneration";
@@ -127,5 +127,65 @@ it("distinguishes upstream refusal from validation and retains a safe support re
     code: "invalid_value",
     param: "model",
     requestId: "req_portrait",
+  });
+});
+
+describe("a picture painted from a picture", () => {
+  const reference = "data:image/webp;base64,UklGRg==";
+  const painted = () => Response.json({ data: [{ b64_json: "Yg==" }] });
+  const ask = (upstream: ReturnType<typeof vi.fn>, more: object) => {
+    vi.stubEnv("OPENAI_API_KEY", "portrait-test-key");
+    vi.stubEnv("OPENAI_IMAGE_MODEL", "");
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.stubGlobal("fetch", upstream);
+    return post({
+      request: new Request("http://localhost/api/generate-portrait", {
+        method: "POST",
+        headers: { Authorization: "Bearer player-token" },
+        body: JSON.stringify({ ...soloFacts(), moment: "door", stream: false, ...more }),
+      }),
+    });
+  };
+  const sent = (upstream: ReturnType<typeof vi.fn>, n: number) => ({
+    url: String(upstream.mock.calls[n]![0]).split("/v1/")[1],
+    body: JSON.parse(String(upstream.mock.calls[n]![1].body)),
+  });
+
+  it("sends the picture along and says to keep the person in it", async () => {
+    const upstream = vi.fn(async () => painted());
+    expect((await ask(upstream, { reference })).status).toBe(200);
+    expect(upstream).toHaveBeenCalledOnce();
+    const { url, body } = sent(upstream, 0);
+    expect(url).toBe("images/edits");
+    expect(body.images).toEqual([{ image_url: reference }]);
+    expect(body.prompt).toContain("this exact person");
+    expect(body.prompt).toContain("a doorway in from the rain");
+  });
+
+  it("falls back on words when the service will not take a picture", async () => {
+    const upstream = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ error: { code: "unsupported" } }, { status: 400 }))
+      .mockResolvedValueOnce(painted());
+    expect((await ask(upstream, { reference })).status).toBe(200);
+    const { url, body } = sent(upstream, 1);
+    expect(url).toBe("images/generations");
+    expect(body).not.toHaveProperty("images");
+    expect(body.prompt).not.toContain("attached picture");
+  });
+
+  it("does not ask twice for what the service declined to paint", async () => {
+    const upstream = vi.fn(async () =>
+      Response.json({ error: { code: "moderation_blocked" } }, { status: 400 }),
+    );
+    expect(await (await ask(upstream, { reference })).text()).toContain("declined this");
+    expect(upstream).toHaveBeenCalledOnce();
+  });
+
+  it("takes nothing that is not a picture", async () => {
+    const upstream = vi.fn();
+    for (const bad of ["https://example.com/a.png", "data:text/html;base64,PGI+"])
+      expect((await ask(upstream, { reference: bad })).status).toBe(400);
+    expect(upstream).not.toHaveBeenCalled();
   });
 });

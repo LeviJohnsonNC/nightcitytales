@@ -1,0 +1,275 @@
+{
+  "houseRule": true,
+  "note": "The bad night: the one thing in character creation that is played. Three nights, three beats each. The first two beats are real rolls with the character's real numbers against a difficulty named on the printed ladder (dv-table.json); the third is only a choice. Losing never stops it: a lost first roll leaves a scar and a lost second one a debt. What is in {braces} is filled in from who the character knows: {enemy}, {Crew} and {crew} (whoever the enemy sends, always plural), {friend}, and {loot} (what the character took from them). `roles` is the one thing only that Role would do, offered in the second beat of every night, so it has to make sense in an alley, on a staircase and on a wet road. `debt` is what being pulled out of it costs.",
+  "debt": 200,
+  "nights": [
+    {
+      "id": "clinic",
+      "name": "The clinic",
+      "when": "At the clinic",
+      "places": ["savage-docs", "short-circuit", "picket-line-clinic"],
+      "beats": [
+        {
+          "text": "Two in the morning, a clinic with no sign. The doc is six stitches into your arm when the power goes. {Crew} are on the stairs, and they want {loot} back.",
+          "choices": [
+            {
+              "do": "Finish the stitches yourself",
+              "skills": ["First Aid", "Paramedic"],
+              "dv": "Everyday",
+              "won": "Your hands do it in the dark. You tie it off, grab {loot} and go.",
+              "lost": "The needle slips. You pull it shut any way you can and catch your face on the lamp going past."
+            },
+            {
+              "do": "Go out the window",
+              "skills": ["Athletics"],
+              "dv": "Difficult",
+              "won": "Two floors, one dumpster, and you land like you meant it.",
+              "lost": "The frame comes with you. So does most of the glass."
+            },
+            {
+              "do": "Lie still. Be dead",
+              "skills": ["Concentration"],
+              "dv": "Everyday",
+              "won": "A flashlight crosses your face and moves on. You start breathing again about a minute later.",
+              "lost": "You blink. The first boot finds your face."
+            }
+          ]
+        },
+        {
+          "text": "The alley's wet. There's a car across the far end with its lights on and its doors open. Two of them. They haven't seen you yet.",
+          "choices": [
+            {
+              "do": "Keep to the wall",
+              "skills": ["Stealth"],
+              "dv": "Difficult",
+              "won": "You go past close enough to hear what's on their radio. It's a good song."
+            },
+            {
+              "do": "Say you're with them",
+              "skills": ["Persuasion", "Conversation"],
+              "dv": "Difficult",
+              "won": "You tell them you went out the back. They thank you. They actually thank you."
+            }
+          ],
+          "lost": "You wake up on the same table. The doc has now done this twice in one night, and has written it down twice."
+        },
+        {
+          "text": "Dawn. {friend} pulls up at the corner and doesn't ask yet. Across the street, a kid with a noodle cup has been watching the whole time.",
+          "choices": [
+            {
+              "do": "Tell {friend} all of it",
+              "saw": "friend",
+              "then": "You talk until the sun's up. {friend} doesn't say a word until the end, and then says one."
+            },
+            {
+              "do": "Ask the kid's name",
+              "saw": "stranger",
+              "then": "They tell you. They say they saw nothing. They say it like somebody who'll want something for it one day."
+            },
+            {
+              "do": "Wave at the car",
+              "saw": "enemy",
+              "then": "Now {enemy} knows your face, and knows you weren't in a hurry."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rooftop",
+      "name": "The party",
+      "when": "At the party",
+      "places": ["paradiso-terrestre", "the-ashcroft-hotel", "downtown"],
+      "beats": [
+        {
+          "text": "Sixty floors up, a party you weren't invited to. {loot^} is in a gym bag on your shoulder. There's one elevator down. It opens, and {crew} step out.",
+          "choices": [
+            {
+              "do": "Be a guest",
+              "skills": ["Persuasion", "Wardrobe & Style", "Personal Grooming"],
+              "dv": "Difficult",
+              "won": "You take a glass off a tray and laugh at somebody's joke. They walk right past the bag.",
+              "lost": "You laugh too late. Somebody breaks the glass, and then they use it."
+            },
+            {
+              "do": "Find another way down",
+              "skills": ["Perception"],
+              "dv": "Everyday",
+              "won": "The caterers have their own stairs. Of course they do.",
+              "lost": "You find a door. It's locked. They find you with your back against it."
+            },
+            {
+              "do": "Over the edge, onto the window rig",
+              "skills": ["Athletics"],
+              "dv": "Difficult",
+              "won": "One floor down, and it holds. It even has a button marked down.",
+              "lost": "The rig holds. The cable comes loose, and it takes some of your face with it."
+            }
+          ]
+        },
+        {
+          "text": "Service stairs, all sixty floors of them. Somebody's coming up. Somebody else is coming down. There's one door between you, and it says laundry.",
+          "choices": [
+            {
+              "do": "Be laundry",
+              "skills": ["Stealth"],
+              "dv": "Difficult",
+              "won": "You ride forty floors under somebody's tablecloths. It smells of lilies and lobster."
+            },
+            {
+              "do": "Straight through the one below",
+              "skills": ["Brawling", "Melee Weapon"],
+              "dv": "Difficult",
+              "won": "Stairs do most of the work. You step over him and say sorry, and you nearly mean it."
+            }
+          ],
+          "lost": "You take the last flight without using the steps. An ambulance gets you out. Somebody paid for it, and left a number."
+        },
+        {
+          "text": "Street level, four in the morning, rain. {friend} is across the road with the lights off. The doorman watched you come out of the wrong door, and he's still watching.",
+          "choices": [
+            {
+              "do": "Tell {friend} all of it",
+              "saw": "friend",
+              "then": "It takes the whole drive. {friend} misses two turns listening."
+            },
+            {
+              "do": "Tip the doorman",
+              "saw": "stranger",
+              "then": "He looks at the money, then at you, and tells you which camera to stay left of. That's worth more than you gave him."
+            },
+            {
+              "do": "Blow the penthouse a kiss",
+              "saw": "enemy",
+              "then": "Somebody up there is looking down. {enemy^} gets a very clear picture of you."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "road",
+      "name": "The overpass",
+      "when": "On the overpass",
+      "places": ["the-weighbridge", "cargo-way-wharf", "port-of-night-city"],
+      "beats": [
+        {
+          "text": "The overpass, past midnight, rain coming in sideways. You're in the back of a cab with {loot} on your knees when headlights fill the rear window. {Crew} aren't slowing down.",
+          "choices": [
+            {
+              "do": "Shout the next turn",
+              "skills": ["Local Expert"],
+              "dv": "Everyday",
+              "won": "Left, left, now. They miss the ramp. It's amazing what you remember when you're about to die.",
+              "lost": "That ramp's been closed for years. You find out with your face."
+            },
+            {
+              "do": "Climb over and take the wheel",
+              "skills": ["Drive Land Vehicle"],
+              "dv": "Difficult",
+              "won": "The driver screams. You don't. One of the three cars makes the corner, and it's yours.",
+              "lost": "You get one hand on the wheel. The windshield gets the rest of you."
+            },
+            {
+              "do": "Go limp before it hits",
+              "skills": ["Athletics"],
+              "dv": "Difficult",
+              "won": "The cab rolls twice. You roll with it. Everything still bends the right way.",
+              "lost": "You nearly do it right. The door handle disagrees with your face."
+            }
+          ]
+        },
+        {
+          "text": "The cab's on its side now, steaming. Boots on wet road, coming closer. The driver's stuck and swearing, and there's nothing behind you but a railing and the river.",
+          "choices": [
+            {
+              "do": "Under the cab. Not a sound",
+              "skills": ["Stealth"],
+              "dv": "Difficult",
+              "won": "They check the back seat, the trunk and the river. Nobody checks under the cab."
+            },
+            {
+              "do": "Get the driver out first",
+              "skills": ["First Aid", "Basic Tech"],
+              "dv": "Difficult",
+              "won": "Belt, door, go. The driver knows a hole in the fence, and now the driver likes you."
+            }
+          ],
+          "lost": "You wake up with a tow driver standing over you. They pulled you out of it, and they'd like to be paid."
+        },
+        {
+          "text": "The sky's going grey. {friend} found you by the smoke, and has a blanket and no questions yet. The cab driver's on the curb, looking from you to the road.",
+          "choices": [
+            {
+              "do": "Tell {friend} all of it",
+              "saw": "friend",
+              "then": "You tell it badly, out of order. {friend} gets it anyway."
+            },
+            {
+              "do": "Pay for the cab",
+              "saw": "stranger",
+              "then": "The driver counts it, gives half of it back, and writes a number on your hand. If you ever need a ride."
+            },
+            {
+              "do": "Stand in the road until they see you",
+              "saw": "enemy",
+              "then": "The last car slows down, looks, and drives on. {enemy^} knows who you are now."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "roles": {
+    "rockerboy": {
+      "do": "Make a scene",
+      "skills": ["Persuasion", "Play Instrument"],
+      "won": "You get loud. Heads turn as far as the sound goes, and nobody does a quiet job in front of an audience."
+    },
+    "solo": {
+      "do": "Go through them",
+      "skills": ["Handgun", "Shoulder Arms", "Melee Weapon", "Brawling"],
+      "won": "It takes four seconds. You count afterward, because you always do."
+    },
+    "netrunner": {
+      "do": "Kill every light there is",
+      "skills": ["Electronics/Security Tech"],
+      "won": "Everything with a bulb in it goes out at once. You were already moving."
+    },
+    "tech": {
+      "do": "Break something useful",
+      "skills": ["Basic Tech", "Weaponstech", "Electronics/Security Tech"],
+      "won": "Something behind them bangs, sparks and screams steam. They turn round. You don't."
+    },
+    "medtech": {
+      "do": "Tell the big one he's dying",
+      "skills": ["Paramedic", "First Aid", "Deduction"],
+      "won": "You name the thing in his chest, and how long he's got. He sits down. The other one helps him. You leave."
+    },
+    "media": {
+      "do": "Go live",
+      "skills": ["Photography/Film", "Persuasion", "Composition"],
+      "won": "The little red light comes on. You read their names out to everybody watching, and they remember somewhere else to be."
+    },
+    "exec": {
+      "do": "Make them an offer",
+      "skills": ["Business", "Persuasion"],
+      "won": "You name a number, and who'd be paying it. One of them starts doing the math, and that's enough."
+    },
+    "lawman": {
+      "do": "Use the voice",
+      "skills": ["Interrogation", "Persuasion", "Criminology"],
+      "won": "Hands where I can see them. They've heard that voice before, and they've both got warrants."
+    },
+    "fixer": {
+      "do": "Say who'd be upset",
+      "skills": ["Streetwise", "Persuasion", "Bribery"],
+      "won": "You drop one name. You don't say it twice, and they don't ask you to."
+    },
+    "nomad": {
+      "do": "Whistle for the family",
+      "skills": ["Drive Land Vehicle", "Handgun"],
+      "won": "You whistle. An engine answers, then two more. They look at each other, and then they look for the way out."
+    }
+  }
+}

@@ -649,6 +649,13 @@ not in the JSON, or the next run will drop them. Re-running it should leave
   `engine/firstLook.ts` over `first-look.json` and `engine/outfits.ts` over `outfits.json` (`houseRule: true`). `stage.ts` holds the one live
   figure; a device that cannot draw it must still be able to finish. What the fixers say is `sitdown` in `fixer-interview.json`, and a
   Role's three lines (`roleCards.ts`) name moves the engine really has.
+  Act two is `past.ts` and `readback.ts` beside it. New answers ride in the general Lifepath under `you` (`readYou`), and each also
+  files the book's old rows, so nothing that reads a Lifepath has to change: `past.test.ts` throws the dice for whole characters
+  and holds that. Its lists are `engine/origins.ts`, `yourPeople.ts`, `tenDice.ts`, `sayings.ts` and `badNight.ts` over data of the
+  same kind (`houseRule: true`). What a card promises is not acted on by the game until part 3, so do not send `/create` there before.
+  A bad night is played once and stays played, the points and the dice are both kept, and `lookLike` is written down when the first
+  picture is taken: a face nobody has touched is otherwise guessed from answers still to come. `camera.ts` is the one place that asks for
+  a paid picture, only on a press and only for somebody signed in.
 - `src/features/roster/` owns saved-character lists, sheets, duplication, and
   edit-as-new-draft behavior.
 - `src/features/play/` owns what surrounds a turn: which screen a campaign is on
@@ -881,7 +888,8 @@ Public routes:
 - `/test-fight` — the new fight on its own, or `?at=<place>` with the game's own people and maps
   (docs/skirmish.md); no auth data or campaign writes
 - `/test-home` — the home on its own, with play money (docs/home.md); no auth data or campaign writes
-- `/test-create` — act one of the new character creation (docs/character-creation-plan.md); kept in the browser, no auth data, nothing paid
+- `/test-create` — the first two acts of the new character creation (docs/character-creation-plan.md); kept in the browser. It works
+  signed out and asks for nothing; somebody signed in can have their picture painted, which is paid
 - `/api/generate-portrait` (server HTTP route)
 
 Routes under `src/routes/_authenticated/` require a Supabase user session:

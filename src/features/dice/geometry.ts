@@ -1,5 +1,5 @@
 /**
- * The dice, as solids: real d10 and d6 meshes, and the rotation that lands a
+ * The dice, as solids: real d10, d8 and d6 meshes, and the rotation that lands a
  * chosen face toward the player.
  *
  * The engine decides every roll before a die moves. All this module knows is
@@ -27,7 +27,7 @@ export type Face = {
   up: Vec3;
 };
 
-export type Mesh = { sides: 6 | 10; vertices: Vec3[]; faces: Face[] };
+export type Mesh = { sides: 6 | 8 | 10; vertices: Vec3[]; faces: Face[] };
 
 // ── vectors ──────────────────────────────────────────────────────────────
 
@@ -171,6 +171,26 @@ function buildD10(): Mesh {
   return { sides: 10, vertices, faces };
 }
 
+/** Two pyramids base to base, the d8. Opposite faces sum to nine. */
+function buildD8(): Mesh {
+  const h = 1.08;
+  const top: Vec3 = [0, h, 0];
+  const bottom: Vec3 = [0, -h, 0];
+  // Turned an eighth, so a face looks out over a flat edge rather than a corner.
+  const ring = [0, 1, 2, 3].map((k): Vec3 => {
+    const a = (k * Math.PI) / 2 + Math.PI / 4;
+    return [h * Math.cos(a), 0, h * Math.sin(a)];
+  });
+  const vertices: Vec3[] = [top, bottom, ...ring];
+  const R = (k: number) => 2 + (k % 4);
+  const faces = [1, 7, 3, 5].flatMap((value, k) => [
+    face(vertices, value, [0, R(k), R(k + 1)], top),
+    // The face opposite upper face k is the lower one two along.
+    face(vertices, 9 - value, [1, R(k + 2), R(k + 3)], bottom),
+  ]);
+  return { sides: 8, vertices, faces };
+}
+
 /** A cube, the d6. Opposite faces sum to seven. */
 function buildD6(): Mesh {
   const s = 0.78;
@@ -202,16 +222,17 @@ function face(vertices: Vec3[], value: number, corners: number[], upToward: Vec3
 }
 
 export const D10 = buildD10();
+export const D8 = buildD8();
 export const D6 = buildD6();
 
-/** The mesh for a die with this many sides; anything but a d6 is drawn as a d10. */
+/** The mesh for a die with this many sides; anything it does not know is drawn as a d10. */
 export function meshFor(sides: number): Mesh {
-  return sides === 6 ? D6 : D10;
+  return [D6, D8].find((mesh) => mesh.sides === sides) ?? D10;
 }
 
 /** The face a die shows for a rolled value (a d10's "10" is the face marked 10). */
 export function faceFor(mesh: Mesh, value: number): Face {
-  const wanted = mesh.sides === 10 ? ((value - 1) % 10) + 1 : ((value - 1) % 6) + 1;
+  const wanted = ((value - 1) % mesh.sides) + 1;
   return mesh.faces.find((f) => f.value === wanted) ?? mesh.faces[0]!;
 }
 

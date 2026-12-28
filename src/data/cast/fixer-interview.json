@@ -52,7 +52,15 @@
         "way": "{role}. There is more than one kind. Be precise.",
         "look": "Stand up, please. I describe people for a living and I dislike guessing.",
         "photo": "Clear, and in focus. You have no idea how rare that is.",
-        "end": "The first page is in order, {handle}. The second page is where people start lying."
+        "from": "Place of origin. The true one, please. I check.",
+        "people": "Contacts. Friends, enemies, who pays you, who supplies you. One each. I keep it tidy.",
+        "want": "Purpose. Everybody leaves this box blank. You will not.",
+        "numbers": "Now the part I like. Numbers. They do not tell stories.",
+        "skills": "I called some people about you. They each said one thing. Which are true?",
+        "night": "Incident report. Everybody has one night like this. Leave nothing out.",
+        "morning": "That is the face for the form. Not the first one. This one.",
+        "read": "I will read it back. Stop me where it is wrong.",
+        "end": "Everything is in order, {handle}. I will keep this one. I burn most of them."
       }
     },
     "Marcus \"Tally\" Oyelaran": {
@@ -106,7 +114,15 @@
         "way": "{role}. Good. What kind? They all say the same word and mean something else.",
         "look": "Stand up a second, let me get a look at you. Humor me.",
         "photo": "Oh, that's good. That's going on the inside cover.",
-        "end": "That's a face and a name, {handle}. Drink up. Next I want to know where you come from."
+        "from": "So where'd you grow up? I like to know who raised you.",
+        "people": "Nobody gets by alone down here. Who've you got? Good and bad, I write down both.",
+        "want": "Everybody I know wants something. What's yours?",
+        "numbers": "Arm on the bar. Let's see what you're made of. I'm not laughing, I promise.",
+        "skills": "I asked around. People talk about you, you know. Which of these is true?",
+        "night": "Now tell me about the bad one. Everybody's got one. This drink's on me too.",
+        "morning": "That's the face that walked in here tonight. Hold still, friend.",
+        "read": "Let me read you back to you. Fix what I got wrong.",
+        "end": "That's you, {handle}, start to finish. Page is full. You owe me nothing. Yet."
       }
     },
     "Dinh Bao Tran": {
@@ -160,7 +176,15 @@
         "way": "{role}. Which kind. It changes which door I send you through.",
         "look": "Stand up. Guards remember clothes first, hair second, faces last.",
         "photo": "Good. I will know you from across a lobby.",
-        "end": "First part done, {handle}. Nobody has looked at us twice. Stay seated."
+        "from": "Where you grew up. It tells me how you run.",
+        "people": "Four names. Who helps, who hunts, who pays, who sells. Quickly.",
+        "want": "What you want. One thing. People with two get stopped at the door.",
+        "numbers": "How strong. How fast. How clever. I time things. Be honest.",
+        "skills": "Three things people say about you. I will hear the rest myself.",
+        "night": "The night it went wrong. Start at the door. There is always a door.",
+        "morning": "That is the face the cameras will get. Hold still.",
+        "read": "I say it back. If it is wrong, say so.",
+        "end": "Good. {handle}, you can go. Take the second door, not the first."
       }
     },
     "Rosalind Achebe": {
@@ -214,7 +238,15 @@
         "way": "{role}. Lovely. Clients always ask which sort, and they pay by the answer.",
         "look": "Stand up for me, darling. Turn. The clothes speak before you do.",
         "photo": "Oh, that will do nicely. I know three people who would frame it.",
-        "end": "A name, a trade and a face worth paying for. {handle}, darling, another drink."
+        "from": "And where do we come from, darling? Somewhere with a story, I hope.",
+        "people": "Who do we know? Clients judge you by the company you keep, and by who wants you dead.",
+        "want": "What would make you happy? Nobody ever has an answer ready.",
+        "numbers": "Let us be vulgar for a moment and talk numbers.",
+        "skills": "What do they say when you leave the room? I always ask the people who stayed.",
+        "night": "Now the night you do not tell at parties. Tell it to me.",
+        "morning": "Oh, darling. That is the face I can sell. Do not move.",
+        "read": "Let me introduce you as I would to a client. Interrupt me.",
+        "end": "There. {handle}, I would hire you myself, and I am terribly hard to please."
       }
     },
     "Yuri Pastrana": {
@@ -268,7 +300,15 @@
         "way": "{role}! Good! What kind? My cousin was the other kind. We don't talk about it.",
         "look": "Up, up, on your feet! Let the whole bar see what the road dragged in.",
         "photo": "Look at that face! That one goes on the wall behind the bar.",
-        "end": "Now we know who's sitting here, {handle}. Eat something. Then you tell me where you're from."
+        "from": "Where did you learn to walk, eh? Not here. Nobody learns to walk here.",
+        "people": "Family! Who's yours? And who are we running over, eh?",
+        "want": "What's it all for? Don't say money. Everybody says money.",
+        "numbers": "Arm wrestle me! No? Fine. Tell me how strong, how fast, all of it.",
+        "skills": "My cousins asked about you. They came back with this. Which is true?",
+        "night": "Now a bad night. Not a funny one, eh? A really bad one.",
+        "morning": "There! That's somebody I'd put behind a wheel. Don't smile!",
+        "read": "Shut up, everybody! I'm telling a story. You, tell me if I get it wrong.",
+        "end": "That's my {handle}! That's family! Somebody bring this one a plate!"
       }
     },
     "Kit Mwangi": {
@@ -322,7 +362,15 @@
         "way": "{role}, sure, I had that. What I don't have is which kind.",
         "look": "Stand up. I've got you on four cameras and none of them does you justice.",
         "photo": "Better than the one I had. Don't ask which one I had.",
-        "end": "Okay, {handle}, that's page one and I'm not even bored. Keep going."
+        "from": "Where are you from? I've got an address. I want your version.",
+        "people": "I can see who calls you. Tell me who you'd pick up for.",
+        "want": "What do you want? It's the only field I can't fill in.",
+        "numbers": "Let's do numbers. I've got an estimate. I love being wrong.",
+        "skills": "I pulled what people say about you. Lots of hits. Which three are true?",
+        "night": "There's a gap in your file. One night. What happened?",
+        "morning": "Hold on, this is the one. This is the one I'm keeping.",
+        "read": "Okay, reading it back. Yell if I've got it wrong.",
+        "end": "File's done, {handle}. Best one I've had in months. Don't ask whose was worse."
       }
     }
   }

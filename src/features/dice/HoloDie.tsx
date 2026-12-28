@@ -528,7 +528,7 @@ export function HoloDie({
 
 /** A three-quarter view with no particular face forward: a die waiting to be rolled. */
 function idleOrientation(mesh: Mesh, value: number | null): Quat {
-  const base = restingOrientation(mesh, value ?? (mesh.sides === 6 ? 1 : 10));
+  const base = restingOrientation(mesh, value ?? (mesh.sides === 6 ? 1 : mesh.sides));
   if (value !== null) return base;
   return multiply(axisAngle([0, 1, 0], 0.5), multiply(axisAngle([1, 0, 0], -0.25), base));
 }

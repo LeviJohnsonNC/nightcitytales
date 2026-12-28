@@ -29,7 +29,17 @@ import { answered, askOf, BUILT, furthest, SCENES } from "../scenes";
 import { toldSoFar } from "../told";
 
 const store = () => useChargenStore.getState();
-const showing = { role: "solo", photographed: false, turned: false, looking: false };
+const showing = {
+  role: "solo",
+  photographed: false,
+  developing: false,
+  morning: false,
+  pin: null,
+  came: false,
+  card: 0,
+  turned: false,
+  looking: false,
+};
 const words = (text: string) => text.split(/\s+/).filter(Boolean).length;
 
 beforeEach(() => {
@@ -73,7 +83,7 @@ describe("the road", () => {
     expect(furthest(store(), false)).toBe("way");
     store().patch(workAs(store(), "stringer"));
     expect(furthest(store(), false)).toBe("look");
-    expect(furthest(store(), true)).toBe("end");
+    expect(furthest(store(), true)).toBe("from");
   });
 
   it("keeps every button short enough for a phone", () => {
@@ -142,7 +152,7 @@ describe("the dice", () => {
         for (const page of BUILT) {
           const { dice, patch, role } = decide(page, store(), rng);
           expect(dice.length).toBeGreaterThan(0);
-          for (const d of dice) expect([6, 10]).toContain(d.sides);
+          for (const d of dice) expect([6, 8, 10]).toContain(d.sides);
           store().patch(patch);
           if (page === "role") {
             expect(ROLE_IDS).toContain(role);

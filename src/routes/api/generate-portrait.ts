@@ -12,7 +12,11 @@
  */
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
-import { PORTRAIT_SIZE, buildPortraitPrompt } from "@/features/chargen/portraitPrompt";
+import {
+  PORTRAIT_MOMENTS,
+  PORTRAIT_SIZE,
+  buildPortraitPrompt,
+} from "@/features/chargen/portraitPrompt";
 
 const Facts = z.object({
   handle: z.string().max(120).default(""),
@@ -34,14 +38,25 @@ const Facts = z.object({
     .max(8)
     .default([]),
   selfDescription: z.string().max(400).default(""),
+  moment: z.enum(PORTRAIT_MOMENTS).nullable().default(null),
+  /** Who is to be painted, as the picture creation already has of them. */
+  reference: z
+    .string()
+    .max(900_000)
+    .regex(/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/]+=*$/)
+    .nullable()
+    .default(null),
   stream: z.boolean().optional(),
 });
 
 const DEFAULT_PORTRAIT_MODEL = "gpt-image-2.6-flare";
 
+const declined = (code: unknown): boolean =>
+  code === "content_policy_violation" || code === "moderation_blocked";
+
 /** Keep raw provider error messages, prompts and account details on the server. */
 function portraitFailure(status: number, code: string | null, param: string | null): string {
-  if (code === "content_policy_violation" || code === "moderation_blocked")
+  if (declined(code))
     return "The image service declined this description. Revise the appearance details before a retake.";
   if (status === 402) return "This app is out of OpenAI credits for portraits.";
   if (status === 429) return "The image service is busy. Wait a moment before a retake.";
@@ -101,24 +116,36 @@ export const Route = createFileRoute("/api/generate-portrait")({
               : "Invalid portrait request.";
           return new Response(message, { status: 400 });
         }
-        const { stream = true, ...facts } = parsed.data;
+        const { stream = true, reference, ...facts } = parsed.data;
 
         const { OPENAI_BASE_URL, outOfOpenAICredit } = await import("@/lib/openai.server");
         const model = process.env["OPENAI_IMAGE_MODEL"]?.trim() || DEFAULT_PORTRAIT_MODEL;
-        let upstream: Response;
-        try {
-          upstream = await fetch(`${OPENAI_BASE_URL}/images/generations`, {
+        const paint = (from: string | null) =>
+          fetch(`${OPENAI_BASE_URL}/images/${from ? "edits" : "generations"}`, {
             method: "POST",
             headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
             body: JSON.stringify({
               model,
-              prompt: buildPortraitPrompt(facts),
+              prompt: buildPortraitPrompt(facts, !!from),
+              ...(from && { images: [{ image_url: from }] }),
               size: `${PORTRAIT_SIZE.width}x${PORTRAIT_SIZE.height}`,
               quality: "low",
               n: 1,
               ...(stream ? { stream: true, partial_images: 1 } : {}),
             }),
           });
+        let upstream: Response;
+        try {
+          upstream = await paint(reference);
+          // A picture to work from is a help and never a condition: a service that will not take
+          // one still gets the whole of them in words. What it declined to paint is not asked twice.
+          if (reference && [400, 404, 415, 422].includes(upstream.status)) {
+            const refused = await upstream
+              .clone()
+              .json()
+              .catch(() => null);
+            if (!declined(refused?.error?.code)) upstream = await paint(null);
+          }
         } catch {
           return new Response("The darkroom is unreachable. Try again.", { status: 502 });
         }
