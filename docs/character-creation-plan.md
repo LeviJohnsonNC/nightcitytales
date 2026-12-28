@@ -91,7 +91,7 @@ music player (one small button on a phone), a die, and the one lit button. When 
 The step list and the second pair of buttons go; the acts on the bar open the list for jumping back.
 
 **The file** is the photo and the story so far. Open beside the scene on a desktop; on a phone, tap the photo. Each answer
-writes one line into it, and the line shows by the photo for a moment as it lands. Dice are thrown where the player can see
+writes one line into it, and the line shows low on the scene for a moment as it lands. Dice are thrown where the player can see
 them, with the tray and sounds the creator has now.
 
 ### Act one: the meet
