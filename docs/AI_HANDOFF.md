@@ -1,4 +1,4 @@
-**Models · 2026-12-28 09:14:42 UTC** · codex/night-city-character-models from e1928373, checked through 3bed676d. [Evidence and checkpoints](character-models/PROGRESS.md). Finish lower-body differentiation and prop detail, refresh badges and gallery, capture the actual apartment and combat and run the final local and remote gates on #597.
+**Models · 2026-12-28 09:23:27 UTC** · codex/night-city-character-models from e1928373, checked through bc1d5ce8. [Evidence and checkpoints](character-models/PROGRESS.md). Reuse the fitted pack meshes and replace the ordinary player hip pouch, deck, belt tools, radio and carried shield. Verify mount separation, style details and actual play, then finish photos, films, gallery and PR #597.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

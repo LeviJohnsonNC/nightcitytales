@@ -419,6 +419,23 @@ void main(){
     vec3 plate=texture(hardware,(vec2(910.,94.)+grain*vec2(244.,67.))/vec2(1536.,1024.)).rgb;
     base=mix(plate,dye(plate,paint[5],.27),.55);
     glossy=.105;hard=43.;
+  }else if(part==${F.road}){
+    vec3 worn=swatch(hardware,vec2(1536,1024),uv,by);
+    float seam=smoothstep(.115,.335,worn.r-worn.g);
+    vec3 leather=mix(worn,dye(worn,paint[12],.20),.39);
+    base=mix(leather,paint[8]*(.4+worn.r),seam);
+    glossy=.093;hard=39.;
+  }else if(part==${F.reflector}){
+    float l=uv.y/uv.z;
+    float stitch=band(abs(l-.5),.43,.026)*step(.56,fract(uv.x*.142));
+    float detail=1.-smoothstep(.29,1.9,length(fwidth(uv.xy)));
+    float patina=(hash2(floor(uv.xy*1.2))-.5)*detail;
+    float centre=1.-smoothstep(.174,.211,abs(l-.5));
+    vec3 yellow=mix(paint[8],vec3(.961,.675,.108),.55);
+    base=mix(yellow,vec3(.74,.803,.748),centre)*(.82+.26*patina);
+    base*=.88-.39*stitch*detail;
+    base+=centre*.21*light(facing,4.);
+    glossy=.13;hard=36.;
   }else if(part==${F.panel}||part==${F.prop}){
     base=swatch(hardware,vec2(1536,1024),uv,by);
     bool plate=part==${F.prop};

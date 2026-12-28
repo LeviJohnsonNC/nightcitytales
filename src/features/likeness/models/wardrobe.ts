@@ -144,7 +144,12 @@ export function garment(
   const lit = !integrated && kit?.footwear ? kit.glowsoles : lower?.extras?.includes("glowsoles");
   const rolled = length === "rolled" || (cut === "worker" && costume?.sleeve === "rolled");
   parts.add(trousers === "cargo" ? "pants" : trousers);
-  if (trousers === "cargo") parts.add("satchel");
+  if (trousers === "cargo") {
+    // A drop pouch competes with the carrier on that same thigh.
+    if (!kit?.weapons.some((w) => w.mount === "hip")) parts.add("satchelR");
+    if (!kit?.weapons.some((w) => w.mount === "sheath") && !costume?.extras?.includes("holster"))
+      parts.add("satchelL");
+  }
   for (const side of ["L", "R"] as const) {
     parts.add(shoes + side);
     if (lit) parts.add("light-" + shoes + side);

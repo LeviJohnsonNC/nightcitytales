@@ -37,6 +37,16 @@ export function protection(look: Look, parts: Set<string>, costumed: boolean, kn
     parts.add("pad-" + pad);
     if (pad === "heavy" || pad === "flak" || pad === "powered") parts.add("knees");
     if (pad === "medium") parts.add("carrier");
+    // The shell, knee and tasset use the same livery and wear marks.
+    // Lighter units carry one plate and a utility pouch opposite.
+    if (["medium", "heavy", "flak", "powered"].includes(pad)) {
+      parts.delete("satchelR");
+      parts.add("tassetR");
+      if (pad === "powered" || pad === "heavy") {
+        parts.delete("satchelL");
+        parts.add("tassetL");
+      }
+    }
     if (pad === "powered") parts.add("servo");
   }
   if (knees) parts.add("knees");

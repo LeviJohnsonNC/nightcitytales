@@ -73,12 +73,16 @@ export function detailFile(part: string) {
   const cut = /^(?:coat|collar|sling|upper|cuff|fold)-([a-z]+)/.exec(part);
   if (cut && Object.hasOwn(outfits, cut[1]!)) return outfits[cut[1]!]!;
   if (/^(?:shell-|sling-|carrier$)/.test(part)) return "jackets";
-  if (/^(?:pad-|servo$|knees$)/.test(part)) return "guards";
+  if (/^(?:pad-|servo$|knees$|tasset[LR]$)/.test(part)) return "guards";
   if (/^(?:optic|eye|scope|ear[LR]|array|seams|tattoo|bridge|septum|earrings)/.test(part))
     return "implants";
   if (/^(?:skate|leg|thruster)[LR]$/.test(part)) return "cyberlegs";
   if (/^(?:light-)?(?:platforms|trainers|heels)[LR]$/.test(part)) return "nightshoes";
-  if (/^(?:pants|boots|shoes|light-boots|satchel|calf-|slim|pressed|plain)/.test(part))
+  if (
+    /^(?:pants|boots|riderBoot|reflector|shoes|light-boots|satchel|calf-|slim|pressed|plain)/.test(
+      part,
+    )
+  )
     return "footwear";
   // The mirror and most portraits need a single pair of glasses.
   // Keep the helmet shell, rebreather and uniform fittings out of it.

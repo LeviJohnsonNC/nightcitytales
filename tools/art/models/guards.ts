@@ -1,4 +1,5 @@
 import { bind } from "@/features/likeness/models/hands";
+import { trousers } from "./cargo";
 import { armSpace, leatherSleeve } from "./arms";
 import { sleeveCut } from "./sleeves";
 import { leather } from "./leather";
@@ -12,6 +13,7 @@ import {
   bell,
   lerp,
   spow,
+  TAU,
 } from "./mesh";
 
 type Side = -1 | 1;
@@ -268,6 +270,96 @@ function patella(m: Sculpt, side: Side) {
   );
 }
 
+/** Three overlapping plates float on a webbing cradle at the front of
+ * the thigh. Keep the outer hip clear for a sidearm or sheath. The short
+ * lower edge leaves the existing kneecap free to fold on a crouch. */
+function tasset(m: Sculpt, side: Side) {
+  m.part = "tasset" + (side > 0 ? "R" : "L");
+  m.joint = side > 0 ? "thighR" : "thighL";
+  const thigh = (a: number, z: number, lift: number) => {
+    const t = (906 - z) / 262;
+    const x = 104 + 26 * t + (104 - 15 * t + lift) * spow(Math.sin(a), 0.9);
+    const y = 12 + 42 * t + (124 - 29 * t + lift) * spow(Math.cos(a), 0.87);
+    return [side * x, y, z] as const;
+  };
+  // Lay the webbing over the actual asymmetric folds. Bury the
+  // inside edge in the inseam so crossed legs never share a band.
+  for (const row of [570, 627]) {
+    const strap = (u: number, t: number, h = 0): Vertex => {
+      const a = (u - 0.25) * TAU;
+      const y = row + 17 * t - 5 * Math.sin(a);
+      const v = trousers(side, u, y);
+      const d = h + 5 + 2.11 * Math.sin(Math.PI * t);
+      const x = Math.max(26, Math.abs(v.p[0]) + Math.sin(a) * d);
+      return { ...v, p: [side * x, v.p[1] + Math.cos(a) * d, v.p[2]], uv: [64 * t, a * 97] };
+    };
+    m.patch("webbing", 35, 6, strap, true, side < 0);
+    const clip = (t: number) => {
+      const u = 0.519 + 0.041 * spow(Math.cos(TAU * t), 0.36);
+      const v = 0.5 + 0.59 * spow(Math.sin(TAU * t), 0.36);
+      return strap(u, v, 4);
+    };
+    m.tube(
+      "frame",
+      6,
+      22,
+      (t) => clip(t).p,
+      5.21,
+      (t) => ({ joint: clip(t).joint }),
+    );
+    m.detail = true;
+    m.tube(
+      "nickel",
+      5,
+      5,
+      (t) => strap(0.512, t, 6.25).p,
+      3.18,
+      (t) => ({ joint: strap(0.512, t).joint }),
+    );
+    m.detail = false;
+  }
+  for (let i = 0; i < 3; i++) {
+    const plate = (u: number, t: number, lift = 0): Vertex => {
+      const x = 2 * u - 1;
+      const outside = smooth(0.63, 0.99, Math.abs(x));
+      const bevel = smooth(0, 0.125, Math.min(u, t, 1 - u, 1 - t));
+      const a = 0.39 + x * (0.76 - 0.045 * i - 0.066 * outside);
+      const z = 888 - i * 72 - 81 * t - 12 * x + outside * (t - 0.5) * 36;
+      const rise = 14 + bevel * 11 + bell(x + 0.34, 0.146) * 5.3 + 11 * t + lift;
+      return {
+        p: thigh(a, z, rise),
+        uv: [152 + u * 227, 339 + i * 93 + 92 * t],
+        occlusion: 0.76 + 0.24 * bevel - 0.12 * bell(t - 0.077, 0.052),
+      };
+    };
+    m.patch("guard", 17, 9, plate, false, side < 0);
+    for (const end of [0, 1]) {
+      m.patch("frame", 14, 3, (u, t) => plate(u, end, -31 * t), false, side > 0 !== !!end);
+      m.patch("rubber", 3, 9, (u, t) => plate(end, t, -31 * u), false, side < 0 !== !!end);
+    }
+    m.tube("ink", 6, 15, (s) => plate(s, 1, 1).p, 3.17);
+    m.detail = true;
+    for (const u of [0.118, 0.879]) {
+      m.stud("frame", plate(u, 0.74, 1.84).p, [5.83, 4.91, 5.87], {}, 8);
+      m.stud("nickel", plate(u, 0.74, 5.27).p, [3.47, 3.66, 3.41], {}, 7);
+    }
+    m.detail = false;
+    if (i === 0) {
+      // Paired service chevrons repeat the enamel of the shoulder.
+      for (const d of [0.31, 0.382, 0.454]) {
+        m.patch(
+          "piping",
+          4,
+          6,
+          (u, t) => plate(d + 0.038 * u + 0.084 * t, 0.26 + 0.43 * t, 2.12),
+          false,
+          side < 0,
+        );
+      }
+    }
+  }
+}
+
 function servo(m: Sculpt, side: Side) {
   m.part = "servo";
   m.joint = side > 0 ? "shinR" : "shinL";
@@ -310,4 +402,5 @@ export function guards(m: Sculpt) {
   }
   for (const side of [-1, 1] as const) patella(m, side);
   for (const side of [-1, 1] as const) servo(m, side);
+  for (const side of [-1, 1] as const) tasset(m, side);
 }

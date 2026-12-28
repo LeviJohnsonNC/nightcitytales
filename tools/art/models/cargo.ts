@@ -72,7 +72,7 @@ function weight(side: Side, y: number, inside: number): Joint {
 }
 /** The two sides share the fly and rise. Only at the inseam do the two
  * halves close into their own tubes, allowing a long stride without gaps. */
-function trousers(side: Side, t: number, y: number): Vertex {
+export function trousers(side: Side, t: number, y: number): Vertex {
   const s = -Math.cos(TAU * t),
     c = Math.sin(TAU * t);
   const split = smooth(495, 562, y);
@@ -298,7 +298,7 @@ export function cargo(m: Sculpt) {
     m.patch("cloth", 52, 37, (u, t) => trousers(side, u, lerp(695, 867, t)), false, side < 0);
     m.part = "pants";
     hipPocket(m, side);
-    m.part = "satchel";
+    m.part = "satchel" + id;
     satchel(m, side);
     footwear(m, side);
     for (const style of ["pressed", "plain", "slim"]) {

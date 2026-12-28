@@ -50,6 +50,7 @@ export type Equipment = {
   bottoms?: "pressed" | "cargo" | "slim" | "plain";
   footwear?: import("../play/people/costumes").Outfit["shoes"];
   glowsoles?: boolean;
+  ridingBoots?: boolean;
   fashionHat?: { shape: "cap" | "beanie" | "brim" | "bandana" | "headscarf"; dye: string };
   clearGlasses?: boolean;
   jewellery?: boolean;
@@ -246,6 +247,9 @@ export function equippedLook(look: Appearance, inventory: Row[], fight?: InFight
   const hat = fabric("Hats");
   const kit: Equipment = {
     ...(lower && { bottoms: lower.trousers }),
+    ...(clothes.get("Footwear") === "nomad_leathers" &&
+      body?.id !== "metalgear" &&
+      body?.id !== "bodyweight_suit" && { ridingBoots: true }),
     ...(boots && { footwear: boots.shoes, glowsoles: boots.glowsoles }),
     ...(hat && { fashionHat: { shape: hat.hat, dye: hat.top } }),
     ...(!glasses && clothes.has("Glasses") && { clearGlasses: true }),

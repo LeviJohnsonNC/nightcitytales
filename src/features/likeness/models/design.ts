@@ -332,6 +332,15 @@ function cut(look: Look) {
       if (limb.options.includes("sensor_array")) parts.add("array" + id);
     }
   }
+  // Let the socket replace the complete boot on its own side. The
+  // other cuff and its buckles stay with the natural leg.
+  for (const side of ["L", "R"]) {
+    if (!parts.has("boots" + side)) continue;
+    if (costume && extras.has("stripes") && clothesCut.trousers === "cargo")
+      parts.add("reflector" + side);
+    else if ((costume && wear === "nomad") || kit?.body?.id === "leathers" || kit?.ridingBoots)
+      parts.add("riderBoot" + side);
+  }
   const skin = rgb(f.skin),
     base = rgb(sample);
   const multi = skin.map((s, i) => (s * 0.78 + base[i]! * 0.22) / Math.max(base[i]!, 0.06));

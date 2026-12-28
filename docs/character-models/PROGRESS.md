@@ -343,3 +343,9 @@ Next — Check lower-body variation against the actual outfit descriptions, refi
 Resolved the ten fashion lines into separate top, lower, hat and shoe choices, using the outfit book when there is no purchase. Bodyweight and Metalgear keep their own silhouette. Canonical rows and all ten printed starter packages now work, including Urbanflash, singular Bottom, Tops and the missing separator. No save or rules changes. Shop eyewear has clear frames and the bought brim no longer includes Harker’s shield. Checked mixed purchases and a prosthesis (garbMix/Heavy), street defaults and jewelry (accA–C, chainA). garment1 passed 157. garment2 caught map access in a test. garment3 passed 159 tests plus types and targeted lint (one warning). 9e18c968 passed all 16 GitHub jobs.
 
 Next — Finish lower-body differentiation and prop detail, refresh badges and gallery, capture the actual apartment and combat and run the final local and remote gates on #597.
+
+## 2026-12-28 09:23:27 UTC · codex/night-city-character-models at bc1d5ce8
+
+Added curved thigh plates to heavier shells, split the cargo attachments to clear sheaths and holsters, and fitted boot gaiters or reflective canvas to the appropriate costumes. armLegA–G included crouches, asymmetrical buckles and sleeve contact. gaitersA–C replaced rigid bands with tape attached to the trouser folds. sheathsA exposed the old player gear-case shapes. fieldKit passed types and lint, then exposed an incorrect test assumption (Bulwark carries a holster). Fixed that test, distinguished Ox, and passed 160 focused checks in fieldKit2.
+
+Next — Reuse the fitted pack meshes and replace the ordinary player hip pouch, deck, belt tools, radio and carried shield. Verify mount separation, style details and actual play, then finish photos, films, gallery and PR #597.

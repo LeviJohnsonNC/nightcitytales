@@ -17,6 +17,7 @@ import { trench } from "./trench";
 import { jackets } from "./jackets";
 import { protection } from "./vest";
 import { legs } from "./cyberleg";
+import { gaiters } from "./gaiters";
 import { cargo } from "./cargo";
 import { drapery } from "./drapery";
 import { utility } from "./utility";
@@ -37,6 +38,7 @@ function assemble(room: boolean) {
   jackets(m);
   trench(m);
   cargo(m);
+  gaiters(m);
   legs(m);
   protection(m);
   drapery(m);

@@ -378,7 +378,8 @@ describe("the models packed for Studio", () => {
         for (const p of pieces) all.add(p);
         if (cloth === "formal") {
           expect(pieces).toContain("pressed");
-          expect(pieces).not.toContain("satchel");
+          expect(pieces).not.toContain("satchelL");
+          expect(pieces).not.toContain("satchelR");
           expect(pieces.has("cuff-formalL")).toBe(!metal);
           expect(pieces.has("cuff-formalR")).toBe(metal);
         }
@@ -679,6 +680,35 @@ describe("the models packed for Studio", () => {
     expect(fits).toEqual(new Set(["pressed", "plain", "slim", "cargo"]));
     expect(shoes).toEqual(new Set(["shoes", "boots", "heels", "trainers", "platforms"]));
   });
+  it("keeps thigh pouches, scabbards, holsters and overlapping plates out of each other’s way", () => {
+    function cargo(guns = "", body = "leathers", chrome = "") {
+      return design(
+        reviewDweller(new URLSearchParams({ model: "ember", body, guns, chrome }))!.appearance,
+      ).parts;
+    }
+    const pouches = (guns: string) =>
+      [...cargo(guns)].filter((id) => id.startsWith("satchel")).sort();
+    expect(pouches("")).toEqual(["satchelL", "satchelR"]);
+    expect(pouches("heavy_pistol")).toEqual(["satchelL"]);
+    expect(pouches("heavy_melee")).toEqual(["satchelR"]);
+    expect(pouches("heavy_melee,heavy_pistol")).toEqual([]);
+    const gaiters = cargo("", "leathers", "cyberleg");
+    expect(gaiters).toContain("riderBootL");
+    expect(gaiters).not.toContain("riderBootR");
+    for (const side of ["L", "R"]) {
+      expect(cargo("", "metalgear")).toContain("tasset" + side);
+      expect(cargo("", "metalgear")).not.toContain("satchel" + side);
+      expect(design(CAST.kiln.look).parts).toContain("reflector" + side);
+      expect(design(CAST.coyote.look).parts).toContain("riderBoot" + side);
+    }
+    const carrier = design(CAST.bulwark.look).parts;
+    expect(carrier).toContain("tassetR");
+    expect(carrier).toContain("holster");
+    expect(carrier).not.toContain("satchelL");
+    expect(design(CAST.ox.look).parts).toContain("satchelL");
+    expect(carrier).not.toContain("satchelR");
+    expect(design(CAST.saint.look).parts).not.toContain("satchelL");
+  });
   it("leaves luminous soles on just the dressed leg and gives a full suit priority", () => {
     const carry = "fashion:businesswear:Bottoms,fashion:urban_flash:Footwear";
     const wear = (body: string) =>
@@ -700,7 +730,8 @@ describe("the models packed for Studio", () => {
     expect(suit.parts).toContain("light-trainersL");
     expect(suit.parts).not.toContain("trainersR");
     expect(suit.parts).not.toContain("light-trainersR");
-    expect(suit.parts).not.toContain("satchel");
+    expect(suit.parts).not.toContain("satchelL");
+    expect(suit.parts).not.toContain("satchelR");
     expect(wear("bodyweight_suit").trousers).toBe("slim");
     const powered = wear("metalgear");
     expect(powered.parts).toContain("knees");
