@@ -127,11 +127,10 @@ export function garment(
   const rolled = length === "rolled" || (cut === "worker" && costume?.sleeve === "rolled");
   parts.add(trousers === "cargo" ? "pants" : trousers);
   if (trousers === "cargo") parts.add("satchel");
+  const shoes = costume ? (costume.shoes ?? "boots") : trousers === "pressed" ? "shoes" : "boots";
   for (const side of ["L", "R"] as const) {
-    const smart = costume
-      ? costume.shoes === "shoes" || costume.shoes === "heels"
-      : trousers === "pressed";
-    parts.add((smart ? "shoes" : "boots") + side);
+    parts.add(shoes + side);
+    if (costume?.extras?.includes("glowsoles")) parts.add("light-" + shoes + side);
     parts.add("calf-" + trousers + side);
     const metal = side === "L" ? metalL : metalR;
     if (!metal && rolled) parts.add("fore" + side);
@@ -166,6 +165,7 @@ export function garment(
   }
   return {
     trousers,
+    shoes,
     cloth: cut === "moto" ? "hide" : cut,
     fabric: new Float32Array([middle, gloss, Number(length === "bare"), pigments[cut] ?? 0]),
   };

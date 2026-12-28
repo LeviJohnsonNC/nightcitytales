@@ -1,4 +1,4 @@
-import { add, mul, type V } from "@/features/play/people/frames";
+import { add, type V } from "@/features/play/people/frames";
 import { bind } from "@/features/likeness/models/hands";
 import { armSpace } from "./arms";
 import { type Finish, type Vertex, Sculpt, TAU, lerp, spow } from "./mesh";
@@ -253,28 +253,10 @@ function jewellery(m: Sculpt) {
     }
   }
 }
-function soles(m: Sculpt) {
-  for (const side of [-1, 1] as const) {
-    const key = side === 1 ? "footR" : "footL",
-      f = bind[key];
-    m.joint = key;
-    const point = (a: number, h: number): V => {
-      const x = 63 * spow(Math.sin(a), 0.65),
-        y = 66 + 142 * spow(Math.cos(a), 0.59);
-      return add(mul(f.o, 1000), add(mul(f.x, x), add(mul(f.y, y), mul(f.z, h - 80))));
-    };
-    m.part = "glowsoles";
-    m.tube("glow", 6, 32, (t) => point(t * TAU, 17), 2);
-    m.part = "platforms";
-    m.ring("rubber", 32, 7, (a, t) => ({ p: point(a, 38 - t * 35) }));
-    m.tube("frame", 6, 32, (t) => point(t * TAU, 28), 3.7);
-  }
-}
 export function insignia(m: Sculpt) {
   m.cast = false;
   m.detail = false;
   service(m);
   implants(m);
   jewellery(m);
-  soles(m);
 }

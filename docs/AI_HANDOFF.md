@@ -1,4 +1,4 @@
-**Models · 2026-12-28 06:05:33 UTC** · codex/night-city-character-models from e1928373, checked through 631321f3. [Evidence and checkpoints](character-models/PROGRESS.md). Fit trainers, heels and raised soles from the costume book, refine boot ground contact, then the apartment shadows. Final mobile and desktop review, new portraits, full validation and #597 owner gallery and film.
+**Models · 2026-12-28 06:10:17 UTC** · codex/night-city-character-models from e1928373, checked through 5cbc2dfd. [Evidence and checkpoints](character-models/PROGRESS.md). Push both checkpoints, verify the service alley jobs at the new head. Refine softness and contact in the apartment and check real performance. Revisit stance, the fur collar and weak looks, regenerate the role badges and finish the testing, film and gallery for owner review.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

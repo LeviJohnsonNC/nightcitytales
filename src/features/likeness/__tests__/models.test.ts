@@ -389,7 +389,8 @@ describe("the models packed for Studio", () => {
   it("fits stock implants on the authored side, keeping players free of costume hardware", () => {
     for (const wear of Object.keys(WORN) as Look["wear"][]) {
       for (const build of ["m", "w"] as const) {
-        const extras = new Set(outfit(wear, build === "w").extras);
+        const costume = outfit(wear, build === "w");
+        const extras = new Set(costume.extras);
         const named = { ...stock, wear, build };
         const { parts } = design(named);
         const right = extras.has("chromeArms") || extras.has("chromeArm");
@@ -401,6 +402,17 @@ describe("the models packed for Studio", () => {
         );
         expect(parts.has("legL"), wear).toBe(extras.has("chromeLeg"));
         expect(parts.has("legR"), wear).toBe(false);
+        const shoe = costume.shoes ?? "boots";
+        for (const side of ["R", "L"]) {
+          const replaced = side === "L" && extras.has("chromeLeg");
+          const feet = [...parts].filter(
+            (p) => /^(boots|trainers|heels|shoes|platforms)[LR]$/.test(p) && p.endsWith(side),
+          );
+          expect(feet, wear).toEqual(replaced ? [] : [shoe + side]);
+          expect(parts.has("light-" + shoe + side), wear).toBe(
+            !replaced && extras.has("glowsoles"),
+          );
+        }
         const player = design({ ...named, likeness: BASE_FACE });
         expect([...player.limbs]).toEqual([0, 0, 0, 0]);
         expect(player.parts.has("handL") && player.parts.has("handR"), wear).toBe(true);

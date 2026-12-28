@@ -1,5 +1,5 @@
-import { REST, bonesOf, type Bone } from "@/features/play/people/bones";
-import { skeleton } from "@/features/play/people/skeleton";
+import type { Bone } from "@/features/play/people/bones";
+import { footwear } from "./footwear";
 import { add, mul, type V } from "@/features/play/people/frames";
 import {
   Sculpt,
@@ -15,7 +15,6 @@ import {
 } from "./mesh";
 
 type Side = 1 | -1;
-const bind = bonesOf(skeleton(REST, { woman: false, build: 1 }));
 // Row on the clothing plate, distance from the centre, fore/aft, two
 // garment radii, thigh centre and half-width on the front view.
 const cut = [
@@ -274,122 +273,6 @@ function satchel(m: Sculpt, side: Side) {
     );
   }
 }
-const boot = [
-  // row, width, instep, heel, front texture centre and half-width
-  [847, 48, 52, -45, 193, 22],
-  [854, 57, 68, -55, 193, 26],
-  [861, 61, 73, -56, 192, 27],
-  [873, 61, 74, -57, 192, 27],
-  [883, 56, 74, -58, 192, 25],
-  [909, 53, 74, -60, 192, 24],
-  [924, 54, 88, -63, 191, 25],
-  [935, 56, 114, -68, 189, 26],
-  [945, 59, 151, -72, 187, 28],
-  [951, 63, 183, -74, 184, 29],
-  [958, 66, 206, -76, 178, 31],
-  [967, 68, 214, -77, 174, 31],
-  [981, 68, 219, -78, 172, 31],
-  [986, 69, 218, -78, 172, 31],
-  [990, 71, 223, -80, 171, 33],
-  [998, 71, 224, -80, 171, 33],
-  [1005, 68, 221, -78, 171, 32],
-];
-function shoes(m: Sculpt, side: Side, dress = false) {
-  const name = side > 0 ? "footR" : "footL";
-  const f = bind[name];
-  m.joint = name;
-  const place = (x: number, y: number, h: number): V =>
-    add(mul(f.o, 1000), add(mul(f.x, x), add(mul(f.y, y), mul(f.z, h - 80))));
-  const wall = (a: number, row: number, extra = 0): Vertex => {
-    const c = Math.cos(a),
-      s = Math.sin(a);
-    const instep = section(boot, row, 2),
-      heel = section(boot, row, 3);
-    const depth = lerp(heel, instep * 0.928, 0.5 + 0.5 * spow(c, 0.77)) + extra * c;
-    const toe = smooth(930, 971, row);
-    const x =
-      spow(s, 0.78 - 0.08 * toe) *
-      (section(boot, row, 1) * 0.835 + extra) *
-      (1 - 0.08 * toe * bell(depth - 61, 41));
-    const shift = section(boot, row, 4);
-    const front = side > 0 ? shift : 604 - shift;
-    const rear = side > 0 ? 673 : 911;
-    const y = clamp(row, 859, 1000);
-    const upper = 1 - smooth(892, 943, row);
-    const blend = 1 - smooth(0.37, 0.91, Math.abs(c));
-    const lift = smooth(170, 221, depth) * 6;
-    return {
-      p: place(
-        x * (dress ? 0.91 : 1),
-        depth,
-        z(dress ? lerp(934, 1005, (row - 847) / 158) : row) + lift,
-      ),
-      joint: [name, side > 0 ? "shinR" : "shinL", upper * (0.76 + 0.24 * smooth(936, 851, row))],
-      uv: [
-        c > 0 ? front - x * 0.448 : rear + x * 0.411,
-        y,
-        clamp(1280 - depth * 0.52, 1167, 1314),
-        y,
-        blend,
-      ],
-      occlusion: 0.81 - 0.21 * bell(row - 855, 14) - 0.16 * bell(row - 988, 1.84),
-    };
-  };
-  // Close the ankle to the shin even at the limit of a forward lunge.
-  m.ring("rubber", 24, 9, (a, t) => wall(a, 847 - 16 * t, -4 * t));
-  m.ring(dress ? "shoe" : "hide", 48, dress ? 22 : 38, (a, t) => wall(a, lerp(847, 988, t)));
-  m.ring("rubber", 48, 7, (a, t) => wall(a, lerp(987, 1005, t)));
-  for (const y of [858, 877, 956, 987, 991]) {
-    m.tube(
-      "rubber",
-      6,
-      46,
-      (t) => wall(t * TAU, y, 1).p,
-      y === 987 ? 3.6 : 1.77,
-      (t) => ({ joint: wall(t * TAU, y).joint! }),
-    );
-  }
-  // Heavy sole, raised at the toe, with a distinct heel and tread.
-  m.ring("rubber", 48, 2, (a, t) => {
-    const p = wall(a, 1005).p;
-    const base = place(0, 32, 2);
-    return { p: add(mul(base, t * 0.999), mul(p, 1 - t * 0.999)) };
-  });
-  if (dress) {
-    // Slim trousers finish higher than the pressed suit. Cover that interval
-    // on the shin, not the foot, so it stays closed through a deep lunge.
-    m.joint = side > 0 ? "shinR" : "shinL";
-    m.ring("rubber", 26, 12, (a, t) => {
-      const r = 44 + 4 * t + 1.4 * Math.cos(t * 24);
-      return { p: place(Math.sin(a) * r, Math.cos(a) * 1.13 * r, lerp(z(835), z(953), t)) };
-    });
-    return;
-  }
-  for (const y of [-59, -31, -3, 55, 83, 111, 139, 167, 195]) {
-    const half = y > 188 ? 34 : y < 0 ? 46 : 51;
-    m.ring("rubber", 12, 4, (a, t) => ({
-      p: place(half * spow(Math.sin(a), 0.38), y + spow(Math.cos(a), 0.38) * 9, (1 - t) * 7),
-    }));
-  }
-  for (let i = 0; i < 7; i++) {
-    const y = 868 + i * 12.5;
-    for (const s of [-1, 1]) {
-      const a = wall(s * 0.59, y, 2);
-      m.stud("frame", a.p, [5.1, 4.8, 5.1], { joint: a.joint! }, 8);
-      if (i === 6) continue;
-      const cord = (t: number) =>
-        wall(s * lerp(0.57, -0.57, t), y + 12.5 * t, 3.3 + (s > 0 ? 1.6 : 0));
-      m.tube(
-        "rubber",
-        5,
-        9,
-        (t) => cord(t).p,
-        2.22,
-        (t) => ({ joint: cord(t).joint! }),
-      );
-    }
-  }
-}
 // Pixel parade of the matching crease, thigh and cuff in the formal plate.
 // Stop inside the edge to leave room for mip filtering on the board.
 const legScan = [
@@ -417,10 +300,7 @@ export function cargo(m: Sculpt) {
     hipPocket(m, side);
     m.part = "satchel";
     satchel(m, side);
-    m.part = "boots" + id;
-    shoes(m, side);
-    m.part = "shoes" + id;
-    shoes(m, side, true);
+    footwear(m, side);
     for (const style of ["pressed", "plain", "slim"]) {
       m.part = style;
       const formal = style === "pressed",

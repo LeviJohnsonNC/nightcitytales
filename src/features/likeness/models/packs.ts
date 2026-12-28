@@ -67,7 +67,9 @@ export function detailFile(part: string) {
   if (/^(?:optic|eye|scope|ear[LR]|array|seams|tattoo|bridge|septum|earrings)/.test(part))
     return "implants";
   if (/^(?:skate|leg|thruster)[LR]$/.test(part)) return "cyberlegs";
-  if (/^(?:pants|boots|shoes|satchel|calf-|slim|pressed|plain)/.test(part)) return "footwear";
+  if (/^(?:light-)?(?:platforms|trainers|heels)[LR]$/.test(part)) return "nightshoes";
+  if (/^(?:pants|boots|shoes|light-boots|satchel|calf-|slim|pressed|plain)/.test(part))
+    return "footwear";
   if (
     /^(?:ballistic|headRails|flakBand|shield|respirator|mandible|jaw|network|leathercap|kevlarcap|hood|scrubMask|goggles|wrap|lifted|rounds|glasses|patch|screen|shades)$/.test(
       part,

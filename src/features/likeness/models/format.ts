@@ -61,6 +61,10 @@ export const FINISH = {
   welt: 57,
   knit: 58,
   prism: 59,
+  tread: 60,
+  foam: 61,
+  runner: 62,
+  sock: 63,
 } as const;
 export type Finish = keyof typeof FINISH;
 

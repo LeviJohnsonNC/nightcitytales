@@ -193,3 +193,9 @@ Next — Separate a bare fist from a grip, improve contact and silhouette shadow
 631321f3 pushed on #597. Local hand follow-on now opposes both thumbs, articulates a fist independently of a weapon grip and shows the raised fingers on a frightened or yielding rig. Packed the in-plane curl in two spare bytes, retaining 32 bytes per vertex. Reframed real rig joints for inspection in cast-study. First compression pinched the tips; final fistDetail3, fingersOpen, yieldScene and fistAimed checked. flexB passed typecheck, scoped lint (existing warning) and 89 tests.
 
 Next — Fit trainers, heels and raised soles from the costume book, refine boot ground contact, then the apartment shadows. Final mobile and desktop review, new portraits, full validation and #597 owner gallery and film.
+
+## 2026-12-28 06:10:17 UTC · codex/night-city-character-models at 5cbc2dfd
+
+5cbc2dfd local hand work compared with #597 at 631321f3 (15/16 checks passed, service alley before canceled in actions/checkout; after passed). Local footwear follow-on fits boots, flats, heels, trainers and platforms. Authored lights are now attached to each shoe and removed under its own prosthesis. Checked the five looks and full bodies (treads1, treads2, runway1). shoesCheck passed typecheck, scoped lint (existing warning) and 89 tests. nightshoes preloads only with those outfits.
+
+Next — Push both checkpoints, verify the service alley jobs at the new head. Refine softness and contact in the apartment and check real performance. Revisit stance, the fur collar and weak looks, regenerate the role badges and finish the testing, film and gallery for owner review.

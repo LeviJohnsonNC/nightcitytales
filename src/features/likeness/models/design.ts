@@ -285,8 +285,8 @@ function cut(look: Look) {
   }
   const limbs = new Float32Array(4);
   function replaceLeg(id: string) {
-    parts.delete("shoes" + id);
-    parts.delete("boots" + id);
+    parts.delete(clothesCut.shoes + id);
+    parts.delete("light-" + clothesCut.shoes + id);
     parts.delete("calf-" + clothesCut.trousers + id);
     parts.add("leg" + id);
   }
