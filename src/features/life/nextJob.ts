@@ -22,7 +22,9 @@ import {
 } from "@/engine";
 import { LEDGER_EVENTS, readJobSettledMeta } from "@/engine/ledger";
 import { castMemberFrom } from "@/features/campaign/castSeeding";
+import { callsOf, dangerOfNpc, type CallsWithWork } from "@/features/campaign/fromBefore";
 import { acquaintanceOf } from "@/features/campaign/people";
+import people from "@/data/rules/your-people.json";
 import { findNpc } from "@/features/cast/npcDirectory";
 import { lookOfNpcId } from "@/features/cast/npcLooks";
 import type { CampaignEvent, CampaignNpc } from "@/lib/backend";
@@ -39,7 +41,28 @@ export type Work = {
   after: string | null;
   /** Names that are taken. */
   taken: readonly string[];
+  /** Who brought each of those offers, and whoever rings with work besides the fixer. */
+  calls?: readonly string[];
+  payer?: (CallsWithWork & { key: string }) | null;
 };
+
+/** The person besides the fixer who rings with work, while they still would. */
+export function payerIn(npcs: readonly CampaignNpc[], dead: readonly string[] = []) {
+  for (const npc of npcs) {
+    const calls = callsOf(npc);
+    if (calls && npc.status !== "dead" && !dead.includes(npc.name) && npc.disposition >= 0)
+      return { npc, ...calls, key: npc.npc_id ?? npc.name };
+  }
+  return null;
+}
+
+/** One offer in this many is theirs, starting with the second there ever is. The big written
+ * ones are the fixer’s, and count: whoever rang last is not who rings next. */
+const { one: ONE_IN } = people.starts.calls;
+/** Whether the next one is theirs to bring. */
+export function theirCall({ calls = [], payer }: Pick<Work, "calls" | "payer">): boolean {
+  return !!payer && calls.length > 0 && !calls.slice(1 - ONE_IN).includes(payer.key);
+}
 
 const TALES_BETWEEN = 2;
 /** The big ones come round when they are ready to, whatever else there has been. */
@@ -65,7 +88,9 @@ export function stillStands(job: number | string, work: Work): boolean {
 
 export function drawJob(work: Work, rng: RNG = Math.random): number | string {
   const { offered, known, filter, ties, after } = work;
-  if (kindDue(work) === "quick") return pickJobSeed(known, rng, filter);
+  const from = theirCall(work) ? work.payer : null;
+  if (kindDue(work) === "quick")
+    return pickJobSeed(known, rng, from ? { ...filter, from } : filter);
   return nextTale(
     {
       tier: Math.max(
@@ -75,6 +100,7 @@ export function drawJob(work: Work, rng: RNG = Math.random): number | string {
       offered,
       ties,
       foes: [...filter.hostile],
+      ...(from && { from }),
       after,
       // Whoever was in the last few has only just stopped being talked about.
       taken: [
@@ -99,11 +125,14 @@ const ROLES: Partial<Record<CastRole, string>> = {
 const SHORT = 90;
 
 /** Who in this character's life could turn up in a job, glad to see them or not. Not the
- * fixer, who is the one ringing about it. */
+ * fixer or anybody else who rings with work, who are the ones ringing about it. Somebody who
+ * wants the player badly is in more of them. */
 export function tiesFrom(npcs: readonly CampaignNpc[], dead: readonly string[] = []): TaleTie[] {
+  const rings = payerIn(npcs, dead)?.key;
   return npcs.flatMap((npc): TaleTie[] => {
     const { npc_id: key, name, disposition } = npc;
-    if (!key || npc.status === "dead" || dead.includes(name) || !disposition) return [];
+    if (!key || key === rings || npc.status === "dead" || dead.includes(name) || !disposition)
+      return [];
     const role = castMemberFrom(npc)?.role;
     const met = acquaintanceOf(npc);
     const feels = disposition > 0 ? ("warm" as const) : ("sour" as const);
@@ -111,19 +140,18 @@ export function tiesFrom(npcs: readonly CampaignNpc[], dead: readonly string[] =
     if (role ? !ROLES[role] || (feels === "sour" && role !== "enemy") : !met) return [];
     const said = met?.is.split(/(?<=[a-z])\.\s/)[0]!.replace(/[.\s]+$/, "") ?? "";
     const gender = met?.look?.gender ?? lookOfNpcId(findNpc(name)?.id ?? "")?.sex;
-    return [
-      {
-        feels,
-        key,
-        name,
-        is: role
-          ? ROLES[role]!
-          : said && said.length <= SHORT
-            ? `${said[0]!.toUpperCase()}${said.slice(1)}`
-            : "Somebody you have met",
-        ...((gender === "male" || gender === "female") && { gender }),
-      },
-    ];
+    const tie: TaleTie = {
+      feels,
+      key,
+      name,
+      is: role
+        ? ROLES[role]!
+        : said && said.length <= SHORT
+          ? `${said[0]!.toUpperCase()}${said.slice(1)}`
+          : "Somebody you have met",
+      ...((gender === "male" || gender === "female") && { gender }),
+    };
+    return Array.from({ length: role === "enemy" ? dangerOfNpc(npc) : 1 }, () => tie);
   });
 }
 

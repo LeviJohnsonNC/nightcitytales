@@ -40,6 +40,7 @@ import {
   skillRaiseCost,
   snapToIpTier,
   startingLifestylePlan,
+  REPUTATION_CAP,
   REPUTATION_JOB_CAP,
   JOB_TIERS,
   type JobSettledEventData,
@@ -359,7 +360,7 @@ export function playCareer(params: CareerParams): Career {
     check(Number.isFinite(eurobucks), "money is not a number", day);
     check(rank >= START_RANK && rank <= ROLE_RANK_MAX, `Rank ${rank} out of range`, day);
     check(
-      reputation >= 0 && reputation <= REPUTATION_JOB_CAP,
+      reputation >= 0 && reputation <= REPUTATION_CAP,
       `Reputation ${reputation} out of range`,
       day,
     );

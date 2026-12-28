@@ -80,7 +80,9 @@ import {
 import { loadLife, type LifeBundle } from "../lifeBundleOps";
 import { cityNotices, moveClock } from "../lifeApplyOps";
 import { fightOnJob } from "../lifeJobOps";
+import { goodAtOf } from "@/features/campaign/fromBefore";
 import { partnerNow } from "../lifeStory";
+import { enemyKeyOf, noteHunt } from "../wantOps";
 import { planFor, storyIn } from "../lifeStoryOps";
 import { passOnHook } from "../lifeHookOps";
 import { liveTurn } from "../lifeTurnOps";
@@ -235,7 +237,14 @@ export async function startLifeFight(campaignId: string): Promise<void> {
   const plan = fight.story ? planFor(story, fight.story, day) : null;
   // Whoever they brought is as good as they ever were at whatever it is they do.
   const partner = partnerNow({ story, npcs });
-  const as = partner && partner.id === fight.mate ? { [partner.id]: partner.as } : null;
+  const theirs = partner && partner.id === fight.mate ? [[partner.id, partner.as] as const] : [];
+  // And so is a friend who steps in, once it is more than hands.
+  for (const { id, kind } of besideNow(fight, standoff, feelingsOf(npcs))) {
+    const good = npcs.find((n) => keyOf(n) === id);
+    const as = kind !== "fists" && good && goodAtOf(good);
+    if (as && !theirs.length) theirs.push([id, as]);
+  }
+  const as = theirs.length ? Object.fromEntries(theirs) : null;
   const saved = await stageScene(campaignId, scene);
   await enterSceneCombat(
     campaignId,
@@ -320,6 +329,22 @@ const hurtIn = (events: readonly Row[]) =>
     const hit = e.type === "attack" ? readAttackEventData(e.data) : null;
     return !!hit?.playerTarget && hit.criticalInjury;
   });
+
+/** Whoever they came here for was on the other side of it: looked in the eye, and done with too
+ * unless they got away. */
+async function facedThem(
+  bundle: LifeBundle,
+  { fight }: Pick<Started, "fight">,
+  /** Who got away from a fight they won. Null for one they did not. */
+  ran: LifeFightResult["ran"] | null,
+): Promise<void> {
+  const foe = fight.against.find((p) => p.id === enemyKeyOf(bundle.npcs));
+  if (!foe) return;
+  await noteHunt(
+    bundle,
+    ran && !ran.some((p) => p.id === foe.id && !p.gaveUp) ? "beaten" : "faced",
+  );
+}
 
 /** What a fight does to people and to the job on the table, which are both facts: asked
  * for twice, they come out the same. */
@@ -440,6 +465,7 @@ async function settle(
       wound_state: woundStateFor(hp, vitals.hp_max, vitals.seriously_wounded_threshold),
       mortal_save_failures: 0,
     });
+  await facedThem(bundle, fight, result.ending === "won" ? result.ran : null);
   await settlePeople(bundle, fight, after);
   await appendCampaignEvent({
     campaign_id: campaignId,
@@ -523,6 +549,7 @@ export async function settleStandoff(
           // Somebody making for the door is noticed. Somebody who talked them round is not.
           left ? ALARM.found : 0,
         );
+  await facedThem(bundle, pending, null);
   await settlePeople(
     bundle,
     pending,

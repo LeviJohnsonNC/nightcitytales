@@ -18,6 +18,7 @@ import {
   matterNews,
   paidBack,
   memoryId,
+  NOTICED,
   peopleAfter,
   readPersonLook,
   stableKey,
@@ -41,6 +42,7 @@ import { flavorSubjectLabel, FLAVOR_SUBJECTS } from "@/features/cast/flavorArt";
 import type { Dead } from "./theDead";
 import {
   appendCampaignEvent,
+  fileStartingEvent,
   saveCampaignNpc,
   setNpcDisposition,
   listSituations,
@@ -105,7 +107,7 @@ export function peopleIn(rows: readonly Row[]): PeopleMemory {
 export function acquaintanceOf(npc: Pick<CampaignNpc, "data">): Acquaintance | null {
   const met = (npc.data as { met?: unknown } | null)?.met;
   if (!met || typeof met !== "object") return null;
-  const { is, was, day, look } = met as Record<string, unknown>;
+  const { is, was, day, look, before } = met as Record<string, unknown>;
   const { who, at } = (was ?? {}) as Record<string, unknown>;
   if (typeof who !== "string" || typeof at !== "string") return null;
   const seen = readPersonLook(look);
@@ -114,8 +116,15 @@ export function acquaintanceOf(npc: Pick<CampaignNpc, "data">): Acquaintance | n
     was: { who, at },
     day: typeof day === "number" ? day : 0,
     ...(seen && { look: seen }),
+    ...(before === true && { before: true as const }),
   };
 }
+
+/** Met by chance, so whoever the city has on file under that name is somebody else. */
+export const isStranger = (npc: Pick<CampaignNpc, "data">): boolean => {
+  const met = acquaintanceOf(npc);
+  return !!met && !met.before;
+};
 
 export const keyOf = (npc: Pick<CampaignNpc, "npc_id" | "name">): string => npc.npc_id ?? npc.name;
 /** Somebody by every name the campaign has had for them. */
@@ -125,10 +134,11 @@ export const knownAs = (npc: CampaignNpc): Known => ({
 });
 
 /** Who somebody met by chance is, for the player and the Game Master alike. */
-export function introduced({ is, was, day }: Acquaintance): string {
+export function introduced({ is, was, day, before }: Acquaintance): string {
   const who = is.trim().replace(/[.\s]+$/, "");
   const said = who ? `${who[0]!.toUpperCase()}${who.slice(1)}. ` : "";
-  return `${said}You met at ${getPlace(was.at)?.name ?? describePosition(was.at)} on day ${day}.`;
+  const where = getPlace(was.at)?.name ?? describePosition(was.at);
+  return before ? `${said}Found at ${where}.` : `${said}You met at ${where} on day ${day}.`;
 }
 
 /** Where they can be run into. Whoever works where they met is there anyway. */
@@ -348,4 +358,21 @@ export async function rememberDay(input: {
   const now = npcs.find((n) => keyOf(n) === turn.who.key);
   const disposition = (now && colder.get(now.id)) ?? turn.who.disposition;
   return { turn, news: matterNews({ ...turn, who: { ...turn.who, disposition } }, day) };
+}
+
+/** A first fixer finding out about a second one, once however many times it is written. */
+export async function rememberNoticed(
+  campaignId: string,
+  fixer: CampaignNpc,
+  other: string,
+  day: number,
+): Promise<void> {
+  const fact = NOTICED.fact.replace("{other}", other);
+  const made = { who: keyOf(fixer), name: fixer.name, at: "", day, kind: "slight" as const, fact };
+  const memories = [{ id: memoryId(made), ...made }];
+  await fileStartingEvent(campaignId, "noticed", {
+    type: LEDGER_EVENTS.peopleRemember,
+    summary: fixer.name,
+    data: peopleRememberEventData({ memories, changes: [], warmer: [] }) as unknown as Json,
+  });
 }

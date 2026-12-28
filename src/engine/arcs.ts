@@ -243,8 +243,12 @@ export function dueArcBeat(people: ArcPerson[], day: number): FiredBeat | null {
       best = { person, overdue };
     }
   }
-  if (!best) return null;
-  const { person } = best;
+  return best && fireBeat(best.person, day);
+}
+
+/** The next beat of somebody's story, due or not. Null once it is all told. */
+export function fireBeat(person: ArcPerson, day: number): FiredBeat | null {
+  if (arcDone(person.arc, person.state)) return null;
   const beat = nextBeat(person.arc, person.state)!;
   const forked = isForkedStage(person.arc.stages[person.state.stage]!);
   const next: ArcState = {

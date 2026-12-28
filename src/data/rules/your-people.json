@@ -1,6 +1,6 @@
 {
   "houseRule": true,
-  "note": "The four people a new character already knows, and what each is worth and costs. Friends and enemies are two of the campaign's own cast (cast-content.json); what is here is only what this screen adds: what a friend is good at in a fight (a kind from skirmish.json's crew), the promise you already made them, what an enemy lost to you. `dangers` is what the size of a grudge leaves in your hands, and `opensWithin` how many days before they move first. A payer is a second fixer, somebody in a gang or somebody in a company, and `rival` is who starts cold because of it. A supplier is a real seller from place-shops.json. Nothing in here is read by the game yet: that is part 3 of docs/character-creation-plan.md.",
+  "note": "The four people a new character already knows, and what each is worth and costs. Friends and enemies are two of the campaign's own cast (cast-content.json); what is here is only what this screen adds: what a friend is good at in a fight (a kind from skirmish.json's crew), the promise you already made them (`asks`), what an enemy lost to you (`takes`). `dangers` is what the size of a grudge leaves in your hands and what it costs: how the enemy feels about you (`feels`), how many days further along their own story starts (`ahead`), and for the worst of them the days they are sure to have moved between (`movesOn`), which always falls inside the `opensWithin` the card promises. How dangerous they are is also how many times over they are in the draw for a job (life/nextJob.ts). A payer is a second fixer, somebody in a gang or somebody in a company; `rival` is who starts cold because of it, `at` is where they can be found and `is` is how the phone has them. A supplier is a real seller from place-shops.json. `starts` is what the campaign opens with: how a payer feels, what the rival takes off, how often you have been to your supplier's, the favor you owe them, and what your first fixer thinks when they find out about a second. engine/startingLife.ts reads all of it, once, as a campaign begins.",
   "friends": {
     "Teodora \"Teo\" Vasquez": {
       "calls": "Teo",
@@ -143,6 +143,8 @@
       "name": "Holds a grudge",
       "says": "You'll hear about it eventually",
       "cash": 200,
+      "feels": -1,
+      "ahead": 0,
       "opensWithin": null,
       "files": {
         "throw": "Just themselves.",
@@ -154,6 +156,8 @@
       "name": "Is asking around",
       "says": "Your name comes up. Often",
       "cash": 0,
+      "feels": -2,
+      "ahead": 3,
       "opensWithin": null,
       "files": {
         "throw": "Themselves and a few (1d6/2) friends.",
@@ -165,7 +169,10 @@
       "name": "Is coming in person",
       "says": "First move inside ten days",
       "cash": 0,
+      "feels": -3,
+      "ahead": 3,
       "opensWithin": 10,
+      "movesOn": [4, 7],
       "files": {
         "throw": "An entire gang (at least 1d10 + 5 people).",
         "revenge": "Set out to murder or maim them."
@@ -180,6 +187,8 @@
       "sex": "female",
       "age": 58,
       "face": "auto-mechanic-female-older",
+      "at": "v5",
+      "is": "a mechanic who hands out the work the Valentinos won't touch",
       "with": "valentinos",
       "rival": "sixth_street",
       "gain": "Valentinos work, out of their garage",
@@ -193,6 +202,8 @@
       "sex": "female",
       "age": 26,
       "face": "tattoo-piercing-artist-female-young",
+      "at": "o4",
+      "is": "a tattoo artist the Tyger Claws talk in front of, who hands out their quiet work",
       "with": "tyger_claws",
       "rival": "maelstrom",
       "gain": "Tyger Claws work. She hears their plans",
@@ -206,6 +217,8 @@
       "sex": "male",
       "age": 60,
       "face": "gym-trainer-male-older",
+      "at": "t2",
+      "is": "trains Sixth Street's new recruits, and hands out the work they can't be seen doing",
       "with": "sixth_street",
       "rival": "valentinos",
       "gain": "Sixth Street work. He trains their new recruits",
@@ -219,6 +232,8 @@
       "sex": "male",
       "age": 40,
       "face": "corpo-mid-manager-male",
+      "at": "c6",
+      "is": "middle management at Arasaka, with work nobody there writes down",
       "with": "arasaka",
       "rival": "militech",
       "gain": "Arasaka work, the kind nobody there writes down",
@@ -232,6 +247,8 @@
       "sex": "female",
       "age": 57,
       "face": "corpo-mid-manager-female-older",
+      "at": "e3",
+      "is": "thirty years at Militech, with work that isn't Militech's, officially",
       "with": "militech",
       "rival": "arasaka",
       "gain": "Militech work they'll deny",
@@ -241,10 +258,12 @@
     {
       "id": "vane",
       "kind": "company",
-      "name": "Priya Vane",
+      "name": "Colette Ambrose",
       "sex": "female",
       "age": 32,
       "face": "corpo-lobby-receptionist-female",
+      "at": "n5",
+      "is": "answers phones at Trauma Team, and calls you about the people they left behind",
       "with": "trauma_team",
       "rival": "scavengers",
       "gain": "Trauma Team's leftovers. Somebody has to",
@@ -255,7 +274,16 @@
   "fixers": {
     "gain": "Calls you with jobs of their own",
     "price": "{fixer} will notice",
-    "told": "calls with work behind {fixer}'s back"
+    "told": "calls with work behind {fixer}'s back",
+    "is": "a second fixer, who calls you with work behind {fixer}'s back",
+    "at": {
+      "Ilsa Bräun": "s3",
+      "Marcus \"Tally\" Oyelaran": "u6",
+      "Dinh Bao Tran": "p1",
+      "Rosalind Achebe": "c6",
+      "Yuri Pastrana": "v5",
+      "Kit Mwangi": "h8"
+    }
   },
   "suppliers": [
     {
@@ -326,5 +354,15 @@
       "gadget.lock_gun.quiet.unreliable.1",
       "gadget.sound_puck.remote.none.1"
     ]
+  },
+  "starts": {
+    "note": "calls.one: one offer in this many is brought by whoever pays the player besides the fixer, starting with the second. noticed is what a first fixer holds against the player the first time a job for the second one is finished.",
+    "payer": 1,
+    "calls": { "one": 2 },
+    "rival": -1,
+    "visits": 6,
+    "favor": "a favor, for opening the back room to you",
+    "noticed": "found out the player works for {other} too",
+    "noticedCosts": -1
   }
 }

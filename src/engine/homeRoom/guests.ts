@@ -72,7 +72,8 @@ export function likesOf({ who }: Pick<Caller, "who">): readonly Taste[] {
 /** What sort of thing this is, to somebody who likes that sort of thing. */
 export function tastesFor(good: string): Taste[] {
   const of = TASTES.filter((t) => (data.tastes[t].goods as string[]).includes(good));
-  return goodOf(good)?.given === "trophy" ? ["stories", ...of] : of;
+  const { given } = goodOf(good) ?? {};
+  return given === "trophy" || given === "want" ? ["stories", ...of] : of;
 }
 /** Everything in the room that would please them, dearest first. */
 export const wouldLike = (home: Pick<HomeRoom, "items">, caller: Pick<Caller, "who">) => {

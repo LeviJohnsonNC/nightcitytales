@@ -19,6 +19,7 @@ import {
   readMovedHouseEventData,
   readPlaceChangedEventData,
   readSkillRaisedEventData,
+  readWantReachedEventData,
 } from "../ledger";
 import type { SheetItem } from "../screamsheet";
 import { getSkill } from "../rulesData";
@@ -248,6 +249,13 @@ export function trophiesFor(life: Lived): Given[] {
   const been = step(AFTER.map, life.places);
   if (been >= 0)
     give("t_map", `${life.places} places, and you've stood in them all.`, { kind: been });
+  const got = of(LEDGER_EVENTS.wantReached)
+    .map((r) => readWantReachedEventData(r.data))
+    .find((w) => w?.all);
+  if (got)
+    give(`w_${got.want}`, line(when(got.day), got.says ?? "What you wanted"), {
+      words: life.handle,
+    });
   if (life.day >= AFTER.calendar) give("t_calendar", `Day ${AFTER.calendar}, and still here.`);
   return out;
 }

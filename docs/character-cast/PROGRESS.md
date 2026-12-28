@@ -41,7 +41,11 @@ Approved starting point [#601](https://github.com/LeviJohnsonNC/nightcitytales/p
 
 - 2026-12-28 22:06 UTC. `38b39297` includes the wardrobe assertion and the review panels. Both GitHub checks passed. Of 60 targeted Playwright cases, the production run had 48 passes, seven layout skips and five failures. Four camera cases use the development-only `window.homeStage` handle. The other failure was the desktop duster assertion above. All five passed with `--last-failed` in development. Both corrected wardrobe cases also passed in production. Compared every tracked model file against the production build, including the ten sheets under `room/`. All 408 matched byte for byte. Verified review links. No runtime changes since `c63a4f56`.
 
+- 2026-12-28 22:14 UTC. Integrated `7691a08e` (#604) into the PR after the pilot comparisons. The only conflict was the heading of `docs/AI_HANDOFF.md`. Kept both the cast link and the new character creation handoff. No changes to #604’s code or to the character models. The browser counts above apply to the pre-merge tree. Rechecking both changes together.
+
+- 2026-12-28 22:18 UTC. The combined tree passed typecheck, lint (21 warnings, no errors), all 7,046 tests across 495 files and a production build. Verified every #604 change outside the three shared docs against its source, and every model against the new build. Suture invited Two-Thumbs on a 390 × 764 layout. Both figures stayed in frame with the speech bubble above their heads. All 60 browser cases are running again together on Vite. See the PR for the final run and GitHub results.
+
 ## Remaining
 
-- Check GitHub for the final documentation commit and review #603. It contains the pilot commits through #601. Leave merging to the owner.
+- Review the combined checks and pictures in #603. It contains the pilot commits through #601. Leave merging to the owner.
 - Check hosted delivery, a signed-in campaign resume and sustained performance on a physical phone. The local review uses fixtures and desktop hardware.

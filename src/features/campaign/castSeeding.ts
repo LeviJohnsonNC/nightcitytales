@@ -35,12 +35,13 @@ import {
   listCampaignNpcs,
   saveCampaignNpc,
   setCampaignFlag,
-  setNpcDisposition,
+  fileStartingNpcs,
   type CampaignFlag,
   type CampaignNpc,
   type FullCharacter,
   type Json,
 } from "@/lib/backend";
+import { startingLifeFor, writeStartingLife } from "./startingLife";
 
 /**
  * The campaign flag holding the seed the cast was built from. Its presence is
@@ -211,6 +212,8 @@ export async function ensureCast(input: {
   flags: CampaignFlag[];
   character: FullCharacter;
   npcs: CampaignNpc[];
+  /** The day it is. A campaign starts on its first. */
+  day?: number;
 }): Promise<EnsureCastResult> {
   if (castSeedFrom(input.flags) !== null) return { npcs: input.npcs, seeded: false };
 
@@ -226,21 +229,35 @@ export async function ensureCast(input: {
   });
   const existing = new Map(input.npcs.map((npc) => [npc.npc_id ?? npc.name, npc]));
 
+  const { campaignId, character, day = 1 } = input;
+  const start = startingLifeFor({ character, plan, cast, campaignId, day });
+
   for (const member of cast) {
     const row = castRowFor(member);
+    const { feels, ...theirs } = start.cast[member.key] ?? {};
+    const data = { ...(row.data as Record<string, unknown>), ...theirs };
     const prior = existing.get(member.key);
-    const priorData = (prior?.data ?? {}) as Record<string, unknown>;
-    const saved = await saveCampaignNpc(input.campaignId, member.key, {
-      name: row.name,
-      // Anything the campaign already knew about this key survives: the cast
-      // adds a dossier, it does not overwrite a history.
-      data: { ...priorData, ...(row.data as Record<string, unknown>) } as unknown as Json,
-    });
+    if (prior)
+      await saveCampaignNpc(campaignId, member.key, {
+        name: row.name,
+        // Anything the campaign already knew about this key survives: the cast
+        // adds a dossier, it does not overwrite a history.
+        data: { ...(prior.data as Record<string, unknown> | null), ...data } as unknown as Json,
+      });
     // A friend is not neutral and an enemy is not a stranger. Only someone the
     // campaign had formed no view about gets an opening disposition written:
     // a person it already knows keeps whatever it thinks of them.
-    if (!prior) await setNpcDisposition(saved.id, member.disposition);
+    else
+      await fileStartingNpcs(campaignId, [
+        {
+          key: member.key,
+          name: row.name,
+          disposition: feels ?? member.disposition,
+          data: data as unknown as Json,
+        },
+      ]);
   }
+  await writeStartingLife(campaignId, start, character, day);
 
   await setCampaignFlag(input.campaignId, CAST_SEED_FLAG, seed as unknown as Json);
   return { npcs: await listCampaignNpcs(input.campaignId), seeded: true };

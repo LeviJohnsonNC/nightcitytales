@@ -1,6 +1,6 @@
 {
   "houseRule": true,
-  "note": "What nobody can buy. A trophy turns up in a box by the door when the campaign's own record says something happened (`engine/homeRoom/trophies.ts`); it is never bought, sold or thrown out, and `price` is only what it counts for when the room is judged. A Role's own piece comes with them and gets better with its Rank: `ranks` is the Rank each of the four in `grows` starts at. `after` is how much of a thing it takes. A `find` is something a pet brought home (`home-pets.json`).",
+  "note": "What nobody can buy. A trophy turns up in a box by the door when the campaign's own record says something happened (`engine/homeRoom/trophies.ts`); it is never bought, sold or thrown out, and `price` is only what it counts for when the room is judged. A Role's own piece comes with them and gets better with its Rank: `ranks` is the Rank each of the four in `grows` starts at. `after` is how much of a thing it takes. A `find` is something a pet brought home (`home-pets.json`). A `want` is the one thing there is for all three rungs of what they said they want (`engine/wants.ts`).",
   "ranks": [1, 5, 7, 9],
   "after": {
     "casings": [12, 30, 75],
@@ -530,6 +530,81 @@
         "A supercharger it has no use for in here."
       ],
       "glow": ["#ff7a4a", "#35e0ff", "#5dff9b", "#ffb02e"]
+    },
+    {
+      "id": "w_name",
+      "given": "want",
+      "name": "Drink menu, framed",
+      "cat": "decor",
+      "price": 100,
+      "size": [0.46, 0.05, 0.66],
+      "on": "wall",
+      "want": "art",
+      "line": "Third one down. It's strong, and it isn't cheap.",
+      "colors": ["#1d1a22"],
+      "z": 1.55
+    },
+    {
+      "id": "w_door",
+      "given": "want",
+      "name": "The only key",
+      "cat": "decor",
+      "price": 100,
+      "size": [0.36, 0.06, 0.44],
+      "on": "wall",
+      "want": "art",
+      "line": "There's one key. It's on your wall. That's the whole point.",
+      "colors": ["#4a3020"],
+      "z": 1.6
+    },
+    {
+      "id": "w_blood",
+      "given": "want",
+      "name": "Glass, turned over",
+      "cat": "decor",
+      "price": 100,
+      "size": [0.26, 0.26, 0.2],
+      "on": "top",
+      "want": "art",
+      "line": "You said you'd turn it over when it was done. It's done.",
+      "colors": ["#5a1f26"]
+    },
+    {
+      "id": "w_inside",
+      "given": "want",
+      "name": "Your nameplate",
+      "cat": "decor",
+      "price": 100,
+      "size": [0.42, 0.14, 0.18],
+      "on": "top",
+      "want": "art",
+      "line": "It was on a desk with a view. Now they know where to find you.",
+      "colors": ["#c9a24a"]
+    },
+    {
+      "id": "w_truth",
+      "given": "want",
+      "name": "The box of files",
+      "cat": "decor",
+      "price": 100,
+      "size": [0.44, 0.36, 0.34],
+      "on": "top",
+      "want": "art",
+      "line": "It's all in here. Everybody would like you to lose it.",
+      "colors": ["#a67c4e"]
+    },
+    {
+      "id": "w_nobody",
+      "given": "want",
+      "name": "Everybody's mugs",
+      "cat": "decor",
+      "price": 100,
+      "size": [0.72, 0.14, 0.34],
+      "on": "wall",
+      "want": "art",
+      "line": "One each. None of them gathering dust.",
+      "colors": ["#4a3020"],
+      "z": 1.35
     },
     {
       "id": "p_key",

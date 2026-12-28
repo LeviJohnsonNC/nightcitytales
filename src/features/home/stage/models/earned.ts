@@ -348,6 +348,158 @@ export const EARNED: Record<string, Make> = {
     );
   },
   t_deed: (b, k) => framed(b, k, k.color, 0.05, 520),
+  w_name: (b, k) => framed(b, k, "#2a2028", 0.035, 700),
+  w_door(b, k) {
+    const [w, , h] = k.good.size;
+    frame(b, w, h, wood(k.color), wood(k.color, "woodZ"), 0.045);
+    b.box(0, 0.012, -h / 2 + 0.03, w - 0.06, 0.012, h - 0.06, cloth("#5a1f26"), 0);
+    b.drum(0, -0.006, 0.115, 0.006, 0.02, BRASS, { sides: 8 });
+    const ring = Array.from({ length: 12 }, (_, i): V3 => {
+      const a = (i / 12) * Math.PI * 2;
+      return [Math.cos(a) * 0.038, -0.012, 0.085 + Math.sin(a) * 0.042];
+    });
+    b.tube(ring, 0.009, BRASS, { sides: 7, shut: true });
+    b.box(0, -0.012, -0.12, 0.016, 0.014, 0.165, BRASS, 0.004);
+    b.box(0, -0.012, 0.028, 0.032, 0.018, 0.014, BRASS, 0.004);
+    for (const [i, long] of [0.036, 0.024, 0.032].entries())
+      b.box(0.008 + long / 2, -0.012, -0.118 + i * 0.022, long, 0.01, 0.013, BRASS, 0.002);
+    plate(b, -0.018, -h / 2 + 0.052, 0.1);
+  },
+  w_blood(b, k) {
+    b.drum(0, 0, 0, 0.122, 0.016, wood("#3a2a20"), { sides: 26 });
+    b.at(0, 0, 0.016, () => b.box(0, 0, 0, 0.17, 0.17, 0.003, cloth(k.color), 0), { spin: 14 });
+    // Upside down: the rim is on the cloth, and the thick end is in the air.
+    b.lathe(
+      0,
+      0,
+      0.02,
+      [
+        [0.054, 0],
+        [0.057, 0.004],
+        [0.05, 0.1],
+        [0.047, 0.128],
+        [0.04, 0.134],
+        [0, 0.134],
+      ],
+      glass("#d6e6ea", 0.3),
+      22,
+    );
+    b.drum(0, 0, 0.128, 0.041, 0.02, glass("#e6f1f3", 0.55), { sides: 22 });
+    b.drum(0.075, -0.05, 0.02, 0.012, 0.004, chrome, { sides: 12 });
+    b.drum(0.083, -0.03, 0.02, 0.012, 0.004, BRASS, { sides: 12 });
+  },
+  w_inside(b, k) {
+    const [w] = k.good.size;
+    b.box(0, 0, 0, w, 0.12, 0.022, wood("#2a1c16"), 0.006);
+    b.box(0, 0.026, 0.02, w - 0.03, 0.03, 0.12, wood("#2a1c16"), 0.006);
+    b.at(
+      0,
+      -0.012,
+      0.022,
+      () => {
+        b.box(0, 0.006, 0, w - 0.04, 0.008, 0.13, BRASS, 0.002);
+        paper(b, k, w - 0.056, 0.112, { y: 0.0005, z: 0.065, fine: 900, gloss: 0.6 });
+      },
+      { tip: -12 },
+    );
+  },
+  w_truth(b, k) {
+    const card = matt(k.color);
+    const edge = matt(shaded(k.color, 0.8));
+    b.box(0, 0, 0, 0.4, 0.3, 0.24, card, 0.004);
+    // Fuller than the lid can manage.
+    for (let i = 0; i < 9; i++)
+      b.at(
+        -0.15 + i * 0.037,
+        0.005,
+        0.2,
+        () =>
+          b.box(
+            0,
+            0,
+            0,
+            0.012,
+            0.26,
+            0.075 + some(i * 5) * 0.035,
+            matt(["#e6dfcc", "#cfc4a4", "#b9b2a0"][i % 3]!),
+            0,
+          ),
+        { roll: (some(i + 3) - 0.5) * 10 },
+      );
+    b.at(0, 0.115, 0.232, () => b.box(0, 0, 0, 0.43, 0.32, 0.05, edge, 0.004), { tip: 32 });
+    paper(b, k, 0.2, 0.1, { y: -0.1525, z: 0.12, fine: 900 });
+    b.box(0, -0.151, 0.19, 0.09, 0.004, 0.022, black, 0.002);
+  },
+  w_nobody(b, k) {
+    const [w] = k.good.size;
+    b.box(0, 0.02, 0.09, w, 0.03, 0.075, wood(k.color), 0.008);
+    const five = ["#d8452e", "#2f6f8f", "#e0b45a", "#4d7a4a", "#8a4a86"];
+    five.forEach((color, i) => {
+      const x = -w / 2 + 0.085 + i * 0.138;
+      b.tube(
+        curve(
+          [
+            [x, 0, 0.115],
+            [x, -0.045, 0.112],
+            [x, -0.055, 0.135],
+          ],
+          false,
+          4,
+        ),
+        0.006,
+        BRASS,
+        { sides: 7 },
+      );
+      // Hung by the handle, so each of them tips the way it was put back.
+      b.at(
+        x,
+        -0.05,
+        0.1,
+        () => {
+          const cup = enamel(color);
+          b.tube(
+            curve(
+              [
+                [0, 0.026, -0.036],
+                [0, 0.03, 0.002],
+                [0, 0.062, 0.006],
+                [0, 0.068, -0.036],
+              ],
+              false,
+              4,
+            ),
+            0.007,
+            cup,
+            { sides: 8 },
+          );
+          b.at(
+            0,
+            0.096,
+            -0.076,
+            () =>
+              b.lathe(
+                0,
+                0,
+                0,
+                [
+                  [0, 0],
+                  [0.04, 0],
+                  [0.044, 0.008],
+                  [0.044, 0.094],
+                  [0.038, 0.096],
+                  [0.037, 0.014],
+                  [0, 0.012],
+                ],
+                cup,
+                18,
+              ),
+            { tip: 90 },
+          );
+        },
+        { roll: (some(i * 7 + 2) - 0.5) * 18 },
+      );
+    });
+  },
   t_jar(b, k) {
     const wet = (color: string): Skin => ({ color, gloss: 0.8 });
     b.drum(0, 0, 0.008, 0.094, 0.21, { color: k.color, gloss: 0.7, clear: 0.42 }, { sides: 20 });

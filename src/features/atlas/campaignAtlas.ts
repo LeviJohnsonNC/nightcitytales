@@ -1,3 +1,4 @@
+import { homeTurf } from "@/features/campaign/you";
 import {
   DEFAULT_START,
   cityBeats,
@@ -49,7 +50,7 @@ export type MapSession = {
  * Resolve one venue on demand. Only Life supplies a departure handler. */
 export function campaignAtlas(bundle: MapCampaign): MapSession {
   const { campaign, places, character, npcs, events, neighborhood } = bundle;
-  const people = hauntPeople(npcs, campaign, character.finance?.home_district_key, places);
+  const people = hauntPeople(npcs, campaign, homeTurf(character), places);
   const clock = { day: campaign.day, minute: campaign.minute };
   const clinicOpen = !!neighborhood.lease;
   const from = campaign.location_key ?? DEFAULT_START;

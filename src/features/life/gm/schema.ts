@@ -26,6 +26,7 @@ import { CLOTH_COLORS, HAIR_DYES, HAIR_IDS, LOOK_GENDERS, LOOK_IDS } from "@/eng
 import type { Observation } from "@/engine/clocks";
 import { HAULS, TURN_LENGTHS } from "@/engine/lifeGm";
 import { JOB_PARTS, JOB_THINGS, type JobPart, type JobThing } from "@/engine/jobMoves";
+import { PACKET_BUDGET } from "@/features/narration/packetBudget";
 import type { LifeProposedAction } from "../lifeResponse";
 
 /** Things only the game's own hands can do, wherever they are standing. */
@@ -388,6 +389,11 @@ export const askSchema = z
         name: line,
         role: line,
         readsAs: line.optional(),
+        /** What they told their fixer about themselves, and how what they wear goes down here. */
+        whoTheyAre: upTo(PACKET_BUDGET.whoTheyAre).optional(),
+        wears: line.optional(),
+        /** What they are after, how far along they are and what comes next. */
+        wants: upTo(PACKET_BUDGET.want).optional(),
         reputation: line.optional(),
         home: line.optional(),
         hurt: line.optional(),
@@ -450,7 +456,15 @@ export const askSchema = z
     remembered: z.record(key, z.array(line).max(20)),
     /** Promises, plans and debts that nothing has come of yet, and when each is due. */
     between: z
-      .array(z.object({ id: key, who: line, what: line, when: line }).strict())
+      .array(
+        z
+          .object({
+            ...{ id: key, who: line, what: line, when: line },
+            /** Money the player owes them. Only paying all of it settles it. */
+            owed: z.number().int().positive().optional(),
+          })
+          .strict(),
+      )
       .max(20)
       .optional(),
     /** What the campaign has going on, all of it the engine's. */

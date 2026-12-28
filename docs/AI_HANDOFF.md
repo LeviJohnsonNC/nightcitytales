@@ -1,15 +1,14 @@
-**Character cast · 2026-12-28 22:06 UTC** · [PR #603](https://github.com/LeviJohnsonNC/nightcitytales/pull/603) · codex/character-cast-fittings from the approved 487d3933 (#601), isolated checkout in /private/tmp/nct-four-integration-01a2af4d. [Milestone 6 progress, evidence and next steps](character-cast/PROGRESS.md). Runtime c63a4f56 and [review panels and measurements](character-cast/REVIEW.md) at 38b39297 pushed. All 53 applicable browser cases passed across corrected runs. Check final CI and review #603, which includes #601. Owner merges.
+**Character cast · 2026-12-28 22:18 UTC** · [PR #603](https://github.com/LeviJohnsonNC/nightcitytales/pull/603) · codex/character-cast-fittings from the approved 487d3933 (#601), isolated checkout in /private/tmp/nct-four-integration-01a2af4d. [Milestone 6 progress, evidence and next steps](character-cast/PROGRESS.md). Integrated main 7691a08e (#604) with 76bd2cfe (both checks green). Combined typecheck, lint, build and 7,046 tests passed. [Review panels and measurements](character-cast/REVIEW.md). See #603 for the combined browser results and final CI. Owner merges.
 
-# Character creation, rebuilt: part 2 built · 28 December 2026 18:10 UTC
+# Character creation, rebuilt: part 3 built · 28 December 2026 21:20 UTC
 
-- [PR #602](https://github.com/LeviJohnsonNC/nightcitytales/pull/602), claude/determined-bell-747kiy from main 86af701a. [The plan](character-creation-plan.md#part-2-as-built) ·
-  [every picture it needs, as prompts](character-creation-art.md). Part 1 is merged ([#600](https://github.com/LeviJohnsonNC/nightcitytales/pull/600)) and was liked. `/create` is not touched.
-- Scenes 6 to 11 and the story read back, at `/test-create`: `src/features/creator`, `src/engine/{origins,yourPeople,tenDice,sayings,badNight}.ts` and their data.
-- **The game does not act on the new answers yet.** That is part 3, and what the cards promise is the list for it.
-- Held by `past.test.ts`, `creator.test.ts`, `yourPast.test.ts` and `e2e/test-create.spec.ts`. The painted picture has only been tried
-  against a stand-in for the image service, and nothing on a real phone.
-- **Waits for the owner to play it.** Parts 3 and 4 each wait for their word.
-- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/character-creation-plan.md. Here is what I thought of part 2: …"
+- claude/determined-bell-747kiy from main 5649f76c, [PR #604](https://github.com/LeviJohnsonNC/nightcitytales/pull/604). [What each answer does now](character-creation-plan.md#part-3-as-built) ·
+  [every picture it needs, as prompts](character-creation-art.md). Parts 1 and 2 are merged (#600, #602). `/create` is not touched.
+- `src/engine/{startingLife,wants,outfits}.ts`, `src/features/campaign/{startingLife,fromBefore,wants,you}.ts`, `src/features/life/{wantOps,WantCard}`. No migration.
+- **Nobody can save a character with the new answers yet**, so it is played with part 4: scenes 12 to 15, saving, old drafts, `/create`.
+- One rule changed for everybody: Reputation 7 can be earned (a second big night at 6).
+- Prompts changed (`one-3.12.0`, opening `1.2.0`) and were not run with a real model: that costs money, so ask first.
+- **Part 4 waits for the owner's word.** Fresh prompt: "Read docs/AI_HANDOFF.md and docs/character-creation-plan.md. Start part 4."
 
 **Four characters · 2026-12-28 18:51:19 UTC** · [PR #601](https://github.com/LeviJohnsonNC/nightcitytales/pull/601), codex/character-likeness-pilot over main 5649f76c. [Progress](character-pilot/PROGRESS.md) · [Comparisons](character-pilot/REVIEW.md). Verified 58f3d7c5 in the isolated checkout. The head, clothing, rest poses and firing camera are limited to Null, Sterling, Diesel and Ember’s fitted structure. The offline comparison and videos are separate. Check the PR for the final run. The owner approved these four and requested milestone 6.
 

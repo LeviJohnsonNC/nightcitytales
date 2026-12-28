@@ -49,6 +49,9 @@ export type Danger = {
   name: string;
   says: string;
   cash: number;
+  /** How they feel about the character, and how many days along their own story starts. */
+  feels: number;
+  ahead: number;
   /** Days before they move first, or null when they are in no hurry. */
   opensWithin: number | null;
   files: { throw: string; revenge: string };
@@ -64,6 +67,9 @@ export type Payer = {
   sex?: Sex;
   age?: number;
   face?: string;
+  /** Where they can be found, and how the phone has them. */
+  at: string;
+  is: string;
   with: FactionId | null;
   rival: FactionId | null;
 };
@@ -120,6 +126,8 @@ const secondFixer = (name: string, first: string): Payer => ({
   gain: data.fixers.gain,
   price: data.fixers.price.replace("{fixer}", first),
   told: data.fixers.told.replace("{fixer}", first),
+  at: data.fixers.at[name as keyof typeof data.fixers.at],
+  is: data.fixers.is.replace("{fixer}", first),
   with: null,
   rival: null,
 });

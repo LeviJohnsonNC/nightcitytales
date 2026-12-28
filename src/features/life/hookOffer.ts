@@ -220,7 +220,7 @@ export function offerThrough(
  * by its own id when it is one that was written. */
 export function wireOfferFor(
   job: number | string,
-  broker: CastMember | null = null,
+  broker: Pick<CastMember, "key" | "name" | "standing"> | null = null,
   places: Record<string, PlaceState> = {},
   /**
    * How much of a local the character is, asked by district. Given as a lookup
@@ -309,6 +309,8 @@ export type JobSeedFilter = {
   tier: JobTier;
   /** Factions hostile to the character: they do not hire them. */
   hostile: Set<FactionId>;
+  /** Whoever is ringing about it: whose work they have, and whose they never would. */
+  from?: { from: FactionId | null; not: FactionId | null };
 };
 
 /** One seed in fourteen names a job there still is, so this many looks always find a few that
@@ -325,6 +327,7 @@ export function pickJobSeed(
 ): number {
   let fits: number | null = null;
   let hires: number | null = null;
+  const side = filter?.from?.from ?? null;
   let any: number | null = null;
   for (let i = 0; i < SEED_CANDIDATES; i++) {
     const seed = rollJobSeed(rng);
@@ -332,9 +335,12 @@ export function pickJobSeed(
     if (mission.retired) continue;
     any ??= seed;
     const faction = findFactionIn(mission.offer?.patronOrg ?? null);
-    if (faction !== null && filter?.hostile.has(faction)) continue;
+    if (faction !== null && (filter?.hostile.has(faction) || faction === filter?.from?.not))
+      continue;
     hires ??= seed;
     if (filter && !missionFitsTier(mission, filter.tier)) continue;
+    // Their own people's work, if there is any.
+    if (side && i < SEED_CANDIDATES / 2 && faction !== side) continue;
     if (knownDistricts.has(mission.offer?.districtKey ?? "")) return seed;
     fits ??= seed;
   }

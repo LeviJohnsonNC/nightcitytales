@@ -687,3 +687,28 @@ describe("a fight left halfway on the board the game used to have", () => {
     expect((await loadFight(CAMPAIGN_ID)).kind).toBe("new");
   });
 });
+
+describe("a friend who was always good at something", () => {
+  const known = (goodAt?: string) => {
+    db.npcs = [
+      {
+        ...{ id: "gio", campaign_id: CAMPAIGN_ID, npc_id: "gio", name: "Gio Katz" },
+        ...{ disposition: 2, status: "alive", data: goodAt ? { goodAt } : {} },
+      } as unknown as Db["npcs"][number],
+    ];
+  };
+  const role = ({ state }: Fight) =>
+    Object.values(state.fighters).find((f) => f.name === "Gio Katz")!.role;
+  it.each(["trigger", "bruiser", "sawbones", "wirehead"])(
+    "steps in as a %s once there are guns out, and never over a punch",
+    async (goodAt) => {
+      known(goodAt);
+      expect(role(await begin())).toBe(goodAt);
+      db = freshDb({ location: "g6" });
+      ground = { scene: null, fight: null };
+      known(goodAt);
+      const fists = [{ ...PLAIN, who: "the bouncer", kind: "fists" as const }];
+      expect(role(await begin({ against: fists }))).not.toBe(goodAt);
+    },
+  );
+});

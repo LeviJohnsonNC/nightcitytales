@@ -42,6 +42,7 @@ const DEEDS = deedData as unknown as {
   bodies: { atLeast: number; adds: number };
   fee: FeeStep[];
   jobCap: number;
+  print: { deed: number; level: number };
 };
 
 export type JobTier = {
@@ -56,8 +57,10 @@ export type JobTier = {
 const TIERS = tierData as unknown as { coldBelow: number; tiers: JobTier[] };
 
 export const JOB_TIERS: JobTier[] = TIERS.tiers;
-/** The highest Level a job alone can earn; above it is news, which nothing writes yet. */
+/** The highest Level one job alone can earn. */
 export const REPUTATION_JOB_CAP: number = DEEDS.jobCap;
+/** The highest anybody can get: being written up, which takes having been talked about first. */
+export const REPUTATION_CAP: number = DEEDS.print.level;
 
 /** What one settled job was worth, as a Reputation Level. 0 means no deed. */
 export function deedLevel(job: JobSettledEventData): number {
@@ -79,14 +82,20 @@ export type ReputationStanding = {
   deeds: number;
 };
 
+/** What a job makes of the Reputation they came into it with. It never goes down. */
+export function reputationAfter(level: number, job: JobSettledEventData): number {
+  const deed = deedLevel(job);
+  const written = level >= DEEDS.jobCap && deed >= DEEDS.print.deed;
+  return Math.max(level, written ? DEEDS.print.level : deed);
+}
+
 /** Reputation is the best deed so far. It never goes down. */
 export function reputationFrom(jobs: JobSettledEventData[]): ReputationStanding {
   let level = REPUTATION.startingValue;
   let deeds = 0;
   for (const job of jobs) {
-    const deed = deedLevel(job);
-    if (deed > 0) deeds += 1;
-    level = Math.max(level, deed);
+    if (deedLevel(job) > 0) deeds += 1;
+    level = reputationAfter(level, job);
   }
   return {
     level,

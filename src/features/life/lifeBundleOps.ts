@@ -39,6 +39,8 @@ import {
   type Goal,
   nextStory,
   type StoryEnd,
+  type FactionId,
+  type WantNow,
 } from "@/engine";
 import {
   appendCampaignEvent,
@@ -91,12 +93,23 @@ import {
   type JobSeedFilter,
   type LifeHook,
 } from "./hookOffer";
-import { drawJob, heardAbout, stillStands, tiesFrom, type Work } from "./nextJob";
+import { acquaintanceOf } from "@/features/campaign/people";
+import {
+  drawJob,
+  heardAbout,
+  payerIn,
+  stillStands,
+  theirCall,
+  tiesFrom,
+  type Work,
+} from "./nextJob";
 import { castMemberInRole, ensureCast } from "@/features/campaign/castSeeding";
 import { readTheDead, type Dead } from "@/features/campaign/theDead";
 import type { OracleAnswer } from "@/features/campaign/oracles";
 import { loadPlaceStates } from "@/features/campaign/placeState";
 import { tallyFrom, type CampaignTally } from "@/features/campaign/tally";
+import { doorOf } from "@/features/campaign/wants";
+import { wantsNow } from "./wantOps";
 import {
   judgeAndAward,
   readLastAward,
@@ -221,16 +234,32 @@ export type LifeBundle = {
   storyEnds: StoryEnd[];
   /** What the city has printed about the character, newest first. Empty on a quiet life. */
   sheet: SheetItem[];
+  /** What they said they want and how far along they are. Null for whoever was never asked. */
+  want: WantNow | null;
+  /** Whose door it is, for whoever wants in somewhere. */
+  insideWith: FactionId | null;
 };
 
 export async function loadLife(campaignId: string, reconcileOffer = true): Promise<LifeBundle> {
   const found = await getCampaign(campaignId);
   if (!found) throw new Error("Campaign not found.");
-  const full = await settleHomeBill(found);
-  if (!full.vitals) throw new Error("Campaign has no vitals to live with.");
-
-  const character = await getCharacter(full.campaign.character_id);
+  const settled = await settleHomeBill(found);
+  const character = await getCharacter(settled.campaign.character_id);
   if (!character) throw new Error("This campaign's character no longer exists.");
+
+  // The six the campaign lives among. Seeded once, from the character's own
+  // Lifepath, before anything reads the people: a campaign with nobody in it
+  // has no fixer to be called by and no friend to have gone quiet on. What they
+  // came into it with goes in at the same time, so the rest is read after.
+  const cast = await ensureCast({
+    campaignId,
+    flags: settled.flags,
+    character,
+    npcs: settled.npcs,
+    day: settled.campaign.day,
+  });
+  const full = (cast.seeded && (await getCampaign(campaignId))) || settled;
+  if (!full.vitals) throw new Error("Campaign has no vitals to live with.");
 
   const [
     events,
@@ -245,6 +274,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     newsRows,
     memoryRows,
     trophyRows,
+    wantRows,
     jobRows,
   ] = await Promise.all([
     listCampaignEvents(campaignId),
@@ -268,6 +298,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     listLatestCampaignEventsOfTypes(campaignId, [LEDGER_EVENTS.peopleRemember], MEMORIES_READ),
     // What turns into something for the shelf at home.
     listCampaignEventsOfTypes(campaignId, [...TROPHY_EVENTS]),
+    listCampaignEventsOfTypes(campaignId, [LEDGER_EVENTS.wantReached]),
     // The job they are on: its newest rows, however long the campaign has run.
     isOpenRun(full)
       ? listLatestCampaignEventsOfTypes(campaignId, [
@@ -292,16 +323,6 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
       return loadLife(campaignId, false);
     }
   }
-
-  // The six the campaign lives among. Seeded once, from the character's own
-  // Lifepath, before anything reads the people: a campaign with nobody in it
-  // has no fixer to be called by and no friend to have gone quiet on.
-  const cast = await ensureCast({
-    campaignId,
-    flags: full.flags,
-    character,
-    npcs: full.npcs,
-  });
 
   const clock: GameClock = { day: full.campaign.day, minute: full.campaign.minute };
   const input = {
@@ -351,18 +372,19 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
   });
   const filter = seedFilterFrom(climb.tier, standingsFrom(factionRows));
   const dead = readTheDead(full.flags);
-  const offered = situationRows.flatMap((row) => {
-    const id = (row.data as { missionId?: unknown } | null)?.missionId;
-    return typeof id === "string" ? [id] : [];
+  const offers = situationRows.flatMap((row) => {
+    const { missionId: id, brokerKey: by } = (row.data ?? {}) as Record<string, unknown>;
+    return typeof id === "string" ? [{ id, by: typeof by === "string" ? by : "" }] : [];
   });
+  const gone = dead.map((d) => d.name);
+  const payer = payerIn(cast.npcs, gone);
   const work: Work = {
-    offered,
+    offered: offers.map((o) => o.id),
+    calls: offers.map((o) => o.by),
+    payer,
     known: knownDistrictsOf(full.campaign),
     filter,
-    ties: tiesFrom(
-      cast.npcs,
-      dead.map((d) => d.name),
-    ),
+    ties: tiesFrom(cast.npcs, gone),
     after: heardAbout(settledJobs),
     taken: [
       character.character.name,
@@ -376,12 +398,21 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
   // else was going. The other one waits its turn.
   const story = nextStory(
     { jobs: tallyFrom(full.flags).jobsFinished, reputation: climb.reputation.level },
-    offered,
+    work.offered,
   );
-  // Work comes through the fixer the character actually has, not a new name.
+  // Work comes through the fixer the character actually has, not a new name, or through
+  // whoever else said they would ring.
+  const caller =
+    !story && payer && theirCall(work)
+      ? {
+          key: payer.key,
+          name: payer.npc.name,
+          standing: acquaintanceOf(payer.npc)?.is ?? "",
+        }
+      : castMemberInRole(cast.npcs, "fixer");
   const { missionId: wireMissionId, wire } = wireOfferFor(
     story ? story.id : next,
-    castMemberInRole(cast.npcs, "fixer"),
+    caller,
     places,
     // A job on the character's own streets arrives knowing more than a job
     // across the city, before they have accepted anything.
@@ -400,8 +431,24 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     ...newsRows.filter((row) => row.type === LEDGER_EVENTS.lifeFightSettled),
     ...memoryRows,
   ];
+  // A rung they have come to since anybody last looked is written down here, once.
+  const wants = await wantsNow(
+    {
+      ...input,
+      flags: full.flags,
+      clock,
+      places,
+      reputation: climb.reputation.level,
+      standings: standingsFrom(factionRows),
+      truths: truths.rows.map((row) => row.truth_key),
+      memories,
+      settledJobs,
+      moves: trophyRows.filter((row) => row.type === LEDGER_EVENTS.movedHouse),
+    },
+    wantRows,
+  );
   const sheet = screamsheet({
-    events: [...newsRows, ...settledJobs],
+    events: [...newsRows, ...settledJobs, ...wants.rows],
     handle: character.character.handle?.trim() || character.character.name,
   });
   const home = livedIn(full, character);
@@ -416,7 +463,10 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
       ...newsRows.filter((row) => row.type === LEDGER_EVENTS.placeChanged),
     ],
     ...input,
-    events,
+    // What was written down a moment ago belongs in the log like the rest of it.
+    events: [...events, ...wants.rows.filter((row) => !wantRows.some((r) => r.id === row.id))],
+    want: wants.now,
+    insideWith: wants.now?.id === "inside" ? doorOf(full.flags) : null,
     injury: readInjury(full.flags),
     home: homeDoes(full, character, home?.room, pets.here),
     pets,
@@ -426,7 +476,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
       home &&
       givenTo(home, {
         ...input,
-        events: [...trophyRows, ...newsRows, ...settledJobs],
+        events: [...trophyRows, ...newsRows, ...settledJobs, ...wants.rows],
         flags: full.flags,
         memories,
         sheet,
@@ -565,7 +615,11 @@ export async function rollWireForward(
   work: Work,
   offered: Mission,
 ): Promise<void> {
-  const job = drawJob({ ...work, offered: [...work.offered, offered.id] });
+  const job = drawJob({
+    ...work,
+    offered: [...work.offered, offered.id],
+    calls: [...(work.calls ?? []), theirCall(work) ? work.payer!.key : ""],
+  });
   await setCampaignFlag(campaignId, NEXT_JOB_SEED_FLAG, job as unknown as Json);
 }
 

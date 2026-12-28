@@ -9,6 +9,7 @@ import {
   describePosition,
   getPlace,
   hasCyberware,
+  looseChrome,
   planCyberwareInstall,
   type CyberwareInstallPlan,
   type GamePhase,
@@ -17,8 +18,10 @@ import {
 import { standingAt } from "./favours";
 import {
   installCyberware,
+  setInventoryQuantity,
   type Campaign,
   type CampaignCyberware,
+  type CampaignInventoryItem,
   type CampaignNpc,
   type CampaignVitals,
   type Json,
@@ -28,6 +31,8 @@ export type RipperdocInstallInput = {
   campaign: Campaign;
   vitals: CampaignVitals;
   cyberware: CampaignCyberware[];
+  /** What they are carrying. A part they already have is not one the ripperdoc sells them. */
+  inventory?: readonly CampaignInventoryItem[];
   ripperdoc: CampaignNpc;
   phase: GamePhase;
   hookSituationKey: string | null;
@@ -51,6 +56,8 @@ export type RipperdocInstallOutcome = {
 export type PreparedRipperdocInstall = {
   itemId: string;
   payload: Parameters<typeof installCyberware>[0];
+  /** The row a part comes out of, and what is left in it afterwards. */
+  used: { id: string; left: number } | null;
   outcome: RipperdocInstallOutcome;
 };
 
@@ -106,7 +113,9 @@ export function describeRipperdocResult(plan: CyberwareInstallPlan, ripperdocNam
     .join("; ");
   return [
     `FIXED RIPPERDOC RESULT. ${ripperdocName} installed ${plan.quantity > 1 ? `${plan.quantity} paired copies of ` : ""}${plan.itemName}.`,
-    `The printed price was ${plan.cost}eb and includes surgery.`,
+    plan.brought
+      ? `They brought the part in themselves, so it cost ${plan.cost}eb.`
+      : `The printed price was ${plan.cost}eb and includes surgery.`,
     `Humanity Loss was ${dice}: ${plan.humanity.humanityBefore} to ${plan.humanity.humanityCurrent}; current EMP is ${plan.humanity.emp}.`,
     `The appointment wait was ${plan.appointmentDays} day(s), surgery took ${plan.procedureMinutes} minutes, and recovery took ${plan.recoveryDays} day(s). The calendar is now Day ${plan.clockAfter.day}.`,
     plan.passesHook
@@ -122,7 +131,9 @@ export function prepareRipperdocInstall(input: RipperdocInstallInput): PreparedR
     const where = input.practice.map((key) => getPlace(key)?.name ?? describePosition(key));
     throw new Error(`${input.ripperdoc.name} works out of ${where.join(" or ")}. Go there.`);
   }
+  const loose = looseChrome(input.inventory ?? [], input.itemId);
   const plan = planCyberwareInstall({
+    brought: loose?.quantity ?? 0,
     installed: input.cyberware
       .filter((row) => hasCyberware(row.item_id))
       .map((row) => ({
@@ -169,12 +180,15 @@ export function prepareRipperdocInstall(input: RipperdocInstallInput): PreparedR
     ripperdocName: input.ripperdoc.name,
     narrationFacts: describeRipperdocResult(plan, input.ripperdoc.name),
   };
-  return { itemId: input.itemId, payload, outcome };
+  const used = loose ? { id: loose.id, left: loose.quantity - plan.brought } : null;
+  return { itemId: input.itemId, payload, used, outcome };
 }
 
 export async function commitRipperdocInstall(
   prepared: PreparedRipperdocInstall,
 ): Promise<RipperdocInstallOutcome> {
   await installCyberware(prepared.payload);
+  // What is left and not what is gone: sent again after a dropped line, it says the same.
+  if (prepared.used) await setInventoryQuantity(prepared.used.id, prepared.used.left);
   return prepared.outcome;
 }

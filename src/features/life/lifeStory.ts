@@ -38,6 +38,7 @@ import {
 } from "@/engine";
 import { readStoryMoved } from "@/engine/ledger";
 import { castMemberFrom } from "@/features/campaign/castSeeding";
+import { goodAtOf } from "@/features/campaign/fromBefore";
 import { acquaintanceOf, keyOf } from "@/features/campaign/people";
 import type { Campaign, CampaignEvent, CampaignNpc } from "@/lib/backend";
 import { PACKET_BUDGET } from "@/features/narration/packetBudget";
@@ -94,7 +95,13 @@ export function couldCome({ story: run, npcs = [] }: Pick<AtStory, "story"> & Kn
   return wouldCome(
     npcs
       .filter((n) => n.status !== "dead" && !not.has(keyOf(n)))
-      .map((n) => ({ id: keyOf(n), name: n.name, role: roleOf(n), feels: n.disposition })),
+      .map((n) => ({
+        id: keyOf(n),
+        name: n.name,
+        role: roleOf(n),
+        feels: n.disposition,
+        good: goodAtOf(n),
+      })),
     run.payout,
   );
 }
@@ -102,7 +109,12 @@ export function couldCome({ story: run, npcs = [] }: Pick<AtStory, "story"> & Kn
 export function partnerNow({ story: run, npcs = [] }: Pick<AtStory, "story"> & Knows) {
   const partner = run && partnerIn(run.moves);
   const row = partner && npcs.find((n) => keyOf(n) === partner.id && n.status !== "dead");
-  return row ? { ...partner, row, as: goodAt({ id: partner.id, role: roleOf(row) }) } : null;
+  if (!partner || !row) return null;
+  return {
+    ...partner,
+    row,
+    as: goodAt({ id: partner.id, role: roleOf(row), good: goodAtOf(row) }),
+  };
 }
 /** The same for whoever plays them. */
 function playedPartner(partner: NonNullable<ReturnType<typeof partnerNow>>) {

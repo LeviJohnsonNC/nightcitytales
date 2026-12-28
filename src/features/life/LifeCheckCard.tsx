@@ -138,9 +138,9 @@ export function LifeCheckCard({
             ? `${opposition.npcName} ${signed(preview?.against ?? opposition.base)}`
             : `DV ${pending.dv}`}
         </p>
-        {!!pending.edges?.length && (
+        {!!preview?.helps.length && (
           <p className="life-check-helps">
-            On your side: {pending.edges.map((e) => `${e.label} ${signed(e.value)}`).join(", ")}.
+            On your side: {preview.helps.map((e) => `${e.label} ${signed(e.value)}`).join(", ")}.
           </p>
         )}
         {pending.woundPenalty !== 0 && (

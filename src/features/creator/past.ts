@@ -14,34 +14,35 @@ import {
   friendEntry,
   friendOf,
   friendsOffered,
-  nightFor,
   nightLeft,
+  nightOfTheirs,
   originOf,
   payersOffered,
+  peopleOf,
   playNight,
   quietLanguage,
   sayingsFor,
   spentOnSayings,
   suppliersOffered,
-  takenFrom,
   wantOf,
   withStreet,
   type NightActor,
   type NightCast,
   type NightSoFar,
-  type Payer,
   type Pin,
   type RNG,
   type Saying,
   type SkillEntry,
   type StatBlock,
-  type Supplier,
+  type YourPeople,
 } from "@/engine";
 import type { Likeness } from "@/engine/likeness";
 import type { PortraitMoment } from "@/features/chargen/portraitPrompt";
 import { SAYINGS_PICKED } from "@/engine";
 import type { ChargenState } from "@/features/chargen/store";
 import { faceNow, saying, wayOf, youOf } from "./answers";
+
+export { lootOf } from "@/engine";
 
 type Patch = Partial<ChargenState>;
 const seedOf = (state: ChargenState): number => state.castPlan?.seed ?? 0;
@@ -79,24 +80,9 @@ export const facesFor = (state: ChargenState) => {
     supplier: suppliersOffered(seed),
   };
 };
-export type PeopleNow = {
-  friend: string | null;
-  enemy: { name: string; danger: number } | null;
-  payer: Payer | null;
-  supplier: Supplier | null;
-};
-/** Who is behind each pin so far. A fixer cannot also be the one they work for behind their own back. */
-export function peopleNow(state: ChargenState): PeopleNow {
-  const { friend, enemy } = state.castPlan?.picks ?? {};
-  const { danger, payer, supplier } = youOf(state);
-  const faces = facesFor(state);
-  return {
-    friend: (friendOf(friend) && friend) || null,
-    enemy: enemy && danger ? { name: enemy, danger } : null,
-    payer: faces.payer.find((p) => p.id === payer) ?? null,
-    supplier: faces.supplier.find((s) => s.id === supplier) ?? null,
-  };
-}
+/** Who is behind each pin so far. */
+export const peopleNow = (state: ChargenState): YourPeople =>
+  peopleOf(youOf(state), state.castPlan);
 
 /** Put somebody behind a pin. Friends and enemies are the campaign's own cast. */
 export function pinUp(state: ChargenState, pin: Pin, id: string): Patch {
@@ -121,11 +107,6 @@ export function pinUp(state: ChargenState, pin: Pin, id: string): Patch {
   }
 }
 
-/** What the enemy lost, the way somebody would say it. */
-export function lootOf({ name, danger }: { name: string; danger: number }): string {
-  const taken = takenFrom(name, danger);
-  return "name" in taken ? `the ${taken.name.toLowerCase()}` : "the money";
-}
 export const dangerSays = (danger: number) => dangerOf(danger);
 
 // ── What they're made of ─────────────────────────────────────────────────
@@ -176,14 +157,8 @@ export function nightNow(state: ChargenState): {
   cast: NightCast;
   actor: NightActor;
 } | null {
-  const { friend, enemy } = peopleNow(state);
-  const { night, from } = youOf(state);
-  if (!friend || !enemy || !from) return null;
-  return {
-    soFar: night ?? { id: nightFor(enemy.name, from).id, turns: [] },
-    cast: { enemy: enemy.name, friend: friendOf(friend)!.calls, loot: lootOf(enemy) },
-    actor: actorNow(state),
-  };
+  const theirs = nightOfTheirs({ you: youOf(state), people: peopleNow(state) });
+  return theirs && { ...theirs, actor: actorNow(state) };
 }
 /** Which part of it is on the table: the next one, or the one that has just happened. */
 export function nightBeat(state: ChargenState, came: boolean): number {

@@ -1,9 +1,9 @@
 # Character creation, rebuilt
 
-A plan, written 2026-12-28 at the owner's request. **Part 1 is built, on `/test-create`, and waits for the
-owner to play it** ([what stands in for what](#part-1-as-built)). Parts 2 to 4 are not. Revised the same day after checking its promises against the code
-([what that changed](#what-a-second-look-changed)). The clickable mock-up is linked from the pull request; the paste-ready image prompts are in
-[character-creation-art.md](character-creation-art.md).
+A plan, written 2026-12-28 at the owner's request, and revised the same day after checking its promises against the code
+([what that changed](#what-a-second-look-changed)). **Parts 1 to 3 are built**: the first eleven scenes on `/test-create`
+([part 1](#part-1-as-built), [part 2](#part-2-as-built)), and a game that acts on every answer ([part 3](#part-3-as-built)).
+Part 4 is not. The paste-ready image prompts are in [character-creation-art.md](character-creation-art.md).
 
 ## The idea
 
@@ -268,9 +268,9 @@ No migration is needed. New answers ride in the general Lifepath JSON the way `c
   street taught you on top of the 86.
 - **What the GM is told** is one line, "Who they are", under its own cap in `packetBudget.ts`. It changes the prompt, so
   `ONE_GM_VERSION` goes up.
-- **The want** is three more kinds of goal in `engine/goals.ts` read from events that exist. That file says it is a price list
-  and not a quest board. This bends that: the player picks it, once, and the engine only measures it. The owner should say
-  yes to that on purpose.
+- **The want** is measured in `engine/wants.ts`, off events that exist. Its neighbor `engine/goals.ts` says it is a price list
+  and not a quest board. This bends that: the player picks it, once, and the engine only measures it. The owner said yes to
+  that on purpose.
 - **The figure** is up to 5 MB of models and pictures on top of the page (measured on a dev server, where some came down
   twice). It starts loading during scene 2, behind the silhouette. No 3D on the device, or a slow line, gets a still and
   every choice still works.
@@ -382,8 +382,7 @@ and [a desktop](character-creation/part-2-desktop.jpg).
 - The last page is gone. The story is read back one card at a time, large, on its own picture, and then all of it on one page.
 
 **What each answer does.** Everything is an answer on the draft, and the old Lifepath rows are filed with it, so the save,
-the cast and the prompts read a complete character. **Nothing in the game acts on the new part of it yet: that is part 3.**
-What the cards promise is therefore a promise until then, and `/create` is not switched over before it is kept.
+the cast and the prompts read a complete character. What the cards promise, [part 3](#part-3-as-built) keeps.
 
 - **Where you're from**: eight, over `origins.json`. The street's Skill is two levels on top of the points, never past 6.
 - **Your people**: `your-people.json`. A dangerous enemy leaves something better, picked for whoever lost it.
@@ -406,3 +405,39 @@ What the cards promise is therefore a promise until then, and `/create` is not s
 **Stand-ins.** Eight pictures of where you're from, six of what you want and nine of the bad nights show places the game
 already has. Their prompts are sets 4, 5 and 8 of [the art list](character-creation-art.md); the nine were rewritten to match
 the nights as written.
+
+## Part 3, as built
+
+The game keeps what the cards say, for a character who has the answers. Nobody can save one yet, so **it is first played with
+part 4**. Somebody made on `/create` plays exactly as before, but for the one rule at the end of this. Picture:
+[what you want, on a phone](character-creation/part-3.jpg), with made-up progress.
+
+| The card            | What a campaign does with it                                                                                                                                                         |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Where you're from   | The district is on their map, the street's Skill is on their sheet, and one organization starts a step colder.                                                                       |
+| Has your back       | One promise open from the first day. In a fight, or on a big job, they do the thing they are good at.                                                                                |
+| Wants you dead      | What they left is in the character's pocket. The danger sets how soon they move, and how often they are in a job.                                                                    |
+| Pays you            | In the phone and warm. Some of the work on offer is theirs: they ring, haggle and remember. Whoever they are against is colder. A second fixer costs something with the first, once. |
+| Supplies you        | A regular at a real shop, back room open, and a favor owed. Or one strange find and no shop.                                                                                         |
+| The bad night       | A debt with a price on it, whoever saw, and what the character did about it, as things people remember.                                                                              |
+| How you look        | +1, by name on the check card, when they talk to people somewhere their clothes belong.                                                                                              |
+| The story read back | The Game Master and the first screen know it, in the same words, less whatever was struck out.                                                                                       |
+| What you want       | A strip under the character's face and a card in Within reach: three rungs, what is done, and the one thing next.                                                                    |
+
+**What you want**, up close. Every rung is read off something the game already records, on every load, and written down
+once. It stays theirs if the friend cools off or the home is given up. The Game Master is told what it is and how far along
+they are, and can never hand one over. Who wants in somewhere is asked whose door it is, once, and good work near that
+organization is noticed there. Who wants blood finds them by asking around and winning, and is then told where they will be.
+The last rung is a headline, something for the home, and people who have heard.
+
+**Different from the plan**
+
+- The want is a file of its own, beside `goals.ts` and not in it.
+- Whoever gives up in a fight counts as finished with, like whoever goes down. Whoever runs does not.
+- **Reputation 7 can be reached now, by everybody.** One job still goes as far as 6. Somebody already there who has a second
+  night nearly as big is at 7. Before this nothing earned it, and the last rung of "A name" is Reputation 7.
+
+**Checked.** A campaign is started in memory for every origin, friend, enemy at every danger, payer, supplier and bad night,
+and what the card said is looked for (`startingLife.test.ts`). Every rung of every want is reached by all ten Roles
+(`wants.test.ts`). A write that fails halfway, a second tab and a second load give nothing twice. **Not checked:** the changed
+prompts have not been run with a real model, which costs money.

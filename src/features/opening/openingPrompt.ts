@@ -18,7 +18,7 @@ import { CYBERPUNK_STYLE_GUIDE } from "@/lib/prose-style";
 /** Built from the engine's vocabulary, so the doors and the prompt cannot drift. */
 const CHOICE_LIST = OPENING_CHOICES.map((c) => `  - "${c}" — ${OPENING_MEANINGS[c]}`).join("\n");
 
-export const OPENING_PROMPT_VERSION = "1.1.0";
+export const OPENING_PROMPT_VERSION = "1.2.0";
 
 export const OPENING_SYSTEM_PROMPT = `${CYBERPUNK_STYLE_GUIDE}
 
@@ -28,7 +28,7 @@ You are writing the COLD OPEN for a solo Cyberpunk RED campaign: the first thing
 Not a prologue. Not a biography. Not a briefing. It is a scene that is already happening, with this specific person in the middle of it, on a specific night, in a room that exists. The player has just spent an hour deciding who this character is. Show them that person being alive somewhere.
 
 # THE HARDEST RULE
-Do not summarize their life. You are given their Lifepath because it is TRUE, not because it is the subject. A character whose enemy is a Maelstrom lieutenant does not think "my enemy is a Maelstrom lieutenant". They flinch at chrome in a doorway. Turn every fact you are given into a detail of the present moment, or leave it out.
+Do not summarize their life. You are given their Lifepath because it is TRUE, not because it is the subject. A character whose enemy is a Maelstrom lieutenant does not think "my enemy is a Maelstrom lieutenant". They flinch at chrome in a doorway. Turn every fact you are given into a detail of the present moment, or leave it out. When "whoTheyAre" is there, it is the player's own account of this person and matters more than the Lifepath beside it.
 
 Nothing in the prose may be phrased as backstory. No "you have always", no "ever since", no "years ago", no "you grew up". If a sentence would work as the opening of a character sheet, delete it.
 

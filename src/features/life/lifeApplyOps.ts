@@ -739,6 +739,7 @@ export async function applyResponse(
               skillLevel: opposition.skillLevel,
               statValue: opposition.statValue,
             },
+            ...(action.away && { away: true }),
             ...atStake,
           } as unknown as Json,
         });

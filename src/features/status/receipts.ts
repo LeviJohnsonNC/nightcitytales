@@ -56,6 +56,8 @@ export type TurnSnapshot = {
   sheet?: { key: string; headline: string; tone: ReceiptTone }[];
   /** What nobody can buy that is at home, by its place in the catalogue, and its name. */
   given?: Record<string, string>;
+  /** What each rung of what they want says once it is reached. Nothing for one that is not. */
+  want?: (string | null)[];
 };
 
 export function snapshotOf(input: {
@@ -70,6 +72,7 @@ export function snapshotOf(input: {
   climb?: { reputation: number; tierIndex: number; tierName: string };
   sheet?: { key: string; headline: string; tone: ReceiptTone }[];
   given?: Record<string, string>;
+  want?: { rungs: { done: boolean }[]; landed: string[] } | null;
 }): TurnSnapshot {
   const people: TurnSnapshot["people"] = {};
   for (const npc of input.npcs) {
@@ -110,6 +113,9 @@ export function snapshotOf(input: {
       : {}),
     ...(input.climb ? { climb: input.climb } : {}),
     ...(input.given ? { given: input.given } : {}),
+    ...(input.want
+      ? { want: input.want.rungs.map((r, i) => (r.done ? input.want!.landed[i]! : null)) }
+      : {}),
     ...(input.sheet
       ? { sheet: input.sheet.map((i) => ({ key: i.key, headline: i.headline, tone: i.tone })) }
       : {}),
@@ -252,6 +258,12 @@ export function receiptsBetween(before: TurnSnapshot, after: TurnSnapshot): Rece
     if (was && was.how === now.how) continue;
     out.push({ key: `matter:${id}`, ...matterReceipt(now) });
   }
+
+  // The best news there is: a step nearer the one thing they came for.
+  if (before.want)
+    (after.want ?? []).forEach((says, i) => {
+      if (says && !before.want![i]) out.push({ key: `want:${i}`, text: says, tone: "good" });
+    });
 
   // What the city printed about it. A headline the sheet did not carry a moment
   // ago is the world answering what the turn just did, and the one place that

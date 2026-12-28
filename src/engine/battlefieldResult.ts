@@ -23,6 +23,8 @@ type BattlefieldInput = {
       key: string;
       position: Point;
       exitReason?: "dead" | "withdrawn";
+      /** How it was left with somebody who is out of it on their own two feet. */
+      contactOutcome?: string;
     }
   >;
 };
@@ -42,6 +44,7 @@ export function battlefieldResult(input: BattlefieldInput) {
       woundState: actor.woundState,
       position: input.data[actor.id]?.position ?? null,
       disposition: combatantDisposition(actor.defeated, input.data[actor.id]?.exitReason),
+      ...(input.data[actor.id]?.contactOutcome === "surrendered" && { gaveUp: true }),
     })),
     objects: coverStatuses(input.arena, input.cover).map((cover) => ({
       id: cover.piece.id,

@@ -68,7 +68,8 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   [3D cast](docs/character-cast/REVIEW.md) shows what carries between the mirror,
   the apartment, the people you meet and the close-ups in a fight.
 - A new way to make a character is being built beside the old one: [the plan](docs/character-creation-plan.md). Try the first
-  two acts in `/test-create`, with no account. With one, your picture is painted.
+  two acts in `/test-create`, with no account. With one, your picture is painted. The game already acts on every answer,
+  and `/create` moves over with the last part.
 - [Night City After Dark](docs/after-dark.md) lights the moving board and the apartment.
   Follow the flash of a shot across nearby cover or watch a passing vehicle light the room.
   At home, press F or use the focus button to follow your character. Hide the controls to

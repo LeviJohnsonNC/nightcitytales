@@ -60,7 +60,7 @@ export type Good = {
   shop?: string;
   /** Never sold at all: a trophy for something that happened, what their Role has at home, or
    * something a pet came back with. */
-  given?: "trophy" | "role" | "find";
+  given?: "trophy" | "role" | "find" | "want";
   /** What a Role's own piece has on it at each of its four sizes, smallest first. */
   grows?: readonly string[];
   /** It shows what they really own. */
@@ -175,6 +175,8 @@ export const GOODS: readonly Good[] = [...DATA.goods, ...GIVEN.goods];
 /** Everything there is to earn, and how much of a thing each takes. */
 export const TROPHIES = GIVEN.goods.filter((g) => g.given === "trophy");
 export const TROPHIES_AFTER = GIVEN.after;
+/** The one thing for whoever got what they wanted. Everybody only wants one of these. */
+export const WANTED = GIVEN.goods.filter((g) => g.given === "want");
 /** What one of them might bring home. */
 export const FINDS = GIVEN.goods.filter((g) => g.given === "find");
 /** The Rank each size of a Role's own piece starts at. */

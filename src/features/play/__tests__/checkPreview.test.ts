@@ -254,3 +254,48 @@ describe("what the kit prints", () => {
     ).not.toContainEqual({ label: "Medscanner", value: 2 });
   });
 });
+
+describe("dressed for the room", () => {
+  const dressed = (outfit: string | null): FullCharacter => ({
+    ...character("solo", 4, [["persuasion", 2]]),
+    lifepath: { general: { you: { outfit } } } as unknown as FullCharacter["lifepath"],
+  });
+  const lobby = { ...campaign(), location_key: "n4" } as Campaign;
+  const ROOM = { label: "Dressed for the room", value: 1 };
+  const seen = (
+    outfit: string | null,
+    over: Partial<PendingCheck> = {},
+    skill = "persuasion",
+    at = lobby,
+  ) => {
+    const who = dressed(outfit);
+    const args = input(who, pendingFor(skill, who, over), vitals("unwounded"), 0, at);
+    const preview = previewPendingCheck(args)!;
+    const roll = rollPendingCheck(args);
+    if (roll.kind === "dv") expect(roll.result.modifier).toBe(preview.base);
+    else expect(roll.result.actor.modifier).toBe(preview.base);
+    return preview;
+  };
+  it("is on the card by name, in the chance, and in the roll", () => {
+    const [right, wrong] = [seen("businesswear"), seen("gang_colors")];
+    expect(right.helps).toEqual([ROOM]);
+    expect(right.modifiers).toEqual([ROOM]);
+    expect(right.base).toBe(wrong.base + 1);
+    expect(right.percent).toBeGreaterThan(wrong.percent);
+  });
+  it("costs nothing where they stand out, and is nothing to somebody never asked", () => {
+    expect(seen("gang_colors").modifiers).toEqual([]);
+    expect(seen(null).base).toBe(seen("gang_colors").base);
+  });
+  it("is no help with a lock, or down a phone", () => {
+    expect(seen("businesswear", {}, "perception").helps).toEqual([]);
+    expect(seen("businesswear", { away: true }).helps).toEqual([]);
+  });
+  it("is not counted again when the suit is already on their side by name", () => {
+    const suit = { label: "Businesswear Jacket", value: 1 };
+    expect(seen("businesswear", { edges: [suit] }).helps).toEqual([suit]);
+    // Something else they have on show is something else.
+    const voice = { label: "AudioVox", value: 1 };
+    expect(seen("businesswear", { edges: [voice] }).helps).toEqual([voice, ROOM]);
+  });
+});

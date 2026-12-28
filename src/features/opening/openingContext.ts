@@ -18,6 +18,7 @@ import {
   roleAffordance,
   type CastMember,
 } from "@/engine";
+import { storyOf } from "@/features/campaign/you";
 import { lifestyleRates, paidThroughDay } from "@/features/downtime/downtimeModel";
 import type { Campaign, CampaignVitals, FullCharacter } from "@/lib/backend";
 
@@ -53,6 +54,8 @@ export type OpeningFacts = {
   roleAbility: string | null;
   /** The building they actually live in, and the neighbourhood around it. */
   home: { name: string; blurb: string } | null;
+  /** What they told their fixer about themselves. Missing for a character who was never asked. */
+  whoTheyAre?: string;
   district: { name: string; blurb: string; security: string; gangs: string[] } | null;
   housing: string;
   lifestyle: string;
@@ -185,6 +188,7 @@ export function buildOpeningFacts(input: {
   const district = homeKey ? districtOfPlace(homeKey) : undefined;
   const ties = lifepathTies(character);
   const affordance = roleAffordance(character.character.role);
+  const story = storyOf(character);
 
   return {
     name: character.character.name,
@@ -192,6 +196,7 @@ export function buildOpeningFacts(input: {
     role: character.character.role ?? null,
     roleAbility: character.roleAbility?.ability_id?.replace(/_/g, " ") ?? null,
     home: place ? { name: place.name, blurb: place.blurb } : null,
+    ...(story && { whoTheyAre: story }),
     district: district
       ? {
           name: district.name,

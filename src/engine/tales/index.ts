@@ -230,6 +230,8 @@ export type Past = {
   ties: readonly TaleTie[];
   /** Factions that would like a word with them. */
   foes: readonly string[];
+  /** Whoever is ringing about it: whose work they have, and who that is always against. */
+  from?: { from: string | null; not: string | null };
   after?: string | null;
   /** Names that are somebody else's already. */
   taken: readonly string[];
@@ -237,6 +239,12 @@ export type Past = {
   knows: ReadonlySet<string>;
 };
 const LOOKS = 24;
+/** Whether a faction's own people are in one, by what the job calls them. */
+export function hasTheir(id: string, faction: string | null): boolean {
+  const theirs = Object.values(data.crews).find((c) => "faction" in c && c.faction === faction);
+  const all = theirs && JSON.stringify(taleStory(id)).toLowerCase();
+  return !!all && all.includes(theirs.name.toLowerCase());
+}
 /** The next one: a plot they have not seen for longest, about something it was not about the
  * last time, on ground they know if there is a choice, with nobody in it who shares a name with
  * somebody they have met. */
@@ -249,7 +257,14 @@ export function nextTale(
   const seen = past.offered.flatMap((id) => readTaleId(id)?.plot ?? []);
   const last = (plot: string) => seen.lastIndexOf(plot);
   const oldest = Math.min(...PLOTS.map((p) => last(p.id)));
-  const plots = PLOTS.filter((p) => last(p.id) === oldest);
+  const due = PLOTS.filter((p) => last(p.id) === oldest);
+  // Somebody with a side in things rings about the ones that are against the other side.
+  const { from: side, not: rival } = past.from ?? { from: null, not: null };
+  const about = due.filter(
+    ({ id }) =>
+      rival && hasTheir(taleId({ plot: id, seed: 1, tier: past.tier, foe: rival }), rival),
+  );
+  const plots = about.length ? about : due;
   const plot = plots[Math.floor(rng() * plots.length)]!;
   const before = [...past.offered].reverse().find((id) => readTaleId(id)?.plot === plot.id);
   const was = before ? truthIn(before) : null;
@@ -257,7 +272,7 @@ export function nextTale(
   const one = <T>(list: readonly T[], odds: number): T | undefined =>
     list.length && rng() < odds ? list[Math.floor(rng() * list.length)] : undefined;
   const tie = one(past.ties, data.past.tie);
-  const foe = one(past.foes, data.past.foe);
+  const foe = rival ?? one(past.foes, data.past.foe);
   const after = past.after && rng() < data.past.after ? past.after : undefined;
   const drawn = Array.from({ length: LOOKS }, () =>
     taleId({
@@ -286,7 +301,8 @@ export function nextTale(
     const spot = story.spots.find((s) => s.id === story.offer.spot)!;
     return (
       (hired && past.foes.includes(hired) ? 0 : 100) +
-      (truthIn(id) !== was ? 50 : 0) -
+      (truthIn(id) !== was ? 50 : 0) +
+      (side && hasTheir(id, side) ? 0 : 60) -
       alike * 2 +
       (past.knows.has(inDistrict(spot.placeKey)) ? 1 : 0)
     );

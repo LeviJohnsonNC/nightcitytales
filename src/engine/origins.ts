@@ -53,6 +53,8 @@ export const ORIGINS = data.from as unknown as Origin[];
 export const WANTS = data.wants as unknown as Want[];
 /** How many Levels the street teaches for nothing. */
 export const STREET_LEVELS: number = data.streetLevels;
+/** What growing up there takes off whoever does not care for their kind. */
+export const ORIGIN_COLDER: number = data.colder;
 
 export const originOf = (id: string | null | undefined): Origin | null =>
   ORIGINS.find((o) => o.id === id) ?? null;

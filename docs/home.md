@@ -153,6 +153,8 @@ Seven, each a row in `homes` (`home-goods.json`) with a size, walls, windows, wh
 - **Nothing is stored for it.** `givenTo` works out what they have earned each time Life loads, and `withGiven` puts
   what is not at home yet in a box by the door. Somebody who has been playing for weeks comes home to a few boxes. Once it is
   in the room it stays, whatever happens to the rows it came from. A receipt in the scene says when one turns up.
+- **What they wanted.** Somebody who said what they want, in the interview, has one more thing to put on a shelf once
+  all three rungs of it are theirs. It is given the same way and kept by the same rules.
 - **A Role's own piece** comes with the Role and gets better at Ranks 5, 7 and 9. A Tech's workbench opens the
   bench they already build at. All ten are the best thing to [get ready for a job](#reasons-to-go-home) with.
 - **The gun rack** (500eb, ordered from home) shows up to seven weapons they really own, dearest first, each drawn as

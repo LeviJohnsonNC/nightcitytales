@@ -185,6 +185,42 @@ export const PAPERS: Record<string, Paper> = {
     c.strokeRect(w * 0.06, h * 0.1, w * 0.88, h * 0.8);
     set(c, words || "0", [w * 0.12, h * 0.16, w * 0.76, h * 0.7], { color: "#f2ead6" });
   },
+  w_name(c, w, h, color, words) {
+    fill(c, "#17131c", 0, 0, w, h);
+    fill(c, color, w * 0.05, h * 0.035, w * 0.9, h * 0.93);
+    c.strokeStyle = "#e0b45a";
+    c.lineWidth = 3;
+    c.strokeRect(w * 0.08, h * 0.055, w * 0.84, h * 0.89);
+    set(c, "DRINKS", [w * 0.16, h * 0.08, w * 0.68, h * 0.12], { color: "#e0b45a" });
+    for (let i = 0; i < 5; i++) {
+      const y = h * (0.26 + i * 0.135);
+      const theirs = i === 2;
+      if (theirs) {
+        fill(c, "#ff3d6e", w * 0.11, y - h * 0.025, w * 0.78, h * 0.12);
+        set(c, words || "YOU", [w * 0.14, y - h * 0.02, w * 0.72, h * 0.11], { color: "#fff4ea" });
+        continue;
+      }
+      fill(c, "#d9cfe0", w * 0.14, y, w * (0.3 + some(i + 2) * 0.2), h * 0.022);
+      fill(c, "#8f8798", w * 0.14, y + h * 0.04, w * (0.46 + some(i + 9) * 0.16), h * 0.012);
+      fill(c, "#e0b45a", w * 0.78, y, w * 0.08, h * 0.022);
+    }
+  },
+  w_inside(c, w, h, color, words) {
+    fill(c, color, 0, 0, w, h);
+    fill(c, "rgba(255,255,255,.2)", 0, 0, w, h * 0.35);
+    c.strokeStyle = "#5a4312";
+    c.lineWidth = 3;
+    c.strokeRect(w * 0.02, h * 0.1, w * 0.96, h * 0.8);
+    set(c, words || "YOU", [w * 0.06, h * 0.16, w * 0.88, h * 0.68], { color: "#241a06" });
+  },
+  w_truth(c, w, h) {
+    fill(c, "#e9e2cf", 0, 0, w, h);
+    c.strokeStyle = "#8c2a22";
+    c.lineWidth = 4;
+    c.strokeRect(w * 0.05, h * 0.1, w * 0.9, h * 0.8);
+    set(c, "DO NOT COPY", [w * 0.1, h * 0.16, w * 0.8, h * 0.4], { color: "#8c2a22" });
+    print(c, w * 0.12, h * 0.64, w * 0.76, h * 0.2, 7);
+  },
   t_deed(c, w, h) {
     fill(c, "#ece2c8", 0, 0, w, h);
     c.strokeStyle = "#7d6a3a";

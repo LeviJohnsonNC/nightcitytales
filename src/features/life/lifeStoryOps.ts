@@ -248,7 +248,13 @@ export async function settleStory(bundle: LifeBundle): Promise<void> {
   const met = closing.pays > 0 && closing.brokerStanding >= 0;
   // Somebody who saw it through beside them thinks the more of them for it.
   const partner = met && partnerNow(bundle);
-  if (partner)
+  if (partner) {
+    // Whoever came at them does not count. Anybody else who did not go home does.
+    const came = story.fights
+      .filter((f) => now.flags.has(`${f.id}.over`))
+      .flatMap((f) => f.who.map((w) => w.who));
+    const lost = story.people.some((p) => now.flags.has(`${p.id}.dead`) && !came.includes(p.id));
+    if (!lost) closing.story.home = true;
     closing.story.keeps.push({
       id: partner.id,
       name: partner.name,
@@ -257,6 +263,7 @@ export async function settleStory(bundle: LifeBundle): Promise<void> {
       look: {},
       at: "",
     });
+  }
   const next = closeTheStory(mission, runtime, met);
   if (next !== runtime) await saveMissionRuntime(campaign.id, next);
   await settleMission({ campaign, character, agreedPayout: payout }, next, mission, met, closing);
