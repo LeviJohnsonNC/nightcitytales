@@ -167,29 +167,29 @@ test("a later edition displaces the selected story and a campaign swap closes ev
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  const errors = await apartment(page, "screens=none&paper=leak");
+  const errors = await apartment(page, "screens=none&paper=story");
   await status(page);
-  const [leak] = await headlines(page);
-  expect(leak?.kicker).toBe("LEAKED FILE");
+  const [told] = await headlines(page);
+  expect(told?.kicker).toBe("FRONT PAGE");
   const from = await state(page);
-  expect(from.seen).toBe(String(leak!.seq));
+  expect(from.seen).toBe(String(told!.seq));
   await button(page, "Broadcast").click();
   await button(page, "City desk").click();
   const tv = page.locator(".nc-viewer");
-  await correct(tv.locator("article"), leak!);
+  await correct(tv.locator("article"), told!);
   expect(await tv.ariaSnapshot()).not.toContain("Sable");
   await button(page, /^Read cutting/).click();
   const clip = page.locator(".nc-cutting");
-  await correct(clip.locator("article"), leak!);
+  await correct(clip.locator("article"), told!);
   expect(await clip.ariaSnapshot()).not.toContain("Sable");
   expect(await state(page)).toEqual(from);
   await page.evaluate(() => window.broadcastFixture.refresh());
   await expect(clip).toHaveCount(0);
   await button(page, "City desk").click();
   const [fresh] = await headlines(page);
-  expect(fresh?.key).not.toBe(leak!.key);
+  expect(fresh?.key).not.toBe(told!.key);
   await correct(tv.locator("article"), fresh!);
-  await expect(tv).not.toContainText(leak!.headline);
+  await expect(tv).not.toContainText(told!.headline);
   await button(page, /^Read cutting/).click();
   await correct(clip.locator("article"), fresh!);
   await page.evaluate(() => window.broadcastFixture.swap());
@@ -212,15 +212,15 @@ test("an open apartment refreshes its cutting and releases the set on a campaign
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  const errors = await apartment(page, "paper=leak");
+  const errors = await apartment(page, "paper=story");
   await home(page);
   const from = await state(page);
-  const [leak] = await headlines(page);
+  const [told] = await headlines(page);
   const tv = page.locator(".nc-viewer");
   const clip = page.locator(".nc-cutting");
   await button(page, "Watch TV").click();
   await button(page, "City desk").click();
-  await correct(tv.locator("article"), leak!);
+  await correct(tv.locator("article"), told!);
   // Put this edition on an actual wall. Its last frame would otherwise
   // remain visible behind the viewer until the room resumes drawing.
   await escape(page);
@@ -231,7 +231,7 @@ test("an open apartment refreshes its cutting and releases the set on a campaign
   });
   await button(page, "Watch TV").click();
   await button(page, /^Read cutting/).click();
-  await correct(clip.locator("article"), leak!);
+  await correct(clip.locator("article"), told!);
   await page.evaluate(() => window.broadcastFixture.refresh());
   await expect(clip).toHaveCount(0);
   await expect(tv.locator(".nc-glass")).toHaveAttribute("data-show", "vellum");
@@ -243,9 +243,9 @@ test("an open apartment refreshes its cutting and releases the set on a campaign
   await expect(page.locator(".nc-viewer:focus-within")).toBeVisible();
   await page.keyboard.press("ArrowRight");
   const [next] = await headlines(page);
-  expect(next!.key).not.toBe(leak!.key);
+  expect(next!.key).not.toBe(told!.key);
   await correct(tv.locator("article"), next!);
-  expect(await tv.ariaSnapshot()).not.toContain(leak!.headline);
+  expect(await tv.ariaSnapshot()).not.toContain(told!.headline);
   await button(page, /^Read cutting/).click();
   await correct(clip.locator("article"), next!);
   expect(await state(page)).toEqual(from);
@@ -784,7 +784,7 @@ test("a failed room texture leaves the real controls and an anonymous desk intac
   isMobile,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  const errors = await apartment(page, "paper=leak&screens=crt");
+  const errors = await apartment(page, "paper=story&screens=crt");
   await page.evaluate((failCanvas) => {
     if (!failCanvas) {
       const original = WebGL2RenderingContext.prototype.texImage2D;
@@ -835,11 +835,11 @@ test("a failed room texture leaves the real controls and an anonymous desk intac
     });
   if (!isMobile) expect(await page.evaluate(() => window.failedTextureAlive?.())).toBe(false);
   const from = await state(page);
-  const [leak] = await headlines(page);
+  const [told] = await headlines(page);
   const watch = button(page, "Watch TV");
   await watch.click();
   await button(page, "City desk").click();
-  await correct(page.locator(".nc-desk"), leak!);
+  await correct(page.locator(".nc-desk"), told!);
   expect(await page.locator(".nc-viewer").ariaSnapshot()).not.toContain("Sable");
   await escape(page);
   await expect(watch).toBeFocused();

@@ -58,7 +58,7 @@ for (const district of DISTRICTS)
           }
 
 let quiet = 0,
-  leaks = 0;
+  told = 0;
 for (let seed = 1; seed <= 128; seed++) {
   const mission = generateJob(seed);
   const data = {
@@ -70,14 +70,17 @@ for (let seed = 1; seed <= 128; seed++) {
   const job = { id: "job-" + seed, seq: 1, type: "job_settled", data };
   assert.equal(verify(job), undefined);
   quiet++;
-  if (mission.investigation && mission.offer) {
-    const leaked = { ...data, evidenceEnding: "leaked" };
-    assert.equal(verify({ ...job, data: leaked })?.item.kicker, "LEAKED FILE");
-    leaks++;
-  }
+  // A story writes its own headline, whoever did it.
+  const story = {
+    id: "test",
+    title: "Unprinted",
+    news: { headline: "A sign", deck: "It is lit." },
+  };
+  assert.equal(verify({ ...job, data: { ...data, story } })?.item.kicker, "FRONT PAGE");
+  told++;
 }
-assert.ok(leaks && place.inPrint && place.archive && place.empty);
-console.log({ place, quiet, leaks });
+assert.ok(told && place.inPrint && place.archive && place.empty);
+console.log({ place, quiet, told });
 // Optional layout census. "here" uses the venue's own map. Other values
 // describe possible nearby spots. These counts precede camera and light culling.
 if (process.argv.includes("--streets")) {
