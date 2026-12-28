@@ -1,4 +1,4 @@
-**Character cast · 2026-12-28 21:59 UTC** · [PR #603](https://github.com/LeviJohnsonNC/nightcitytales/pull/603) · codex/character-cast-fittings from the approved 487d3933 (#601), isolated checkout in /private/tmp/nct-four-integration-01a2af4d. [Milestone 6 progress, evidence and next steps](character-cast/PROGRESS.md). Runtime c63a4f56 pushed. [Review panels and measurements](character-cast/REVIEW.md) and the wardrobe test fix ready for the branch. Finish the browser suite and final CI. Owner merges.
+**Character cast · 2026-12-28 22:06 UTC** · [PR #603](https://github.com/LeviJohnsonNC/nightcitytales/pull/603) · codex/character-cast-fittings from the approved 487d3933 (#601), isolated checkout in /private/tmp/nct-four-integration-01a2af4d. [Milestone 6 progress, evidence and next steps](character-cast/PROGRESS.md). Runtime c63a4f56 and [review panels and measurements](character-cast/REVIEW.md) at 38b39297 pushed. All 53 applicable browser cases passed across corrected runs. Check final CI and review #603, which includes #601. Owner merges.
 
 # Character creation, rebuilt: part 2 built · 28 December 2026 18:10 UTC
 

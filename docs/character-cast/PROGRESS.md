@@ -39,7 +39,9 @@ Approved starting point [#601](https://github.com/LeviJohnsonNC/nightcitytales/p
 
 - 2026-12-28 21:59 UTC. The production camera also saved a full-size PNG, hid and restored the controls and returned to decorating in Chromium and WebKit, phone-sized and desktop. Trace inspection showed that the wardrobe test kept waiting for `evening.bin` after selecting a duster. The live game correctly loaded `duster.bin` and `duster.webp`. Corrected the mesh expectation. Both production wardrobe tests, typecheck, targeted lint and formatting passed. Reviewed the four WebP comparison panels and linked the review. The offline turntable, matched lens, gear controls and new stills passed `showcase6` on both engines, including fresh 320 and 390 px WebKit layouts. Chromium also passed without WebGL.
 
+- 2026-12-28 22:06 UTC. `38b39297` includes the wardrobe assertion and the review panels. Both GitHub checks passed. Of 60 targeted Playwright cases, the production run had 48 passes, seven layout skips and five failures. Four camera cases use the development-only `window.homeStage` handle. The other failure was the desktop duster assertion above. All five passed with `--last-failed` in development. Both corrected wardrobe cases also passed in production. Compared every tracked model file against the production build, including the ten sheets under `room/`. All 408 matched byte for byte. Verified review links. No runtime changes since `c63a4f56`.
+
 ## Remaining
 
-- Finish the rest of the browser suite and record results. The previous wardrobe expectation and the two dev-only camera checks have passed in the corrected runs. Check the PR and CI after the final push. Owner merges.
-- Physical phone and signed-in hosted continuity still need a device review.
+- Check GitHub for the final documentation commit and review #603. It contains the pilot commits through #601. Leave merging to the owner.
+- Check hosted delivery, a signed-in campaign resume and sustained performance on a physical phone. The local review uses fixtures and desktop hardware.
