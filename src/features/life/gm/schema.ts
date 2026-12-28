@@ -332,6 +332,9 @@ const inAStory = z
           .strict(),
       )
       .max(8),
+    /** Everywhere the player knows to look for it, and what each may be called. The GM is not
+     * told: it is for reading where they said they are going. */
+    places: z.array(z.object({ at: key, names: z.array(line).max(3) }).strict()).max(30),
   })
   .strict();
 

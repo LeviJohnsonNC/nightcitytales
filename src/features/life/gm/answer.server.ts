@@ -77,6 +77,7 @@ import {
   storyFightRoom,
   storyFightWith,
   storyPeople,
+  storyPlace,
   storyResist,
   storyShown,
   storyStakes,
@@ -298,8 +299,12 @@ function tripFrom(ask: GmAsk, go: GmTurn["go"]): LifeProposedAction | null {
   const meant = (r: { name: string; at: string }) =>
     isRoomNamed(r.name, said) && (roomKey(r.name).includes(" ") || isRoomNamed(byName(r.at), said));
   if (!resolveDestination(said) && here.some(meant)) return null;
-  const flat = resolveDestination(said) ? undefined : elsewhere.find(meant);
-  const place = flat ? flat.at : said;
+  const known = !!resolveDestination(said);
+  const flat = known ? undefined : elsewhere.find(meant);
+  // Somewhere the job goes, by whatever the job calls it.
+  const theirs = known || flat ? undefined : storyPlace(ask.story, said);
+  if (theirs && theirs === ask.location) return null;
+  const place = flat?.at ?? theirs ?? said;
   // "Their home", "home, to bed": the engine knows which door that is.
   const to = !resolveDestination(place) && /\bhome\b/i.test(place) ? "home" : place;
   const kind = go.kind.trim().toLowerCase();

@@ -216,8 +216,33 @@ describe("destinations", () => {
     expect(resolveDestination("The Afterlife")).toBe("b1");
     expect(resolveDestination("b1")).toBe("b1");
     expect(resolveDestination("O")).toBe("kabuki");
-    expect(resolveDestination("Atlantis")).toBeUndefined();
+    expect(resolveDestination("The Moon")).toBeUndefined();
     expect(resolveDestination("")).toBeUndefined();
+  });
+
+  it("takes a name however it was typed", () => {
+    expect(resolveDestination("Bear's")).toBe("g3");
+    expect(resolveDestination("maria's")).toBe(resolveDestination("María’s"));
+    expect(resolveDestination("Merrill Asukaga & Finch Offices")).toBe(
+      resolveDestination("Merrill, Asukaga & Finch Offices"),
+    );
+  });
+
+  it("takes a name cut short when only one place could be meant", () => {
+    expect(resolveDestination("Atlantis")).toBe("g6");
+    expect(resolveDestination("the Union Chapel")).toBe(
+      resolveDestination("Union Chapel Building"),
+    );
+    expect(resolveDestination("the Symphony Hall")).toBe(
+      resolveDestination("Night City Symphony Hall"),
+    );
+  });
+
+  it("does not guess between two, or take a kind of place for a name", () => {
+    for (const said of ["the university", "medical center", "Night City", "City Police Precinct"])
+      expect(resolveDestination(said), said).toBeUndefined();
+    for (const said of ["a pharmacy", "the clinic", "any bar", "church", "an Innovation Hub"])
+      expect(resolveDestination(said), said).toBeUndefined();
   });
 
   it("resolves the geography the map names but the location list does not", () => {
@@ -530,7 +555,7 @@ describe("travel intent", () => {
   });
 
   it("refuses a name that is not on the map", () => {
-    expect(resolveTravelIntent({ from: "little_europe", destination: "Atlantis" }).ok).toBe(false);
+    expect(resolveTravelIntent({ from: "little_europe", destination: "The Moon" }).ok).toBe(false);
   });
 });
 
