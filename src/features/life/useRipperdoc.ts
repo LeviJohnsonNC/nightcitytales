@@ -1,3 +1,4 @@
+import { homeTurf } from "@/features/campaign/you";
 import { useMemo, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -7,6 +8,8 @@ import {
   getCyberware,
   hasCyberware,
   installQuantity,
+  looseChrome,
+  partsCost,
   planCyberwarePlacement,
 } from "@/engine";
 import { castMemberInRole } from "@/features/campaign/castSeeding";
@@ -22,16 +25,13 @@ import { ripperdocPractice } from "./lifeModel";
 
 /** The places this campaign's ripperdoc works out of, derived like every other haunt. */
 export function practiceOf(bundle: LifeBundle): string[] {
-  return ripperdocPractice(
-    bundle.npcs,
-    bundle.campaign,
-    bundle.character.finance?.home_district_key,
-    bundle.places,
-  );
+  return ripperdocPractice(bundle.npcs, bundle.campaign, homeTurf(bundle.character), bundle.places);
 }
 
 export type RipperdocQuote = {
   cost: number;
+  /** The part is already theirs, in a bag. */
+  brought: boolean;
   quantity: number;
   appointmentDays: number | null;
   procedureMinutes: number;
@@ -62,7 +62,8 @@ export function quoteCyberware(bundle: LifeBundle, itemId: string): RipperdocQuo
     quantity,
   );
 
-  const cost = item.cost * quantity;
+  const brought = looseChrome(bundle.inventory, itemId)?.quantity ?? 0;
+  const cost = partsCost(itemId, brought);
   let reason: string | null = null;
   if (!ripperdoc) reason = "No ripperdoc is in your standing cast.";
   else if (appointmentDays === null) reason = `${ripperdoc.name} will not put you on the table.`;
@@ -75,6 +76,7 @@ export function quoteCyberware(bundle: LifeBundle, itemId: string): RipperdocQuo
     reason = `${cost}eb, with only ${bundle.vitals.eurobucks}eb on hand.`;
   return {
     cost,
+    brought: brought > 0,
     quantity,
     appointmentDays,
     procedureMinutes: RIPPERDOC_RULES.procedureMinutesPerInstall * quantity,
@@ -103,6 +105,7 @@ export function useRipperdoc(bundle: LifeBundle, narrate: (facts: string) => Pro
           campaign: bundle.campaign,
           vitals: bundle.vitals,
           cyberware: bundle.cyberware,
+          inventory: bundle.inventory,
           ripperdoc,
           phase: bundle.phase,
           hookSituationKey: bundle.hook?.situationKey ?? null,

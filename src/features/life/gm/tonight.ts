@@ -281,7 +281,7 @@ export function between(
   here: string,
   contacts: readonly Known[],
   today: number,
-): { id: string; who: string; what: string; when: string }[] {
+): { id: string; who: string; what: string; when: string; owed?: number }[] {
   const known = heldBy(people, here, contacts);
   const late = (m: Matter) => m.due ?? today + 100;
   return openMatters(people, today)
@@ -296,6 +296,7 @@ export function between(
       who: who.key,
       what: matterLine(m),
       when: whenDue(m.due, today),
+      ...(m.owed && { owed: m.owed }),
     }));
 }
 

@@ -5,6 +5,7 @@
  * transaction (spend_ip_on_skill), so this component only renders what a Level
  * costs and asks for it. It never computes a price of its own.
  */
+import { homeTurf } from "@/features/campaign/you";
 import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -218,7 +219,7 @@ export function SpendIpCard({
   }));
   // The home district resolves the printed "Your Home" placeholder to a real
   // neighbourhood name on this screen, the same as it does on the sheet.
-  const homeDistrictKey = character.finance?.home_district_key ?? null;
+  const homeDistrictKey = homeTurf(character);
   const raises = availableSkillRaises(skills, improvementPoints, homeDistrictKey);
   const affordable = raises.filter((r) => r.affordable);
   const untrained = untrainedSkillRaises(skills, improvementPoints);

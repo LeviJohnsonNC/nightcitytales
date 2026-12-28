@@ -11,6 +11,8 @@
  * merged into), and `getCampaign` returns the live balance, which is what the
  * Downtime operations price bills against.
  */
+import { slotFor, type ItemKind } from "@/engine";
+import { onceId } from "@/lib/onceId";
 import type {
   Campaign,
   CampaignClock,
@@ -313,6 +315,53 @@ export function fakeBackend(db: () => Db) {
       const row = npcRow(key, patch);
       db().npcs.push(row);
       return clone(row);
+    },
+    // --- what a campaign starts with: a row that is already there is left alone ---
+    fileStartingNpcs: async (
+      id: string,
+      people: { key: string; name: string; disposition: number; data: Json }[],
+    ) => {
+      for (const { key, ...row } of people) {
+        const made = { ...npcRow(key, clone(row)), id: onceId(id, `npc:${key}`) };
+        if (!db().npcs.some((n) => n.id === made.id)) db().npcs.push(made);
+      }
+    },
+    fileStartingItems: async (id: string, items: { kind: ItemKind; itemId: string }[]) => {
+      for (const { kind, itemId } of items) {
+        const row = { id: onceId(id, `item:${kind}:${itemId}`), campaign_id: id, kind };
+        if (db().inventory.some((i) => i.id === row.id)) continue;
+        const slot = slotFor(kind, itemId);
+        db().inventory.push({
+          ...row,
+          item_id: itemId,
+          quantity: 1,
+          slot,
+          notes: null,
+        } as CampaignInventoryItem);
+      }
+    },
+    fileStartingEvent: async (id: string, what: string, row: Record<string, unknown>) => {
+      const once = onceId(id, `event:${what}`);
+      if (!db().events.some((e) => e.id === once))
+        event({ ...clone(row), id: once, campaign_id: id });
+    },
+    fileStartingStandings: async (
+      id: string,
+      factions: { factionId: string; name: string; standing: number }[],
+    ) => {
+      for (const { factionId, name, standing } of factions)
+        if (!db().factions.some((f) => f.faction_id === factionId))
+          db().factions.push({
+            id: `fac-${factionId}`,
+            campaign_id: id,
+            faction_id: factionId,
+            name,
+            standing,
+            notes: null,
+          } as unknown as CampaignFaction);
+    },
+    fileStartingCash: async (_id: string, had: number, now: number) => {
+      if (db().vitals.eurobucks === had) db().vitals.eurobucks = now;
     },
     setNpcDisposition: async (rowId: string, disposition: number) => {
       const row = db().npcs.find((n) => n.id === rowId);

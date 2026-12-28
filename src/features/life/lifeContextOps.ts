@@ -4,6 +4,7 @@
  * lifeOps.ts. No React and no TanStack Query in here.
  */
 
+import { homeTurf } from "@/features/campaign/you";
 import { neighborhoodMoment } from "@/engine/neighborhood";
 import { neighborhoodContext } from "./neighborhoodOps";
 import {
@@ -187,12 +188,7 @@ export function castHere(bundle: LifeBundle): HauntPerson | null {
   if (guest) return { key: guest.key, name: guest.name, role: "met", haunts: [] };
   return whoIsAt({
     placeKey,
-    people: hauntPeople(
-      bundle.npcs,
-      bundle.campaign,
-      bundle.character.finance?.home_district_key,
-      bundle.places,
-    ),
+    people: hauntPeople(bundle.npcs, bundle.campaign, homeTurf(bundle.character), bundle.places),
     day: bundle.clock.day,
     minute: bundle.clock.minute,
     seed: bundle.campaign.id,

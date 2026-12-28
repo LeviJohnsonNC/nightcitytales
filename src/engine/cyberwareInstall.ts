@@ -3,6 +3,7 @@ import {
   RIPPERDOC_RULES,
   foundationRule,
   getCyberware,
+  looseId,
   type InstallLevel,
 } from "./catalog";
 import { missingGrafts } from "./bodyChrome";
@@ -190,11 +191,23 @@ export function appointmentDelayDays(disposition: number): number | null {
   return RIPPERDOC_RULES.appointmentDelayDaysByDisposition.warm;
 }
 
+/** The row a loose piece of this chrome is in, if they are carrying one. */
+export const looseChrome = <T extends { item_id: string; quantity: number }>(
+  rows: readonly T[],
+  itemId: string,
+): T | undefined => rows.find((row) => row.item_id === looseId(itemId) && row.quantity > 0);
+
+/** What the parts come to, for somebody who brought some of them along. */
+export const partsCost = (itemId: string, brought: number): number =>
+  getCyberware(itemId).cost * Math.max(0, installQuantity(itemId) - brought);
+
 export type CyberwareInstallPlan = {
   itemId: string;
   itemName: string;
   installLevel: InstallLevel;
   quantity: number;
+  /** How many of the parts the character brought in themselves. */
+  brought: number;
   cost: number;
   placements: CyberwarePlacement[];
   humanityRolls: HumanityRoll[];
@@ -212,6 +225,8 @@ export type PlanCyberwareInstallInput = {
   itemId: string;
   humanityCurrent: number;
   eurobucks: number;
+  /** How many of it they already have, loose. */
+  brought?: number;
   disposition: number;
   phase: GamePhase;
   clock: GameClock;
@@ -226,7 +241,8 @@ export function planCyberwareInstall(input: PlanCyberwareInstallInput): Cyberwar
   const quantity = installQuantity(item.id);
   const placement = planCyberwarePlacement(input.installed, item.id, quantity);
   if (!placement.ok) throw new Error(placement.reason);
-  const cost = item.cost * quantity;
+  const brought = Math.min(quantity, input.brought ?? 0);
+  const cost = partsCost(item.id, brought);
   if (cost > input.eurobucks) {
     throw new Error(`${item.name} costs ${cost}eb and you have ${input.eurobucks}eb.`);
   }
@@ -251,6 +267,7 @@ export function planCyberwareInstall(input: PlanCyberwareInstallInput): Cyberwar
     itemName: item.name,
     installLevel,
     quantity,
+    brought,
     cost,
     placements: placement.placements,
     humanityRolls,

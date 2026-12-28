@@ -11,13 +11,14 @@
     "slight": "the player wronged, cheated or embarrassed them"
   },
   "matters": {
-    "note": "mostPerTurn is how many new promises, plans and debts one scene may make, and daysMost how far off one can be. graceDays is how long somebody waits past the day before they take it as broken. askAfterDays is how long a promise with no day on it is left alone before they ask, and answerDays how long the player then has. dropAfterDays is when something nobody ever brought up stops being owed.",
+    "note": "mostPerTurn is how many new promises, plans and debts one scene may make, and daysMost how far off one can be. graceDays is how long somebody waits past the day before they take it as broken. askAfterDays is how long a promise with no day on it is left alone before they ask, and answerDays how long the player then has. dropAfterDays is when something nobody ever brought up stops being owed. Money the player owes is the one thing that never does: once its day has gone by they are a little colder about it, and it is due again after owedAgainDays.",
     "mostPerTurn": 2,
     "daysMost": 30,
     "graceDays": { "promise": 1, "plan": 0, "you_owe": 2 },
     "askAfterDays": 4,
     "answerDays": 2,
-    "dropAfterDays": 60
+    "dropAfterDays": 60,
+    "owedAgainDays": 7
   },
   "theirWord": {
     "note": "Whether somebody does what they told the player they would, rolled on the day: a d10, plus perFeeling for each point of how they feel about the player, against needs.",

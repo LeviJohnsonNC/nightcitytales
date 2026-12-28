@@ -226,11 +226,23 @@ export type LifeBundle = {
 export async function loadLife(campaignId: string, reconcileOffer = true): Promise<LifeBundle> {
   const found = await getCampaign(campaignId);
   if (!found) throw new Error("Campaign not found.");
-  const full = await settleHomeBill(found);
-  if (!full.vitals) throw new Error("Campaign has no vitals to live with.");
-
-  const character = await getCharacter(full.campaign.character_id);
+  const settled = await settleHomeBill(found);
+  const character = await getCharacter(settled.campaign.character_id);
   if (!character) throw new Error("This campaign's character no longer exists.");
+
+  // The six the campaign lives among. Seeded once, from the character's own
+  // Lifepath, before anything reads the people: a campaign with nobody in it
+  // has no fixer to be called by and no friend to have gone quiet on. What they
+  // came into it with goes in at the same time, so the rest is read after.
+  const cast = await ensureCast({
+    campaignId,
+    flags: settled.flags,
+    character,
+    npcs: settled.npcs,
+    day: settled.campaign.day,
+  });
+  const full = (cast.seeded && (await getCampaign(campaignId))) || settled;
+  if (!full.vitals) throw new Error("Campaign has no vitals to live with.");
 
   const [
     events,
@@ -292,16 +304,6 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
       return loadLife(campaignId, false);
     }
   }
-
-  // The six the campaign lives among. Seeded once, from the character's own
-  // Lifepath, before anything reads the people: a campaign with nobody in it
-  // has no fixer to be called by and no friend to have gone quiet on.
-  const cast = await ensureCast({
-    campaignId,
-    flags: full.flags,
-    character,
-    npcs: full.npcs,
-  });
 
   const clock: GameClock = { day: full.campaign.day, minute: full.campaign.minute };
   const input = {

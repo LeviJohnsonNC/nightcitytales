@@ -14,7 +14,7 @@ import { betweenYou, peopleRemember } from "@/features/campaign/people";
 import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { faceOfContact } from "./alsoHere";
-import { acquaintanceOf } from "@/features/campaign/people";
+import { isStranger } from "@/features/campaign/people";
 import { jobCard } from "./lifeJob";
 import { storyCard } from "./lifeStory";
 import { bringAlong } from "./lifeStoryOps";
@@ -466,8 +466,7 @@ export function useLife(campaignId: string) {
           const npc = bundle.npcs.find((n) => (n.npc_id ?? n.name) === person.key);
           return {
             ...person,
-            face:
-              npc && (faceOfContact(campaignId, npc) ?? (acquaintanceOf(npc) ? null : undefined)),
+            face: npc && (faceOfContact(campaignId, npc) ?? (isStranger(npc) ? null : undefined)),
             between: betweenYou(open, npc, bundle.clock.day),
           };
         })

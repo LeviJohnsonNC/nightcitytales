@@ -42,6 +42,8 @@ export type Memory = {
   due?: number;
   /** What the player lent them, when it was money. It comes back to the eurobuck. */
   lent?: number;
+  /** What the player owes them, when it is money. Only paying it settles it. */
+  owed?: number;
 };
 
 export const MATTER_ENDS = ["kept", "broken", "let_go"] as const;
@@ -155,7 +157,7 @@ export function openMatters({ memories, changes }: PeopleMemory, today: number):
       // Another day settled on between them is a clean slate.
       raised = c.how === "raised";
     }
-    if (due === undefined && today - m.day > data.matters.dropAfterDays) return [];
+    if (due === undefined && !m.owed && today - m.day > data.matters.dropAfterDays) return [];
     const { due: _, ...kept } = m;
     return [
       {
@@ -391,8 +393,14 @@ export function matterDay(input: {
       if (!m.raised) say(day === m.due ? "today" : "late");
       continue;
     }
-    out.changes.push({ id: m.id, how: "broken", day });
     out.warmer.push({ who: m.who, at: m.at, by: -1, day });
+    if (m.owed) {
+      // Money does not run out. It gets colder, and it comes round again.
+      out.changes.push({ id: m.id, how: "moved", day, due: day + data.matters.owedAgainDays });
+      say("late");
+      continue;
+    }
+    out.changes.push({ id: m.id, how: "broken", day });
     say("broken");
   }
   for (const m of people.memories) {
@@ -511,6 +519,8 @@ export type Acquaintance = {
   was: { who: string; at: string };
   day: number;
   look?: PersonLook;
+  /** Somebody the player knew before any of this. There was no day they met. */
+  before?: true;
 };
 
 /** A name somebody could be found by. "The bouncer" is a job. */

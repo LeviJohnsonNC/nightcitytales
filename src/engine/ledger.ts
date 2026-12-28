@@ -1583,9 +1583,17 @@ export function readPeopleRemember(data: unknown): PeopleMemory | null {
       const [id, who, fact, at] = [str(r["id"]), str(r["who"]), str(r["fact"]), str(r["at"])];
       const [day, due, kind] = [num(r["day"]), num(r["due"]), str(r["kind"]) ?? ""];
       const lent = num(r["lent"]) ?? 0;
+      const owed = num(r["owed"]) ?? 0;
       if (!id || !who || !fact || at === null || day === null || !isMemoryKind(kind)) return [];
       const made = { id, who, name: str(r["name"]) || who, at, day, kind, fact };
-      return [{ ...made, ...(due !== null && { due }), ...(lent > 0 && { lent }) }];
+      return [
+        {
+          ...made,
+          ...(due !== null && { due }),
+          ...(lent > 0 && { lent }),
+          ...(owed > 0 && { owed }),
+        },
+      ];
     }),
     changes: rowsOf(d["changes"]).flatMap((r) => {
       const [id, how] = [str(r["id"]), str(r["how"]) ?? ""];

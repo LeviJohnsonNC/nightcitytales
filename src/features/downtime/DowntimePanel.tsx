@@ -5,6 +5,7 @@
  * Improvement Points into a Skill. Every number shown here comes from the engine
  * through useDowntime — this file renders and asks, it never calculates.
  */
+import { homeTurf } from "@/features/campaign/you";
 import { useMemo, useState } from "react";
 import {
   AMMUNITION,
@@ -380,7 +381,7 @@ export function DowntimePanel({
         level: s.level,
         specialization: s.specialization,
       })),
-      homeDistrictKey: character.finance?.home_district_key ?? null,
+      homeDistrictKey: homeTurf(character),
     });
   }, [downtime.bundle?.places, character]);
 

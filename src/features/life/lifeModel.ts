@@ -27,6 +27,7 @@ import {
   tagNamed,
   tagsMentioned,
   type NearbyPlace,
+  seenAsLine,
   type PlaceTag,
 } from "@/engine";
 import { PACKET_BUDGET } from "@/features/narration/packetBudget";
@@ -47,6 +48,7 @@ import type {
   FullCharacter,
 } from "@/lib/backend";
 import type { SituationUpsert } from "@/lib/backend";
+import { flavorFace } from "@/features/cast/flavorArt";
 import { seenAsFor } from "@/features/cast/npcLooks";
 import type { LifePersonSummary } from "./lifeContext";
 
@@ -122,6 +124,8 @@ export function lifePeople(npcs: CampaignNpc[], today: number): LifePersonSummar
       const learned = arcLearnedOf(n);
       const known = [...(view?.known ?? []), ...learned];
       const met = acquaintanceOf(n);
+      const face = flavorFace((n.data as { portraitFace?: unknown } | null)?.portraitFace);
+      const seenAs = seenAsFor(n.name) ?? (met?.before && face ? seenAsLine(face.look) : null);
       return {
         key: n.npc_id ?? n.name,
         name: n.name,
@@ -130,7 +134,7 @@ export function lifePeople(npcs: CampaignNpc[], today: number): LifePersonSummar
         ...(seen !== undefined ? { lastSeenDay: seen } : {}),
         ...(n.notes ? { notes: n.notes } : {}),
         ...(guarded ? { guarded: true } : {}),
-        ...(seenAsFor(n.name) ? { seenAs: seenAsFor(n.name)! } : {}),
+        ...(seenAs ? { seenAs } : {}),
         ...(view
           ? {
               role: view.role,

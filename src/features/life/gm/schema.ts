@@ -450,7 +450,15 @@ export const askSchema = z
     remembered: z.record(key, z.array(line).max(20)),
     /** Promises, plans and debts that nothing has come of yet, and when each is due. */
     between: z
-      .array(z.object({ id: key, who: line, what: line, when: line }).strict())
+      .array(
+        z
+          .object({
+            ...{ id: key, who: line, what: line, when: line },
+            /** Money the player owes them. Only paying all of it settles it. */
+            owed: z.number().int().positive().optional(),
+          })
+          .strict(),
+      )
       .max(20)
       .optional(),
     /** What the campaign has going on, all of it the engine's. */

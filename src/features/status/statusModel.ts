@@ -19,6 +19,7 @@
  * derived: nothing here is stored, so nothing here can drift out of step with
  * the rows it came from.
  */
+import { homeTurf } from "@/features/campaign/you";
 import { isPlaceBeatKey } from "@/engine/placeBeats";
 import {
   DOWNTIME_MONTH_DAYS,
@@ -198,9 +199,8 @@ export function growthStatus(input: {
   // Sorted cheapest-first with maxed lines last, so the first raisable line IS
   // the cheapest thing this character could buy next.
   const next =
-    availableSkillRaises(skills, ip, input.character.finance?.home_district_key ?? null).find(
-      (raise) => !raise.atMax,
-    ) ?? null;
+    availableSkillRaises(skills, ip, homeTurf(input.character)).find((raise) => !raise.atMax) ??
+    null;
 
   if (!next) return { ip, pinned, next: null, gap: 0, ready: false, line: `${ip} IP` };
 

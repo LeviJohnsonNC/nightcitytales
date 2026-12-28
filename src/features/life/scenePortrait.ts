@@ -2,7 +2,7 @@ import { flavorArt, type FlavorArtwork } from "@/features/cast/flavorArt";
 import { isPerson, NPC_DIRECTORY, npcArtwork } from "@/features/cast/npcDirectory";
 import type { PlaceArtwork } from "@/features/atlas/placeDossiers";
 import type { SceneFace } from "./sceneFaceModel";
-import { acquaintanceOf } from "@/features/campaign/people";
+import { acquaintanceOf, isStranger } from "@/features/campaign/people";
 import type { CampaignNpc } from "@/lib/backend";
 import { artOfContact, keeperOfContact } from "./alsoHere";
 import { keeperImage, keeperSlug } from "./shop/keeperArt";
@@ -101,7 +101,7 @@ export function portraitOfContact(
     return { name: contact.name, role: met?.is ?? "Contact", artwork: walkOnPortrait(art, day) };
   const keeper = keeperOfContact(contact);
   if (keeper && met) return portraitOfKeeper(met.was.who, contact.name, day);
-  if (met) return null;
+  if (isStranger(contact)) return null;
   const npc = NPC_DIRECTORY.find(
     (entry) => entry.id === contact.npc_id || entry.name === contact.name,
   );

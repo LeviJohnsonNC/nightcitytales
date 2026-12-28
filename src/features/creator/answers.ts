@@ -14,25 +14,20 @@ import {
   HAIR_COLORS,
   lookEntries,
   MANNERS,
-  OUTFITS,
   outfitTerms,
-  originOf,
   presetsFor,
   pronounsFor,
-  readNight,
-  readTenDice,
+  readYou,
   seededRng,
   spentOnSayings,
-  STAT_ORDER,
   statsThrown,
   suggestedStats,
-  validateCompletePackageStats,
-  wantOf,
   type MannerId,
-  type NightSoFar,
+  type Numbers,
   type Sex,
   type StatBlock,
-  type TenDice,
+  type You,
+  YOU_KEY,
 } from "@/engine";
 import { readLikeness, type Likeness } from "@/engine/likeness";
 import { readGeneralLifepath } from "@/features/chargen/lifepathState";
@@ -40,72 +35,10 @@ import type { ChargenState } from "@/features/chargen/store";
 import { SKIN, SWATCHES } from "@/features/likeness/describe";
 import { startingFace } from "@/features/likeness/profile";
 
+export { readYou, YOU_KEY, type Numbers, type Rewritten, type You } from "@/engine";
+
 type Patch = Partial<ChargenState>;
-type General = Record<string, unknown>;
 
-/** The key in the general Lifepath that carries the new answers. */
-export const YOU_KEY = "you";
-/** Null is "not asked, or not answered yet", never "none". */
-export type You = {
-  way: string | null;
-  outfit: string | null;
-  manner: MannerId | null;
-  from: string | null;
-  want: string | null;
-  /** How badly the enemy they picked wants them. Who that is goes in the cast plan. */
-  danger: number;
-  payer: string | null;
-  supplier: string | null;
-  numbers: Numbers | null;
-  sayings: string[];
-  night: NightSoFar | null;
-  /** What the player made of a line about them, and the line they made it of. */
-  lines: Record<string, Rewritten>;
-};
-/** Both ways of getting ten numbers, and which one they are using. */
-export type Numbers = {
-  by: "points" | "dice";
-  /** Null while nobody has moved a point: then it is what the work asks for. */
-  points: StatBlock | null;
-  dice: TenDice | null;
-};
-/** `text` is null for a line that was struck out. */
-export type Rewritten = { was: string; text: string | null };
-
-const words = (raw: unknown): string | null => (typeof raw === "string" ? raw : null);
-const fields = (raw: unknown): Record<string, unknown> =>
-  raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
-
-function readNumbers(raw: unknown): Numbers | null {
-  const { by, points, dice } = fields(raw);
-  if (by !== "points" && by !== "dice") return null;
-  const block = fields(points) as StatBlock;
-  const whole = STAT_ORDER.every((stat) => Number.isInteger(block[stat]));
-  const { pointsRemaining, violations } = whole
-    ? validateCompletePackageStats(block)
-    : { pointsRemaining: -1, violations: [] };
-  // Points still in hand are fine. Points nobody has are not.
-  const legal = pointsRemaining >= 0 && violations.length <= (pointsRemaining > 0 ? 1 : 0);
-  return { by, points: legal ? block : null, dice: readTenDice(dice) };
-}
-
-export function readYou(general: General): You {
-  const v = fields(general[YOU_KEY]);
-  return {
-    way: words(v["way"]),
-    outfit: OUTFITS.find((o) => o.id === v["outfit"])?.id ?? null,
-    manner: MANNERS.find((m) => m.id === v["manner"])?.id ?? null,
-    from: originOf(words(v["from"]))?.id ?? null,
-    want: wantOf(words(v["want"]))?.id ?? null,
-    danger: Number.isInteger(v["danger"]) ? (v["danger"] as number) : 0,
-    payer: words(v["payer"]),
-    supplier: words(v["supplier"]),
-    numbers: readNumbers(v["numbers"]),
-    sayings: Array.isArray(v["sayings"]) ? v["sayings"].filter((s) => typeof s === "string") : [],
-    night: readNight(v["night"]),
-    lines: fields(v["lines"]) as You["lines"],
-  };
-}
 export const youOf = (state: ChargenState): You => readYou(state.lifepath.general);
 
 /** File something they said, and whatever rows of the old Lifepath it stands for. */

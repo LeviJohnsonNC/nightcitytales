@@ -1,13 +1,42 @@
 {
   "houseRule": true,
-  "note": "The bad night: the one thing in character creation that is played. Three nights, three beats each. The first two beats are real rolls with the character's real numbers against a difficulty named on the printed ladder (dv-table.json); the third is only a choice. Losing never stops it: a lost first roll leaves a scar and a lost second one a debt. What is in {braces} is filled in from who the character knows: {enemy}, {Crew} and {crew} (whoever the enemy sends, always plural), {friend}, and {loot} (what the character took from them). `roles` is the one thing only that Role would do, offered in the second beat of every night, so it has to make sense in an alley, on a staircase and on a wet road. `debt` is what being pulled out of it costs.",
+  "note": "The bad night: the one thing in character creation that is played. Three nights, three beats each. The first two beats are real rolls with the character's real numbers against a difficulty named on the printed ladder (dv-table.json); the third is only a choice. Losing never stops it: a lost first roll leaves a scar and a lost second one a debt. What is in {braces} is filled in from who the character knows: {enemy}, {Crew} and {crew} (whoever the enemy sends, always plural), {friend}, and {loot} (what the character took from them). `roles` is the one thing only that Role would do, offered in the second beat of every night, so it has to make sense in an alley, on a staircase and on a wet road. `debt` is what being pulled out of it costs. `owed` is who pulled them out of it and what for, and `stranger` who else was there: both are real people afterwards, in the player's phone, with a face and a place to be found (engine/startingLife.ts). `kind` is one of people-remember.json's. `saw` is what the friend or the enemy is left with when it was one of them, and `ahead` how many days sooner somebody who knows your face comes looking.",
   "debt": 200,
+  "saw": {
+    "friend": {
+      "fact": "knows all of what happened the night {crew} came for {loot}"
+    },
+    "enemy": {
+      "fact": "has seen the player's face up close, and will know them anywhere",
+      "ahead": 2
+    }
+  },
   "nights": [
     {
       "id": "clinic",
       "name": "The clinic",
       "when": "At the clinic",
       "places": ["savage-docs", "short-circuit", "picket-line-clinic"],
+      "owed": {
+        "name": "Imre Kask",
+        "sex": "male",
+        "age": 62,
+        "face": "clinic-nurse-male-older",
+        "at": "i3",
+        "is": "a doc with no sign on the door, who patched you up twice in one night",
+        "debt": "{debt}eb, for patching you up twice in one night"
+      },
+      "stranger": {
+        "name": "Hoku Leray",
+        "sex": "female",
+        "age": 20,
+        "face": "noodle-bar-cook-female-young",
+        "at": "i9",
+        "is": "lives on cup noodles across from the clinic, and saw all of it",
+        "kind": "you_owe",
+        "fact": "a favor, for having seen nothing that night",
+        "feels": 0
+      },
       "beats": [
         {
           "text": "Two in the morning, a clinic with no sign. The doc is six stitches into your arm when the power goes. {Crew} are on the stairs, and they want {loot} back.",
@@ -80,6 +109,26 @@
       "name": "The party",
       "when": "At the party",
       "places": ["paradiso-terrestre", "the-ashcroft-hotel", "downtown"],
+      "owed": {
+        "name": "Ngozi Hale",
+        "sex": "female",
+        "age": 58,
+        "face": "bail-bondsman-female",
+        "at": "g3",
+        "is": "a bondswoman who paid for your ambulance and has never said why",
+        "debt": "{debt}eb, for the ambulance"
+      },
+      "stranger": {
+        "name": "Oskar Dyer",
+        "sex": "male",
+        "age": 42,
+        "face": "club-bouncer-male",
+        "at": "c6",
+        "is": "works the door downtown, and saw you come out of the wrong one",
+        "kind": "kindness",
+        "fact": "the player tipped the doorman properly, the night they came out of the wrong door",
+        "feels": 1
+      },
       "beats": [
         {
           "text": "Sixty floors up, a party you weren't invited to. {loot^} is in a gym bag on your shoulder. There's one elevator down. It opens, and {crew} step out.",
@@ -152,6 +201,26 @@
       "name": "The overpass",
       "when": "On the overpass",
       "places": ["the-weighbridge", "cargo-way-wharf", "port-of-night-city"],
+      "owed": {
+        "name": "Tove Marsh",
+        "sex": "female",
+        "age": 30,
+        "face": "auto-mechanic-female",
+        "at": "k2",
+        "is": "drives a tow truck, and pulled you out of a cab on its side",
+        "debt": "{debt}eb, for pulling you out of the wreck"
+      },
+      "stranger": {
+        "name": "Idris Fane",
+        "sex": "male",
+        "age": 62,
+        "face": "av-cab-driver-male-older",
+        "at": "u6",
+        "is": "a cab driver whose cab you paid for",
+        "kind": "owes_you",
+        "fact": "a ride, any time the player needs one",
+        "feels": 1
+      },
       "beats": [
         {
           "text": "The overpass, past midnight, rain coming in sideways. You're in the back of a cab with {loot} on your knees when headlights fill the rear window. {Crew} aren't slowing down.",

@@ -198,7 +198,7 @@ export function hasCyberware(id: string): boolean {
 }
 
 export function getGear(id: string): CatalogGear {
-  const g = GEAR_BY_ID.get(id) ?? gadgetAsGear(id);
+  const g = GEAR_BY_ID.get(id) ?? gadgetAsGear(id) ?? looseAsGear(id);
   if (!g) throw new Error(`Unknown gear "${id}" (src/data/rules/catalog.json → gear)`);
   return g;
 }
@@ -217,6 +217,27 @@ function gadgetAsGear(id: string): CatalogGear | undefined {
     priceCategory: priceCategoryForCost(gadget.cost) ?? "",
     description: describeGadget(gadget),
     notes: null,
+  };
+}
+
+/**
+ * Chrome that is in a bag and not in a body is gear until somebody puts it in: it can be
+ * carried, shown and handed over like anything else. Its id says which chrome it is.
+ */
+const LOOSE = "loose.";
+export const looseId = (cyberwareId: string): string => `${LOOSE}${cyberwareId}`;
+export const isLoose = (gearId: string): boolean => gearId.startsWith(LOOSE);
+function looseAsGear(id: string): CatalogGear | undefined {
+  const chrome = isLoose(id) ? CYBER_BY_ID.get(id.slice(LOOSE.length)) : undefined;
+  if (!chrome) return undefined;
+  const { name, cost, notes } = chrome;
+  return {
+    id,
+    name: `Loose ${name}`,
+    cost,
+    priceCategory: priceCategoryForCost(cost) ?? "",
+    description: "Does nothing in a bag. Your ripperdoc puts it in without charging for the part.",
+    notes: notes ?? null,
   };
 }
 

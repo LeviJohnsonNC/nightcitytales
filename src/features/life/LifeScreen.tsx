@@ -1,3 +1,4 @@
+import { homeTurf } from "@/features/campaign/you";
 import { givenIn } from "@/engine/homeRoom";
 import { LucyOffer } from "./LucyOffer";
 import { atArrival, sceneBeforeTrip } from "./lifeArrival";
@@ -1278,7 +1279,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
             }}
             climber={{
               roleId: bundle.character.character.role,
-              homeDistrictKey: bundle.character.finance?.home_district_key ?? null,
+              homeDistrictKey: homeTurf(bundle.character),
             }}
           />
         </details>
