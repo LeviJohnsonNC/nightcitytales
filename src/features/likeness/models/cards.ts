@@ -29,6 +29,18 @@ const loose = new Float32Array([0.69, 0.54, 0.5, 0.46, 0.75, 0.55, 0.51, 0.46]);
 let current: Studio | undefined;
 let retire: ReturnType<typeof setTimeout> | undefined;
 let drawing = 0;
+const boards = new WeakSet<AbortSignal>();
+function release(studio: Studio) {
+  if (--drawing === 0)
+    retire = setTimeout(() => {
+      if (current === studio) {
+        current = undefined;
+        pixels = undefined;
+      }
+      studio.dispose();
+    }, 8500);
+}
+
 async function borrow<T>(work: (studio: Studio) => Promise<T>) {
   const studio = (current ??= new Studio(
     width * across * scale,
@@ -41,11 +53,7 @@ async function borrow<T>(work: (studio: Studio) => Promise<T>) {
   try {
     return await work(studio);
   } finally {
-    if (--drawing === 0)
-      retire = setTimeout(() => {
-        if (current === studio) current = undefined;
-        studio.dispose();
-      }, 8500);
+    release(studio);
   }
 }
 export function prepare(look: Appearance, weapon: WeaponKind | null) {
@@ -107,40 +115,75 @@ export async function card(look: Appearance) {
     return badge(studio, rig);
   });
 }
+type Rig = ReturnType<typeof prepare>;
+
+// Resolve four premultiplied samples per pixel in the same way on every
+// browser. drawImage chooses a different filter on WebKit depending on
+// how many other sitters share the source. Never resample the whole page
+// to make a single new pose.
+let pixels: Uint8Array | undefined;
+function render(studio: Studio, rig: Rig, batch: readonly Cell[]) {
+  const columns = Math.min(batch.length, across);
+  const high = height * scale * Math.ceil(batch.length / columns);
+  const wide = width * scale * columns;
+  studio.stamp(batch.map(rig.cell), columns, width * scale, height * scale, metre * scale, cell);
+  if (!pixels || pixels.length < wide * high * 4) pixels = new Uint8Array(wide * high * 4);
+  const bytes = pixels;
+  studio.readStamp(wide, high, bytes);
+  const pitch = wide * 4;
+  for (const [n, c] of batch.entries()) {
+    const x0 = (n % columns) * width * scale;
+    const y0 = high - 1 - Math.floor(n / columns) * height * scale;
+    const dst = c.data;
+    let opaque = false;
+    for (let y = 0, k = 0; y < height; y++) {
+      let at = (y0 - y * scale) * pitch + x0 * 4;
+      for (let x = 0; x < width; x++, k += 4, at += 8) {
+        const other = at - pitch;
+        const alpha = bytes[at + 3]! + bytes[at + 7]! + bytes[other + 3]! + bytes[other + 7]!;
+        if (!alpha) continue;
+        if (alpha > 480) opaque = true;
+        dst[k + 3] = alpha * 0.25;
+        const factor = 255 / alpha;
+        for (let j = 0; j < 3; j++)
+          dst[k + j] =
+            factor *
+            (bytes[at + j]! + bytes[at + j + 4]! + bytes[other + j]! + bytes[other + j + 4]!);
+      }
+    }
+    if (!opaque) throw new Error("Empty character pose");
+  }
+}
+
 export async function impressions(
   look: Appearance,
   weapon: WeaponKind | null,
   cells: readonly Cell[],
+  board?: AbortSignal,
 ) {
   return borrow(async (studio) => {
     const rig = prepare(look, weapon);
     await studio.load(rig.wardrobe, [look], "room");
     const face = badge(studio, rig);
-    const pad = document.createElement("canvas");
-
-    pad.width = width * across;
-    pad.height = height * 2;
-    const pen = pad.getContext("2d", { willReadFrequently: true })!;
-    pen.imageSmoothingQuality = "high";
-
     for (let i = 0; i < cells.length; i += across * 2) {
-      const batch = cells.slice(i, i + across * 2);
-      const cast = batch.map(rig.cell);
-      studio.stamp(cast, across, width * scale, height * scale, metre * scale, cell);
-      const high = height * Math.ceil(batch.length / across);
-      pen.globalCompositeOperation = "copy";
-      pen.drawImage(studio.canvas, 0, 0, pad.width * scale, high * scale, 0, 0, pad.width, high);
-      const data = pen.getImageData(0, 0, pad.width, pad.height).data;
-      for (const [n, c] of batch.entries()) {
-        const start = ((n % across) * width + Math.floor(n / across) * height * pad.width) * 4;
-        for (let row = 0; row < height; row++) {
-          const from = start + row * pad.width * 4;
-          c.data.set(data.subarray(from, from + width * 4), row * width * 4);
-        }
-        if (!c.data.some((n, i) => i % 4 === 3 && n > 120)) throw new Error("Empty character pose");
-      }
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      render(studio, rig, cells.slice(i, i + across * 2));
+      if (i + across * 2 < cells.length) await new Promise((resolve) => setTimeout(resolve, 0));
     }
-    return face;
+    if (!board || board.aborted) return { face };
+    // One hold for the entire mounted board. The same studio can still take
+    // a Life portrait, stage a newcomer or prepare a weapon change.
+    if (!boards.has(board)) {
+      boards.add(board);
+      drawing++;
+      board.addEventListener("abort", () => release(studio), { once: true });
+    }
+    return {
+      face,
+      draw: (cell: Cell) => {
+        if (board.aborted) return false;
+        render(studio, rig, [cell]);
+        return true;
+      },
+    };
   });
 }

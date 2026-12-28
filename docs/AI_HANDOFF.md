@@ -1,4 +1,4 @@
-**Models · 2026-12-28 03:25:09 UTC** · codex/night-city-character-models from e1928373, checked through f21ee5b9. [Evidence and checkpoints](character-models/PROGRESS.md). Reduce time to first board and GL memory, check service alley under SwiftShader, polish hair and enemy machines, refresh role badges, finish local, visual and GitHub verification.
+**Models · 2026-12-28 03:32:40 UTC** · codex/night-city-character-models from e1928373, checked through 41d9903a. [Evidence and checkpoints](character-models/PROGRESS.md). Push #597 for alley CI. Separate optional close-up parts and reduce texture memory. Polish hair, nonhuman enemies and portraits, then verify fresh local, visual and Actions evidence.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

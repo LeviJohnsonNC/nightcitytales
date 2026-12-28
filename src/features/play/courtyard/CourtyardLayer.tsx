@@ -27,6 +27,7 @@ export function CourtyardLayer({ onReady, onFailure, cast, ...model }: Props) {
     onReady(false);
     // A same-task remount (including React Strict Mode) retires its first
     // effect immediately. Don't count or decode an abandoned set of sheets.
+    const board = new AbortController();
     async function startScene(element: HTMLDivElement) {
       await Promise.resolve();
       if (cancelled) return;
@@ -41,7 +42,9 @@ export function CourtyardLayer({ onReady, onFailure, cast, ...model }: Props) {
       const { live, playerWeapon, playerOutfit } = latest.current;
       const images = import("./sceneSources")
         .then(({ loadSceneSources }) =>
-          cancelled ? undefined : loadSceneSources(live, playerWeapon, bring.current, playerOutfit),
+          cancelled
+            ? undefined
+            : loadSceneSources(live, playerWeapon, bring.current, playerOutfit, board.signal),
         )
         .then((sources) => {
           if (!cancelled) performance.measure("courtyard-assets", { start });
@@ -66,15 +69,18 @@ export function CourtyardLayer({ onReady, onFailure, cast, ...model }: Props) {
           );
         },
         () => {
+          board.abort();
           if (!cancelled) onFailure();
         },
       );
     }
     void startScene(element).catch(() => {
+      board.abort();
       if (!cancelled) onFailure();
     });
     return () => {
       cancelled = true;
+      board.abort();
       renderer.current?.destroy();
       renderer.current = null;
     };

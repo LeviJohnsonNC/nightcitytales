@@ -76,8 +76,19 @@ try {
       };
       const before = JSON.stringify([gear, live]);
       const start = performance.now();
-      const group = await paintPeople(live, "rifle", undefined, gear);
+      const board = new AbortController();
+      const opening = await paintPeople(live, "rifle", undefined, gear, board.signal);
       const firstMs = Math.round(performance.now() - start);
+      // Compare every first-use view to the same cell on a full sheet.
+      const times = [];
+      const probe = document.createElement("canvas");
+      probe.width = 192;
+      probe.height = 208;
+      const read = probe.getContext("2d", { willReadFrequently: true });
+      let trimChanges = 0;
+      let count = 0;
+      let maxError = 0;
+      const group = await paintPeople(live, "rifle", undefined, gear);
       const actor = group.get("player");
       if (
         actor.look.kit?.body?.id !== "light_armorjack" ||
@@ -89,6 +100,10 @@ try {
       if (pistol.look !== actor.look || pistol.weapon !== "heavyPistol")
         throw Error("Rearm did not preserve the player");
       if (JSON.stringify([gear, live]) !== before) throw Error("Rendering modified fixture");
+      opening.set(
+        "pistol",
+        await paintFigure(actor.look, "heavyPistol", true, undefined, true, board.signal),
+      );
       group.set("pistol", pistol);
       const look = personAppearance({
         key: "shop-person",
@@ -114,11 +129,58 @@ try {
         const poses = id === "shop" ? ["idle"] : posesFor(item.weapon, !neutral);
         if (!!item.portrait === fallback || !bustOf(item) || item.cuts.length !== poses.length * 2)
           throw Error("Missing pose(s) for " + id);
+        const liveCard = opening.get(id);
+        if (
+          liveCard &&
+          !fallback &&
+          (!liveCard.pose || liveCard.cuts.length > 4 || liveCard.portrait !== item.portrait)
+        )
+          throw Error("Bad opening card for " + id);
         for (const pose of poses)
           for (const back of [false, true]) {
             const cut = item.cuts.find((c) => c.name === frameName(pose, back));
             if (!cut || cut.width < 10 || cut.height < 10)
               throw Error("Bad cut for " + id + " " + pose);
+            if (!liveCard || fallback) continue;
+            const warm = liveCard.cuts.some((c) => c.name === cut.name);
+            const begin = performance.now();
+            const photo = warm ? liveCard : liveCard.pose(pose, back);
+            if (!warm) times.push(performance.now() - begin);
+            const match = photo?.cuts.find((c) => c.name === cut.name);
+            if (!match) throw Error("Missing " + id + " " + cut.name);
+            // Phaser places a trimmed frame at its registered offset, so
+            // compare it there, even if a faint edge crossed an even row.
+            if (["left", "top", "width", "height"].some((k) => cut[k] !== match[k])) trimChanges++;
+            const sample = (frame, r) => {
+              read.globalCompositeOperation = "copy";
+              read.drawImage(
+                frame.sheets[0],
+                r.x,
+                r.y,
+                r.width,
+                r.height,
+                r.left,
+                r.top,
+                r.width,
+                r.height,
+              );
+              return read.getImageData(0, 0, probe.width, probe.height).data;
+            };
+            const full = sample(item, cut);
+            const single = sample(photo, match);
+            let diff = 0,
+              area = 0;
+            for (let i = 0; i < full.length; i += 4) {
+              const a = full[i + 3],
+                b = single[i + 3];
+              if (!a && !b) continue;
+              area += Math.max(a, b);
+              diff += Math.abs(a - b) * 255;
+              for (let j = 0; j < 3; j++) diff += Math.abs(full[i + j] * a - single[i + j] * b);
+            }
+            if (area < 100 * 255) throw Error("Empty image " + id + " " + cut.name);
+            maxError = Math.max(maxError, diff / (4 * area));
+            count++;
           }
         const made = new Image();
         made.src = bustOf(item);
@@ -156,7 +218,23 @@ try {
       }
       document.body.style = "margin:0";
       document.body.append(sheet);
-      return { checks, firstMs, fallback };
+      board.abort();
+      if (!fallback && opening.get("player").pose("run1", false))
+        throw Error("Retired painter drew a cell");
+      if (maxError > 1) throw Error("Pose difference " + maxError);
+      times.sort((a, b) => a - b);
+      return {
+        checks,
+        firstMs,
+        fallback,
+        count,
+        trimChanges,
+        maxError,
+        newPoses: times.length,
+        p50: times[Math.floor(times.length * 0.5)],
+        p95: times[Math.floor(times.length * 0.95)],
+        slowest: times.at(-1),
+      };
     },
     { fallback: args.includes("fallback") },
   );

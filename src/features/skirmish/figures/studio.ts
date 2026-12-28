@@ -474,6 +474,13 @@ export class Studio {
       this.sit(sitter, turn(sitter.heading), this.onPatch(sitter, scale, width, height, foot), 1);
     }
   }
+  /** The shared card canvas grows for portraits. Read only the most recent
+   * stamp in native WebGL (bottom-up, premultiplied) order. */
+  readStamp(width: number, height: number, bytes: Uint8Array) {
+    const { gl } = this;
+    if (this.closed || gl.isContextLost()) throw new Error("Character context unavailable");
+    gl.readPixels(0, this.canvas.height - height, width, height, gl.RGBA, gl.UNSIGNED_BYTE, bytes);
+  }
   /** Draw everybody, `metre` pixels to a metre of height, and say where each of them is. */
   draw(sitters: readonly Sitter[], metre: number): Map<string, Patch> {
     const { gl } = this;

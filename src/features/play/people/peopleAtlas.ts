@@ -34,6 +34,8 @@ export type Figure = {
   sheets: [HTMLCanvasElement, HTMLCanvasElement];
   cuts: Cut[];
   portrait?: string;
+  /** Other poses are made once, on first use, for a mounted board. */
+  pose?: (pose: PoseName, back: boolean) => Figure | null;
 };
 export const frameName = (pose: PoseName, back: boolean) => `${pose}/${back ? "b" : "f"}`;
 
@@ -111,6 +113,15 @@ export function inkIn(data: Uint8ClampedArray, width: number = W, height: number
 const ACROSS = 1024;
 const GAP = 4;
 
+function cellFor(pose: PoseName, back: boolean) {
+  return {
+    pose,
+    name: frameName(pose, back),
+    back,
+    cell: poseCell(pose, back),
+    data: new Uint8ClampedArray(W * H * 4),
+  };
+}
 export async function paintFigure(
   look: Appearance,
   weapon: WeaponKind | null,
@@ -118,45 +129,59 @@ export async function paintFigure(
   fights: boolean | readonly PoseName[],
   files: Files = new Map(),
   fitted = true,
+  board?: AbortSignal,
 ): Promise<Figure> {
   const poses = typeof fights === "boolean" ? posesFor(weapon, fights) : fights;
-  const cells = poses.flatMap((pose) =>
-    [false, true].map((back) => ({
-      pose,
-      name: frameName(pose, back),
-      back,
-      cell: poseCell(pose, back),
-      data: new Uint8ClampedArray(W * H * 4),
-    })),
-  );
-  let portrait: string | undefined;
+  const pairs = (names: readonly PoseName[]) =>
+    names.flatMap((p) => [cellFor(p, false), cellFor(p, true)]);
+  let cells: ReturnType<typeof cellFor>[];
   if (fitted && typeof WebGL2RenderingContext !== "undefined") {
     try {
       const { impressions } = await import("../../likeness/models/cards");
-      portrait = await impressions(look, weapon, cells);
+      const opening = board
+        ? poses.filter(
+            (p) => p === "idle" || p === "guard" || p === "readyRifle" || p === "readyPistol",
+          )
+        : poses;
+      cells = pairs(opening);
+      const { face, draw } = await impressions(look, weapon, cells, board);
+      const figure = pack(cells, look, weapon);
+      figure.portrait = face;
+      if (draw)
+        figure.pose = (pose, back) => {
+          const c = cellFor(pose, back);
+          return draw(c) ? pack([c], look, weapon) : null;
+        };
+      return figure;
     } catch {
-      // A lost context can interrupt a batch. Discard any partial poses
-      // before drawing from the installed compact sheets.
-      for (const cell of cells) cell.data.fill(0);
+      // A lost context can interrupt a batch. Start from clean cells and
+      // prepare the complete installed sheet in that case.
     }
   }
-  if (!portrait) {
-    for (const { part, both } of loadParts(files, partsOf(look, weapon))) {
-      // Both are read before anybody else can use the canvases they go through.
-      const pixels = reader(await decode(both[0]), await decode(both[1]));
-      const kind = part.split("/")[0];
-      const table = colorTable(
-        kind === "head" ? { ...look.colors, ...look.hat } : kind === "weapon" ? {} : look.colors,
-      );
-      for (const { pose, cell, data } of cells) {
-        if (kind === "weapon" && WEAPON_POSES[pose] === "none") continue;
-        const over = pixels.light(cell);
-        colorIn(over, pixels.matter(cell), table);
-        layOver(data, over);
-      }
-      await new Promise((resolve) => setTimeout(resolve, 0));
+  cells = pairs(poses);
+  for (const { part, both } of loadParts(files, partsOf(look, weapon))) {
+    // Both are read before anybody else can use the canvases they go through.
+    const pixels = reader(await decode(both[0]), await decode(both[1]));
+    const kind = part.split("/")[0];
+    const table = colorTable(
+      kind === "head" ? { ...look.colors, ...look.hat } : kind === "weapon" ? {} : look.colors,
+    );
+    for (const { pose, cell, data } of cells) {
+      if (kind === "weapon" && WEAPON_POSES[pose] === "none") continue;
+      const over = pixels.light(cell);
+      colorIn(over, pixels.matter(cell), table);
+      layOver(data, over);
     }
+    await new Promise((resolve) => setTimeout(resolve, 0));
   }
+  return pack(cells, look, weapon);
+}
+
+function pack(
+  cells: ReturnType<typeof cellFor>[],
+  look: Appearance,
+  weapon: WeaponKind | null,
+): Figure {
   // Tallest first, a shelf at a time.
   let [x, y, shelf] = [0, 0, 0];
   const packed = cells
@@ -170,7 +195,8 @@ export async function paintFigure(
       return { cut, data };
     });
   const tall = y + shelf + GAP;
-  const full = paintSurface(ACROSS, tall + (tall % 2));
+  const wide = Math.max(2, ...packed.map((p) => p.cut.x + p.cut.width + GAP));
+  const full = paintSurface(wide, tall + (tall % 2));
   for (const { cut, data } of packed)
     full.context.putImageData(
       new ImageData(data as Uint8ClampedArray<ArrayBuffer>, W, H),
@@ -181,13 +207,12 @@ export async function paintFigure(
       cut.width,
       cut.height,
     );
-  const half = paintSurface(ACROSS / 2, full.canvas.height / 2);
+  const half = paintSurface(wide / 2, full.canvas.height / 2);
   half.context.imageSmoothingQuality = "high";
   half.context.drawImage(full.canvas, 0, 0, half.canvas.width, half.canvas.height);
   return {
     look,
     weapon,
-    ...(portrait && { portrait }),
     sheets: [full.canvas, half.canvas],
     cuts: packed.map((p) => p.cut),
   };
@@ -200,6 +225,7 @@ export async function paintPeople(
   playerWeapon: WeaponKind | null,
   drawn: ReadonlyMap<string, Appearance> = new Map(),
   playerOutfit?: import("./boardOutfit").BoardOutfit,
+  board?: AbortSignal,
 ): Promise<Map<string, Figure>> {
   const files: Files = new Map();
   const suit = playerOutfit ? await import("./boardOutfit") : undefined;
@@ -224,8 +250,10 @@ export async function paintPeople(
   }
   if (!fitted) for (const { look, weapon } of people) loadParts(files, partsOf(look, weapon));
   const out = new Map<string, Figure>();
-  for (const { id, look, weapon, fights } of people)
-    out.set(id, await paintFigure(look, weapon, fights, files, fitted));
+  for (const { id, look, weapon, fights } of people) {
+    if (board?.aborted) break;
+    out.set(id, await paintFigure(look, weapon, fights, files, fitted, board));
+  }
   return out;
 }
 
@@ -242,3 +270,33 @@ export function uploadFigure(scene: Phaser.Scene, key: string, figure: Figure): 
   }
 }
 export const figureKey = (key: string, small: boolean) => (small ? `${key}@half` : key);
+
+/** Keep front and back, shadow and both zoom levels on the same frame.
+ * A previously seen pose is just an ordinary Phaser texture lookup. */
+export function poseSheet(
+  scene: Phaser.Scene,
+  key: string,
+  figure: Figure | null,
+  pose: PoseName,
+  back: boolean,
+  small: boolean,
+) {
+  const name = frameName(pose, back);
+  const primary = figureKey(key, small);
+  if (!figure?.pose || scene.textures.get(primary).has(name))
+    return { texture: primary, poseIndex: name };
+  const extra = key + "@" + name;
+  const texture = figureKey(extra, small);
+  if (scene.textures.exists(texture)) return { texture, poseIndex: name };
+  try {
+    const next = figure.pose(pose, back);
+    if (next) {
+      uploadFigure(scene, extra, next);
+      return { texture, poseIndex: name };
+    }
+  } catch {
+    // The drawing context can be lost independently of Phaser. Continue
+    // showing this same person's silhouette until their next good frame.
+  }
+  return { texture: primary, poseIndex: frameName("idle", back) };
+}

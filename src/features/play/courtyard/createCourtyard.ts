@@ -43,7 +43,7 @@ import { createStreetGround } from "./streetGround";
 import { bystanderMood } from "@/engine/bystanders";
 import type { WeaponKind } from "../people/appearance";
 import {
-  figureKey,
+  poseSheet,
   frameName,
   paintFigure,
   paintPeople,
@@ -835,9 +835,8 @@ export function createCourtyard(
     // too far at once goes ragged.
     const size = unitScale * (unit.figure?.look.size ?? 1);
     const small = size * current.cameras.main.zoom < 0.6;
-    const texture = figureKey(unit.sheet, small);
+    const { texture, poseIndex } = poseSheet(current, unit.sheet, unit.figure, shown, back, small);
     const scale = size * (small ? 2 : 1);
-    const poseIndex = frameName(shown, back);
     if (unit.sprite.texture.key !== texture) {
       unit.sprite.setTexture(texture, poseIndex);
       unit.cast?.setTexture(texture, poseIndex);
@@ -1086,7 +1085,9 @@ export function createCourtyard(
   /** Somebody who turned up after the board was drawn. */
   async function drawNewcomers(current: CourtyardScene, ids: string[]) {
     const looks = new Map([...people].map(([id, { look }]) => [id, look]));
-    const drawn = await paintPeople(model.live, null, looks).catch(() => new Map<string, Figure>());
+    const drawn = await paintPeople(model.live, null, looks, undefined, sources.board).catch(
+      () => new Map<string, Figure>(),
+    );
     if (disposed) return;
     for (const id of ids) {
       const [unit, figure] = [units.get(id), drawn.get(id)];
@@ -1101,6 +1102,7 @@ export function createCourtyard(
     showFaces(drawn);
   }
   let arming = false;
+  const armed = new Map<string, Figure>();
   /** Put what the player has raised in their hands. */
   async function rearm(current: CourtyardScene) {
     const player = playerCombatant(model.live.state);
@@ -1110,9 +1112,11 @@ export function createCourtyard(
     const key = sheetOf(player.id, weapon);
     arming = true;
     const { look } = unit.figure;
-    const figure = current.textures.exists(key)
-      ? { ...unit.figure, weapon }
-      : await paintFigure(look, weapon, true).catch(() => null);
+    // The cached pose painter, like its sheet, belongs to one weapon.
+    armed.set(unit.sheet, unit.figure);
+    const figure =
+      armed.get(key) ??
+      (await paintFigure(look, weapon, true, undefined, true, sources.board).catch(() => null));
     arming = false;
     // Without a picture of it they keep holding what they had.
     if (disposed || !figure) return;
