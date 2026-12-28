@@ -296,6 +296,10 @@ try {
           // preview. Holding a static pose lets us inspect just the eyes.
           const rig = preview.body;
           if (time !== null) {
+            // Synchronize the authored expression when comparing facial hair,
+            // optics and cosmetics on actors with different personal clocks.
+            if (params.has("mood"))
+              rig.bearing = { ...rig.bearing, mood: params.get("mood"), offset: 0, tempo: 1 };
             rig.quiet = false;
             rig.lived = time;
             if (pose === "idle" || args.includes("expression")) rig.idleAt = time;

@@ -1,4 +1,4 @@
-**Models · 2026-12-28 08:21:57 UTC** · codex/night-city-character-models from e1928373, checked through fcf6c4ac. [Evidence and checkpoints](character-models/PROGRESS.md). Refine movement at the beard and lip, street and uniform headwear and equipment grips. Then finish the gallery, gameplay review, full checks and PR #597.
+**Models · 2026-12-28 08:26:38 UTC** · codex/night-city-character-models from e1928373, checked through d398ed72. [Evidence and checkpoints](character-models/PROGRESS.md). Fit Harker, Officer Boyd, Coyote, Diesel and Mercy's headwear and inspect hands, small screens, gallery, actual scene motion and remaining CI on #597.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

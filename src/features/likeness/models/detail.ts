@@ -158,6 +158,22 @@ vec3 saltAndPepper(vec3 base, vec3 p,float hairLuma){
   vec3 silver=vec3(.53,.52,.49)*(.76+.25*curl+.24*strand);
   return mix(base,silver,salt*(.056+.91*fall)*tips);
 }
+vec3 whiskerDye(vec3 source,vec3 p,float fleck){
+  // Preserve the light and dark hairs of the two photographed angles.
+  // Limit warm skin leaking through at the temples and philtrum.
+  float hair=dot(source,vec3(.24,.49,.27));
+  float root=1.-smoothstep(.049,.146,source.r-source.b);
+  float shade=min(.292,hair)*(.62+.38*root);
+  float chroma=max(paint[3].r,max(paint[3].b,paint[3].g))-min(paint[3].r,min(paint[3].b,paint[3].g));
+  vec3 dye=mix(paint[3],vec3(.076,.056,.052),.89*smoothstep(.165,.455,chroma));
+  float lip=gauss(p.z+56.,13.)*gauss(p.x,35.);
+  float rake=abs(p.x)+(.22+.35*lip)*p.z+.19*p.y;
+  float wisp=.86+.28*sin(rake*2.42+.76*cos(.76*p.z)+.94*cos(rake*1.91));
+  float fiber=hash2(floor(vec2(rake*2.4,p.z*.26)));
+  float tips=.057*smoothstep(.53,.95,fiber)*wisp;
+  vec3 color=dye*(.23+shade*1.61)+vec3(.91,.79,.75)*max(0.,shade-.04)*wisp;
+  return saltAndPepper(color+fleck*.77+vec3(1.,.81,.7)*tips,p,hair);
+}
 vec3 beard(vec3 base,vec3 p){
   float mode=marks[0].y;
   float x=abs(p.x);
@@ -177,16 +193,13 @@ vec3 beard(vec3 base,vec3 p){
   if(mass<=.002)return base;
   vec3 original=beardSample(p);
   float darker=1.-smoothstep(.21,.61,original.r);
-  float hairContrast=(original.r+original.g)*.5;
+
   float seed=hash2(floor(vec2(p.x-.59*p.y,p.z*.74)*3.1));
   float ridge=dot(p.xy,vec2(1.,-.61));
   float grain=hash2(floor(vec2(1.91*ridge,p.z+.49*abs(p.x))));
   float fleck=(grain-.5)*.087+(seed-.5)*.062;
   float opacity=sat(mass*mix(.6,.99,step(1.5,mode))*(.29+.51*darker+.18*seed+.183*grain));
-  float saturation=max(paint[3].r,max(paint[3].b,paint[3].g))-min(paint[3].r,min(paint[3].b,paint[3].g));
-  vec3 roots=mix(paint[3],vec3(.058,.049,.044),.94*smoothstep(.16,.48,saturation));
-  vec3 color=roots*(.21+hairContrast*1.29)+min(hairContrast,.33)*vec3(.36,.28,.25);
-  return mix(base,saltAndPepper(color+fleck,p,hairContrast),opacity);
+  return mix(base,whiskerDye(original,p,fleck),opacity);
 }
 vec3 characterSkin(vec3 base,vec4 coords,vec2 eye,float cornea,inout float glint){
   vec3 p=bound-vec3(0.,-2.,1666.);

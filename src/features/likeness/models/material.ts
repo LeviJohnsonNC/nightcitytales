@@ -83,11 +83,14 @@ void main() {
       local+=flex.yzw*t+handPlane[j/4]*(fist ? curl/3. : arc);
     }
   }
-  if(int(material.z+.5)==${F.head}&&p.y>33.){
+  bool scruff=material.z==${F.scruff}.;
+  if((scruff||material.z==${F.head}.)&&p.y>33.){
     // The brow draws inward under strain. Lift the cheek with the corner
     // of the lip, pulling back toward the ear, with a slightly stronger
     // dimple on one side. The base map follows this deformation.
-    vec2 face=vec2(abs(uv.x-447.5),uv.y);
+    // The moustache has its own atlas. Recover the registration from
+    // the unposed skull so the corner follows the lip during a smile.
+    vec2 face=scruff?vec2(abs(p.x)/.321,400.+(1666.-p.z)/.321):vec2(abs(uv.x-447.5),uv.y);
     vec2 brow=(face-vec2(89.,349.))/vec2(72.,29.);
     vec2 mouth=(face-vec2(62.,602.))/vec2(41.,29.);
     vec2 cheek=(face-vec2(112.,526.))/vec2(55.,79.);
@@ -298,16 +301,11 @@ void main(){
        }
     }
     if(part==${F.scruff}){
-        float saturated=max(max(paint[3].r,paint[3].g),paint[3].b)-min(min(paint[3].r,paint[3].g),paint[3].b);
-        vec3 darkHair=mix(paint[3],vec3(.069,.048,.045),.92*smoothstep(.17,.48,saturated));
-        vec3 sampleBeard=beardSample(bound-vec3(0.,-2.,1666.));
-        float native=dot(sampleBeard,vec3(.35,.48,.17));
-        float fibreLight=.31*fibre+.46*min(native,.36);
+        vec3 under=bound-vec3(0.,-2.,1666.);
+        vec3 sampleBeard=beardSample(under);
         float nap=hash2(floor(uv.xy+bound.yz*1.71));
-        vec3 tint=mix(darkHair,vec3(.05,.032,.026),.23);
-        base=tint*(.56+1.11*fibreLight)+vec3(.64,.53,.49)*fibreLight+vec3(.109*(nap-.48));
-        base=saltAndPepper(base,bound-vec3(0.,-2.,1666.),native);
-        base*=by>.5?.94:.78;
+        vec3 tint=whiskerDye(sampleBeard,under,.08*(nap-.48)+.13*(fibre-.16));
+        base=tint*(by>.5?.97:.81);
     }
     if(style.z>0.&&part!=${F.scruff})base+=paint[9]*.55*pow(sat(v*1.7),3.);
     glossy=part==${F.scruff}?.018:.021;hard=28.;hair=true;

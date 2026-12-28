@@ -301,3 +301,9 @@ Next — Refine uniform and street hats, check hands in motion, gallery, in-game
 Fitted a folded olive knit cap to the M6 armorer, shaded silver through his lower beard to match the keeper portrait, and explicitly kept that setting out of player traits. Compared armorerA/B at three angles. Separated the occasional garden hat from the common hat download. knitFit passed 99 tests, types and lint with the existing HMR warning. 17c2be19 passed all 16 GitHub jobs.
 
 Next — Refine movement at the beard and lip, street and uniform headwear and equipment grips. Then finish the gallery, gameplay review, full checks and PR #597.
+
+## 2026-12-28 08:26:38 UTC · codex/night-city-character-models at d398ed72
+
+The beard follows the mouth and cheek deformation. The hairs share a curved growth line, continuous chin dyes and a separate sweep across the upper lip. Rechecked beardBefore, beardAfterA–C and the synchronized expression study beardMotionA. whiskerFit passed 99 tests, typecheck and lint with the same one HMR warning.
+
+Next — Fit Harker, Officer Boyd, Coyote, Diesel and Mercy's headwear and inspect hands, small screens, gallery, actual scene motion and remaining CI on #597.

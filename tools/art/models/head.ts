@@ -470,40 +470,90 @@ function haircut(m: Sculpt) {
 }
 /** Preserve the visible mass of facial hair across camera tiers. A few
  * tufts make the distant silhouette. Fine whiskers come in at close range. */
+// The edge rises in front of the ear and curves around the mouth. Both
+// the close-up hairs and the low-poly core grow from this same contour.
+function beardEdge(a: number) {
+  return section(
+    [
+      [0, 654],
+      [0.163, 655],
+      [0.315, 671],
+      [0.488, 638],
+      [0.59, 618],
+      [0.709, 603],
+      [0.944, 554],
+      [1.23, 496],
+      [1.47, 422],
+      [1.8, 469],
+    ],
+    Math.abs(a),
+    1,
+  );
+}
+function lipHair(a: number, t: number) {
+  const d = Math.abs(a);
+  const corner = smooth(0.34, 0.533, d);
+  return (
+    lerp(544 + 83 * d * d + 4 * bell(a, 0.045), 578 + 117 * d * d - 4 * bell(a, 0.061), t) +
+    19 * corner
+  );
+}
+function upperLip(m: Sculpt) {
+  // With a straight hairline across the lip even the wisps read as
+  // a single shape. Leave the centre thinner and sweep towards the corners.
+  const rand = noise(801);
+  m.detail = true;
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 96; i++) {
+      const from = 0.008 + (0.402 * (i + rand())) / 96;
+      const taper = 1 - smooth(0.33, 0.49, from);
+      const x = from ** 0.84;
+      const shape = rand();
+      const bend = (0.018 + 0.067 * x + 0.083 * rand()) * taper;
+      const length = 0.62 + 0.56 * rand() - 0.088 * bell(from, 0.084);
+      const width = 0.002 + 0.012 * rand() ** 2;
+      const lift = rand() * 0.9;
+      m.patch("scruff", 1, 5, (u, t) => {
+        const arc = Math.sin(t * Math.PI);
+        const angle = s * (from + bend * t + 0.021 * arc + (u - 0.5) * width * (1 - 0.91 * t));
+        const y = lipHair(angle, length * t);
+        const p = point(angle, y, true).p;
+        const h = 0.75 * arc + 2.07 * t + lift - 0.8;
+        return {
+          p: add(p, [h * Math.sin(angle), h * Math.cos(angle), -0.53 * h]),
+          normal: [Math.sin(angle), Math.cos(angle), -0.21 - 0.36 * t],
+          uv: [97 + 107 * shape + 11 * u, 137 + 282 * t, 256 * t, 0, 1],
+          occlusion: 0.78 + 0.11 * shape,
+        };
+      });
+    }
+  }
+  m.detail = false;
+}
 function whiskers(m: Sculpt, kind: "full" | "goatee" | "stubble" | "mustache") {
   const moustache = kind === "mustache",
     sparse = kind === "stubble";
   const short = kind === "goatee",
     n = moustache ? 21 : sparse ? 29 : short ? 23 : 55;
+  if (moustache) upperLip(m);
   const random = noise(9021);
   const depth = moustache ? 1.34 : sparse ? 0.03 : short ? 2.17 : 3.35;
-  const angle = moustache ? 0.493 : short ? 0.52 : 1.491;
+  const angle = moustache ? 0.554 : short ? 0.52 : 1.491;
   const ridge = (x: number, t: number, lift: number): Vertex => {
     const a = x * angle,
       d = Math.abs(a);
-    const start = moustache
-      ? 549 + 78 * d * d
-      : section(
-          [
-            [0, 663],
-            [0.3, 676],
-            [0.55, 634],
-            [0.88, 565],
-            [1.23, 492],
-            [1.47, 453],
-          ],
-          d,
-          1,
-        );
-    const end = moustache ? 579 + 106 * d * d : 764 - 88 * smooth(0.17, 1.6, d);
-    const y = lerp(start + (sparse ? 18 : 3) * Math.sin(a * 42) * Math.cos(a * 29), end, t);
+    const edge = beardEdge(a);
+    const end = 764 - 88 * smooth(0.17, 1.6, d);
+    const stray = (sparse ? 18 : 5) * Math.sin(a * 42) * Math.cos(a * 29);
+    const y = moustache ? lipHair(a, t) + 0.49 * stray : lerp(edge + stray, end, t);
     const h =
       depth *
+        (moustache ? 0.71 + 0.54 * bell(d - 0.29, 0.24) : 1 + 0.32 * bell(d, 0.55)) *
         (Math.sin(t * 2.87) * 0.81 + 0.098 * Math.sin(88 * x + 3 * t)) *
         smooth(1.04, 0.71, Math.abs(x)) +
       lift;
     const root = point(a, y, true).p;
-    const down = moustache ? h * 0.52 : h * 1.36 * smooth(592, 756, y);
+    const down = moustache ? h * 0.85 : h * 1.79 * smooth(566, 740, y);
     return {
       p: add(root, [h * Math.sin(a), h * Math.cos(a), -down]),
       uv: [197 + 364 * x, 680 + 411 * t - 91 * x, t * 256, 0, 1],
@@ -530,36 +580,40 @@ function stubble(m: Sculpt, kind: "stubble" | "full" | "goatee" | "mustache" | "
   const random = noise(37579);
   const moustache = kind === "mustache";
   for (let i = 0; i < (moustache ? 480 : kind === "full" ? 2760 : 1170); i++) {
-    const a = (random() - 0.5) * (moustache ? 0.91 : kind === "goatee" ? 1.08 : 3.03);
-    const start = section(
-      [
-        [0, 682],
-        [0.29, 684],
-        [0.61, 632],
-        [0.87, 589],
-        [1.21, 555],
-        [1.49, 477],
-        [1.8, 504],
-      ],
-      Math.abs(a),
-      1,
-    );
+    const a = (random() - 0.5) * (moustache ? 1.022 : kind === "goatee" ? 1.08 : 3.03);
+    const start =
+      kind !== "vex"
+        ? beardEdge(a) - 0.71 + 4 * Math.cos(a * 38)
+        : section(
+            [
+              [0, 682],
+              [0.29, 684],
+              [0.61, 632],
+              [0.87, 589],
+              [1.21, 555],
+              [1.49, 477],
+              [1.8, 504],
+            ],
+            Math.abs(a),
+            1,
+          );
     const end = 764 - 95 * smooth(0.12, 1.8, Math.abs(a));
-    const y = moustache ? lerp(548, 578, random()) + 94 * a * a : lerp(start, end, random());
+    const y = moustache ? lipHair(a, random() * 0.91) : lerp(start, end, random());
     const root = point(a, y, kind !== "vex").p;
     const side = Math.sin(a),
       front = Math.cos(a),
       rise = smooth(616, 744, y);
     const dir: V = [side, front, -rise * 1.64];
     const fuller = kind === "full" || kind === "goatee";
-    const fall = (1.15 + rise * 1.54 + random() * 1.24) * (fuller ? 2.67 : moustache ? 1.77 : 1);
-    const sweep = (random() - 0.55) * (fuller ? 3.5 : 1.3) + (moustache ? a * 8 : 0);
+    const fall = (1.15 + rise * 1.54 + random() * 1.24) * (fuller ? 3.39 : moustache ? 2.07 : 1);
+    const sweep = (random() - 0.55) * (fuller ? 5.2 : 1.3) + (moustache ? a * 6.8 : 0);
     const width =
       kind === "vex" ? 0.044 + random() * 0.138 : 0.069 + random() * (fuller ? 0.211 : 0.124);
     m.patch(kind === "vex" ? "ink" : "scruff", 1, 2, (u, t) => {
       const across = sweep * t * t + (u - 0.5) * 2 * width * (1 - t * 0.95);
       const reach =
-        (t * (1.04 + rise * 1.13) - 0.5 + 0.52 * Math.sin(t * Math.PI)) * (fuller ? 2.51 : 1);
+        (t * (1.04 + rise * 1.13) - 0.5 + 0.52 * Math.sin(t * Math.PI)) *
+        (fuller ? 3.32 : moustache ? 1.97 : 1);
       return {
         p: add(root, [side * reach + front * across, front * reach - side * across, -fall * t]),
         normal: dir,
