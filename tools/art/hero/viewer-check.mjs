@@ -3,7 +3,7 @@ import { strict as assert } from "node:assert";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { launchBrowser, positional } from "../../scenes/timing-browser.mjs";
+import { launchBrowser, positional, useWebKit } from "./browser.mjs";
 const [file, output] = positional;
 await mkdir(output, { recursive: true });
 const browser = await launchBrowser();
@@ -19,9 +19,11 @@ try {
       viewport: { width, height },
       hasTouch: mobile,
       isMobile: mobile,
-      offline: true,
+      // WebKit's simulated offline mode blocks file: navigations too.
+      offline: !useWebKit,
       reducedMotion: mobile ? "reduce" : "no-preference",
     });
+    if (useWebKit) await page.route(/^https?:/, (route) => route.abort());
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("request", (r) => {

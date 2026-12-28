@@ -8,6 +8,8 @@ import { sheets } from "./sheets";
 import { bearing } from "@/features/skirmish/figures/bearing";
 import { badge } from "./badge";
 import { lean } from "./pose";
+import { AMBLE } from "@/features/skirmish/figures/stroll";
+import { IDLE } from "@/features/home/stage/acts";
 
 type Fixture = {
   painter: { gl: WebGL2RenderingContext };
@@ -61,15 +63,35 @@ export async function fit(stage: Fixture, detail = false) {
     sample.into(...args);
   };
   body.update = (ms) => {
-    const resting = body.idleAt,
+    const brisk = body.brisk,
+      resting = body.idleAt,
       originalPose = body.as;
     if (review.pocket && resting !== null && !body.sleeping) {
       body.as = lean(body.quiet ? 0 : resting);
       body.idleAt = null;
+    } else if (body.strolls && !body.sleeping && originalPose === null && body.pace <= AMBLE) {
+      // While pivoting, the path has already cleared the resting pose
+      // but there isn't enough forward speed for a walk cycle yet. Lead
+      // with the eyes and let the hands fall naturally out of the pose.
+      const angle = body.face - body.heading;
+      const turn = Math.atan2(Math.sin(angle), Math.cos(angle));
+      const lead = Math.tanh(turn);
+      // A turn on the spot needs time to transfer weight before lifting
+      // the second foot. Use the existing planted-foot solver throughout.
+      body.brisk = Math.min(brisk, 4.85 / Math.max(0.1, Math.abs(turn)));
+      body.as = {
+        ...IDLE(0),
+        head: [26 * lead, -5],
+        yaw: 11 * lead,
+        right: [0.246, 0.072 + 0.063 * lead, 0.909],
+        left: [-0.246, 0.076 - 0.063 * lead, 0.9],
+        aim: [0, 0.33, -1],
+      };
     }
     try {
       update.call(body, ms);
     } finally {
+      body.brisk = brisk;
       body.as = originalPose;
       body.idleAt = resting;
     }

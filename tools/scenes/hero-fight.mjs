@@ -4,7 +4,7 @@
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { strict as assert } from "node:assert";
-import { launchBrowser, positional, verifyRenderer, density } from "./timing-browser.mjs";
+import { launchBrowser, positional, verifyRenderer, density } from "../art/hero/browser.mjs";
 const [base, dir, ...options] = positional;
 if (!base || !dir || !["localhost", "127.0.0.1"].includes(new URL(base).hostname))
   throw Error("Local Vite URL required");

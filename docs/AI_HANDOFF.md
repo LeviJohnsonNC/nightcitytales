@@ -1,4 +1,4 @@
-**Hero study · 2026-12-28 00:38:33 UTC** · codex/hero-character-proof from 4117a2c9 · [Progress, evidence and next step](hero-study/PROGRESS.md). Checkpoint this single-actor implementation to draft #595. Prepare motion evidence, check full repository gates and gather CI results. No broader changes without art approval.
+**Hero study · 2026-12-28 00:48:08 UTC** · codex/hero-character-proof from 4117a2c9 · [Progress, evidence and next step](hero-study/PROGRESS.md). Finish repeatable WebKit checks on the review scripts, the production build and formatting. Commit review-only frames and instructions with the pivot fix and update draft #595. Keep #594 paused pending the owner’s review.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

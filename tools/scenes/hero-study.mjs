@@ -2,9 +2,9 @@
  * node tools/scenes/hero-study.mjs http://127.0.0.1:5837 /tmp/hero [--metal]
  */
 import { strict as assert } from "node:assert";
-import { mkdir } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { density, launchBrowser, positional, verifyRenderer } from "./timing-browser.mjs";
+import { density, launchBrowser, positional, verifyRenderer } from "../art/hero/browser.mjs";
 const [base, dir, ...options] = positional;
 if (!base || !dir || !["localhost", "127.0.0.1"].includes(new URL(base).hostname))
   throw Error("Use the local Vite URL and an output folder");
@@ -162,6 +162,7 @@ try {
     }, options.includes("tight"));
     await page.waitForTimeout(600);
     await shot("follow");
+    const poses = [];
     let n = 0;
     if (record) {
       const origin = Date.now();
@@ -172,6 +173,22 @@ try {
     const frames = async (count) => {
       if (!record) return page.waitForTimeout((count * 1000) / 30);
       for (let i = 0; i < count; i++) {
+        // Keep the exact articulation beside the phone frames. The same
+        // sequence can be viewed from the side on the detailed model.
+        const pose = await page.evaluate(() => {
+          const { person, view } = window.homeStage;
+          const b = person.body;
+          return {
+            angle: ((b.heading - Math.atan2(view.to[1], view.to[0])) * 180) / Math.PI,
+            bones: b.bones,
+            expression: b.expression,
+            fingers: Array.from(b.fingers ?? []),
+          };
+        });
+        const { handR, handL, pelvis } = pose.bones;
+        const raised = Math.max(handR.o[2], handL.o[2]) - pelvis.o[2];
+        assert.ok(raised < 0.16, "The relaxed walk switched to a fighting guard");
+        poses.push(pose);
         await page.screenshot({
           path: join(dir, String(n).padStart(3, "0") + ".jpg"),
           quality: 96,
@@ -180,7 +197,7 @@ try {
         n++;
       }
     };
-    await frames(12);
+    await frames(22);
     const back = info.at;
     for (const [leg, x, y] of [
       ["out", 5.61, 3.35],
@@ -197,17 +214,20 @@ try {
         if (state.speed > 0.2) walking = true;
         if (!state.walking) {
           assert.ok(Math.hypot(state.at.x - x, state.at.y - y) < 0.06, "arrival");
+          console.log(leg, "arrived", record ? "frame " + n : state.at);
           break;
         }
         if (i === 2 || i === 6) await shot(leg + i);
       }
       assert.ok(walking, "The test actor took a step");
       assert.equal(await page.evaluate(() => window.homeStage.person.walking), false);
-      console.log(leg, "arrived", n);
-      await frames(leg === "back" ? 24 : 12);
+      await frames(leg === "back" ? 37 : 12);
     }
     await shot("arrived");
-    if (record) await page.clock.resume();
+    if (record) {
+      await page.clock.resume();
+      await writeFile(join(dir, "poses.json"), JSON.stringify(poses));
+    }
   }
   const end = await page.evaluate(() => {
     cancelAnimationFrame(window.pan);
