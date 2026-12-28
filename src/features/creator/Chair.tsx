@@ -3,13 +3,14 @@ import { ChevronLeft, Dices } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { findNpc, npcArtwork } from "@/features/cast/npcDirectory";
 import { fixerShortName } from "@/features/chargen/interview";
+import type { PortraitMoment } from "@/features/chargen/portraitPrompt";
 import { useChargenStore } from "@/features/chargen/store";
 import { skipAll } from "@/features/dice/cascade";
-import { playShutter } from "@/features/dice/fx";
 import { NCAmp } from "@/features/music/ncamp/NCAmp";
 import { useGameMusic } from "@/features/music/useGameMusic";
 import { useMinWidth } from "@/hooks/use-min-width";
-import { ageNow, faceNow, lookBasis, outfitNow, readYou, walkIn } from "./answers";
+import { ageNow, readYou, walkIn } from "./answers";
+import { takePicture } from "./camera";
 import { decide } from "./dice";
 import { End } from "./End";
 import { figureOfNow } from "./figureLook";
@@ -17,9 +18,9 @@ import { File, useStory } from "./File";
 import { fixerLine } from "./lines";
 import { Look } from "./Look";
 import { Meet } from "./Meet";
-import { developed, PRINT } from "./photo";
-import { Photo, photoSays } from "./Photo";
-import { fixerPictures, outfitStill, rolePicture, THE_ROOM, wayPicture } from "./pictures";
+import { Loop } from "./Loop";
+import { Darkroom, Photo, photoSays } from "./Photo";
+import { fixerPictures, rolePicture, THE_ROOM, wayPicture } from "./pictures";
 import { Road } from "./Road";
 import { Role } from "./Role";
 import { askOf, PAGES, SCENES, type PageId } from "./scenes";
@@ -68,11 +69,12 @@ export function Chair() {
   useGameMusic();
   const state = useChargenStore();
   const seat = useSeat();
-  const { page, front, photo, looking, throwing, landed, turned } = seat;
+  const { page, front, photo, looking, painting, throwing, landed, turned } = seat;
   const wide = useMinWidth(1000);
   const photographed = isOf(photo, state);
-  const ask = askOf(page, state, { role: front, photographed });
-  const line = fixerLine(page, state, { role: front, photographed, turned, looking });
+  const showing = { role: front, photographed, developing: painting !== null };
+  const ask = askOf(page, state, showing);
+  const line = fixerLine(page, state, { ...showing, turned, looking });
   const fixer = state.castPlan?.picks.fixer;
   const sitter = fixer ? findNpc(fixer) : undefined;
   const behind = useBehind(page);
@@ -117,22 +119,9 @@ export function Chair() {
     )?.focus({ preventScroll: true });
   };
 
-  const takePicture = useCallback(async () => {
+  const hold = useCallback(async (moment: PortraitMoment) => {
     setTaking(true);
-    const now = useChargenStore.getState();
-    const stage = theStage();
-    try {
-      await stage?.dress(figureOfNow(now));
-      const src = await developed({
-        room: fixerPictures(now.castPlan?.picks.fixer).venue,
-        figure: stage?.state === "up" ? stage.shot(PRINT.width, PRINT.height) : null,
-        still: outfitStill(outfitNow(now), faceNow(now).frame),
-      });
-      playShutter();
-      useSeat.setState({ photo: { src, basis: lookBasis(now) }, looking: true });
-    } finally {
-      setTaking(false);
-    }
+    await takePicture(moment).finally(() => setTaking(false));
   }, []);
 
   const press = useCallback(() => {
@@ -143,10 +132,10 @@ export function Chair() {
     const store = useChargenStore.getState();
     if (now.page === "who") store.patch(walkIn(store, { age: ageNow(store) }));
     if (now.page === "role") takeRole();
-    if (now.page === "look" && !isOf(now.photo, store)) return void takePicture();
+    if (now.page === "look" && !isOf(now.photo, store)) return void hold("door");
     if (now.page === "end") return sure ? sitDown() : setSure(true);
     step(1);
-  }, [sure, takePicture]);
+  }, [sure, hold]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -188,6 +177,18 @@ export function Chair() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page]);
 
+  // A painting that turns up while they are somewhere else says so.
+  const hung = photo?.painted ? photo.src : null;
+  const seen = useRef(hung);
+  useEffect(() => {
+    if (seen.current === hung) return;
+    seen.current = hung;
+    if (!hung || useSeat.getState().looking) return;
+    setNote("Your picture's ready.");
+    const clear = setTimeout(() => setNote(null), 3600);
+    return () => clearTimeout(clear);
+  }, [hung]);
+
   const Scene = PAGE[page];
   const name = page === "end" ? "Act one, done" : SCENES.find((s) => s.id === page)!.name;
   return (
@@ -200,11 +201,10 @@ export function Chair() {
 
       <header className="say">
         {sitter && (
-          <img
-            className="say-face"
-            src={npcArtwork(sitter)?.src}
-            alt={fixerShortName(sitter.name)}
-          />
+          <span className="say-face">
+            <img src={npcArtwork(sitter)?.src} alt={fixerShortName(sitter.name)} />
+            {fixerPictures(fixer).face && <Loop src={fixerPictures(fixer).face!} />}
+          </span>
         )}
         <p key={line.key} className="cg-say" aria-live="polite">
           {line.text}
@@ -216,7 +216,7 @@ export function Chair() {
           <button
             type="button"
             className="corner"
-            aria-label={`Your file. ${photoSays(photographed, state.handle)}`}
+            aria-label={`Your file. ${photoSays(photographed, state.handle, !!painting)}`}
             onClick={() => setFileOpen(true)}
           >
             <Photo />
@@ -247,13 +247,9 @@ export function Chair() {
         <div className="develop">
           <i className="flash" />
           <Photo caption={state.handle.trim()} />
-          <button
-            type="button"
-            className="quiet"
-            onClick={() => useSeat.setState({ photo: null, looking: false })}
-          >
-            Take another
-          </button>
+          <Darkroom
+            again={() => useSeat.setState({ photo: null, painting: null, looking: false })}
+          />
         </div>
       )}
 

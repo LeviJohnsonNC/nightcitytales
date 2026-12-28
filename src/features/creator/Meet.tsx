@@ -25,7 +25,7 @@ export function Meet() {
             onClick={() => state.patch(sitWith(state, name))}
           >
             {sitting && <img src={sitting} alt="" />}
-            {picked && take && <Loop src={take} rest={1800} />}
+            {picked && take && <Loop src={take} />}
             <span className="card-words">
               <b>{fixerShortName(name)}</b>
               <span>{fixerVoice(name)?.sitdown.hook}</span>

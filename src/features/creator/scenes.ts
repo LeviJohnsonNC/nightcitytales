@@ -44,6 +44,8 @@ export type Showing = {
   role: string;
   /** Whether the picture on the file is of who is standing there now. */
   photographed: boolean;
+  /** Whether that picture is still being painted. */
+  developing: boolean;
 };
 export type Ask = { ready: boolean; label: string };
 const ready = (label: string): Ask => ({ ready: true, label });
@@ -67,7 +69,8 @@ export function askOf(page: PageId, state: ChargenState, showing: Showing): Ask 
         ? ready("That's how I work")
         : missing("Pick how you work");
     case "look":
-      return ready(showing.photographed ? "Keep it" : "Take the picture");
+      if (!showing.photographed) return ready("Take the picture");
+      return ready(showing.developing ? "Let it develop" : "Keep it");
     case "end":
       return ready("Start over");
   }
@@ -77,7 +80,7 @@ export function askOf(page: PageId, state: ChargenState, showing: Showing): Ask 
 export function answered(page: BuiltScene, state: ChargenState, photographed: boolean): boolean {
   if (page === "role") return !!state.roleId;
   if (page === "look") return photographed;
-  return askOf(page, state, { role: state.roleId ?? "", photographed }).ready;
+  return askOf(page, state, { role: state.roleId ?? "", photographed, developing: false }).ready;
 }
 
 /** The furthest page that can be opened: everything before it has an answer. */

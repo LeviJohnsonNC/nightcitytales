@@ -34,13 +34,20 @@ const TAKES: Record<string, string> = {
   "yuri-pastrana": "yuri",
 };
 
-export type FixerPictures = { sitting: string | null; take: string | null; venue: string | null };
+export type FixerPictures = {
+  sitting: string | null;
+  /** Them, moving, round and round (tools/creator/fixers.mjs), and the same of just the face. */
+  take: string | null;
+  face: string | null;
+  venue: string | null;
+};
 export function fixerPictures(name: string | null | undefined): FixerPictures {
   const id = name ? findNpc(name)?.id : undefined;
   const venue = fixerVoice(name)?.venue;
   return {
     sitting: id ? uploadedAsset(`meet-${id}`) : null,
-    take: id && TAKES[id] ? `/images/faces-of-night-city/${TAKES[id]}.webm` : null,
+    take: id && TAKES[id] ? `/images/creator/fixer-${TAKES[id]}.webm` : null,
+    face: id && TAKES[id] ? `/images/creator/fixer-${TAKES[id]}-face.webm` : null,
     venue: venue ? uploadedAsset(venue) : null,
   };
 }

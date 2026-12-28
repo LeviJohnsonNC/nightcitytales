@@ -7,6 +7,7 @@
  */
 import { create } from "zustand";
 import { rollJobSeed, seededRng } from "@/engine";
+import { PORTRAIT_MOMENTS, type PortraitMoment } from "@/features/chargen/portraitPrompt";
 import { draftPayload, useChargenStore, type ChargenState } from "@/features/chargen/store";
 import { keep, remembered } from "@/features/skirmish/SkirmishFight";
 import { forgetWay, lookBasis } from "./answers";
@@ -14,8 +15,10 @@ import type { Decision } from "./dice";
 import { ROLE_IDS } from "./roleCards";
 import { askOf, furthest, isPage, PAGES, type PageId } from "./scenes";
 
-/** A picture, and who was standing there when it was taken. */
-export type Photo = { src: string; basis: string };
+/** Who was standing there when a picture was taken, and on which side of the bad night. */
+export type Sitting = { basis: string; moment: PortraitMoment };
+/** A picture. Until somebody has painted it, it is only what the camera saw. */
+export type Photo = Sitting & { src: string; painted: boolean };
 
 type Seat = {
   page: PageId;
@@ -25,6 +28,9 @@ type Seat = {
   photo: Photo | null;
   /** The picture has just been taken and nobody has kept it yet. */
   looking: boolean;
+  /** The painting that is on its way, if there is one, or why the last never came. */
+  painting: Sitting | null;
+  trouble: string | null;
   /** Dice in the air: what they will write once they land. */
   throwing: Decision | null;
   landed: boolean;
@@ -35,6 +41,8 @@ const EMPTY: Seat = {
   turned: false,
   photo: null,
   looking: false,
+  painting: null,
+  trouble: null,
   throwing: null,
   landed: false,
 };
@@ -61,6 +69,7 @@ export const askNow = () => {
   return askOf(seat.page, state, {
     role: seat.front,
     photographed: isOf(seat.photo, state),
+    developing: seat.painting !== null,
   });
 };
 
@@ -102,6 +111,16 @@ export function takeRole() {
   store.patch(forgetWay(useChargenStore.getState()));
 }
 
+/** A picture out of this browser's own notes, or nothing if it is not one. */
+function readPhoto(raw: unknown): Photo | null {
+  const v = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const { src, basis } = v;
+  if (typeof src !== "string" || !src.startsWith("data:image/") || typeof basis !== "string")
+    return null;
+  const moment = PORTRAIT_MOMENTS.find((m) => m === v["moment"]) ?? PORTRAIT_MOMENTS[0];
+  return { src, basis, moment, painted: v["painted"] === true };
+}
+
 const KEY = "nct.test-create.v1";
 /** What was left on this browser, or a new face at the door. */
 export function comeBack() {
@@ -114,7 +133,7 @@ export function comeBack() {
     const { photo, front, turned, page } = saved;
     useSeat.setState({
       ...EMPTY,
-      photo: typeof photo?.src === "string" && photo.src.startsWith("data:image/") ? photo : null,
+      photo: readPhoto(photo),
       front: ROLE_IDS.find((id) => id === front) ?? ROLE_IDS[0]!,
       turned: turned === true,
     });

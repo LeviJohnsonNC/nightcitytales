@@ -29,7 +29,13 @@ import { answered, askOf, BUILT, furthest, SCENES } from "../scenes";
 import { toldSoFar } from "../told";
 
 const store = () => useChargenStore.getState();
-const showing = { role: "solo", photographed: false, turned: false, looking: false };
+const showing = {
+  role: "solo",
+  photographed: false,
+  developing: false,
+  turned: false,
+  looking: false,
+};
 const words = (text: string) => text.split(/\s+/).filter(Boolean).length;
 
 beforeEach(() => {

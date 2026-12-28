@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Dices } from "lucide-react";
 import { AGE_MAX, AGE_MIN, HANDLES, SEXES, sexLabel } from "@/engine";
-import { SexGlyph } from "@/features/chargen/WhoPicker";
 import { useChargenStore } from "@/features/chargen/store";
 import { ageNow, faceNow, outfitNow, walkIn } from "./answers";
 import { outfitStill } from "./pictures";
@@ -57,13 +56,14 @@ export function Who() {
             <button
               key={sex}
               type="button"
-              className="choice"
-              data-sex={sex}
+              className="card person"
               aria-pressed={state.sex === sex}
               onClick={() => state.patch(walkIn(state, { sex }))}
             >
-              <SexGlyph sex={sex} lit={state.sex === sex} />
-              {sexLabel(sex)}
+              <img src={`/images/creator/sex-${sex}.webp`} alt="" />
+              <span className="card-words">
+                <b>{sexLabel(sex)}</b>
+              </span>
             </button>
           ))}
         </div>

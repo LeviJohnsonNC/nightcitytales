@@ -38,6 +38,10 @@ export const MAX_PORTRAIT_GENERATIONS = 6;
 /** The size every portrait is generated at. The file's crop is worked out from it. */
 export const PORTRAIT_SIZE = { width: 1024, height: 1536 };
 
+/** The pictures the new creation has taken: off the fixer's door, and the morning after a bad night. */
+export const PORTRAIT_MOMENTS = ["door", "morning"] as const;
+export type PortraitMoment = (typeof PORTRAIT_MOMENTS)[number];
+
 export type PortraitFacts = {
   handle: string;
   pronouns: string;
@@ -68,6 +72,8 @@ export type PortraitFacts = {
    */
   setting: { label: string; value: string }[];
   selfDescription: string;
+  /** Where they are caught, when it is not at their work. */
+  moment?: PortraitMoment | null;
 };
 
 /** Lifepath tables that describe how someone looks, not what they have done. */
@@ -322,10 +328,25 @@ const ROLE_BACKDROPS: Record<string, string> = {
 const DEFAULT_BACKDROP =
   "a hazy megacity street — a few illuminated windows and restrained signage dissolving into fog";
 
+/** Where they are caught instead, when creation asks for a picture of a moment. */
+const MOMENTS: Record<PortraitMoment, string> = {
+  door: "a doorway in from the rain at night, into a back room where a fixer is waiting — wet neon on the street behind them, a strip light over the door, a warm lamp ahead on their face. They have just walked in and are deciding whether to sit down",
+  morning:
+    "a street at first light after the worst night of their life — flat grey dawn, wet concrete, one sign still buzzing behind them. The same person, up all night: tired eyes, a fresh graze, clothes creased and stained with rain. Hard, cold, honest light, and not beaten",
+};
+
+/** What to make of the picture sent along, when there is one. */
+const FROM_REFERENCE =
+  "The attached picture is this exact person. Keep them: the same face, bone structure, skin tone, hair cut and hair color, tattoos, scars, piercings and clothes. It may be a rough computer model, so copy none of how it is made: not its rendering, its plastic skin, its stiffness, its plain background or its light. Paint a living person in oils, from scratch, in the scene described.";
+
 /** The exact prompt sent to the image model. */
-export function buildPortraitPrompt(facts: PortraitFacts): string {
+export function buildPortraitPrompt(facts: PortraitFacts, reference = false): string {
   const lines: string[] = [HOUSE_LOOK, ""];
-  const backdrop = (facts.role && ROLE_BACKDROPS[facts.role]) || DEFAULT_BACKDROP;
+  if (reference) lines.push(FROM_REFERENCE, "");
+  const backdrop =
+    (facts.moment && MOMENTS[facts.moment]) ||
+    (facts.role && ROLE_BACKDROPS[facts.role]) ||
+    DEFAULT_BACKDROP;
   lines.push(
     `Backdrop: ${backdrop}. Soft focus behind the subject, but the props and light sources stay recognisable.`,
   );
