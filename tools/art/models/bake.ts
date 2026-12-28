@@ -3,7 +3,7 @@
 import { writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { detailFile } from "@/features/likeness/models/packs";
-import { MAGIC, STRIDE, readModel, type Piece } from "@/features/likeness/models/format";
+import { FINISH, MAGIC, STRIDE, readModel, type Piece } from "@/features/likeness/models/format";
 import { Sculpt, WIDTH, clamp } from "./mesh";
 import { cuts } from "./cuts";
 import { ports } from "./ports";
@@ -56,7 +56,7 @@ function assemble(room: boolean) {
 /** The order and units here match the attribute pointers in Studio.
  * 0–7 position + bones, 8–11 normal + flex index, 12–19 UVs,
  * 20–23 blend, occlusion, finish + bone weight, 24–29 flex displacement,
- * 30–31 in-plane finger curl (thirds of a millimetre). */
+ * 30–31 signed octahedral strand direction or finger curl (thirds of a millimetre). */
 function pack(v: Float32Array) {
   const data = new Uint8Array((v.length / WIDTH) * STRIDE);
   const view = new DataView(data.buffer);
@@ -72,10 +72,11 @@ function pack(v: Float32Array) {
       view.setInt8(k + 8 + c, Math.round(v[i + c + 3]! * 127));
       short(24 + 2 * c, v[i + c + 17]! * 32);
     }
+    const scale = v[i + 12] === FINISH.strand ? 127 : 3;
     for (let c = 0; c < 2; c++) {
-      const delta = Math.round(v[i + 20 + c]! * 3);
+      const delta = Math.round(v[i + 20 + c]! * scale);
       if (!Number.isFinite(delta) || Math.abs(delta) > 127)
-        throw Error("Finger curl outside range " + delta);
+        throw Error("Signed vertex channel outside range " + delta);
       view.setInt8(k + 30 + c, delta);
     }
     data[k + 6] = v[i + 13]!;

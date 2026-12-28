@@ -1,4 +1,4 @@
-**Models · 2026-12-28 10:19:42 UTC** · codex/night-city-character-models from e1928373, checked through 73bc8f34. [Evidence and checkpoints](character-models/PROGRESS.md). Visually audit the 142 portraits and phone framing, then the two real scenes. Finalize the review package, refresh badges, run full local and CI gates, and ready #597.
+**Models · 2026-12-28 10:29:40 UTC** · codex/night-city-character-models from e1928373, checked through 8e2445b8. [Evidence and checkpoints](character-models/PROGRESS.md). Compare the default room entrance against Follow and check real combat at phone width, then finish gallery, close-up and live film, role badges and full local and CI gates. Leave #597 for owner review.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

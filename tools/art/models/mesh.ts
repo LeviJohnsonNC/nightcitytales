@@ -43,6 +43,17 @@ export function section(rows: Sections, at: number, col: number, smoothness = 1)
 
 import { FINISH, type Finish, type Piece } from "@/features/likeness/models/format";
 export type { Finish, Piece };
+// In a hair ribbon the perpendicular columns follow a single lock.
+// Keep its along-strand direction continuous through bends. Octahedral
+// coordinates use the two spare bytes occupied by curl on a hand.
+const fibreAxis = ([a, b, c]: V): readonly [number, number] => {
+  const l = Math.abs(a) + Math.abs(b) + Math.abs(c) || 1;
+  const x = a / l,
+    y = b / l;
+  return c >= 0
+    ? [x, y]
+    : [(1 - Math.abs(y)) * (x < 0 ? -1 : 1), (1 - Math.abs(x)) * (y < 0 ? -1 : 1)];
+};
 export type Joint = Bone | readonly [Bone, Bone, number];
 export type Tex = readonly [number, number] | readonly [number, number, number, number, number];
 export type Vertex = {
@@ -139,6 +150,13 @@ export class Sculpt {
         const [a, b, t] = typeof joint === "string" ? [joint, joint, 0] : joint;
         const uv = point.uv ?? [0, 0];
         const [u, v, s = u, z = v, k = 0] = uv;
+        // One direction for the short cross section of each ribbon.
+        // A thread only a single quad wide still uses its native tangent.
+        const strand = finish === "strand" && cols > 1 && (!this.room || cols > 8);
+        const lane = cols > 7 ? x : Math.floor(cols / 2);
+        const motion = strand
+          ? fibreAxis(sub(p(lane, y + 1), p(lane, y - 1)))
+          : (point.curl ?? [0, 0]);
         this.data.push(
           ...point.p,
           ...n,
@@ -153,7 +171,7 @@ export class Sculpt {
           BONES.indexOf(b),
           clamp(t),
           ...(point.flex ?? [-1, 0, 0, 0]),
-          ...(point.curl ?? [0, 0]),
+          ...motion,
         );
         if (y === rows || x === cols) continue;
         const left = start + i,

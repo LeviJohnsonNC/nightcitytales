@@ -29,7 +29,8 @@ export async function mountMachine(studio: Studio, gl: WebGL2RenderingContext, i
   return (angle: number, light: Light = "day", time = 0, elevation = 0.29, zoom = 1) => {
     const width = gl.drawingBufferWidth,
       height = gl.drawingBufferHeight;
-    const sy = (((2 * zoom) / Math.min(height, width)) * height) / span;
+    // Use the short edge as the limiting dimension in portrait.
+    const sy = (2 * zoom * Math.min(height, width)) / (height * span);
     const sx = (sy * height) / width;
     const s = Math.sin(elevation),
       c = Math.cos(elevation);

@@ -46,6 +46,7 @@ uniform vec4 dock;
 out vec3 N;
 out vec3 W;
 out vec3 bound;
+out vec3 fibreTangent;
 out vec4 map;
 out vec2 finish;
 flat out int part;
@@ -150,6 +151,14 @@ void main() {
   W=world.xyz;
   bound=p;
   N=mat3(bone)*n;
+  fibreTangent=vec3(0.);
+  if(material.z==${F.strand}. && dot(curl,curl)>0.){
+    vec2 q=curl/127.;
+    vec3 t=vec3(q,1.-abs(q.x)-abs(q.y));
+    t.xy-=clamp(-t.z,0.,1.)*mix(vec2(-1.),vec2(1.),step(vec2(0.),q));
+    if(flex.x==10. && style.w<0.)t.x=-t.x;
+    fibreTangent=mat3(bone)*normalize(t);
+  }
   map=uv;
   finish=material.xy;
   part=int(material.z+.5);
@@ -160,6 +169,7 @@ precision highp float;
 in vec3 N;
 in vec3 W;
 in vec3 bound;
+in vec3 fibreTangent;
 in vec4 map;
 in vec2 finish;
 flat in int part;
@@ -260,7 +270,9 @@ void main(){
     float lightHair=smoothstep(.35,.75,value)*(1.-smoothstep(.09,.44,hue));
     float body=mix(.086+fibre*1.42+.58*strands,.16+fibre*1.19+.47*strands,lightHair);
     base=dye*body*(.72+.26*rootLight)+vec3(.27,.215,.196)*max(0.,fibre-.19);
-    vec3 axis=dFdy(W)*dFdx(uv.x)-dFdx(W)*dFdy(uv.x);
+    // Smoothly interpolated direction avoids bands across each bend.
+    vec3 geometric=dFdy(W)*dFdx(uv.x)-dFdx(W)*dFdy(uv.x);
+    vec3 axis=dot(fibreTangent,fibreTangent)>.09?fibreTangent:geometric;
     axis*=inversesqrt(max(1.e-15,dot(axis,axis)));
     float along=dot(normalize(key+to),axis);
     float sheen=exp(-14.*along*along)*sat(dot(normal,key)+.31);
@@ -307,6 +319,23 @@ void main(){
       float contrast=smoothstep(.23,.73,length(paint[4]-paint[3]));
       base+=paint[4]*contrast*accent*(.16+.16*fibre)*(.56+.44*rootLight)*(1.-.55*chalk);
       base=mix(base,base/(.87+.45*max(max(base.r,base.g),base.b)),lightHair*.68);
+      if(marks[3].w==5.) {
+        // Long straight locks retain dark lowlights between lifted layers
+        // and a deeper root. Keep pale dye out of the shadows below a part.
+        float wave=.5+.5*sin(uv.x*.079+1.8*sin(uv.y*.027+uv.x*.015)+.39*sin(uv.x*.26));
+        float lift=smoothstep(.032,.52,uv.z/256.);
+        float pale=smoothstep(.41,.77,value)*(1.-smoothstep(.23,.61,hue));
+        float bank=smoothstep(.15,.94,by);
+        base*=mix(.71,.95,lift)*(.83+.22*wave+.092*groove);
+        base*=1.-pale*(.104+.092*wave)-bank*.15;
+        base=mix(base,base/(.75+.547*max(max(base.r,base.g),base.b)),.87*pale);
+        // Toner is cooler at the lifted ends, with a warm root underneath.
+        base=mix(base,base*mix(vec3(.72,.57,.433),vec3(1.,.982,1.052),lift),pale);
+        base+=pale*tint*(.017+.094*lift)*(.55+strands*.92);
+        base*=1.+(groove-.5)*.162+(wave-.5)*.152;
+        base/=1.+.46*pale*max(0.,max(max(base.r,base.g),base.b)-.67);
+        base+=vec3(1.,.86,.78)*(.06+.102*wave)*pow(sheen,2.1)*(.41+.59*groove)*(.56+.44*lift);
+      }
     }
     if(part==${F.roots}){
       // The scalp follows the head below a layer of fibres. It gets
@@ -318,6 +347,7 @@ void main(){
       float fade=marks[3].w==1.?1.:0.;
       vec3 skin=mix(basal,paint[1],mix(.24,.58,close)*(.58+.61*seed));
       base=mix(mix(base,basal*(.65+fibre),.68),skin,mix(.8,.34,fade)*taper);
+      if(marks[3].w==5.)base=mix(base*.55,paint[1]*.52,(.4+.16*seed)*taper);
     }
     if(part==${F.nap}){
        // Clip to a soft hairline instead of washing out the crown.

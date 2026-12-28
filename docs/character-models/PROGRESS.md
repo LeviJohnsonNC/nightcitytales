@@ -403,3 +403,9 @@ Next — Verify the sleeve and shoe line across outfit cuts, run scoped checks, 
 The shoulder and clearance pass cleared typecheck, scoped lint (one existing Fast Refresh warning) and all 2,744 tests in 178 files (shoulderTests). matchD, cuffD/E compared trainers with tall boots on both frames in stride. The private offline viewer rendered all 556 pose combinations for 142 entries without a failed part, page error or network request (castAlbumC).
 
 Next — Visually audit the 142 portraits and phone framing, then the two real scenes. Finalize the review package, refresh badges, run full local and CI gates, and ready #597.
+
+## 2026-12-28 10:29:40 UTC · codex/night-city-character-models at 8e2445b8
+
+Pushed through 8e2445b8, green on 16/16 GitHub jobs. The available opening sizes in the private viewer showed edge clipping on machines and five overlong silhouettes. The revised short-edge machine projection and inventory framing kept all 142 entries in bounds over 1,464 phone-sized views (albumFramesD). Locally, overhauled long hair, the bob and highlights. Packed interpolated fibre tangents into the existing stride, limited to broad locks. Board growth 13,334 bytes. The first hand test treated all tangent bytes as fingers. Updated its discriminator and added packed-strand coverage. Typecheck and lint passed (one existing warning), all 410 focused tests passed after the correction. Inspected sheenBefore through E and aptCheckA/B (Ember and Rook followed on Chromium/Metal in a 390×765 view, both times of day and return walk).
+
+Next — Compare the default room entrance against Follow and check real combat at phone width, then finish gallery, close-up and live film, role badges and full local and CI gates. Leave #597 for owner review.

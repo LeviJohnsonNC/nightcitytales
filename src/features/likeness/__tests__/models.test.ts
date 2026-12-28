@@ -969,6 +969,33 @@ describe("the models packed for Studio", () => {
     for (const absent of ["eyeR", "scopeR", "earL", "arrayL", "metalL", "handR"])
       expect(parts).not.toContain(absent);
   });
+  it("packs smooth strand directions separately from a hand on both mesh tiers", () => {
+    for (const file of ["board", detailFile("hair-long")]) {
+      const { vertices } = readModel(bytes(file));
+      const data = new DataView(vertices.buffer, vertices.byteOffset, vertices.byteLength);
+      let encoded = 0,
+        geometric = 0;
+      const directions = new Set<number>();
+      for (let i = 0; i < vertices.length; i += STRIDE) {
+        if (vertices[i + 22] !== FINISH.strand) continue;
+        const x = data.getInt8(i + 30),
+          y = data.getInt8(i + 31);
+        if (x === 0 && y === 0) {
+          geometric++;
+          continue;
+        }
+        if (vertices[i + 11]! < 8 || vertices[i + 11] === 11)
+          throw Error("Hair data interpreted as finger curl");
+        encoded++;
+        directions.add(data.getUint16(i + 30));
+      }
+      // Both broad locks with an interpolated direction and single
+      // strands using their own geometric tangent are present.
+      expect(encoded, file).toBeGreaterThan(0);
+      expect(geometric, file).toBeGreaterThan(0);
+      expect(directions.size, file).toBeGreaterThan(64);
+    }
+  });
   it("fits all eight finger curls and both opposing thumbs in the original vertex stride", () => {
     expect(STRIDE).toBe(32);
     for (const file of ["board", detailFile("handR")]) {
@@ -992,6 +1019,10 @@ describe("the models packed for Studio", () => {
           // bytes. The other fingers store an offset in their palm plane.
           if (vertices[i + 30]! > 120 || vertices[i + 31])
             throw Error("Invalid thumb axis on " + bone);
+        } else if (vertices[i + 22] === FINISH.strand) {
+          // On a hair vertex these same bytes carry the direction of
+          // the lock. No finger can be driven by that channel.
+          if (flex < 8) throw Error("Strand attached to finger " + flex);
         } else if (vertices[i + 30] || vertices[i + 31]) {
           if (flex >= 8 || bone !== (flex < 4 ? "handR" : "handL"))
             throw Error("Invalid finger on " + bone);
