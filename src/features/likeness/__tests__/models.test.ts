@@ -17,6 +17,7 @@ import { ARMOR } from "@/engine/catalog";
 import { FIGURE_PARTS } from "@/features/play/people/figureParts";
 import { WORN, outfit } from "@/features/play/people/costumes";
 import { garment, cuts, type Wear } from "../models/wardrobe";
+import profiles from "../models/profiles.json";
 import { design, PLATES, plateFor } from "../models/design";
 import { BONES } from "@/features/play/people/bones";
 import { FANS, ROTORS } from "../../skirmish/figures/thing";
@@ -71,6 +72,22 @@ describe("the models packed for Studio", () => {
     expect(personal.plate).not.toBe("vex");
     expect(personal.parts).toContain("handL");
     expect(personal.cloth).toBe("street");
+  });
+  it("fits the front and side planes of every alternate head while leaving the Solo authoring mesh alone", () => {
+    expect(Object.keys(profiles).sort()).toEqual(Object.keys(PLATES).sort());
+    expect(profiles.vex.every((x) => x === 0)).toBe(true);
+    expect(new Set(Object.values(profiles).map((xs) => xs.join(","))).size).toBe(
+      Object.keys(PLATES).length,
+    );
+    for (const v of Object.values(profiles)) {
+      expect(v.length).toEqual(16);
+      expect(v.every((n) => Number.isFinite(n) && Math.abs(n) <= 12)).toBe(true);
+    }
+    for (const who of Object.values(CAST)) {
+      if (who.thing) continue;
+      const { plate, planes } = design(who.look);
+      expect(planes).toEqual(new Float32Array(profiles[plate]));
+    }
   });
   it("casts every resident from a stable drawing and keeps their equipment on both meshes", () => {
     const seen = new Set<string>();

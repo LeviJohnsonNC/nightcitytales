@@ -476,8 +476,8 @@ function whiskers(m: Sculpt, kind: "full" | "goatee" | "stubble" | "mustache") {
   const short = kind === "goatee",
     n = moustache ? 21 : sparse ? 29 : short ? 23 : 55;
   const random = noise(9021);
-  const depth = moustache ? 1.05 : sparse ? 0.24 : short ? 2.63 : 4.1;
-  const angle = moustache ? 0.465 : short ? 0.48 : 1.43;
+  const depth = moustache ? 1.34 : sparse ? 0.03 : short ? 2.17 : 3.35;
+  const angle = moustache ? 0.493 : short ? 0.52 : 1.491;
   const ridge = (x: number, t: number, lift: number): Vertex => {
     const a = x * angle,
       d = Math.abs(a);
@@ -486,41 +486,42 @@ function whiskers(m: Sculpt, kind: "full" | "goatee" | "stubble" | "mustache") {
       : section(
           [
             [0, 663],
-            [0.3, 673],
-            [0.55, 649],
-            [0.88, 596],
-            [1.23, 563],
-            [1.45, 513],
+            [0.3, 676],
+            [0.55, 634],
+            [0.88, 565],
+            [1.23, 492],
+            [1.47, 453],
           ],
           d,
           1,
         );
     const end = moustache ? 579 + 106 * d * d : 764 - 88 * smooth(0.17, 1.6, d);
-    const y = lerp(start, end, t);
+    const y = lerp(start + (sparse ? 18 : 3) * Math.sin(a * 42) * Math.cos(a * 29), end, t);
     const h =
       depth *
-        (Math.sin(t * 2.87) * 0.95 + 0.067 * Math.sin(88 * x + 2 * t)) *
+        (Math.sin(t * 2.87) * 0.81 + 0.098 * Math.sin(88 * x + 3 * t)) *
         smooth(1.04, 0.71, Math.abs(x)) +
       lift;
     const root = point(a, y, true).p;
-    const down = moustache ? h * 0.52 : h * 1.64 * smooth(592, 756, y);
+    const down = moustache ? h * 0.52 : h * 1.36 * smooth(592, 756, y);
     return {
       p: add(root, [h * Math.sin(a), h * Math.cos(a), -down]),
-      uv: [323 + 264 * x, 668 + 501 * t],
+      uv: [197 + 364 * x, 680 + 411 * t - 91 * x, t * 256, 0, 1],
       occlusion: 0.84 + 0.11 * t,
     };
   };
-  if (!sparse) m.patch("scruff", n, 12, (u, t) => ridge(u * 2 - 1, t, -1.38));
+  if (!sparse) m.patch("scruff", n, 13, (u, t) => ridge(u * 2 - 1, t, moustache ? -0.58 : -1.58));
   for (let i = 0; i < n; i++) {
     const x = ((i + random()) / n) * 2 - 1,
       from = random() * 0.83;
-    const size = moustache ? 0.044 : sparse ? 0.006 : 0.022;
-    const tilt = (random() - 0.53) * size * 1.81;
+    const size = moustache ? 0.014 : sparse ? 0.002 : 0.006;
+    const tilt = (random() - 0.53) * size * 2.34;
+    const length = (0.34 + random() * 0.74) * (sparse ? 0.066 : moustache ? 0.63 : 0.21);
     m.patch("scruff", 3, 4, (u, t) =>
       ridge(
         x + tilt * t + size * (u * 2 - 1) * (1 - t * 0.94),
-        lerp(from, Math.min(0.996, from + 0.41), t),
-        t * (sparse ? 0.75 : 2.14) - 0.1,
+        lerp(from, Math.min(0.996, from + length), t),
+        t * (sparse ? 0.46 : 1.63) - 0.1,
       ),
     );
   }

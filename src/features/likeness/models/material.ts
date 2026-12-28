@@ -3,6 +3,7 @@ import { machinery } from "./machinery";
 import { augment } from "./augment";
 import { enamel } from "./enamel";
 import { textiles } from "./textiles";
+import { eyes } from "./eyes";
 import { detail } from "./detail";
 import { complexion } from "./complexion";
 import { fit } from "./tailor";
@@ -110,6 +111,7 @@ uniform vec2 insert;
 uniform vec4 reg[3];
 uniform vec4 features;
 uniform vec3 paint[13];
+uniform vec4 marks[4];
 uniform vec4 expression;
 uniform vec4 flash;
 uniform vec3 source, fixture, bounce;
@@ -128,6 +130,7 @@ float gauss(float x,float width){
  float q=x/width; return exp(-q*q);
 }
 ${complexion}
+${eyes}
 ${detail}
 ${textiles}
 float noise3d(vec3 p) {
@@ -204,17 +207,23 @@ void main(){
        // In a close crop, the uncut centre of the skull stays dark
        // and only the last few millimetres taper back to the skin.
        float tip=uv.z/256.;
-       float edge=smoothstep(.71,.992,tip);
+       float edge=smoothstep(.54,.968,tip);
        float bristle=hash2(floor(vec2(uv.x+.73*bound.z,uv.y)*1.79));
        float grain=(bristle-.5)*.12*(.43+edge);
        vec3 shade=mix(vec3(.034,.026,.031),tint,.87);
-       base=mix(shade*(.43+1.71*fibre),base,.32);
-       base=mix(base,paint[1]*(.56+.47*v),.054+.57*edge)+grain;
+       base=mix(shade*(.55+fibre),base,.14);
+       base=mix(base,paint[1]*(.57+.36*v),.051+.56*edge)+grain;
     }
     if(part==${F.scruff}){
         float saturated=max(max(paint[3].r,paint[3].g),paint[3].b)-min(min(paint[3].r,paint[3].g),paint[3].b);
         vec3 darkHair=mix(paint[3],vec3(.069,.048,.045),.92*smoothstep(.17,.48,saturated));
-        base=darkHair*(.46+fibre)+vec3(.42*max(.06,fibre-.042));
+        vec3 sampleBeard=beardSample(bound-vec3(0.,-2.,1666.));
+        float native=dot(sampleBeard,vec3(.35,.48,.17));
+        float fibreLight=.31*fibre+.46*min(native,.36);
+        float nap=hash2(floor(uv.xy+bound.yz*1.71));
+        vec3 tint=mix(darkHair,vec3(.05,.032,.026),.23);
+        base=tint*(.56+1.11*fibreLight)+vec3(.64,.53,.49)*fibreLight+vec3(.109*(nap-.48));
+        base*=by>.5?.94:.78;
     }
     if(style.z>0.&&part!=${F.scruff})base+=paint[9]*.55*pow(sat(v*1.7),3.);
     glossy=part==${F.scruff}?.018:.021;hard=28.;hair=true;
@@ -226,7 +235,12 @@ void main(){
     if(!vex){
       base=exposed(uv,by,scalp,neck,part==${F.face});
       base=dyedSkin(base,cornea);
-      if(scalp)base=characterSkin(base,uv,eye,cornea,glint);
+      if(scalp) {
+         base=characterSkin(base,uv,eye,cornea,glint);
+         base=beard(base,bound-vec3(0.,-2.,1666.));
+         float fold=gauss(bound.y+15.,17.)*gauss(bound.z-1644.,29.);
+         base*=1.-.29*fold*smoothstep(44.,64.,abs(bound.x));
+      }
     }else base=swatch(portrait,vec2(1774,887),uv,by);
     if(vex&&(scalp||neck)){
       vec3 raw=vec3(bound.x,-bound.y-2.,1666.-bound.z)/.321+vec3(0.,1360.,400.);
@@ -244,7 +258,7 @@ void main(){
       vec2 dir=uv.xy-eye;
       float wet=1.-smoothstep(10.,19.,length(dir));
       float point=length(dir-vec2(-5.+dot(key,right)*4.,-4.));
-      glint+=cornea*wet*band(point,0.,2.6)*.55;
+      glint+=cornea*wet*band(point,0.,vex?2.6:3.52)*(vex?.55:.68);
       glossy=.039+cornea*.16;hard=28.+cornea*67.;
       base*=vec3(1.036,1.006,.993);
       if(marks[2].w>.5){

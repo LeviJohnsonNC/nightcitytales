@@ -1,4 +1,4 @@
-**Models · 2026-12-28 05:01:43 UTC** · codex/night-city-character-models from e1928373, checked through 2401e4a3. [Evidence and checkpoints](character-models/PROGRESS.md). Keep the approved Solo as a direct comparator. Refine facial materials, roots, shaped clothing, posture, expressions and movement. Verify the real rooms and fighters, phone performance, fallbacks and review package before readying the PR.
+**Models · 2026-12-28 05:12:04 UTC** · codex/night-city-character-models from e1928373, checked through 230b92e3. [Evidence and checkpoints](character-models/PROGRESS.md). Close the remaining gap with Vex on hair, jackets and the lighting on the smaller poses, then cast movement, expression, actor shadows, phone checks, full suites, gallery and PR. Keep the outfit and appearance choices independent.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

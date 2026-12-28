@@ -20,9 +20,14 @@ vec3 exposed(vec4 uv,float by,bool scalp,bool throat,bool ear){
  float depth=mix(b.z,b.w,(uv.z-980.)/467.);
  float y=face.y;
  if(ear){
-   face=vec2(a.x+(uv.x-447.5)*1.055,reg[2].x+(uv.y-449.));
-   depth=b.w+(uv.z-1447.)*1.035;
-   y=reg[2].x+(uv.w-443.)*1.045;
+   // Leave room around the lobe, where a thin helix on a narrower
+   // turnaround could pick up the grey matte when seen from in front.
+   face=vec2(a.x+(uv.x-447.5)*.971,reg[2].x+(uv.y-449.)*.94);
+   depth=b.w+(uv.z-1447.)*.923;
+   y=reg[2].x+(uv.w-443.)*.969;
+   vec3 earColor=swatch(portrait,vec2(1774,887),vec4(face,depth,y),.46+.54*by);
+   vec3 flush=texture(portrait,vec2(a.x+127.,175.)/vec2(1774.,887.),.4).rgb;
+   return mix(flush*vec3(.94,.69,.66),earColor,.865*smoothstep(.005,.094,earColor.r-earColor.b));
  }else if(throat){
     // Wrap skin from below this person's ear. On short necks, the
     // background begins just behind the nape, before the edge of the photo.

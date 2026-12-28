@@ -47,7 +47,7 @@ const portraits: Record<Resident, Reference> = {
     iris: "#8b9596",
   }),
   "street-thug-2": [
-    "nia",
+    "ada",
     "heart",
     {
       hair: "undercut",

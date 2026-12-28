@@ -1,4 +1,5 @@
 import { outfit, TOPPED, headOf, type HeadName } from "@/features/play/people/costumes";
+import profiles from "./profiles.json";
 import { accessories } from "./accessories";
 import { protection } from "./protection";
 import { role } from "./casting";
@@ -13,56 +14,8 @@ import { hex, PLAIN } from "@/features/play/people/peoplePaint";
 import { BUILT, type FigurePart } from "@/features/play/people/figureParts";
 import type { Look } from "@/features/skirmish/skirmishCast";
 
-/** Plate registration in 1774 x 887 source pixels. Per shot: eye line and
- * spacing, nose, mouth, chin, then the profile's nose and ear. Skin is a
- * cheek sample used for white balance, never a restriction on the palette. */
-export const PLATES = {
-  aiko: [436, 372, 112, 509, 621, 785, 980, 1484, 443, "#cc9577"],
-  shen: [450, 358, 100, 514, 622, 767, 996, 1466, 414, "#aa704b"],
-  alba: [436, 352, 112, 484, 596, 767, 974, 1480, 435, "#ae7053"],
-  jules: [445, 365, 104, 498, 602, 738, 983, 1454, 410, "#c69078"],
-  alto: [443, 352, 108, 504, 605, 755, 971, 1474, 424, "#b77b64"],
-  serge: [443, 349, 112, 475, 585, 765, 964, 1462, 406, "#ad6e5d"],
-  pia: [429, 346, 108, 473, 576, 744, 984, 1475, 419, "#c88971"],
-  elias: [434, 373, 105, 507, 605, 764, 964, 1462, 416, "#ae704e"],
-  sita: [433, 360, 112, 499, 600, 748, 982, 1460, 421, "#b47651"],
-  onyx: [418, 366, 112, 492, 592, 775, 967, 1460, 417, "#804a32"],
-  nuri: [433, 358, 105, 498, 607, 754, 1001, 1458, 424, "#b9866c"],
-  sage: [419, 362, 117, 487, 613, 782, 978, 1467, 435, "#ae6c45"],
-  snow: [431, 380, 106, 512, 614, 747, 1007, 1456, 429, "#c28b6b"],
-  sable: [434, 362, 109, 511, 617, 779, 980, 1473, 432, "#b17a5e"],
-  iris: [442, 380, 109, 505, 610, 746, 1008, 1461, 415, "#985b3b"],
-  cross: [420, 377, 102, 507, 609, 755, 997, 1455, 410, "#bf8767"],
-  marc: [435, 367, 108, 514, 612, 765, 973, 1488, 437, "#b47a60"],
-  lilac: [426, 401, 109, 533, 632, 772, 993, 1462, 435, "#d59b82"],
-  zuri: [428, 382, 113, 508, 619, 770, 989, 1466, 423, "#72412b"],
-  neel: [444, 375, 104, 514, 612, 766, 990, 1467, 426, "#ba8064"],
-  rio: [446, 359, 112, 491, 602, 766, 985, 1464, 433, "#ab6e4d"],
-  mari: [429, 384, 111, 511, 614, 766, 997, 1467, 434, "#c28562"],
-  indigo: [441, 378, 107, 516, 614, 752, 1018, 1474, 420, "#ac7052"],
-  vann: [434, 364, 109, 510, 611, 774, 986, 1473, 422, "#a16c4a"],
-  cy: [441, 370, 102, 515, 610, 753, 997, 1453, 419, "#c99079"],
-  rusk: [435, 347, 114, 475, 581, 777, 975, 1460, 437, "#ae7357"],
-  canyon: [425, 363, 105, 505, 606, 768, 995, 1491, 424, "#b67a57"],
-  morrow: [417, 367, 128, 500, 612, 790, 962, 1462, 426, "#996d55"],
-  maya: [435, 369, 110, 502, 606, 752, 980, 1472, 425, "#895334"],
-  park: [433, 357, 103, 503, 605, 748, 998, 1484, 425, "#b57957"],
-  ari: [429, 369, 104, 510, 606, 755, 972, 1467, 424, "#bd856c"],
-  koa: [431, 373, 112, 501, 611, 795, 962, 1469, 436, "#91583e"],
-  raya: [430, 377, 115, 500, 617, 784, 982, 1460, 437, "#985c43"],
-  nia: [432, 393, 108, 517, 625, 753, 996, 1468, 432, "#b07557"],
-  dane: [424, 375, 108, 512, 621, 751, 992, 1463, 428, "#c7907b"],
-  vex: [447.5, 402, 97.5, 515, 612, 767, 980, 1447, 443, "#97624c"],
-  sol: [423, 369, 105, 510, 610, 780, 959, 1464, 424, "#a3694c"],
-  jax: [439, 358, 107, 494, 600, 767, 982, 1483, 414, "#7b513e"],
-  kai: [430, 373, 102, 509, 609, 758, 991, 1445, 414, "#b27d64"],
-  oscar: [436, 364, 109, 512, 612, 780, 967, 1460, 427, "#b07c6a"],
-  kaia: [421, 376, 112, 523, 616, 756, 990, 1467, 419, "#925e49"],
-  ren: [429, 378, 103, 531, 617, 750, 993, 1443, 422, "#be9075"],
-  vera: [433, 382, 106, 516, 615, 760, 981, 1475, 430, "#bb836c"],
-  ada: [430, 394, 108, 527, 623, 768, 972, 1455, 431, "#c38f7c"],
-} as const;
-export type Plate = keyof typeof PLATES;
+import { PLATES, type Plate } from "./plates";
+export { PLATES, type Plate } from "./plates";
 
 // Additional projection in millimetres from the paired profile. Bridge,
 // chin, lips and orbital spacing. Apply before skinning, including to the
@@ -395,7 +348,7 @@ function cut(look: Look) {
       Number(!!chrome?.chemskin),
       Number(parts.has("eyeR")),
       Number(parts.has("eyeL")),
-      0,
+      ((Math.round(half * 7 + x + y * 3) + nose) % 37) / 37,
       0,
     ]),
     hair: new Float32Array([
@@ -422,6 +375,7 @@ function cut(look: Look) {
       bulk,
     ]),
     contour: new Float32Array(contours[plate]),
+    planes: new Float32Array(profiles[plate]),
     shape: new Float32Array(vex ? [0, 0, 0, 0] : shape),
     nose: new Float32Array([
       { straight: 0, wide: 0.18, narrow: -0.14, crooked: 0.03 }[f.nose],
