@@ -57,3 +57,9 @@ Next — M4 firing angle study on the four only. Keep the original perspective c
 M4C · Separate camera path for the four fitted players during the brief firing insert. The original stays intact on other rigs and the duel is unchanged. Compared three arcs. Cast/desk3 checks all five at 1366 × 810 with the original results. Prior phone trials in cast/lens1 and lens2. Typecheck, focused lint, 12 projection and charge tests passed. First comparisons use cast/look4 for unchanged firing angle and cast/oldHome for unchanged apartment conditions. Recording the merged build from a local archive on port 5887. No timing changes. Measured insert length varies by a couple of video frames between captures. Compare against the same action landmarks.
 
 Next — Check the selection portraits and go over the four full figures once more, especially the two leather outfits and Sterling’s lapel hand. M5 proof and owner approval still needed.
+
+## 2026-12-28 17:34:41 UTC · fd2cdc04
+
+M4D · An extra check at player distance and in profile caught the right wrists disappearing into the jackets. Diesel rests the right hand at his pouch and Ember braces against the belt. Adjusted Sterling’s grip and separated a single fitted scarf and the two street cuts. See cast/style4d, gt4c and spinStudy. All five checks in the apartment passed, along with 139 likeness tests, typecheck, focused lint and a full art round trip. Board 1,695,370 bytes. Merged game’s before footage and 60-angle head and body sequences are captured for all five including Vex. Investigating the straight row of cuffs on Ember’s braids and the even spacing around the twist. No expansion.
+
+Next — Check the rotating hair and refresh the stock picker portraits before the final footage and verification. Keep Vex, the rest of the cast and combat results as controls.

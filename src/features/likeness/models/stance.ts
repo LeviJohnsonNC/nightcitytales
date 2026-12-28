@@ -81,30 +81,31 @@ export function fittedRest(row: Row, p: Bearing, id: Sitting, t: number, shift: 
       row.set([0.102, -0.121, 0.08], AT.rightFoot);
       row.set([-0.088, 0.136, 0.08], AT.leftFoot);
       if (clear) {
-        row.set([hip + 0.119, 0.152 + shift * 0.12, height + 0.358 + 0.006 * rise], AT.right);
+        row.set([hip + 0.137, 0.151 + shift * 0.12, height + 0.337 + 0.006 * rise], AT.right);
         row.set([hip - 0.254, 0.067 + shift * 0.45, height - 0.057], AT.left);
         row.set([0.67, -0.64, -1], AT.rightElbow);
         row.set([-0.35, -0.76, -1], AT.leftElbow);
-        row.set([-0.43, -0.59, 0.85], AT.aim);
+        row.set([-0.31, -0.35, 0.97], AT.aim);
       }
       break;
     }
     case "canyon": {
-      // Diesel braces through the back boot, thumb hooked over the belt.
+      // Diesel braces through the back boot, fingertips at the thigh pouch.
       row[AT.hip]! += 0.019;
-      row[AT.hipYaw] = 7;
+      row[AT.hipYaw] = -5;
+      row[AT.yaw] = 7 + 2 * scan;
       row[AT.lean]! += 2;
       row[AT.roll]! += 1.64;
-      row[AT.head] = 17 + 3.4 * scan;
+      row[AT.head] = 10 + 3.4 * scan;
       row[AT.head + 1] = -12 + rise * 1.2 + p.hurt * 6;
       row.set([0.197, 0.103, 0.08], AT.rightFoot);
       row.set([-0.16, -0.122, 0.08], AT.leftFoot);
       if (clear) {
-        row.set([hip + 0.172, 0.056 + shift * 0.23, height + 0.077], AT.right);
-        row.set([hip - 0.259, 0.093 + shift * 0.5, height - 0.041], AT.left);
-        row.set([0.9, -0.76, -0.1], AT.rightElbow);
+        row.set([hip + 0.262, 0.104 + shift * 0.26, height - 0.016], AT.right);
+        row.set([hip - 0.249, 0.131 + shift * 0.34, height - 0.019], AT.left);
+        row.set([0.5, -0.742, -0.48], AT.rightElbow);
         row.set([-0.42, -1, -0.54], AT.leftElbow);
-        row.set([-0.32, -0.46, -1], AT.aim);
+        row.set([-0.146, -0.34, -1], AT.aim);
       }
       break;
     }
@@ -113,10 +114,18 @@ export function fittedRest(row: Row, p: Bearing, id: Sitting, t: number, shift: 
       // chosen stance and clearance around the rig, including a sidearm.
       row[AT.head + 1]! -= 8.6 + rise * 1.16;
       if (p.role === "solo" && clear) {
-        row[AT.head]! -= 8 + 2 * scan;
-        row[AT.roll]! += 0.8;
-        row.set([hip + 0.167 + (p.waist ?? 0), 0.041 + shift * 0.16, height + 0.074], AT.right);
-        row.set([hip - 0.251 - (p.waist ?? 0), 0.092 + shift * 0.35, height - 0.04], AT.left);
+        row[AT.hip]! += 0.056;
+        row[AT.hipYaw] = 8;
+        row[AT.yaw] = -9 + 2 * scan;
+        row[AT.head]! -= 3.9 + 2 * scan;
+        row[AT.head + 1]! -= 3;
+        row.set([0.112, -0.089, 0.08], AT.rightFoot);
+        row.set([-0.163, 0.158, 0.08], AT.leftFoot);
+        row[AT.roll]! -= 3.6;
+        row.set([0.99, -0.34, 0.04], AT.rightElbow);
+        row.set([-0.49, 0.33, -1], AT.aim);
+        row.set([hip + 0.235 + (p.waist ?? 0), 0.096 + shift * 0.16, height + 0.154], AT.right);
+        row.set([hip - 0.199 - (p.waist ?? 0), 0.108 + shift * 0.35, height - 0.05], AT.left);
         row.set([-0.51, -0.81, -0.38], AT.leftElbow);
       }
     }

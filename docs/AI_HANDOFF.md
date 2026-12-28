@@ -1,4 +1,4 @@
-**Four characters · 2026-12-28 17:24:55 UTC** · Night City Tales on codex/character-likeness-pilot from 2beabe3d. Null, Sterling, Diesel and Ember only. [Pilot record](character-pilot/PROGRESS.md) at 61e48380. Check the selection portraits and go over the four full figures once more, especially the two leather outfits and Sterling’s lapel hand. M5 proof and owner approval still needed.
+**Four characters · 2026-12-28 17:34:41 UTC** · Night City Tales on codex/character-likeness-pilot from 2beabe3d. Null, Sterling, Diesel and Ember only. [Pilot record](character-pilot/PROGRESS.md) at fd2cdc04. Check the rotating hair and refresh the stock picker portraits before the final footage and verification. Keep Vex, the rest of the cast and combat results as controls.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

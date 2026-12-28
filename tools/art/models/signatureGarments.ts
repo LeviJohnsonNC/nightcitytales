@@ -294,6 +294,69 @@ function road(m: Sculpt, s: Side, racer: boolean) {
   }
 }
 
+/** Loose folds tucked into Diesel's lapels. The short upper roll stays
+ * below the jaw. The longer fold falls onto the chest over the shirt. */
+function gaiter(m: Sculpt) {
+  const fold: Panel = (u, t, h) => {
+    const a = (u - 0.5) * Math.PI * 2,
+      side = Math.sin(a),
+      front = Math.cos(a);
+    const fall = Math.max(0, front) ** 2;
+    const line = Math.sin(3 * a + 1.2 * t);
+    const v = t + 0.088 * line + 0.045 * side;
+    const peak =
+      bell(v - 0.171, 0.063) + 0.91 * bell(v - 0.45, 0.102) + 0.98 * bell(v - 0.76, 0.068);
+    const edge = lerp(1560 + 4 * side - 17 * fall, 1474 - 66 * fall - 11 * side, t);
+    const x = side * (84 + 12 * t + h + 6 * peak);
+    const y = front * (91 + 64 * t + 17 * peak + 5 * line + h) - 14;
+    return {
+      p: [x, y, edge - 7 * line + 7 * peak * side],
+      joint: "chest",
+      uv: [1216 + 101 * side, 136 + 204 * t],
+      occlusion: 0.57 + 0.41 * peak,
+    };
+  };
+  m.patch("canvas", 60, 32, (u, t) => fold(u, t, 0), true);
+  for (const edge of [0, 1]) {
+    m.patch("frame", 52, 5, (u, t) => fold(u, edge, -29 * t), true, edge === 1);
+    pipe(m, (u) => fold(u, edge, 0), "rubber", 4.21, 52);
+  }
+  pipe(m, (u) => fold(u, 0.089, 1.91), "lining", 2.81, 52);
+  pipe(m, (u) => fold(0.396 + 0.197 * u, 0.71 + 0.24 * u, 2.17), "lining", 1.92, 30);
+  pipe(m, (u) => fold(0.399 + 0.218 * u, 0.893, 2.49), "ink", 4.73, 24);
+  for (const start of [0.427, 0.446, 0.465]) {
+    pipe(m, (u) => fold(start + 0.014 * u, 0.898, 6.81), "brass", 3.78, 5);
+  }
+}
+
+/** Ember's street leathers. Follow the lower zip and turn under the
+ * waist, clear of the chosen print. A short seam returns over the rib. */
+function fairing(m: Sculpt, s: Side) {
+  const shape: Panel = (u, t, h) => {
+    const front = 50 + 6 * t + 16 * Math.sin(t * Math.PI);
+    const back = 91 - 6 * t;
+    const x = s * lerp(front, back, u);
+    const y = lerp(308 - 31 * u, 395 - 24 * u, t);
+    const v = shell(x, y);
+    const lip = 2.6 + 4.6 * Math.sin(u * Math.PI) + h;
+    return {
+      ...v,
+      p: add(v.p, [s * lip * (0.21 + 0.63 * u), lip * (1.06 - 0.67 * u), 0]),
+      uv: leather(-147 + u * 83, 106 + t * 151, 0.185, 0.08, 0.17),
+    };
+  };
+  m.patch("welt", 14, 28, (u, t) => shape(u, t, 0), false, s < 0);
+  bind(m, shape, "ink", 3.21);
+  pipe(m, (t) => shape(0.12, 0.02 + t * 0.96, 1.8), "lining", 4.21, 27);
+  pipe(m, (t) => shape(0.12, 0.046 + t * 0.41, 5.2), "glow", 1.97, 14);
+  for (let n = 0; n < 4; n++) {
+    const groove = (t: number, h: number) =>
+      shape(0.35 + 0.575 * t, 0.34 + 0.143 * n - 0.178 * t, h);
+    pipe(m, (t) => groove(t, 1.62), "frame", 6.31, 10);
+    pipe(m, (t) => groove(t, 3.73), "rubber", 4.3, 10);
+  }
+}
+
 /** The existing coat carries an inset canvas strap on the front. Continue
  * the painted path over the shoulder and out to the top of the actual
  * satchel, with its weight shifting onto the chest joint at the clasp. */
@@ -342,8 +405,15 @@ export function signatureGarments(m: Sculpt) {
   }
   m.part = "fitted-canyon-road";
   for (const side of sides) road(m, side, false);
+  m.part = "fitted-canyon-scarf";
+  m.cast = true;
+  gaiter(m);
+  m.cast = false;
   m.part = "fitted-canyon-messenger";
   messenger(m);
   m.part = "fitted-kaia-racing";
-  for (const side of sides) road(m, side, true);
+  for (const side of sides) {
+    road(m, side, true);
+    fairing(m, side);
+  }
 }

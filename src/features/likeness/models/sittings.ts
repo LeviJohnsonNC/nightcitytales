@@ -52,6 +52,7 @@ export function dressSitting(surfaces: Set<string>, id: Sitting, stock: boolean)
   if (stock && id === "ren" && surfaces.has("coat-formal")) surfaces.add("fitted-ren-lapel");
   if (stock && id === "canyon" && surfaces.has("rider")) {
     surfaces.add("fitted-canyon-road");
+    if (surfaces.delete("scarf")) surfaces.add("fitted-canyon-scarf");
     // The front of the rider cut already has a buckle and broad strap
     // tucked under the lapel. The raised rear joins it to the satchel.
     if (surfaces.has("bag") && surfaces.delete("sling-hide"))

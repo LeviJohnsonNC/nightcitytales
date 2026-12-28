@@ -125,6 +125,9 @@ describe("paired portrait fittings", () => {
     expect(exec.surfaces.has("fitted-ren-lapel")).toBe(true);
     const nomad = design(CAST.nomad.look);
     expect(nomad.parts).toContain("bag");
+    expect(nomad.parts).toContain("scarf");
+    expect(nomad.surfaces.has("scarf")).toBe(false);
+    expect(nomad.surfaces).toContain("fitted-canyon-scarf");
     expect(nomad.surfaces.has("sling-hide")).toBe(false);
     expect(nomad.surfaces).toContain("fitted-canyon-messenger");
     for (const model of [nomad, design(CAST.netrunner.look)]) {
