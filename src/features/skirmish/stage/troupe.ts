@@ -1,4 +1,4 @@
-import { design } from "@/features/likeness/models/design";
+import { presenceOf } from "@/features/likeness/models/stance";
 import { contactAt } from "../../play/people/lightReach";
 import { builtIn, movingPart, setStroke } from "./implantPlayback";
 import type { Mechanism, Device } from "../../likeness/chrome";
@@ -275,8 +275,7 @@ export class Troupe {
         this.told().injury,
       );
     else if (!actor.thing) actor.body.bearing = castBearing(look, manner, f.id);
-    const sitting = actor.body.bearing && design(look).sitting;
-    if (sitting && actor.body.bearing) actor.body.bearing.sitting = sitting;
+    if (actor.body.bearing) actor.body.bearing.presence = presenceOf(look);
     this.actors.set(f.id, actor);
     return actor;
   }
@@ -839,7 +838,7 @@ export class Troupe {
       const charge = charging(insert, grip, muzzle);
       const subject = sitters.find((s) => s.id === actor.id)!;
       if (charge) subject.flash = charge;
-      const firing = body.bearing?.sitting ? portraitAngle : firingAngle;
+      const firing = body.bearing?.presence ? portraitAngle : firingAngle;
       const angle = defender
         ? duelAngle(size, density, head, here(defender.body.spot("head")), side, t)
         : firing(size, density, head, muzzle, body.heading, side, t);

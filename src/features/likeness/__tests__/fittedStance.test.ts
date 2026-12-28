@@ -10,8 +10,7 @@ import {
   onGuard,
   type Bearing,
 } from "@/features/skirmish/figures/bearing";
-import { SITTINGS, type Sitting } from "../models/sittings";
-const roles = { nia: "netrunner", ren: "exec", canyon: "nomad", kaia: "solo" } as const;
+const pilot = ["netrunner", "exec", "nomad", "personal"] as const;
 const idle = (p: Bearing, t: number, still = false) => {
   const row = rowOf(IDLE(0));
   atEase(row, p, t, still);
@@ -33,9 +32,12 @@ const hand = (p: Bearing, t: number) => {
   freeHands(p, t, true, fingers);
   return fingers;
 };
-const fitted = (sitting: Sitting): Bearing => ({ ...bearing(roles[sitting]), sitting });
+const fitted = (presence: (typeof pilot)[number]): Bearing => ({
+  ...bearing(presence === "personal" ? "solo" : presence),
+  presence,
+});
 describe("stance and handoff for the four fitted people", () => {
-  it.each(SITTINGS)(
+  it.each(pilot)(
     "keeps %s planted from rest through the personal gesture, with an independent still pose",
     (id) => {
       const person = fitted(id),
@@ -54,7 +56,7 @@ describe("stance and handoff for the four fitted people", () => {
       );
     },
   );
-  it.each(SITTINGS)(
+  it.each(pilot)(
     "does not move %s's shot, shield, injury response or loadout with a resting gesture",
     (id) => {
       const p = fitted(id),
@@ -71,8 +73,8 @@ describe("stance and handoff for the four fitted people", () => {
     },
   );
   it.each([
-    ["nia", "l"],
-    ["ren", "r"],
+    ["netrunner", "l"],
+    ["exec", "r"],
   ] as const)("keeps %s's wrist on the turned jacket until the role gesture", (id, side) => {
     const person = fitted(id);
     const local = (t: number) => {
@@ -93,7 +95,7 @@ describe("stance and handoff for the four fitted people", () => {
   });
   it("carries the player's role and attitude through a change of clothes", () => {
     const original = bearing("tech", undefined, "restless");
-    const personalized = { ...original, sitting: "kaia" as const };
+    const personalized = { ...original, presence: "personal" as const };
     for (const t of [0, 2.4, 7]) {
       const pose = idle(personalized, t);
       const base = idle(original, t);

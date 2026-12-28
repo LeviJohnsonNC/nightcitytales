@@ -676,8 +676,9 @@ export function head(m: Sculpt) {
   m.part = "bridge";
   for (const side of [-1, 1]) contacts(m, side);
 }
-export function facialHair(m: Sculpt, surface = scalp) {
+export function facialHair(m: Sculpt, surface = scalp, cropped = false) {
   for (const kind of ["full", "stubble", "goatee", "mustache"] as const) {
+    if (cropped && (kind === "mustache" || kind === "goatee")) continue;
     m.part = "beard-" + kind;
     whiskers(m, kind, surface);
     if (!m.room) stubble(m, kind, surface);

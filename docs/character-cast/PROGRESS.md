@@ -1,0 +1,15 @@
+# Night City character cast · milestone 6
+
+Approved starting point [#601](https://github.com/LeviJohnsonNC/nightcitytales/pull/601) at `487d3933`. Use the [four-character review](../character-pilot/REVIEW.md) as the visual standard. Preserve the original Solo, the pilot looks, the game's identity and equipment choices and the behavior of existing campaigns. No portrait generation at runtime.
+
+## Work log
+
+- 2026-12-28 19:49 UTC. Started `codex/character-cast-fittings` in the isolated checkout. Fetched main is `5649f76c`. The owner approved the pilot. GitHub still reports the pilot open, so check the landing point again before publishing. Local evidence under `/private/tmp/nct-cast6-01a2af4d`.
+- Traced the 44 source plates and 142 review entries. The player, combatants, opponents, visitors, and people outside the directory resolve appearances through the same design function. The pilot currently selects anatomy, pose, clothing and camera together. Extending that test alone would give people using the same source the same face and stance.
+
+- 2026-12-28 20:04 UTC. Captured the 142 entries at 0°, 30° and 90° plus a neon full-body idle each. Baked 39 additional paired heads, carrying corneas, moving eyelids, facial hair, piercings and implants. The original Solo and four pilot shapes remain. The wearer now drives stance independently. Personal features alter the measured head and its normals. A first capture started before the last file was ready. The complete run exposed a grey crown, cheek ridge and short hair catching on a raised collar. Fixed them and inspected the affected cases. Typecheck, changed-file lint, 193 targeted tests (including all 43 pairs and every frame/age/face/eyes/nose/brow combination) and Chromium fallback and recovery passed. Full checks still to come.
+
+## Remaining
+
+- Direct posture, wardrobe, hair and equipment detail independently of source sharing. Inspect the actual picker, apartment, visitors and combat including reduced motion.
+- Verify full cast, player combinations, recovery, cost and game behavior. Publish comparison materials and a PR for owner review. Use local fixtures only. Leave merge to the owner.

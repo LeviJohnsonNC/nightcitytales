@@ -1,9 +1,9 @@
 import { outfit, TOPPED, headOf, type HeadName } from "@/features/play/people/costumes";
-import profiles from "./profiles.json";
+import { proportions } from "./proportions";
 import { loadout } from "./loadout";
 import { accessories } from "./accessories";
 import { protection } from "./protection";
-import { dressSitting, fittedPiece, sittingFor } from "./sittings";
+import { dressSitting, fittedPiece } from "./sittings";
 import { role } from "./casting";
 import { resident } from "./residents";
 import { stranger } from "./stranger";
@@ -18,56 +18,6 @@ import type { Look } from "@/features/skirmish/skirmishCast";
 
 import { PLATES, type Plate } from "./plates";
 export { PLATES, type Plate } from "./plates";
-
-// Additional projection in millimetres from the paired profile. Bridge,
-// chin, lips and orbital spacing. Apply before skinning, including to the
-// attachment points for eyewear, piercings and synthetic jaws.
-const contours: Record<Plate, readonly [number, number, number, number]> = {
-  aiko: [-3.2, -2.4, 0.2, 1.7],
-  shen: [1.3, 1.5, -1.5, -1.1],
-  alba: [2.7, 2, -0.9, 1],
-  jules: [2.9, 0.5, -0.3, -0.6],
-  alto: [7, 2.2, -1, -1.4],
-  serge: [4.5, 6, -0.9, 2.6],
-  pia: [-0.8, 1.4, 1.8, 0.7],
-  elias: [3.6, 2, 1.3, 0.1],
-  sita: [1, 0, 2.5, 1.9],
-  onyx: [-4.6, 3.5, 2.7, 1.8],
-  nuri: [-1.5, -0.4, 1, 0.4],
-  lilac: [-1.5, -2, 1.4, 1.6],
-  zuri: [-6, 1.5, 3.3, 1.7],
-  rio: [-4, 2, 2, 1.1],
-  neel: [2, -1, 1, -0.5],
-  iris: [-4.2, -2, 2.7, 1.4],
-  cross: [-0.5, -1, 1, -0.4],
-  marc: [6.4, 1, -0.9, 0.3],
-  sage: [-4.4, 0.6, 2.4, 2.4],
-  snow: [-0.2, -1, 1, 0.4],
-  sable: [5.5, 2.2, -1.5, 0.9],
-  vex: [0, 0, 0, 0],
-  park: [-3, 1, -1, 1],
-  ari: [2, -2, 1, 0.3],
-  koa: [-5, 1, 1.6, 2],
-  raya: [-5, -1, 3, 2],
-  nia: [-0.5, -2, 2, 1.4],
-  dane: [2.6, -2.5, -0.8, 0.4],
-  sol: [2, 1, 0, -0.4],
-  jax: [-5, 2, 2.2, 1.9],
-  kai: [-3, 0, 0.6, -1],
-  oscar: [3.6, 2, -1.1, 1.4],
-  kaia: [-5, 0, 2.5, 1.8],
-  ren: [-2, -2, 1.5, 0.2],
-  vera: [2.2, -1.2, 0, 1],
-  ada: [-2.3, -1, 1.2, 1.3],
-  rusk: [-7.8, 6.4, 1.4, 2.5],
-  canyon: [-1, 1, 0, 0.6],
-  morrow: [-6, 4.6, 0.5, 3.4],
-  maya: [-4.1, -0.9, 2.4, 1.8],
-  vann: [-5.1, 2, 1.2, 1.4],
-  cy: [2, -0.8, -0.7, -0.6],
-  mari: [-3, -2, 1.8, 1.8],
-  indigo: [-1.5, -2.9, 2.7, 0.8],
-};
 
 // Select by bone structure and age. The rest of the player's choices,
 // including build, pigment and all cosmetics, travel with that face.
@@ -208,21 +158,12 @@ function cut(look: Look) {
   const baseFace = likeness ?? fromHead(look, top, fitting === "eyes");
   const f = actor ? { ...baseFace, face: actor[1], ...actor[2] } : baseFace;
   const plate = vex ? "vex" : (actor?.[0] ?? plateFor(f, woman));
-  const sitting = sittingFor(look, plate);
+  const sitting = plate === "vex" ? undefined : plate;
   const [x, y, half, nose, mouth, chin, profile, ear, row, sample] = PLATES[plate];
   const wear = kit?.layer ?? look.wear;
   const line = BUILT[("body-" + wear + "-" + look.build) as FigurePart];
   const clothes = { ...PLAIN, ...look.colors };
-  const shape = (
-    {
-      oval: [-0.014, 0, 0, 0],
-      angular: [-0.033, 0.054, -0.077, 0],
-      square: [0.128, 0.012, 0.027, -0.023],
-      round: [0.103, 0.096, 0.138, -0.117],
-      heart: [-0.102, 0.063, -0.005, -0.064],
-      long: [-0.065, -0.052, -0.029, 0.079],
-    } as const
-  )[f.face];
+  const fit = proportions(plate, f);
   const bulk =
     likeness || actor?.[2]?.build
       ? { lean: -0.12, regular: 0, athletic: 0.12, broad: 0.19 }[f.build]
@@ -237,7 +178,7 @@ function cut(look: Look) {
   // The Exec's suit takes its matching pressed cloth. A saved
   // player's selected bottoms remain independent of this costume.
   const costume =
-    sitting === "ren" && book && !kit
+    look.signature === "exec" && book && !kit
       ? { ...book, legs: "trousers" as const }
       : (fitted?.costume ?? book);
   const extras = new Set(costume?.extras);
@@ -377,7 +318,7 @@ function cut(look: Look) {
   const surfaces = sitting
     ? new Set(Array.from(parts, (name) => fittedPiece(sitting, name) ?? name))
     : parts;
-  if (sitting) dressSitting(surfaces, sitting, stock);
+  if (sitting) dressSitting(surfaces, sitting, stock && !!look.signature);
   return {
     f,
     plate,
@@ -450,19 +391,11 @@ function cut(look: Look) {
       ear,
       row,
       // Positive for the Solo, negative for a head shaped at bake time.
-      vex ? 1 : sitting ? -1 : 0,
+      vex ? 1 : fit.personalized ? -2 : -1,
       woman ? 1 : 0,
       bulk,
     ]),
-    contour: new Float32Array(contours[plate]),
-    planes: new Float32Array(profiles[plate]),
-    shape: new Float32Array(vex ? [0, 0, 0, 0] : shape),
-    nose: new Float32Array([
-      { straight: 0, wide: 0.18, narrow: -0.14, crooked: 0.03 }[f.nose],
-      f.nose === "crooked" ? 1 : 0,
-      { natural: 0, fine: -1, heavy: 1, arched: 0.55 }[f.brow],
-      { almond: 0, narrow: -0.24, wide: 0.2, hooded: -0.11 }[f.eyes],
-    ]),
+    ...fit,
     palette: new Float32Array([
       ...(vex ? [1, 1, 1] : multi),
       ...skin,

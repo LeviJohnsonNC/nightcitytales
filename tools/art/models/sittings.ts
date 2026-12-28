@@ -4,7 +4,9 @@
  * Profile X at the mouth must come forward again after the philtrum. */
 import type { V } from "@/features/play/people/frames";
 import { PLATES } from "@/features/likeness/models/plates";
-import { fittedPiece, SITTINGS, type Sitting } from "@/features/likeness/models/sittings";
+import { measure, type SittingData } from "./measure";
+import type { Traced } from "./landmarks";
+import { fittedPiece, type Sitting } from "@/features/likeness/models/sittings";
 import {
   bell,
   clamp,
@@ -24,20 +26,7 @@ import { updo, fringe } from "./signatureHair";
 import { ports } from "./ports";
 import { inlays } from "./inlays";
 
-type SittingData = {
-  width: number;
-  mm: number;
-  pivot: number;
-  // Foremost point of the cornea, in the side view.
-  cornea: number;
-  // height, half width
-  outline: Sections;
-  // height, furthest point in profile, face behind the nasal cartilage
-  profile: Sections;
-  // alar centre and width, chin breadth, depth of orbit and submalar hollow
-  relief: readonly [number, number, number, number, number];
-};
-const measured: Record<Sitting, SittingData> = {
+const measured: Record<Exclude<Sitting, Traced>, SittingData> = {
   nia: {
     width: 1400,
     mm: 0.385,
@@ -274,8 +263,8 @@ const measured: Record<Sitting, SittingData> = {
 /** A row in the shared expression coordinates maps to a specific line
  * in this sitter's front view. Keep the head mounting points on the
  * original crown, but move the facial features into photograph space. */
-export function study(id: Sitting) {
-  const { width, mm, pivot, outline, profile, relief } = measured[id];
+function study(id: Sitting, data: SittingData) {
+  const { width, mm, pivot, outline, profile, relief } = data;
   const [centre, eye, half, nose, lip, chin] = PLATES[id];
   const k = width / 1774;
   const [wing, alar, jaw, orbit, hollow] = relief;
@@ -350,7 +339,7 @@ export function study(id: Sitting) {
       // point each iris towards a different side of the room.
       const dx = (d - half * k) * mm,
         dz = y * mm;
-      const globe = (pivot - measured[id].cornea) * mm - (dx * dx + dz * dz) / 29;
+      const globe = (pivot - data.cornea) * mm - (dx * dx + dz * dz) / 29;
       const centre = (1 - smooth(3, 15, Math.abs(dx))) * (1 - smooth(3.5, 14, Math.abs(dz)));
       f += 0.94 * centre * clamp(globe - f, -5.8, 5.8);
     }
@@ -362,7 +351,9 @@ export function study(id: Sitting) {
     ];
     const arc = smooth(0.76, 0.23, angle);
     const inner = d * (1 - 0.037 * smooth(0.39, 0.98, arc));
-    const head = lerp(centre, centre - (Math.sign(x) * inner) / k, smooth(24, 115, row));
+    // The skin outline narrows towards the crown. Keep both sources
+    // inside the skull even with a shaved head or a very short fade.
+    const head = centre - (Math.sign(x) * inner * smooth(24, 254, row)) / k;
     const frontY = lerp(eye * k, native, 1 - 0.036 * smooth(621, 764, row) * smooth(5, 79, d));
     const across = 447.5 + ((head - centre) * 97.5) / half;
     const down = section(
@@ -382,7 +373,7 @@ export function study(id: Sitting) {
       native - 26 * smooth(509, 590, native) * smooth(892, 1032, pivot - f / mm),
     );
     const safe = clamp(pivot - f / mm, eye * k + 540, width * 0.77);
-    const clear = clamp(planeY, 32, 568);
+    const clear = clamp(planeY, 32 + 67 * (1 - smooth(38, 172, row)), 568);
     return {
       p,
       uv: [across, down, safe / k, clear / k, arc],
@@ -399,11 +390,15 @@ export function study(id: Sitting) {
   return { front, side };
 }
 
-export function sittings(m: Sculpt) {
-  m.joint = "head";
-  for (const id of SITTINGS) {
+export async function sitting(id: Sitting) {
+  const data =
+    id === "ren" || id === "nia" || id === "canyon" || id === "kaia"
+      ? measured[id]
+      : await measure(id);
+  const { front, side } = study(id, data);
+  return (m: Sculpt) => {
+    m.joint = "head";
     m.remount = (name) => fittedPiece(id, name);
-    const { front, side } = study(id);
     const surface = (a: number, y: number) => side(a, y).p;
     m.cast = true;
     m.part = "base";
@@ -424,15 +419,13 @@ export function sittings(m: Sculpt) {
     if (id === "ren") updo(m);
     if (id === "nia") fringe(m);
     if (id === "canyon") trim(m, front);
-    if (id === "kaia") {
-      braids(m, true);
-      facialHair(m, surface);
-    }
-    if (id === "nia" || id === "kaia") piercing(m, front);
+    if (id === "kaia") braids(m, true);
+    facialHair(m, surface, id === "canyon");
+    piercing(m, front);
     ports(m, front, id === "ren" || id === "canyon" ? id : undefined);
-    if (id === "nia") inlays(m, surface);
-  }
-  m.remount = undefined;
-  signatureGarments(m);
-  m.cast = true;
+    if (id === "nia" || id === "kai" || id === "sol" || id === "koa") inlays(m, surface);
+    m.remount = undefined;
+    signatureGarments(m, id);
+    m.cast = true;
+  };
 }

@@ -79,7 +79,7 @@ in the game. The mesh definitions and joint bindings live under `tools/art/model
 No image generation happens as the player moves or equips a new item.
 
 The code under `src/features/likeness/models/` chooses the surfaces and parts.
-`plates.ts` and `profiles.json` hold the face measurements. `design.ts` resolves a
+`plates.ts` registers the photographs. The offline `measure.ts`, `landmarks.ts` and `sittings.ts` fit the paired views. `design.ts` resolves a
 look, `renderer.ts` binds it to the current pose, and `library.ts` keeps the
 buffers and textures for each WebGL context. The apartment and board use
 lighter assets where they can. The equipment mirror and action camera can
@@ -131,8 +131,7 @@ node tools/scenes/cast-surfaces.mjs "$url" "$out/surfaces"
 ```
 
 To regenerate model data after changing the source art or geometry, run
-`bun tools/art/models/measure.ts` for the profiles, `bun tools/art/models/bake.ts`
-for the character meshes and `bun tools/art/models/room.ts` for room textures.
+`bun tools/art/models/bake.ts` for the profiles and character meshes and `bun tools/art/models/room.ts` for room textures.
 Review the resulting binary diff. With the dev server running, `node tools/scenes/skirmish-faces.mjs "$url"`
 rebuilds the small Role pictures. These commands write tracked assets.
 

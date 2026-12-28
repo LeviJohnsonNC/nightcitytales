@@ -391,29 +391,37 @@ function messenger(m: Sculpt) {
   for (const u of [0.062, 0.938]) pipe(m, (t) => web(u, 0.517 + t * 0.128, 6), "frame", 5.18, 11);
   pipe(m, (t) => web(0.28 + t * 0.44, 0.572, 8), "lining", 4.45, 8);
 }
-export function signatureGarments(m: Sculpt) {
+export function signatureGarments(m: Sculpt, id: string) {
   m.joint = "chest";
   m.cast = false;
   m.detail = false;
-  m.part = "fitted-ren-lapel";
-  for (const side of sides) suit(m, side);
-  m.part = "fitted-nia-harness";
-  for (const side of sides) harness(m, side);
-  for (const id of ["nia", "canyon"] as const) {
+  if (id === "ren") {
+    m.part = "fitted-ren-lapel";
+    for (const side of sides) suit(m, side);
+  }
+  if (id === "nia") {
+    m.part = "fitted-nia-harness";
+    for (const side of sides) harness(m, side);
+  }
+  if (id === "nia" || id === "canyon") {
     m.part = "fitted-" + id + "-knees";
     for (const side of sides) knee(m, side, id === "nia");
   }
-  m.part = "fitted-canyon-road";
-  for (const side of sides) road(m, side, false);
-  m.part = "fitted-canyon-scarf";
-  m.cast = true;
-  gaiter(m);
-  m.cast = false;
-  m.part = "fitted-canyon-messenger";
-  messenger(m);
-  m.part = "fitted-kaia-racing";
-  for (const side of sides) {
-    road(m, side, true);
-    fairing(m, side);
+  if (id === "canyon") {
+    m.part = "fitted-canyon-road";
+    for (const side of sides) road(m, side, false);
+    m.part = "fitted-canyon-scarf";
+    m.cast = true;
+    gaiter(m);
+    m.cast = false;
+    m.part = "fitted-canyon-messenger";
+    messenger(m);
+  }
+  if (id === "kaia") {
+    m.part = "fitted-kaia-racing";
+    for (const side of sides) {
+      road(m, side, true);
+      fairing(m, side);
+    }
   }
 }

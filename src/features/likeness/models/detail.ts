@@ -255,7 +255,7 @@ vec3 characterSkin(vec3 base,vec4 coords,vec2 eye,float cornea,inout float glint
     float wrinkle=sin(y*.68+.095*x+sin(.19*x)+.02*x*cos(y*.16));
     base*=1.+(temple+.4*gauss(y+123.,34.))*.058*wrinkle*age;
   }
-  base*=1.-features.z*brow*.13;
+  base*=1.-browTone*brow*.13;
   if(marks[2].x>0.){
     float cheek=gauss(y-62.,38.)*(1.-smoothstep(139.,180.,x));
     base*=1.-cheek*(stipple(uv/10.,.35)*.43+stipple((uv+3.)/6.7,.47)*.22);

@@ -20,7 +20,8 @@ import { protection } from "./vest";
 import { legs } from "./cyberleg";
 import { gaiters } from "./gaiters";
 import { cargo } from "./cargo";
-import { sittings } from "./sittings";
+import { sitting } from "./sittings";
+import { SITTINGS } from "@/features/likeness/models/sittings";
 import { drapery } from "./drapery";
 import { loadout } from "./loadout";
 import { utility } from "./utility";
@@ -53,7 +54,6 @@ function assemble(room: boolean) {
   props(m);
   blades(m);
   carriers(m);
-  sittings(m);
   return m;
 }
 
@@ -204,8 +204,24 @@ function machine(id: string, build: (m: Sculpt) => void) {
   build(m);
   save(detailFile(m.part), m);
 }
-machine("turret", turret);
-machine("hunter", (m) => aircraft(m, true));
-machine("drone", (m) => aircraft(m, false));
-for (const [id, bank] of divide(assemble(true))) save(id, bank);
-for (const [id, bank] of divide(assemble(false))) save(id, bank);
+// Batch by head. Detail buffers and whisker strands for a city of
+// people never have to be resident together, even on the art machine.
+const requested = process.argv.slice(2);
+const all = requested.length === 0;
+for (const key of requested)
+  if (key !== "common" && !SITTINGS.some((id) => key === id)) throw Error("Unknown pack " + key);
+if (all || requested.includes("common")) {
+  machine("turret", turret);
+  machine("hunter", (m) => aircraft(m, true));
+  machine("drone", (m) => aircraft(m, false));
+  for (const room of [true, false]) for (const [id, bank] of divide(assemble(room))) save(id, bank);
+}
+for (const id of SITTINGS) {
+  if (!all && !requested.includes(id)) continue;
+  const build = await sitting(id);
+  for (const room of [true, false]) {
+    const m = new Sculpt(room);
+    build(m);
+    for (const [name, bank] of divide(m)) save(name, bank);
+  }
+}

@@ -1,7 +1,14 @@
 import { add, at, turned, WORLD, type V } from "@/features/play/people/frames";
 import { AT, type Row, type Stand } from "@/features/skirmish/figures/pose";
 import type { Bearing } from "@/features/skirmish/figures/bearing";
-import type { Sitting } from "./sittings";
+import type { CastId, Look } from "@/features/skirmish/skirmishCast";
+
+/** Clothes, gestures and weight belong to the wearer. A stock character
+ * and a saved face from the same source do not borrow one another's pose. */
+export type Presence = CastId | "personal" | "visitor";
+export function presenceOf(look: Look): Presence {
+  return look.likeness || look.style ? "personal" : (look.signature ?? "visitor");
+}
 /** One hand at the trouser pocket, the other free. Wrist and foot targets
  * go through the same IK as the game's idle and movement clips. */
 export function pocket(t: number): Stand {
@@ -57,7 +64,7 @@ function fastener(row: Row, side: "left" | "right", turn: number, hand: V, elbow
 export function fittedRest(
   row: Row,
   p: Bearing,
-  id: Sitting,
+  id: Presence,
   t: number,
   shift: number,
   turn: number,
@@ -68,7 +75,7 @@ export function fittedRest(
   const hip = row[AT.hip]!;
   const height = row[AT.hip + 2]!;
   switch (id) {
-    case "nia": {
+    case "netrunner": {
       // Null rests the alloy fingertips on the fastener under the collar.
       row[AT.hip]! += 0.016;
       row[AT.hipYaw] = -8;
@@ -93,7 +100,7 @@ export function fittedRest(
       }
       break;
     }
-    case "ren": {
+    case "exec": {
       // Sterling holds the right lapel with her weight on one heel.
       row[AT.hip]! += 0.015;
       row[AT.roll]! -= 1.4;
@@ -117,7 +124,7 @@ export function fittedRest(
       }
       break;
     }
-    case "canyon": {
+    case "nomad": {
       // Diesel braces through the back boot, fingertips at the thigh pouch.
       row[AT.hip]! += 0.019;
       row[AT.hipYaw] = -5;
@@ -137,7 +144,7 @@ export function fittedRest(
       }
       break;
     }
-    case "kaia": {
+    case "personal": {
       // A personal likeness may have any Role or wardrobe. Retain their
       // chosen stance and clearance around the rig, including a sidearm.
       row[AT.head + 1]! -= 8.6 + rise * 1.16;
@@ -162,9 +169,9 @@ export function fittedRest(
 
 /** A small counter-rotation while checking the room. Never touch the
  * aim track, muzzle, recorded action or combat positions. */
-export function guardPosture(row: Row, id: Sitting, t: number, hold: number) {
+export function guardPosture(row: Row, id: Presence, t: number, hold: number) {
   const breath = Math.sin(t * 1.22);
-  const turn = id === "nia" ? -6 : id === "ren" ? 5 : id === "canyon" ? -4 : 3;
+  const turn = id === "netrunner" ? -6 : id === "exec" ? 5 : id === "nomad" ? -4 : 3;
   const ease = 1 - 0.6 * hold;
   row[AT.yaw]! += turn * ease;
   row[AT.head]! -= (turn + breath * 2.2) * ease;

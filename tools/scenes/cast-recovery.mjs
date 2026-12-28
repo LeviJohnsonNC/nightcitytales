@@ -59,7 +59,10 @@ try {
     let actors, rigs, uniforms;
     window.test = {
       choose(fitted) {
-        actors = [CAST.solo.look, fitted ? CAST.netrunner.look : CAST.saint.look];
+        actors = [
+          CAST.solo.look,
+          fitted === "solo" ? CAST.solo.look : fitted ? CAST.netrunner.look : CAST.saint.look,
+        ];
         rigs = actors.map(sitterForCard);
         uniforms = rigs.map((r) => r.parts.map((p) => p.part));
       },
@@ -115,6 +118,7 @@ try {
     ["missing-board", "room", ["board.bin"], [true, true]],
     ["missing-close", "portrait", ["crests.bin"], [true, true]],
     ["missing-both", "board", ["crests.bin", "board.bin"], [true, false]],
+    ["lost-saint", "board", ["fitted-sol.bin", "board-sol.bin"], [true, false]],
     ["phone-brief", "brief", [], [true, true]],
     ["phone-fight", "board", ["room/strand.webp"], [true, true]],
     ["fitted-room", "room", ["board-nia.bin"], [true, true]],
@@ -137,7 +141,11 @@ try {
     );
     assert.deepEqual(
       paths.filter((file) => file.startsWith("board-")),
-      fitted ? ["board-nia.bin"] : [],
+      fitted
+        ? ["board-nia.bin"]
+        : mode === "room" || mode === "board" || id === "missing-close"
+          ? ["board-sol.bin"]
+          : [],
       id,
     );
     if (id === "fitted-portrait") {
@@ -174,11 +182,13 @@ try {
       );
     }
   }
-  // Start on the standard Solo and Saint. Loading a fitted actor later
+  // Start with Vex alone. Loading a second character later
   // must update that same context, retain both actors and avoid swapping
   // the program again when the player switches back.
   const transition = await page.evaluate(async () => {
     const test = window.test;
+    test.open("portrait", "solo");
+    await test.load();
     const bank = test.studio.models.bank;
     const first = bank.light;
     test.choose(true);

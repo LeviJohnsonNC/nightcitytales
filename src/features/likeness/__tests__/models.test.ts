@@ -22,7 +22,7 @@ import { ARMOR, FASHION_STYLES } from "@/engine/catalog";
 import { FIGURE_PARTS } from "@/features/play/people/figureParts";
 import { WORN, outfit } from "@/features/play/people/costumes";
 import { garment, cuts, type Wear } from "../models/wardrobe";
-import profiles from "../models/profiles.json";
+import { SITTINGS } from "../models/sittings";
 import { design, PLATES, plateFor } from "../models/design";
 import { BONES } from "@/features/play/people/bones";
 import { FANS, ROTORS } from "../../skirmish/figures/thing";
@@ -107,7 +107,7 @@ describe("the models packed for Studio", () => {
       const copy = design({ ...look });
       expect(copy.plate, id).toEqual(design(look).plate);
       expect(copy.f, id).toEqual(design(look).f);
-      expect(copy.contour.every(Number.isFinite), id).toBe(true);
+      expect([...copy.shape, ...copy.relief].every(Number.isFinite), id).toBe(true);
       if (!["bulwark", "aegis", "ox", "kiln"].includes(id)) {
         expect(faces.has(copy.plate), id).toBe(false);
         faces.add(copy.plate);
@@ -120,20 +120,27 @@ describe("the models packed for Studio", () => {
     expect(personal.parts).toContain("handL");
     expect(personal.cloth).toBe("street");
   });
-  it("fits the front and side planes of every alternate head while leaving the Solo authoring mesh alone", () => {
-    expect(Object.keys(profiles).sort()).toEqual(Object.keys(PLATES).sort());
-    expect(profiles.vex.every((x) => x === 0)).toBe(true);
-    expect(new Set(Object.values(profiles).map((xs) => xs.join(","))).size).toBe(
-      Object.keys(PLATES).length,
-    );
-    for (const v of Object.values(profiles)) {
-      expect(v.length).toEqual(16);
-      expect(v.every((n) => Number.isFinite(n) && Math.abs(n) <= 12)).toBe(true);
-    }
-    for (const who of Object.values(CAST)) {
-      if (who.thing) continue;
-      const { plate, planes } = design(who.look);
-      expect(planes).toEqual(new Float32Array(profiles[plate]));
+  it("uses a distinct measured silhouette for every alternate portrait in both tiers", () => {
+    expect(new Set([...SITTINGS, "vex"])).toEqual(new Set(Object.keys(PLATES)));
+    for (const tier of [boardFile, detailFile]) {
+      const shapes = new Set<string>();
+      for (const id of SITTINGS) {
+        const name = "fitted-" + id + "-base";
+        const { vertices, indices, pieces } = readModel(bytes(tier(name)));
+        const piece = pieces.find((p) => p.name === name)!;
+        const pos = new DataView(vertices.buffer, vertices.byteOffset, vertices.byteLength);
+        const points = new Set(indices.subarray(piece.first, piece.first + piece.count));
+        const rows = new Map<number, number>();
+        for (const i of points) {
+          const start = i * STRIDE;
+          if (vertices[start + 22] !== FINISH.head) continue;
+          const z = Math.round(pos.getInt16(start + 4, true) / 128);
+          rows.set(z, Math.max(rows.get(z) ?? 0, pos.getInt16(start + 2, true)));
+        }
+        expect(rows.size, id).toBeGreaterThan(20);
+        shapes.add(JSON.stringify([...rows.entries()]));
+      }
+      expect(shapes.size).toBe(SITTINGS.length);
     }
   });
   it("casts every resident from a stable drawing and keeps their equipment on both meshes", () => {
@@ -337,13 +344,16 @@ describe("the models packed for Studio", () => {
         for (const face of TRAITS.face)
           for (const nose of TRAITS.nose)
             for (const brow of TRAITS.brow)
-              for (const eyes of TRAITS.eyes)
-                found.add(
-                  plateFor(
-                    { ...BASE_FACE, frame, age, face, nose, brow, eyes },
-                    frame === "curved",
-                  ),
-                );
+              for (const eyes of TRAITS.eyes) {
+                const likeness = { ...BASE_FACE, frame, age, face, nose, brow, eyes };
+                const plate = plateFor(likeness, frame === "curved");
+                const actual = design(playerAppearance("Local player", { likeness }));
+                expect(actual.sitting).toBe(plate);
+                expect(actual.surfaces).toContain("fitted-" + plate + "-base");
+                expect(actual.f).toEqual(likeness);
+                expect([...actual.shape, ...actual.relief].every(Number.isFinite)).toBe(true);
+                found.add(plate);
+              }
     expect(found).toEqual(new Set(Object.keys(PLATES).filter((p) => p !== "vex")));
   });
   it("carries the mirror's length and the scene's hair description to both tiers", () => {

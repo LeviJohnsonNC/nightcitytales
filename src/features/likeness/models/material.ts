@@ -176,7 +176,7 @@ void main() {
     vec3 back=normalize(vec3(p.x,p.y+16.,-16.));
     n=mix(n,back,nape(p));
   }
-  if(!rigid)local=dock.w>.5?local+dock.xyz:fitTo(local,joints.x);
+  if(!rigid)local=dock.w>.5?local+dock.xyz:fitTo(local,joints.x,n);
   mat4 bone=skin[int(joints.x+0.5)]*(1.-joints.z)+skin[int(joints.y+0.5)]*joints.z;
   vec4 world=bone*vec4(local*.001,1.);
   gl_Position=view*world;
@@ -225,7 +225,7 @@ uniform vec4 flatColor;
 uniform vec4 wound[${WOUNDS}];
 uniform vec2 insert;
 uniform vec4 reg[3];
-uniform vec4 features;
+uniform float browTone;
 uniform vec3 paint[13];
 uniform vec4 marks[4];
 uniform vec4 expression;

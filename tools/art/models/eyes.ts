@@ -1,4 +1,5 @@
 import { add, sub, unit, type V } from "@/features/play/people/frames";
+import { landmarks } from "./landmarks";
 import type { Sitting } from "@/features/likeness/models/sittings";
 import { bell, lerp, noise, smooth, type Sculpt, type Vertex } from "./mesh";
 
@@ -15,7 +16,10 @@ const opening = {
 } as const;
 
 export function eyes(m: Sculpt, id: Sitting, front: Front) {
-  const [inside, outside, top, bottom, slope] = opening[id];
+  const [inside, outside, top, bottom, slope] =
+    id === "nia" || id === "canyon" || id === "ren" || id === "kaia"
+      ? opening[id]
+      : landmarks[id][8];
   const casts = m.cast;
   m.cast = false;
   for (const side of [-1, 1]) {
@@ -78,7 +82,7 @@ export function eyes(m: Sculpt, id: Sitting, front: Front) {
 
     if (m.room) continue;
     const random = noise(side === 1 ? 347 : 247);
-    const length = id === "canyon" ? 1.92 : 3.08;
+    const length = id === "canyon" ? 1.92 : top < 16 ? 2.06 : 3.08;
     for (let i = 0; i < 49; i++) {
       const u = 0.056 + (0.91 * (i + random())) / 49;
       const { p, down } = lid(u, 1);

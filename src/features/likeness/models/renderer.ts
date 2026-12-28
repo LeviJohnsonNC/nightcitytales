@@ -235,13 +235,17 @@ export class Models {
     // over the sleeve and keeps most of its width on narrower shoulders.
     const overlap = outfit.cloth === "hide" ? 1 : outfit.cloth === "worker" ? 0.1 : 0.67;
     gl.uniform2f(u("shoulderInset"), 1000 * (bind.armR.o[0] - who.rest.armR.o[0]), overlap);
-    gl.uniform4fv(u("contour"), outfit.contour);
-    gl.uniform4fv(u("planes"), outfit.planes);
     gl.uniform4fv(u("profileShape"), outfit.shape);
-    gl.uniform4fv(u("features"), outfit.nose);
+    gl.uniform4fv(u("relief"), outfit.relief);
+    gl.uniform1f(u("browTone"), outfit.brow);
     gl.uniform4fv(u("style"), outfit.hair);
     const raised = outfit.parts.has("rider") || outfit.parts.has("fur");
-    gl.uniform1f(u("collar"), outfit.parts.has("stand") ? 2 : raised ? 1 : 0);
+    // A close crop has no ends to fold around a collar. Moving the
+    // back of a buzz cut out by the lapel width produces a rigid fin.
+    gl.uniform1f(
+      u("collar"),
+      outfit.f.hair === "buzz" ? 0 : outfit.parts.has("stand") ? 2 : raised ? 1 : 0,
+    );
     const [x, y, z] = bones.handR.o,
       hip = bones.pelvis.o;
     gl.uniform1f(

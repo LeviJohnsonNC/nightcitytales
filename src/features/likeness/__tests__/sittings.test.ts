@@ -24,8 +24,9 @@ const ember = exampleFor("ember")!;
 
 describe("paired portrait fittings", () => {
   it("only compiles the extra eye and cloth treatment for scenes using fitted meshes", () => {
-    const original = [design(CAST.solo.look), design(CAST.saint.look)];
+    const original = [design(CAST.solo.look)];
     const fitted = [
+      design(CAST.saint.look),
       design(CAST.netrunner.look),
       design(CAST.exec.look),
       design(CAST.nomad.look),
@@ -41,20 +42,19 @@ describe("paired portrait fittings", () => {
       }
     }
   });
-  it("leaves every other signature, Vex and people sharing a photograph alone", () => {
-    const expected = new Map<string, string>([
-      ["netrunner", "nia"],
-      ["exec", "ren"],
-      ["nomad", "canyon"],
-    ]);
+  it("mounts a dedicated head for every human, keeping Vex's original", () => {
     for (const [id, { look, thing }] of Object.entries(CAST)) {
       if (thing) continue;
       const d = design({ ...look });
-      expect(d.sitting, id).toBe(expected.get(id));
-      if (!d.sitting) expect(d.surfaces).toBe(d.parts);
+      expect(d.sitting, id).toBe(id === "solo" ? undefined : d.plate);
+      if (id === "solo") expect(d.surfaces).toBe(d.parts);
+      expect(d.surfaces, id).toContain(id === "solo" ? "solo" : "fitted-" + d.plate + "-base");
     }
-    expect(design(CAST.media.look).plate).toBe(design(ember.appearance).plate);
-    expect(design(CAST.solo.look).parts.has("solo")).toBe(true);
+    const media = design(CAST.media.look);
+    const custom = design(ember.appearance);
+    expect(media.plate).toBe(custom.plate);
+    expect(media.shape).not.toEqual(custom.shape);
+    expect(media.relief).not.toEqual(custom.relief);
     for (const change of [
       { brow: "heavy" },
       { nose: "wide" },
@@ -63,10 +63,19 @@ describe("paired portrait fittings", () => {
       { face: "heart" },
       { frame: "straight" },
     ] as const) {
-      const other = design({ ...ember.appearance, likeness: { ...ember.traits, ...change } });
-      expect(other.sitting).toBeUndefined();
+      const other = design(
+        playerAppearance(ember.name, { ...ember.look, likeness: { ...ember.traits, ...change } }),
+      );
+      expect(other.sitting).toBe(other.plate);
+      expect([other.plate, other.shape, other.relief]).not.toEqual([
+        custom.plate,
+        custom.shape,
+        custom.relief,
+      ]);
     }
-    expect(design({ ...CAST.netrunner.look, likeness: BASE_FACE }).sitting).toBeUndefined();
+    const switched = design({ ...CAST.netrunner.look, likeness: BASE_FACE });
+    expect(switched.sitting).toBe(switched.plate);
+    expect(switched.surfaces.has("fitted-nia-harness")).toBe(false);
   });
   it("follows a saved structure across identities, dyes and equipped loadouts", () => {
     const traits = readLikeness(JSON.parse(JSON.stringify(ember.traits)))!;

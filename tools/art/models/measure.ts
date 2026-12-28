@@ -1,29 +1,23 @@
-/** bun tools/art/models/measure.ts
- * The neutral front and side turnarounds carry both colour and structure.
- * Read the silhouettes offline, so shape is identical on both meshes,
- * irrespective of the texture resolution or any phone's JPEG/WEBP decoder.
- * The Solo is already fitted to his own photographs. */
-import { writeFileSync } from "node:fs";
-import { format, resolveConfig } from "prettier";
-import { PLATES, type Plate } from "../../../src/features/likeness/models/plates";
-import { scalp } from "./head";
-import { clamp } from "./mesh";
+/** Read the two views at bake time. Use their actual pixels even when
+ * the game's room renderer requests a smaller sheet. Coordinates are
+ * those of PLATES. Return the same units as the hand-traced first four. */
 import sharp from "sharp";
-const ids = (Object.keys(PLATES) as Plate[]).filter((x) => x !== "vex");
-const mid = (a: number[]) => a.sort((u, v) => u - v)[Math.floor(a.length / 2)]!;
-const map = (id: Plate, row: number) => {
-  const [, eyes, , nose, mouth, chin] = PLATES[id];
-  return Math.round(
-    row < 402
-      ? 10 + ((row - 10) * (eyes - 10)) / 392
-      : row < 515
-        ? eyes + ((row - 402) * (nose - eyes)) / 113
-        : row < 612
-          ? nose + ((row - 515) * (mouth - nose)) / 97
-          : mouth + ((row - 612) * (chin - mouth)) / 155,
-  );
+import { PLATES } from "@/features/likeness/models/plates";
+import { clamp, lerp, section, smooth, type Sections } from "./mesh";
+import { landmarks, type Traced } from "./landmarks";
+
+export type SittingData = {
+  width: number;
+  mm: number;
+  pivot: number;
+  cornea: number;
+  outline: Sections; // height, half width
+  profile: Sections; // height, leading edge, plane behind nose
+  relief: readonly [number, number, number, number, number];
 };
-async function scan(id: Plate) {
+const median = (v: number[]) => v.sort((a, b) => a - b)[Math.floor(v.length / 2)]!;
+
+async function trace(id: Traced) {
   const {
     data,
     info: { width, height, channels },
@@ -31,81 +25,117 @@ async function scan(id: Plate) {
     .removeAlpha()
     .raw()
     .toBuffer({ resolveWithObject: true });
-  if (width !== height * 2 || channels !== 3) throw Error(id + " " + [width, height, channels]);
-  // A chroma or luminance break from the neutral plate background.
-  // Take the median over five scanlines to ignore individual eyelashes.
-  function outline(row: number, start: number, step: number, end: number) {
-    const scale = width / 1774;
-    row = Math.round(row * scale);
-    start = Math.round(start * scale);
-    end = Math.round(end * scale);
-    const s = width * row * 3,
-      i0 = s + start * 3;
-    const r = data[i0]!,
-      g = data[i0 + 1]!,
-      b = data[i0 + 2]!;
-    for (let x = start; x !== end; x += step) {
-      const i = s + x * 3;
-      const dr = data[i]! - r,
-        dg = data[i + 1]! - g,
-        db = data[i + 2]! - b;
-      if (dr * dr + dg * dg + db * db > 740 || dr - db > 21) return x / scale;
+  if (width !== height * 2 || channels !== 3) throw Error("Unpaired plate " + id);
+  const k = width / 1774;
+  const edge = (y: number, start: number, end: number) => {
+    const row = Math.round(y * k) * width * 3;
+    const x0 = Math.round(start * k);
+    const p = row + 3 * x0;
+    const step = Math.sign(end - start);
+    for (let x = x0; x !== Math.round(end * k); x += step) {
+      const i = row + 3 * x;
+      const r = data[i]! - data[p]!,
+        g = data[i + 1]! - data[p + 1]!,
+        b = data[i + 2]! - data[p + 2]!;
+      if (r * r + g * g + b * b > 740 || r - b > 21) return x / k;
     }
-    throw Error("no edge " + id + " " + [start, row]);
-  }
-  const sagittal = (row: number) =>
-    mid([-2, -1, 0, 1, 2].map((z) => outline(map(id, row) + z, 890, 1, 1320)));
-  const frontal = (row: number) =>
-    mid(
-      [-2, -1, 0, 1, 2].map((z) => {
-        const y = map(id, row) + z;
-        return (outline(y, 842, -1, 463) - outline(y, 57, 1, 405)) / 2;
-      }),
-    );
-  const unit = 245 / PLATES[id][5];
-  return { sagittal, frontal, unit };
+    throw Error("No edge on " + id + " at " + y);
+  };
+  // Filter out single highlights and lashes before looking for extrema.
+  const sample = (y: number, measure: (v: number) => number) =>
+    median([-2, -1, 0, 1, 2].map((d) => measure(y + d)));
+  return {
+    profile: (y: number) => sample(y, (v) => edge(v, 893, 1330)),
+    front: (y: number) => sample(y, (v) => (edge(v, 842, 461) - edge(v, 57, 398)) * 0.5),
+  };
 }
 
-const limits = (v: number, lo = -11, hi = 11) => Math.round(10 * clamp(v, lo, hi)) / 10;
-async function profile(id: Plate) {
-  const { sagittal, frontal, unit } = await scan(id);
-  const anchor = mid([350, 355, 360, 365, 370].map(sagittal));
-  const base = scalp(0, 361)[1];
-  const projection = (row: number) => {
-    const screen = mid([-4, 0, 4].map((i) => sagittal(i + row)));
-    return limits((anchor - screen) * unit - (scalp(0, row)[1] - base));
+export async function measure(id: Traced): Promise<SittingData> {
+  const [temple, jaw, reach, cornea, wing, point, socket, hollow] = landmarks[id];
+  const [, eye, , nose, lip, chin] = PLATES[id];
+  const { profile: side, front } = await trace(id);
+  // Use a consistent tracing scale. Respect the person's spacing while
+  // keeping very wide set eyes under the glasses and issued goggles.
+  const width = 1400,
+    k = width / 1774;
+  const scale = clamp(116.8 / (chin - eye), 0.283, 0.31);
+  const mm = scale / k;
+  const extrema = (centre: number, from: number, to: number, high = false) => {
+    const rows = Array.from({ length: to - from + 1 }, (_, i) => centre + from + i);
+    const values = rows.map(side);
+    const limit = high ? Math.max(...values) : Math.min(...values);
+    return median(rows.filter((_, i) => Math.abs(values[i]! - limit) < 1.35));
   };
-  const tip = Array.from({ length: 20 }, (_, i) => 477 + i * 2);
-  const nose = tip.map(sagittal);
-  const apex = mid(tip.filter((_, i) => nose[i]! <= Math.min(...nose) + 1.25));
-  const ear = PLATES[id][8];
-  // Relative to the bridge, in millimetres. Spread sparse corrections
-  // across the brow, lower face and bone plane rather than moving isolated
-  // points. The ears at 370–540 and neckline below 670 occlude the jaw.
-  return [
-    projection(245),
-    projection(403),
-    projection(464),
-    projection(504),
-    projection(556),
-    projection(585),
-    projection(635),
-    projection(708),
-    limits(frontal(296) * unit - 79, -6, 6),
-    limits(frontal(602) * unit - 66, -7, 10),
-    limits((frontal(627) - frontal(666)) * unit - 3, -4, 6),
-    limits(frontal(799) * unit - 58, -8, 12),
-    limits((503 - apex) * unit, -6, 6),
-    limits((map(id, 443) - ear) * unit, -5, 5),
-    limits((PLATES[id][5] - PLATES[id][1]) * unit - 124, -9, 9),
-    limits((frontal(328) - frontal(262)) * unit, -4, 4),
+  const apex = extrema(nose, -43, 12);
+  const seam = extrema(lip, -12, 12, true);
+  const fold = extrema(chin, -85, -18);
+  const tip = side(apex);
+  const pivot = tip * k + reach / mm;
+  const cheek = clamp(front(lip - 28) * scale, jaw + 1, jaw + 5.5);
+  const corner = lerp(jaw, cheek, 0.24);
+  const forehead = clamp(front(274) * scale, temple - 2, temple + 4);
+  // Fit through the visible cheek, then turn in before the neck crosses
+  // the line of the jaw. Move the corner with the sitter's chin breadth.
+  const outline = [
+    [204, forehead],
+    [266, forehead + 0.4],
+    [eye - 47, temple + 1],
+    [eye, temple],
+    [eye + 49, temple - 1],
+    [nose, lerp(temple, cheek, 0.69)],
+    [lerp(nose, lip, 0.53), cheek],
+    [lip, corner],
+    [lerp(lip, chin, 0.23), corner - 3.2],
+    [lerp(lip, chin, 0.4), corner * 0.873],
+    [lerp(lip, chin, 0.59), lerp(corner, point, 0.45)],
+    [lerp(lip, chin, 0.77), point * 1.43],
+    [chin - 14, point],
+    [chin - 5, point * 0.58],
+    [chin, 0.32],
+  ].map(([y, x]) => [y! * k, x! / mm]);
+  // The profile can be a few rows above or below the front. Register
+  // the lip seam on both views before taking a cross-section. Trace the
+  // bridge and the base of the nose separately from the plane of the face.
+  const anchor = side(eye - 42);
+  const root = side(eye);
+  const base = clamp(side(apex + 54), tip + 31, tip + 63);
+  const nasal = [
+    [eye - 60, anchor],
+    [eye - 32, anchor + 2],
+    [eye, root + 14],
+    [apex - 43, lerp(root + 16, tip + 68, 0.59)],
+    [apex, tip + 68],
+    [apex + 29, tip + 57],
+    [apex + 54, base],
   ];
+  const profile: number[][] = [];
+  const offset = clamp(seam - lip, -10, 10);
+  for (let y = 200; y < chin; y += 4) {
+    const nearLip = smooth(nose + 13, lip - 26, y) * (1 - smooth(lip + 25, chin, y));
+    const source = y + offset * nearLip;
+    // Reserve a smooth underside instead of following the line back to
+    // the throat, particularly on the older and heavyset faces.
+    const underside = side(fold) + 56;
+    const leading = side(Math.min(source, chin - 8));
+    const lipSetback = Math.max(0, tip + 19 - side(fold)) * 0.58 * smooth(nose + 30, lip + 36, y);
+    const rim = lerp(
+      Math.min(leading + lipSetback, underside),
+      underside,
+      smooth(chin - 12, chin, y),
+    );
+    const behind = section(nasal, y, 1);
+    const amount = smooth(eye - 56, eye - 12, y) * (1 - smooth(apex + 27, apex + 54, y));
+    const plane = lerp(rim, Math.max(rim, behind), amount);
+    profile.push([y * k, rim * k, plane * k]);
+  }
+  profile.push([chin * k, (side(fold) + 56) * k, (side(fold) + 56) * k]);
+  return {
+    width,
+    mm,
+    pivot,
+    cornea: pivot - cornea / mm,
+    outline,
+    profile,
+    relief: [wing / mm, (wing * 0.49 + 0.49) / mm, point / mm, socket / mm, hollow / mm],
+  };
 }
-const data: Record<Plate, number[]> = { vex: Array(16).fill(0) } as Record<Plate, number[]>;
-for (const id of ids) data[id] = await profile(id);
-const path = "src/features/likeness/models/profiles.json";
-const body = Object.entries(data)
-  .map(([name, values]) => "  " + JSON.stringify(name) + ": [" + values.join(", ") + "]")
-  .join(",\n");
-const options = await resolveConfig(path);
-writeFileSync(path, await format("{\n" + body + "\n}\n", { ...options, filepath: path }));
