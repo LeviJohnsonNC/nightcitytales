@@ -144,6 +144,114 @@ export function fittedRest(
       }
       break;
     }
+    case "tech": {
+      // Keep her weight over the tool side. The left hand hooks a thumb
+      // over the edge of the apron, clear of the row of socket wrenches.
+      row[AT.hip]! += 0.021;
+      row[AT.yaw] = 13 + 3.4 * scan;
+      row[AT.roll]! -= 1.5;
+      row[AT.lean]! -= 2.45;
+      row[AT.head] = -4.5 + 5 * scan;
+      row[AT.head + 1] = -10.7 + 1.7 * rise + p.hurt * 6;
+      row.set([0.158, -0.132, 0.08], AT.rightFoot);
+      row.set([-0.119, 0.159, 0.08], AT.leftFoot);
+      if (clear) {
+        row.set([hip + 0.272, 0.08 + shift * 0.42, height - 0.017], AT.right);
+        row.set([0.46, -0.92, -0.43], AT.rightElbow);
+        fastener(row, "left", turn, [-0.131, 0.137, 0.243 + rise * 0.004], [-1, -0.27, -0.64]);
+        row.set([0.2, -0.58, -1], AT.aim);
+      }
+      break;
+    }
+    case "medtech": {
+      // Sit into the rear heel, a thumb under the belt at the side of
+      // the pouch. Leave the opposite palm clear for the pulse check.
+      row[AT.hip]! -= 0.035;
+      row[AT.hipYaw] = 6;
+      row[AT.yaw] = -9 + 2.5 * scan;
+      row[AT.head] = 5 + 3.9 * scan;
+      row[AT.head + 1] = -10.4 + rise * 1.08 + p.hurt * 6;
+      row[AT.roll]! += 2.4;
+      row.set([0.133, 0.161, 0.08], AT.rightFoot);
+      row.set([-0.14, -0.091, 0.08], AT.leftFoot);
+      if (clear) {
+        row.set([hip + 0.174, 0.103 + shift * 0.16, height + 0.094], AT.right);
+        row.set([0.91, -0.61, -0.12], AT.rightElbow);
+        row.set([-0.57, -0.72, -1], AT.aim);
+        row.set([hip - 0.272, 0.077 + shift * 0.58, height - 0.028], AT.left);
+        row.set([-0.44, -0.85, -0.59], AT.leftElbow);
+      }
+      break;
+    }
+    case "rockerboy": {
+      // One hip forward against the belt, shoulder hanging low under
+      // the jacket. Leave the opposite hand free for the downbeat.
+      row[AT.hip]! -= 0.016;
+      row[AT.hipYaw] = 11;
+      row[AT.yaw] = -17 + 3.1 * scan;
+      row[AT.head] = 13 + 6 * scan;
+      row[AT.head + 1] = -14.2 + rise * 1.7 + p.hurt * 6;
+      row[AT.roll]! += 1.4;
+      row.set([0.203, -0.148, 0.08], AT.rightFoot);
+      row.set([-0.128, 0.142, 0.08], AT.leftFoot);
+      if (clear) {
+        row.set([hip + 0.269, 0.145 + shift * 0.32, height - 0.027], AT.right);
+        row.set([0.56, -0.96, -0.29], AT.rightElbow);
+        row.set([hip - 0.201, 0.049 + shift * 0.14, height + 0.12], AT.left);
+        row.set([-0.93, -0.66, -0.086], AT.leftElbow);
+        row.set([0.36, -0.89, -1], AT.aim);
+      }
+      break;
+    }
+    case "media": {
+      // Fingers above the camera grip and the other arm free. Keep the
+      // wrist on the strap through the glance, even on a high collar.
+      row[AT.hip]! -= 0.013;
+      row[AT.hipYaw] = -11;
+      row[AT.yaw] = 9 + 3.8 * scan;
+      row[AT.head] = -5 + 5.3 * scan;
+      row[AT.head + 1] = -14.9 + rise * 1.7 + p.hurt * 6;
+      row[AT.lean]! -= 3.5;
+      row.set([0.107, -0.154, 0.08], AT.rightFoot);
+      row.set([-0.101, 0.13, 0.08], AT.leftFoot);
+      if (clear) {
+        fastener(row, "right", turn, [0.126, 0.178, 0.302 + rise * 0.003], [0.77, -0.58, -1]);
+        row.set([-0.49, -0.17, 0.86], AT.aim);
+        row.set([hip - 0.23, 0.075 + shift * 0.36, height - 0.049], AT.left);
+        row.set([-0.51, -0.86, -0.61], AT.leftElbow);
+      }
+      break;
+    }
+    case "lawman":
+      // The folded arms already carry the weight. Lift the brim over
+      // the eyes, widen the boot stance and turn toward the open side.
+      row[AT.hip]! += 0.019;
+      row[AT.roll]! -= 1.5;
+      row[AT.yaw] = 6 + scan * 2.45;
+      row[AT.head] = 4 + 5.4 * scan;
+      row[AT.head + 1] = -11.8 + rise * 0.97 + p.hurt * 6;
+      row.set([0.194, -0.116, 0.08], AT.rightFoot);
+      row.set([-0.159, 0.089, 0.08], AT.leftFoot);
+      break;
+    case "fixer": {
+      // Hold the turned lapel on the inside of the fur, with the other
+      // hand just outside the flare of the coat.
+      row[AT.hip]! += 0.018;
+      row[AT.hipYaw] = 9;
+      row[AT.yaw] = -10 + scan * 3.8;
+      row[AT.head] = 3.5 + 4.3 * scan;
+      row[AT.head + 1] = -15.5 + rise * 1.1 + p.hurt * 6;
+      row[AT.roll]! -= 2.1;
+      row.set([0.083, 0.145, 0.08], AT.rightFoot);
+      row.set([-0.11, -0.137, 0.08], AT.leftFoot);
+      if (clear) {
+        fastener(row, "right", turn, [0.119, 0.174, 0.352 + rise * 0.0035], [0.71, -0.68, -1]);
+        row.set([-0.52, -0.26, 0.94], AT.aim);
+        row.set([hip - 0.24, 0.123 + shift * 0.54, height - 0.014], AT.left);
+        row.set([-0.42, -0.96, -0.77], AT.leftElbow);
+      }
+      break;
+    }
     case "personal": {
       // A personal likeness may have any Role or wardrobe. Retain their
       // chosen stance and clearance around the rig, including a sidearm.
@@ -163,18 +271,105 @@ export function fittedRest(
         row.set([hip - 0.199 - (p.waist ?? 0), 0.108 + shift * 0.35, height - 0.05], AT.left);
         row.set([-0.51, -0.81, -0.38], AT.leftElbow);
       }
+      break;
+    }
+    case "solo":
+      break;
+    default:
+      castRest(row, p, scan, rise, turn);
+  }
+}
+
+/** The role gesture is shared. The resting shoulder, leading foot and
+ * eyeline still belong to this particular guest or opposing fighter.
+ * Use their existing clock as a stable seed, including when posed still. */
+function castRest(row: Row, p: Bearing, scan: number, rise: number, turn: number) {
+  const mark = p.offset ?? 0;
+  const lead = Math.cos(3.82 * mark);
+  const counter = Math.sin(5.73 * mark);
+  const loaded = Math.max(p.load, p.coat ? 0.35 : 0);
+  const relax = 1 - loaded * 0.67;
+  const stance = (0.049 + 0.021 * counter) * lead;
+  // Plant both boots independently of the animation time. A heavy guard
+  // sinks between them. A lightly dressed visitor leans on one leg.
+  row[AT.rightFoot + 1]! += stance;
+  row[AT.leftFoot + 1]! -= stance;
+  row[AT.hipYaw]! -= 6.3 * lead;
+  row[AT.roll]! += relax * (2.9 * counter + 0.68 * scan);
+  row[AT.yaw]! += 7.5 * lead + 1.54 * scan;
+  row[AT.lean]! += 2.5 * counter + 1.32 * loaded;
+  row[AT.head]! += -6.2 * lead + 3.6 * scan;
+  row[AT.head + 1]! += -9 + 2.8 * counter + 1.2 * rise;
+  if (p.injury || p.toolRoll || p.beltRig) return;
+  const hip = row[AT.hip]!;
+  const height = row[AT.hip + 2]!;
+  if (p.load >= 0.33) {
+    // Keep the hands visibly outside the skirt of a ballistic vest.
+    // The stance is released as soon as the weapon animation takes over.
+    const out = 0.235 + 0.063 * loaded;
+    row.set([hip + out, 0.109 + 0.045 * lead, height + 0.013 + 0.033 * counter], AT.right);
+    row.set([hip - out, 0.111 - 0.047 * lead, height + 0.021 - 0.034 * counter], AT.left);
+    row.set([0.66, -0.87, -0.45], AT.rightElbow);
+    row.set([-0.59, -0.89, -0.43], AT.leftElbow);
+    row.set([-0.18, -0.46, -1], AT.aim);
+    if (p.presence === "bulwark" || p.presence === "aegis") {
+      // Clasp the outer lip of the vest on the side away from the
+      // shield. The gauntlet travels with the chest through the scan.
+      const h = p.presence === "aegis" ? 0.379 : 0.31;
+      fastener(row, "right", turn, [0.117, 0.204, h + 0.003 * rise], [0.88, -0.16, -0.96]);
+      row.set([-0.47, -0.35, 0.86], AT.aim);
+    } else if (p.presence === "reyes" || p.presence === "boyd") {
+      // Patrol waits with hands low over the belt. Boyd covers the
+      // opposite wrist higher on the ballistic panel.
+      const h = p.presence === "boyd" ? 0.277 : 0.184;
+      fastener(row, "left", turn, [-0.085, 0.209, h], [-0.84, -0.29, -0.8]);
+      fastener(row, "right", turn, [0.046, 0.19, h - 0.053], [0.86, -0.36, -0.89]);
+      row.set([-0.86, -0.31, 0.1], AT.aim);
+    } else if (p.presence === "ash" || p.presence === "kiln" || p.presence === "ox") {
+      const h = p.presence === "ox" ? 0.212 : 0.115;
+      fastener(row, "left", turn, [-0.179, 0.155, h], [-0.91, -0.42, -0.23]);
+    }
+    return;
+  }
+  // Don't pull a folded arm apart or drag a wrist through a coat.
+  if (p.role === "exec" || p.role === "lawman" || p.coat) return;
+  if (p.role === "solo" || p.role === "nomad" || p.role === "medtech") {
+    if (lead < -0.46) {
+      row.set([hip + 0.247, 0.127 + counter * 0.054, height - 0.029], AT.right);
+      row.set([0.46, -0.91, -0.52], AT.rightElbow);
+      row.set([hip - 0.216, 0.096, height + 0.11 + counter * 0.026], AT.left);
+      row.set([-0.97, -0.56, -0.11], AT.leftElbow);
+      row.set([-0.22, -0.49, -1], AT.aim);
+    } else {
+      row.set([hip + 0.18, 0.053 + 0.03 * lead, height + 0.071 + 0.018 * counter], AT.right);
+      row[AT.left + 1]! += 0.027 + 0.03 * counter;
     }
   }
 }
 
+const shoulder: Record<Bearing["role"], number> = {
+  solo: 3,
+  netrunner: -6,
+  tech: -4,
+  medtech: 5.5,
+  rockerboy: -7.2,
+  media: 4.8,
+  lawman: 6,
+  exec: 5,
+  fixer: -5.5,
+  nomad: -4,
+};
+
 /** A small counter-rotation while checking the room. Never touch the
  * aim track, muzzle, recorded action or combat positions. */
-export function guardPosture(row: Row, id: Presence, t: number, hold: number) {
+export function guardPosture(row: Row, p: Bearing, t: number, hold: number) {
   const breath = Math.sin(t * 1.22);
-  const turn = id === "netrunner" ? -6 : id === "exec" ? 5 : id === "nomad" ? -4 : 3;
+  const variation = p.offset === undefined ? 0 : Math.sin(3.82 * p.offset);
+  const turn = (p.presence === "personal" ? 3 : shoulder[p.role]) + 2.85 * variation;
   const ease = 1 - 0.6 * hold;
   row[AT.yaw]! += turn * ease;
   row[AT.head]! -= (turn + breath * 2.2) * ease;
   row[AT.head + 1]! -= ease * (5.24 + breath * 1.7);
   row[AT.roll]! += turn * 0.28 * ease;
+  row[AT.lean]! += variation * (2.4 - p.load) * ease;
 }

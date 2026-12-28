@@ -615,7 +615,7 @@ export function onGuard(
   row[AT.roll]! += shift * (1 + hurt * 3) + (injury === "leg" ? -4 : 0);
   row[AT.yaw]! += 0.48 * style.twist + shift * 2;
   row[AT.head + 1]! += settle * (mood === "watchful" ? -3 : 4) + (injury === "eye" ? 5 : 0);
-  if (p.presence && !down && !injury) guardPosture(row, p.presence, t, settle);
+  if (p.presence && !down && !injury) guardPosture(row, p, t, settle);
   if (holdIt(kind) === "pistol") {
     row[AT.right + 1]! -= (down ? 0.015 : 0.042) * settle;
     row[AT.right + 2]! += 0.078 * settle;
@@ -668,8 +668,11 @@ export function freeHands(p: Bearing, idleAt: number | null, quiet: boolean, out
     ) {
       // The last fingers close first at a zipper or lapel. Leave the
       // index and thumb loose until the gesture takes over.
-      if ((p.presence === "exec" && i < 4) || (p.presence === "netrunner" && i >= 4))
-        rest -= 0.06 + 0.056 * (i % 4);
+      const hook =
+        i < 4
+          ? p.presence === "exec" || p.presence === "media" || p.presence === "fixer"
+          : p.presence === "netrunner" || p.presence === "tech";
+      if (hook) rest -= 0.06 + 0.056 * (i % 4);
     }
     out[i] = leanOn(p.injury === "arm" && i < 4 ? 0.19 : rest, extend, gesture);
   }

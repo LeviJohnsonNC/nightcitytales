@@ -10,7 +10,23 @@ import {
   onGuard,
   type Bearing,
 } from "@/features/skirmish/figures/bearing";
-const pilot = ["netrunner", "exec", "nomad", "personal"] as const;
+import { CAST, type Look } from "@/features/skirmish/skirmishCast";
+import { castBearing } from "@/features/skirmish/figures/castBearing";
+import { opponents } from "@/features/play/people/opponents";
+import { residents, residentOf } from "../../../../tools/art/models/residents";
+import { presenceOf } from "../models/stance";
+const directed = [
+  "netrunner",
+  "tech",
+  "medtech",
+  "rockerboy",
+  "media",
+  "lawman",
+  "exec",
+  "fixer",
+  "nomad",
+  "personal",
+] as const;
 const idle = (p: Bearing, t: number, still = false) => {
   const row = rowOf(IDLE(0));
   atEase(row, p, t, still);
@@ -32,12 +48,12 @@ const hand = (p: Bearing, t: number) => {
   freeHands(p, t, true, fingers);
   return fingers;
 };
-const fitted = (presence: (typeof pilot)[number]): Bearing => ({
+const fitted = (presence: (typeof directed)[number]): Bearing => ({
   ...bearing(presence === "personal" ? "solo" : presence),
   presence,
 });
-describe("stance and handoff for the four fitted people", () => {
-  it.each(pilot)(
+describe("stance and handoff for the fitted cast", () => {
+  it.each(directed)(
     "keeps %s planted from rest through the personal gesture, with an independent still pose",
     (id) => {
       const person = fitted(id),
@@ -56,7 +72,7 @@ describe("stance and handoff for the four fitted people", () => {
       );
     },
   );
-  it.each(pilot)(
+  it.each(directed)(
     "does not move %s's shot, shield, injury response or loadout with a resting gesture",
     (id) => {
       const p = fitted(id),
@@ -75,6 +91,9 @@ describe("stance and handoff for the four fitted people", () => {
   it.each([
     ["netrunner", "l"],
     ["exec", "r"],
+    ["tech", "l"],
+    ["media", "r"],
+    ["fixer", "r"],
   ] as const)("keeps %s's wrist on the turned jacket until the role gesture", (id, side) => {
     const person = fitted(id);
     const local = (t: number) => {
@@ -92,6 +111,34 @@ describe("stance and handoff for the four fitted people", () => {
       expect(Math.abs(up)).toBeLessThan(0.005);
     }
     expect(len(sub(local(2.95), neutral))).toBeGreaterThan(0.09);
+  });
+  it("keeps the room's choreography off the combat tracks, including on guests and crew", () => {
+    const all: [string, Look][] = [];
+    for (const [id, person] of Object.entries(CAST))
+      if (id !== "magpie") all.push([id, person.look]);
+    for (const id of [...residents, ...Object.keys(opponents)])
+      all.push([id, residentOf(id).appearance]);
+    for (const [id, look] of all) {
+      const original = castBearing(look, look.signature ? CAST[look.signature].manner : "runner");
+      const p = { ...original, presence: presenceOf(look) };
+      const home = idle(p, 0);
+      const feet = home.slice(AT.rightFoot, AT.aim);
+      for (let i = 1; i <= 48; i++) {
+        const sample = idle(p, i * 0.47);
+        if (!sample.every(Number.isFinite) || !feet.every((v, i) => sample[i + AT.rightFoot] === v))
+          throw new Error(id + " moved a resting foot or returned a non-finite joint");
+      }
+      expect(idle(p, 0, true), id).toEqual(idle(p, 14.5, true));
+      expect(hand(p, 0), id).toEqual(hand(p, 12.5));
+      expect(guard(p, 1, "ready", false, true), id).toEqual(guard(p, 4, "ready", false, true));
+      for (const mode of ["aim", "lowAim", "low", "stagger"] as const)
+        expect(guard(p, 2.52, mode), id).toEqual(guard(original, 2.52, mode));
+      expect(guard(p, 3, "ready", true), id).toEqual(guard(original, 3, "ready", true));
+      const injured = { ...p, injury: "arm" as const };
+      expect(guard(injured, 1, "ready"), id).toEqual(
+        guard({ ...original, injury: "arm" }, 1, "ready"),
+      );
+    }
   });
   it("carries the player's role and attitude through a change of clothes", () => {
     const original = bearing("tech", undefined, "restless");

@@ -13,7 +13,9 @@ Approved starting point [#601](https://github.com/LeviJohnsonNC/nightcitytales/p
 
 - 2026-12-28 20:16 UTC. Removed the shared head, piercing and whiskers that no longer mount. Common board is 1,503,232 bytes, below 1,504,416 at the approved starting point. This excludes individual fitted head files and is not a total scene cost. Corrected the test that still opened the retired model and check lid and lash travel for all 44 in both tiers. Typecheck, lint of touched files, 193 tests and recovery on Chromium/Metal passed. Capture `atRest0` is the current movement control.
 
+- 2026-12-28 20:22 UTC. Adjusted the six remaining Role stances. The Tech hooks the apron, the Media holds her strap clear of the lens, and the Fixer holds her lapel. Added individual balance and armor clearance for visitors, patrol and heavy fighters, using their existing role and clock. Kept the Solo, the pilot and personal gestures. Inspected side views, wrists, and six moments each for a 16-person sample. All 259 focused tests passed including fixed feet, guard and injury separation and reduced motion. Typecheck and touched-file lint passed.
+
 ## Remaining
 
-- Direct posture, wardrobe and equipment detail independently of source sharing. Inspect the actual picker, apartment, visitors and combat including reduced motion.
-- Verify full cast, player combinations, recovery, cost and game behavior. Publish comparison materials and a PR for owner review. Use local fixtures only. Leave merge to the owner.
+- Complete the wardrobe and hard-surface pass. Check representative player controls, armor, weapons, implants and the picker. Inspect full cast, apartment, visitors and combat including reduced motion.
+- Verify scene cost and behavior against the pilot. Publish before/after materials and finalize #603. Local fixtures only. Owner merges.
