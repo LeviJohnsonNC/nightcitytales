@@ -200,8 +200,16 @@ void main(){
       base+=vec3(.032,.026,.02)*abs(.5-strands);
     }
     if(part==${F.nap}){
-       float fade=sat((uv.z/256.-.41)*1.9)*.68;
-       base=mix(base,paint[1]*(.7+v),.28+fade);
+       // Clip to a soft hairline instead of washing out the crown.
+       // In a close crop, the uncut centre of the skull stays dark
+       // and only the last few millimetres taper back to the skin.
+       float tip=uv.z/256.;
+       float edge=smoothstep(.71,.992,tip);
+       float bristle=hash2(floor(vec2(uv.x+.73*bound.z,uv.y)*1.79));
+       float grain=(bristle-.5)*.12*(.43+edge);
+       vec3 shade=mix(vec3(.034,.026,.031),tint,.87);
+       base=mix(shade*(.43+1.71*fibre),base,.32);
+       base=mix(base,paint[1]*(.56+.47*v),.054+.57*edge)+grain;
     }
     if(part==${F.scruff}){
         float saturated=max(max(paint[3].r,paint[3].g),paint[3].b)-min(min(paint[3].r,paint[3].g),paint[3].b);

@@ -4,6 +4,7 @@ import type { Look } from "@/features/skirmish/skirmishCast";
 // Residents have their own salon choices. The mirror also varies the
 // silhouette with length, always independently of character name.
 const haircuts: Record<string, string> = {
+  "street-thug": "coils",
   merle: "plait",
   "dakota-smith": "plait",
   "home@t7": "plait",

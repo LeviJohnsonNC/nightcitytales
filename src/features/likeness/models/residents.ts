@@ -1,10 +1,11 @@
 import type drawn from "@/data/cast/people-drawn.json";
 import type { venuePeople } from "@/features/life/faces/identity";
+import type { Opponent } from "@/features/play/people/opponents";
 import type { Look } from "@/features/skirmish/skirmishCast";
 import type { Details, Reference } from "./casting";
 import type { Plate } from "./design";
 
-export type Resident = keyof typeof drawn.cast | (typeof venuePeople)[number]["id"];
+export type Resident = Opponent | keyof typeof drawn.cast | (typeof venuePeople)[number]["id"];
 
 // Fitted to the public gallery and counter paintings, and the six home
 // sellers' drawn profiles. The original drawing still owns every dye,
@@ -20,6 +21,92 @@ const adult = (plate: Plate, face: Reference[1], details: Details = {}): Referen
   { age: "mature", ...details },
 ];
 const portraits: Record<Resident, Reference> = {
+  "street-thug": [
+    "neel",
+    "long",
+    {
+      hair: "curls",
+      length: "shorter",
+      build: "lean",
+      scar: "brow",
+      nose: "crooked",
+      beard: "stubble",
+      brow: "heavy",
+      metal: "earrings",
+      iris: "#6a4329",
+    },
+  ],
+  "street-thug-1": adult("vann", "square", {
+    hair: "fade",
+    scar: "cheek",
+    beard: "stubble",
+    nose: "crooked",
+    eyes: "narrow",
+    brow: "heavy",
+    build: "athletic",
+    iris: "#8b9596",
+  }),
+  "street-thug-2": [
+    "nia",
+    "heart",
+    {
+      hair: "undercut",
+      length: "longer",
+      ink: "sleeves",
+      metal: "earrings",
+      makeup: "liner",
+      brow: "arched",
+      nose: "narrow",
+      build: "lean",
+      iris: "#62402f",
+    },
+  ],
+  ganger: [
+    "dane",
+    "angular",
+    {
+      hair: "braids",
+      ink: "sleeves",
+      metal: "earrings",
+      brow: "arched",
+      eyes: "narrow",
+      makeup: "liner",
+      scar: "cheek",
+      build: "athletic",
+      iris: "#603f36",
+    },
+  ],
+  scavver: adult("cy", "long", {
+    hair: "buzz",
+    beard: "stubble",
+    eyes: "hooded",
+    ink: "circuit",
+    build: "lean",
+    iris: "#564532",
+  }),
+  "scavver-2": [
+    "ren",
+    "oval",
+    {
+      hair: "buzz",
+      freckles: true,
+      eyes: "hooded",
+      makeup: "liner",
+      ink: "teardrop",
+      build: "lean",
+      iris: "#553c2c",
+    },
+  ],
+  "boostergang-chromer": adult("onyx", "square", {
+    hair: "buzz",
+    length: "shorter",
+    brow: "heavy",
+    eyes: "narrow",
+    nose: "wide",
+    build: "broad",
+    ink: "circuit",
+    iris: "#75eaff",
+  }),
   olin: adult("elias", "round", {
     brow: "heavy",
     nose: "wide",

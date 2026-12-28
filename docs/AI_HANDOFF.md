@@ -1,4 +1,4 @@
-**Models · 2026-12-28 04:53:33 UTC** · codex/night-city-character-models from e1928373, checked through 6cc3e658. [Evidence and checkpoints](character-models/PROGRESS.md). Match directory opponent paintings to actual default force members. Preserve authored overrides and variation, then finish movement, guest and enemy scenes, performance checks and the review package.
+**Models · 2026-12-28 05:01:43 UTC** · codex/night-city-character-models from e1928373, checked through 2401e4a3. [Evidence and checkpoints](character-models/PROGRESS.md). Keep the approved Solo as a direct comparator. Refine facial materials, roots, shaped clothing, posture, expressions and movement. Verify the real rooms and fighters, phone performance, fallbacks and review package before readying the PR.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

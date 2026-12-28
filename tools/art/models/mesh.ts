@@ -48,7 +48,8 @@ export type Tex = readonly [number, number] | readonly [number, number, number, 
 export type Vertex = {
   p: V;
   uv?: Tex;
-  joint?: Joint;
+  /** A missing blend, including an explicit undefined from a seam, inherits the active joint. */
+  joint?: Joint | undefined;
   normal?: V;
   occlusion?: number;
   /** Index of a finger followed by the displacement when gripping, in mm. */

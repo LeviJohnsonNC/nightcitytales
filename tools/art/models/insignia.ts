@@ -187,15 +187,19 @@ function jewellery(m: Sculpt) {
   m.part = "studs";
   for (const s of [-1, 1]) {
     const at = (t: number): V => [s * (121 + 66 * t), 18, 1519 - t * 25];
-    m.tube("frame", 9, 8, at, 9);
+    m.tube("frame", 10, 11, at, 11);
+    m.tube("frame", 8, 9, (t) => add(at(t), [0, -8, -8]), 12);
+    m.tube("nickel", 6, 10, (t) => add(at(t), [0, 10.4, 0]), 1.59);
     for (let i = 0; i < 4; i++) {
       const start = at(i / 3);
+      m.stud("frame", add(start, [0, 1, 9]), [10.6, 10.6, 6]);
+      m.stud("brass", add(start, [s, 3.6, 12]), [8.8, 9, 4.3]);
       m.tube(
         "nickel",
         8,
         7,
-        (t) => add(start, [s * 8 * t, 7 * t, t * (31 + i * 4)]),
-        (t) => 0.2 + (1 - t) * 10,
+        (t) => add(start, [s * (4 + 5 * i) * t, 7 * t, 12 + t * (23 + 3 * i)]),
+        (t) => 0.19 + (1 - t) * 8.1,
       );
     }
   }

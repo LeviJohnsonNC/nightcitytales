@@ -4,6 +4,7 @@ import atlas from "../../../src/data/atlas/place-shops.json";
 import { NPC_DIRECTORY } from "../../../src/features/cast/npcDirectory";
 import { venuePeople } from "../../../src/features/life/faces/identity";
 import { keeperImage } from "../../../src/features/life/shop/keeperArt";
+import { opponents, type Opponent } from "../../../src/features/play/people/opponents";
 import { personAppearance } from "../../../src/features/play/people/appearance";
 
 export const residents = [...venuePeople.map((p) => p.id), ...Object.keys(drawn.cast)];
@@ -21,5 +22,7 @@ export function residentOf(key: string) {
     : keeper
       ? keeperImage(key)
       : "/images/cast/" + key + "-512.webp";
-  return { name, image, appearance: personAppearance({ key, name }) };
+  const enemy = Object.hasOwn(opponents, key) ? opponents[key as Opponent] : null;
+  const identity = enemy ? enemy.profile + "_" + enemy.number : key;
+  return { name, image, appearance: personAppearance({ key: identity, name }) };
 }

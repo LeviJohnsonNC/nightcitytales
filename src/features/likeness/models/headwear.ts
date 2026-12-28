@@ -23,7 +23,7 @@ const pieces: Record<string, string[]> = {
   goggles: ["goggles"],
   glasses: ["glasses"],
   patch: ["patch"],
-  jaw: ["mandible"],
+  jaw: ["jaw"],
   optics: ["eyeR", "eyeL", "mandible"],
   cap: ["cap"],
   peaked: ["peaked"],
@@ -53,7 +53,15 @@ const short = new Set([
   "riot",
   "helmet",
 ]);
-const usesPanel = new Set(["ballistic", "respirator", "shield", "mandible", "goggles", "network"]);
+const usesPanel = new Set([
+  "ballistic",
+  "respirator",
+  "shield",
+  "mandible",
+  "jaw",
+  "goggles",
+  "network",
+]);
 const rgb = (c: string) => hex(c).map((x) => x / 255);
 export function headwear(look: Look, f: Likeness, parts: Set<string>, eyewear?: readonly string[]) {
   const { kit, colors, hat } = look;
@@ -90,7 +98,7 @@ export function headwear(look: Look, f: Likeness, parts: Set<string>, eyewear?: 
     headFit: new Float32Array([
       Number(!!selected || !!head),
       Number(visor),
-      Number(parts.has("respirator") || parts.has("scrubMask")),
+      Number(parts.has("respirator") || parts.has("scrubMask") || parts.has("jaw")),
       kit?.head ? 1 - kit.head.sp / Math.max(1, kit.head.max) : 0,
     ]),
   };

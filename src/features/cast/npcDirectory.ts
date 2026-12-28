@@ -169,6 +169,7 @@ export const NPC_DIRECTORY: NpcEntry[] = [
   entry("street-thug-1", "Street Thug 1", "threat", "Hostile archetype"),
   entry("street-thug-2", "Street Thug 2", "threat", "Hostile archetype"),
   entry("scavver", "Scavver", "threat", "Hostile archetype", ["scavvers", "scavver crew"]),
+  entry("scavver-2", "Scavver 2", "threat", "Hostile archetype"),
   entry("ganger", "Ganger", "threat", "Hostile archetype", ["gangers"]),
   entry("boostergang-chromer", "Boostergang Chromer", "threat", "Hostile archetype", ["chromer"]),
 ];
@@ -223,7 +224,9 @@ for (const npc of NPC_DIRECTORY) {
   const numbered = /^(.*?)\s+(\d+)$/.exec(npc.name);
   if (!numbered) continue;
   const base = numbered[1]!.toLowerCase();
-  VARIANTS.set(base, [...(VARIANTS.get(base) ?? []), npc]);
+  // Some portrait series use the plain archetype as the first picture.
+  const first = numbered[2] === "2" && !VARIANTS.has(base) ? findNpc(base) : null;
+  VARIANTS.set(base, [...(VARIANTS.get(base) ?? (first ? [first] : [])), npc]);
 }
 
 /**

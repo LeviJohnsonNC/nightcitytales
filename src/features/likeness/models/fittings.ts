@@ -7,6 +7,16 @@ import type { Pattern } from "./wardrobe";
 // what the artwork actually calls for, without changing inventory.
 type Fitting = { top?: Pattern; extras?: readonly Extra[]; eyewear?: readonly string[] };
 const fittings: Partial<Record<Resident, Fitting>> = {
+  "street-thug": { top: "salvage", extras: ["chain", "gloves"], eyewear: ["opticL", "eyeL"] },
+  "street-thug-1": { top: "street", extras: ["gloves", "holster", "chain"] },
+  "street-thug-2": { top: "outlaw", extras: ["chain", "gloves", "holster"] },
+  ganger: { top: "racer", extras: ["chain", "holster", "wristscreen"] },
+  scavver: {
+    top: "salvage",
+    extras: ["toolbelt", "chromeHand", "kneepads"],
+    eyewear: ["opticL", "eyeL"],
+  },
+  "scavver-2": { top: "worker", extras: ["chromeHand", "toolbelt", "backpack"] },
   "street@u8": { eyewear: ["lifted"], extras: ["stripes", "toolbelt", "gloves", "harness"] },
   "dr-halvor-ness": { eyewear: ["rounds"] },
   "home@t7": { eyewear: ["catEars"] },

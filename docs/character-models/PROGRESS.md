@@ -145,3 +145,9 @@ Next — Dress the regulars and shopkeepers, close shoulder seams across poses, 
 All 16 jobs passed on 6cc3e658 after retrying a container registry limit on the migration job. Six new textile cuts in tools/art/models, resident-specific selection plus eyewear in likeness/models, and shoulder binding corrections. The eyeglass preview and 91 portrait comparisons are in specAfter, specCheck and finishCityA through G. jointWide and joinAim are posed stress checks only. Corrected a nullable test fixture and verified project typecheck, scoped lint (one pre-existing Fast Refresh warning) and 40 focused tests in eyewearKit. Changes local until next checkpoint.
 
 Next — Match directory opponent paintings to actual default force members. Preserve authored overrides and variation, then finish movement, guest and enemy scenes, performance checks and the review package.
+
+## 2026-12-28 05:01:43 UTC · codex/night-city-character-models at 2401e4a3
+
+Checkpoint 2401e4a3 saved costumes locally. Matched the seven illustrated default opponents to the force factory, including its separate lone / numbered thug and previously unused second Scavver. Player or authored details and later crew members stay independent. Separate plated jaw, better studs, clippered hair. Inspected paintedCrew, paintedCrewB, chromeTeeth2 and the high magnification refBar, faceStart and barEye1 studies. Scoped ESLint (existing Fast Refresh warning), project typecheck and 2,695 tests passed (wardsReady). Separate offline generator check found explicit inherited joints missing from the optional type. Corrected it, added tools/art/models to the normal typecheck and verified modelsTypesChecked. Ready to push these two commits to draft #597.
+
+Next — Keep the approved Solo as a direct comparator. Refine facial materials, roots, shaped clothing, posture, expressions and movement. Verify the real rooms and fighters, phone performance, fallbacks and review package before readying the PR.

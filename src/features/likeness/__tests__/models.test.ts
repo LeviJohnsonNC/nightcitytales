@@ -1,4 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { opponents } from "@/features/play/people/opponents";
+import { buildForce, FORCES, FORCE_SIZES } from "@/engine/threats";
+import { findNpcNumbered } from "@/features/cast/npcDirectory";
 import { residents, residentOf } from "../../../../tools/art/models/residents";
 import { personAppearance, playerAppearance } from "@/features/play/people/appearance";
 import { stableKey } from "@/engine/mission";
@@ -120,6 +123,61 @@ describe("the models packed for Studio", () => {
     expect(protectedHead.parts).toContain("shield");
     expect(protectedHead.parts).not.toContain("lifted");
     expect(design({ ...bea, likeness: BASE_FACE }).parts).not.toContain("lifted");
+  });
+  it("matches the painted opponents at buildForce keys and keeps subsequent crew members distinct", () => {
+    const banks = ["board", "detail"].map(namesIn);
+    for (const id of Object.keys(opponents)) {
+      const { appearance } = residentOf(id);
+      expect(appearance.sitter?.portrait, id).toBe(id);
+      const subject = design(appearance);
+      for (const bank of banks)
+        for (const part of subject.parts) expect(bank.has(part), id + "/" + part).toBe(true);
+    }
+    const seen = new Set<string>();
+    for (const force of FORCES)
+      for (const size of FORCE_SIZES) {
+        const people = new Set<string>();
+        for (const member of buildForce(force, size)) {
+          const { key, name } = member;
+          const { sitter } = personAppearance({ key, name });
+          if (!sitter?.portrait) continue;
+          expect(sitter.portrait, name).toBe(findNpcNumbered(name)?.id);
+          expect(people.has(sitter.portrait), name).toBe(false);
+          people.add(sitter.portrait);
+          seen.add(sitter.portrait);
+        }
+      }
+    expect(seen).toEqual(new Set(Object.keys(opponents)));
+    expect(findNpcNumbered("Scavver 1")?.id).toBe("scavver");
+    expect(findNpcNumbered("Scavver 2")?.id).toBe("scavver-2");
+    const chromer = design(residentOf("boostergang-chromer").appearance);
+    expect(chromer.parts).toContain("jaw");
+    expect(chromer.parts).toContain("metalR");
+    expect(chromer.parts).toContain("metalL");
+    const ganger = design(residentOf("ganger").appearance);
+    expect(ganger.f.ink).toBe("sleeves");
+    expect(ganger.parts).not.toContain("metalR");
+    const thug = design(residentOf("street-thug").appearance);
+    expect(thug.marks[12]).toBe(0);
+    expect(thug.marks[13]).toBe(1);
+    expect(thug.parts).toContain("eyeL");
+    expect(thug.parts).not.toContain("eyeR");
+  });
+  it("keeps the gallery away from written descriptions, namesakes and additional fighters", () => {
+    const first = { key: "street_thug_1", name: "Street Thug 1" };
+    expect(personAppearance(first).sitter?.portrait).toBe("street-thug-1");
+    expect(personAppearance({ ...first, name: "Street Thug" }).sitter?.portrait).toBe(
+      "street-thug",
+    );
+    for (const who of [
+      { ...first, key: "guest" },
+      { ...first, look: { as: "nurse" as const } },
+      { key: "street_thug_3", name: "Street Thug 3" },
+      { ...first, look: { hair: "big" as const } },
+      { ...first, look: { likeness: BASE_FACE } },
+    ]) {
+      expect(personAppearance(who).sitter?.portrait).toBeUndefined();
+    }
   });
   it("keeps the same person on campaign keys, and keeps strangers distinct from their namesakes", () => {
     for (const actor of NPC_DIRECTORY.filter(isPerson)) {

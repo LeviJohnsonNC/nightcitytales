@@ -15,6 +15,7 @@ import type { LiveEncounter } from "@/features/campaign/encounterState";
 import type { CombatantData } from "../encounterModel";
 import { findNpc, isPerson } from "@/features/cast/npcDirectory";
 import { regular, matchesCast } from "@/features/life/faces/identity";
+import { paintedOpponent } from "./opponents";
 import { regularDrawing } from "@/features/life/faces/wardrobe";
 import { fieldLook } from "../lastCallAppearance";
 import type { Colors } from "./peoplePaint";
@@ -137,6 +138,21 @@ function dress(
     const drawing = regularDrawing(person.id, size);
     taken.heads.add(drawing.head);
     return { ...drawing, sitter: { seed, portrait: person.id } };
+  }
+  const painted = paintedOpponent(key, name, look);
+  if (painted) {
+    const { id, wear, head, build, colors } = painted;
+    taken.heads.add(head);
+    taken.glows.push(colors.glow);
+    return {
+      build,
+      wear,
+      head,
+      size,
+      hat: {},
+      sitter: { seed, portrait: id },
+      colors: { ...outfits[wear]!.colors[0]!, ...colors },
+    };
   }
   const known = Object.hasOwn(cast, key) ? cast[key] : undefined;
   const gang = known ? null : gangIn(name);
