@@ -52,7 +52,7 @@ const signatures: Record<CastId, Reference | null> = {
     "angular",
     { brow: "heavy", ink: "teardrop", metal: "septum", scar: "brow", iris: "#94ac75" },
   ],
-  deacon: ["rusk", "round", { age: "weathered", nose: "wide", brow: "heavy" }],
+  deacon: ["rusk", "round", { age: "weathered", nose: "wide", brow: "heavy", salt: 0.84 }],
   bulwark: ["jax", "square"],
   wisp: ["iris", "heart", { metal: "earrings", ink: "circuit", makeup: "plum" }],
   lund: ["park", "long", { age: "mature", nose: "narrow" }],

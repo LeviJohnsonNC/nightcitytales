@@ -473,6 +473,41 @@ describe("the models packed for Studio", () => {
       expect(override.parts).not.toContain(attachment);
     }
   });
+  it("fits the issued cranial details without borrowing them for a custom player", () => {
+    const plate = design(CAST.deacon.look);
+    expect(plate.f.optics).toBe("luminous");
+    expect(plate.f.iris).toBe(CAST.deacon.look.colors.glow);
+    expect(plate.marks[7]).toBeGreaterThan(0.7);
+    expect(plate.parts).toContain("opticR");
+    expect(plate.parts).not.toContain("opticL");
+    expect(design(CAST.solo.look).parts).not.toContain("arrayR");
+    expect(design(CAST.meathook.look).parts).toContain("jaw");
+    expect(design(CAST.meathook.look).parts).not.toContain("jawBrace");
+    const { kit, chrome } = reviewDweller(
+      new URLSearchParams({ model: "echo", guns: "", chrome: "cyberleg" }),
+    )!.appearance;
+    if (!kit || !chrome) throw Error("Expected a player gear and cyberware fixture");
+    for (const [id, piece] of [
+      ["saint", "jawBrace"],
+      ["rook", "jawBrace"],
+      ["rockerboy", "seams"],
+      ["netrunner", "temples"],
+      ["medtech", "temples"],
+      ["deacon", "eyeR"],
+      ["boyd", "boom"],
+      ["lund", "earR"],
+      ["fixer", "arrayR"],
+    ] as const) {
+      const look = CAST[id].look;
+      expect(design(look).parts, id).toContain(piece);
+      expect(design({ ...look, likeness: BASE_FACE }).parts, id).not.toContain(piece);
+      expect(design({ ...look, kit }).parts, id).not.toContain(piece);
+      expect(design({ ...look, chrome }).parts, id).not.toContain(piece);
+    }
+    const own = design({ ...CAST.deacon.look, likeness: BASE_FACE });
+    expect(own.f.optics).toBe(BASE_FACE.optics);
+    expect(own.marks[7]).toBe(0);
+  });
   it("fits stock implants on the authored side, keeping players free of costume hardware", () => {
     for (const wear of Object.keys(WORN) as Look["wear"][]) {
       for (const build of ["m", "w"] as const) {

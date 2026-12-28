@@ -129,11 +129,9 @@ export function plateFor(f: Likeness, woman: boolean): Plate {
 
 /** Stock looks carry a head and a palette. The same head is available to
  * a player as independent choices, including optics and facial hair. */
-function fromHead(look: Look): Likeness {
+function fromHead(look: Look, pattern: ReturnType<typeof headOf>, lit: boolean): Likeness {
   const { head, colors } = look;
   const color = colors.hair ?? PLAIN.hair;
-  const woman = look.build === "w";
-  const pattern = headOf(Object.hasOwn(TOPPED, head) ? (head as HeadName) : "short", woman);
   const eyes = ["optics", "visor", "jaw", "riot"].includes(head);
   const age = ["thinning", "baldbeard"].includes(head) ? "weathered" : "smooth";
   const styles = {
@@ -164,8 +162,15 @@ function fromHead(look: Look): Likeness {
     beard: pattern.beard === "moustache" ? "mustache" : (pattern.beard ?? "none"),
     age,
     ...person,
-    optics: pattern.face === "shades" ? "mirrorshades" : eyes ? "cybernetic" : "natural",
-    iris: eyes ? (colors.glow ?? PLAIN.glow) : (person?.iris ?? "#8c5635"),
+    optics:
+      pattern.face === "shades"
+        ? "mirrorshades"
+        : eyes
+          ? "cybernetic"
+          : lit
+            ? "luminous"
+            : "natural",
+    iris: eyes || lit ? (colors.glow ?? PLAIN.glow) : (person?.iris ?? "#8c5635"),
   };
 }
 const rgb = (c: string) => hex(c).map((n) => n / 255);
@@ -192,10 +197,15 @@ export function design(look: Look) {
 function cut(look: Look) {
   const { chrome, kit, likeness } = look;
   const actor = likeness ? undefined : (role(look) ?? resident(look));
-  const f =
-    likeness ?? (actor ? { ...fromHead(look), face: actor[1], ...actor[2] } : fromHead(look));
   const woman = look.build === "w";
   const vex = actor?.[0] === "vex";
+  const top = headOf(Object.hasOwn(TOPPED, look.head) ? (look.head as HeadName) : "short", woman);
+  // A combatant's issued head drawing also specifies small implants.
+  // Keep them off the illustrated residents and personal loadouts.
+  const stock = !look.style && !likeness && !kit && !chrome && !vex;
+  const fitting = stock && look.signature ? top.chrome : undefined;
+  const baseFace = likeness ?? fromHead(look, top, fitting === "eyes");
+  const f = actor ? { ...baseFace, face: actor[1], ...actor[2] } : baseFace;
   const plate = vex ? "vex" : (actor?.[0] ?? plateFor(f, woman));
   const [x, y, half, nose, mouth, chin, profile, ear, row, sample] = PLATES[plate];
   const wear = kit?.layer ?? look.wear;
@@ -217,8 +227,7 @@ function cut(look: Look) {
       : (line?.build ?? 1) - 1;
   // A costume can specify artificial limbs on the authored cast. The
   // player's installed hardware, including an empty loadout, always wins.
-  const book =
-    !look.style && !likeness && !kit && !chrome && !vex ? outfit(look.wear, woman) : undefined;
+  const book = stock ? outfit(look.wear, woman) : undefined;
   const fitted =
     book && !look.signature && look.sitter?.portrait
       ? fittedCostume(book, look.sitter.portrait)
@@ -260,6 +269,18 @@ function cut(look: Look) {
   }
   if (kit?.jewellery && !kit.body) parts.add("chain");
   const cover = headwear(look, f, parts, fitted?.eyewear);
+  if (fitting === "temple") parts.add("temples");
+  if (fitting === "seams") parts.add("seams");
+  if (fitting === "antenna") {
+    parts.add("earR");
+    parts.add("arrayR");
+    if (look.signature === "boyd") parts.add("boom");
+  }
+  if (fitting === "jaw" && !parts.has("jaw") && !parts.has("mandible")) parts.add("jawBrace");
+  if (fitting === "eyes" && look.signature === "deacon") {
+    parts.add("opticR");
+    parts.add("eyeR");
+  }
   if (vex || f.metal === "earrings" || f.metal === "both") parts.add("earrings");
   const parting = haircut(look, f);
   const mirror = parting.endsWith("-reverse");

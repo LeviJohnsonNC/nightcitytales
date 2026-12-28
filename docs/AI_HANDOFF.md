@@ -1,4 +1,4 @@
-**Models · 2026-12-28 10:43:54 UTC** · codex/night-city-character-models from e1928373, checked through c331fc87. [Evidence and checkpoints](character-models/PROGRESS.md). Push to #597, check the gallery and phone frames, review current assets at game scale, record studio and gameplay film, refresh badges, then full local and GitHub gates. Owner decides merge.
+**Models · 2026-12-28 10:52:04 UTC** · codex/night-city-character-models from e1928373, checked through 33b9c5cc. [Evidence and checkpoints](character-models/PROGRESS.md). Integrate main by merge, preserve its retirement of the old fighting board and its new portrait identities. Revalidate the surviving campaign path. Then refine blinks, review all gallery angles, footage and badges. Full local and GitHub gates, owner decides merge.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

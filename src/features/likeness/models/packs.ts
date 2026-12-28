@@ -76,7 +76,11 @@ export function detailFile(part: string) {
   if (cut && Object.hasOwn(outfits, cut[1]!)) return outfits[cut[1]!]!;
   if (/^(?:shell-|sling-|carrier$)/.test(part)) return "jackets";
   if (/^(?:pad-|servo$|knees$|tasset[LR]$)/.test(part)) return "guards";
-  if (/^(?:optic|eye|scope|ear[LR]|array|seams|tattoo|bridge|septum|earrings)/.test(part))
+  if (
+    /^(?:optic|eye|scope|ear[LR]|array|seams|temples|jawBrace|boom|tattoo|bridge|septum|earrings)/.test(
+      part,
+    )
+  )
     return "implants";
   if (/^(?:skate|leg|thruster)[LR]$/.test(part)) return "cyberlegs";
   if (/^(?:light-)?(?:platforms|trainers|heels)[LR]$/.test(part)) return "nightshoes";

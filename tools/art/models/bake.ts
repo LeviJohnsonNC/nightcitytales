@@ -7,6 +7,7 @@ import { FINISH, MAGIC, STRIDE, readModel, type Piece } from "@/features/likenes
 import { Sculpt, WIDTH, clamp } from "./mesh";
 import { cuts } from "./cuts";
 import { ports } from "./ports";
+import { inlays } from "./inlays";
 import { aircraft } from "./airframe";
 import { turret } from "./turret";
 import { head } from "./head";
@@ -33,6 +34,7 @@ function assemble(room: boolean) {
   head(m);
   cuts(m);
   ports(m);
+  inlays(m);
   shades(m);
   headgear(m);
   outfit(m);
