@@ -1,3 +1,5 @@
+**Models · 2026-12-28 01:05:28 UTC** · codex/night-city-character-models from e1928373, checked through e1928373. [Evidence and checkpoints](character-models/PROGRESS.md). Wire the new materials and packed meshes to Studio. Verify Vex under the game's own lights before adding cut and wardrobe variants.
+
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 
 - [City in Motion](city-in-motion.md) · [PR #588](https://github.com/LeviJohnsonNC/nightcitytales/pull/588) · `codex/city-in-motion` from #586 (b013b84a) with #587 (5254bfd5). Worktree /private/tmp/nct-city-map-01a2af4d. Keep the original checkout and its unrelated changes untouched. Logs in /private/tmp/nct-journey-01a2af4d.

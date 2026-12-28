@@ -1,0 +1,94 @@
+/** Shared by the art tools and Studio. Each surface has its own finish,
+ * each garment its own reusable ranges in the normal and shadow passes. */
+export const FINISH = {
+  face: 0,
+  hair: 1,
+  cloth: 2,
+  hide: 3,
+  alloy: 4,
+  bright: 5,
+  rubber: 6,
+  lens: 7,
+  frame: 8,
+  brass: 9,
+  nickel: 10,
+  glow: 11,
+  skin: 12,
+  ink: 13,
+  lining: 14,
+  head: 15,
+  neck: 16,
+  jacket: 17,
+  panel: 18,
+  prop: 19,
+  lid: 20,
+} as const;
+export type Finish = keyof typeof FINISH;
+
+export const STRIDE = 32;
+export const MAGIC = 0x014d434e; // NCM 1
+export type Piece = {
+  name: string;
+  first: number;
+  count: number;
+  start: number;
+  shadow: number;
+};
+export type Model = {
+  vertices: Uint8Array;
+  indices: Uint32Array;
+  pieces: readonly Piece[];
+};
+
+const valid = (i: number, upper: number) => Number.isInteger(i) && i >= 0 && i <= upper;
+
+/** The gzip stream holds the header, padded UTF-8 directory, consecutive
+ * byte planes and delta-coded indices. A repeated model needs one upload. */
+export function readModel(bytes: ArrayBuffer): Model {
+  const header = new DataView(bytes);
+  const size = header.getUint32(4, true);
+  const points = header.getUint32(8, true);
+  const length = header.getUint32(12, true);
+  const offset = 16 + Math.ceil(size / 4) * 4;
+  if (
+    header.getUint32(0, true) !== MAGIC ||
+    !points ||
+    length % 3 ||
+    bytes.byteLength !== offset + STRIDE * points + 4 * length
+  )
+    throw Error("Invalid character mesh");
+  const pieces: Piece[] = JSON.parse(new TextDecoder().decode(new Uint8Array(bytes, 16, size)));
+  if (
+    !Array.isArray(pieces) ||
+    !pieces.length ||
+    pieces.some(
+      (p) =>
+        !p ||
+        typeof p.name !== "string" ||
+        !valid(p.first, length) ||
+        !valid(p.count, length - p.first) ||
+        !valid(p.start, length) ||
+        !valid(p.shadow, length - p.start) ||
+        p.first % 3 ||
+        p.count % 3 ||
+        p.start % 3 ||
+        p.shadow % 3,
+    )
+  )
+    throw Error("Invalid character ranges");
+  const src = new Uint8Array(bytes, offset, points * STRIDE);
+  const vertices = new Uint8Array(points * STRIDE);
+  for (let b = 0; b < STRIDE; b++) {
+    let sum = 0;
+    for (let i = b, at = b * points; i < vertices.length; i += STRIDE)
+      vertices[i] = sum = (sum + src[at++]!) & 255;
+  }
+  const indices = new Uint32Array(bytes, offset + vertices.length);
+  let index = 0;
+  for (let i = 0; i < indices.length; i++) {
+    index = (index + indices[i]!) >>> 0;
+    if (index >= points) throw Error("Invalid character vertex");
+    indices[i] = index;
+  }
+  return { vertices, indices, pieces };
+}

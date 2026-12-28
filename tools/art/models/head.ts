@@ -1,0 +1,457 @@
+import { add, mix, sub, mul, unit, cross, type V } from "@/features/play/people/frames";
+import {
+  bell,
+  clamp,
+  smooth,
+  lerp,
+  section,
+  TAU,
+  noise,
+  Sculpt,
+  type Tex,
+  type Vertex,
+} from "./mesh";
+
+/** Values are measured on the two views of the same head. Widths are half
+ * widths about the middle of the front view. The depth columns are on the
+ * horizontal axis of the profile, pointing towards the back of the skull.
+ *          row  wide  face   turn  back  bridge  nose half width */
+const skull = [
+  [9, 2, 1360, 1363, 1365, 0, 32],
+  [16, 69, 1267, 1355, 1446, 0, 32],
+  [32, 128, 1192, 1340, 1518, 0, 32],
+  [56, 173, 1140, 1337, 1562, 0, 32],
+  [90, 207, 1091, 1340, 1612, 0, 32],
+  [135, 231, 1060, 1347, 1664, 0, 32],
+  [170, 237, 1070, 1360, 1683, 0, 32],
+  [194, 234, 1096, 1365, 1693, 0, 32],
+  [215, 229, 1108, 1374, 1696, 0, 32],
+  [257, 229, 1090, 1388, 1703, 0, 32],
+  [303, 224, 1071, 1392, 1705, 0, 31],
+  [340, 220, 1060, 1395, 1698, 0, 31],
+  [361, 216, 1058, 1395, 1690, 0, 29],
+  [381, 214, 1074, 1396, 1681, 12, 25],
+  [401, 214, 1084, 1397, 1669, 23, 27],
+  [432, 218, 1086, 1396, 1656, 43, 29],
+  [460, 217, 1083, 1394, 1644, 57, 33],
+  [490, 211, 1076, 1392, 1625, 72, 36],
+  [510, 204, 1073, 1394, 1612, 77, 39],
+  [525, 202, 1072, 1394, 1596, 69, 41],
+  [538, 200, 1065, 1395, 1581, 39, 32],
+  [547, 201, 1049, 1395, 1566, 6, 18],
+  [560, 202, 1043, 1394, 1545, 0, 16],
+  [582, 201, 1036, 1388, 1507, 0, 16],
+  [601, 201, 1040, 1380, 1469, 0, 16],
+  [614, 200, 1053, 1369, 1447, 0, 16],
+  [635, 197, 1045, 1350, 1420, 0, 16],
+  [654, 191, 1053, 1329, 1391, 0, 16],
+  [676, 175, 1061, 1304, 1367, 0, 16],
+  [699, 150, 1048, 1261, 1331, 0, 16],
+  [721, 124, 1049, 1209, 1293, 0, 16],
+  [744, 100, 1061, 1165, 1242, 0, 16],
+  [761, 59, 1086, 1128, 1180, 0, 16],
+  [767, 2, 1116, 1120, 1124, 0, 16],
+] as const;
+const mm = 0.321;
+const xyz = (x: number, y: number, depth: number): V => [
+  x * mm,
+  (1360 - depth) * mm - 2,
+  1666 + (400 - y) * mm,
+];
+
+/** Deviations from a round cross section at the eye sockets, orbital rims,
+ * cheekbones, alar cartilage, corners of the mouth and jaw. */
+function plane(x: number, y: number) {
+  const a = Math.abs(x);
+  const bump = (xc: number, yc: number, rx: number, ry: number) =>
+    bell(a - xc, rx) * bell(y - yc, ry);
+  return (
+    30 * bump(90, 403, 58, 37) -
+    14 * bump(97, 402, 31, 19) -
+    26 * bump(108, 361, 72, 24) -
+    10 * bump(116, 461, 54, 51) +
+    9 * bump(175, 403, 41, 68) +
+    16 * bump(152, 550, 59, 55) -
+    29 * bump(41, 522, 20, 18) +
+    11 * bump(32, 535, 12, 7) +
+    8 * bump(0, 562, 9, 19) -
+    7 * bump(20, 591, 21, 9) +
+    22 * bump(77, 616, 44, 40) -
+    4 * bump(163, 597, 58, 87) +
+    7 * bump(55, 676, 22, 28) -
+    4 * bump(0, 712, 62, 43)
+  );
+}
+const span = (y: number) => section(skull, y, 1);
+function point(a: number, y: number): Vertex {
+  const r = span(y),
+    s = Math.sin(a),
+    c = Math.cos(a),
+    x = r * s;
+  const middle = section(skull, y, 3),
+    back = section(skull, y, 4);
+  const jaw = smooth(500, 614, y) * (1 - smooth(670, 766, y));
+  // The profile includes the sharp break under the nose. Blend it out
+  // towards the cheekbone so the philtrum ends inside the smile lines.
+  const cheek = smooth(347, 442, y) * (1 - smooth(623, 745, y)) * smooth(34, 98, Math.abs(x));
+  const midline = lerp(
+    section(skull, y, 2),
+    1086 + 6 * bell(y - 559, 40) - 11 * bell(y - 497, 46),
+    cheek,
+  );
+  let depth =
+    c < 0
+      ? lerp(middle, back, -c)
+      : lerp(middle, midline, c ** (1.06 - 0.07 * jaw)) +
+        smooth(0, 0.29, c) * (plane(x, y) - section(skull, y, 5) * bell(x, section(skull, y, 6)));
+  // Turn across the cheek in the clear stretch between the eye and port.
+  // Match the second view at the contact studs, keeping a single eyebrow.
+  const side = smooth(0.73, 0.38, c);
+  const h = smooth(227 - 29 * c, 101, y);
+  const rough =
+    h *
+    smooth(9, 48, y) *
+    (7 * Math.sin(9 * a + y * 0.014) +
+      3.2 * Math.sin(14 * a - y * 0.044) +
+      1.3 * Math.cos(19 * a + y * 0.066));
+  depth -= rough * c;
+  const lift = rough * smooth(175, 62, y);
+  const v = y;
+  const u = 447.5 - x;
+  const fitPort = section(
+    [
+      [338, 0],
+      [369, 12],
+      [380, 0],
+      [399, -15],
+      [421, -13],
+      [437, -10],
+      [458, -15],
+      [466, -7],
+      [482, 12],
+      [514, 0],
+    ],
+    y,
+    1,
+  );
+  const b =
+    depth +
+    fitPort *
+      bell(depth - lerp(1260, 1193, smooth(412, 482, y)), 79) *
+      smooth(322, 353, y) *
+      (1 - smooth(484, 517, y));
+  const q = clamp(b, 1054, back - 12);
+  const hair = smooth(236, 165, y);
+  const fu =
+    447.5 -
+    (447.5 - u) * (1 - 0.07 * hair) -
+    2.75 * bell(y - 399, 52) * bell(Math.abs(x) - 194, 19);
+  const fv = Math.max(21, y);
+  const su = Math.max(1082, q);
+  return {
+    p: xyz(x + s * rough, y - lift, depth),
+    uv: [fu, fv, su, Math.max(25, v), side],
+    occlusion:
+      1 -
+      0.2 * bell(y - 698, 60) * smooth(0.74, -0.38, c) -
+      0.26 * bell(q - 1420, 65) * bell(y - 455, 80),
+  };
+}
+const skin = (x: number, y: number) => point(Math.asin(clamp(x / span(y), -1, 1)), y);
+
+function ears(m: Sculpt, side: number) {
+  // Edge of the helix, then a recess for the concha, tragus and antihelix.
+  const rim = [
+    [355, 1463, 1464, 215, 218],
+    [362, 1438, 1486, 214, 243],
+    [376, 1412, 1502, 212, 259],
+    [394, 1399, 1509, 211, 266],
+    [416, 1397, 1509, 209, 268],
+    [449, 1390, 1500, 202, 261],
+    [473, 1383, 1484, 199, 255],
+    [497, 1387, 1466, 197, 248],
+    [519, 1398, 1440, 200, 239],
+    [533, 1404, 1420, 206, 228],
+    [536, 1410, 1411, 211, 215],
+  ];
+  m.ring(
+    "face",
+    36,
+    33,
+    (a, t) => {
+      const y = lerp(355, 536, t),
+        s = Math.sin(a),
+        c = Math.cos(a);
+      const d = lerp(section(rim, y, 1), section(rim, y, 2), 0.5 - 0.5 * c);
+      const wall = section(rim, y, 4);
+      const bowl = 23 * bell(d - 1441, 34) * bell(y - 437, 57);
+      const x =
+        lerp(section(rim, y, 3) - 19, wall, 0.5 + 0.5 * s) -
+        bowl * s -
+        12 * bell(d - 1419, 13) * bell(y - 445, 19);
+      return {
+        p: xyz(side * x, y, d),
+        uv: [
+          447.5 - side * clamp(x, 204, wall - 6),
+          lerp(392, 522, t),
+          d -
+            35 * smooth(1451, 1504, d) * bell(y - 419, 26) +
+            14 * bell(y - 477, 47) * bell(d - 1396, 25),
+          clamp(y + 5, 372, 512),
+          smooth(0.78, 0.21, c),
+        ],
+        occlusion: lerp(0.48, 1, smooth(189, 231, x)),
+      };
+    },
+    side < 0,
+  );
+  if (side === -1) {
+    m.tube(
+      "frame",
+      9,
+      26,
+      (t) =>
+        add(xyz(-218, 530, 1415), [
+          4.2 * Math.sin(t * TAU),
+          -1.8 * Math.sin(t * TAU),
+          5.0 * Math.cos(t * TAU),
+        ]),
+      1.37,
+    );
+    m.tube(
+      "frame",
+      12,
+      20,
+      (t) =>
+        add(xyz(-250, 419, 1491), [
+          5.6 * Math.cos(t * TAU),
+          -6.8 * Math.sin(t * TAU),
+          -1.4 * Math.sin(t * TAU),
+        ]),
+      2.3,
+    );
+  }
+}
+function throat(m: Sculpt) {
+  m.ring("neck", 64, 25, (a, t) => {
+    const s = Math.sin(a),
+      c = Math.cos(a),
+      y = lerp(438, 941, t);
+    const base = smooth(618, 940, y);
+    const r = lerp(178, 218, base) - 5 * bell(y - 670, 72);
+    const depth =
+      1431 -
+      c * lerp(c > 0 ? 190 : 194, c > 0 ? 184 : 190, base) +
+      9 * bell(Math.abs(s) - 0.39, 0.12) * base;
+    return {
+      p: xyz(s * r, y, depth),
+      uv: [
+        447 - s * 151,
+        773 + 54 * base - 42 * s * s,
+        clamp(depth, 1289, 1616),
+        lerp(541, 703, t),
+        smooth(0.83, 0.42, c),
+      ],
+      joint: ["head", "chest", smooth(563, 890, y)],
+      occlusion: lerp(0.88 - 0.46 * smooth(-0.4, 0.77, c), 0.83, base) - 0.12 * smooth(0.86, 1, t),
+    };
+  });
+}
+function contacts(m: Sculpt, side: number) {
+  const fix = (x: number, y: number, reach: number) =>
+    add(skin(x * side, y).p, [side * reach * 0.7, reach * 0.62, 0]);
+  const x = side === 1 ? 131 : 135;
+  const track = [
+    [x, 480],
+    [178, 459],
+    [195, 424],
+    [194, 371],
+  ];
+  for (let i = 1; i < track.length; i++) {
+    const [x0, y0] = track[i - 1]!,
+      [x1, y1] = track[i]!;
+    m.tube("frame", 6, 10, (t) => fix(lerp(x0!, x1!, t), lerp(y0!, y1!, t), 0.19), 0.49);
+  }
+  for (const [u, v] of [
+    [x, 480],
+    [194, 369],
+  ] as const) {
+    m.stud("frame", fix(u, v, 0.24), [1.74, 1.75, 2.37]);
+    m.stud("brass", fix(u, v, 0.71), [1.49, 1.52, 1.97]);
+    m.stud("frame", fix(u, v, 1.63), [0.69, 0.7, 0.94]);
+    m.stud("brass", fix(u, v, 2.2), [0.38, 0.38, 0.5]);
+  }
+}
+function lids(m: Sculpt, side: number) {
+  // A strip of lid skin slides down over each cornea. The open edge is
+  // tucked into the lash line, invisible until the rig actually blinks.
+  m.patch("lid", 28, 11, (u, t) => {
+    const x = side * lerp(45, 156, u);
+    const arch = Math.sin(u * Math.PI) ** 0.8;
+    const y = 409 - 9 * u - arch * (15 + 12 * (1 - t));
+    const top = skin(x, y);
+    const p = add(top.p, [0, -0.3 - 1.61 * (1 - t), 0]);
+    const shut = skin(x, y + arch * t * 29);
+    const travel = add(shut.p, [0, 0.35 + 1.08 * Math.sin(t * Math.PI) - 0.98 * bell(t, 0.125), 0]);
+    return {
+      p,
+      normal: unit([x * 0.0023, 0.966, 0.42 - 0.68 * t]),
+      uv: [447.5 - x, y + arch * t * 29, 447.5 - x, 260 + 35 * t, smooth(0.102, 0.423, t)],
+      flex: [8, ...sub(travel, p)],
+      occlusion:
+        (1 - 0.62 * smooth(0.864, 1, t)) * (1 - 0.36 * smooth(0.2, 1, Math.abs(2 * u - 1))),
+    };
+  });
+}
+/** The fade lies on the skull. Over it, shaped locks separate into finer
+ * strands along the crown and the fringe. Their roots end inside the scalp. */
+function haircut(m: Sculpt) {
+  const rand = noise(794405);
+  const drive = (a: number, y: number): V =>
+    unit([Math.sin(a), Math.cos(a) * 0.9, 1.6 * smooth(194, 25, y)]);
+  const lock = (
+    a: number,
+    y: number,
+    d: number,
+    length: number,
+    h: number,
+    w: number,
+    fine: boolean,
+  ) => {
+    const over = rand() * TAU;
+    const px = 319 + rand() * 203,
+      py = 71 + rand() * 62;
+    const dir = rand() > 0.5 ? 1 : -1;
+    const strand = (t: number) => {
+      const sin = Math.sin(Math.PI * t);
+      const k = a + d * (t - 0.44) + 0.105 * Math.sin(TAU * t + over);
+      const z = clamp(y + length * (t - 0.5) + 14 * Math.cos(t * TAU + over), 23, 263);
+      const root = point(k, z).p;
+      const normal = drive(k, z);
+      const lift = h * sin + 1.37 * Math.sin(t * TAU * 1.4 + over) * sin - 3.65;
+      return { normal, p: add(root, mul(normal, lift)) };
+    };
+    const samples = Array.from({ length: 6 }, (_, i) => [i / 5, ...strand(i / 5).p]);
+    const curve = (t: number): V => [
+      section(samples, t, 1),
+      section(samples, t, 2),
+      section(samples, t, 3),
+    ];
+    if (fine) {
+      m.tube(
+        "hair",
+        3,
+        13,
+        curve,
+        (t) => w * (0.01 + Math.sin(Math.PI * t) ** 0.56),
+        (t) => ({ uv: [px + t * 53, py + t * 24], occlusion: 0.73 }),
+      );
+    } else {
+      let last = -1,
+        p: V = [0, 0, 0],
+        out: V = p,
+        left: V = p;
+      m.patch("hair", 4, 14, (u, t) => {
+        if (t !== last) {
+          const knot = strand(t);
+          p = curve(t);
+          const v = unit(sub(curve(clamp(t + 0.001)), curve(clamp(t - 0.001))));
+          left = unit(cross(v, knot.normal));
+          out = cross(left, v);
+          last = t;
+        }
+        const arc = (u - 0.5) * 3.96;
+        const width = w * (0.018 + Math.sin(t * Math.PI) ** 0.76) * (1.36 - t * 0.72);
+        const edge = add(mul(left, Math.sin(arc) * width), mul(out, Math.cos(arc) * width * 0.57));
+        const normal = unit(
+          add(mul(out, 0.87 + 0.46 * Math.cos(arc)), mul(left, 0.56 * Math.sin(arc))),
+        );
+        return {
+          p: add(p, edge),
+          normal,
+          uv: [px + (t - 0.5) * 112 * dir, py + 11 * Math.sin(t * 3.1 + over) + u * 12],
+          occlusion: 0.84 + 0.07 * Math.cos(arc),
+        };
+      });
+    }
+  };
+  for (let tier = 0; tier < 4; tier++) {
+    const n = [41, 38, 31, 26][tier]!;
+    for (let i = 0; i < n; i++) {
+      const a = ((i + rand() * 0.54) * TAU) / n;
+      const y =
+        [163, 117, 76, 39][tier]! - (tier === 0 ? 28 * Math.cos(a) : 0) + (rand() - 0.5) * 35;
+      const sweep = (rand() > 0.22 ? 1 : -1) * (0.32 + 0.53 * rand());
+      const len = (rand() - 0.36) * 119;
+      const lift = 3 + rand() * 6.8;
+      lock(a, y, sweep, len, lift, 0.7 + rand() * 2.88, false);
+    }
+  }
+  if (m.room) return;
+  m.detail = true;
+  for (let i = 0; i < 312; i++) {
+    const a = rand() * TAU;
+    const y = 24 + rand() * (160 - 25 * Math.cos(a));
+    lock(
+      a,
+      y,
+      (rand() > 0.24 ? 1 : -1) * (0.21 + 0.67 * rand()),
+      (rand() - 0.43) * 149,
+      4.6 + rand() * 7.9,
+      0.062 + 0.18 * rand(),
+      true,
+    );
+  }
+  m.detail = false;
+}
+function stubble(m: Sculpt) {
+  const random = noise(37579);
+  for (let i = 0; i < 1170; i++) {
+    const a = (random() - 0.5) * 3.03;
+    const start = section(
+      [
+        [0, 682],
+        [0.29, 684],
+        [0.61, 632],
+        [0.87, 589],
+        [1.21, 555],
+        [1.49, 477],
+        [1.8, 504],
+      ],
+      Math.abs(a),
+      1,
+    );
+    const end = 764 - 95 * smooth(0.12, 1.8, Math.abs(a));
+    const y = lerp(start, end, random());
+    const root = point(a, y).p;
+    const side = Math.sin(a),
+      front = Math.cos(a),
+      rise = smooth(616, 744, y);
+    const dir: V = [side, front, -rise * 1.64];
+    const fall = 1.15 + rise * 1.54 + random() * 1.24;
+    const sweep = (random() - 0.55) * 1.3;
+    const width = 0.044 + random() * 0.138;
+    m.patch("ink", 1, 2, (u, t) => {
+      const across = sweep * t * t + (u - 0.5) * 2 * width * (1 - t * 0.95);
+      const reach = t * (1.04 + rise * 1.13) - 0.5 + 0.52 * Math.sin(t * Math.PI);
+      return {
+        p: add(root, [side * reach + front * across, front * reach - side * across, -fall * t]),
+        normal: dir,
+        occlusion: 0.71,
+      };
+    });
+  }
+}
+export function head(m: Sculpt) {
+  m.joint = "head";
+  m.part = "head";
+  m.ring("head", 164, 143, (a, t) => point(a, lerp(9, 767, t)));
+  throat(m);
+  for (const side of [-1, 1]) ears(m, side);
+  if (!m.room) for (const side of [-1, 1]) lids(m, side);
+  m.part = "vex";
+  haircut(m);
+  if (!m.room) stubble(m);
+  m.part = "bridge";
+  for (const side of [-1, 1]) contacts(m, side);
+}
