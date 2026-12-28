@@ -5,6 +5,12 @@ import type { Look } from "@/features/skirmish/skirmishCast";
 /** A dye target measured from each plate, specular response, sleeve and trouser cut.
  * The city cast and the nine loadout layers use the same clothing system. */
 export const MATERIALS = {
+  racer: [0.241, 0.041, "bare", "plain"],
+  apron: [0.396, 0.024, "short", "plain"],
+  cardigan: [0.139, 0.017, "long", "plain"],
+  host: [0.134, 0.045, "rolled", "pressed"],
+  salvage: [0.179, 0.043, "rolled", "plain"],
+  lapel: [0.146, 0.049, "long", "pressed"],
   jersey: [0.184, 0.031, "short", "plain"],
   triage: [0.232, 0.051, "short", "plain"],
   issue: [0.187, 0.032, "long", "pressed"],
@@ -26,7 +32,7 @@ export const MATERIALS = {
   hoodie: [0.224, 0.025, "long", "plain"],
   shell: [0.202, 0.119, "long", "slim"],
 } as const;
-type Pattern = keyof typeof MATERIALS;
+export type Pattern = keyof typeof MATERIALS;
 export type Wear = Look["wear"] | Equipment["layer"];
 export const cuts = {
   street: "street",
@@ -84,15 +90,17 @@ export function garment(
   metalL: boolean,
   metalR: boolean,
   costume?: Outfit,
+  special?: Pattern,
 ) {
   const cut: Pattern =
-    signature === "solo"
+    special ??
+    (signature === "solo"
       ? "moto"
       : costume?.top === "bomber" && wear === "clubber"
         ? "pulse"
         : costume?.top === "dress"
           ? "satin"
-          : cuts[wear];
+          : cuts[wear]);
   const [middle, gloss, length, standard] = MATERIALS[cut];
   const trousers =
     costume?.legs === "cargo"
@@ -100,7 +108,7 @@ export function garment(
       : costume?.legs === "slim" || costume?.legs === "tights" || costume?.legs === "skirt"
         ? "slim"
         : standard;
-  const rolled = length === "rolled" || costume?.sleeve === "rolled";
+  const rolled = length === "rolled" || (cut === "worker" && costume?.sleeve === "rolled");
   parts.add(trousers === "cargo" ? "pants" : trousers);
   if (trousers === "cargo") parts.add("satchel");
   for (const side of ["L", "R"] as const) {
@@ -142,6 +150,21 @@ export function garment(
   return {
     trousers,
     cloth: cut === "moto" ? "hide" : cut,
-    fabric: new Float32Array([middle, gloss, Number(length === "bare"), Number(cut === "formal")]),
+    fabric: new Float32Array([
+      middle,
+      gloss,
+      Number(length === "bare"),
+      cut === "host" || cut === "racer"
+        ? 1
+        : cut === "apron"
+          ? 2
+          : cut === "cardigan"
+            ? 3
+            : cut === "lapel"
+              ? 4
+              : cut === "salvage"
+                ? 5
+                : 0,
+    ]),
   };
 }

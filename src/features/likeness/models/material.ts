@@ -347,7 +347,16 @@ void main(){
     if(!vex&&part==${F.cloth})base=dye(base,paint[7],.238);
     if(part==${F.skin}) {
       base*=vex?vec3(.93,.84,.79):(.86*paint[1]+.14*vec3(.63,.4,.31))/vec3(.768,.592,.481);
-      if(!vex)base/=1.+max(0.,max(base.r,base.g)-.821)*.67;
+      if(!vex){
+        // Remove the heavy forearm stubble where the upper arm needs
+        // the same clear complexion as the face. Keep skin highlights.
+        if(reg[2].z>.5){
+          float lightness=dot(base,vec3(.28,.61,.11))/max(.07,dot(paint[1],vec3(.28,.61,.11)));
+          vec3 clean=paint[1]*(1.+(lightness-1.)*.36);
+          base=mix(base,clean,.63*smoothstep(809.,1158.,bound.z));
+        }
+        base/=1.+max(0.,max(base.r,base.g)-.821)*.67;
+      }
       glossy=.029;hard=27.;
     }
     if(part==${F.skin}&&!vex){

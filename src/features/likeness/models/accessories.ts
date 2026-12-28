@@ -31,6 +31,10 @@ export function accessories(outfit: Outfit | undefined, parts: Set<string>, pane
   ] as const) {
     if (extras.has(item)) parts.add(item);
   }
+  if (extras.has("apron")) {
+    parts.add("apronHem");
+    if (panel === "apron") parts.delete("apron");
+  }
   if (extras.has("badge") && outfit.top !== "plate") parts.add("badge");
   if (outfit.top === "poncho" || outfit.top === "robe") parts.add("mantle");
   if (outfit.top === "dress" || outfit.legs === "skirt") parts.add("skirt");

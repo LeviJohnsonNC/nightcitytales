@@ -2,6 +2,7 @@ import { add, type V } from "@/features/play/people/frames";
 import { Sculpt, type Vertex, lerp, TAU, spow, bell, smooth } from "./mesh";
 import { spline } from "./weft";
 import { ballistic } from "./ballistic";
+import { eyewear } from "./eyewear";
 import { millinery } from "./millinery";
 
 function earpiece(m: Sculpt, side: number, chunky: boolean) {
@@ -191,5 +192,6 @@ export function headgear(m: Sculpt) {
   m.cast = false;
   for (const kind of ["goggles", "glasses", "patch"] as const) optics(m, kind);
   display(m);
+  eyewear(m);
   m.cast = true;
 }

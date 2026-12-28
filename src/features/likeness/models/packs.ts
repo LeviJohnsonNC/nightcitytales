@@ -2,6 +2,12 @@
  * the manifest used by the offline cutter. The smaller board mesh stays
  * together because it also owns the shadow pass. */
 const outfits: Record<string, string> = {
+  racer: "venues",
+  apron: "venues",
+  cardigan: "venues",
+  host: "service",
+  lapel: "service",
+  salvage: "service",
   street: "outerwear",
   hoodie: "outerwear",
   field: "outerwear",
@@ -58,12 +64,16 @@ export function detailFile(part: string) {
   if (/^(?:skate|leg|thruster)[LR]$/.test(part)) return "cyberlegs";
   if (/^(?:pants|boots|shoes|satchel|calf-|slim|pressed|plain)/.test(part)) return "footwear";
   if (
-    /^(?:ballistic|headRails|flakBand|shield|respirator|mandible|network|leathercap|kevlarcap|hood|scrubMask|goggles|glasses|patch|screen|shades)$/.test(
+    /^(?:ballistic|headRails|flakBand|shield|respirator|mandible|network|leathercap|kevlarcap|hood|scrubMask|goggles|lifted|rounds|glasses|patch|screen|shades)$/.test(
       part,
     )
   )
     return "visors";
-  if (/^(?:cap|beanie|brim|peaked|hardhat|firehat|chef|bandana|scrubcap|headscarf)$/.test(part))
+  if (
+    /^(?:cap|beanie|brim|peaked|hardhat|firehat|chef|bandana|scrubcap|catEars|headscarf)$/.test(
+      part,
+    )
+  )
     return "hats";
   if (/^(?:head|belt|fore|wrist[LR]|hand|metal|alloyHand|glove|seal|reader|bare|bionic)/.test(part))
     return "detail";

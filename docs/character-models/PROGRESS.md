@@ -139,3 +139,9 @@ Next — Refine expressions, hair, eyewear and costumes on the resident pass, th
 All 16 GitHub checks passed on 68069b90 after the base checkout retry. Committed the 91 identities as fd2f0270. Added seven alternate styles including a shoulder braid that blends head and chest, swept back and longer loose crops, two sizes of asymmetric curls, high side sweep and a low knot. Five are reached with the mirror’s length controls. Real Studio checks in wave3, coil2, tie1, after adjusting the nape and hairlines. Typecheck and 39 focused tests passed (hairAdvanced). Existing Fast Refresh warning only. Small mesh is 992,118 compressed bytes with the new hairstyles.
 
 Next — Dress the regulars and shopkeepers, close shoulder seams across poses, check the faces as they turn, then movement for enemies and guests. Complete the broader scene, performance, documentation and PR review passes.
+
+## 2026-12-28 04:53:33 UTC · codex/night-city-character-models at 6cc3e658
+
+All 16 jobs passed on 6cc3e658 after retrying a container registry limit on the migration job. Six new textile cuts in tools/art/models, resident-specific selection plus eyewear in likeness/models, and shoulder binding corrections. The eyeglass preview and 91 portrait comparisons are in specAfter, specCheck and finishCityA through G. jointWide and joinAim are posed stress checks only. Corrected a nullable test fixture and verified project typecheck, scoped lint (one pre-existing Fast Refresh warning) and 40 focused tests in eyewearKit. Changes local until next checkpoint.
+
+Next — Match directory opponent paintings to actual default force members. Preserve authored overrides and variation, then finish movement, guest and enemy scenes, performance checks and the review package.

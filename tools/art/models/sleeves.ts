@@ -41,8 +41,8 @@ function tailor(m: Sculpt, side: Side, cut: Cut | "bare" | "bionic") {
     elbow = armSpace(bind[fore], side, 0.44);
   const exposed = cut === "bare" || cut === "bionic";
   const chrome = cut === "bionic",
-    tight = cut === "shell",
-    crisp = cut === "formal";
+    tight = cut === "shell" || cut === "cardigan",
+    crisp = cut === "formal" || cut === "lapel" || cut === "host";
   const fabric = exposed ? null : patterns[cut];
   const pattern = fabric?.arm;
   const short = !exposed && MATERIALS[cut][2] === "short";
@@ -68,8 +68,18 @@ function tailor(m: Sculpt, side: Side, cut: Cut | "bare" | "bionic") {
     const radius = section(limb, d, 2) + add + biceps * (exposed ? 4 : 1.6);
     const x = outside * s,
       z = radius * c;
-    const p = mix(shoulder(x, d, z), elbow(x, d - 285, z), joint);
-    const bone = joint === 1 ? fore : ([arm, fore, joint] as const);
+    // Tuck the open ring inside the yoke. Near the clavicle the fabric
+    // stays with the chest as the arm rolls forward into aim.
+    const turn = smooth(53, -55, d);
+    const tuck = smooth(-17, -55, d);
+    const seat = mix(shoulder(x, d, z), [side * (exposed ? 144 : 132), -18, 1472], tuck * 0.79);
+    const p = mix(seat, elbow(x, d - 285, z), joint);
+    const bone =
+      turn > 0
+        ? ([arm, "chest", turn * (exposed ? 0.48 : 0.67)] as const)
+        : joint === 1
+          ? fore
+          : ([arm, fore, joint] as const);
     const occlusion = 1 - 0.27 * smooth(-0.29, -0.97, s) - 0.08 * bell(d - 306, 20);
     if (pattern) {
       const y = lerp(pattern[0]![0]! + 22, pattern.at(-1)![0]! - 3, clamp((d + 54) / (reach + 54)));
@@ -115,19 +125,30 @@ function tailor(m: Sculpt, side: Side, cut: Cut | "bare" | "bionic") {
     !right,
   );
   if (!exposed) {
-    // Bound seam at the shoulder and a small saddle of fabric over it.
-    // Keep these inside the joint so they follow the arm when it raises.
+    // Bind a narrow welt into the top of the sleeve. No trim over bare skin.
     m.detail = true;
     const start = crisp ? -0.52 : -1.02;
     const edge = (t: number) =>
       span(
         lerp(start, Math.PI - start, t),
         9 + 12 * Math.cos(t * TAU) + 7 * Math.sin(t * TAU),
-        1.1,
+        0.34,
       );
-    m.tube(crisp ? "lining" : "rubber", 5, 28, (t) => edge(t).p, crisp ? 0.83 : 1.38);
-    for (let i = 0; i < 14; i++)
-      m.tube("lining", 4, 2, (t) => edge((i + 0.1 + 0.48 * t) / 14).p, crisp ? 0.96 : 1.54);
+    // Dye thread from the same sleeve. The shadow line stays narrow
+    // on a white shirt and the stitch carries the same skin weights.
+    const thread = (t: number) => ({ uv: edge(t).uv!, joint: edge(t).joint!, occlusion: 0.73 });
+    m.tube("sleeve", 6, 28, (t) => edge(t).p, crisp ? 0.86 : 1.24, thread);
+    for (let i = 0; i < 14; i++) {
+      const at = (t: number) => (i + 0.09 + 0.46 * t) / 14;
+      m.tube(
+        "sleeve",
+        4,
+        2,
+        (t) => edge(at(t)).p,
+        crisp ? 1.03 : 1.45,
+        (t) => ({ ...thread(at(t)), occlusion: 1.06 }),
+      );
+    }
     m.detail = false;
   }
   if (short || rolled || cut === "worker") {

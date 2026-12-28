@@ -7,6 +7,7 @@ import { stranger } from "./stranger";
 import { haircut } from "./styling";
 import { headwear } from "./headwear";
 import { garment } from "./wardrobe";
+import { fittedCostume } from "./fittings";
 import { BASE_FACE, type Likeness } from "@/engine/likeness";
 import { hex, PLAIN } from "@/features/play/people/peoplePaint";
 import { BUILT, type FigurePart } from "@/features/play/people/figureParts";
@@ -249,8 +250,13 @@ function cut(look: Look) {
       : (line?.build ?? 1) - 1;
   // A costume can specify artificial limbs on the authored cast. The
   // player's installed hardware, including an empty loadout, always wins.
-  const costume =
+  const book =
     !look.style && !likeness && !kit && !chrome && !vex ? outfit(look.wear, woman) : undefined;
+  const fitted =
+    book && !look.signature && look.sitter?.portrait
+      ? fittedCostume(book, look.sitter.portrait)
+      : undefined;
+  const costume = fitted?.costume ?? book;
   const extras = new Set(costume?.extras);
   const hand = (side: "left" | "right") =>
     chrome?.sites.find((l) => l.side === side && l.site === "arm")?.finish;
@@ -274,6 +280,7 @@ function cut(look: Look) {
     metal("left"),
     metal("right"),
     costume,
+    fitted?.top,
   );
   const armor = protection(look, parts, !!costume, extras.has("kneepads"));
   const utility = accessories(
@@ -285,7 +292,7 @@ function cut(look: Look) {
     const panel = kit.body?.id === "kevlar" ? "kevlar" : (armor?.sheet ?? clothesCut.cloth);
     parts.add("sling-" + panel);
   }
-  const cover = headwear(look, f, parts);
+  const cover = headwear(look, f, parts, fitted?.eyewear);
   if (vex || f.metal === "earrings" || f.metal === "both") parts.add("earrings");
   const style = haircut(look, f);
   if (!vex && !cover.covered && f.hair !== "bald") {

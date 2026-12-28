@@ -9,6 +9,19 @@ uniform float printTile;
 vec3 cutCloth(vec4 uv,float by){
   vec3 tex=swatch(clothMap,vec2(1774,887),uv,by);
   float l=dot(tex,vec3(.24,.64,.12));
+  // Protect contrast stitching, watch chains, black waistcoats and
+  // ivory racing stripes. Keep the dye on the intended fabric layer.
+  if(fabric.w>0.){
+    float chroma=tex.r-tex.g;
+    float warm=smoothstep(.024,.088,chroma);
+    float cool=1.-warm;
+    if(fabric.w==1.)return tex;
+    float ink=fabric.w==2.?cool:fabric.w==3.?warm:fabric.w==4.?cool:
+      smoothstep(.01,.08,chroma);
+    float amount=ink*(1.-smoothstep(.34,.53,l));
+    vec3 mainTone=paint[5]*pow(max(.001,l/fabric.x),.84);
+    return mix(tex,mix(tex,mainTone,.79),amount);
+  }
   float tape=smoothstep(.052,.25,tex.r-tex.b)*smoothstep(.054,.18,tex.r-tex.g);
   float steel=smoothstep(.30,.63,l)*(1.-tape);
   float weave=pow(max(.001,l/fabric.x),.81);

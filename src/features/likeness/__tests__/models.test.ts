@@ -89,6 +89,38 @@ describe("the models packed for Studio", () => {
     expect(design(residentOf("merle").appearance).f.age).toBe("weathered");
     expect(design(residentOf("street@h4").appearance).f.age).toBe("weathered");
   });
+  it("separates the venue costumes from generic trades and follows the illustrated props", () => {
+    const dress = (id: Parameters<typeof residentOf>[0]) => design(residentOf(id).appearance);
+    expect(dress("gio").cloth).toBe("host");
+    const olin = dress("olin");
+    expect(olin.cloth).toBe("racer");
+    expect(olin.parts).toContain("chain");
+    expect(olin.parts).not.toContain("studs");
+    expect(dress("harlan").parts).toContain("alloyHandL");
+    expect(dress("harlan").parts).not.toContain("metalL");
+    const inez = dress("inez");
+    expect(inez.cloth).toBe("apron");
+    expect(inez.parts).toContain("apronHem");
+    expect(inez.parts).not.toContain("apron");
+    expect(inez.parts).toContain("handR");
+    expect(inez.parts).not.toContain("metalR");
+    expect(inez.parts).toContain("handL");
+    expect(dress("home@t7").parts).toContain("catEars");
+    expect(dress("dr-halvor-ness").parts).toContain("rounds");
+    expect(dress("dr-halvor-ness").parts).not.toContain("shades");
+    for (const id of ["street@u8", "emil-kovac"] as const) {
+      const fit = dress(id);
+      expect(fit.parts).toContain("lifted");
+      expect(fit.parts).not.toContain("goggles");
+    }
+    const bea = residentOf("street@u8").appearance;
+    const kit = reviewDweller(new URLSearchParams({ model: "ember", head: "metalgear", guns: "" }))!
+      .appearance.kit!;
+    const protectedHead = design({ ...bea, kit });
+    expect(protectedHead.parts).toContain("shield");
+    expect(protectedHead.parts).not.toContain("lifted");
+    expect(design({ ...bea, likeness: BASE_FACE }).parts).not.toContain("lifted");
+  });
   it("keeps the same person on campaign keys, and keeps strangers distinct from their namesakes", () => {
     for (const actor of NPC_DIRECTORY.filter(isPerson)) {
       const name = actor.name;

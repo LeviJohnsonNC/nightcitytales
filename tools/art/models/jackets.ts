@@ -38,6 +38,9 @@ export const hinge = (z: number): Joint => ["chest", "pelvis", smooth(1350, 974,
 function frontSeam(cut: Cut, d: number) {
   switch (cut) {
     case "formal":
+    case "lapel":
+    case "racer":
+    case "host":
     case "tailcoat":
       return Math.max(0, 99 - (d - 36) * 0.35);
     case "street":
@@ -54,7 +57,7 @@ const point = (cut: Cut, a: number, d: number, extra = 0): Vertex => {
     c = Math.cos(a),
     front = c > 0;
   const b = g.fullness;
-  const lapel = cut === "formal" || cut === "tailcoat",
+  const lapel = ["formal", "tailcoat", "racer", "lapel", "host"].includes(cut),
     loose = cut === "hoodie";
   const tank = !g.arm;
   const armour = cut === "field" || cut === "shell";

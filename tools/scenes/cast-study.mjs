@@ -206,6 +206,18 @@ try {
           rig.settle();
           for (const part of parts) preview.parts.push({ part, colors: look.colors });
         }
+        const raise = params.get("raise");
+        if (raise) {
+          const part = "held-" + raise;
+          await preview.studio.load([part], [look], "portrait");
+          const rig = preview.body;
+          rig.kind = raise;
+          rig.mode = "aim";
+          rig.settle();
+          preview.parts.push({ part, colors: look.colors, look });
+          if (!preview.studio.models.bank.detail.byName.has(raise === "rifle" ? "rifle" : part))
+            throw Error("No weapon " + part);
+        }
         if (pose === "crouch") {
           const rig = preview.body;
           rig.mode = "lowAim";

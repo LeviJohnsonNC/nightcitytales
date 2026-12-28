@@ -4,7 +4,7 @@ import type { Look } from "@/features/skirmish/skirmishCast";
 import type { Details, Reference } from "./casting";
 import type { Plate } from "./design";
 
-type Resident = keyof typeof drawn.cast | (typeof venuePeople)[number]["id"];
+export type Resident = keyof typeof drawn.cast | (typeof venuePeople)[number]["id"];
 
 // Fitted to the public gallery and counter paintings, and the six home
 // sellers' drawn profiles. The original drawing still owns every dye,

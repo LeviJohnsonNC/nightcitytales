@@ -1,4 +1,4 @@
-**Models · 2026-12-28 04:40:22 UTC** · codex/night-city-character-models from e1928373, checked through fd2f0270. [Evidence and checkpoints](character-models/PROGRESS.md). Dress the regulars and shopkeepers, close shoulder seams across poses, check the faces as they turn, then movement for enemies and guests. Complete the broader scene, performance, documentation and PR review passes.
+**Models · 2026-12-28 04:53:33 UTC** · codex/night-city-character-models from e1928373, checked through 6cc3e658. [Evidence and checkpoints](character-models/PROGRESS.md). Match directory opponent paintings to actual default force members. Preserve authored overrides and variation, then finish movement, guest and enemy scenes, performance checks and the review package.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

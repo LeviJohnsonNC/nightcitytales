@@ -225,6 +225,7 @@ function apron(m: Sculpt) {
     m.tube("brass", 5, 14, (t) => upper(end ? 1 - 0.17 * t : 0.17 * t, 0).p, 3.1);
     m.stud("nickel", upper(end ? 0.944 : 0.056, 0.033).p, [5, 5, 5]);
   }
+  m.part = "apronHem";
   const lower = (u: number, t: number): Vertex => {
     const x = u * 2 - 1;
     const fold = (7 * Math.sin(17 * x) + 4 * Math.sin(13 * x + t)) * smooth(0, 0.4, t);
