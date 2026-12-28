@@ -306,6 +306,7 @@ void main(){
         float nap=hash2(floor(uv.xy+bound.yz*1.71));
         vec3 tint=mix(darkHair,vec3(.05,.032,.026),.23);
         base=tint*(.56+1.11*fibreLight)+vec3(.64,.53,.49)*fibreLight+vec3(.109*(nap-.48));
+        base=saltAndPepper(base,bound-vec3(0.,-2.,1666.),native);
         base*=by>.5?.94:.78;
     }
     if(style.z>0.&&part!=${F.scruff})base+=paint[9]*.55*pow(sat(v*1.7),3.);
@@ -428,6 +429,17 @@ void main(){
     base*=.85+.14*speck;
     base=mix(base,vec3(.61,.603,.59),sat(.69*wear+.42*scratch*speck));
     glossy=.119+.115*wear;hard=48.;
+  }else if(part==${F.rib}){
+    vec2 grid=uv.xy*vec2(.91,2.64);
+    vec2 keep=1.-smoothstep(vec2(1.31),vec2(4.27),fwidth(grid));
+    float knit=grid.x+.29*sin(grid.y)+.19*cos(uv.y*.42);
+    float ridge=.21*cos(knit)-.069*cos(2.*knit);
+    float loop=.117*cos(grid.y-1.74*abs(sin(grid.x*.5)));
+    float wool=hash2(floor(uv.xy*2.73));
+    float mottled=noise3d(bound*.087);
+    base=headDye[0]*(.56+.09*uv.z+ridge*keep.x+loop*keep.y+.19*(mottled-.5));
+    base+=vec3(.124,.111,.082)*((wool-.45)+.21*mottled);
+    glossy=.022;hard=16.;
   }else if(part==${F.straw}){
     vec2 grid=uv.xy*vec2(.83,1.19);
     vec2 keep=1.-smoothstep(vec2(1.27),vec2(4.74),fwidth(grid));

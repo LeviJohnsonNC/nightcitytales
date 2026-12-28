@@ -23,7 +23,10 @@ export type Details = Partial<
     | "freckles"
     | "iris"
   >
->;
+> & {
+  /** Proportion of pale whiskers in a portrait's otherwise dark beard. */
+  salt?: number;
+};
 export type Reference = readonly [plate: Plate, face: Likeness["face"], details?: Details];
 const signatures: Record<CastId, Reference | null> = {
   solo: ["vex", "square"],

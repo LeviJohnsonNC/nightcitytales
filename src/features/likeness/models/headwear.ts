@@ -97,7 +97,9 @@ export function headwear(look: Look, f: Likeness, parts: Set<string>, eyewear?: 
     parts.add("shades");
   const gear = head ? ARMOR_STYLE[head] : null;
   const textile = hat.extra ?? colors.extra ?? colors.top ?? "#38435a";
-  const surface = gear?.surface ?? (stock.startsWith("hood") ? colors.top : hat.extra) ?? textile;
+  const dyedWithCoat =
+    stock.startsWith("hood") || (stock === "beanie" && look.sitter?.portrait === "armorer@m6");
+  const surface = gear?.surface ?? (dyedWithCoat ? colors.top : hat.extra) ?? textile;
   const edge = gear?.edge ?? hat.trim ?? colors.trim ?? "#b0afb0";
   const light = gear?.light ?? hat.glow ?? colors.glow ?? "#55d4ff";
   return {

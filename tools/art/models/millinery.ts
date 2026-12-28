@@ -2,6 +2,7 @@ import { add, type V } from "@/features/play/people/frames";
 import { type Finish, Sculpt, TAU, lerp, smooth, bell, spow, type Vertex } from "./mesh";
 import { spline } from "./weft";
 import { panels } from "./headliners";
+import { beanie } from "./knits";
 import { sunhat } from "./sunhat";
 
 type Hat =
@@ -176,6 +177,7 @@ function tie(m: Sculpt, id: Hat) {
 }
 function cap(m: Sculpt, id: Hat) {
   m.part = id;
+  if (id === "beanie") return beanie(m);
   m.ring(fabric(id), 42, 19, (a, t) => body(id, a, t), false);
   m.ring("pilot", 39, 4, (a, t) => {
     const [x, y, z] = body(id, a, 1).p;
@@ -194,8 +196,8 @@ function cap(m: Sculpt, id: Hat) {
     band(m, id, 0.971, "hatEdge", 2.12, 4);
     band(m, id, 0.734, "hatEdge", 1.61, 1.89);
   }
-  if (id === "cap" || id === "beanie") {
-    m.stud("ink", [0, -13, id === "beanie" ? 1805 : 1794], [7, 7, 6]);
+  if (id === "cap") {
+    m.stud("ink", [0, -13, 1794], [7, 7, 6]);
     for (let i = 0; i < 6; i++) {
       const a = ((i + 0.5) * TAU) / 6;
       m.tube("ink", 5, 15, (t) => body(id, a, t, 1).p, 0.98);

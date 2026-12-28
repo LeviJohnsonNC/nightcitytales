@@ -358,7 +358,7 @@ function cut(look: Look) {
       { none: 0, liner: 1, crimson: 2, plum: 3 }[f.makeup],
       { none: 0, brow: 1, cheek: 2 }[f.scar],
       { none: 0, teardrop: 1, circuit: 2, sleeves: 3 }[f.ink],
-      0,
+      actor?.[2]?.salt ?? 0,
       Number(f.freckles),
       Number(!!chrome?.tattoo),
       { smooth: 0, mature: 1, weathered: 2 }[f.age],

@@ -652,7 +652,8 @@ const portraits: Record<Resident, Reference> = {
     build: "broad",
     iris: "#766349",
   }),
-  "armorer@m6": adult("morrow", "square", {
+  "armorer@m6": older("morrow", "square", {
+    salt: 0.93,
     beard: "full",
     brow: "natural",
     nose: "wide",

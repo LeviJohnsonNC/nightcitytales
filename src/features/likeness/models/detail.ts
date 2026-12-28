@@ -144,6 +144,20 @@ vec3 beardSample(vec3 p) {
   vec2 size=vec2(1774.,887.);
   return mix(textureLod(whiskersMap,mask.xy/size,.25).rgb,textureLod(whiskersMap,mask.zw/size,.25).rgb,side);
 }
+// Coarse grey curls collect first along the chin. Match their direction
+// across the beard projected onto the skin and the raised hair at the edge.
+vec3 saltAndPepper(vec3 base, vec3 p,float hairLuma){
+  float salt=marks[1].w;
+  if(salt<=0.)return base;
+  float depth=-(p.z+.25*abs(p.x));
+  float fall=smoothstep(53.,94.,depth);
+  float rake=p.x-.42*p.y+.23*p.z+.93*cos(p.z*.46+p.x*.09);
+  float curl=.53+.32*cos(rake*1.46)+.15*cos(.75*depth+.38*rake);
+  float strand=hash2(floor(vec2(rake*2.17,p.z*.73)));
+  float tips=sat(.19+.51*strand+.21*curl+.81*min(.36,hairLuma)-.19);
+  vec3 silver=vec3(.53,.52,.49)*(.76+.25*curl+.24*strand);
+  return mix(base,silver,salt*(.056+.91*fall)*tips);
+}
 vec3 beard(vec3 base,vec3 p){
   float mode=marks[0].y;
   float x=abs(p.x);
@@ -172,7 +186,7 @@ vec3 beard(vec3 base,vec3 p){
   float saturation=max(paint[3].r,max(paint[3].b,paint[3].g))-min(paint[3].r,min(paint[3].b,paint[3].g));
   vec3 roots=mix(paint[3],vec3(.058,.049,.044),.94*smoothstep(.16,.48,saturation));
   vec3 color=roots*(.21+hairContrast*1.29)+min(hairContrast,.33)*vec3(.36,.28,.25);
-  return mix(base,color+fleck,opacity);
+  return mix(base,saltAndPepper(color+fleck,p,hairContrast),opacity);
 }
 vec3 characterSkin(vec3 base,vec4 coords,vec2 eye,float cornea,inout float glint){
   vec3 p=bound-vec3(0.,-2.,1666.);

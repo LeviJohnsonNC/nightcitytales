@@ -1,4 +1,4 @@
-**Models · 2026-12-28 08:18:53 UTC** · codex/night-city-character-models from e1928373, checked through 17c2be19. [Evidence and checkpoints](character-models/PROGRESS.md). Refine uniform and street hats, check hands in motion, gallery, in-game films, full local and PR #597 gates.
+**Models · 2026-12-28 08:21:57 UTC** · codex/night-city-character-models from e1928373, checked through fcf6c4ac. [Evidence and checkpoints](character-models/PROGRESS.md). Refine movement at the beard and lip, street and uniform headwear and equipment grips. Then finish the gallery, gameplay review, full checks and PR #597.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

@@ -127,6 +127,19 @@ describe("the models packed for Studio", () => {
     expect(design(residentOf("merle").appearance).f.age).toBe("weathered");
     expect(design(residentOf("street@h4").appearance).f.age).toBe("weathered");
   });
+  it("keeps the olive cap and silver whiskers with the armorer's portrait", () => {
+    const look = residentOf("armorer@m6").appearance;
+    const shop = design(look);
+    expect(shop.f.age).toBe("weathered");
+    expect(shop.parts).toContain("beanie");
+    expect(shop.parts).toContain("beard-full");
+    expect(shop.marks[7]).toBeGreaterThan(0.75);
+    // A custom likeness must never inherit an automatic grey beard.
+    const custom = design({ ...look, likeness: { ...BASE_FACE, beard: "full", age: "weathered" } });
+    expect(custom.marks[7]).toBe(0);
+    expect(custom.parts.has("beanie")).toBe(false);
+    expect(detailFile("sunhat")).not.toBe(detailFile("beanie"));
+  });
   it("separates the venue costumes from generic trades and follows the illustrated props", () => {
     const dress = (id: Parameters<typeof residentOf>[0]) => design(residentOf(id).appearance);
     expect(dress("gio").cloth).toBe("host");

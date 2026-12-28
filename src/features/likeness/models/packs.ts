@@ -49,6 +49,7 @@ export function detailFile(part: string) {
   if (part === "base") return "likeness";
   if (/^hair-(?:tousled|swept|fall)$/.test(part)) return "waves";
   if (part === "hair-coils" || part === "hair-cascade") return "coils";
+  if (part === "sunhat" || part === "plait-low") return "straw";
   if (part === "hair-pinned" || part === "knot" || part === "plait") return "pinned";
   if (part === "hair-braids") return "braids";
   if (part === "hair-long" || part === "hair-bob") return "lengths";
@@ -86,7 +87,7 @@ export function detailFile(part: string) {
   )
     return "visors";
   if (
-    /^(?:cap|beanie|brim|sunhat|plait-low|peaked|hardhat|firehat|chef|bandana|scrubcap|catEars|headscarf)$/.test(
+    /^(?:cap|beanie|brim|peaked|hardhat|firehat|chef|bandana|scrubcap|catEars|headscarf)$/.test(
       part,
     )
   )

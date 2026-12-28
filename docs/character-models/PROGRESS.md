@@ -295,3 +295,9 @@ Next — Finish the unarmored headwear variations against the cast art, then che
 Replaced Ayu’s generic western hat with woven straw, a sun-bleached edge, loose locks and a low shoulder braid from the T9 venue art. Compared ayuLookB–E across the full turn. Tuned shoulder overlap for hide, shirts and tailored coats in yokeScaleA–C, with zero changed Solo pixels across three crops. yokeFit exposed five missing final texture components in the generator. Fixed them and yokeFit2 passed 333 tests, types and lint with the one existing HMR warning.
 
 Next — Refine uniform and street hats, check hands in motion, gallery, in-game films, full local and PR #597 gates.
+
+## 2026-12-28 08:21:57 UTC · codex/night-city-character-models at fcf6c4ac
+
+Fitted a folded olive knit cap to the M6 armorer, shaded silver through his lower beard to match the keeper portrait, and explicitly kept that setting out of player traits. Compared armorerA/B at three angles. Separated the occasional garden hat from the common hat download. knitFit passed 99 tests, types and lint with the existing HMR warning. 17c2be19 passed all 16 GitHub jobs.
+
+Next — Refine movement at the beard and lip, street and uniform headwear and equipment grips. Then finish the gallery, gameplay review, full checks and PR #597.
