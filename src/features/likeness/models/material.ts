@@ -1,4 +1,5 @@
 import { BONES } from "@/features/play/people/bones";
+import { enamel } from "./enamel";
 import { textiles } from "./textiles";
 import { detail } from "./detail";
 import { complexion } from "./complexion";
@@ -116,6 +117,7 @@ ${textiles}
 float noise3d(vec3 p) {
   return sin(p.x*61.+sin(p.y*47.)*1.7)*sin(p.y*53.+p.z*23.)*sin(p.z*71.-p.x*31.);
 }
+${enamel}
 void main(){
   vec3 rest=bound*.001;
   if(lost>0.003 && lost+noise3d(rest*1.4)*.13>.5)discard;
@@ -152,7 +154,7 @@ void main(){
        float fade=sat((uv.z/256.-.41)*1.9)*.68;
        base=mix(base,paint[1]*(.7+v),.28+fade);
     }
-    if(part==${F.scruff})base=paint[3]*(.47+fibre)+vec3(.16*fibre);
+    if(part==${F.scruff})base=paint[3]*(.31+fibre)+vec3(.36*max(.01,fibre-.096));
     if(style.z>0.)base+=paint[9]*.55*pow(sat(v*1.7),3.);
     glossy=part==${F.scruff}?.026:.066;hard=48.;hair=true;
   }else if(face || hair){
@@ -194,6 +196,24 @@ void main(){
       float led=smoothstep(.22,.52,max(base.b-base.r,base.r-base.b))*smoothstep(.49,.81,max(base.r,base.b));
       base+=led*base*.62;
     }
+  }else if(part==${F.ceramic}||part==${F.faceglass}){
+    bool visor=part==${F.faceglass};
+    base=ceramic(uv,by,visor);
+    glossy=visor?.39:.125;hard=visor?92.:51.;
+  }else if(part==${F.tactical}||part==${F.hat}||part==${F.canvas}||part==${F.pilot}){
+    vec3 grain=texture(hide,uv.xy/vec2(1774.,887.),-.27).rgb;
+    float fabricL=dot(grain,vec3(.24,.66,.1));
+    base=mix(headDye[0]*(.43+2.75*fabricL),grain,.28);
+    glossy=.034;hard=21.;
+    if(part==${F.canvas})base=base*(.9+.07*cos(2.7*uv.x));
+    if(part==${F.pilot})base*=vec3(.38,.37,.43);
+    if(part==${F.tactical}){
+      base*=.74;glossy=.11;hard=48.;
+    }
+  }else if(part==${F.led}){
+    base=headDye[2]*1.34;glint=.18;
+  }else if(part==${F.hatEdge}){
+    base=headDye[1]*.84;glossy=.105;hard=47.;
   }else if(part==${F.fur}){
     vec3 silk=texture(fibres,uv.xy/1254.,-.37).rgb;
     float fibre=pow(max(.0001,dot(silk,vec3(.46,.41,.13))),.63);
@@ -281,6 +301,12 @@ void main(){
   if(part==${F.frame})shade+=.122*bandlight;
   if(part==${F.nickel})shade+=.19*bandlight*ao;
   if(part==${F.lens})shade+=.096*bandlight;
+  if(part==${F.faceglass})shade+=.34*bandlight+fres*headDye[2]*.225;
+  if(part==${F.ceramic})shade+=.072*bandlight*ao;
+  if(scalp){
+     shade*=1.-.27*headFit.x*smoothstep(1621.,1710.,bound.z);
+     shade*=1.-.26*headFit.z*(1.-smoothstep(1618.,1669.,bound.z));
+  }
   shade+=glint;
   shade+=ao*fixture*(light(dot(normal,bounce),2.)*(.28*base+.19*fres)+glossy*light(dot(r,bounce),10.));
   if(flash.w>0.){

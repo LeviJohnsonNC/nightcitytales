@@ -3,6 +3,9 @@ import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { BASE_FACE, CUTS } from "@/engine/likeness";
 import { CAST, type Look } from "@/features/skirmish/skirmishCast";
+import { reviewDweller } from "../examples";
+import { ARMOR } from "@/engine/catalog";
+import { FIGURE_PARTS } from "@/features/play/people/figureParts";
 import { garment, MATERIALS, type Wear } from "../models/wardrobe";
 import { design } from "../models/design";
 import { BONES } from "@/features/play/people/bones";
@@ -49,6 +52,12 @@ describe("the models packed for Studio", () => {
           readFileSync("public/images/people/models/" + file + ".webp").toString("ascii", 8, 12),
         ).toBe("WEBP");
     }
+    for (const key of FIGURE_PARTS) {
+      const [piece, head, build] = key.split("-");
+      if (piece !== "head" || !head || (build !== "w" && build !== "m")) continue;
+      const { parts } = design({ ...CAST.netrunner.look, head, build });
+      for (const name of parts) all.add(name);
+    }
     for (const name of Object.keys(MATERIALS)) {
       for (const metal of [true, false]) {
         const pieces = new Set<string>();
@@ -65,6 +74,23 @@ describe("the models packed for Studio", () => {
     for (const tier of ["board", "detail"]) {
       const bank = new Set(readModel(bytes(tier)).pieces.map((p) => p.name));
       for (const name of all) expect(bank.has(name), tier + " " + name).toBe(true);
+    }
+  });
+  it("uses actual head protection and uncovers the same person when it comes off", () => {
+    const model = (head: string) =>
+      design(reviewDweller(new URLSearchParams({ model: "ember", head, guns: "" }))!.appearance);
+    const bare = model("");
+    expect(bare.parts.has("hair-braids")).toBe(true);
+    const banks = ["board", "detail"].map(
+      (t) => new Set(readModel(bytes(t)).pieces.map((p) => p.name)),
+    );
+    for (const row of ARMOR.filter((a) => a.sp && a.locations.includes("head"))) {
+      const worn = model(row.id);
+      expect(worn.plate).toBe(bare.plate);
+      expect(worn.parts.has("hair-braids")).toBe(false);
+      expect(worn.parts.has("shield")).toBe(row.id === "metalgear");
+      for (const piece of worn.parts)
+        for (const names of banks) expect(names.has(piece), piece).toBe(true);
     }
   });
   it("places optical rails and audio sockets only at the chosen sites", () => {

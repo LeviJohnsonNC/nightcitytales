@@ -447,7 +447,7 @@ function whiskers(m: Sculpt, kind: "full" | "goatee" | "stubble" | "mustache") {
   const short = kind === "goatee",
     n = moustache ? 21 : sparse ? 29 : short ? 23 : 55;
   const random = noise(9021);
-  const depth = moustache ? 2.2 : sparse ? 0.44 : short ? 5 : 7.2;
+  const depth = moustache ? 1.3 : sparse ? 0.24 : short ? 3.4 : 5.6;
   const angle = moustache ? 0.465 : short ? 0.48 : 1.43;
   const ridge = (x: number, t: number, lift: number): Vertex => {
     const a = x * angle,
@@ -468,7 +468,11 @@ function whiskers(m: Sculpt, kind: "full" | "goatee" | "stubble" | "mustache") {
         );
     const end = moustache ? 578 + 121 * d * d : 763 - 87 * smooth(0.17, 1.6, d);
     const y = lerp(start, end, t);
-    const h = depth * (Math.sin(t * 2.45) * 0.91 + 0.13) * smooth(1.04, 0.71, Math.abs(x)) + lift;
+    const h =
+      depth *
+        (Math.sin(t * 2.87) * 0.95 + 0.067 * Math.sin(88 * x + 2 * t)) *
+        smooth(1.04, 0.71, Math.abs(x)) +
+      lift;
     const root = point(a, y, true).p;
     const down = moustache ? h * 0.52 : h * 1.64 * smooth(592, 756, y);
     return {
@@ -477,7 +481,7 @@ function whiskers(m: Sculpt, kind: "full" | "goatee" | "stubble" | "mustache") {
       occlusion: 0.66 + 0.22 * t,
     };
   };
-  if (!sparse) m.patch("scruff", n, 12, (u, t) => ridge(u * 2 - 1, t, -0.64));
+  if (!sparse) m.patch("scruff", n, 12, (u, t) => ridge(u * 2 - 1, t, -1.38));
   for (let i = 0; i < n; i++) {
     const x = ((i + random()) / n) * 2 - 1,
       from = random() * 0.83;
@@ -520,11 +524,11 @@ function stubble(m: Sculpt, kind: "stubble" | "full" | "goatee" | "mustache" | "
     const fuller = kind === "full" || kind === "goatee";
     const fall = (1.15 + rise * 1.54 + random() * 1.24) * (fuller ? 2.67 : moustache ? 1.77 : 1);
     const sweep = (random() - 0.55) * (fuller ? 3.5 : 1.3) + (moustache ? a * 8 : 0);
-    const width = 0.044 + random() * 0.138;
+    const width = kind === "vex" ? 0.044 + random() * 0.138 : 0.118 + random() * 0.238;
     m.patch(kind === "vex" ? "ink" : "scruff", 1, 2, (u, t) => {
       const across = sweep * t * t + (u - 0.5) * 2 * width * (1 - t * 0.95);
       const reach =
-        (t * (1.04 + rise * 1.13) - 0.5 + 0.52 * Math.sin(t * Math.PI)) * (fuller ? 2.22 : 1);
+        (t * (1.04 + rise * 1.13) - 0.5 + 0.52 * Math.sin(t * Math.PI)) * (fuller ? 3.81 : 1);
       return {
         p: add(root, [side * reach + front * across, front * reach - side * across, -fall * t]),
         normal: dir,

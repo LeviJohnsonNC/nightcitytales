@@ -261,10 +261,54 @@ function tie(m: Sculpt, bun: boolean) {
     }
 }
 
+function tuck(m: Sculpt) {
+  m.part = "tucked";
+  // The occiput and temples remain visible below a short hat. Separate
+  // this layer from the crown so it never projects through a cap.
+  cap(m, "straight", 3, (a) => line(a) + 17);
+  const rnd = noise(73412);
+  for (const tail of [false, true]) {
+    if (tail) m.part = "tieback";
+    for (let i = 0; i < (tail ? 36 : 53); i++) {
+      const a = tail ? rnd() * TAU : lerp(1.05, TAU - 1.05, rnd());
+      const delta = (rnd() - 0.5) * 0.17;
+      const s = Math.sin(a),
+        c = Math.cos(a),
+        r = rnd();
+      const curve = tail
+        ? spline(
+            [s * 14, -94, 1694],
+            [s * 24, -136 + r * 13, 1683],
+            [s * 38, -164 + 14 * c, 1632],
+            [s * 47, -162 + 29 * c, 1562],
+            [s * 49 + 13, -188 + 24 * c, 1476 + 51 * r],
+          )
+        : spline(
+            above(a, 213, -3),
+            above(a + delta, 297, 4),
+            above(a + delta * 1.7, line(a) - 12, 7),
+            above(a + delta * 2, line(a) + r * 68, 2),
+          );
+      ribbon(
+        m,
+        curve,
+        radial(a),
+        tail ? 7.3 : 4,
+        "straight",
+        r,
+        i % 7 === 0 ? 0.94 : 0,
+        0.47,
+        tail ? [2, -6, -32] : [0, 0, 0],
+        11,
+      );
+    }
+  }
+}
 export function cuts(m: Sculpt) {
   m.joint = "head";
   m.part = "hair-buzz";
   cap(m, "coil", 2.28, (a) => line(a) - 28, 0, "nap");
+  tuck(m);
   lengths(m);
   lengths(m, true);
   braids(m);

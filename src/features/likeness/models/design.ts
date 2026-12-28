@@ -1,3 +1,4 @@
+import { headwear } from "./headwear";
 import { garment } from "./wardrobe";
 import { BASE_FACE, type Likeness } from "@/engine/likeness";
 import { hex, PLAIN } from "@/features/play/people/peoplePaint";
@@ -40,7 +41,18 @@ function fromHead(look: Look): Likeness {
   const color = colors.hair ?? PLAIN.hair;
   const eyes = ["optics", "visor", "jaw", "riot"].includes(head);
   const age = ["thinning", "baldbeard"].includes(head) ? "weathered" : "smooth";
-  const beard = head.endsWith("beard") ? "full" : head.endsWith("stubble") ? "stubble" : "none";
+  const woman = look.build === "w";
+  const beard: Likeness["beard"] = woman
+    ? "none"
+    : head === "thinning"
+      ? "mustache"
+      : ["messybeard", "bandana", "baldshades"].includes(head)
+        ? "goatee"
+        : head.endsWith("beard")
+          ? "full"
+          : head.endsWith("stubble") || head === "beanie" || head === "brim"
+            ? "stubble"
+            : "none";
   const styles: Record<string, Likeness["hair"]> = {
     buzz: "buzz",
     fade: "fade",
@@ -58,10 +70,23 @@ function fromHead(look: Look): Likeness {
     baldshades: "bald",
     thinning: "buzz",
     swept: "undercut",
-    visor: "undercut",
-    jaw: "buzz",
-    goggles: "ponytail",
-    optics: "fade",
+    visor: woman ? "bob" : "undercut",
+    shades: woman ? "bob" : "undercut",
+    jaw: woman ? "undercut" : "buzz",
+    goggles: woman ? "ponytail" : "spikes",
+    glasses: woman ? "bun" : "crop",
+    optics: woman ? "mohawk" : "buzz",
+    patch: woman ? "undercut" : "crop",
+    hood: "buzz",
+    hoodmask: "buzz",
+    helmet: "bald",
+    riot: "bald",
+    welder: "bald",
+    bandana: woman ? "long" : "buzz",
+    cap: woman ? "ponytail" : "buzz",
+    beanie: woman ? "long" : "buzz",
+    hardhat: woman ? "ponytail" : "buzz",
+    brim: woman ? "braids" : "buzz",
   };
   const variant = hex(color).reduce((a, b) => a + b, 0) % 6;
   const face = (["angular", "square", "heart", "round", "long", "oval"] as const)[variant]!;
@@ -122,10 +147,11 @@ function cut(look: Look) {
     metal("left") ? "metalL" : "handL",
   ]);
   const clothesCut = garment(wear, look.signature, parts, metal("left"), metal("right"));
+  const cover = headwear(look, f, parts);
   if (vex || f.metal === "earrings" || f.metal === "both") parts.add("earrings");
-  if (!vex && !kit?.head && f.hair !== "bald") parts.add("hair-" + f.hair);
+  if (!vex && !cover.covered && f.hair !== "bald") parts.add("hair-" + f.hair);
   if (!vex && (f.metal === "septum" || f.metal === "both")) parts.add("septum");
-  if (!vex && f.beard !== "none") {
+  if (!vex && !cover.headFit[2] && f.beard !== "none") {
     parts.add("beard-" + f.beard);
     if (["goatee", "full"].includes(f.beard)) parts.add("beard-mustache");
   }
@@ -133,12 +159,6 @@ function cut(look: Look) {
     parts.add("vex");
     parts.add("bridge");
   }
-  if (
-    f.optics === "mirrorshades" ||
-    kit?.glasses === "mirrorshades" ||
-    kit?.glasses === "smart_glasses"
-  )
-    parts.add("shades");
   if (!eye("left") && !eye("right") && f.optics === "cybernetic") {
     parts.add("opticR");
     parts.add("opticL");
@@ -165,8 +185,9 @@ function cut(look: Look) {
     f,
     plate,
     ...clothesCut,
+    ...cover,
     marks: new Float32Array([
-      f.hair === "bald"
+      cover.covered || f.hair === "bald"
         ? 0
         : f.hair === "buzz"
           ? 2

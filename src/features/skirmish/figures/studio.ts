@@ -187,7 +187,7 @@ export class Studio {
   >();
   private custom?:
     { chrome: Chrome | undefined; face: Likeness; covered: boolean; mesh: Loaded } | undefined;
-  private armor?: { kit: Equipment; mesh: Loaded } | undefined;
+  private armor?: { kit: Equipment; mesh: Loaded; fittedHead: boolean } | undefined;
   private trim?: { kit: Equipment; mesh: Loaded } | undefined;
   private readonly bones = new Float32Array(BONES.length * 12);
   private readonly sticks = new Float32Array(SHADES * 8);
@@ -388,13 +388,13 @@ export class Studio {
     }
     return this.trim.mesh;
   }
-  private fitted(kit: Equipment) {
-    if (this.armor?.kit !== kit) {
+  private fitted(kit: Equipment, fittedHead: boolean) {
+    if (this.armor?.kit !== kit || this.armor.fittedHead !== fittedHead) {
       if (this.armor) {
         this.gl.deleteVertexArray(this.armor.mesh.vao);
         for (const buffer of this.armor.mesh.buffers) this.gl.deleteBuffer(buffer);
       }
-      this.armor = { kit, mesh: this.upload(armorMesh(kit)) };
+      this.armor = { kit, fittedHead, mesh: this.upload(armorMesh(kit, fittedHead)) };
     }
     return this.armor.mesh;
   }
@@ -778,7 +778,7 @@ export class Studio {
           : hardware
             ? this.fittedChrome(hardware)
             : armor
-              ? this.fitted(armor)
+              ? this.fitted(armor, !!rendered)
               : head
                 ? this.sculpt(likeness, !!covered, chrome)
                 : this.parts.get(part);

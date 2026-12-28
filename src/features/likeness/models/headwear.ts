@@ -1,0 +1,96 @@
+import type { Likeness } from "@/engine/likeness";
+import { hex } from "@/features/play/people/peoplePaint";
+import type { Look } from "@/features/skirmish/skirmishCast";
+import { ARMOR_STYLE, type ArmorId } from "../equipment";
+
+const helmet: Record<ArmorId, string[]> = {
+  leathers: ["leathercap"],
+  kevlar: ["kevlarcap"],
+  bodyweight_suit: ["network"],
+  light_armorjack: ["ballistic"],
+  medium_armorjack: ["ballistic", "headRails"],
+  heavy_armorjack: ["ballistic", "headRails", "mandible"],
+  flak: ["ballistic", "headRails", "mandible", "flakBand"],
+  metalgear: ["ballistic", "headRails", "mandible", "respirator", "shield"],
+};
+const pieces: Record<string, string[]> = {
+  helmet: ["ballistic"],
+  riot: ["ballistic", "headRails", "shield", "respirator"],
+  hood: ["hood"],
+  hoodmask: ["hood", "respirator"],
+  welder: ["hardhat", "respirator", "shield"],
+  visor: ["screen"],
+  goggles: ["goggles"],
+  glasses: ["glasses"],
+  patch: ["patch"],
+  jaw: ["mandible"],
+  optics: ["eyeR", "eyeL", "mandible"],
+  cap: ["cap"],
+  peaked: ["peaked"],
+  beanie: ["beanie"],
+  hardhat: ["hardhat"],
+  brim: ["brim"],
+  headscarf: ["headscarf"],
+  scrubcap: ["scrubcap", "scrubMask"],
+  chef: ["chef"],
+  bandana: ["bandana"],
+  firehat: ["firehat"],
+};
+const short = new Set([
+  "cap",
+  "peaked",
+  "beanie",
+  "hardhat",
+  "brim",
+  "headscarf",
+  "chef",
+  "scrubcap",
+  "bandana",
+  "firehat",
+  "hood",
+  "hoodmask",
+  "welder",
+  "riot",
+  "helmet",
+]);
+const usesPanel = new Set(["ballistic", "respirator", "shield", "mandible", "goggles", "network"]);
+const rgb = (c: string) => hex(c).map((x) => x / 255);
+export function headwear(look: Look, f: Likeness, parts: Set<string>) {
+  const { kit, colors, hat } = look;
+  const head = kit?.head?.id;
+  const stock = look.likeness || look.signature ? "" : look.head;
+  const selected = head ? helmet[head] : pieces[stock];
+  for (const id of selected ?? []) parts.add(id);
+  if (!head && short.has(stock) && !stock.startsWith("hood") && f.hair !== "bald") {
+    parts.add("tucked");
+    if (look.build === "w" && ["cap", "beanie", "brim", "hardhat", "bandana"].includes(stock))
+      parts.add("tieback");
+  }
+  if (kit?.mask) parts.add("respirator");
+  if (kit?.glasses === "virtuality_goggles" && !parts.has("shield")) parts.add("screen");
+  const visor = parts.has("shield") || parts.has("screen") || parts.has("goggles");
+  if (
+    !visor &&
+    (kit?.glasses === "mirrorshades" ||
+      kit?.glasses === "smart_glasses" ||
+      f.optics === "mirrorshades")
+  )
+    parts.add("shades");
+  const gear = head ? ARMOR_STYLE[head] : null;
+  const textile = hat.extra ?? colors.extra ?? colors.top ?? "#38435a";
+  const surface = gear?.surface ?? (stock.startsWith("hood") ? colors.top : hat.extra) ?? textile;
+  const edge = gear?.edge ?? hat.trim ?? colors.trim ?? "#b0afb0";
+  const light = gear?.light ?? hat.glow ?? colors.glow ?? "#55d4ff";
+  return {
+    covered: !!head || short.has(stock),
+    visor,
+    hard: [...parts].some((p) => usesPanel.has(p)),
+    headDye: new Float32Array([...rgb(surface), ...rgb(edge), ...rgb(light)]),
+    headFit: new Float32Array([
+      Number(!!selected || !!head),
+      Number(visor),
+      Number(parts.has("respirator") || parts.has("scrubMask")),
+      kit?.head ? 1 - kit.head.sp / Math.max(1, kit.head.max) : 0,
+    ]),
+  };
+}

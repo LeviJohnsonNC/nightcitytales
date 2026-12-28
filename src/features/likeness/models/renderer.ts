@@ -51,6 +51,7 @@ export class Models {
     const plates = new Set(models.map((l) => l.plate));
     const cloth = new Set<string>(models.map((l) => l.cloth));
     if (models.some((l) => l.trousers !== "cargo")) cloth.add("tailored");
+    if (models.some((l) => l.hard)) cloth.add("ballistic");
     if (!plates.size) return;
     try {
       const bank = library(this.gl);
@@ -89,6 +90,7 @@ export class Models {
     const gl = this.gl;
     const face = bank.textures.get(outfit.plate);
     const cloth = bank.textures.get(outfit.cloth);
+    if (outfit.hard && !bank.textures.has("ballistic")) return;
     if (!bank.board || !face || !cloth) return;
     const shape =
       !falls && (this.mode === "portrait" || from.side !== undefined) && bank.detail
@@ -130,6 +132,7 @@ export class Models {
       // units 4 and 5 between draws. The legacy print atlas uses 15.
       bindSampler(6, "portrait", face);
       bindSampler(14, "clothMap", cloth);
+      bindSampler(17, "shieldMap", bank.textures.get("ballistic") ?? face);
       bindSampler(16, "trouserMap", bank.textures.get("tailored") ?? face);
       gl.uniform1i(u("uInk"), 15);
       gl.uniform4fv(u("fabric"), outfit.fabric);
@@ -162,6 +165,8 @@ export class Models {
     const { flash } = who;
     gl.uniform4fv(u("wound"), wounds);
     gl.uniform3fv(u("paint"), outfit.palette);
+    gl.uniform3fv(u("headDye"), outfit.headDye);
+    gl.uniform4fv(u("headFit"), outfit.headFit);
     gl.uniform4fv(u("marks"), outfit.marks);
     gl.uniform2f(u("insert"), from.side ?? 0, from.t ?? 0);
     gl.uniform3fv(u("key"), key);

@@ -73,9 +73,15 @@ try {
       let i = 0;
       for (const key of list) {
         const params = new URLSearchParams(query);
-        params.set("model", key);
-        let look = reviewDweller(params)?.appearance ?? CAST[key]?.look;
         const [subject, option, frame = "m"] = key.split("-");
+        const suit = subject === "helm" || subject === "body" || subject === "armor";
+        params.set("model", suit ? frame : key);
+        if (suit && subject !== "body") params.set("head", option);
+        if (suit && subject !== "helm") params.set("body", option);
+        let look =
+          subject === "named"
+            ? CAST[option]?.look
+            : (reviewDweller(params)?.appearance ?? CAST[key]?.look);
         if (["cut", "beard", "wear", "head", "face"].includes(subject)) {
           const source = frame === "w" ? CAST.netrunner.look : CAST.medtech.look;
           const face = {
@@ -98,7 +104,13 @@ try {
         if (!look) throw Error("No subject " + key);
         const model = design(look);
         await preview.dress(look, pose);
-        if (!preview.studio.models.ready) throw Error("Fallback used for " + key);
+        if (
+          !preview.studio.models.ready ||
+          !preview.studio.models.bank.textures.has(model.plate) ||
+          !preview.studio.models.bank.textures.has(model.cloth) ||
+          (model.hard && !preview.studio.models.bank.textures.has("ballistic"))
+        )
+          throw Error("Fallback used for " + key);
         for (const angle of angles) {
           preview.view(angle, !full, light, true);
           const w = stage.width,

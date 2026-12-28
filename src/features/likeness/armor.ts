@@ -441,9 +441,9 @@ function accessories(b: Forge, kit: Equipment) {
   }
 }
 
-export function armorMesh(kit: Equipment) {
+export function armorMesh(kit: Equipment, fittedHead = false) {
   const b = new Forge();
-  helmet(b, kit);
+  if (!fittedHead) helmet(b, kit);
   torso(b, kit);
   limbs(b, kit);
   accessories(b, kit);

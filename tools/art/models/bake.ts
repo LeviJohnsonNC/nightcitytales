@@ -7,6 +7,7 @@ import { Sculpt, WIDTH, clamp } from "./mesh";
 import { cuts } from "./cuts";
 import { ports } from "./ports";
 import { head } from "./head";
+import { headgear } from "./headgear";
 import { shades } from "./glasses";
 import { outfit } from "./outfit";
 import { trench } from "./trench";
@@ -20,6 +21,7 @@ function assemble(room: boolean) {
   cuts(m);
   ports(m);
   shades(m);
+  headgear(m);
   outfit(m);
   jackets(m);
   trench(m);
