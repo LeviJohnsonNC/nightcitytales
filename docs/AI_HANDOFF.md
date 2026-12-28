@@ -1,4 +1,4 @@
-**Models · 2026-12-28 10:01:29 UTC** · codex/night-city-character-models from e1928373, checked through 854eb3d5. [Evidence and checkpoints](character-models/PROGRESS.md). Replace the shared suit texture on everyday trousers with dedicated cuts and review the shoulder and elbow in motion. Follow up with phone and room checks, gallery, final badges, films, full local gates and #597.
+**Models · 2026-12-28 10:11:27 UTC** · codex/night-city-character-models from e1928373, checked through 0eb249c4. [Evidence and checkpoints](character-models/PROGRESS.md). Review the shoulder, sleeve pocket, rifle carry and exposed ankle in close-up. Recheck phones and rooms and produce gallery, badges and footage before final gates and PR review.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

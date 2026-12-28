@@ -590,6 +590,16 @@ void main(){
     glossy=.041;hard=26.;
   }else if(part==${F.trim}){
     base=paint[8];glossy=.066;hard=37.;
+  }else if(part==${F.denim}||part==${F.carbon}){
+    vec3 tex=swatch(trouserMap,vec2(1254),uv,by);
+    bool race=part==${F.carbon};
+    float piping=smoothstep(.088,.264,tex.r-tex.b);
+    float zip=smoothstep(.31,.59,tex.g);
+    float lightness=dot(tex,vec3(.28,.62,.1));
+    vec3 raw=dye(tex,paint[7],race?.18:.205);
+    base=mix(raw,tex,.12+zip*.72);
+    base=mix(base,paint[8]*(.38+1.11*lightness),piping);
+    glossy=(race?.066:.034)+zip*.111;hard=race?49.:29.;
   }else if(part==${F.dress}||part==${F.shoe}){
     vec3 tex=part==${F.shoe}?swatch(hide,vec2(1774,887),uv,by):swatch(trouserMap,vec2(1254),uv,by);
     if(part==${F.shoe}){base=mix(tex*.73,dye(tex,paint[12],.138),.72);glossy=.2;hard=58.;}

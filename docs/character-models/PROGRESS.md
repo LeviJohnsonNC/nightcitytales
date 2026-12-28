@@ -379,3 +379,15 @@ Next — hipCheck1 shows the hand tucking through the plain fabric on wide frame
 Fixed the missing hip opening in plain, slim and pressed trousers. The resting wrist in preview and apartment accounts for frame and build, and clears occupied belt mounts on both sides. hipCheck2–8 compared Ember, Rook and Echo in Solo and Nomad rests and with occupied mounts. hemChecks passed lint (one existing warning), typecheck and 407 targeted tests.
 
 Next — Replace the shared suit texture on everyday trousers with dedicated cuts and review the shoulder and elbow in motion. Follow up with phone and room checks, gallery, final badges, films, full local gates and #597.
+
+## 2026-12-28 10:10:19 UTC · codex/night-city-character-models at 0eb249c4
+
+Pushed through 0eb249c4. Migration replay on 52271649828 hit a registry data limit before startup. Local-only carbon and denim WebPs calibrated in tools/art/models/cargo.ts with per-cut trouser materials and separate skirt and footwear draws. Compared jeansA–D on Metal. Corrected a stretched zipper by rolling the fabric around the side of the thigh and moved both knee panels into the bend. Final welt and new coverage test await verification.
+
+Next — Check the latest cuffs at rest and in stride. Validate and commit, then inspect the shoulder and elbow, phone scenes, gallery and films. Final badges, full checks and #597 remain.
+
+## 2026-12-28 10:11:27 UTC · codex/night-city-character-models at 0eb249c4
+
+Jean tests passed with 408 checks across 33 files, typecheck and scoped lint (one existing warning). matchC and jeansE show distinct knees, dark stretch side seam, correct skirt and cyberleg, and no smeared pull in stride. Retried the failed registry pull alone on 0eb249c4.
+
+Next — Review the shoulder, sleeve pocket, rifle carry and exposed ankle in close-up. Recheck phones and rooms and produce gallery, badges and footage before final gates and PR review.

@@ -350,6 +350,9 @@ function cut(look: Look) {
     plate,
     limbs,
     ...clothesCut,
+    trouserSheet: ({ cargo: null, pressed: "tailored", plain: "denim", slim: "carbon" } as const)[
+      clothesCut.trousers
+    ],
     footwear:
       (clothesCut.shoes === "trainers" || clothesCut.shoes === "shoes") &&
       (parts.has(clothesCut.shoes + "L") || parts.has(clothesCut.shoes + "R")),

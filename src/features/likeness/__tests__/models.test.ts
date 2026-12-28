@@ -817,6 +817,47 @@ describe("the models packed for Studio", () => {
     expect(powered.parts).toContain("bootsL");
     expect(powered.trousers).toBe("cargo");
   });
+  it("uses each purchased trouser material from waist to cuff on both meshes", async () => {
+    const bottom = (style: string) =>
+      design(
+        reviewDweller(
+          new URLSearchParams({
+            model: "rook",
+            carry: "fashion:" + style + ":Bottoms",
+            guns: "",
+          }),
+        )!.appearance,
+      );
+    expect(bottom("nomad_leathers").trouserSheet).toBeNull();
+    const noor = design(CAST.noor.look);
+    expect(noor.parts.has("skirt")).toBe(true);
+    expect(noor.trouserSheet).toBe("carbon");
+    const cache = new Map<string, ReturnType<typeof readModel>>();
+    for (const [style, cut, sheet, finish, size] of [
+      ["generic_chic", "plain", "denim", FINISH.denim, 1254],
+      ["urban_flash", "slim", "carbon", FINISH.carbon, 1254],
+      ["businesswear", "pressed", "tailored", FINISH.dress, 1024],
+    ] as const) {
+      const wear = bottom(style);
+      expect(wear.trouserSheet).toBe(sheet);
+      expect(
+        await sharp(readFileSync("public/images/people/models/" + sheet + ".webp")).metadata(),
+      ).toMatchObject({ width: size, height: size });
+      for (const name of [cut, "calf-" + cut + "L", "calf-" + cut + "R"]) {
+        expect(wear.parts).toContain(name);
+        for (const file of ["board", detailFile(name)]) {
+          if (!cache.has(file)) cache.set(file, readModel(bytes(file)));
+          const { pieces, vertices, indices } = cache.get(file)!;
+          const part = pieces.find((p) => p.name === name)!;
+          expect(part, name).toBeDefined();
+          const surfaces = new Set<number>();
+          for (let j = part.first; j < part.first + part.count; j++)
+            surfaces.add(vertices[indices[j]! * STRIDE + 22]!);
+          expect(surfaces, name).toContain(finish);
+        }
+      }
+    }
+  });
   it("selects the sneaker and dress atlas only for feet that actually wear it", async () => {
     const dress = (chrome = "", carry = "", body = "") =>
       design(

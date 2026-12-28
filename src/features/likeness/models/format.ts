@@ -75,6 +75,8 @@ export const FINISH = {
   nail: 71,
   road: 72,
   reflector: 73,
+  denim: 74,
+  carbon: 75,
 } as const;
 export type Finish = keyof typeof FINISH;
 

@@ -117,8 +117,12 @@ export function trousers(side: Side, t: number, y: number): Vertex {
 }
 /** The slashed hip pocket has a raised lip and a recessed opening.
  * It can receive the relaxed hand without changing hand geometry. */
-function hipPocket(m: Sculpt, side: Side, tail?: (u: number, t: number) => Vertex) {
-  const finish = tail ? "dress" : "cloth";
+function hipPocket(
+  m: Sculpt,
+  side: Side,
+  tail?: (u: number, t: number) => Vertex,
+  finish: "denim" | "carbon" | "dress" | "cloth" = "cloth",
+) {
   const rim = (u: number, t: number): Vertex => {
     const at = lerp(0.248, 0.535, u);
     const row = lerp(449, 512, u) + t * (66 - 29 * u);
@@ -288,6 +292,37 @@ const legScan = [
   [967, 102, 182],
   [1222, 113, 175],
 ];
+// Register the chevron and stretch panels to the knee, then let the
+// longer calf projection take up the remaining material. Keep enough
+// distance from both silhouettes for filtered samples on the inside leg.
+const streetScan = [
+  [20, 0, 149],
+  [94, 0, 169],
+  [174, 0, 188],
+  [238, 0, 197],
+  [302, 5, 198],
+  [373, 27, 194],
+  [414, 38, 190],
+  [525, 61, 183],
+  [623, 77, 175],
+  [719, 89, 184],
+  [820, 93, 192],
+  [940, 107, 187],
+  [1060, 112, 181],
+  [1164, 116, 178],
+  [1222, 122, 173],
+];
+const register = [
+  [425, 23, 23],
+  [471, 121, 128],
+  [555, 294, 295],
+  [625, 407, 428],
+  [688, 496, 558],
+  [728, 566, 643],
+  [766, 671, 748],
+  [810, 928, 929],
+  [863, 1221, 1221],
+];
 export function cargo(m: Sculpt) {
   for (const side of [-1, 1] as const) {
     const id = side > 0 ? "R" : "L";
@@ -307,20 +342,27 @@ export function cargo(m: Sculpt) {
       const formal = style === "pressed",
         snug = style === "slim";
       const length = formal ? 952 : 875;
+      const finish = formal ? "dress" : snug ? "carbon" : "denim";
+      const scan = formal ? legScan : streetScan;
       const pattern = (u: number, t: number): Vertex => {
         const y = lerp(425, length, t),
           row = lerp(425, 863, t);
         const v = trousers(side, u, row);
         const [x, depth] = v.p;
         const by = v.uv![4] ?? 0;
-        const pixel = lerp(23, 1221, t);
-        const inside = section(legScan, pixel, 1),
-          outside = section(legScan, pixel, 2);
-        const across = lerp(
+        const pixel = formal ? lerp(23, 1221, t) : section(register, row, snug ? 2 : 1);
+        const inside = section(scan, pixel, 1),
+          outside = section(scan, pixel, 2);
+        const projected = lerp(
           Math.sin(Math.PI * u),
           0.5 - 0.5 * Math.cos(u * TAU),
           smooth(213, 388, pixel),
         );
+        // Roll the plate around the cylinder, leaving more pixels at
+        // grazing angles. Orthographic projection alone flattens the
+        // zipper pull and smears the last stitch across the entire hip.
+        const circumference = 1 - Math.abs(2 * u - 1);
+        const across = formal ? projected : lerp(projected, circumference, 0.68);
         const px = side * lerp(inside, outside, across);
         const split = smooth(505, 607, row);
         const calf = smooth(714, 820, row);
@@ -350,10 +392,28 @@ export function cargo(m: Sculpt) {
         };
       };
       const knee = (695 - 425) / (863 - 425);
-      m.patch("dress", 32, 37, (u, t) => pattern(u, t * knee), false, side < 0);
-      hipPocket(m, side, pattern);
+      m.patch(finish, 32, 37, (u, t) => pattern(u, t * knee), false, side < 0);
+      hipPocket(m, side, pattern, finish);
+      // Follow the same blend weights as the underlying cut. The welt
+      // covers the join between the front and back projections.
+      const welt = (start: number, end: number) => {
+        if (formal) return;
+        const edge = (t: number) => pattern(0.5, lerp(start, end, t));
+        m.cast = false;
+        m.tube(
+          "webbing",
+          5,
+          Math.ceil((end - start) * 60),
+          (t) => edge(t).p,
+          snug ? 1.91 : 2.45,
+          (t) => ({ joint: edge(t).joint, uv: [7, edge(t).p[2]] }),
+        );
+        m.cast = true;
+      };
+      welt((512 - 425) / 438, knee);
       m.part = "calf-" + style + id;
-      m.patch("dress", 32, 23, (u, t) => pattern(u, lerp(knee, 1, t)), false, side < 0);
+      m.patch(finish, 32, 23, (u, t) => pattern(u, lerp(knee, 1, t)), false, side < 0);
+      welt(knee, 0.96);
     }
   }
 }
