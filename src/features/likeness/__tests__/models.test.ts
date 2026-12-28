@@ -697,11 +697,19 @@ describe("the models packed for Studio", () => {
     expect(STRIDE).toBe(32);
     for (const file of ["board", detailFile("handR")]) {
       const { vertices } = readModel(bytes(file));
+      const nails = new Set<string>();
       const digits = new Set<number>(),
         thumbs = new Set<string>();
       for (let i = 0; i < vertices.length; i += STRIDE) {
         const flex = vertices[i + 11]!;
         const bone = BONES[vertices[i + 6]!]!;
+        if (vertices[i + 22] === FINISH.nail) nails.add(bone + ":" + flex);
+        if (flex < 8) {
+          if (vertices[i + 6] !== vertices[i + 7])
+            throw Error("Digit needs an independent bend on " + bone);
+          if (vertices[i + 22] === FINISH.nail && vertices[i + 23]! < 192)
+            throw Error("Nail outside tip");
+        }
         if (flex === 11) {
           thumbs.add(bone);
           // Progress on the thumb lives in the first of the two curl
@@ -716,6 +724,7 @@ describe("the models packed for Studio", () => {
       }
       expect([...thumbs].sort()).toEqual(["handL", "handR"]);
       expect(digits.size).toBe(8);
+      expect(nails.size).toBe(file === "board" ? 0 : 10);
     }
   });
   it("preserves independent moving assemblies, weapon tips and Magpie's two visor masks", () => {

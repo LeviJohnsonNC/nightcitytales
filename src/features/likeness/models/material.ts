@@ -97,11 +97,26 @@ void main() {
       }
     }
     else {
-      // A knuckle closes along an arc. Straight interpolation alone
-      // shortens the distal phalanx half way through the movement.
-      float t=hand[j/4][j%4];
-      vec2 arc=vec2(-16.,13.)*4.*t*(1.-t)*smoothstep(9.,76.,length(flex.yzw));
-      local+=flex.yzw*t+handPlane[j/4]*(fist ? curl/3. : arc);
+      // Open the finger about the moving bone centre. Interpolating
+      // opposite sides of a tightly curled tip would flatten the pad.
+      // Only digits use two identical joint IDs and store progress there.
+      float u=joints.z, t=hand[j/4][j%4];
+      mat2x3 plane=handPlane[j/4];
+      float bend=u*(.653+u*(3.557-1.2*u))+.34*(smoothstep(.36,.69,u)-smoothstep(.8,1.,u));
+      float relaxed=u*(.02+u*(1.084-.444*u));
+      float turn=fist?u*1.28:(relaxed-bend)*t;
+      float c=cos(turn), s=sin(turn);
+      mat2 rotate=mat2(c,s,-s,c);
+      vec2 across=transpose(plane)*n;
+      n+=plane*(rotate*across-across);
+      if(fist) local+=plane*(curl/3.);
+      else if(t>0.){
+        vec2 radius=flex.w*vec2(cos(bend),sin(bend));
+        vec2 arc=vec2(-16.,13.)*4.*t*(1.-t)*smoothstep(8.,75.,length(flex.yz));
+        vec3 edge=cross(plane[0],plane[1])*(j<4?1.:-1.);
+        float spread=(1.5-float(j%4))*20.6*.098*u;
+        local+=plane*(flex.yz*t+arc+rotate*radius-radius)+edge*spread*t;
+      }
     }
   }
   bool scruff=material.z==${F.scruff}.;
@@ -605,6 +620,16 @@ void main(){
       glossy=.23;hard=62.;
       if(!vex)base=chromeFinish(base,false,glossy,hard);
     }
+  }else if(part==${F.nail}){
+    vec2 st=uv.xy*.01;
+    vec3 skin=vex?vec3(.687,.469,.374):paint[1];
+    vec3 plate=texture(sleeves,uv.zw/vec2(1536.,1024.)).rgb;
+    float edge=abs(st.x-.5)*2.;
+    float bed=smoothstep(.12,.23,st.y+.088*edge*edge);
+    base=mix(skin,plate,.44+.09*(1.-bed));
+    base*=.84+.16*smoothstep(0.,.175,min(st.y,1.-edge));
+    base+=vec3(.094,.09,.078)*smoothstep(.862,.949,st.y+.04*edge);
+    glossy=.082;hard=42.;
   }else if(part==${F.frame}){
     base=vec3(.112,.115,.129);glossy=.21;hard=71.;
   }else if(part==${F.brass}){

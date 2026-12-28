@@ -370,29 +370,57 @@ function fingers(m: Sculpt, side: Side, hand: Bone, metal: boolean, gloves = fal
     ];
     return [section(path, t, 1), section(path, t, 2), section(path, t, 3)];
   };
-  const pad = (t: number, a: number, curled: boolean) => {
+  const pad = (t: number, a: number, curled: boolean, lift = 0) => {
     const dir = unit(
       sub(thumb(Math.min(1, t + 0.001), curled), thumb(Math.max(0, t - 0.001), curled)),
     );
     const x = unit(cross(dir, [0, 0, 1])),
       z = cross(x, dir);
-    const r = (19.8 - 10.3 * t + 1.2 * bell(t - 0.7, 0.09)) * (1 - 0.91 * smooth(0.916, 1, t));
+    const r =
+      (19.8 - 10.3 * t + 1.2 * bell(t - 0.7, 0.09)) * (1 - 0.991 * smooth(0.916, 1, t)) + lift;
     return p(...add(thumb(t, curled), add(mul(x, Math.sin(a) * r), mul(z, Math.cos(a) * r))));
   };
+  // The source nail lies on the end of the flattened hand map. A
+  // round finger tapers there, smearing that little highlight across
+  // the pad. Wrap it on the back of the last phalanx instead.
+  const bare = !metal && !gloves && !m.room;
+  const nail = (axis: number, surface: (t: number, a: number, lift: number) => Vertex) => {
+    if (!bare) return;
+    m.patch(
+      "nail",
+      7,
+      6,
+      (u, v) => {
+        const x = 2 * u - 1;
+        const t = lerp(0.765 + 0.042 * x * x, 0.948 - 0.021 * x ** 4, v);
+        const a = axis + 0.728 * x * (0.91 + 0.09 * Math.sin(v * Math.PI));
+        const lift = 0.42 + 0.22 * (1 - x * x) + 0.18 * v;
+        return { ...surface(t, a, lift), uv: [100 * u, 100 * v, 248 + x * 8, 907 + 14 * v, 0] };
+      },
+      false,
+      side < 0,
+    );
+  };
+  const thumbPoint = (t: number, a: number, lift = 0): Vertex => {
+    const start = pad(t, a, false, lift);
+    return {
+      p: start,
+      flex: [11, ...sub(pad(t, a, true, lift), start)],
+      curl: [t * 40, 0],
+    };
+  };
+  nail(0.52, thumbPoint);
   m.ring(
     layer,
     13,
     18,
     (a, t) => {
-      const start = pad(t, a, false);
       return {
-        p: start,
+        ...thumbPoint(t, a),
         uv: metal
           ? [881 - 81 * t + Math.cos(a) * 9, 579 + t * 180]
-          : [246 + 72 * t + Math.cos(a) * 6, 579 + t * 187],
+          : [246 + (bare ? 63 : 72) * t + Math.cos(a) * 6, 579 + t * (bare ? 151 : 187)],
         occlusion: 0.96 - 0.21 * bell(t - 0.44, 0.048),
-        flex: [11, ...sub(pad(t, a, true), start)],
-        curl: [t * 40, 0],
       };
     },
     side < 0,
@@ -428,7 +456,7 @@ function fingers(m: Sculpt, side: Side, hand: Bone, metal: boolean, gloves = fal
           ]
     )[i]!;
     const reach = [-1, 4, -3, -16][i]!;
-    const joint = (state: "grip" | "extend" | "fist", t: number, a: number): V => {
+    const joint = (state: "grip" | "extend" | "fist", t: number, a: number, lift = 0): V => {
       const open = state === "extend";
       const rows =
         state === "fist"
@@ -462,7 +490,8 @@ function fingers(m: Sculpt, side: Side, hand: Bone, metal: boolean, gloves = fal
       const bend = section(rows, t, 3);
       const r =
         (11.8 - 2.68 * t - 0.55 * i + 0.62 * bell(t - 0.53, 0.079) + 0.52 * bell(t - 0.77, 0.065)) *
-        (1 - 0.91 * smooth(0.907, 1, t));
+          (1 - 0.991 * smooth(0.907, 1, t)) +
+        lift;
       const h = r * Math.sin(a);
       return [
         section(rows, t, 1) + Math.cos(bend) * h,
@@ -470,6 +499,20 @@ function fingers(m: Sculpt, side: Side, hand: Bone, metal: boolean, gloves = fal
         shift * (1 + (open ? 0.12 : 0.022) * t) + r * Math.cos(a),
       ];
     };
+    const fingerPoint = (t: number, a: number, lift = 0): Vertex => {
+      const grip = joint("grip", t, a, lift);
+      const fully = p(...grip);
+      // Hand-plane travel of the bone centre and signed distance
+      // around the shaft. The shader rotates that distance as it
+      // straightens a knuckle. Preserve the packed 32-byte stride.
+      const center = joint("grip", t, 0);
+      const [du, dv] = sub(joint("extend", t, 0), center);
+      const h = Math.sign(Math.sin(a)) * Math.hypot(grip[0] - center[0], grip[1] - center[1]);
+      const [dx, dy] = sub(joint("fist", t, a, lift), grip);
+      const k = (side > 0 ? 0 : 4) + i;
+      return { p: fully, joint: [hand, hand, t], flex: [k, du, dv, h], curl: [dx, dy] };
+    };
+    nail(Math.PI * 0.5, fingerPoint);
     const segment = (metalBand: boolean, from: number, to: number, n: number) => {
       m.ring(
         metalBand ? matte : layer,
@@ -477,12 +520,7 @@ function fingers(m: Sculpt, side: Side, hand: Bone, metal: boolean, gloves = fal
         n,
         (a, u) => {
           const t = lerp(from, to, u);
-          const grip = joint("grip", t, a);
-          const fully = p(...grip);
-          const d = sub(p(...joint("extend", t, a)), fully);
-          const [dx, dy] = sub(joint("fist", t, a), grip);
-          const k = (side > 0 ? 0 : 4) + i;
-          const row = lerp(metal ? 667 : 635, digit[3]!, t);
+          const row = lerp(metal ? 667 : 635, digit[3]! - (bare ? 32 : 0), t);
           const spread =
             (i === 3 ? 10.4 : 13.3) * Math.cos(a) * (1 - 0.75 * smooth(0.92, 1, t)) * side;
           const texture: Tex = [
@@ -493,10 +531,8 @@ function fingers(m: Sculpt, side: Side, hand: Bone, metal: boolean, gloves = fal
             smooth(0.38, -0.38, Math.sin(a)),
           ];
           return {
-            p: fully,
+            ...fingerPoint(t, a),
             uv: texture,
-            flex: [k, ...d],
-            curl: [dx, dy],
             occlusion: 0.96 - 0.13 * bell(t - 0.44, 0.059) - 0.13 * bell(t - 0.77, 0.065),
           };
         },

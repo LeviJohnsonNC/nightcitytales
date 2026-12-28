@@ -1,4 +1,4 @@
-**Models · 2026-12-28 08:58:03 UTC** · codex/night-city-character-models from e1928373, checked through 5b4ff522. [Evidence and checkpoints](character-models/PROGRESS.md). Inspect close detail on bare hands and carried props, refresh the offline cast gallery, capture play footage and run the full local and GitHub checks on #597.
+**Models · 2026-12-28 09:04:53 UTC** · codex/night-city-character-models from e1928373, checked through 9e18c968. [Evidence and checkpoints](character-models/PROGRESS.md). Check lower-body variation against the actual outfit descriptions, refine equipment, then refresh gallery, film play and run final gates for #597.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

@@ -54,7 +54,7 @@ export type Vertex = {
   occlusion?: number;
   /** In-plane offset from gripping to a fist, in mm. */
   curl?: readonly [number, number];
-  /** Flex index and displacement. Fingers extend from a grip, in mm. */
+  /** Flex index and displacement. Digits 0–7 carry in-plane travel and a signed radius in mm. */
   flex?: readonly [number, number, number, number];
 };
 export type Surface = (u: number, v: number) => Vertex;

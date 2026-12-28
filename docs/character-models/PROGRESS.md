@@ -331,3 +331,9 @@ Next — Finish heavy weapons, blades, bow and hand finishes, review actual game
 Fitted the support and leading hands to the two carrying bars, a bow, hilt and knife, leaving a shielded arm free. Kept the aim axis and solved the overhead roll continuously. In the 16 ms stance probe the SMG's peak single-step palm roll fell from 144° to 32° (snapsA/D). The authored CUT still moves quickly at its first key. Reviewed hiltD and rearD, including thumb placement and sleeve contact. gripFit3 passed 371 tests in 30 files, typecheck and targeted lint with the existing hot-reload warning. No campaign logic or shot timing changed.
 
 Next — Inspect close detail on bare hands and carried props, refresh the offline cast gallery, capture play footage and run the full local and GitHub checks on #597.
+
+## 2026-12-28 09:04:53 UTC · codex/night-city-character-models at 9e18c968
+
+The close camera exposed thin pads on half-open fingers. The original interpolation flattened the curved tips. The hand shader now rotates around each shaft and both sets of knuckles carry the moving surfaces, including a close-only nail bed on bare skin. The vertex stride stays at 32 and the combined packed board and hand models are smaller. Compared tipsA–F, hiltN, handsUpA/B and handIcons on Metal. knuckleFit passed 133 tests, types and targeted lint with one existing warning. Full review of the 37 outfits (garbA–C) showed repeated cargo pouches and boots.
+
+Next — Check lower-body variation against the actual outfit descriptions, refine equipment, then refresh gallery, film play and run final gates for #597.
