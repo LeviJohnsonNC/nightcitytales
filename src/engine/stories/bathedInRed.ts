@@ -328,6 +328,16 @@ export const BATHED_IN_RED: Story = {
 
     // What becomes of it.
     {
+      id: "end.home",
+      what: "take Dave home",
+      with: "dave",
+      at: "dock",
+      needs: { all: ["clear", "lilah.dead"] },
+      final: true,
+      ends: "dave",
+      says: "He can walk, if somebody else does the steering. He stops in the doorway, and he goes back, and he puts his second coat over her. “She was all ready to,” says Dave. “She looked at me, and she was all ready to.”",
+    },
+    {
       id: "end.truth",
       what: "have Lilah Deckard say it all to the camera",
       with: "lilah",
@@ -531,6 +541,10 @@ export const BATHED_IN_RED: Story = {
       over: "Roman Deckard is dead. Rowan does the potatoes.",
       after: [
         {
+          when: { all: ["lilah.dead"] },
+          is: "There were two coffins. He watched it on somebody’s agent, right to the end, and then he went and did the potatoes.",
+        },
+        {
           is: "They held a very expensive funeral for Mr. Novak, by mistake. Herschel went, and says that he has never known a man to have so many flowers.",
         },
         {
@@ -538,7 +552,7 @@ export const BATHED_IN_RED: Story = {
           is: "She wore a veil. It was as well, because she kept having to bite it. On Sundays somebody leaves a cake on a grate behind a deli.",
         },
         {
-          when: { not: ["lilah.told"] },
+          when: { not: ["lilah.told", "lilah.dead"] },
           is: "His mother stood at the front, very straight, with nobody next to her. He watched it on somebody’s agent. He has asked if you think that he should have told her. He asks quite often.",
         },
         {
@@ -612,7 +626,7 @@ export const BATHED_IN_RED: Story = {
     {
       id: "dave",
       title: "One correction",
-      over: "Dave lived. Lilah Deckard drank it.",
+      over: "Dave lived. Lilah Deckard did not.",
       news: [
         {
           headline: "Second tragedy for water family",
@@ -621,6 +635,11 @@ export const BATHED_IN_RED: Story = {
       ],
       after: [
         {
+          when: { all: ["clear"] },
+          is: "You had broken the rule, and it had very nearly worked. She had got as far as the door.",
+        },
+        {
+          when: { not: ["clear"] },
           is: "It was not quick. She had told him to look at the player, and not at her, so he did.",
         },
         {
@@ -633,13 +652,20 @@ export const BATHED_IN_RED: Story = {
       ],
       pay: [
         {
+          when: { all: ["clear"] },
+          share: 0.5,
+          says: "Half of it came from the Highcourt Plaza. She had left it at the desk, in an envelope, before anybody took her anywhere.",
+        },
+        {
           share: 0.5,
           says: "Half of it came through on its own, with a little red helmet where the name should be. “You were very fair,” it said.",
         },
       ],
       broker: -1,
       keeps: [
+        { when: { all: ["clear"] }, who: "dave", by: 3, is: "You held on until ten." },
         {
+          when: { not: ["clear"] },
           who: "dave",
           by: 2,
           is: "You chose him. He has never been chosen before. He wishes that you had not had to.",

@@ -634,6 +634,39 @@ export const DRUMMER_AND_THE_WHALE: Story = {
 
   endings: [
     {
+      id: "silent",
+      when: { all: ["drummer.dead"] },
+      title: "Quarter past six",
+      over: "Drummer is dead. On Sunday it rang, and nobody answered.",
+      after: [
+        {
+          is: "It asked six times. That was in the log, afterward. After the sixth it said that it would hold the line, and it is holding it.",
+        },
+        {
+          when: { all: ["fife.met"] },
+          is: "Fife has the notebooks. They are teaching themselves the code, off the first page, very slowly. They have got as far as “thank you”.",
+        },
+        {
+          is: "On the ninth floor somebody has watered his plant. All of them say that it was not them.",
+        },
+      ],
+      pay: [
+        {
+          share: 0.5,
+          says: "There was a tin on his shelf with the job’s name on it, and half of the money already counted out.",
+        },
+      ],
+      broker: -1,
+      keeps: [
+        {
+          when: { all: ["fife.met"] },
+          who: "fife",
+          by: -1,
+          is: "They know that you tried. They would rather not see you for a while.",
+        },
+      ],
+    },
+    {
       id: "over",
       title: "Everybody went home",
       over: "The war is over. It has been told.",

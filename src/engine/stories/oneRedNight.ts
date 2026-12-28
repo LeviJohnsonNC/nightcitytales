@@ -23,7 +23,7 @@ export const ONE_RED_NIGHT: Story = {
   goal: [
     {
       when: { all: ["down"] },
-      is: "Michael Deckard is on the ground, in the Red Knight’s armor. Decide what the city is told about who did what.",
+      is: "It was Michael Deckard in the Red Knight’s armor, and he is finished. Decide what the city is told about who did what.",
     },
     {
       when: { all: ["grove"] },
@@ -283,7 +283,7 @@ export const ONE_RED_NIGHT: Story = {
       needs: { all: ["down"], any: ["ab.tells", "raegan.tells"] },
       final: true,
       ends: "light",
-      says: "The helmet comes off, in front of a camera. It is a very good picture. He tries to smile for it. Behind him his daughter holds up a glass, and it shakes, and she says it again from the beginning.",
+      says: "The helmet comes off, in front of a camera. It is a very good picture. There is not a hair out of place. Behind him his daughter holds up a glass, and it shakes, and she says it again from the beginning.",
     },
     {
       id: "end.quiet",
@@ -439,9 +439,9 @@ export const ONE_RED_NIGHT: Story = {
             who: "knight",
             box: true,
             says: "Bring the Red Knight down, or break the box on his back",
-            met: "The armor went down on both knees in the silver leaves, just as he had said that somebody would. The visor came up by itself. There was a smell of limes. “Tiger,” said Michael Deckard. “Let’s be sensible.”",
+            met: "The armor went down on both knees in the silver leaves, just as he had said that somebody would. The visor came up by itself. There was a smell of limes. It was Michael Deckard, and he looked extremely surprised.",
             broke:
-              "The box on his back went out, and so did every red leaf in the place. The armor stopped where it was, with one arm up. Inside it somebody was banging to be let out. It was Michael Deckard.",
+              "The box on his back went out, and so did every red leaf in the place. The armor stopped where it was, with one arm up. It was a coffin with a man standing up in it, and the man was Michael Deckard.",
           },
         ],
         waves: [
