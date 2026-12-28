@@ -78,8 +78,11 @@ function entryText(raw: unknown): string | null {
  * Lifepath. Everything is optional: a character who skipped these still gets a
  * cast, just one with no personal history written onto it.
  */
-export function lifepathTiesFrom(character: FullCharacter): LifepathTies {
-  const general = (character.lifepath?.general ?? {}) as {
+export const lifepathTiesFrom = (character: Pick<FullCharacter, "lifepath">): LifepathTies =>
+  tiesIn(character.lifepath?.general);
+/** The same, off a general Lifepath nobody has saved yet. */
+export function tiesIn(lifepath: unknown): LifepathTies {
+  const general = (lifepath ?? {}) as {
     friends?: unknown;
     enemies?: unknown;
     tragicLove?: unknown;

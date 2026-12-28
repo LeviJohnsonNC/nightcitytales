@@ -32,6 +32,9 @@ const HANDLE_TABLES = [
   "life_goals",
 ];
 
+/** As many letters as a handle can have. */
+export const HANDLE_LONGEST = 24;
+
 /** How many suggestions the screen shows. */
 export const HANDLE_SUGGESTION_COUNT = 5;
 
@@ -71,7 +74,7 @@ export function parseHandles(text: string, legalName = ""): string[] {
       .replace(/^\s*(?:[-*•]|\d+[.)])\s*/, "")
       .replace(/^["“'‘]+|["”'’]+$/g, "")
       .trim();
-    if (!handle || handle.length > 24 || handle.split(/\s+/).length > 3) continue;
+    if (!handle || handle.length > HANDLE_LONGEST || handle.split(/\s+/).length > 3) continue;
     if (/[:.!?]$/.test(handle)) continue;
     if (legal && handle.toLowerCase() === legal) continue;
     if (out.some((h) => h.toLowerCase() === handle.toLowerCase())) continue;

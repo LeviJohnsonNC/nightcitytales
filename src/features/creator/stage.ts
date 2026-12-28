@@ -5,7 +5,7 @@
  * figure is there when somebody stands up, and closed on the way out. A device that
  * cannot draw it gets null, and the page falls back to a still.
  */
-import { Preview } from "@/features/likeness/preview";
+import { Preview, type Light } from "@/features/likeness/preview";
 import type { figureOfNow } from "./figureLook";
 
 type Look = ReturnType<typeof figureOfNow>;
@@ -21,6 +21,7 @@ export class Stage {
   private close = false;
   private still = reduced();
   private spin = 0;
+  private light: Light = "neon";
   state: StageState = "warming";
   private readonly told = new Set<() => void>();
 
@@ -77,6 +78,13 @@ export class Stage {
     this.close = close;
     this.look();
   }
+  /** The more metal, the colder the room looks on them. */
+  chill(cold: boolean) {
+    const light = cold ? "frost" : "neon";
+    if (light === this.light) return;
+    this.light = light;
+    this.look();
+  }
   turn(by: number) {
     this.angle += by;
     this.look();
@@ -101,7 +109,7 @@ export class Stage {
     this.look();
   }
   private look() {
-    if (this.state === "up") this.view.view(this.angle, this.close, "neon", this.still);
+    if (this.state === "up") this.view.view(this.angle, this.close, this.light, this.still);
   }
   /** One frame of them from the chest up, for the camera over the door. */
   shot(width: number, height: number): HTMLCanvasElement {
@@ -110,7 +118,7 @@ export class Stage {
     const print = document.createElement("canvas");
     [print.width, print.height] = [width, height];
     [canvas.width, canvas.height] = [width, height];
-    this.view.view(24, true, "neon", true);
+    this.view.view(24, true, this.light, true);
     print.getContext("2d")!.drawImage(canvas, 0, 0);
     [canvas.width, canvas.height] = [w, h];
     [this.angle, this.close, this.still] = [angle, close, still];

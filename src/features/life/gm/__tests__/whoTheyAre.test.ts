@@ -6,7 +6,7 @@ import { useChargenStore, type ChargenState } from "@/features/chargen/store";
 import { decide } from "@/features/creator/dice";
 import { CARDS, lineNow, LINE_MAX, rewrite, unmarked } from "@/features/creator/readback";
 import { ROLE_IDS } from "@/features/creator/roleCards";
-import { BUILT } from "@/features/creator/scenes";
+import { ANSWERED } from "@/features/creator/scenes";
 import { workAs } from "@/features/creator/answers";
 import { PACKET_BUDGET } from "@/features/narration/packetBudget";
 import { buildOpeningFacts } from "@/features/opening/openingContext";
@@ -61,7 +61,7 @@ function made(roleId: string, seed: number): void {
   store().reset();
   patch({ method: "complete_package", castPlan: { seed, picks: {} } });
   const rng = seededRng(seed);
-  for (const page of BUILT) {
+  for (const page of ANSWERED) {
     patch(decide(page, store(), rng).patch);
     if (page !== "role") continue;
     store().selectRole(roleId);

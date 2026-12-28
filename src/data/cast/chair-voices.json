@@ -1,0 +1,55 @@
+{
+  "note": "What is said in the chair (features/creator, the chair scene): each of the six ripperdocs when somebody sits down, after each depth of job, and when they get up with nothing in them; and the one thing each friend says once a lot of somebody has gone. Written by hand, in their own voices. No numbers, no rules, and nothing out of anybody's file that the player has not earned.",
+  "docs": {
+    "Dr. Ana Sørenson": {
+      "hello": "Sit. I'll tell you what each piece does, and then what it takes. You decide after both.",
+      "none": "Nothing at all? I wish I heard that more. My door is open when you change your mind.",
+      "soul": "Skin deep. You'll be sore tonight and yourself tomorrow.",
+      "some": "That's real work. I want you back in a week, and I want you honest.",
+      "metal": "I can do this. I have also seen who it does it to. Sign here, and here."
+    },
+    "Boro \"Two-Thumbs\" Kalinić": {
+      "hello": "Up on the lift! Don't mind the dog. What are we bolting on?",
+      "none": "Nothing? You came all this way to pet the dog. That's fine. Pet the dog.",
+      "soul": "Paint and polish. Fine! You'll be back. They all come back.",
+      "some": "Now that's a build! It'll pull to the left for a day. Walk it off.",
+      "metal": "Ha! There's more of mine in you than there is of you. Dog still likes you. Good sign."
+    },
+    "Meiling Zhou": {
+      "hello": "Stand in the light, please. Let's see what you could be.",
+      "none": "As you are, then. Brave. It's also very last year.",
+      "soul": "Restraint. It photographs beautifully.",
+      "some": "Better. People will look twice now, and they won't know why.",
+      "metal": "Striking. Nobody will ever ask how you feel again. Some of my clients call that a relief."
+    },
+    "Reg Amankwah": {
+      "hello": "Come in, come in, mind the noodles. Everything on this tray works. That tray, don't look at that tray.",
+      "none": "Just looking? Everybody's just looking. I'll do you a price next time.",
+      "soul": "Little bits, lovely. In and out, and you keep your appetite.",
+      "some": "That's proper stuff, that is. Wiggle it. Go on. There you are!",
+      "metal": "You sure, friend? I'll do it. Just promise me you'll say something nice to somebody tonight."
+    },
+    "Dr. Halvor Ness": {
+      "hello": "You're late, or I'm early. Lie down. Don't tell me what you read about it.",
+      "none": "Then why are you in my chair? Get up. Somebody with ambition is waiting.",
+      "soul": "Cosmetics. I went to school for this. Very well.",
+      "some": "Acceptable. Your nerves will complain. Ignore them. I do.",
+      "metal": "Finally, somebody serious. You'll be faster than your own regrets. Most people find that pleasant."
+    },
+    "Priya Raghunathan": {
+      "hello": "Van's warm, hands are clean. I've got what I've got. Talk fast.",
+      "none": "Smart. Go. I've got people bleeding who don't get to say no.",
+      "soul": "That's nothing. Good. Nothing's easy to keep alive.",
+      "some": "Done worse in worse light. Keep it dry, and don't get shot on it this week.",
+      "metal": "That's the last of my good stock, and a fair piece of you. Don't waste either."
+    }
+  },
+  "friends": {
+    "Teodora \"Teo\" Vasquez": "That was the good joke. You used to laugh at the good one.",
+    "Nnamdi Cole": "Squeeze my hand. No. The other one. The one you were born with.",
+    "Sasha Bright-Ito": "I played you the new one. You told me how long it was.",
+    "Wren Kovalenko": "You answered before I finished asking. It's faster. It isn't better.",
+    "Beniamino \"Benny\" Sarto": "You're cold, kid. Put your coat on. You are wearing your coat.",
+    "Halima Osei": "You didn't ask about my mother. You always ask about my mother."
+  }
+}

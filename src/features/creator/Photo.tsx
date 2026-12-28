@@ -2,7 +2,8 @@ import { useChargenStore } from "@/features/chargen/store";
 import { uploadedAsset } from "@/features/chargen/art";
 import { POLAROID_WINDOW, WINDOW_BLEED } from "@/features/chargen/polaroidCrop";
 import { faceNow, outfitNow, wayOf } from "./answers";
-import { filmLeft, takePicture, useSignedIn } from "./camera";
+import { takePicture, useSignedIn } from "./camera";
+import { filmLeft } from "./film";
 import { outfitStill } from "./pictures";
 import { isOf, useSeat } from "./seat";
 

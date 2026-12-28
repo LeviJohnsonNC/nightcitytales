@@ -85,7 +85,7 @@
   min-height: 92px;
   padding: max(10px, env(safe-area-inset-top)) var(--pad) 8px;
 }
-.chair:not([data-page="meet"], [data-page="end"]) .say {
+.chair:not([data-page="meet"], [data-page="end"], [data-page="file"]) .say {
   padding-right: 96px;
 }
 .say-face {
@@ -1249,7 +1249,7 @@
       "scene file" minmax(0, 1fr)
       "dock dock" auto / minmax(0, 1fr) clamp(260px, 22vw, 340px);
   }
-  .chair[data-page="end"] {
+  .chair:is([data-page="end"], [data-page="file"]) {
     grid-template-columns: minmax(0, 1fr) 0;
   }
   .say {
@@ -1258,7 +1258,7 @@
     min-height: 108px;
     padding-block: 16px 10px;
   }
-  .chair:not([data-page="meet"], [data-page="end"]) .say {
+  .chair:not([data-page="meet"], [data-page="end"], [data-page="file"]) .say {
     padding-right: var(--pad);
   }
   .say-face {

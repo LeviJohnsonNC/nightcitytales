@@ -106,7 +106,9 @@ function checkSetup(input: RollCheckInput): CheckSetup {
     ],
     role: roleCheckModifiers({ campaign, character, skillId: pending.skillId }),
     kit: kitBonuses(
-      input.inventory.filter((row) => row.quantity > 0).map((row) => row.item_id),
+      [...input.inventory.filter((row) => row.quantity > 0), ...input.cyberware].map(
+        (row) => row.item_id,
+      ),
       pending.skillId,
     ),
     clothes: clothesFor(input),

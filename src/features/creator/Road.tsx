@@ -7,7 +7,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { useChargenStore } from "@/features/chargen/store";
-import { ACTS, furthest, isPage, PAGES, SCENES, type PageId } from "./scenes";
+import { ACTS, furthest, PAGES, SCENES } from "./scenes";
 import { goTo, isOf, useSeat } from "./seat";
 
 /** Four acts, how far along, and a way back to anything already answered. */
@@ -16,7 +16,8 @@ export function Road() {
   const { page, photo } = useSeat();
   const [open, setOpen] = useState(false);
   const reach = PAGES.indexOf(furthest(state, isOf(photo, state)));
-  const at = page === "end" ? PAGES.indexOf("end") : SCENES.findIndex((s) => s.id === page);
+  // Hearing it read back is the last of the night it follows.
+  const at = SCENES.findIndex((s) => s.id === (page === "end" ? "night" : page));
   const act = SCENES[at]?.act ?? 0;
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -24,7 +25,7 @@ export function Road() {
         <button
           type="button"
           className="road"
-          aria-label={`${ACTS[act]}. Scene ${Math.min(at + 1, SCENES.length)} of ${SCENES.length}. Open the list.`}
+          aria-label={`${ACTS[act]}. Scene ${at + 1} of ${SCENES.length}. Open the list.`}
         >
           {ACTS.map((name, i) => {
             const scenes = SCENES.filter((s) => s.act === i);
@@ -45,28 +46,24 @@ export function Road() {
             <section key={name}>
               <h3>{name}</h3>
               <ul>
-                {SCENES.filter((s) => s.act === i).map((scene) => {
-                  const built = isPage(scene.id);
-                  const open = built && PAGES.indexOf(scene.id as PageId) <= reach;
-                  return (
-                    <li key={scene.id}>
-                      {open ? (
-                        <button
-                          type="button"
-                          aria-current={scene.id === page ? "step" : undefined}
-                          onClick={() => {
-                            setOpen(false);
-                            goTo(scene.id as PageId);
-                          }}
-                        >
-                          {scene.name}
-                        </button>
-                      ) : (
-                        <span>{scene.name}</span>
-                      )}
-                    </li>
-                  );
-                })}
+                {SCENES.filter((s) => s.act === i).map(({ id, name }) => (
+                  <li key={id}>
+                    {PAGES.indexOf(id) <= reach ? (
+                      <button
+                        type="button"
+                        aria-current={id === page ? "step" : undefined}
+                        onClick={() => {
+                          setOpen(false);
+                          goTo(id);
+                        }}
+                      >
+                        {name}
+                      </button>
+                    ) : (
+                      <span>{name}</span>
+                    )}
+                  </li>
+                ))}
               </ul>
             </section>
           ))}

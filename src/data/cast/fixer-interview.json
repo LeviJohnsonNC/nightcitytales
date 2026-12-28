@@ -60,7 +60,11 @@
         "night": "Incident report. Everybody has one night like this. Leave nothing out.",
         "morning": "That is the face for the form. Not the first one. This one.",
         "read": "I will read it back. Stop me where it is wrong.",
-        "end": "Everything is in order, {handle}. I will keep this one. I burn most of them."
+        "end": "Correct, all of it. Your doctor is down the corridor. Declare whatever you come back with.",
+        "carry": "Personal effects. I have made a packing list. You may correct it.",
+        "filed": "That is the one I clip to the page. The other two I keep somewhere else.",
+        "home": "Address. Where do I send paper, and who do I send if you do not answer?",
+        "file": "Everything is in order, {handle}. I will keep this one. I burn most of them."
       }
     },
     "Marcus \"Tally\" Oyelaran": {
@@ -122,7 +126,11 @@
         "night": "Now tell me about the bad one. Everybody's got one. This drink's on me too.",
         "morning": "That's the face that walked in here tonight. Hold still, friend.",
         "read": "Let me read you back to you. Fix what I got wrong.",
-        "end": "That's you, {handle}, start to finish. Page is full. You owe me nothing. Yet."
+        "end": "That's you, all right. Now go see your ripper. I told them you're good for it.",
+        "carry": "I had a few things put in a bag for you. Go through it. No charge for the bag.",
+        "filed": "Now there's somebody people step around. First drink's still on me.",
+        "home": "And where are you sleeping? For the page. And in case I worry.",
+        "file": "That's you, {handle}, start to finish. Page is full. You owe me nothing. Yet."
       }
     },
     "Dinh Bao Tran": {
@@ -184,7 +192,11 @@
         "night": "The night it went wrong. Start at the door. There is always a door.",
         "morning": "That is the face the cameras will get. Hold still.",
         "read": "I say it back. If it is wrong, say so.",
-        "end": "Good. {handle}, you can go. Take the second door, not the first."
+        "end": "Good. That is who. Now what with. Your ripper has a chair free. Go.",
+        "carry": "Six things. Two hands. Anything that rattles stays here.",
+        "filed": "You look like you know where the doors are. Good.",
+        "home": "Where you sleep. I want to know how many ways out.",
+        "file": "Good. {handle}, you can go. Take the second door, not the first."
       }
     },
     "Rosalind Achebe": {
@@ -246,7 +258,11 @@
         "night": "Now the night you do not tell at parties. Tell it to me.",
         "morning": "Oh, darling. That is the face I can sell. Do not move.",
         "read": "Let me introduce you as I would to a client. Interrupt me.",
-        "end": "There. {handle}, I would hire you myself, and I am terribly hard to please."
+        "end": "Enchanting. Now, darling, your ripperdoc is waiting. Come back with something discreet. Or do not.",
+        "carry": "I took the liberty of packing, darling. Change whatever offends you.",
+        "filed": "Look at you. I could put that on an invitation.",
+        "home": "And where does one send flowers? I promise not to visit.",
+        "file": "There. {handle}, I would hire you myself, and I am terribly hard to please."
       }
     },
     "Yuri Pastrana": {
@@ -308,7 +324,11 @@
         "night": "Now a bad night. Not a funny one, eh? A really bad one.",
         "morning": "There! That's somebody I'd put behind a wheel. Don't smile!",
         "read": "Shut up, everybody! I'm telling a story. You, tell me if I get it wrong.",
-        "end": "That's my {handle}! That's family! Somebody bring this one a plate!"
+        "end": "That's a story! Now go see your ripper, eh? Come back with all your fingers. Or better ones!",
+        "carry": "I packed for you! Like my mother packs. Too much, and all of it useful.",
+        "filed": "Ha! Look out, everybody! Look what came through my door!",
+        "home": "Where do you sleep? A roof? A box? The back of a truck is no shame, eh?",
+        "file": "That's my {handle}! That's family! Somebody bring this one a plate!"
       }
     },
     "Kit Mwangi": {
@@ -370,7 +390,11 @@
         "night": "There's a gap in your file. One night. What happened?",
         "morning": "Hold on, this is the one. This is the one I'm keeping.",
         "read": "Okay, reading it back. Yell if I've got it wrong.",
-        "end": "File's done, {handle}. Best one I've had in months. Don't ask whose was worse."
+        "end": "Okay, that's the story. Your ripper's about to call you. Don't ask how I know.",
+        "carry": "I guessed what you'd carry. Tell me where I'm wrong. I bet it's the belt.",
+        "filed": "That's three. First night to now. You can watch it happen.",
+        "home": "Where do you crash? I'll find out anyway. Save me the afternoon.",
+        "file": "File's done, {handle}. Best one I've had in months. Don't ask whose was worse."
       }
     }
   }

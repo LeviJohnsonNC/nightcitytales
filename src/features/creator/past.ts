@@ -14,6 +14,7 @@ import {
   friendEntry,
   friendOf,
   friendsOffered,
+  generateCast,
   nightLeft,
   nightOfTheirs,
   originOf,
@@ -37,6 +38,7 @@ import {
   type YourPeople,
 } from "@/engine";
 import type { Likeness } from "@/engine/likeness";
+import { tiesIn } from "@/features/campaign/castSeeding";
 import type { PortraitMoment } from "@/features/chargen/portraitPrompt";
 import { SAYINGS_PICKED } from "@/engine";
 import type { ChargenState } from "@/features/chargen/store";
@@ -108,6 +110,18 @@ export function pinUp(state: ChargenState, pin: Pin, id: string): Patch {
 }
 
 export const dangerSays = (danger: number) => dangerOf(danger);
+
+/** The people the campaign will be seeded with, from the same plan and the same answers. */
+export const castNow = (state: ChargenState) =>
+  state.castPlan
+    ? generateCast({
+        seed: state.castPlan.seed,
+        ties: tiesIn(state.lifepath.general),
+        picks: state.castPlan.picks,
+      })
+    : [];
+/** The ripperdoc they will go on knowing. */
+export const docNow = (state: ChargenState) => castNow(state).find((m) => m.role === "ripperdoc");
 
 // ── What they're made of ─────────────────────────────────────────────────
 

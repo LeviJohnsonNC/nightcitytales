@@ -9,6 +9,7 @@ import {
   dangerOf,
   fixerCandidates,
   HAIRCUTS,
+  KIT_SLOTS,
   mannerOf,
   nightLeft,
   nightOf,
@@ -18,9 +19,11 @@ import {
   presetsFor,
   SAYINGS_PICKED,
   sexLabel,
+  SHELF,
   STAT_ORDER,
   statThrown,
   throwAge,
+  throwAmong,
   throwAgain,
   throwFace,
   throwFaceOf,
@@ -52,7 +55,18 @@ import {
   wanting,
 } from "./past";
 import { ROLE_IDS, ROLE_NAME } from "./roleCards";
-import type { BuiltScene } from "./scenes";
+import type { PageId } from "./scenes";
+import {
+  doorsNow,
+  haveDone,
+  haveNone,
+  jobsNow,
+  moveIn,
+  pack,
+  putDown,
+  repack,
+  swapsFor,
+} from "./street";
 
 export type Tumble = {
   label: string;
@@ -68,7 +82,7 @@ export type Decision = {
   role?: string;
 };
 
-export function decide(page: BuiltScene, state: ChargenState, rng: RNG): Decision {
+export function decide(page: PageId, state: ChargenState, rng: RNG): Decision {
   const dice: Tumble[] = [];
   const say = <T>(
     label: string,
@@ -186,6 +200,35 @@ export function decide(page: BuiltScene, state: ChargenState, rng: RNG): Decisio
     }
     case "night":
       return theRest(state, rng);
+    case "chrome": {
+      const open = jobsNow(state).filter((job) => !job.locked);
+      if (!open.length) return { dice, patch: haveNone(state) };
+      const thrown = throwAmong(open, rng);
+      return { dice, patch: haveDone(state, say("The doc's idea", thrown, thrown.value.name)) };
+    }
+    case "carry": {
+      // Out of the bag as it was packed, one pocket at a time, with what is left each time.
+      let patch = repack(state);
+      for (const { id, name } of KIT_SLOTS) {
+        const now = { ...state, ...patch };
+        const fits = swapsFor(now, id).filter((o) => !o.short);
+        // Nothing to throw for when there is only the one.
+        if (fits.length < 2) continue;
+        const thrown = throwAmong(fits, rng);
+        patch = { ...patch, ...pack(now, id, say(name, thrown, thrown.value.name).id) };
+      }
+      return { dice, patch };
+    }
+    case "home": {
+      const door = throwOver(doorsNow(state), 6, rng);
+      const thing = throwOver(SHELF, 10, rng);
+      const patch = moveIn(say("Your door", door, door.value.place));
+      say("On the shelf", thing, thing.value.name);
+      return { dice, patch: { ...patch, ...putDown(state, thing.value.value) } };
+    }
+    case "end":
+    case "file":
+      return { dice, patch: {} };
   }
 }
 /** Throw one of their ten again, if there is a throw left for it. */

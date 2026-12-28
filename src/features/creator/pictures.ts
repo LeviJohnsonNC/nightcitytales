@@ -5,6 +5,7 @@
  * `moment-<role>.webp` and its loop `moment-<role>.mp4`, and `way-<role>-<way>`. A slot
  * nobody has painted yet shows something the game already owns, never an empty box.
  */
+import { placeDossier } from "@/features/atlas/placeDossiers";
 import { uploadedAsset } from "@/features/chargen/art";
 import { fixerVoice } from "@/features/chargen/interview";
 import { wayArtName } from "@/features/chargen/SkillWays";
@@ -77,7 +78,7 @@ export function wayPicture(role: string, way: string): Picture {
   const painted = uploadedAsset(wayArtName(role, way));
   if (painted) return { src: painted };
   const place = WAYS[role]?.[way]?.at ?? "the-glen";
-  return { src: `/images/places/${place}.webp`, small: `/images/places/${place}-640.webp` };
+  return placePicture(place);
 }
 
 export const outfitStill = (outfit: string, frame: "straight" | "curved"): string =>
@@ -86,15 +87,38 @@ export const outfitStill = (outfit: string, frame: "straight" | "curved"): strin
 /** A painting made for the creator, or somewhere in the city it would have been taken. */
 function placed(slot: string, place: string): Picture {
   const painted = uploadedAsset(slot);
-  return painted
-    ? { src: painted }
-    : { src: `/images/places/${place}.webp`, small: `/images/places/${place}-640.webp` };
+  return painted ? { src: painted } : placePicture(place);
 }
 export const originPicture = ({ id, place }: Origin): Picture =>
   placed(`origin-${id.replaceAll("_", "-")}`, place);
 export const wantPicture = ({ id, place }: Want): Picture => placed(`want-${id}`, place);
 export const nightPicture = (night: BadNight, beat: number): Picture =>
   placed(`night-${night.id}-${beat + 1}`, night.places[beat]!);
+
+/** The room with the chair in it, and what is on over it. */
+export const clinicPicture = (): Picture & { film: string | null } => ({
+  src: uploadedAsset("chair-clinic") ?? uploadedAsset("scene-chrome")!,
+  film: film("chair-clinic.mp4"),
+});
+/** What is behind each kind of door. */
+const DOORS: Record<string, string> = {
+  cube_hotel: "cube",
+  cargo_container: "container",
+  studio_apartment: "studio",
+  corporate_conapt: "corporate",
+};
+export const doorPicture = (kind: string): Picture => ({
+  src: uploadedAsset(`door-${DOORS[kind]}`) ?? `/images/homes/${DOORS[kind]}.webp`,
+});
+/** Somewhere by its key in the atlas. Until it has a painting, the kind of place it is. */
+export function addressPicture({ placeKey, kind }: { placeKey: string; kind: string }): Picture {
+  const slug = placeDossier(placeKey)?.image;
+  return slug ? placePicture(slug) : doorPicture(kind);
+}
+export const placePicture = (place: string): Picture => ({
+  src: `/images/places/${place}.webp`,
+  small: `/images/places/${place}-640.webp`,
+});
 
 /** Whoever is behind a pin: the cast's own portraits, a face off the street, a keeper, or a thing. */
 export const personFace = (name: string): string => npcArtwork(findNpc(name)!).src;

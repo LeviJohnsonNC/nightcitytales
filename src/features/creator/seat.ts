@@ -16,10 +16,12 @@ import { decide, type Decision } from "./dice";
 import { actOut, nightNow } from "./past";
 import { CARDS } from "./readback";
 import { ROLE_IDS } from "./roleCards";
+import { filmLeft } from "./film";
 import { askOf, furthest, isPage, nextPin, PAGES, type PageId, type Showing } from "./scenes";
+import { chromeNow } from "./street";
 
-/** Who was standing there when a picture was taken, and on which side of the bad night. */
-export type Sitting = { basis: string; moment: PortraitMoment };
+/** Who was standing there when a picture was taken, what was in them, and how far along. */
+export type Sitting = { basis: string; moment: PortraitMoment; chrome: string };
 /** A picture. Until somebody has painted it, it is only what the camera saw. */
 export type Photo = Sitting & { src: string; painted: boolean };
 
@@ -43,6 +45,12 @@ type Seat = {
   came: { result: SkillCheckResult | null; landed: boolean } | null;
   /** The card being read back. */
   card: number;
+  /** Who is signed in, on the page that makes characters for keeps. Null on the test page. */
+  account: string | null;
+  /** On the way out with it: into the city, or onto the roster for another night. */
+  leaving: "play" | "roster" | null;
+  /** Why it could not be saved, the last time that was tried. */
+  refused: string | null;
 };
 const EMPTY: Seat = {
   page: "meet",
@@ -57,6 +65,9 @@ const EMPTY: Seat = {
   pin: null,
   came: null,
   card: 0,
+  account: null,
+  leaving: null,
+  refused: null,
 };
 export const useSeat = create<Seat>(() => EMPTY);
 
@@ -75,17 +86,32 @@ export function rolesDealt(seed: number): string[] {
 export const isOf = (photo: Photo | null, state: ChargenState): boolean =>
   photo !== null && photo.basis === lookBasis(state);
 
+/** What is in them, for telling one picture's chrome from another's. */
+export const chromeIn = (state: ChargenState): string =>
+  chromeNow(state)
+    .map((l) => l.itemId)
+    .sort()
+    .join();
+/** Whether the picture will do for the file: them with all of it in, or the last of the film. */
+const filed = (photo: Photo | null, state: ChargenState): boolean =>
+  !!photo &&
+  isOf(photo, state) &&
+  ((photo.moment === "file" && photo.chrome === chromeIn(state)) ||
+    (photo.painted && filmLeft(state.portraitGenerations) === 0));
+
 /** What the page has up, for the button and for whoever is across the table. */
 export function showingNow(state: ChargenState, seat: Seat): Showing {
   const photographed = isOf(seat.photo, state);
   return {
     role: seat.front,
     photographed,
-    morning: photographed && seat.photo?.moment === "morning",
+    morning: photographed && seat.photo?.moment !== "door",
+    filed: filed(seat.photo, state),
     developing: seat.painting !== null,
     pin: seat.pin,
     came: seat.came !== null,
     card: seat.card,
+    account: !!seat.account,
   };
 }
 export const askNow = () => {
@@ -102,16 +128,17 @@ export function sitDown() {
     method: "complete_package",
     castPlan: { seed, picks: {} },
   });
-  useSeat.setState({ ...EMPTY, front: rolesDealt(seed)[0]! });
+  useSeat.setState(({ account }) => ({ ...EMPTY, account, front: rolesDealt(seed)[0]! }));
 }
 
 export function goTo(page: PageId) {
-  const { photo, front, throwing, landed } = useSeat.getState();
+  const { photo, front, throwing, landed, page: from } = useSeat.getState();
   // Walking away from dice in the air does not call them back.
   if (throwing && !landed) useChargenStore.getState().patch(throwing.patch);
   const state = useChargenStore.getState();
   // A page past an answer that has since been taken back is not there yet.
   const reach = PAGES.indexOf(furthest(state, isOf(photo, state)));
+  const end = PAGES.indexOf("end");
   useSeat.setState({
     page: PAGES[Math.min(reach, PAGES.indexOf(page))]!,
     looking: false,
@@ -120,13 +147,16 @@ export function goTo(page: PageId) {
     front: page === "role" && state.roleId ? state.roleId : front,
     pin: nextPin(state),
     came: null,
-    card: 0,
+    refused: null,
+    // Coming back to the end of the story, it has been read.
+    card: page === "end" && PAGES.indexOf(from) > end ? CARDS.length : 0,
   });
 }
 /** On to the next page or back to the last. Reading back turns its own cards first. */
 export const step = (by: 1 | -1) => {
   const { page, card } = useSeat.getState();
-  if (page === "end" && card + by >= 0) return useSeat.setState({ card: card + by });
+  if (page === "end" && card + by >= 0 && card + by <= CARDS.length)
+    return useSeat.setState({ card: card + by });
   const at = PAGES.indexOf(page) + by;
   if (PAGES[at]) goTo(PAGES[at]);
 };
@@ -186,7 +216,8 @@ function readPhoto(raw: unknown): Photo | null {
   if (typeof src !== "string" || !src.startsWith("data:image/") || typeof basis !== "string")
     return null;
   const moment = PORTRAIT_MOMENTS.find((m) => m === v["moment"]) ?? PORTRAIT_MOMENTS[0];
-  return { src, basis, moment, painted: v["painted"] === true };
+  const chrome = typeof v["chrome"] === "string" ? v["chrome"] : "";
+  return { src, basis, moment, chrome, painted: v["painted"] === true };
 }
 
 const KEY = "nct.test-create.v1";

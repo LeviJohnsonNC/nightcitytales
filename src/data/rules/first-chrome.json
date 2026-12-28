@@ -1,0 +1,216 @@
+{
+  "houseRule": true,
+  "_source": "Ours. The book prints what every piece costs and what it takes out of somebody (catalog.json); it never says which ones to start with. One list for each Role, taken one step at a time: a deeper job is everything in the one before it, and more.",
+  "note": "`leave` is the least Humanity a job may leave somebody with. The three jobs stop there; picking pieces by hand may go as low as the book lets anybody. `cold` is how much of it can go, as a share, before the people who love them say something. Foundations a piece needs are fitted with it and never have to be listed. `parts` is what each part of the body shows when it is touched. `notHere` is what this chair does not put in anybody on their first night.",
+  "leave": 10,
+  "cold": 0.33,
+  "jobs": [
+    {
+      "id": "soul",
+      "name": "Keep your soul"
+    },
+    {
+      "id": "some",
+      "name": "Some work"
+    },
+    {
+      "id": "metal",
+      "name": "More metal than meat"
+    }
+  ],
+  "roles": {
+    "rockerboy": {
+      "soul": {
+        "says": "Hair and skin that change with the song.",
+        "adds": ["techhair", "chemskin", "light_tattoo"]
+      },
+      "some": {
+        "says": "You hear the room breathe in. No bang stops you.",
+        "adds": ["cyberaudio_suite", "level_damper"]
+      },
+      "metal": {
+        "says": "A silver arm, and a voice they can't buy.",
+        "adds": ["cyberarm", "audiovox"]
+      }
+    },
+    "solo": {
+      "soul": {
+        "says": "Gas and truth drugs just make you cough.",
+        "adds": ["nasal_filters", "toxin_binders"]
+      },
+      "some": {
+        "says": "The world slows down. You don't.",
+        "adds": ["neural_link", "sandevistan"]
+      },
+      "metal": {
+        "says": "Blades in both hands, and nothing in them shows.",
+        "adds": ["wolvers"]
+      }
+    },
+    "netrunner": {
+      "soul": {
+        "says": "Wrist to wall, and you're inside.",
+        "adds": ["neural_link", "interface_plugs", "emp_threading"]
+      },
+      "some": {
+        "says": "An arm that never shakes.",
+        "adds": ["cyberarm"]
+      },
+      "metal": {
+        "says": "The deck goes in the arm. The arm goes in everything.",
+        "adds": ["cyberarm_cyberdeck"]
+      }
+    },
+    "tech": {
+      "soul": {
+        "says": "Every screwdriver you own, in one finger.",
+        "adds": ["tool_hand", "skinwatch"]
+      },
+      "some": {
+        "says": "An arm that can tell you what's wrong with anything.",
+        "adds": ["cyberarm", "cyberarm_techscanner"]
+      },
+      "metal": {
+        "says": "And a grenade tube, because sometimes it won't open.",
+        "adds": ["popup_grenade_launcher"]
+      }
+    },
+    "medtech": {
+      "soul": {
+        "says": "Nothing you breathe or swallow at work goes home with you.",
+        "adds": ["nasal_filters", "toxin_binders", "biomonitor"]
+      },
+      "some": {
+        "says": "You lay a hand on them and you know.",
+        "adds": ["cyberarm", "cyberarm_medscanner"]
+      },
+      "metal": {
+        "says": "You see the artery before you see the face.",
+        "adds": ["cybereye", "targeting_scope"]
+      }
+    },
+    "media": {
+      "soul": {
+        "says": "Eyes any color, and a pocket nobody finds.",
+        "adds": ["shift_tacts", "subdermal_pocket"]
+      },
+      "some": {
+        "says": "You hear the lie, and the man behind the door.",
+        "adds": ["cyberaudio_suite", "voice_stress_analyzer", "amplified_hearing"]
+      },
+      "metal": {
+        "says": "Look at it, and it's on tape.",
+        "adds": ["cybereye", "microvideo"]
+      }
+    },
+    "exec": {
+      "soul": {
+        "says": "For dinners where somebody might have paid the cook.",
+        "adds": ["biomonitor", "toxin_binders", "nasal_filters"]
+      },
+      "some": {
+        "says": "Your phone's in your head. So is a lie detector.",
+        "adds": ["cyberaudio_suite", "internal_agent", "voice_stress_analyzer"]
+      },
+      "metal": {
+        "says": "A suit that stops bullets, and then the suit you're wearing.",
+        "adds": ["skin_weave"]
+      }
+    },
+    "lawman": {
+      "soul": {
+        "says": "The badge glows under the skin. Gas is just weather.",
+        "adds": ["light_tattoo", "nasal_filters"]
+      },
+      "some": {
+        "says": "You hear them lie, and you hear them load.",
+        "adds": ["cyberaudio_suite", "voice_stress_analyzer", "amplified_hearing"]
+      },
+      "metal": {
+        "says": "A riot shield that folds into your arm.",
+        "adds": ["cyberarm", "popup_shield"]
+      }
+    },
+    "fixer": {
+      "soul": {
+        "says": "A pocket in the skin. Nobody pats that down.",
+        "adds": ["subdermal_pocket", "skinwatch"]
+      },
+      "some": {
+        "says": "Six calls at once, and you know who's lying.",
+        "adds": ["cyberaudio_suite", "internal_agent", "voice_stress_analyzer"]
+      },
+      "metal": {
+        "says": "One eye that's done being polite.",
+        "adds": ["cybereye", "cybereye_dartgun"]
+      }
+    },
+    "nomad": {
+      "soul": {
+        "says": "Family ink that glows, and lungs that don't mind dust.",
+        "adds": ["light_tattoo", "nasal_filters"]
+      },
+      "some": {
+        "says": "A hand that flies off, grabs hold and pulls you up.",
+        "adds": ["cyberarm", "grapple_hand"]
+      },
+      "metal": {
+        "says": "Hit the brakes before the road has thought of it.",
+        "adds": ["neural_link", "kerenzikov"]
+      }
+    }
+  },
+  "parts": [
+    {
+      "id": "mind",
+      "name": "Head",
+      "categories": ["neuralware"],
+      "items": []
+    },
+    {
+      "id": "eyes",
+      "name": "Eyes",
+      "categories": ["cyberoptics"],
+      "items": []
+    },
+    {
+      "id": "ears",
+      "name": "Ears",
+      "categories": ["cyberaudio"],
+      "items": []
+    },
+    {
+      "id": "skin",
+      "name": "Skin",
+      "categories": ["fashionware", "external"],
+      "items": []
+    },
+    {
+      "id": "inside",
+      "name": "Inside",
+      "categories": ["internal", "borgware"],
+      "items": []
+    },
+    {
+      "id": "arms",
+      "name": "Arms",
+      "categories": ["cyberlimbs"],
+      "items": []
+    },
+    {
+      "id": "legs",
+      "name": "Legs",
+      "categories": [],
+      "items": [
+        "cyberleg",
+        "standard_foot",
+        "grip_foot",
+        "jump_booster",
+        "skate_foot",
+        "talon_foot",
+        "web_foot"
+      ]
+    }
+  ],
+  "notHere": ["midnight_lady", "mr_studd", "contraceptive_implant"]
+}

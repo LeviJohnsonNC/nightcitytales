@@ -217,10 +217,27 @@ describe("the printed kit bonuses", () => {
   });
 
   it("names only Skills that exist", async () => {
-    const { KIT_BONUSES, getSkill } = await import("@/engine");
+    const { KIT_BONUSES, getSkill, CYBERWARE, GEAR } = await import("@/engine");
+    const sold = new Set([...GEAR, ...CYBERWARE].map((item) => item.id));
     for (const bonus of KIT_BONUSES) {
       for (const skill of bonus.skills) expect(() => getSkill(skill)).not.toThrow();
-      expect(() => getGear(bonus.item)).not.toThrow();
+      expect(sold, bonus.item).toContain(bonus.item);
+      if (bonus.with) expect(sold, bonus.with).toContain(bonus.with);
     }
+  });
+
+  it("counts chrome the way it counts gear, and one of the two when they have both", () => {
+    expect(kitBonuses(["voice_stress_analyzer"], "human_perception")).toEqual([
+      { label: "Voice Stress Analyzer", value: 2 },
+    ]);
+    expect(kitBonuses(["medscanner", "cyberarm_medscanner"], "first_aid")).toHaveLength(1);
+  });
+
+  it("waits for the other half of a pair, and for a third tattoo", () => {
+    expect(kitBonuses(["techhair"], "personal_grooming")).toEqual([]);
+    expect(kitBonuses(["techhair", "chemskin"], "personal_grooming")).toHaveLength(1);
+    const ink = (n: number) => Array.from({ length: n }, () => "light_tattoo");
+    expect(kitBonuses(ink(2), "wardrobe_style")).toEqual([]);
+    expect(kitBonuses(ink(3), "wardrobe_style")).toHaveLength(1);
   });
 });

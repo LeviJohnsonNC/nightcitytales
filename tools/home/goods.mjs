@@ -1,4 +1,5 @@
-// The pictures of what the furniture shops sell, for their counters (public/images/home-goods).
+// The pictures of what the furniture shops sell, for their counters, and of what somebody can
+// have on the shelf when they move in (public/images/home-goods).
 // Run `bun run dev`, then: node tools/home/goods.mjs [http://localhost:8080] [good ...]
 // Needs Playwright's Chromium and ImageMagick's `convert`. Run it again after changing a model.
 import { execFileSync } from "node:child_process";
@@ -20,7 +21,9 @@ await page.goto(`${base}/test-home`, { waitUntil: "domcontentloaded" });
 await page.waitForFunction(() => window.homeStage?.seen.ready, null, { timeout: 60000 });
 const goods = await page.evaluate(async () => {
   const { GOODS } = await import("/src/engine/homeRoom/index.ts");
-  return GOODS.filter((g) => g.shop).map((g) => g.id);
+  const { SHELF } = await import("/src/engine/firstDoors.ts");
+  const keepsakes = new Set(SHELF.map((thing) => thing.stands));
+  return GOODS.filter((g) => g.shop || keepsakes.has(g.id)).map((g) => g.id);
 });
 for (const id of asked.length ? asked : goods) {
   const url = await page.evaluate(

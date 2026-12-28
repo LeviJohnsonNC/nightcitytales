@@ -43,7 +43,7 @@ import {
 } from "../past";
 import { baseLine, CARDS, lineNow, rewrite, unmarked } from "../readback";
 import { ROLE_IDS } from "../roleCards";
-import { answered, askOf, BUILT, nextPin } from "../scenes";
+import { ANSWERED, answered, askOf, nextPin } from "../scenes";
 import { toldSoFar } from "../told";
 
 const store = () => useChargenStore.getState();
@@ -54,6 +54,8 @@ const showing = {
   photographed: true,
   developing: false,
   morning: false,
+  filed: false,
+  account: false,
   pin: null,
   came: false,
   card: 0,
@@ -101,7 +103,7 @@ describe("a character out of act two", () => {
       for (const roleId of ROLE_IDS) {
         store().reset();
         patch({ method: "complete_package", castPlan: { seed: round * 7 + 1, picks: {} } });
-        for (const page of BUILT) {
+        for (const page of ANSWERED) {
           patch(decide(page, store(), rng).patch);
           if (page === "role") store().selectRole(roleId);
           expect(answered(page, store(), true), page).toBe(true);
@@ -127,7 +129,7 @@ describe("a character out of act two", () => {
           expect(line.split("**").length % 2, line).toBe(1);
           expect(unmarked(line).split(/\s+/).length, line).toBeLessThanOrEqual(36);
         }
-        expect(toldSoFar(store(), true)).toHaveLength(BUILT.length);
+        expect(toldSoFar(store(), true)).toHaveLength(ANSWERED.length);
       }
   });
 

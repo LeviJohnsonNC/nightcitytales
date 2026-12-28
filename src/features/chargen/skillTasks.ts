@@ -12,7 +12,15 @@
  * that "takes actual training" is Professional, what an untrained person could
  * manage with luck is Everyday. A test holds every Skill to a line.
  */
-import { checkPercent, getDV, getSkill, skillBase, type SkillEntry, type StatKey } from "@/engine";
+import {
+  checkPercent,
+  getDV,
+  getSkill,
+  kitBonuses,
+  skillBase,
+  type SkillEntry,
+  type StatKey,
+} from "@/engine";
 import type { ChargenState } from "./store";
 
 export type SkillTask = {
@@ -92,10 +100,12 @@ export const SKILL_TASKS: Record<string, SkillTask> = {
   weaponstech: { task: "Clear a jam and tune a pistol", dv: "Difficult" },
 };
 
-/** A Skill line's odds at its task, or null before the STAT is known. */
+/** A Skill line's odds at its task, or null before the STAT is known. `carried` is whatever they
+ * have in them or on them that might help. */
 export function taskOdds(
   entry: SkillEntry,
   stats: ChargenState["stats"],
+  carried: readonly string[] = [],
 ): { task: string; dvName: string; percent: number } | null {
   const task = SKILL_TASKS[entry.skillId];
   if (!task) return null;
@@ -104,6 +114,12 @@ export function taskOdds(
   return {
     task: task.task,
     dvName: task.dv,
-    percent: checkPercent(skillBase(stat, entry.level), getDV(task.dv)),
+    percent: checkPercent(
+      kitBonuses(carried, entry.skillId).reduce(
+        (sum, b) => sum + b.value,
+        skillBase(stat, entry.level),
+      ),
+      getDV(task.dv),
+    ),
   };
 }

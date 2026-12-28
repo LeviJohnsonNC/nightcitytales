@@ -57,9 +57,14 @@ export type Sitdown = {
   night: string;
   /** Looking at the picture from the morning after. */
   morning: string;
-  /** Before they read it all back. */
+  /** Before they read it all back, and once they have: off to their ripperdoc. */
   read: string;
   end: string;
+  carry: string;
+  /** Looking at the picture for the file. */
+  filed: string;
+  home: string;
+  file: string;
 };
 
 /** The chapters the Lifepath is asked in. */

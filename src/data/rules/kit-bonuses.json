@@ -1,8 +1,8 @@
 {
-  "_source": "Cyberpunk RED Core Rulebook, the gear list (pp. 353-355), as transcribed into catalog.json's gear descriptions. The bonuses are printed; this file only says which Skill ids each printed sentence names, so the roll can carry them.",
+  "_source": "Cyberpunk RED Core Rulebook, the gear list (pp. 353-355) and the cyberware lists, as transcribed into catalog.json's descriptions. The bonuses are printed; this file only says which Skill ids each printed sentence names, so the roll can carry them.",
   "houseRule": false,
-  "_note": "A carried item adds its printed bonus to a Check with a named Skill. Two of the same item do not stack, and the largest bonus per Skill applies. Conditional bonuses the rules leave to a GM (the Agent's '+2 to Wardrobe and Style under some circumstances') are left out rather than guessed at, because nothing in the engine can say when the circumstance holds.",
-  "_scopeNote": "The Techscanner's printed '+2 to multiple TECH-based Skills' is read as the Tech repair Skills the rules name (Basic Tech, Cybertech, Electronics/Security Tech, Weaponstech, Land/Sea/Air Vehicle Tech) — the same list catalog.json's _rules.repairSkills cites. Confirm against the printed page.",
+  "_note": "A carried item, or a piece of chrome that is fitted, adds its printed bonus to a Check with a named Skill. `with` is what else has to be there for it, and `of` is how many of it there have to be. Two of the same item do not stack, and the largest bonus per Skill applies. Conditional bonuses the rules leave to a GM (the Agent's '+2 to Wardrobe and Style under some circumstances', Amplified Hearing's 'for hearing Checks') are left out rather than guessed at, because nothing in the engine can say when the circumstance holds. An AudioVox is the voice they have, so it is always in use.",
+  "_scopeNote": "An Internal Agent is an Agent. The Techscanner's printed '+2 to multiple TECH-based Skills' is read as the Tech repair Skills the rules name (Basic Tech, Cybertech, Electronics/Security Tech, Weaponstech, Land/Sea/Air Vehicle Tech) — the same list catalog.json's _rules.repairSkills cites. Confirm against the printed page.",
   "bonuses": [
     { "item": "agent", "skills": ["library_search"], "value": 2 },
     { "item": "medscanner", "skills": ["first_aid", "paramedic"], "value": 2 },
@@ -18,6 +18,36 @@
         "air_vehicle_tech"
       ],
       "value": 2
-    }
+    },
+    { "item": "internal_agent", "skills": ["library_search"], "value": 2 },
+    {
+      "item": "voice_stress_analyzer",
+      "skills": ["human_perception", "interrogation"],
+      "value": 2
+    },
+    { "item": "toxin_binders", "skills": ["resist_torture_drugs"], "value": 2 },
+    {
+      "item": "image_enhance",
+      "skills": ["perception", "lip_reading", "conceal_reveal_object"],
+      "value": 2
+    },
+    { "item": "audiovox", "skills": ["acting", "play_instrument"], "value": 2 },
+    { "item": "cyberarm_medscanner", "skills": ["first_aid", "paramedic"], "value": 2 },
+    {
+      "item": "cyberarm_techscanner",
+      "skills": [
+        "basic_tech",
+        "cybertech",
+        "electronics_security_tech",
+        "weaponstech",
+        "land_vehicle_tech",
+        "sea_vehicle_tech",
+        "air_vehicle_tech"
+      ],
+      "value": 2
+    },
+    { "item": "techhair", "with": "chemskin", "skills": ["personal_grooming"], "value": 2 },
+    { "item": "light_tattoo", "of": 3, "skills": ["wardrobe_style"], "value": 2 },
+    { "item": "superchrome_covering", "skills": ["wardrobe_style"], "value": 2 }
   ]
 }

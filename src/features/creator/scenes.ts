@@ -1,9 +1,9 @@
 /**
  * The scenes a new character is made in, and what the one lit button says in each.
  *
- * Four acts, fifteen scenes (docs/character-creation-plan.md). The first eleven are built;
- * the rest are listed so the road shows how long it is. What a scene still needs is
- * decided here and nowhere else, so the button, the road and the dice agree.
+ * Four acts, fifteen scenes (docs/character-creation-plan.md), and between the third act and
+ * the fourth the fixer reads it all back. What a scene still needs is decided here and
+ * nowhere else, so the button, the road and the dice agree.
  */
 import {
   nightLeft,
@@ -19,6 +19,7 @@ import { youOf } from "./answers";
 import { originNow, peopleNow, saidNow, wantNow } from "./past";
 import { CARDS } from "./readback";
 import { ROLE_NAME } from "./roleCards";
+import { canWalk, chromeNow, paidFor, shelfThingNow, weigh } from "./street";
 
 export const ACTS = ["The meet", "Your past", "What you're made of", "The street"] as const;
 
@@ -39,25 +40,15 @@ export const SCENES = [
   { id: "home", act: 3, name: "Where you sleep" },
   { id: "file", act: 3, name: "The file" },
 ] as const;
+/** Every scene there is something to answer in. The last is only the way out. */
+export const ANSWERED = SCENES.map((s) => s.id).filter((id) => id !== "file");
 export type SceneId = (typeof SCENES)[number]["id"];
 
-/** The scenes that can be played, and `end`, the page after the last of them. */
-export const BUILT = [
-  "meet",
-  "who",
-  "role",
-  "way",
-  "look",
-  "from",
-  "people",
-  "want",
-  "numbers",
-  "skills",
-  "night",
-] as const satisfies readonly SceneId[];
-export type BuiltScene = (typeof BUILT)[number];
-export type PageId = BuiltScene | "end";
-export const PAGES: readonly PageId[] = [...BUILT, "end"];
+/** Every page, in order. `end` is the end of the interview, where it is all read back. */
+export type PageId = SceneId | "end";
+export const PAGES: readonly PageId[] = SCENES.flatMap(({ id }) =>
+  id === "chrome" ? (["end", id] as const) : [id],
+);
 export const isPage = (id: unknown): id is PageId => PAGES.some((p) => p === id);
 
 /** What the page is showing that is not saved on the character yet. */
@@ -66,8 +57,10 @@ export type Showing = {
   role: string;
   /** Whether the picture on the file is of who is standing there now. */
   photographed: boolean;
-  /** Whether it was taken the morning after the bad night. */
+  /** Whether it was taken the morning after the bad night, or since. */
   morning: boolean;
+  /** Whether it is the one for the file: them as they walk out, chrome and all. */
+  filed: boolean;
   /** Whether that picture is still being painted. */
   developing: boolean;
   /** Whose pin is open on the board, or null for the board itself. */
@@ -76,16 +69,20 @@ export type Showing = {
   came: boolean;
   /** How far the reading back has got. One past the last card is everything at once. */
   card: number;
+  /** Whether there is a city to walk into from here: somebody signed in, on the real page. */
+  account: boolean;
 };
 /** A page nobody is on: only what is saved counts. */
 const NOTHING: Showing = {
   role: "",
   photographed: false,
   morning: false,
+  filed: false,
   developing: false,
   pin: null,
   came: false,
   card: 0,
+  account: false,
 };
 export type Ask = { ready: boolean; label: string };
 const ready = (label: string): Ask => ({ ready: true, label });
@@ -105,6 +102,8 @@ export const nextPin = (state: ChargenState): Pin | null => {
 
 /** What the lit button says: what it will do, or the one thing still missing. */
 export function askOf(page: PageId, state: ChargenState, showing: Showing): Ask {
+  const picture = (taken: boolean): Ask =>
+    ready(!taken ? "Take the picture" : showing.developing ? "Let it develop" : "Keep it");
   const fixer = state.castPlan?.picks.fixer;
   switch (page) {
     case "meet":
@@ -119,8 +118,7 @@ export function askOf(page: PageId, state: ChargenState, showing: Showing): Ask 
     case "way":
       return youOf(state).way ? ready("That's how I work") : missing("Pick how you work");
     case "look":
-      if (!showing.photographed) return ready("Take the picture");
-      return ready(showing.developing ? "Let it develop" : "Keep it");
+      return picture(showing.photographed);
     case "from":
       return originNow(state) ? ready("That's where I'm from") : missing("Pick where you're from");
     case "people": {
@@ -148,20 +146,29 @@ export function askOf(page: PageId, state: ChargenState, showing: Showing): Ask 
     case "night": {
       if (showing.came) return ready("Go on");
       if (!nightLeft(youOf(state).night).over) return missing("What do you do?");
-      if (!showing.morning) return ready("Take the picture");
-      return ready(showing.developing ? "Let it develop" : "Keep it");
+      return picture(showing.morning);
     }
     case "end":
-      if (showing.card >= CARDS.length) return ready("Start over");
+      if (showing.card >= CARDS.length) return ready("Go and get in the chair");
       return ready(showing.card === CARDS.length - 1 ? "That's me" : "Go on");
+    case "chrome":
+      if (!youOf(state).chair) return missing("Pick a job, or a part");
+      if (!canWalk(weigh(state))) return missing("Take something out");
+      return ready(chromeNow(state).length ? "That's enough of me" : "Leave me as I am");
+    case "carry":
+      return paidFor(state) ? picture(showing.filed) : missing("Put something back");
+    case "home":
+      return shelfThingNow(state) ? ready("That's my door") : missing("Put something on the shelf");
+    case "file":
+      return ready(showing.account ? "Enter Night City" : "Start over");
   }
 }
 
 const skillsCheck = (state: ChargenState) =>
   validateSkillEntries({ method: "complete_package", entries: state.skills });
 
-/** Whether a scene has been answered, as the character stands. */
-export function answered(page: BuiltScene, state: ChargenState, photographed: boolean): boolean {
+/** Whether a page has been answered, as the character stands. */
+export function answered(page: PageId, state: ChargenState, photographed: boolean): boolean {
   switch (page) {
     case "role":
       return !!state.roleId;
@@ -173,8 +180,15 @@ export function answered(page: BuiltScene, state: ChargenState, photographed: bo
       return numbersFit(state);
     case "skills":
       return askOf(page, state, NOTHING).ready && skillsCheck(state).valid;
+    // It has all been said by then. Hearing it back again is up to them.
+    case "end":
     case "night":
       return nightLeft(youOf(state).night).over;
+    // It comes packed, so it is done as soon as there is somebody to have packed it for.
+    case "carry":
+      return youOf(state).chair && paidFor(state);
+    case "file":
+      return false;
     default:
       return askOf(page, state, NOTHING).ready;
   }
@@ -187,6 +201,5 @@ function numbersFit(state: ChargenState): boolean {
 }
 
 /** The furthest page that can be opened: everything before it has an answer. */
-export function furthest(state: ChargenState, photographed: boolean): PageId {
-  return BUILT.find((page) => !answered(page, state, photographed)) ?? "end";
-}
+export const furthest = (state: ChargenState, photographed: boolean): PageId =>
+  PAGES.find((page) => !answered(page, state, photographed))!;

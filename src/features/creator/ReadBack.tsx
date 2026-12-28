@@ -108,7 +108,7 @@ function OneCard({ card }: { card: Card }) {
 }
 
 /** Everybody behind a pin, in a row. */
-function Crowd({ named }: { named?: boolean }) {
+export function Crowd({ named }: { named?: boolean }) {
   const state = useChargenStore();
   return (
     <span className="crowd">
@@ -169,7 +169,6 @@ function Everything() {
         </ul>,
       )}
       {want && part("want", `What you want: ${want.name.toLowerCase()}`, <Rungs of={want.rungs} />)}
-      <p className="you-are-next">That's as far as this goes for now. The rest isn't built yet.</p>
     </div>
   );
 }

@@ -38,8 +38,9 @@ export const MAX_PORTRAIT_GENERATIONS = 6;
 /** The size every portrait is generated at. The file's crop is worked out from it. */
 export const PORTRAIT_SIZE = { width: 1024, height: 1536 };
 
-/** The pictures the new creation has taken: off the fixer's door, and the morning after a bad night. */
-export const PORTRAIT_MOMENTS = ["door", "morning"] as const;
+/** The pictures creation takes: off the fixer's door, the morning after a bad night, and the
+ * one that goes on the file. */
+export const PORTRAIT_MOMENTS = ["door", "morning", "file"] as const;
 export type PortraitMoment = (typeof PORTRAIT_MOMENTS)[number];
 
 export type PortraitFacts = {
@@ -110,7 +111,7 @@ const SETTING_TABLES: Record<string, string[]> = {
 };
 
 /** Cyberware categories a stranger on the street could actually see. */
-const VISIBLE_CYBERWARE = new Set([
+export const VISIBLE_CYBERWARE = new Set([
   "cyberlimbs",
   "cyberoptics",
   "cyberaudio",
@@ -136,7 +137,7 @@ function buildFromBody(body: number | undefined): string | null {
   return "huge, slab-shouldered frame";
 }
 
-function humanityRead(loss: number): string | null {
+export function humanityRead(loss: number): string | null {
   if (loss <= 0) return null;
   if (loss <= 10) return "lightly chromed; still warm-eyed and clearly human";
   if (loss <= 25) return "visibly chromed; the expression has cooled";
@@ -328,8 +329,9 @@ const ROLE_BACKDROPS: Record<string, string> = {
 const DEFAULT_BACKDROP =
   "a hazy megacity street — a few illuminated windows and restrained signage dissolving into fog";
 
-/** Where they are caught instead, when creation asks for a picture of a moment. */
-const MOMENTS: Record<PortraitMoment, string> = {
+/** Where they are caught instead, when creation asks for a picture of a moment. The last one has
+ * no place of its own: it is them where they work, sat for and lit for it. */
+const MOMENTS: Partial<Record<PortraitMoment, string>> = {
   door: "a doorway in from the rain at night, into a back room where a fixer is waiting — wet neon on the street behind them, a strip light over the door, a warm lamp ahead on their face. They have just walked in and are deciding whether to sit down",
   morning:
     "a street at first light after the worst night of their life — flat grey dawn, wet concrete, one sign still buzzing behind them. The same person, up all night: tired eyes, a fresh graze, clothes creased and stained with rain. Hard, cold, honest light, and not beaten",
@@ -350,6 +352,10 @@ export function buildPortraitPrompt(facts: PortraitFacts, reference = false): st
   lines.push(
     `Backdrop: ${backdrop}. Soft focus behind the subject, but the props and light sources stay recognisable.`,
   );
+  if (facts.moment === "file")
+    lines.push(
+      "This is the finished picture, the one on their file: posed, a strong key light on the face, every piece of metal and cloth sharp.",
+    );
   if (facts.setting.length) {
     lines.push("Make the backdrop specifically theirs, from their own file:");
     for (const s of facts.setting) lines.push(`- ${s.label}: ${s.value}`);
