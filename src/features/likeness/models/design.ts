@@ -344,9 +344,9 @@ function cut(look: Look) {
     utility,
     ...cover,
     marks: new Float32Array([
-      cover.covered || f.hair === "bald"
+      f.hair === "bald"
         ? 0
-        : f.hair === "buzz"
+        : cover.covered || f.hair === "buzz"
           ? 2
           : sidepart ||
               ["fade", "mohawk", "undercut", "fall", "coils", "cascade", "spikes"].includes(style)
@@ -367,7 +367,15 @@ function cut(look: Look) {
       Number(parts.has("eyeL")),
       // A stable fraction from the actor’s registered eye line.
       ((Math.round(half * 7 + x + y * 3) + nose) % 37) / 37,
-      cover.covered ? 0 : sidepart ? (mirror ? 3 : 4) : hairline(style),
+      cover.covered
+        ? f.hair === "buzz" || f.hair === "fade"
+          ? 6
+          : 8
+        : sidepart
+          ? mirror
+            ? 3
+            : 4
+          : hairline(style),
     ]),
     hair: new Float32Array([
       f.length === "shorter" ? -1 : f.length === "longer" ? 1 : 0,

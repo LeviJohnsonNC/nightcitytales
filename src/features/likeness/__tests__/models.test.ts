@@ -489,6 +489,38 @@ describe("the models packed for Studio", () => {
     expect(design({ ...CAST.mercy.look, likeness: BASE_FACE }).parts).not.toContain("apron");
     expect(design({ ...CAST.bulwark.look, likeness: BASE_FACE }).armor).toBeUndefined();
   });
+  it("shows the wearer's own ends below headgear on both frames and both mesh tiers", () => {
+    const banks = ["board", "detail"].map(namesIn);
+    const tails = {
+      curls: "hat-curls",
+      afro: "hat-curls",
+      bob: "hat-bob",
+      long: "hat-long",
+      ponytail: "tieback",
+      braids: "hat-braids",
+    };
+    const helmet = reviewDweller(
+      new URLSearchParams({ model: "ember", head: "kevlar", guns: "" }),
+    )!.appearance;
+    for (const build of ["m", "w"] as const)
+      for (const hair of CUTS) {
+        const look = design({
+          ...helmet,
+          build,
+          likeness: { ...helmet.likeness!, hair, frame: build === "m" ? "straight" : "curved" },
+        });
+        const wanted = Object.hasOwn(tails, hair) ? tails[hair as keyof typeof tails] : undefined;
+        expect(
+          [...look.parts].filter((k) => Object.values(tails).includes(k)),
+          hair,
+        ).toEqual(wanted ? [wanted] : []);
+        expect(look.marks[0] === 0).toBe(hair === "bald");
+        for (const part of look.parts) for (const bank of banks) expect(bank, part).toContain(part);
+      }
+    expect(design(residentOf("ayu").appearance).parts).toContain("hat-braids");
+    expect(design(CAST.coyote.look).parts).toContain("tieback");
+    expect(design(CAST.lawman.look).parts.has("tieback")).toBe(false);
+  });
   it("uses actual head protection and uncovers the same person when it comes off", () => {
     const model = (head: string) =>
       design(reviewDweller(new URLSearchParams({ model: "ember", head, guns: "" }))!.appearance);

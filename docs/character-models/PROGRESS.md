@@ -271,3 +271,9 @@ Next — Inspect the latest close-up faces and silhouettes and address visible w
 Moved from twisted tubes to three actual crossing bundles on the detailed braids. The scalp now carries the roots. Board braids keep the silhouette and metal bands, +4,576 B in board.bin and +36,701 B in braids.bin. Checked Ember and a dark-haired second face on Chromium and WebKit (plaitFinalWK). braidChecks lint/typecheck and 96 focused tests passed. b541f5c2 is pushed.
 
 Next — Refit the tucked layer to stop hair coming through ears and flaring out over short hats. Base the visible tail on the actual cut. Follow with the gallery, footage and full verification.
+
+## 2026-12-28 07:54:57 UTC · codex/night-city-character-models at 2c8611f3
+
+napeFinal passed types, scoped lint and 97 tests. Durable local fixture checks include all 14 haircuts with Kevlar on both builds and in both geometry tiers. Rider collars no longer lift the cropped layer away from the neck, the hairline follows the ear, and the chosen cut supplies short coils, braids, a bob, long locks or a ponytail under hats. See hatAnglesA/F, curlRearB, rearHeadsA and lengthRear. b541f5c2 16/16 remote jobs passed.
+
+Next — Refine construction, surface and fit of lighter headgear. Finish review footage, the offline cast viewer and full QA before moving #597 out of draft.

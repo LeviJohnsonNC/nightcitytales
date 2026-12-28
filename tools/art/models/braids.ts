@@ -228,4 +228,18 @@ export function braids(m: Sculpt) {
       );
       rope(m, path, i === 1 ? 4.2 : 5.9, 14, rand() * TAU, true, i ? 0.67 : 0.12);
     }
+  // Low and gathered behind a brim or a helmet. Keep the same copper
+  // cuffs and secondary pigment when the knot on the crown is hidden.
+  m.part = "hat-braids";
+  for (let i = 0; i < 9; i++) {
+    const x = (i - 4) / 4;
+    const tuck = spline(
+      [x * 37, -69, 1673],
+      [x * 59, -114 + 32 * x * x, 1647 + 7 * Math.cos(i * 4)],
+      [x * 70, -139 + 44 * x * x, 1602 + 9 * Math.sin(i)],
+      [x * 80, -171 + 59 * x * x, 1528 + rand() * 28],
+      [x * 91, -201 + 68 * x * x, 1428 + rand() * 63],
+    );
+    rope(m, tuck, 7.41 + rand(), 12.1 + rand(), i * 0.947, true, i % 4 === 1 ? 0.85 : 0.12);
+  }
 }

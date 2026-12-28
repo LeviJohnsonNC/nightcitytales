@@ -41,6 +41,12 @@ vec3 scalpHair(vec3 base,vec3 p){
   level+=1.52*side*sin(.101*p.y+.23*p.x)+marks[3].z*3.;
   vec3 rootCell=floor(p*2.7);
   float seed=hash2(rootCell.xz+vec2(.794,.366)*rootCell.y);
+  if(cut==8.){
+    // A close temple and nape stay visible under a cap. The sideburn
+    // follows the ear without any loose geometry passing through it.
+    float temple=gauss(p.y-11.,27.)*side;
+    level-=20.*side+32.*temple+9.*gauss(p.y+73.,21.);
+  }
   float d=p.z-level+3.9*(seed-.5)-.92*cos(.39*p.x);
   float above=gauss(p.z-61.,28.);
   if(cut==5.){
@@ -71,16 +77,18 @@ vec3 scalpHair(vec3 base,vec3 p){
     vec3 roots=pigment*(.54+.22*comb+.33*seed+.21*grit);
     return mix(base,roots,sat(cover*(.74+.21*rise+.132*(seed-.52)+.047*grit)));
   }
-  if(cut==6.){
+  if(cut==6.||cut==8.){
     // One taper across the fibres and scalp. Shorter hairs catch less
     // light and show more of the underlying skin near the hairline.
     float slope=1.-smoothstep(-83.,65.,p.y);
     float hairline=d+recess*.3+1.3*sin(.184*p.x);
     float density=smoothstep(-6.,mix(22.,46.,slope),hairline+seed*3.);
+    if(cut==8.)density=smoothstep(-6.,mix(23.,38.,slope),hairline+seed*3.);
     float nap=hash2(floor(vec2(p.y,p.z+p.x*.52)*1.75));
     float contrast=1.-.8*smoothstep(.48,2.86,length(fwidth(p)));
     float dye=.35+.36*density+contrast*(.12*(nap-.5)+.09*(seed-.5));
-    vec3 colour=cropTint(p)*dye+vec3((nap+seed-1.)*.055*contrast);
+    vec3 source=cut==8.?mix(vec3(.045,.031,.038),paint[3],.43+.32*density):cropTint(p);
+    vec3 colour=source*dye+vec3((nap+seed-1.)*.055*contrast);
     return mix(base,colour,sat(density*(.95+.16*contrast*(seed-.5))+.065*seed*smoothstep(-11.,10.,d)));
   }
   float grow=smoothstep(-12.,14.,d);

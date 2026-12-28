@@ -58,7 +58,15 @@ export function detailFile(part: string) {
   if (part === "hair-ponytail" || part === "hair-bun") return "ties";
   if (part === "hair-spikes" || part === "hair-mohawk") return "crests";
   if (part === "hair-fade" || part === "hair-crop" || part === "hair-undercut") return "salon";
-  if (part.startsWith("hair-") || part === "tieback" || part === "tucked") return "cuts";
+  if (
+    part === "hat-braids" ||
+    part === "hat-bob" ||
+    part === "hat-long" ||
+    part === "tieback" ||
+    part === "hat-curls"
+  )
+    return "tucked";
+  if (part.startsWith("hair-")) return "cuts";
   if (part.startsWith("beard-")) return "beards";
   if (part === "rider" || part === "sleeves" || part === "sling-hide") return "leather";
   const cut = /^(?:coat|collar|sling|upper|cuff|fold)-([a-z]+)/.exec(part);

@@ -79,10 +79,13 @@ export function headwear(look: Look, f: Likeness, parts: Set<string>, eyewear?: 
     if (stock === "welder" && look.signature === "ox") parts.add("helm-arc");
     if (stock === "welder" && look.signature === "kiln") parts.add("helm-smoke");
   }
-  if (!head && short.has(stock) && !stock.startsWith("hood") && f.hair !== "bald") {
-    parts.add("tucked");
-    if (look.build === "w" && ["cap", "beanie", "brim", "hardhat", "bandana"].includes(stock))
-      parts.add("tieback");
+  // Short styles taper on the scalp. Keep longer ends visible below
+  // head armor and open hats, independently of the wearer's body type.
+  if (head || ["cap", "beanie", "brim", "hardhat", "bandana"].includes(stock)) {
+    if (f.hair === "ponytail") parts.add("tieback");
+    else if (f.hair === "curls" || f.hair === "afro") parts.add("hat-curls");
+    else if (f.hair === "braids" || f.hair === "bob" || f.hair === "long")
+      parts.add("hat-" + f.hair);
   }
   if (kit?.mask) parts.add("respirator");
   if (kit?.glasses === "virtuality_goggles" && !parts.has("shield")) parts.add("screen");

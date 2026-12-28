@@ -1,4 +1,4 @@
-**Models · 2026-12-28 07:48:02 UTC** · codex/night-city-character-models from e1928373, checked through b541f5c2. [Evidence and checkpoints](character-models/PROGRESS.md). Refit the tucked layer to stop hair coming through ears and flaring out over short hats. Base the visible tail on the actual cut. Follow with the gallery, footage and full verification.
+**Models · 2026-12-28 07:54:57 UTC** · codex/night-city-character-models from e1928373, checked through 2c8611f3. [Evidence and checkpoints](character-models/PROGRESS.md). Refine construction, surface and fit of lighter headgear. Finish review footage, the offline cast viewer and full QA before moving #597 out of draft.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

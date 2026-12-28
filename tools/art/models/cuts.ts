@@ -1,6 +1,6 @@
 import { add, mul, unit, type V } from "@/features/play/people/frames";
 import { bell, smooth, lerp, TAU, type Sculpt, noise } from "./mesh";
-import { cap, above, line, radial, ribbon, spline, globe } from "./weft";
+import { cap, above, line, radial, ribbon, spline, globe, uv } from "./weft";
 import { braids } from "./braids";
 import { pinned } from "./pinned";
 import { sidepart } from "./sidepart";
@@ -398,44 +398,92 @@ function tie(m: Sculpt, bun: boolean) {
 }
 
 function tuck(m: Sculpt) {
-  m.part = "tucked";
-  // The occiput and temples remain visible below a short hat. Separate
-  // this layer from the crown so it never projects through a cap.
-  cap(m, "straight", 3, (a) => line(a) + 17);
+  // The shader tapers the short hair against the real temple and nape.
+  // Keep only the ends that have enough volume to break the silhouette.
   const rnd = noise(73412);
-  for (const tail of [false, true]) {
-    if (tail) m.part = "tieback";
-    for (let i = 0; i < (tail ? 36 : 53); i++) {
-      const a = tail ? rnd() * TAU : lerp(1.05, TAU - 1.05, rnd());
-      const delta = (rnd() - 0.5) * 0.17;
+  // Form short coils behind the ears. Their roots are inside the
+  // hat. Each bend clears the shell only after it crosses the binding.
+  m.part = "hat-curls";
+  for (let i = 0; i < 54; i++) {
+    const a = lerp(2.056, TAU - 2.056, (i + rnd()) / 54);
+    const dir = radial(a);
+    const side = radial(a + Math.PI / 2);
+    const r = rnd(),
+      phase = rnd() * TAU;
+    const length = 61 + 33 * r;
+    const reach = 4 + 6 * rnd();
+    const turns = 2.19 + rnd();
+    const start = above(a, 294, -13);
+    const path = (t: number): V => {
+      const phi = phase + TAU * t * turns;
+      const bend = smooth(0.07, 0.55, t);
+      const lift = bend * (reach + 6.3 * Math.sin(phi));
+      const aside = (4 + 3 * r) * Math.cos(phi) * bend;
+      const drift = 10 * smooth(0.05, 0.33, t) - 15 * t * t;
+      return add(add(start, [0, 0, -t * length]), add(mul(dir, drift + lift), mul(side, aside)));
+    };
+    m.tube(
+      "strand",
+      7,
+      Math.round(9 * turns),
+      path,
+      (t) => (3.2 + 1.9 * r) * (1 - 0.99 * smooth(0.71, 1, t)),
+      (t, a) => ({
+        uv: uv(
+          "wave",
+          0.24 + r * 0.38 + 0.069 * Math.sin(a),
+          0.1 + t * 0.74,
+          i % 11 === 1 ? 0.65 : 0,
+          t * 0.84,
+        ),
+        occlusion: 0.61 + 0.34 * t + 0.05 * Math.cos(a + phase),
+      }),
+    );
+  }
+  // Only the long gathered ends move with the shoulders and the coat.
+  m.part = "tieback";
+  for (let i = 0; i < 34; i++) {
+    const a = rnd() * TAU;
+    const s = Math.sin(a),
+      c = Math.cos(a),
+      r = rnd();
+    const curve = spline(
+      [s * 14, -83, 1674 + c * 8],
+      [s * 17, -124, 1656 + c * 15],
+      [s * 38, -158 + 14 * c, 1628 + 13 * c],
+      [s * 47, -165 + 29 * c, 1562],
+      [s * 49 + 13, -188 + 24 * c, 1476 + 51 * r],
+    );
+    ribbon(m, curve, radial(a), 7.3, "straight", r, i % 7 === 0 ? 0.94 : 0, 0.47, [2, -6, -32], 14);
+  }
+  // Hair tucked behind the ears falls just below the jaw in a bob.
+  // The longer cut uses the same neckline and continues past the collar.
+  for (const bob of [true, false]) {
+    m.part = bob ? "hat-bob" : "hat-long";
+    for (let i = 0; i < 42; i++) {
+      const a = lerp(1.986, TAU - 1.986, (i + rnd()) / 42);
       const s = Math.sin(a),
         c = Math.cos(a),
         r = rnd();
-      const curve = tail
-        ? spline(
-            [s * 14, -94, 1694],
-            [s * 24, -136 + r * 13, 1683],
-            [s * 38, -164 + 14 * c, 1632],
-            [s * 47, -162 + 29 * c, 1562],
-            [s * 49 + 13, -188 + 24 * c, 1476 + 51 * r],
-          )
-        : spline(
-            above(a, 213, -3),
-            above(a + delta, 297, 4),
-            above(a + delta * 1.7, line(a) - 12, 7),
-            above(a + delta * 2, line(a) + r * 68, 2),
-          );
+      const z = bob ? 1562 + 31 * r : 1430 + 69 * r;
+      const curve = spline(
+        above(a, 288, -7),
+        [81 * s, 94 * c - 8, 1650],
+        [84 * s, 107 * c - 9, 1613 + 14 * r],
+        [94 * s, 113 * c - 17, (z + 1620) * 0.5],
+        [s * (bob ? 85 : 130), c * (bob ? 121 : 157) - 11, z],
+      );
       ribbon(
         m,
         curve,
         radial(a),
-        tail ? 7.3 : 4,
-        "straight",
+        6.6 + r * 3,
+        bob ? "straight" : "wave",
         r,
-        i % 7 === 0 ? 0.94 : 0,
-        0.47,
-        tail ? [2, -6, -32] : [0, 0, 0],
-        11,
+        i % 11 === 2 ? 0.83 : 0,
+        0.51,
+        [4 * s, -9, bob ? -18 : -54],
+        14,
       );
     }
   }
