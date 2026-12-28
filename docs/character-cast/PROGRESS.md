@@ -25,7 +25,9 @@ Approved starting point [#601](https://github.com/LeviJohnsonNC/nightcitytales/p
 
 - 2026-12-28 21:05 UTC. Metal rendered 2,304 saved-look inputs across every frame × age × face × nose × brow × eyes, with varied styling. All matched their decoded traits and expected plates with no renderer fallback or GL errors. Examined samples including brightness and contrast extremes. Separately checked all 84 combinations of frame, cut and length in `stylesFinal`, and matched `styles0` on the pilot. The cropped pixels differed for each of the 2,304 varied looks. This does not imply 2,304 unique base models. Targeted lint, 260 tests and typecheck passed. Confirmed room savings of 460,561–575,290 compressed bytes and fight savings of 418,420–1,711,043 with current meshes. Next check refreshed portraits.
 
+- 2026-12-28 21:07 UTC. Reshot all ten badges after the scalp change. Vex still matches the pilot exactly. Verified the live picker through all ten roles and the equipped Ember image in both room and fight on Chromium and WebKit. The casual picture differs. Pilot Chromium control also passed. Early room, guest, combat and close-up checks passed for Suture, Kit, Rivet, Rook and Echo. `54cd36d6` and these nine updated WebPs are the next push. GitHub still shows #601 open, and #603 contains its commits.
+
 ## Remaining
 
-- Capture final cast, movement, rooms, guests and live fights. Check real loads, delayed requests and frame times.
-- Finish the gates, review material and #603 for the owner. Keep hosted campaigns untouched.
+- Evaluate all 26 matched rooms and 26 fights (`apts` and `acts`), get the final cast renders, run stress, reduced motion, equipment and production checks.
+- Publish matched evidence and finish #603. Never merge for the owner.
