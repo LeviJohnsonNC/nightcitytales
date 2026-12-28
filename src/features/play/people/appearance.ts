@@ -13,7 +13,7 @@ import { chance } from "@/engine/outdoorScene";
 import { fullLook, gangIn, type LookId, type PersonLook } from "@/engine/personLook";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import type { CombatantData } from "../encounterModel";
-import { findNpc } from "@/features/cast/npcDirectory";
+import { findNpc, isPerson } from "@/features/cast/npcDirectory";
 import { regular, matchesCast } from "@/features/life/faces/identity";
 import { regularDrawing } from "@/features/life/faces/wardrobe";
 import { fieldLook } from "../lastCallAppearance";
@@ -41,6 +41,9 @@ export type Appearance = {
   chrome?: import("../../likeness/chrome").Chrome;
   kit?: import("../../likeness/equipment").Equipment;
   likeness?: import("@/engine/likeness").Likeness;
+  /** Stable casting independent of today's outfit and hair dye. Only
+   * curated people carry an art key. No campaign names in a drawing. */
+  sitter?: { seed: number; portrait?: string; old?: boolean };
   build: Build;
   wear: OutfitId;
   head: HeadId;
@@ -113,7 +116,7 @@ type Taken = { outfits: Set<string>; heads: Set<string>; glows: string[] };
 // key through the entire drawing so their seed and build agree at home.
 function drawingKey(key: string, name: string) {
   const npc = findNpc(name);
-  return npc?.kind === "cast" && matchesCast(key, name, npc) ? npc.id : key;
+  return npc && isPerson(npc) && matchesCast(key, name, npc) ? npc.id : key;
 }
 
 /** Dress one person, away from what everybody before them is wearing. */
@@ -129,23 +132,27 @@ function dress(
   const seed = seedOf(key);
   const size = 0.95 + chance(seed, "size") * 0.09;
   const person = regular(key, name);
-  if (person) {
+  const face = look.likeness;
+  if (person && !face) {
     const drawing = regularDrawing(person.id, size);
     taken.heads.add(drawing.head);
-    return drawing;
+    return { ...drawing, sitter: { seed, portrait: person.id } };
   }
-  const known = cast[key];
+  const known = Object.hasOwn(cast, key) ? cast[key] : undefined;
   const gang = known ? null : gangIn(name);
   const spec = allLooks[look.as] ?? allLooks["street"]!;
-  const build: Build =
-    builtLike(key) ??
-    (look.gender === "female"
+  const build: Build = face
+    ? face.frame === "curved"
       ? "w"
-      : look.gender === "male"
-        ? "m"
-        : chance(seed, "build") < 0.5
-          ? "w"
-          : "m");
+      : "m"
+    : (builtLike(key) ??
+      (look.gender === "female"
+        ? "w"
+        : look.gender === "male"
+          ? "m"
+          : chance(seed, "build") < 0.5
+            ? "w"
+            : "m"));
   const side = build === "w" ? "woman" : "man";
   const wears = known
     ? [known.wear]
@@ -208,12 +215,14 @@ function dress(
   };
   const hat = hats[head];
   return {
+    sitter: { seed, ...(known && { portrait: key }), ...(look.old && { old: true }) },
+    ...(face && { likeness: face }),
     build,
     wear: wear as OutfitId,
     head,
-    colors,
+    colors: face ? { ...colors, skin: face.skin, hair: face.color } : colors,
     hat: hat ? { extra: pick(alike ? fight : seed, "hat", hat) } : {},
-    size,
+    size: face ? face.height / 180 : size,
   };
 }
 
@@ -249,6 +258,7 @@ function staged(actor: Person, data: CombatantData, live: LiveEncounter): Appear
   const seed = seedOf(badge.id);
   return {
     ...spec,
+    sitter: { seed },
     colors: {
       ...inColor(spec.wear, outfits[spec.wear]!.colors[0]!, badge.color),
       trim: badge.seam,
@@ -294,14 +304,11 @@ export function playerAppearance(
       full.head = face.optics === "mirrorshades" ? "shades" : similar[face.hair];
   }
   const made = dress(`player ${name}`, full, name, fight, taken);
-  if (face)
-    return {
-      ...made,
-      likeness: face,
-      size: face.height / 180,
-      colors: { ...made.colors, skin: face.skin, hair: face.color, glow: looks.player.glow },
-    };
-  return { ...made, size: 1, colors: { ...made.colors, glow: looks.player.glow } };
+  return {
+    ...made,
+    size: face ? made.size : 1,
+    colors: { ...made.colors, glow: looks.player.glow },
+  };
 }
 
 /** Everybody in a fight, by id. `before` is anybody already drawn, who stays as they are. */

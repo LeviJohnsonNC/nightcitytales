@@ -5,9 +5,12 @@ import type { Plate } from "./design";
 // Individual casting for the established troupe. Costumes, movement, names
 // and affiliations still come from CAST. Never guess a player's identity
 // from the color of their equipment or from the role they selected.
-type Details = Partial<
+export type Details = Partial<
   Pick<
     Likeness,
+    | "hair"
+    | "length"
+    | "build"
     | "eyes"
     | "brow"
     | "beard"
@@ -21,7 +24,7 @@ type Details = Partial<
     | "iris"
   >
 >;
-type Reference = readonly [plate: Plate, face: Likeness["face"], details?: Details];
+export type Reference = readonly [plate: Plate, face: Likeness["face"], details?: Details];
 const signatures: Record<CastId, Reference | null> = {
   solo: ["vex", "square"],
   netrunner: ["nia", "heart", { metal: "both", makeup: "liner", iris: "#559a91", ink: "circuit" }],
@@ -29,10 +32,18 @@ const signatures: Record<CastId, Reference | null> = {
   medtech: ["kai", "long", { eyes: "narrow", beard: "stubble" }],
   rockerboy: ["ari", "angular", { metal: "both", makeup: "liner", iris: "#91acbf", scar: "brow" }],
   media: ["kaia", "round", { eyes: "wide", metal: "earrings", makeup: "crimson" }],
-  lawman: ["oscar", "square", { age: "weathered", scar: "brow", brow: "heavy", iris: "#5c939b" }],
+  lawman: [
+    "oscar",
+    "square",
+    { eyes: "hooded", age: "weathered", scar: "brow", brow: "heavy", iris: "#5c939b" },
+  ],
   exec: ["ren", "angular", { brow: "arched", makeup: "plum", metal: "earrings" }],
-  fixer: ["vera", "long", { age: "mature", metal: "earrings", makeup: "crimson" }],
-  nomad: ["canyon", "square", { nose: "wide", scar: "cheek", brow: "heavy", age: "mature" }],
+  fixer: ["vera", "long", { eyes: "hooded", age: "mature", metal: "earrings", makeup: "crimson" }],
+  nomad: [
+    "canyon",
+    "square",
+    { eyes: "hooded", nose: "wide", scar: "cheek", brow: "heavy", age: "mature" },
+  ],
   saint: [
     "sol",
     "angular",
@@ -49,13 +60,13 @@ const signatures: Record<CastId, Reference | null> = {
   magpie: null,
   vesper: ["raya", "oval", { nose: "wide", age: "mature", eyes: "hooded" }],
   ox: ["koa", "square"],
-  hound: ["jax", "angular", { metal: "both", ink: "sleeves", scar: "cheek" }],
+  hound: ["jax", "angular", { iris: "#658980", metal: "both", ink: "sleeves", scar: "cheek" }],
   kiln: ["park", "square"],
   coyote: ["mari", "round", { freckles: true, iris: "#7e9964", metal: "earrings" }],
   doc: ["sable", "long", { age: "weathered", brow: "heavy" }],
   boyd: ["vann", "square", { age: "mature", eyes: "narrow" }],
   reyes: ["maya", "oval", { brow: "heavy", scar: "cheek" }],
-  zero: ["cross", "long", { metal: "earrings", ink: "circuit" }],
+  zero: ["cross", "long", { iris: "#658980", metal: "earrings", ink: "circuit" }],
   noor: ["indigo", "angular", { brow: "arched" }],
   ash: ["zuri", "square", { nose: "wide", metal: "earrings", makeup: "liner" }],
   rook: ["koa", "round", { nose: "wide", ink: "sleeves", beard: "stubble" }],

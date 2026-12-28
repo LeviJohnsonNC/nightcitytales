@@ -67,12 +67,17 @@ try {
       const ext = gl.getExtension("WEBGL_debug_renderer_info");
       const sheet = document.createElement("canvas");
       sheet.width = columns * stage.width;
-      sheet.height = Math.ceil((list.length * angles.length) / columns) * stage.height;
+      const compare = args.includes("compare");
+      const { residentOf } = await import("/tools/art/models/residents.ts");
+      const count =
+        list.length * angles.length +
+        (compare ? list.filter((key) => key.startsWith("resident:")).length : 0);
+      sheet.height = Math.ceil(count / columns) * stage.height;
       const pen = sheet.getContext("2d");
       const subjects = [];
       let i = 0;
       const { machines, mountMachine } = await import("/tools/art/models/machine-study.ts");
-      const capture = (key, angle) => {
+      const capture = (key, angle, picture = stage) => {
         const w = stage.width,
           h = stage.height;
         pen.save();
@@ -83,7 +88,12 @@ try {
         bg.addColorStop(1, "#162432");
         pen.fillStyle = bg;
         pen.fillRect(0, 0, w, h);
-        pen.drawImage(stage, 0, 0);
+        if (picture) {
+          const scale = Math.min(w / picture.width, h / picture.height);
+          const iw = picture.width * scale,
+            ih = picture.height * scale;
+          pen.drawImage(picture, (w - iw) * 0.5, (h - ih) * 0.5, iw, ih);
+        }
         if (!args.includes("clean")) {
           pen.fillStyle = "#090912c9";
           const label =
@@ -93,7 +103,7 @@ try {
               .toUpperCase() +
             " / " +
             angle +
-            "°";
+            (typeof angle === "number" ? "°" : "");
           pen.font = "bold 14px monospace";
           pen.fillRect(0, h - 27, Math.min(w, Math.ceil(pen.measureText(label).width) + 18), 27);
           pen.fillStyle = "#ffe2b3";
@@ -129,10 +139,20 @@ try {
         if (subject === "deploy") params.set("deploy", option);
         if (suit && subject !== "body") params.set("head", option);
         if (suit && subject !== "helm") params.set("body", option);
+        const resident = key.startsWith("resident:") ? residentOf(key.slice(9)) : undefined;
+        if (compare && resident) {
+          const art = resident.image ? new Image() : null;
+          if (art) {
+            art.src = resident.image;
+            await art.decode();
+          }
+          capture(resident.name, art ? "ART" : "", art);
+        }
         let look =
-          subject === "named" || subject === "carrier"
+          resident?.appearance ??
+          (subject === "named" || subject === "carrier"
             ? CAST[option]?.look
-            : (reviewDweller(params)?.appearance ?? CAST[key]?.look);
+            : (reviewDweller(params)?.appearance ?? CAST[key]?.look));
         if (["cut", "beard", "wear", "head", "face"].includes(subject)) {
           const source = frame === "w" ? CAST.netrunner.look : CAST.medtech.look;
           const face = {
@@ -216,7 +236,7 @@ try {
           throw Error("Fallback used for " + key);
         for (const angle of angles) {
           preview.view(angle, !full, light, true);
-          capture(key, angle);
+          capture(resident?.name ?? key, angle);
         }
         subjects.push([key, model.plate, model.f.hair, model.wear]);
       }

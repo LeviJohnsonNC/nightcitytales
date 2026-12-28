@@ -1,4 +1,4 @@
-**Models · 2026-12-28 04:15:07 UTC** · codex/night-city-character-models from e1928373, checked through 5b438e4b. [Evidence and checkpoints](character-models/PROGRESS.md). Inspect the city’s existing 49 directory portraits, 32 counter drawings and ten regulars against their characters. Carry familiar features, age and unique identity into procedural castings, add variation to enemy and visitor movements, verify both rigs and badges, and finish evidence and CI.
+**Models · 2026-12-28 04:30:59 UTC** · codex/night-city-character-models from e1928373, checked through 68069b90. [Evidence and checkpoints](character-models/PROGRESS.md). Refine expressions, hair, eyewear and costumes on the resident pass, then independent motion for enemies and guests. Recheck visuals, performance, full suite and create the review gallery and reel for #597.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

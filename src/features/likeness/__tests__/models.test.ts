@@ -1,4 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { residents, residentOf } from "../../../../tools/art/models/residents";
+import { personAppearance, playerAppearance } from "@/features/play/people/appearance";
+import { stableKey } from "@/engine/mission";
+import { NPC_DIRECTORY, isPerson } from "@/features/cast/npcDirectory";
 import { readdirSync, readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { BASE_FACE, CUTS, TRAITS } from "@/engine/likeness";
@@ -58,13 +62,82 @@ describe("the models packed for Studio", () => {
         faces.add(copy.plate);
       }
     }
+    for (const id of residents) faces.add(design(residentOf(id).appearance).plate);
     expect(faces).toEqual(new Set(Object.keys(PLATES)));
     const personal = design({ ...CAST.solo.look, likeness: BASE_FACE });
     expect(personal.plate).not.toBe("vex");
     expect(personal.parts).toContain("handL");
     expect(personal.cloth).toBe("street");
   });
-  it("offers all 32 non-signature sources through the player's actual facial controls", () => {
+  it("casts every resident from a stable drawing and keeps their equipment on both meshes", () => {
+    const seen = new Set<string>();
+    const models = ["board", "detail"].map(namesIn);
+    for (const id of residents) {
+      const { appearance: look } = residentOf(id);
+      expect(look.sitter?.portrait, id).toBe(id);
+      const { plate, f, parts } = design(look);
+      const identity = [plate, f.face, f.brow, f.nose, f.eyes].join("/");
+      expect(plate, id).not.toBe("vex");
+      expect(seen.has(identity), id).toBe(false);
+      seen.add(identity);
+      expect(f.skin).toBe(look.colors.skin);
+      expect(f.color).toBe(look.colors.hair);
+      for (const set of models)
+        for (const part of parts) expect(set.has(part), id + "/" + part).toBe(true);
+    }
+    expect(seen.size).toBe(91);
+    expect(design(residentOf("merle").appearance).f.age).toBe("weathered");
+    expect(design(residentOf("street@h4").appearance).f.age).toBe("weathered");
+  });
+  it("keeps the same person on campaign keys, and keeps strangers distinct from their namesakes", () => {
+    for (const actor of NPC_DIRECTORY.filter(isPerson)) {
+      const name = actor.name;
+      const drawing = residentOf(actor.id).appearance;
+      const guest = personAppearance({ key: stableKey(name), name });
+      expect(design(guest).f, actor.id).toEqual(design(drawing).f);
+      expect(guest.sitter).toEqual(drawing.sitter);
+      expect(personAppearance({ key: "different_contact", name }).sitter?.portrait).toBeUndefined();
+      expect(playerAppearance(name, {}).sitter?.portrait).toBeUndefined();
+    }
+    expect(personAppearance({ key: "gio", name: "A stranger" }).sitter?.portrait).toBeUndefined();
+  });
+  it("varies generated humans under a matching uniform while respecting supplied traits", () => {
+    const crowd = new Set<string>();
+    for (let i = 0; i < 50; i++) {
+      const who = { key: "unknown_" + i, name: "Door security" };
+      const look = personAppearance({
+        ...who,
+        look: { as: "street", gender: "female", head: "cap", wear: "guard", dye: "blue" },
+      });
+      const original = design(look);
+      const { face, eyes, brow, nose } = original.f;
+      crowd.add([face, eyes, brow, nose].join("/"));
+      const edit = design({
+        ...look,
+        colors: { ...look.colors, skin: "#fad7c7", hair: "#709ad8", top: "#301709" },
+      });
+      expect(edit.plate).toBe(original.plate);
+      expect(edit.f).toEqual({ ...original.f, skin: "#fad7c7", color: "#709ad8" });
+    }
+    expect(crowd.size).toBeGreaterThan(40);
+    const likeness = {
+      ...BASE_FACE,
+      frame: "curved" as const,
+      hair: "bun" as const,
+      height: 161,
+      skin: "#997345",
+    };
+    const custom = personAppearance({
+      key: "authored",
+      name: "Officer",
+      look: { gender: "male", likeness },
+    });
+    expect(custom.build).toBe("w");
+    expect(custom.size).toBe(161 / 180);
+    expect(design(custom).f).toEqual(likeness);
+    expect(design(custom).parts).toContain("hair-bun");
+  });
+  it("offers all non-signature sources through the player's actual facial controls", () => {
     const found = new Set<string>();
     for (const frame of TRAITS.frame)
       for (const age of TRAITS.age)

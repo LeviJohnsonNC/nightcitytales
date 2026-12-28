@@ -2,6 +2,8 @@ import { outfit, TOPPED, headOf, type HeadName } from "@/features/play/people/co
 import { accessories } from "./accessories";
 import { protection } from "./protection";
 import { role } from "./casting";
+import { resident } from "./residents";
+import { stranger } from "./stranger";
 import { headwear } from "./headwear";
 import { garment } from "./wardrobe";
 import { BASE_FACE, type Likeness } from "@/engine/likeness";
@@ -13,6 +15,17 @@ import type { Look } from "@/features/skirmish/skirmishCast";
  * spacing, nose, mouth, chin, then the profile's nose and ear. Skin is a
  * cheek sample used for white balance, never a restriction on the palette. */
 export const PLATES = {
+  aiko: [436, 372, 112, 509, 621, 785, 980, 1484, 443, "#cc9577"],
+  shen: [450, 358, 100, 514, 622, 767, 996, 1466, 414, "#aa704b"],
+  alba: [436, 352, 112, 484, 596, 767, 974, 1480, 435, "#ae7053"],
+  jules: [445, 365, 104, 498, 602, 738, 983, 1454, 410, "#c69078"],
+  alto: [443, 352, 108, 504, 605, 755, 971, 1474, 424, "#b77b64"],
+  serge: [443, 349, 112, 475, 585, 765, 964, 1462, 406, "#ad6e5d"],
+  pia: [429, 346, 108, 473, 576, 744, 984, 1475, 419, "#c88971"],
+  elias: [434, 373, 105, 507, 605, 764, 964, 1462, 416, "#ae704e"],
+  sita: [433, 360, 112, 499, 600, 748, 982, 1460, 421, "#b47651"],
+  onyx: [418, 366, 112, 492, 592, 775, 967, 1460, 417, "#804a32"],
+  nuri: [433, 358, 105, 498, 607, 754, 1001, 1458, 424, "#b9866c"],
   sage: [419, 362, 117, 487, 613, 782, 978, 1467, 435, "#ae6c45"],
   snow: [431, 380, 106, 512, 614, 747, 1007, 1456, 429, "#c28b6b"],
   sable: [434, 362, 109, 511, 617, 779, 980, 1473, 432, "#b17a5e"],
@@ -53,6 +66,17 @@ export type Plate = keyof typeof PLATES;
 // chin, lips and orbital spacing. Apply before skinning, including to the
 // attachment points for eyewear, piercings and synthetic jaws.
 const contours: Record<Plate, readonly [number, number, number, number]> = {
+  aiko: [-3.2, -2.4, 0.2, 1.7],
+  shen: [1.3, 1.5, -1.5, -1.1],
+  alba: [2.7, 2, -0.9, 1],
+  jules: [2.9, 0.5, -0.3, -0.6],
+  alto: [7, 2.2, -1, -1.4],
+  serge: [4.5, 6, -0.9, 2.6],
+  pia: [-0.8, 1.4, 1.8, 0.7],
+  elias: [3.6, 2, 1.3, 0.1],
+  sita: [1, 0, 2.5, 1.9],
+  onyx: [-4.6, 3.5, 2.7, 1.8],
+  nuri: [-1.5, -0.4, 1, 0.4],
   lilac: [-1.5, -2, 1.4, 1.6],
   zuri: [-6, 1.5, 3.3, 1.7],
   rio: [-4, 2, 2, 1.1],
@@ -97,9 +121,12 @@ export function plateFor(f: Likeness, woman: boolean): Plate {
   const broad = face === "round" || face === "square";
   if (woman) {
     if (age === "weathered") {
-      if (broad || nose === "wide" || brow === "heavy") return "sage";
-      return hooded ? "raya" : "maya";
+      if (face === "round") return hooded ? "aiko" : "pia";
+      if (face === "square" || nose === "crooked") return "alba";
+      if (nose === "wide" || brow === "heavy") return "sage";
+      return hooded ? "nuri" : "jules";
     }
+    if (older && eyes === "wide") return "sita";
     if (nose === "wide") {
       if (older) return hooded ? "raya" : "maya";
       if (broad || brow === "heavy") return "zuri";
@@ -115,16 +142,21 @@ export function plateFor(f: Likeness, woman: boolean): Plate {
     return eyes === "wide" ? "nia" : "ada";
   }
   if (age === "weathered") {
-    if (face === "round" || nose === "wide") return "rusk";
+    if (face === "round") return "serge";
+    if (nose === "wide") return "rusk";
+    if (eyes === "narrow" || face === "oval") return "shen";
+    if (face === "long") return "alto";
     if (hooded || brow === "heavy") return "sable";
     return face === "square" ? "oscar" : "marc";
   }
   if (nose === "wide") {
+    if (older && face === "round") return "onyx";
     if (broad || brow === "heavy") return older ? "morrow" : "koa";
     if (face === "angular" || eyes === "wide") return "jax";
     return older ? "canyon" : "rio";
   }
   if (older) {
+    if (face === "heart" || eyes === "wide") return "elias";
     if (broad) return brow === "heavy" ? "morrow" : "vann";
     if (hooded) return "park";
     if (face === "long" || nose === "narrow") return "oscar";
@@ -166,21 +198,18 @@ function fromHead(look: Look): Likeness {
     swept: "undercut",
     short: "crop",
   } as const;
-  const variant =
-    [...hex(color), ...hex(colors.skin ?? PLAIN.skin)].reduce((a, b) => (a * 31 + b) >>> 0, 0) % 6;
-  const face = (["angular", "square", "heart", "round", "long", "oval"] as const)[variant]!;
+  const person = look.signature || look.sitter?.portrait ? undefined : stranger(look.sitter, age);
   return {
     ...BASE_FACE,
     frame: look.build === "w" ? "curved" : "straight",
     skin: colors.skin ?? PLAIN.skin,
     color,
     hair: styles[pattern.hair],
-    face,
     beard: pattern.beard === "moustache" ? "mustache" : (pattern.beard ?? "none"),
     age,
-    eyes: variant === 5 ? "hooded" : "almond",
+    ...person,
     optics: pattern.face === "shades" ? "mirrorshades" : eyes ? "cybernetic" : "natural",
-    iris: eyes ? (colors.glow ?? PLAIN.glow) : variant === 3 ? "#658980" : "#8c5635",
+    iris: eyes ? (colors.glow ?? PLAIN.glow) : (person?.iris ?? "#8c5635"),
   };
 }
 const rgb = (c: string) => hex(c).map((n) => n / 255);
@@ -193,7 +222,7 @@ export function design(look: Look) {
 }
 function cut(look: Look) {
   const { chrome, kit, likeness } = look;
-  const actor = likeness ? undefined : role(look);
+  const actor = likeness ? undefined : (role(look) ?? resident(look));
   const f =
     likeness ?? (actor ? { ...fromHead(look), face: actor[1], ...actor[2] } : fromHead(look));
   const woman = look.build === "w";
@@ -213,9 +242,10 @@ function cut(look: Look) {
       long: [-0.065, -0.052, -0.029, 0.079],
     } as const
   )[f.face];
-  const bulk = likeness
-    ? { lean: -0.12, regular: 0, athletic: 0.12, broad: 0.19 }[f.build]
-    : (line?.build ?? 1) - 1;
+  const bulk =
+    likeness || actor?.[2]?.build
+      ? { lean: -0.12, regular: 0, athletic: 0.12, broad: 0.19 }[f.build]
+      : (line?.build ?? 1) - 1;
   // A costume can specify artificial limbs on the authored cast. The
   // player's installed hardware, including an empty loadout, always wins.
   const costume =
