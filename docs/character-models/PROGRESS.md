@@ -283,3 +283,9 @@ Next — Refine construction, surface and fit of lighter headgear. Finish review
 Leather and Kevlar have distinct fitted crowns and pads, chin straps and condition-linked wear. The engine lists the Bodyweight Suit for the body only. Its existing spine ports remain, its unused cap was removed and the test now checks this explicitly. capChecksA type checking, scoped lint (one pre-existing HMR warning) and 332 tests passed. Chromium inspection in headAnglesB/C and headAnglesDworn, WebKit with smart glasses in headWebKit. 50c1ced4 pushed.
 
 Next — Inspect the shoulder overlap and strap attachment on light armor and finish the hat construction before the remaining cast gallery and footage. Complete browser, build and CI gates on #597.
+
+## 2026-12-28 08:09:51 UTC · codex/night-city-character-models at e634b692
+
+The upper garment now accounts for the actual rest shoulder offset. Soft armor uses the sleeve's surface and joint weights. Leather leaves the existing quilt exposed, Kevlar gains a flexible pad and stitched retention rows. Compared idle, aiming and crouched (armA, armAimB, armFitC, armFitCrouch and vestLookB). Zero changed pixels in Solo's three shoulder crops. guardFit caught two widened joint types in the extracted sleeve builder. Corrected and guardFit2 passed 333 tests, lint with one HMR warning, and types. 50c1ced4 green 16/16.
+
+Next — Finish the unarmored headwear variations against the cast art, then check the hand and prop close-ups, gallery, actual scenes, complete local gates and CI on #597.

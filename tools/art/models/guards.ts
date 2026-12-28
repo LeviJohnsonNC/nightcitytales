@@ -1,5 +1,7 @@
 import { bind } from "@/features/likeness/models/hands";
-import { armSpace } from "./arms";
+import { armSpace, leatherSleeve } from "./arms";
+import { sleeveCut } from "./sleeves";
+import { leather } from "./leather";
 import {
   type Sculpt,
   type Vertex,
@@ -16,9 +18,7 @@ type Side = -1 | 1;
 // Radius at cap, index down the arm, front arc, rear projection, thickness,
 // origin and size of the panel on the corresponding garment photograph.
 const pads = {
-  welt: [87, 83, -0.23, 3.18, 7, 254, 325, 133, 161],
   contacts: [75, 66, -0.19, 3.12, 9, 202, 188, 142, 182],
-  strap: [78, 82, -0.36, 3.35, 5, 478, 504, 156, 138],
   light: [88, 77, -0.44, 3.44, 9, 226, 242, 209, 159],
   medium: [96, 99, -0.62, 3.59, 13, 217, 242, 205, 193],
   heavy: [105, 106, -0.64, 3.71, 17, 133, 128, 232, 207],
@@ -26,13 +26,87 @@ const pads = {
   powered: [113, 115, -0.72, 3.79, 22, 133, 128, 232, 207],
 } as const;
 type Pad = keyof typeof pads;
+/** Soft protection bends with the actual garment. In particular the
+ * field sleeve blends from the upper arm into the clavicle. Copy that
+ * weighting to every stitch, strap and snap so nothing pops out in aim. */
+function softShoulder(m: Sculpt, side: Side, rider: boolean) {
+  const arm = side > 0 ? "armR" : "armL";
+  m.joint = arm;
+  const sleeve = rider
+    ? leatherSleeve(side, arm, side > 0 ? "foreR" : "foreL")
+    : sleeveCut(side, "field").span;
+  const point = (u: number, t: number, extra = 0): Vertex => {
+    const arc = lerp(-0.36, 3.31, u);
+    const crest = Math.sin(u * Math.PI);
+    const edge = Math.min(u, 1 - u, t, 1 - t);
+    // The leather jacket already carries a raised quilt. Bind a dark
+    // leather strip below it. The Kevlar guards cover the entire cap.
+    const d = rider
+      ? lerp(43 + 24 * crest, 79 + 25 * crest, t)
+      : lerp(-38 + 12 * (1 - crest), 96 + 13 * crest, t);
+    const pad = rider ? 4.32 : 4.1 + 2.2 * Math.cos((u * 8 + 0.28 * t) * Math.PI);
+    const v = sleeve(
+      arc,
+      d,
+      extra + 1.48 + (rider ? 4.7 * (1 - t) : 1.1) + pad * smooth(0, 0.087, edge),
+    );
+    return {
+      ...v,
+      uv: rider
+        ? leather((u - 0.5) * 174, 65 + t * 46, 0.18, 0.03, 0.32)
+        : [1195 + 278 * u, 337 + 209 * t],
+      occlusion: 0.79 + 0.17 * crest - 0.12 * bell(t - 0.05, 0.13),
+    };
+  };
+  m.patch(rider ? "welt" : "guard", 30, rider ? 9 : 22, point, false, side < 0);
+  const trace = (line: (s: number) => Vertex, finish: Finish, radius: number, n = 29) => {
+    m.tube(
+      finish,
+      6,
+      n,
+      (u) => line(u).p,
+      radius,
+      (u) => ({ joint: line(u).joint! }),
+    );
+  };
+  trace((u) => point(u, 0.04, 1.3), "rubber", 2.4);
+  trace((u) => point(u, 0.95, 1.38), "frame", 2.14);
+  for (const edge of [0, 1]) trace((t) => point(edge, t), "rubber", 1.76, 12);
+  if (!rider) {
+    m.patch(
+      "webbing",
+      26,
+      6,
+      (u, t) => {
+        const v = point(u, 0.63 + t * 0.22, 2.54);
+        return { ...v, uv: [65 * t, 579 * u], occlusion: 0.93 };
+      },
+      false,
+      side < 0,
+    );
+    trace((t) => point(0.16 + t * 0.64, 0.765, 3.46), "piping", 1.85, 19);
+  }
+  m.detail = true;
+  for (const u of [0.11, 0.51, 0.88]) {
+    const t = rider ? 0.48 : 0.724;
+    const v = point(u, t, rider ? 1.76 : 4.1);
+    m.stud("ink", v.p, [6.2, 6.2, 6.2], { joint: v.joint }, 8);
+    const snap = point(u, t, rider ? 6.14 : 8.83);
+    m.stud(rider ? "brass" : "nickel", snap.p, [3.1, 3.1, 3.1], { joint: v.joint }, 8);
+  }
+  if (rider) trace((u) => point(u, 0.27, 1.21), "piping", 0.86);
+  else
+    for (let k = 0; k < 3; k++) {
+      trace((t) => point(0.39 + 0.046 * k + 0.046 * t, 0.28 + 0.18 * t, 1.68), "piping", 2.36, 7);
+    }
+  m.detail = false;
+}
+
 function shoulder(m: Sculpt, side: Side, name: Pad) {
   const fore = side > 0 ? "armR" : "armL";
   const at = armSpace(bind[fore], side, 0.47);
   const [outer, length, from, to, thick, u0, v0, du, dv] = pads[name];
-  const soft = name === "welt" || name === "strap";
   const heavy = name === "heavy" || name === "flak" || name === "powered";
-  const strap = name === "strap";
   const top = -(outer - 11);
   const plate = (u: number, t: number, offset = 0): Vertex => {
     const edge = smooth(0, 0.14, Math.min(u, 1 - u));
@@ -40,7 +114,7 @@ function shoulder(m: Sculpt, side: Side, name: Pad) {
     const theta = lerp(from, to, u);
     const s = Math.sin(theta),
       c = Math.cos(theta);
-    const y = lerp(top - (soft ? 0 : 7) + 7 * edge, length + 15 * span - 16 * (1 - edge), t);
+    const y = lerp(top - 7 + 7 * edge, length + 15 * span - 16 * (1 - edge), t);
     // A pitched roof on the top of the deltoid and a bevel at the lower lip.
     const bevel = bell(t - 0.88, 0.077) * 4.15 - bell(t - 1, 0.047) * 3.6;
     const hood = section(
@@ -83,10 +157,8 @@ function shoulder(m: Sculpt, side: Side, name: Pad) {
   const seam = (finish: Finish, start: number, end: number, t: number, r: number, lift: number) =>
     m.tube(finish, 6, 22, (u) => plate(lerp(start, end, u), t, lift).p, r);
   seam("frame", 0.0, 1, 0.946, 1, 2.16);
-  if (!strap) {
-    seam(soft ? "frame" : "piping", 0.091, 0.877, 0.853, 3.82, 1);
-    seam("ink", 0.05, 0.95, 0.826, 1.56, 3.7);
-  }
+  seam("piping", 0.091, 0.877, 0.853, 3.82, 1);
+  seam("ink", 0.05, 0.95, 0.826, 1.56, 3.7);
   if (name === "contacts" || heavy) {
     seam("frame", 0.18, 0.56, 0.64, 5.41, 4.3);
     seam("signal", 0.22, 0.48, 0.64, 2.37, 9.2);
@@ -113,7 +185,6 @@ function shoulder(m: Sculpt, side: Side, name: Pad) {
       const p = plate(u, t, 3).p;
       m.stud("nickel", p, [3.1, 3.1, 3.1], {}, 7);
     }
-  if (soft) for (let i = 0; i < 4; i++) seam("ink", 0.15, 0.84, 0.4 + i * 0.097, 1.27, 1.9);
   m.detail = false;
 }
 
@@ -229,6 +300,10 @@ function servo(m: Sculpt, side: Side) {
 }
 export function guards(m: Sculpt) {
   m.cast = true;
+  for (const rider of [true, false]) {
+    m.part = rider ? "pad-welt" : "pad-strap";
+    for (const side of [-1, 1] as const) softShoulder(m, side, rider);
+  }
   for (const pad of Object.keys(pads) as Pad[]) {
     m.part = "pad-" + pad;
     for (const side of [-1, 1] as const) shoulder(m, side, pad);

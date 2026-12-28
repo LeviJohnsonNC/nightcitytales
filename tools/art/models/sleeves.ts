@@ -33,7 +33,7 @@ const limb = [
   [536, 29, 33],
 ];
 
-function tailor(m: Sculpt, side: Side, cut: Cut | "bare" | "bionic") {
+export function sleeveCut(side: Side, cut: Cut | "bare" | "bionic") {
   const right = side === 1;
   const suffix = right ? "R" : "L",
     arm = right ? "armR" : "armL",
@@ -114,6 +114,38 @@ function tailor(m: Sculpt, side: Side, cut: Cut | "bare" | "bionic") {
       ],
     };
   };
+  return {
+    span,
+    arm,
+    fore,
+    exposed,
+    chrome,
+    suffix,
+    short,
+    reach,
+    right,
+    crisp,
+    rolled,
+    tight,
+    pattern,
+  } as const;
+}
+function tailor(m: Sculpt, side: Side, cut: Cut | "bare" | "bionic") {
+  const {
+    span,
+    arm,
+    fore,
+    exposed,
+    chrome,
+    suffix,
+    short,
+    reach,
+    right,
+    crisp,
+    rolled,
+    tight,
+    pattern,
+  } = sleeveCut(side, cut);
   const finish = exposed ? (chrome ? "alloy" : "skin") : "sleeve";
   m.part = exposed ? cut + suffix : "upper-" + cut + suffix;
   m.joint = arm;

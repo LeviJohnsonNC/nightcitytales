@@ -51,7 +51,7 @@ const sleeve = [
   [349, 54, 56, 634, 11, 150],
   [354, 40, 40, 640, 11, 150],
 ];
-function coatSleeve(m: Sculpt, side: Side, upper: Bone, fore: Bone) {
+export function leatherSleeve(side: Side, upper: Bone, fore: Bone) {
   const a = armSpace(pose[upper], side, 0.47),
     b = armSpace(pose[fore], side, 0.47);
   const shell = (angle: number, d: number, extra = 0): Vertex => {
@@ -88,6 +88,10 @@ function coatSleeve(m: Sculpt, side: Side, upper: Bone, fore: Bone) {
       occlusion: 1 - 0.29 * smooth(-0.42, -0.99, s) - 0.08 * bell(d - 322, 4),
     };
   };
+  return shell;
+}
+function coatSleeve(m: Sculpt, side: Side, upper: Bone, fore: Bone) {
+  const shell = leatherSleeve(side, upper, fore);
   m.ring("jacket", 40, 74, (n, t) => shell(n, lerp(-61, 354, t)), side < 0);
   // The shoulder piece is cut from its own quilted swatch. Keep the
   // padding and the small welt attached to the upper arm as it lifts.

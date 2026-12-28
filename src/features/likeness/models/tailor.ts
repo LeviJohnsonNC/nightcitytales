@@ -9,6 +9,7 @@ uniform vec4 contour;
 uniform vec4 planes[4];
 uniform vec4 features;
 uniform vec4 drape;
+uniform float shoulderInset;
 uniform float missing[${BONES.length}];
 out float lost;
 
@@ -115,6 +116,12 @@ vec3 fitTo(vec3 p,float bone){
         p.y+=smoothstep(0.,96.,p.y)*(curve*28.+chest*5.);
         p.y*=1.-.12*waist;
       }
+      // The rest joint already moved with the wearer's frame. Bring
+      // only the outside of the yoke in to meet it. Keep the lapel,
+      // fasteners and front of the vest at the intended chest volume.
+      float seam=smoothstep(93.,187.,x)*arch(z,1468.,88.);
+      p.x-=sign(p.x)*seam*(shoulderInset+.86*bulk*width*x);
+      p.y*=1.-seam*(.53*bulk+.063*float(woman));
     } else if(bone>=3.&&bone<=8.){
       // The shoulder is already placed by the skeleton. Taper about
       // the actual upper-arm line so the sleeve meets it at every width.

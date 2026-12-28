@@ -543,6 +543,24 @@ describe("the models packed for Studio", () => {
         for (const names of banks) expect(names.has(piece), piece).toBe(true);
     }
   });
+  it("bends the Kevlar shoulder panels with the same two joints as the jacket sleeves", () => {
+    for (const file of ["board", detailFile("pad-strap")]) {
+      const { vertices, indices, pieces } = readModel(bytes(file));
+      const panel = pieces.find((p) => p.name === "pad-strap")!;
+      const stitched = new Set<string>(),
+        free = new Set<string>();
+      for (const i of indices.subarray(panel.first, panel.first + panel.count)) {
+        const j = i * STRIDE;
+        const arm = BONES[vertices[j + 6]!]!;
+        const joint = BONES[vertices[j + 7]!]!;
+        const weight = vertices[j + 23]!;
+        if (joint === "chest" && weight > 0 && weight < 255) stitched.add(arm);
+        if (weight === 0) free.add(arm);
+      }
+      expect([...stitched].sort()).toEqual(["armL", "armR"]);
+      expect([...free].sort()).toEqual(["armL", "armR"]);
+    }
+  });
   it("fits a separate silhouette for every body protection on both sexes and both tiers", () => {
     const banks = ["board", "detail"].map(namesIn);
     for (const model of ["ember", "rook"]) {

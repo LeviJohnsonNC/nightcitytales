@@ -209,6 +209,7 @@ export class Models {
     gl.uniform1fv(u("missing"), off);
     gl.uniform4fv(u("drape"), who.drape ?? DARK);
     gl.uniform4fv(u("reg"), outfit.registration);
+    gl.uniform1f(u("shoulderInset"), 1000 * (bind.armR.o[0] - who.rest.armR.o[0]));
     gl.uniform4fv(u("contour"), outfit.contour);
     gl.uniform4fv(u("planes"), outfit.planes);
     gl.uniform4fv(u("profileShape"), outfit.shape);

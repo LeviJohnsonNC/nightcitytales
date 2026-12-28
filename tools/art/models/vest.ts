@@ -176,13 +176,65 @@ function shell(m: Sculpt, model: Pattern) {
     }
   }
   if (soft) {
-    for (let i = 0; i < 5; i++) {
-      const d = 107 + i * 53;
-      m.patch("guard", 26, 8, (u, t) => {
-        const v = profile(lerp(-0.81, 0.81, u), d + 29 * t, 6 * Math.sin(Math.PI * t) + 2);
-        return { ...v, uv: [394 + 155 * u, 312 + 133 * t], occlusion: 0.76 + 0.13 * t };
-      });
+    // Horizontal webbing follows the torso and cinches down at each
+    // vertical bar tack. Leave the chest, insignia and buckles exposed.
+    for (let i = 0; i < 3; i++) {
+      const d = 233 + i * 53;
+      const end = 0.94 + 0.055 * i;
+      function row(u: number, t: number, offset = 0): Vertex {
+        const trap = 34 * Math.abs(u - 0.5) ** 2;
+        const lift =
+          2.9 + Math.sin(Math.PI * t) * 1.74 - 4.5 * (1 - smooth(0, 0.07, Math.min(u, 1 - u)));
+        const depth = lift + 2.75 * Math.sin(u * 7 * Math.PI) ** 2;
+        const v = profile(lerp(-end, end, u), d + trap + 24 * t, depth + offset);
+        return { ...v, uv: [t * 65, 682 * u], occlusion: 0.76 + 0.18 * t };
+      }
+      m.patch("webbing", 56, 7, row);
+      for (let k = 1; k < 7; k++) {
+        const at = (t: number, h = 0) => row(k / 7, t, h);
+        m.tube(
+          "ink",
+          5,
+          5,
+          (t) => at(t).p,
+          1.88,
+          (t) => ({ joint: at(t).joint! }),
+        );
+        m.tube(
+          "webbing",
+          5,
+          5,
+          (t) => at(t, 1.96).p,
+          0.98,
+          (t) => ({ uv: [9, 45 * t], joint: at(t).joint! }),
+        );
+      }
+      for (const x of [0.082, 0.918]) {
+        const v = row(x, 0.5, 0.24);
+        m.stud("rubber", v.p, [6.9, 4, 7.1], { joint: v.joint }, 9);
+        m.stud(
+          i === 0 ? "piping" : "nickel",
+          row(x, 0.5, 3.93).p,
+          [3.3, 2.4, 3.25],
+          { joint: v.joint },
+          8,
+        );
+      }
     }
+    // The left retention tab threads under the two lower rows.
+    const tab = (u: number, t: number): Vertex => {
+      const r = profile(-0.63 + 0.093 * u, 268 + 106 * t, 4.5 + 2.8 * Math.sin(Math.PI * t));
+      return { ...r, uv: [65 * u, t * 216] };
+    };
+    m.patch("webbing", 6, 14, tab);
+    m.tube(
+      "piping",
+      6,
+      8,
+      (u) => tab(u, 0.416).p,
+      1.84,
+      (u) => ({ joint: tab(u, 0.416).joint! }),
+    );
   } else if (hard) {
     m.tube("frame", 9, 18, (t) => profile(0, 111 + 66 * t, 5).p, 7.8);
     m.tube("signal", 7, 18, (t) => profile(0, 118 + 52 * t, 10.83).p, 3.27);
