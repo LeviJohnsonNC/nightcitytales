@@ -1,4 +1,4 @@
-**Models · 2026-12-28 07:54:57 UTC** · codex/night-city-character-models from e1928373, checked through 2c8611f3. [Evidence and checkpoints](character-models/PROGRESS.md). Refine construction, surface and fit of lighter headgear. Finish review footage, the offline cast viewer and full QA before moving #597 out of draft.
+**Models · 2026-12-28 08:01:34 UTC** · codex/night-city-character-models from e1928373, checked through 50c1ced4. [Evidence and checkpoints](character-models/PROGRESS.md). Inspect the shoulder overlap and strap attachment on light armor and finish the hat construction before the remaining cast gallery and footage. Complete browser, build and CI gates on #597.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

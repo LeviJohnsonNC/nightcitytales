@@ -6,7 +6,7 @@ import { ARMOR_STYLE, type ArmorId } from "../equipment";
 const helmet: Record<ArmorId, string[]> = {
   leathers: ["leathercap"],
   kevlar: ["kevlarcap"],
-  bodyweight_suit: ["network"],
+  bodyweight_suit: [], // The suit occupies only the body slot.
   light_armorjack: ["ballistic"],
   medium_armorjack: ["ballistic", "headRails"],
   heavy_armorjack: ["ballistic", "headRails", "mandible"],
@@ -53,15 +53,7 @@ const short = new Set([
   "riot",
   "helmet",
 ]);
-const usesPanel = new Set([
-  "ballistic",
-  "respirator",
-  "shield",
-  "screen",
-  "mandible",
-  "jaw",
-  "network",
-]);
+const usesPanel = new Set(["ballistic", "respirator", "shield", "screen", "mandible", "jaw"]);
 const rgb = (c: string) => hex(c).map((x) => x / 255);
 export function headwear(look: Look, f: Likeness, parts: Set<string>, eyewear?: readonly string[]) {
   const { kit, colors, hat } = look;

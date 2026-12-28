@@ -1,6 +1,7 @@
 import { add, type V } from "@/features/play/people/frames";
 import { type Finish, Sculpt, TAU, lerp, smooth, bell, spow, type Vertex } from "./mesh";
 import { spline } from "./weft";
+import { panels } from "./headliners";
 
 type Hat =
   | "cap"
@@ -13,13 +14,12 @@ type Hat =
   | "bandana"
   | "scrubcap"
   | "headscarf"
-  | "network"
   | "leathercap"
   | "kevlarcap";
 const fabric = (id: Hat): Finish =>
   id === "brim" || id === "leathercap"
     ? "hat"
-    : id === "hardhat" || id === "firehat" || id === "kevlarcap" || id === "network"
+    : id === "hardhat" || id === "firehat" || id === "kevlarcap"
       ? "tactical"
       : "canvas";
 const body = (id: Hat, a: number, t: number, lift = 0): Vertex => {
@@ -27,7 +27,7 @@ const body = (id: Hat, a: number, t: number, lift = 0): Vertex => {
     s = Math.sin(a);
   const structured = id === "brim" || id === "peaked";
   const soft = id === "beanie" || id === "chef" || id === "scrubcap" || id === "headscarf";
-  const helmet = ["firehat", "hardhat", "network", "kevlarcap"].includes(id);
+  const helmet = ["firehat", "hardhat", "kevlarcap"].includes(id);
   const edge =
     1712 +
     (id === "beanie" ? -12 : id === "chef" ? 4 : 0) -
@@ -51,6 +51,7 @@ const body = (id: Hat, a: number, t: number, lift = 0): Vertex => {
   const rise = structured ? 1 - t * t : id === "chef" ? 1 - t : 0.97 * Math.cos(theta) + 0.069;
   const z =
     lerp(edge, top, rise) +
+    Math.max(0, Math.cos(theta)) * lift +
     (id === "peaked" ? 24 * c * bell(t - 0.48, 0.27) : 0) -
     (id === "brim"
       ? 11 * bell(t, 0.33) + 8 * bell(Math.abs(s) - 0.49, 0.086) * bell(t - 0.28, 0.15)
@@ -148,7 +149,7 @@ function reinforced(m: Sculpt, id: Hat) {
     m.stud("frame", [side * 78, 39, 1650], [6, 11, 15]);
   }
   if (id === "firehat" || id === "hardhat") brim(m, id);
-  if (id === "firehat" || id === "peaked" || id === "hardhat" || id === "network") {
+  if (id === "firehat" || id === "peaked" || id === "hardhat") {
     const y = id === "peaked" ? 110 : 102;
     m.stud("frame", [0, y - 9, 1741], [28, 11, 26]);
     m.stud("brass", [0, y, 1741], [21, 5, 22]);
@@ -180,15 +181,19 @@ function cap(m: Sculpt, id: Hat) {
     return { p: [x * (1 - t * 0.36), y * (1 - t * 0.31), z + 9 * t], uv: [1227, 458] };
   });
   band(m, id, 0.965, "ink", 2.1, 1);
+  if (id === "kevlarcap" || id === "leathercap") {
+    panels(m, id, (a, t, h) => body(id, a, t, h).p);
+    return;
+  }
   if (id === "cap" || id === "peaked") bill(m, id);
   if (id === "brim") brim(m, id);
-  if (["hardhat", "firehat", "kevlarcap", "network", "peaked"].includes(id)) reinforced(m, id);
+  if (["hardhat", "firehat", "peaked"].includes(id)) reinforced(m, id);
   if (["bandana", "headscarf", "scrubcap"].includes(id)) tie(m, id);
   if (id === "bandana" || id === "chef" || id === "scrubcap" || id === "peaked") {
     band(m, id, 0.971, "hatEdge", 2.12, 4);
     band(m, id, 0.734, "hatEdge", 1.61, 1.89);
   }
-  if (id === "cap" || id === "leathercap" || id === "beanie") {
+  if (id === "cap" || id === "beanie") {
     m.stud("ink", [0, -13, id === "beanie" ? 1805 : 1794], [7, 7, 6]);
     for (let i = 0; i < 6; i++) {
       const a = ((i + 0.5) * TAU) / 6;
@@ -228,7 +233,6 @@ export function millinery(m: Sculpt) {
     "bandana",
     "scrubcap",
     "headscarf",
-    "network",
     "leathercap",
     "kevlarcap",
   ] as const)

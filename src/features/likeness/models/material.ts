@@ -428,6 +428,10 @@ void main(){
     base*=.85+.14*speck;
     base=mix(base,vec3(.61,.603,.59),sat(.69*wear+.42*scratch*speck));
     glossy=.119+.115*wear;hard=48.;
+  }else if(part==${F.quilt}||part==${F.aramid}){
+    bool woven=part==${F.aramid};
+    base=capPanel(uv.xy,woven);
+    glossy=(woven?.044:.084)*(1.-.52*headFit.w);hard=woven?29.:45.;
   }else if(part==${F.tactical}||part==${F.hat}||part==${F.canvas}||part==${F.pilot}){
     vec3 grain=texture(hide,uv.xy/vec2(1774.,887.),-.27).rgb;
     float fabricL=dot(grain,vec3(.24,.66,.1));

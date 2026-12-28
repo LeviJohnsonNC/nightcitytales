@@ -277,3 +277,9 @@ Next — Refit the tucked layer to stop hair coming through ears and flaring out
 napeFinal passed types, scoped lint and 97 tests. Durable local fixture checks include all 14 haircuts with Kevlar on both builds and in both geometry tiers. Rider collars no longer lift the cropped layer away from the neck, the hairline follows the ear, and the chosen cut supplies short coils, braids, a bob, long locks or a ponytail under hats. See hatAnglesA/F, curlRearB, rearHeadsA and lengthRear. b541f5c2 16/16 remote jobs passed.
 
 Next — Refine construction, surface and fit of lighter headgear. Finish review footage, the offline cast viewer and full QA before moving #597 out of draft.
+
+## 2026-12-28 08:01:34 UTC · codex/night-city-character-models at 50c1ced4
+
+Leather and Kevlar have distinct fitted crowns and pads, chin straps and condition-linked wear. The engine lists the Bodyweight Suit for the body only. Its existing spine ports remain, its unused cap was removed and the test now checks this explicitly. capChecksA type checking, scoped lint (one pre-existing HMR warning) and 332 tests passed. Chromium inspection in headAnglesB/C and headAnglesDworn, WebKit with smart glasses in headWebKit. 50c1ced4 pushed.
+
+Next — Inspect the shoulder overlap and strap attachment on light armor and finish the hat construction before the remaining cast gallery and footage. Complete browser, build and CI gates on #597.

@@ -525,6 +525,13 @@ describe("the models packed for Studio", () => {
     const model = (head: string) =>
       design(reviewDweller(new URLSearchParams({ model: "ember", head, guns: "" }))!.appearance);
     const bare = model("");
+    const bodyOnly = design(
+      reviewDweller(new URLSearchParams({ model: "ember", body: "bodyweight_suit", guns: "" }))!
+        .appearance,
+    );
+    expect(bodyOnly.parts.has("shell-bodyweight")).toBe(true);
+    expect(bodyOnly.parts.has("hair-braids")).toBe(true);
+    expect(bodyOnly.covered).toBe(false);
     expect(bare.parts.has("hair-braids")).toBe(true);
     const banks = ["board", "detail"].map(namesIn);
     for (const row of ARMOR.filter((a) => a.sp && a.locations.includes("head"))) {

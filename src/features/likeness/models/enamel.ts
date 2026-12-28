@@ -49,4 +49,48 @@ vec3 ceramic(vec4 uv,float by,bool visor){
  }
  return plate;
 }
+// Soft head protection. An abrasion takes the finish off a leather
+// panel, or exposes the pale fibres inside Kevlar. The damage mask and
+// the weave turn with the actual panel rather than the camera.
+vec3 capPanel(vec2 coords,bool woven){
+  vec3 material;
+  if(woven){
+    vec3 grain=texture(hide,coords/vec2(1774,887),-.3).rgb;
+    float v=dot(grain,vec3(.36,.46,.18));
+    vec2 row=vec2(coords.x-coords.y*.75,coords.x*.71+coords.y);
+    vec2 clear=1.-smoothstep(vec2(.46),vec2(2.76),fwidth(row));
+    float crosshatch=dot((sin(row*.95)+.45*cos(row*.44)),clear)*.056;
+    material=mix(headDye[0]*(.34+v*1.47+crosshatch),grain,.37);
+    float stripe=band(fract(coords.x*.029),.5,.073)*.027;
+    material+=(.018+stripe)*(.3+.7*clear.x);
+  }else{
+    vec3 leather=texture(hardware,coords/vec2(1536,1024),-.32).rgb;
+    float dye=dot(leather,vec3(.36,.54,.10));
+    material=leather*vec3(.87,.71,.64)+headDye[0]*(.12+dye*.67);
+  }
+  if(headFit.w<=0.)return material;
+  vec3 p=bound;
+  float flake=noise3d(p*.019);
+  float wave=sin(.103*p.x+.15*p.y);
+  float scars=max(band(p.z+p.x*.61,1744.+2.*wave,1.9),band(p.z+p.x*.36,1729.+wave,3.2));
+  float notch=gauss(p.x+43.+p.y*.25,43.)*gauss(p.z-1756.,31.);
+  float ridge=gauss(p.z-1716.+.34*p.y,21.)*smoothstep(18.,53.,abs(p.x));
+  float distress=headFit.w*(.79*notch+.71*ridge+.25*scars);
+  float tear=smoothstep(.3,.77,distress+.22*flake)*smoothstep(.0,.23,headFit.w);
+  // Short trails of exposed fibres on the brow and along the binding.
+  float x=p.x+.41*p.y;
+  float v=p.z-.49*x+wave*.83+1.8*flake;
+  float wound=gauss(x-21.,23.)*gauss(p.y-84.,36.);
+  float score=band(v,1734.+flake,3.74)+.53*band(v,1738.6,1.5)+.9*band(v,1726.+flake,1.26);
+  float rake=gauss(p.y-14.,25.)*smoothstep(47.,88.,abs(p.x));
+  float cut=p.z-.38*p.y-.52*wave+1.8*flake;
+  float touch=band(cut,1716.,3.2)+.8*band(cut,1720.,1.4)+.52*band(cut,1728.,1.18);
+  float chip=gauss(v-1734.+flake*2.1,7.)*gauss(x-19.,8.)*wound;
+  float hit=max(score*wound,rake*touch)*(.63+.52*flake+.18*wave)+chip;
+  float split=smoothstep(.09,.83,hit*(.57+.74*headFit.w)+flake*.21)*smoothstep(.04,.52,headFit.w);
+  material*=1.-.52*smoothstep(.03,.49,headFit.w)*min(hit*2.3,1.);
+  vec3 scratch=woven?vec3(.54,.46,.34):vec3(.51,.307,.178);
+  vec3 fray=mix(scratch,vec3(.87,.76,.57),.57+.3*flake);
+  return mix(mix(material*(1.-.46*distress),scratch,tear*(.19+.25*scars+.083*flake)),fray,split*.76);
+}
 `;

@@ -80,7 +80,7 @@ export function detailFile(part: string) {
   if (/^(?:pants|boots|shoes|light-boots|satchel|calf-|slim|pressed|plain)/.test(part))
     return "footwear";
   if (
-    /^(?:ballistic|headRails|flakBand|shield|respirator|mandible|jaw|network|leathercap|kevlarcap|hood|scrubMask|goggles|wrap|lifted|rounds|glasses|patch|screen|shades)$/.test(
+    /^(?:ballistic|headRails|flakBand|shield|respirator|mandible|jaw|leathercap|kevlarcap|hood|scrubMask|goggles|wrap|lifted|rounds|glasses|patch|screen|shades)$/.test(
       part,
     )
   )
