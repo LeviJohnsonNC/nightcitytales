@@ -217,3 +217,9 @@ Next — Reduce software rendering cost while preserving full detail. Rerun the 
 d3e90433 on #597. Warehouse comparison timed out on main and passed after retry. City block comparison on main was canceled during checkout and is rerunning, both changed legs passed. New preview uses the room's existing mirror pause for all fitting panels and scales to live dimensions. On very slow devices it can rest passive editor motion after three frames below 5 fps until Play. previewSize passed typecheck, scoped lint with the same existing warning and 328 tests. fastPreview passed desktop and phone older-character save/edit/cancel (23.2s and 21.7s). panelPace passed all six Chrome checks across desktop and phone for the inspector, cyberware side and wardrobe, with no changes to timeouts. Together with the unchanged home camera and weapon tests that clears all five earlier misses. Offline castAlbumB rendered 556 pose checks over 142 entries after correcting the drone camera. reviewTouch2 passed offline phone interaction including search, lights and outfit changes. More visual checks remain.
 
 Next — Commit preview performance. Improve pelt and posture, verify the roster and room, then refresh role portraits, finish the gallery and clips and validate #597 for owner review.
+
+## 2026-12-28 06:51:48 UTC · codex/night-city-character-models at b11757ba
+
+b11757ba local responsive panels. d3e90433 all 16 GitHub jobs passed. Rebaked the rolled collars, narrowed the fibre strips and divided their bright tips. Compared furBefore, pileA0, pileB0, pileC0, pileStreet and pileCwk (real WebKit). pileChecks typecheck, scoped lint with existing warning and 90 tests passed. stances shows repetitive resting foot placement across roles. No changes to saves, rules or content.
+
+Next — Push the collar and editor updates. Vary role silhouettes, test movement transitions and regenerate role badges. Complete final gallery, clips, all checks and owner review on #597.

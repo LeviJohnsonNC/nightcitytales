@@ -1,4 +1,4 @@
-**Models · 2026-12-28 06:47:17 UTC** · codex/night-city-character-models from e1928373, checked through d3e90433. [Evidence and checkpoints](character-models/PROGRESS.md). Commit preview performance. Improve pelt and posture, verify the roster and room, then refresh role portraits, finish the gallery and clips and validate #597 for owner review.
+**Models · 2026-12-28 06:51:48 UTC** · codex/night-city-character-models from e1928373, checked through b11757ba. [Evidence and checkpoints](character-models/PROGRESS.md). Push the collar and editor updates. Vary role silhouettes, test movement transitions and regenerate role badges. Complete final gallery, clips, all checks and owner review on #597.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

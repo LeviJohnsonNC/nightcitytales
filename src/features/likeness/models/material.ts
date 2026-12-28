@@ -387,10 +387,25 @@ void main(){
   }else if(part==${F.hatEdge}){
     base=headDye[1]*.84;glossy=.105;hard=47.;
   }else if(part==${F.fur}){
-    vec3 silk=texture(fibres,uv.xy/1254.,-.37).rgb;
-    float fibre=pow(max(.0001,dot(silk,vec3(.46,.41,.13))),.63);
-    base=mix(paint[6],paint[8],.41)*(.16+1.81*fibre);
-    glossy=.067; hard=38.; hair=true;
+    // Soft guard hairs pick up a pale edge in the key. Keep the shorter
+    // undercoat dark and use the clothing trim on the last third of each tuft.
+    vec3 silk=texture(fibres,uv.xy/1254.,-.39).rgb;
+    float tip=uv.z/256., lock=uv.w/256.;
+    float fibre=pow(max(.0001,dot(silk,vec3(.52,.35,.13))),.66);
+    vec3 dye=mix(paint[6],paint[8],.21+.31*tip);
+    vec3 top=mix(dye,vec3(.9,.79,.73),.09+lock*.35);
+    vec3 axis=dFdy(W)*dFdx(uv.x)-dFdx(W)*dFdy(uv.x);
+    axis*=inversesqrt(max(1.e-15,dot(axis,axis)));
+    float along=dot(axis,normalize(key+to));
+    float sheen=exp(-7.*along*along)*sat(.45+dot(normal,key));
+    float streak=uv.x*.205+.34*sin(uv.y*.019+uv.x*.032);
+    float grain=pow(.5+.5*sin(streak*6.283),3.2)-.3;
+    grain*=1.-smoothstep(.17,.96,fwidth(streak));
+    float shine=(.08+sheen)*(.05+.26*fibre)*(1.+grain);
+    float tipLight=smoothstep(.19,1.,tip)*(.36+.59*by);
+    base=mix(dye,top,tipLight)*(.125+1.83*fibre+.39*grain)*(.74+.42*lock+.21*tip);
+    base+=top*(shine+.075*by*tip+.069*fres);
+    glossy=.021; hard=29.; hair=true;
   }else if(part==${F.knit}){
     base=ribbed(uv.xy);hard=16.;glossy=.012;
   }else if(part==${F.welt}){

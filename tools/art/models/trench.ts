@@ -79,38 +79,74 @@ function train(m: Sculpt, side: Side) {
     );
   }
 }
+/** A rolled collar. At the throat the roll turns into the lapel, with
+ * strands combed down and forwards over that seam. The undercoat closes
+ * around the neck even in the apartment's high camera. */
 function pelt(m: Sculpt) {
-  const seeded = noise(9982);
-  const rim = (u: number, t: number): V => {
-    const a = lerp(0.38, TAU - 0.38, u);
+  const random = noise(9982);
+  const rim = (u: number, t: number, lift = 0, drop = 0): V => {
+    const opening = lerp(0.555, 0.168, smooth(0.03, 0.88, t));
+    const a = lerp(opening, TAU - opening, u);
     const s = Math.sin(a),
       c = Math.cos(a);
-    const r = 94 + 80 * Math.sin(Math.PI * t) + 12 * Math.sin(11 * a + 7 * t);
-    return [
-      r * s,
-      r * c - 14,
-      1597 + 14 * Math.sin(5 * a + 4 * t) - 150 * t - Math.pow(Math.max(0, c), 3) * 103,
-    ];
+    const front = smooth(-0.25, 0.99, c);
+    const lip = Math.exp(-Math.min(u, 1 - u) * 66);
+    const bend = Math.sin(3.77 * t - 0.37);
+    const roll = 3.1 * Math.cos(15 * a + t * 3) + 2.3 * Math.sin(27 * a - t * 4);
+    const r = 98 + (79 - 22 * front) * bend + roll + lift - lip * 17;
+    const z =
+      1611 +
+      4.5 * Math.sin(5 * a + 3 * t) +
+      7 * Math.sin(t * 4.15) -
+      151 * t -
+      front * (67 + 42 * t) -
+      drop -
+      19 * lip * (1 - t);
+    return [s * r, c * (r * 0.87 + 11) - 14 + front * (11 + 38 * t), z];
   };
-  m.patch("fur", 66, 15, (u, t) => ({ p: rim(u, t), uv: uv("wave", u, t, 0) }));
-  for (let i = 0; i < 154; i++) {
-    m.detail = i > 47;
-    const a = seeded(),
-      k = seeded() * 0.43 - 0.055;
-    const reach = 0.35 + 0.26 * seeded(),
-      size = 0.039 + 0.03 * seeded();
-    const sign = a < 0.5 ? 1 : -1;
-    m.patch("fur", 5, 8, (u, t) => {
-      const q = Math.min(1, Math.max(0, a + (u - 0.5) * size * (1 - t * t) + 0.019 * t * sign));
-      const v = k + reach * t;
-      const [x, y, z] = rim(q, v);
-      const lift = 1 + 0.178 * Math.sin(t * Math.PI * 0.86);
-      return {
-        p: [x * lift, y * lift, z - 25 * t],
-        uv: uv("wave", u, t, 0),
-        occlusion: 0.54 + t * 0.45,
-      };
-    });
+  m.patch("fur", 82, 14, (u, t) => ({
+    p: rim(u, t),
+    uv: uv("straight", u, t, 0.13, t * 0.55),
+    occlusion: 0.72,
+  }));
+  // Overlapping tufts carry the mid tones. A much finer set rides above
+  // them and breaks up the outline without an alpha pass or another draw.
+  for (const fine of [false, true]) {
+    const n = fine ? 544 : 209;
+    for (let i = 0; i < n; i++) {
+      m.detail = i >= (fine ? 36 : 78);
+      const a = (random() * 0.025 + i * 0.618034) % 1;
+      const root = 0.007 + Math.pow(random(), 1.3) * 0.54;
+      const reach = (0.216 + random() * 0.203) * (1 - root * 0.38);
+      const width = fine ? 0.0009 + random() * 0.0025 : 0.013 + random() * 0.019;
+      const sweep =
+        (0.5 - a) * 0.021 - 0.026 * Math.cos(13 * a + root * 6) + (random() - 0.5) * 0.021;
+      const flare = fine ? 18 + 13 * random() : 8 + 8 * random();
+      const fall = (fine ? 17 : 9) + random() * 19;
+      const dye = random();
+      const x0 = random() * 0.64,
+        y0 = random() * 0.31;
+      m.patch("fur", fine ? 1 : 4, fine ? 3 : 6, (u, t) => {
+        const x = (u - 0.5) * 2;
+        const trail = sweep * t + (0.002 + 0.006 * dye) * Math.sin(5 * t + a * 16) * t;
+        const q = Math.min(1, Math.max(0, a + trail + x * 0.5 * width * (1 - 0.975 * t)));
+        const split = fine ? 0 : 0.037 * Math.sin(7 * x + 27 * a) * t * t;
+        const v = root + reach * t + split;
+        const lift = -4 + (flare - 3 * x * x) * Math.sin(t * 2.46) + t * 4;
+        return {
+          p: rim(q, v, lift, fall * t * t - (fine ? 16 : 12) * Math.sin(t * 3.2) * (1 - root)),
+          uv: uv(
+            "straight",
+            x0 + u * (fine ? 0.01 : 0.094),
+            y0 + 0.65 * t,
+            dye,
+            t,
+            fine ? 1 : 0.45,
+          ),
+          occlusion: 0.49 + 0.5 * smooth(0, 0.75, t),
+        };
+      });
+    }
   }
   m.detail = false;
 }
