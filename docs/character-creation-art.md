@@ -2,13 +2,16 @@
 
 Everything [the plan](character-creation-plan.md) wants drawn, as complete prompts. Made from the wrappers in
 [art-style.md](art-style.md); the house look is defined there. Copy a block, paste it, save the result under the name above
-it in `src/assets/creator/`. Any order. Every slot has a stand-in until its picture arrives, so none of this holds up the build.
+it in `src/assets/creator/`. Every slot has a stand-in until its picture arrives, so none of this holds up the build.
+
+**Start with one Role, the Medtech:** its moment and its loop (sets 1 and 2) and its three ways (set 3). Five pieces. The owner
+looks at them in the first part of the new creator, and the rest are made once that Role is right.
 
 | Set                          | How many | What it is          | When it is wanted            |
 | ---------------------------- | -------: | ------------------- | ---------------------------- |
-| 1 Role moments               |       10 | Pictures, 3:2       | First                        |
+| 1 Role moments               |       10 | Pictures, 3:2       | First, one Role before all   |
 | 2 Role loops                 |       10 | Six-second video    | First, made from set 1       |
-| 3 The ways to work           |       30 | Pictures, 3:2       | First                        |
+| 3 The ways to work           |       30 | Pictures, 3:2       | First, one Role before all   |
 | 4 Where you are from         |        8 | Pictures, 3:2       | Second                       |
 | 5 What you want              |        6 | Pictures, 3:2       | Second                       |
 | 6 Opening your door          |        7 | Pictures, 3:2       | Second (the first four most) |
