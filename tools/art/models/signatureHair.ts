@@ -3,12 +3,9 @@ import { bell, lerp, smooth, TAU, noise, type Sculpt } from "./mesh";
 import { above, cap, globe, line, ribbon, spline } from "./weft";
 import { edge } from "./waves";
 
-/** Sterling. Comb up from the nape into a twist, then lay a single
- * asymmetric wave along the hairline. Fine hairs break the reflection
- * on each side of the part without all ending on the same hard line. */
-export function updo(m: Sculpt) {
-  m.part = "hair-bun";
-  const rand = noise(713);
+/** Pull each lock from the actual nape to the tie. Ponytails and
+ * wrapped buns have different fasteners but the same line of tension. */
+export function gather(m: Sculpt, knot: V, rand: () => number, streaks = false) {
   const hairline = (a: number) => {
     const c = Math.cos(a);
     const rear = lerp(315, 506, smooth(0.09, -0.98, c)) - 16 * bell(Math.abs(a) - 2.14, 0.35);
@@ -20,7 +17,6 @@ export function updo(m: Sculpt) {
   };
   cap(m, "straight", 4.12, hairline, 0.31);
   edge(m, hairline, 492, Math.PI);
-  const knot: V = [-7, -83, 1798];
   const locks = 88;
   for (let i = 0; i < locks * 2; i++) {
     const fine = i >= locks;
@@ -49,7 +45,7 @@ export function updo(m: Sculpt) {
       fine ? 0.13 + rand() * 0.41 : 1.96 + rand() * 3.86,
       "straight",
       rand(),
-      0,
+      streaks && i % 9 === 0 ? 0.79 : 0,
       0.41,
       [0, 0, 1],
       24,
@@ -84,6 +80,15 @@ export function updo(m: Sculpt) {
       );
     }
   }
+  m.detail = false;
+}
+
+/** Sterling's asymmetric wave sits over the gathered crown. */
+export function updo(m: Sculpt) {
+  m.part = "hair-bun";
+  const rand = noise(713);
+  const knot: V = [-7, -83, 1798];
+  gather(m, knot, rand);
   for (let i = 0; i < 64; i++) {
     const fine = i >= 24;
     m.detail = fine;

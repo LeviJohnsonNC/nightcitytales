@@ -229,11 +229,12 @@ export function braids(m: Sculpt, swept = false) {
       [x * 0.49, -98, 1765 + Math.cos(a) * 24],
       [x, -118, z],
       [x * 1.15, -154 - 14 * r, 1756 + Math.cos(a) * 27],
-      [x * 1.26, -171 - 27 * r, 1686 + 42 * r],
-      [x * 1.48, -181 - 34 * Math.cos(a), 1553],
+      [x * 1.26 + 7 * Math.sin(5 * a), -174 - 27 * r, 1686 + 42 * r],
+      [x * 1.48 + 12 * Math.cos(3 * a), -187 - 34 * Math.cos(a), 1545 + 28 * s],
       [x * 1.58 * fan + 13 * Math.sin(a * 3), -183 - 23 * Math.cos(a), end],
     );
-    rope(m, path, 7.8 + 2 * r, 18 + 4 * r, a, true, i % 4 === 2 ? 0.82 : 0.11);
+    const cuff = i % 4 === 1 ? null : 0.721 + 0.136 * Math.sin(5 * a + 1.24);
+    rope(m, path, 7.8 + 2 * r, 18 + 4 * r, a, true, i % 4 === 2 ? 0.82 : 0.11, cuff);
   }
   // Swept accents alongside the cheek fall in front of the collar.
   for (const s of [-1, 1])
@@ -254,7 +255,7 @@ export function braids(m: Sculpt, swept = false) {
         rand() * TAU,
         true,
         i ? 0.67 : 0.12,
-        swept ? 0.685 + 0.067 * s - 0.11 * i : 0.806,
+        swept ? 0.685 + 0.067 * s - 0.11 * i : 0.73 + 0.091 * s - 0.084 * i,
       );
     }
   if (swept) return;
@@ -270,6 +271,15 @@ export function braids(m: Sculpt, swept = false) {
       [x * 80, -171 + 59 * x * x, 1528 + rand() * 28],
       [x * 91, -201 + 68 * x * x, 1428 + rand() * 63],
     );
-    rope(m, tuck, 7.41 + rand(), 12.1 + rand(), i * 0.947, true, i % 4 === 1 ? 0.85 : 0.12);
+    rope(
+      m,
+      tuck,
+      7.41 + rand(),
+      12.1 + rand(),
+      i * 0.947,
+      true,
+      i % 4 === 1 ? 0.85 : 0.12,
+      i % 4 === 0 ? null : 0.75 + 0.102 * Math.sin(i * 4.12),
+    );
   }
 }

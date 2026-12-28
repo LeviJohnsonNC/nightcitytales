@@ -405,7 +405,21 @@ void main(){
         base+=pale*tint*(.017+.094*lift)*(.55+strands*.92);
         base*=1.+(groove-.5)*.162+(wave-.5)*.152;
         base/=1.+.46*pale*max(0.,max(max(base.r,base.g),base.b)-.67);
-        base+=vec3(1.,.86,.78)*(.06+.102*wave)*pow(sheen,2.1)*(.41+.59*groove)*(.56+.44*lift);
+        // Pale locks pick up two narrow reflections along the fibres.
+        // Offset the reflected and transmitted highlights with the
+        // local bend so they never form a single polished stripe.
+        float sep=along+.061*(wave-.51)+.024*(strands-.4);
+        float primary=gauss(sep-.092,.139);
+        float scatter=gauss(sep+.186,.236);
+        float root=smoothstep(1730.,1794.,bound.z);
+        float fall=1.-smoothstep(1490.,1637.,bound.z);
+        float split=abs(bound.x+19.)*.041;
+        float parting=root*(1.-smoothstep(.24,1.86,split));
+        float depth=.74+.23*smoothstep(.16,.66,strands)+.1*wave;
+        base*=mix(1., depth*(1.-.25*bank-.17*fall-.15*root-.21*parting),pale);
+        vec3 reflect=vec3(.88,.92,1.)*primary+tint*scatter*.76;
+        base+=reflect*(.08+.11*wave)*(.38+.62*groove)*(.32+.68*lift)*(.4+.6*sat(dot(normal,key)+.19));
+        base+=vec3(1.,.86,.78)*(.038+.062*wave)*pow(sheen,2.1)*(.41+.59*groove)*(.56+.44*lift);
       }
     }
     if(part==${F.roots}){

@@ -79,13 +79,17 @@ export function detailFile(part: string) {
   if (part === "sunhat" || part === "plait-low") return "straw";
   if (part === "hair-pinned" || part === "knot" || part === "plait") return "pinned";
   if (part === "hair-braids") return "braids";
-  if (part === "hair-long" || part === "hair-bob") return "lengths";
+  if (part === "hair-long") return "lengths";
+  if (part === "hair-bob") return "bob";
   if (part === "hair-sidecut" || part === "hair-sidefall") return part.slice(5);
   if (part === "hair-afro") return "afro";
   if (part === "hair-curls") return "curls";
-  if (part === "hair-ponytail" || part === "hair-bun") return "ties";
+  if (part === "hair-bun") return "ties";
+  if (part === "hair-ponytail") return "ponytail";
   if (part === "hair-spikes" || part === "hair-mohawk") return "crests";
-  if (part === "hair-fade" || part === "hair-crop" || part === "hair-undercut") return "salon";
+  if (part === "hair-fade") return "fade";
+  if (part === "hair-crop") return "crop";
+  if (part === "hair-undercut") return "salon";
   if (
     part === "hat-braids" ||
     part === "hat-bob" ||

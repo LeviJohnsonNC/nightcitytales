@@ -9,7 +9,9 @@ Approved starting point [#601](https://github.com/LeviJohnsonNC/nightcitytales/p
 
 - 2026-12-28 20:04 UTC. Captured the 142 entries at 0°, 30° and 90° plus a neon full-body idle each. Baked 39 additional paired heads, carrying corneas, moving eyelids, facial hair, piercings and implants. The original Solo and four pilot shapes remain. The wearer now drives stance independently. Personal features alter the measured head and its normals. A first capture started before the last file was ready. The complete run exposed a grey crown, cheek ridge and short hair catching on a raised collar. Fixed them and inspected the affected cases. Typecheck, changed-file lint, 193 targeted tests (including all 43 pairs and every frame/age/face/eyes/nose/brow combination) and Chromium fallback and recovery passed. Full checks still to come.
 
+- 2026-12-28 20:13 UTC. Draft [#603](https://github.com/LeviJohnsonNC/nightcitytales/pull/603) includes the pilot branch and `e9d446ba`. Saved the pilot production output for matched timings. Inspected 28 hair and hat combinations from three angles. Recut the long layers and the bob, changed the light response on pale locks, pulled the updos together from the nape, tapered the crop and fade and separated aligned braid hardware. Rechecked a fold in the bob. Split three shared hair downloads by style. Targeted lint and the 193 tests passed. Review cost in scenes next.
+
 ## Remaining
 
-- Direct posture, wardrobe, hair and equipment detail independently of source sharing. Inspect the actual picker, apartment, visitors and combat including reduced motion.
+- Direct posture, wardrobe and equipment detail independently of source sharing. Inspect the actual picker, apartment, visitors and combat including reduced motion.
 - Verify full cast, player combinations, recovery, cost and game behavior. Publish comparison materials and a PR for owner review. Use local fixtures only. Leave merge to the owner.
