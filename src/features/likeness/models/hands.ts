@@ -28,7 +28,7 @@ export const gripArc = new Float32Array(
 
 /** Orient the sculpted palms around their two contact points. Blend
  * away when the support hand is reaching elsewhere. Never edit the rig. */
-export function supporting(bones: Bones): Bones {
+export function supporting(bones: Bones, part: string): Bones {
   const grip = bones.grip;
   const wrap = (fore: Frame, hand: Frame, target: V, dir: V, out: V, ahead: V) => {
     const point = at(grip, target);
@@ -43,10 +43,11 @@ export function supporting(bones: Bones): Bones {
   };
   const { x, y, z } = grip;
   const [foreR, handR] = wrap(bones.foreR, bones.handR, [0.025, -0.054, -0.019], y, x, z);
+  const high = part === "held-launcher" ? -0.044 : part === "held-shotgun" ? -0.035 : -0.012;
   const [foreL, handL] = wrap(
     bones.foreL,
     bones.handL,
-    [-0.062, 0.283, -0.012],
+    [-0.062, 0.283, high],
     add(add(mul(x, 0.9), mul(y, 0.42)), mul(z, 0.123)),
     mul(z, -1),
     add(mul(y, 0.9), mul(x, -0.42)),

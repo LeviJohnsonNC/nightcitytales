@@ -3,16 +3,16 @@ import { remainingBodySp } from "@/engine/skirmish/enlist";
 import { BONES, type Bones } from "@/features/play/people/bones";
 import { type V, dot } from "@/features/play/people/frames";
 import { turnBy } from "@/features/skirmish/figures/body";
-import type { Sitter } from "@/features/skirmish/figures/studio";
+import type { Sitter, Dressed } from "@/features/skirmish/figures/studio";
 import type { Look } from "@/features/skirmish/skirmishCast";
 import { bind, gripArc, smooth, supporting } from "./hands";
 import { design, type Design } from "./design";
 import { library, sheets, type GL, type Mode } from "./library";
 
 export type LightView = { to: V; right: V; up: V; key: V; side?: number; t?: number };
-function transforms(out: Float32Array, rest: Bones, pose: Bones, heading: number) {
+function transforms(out: Float32Array, rest: Bones, pose: Bones, heading: number, first = 0) {
   const turn = turnBy(heading);
-  for (let i = 0; i < BONES.length; i++) {
+  for (let i = first; i < BONES.length; i++) {
     const bone = BONES[i]!;
     const r = rest[bone],
       f = pose[bone];
@@ -32,6 +32,9 @@ function transforms(out: Float32Array, rest: Bones, pose: Bones, heading: number
   }
 }
 
+const GRIP = BONES.indexOf("grip");
+const GRIP_MATRIX = "skin[" + GRIP + "]";
+const LONG = new Set(["held-rifle", "held-shotgun", "held-sniper", "held-rail", "held-launcher"]);
 const CLOSED = new Float32Array(8);
 const DARK = [0, 0, 0, 0];
 const materials = Object.entries(sheets);
@@ -110,14 +113,9 @@ export class Models {
         ? bank.detail
         : bank.board;
     const { program, u } = bank.light;
-    const rifle = who.parts.find((p) => p.part === "held-rifle");
-    const pose =
-      rifle?.mount && rifle.carrier
-        ? { ...bones, grip: mountFrame(bones, rifle.mount, rifle.carrier) }
-        : rifle
-          ? supporting(bones)
-          : bones;
-    transforms(this.skin, bind, pose, heading);
+    const held = who.parts.find((piece) => !piece.mount && LONG.has(piece.part));
+    const dropped = who.parts[0]?.part.startsWith("held-");
+    transforms(this.skin, bind, held && !dropped ? supporting(bones, held.part) : bones, heading);
     gl.useProgram(program);
     gl.bindVertexArray(shape.vao);
     gl.uniformMatrix4fv(u("skin"), false, this.skin);
@@ -179,13 +177,36 @@ export class Models {
       );
       gl.activeTexture(gl.TEXTURE0);
     }
-    for (const p of shape.pieces) {
+    if (!dropped)
+      for (const p of shape.pieces) {
+        const count = falls ? p.shadow : p.count;
+        if (count && outfit.parts.has(p.name))
+          gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, (falls ? p.start : p.first) * 4);
+      }
+    // A sitter can have a sidearm, a sheath, a sling AND a drawn prop.
+    // Each uses its own grip without moving the hands or other mounts.
+    const props: Dressed[] = [];
+    let mounted = false;
+    for (const piece of who.parts) {
+      if (!piece.part.startsWith("held-")) continue;
+      const p = shape.byName.get(piece.part === "held-rifle" ? "rifle" : piece.part);
+      if (!p) continue;
+      props.push(piece);
       const count = falls ? p.shadow : p.count;
-      if (count && (outfit.parts.has(p.name) || (rifle && p.name === "rifle")))
-        gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, (falls ? p.start : p.first) * 4);
+      if (!count) continue;
+      if (mounted || (piece.mount && piece.carrier)) {
+        const pose =
+          piece.mount && piece.carrier
+            ? { ...bones, grip: mountFrame(bones, piece.mount, piece.carrier) }
+            : bones;
+        transforms(this.skin, bind, pose, heading, GRIP);
+        gl.uniformMatrix4fv(u(GRIP_MATRIX), false, this.skin, GRIP * 16, 16);
+        mounted = !!piece.mount;
+      }
+      gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, (falls ? p.start : p.first) * 4);
     }
     gl.bindVertexArray(null);
-    return { rifle };
+    return props;
   }
   private light(
     outfit: Design,

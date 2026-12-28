@@ -49,7 +49,7 @@ function upload(gl: GL, { vertices, indices, pieces }: Model) {
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
   gl.bindVertexArray(old);
   gl.bindBuffer(gl.ARRAY_BUFFER, oldArray);
-  return { vao, pieces };
+  return { vao, pieces, byName: new Map(pieces.map((p) => [p.name, p])) };
 }
 
 function lighting(gl: GL) {

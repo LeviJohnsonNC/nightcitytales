@@ -61,7 +61,7 @@ try {
         ]);
       const stage = document.createElement("canvas");
       stage.width = size;
-      stage.height = full ? Math.round(size * 1.97) : size;
+      stage.height = full ? Math.round(size * (args.includes("wide") ? 0.97 : 1.97)) : size;
       const preview = new Preview(stage);
       const gl = stage.getContext("webgl2");
       const ext = gl.getExtension("WEBGL_debug_renderer_info");
@@ -75,12 +75,12 @@ try {
         const params = new URLSearchParams(query);
         const [subject, option, frame = "m"] = key.split("-");
         const suit = subject === "helm" || subject === "body" || subject === "armor";
-        params.set("model", suit || subject === "deploy" ? frame : key);
+        params.set("model", suit || subject === "deploy" || subject === "held" ? frame : key);
         if (subject === "deploy") params.set("deploy", option);
         if (suit && subject !== "body") params.set("head", option);
         if (suit && subject !== "helm") params.set("body", option);
         let look =
-          subject === "named"
+          subject === "named" || subject === "carrier"
             ? CAST[option]?.look
             : (reviewDweller(params)?.appearance ?? CAST[key]?.look);
         if (["cut", "beard", "wear", "head", "face"].includes(subject)) {
@@ -98,6 +98,16 @@ try {
           if (subject === "head") look.head = option;
           if (subject === "wear") look.wear = option;
         }
+        if (subject === "held") {
+          if (!look?.kit) throw Error("Use a review model for held props");
+          look = {
+            ...look,
+            kit: {
+              ...look.kit,
+              weapons: [{ kind: option, id: key, name: option, mount: "sling" }],
+            },
+          };
+        }
         if (look?.likeness && params.has("traits")) {
           const update = JSON.parse(params.get("traits"));
           look = { ...look, likeness: { ...look.likeness, ...update } };
@@ -105,6 +115,27 @@ try {
         if (!look) throw Error("No subject " + key);
         const model = design(look);
         await preview.dress(look, pose === "crouch" ? "ready" : pose);
+        if (subject === "held") {
+          const part = "held-" + option;
+          if (
+            !preview.parts.some((p) => p.part === part) ||
+            !preview.studio.models.bank.detail.byName.has(option === "rifle" ? "rifle" : part)
+          )
+            throw Error("Missing prop " + part);
+          if (!(preview.studio.tip(part) > 0)) throw Error("No effect marker for " + key);
+        }
+        if (subject === "carrier") {
+          const item = CAST[option];
+          const rig = preview.body;
+          const kind = frame === "m" ? "heavyPistol" : frame;
+          const parts = ["held-" + kind, item.carries];
+          await preview.studio.load(parts, [look], "portrait");
+          rig.kind = kind;
+          rig.manner = item.manner;
+          rig.behind = item.manner === "shield";
+          rig.settle();
+          for (const part of parts) preview.parts.push({ part, colors: look.colors });
+        }
         if (pose === "crouch") {
           const rig = preview.body;
           rig.mode = "lowAim";
@@ -128,6 +159,7 @@ try {
             !preview.studio.models.bank.textures.has("titanium")) ||
           (model.f.ink === "sleeves" && !preview.studio.models.bank.textures.has("ink")) ||
           (model.armor && !preview.studio.models.bank.textures.has(model.armor.sheet)) ||
+          (model.utility && !preview.studio.models.bank.textures.has("utility")) ||
           (model.hard && !preview.studio.models.bank.textures.has("ballistic"))
         )
           throw Error("Fallback used for " + key);

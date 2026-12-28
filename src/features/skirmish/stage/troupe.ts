@@ -728,7 +728,7 @@ export class Troupe {
       people[id] = { at: body.at, patch: null, of: actor.id };
       sitters.push({
         id,
-        parts: [{ part: held, colors: actor.part.look.colors }],
+        parts: [{ part: held, colors: actor.part.look.colors, look: actor.part.look }],
         bones: { ...body.bones, grip: loose.frame },
         rest: body.rest,
         only: ["grip"],

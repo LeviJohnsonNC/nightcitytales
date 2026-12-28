@@ -1816,7 +1816,7 @@ export function muzzle(kind: WeaponKind, pose: Pose): V {
 
 /** Where a shield is, for an arm in this pose: upright in front of them, once that arm is where
  * they hold it to wait. */
-function carried(pose: Pose): Frame {
+export function carried(pose: Pose): Frame {
   const spec = { build: 1.2 };
   const waits = bonesOf(skeleton(poseOf(stance("ready", "shield", "heavyPistol")), spec)).foreL;
   const now = bonesOf(skeleton(pose, spec)).foreL;

@@ -1,4 +1,4 @@
-**Models · 2026-12-28 02:56:24 UTC** · codex/night-city-character-models from e1928373, checked through 90d8126d. [Evidence and checkpoints](character-models/PROGRESS.md). Checkpoint cards in #597. Fit all held props, regenerate thumbnails, measure and optimize, verify play and document the review, then run full checks and CI.
+**Models · 2026-12-28 03:04:53 UTC** · codex/night-city-character-models from e1928373, checked through 5723d450. [Evidence and checkpoints](character-models/PROGRESS.md). Optimize sheet generation on software graphics without changing deadlines. Recheck the real garage workflow, portrait art, memory, scene review, full tests and CI on #597.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

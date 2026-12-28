@@ -18,6 +18,9 @@ import { cargo } from "./cargo";
 import { drapery } from "./drapery";
 import { utility } from "./utility";
 import { insignia } from "./insignia";
+import { carriers } from "./carriers";
+import { blades } from "./edged";
+import { props } from "./props";
 import { rifle } from "./rifle";
 
 function assemble(room: boolean) {
@@ -37,6 +40,9 @@ function assemble(room: boolean) {
   utility(m);
   insignia(m);
   rifle(m);
+  props(m);
+  blades(m);
+  carriers(m);
   return m;
 }
 

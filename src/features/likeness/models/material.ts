@@ -217,6 +217,13 @@ void main(){
   }else if(part==${F.titanium}){
     base=chromeFinish(swatch(titaniumMap,vec2(1254),uv,by),true,glossy,hard);
     metal=true;
+   }else if(part==${F.barrier}){
+    // Fold the woven swatch at the joins instead of stretching a single
+    // narrow strip across the height of a full riot shield.
+    vec2 grain=abs(fract(uv.xy/vec2(504.,144.)) * 2. - 1.);
+    vec3 plate=texture(hardware,(vec2(910.,94.)+grain*vec2(244.,67.))/vec2(1536.,1024.)).rgb;
+    base=mix(plate,dye(plate,paint[5],.27),.55);
+    glossy=.105;hard=43.;
   }else if(part==${F.panel}||part==${F.prop}){
     base=swatch(hardware,vec2(1536,1024),uv,by);
     bool plate=part==${F.prop};

@@ -739,27 +739,28 @@ export class Studio {
     const rendered = this.models.draw(sitter, view, from, fade, this.rims, this.off, wounds);
     if (rendered) gl.useProgram(this.program);
     let moved = false;
-    for (const {
-      part,
-      colors,
-      likeness,
-      covered,
-      armor,
-      chrome,
-      hardware,
-      device,
-      extension = 0,
-      struck = 0,
-      mount,
-      carrier,
-      print,
-      tailor,
-    } of sitter.parts) {
+    for (const piece of sitter.parts) {
+      const {
+        part,
+        colors,
+        likeness,
+        covered,
+        armor,
+        chrome,
+        hardware,
+        device,
+        extension = 0,
+        struck = 0,
+        mount,
+        carrier,
+        print,
+        tailor,
+      } = piece;
       if (
         rendered &&
         (part.startsWith("head-") ||
           (part.startsWith("body-") && !hardware && !device && !armor) ||
-          (rendered.rifle && part === "held-rifle" && mount === rendered.rifle.mount))
+          rendered.includes(piece))
       )
         continue;
       if ((mount && carrier) || moved) {

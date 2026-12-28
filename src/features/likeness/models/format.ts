@@ -49,6 +49,7 @@ export const FINISH = {
   utility: 45,
   glove: 46,
   suede: 47,
+  barrier: 48,
 } as const;
 export type Finish = keyof typeof FINISH;
 

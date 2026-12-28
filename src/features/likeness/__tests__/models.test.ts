@@ -306,6 +306,26 @@ describe("the models packed for Studio", () => {
         "rifle",
       ])
         expect(names.has(name), name).toBe(true);
+      for (const id of FIGURE_PARTS.filter((k) => k.startsWith("held-"))) {
+        const name = id === "held-rifle" ? "rifle" : id;
+        const ranges = pieces.filter((p) => p.name === name);
+        expect(ranges, name).toHaveLength(1);
+        const p = ranges[0]!;
+        const bones = new Set<string>();
+        for (let j = p.first; j < p.first + p.count; j++) {
+          const joint = vertices[indices[j]! * STRIDE + 6]!;
+          bones.add(BONES[joint]!);
+        }
+        expect([...bones].sort(), name).toEqual(
+          id === "held-shield"
+            ? ["foreL"]
+            : id === "held-tank"
+              ? ["chest"]
+              : id === "held-claws"
+                ? ["handL", "handR"]
+                : ["grip"],
+        );
+      }
       let front = 0,
         shadow = pieces[0]!.start;
       for (const p of pieces) {

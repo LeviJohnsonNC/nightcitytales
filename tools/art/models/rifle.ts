@@ -1,12 +1,12 @@
 import { REST, bonesOf } from "@/features/play/people/bones";
 import { skeleton } from "@/features/play/people/skeleton";
-import { add, at, mul, sub, type V } from "@/features/play/people/frames";
-import { Sculpt, lerp, smooth, type Vertex } from "./mesh";
+import { at, mul } from "@/features/play/people/frames";
+import { Sculpt, lerp, type Vertex } from "./mesh";
 
 // Cosmetic fitting in the same frame as the hand-held game asset.
 // The grip, trajectory, dimensions at the muzzle and animation stay put.
 const rest = bonesOf(skeleton(REST, { woman: false, build: 1 })).grip;
-const point = (x: number, y: number, z: number) =>
+export const point = (x: number, y: number, z: number) =>
   mul(at(rest, [x * 0.001, y * 0.001, z * 0.001]), 1000);
 type Section = readonly [
   along: number,
@@ -17,10 +17,7 @@ type Section = readonly [
   v2: number,
 ];
 
-export function rifle(m: Sculpt) {
-  m.part = "rifle";
-  m.cast = false;
-  m.joint = "grip";
+export function surfaces(m: Sculpt) {
   // Bevelled shells sampled on both sides. Keeping a section at every
   // break in the silhouette preserves the corners in the board mesh.
   const shell = (w: number, rows: Section[]) => {
@@ -44,6 +41,14 @@ export function rifle(m: Sculpt) {
       m.patch("prop", 5, 8, (u, v) => patch(edge, v, 2 * u - 1), false, !edge);
     }
   };
+  return shell;
+}
+
+export function rifle(m: Sculpt) {
+  m.part = "rifle";
+  m.cast = true;
+  m.joint = "grip";
+  const shell = surfaces(m);
   // Stock, receiver and forward housing share the image's diagonal stripe.
   shell(21, [
     [-321, -42, 55, 51, 103, 281],
@@ -97,15 +102,15 @@ export function rifle(m: Sculpt) {
     [427, 617, 12, 1194, 1374],
     [438, 456, 16, 1187, 1200],
     [595, 655, 18, 1378, 1485],
-    [654, 663, 16, 1478, 1491],
+    [654, 675, 16, 1478, 1491],
   ] as const) {
     m.ring("prop", 22, 10, (a, t) => ({
       p: point(r * Math.sin(a), lerp(start, end, t), 50 + r * Math.cos(a)),
       uv: [lerp(u0, u1, t), 113 + Math.cos(a) * -(r > 14 ? 21 : 14)],
     }));
   }
-  m.tube("rubber", 16, 3, (t) => point(0, 661 + 3 * t, 50), 14);
-  m.stud("ink", point(0, 663, 50), [13, 2, 13]);
+  m.tube("rubber", 16, 3, (t) => point(0, 673 + 3 * t, 50), 14);
+  m.stud("ink", point(0, 675, 50), [13, 2, 13]);
   for (const side of [-1, 1]) {
     for (const [y, z] of [
       [-235, 46],
