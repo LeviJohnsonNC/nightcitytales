@@ -3,7 +3,7 @@ import profiles from "./profiles.json";
 import { loadout } from "./loadout";
 import { accessories } from "./accessories";
 import { protection } from "./protection";
-import { fittedPiece, sittingFor } from "./sittings";
+import { dressSitting, fittedPiece, sittingFor } from "./sittings";
 import { role } from "./casting";
 import { resident } from "./residents";
 import { stranger } from "./stranger";
@@ -234,7 +234,12 @@ function cut(look: Look) {
     book && !look.signature && look.sitter?.portrait
       ? fittedCostume(book, look.sitter.portrait)
       : undefined;
-  const costume = fitted?.costume ?? book;
+  // The Exec's suit takes its matching pressed cloth. A saved
+  // player's selected bottoms remain independent of this costume.
+  const costume =
+    sitting === "ren" && book && !kit
+      ? { ...book, legs: "trousers" as const }
+      : (fitted?.costume ?? book);
   const extras = new Set(costume?.extras);
   const hand = (side: "left" | "right") =>
     chrome?.sites.find((l) => l.side === side && l.site === "arm")?.finish;
@@ -372,8 +377,7 @@ function cut(look: Look) {
   const surfaces = sitting
     ? new Set(Array.from(parts, (name) => fittedPiece(sitting, name) ?? name))
     : parts;
-  if (sitting === "nia" && parts.has("hair-undercut"))
-    surfaces.add(fittedPiece(sitting, "fringe")!);
+  if (sitting) dressSitting(surfaces, sitting, stock);
   return {
     f,
     plate,

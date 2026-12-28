@@ -43,3 +43,22 @@ export function fittedPiece(id: Sitting, part: string) {
     return "fitted-" + id + "-" + part;
   return;
 }
+
+/** Each embellishment depends on its actual garment. Treat a personal
+ * wardrobe independently of the signature that supplied a Role. */
+export function dressSitting(surfaces: Set<string>, id: Sitting, stock: boolean) {
+  if (id === "nia" && surfaces.has("hair-undercut")) surfaces.add("fitted-nia-fringe");
+  if (stock && id === "nia" && surfaces.has("coat-street")) surfaces.add("fitted-nia-harness");
+  if (stock && id === "ren" && surfaces.has("coat-formal")) surfaces.add("fitted-ren-lapel");
+  if (stock && id === "canyon" && surfaces.has("rider")) {
+    surfaces.add("fitted-canyon-road");
+    // The front of the rider cut already has a buckle and broad strap
+    // tucked under the lapel. The raised rear joins it to the satchel.
+    if (surfaces.has("bag") && surfaces.delete("sling-hide"))
+      surfaces.add("fitted-canyon-messenger");
+  }
+  if (id === "kaia" && surfaces.has("rider") && surfaces.has("sleeves"))
+    surfaces.add("fitted-kaia-racing");
+  if (stock && (id === "nia" || id === "canyon") && surfaces.delete("knees"))
+    surfaces.add("fitted-" + id + "-knees");
+}

@@ -659,6 +659,15 @@ void main(){
     base=mix(dye,top,tipLight)*(.125+1.83*fibre+.39*grain)*(.74+.42*lock+.21*tip);
     base+=top*(shine+.075*by*tip+.069*fres);
     glossy=.021; hard=29.; hair=true;
+  }else if(part==${F.satin}){
+    // A narrow specular roll across the folded peak. The dark reverse
+    // separates this layer from the pinstriped jacket beneath it.
+    float fold=uv.x/74.;
+    float twill=sin(uv.x*3.81+uv.y*.71)*(1.-smoothstep(.46,3.,length(fwidth(uv.xy))));
+    float nap=.8-.48*abs(fold-.42)+.04*twill;
+    base=mix(paint[5],vec3(.024,.027,.042),.44)*nap;
+    base+=vec3(.042,.068,.096)*pow(sat(facing),.86);
+    glossy=.155;hard=38.;
   }else if(part==${F.knit}){
     base=ribbed(uv.xy);hard=16.;glossy=.012;
   }else if(part==${F.welt}){
@@ -667,6 +676,15 @@ void main(){
   }else if(part==${F.fabric}||part==${F.sleeve}){
     base=cutCloth(uv,by);
     glossy=fabric.y; hard=22.+glossy*176.;
+    if(reg[2].y<0. && fabric.w==7.){
+      // Keep the collar pearlescent while separating the brushed shirt
+      // from the low-sheen wool. The weave follows the original cut.
+      float wool=1.-smoothstep(.29,.65,dot(base,vec3(.22,.71,.07)));
+      float line=uv.x*.067;
+      float yarn=(1.-smoothstep(.19,.8,fwidth(line)))*pow(.5+.5*cos(line*6.283185),9.);
+      base=mix(base*vec3(.89,.884,.86),base*.86+.027*yarn,wool);
+      glossy*=.7;
+    }
     if(part==${F.fabric})badge(base,glossy);
     if(condition.x>0.)base=abrasion(base,bound);
   }else if(part==${F.runner}||part==${F.monk}){
@@ -698,10 +716,24 @@ void main(){
     base=mix(raw,tex,.12+zip*.72);
     base=mix(base,paint[8]*(.38+1.11*lightness),piping);
     glossy=(race?.066:.034)+zip*.111;hard=race?49.:29.;
+    if(reg[2].y<0. && race) {
+      // Matte carbon panels between the brushed zippers. Control the
+      // highlights already in the trousers plate before relighting it.
+      float band=smoothstep(.13,.48,lightness);
+      base*=1.-(.1+.29*band)*(1.-piping);
+      glossy*=.57;
+    }
   }else if(part==${F.dress}||part==${F.shoe}){
     vec3 tex=part==${F.shoe}?swatch(hide,vec2(1774,887),uv,by):swatch(trouserMap,vec2(1254),uv,by);
     if(part==${F.shoe}){base=mix(tex*.73,dye(tex,paint[12],.138),.72);glossy=.2;hard=58.;}
-    else{base=dye(tex,paint[7],.208);glossy=.032;hard=26.;}
+    else{
+      base=dye(tex,paint[7],.208);glossy=.032;hard=26.;
+      if(reg[2].y<0. && fabric.w==7.){
+        float x=uv.x*.073;
+        float stripe=pow(.5+.5*cos(x*6.283185),12.)*(1.-smoothstep(.22,.7,fwidth(x)));
+        base=base*.89+.025*stripe;
+      }
+    }
   }else if(part==${F.jacket}){
     base=swatch(hide,vec2(1774,887),uv,by);
     glossy=.044;hard=36.;
@@ -841,6 +873,32 @@ void main(){
     shade+=base*vec3(.16,.065,.046)*wrap*ao;
     shade+=.24*sheen*ao*(.23+.77*cheek)*mix(vec3(1.,.75,.61),tint,.44);
     strength=.43;
+  }
+  if(reg[2].y<0.){
+    // Let the lamp nearest the subject cut a warm and cool silhouette.
+    // Use different widths for cloth, rubbed hide and polished alloy.
+    bool outer=part==${F.fabric}||part==${F.sleeve}||part==${F.welt}||
+       part==${F.jacket}||part==${F.satin}||part==${F.guard}||part==${F.vest};
+    bool pin=part==${F.nickel}||part==${F.brass}||metal;
+    bool legs=part==${F.carbon}||part==${F.denim}||part==${F.cloth}||part==${F.dress};
+    float lightKey=dot(normal,key);
+    if(outer||legs){
+      float grazing=1.-facing;
+      float depth=.78+.27*smoothstep(-.34,.94,lightKey);
+      float fold=smoothstep(.063,.37,lightness);
+      float reflectance=glossy*mix(.47,1.14,fold);
+      shade*=depth;
+      shade+=bandlight*reflectance*(.36+1.08*grazing)*ao;
+      strength=outer?.52:.299;
+      // Soft pool of shadow from the collar and the belt at their joins.
+      float meet=gauss(bound.z-990.,29.)+gauss(bound.z-1486.,38.);
+      shade*=1.-.124*meet*(1.-smoothstep(109.,224.,abs(bound.x)));
+    }
+    if(pin){
+      shade+=bandlight*ao*(.168+.15*fres);
+      strength=.66;
+    }
+    if(hair)strength=.24;
   }
   shade+=(edge+fres*mix(warm,cool,smoothstep(-.55,.55,turn))*.36)*strength*ao;
   if(metal)shade+=bandlight*.25+vec3(.17,.16,.14)*band(y,.85,.32);

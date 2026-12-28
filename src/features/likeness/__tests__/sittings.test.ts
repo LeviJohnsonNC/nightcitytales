@@ -5,6 +5,8 @@ import { BASE_FACE, readLikeness } from "@/engine/likeness";
 import { playerAppearance } from "@/features/play/people/appearance";
 import { CAST } from "@/features/skirmish/skirmishCast";
 import { exampleFor, reviewDweller } from "../examples";
+import { inMirror } from "../style";
+import { AS_WORN } from "@/engine/homeRoom/wardrobe";
 import { design } from "../models/design";
 import { FINISH, readModel, STRIDE, type Model } from "../models/format";
 import { detailFile } from "../models/packs";
@@ -113,6 +115,48 @@ describe("paired portrait fittings", () => {
     expect(custom.surfaces).toContain("fitted-kaia-beard-goatee");
     expect(custom.marks[3]).toBe(0);
     expect([...custom.surfaces].some((s) => s.includes("canyon") || s.includes("ren-"))).toBe(
+      false,
+    );
+  });
+  it("keeps the jacket trim, knee shells and strap on their own garments", () => {
+    const exec = design(CAST.exec.look);
+    expect(exec.trouserSheet).toBe("tailored");
+    expect(exec.parts.has("slim")).toBe(false);
+    expect(exec.surfaces.has("fitted-ren-lapel")).toBe(true);
+    const nomad = design(CAST.nomad.look);
+    expect(nomad.parts).toContain("bag");
+    expect(nomad.surfaces.has("sling-hide")).toBe(false);
+    expect(nomad.surfaces).toContain("fitted-canyon-messenger");
+    for (const model of [nomad, design(CAST.netrunner.look)]) {
+      expect(model.surfaces.has("knees")).toBe(false);
+      expect(model.surfaces).toContain("fitted-" + model.sitting + "-knees");
+    }
+    const { outfits } = reviewDweller(
+      new URLSearchParams(
+        "model=ember&carry=medtech_bag&chrome=cyberarm,cybereye&body=light_armorjack",
+      ),
+    )!;
+    const street = {
+      ...AS_WORN,
+      wear: "street",
+      cut: "racer",
+      color: "cinder",
+      print: "jackal",
+    } as const;
+    const jacket = design(inMirror(outfits, street));
+    const racing = "fitted-kaia-racing";
+    expect(jacket.surfaces).toContain(racing);
+    for (const tier of ["board", detailFile(racing)]) {
+      expect(file(tier).pieces.some((part) => part.name === racing && part.count > 0)).toBe(true);
+    }
+    for (const wear of ["equipped", "home"] as const) {
+      const look = design(inMirror(outfits, { ...street, wear }));
+      expect(look.surfaces.has(racing)).toBe(false);
+      expect(!!look.armor).toBe(wear === "equipped");
+      expect(look.sitting).toBe("kaia");
+      expect(look.limbs).toEqual(jacket.limbs);
+    }
+    expect(design(inMirror(outfits, { ...street, cut: "duster" })).surfaces.has(racing)).toBe(
       false,
     );
   });

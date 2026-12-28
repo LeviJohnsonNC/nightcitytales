@@ -15,6 +15,7 @@ import {
   type Sections,
   type Vertex,
 } from "./mesh";
+import { signatureGarments } from "./signatureGarments";
 import { trim } from "./trim";
 import { facialHair, piercing, scalp } from "./head";
 import { eyes } from "./eyes";
@@ -428,5 +429,6 @@ export function sittings(m: Sculpt) {
     if (id === "nia") inlays(m, surface);
   }
   m.remount = undefined;
+  signatureGarments(m);
   m.cast = true;
 }

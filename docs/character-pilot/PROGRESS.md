@@ -45,3 +45,9 @@ Next — M4. Compare bodies in the shipping rooms and fights, tailor the silhoue
 M4 movement. Applied four resting poses before character gestures, injuries and hand IK, with a small chest and head turn only in an unobstructed guard. Kept the personal player's Role, attitude, gear, finger gestures and injury handling. Compared live apartment idles and wrist transitions at the two orientations. Reworked the lapel, free wrist and belt poses. A wrist test exposed a floating-point residue on an injured gesture. Kept that hand out of all the new grips while it is injured. Typecheck, focused lint and 59 movement tests pass, including still mode, planted feet, occupied belt, guard, injury and unaltered aim.
 
 Next — M4 garments, material and lighting, then measure the live firing camera. Leave all four behind the existing appearance and rig selection.
+
+## 2026-12-28 17:15:56 UTC · caf7bccc
+
+M4 clothing. Added segmented close-fitting knees, the small lead and jacks on Null’s coat, Sterling’s folded peak lapels, pressed trousers and cuffs, the raised back of Diesel’s single messenger strap and two trims for the riding jackets. The player keeps their own print, dyes, armor, sleeves and hardware. Calibrated skin and material reflections with the room and weapon lighting. Reviewed turns, crouch, gesture, street and equipped looks and both sides of the full figure. Reran the offline bake, typecheck, focused lint, 139 likeness tests and eight Chromium Metal checks at 390 × 764 @2x. Each fight with the standard lens matched its earlier action summary and insert frame count. The compressed board is now 1,684,545 bytes.
+
+Next — M4 firing angle study on the four only. Keep the original perspective captures from look4 for the direct comparison. M5 review remains.
