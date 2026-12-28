@@ -63,8 +63,6 @@ export const LEDGER_EVENTS = {
   coverDamage: "cover_damaged",
   deathSave: "death_save",
   skillCheck: "skill_check",
-  backupCalled: "backup_called",
-  move: "move",
   encounterStarted: "encounter_started",
   skillRaised: "skill_raised",
   ipAwarded: "ip_awarded",

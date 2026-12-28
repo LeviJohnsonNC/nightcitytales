@@ -4,7 +4,6 @@ import {
   TILE_METRES,
   blockedTiles,
   centreOf,
-  combatMoveSquares,
   gridExtent,
   pathTo,
   reachableTiles,
@@ -124,15 +123,5 @@ describe("what a Move Action reaches", () => {
     expect(path.at(-1)).toEqual(at(3, 0));
     expect(path).toHaveLength(4);
     expect(pathTo(f, at(9, 9))).toBeNull();
-  });
-});
-
-describe("MOVE, in squares", () => {
-  it("is the raw stat, and the printed metres are twice it", () => {
-    expect(combatMoveSquares(6, "none")).toBe(6);
-    expect(combatMoveSquares(6, "serious")).toBe(6);
-    // Mortally Wounded is −6 MOVE with a floor of 1 square (CP:R pg. 186).
-    expect(combatMoveSquares(6, "mortal")).toBe(1);
-    expect(combatMoveSquares(0, "none")).toBe(0);
   });
 });

@@ -96,6 +96,8 @@ export function withFights(db: () => Db, ground: () => Ground) {
       return id;
     },
     getEncounter: async () => structuredClone(ground().fight),
+    updateEncounter: async (_id: string, patch: { status: string }) =>
+      Object.assign(ground().fight!.encounter, patch),
     getActiveFight: async () =>
       ground().fight?.encounter.status === "active" ? structuredClone(ground().fight) : null,
     saveEncounter: async (p: SaveEncounterPayload) => {

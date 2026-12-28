@@ -16,10 +16,8 @@ import { CAMPAIGN_STATUSES } from "@/engine";
 const FILES = [
   "playBundleOps.ts",
   "playSettleOps.ts",
-  "combatOps.ts",
   "usePlay.ts",
   "PlayScreen.tsx",
-  "combatFlow.ts",
   "encounterModel.ts",
 ];
 

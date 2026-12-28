@@ -82,8 +82,8 @@ export function furnish(
       )!;
       clusters.push({ id, kind: key, zoneId: zone.id, reason: label });
       placeProp(prop, { x: col * M, y: row * M }, id, rotation).forEach((piece, i) => {
-        // The old fight lets people step over low things. Here a thing you can hide behind is
-        // a thing in the way: a planter anybody can walk through is no cover at all.
+        // A thing you can hide behind is a thing in the way, even where the prop's own row says
+        // it can be stepped over: a planter anybody can walk through is no cover at all.
         cover.push({ ...piece, label, blocksMovement: true, ...(solid && { maxHp: 999 }) });
         props.push({ coverId: piece.id, art: arts[i % arts.length]!, rotation, clusterId: id });
       });

@@ -26,7 +26,7 @@ describe("frozen scene geometry", () => {
 
   it.each([
     (s: ReturnType<typeof snapshotBattlefield>) => {
-      s.version = 2 as 1;
+      delete s.arena.environment;
     },
     (s: ReturnType<typeof snapshotBattlefield>) => {
       s.arena.extent.width = Infinity;

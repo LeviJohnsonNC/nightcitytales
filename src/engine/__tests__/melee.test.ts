@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BRAWLING_WEAPON, withinMeleeReach } from "../melee";
+import { BRAWLING_WEAPON } from "../melee";
 import { weaponProfile } from "../weaponProfile";
 
 describe("close-quarters combat", () => {
@@ -17,10 +17,5 @@ describe("close-quarters combat", () => {
       rof: 2,
       melee: true,
     });
-  });
-
-  it("reaches the next square but falls short of a diagonal", () => {
-    expect(withinMeleeReach(2)).toBe(true);
-    expect(withinMeleeReach(Math.hypot(2, 2))).toBe(false);
   });
 });

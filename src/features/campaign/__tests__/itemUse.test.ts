@@ -8,13 +8,7 @@
  * the rows become.
  */
 import { describe, expect, it } from "vitest";
-import {
-  EMPTY_TURN_ECONOMY,
-  gadgetId,
-  judgeAction,
-  readGadget,
-  type CapabilitySnapshot,
-} from "@/engine";
+import { gadgetId, judgeAction, readGadget, type CapabilitySnapshot } from "@/engine";
 import type { CampaignInventoryItem } from "@/lib/backend";
 import { applyItemUse, gadgetTurn, planItemUse } from "../itemUse";
 
@@ -54,8 +48,6 @@ const capability = {
   })),
   weapons: [],
   cyberware: [],
-  turn: EMPTY_TURN_ECONOMY,
-  failedAttempts: [],
 } as unknown as CapabilitySnapshot;
 
 describe("five cans of Glow Paint, all of them", () => {

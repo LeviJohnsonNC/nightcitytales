@@ -14,7 +14,7 @@
 import { getWeapon, type CatalogWeapon } from "./catalog";
 import { BRAWLING_ROF, BRAWLING_WEAPON, brawlingDamageDice } from "./melee";
 import { findSkillByName } from "./rulesData";
-import { singleShotDV, type WeaponRangeType } from "./combatTables";
+import type { WeaponRangeType } from "./combatTables";
 
 /**
  * Catalog weapon id → the printed Range DV table it is rolled against

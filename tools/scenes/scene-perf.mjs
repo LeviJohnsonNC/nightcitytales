@@ -3,14 +3,13 @@
  *
  *     node tools/scenes/scene-perf.mjs [port] [out.json]
  *
- * For seeds 7, 0 and 8 at play framing with characters, each run reports:
+ * For seeds 7, 0 and 8 at play framing, each run reports:
  *
- * - **Startup.** Diagram, scene ready and first render in ms since navigation.
+ * - **Startup.** Scene ready and first render in ms since navigation.
  *   Board to display counts from art startup through two frame callbacks after
  *   first render. Assets, atlases and environment are durations within it.
- *   The diagram accepts input throughout.
- * - **Idle.** Frame times over a fixed few seconds with nothing touched.
- * - **Zooming.** Frame times while the board zooms in twice and out three times.
+ * * - **Idle.** Frame times over a fixed few seconds with nothing touched.
+ * - **Zooming.** Frame times while the scene zooms in twice and out three times.
  *
  * Each frame set gives the frames actually sampled and their distribution. The
  * renderer's own string is recorded and labelled `software` when it is SwiftShader or
@@ -102,7 +101,6 @@ for (const seed of seeds)
         Math.round(performance.getEntriesByName("courtyard-" + name)[0]?.[field] ?? NaN);
       return {
         sceneReadyMs: time("ready"),
-        diagramMs: time("diagram"),
         renderedMs: time("rendered"),
         boardToDisplayMs: time("start-to-display", "duration"),
         assetsMs: time("assets", "duration"),
@@ -117,7 +115,7 @@ for (const seed of seeds)
     renderer = name;
     const row = { place, width, height, deviceScaleFactor, seed, run, ...timings, errors };
     console.log(
-      `${place} seed ${seed} run ${run}: diagram ${row.diagramMs} ms, art ${row.renderedMs} ms from navigation, board to display ${row.boardToDisplayMs} ms (environment ${row.environmentMs} ms)`,
+      `${place} seed ${seed} run ${run}: art ${row.renderedMs} ms from navigation, board to display ${row.boardToDisplayMs} ms (environment ${row.environmentMs} ms)`,
     );
     if (flag("--startup")) {
       results.push(row);
@@ -148,9 +146,8 @@ for (const seed of seeds)
     await page.waitForTimeout(1000);
     const idle = await sample(async () => {}, 5000);
     const zooming = await sample(async () => {
-      for (const label of ["Zoom in", "Zoom in", "Zoom out", "Zoom out", "Zoom out"]) {
-        const b = page.locator(`button[aria-label="${label}"]`);
-        if (await b.isEnabled()) await b.click();
+      for (const zoom of ["1.2", "1.4", "1.2", "1", "0.8"]) {
+        await page.getByLabel("Scenery zoom").fill(zoom);
         await page.waitForTimeout(800);
       }
     }, 1000);

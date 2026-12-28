@@ -34,8 +34,6 @@ const SHOTS = [
   ["corner-reveal-lights-off", `${CORNER}&reveal=1&lights=0`],
   ["corner-solid-neutral", `${CORNER}&reveal=0&night=0`],
   ["corner-reveal-neutral", `${CORNER}&reveal=1&night=0`],
-  ["corner-solid-no-overlays", `${CORNER}&reveal=0`, { overlays: false }],
-  ["corner-reveal-no-overlays", `${CORNER}&reveal=1`, { overlays: false }],
   ["corner-reveal-damaged", `${CORNER}&reveal=1&damage=destroyed`],
   ["blade-actor-solid", `${BLADE}&reveal=0`],
   ["blade-actor-reveal", `${BLADE}&reveal=1`],
@@ -70,15 +68,6 @@ for (const [name, query, step = {}] of SHOTS) {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(`http://127.0.0.1:${port}/scene-review?${query}`, { waitUntil: "networkidle" });
   await page.waitForTimeout(4000);
-  if (step.overlays === false) {
-    // The tactical layer is the SVG over the art (labels, rings, bars, the HUD over the
-    // stage); hiding it shows the scene alone. The art itself is untouched.
-    await page.addStyleTag({
-      content:
-        ".combat-stage > svg, .combat-stage > :not(.courtyard-canvas):not(canvas) { visibility: hidden !important; }",
-    });
-    await page.waitForTimeout(400);
-  }
   const clip = await (await page.$("canvas")).boundingBox();
   await page.screenshot({ path: `${out}/${name}.jpg`, type: "jpeg", quality: 90, clip });
   console.log(name, errors.length ? `errors: ${errors[0]}` : "ok");

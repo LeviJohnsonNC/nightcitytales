@@ -92,6 +92,7 @@ export function deathSaveEvent(
     effective: number;
     autoFail: boolean;
     survived: boolean;
+    penaltyAfter: number;
   },
   context: DeathSaveLogContext,
 ): CampaignEventInsert {

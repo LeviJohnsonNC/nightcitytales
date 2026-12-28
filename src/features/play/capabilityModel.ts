@@ -1,15 +1,14 @@
 /**
  * Building the capability snapshot the legality gate judges against.
  *
- * Pure mapping from persisted rows (the sheet, the campaign's kit, the
- * event ledger) into the engine's CapabilitySnapshot. No dice, no
+ * Pure mapping from persisted rows (the sheet and the campaign's kit) into the
+ * engine's CapabilitySnapshot. No dice, no
  * decisions, and no invented rules values: magazine sizes, ROF and range bands
  * come from the catalog through weaponProfile, and anything the rules data does
  * not print is left null for the gate to allow.
  */
 import {
   TILE_METRES,
-  EMPTY_TURN_ECONOMY,
   ammoFormFor,
   ammoFormOf,
   ammoName,
@@ -27,13 +26,11 @@ import {
   weaponProfile,
   type CapabilitySnapshot,
   type CyberwareCapability,
-  type FailedAttempt,
   type ItemCapability,
   type WeaponCapability,
   type WoundStateCode,
 } from "@/engine";
 import type {
-  CampaignEvent,
   CampaignCyberware,
   CampaignInventoryItem,
   CampaignVitals,
@@ -126,26 +123,6 @@ export function cyberwareCapabilities(rows: CampaignCyberware[]): CyberwareCapab
   });
 }
 
-/**
- * Checks that already failed in this beat, so the same approach is not simply
- * re-rolled. Reads the ledger's resolved skill checks; a new beat wipes the
- * slate because the circumstances have changed by definition.
- */
-export function failedAttempts(events: CampaignEvent[], beatId: string | null): FailedAttempt[] {
-  const out: FailedAttempt[] = [];
-  for (const event of events) {
-    if (event.type !== "skill_check" && event.type !== "opposed_check") continue;
-    if ((event.beat_id ?? null) !== beatId) continue;
-    const data = (event.data ?? {}) as { skillId?: unknown; intent?: unknown; success?: unknown };
-    const roll = (event.roll ?? {}) as { success?: unknown };
-    const success = typeof data.success === "boolean" ? data.success : roll.success;
-    if (success !== false) continue;
-    if (typeof data.skillId !== "string") continue;
-    out.push({ skillId: data.skillId, intent: typeof data.intent === "string" ? data.intent : "" });
-  }
-  return out;
-}
-
 export type SnapshotInput = {
   character: FullCharacter;
   /**
@@ -158,8 +135,6 @@ export type SnapshotInput = {
   vitals: CampaignVitals;
   inventory: CampaignInventoryItem[];
   cyberware: CampaignCyberware[];
-  events: CampaignEvent[];
-  beatId: string | null;
 };
 
 /**
@@ -212,9 +187,6 @@ export function buildCapabilitySnapshot(input: SnapshotInput): CapabilitySnapsho
         }
       : null,
     vehicle: vehicleOut(input),
-    targets: [],
-    turn: { ...EMPTY_TURN_ECONOMY, move },
-    failedAttempts: failedAttempts(input.events, input.beatId),
   };
 }
 

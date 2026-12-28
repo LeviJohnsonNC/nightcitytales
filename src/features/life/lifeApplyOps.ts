@@ -319,8 +319,6 @@ export async function applyResponse(
       inventory: kit,
       cyberware: bundle.cyberware,
       roleState: bundle.campaign.role_state,
-      events: bundle.events,
-      beatId: null,
     });
   const startingCapability = capabilityForKit();
   let capability = startingCapability;

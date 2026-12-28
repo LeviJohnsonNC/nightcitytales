@@ -1,0 +1,48 @@
+# Pictures of every kind of ground a fight can be on, for a change to how places look.
+name: Scene visual review
+on:
+  pull_request:
+    paths:
+      - "src/features/play/courtyard/**"
+      - "src/engine/sceneComposer.ts"
+      - "src/engine/sceneComposition.ts"
+      - "src/engine/sceneClusters.ts"
+      - "src/engine/interiorRecipes.ts"
+      - "src/engine/industrialRecipes.ts"
+      - "src/engine/intersectionPrograms.ts"
+      - "public/images/architecture/block-*"
+      - "e2e/scene-review.spec.ts"
+      - "playwright.config.ts"
+      - ".github/workflows/scene-review.yml"
+permissions:
+  contents: read
+concurrency:
+  group: scenes-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  capture:
+    name: Chromium ${{ matrix.part }}/3
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - run: bunx playwright install --with-deps chromium
+      - name: Draw every scene
+        run: bunx playwright test e2e/scene-review.spec.ts --project=desktop --workers=1 --shard=${{ matrix.part }}/3
+        env:
+          CI: "true"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scenes-${{ matrix.part }}
+          path: e2e/.results
+          retention-days: 7
+          include-hidden-files: true

@@ -117,7 +117,7 @@ export async function paintFigure(
     const pixels = reader(await decode(both[0]), await decode(both[1]));
     const kind = part.split("/")[0];
     const table = colorTable(kind === "head" ? { ...look.colors, ...look.hat } : look.colors);
-    for (const { pose, cell, data } of cells) {
+    for (const { cell, data } of cells) {
       const over = pixels.light(cell);
       colorIn(over, pixels.matter(cell), table);
       layOver(data, over);

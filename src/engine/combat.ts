@@ -1,8 +1,7 @@
-/** Initiative, what being hurt costs, and how far somebody can move (CP:R pg. 165-186). */
+/** Initiative, and what being hurt costs (CP:R pg. 165-186). */
 import { d10, defaultRng } from "./dice";
 import type { RNG } from "./types";
 import type { WoundStateCode } from "./campaign";
-import { TILE_METRES } from "./grid";
 
 // ===========================================================================
 // Initiative — REF + 1d10, acting from highest to lowest (CP:R pg. 165).
@@ -51,28 +50,4 @@ export function woundActionPenalty(state: WoundStateCode): number {
     default:
       return 0;
   }
-}
-
-/** MOVE penalty for the wound state; the −6 has a floor of MOVE 1, applied by the caller. */
-export function woundMovePenalty(state: WoundStateCode): number {
-  return state === "mortal" ? -6 : 0;
-}
-
-/**
- * Squares a Move Action covers (CP:R pg. 168): "a number of squares (if playing
- * on a grid) equal to their MOVE". The Mortally Wounded −6 floors at MOVE 1,
- * and it is a penalty to the STAT, so it is applied before the metre
- * conversion rather than after it.
- */
-export function combatMoveSquares(move: number, wound: WoundStateCode): number {
-  return move <= 0 ? 0 : Math.max(1, move + woundMovePenalty(wound));
-}
-
-/**
- * The same allowance in metres: "MOVE x 2 m/yds" off the grid, one 2 m square
- * on it. The engine measures in metres, so everything that spends movement
- * spends these.
- */
-export function combatMoveAllowance(move: number, wound: WoundStateCode): number {
-  return combatMoveSquares(move, wound) * TILE_METRES;
 }

@@ -591,7 +591,8 @@ describe("everybody else", () => {
       feels(2);
       const live = await begin({ against: [{ who: "the bouncer", kind }] });
       expect(gio(live).side).toBe("friendly");
-      expect(resume(live, savedFight(live)!).fighters[gio(live).id]!.gun ?? "").toMatch(weapon);
+      const f = resume(live, savedFight(live)!).fighters[gio(live).id]!;
+      expect(f.guns[f.gun] ?? "").toMatch(weapon);
     }
     await end("friendlies_won", {
       "The bouncer": { hp: 0, defeated: true },

@@ -193,16 +193,6 @@ describe("how loudly", () => {
     const long = Array.from({ length: 30 }, () => missed("Vex"));
     expect(countOf([ev("mission_started"), ...long], "loud")).toBe(1);
   });
-
-  it("treats backup that actually came as people who saw you", () => {
-    const called = ev("backup_called", { responded: true });
-    expect(countOf([ev("mission_started"), called], "witness")).toBe(1);
-  });
-
-  it("ignores a call nobody answered", () => {
-    const unanswered = ev("backup_called", { responded: false });
-    expect(countOf([ev("mission_started"), unanswered], "witness")).toBe(0);
-  });
 });
 
 describe("being seen", () => {
@@ -249,7 +239,6 @@ describe("the shape of what it returns", () => {
       hit("b"),
       stealth(false),
       ev("encounter_started"),
-      ev("backup_called", { responded: true }),
       ...Array.from({ length: 5 }, () => missed("c")),
     ];
     for (const finding of read(busy)) {

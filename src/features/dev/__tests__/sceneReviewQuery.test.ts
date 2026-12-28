@@ -14,14 +14,12 @@ import {
 } from "@/features/play/courtyard/groundReflection";
 it("reproduces seed, environment and gameplay/structure review settings through a URL", () => {
   const query =
-    "?place=office&seed=4294967295&view=structure&actors=1&access=1&adventure=1&damage=destroyed&framing=overview&reveal=0&lights=0";
+    "?place=office&seed=4294967295&view=structure&access=1&damage=destroyed&framing=overview&reveal=0&lights=0";
   const value = readReviewQuery(query);
   expect(value).toMatchObject({
     kind: "office",
     seed: 4294967295,
-    actors: true,
     entrances: true,
-    adventure: true,
     damage: "destroyed",
     structureOnly: true,
     revealActivity: false,
@@ -33,12 +31,6 @@ it("reproduces seed, environment and gameplay/structure review settings through 
 it("lights are on unless the URL turns them off", () => {
   expect(readReviewQuery("?place=intersection&seed=7").lights).toBe(true);
   expect(readReviewQuery("?lights=0").lights).toBe(false);
-});
-it("opens the actual warehouse Job with characters and only supported layouts", () => {
-  const value = readReviewQuery("?job=manifest&seed=5");
-  expect(value).toMatchObject({ manifest: true, kind: "warehouse", actors: true, seed: 5 });
-  expect(readReviewQuery(reviewQuery(value))).toEqual(value);
-  expect(readReviewQuery("?job=manifest&seed=0").seed).toBe(1);
 });
 it("reads every reflection mode from the URL, and keeps it through a round trip", () => {
   expect(readReviewQuery("?place=intersection&seed=7").reflections).toBe(REFLECTION_MODE_DEFAULT);
@@ -107,9 +99,8 @@ it("opens one place on the map as a fight there is drawn, and nothing it does no
   for (const at of ["", "nowhere", "__proto__", "toString"])
     expect(readReviewQuery(`?at=${at}`).at).toBeNull();
   expect(reviewQuery(readReviewQuery(""))).not.toContain("at=");
-  // A plan or the manifest job is asked for by its own name.
+  // A plan is asked for by its own name.
   expect(readReviewQuery("?room=bar&at=g2").at).toBeNull();
-  expect(readReviewQuery("?job=manifest&at=g2").at).toBeNull();
 });
 
 it("shows the alley or the street by a place, as somebody described it", () => {

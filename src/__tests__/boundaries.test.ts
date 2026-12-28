@@ -255,19 +255,11 @@ describe("turn operations are free of React", () => {
       "features/life/lifeTurnOps.ts",
       "features/life/neighborhoodOps.ts",
       "features/opening/openingOps.ts",
-      "features/play/combatOps.ts",
       "features/play/playBundleOps.ts",
       "features/play/playSettleOps.ts",
       "features/scenes/sceneOps.ts",
       "features/skirmish/fightOps.ts",
     ]);
-  });
-
-  it("keeps shared combat independent of Job operations and narration", () => {
-    const specs = importsOf(readFileSync(join(SRC, "features/play/combatOps.ts"), "utf8"));
-    expect(specs.filter((spec) => /play\w*Ops|gmTurn|missionState|gmContext/.test(spec))).toEqual(
-      [],
-    );
   });
 
   it("never imports React or the query client", () => {

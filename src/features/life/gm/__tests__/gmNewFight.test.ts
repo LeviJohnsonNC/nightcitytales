@@ -80,7 +80,7 @@ const { liveTurn, loadLife } = await import("../../lifeOps");
 const { settleLifeFight, startLifeFight } = await import("../gmFightOps");
 const { loadLiveEncounter } = await import("../../__tests__/fightHarness");
 const { mendInjury, readInjury } = await import("@/features/campaign/injury");
-const { FightKeeper } = await import("@/features/skirmish/fightOps");
+const { BLEW_OVER, FightKeeper, loadFight } = await import("@/features/skirmish/fightOps");
 const { resume, savedFight, writtenOn } = await import("@/features/skirmish/fightState");
 const { whatHappened } = await import("@/features/skirmish/fightReport");
 
@@ -653,5 +653,37 @@ describe("when it cannot be saved", () => {
     await turn(other, { kind: "end" });
     await turn(fight, { kind: "end" });
     expect(fight.keeper.status).toBe("moved");
+  });
+});
+
+describe("a fight left halfway on the board the game used to have", () => {
+  it("blows over, leaves the player on their feet, and is in nobody's way", async () => {
+    await begin();
+    // What one of those looks like: no turn of the new kind on the player's row.
+    const old = ground.fight!;
+    const you = old.combatants.find((c) => c.is_player)!;
+    delete (you.data as Record<string, unknown>)["skirmish"];
+    db.vitals.hp_current = 0;
+    db.vitals.wound_state = "mortal";
+    db.vitals.mortal_save_failures = 2;
+    const before = structuredClone(db.inventory);
+
+    expect(await loadFight(CAMPAIGN_ID)).toEqual({ kind: "none" });
+    expect(old.encounter.status).toBe("resolved");
+    expect(db.vitals).toMatchObject({ hp_current: 1, mortal_save_failures: 0 });
+    expect(db.vitals.wound_state).toBe("serious");
+    expect(db.inventory).toEqual(before);
+    expect(since("life_narration").at(-1)!.summary).toBe(BLEW_OVER);
+    // Said once: opening it again finds no fight.
+    const said_ = db.events.length;
+    expect(await loadFight(CAMPAIGN_ID)).toEqual({ kind: "none" });
+    expect(db.events).toHaveLength(said_);
+
+    // Nothing is owed for it, and the next one starts like any other.
+    await settleLifeFight(CAMPAIGN_ID);
+    expect(since("life_fight_settled")).toHaveLength(0);
+    const next = await begin();
+    expect(next.live.id).not.toBe(old.encounter.id);
+    expect((await loadFight(CAMPAIGN_ID)).kind).toBe("new");
   });
 });

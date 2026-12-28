@@ -169,8 +169,6 @@ async function askFor(
     inventory: bundle.inventory,
     cyberware: bundle.cyberware,
     roleState: bundle.campaign.role_state,
-    events,
-    beatId: null,
   });
   const actor = actorFor(character, {
     vitals,

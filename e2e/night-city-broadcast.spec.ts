@@ -265,7 +265,7 @@ test("an open apartment refreshes its cutting and releases the set on a campaign
   expect(errors).toEqual([]);
 });
 
-test("wordless glass follows the shipping combat board and never displaces the grid", async ({
+test("wordless glass lights the shipping street and never moves the picture", async ({
   page,
   isMobile,
 }) => {
@@ -280,7 +280,7 @@ test("wordless glass follows the shipping combat board and never displaces the g
   const original = page.viewportSize()!;
   await page.setViewportSize({ width: 1440, height: 900 });
   const selection = isMobile ? "g11&hour=night&cam=-395,-164,2.3" : "o3&hour=day&cam=-355,-113,2.6";
-  await page.goto("/scene-review?outside=here&weather=rain&actors=1&at=" + selection, {
+  await page.goto("/scene-review?outside=here&weather=rain&at=" + selection, {
     waitUntil: "domcontentloaded",
   });
   await page.waitForFunction(
@@ -288,9 +288,9 @@ test("wordless glass follows the shipping combat board and never displaces the g
     null,
     { timeout: 80000 },
   );
-  const stage = page.locator(".combat-stage");
-  const grid = stage.locator("svg.combat-arena");
-  await expect(grid).toBeVisible();
+  const stage = page.locator(".scene-review-canvas");
+  const picture = stage.locator("canvas");
+  await expect(picture).toBeVisible();
   const panels = () => page.evaluate(() => window.panels?.().filter((p) => p.visible) ?? []);
   await expect.poll(async () => (await panels()).length).toBeGreaterThanOrEqual(2);
   await expect.poll(() => requests.length).toBeGreaterThanOrEqual(2);
@@ -307,7 +307,6 @@ test("wordless glass follows the shipping combat board and never displaces the g
   expect(
     requests.every((url) => /\/(vellum|sunspit|sleepwalk|ratwire)-(panel|tower)\.webp$/.test(url)),
   ).toBe(true);
-  const initialView = await grid.getAttribute("viewBox");
   await page.waitForTimeout(1700);
   expect(await panels()).toEqual(initial);
   const lights = page.getByRole("checkbox", { name: "Lights", exact: true });
@@ -315,13 +314,14 @@ test("wordless glass follows the shipping combat board and never displaces the g
   await expect.poll(panels).toEqual([]);
   await lights.check();
   await expect.poll(panels).toEqual(initial);
-  await expect(grid).toHaveAttribute("viewBox", initialView!);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await expect.poll(panels, { timeout: 20000 }).not.toEqual(initial);
+  /** How far the picture is from filling the space it was given. */
   const alignment = () =>
     stage.evaluate((el) => {
-      const a = el.querySelector("canvas")!.getBoundingClientRect();
-      const b = el.querySelector("svg.combat-arena")!.getBoundingClientRect();
+      const canvas = el.querySelector("canvas")!;
+      const a = canvas.getBoundingClientRect();
+      const b = canvas.parentElement!.getBoundingClientRect();
       return Math.max(
         Math.abs(a.x - b.x),
         Math.abs(a.y - b.y),
@@ -332,10 +332,9 @@ test("wordless glass follows the shipping combat board and never displaces the g
   expect(await alignment()).toBeLessThan(1);
   await page.setViewportSize(original);
   await expect.poll(alignment).toBeLessThan(1);
-  await expect(grid).toBeVisible();
-  await expect(stage.locator("canvas")).toBeVisible();
+  await expect(picture).toBeVisible();
   expect((await panels()).length).toBeLessThanOrEqual(4);
-  // Remount the real combat renderer through its existing review switch.
+  // Remount the real renderer through its existing review switch.
   // The previous panel handlers and textures must leave with the board.
   await expect.poll(() => page.evaluate(() => window.firstDisplaysGone())).toBe(false);
   await page.setViewportSize({ width: 1440, height: 900 });

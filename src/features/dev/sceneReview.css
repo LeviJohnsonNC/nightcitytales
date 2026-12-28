@@ -50,9 +50,6 @@
   min-height: 280px;
   overflow: hidden;
 }
-.scene-review .combat-screen {
-  height: 100dvh;
-}
 @media (max-width: 600px) {
   .scene-review-controls {
     padding: 10px;
@@ -62,9 +59,6 @@
     flex: none;
     height: 65dvh;
     min-height: 360px;
-  }
-  .scene-review .combat-screen {
-    height: 100dvh;
   }
 }
 .scene-review-controls label {

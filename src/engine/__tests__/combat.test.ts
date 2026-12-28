@@ -3,7 +3,6 @@ import {
   orderByInitiative,
   rollInitiative,
   woundActionPenalty,
-  woundMovePenalty,
   type InitiativeEntry,
 } from "../combat";
 
@@ -35,10 +34,5 @@ describe("wound penalties (CP:R pg. 186)", () => {
     expect(woundActionPenalty("light")).toBe(0);
     expect(woundActionPenalty("serious")).toBe(-2);
     expect(woundActionPenalty("mortal")).toBe(-4);
-  });
-
-  it("applies -6 MOVE only when Mortally Wounded", () => {
-    expect(woundMovePenalty("serious")).toBe(0);
-    expect(woundMovePenalty("mortal")).toBe(-6);
   });
 });

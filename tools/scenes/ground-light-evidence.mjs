@@ -79,9 +79,8 @@ for (const [name, query] of SHOTS) {
       requestAnimationFrame(tick);
     });
     // the same interaction every run: zoom in twice, out three times, then settle
-    for (const label of ["Zoom in", "Zoom in", "Zoom out", "Zoom out", "Zoom out"]) {
-      const b = page.locator(`button[aria-label="${label}"]`);
-      if (await b.isEnabled()) await b.click();
+    for (const zoom of ["1.2", "1.4", "1.2", "1", "0.8"]) {
+      await page.getByLabel("Scenery zoom").fill(zoom);
       await page.waitForTimeout(1200);
     }
     await page.waitForTimeout(4000);
