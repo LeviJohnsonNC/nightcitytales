@@ -33,7 +33,7 @@
       "calls": "Wren",
       "goodAt": "wirehead",
       "gain": "Talks to locks, cameras, anything with a board in it",
-      "price": "Won't take money. Wants something strange and broken",
+      "price": "Wants something strange and broken for it",
       "asks": "Bring Wren something strange and broken",
       "told": "talks to locks and forgets to eat",
       "files": "Like a younger sibling to you."
@@ -41,7 +41,7 @@
     "Beniamino \"Benny\" Sarto": {
       "calls": "Benny",
       "goodAt": "sawbones",
-      "gain": "Thirty years of kitchen burns. Stitches you, feeds you",
+      "gain": "Stitches you up, then feeds you",
       "price": "Needs a hand at the counter one night. You said yes",
       "asks": "Work one night behind Benny's counter",
       "told": "says you look thin",
@@ -51,7 +51,7 @@
       "calls": "Halima",
       "goodAt": "trigger",
       "gain": "Reads the contract. Shoots straighter than you'd think",
-      "price": "Has a client who needs a witness. You said yes",
+      "price": "Needs a witness for a client. You said yes",
       "asks": "Stand up for one of Halima's clients",
       "told": "reads what you sign",
       "files": "An old childhood friend."
@@ -182,7 +182,7 @@
       "face": "auto-mechanic-female-older",
       "with": "valentinos",
       "rival": "sixth_street",
-      "gain": "Valentinos work, out of the garage they meet in",
+      "gain": "Valentinos work, out of their garage",
       "price": "Sixth Street hears you work for her",
       "told": "calls about work the Valentinos won't touch"
     },
@@ -195,7 +195,7 @@
       "face": "tattoo-piercing-artist-female-young",
       "with": "tyger_claws",
       "rival": "maelstrom",
-      "gain": "Tyger Claws work. She does their ink and hears their plans",
+      "gain": "Tyger Claws work. She hears their plans",
       "price": "Maelstrom hears you work for her",
       "told": "calls about work the Tyger Claws want done quietly"
     },
@@ -234,7 +234,7 @@
       "face": "corpo-mid-manager-female-older",
       "with": "militech",
       "rival": "arasaka",
-      "gain": "Militech work that isn't Militech's, officially",
+      "gain": "Militech work they'll deny",
       "price": "Arasaka opens a file on you",
       "told": "calls about work that isn't Militech's, officially"
     },
@@ -247,7 +247,7 @@
       "face": "corpo-lobby-receptionist-female",
       "with": "trauma_team",
       "rival": "scavengers",
-      "gain": "Trauma Team's front desk. Sends you who they left behind",
+      "gain": "Trauma Team's leftovers. Somebody has to",
       "price": "The scavengers want you off their patch",
       "told": "calls about the people Trauma Team left behind"
     }
@@ -317,7 +317,7 @@
     }
   },
   "scavenge": {
-    "name": "Nobody. You scavenge",
+    "name": "Nobody",
     "line": "You found it. You don't know what it's for yet",
     "price": "No shop knows your name",
     "told": "You scavenge. Nobody sells what you want",

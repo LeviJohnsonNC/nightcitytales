@@ -4,6 +4,7 @@ import { Deal } from "./Deal";
 import { facesFor, lootOf, peopleNow, pinUp, shortName } from "./past";
 import { Photo } from "./Photo";
 import { payerFace, personFace, supplierFace } from "./pictures";
+import { sentence } from "./readback";
 import { PIN_SAYS } from "./scenes";
 import { useSeat } from "./seat";
 
@@ -34,7 +35,7 @@ function faces(pin: Pin, state: ChargenState): Face[] {
     case "enemy":
       return all.enemy.map((enemy) => ({
         id: enemy.name,
-        name: shortName(enemy.name),
+        name: sentence(shortName(enemy.name)),
         src: personFace(enemy.name),
         line: enemyOf(enemy.name)!.line,
         gain: gained(lootOf(enemy)),
@@ -166,7 +167,7 @@ function Board() {
           >
             <span className="snap">
               {who && <img src={who.src} alt="" />}
-              <b>{who?.slim ? "Nobody" : who?.name}</b>
+              <b>{who?.name}</b>
             </span>
             <small>{PIN_SAYS[pin].name}</small>
           </button>

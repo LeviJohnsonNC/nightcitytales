@@ -3,9 +3,7 @@ import { Moon } from "lucide-react";
 import { nightCame, nightLeft, nightOf, nightOptions, nightWords } from "@/engine";
 import { useChargenStore } from "@/features/chargen/store";
 import { HoloDie } from "@/features/dice/HoloDie";
-import { nightNow } from "./past";
-import { Pic } from "./Pic";
-import { nightPicture } from "./pictures";
+import { nightBeat, nightNow } from "./past";
 import { Marked } from "./Marked";
 import { lineNow } from "./readback";
 import { Photo } from "./Photo";
@@ -21,12 +19,12 @@ export function Night() {
   const { came } = seat;
   const now = nightNow(state);
   const words = useRef<HTMLDivElement>(null);
-  const shown = now && (came ? now.soFar.turns.length - 1 : now.soFar.turns.length);
+  const shown = nightBeat(state, !!came);
   useEffect(() => {
     words.current?.scrollTo(0, 0);
   }, [shown, came]);
   const night = now && nightOf(now.soFar.id);
-  if (!now || !night || shown === null) return null;
+  if (!now || !night) return null;
   const { soFar, cast, actor } = now;
   const say = (text: string) => nightWords(text, cast);
 
@@ -34,7 +32,6 @@ export function Night() {
     const line = lineNow("night", state);
     return (
       <div className="night" data-over>
-        <Pic of={nightPicture(night, night.beats.length - 1)} sizes="100vw" />
         <div className="night-after">
           <Photo caption={state.handle.trim()} />
           <h2>
@@ -58,7 +55,6 @@ export function Night() {
   const cost = shown === 0 ? "This one leaves a scar." : `That's ${debt}eb you owe.`;
   return (
     <div className="night">
-      <Pic key={shown} of={nightPicture(night, shown)} sizes="100vw" />
       <div ref={words} className="night-words" key={`${shown}${!!came}`}>
         <p className="night-where">
           <Moon aria-hidden /> {night.name}

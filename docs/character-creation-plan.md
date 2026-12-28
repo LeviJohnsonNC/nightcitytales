@@ -222,25 +222,26 @@ that.) The separate clothing money and the "money about to evaporate" panel go w
 
 ### The photo
 
-Two photographs of the live figure and one generated picture, where today there are three generated ones. They stop being
-one picture that gets less blurred. The earlier ones stay clipped behind the newest.
+Three pictures of the same person at three moments, where today there is one picture that gets less blurred. After playing
+part 1 the owner asked for "an actual AI generated image, not a photo of the 3d model", so for somebody signed in every one
+of them is painted: the figure's own shot goes with the request, and it is what the file shows until the painting arrives.
 
-| When             | What it is                                                               |
-| ---------------- | ------------------------------------------------------------------------ |
-| 2 Who's asking   | A silhouette against the door. Drawn by the page, costs nothing.         |
-| 5 How you look   | **First photo:** the figure, off the camera over the fixer's door. Free. |
-| 11 The bad night | **Second photo:** the figure, the morning after, hard light. Free.       |
-| 12 and 13        | The live figure, in what you just bought. Costs nothing.                 |
-| 15 The file      | **The file photo:** generated. Chrome, clothes, kit, lit properly.       |
+| When             | What it is                                                                  |
+| ---------------- | --------------------------------------------------------------------------- |
+| 2 Who's asking   | A silhouette against the door. Drawn by the page, costs nothing.            |
+| 5 How you look   | **First photo:** off the camera over the fixer's door. Painted.             |
+| 11 The bad night | **Second photo:** the morning after, hard light, whatever it cost. Painted. |
+| 12 and 13        | The live figure, in what you just bought. Costs nothing.                    |
+| 15 The file      | **The file photo:** generated. Chrome, clothes, kit, lit properly.          |
 
-The file photo should be the same person. The way to do that is to send the figure's own picture with the request. **Nobody
-has tried it on the image service this app uses**, and trying costs money: a handful of pictures, asked for with a price
-first, in part 4. If it does not work, the figure's face, skin and hair go into the prompt as words, which is already more
+All three should be the same person. The way to do that is to send the figure's own picture with the request, and after the
+first one the last painting. **Nobody has tried it on the image service this app uses** except by playing: a check of our own
+costs money, a handful of pictures, asked for with a price first. If it does not work, the figure's face, skin and hair go into the prompt as words, which is already more
 than it gets today. Today's guessed age goes either way.
 
-It is ordered when the player leaves scene 13, so it has two scenes to arrive. **Nothing waits for it.** If it is late or
-fails, the photo of the figure is what gets saved and shown in Life, with Retake where it is now. And if the figure's photo
-turns out good enough on its own, the paid one can go altogether: that is for the owner to say after part 1.
+**Nothing waits for one.** It is ordered by a press of the button and never by itself, it arrives wherever the player has got
+to, and a character has six in all. If it is late or fails, or nobody is signed in, the shot of the figure is what the file
+keeps, with Retake where it is now. The last one is ordered when the player leaves scene 13, so it has two scenes to arrive.
 
 ## What stays the book's
 
@@ -252,7 +253,8 @@ turns out good enough on its own, the paid one can go altogether: that is for th
 
 No migration is needed. New answers ride in the general Lifepath JSON the way `castPlan` and identity do.
 
-- **A second creator, then a switch.** `/test-create` is public, saves nothing and calls nothing paid, like `/test-home`.
+- **A second creator, then a switch.** `/test-create` is public and saves nothing, like `/test-home`. The one paid thing on
+  it is the picture, and only for somebody signed in who presses the button.
   It uses the real store, engine and figure, and a written list of handles where the real page asks for ideas. In part 4 the same scenes go behind `/create` and the old panels are deleted.
 - **New answers also write the old rows.** The opening, the Rap Sheet, the character sheet, the cast, the portrait prompt,
   handle ideas, the home picker and the export all read today's Lifepath shape. Writing the matching old entry beside each
@@ -321,7 +323,8 @@ The rest of the art lands whenever it is ready. Every picture has a named slot a
 - Reload, Back and a second tab: nothing lost, no roll given twice, nothing granted twice.
 - With 3D off, and with the figure's files blocked, every scene can still be finished.
 - Saved characters and drafts from before still open in the roster, the Rap Sheet, the opening and Life.
-- No request to a paid route from `/test-create` at all, and from `/create` only the file photo, handle ideas and retakes.
+- No request to a paid route from `/test-create` for somebody who is not signed in, and otherwise only the pictures they
+  press the button for. From `/create`, the same and handle ideas.
 - Nothing the player sees is a rule note, or names a rule that is ours to follow.
 
 **Judged by looking.** Every pull request has a picture of every scene at phone and desktop size, beside today's page.
@@ -358,9 +361,48 @@ Pictures: [a phone](character-creation/part-1-phone.jpg), [a desktop](character-
 - **Pictures that stand in for better ones.** Each new file in [the art list](character-creation-art.md) drops into its slot.
   - Role cards are today's ten Role paintings, cropped to the person. They wait for `moment-<role>`, still or moving.
   - The three ways show places from the pictures we already have. They wait for `way-<role>-<way>`.
-- **The photo** is taken off the live figure on the player's own device, as a frame from the camera over the fixer's door.
-  Taking another costs nothing. Without 3D it is a dark shape against the light, and the scene says to pick by name.
-- **Six fixers move** once picked, from the films we already had. The films do not loop, so each fades back to its still between takes.
+- **The photo** was a frame off the live figure, taken on the player's own device. Part 2 has it painted (below).
+  Without 3D it is a dark shape against the light, and the scene says to pick by name.
+- **Six fixers move** once picked, from the films we already had. Part 2 made each of them loop.
 - **Ten whole faces** to pick by name, beside the full editor behind Fine-tune. New faces are dealt their own hair, skin and features.
 - **The dice in "How you look"** throw clothes, hair, face and manner together.
 - **On its side** a phone has no room for a scene, so that scene scrolls. Upright, nothing does.
+
+## Part 2, as built
+
+The owner played part 1 ("overall LOVE IT") and said to start part 2, with four things to put right. It is on the same page,
+`/test-create`, which now runs from the fixer to the story read back. Pictures: [a phone](character-creation/part-2-phone.jpg)
+and [a desktop](character-creation/part-2-desktop.jpg).
+
+**The four things**
+
+- The fixer you pick stays moving, in a film that runs forward and back without a seam (`tools/creator/fixers.mjs`).
+- Male, female and nonbinary are three people to pick from, instead of three words in boxes.
+- The picture is painted by the image service, from a shot of the figure (`camera.ts`). Signed out, it is the shot itself.
+- The last page is gone. The story is read back one card at a time, large, on its own picture, and then all of it on one page.
+
+**What each answer does.** Everything is an answer on the draft, and the old Lifepath rows are filed with it, so the save,
+the cast and the prompts read a complete character. **Nothing in the game acts on the new part of it yet: that is part 3.**
+What the cards promise is therefore a promise until then, and `/create` is not switched over before it is kept.
+
+- **Where you're from**: eight, over `origins.json`. The street's Skill is two levels on top of the points, never past 6.
+- **Your people**: `your-people.json`. A dangerous enemy leaves something better, picked for whoever lost it.
+- **What you want**: six, with three rungs each.
+- **Your numbers**: 62 points already where your way of working wants them, or ten dice with two throws again. The better
+  throw stands, and the points and the dice are both kept.
+- **What you're good at**: eight things people say (`sayings.json`), three of them true. "Every Skill" has all of it.
+- **The bad night**: three of them (`bad-nights.json`), two real rolls each, and a last choice with none. Losing the
+  first leaves a scar on the figure, losing the second leaves a debt. It is played once.
+- **Read back**: five lines, each to be put another way or struck out. A line in the player's own words is dropped when the
+  answer under it changes.
+
+**Different from the plan**
+
+- The pictures are painted from scene 5 on, and not only the last one.
+- A bad night is two rolls and then a choice with none: who saw, and what you do about it.
+- What somebody is never without is read off their own face (a tattoo, a ring, a scar) instead of being asked.
+- The last page, with everything on it, may scroll on a phone. Nothing before it does.
+
+**Stand-ins.** Eight pictures of where you're from, six of what you want and nine of the bad nights show places the game
+already has. Their prompts are sets 4, 5 and 8 of [the art list](character-creation-art.md); the nine were rewritten to match
+the nights as written.

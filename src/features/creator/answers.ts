@@ -236,7 +236,7 @@ export function lookLike(
     ...saying(
       state,
       { outfit, manner },
-      lookEntries({ outfit, manner, hair: face, dyed: DYES.has(face.color) }),
+      lookEntries({ outfit, manner, face, dyed: DYES.has(face.color) }),
     ),
   };
 }

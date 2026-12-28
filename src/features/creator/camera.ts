@@ -15,7 +15,7 @@ import { MAX_PORTRAIT_GENERATIONS, type PortraitMoment } from "@/features/charge
 import { useChargenStore } from "@/features/chargen/store";
 import { playShutter } from "@/features/dice/fx";
 import { getAccessToken, onAuthChange } from "@/lib/backend";
-import { faceNow, lookBasis, outfitNow } from "./answers";
+import { faceNow, lookBasis, lookLike, outfitNow } from "./answers";
 import { figureOfNow } from "./figureLook";
 import { sitterFacts } from "./painting";
 import { developed, forThePainter, PRINT, printed } from "./photo";
@@ -34,6 +34,12 @@ export const filmLeft = (used: number): number => Math.max(0, MAX_PORTRAIT_GENER
 
 /** Done when there is a print on the table, wet or dry. */
 export async function takePicture(moment: PortraitMoment): Promise<void> {
+  // Whoever sits for the first one is who they are from here on, touched or not: until it is
+  // written down, a face nobody has worked on is guessed from answers still to come.
+  if (moment === "door") {
+    const store = useChargenStore.getState();
+    store.patch(lookLike(store));
+  }
   const now = useChargenStore.getState();
   const basis = lookBasis(now);
   const stage = theStage();

@@ -38,15 +38,17 @@
   z-index: -1;
   overflow: hidden;
 }
-.behind img {
+.behind > span {
   position: absolute;
   inset: 0;
+  animation: behind 0.9s both;
+}
+.behind img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  animation: behind 0.9s both;
 }
-.behind img[data-blur] {
+.behind [data-blur] {
   filter: blur(26px) saturate(1.2);
   scale: 1.15;
 }
@@ -61,7 +63,7 @@
     #090716
   );
 }
-.chair:is([data-page="look"], [data-page="end"]) .behind::after {
+.chair[data-page="look"] .behind::after {
   background: linear-gradient(
     rgb(9 7 22 / 0.8),
     rgb(9 7 22 / 0.68) 40%,
@@ -850,7 +852,8 @@
   z-index: 9;
   max-width: min(280px, 76vw);
   margin: 0;
-  padding: 8px 12px;
+  border: solid #e9e1cf;
+  border-width: 7px 11px;
   border-radius: 4px;
   background: #e9e1cf;
   color: #221b2b;
@@ -859,6 +862,10 @@
   pointer-events: none;
   box-shadow: 0 8px 26px rgb(0 0 0 / 0.6);
   animation: note 3.6s both;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 @keyframes note {
   0%,
@@ -882,7 +889,8 @@
   display: none;
 }
 .file-photo {
-  width: min(100%, 212px);
+  flex: none;
+  width: min(100%, 212px, 30dvh);
   margin: 0 auto 14px;
   rotate: -2deg;
   filter: drop-shadow(0 12px 18px rgb(0 0 0 / 0.6));
@@ -900,6 +908,13 @@
   list-style: none;
   font-size: 1.05rem;
   line-height: 1.42;
+}
+.file .story {
+  align-content: start;
+  min-height: 0;
+  padding: 4px 4px 10px 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
 .story li {
   padding-left: 14px;
@@ -1257,8 +1272,9 @@
   }
   .file {
     grid-area: file;
-    display: block;
-    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
     padding: 24px 24px 20px;
     background: rgb(13 10 31 / 0.72);
     border-left: 1px solid var(--color-hairline);

@@ -13,6 +13,7 @@ export function Want() {
       className="want"
       role="group"
       aria-label="What you want"
+      data-picked={!!picked || undefined}
       data-missing={!picked || undefined}
     >
       {WANTS.map((want) => {

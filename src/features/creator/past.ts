@@ -185,6 +185,11 @@ export function nightNow(state: ChargenState): {
     actor: actorNow(state),
   };
 }
+/** Which part of it is on the table: the next one, or the one that has just happened. */
+export function nightBeat(state: ChargenState, came: boolean): number {
+  const played = nightNow(state)?.soFar.turns.length ?? 0;
+  return came || nightLeft(youOf(state).night).over ? played - 1 : played;
+}
 /** Do one thing in it. Kept at once: closing the page does not make it not have happened. */
 export function actOut(
   state: ChargenState,

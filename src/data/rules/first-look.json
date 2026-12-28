@@ -1,6 +1,6 @@
 {
   "houseRule": true,
-  "_note": "House rule. The first things character creation asks: what they call you, how old you are, how your hair is cut and how you carry yourself. Handles are only ideas for somebody who has none. `age.dice` d10s added to `age.from` is the age the dice give. `hair` ties a drawn cut to the book's Hairstyle table both ways, so a roll on the table can be drawn and a cut picked by eye still files a table answer; a color from `dyes` files `dyed` instead, and highlights file `streaked`. `first` is what somebody might walk in with, by frame, so no two new characters start as the same person. `faces` are ten whole faces to start from, marks included, drawn on whatever skin and hair somebody has. `manners` does the same for the book's Personality table: `files` is the row a manner is saved as, and `rolled` the rows that come out as it. None of it moves a die, a DV or a price.",
+  "_note": "House rule. The first things character creation asks: what they call you, how old you are, how your hair is cut and how you carry yourself. Handles are only ideas for somebody who has none. `age.dice` d10s added to `age.from` is the age the dice give. `hair` ties a drawn cut to the book's Hairstyle table both ways, so a roll on the table can be drawn and a cut picked by eye still files a table answer; a color from `dyes` files `dyed` instead, and highlights file `streaked`. `first` is what somebody might walk in with, by frame, so no two new characters start as the same person. `faces` are ten whole faces to start from, marks included, drawn on whatever skin and hair somebody has. `manners` does the same for the book's Personality table: `files` is the row a manner is saved as, and `rolled` the rows that come out as it. `never_without` answers the book's Affectation table out of what is already on the face: the first row that is true, or `otherwise`. None of it moves a die, a DV or a price.",
   "handles": [
     "Ember",
     "Static",
@@ -134,6 +134,17 @@
         "hair": "braids"
       }
     }
+  },
+  "never_without": {
+    "worn": [
+      { "trait": "optics", "is": ["mirrorshades"], "files": "Mirrorshades" },
+      { "trait": "ink", "is": ["teardrop", "circuit", "sleeves"], "files": "Tattoos" },
+      { "trait": "metal", "is": ["septum", "both"], "files": "Nose rings" },
+      { "trait": "metal", "is": ["earrings"], "files": "Tongue or other piercings" },
+      { "trait": "optics", "is": ["luminous", "cybernetic"], "files": "Strange contacts" },
+      { "trait": "scar", "is": ["brow", "cheek"], "files": "Ritual scars" }
+    ],
+    "otherwise": "Fingerless gloves"
   },
   "manners": [
     {

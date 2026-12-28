@@ -170,6 +170,7 @@ export function Numbers() {
         {by === "points" ? (
           <>
             <b>{left}</b> {left === 1 ? "point" : "points"} left
+            {left === 0 && ". Take from one to give to another."}
           </>
         ) : dice ? (
           <>

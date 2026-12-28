@@ -6,6 +6,7 @@ export const Pic = ({ of, sizes }: { of: Picture; sizes: string }) => (
     src={of.src}
     srcSet={of.small ? `${of.small} 640w, ${of.src} 1448w` : undefined}
     sizes={sizes}
+    style={{ objectPosition: of.focus }}
     alt=""
   />
 );

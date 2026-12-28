@@ -1,14 +1,12 @@
 import { useState, type ReactNode } from "react";
 import { Pencil, Strikethrough, Undo2 } from "lucide-react";
-import { nightOf, PINS } from "@/engine";
-import { useChargenStore, type ChargenState } from "@/features/chargen/store";
+import { PINS } from "@/engine";
+import { useChargenStore } from "@/features/chargen/store";
 import { wayOf } from "./answers";
 import { Marked } from "./Marked";
-import { nightNow, originNow, saidNow, wantNow } from "./past";
+import { originNow, saidNow, wantNow } from "./past";
 import { behind } from "./People";
 import { Photo } from "./Photo";
-import { Pic } from "./Pic";
-import { nightPicture, originPicture, rolePicture, wantPicture, type Picture } from "./pictures";
 import { baseLine, CARDS, LINE_MAX, lineNow, rewrite, unmarked, type Card } from "./readback";
 import { ROLE_NAME } from "./roleCards";
 import { PIN_SAYS } from "./scenes";
@@ -23,24 +21,6 @@ const NAMED: Record<Card, string> = {
   want: "What you want",
 };
 
-function pictureOf(card: Card, state: ChargenState): Picture | null {
-  const origin = originNow(state);
-  const want = wantNow(state);
-  const night = nightOf(nightNow(state)?.soFar.id ?? "");
-  switch (card) {
-    case "you":
-      return state.roleId ? rolePicture(state.roleId) : null;
-    case "from":
-      return origin && originPicture(origin);
-    case "night":
-      return night && nightPicture(night, 0);
-    case "want":
-      return want && wantPicture(want);
-    case "people":
-      return null;
-  }
-}
-
 /** After the last scene: five things the fixer has written down, one at a time, and then you. */
 export function ReadBack() {
   const card = CARDS[useSeat((s) => s.card)];
@@ -51,7 +31,6 @@ function OneCard({ card }: { card: Card }) {
   const state = useChargenStore();
   const [writing, setWriting] = useState<string | null>(null);
   const line = lineNow(card, state);
-  const picture = pictureOf(card, state);
   const own = baseLine(card, state);
   const save = (text?: string | null) => {
     state.patch(rewrite(state, card, text));
@@ -59,7 +38,6 @@ function OneCard({ card }: { card: Card }) {
   };
   return (
     <div className="read" data-card={card}>
-      {picture && <Pic of={picture} sizes="100vw" />}
       {card === "you" && (
         <span className="read-photo" aria-hidden>
           <Photo />
@@ -142,7 +120,7 @@ function Crowd({ named }: { named?: boolean }) {
               <img src={who.src} alt="" />
               {named && (
                 <>
-                  <b>{who.slim ? "Nobody" : who.name}</b>
+                  <b>{who.name}</b>
                   <small>{PIN_SAYS[pin].name}</small>
                 </>
               )}
@@ -158,8 +136,8 @@ function Crowd({ named }: { named?: boolean }) {
 function Everything() {
   const state = useChargenStore();
   const want = wantNow(state);
-  const part = (title: string, what: ReactNode) => (
-    <section>
+  const part = (id: string, title: string, what: ReactNode) => (
+    <section data-part={id}>
       <h3>{title}</h3>
       {what}
     </section>
@@ -173,13 +151,16 @@ function Everything() {
         <div>
           <h2>{state.handle.trim()}</h2>
           <p>
-            {ROLE_NAME[state.roleId ?? ""]} <i>/</i> {wayOf(state)?.name}
+            {ROLE_NAME[state.roleId ?? ""]}
+            <br />
+            {wayOf(state)?.name}
           </p>
           <p className="you-are-from">{originNow(state)?.name}</p>
         </div>
       </div>
-      {part("Your people", <Crowd named />)}
+      {part("people", "Your people", <Crowd named />)}
       {part(
+        "said",
         "What they say about you",
         <ul className="you-are-said">
           {saidNow(state).picked.map((s) => (
@@ -187,7 +168,7 @@ function Everything() {
           ))}
         </ul>,
       )}
-      {want && part(`What you want: ${want.name.toLowerCase()}`, <Rungs of={want.rungs} />)}
+      {want && part("want", `What you want: ${want.name.toLowerCase()}`, <Rungs of={want.rungs} />)}
       <p className="you-are-next">That's as far as this goes for now. The rest isn't built yet.</p>
     </div>
   );

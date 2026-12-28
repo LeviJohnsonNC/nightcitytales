@@ -68,7 +68,12 @@ export function throwAge(rng: RNG): Thrown<number> {
 /** An age nudged by hand, held inside what the file accepts. */
 export const ageHeld = (age: number): number => Math.min(AGE_MAX, Math.max(AGE_MIN, age));
 
-const TABLE = { clothes: "clothing_style", hair: "hairstyle", manner: "personality" } as const;
+const TABLE = {
+  clothes: "clothing_style",
+  hair: "hairstyle",
+  manner: "personality",
+  never: "affectation",
+} as const;
 
 const thrownOn = <T>(
   roll: { entry: LifepathEntryRecord; table: LifepathTableEntry; result: RollResult },
@@ -136,19 +141,26 @@ export function firstHead(seed: number, frame: Likeness["frame"]) {
   };
 }
 
+/** What they are never without: whatever is already on their face, so nobody has to be asked. */
+function neverWithout(face: Pick<Likeness, "ink" | "metal" | "scar" | "optics">): string {
+  const { worn, otherwise } = data.never_without;
+  const on = worn.find(({ trait, is }) => is.includes(face[trait as keyof typeof face]));
+  return on?.files ?? otherwise;
+}
+
 /** The rows the look is filed under, in the book's own tables. */
 export function lookEntries(look: {
   outfit: string;
   manner: MannerId;
-  hair: Pick<Likeness, "hair" | "accent">;
+  face: Pick<Likeness, "hair" | "accent" | "ink" | "metal" | "scar" | "optics">;
   dyed: boolean;
 }): Record<string, LifepathEntryRecord> {
   const manner = MANNERS.find((m) => m.id === look.manner) ?? MANNERS[0]!;
-  const cut = HAIRCUTS.find((c) => c.id === look.hair.hair) ?? HAIRCUTS[0]!;
+  const cut = HAIRCUTS.find((c) => c.id === look.face.hair) ?? HAIRCUTS[0]!;
   const hair =
     cut.id === "bald"
       ? cut.files
-      : look.hair.accent
+      : look.face.accent
         ? data.hair.streaked
         : look.dyed
           ? data.hair.dyed
@@ -157,5 +169,6 @@ export function lookEntries(look: {
     [TABLE.clothes]: chooseLifepathEntry(TABLE.clothes, outfitFiles(look.outfit)),
     [TABLE.hair]: chooseLifepathEntry(TABLE.hair, hair),
     [TABLE.manner]: chooseLifepathEntry(TABLE.manner, manner.files),
+    [TABLE.never]: chooseLifepathEntry(TABLE.never, neverWithout(look.face)),
   };
 }

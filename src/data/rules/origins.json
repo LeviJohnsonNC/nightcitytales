@@ -40,7 +40,7 @@
     {
       "id": "gang_block",
       "name": "The gang block",
-      "line": "Your cousins ran it. Somebody else does now.",
+      "line": "Your cousins ran it. Not anymore.",
       "place": "prosperity-gardens-tenements",
       "district": "little_china",
       "skill": "streetwise",
@@ -91,7 +91,7 @@
     {
       "id": "stacks",
       "name": "The stacks",
-      "line": "Ninety floors, one elevator, everybody's business.",
+      "line": "Ninety floors. One elevator. No secrets.",
       "place": "heywood-industrial-zone",
       "district": "heywood_industrial_zone",
       "skill": "athletics",
@@ -145,7 +145,7 @@
       "id": "name",
       "name": "A name",
       "line": "Everybody dies here. Not everybody gets a drink named after them.",
-      "place": "the-afterlife",
+      "place": "silverhand-studios",
       "rungs": ["The block knows you", "The city knows you", "They put you on a drink menu"],
       "told": "You want **a name**. The kind that gets said in rooms you aren't in, and ends up on a drink menu.",
       "files": {
@@ -175,7 +175,7 @@
       "id": "blood",
       "name": "Blood",
       "line": "Somebody out there sleeps fine. That's the problem.",
-      "place": "old-combat-zone",
+      "place": "the-hot-zone",
       "rungs": ["Find out where they are", "Look them in the eye", "End it, your way"],
       "told": "You want **{enemy}**. Found, faced and finished, in that order.",
       "files": {
@@ -190,7 +190,7 @@
       "id": "inside",
       "name": "The inside",
       "line": "It's warm in there. They've got a chair with your name on it.",
-      "place": "petrochem-offices",
+      "place": "ziggurat-offices",
       "rungs": ["They take your call", "They send you a car", "You're one of theirs"],
       "told": "You want **in**. Warm lobby, clean water, a car that comes when you call it.",
       "files": {
@@ -205,7 +205,7 @@
       "id": "truth",
       "name": "The truth",
       "line": "Everybody in this city is sitting on something.",
-      "place": "the-underground",
+      "place": "network-54-offices",
       "rungs": [
         "One thing somebody hid",
         "Everything hidden in one district",
@@ -224,7 +224,7 @@
       "id": "nobody",
       "name": "Nobody left behind",
       "line": "You've lost count of the empty chairs. No more.",
-      "place": "picket-line-clinic",
+      "place": "city-medical-center",
       "rungs": [
         "Somebody who'd do anything for you",
         "A big job where everybody comes home",

@@ -23,7 +23,19 @@ import { Night } from "./Night";
 import { Numbers } from "./Numbers";
 import { People } from "./People";
 import { Darkroom, Photo, photoSays } from "./Photo";
-import { fixerPictures, rolePicture, THE_ROOM, wayPicture } from "./pictures";
+import { nightOf } from "@/engine";
+import { nightBeat, nightNow, originNow, wantNow } from "./past";
+import { Pic } from "./Pic";
+import {
+  fixerPictures,
+  nightPicture,
+  originPicture,
+  rolePicture,
+  THE_ROOM,
+  wantPicture,
+  wayPicture,
+  type Picture,
+} from "./pictures";
 import { ReadBack } from "./ReadBack";
 import { Road } from "./Road";
 import { Role } from "./Role";
@@ -65,21 +77,33 @@ const PAGE: Record<PageId, () => React.JSX.Element | null> = {
   end: ReadBack,
 };
 
-/** What is behind the page: the room it happens in, or a blur of what is being picked. */
-function useBehind(page: PageId): { src: string | null; blur: boolean } {
+/** What is behind the page: the room it happens in, a blur of what is being picked, or where
+ * whatever is being told happened. */
+function useBehind(page: PageId): Picture & { blur?: boolean } {
   const state = useChargenStore();
-  const front = useSeat((s) => s.front);
-  const { venue } = fixerPictures(state.castPlan?.picks.fixer);
-  if (page === "role") {
-    const { src, small } = rolePicture(front);
-    return { src: small ?? src, blur: true };
+  const { front, card, came } = useSeat();
+  const { castPlan, roleId } = state;
+  const { way, night } = youOf(state);
+  const origin = originNow(state);
+  const want = wantNow(state);
+  const played = nightOf(nightNow(state)?.soFar.id ?? night?.id ?? "");
+  const room: Picture = { src: fixerPictures(castPlan?.picks.fixer).venue ?? THE_ROOM() ?? "" };
+  switch (page === "end" ? (CARDS[card] ?? "room") : page) {
+    case "role":
+      return { ...rolePicture(front), blur: true };
+    case "way":
+      return roleId && way ? { ...wayPicture(roleId, way), blur: true } : room;
+    case "night":
+      return played ? nightPicture(played, page === "end" ? 0 : nightBeat(state, !!came)) : room;
+    case "you":
+      return roleId ? rolePicture(roleId) : room;
+    case "from":
+      return page === "end" && origin ? originPicture(origin) : room;
+    case "want":
+      return page === "end" && want ? wantPicture(want) : room;
+    default:
+      return room;
   }
-  const { way } = youOf(state);
-  if (page === "way" && state.roleId && way) {
-    const { src, small } = wayPicture(state.roleId, way);
-    return { src: small ?? src, blur: true };
-  }
-  return { src: venue ?? THE_ROOM(), blur: false };
 }
 
 /**
@@ -218,7 +242,9 @@ export function Chair() {
     <div className="chair" data-page={page}>
       <div className="behind" aria-hidden>
         {behind.src && (
-          <img key={behind.src} src={behind.src} alt="" data-blur={behind.blur || undefined} />
+          <span key={behind.src} data-blur={behind.blur || undefined}>
+            <Pic of={behind} sizes={behind.blur ? "50vw" : "100vw"} />
+          </span>
         )}
       </div>
 
@@ -252,7 +278,13 @@ export function Chair() {
         </>
       )}
 
-      <main ref={scene} className="scene" key={page}>
+      <main
+        ref={scene}
+        className="scene"
+        key={page}
+        // The last page may be taller than a phone, and has nothing else on it to stop at.
+        tabIndex={page === "end" && seat.card === CARDS.length ? 0 : undefined}
+      >
         <h1 ref={heading} tabIndex={-1} className="sr-only">
           {name}
         </h1>

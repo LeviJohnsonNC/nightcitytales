@@ -66,6 +66,7 @@ export function SkillTable() {
           <b>{name}</b>
           <small>
             {odds?.task}
+            {getSkill(entry.skillId).doubleCost && <em> Costs double.</em>}
             {level > entry.level && <em> The street taught you {level - entry.level} of these.</em>}
           </small>
         </span>

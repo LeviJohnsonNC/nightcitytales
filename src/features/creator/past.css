@@ -32,7 +32,8 @@
   gap: 8px;
 }
 .from .card-words {
-  padding: 26px 10px 9px;
+  padding: 34px 10px 8px;
+  background: linear-gradient(transparent, rgb(9 7 22 / 0.8) 46%, rgb(9 7 22 / 0.94));
   font-size: 0.86rem;
   line-height: 1.25;
 }
@@ -66,15 +67,11 @@
   font: 600 0.8rem/1.1 var(--font-sans);
 }
 
-/* What you want: six bands, one open */
+/* What you want: six bands, then one of them open over the other five */
 .want {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-auto-rows: minmax(44px, 1fr);
   gap: 8px;
-}
-.want .card {
-  flex: 1 1 0;
-  min-height: 44px;
 }
 .want .card > img {
   object-position: 50% 40%;
@@ -86,17 +83,32 @@
 .want .card-words b {
   font-size: 1.35rem;
 }
-.want .card[aria-pressed="true"] {
-  flex: 0 0 auto;
+.want[data-picked] {
+  grid-template: minmax(0, 1fr) clamp(66px, 12dvh, 96px) / repeat(5, minmax(0, 1fr));
+}
+.want [aria-pressed="true"] {
+  grid-area: 1 / 1 / 2 / -1;
 }
 .want .card[aria-pressed="true"] .card-words {
-  padding: 96px 14px 14px;
+  padding: 60px 14px 14px;
   background: linear-gradient(transparent, rgb(9 7 22 / 0.8) 34%, rgb(9 7 22 / 0.95));
   font-size: 1.05rem;
   line-height: 1.35;
 }
 .want .card[aria-pressed="true"] .card-words b {
   font-size: 1.8rem;
+}
+.want[data-picked] [aria-pressed="false"] {
+  align-items: stretch;
+}
+.want[data-picked] [aria-pressed="false"] .card-words {
+  display: grid;
+  align-items: end;
+  padding: 4px 6px 6px;
+  background: linear-gradient(rgb(9 7 22 / 0.2), rgb(9 7 22 / 0.88));
+}
+.want[data-picked] [aria-pressed="false"] b {
+  font: 600 0.84rem/1.12 var(--font-sans);
 }
 .rungs {
   display: grid !important;
@@ -124,6 +136,7 @@
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   gap: 8px;
+  padding-top: 6px;
 }
 .faces-top {
   display: flex;
@@ -179,12 +192,33 @@
   grid-auto-rows: minmax(0, 1fr);
   gap: 8px;
 }
+/* On a short, narrow phone the words come first and the picture gives way a little. */
+@media (max-width: 899px) and (max-height: 675px) {
+  .faces-list .face .card-words {
+    padding: 3px 8px 4px 10px;
+    font-size: 0.85rem;
+    line-height: 1.17;
+  }
+  .faces-list .face:not([data-slim]) {
+    grid-template-columns: 28% minmax(0, 1fr);
+  }
+  .faces-list .face b {
+    font-size: 1.05rem;
+  }
+}
+/* Four of them stand two by two on a phone, each under its own picture. */
 .faces-list:has([data-slim]) {
-  grid-template-rows: repeat(3, minmax(0, 1fr)) auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.faces-list:has([data-slim]) .face {
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+}
+.faces-list:has([data-slim]) .card-words > span:not(.deal) {
+  display: none;
 }
 .face {
   display: grid;
-  grid-template-columns: 34% minmax(0, 1fr);
+  grid-template: minmax(0, 1fr) / 34% minmax(0, 1fr);
   align-items: stretch;
   background: linear-gradient(110deg, #221a48, #100c26);
 }
@@ -194,25 +228,23 @@
 }
 .face .card-words {
   align-self: center;
-  padding: 8px 12px;
+  padding: 6px 10px 8px 12px;
   background: none;
-  font-size: 0.95rem;
+  font-size: 0.92rem;
+  line-height: 1.24;
+}
+.face .deal {
+  margin-top: 3px !important;
 }
 .face .card-words b {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 1.25rem;
-}
-.face[data-slim] {
-  grid-template-columns: 64px minmax(0, 1fr);
+  font-size: 1.2rem;
 }
 .face[data-slim] > img {
   object-position: 50% 50%;
-}
-.face[data-slim] b {
-  font-size: 1.05rem;
 }
 .danger {
   display: flex;
@@ -245,6 +277,9 @@
   width: 100%;
   height: 100%;
 }
+.pinned:nth-of-type(-n + 2) small {
+  order: -1;
+}
 .board line {
   stroke: var(--color-ember);
   stroke-width: 2;
@@ -273,10 +308,10 @@
   color: #221b2b;
   box-shadow: 0 14px 30px -8px #000;
 }
-.pinned:nth-of-type(odd) .snap {
+.pinned:nth-of-type(odd) {
   rotate: -3deg;
 }
-.pinned:nth-of-type(even) .snap {
+.pinned:nth-of-type(even) {
   rotate: 2.5deg;
 }
 .snap img {
@@ -748,13 +783,7 @@
   align-items: end;
   margin: -4px calc(var(--pad) * -1) -12px;
 }
-.night > img,
-.read > img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.chair:is([data-page="night"], [data-page="end"]) .behind > span {
   animation: closer 9s ease-out both;
 }
 @keyframes closer {
@@ -766,23 +795,21 @@
     opacity: 1;
   }
 }
-.night::before,
-.read::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
+.chair:is([data-page="night"], [data-page="end"]) .behind::after {
   background: linear-gradient(
-    #090716,
-    rgb(9 7 22 / 0.1) 22%,
-    rgb(9 7 22 / 0.78) 58%,
+    rgb(9 7 22 / 0.86),
+    rgb(9 7 22 / 0.2) 24%,
+    rgb(9 7 22 / 0.3) 36%,
+    rgb(9 7 22 / 0.84) 62%,
     rgb(9 7 22 / 0.96)
   );
+}
+.chair:has(.night-after, .you-are) .behind::after {
+  background: linear-gradient(rgb(9 7 22 / 0.86), rgb(9 7 22 / 0.66) 30%, rgb(9 7 22 / 0.94));
 }
 .night-words,
 .read-words {
   position: relative;
-  z-index: 2;
   display: grid;
   gap: 12px;
   width: 100%;
@@ -791,7 +818,7 @@
   margin-inline: auto;
   padding: 12px var(--pad) 16px;
   overflow-y: auto;
-  animation: arrive 0.5s both;
+  animation: behind 0.6s both;
 }
 .night-where,
 .read-where {
@@ -886,14 +913,18 @@
   font-size: 0.95rem;
 }
 .night-after {
-  position: relative;
-  z-index: 2;
   align-self: center;
   display: grid;
   justify-items: center;
   gap: 12px;
   padding: 0 var(--pad) 16px;
   text-align: center;
+}
+/* The picture throws a shadow, and the words are not in it. */
+.night-after :is(h2, p),
+.you-are-top > div {
+  position: relative;
+  z-index: 1;
 }
 .night-after .photo {
   width: min(52vw, 30dvh, 280px);
@@ -911,10 +942,6 @@
   line-height: 1.4;
   text-wrap: balance;
 }
-.night[data-over]::before {
-  background: linear-gradient(#090716, rgb(9 7 22 / 0.62) 30%, rgb(9 7 22 / 0.92));
-}
-
 .read-line {
   margin: 0;
   font: 700 clamp(1.4rem, 6.1vw, 2.7rem) / 1.24 var(--font-display);
@@ -950,7 +977,6 @@
 }
 .read-photo {
   position: absolute;
-  z-index: 2;
   top: 3%;
   left: 50%;
   translate: -50%;
@@ -976,8 +1002,9 @@
 }
 .read > .crowd {
   position: absolute;
-  inset: 0 0 38%;
+  inset: 0 0 36%;
   gap: 2px;
+  mask: linear-gradient(transparent, #000 12% 62%, transparent);
 }
 .read > .crowd img {
   border-radius: 0;
@@ -987,7 +1014,7 @@
 .you-are {
   display: grid;
   align-content: center;
-  gap: 16px;
+  gap: 13px;
   width: 100%;
   max-width: 60rem;
   margin: auto;
@@ -995,7 +1022,7 @@
 }
 .you-are-top {
   display: grid;
-  grid-template-columns: minmax(112px, 34%) minmax(0, 1fr);
+  grid-template-columns: minmax(104px, 29%) minmax(0, 1fr);
   align-items: center;
   gap: 16px;
 }
@@ -1033,7 +1060,7 @@
 }
 .you-are .crowd img {
   height: auto;
-  aspect-ratio: 1;
+  aspect-ratio: 5 / 4;
 }
 .you-are .crowd b {
   display: block;
@@ -1051,11 +1078,11 @@
 }
 .you-are-said {
   display: grid;
-  gap: 4px;
+  gap: 2px;
   margin: 0;
   padding: 0;
   list-style: none;
-  font: 700 1.2rem/1.3 var(--font-display);
+  font: 700 1.14rem/1.28 var(--font-display);
 }
 .you-are .rungs {
   margin-top: 0 !important;
@@ -1099,22 +1126,33 @@
     padding: 8px 12px;
   }
   .want {
-    flex-direction: row;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-rows: auto;
     gap: 10px;
   }
   .want .card-words {
     padding: 80px 14px 18px;
     background: linear-gradient(transparent, rgb(9 7 22 / 0.9) 70%);
   }
-  .want .card[aria-pressed="true"] {
-    flex: 3.4 1 0;
+  .want[data-picked] {
+    grid-template: repeat(5, minmax(0, 1fr)) / minmax(0, 2.8fr) minmax(0, 1fr);
+  }
+  .want [aria-pressed="true"] {
+    grid-area: 1 / 1 / -1 / 2;
   }
   .want .card[aria-pressed="true"] .card-words {
-    padding: 90px 22px 20px;
+    padding: 90px 24px 22px;
     font-size: 1.15rem;
   }
   .want .card[aria-pressed="true"] .card-words b {
-    font-size: 2.4rem;
+    font-size: 2.6rem;
+  }
+  .want[data-picked] [aria-pressed="false"] b {
+    font-size: 1.1rem;
+  }
+  .want[data-picked] [aria-pressed="false"] .card-words {
+    padding: 8px 14px 10px;
   }
   .faces {
     gap: 14px;
@@ -1145,9 +1183,12 @@
   .face .card-words b {
     font-size: 1.6rem;
   }
-  .face[data-slim] {
+  .faces-list:has([data-slim]) .card-words > span:not(.deal) {
+    display: block;
+  }
+  .faces-list .face[data-slim] {
     grid-column: 1 / -1;
-    grid-template-columns: 96px minmax(0, 1fr);
+    grid-template: auto / 96px minmax(0, 1fr);
     min-height: 76px;
   }
   .face[data-slim] b {
@@ -1259,30 +1300,41 @@
   .read > .crowd {
     inset: 0 0 30%;
   }
-  .you-are {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 22px 48px;
+  /* The picture has the right of the page, and the words keep to the left of it. */
+  .read[data-card="you"] .read-words {
+    max-width: min(58%, 52rem);
+    margin-left: max(0px, calc(50% - 46rem));
   }
-  .you-are-top,
-  .you-are-next {
-    grid-column: 1 / -1;
+  .you-are {
+    grid-template: "top said" auto "people want" auto "next next" auto / minmax(0, 1.25fr) minmax(
+        0,
+        1fr
+      );
+    gap: 18px 52px;
+    max-width: 74rem;
   }
   .you-are-top {
-    grid-template-columns: min(24vw, 34dvh) minmax(0, 1fr);
-    gap: 36px;
+    grid-area: top;
+    grid-template-columns: min(20vw, 29dvh) minmax(0, 1fr);
+    gap: 28px;
   }
   .you-are-top p {
+    font-size: 1.5rem;
+  }
+  .you-are [data-part="people"] {
+    grid-area: people;
+  }
+  .you-are [data-part="said"] {
+    grid-area: said;
+    align-self: center;
+  }
+  .you-are [data-part="want"] {
+    grid-area: want;
+  }
+  .you-are-next {
+    grid-area: next;
+  }
+  .you-are-said {
     font-size: 1.6rem;
-  }
-  .you-are section:last-of-type {
-    grid-column: 1 / -1;
-  }
-}
-@media (min-width: 1000px) {
-  .you-are section:last-of-type .rungs {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .you-are section:last-of-type .rungs > span {
-    margin-left: 0;
   }
 }

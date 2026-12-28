@@ -66,7 +66,14 @@ export function Skills() {
             {byHand(state) && <small>Changed by you</small>}
           </button>
         </DialogTrigger>
-        <DialogContent className="chair-sheet skill-sheet">
+        <DialogContent
+          className="chair-sheet skill-sheet"
+          // Not into the box: that would bring a phone's keyboard up over the list.
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            (e.currentTarget as HTMLElement).focus();
+          }}
+        >
           <DialogTitle>Every Skill</DialogTitle>
           <DialogDescription>
             Your points are already spent. Move any of them. A percentage is your chance at an

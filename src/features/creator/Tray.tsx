@@ -3,6 +3,7 @@ import { appendRoll } from "@/features/chargen/rollLogStore";
 import { useChargenStore } from "@/features/chargen/store";
 import { HoloDie } from "@/features/dice/HoloDie";
 import type { Decision } from "./dice";
+import { nextPin } from "./scenes";
 import { useSeat } from "./seat";
 
 /** How long the dice stay on the table once they have been read. */
@@ -19,6 +20,7 @@ export function Tray({ thrown }: { thrown: Decision }) {
     useChargenStore.getState().patch(thrown.patch);
     useSeat.setState({
       landed: true,
+      pin: nextPin(useChargenStore.getState()),
       ...(thrown.role && { front: thrown.role, turned: true }),
     });
   };
