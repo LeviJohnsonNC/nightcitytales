@@ -292,31 +292,52 @@
       "kicker": "NIGHTLIFE",
       "items": [
         { "h": "Bar names a drink after {handle}", "d": "It comes on fire. Order it standing up." },
-        { "h": "Order a {handle}, says everybody", "d": "Nobody agrees what goes in it. Everybody agrees on the name." }
+        {
+          "h": "Order a {handle}, says everybody",
+          "d": "Nobody agrees what goes in it. Everybody agrees on the name."
+        }
       ]
     },
     "door": {
       "tone": "good",
       "kicker": "PROPERTY",
       "items": [
-        { "h": "Runner buys home, keeps it", "d": "No loan, no landlord, no comment. The neighbors have noticed the lock." },
-        { "h": "Someone in this city owns their own door", "d": "The rest of us will read about it on the train." }
+        {
+          "h": "Runner buys home, keeps it",
+          "d": "No loan, no landlord, no comment. The neighbors have noticed the lock."
+        },
+        {
+          "h": "Someone in this city owns their own door",
+          "d": "The rest of us will read about it on the train."
+        }
       ]
     },
     "blood": {
       "tone": "neutral",
       "kicker": "UNFINISHED BUSINESS",
       "items": [
-        { "h": "Old score settled", "d": "The street has stopped taking bets on it. Nobody will say which way it went." },
-        { "h": "That thing is over, we hear", "d": "Everybody knew it was coming. Everybody is pretending they didn't." }
+        {
+          "h": "Old score settled",
+          "d": "The street has stopped taking bets on it. Nobody will say which way it went."
+        },
+        {
+          "h": "That thing is over, we hear",
+          "d": "Everybody knew it was coming. Everybody is pretending they didn't."
+        }
       ]
     },
     "inside": {
       "tone": "good",
       "kicker": "ON THE MOVE",
       "items": [
-        { "h": "New face at a very old table", "d": "Somebody came up off the street and was given a chair." },
-        { "h": "Who is that in the back of the car?", "d": "They used to be one of us. The driver opens the door for them now." }
+        {
+          "h": "New face at a very old table",
+          "d": "Somebody came up off the street and was given a chair."
+        },
+        {
+          "h": "Who is that in the back of the car?",
+          "d": "They used to be one of us. The driver opens the door for them now."
+        }
       ]
     },
     "truth": {
@@ -324,7 +345,10 @@
       "kicker": "LEAKS",
       "items": [
         { "h": "Somebody knows", "d": "Shredders are running late in offices all over town." },
-        { "h": "The walls have been talking to someone", "d": "People who never answer calls have started making them." }
+        {
+          "h": "The walls have been talking to someone",
+          "d": "People who never answer calls have started making them."
+        }
       ]
     },
     "nobody": {
@@ -332,7 +356,10 @@
       "kicker": "GOOD NEWS",
       "items": [
         { "h": "Everyone came home", "d": "We checked. We don't get to print that often." },
-        { "h": "No empty chairs", "d": "There is a crew in this city that hasn't lost anybody. People are asking how to join." }
+        {
+          "h": "No empty chairs",
+          "d": "There is a crew in this city that hasn't lost anybody. People are asking how to join."
+        }
       ]
     }
   }

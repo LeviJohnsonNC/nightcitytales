@@ -119,7 +119,11 @@ async function press(face: number) {
   const pending = pendingChecksFrom(b.events, character, "none", have)[0]!;
   const dice = [(face - 0.5) / 10, 0.95];
   const who = { campaign, character, vitals, inventory, cyberware: [], pending };
-  await commitLifeCheck(b, pending, rollPendingCheck(who, () => dice.shift() ?? 0.45));
+  await commitLifeCheck(
+    b,
+    pending,
+    rollPendingCheck(who, () => dice.shift() ?? 0.45),
+  );
 }
 const ASK = {
   ...{ skill: "streetwise", against: "", dv: 13, win: "somebody talks", lose: "nobody does" },
@@ -145,7 +149,11 @@ async function move(housingId: string, owned: boolean) {
   const now = campaignHome(campaign, character);
   const { key: placeKey } = buildingsFor(housingId)[0]!;
   const id = `move-${db.events.length}`;
-  await commitMove({ campaign, character, vitals }, { ...now, housingId, placeKey, ...(owned && { owned }) }, id);
+  await commitMove(
+    { campaign, character, vitals },
+    { ...now, housingId, placeKey, ...(owned && { owned }) },
+    id,
+  );
 }
 const hidden = (d: (typeof DISTRICTS)[number]) =>
   d.locations.flatMap((p) => truthsAt(p.key).map((t) => t.key));
@@ -194,7 +202,11 @@ const UP: Record<WantId, (() => unknown)[]> = {
       // What they came into the game owing, and three things they said since.
       const { memories } = await load();
       const owed = openMatters(peopleIn(memories), 2).filter((m) => isPlayersWord(m.kind));
-      const changes = [...owed.map((m) => m.id), ...KEPT].map((id) => ({ id, how: "kept", day: 2 }));
+      const changes = [...owed.map((m) => m.id), ...KEPT].map((id) => ({
+        id,
+        how: "kept",
+        day: 2,
+      }));
       const people = { memories: KEPT.map(word), changes, warmer: [] };
       file(LEDGER_EVENTS.peopleRemember, { people });
     },
@@ -209,30 +221,35 @@ beforeEach(() => {
 });
 
 describe("what they said they want", () => {
-  it.each(WANTS.map((w) => w.id))("%s has three rungs, and every Role can climb them", async (id) => {
-    for (const role of ROLE_IDS) {
-      await begin(id, role);
-      expect(await want(), role).toMatchObject({ id, at: 0, heard: null });
-      for (const [i, climb] of UP[id as WantId].entries()) {
-        const { rungs, next } = await want();
-        expect(next?.text, `${role} ${i}`).toBeTruthy();
-        expect(next!.text).not.toMatch(/[{}]|undefined|null/);
-        expect(rungs[next!.rung]!.done).toBe(false);
-        await climb();
-        const now = await want();
-        expect([role, i, now.at]).toEqual([role, i, i + 1]);
-        expect(rows()).toHaveLength(i + 1);
+  it.each(WANTS.map((w) => w.id))(
+    "%s has three rungs, and every Role can climb them",
+    async (id) => {
+      for (const role of ROLE_IDS) {
+        await begin(id, role);
+        expect(await want(), role).toMatchObject({ id, at: 0, heard: null });
+        for (const [i, climb] of UP[id as WantId].entries()) {
+          const { rungs, next } = await want();
+          expect(next?.text, `${role} ${i}`).toBeTruthy();
+          expect(next!.text).not.toMatch(/[{}]|undefined|null/);
+          expect(rungs[next!.rung]!.done).toBe(false);
+          await climb();
+          const now = await want();
+          expect([role, i, now.at]).toEqual([role, i, i + 1]);
+          expect(rows()).toHaveLength(i + 1);
+        }
+        const end = await load();
+        expect(end.want!.next).toBeNull();
+        // Everything it leaves: a headline, something for the wall, and what people have heard.
+        expect(end.sheet.filter((s) => s.kind === "want")).toHaveLength(1);
+        const home = end.homeRoom!.room;
+        const wanted = [...home.boxes, ...home.items]
+          .map((it) => it.good)
+          .filter((g) => /^w_/.test(g));
+        expect(wanted).toEqual([`w_${id}`]);
+        expect(wantInWords(end.want!)).toContain(end.want!.heard);
       }
-      const end = await load();
-      expect(end.want!.next).toBeNull();
-      // Everything it leaves: a headline, something for the wall, and what people have heard.
-      expect(end.sheet.filter((s) => s.kind === "want")).toHaveLength(1);
-      const home = end.homeRoom!.room;
-      const wanted = [...home.boxes, ...home.items].map((it) => it.good).filter((g) => /^w_/.test(g));
-      expect(wanted).toEqual([`w_${id}`]);
-      expect(wantInWords(end.want!)).toContain(end.want!.heard);
-    }
-  });
+    },
+  );
 
   it("is written down once, however often it is looked at and by however many tabs", async () => {
     await begin("name");
@@ -240,7 +257,12 @@ describe("what they said they want", () => {
     await Promise.all([load(), load(), load()]);
     await load();
     expect(rows().map((r) => readWantReachedEventData(r.data))).toEqual([
-      { want: "name", rung: 0, day: 2, says: "The noodle counter knows your order now, and so does the rest of the block." },
+      {
+        want: "name",
+        rung: 0,
+        day: 2,
+        says: "The noodle counter knows your order now, and so does the rest of the block.",
+      },
     ]);
   });
 
@@ -258,7 +280,10 @@ describe("what they said they want", () => {
     UP.nobody[0]!();
     const { landed } = await want();
     for (const n of db.npcs) n.disposition = -2;
-    expect(await want()).toMatchObject({ at: 1, landed: [landed[0], expect.anything(), expect.anything()] });
+    expect(await want()).toMatchObject({
+      at: 1,
+      landed: [landed[0], expect.anything(), expect.anything()],
+    });
   });
 
   it("counts the higher rung for the lower ones", async () => {
@@ -381,7 +406,10 @@ describe("blood", () => {
       const then = /right now/.test(next.text) ? {} : { day, minute: hour[part] * 60 };
       Object.assign(db.campaign, { ...then, location_key: next.placeKey });
       await say("Look around.");
-      const there = asked.at(-1)!.contacts.filter((p) => p.hereTonight).map((p) => p.id);
+      const there = asked
+        .at(-1)!
+        .contacts.filter((p) => p.hereTonight)
+        .map((p) => p.id);
       expect(there, next.text).toEqual([enemy().npc_id]);
       went += 1;
     }

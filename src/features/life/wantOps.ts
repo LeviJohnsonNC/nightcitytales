@@ -98,7 +98,8 @@ export function nextSighting(
   for (let day = clock.day; day <= clock.day + BLOOD_AHEAD; day++)
     for (const minute of PARTS) {
       if (day === clock.day && minute <= clock.minute) continue;
-      for (const at of haunts) if (getPlace(at) && there(at, day, minute)) return sight(at, day, minute);
+      for (const at of haunts)
+        if (getPlace(at) && there(at, day, minute)) return sight(at, day, minute);
     }
   return { keeps, next: null };
 }
@@ -137,8 +138,7 @@ export function wantFacts(known: Known): WantFacts {
     },
     enemy: enemy && {
       name: enemy.name,
-      ended:
-        !row || row.status === "dead" || row.disposition >= BLOOD_PEACE || seenThrough,
+      ended: !row || row.status === "dead" || row.disposition >= BLOOD_PEACE || seenThrough,
       ...nextSighting(known, enemy.key),
     },
     door: door && {

@@ -71,8 +71,7 @@
 .want-card {
   padding: 1rem;
   border: 1px solid rgb(255 61 154 / 45%);
-  background:
-    radial-gradient(120% 90% at 100% 0%, rgb(255 61 154 / 16%), transparent 60%), #17161b;
+  background: radial-gradient(120% 90% at 100% 0%, rgb(255 61 154 / 16%), transparent 60%), #17161b;
   color: #f4eee6;
 }
 .want-kicker {

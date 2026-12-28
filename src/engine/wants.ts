@@ -108,9 +108,7 @@ const goodHome = (housingId: string) => rentOf(housingId) >= rentOf(data.door.go
 const worthOwning = (home: WantFacts["home"], housingId: string) =>
   better(home, housingId) || (!home.granted && housingId === home.first);
 const cheapest = (which: (housingId: string) => boolean): number =>
-  Math.min(
-    ...HOUSING_OPTIONS.flatMap(({ id }) => (which(id) ? (homePrice(id) ?? []) : [])),
-  );
+  Math.min(...HOUSING_OPTIONS.flatMap(({ id }) => (which(id) ? (homePrice(id) ?? []) : [])));
 
 const allFound = (d: DistrictTruths) => d.all >= data.truth.least && d.found >= d.all;
 /** The district they are nearest to the bottom of. */
@@ -203,7 +201,10 @@ function whatNext(id: WantId, rung: number, f: WantFacts): WantNext {
       const close = rung ? nearest(f.truths.districts) : undefined;
       if (!close) return { rung, text: words, bar: null };
       const { name: place, found, all } = close;
-      const done = f.truths.districts.filter(allFound).map((d) => d.name).join(" and ");
+      const done = f.truths.districts
+        .filter(allFound)
+        .map((d) => d.name)
+        .join(" and ");
       return {
         rung,
         text: fill(words, { place, found, left: all - found, done: done || "One" }),

@@ -56,7 +56,11 @@
         "They like you. Make it so they'd miss you."
       ],
       "pick": "Whose door is it? Pick one, and your work starts getting noticed there.",
-      "landed": ["{who} takes your call.", "{who} sends a car for you.", "You're one of theirs at {who}."],
+      "landed": [
+        "{who} takes your call.",
+        "{who} sends a car for you.",
+        "You're one of theirs at {who}."
+      ],
       "heard": "they are in at {who}, all the way in, and people have started being careful around them"
     },
     "truth": {

@@ -340,7 +340,10 @@ async function facedThem(
 ): Promise<void> {
   const foe = fight.against.find((p) => p.id === enemyKeyOf(bundle.npcs));
   if (!foe) return;
-  await noteHunt(bundle, ran && !ran.some((p) => p.id === foe.id && !p.gaveUp) ? "beaten" : "faced");
+  await noteHunt(
+    bundle,
+    ran && !ran.some((p) => p.id === foe.id && !p.gaveUp) ? "beaten" : "faced",
+  );
 }
 
 /** What a fight does to people and to the job on the table, which are both facts: asked

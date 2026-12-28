@@ -6,7 +6,14 @@
  */
 import { useState } from "react";
 import { Check, ChevronRight } from "lucide-react";
-import { FACTIONS, getFaction, getPlace, type FactionId, type WantNext, type WantNow } from "@/engine";
+import {
+  FACTIONS,
+  getFaction,
+  getPlace,
+  type FactionId,
+  type WantNext,
+  type WantNow,
+} from "@/engine";
 import { PlaceName } from "@/features/atlas/PlaceName";
 import { cn } from "@/lib/utils";
 import "./wants.css";
@@ -58,7 +65,12 @@ function Doors({ onPick, busy }: { onPick: (id: FactionId) => void; busy: boolea
       <ul>
         {FACTIONS.map(({ id, name }) => (
           <li key={id}>
-            <button type="button" aria-pressed={id === at} disabled={busy} onClick={() => setAt(id)}>
+            <button
+              type="button"
+              aria-pressed={id === at}
+              disabled={busy}
+              onClick={() => setAt(id)}
+            >
               {name}
             </button>
           </li>

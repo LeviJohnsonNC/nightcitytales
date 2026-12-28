@@ -465,7 +465,13 @@ describe("how it ends", () => {
   it("says whether everybody came home, which takes somebody to bring", async () => {
     already("mag.warn", "nat.found", "nat.hear", "two", "ume.saw", "bay.lockers", "bull.talks");
     already("trace.truth", "trace.owns", "nat.with", "road", "road.over");
-    const mate = { ...db.npcs[0]!, id: "row-ada", npc_id: "ada", name: "Ada Quill", disposition: 3 };
+    const mate = {
+      ...db.npcs[0]!,
+      id: "row-ada",
+      npc_id: "ada",
+      name: "Ada Quill",
+      disposition: 3,
+    };
     db.npcs.push({ ...mate, data: { met: { role: "medtech", at: "g6", day: 1 } } } as typeof mate);
     const start = structuredClone(db);
     const end = async (friend: boolean, dead?: string) => {
