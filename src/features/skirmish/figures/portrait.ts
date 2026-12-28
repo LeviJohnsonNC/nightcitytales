@@ -110,7 +110,7 @@ export class Portrait {
     await this.studio.load(
       partsOf(who, true).map((p) => p.part),
       [CAST[who].look],
-      "portrait",
+      "brief",
     );
     if (this.wanted !== who) return;
     this.who = who;

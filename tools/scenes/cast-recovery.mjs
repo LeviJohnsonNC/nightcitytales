@@ -112,10 +112,14 @@ try {
     ["missing-board", "room", ["board.bin"], [true, true]],
     ["missing-close", "portrait", ["crests.bin"], [true, true]],
     ["missing-both", "board", ["crests.bin", "board.bin"], [true, false]],
+    ["phone-brief", "brief", [], [true, true]],
+    ["phone-fight", "board", ["room/strand.webp"], [true, true]],
     ["normal", "portrait", [], [true, true]],
   ]) {
     paths.length = 0;
     blocked = assets;
+    const phone = id.startsWith("phone-");
+    await page.setViewportSize(phone ? { width: 390, height: 764 } : { width: 1280, height: 864 });
     await page.evaluate(async (mode) => {
       window.test.open(mode);
       await window.test.load();
@@ -125,6 +129,11 @@ try {
       assert.ok(paths.includes("room/hide.webp") && paths.includes("room/strand.webp"));
       assert.equal(paths.includes("hide.webp"), id === "missing-small");
       assert.ok(!paths.includes("strand.webp"));
+    } else if (phone) {
+      assert.ok(paths.includes("hide.webp") && paths.includes("vex.webp"));
+      assert.ok(paths.includes("room/crown.webp") && paths.includes("room/strand.webp"));
+      assert.equal(paths.includes("strand.webp"), id === "phone-fight");
+      assert.equal(paths.includes("board.bin"), mode === "board");
     } else assert.ok(!paths.some((path) => path.startsWith("room/")));
     if (!assets.length)
       assert.ok(!paths.includes("board.bin"), "Portrait loaded an unused shadow mesh");
@@ -139,7 +148,7 @@ try {
       await sample("fixed-" + id, [true, true]);
       assert.deepEqual(
         paths.sort(),
-        id === "missing-small" ? [] : [...assets].sort(),
+        assets.filter((path) => !path.startsWith("room/")).sort(),
         "A retry must retain successful uploads",
       );
     }

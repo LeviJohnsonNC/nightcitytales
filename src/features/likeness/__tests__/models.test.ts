@@ -9,7 +9,7 @@ import { NPC_DIRECTORY, isPerson } from "@/features/cast/npcDirectory";
 import { readdirSync, readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import sharp from "sharp";
-import { ROOM_SHEETS, ROOM_WIDTH, ROOM_HEIGHT } from "../models/room";
+import { compactSheet, ROOM_SHEETS, ROOM_WIDTH, ROOM_HEIGHT } from "../models/room";
 import { BASE_FACE, CUTS, TRAITS } from "@/engine/likeness";
 import { CAST, type Look } from "@/features/skirmish/skirmishCast";
 import { reviewDweller } from "../examples";
@@ -28,7 +28,7 @@ import { BONES } from "@/features/play/people/bones";
 import { FANS, ROTORS } from "../../skirmish/figures/thing";
 import { finishOf } from "../models/machinery";
 import { detailFile, heldSurface, isMachine } from "../models/packs";
-import { FINISH, STRIDE, readModel } from "../models/format";
+import { elementBlocks, FINISH, STRIDE, readModel } from "../models/format";
 
 function bytes(tier: string) {
   const buffer = gunzipSync(readFileSync("public/images/people/models/" + tier + ".bin"));
@@ -48,6 +48,32 @@ function namesIn(tier: string) {
   return namesByTier.get(tier)!;
 }
 describe("the models packed for Studio", () => {
+  it("keeps the high resolution materials in portrait and the focal surfaces in phone inserts", () => {
+    for (const name of ROOM_SHEETS) {
+      expect(compactSheet(name, "room", 1024)).toBe(true);
+      expect(compactSheet(name, "portrait", 390)).toBe(false);
+      expect(compactSheet(name, "brief", 390)).toBe(compactSheet(name, "board", 390));
+      expect(compactSheet(name, "board", 768)).toBe(false);
+    }
+    for (const name of ["vex", "outfit", "hide", "hardware", ...Object.keys(PLATES)])
+      expect(compactSheet(name, "board", 390), name).toBe(false);
+    for (const name of ["strand", "crown", "hands", "whiskers", "utility", "footwear"]) {
+      expect(ROOM_SHEETS.has(name)).toBe(true);
+      expect(compactSheet(name, "board", 390)).toBe(true);
+    }
+  });
+  it("keeps a wide index when one piece crosses WebGL's primitive restart value", () => {
+    const pieces = [{ name: "test", first: 0, count: 3, start: 3, shadow: 3 }];
+    const vertices = new Uint8Array(65536 * STRIDE);
+    const indices = new Uint32Array([0, 1, 2, 1, 2, 65535]);
+    const model = { vertices, indices, pieces };
+    expect(elementBlocks(model).elements).toBe(indices);
+    indices[0] = 1;
+    const { elements, blocks } = elementBlocks(model);
+    expect(elements).toBeInstanceOf(Uint16Array);
+    expect(blocks[0]?.base).toBe(1);
+    expect(elements[5]).toBe(65534);
+  });
   it("keeps the small room files at the same size and aspect as the browser downsample", async () => {
     const root = "public/images/people/models/";
     for (const name of ROOM_SHEETS) {
@@ -1134,6 +1160,31 @@ describe("the models packed for Studio", () => {
         }
         expect(front).toBe(pieces[0]!.start);
         expect(shadow).toBe(indices.length);
+        const { elements, blocks } = elementBlocks({ vertices, indices, pieces });
+        expect(
+          blocks.flatMap((b) => b.pieces),
+          file,
+        ).toEqual(pieces);
+        if (tier === "board") {
+          expect(elements.byteLength).toBe(indices.byteLength / 2);
+          expect(blocks.length).toBeLessThan(8);
+        }
+        for (const block of blocks)
+          for (const p of block.pieces) {
+            const same = (offset: number, count: number) => {
+              for (let i = offset; i < offset + count; i++) {
+                const n = elements[i]!;
+                if (
+                  block.base + n !== indices[i] ||
+                  (elements instanceof Uint16Array && n === 65535)
+                )
+                  throw Error("Incorrect index for " + file + "/" + p.name);
+              }
+            };
+            same(p.first, p.count);
+            same(p.start, p.shadow);
+          }
+
         const max = Math.max(...Object.values(FINISH));
         for (let i = 0; i < vertices.length; i += STRIDE) {
           if (

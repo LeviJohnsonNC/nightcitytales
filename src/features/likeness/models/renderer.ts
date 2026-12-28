@@ -7,7 +7,8 @@ import type { Sitter, Dressed } from "@/features/skirmish/figures/studio";
 import type { Look } from "@/features/skirmish/skirmishCast";
 import { bind, handPlanes, smooth, supporting, heldFits } from "./hands";
 import { design, type Design } from "./design";
-import { library, sheets, type GL, type Mode } from "./library";
+import { library, sheets, type GL } from "./library";
+import { singleModel, type Mode } from "./room";
 import { finishOf } from "./machinery";
 import { detailFile, heldSurface, isMachine } from "./packs";
 
@@ -89,7 +90,7 @@ export class Models {
     const machines = new Set(parts.filter(isMachine).map(detailFile));
     if (!models.length && !machines.size) return;
     const images = new Set(models.flatMap(texturesFor));
-    const packs = new Set<string>(models.length && mode !== "portrait" ? ["board"] : []);
+    const packs = new Set<string>(models.length && !singleModel(mode) ? ["board"] : []);
     const closeUps = () => {
       for (const model of models) for (const part of model.parts) packs.add(detailFile(part));
       for (const part of parts)
@@ -104,7 +105,7 @@ export class Models {
     // A portrait needs only its close-up pieces and a room only the
     // board set. Try the other tier before reverting to the old figures.
     if (models.some((model) => !fits(model, bank.board) && !fits(model, bank.detail))) {
-      if (mode === "portrait") {
+      if (singleModel(mode)) {
         packs.add("board");
         await this.fetch(new Set(), new Set(["board"]));
       } else if (mode === "room") {
@@ -114,7 +115,7 @@ export class Models {
         await this.fetch(new Set(), other);
       }
     }
-    if (mode === "portrait") {
+    if (singleModel(mode)) {
       return () => {
         bank.select(images, packs);
         this.images.clear();
@@ -164,7 +165,7 @@ export class Models {
     return;
   }
   covers(look: Look) {
-    return !!this.surfaces(look, this.mode === "portrait");
+    return !!this.surfaces(look, singleModel(this.mode));
   }
   draw(
     who: Sitter,
@@ -181,7 +182,7 @@ export class Models {
     if (!look) return;
     const shape = this.surfaces(
       look,
-      !who.falls && (this.mode === "portrait" || from.side !== undefined),
+      !who.falls && (singleModel(this.mode) || from.side !== undefined),
     );
     if (!shape) return;
     const outfit = design(look);
@@ -313,7 +314,12 @@ export class Models {
           const offset = outfit.rack?.docks.get(p.name);
           if (offset) gl.uniform4fv(u("dock"), offset);
           if (bound !== p.vao) gl.bindVertexArray((bound = p.vao));
-          gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, (falls ? p.start : p.first) * 4);
+          gl.drawElements(
+            gl.TRIANGLES,
+            count,
+            p.indexType,
+            (falls ? p.start : p.first) * p.indexSize,
+          );
           if (offset) gl.uniform4fv(u("dock"), DARK);
           if (other) gl.uniform1i(u("trouserMap"), 16);
         }
@@ -343,7 +349,7 @@ export class Models {
         gl.uniformMatrix4fv(u(GRIP_MATRIX), false, this.skin, GRIP * 16, 16);
         mounted = !!piece.mount;
       }
-      gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, (falls ? p.start : p.first) * 4);
+      gl.drawElements(gl.TRIANGLES, count, p.indexType, (falls ? p.start : p.first) * p.indexSize);
     }
     gl.bindVertexArray(null);
     return props;
@@ -389,8 +395,8 @@ export class Models {
     gl.drawElements(
       gl.TRIANGLES,
       falls ? p.shadow : p.count,
-      gl.UNSIGNED_INT,
-      (falls ? p.start : p.first) * 4,
+      p.indexType,
+      (falls ? p.start : p.first) * p.indexSize,
     );
     gl.bindVertexArray(null);
     return [piece];

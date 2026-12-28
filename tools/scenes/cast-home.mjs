@@ -47,6 +47,12 @@ try {
     if (lean) window.homeStage.budget.sample = () => true;
   }, options.includes("lean"));
   await page.waitForFunction(() => !window.homeStage.person.walking);
+  // Capture the unadjusted entrance before any inspection camera,
+  // facing, hour or fixture-specific position changes.
+  if (options.includes("entrance")) {
+    await page.waitForTimeout(780);
+    await shot("entrance");
+  }
   const spot = options.find((f) => f.startsWith("at="));
   if (spot) {
     await page.evaluate(([x, y]) => {

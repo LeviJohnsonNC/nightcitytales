@@ -4,7 +4,7 @@
  * The board takes the patches and stands them on the floor, so the sorting, the fading and
  * the room are still the board's. */
 import { Models, type LightView } from "../../likeness/models/renderer";
-import type { Mode } from "../../likeness/models/library";
+import { singleModel, type Mode } from "../../likeness/models/room";
 import { figureOf, type Look } from "../skirmishCast";
 import { remainingBodySp } from "@/engine/skirmish/enlist";
 import type { Likeness } from "@/engine/likeness";
@@ -331,7 +331,7 @@ export class Studio {
       }
     if (missing.size) await Promise.all([...missing].map((part) => this.loadPart(part)));
     if (this.closed) return;
-    if (mode === "portrait") {
+    if (singleModel(mode)) {
       if (request !== this.fitting) return;
       if (reserve.size) this.backups.clear();
     }

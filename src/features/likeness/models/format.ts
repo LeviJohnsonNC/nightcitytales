@@ -147,3 +147,47 @@ export function readModel(bytes: ArrayBuffer): Model {
   }
   return { vertices, indices, pieces };
 }
+
+/** WebGL 2 reserves 0xffff for primitive restart. Most files fit one
+ * 16-bit window. On a larger mesh slide the attribute pointers at a seam
+ * between pieces, sharing one vertex buffer and one element buffer.
+ * Both the visible triangles and the shadow use the same origin. */
+export function elementBlocks({ vertices, indices, pieces }: Model) {
+  const whole = [{ base: 0, pieces }];
+  const limit = 0xffff;
+  if (vertices.byteLength / STRIDE <= limit)
+    return { elements: new Uint16Array(indices), blocks: whole };
+
+  const wide = { elements: indices, blocks: whole };
+  const elements = new Uint16Array(indices.length);
+  const blocks: Array<{ base: number; pieces: Piece[] }> = [];
+  let front = 0,
+    shadow = pieces[0]!.start;
+  for (const piece of pieces) {
+    // Only rebase the two disjoint, contiguous lists written by bake.ts.
+    if (front !== piece.first || shadow !== piece.start) return wide;
+    front += piece.count;
+    shadow += piece.shadow;
+    if (front > pieces[0]!.start) return wide;
+    let low = Infinity,
+      high = 0;
+    for (let i = piece.first; i < front; i++) {
+      low = Math.min(low, indices[i]!);
+      high = Math.max(high, indices[i]!);
+    }
+    for (let i = piece.start; i < shadow; i++) {
+      low = Math.min(low, indices[i]!);
+      high = Math.max(high, indices[i]!);
+    }
+    if (!Number.isFinite(low) || high - low >= limit) return wide;
+    let block = blocks.at(-1);
+    if (!block || low < block.base || high - block.base >= limit) {
+      block = { base: low, pieces: [] };
+      blocks.push(block);
+    }
+    block.pieces.push(piece);
+    for (let i = piece.first; i < front; i++) elements[i] = indices[i]! - block.base;
+    for (let i = piece.start; i < shadow; i++) elements[i] = indices[i]! - block.base;
+  }
+  return { elements, blocks };
+}

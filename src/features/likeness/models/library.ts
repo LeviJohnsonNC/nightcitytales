@@ -1,10 +1,9 @@
-import { type Model, type Piece, readModel, STRIDE } from "./format";
+import { elementBlocks, type Model, type Piece, readModel, STRIDE } from "./format";
 import { vertex, fragment } from "./material";
-import { ROOM_SHEETS, ROOM_WIDTH, ROOM_HEIGHT } from "./room";
+import { type Mode, compactSheet, ROOM_WIDTH, ROOM_HEIGHT } from "./room";
 
 const root = "/images/people/models/";
 export type GL = WebGL2RenderingContext;
-export type Mode = "board" | "room" | "portrait";
 export const sheets = {
   outfit: "outfit",
   crown: "crown",
@@ -26,56 +25,70 @@ async function file(name: string) {
   return readModel(await new Response(stream).arrayBuffer());
 }
 
-type Range = Piece & { vao: WebGLVertexArrayObject };
+type Range = Piece & { vao: WebGLVertexArrayObject; indexType: number; indexSize: number };
 class Shapes {
   pieces: Range[] = [];
   private readonly buffers = new Map<
     string,
-    { vao: WebGLVertexArrayObject; vbo: WebGLBuffer; ebo: WebGLBuffer; size: number }
+    { vaos: WebGLVertexArrayObject[]; vbo: WebGLBuffer; ebo: WebGLBuffer; size: number }
   >();
   readonly byName = new Map<string, Range>();
   bytes = 0;
-  add(gl: GL, id: string, { vertices, indices, pieces }: Model) {
-    const vao = gl.createVertexArray();
+  add(gl: GL, id: string, model: Model) {
+    const { vertices } = model;
+    const { elements, blocks } = elementBlocks(model);
+    const indexType = elements instanceof Uint16Array ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT;
+    const indexSize = elements.BYTES_PER_ELEMENT;
+    const vaos = blocks.map(() => gl.createVertexArray());
     const vbo = gl.createBuffer(),
       ebo = gl.createBuffer();
-    if (!vao || !vbo || !ebo) throw new Error("No character buffers");
+    if (!vbo || !ebo || vaos.some((v) => !v)) {
+      for (const vao of vaos) gl.deleteVertexArray(vao);
+      gl.deleteBuffer(vbo);
+      gl.deleteBuffer(ebo);
+      throw new Error("No character buffers");
+    }
     const oldArray = gl.getParameter(gl.ARRAY_BUFFER_BINDING);
     const old = gl.getParameter(gl.VERTEX_ARRAY_BINDING);
-    gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
     gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
-    const attribute = (slot: number, n: number, type: number, start: number) => {
-      gl.enableVertexAttribArray(slot);
-      gl.vertexAttribPointer(slot, n, type, false, STRIDE, start);
-    };
-    attribute(0, 3, gl.SHORT, 0);
-    attribute(1, 4, gl.BYTE, 8);
-    attribute(2, 4, gl.SHORT, 12);
-    attribute(3, 4, gl.UNSIGNED_BYTE, 20);
-    attribute(4, 2, gl.UNSIGNED_BYTE, 6);
-    attribute(5, 3, gl.SHORT, 24);
-    attribute(6, 2, gl.BYTE, 30);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ebo);
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
+    for (const [i, { base, pieces }] of blocks.entries()) {
+      const vao = vaos[i]!;
+      gl.bindVertexArray(vao);
+      const attribute = (slot: number, n: number, type: number, start: number) => {
+        gl.enableVertexAttribArray(slot);
+        gl.vertexAttribPointer(slot, n, type, false, STRIDE, base * STRIDE + start);
+      };
+      attribute(0, 3, gl.SHORT, 0);
+      attribute(1, 4, gl.BYTE, 8);
+      attribute(2, 4, gl.SHORT, 12);
+      attribute(3, 4, gl.UNSIGNED_BYTE, 20);
+      attribute(4, 2, gl.UNSIGNED_BYTE, 6);
+      attribute(5, 3, gl.SHORT, 24);
+      attribute(6, 2, gl.BYTE, 30);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ebo);
+      if (i === 0) gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, elements, gl.STATIC_DRAW);
+      for (const piece of pieces) {
+        const range = { ...piece, vao, indexType, indexSize };
+        this.pieces.push(range);
+        this.byName.set(range.name, range);
+      }
+    }
     gl.bindVertexArray(old);
     gl.bindBuffer(gl.ARRAY_BUFFER, oldArray);
-    const size = vertices.byteLength + indices.byteLength;
+    const size = vertices.byteLength + elements.byteLength;
     this.bytes += size;
-    this.buffers.set(id, { vao, vbo, ebo, size });
-    for (const piece of pieces) {
-      const range = { ...piece, vao };
-      this.pieces.push(range);
-      this.byName.set(range.name, range);
-    }
+    this.buffers.set(id, { vaos, vbo, ebo, size });
   }
   trim(gl: GL, keep: ReadonlySet<string>, calls: Map<string, Promise<void>>) {
     const retired = new Set<WebGLVertexArrayObject>();
     for (const [file, storage] of this.buffers) {
       if (keep.has(file)) continue;
-      retired.add(storage.vao);
+      for (const vao of storage.vaos) {
+        retired.add(vao);
+        gl.deleteVertexArray(vao);
+      }
       this.bytes -= storage.size;
-      gl.deleteVertexArray(storage.vao);
       gl.deleteBuffer(storage.vbo);
       gl.deleteBuffer(storage.ebo);
       this.buffers.delete(file);
@@ -123,10 +136,9 @@ async function decode(path: string) {
 
 async function photo(name: string, gl: GL, mode: Mode) {
   // A missing compact file should cost one extra request, never a face.
-  const img =
-    mode === "room" && ROOM_SHEETS.has(name)
-      ? await decode("room/" + name).catch(() => decode(name))
-      : await decode(name);
+  const img = compactSheet(name, mode, Math.min(window.innerWidth, window.innerHeight))
+    ? await decode("room/" + name).catch(() => decode(name))
+    : await decode(name);
   if (gl.isContextLost()) throw Error("Character context lost");
   let source: TexImageSource = img;
   // Room figures are at most a few hundred pixels high. Spend full
