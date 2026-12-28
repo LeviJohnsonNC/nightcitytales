@@ -78,6 +78,7 @@ export function needsOpening(
 export async function loadOpeningBundle(campaignId: string): Promise<OpeningBundle> {
   const found = await getCampaign(campaignId);
   if (!found) throw new Error("Campaign not found.");
+  if (!found.vitals) throw new Error("That campaign has no vitals row.");
   const character = await getCharacter(found.campaign.character_id);
   if (!character) throw new Error("That campaign has no character.");
 
@@ -88,12 +89,11 @@ export async function loadOpeningBundle(campaignId: string): Promise<OpeningBund
   const { day } = found.campaign;
   const seeded = await ensureCast({ campaignId, flags, character, npcs, day });
   // What they came into it with went in at the same time.
-  const full = (seeded.seeded && (await getCampaign(campaignId))) || found;
-  if (!full.vitals) throw new Error("That campaign has no vitals row.");
+  const now = (seeded.seeded && (await getCampaign(campaignId))) || found;
 
   return {
-    campaign: full.campaign,
-    vitals: full.vitals,
+    campaign: now.campaign,
+    vitals: now.vitals ?? found.vitals,
     character,
     cast: castFrom(seeded.npcs),
   };

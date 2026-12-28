@@ -28,7 +28,7 @@ export type StandoffEnding =
 
 /** How many ways out are laid out at once. The rest are one press away. */
 const SHOWN = 4;
-const worth = (edges: PendingCheck["edges"] = []) =>
+const worth = (edges: CheckPreview["helps"] = []) =>
   edges.map((e) => `${e.label} +${e.value}`).join(", ");
 
 /** The scene stopped on the first blow, and there is still everything to do about it. */
@@ -143,10 +143,10 @@ export function StandoffCard({
     else setAsked(read.move);
   };
 
-  const offer = (as: PendingCheck | null) => ({
-    percent: as ? odds(as, 0)?.percent : undefined,
-    helps: worth(as?.edges),
-  });
+  const offer = (as: PendingCheck | null) => {
+    const seen = as && odds(as, 0);
+    return { percent: seen?.percent, helps: worth(seen?.helps) };
+  };
   const usual = moves
     .filter((move) => move !== "leave" && move !== "undo")
     .map((move) => {

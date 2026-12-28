@@ -6,10 +6,14 @@
  * clothing budget covers is simply theirs, a Role whose work dresses them has theirs
  * paid for, and past that it comes out of the money for gear, or cannot be had yet.
  *
- * House rule (`outfits.json`). What an outfit does in play is not decided here.
+ * In play an outfit belongs in two or three kinds of place. Talking to people there, being
+ * dressed for the room is worth something, by name. Anywhere else it is worth nothing, and
+ * where it stands out somebody may well say so. House rule (`outfits.json`).
  */
 import data from "@/data/rules/outfits.json";
 import { COMPLETE_PACKAGE_BUDGETS, FASHION_STYLES, fashionItemId, getFashion } from "./catalog";
+import { isCombatZone, resolvePosition } from "./geography";
+import { tagsOf } from "./places";
 
 export type Outfit = {
   /** A fashion style from the catalog. */
@@ -27,11 +31,20 @@ export type OutfitTerms =
   | { kind: "purse"; costs: number }
   | { kind: "locked"; costs: number };
 
+/** Kinds of place in the player's words, and the tags each one means. */
+type Kinds = Partial<Record<string, string[]>>;
+const listed = (kinds: Kinds) => Object.keys(kinds).join(", ");
+
 const NAMES = new Map(FASHION_STYLES.map((s) => [s.id, s.name]));
 const BY_RIGHT = data.byRight as Record<string, string[]>;
 const FIRST = data.first as Record<string, string>;
 
-export const OUTFITS: Outfit[] = data.outfits.map((o) => ({ ...o, name: NAMES.get(o.id) ?? o.id }));
+export const OUTFITS: Outfit[] = data.outfits.map(({ id, fits, out }) => ({
+  id,
+  name: NAMES.get(id) ?? id,
+  fits: listed(fits),
+  out: listed(out),
+}));
 
 export const outfitOf = (id: string | null | undefined): Outfit | null =>
   OUTFITS.find((o) => o.id === id) ?? null;
@@ -55,3 +68,25 @@ export function outfitTerms(id: string, roleId: string | null): OutfitTerms {
 /** What a Role has on when it stands up. Always something it can afford. */
 export const firstOutfit = (roleId: string | null): string =>
   (roleId && FIRST[roleId]) || OUTFITS[0]!.id;
+
+/** How they look standing where they are: right for it, out of place, or neither. */
+export function dressedAt(outfit: string | null, location: string): "fits" | "out" | null {
+  const worn = data.outfits.find((o) => o.id === outfit);
+  const at = resolvePosition(location);
+  if (!worn || !at) return null;
+  const here: string[] = at.placeKey ? tagsOf(at.placeKey) : [];
+  if (isCombatZone(at.districtKey)) here.push("combat_zone");
+  const among = (kinds: Kinds) =>
+    Object.values(kinds).some((t) => t?.some((x) => here.includes(x)));
+  return among(worn.fits) ? "fits" : among(worn.out) ? "out" : null;
+}
+
+/** What being dressed for the room adds to a check made by talking to somebody in it. */
+export const dressedFor = (
+  outfit: string | null,
+  location: string,
+  skillId: string,
+): { label: string; value: number }[] =>
+  data.room.skills.includes(skillId) && dressedAt(outfit, location) === "fits"
+    ? [{ label: data.room.label, value: data.room.worth }]
+    : [];

@@ -26,6 +26,7 @@ import { CLOTH_COLORS, HAIR_DYES, HAIR_IDS, LOOK_GENDERS, LOOK_IDS } from "@/eng
 import type { Observation } from "@/engine/clocks";
 import { HAULS, TURN_LENGTHS } from "@/engine/lifeGm";
 import { JOB_PARTS, JOB_THINGS, type JobPart, type JobThing } from "@/engine/jobMoves";
+import { PACKET_BUDGET } from "@/features/narration/packetBudget";
 import type { LifeProposedAction } from "../lifeResponse";
 
 /** Things only the game's own hands can do, wherever they are standing. */
@@ -388,6 +389,9 @@ export const askSchema = z
         name: line,
         role: line,
         readsAs: line.optional(),
+        /** What they told their fixer about themselves, and how what they wear goes down here. */
+        whoTheyAre: upTo(PACKET_BUDGET.whoTheyAre).optional(),
+        wears: line.optional(),
         reputation: line.optional(),
         home: line.optional(),
         hurt: line.optional(),

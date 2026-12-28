@@ -8,6 +8,7 @@
  */
 import { BAD_NIGHTS, nightFor, nightLeft, nightWords, type NightCast } from "./badNight";
 import type { NightSoFar } from "./badNight";
+import { mannerOf } from "./firstLook";
 import { originOf, wantOf } from "./origins";
 import type { You, YourPeople } from "./you";
 import { enemyOf, friendOf, takenFrom, type Pin } from "./yourPeople";
@@ -78,11 +79,11 @@ function nightLine(told: Told): string {
   const { scar, debt, saw } = nightLeft(now.soFar);
   const cost =
     scar && debt
-      ? `It left **a scar** and ${debt}eb owing.`
+      ? `It left you **a scar** and a **${debt}eb** bill.`
       : scar
-        ? "It left **a scar**."
+        ? "It left you **a scar**."
         : debt
-          ? `You still owe **${debt}eb** for it.`
+          ? `It cost you **${debt}eb** you didn't have.`
           : "You walked out **without a mark**.";
   const saved = {
     friend: "{friend} knows all of it.",
@@ -98,7 +99,7 @@ export function baseLine(card: Card, told: Told): string {
   const { you, people, handle, role, way, age } = told;
   switch (card) {
     case "you": {
-      const work = `**${role}**, ${way?.toLowerCase()}`;
+      const work = [`**${role}**`, way?.toLowerCase()].filter(Boolean).join(", ");
       return `They call you **${handle.trim()}**. ${work}. ${sentence(ageSays(age))}.`;
     }
     case "from":
@@ -123,3 +124,19 @@ export function lineNow(card: Card, told: Told): string | null {
   return edit?.was === was ? edit.text : was;
 }
 export const unmarked = (line: string): string => line.replaceAll("**", "");
+
+/**
+ * Who somebody is, for whoever has to run a game round them: their story the way they left it,
+ * and how they carry themselves. Nothing in it is about now. Null for somebody never asked.
+ */
+export function whoTheyAre(told: Told): string | null {
+  if (!originOf(told.you.from)) return null;
+  const manner = mannerOf(told.you.manner);
+  return [
+    ...CARDS.map((card) => lineNow(card, told)),
+    manner && `The way you carry yourself: ${manner.says}`,
+  ]
+    .filter(Boolean)
+    .map((said) => unmarked(said!))
+    .join(" ");
+}

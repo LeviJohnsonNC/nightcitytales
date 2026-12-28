@@ -42,6 +42,8 @@
 export const PACKET_BUDGET = {
   /** Weapons, kit and chrome. Grows every time they buy anything. */
   capabilities: 24,
+  /** Characters of who the player says they are: five lines, rewritten to the longest they can be. */
+  whoTheyAre: 1200,
   /** Finds carried, each with its contract. A line apiece, so few. */
   gadgets: 4,
   /** What they bought, sold or argued over at a counter since the narrator last spoke. */

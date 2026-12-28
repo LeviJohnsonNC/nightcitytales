@@ -1,5 +1,19 @@
 /** Who somebody said they were, read off the saved character. */
-import { originOf, peopleOf, readCastPlan, CAST_PLAN_KEY, readYou } from "@/engine";
+import {
+  AGE_FIRST,
+  CAST_PLAN_KEY,
+  dressedAt,
+  IDENTITY_KEY,
+  originOf,
+  outfitOf,
+  peopleOf,
+  presetsFor,
+  readCastPlan,
+  readYou,
+  readIdentity,
+  roleAbilityOf,
+  whoTheyAre,
+} from "@/engine";
 import type { You, YourPeople } from "@/engine";
 import type { FullCharacter } from "@/lib/backend";
 
@@ -19,3 +33,27 @@ export const theirPeople = (character: Saved): YourPeople =>
  */
 export const homeTurf = (character: Pick<FullCharacter, "lifepath" | "finance">): string | null =>
   originOf(youFrom(character).from)?.district ?? character.finance?.home_district_key ?? null;
+
+/** Who they said they were, for the Game Master: the story read back to them at the end of the
+ * interview, the way they left it. Null for a character who was never asked. */
+export function storyOf(character: Pick<FullCharacter, "lifepath" | "character">): string | null {
+  const { handle, name, role } = character.character;
+  const you = youFrom(character);
+  return whoTheyAre({
+    you,
+    people: theirPeople(character),
+    handle: handle ?? name,
+    role: roleAbilityOf(role)?.roleName ?? "",
+    way: presetsFor(role).find((p) => p.id === you.way)?.name ?? null,
+    age: readIdentity(generalOf(character)[IDENTITY_KEY]).age ?? AGE_FIRST,
+  });
+}
+
+/** What they have on, and how it goes down where they are. */
+export function wearing(character: Saved, location: string): string | undefined {
+  const outfit = outfitOf(youFrom(character).outfit);
+  if (!outfit) return undefined;
+  const goes = dressedAt(outfit.id, location);
+  if (!goes) return outfit.name;
+  return `${outfit.name}, ${goes === "fits" ? "just right for this place" : "and they stand out in here"}`;
+}

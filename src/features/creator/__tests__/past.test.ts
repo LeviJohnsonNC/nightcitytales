@@ -248,7 +248,7 @@ describe("the bad night", () => {
     expect(youOf(store()).night!.turns.map((t) => t.won)).toEqual([false, false, null]);
     expect(faceAt(store(), "door")).toEqual(before);
     expect(faceAt(store(), "morning").scar).not.toBe(before.scar);
-    expect(baseLine("night", store())).toMatch(/a scar\*\* and \d+eb owing/);
+    expect(baseLine("night", store())).toMatch(/a scar\*\* and a \*\*\d+eb\*\* bill/);
   });
 
   it("stays played, whatever is changed after it", () => {

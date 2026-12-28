@@ -56,6 +56,7 @@ import { cityNotices } from "../lifeApplyOps";
 import { injuryLine } from "@/features/campaign/injury";
 import { acquaintanceOf, keyOf, knownAs, peopleRemember } from "@/features/campaign/people";
 import { deadHere, keeperOf } from "@/features/campaign/theDead";
+import { storyOf, wearing } from "@/features/campaign/you";
 import { alsoHereAt } from "../alsoHere";
 import type { AgentCallSignal } from "../lifeAgentCall";
 import { onLiveState, type LifeBundle, type TurnOptions } from "../lifeBundleOps";
@@ -269,6 +270,8 @@ async function askFor(
       name: character.character.handle ?? character.character.name,
       role: character.character.role,
       readsAs: context.character.appearsAs,
+      whoTheyAre: storyOf(character) ?? undefined,
+      wears: wearing(character, here),
       reputation: context.character.reputation,
       home: context.character.home,
       hurt:
@@ -473,6 +476,7 @@ function asLifeTurn(
               opposingSkillLevel: check.opposition.skillLevel,
               opposingStatValue: check.opposition.statValue,
               intent: answer.after,
+              ...(check.opposition.npcKey === call && { away: true as const }),
             },
           ];
   const line = context.agentCall?.contactKey;
