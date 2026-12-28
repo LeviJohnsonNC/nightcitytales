@@ -1,5 +1,8 @@
 # Milestone 5 · Can the GM find a useful move?
 
+> Some of what this describes was taken out in December 2026 with the older jobs and their
+> Game Master ([what replaced them](one-gm.md)). The code is in the history of this repository.
+
 This is an evaluation branch only. There is no connection to a campaign,
 no change to game code and no new persistent mechanic. The baseline is
 [merged #500](https://github.com/LeviJohnsonNC/nightcitytales/pull/500)
@@ -20,11 +23,11 @@ condition. Two live generations failed on an unsupported Life reply.
 I read the frozen goal and acceptable compromise for each of the 20
 first proposals. I matched those by hand to named engine effects or
 read-only facts, bypassing all language recognition. The local labels
-in [cases.ts](../evals/gmPlan/cases.ts) keep those decisions separate
+in cases.ts keep those decisions separate
 from the model. The file uses synthetic wording. O06 adds a synthetic
 reply because the original Exact case was exempt.
 
-[menu.ts](../evals/gmPlan/menu.ts) uses the same public opening fixtures
+menu.ts uses the same public opening fixtures
 as the previous evaluation. Positions differ from the published runs.
 Search uses the existing movement field and occupied tiles. At each
 candidate position it asks the relevant preview, refusal and audience
@@ -95,7 +98,7 @@ The shipping GM does not currently present them.
 
 ## Reading the results
 
-The three paths in [compare.ts](../evals/gmPlan/compare.ts) differ in how
+The three paths in compare.ts differ in how
 an intention becomes a choice.
 
 - **Stock** runs the existing tactical interpretation and review functions,

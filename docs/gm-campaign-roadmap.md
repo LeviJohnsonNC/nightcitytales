@@ -1,5 +1,8 @@
 # A living Night City campaign
 
+> Some of what this describes was taken out in December 2026 with the older jobs and their
+> Game Master ([what replaced them](one-gm.md)). The code is in the history of this repository.
+
 > Superseded on 21 December 2026, when the owner chose [one GM for all of Life](one-gm.md)
 > over a separate evening mode. Kept as a record. The evening documents it refers to were
 > deleted with that mode.
@@ -37,8 +40,8 @@ Use the existing prose style. Give an NPC a want that can conflict with the play
 
 **First PR.** From a normal signed-in campaign, let the player spend an evening at Xanadu and pursue their own reason for being there. Use the rink's existing people, public rail and quieter booth. Give one person a concrete reason to care about something happening tonight. That pressure can surface through play. A player who came to watch the derby can still have a good evening and go home.
 
-1. Trace one real turn from the composer through settlement. Reproduce the existing ability to interrupt an evening with combat. Trace how the scene is staged, who initiates it and where control returns. Write down the missing connection before changing it. [Evening service](../src/features/life/evening/play.server.ts) · [Life turns](../src/features/life/lifeTurnOps.ts) · [Persistent scene entry](../src/features/scenes/sceneOps.ts)
-2. Implement the smallest reusable connection from an engine-accepted escalation to a saved encounter in the **current** Life scene. Reuse scene facts, spatial recipes, initiative and terminal receipts. Check owner, phase, location, source revision and active encounter at commit. An evening response that arrives after travel or combat must expire safely. Existing Job entry has beat-specific guards, and generic fixture staging can move the player. Inspect their preconditions before choosing which pieces to reuse. [Scene facts](../src/engine/sceneFacts.ts) · [Job entry reference](../src/features/scenes/adventureEncounter.ts)
+1. Trace one real turn from the composer through settlement. Reproduce the existing ability to interrupt an evening with combat. Trace how the scene is staged, who initiates it and where control returns. Write down the missing connection before changing it. Evening service · [Life turns](../src/features/life/lifeTurnOps.ts) · [Persistent scene entry](../src/features/scenes/sceneOps.ts)
+2. Implement the smallest reusable connection from an engine-accepted escalation to a saved encounter in the **current** Life scene. Reuse scene facts, spatial recipes, initiative and terminal receipts. Check owner, phase, location, source revision and active encounter at commit. An evening response that arrives after travel or combat must expire safely. Existing Job entry has beat-specific guards, and generic fixture staging can move the player. Inspect their preconditions before choosing which pieces to reuse. [Scene facts](../src/engine/sceneFacts.ts) · Job entry reference
 3. Carry across the actual participants, bystanders, starting positions or established spatial constraints, and the reason for the confrontation. Resume control at the next legal choice. On withdrawal or another nonfatal ending, return to the same campaign and let a witness respond to something they actually experienced. Preserve the existing death and job lifecycles. On a peaceful route, let a social choice produce a different observable consequence.
 4. Ship the first private campaign build with the purchase and bluff decisions above exercised through the UI. If transaction work needs separate commits, keep them in this milestone until the owner can play the whole sequence. The owner dropped the opt-in switch on 21 December 2026.
 

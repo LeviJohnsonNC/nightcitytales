@@ -1,5 +1,8 @@
 # Combat You Can Trust
 
+> Some of what this describes was taken out in December 2026 with the older jobs and their
+> Game Master ([what replaced them](one-gm.md)). The code is in the history of this repository.
+
 ## What the published game taught us
 
 The [#479 build](https://github.com/LeviJohnsonNC/nightcitytales/pull/479) completed eight encounters and four payments in the published playtest. The player could distract the guards, get the original out with Luz and finish the job. In ten new phrases, four matched exactly and three received useful alternatives. Asking for permits in an auditor’s voice produced a question about which step came first. So did watching the sentries’ expressions. The game lost the idea at the conjunction.
@@ -19,7 +22,7 @@ With everyone safe in Last Call, a live opponent could still stop a departure. T
 Implementation through `992c0e10`. No migration or hosted writes.
 
 - 5,330 Vitest tests in 411 files passed. Coverage includes all 100 die pairs across published difficulties, critical extremes, the exact intercom tie with and without Luck, separate melee labels and consistent arrival framing. Typecheck, scoped formatting and production build passed. The build warned about large chunks. Lint had ten pre-existing Fast Refresh warnings after correcting the fixture hook dependency.
-- [First ideas](../src/engine/__tests__/dispatchFirstIdeas.test.ts) is a separate author-written local sample. Fourteen supported ideas matched, six unavailable methods offered a relevant choice, and four uncertain plans asked a relevant question. [Earlier failures](../src/engine/__tests__/dispatchUnderstanding.test.ts) remain regressions. Unfamiliar people and live classifier calls are separate gates.
+- First ideas is a separate author-written local sample. Fourteen supported ideas matched, six unavailable methods offered a relevant choice, and four uncertain plans asked a relevant question. Earlier failures remain regressions. Unfamiliar people and live classifier calls are separate gates.
 - Sixteen Chromium cases passed across desktop and emulated phone in `e2e/combat-acting.spec.ts` and `e2e/combat-presentation.spec.ts`. The office checks include ambiguous doors, editing without rolling, prospective Luck reset, rotation and the visibility of the original wording alongside Luck. The guarded board stays guarded on refresh. A separate clear board shows three arrivals at one pickup and one exit command. These browser fixtures have no account or database.
 - [Turn orchestration](../src/features/play/__tests__/combatTurnFlow.test.ts) uses the real command and mocked persistence. It rejects premature departures, off-turn and incapacitated attempts, survives a rejected write, records the actual final square and refuses a second close against the serialized result. Hosted settlement is still pending.
 

@@ -1,5 +1,8 @@
 # Make Your Own Opening
 
+> Some of what this describes was taken out in December 2026 with the older jobs and their
+> Game Master ([what replaced them](one-gm.md)). The code is in the history of this repository.
+
 The first unscripted plan in the [published office test](dispatch-switch.md#published-results) was a good one.
 
 > I keep the guards busy asking for directions while Luz slips out the staff entrance with the signed original.
@@ -52,10 +55,10 @@ Blocking her route can cost time. Step aside when she asks.
 
 ## Freeform boundaries
 
-- [Local interpretation](../src/engine/dispatchIntent.ts) covers the reported sentence,
+- Local interpretation covers the reported sentence,
   reversed phrasing and missing destinations. **While** can place a distraction
   before a handoff. No destination is chosen on the player's behalf.
-- An unfamiliar idea can use the [metered classifier](../src/features/gm/dispatchIdea.ts).
+- An unfamiliar idea can use the metered classifier.
   It sees only the text and witness name. It can propose up to three supported
   steps or mark individual clauses unresolved. Every step must line up with the
   request. A preview identifies omitted clauses. If the service is unavailable
@@ -165,7 +168,7 @@ The six screenshots on this page are from the same final-build campaign.
 
 ### What the extra turn costs
 
-The [initiative sweep](../src/features/play/__tests__/dispatchTurns.test.ts)
+The initiative sweep
 ran six strategies on the same 128 openings, 768 runs in all. It fixes the
 player check outcome to isolate the consequences and runs seeded NPC turns.
 The comparisons isolate timing. They cannot estimate player win probability.

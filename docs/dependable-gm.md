@@ -1,5 +1,8 @@
 # A Dependable Game Master · Milestone 3
 
+> Some of what this describes was taken out in December 2026 with the older jobs and their
+> Game Master ([what replaced them](one-gm.md)). The code is in the history of this repository.
+
 A player posing as the relief dispatcher might want a name. They might
 also want to keep a guard talking for a turn. Only the second request
 should offer a stall. Both should keep the right guard selected when the
@@ -39,17 +42,17 @@ for understanding a request or giving the player something useful to try.
 ## Where the decisions live
 
 [Composer routing](../src/features/play/usePlay.ts) and
-[review edits](../src/features/play/useDispatchPlan.ts) use the existing
-authenticated reader. The [proposal request](../src/features/gm/sceneIdea.ts)
+review edits use the existing
+authenticated reader. The proposal request
 contains bounded text, names, exit labels, station and prior review where
 applicable. A strict schema separates the goal and named roles from the
 proposed method. The model has no write capability.
 
-[The engine](../src/engine/proposal.ts) checks quoted evidence against
+The engine checks quoted evidence against
 the player's words and binds identities to the current cast. The
-[preview check](../src/features/play/proposalBoundary.ts) reads facts
+preview check reads facts
 through the existing scene readers. It can withhold a conflicting action
-before [the review](../src/features/play/fieldReview.ts) offers any
+before the review offers any
 confirmation. Version checks, costs, dice, saves and settlement stay with
 the existing owners. There is no database change.
 

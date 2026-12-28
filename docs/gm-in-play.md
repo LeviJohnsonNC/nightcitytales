@@ -1,5 +1,8 @@
 # Revising a proposal in play
 
+> Some of what this describes was taken out in December 2026 with the older jobs and their
+> Game Master ([what replaced them](one-gm.md)). The code is in the history of this repository.
+
 The player can ask to test someone's reaction without expecting a reply.
 A later change of listener keeps that condition. Asking for an actual
 answer requires a different outcome. A silent observation can respect
@@ -31,7 +34,7 @@ discount, price or die. Numeric terms remain the player's words. Neither
 a social roll nor a pitch can bind an exact payment. A proposed incentive
 can receive a disclosed unpaid alternative. A mandatory payment blocks it.
 
-The [tactical reader](../src/features/gm/sceneIdea.ts) uses the existing
+The tactical reader uses the existing
 scene roster and review. The [Counter reader](../src/features/gm/pitchIdea.ts)
 receives the current seller and counter, public pitch labels, the draft and
 the new words. Both use the authenticated, metered server reader. Only the
@@ -50,7 +53,7 @@ initiative remain outside this change.
 ### Earlier research, replayed offline
 
 The [original transfer grades](gm-transfer.md) stand. Reapplying the same
-240 recorded edits with [no reply treated as a condition on the exchange](../evals/gmPlan/transfer/conditions.ts)
+240 recorded edits with no reply treated as a condition on the exchange
 raised the structured reader from 68 to 73 full matches in 88 supported
 turns. It retained 96/104 eligible details, up from 85/104. This recovered
 six previews, including one that still missed the full grade. Every prior
@@ -59,10 +62,10 @@ helped choose the design. It used the research fixtures.
 
 ### Live model, game review functions
 
-The [new evaluation](../evals/conversation.eval.ts) uses the real requests,
+The new evaluation uses the real requests,
 schema validation, tactical review and engine previews, or the Counter pitch
 review. It supplies synthetic public scene data directly and bypasses the
-authenticated transport. [Expected controls](../evals/conversationCases.ts)
+authenticated transport. Expected controls
 were committed before fresh validation. The model sees no expected labels.
 
 A match requires the specified social action and subject, the specified

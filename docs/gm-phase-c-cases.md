@@ -1,7 +1,10 @@
 # Phase C · case register
 
-[Findings](gm-phase-c.md) · [Input pairs and labels](../evals/gmPlan/phaseC/suite.ts) ·
-[Grading](../evals/gmPlan/phaseC/grade.ts) · [Offline analysis](../evals/gmPlan/phaseC/report.ts)
+> Some of what this describes was taken out in December 2026 with the older jobs and their
+> Game Master ([what replaced them](one-gm.md)). The code is in the history of this repository.
+
+[Findings](gm-phase-c.md) · Input pairs and labels ·
+Grading · Offline analysis
 
 Counts show full matches across runs. **D** means the request had no
 qualifying effect. Its count is how often the reader declined without

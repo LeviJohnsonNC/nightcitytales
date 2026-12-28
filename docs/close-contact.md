@@ -1,5 +1,8 @@
 # Close Contact
 
+> Some of what this describes was taken out in December 2026 with the older jobs and their
+> Game Master ([what replaced them](one-gm.md)). The code is in the history of this repository.
+
 The enforcer will reach Vehicle bay before Val. You can risk a Hold, move
 next to the enforcer and grab them, or reach Val and pull her one square
 closer to the pickup. If you grab the enforcer, will you give up your
@@ -153,8 +156,8 @@ dice. Only these isolated runs dropped successful HTTP responses.
   development server returned 404 for a music file. Audio was not assessed.
 - [SQL regressions](../supabase/replay/combat-move.test.sql) exercise
   legacy and scene saves, rollback after receipt insertion, retries, stale
-  versions, occupied squares and one nonlethal close. [Engine and turn
-  tests](../src/features/play/__tests__/closeContact.test.ts) cover both
+  versions, occupied squares and one nonlethal close. Engine and turn
+  tests cover both
   initiative orders, grip loss, legal destinations, resistance and the
   intervention in Last Call.
 

@@ -39,15 +39,14 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   they move or expand the original portrait.
 - **Hook** is an offer. `accept_hook` is the only door into a job, and only the
   player opens it: with the button, or by saying yes out loud.
-- **Job** is played one of two ways. Bringing something back from somewhere is played
-  [in Life, with the same Game Master](docs/one-gm.md): case the place, talk your way in,
-  break in or fight for it, over as many days as the client will wait. So are the
-  [big jobs](docs/one-gm.md#the-big-jobs), which are small worlds with something true in them
-  that nobody says at the start, and several ways to end. Some are written by hand, and most of
+- **Job** is played [in Life, with the same Game Master](docs/one-gm.md). A quick one is
+  bringing something back from somewhere: case the place, talk your way in,
+  break in or fight for it, over as many days as the client will wait. The
+  [big jobs](docs/one-gm.md#the-big-jobs) are small worlds with something true in them
+  that nobody says at the start, and several ways to end. Nine are written by hand, and most of
   the work on offer is [put together by the game](docs/one-gm.md#the-ones-the-game-puts-together),
-  partly out of who the character already knows. Every other kind
-  runs a mission as a beat graph, with combat as a mode inside it rather
-  than a phase of its own. Combat fills the screen with an angled battlefield on
+  partly out of who the character already knows.
+- The older fight board, still there with `?fights=old`, fills the screen with an angled battlefield on
   RED's 2 m battlemat grid — every square a Move Action reaches is lit, with the
   route into the one under the cursor — plus targeting previews and a persistent
   command bar; the journal

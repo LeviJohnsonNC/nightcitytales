@@ -145,16 +145,18 @@ hand (`engine/venueProfile.ts`, `venue-profiles.json`, `houseRule: true`, SERVER
 else has its staff and the city's usual prices. There is no evening mode. Don't build one: a night
 out is ordinary Life, and nothing there asks the player to confirm what they typed.
 
-One kind of job is played in Life too, by the same GM (`docs/one-gm.md`, "When they are on a
-job"): a generated retrieval with `retrieval.open`. The campaign's phase is still `job` and
-Aftermath is the usual one; only the screen and the GM differ (`campaignScreen`, `isOpenRun`).
+Every job is played in Life, by the same GM: there is no Job screen and no Job GM, and none should
+come back. The campaign's phase is still `job` and Aftermath is the usual one (`campaignScreen`).
+The quick kind (`docs/one-gm.md`, "When they are on a job") is a generated retrieval with
+`retrieval.open`. A campaign still on one of the older kinds is let go of when it is opened
+(`life/oldJob.ts`), and `engine/missions/retired.ts` keeps their names so that old rows still read.
 `engine/openJob.ts` over `open-jobs.json` (`houseRule: true`) draws the whole job from its id,
 `engine/jobMoves.ts` folds `job_moved` rows into where it stands, and neither is stored anywhere
 else. `lifeJob.ts` decides what the GM is told (`jobForGm`) and what the player sees (`jobCard`);
 an easy way (`knack`) or what is wrong with the thing (`wrinkle`) reaches the GM only once it is
 found out or in hand. `answer.server.ts` holds what the GM says happened to where the player
 stands and what they typed, and `lifeJobOps.ts` writes it. Never add a step to a job that the
-GM can take alone. Every other kind of job still runs on `features/play` and `features/gm`.
+GM can take alone.
 
 The big jobs are stories (`docs/one-gm.md`, "The big jobs"), and Life's GM runs those too. A story
 is data: people, places, steps, events, fights and endings with conditions on them, one file each
@@ -194,8 +196,7 @@ player could do there (their Role, a friend, something on the map, and what they
 `StandoffCard.tsx` shows it. Each roll is an ordinary check with `standoff` on its row, how things stand is folded
 from those rows, and an ending is a `life_fight_settled` row marked `quiet`: read `quiet` before treating one as a
 fight. What the player types there is read by its own small call (`gm/ideaTurn.server.ts`), which sets no number.
-A fight the Job GM starts waits on the same card: `narrate` holds it on the narration (`engine/jobFight.ts`), `play/jobFightRows.ts` reads
-it back and `play/jobStandoffOps.ts` settles or starts it. Never start one straight from a turn (only the test battlefield still does).
+Never start a fight straight from a turn (only the test battlefield does).
 What a fight leaves behind is `engine/fightMarks.ts`, read off the fight's own rows: `theDead.ts` keeps
 who is dead (their own row, or the `the_dead` flag for anybody without one) and fills a dead
 fixer's, ripperdoc's or landlord's chair (`castSuccessor`), `keeperOf` is who runs a shop now, and
@@ -276,12 +277,8 @@ never append another `encounter_ended` after the transaction has committed it.
 Legacy encounters without `origin` retain their previous protocol. `features/scenes` stages persistent authored instances before combat and reads
 those snapshots for entry. `campaign_scenes` owns their stable identity and result;
 the scene completion trigger runs in the receipt transaction. One fight per scene
-is supported for now. `sceneAttackIntent.ts` recognizes a narrow full-command
-vocabulary at saved scenes. The entry RPC persists its request in the immutable
-origin; attack previews recover it only while the first Action remains unspent.
-Do not bypass initiative or resolve a shot inside the entry parser.
-This is not yet a whole-command transaction or automatic
-scene generation from prose.
+is supported for now. Nothing in the game starts one of these any more: the readers stay
+for fights saved before the older jobs went, and go with the old board.
 
 Every place has one inside, the same on every visit and in every campaign. `arenaForPlace`
 says what kind of ground it is: a place's own row in `place-layouts.json` (`houseRule: true`),
@@ -367,11 +364,7 @@ Office extraction freezes its interior service doorway in `ExtractionLayout`.
 `battlefieldFor` overlays the closed door from the player's encounter data, and
 `saveLiveEncounter` stores the flag and Action together. See `docs/scene-composition.md`
 for the opt-in harness and acceptance evidence. `adventureScene.ts` binds coordinate-free
-`SceneFacts` to these recipes for normal Job encounter starts. Authored beat facts
-win over model suggestions; persisted scene facts win over both. Keep the normal
-route through `beginAdventureEncounter` and the guarded adventure RPCs: generic
-fixture staging permits travel and must not be used for a delayed GM response.
-See `docs/adventure-composition.md` for the deployment prerequisite and limits.
+`SceneFacts` to these recipes; only the review page and the readers of old saves use it now.
 
 A check shows its chance before the die, and the chance is made of what the die
 is rolled with. `features/play/rollCheck.ts` assembles Luck, the wound tax and
@@ -669,24 +662,25 @@ not in the JSON, or the next run will drop them. Re-running it should leave
   save-payload assembly.
 - `src/features/roster/` owns saved-character lists, sheets, duplication, and
   edit-as-new-draft behavior.
-- `src/features/play/` owns campaign loading and the player-facing turn loop.
-  `playOps.ts` is what a turn DOES — load, ask the model, validate, resolve in
-  the engine, sequence the writes — and `usePlay.ts` is the thin half that binds
-  it to TanStack Query. `playOps.ts` re-exports the `play*Ops.ts` modules beside
-  it (bundle, turn, role, truth, settle, scene), which hold the code.
+- `src/features/play/` owns what surrounds a turn: which screen a campaign is on
+  (`campaignScreen.ts`), the header, both fight boards, how a check is rolled
+  (`rollCheck.ts`), death, and Aftermath (`PlayScreen.tsx`, `playSettleOps.ts`). It has
+  no turn of its own: `features/life/` does. `usePlay.ts` binds it to TanStack Query.
 - `src/features/play/combatOps.ts` owns shared combat loading, board actions,
   turn handover and death-save persistence. It accepts `CombatBundle`, which
   requires no mission or narrator. `commitDeathSave` in `playSettleOps.ts` handles
   the Job-specific consequence of death; active encounters can overlay Life/Hook without changing their phase.
-- `src/features/life/` owns the Life phase: its screen, its own system prompt and
+- `src/features/life/` owns Life and every job: its screen, its own system prompt and
   response schema, the situation funnel, and the shop, ripperdoc and record
   sheets. Life's schema deliberately cannot start a job: only the player's yes does. Split the
   same way as play: `lifeOps.ts` is the turn, `useLife.ts` binds it to React.
   `lifeOps.ts` re-exports the `life*Ops.ts` modules beside it (bundle, context,
   oracle, apply, turn, hook), which hold the code.
-- `src/features/gm/` owns the AI GM prompt, context, response schema, and model
-  call for the kinds of Job Life's GM does not run yet. Those run from a separate prompt.
-- `src/features/narration/` owns the prompt text those two prompts SHARE.
+- `src/features/gm/` owns two small calls that are not turns: the I.P. judgement and
+  reading an idea typed into a pitch. The game's GM is `features/life/gm/`.
+- `src/features/narration/` owns the prompt text Life's two prompts SHARE (the GM's, and the
+  older narrator's behind "Suggest actions"); what follows was learned when there was a Job
+  prompt as well.
   Separate prompts is the design; five sections of the same rule written twice,
   no two copies saying the same thing, was the accident. Life told the narrator
   to state "a distance in metres... a price" among its concrete specifics while
@@ -970,23 +964,21 @@ Paid AI calls run in seven authenticated handlers:
 - Lifepath background, self-description and handle-suggestion generation
   through `src/lib/background.functions.ts`, each a named job on the closed
   list in `background.jobs.ts`.
-- Job and Life turns, the cold open, and the end-of-session I.P. judgement through
+- Life's turns (which are a job's too), the cold open, and the end-of-session I.P. judgement through
   their respective server functions.
 - Reading what the player typed to get out of a fight, through
   `src/features/life/gm/ideaTurn.server.ts`.
 - Character portraits through `src/routes/api/generate-portrait.ts`.
 
 The direct OpenAI provider is `src/lib/openai.server.ts`. The
-server requires `OPENAI_API_KEY`. The Job model is overridden with `GM_MODEL`
-and the Life model with `LIFE_MODEL`, which falls back to `GM_MODEL` — Life read
-`GM_MODEL` before it had an override of its own, so an existing setting keeps
-steering both loops until somebody deliberately splits them.
+server requires `OPENAI_API_KEY`. The turn's model is overridden with `LIFE_MODEL`, which
+falls back to `GM_MODEL`, so a setting from before the two were one keeps working.
 
 Every narration turn records its own provenance in the ledger: which narrator,
 at which prompt version, asked which model, and which model the gateway says
 replied. Build it with `turnProvenanceData` and read it with
 `readTurnProvenance` (`src/engine/ledger.ts`); the server functions supply it,
-and `playTurnOps.ts`/`lifeApplyOps.ts` write it beside `walkOns`. The prompt versions
+and `lifeApplyOps.ts` writes it beside `walkOns`. The prompt versions
 were dead exports before this — bumped about nineteen times between the two
 prompts and read by nothing — which made "did that revision make the GM worse"
 an unanswerable question rather than a hard one. A silently swapped model is the
@@ -1033,9 +1025,9 @@ Generated player-facing prose should use the house voice from
   saved character's cyberware into it.
 
 The current starter mission is `A Night at the Opera`, a story in
-`src/engine/stories/aNightAtTheOpera.ts`. The beat graph of the same name in
-`src/engine/missions/nightAtTheOpera.ts` stays only for campaigns already on it or offered it
-(`was`, `storyTypes.ts`), and the new one is never offered to those.
+`src/engine/stories/aNightAtTheOpera.ts`. Campaigns that played the beat graph
+of the same name are never offered it (`was`, `storyTypes.ts`). All nine of the owner's big jobs are
+in `src/engine/stories/index.ts`, in the order they are offered.
 
 ## Character creation and persistence
 
@@ -1196,7 +1188,7 @@ contributor needs to know while editing the code next to one.
 
 - **`campaign_npcs` has no `(campaign_id, npc_id)` uniqueness constraint.** Look
   a person up by key before writing them, and never create one from a key the
-  model supplied — `playTurnOps.ts` and `lifeApplyOps.ts` both ignore an unknown key
+  model supplied — `lifeApplyOps.ts` ignores an unknown key
   rather than filing a row for it. A stranger who becomes a contact gets a key the engine
   makes from their name (`acquaintanceKey` in `features/campaign/people.ts`), looked up first.
 - **The ledger is auditable, not tamper-proof.** An authenticated user can

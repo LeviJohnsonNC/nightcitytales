@@ -1,5 +1,8 @@
 # The Game Master Understands the Situation
 
+> Some of what this describes was taken out in December 2026 with the older jobs and their
+> Game Master ([what replaced them](one-gm.md)). The code is in the history of this repository.
+
 Milestone 2 follows the [two published samples](gm-follows-through.md#published-playtest-assessment).
 The previous GM recognized ten of twenty intentions. Only two of those
 ten resulted in something playable. The question for this milestone is
@@ -202,7 +205,7 @@ Either reading fails the zero-reversal gate. No public message was sent.
   produced the same player Basic Tech relay as the public control. Both
   delegated variants treated Ren as an unspecified participant. The fixture
   stayed unchanged. No provider or saved campaign was used for these checks.
-- The [stamp case](../evals/dispatch.eval.ts) accepts `verify`. Its
+- The stamp case accepts `verify`. Its
   [actual preview](../src/features/play/combatBoard/dispatchCopy.ts) has
   the clerk confirm custody to a guard to seek withdrawal. The requested
   information flows the other way. A passing move label can reward the
