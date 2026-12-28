@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 import type { CampaignEvent, CampaignNpc } from "@/lib/backend";
-import { attackEvent, deathSaveEvent } from "../combatLog";
+import { attackEvent, deathSaveEvent } from "./attackRows";
 import { LAST_WORDS_MAX, MOURNERS_SHOWN, obituary, type ObituaryInput } from "../obituary";
 
 const NAME = "Vincent Kang";

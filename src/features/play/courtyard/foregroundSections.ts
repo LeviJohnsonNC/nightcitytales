@@ -15,18 +15,3 @@ export function foregroundObstructs(s: SceneStructure, points: readonly Point[])
 export function retainForegroundSection(s: SceneStructure, rect: Rect, points: readonly Point[]) {
   return !foregroundObstructs({ ...s, rect }, points);
 }
-
-/** Route segments may be long; protect their length, not just their endpoints. */
-export function foregroundRoute(path: readonly Point[]): Point[] {
-  const points: Point[] = [];
-  for (let i = 0; i < path.length; i++) {
-    const a = path[i]!;
-    points.push(a);
-    const b = path[i + 1];
-    if (!b) continue;
-    const steps = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y));
-    for (let j = 1; j < steps; j++)
-      points.push({ x: a.x + ((b.x - a.x) * j) / steps, y: a.y + ((b.y - a.y) * j) / steps });
-  }
-  return points;
-}

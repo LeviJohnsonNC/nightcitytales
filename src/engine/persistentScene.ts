@@ -2,10 +2,6 @@
 import { readPersonLook } from "./personLook";
 import { readBattlefieldSnapshot, readBattlefieldPositions } from "./battlefieldSnapshot";
 import type { AuthoredScene } from "./authoredScene";
-import { readSceneContext } from "./sceneFacts";
-import { readBattlefieldRecap, readManifestCombatEnd } from "./ledger";
-import { WAREHOUSE_MANIFEST } from "./missions/warehouseManifest";
-import type { ManifestOutcome } from "./warehouseManifest";
 import type { ThreatProfile } from "./threats";
 import { weaponProfile } from "./weaponProfile";
 
@@ -17,8 +13,6 @@ export type PersistentScene = {
   encounterId: string | null;
   scene: AuthoredScene;
   summary: string | null;
-  warehouseOutcome?: ManifestOutcome;
-  aftermath?: NonNullable<ReturnType<typeof readBattlefieldRecap>>;
 };
 
 function record(value: unknown): Record<string, unknown> {
@@ -109,7 +103,7 @@ export function readSceneManifest(value: unknown): AuthoredScene {
       ...(look && { look }),
     };
   });
-  const scene: AuthoredScene = {
+  return {
     template: text(raw["template"]),
     templateVersion: integer(raw["templateVersion"], 1),
     locationKey: text(raw["locationKey"]),
@@ -118,15 +112,6 @@ export function readSceneManifest(value: unknown): AuthoredScene {
     layout,
     actors,
   };
-  if (raw["context"] !== undefined) scene.context = readSceneContext(raw["context"], scene);
-  return scene;
-}
-
-/** Read the bindings stored by the guarded entry RPC, even after refresh. */
-export function encounterSceneContext(origin: unknown) {
-  const manifest = (origin as { source?: { manifest?: { scene?: { context?: unknown } } } } | null)
-    ?.source?.manifest;
-  return manifest?.scene?.context === undefined ? undefined : readSceneManifest(manifest).context;
 }
 
 export function readPersistentScene(value: unknown): PersistentScene {
@@ -134,9 +119,6 @@ export function readPersistentScene(value: unknown): PersistentScene {
   if (!["ready", "combat", "resolved"].includes(String(row["status"])))
     throw new Error("Invalid scene status.");
   const scene = readSceneManifest(row["manifest"]);
-  const aftermath =
-    row["status"] === "resolved" && scene.context ? readBattlefieldRecap(row["result"]) : null;
-  const manifest = readManifestCombatEnd({ sceneResult: row["result"], origin: row["origin"] });
   return {
     id: text(row["id"]),
     campaignId: text(row["campaign_id"]),
@@ -144,10 +126,6 @@ export function readPersistentScene(value: unknown): PersistentScene {
     status: row["status"] as PersistentScene["status"],
     encounterId: row["encounter_id"] == null ? null : text(row["encounter_id"]),
     summary: row["summary"] == null ? null : text(row["summary"]),
-    ...(manifest?.missionId === WAREHOUSE_MANIFEST.id
-      ? { warehouseOutcome: manifest.outcome }
-      : {}),
-    ...(aftermath && aftermath.title === scene.layout.arena.label ? { aftermath } : {}),
     scene,
   };
 }

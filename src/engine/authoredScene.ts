@@ -14,7 +14,6 @@ export type SceneActor = {
   look?: import("./personLook").PersonLook;
 };
 export type AuthoredScene = {
-  context?: import("./sceneFacts").SceneContext;
   template: string;
   templateVersion: number;
   locationKey: string;

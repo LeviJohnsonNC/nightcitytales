@@ -13,7 +13,6 @@
 import { describe, expect, it } from "vitest";
 import { JOB_TIERS, ROLE_OPENING_IDS } from "@/engine";
 import { PLAYSTYLES, median, playCareer, roleFor, sweep, type Playstyle } from "../careerSim";
-import { CAREER_COMBAT_MIXES, recoverCareerCombat } from "../careerCombat";
 
 const base = {
   playstyle: PLAYSTYLES[1]!,
@@ -70,92 +69,6 @@ describe("the soak", () => {
   it("covers every Role", () => {
     const seen = new Set(Array.from({ length: ROLE_OPENING_IDS.length }, (_, n) => roleFor(n)));
     expect(seen.size).toBe(ROLE_OPENING_IDS.length);
-  });
-});
-
-describe("combat costs over a career", () => {
-  it("mixes job outcomes and keeps the offer sequence when recovery costs a job", () => {
-    const params = { ...base, seed: 6, roleId: "solo", combat: CAREER_COMBAT_MIXES[0] };
-    const weekly = playCareer({ ...params, horizon: 35 });
-    const frequent = playCareer({ ...params, daysBetweenJobs: 2, horizon: 10 });
-    expect(weekly.combatJobs).toMatchObject([
-      { profile: "escape", outcome: "escaped" },
-      { profile: "holdout", outcome: "escaped", recoveryDays: 5 },
-      { profile: "escape", outcome: "escaped" },
-      { profile: "withdrawal", outcome: "withdrew", paid: 0 },
-      { profile: "holdout", outcome: "escaped" },
-    ]);
-    expect(weekly.offersMissedRecovering).toBe(0);
-    expect(frequent.combatJobs.map(({ day }) => day)).toEqual([2, 4, 10]);
-    expect(frequent.combatJobs.map(({ profile }) => profile)).toEqual(
-      [0, 1, 4].map((index) => weekly.combatJobs[index]!.profile),
-    );
-    expect(frequent.offersMissedRecovering).toBe(2);
-    expect(playCareer({ ...params, horizon: 35 }).combatJobs).toEqual(weekly.combatJobs);
-  });
-
-  it("pays for a clean escape and withholds the fee on withdrawal, even after spending ammo", () => {
-    const oneJob = { ...base, seed: 4, roleId: "solo", horizon: 7 } as const;
-    const clean = playCareer({ ...oneJob, combat: "escape" });
-    const withdrew = playCareer({ ...oneJob, combat: "withdrawal" });
-    const escape = clean.combatJobs[0]!;
-    expect(escape).toMatchObject({ outcome: "escaped", roundsSpent: 0, recoveryDays: 0 });
-    expect(escape.paid).toBe(escape.agreed);
-    expect(clean.days.at(-1)?.eurobucks).toBe(oneJob.startingEb + escape.paid);
-    const retreat = withdrew.combatJobs[0]!;
-    expect(retreat).toMatchObject({ outcome: "withdrew", paid: 0, roundsSpent: 1, ammoCost: 10 });
-    expect(withdrew.days.at(-1)?.eurobucks).toBe(
-      oneJob.startingEb - retreat.ammoCost - retreat.armorCost,
-    );
-  });
-
-  it("prices the kit and counts offers missed while resting", () => {
-    const career = playCareer({
-      ...base,
-      seed: 2,
-      roleId: "solo",
-      combat: "holdout",
-      daysBetweenJobs: 2,
-      horizon: 7,
-    });
-    expect(career.combatJobs).toMatchObject([
-      {
-        day: 2,
-        outcome: "escaped",
-        after: { hp: 12, sp: 3, loaded: 5 },
-        recoveryDays: 5,
-        armorCost: 20,
-        ammoCost: 30,
-      },
-    ]);
-    expect(career.offersMissedRecovering).toBe(2);
-    expect(career.days.at(-1)?.jobs).toBe(1);
-  });
-
-  it("keeps worn armor and remaining rounds when the character cannot afford replacements", () => {
-    const condition = { hp: 37, sp: 6, loaded: 7 };
-    expect(recoverCareerCombat(condition, 4)).toEqual({
-      recoveryDays: 1,
-      armorCost: 0,
-      ammoCost: 0,
-      kit: { sp: 6, loaded: 7 },
-    });
-    expect(recoverCareerCombat(condition, 10)).toEqual({
-      recoveryDays: 1,
-      armorCost: 5,
-      ammoCost: 0,
-      kit: { sp: 7, loaded: 7 },
-    });
-  });
-
-  it("ends the career on a failed Death Save without collecting a fee or restocking", () => {
-    const career = playCareer({ ...base, seed: 88, roleId: "solo", combat: "holdout" });
-    expect(career.deathDay).toBe(base.daysBetweenJobs);
-    expect(career.days).toHaveLength(base.daysBetweenJobs);
-    expect(career.combatJobs).toMatchObject([
-      { outcome: "died", paid: 0, recoveryDays: null, armorCost: 0, ammoCost: 0 },
-    ]);
-    expect(career.receipts).toEqual([]);
   });
 });
 

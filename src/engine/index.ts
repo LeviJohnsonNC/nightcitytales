@@ -51,12 +51,10 @@ export * from "./battlefieldProps";
 export * from "./cover";
 export * from "./grid";
 export * from "./combatGoal";
-export * from "./morale";
 export * from "./threats";
 export * from "./combatTables";
 export * from "./combat";
 export * from "./weaponProfile";
-export * from "./heldAction";
 export * from "./capability";
 export * from "./legality";
 
@@ -125,20 +123,17 @@ export * from "./placeIntel";
 export * from "./truth";
 export * from "./startingHome";
 
-export * from "./combatPreview";
 export * from "./home";
 
 export * from "./battlefieldSnapshot";
-export * from "./northHeywoodScene";
+export type { AuthoredScene, SceneActor } from "./authoredScene";
 export * from "./battlefieldResult";
 
 export * from "./persistentScene";
-export * from "./sceneAttackIntent";
 
 export * from "./sceneEnvironment";
 export * from "./sceneComposer";
 
-export * from "./sceneFacts";
 export * from "./bystanders";
 export * from "./lifeFight";
 export * from "./standoff";
@@ -151,12 +146,5 @@ export * from "./indoors";
 export * from "./lifeFightScene";
 export * from "./fightMarks";
 export * from "./memories";
-export * from "./evidenceObjective";
-export * from "./adventureScene";
 
-export * from "./warehouseManifest";
-export * from "./warehouseScene";
-export * from "./garageHoldout";
-export * from "./evacuation";
-export * from "./officeExtraction";
 export * from "./melee";

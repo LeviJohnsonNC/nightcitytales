@@ -1,5 +1,4 @@
 import { placeDossier, PLACE_IMAGE_WIDTHS } from "@/features/atlas/placeDossiers";
-import { battlefieldFor } from "@/engine";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import { parkedAt, sedanPaints } from "./sedanPaint";
 import { propSource } from "./propTextures";

@@ -12,9 +12,6 @@ import { valueNoise } from "../courtyard/groundReflection";
 import { hash } from "../courtyard/frontage";
 import { scenePropKeys, streetPropFiles } from "../courtyard/streetPropArt";
 
-const PEOPLE = vi.hoisted(() => new Map());
-vi.mock("../people/peopleAtlas", () => ({ paintPeople: async () => PEOPLE }));
-
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -71,13 +68,12 @@ describe("scenic startup", () => {
       },
     );
     const live = { layout: composeScene("garage", 4).layout } as LiveEncounter;
-    const { sheets, streetProps, people } = await loadSceneSources(live);
+    const { sheets, streetProps } = await loadSceneSources(live);
     const strips = streetProps.filter((file) => file.kind === "workbench");
     expect(strips).toHaveLength(3);
     expect(files.filter((url) => url === strips[0]!.url)).toHaveLength(1);
     expect(new Set(files).size).toBe(files.length);
     expect(strips.some(({ key }) => sheets.has(key))).toBe(false);
-    expect(people).toBe(PEOPLE);
   });
 
   it("loads one small picture for the actual venue, keeping the two bespoke rooms separate", async () => {

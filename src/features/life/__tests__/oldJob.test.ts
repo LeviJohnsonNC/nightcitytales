@@ -1,6 +1,6 @@
 /** Somebody still on a job the game no longer has gets their life back the moment they look. */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { BATTLEFIELD_PLAYTEST, generateJob, getMission, STORIES } from "@/engine";
+import { generateJob, getMission, STORIES } from "@/engine";
 import type { CampaignScreenRow } from "@/lib/backend";
 
 const calls = vi.hoisted(() => [] as unknown[][]);
@@ -33,21 +33,24 @@ const old = ids.find((m) => m.retired)!.id;
 beforeEach(() => void calls.splice(0));
 
 describe("a job the game no longer has", () => {
-  it.each([old, "night-at-the-opera", "warehouse_manifest", "nobody-knows-this-one"])(
-    "is let go of: %s",
-    async (id) => {
-      const fight = { id: "f" } as CampaignScreenRow["encounters"][number];
-      const after = await letGoOfOldJob("c", row(id, { encounters: [fight] }));
-      expect(after).toMatchObject({ phase: "life", current_mission_id: null, encounters: [] });
-      expect(calls.map(([name]) => name)).toEqual([
-        "updateEncounter",
-        "appendCampaignEvent",
-        "updateCampaign",
-        "setCampaignPhase",
-      ]);
-      expect(calls[1]![1]).toMatchObject({ summary: FELL_THROUGH, data: { at: "s4" } });
-    },
-  );
+  it.each([
+    old,
+    "night-at-the-opera",
+    "warehouse_manifest",
+    "battlefield-playtest",
+    "nobody-knows-this-one",
+  ])("is let go of: %s", async (id) => {
+    const fight = { id: "f" } as CampaignScreenRow["encounters"][number];
+    const after = await letGoOfOldJob("c", row(id, { encounters: [fight] }));
+    expect(after).toMatchObject({ phase: "life", current_mission_id: null, encounters: [] });
+    expect(calls.map(([name]) => name)).toEqual([
+      "updateEncounter",
+      "appendCampaignEvent",
+      "updateCampaign",
+      "setCampaignPhase",
+    ]);
+    expect(calls[1]![1]).toMatchObject({ summary: FELL_THROUGH, data: { at: "s4" } });
+  });
 
   it("costs nobody anything they already have, and nothing twice", async () => {
     const after = await letGoOfOldJob("c", row(old));
@@ -62,14 +65,6 @@ describe("a job the game no longer has", () => {
     expect(onOldJob(row(old, { phase: "life" }))).toBe(false);
     expect(onOldJob(row(old, { phase: "aftermath" }))).toBe(false);
     expect(onOldJob(row(old, { status: "lost" }))).toBe(false);
-  });
-
-  it("leaves the test fight alone until it is over, and says nothing about it", async () => {
-    const { id } = BATTLEFIELD_PLAYTEST;
-    const fight = { id: "f" } as CampaignScreenRow["encounters"][number];
-    expect(onOldJob(row(id, { encounters: [fight] }))).toBe(false);
-    await letGoOfOldJob("c", row(id));
-    expect(calls.map(([name]) => name)).toEqual(["updateCampaign", "setCampaignPhase"]);
   });
 
   it("still has a name, for the record of what they have done", () => {

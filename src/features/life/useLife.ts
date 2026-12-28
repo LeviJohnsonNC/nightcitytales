@@ -43,7 +43,6 @@ import {
   type Home,
 } from "@/engine";
 import { goalStateFrom, pinnedProgress } from "@/features/status/goalsModel";
-import { rest } from "@/features/downtime/downtimeOps";
 import { type CheckRoll, type PendingCheck, pendingChecksFrom } from "@/features/play/checkPrompt";
 import { localExpertIn } from "@/features/play/playModel";
 import { liveVehicleRule } from "@/features/play/roleAbilityModel";
@@ -443,7 +442,7 @@ export function useLife(campaignId: string) {
               : typeof data?.title === "string"
                 ? data.title
                 : "Night City",
-          text: aftermath?.summary ?? event.summary ?? "",
+          text: event.summary ?? "",
           before: aftermath ? null : sceneBeforeTrip(bundle.events, event.seq),
           walkOns: readWalkOnsEventData(event.data),
           event,

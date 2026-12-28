@@ -72,7 +72,8 @@ const { commitLifeCheck, liveTurn, loadLife, settleOpenJob, takeTheJob } =
   await import("../../lifeOps");
 const { pendingFight, settleLifeFight, startLifeFight } = await import("../gmFightOps");
 const { endStandoff } = await import("../standoffOps");
-const { loadLiveEncounter, saveLiveEncounter } = await import("@/features/campaign/encounterState");
+const { loadLiveEncounter } = await import("../../__tests__/fightHarness");
+const { saveLiveEncounter } = await import("@/features/campaign/encounterState");
 
 const said = (over: Partial<GmTurn> = {}): GmTurn => ({
   speaker: "",
@@ -192,7 +193,7 @@ async function onIt() {
   await takeTheJob(await loadLife(CAMPAIGN_ID));
 }
 async function end(status: "friendlies_won" | "friendlies_lost") {
-  const live = (await loadLiveEncounter(CAMPAIGN_ID))!;
+  const live = (await loadLiveEncounter())!;
   const beaten = status === "friendlies_won" ? "hostile" : "friendly";
   for (const c of Object.values(live.state.combatants))
     if (c.side === beaten) Object.assign(c, { hp: 0, defeated: true });
@@ -407,7 +408,7 @@ describe("somebody in the way", () => {
       fight: { story: "road", wants: "kill", beside: [{ id: "nat", name: "Nat" }] },
     });
     await startLifeFight(CAMPAIGN_ID);
-    const live = (await loadLiveEncounter(CAMPAIGN_ID))!;
+    const live = (await loadLiveEncounter())!;
     const sides = Object.values(live.state.combatants).map((c) => c.side);
     expect(sides.filter((s) => s === "friendly")).toHaveLength(2);
     expect(sides.filter((s) => s === "hostile")).toHaveLength(4);

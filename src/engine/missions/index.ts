@@ -11,8 +11,6 @@ import { retiredFromId } from "./retired";
 import { storyMission, storyOf } from "../stories";
 
 export * from "./generator";
-export * from "./investigation";
-export * from "./lastCall";
 
 /** Look up a mission by id — authored or generated. Throws if it is neither. */
 export function getMission(id: string): Mission {

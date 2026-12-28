@@ -6,7 +6,7 @@
  * whether a piece fits, so a plan can ask for one table too many and stay legal. */
 import type { Point } from "./battlefield";
 import { CLUSTERS, type Slot } from "./sceneClusters";
-import type { EnvironmentArt } from "./sceneEnvironment";
+import type { EnvironmentArt, SceneEnvironment } from "./sceneEnvironment";
 import {
   BACKROOMS,
   BANKS,
@@ -751,3 +751,15 @@ export function planSlots(plan: RoomPlan): Slot[] {
     });
   });
 }
+
+const ARENA_RECIPE: Record<string, SceneEnvironment["recipe"] | undefined> = {
+  street: "intersection",
+  alley: "alley",
+  club_interior: "nightclub",
+  office_interior: "office",
+  residential: "residential",
+  warehouse: "warehouse",
+  parking_structure: "garage",
+};
+/** Which recipe draws a kind of ground that has no floor plan of its own. */
+export const sceneRecipeForArena = (arena?: string) => ARENA_RECIPE[arena ?? ""];

@@ -100,29 +100,6 @@ describe("opposedOdds", () => {
 });
 
 describe("attack odds, where a tie is a miss", () => {
-  it("is the chance resolveAttack hits, for every base and DV", async () => {
-    const { resolveAttack } = await import("../combat");
-    for (let base = 0; base <= 20; base += 1) {
-      for (let dv = 9; dv <= 30; dv += 1) {
-        let hits = 0;
-        for (const { faces, weight } of outcomes()) {
-          const shot = resolveAttack(
-            {
-              dv,
-              statLabel: "REF",
-              statValue: base,
-              skillLabel: "Handgun",
-              skillValue: 0,
-            } as Parameters<typeof resolveAttack>[0],
-            scripted(faces),
-          );
-          if (shot.hit) hits += weight;
-        }
-        expect(checkPercent(base, dv), `base ${base} vs DV ${dv}`).toBe(hits);
-      }
-    }
-  });
-
   it.each([
     [5, 9, 60],
     [8, 13, 50],

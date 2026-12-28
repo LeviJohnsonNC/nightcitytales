@@ -75,7 +75,8 @@ const { commitLifeCheck, goToTheJob, liveTurn, loadLife, settleOpenJob, takeTheJ
   await import("../../lifeOps");
 const { pendingFight, settleLifeFight, startLifeFight } = await import("../gmFightOps");
 const { commitStandoffRoll, endStandoff, standoffCheck } = await import("../standoffOps");
-const { loadLiveEncounter, saveLiveEncounter } = await import("@/features/campaign/encounterState");
+const { loadLiveEncounter } = await import("../../__tests__/fightHarness");
+const { saveLiveEncounter } = await import("@/features/campaign/encounterState");
 
 const said = (over: Partial<GmTurn> = {}): GmTurn => ({
   speaker: "",
@@ -436,7 +437,7 @@ describe("the people keeping it", () => {
     };
   };
   async function end(status: "friendlies_won" | "friendlies_lost", down: "them" | "player") {
-    const live = (await loadLiveEncounter(CAMPAIGN_ID))!;
+    const live = (await loadLiveEncounter())!;
     for (const c of Object.values(live.state.combatants))
       if (c.isPlayer === (down === "player")) Object.assign(c, { hp: 0, defeated: true });
     await saveLiveEncounter({ ...live, state: { ...live.state, status } });

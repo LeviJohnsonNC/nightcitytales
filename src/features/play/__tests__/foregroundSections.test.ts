@@ -1,10 +1,6 @@
 import { expect, it } from "vitest";
 import { composeScene, blockedTiles, shotObstacles, type SceneStructure } from "@/engine";
-import {
-  foregroundObstructs,
-  foregroundRoute,
-  retainForegroundSection,
-} from "../courtyard/foregroundSections";
+import { foregroundObstructs, retainForegroundSection } from "../courtyard/foregroundSections";
 import { cutawayWalls } from "../courtyard/cutawayGeometry";
 
 const building: SceneStructure = {
@@ -32,18 +28,6 @@ it("lowers only the wall sections crossing the protected ground", () => {
     false,
   );
 });
-it("protects the middle of long route segments without editing the route", () => {
-  const path = [
-    { x: 0, y: 20 },
-    { x: 20, y: 20 },
-  ];
-  const before = JSON.stringify(path);
-  expect(foregroundObstructs(building, path)).toBe(false);
-  expect(foregroundObstructs(building, foregroundRoute(path))).toBe(true);
-  expect(JSON.stringify(path)).toBe(before);
-  expect(foregroundRoute([])).toEqual([]);
-  expect(foregroundRoute([path[0]!, path[0]!])).toEqual([path[0], path[0]]);
-});
 it("reads frozen intersection geometry without altering saves, movement or shots", () => {
   for (const seed of [0, 1, 7, 8]) {
     const scene = composeScene("intersection", seed);
@@ -52,7 +36,7 @@ it("reads frozen intersection geometry without altering saves, movement or shots
     const blocked = blockedTiles(arena, {});
     const shots = shotObstacles(arena, arena.playerStart, scene.actors[0]!.position, {});
     for (const s of arena.environment!.structures) {
-      const points = foregroundRoute([arena.playerStart, scene.actors[0]!.position]);
+      const points = [arena.playerStart, scene.actors[0]!.position];
       expect(foregroundObstructs(JSON.parse(JSON.stringify(s)), points)).toBe(
         foregroundObstructs(s, points),
       );

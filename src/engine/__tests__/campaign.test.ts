@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { deriveStats } from "../derived";
 import {
-  CAMPAIGN_START_CLOCK,
   CAMPAIGN_STATUSES,
   MISSION_STATUSES,
   NPC_DISPOSITION_MAX,
@@ -104,7 +103,7 @@ describe("startingVitals", () => {
 
 describe("formatClock", () => {
   it("formats the default opening clock", () => {
-    expect(formatClock(CAMPAIGN_START_CLOCK)).toBe("Day 1, 18:00");
+    expect(formatClock({ day: 1, minute: 18 * 60 })).toBe("Day 1, 18:00");
   });
 
   it("zero-pads hours and minutes", () => {

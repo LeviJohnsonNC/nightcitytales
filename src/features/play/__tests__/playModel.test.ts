@@ -8,7 +8,6 @@ import {
   findNpcByKey,
   gmSkillList,
   keySkills,
-  suggestionInput,
 } from "../playModel";
 
 const full = {
@@ -199,19 +198,6 @@ describe("gmSkillList", () => {
   it("never lists a skill twice", () => {
     const ids = gmSkillList(full).map((s) => s.id);
     expect(new Set(ids).size).toBe(ids.length);
-  });
-});
-
-describe("suggestionInput", () => {
-  it("sends an untagged suggestion as its plain label", () => {
-    expect(suggestionInput({ label: "Case the side entrance" })).toBe("Case the side entrance");
-  });
-
-  it("carries a tagged suggestion's skill back as an engine note", () => {
-    const sent = suggestionInput({ label: "Talk the guard down", skill: "persuasion" });
-    expect(sent).toContain("Talk the guard down");
-    expect(sent).toContain("persuasion");
-    expect(sent).toContain("skill_check");
   });
 });
 

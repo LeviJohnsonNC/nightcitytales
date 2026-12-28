@@ -128,34 +128,6 @@ export type LegalityVerdict =
       reason: string;
     };
 
-/** The counters one Turn's spending accumulates into. */
-export type TurnSpend = {
-  actionUsed: boolean;
-  shotsThisRound: number;
-  shotWeaponId: string | null;
-  metresMoved: number;
-};
-
-/**
- * Charge an allowed action's cost against a Turn.
- *
- * The single spend path. `withAttackSpent` and the Move both went through
- * their own copy of this arithmetic, which is how two callers end up
- * disagreeing about what a Round has left.
- */
-export function spendCost(
-  prior: TurnSpend,
-  cost: ActionCost,
-  weaponItemId: string | null = null,
-): TurnSpend {
-  return {
-    actionUsed: prior.actionUsed || cost.action,
-    shotsThisRound: prior.shotsThisRound + cost.shots,
-    shotWeaponId: cost.shots > 0 ? weaponItemId : prior.shotWeaponId,
-    metresMoved: prior.metresMoved + Math.max(0, cost.metres),
-  };
-}
-
 /** An attack spends the Action and counts one shot against the weapon's ROF. */
 export const ATTACK_COST: ActionCost = { action: true, shots: 1, metres: 0 };
 
@@ -461,48 +433,4 @@ export function movementBudget(snapshot: CapabilitySnapshot, additionalCost = 0)
   const left = allowance - spent - additionalCost;
   const movement = spent >= 0 && left >= TILE_METRES ? left : 0;
   return { movement, movementSquares: movement / TILE_METRES };
-}
-
-/** Remaining budgets across the kit, or the selected weapon’s attack budget for the dock. */
-export function remainingCombatTurn(snapshot: CapabilitySnapshot, weaponId?: string) {
-  const enabled =
-    snapshot.turn.inCombat && snapshot.turn.isPlayerTurn !== false && !snapshot.incapacitated;
-  const { movement, movementSquares } = enabled
-    ? movementBudget(snapshot)
-    : { movement: 0, movementSquares: 0 };
-  const action = enabled && !snapshot.turn.actionUsed;
-  const attacks =
-    enabled && (action || snapshot.turn.shotsThisRound > 0)
-      ? Math.max(
-          0,
-          ...snapshot.weapons
-            .filter(
-              (w) => (!weaponId || w.itemId === weaponId) && !w.broken && w.roundsLoaded !== 0,
-            )
-            .filter(
-              (w) =>
-                !w.melee ||
-                movement > 0 ||
-                snapshot.targets.some(
-                  (target) =>
-                    !target.defeated &&
-                    target.perceivable &&
-                    withinMeleeReach(target.reachDistance ?? target.distance),
-                ),
-            )
-            .map((w) =>
-              Math.min(
-                attackLimit(snapshot, w) - snapshot.turn.shotsThisRound,
-                w.roundsLoaded ?? Infinity,
-              ),
-            ),
-        )
-      : 0;
-  return {
-    movement,
-    movementSquares,
-    action,
-    attacks,
-    exhausted: enabled && movement === 0 && !action && attacks === 0,
-  };
 }

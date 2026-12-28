@@ -63,7 +63,7 @@ describe("the drawing belongs to an identity", () => {
     const live = bystander(key, name);
     expect(live).toEqual(guest!.dweller.look);
     expect(personAppearance({ key, name: short.name })).toEqual(live);
-    for (const part of partsOf(live, null))
+    for (const part of partsOf(live))
       expect(existsSync("public/images/people/" + part + ".webp")).toBe(true);
   });
   it("keeps each illustrated keeper on the right shop key, with initials when no picture exists", () => {

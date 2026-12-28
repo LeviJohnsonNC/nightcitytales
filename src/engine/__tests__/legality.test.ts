@@ -1,14 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  judgeAction,
-  remainingCombatTurn,
-  spendCost,
-  weaponBands,
-  weaponDvAt,
-  type CapabilitySnapshot,
-  type TurnSpend,
-  type WeaponCapability,
-} from "../index";
+import { judgeAction, type CapabilitySnapshot, type WeaponCapability } from "../index";
 
 const pistol: WeaponCapability = {
   itemId: "heavy_pistol",
@@ -61,25 +52,6 @@ const base: CapabilitySnapshot = {
 const snap = (patch: Partial<CapabilitySnapshot>): CapabilitySnapshot => ({ ...base, ...patch });
 
 describe("judgeAction", () => {
-  it("keeps the dock's attack count tied to its selected weapon", () => {
-    const snapshot = snap({
-      weapons: [
-        { ...pistol, rof: 1 },
-        {
-          ...pistol,
-          itemId: "brawling",
-          melee: true,
-          roundsLoaded: null,
-          magazine: null,
-          rangeType: null,
-        },
-      ],
-    });
-    expect(remainingCombatTurn(snapshot).attacks).toBe(2);
-    expect(remainingCombatTurn(snapshot, pistol.itemId).attacks).toBe(1);
-    expect(remainingCombatTurn(snapshot, "brawling").attacks).toBe(2);
-  });
-
   it("allows a normal shot", () => {
     expect(judgeAction(base, { kind: "attack", targetKey: "scav_1", distance: 12 }).ok).toBe(true);
   });
@@ -335,131 +307,6 @@ describe("what an action costs", () => {
       shots: 0,
       metres: 0,
     });
-  });
-});
-
-describe("spendCost", () => {
-  const fresh: TurnSpend = {
-    actionUsed: false,
-    shotsThisRound: 0,
-    shotWeaponId: null,
-    metresMoved: 0,
-  };
-
-  it("spends an attack's Action and records the weapon the ROF counts against", () => {
-    expect(spendCost(fresh, { action: true, shots: 1, metres: 0 }, "heavy_pistol")).toEqual({
-      actionUsed: true,
-      shotsThisRound: 1,
-      shotWeaponId: "heavy_pistol",
-      metresMoved: 0,
-    });
-  });
-
-  it("keeps a Move out of the Action, so a Turn can hold both", () => {
-    const moved = spendCost(fresh, { action: false, shots: 0, metres: 6 });
-    expect(moved).toEqual({
-      actionUsed: false,
-      shotsThisRound: 0,
-      shotWeaponId: null,
-      metresMoved: 6,
-    });
-    const andShot = spendCost(moved, { action: true, shots: 1, metres: 0 }, "heavy_pistol");
-    expect(andShot).toEqual({
-      actionUsed: true,
-      shotsThisRound: 1,
-      shotWeaponId: "heavy_pistol",
-      metresMoved: 6,
-    });
-  });
-
-  it("never forgets the weapon a Round's shots were made with", () => {
-    const shot = spendCost(fresh, { action: true, shots: 1, metres: 0 }, "heavy_pistol");
-    // A second, non-attack action must not blank the id the ROF cap reads.
-    expect(spendCost(shot, { action: true, shots: 0, metres: 0 }).shotWeaponId).toBe(
-      "heavy_pistol",
-    );
-  });
-
-  it("an allowed action's cost is what the Turn is actually charged", () => {
-    const verdict = judgeAction(base, { kind: "attack", targetKey: "scav_1", distance: 12 });
-    if (!verdict.ok) throw new Error("expected allowed");
-    const after = spendCost(fresh, verdict.cost, "heavy_pistol");
-    // And the gate then refuses the follow-up its own price bought: ROF 2, so
-    // the second shot is legal and the third is not.
-    const second = judgeAction(snap({ turn: { ...base.turn, ...after } }), {
-      kind: "attack",
-      targetKey: "scav_1",
-      distance: 12,
-      weapon: "heavy_pistol",
-    });
-    expect(second.ok).toBe(true);
-    const spentTwice = spendCost(after, { action: true, shots: 1, metres: 0 }, "heavy_pistol");
-    const third = judgeAction(snap({ turn: { ...base.turn, ...spentTwice } }), {
-      kind: "attack",
-      targetKey: "scav_1",
-      distance: 12,
-      weapon: "heavy_pistol",
-    });
-    expect(third.ok).toBe(false);
-    if (third.ok) throw new Error("unreachable");
-    expect(third.code).toBe("rof_exceeded");
-  });
-});
-
-/**
- * The printed Range DV table, in the shape a board can paint. These pin the
- * numbers to CP:R pg. 173 so a ring on the screen cannot drift from the DV the
- * To-Hit is actually rolled against.
- */
-describe("range bands", () => {
-  it("reads a pistol's bands straight off the printed table", () => {
-    // pg. 173: 13/15/20/25/30/30, then nothing past 200 m.
-    expect(weaponBands(pistol)).toEqual([
-      { max: 6, dv: 13 },
-      { max: 12, dv: 15 },
-      { max: 25, dv: 20 },
-      { max: 50, dv: 25 },
-      { max: 100, dv: 30 },
-      { max: 200, dv: 30 },
-    ]);
-  });
-
-  it("stops at the weapon's reach rather than inventing a far band", () => {
-    const bands = weaponBands(pistol);
-    // A pistol has no printed entry at 400 m or 800 m, so its furthest ring is
-    // the edge of what it can reach.
-    expect(bands.at(-1)?.max).toBe(200);
-    expect(bands.some((b) => b.max > 200)).toBe(false);
-  });
-
-  it("gives a sniper rifle bands a pistol does not have", () => {
-    const sniper: WeaponCapability = {
-      ...pistol,
-      itemId: "sniper_rifle",
-      name: "Sniper Rifle",
-      rangeType: "sniper_rifle",
-    };
-    expect(weaponBands(sniper).at(-1)).toEqual({ max: 800, dv: 20 });
-    // And is WORSE up close than the pistol is, which is the whole point of
-    // seeing the bands before choosing where to stand.
-    expect(weaponDvAt(sniper, 6)).toBe(30);
-    expect(weaponDvAt(pistol, 6)).toBe(13);
-  });
-
-  it("has no bands for melee or for a weapon the rules give no table", () => {
-    const bat: WeaponCapability = { ...pistol, melee: true, rangeType: null };
-    expect(weaponBands(bat)).toEqual([]);
-    expect(weaponDvAt(bat, 2)).toBeNull();
-    const exotic: WeaponCapability = { ...pistol, melee: false, rangeType: null };
-    expect(weaponBands(exotic)).toEqual([]);
-    expect(weaponDvAt(exotic, 10)).toBeNull();
-  });
-
-  it("agrees with the DV the gate prices an attack at", () => {
-    // The ring and the shot read the same table: 12 m is band 1, DV 15.
-    expect(weaponDvAt(pistol, 12)).toBe(15);
-    expect(weaponDvAt(pistol, 13)).toBe(20);
-    expect(weaponDvAt(pistol, 201)).toBeNull();
   });
 });
 

@@ -17,7 +17,6 @@ import {
   wayOut,
 } from "@/engine";
 import {
-  getActiveFight,
   type Campaign,
   type Json,
   type CampaignEventInsert,

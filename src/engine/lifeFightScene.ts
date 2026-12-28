@@ -239,11 +239,10 @@ export function composeLifeFight(input: {
   arena.playerStart = input.nearTheDoor ? byTheDoor(arena, player, floor.filter(free)) : player;
   arena.hostileSlots = foes;
   if (!room) arena.label = groundName(input.name, at, input.where);
-  const { context: _, ...rest } = scene;
   return readSceneManifest({
     version: 1,
     scene: {
-      ...rest,
+      ...scene,
       actors,
       locationKey,
       template: LIFE_FIGHT,

@@ -6,7 +6,6 @@
  * finished map, so it can only name what is really standing there. */
 import data from "@/data/atlas/place-layouts.json";
 import type { AuthoredScene } from "./authoredScene";
-import { sceneRecipeForArena } from "./adventureScene";
 import { composeIndoors } from "./indoorScene";
 import { roomKey, roomKindSpec, type MadeUpRoom } from "./indoors";
 import { composeOutdoors } from "./outdoorScene";
@@ -21,7 +20,7 @@ import {
 import { arenaForPlace } from "./places";
 import { composeRoomPlan, composeScene } from "./sceneComposer";
 import type { SceneZone } from "./sceneEnvironment";
-import { roomPlanForArena } from "./roomPlans";
+import { roomPlanForArena, sceneRecipeForArena } from "./roomPlans";
 
 const DATA = data as {
   houseRule: boolean;

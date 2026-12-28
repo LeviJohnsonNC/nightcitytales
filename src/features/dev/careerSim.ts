@@ -18,8 +18,8 @@
  * job gets, how many people it leaves dead, how large an award the GM judges,
  * how often work turns up — are the PLAYSTYLES and PARAMETERS below, stated
  * out loud so a reader can disagree with them. Everything else is the engine's.
- * The baseline charges rent and Lifestyle. The optional combat comparison adds
- * scripted exposure, resupply, recovery time and Death Saves to the same career.
+ * The baseline charges rent and Lifestyle. No fight is
+ * played and no kit is charged.
  *
  * Pure apart from reading the engine: a seed in, a career out. No React, no
  * network, no clock.
@@ -48,13 +48,6 @@ import {
 } from "@/engine";
 import { generateJob } from "@/engine/missions/generator";
 import { pickJobSeed } from "@/features/life/hookOffer";
-import {
-  recoverCareerCombat,
-  resolveCareerCombat,
-  STARTING_COMBAT_KIT,
-  type CareerCombatMix,
-  type CareerCombatProfile,
-} from "./careerCombat";
 
 // ---------------------------------------------------------------------------
 // What a player decides. Every number here is an assumption, on purpose.
@@ -139,8 +132,6 @@ export type CareerParams = {
   startingEb: number;
   /** What I.P. is spent on first. */
   spend: SpendPolicy;
-  /** Use objective-based jobs and the given amount of exposure. Omit for the original baseline. */
-  combat?: CareerCombatProfile | CareerCombatMix;
 };
 
 /** Six focus Skills, each starting where a character's best ones do. */
@@ -183,19 +174,6 @@ export type Career = {
   /** Every fee the career was offered, by tier index, for the report. */
   fees: number[][];
   receipts: JobSettledEventData[];
-  combatJobs: Array<
-    ReturnType<typeof resolveCareerCombat> & {
-      day: number;
-      profile: CareerCombatProfile;
-      agreed: number;
-      paid: number;
-      armorCost: number;
-      ammoCost: number;
-      recoveryDays: number | null;
-    }
-  >;
-  offersMissedRecovering: number;
-  deathDay: number | null;
   /** Everything the soak found wrong. Empty is the point. */
   violations: string[];
 };
@@ -234,10 +212,6 @@ function noticedFor(
 /** Play one career. */
 export function playCareer(params: CareerParams): Career {
   const rng = seededRng(params.seed);
-  // Combat dice should not disturb the offer and I.P. rolls directly.
-  const combatRng = seededRng(params.seed ^ 0xa3c59ac3);
-  const mixRng = seededRng(params.seed ^ 0x471f2d91);
-  const combatMode = params.combat;
   const violations: string[] = [];
   const check = (ok: boolean, what: string, day: number) => {
     if (!ok && violations.length < 20) violations.push(`day ${day}: ${what}`);
@@ -251,7 +225,6 @@ export function playCareer(params: CareerParams): Career {
   let rank = START_RANK;
   const levels = Array.from({ length: FOCUS_SKILLS }, () => FOCUS_START_LEVEL);
   const receipts: JobSettledEventData[] = [];
-  const combatJobs: Career["combatJobs"] = [];
   const fees: number[][] = JOB_TIERS.map(() => []);
   const days: CareerDay[] = [];
   const first: Career["first"] = {
@@ -267,10 +240,6 @@ export function playCareer(params: CareerParams): Career {
   let tierIndex = 0;
   let skillLevelsBought = 0;
   let nextJobDay = params.daysBetweenJobs;
-  let kit = STARTING_COMBAT_KIT;
-  let readyOnDay = 0;
-  let offersMissedRecovering = 0;
-  let deathDay: number | null = null;
 
   /**
    * Spend what is banked, by the policy. Both policies SAVE rather than spend
@@ -311,15 +280,8 @@ export function playCareer(params: CareerParams): Career {
   for (let day = 1; day <= params.horizon; day += 1) {
     // --- a job turns up --------------------------------------------------
     const offerDue = day >= nextJobDay;
-    let profile: CareerCombatProfile | undefined;
+    if (offerDue) nextJobDay = day + params.daysBetweenJobs;
     if (offerDue) {
-      nextJobDay = day + params.daysBetweenJobs;
-      // Assign exposure to the offer even if it falls on a recovery day.
-      profile =
-        typeof combatMode === "object" ? pickWeighted(combatMode.weights, mixRng) : combatMode;
-      if (day < readyOnDay) offersMissedRecovering += 1;
-    }
-    if (offerDue && day >= readyOnDay) {
       const standing = jobTierFor({
         reputation,
         jobsFinished: receipts.length,
@@ -334,52 +296,26 @@ export function playCareer(params: CareerParams): Career {
       fees[JOB_TIERS.indexOf(tier)]!.push(agreed);
 
       const opposition = mission.force?.members.length ?? 0;
-      const noticed =
-        profile === "escape" ? { clean: 1 } : noticedFor(params.playstyle, opposition, rng);
-      const combat = profile && { ...resolveCareerCombat(profile, kit, combatRng), profile };
+      const noticed = noticedFor(params.playstyle, opposition, rng);
       const paid = jobPayment({
         agreed,
-        met: !combat || combat.outcome === "escaped",
+        met: true,
         closing: { summary: null, payment: null, brokerStanding: 0 },
       });
       check(paid.paid <= paid.agreed, `paid ${paid.paid} of ${paid.agreed} agreed`, day);
       check(paid.paid >= 0, "a negative payment", day);
       eurobucks += paid.paid;
 
-      if (combat) {
-        const recovery =
-          combat.outcome === "died" ? null : recoverCareerCombat(combat.after, eurobucks);
-        if (recovery) {
-          kit = recovery.kit;
-          eurobucks -= recovery.armorCost + recovery.ammoCost;
-          readyOnDay = day + recovery.recoveryDays;
-        } else {
-          deathDay = day;
-        }
-        check(eurobucks >= 0, "resupply overdrew cash", day);
-        combatJobs.push({
-          ...combat,
-          day,
-          agreed: paid.agreed,
-          paid: paid.paid,
-          armorCost: recovery?.armorCost ?? 0,
-          ammoCost: recovery?.ammoCost ?? 0,
-          recoveryDays: recovery?.recoveryDays ?? null,
-        });
-      }
+      const receipt: JobSettledEventData = { noticed, agreed };
+      check(deedLevel(receipt) <= REPUTATION_JOB_CAP, "a deed above the job cap", day);
+      receipts.push(receipt);
+      const before = reputation;
+      reputation = reputationFrom(receipts).level;
+      check(reputation >= before, "Reputation went down", day);
 
-      if (deathDay === null) {
-        const receipt: JobSettledEventData = { noticed, agreed };
-        check(deedLevel(receipt) <= REPUTATION_JOB_CAP, "a deed above the job cap", day);
-        receipts.push(receipt);
-        const before = reputation;
-        reputation = reputationFrom(receipts).level;
-        check(reputation >= before, "Reputation went down", day);
-
-        ip += snapToIpTier(pickWeighted(JOB_AWARD, rng));
-        lastAwardDay = day;
-        spendIp(day);
-      }
+      ip += snapToIpTier(pickWeighted(JOB_AWARD, rng));
+      lastAwardDay = day;
+      spendIp(day);
     } else if (day - lastAwardDay >= LIFE_AWARD_EVERY_DAYS) {
       // A week of life with no award is judged on its own, as the game does.
       ip += snapToIpTier(pickWeighted(LIFE_AWARD, rng));
@@ -408,7 +344,7 @@ export function playCareer(params: CareerParams): Career {
       lifestyleCost: plan.lifestyleCost,
     });
     check(due.months >= 0 && due.total >= 0, "negative bills", day);
-    if (deathDay === null && due.months > 0 && eurobucks >= due.total) {
+    if (due.months > 0 && eurobucks >= due.total) {
       eurobucks -= due.total;
       paidThrough = due.paidThroughDay;
       due = billsDue({
@@ -437,7 +373,6 @@ export function playCareer(params: CareerParams): Career {
       skillLevels: skillLevelsBought,
       monthsBehind: due.months,
     });
-    if (deathDay !== null) break;
   }
 
   return {
@@ -446,9 +381,6 @@ export function playCareer(params: CareerParams): Career {
     first,
     fees,
     receipts,
-    combatJobs,
-    offersMissedRecovering,
-    deathDay,
     violations,
   };
 }
@@ -508,7 +440,6 @@ export function sweep(input: {
   careers: number;
   horizon: number;
   seed?: number;
-  combat?: CareerParams["combat"];
 }): { row: SweepRow; careers: Career[] } {
   const careers: Career[] = [];
   for (let n = 0; n < input.careers; n += 1) {
@@ -521,7 +452,6 @@ export function sweep(input: {
         horizon: input.horizon,
         startingEb: input.startingEb,
         spend: input.spend,
-        ...(input.combat ? { combat: input.combat } : {}),
       }),
     );
   }

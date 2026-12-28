@@ -47,20 +47,14 @@ import { ChevronDown, House, ShoppingBag } from "lucide-react";
 import {
   A_NIGHT_AT_THE_OPERA,
   formatLifeClock,
-  clampLuckSpend,
   formatDuration,
   getSkill,
   knownTerms,
-  luckModifier,
   luckPoolMax,
   luckRemaining,
-  opposedCheckForCharacter,
   openAsks,
   resolveSkillId,
-  skillCheckForCharacter,
   DEFAULT_START,
-  woundActionPenalty,
-  type WoundStateCode,
   resolvePosition,
 } from "@/engine";
 
@@ -105,12 +99,7 @@ import { IpTallyCard } from "@/features/play/IpTallyCard";
 import { snapshotOf } from "@/features/status/receipts";
 import { useReceipts } from "@/features/status/useReceipts";
 import { MobileStatusBar } from "@/features/play/mobileShell";
-import {
-  actorFor,
-  gmSkillList,
-  statsRecord,
-  type CurrentStatsContext,
-} from "@/features/play/playModel";
+import { gmSkillList, statsRecord, type CurrentStatsContext } from "@/features/play/playModel";
 import { type CheckRoll, type PendingCheck } from "@/features/play/checkPrompt";
 import { previewPendingCheck, rollPendingCheck } from "@/features/play/rollCheck";
 import { RollLine } from "@/features/play/RollLine";
@@ -153,11 +142,7 @@ function Label({ children }: { children: React.ReactNode }) {
 type Climber = { roleId: string | null; homeDistrictKey: string | null };
 const NO_CLIMBER: Climber = { roleId: null, homeDistrictKey: null };
 function lifeEventText(event: CampaignEvent) {
-  return (
-    (event.type === "encounter_ended" ? readSceneCombatEnd(event.data)?.summary : undefined) ??
-    event.summary ??
-    ""
-  );
+  return event.summary ?? "";
 }
 
 function LifeEvent({

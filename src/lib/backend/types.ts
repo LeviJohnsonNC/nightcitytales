@@ -118,8 +118,6 @@ export type EncounterInsert = Insert<"encounters">;
 export type EncounterUpdate = Update<"encounters">;
 
 export type EncounterCombatant = Row<"encounter_combatants">;
-export type EncounterCombatantInsert = Insert<"encounter_combatants">;
-export type EncounterCombatantUpdate = Update<"encounter_combatants">;
 
 /** An encounter plus its combatants. */
 export type FullEncounter = {

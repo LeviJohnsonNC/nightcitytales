@@ -64,7 +64,7 @@ vi.mock("@/features/campaign/worldTick", async (original) => ({
 const { liveTurn, loadLife, takeTheJob } = await import("../../lifeOps");
 const { bringAlong, planFor } = await import("../../lifeStoryOps");
 const { pendingFight, settleLifeFight, startLifeFight } = await import("../gmFightOps");
-const { loadLiveEncounter } = await import("@/features/campaign/encounterState");
+const { loadLiveEncounter } = await import("../../__tests__/fightHarness");
 const { FightKeeper } = await import("@/features/skirmish/fightOps");
 const { resume, savedFight } = await import("@/features/skirmish/fightState");
 
@@ -128,7 +128,7 @@ const friend = (key: string, name: string, disposition: number) =>
   } as unknown as (typeof db.npcs)[number]);
 
 async function load() {
-  const live = (await loadLiveEncounter(CAMPAIGN_ID))!;
+  const live = (await loadLiveEncounter())!;
   const saved = savedFight(live)!;
   const keeper = new FightKeeper(CAMPAIGN_ID, 3, live, saved, undefined, async () => undefined);
   return { live, keeper, state: resume(live, saved) };

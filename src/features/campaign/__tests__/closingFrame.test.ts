@@ -16,7 +16,7 @@ import {
   type FrameEvent,
   type ThreadInput,
 } from "@/engine";
-import { attackEvent, deathSaveEvent } from "../combatLog";
+import { attackEvent, deathSaveEvent } from "./attackRows";
 import { opposedCheckEvent, skillCheckEvent } from "../skillCheckLog";
 
 const ME = "Vincent Kang";

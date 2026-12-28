@@ -6,18 +6,10 @@
  * walking out of the door and paying for a loss are all the shipping code.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  awayFrom,
-  battlefieldFor,
-  composeLifeFight,
-  HEAT_CLOCK_KEY,
-  lifeFightExit,
-  playerCombatant,
-} from "@/engine";
+import { awayFrom, battlefieldFor, composeLifeFight, HEAT_CLOCK_KEY } from "@/engine";
 import { readGmNotes } from "@/engine/ledger";
 import type { Ground } from "../../__tests__/fightHarness";
 import { CAMPAIGN_ID, freshDb, type Db } from "../../__tests__/lifeTurnHarness";
-import type { CombatFrame } from "@/features/play/combatPlayback";
 import type { GmAsk, GmTurn } from "../schema";
 
 let db: Db = freshDb();
@@ -48,15 +40,6 @@ vi.mock("@/lib/backend/life", async () => {
 });
 vi.mock("@/lib/backend/chatInventory", () => ({ listSceneItems: async () => [] }));
 vi.mock("../../lifeTurn.server", () => ({ lifeTurnFn: vi.fn() }));
-/** What only the old board does is asked of the old board; the rest is true of either. */
-let board: "old" | "new" = "new";
-vi.mock("@/features/skirmish/newFights", async (original) => {
-  const { theNewWay } = await original<typeof import("@/features/skirmish/newFights")>();
-  return {
-    newFights: () => board === "new",
-    theNewWay: (...on: Parameters<typeof theNewWay>) => (board === "new" ? theNewWay(...on) : {}),
-  };
-});
 vi.mock("../gmTurn.server", async () => {
   const { answerGm } = await import("../answer.server");
   const { askSchema } = await import("../schema");
@@ -85,11 +68,9 @@ vi.mock("@/features/campaign/worldTick", async (original) => ({
 
 const { liveTurn, loadLife } = await import("../../lifeOps");
 const { pendingFight, settleLifeFight, startLifeFight } = await import("../gmFightOps");
-const { endPlayerTurn, loadCombat, openingTurns } = await import("@/features/play/combatOps");
-const { subscribeCombatFrames } = await import("@/features/play/combatPlayback");
-const { loadLiveEncounter, saveLiveEncounter } = await import("@/features/campaign/encounterState");
-const { lifeExit } = await import("@/features/play/lifeExitCombat");
-const { hasFreeExit } = await import("@/features/play/combatTurn");
+const { loadLiveEncounter } = await import("../../__tests__/fightHarness");
+const { saveLiveEncounter } = await import("@/features/campaign/encounterState");
+const { resume, savedFight } = await import("@/features/skirmish/fightState");
 const { lookFor } = await import("@/features/play/courtyard/placeLook");
 
 const said = (over: Partial<GmTurn> = {}): GmTurn => ({
@@ -167,7 +148,7 @@ async function end(
   status: "friendlies_won" | "friendlies_lost",
   over: Record<string, { hp: number; defeated: boolean; data?: object }>,
 ) {
-  const live = (await loadLiveEncounter(CAMPAIGN_ID))!;
+  const live = (await loadLiveEncounter())!;
   for (const c of Object.values(live.state.combatants)) {
     const change = over[c.isPlayer ? "player" : c.name];
     if (!change) continue;
@@ -189,7 +170,6 @@ const roll = () => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
 beforeEach(() => {
-  board = "new";
   dice = 2045;
   vi.spyOn(Math, "random").mockImplementation(roll);
   db = freshDb({ location: "g6" });
@@ -269,7 +249,7 @@ describe("starting one", () => {
     turns = [said({ fight: swing() })];
     await say("punch the bouncer");
     await startLifeFight(CAMPAIGN_ID);
-    const { encounter } = await loadCombat(CAMPAIGN_ID);
+    const encounter = await loadLiveEncounter();
     const people = Object.values(encounter!.state.combatants);
     expect(people.filter((c) => c.side === "hostile").map((c) => c.name)).toEqual(
       expect.arrayContaining(["The bouncer", "The second bouncer"]),
@@ -277,7 +257,7 @@ describe("starting one", () => {
     expect(people.filter((c) => c.side === "neutral").map((c) => c.name)).toEqual(
       expect.arrayContaining(["Gio Katz", "The man at the rail", "Bystander 1", "Bystander 2"]),
     );
-    expect(playerCombatant(encounter!.state)).toBeTruthy();
+    expect(people.filter((c) => c.isPlayer)).toHaveLength(1);
     expect(pending()).toBeNull();
     // Asked for twice, it is the same fight.
     const before = db.events.length;
@@ -296,7 +276,7 @@ describe("starting one", () => {
       turns = [said({ fight: swing({ others: [] }) })];
       await say("punch the bouncer");
       await startLifeFight(CAMPAIGN_ID);
-      const live = (await loadCombat(CAMPAIGN_ID)).encounter!;
+      const live = (await loadLiveEncounter())!;
       expect(lookFor(battlefieldFor(live), live.origin)?.name).toBe(name);
     }
   });
@@ -358,8 +338,8 @@ describe("one that starts outside", () => {
     ];
     await say("I swing at the woman");
     await startLifeFight(CAMPAIGN_ID);
-    const live = (await loadLiveEncounter(CAMPAIGN_ID))!;
-    const { arena } = live.layout!;
+    const live = (await loadLiveEncounter())!;
+    const { arena } = live.layout;
     expect(arena.label).toBe("The alley, three blocks from Air");
     const cabinet = arena.cover!.find((c) => c.id.startsWith("cabinet"))!;
     const her = Object.values(live.state.combatants).find((c) => c.side === "hostile")!;
@@ -580,7 +560,7 @@ describe("everybody else", () => {
     turns = [said({ fight: swing(over) })];
     await say("punch the bouncer");
     await startLifeFight(CAMPAIGN_ID);
-    return (await loadCombat(CAMPAIGN_ID)).encounter!;
+    return (await loadLiveEncounter())!;
   };
   const feels = (disposition: number) => {
     db.npcs = [
@@ -611,7 +591,7 @@ describe("everybody else", () => {
       feels(2);
       const live = await begin({ against: [{ who: "the bouncer", kind }] });
       expect(gio(live).side).toBe("friendly");
-      expect(live.data[gio(live).id]!.weaponName).toMatch(weapon);
+      expect(resume(live, savedFight(live)!).fighters[gio(live).id]!.gun ?? "").toMatch(weapon);
     }
     await end("friendlies_won", {
       "The bouncer": { hp: 0, defeated: true },
@@ -623,65 +603,6 @@ describe("everybody else", () => {
     expect(told).toContain("Gio Katz stepped in and fought on the player’s side.");
     expect(told).toContain("Down, badly hurt and alive: ");
     expect(told).not.toContain("had no part in it");
-  });
-
-  it("leaves the player down the moment they fall, unless it is to kill", async () => {
-    board = "old";
-    for (const wants of ["beat", "kill"] as const) {
-      db = freshDb({ location: "g6" });
-      ground = { scene: null, fight: null };
-      await begin({ against: [{ who: "the bouncer", kind: "solo" }], crowd: "empty" });
-      // As if the fight had just been staged, with nothing in the player's favour.
-      const { fight } = ground;
-      for (const c of fight!.combatants) {
-        const data = c.data as Record<string, unknown>;
-        if (c.is_player)
-          Object.assign(c, { hp_current: 1, sp_body: 0, sp_head: 0, wound_state: "none" });
-        else if (c.side === "hostile")
-          Object.assign(data, {
-            attackSkill: 60,
-            dex: 60,
-            combatGoal: wants === "kill" ? "kill" : "repel",
-          });
-      }
-      Object.assign(fight!.encounter, { status: "active" });
-      await openingTurns(CAMPAIGN_ID);
-      const bundle = await loadCombat(CAMPAIGN_ID);
-      if (playerCombatant(bundle.encounter!.state)!.hp > 0) await endPlayerTurn(bundle);
-      expect(db.vitals.hp_current).toBeLessThanOrEqual(0);
-      expect(fight!.encounter.status === "active").toBe(wants === "kill");
-      expect(types().includes("death_save_prompt")).toBe(wants === "kill");
-    }
-  });
-
-  it("gets out of the way in one go, and the ones who leave are gone", async () => {
-    board = "old";
-    let live = await begin({ crowd: "packed", others: ["the man at the rail"] });
-    const crowd = () => Object.values(live.state.combatants).filter((c) => c.side === "neutral");
-    /** One more round, with the player too tough for the dice to end it early. */
-    const round = async () => {
-      for (const c of Object.values(live.state.combatants)) if (c.isPlayer) c.hp = 900;
-      await saveLiveEncounter(live);
-      await openingTurns(CAMPAIGN_ID);
-      const bundle = await loadCombat(CAMPAIGN_ID);
-      if (bundle.encounter) await endPlayerTurn(bundle);
-      const next = await loadLiveEncounter(CAMPAIGN_ID);
-      if (next) live = next;
-      return !!next;
-    };
-    const stood = crowd().map((c) => JSON.stringify(live.data[c.id]!.position));
-    const frames: CombatFrame[] = [];
-    subscribeCombatFrames(CAMPAIGN_ID, (more) => frames.push(...more));
-    await round();
-    expect(crowd().map((c) => JSON.stringify(live.data[c.id]!.position))).not.toEqual(stood);
-    expect(frames.filter((f) => f.crowd).length).toBeGreaterThan(0);
-    for (let i = 0; i < 5 && (await round()); i++);
-    // Nobody in the crowd was given a moment of the player's time to themselves.
-    const ids = new Set(crowd().map((c) => c.id));
-    expect(frames.filter((f) => f.actorId && ids.has(f.actorId))).toEqual([]);
-    const gone = crowd().filter((c) => c.defeated);
-    expect(gone.length).toBeGreaterThan(0);
-    for (const c of gone) expect(live.data[c.id]!.exitReason).toBe("withdrawn");
   });
 });
 
@@ -757,28 +678,6 @@ describe("coming back", () => {
     await settleLifeFight(CAMPAIGN_ID);
     expect(db.vitals.hp_current).toBe(-9);
     expect(types()).not.toContain("life_fight_settled");
-  });
-
-  it("can be walked out of by the door", async () => {
-    await start();
-    const live = (await loadLiveEncounter(CAMPAIGN_ID))!;
-    const player = playerCombatant(live.state)!;
-    const exit = lifeExit(live, true)!;
-    expect(exit.metres).toBeGreaterThan(0);
-    expect(hasFreeExit(live)).toBe(false);
-    const arena = live.layout!.arena;
-    const door = arena.environment!.interior!.connections.find((c) => c.to === "outside")!;
-    const { rect } = arena.environment!.zones.find((z) => z.id === door.zoneId)!;
-    live.data[player.id]!.position = { x: Math.floor(rect.x) + 1, y: Math.floor(rect.y) + 1 };
-    expect(lifeFightExit(arena, live.data[player.id]!.position!).reached).toBe(true);
-    expect(lifeExit(live, true)!.refusal).toBeNull();
-    // Out of steps in the doorway, it is still their choice to make.
-    expect(hasFreeExit(live)).toBe(true);
-    await saveLiveEncounter({ ...live, state: { ...live.state, status: "resolved" } });
-    turns = [said({ scene: "Cold air." })];
-    await settleLifeFight(CAMPAIGN_ID);
-    expect(happened()).toContain("The player got out while it was still going");
-    expect(happened()).toContain("Still in there: ");
   });
 });
 

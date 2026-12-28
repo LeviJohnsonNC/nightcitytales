@@ -78,7 +78,7 @@ vi.mock("@/features/campaign/worldTick", async (original) => ({
 
 const { liveTurn, loadLife } = await import("../../lifeOps");
 const { settleLifeFight, startLifeFight } = await import("../gmFightOps");
-const { loadLiveEncounter } = await import("@/features/campaign/encounterState");
+const { loadLiveEncounter } = await import("../../__tests__/fightHarness");
 const { mendInjury, readInjury } = await import("@/features/campaign/injury");
 const { FightKeeper } = await import("@/features/skirmish/fightOps");
 const { resume, savedFight, writtenOn } = await import("@/features/skirmish/fightState");
@@ -160,7 +160,7 @@ async function begin(over: Partial<Swing> = {}) {
 }
 /** What the screen does when it is opened, or opened again. */
 async function load() {
-  const live = (await loadLiveEncounter(CAMPAIGN_ID))!;
+  const live = (await loadLiveEncounter())!;
   const saved = savedFight(live)!;
   const keeper = new FightKeeper(CAMPAIGN_ID, 3, live, saved, undefined, async () => undefined);
   return { live, saved, keeper, state: resume(live, saved) };

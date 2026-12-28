@@ -4,10 +4,9 @@
  *     bun run tools/art/people/bake.ts body/nurse    only what starts with that
  *
  * Writes `public/images/people/<kind>/<name>.webp`, how lit each pixel is, and
- * `<name>.made.webp`, what it is made of, plus where every weapon's muzzle is
- * (`src/features/play/people/muzzles.json`). Nothing here is random: the same shapes
+ * `<name>.made.webp`, what it is made of. Nothing here is random: the same shapes
  * always come out as the same pictures. */
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import { cpus } from "node:os";
 import sharp from "sharp";
 import {
@@ -17,18 +16,16 @@ import {
   POSE_NAMES,
   SHEET,
   SHEET_COLUMNS,
-  WEAPON_POSES,
   poseCell,
   type PoseName,
 } from "@/features/play/people/peopleSheet";
-import { body, headOn, muzzle, slightBody, slightHead, weapon, WEAPONS } from "./figure";
-import type { WeaponKind } from "./figure";
+import { body, headOn, slightBody, slightHead } from "./figure";
 import { gloss } from "./gloss";
 import { POSES } from "./poses";
-import { holdout, onScreen, render, type Group, type View } from "./sdf";
+import { holdout, render, type Group, type View } from "./sdf";
 import { HEADS, OUTFITS, headOf, outfit } from "./wardrobe";
 
-type Job = { name: string; draw: (pose: PoseName) => { draw: Group[]; shade?: Group[] } | null };
+type Job = { name: string; draw: (pose: PoseName) => { draw: Group[]; shade?: Group[] } };
 const each = <T extends string>(ids: T[], make: (id: T, woman: boolean) => Job): Job[] =>
   ids.flatMap((id) => [make(id, false), make(id, true)]);
 
@@ -46,37 +43,13 @@ const jobs: Job[] = [
       draw: [...headOn(headOf(id, woman), POSES[pose]), ...holdout(slightBody(POSES[pose], woman))],
     }),
   })),
-  ...WEAPONS.map((kind) => ({
-    name: `weapon/${kind}`,
-    draw: (pose: PoseName) =>
-      WEAPON_POSES[pose] === "none" || !held(kind, pose)
-        ? null
-        : {
-            draw: [
-              ...weapon(kind, POSES[pose]),
-              ...holdout([...slightBody(POSES[pose]), ...slightHead(POSES[pose])]),
-            ],
-          },
-  })),
 ];
-/** A rifle is only ever drawn the way a rifle is held, and a pistol the way a pistol is. */
-function held(kind: WeaponKind, pose: PoseName): boolean {
-  const need = WEAPON_POSES[pose];
-  const long = ["shotgun", "rifle", "launcher", "bow"].includes(kind);
-  const blunt = ["knife", "sword", "club"].includes(kind);
-  if (need === "long") return long;
-  if (need === "pistol") return !long && !blunt;
-  if (need === "melee") return blunt;
-  return true;
-}
-
 async function make(job: Job): Promise<void> {
   const { width: w, height: h } = PERSON_CELL;
   const lit = Buffer.alloc(SHEET.width * SHEET.height * 4);
   const made = Buffer.alloc(SHEET.width * SHEET.height * 3);
   for (const pose of POSE_NAMES) {
     const got = job.draw(pose);
-    if (!got) continue;
     for (const view of ["front", "back"] as View[]) {
       const r = render(got.draw, view, PERSON_CELL, gloss, 3, got.shade);
       const cell = poseCell(pose, view === "back");
@@ -113,21 +86,7 @@ const only = process.argv[2] ?? "";
 const [part, parts] = (process.env["PART"] ?? "").split("/").map(Number);
 const mine = jobs.filter((j) => j.name.startsWith(only));
 if (!parts) {
-  for (const kind of ["body", "head", "weapon"])
-    mkdirSync(`${FULL_SHEETS}/${kind}`, { recursive: true });
-  const muzzles: Record<string, Record<string, number[]>> = {};
-  for (const kind of WEAPONS)
-    for (const pose of POSE_NAMES) {
-      if (!/^fire|^strike/.test(pose) || !held(kind, pose)) continue;
-      const tip = muzzle(kind, POSES[pose]);
-      (muzzles[kind] ??= {})[pose] = (["front", "back"] as View[]).flatMap((view) =>
-        onScreen(tip, view, PERSON_CELL).map(Math.round),
-      );
-    }
-  writeFileSync(
-    "src/features/play/people/muzzles.json",
-    `${JSON.stringify({ _note: "Written by tools/art/people/bake.ts: front x, y, back x, y in a cell.", ...muzzles }, null, 2)}\n`,
-  );
+  for (const kind of ["body", "head"]) mkdirSync(`${FULL_SHEETS}/${kind}`, { recursive: true });
   const n = Math.min(Number(process.env["CORES"] ?? cpus().length), mine.length);
   const codes = await Promise.all(
     Array.from(

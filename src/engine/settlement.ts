@@ -29,7 +29,6 @@ import {
   LEDGER_EVENTS,
   payloadOf,
   readAttackEventData,
-  readBackupCalledEventData,
   readJobMoved,
   readDeathSaveEventData,
   readSkillCheckEventData,
@@ -244,15 +243,6 @@ export function readSettlement(input: SettlementReadInput): SettlementFinding[] 
   const { shots } = settlementAttackCounts(events);
   if (events.some(isBlast)) add("loud", 1, "something blew up");
   else if (shots >= LOUD_SHOT_THRESHOLD) add("loud", 1, `${shots} shots at people`);
-
-  // Calling for backup is a radio call somebody else can hear, and it brings
-  // more people who can see you.
-  const backup = events.filter(
-    (e) =>
-      e.type === LEDGER_EVENTS.backupCalled &&
-      readBackupCalledEventData(payloadOf(e))?.responded === true,
-  );
-  if (backup.length > 0) add("witness", backup.length, "backup was called in");
 
   // --- being seen ---------------------------------------------------------
   // A blown Stealth check is the engine's own record that somebody clocked

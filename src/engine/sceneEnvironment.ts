@@ -1,6 +1,3 @@
-import type { ExtractionLayout } from "./officeExtraction";
-import type { GarageHoldoutLayout } from "./garageHoldout";
-import type { ManifestLayout } from "./warehouseManifest";
 import { readRoomLook, type RoomLook } from "./indoors";
 import { readOutdoorLook, type OutdoorLook } from "./outdoors";
 import { readCompositionSelection, type CompositionSelection } from "./sceneComposition";
@@ -200,9 +197,6 @@ export type SceneEnvironment = {
   outdoors?: OutdoorLook;
   /** What a room the Game Master made up was like (`indoors.ts`). Paint only. */
   indoors?: RoomLook;
-  manifest?: ManifestLayout;
-  garageHoldout?: GarageHoldoutLayout;
-  extraction?: ExtractionLayout;
   /** Room connections are openings, not interactive doors or a second navigation system. */
   interior?: {
     connections: { zoneId: string; from: string; to: string }[];

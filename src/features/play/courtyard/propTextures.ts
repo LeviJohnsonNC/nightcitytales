@@ -84,7 +84,7 @@ export function propInk(pixels: Uint8ClampedArray, width: number, height: number
 export function propSource(kind: PropKind) {
   if (isInteriorProp(kind)) return "procedural-interior";
   if (kind.startsWith("sedan-") || kind === "food-cart") return "street-props";
-  return kind.startsWith("truck-") ? "vehicle-states" : `${kind}-states`;
+  return `${kind}-states`;
 }
 
 /** Crop inspected atlas cells once; preserve supplied alpha and key opaque light mattes. */
@@ -122,20 +122,13 @@ export function* createPropTextures(
     }
     const source = sources.get(propSource(kind))!;
     yield;
-    const vehicle = kind.startsWith("truck-");
     const conditions: PropCondition[] = ["intact", "damaged", "wrecked"];
     conditions.forEach((condition, index) => {
       const street = propSource(kind) === "street-props";
-      const columns = vehicle ? 2 : 3,
-        rows = vehicle || street ? 3 : 1;
-      const col = street
-        ? ["sedan-engine", "sedan-cabin", "food-cart"].indexOf(kind)
-        : vehicle
-          ? kind === "truck-cab"
-            ? 1
-            : 0
-          : index;
-      const row = vehicle || street ? index : 0;
+      const columns = 3,
+        rows = street ? 3 : 1;
+      const col = street ? ["sedan-engine", "sedan-cabin", "food-cart"].indexOf(kind) : index;
+      const row = street ? index : 0;
       const sx = Math.round((source.width * col) / columns),
         sy = Math.round((source.height * row) / rows);
       const width = Math.round((source.width * (col + 1)) / columns) - sx;

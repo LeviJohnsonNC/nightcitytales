@@ -1,7 +1,5 @@
 /** Emit disposable SQL fixtures from the production composer, not a parallel map definition. */
 import { readFileSync } from "node:fs";
-import { composeAdventureScene } from "../../src/engine/adventureScene";
-import { readSceneFacts } from "../../src/engine/sceneFacts";
 import { composeScene } from "../../src/engine/sceneComposer";
 import { reachableTiles, centreOf, tileOf } from "../../src/engine/grid";
 import { coverMaxHp } from "../../src/engine/cover";
@@ -56,19 +54,7 @@ const literal = (v: unknown) => "'" + JSON.stringify(v).replaceAll("'", "''") + 
 const uuid = (n: number) => `00000000-0000-0000-0000-${String(n).padStart(12, "0")}`;
 for (const kind of ["office", "nightclub", "residential", "warehouse", "garage"] as const)
   for (const seed of [1, 2, 3]) {
-    const scene = adventure
-        ? composeAdventureScene({
-            locationKey: "north_heywood",
-            identity: `phase3-${kind}-${seed}`,
-            name: `Adventure ${kind}`,
-            enemies: [{ key: "guard", name: "Mara", profile: "street_thug" }],
-            facts: readSceneFacts({
-              locationType: kind,
-              crowd: "sparse",
-              entities: [{ id: "kiro", name: "Kiro", role: "worker" }],
-            }),
-          })!
-        : composeScene(kind, seed),
+    const scene = composeScene(kind, seed),
       arena = scene.layout.arena;
     const cast = [
       { id: "player", name: "Player", side: "friendly", position: arena.playerStart },

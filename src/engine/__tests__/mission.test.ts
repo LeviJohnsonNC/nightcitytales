@@ -3,18 +3,16 @@ import {
   advance,
   availableExits,
   currentBeat,
-  failMission,
   getBeat,
   isTerminal,
   missionOffer,
-  runtimeAtBeat,
   startMission,
   validateMission,
   type Beat,
   type BeatExit,
   type Mission,
 } from "../mission";
-import { BATTLEFIELD_PLAYTEST, getMission } from "../missions";
+import { getMission } from "../missions";
 
 const demo: Mission = {
   id: "demo",
@@ -84,12 +82,6 @@ describe("advance", () => {
   });
 });
 
-describe("failMission", () => {
-  it("marks the runtime failed", () => {
-    expect(failMission(startMission(demo)).status).toBe("failed");
-  });
-});
-
 describe("getBeat", () => {
   it("throws on an unknown beat id", () => {
     expect(() => getBeat(demo, "nope")).toThrow(/no beat/);
@@ -97,48 +89,8 @@ describe("getBeat", () => {
 });
 
 describe("what a mission id means", () => {
-  it("finds the harness's own and rejects unknown ids", () => {
-    expect(getMission(BATTLEFIELD_PLAYTEST.id)).toBe(BATTLEFIELD_PLAYTEST);
-    expect(validateMission(BATTLEFIELD_PLAYTEST)).toEqual([]);
+  it("rejects unknown ids", () => {
     expect(() => getMission("nope")).toThrow(/No registered mission/);
-  });
-});
-
-/**
- * Standing on a beat without playing to it. Only a developer harness does this;
- * the play loop still moves through `advance`.
- */
-describe("runtimeAtBeat", () => {
-  it("parks on the named beat with that beat's own objectives", () => {
-    const runtime = runtimeAtBeat(demo, "b");
-    expect(runtime.currentBeatId).toBe("b");
-    expect(runtime.missionId).toBe(demo.id);
-    expect(currentBeat(demo, runtime).id).toBe("b");
-  });
-
-  it("claims no history, because none was played", () => {
-    const runtime = runtimeAtBeat(demo, "b");
-    expect(runtime.completedBeats).toEqual([]);
-    expect(runtime.branchChoices).toEqual({});
-    expect(runtime.flags).toEqual([]);
-    expect(runtime.status).toBe("active");
-  });
-
-  it("produces a runtime the rest of the engine accepts", () => {
-    // The point of going through the engine rather than hand-writing the object:
-    // the exits read from it have to be real ones.
-    const runtime = runtimeAtBeat(demo, "b");
-    const exits = availableExits(demo, runtime);
-    expect(exits.length).toBeGreaterThan(0);
-    expect(exits.every((e) => typeof e.to === "string")).toBe(true);
-  });
-
-  it("throws on a beat the mission does not have", () => {
-    expect(() => runtimeAtBeat(demo, "not_a_beat")).toThrow();
-  });
-
-  it("agrees with startMission when asked for the opening beat", () => {
-    expect(runtimeAtBeat(demo, "a")).toEqual(startMission(demo));
   });
 });
 
@@ -266,19 +218,6 @@ describe("closing objectives", () => {
       ],
     };
     expect(() => advance(broken, startMission(broken), "clean")).toThrow(/no objective "typo"/);
-  });
-
-  it("fails everything still open when the mission fails", () => {
-    // A dead Edgerunner does not leave a job with objectives eternally active.
-    const partly = walk("messy");
-    const dead = failMission({
-      ...partly,
-      objectives: [...partly.objectives, { id: "extra", text: "Extra", status: "active" }],
-    });
-    expect(dead.status).toBe("failed");
-    expect(dead.objectives.find((o) => o.id === "extra")?.status).toBe("failed");
-    // What was already achieved stays achieved.
-    expect(dead.objectives.find((o) => o.id === "get_the_thing")?.status).toBe("done");
   });
 });
 

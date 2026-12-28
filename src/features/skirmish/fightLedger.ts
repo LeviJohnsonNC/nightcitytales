@@ -19,7 +19,6 @@ import {
   type Skirmish,
   type SkirmishEvent,
 } from "@/engine/skirmish";
-import { MORALE_EVENT } from "@/features/campaign/combatLog";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import type { CampaignEventInsert, Json } from "@/lib/backend";
 import { roundsIn, rowOf, type SavedFight } from "./fightState";
@@ -397,7 +396,7 @@ export function ledgerOf(input: {
         );
       case "talk":
         return push(
-          MORALE_EVENT,
+          LEDGER_EVENTS.fightGoal,
           `${called(e.targetId)} is told to give up. ${e.won ? "They do." : "They will not."}`,
           { combatant: called(e.targetId), broke: e.won, gaveUp: e.won },
           { roll: e.roll, need: e.need },
@@ -405,7 +404,7 @@ export function ledgerOf(input: {
       case "flee":
         // Once: they run for as long as it takes them to get there.
         if (before.fighters[e.id]?.broken) return;
-        return push(MORALE_EVENT, `${called(e.id)} has had enough, and runs for it.`, {
+        return push(LEDGER_EVENTS.fightGoal, `${called(e.id)} has had enough, and runs for it.`, {
           combatant: called(e.id),
           broke: true,
         });

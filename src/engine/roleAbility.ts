@@ -209,10 +209,6 @@ const CHARISMATIC = mechanicsOf<CharismaticMechanics>("rockerboy");
 export const CHARISMATIC_AUDIENCES: CharismaticAudience[] = CHARISMATIC?.audiences ?? [];
 export const CHARISMATIC_LOCKOUT_DAYS: number = CHARISMATIC?.failureLockoutDays ?? 0;
 
-export function charismaticAudience(id: string): CharismaticAudience | null {
-  return CHARISMATIC_AUDIENCES.find((audience) => audience.id === id) ?? null;
-}
-
 /**
  * What a Rockerboy of this Rank can ask of that size of audience, or null when
  * their Rank does not reach that far. A favour beyond your Rank is an automatic
@@ -259,28 +255,6 @@ export const BACKUP_TIERS: BackupTier[] = BACKUP?.tiers ?? [];
 export function backupTierFor(rank: number): BackupTier | null {
   return BACKUP_TIERS.find((tier) => rank >= tier.minRank && rank <= tier.maxRank) ?? null;
 }
-
-/** The next tier up, for the arrival roll that sends someone better. */
-export function backupTierAbove(tier: BackupTier | null): BackupTier | null {
-  if (!tier) return null;
-  const index = BACKUP_TIERS.indexOf(tier);
-  return index >= 0 && index < BACKUP_TIERS.length - 1 ? (BACKUP_TIERS[index + 1] ?? null) : null;
-}
-
-export type BackupCall = {
-  /** The d10 rolled against the Rank. */
-  responseRoll: number;
-  responded: boolean;
-  /** Rounds until they arrive, on a 1d6. Null when nobody answered. */
-  arrivalRoll: number | null;
-  roundsUntilArrival: number | null;
-  /** Who is coming, after any tier bump. Null when nobody answered. */
-  tier: BackupTier | null;
-  /** True when the arrival roll sent someone better than the Rank calls for. */
-  tierUp: boolean;
-  /** How many groups arrive — two only at the Rank the rules name. */
-  groups: number;
-};
 
 // ---------------------------------------------------------------------------
 // Media — Credibility

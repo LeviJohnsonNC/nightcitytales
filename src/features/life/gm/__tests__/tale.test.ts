@@ -74,7 +74,8 @@ vi.mock("@/features/campaign/worldTick", async (original) => ({
 const { commitLifeCheck, liveTurn, loadLife, settleOpenJob, takeTheJob } =
   await import("../../lifeOps");
 const { pendingFight, settleLifeFight, startLifeFight } = await import("../gmFightOps");
-const { loadLiveEncounter, saveLiveEncounter } = await import("@/features/campaign/encounterState");
+const { loadLiveEncounter } = await import("../../__tests__/fightHarness");
+const { saveLiveEncounter } = await import("@/features/campaign/encounterState");
 
 const said = (over: Partial<GmTurn> = {}): GmTurn => ({
   speaker: "",
@@ -153,7 +154,7 @@ async function press(face: number) {
 }
 
 async function end(status: "friendlies_won" | "friendlies_lost") {
-  const live = (await loadLiveEncounter(CAMPAIGN_ID))!;
+  const live = (await loadLiveEncounter())!;
   const beaten = status === "friendlies_won" ? "hostile" : "friendly";
   for (const c of Object.values(live.state.combatants))
     if (c.side === beaten) Object.assign(c, { hp: 0, defeated: true });

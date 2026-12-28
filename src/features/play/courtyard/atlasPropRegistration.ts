@@ -14,8 +14,6 @@ const CONTACTS: Partial<
   generator: { width: 0.86, x: 0.5, feet: [0.91, 0.91, 0.91] },
   barrier: { width: 0.92, x: 0.5, feet: [0.93, 0.93, 0.93] },
   "food-cart": { width: 0.72, x: 0.51, feet: [0.94, 0.94, 0.8] },
-  "truck-cargo": { width: 0.75, x: 0.52, feet: [0.93, 0.86, 0.66] },
-  "truck-cab": { width: 0.77, x: 0.49, feet: [0.98, 0.89, 0.72] },
 };
 
 export function atlasPropRegistration(kind: PropKind, condition: PropCondition) {

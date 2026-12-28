@@ -82,7 +82,7 @@ const { commitStandoffRoll, endStandoff, readStandoffIdea, standoffCheck, stando
   await import("../standoffOps");
 const { rollPendingCheck, previewPendingCheck } = await import("@/features/play/rollCheck");
 const { pendingChecksFrom } = await import("@/features/play/checkPrompt");
-const { loadLiveEncounter } = await import("@/features/campaign/encounterState");
+const { loadLiveEncounter } = await import("../../__tests__/fightHarness");
 const { resume, savedFight } = await import("@/features/skirmish/fightState");
 
 const said = (over: Partial<GmTurn> = {}): GmTurn => ({
@@ -234,7 +234,7 @@ describe("getting out of a fight on a roll", () => {
     expect(now.standoff.edge).toBe("late");
     await expect(end("leave")).rejects.toThrow("too late");
     await startLifeFight(CAMPAIGN_ID);
-    const live = (await loadLiveEncounter(CAMPAIGN_ID))!;
+    const live = (await loadLiveEncounter())!;
     expect(resume(live, savedFight(live)!).actions).toBe(0);
   });
 
@@ -243,7 +243,7 @@ describe("getting out of a fight on a roll", () => {
     await roll("strike", HIGH);
     expect((await facing()).now.standoff.edge).toBe("first");
     await startLifeFight(CAMPAIGN_ID);
-    const live = (await loadLiveEncounter(CAMPAIGN_ID))!;
+    const live = (await loadLiveEncounter())!;
     expect(resume(live, savedFight(live)!).actions).toBe(SKIRMISH.actions + 1);
   });
 
@@ -252,7 +252,7 @@ describe("getting out of a fight on a roll", () => {
     const plain = await (async () => {
       const [keep, scene] = [structuredClone(db), ground.scene];
       await startLifeFight(CAMPAIGN_ID);
-      const live = (await loadLiveEncounter(CAMPAIGN_ID))!;
+      const live = (await loadLiveEncounter())!;
       const { arena, fighters } = resume(live, savedFight(live)!);
       db = keep;
       ground = { scene, fight: null };
@@ -262,7 +262,7 @@ describe("getting out of a fight on a roll", () => {
     await roll("run", LOW);
     expect((await facing()).now.standoff.edge).toBe("door");
     await startLifeFight(CAMPAIGN_ID);
-    const live = (await loadLiveEncounter(CAMPAIGN_ID))!;
+    const live = (await loadLiveEncounter())!;
     const { arena, fighters, actions } = resume(live, savedFight(live)!);
     expect(actions).toBe(SKIRMISH.actions);
     expect(lifeFightExit(arena, centreOf(fighters["you"]!.tile)).metres).toBeLessThanOrEqual(plain);
@@ -485,7 +485,7 @@ describe("what only they could do", () => {
     await roll("talk", LOW);
     expect((await facing()).now.standoff.edge).toBe("late");
     await startLifeFight(CAMPAIGN_ID);
-    const live = (await loadLiveEncounter(CAMPAIGN_ID))!;
+    const live = (await loadLiveEncounter())!;
     const officer = Object.values(live.state.combatants).find((c) => /officer/.test(c.name))!;
     expect(officer.side).toBe("friendly");
     expect(resume(live, savedFight(live)!).fighters[officer.id]!.side).toBe("you");
@@ -499,9 +499,10 @@ describe("what only they could do", () => {
     const { now } = await facing();
     expect(now.standoff.against[0]!.kind).toBe("fists");
     await startLifeFight(CAMPAIGN_ID);
-    const live = (await loadLiveEncounter(CAMPAIGN_ID))!;
+    const live = (await loadLiveEncounter())!;
     const him = Object.values(live.state.combatants).find((c) => c.side === "hostile")!;
-    expect(live.data[him.id]!.weaponName).not.toMatch(/pistol/i);
+    const f = resume(live, savedFight(live)!).fighters[him.id]!;
+    expect(f.guns[f.gun] ?? "").not.toMatch(/pistol/i);
   });
 
   it("lets a friend talk them round, and nobody who is not one", async () => {
@@ -532,7 +533,7 @@ describe("what only they could do", () => {
     expect((await facing()).now.standoff.wrecked).toEqual([own.thing]);
     await roll("strike", LOW);
     await startLifeFight(CAMPAIGN_ID);
-    const live = (await loadLiveEncounter(CAMPAIGN_ID))!;
+    const live = (await loadLiveEncounter())!;
     const { arena } = resume(live, savedFight(live)!);
     expect(arena.cover!.some((c) => c.id === own.thing!.piece)).toBe(false);
   });

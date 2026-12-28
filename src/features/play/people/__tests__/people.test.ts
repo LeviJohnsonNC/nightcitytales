@@ -6,26 +6,12 @@ import castLooks from "@/data/cast/cast-looks.json";
 import placeShops from "@/data/atlas/place-shops.json";
 import { composeLifeFight, HAIR_IDS, LOOK_IDS, type LifeFight } from "@/engine";
 import { sceneReviewEncounter } from "@/features/dev/sceneReviewModel";
-import { appearances, isStaged, partsOf, weaponIn, type WeaponKind } from "../appearance";
-import { framedActors } from "../../combatBoard/boardGeometry";
+import { appearances, partsOf } from "../appearance";
 import { headIn } from "../faces";
 import { inkIn, layOver } from "../peopleAtlas";
 import { colorIn, colorTable } from "../peoplePaint";
-import { holdOf, muzzleAt, personPose, posesFor, runPose, STRIDE, viewOf } from "../peoplePose";
-import { FULL_LIGHT, MADE, MADE_STEP, PERSON_CELL, POSE_NAMES } from "../peopleSheet";
+import { FULL_LIGHT, MADE, MADE_STEP, POSE_NAMES } from "../peopleSheet";
 
-const WEAPONS: WeaponKind[] = [
-  "pistol",
-  "heavyPistol",
-  "smg",
-  "shotgun",
-  "rifle",
-  "launcher",
-  "knife",
-  "sword",
-  "club",
-  "bow",
-];
 /** What `tools/art/people` has drawn, by the names of its files. */
 const drawnFiles = (kind: string) => [
   ...new Set(
@@ -92,7 +78,6 @@ describe("what people are drawn from", () => {
     const parts = [
       ...outfits.flatMap((o) => [`body/${o}-m`, `body/${o}-w`]),
       ...heads.flatMap((h) => [`head/${h}-m`, `head/${h}-w`]),
-      ...WEAPONS.map((w) => `weapon/${w}`),
     ];
     const missing = parts
       .flatMap((p) => [`${p}.webp`, `${p}.made.webp`])
@@ -164,87 +149,9 @@ describe("who everybody in a fight is drawn as", () => {
       for (const [n, { gender }] of some.entries()) {
         const who = drawnAs.find(([id]) => live.data[id]!.key === `x${n}`)![1];
         expect(who.build).toBe(gender === "female" ? "w" : "m");
-        for (const part of partsOf(who, "pistol")) expect(part).toMatch(/^\w+\/[\w-]+$/);
+        for (const part of partsOf(who)) expect(part).toMatch(/^\w+\/[\w-]+$/);
         expect(HEADS).toContain(who.head);
       }
-    }
-  });
-});
-
-it("puts the right thing in their hands", () => {
-  const gun = (rangeType: string | null, weaponName = "", meleeWeapon?: string) =>
-    weaponIn({ rangeType, weaponName, meleeWeapon });
-  expect(gun("pistol", "Medium Pistol")).toBe("pistol");
-  expect(gun("pistol", "Very Heavy Pistol")).toBe("heavyPistol");
-  expect(gun("smg", "Heavy SMG")).toBe("smg");
-  expect(gun("shotgun_slug")).toBe("shotgun");
-  expect(gun("assault_rifle")).toBe("rifle");
-  expect(gun(null, "Combat Knife", "light_melee")).toBe("knife");
-  expect(gun(null, "Baseball Bat", "medium_melee")).toBe("club");
-  expect(gun(null, "Katana", "heavy_melee")).toBe("sword");
-  expect(gun(null, "Fists", "brawling")).toBeNull();
-  expect(gun(null)).toBeNull();
-});
-
-describe("which drawing goes on the board", () => {
-  const up = { side: "hostile" as const, defeated: false, hp: 20 };
-  const shown = (over: Partial<Parameters<typeof personPose>[0]> = {}) =>
-    personPose({ pose: "aim", actor: up, weapon: "pistol", aiming: false, metres: 0, ...over });
-  it("holds a gun like that gun, and nothing like nothing", () => {
-    expect(shown()).toBe("readyPistol");
-    expect(shown({ aiming: true })).toBe("aimPistol");
-    expect(shown({ weapon: "rifle", pose: "fire" })).toBe("fireRifle");
-    expect(shown({ weapon: null, aiming: true })).toBe("guard");
-    expect(shown({ weapon: "knife", pose: "strike" })).toBe("strike");
-  });
-  it("only ever asks for a pose its figure was given", () => {
-    for (const weapon of [null, ...WEAPONS])
-      for (const pose of [
-        "aim",
-        "walk",
-        "fire",
-        "windup",
-        "strike",
-        "hurt",
-        "fall",
-        "dead",
-      ] as const)
-        for (const aiming of [true, false])
-          for (const defeated of [true, false]) {
-            if (pose === "fire" && holdOf(weapon) === "melee") continue;
-            const got = shown({ weapon, pose, aiming, actor: { ...up, defeated } });
-            expect(posesFor(weapon, true)).toContain(got);
-          }
-    for (const mood of ["run", "hide", "freeze"] as const) {
-      const got = shown({ actor: { ...up, side: "neutral" }, weapon: null, mood });
-      expect(posesFor(null, false)).toContain(got);
-    }
-  });
-  it("never lays anybody out who is not dead", () => {
-    expect(shown({ actor: { ...up, defeated: true, hp: 0 } })).toBe("cower");
-    expect(shown({ given: true, actor: { ...up, defeated: true } })).toBe("handsUp");
-    expect(shown({ pose: "dead", actor: { ...up, defeated: true } })).toBe("dead");
-  });
-  it("runs by the ground covered, so that nobody's feet slide", () => {
-    const steps = Array.from({ length: 6 }, (_, i) => runPose((STRIDE * (i + 0.5)) / 6));
-    expect(new Set(steps).size).toBe(6);
-    expect(runPose(STRIDE * 3.1)).toBe(runPose(STRIDE * 0.1));
-  });
-  it("turns a figure over for the left, and its gun with it", () => {
-    expect(viewOf("se")).toEqual({ back: false, flipX: false });
-    expect(viewOf("nw")).toEqual({ back: true, flipX: true });
-    for (const weapon of [
-      "pistol",
-      "heavyPistol",
-      "smg",
-      "shotgun",
-      "rifle",
-      "launcher",
-    ] as const) {
-      expect(muzzleAt(weapon, "ne").x).toBeGreaterThan(0);
-      expect(muzzleAt(weapon, "sw").x).toBe(-muzzleAt(weapon, "se").x);
-      expect(muzzleAt(weapon, "se").y).toBeLessThan(0);
-      expect(-muzzleAt(weapon, "se").y).toBeLessThan(PERSON_CELL.tall);
     }
   });
 });
@@ -291,11 +198,6 @@ describe("the faces in the turn order", () => {
     expect(headIn(at, 80, 120)).toEqual({ x: 30, y: 12 });
     expect(headIn(() => 0, 80, 120)).toBeNull();
   });
-  it("leave alone somebody a job drew a badge for", () => {
-    expect(isStaged("enforcer")).toBe(true);
-    for (const anybody of ["runner", "street", "support", undefined])
-      expect(isStaged(anybody)).toBe(false);
-  });
   it("have the hair they were said to have", () => {
     const of = (name: string) => {
       const live = fight({
@@ -308,22 +210,5 @@ describe("the faces in the turn order", () => {
     };
     expect(of("A ganger with green hair")).toBe(looks.dyes.green);
     expect(of("A ganger with a pink mohawk")).toBe(looks.dyes.pink);
-  });
-});
-
-describe("who the picture is of", () => {
-  const framed = (ground?: LifeFight["ground"]) => {
-    const live = fight(ground ? { ground } : {});
-    return { shown: framedActors(live).length, all: live.state.order.length, live };
-  };
-  it("is everybody in a room, and outside the fight and whoever is close to it", () => {
-    const inside = framed();
-    expect(inside.shown).toBe(inside.all);
-    const street = framed({ at: "street", things: [] });
-    expect(street.shown).toBeLessThan(street.all);
-    const fighters = Object.values(street.live.state.combatants).filter(
-      (c) => c.side !== "neutral",
-    );
-    expect(street.shown).toBeGreaterThanOrEqual(fighters.length);
   });
 });

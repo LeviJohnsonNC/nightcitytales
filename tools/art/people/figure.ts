@@ -1903,23 +1903,6 @@ function grip(pose: Pose): Frame {
     Math.abs(aim[2]) > 0.9 ? cross(aim, [1, 0, 0]) : [0, 0, 1],
   );
 }
-/** The end of it that matters. */
-export function muzzle(kind: WeaponKind, pose: Pose): V {
-  const reach = {
-    pistol: 0.17,
-    heavyPistol: 0.22,
-    smg: 0.3,
-    shotgun: 0.63,
-    rifle: 0.67,
-    launcher: 0.68,
-    knife: 0.25,
-    sword: 0.74,
-    club: 0.56,
-    bow: 0.62,
-  }[kind];
-  return at(grip(pose), [0, reach, 0.045]);
-}
-
 /** Where a shield is, for an arm in this pose: upright in front of them, once that arm is where
  * they hold it to wait. */
 function carried(pose: Pose): Frame {

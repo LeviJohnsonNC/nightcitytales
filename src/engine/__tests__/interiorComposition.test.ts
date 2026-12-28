@@ -12,8 +12,6 @@ import {
   shotObstacles,
   rectsOverlap,
   coverMaxHp,
-  walkToStructuralSight,
-  structuresBetween,
 } from "../index";
 
 describe("shared interior composition", () => {
@@ -109,27 +107,3 @@ describe("shared interior composition", () => {
     expect(blockedTiles(arena, damage).has(tileKey(tileOf(arena, { x: 11, y: 3 })))).toBe(true);
   });
 });
-
-it.each(["office", "nightclub", "warehouse", "garage"] as const)(
-  "existing hostile movement finds firing lanes through %s openings",
-  (kind) => {
-    for (const seed of [1, 2, 3]) {
-      const arena = composeScene(kind, seed).layout.arena;
-      let from = arena.hostileSlots[0]!;
-      for (let i = 0; i < 32 && structuresBetween(arena, from, arena.playerStart).length; i++) {
-        const step = walkToStructuralSight({
-          arena,
-          cover: {},
-          from,
-          target: arena.playerStart,
-          squares: 3,
-          occupied: [arena.playerStart],
-        });
-        for (const point of step.path)
-          expect(blockedTiles(arena, {}).has(tileKey(tileOf(arena, point)))).toBe(false);
-        from = step.position;
-      }
-      expect(structuresBetween(arena, from, arena.playerStart)).toEqual([]);
-    }
-  },
-);

@@ -100,13 +100,6 @@ it("offers paired programs in the same family without losing seating or service 
   }
 });
 
-it("preserves opt-in scene timings across refresh without changing the usual links", () => {
-  const value = readReviewQuery("?place=residential&actors=1&timings=1");
-  expect(value.timings).toBe(true);
-  expect(readReviewQuery(reviewQuery(value))).toEqual(value);
-  expect(reviewQuery(readReviewQuery(""))).not.toContain("timings");
-});
-
 it("opens one place on the map as a fight there is drawn, and nothing it does not know", () => {
   const value = readReviewQuery("?at=g2&actors=1");
   expect(value.at).toBe("g2");

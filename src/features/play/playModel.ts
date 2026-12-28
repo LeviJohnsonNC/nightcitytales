@@ -270,19 +270,6 @@ export function characterSummary(
 }
 
 /**
- * What a clicked suggestion sends as the player's turn.
- *
- * A suggestion the GM tagged with a skill is a check it already has in mind, so
- * clicking it must not degrade into plain prose the model may narrate away: the
- * tag is passed back as an engine note. An untagged suggestion is just its label.
- */
-export function suggestionInput(suggestion: { label: string; skill?: string | null }): string {
-  const skill = suggestion.skill?.trim();
-  if (!skill) return suggestion.label;
-  return `${suggestion.label}\n(ENGINE: this action leans on ${skill}. If it can plausibly fail, propose a skill_check with that skillId and a DV from the published table, and stop.)`;
-}
-
-/**
  * The stored NPC a GM-supplied key refers to. The model is shown each NPC's key
  * and told to reuse it, but a key it typed slightly differently must not read as
  * a stranger with fresh numbers — so a miss falls back to matching the name.

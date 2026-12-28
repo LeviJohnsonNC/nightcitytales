@@ -10,7 +10,6 @@ import { readStoryEnd } from "@/engine/ledger";
 import { readNeighborhood, type Neighborhood } from "@/engine/neighborhood";
 import {
   ageSituations,
-  generateJob,
   getMission,
   mergeSituations,
   missionOffer,
