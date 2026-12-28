@@ -215,9 +215,11 @@ scene. Outdoor artwork follows confirmed whereabouts and the game clock. The
 21 new outdoor paintings bring the dedicated catalog to 1,013 illustrations.
 The first art refresh replaces twelve frequently seen room, street, and cab
 illustrations with more visible Night City infrastructure.
-[Faces of Night City](docs/faces-of-night-city/README.md) adds 30 silent takes
-for ten venue regulars and two returning contacts. The existing speaker, room,
-light and portrait rotation choose the shot. A reply can interrupt it immediately.
+[Faces of Night City](docs/faces-of-night-city/README.md) now has 60 silent takes
+for ten venue regulars, six fixers and six ripperdocs. [Wave 2](docs/faces-of-night-city/wave-two/README.md)
+covers the remaining four fixers and all six doctors across their three portraits.
+The existing speaker, room, light and portrait rotation choose the shot.
+A reply can interrupt it immediately.
 Reduced motion keeps the original illustration. Guest and combat drawings now
 recognise saved cast keys and the illustrated regulars.
 Player trials remain the next step in assessing coverage and pacing.
