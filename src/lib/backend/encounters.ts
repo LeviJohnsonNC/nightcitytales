@@ -3,9 +3,7 @@
  * /src/lib/backend, the only layer allowed to touch the Cloud client.
  */
 import { readAttackEventData, type HeldAttack } from "@/engine";
-import type { BackupCall, Signal, SkillCheckResult } from "@/engine";
-import type { DispatchExit, DispatchMove } from "@/engine/dispatch";
-import type { DecoyPlan } from "@/engine/evacuationDecoy";
+import type { BackupCall } from "@/engine";
 import { backendClient } from "./client";
 import type {
   CampaignEventInsert,
@@ -255,48 +253,6 @@ function heldRelease(payload: SaveEncounterPayload) {
   });
 }
 
-/** A repeated legacy command may have already checkpointed its grid AND
- * committed Contact. Only the RPC can verify the exact payload fingerprint. */
-export async function hasContactReceipt(campaignId: string, commandId: string) {
-  return !!unwrap(
-    await backendClient
-      .from("campaign_events")
-      .select("id")
-      .eq("campaign_id", campaignId)
-      .eq("type", "combat_contact")
-      .eq("id", commandId)
-      .maybeSingle(),
-  );
-}
-
-export async function recordCombatContact(
-  payload: SaveEncounterPayload & { contact: { commandId: string; event: CampaignEventInsert } },
-) {
-  const send = () =>
-    backendClient.rpc("record_combat_contact", { payload: payload as unknown as Json });
-  let result = await send();
-  if ([0, 502, 503, 504].includes(result.status)) result = await send();
-  if (result.error?.code === "PT409") return null;
-  if (result.error?.message === "invalid contact destination")
-    throw new Error(
-      "That landing square was refused. No Action spent. Reopen Contact to choose another square.",
-    );
-  if (result.error?.message === "invalid close contact")
-    throw new Error(
-      "The saved fight didn’t match the Contact preview. No Action spent. Check the refreshed board before trying again.",
-    );
-  const outcome = unwrap(result);
-  if (
-    !outcome ||
-    typeof outcome !== "object" ||
-    Array.isArray(outcome) ||
-    typeof outcome["current"] !== "boolean" ||
-    !outcome["receipt"]
-  )
-    throw new Error("Missing Close Contact receipt.");
-  return { current: outcome["current"], receipt: outcome["receipt"] };
-}
-
 export async function recordCombatHold(payload: {
   encounter_id: string;
   version: number;
@@ -384,26 +340,6 @@ export type BackupCallCommand = {
   summary: string;
   roll: BackupCall;
 };
-
-export async function recordBackupCall(payload: BackupCallCommand) {
-  const send = () =>
-    backendClient.rpc("record_backup_call", { payload: payload as unknown as Json });
-  let result = await send();
-  if ([0, 502, 503, 504].includes(result.status)) result = await send();
-  if (result.error?.code === "PT409") return null;
-  const outcome = unwrap(result);
-  if (
-    !outcome ||
-    typeof outcome !== "object" ||
-    Array.isArray(outcome) ||
-    typeof outcome["current"] !== "boolean" ||
-    typeof outcome["created"] !== "boolean" ||
-    typeof outcome["summary"] !== "string"
-  ) {
-    throw new Error("Missing Backup call receipt.");
-  }
-  return { current: outcome["current"], created: outcome["created"], summary: outcome["summary"] };
-}
 
 export type BackupArrivalCommand = {
   commandId: string;
@@ -502,60 +438,4 @@ export async function updateCombatant(
       .select("*")
       .single(),
   );
-}
-
-type SceneInteractionPayload = {
-  encounter_id: string;
-  version: number;
-  commandId: string;
-  turn: Json;
-} & (
-  | { command: "secure" | "open" | "close" | Signal }
-  | {
-      command: "dispatch";
-      action: DispatchMove;
-      exit?: DispatchExit;
-      skillId: string;
-      observers: string[];
-      roll: SkillCheckResult;
-      expectedLuck: number | null;
-      luckSpent: number;
-    }
-  | (DecoyPlan & {
-      command: "decoy";
-      roll: SkillCheckResult;
-      expectedLuck: number | null;
-      luckSpent: number;
-    })
-);
-
-/** Keep the command ID, turn snapshot and original dice across a lost acknowledgement. */
-export async function recordSceneInteraction(payload: SceneInteractionPayload) {
-  const send = () => backendClient.rpc("record_scene_interaction", { payload });
-  let result = await send();
-  if ([0, 502, 503, 504].includes(result.status)) result = await send();
-  if (result.error?.code === "PT409") return null;
-  const outcome = unwrap(result);
-  const receipt =
-    outcome && typeof outcome === "object" && !Array.isArray(outcome) ? outcome["receipt"] : null;
-  if (
-    !outcome ||
-    typeof outcome !== "object" ||
-    Array.isArray(outcome) ||
-    typeof outcome["current"] !== "boolean" ||
-    !receipt ||
-    typeof receipt !== "object" ||
-    Array.isArray(receipt) ||
-    receipt["id"] !== payload.commandId ||
-    typeof receipt["summary"] !== "string"
-  )
-    throw new Error("Missing scene interaction receipt.");
-  const data = receipt["data"];
-  const reaction =
-    data && typeof data === "object" && !Array.isArray(data) ? data["reaction"] : null;
-  return {
-    current: outcome["current"],
-    receipt,
-    line: typeof reaction === "string" ? reaction : receipt["summary"],
-  };
 }

@@ -3,20 +3,6 @@ import type { CampaignEvent } from "@/lib/backend";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import { deathSaveOwed, pendingDeathSaveFrom } from "../deathSavePrompt";
 
-const event = (over: Partial<CampaignEvent>): CampaignEvent =>
-  ({
-    id: "e1",
-    seq: 1,
-    campaign_id: "c1",
-    type: "gm_narration",
-    beat_id: "b1",
-    summary: "",
-    roll: null,
-    data: {},
-    created_at: new Date().toISOString(),
-    ...over,
-  }) as CampaignEvent;
-
 function encounter(over: { wound?: string; status?: string; activeIndex?: number } = {}) {
   const live = {
     id: "enc1",

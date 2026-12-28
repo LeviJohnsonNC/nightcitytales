@@ -39,7 +39,6 @@ import {
   stableKey,
   woundStateFor,
   type FightAftermath,
-  type JobFight,
   type LifeFight,
   type LifeFightResult,
   type LifeLoss,
@@ -98,8 +97,6 @@ export type Started = {
   fight: LifeFight;
   /** The made-up room it broke out in, as it was described. */
   room: MadeUpRoom | null;
-  /** On a job of the older kind: the encounter it would be, and where in the job. */
-  job?: { held: JobFight; beatId: string | null };
 };
 /** `start` still has everything open. `calm` is one that was got out of on a roll, and what
  * came of that has not been written down yet. */
@@ -132,7 +129,6 @@ export function pendingFight(events: readonly Row[]): PendingFight | null {
   for (let i = events.length - 1; i >= 0; i--) {
     const event = events[i]!;
     const data = (event.data ?? {}) as Record<string, unknown>;
-    // A job of the older kind settles its own (`features/play/jobFightRows.ts`).
     if (["encounter_started", "travelled", "gm_narration"].includes(event.type)) return null;
     if (event.type === "life_fight_settled") {
       const settled = readLifeFightSettled(data);

@@ -8,22 +8,9 @@ import {
   recordVisit,
 } from "@/engine";
 import { PLACE_DOSSIERS, dossierForPrompt } from "@/features/atlas/placeDossiers";
-import { NIGHT_AT_THE_OPERA, getBeat } from "@/engine";
-import { buildGmContext, renderGmUserPrompt, type GmContext } from "@/features/gm/gmContext";
 import { CYBERPUNK_STYLE_GUIDE } from "@/lib/prose-style";
-import { GM_SYSTEM_PROMPT } from "@/features/gm/gmSystemPrompt";
 import { LIFE_SYSTEM_PROMPT } from "../lifeSystemPrompt";
 import { renderLifeUserPrompt, type LifeContext } from "../lifeContext";
-
-/**
- * Every prompt that narrates the world to the player. A rule the two of them
- * share is asserted against both, because the last time one was fixed the other
- * was not.
- */
-const EVERY_NARRATOR_PROMPT: ReadonlyArray<readonly [string, string]> = [
-  ["gm", GM_SYSTEM_PROMPT],
-  ["life", LIFE_SYSTEM_PROMPT],
-];
 
 /**
  * What the narrator is told about where the character is standing.
@@ -35,7 +22,7 @@ const EVERY_NARRATOR_PROMPT: ReadonlyArray<readonly [string, string]> = [
  * narrator had simply never been told, and invented something plausible for a
  * `restaurant, food, crowd` venue in a poor coastal district.
  *
- * These hold the canon on the path to the prompt, on both screens.
+ * These hold the canon on the path to the prompt.
  */
 
 const BASE_CHARACTER = {
@@ -71,46 +58,6 @@ function lifePrompt(place: Partial<NonNullable<LifeContext["place"]>>): string {
     },
   } as unknown as LifeContext;
   return renderLifeUserPrompt(context, "I go in and look around.");
-}
-
-/**
- * A job prompt for the same, built through buildGmContext so this exercises the
- * real assembly rather than a hand-made object that happens to type-check.
- */
-function gmPrompt(place: Partial<NonNullable<GmContext["place"]>>): string {
-  const mission = NIGHT_AT_THE_OPERA;
-  const beat = getBeat(mission, "getting_tickets");
-  const context = buildGmContext({
-    mission,
-    beat,
-    availableExits: beat.exits,
-    character: {
-      name: "Nyx",
-      handle: "Ghost",
-      role: "solo",
-      hp: 30,
-      hpMax: 30,
-      woundState: "none",
-      eurobucks: 500,
-      stats: { ref: 6 },
-      keySkills: [{ skill: "Athletics", id: "athletics", base: 6 }],
-    },
-    objectives: [],
-    npcsPresent: [],
-    recentEvents: [],
-    clock: "Day 3, 20:00",
-    place: {
-      where: "Mister Rice Guy, Pacifica Playground (Southside)",
-      district: "Pacifica Playground",
-      area: "Southside",
-      security: "Militech",
-      gangs: [],
-      combatZone: false,
-      nearby: [],
-      ...place,
-    },
-  });
-  return renderGmUserPrompt(context, "I go in and look around.");
 }
 
 describe("the dossier for where the character is standing", () => {
@@ -157,16 +104,6 @@ describe("the canon reaches the narrator", () => {
     const prompt = lifePrompt({ dossier });
     expect(prompt).toContain("WHAT IS TRUE ABOUT THIS PLACE");
     expect(prompt).toContain("conveyor");
-  });
-
-  it("puts both in the job prompt too", () => {
-    // Two prompt builders, one gap. A job at a named building should describe
-    // that building rather than a plausible one.
-    const blurb = getPlace("w3")!.blurb;
-    const dossier = PLACE_DOSSIERS["w3"]!.text;
-    const prompt = gmPrompt({ blurb, dossier });
-    expect(prompt).toContain(blurb);
-    expect(prompt).toContain("WHAT IS TRUE ABOUT THIS PLACE");
   });
 
   it("says the dossier is fact rather than prose to reuse", () => {
@@ -272,13 +209,6 @@ describe("the narrator is told what to do about it", () => {
     expect(first).not.toBe(fortieth);
   });
 
-  it("tells the job screen too", () => {
-    const prompt = gmPrompt({
-      familiarity: { visits: 3, standing: "returning", since: "", known },
-    });
-    expect(prompt).toContain("DO NOT ESTABLISH IT AGAIN");
-  });
-
   it("stops the dossier being recited on every visit", () => {
     // The canon reaching the model made repetition MORE likely, not less: with a
     // fixed body of facts to reach for it would list the same ones every time.
@@ -311,38 +241,32 @@ describe("which specifics belong to the narrator", () => {
     // because SITUATIONS NOT SOLUTIONS existed twice and only one copy was
     // ever edited. Both now come from narratorRules.ts; this holds every prompt
     // to the style guide rather than only the style guide to itself.
-    for (const [name, prompt] of EVERY_NARRATOR_PROMPT) {
-      expect(prompt, name).not.toMatch(/stated concretely:[^\n]*\ba price\b/i);
-      expect(prompt, name).not.toMatch(/stated concretely:[^\n]*\bmetres\b/i);
-      expect(prompt, name).not.toMatch(/stated concretely:[^\n]*\b(twelve|two|three) \w+/i);
-    }
+    const prompt = LIFE_SYSTEM_PROMPT;
+    expect(prompt).not.toMatch(/stated concretely:[^\n]*\ba price\b/i);
+    expect(prompt).not.toMatch(/stated concretely:[^\n]*\bmetres\b/i);
+    expect(prompt).not.toMatch(/stated concretely:[^\n]*\b(twelve|two|three) \w+/i);
   });
 
   it("tells every narrator what the closed observation words mean", () => {
     // Life carried the vocabulary and none of the definitions, so two modes
     // reported to one list by two standards.
-    for (const [name, prompt] of EVERY_NARRATOR_PROMPT) {
-      expect(prompt, name).toMatch(/A body is "killed"/);
-      expect(prompt, name).toMatch(/is not "loud"/);
-      expect(prompt, name).toMatch(/not as a consolation for a turn that went badly/);
-    }
+    const prompt = LIFE_SYSTEM_PROMPT;
+    expect(prompt).toMatch(/A body is "killed"/);
+    expect(prompt).toMatch(/is not "loud"/);
+    expect(prompt).toMatch(/not as a consolation for a turn that went badly/);
   });
 
   it("gives every narrator the same DV ladder", () => {
-    for (const [name, prompt] of EVERY_NARRATOR_PROMPT) {
-      expect(prompt, name).toContain("Simple 9, Everyday 13, Difficult 15");
-      expect(prompt, name).toContain("Legendary 29");
-    }
+    const prompt = LIFE_SYSTEM_PROMPT;
+    expect(prompt).toContain("Simple 9, Everyday 13, Difficult 15");
+    expect(prompt).toContain("Legendary 29");
   });
 
   it("still wants the specifics that are the narrator's", () => {
     expect(CYBERPUNK_STYLE_GUIDE).toMatch(/brand, a street, a face/i);
   });
 
-  it("gives the job screen the same voice as the rest of the game", () => {
-    // gmSystemPrompt never imported the house style, so the main play loop ran
-    // on three generic bullets while the between-jobs mode had the whole guide.
-    expect(GM_SYSTEM_PROMPT).toContain(CYBERPUNK_STYLE_GUIDE);
+  it("writes in the voice the rest of the game has", () => {
     expect(LIFE_SYSTEM_PROMPT).toContain(CYBERPUNK_STYLE_GUIDE);
   });
 });
@@ -364,14 +288,10 @@ describe("the narrator is told when the ground is the character's own", () => {
     localExpert: { level: 6, districtName: "Rancho Coronado" },
   };
 
-  it("names the neighbourhood and the Level, on both screens", () => {
-    for (const prompt of [
-      lifePrompt({ familiarity: localFamiliarity }),
-      gmPrompt({ familiarity: localFamiliarity }),
-    ]) {
-      expect(prompt).toContain("Rancho Coronado");
-      expect(prompt).toContain("Local Expert 6");
-    }
+  it("names the neighbourhood and the Level", () => {
+    const prompt = lifePrompt({ familiarity: localFamiliarity });
+    expect(prompt).toContain("Rancho Coronado");
+    expect(prompt).toContain("Local Expert 6");
   });
 
   it("says not to write them as a stranger even on a first visit", () => {
@@ -380,12 +300,6 @@ describe("the narrator is told when the ground is the character's own", () => {
     expect(prompt).toMatch(/never been here before/i);
     // ...and the local line stops that being read as a stranger to the area.
     expect(prompt).toMatch(/do not write them as a stranger/i);
-  });
-
-  it("does not brief a runner on their own neighbourhood", () => {
-    expect(gmPrompt({ familiarity: localFamiliarity })).toMatch(
-      /do not brief them on their own neighbourhood/i,
-    );
   });
 
   it("separates what they have seen from what they know as a local", () => {
@@ -425,12 +339,8 @@ describe("the narrator is told when the ground is the character's own", () => {
   });
 
   it("forbids an NPC explaining to them what they already know", () => {
-    for (const prompt of [
-      lifePrompt({ familiarity: localFamiliarity }),
-      gmPrompt({ familiarity: localFamiliarity }),
-    ]) {
-      expect(prompt).toMatch(/never have (a passer-by or a bartender|an NPC) explain/i);
-    }
+    const prompt = lifePrompt({ familiarity: localFamiliarity });
+    expect(prompt).toMatch(/never have (a passer-by or a bartender|an NPC) explain/i);
   });
 });
 

@@ -1,5 +1,6 @@
 import { expect, it, vi } from "vitest";
-import { composeEvacuation, LAST_CALL_SITES } from "@/engine";
+import { LAST_CALL_SITES } from "@/engine";
+import { composeEvacuation } from "@/engine/__tests__/oldEvacuationScene";
 import { sceneReviewEncounter } from "@/features/dev/sceneReviewModel";
 import type { PlaybackFrame } from "../combatPlayback";
 import { movementOverlay } from "../combatBoard/useMovementOverlay";

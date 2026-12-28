@@ -14,7 +14,7 @@ import {
   type BeatExit,
   type Mission,
 } from "../mission";
-import { NIGHT_AT_THE_OPERA, getMission, listMissions } from "../missions";
+import { BATTLEFIELD_PLAYTEST, getMission } from "../missions";
 
 const demo: Mission = {
   id: "demo",
@@ -27,7 +27,7 @@ const demo: Mission = {
       type: "hook",
       title: "A",
       gmBrief: "",
-      objectives: ["Start the job"],
+      objectives: [{ key: "start", text: "Start the job" }],
       exits: [
         { to: "b", label: "go to b", sets: ["key"] },
         { to: "c", label: "locked shortcut", requires: ["key"] },
@@ -39,7 +39,7 @@ const demo: Mission = {
       title: "B",
       gmBrief: "",
       objectives: ["Do the thing"],
-      exits: [{ to: "c", label: "finish" }],
+      exits: [{ to: "c", label: "finish", completes: ["start", "b.0"] }],
     },
     { id: "c", type: "resolution", title: "C", gmBrief: "", exits: [] },
   ],
@@ -51,7 +51,7 @@ describe("startMission", () => {
     expect(rt.currentBeatId).toBe("a");
     expect(rt.status).toBe("active");
     expect(rt.completedBeats).toEqual([]);
-    expect(rt.objectives).toEqual([{ id: "a.0", text: "Start the job", status: "active" }]);
+    expect(rt.objectives).toEqual([{ id: "start", text: "Start the job", status: "active" }]);
   });
 });
 
@@ -96,67 +96,11 @@ describe("getBeat", () => {
   });
 });
 
-describe("mission registry", () => {
-  it("resolves A Night at the Opera and rejects unknown ids", () => {
-    expect(getMission("night-at-the-opera")).toBe(NIGHT_AT_THE_OPERA);
-    expect(listMissions().length).toBeGreaterThan(0);
+describe("what a mission id means", () => {
+  it("finds the harness's own and rejects unknown ids", () => {
+    expect(getMission(BATTLEFIELD_PLAYTEST.id)).toBe(BATTLEFIELD_PLAYTEST);
+    expect(validateMission(BATTLEFIELD_PLAYTEST)).toEqual([]);
     expect(() => getMission("nope")).toThrow(/No registered mission/);
-  });
-});
-
-describe("A Night at the Opera — content integrity", () => {
-  const m = NIGHT_AT_THE_OPERA;
-
-  it("has a valid start beat and unique beat ids", () => {
-    const ids = m.beats.map((b) => b.id);
-    expect(new Set(ids).size).toBe(ids.length);
-    expect(ids).toContain(m.startBeatId);
-  });
-
-  it("every exit points at an existing beat", () => {
-    const ids = new Set(m.beats.map((b) => b.id));
-    for (const beat of m.beats) {
-      for (const exit of beat.exits) {
-        expect(ids.has(exit.to)).toBe(true);
-      }
-    }
-  });
-
-  it("only Resolution beats are dead ends", () => {
-    for (const beat of m.beats) {
-      if (beat.type === "resolution") expect(beat.exits.length).toBe(0);
-      else expect(beat.exits.length).toBeGreaterThan(0);
-    }
-  });
-
-  it("is playable start-to-finish along the main line", () => {
-    let rt = startMission(m);
-    const mainLine = [
-      "hook",
-      "getting_tickets",
-      "night_at_opera",
-      "noodles_and_info",
-      "darkness_and_light",
-      "monster_hunt",
-      "epilogue",
-    ];
-    for (const to of mainLine) rt = advance(m, rt, to);
-    expect(rt.status).toBe("completed");
-    expect(isTerminal(currentBeat(m, rt))).toBe(true);
-    expect(rt.completedBeats).toContain("monster_hunt");
-  });
-
-  it("supports the optional professor branch shortcutting to the climax", () => {
-    let rt = startMission(m);
-    rt = advance(m, rt, "hook");
-    rt = advance(m, rt, "getting_tickets");
-    rt = advance(m, rt, "empty_office_hours");
-    expect(rt.flags).toContain("investigated_professor");
-    // From the office, the Crew can go straight for Ruthven.
-    rt = advance(m, rt, "monster_hunt");
-    expect(rt.flags).toContain("knows_ruthven");
-    rt = advance(m, rt, "epilogue");
-    expect(rt.status).toBe("completed");
   });
 });
 
@@ -166,14 +110,14 @@ describe("A Night at the Opera — content integrity", () => {
  */
 describe("runtimeAtBeat", () => {
   it("parks on the named beat with that beat's own objectives", () => {
-    const runtime = runtimeAtBeat(NIGHT_AT_THE_OPERA, "monster_hunt");
-    expect(runtime.currentBeatId).toBe("monster_hunt");
-    expect(runtime.missionId).toBe(NIGHT_AT_THE_OPERA.id);
-    expect(currentBeat(NIGHT_AT_THE_OPERA, runtime).id).toBe("monster_hunt");
+    const runtime = runtimeAtBeat(demo, "b");
+    expect(runtime.currentBeatId).toBe("b");
+    expect(runtime.missionId).toBe(demo.id);
+    expect(currentBeat(demo, runtime).id).toBe("b");
   });
 
   it("claims no history, because none was played", () => {
-    const runtime = runtimeAtBeat(NIGHT_AT_THE_OPERA, "monster_hunt");
+    const runtime = runtimeAtBeat(demo, "b");
     expect(runtime.completedBeats).toEqual([]);
     expect(runtime.branchChoices).toEqual({});
     expect(runtime.flags).toEqual([]);
@@ -183,14 +127,14 @@ describe("runtimeAtBeat", () => {
   it("produces a runtime the rest of the engine accepts", () => {
     // The point of going through the engine rather than hand-writing the object:
     // the exits read from it have to be real ones.
-    const runtime = runtimeAtBeat(NIGHT_AT_THE_OPERA, "monster_hunt");
-    const exits = availableExits(NIGHT_AT_THE_OPERA, runtime);
+    const runtime = runtimeAtBeat(demo, "b");
+    const exits = availableExits(demo, runtime);
     expect(exits.length).toBeGreaterThan(0);
     expect(exits.every((e) => typeof e.to === "string")).toBe(true);
   });
 
   it("throws on a beat the mission does not have", () => {
-    expect(() => runtimeAtBeat(NIGHT_AT_THE_OPERA, "not_a_beat")).toThrow();
+    expect(() => runtimeAtBeat(demo, "not_a_beat")).toThrow();
   });
 
   it("agrees with startMission when asked for the opening beat", () => {
@@ -404,7 +348,7 @@ describe("the offer a mission with no authored offer falls back to", () => {
   it("still asks for the objective in words, not the object holding it", () => {
     // The keyed objective form made `objectives[0]` an object. Read raw, the
     // pitch on the phone would have asked for "[object Object]".
-    expect(missionOffer(NIGHT_AT_THE_OPERA).ask).toBe("Recover Lucy Rhinemeyer");
+    expect(missionOffer(demo).ask).toBe("Start the job");
   });
 });
 
@@ -412,15 +356,15 @@ describe("a job played end to end", () => {
   it("finishes with its objective closed rather than eternally active", () => {
     // The regression in one test: walk the authored opener from its first beat
     // to its Resolution and count what settlement would count.
-    let runtime = startMission(NIGHT_AT_THE_OPERA);
+    let runtime = startMission(demo);
     const seen = new Set<string>();
-    while (!isTerminal(currentBeat(NIGHT_AT_THE_OPERA, runtime))) {
-      const exits = availableExits(NIGHT_AT_THE_OPERA, runtime);
+    while (!isTerminal(currentBeat(demo, runtime))) {
+      const exits = availableExits(demo, runtime);
       const exit = exits[0];
       expect(exit, `no exit from ${runtime.currentBeatId}`).toBeDefined();
       expect(seen.has(runtime.currentBeatId), "walked in a circle").toBe(false);
       seen.add(runtime.currentBeatId);
-      runtime = advance(NIGHT_AT_THE_OPERA, runtime, (exit as BeatExit).to);
+      runtime = advance(demo, runtime, (exit as BeatExit).to);
     }
     expect(runtime.status).toBe("completed");
     expect(runtime.objectives.length).toBeGreaterThan(0);

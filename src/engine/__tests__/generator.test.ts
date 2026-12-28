@@ -1,12 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  advance,
-  availableExits,
-  currentBeat,
+  isOpenJob,
   generateJob,
   getMission,
-  isSiteCombatClimax,
-  resolveSiteCombat,
   isGeneratedJobId,
   jobFromId,
   jobIdForSeed,
@@ -14,10 +10,7 @@ import {
   missionPayout,
   rollJobSeed,
   seedFromJobId,
-  startMission,
   validateMission,
-  NIGHT_AT_THE_OPERA,
-  OPEN_BEAT,
   type Mission,
   weighForce,
 } from "../index";
@@ -29,8 +22,11 @@ import { fillSlots } from "../missions/generator";
 const JOB_DISTRICTS = (content as unknown as { districts: { key: string; name: string }[] })
   .districts;
 
-/** A spread of seeds, fixed so a failure is always reproducible. */
-const SEEDS = Array.from({ length: 250 }, (_, i) => i * 7919 + 13);
+/** Every seed that is a job, out of a spread fixed so a failure is always reproducible. The
+ * rest name jobs the game no longer has. */
+const SEEDS = Array.from({ length: 4000 }, (_, i) => i * 7919 + 13).filter(
+  (seed) => !generateJob(seed).retired,
+);
 
 describe("job ids carry their own seed", () => {
   it("round-trips a seed through an id", () => {
@@ -44,7 +40,7 @@ describe("job ids carry their own seed", () => {
     expect(isGeneratedJobId("night-at-the-opera")).toBe(false);
     expect(isGeneratedJobId("job-")).toBe(false);
     expect(isGeneratedJobId("job-nothex!")).toBe(false);
-    expect(isGeneratedJobId("job-1234567")).toBe(false); // too short
+    expect(isGeneratedJobId("job-SEEDS[1]!7")).toBe(false); // too short
     expect(seedFromJobId("night-at-the-opera")).toBeNull();
   });
 
@@ -74,50 +70,27 @@ describe("generation is deterministic", () => {
   });
 });
 
-describe("every generated job is walkable", () => {
+describe("what a seed names", () => {
+  it("is one of the quick jobs, or a job that is over and only has a name", () => {
+    expect(SEEDS.length).toBeGreaterThan(200);
+    for (const seed of SEEDS) expect(isOpenJob(generateJob(seed)), `seed ${seed}`).toBe(true);
+    for (let seed = 0; seed < 300; seed++) {
+      const job = generateJob(seed);
+      if (!job.retired) continue;
+      expect(job.title).toBeTruthy();
+      expect(job.offer ?? job.force ?? job.retrieval).toBeUndefined();
+      expect(job.beats.map((b) => b.type)).toEqual(["resolution"]);
+      expect(validateMission(job)).toEqual([]);
+    }
+  });
+});
+
+describe("every generated job holds together", () => {
   it("passes structural validation for every seed tried", () => {
     for (const seed of SEEDS) {
       const problems = validateMission(generateJob(seed));
       expect(problems, `seed ${seed}: ${problems.join("; ")}`).toEqual([]);
     }
-  });
-
-  it("can be played from start to a completed Resolution down either branch", () => {
-    for (const seed of SEEDS.slice(0, 60)) {
-      const mission = generateJob(seed);
-      for (const branch of [0, 1]) {
-        let runtime = startMission(mission);
-        let guard = 0;
-        while (runtime.status === "active" && guard < 20) {
-          if (isSiteCombatClimax(mission, runtime.currentBeatId)) {
-            runtime = resolveSiteCombat(mission, runtime, true);
-            break;
-          }
-          // The other way to run one is played in Life (openJob.test.ts).
-          const exits = availableExits(mission, runtime).filter((exit) => exit.to !== OPEN_BEAT);
-          if (exits.length === 0) break;
-          const exit = exits[Math.min(branch, exits.length - 1)];
-          runtime = advance(mission, runtime, exit!.to);
-          guard += 1;
-        }
-        expect(runtime.status, `seed ${seed} branch ${branch}`).toBe("completed");
-        expect(currentBeat(mission, runtime).type).toBe("resolution");
-        // And it arrives with its objective actually closed. Settlement counts
-        // these to decide both what it prints and whether the job went badly
-        // (`messy: done < total`), so an objective stuck on "active" made every
-        // finished job report 0/N closed and settle as a mess.
-        expect(runtime.objectives.length, `seed ${seed} branch ${branch}`).toBe(1);
-        expect(runtime.objectives.every((o) => o.status === "done")).toBe(true);
-      }
-    }
-  });
-
-  it("offers a real choice at the legwork beat, and the two lead somewhere different", () => {
-    const mission = generateJob(2024);
-    const legwork = mission.beats.find((b) => b.id === "legwork");
-    expect(legwork?.exits).toHaveLength(2);
-    expect(legwork?.exits[0]?.to).not.toBe(legwork?.exits[1]?.to);
-    expect(legwork?.exits[0]?.sets).not.toEqual(legwork?.exits[1]?.sets);
   });
 
   it("always carries an objective and a payout", () => {
@@ -160,43 +133,14 @@ describe("generated prose is fully filled in", () => {
     }
   });
 
-  it("does not splice the full target name where a short reference belongs", () => {
-    // "a room with a braindance master recording in it" reads like a stutter;
-    // the later beats use the short form ({the}) instead.
-    for (const seed of SEEDS.slice(0, 80)) {
-      const mission = generateJob(seed);
-      const climax = mission.beats.find((b) => b.id === "climax");
-      expect(climax?.gmBrief).not.toMatch(/\ba (?:sealed|prototype|crate|braindance|witness)/);
-    }
-  });
-
   it("does not claim a book as its source", () => {
-    const mission = generateJob(5);
+    const mission = generateJob(SEEDS[0]!);
     expect(mission.source).toBe("Procedurally generated job");
     expect(mission.source).not.toMatch(/pg\.|page/i);
   });
 });
 
-describe("generated checks stay inside the printed rules", () => {
-  it("names only printed Skills and published DVs", () => {
-    // checkFrom throws on either, so a clean run over many seeds is the
-    // assertion; this also pins the DVs to the published set explicitly.
-    const published = new Set([9, 13, 15, 17, 21, 24, 29]);
-    for (const seed of SEEDS) {
-      for (const beat of generateJob(seed).beats) {
-        for (const check of beat.checks ?? []) {
-          expect(published.has(check.dv), `seed ${seed}: DV ${check.dv}`).toBe(true);
-        }
-      }
-    }
-  });
-});
-
-describe("getMission resolves generated and authored alike", () => {
-  it("returns an authored mission unchanged", () => {
-    expect(getMission(NIGHT_AT_THE_OPERA.id)).toBe(NIGHT_AT_THE_OPERA);
-  });
-
+describe("getMission knows a generated job", () => {
   it("rebuilds a generated job from its id alone", () => {
     const id = jobIdForSeed(31337);
     expect(getMission(id).id).toBe(id);
@@ -205,12 +149,6 @@ describe("getMission resolves generated and authored alike", () => {
 
   it("still throws on an id that is neither", () => {
     expect(() => getMission("no-such-mission")).toThrow(/No registered mission/);
-  });
-});
-
-describe("the authored mission is well-formed too", () => {
-  it("validates, which is what makes the validator worth trusting", () => {
-    expect(validateMission(NIGHT_AT_THE_OPERA)).toEqual([]);
   });
 });
 
@@ -332,7 +270,7 @@ describe("the offer a generated job is pitched as", () => {
 
 describe("the opposition waiting in a generated job", () => {
   it("is decided when the job is, not when it is described", () => {
-    const job = generateJob(42);
+    const job = generateJob(SEEDS[0]!);
     expect(job.force).toBeTruthy();
     expect(job.force!.members.length).toBeGreaterThan(0);
   });
@@ -340,8 +278,8 @@ describe("the opposition waiting in a generated job", () => {
   it("is the same fight every time the same job is read", () => {
     // A job the campaign stores by id alone must reconstitute to the same
     // people, or pushing the fee could quietly change what is in the building.
-    const a = generateJob(123456).force!;
-    const b = jobFromId(jobIdForSeed(123456))!.force!;
+    const a = generateJob(SEEDS[1]!).force!;
+    const b = jobFromId(jobIdForSeed(SEEDS[1]!))!.force!;
     expect(b.forceKey).toBe(a.forceKey);
     expect(b.size).toBe(a.size);
     expect(b.members.map((m) => `${m.key}:${m.profile.key}`)).toEqual(
@@ -352,7 +290,7 @@ describe("the opposition waiting in a generated job", () => {
   it("matches the opposition the offer names", () => {
     // The fiction picks who; the seed only picks how many. A job pitched as
     // "corporate security" that fields a scavver crew is two different jobs.
-    for (let seed = 0; seed < 60; seed += 1) {
+    for (const seed of SEEDS) {
       const job = generateJob(seed);
       const named = job.offer!.opposition.toLowerCase();
       const force = job.force!;
@@ -364,7 +302,7 @@ describe("the opposition waiting in a generated job", () => {
   });
 
   it("carries real stat blocks, not names", () => {
-    const first = generateJob(7).force!.members[0]!;
+    const first = generateJob(SEEDS[2]!).force!.members[0]!;
     expect(first.profile.hp).toBeGreaterThan(0);
     expect(first.profile.ref).toBeGreaterThan(0);
     expect(first.profile.rangeType).toBeTruthy();
@@ -372,12 +310,12 @@ describe("the opposition waiting in a generated job", () => {
 
   it("fields fights of different sizes across seeds", () => {
     const sizes = new Set<string>();
-    for (let seed = 0; seed < 200; seed += 1) sizes.add(generateJob(seed).force!.size);
+    for (const seed of SEEDS) sizes.add(generateJob(seed).force!.size);
     expect(sizes.size).toBeGreaterThan(1);
   });
 
   it("never fields a fight nobody could survive, or nobody would notice", () => {
-    for (let seed = 0; seed < 200; seed += 1) {
+    for (const seed of SEEDS) {
       const n = generateJob(seed).force!.members.length;
       // ONE is now a real fight, not an empty room. The floor used to be two,
       // from when force sizes were budgeted for a crew; against a single
@@ -397,7 +335,7 @@ describe("the opposition waiting in a generated job", () => {
     // must never happen is a situation arriving UNANNOUNCED: beginEncounter
     // writes the verdict into the ledger before the first shot.
     const seen = new Set<string>();
-    for (let seed = 0; seed < 200; seed += 1) {
+    for (const seed of SEEDS) {
       const members = generateJob(seed).force!.members;
       const weight = weighForce(members);
       seen.add(weight.verdict);

@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
-import { composeEvacuation, LAST_CALL_SITES } from "@/engine";
+import { LAST_CALL_SITES } from "@/engine";
+import { composeEvacuation } from "@/engine/__tests__/oldEvacuationScene";
 import { sceneReviewEncounter } from "@/features/dev/sceneReviewModel";
 import { CombatPortrait } from "../CombatPortrait";
 import { ShiftDiagram } from "../ShiftCharacter";

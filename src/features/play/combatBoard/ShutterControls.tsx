@@ -1,8 +1,6 @@
 import { DoorClosed, DoorOpen } from "lucide-react";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { WAREHOUSE_SHUTTER_HEIGHT, type ManifestLayout, type Point } from "@/engine";
 import type { RollRecord } from "../checkPrompt";
-import type { warehouseShutterPreview } from "../warehouseShutter";
 import { points } from "./boardGeometry";
 
 export function ShutterButton({
@@ -29,67 +27,6 @@ export function ShutterButton({
         )}
       </span>
     </button>
-  );
-}
-
-export function ShutterDialog({
-  preview,
-  busy,
-  stale,
-  error,
-  onClose,
-  onConfirm,
-}: {
-  preview: NonNullable<ReturnType<typeof warehouseShutterPreview>>;
-  busy: boolean;
-  stale: boolean;
-  error: Error | null;
-  onClose: () => void;
-  onConfirm: () => void;
-}) {
-  const distances = preview.exitDistances;
-  return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
-    >
-      <DialogContent className="combat-dialog">
-        <DialogTitle>Loading shutter</DialogTitle>
-        <DialogDescription>
-          {preview.open
-            ? "The loading aisle is open to both sides."
-            : "Raise the jammed shutter to open the shorter lane to the loading exit. Either side can use the opening."}
-        </DialogDescription>
-        {!preview.open && (
-          <div className="combat-terrain-action">
-            <strong>
-              {preview.skillName}
-              {preview.check
-                ? ` · DV ${preview.check.against} · ${preview.check.percent}% chance`
-                : ""}
-            </strong>
-            <span>Costs 1 Action. On failure the shutter stays closed.</span>
-            {distances && (
-              <span>
-                Distance to exit from here · {distances.closed} squares closed · {distances.open}{" "}
-                open
-              </span>
-            )}
-            {(error || stale || preview.refusal) && (
-              <span role="status">
-                {error?.message ??
-                  (stale ? "The battlefield changed. Inspect the control again." : preview.refusal)}
-              </span>
-            )}
-            <button type="button" disabled={busy || stale || !!preview.refusal} onClick={onConfirm}>
-              {busy ? "Resolving…" : "Roll and spend 1 Action"}
-            </button>
-          </div>
-        )}
-      </DialogContent>
-    </Dialog>
   );
 }
 

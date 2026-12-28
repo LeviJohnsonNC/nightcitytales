@@ -11,7 +11,6 @@
  */
 import type { MissionStatus } from "./campaign";
 import type { ForceSize, ThreatMember } from "./threats";
-import type { BeatTruth } from "./truth";
 
 export type BeatType = "background" | "hook" | "dev" | "opdev" | "cliff" | "climax" | "resolution";
 
@@ -63,8 +62,7 @@ export type Beat = {
    * Stage directions and what is OPENLY true — the tone to set, the geography
    * to frame, what the scene is. The beat's concealed facts do not belong here:
    * this string reaches the model every turn of the beat, so a twist written
-   * into it is a twist the narrator has been told and asked to sit on. Those
-   * go in `truths`.
+   * into it is a twist the narrator has been told and asked to sit on.
    */
   gmBrief: string;
   /**
@@ -81,12 +79,6 @@ export type Beat = {
    * different objective the moment one is inserted above it.
    */
   objectives?: (string | BeatObjective)[];
-  /**
-   * What this beat is holding back: the facts the player has no way of knowing
-   * yet, each with the Skill that would find it. Withheld from the prompt until
-   * discovered — see `truth.ts`.
-   */
-  truths?: BeatTruth[];
   checks?: BeatCheck[];
   opposition?: string[];
   /** True when this beat is a fight the combat engine resolves. */

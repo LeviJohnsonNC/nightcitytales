@@ -34,7 +34,7 @@ describe("what a job names", () => {
   it("names a building, not just a district", () => {
     // "A warehouse in Santo Domingo" is a set piece. "The Greenbox Storage
     // Units" is somewhere the player may already have been.
-    const withPlaces = Array.from({ length: 40 }, (_, seed) => generateJob(seed).offer)
+    const withPlaces = Array.from({ length: 700 }, (_, seed) => generateJob(seed).offer)
       .filter((offer) => !!offer)
       .filter((offer) => offer!.placeKey);
     expect(withPlaces.length).toBeGreaterThan(30);

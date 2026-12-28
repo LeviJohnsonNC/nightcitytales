@@ -103,9 +103,6 @@ export function readDispatch(value: unknown): DispatchState | undefined {
     result.escaped = { round: escaped.round, exit: escaped.exit };
   return Object.keys(result).length ? result : undefined;
 }
-export function dispatchCheck(move: DispatchMove) {
-  return rules.checks[move];
-}
 
 export type DispatchActor = { id: string; name: string; position: Point };
 export type DispatchSituation = {

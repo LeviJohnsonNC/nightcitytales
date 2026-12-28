@@ -1,18 +1,14 @@
 import { describe, expect, it } from "vitest";
-import type { CampaignEvent, CampaignNpc, CampaignVitals, FullCharacter } from "@/lib/backend";
-import { GUARDED_AT, SUSPICION_COOLS_AFTER_DAYS, generateCast, skillLevelFor } from "@/engine";
+import type { CampaignNpc, CampaignVitals, FullCharacter } from "@/lib/backend";
+import { skillLevelFor } from "@/engine";
 import {
   actorFor,
   localExpertIn,
   characterSummary,
   findNpcByKey,
   gmSkillList,
-  npcDispositionAfter,
   keySkills,
   suggestionInput,
-  jobOutcome,
-  npcSummaries,
-  recentEventLines,
 } from "../playModel";
 
 const full = {
@@ -192,84 +188,6 @@ describe("characterSummary", () => {
   });
 });
 
-describe("npcSummaries & recentEventLines", () => {
-  it("maps NPCs and recent events to compact forms", () => {
-    const npcs = npcSummaries(
-      [
-        {
-          name: "The Master",
-          disposition: 1,
-          status: "alive",
-          location: "Symphony Hall",
-        } as CampaignNpc,
-      ],
-      1,
-    );
-    expect(npcs[0]).toMatchObject({
-      name: "The Master",
-      disposition: 1,
-      notes: "at Symphony Hall",
-    });
-
-    const lines = recentEventLines([
-      { summary: "Campaign started in Night City.", type: "campaign_started" } as CampaignEvent,
-      { summary: null, type: "beat_advanced" } as CampaignEvent,
-    ]);
-    expect(lines).toEqual(["Campaign started in Night City.", "beat_advanced"]);
-  });
-
-  it("leaves the prompt rows out of the window it hands the GM", () => {
-    // A prompt is the row a dice card is rendered from, not a thing that
-    // happened in the fiction — and clicking three people on the board writes
-    // three of them. The window is eight lines wide, so left in they push the
-    // narration out of it and the GM starts the next turn having forgotten the
-    // scene. What actually happened arrives as the roll that resolves them.
-    const row = (type: string, summary: string) => ({ type, summary }) as CampaignEvent;
-    const lines = recentEventLines([
-      row("gm_narration", "The alley goes quiet."),
-      row("attack_prompt", "Attack Scav at 12m"),
-      row("attack_prompt", "Attack Booster at 9m"),
-      row("check_prompt", "Roll Perception"),
-      row("death_save_prompt", "Vela must roll a Death Save"),
-      row("attack", "Vela attacks Scav: HIT."),
-    ]);
-    expect(lines).toEqual(["The alley goes quiet.", "Vela attacks Scav: HIT."]);
-  });
-});
-
-describe("jobOutcome", () => {
-  it("is null while the job is still being played", () => {
-    expect(jobOutcome("active", "active")).toBeNull();
-    expect(jobOutcome("active", null)).toBeNull();
-  });
-
-  it("reports a completed job from the mission, not the campaign", () => {
-    // The campaign stays active across jobs — it is the character's run, so the
-    // job's own status is the only thing that says the job is done.
-    expect(jobOutcome("active", "completed")).toBe("completed");
-  });
-
-  it("reports death from the campaign, which death does close", () => {
-    expect(jobOutcome("lost", "active")).toBe("died");
-  });
-
-  it("treats death as final even on a job that reached its Resolution", () => {
-    expect(jobOutcome("lost", "completed")).toBe("died");
-  });
-
-  it("does not treat a failed or abandoned job as finished", () => {
-    expect(jobOutcome("active", "failed")).toBeNull();
-    expect(jobOutcome("active", "abandoned")).toBeNull();
-  });
-
-  it("only recognises statuses the campaigns table actually permits", () => {
-    // 'completed' and 'dead' were written here once; both violate the CHECK on
-    // campaigns.status, so neither may ever mean anything again.
-    expect(jobOutcome("completed", "active")).toBeNull();
-    expect(jobOutcome("dead", "active")).toBeNull();
-  });
-});
-
 describe("gmSkillList", () => {
   it("lists trained skills and the Basic Skills they are untrained in", () => {
     const list = gmSkillList(full);
@@ -286,9 +204,7 @@ describe("gmSkillList", () => {
 
 describe("suggestionInput", () => {
   it("sends an untagged suggestion as its plain label", () => {
-    expect(suggestionInput({ label: "Case the side entrance", skill: null })).toBe(
-      "Case the side entrance",
-    );
+    expect(suggestionInput({ label: "Case the side entrance" })).toBe("Case the side entrance");
   });
 
   it("carries a tagged suggestion's skill back as an engine note", () => {
@@ -321,117 +237,5 @@ describe("findNpcByKey", () => {
 
   it("returns null for someone the campaign has never met", () => {
     expect(findNpcByKey(npcs, "unknown-fixer", "Unknown Fixer")).toBeNull();
-  });
-});
-
-describe("npcSummaries", () => {
-  it("carries the stable key so the GM can name it back", () => {
-    const summaries = npcSummaries(
-      [
-        { npc_id: "trace-santiago", name: "Trace Santiago", disposition: 1, status: "alive" },
-      ] as unknown as CampaignNpc[],
-      1,
-    );
-    expect(summaries[0]).toMatchObject({ name: "Trace Santiago", key: "trace-santiago" });
-  });
-});
-
-describe("npcDispositionAfter", () => {
-  it("moves an NPC the campaign already knows", () => {
-    expect(npcDispositionAfter({ disposition: 1 }, -2)).toEqual({ disposition: -1, isNew: false });
-  });
-
-  it("starts a stranger from neutral", () => {
-    expect(npcDispositionAfter(null, 2)).toEqual({ disposition: 2, isNew: true });
-  });
-
-  it("bottoms out at hostile rather than running away", () => {
-    // A run of bad turns cannot drive someone to -12.
-    expect(npcDispositionAfter({ disposition: -3 }, -5).disposition).toBe(-3);
-  });
-
-  it("tops out at devoted", () => {
-    expect(npcDispositionAfter({ disposition: 3 }, 4).disposition).toBe(3);
-  });
-});
-
-describe("oracle rolls stay out of the rolling summary", () => {
-  const event = (type: string, summary: string): CampaignEvent =>
-    ({ type, summary }) as unknown as CampaignEvent;
-
-  it("keeps a secret roll out of what the GM is told happened recently", () => {
-    const lines = recentEventLines([
-      event("gm_narration", "The corridor is empty."),
-      event("oracle_secret", "Complication: 1d6(1) → The employer lied about something material."),
-      event("gm_narration", "A door closes somewhere below."),
-    ]);
-    expect(lines).toEqual(["The corridor is empty.", "A door closes somewhere below."]);
-  });
-
-  it("keeps an open roll out too — it is dice trace, not fiction", () => {
-    const lines = recentEventLines([
-      event("oracle_roll", "The street tonight: 1d6(2) = 2 → Nothing happens."),
-      event("life_narration", "Rain on the window."),
-    ]);
-    expect(lines).toEqual(["Rain on the window."]);
-  });
-});
-
-/**
- * A job used to reduce everyone in the room to a name, a number and a status,
- * so a fixer the character had spent a week reading arrived on a job as a
- * stranger. It carries the same public half Life does now — and no more.
- */
-describe("what a job is told about the people in the room", () => {
-  const member = generateCast({ seed: 0x9a1 })[0]!;
-
-  const rowFor = (over: Record<string, unknown> = {}): CampaignNpc =>
-    ({
-      npc_id: member.key,
-      name: member.name,
-      disposition: member.disposition,
-      status: "alive",
-      data: {
-        role: member.role,
-        standing: member.standing,
-        tie: member.tie,
-        dossier: member.dossier,
-        known: [],
-        ...over,
-      },
-    }) as unknown as CampaignNpc;
-
-  it("carries who they are and nothing they have not earned", () => {
-    const summary = npcSummaries([rowFor()], 1)[0]!;
-    expect(summary.standing).toBe(member.standing);
-    const rendered = JSON.stringify(summary);
-    expect(rendered).not.toContain(member.dossier.wants);
-    expect(rendered).not.toContain(member.dossier.fear);
-    expect(rendered).not.toContain(member.dossier.secret);
-    expect(rendered).not.toContain(member.dossier.breakingPoint);
-  });
-
-  it("carries exactly what has been learned, once it is learned", () => {
-    const summary = npcSummaries([rowFor({ known: ["wants"] })], 1)[0]!;
-    expect(summary.known).toHaveLength(1);
-    expect(JSON.stringify(summary)).toContain(member.dossier.wants);
-    expect(JSON.stringify(summary)).not.toContain(member.dossier.fear);
-  });
-
-  it("says they are guarded, and never how guarded", () => {
-    const summary = npcSummaries(
-      [rowFor({ suspicion: { points: GUARDED_AT + 3, onDay: 4 } })],
-      4,
-    )[0]!;
-    expect(summary.guarded).toBe(true);
-    expect(JSON.stringify(summary)).not.toContain(String(GUARDED_AT + 3));
-  });
-
-  it("lets suspicion cool between the ask and the job", () => {
-    const row = rowFor({ suspicion: { points: GUARDED_AT, onDay: 0 } });
-    expect(npcSummaries([row], 0)[0]!.guarded).toBe(true);
-    expect(
-      npcSummaries([row], SUSPICION_COOLS_AFTER_DAYS * GUARDED_AT)[0]!.guarded,
-    ).toBeUndefined();
   });
 });

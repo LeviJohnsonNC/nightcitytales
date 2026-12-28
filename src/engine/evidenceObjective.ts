@@ -83,20 +83,6 @@ export function readEvidence(
   return bound;
 }
 
-export function evidenceIntent(input: string): EvidenceCommand | null {
-  const command = input
-    .trim()
-    .replace(/^I\s+/i, "")
-    .replace(/[.!]+$/, "");
-  if (/^(secure|take|grab|pick up) (the )?(evidence|signed file|transfer order)$/i.test(command))
-    return "secure";
-  if (
-    /^(leave|escape|extract) with (the )?(file|evidence|signed file|transfer order)$/i.test(command)
-  )
-    return "escape";
-  return null;
-}
-
 /** A single service-door alert. Entering the threshold counts, starting
  * there or leaving it does not. The first guard's saved response disarms it. */
 export function chimePath(layout: EvidenceLayout, path: Point[], armed: boolean) {

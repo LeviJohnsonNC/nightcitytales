@@ -7,7 +7,6 @@ import {
   readContactEvent,
   readAppealEventData,
   readIntervention,
-  readEncounterId,
   readEncounterRecap,
   readRescueCombatEnd,
 } from "./ledger";
@@ -22,22 +21,6 @@ export function armorStoppedHit(hit: ReturnType<typeof readAttackEventData>) {
     !hit.criticalInjury &&
     !hit.bonusDamage
   );
-}
-
-/** Opening attacks may precede encounter_started. Match the actual fight and
- * victim, never the order in the log, a display name or a final HP total. */
-export function armorDebrief(events: readonly SettlementEvent[], ending: unknown) {
-  const encounterId = readEncounterId(ending);
-  if (!encounterId) return "";
-  const stops = events.filter((e) => {
-    if (e.type !== LEDGER_EVENTS.attack || readEncounterId(e.data) !== encounterId) return false;
-    const hit = readAttackEventData(e.data);
-    return hit?.playerTarget && armorStoppedHit(hit);
-  });
-  if (!stops.length) return "";
-  return stops.length === 1
-    ? "Your armor stopped one hit."
-    : "Your armor stopped " + stops.length + " hits.";
 }
 
 /** A hit, miss or attack on cover is one attempt. New receipts identify

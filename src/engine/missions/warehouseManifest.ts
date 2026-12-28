@@ -1,6 +1,4 @@
 import type { Mission } from "../mission";
-
-export const WAREHOUSE_OFFERED = "warehouse_manifest_offered";
 export const WAREHOUSE_BEAT = "receiving";
 const objective = { key: "deliver_manifest", text: "Deliver the warehouse manifest" };
 

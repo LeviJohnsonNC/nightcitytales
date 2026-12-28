@@ -1,7 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import {
   LAST_CALL_SITES,
-  composeEvacuation,
   seededRng,
   startEncounter,
   arenaFor,
@@ -9,6 +8,7 @@ import {
   type LastCallSite,
   type Combatant,
 } from "@/engine";
+import { composeEvacuation } from "@/engine/__tests__/oldEvacuationScene";
 import {
   LAST_CALL_ENFORCER as enforcer,
   LAST_CALL_LOOKOUT as lookout,

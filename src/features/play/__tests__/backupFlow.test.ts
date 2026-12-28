@@ -25,7 +25,7 @@ vi.mock("@/lib/backend", async (importOriginal) => ({
   }),
 }));
 
-const { arriveBackup: commitArrival, pendingBackupFrom } = await import("../backupFlow");
+const { arriveBackup: commitArrival } = await import("../backupFlow");
 const { BACKUP_TIERS, arenaFor, clampToArena, composeScene, readBattlefieldPositions } =
   await import("@/engine");
 import type { BackupCall, BackupTier } from "@/engine";
@@ -36,17 +36,6 @@ const tier = (name: string): BackupTier => {
   if (!found) throw new Error(`no tier ${name}`);
   return found;
 };
-
-const call = (over: Partial<BackupCall> = {}): BackupCall => ({
-  responseRoll: 2,
-  responded: true,
-  arrivalRoll: 3,
-  roundsUntilArrival: 3,
-  tier: BACKUP_TIERS[0]!,
-  tierUp: false,
-  groups: 1,
-  ...over,
-});
 
 function fight(playerAt: { x: number; y: number } | null): LiveEncounter {
   const body = (id: string, isPlayer: boolean) => ({
@@ -97,34 +86,6 @@ function fight(playerAt: { x: number; y: number } | null): LiveEncounter {
 beforeEach(() => {
   added.length = 0;
   saved.length = 0;
-});
-
-describe("pendingBackupFrom", () => {
-  it("is due on the current Round plus the rolled delay", () => {
-    expect(pendingBackupFrom(call({ roundsUntilArrival: 4 }), 3)).toEqual({
-      tierName: BACKUP_TIERS[0]!.name,
-      arrivesOnRound: 7,
-      groups: 1,
-    });
-  });
-
-  it("carries two groups when the call says two", () => {
-    expect(pendingBackupFrom(call({ groups: 2 }), 1)?.groups).toBe(2);
-  });
-
-  it("leaves nothing behind when nobody answered", () => {
-    expect(
-      pendingBackupFrom(
-        call({ responded: false, tier: null, roundsUntilArrival: null, groups: 0 }),
-        2,
-      ),
-    ).toBeNull();
-  });
-
-  it("leaves nothing behind for an incomplete answer", () => {
-    expect(pendingBackupFrom(call({ tier: null }), 2)).toBeNull();
-    expect(pendingBackupFrom(call({ roundsUntilArrival: null }), 2)).toBeNull();
-  });
 });
 
 function arriveBackup(input: {

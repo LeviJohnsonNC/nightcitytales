@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { dispatcherTurn } from "../dispatchRoute";
-import { DoorOpen, FileCheck2, FileText, LogOut, Route, Shield, Waypoints, X } from "lucide-react";
+import { DoorOpen, FileCheck2, FileText, LogOut, Route, Shield, X } from "lucide-react";
 import {
   evidencePosition,
   tileOf,
@@ -14,7 +14,7 @@ import {
   dispatchAudience,
   dispatchExitLabel,
 } from "@/engine/dispatch";
-import { fileStatus, trickNames } from "./dispatchCopy";
+import { fileStatus } from "./dispatchCopy";
 import { evidenceRouteLabels, type evidenceActions } from "../evidenceCombat";
 import type { BoardArena, Project } from "./boardTypes";
 import type { dispatchPins } from "./dispatchPins";

@@ -16,7 +16,7 @@
  * The other seven Roles are transcribed in the rules data but not modelled;
  * roleAbilityMechanics returns null for them rather than inventing anything.
  */
-import { defaultRng, rollDie, statSkillCheck, type CheckResult } from "./dice";
+import { defaultRng, rollDie } from "./dice";
 import type { RNG } from "./types";
 import rolesData from "@/data/rules/roles.json";
 
@@ -225,30 +225,6 @@ export function charismaticFavor(rank: number, audienceId: string): string | nul
   return tier[key] ?? null;
 }
 
-export type CharismaticImpactResult = CheckResult & {
-  audience: CharismaticAudience;
-  /** What this Rank can ask of that audience, or null when it reaches no further. */
-  favor: string | null;
-};
-
-/**
- * Winning a crowd over: Charismatic Impact Rank + 1d10 against the DV their
- * numbers set. There is no STAT and no Skill in this roll — the Rank is the
- * whole of it, which is what makes it the Rockerboy's own.
- */
-export function charismaticImpactCheck(
-  rank: number,
-  audienceId: string,
-  rng: RNG = defaultRng,
-): CharismaticImpactResult {
-  const audience = charismaticAudience(audienceId);
-  if (!audience) throw new Error(`Unknown audience "${audienceId}".`);
-  const result = statSkillCheck([{ label: "Charismatic Impact", value: Math.max(0, rank) }], rng, {
-    dv: audience.dv,
-  });
-  return { ...result, audience, favor: charismaticFavor(rank, audienceId) };
-}
-
 // ---------------------------------------------------------------------------
 // Lawman — Backup
 // ---------------------------------------------------------------------------
@@ -305,42 +281,6 @@ export type BackupCall = {
   /** How many groups arrive — two only at the Rank the rules name. */
   groups: number;
 };
-
-/**
- * Call it in. Roll equal to or under your Backup Rank on a d10 to get anyone at
- * all; then 1d6 for how many Rounds until they arrive, where a 6 sends a better
- * class of help. Nobody answering is not the end of it — the rules let you try
- * again next Turn, which is the caller's business, not this function's.
- */
-export function callBackup(rank: number, rng: RNG = defaultRng): BackupCall {
-  const responseRoll = rollDie(10, rng);
-  const responded = responseRoll <= Math.max(0, Math.trunc(rank));
-  if (!responded) {
-    return {
-      responseRoll,
-      responded: false,
-      arrivalRoll: null,
-      roundsUntilArrival: null,
-      tier: null,
-      tierUp: false,
-      groups: 0,
-    };
-  }
-
-  const arrivalRoll = rollDie(6, rng);
-  const base = backupTierFor(rank);
-  const bumped = arrivalRoll === (BACKUP?.call.tierUpOnArrivalRoll ?? 6);
-  const tier = (bumped ? backupTierAbove(base) : null) ?? base;
-  return {
-    responseRoll,
-    responded: true,
-    arrivalRoll,
-    roundsUntilArrival: arrivalRoll,
-    tier,
-    tierUp: bumped && tier !== base,
-    groups: rank >= (BACKUP?.call.twoGroupsAtRank ?? 10) ? 2 : 1,
-  };
-}
 
 // ---------------------------------------------------------------------------
 // Media — Credibility

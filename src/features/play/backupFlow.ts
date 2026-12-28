@@ -20,7 +20,6 @@ import {
   tileOf,
   type TileKey,
   joinEncounter,
-  type BackupCall,
   type BackupTier,
   type Combatant,
   type Point,
@@ -45,16 +44,6 @@ export type PendingBackup = {
   groups: number;
   callId?: string;
 };
-
-/** The state a call leaves behind for the encounter to honour. */
-export function pendingBackupFrom(call: BackupCall, currentRound: number): PendingBackup | null {
-  if (!call.responded || !call.tier || call.roundsUntilArrival === null) return null;
-  return {
-    tierName: call.tier.name,
-    arrivesOnRound: currentRound + call.roundsUntilArrival,
-    groups: call.groups,
-  };
-}
 
 /** One member of a Backup group, as a combatant. */
 function backupCombatant(

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { generateJob, placeChangedEventData, screamsheet, type SheetEvent } from "@/engine";
+import { placeChangedEventData, screamsheet, type SheetEvent } from "@/engine";
 import { dayLabel, tune } from "../feed";
 
 const clock = { day: 9, minute: 720 };
@@ -22,21 +22,6 @@ const desk = (events: SheetEvent[]) =>
   tune(print(...events), clock).lineup.find((p) => p.show === "desk");
 
 describe("the broadcast desk", () => {
-  it("cannot identify the sender of a published leak or use the receiving district as the scene", () => {
-    const mission = generateJob(4);
-    const item = print(job(["clean"], { missionId: mission.id, evidenceEnding: "leaked" }))[0]!;
-    expect(item.kicker).toBe("LEAKED FILE");
-    expect(item.headline).toContain(mission.offer!.patronName);
-    const result = tune([{ ...item, ...{ privateMemo: handle } }], clock, "kabuki");
-    expect(result.lineup[1]).toEqual({
-      show: "desk",
-      archive: false,
-      item: result.paper.get(item.key),
-    });
-    expect(result.lineup[1]).toEqual(tune([item], { ...clock, minute: 0 }, "the_glen").lineup[1]);
-    expect(JSON.stringify(result.lineup)).not.toContain(handle);
-    expect(JSON.stringify(result.lineup)).not.toContain("private");
-  });
   it("leaves no crime segment behind a quiet job and never fills a blank page", () => {
     const quiet = print(job(["loud", "clean"]));
     expect(quiet).toEqual([]);

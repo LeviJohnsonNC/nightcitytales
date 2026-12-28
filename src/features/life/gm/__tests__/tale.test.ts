@@ -7,6 +7,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   eventsHere,
+  generateJob,
   isTale,
   PLOTS,
   seededRng,
@@ -22,7 +23,7 @@ import { pendingChecksFrom } from "@/features/play/checkPrompt";
 import { rollPendingCheck } from "@/features/play/rollCheck";
 import type { Ground } from "../../__tests__/fightHarness";
 import { CAMPAIGN_ID, freshDb, type Db } from "../../__tests__/lifeTurnHarness";
-import { NEXT_JOB_SEED_FLAG, OPEN_JOB_OFFERED } from "../../hookOffer";
+import { NEXT_JOB_SEED_FLAG } from "../../hookOffer";
 import { storyCard } from "../../lifeStory";
 import type { GmAsk, GmTurn } from "../schema";
 
@@ -172,7 +173,18 @@ async function onTheWire(plot: string, n: number) {
   turns = [];
   packets = [];
   ground = { scene: null, fight: null };
-  flag(OPEN_JOB_OFFERED, true);
+  // Two of these come after a quick one, so they have had a quick one.
+  const quick = Array.from({ length: 200 }, (_, i) => generateJob(i)).find((m) => !m.retired)!;
+  db.situations.push({
+    ...({} as (typeof db.situations)[number]),
+    id: "had",
+    campaign_id: CAMPAIGN_ID,
+    situation_key: "hook_had",
+    category: "hook",
+    title: quick.title,
+    status: "resolved",
+    data: { missionId: quick.id },
+  });
   const { work } = await loadLife(CAMPAIGN_ID);
   const tie = work.ties[n % work.ties.length]!;
   const id = taleId({ plot, seed: 5000 + n * 77, tier: (n % 3) as TaleTier, tie, after: "Glass" });

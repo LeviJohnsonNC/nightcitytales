@@ -7,8 +7,7 @@ import {
   type ExtractionCommand,
   type Point,
 } from "@/engine";
-import { saveLiveEncounter, type LiveEncounter } from "@/features/campaign/encounterState";
-import { owesASave, snapshotFor, type CombatBundle } from "./combatOps";
+import { type LiveEncounter } from "@/features/campaign/encounterState";
 
 export function extractionActions(live: LiveEncounter, canAct: boolean) {
   const arena = battlefieldFor(live);
@@ -67,24 +66,4 @@ export function extractionActions(live: LiveEncounter, canAct: boolean) {
       return { path, exposed };
     },
   };
-}
-
-export async function commitExtractionCommand(bundle: CombatBundle, command: ExtractionCommand) {
-  const live = bundle.encounter;
-  if (!live?.origin) throw new Error("There is no extraction in progress.");
-  const actions = extractionActions(
-    live,
-    snapshotFor(bundle).turn.isPlayerTurn === true && !owesASave(bundle),
-  );
-  if (!actions) throw new Error("There is no contact here.");
-  const refusal = actions.refusal(command);
-  if (refusal) throw new Error(refusal);
-  if (command === "leave-together" || command === "leave-alone") {
-    await saveLiveEncounter({ ...live, state: { ...live.state, status: "resolved" } });
-    return;
-  }
-  const escort = { ...actions.escort };
-  if (command === "follow") escort.escortFollowing = true;
-  else delete escort.escortFollowing;
-  await saveLiveEncounter({ ...live, data: { ...live.data, [actions.contact.id]: escort } });
 }

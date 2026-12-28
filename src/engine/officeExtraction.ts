@@ -23,7 +23,6 @@ export type ExtractionLayout = {
   meeting?: ExtractionMeeting;
   securityDoorZone?: string;
 };
-export type SecurityDoorCommand = "close" | "open";
 export type ExtractionCommand = "follow" | "wait" | "leave-together" | "leave-alone";
 export type ExtractionOutcome = "escaped" | "withdrew" | "defeated";
 
@@ -79,12 +78,6 @@ export function readExtractionLayout(value: unknown, arena: Arena): ExtractionLa
       };
     }),
   };
-}
-
-export function officeSecurityDoorIntent(input: string): SecurityDoorCommand | null {
-  const match = /^(close|shut|open|reopen) (?:the )?security door[.!]*$/i.exec(input.trim());
-  if (!match) return null;
-  return /^(close|shut)$/i.test(match[1]!) ? "close" : "open";
 }
 
 export function officeSecurityDoor(

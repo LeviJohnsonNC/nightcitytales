@@ -16,7 +16,6 @@ import {
   THREAT_KEYS,
   THREAT_PROFILES,
   buildForce,
-  combatNumber,
   describeForce,
   forceFor,
   isThreatKey,
@@ -90,6 +89,9 @@ describe("the threat table", () => {
     expect(worstBoss).toBeGreaterThan(bestMook);
   });
 });
+
+const combatNumber = (p: (typeof THREAT_PROFILES)[number]) =>
+  (p.meleeWeapon ? (p.dex ?? p.ref) : p.ref) + p.attackSkill;
 
 describe("threatFor", () => {
   it("finds a profile the engine knows", () => {

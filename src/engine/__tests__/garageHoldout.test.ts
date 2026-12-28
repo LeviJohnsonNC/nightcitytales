@@ -3,8 +3,6 @@ import {
   advanceGarageRepair,
   readSceneCombatEnd,
   centreOf,
-  composeGarageHoldout,
-  GARAGE_LAYOUTS,
   GARAGE_LOOKOUT,
   garageEnemyIntent,
   GARAGE_RAIDER,
@@ -16,6 +14,7 @@ import {
   tileKey,
   tileOf,
 } from "@/engine";
+import { composeGarageHoldout, GARAGE_LAYOUTS } from "./oldGarageScene";
 
 describe.each(GARAGE_LAYOUTS)("$label", ({ seed }) => {
   const scene = composeGarageHoldout("test", "north_heywood", seed);

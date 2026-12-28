@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   arenaFor,
   BRAWLING_WEAPON,
-  composeEvacuation,
   composeWarehouseManifest,
   distractionBreaksWatch,
   EMPTY_TURN_ECONOMY,
@@ -20,6 +19,7 @@ import {
   type HeldAttack,
   type Point,
 } from "@/engine";
+import { composeEvacuation } from "@/engine/__tests__/oldEvacuationScene";
 import { sceneReviewEncounter } from "@/features/dev/sceneReviewModel";
 import { saveLiveEncounter, type LiveEncounter } from "@/features/campaign/encounterState";
 import { recordCombatMove, type EncounterCombatant } from "@/lib/backend";

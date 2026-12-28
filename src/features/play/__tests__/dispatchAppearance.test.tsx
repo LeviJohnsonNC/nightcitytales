@@ -14,12 +14,11 @@ import { expect, it } from "vitest";
 import {
   bindEvidence,
   composeAdventureScene,
-  composeEvacuation,
-  generateJob,
-  getBeat,
   LAST_CALL_SITES,
   type Point,
+  type SceneFacts,
 } from "@/engine";
+import { composeEvacuation } from "@/engine/__tests__/oldEvacuationScene";
 import { sceneReviewEncounter } from "@/features/dev/sceneReviewModel";
 import { CombatPortrait } from "../CombatPortrait";
 import { ShiftBadge, ShiftDiagram } from "../ShiftCharacter";
@@ -35,18 +34,31 @@ import { dispatchGuards } from "../dispatchAppearance";
 import { dispatchCues, dispatchReply } from "../dispatchCues";
 import { fieldLook, shiftLook } from "../lastCallAppearance";
 
+/** The office one of the old jobs was fought in. A fight saved there still draws. */
+const OFFICE: SceneFacts = {
+  locationType: "office",
+  label: "Dispatch office",
+  crowd: "none",
+  entities: [
+    { id: "dispatcher", name: "Luz Varela", role: "worker" },
+    { id: "ganger_1", name: "Ganger 1", role: "guard" },
+    { id: "ganger_2", name: "Ganger 2", role: "guard" },
+  ],
+  objects: [{ id: "desk", kind: "workstation", label: "Transfer desk" }],
+  entrances: [{ id: "staff", kind: "service", label: "Staff entrance" }],
+  relationships: [
+    { entity: "dispatcher", relation: "works_at", target: "desk" },
+    { entity: "ganger_1", relation: "guards", target: "staff" },
+  ],
+};
+
 function office() {
-  const mission = generateJob(37587);
   const scene = composeAdventureScene({
     identity: "dispatch",
     locationKey: "reclamation_zone",
     name: "Inquiry",
-    facts: getBeat(mission, "climax").scene,
-    enemies: mission.force!.members.map(({ key, name, profile }) => ({
-      key,
-      name,
-      profile: profile.key,
-    })),
+    facts: OFFICE,
+    enemies: [1, 2].map((n) => ({ key: `ganger_${n}`, name: `Ganger ${n}`, profile: "ganger" })),
   })!;
   scene.context!.evidence = bindEvidence(scene.layout.arena, scene.context!);
   const live = sceneReviewEncounter(scene);

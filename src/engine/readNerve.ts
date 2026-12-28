@@ -1,8 +1,3 @@
-import type { ContactField } from "./closeContact";
-import { currentCombatant, turnDeathSaveOwed } from "./encounter";
-import { socialSide } from "./intervention";
-import { opposedPercent } from "./checkOdds";
-import { shotObstacles } from "./cover";
 import { mentalityFor, mentalityRow, MENTALITIES, type Mentality } from "./morale";
 import type { ThreatProfile } from "./threats";
 import { GARAGE_LOOKOUT, GARAGE_LOOKOUT_MORALE } from "./garageHoldout";
@@ -54,48 +49,4 @@ export function nerveTell(insight: Insight) {
       : "won’t withdraw on a Morale roll")
   );
 }
-
-type Field = ContactField & { data: Record<string, { nerve?: NerveRead }> };
 export type Perception = { emp: number; humanPerception: number };
-
-// A silent read, not an appeal. No hearing requirement, no target through walls.
-// Only the visible opposition can contest it or be learned about.
-export function nervePreview(field: Field, profile: Perception) {
-  const { state, data, arena, cover } = field;
-  const actor = currentCombatant(state);
-  if (!actor?.isPlayer || state.status !== "active") return;
-  const player = data[actor.id]!;
-  const seen = state.order.flatMap((id) => {
-    const c = state.combatants[id],
-      row = data[id];
-    if (
-      !c ||
-      !row ||
-      c.side !== "hostile" ||
-      c.defeated ||
-      c.hp <= 0 ||
-      shotObstacles(arena, player.position, row.position, cover).length
-    )
-      return [];
-    return [{ id, name: c.name, defense: socialSide(c, "REF", c.ref, "Resolve", row.attackSkill) }];
-  });
-  const strongest = seen.slice().sort((a, b) => b.defense.base - a.defense.base)[0];
-  const a = socialSide(actor, "EMP", profile.emp, "Human Perception", profile.humanPerception);
-  const turn = player.turn;
-  const locked = player.nerve
-    ? "You already sized up the opposition this fight."
-    : actor.hp <= 0 || actor.defeated || turnDeathSaveOwed(state)
-      ? "You cannot act right now."
-      : turn?.round === state.round && (turn.actionUsed || turn.shotsThisRound)
-        ? "Needs an unused Action."
-        : null;
-  return {
-    actor,
-    seen,
-    strongest,
-    a,
-    locked,
-    reason: locked ?? (!strongest ? "Get a clear view of at least one opponent first." : null),
-    percent: strongest && opposedPercent(a.base, strongest.defense.base),
-  };
-}

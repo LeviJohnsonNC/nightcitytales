@@ -114,7 +114,6 @@ import { fieldLook } from "./lastCallAppearance";
 import { raisedKind } from "./people/appearance";
 import { useMovementOverlay } from "./combatBoard/useMovementOverlay";
 import { pitchPosition, type DispatchPlan } from "@/engine/dispatch";
-import { dispatchOfficeState } from "./dispatchCombat";
 import { DispatchEffects } from "./combatBoard/DispatchEffects";
 import { ActorMarkersLayer } from "./combatBoard/ActorMarkersLayer";
 import { CombatReadout } from "./combatBoard/CombatReadout";
@@ -1938,9 +1937,7 @@ export function CombatBoard({
           )}
           <div
             hidden={!!evacuation?.walkOut && interaction.type === "idle"}
-            data-move-preview={
-              interaction.type === "move-preview" ? "" : undefined
-            }
+            data-move-preview={interaction.type === "move-preview" ? "" : undefined}
             className={`combat-map-hint ${feedback ? "has-feedback" : ""}`}
           >
             {feedback && !playback && (

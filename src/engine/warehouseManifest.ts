@@ -1,6 +1,5 @@
 import { rectContains, type Arena, type Point, type Rect } from "./battlefield";
 import { rectInside } from "./sceneEnvironment";
-import shutterRules from "@/data/rules/warehouse-shutter.json";
 import type { CoverDamage } from "./cover";
 import {
   besideGridRect,
@@ -24,14 +23,8 @@ export type ManifestLayout = {
   exit: Point[];
   shutter?: { rect: Rect; panel: Point };
 };
-
-export const WAREHOUSE_SHUTTER_CHECK = { skillId: shutterRules.skillId, dv: shutterRules.dv };
 export const WAREHOUSE_SHUTTER_ID = "warehouse_loading_shutter";
 export const WAREHOUSE_SHUTTER_HEIGHT = 2.4;
-
-export function warehouseShutterIntent(input: string): boolean {
-  return /^(open|raise|unjam|try to open) (the )?(loading )?shutter[.!]*$/i.test(input.trim());
-}
 
 /** Derive live collision from the saved layout and the committed interaction. */
 export function warehouseGround(arena: Arena, shutterOpen: boolean): Arena {
@@ -155,18 +148,6 @@ export type ManifestCommand = "pickup" | "extract" | "withdraw" | "finish";
 
 export function manifestOutcome(value: unknown): ManifestOutcome | null {
   return value === "delivered" || value === "withdrew" || value === "defeated" ? value : null;
-}
-
-export function manifestCommand(input: string): ManifestCommand | null {
-  const words = input
-    .trim()
-    .toLowerCase()
-    .replace(/[.!]+$/, "");
-  if (/^(take|pick up|grab) (the )?(warehouse )?manifest$/.test(words)) return "pickup";
-  if (/^(extract|leave with (the )?manifest)$/.test(words)) return "extract";
-  if (/^(withdraw|leave empty-handed)$/.test(words)) return "withdraw";
-  if (/^finish (the )?recovery$/.test(words)) return "finish";
-  return null;
 }
 
 export function readManifestLayout(raw: unknown, arena: Arena): ManifestLayout {

@@ -26,8 +26,8 @@ export const theyWant = ({ fight, standoff }: Facing): string => {
   }[fight.wants];
 };
 
-export const howLong = ({ fight, standoff }: Facing): string =>
-  `${fight.again ? "They have dealt with you once already. " : ""}Fail ${{ 1: "once", 2: "twice" }[standoff.left] ?? `${standoff.left} times`}${
+export const howLong = ({ standoff }: Facing): string =>
+  `Fail ${{ 1: "once", 2: "twice" }[standoff.left] ?? `${standoff.left} times`}${
     standoff.left < standoff.patience ? " more" : ""
   }, and they swing first.`;
 

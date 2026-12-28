@@ -4,27 +4,17 @@ import {
   battlefieldResultText,
   composeWarehouseManifest,
   manifestAction,
-  manifestCommand,
   manifestGuardMove,
-  manifestPayment,
   manifestRoutes,
   readSceneManifest,
   reachableTiles,
   shotObstacles,
   tileKey,
   tileOf,
-  WAREHOUSE_MANIFEST,
-  validateMission,
   type Combatant,
 } from "../index";
 
 describe("the warehouse manifest", () => {
-  it("validates the mission and gives the delivery contract its actual fee", () => {
-    expect(validateMission(WAREHOUSE_MANIFEST)).toEqual([]);
-    expect(manifestPayment(575, true).paid).toBe(575);
-    expect(manifestPayment(575, false)).toMatchObject({ paid: 0, withheld: 575 });
-  });
-
   it("describes the player leaving with the signed original in the fight receipt", () => {
     const receipt = battlefieldResultText({
       battlefield: "Warehouse",
@@ -235,7 +225,7 @@ describe("the warehouse manifest", () => {
     expect(manifest.pickup).not.toContainEqual(hold);
   });
 
-  it("requires a paid Action beside the rack and explicit intent to abandon the manifest", () => {
+  it("requires a paid Action beside the rack", () => {
     const {
       layout: { arena },
     } = composeWarehouseManifest("test", "north_heywood", 0);
@@ -248,8 +238,6 @@ describe("the warehouse manifest", () => {
       uncontested: false,
       canAct: true,
     };
-    expect(manifestCommand("Take the manifest.")).toBe("pickup");
-    expect(manifestCommand("leave")).toBeNull();
     expect(manifestAction(input, "pickup")).toBeNull();
     expect(manifestAction({ ...input, actionReady: false }, "pickup")).toMatch(/one Action/);
     const door = { ...input, at: layout.exit[0]! };

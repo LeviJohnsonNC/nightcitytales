@@ -5,9 +5,8 @@ import {
   type Point,
   type PerformAttackResult,
 } from "@/engine";
-import { dispatchExitLabel, type DispatchMove } from "@/engine/dispatch";
+import { dispatchExitLabel } from "@/engine/dispatch";
 import type { CombatFrame, PlaybackFrame } from "./combatPlayback";
-import type { LiveEncounter } from "@/features/campaign/encounterState";
 
 export function attackImpact(result: PerformAttackResult, before: number, after: number) {
   if (!result.attack.hit) return "MISS";
@@ -37,50 +36,6 @@ export type ActingBeat = {
   speech?: string;
   face?: Point;
 };
-
-export function pitchBeat(
-  live: LiveEncounter,
-  move: DispatchMove,
-  success: boolean,
-): ActingBeat | undefined {
-  const witness = Object.values(live.data).find((d) => d.key === "dispatcher");
-  if (move === "handoff" && witness)
-    return {
-      kind: success ? "handoff" : "talk",
-      label: success ? "Passing the original" : "Handoff refused",
-      face: witness.position,
-    };
-  if (move === "bluff")
-    return { kind: "talk", label: success ? "Empty folder · Sold" : "Empty folder · Called out" };
-  if (move === "pocket")
-    return {
-      kind: "talk",
-      label: success ? "Under the desk · original secured" : "Exchange refused",
-      ...(witness ? { face: witness.position } : {}),
-    };
-  if (move === "alibi" || move === "lead" || move === "rift" || move === "sign") {
-    const labels = {
-      alibi: "Cover story",
-      lead: "False lead",
-      rift: "Seeds of distrust",
-      sign: "On the record",
-    };
-    return {
-      kind: "talk",
-      label: success ? labels[move] : move === "sign" ? "Signature refused" : "Lie exposed",
-    };
-  }
-  if (move === "report")
-    return { kind: "listen", label: success ? "On the record" : "Bluff called" };
-  if (move === "chime")
-    return { kind: "signal", label: success ? "Door chime armed" : "Chime failed" };
-  if (move === "scatter") return { kind: "talk", label: "Scattered papers" };
-  if (move === "talk" || move === "doubt" || move === "inspect" || move === "verify")
-    return { kind: "talk", label: success ? "They’re listening" : "No sale" };
-  if (move === "intercom" || move === "reinforcements" || move === "signal")
-    return { kind: "signal", label: success ? "Signal received" : "No agreement" };
-  return undefined;
-}
 
 /** Derive the closing shot from exactly the same result as the debrief.
  * A real exit is shown on the courier's own turn. Recovery is only possible

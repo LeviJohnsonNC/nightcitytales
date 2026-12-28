@@ -69,11 +69,6 @@ export function threatFor(key: string | null | undefined): ThreatProfile {
   return fallback;
 }
 
-/** ref + attackSkill: what the printed Backup ladder calls a Combat Number. */
-export function combatNumber(profile: ThreatProfile): number {
-  return (profile.meleeWeapon ? (profile.dex ?? profile.ref) : profile.ref) + profile.attackSkill;
-}
-
 // ---------------------------------------------------------------------------
 // Forces — who turns up together.
 // ---------------------------------------------------------------------------

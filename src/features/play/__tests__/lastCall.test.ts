@@ -2,31 +2,16 @@ import { describe, it, expect } from "vitest";
 import {
   LAST_CALL_SITES,
   LAST_CALL_CREW,
-  lastCallId,
-  lastCallMission,
-  composeEvacuation,
   onSquare,
   readSceneManifest,
   evacuationPath,
-  signalIntent,
   signalRefusal,
-  missionPayout,
-  WAREHOUSE_MANIFEST,
   type Signal,
 } from "@/engine";
-import { wireOfferFor } from "@/features/life/hookOffer";
+import { composeEvacuation } from "@/engine/__tests__/oldEvacuationScene";
 import { scenicTheme } from "../courtyard/scenicPresentation";
 
 describe.each(LAST_CALL_SITES)("Last Call · $name", (site) => {
-  it("posts the same authored Job and quoted fee through the ordinary wire until offered", () => {
-    const seed = 6 + LAST_CALL_SITES.indexOf(site) * 8;
-    const offer = (n: number, available: boolean) =>
-      wireOfferFor(n, null, {}, undefined, true, available);
-    expect(offer(seed, true).missionId).toBe(lastCallId(site));
-    expect(missionPayout(lastCallMission(site))).toMatchObject({ upfront: 0, onCompletion: 1000 });
-    expect(offer(seed, false).missionId).not.toBe(lastCallId(site));
-    expect(offer(4, true).missionId).toBe(WAREHOUSE_MANIFEST.id);
-  });
   it("freezes two distinct reachable pickups, three people and a real relay on the scenic floor", () => {
     for (const seed of ["marquee", "closing", "dawn"]) {
       const scene = composeEvacuation(seed, "north_heywood", site);
@@ -74,9 +59,6 @@ describe.each(LAST_CALL_SITES)("Last Call · $name", (site) => {
         expect(route("split", first!.squares)?.label).toBe(site.exits[1]);
         expect(route("split", [...first!.squares, ...second!.squares])).toBeNull();
       }
-      expect(signalIntent(layout, "I send the crew to " + site.exits[1] + ".")).toBe("secondary");
-      expect(signalIntent(layout, "split the crew")).toBe("split");
-      expect(signalIntent(layout, "send the crew to nowhere")).toBeNull();
       expect(signalRefusal(layout, arena.playerStart, undefined, "split", true, true)).toMatch(
         /Reach/,
       );

@@ -1,10 +1,5 @@
-import {
-  composeEvacuation,
-  EMPTY_TURN_ECONOMY,
-  LAST_CALL_SITES,
-  lastCallId,
-  weaponProfile,
-} from "@/engine";
+import { EMPTY_TURN_ECONOMY, LAST_CALL_SITES, lastCallId, weaponProfile } from "@/engine";
+import { composeEvacuation } from "../../src/engine/__tests__/oldEvacuationScene";
 import { sceneReviewEncounter } from "@/features/dev/sceneReviewModel";
 import { declareWatch } from "@/features/play/heldAction";
 import { CombatBoard } from "@/features/play/CombatBoard";
@@ -21,27 +16,6 @@ const live = sceneReviewEncounter(
 live.origin = { version: 1, missionId: lastCallId(site) };
 const weapon = weaponProfile("very_heavy_pistol");
 
-const protect = location.hash === "#protect";
-const grip = location.hash === "#grip";
-if (protect) live.data["player"]!.evacuationSignal = "primary";
-if (grip) {
-  live.state.round = 2;
-  live.data["player"]!.turn = {
-    round: 1,
-    actionUsed: true,
-    shotsThisRound: 0,
-    shotWeaponId: null,
-    metresMoved: 0,
-  };
-  live.data["raider_one"]!.grip = { round: 1, dex: 6, skill: 5, metres: 0, tested: true };
-}
-if (location.hash === "#contact" || protect || grip) {
-  live.data["player"]!.position = { x: 11, y: 13 };
-  live.data["raider_one"]!.position = { x: 13, y: 13 };
-  live.data["raider_two"]!.position = { x: 17, y: 13 };
-  live.state.order = ["player", ...live.state.order.filter((id) => id !== "player")];
-  live.state.activeIndex = 0;
-}
 if (location.hash === "#watch") {
   live.data["player"]!.position = { x: 11, y: 13 };
   live.state.order = ["raider_two", ...live.state.order.filter((id) => id !== "raider_two")];
@@ -124,34 +98,6 @@ export function SceneReview() {
       }}
       weaponId={weapon.itemId}
       onWeaponId={() => {}}
-      protection={
-        protect
-          ? {
-              voice: { cool: 6, persuasion: 5, acting: 3 },
-              idea: undefined,
-              close: () => {},
-              commit: ({ personId, targetId, method }) => {
-                location.hash = [personId, targetId, method].join("-");
-              },
-            }
-          : undefined
-      }
-      contact={{
-        profile: { dex: 6, brawling: 5, cool: 5, persuasion: 3 },
-        idea: undefined,
-        close: () => {},
-        commit: (choice) => {
-          location.hash =
-            "contact-" +
-            choice.kind +
-            "-" +
-            choice.targetId +
-            "-" +
-            choice.to?.x +
-            "-" +
-            choice.to?.y;
-        },
-      }}
       onHold={(choice) => {
         location.hash += "-hold-" + choice.targetId + "-" + choice.trigger;
       }}

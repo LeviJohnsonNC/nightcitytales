@@ -1,6 +1,3 @@
-import type { Mission } from "../mission";
-
-export const LAST_CALL_OFFERED = "last_call_offered";
 export const LAST_CALL_CREW = [
   { id: "shift_ren", name: "Ren Seo" },
   { id: "shift_kit", name: "Kit Flores" },
@@ -77,63 +74,3 @@ export type LastCallSite = (typeof LAST_CALL_SITES)[number];
 export const lastCallId = (site: LastCallSite) => "last_call_" + site.recipe;
 export const lastCallSite = (id?: string | null) =>
   LAST_CALL_SITES.find((site) => lastCallId(site) === id);
-
-export function lastCallMission(site: LastCallSite): Mission {
-  const goal = "bring_shift_home";
-  const ask = "Get Ren, Kit and Val out alive, then leave by either pickup.";
-  return {
-    id: lastCallId(site),
-    title: "Last Call · " + site.name,
-    source: "Night City Tales",
-    reward: {
-      eurobucksPerHead: 1000,
-      notes: "Paid when all three crew members and you make it out.",
-    },
-    offer: {
-      brokerName: "Your fixer",
-      brokerKey: "fixer",
-      brokerLine: "Work from your fixer.",
-      patronName: "Noa Calder",
-      patronOrg: "Night Shift Mutual",
-      district: "North Heywood",
-      districtKey: "north_heywood",
-      opposition: "Two raiders looking for the night crew.",
-      pitch: site.call + " " + ask,
-      ask,
-    },
-    startBeatId: "evacuate",
-    beats: [
-      {
-        id: "evacuate",
-        type: "climax",
-        title: "Get the shift out",
-        playerBrief: site.call,
-        gmBrief: "The saved encounter records each member of the night shift who gets out.",
-        encounter: true,
-        objectives: [{ key: goal, text: ask }],
-        exits: [
-          {
-            to: "escaped",
-            label: "Report the rescue",
-            requires: ["evac_escaped"],
-            completes: [goal],
-          },
-          {
-            to: "withdrew",
-            label: "Report the withdrawal",
-            requires: ["evac_withdrew"],
-            fails: [goal],
-          },
-          { to: "defeated", label: "Report the loss", requires: ["evac_defeated"], fails: [goal] },
-        ],
-      },
-      ...(["escaped", "withdrew", "defeated"] as const).map((id) => ({
-        id,
-        type: "resolution" as const,
-        title: id === "escaped" ? "The whole shift is out" : "End of shift",
-        gmBrief: "The crew’s fate is recorded in the battlefield report.",
-        exits: [],
-      })),
-    ],
-  };
-}

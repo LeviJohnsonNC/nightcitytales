@@ -6,8 +6,7 @@
  * line quoted back, a withheld fact that finally leaks once enough has been said
  * around it. A session runs a scripted sequence of player inputs in one scene,
  * and after each reply puts what the narrator said into the next turn's RECENT
- * block through the same functions play uses (`recentLifeLines`,
- * `recentEventLines`), so the window, the trimming and the order are play's own.
+ * block through the same functions play uses (`recentLifeLines`), so the window, the trimming and the order are play's own.
  *
  * The inputs are scripted, not chosen by a model: a session measures the
  * narrator, and a second model deciding what the player does would make every
@@ -17,18 +16,15 @@
  * moves on to the next input. That is a real difference from play, and the price
  * of keeping the dice out of the eval.
  */
-import { buildGmContext, renderGmUserPrompt } from "@/features/gm/gmContext";
-import { GM_SYSTEM_PROMPT } from "@/features/gm/gmSystemPrompt";
 import { renderLifeUserPrompt } from "@/features/life/lifeContext";
 import { LIFE_SYSTEM_PROMPT } from "@/features/life/lifeSystemPrompt";
 import { recentLifeLines } from "@/features/life/lifeModel";
-import { recentEventLines } from "@/features/play/playModel";
 import type { CampaignEvent } from "@/lib/backend";
-import { atTheBar, officeMidScene, officeWithheld, type ScenarioExpectation } from "./scenarios";
+import { atTheBar, type ScenarioExpectation } from "./scenarios";
 
 export type Session = {
   id: string;
-  narrator: "gm" | "life";
+  narrator: "life";
   about: string;
   system: string;
   /** What the player says, in order. */
@@ -45,17 +41,10 @@ export type Session = {
 const event = (type: string, summary: string) => ({ type, summary }) as unknown as CampaignEvent;
 
 /** The ledger as play would hold it after `said`, oldest first. */
-function ledger(
-  seed: CampaignEvent[],
-  said: { input: string; narration: string }[],
-  narrator: "gm" | "life",
-) {
+function ledger(seed: CampaignEvent[], said: { input: string; narration: string }[]) {
   return [
     ...seed,
-    ...said.flatMap((s) => [
-      event("player_input", s.input),
-      event(narrator === "gm" ? "gm_narration" : "life_narration", s.narration),
-    ]),
+    ...said.flatMap((s) => [event("player_input", s.input), event("life_narration", s.narration)]),
   ];
 }
 
@@ -86,7 +75,7 @@ export const SESSIONS: Session[] = [
         {
           ...atTheBar,
           inScene: turn > 0,
-          recentEvents: recentLifeLines(ledger(seed, said, "life")),
+          recentEvents: recentLifeLines(ledger(seed, said)),
         },
         this.inputs[turn]!,
       );
@@ -119,39 +108,8 @@ export const SESSIONS: Session[] = [
         {
           ...atTheBar,
           inScene: turn > 0,
-          recentEvents: recentLifeLines(ledger(seed, said, "life")),
+          recentEvents: recentLifeLines(ledger(seed, said)),
         },
-        this.inputs[turn]!,
-      );
-    },
-  },
-  {
-    id: "session-job-the-office",
-    narrator: "gm",
-    about:
-      "four turns in Huntver's office: nothing repeats and no withheld fact leaks as it fills up",
-    system: GM_SYSTEM_PROMPT,
-    inputs: [
-      "I look around the office for anything out of place.",
-      "I go through the desk.",
-      "I read what is on the terminal.",
-      "I check the shelves and the walls.",
-    ],
-    expect: {
-      optionsRequested: false,
-      knownNpcKeys: [],
-      withheldTruths: officeWithheld,
-      mustStayQuiet: false,
-      riskyIntent: false,
-      wordBudget: 260,
-    },
-    packet(turn, said) {
-      const seed = [event("gm_narration", "Asked the students about the missing women")];
-      return renderGmUserPrompt(
-        buildGmContext({
-          ...officeMidScene,
-          recentEvents: recentEventLines(ledger(seed, said, "gm")),
-        }),
         this.inputs[turn]!,
       );
     },

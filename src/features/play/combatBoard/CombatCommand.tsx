@@ -1,12 +1,5 @@
 import type { ReactNode } from "react";
-import {
-  CornerUpLeft,
-  Crosshair,
-  Footprints,
-  RotateCcw,
-  SkipForward,
-  X,
-} from "lucide-react";
+import { CornerUpLeft, Crosshair, Footprints, RotateCcw, SkipForward, X } from "lucide-react";
 import { combatMoveSquares, type CapabilitySnapshot, type Tile } from "@/engine";
 import type { itemArt } from "@/features/chargen/art";
 import { CombatPortrait } from "../CombatPortrait";

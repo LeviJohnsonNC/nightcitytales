@@ -152,9 +152,12 @@ describe("knownTerms", () => {
   });
 });
 
+/** One the game still has. */
+const QUICK = Array.from({ length: 200 }, (_, seed) => seed).find((s) => !generateJob(s).retired)!;
+
 describe("missionOffer", () => {
   it("reads a generated job's offer straight off the mission", () => {
-    const job = generateJob(0x5eed1234);
+    const job = generateJob(QUICK);
     const offer = missionOffer(job);
     expect(job.offer).toBeDefined();
     expect(offer.brokerName).not.toBe("");
@@ -167,13 +170,13 @@ describe("missionOffer", () => {
   });
 
   it("is as deterministic as the job it belongs to", () => {
-    const seed = 0x0badc0de;
+    const seed = QUICK;
     expect(missionOffer(generateJob(seed))).toEqual(missionOffer(generateJob(seed)));
     expect(jobIdForSeed(seed)).toBe(jobIdForSeed(seed));
   });
 
   it("names the same broker the mission's patron line credits", () => {
-    const job = generateJob(0x11223344);
+    const job = generateJob(QUICK);
     expect(job.patron).toContain(missionOffer(job).brokerName);
   });
 });

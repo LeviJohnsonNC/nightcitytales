@@ -84,18 +84,3 @@ export function MobileStatusBar({
     </div>
   );
 }
-
-/**
- * The action input, docked above the on-screen keyboard on a phone and left
- * exactly where it was on a desktop.
- */
-export function BottomDock({ children }: { children: ReactNode }) {
-  return (
-    <div
-      className="sticky bottom-0 z-20 -mx-4 border-t border-border bg-background/95 px-4 pt-3 backdrop-blur lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0 lg:pt-0 lg:backdrop-blur-none"
-      style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
-    >
-      {children}
-    </div>
-  );
-}

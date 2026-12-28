@@ -48,4 +48,3 @@ it("rejects a different speaker, a different seller, a purchase and made-up pitc
   expect(req.prompt).not.toMatch(/warms|cools|discountPercent|attempts/);
   expect(() => req.schema.parse({ ...pitch, price: 0 })).toThrow();
 });
-

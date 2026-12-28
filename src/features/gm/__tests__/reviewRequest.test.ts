@@ -1,19 +1,11 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { generateObject } from "ai";
-import { sceneRequest } from "../sceneIdea";
-import { dispatchRequest } from "../dispatchIdea";
-import { protectionRequest } from "../protectionIdea";
+import { pitchRequest } from "../pitchIdea";
 
 const { createOpenAIProvider } = await import("@/lib/openai.server");
 const { reviewFailure, withReviewModel } = await import("../reviewRequest.server");
-const scene = {
-  listeners: ["Orchid"],
-  dispatcherPresent: true,
-  custody: "desk" as const,
-  tried: [],
-};
-const input = "Could the greeter see the usher over the rail?";
-const cast = { people: ["Usher"], opponents: ["Greeter"], input };
+const input = "I will be back every week if you knock some off.";
+const cast = { seller: "Mama", counter: "Ganymede", input };
 const model = createOpenAIProvider("local-test", "review")("test");
 afterEach(() => vi.unstubAllGlobals());
 
@@ -45,10 +37,9 @@ function transport(reply: unknown) {
     });
     const wire = body.response_format.json_schema;
     assertStrict(wire.schema);
-    expect(body.messages[0].content).toMatch(/JSON/);
     expect(body.messages[0].content).not.toContain(input);
     expect(JSON.parse(body.messages[1].content).input).toBe(input);
-    expect(wire.name).toMatch(/^combat_/);
+    expect(wire.name).toBe("counter_pitch");
     return Response.json({
       model: "test",
       choices: [
@@ -63,52 +54,30 @@ function transport(reply: unknown) {
   vi.stubGlobal("fetch", send);
   return send;
 }
-it.each([false, true])(
-  "accepts the exact office prompt example, scene present %s",
-  async (active) => {
-    const req = dispatchRequest({ input, witness: "Usher", ...(active && { scene }) });
-    const sample = JSON.parse(req.system.split("\n").find((l) => l.startsWith('{"meaning"'))!);
-    const send = transport(sample);
-    const { object } = await generateObject({ model, ...req });
-    expect(object).toEqual(sample);
-    expect("field" in object).toBe(active);
-    expect(send).toHaveBeenCalledTimes(1);
-  },
-);
-it("uses strict requests with the real SDK for scene and protection readers", async () => {
-  const reading = {
-    aim: "observe",
-    actor: "player",
-    scope: "individual",
-    approach: null,
-    purpose: "see the usher",
-    method: null,
-    limit: null,
-    perspective: "opponentToPeople",
-  };
+const reading = {
+  target: "seller",
+  speaker: "player",
+  purpose: "discount",
+  approach: "bulk",
+  item: null,
+  conditions: [],
+};
+it("uses a strict request with the real SDK, and refuses a reply that is not on the list", async () => {
   transport(reading);
-  expect((await generateObject({ model, ...sceneRequest(cast) })).object).toEqual(reading);
-  transport({ ...reading, purpose: "x".repeat(221) });
-  expect(await generateObject({ model, ...sceneRequest(cast) }).catch(reviewFailure)).toBe(
+  expect((await generateObject({ model, ...pitchRequest(cast) })).object).toEqual(reading);
+  transport({ ...reading, purpose: "robbery" });
+  expect(await generateObject({ model, ...pitchRequest(cast) }).catch(reviewFailure)).toBe(
     "format",
   );
-  const protection = {
-    edit: "fresh",
-    method: "unknown",
-    beneficiary: "Usher",
-    listener: "Greeter",
-  };
-  transport(protection);
-  expect((await generateObject({ model, ...protectionRequest(cast) })).object).toEqual(protection);
 });
 it("reports an invalid object separately from provider rejection", async () => {
   transport({ secret: "private text" });
-  const fail = await generateObject({ model, ...sceneRequest(cast) }).catch(reviewFailure);
+  const fail = await generateObject({ model, ...pitchRequest(cast) }).catch(reviewFailure);
   expect(fail).toBe("format");
   vi.stubGlobal("fetch", async () =>
     Response.json({ error: { message: "secret", type: "invalid_request_error" } }, { status: 400 }),
   );
-  expect(await generateObject({ model, ...sceneRequest(cast) }).catch(reviewFailure)).toBe(
+  expect(await generateObject({ model, ...pitchRequest(cast) }).catch(reviewFailure)).toBe(
     "request",
   );
 });

@@ -206,17 +206,6 @@ export function signalRefusal(
   return null;
 }
 
-export function signalIntent(layout: EvacuationLayout, input: string): Signal | null {
-  const text = input
-    .trim()
-    .toLowerCase()
-    .replace(/^i /, "")
-    .replace(/[.!]+$/, "");
-  if (text === "split the crew") return "split";
-  const index = layout.exits.findIndex((e) => text === "send the crew to " + e.label.toLowerCase());
-  return index < 0 ? null : SIGNALS[index]!;
-}
-
 type CrewState = {
   key: string;
   position: Point;
@@ -298,15 +287,4 @@ export function rescueRadioCall({ kind, pickup }: NonNullable<EvacuationResult["
     : kind === "exposed"
       ? "The enforcer saw through the false call for " + pickup + "."
       : "The lookout called out " + pickup + ".";
-}
-
-export function rescueRadioLine(result: EvacuationResult) {
-  if (!result.radio) return null;
-  const lead = rescueRadioCall(result.radio);
-  const { pickup } = result.radio;
-  const routes = new Set(result.crew.map((person) => person.safe?.via));
-  if (routes.has(undefined)) return lead;
-  if (routes.size > 1) return lead + " The shift got out through both pickups.";
-  const exit = result.crew[0]?.safe?.via;
-  return exit && exit !== pickup ? lead + " The whole shift got out through " + exit + "." : lead;
 }

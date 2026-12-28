@@ -276,10 +276,7 @@ export function characterSummary(
  * clicking it must not degrade into plain prose the model may narrate away: the
  * tag is passed back as an engine note. An untagged suggestion is just its label.
  */
-export function suggestionInput(suggestion: {
-  label: string;
-  skill?: string | null;
-}): string {
+export function suggestionInput(suggestion: { label: string; skill?: string | null }): string {
   const skill = suggestion.skill?.trim();
   if (!skill) return suggestion.label;
   return `${suggestion.label}\n(ENGINE: this action leans on ${skill}. If it can plausibly fail, propose a skill_check with that skillId and a DV from the published table, and stop.)`;

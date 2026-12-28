@@ -15,8 +15,7 @@ import {
   standingGarageHostiles,
   type GarageCommand,
 } from "@/engine";
-import { saveLiveEncounter, type LiveEncounter } from "@/features/campaign/encounterState";
-import { owesASave, snapshotFor, type CombatBundle } from "./combatOps";
+import { type LiveEncounter } from "@/features/campaign/encounterState";
 
 export function garageActions(live: LiveEncounter, canAct: boolean) {
   const layout = battlefieldFor(live).environment?.garageHoldout;
@@ -90,27 +89,5 @@ export function visibleGaragePlans(
     return plan
       ? [{ ...plan, id, name: actor.name, lookout: data.key === GARAGE_LOOKOUT, at }]
       : [];
-  });
-}
-
-export async function commitGarageExit(bundle: CombatBundle, command: GarageCommand) {
-  const live = bundle.encounter;
-  if (!live?.origin || live.state.status !== "active")
-    throw new Error("The garage fight has ended.");
-  const actions = garageActions(
-    live,
-    snapshotFor(bundle).turn.isPlayerTurn === true && !owesASave(bundle),
-  );
-  if (!actions) throw new Error("There is no garage exit here.");
-  const refusal = actions.refusal(command);
-  if (refusal) throw new Error(refusal);
-  await saveLiveEncounter({
-    ...live,
-    state: { ...live.state, status: "resolved" },
-    ...(command === "escaped"
-      ? {
-          data: { ...live.data, [actions.player.id]: { ...actions.data, garageEscaped: true } },
-        }
-      : {}),
   });
 }
