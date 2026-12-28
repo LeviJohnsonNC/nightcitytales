@@ -1,4 +1,4 @@
-**Models · 2026-12-28 05:52:02 UTC** · codex/night-city-character-models from e1928373, checked through 4f74adc4. [Evidence and checkpoints](character-models/PROGRESS.md). Give human cast and guests distinct bearing, expressions and safe motion. Address apartment shadows and camera scale, phone checks, final model review, ten fresh role stills, full local and remote validation, gallery and films. Ready #597 for owner review.
+**Models · 2026-12-28 05:58:15 UTC** · codex/night-city-character-models from e1928373, checked through 786b7aa4. [Evidence and checkpoints](character-models/PROGRESS.md). Separate a bare fist from a grip, improve contact and silhouette shadows in the apartment, inspect footwear and the remaining weak combinations, review the real phone layouts and scenes, regenerate portraits, run full verification and finish #597 gallery, film and owner review.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

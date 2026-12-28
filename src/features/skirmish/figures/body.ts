@@ -27,7 +27,7 @@ import {
   type V,
 } from "@/features/play/people/frames";
 import { skeleton, type Bent, type Skeleton } from "@/features/play/people/skeleton";
-import { freeHands, atEase, inStride, onGuard, expression, type Bearing } from "./bearing";
+import { freeHands, atEase, inStride, onGuard, expression, rhythm, type Bearing } from "./bearing";
 import { FollowThrough, coatBones } from "./drape";
 import { gait, strideOf } from "./gait";
 import { AMBLE, stroll, strollOf } from "./stroll";
@@ -132,6 +132,7 @@ export class Body {
       this.quiet,
       this.sleeping || !!this.rag,
       this.idleAt,
+      this.strolls ? "home" : this.move ? "aim" : this.mode,
     );
   }
   /** Seconds they have been walking, this time. */
@@ -592,14 +593,7 @@ export class Body {
         if (this.strolls && this.idleAt !== null)
           atEase(row, this.bearing, this.idleAt, this.quiet);
         else if (!this.strolls)
-          onGuard(
-            row,
-            this.bearing,
-            this.quiet ? 0 : this.lived,
-            this.mode,
-            this.kind,
-            this.behind,
-          );
+          onGuard(row, this.bearing, this.lived, this.mode, this.kind, this.behind, this.quiet);
       }
       if (!this.quiet) this.breathe(row);
       if (this.brace && !this.behind && (this.mode === "aim" || this.mode === "lowAim")) {
@@ -630,7 +624,7 @@ export class Body {
   private softLook = false;
   /** Alive, even when nothing is happening to them. */
   private breathe(row: Row) {
-    const t = this.bearing ? this.lived : this.clock / 1000;
+    const t = this.bearing ? rhythm(this.bearing, this.lived) : this.clock / 1000;
     const hard =
       this.mode === "stagger" ? 2.6 : this.mode === "calm" ? 0.7 : 1 + (this.bearing?.hurt ?? 0);
     const fast = this.mode === "stagger" ? 6.4 : this.manner === "rusher" ? 3.4 : 2.05;

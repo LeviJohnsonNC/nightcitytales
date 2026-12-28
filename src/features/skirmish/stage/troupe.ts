@@ -31,6 +31,7 @@ import {
   type Part,
 } from "../skirmishCast";
 import { bearing } from "../figures/bearing";
+import { castBearing } from "../figures/castBearing";
 import { Body, SQUARE } from "../figures/body";
 import { CUTS, type Limb, type Piece } from "../figures/gore";
 import { GATLING_AXIS, type Mode } from "../figures/moves";
@@ -221,6 +222,7 @@ export class Troupe {
         look.style?.wardrobe.attitude,
         this.told().injury,
       );
+    else if (!actor.thing) actor.body.bearing = castBearing(look, manner, f.id);
     this.actors.set(f.id, actor);
     return actor;
   }
@@ -528,8 +530,11 @@ export class Troupe {
         const state = this.told();
         const self = state.fighters[actor.id];
         body.quiet = !detailed;
-        if (self) body.bearing.hurt = 1 - self.hp / Math.max(1, self.hpMax);
-        body.bearing.injury = state.injury;
+        if (self)
+          body.bearing.hurt = Math.min(1, Math.max(0, 1 - self.hp / Math.max(1, self.hpMax)));
+        // The player's injury is global. An opponent's limp is already
+        // accounted for by their own gait and must never borrow that injury.
+        if (actor.id === "you") body.bearing.injury = state.injury;
       }
       const devices = actor.part.look.chrome?.devices;
       if (devices?.length) {

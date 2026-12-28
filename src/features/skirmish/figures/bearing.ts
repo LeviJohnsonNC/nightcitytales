@@ -1,4 +1,4 @@
-/** How the player carries themselves. Everything is downstream of the
+/** How people carry themselves. Everything is downstream of the
  * recorded action. The contacts in a stride and the muzzle during a shot
  * stay under the control of the original gait and action clips. */
 import type { CharacterId, Injury } from "@/engine/skirmish";
@@ -169,7 +169,14 @@ export type Bearing = {
   coat: boolean;
   injury: Injury | null;
   hurt: number;
+  /** Independent clocks for background movement only. */
+  offset?: number;
+  tempo?: number;
 };
+export function rhythm(p: Bearing, time: number) {
+  return time * (p.tempo ?? 1) + (p.offset ?? 0);
+}
+
 export function bearing(
   role: CharacterId,
   kit?: Equipment,
@@ -226,7 +233,8 @@ const character = {
 export function atEase(row: Row, p: Bearing, time: number, reduced = false) {
   const { load, mood, injury, hurt } = p;
   const style = character[mood];
-  const t = reduced ? 0 : time * style.cadence;
+  const t = reduced ? 0 : rhythm(p, time) * style.cadence;
+  const arrived = p.offset === undefined ? 1 : ease(time / 0.72);
   const shift = Math.sin(t * 0.78) * style.shift;
   const lean = style.hip + shift * 0.73;
   row[AT.hip] = lean * (1 - 0.35 * load);
@@ -269,10 +277,10 @@ export function atEase(row: Row, p: Bearing, time: number, reduced = false) {
     row[AT.left + 2]! += 0.064 + 0.025 * Math.sin(4.3 * t + 1);
   }
   const loop = t % 17.7;
-  const glance = hold(loop, 6.2, 9.1, 0.61) - hold(loop, 11.5, 14.05, 0.77);
+  const glance = arrived * (hold(loop, 6.2, 9.1, 0.61) - hold(loop, 11.5, 14.05, 0.77));
   row[AT.head]! += style.gaze * glance;
   row[AT.yaw]! += 8 * glance;
-  const gesture = hold(loop, 1.6, 4.95, 0.77);
+  const gesture = arrived * hold(loop, 1.6, 4.95, 0.77);
   if (gesture > 0 && injury !== "arm") {
     const wave = Math.sin(t * (p.role === "rockerboy" ? 8 : 6));
     const pose = HABITS[p.role].pose(wave, t);
@@ -386,11 +394,12 @@ export function onGuard(
   mode: Mode,
   kind: HeldKind | null,
   behind: boolean,
+  quiet = false,
 ) {
   if (behind || (mode !== "ready" && mode !== "calm" && mode !== "low")) return;
   const { load, hurt, injury, mood } = p;
   const style = character[mood];
-  const t = time * style.cadence;
+  const t = quiet ? 0 : rhythm(p, time) * style.cadence;
   const shift = Math.sin(t * 1.17);
   const settle = hold(t % 7.9, 2.15, 4.25, 0.63);
   const down = mode === "low";
@@ -432,8 +441,10 @@ const signs: Record<CharacterId, readonly number[]> = {
   nomad: [0.73, 0.78, 0.69, 0.51, 0.61, 0.56, 0.49, 0.44],
 };
 export function freeHands(p: Bearing, idleAt: number | null, quiet: boolean, out: Float32Array) {
-  const t = (idleAt ?? 0) * character[p.mood].cadence;
-  const gesture = quiet || p.injury === "arm" ? 0 : hold(t % 17.7, 1.6, 4.95, 0.77);
+  const t = rhythm(p, idleAt ?? 0) * character[p.mood].cadence;
+  const arrived = p.offset === undefined ? 1 : ease((idleAt ?? 0) / 0.72);
+  const gesture =
+    quiet || idleAt === null || p.injury === "arm" ? 0 : arrived * hold(t % 17.7, 1.6, 4.95, 0.77);
   for (let i = 0; i < 8; i++) {
     let extend = signs[p.role][i]!;
     if (p.role === "netrunner" && i < 3)
@@ -452,22 +463,47 @@ export function expression(
   quiet: boolean,
   asleep: boolean,
   idleAt: number | null,
+  mode: Mode | "home" = idleAt === null ? "ready" : "home",
 ): Expression {
   if (asleep) return [1, 0, 0, 0];
   if (quiet) return [0, 0, 0, 0];
+  const clock = rhythm(p, time);
   const blinkAt = (start: number) => {
-    const t = (time % 14.2) - start;
+    const t = (clock % 14.2) - start;
     return ease(t / 0.07) * (1 - ease((t - 0.084) / 0.13));
   };
   const blink = blinkAt(1.24) + blinkAt(5.9) + blinkAt(6.2) + blinkAt(10.87);
-  const { mood } = p;
-  const cycle = ((idleAt ?? time) * character[mood].cadence) % 17.7;
+  const { mood, hurt } = p;
+  // The eyes stay with the target through every aimed or recorded action.
+  const focus = mode === "aim" || mode === "lowAim";
+  const fear = mode === "fright" || mode === "yield";
+  const flinch = mode === "stagger";
+  const home = mode === "home";
+  const cycle = (rhythm(p, idleAt ?? time) * character[mood].cadence) % 17.7;
   const glance = hold(cycle, 6.06, 7.08, 0.18) - hold(cycle, 11.36, 12.6, 0.16);
-  const accent = hold(cycle, 1.63, 4.42, 0.52);
+  // Small refixations, with time to hold the new look before looking back.
+  const beat = clock % 6.43;
+  const seek = hold(beat, 0.68, 1.62, 0.085) - 0.8 * hold(beat, 3.42, 4.15, 0.096);
+  const accent =
+    home && idleAt !== null && p.injury !== "arm"
+      ? hold(cycle, 1.63, 4.42, 0.52) * ease(idleAt / 0.72)
+      : 0;
+  const strain = focus ? 0.91 : flinch ? 0.83 : fear ? 0 : home ? 0.06 : 0.44;
+  const brow = fear
+    ? 0.93
+    : accent * (mood === "watchful" ? -0.46 : 0.78) +
+      (focus ? 0 : seek * 0.14) -
+      strain -
+      hurt * 0.32;
+  const corner =
+    mood === "loose" ? 0.98 : mood === "restless" ? 0.44 : mood === "steady" ? 0.23 : 0.08;
   return [
-    blink,
-    glance * (idleAt === null ? 0.47 : 1),
-    idleAt === null ? -0.43 : (mood === "watchful" ? -0.46 : 0.56) * accent,
-    idleAt !== null && mood === "loose" ? accent : -p.hurt * 0.4,
+    Math.max(blink, flinch ? 0.58 : 0),
+    focus || flinch ? 0 : glance * (idleAt === null ? 0.47 : 1) + seek * 0.27,
+    Math.max(-1, brow),
+    Math.max(
+      -1,
+      accent * corner * (1 - hurt) - hurt * 0.51 - (flinch ? 0.57 : fear ? 0.54 : focus ? 0.34 : 0),
+    ),
   ];
 }

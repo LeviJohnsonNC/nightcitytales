@@ -2,12 +2,12 @@ import type { Injury } from "@/engine/skirmish";
 import type { Device } from "./chrome";
 import { BUILT, type HeldKind } from "../play/people/figureParts";
 import { unit } from "../play/people/frames";
-import type { Appearance } from "../play/people/appearance";
+import { castBearing } from "../skirmish/figures/castBearing";
 import { Studio, type Rgb } from "../skirmish/figures/studio";
 import { bearing } from "../skirmish/figures/bearing";
 import { changeHands, EXCHANGE } from "../skirmish/figures/handling";
 import { Body } from "../skirmish/figures/body";
-import { CAST, figureOf } from "../skirmish/skirmishCast";
+import { CAST, figureOf, type Look } from "../skirmish/skirmishCast";
 import { IDLE } from "../home/stage/acts";
 import { clothing } from "./dress";
 
@@ -88,14 +88,14 @@ export class Preview {
     gl.enable(gl.DEPTH_TEST);
   }
   async dress(
-    look: Appearance,
+    look: Look,
     pose: Pose = "still",
     injury: Injury | null = null,
     hurt = 0,
     weapon?: HeldKind | null,
   ) {
     const request = ++this.wanted;
-    const role = look.style?.role ?? "solo";
+    const manner = CAST[look.style?.role ?? look.signature ?? "solo"].manner;
     const kit = look.kit?.weapons;
     const kind =
       pose !== "ready" || weapon === null
@@ -110,9 +110,10 @@ export class Preview {
       "portrait",
     );
     if (request !== this.wanted) return;
-    const style = bearing(role, look.kit, look.style?.wardrobe.attitude, injury, hurt);
-    const spec = BUILT[body]!,
-      manner = CAST[role].manner;
+    const style = look.style
+      ? bearing(look.style.role, look.kit, look.style.wardrobe.attitude, injury, hurt)
+      : { ...castBearing(look, manner), injury, hurt };
+    const spec = BUILT[body]!;
     const previous = this.body;
     // Keep the exact stride, expression and spring offsets when the player
     // recolors the same garment. Respect pause even half way through a step.
@@ -122,7 +123,8 @@ export class Preview {
       previous.spec === spec &&
       previous.size === look.size &&
       previous.manner === manner &&
-      previous.bearing?.role === role &&
+      previous.bearing?.role === style.role &&
+      previous.bearing.offset === style.offset &&
       previous.bearing.mood === style.mood &&
       previous.bearing.injury === injury &&
       previous.bearing.hurt === hurt;

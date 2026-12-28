@@ -181,3 +181,9 @@ Next — Differentiate Rivet’s and Zero’s goggles, soften the spiked cut and
 4f74adc4 pushed with all 16 GitHub checks passing. Local follow-on adds mirrored goggle glass and standalone visor loading, spiky and tied hair, a separated suit scarf and tie, workwear and vest. Checked screenFixChk, leadDye, pressedB, collars2, scarves1. finishes found TS2554 in headgear earpiece, restored thicker visor support, regenerated and finishesB passed tsc, scoped ESLint (existing warning) and 45 tests.
 
 Next — Give human cast and guests distinct bearing, expressions and safe motion. Address apartment shadows and camera scale, phone checks, final model review, ten fresh role stills, full local and remote validation, gallery and films. Ready #597 for owner review.
+
+## 2026-12-28 05:58:15 UTC · codex/night-city-character-models at 786b7aa4
+
+786b7aa4 local lenses, hair and tailoring. The local follow-on now animates unarmed residents and all human combatants. Individual clocks drive glances, blink, breathing, brows, cheek and lip shapes, with a focus lock on shots and independent hurt. A fight regression verifies personal injuries, reduced motion and drones. Removed two nonexistent street costume ids after castStride typechecking. castStep 87 passed, then castStrideB typecheck, scoped ESLint (one pre-existing warning) and all 2,703 relevant tests passed. Checked castEyes1, castShiftA, unarm01 and fist0.
+
+Next — Separate a bare fist from a grip, improve contact and silhouette shadows in the apartment, inspect footwear and the remaining weak combinations, review the real phone layouts and scenes, regenerate portraits, run full verification and finish #597 gallery, film and owner review.

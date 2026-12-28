@@ -69,8 +69,13 @@ try {
       sheet.width = columns * stage.width;
       const compare = args.includes("compare");
       const { residentOf } = await import("/tools/art/models/residents.ts");
+      const times = args
+        .find((a) => a.startsWith("times="))
+        ?.slice(6)
+        .split(",")
+        .map(Number);
       const count =
-        list.length * angles.length +
+        list.length * angles.length * (times?.length ?? 1) +
         (compare ? list.filter((key) => key.startsWith("resident:")).length : 0);
       sheet.height = Math.ceil(count / columns) * stage.height;
       const pen = sheet.getContext("2d");
@@ -246,9 +251,24 @@ try {
           (model.hard && !preview.studio.models.bank.textures.has("ballistic"))
         )
           throw Error("Fallback used for " + key);
-        for (const angle of angles) {
-          preview.view(angle, !full, light, true);
-          capture(resident?.name ?? key, angle);
+        for (const time of times ?? [null]) {
+          // Sample the same idle, clock, fingers and expression as the live
+          // preview. Holding a static pose lets us inspect just the eyes.
+          const rig = preview.body;
+          if (time !== null) {
+            rig.quiet = false;
+            rig.lived = time;
+            if (pose === "idle" || args.includes("expression")) rig.idleAt = time;
+            if (params.has("mode")) {
+              rig.strolls = false;
+              rig.mode = params.get("mode");
+            }
+            if (pose !== "still") rig.settle();
+          }
+          for (const angle of angles) {
+            preview.view(angle, !full, light, true);
+            capture(resident?.name ?? key, time === null ? angle : time.toFixed(2) + "s");
+          }
         }
         subjects.push([key, model.plate, model.f.hair, model.wear]);
       }

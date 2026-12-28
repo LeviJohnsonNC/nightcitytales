@@ -16,6 +16,7 @@ import {
 import { BUILT } from "@/features/play/people/figureParts";
 import type { Bone } from "@/features/play/people/bones";
 import { bearing, type Bearing } from "@/features/skirmish/figures/bearing";
+import { castBearing } from "@/features/skirmish/figures/castBearing";
 import { Body, SQUARE, turnBy } from "@/features/skirmish/figures/body";
 import { HOOK, KICK, PUNCH, UPPERCUT } from "@/features/skirmish/figures/moves";
 import {
@@ -295,9 +296,7 @@ export class Person {
     this.pocket = look.signature === "solo" && !look.likeness;
     const pose = look.style
       ? bearing(look.style.role, look.kit, look.style.wardrobe.attitude, injury, hurt)
-      : this.pocket
-        ? bearing("solo")
-        : null;
+      : castBearing(look, manner);
     // An inventory refresh at the workbench should not make the player stand up.
     if (clothesOnly && this.body) {
       this.body.bearing = pose;
@@ -469,7 +468,7 @@ export class Person {
         if (this.pocket) body.as = pocket(this.still ? 0 : this.idle);
         else {
           body.idleAt = this.idle;
-          body.as = IDLE(body.bearing || this.still ? 0 : this.idle);
+          body.as = IDLE(0);
         }
       }
     }

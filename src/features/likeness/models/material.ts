@@ -70,9 +70,20 @@ void main() {
     }
   }
   if(int(material.z+.5)==${F.head}&&p.y>33.){
-    vec2 brow=(uv.xy-vec2(uv.x<448.?347.:548.,351.))/vec2(67.,22.);
-    vec2 mouth=(uv.xy-vec2(uv.x<448.?381.:514.,602.))/vec2(33.,21.);
-    local.z+=expression.z*1.72*exp(-dot(brow,brow))+expression.w*1.4*exp(-dot(mouth,mouth));
+    // The brow draws inward under strain. Lift the cheek with the corner
+    // of the lip, pulling back toward the ear, with a slightly stronger
+    // dimple on one side. The base map follows this deformation.
+    vec2 face=vec2(abs(uv.x-447.5),uv.y);
+    vec2 brow=(face-vec2(89.,349.))/vec2(72.,29.);
+    vec2 mouth=(face-vec2(62.,602.))/vec2(41.,29.);
+    vec2 cheek=(face-vec2(112.,526.))/vec2(55.,79.);
+    float tension=expression.z*exp(-dot(brow,brow));
+    float grin=expression.w*(p.x>0.?1.12:.87);
+    float pull=grin*exp(-dot(mouth,mouth));
+    float lift=max(0.,grin)*exp(-dot(cheek,cheek));
+    local.x+=sign(p.x)*(1.15*min(tension,0.)+2.22*abs(pull)+.62*lift)*smoothstep(1.,14.,abs(p.x));
+    local.y+=1.35*lift-1.68*abs(pull)-.84*min(tension,0.);
+    local.z+=tension*(3.26-1.09*smoothstep(65.,131.,face.x))+pull*4.24+lift*2.3;
   }
   if(!rigid)local=fitTo(local,joints.x);
   mat4 bone=skin[int(joints.x+0.5)]*(1.-joints.z)+skin[int(joints.y+0.5)]*joints.z;
