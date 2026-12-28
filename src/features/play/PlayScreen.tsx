@@ -1019,6 +1019,12 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
         key={play.encounter.id}
         covered={readingMap}
         playerPortrait={playerPortrait}
+        playerOutfit={{
+          character: bundle.character,
+          inventory: bundle.inventory,
+          cyberware: bundle.cyberware,
+          wardrobe: bundle.wardrobe,
+        }}
         live={play.encounter}
         capability={play.capability}
         title={bundle.campaign.name}

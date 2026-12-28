@@ -38,10 +38,10 @@ export function CourtyardLayer({ onReady, onFailure, cast, ...model }: Props) {
             if (!cancelled) performance.mark("courtyard-diagram");
           }),
         );
-      const { live, playerWeapon } = latest.current;
+      const { live, playerWeapon, playerOutfit } = latest.current;
       const images = import("./sceneSources")
         .then(({ loadSceneSources }) =>
-          cancelled ? undefined : loadSceneSources(live, playerWeapon, bring.current),
+          cancelled ? undefined : loadSceneSources(live, playerWeapon, bring.current, playerOutfit),
         )
         .then((sources) => {
           if (!cancelled) performance.measure("courtyard-assets", { start });

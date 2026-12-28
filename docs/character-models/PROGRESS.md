@@ -73,3 +73,9 @@ Next — Checkpoint costume book in #597. Next fit signature accessories and sil
 Pushed shared costumes as c5915156 and verified both draft jobs. Added three more tailored plates, lit occupational props, armor silhouettes and unit colors, physical jewelry, identity marks, bags, work tools, medical wear, gloves and cloth draped over shoulders and legs. Fixed the first fitting’s skirt UVs, stretched apron panels and hood hotspot. Checked all roles and job groups on Metal, including 37 named humans, revised panels and close-ups in job4, packs4 and seams5. Verified eight crouches on WebKit in motion4. Types, scoped lint and 576 tests passed. Still to verify legacy saved board and life cuts. Magpie stays a drone.
 
 Next — Checkpoint #597. Fit the older board and its shared face crops from the same models. Next finish held weapons and portraits, optimize memory, verify actual scenes, full local checks and CI.
+
+## 2026-12-28 02:56:24 UTC · codex/night-city-character-models at 90d8126d
+
+Replaced the older board stamps, turn heads and Life contact crops with shared live wardrobe renders. Verified 202 views including both headings, a change of weapon, a bystander and a shopkeeper. Verified fallback to the existing sheets. All ten weapon effect markers match the old placements. Player-only projection preserves the equipped kit and remaining SP. Types, scoped lint and 2,324 tests passed.
+
+Next — Checkpoint cards in #597. Fit all held props, regenerate thumbnails, measure and optimize, verify play and document the review, then run full checks and CI.

@@ -51,11 +51,11 @@ const bodyOf = (who: CharacterId, armed: boolean, turned: number) => {
 /** The board looks down on everybody. A photograph does not, so they are leant back to meet
  * it: the same as standing nearer to their own height. */
 const LEAN = -0.4;
-function leant(bones: Bones, heading: number): Bones {
+export function leant(bones: Bones, heading: number, by = LEAN): Bones {
   const [x, y] = [Math.cos(heading), Math.sin(heading)];
   // The line across the picture, as they would call it.
   const across: V = [(y - x) * Math.SQRT1_2, (x + y) * Math.SQRT1_2, 0];
-  const [cos, sin] = [Math.cos(LEAN), Math.sin(LEAN)];
+  const [cos, sin] = [Math.cos(by), Math.sin(by)];
   const turn = (v: V): V => {
     const k = dot(v, across) * (1 - cos);
     const side = cross(across, v);
@@ -146,15 +146,24 @@ export class Portrait {
 /** Head and shoulders of one of them, from the crown to the collarbone. */
 export async function mugshot(who: CharacterId, width: number, height: number) {
   const studio = new Studio(1024, 1024);
-  await studio.load(
-    partsOf(who, false).map((p) => p.part),
-    [CAST[who].look],
-    "portrait",
-  );
-  const body = bodyOf(who, false, 0.35);
+  try {
+    await studio.load(
+      partsOf(who, false).map((p) => p.part),
+      [CAST[who].look],
+      "portrait",
+    );
+    const body = bodyOf(who, false, 0.35);
+    return photograph(studio, sitterOf(who, body, false), width, height);
+  } finally {
+    studio.dispose();
+  }
+}
+
+/** A card and a role thumbnail use the same camera. Frame the actual head
+ * joint rather than searching for the highest pixel of a weapon or hat. */
+export function photograph(studio: Studio, sitter: Sitter, width: number, height: number) {
   const metre = height / 0.58;
-  const sitter = sitterOf(who, body, false);
-  const patch = studio.draw([sitter], metre).get(who)!;
+  const patch = studio.draw([sitter], metre).get(sitter.id)!;
   const out = document.createElement("canvas");
   out.width = width;
   out.height = height;
@@ -179,6 +188,5 @@ export async function mugshot(who: CharacterId, width: number, height: number) {
       width,
       height,
     );
-  studio.dispose();
   return out;
 }

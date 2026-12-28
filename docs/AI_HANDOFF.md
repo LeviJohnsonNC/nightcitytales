@@ -1,4 +1,4 @@
-**Models · 2026-12-28 02:43:37 UTC** · codex/night-city-character-models from e1928373, checked through c5915156. [Evidence and checkpoints](character-models/PROGRESS.md). Checkpoint #597. Fit the older board and its shared face crops from the same models. Next finish held weapons and portraits, optimize memory, verify actual scenes, full local checks and CI.
+**Models · 2026-12-28 02:56:24 UTC** · codex/night-city-character-models from e1928373, checked through 90d8126d. [Evidence and checkpoints](character-models/PROGRESS.md). Checkpoint cards in #597. Fit all held props, regenerate thumbnails, measure and optimize, verify play and document the review, then run full checks and CI.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

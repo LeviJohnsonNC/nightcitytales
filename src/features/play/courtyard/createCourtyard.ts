@@ -140,6 +140,7 @@ export type CourtyardModel = {
   aimTargetId?: string | null;
   /** What the player has raised, or null for their fists. */
   playerWeapon?: WeaponKind | null;
+  playerOutfit?: import("@/features/play/people/boardOutfit").BoardOutfit | undefined;
   camera: { x: number; y: number; zoom: number };
   grid?: GridOverlay | null;
   /** Whoever is running the board instead of the saved fight (`boardStage.ts`). */

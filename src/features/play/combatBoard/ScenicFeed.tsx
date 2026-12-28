@@ -35,6 +35,7 @@ export function ScenicFeed({
   displayCamera,
   aimed,
   playerWeapon,
+  playerOutfit,
   scenic,
   showSquares,
   litSquares,
@@ -60,6 +61,7 @@ export function ScenicFeed({
   displayCamera: CameraView;
   aimed: BoardActor | undefined;
   playerWeapon: WeaponKind | null;
+  playerOutfit?: import("@/features/play/people/boardOutfit").BoardOutfit | undefined;
   scenic: boolean;
   showSquares: boolean;
   litSquares: LitSquare[];
@@ -86,6 +88,7 @@ export function ScenicFeed({
           camera={displayCamera}
           aimTargetId={aimed?.actor.id ?? null}
           playerWeapon={playerWeapon}
+          playerOutfit={playerOutfit}
           // Over the art the squares belong ON the floor, under everything
           // standing on it, so the scene draws them rather than the SVG.
           grid={

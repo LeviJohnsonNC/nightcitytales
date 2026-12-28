@@ -29,6 +29,8 @@ import {
   type PlaceState,
   type ReputationStanding,
 } from "@/engine";
+import { readKept } from "@/engine/homeRoom/kept";
+import { HOME_ROOM_FLAG } from "@/features/campaign/homeRoom";
 import { favoritePlaces } from "@/features/campaign/mapRecord";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import { progressToRuntime } from "@/features/campaign/missionState";
@@ -61,6 +63,7 @@ import {
 export type PlayBundle = {
   /** Map data already present in the campaign read. */
   favoritePlaces?: string[];
+  wardrobe?: import("@/engine/homeRoom").Wardrobe | undefined;
   mapEvents?: CampaignEvent[];
   extractionBriefing?: Awaited<ReturnType<typeof loadExtractionBriefing>>;
   neighborhood: Neighborhood;
@@ -169,6 +172,7 @@ export async function loadPlay(campaignId: string): Promise<PlayBundle> {
       ? { extractionBriefing: await loadExtractionBriefing(full.campaign, mission) }
       : {}),
     favoritePlaces: favoritePlaces(full.flags),
+    wardrobe: readKept(full.flags.find((f) => f.flag === HOME_ROOM_FLAG)?.value)?.room.wardrobe,
     mapEvents: climbEvents,
     reputation,
     climbEvents,

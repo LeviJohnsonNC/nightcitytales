@@ -33,6 +33,7 @@ export type Figure = {
   /** Full size, and half for when they are small on the screen. */
   sheets: [HTMLCanvasElement, HTMLCanvasElement];
   cuts: Cut[];
+  portrait?: string;
 };
 export const frameName = (pose: PoseName, back: boolean) => `${pose}/${back ? "b" : "f"}`;
 
@@ -116,30 +117,45 @@ export async function paintFigure(
   /** Whether they fight, or just the poses that are wanted. */
   fights: boolean | readonly PoseName[],
   files: Files = new Map(),
+  fitted = true,
 ): Promise<Figure> {
   const poses = typeof fights === "boolean" ? posesFor(weapon, fights) : fights;
   const cells = poses.flatMap((pose) =>
     [false, true].map((back) => ({
       pose,
       name: frameName(pose, back),
+      back,
       cell: poseCell(pose, back),
       data: new Uint8ClampedArray(W * H * 4),
     })),
   );
-  for (const { part, both } of loadParts(files, partsOf(look, weapon))) {
-    // Both are read before anybody else can use the canvases they go through.
-    const pixels = reader(await decode(both[0]), await decode(both[1]));
-    const kind = part.split("/")[0];
-    const table = colorTable(
-      kind === "head" ? { ...look.colors, ...look.hat } : kind === "weapon" ? {} : look.colors,
-    );
-    for (const { pose, cell, data } of cells) {
-      if (kind === "weapon" && WEAPON_POSES[pose] === "none") continue;
-      const over = pixels.light(cell);
-      colorIn(over, pixels.matter(cell), table);
-      layOver(data, over);
+  let portrait: string | undefined;
+  if (fitted && typeof WebGL2RenderingContext !== "undefined") {
+    try {
+      const { impressions } = await import("../../likeness/models/cards");
+      portrait = await impressions(look, weapon, cells);
+    } catch {
+      // A lost context can interrupt a batch. Discard any partial poses
+      // before drawing from the installed compact sheets.
+      for (const cell of cells) cell.data.fill(0);
     }
-    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+  if (!portrait) {
+    for (const { part, both } of loadParts(files, partsOf(look, weapon))) {
+      // Both are read before anybody else can use the canvases they go through.
+      const pixels = reader(await decode(both[0]), await decode(both[1]));
+      const kind = part.split("/")[0];
+      const table = colorTable(
+        kind === "head" ? { ...look.colors, ...look.hat } : kind === "weapon" ? {} : look.colors,
+      );
+      for (const { pose, cell, data } of cells) {
+        if (kind === "weapon" && WEAPON_POSES[pose] === "none") continue;
+        const over = pixels.light(cell);
+        colorIn(over, pixels.matter(cell), table);
+        layOver(data, over);
+      }
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
   }
   // Tallest first, a shelf at a time.
   let [x, y, shelf] = [0, 0, 0];
@@ -168,7 +184,13 @@ export async function paintFigure(
   const half = paintSurface(ACROSS / 2, full.canvas.height / 2);
   half.context.imageSmoothingQuality = "high";
   half.context.drawImage(full.canvas, 0, 0, half.canvas.width, half.canvas.height);
-  return { look, weapon, sheets: [full.canvas, half.canvas], cuts: packed.map((p) => p.cut) };
+  return {
+    look,
+    weapon,
+    ...(portrait && { portrait }),
+    sheets: [full.canvas, half.canvas],
+    cuts: packed.map((p) => p.cut),
+  };
 }
 
 /** Everybody in the fight who is not drawn yet. Their files come together, and are put
@@ -177,20 +199,33 @@ export async function paintPeople(
   live: LiveEncounter,
   playerWeapon: WeaponKind | null,
   drawn: ReadonlyMap<string, Appearance> = new Map(),
+  playerOutfit?: import("./boardOutfit").BoardOutfit,
 ): Promise<Map<string, Figure>> {
   const files: Files = new Map();
+  const suit = playerOutfit ? await import("./boardOutfit") : undefined;
   const people = [...appearances(live, drawn)]
     .filter(([id]) => !drawn.has(id))
     .map(([id, look]) => {
       const { isPlayer, side } = live.state.combatants[id]!;
       const fights = side !== "neutral";
       const weapon = isPlayer ? playerWeapon : fights ? weaponIn(live.data[id]!) : null;
-      loadParts(files, partsOf(look, weapon));
-      return { id, look, weapon, fights };
+      const fitted =
+        isPlayer && playerOutfit && suit ? suit.boardOutfit(live, id, look, playerOutfit) : look;
+      return { id, look: fitted, weapon, fights };
     });
+  let fitted = typeof WebGL2RenderingContext !== "undefined";
+  if (fitted && people.length) {
+    try {
+      const { warm } = await import("../../likeness/models/cards");
+      await warm(people);
+    } catch {
+      fitted = false;
+    }
+  }
+  if (!fitted) for (const { look, weapon } of people) loadParts(files, partsOf(look, weapon));
   const out = new Map<string, Figure>();
   for (const { id, look, weapon, fights } of people)
-    out.set(id, await paintFigure(look, weapon, fights, files));
+    out.set(id, await paintFigure(look, weapon, fights, files, fitted));
   return out;
 }
 

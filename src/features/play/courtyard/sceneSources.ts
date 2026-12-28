@@ -22,6 +22,7 @@ export async function loadSceneSources(
   playerWeapon: WeaponKind | null = null,
   /** Whoever is running the board brings its own people (`boardStage.ts`). */
   cast?: () => Promise<unknown>,
+  playerOutfit?: import("@/features/play/people/boardOutfit").BoardOutfit | undefined,
 ) {
   const arena = live.layout?.arena ?? battlefieldFor(live);
   const theme = scenicTheme(arena);
@@ -150,7 +151,7 @@ export async function loadSceneSources(
     });
   const people = cast
     ? cast().then(() => new Map<string, Figure>())
-    : paintPeople(live, playerWeapon);
+    : paintPeople(live, playerWeapon, undefined, playerOutfit);
   await Promise.all([...requests, people]);
   return {
     people: await people,

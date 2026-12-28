@@ -14,7 +14,16 @@ async function draw(key: string, name: string, look: PersonLook): Promise<string
     import("./peopleAtlas"),
     import("./faces"),
   ]);
-  return bustOf(await paintFigure(personAppearance({ key, name, look }), null, ["idle"]));
+  const subject = personAppearance({ key, name, look });
+  if (typeof WebGL2RenderingContext !== "undefined") {
+    try {
+      const { card } = await import("../../likeness/models/cards");
+      return await card(subject);
+    } catch {
+      // On a WebGL-free device use the same face as the backup board.
+    }
+  }
+  return bustOf(await paintFigure(subject, null, ["idle"], new Map(), false));
 }
 
 /** Their picture, or null until there is one, or for good where one cannot be drawn. */

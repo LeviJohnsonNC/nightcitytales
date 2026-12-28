@@ -136,6 +136,7 @@ import "./combatBoard/heldActions.css";
 
 type Props = {
   playerPortrait?: string | null;
+  playerOutfit?: import("@/features/play/people/boardOutfit").BoardOutfit | undefined;
   covered?: boolean;
   live: LiveEncounter | null;
   capability: CapabilitySnapshot | null;
@@ -204,6 +205,7 @@ type Props = {
 /** The tactical screen owns selection and camera only. Every actionable preview comes from the engine. */
 export function CombatBoard({
   playerPortrait,
+  playerOutfit,
   live,
   capability,
   moveHistory = [],
@@ -1529,6 +1531,7 @@ export function CombatBoard({
             displayCamera={displayCamera}
             aimed={aimed}
             playerWeapon={playerWeapon}
+            playerOutfit={playerOutfit}
             scenic={scenic}
             showSquares={showSquares}
             litSquares={litSquares}

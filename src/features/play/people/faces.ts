@@ -26,6 +26,7 @@ export function headIn(alpha: (x: number, y: number) => number, width: number, h
 }
 
 export function bustOf(figure: Figure): string | null {
+  if (figure.portrait) return figure.portrait;
   const cut = figure.cuts.find((c) => c.name === frameName("idle", false));
   if (!cut) return null;
   const context = figure.sheets[0].getContext("2d")!;
