@@ -59,8 +59,11 @@ weapon change in the same character's next fight. Check a physical phone before 
 
 [The 3D cast](docs/character-models/REVIEW.md) brings the same faces, fitted clothing,
 armor and moving hands to the apartment, allies, opponents and close-ups. The target
-portraits show the fighter in front of you. Compare the same saved character at home
-and in a resumed fight on a physical phone before further camera or texture tuning.
+portraits show the fighter in front of you. [Milestone 6](docs/character-cast/REVIEW.md)
+extends the approved four-character pilot to the rest of the cast. Each head follows
+its own front and side studies. Saved features, gear and Role gestures travel with
+the wearer. Compare the same player at home and in a resumed fight on a physical
+phone before further camera or texture tuning.
 
 [Night City After Dark](docs/after-dark.md) ties light and shadow to the windows, cover and
 gunfire. The moving board and seven homes show wear, weather and working fixtures.
