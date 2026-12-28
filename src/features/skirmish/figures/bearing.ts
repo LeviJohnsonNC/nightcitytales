@@ -5,6 +5,7 @@ import type { CharacterId, Injury } from "@/engine/skirmish";
 import type { Wardrobe } from "@/engine/homeRoom/wardrobe";
 import type { Equipment } from "../../likeness/equipment";
 import type { V } from "../../play/people/frames";
+import type { Pose } from "../../play/people/skeleton";
 import type { HeldKind } from "../../play/people/figureParts";
 import { holdIt, type Mode } from "./moves";
 import { AT, type Row, type Stand } from "./pose";
@@ -13,11 +14,33 @@ type Mood = Exclude<Wardrobe["attitude"], "role">;
 type Habit = {
   mood: Mood;
   gesture: string;
+  /** Right and left soles (x,y), toe splay, head delta and wrist
+   * offsets from the pelvis. Elbow and grip vectors are directions. */
+  rest: Pick<Stand, "left" | "right" | "leftElbow" | "rightElbow" | "aim"> & {
+    feet: [
+      rightX: number,
+      rightY: number,
+      leftX: number,
+      leftY: number,
+      rightToe: number,
+      leftToe: number,
+    ];
+    head: [number, number];
+  };
   /** The gesture at full extension. Both hands are free at home. */
   pose: (beat: number, t: number) => Stand;
 };
 export const HABITS: Record<CharacterId, Habit> = {
   solo: {
+    rest: {
+      feet: [0.139, -0.14, -0.128, 0.135, 0.84, 0.04],
+      head: [7, -6],
+      right: [0.162, 0.032, 0.046],
+      aim: [-0.44, -1.3, -1],
+      rightElbow: [0.52, -1, -0.22],
+      left: [-0.243, 0.071, -0.026],
+      leftElbow: [-0.36, -0.96, -0.43],
+    },
     mood: "watchful",
     gesture: "Shoulder check",
     pose: (beat) => ({
@@ -31,6 +54,13 @@ export const HABITS: Record<CharacterId, Habit> = {
     }),
   },
   netrunner: {
+    rest: {
+      feet: [0.095, 0.079, -0.119, -0.105, 0.14, -0.74],
+      head: [-11, 3],
+      left: [-0.127, 0.198, 0.269],
+      leftElbow: [-1, 0.21, -1],
+      right: [0.235, 0.027, -0.064],
+    },
     mood: "restless",
     gesture: "Phantom keys",
     pose: (beat, t) => ({
@@ -46,6 +76,13 @@ export const HABITS: Record<CharacterId, Habit> = {
     }),
   },
   tech: {
+    rest: {
+      feet: [0.174, -0.068, -0.153, 0.061, 0.77, -0.45],
+      head: [9, 2],
+      left: [-0.174, 0.156, 0.093],
+      leftElbow: [-0.96, -0.35, 0.07],
+      right: [0.268, 0.048, -0.048],
+    },
     mood: "restless",
     gesture: "Wrist calibration",
     pose: (beat) => ({
@@ -60,6 +97,13 @@ export const HABITS: Record<CharacterId, Habit> = {
     }),
   },
   medtech: {
+    rest: {
+      feet: [0.127, 0.147, -0.104, -0.096, 0.16, -0.81],
+      head: [-9, 1],
+      right: [0.192, 0.025, 0.065],
+      aim: [-0.43, -0.9, -1],
+      rightElbow: [0.71, -1, -0.11],
+    },
     mood: "steady",
     gesture: "Count a pulse",
     pose: (beat) => ({
@@ -74,6 +118,13 @@ export const HABITS: Record<CharacterId, Habit> = {
     }),
   },
   rockerboy: {
+    rest: {
+      feet: [0.181, -0.105, -0.144, 0.107, 1.1, -0.29],
+      head: [-15, -6],
+      left: [-0.206, 0.041, 0.107],
+      leftElbow: [-1, -0.34, 0.16],
+      right: [0.26, 0.053, -0.041],
+    },
     mood: "loose",
     gesture: "Offbeat",
     pose: (beat, t) => ({
@@ -89,6 +140,14 @@ export const HABITS: Record<CharacterId, Habit> = {
     }),
   },
   media: {
+    rest: {
+      feet: [0.091, -0.113, -0.136, 0.145, 0.84, 0.075],
+      head: [5, -3],
+      right: [0.101, 0.185, 0.27],
+      rightElbow: [0.65, -0.13, -0.97],
+      aim: [-0.59, 0.12, 0.7],
+      left: [-0.271, 0.067, -0.05],
+    },
     mood: "watchful",
     gesture: "Frame a shot",
     pose: (beat) => ({
@@ -104,6 +163,15 @@ export const HABITS: Record<CharacterId, Habit> = {
     }),
   },
   lawman: {
+    rest: {
+      feet: [0.169, -0.044, -0.153, 0.074, 0.55, -0.36],
+      head: [8, -3],
+      right: [-0.043, 0.216, 0.394],
+      rightElbow: [1, 0.88, -0.82],
+      left: [0.003, 0.202, 0.298],
+      leftElbow: [-1, 0.76, -0.88],
+      aim: [-0.84, -0.85, 0.06],
+    },
     mood: "steady",
     gesture: "Listen in",
     pose: () => ({
@@ -118,6 +186,15 @@ export const HABITS: Record<CharacterId, Habit> = {
     }),
   },
   exec: {
+    rest: {
+      feet: [0.078, -0.121, -0.093, 0.125, 0.87, -0.015],
+      head: [-10, -4],
+      right: [0.037, -0.238, 0.2],
+      left: [-0.049, -0.162, 0.154],
+      rightElbow: [1, -0.97, -0.68],
+      leftElbow: [-1, -0.86, -0.54],
+      aim: [-0.82, 0.55, -0.46],
+    },
     mood: "steady",
     gesture: "Straighten cuffs",
     pose: (beat) => ({
@@ -132,6 +209,15 @@ export const HABITS: Record<CharacterId, Habit> = {
     }),
   },
   fixer: {
+    rest: {
+      feet: [0.103, 0.17, -0.097, -0.103, -0.08, -0.87],
+      head: [-5, -3],
+      right: [0.101, 0.162, 0.107],
+      rightElbow: [0.92, -0.69, -0.1],
+      left: [-0.196, 0.133, 0.129],
+      leftElbow: [-1, -0.47, 0.19],
+      aim: [-0.68, -0.42, -0.38],
+    },
     mood: "loose",
     gesture: "Size them up",
     pose: () => ({
@@ -147,6 +233,14 @@ export const HABITS: Record<CharacterId, Habit> = {
     }),
   },
   nomad: {
+    rest: {
+      feet: [0.177, 0.079, -0.176, -0.132, 0.32, -0.93],
+      head: [12, -1],
+      right: [0.165, 0.044, 0.068],
+      rightElbow: [0.75, -1, -0.25],
+      aim: [-0.5, -1, -1],
+      left: [-0.269, 0.045, -0.032],
+    },
     mood: "loose",
     gesture: "Neck stretch",
     pose: (beat) => ({
@@ -227,6 +321,76 @@ const character = {
   restless: { cadence: 1.32, shift: 0.033, gaze: 32, hip: 0.018, twist: 8, forward: 5 },
   watchful: { cadence: 1.04, shift: 0.024, gaze: 38, hip: -0.019, twist: 14, forward: 3 },
 };
+const behindBack = (p: Bearing) => p.load === 0 && !p.coat && p.injury !== "arm";
+
+/** Carry each wrist round the coat between the two poses. A straight
+ * blend from the small of the back to a cuff would cross the torso. */
+function reachRound(row: Row, p: Bearing, gesture: number) {
+  const bend = 4 * gesture * (1 - gesture);
+  if (p.role === "exec" && behindBack(p)) {
+    row[AT.right]! += 0.289 * bend;
+    row[AT.left]! -= 0.296 * bend;
+    row[AT.right + 2]! -= 0.245 * bend;
+    row[AT.left + 2]! -= 0.213 * bend;
+  } else if (p.role === "lawman") {
+    row[AT.left]! -= bend * 0.097;
+    row[AT.left + 1]! += bend * 0.082;
+    row[AT.right + 1]! += bend * 0.108;
+  } else if (p.role === "solo" || p.role === "medtech") {
+    row[AT.right + 1]! += bend * 0.118;
+  }
+}
+
+/** The stride and rest targets have independent springs. During the
+ * handoff a wrist may still be arriving from the other side of the coat.
+ * Route that last bit around the waist before solving the elbow. */
+export function clearWaist(pose: Pose, p: Bearing) {
+  if (p.role !== "lawman" && (p.role !== "exec" || !behindBack(p))) return;
+  for (const key of ["left", "right"] as const) {
+    const side = key === "left" ? -1 : 1;
+    const [x, y, z] = pose[key];
+    const h = z - pose.hip[2];
+    const depth = (y - pose.hip[1] - h * Math.sin(((pose.lean ?? 0) * Math.PI) / 180)) / 0.162;
+    if (Math.abs(depth) >= 1 || h < -0.09) continue;
+    const edge = 0.224 * (1 - depth * depth) * ease((h + 0.09) / 0.096);
+    const span = (x - pose.hip[0]) * side;
+    if (span < edge && span > 0) pose[key] = [pose.hip[0] + edge * side, y, z];
+  }
+}
+
+/** Feet are planted for a whole idle and its gesture. Wrists follow the
+ * belt as weight transfers. A long coat or a full load keeps more space
+ * between the hands and webbing. The moving stance uses its own targets. */
+function rest(row: Row, p: Bearing, shift: number) {
+  const pose = HABITS[p.role].rest;
+  const { feet, head } = pose;
+  const [rx, ry, lx, ly, rt, lt] = feet;
+  const wide = p.load * 0.042;
+  const skew = p.offset === undefined ? 0 : Math.sin(p.offset * 8.7);
+  moveHand(row, AT.rightFoot, [rx + wide, ry + 0.019 * skew, 0.08], 1);
+  moveHand(row, AT.leftFoot, [lx - wide, ly - 0.022 * skew, 0.08], 1);
+  moveHand(row, AT.rightToe, [rt + 0.12 * skew, 1, 0], 1);
+  moveHand(row, AT.leftToe, [lt - 0.09 * skew, 1, 0], 1);
+  row[AT.rightKnee] = rt * 0.53;
+  row[AT.leftKnee] = lt * 0.53;
+  row[AT.head]! += head[0] + skew * 4;
+  row[AT.head + 1]! += head[1];
+  // A gun sling or full coat occupies the small of the back. Keep the
+  // wrists either side, never halfway between those two positions.
+  if (p.role === "exec" && !behindBack(p)) return;
+  const free = p.role === "exec" ? 1 : Math.max(0, 1 - p.load * 1.16 - (p.coat ? 0.4 : 0));
+  if (free <= 0) return;
+  for (const key of ["left", "right"] as const) {
+    const target = pose[key];
+    if (!target) continue;
+    const [x, y, z] = target;
+    const handX = row[AT.hip]! * (Math.abs(x) < 0.22 ? 1 : 0.65) + x;
+    moveHand(row, AT[key], [handX, y + shift * 0.16, z + row[AT.hip + 2]!], free);
+  }
+  for (const key of ["aim", "rightElbow", "leftElbow"] as const)
+    if (pose[key]) moveHand(row, AT[key], pose[key], free);
+}
+
 /** A place to rest, a glance, then an occasional familiar gesture. The
  * envelope dies away completely before it repeats. Starting to walk or
  * picking something up hands all the joints back to the locomotion rig. */
@@ -245,10 +409,6 @@ export function atEase(row: Row, p: Bearing, time: number, reduced = false) {
   row[AT.roll] = -lean * 72 + hurt * 3;
   row[AT.head] = -row[AT.yaw]! * 0.8;
   row[AT.head + 1] = (mood === "loose" ? -3 : 1) + hurt * 6;
-  row[AT.leftFoot]! -= load * 0.044;
-  row[AT.rightFoot]! += load * 0.044;
-  row[AT.rightFoot + 1]! -= mood === "loose" ? 0.085 : 0.028;
-  row[AT.leftFoot + 1]! += mood === "watchful" ? 0.063 : 0.012;
   // Give the hand on the planted side somewhere to rest.
   const near = -1 * (mood === "loose" || mood === "watchful" ? 1 : -1);
   for (const s of [-1, 1]) {
@@ -276,6 +436,7 @@ export function atEase(row: Row, p: Bearing, time: number, reduced = false) {
     row[AT.left + 1]! += 0.076 + 0.055 * Math.sin(4.3 * t);
     row[AT.left + 2]! += 0.064 + 0.025 * Math.sin(4.3 * t + 1);
   }
+  rest(row, p, shift);
   const loop = t % 17.7;
   const glance = arrived * (hold(loop, 6.2, 9.1, 0.61) - hold(loop, 11.5, 14.05, 0.77));
   row[AT.head]! += style.gaze * glance;
@@ -292,6 +453,7 @@ export function atEase(row: Row, p: Bearing, time: number, reduced = false) {
       row[AT.head] = leanOn(row[AT.head]!, pose.head[0], gesture);
       row[AT.head + 1] = leanOn(row[AT.head + 1]!, pose.head[1], gesture);
     }
+    reachRound(row, p, gesture);
     // Clear the webbing on a bulky jacket.
     row[AT.left + 1]! += 0.042 * gesture * load;
     row[AT.right + 1]! += 0.042 * gesture * load;

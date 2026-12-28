@@ -27,7 +27,16 @@ import {
   type V,
 } from "@/features/play/people/frames";
 import { skeleton, type Bent, type Skeleton } from "@/features/play/people/skeleton";
-import { freeHands, atEase, inStride, onGuard, expression, rhythm, type Bearing } from "./bearing";
+import {
+  clearWaist,
+  freeHands,
+  atEase,
+  inStride,
+  onGuard,
+  expression,
+  rhythm,
+  type Bearing,
+} from "./bearing";
 import { FollowThrough, coatBones } from "./drape";
 import { gait, strideOf } from "./gait";
 import { AMBLE, stroll, strollOf } from "./stroll";
@@ -741,7 +750,16 @@ export class Body {
   private bent: Bent | null = null;
   /** The skeleton as it is now, with every limb bent much as it was a moment ago. */
   private frame(): Skeleton {
-    const k = skeleton({ ...poseOf(this.now), give: 1, bent: this.bent }, this.spec);
+    const pose = poseOf(this.now);
+    if (
+      this.strolls &&
+      !this.kind &&
+      !this.move &&
+      this.bearing &&
+      (this.idleAt !== null || (this.off > 0 && this.off < 0.34))
+    )
+      clearWaist(pose, this.bearing);
+    const k = skeleton({ ...pose, give: 1, bent: this.bent }, this.spec);
     this.bent = {
       ar: k.arms.r.bent,
       al: k.arms.l.bent,

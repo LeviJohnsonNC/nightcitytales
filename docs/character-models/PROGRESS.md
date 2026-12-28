@@ -223,3 +223,9 @@ Next — Commit preview performance. Improve pelt and posture, verify the roster
 b11757ba local responsive panels. d3e90433 all 16 GitHub jobs passed. Rebaked the rolled collars, narrowed the fibre strips and divided their bright tips. Compared furBefore, pileA0, pileB0, pileC0, pileStreet and pileCwk (real WebKit). pileChecks typecheck, scoped lint with existing warning and 90 tests passed. stances shows repetitive resting foot placement across roles. No changes to saves, rules or content.
 
 Next — Push the collar and editor updates. Vary role silhouettes, test movement transitions and regenerate role badges. Complete final gallery, clips, all checks and owner review on #597.
+
+## 2026-12-28 07:03:18 UTC · codex/night-city-character-models at d87715c5
+
+d87715c5 passed all 16 GitHub jobs. Local role posture pass adds ten resting silhouettes, clearance for the Exec’s cuffs and Lawman’s folded arms, planted feet and injury/load checks. Compare stances, postures1, poseWristA/B and poseArcC. contact-all.ts sampled 585 frames in each of 160 combinations with no deep wrist or forearm crossings. weightTests found an unsafe constructed mesh key in a new test, switched to figureOf. weightFix passed typecheck, scoped lint (existing warning) and 94 tests. emberWeight checked phone follow and walk at 8.3 ms median frame interval on M1 Pro.
+
+Next — Commit posture changes. Calibrate pale braid and dyed hair colors against samples, address weaker looks, regenerate role badges, finish offline gallery, films and full tests before readying #597 for owner review.

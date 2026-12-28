@@ -1,4 +1,4 @@
-**Models · 2026-12-28 06:51:48 UTC** · codex/night-city-character-models from e1928373, checked through b11757ba. [Evidence and checkpoints](character-models/PROGRESS.md). Push the collar and editor updates. Vary role silhouettes, test movement transitions and regenerate role badges. Complete final gallery, clips, all checks and owner review on #597.
+**Models · 2026-12-28 07:03:18 UTC** · codex/night-city-character-models from e1928373, checked through d87715c5. [Evidence and checkpoints](character-models/PROGRESS.md). Commit posture changes. Calibrate pale braid and dyed hair colors against samples, address weaker looks, regenerate role badges, finish offline gallery, films and full tests before readying #597 for owner review.
 
 # Night City map · milestone 6 · 2026-12-27 03:08:02 UTC
 

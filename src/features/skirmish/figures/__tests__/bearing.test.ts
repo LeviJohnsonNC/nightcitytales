@@ -3,7 +3,7 @@ import { CHARACTERS } from "@/engine/skirmish";
 import { BONES } from "@/features/play/people/bones";
 import { BUILT } from "@/features/play/people/figureParts";
 import { IDLE } from "@/features/home/stage/acts";
-import { CAST } from "../../skirmishCast";
+import { CAST, figureOf } from "../../skirmishCast";
 import { Body } from "../body";
 import { AT, rowOf } from "../pose";
 import { freeHands, atEase, bearing, expression, inStride, onGuard } from "../bearing";
@@ -58,6 +58,69 @@ describe("the moving player", () => {
       expect(Math.max(...bounds)).toBeLessThan(1e-5);
     },
   );
+  it("keeps ten distinct stances when motion is reduced, including between gestures", () => {
+    const feet = new Set<string>();
+    const hands = new Set<string>();
+    for (const role of CHARACTERS) {
+      const pose = rowOf(IDLE(0));
+      atEase(pose, bearing(role), 3.5, true);
+      feet.add(pose.slice(AT.rightFoot, AT.rightToe).join());
+      hands.add(pose.slice(AT.right, AT.rightElbow).join());
+      expect(pose[AT.rightFoot + 2]).toBe(0.08);
+      expect(pose[AT.leftFoot + 2]).toBe(0.08);
+    }
+    expect(feet.size).toBe(CHARACTERS.length);
+    expect(hands.size).toBe(CHARACTERS.length);
+  });
+
+  it.each(["exec", "lawman"] as const)(
+    "keeps %s wrists outside the coat as hands leave a rest, walk, settle and gesture",
+    (role) => {
+      const { look, manner } = CAST[role];
+      const body = new Body({ x: 0, y: 0 }, 0, BUILT[figureOf(look, null).body]!, manner, null);
+      body.as = IDLE(0);
+      body.bearing = bearing(role);
+      body.strolls = true;
+      body.idleAt = 0;
+      body.settle();
+      let nearest = Infinity,
+        start = 0,
+        reached = 0;
+      for (let frame = 0; frame < 495; frame++) {
+        const walking = frame >= 20 && frame < 90;
+        body.pace = walking ? 1.45 : 0;
+        body.at.y += body.pace / 60;
+        body.idleAt = walking ? null : Math.max(0, frame - 90) / 60;
+        body.update(1000 / 60);
+        const { chest, pelvis, handR, handL } = body.bones;
+        if (frame === 0) start = handR.o[1];
+        reached = Math.max(reached, handL.o[2]);
+        for (const {
+          o: [x, y, z],
+        } of [handR, handL]) {
+          if (z < pelvis.o[2] - 0.026 || z > chest.o[2] + 0.08) continue;
+          // The wrist must clear the centre of the moving rib cage.
+          const t = Math.max(0, Math.min(1, (z - pelvis.o[2]) / (chest.o[2] - pelvis.o[2])));
+          const dx = x - pelvis.o[0] * (1 - t) - chest.o[0] * t;
+          const dy = y - pelvis.o[1] * (1 - t) - chest.o[1] * t;
+          nearest = Math.min(nearest, Math.hypot(dx, dy));
+        }
+      }
+      expect(nearest).toBeGreaterThan(0.124);
+      if (role === "exec") expect(start).toBeLessThan(-0.19);
+      else expect(start).toBeGreaterThan(0.18);
+      expect(reached).toBeGreaterThan(role === "lawman" ? 1.49 : 1.16);
+    },
+  );
+
+  it("lets a sling or heavy coat replace the Exec's hands-behind-back pose", () => {
+    for (const state of [{ load: 0.11 }, { coat: true }, { injury: "arm" as const }]) {
+      const pose = rowOf(IDLE(0));
+      atEase(pose, { ...bearing("exec"), ...state }, 0, true);
+      expect(pose[AT.left + 1]).toBeGreaterThan(0);
+      expect(pose[AT.right + 1]).toBeGreaterThan(0);
+    }
+  });
   it("keeps the same rifle grip and feet through ten different checks on guard", () => {
     const stances = new Set<string>();
     for (const role of CHARACTERS) {
