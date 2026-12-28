@@ -265,3 +265,9 @@ Next — Compile the most common room surfaces, verify fallback behavior and tra
 Nine optional room textures fit the actual GPU cap (compile with bun tools/art/models/room.ts). Measured unique cold character asset bytes in two local phone apartments from netA to netC fell from 3,662,328 to 2,120,632 and 4,331,835 to 2,213,918. Combat uses originals. roomMipChecks passed types, 331 tests and lint with one Fast Refresh warning. WebKit initially served a previously decoded image in missing-small, so cast-recovery isolates fixture URLs and retains the retry URL. drawRestoreDwk and drawRestoreD passed missing small file → full source, missing face, missing tiers, per-person fallback and WebGL restoration.
 
 Next — Inspect the latest close-up faces and silhouettes and address visible weak spots, then update the interactive gallery, film actual scenes and run the full review gates on #597.
+
+## 2026-12-28 07:48:02 UTC · codex/night-city-character-models at b541f5c2
+
+Moved from twisted tubes to three actual crossing bundles on the detailed braids. The scalp now carries the roots. Board braids keep the silhouette and metal bands, +4,576 B in board.bin and +36,701 B in braids.bin. Checked Ember and a dark-haired second face on Chromium and WebKit (plaitFinalWK). braidChecks lint/typecheck and 96 focused tests passed. b541f5c2 is pushed.
+
+Next — Refit the tucked layer to stop hair coming through ears and flaring out over short hats. Base the visible tail on the actual cut. Follow with the gallery, footage and full verification.

@@ -58,6 +58,19 @@ vec3 scalpHair(vec3 base,vec3 p){
   float density=mix(.84,.39,shortCut);
   density+=shortCut*(.54*smoothstep(3.,36.,d)+.045*gauss(d-6.,4.));
   vec3 tint=paint[3];
+  if(cut==7.&&style.w>0.){
+    // Between the feed-in rows the actual scalp shows through. Dark,
+    // short roots at the nape lengthen as the plaits reach the band.
+    float nape=1.-smoothstep(-70.,40.,p.y);
+    float cover=smoothstep(-3.,mix(16.,44.,nape),d+seed*2.);
+    float rise=smoothstep(-8.,75.,p.z+.11*p.y);
+    float row=p.z*.53+.245*p.y+.16*abs(p.x)+.86*sin(.093*p.y);
+    float comb=.5+.39*sin(row+.61*sin(row*2.4));
+    float grit=hash2(floor(p.zy*2.3+.69*p.x));
+    vec3 pigment=mix(vec3(.052,.033,.035),paint[3],(.065+.33*rise)*(.73+.28*comb));
+    vec3 roots=pigment*(.54+.22*comb+.33*seed+.21*grit);
+    return mix(base,roots,sat(cover*(.74+.21*rise+.132*(seed-.52)+.047*grit)));
+  }
   if(cut==6.){
     // One taper across the fibres and scalp. Shorter hairs catch less
     // light and show more of the underlying skin near the hairline.

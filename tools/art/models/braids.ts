@@ -1,6 +1,6 @@
-import { add, mix, mul, sub, unit, type V } from "@/features/play/people/frames";
+import { add, cross, mul, sub, unit, type V } from "@/features/play/people/frames";
 import { lerp, clamp, smooth, noise, type Sculpt, TAU } from "./mesh";
-import { above, cap, line, radial, ribbon, spline, uv } from "./weft";
+import { above, line, radial, spline, uv } from "./weft";
 
 /** Raised plaits interlock around the spine. A wide and a fine metallic
  * cuff sit on the same curve, so the strand and crimp move together. */
@@ -20,40 +20,68 @@ function rope(
     (ends
       ? lerp(1, 0.42, t ** 2) * (1 - 0.94 * smooth(0.92, 1, t))
       : 0.08 + 0.92 * smooth(0, 0.128, t));
-  const coils = (t: number, a: number) => Math.cos(TAU * twists * t + Math.sin(a * 2 + phase) * 2);
-  const rad = (t: number) => radius(t) * (1 + 0.12 * Math.sin(t * TAU * twists + phase));
-  const data = (t: number, a: number) => ({
-    uv: uv(
-      "braid",
-      0.375 + 0.118 * Math.sin(a + phase + t * 8),
-      0.05 + 0.9 * t,
-      streak,
-      ends ? t : 0.28,
-    ),
-    flex: grow(t),
-    occlusion: 0.858 + 0.125 * coils(t, a),
-  });
-  m.tube("strand", 9, Math.round(3 * twists), curve, rad, data);
-  if (!m.room) {
-    // Short oblique knots catch the key on alternating sides.
-    for (let i = 0; i < 2; i++) {
-      const twist = (t: number) => {
-        const direction = unit(sub(curve(clamp(t + 0.002)), curve(clamp(t - 0.002))));
-        const side = unit([1, -direction[0] * direction[1], -direction[0] * direction[2]]);
-        const a = t * twists * Math.PI + phase + i * Math.PI;
-        return add(
-          curve(t),
-          add(mul(side, radius(t) * 0.77 * Math.sin(a)), [0, 0.65 * radius(t) * Math.cos(a), 0]),
-        );
-      };
-      m.tube(
-        "strand",
-        4,
-        Math.round(5 * twists),
-        twist,
-        (t) => radius(t) * 0.41,
-        (t, a) => data(t, a + i),
-      );
+  if (m.room) {
+    // At the apartment's normal zoom the entire braid is a few pixels wide.
+    // Keep its outline, twists, metalwork and dyed tips on a single surface.
+    m.tube(
+      "strand",
+      12,
+      Math.round(3.4 * twists),
+      curve,
+      (t) => radius(t) * (1 + 0.074 * Math.sin(t * TAU * twists + phase)),
+      (t, a) => ({
+        uv: uv(
+          "braid",
+          0.375 + 0.117 * Math.sin(a + phase),
+          0.05 + 0.9 * t,
+          streak,
+          ends ? t : 0.28,
+        ),
+        flex: grow(t),
+        occlusion: 0.81 + 0.17 * Math.cos(TAU * twists * t + Math.sin(a * 2 + phase) * 2),
+      }),
+    );
+  } else {
+    // Three bundles cross over and under. In a cross section each follows
+    // the same figure eight, a third of a cycle behind its neighbor. Carry
+    // the frame along the curve so the weave doesn't flip over the crown.
+    const rows = Math.ceil(twists * 5);
+    let right: V = [1, 0, 0];
+    const rings = Array.from({ length: rows + 1 }, (_, i) => {
+      const t = i / rows;
+      const dir = unit(sub(curve(clamp(t + 0.001)), curve(clamp(t - 0.001))));
+      const out = unit(cross(dir, right));
+      right = cross(out, dir);
+      return { centre: curve(t), right, out };
+    });
+    for (let k = 0; k < 3; k++) {
+      const seed = phase + (k * TAU) / 3;
+      const shift = 0.224 + 0.132 * k + 0.118 * Math.sin(phase * 1.43);
+      m.ring("strand", 6, rows, (a, t) => {
+        const { centre, right, out } = rings[Math.round(rows * t)]!;
+        const theta = seed + (TAU * twists * t) / 3;
+        const dx = 0.628 * Math.sin(theta),
+          dy = 0.403 * Math.sin(2 * theta);
+        const x = Math.cos(a),
+          y = Math.sin(a);
+        const w = radius(t);
+        const p = add(centre, add(mul(right, w * (dx + 0.56 * x)), mul(out, w * (dy + 0.617 * y))));
+        const outward = smooth(-0.23, 0.57, x * dx + y * dy);
+        const level = ends ? 0.08 + t * 0.91 : 0.12 + t * 0.42;
+        return {
+          p,
+          flex: grow(t),
+          uv: uv(
+            "straight",
+            shift + 0.087 * Math.sin(a + seed) + 0.012 * Math.sin(theta * 2),
+            0.045 + 0.87 * t,
+            streak,
+            level,
+            1 - outward,
+          ),
+          occlusion: (0.52 + 0.48 * outward) * (0.9 + 0.065 * k),
+        };
+      });
     }
   }
   if (!ends) return;
@@ -76,42 +104,53 @@ function rope(
 export function braids(m: Sculpt) {
   m.part = "hair-braids";
   const rand = noise(87122);
-  cap(m, "coil", 1.68, (a) => line(a) - 11, 0, "nap");
+
   // Radial feed-in rows with a low temple and raised crown.
   for (const s of [-1, 1]) {
     for (let i = 0; i < 8; i++) {
       const u = (i + 0.5) / 8;
       const a = s * lerp(-0.04, 1.7, u);
-      const b = lerp(95, 137, u);
-      const top = 1782 - u ** 1.68 * 75;
-      const root = above(a, line(a) + 3, -3);
-      const mid = above(a, b, 8);
+      const root = above(a, line(a) - 4, -1);
+      const top = 1786 - u ** 1.95 * 51;
       const path = spline(
         root,
-        above(a * 1.037, line(a) * 0.683, 6.3),
-        mid,
-        [s * 69 * Math.sin(u * 1.41), 18, top + 7],
-        [s * (67 * Math.sin(u * 1.52)), -43, top + 1],
-        [s * 35 * u, -86, 1764 - u * 24],
+        above(a * 1.028, line(a) * 0.765, 4.8),
+        above(a * 1.035, 92 + 122 * u * u, 6.1),
+        [s * 67 * Math.sin(u * 1.39), 13 - 31 * u, top],
+        [s * 66 * Math.sin(u * 1.43), -46 - 10 * u, top - 4],
+        [s * 47 * u, -78 - 6 * u, 1770 - u * 31],
+        [s * 26 * u, -96, 1760 - u * 20],
       );
-      rope(m, path, lerp(6.8, 5.8, u), 11.5, rand() * TAU, false, i % 4 === 0 ? 0.23 : 0);
+      rope(
+        m,
+        path,
+        lerp(6.52, 5.74, u),
+        10.6 - 2.7 * u,
+        rand() * TAU,
+        false,
+        i % 4 === 0 ? 0.23 : 0,
+      );
       if (!m.room) {
+        // Broken, swept-in edges at the temples. Each tuft fans out
+        // below the first stitch and tapers back into the scalp.
         for (let j = -3; j <= 3; j++) {
-          const top = above(a + 0.023 * j, line(a) + 3 - 2 * j, -1.5);
-          const start = above(a + 0.031 * j, line(a) - 18, 1.76);
-          const curl = spline(top, start, add(path(0.1), [0.4 * j, 3, 1]), path(0.23));
-          ribbon(
-            m,
-            curl,
-            radial(a),
-            0.23 + rand() * 0.6,
-            "straight",
-            rand(),
-            0.09,
-            0.54,
-            [0, 0, 0],
-            7,
+          const start = a + j * 0.025;
+          const depth = line(start) - 4 + rand() * 23;
+          const bend = rand() * 0.082;
+          const curl = spline(
+            above(start - s * bend, depth, -1.6),
+            above(start + s * bend, line(a) - 10, 1.28),
+            add(path(0.095), [j * 0.66, 2.75 * Math.cos(a), 0.17 * j]),
+            path(0.19),
           );
+          const width = 0.12 + 0.63 * rand();
+          const side = radial(a + Math.PI / 2);
+          m.patch("strand", 1, 7, (u, t) => ({
+            p: add(curl(t), mul(side, (u - 0.5) * width * 2 * Math.sin(t * Math.PI))),
+            normal: radial(a),
+            uv: uv("straight", 0.28 + 0.039 * j + u * 0.004, 0.52 + t * 0.276, 0, t * 0.23),
+            occlusion: 0.41 + t * 0.34,
+          }));
         }
       }
       if (i === 1 || i === 6) {
@@ -120,10 +159,26 @@ export function braids(m: Sculpt) {
           10,
           5,
           (t) => path(0.247 + 0.036 * t),
-          (t) => 7.5 + Math.sin(t * Math.PI),
+          (t) => 7.72 + 0.91 * Math.sin(t * Math.PI),
         );
-        m.tube("nickel", 10, 4, (t) => path(0.29 + 0.009 * t), 7.86);
+        m.tube("nickel", 12, 4, (t) => path(0.29 + 0.009 * t), 7.94);
+        if (!m.room) m.tube("frame", 12, 3, (t) => path(0.263 + 0.006 * t), 8.78);
       }
+    }
+    // Two flatter rows bring the shorter hair above each ear up
+    // behind the visible band. Stay clear of the earrings.
+    for (let k = 0; k < 2; k++) {
+      const a = 1.54 + k * 0.18;
+      const path = spline(
+        above(s * a, 320 + 42 * k, -2),
+        above(s * (a + 0.27), 289 + 22 * k, 4.4),
+        above(s * (a + 0.54), 243 + 22 * k, 5.1),
+        above(s * (a + 0.67), 201 + 16 * k, 5.6),
+        above(s * (a + 0.88), 183 + 20 * k, 7.6),
+        [s * (30 - 7 * k), -93 - 9 * k, 1740 - 9 * k],
+        [s * (13 - 5 * k), -108, 1747 - 6 * k],
+      );
+      rope(m, path, 5.21 - k * 0.48, 7.86, s * (k + 1) * 0.91, false, 0.061);
     }
   }
   // A visible binding gathered behind the crown.
@@ -139,8 +194,8 @@ export function braids(m: Sculpt) {
       k === 1 ? "glow" : "brass",
       22,
       4,
-      (t) => [0, -88 - k * 6 - t * 2.2, 1755 + k * 6 + t * 2.2],
-      36,
+      (t) => [0, -90 - k * 6 - t * 2.2, 1754 + k * 6 + t * 2.2],
+      36.78,
     );
   for (let i = 0; i < 17; i++) {
     const a = ((i + 0.32) * TAU) / 17;
