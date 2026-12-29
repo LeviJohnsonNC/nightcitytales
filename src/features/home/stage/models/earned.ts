@@ -778,14 +778,9 @@ export const EARNED: Record<string, Make> = {
           b.box(0, 0, 0, 0.24, 0.03, 0.026, black, 0.01);
           for (const s of TWICE) b.drum(s * 0.1, 0, -0.018, 0.029, 0.03, black, { sides: 14 });
         });
-        const cord = Array.from({ length: 40 }, (_, i): V3 => {
-          const t = i / 39;
-          const a = i * 1.2;
-          return [
-            -0.115 + Math.cos(a) * 0.01,
-            0.03 - t * 0.09 + Math.sin(a) * 0.01,
-            0.1 - Math.sin(t * Math.PI) * 0.07 - t * 0.06 + 0.012,
-          ];
+        const cord = Array.from({ length: 14 }, (_, i): V3 => {
+          const t = i / 13;
+          return [-0.1 - Math.sin(t * Math.PI) * 0.035, 0.03 - t * 0.09, 0.1 - t * 0.075];
         });
         b.tube(cord, 0.0036, black, { sides: 5 });
       },

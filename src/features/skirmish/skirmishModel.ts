@@ -348,7 +348,9 @@ export function gearShot(
     const as = state.learned?.as;
     if (as === "trigger") {
       const odds = learnedOdds(state, foe.id);
-      return odds && { tenths: odds.tenths, damage: null, odds };
+      return (
+        odds && { tenths: odds.tenths, damage: shotAt(state, foe, "body")?.damage ?? null, odds }
+      );
     }
     if (as === "bruiser") {
       const { odds, damage } = blowAt(state, foe, undefined, 0)!;

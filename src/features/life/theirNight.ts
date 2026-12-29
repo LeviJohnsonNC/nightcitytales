@@ -2,7 +2,6 @@
  * (`engine/theirs`), which is the only way there is to become family. It comes on its day, once,
  * and the second some days after the first, whatever became of that. Pure. */
 import {
-  calledBy,
   cameTo,
   isTheirs,
   JOB_TIERS,
@@ -71,7 +70,7 @@ export function nextTheirNight(on: {
         friend: { key, name, good: goodAt({ id: key, role, good: goodAtOf(npc) }) as GoodAt },
         before: ended?.there ? (ended.id as "home") : null,
       }),
-      caller: { key, name, standing: `${calledBy(name)}, who is asking you and nobody else` },
+      caller: { key, name, standing: "who is asking you and nobody else" },
     };
   }
   return null;
