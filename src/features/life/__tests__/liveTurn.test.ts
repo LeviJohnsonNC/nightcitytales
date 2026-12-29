@@ -1236,8 +1236,8 @@ for (const original of [true, false])
           ]);
           const commitments = [...before.commitments];
           if (moved) {
-            expect(ofType("world_moved")[0]?.summary).toContain("Mirela");
-            commitments.push("situation:arc_mirela_ionescu");
+            expect(ofType("world_moved")[0]?.summary).toContain("Sasha");
+            commitments.push("situation:arc_sasha_bright_ito");
           }
           expect(status(after)).toEqual({
             ...before,

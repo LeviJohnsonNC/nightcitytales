@@ -59,6 +59,9 @@ export type LifeFight = {
   story?: string;
   /** It was the player’s own words that started it, so they can say they never meant it. */
   typed?: true;
+  /** A friend who was not there and came because the player called them (`friend_came`). They
+   * are one of `others`, and nobody asks how they feel about it tonight. */
+  called?: string;
 };
 
 const isRare = (kind: FighterKind) => "rare" in data.kinds[kind];
@@ -89,9 +92,11 @@ export function stepsIn(
   feelings: Readonly<Record<string, number>>,
 ): LifeFighter | null {
   const { disposition, unarmed, armed: gun } = data.friend;
-  const warm = fight.others
-    .filter((p) => (feelings[p.id] ?? 0) >= disposition)
-    .sort((a, b) => feelings[b.id]! - feelings[a.id]!)[0];
+  const warm =
+    fight.others.find((p) => p.id === fight.called) ??
+    fight.others
+      .filter((p) => (feelings[p.id] ?? 0) >= disposition)
+      .sort((a, b) => feelings[b.id]! - feelings[a.id]!)[0];
   return warm ? { ...warm, kind: (armed(fight) ? gun : unarmed) as FighterKind } : null;
 }
 

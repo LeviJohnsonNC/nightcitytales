@@ -63,6 +63,7 @@ import {
   getReadyAtHome,
   sleepAtHome,
 } from "./lifeOps";
+import { callFriend, friendPage } from "./friendOps";
 import type { KeptGuests, KeptHome, KeptPets, ReadyId, Writing } from "@/engine/homeRoom";
 import { guestsNow, keepGuests, noteVisit } from "@/features/campaign/homeGuests";
 import { homeOf } from "@/features/campaign/home";
@@ -270,6 +271,10 @@ export function useLife(campaignId: string) {
 
   const sleep = useMutation({
     mutationFn: () => sleepAtHome(campaignId),
+    onSettled: invalidate,
+  });
+  const friend = useMutation({
+    mutationFn: (key: string) => callFriend(campaignId, key),
     onSettled: invalidate,
   });
   const getReady = useMutation({
@@ -483,6 +488,7 @@ export function useLife(campaignId: string) {
             ...person,
             face: npc && (faceOfContact(campaignId, npc) ?? (isStranger(npc) ? null : undefined)),
             between: betweenYou(open, npc, bundle.clock.day),
+            page: friendPage(bundle, person.key),
           };
         })
       : [],
@@ -504,6 +510,19 @@ export function useLife(campaignId: string) {
     atNeighborhoodScene,
     actions,
     pendingCheck,
+    /** Ask somebody who trusts them for the thing they do, and what came of asking last. */
+    callFriend: (key: string) => friend.mutate(key),
+    friendSaid: friend.isPending
+      ? null
+      : friend.error
+        ? { key: friend.variables!, ok: false, text: (friend.error as Error).message }
+        : friend.data
+          ? {
+              key: friend.variables!,
+              ok: friend.data.ok,
+              text: friend.data.ok ? friend.data.summary : friend.data.reason,
+            }
+          : null,
     fight,
     beside,
     startFight: () => startFight.mutate(),
@@ -538,6 +557,7 @@ export function useLife(campaignId: string) {
       travel.isPending ||
       sleep.isPending ||
       getReady.isPending ||
+      friend.isPending ||
       fixedNarration.isPending,
     awaitingReply: turn.isPending && !!turn.variables.input && !turn.variables.options,
     actionError:

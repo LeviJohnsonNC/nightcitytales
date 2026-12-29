@@ -81,6 +81,7 @@ import { takeLocalTurn, saveIncomeRoll } from "./lifeIncomeOps";
 import { noPay, shiftCommand, workHere } from "./localWork";
 import { consultOracles } from "./lifeOracleOps";
 import { acceptHook, passOnHook, pushHook } from "./lifeHookOps";
+import { onTheirTrouble } from "./friendOps";
 import { applyJobScene } from "./lifeJobOps";
 import { enemyKeyOf, noteHunt } from "./wantOps";
 import { applyStoryScene } from "./lifeStoryOps";
@@ -157,6 +158,7 @@ export async function liveTurn(
     await takeLocalTurn(bundle, requestId, direct);
     return;
   }
+  bundle = onTheirTrouble(bundle, input);
   const context = buildContext(bundle, asked);
   // The GM answers for all of Life. What it wants done is applied below exactly as the
   // old narrator's proposals were: that one is left with the list of options, which is

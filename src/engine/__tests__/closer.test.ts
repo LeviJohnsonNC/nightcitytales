@@ -1,0 +1,111 @@
+import { describe, expect, it } from "vitest";
+import {
+  canGetCloser,
+  FAVOUR_EVERY,
+  favourFor,
+  favourWait,
+  furthest,
+  hintFor,
+  MOMENTS,
+  momentSays,
+  STEPS,
+  stepFor,
+  stepForGm,
+  stepName,
+  stepSays,
+  troubleFrom,
+  wentCold,
+} from "../closer";
+import {
+  friendCameEventData,
+  grewCloserEventData,
+  readFriendCame,
+  readGrewCloser,
+  readLifeFightMarks,
+} from "../ledger";
+
+const plain = (text: string) => {
+  expect(text).toBeTruthy();
+  expect(text).not.toMatch(/[{}]|undefined|null/);
+};
+const base = {
+  ...{ name: "Wren", disposition: 1, step: "know" as const, had: [] },
+  ...{ inTrouble: false, promised: null, wouldVisit: false },
+};
+
+describe("coming to trust somebody", () => {
+  it("takes two different things, and the same one twice is one", () => {
+    expect(stepFor([])).toBe("know");
+    expect(stepFor(["word"])).toBe("know");
+    expect(stepFor(["word", "word"])).toBe("know");
+    for (const a of MOMENTS)
+      for (const b of MOMENTS) if (a !== b) expect(stepFor([a, b])).toBe("trust");
+  });
+
+  it("is the friend and nobody else yet", () => {
+    expect(["friend", "enemy", "fixer", "ripperdoc", undefined].map(canGetCloser)).toEqual([
+      ...[true, false, false, false, false],
+    ]);
+    expect(troubleFrom("friend")).toBeLessThanOrEqual(3);
+    expect(troubleFrom("enemy")).toBeNull();
+  });
+
+  it("never goes back a step", () => {
+    expect(furthest("trust", "know")).toBe("trust");
+  });
+
+  it("says all of it in words with no number in them", () => {
+    const said = [
+      ...MOMENTS.map((m) => momentSays(m, "Wren")),
+      ...STEPS.map((s) => stepName(s)),
+      stepSays("trust", "Wren"),
+      stepForGm("trust")!.is,
+      stepForGm("trust")!.cue,
+    ];
+    said.forEach(plain);
+    for (const s of said) expect(s).not.toMatch(/\d/);
+    expect(stepForGm("know")).toBeNull();
+  });
+
+  it("always has something true to point at until they are there", () => {
+    expect(hintFor({ ...base, inTrouble: true })).toContain("Something is going on with Wren");
+    expect(hintFor({ ...base, disposition: -1 })).toContain("bad between");
+    for (const had of [[], ["word"], ["secret"], ["trouble"]] as const)
+      for (const wouldVisit of [true, false])
+        plain(hintFor({ ...base, had: [...had], wouldVisit })!);
+    expect(hintFor({ ...base, step: "trust", had: ["word", "secret"] })).toBeNull();
+    expect([0, -1].map(wentCold)).toEqual([false, true]);
+  });
+
+  it("does one thing for the player a week, by what they are good at", () => {
+    const whats = (["sawbones", "trigger", "wirehead", "bruiser"] as const).map((good) => {
+      const favour = favourFor(good, "Wren");
+      [favour.name, favour.says, favour.gm].forEach(plain);
+      return favour.what;
+    });
+    expect(whats).toEqual(["patch", "look", "look", "come"]);
+    expect(favourWait(null, 3)).toBe(0);
+    expect(favourWait(3, 3)).toBe(FAVOUR_EVERY);
+    expect(favourWait(3, 3 + FAVOUR_EVERY)).toBe(0);
+  });
+});
+
+describe("the rows it is kept on", () => {
+  it("come back as they went in", () => {
+    for (const grew of [
+      { who: "w", day: 2, moment: "word" as const },
+      { who: "w", day: 2, step: "trust" as const },
+      { who: "w", day: 3, shown: "trust" as const },
+    ])
+      expect(readGrewCloser(grewCloserEventData(grew))).toEqual(grew);
+    const came = { who: "w", name: "Wren", what: "come" as const, day: 4, fight: "f1" };
+    expect(readFriendCame(friendCameEventData(came))).toMatchObject(came);
+  });
+
+  it("is nothing when it says something the game does not know", () => {
+    for (const bad of [null, {}, { who: "w", day: 1 }, { who: "w", day: 1, moment: "kiss" }])
+      expect(readGrewCloser(bad)).toBeNull();
+    expect(readFriendCame({ who: "w", name: "Wren", what: "money", day: 1 })).toBeNull();
+    expect(readLifeFightMarks({ beside: 4 })?.beside).toBeUndefined();
+  });
+});

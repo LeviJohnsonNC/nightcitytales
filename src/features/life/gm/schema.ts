@@ -448,6 +448,16 @@ export const askSchema = z
               ])
               .optional(),
             lately: line.optional(),
+            /** How far the two of them have come, which only the game counts. */
+            trust: z
+              .object({
+                is: line,
+                been: lines,
+                would: line.optional(),
+                showIt: line.optional(),
+              })
+              .strict()
+              .optional(),
           })
           .strict(),
       )
@@ -587,4 +597,6 @@ export type GmAnswer = {
   /** What it left in people's heads, and whoever gave them a number. */
   people: PeopleSaid & { numbers: { who: string; name: string; is: string }[] };
   provenance: TurnProvenance;
+  /** Somebody who has just shown the player, for the first time, that they trust them. */
+  showed?: { who: string; name: string };
 };

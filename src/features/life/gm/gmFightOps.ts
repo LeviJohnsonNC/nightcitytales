@@ -53,6 +53,7 @@ import {
   readGmNotes,
   readAttackEventData,
   readFightGoal,
+  readFriendCame,
   readLifeFightSettled,
   readStandoffRolled,
 } from "@/engine/ledger";
@@ -110,18 +111,30 @@ export type PendingFight =
 
 const startedById = (events: readonly Row[], id: string) => {
   const row = events.find((e) => e.id === id);
-  return row ? startedBy(row) : null;
+  return startedBy(row, events);
 };
 
-function startedBy(event: Row | undefined): Started | null {
+/** Somebody the player called to it, once it looked like coming to that. */
+function calledTo(events: readonly Row[], fight: string) {
+  for (const e of events) {
+    const came = e.type === LEDGER_EVENTS.friendCame ? readFriendCame(e.data) : null;
+    if (came?.fight === fight) return { id: came.who, name: came.name };
+  }
+  return null;
+}
+
+function startedBy(event: Row | undefined, events: readonly Row[]): Started | null {
   const notes = event?.type === "life_narration" ? readGmNotes(event.data) : null;
   if (!event || !notes?.fight) return null;
   const at = (event.data as { at?: unknown } | null)?.at;
+  const called = calledTo(events, event.id);
   return {
     id: event.id,
     at: typeof at === "string" ? at : DEFAULT_START,
     where: notes.where,
-    fight: notes.fight,
+    fight: called
+      ? { ...notes.fight, others: [...notes.fight.others, called], called: called.id }
+      : notes.fight,
     room: notes.room ?? null,
   };
 }
@@ -146,7 +159,7 @@ export function pendingFight(events: readonly Row[]): PendingFight | null {
       // Called off, not fought out (`campaign/oldFight.ts`): nothing came of it.
       if (data["calledOff"]) return null;
       const id = lifeFightId(data["origin"]);
-      const fight = id ? startedBy(events.find((e) => e.id === id)) : null;
+      const fight = id ? startedById(events, id) : null;
       return fight
         ? {
             stage: "settle",
@@ -159,7 +172,7 @@ export function pendingFight(events: readonly Row[]): PendingFight | null {
     }
     // Staging a scene leaves a line of its own, after the narration it came from.
     if (event.type !== "life_narration" || data["sceneId"]) continue;
-    const fight = startedBy(event);
+    const fight = startedBy(event, events);
     if (!fight) return null;
     const standoff = standoffAfter(fight.fight, standoffTries(events, fight.id));
     return { stage: standoff.end ? "calm" : "start", ...fight, standoff };

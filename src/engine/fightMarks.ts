@@ -191,6 +191,7 @@ export function fightAftermath(input: {
       ground: fight.ground?.at ?? "here",
       ...(input.room && { room: input.room }),
       ...(result.ending === "won" && { stayed: true }),
+      ...(result.beside.length && { beside: result.beside.map((p) => p.id) }),
     },
   };
 }
