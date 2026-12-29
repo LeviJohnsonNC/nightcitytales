@@ -342,6 +342,8 @@ ${fingers}
     vec3 q=p-vec3(right?1.:-1.,1.,1.)*vec3(${bind.handR.o.join(",")})*1000.;
     float tip=flex.x==11.?-curl.x/120.:(flex.x>=0.&&flex.x<8.?joints.z:0.);
     detailCoord=vec3(dot(plane[1],q),dot(cross(plane[0],plane[1]),q)*(right?1.:-1.),tip);
+  }else if(FITTED && material.z==${F.head}. && uv.y<435.){
+    detailCoord=vec3(curl.x,curl.y/126.,0.);
   }else if(material.z==${F.strand}. && dot(curl,curl)>0.){
     vec2 q=curl/127.;
     vec3 t=vec3(q,1.-abs(q.x)-abs(q.y));
@@ -666,15 +668,15 @@ void main(){
         float scale=length(fwidth(bound));
         vec3 cell=floor(bound*2.1);
         float grain=(hash2(cell.yz+cell.x*vec2(.917,.624))-.5)*(1.-smoothstep(.66,2.1,scale));
-        base=mix(base,paint[1]*vec3(.87,.76,.71),.16+.44*root);
-        base*=vec3(1.+.034*warmth,1.-.051*warmth,1.-.044*warmth)*(1.+.138*grain);
-        normal=raised(normal,.041*grain);
+        base=mix(base,paint[1]*vec3(.74,.629,.594),.28+.31*root);
+        base*=vec3(1.-.028*warmth,1.-.108*warmth,1.-.083*warmth)*(1.+.077*grain);
+        normal=raised(normal,.022*grain);
       }
       if(scalp) {
          base=characterSkin(base,uv,eye,cornea,glint,scar);
          // The ear casts a short contact shadow on the temple.
-         float pinna=gauss(bound.y+17.+.23*(bound.z-1651.),12.)*gauss(bound.z-1651.,28.);
-         ao*=1.-.281*pinna*smoothstep(45.,62.,abs(bound.x));
+         float pinna=gauss(bound.y+14.+.17*(bound.z-1651.),15.5)*gauss(bound.z-1651.,29.);
+         ao*=1.-.332*pinna*smoothstep(45.,62.,abs(bound.x));
          vec3 whisker=bound-vec3(0.,-2.,1666.);
          if(FITTED)whisker.z=(400.-uv.y)*.321;
          base=beard(base,whisker);
@@ -1132,10 +1134,10 @@ void main(){
     float bloom=light(dot(normal,halfWay),12.);
     float cheekFill=smoothstep(27.,52.,abs(bound.x))*smoothstep(16.,47.,bound.y);
     cheekFill*=gauss(bound.z-1620.,36.)*cheek;
-    shade*=vec3(1.06,1.007,.937)*(.518+.299*sideLight+.253*sky);
-    shade+=cheekFill*(.167-.126*sky)*base*ao;
+    shade*=vec3(1.06,1.007,.937)*(.564+.262*sideLight+.214*sky);
+    shade+=cheekFill*(.108-.092*sky)*base*ao;
     shade+=base*vec3(.116,.056,.028)*wrap*ao*(.29+.71*sky);
-    shade+=.047*bloom*ao*(.19+.81*cheek)*mix(vec3(1.,.75,.61),tint,.44);
+    shade+=.042*bloom*ao*(.19+.81*cheek)*mix(vec3(1.,.75,.61),tint,.44);
     // The same broad reflection rolls off the forehead and the tip
     // before it reaches the dark recesses under the brow and nostrils.
     float box=light(dot(normal,normalize(to+.39*up+.29*key)),16.);
@@ -1149,7 +1151,9 @@ void main(){
     if(scalp){
       float underside=(1.-smoothstep(1551.,1603.,bound.z))*(1.-smoothstep(-.86,.31,normal.z));
       strength*=1.-.95*underside;
-      shade*=1.-.64*underside;
+      shade*=1.-.49*underside;
+      float lower=gauss(bound.z-1588.,33.)*smoothstep(16.,51.,bound.y);
+      shade+=lower*vec3(.017,.021,.022)*ao*(1.-sky);
     }
   }
   if(FITTED){

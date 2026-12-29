@@ -24,12 +24,12 @@ export function eyes(m: Sculpt, id: Sitting, front: Front, lash = 1) {
   m.cast = false;
   for (const side of [-1, 1]) {
     const aperture = (u: number) => {
-      const x = side * lerp(inside + 1.2, outside - 4.3, u);
+      const x = side * lerp(inside + 0.14, outside - 1.83, u);
       const arc = Math.sin(Math.PI * u) ** 0.79;
       const axis = 411.3 - slope * u + 1.9 * smooth(0.72, 1, u);
       const upper =
-        axis - arc * (top + 0.66 - 0.34 * Math.cos(Math.PI * u) - 1.69 * smooth(14, 18, top));
-      const lower = axis + arc * (bottom - 1.58 - 0.83 * Math.cos(Math.PI * u));
+        axis - arc * (top + 1.52 - 0.34 * Math.cos(Math.PI * u) - 1.69 * smooth(14, 18, top));
+      const lower = axis + arc * (bottom - 0.47 - 0.83 * Math.cos(Math.PI * u));
       return { x, arc, upper, lower };
     };
     // Same rest-space surface under the iris and both poses of the lid.

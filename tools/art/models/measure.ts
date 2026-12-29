@@ -48,7 +48,7 @@ export async function trace(id: Plate) {
   // The crease is a local minimum, not necessarily horizontal or
   // symmetric. Compare it with the two lips so a dark area of pigment
   // or a whisker cannot pull the line too far from the registered row.
-  const [centre, , half, nose, lip, chin] = PLATES[id];
+  const [centre, eye, half, nose, lip, chin] = PLATES[id];
   const light = (x: number, dy: number) => {
     const u = Math.round((centre + (half * x) / 97.5) * k);
     const v = Math.round((lip + dy) * k);
@@ -56,6 +56,35 @@ export async function trace(id: Plate) {
     return 0.38 * data[i]! + 0.54 * data[i + 1]! + 0.08 * data[i + 2]!;
   };
   const tone = (x: number, d: number) => (light(x - 2, d) + light(x, d) + light(x + 2, d)) / 3;
+  // Measure the arch above each eye separately. Use a broad valley of
+  // pigment with lighter skin on either side. The upper lashes are
+  // darker than pale brows. Fall back to the arch when contrast is low.
+  const brow = Array.from({ length: 25 }, (_, i) => {
+    const u = (i - 12) * 15;
+    const arch = 34 + 21 * smooth(48, 137, Math.abs(u));
+    const sample = (rise: number) => {
+      const y = eye - lip - (rise * (eye - 10)) / 392;
+      return (tone(u - 4, y) + tone(u, y) + tone(u + 4, y)) / 3;
+    };
+    const ref = Math.max(37, sample(108));
+    let best = 0,
+      position = arch;
+    for (let rise = 26; rise <= 86; rise += 2) {
+      const hairs = (sample(rise - 4) + sample(rise) + sample(rise + 4)) / 3;
+      const skin = (sample(rise - 16) + sample(rise + 18)) * 0.5;
+      const score = (skin - hairs) / ref - 0.073 * ((rise - arch) / 21) ** 2;
+      if (score > best) {
+        position = rise;
+        best = score;
+      }
+    }
+    return [u, lerp(arch, position, smooth(0.034, 0.25, best)), clamp(best)] as const;
+  });
+  const ridge = brow.map(([u, rise, strength], i) => {
+    const a = brow[Math.max(0, i - 1)]!,
+      b = brow[Math.min(i + 1, brow.length - 1)]!;
+    return [u, 0.48 * rise + 0.26 * (a[1] + b[1]), 0.48 * strength + 0.26 * (a[2] + b[2])];
+  });
   const seam = Array.from({ length: 17 }, (_, i) => {
     const x = (i - 8) * 8;
     let best = Infinity,
@@ -91,6 +120,7 @@ export async function trace(id: Plate) {
   const left = nostril(-1);
   const right = nostril(1);
   return {
+    ridge,
     nostril: {
       x: (left.x + right.x) / 2,
       row: 515 + (97 * (left.y + right.y)) / (2 * (lip - nose)),
@@ -148,7 +178,18 @@ export function measure(id: Traced, scan: Awaited<ReturnType<typeof trace>>): Si
   // the lip seam on both views before taking a cross-section. Trace the
   // bridge and the base of the nose separately from the plane of the face.
   const anchor = side(eye - 42);
-  const root = side(eye);
+  // In profile the lashes can project several mm past the bridge.
+  // Follow the recess between brow and nose through the eye line.
+  // Use the deepest visible point but keep the root near the tear duct.
+  const recess = extrema(eye, -26, 24, true);
+  const root = side(recess);
+  const bridge = [
+    [eye - 82, side(eye - 82)],
+    [eye - 49, side(eye - 49)],
+    [clamp(recess, eye - 10, eye + 12), root],
+    [eye + 43, side(eye + 43)],
+    [eye + 72, side(eye + 72)],
+  ];
   const base = clamp(side(apex + 54), tip + 31, tip + 63);
   const nasal = [
     [eye - 60, anchor],
@@ -167,10 +208,12 @@ export function measure(id: Traced, scan: Awaited<ReturnType<typeof trace>>): Si
     // Reserve a smooth underside instead of following the line back to
     // the throat, particularly on the older and heavyset faces.
     const underside = side(fold) + 56;
-    const leading = side(Math.min(source, chin - 8));
+    const eyeBand = smooth(eye - 65, eye - 36, y) * smooth(eye + 59, eye + 32, y);
+    const leading = lerp(side(Math.min(source, chin - 8)), section(bridge, y, 1), eyeBand);
     const lipSetback = Math.max(0, tip + 19 - side(fold)) * 0.58 * smooth(nose + 30, lip + 36, y);
+    const outlineX = leading + lipSetback;
     const rim = lerp(
-      Math.min(leading + lipSetback, underside),
+      lerp(outlineX, Math.min(outlineX, underside), smooth(lip, lip + 34, y)),
       underside,
       smooth(chin - 12, chin, y),
     );

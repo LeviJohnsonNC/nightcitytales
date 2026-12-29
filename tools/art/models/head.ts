@@ -245,7 +245,7 @@ function ears(m: Sculpt, side: number) {
   m.flex = () => [EAR_FLEX, 0, 0, 0];
   // Edge of the helix, then a recess for the concha, tragus and antihelix.
   const rim = [
-    [355, 1458, 1463, 224, 232],
+    [355, 1461, 1461, 224, 232],
     [357, 1441, 1475, 214, 239],
     [362, 1430, 1488, 214, 243],
     [376, 1412, 1502, 212, 259],
@@ -256,75 +256,87 @@ function ears(m: Sculpt, side: number) {
     [457, 1391, 1490, 200, 258],
     [466, 1394, 1484, 197, 257],
     [478, 1388, 1479, 194, 255],
-    [501, 1387, 1469, 192, 249],
-    [516, 1394, 1456, 191, 241],
-    [527, 1401, 1445, 193, 233],
-    [532, 1407, 1433, 204, 226],
-    [534, 1417, 1421, 215, 218],
+    [501, 1385, 1471, 190, 251],
+    [516, 1390, 1458, 191, 245],
+    [527, 1399, 1444, 195, 236],
+    [532, 1410, 1433, 202, 228],
+    [534, 1418, 1418, 215, 218],
   ];
   m.ring(
     "face",
-    m.room ? 39 : 52,
-    m.room ? 35 : 47,
+    m.room ? 40 : 56,
+    m.room ? 36 : 50,
     (a, t) => {
-      const y = lerp(355, 534, 0.5 - 0.5 * Math.cos(Math.PI * t)),
-        s = Math.sin(a),
-        c = Math.cos(a);
+      // Keep more of the existing grid on the visible cartilage.
+      const arc = a + 0.32 * Math.cos(a);
+      const y = lerp(355, 534, lerp(t, 0.5 - 0.5 * Math.cos(Math.PI * t), 0.77)),
+        s = Math.sin(arc),
+        c = Math.cos(arc);
       const d = lerp(section(rim, y, 1), section(rim, y, 2), 0.5 - 0.5 * c);
       // The root disappears into the cheek at the front. Curl the rim
       // forward from the rear edge and split the ridge before it meets
       // the upper bowl. The lobe has no cartilage below the antitragus.
       const wall = section(rim, y, 4);
-      const across = 0.5 - 0.5 * c;
-      const outer = smooth(-0.14, 0.74, s);
-      const upper = 1 - smooth(472, 513, y);
-      const slope = d - 1451 + (y - 420) * 0.31;
-      const edge = Math.hypot(slope / 54, (y - 431) / 78);
-      const rimWeight = upper * smooth(431, 395, y - 61 * smooth(1406, 1459, d));
-      const lip = bell(edge - 0.883, 0.147) * rimWeight;
-      const trough = bell(edge - 0.652, 0.135) * rimWeight;
-      const canal = bell(d - 1428, 11.3) * bell(y - 449, 16);
-      const bowl = bell(d - 1432, 28) * bell(y - 439, 32);
-      const fork = bell(d - 1442 - 0.82 * (y - 406), 8.6) * bell(y - 402, 18.6);
-      const tragus = bell(d - 1412, 10.7) * bell(y - 448, 13.2);
-      const spur = bell(d - 1431, 10) * bell(y - 469, 8.6);
-      const ridge = bell(slope - 12 - 10 * bell(y - 436, 24), 9.1) * bell(y - 426, 41);
-      const inner = section(rim, y, 3) - 15;
-      const flare = 15 * (across - 0.54) * upper * (1 - Math.max(0, s));
-      const root = (30 + 11 * bell(y - 455, 57)) * smooth(0.41, 1, c) * (1 - smooth(477, 526, y));
-      const x =
-        lerp(inner, wall - 3, 0.5 + 0.5 * s) +
-        flare -
-        root -
-        12.6 * bowl * s +
-        (7.7 * lip -
-          4.7 * trough -
-          9.6 * canal +
-          7.9 * fork +
-          13.1 * tragus +
-          8.4 * spur +
-          9.8 * ridge) *
-          outer;
+      const outer = smooth(-0.13, 0.61, s);
+      const upper = smooth(498, 446, y);
+      const slope = d - 1452 + (y - 423) * 0.21;
+      const edge = Math.hypot(slope / 54, (y - 430) / 78);
+      const rimWeight = upper * smooth(426, 383, y - 71 * smooth(1408, 1466, d));
+      const lip = bell(edge - 0.84, 0.161) * rimWeight;
+      const trough = bell(edge - 0.65, 0.143) * rimWeight;
+      // The raised root of the helix descends through the opening.
+      // Opposite it, the ridge divides into two over the concha.
+      const stem = bell(y - 418 - 0.61 * (d - 1420), 8.6) * bell(d - 1420, 22);
+      const canal = bell(d - 1422, 13.1) * bell(y - 450, 17.6);
+      const bowl = bell(d - 1438, 24.7) * bell(y - 438, 29.5);
+      const fork = bell(d - 1448 - 0.81 * (y - 400), 10.1) * bell(y - 399, 20);
+      const turn = bell(y - 419 + 0.46 * (d - 1459), 7.9) * bell(d - 1454, 19.3);
+      const tragus = bell(d - 1411, 13.42) * bell(y - 452, 13.2);
+      const spur = bell(d - 1436, 13.1) * bell(y - 475, 11.6);
+      const ridge = bell(slope - 18.4 + 0.0064 * (y - 431) * (y - 431), 11.31) * bell(y - 440, 46);
+      const inner = section(rim, y, 3) - 14;
+      const root = (27 + 4 * bell(y - 461, 57)) * smooth(0.67, 0.996, c) * smooth(530, 489, y);
+      const lobe = bell(y - 503, 26);
+      const flare = -c * (6.8 * upper + 1.7) - 0.6 * lobe;
+      const end = smooth(355, 364, y) * smooth(534, 501, y);
+      const outside = lerp(inner, wall - 6.1, 0.5 + 0.5 * s) + flare - root - 17.9 * bowl * s;
+      const curl =
+        (11.6 * lip -
+          6.3 * trough -
+          12.2 * canal +
+          7.5 * fork +
+          4.3 * turn +
+          14.1 * tragus +
+          10.2 * spur +
+          13.7 * ridge +
+          8.4 * stem) *
+        outer;
+      const x = lerp(lerp(231, 218, t), outside + curl, Math.pow(end, 0.316));
+      const forward =
+        d -
+        8.4 * smooth(1481, 1403, d) -
+        4.7 * lobe -
+        end * (5.4 * lip + 2.2 * tragus - 0.4 * ridge);
+      const row = y + end * (-1.2 * lip - 0.39 * lobe + 1.5 * stem - 0.81 * spur);
       return {
-        p: xyz(side * x, y, d),
+        p: xyz(side * x, row, forward),
+        ...(t === 0 || t === 1 ? { normal: [0, 0, t ? -1 : 1] as V } : {}),
         uv: [
           447.5 - side * clamp(x, 204, wall - 6),
           lerp(392, 522, (y - 355) / 179),
-          d -
-            35 * smooth(1451, 1504, d) * bell(y - 419, 26) +
-            14 * bell(y - 477, 47) * bell(d - 1396, 25),
-          clamp(y + 5, 372, 512),
+          1447 + (d - 1447) * 1.14 + 7.4 * bell(y - 441, 46),
+          y - 3 + 8 * smooth(430, 511, y),
           smooth(0.78, 0.21, c),
         ],
         occlusion: clamp(
           lerp(0.59, 1, smooth(200, 240, x)) -
-            (0.23 * bowl +
+            (0.27 * bowl +
               0.44 * canal +
-              0.211 * trough -
-              0.08 * lip -
-              0.11 * ridge -
-              0.26 * tragus -
-              0.23 * spur) *
+              0.271 * trough -
+              0.027 * lip -
+              0.117 * ridge -
+              0.172 * tragus -
+              0.15 * spur) *
               outer,
           0.24,
           1,

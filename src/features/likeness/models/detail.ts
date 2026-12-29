@@ -56,6 +56,10 @@ vec3 scalpHair(vec3 base,vec3 p){
   level+=1.52*side*sin(.101*p.y+.23*p.x)+marks[3].z*3.;
   vec3 rootCell=floor(p*2.7);
   float seed=hash2(rootCell.xz+vec2(.794,.366)*rootCell.y);
+  if(FITTED && cut!=8.) {
+    // Continue the cut onto the temple just ahead of the ear.
+    level-=side*(5.4+10.7*gauss(p.y+4.,15.5))*gauss(p.y+6.,32.);
+  }
   if(cut==8.){
     // A close temple and nape stay visible under a cap. The sideburn
     // follows the ear without any loose geometry passing through it.

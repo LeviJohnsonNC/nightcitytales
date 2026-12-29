@@ -12,6 +12,7 @@ import { FINISH, readModel, STRIDE, type Model } from "../models/format";
 import { earOffsets } from "../models/library";
 import { needsEquipment } from "../models/material";
 import { boardFile, detailFile, needsFittings } from "../models/packs";
+import { proportions } from "../models/proportions";
 import { fittedPiece, SITTINGS } from "../models/sittings";
 
 const cache = new Map<string, Model>();
@@ -401,11 +402,56 @@ describe("paired portrait fittings", () => {
     ["totentanz/krail", "board-totentanz/krail"] as const,
     ["totentanz/ember", "board-totentanz/ember"] as const,
   ];
-  it.each(jawPairs)("rounds the cheek and closes the underside of %s and %s", (near, far) => {
+  it("keeps wide noses at their measured width and leaves the other controls available", () => {
+    for (const id of ["koa", "onyx", "jax", "zuri"] as const) {
+      const width = (nose: typeof BASE_FACE.nose) =>
+        proportions(id, { ...BASE_FACE, nose }).relief[0]!;
+      expect(width("wide")).toBe(0);
+      expect(width("straight")).toBeLessThan(width("wide"));
+      expect(width("narrow")).toBeLessThan(width("straight"));
+    }
+    expect(proportions("cy", { ...BASE_FACE, nose: "wide" }).relief[0]).toBeGreaterThan(0);
+  });
+  it("carries each brow's arch and pigment on the forehead at both distances", () => {
+    const profiles = new Map<string, number>();
+    for (const [near, far] of jawPairs) {
+      if (near === detailFile("solo")) continue;
+      for (const tier of [near, far]) {
+        const { vertices } = file(tier);
+        const view = new DataView(vertices.buffer, vertices.byteOffset, vertices.byteLength);
+        const sides = new Set<number>();
+        const heights = new Set<number>();
+        let total = 0,
+          count = 0;
+        for (let i = 0; i < vertices.length; i += STRIDE) {
+          if (vertices[i + 22] !== FINISH.head || view.getInt16(i + 2, true) < 48 * 16) continue;
+          const x = view.getInt16(i + 12, true) / 8 - 447.5;
+          const y = view.getInt16(i + 14, true) / 8;
+          if (Math.abs(x) < 56 || Math.abs(x) > 145 || y < 310 || y > 382) continue;
+          const rise = view.getInt8(i + 30),
+            strength = view.getInt8(i + 31);
+          if (rise < 20 || rise > 94 || strength < 0 || strength > 126)
+            throw Error("Invalid brow on " + tier);
+          heights.add(rise);
+          sides.add(Math.sign(x));
+          total += strength;
+          count++;
+        }
+        expect(sides, tier).toEqual(new Set([-1, 1]));
+        expect(heights.size, tier).toBeGreaterThan(1);
+        profiles.set(tier, total / count);
+      }
+      expect(Math.abs(profiles.get(near)! - profiles.get(far)!), near).toBeLessThan(8);
+    }
+    // Sparse brows and dark brows shouldn't receive the same amount of pigment.
+    expect(profiles.get("fitted-cy")!).toBeLessThan(profiles.get("fitted-nia")!);
+  });
+  it.each(jawPairs)("keeps a smooth bridge, cheek and chin on %s and %s", (near, far) => {
     for (const tier of [near, far]) {
       const { vertices } = file(tier);
       const view = new DataView(vertices.buffer, vertices.byteOffset, vertices.byteLength);
       const pole = new Set<number>();
+      const bridge: { row: number; forward: number }[] = [];
       let bottom = Infinity,
         closed = true;
       let ridge = -Infinity,
@@ -416,9 +462,10 @@ describe("paired portrait fittings", () => {
       for (let i = 0; i < vertices.length; i += STRIDE) {
         if (vertices[i + 22] !== FINISH.head) continue;
         const row = view.getInt16(i + 14, true) / 8;
-        if (row < 454) continue;
         const side = Math.abs(view.getInt16(i, true)) / 16;
         const forward = view.getInt16(i + 2, true) / 16;
+        if (!side && forward > 56 && row >= 359 && row <= 430) bridge.push({ row, forward });
+        if (row < 454) continue;
         // The last texture row can cover several rings. A split point
         // or a flipped normal on the lowest one is visible from below.
         const up = view.getInt16(i + 4, true);
@@ -443,6 +490,15 @@ describe("paired portrait fittings", () => {
         if (row > 649 && row < 681) fold = Math.min(fold, forward);
         if (row > 675 && row < 729) chin = Math.max(chin, forward);
       }
+      // Lashes can lead the nose in the side plate. A second peak between
+      // the brows and the upper nose produces a hard horizontal glint.
+      const depths = bridge.sort((a, b) => a.row - b.row).map((p) => p.forward);
+      expect(depths.length, tier).toBeGreaterThanOrEqual(4);
+      const peak = depths.map(
+        (value, i) =>
+          value - Math.max(Math.min(...depths.slice(0, i + 1)), Math.min(...depths.slice(i))),
+      );
+      expect(Math.max(...peak), tier).toBeLessThan(1);
       expect(pole.size).toBe(1);
       expect(closed).toBe(true);
       expect(ridge - pad).toBeGreaterThan(-3);

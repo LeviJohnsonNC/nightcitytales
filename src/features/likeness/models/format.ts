@@ -99,6 +99,8 @@ export const CUFF_FLEX = -5;
 // Lip depth, signed travel (mm) and position between the lips.
 // The first curl byte carries height above the bite in thirds of a mm.
 export const LIP_FLEX = -6;
+// On fitted foreheads the last two signed bytes store the local
+// brow height and pigment instead of finger curl weights.
 export const STRIDE = 32;
 export const MAGIC = 0x014d434e; // NCM 1
 export type Piece = {

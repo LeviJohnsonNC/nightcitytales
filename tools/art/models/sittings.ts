@@ -286,15 +286,24 @@ function study(id: Sitting, data: SittingData, nostril: Nostril) {
   // soft tissue between the measured cheekbone and the mouth.
   const narrowing = (section(outline, eye * k, 1) - section(outline, lip * k, 1)) * mm;
   const hollow = smooth(4, 15, narrowing);
+  const interval = (lip - eye) * k * mm;
+  const mouthLift = 0.24 * (interval - 69);
+  const strongJaw = smooth(59, 74, mm * section(outline, lip * k, 1));
+  // Open the socket more on a narrow eye pair. The lids, cornea and
+  // fittings query this same surface and move together.
+  const shift = lerp(2.33, 1.42, smooth(30, 33, half * k * mm));
   const sample = 11.7 / mm;
   const breadth = (native: number, row: number) => {
     const r = section(outline, native, 1);
     const soften = smooth(395, 459, row) * smooth(680, 607, row);
     const flank = section(outline, native - sample, 1) + section(outline, native + sample, 1);
     const radius = r + 0.291 * soften * (flank - 2 * r);
-    const fullness = hollow * 2.91 * bell(row - 542, 82) * smooth(688, 602, row);
+    const fullness = hollow * 3.21 * bell(row - 547, 86) * smooth(688, 602, row);
+    // Keep a strong jaw from bulging below the ear as the chin narrows.
+    const mandible =
+      (3.47 + 2.52 * hollow - 2.61 * strongJaw) * bell(row - 655, 78) * smooth(750, 705, row);
     const taper = smooth(19, 28, data.relief[2] * mm) * smooth(686, 761, row);
-    return (radius + fullness / mm) * (1 - 0.136 * taper);
+    return (radius + (fullness + mandible) / mm) * (1 - 0.079 * taper);
   };
   const side = (a: number, row: number): Vertex => {
     const angle = Math.cos(a),
@@ -313,18 +322,18 @@ function study(id: Sitting, data: SittingData, nostril: Nostril) {
       0.21 * (section(profile, native - 3.6, 1) + section(profile, native + 3.6, 1));
     const turn = angle > 0 ? scalp(Math.PI / 2, row)[1] : crown[1];
     const f = sculpt(d * mm, row, (pivot - forward) * mm, angle, turn);
-    const jawLift = 7.6 * smooth(19, 67, mm * d) * bell(row - 635, 87);
+    const jawLift = (2.13 + 0.62 * strongJaw) * smooth(18, 62, mm * d) * bell(row - 652, 87);
     // Lift the centre of the midface without moving the ears or the
     // point where the jaw meets the throat.
     const lift =
-      2.72 * smooth(427, 531, row) * smooth(764, 612, row) * bell(mm * d, 48) * Math.max(0, angle);
+      1.48 * smooth(415, 532, row) * smooth(764, 612, row) * bell(mm * d, 48) * Math.max(0, angle);
     const balance =
-      longChin *
-      (4.48 * smooth(646, 767, row) -
-        1.87 * bell(row - 615, 51) * bell(mm * d, 50) * Math.max(0, angle));
+      (3.21 * longChin - 2.68) * smooth(607, 737, row) -
+      (1.51 * longChin - mouthLift) * bell(row - 615, 51) * bell(mm * d, 50) * Math.max(0, angle);
+    const orbit = bell(row - 411, 61) * bell(mm * d - 32, 23) * smooth(0.28, 0.8, angle);
     const p: V = [
-      lerp(crown[0], mm * x, amount),
-      lerp(crown[1], f, amount),
+      lerp(crown[0], mm * x + shift * orbit * Math.tanh((x * mm) / 12), amount),
+      lerp(crown[1], f - 1.64 * orbit, amount),
       lerp(crown[2], 1665.36 - y * mm + jawLift + lift + balance, amount),
     ];
     const arc = smooth(0.76, 0.23, angle);
@@ -360,7 +369,7 @@ function study(id: Sitting, data: SittingData, nostril: Nostril) {
       uv: [across, down, safe / k, clear / k, arc],
       occlusion:
         1 -
-        0.18 * bell(row - 701, 55) * smooth(0.77, -0.37, angle) -
+        0.29 * bell(row - 701, 64) * smooth(0.84, -0.07, angle) -
         0.23 * bell(f + 21, 21) * bell(row - 456, 75),
     };
   };
@@ -393,9 +402,18 @@ export async function sitting(id: Sitting) {
     ];
     const surfaceAt = mouth(skull, rows, scan.seam);
     // The lip boundaries at 80% and 82% land on rows in both tiers.
-    m.ring("head", width, m.room ? 128 : 150, (angle, t) =>
-      surfaceAt(angle - 0.37 * Math.sin(angle), t),
-    );
+    m.ring("head", width, m.room ? 128 : 150, (angle, t) => {
+      const point = surfaceAt(angle - 0.37 * Math.sin(angle), t);
+      const [u, v] = point.uv!;
+      // The two curl bytes above the eyes hold the height and contrast
+      // of the eyebrow at this column. Leave the bite channels alone.
+      if (v > 242 && v < 447 && point.p[1] > 25) {
+        const rise = section(scan.ridge, u - 447.5, 1);
+        const ink = clamp(section(scan.ridge, u - 447.5, 2));
+        point.curl = [rise / 3, 42 * ink];
+      }
+      return point;
+    });
   };
   const build = (m: Sculpt) => {
     m.joint = "head";
