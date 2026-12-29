@@ -66,8 +66,11 @@ the wearer. The [shoulder and neck refit](docs/character-fit/REVIEW.md) brings t
 armhole, collar and moving shoulder together on both mesh tiers. The
 [character detail review](docs/character-detail/REVIEW.md) follows the cheek and
 jaw through a turn and shows the changes to hands, hair, clothing and expression.
-Compare the same player at home and in a resumed fight on a physical phone before
-further camera or texture tuning.
+The [lighting review](docs/character-lighting/REVIEW.md) follows the cast from the
+creator to the apartment and into a fight. Skin keeps its color in a flash, light
+follows the hair, and clothing and metal catch it differently. Shadows follow the
+jaw, hands, weapons and feet. Compare the same player at home and in a resumed
+fight on a physical phone before further camera or texture tuning.
 
 [Night City After Dark](docs/after-dark.md) ties light and shadow to the windows, cover and
 gunfire. The moving board and seven homes show wear, weather and working fixtures.
