@@ -81,6 +81,7 @@ async function watch(width, height, deviceScaleFactor) {
     .click();
   await page.locator(".tz-skip").click();
   await result("warn");
+  assert.equal(await page.getByRole("img", { name: "1 of 2 remaining" }).count(), 1);
   assert.equal(await page.locator(".tz-moves").getByText("Face him down").count(), 0);
   await page.locator(".tz[data-clip=draw]").waitFor();
   const banner = page.locator(".sk-round");

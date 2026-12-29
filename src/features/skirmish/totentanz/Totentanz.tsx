@@ -449,7 +449,11 @@ export default function Totentanz() {
                     <strong>{now.against.map((a) => a.name).join(" + ")}</strong>
                     <span className="tz-code">
                       Patience{" "}
-                      <span className="tz-pips" aria-label={now.left + " of " + now.patience}>
+                      <span
+                        className="tz-pips"
+                        role="img"
+                        aria-label={now.left + " of " + now.patience + " remaining"}
+                      >
                         {Array.from({ length: now.patience }, (_, i) => (
                           <i key={i} data-lit={i < now.left} />
                         ))}

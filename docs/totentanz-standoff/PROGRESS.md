@@ -26,6 +26,8 @@ Milestone 1 only. Ember, the veteran and the lookout at the bar in D4. A local, 
 
 - 02:28 UTC. ed61309a pushed. Full suite passed with 7,055 tests across 497 files. Build, typecheck and lint passed with 21 existing warnings. Chromium and WebKit both played the three takes and advanced combat to the third round on the local production build at 1440 × 900 and 390 × 844. Corrected an instrumentation race on the retired canvas. Owner requested a more distinctive title. Replaced the lettering with Two Fingers of Chrome, updated the menu, browser title and PR, and rechecked the title, menu and choices at 14 sizes. Re-recording all six views from the renamed build.
 
+- 02:36 UTC. 7eff0b9b pushed. The renamed playable preview and six new real-time captures were produced offline. All five exported films decoded and matched the captured shots at 492 sample points. Verified a complete unsaved loss, return from the result screen and title reload. A targeted axe scan flagged the patience pips, now labeled as a grouped indicator. Rechecked five views with zero reported violations in that scan. Final production build, typecheck, 7,055 tests, changed-file lint and Chromium desktop and phone-width walkthroughs passed. Full lint previously reported 21 refresh warnings, zero errors.
+
 ## Next
 
-Complete verification of the renamed build and screening room, publish the review guide and confirm the checks on #605.
+Finish WebKit and the reviewer package, add measured results, update #605 and hold at this single-case milestone.
