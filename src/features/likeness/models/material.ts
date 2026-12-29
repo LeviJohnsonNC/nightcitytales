@@ -198,7 +198,7 @@ void main() {
   part=int(material.z+.5);
 }`;
 
-export const fragment = (mixed: boolean) => `#version 300 es
+export const fragment = (mixed: boolean, finish = "") => `#version 300 es
 #define FITTED ${fitting(mixed)}
 precision highp float;
 in vec3 N;
@@ -969,6 +969,7 @@ void main(){
     float gleam=band(r.z,.6-insert.y,.18);
     shade+=mix(warm,cool,step(0.,insert.x))*(.031+.16*gleam)*fres;
   }
+  ${finish}
   if(face&&FITTED){
     // Protect the bright side of a face in the muzzle flash without
     // crushing the shadow colour of the other cheek.

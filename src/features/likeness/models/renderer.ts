@@ -83,7 +83,11 @@ export class Models {
   // edit their clothing or color hundreds of times in a single preview.
   private readonly images = new Set<string>();
   private readonly packs = new Set<string>();
-  constructor(private readonly gl: GL) {}
+  /** A dedicated context can opt into a fixed, authored lighting pass. */
+  constructor(
+    private readonly gl: GL,
+    private readonly finish = "",
+  ) {}
   async load(looks: Iterable<Look>, mode: Mode = "board", parts: readonly string[] = []) {
     this.mode = mode;
     const models = Array.from(looks, design);
@@ -136,7 +140,7 @@ export class Models {
   }
   private async fetch(images: Set<string>, packs: Set<string>) {
     try {
-      const bank = library(this.gl, packs);
+      const bank = library(this.gl, packs, this.finish);
       const failed = await bank.load(images, packs, this.mode);
       if (failed) this.warn(failed.reason);
       if (this.gl.isContextLost()) return;

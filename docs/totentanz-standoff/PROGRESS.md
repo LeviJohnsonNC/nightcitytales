@@ -8,6 +8,10 @@ Milestone 1 only. Ember, the veteran and the lookout at the bar in D4. A local, 
 
 - 01:08 UTC. Extracted the existing unsaved fight fixture for reuse. Three seeded takes use Life’s actual checks. Four branch tests, targeted lint and typecheck passed, including removal of the second fighter and initiative. Checkpoint on the task branch for a draft PR.
 
+- 01:17 UTC. Pushed 73ee63e0 to draft PR #605. First set, lighting, camera and performances local in src/features/skirmish/totentanz. Passed typecheck and focused lint. Independent test canvas needs the TanStack client environment.
+
+- 01:24 UTC. Local second checkpoint. Built and inspected the metre-scale club, reflections, fitted optic, asymmetric character lighting and six performance clips on Metal at desktop and phone widths. Reframed Pin’s exit and the optional player-first draw. Verified 53 targeted case, model and blocking tests, lint on changed files, and full typecheck. Last lens refinements still need in-game inspection.
+
 ## Next
 
-Build the D4 set, actor performances and live view. Local fixture only. No browser or visual verdict yet.
+Mount the unsaved /test-fight scene and controls, sound and handoff. Then refine the shots, profile, verify and prepare the three takes. Draft #605 currently starts with 73ee63e0.
