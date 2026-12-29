@@ -53,12 +53,12 @@ node tools/scenes/cast-recovery.mjs http://127.0.0.1:5173 /tmp/nct-cast-recovery
 
 Chromium on an Apple M1 Pro with ANGLE Metal, local development server, 2× pixel density in the club. The timings below are browser frame intervals. Two desktop runs per version used the same Solo and shot at Saint. One run per version used a 390 × 760 phone viewport on the same machine.
 
-| View | Earlier median (ms) | New median (ms) | New 95th percentile (ms) |
-| --- | ---: | ---: | ---: |
-| Desktop board | 8.4 | 8.4 | 16.8–16.9 |
-| Desktop close-up | 15.9–16.7 | 16.6 | 24.9–25.0 |
-| Phone-width board | 8.3 | 8.3 | 9.3 |
-| Phone-width close-up | 9.2 | 8.8 | 17.5 |
+| View                 | Earlier median (ms) | New median (ms) | New 95th percentile (ms) |
+| -------------------- | ------------------: | --------------: | -----------------------: |
+| Desktop board        |                 8.4 |             8.4 |                16.8–16.9 |
+| Desktop close-up     |           15.9–16.7 |            16.6 |                24.9–25.0 |
+| Phone-width board    |                 8.3 |             8.3 |                      9.3 |
+| Phone-width close-up |                 9.2 |             8.8 |                     17.5 |
 
 Both versions had occasional intervals over 50 ms. The close-ups were short, with 33 to 44 intervals per run. A separate probe waited on the GPU after each rotating preview, with ten warm-ups and 50 timed samples. Five consecutive compact board draws took 15.0–15.1 ms at the median, up from 13.5–13.6 ms. A single close combat figure took 10.0 ms, up from 8.5–8.9 ms. The equivalent creator and apartment probes stayed close to baseline. Those forced readbacks help isolate cost and are absent in normal play.
 
