@@ -18,7 +18,7 @@ import { design, type Design } from "./design";
 import { library, sheets, type GL } from "./library";
 import { singleModel, type Mode } from "./room";
 import { SECTORS } from "./fringe";
-import { reflectors } from "./reflectedLight";
+import { PANEL_COUNT, reflectors, writePanels } from "./reflectedLight";
 import { finishOf } from "./machinery";
 import { boardFile, detailFile, heldSurface, isMachine } from "./packs";
 
@@ -101,6 +101,7 @@ export class Models {
   private ready = false;
   private warned = false;
   private bank?: Bank;
+  private readonly panels = new Float32Array(3 * PANEL_COUNT);
   private readonly fringe = new Float32Array(SECTORS);
   private readonly gripping = new Float32Array(8);
   private readonly skin = new Float32Array(BONES.length * 16);
@@ -520,19 +521,26 @@ export class Models {
     wounds: Float32Array,
   ) {
     const gl = this.gl,
-      { u } = this.bank!.light;
+      { u, combat } = this.bank!.light;
     const { right, up, key, to } = from;
-    const { flash } = who;
-    const count = Math.min(wounds.length / 4, who.wounds?.length ?? 0);
-    gl.uniform1i(u("woundCount"), count);
-    if (count) gl.uniform4fv(u("wound"), wounds, 0, count * 4);
+    if (combat) {
+      const { flash } = who;
+      const count = Math.min(wounds.length / 4, who.wounds?.length ?? 0);
+      gl.uniform1i(u("woundCount"), count);
+      if (count) gl.uniform4fv(u("wound"), wounds, 0, count * 4);
+      gl.uniform2f(u("insert"), from.side ?? 0, from.t ?? 0);
+      if (flash) {
+        gl.uniform4f(u("flash"), ...flash.color, flash.power);
+        gl.uniform3fv(u("source"), flash.at);
+        gl.uniform1f(u("cut"), flash.cut ?? -1);
+      } else gl.uniform4f(u("flash"), 0, 0, 0, 0);
+    }
     if (outfit) {
       gl.uniform3fv(u("paint"), outfit.palette);
       gl.uniform3fv(u("headDye"), outfit.headDye);
       gl.uniform4fv(u("headFit"), outfit.headFit);
       gl.uniform4fv(u("marks"), outfit.marks);
     }
-    gl.uniform2f(u("insert"), from.side ?? 0, from.t ?? 0);
     gl.uniform3fv(u("key"), key);
     gl.uniform3fv(u("to"), to);
     gl.uniform3fv(u("right"), right);
@@ -541,26 +549,9 @@ export class Models {
     gl.uniform3fv(u("high"), who.high);
     gl.uniform3fv(u("warm"), rims[0]);
     gl.uniform3fv(u("cool"), rims[1]);
-    gl.uniform4fv(u("flash"), flash ? [...flash.color, flash.power] : [0, 0, 0, 0]);
-    gl.uniform3fv(u("source"), flash?.at ?? [0, 0, 1]);
-    gl.uniform1f(u("cut"), flash?.cut ?? -1);
     if (outfit && !this.finish) {
-      const { lamp, left, side, ceiling, soft, half, local, spill, elevation } = reflectors(
-        from,
-        rims,
-        who.source,
-      );
-      gl.uniform3fv(u("panels"), [
-        ...lamp,
-        ...left,
-        ...side,
-        ...ceiling,
-        ...soft,
-        ...half,
-        local,
-        spill,
-        elevation,
-      ]);
+      writePanels(this.panels, reflectors(from, rims, who.source));
+      gl.uniform3fv(u("panels"), this.panels);
     }
     gl.uniform3fv(u("fixture"), who.source?.color ?? [0, 0, 0]);
     gl.uniform3fv(u("bounce"), who.source?.way ?? [0, 0, 1]);

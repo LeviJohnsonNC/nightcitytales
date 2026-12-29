@@ -6,7 +6,7 @@ import { enamel } from "./enamel";
 import { textiles } from "./textiles";
 import { features, lids } from "./expression";
 import { eyes } from "./eyes";
-import { fixtureLight, reflectedLight } from "./reflectedLight";
+import { fixtureLight, PANEL_COUNT, reflectedLight } from "./reflectedLight";
 import { hairLight } from "./hair";
 import { skin } from "./skin";
 import { detail } from "./detail";
@@ -398,7 +398,7 @@ uniform vec4 expression;
 uniform vec4 inflection;
 uniform vec4 flash;
 uniform vec3 source;
-uniform vec3 panels[7];
+uniform vec3 panels[${PANEL_COUNT}];
 #if EQUIPMENT
 uniform vec3 fixture, bounce;
 #else
@@ -1140,8 +1140,11 @@ void main(){
   shade+=mix(tint,vec3(1.,.92,.84),.65)*spec*ao*(.42+min(lightness*2.3,1.));
 
   float turn=dot(normal,right);
-  float leftEdge=light(dot(normal,normalize(-right+up*.46-to*.26)),3.6);
-  float rightEdge=light(dot(normal,normalize(right+up*.26-to*.24)),3.6);
+  // Project the normal once. The two rim axes and the bands reflected
+  // in cloth, metal and skin are fixed in this orthonormal camera frame.
+  vec3 cameraN=vec3(turn,dot(normal,up),dot(normal,to));
+  float leftEdge=light(dot(cameraN,normalize(vec3(-1.,.46,-.26))),3.6);
+  float rightEdge=light(dot(cameraN,normalize(vec3(1.,.26,-.24))),3.6);
   vec3 edge=warm*leftEdge+cool*rightEdge;
   float strength=part==${F.lining}?.065:metal?.75:hair?.14:part==${F.ink}?.065:part==${F.rubber}?.085:face?.27:.33;
   if(FITTED && (part==${F.cornea}||part==${F.lid}))strength=.027;

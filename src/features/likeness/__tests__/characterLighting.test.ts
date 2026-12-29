@@ -7,7 +7,7 @@ import { design } from "../models/design";
 import { readModel } from "../models/format";
 import { castsFringe, fringeOf, SECTORS } from "../models/fringe";
 import { boardFile, detailFile } from "../models/packs";
-import { reflectors } from "../models/reflectedLight";
+import { PANEL_COUNT, reflectors, writePanels } from "../models/reflectedLight";
 
 const camera = {
   key: unit([0.7, -0.58, 0.34]),
@@ -44,6 +44,25 @@ describe("light reflected onto one person", () => {
     expect(blue.left[2]).toBeGreaterThan(rim[0][2]);
     expect(blue.left[0]).toBeGreaterThan(blue.side[0]);
     expect(blue.ceiling[2]).toBeGreaterThan(blue.ceiling[0]);
+  });
+  it("replaces every reflection on a reused stage when the next sitter has no lamp", () => {
+    const drawer = new Float32Array(PANEL_COUNT * 3).fill(Number.NaN);
+    const flash = reflectors(camera, rim, { color: [0.02, 0.45, 1.25], way: camera.right });
+    writePanels(drawer, flash);
+    expect(drawer.every(Number.isFinite)).toBe(true);
+    expect(drawer[19]).toBe(1);
+    const still = reflectors(camera, rim);
+    writePanels(drawer, still);
+    const fresh = new Float32Array(drawer.length).fill(Number.NaN);
+    writePanels(fresh, still);
+    expect(drawer).toEqual(fresh);
+    expect(Array.from(drawer.subarray(0, 3))).toEqual([0, 0, 0]);
+    expect(drawer[19]).toBe(0);
+    for (const rig of [flash, still]) {
+      expect(dot(rig.overhead, rig.overhead)).toBeCloseTo(1);
+      expect(dot(rig.glancing, rig.glancing)).toBeCloseTo(1);
+      expect(dot(rig.glancing, camera.right)).toBeGreaterThan(dot(rig.half, camera.right));
+    }
   });
   it("eases in the extra fill as the camera looks down from above", () => {
     const amount = (z: number) => reflectors({ ...camera, to: unit([0, 1, z]) }, rim).elevation;
