@@ -26,6 +26,7 @@
 }
 .night-show {
   position: absolute;
+  max-inline-size: calc(100% - 2 * var(--night-pad));
   right: max(3.5vw, env(safe-area-inset-right));
   top: max(3.5dvh, env(safe-area-inset-top));
   min-height: 44px;
@@ -122,7 +123,8 @@
   height: 1.4rem;
 }
 .night-reply .life-hang-up {
-  padding-inline: 0.55rem;
+  padding-inline: 0;
+  white-space: normal;
 }
 .night-reply .life-suggestions {
   margin-bottom: 1rem;

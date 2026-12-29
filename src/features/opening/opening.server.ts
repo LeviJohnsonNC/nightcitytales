@@ -32,11 +32,14 @@ export const openingFn = createServerFn({ method: "POST" })
       await import("@/lib/openai.server");
 
     const model = textModelFor("opening");
-    const openai = createOpenAIProvider(key);
+    // Use the same strict schema transport as Life's GM. A JSON object
+    // alone does not guarantee a reply is waiting behind every action.
+    const openai = createOpenAIProvider(key, "review");
     try {
       const { object, response } = await generateObject({
         model: openai(model),
         maxRetries: 0,
+        abortSignal: AbortSignal.timeout(30_000),
         schema: OpeningWireSchema,
         system: OPENING_SYSTEM_PROMPT,
         prompt: data.userPrompt,

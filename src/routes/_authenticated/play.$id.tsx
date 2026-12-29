@@ -6,9 +6,9 @@ import { PlayScreen } from "@/features/play/PlayScreen";
 import { CampaignFight } from "@/features/skirmish/CampaignFight";
 import { LifeScreen } from "@/features/life/LifeScreen";
 import { letGoOfOldJob } from "@/features/life/oldJob";
-import { OpeningScreen } from "@/features/opening/OpeningScreen";
+import { OpeningInterrupted, OpeningScreen } from "@/features/opening/OpeningScreen";
 import { Descent } from "@/features/opening/descent/Descent";
-import { descentArmed, savedHome } from "@/features/opening/descent/descentClock";
+import { savedHome } from "@/features/opening/descent/descentClock";
 import { needsOpening, QUICK_OPENING_FLAG } from "@/features/opening/openingOps";
 import { useGameMusic } from "@/features/music/useGameMusic";
 import { getCampaignScreen } from "@/lib/backend";
@@ -36,7 +36,7 @@ function PlayPage() {
   const queryClient = useQueryClient();
   // A fight stays up until its last page has been read, though the campaign is out of it.
   const [reading, setReading] = useState<string | null>(null);
-  const { data, isPending, error } = useQuery({
+  const { data, isPending, error, refetch } = useQuery({
     queryKey: ["campaign-phase", id],
     queryFn: async () => {
       const row = await getCampaignScreen(id);
@@ -57,14 +57,22 @@ function PlayPage() {
   // A player who has just pressed "Enter Night City" is already in the
   // descent; the campaign loading is part of it, not a page of its own.
   if (isPending) {
-    return descentArmed() ? (
-      <Descent facts={savedHome(id)} />
+    const home = savedHome(id);
+    return home ? (
+      <Descent facts={home} />
     ) : (
       <p className="p-8 text-sm text-muted-foreground">Loading the campaign…</p>
     );
   }
   // A failed phase refresh can still have a recoverable choice on screen.
-  if (error && !data) return <p className="p-8 text-sm text-destructive">{error.message}</p>;
+  if (error && !data) {
+    const home = savedHome(id);
+    return home ? (
+      <OpeningInterrupted facts={home} retry={() => void refetch()} />
+    ) : (
+      <p className="p-8 text-sm text-destructive">{error.message}</p>
+    );
+  }
   if (data.phase === undefined) {
     return (
       <main className="mx-auto max-w-xl space-y-3 p-6">

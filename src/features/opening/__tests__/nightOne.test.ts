@@ -100,6 +100,26 @@ describe("what the buttons promise", () => {
       move("rockerboy", [{ ...recorder, item_id: "electric_guitar_other_instrument" }]).line,
     ).toMatch(/guitar/);
   });
+
+  it("follows the swapped keepsakes without inventing a recorder or guitar", async () => {
+    db.inventory = [];
+    const { character } = db;
+    character.lifepath!.general = { entries: shelved("A toy") } as never;
+    const media = buildOpeningFacts(await loadOpeningBundle(id));
+    expect(media.keepsake?.name).toContain("neon cat");
+    expect(media.doors[2]?.line).toContain("neon cat");
+    expect(media.doors[3]?.label).toBe("Listen closely");
+    expect(media.doors[3]).not.toHaveProperty("gear");
+
+    character.character.role = "rockerboy";
+    character.lifepath!.general = { entries: shelved("A recording") } as never;
+    const rocker = buildOpeningFacts(await loadOpeningBundle(id));
+    expect(rocker.home).toEqual(media.home);
+    expect(rocker.keepsake?.name).toContain("tape");
+    expect(rocker.doors[2]?.line).toContain("tape");
+    expect(rocker.doors[3]?.line).toMatch(/Sing/);
+    expect(rocker.doors[3]).not.toHaveProperty("gear");
+  });
 });
 
 describe("the chosen answer becomes the first Life scene", () => {
@@ -108,6 +128,8 @@ describe("the chosen answer becomes the first Life scene", () => {
     const facts = buildOpeningFacts(b);
     expect(facts.keepsake?.name).toContain("tape");
     expect(facts.doors[3]?.label).toBe("Record the yard");
+    expect(facts.doors[3]?.gear).toBe("Audio Recorder");
+    expect(facts.doors.slice(0, 3).every((door) => !door.gear)).toBe(true);
     const selected = b.plan!.doors.find((d) => d.choice === choice)!;
     const start = { ...db.vitals };
     await chooseOpening(b, choice, scene);
@@ -148,6 +170,8 @@ describe("the chosen answer becomes the first Life scene", () => {
       expect(selected.person?.name).toBe(facts.doors[1]?.contact);
       expect(call?.contactKey).toBe(selected.person?.key);
       expect(loaded.current?.npcKey).toBe(call?.contactKey);
+      expect(loaded.current?.data?.["premise"]).toBe(true);
+      expect(loaded.current?.dueDay).toBeUndefined();
     } else expect(call).toBeNull();
   });
   it("repairs a lost connection from the receipt before asking for more writing", async () => {

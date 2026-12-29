@@ -15,6 +15,8 @@ const db: Db = stored ? JSON.parse(stored) : freshDb({ day: 1 });
 const base = fakeBackend(() => db);
 const params = new URLSearchParams(location.search);
 const other = params.get("draft") === "static";
+let offline = params.has("routeError");
+window.addEventListener("resume-route", () => (offline = false), { once: true });
 const delay = (key: string) =>
   new Promise<void>((done) => {
     if (params.get(key) === "hold") {
@@ -74,6 +76,7 @@ export const api = {
   },
   async getCampaignScreen() {
     await delay("route");
+    if (offline) throw new Error("The first read failed.");
     return { ...db.campaign, campaign_flags: db.flags, encounters: [], mission_progress: [] };
   },
   async setCampaignFlag(...args: Parameters<typeof base.setCampaignFlag>) {

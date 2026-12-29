@@ -1,5 +1,9 @@
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { DISTRICTS } from "@/engine";
+import { HOME_PLANS } from "@/engine/homeRoom";
+import { roomPicture } from "@/features/campaign/homeArt";
+import { uploadedAsset } from "@/features/chargen/art";
 import { buildDescentFacts, factsForHome } from "../descentFacts";
 
 const district = DISTRICTS.find((d) => d.key === "pacifica_playground")!;
@@ -55,6 +59,14 @@ describe("what the descent narrows the city by", () => {
   it("says what time of night it is in words", () => {
     expect(facts.hour).toBe("late evening");
   });
+});
+
+it("uses the creator painting when present and has a fallback for every floor plan", () => {
+  for (const [id, plan] of Object.entries(HOME_PLANS)) {
+    const fallback = `/images/homes/${id}.webp`;
+    expect(roomPicture(plan.housing), plan.housing).toBe(uploadedAsset(`door-${id}`) ?? fallback);
+    expect(existsSync("public" + fallback), id).toBe(true);
+  }
 });
 
 it("takes two tenants to the same window, then to their own rooms", () => {

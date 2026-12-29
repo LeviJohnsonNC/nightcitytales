@@ -92,7 +92,18 @@ test("one skip during the save survives navigation and a held key cannot pick a 
   page,
 }) => {
   const errors = await enter(page, "relay&file=hold", true);
-  await expect(page.getByText("Saving your character…")).toBeVisible();
+  const status = page.getByText("Saving your character…");
+  await expect(status).toBeVisible();
+  const initial = page.viewportSize()!;
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+  const skip = page.getByRole("button", { name: /Skip intro/i });
+  await expect(skip).toBeInViewport({ ratio: 1 });
+  expect(await status.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+  const message = (await status.boundingBox())!;
+  expect(message.y + message.height).toBeLessThanOrEqual((await skip.boundingBox())!.y);
+  await page.evaluate(() => (document.documentElement.style.fontSize = ""));
+  await page.setViewportSize(initial);
   await page.keyboard.down("Enter");
   await page.keyboard.down("Enter");
   await expect(page.locator(".dsc-skip")).toHaveCount(0);
@@ -121,6 +132,22 @@ test("one skip during the save survives navigation and a held key cannot pick a 
     receipts: 1,
     selections: 1,
   });
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+  const reply = page.locator("#life-intent");
+  await reply.fill("I can hear you clearly. Can you hear me?");
+  await fits(page);
+  expect((await reply.boundingBox())!.width).toBeGreaterThan(150);
+  await reply.fill("");
+  await page.getByRole("button", { name: "Hang up" }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => window.nightDb.events.filter((e) => e.type === "agent_call_ended").length,
+      ),
+    )
+    .toBe(1);
+  expect((await saved(page)).gm).toBe(0);
   expect(errors).toEqual([]);
 });
 
@@ -208,6 +235,20 @@ test("a failed save returns to the creator and a quick start needs no opening re
   await choices(page);
   await expect(page.locator(".night-scene[data-quick]")).toBeVisible();
   expect(await saved(page)).toMatchObject({ filed: 2, started: 1, generated: 0 });
+  expect(errors).toEqual([]);
+});
+
+test("retrying the first campaign read keeps the room and never files again", async ({ page }) => {
+  const errors = await enter(page, "relay&routeError", true);
+  await expect(page.getByRole("alert")).toContainText("Your character is saved", {
+    timeout: 30_000,
+  });
+  await expect(page.locator(".night-room img")).toHaveAttribute("src", /container/);
+  expect(await saved(page)).toMatchObject({ filed: 1, started: 1, generated: 0 });
+  await page.evaluate(() => window.dispatchEvent(new Event("resume-route")));
+  await page.getByRole("button", { name: "Try again" }).click();
+  await choices(page);
+  expect(await saved(page)).toMatchObject({ filed: 1, started: 1, generated: 1, chosen: 0 });
   expect(errors).toEqual([]);
 });
 

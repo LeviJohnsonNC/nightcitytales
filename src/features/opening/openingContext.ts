@@ -14,6 +14,7 @@ import {
   billsDue,
   districtOfPlace,
   getCyberware,
+  getGear,
   getPlace,
   nightOne,
   shelfThing,
@@ -75,13 +76,10 @@ export type OpeningFacts = {
   };
   keepsake: { name: string; says: string } | null;
   cue: string;
-  doors: { choice: string; label: string; line: string; contact?: string }[];
+  doors: { choice: string; label: string; line: string; contact?: string; gear?: string }[];
   /** Who they already know, so a door can point at a real name. */
   people: { name: string; role: string; standing: string; tie: string | null }[];
-  /**
-   * Chrome, by name. Gear is deliberately not sent: a pistol in a drawer is a
-   * prop, and chrome is on the body, cost Humanity to get, and shows.
-   */
+  /** Chrome, by name. Only the gear the Role action actually uses is on its door. */
   cyberware: string[];
   hour: string;
   /**
@@ -234,11 +232,12 @@ export function buildOpeningFacts(input: OpeningBundle): OpeningFacts {
     },
     cue,
     keepsake: shelf && { name: shelf.name, says: shelf.says },
-    doors: doors.map(({ choice, label, line, person }) => ({
+    doors: doors.map(({ choice, label, line, person, gear }) => ({
       choice,
       label,
       line,
       ...(person && { contact: person.name }),
+      ...(gear && { gear: getGear(gear).name }),
     })),
     people: input.cast.map((member) => ({
       name: member.name,

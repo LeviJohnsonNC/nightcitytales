@@ -281,22 +281,24 @@ export function Descent({ facts, ready = false, saving = false, paragraph, onDon
           </>
         )}
       </div>
-      <p className="dsc-status" role="status">
-        {status}
-      </p>
-      {!arrived && (
-        <button
-          type="button"
-          className="dsc-skip"
-          onClick={skip}
-          aria-keyshortcuts="Escape Enter Space"
-        >
-          <kbd aria-hidden>Esc</kbd> Skip intro
-          <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden>
-            <path d="M1 1 10 7 1 13ZM11 1H13V13H11Z" />
-          </svg>
-        </button>
-      )}
+      <div className="dsc-controls">
+        <p className="dsc-status" role="status">
+          {status}
+        </p>
+        {!arrived && (
+          <button
+            type="button"
+            className="dsc-skip"
+            onClick={skip}
+            aria-keyshortcuts="Escape Enter Space"
+          >
+            <kbd aria-hidden>Esc</kbd> Skip intro
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden>
+              <path d="M1 1 10 7 1 13ZM11 1H13V13H11Z" />
+            </svg>
+          </button>
+        )}
+      </div>
     </main>
   );
 }

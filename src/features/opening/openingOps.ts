@@ -119,7 +119,7 @@ const situationKey = (choice: OpeningChoice) => `opening_${choice}`;
 function firstSituation(bundle: OpeningBundle, first: FirstNight): SituationUpsert {
   if (first.choice === "take_work") return firstOffer(bundle, first.person).row;
   return {
-    ...openingSituation(first.choice, bundle.campaign.day ?? 0),
+    ...openingSituation(first.choice, bundle.campaign.day ?? 0, !!first.lead),
     situationKey: situationKey(first.choice),
     status: "live",
     title: first.label,

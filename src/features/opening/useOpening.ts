@@ -4,6 +4,7 @@ import type { OpeningChoice } from "@/engine";
 import { loadLife } from "@/features/life/lifeBundleOps";
 import { chooseOpening, generateOpening, loadOpeningBundle } from "./openingOps";
 import { forgetOpening, openingInTab } from "./openingDraft";
+import { disarmDescent, savedHome } from "./descent/descentClock";
 import type { Opening } from "./openingResponse";
 
 export function useOpening(campaignId: string, quick = false) {
@@ -42,6 +43,7 @@ export function useOpening(campaignId: string, quick = false) {
   // reply. A remount after a broken connection goes directly there, too.
   const arrive = useCallback(async () => {
     forgetOpening(campaignId);
+    if (savedHome(campaignId)) disarmDescent();
     await client.fetchQuery({
       queryKey: ["life", campaignId],
       queryFn: () => loadLife(campaignId),

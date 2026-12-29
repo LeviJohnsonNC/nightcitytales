@@ -25,7 +25,7 @@ export const OPENING_MEANINGS: Record<OpeningChoice, string> = {
     "the character goes looking for paying work tonight, and finds some. A real job lands on the table as an offer they can question, argue over or turn down.",
   see_someone: "the character reaches out to the one person named on this door, from home.",
   just_living:
-    "the character stays home for the night, no plan and no appointment, and the game shows them their own life as it actually stands right now: the apartment, what they own, what they owe.",
+    "the character takes a quiet moment at home with what they kept. Nothing needs doing and nobody is waiting.",
   role_action:
     "the character does one small thing tonight that only someone with their training and instincts would think to do — not a job, no client, no pay, just the kind of move their Role makes without thinking about it.",
 };
@@ -133,9 +133,15 @@ export function nightOne(input: {
 
 /** Opportunities expire at the start of their due day. Give this one the
  * whole first evening. Neither an instinct nor a quiet room is a debt. */
-export function openingSituation(choice: Exclude<OpeningChoice, "take_work">, day: number) {
+export function openingSituation(
+  choice: Exclude<OpeningChoice, "take_work">,
+  day: number,
+  answered = false,
+) {
   switch (choice) {
     case "see_someone":
+      // A roster restart still has a call to make. An open line has no deadline.
+      if (answered) return { category: "people", severity: 2, data: { premise: true } };
       return { category: "people", severity: 4, dueDay: day };
     case "just_living":
       return { category: "need", severity: 3, data: { premise: true } };

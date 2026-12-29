@@ -24,11 +24,22 @@ export function LifeComposer({
   first = false,
 }: Props) {
   const composing = useRef(false);
+  const hangUp = onHangUp && (
+    <button
+      type="button"
+      className="life-link life-hang-up"
+      onClick={(event) => onHangUp(event.detail === 0)}
+      disabled={busy}
+    >
+      Hang up
+    </button>
+  );
   const heading = (
     <div className="life-composer-heading">
       <label htmlFor="life-intent" className={first ? "sr-only" : undefined}>
         {onHangUp ? "What do you say?" : "What do you do?"}
       </label>
+      {first && hangUp}
       {!onHangUp && onSuggest && (
         <button type="button" className="life-link" onClick={onSuggest} disabled={busy}>
           Suggest actions
@@ -78,16 +89,7 @@ export function LifeComposer({
             <span className={first ? "sr-only" : undefined}>{onHangUp ? "Reply" : "Act"}</span>{" "}
             <ArrowRight size={18} aria-hidden="true" className="life-act-arrow" />
           </button>
-          {onHangUp && (
-            <button
-              type="button"
-              className="life-link life-hang-up"
-              onClick={(event) => onHangUp(event.detail === 0)}
-              disabled={busy}
-            >
-              Hang up
-            </button>
-          )}
+          {!first && hangUp}
         </div>
       </div>
       {first && heading}

@@ -22,7 +22,8 @@ local example. The shipped game gets its prose from the opening request.
 
 A slow file holds the city wide. The saved address releases the camera as
 the campaign opens. Late writing waits inside the home and the actions appear
-on arrival. Skip intro, Escape, Space and Enter bypass all remaining cuts.
+on arrival. If opening the saved campaign fails, Try again repeats just the
+read. Skip intro, Escape, Space and Enter bypass all remaining cuts.
 Reduced motion goes straight to a still. The roster shortcut goes straight
 to actions and skips the opening request.
 
@@ -31,7 +32,8 @@ Try every action on a fresh run.
 - Ask the fixer for work. Check the face and name, ask a question, negotiate
   or pass. Taking the job takes a separate yes.
 - Call someone. The name, portrait, contact key and outgoing call all belong
-  to the same person. The composer lets you reply or hang up.
+  to the same person. The composer lets you reply or hang up. An answered
+  call leaves nothing due today.
 - Stay home. Look for the keepsake and a quiet moment. Nothing new is due.
 - Use a Role instinct. Take away the recorder or guitar on a different
   character. The invitation changes. Nothing is awarded for clicking it.
@@ -47,7 +49,9 @@ passage alongside the actions.
 action from the character, cast and inventory. `data/rules/night-one.json`
 holds the invitations. `openingContext.ts` gives the writer that same plan.
 One authenticated, metered request writes the room and three possible
-replies. The fourth is an actual offer from the existing hook system.
+replies. Its schema requires all three. A missing reply, timeout or rate
+limit leaves the retry to the player. The fourth is an actual offer from
+the existing hook system.
 
 The tab keeps the unfinished writing over a refresh where session storage
 is available. An interrupted request needs a deliberate retry. The draft

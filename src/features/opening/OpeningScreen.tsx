@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChevronRight, Check, RotateCcw } from "lucide-react";
 import { Descent } from "./descent/Descent";
 import { leaveDescentAudio, liveDescentAudio } from "./descent/descentAudio";
-import { justSkipped, savedHome } from "./descent/descentClock";
+import { justSkipped, savedHome, skipDescent } from "./descent/descentClock";
 import { buildDescentFacts, type DescentFacts } from "./descent/descentFacts";
 import { DoorArt } from "./DoorArt";
 import { warmDoors } from "./doorPicture";
@@ -10,15 +10,39 @@ import { LandingBackdrop } from "./LandingBackdrop";
 import { useOpening } from "./useOpening";
 import "./opening.css";
 
-function Retry({ error, retry }: { error: Error; retry: () => void }) {
+function Retry({ message, retry }: { message: string; retry: () => void }) {
   return (
     <div className="night-failed">
-      <p role="alert">{error.message || "The connection dropped."}</p>
+      <p role="alert">{message || "The connection dropped."}</p>
       <button type="button" onClick={retry}>
         <RotateCcw aria-hidden size={16} />
         Try again
       </button>
     </div>
+  );
+}
+
+/** The creator finished both writes. Only the first read needs another try. */
+export function OpeningInterrupted({ facts, retry }: { facts: DescentFacts; retry: () => void }) {
+  return (
+    <main className="night-scene">
+      <LandingBackdrop facts={facts} />
+      <div className="night-content">
+        <div className="night-copy">
+          <p className="night-phase">Night one</p>
+          <h1>{facts.placeName ?? "Night City"}</h1>
+        </div>
+        <div className="night-notice">
+          <Retry
+            message="Your character is saved. We couldn’t open the campaign."
+            retry={() => {
+              skipDescent();
+              retry();
+            }}
+          />
+        </div>
+      </div>
+    </main>
   );
 }
 
@@ -169,7 +193,7 @@ export function OpeningStage({
           )}
           <div ref={notice} className="night-notice">
             {failure ? (
-              <Retry error={failure} retry={retry} />
+              <Retry message={failure.message} retry={retry} />
             ) : !opening || choosing ? (
               <p role="status">
                 {choosing
