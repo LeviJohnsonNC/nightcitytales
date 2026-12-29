@@ -1,0 +1,292 @@
+import { mul, unit, type V } from "@/features/play/people/frames";
+import type { Tableau } from "./actors";
+import { beat, ease, type Moment } from "./score";
+
+/** Left orbit and temple, in millimetres in Krail's head frame. The
+ * camera can see the knurling and wire sheaths from both sides. */
+export function implant(
+  lathe: (
+    p: V,
+    axis: V,
+    profile: [number, number][],
+    color: number,
+    mode: number,
+    n: number,
+  ) => void,
+  pipe: (a: V, b: V, r: number, color: number, mode: number, n: number) => void,
+  casing: number,
+  emitter: number,
+  lens: number,
+) {
+  const blued = 0x343039,
+    burnt = 0xa18c7c,
+    copper = 0xbb5321,
+    ruby = 0xff0912,
+    iron = 0x666171;
+  const forward = unit([-0.263, 1, 0.073]);
+  function thread(points: V[], radius: number, colour: number, lit = false) {
+    for (let i = 1; i < points.length; i++)
+      pipe(points[i - 1]!, points[i]!, radius, colour, lit ? emitter : casing, 10);
+  }
+  function plate(centre: V, r: number, n: V, lit = false) {
+    lathe(
+      centre,
+      n,
+      [
+        [-0.62 * r, 0.74 * r],
+        [-0.16 * r, r],
+        [0.032 * r, r],
+        [0.106 * r, 0.913 * r],
+        [0.111 * r, 0],
+      ],
+      blued,
+      casing,
+      10,
+    );
+    lathe(
+      centre,
+      n,
+      [
+        [0.082 * r, 0.85 * r],
+        [0.22 * r, 0.726 * r],
+        [0.224 * r, 0.52 * r],
+        [0.15 * r, 0.426 * r],
+        [0.152 * r, 0],
+      ],
+      burnt,
+      casing,
+      10,
+    );
+    lathe(
+      centre,
+      n,
+      [
+        [0.223 * r, 0.517 * r],
+        [0.29 * r, 0.445 * r],
+        [0.293 * r, 0],
+      ],
+      lit ? ruby : blued,
+      lit ? emitter : casing,
+      8,
+    );
+  }
+  // Socket, hood, retaining ring and an independently powered iris.
+  const pupil: V = [-29, 86.1, 0.4];
+  lathe(
+    pupil,
+    forward,
+    [
+      [-28, 13],
+      [-18, 21.6],
+      [-8, 22.4],
+      [0.04, 19.8],
+      [2, 17.6],
+      [2, 0],
+    ],
+    blued,
+    casing,
+    12,
+  );
+  lathe(
+    pupil,
+    forward,
+    [
+      [-5, 21.4],
+      [-2.7, 21.3],
+      [-2.4, 18],
+    ],
+    iron,
+    casing,
+    12,
+  );
+  lathe(
+    pupil,
+    forward,
+    [
+      [0.48, 16.8],
+      [3, 16.2],
+      [4, 14.9],
+      [4, 14.1],
+      [3.62, 13.6],
+    ],
+    burnt,
+    casing,
+    32,
+  );
+  lathe(
+    pupil,
+    forward,
+    [
+      [2, 14.2],
+      [3.85, 13.4],
+      [4.11, 13.1],
+      [4.11, 12.5],
+      [3.54, 12.3],
+    ],
+    ruby,
+    emitter,
+    32,
+  );
+  lathe(
+    pupil,
+    forward,
+    [
+      [2.02, 12.2],
+      [3.4, 11.9],
+      [3.44, 0],
+    ],
+    blued,
+    casing,
+    32,
+  );
+  lathe(
+    pupil,
+    forward,
+    [
+      [3.46, 10.81],
+      [5.18, 8.1],
+      [5.91, 3.8],
+      [6.1, 0],
+    ],
+    ruby,
+    lens,
+    40,
+  );
+  // Slotted retaining lugs and a phase of tiny machine screws break
+  // the outline, especially against the white side of the bar.
+  for (let i = 0; i < 12; i++) {
+    const a = ((i + 0.5) * Math.PI) / 6;
+    const r = 18.71 * Math.cos(a);
+    plate(
+      [-29 + r * 0.965, 86.8 + r * 0.254, 0.4 + 18.71 * Math.sin(a)],
+      i % 3 === 0 ? 2.52 : 1.28,
+      forward,
+    );
+  }
+  const side = unit([-1, 0.25, 0.09]);
+  const temple = unit([-0.821, 0.57, 0.051]);
+  lathe(
+    [-54, 48, -2.3],
+    temple,
+    [
+      [-14, 14.8],
+      [-5, 21],
+      [1, 21],
+      [5, 17],
+      [5, 0],
+    ],
+    iron,
+    casing,
+    8,
+  );
+  lathe(
+    [-54, 48, -2.3],
+    temple,
+    [
+      [3, 17.1],
+      [5.8, 17.1],
+      [6.4, 16],
+      [6.49, 0],
+    ],
+    blued,
+    casing,
+    8,
+  );
+  plate([-62, 40, -4], 6.4, temple, true);
+  plate([-53, 56, 11], 11.5, unit([-0.68, 0.75, 0.16]), true);
+  plate([-56, 55, -7], 8.3, unit([-0.7, 0.82, 0]), true);
+  plate([-67, 27, 18], 13, side);
+  plate([-67, 14, 27], 5, side, true);
+  plate([-69, 5, 29], 4, side, true);
+  for (const h of [-1, 1]) {
+    thread(
+      [
+        [-45, 72, 12 * h],
+        [-52, 51, 16 * h],
+        [-63, 35, 19 * h],
+        [-68, 21, 15 * h],
+      ],
+      3.1,
+      blued,
+    );
+    thread(
+      [
+        [-44, 75, 14 * h],
+        [-55, 57, 18 * h],
+        [-62, 42, 19 * h],
+      ],
+      1.24,
+      copper,
+    );
+    thread(
+      [
+        [-31, 78, 19 * h],
+        [-21, 85, 20 * h],
+        [-16, 87, 15 * h],
+      ],
+      1.17,
+      burnt,
+    );
+  }
+  thread(
+    [
+      [-42, 72, -13],
+      [-48, 63, -22],
+      [-61, 42, -29],
+      [-66, 21, -28],
+      [-67, 9, -18],
+    ],
+    2.5,
+    blued,
+  );
+  thread(
+    [
+      [-38, 78, -14],
+      [-46, 67, -22],
+      [-61, 47, -29],
+      [-66, 35, -29],
+    ],
+    0.63,
+    ruby,
+    true,
+  );
+  for (let i = 0; i < 3; i++) {
+    const h = i * 3.9;
+    thread(
+      [
+        [-63, 36, 16 + h],
+        [-68, 20, 25 + h],
+        [-71, -11, 28 + h],
+        [-62, -44, 17 + h],
+        [-46, -66, -5 + h],
+        [-36, -65, -44 + h],
+        [-24, -48, -70 + h],
+      ],
+      1.68,
+      i === 1 ? copper : blued,
+    );
+  }
+  for (let i = 0; i < 4; i++)
+    plate([-32 - 4 * i, 73 - i * 3, 25 + 4 * i], 3.05, unit([-0.42, 0.95, 0.4]));
+}
+export function socket({ krail }: Tableau) {
+  const { head } = krail.sitter.bones;
+  const basis = (v: V) => krail.world(mul(v, 0.001)).map((x, i) => x - krail.origin[i]!);
+  return [...basis(head.x), 0, ...basis(head.y), 0, ...basis(head.z), 0, ...krail.world(head.o), 1];
+}
+export function aperture({ clip, t }: Moment) {
+  switch (clip) {
+    case "enter":
+      return (
+        0.28 + 0.71 * beat(t, 3.62, 4.985, 0.16, 0.31) + 0.43 * beat(t, 5.42, 5.69, 0.09, 0.23)
+      );
+    case "win":
+      return 0.37 - 0.32 * ease(0.74, 1.42, t);
+    case "split":
+      return 0.48 + 0.41 * beat(t, 1.6, 3.96, 0.13, 0.47);
+    case "warn":
+      return 0.35 + 0.37 * ease(0.21, 1.06, t);
+    default:
+      return 0.39 + 0.6 * ease(0.42, 0.78, t);
+  }
+}

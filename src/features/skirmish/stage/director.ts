@@ -159,6 +159,9 @@ export class Director implements Stage {
     this.gather();
   }
   private gather() {
+    // A lost initiative check can start a room with a forced end turn.
+    // Label that opening correctly even during the first camera move.
+    this.theirs = !this.told.outcome && this.told.actions < 1 && !mateReady(this.told);
     this.troupe.actors.clear();
     for (const id of this.told.order) this.troupe.enter(this.told.fighters[id]!);
     for (const actor of this.troupe.actors.values()) this.settle(actor);

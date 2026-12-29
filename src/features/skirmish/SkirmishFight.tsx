@@ -212,7 +212,7 @@ export function SkirmishFight({
         )}
       </div>
       <p className="sr-only" role="status" aria-live="polite">
-        {game.no?.text ?? game.log.at(-1) ?? ""}
+        {game.no?.text ?? (busy && director.theirs ? "Their turn." : (game.log.at(-1) ?? ""))}
       </p>
       {started && over && children(state)}
       {corner?.(started && ready && !busy && !state.outcome && state.actions > 0)}

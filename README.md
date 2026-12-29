@@ -52,7 +52,8 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   set alight or pushed over on people, by either side. Luck can go on a shot, somebody quiet can slip out of
   sight, and the last one standing can be talked into giving up. What they carry and what is fitted to them
   counts, from a road flare to a hand on a cable. `/test-fight` is the same thing by itself, with no account
-  and nothing saved.
+  and nothing saved. [Two Fingers of Chrome](docs/totentanz-standoff/REVIEW.md) at
+  `/test-fight?standoff=totentanz` adds one playable confrontation at the bar before the fight.
   The [combat camera](docs/combat-cinematography.md) looks over your shoulder, follows
   a round across the room and slows down for a finishing blow. Hold Space or press
   and hold the board to hurry through playback.

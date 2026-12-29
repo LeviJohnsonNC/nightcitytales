@@ -13,6 +13,20 @@ import { finishOf } from "./machinery";
 import { boardFile, detailFile, heldSurface, isMachine } from "./packs";
 
 export type LightView = { to: V; right: V; up: V; key: V; side?: number; t?: number };
+// Optional physical details travel with one private performance look.
+// Keep them out of the shared cast catalog and serializable game state.
+const headpiece = Symbol("headpiece");
+type Headpiece = (
+  gl: GL,
+  sitter: Sitter,
+  view: readonly number[],
+  from: LightView,
+  alpha: number,
+) => void;
+type Fitted = Look & { [headpiece]?: Headpiece };
+export function fitHeadpiece(look: Look, draw: Headpiece): Fitted {
+  return { ...look, [headpiece]: draw };
+}
 function transforms(out: Float32Array, rest: Bones, pose: Bones, heading: number, first = 0) {
   const turn = turnBy(heading);
   for (let i = first; i < BONES.length; i++) {
@@ -83,7 +97,11 @@ export class Models {
   // edit their clothing or color hundreds of times in a single preview.
   private readonly images = new Set<string>();
   private readonly packs = new Set<string>();
-  constructor(private readonly gl: GL) {}
+  /** A dedicated context can opt into a fixed, authored lighting pass. */
+  constructor(
+    private readonly gl: GL,
+    private readonly finish = "",
+  ) {}
   async load(looks: Iterable<Look>, mode: Mode = "board", parts: readonly string[] = []) {
     this.mode = mode;
     const models = Array.from(looks, design);
@@ -136,7 +154,7 @@ export class Models {
   }
   private async fetch(images: Set<string>, packs: Set<string>) {
     try {
-      const bank = library(this.gl, packs);
+      const bank = library(this.gl, packs, this.finish);
       const failed = await bank.load(images, packs, this.mode);
       if (failed) this.warn(failed.reason);
       if (this.gl.isContextLost()) return;
@@ -359,6 +377,14 @@ export class Models {
       gl.drawElements(gl.TRIANGLES, count, p.indexType, (falls ? p.start : p.first) * p.indexSize);
     }
     gl.bindVertexArray(null);
+    if (
+      !falls &&
+      !flat &&
+      !dropped &&
+      !who.gone?.has("head") &&
+      (!who.only || who.only.includes("head"))
+    )
+      (look as Fitted)[headpiece]?.(gl, who, view, from, alpha);
     return props;
   }
   private drawMachine(

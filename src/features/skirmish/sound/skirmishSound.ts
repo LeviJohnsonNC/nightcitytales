@@ -98,6 +98,11 @@ export const soundUrl = (name: SoundName, take: number) =>
   `${import.meta.env.BASE_URL}audio/skirmish/${name}${SOUNDS[name] > 1 ? `-${take + 1}` : ""}.mp3`;
 
 export class SkirmishSound {
+  /** An unsaved scene can bring its own room tone through the same mute,
+   * compressor and lifetime as the fight. */
+  constructor(
+    private readonly roomToneInsteadOfMusic?: (context: AudioContext, out: GainNode) => void,
+  ) {}
   private context: AudioContext | null = null;
   private master!: GainNode;
   private effects!: GainNode;
@@ -142,6 +147,10 @@ export class SkirmishSound {
     this.open.frequency.value = 420;
     this.open.connect(this.score).connect(this.master);
     void this.load(context);
+    if (this.roomToneInsteadOfMusic) {
+      this.roomToneInsteadOfMusic(context, this.ambience);
+      return;
+    }
     this.track = new Audio(music.url);
     this.track.loop = true;
     this.track.crossOrigin = "anonymous";

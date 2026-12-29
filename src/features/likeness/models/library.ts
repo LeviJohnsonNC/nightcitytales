@@ -102,11 +102,11 @@ class Shapes {
   }
 }
 
-function lighting(gl: GL, mixed: boolean) {
+function lighting(gl: GL, mixed: boolean, finish: string) {
   const program = gl.createProgram();
   for (const [kind, code] of [
     [gl.VERTEX_SHADER, vertex(mixed)],
-    [gl.FRAGMENT_SHADER, fragment(mixed)],
+    [gl.FRAGMENT_SHADER, fragment(mixed, finish)],
   ] as const) {
     const shader = gl.createShader(kind)!;
     gl.shaderSource(shader, code);
@@ -184,8 +184,9 @@ class Library {
   constructor(
     private gl: GL,
     mixed: boolean,
+    readonly finish: string,
   ) {
-    this.light = lighting(gl, mixed);
+    this.light = lighting(gl, mixed, finish);
   }
   private once(name: string, task: () => Promise<void>) {
     let pending = this.calls.get(name);
@@ -235,10 +236,10 @@ class Library {
   }
 }
 const catalogs = new WeakMap<GL, Library>();
-export function library(gl: GL, packs: ReadonlySet<string>) {
+export function library(gl: GL, packs: ReadonlySet<string>, finish = "") {
   let store = catalogs.get(gl);
   if (!store) {
-    store = new Library(gl, needsFittings(packs));
+    store = new Library(gl, needsFittings(packs), finish);
     catalogs.set(gl, store);
     gl.canvas.addEventListener("webglcontextlost", () => catalogs.delete(gl), { once: true });
   } else if (!store.light.mixed && needsFittings(packs)) {
@@ -246,7 +247,7 @@ export function library(gl: GL, packs: ReadonlySet<string>) {
     // load. Upgrade once, before their meshes are installed. Compile
     // first so an error leaves the current program intact.
     const old = store.light;
-    store.light = lighting(gl, true);
+    store.light = lighting(gl, true, store.finish);
     gl.deleteProgram(old.program);
   }
   return store;

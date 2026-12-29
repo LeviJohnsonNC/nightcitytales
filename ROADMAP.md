@@ -77,6 +77,11 @@ shot returned control in about 1.38 seconds before and after on the same Mac.
 Play the Tech's shotgun hit and miss on a physical phone and check the return to
 the board in a saved fight before tuning the pace again.
 
+[Two Fingers of Chrome](docs/totentanz-standoff/REVIEW.md) is a single unsaved Totentanz
+standoff for review. Watch the clean win, play on against Krail after Pin walks,
+and see who goes first if both stay. Hold wider staging and campaign integration
+until the owner has reviewed all three.
+
 Wanted after the first cut: typed ideas the fight reacts to.
 
 ## Next to it · Somewhere to live
