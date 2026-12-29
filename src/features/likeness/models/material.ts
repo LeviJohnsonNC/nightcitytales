@@ -429,6 +429,26 @@ void main(){
       float contrast=smoothstep(.23,.73,length(paint[4]-paint[3]));
       base+=paint[4]*contrast*accent*(.16+.16*fibre)*(.56+.44*rootLight)*(1.-.55*chalk);
       base=mix(base,base/(.87+.45*max(max(base.r,base.g),base.b)),lightHair*.68);
+      if(marks[3].w==9.){
+        // On the pinned cut most of the colour is in the light on
+        // the fibres. Keep the crowns of the waves broad and soft.
+        float tone=smoothstep(.02,.81,hue);
+        float peak=gauss(along+.13+.037*(groove-.5),.15);
+        float rise=smoothstep(.0,.21,uv.z/256.);
+        float comb=.5+.5*sin(.26*uv.x+1.3*sin(.018*uv.y+.017*uv.x));
+        float bank=.69+.21*comb+.33*groove+.64*streakLight;
+        // Vary the specular width along a single curl. These finer
+        // glints disappear once adjacent fibres share a pixel.
+        float silkLine=.63*uv.x+2.2*twist;
+        float sparkle=pow(.5+.5*sin(silkLine),5.)*(1.-smoothstep(.66,3.5,fwidth(silkLine)));
+        base*=mix(.72,.29,tone)*bank*(.44+.56*rise);
+        base*=1.-.31*by;
+        base+=mix(vec3(.229,.209,.19),tint*.36,.51)*sparkle*rise*(.47+peak+.22*comb);
+        base+=mix(vec3(.026,.021,.024),tint,.178)*bank*peak*(.19+.33*comb+.59*groove);
+        base+=vec3(.106,.098,.088)*(peak+.79*sheen)*(.28+.78*groove+.84*streakLight)*rise;
+        // The narrow flyaways use their own geometric tangent.
+        if(dot(fibreTangent,fibreTangent)<.09)base+=tint*(.044+.19*peak+.076*groove)*smoothstep(.0,.26,uv.z/256.);
+      }
       if(FITTED && marks[3].w==7. && style.w<.5) {
         // A narrow blue sheen follows the combed surface through the twist.
         float sail=exp(-24.*(along-.13)*(along-.13))*sat(dot(normal,key)+.42);
@@ -476,6 +496,7 @@ void main(){
       float fade=marks[3].w==1.?1.:0.;
       vec3 skin=mix(basal,paint[1],mix(.24,.58,close)*(.58+.61*seed));
       base=mix(mix(base,basal*(.65+fibre),.68),skin,mix(.8,.34,fade)*taper);
+      if(marks[3].w==9.)base=mix(vec3(.024,.02,.028),base,.24+.29*lightHair);
       if(marks[3].w==5.)base=mix(base*.55,paint[1]*.52,(.4+.16*seed)*taper);
     }
     if(part==${F.nap}){

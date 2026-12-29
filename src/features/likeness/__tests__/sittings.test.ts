@@ -164,6 +164,7 @@ describe("paired portrait fittings", () => {
       }),
     );
     expect(custom.surfaces).toContain("hair-bun");
+    expect(custom.marks[15]).not.toBe(sterling.marks[15]);
     expect(custom.surfaces).toContain("fitted-kaia-beard-goatee");
     expect(custom.marks[3]).toBe(0);
     expect([...custom.surfaces].some((s) => s.includes("canyon") || s.includes("ren-"))).toBe(

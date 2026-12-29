@@ -1,6 +1,7 @@
 import { add, mul, unit, type V } from "@/features/play/people/frames";
 import { bell, smooth, lerp, TAU, type Sculpt, noise } from "./mesh";
 import { cap, above, line, radial, ribbon, spline, globe, uv } from "./weft";
+import { bun } from "./bun";
 import { gather } from "./signatureHair";
 import { braids } from "./braids";
 import { pinned } from "./pinned";
@@ -228,10 +229,10 @@ function curls(m: Sculpt, afro = false) {
     m.detail = false;
   }
 }
-function tie(m: Sculpt, bun: boolean) {
-  const rand = noise(bun ? 9227 : 921);
-  m.part = bun ? "hair-bun" : "hair-ponytail";
-  gather(m, [0, -74, 1768], rand, true);
+function ponytail(m: Sculpt) {
+  const rand = noise(921);
+  m.part = "hair-ponytail";
+  gather(m, [0, -74, 1768], rand, "ponytail");
   // A broken sweep over the brow hides the edge of the gathered hair.
   // Leave one side longer on the looser ponytail.
   for (let i = 0; i < 62; i++) {
@@ -239,7 +240,7 @@ function tie(m: Sculpt, bun: boolean) {
     const s = wide ? 1 : -1;
     const u = (wide ? i + rand() : i - 43 + rand()) / (wide ? 43 : 19);
     const h = rand(),
-      b = wide && !bun ? 28 + 12 * h : 2;
+      b = wide ? 28 + 12 * h : 2;
     const flick = 5 * Math.cos(u * 14);
     const path = spline(
       [-29, 51 - u * 56, 1750 + u * 16],
@@ -251,7 +252,7 @@ function tie(m: Sculpt, bun: boolean) {
       [s * (78 + 7 * h), 26 - 36 * u, 1728 + u * 27 - b],
     );
     const fine = i % 4 < 2;
-    const len = bun ? (fine ? lerp(0.64, 0.96, rand()) : 1) : lerp(0.54, 1, rand());
+    const len = lerp(0.54, 1, rand());
     m.detail = fine;
     ribbon(
       m,
@@ -267,39 +268,37 @@ function tie(m: Sculpt, bun: boolean) {
     );
   }
   m.detail = false;
-  if (!bun) {
-    const strand = noise(35798);
-    for (let i = 0; i < 35; i++) {
-      const u = strand(),
-        h = strand(),
-        s = i < 28 ? 1 : -1;
-      const x = s * (47 + 22 * u);
-      const guide = spline(
-        [-32, 38, 1767],
-        [s * 2, 77, 1762 + 18 * h],
-        [s * (28 + 23 * u), 91 - u * 23, 1727 + 23 * h],
-        [x, 91 - u * 33, 1704 + 14 * h],
-        [x + s * 9, 90 - u * 39, 1671 + 32 * h],
-        [x + s * 7, 77 - u * 32, 1651 + 31 * h],
-      );
-      const long = lerp(0.71, 0.982, strand());
-      const fine = i % 4 > 0;
-      m.detail = fine;
-      ribbon(
-        m,
-        (t) => guide(t * long),
-        (t) => unit([s * 0.61 * t, 0.87, 1.1 * (1 - t)]),
-        fine ? 0.15 + strand() * 0.23 : 1.1 + strand() * 2.4,
-        "wave",
-        strand(),
-        strand() * 0.12,
-        0.56,
-        [0, 2, -16],
-        17,
-      );
-    }
-    m.detail = false;
+  const strand = noise(35798);
+  for (let i = 0; i < 35; i++) {
+    const u = strand(),
+      h = strand(),
+      s = i < 28 ? 1 : -1;
+    const x = s * (47 + 22 * u);
+    const guide = spline(
+      [-32, 38, 1767],
+      [s * 2, 77, 1762 + 18 * h],
+      [s * (28 + 23 * u), 91 - u * 23, 1727 + 23 * h],
+      [x, 91 - u * 33, 1704 + 14 * h],
+      [x + s * 9, 90 - u * 39, 1671 + 32 * h],
+      [x + s * 7, 77 - u * 32, 1651 + 31 * h],
+    );
+    const long = lerp(0.71, 0.982, strand());
+    const fine = i % 4 > 0;
+    m.detail = fine;
+    ribbon(
+      m,
+      (t) => guide(t * long),
+      (t) => unit([s * 0.61 * t, 0.87, 1.1 * (1 - t)]),
+      fine ? 0.15 + strand() * 0.23 : 1.1 + strand() * 2.4,
+      "wave",
+      strand(),
+      strand() * 0.12,
+      0.56,
+      [0, 2, -16],
+      17,
+    );
   }
+  m.detail = false;
   for (const z of [0, 6, 10])
     m.tube(
       z < 6 ? "frame" : z === 6 ? "nickel" : "lining",
@@ -308,69 +307,41 @@ function tie(m: Sculpt, bun: boolean) {
       (t) => [0, -67 - 4 * t - z, 1769 + 4 * t + z],
       22,
     );
-  if (bun) {
-    const knot: V = [0, -103, 1796];
-    globe(m, knot, [49, 45, 46], "wave", 0.13, rand(), 27, 18);
-    for (let i = 0; i < 32; i++) {
-      const a = (TAU * i) / 32;
-      const curve = (t: number): V => {
-        const k = a + t * 3.33;
-        const radius = Math.sin(t * Math.PI) * (47 + 3 * Math.sin(5 * a));
-        return add(knot, [Math.cos(k) * radius, Math.sin(k) * radius, 46 * Math.cos(t * Math.PI)]);
-      };
-      ribbon(
-        m,
-        curve,
-        (t) => unit([Math.cos(a + t * 3.33), Math.sin(a + t * 3.33), 0.58]),
-        6,
-        "straight",
-        rand(),
-        i % 6 === 0 ? 0.94 : 0,
-        0.63,
-      );
-    }
-    // Crossed metal hairsticks.
-    for (const s of [-1, 1]) {
-      m.tube("nickel", 8, 5, (t) => [s * (68 - 125 * t), -98 + 16 * t, 1838 - 91 * t], 1.85);
-      m.stud("brass", [s * 68, -98, 1838], [4.1, 4.1, 6]);
-    }
-  } else {
-    for (let i = 0; i < 78; i++) {
-      const fine = i >= 39;
-      m.detail = fine;
-      const a = TAU * rand(),
-        s = Math.sin(a),
-        c = Math.cos(a);
-      const amount = rand() * 0.44 + 0.59;
-      const path = spline(
-        [s * 12, -66, 1771 + c * 11],
-        [s * 27, -113, 1789 + c * 26],
-        [s * 39, -149 + c * 16, 1762 + c * 25],
-        [s * 45, -165 + c * 36, 1658],
-        [s * 47 - 23 + 9 * Math.cos(3 * a), -184 + c * 35, 1548],
-        [s * 36 + 13 * Math.sin(a * 3), -178 + c * 30 - 13 * Math.sin(4 * a), 1417 - 102 * amount],
-      );
-      const scale = lerp(0.63, 1, rand());
-      ribbon(
-        m,
-        (t) =>
-          add(path(t * scale), [
-            6 * t * Math.sin(11 * t + a * 3),
-            4 * t * Math.sin(10 * t + a * 2),
-            0,
-          ]),
-        (t) => unit([s, c * t, c * (1 - t)]),
-        fine ? 0.28 : 5.2 + 6.6 * rand(),
-        "straight",
-        rand(),
-        i % 5 === 0 ? 0.7 : 0.05,
-        0.57,
-        [4, -28, -94],
-        26,
-      );
-    }
-    m.detail = false;
+  for (let i = 0; i < 78; i++) {
+    const fine = i >= 39;
+    m.detail = fine;
+    const a = TAU * rand(),
+      s = Math.sin(a),
+      c = Math.cos(a);
+    const amount = rand() * 0.44 + 0.59;
+    const path = spline(
+      [s * 12, -66, 1771 + c * 11],
+      [s * 27, -113, 1789 + c * 26],
+      [s * 39, -149 + c * 16, 1762 + c * 25],
+      [s * 45, -165 + c * 36, 1658],
+      [s * 47 - 23 + 9 * Math.cos(3 * a), -184 + c * 35, 1548],
+      [s * 36 + 13 * Math.sin(a * 3), -178 + c * 30 - 13 * Math.sin(4 * a), 1417 - 102 * amount],
+    );
+    const scale = lerp(0.63, 1, rand());
+    ribbon(
+      m,
+      (t) =>
+        add(path(t * scale), [
+          6 * t * Math.sin(11 * t + a * 3),
+          4 * t * Math.sin(10 * t + a * 2),
+          0,
+        ]),
+      (t) => unit([s, c * t, c * (1 - t)]),
+      fine ? 0.28 : 5.2 + 6.6 * rand(),
+      "straight",
+      rand(),
+      i % 5 === 0 ? 0.7 : 0.05,
+      0.57,
+      [4, -28, -94],
+      26,
+    );
   }
+  m.detail = false;
   for (const s of [-1, 1])
     for (let i = 0; i < 7; i++) {
       const end = (s > 0 ? 1618 : 1637) + rand() * 36;
@@ -525,6 +496,7 @@ export function cuts(m: Sculpt) {
     sidepart(m, full);
     coils(m, full);
     curls(m, full);
-    tie(m, full);
+    if (full) bun(m);
+    else ponytail(m);
   }
 }

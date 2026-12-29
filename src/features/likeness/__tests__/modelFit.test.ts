@@ -133,3 +133,29 @@ describe("neck fit", () => {
     });
   }
 });
+
+describe("high bun", () => {
+  for (const [name, tier] of [
+    ["close", detailFile],
+    ["board", boardFile],
+  ] as const) {
+    it("keeps both pins fixed to the head and the ends loose on the " + name + " mesh", () => {
+      const vertices = meshes(tier)("hair-bun");
+      const pins = vertices.filter((p) => p.finish === FINISH.brushed);
+      expect(pins.every((p) => p.bone === "head" && p.flex < 0)).toBe(true);
+      for (const side of [-1, 1]) {
+        expect(pins.some((p) => side * p.x > 65 && p.z > 1810)).toBe(true);
+        expect(
+          vertices.some(
+            (p) =>
+              p.finish === FINISH.strand &&
+              p.flex === 10 &&
+              side * p.x > 55 &&
+              p.y > 54 &&
+              p.z < 1650,
+          ),
+        ).toBe(true);
+      }
+    });
+  }
+});
