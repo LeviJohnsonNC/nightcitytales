@@ -177,6 +177,22 @@ describe("coming to trust the player", () => {
     expect((await page()).trusts).toBe(true);
   });
 
+  it("shows it across a kitchen table as well, in a flat that is on no map", async () => {
+    await trusted("Nnamdi Cole");
+    const flat = { met: [key()], scene: "Nnamdi puts the kettle on." };
+    const there = told(await say("How are you holding up?", flat))!;
+    expect(there.showIt).toBeTruthy();
+    expect(there.been.join(" ")).not.toMatch(/\byou\b/i);
+    expect(grew().filter((g) => "shown" in g)).toHaveLength(1);
+  });
+
+  it("does not take a call for being there, nor somebody left behind", async () => {
+    await trusted("Nnamdi Cole");
+    await say("Call Nnamdi", { met: [key()], call: key(), scene: "It rings." });
+    await say("Bye", { met: [key()], call: "", scene: "The line goes dead." });
+    expect(told(await say("Look out of the window"))!.showIt).toBeUndefined();
+  });
+
   it("shuts when things go bad between them, and opens again when they are put right", async () => {
     await trusted("Nnamdi Cole");
     db.vitals.hp_current -= 9;

@@ -114,7 +114,10 @@ Part 1 of [the people plan](people-loop-plan.md). Switched on for the friend onl
   a fight, a job. `closerNow` (`features/campaign/closer.ts`) reads them off rows that are there anyway, each time a campaign is
   opened, and writes each down once (`grew_closer`). Two different ones and they trust the player. The GM gives none of it out.
 - **Showing it.** The step counts at once. The next scene the two are in asks the GM to let it show (`trust.showIt`), and the
-  card comes under the scene that names them. If it never lands, nothing is lost.
+  card comes under the scene that names them. If it never lands, nothing is lost. "In a scene with them" includes a flat the GM
+  made up: the narration keeps who was there in the flesh (`gm_notes.with`), and `besideNow` reads it until the player leaves.
+- **Going to see them.** A friend nobody has given an address lives in a made-up room right by the player, so "take it to
+  Nnamdi" gets there.
 - **Once a week** they do one thing, by what they are good at (`features/life/friendOps.ts`): patch the player up, find a way
   round something on the job, or come when called to a standoff. `offerOf` is the one place that says whether they would and why
   not. Gone cold, it is all shut until things are put right.

@@ -143,6 +143,8 @@ player's side. Planned in full after part 3.
    phone width.
 2. **One paid check after part 1,** if the owner agrees to the price first: about ten typed messages with a friend, up to the
    scene where they let the player in. By the last paid run, about ten cents a message, so around a dollar.
+   Done on 2026-12-29 for $0.75, with one friend. The moment landed. It found two faults, both fixed: the game did not know
+   the two were together in a flat the GM had made up, and a player bringing dinner over had nowhere to take it.
 3. **The owner's play,** which is the real test: did you do something for somebody that was not for the reward? Did you
    come back to see how somebody was?
 4. **Other people,** after part 3. Whether it brings players back can't be shown by tests or by one player. Three to five people,

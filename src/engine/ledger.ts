@@ -1653,6 +1653,8 @@ export type GmNotes = {
   /** The room nobody had written down that it ended in, when it ended in one. */
   room?: MadeUpRoom;
   view?: GmSceneView;
+  /** The people the player knows who were in it, in the flesh. */
+  with?: string[];
 };
 
 /** A made-up room on a row of its own, written when it is new or something in it is. A
@@ -1892,8 +1894,10 @@ export function readGmNotes(data: unknown): GmNotes | null {
   const fight = readLifeFight(d["fight"]);
   const room = readRoom(d["room"]);
   const view = readSceneView(d["view"]);
+  const beside = Array.isArray(d["with"]) ? d["with"].flatMap((w) => str(w) ?? []) : [];
   return {
     ...(view && { view }),
+    ...(beside.length && { with: beside }),
     ...(who && over && { threat: { who, over } }),
     ...(fight && { fight }),
     ...(room && { room }),

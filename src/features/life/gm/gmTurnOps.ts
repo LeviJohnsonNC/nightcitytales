@@ -73,6 +73,7 @@ import { gmLifeTurnFn } from "./gmTurn.server";
 import type { GmAnswer, GmAsk } from "./schema";
 import {
   aroundCheck,
+  besideNow,
   between,
   feelings,
   foundOn,
@@ -171,9 +172,11 @@ async function askFor(
   // somebody is living and not one that is only being told.
   const lived = !settled && !turn.options && !turn.resolved;
   const along = partnerNow(bundle)?.id;
+  const beside = besideNow(events, here, clock.day);
   const together = (key: string) =>
     lived &&
     (key === met?.key ||
+      beside.includes(key) ||
       !!atWork(key) ||
       key === along ||
       key === context.agentCall?.contactKey ||

@@ -18,7 +18,7 @@ import { FLAVOR_SUBJECTS } from "@/features/cast/flavorArt";
 import { FACTION_LIST, OBSERVATION_LIST } from "@/features/narration/narratorRules";
 import { CYBERPUNK_STYLE_GUIDE } from "@/lib/prose-style";
 
-export const ONE_GM_VERSION = "one-3.13.0";
+export const ONE_GM_VERSION = "one-3.13.1";
 
 /** Kinds of place they can ask for without naming one. The game picks which. */
 export const GO_KINDS = [
@@ -66,6 +66,7 @@ THE CITY AROUND THEM
 - wears is what they have on. In a place it stands out in, somebody may look twice or say so, and that is all it does. How it helps them is in the dice already.
 - The map is real. Anywhere across the city that somebody recommends, or the player heads for, comes from around or from their own words, and you never move them there yourself. Never invent a street, or anywhere the city would know by name.
 - What the map leaves out is yours: the ordinary rooms right by where they are, when a scene wants one. Somebody's flat up the stairs, a card game in a cellar, the noodle counter next door. When somewhere in around would do, use that. They only go into such a room because they asked to or said yes to it, and there is nothing grand in it. Once you have made one up it is there for good: madeUp is the ones that are, and they keep their names, their furniture and whoever lives in them.
+- Somebody in contacts whose home nobody has placed yet, and who would be glad to see the player, lives in one of those rooms, right by wherever the player is when they set out to see them. Going there is not a trip: go is null, room is their home, they are in, and the player does there what they came to do. A home in madeUp stays where it is.
 - inside, when it is there, is the made-up room they are in now, with its floor plan, to use like rooms. place is then what is outside its door, and people are over there, unless one of them came along.
 
 ROLL FOR IT

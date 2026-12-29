@@ -166,7 +166,13 @@ export function closenessForGm(bundle: LifeBundle, key: string, together: boolea
   return {
     is: step.is,
     been: withinBudget(
-      friend.had.map((h) => momentSays(h.moment, friend.name).replace(/^You\b/, "The player")),
+      friend.had.map((h) =>
+        // "You", to the Game Master, is the Game Master.
+        momentSays(h.moment, friend.name)
+          .replace(/^You\b/, "The player")
+          .replace(/\byou\b/g, "the player")
+          .replace(/\byour\b/g, "the player's"),
+      ),
       PACKET_BUDGET.closer,
     ),
     ...(offer && {

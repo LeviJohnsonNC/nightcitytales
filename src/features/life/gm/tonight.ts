@@ -206,6 +206,17 @@ export function roomNow(events: readonly Row[], here: string): KnownRoom | null 
   return null;
 }
 
+/** Who the player knows that was in the last scene with them, and still is: nobody has gone
+ * anywhere since. A flat the GM made up is on no map, so this is how the game knows. */
+export function besideNow(events: readonly Row[], here: string, day: number): string[] {
+  const last = [...events]
+    .reverse()
+    .find((e) => ["travelled", "life_narration", "life_fight_settled"].includes(e.type));
+  if (last?.type !== "life_narration" || placeOf(last) !== here) return [];
+  if ((last.data as { day?: unknown } | null)?.day !== day) return [];
+  return readGmNotes(last.data)?.with ?? [];
+}
+
 /** One of them, as it has come to be. */
 export const findRoom = (events: readonly Row[], at: string, name: string): KnownRoom | null =>
   roomsMadeUp(events).find((r) => r.at === at && roomKey(r.name) === roomKey(name)) ?? null;
