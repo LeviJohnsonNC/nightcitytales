@@ -395,9 +395,14 @@ describe("paired portrait fittings", () => {
     for (const [i, mm] of full.entries()) expect(Math.abs(room[i]! - mm)).toBeLessThan(1.6);
   });
 
-  it.each(SITTINGS)("rounds the cheek and closes the underside of %s in both meshes", (id) => {
-    const name = fittedPiece(id, "base")!;
-    for (const tier of [detailFile(name), boardFile(name)]) {
+  const heads = ["solo", ...SITTINGS.map((id) => fittedPiece(id, "base")!)];
+  const jawPairs = [
+    ...heads.map((name) => [detailFile(name), boardFile(name)] as const),
+    ["totentanz/krail", "board-totentanz/krail"] as const,
+    ["totentanz/ember", "board-totentanz/ember"] as const,
+  ];
+  it.each(jawPairs)("rounds the cheek and closes the underside of %s and %s", (near, far) => {
+    for (const tier of [near, far]) {
       const { vertices } = file(tier);
       const view = new DataView(vertices.buffer, vertices.byteOffset, vertices.byteLength);
       const pole = new Set<number>();

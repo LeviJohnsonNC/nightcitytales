@@ -1,3 +1,4 @@
+import { facialPlanes } from "./facialPlanes";
 import { mouth } from "./lips";
 import { EAR_FLEX } from "@/features/likeness/models/format";
 import { add, mix, sub, mul, unit, cross, type V } from "@/features/play/people/frames";
@@ -103,6 +104,18 @@ export const xyz = (x: number, y: number, depth: number): V => [
   1666 + (400 - y) * mm,
 ];
 
+// Vex has a separate hairline, ports and wraparound glasses. Continue
+// his own profile below the frames using the common cheek and jaw fit.
+const pivot = 1360 - 2 / mm;
+const soloProfile = skull.map(([y, , face, , , bridge]) => [y, face - bridge, face]);
+const solo = facialPlanes(
+  { pivot, mm, profile: soloProfile, cornea: pivot - 78 / mm, relief: [52, 27, 76, 6, 6] },
+  97.5 * mm,
+  515,
+  612,
+  { x: 28.5, row: 533.5 },
+);
+
 /** Deviations from a round cross section at the eye sockets, orbital rims,
  * cheekbones, alar cartilage, corners of the mouth and jaw. */
 function plane(x: number, y: number) {
@@ -129,7 +142,11 @@ function plane(x: number, y: number) {
 const span = (y: number) => section(skull, y, 1);
 function point(a: number, y: number, clean = false): Vertex {
   const rows = clean ? bare : skull;
-  const r = clean ? section(bare, y, 1) : span(y),
+  const r = clean
+      ? section(bare, y, 1)
+      : y >= 767
+        ? 0
+        : span(y) * (1 - 0.091 * smooth(687, 759, y)),
     s = Math.sin(a),
     c = Math.cos(a),
     x = r * s;
@@ -163,7 +180,19 @@ function point(a: number, y: number, clean = false): Vertex {
         3.2 * Math.sin(14 * a - y * 0.044) +
         1.3 * Math.cos(19 * a + y * 0.066));
   depth -= rough * c;
-  const lift = rough * smooth(175, 62, y);
+  // Keep the port etched into the profile texture aligned with its
+  // rail. The original projection is independent of the new surface.
+  const photoDepth = depth;
+  let lift = rough * smooth(175, 62, y);
+  if (!clean && y > 414) {
+    const front = (pivot - section(soloProfile, y, 1)) * mm;
+    const fitted = solo(Math.abs(x) * mm, y, front, c, (pivot - (c > 0 ? middle : depth)) * mm);
+    const transition = smooth(414, 491, y - 0.14 * Math.abs(x));
+    depth = lerp(depth, pivot - fitted / mm, transition);
+    if (y < 767)
+      depth -= 10.7 * bell(Math.abs(x) - 159, 62) * bell(y - 535, 53) * smooth(0.03, 0.47, c);
+    lift += 24 * smooth(19, 67, mm * Math.abs(x)) * bell(y - 637, 87);
+  }
   const v = y;
   const u = 447.5 - x;
   const fitPort = clean
@@ -185,9 +214,9 @@ function point(a: number, y: number, clean = false): Vertex {
         1,
       );
   const b =
-    depth +
+    photoDepth +
     fitPort *
-      bell(depth - lerp(1260, 1193, smooth(412, 482, y)), 79) *
+      bell(photoDepth - lerp(1260, 1193, smooth(412, 482, y)), 79) *
       smooth(322, 353, y) *
       (1 - smooth(484, 517, y));
   const q = clamp(b, 1054, back - 12);
@@ -200,6 +229,7 @@ function point(a: number, y: number, clean = false): Vertex {
   const su = Math.max(1082, q);
   return {
     p: xyz(x + s * rough, y - lift, depth),
+    ...(!clean && y >= 767 ? { normal: [0, 0, -1] as V } : {}),
     uv: [fu, fv, su, Math.max(25, v), side],
     occlusion:
       1 -

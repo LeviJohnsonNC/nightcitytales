@@ -30,7 +30,7 @@ const planes = [
 ];
 
 export function facialPlanes(
-  data: SittingData,
+  data: Pick<SittingData, "pivot" | "profile" | "mm" | "relief" | "cornea">,
   pupil: number,
   nose: number,
   lip: number,
@@ -70,6 +70,8 @@ export function facialPlanes(
   const bridgeWidth = lerp(7.4, 9.3, smooth(13, 25, arch));
   const naris = clamp((nostril.x * pupil) / 97.5, 0.61 * wing, 0.92 * wing);
   const base = clamp((nostril.row - 402) * 0.317, 37, 42);
+  const upperLip = depth(lip - 0.48 * (lip - nose));
+  const longBridge = smooth(13, 21, apex - upperLip);
   const muzzle = 0.22 * (depth(lip - 14) - 94) - short * 1.03;
   const set = (iris - 77) * 0.42;
 
@@ -115,9 +117,9 @@ export function facialPlanes(
     f += (orbit - 1.6) * mound(pupil - 2, -15 + 0.074 * dx, 19, 8);
     // The cheek pad continues below the bone. Blend out the hollow
     // towards the mouth instead of cutting a groove across the face.
-    f -= 0.29 * hollow * mound(49, 46 - 0.26 * (x - 47), 21, 22);
+    f -= 0.21 * hollow * mound(49, 46 - 0.26 * (x - 47), 21, 22);
     f += (1.19 + 0.58 * broad) * mound(41, 21 - 0.14 * (x - 45), 22, 19);
-    f += 1.69 * mound(42, 46, 24, 21);
+    f += (1.34 + 0.22 * hollow) * mound(44, 44, 24, 27);
     // Beyond the corners of the mouth the cheek turns into the
     // masseter. It retreats more quickly below the hinge.
     f -= (3.1 + 5.9 * broad) * mound(49, 78 + 0.28 * (42 - x), 28, 36);
@@ -154,8 +156,19 @@ export function facialPlanes(
     f += alar * (1 - cap * smooth(23, 32, y) * smooth(base + 4, base, y)) - crease + bow;
     const contact = 4.38 * short * bell(y - 61, 20.1) + 7.12 * jaw * bell(y - 94, 22);
     const span = lerp(21, chin + 2, smooth(632, 704, row));
-    const shape = lerp(bell(x, span), cap, bridge);
-    f += (front - mid - bias - contact + tip) * shape;
+    const lips = bell(x, span);
+    const shape = lerp(lips, cap, bridge);
+    // The leading edge of a long nose can still be far in front of
+    // the mouth as it turns under. Keep that overhang between the
+    // nostrils, away from the cheek and the side of the upper lip.
+    const edge = smooth(520, 546, row) * smooth(580, 553, row);
+    const excess = Math.max(0, front - upperLip);
+    const bottom = lerp(apex, upperLip, smooth(511, 550, row));
+    const ease = 0.85 * Math.max(0, front - bottom) * smooth(498, 515, row) * smooth(579, 557, row);
+    const tipRoll = 1.72 * longBridge * bell(y - 32, 10.3);
+    const noseOnly = shape - cap;
+    f += (front - mid - bias - contact + tip) * shape - excess * edge * noseOnly;
+    f -= (ease + tipRoll) * cap;
     // The corners retreat around the teeth. The lower lip rolls over a
     // shallow furrow above the chin and the jaw flares at the hinge.
     f += 0.95 * mound(15.7, 64, 11, 11) - 2.18 * mound(24.1, 66.1, 5.6, 5.8);

@@ -282,10 +282,17 @@ function study(id: Sitting, data: SittingData, nostril: Nostril) {
     [612, lip * k],
     [767, bottom],
   ];
+  // Average just the flanks of the midface. A narrow jaw needs more
+  // soft tissue between the measured cheekbone and the mouth.
+  const narrowing = (section(outline, eye * k, 1) - section(outline, lip * k, 1)) * mm;
+  const hollow = smooth(4, 15, narrowing);
+  const sample = 11.7 / mm;
   const breadth = (native: number, row: number) => {
-    const radius = section(outline, native, 1);
-    const narrow = smooth(66, 53, radius * mm);
-    const fullness = 2.81 * narrow * bell(row - 550, 67) * smooth(647, 563, row);
+    const r = section(outline, native, 1);
+    const soften = smooth(395, 459, row) * smooth(680, 607, row);
+    const flank = section(outline, native - sample, 1) + section(outline, native + sample, 1);
+    const radius = r + 0.291 * soften * (flank - 2 * r);
+    const fullness = hollow * 2.91 * bell(row - 542, 82) * smooth(688, 602, row);
     const taper = smooth(19, 28, data.relief[2] * mm) * smooth(686, 761, row);
     return (radius + fullness / mm) * (1 - 0.136 * taper);
   };
