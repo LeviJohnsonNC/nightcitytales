@@ -1,7 +1,8 @@
 # People, all the way up
 
-A plan, written 2026-12-29 at the owner's request. **Nothing here is built.** Each part is its own pull request and
-waits for the owner to have played the one before.
+A plan, written 2026-12-29 at the owner's request and revised the same day after checking it against the code
+([what that changed](#what-a-second-look-changed)). **Nothing here is built.** Each part is its own pull request and waits for
+the owner to have played the one before.
 
 ## What it is for
 
@@ -11,142 +12,147 @@ The aim is that a player closes the game thinking about somebody, and opens it t
 You do things with somebody. They let you further in. That changes what the two of you can do. Then they need
 something bigger.
 
-## What is wrong today
+## Settled by the owner, 29 December 2026
 
-Read from the code on 2026-12-29 at `1cbc5ef8`. The parts are good. The climb between them is missing.
+1. People on the player's side can die for good in fights. They go down first, and there is time to reach them.
+2. Steps are shown in words, with no numbers.
+3. Everybody can reach the top. No cap.
+4. Somebody on the player's side can turn on them: only over things the player did, and after a warning they could answer.
 
-- **It is nearly over on day one.** Feelings run from -3 to 3 and most of what they open is open at 2. A friend starts at 2
-  (`STARTING_DISPOSITION`), so they already come on big jobs for free (`crew.free`) and step into fights (`life-fight.json`).
-- **Help earns a feeling and little else.** Each of the six has one story of three stages (`arcs.json`). Seeing it through
-  moves how they feel. Nothing new opens that the player can use.
-- **One story, then none.** After it, somebody goes back to single moves off the world tick.
-- **Little is at stake.** Somebody who comes on a job and goes down is carried home.
-- **What is waiting is easy to miss.** Promises and plans with a day on them are kept, but nothing shows them as the player
-  stops for the night.
+## What a second look changed
+
+Checked at `1cbc5ef8`.
+
+| Found                                                                                                                                                                                                                                           | So                                                                                                |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| **The first plan was wide before it was good.** The part that makes anybody care, their own night, came third, after small favors had been written for everybody. Nobody would have known whether the loop works until most of it was paid for. | One person first, all the way up: the friend. Everybody else after the owner says it works.       |
+| **Their trouble comes far too late.** Played 600 times with the game's own rules, a friend's trouble starts around day 13 and ends around day 49, and the second step needed it to be over.                                                     | The friend's starts by day 3 and is over by about day 12. Being there for any of it counts.       |
+| **The first reward was about three jobs away.** That can be hours.                                                                                                                                                                              | The first step can be reached in the first sitting, with no job and no fight.                     |
+| **Three of the favors were empty.** The ripperdoc already sees you the same day from the start. Late rent costs nothing but a reminder, so a week's grace is worth nothing. Finding out where somebody will be is already how a hunt works.     | Dropped. A favor has to be something the player can't already have, checked before it is written. |
+| **Dying is backwards today.** Whoever is brought on a job and commanded can never die. Whoever steps in of their own accord can, from one terrible hit.                                                                                         | One rule for both: down, a count the player can see, then gone.                                   |
+| **Nobody replaces a dead friend.** Only a fixer, a ripperdoc and a landlord are replaced.                                                                                                                                                       | People met by chance can climb before anybody can die for good.                                   |
+| **Turning on the player was in no part.**                                                                                                                                                                                                       | It is in part 2.                                                                                  |
+| **Not all of the past can be counted.** Who came on a job is on record. Who stepped into a fight is there only as a sentence. A second story would write over the first.                                                                        | The names are kept from part 1 on, and so are finished stories. Older fights are not counted.     |
+
+What held up: feelings as the only dial, moments that count once each, nothing taken away, and no streaks or timers.
+
+**Still not known.** Whether anybody grows attached: only play can say. Whether the Game Master plays these scenes well: the
+last changes to its prompt have not been in front of a real model. Whether the pacing is right. How often the owner's own
+friend, a day-one ally, has mattered so far, since most of this has not been played yet.
 
 ## The climb
 
-Four steps, in words. The enemy has their own (part 4).
+| Step                     | How it is reached                                                | What it opens                                              |
+| ------------------------ | ---------------------------------------------------------------- | ---------------------------------------------------------- |
+| **You know them**        | You have met                                                     | What they do today, unchanged                              |
+| **They trust you**       | Two different moments together                                   | Something they do for you, theirs alone                    |
+| **They'd bleed for you** | Four different moments, being there for their trouble among them | A move for two in a fight                                  |
+| **Family**               | You were there on their night                                    | Something of theirs that stays with you, even without them |
 
-| Step                     | How it is reached                                    | What it opens                                     |
-| ------------------------ | ---------------------------------------------------- | ------------------------------------------------- |
-| **You know them**        | You have met                                         | What they do today, unchanged                     |
-| **They trust you**       | Two different moments together                       | One thing they do for you, theirs alone           |
-| **They'd bleed for you** | Four different moments, their own trouble among them | A move the two of you have in a fight, and an ask |
-| **Family**               | You were there on their night (part 3)               | Something of theirs that stays with you for good  |
+**A moment** really happened, and each kind counts once for each person, so doing one thing twenty times gets nobody
+anywhere:
 
-**A moment** is something that happened, and each kind counts once for each person. So the way up is doing different
-things together, and doing one thing twenty times gets nobody anywhere.
+- you were there for some of their trouble
+- you kept your word to them
+- you found out something they hide
+- they had a good evening at your place
+- you stood in the same fight
+- you finished a job together
 
-| Moment                            | Where it is already written down                                                |
-| --------------------------------- | ------------------------------------------------------------------------------- |
-| You saw their trouble through     | Their story, on their own row                                                   |
-| You kept your word to them        | `people_remember`                                                               |
-| You found out something they hide | What is known of them, on their own row                                         |
-| They had a good evening at yours  | `home_visit`                                                                    |
-| You stood in the same fight       | The fight's own record                                                          |
-| You finished a job together       | Partly: the job knows, but its receipt does not name them. Part 1 adds the name |
+**It is not a second dial for feelings.** `PRODUCT.md` forbids one. Feelings stay the only measure of how somebody feels, and
+go up and down. A step is history. It is counted from the campaign's own rows, never handed out by the Game Master, and
+written down once. If somebody goes cold, what they opened is shut until the player puts it right.
 
-**Nothing anybody has today is taken away.** The friend picked at creation still comes along and still fights.
+**A step is a scene.** The next time the two are together, they say or do something that shows it. The card comes after. If the
+scene doesn't land, the step still counts: the card never depends on what the Game Master wrote.
 
-**It is not a second dial for feelings.** `PRODUCT.md` forbids one, and it is right. Feelings stay the only measure of how
-somebody feels, and still go up and down. A step is history: what the two of you have been through. It is worked out from
-the rows above, never handed out by the Game Master, and written down once when reached. If somebody goes cold on
-you, what they opened is shut until you put it right. The step is not lost.
+## The parts
 
-**A step is a scene.** Nobody gets a bar filling up. Once it is earned, the next time you are with them they say or do
-something that shows it, the Game Master plays it, and the card arrives after.
+### Part 1: a friend worth having
 
-## What they open
+The friend only, up to "They trust you".
 
-The city's rule for favors holds: access, time and a hand. Never money off, and never a die the Game Master can give.
+- Steps and moments, counted by the engine for anybody, switched on for the friend.
+- The friend's trouble starts by day 3, and each part of it comes on its day instead of waiting on the dice, as the start of an
+  enemy's already can (`movesOn`). Still one person a day, so the other five wait a little longer.
+- What a trusted friend does, once a week, by what they are good at. Each goes through something the game already does:
+  - patches people up: comes to you and sees to a wound, worth what a medic's care is
+  - machines, or a rifle: finds one way round on the job you are on, as reading up at home does
+  - gets you in anywhere: comes when called to a standoff they were not at
+- **Their page:** the face, what you have been through as a short list, what they do for you, and a hint at what
+  would bring you closer. The number goes from the people strip, the Record and the ripperdoc's sheet.
+- **"Tomorrow":** at bedtime and after a job, one line about the nearest real thing waiting. If nothing is, it says nothing.
 
-| Who          | When they trust you                                                                     |
-| ------------ | --------------------------------------------------------------------------------------- |
-| Friend       | What they are good at, once a week, outside a fight: patched up, let in, a lock seen to |
-| Fixer        | One true thing about a job before you say yes                                           |
-| Ripperdoc    | Opens the door to you at any hour                                                       |
-| Landlord     | A week's grace on the rent, when it is needed                                           |
-| Old flame    | Where somebody you are looking for will be                                              |
-| Somebody met | A way in at the place they belong to                                                    |
+**Done when**
 
-## The four parts
+- Every kind of friend can reach trust on the first two days without a job or a fight, in a played-through test.
+- In 600 made-up campaigns the friend's trouble starts by day 3 every time, and is over by day 15 in nine out of ten.
+- The same moment twice counts once, two tabs give nothing twice, and a campaign from before opens as it was, with the friend still coming along.
+- Every favor changes something the player can point to, and is refused in words when it can't be used.
+- The owner plays it and says who they thought about afterwards.
 
-### Part 1: the climb
+### Part 2: beside you
 
-- The four steps, counted from what is already recorded, so campaigns already going start where they should.
-- The scene when somebody reaches one, and the first thing each of them opens.
-- **A page for each person:** their face, what the two of you have been through as a short list of real moments, what they do for
-  you, and a hint at what would bring you closer. It replaces the bare number.
-- **"Tomorrow":** when the character goes to bed, or a job is wrapped up, one line about the nearest real thing waiting:
-  somebody expecting you, a promise coming due. Only what is already on the books. If there is nothing, it says nothing.
-- Third step shown as there, and not yet reachable. No step a player can reach may open nothing.
+- The third step, and a move for two, once a fight, for each of the four things people are good at.
+- They talk in fights, about this one and about you.
+- Down, then a count of turns on the board, then gone for good. The same for whoever was brought and whoever stepped in.
+  Reached in time, they are out for some days, somewhere you can visit.
+- People met by chance can climb the first two steps, so a dead friend leaves a hole and not a dead end.
+- Turning: feelings at the bottom and a broken word or a harm behind it, then a warning, then days to answer it.
 
-Done when: a new campaign's friend can be brought to "They trust you" inside about three jobs, using at least two
-routes that need no fight.
+**Done when**
 
-### Part 2: side by side
-
-- The third step, and with it a move for two, once a fight, for each of the four things people are good at.
-- They talk in fights, about this fight and about you.
-- They can be hurt so that it lasts: out for some days, somewhere you can visit. What you do about it is remembered.
-- They can die for good, if the owner says so (below). Never from one unlucky roll: they go down first, and there is time
-  to reach them.
-
-Done when: losing a turn to save somebody is a real choice, and a fight with them feels different from one alone.
+- Nobody named is ever lost to one roll, checked over thousands of fights. A saved fight reopens with the same count.
+- Fights stay as hard as they are now to within a few in a hundred, measured with and without the move.
+- Nobody turns without a cause the player did and a warning they saw. A test tries every way.
+- After a death, the game carries on everywhere the friend was used: jobs, home, wants, the news.
+- The owner has given up a turn to save somebody, or decided not to, and it hurt.
 
 ### Part 3: their night
 
-- A big job about one of them, for each of the five who aren't the enemy. They bring it to you and they come along. It is
-  built on the engine every big job uses, with several truths and several endings, some of them bad.
-- Family, and what they leave you: something you learned from them that is yours even when they are not there, and
-  something for the home.
-- A second story for everybody, so nobody runs dry after the first.
+- One big job about the friend, with several truths and several endings, some bad. They bring it, and they come along.
+- Family, and what stays: something learned from them that is still there when they aren't, and something for the home.
+- A second story, so there is something after the first.
 
-Done when: every ending can be reached, by the same random play the big jobs are held to. Secrets stay out of docs, chat and
-pull requests, because the owner plays these fresh.
+**Done when**
 
-### Part 4: the one who wants you dead, and everybody else
+- Every ending can be reached and none gets stuck, in the random play every big job is held to.
+- It is fair to all six friends and all four things they are good at. Secrets stay out of docs, chat and pull requests.
+- **The owner decides here.** They have played the whole friend. If it isn't a clear step up, it is fixed before anybody else is built.
 
-- The enemy climbs too. They learn how you fight and what you care about, and come better each time. It ends one of three
-  ways: beaten, at peace, or on your side.
-- People met by chance can go up the first two steps, so a bartender the player liked can end up mattering.
-- People know each other: what you do for one gets round to another.
+### Part 4: everybody else
+
+The fixer, the ripperdoc, the landlord and the old flame, on what worked. Each needs a favor the game doesn't already give,
+settled before the writing starts. Their own nights, two at a time. People who know each other.
+
+### Part 5: the one who wants you dead
+
+They learn how the player fights and what they care about, and come better each time. It ends beaten, at peace, or on the
+player's side. Planned in full after part 3.
 
 ## Kept out
 
-- **Streaks, daily rewards, timers on real days, and people hurt because the player stayed away.** The pull is wanting to know.
-  In-world days only pass when the player plays.
-- **More of everybody.** The city still moves one person a day at most.
-- **A crew to manage.** One person at a time comes along, as now.
-- **Romance.** A good idea for later, with its own plan. It would be thin squeezed in here.
+- Streaks, daily rewards, timers on real days, and anybody hurt because the player stayed away. The days only pass in play.
+- More of everybody. The city still moves one person a day.
+- A crew to manage. One person at a time comes along, as now.
+- Romance. Later, with its own plan.
 
 ## How we will know
 
-1. **The owner plays it.** After each part: who did you think about after you closed it? Did you do something for somebody that
-   was not for the reward?
-2. **Free checks.** Every step can be reached by every kind of character. Nothing is given twice. A step that opens nothing
-   fails the tests. A run of made-up campaigns says how many jobs each step takes: about 3, 7 and 12 to aim for. Those
-   three are guesses until somebody has played.
-3. **One small paid check** after part 1, only if the owner says yes to the price first: whether the Game Master plays the
-   scene when somebody lets the player in.
+1. **Free, every part:** the checks above, a run through the real turns with written replies, and screenshots at desktop and
+   phone width.
+2. **One paid check after part 1,** if the owner agrees to the price first: about ten typed messages with a friend, up to the
+   scene where they let the player in. By the last paid run, about ten cents a message, so around a dollar.
+3. **The owner's play,** which is the real test: did you do something for somebody that was not for the reward? Did you
+   come back to see how somebody was?
+4. **Other people,** after part 3. Whether it brings players back can't be shown by tests or by one player. Three to five people,
+   a week, nobody reminding them: who comes back on their own, and what do they say it was for?
 
 ## How it is made
 
-- `src/engine/` decides steps from plain rows, over one data file (`houseRule: true`). Reached steps are ledger rows, as
-  `want_reached` is. Part 1 needs no migration.
-- What somebody opens goes through the function that already moves that thing (rent, healing, appointments, jobs).
-- The Game Master is told the step in words, what was shared, and that it can give neither. The packet has a hard
-  ceiling (`packetBudget.ts`), so this replaces lines rather than adding to them.
-- Fights read it through `pocketsOf` and `lend`, as everything else about the player and their partner is read.
-- Biggest risk: a lot of writing. Six people for each of six roles is 36 voices. Part 1 writes by what somebody is, with a
-  line of their own only where a scene turns on it.
-
-## For the owner to decide
-
-1. **Can people on your side die for good in your fights?** Suggested: yes, after they go down and nobody reaches them. It is
-   what makes the rest matter.
-2. **Steps in words, and no number?** Suggested: yes. Show what you have been through, and hint at the next thing.
-3. **Can everybody reach the top?** Suggested: yes, with no cap. Time already makes the player choose.
-4. **Can somebody on your side turn on you?** Suggested: yes, but only over things you did, and with a warning you could have
-   answered.
+- Steps are decided in `src/engine/` from plain rows, over one data file (`houseRule: true`). A reached step is a ledger row, as
+  `want_reached` is, with the moments it was counted from. No migration for parts 1 to 3 that can be seen now.
+- The fight's receipt (`life_fight_settled`) gains who stood beside the player, by id.
+- The Game Master is told the step in words, and that it can give neither a step nor a favor. The packet has a budget
+  (`packetBudget.ts`), so this gets its own cap.
+- Dying changes `mate.ts` and `turn.ts` in the fight, and goes through `theDead.ts` as every death does.
