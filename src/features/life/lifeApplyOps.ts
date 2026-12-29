@@ -793,11 +793,16 @@ export async function applyResponse(
         : source;
       const terms = offerTerms(mission);
       const key = hookKeyFor(offer, missionId);
-      await upsertSituations(campaignId, [hookUpsert(key, mission, offer, terms)]);
+      const row = hookUpsert(key, mission, offer, terms);
+      await upsertSituations(campaignId, [
+        { ...row, data: { ...(row.data as object), offeredOn: clock.day } as unknown as Json },
+      ]);
       await appendCampaignEvent({
         campaign_id: campaignId,
         type: "hook_offered",
-        summary: `${offer.brokerName} offers work: ${mission.title} (${terms.payout}eb)`,
+        summary: terms.payout
+          ? `${offer.brokerName} offers work: ${mission.title} (${terms.payout}eb)`
+          : `${offer.brokerName} asks you along: ${mission.title}`,
         data: { situationKey: key, missionId, payout: terms.payout } as unknown as Json,
       });
       // The wire moves on, so the same job is never offered twice — and

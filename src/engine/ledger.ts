@@ -820,6 +820,7 @@ export function readStoryEnd(raw: unknown): StoryEnd | null {
     after: (Array.isArray(d["after"]) ? d["after"] : []).filter((a) => typeof a === "string"),
     ...(headline && deck && { news: { headline, deck } }),
     ...(d["home"] === true && { home: true as const }),
+    ...(d["there"] === true && { there: true as const }),
   };
 }
 

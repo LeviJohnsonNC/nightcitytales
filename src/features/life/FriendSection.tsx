@@ -4,6 +4,7 @@
  * card under the scene where that person first showed it. Presentation only: every line is the
  * engine's (`friendOps.ts`).
  */
+import { calledBy } from "@/engine";
 import { readGrewCloser } from "@/engine/ledger";
 import { npcArtwork, findNpc } from "@/features/cast/npcDirectory";
 import { Button } from "@/components/ui/button";
@@ -117,7 +118,12 @@ export function TrustCard({
       {npc && <img {...npcArtwork(npc)} sizes="72px" alt="" />}
       <div>
         <p className="life-trust-says">{row.summary}</p>
-        {step === "bleed" ? (
+        {step === "family" ? (
+          <p>
+            What {calledBy(person.name)} showed you is yours now, with or without them. You can do
+            it once in any fight.
+          </p>
+        ) : step === "bleed" ? (
           <p>If it comes to a fight with them beside you, the two of you have one move together.</p>
         ) : (
           offer && <p>{offer.says} Once a week, from Contacts.</p>

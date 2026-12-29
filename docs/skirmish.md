@@ -74,6 +74,11 @@ Whoever came along and whoever stepped in, the same way (`mate.ts`, `bleeding` i
 - **Walking out on somebody who is bleeding** asks once more first, and they die of it.
 - **A move for two** (`pairs.ts`), once a fight, with somebody who would bleed for the player: both fire at one person, one holds
   them still, somebody's gun goes dead, or somebody gets to the player and patches both up. The chances are on the panel first.
+- **A move of theirs** (`learned.ts`, `learned` in `skirmish.json`), once a fight, for a player who was there on a friend's own
+  night. It is the friend's half of the move for two in the player's own hands, with nobody beside them: a free shot already
+  lined up, a blow that takes somebody off their feet and ends the turn, HP back, or two guns stopped. Which one goes by what the
+  friend is good at (`taughtBy`). In 1,200 hard fights played alone by the computer it was worth 5 to 10 more wins in a hundred.
+  `/test-fight?at=g2&learned=wirehead:Sam` tries one.
 - **They talk** (`banter.ts`, `people-fight-talk.json`): about this fight, and about what the two have been through.
 - `/test-fight?at=g6&beside=Sam:trigger&told=1&knows=trouble,word&bleeding=2` shows all of it.
 

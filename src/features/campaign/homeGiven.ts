@@ -1,6 +1,14 @@
 /** What the campaign has given them for their home: a trophy for everything its record says
  * happened, and their Role's own piece at the Rank they are (`engine/homeRoom/trophies.ts`). */
-import { everyMatter, isPlayersWord, WEAPONS, type SheetItem } from "@/engine";
+import {
+  calledBy,
+  everyMatter,
+  isPlayersWord,
+  nightFriends,
+  ownOf,
+  WEAPONS,
+  type SheetItem,
+} from "@/engine";
 import { rolePiece, trophiesFor, withGiven, type Given } from "@/engine/homeRoom";
 import type {
   Campaign,
@@ -11,6 +19,7 @@ import type {
   FullCharacter,
 } from "@/lib/backend";
 import { arcPeopleFor } from "./arcs";
+import { nightsThere } from "./closer";
 import type { LivedIn } from "./homeRoom";
 import { peopleIn } from "./people";
 import { kitRecord, type ShopContext } from "./shopping";
@@ -50,6 +59,12 @@ export function givenFrom({ campaign, character, npcs, flags, ...from }: From): 
       kept: everyMatter(peopleIn(from.memories))
         .filter((m) => isPlayersWord(m.kind) && m.how === "kept")
         .map((m) => ({ name: called(m.who) ?? m.name, day: m.day })),
+      nights: nightsThere(from.events).map(({ friend, day }) => ({
+        name: calledBy(friend.name),
+        kind: Math.max(0, nightFriends.indexOf(friend.name)),
+        says: ownOf(friend.name)?.gift ?? "",
+        day,
+      })),
       through: arcPeopleFor(npcs, campaign.id).filter((p) => p.state.branch === "involved"),
     }),
   ];

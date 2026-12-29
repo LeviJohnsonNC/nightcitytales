@@ -129,7 +129,8 @@ export function startingTerms(basePayout: number): HookTerms {
 
 /** One bite at each ask: a fixer who has said no once is not asked twice. */
 export function canAsk(terms: HookTerms, ask: HookAsk): boolean {
-  return !terms.asked.includes(ask);
+  // Somebody who is only asking a friend along is not paying, and has nothing to be argued out of.
+  return terms.basePayout > 0 && !terms.asked.includes(ask);
 }
 
 /** The asks still open, in the order the interface should show them. */

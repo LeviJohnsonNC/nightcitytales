@@ -9,6 +9,7 @@ import {
   type Tile,
 } from "@/engine";
 import {
+  learnedOdds,
   aboutToGo,
   dangerAt,
   behindShield,
@@ -343,6 +344,20 @@ export function gearShot(
     soak(r[0]!, foe.armor),
     soak(r[1]! + more, foe.armor),
   ];
+  if (gear.id === "learned" && gear.needs === "person") {
+    const as = state.learned?.as;
+    if (as === "trigger") {
+      const odds = learnedOdds(state, foe.id);
+      return (
+        odds && { tenths: odds.tenths, damage: shotAt(state, foe, "body")?.damage ?? null, odds }
+      );
+    }
+    if (as === "bruiser") {
+      const { odds, damage } = blowAt(state, foe, undefined, 0)!;
+      return { tenths: odds.tenths, damage, odds };
+    }
+    return null;
+  }
   if (gear.id === "talk") {
     const odds = talkOdds(state, foe, luck);
     return { tenths: odds.tenths, damage: null, odds };

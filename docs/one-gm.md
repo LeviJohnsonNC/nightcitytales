@@ -124,7 +124,7 @@ Commitments, and what is between them on the person in Contacts.
 
 ### Somebody who trusts them
 
-Parts 1 and 2 of [the people plan](people-loop-plan.md). The friend can go all the way, and somebody met by chance as far as
+Parts 1, 2 and 3 of [the people plan](people-loop-plan.md). The friend can go all the way, and somebody met by chance as far as
 trust (`furthestWith`, over `people-closer.json`, `houseRule: true`). The other five are not switched on yet.
 
 - **Moments.** Six things two people can have been through: their trouble, a kept word, something found out, a good evening,
@@ -150,6 +150,17 @@ trust (`furthestWith`, over `people-closer.json`, `houseRule: true`). The other 
   player did (a broken word, or harm). Then a warning on the page and on their card, with a day on it, and feelings that come
   back up in time end it for good. Otherwise they turn, and the week has their grudge in it. The GM is told where it stands
   (`now` on the contact) and decides none of it.
+- **Their night.** Some days after they would bleed for the player, the friend asks them along on something of their own, and
+  days later on another, each once (`life/theirNight.ts`, `nights` in `people-closer.json`). It comes ahead of any other work,
+  from them, and nobody pays. Each is a whole [big job](#the-big-jobs) built from its id like
+  [the ones the game puts together](#the-ones-the-game-puts-together), in `engine/theirs/`, written for each of the six friends
+  and whatever they are good at. The friend is somebody in it and the one beside the player at once (`Story.brings`): told to the
+  GM as one person, in every fight, and it can be finished if they go down or die. It waits for a quarrel, a bed or trouble to be
+  over. Turning it down costs a step of how they feel.
+- **Family** is having been there for it: an ending marked `there`, read off the job's own receipt (`nightsThere`). Nothing else
+  gets there and it is no short cut. What stays is a move the friend showed them ([in fights](skirmish.md#people-beside-you))
+  and something for the home, whatever becomes of the friend.
+- **Keep it a surprise.** What is in those nights is not written down in any doc, commit or pull request.
 - **What is next.** `whatIsNext` says the nearest real thing at bedtime and after a job, or nothing.
 
 ## When they are on a job

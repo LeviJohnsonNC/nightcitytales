@@ -28,7 +28,13 @@
       "gm": "would bleed for the player, and both of them know it",
       "cue": "They have come to the point where they would bleed for the player, and it has not been said yet. If it fits anywhere in this scene, it comes out: in one plain thing they do or say, out of what the two have been through, and awkwardly if that is how they are. No speech about friendship."
     },
-    "note": "`needs` is how many different moments. For the last step one of them has to be their own trouble, or there have to be `without` of the others, for when that came and went without the player."
+    "family": {
+      "name": "Family",
+      "says": "{name} is family",
+      "gm": "is family to the player, which neither of them would ever say",
+      "cue": "The player was there on the worst night they ever had, and they have come to think of the player as family. If it fits anywhere in this scene, it shows: a key, a chair that is always the player's, a thing they would only say to a brother or a sister. Nobody says the word."
+    },
+    "note": "`needs` is how many different moments. For the last step one of them has to be their own trouble, or there have to be `without` of the others, for when that came and went without the player. Family is having been there on a night of their own (`engine/theirs`), and nothing else comes to it."
   },
   "moments": {
     "trouble": {
@@ -54,6 +60,10 @@
     "job": {
       "did": "You and {name} finished a job together.",
       "hint": "Bring {name} along on a job."
+    },
+    "night": {
+      "did": "You were there on {name}'s night.",
+      "hint": "{name} will need you for something before long. Be there for it."
     }
   },
   "cold": "Things are bad between the two of you. Put that right first.",
@@ -90,7 +100,13 @@
     }
   },
   "met": "trust",
-  "later": "{name} will need you for something before long. Be there for it.",
+  "nights": {
+    "note": "When somebody asks the player along on a night of their own: days after they would bleed for the player, and days between the first and the second, however the first one went. `each` is how many there are. `passed` is what being told no does to how they feel.",
+    "first": 2,
+    "second": 8,
+    "each": 2,
+    "passed": -1
+  },
   "laidUp": {
     "note": "Days in a bed for somebody who went down on the player's side: once somebody got them up or stopped the bleeding, and when the fight ended with them still on the floor.",
     "saved": 3,

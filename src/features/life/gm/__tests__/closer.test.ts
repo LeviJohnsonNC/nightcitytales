@@ -492,7 +492,11 @@ describe("somebody who would bleed for the player", () => {
     expect(told(await say("How are you holding up?", flat))!.showIt).toContain("bleed");
     expect(grew().at(-1)).toMatchObject({ shown: "bleed" });
     expect(told(await say("Thanks", flat))!.showIt).toBeUndefined();
-    expect(await page()).toMatchObject({ trusts: true, hint: null });
+    // The one thing left is theirs to ask, and the card says so.
+    expect(await page()).toMatchObject({
+      trusts: true,
+      hint: expect.stringContaining("will need you"),
+    });
     const { pair, id } = await fought("saved");
     expect(pair).toBe(id);
   });

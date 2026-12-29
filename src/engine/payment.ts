@@ -50,6 +50,7 @@ export function jobPayment(input: {
 
 /** "1,250eb agreed, 750eb paid" for the ledger. */
 export function describePayment(outcome: PaymentOutcome): string {
+  if (!outcome.agreed) return "Nobody was paying.";
   if (outcome.withheld === 0) return `${outcome.paid}eb paid in full.`;
   return `${outcome.paid}eb of ${outcome.agreed}eb — ${outcome.text}`;
 }
