@@ -63,6 +63,15 @@
     #090716
   );
 }
+/* The clinic is worth seeing: only its top and its foot are darkened, for the words. */
+.chair[data-page="chrome"] .behind::after {
+  background: linear-gradient(
+    rgb(6 8 16 / 0.6),
+    rgb(6 8 16 / 0.18) 26%,
+    rgb(6 8 16 / 0.3) 66%,
+    rgb(6 8 16 / 0.92)
+  );
+}
 .chair[data-page="look"] .behind::after {
   background: linear-gradient(
     rgb(9 7 22 / 0.8),
@@ -1389,7 +1398,7 @@
       "scene file" minmax(0, 1fr)
       "dock dock" auto / minmax(0, 1fr) clamp(260px, 22vw, 340px);
   }
-  .chair:is([data-page="end"], [data-page="file"]) {
+  .chair:is([data-page="chrome"], [data-page="end"], [data-page="file"]) {
     grid-template-columns: minmax(0, 1fr) 0;
   }
   .say {

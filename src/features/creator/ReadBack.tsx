@@ -108,7 +108,7 @@ function OneCard({ card }: { card: Card }) {
   );
 }
 
-/** Everybody behind a pin, in a row. */
+/** The four pins in the read-back and on the final sheet. */
 export function Crowd({ named }: { named?: boolean }) {
   const state = useChargenStore();
   return (
@@ -118,7 +118,11 @@ export function Crowd({ named }: { named?: boolean }) {
         return (
           who && (
             <span key={pin}>
-              <img src={who.src} alt="" />
+              <img
+                {...who.portrait}
+                sizes={named ? "25vw" : "(max-aspect-ratio: 4/5) 50vw, max(25vw, 60vh)"}
+                alt=""
+              />
               {named && (
                 <>
                   <b>{who.name}</b>

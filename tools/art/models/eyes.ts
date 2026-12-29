@@ -15,7 +15,7 @@ const opening = {
   kaia: [47, 149, 16.4, 9.9, 10.7],
 } as const;
 
-export function eyes(m: Sculpt, id: Sitting, front: Front) {
+export function eyes(m: Sculpt, id: Sitting, front: Front, lash = 1) {
   const [inside, outside, top, bottom, slope] =
     id === "nia" || id === "canyon" || id === "ren" || id === "kaia"
       ? opening[id]
@@ -86,11 +86,11 @@ export function eyes(m: Sculpt, id: Sitting, front: Front) {
     for (let i = 0; i < 49; i++) {
       const u = 0.056 + (0.91 * (i + random())) / 49;
       const { p, down } = lid(u, 1);
-      const reach = length * bell(u - 0.675, 0.53) * (0.49 + random() * 0.64);
+      const reach = lash * length * bell(u - 0.675, 0.53) * (0.49 + random() * 0.64);
       const splay = side * (2.41 * (u - 0.19) + 0.4 * random());
-      const width = 0.046 + random() * 0.052;
+      const width = lash * (0.046 + random() * 0.052);
       m.patch("ink", 1, 4, (across, t) => {
-        const dx = splay * t + (across - 0.5) * 2 * width * (1 - t * 0.96);
+        const dx = splay * lash * t + (across - 0.5) * 2 * width * (1 - t * 0.96);
         const start: V = add(p, [dx, reach * t + 0.06, reach * t * t * 0.9 - 0.08]);
         const end: V = add(down, [dx, 0.12 + reach * t * 0.71, -reach * t * 0.84]);
         return { p: start, flex: [8, ...sub(end, start)], occlusion: 0.79 + random() * 0.11 };

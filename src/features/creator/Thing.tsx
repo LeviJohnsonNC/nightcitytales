@@ -12,7 +12,7 @@ import { partOf, type BodyPart } from "@/engine";
 import { itemArt } from "@/features/chargen/art";
 import { ItemThumb } from "@/features/life/shop/ItemThumb";
 
-export const PART_ICONS: Record<BodyPart, LucideIcon> = {
+const PART_ICONS: Record<BodyPart, LucideIcon> = {
   mind: Brain,
   eyes: Eye,
   ears: Ear,

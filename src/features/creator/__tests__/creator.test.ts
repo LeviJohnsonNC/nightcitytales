@@ -39,6 +39,7 @@ const showing = {
   account: false,
   pin: null,
   came: false,
+  back: false,
   card: 0,
   turned: false,
   looking: false,

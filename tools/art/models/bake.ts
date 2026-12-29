@@ -1,6 +1,6 @@
 /** bun tools/art/models/bake.ts
  * Offline garment cutting. Never tessellate a crowd on the player's phone. */
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { boardFile, detailFile } from "@/features/likeness/models/packs";
 import { FINISH, MAGIC, STRIDE, readModel, type Piece } from "@/features/likeness/models/format";
@@ -212,7 +212,17 @@ function machine(id: string, build: (m: Sculpt) => void) {
 const requested = process.argv.slice(2);
 const all = requested.length === 0;
 for (const key of requested)
-  if (key !== "common" && !SITTINGS.some((id) => key === id)) throw Error("Unknown pack " + key);
+  if (key !== "totentanz" && key !== "common" && !SITTINGS.some((id) => key === id))
+    throw Error("Unknown pack " + key);
+if (all || requested.includes("totentanz")) {
+  const { railPortrait } = await import("./totentanz");
+  for (const distant of [false, true]) {
+    const area = distant ? "board-totentanz" : "totentanz";
+    mkdirSync("public/images/people/models/" + area, { recursive: true });
+    save(area + "/krail", await railPortrait("rusk", distant));
+    save(area + "/ember", await railPortrait("kaia", distant));
+  }
+}
 if (all || requested.includes("common")) {
   machine("turret", turret);
   machine("hunter", (m) => aircraft(m, true));
@@ -223,7 +233,7 @@ if (all || requested.includes("common")) {
 }
 for (const id of SITTINGS) {
   if (!all && !requested.includes(id)) continue;
-  const build = await sitting(id);
+  const { build } = await sitting(id);
   for (const room of [true, false]) {
     const m = new Sculpt(room);
     build(m);

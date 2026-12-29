@@ -111,17 +111,32 @@ export class Models {
     private readonly gl: GL,
     private readonly finish = "",
   ) {}
-  async load(looks: Iterable<Look>, mode: Mode = "board", parts: readonly string[] = []) {
+  async load(
+    looks: Iterable<Look>,
+    mode: Mode = "board",
+    parts: readonly string[] = [],
+    // A dedicated scene may supply its own fitting with the original surface
+    // names. Keep it on this canvas. Other rooms still request the stock packs.
+    fittings?: ReadonlyMap<string, string>,
+  ) {
     this.mode = mode;
     const models = Array.from(looks, design);
     const machines = new Set(parts.filter(isMachine).map(detailFile));
     if (!models.length && !machines.size) return;
     const images = new Set(models.flatMap(texturesFor));
     const board = new Set<string>();
-    for (const model of models) for (const part of model.surfaces) board.add(boardFile(part));
+    for (const model of models)
+      for (const part of model.surfaces) {
+        const file = boardFile(part);
+        board.add(fittings?.get(file) ?? file);
+      }
     const packs = new Set<string>(singleModel(mode) ? [] : board);
     const closeUps = () => {
-      for (const model of models) for (const part of model.surfaces) packs.add(detailFile(part));
+      for (const model of models)
+        for (const part of model.surfaces) {
+          const file = detailFile(part);
+          packs.add(fittings?.get(file) ?? file);
+        }
       for (const part of parts)
         if (part.startsWith("held-")) packs.add(detailFile(heldSurface(part)));
     };
@@ -131,6 +146,21 @@ export class Models {
     const loaded = await this.fetch(images, packs);
     if (!loaded) return;
     const { bank } = loaded;
+    // A missing scene mesh mustn't replace a full-size face with its
+    // distance model if the original portrait is available.
+    if (fittings && loaded.failed) {
+      const missing = new Set<string>();
+      for (const model of models)
+        for (const part of model.surfaces) {
+          if (!bank.detail.byName.has(part) && fittings.has(detailFile(part))) {
+            missing.add(detailFile(part));
+          }
+        }
+      if (missing.size) {
+        await this.fetch(new Set(), missing);
+        for (const file of missing) packs.add(file);
+      }
+    }
     // A portrait needs only its close-up pieces and a room only the
     // board set. Try the other tier before reverting to the old figures.
     // A repeat selection must keep its fallback alive even if that mesh

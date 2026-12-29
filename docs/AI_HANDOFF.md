@@ -1,4 +1,6 @@
-**Character detail · 2026-12-29 15:20 UTC** · [PR #611](https://github.com/LeviJohnsonNC/nightcitytales/pull/611) · `codex/character-detail-and-motion` from `247f0092`. [Five passes and verification](character-detail/PROGRESS.md). Ready to push the final surface pass on top of `2d048767`. Implementation checks pass. Full local tests, refreshed shipping stills, build, integrated browser checks, review reel and final CI pending.
+**Character detail · 2026-12-29 15:49 UTC** · [PR #611](https://github.com/LeviJohnsonNC/nightcitytales/pull/611) · `codex/character-detail-and-motion` from `247f0092`. [Five passes and verification](character-detail/PROGRESS.md). Merging 1cbc5ef8 into draft #611. Preserved #612’s scene-specific portraits, #613’s creator art and #614’s changes. `0c4e059e` remains the face reference. Active local facial work and 30 interim stills are outside the merge commit.
+
+**Creator portraits · 2026-12-29 15:27 UTC** · [PR #613](https://github.com/LeviJohnsonNC/nightcitytales/pull/613) · `codex/creator-people-portraits` over 3d115586 in `/private/tmp/nct-creator-art-01a2c20a`. [Progress and verification](creator-portraits.md). [Compare all 36](creator-portraits/README.md). Published 790e52b4 including #612 and #614. Dedicated responsive art for all four questions, preserving main’s terms. Passed 158 tests, lint, formatting, types, all 70 sizes per browser and 234 selection round trips. See the PR for final suite, build and CI results. No physical phone or signed-in save tested. Owner reviews and merges.
 
 **Portrait motion · 2026-12-29 14:19 UTC** · `codex/character-motion-continuity` over `247f0092`. [Progress](character-motion/PROGRESS.md). [PR #610](https://github.com/LeviJohnsonNC/nightcitytales/pull/610) · verified through `539c62d6`. 72 revised silent 2D clips. The selected close-up stays and the card follows the corner. No 3D changes. Lint, typecheck, build, 6,992 tests, 23 creator and 46 Life cases passed. Checked 48 restarts in Chromium and WebKit at two sizes. See progress for retries and limits, PR for final checks. Review on a physical phone next. No signed-in saves tested. Owner reviews and merges.
 
@@ -6,16 +8,18 @@
 
 **Missing pictures · 2026-12-29 07:25 UTC** · [PR #607](https://github.com/LeviJohnsonNC/nightcitytales/pull/607) · `codex/medtech-chrome-first-seven` over 25cefd80. Finished the brief at 40707233. The seven approved illustrations are unchanged. Added 68 creator paintings, 63 transparent chrome pairs with matching catalog entries, then 11 silent loops. The 205 production assets matched their sources. Checked all 131 pictures and 11 loops in the local creator at three sizes, including reduced motion and playback across the seam. Lint (17 existing warnings), formatting, typecheck, 6,964 tests, build and both GitHub jobs passed on the artwork commit. No blockers. See the PR for final checks. Owner reviews and merges.
 
+**Totentanz performance · 2026-12-29 14:59 UTC** · [PR #612](https://github.com/LeviJohnsonNC/nightcitytales/pull/612) · `codex/totentanz-performance` over 247f0092 (#608), /private/tmp/nct-standoff-01a2af4d. [Movement and close-up review](totentanz-standoff/PERFORMANCE.md). Verified movement, close-ups and the offline review. 05c1fd42 is the rendered scene. ab07e2a9 is the verified generator refactor. Check the PR and review all three takes. Keep the pilot unsaved and local to Totentanz. Owner reviews and merges.
+
 **Totentanz standoff · 2026-12-29 02:39 UTC** · [PR #605](https://github.com/LeviJohnsonNC/nightcitytales/pull/605) · codex/totentanz-facedown over ccf43a7f (#603), isolated in /private/tmp/nct-standoff-01a2af4d. [Progress, checks and remaining work](totentanz-standoff/PROGRESS.md). Local implementation 2a3c9148 passed build, lint, typecheck, 7,055 tests and all three takes in Chromium and WebKit at two sizes, including round three after the draw. [Watch and verify](totentanz-standoff/REVIEW.md). Previous push 7eff0b9b. See #605 for the final push and checks. Offline playable and films stay local. No campaign writes. Owner reviews all three before expansion.
 
 **Character cast · 2026-12-28 22:18 UTC** · [PR #603](https://github.com/LeviJohnsonNC/nightcitytales/pull/603) · codex/character-cast-fittings from the approved 487d3933 (#601), isolated checkout in /private/tmp/nct-four-integration-01a2af4d. [Milestone 6 progress, evidence and next steps](character-cast/PROGRESS.md). Integrated main 7691a08e (#604) with 76bd2cfe (both checks green). Combined typecheck, lint, build and 7,046 tests passed. [Review panels and measurements](character-cast/REVIEW.md). See #603 for the combined browser results and final CI. Owner merges.
 
-# Character creation: the owner's nine points · 29 December 2026
+# Character creation: the owner's second list · 29 December 2026
 
-- claude/determined-bell-747kiy over main 25cefd80 (#606 and #605 merged). [What was found and done](character-creation-plan.md#what-playing-it-found) ·
-  [every picture it still needs, as prompts](character-creation-art.md). All four parts are merged (#600, #602, #604, #606).
-- `/create` is always somebody new (`?draft=<id>` names the chair); unfinished ones wait on the roster. The photo never shows
-  the 3D figure. Wants say what they mean. STAT plates, marker names. No rule, prompt or migration changed.
+- claude/determined-bell-747kiy over main (#609 merged). [Twelve points and what was done](character-creation-plan.md#the-second-list) ·
+  [two pictures it still needs](character-creation-art.md) (set 10).
+- A reroll stands, better or worse (`asTheyStood` keeps older dice reading as they did). A STAT can be thrown on its own, so
+  `numbers.dice` can be partly filled. A friend starts with no promise. The bad night opens on what it is. No migration.
 - Not checked: the real image service, the changed prompts with a real model (both cost money, so ask first), the real
   site, a real phone.
 - Fresh prompt: "Read docs/AI_HANDOFF.md and docs/character-creation-plan.md. Fix what the owner found making a character."
