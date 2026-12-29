@@ -28,8 +28,10 @@ function meshes(fileOf: (part: string) => string) {
         y: mm(2),
         z: mm(4),
         flex: view.getInt8(j + 11),
-        rim: view.getInt16(j + 24, true) / 32 + 1500,
-        foot: view.getInt16(j + 26, true) / 32 + 1500,
+        weight: w,
+        curl: view.getUint16(j + 30, true),
+        flexY: view.getInt16(j + 24, true) / 32,
+        flexZ: view.getInt16(j + 26, true) / 32,
         finish: vertices[j + 22],
         bone: w === 0 ? BONES[vertices[j + 6]!] : w === 255 ? BONES[vertices[j + 7]!] : undefined,
       };
@@ -108,7 +110,7 @@ describe("neck fit", () => {
         // Positive clearance is also a divisor in the nod deformation.
         expect(
           collar.every(
-            (p) => p.bone === "chest" && p.rim - p.foot > 30 && p.finish !== FINISH.fabric,
+            (p) => p.bone === "chest" && p.flexY - p.flexZ > 30 && p.finish !== FINISH.fabric,
           ),
           cut,
         ).toBe(true);
@@ -117,9 +119,9 @@ describe("neck fit", () => {
         const back = centre.filter((p) => p.y < 0);
         expect(front.length, cut).toBeGreaterThan(0);
         expect(back.length, cut).toBeGreaterThan(0);
-        const chin = Math.max(...front.map((p) => p.rim));
+        const chin = Math.max(...front.map((p) => p.flexY + 1500));
         expect(chin, cut).toBeLessThan(1554);
-        expect(Math.min(...back.map((p) => p.rim)) - chin, cut).toBeGreaterThan(24);
+        expect(Math.min(...back.map((p) => p.flexY + 1500)) - chin, cut).toBeGreaterThan(24);
         if (cut === "clubber") {
           // The buckle and piping move with the collar. The chest
           // plate below them must stay still when the head bows.
@@ -155,6 +157,32 @@ describe("high bun", () => {
               p.z < 1650,
           ),
         ).toBe(true);
+      }
+    });
+  }
+});
+
+describe("knuckles", () => {
+  for (const [name, tier, loop] of [
+    ["close", detailFile, 16],
+    ["board", boardFile, 8],
+  ] as const) {
+    it("joins all four moving digits across the " + name + " palm", () => {
+      const points = meshes(tier);
+      for (const [side, start] of [
+        ["R", 0],
+        ["L", 4],
+      ] as const) {
+        const skin = points("hand" + side).filter((p) => p.finish === FINISH.skin);
+        const palm = fixed(skin.filter((p) => p.flex === -1));
+        const roots = skin.filter((p) => p.flex >= start && p.flex < start + 4 && p.weight === 0);
+        // A fist uses curl and an open hand uses the signed pair in
+        // the first two flex channels. Neither can move this seam.
+        expect(roots.length).toBe(4 * loop);
+        expect(roots.every((p) => p.curl === 0 && p.flexY === 0 && p.flexZ === 0)).toBe(true);
+        expect(shared(palm, fixed(roots))).toBe(loop * 2.5);
+        const row = (i: number) => fixed(roots.filter((p) => p.flex === start + i));
+        for (let i = 1; i <= 3; i++) expect(shared(row(i - 1), row(i))).toBe(1 + loop / 4);
       }
     });
   }

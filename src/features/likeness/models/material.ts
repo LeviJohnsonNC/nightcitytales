@@ -159,7 +159,10 @@ void main() {
         vec2 radius=flex.w*vec2(cos(bend),sin(bend));
         vec2 arc=vec2(-16.,13.)*4.*t*(1.-t)*smoothstep(8.,75.,length(flex.yz));
         vec3 edge=cross(plane[0],plane[1])*(j<4?1.:-1.);
-        float spread=(1.5-float(j%4))*20.6*.098*u;
+        // Relax adjacent bare fingers together. Preserve clearance
+        // on the thicker glove and articulated alloy shell.
+        bool bare=material.z==${F.skin}.||material.z==${F.nail}.;
+        float spread=(1.5-float(j%4))*20.6*(bare?.029:.098)*u;
         local+=plane*(flex.yz*t+arc+rotate*radius-radius)+edge*spread*t;
       }
     }
@@ -293,6 +296,42 @@ float dermis(vec2 plane) {
   vec3 tone=textureGrad(sleeves,vec2(556./1536.,176./1024.)+uv*size,
     2.*size*dFdx(tile),2.*size*dFdy(tile)).rgb;
   return dot(tone,vec3(.24,.64,.12))-.54;
+}
+// Stay in the unposed arm coordinates for pores and small changes in
+// colour. Even a flexing wrist keeps the texture it had at rest.
+vec3 limbSkin(vec3 plate,vec4 uv,float inner,inout float gloss){
+  vec3 plane=bound*vec3(.983,1.113,.882);
+  vec3 area=cross(dFdx(plane),dFdy(plane));
+  vec3 weights=area*area/max(dot(area,area),1.e-9);
+  vec3 poreID=floor(plane*1.58);
+  float pore=hash2(poreID.xy+poreID.z*vec2(.626,.954))-.5;
+  float scale=length(fwidth(plane));
+  float fine=1.-smoothstep(.82,2.87,scale);
+  float pigment=dot(vec3(dermis(plane.yz),dermis(plane.zx),dermis(plane.xy)),weights);
+  vec3 flesh=mix(paint[1],vec3(.65,.376,.262),.236);
+  vec3 exposed=flesh*vec3(.96,.868,.815)*(.978+pigment*1.41+pore*.129*fine);
+  float hand=smoothstep(422.,492.,uv.y);
+  float fingers=smoothstep(656.,815.,uv.y);
+  float hair=smoothstep(269.,325.,uv.y)*(reg[2].z>.5?.21:.34);
+  // Keep the photographed tendons on the back of the hand, but
+  // lighten the painted shadows where the knuckles actually bend.
+  vec3 mapped=plate*(.86*paint[1]+.14*vec3(.63,.4,.31))/vec3(.768,.592,.481);
+  vec3 skin=mix(exposed,mapped,mix(hair,.54-.17*fingers,hand));
+  skin*=1.-.054*hand;
+  // Subtle relief along the outside of the forearm and into the
+  // crease of the elbow. The sleeve image runs down the arm.
+  float d=uv.y;
+  float across=(uv.x-181.)*sign(bound.x);
+  float along=across-28.-17.*sin(.022*d)+4.*cos(.094*d)+1.36*sin(.29*d+sign(bound.x));
+  float width=1.81+.37*scale;
+  float branch=along+(.46+.12*sign(bound.x))*(d-327.)+2.*sin(.15*d);
+  float relief=gauss(along,width)+.77*gauss(branch,width*.68)*gauss(d-357.,34.);
+  float shade=gauss(along-2.7,width)+.65*gauss(branch-2.,width*.66)*gauss(d-357.,34.);
+  float show=(1.-inner)*smoothstep(153.,194.,d)*(1.-smoothstep(394.,423.,d));
+  show*=(1.-smoothstep(2.,6.7,scale))*(reg[2].z>.5?.47:.93);
+  skin*=1.+show*(vec3(.049,.078,.082)*relief-.087*shade);
+  gloss=(.042+.04*fine*max(0.,.3+pore))*(1.-.16*hand);
+  return skin/(1.+max(0.,max(skin.r,skin.g)-.809)*.79);
 }
 float noise3d(vec3 p) {
   return sin(p.x*61.+sin(p.y*47.)*1.7)*sin(p.y*53.+p.z*23.)*sin(p.z*71.-p.x*31.);
@@ -865,27 +904,9 @@ void main(){
     if(part==${F.cloth}) {glossy=.019;hard=13.;}
     if(!vex&&part==${F.cloth})base=dye(base,paint[7],.238);
     if(part==${F.skin}) {
-      base*=vex?vec3(.93,.84,.79):(.86*paint[1]+.14*vec3(.63,.4,.31))/vec3(.768,.592,.481);
-      if(!vex){
-        // The same plate covers palms, wrists and shoulders. Reserve its
-        // dorsal hair and scar for the forearm. Keep the upper arm's grain
-        // at skin scale as the cloth edge turns over the deltoid.
-        float arm=1.-smoothstep(418.,482.,uv.y);
-        if(arm>0.){
-          vec3 plane=bound*vec3(.983,1.113,.882);
-          vec3 axis=normalize(cross(dFdx(plane),dFdy(plane)));
-          vec3 weights=axis*axis;
-          vec3 poreID=floor(plane*1.35);
-          float pore=hash2(poreID.xy+poreID.z*vec2(.626,.954))-.5;
-          float pigment=dot(vec3(dermis(plane.yz),dermis(plane.zx),dermis(plane.xy)),weights);
-          float armHair=smoothstep(219.,310.,uv.y)*(reg[2].z>.5?.21:.36);
-          vec3 bare=mix(paint[1],vec3(.65,.377,.272),.24);
-          vec3 exposed=bare*vec3(.979,.932,.906)*(.939+pigment*1.21+pore*.093);
-          base=mix(base, mix(exposed,base,armHair),arm);
-        }
-        base/=1.+max(0.,max(base.r,base.g)-.821)*.67;
-      }
       glossy=.052;hard=24.;
+      if(vex)base*=vec3(.93,.84,.79);
+      else base=limbSkin(base,uv,by,glossy);
     }
     if(part==${F.skin}&&!vex){
       base=tattoo(base);
@@ -902,7 +923,8 @@ void main(){
     vec3 plate=texture(sleeves,uv.zw/vec2(1536.,1024.)).rgb;
     float edge=abs(st.x-.5)*2.;
     float bed=smoothstep(.12,.23,st.y+.088*edge*edge);
-    base=mix(skin,plate,.44+.09*(1.-bed));
+    base=mix(skin,plate,vex?.44+.09*(1.-bed):.27+.09*(1.-bed));
+    if(!vex)base*=vec3(.816,.732,.728);
     base*=.84+.16*smoothstep(0.,.175,min(st.y,1.-edge));
     base+=vec3(.094,.09,.078)*smoothstep(.862,.949,st.y+.04*edge);
     glossy=.082;hard=42.;
@@ -985,9 +1007,9 @@ void main(){
   if(FITTED && part==${F.cornea})strength=.037;
   if(part==${F.skin}&&!vex){
     float direct=dot(normal,key);
-    shade*=.775+.223*smoothstep(-.25,.86,direct);
+    shade*=.655+.337*smoothstep(-.28,.85,direct);
     shade+=base*vec3(.158,.047,.038)*gauss(direct+.08,.45)*ao;
-    strength=.258;
+    strength=.202;
   }
   if(FITTED&&face){
     // The broad key lights the cheek, a narrower sheen rolls over the

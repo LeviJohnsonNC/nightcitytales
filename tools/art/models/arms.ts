@@ -316,31 +316,72 @@ function fingers(m: Sculpt, side: Side, hand: Bone, metal: boolean, gloves = fal
     [87, 14, 38, 709, 179, 82, 567, 82, 965, 81, 1334, 81],
     [92, 2, 30, 716, 181, 78, 565, 77, 963, 75, 1333, 76],
   ];
+  const skin = !metal && !gloves;
+  // The palm ends on a loop just behind the knuckles. Divide each
+  // side into four finger widths and a half width at either end. The
+  // shorter sides of two neighbouring finger loops touch each other.
+  // Keep these counts integral after the room mesh reduction.
+  const digitSides = m.room ? 20 : 16; // 8 or 16
+  const knuckle = [
+    [0, 0, 42.7],
+    [0.1, 14.4, 38.7],
+    [0.2, 18.7, 30.9],
+    [0.3, 19.9, 20.6],
+    [0.4, 21.7, 10.3],
+    [0.5, 20.7, 0],
+  ];
+  const sectionAt = (a: number, y: number): V => {
+    const c = spow(Math.cos(a), 0.72),
+      s = spow(Math.sin(a), 0.81);
+    const z = c * section(palm, y, 2);
+    const tendons =
+      (1.7 * Math.cos(z * 0.303) * bell(y - 56, 24) + 1.1 * bell(y - 73, 8)) * smooth(0, 1, s);
+    const x = s * section(palm, y, 1) + tendons;
+    if (!skin) return [x, y, z];
+    const k = Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) / Math.PI;
+    const w = Math.min(k, 1 - k);
+    const f = smooth(34, 63, y);
+    const across = section(knuckle, w, 2) * (k > 0.5 ? -1 : 1);
+    const thick = section(knuckle, w, 1) * Math.sign(s);
+    return [lerp(x, thick, f), y, lerp(z, across, f)];
+  };
+  const palmPoint = (a: number, y: number): Vertex => {
+    const [x, , z] = sectionAt(a, y);
+    const c = z / section(palm, y, 2);
+    const s = spow(Math.sin(a), 0.81);
+    const col = metal ? 8 : 4;
+    const row = section(palm, y, 3);
+    const outer = section(palm, y, col) + section(palm, y, col + 1) * c * side;
+    const inside = section(palm, y, col + 2) - section(palm, y, col + 3) * c * side;
+    const point: Vertex = {
+      p: p(x, y, z),
+      joint: [side > 0 ? "foreR" : "foreL", hand, smooth(-37, 9, y)],
+      uv: [outer, row, inside, row + (17 * (y + 31)) / 123, smooth(0.39, -0.28, s)],
+      occlusion: 0.99 - 0.21 * smooth(-0.25, -0.87, s),
+    };
+    if (skin && y === 63) {
+      const tangent = sub(p(...sectionAt(a + 0.001, y)), p(...sectionAt(a - 0.001, y)));
+      point.normal = mul(unit(cross(tangent, pose[hand].y)), side);
+    }
+    return point;
+  };
   m.ring(
     layer,
-    24,
-    21,
-    (a, t) => {
-      const y = lerp(-31, 92, t);
-      const c = spow(Math.cos(a), 0.72),
-        s = spow(Math.sin(a), 0.81);
-      const z = c * section(palm, y, 2);
-      const col = metal ? 8 : 4;
-      const row = section(palm, y, 3);
-      const outer = section(palm, y, col) + section(palm, y, col + 1) * c * side;
-      const inside = section(palm, y, col + 2) - section(palm, y, col + 3) * c * side;
-      const tendons =
-        (1.7 * Math.cos(z * 0.303) * bell(y - 56, 24) + 1.1 * bell(y - 73, 8)) * smooth(0, 1, s);
-      return {
-        p: p(s * section(palm, y, 1) + tendons, y, z),
-        // Carry the heel of the palm into the sleeve as the wrist rolls.
-        joint: [side > 0 ? "foreR" : "foreL", hand, smooth(-37, 9, y)],
-        uv: [outer, row, inside, row + 17 * t, smooth(0.39, -0.28, s)],
-        occlusion: 0.99 - 0.21 * smooth(-0.25, -0.87, s),
-      };
-    },
+    skin ? digitSides * 2.5 : 24,
+    skin ? 17 : 21,
+    (a, t) => palmPoint(a, lerp(-31, skin ? 63 : 92, t)),
     side < 0,
   );
+  // Unroll half a loop onto the back of the hand, the opposite half
+  // onto the palm. The outer two fingers turn around its curved edges.
+  const root = (index: number, a: number) => {
+    const sector = (4 * Math.abs(a)) / Math.PI;
+    const across = clamp(sector, index ? 1 : 0, index < 3 ? 3 : 4);
+    const angle = ((a < 0 ? -1 : 1) * (2 * index + across) * Math.PI) / 10;
+    const [x, , z] = sectionAt(angle, 63);
+    const web = 1 - Math.abs(across - sector);
+    return { angle, web, x: x * web, z };
+  };
   if (gloves) {
     for (const d of [-30, -10, 10, 30]) {
       m.stud("rubber", p(18, 65, d), [8.7, 15.7, 11.8], {}, 10);
@@ -377,13 +418,15 @@ function fingers(m: Sculpt, side: Side, hand: Bone, metal: boolean, gloves = fal
     const x = unit(cross(dir, [0, 0, 1])),
       z = cross(x, dir);
     const r =
-      (19.8 - 10.3 * t + 1.2 * bell(t - 0.7, 0.09)) * (1 - 0.991 * smooth(0.916, 1, t)) + lift;
+      (19.8 - 10.3 * t + 1.2 * bell(t - 0.7, 0.09)) *
+        (skin ? Math.sqrt(1 - 0.9999 * smooth(0.899, 1, t)) : 1 - 0.991 * smooth(0.916, 1, t)) +
+      lift;
     return p(...add(thumb(t, curled), add(mul(x, Math.sin(a) * r), mul(z, Math.cos(a) * r))));
   };
   // The source nail lies on the end of the flattened hand map. A
   // round finger tapers there, smearing that little highlight across
   // the pad. Wrap it on the back of the last phalanx instead.
-  const bare = !metal && !gloves && !m.room;
+  const bare = skin && !m.room;
   const nail = (axis: number, surface: (t: number, a: number, lift: number) => Vertex) => {
     if (!bare) return;
     m.patch(
@@ -392,8 +435,8 @@ function fingers(m: Sculpt, side: Side, hand: Bone, metal: boolean, gloves = fal
       6,
       (u, v) => {
         const x = 2 * u - 1;
-        const t = lerp(0.765 + 0.042 * x * x, 0.948 - 0.021 * x ** 4, v);
-        const a = axis + 0.728 * x * (0.91 + 0.09 * Math.sin(v * Math.PI));
+        const t = lerp(0.779 + 0.033 * x * x, 0.931 - 0.018 * x ** 4, v);
+        const a = axis + 0.67 * x * (0.91 + 0.09 * Math.sin(v * Math.PI));
         const lift = 0.42 + 0.22 * (1 - x * x) + 0.18 * v;
         return { ...surface(t, a, lift), uv: [100 * u, 100 * v, 248 + x * 8, 907 + 14 * v, 0] };
       },
@@ -412,15 +455,15 @@ function fingers(m: Sculpt, side: Side, hand: Bone, metal: boolean, gloves = fal
   nail(0.52, thumbPoint);
   m.ring(
     layer,
-    13,
-    18,
+    skin ? 16 : 13,
+    skin ? 24 : 18,
     (a, t) => {
       return {
         ...thumbPoint(t, a),
         uv: metal
           ? [881 - 81 * t + Math.cos(a) * 9, 579 + t * 180]
           : [246 + (bare ? 63 : 72) * t + Math.cos(a) * 6, 579 + t * (bare ? 151 : 187)],
-        occlusion: 0.96 - 0.21 * bell(t - 0.44, 0.048),
+        occlusion: 0.96 - (metal || gloves ? 0.21 : 0.107) * bell(t - 0.44, 0.048),
       };
     },
     side < 0,
@@ -488,16 +531,33 @@ function fingers(m: Sculpt, side: Side, hand: Bone, metal: boolean, gloves = fal
                 [1, -44, 85, 3.01],
               ];
       const bend = section(rows, t, 3);
+      const pad =
+        metal || gloves
+          ? 0
+          : 1.32 * bell(t - 0.233, 0.112) +
+            0.83 * bell(t - 0.56, 0.081) +
+            0.54 * bell(t - 0.817, 0.11) +
+            0.48;
       const r =
-        (11.8 - 2.68 * t - 0.55 * i + 0.62 * bell(t - 0.53, 0.079) + 0.52 * bell(t - 0.77, 0.065)) *
+        (11.8 +
+          pad -
+          2.68 * t -
+          0.55 * i +
+          0.62 * bell(t - 0.53, 0.079) +
+          0.52 * bell(t - 0.77, 0.065)) *
           (1 - 0.991 * smooth(0.907, 1, t)) +
         lift;
       const h = r * Math.sin(a);
-      return [
+      const rounded: V = [
         section(rows, t, 1) + Math.cos(bend) * h,
         section(rows, t, 2) + Math.sin(bend) * h + reach * t * (open ? 1 : 0.34),
         shift * (1 + (open ? 0.12 : 0.022) * t) + r * Math.cos(a),
       ];
+      if (!skin || t >= 0.358) return rounded;
+      const join = root(i, a);
+      // Keep the web closed until the finger has cleared the palm.
+      const f = smooth(0.036, 0.358, t);
+      return [lerp(join.x, rounded[0], f), rounded[1], lerp(join.z, rounded[2], f)];
     };
     const fingerPoint = (t: number, a: number, lift = 0): Vertex => {
       const grip = joint("grip", t, a, lift);
@@ -516,7 +576,7 @@ function fingers(m: Sculpt, side: Side, hand: Bone, metal: boolean, gloves = fal
     const segment = (metalBand: boolean, from: number, to: number, n: number) => {
       m.ring(
         metalBand ? matte : layer,
-        10,
+        skin ? digitSides : 10,
         n,
         (a, u) => {
           const t = lerp(from, to, u);
@@ -530,11 +590,19 @@ function fingers(m: Sculpt, side: Side, hand: Bone, metal: boolean, gloves = fal
             lerp(706, digit[3]!, t),
             smooth(0.38, -0.38, Math.sin(a)),
           ];
-          return {
-            ...fingerPoint(t, a),
-            uv: texture,
-            occlusion: 0.96 - 0.13 * bell(t - 0.44, 0.059) - 0.13 * bell(t - 0.77, 0.065),
-          };
+          const point = fingerPoint(t, a);
+          point.uv = texture;
+          point.occlusion = 0.96 - 0.13 * bell(t - 0.44, 0.059) - 0.13 * bell(t - 0.77, 0.065);
+          if (skin && t < 0.32) {
+            const join = root(i, a);
+            const palm = palmPoint(join.angle, 63);
+            const f = smooth(0, 0.32, t);
+            if (t === 0 && join.web > 0.99 && palm.normal) point.normal = palm.normal;
+            const channel = (k: number) => lerp(palm.uv![k]!, texture[k]!, f);
+            point.uv = [channel(0), channel(1), channel(2), channel(3), channel(4)];
+            point.occlusion = lerp(palm.occlusion! * (0.55 + 0.45 * join.web), point.occlusion, f);
+          }
+          return point;
         },
         side < 0,
       );

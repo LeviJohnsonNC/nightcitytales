@@ -45,12 +45,18 @@ function muscle(d: number, s: number, c: number) {
   const flexors = bell(d - 362, 72);
   return (
     3 * bell(d - 63, 34) * outer +
-    biceps * (4.6 * inner + 3.7 * bell(c - 1, 0.12) + 3.1 * bell(s + 0.92, 0.34)) +
-    triceps * (5.3 * bell(c + 0.83, 0.34) + 3.5 * bell(s - 0.94, 0.32)) -
-    outer * (3.3 * bell(d - 123 + 51 * c * c, 22) + 3.3 * bell(c - 0.51, 0.21) * biceps) -
-    3.6 * inner * bell(d - 247, 26) +
-    flexors * (4.2 * bell(c - 0.63, 0.3) * outer + 2.4 * bell(c + 0.75, 0.33)) -
-    bell(d - 427, 85) * (1.6 * bell(c - 0.28, 0.16) + 1.9 * bell(c + 0.45, 0.19)) * outer
+    biceps * (5.62 * inner + 4.8 * bell(c - 1, 0.12) + 4.2 * bell(s + 0.92, 0.34)) +
+    triceps * (5.3 * bell(c + 0.83, 0.34) + 4.63 * bell(s - 0.94, 0.32)) -
+    outer * (3.3 * bell(d - 123 + 51 * c * c, 22) + 4.5 * bell(c - 0.51, 0.21) * biceps) -
+    5.1 * inner * bell(d - 247, 23) +
+    // The radius and ulna are close to the surface here. Break the
+    // straight line between upper arm and wrist at the elbow.
+    3.7 * bell(c + 0.94, 0.16) * bell(d - 281, 22) +
+    3.3 * bell(s - 0.89, 0.18) * bell(d - 268, 18) -
+    1.7 * bell(c - 0.21, 0.19) * bell(d - 291, 16) +
+    3.28 * bell(c - 0.84, 0.18) * outer * bell(d - 315, 64) +
+    flexors * (5.81 * bell(c - 0.63, 0.277) * outer + 3.3 * bell(c + 0.75, 0.33)) -
+    bell(d - 427, 85) * (2.68 * bell(c - 0.28, 0.156) + 2.53 * bell(c + 0.45, 0.19)) * outer
   );
 }
 
@@ -108,8 +114,8 @@ export function sleeveCut(side: Side, cut: Cut | "bare" | "bionic") {
           : ([arm, fore, joint] as const);
     const bend =
       cut === "bare"
-        ? 0.13 * bell(d - 265, 16) * smooth(0, 0.83, c) +
-          0.098 * bell(c - 0.51, 0.18) * smooth(0.2, 0.81, s) * bell(d - 173, 61)
+        ? 0.215 * bell(d - 265 - 13 * s, 13) * smooth(0, 0.83, c) +
+          0.125 * bell(c - 0.51, 0.18) * smooth(0.2, 0.81, s) * bell(d - 173, 61)
         : 0;
     const occlusion = 1 - 0.27 * smooth(-0.29, -0.97, s) - 0.08 * bell(d - 306, 20) - bend;
     if (pattern) {
