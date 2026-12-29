@@ -1,7 +1,7 @@
-import { head, set } from "./acting";
+import { set } from "./acting";
 import { optic } from "./movement";
 import { plate, sitting } from "./sitting";
-import { add, arc, bell, ease, joint, spot, type Take } from "./stage";
+import { add, arc, bell, ease, joint, spot } from "./stage";
 
 const coat = `M-3 392 L11 363 Q17 344 46 344 L131 336 L151 293 Q164 272 182 268
  L190 212 L315 218 L310 288 L341 309 L358 357 L424 379 Q448 382 450 408 L517 594 L518 688 L-3 688Z`;
@@ -17,64 +17,49 @@ const posture = (t: number) =>
     [-1.66 * level(t), 1.84 * level(t) - 1.27 * air(t), 2.3 * air(t)],
   );
 
-export const ilsa: Take = {
-  source: "public/images/cast/ilsa-braun.webp",
+export const ilsa = sitting({
+  source: "cast/ilsa-braun",
   seconds: 3.92,
-  surfaces: [
-    set("tools/faces-of-night-city/plates/city.webp", (x, y, t) => {
-      const splash = spot(x, y, 101, 235, 46, 90) * bell(t - 0.32, 0.6);
-      return [0, 11 * splash, 23 * splash];
-    }),
-    {
-      name: "collar",
-      path: coat,
-      depth: (x, y) => 3 + 24 * arc((x - 251) / 204) + 11 * bell(y - 360, 90),
-      rig(t) {
-        const pose = posture(t);
-        return {
-          move: (p) => pose(p, ease(532, 322, p[1]) * ease(0, 72, p[0])),
-          light: ([x, y]) => {
-            const blue = spot(x, y, 65, 344, 87, 11) * bell(t - 0.63, 0.47);
-            const watch = spot(x, y, 230, 609, 12, 6) * bell(t - 0.75, 0.27);
-            return add([0, 14 * blue, 31 * blue], [44, 49, 57], watch);
-          },
-        };
+  back: set(plate("city"), (x, y, t) => {
+    const splash = spot(x, y, 101, 235, 46, 90) * bell(t - 0.32, 0.6);
+    return [0, 11 * splash, 23 * splash];
+  }),
+  shape: coat,
+  throat: [254, 348],
+  lining: { depth: (x, y) => 3 + 24 * arc((x - 251) / 204) + 11 * bell(y - 360, 90) },
+  weight: (x, y) => ease(532, 322, y) * ease(0, 72, x),
+  body: posture,
+  bounce: (x, y, t) => {
+    const blue = spot(x, y, 65, 344, 87, 11) * bell(t - 0.63, 0.47);
+    const watch = spot(x, y, 230, 609, 12, 6) * bell(t - 0.75, 0.27);
+    return add([0, 14 * blue, 31 * blue], [44, 49, 57], watch);
+  },
+  face: {
+    eyes: [
+      [231.5, 148, 19.4],
+      [309, 153, 17.9],
+    ],
+    jaw: 283,
+    nose: [271, 184],
+    centre: [247, 157],
+    head: hair,
+    fringe: (x, y) => Math.max(ease(184, 163, x), ease(91, 46, y), ease(339, 366, x)),
+    blinks: [1.67],
+  },
+  perform: (t) => {
+    const set = level(t);
+    return {
+      turn: [-2.92 * set, -3.15 * set, -2.15 * set],
+      shift: [-1 * set, 1.85 * set, 0],
+      light: ([x, y]) => {
+        const silver = spot(x, y, 187, 179, 8, 36) * bell(t - 0.58, 0.31);
+        const lamp = spot(x, y, 309, 153, 8, 6) * bell(t - 0.48, 0.16);
+        return add([20 * silver, 31 * silver, 41 * silver], [11, 33, 29], lamp);
       },
-    },
-    optic(
-      head(
-        {
-          eyes: [
-            [231.5, 148, 19.4],
-            [309, 153, 17.9],
-          ],
-          jaw: 283,
-          nose: [271, 184],
-          centre: [247, 157],
-          head: hair,
-          fringe: (x, y) => Math.max(ease(184, 163, x), ease(91, 46, y), ease(339, 366, x)),
-          blinks: [1.67],
-        },
-        (t) => {
-          const set = level(t);
-          return {
-            neck: posture(t),
-            turn: [-2.92 * set, -3.15 * set, -2.15 * set],
-            shift: [-1 * set, 1.85 * set, 0],
-            light: ([x, y]) => {
-              const silver = spot(x, y, 187, 179, 8, 36) * bell(t - 0.58, 0.31);
-              const lamp = spot(x, y, 309, 153, 8, 6) * bell(t - 0.48, 0.16);
-              return add([20 * silver, 31 * silver, 41 * silver], [11, 33, 29], lamp);
-            },
-          };
-        },
-      ),
-      309,
-      153,
-      6,
-    ),
-  ],
-};
+    };
+  },
+  finishHead: (skull) => optic(skull, 309, 153, 6),
+});
 
 export function ilsaSeated(third = false) {
   const [cx, cy] = third ? [320.5, 95] : [303.5, 98.5];

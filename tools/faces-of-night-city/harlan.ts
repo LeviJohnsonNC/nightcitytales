@@ -1,3 +1,4 @@
+import { supported } from "./neck";
 import { head, set } from "./acting";
 import {
   add,
@@ -142,7 +143,7 @@ function hardware(day: boolean): Surface[] {
   ];
 }
 
-export function harlan(day = false): Take {
+export function harlan(day = false) {
   const pool = (x: number, y: number, t: number) => bell(x - 0.64 * y - 310 + 88 * t, 21);
   const cloth = (x: number, y: number, t: number): Light => {
     const wet = pool(x, y, t) * ease(316, 146, y);
@@ -152,7 +153,7 @@ export function harlan(day = false): Take {
       : ([0, 0, 0] as Light);
     return add(diffuse, day ? [39, 42, 47] : [13, 24, 36], wet * rim);
   };
-  return {
+  const shot: Take = {
     source: "public/images/life-pilot-v1/harlan-poe.webp",
     seconds: 4.5,
     surfaces: [
@@ -255,4 +256,5 @@ export function harlan(day = false): Take {
       },
     ],
   };
+  return supported(shot, [233, 106, 138, 29]);
 }

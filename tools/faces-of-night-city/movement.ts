@@ -98,7 +98,10 @@ export function optic(
     rig(time) {
       const pose = layer.rig(time);
       const t = (time - delay) * rate;
-      const stop = bell(t - 0.49, 0.15) - 0.25 * bell(t - 0.81, 0.14);
+      // The glint enters and clears the lens. Outside the cue the iris
+      // must be identical, including when this sitting repeats.
+      const pass = ease(0, 0.2, t) * ease(1.27, 0.76, t);
+      const stop = pass * (bell(t - 0.49, 0.15) - 0.25 * bell(t - 0.81, 0.14));
       return {
         ...pose,
         detail(pixels, w) {
@@ -115,7 +118,7 @@ export function optic(
               const blades =
                 (1 - ease(hole, hole + 0.07, d)) * (1 - spot(u, v, -0.3, -0.25, 0.17, 0.16));
               const sheen =
-                bell(u + 0.72 - 1.16 * ease(0.21, 0.71, t), 0.08) * bell(d - 0.67, 0.27);
+                pass * bell(u + 0.72 - 1.16 * ease(0.21, 0.71, t), 0.08) * bell(d - 0.67, 0.27);
               const k = (Math.round(y * 2 + j) * w + Math.round(x * 2 + i)) * 3;
               for (let c = 0; c < 3; c++) {
                 const pigment = pixels[k + c];
