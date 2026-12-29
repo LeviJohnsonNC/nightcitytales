@@ -5779,6 +5779,11 @@
       "alt": "Dartgun art",
       "focalPoint": [0.5, 0.5]
     },
+    "cyberware.cyberleg": {
+      "src": "/images/cyberware/cyberleg.webp",
+      "alt": "Cyberleg art",
+      "focalPoint": [0.5, 0.5]
+    },
     "cyberware.cybersnake": {
       "src": "/images/cyberware/cybersnake.webp",
       "alt": "Cybersnake art",
@@ -5807,6 +5812,16 @@
     "cyberware.grapple_hand": {
       "src": "/images/cyberware/grapple_hand.webp",
       "alt": "Grapple Hand art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.grip_foot": {
+      "src": "/images/cyberware/grip_foot.webp",
+      "alt": "Grip Foot art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.hardened_shielding": {
+      "src": "/images/cyberware/hardened_shielding.webp",
+      "alt": "Hardened Shielding art",
       "focalPoint": [0.5, 0.5]
     },
     "cyberware.hidden_holster": {
@@ -5847,6 +5862,11 @@
     "cyberware.internal_agent": {
       "src": "/images/cyberware/internal_agent.webp",
       "alt": "Internal Agent art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.jump_booster": {
+      "src": "/images/cyberware/jump_booster.webp",
+      "alt": "Jump Booster art",
       "focalPoint": [0.5, 0.5]
     },
     "cyberware.kerenzikov": {
@@ -5909,6 +5929,11 @@
       "alt": "Pain Editor art",
       "focalPoint": [0.5, 0.5]
     },
+    "cyberware.plastic_covering": {
+      "src": "/images/cyberware/plastic_covering.webp",
+      "alt": "Plastic Covering art",
+      "focalPoint": [0.5, 0.5]
+    },
     "cyberware.popup_grenade_launcher": {
       "src": "/images/cyberware/popup_grenade_launcher.webp",
       "alt": "Popup Grenade Launcher art",
@@ -5959,6 +5984,11 @@
       "alt": "Radio Scanner / Music Player art",
       "focalPoint": [0.5, 0.5]
     },
+    "cyberware.realskinn_covering": {
+      "src": "/images/cyberware/realskinn_covering.webp",
+      "alt": "Realskinn™ Covering art",
+      "focalPoint": [0.5, 0.5]
+    },
     "cyberware.rippers": {
       "src": "/images/cyberware/rippers.webp",
       "alt": "Rippers art",
@@ -5994,6 +6024,11 @@
       "alt": "Shoulder Cam art",
       "focalPoint": [0.5, 0.5]
     },
+    "cyberware.skate_foot": {
+      "src": "/images/cyberware/skate_foot.webp",
+      "alt": "Skate Foot art",
+      "focalPoint": [0.5, 0.5]
+    },
     "cyberware.skill_chip": {
       "src": "/images/cyberware/skill_chip.webp",
       "alt": "Skill Chip art",
@@ -6014,6 +6049,11 @@
       "alt": "Slice 'N Dice art",
       "focalPoint": [0.5, 0.5]
     },
+    "cyberware.standard_foot": {
+      "src": "/images/cyberware/standard_foot.webp",
+      "alt": "Standard Foot art",
+      "focalPoint": [0.5, 0.5]
+    },
     "cyberware.standard_hand": {
       "src": "/images/cyberware/standard_hand.webp",
       "alt": "Standard Hand art",
@@ -6024,14 +6064,29 @@
       "alt": "Subdermal Armor art",
       "focalPoint": [0.5, 0.5]
     },
+    "cyberware.subdermal_grip": {
+      "src": "/images/cyberware/subdermal_grip.webp",
+      "alt": "Subdermal Grip art",
+      "focalPoint": [0.5, 0.5]
+    },
     "cyberware.subdermal_pocket": {
       "src": "/images/cyberware/subdermal_pocket.webp",
       "alt": "Subdermal Pocket art",
       "focalPoint": [0.5, 0.5]
     },
+    "cyberware.superchrome_covering": {
+      "src": "/images/cyberware/superchrome_covering.webp",
+      "alt": "Superchrome® Covering art",
+      "focalPoint": [0.5, 0.5]
+    },
     "cyberware.tactile_boost": {
       "src": "/images/cyberware/tactile_boost.webp",
       "alt": "Tactile Boost art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.talon_foot": {
+      "src": "/images/cyberware/talon_foot.webp",
+      "alt": "Talon Foot art",
       "focalPoint": [0.5, 0.5]
     },
     "cyberware.targeting_scope": {
@@ -6072,6 +6127,16 @@
     "cyberware.voice_stress_analyzer": {
       "src": "/images/cyberware/voice_stress_analyzer.webp",
       "alt": "Voice Stress Analyzer art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.web_foot": {
+      "src": "/images/cyberware/web_foot.webp",
+      "alt": "Web Foot art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.wolvers": {
+      "src": "/images/cyberware/wolvers.webp",
+      "alt": "Wolvers art",
       "focalPoint": [0.5, 0.5]
     }
   },
