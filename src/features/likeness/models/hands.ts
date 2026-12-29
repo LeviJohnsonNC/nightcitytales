@@ -3,6 +3,7 @@ import { bend, skeleton } from "@/features/play/people/skeleton";
 import {
   add,
   along,
+  turned,
   at,
   dot,
   unit,
@@ -28,6 +29,33 @@ export const handPlanes = new Float32Array(
   }),
 );
 
+/** A free palm can roll past the line of the forearm. Measure in the
+ * actor's own frame so turning the camera cannot move a resting hand.
+ * Fade the correction away before a gesture or a raised guard. */
+export function restingWrists(bones: Bones): Bones {
+  const relax = (wrist: Frame, side: 1 | -1) => {
+    const { o, y } = wrist;
+    const atHip = sub(o, bones.pelvis.o);
+    const down = smooth(-0.47, -0.88, y[2]) * smooth(0.21, 0.062, atHip[2]);
+    const belt =
+      smooth(0.078, 0.141, atHip[1]) *
+      smooth(0.24, 0.12, Math.abs(atHip[0])) *
+      smooth(0.09, 0.53, -side * y[0]) *
+      smooth(0.22, 0.103, atHip[2]) *
+      smooth(0.02, 0.071, atHip[2]);
+    const swing = down * smooth(0.17, 0.24, side * atHip[0]);
+    if (swing + belt === 0) return wrist;
+    return turned(
+      wrist,
+      o,
+      -side * (16 * belt + 2.4 * swing),
+      2.6 * belt,
+      side * (6 * belt - 21 * swing),
+    );
+  };
+  return { ...bones, handR: relax(bones.handR, 1), handL: relax(bones.handL, -1) };
+}
+
 /** Reuse the elbow's original bend and both arm lengths. Translate
  * along a long receiver at full extension rather than stretch the sleeve. */
 function seat(upper: Frame, fore: Frame, hand: Frame, point: V, slide: V | undefined) {
@@ -47,8 +75,44 @@ type Fitting = {
   primary: number;
   brace: number;
   support: number;
+  thumbTravel?: number;
+  reach?: number;
   handle?: readonly [number, number];
 };
+
+// Contact along the grip frame, underside and half-width in mm, taken
+// at the fore-end from rifle.ts and props.ts. A full palm fits under
+// the ribbed pump. The shorter receiver leaves the magazine clear.
+const cradle: Record<string, readonly [number, number, number]> = {
+  "held-rifle": [282, 14, 24],
+  "held-sniper": [304, 12, 26],
+  "held-shotgun": [279, -21, 37],
+  "held-rail": [281, -16, 39],
+  "held-launcher": [298, -11, 59],
+  "held-smg": [191, -3, 30],
+};
+
+const grasp = [0.096, 0.041, 0.024, 0.055];
+const release = [0.648, 0.526, 0.451, 0.389];
+const braceGrip = [0.32, 0.243, 0.207, 0.169];
+const primaryGrip = [0.505, 0.053, 0.016, 0.008];
+const bowString = [0.23, 0.074, 0.134, 0.32];
+
+/** Relax as the wrist leaves the prop. Keep the index independent
+ * of the three fingers that take the weight. No change to the action
+ * pose or the weapon's contact frame. */
+export function gripFingers(part: string, fit: Fitting, out: Float32Array) {
+  const right = fit.handle?.[0] ?? fit.primary;
+  const left = fit.handle?.[1] ?? fit.brace + fit.support;
+  const front = part === "held-bow" ? bowString : fit.handle ? grasp : primaryGrip;
+  const back = fit.handle ? grasp : braceGrip;
+  for (let i = 0; i < 4; i++) {
+    out[i] = release[i]! + (front[i]! - release[i]!) * right;
+    const support = fit.reach ?? back[i]!;
+    out[i + 4] = release[i]! + (support - release[i]!) * left;
+  }
+  return out;
+}
 
 /** Match both palms to their own contact in the prop's frame. Leave the
  * combat pose, grip frame and trajectory intact. A reaching hand blends
@@ -68,7 +132,7 @@ export function supporting(bones: Bones, part: string, shielded = false): Fittin
     const hold = right ? smooth(0.211, 0.115, gap) : shielded ? 0 : smooth(0.337, 0.117, gap);
     // As they reach out, limit how much a distant grip can
     // pull the hand. Keep a full turn of the palm just before contact.
-    const pull = right ? 1 : 1 - smooth(0.117, 0.189, gap) * (1 - 0.117 / Math.max(0.117, gap));
+    const pull = right ? 1 : 1 - smooth(0.15, 0.228, gap) * (1 - 0.15 / Math.max(0.15, gap));
     const o = mix(hand.o, point, hold * pull);
     const span = unit(sub(hand.o, arm.o));
     const hinge = sub(fore.o, arm.o);
@@ -136,7 +200,7 @@ export function supporting(bones: Bones, part: string, shielded = false): Fittin
   }
   if (part === "held-bow") {
     const [armR, foreR, handR, r] = wrap(true, [0.025, -0.093, -0.021], y, x, z);
-    const [armL, foreL, handL, l] = wrap(false, [-0.032, 0.226, -0.055], y, mul(x, -1), z);
+    const [armL, foreL, handL, l] = wrap(false, [-0.031, 0.226, 0.065], y, mul(x, -1), z);
     return {
       bones: { ...bones, armR, foreR, handR, armL, foreL, handL },
       primary: 0,
@@ -147,25 +211,27 @@ export function supporting(bones: Bones, part: string, shielded = false): Fittin
   }
   // Index at the trigger guard. The other fingers descend along the rake
   // of the handle. Coordinates are local to the original grip, in metres.
-  const rake = -0.282;
+  const rake = -0.243;
+  const drop = part === "held-rail" ? 0.022 : part === "held-launcher" ? 0.014 : 0;
   const [armR, foreR, handR, r] = wrap(
     true,
-    [0.03, -0.094, -0.015],
+    [0.031, -0.092, -0.013 - drop],
     add(y, mul(z, rake)),
     x,
     add(z, mul(y, -rake)),
   );
-  const height =
-    part === "held-launcher"
-      ? -0.03
-      : part === "held-shotgun"
-        ? -0.041
-        : part === "held-rail"
-          ? -0.031
-          : part === "held-smg"
-            ? -0.024
-            : -0.007;
-  const distance = part === "held-smg" ? 0.156 : part === "held-shotgun" ? 0.31 : 0.283;
+  const [distance, bottom, halfWidth] = cradle[part] ?? cradle["held-rifle"]!;
+  // A low muzzle can bring the far edge outside the arm's reach.
+  // Move the heel of the palm to the near edge and uncurl underneath
+  // instead of letting the wrist solver stop inside the receiver.
+  const { armL: shoulder, foreL: elbow, handL: wrist } = bones;
+  const span = len(sub(elbow.o, shoulder.o)) + len(sub(wrist.o, elbow.o));
+  const under: V = [(halfWidth - 106) * 0.001, distance * 0.001, (bottom - 20) * 0.001];
+  const over = len(sub(at(grip, under), shoulder.o)) - span;
+  const close = smooth(0.012, 0.071, over) * smooth(32, 41, halfWidth);
+  // Angle across the magazine when cradling a lowered long gun.
+  const slope = 0.096 + 0.43 * close;
+  const target = mix(under, [-0.101, 0.169, Math.min(-0.033, under[2])], close);
   const [armL, foreL, handL, l] = sidearm
     ? wrap(
         false,
@@ -174,18 +240,16 @@ export function supporting(bones: Bones, part: string, shielded = false): Fittin
         mul(x, -1),
         z,
       )
-    : wrap(
-        false,
-        [-0.05, distance, height],
-        add(add(mul(x, 0.879), mul(y, 0.471)), mul(z, 0.085)),
-        mul(z, -1),
-        add(mul(y, 0.879), mul(x, -0.471)),
-      );
+    : wrap(false, target, add(x, mul(y, slope)), mul(z, -1), sub(y, mul(x, slope)));
   return {
     bones: { ...bones, armR, foreR, handR, armL, foreL, handL },
     primary: r,
     brace: sidearm ? l : 0,
     support: sidearm ? 0 : l,
+    ...(!sidearm && {
+      reach: close,
+      thumbTravel: 114 + halfWidth + target[0] * 1000 - 37 * close,
+    }),
   };
 }
 export const heldFits = new Set([

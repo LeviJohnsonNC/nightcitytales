@@ -4,7 +4,7 @@ import { BUILT, type HeldKind } from "@/features/play/people/figureParts";
 import { dot, len, sub, at, unit, along, mix, type Frame } from "@/features/play/people/frames";
 import { Body } from "@/features/skirmish/figures/body";
 import { RELOAD, FINISH, type Manner } from "@/features/skirmish/figures/moves";
-import { heldFits, supporting } from "../models/hands";
+import { heldFits, supporting, gripFingers, restingWrists } from "../models/hands";
 
 const actor = (kind: HeldKind, manner: Manner = "runner", woman = false) => {
   const body = new Body(
@@ -53,6 +53,82 @@ function check(b: Bones, now: Bones) {
 }
 
 describe("visible grips", () => {
+  it("lets go with the off hand and keeps the trigger finger independent", () => {
+    const out = new Float32Array(8);
+    for (const kind of [
+      "pistol",
+      "rifle",
+      "sniper",
+      "shotgun",
+      "rail",
+      "launcher",
+      "smg",
+    ] as const) {
+      const aim = fit(actor(kind));
+      gripFingers("held-" + kind, aim, out);
+      expect(out[0]).toBeGreaterThan(out[1]! + 0.28);
+      const gripped = out.slice();
+      const shield = supporting(aim.bones, "held-" + kind, true);
+      gripFingers("held-" + kind, shield, out);
+      expect(out.slice(0, 4)).toEqual(gripped.slice(0, 4));
+      expect(out.slice(4).every((n, i) => n > gripped[4 + i]!)).toBe(true);
+    }
+    for (const part of heldFits) {
+      const body = actor(part.slice(5) as HeldKind);
+      body.mode = "ready";
+      for (let i = 0; i < 24; i++) {
+        body.update(16);
+        gripFingers(part, fit(body), out);
+        if (out.some((n) => !(n >= 0 && n <= 1)))
+          throw Error(part + " grip outside its articulation");
+      }
+    }
+  });
+  it("seats the bow on the limb and cradles the heavy fore-end as the barrel lowers", () => {
+    for (const kind of ["bow", "shotgun", "rail", "launcher"] as const) {
+      const body = actor(kind);
+      body.quiet = true;
+      for (const mode of ["ready", "aim"] as const) {
+        body.mode = mode;
+        body.settle();
+        const { bones, reach } = fit(body);
+        const wrist = sub(bones.handL.o, bones.grip.o);
+        if (kind === "bow") {
+          expect(dot(wrist, bones.grip.y)).toBeGreaterThan(0.201);
+          expect(dot(wrist, bones.grip.z)).toBeGreaterThan(0.04);
+        } else {
+          expect(dot(wrist, bones.grip.z)).toBeLessThan(-0.025);
+          if (mode === "aim") expect(reach).toBe(0);
+          else expect(reach).toBeGreaterThan(0);
+          // Breathing moves the heel along the receiver. The palm
+          // must stay underneath it throughout the weight transfer.
+          body.quiet = false;
+          for (let frame = 0; frame < 110; frame++) {
+            body.update(33);
+            const { bones: b } = fit(body);
+            const heel = sub(b.handL.o, b.grip.o);
+            expect(dot(heel, b.grip.z)).toBeLessThan(-0.025);
+            expect(dot(heel, b.grip.y)).toBeGreaterThan(0.19);
+          }
+          body.quiet = true;
+        }
+      }
+    }
+  });
+  it("rolls a hanging wrist without changing the forearm, grip or wrist centre", () => {
+    const body = actor("pistol");
+    const original = body.bones;
+    const { pelvis, handR } = original;
+    const loose = along(at(pelvis, [0.29, 0.044, -0.052]), [0.05, 0.13, -1]);
+    const pose = { ...original, handR: loose };
+    const turned = restingWrists(pose);
+    expect(turned.handR.o).toBe(loose.o);
+    expect(dot(turned.handR.z, loose.z)).toBeLessThan(0.99);
+    expect(turned.foreR).toBe(original.foreR);
+    expect(turned.grip).toBe(original.grip);
+    const raised = { ...original, handR: { ...handR, o: at(pelvis, [0.27, 0.15, 0.52]) } };
+    expect(restingWrists(raised).handR).toBe(raised.handR);
+  });
   it("keeps both hands around the pistol handle and out of the barrel", () => {
     for (const kind of ["pistol", "heavyPistol", "zap"] as const) {
       const body = actor(kind);

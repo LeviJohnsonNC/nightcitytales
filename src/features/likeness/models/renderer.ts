@@ -5,7 +5,15 @@ import { type V, dot } from "@/features/play/people/frames";
 import { turnBy } from "@/features/skirmish/figures/body";
 import type { Sitter, Dressed } from "@/features/skirmish/figures/studio";
 import type { Look } from "@/features/skirmish/skirmishCast";
-import { bind, handPlanes, smooth, supporting, heldFits } from "./hands";
+import {
+  bind,
+  handPlanes,
+  smooth,
+  supporting,
+  heldFits,
+  restingWrists,
+  gripFingers,
+} from "./hands";
 import { design, type Design } from "./design";
 import { library, sheets, type GL } from "./library";
 import { singleModel, type Mode } from "./room";
@@ -91,6 +99,7 @@ export class Models {
   private ready = false;
   private warned = false;
   private bank?: Bank;
+  private readonly gripping = new Float32Array(8);
   private readonly skin = new Float32Array(BONES.length * 16);
   private mode: Mode = "board";
   // Remember only bounded file ids for context restoration. A player can
@@ -234,18 +243,30 @@ export class Models {
             who.parts.some((p) => p.part === "held-shield"),
           )
         : undefined;
-    transforms(this.skin, bind, fitting?.bones ?? bones, heading);
+    const pose =
+      fitting?.bones ?? (fingers && !who.clenched && !held ? restingWrists(bones) : bones);
+    transforms(this.skin, bind, pose, heading);
     gl.useProgram(program);
     gl.uniform1i(u("rigid"), 0);
     let bound: WebGLVertexArrayObject | undefined;
     gl.uniformMatrix4fv(u("skin"), false, this.skin);
     gl.uniformMatrix4fv(u("view"), false, view);
     gl.uniform4fv(u("expression"), expression ?? DARK);
-    gl.uniform4fv(u("hand"), fingers ?? CLOSED);
+    gl.uniform4fv(
+      u("hand"),
+      held && fitting ? gripFingers(held.part, fitting, this.gripping) : (fingers ?? CLOSED),
+    );
     gl.uniformMatrix2x3fv(u("handPlane"), false, handPlanes);
     gl.uniform2f(u("handle"), fitting?.handle?.[0] ?? 0, fitting?.handle?.[1] ?? 0);
-    gl.uniform3f(u("contact"), fitting?.primary ?? 0, fitting?.brace ?? 0, fitting?.support ?? 0);
-    gl.uniform1i(u("fist"), who.clenched ? 1 : 0);
+    gl.uniform4f(
+      u("contact"),
+      fitting?.primary ?? 0,
+      fitting?.brace ?? 0,
+      fitting?.support ?? 0,
+      fitting?.thumbTravel ?? 0,
+    );
+    const claws = who.parts.some((p) => !p.mount && p.part === "held-claws");
+    gl.uniform1i(u("fist"), who.clenched || claws ? 1 : 0);
     gl.uniform1fv(u("missing"), off);
     gl.uniform4fv(u("drape"), who.drape ?? DARK);
     gl.uniform4fv(u("reg"), outfit.registration);

@@ -62,7 +62,7 @@ function assemble(room: boolean) {
 /** The order and units here match the attribute pointers in Studio.
  * 0–7 position + bones, 8–11 normal + flex index, 12–19 UVs,
  * 20–23 blend, occlusion, finish + bone weight, 24–29 flex displacement,
- * 30–31 signed octahedral strand direction or finger curl (thirds of a millimetre). */
+ * 30–31 signed octahedral strand direction or finger radius and spread (thirds of a millimetre). */
 function pack(v: Float32Array) {
   const data = new Uint8Array((v.length / WIDTH) * STRIDE);
   const view = new DataView(data.buffer);

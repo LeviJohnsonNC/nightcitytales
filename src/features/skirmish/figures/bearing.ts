@@ -658,7 +658,10 @@ export function onGuard(
 
 /** Extension at the four knuckles, from index to little finger, right
  * hand then left. Only a hand free of equipment gets the gesture. */
-const relaxed = [0.71, 0.63, 0.54, 0.47, 0.71, 0.63, 0.54, 0.47];
+// A hanging hand curls progressively, little finger first. Leave the
+// fingers in contact with the belt flatter than those beside the thigh.
+const relaxed = [0.574, 0.462, 0.316, 0.218, 0.675, 0.546, 0.411, 0.356];
+const atBuckle = [0.831, 0.703, 0.592, 0.504];
 const signs: Record<CharacterId, readonly number[]> = {
   solo: [0.73, 0.8, 0.77, 0.67, 0.38, 0.33, 0.32, 0.31],
   netrunner: [1, 0.78, 0.49, 0.26, 1, 1, 0.98, 0.97],
@@ -696,7 +699,13 @@ export function freeHands(p: Bearing, idleAt: number | null, quiet: boolean, out
         i < 4
           ? p.presence === "exec" || p.presence === "media" || p.presence === "fixer"
           : p.presence === "netrunner" || p.presence === "tech";
-      if (hook) rest -= 0.06 + 0.056 * (i % 4);
+      if (hook) rest -= 0.046 + 0.042 * (i % 4);
+      else if (p.role === "tech" && i >= 4 && p.waist !== undefined && !p.injury)
+        rest = atBuckle[i - 4]!;
+    }
+    if (!quiet && idleAt !== null && p.injury !== "arm") {
+      const relax = Math.sin(0.97 * t) * Math.sin(1.86 * t - 0.42 * i);
+      rest += relax * (0.021 + 0.009 * (i % 4)) * arrived;
     }
     out[i] = leanOn(p.injury === "arm" && i < 4 ? 0.19 : rest, extend, gesture);
   }

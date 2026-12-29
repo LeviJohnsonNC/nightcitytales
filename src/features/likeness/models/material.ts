@@ -9,6 +9,8 @@ import { complexion } from "./complexion";
 import { fit } from "./tailor";
 import { WOUNDS } from "@/features/skirmish/figures/shaders";
 import { bind } from "./hands";
+import { surfaceRelief, handRelief } from "./surfaceRelief";
+import { fingers } from "./digits";
 import { COLLAR_FLEX, SHOULDER_FLEX, FINISH as F, STRIDE } from "./format";
 
 // Back of the neck. The jaw and neck have independent UVs and the neck
@@ -63,7 +65,7 @@ uniform mat4 skin[${BONES.length}];
 uniform vec4 expression;
 uniform vec4 hand[2];
 uniform mat2x3 handPlane[2];
-uniform vec3 contact;
+uniform vec4 contact;
 uniform vec2 handle;
 uniform bool fist;
 uniform float pocket;
@@ -74,7 +76,7 @@ uniform vec4 dock;
 out vec3 N;
 out vec3 W;
 out vec3 bound;
-out vec3 fibreTangent;
+out vec3 detailCoord;
 out vec4 map;
 out vec2 finish;
 flat out int part;
@@ -159,34 +161,13 @@ void main() {
           local+=contact.x*(plane*vec2(-29.*close-7.*around,-11.*close-27.*around)-edge*22.*around);
         }else{
           local+=contact.y*(plane*vec2(34.*close,close)+edge*20.*close);
-          local+=contact.z*(plane*vec2(-1.*close,-35.*close)+edge*7.*close);
+          float across=smoothstep(.093,.93,t);
+          local+=contact.z*(plane*vec2(-25.*across,-contact.w*across)+edge*(14.+.26*contact.w)*across);
         }
       }
     }
     else {
-      // Open the finger about the moving bone centre. Interpolating
-      // opposite sides of a tightly curled tip would flatten the pad.
-      // Only digits use two identical joint IDs and store progress there.
-      float u=joints.z, t=hand[j/4][j%4];
-      mat2x3 plane=handPlane[j/4];
-      float bend=u*(.653+u*(3.557-1.2*u))+.34*(smoothstep(.36,.69,u)-smoothstep(.8,1.,u));
-      float relaxed=u*(.02+u*(1.084-.444*u));
-      float turn=fist?u*1.28:(relaxed-bend)*t;
-      float c=cos(turn), s=sin(turn);
-      mat2 rotate=mat2(c,s,-s,c);
-      vec2 across=transpose(plane)*n;
-      n+=plane*(rotate*across-across);
-      if(fist) local+=plane*(curl/3.);
-      else if(t>0.){
-        vec2 radius=flex.w*vec2(cos(bend),sin(bend));
-        vec2 arc=vec2(-16.,13.)*4.*t*(1.-t)*smoothstep(8.,75.,length(flex.yz));
-        vec3 edge=cross(plane[0],plane[1])*(j<4?1.:-1.);
-        // Relax adjacent bare fingers together. Preserve clearance
-        // on the thicker glove and articulated alloy shell.
-        bool bare=material.z==${F.skin}.||material.z==${F.nail}.;
-        float spread=(1.5-float(j%4))*20.6*(bare?.029:.098)*u;
-        local+=plane*(flex.yz*t+arc+rotate*radius-radius)+edge*spread*t;
-      }
+${fingers}
     }
   }
   bool scruff=material.z==${F.scruff}.;
@@ -276,13 +257,21 @@ void main() {
   gl_Position=view*world;
   W=world.xyz;
   bound=p;
-  fibreTangent=vec3(0.);
-  if(material.z==${F.strand}. && dot(curl,curl)>0.){
+  detailCoord=vec3(0.);
+  // Hair and exposed arms never share a vertex. Reuse the tangent
+  // varying for a continuous wrist frame from elbow to fingertip.
+  if(material.z==${F.skin}.||material.z==${F.glove}.){
+    bool right=p.x>0.;
+    mat2x3 plane=handPlane[right?0:1];
+    vec3 q=p-vec3(right?1.:-1.,1.,1.)*vec3(${bind.handR.o.join(",")})*1000.;
+    float tip=flex.x==11.?-curl.x/120.:(flex.x>=0.&&flex.x<8.?joints.z:0.);
+    detailCoord=vec3(dot(plane[1],q),dot(cross(plane[0],plane[1]),q)*(right?1.:-1.),tip);
+  }else if(material.z==${F.strand}. && dot(curl,curl)>0.){
     vec2 q=curl/127.;
     vec3 t=vec3(q,1.-abs(q.x)-abs(q.y));
     t.xy-=clamp(-t.z,0.,1.)*mix(vec2(-1.),vec2(1.),step(vec2(0.),q));
     if(flex.x==10. && style.w<0.)t.x=-t.x;
-    fibreTangent=mat3(bone)*normalize(t);
+    detailCoord=mat3(bone)*normalize(t);
   }
   map=uv;
   finish=material.xy;
@@ -296,7 +285,7 @@ precision highp float;
 in vec3 N;
 in vec3 W;
 in vec3 bound;
-in vec3 fibreTangent;
+in vec3 detailCoord;
 in vec4 map;
 in vec2 finish;
 flat in int part;
@@ -339,6 +328,8 @@ vec3 swatch(sampler2D art, vec2 size, vec4 uv, float by){
 float gauss(float x,float width){
  float q=x/width; return exp(-q*q);
 }
+${surfaceRelief}
+${handRelief}
 ${nape}
 ${complexion}
 ${eyes}
@@ -354,7 +345,7 @@ float dermis(vec2 plane) {
 }
 // Stay in the unposed arm coordinates for pores and small changes in
 // colour. Even a flexing wrist keeps the texture it had at rest.
-vec3 limbSkin(vec3 plate,vec4 uv,float inner,inout float gloss){
+vec3 limbSkin(vec3 plate,vec4 uv,float inner,inout float gloss,inout vec3 normal){
   vec3 plane=bound*vec3(.983,1.113,.882);
   vec3 area=cross(dFdx(plane),dFdy(plane));
   vec3 weights=area*area/max(dot(area,area),1.e-9);
@@ -376,19 +367,8 @@ vec3 limbSkin(vec3 plate,vec4 uv,float inner,inout float gloss){
   vec3 mapped=plate*(.86*paint[1]+.14*vec3(.63,.4,.31))/vec3(.768,.592,.481);
   vec3 skin=mix(exposed,mapped,mix(hair,.54-.17*fingers,hand));
   skin*=1.-.054*hand;
-  // Subtle relief along the outside of the forearm and into the
-  // crease of the elbow. The sleeve image runs down the arm.
-  float d=uv.y;
-  float across=(uv.x-181.)*sign(bound.x);
-  float along=across-28.-17.*sin(.022*d)+4.*cos(.094*d)+1.36*sin(.29*d+sign(bound.x));
-  float width=1.81+.37*scale;
-  float branch=along+(.46+.12*sign(bound.x))*(d-327.)+2.*sin(.15*d);
-  float relief=gauss(along,width)+.77*gauss(branch,width*.68)*gauss(d-357.,34.);
-  float shade=gauss(along-2.7,width)+.65*gauss(branch-2.,width*.66)*gauss(d-357.,34.);
-  float show=(1.-inner)*smoothstep(153.,194.,d)*(1.-smoothstep(394.,423.,d));
-  show*=(1.-smoothstep(2.,6.7,scale))*(reg[2].z>.5?.47:.93);
-  skin*=1.+show*(vec3(.065,.102,.11)*relief-.096*shade);
-  gloss=(.042+.047*fine*max(0.,.28+pore)+.035*grain)*(1.-.16*hand);
+  gloss=(.047+.052*fine*max(0.,.28+pore)+.035*grain)*(1.-.12*hand);
+  creases(detailCoord,inner,scale,pore,skin,normal,gloss);
   return skin/(1.+max(0.,max(skin.r,skin.g)-.809)*.79);
 }
 float noise3d(vec3 p) {
@@ -482,7 +462,7 @@ void main(){
     base=dye*body*(.72+.26*rootLight)+vec3(.27,.215,.196)*max(0.,fibre-.19);
     // Smoothly interpolated direction avoids bands across each bend.
     vec3 geometric=dFdy(W)*dFdx(uv.x)-dFdx(W)*dFdy(uv.x);
-    vec3 axis=dot(fibreTangent,fibreTangent)>.09?fibreTangent:geometric;
+    vec3 axis=dot(detailCoord,detailCoord)>.09?detailCoord:geometric;
     axis*=inversesqrt(max(1.e-15,dot(axis,axis)));
     float along=dot(normalize(key+to),axis);
     float sheen=exp(-14.*along*along)*sat(dot(normal,key)+.31);
@@ -547,7 +527,7 @@ void main(){
         base+=mix(vec3(.026,.021,.024),tint,.178)*bank*peak*(.19+.33*comb+.59*groove);
         base+=vec3(.106,.098,.088)*(peak+.79*sheen)*(.28+.78*groove+.84*streakLight)*rise;
         // The narrow flyaways use their own geometric tangent.
-        if(dot(fibreTangent,fibreTangent)<.09)base+=tint*(.052+.23*peak+.086*groove)*smoothstep(.0,.26,uv.z/256.);
+        if(dot(detailCoord,detailCoord)<.09)base+=tint*(.052+.23*peak+.086*groove)*smoothstep(.0,.26,uv.z/256.);
       }
       if(FITTED && marks[3].w==7. && style.w<.5) {
         // A narrow blue sheen follows the combed surface through the twist.
@@ -716,8 +696,12 @@ void main(){
 #endif
   }else if(part==${F.glove}){
     vec3 relief=swatch(sleeves,vec2(1536,1024),uv,by);
-    base=vec3(.149,.148,.166)*(.27+relief.r*1.17);
-    glossy=.057;hard=37.;
+    float grain=hash2(floor(bound.xy*2.)+floor(bound.z)*.852)-.5;
+    float fold=abs(detailCoord.z);
+    float seam=gauss(fold-.538,.031)+gauss(fold-.774,.025);
+    base=vec3(.137,.132,.159)*(.32+relief.r*1.14-.24*seam+.159*grain);
+    normal=raised(normal,.087*grain-.19*seam);
+    glossy=.067+.026*seam;hard=35.;
 #if EQUIPMENT
   }else if(part==${F.titanium}){
     base=chromeFinish(swatch(titaniumMap,vec2(1254),uv,by),true,glossy,hard);
@@ -983,7 +967,7 @@ void main(){
     if(part==${F.skin}) {
       glossy=.052;hard=24.;
       if(vex)base*=vec3(.93,.84,.79);
-      else base=limbSkin(base,uv,by,glossy);
+      else base=limbSkin(base,uv,by,glossy,normal);
     }
     if(part==${F.skin}&&!vex){
       base=tattoo(base);
@@ -1002,9 +986,11 @@ void main(){
     float bed=smoothstep(.12,.23,st.y+.088*edge*edge);
     base=mix(skin,plate,vex?.44+.09*(1.-bed):.27+.09*(1.-bed));
     if(!vex)base*=vec3(.816,.732,.728);
-    base*=.84+.16*smoothstep(0.,.175,min(st.y,1.-edge));
-    base+=vec3(.094,.09,.078)*smoothstep(.862,.949,st.y+.04*edge);
-    glossy=.082;hard=42.;
+    base*=.71+.29*smoothstep(0.,.21,min(st.y,1.-edge));
+    float wick=gauss(edge-.77,.114)*gauss(st.y-.49,.391);
+    base+=vec3(.127,.113,.096)*smoothstep(.866,.947,st.y+.043*edge);
+    base+=vec3(.045,.039,.038)*gauss(st.y+.19*edge-.158,.068);
+    glossy=.116+.063*wick;hard=68.;
   }else if(part==${F.frame}){
     base=vec3(.112,.115,.129);glossy=.21;hard=71.;
   }else if(part==${F.brass}){

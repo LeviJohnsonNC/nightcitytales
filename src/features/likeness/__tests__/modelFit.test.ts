@@ -37,6 +37,8 @@ function meshes(fileOf: (part: string) => string) {
         flex: view.getInt8(j + 11),
         weight: w,
         curl: view.getUint16(j + 30, true),
+        pad: view.getInt8(j + 30) / 3,
+        spread: view.getInt8(j + 31) / 3,
         flexY: view.getInt16(j + 24, true) / 32,
         flexZ: view.getInt16(j + 26, true) / 32,
         flexW: view.getInt16(j + 28, true) / 32,
@@ -201,6 +203,34 @@ describe("knuckles", () => {
     ["close", detailFile, 16],
     ["board", boardFile, 8],
   ] as const) {
+    it("carries three joint lengths and a signed pad on every " + name + " digit", () => {
+      const points = meshes(tier);
+      for (const material of ["hand", "glove", "alloyHand"])
+        for (const side of ["R", "L"]) {
+          const hand = points(material + side);
+          const offset = side === "R" ? 0 : 4;
+          const length: number[] = [];
+          for (let i = 0; i < 4; i++) {
+            const finger = hand.filter((p) => p.flex === offset + i);
+            const root = finger.filter((p) => p.weight === 0);
+            const tip = finger.find((p) => p.weight === 255)!;
+            const segments = [tip.flexY, tip.flexZ, tip.flexW];
+            expect(segments.every((n) => n > 14)).toBe(true);
+            expect(root.length).toBeGreaterThan(2);
+            expect(root.every((p) => !p.curl && !p.flexY && !p.flexZ && !p.flexW)).toBe(true);
+            expect(finger.some((p) => p.pad > 6) && finger.some((p) => p.pad < -6)).toBe(true);
+            expect(Math.sign(tip.spread)).toBe(i < 2 ? 1 : -1);
+            length.push(segments.reduce((a, b) => a + b, 0));
+            for (const p of finger) {
+              const links = [p.flexY, p.flexZ, p.flexW];
+              if (links.some((n, j) => n < 0 || n > segments[j]!))
+                throw Error("Invalid bend on " + material + side + i);
+            }
+          }
+          expect(length[1]).toBeGreaterThan(length[0]!);
+          expect(length[2]).toBeGreaterThan(length[3]! + 7);
+        }
+    });
     it("joins all four moving digits across the " + name + " palm", () => {
       const points = meshes(tier);
       for (const [side, start] of [
@@ -210,10 +240,12 @@ describe("knuckles", () => {
         const skin = points("hand" + side).filter((p) => p.finish === FINISH.skin);
         const palm = fixed(skin.filter((p) => p.flex === -1));
         const roots = skin.filter((p) => p.flex >= start && p.flex < start + 4 && p.weight === 0);
-        // A fist uses curl and an open hand uses the signed pair in
-        // the first two flex channels. Neither can move this seam.
+        // The joint lengths, radius and splay all vanish here so
+        // neither a closed fist nor an open hand can move this seam.
         expect(roots.length).toBe(4 * loop);
-        expect(roots.every((p) => p.curl === 0 && p.flexY === 0 && p.flexZ === 0)).toBe(true);
+        expect(
+          roots.every((p) => p.curl === 0 && p.flexY === 0 && p.flexZ === 0 && p.flexW === 0),
+        ).toBe(true);
         expect(shared(palm, fixed(roots))).toBe(loop * 2.5);
         const row = (i: number) => fixed(roots.filter((p) => p.flex === start + i));
         for (let i = 1; i <= 3; i++) expect(shared(row(i - 1), row(i))).toBe(1 + loop / 4);

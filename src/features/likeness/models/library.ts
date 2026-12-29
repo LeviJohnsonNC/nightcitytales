@@ -16,7 +16,10 @@ export const sheets = {
 } as const;
 
 async function file(name: string) {
-  const response = await fetch(root + name + ".bin");
+  // These two packs now carry joint lengths in the digit channels.
+  // Do not pair the articulated shader with a cached rigid grip.
+  const rig = name === "board" || name === "detail" ? "?digits=2" : "";
+  const response = await fetch(root + name + ".bin" + rig);
   if (!response.ok) throw Error("Missing character surfaces");
   const body = await response.arrayBuffer();
   // Static hosts can set content-encoding, in which case fetch already decoded it.

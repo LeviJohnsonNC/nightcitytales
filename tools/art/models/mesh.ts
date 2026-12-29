@@ -63,9 +63,9 @@ export type Vertex = {
   joint?: Joint | undefined;
   normal?: V;
   occlusion?: number;
-  /** In-plane offset from gripping to a fist, in mm. */
+  /** Signed pad radius and sideways spread in mm, or thumb progress. */
   curl?: readonly [number, number];
-  /** Flex index and displacement. Digits 0–7 carry in-plane travel and a signed radius in mm. */
+  /** Flex index and displacement. Digits 0–7 carry three articulated lengths in mm. */
   flex?: readonly [number, number, number, number];
 };
 export type Surface = (u: number, v: number) => Vertex;
