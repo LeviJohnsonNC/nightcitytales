@@ -149,6 +149,58 @@ test("the selected fixer loops in both crops and stays in the corner on the next
   await face!.dispose();
 });
 
+test("a late portrait joins the running crop, even after switching fixers", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/test-create");
+  await at(page, "meet");
+  const card = page.locator(".meet video.loop");
+  const corner = page.locator(".say-face video.loop");
+  const gap = () =>
+    card.evaluate((v: HTMLVideoElement) => {
+      const face = document.querySelector<HTMLVideoElement>(".say-face video.loop")!;
+      const delta = Math.abs(v.currentTime - face.currentTime);
+      return Math.min(delta, v.duration - delta);
+    });
+
+  for (const lateCard of [true, false]) {
+    const pattern = lateCard ? /\/fixer-\w+\.webm$/ : /\/fixer-\w+-face\.webm$/;
+    let release!: () => void;
+    const wait = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(pattern, async (route) => {
+      await wait;
+      await route.continue();
+    });
+    const early = lateCard ? corner : card;
+    const late = lateCard ? card : corner;
+    try {
+      await page
+        .locator(".meet .card")
+        .nth(lateCard ? 0 : 1)
+        .click();
+      await expect(early).toHaveAttribute("data-playing", "true");
+      await expect
+        .poll(() => early.evaluate((v: HTMLVideoElement) => v.currentTime))
+        .toBeGreaterThan(0.8);
+      await expect(late).not.toHaveAttribute("data-playing", "true");
+    } finally {
+      release();
+    }
+    await expect(late).toHaveAttribute("data-playing", "true");
+    await page.unroute(pattern);
+    await expect.poll(gap, { timeout: 3500 }).toBeLessThan(1 / 24);
+    await expect(corner).toHaveJSProperty("playbackRate", 1);
+  }
+
+  await go(page).click();
+  await at(page, "who");
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await at(page, "meet");
+  await expect(card).toHaveAttribute("data-playing", "true");
+  await expect.poll(gap, { timeout: 3500 }).toBeLessThan(1 / 24);
+});
+
 for (const { on, scan, ...size } of SIZES) {
   test(`act one fits ${size.width} by ${size.height}, and the button never moves`, async ({
     page,
