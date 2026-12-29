@@ -11,7 +11,7 @@ import { fixerVoice } from "@/features/chargen/interview";
 import type { BadNight, Origin, Payer, Supplier, Want } from "@/engine";
 import { findNpc, npcArtwork } from "@/features/cast/npcDirectory";
 import { itemPictures } from "@/features/life/shop/itemArt";
-import { keeperImage } from "@/features/life/shop/keeperArt";
+import { keeperImage, keeperSlug } from "@/features/life/shop/keeperArt";
 import { WAYS } from "./ways";
 
 export type Picture = {
@@ -119,9 +119,27 @@ export const placePicture = (place: string): Picture => ({
   small: `/images/places/${place}-640.webp`,
 });
 
-/** Whoever is behind a pin: the cast's own portraits, a face off the street, a keeper, or a thing. */
-export const personFace = (name: string): string => npcArtwork(findNpc(name)!).src;
-export const payerFace = (payer: Payer): string =>
-  payer.face ? `/images/flavor/${payer.face}-face.webp` : personFace(payer.name);
-export const supplierFace = ({ id, shop }: Supplier): string =>
-  (shop && keeperImage(id)) || itemPictures("gear", id, false)[0]!.url;
+/** A separate sitting for the creator. A new contact can still use their picture from the city. */
+export type PinPortrait = { src: string; srcSet?: string };
+function pinPortrait(id: string): PinPortrait | null {
+  const src = uploadedAsset(`pin-${id}`);
+  if (!src) return null;
+  const small = uploadedAsset(`pin-${id}-512`);
+  return { src, srcSet: small ? `${small} 512w, ${src} 1024w` : undefined };
+}
+
+export function personFace(name: string): PinPortrait {
+  const npc = findNpc(name)!;
+  return pinPortrait(npc.id) ?? npcArtwork(npc);
+}
+export const payerFace = (payer: Payer): PinPortrait =>
+  payer.face
+    ? (pinPortrait(payer.id) ?? { src: `/images/flavor/${payer.face}-face.webp` })
+    : personFace(payer.name);
+export function supplierFace({ id, shop }: Supplier): PinPortrait {
+  if (shop) {
+    const portrait = pinPortrait(keeperSlug(id));
+    if (portrait) return portrait;
+  }
+  return { src: (shop && keeperImage(id)) || itemPictures("gear", id, false)[0]!.url };
+}

@@ -4,7 +4,7 @@ import { Deal } from "./Deal";
 import { Scrawl } from "./Name";
 import { facesFor, lootOf, peopleNow, pinUp, shortName } from "./past";
 import { Photo } from "./Photo";
-import { payerFace, personFace, supplierFace } from "./pictures";
+import { payerFace, personFace, supplierFace, type PinPortrait } from "./pictures";
 import { sentence } from "./readback";
 import { PIN_SAYS } from "./scenes";
 import { useSeat } from "./seat";
@@ -13,7 +13,7 @@ import { useSeat } from "./seat";
 type Face = {
   id: string;
   name: string;
-  src: string;
+  portrait: PinPortrait;
   line?: string;
   gain: string;
   price: string;
@@ -31,13 +31,13 @@ function faces(pin: Pin, state: ChargenState): Face[] {
     case "friend":
       return all.friend.map((name) => {
         const { calls, gain, price } = friendOf(name)!;
-        return { id: name, name: calls, src: personFace(name), gain, price };
+        return { id: name, name: calls, portrait: personFace(name), gain, price };
       });
     case "enemy":
       return all.enemy.map((enemy) => ({
         id: enemy.name,
         name: sentence(shortName(enemy.name)),
-        src: personFace(enemy.name),
+        portrait: personFace(enemy.name),
         line: enemyOf(enemy.name)!.line,
         gain: gained(lootOf(enemy)),
         price: dangerOf(enemy.danger).says,
@@ -47,12 +47,12 @@ function faces(pin: Pin, state: ChargenState): Face[] {
       return all.payer.map((payer) => ({
         ...payer,
         name: shortName(payer.name),
-        src: payerFace(payer),
+        portrait: payerFace(payer),
       }));
     case "supplier":
       return all.supplier.map((shop) => ({
         ...shop,
-        src: supplierFace(shop),
+        portrait: supplierFace(shop),
         slim: !shop.shop,
       }));
   }
@@ -103,7 +103,7 @@ function Faces({ pin }: { pin: Pin }) {
                 aria-label={`${PIN_SAYS[other].name}: ${who?.name ?? "nobody yet"}`}
                 onClick={() => useSeat.setState({ pin: other })}
               >
-                {who && <img src={who.src} alt="" />}
+                {who && <img {...who.portrait} sizes="58px" alt="" />}
               </button>
             );
           })}
@@ -124,7 +124,15 @@ function Faces({ pin }: { pin: Pin }) {
             data-slim={face.slim || undefined}
             onClick={() => state.patch(pinUp(state, pin, face.id))}
           >
-            <img src={face.src} alt="" />
+            <img
+              {...face.portrait}
+              sizes={
+                pin === "supplier"
+                  ? "(min-width: 900px) 26vw, 50vw"
+                  : "(min-width: 900px) 26vw, 34vw"
+              }
+              alt=""
+            />
             <span className="card-words">
               <b>
                 {face.name}
@@ -169,7 +177,7 @@ function Board() {
             <span className="snap">
               {who && (
                 <>
-                  <img src={who.src} alt="" />
+                  <img {...who.portrait} sizes="(min-width: 900px) 260px, 42vw" alt="" />
                   <Scrawl>{who.name}</Scrawl>
                 </>
               )}

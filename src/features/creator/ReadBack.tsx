@@ -118,7 +118,7 @@ export function Crowd({ named }: { named?: boolean }) {
         return (
           who && (
             <span key={pin}>
-              <img src={who.src} alt="" />
+              <img {...who.portrait} sizes="25vw" alt="" />
               {named && (
                 <>
                   <b>{who.name}</b>
