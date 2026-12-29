@@ -107,4 +107,9 @@ their creator picture is being made.
   as the pictures. No clipping or overlap. All 234 round trips through the
   board and read-back passed again. Typecheck, formatting and lint passed with
   16 Fast Refresh warnings.
-- Next finish the merged creator walkthrough, build and production checks.
+- Published the combined implementation as 790e52b4. GitHub reported it
+  mergeable against 3d115586. [PR #613](https://github.com/LeviJohnsonNC/nightcitytales/pull/613)
+  carries the final results for that revision, including the complete creator
+  walkthrough, packaged images and CI. Check those results and review the
+  portraits before merging. The owner makes the merge decision. The browser
+  checks use local characters, with no physical device or signed-in campaign.
