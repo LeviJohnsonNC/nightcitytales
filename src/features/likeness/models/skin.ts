@@ -5,10 +5,11 @@
 export const skin = `
 void skinFinish(vec4 uv, float by, float scar, inout vec3 tone, inout vec3 normal,
                 inout float gloss, inout float exponent){
-  if(bound.y<19.)return;
   vec2 q=uv.xy-vec2(447.5,402.);
   float x=abs(q.x),y=q.y;
-  float fall=smoothstep(19.,49.,bound.y);
+  // Keep derivatives valid across the temple. Fade the finished relief
+  // here so an adjacent fragment never differentiates a skipped lane.
+  float fall=smoothstep(7.,49.,bound.y);
   float scale=length(fwidth(q));
   float fine=1.-smoothstep(1.4,4.6,scale);
   float age=marks[2].z;
@@ -59,8 +60,9 @@ void skinFinish(vec4 uv, float by, float scar, inout vec3 tone, inout vec3 norma
   height+=.48*contrast+.035*pore+.039*fissure*lip*fine;
   normal=raised(normal,height*fall);
   float shine=.052*cheek+.051*bridge+.044*nose+.156*wet;
-  gloss=(.039+shine*fall)*(1.-.84*socket-.6*brow)*(1.+.79*pore);
-  exponent=35.+51.*lip+27.*nose;
+  gloss=mix(gloss,(.039+shine)*(1.-.84*socket-.6*brow)*(1.+.79*pore),fall);
+  exponent=mix(exponent,35.+51.*lip+27.*nose,fall);
+  flush*=fall;
   tone*=vec3(1.+flush*.047,1.-flush*.042,1.-flush*.026);
   tone*=1.+fall*(.067*pore-.14*smile*dimple-.115*crinkle-.091*hollow-.068*furrow-.19*seam);
   tone+=fall*(vec3(.047,.031,.027)*gauss(y-228.,5.)*wet+.39*contrast);

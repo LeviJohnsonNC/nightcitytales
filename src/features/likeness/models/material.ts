@@ -904,6 +904,13 @@ void main(){
     base=zipTrack(uv.xy,normal,glossy);hard=54.;
   }else if(part==${F.belting}){
     base=belting(uv,by,glossy);hard=39.;
+    // Braided boot laces run below every strap sharing this finish.
+    if(bound.z<310.){
+      float strand=uv.x*1.62;
+      float weave=cos(strand)*cos(uv.y*1.903)*(1.-smoothstep(1.5,3.1,fwidth(strand)));
+      base=base*(1.37+.5*weave)+vec3(.044,.033,.032);
+      glossy=.073+.031*weave;
+    }
   }else if(part==${F.brushed}){
     base=brushed(uv.xy,by,glossy);hard=65.;
   }else if(part==${F.knit}){
@@ -1159,6 +1166,10 @@ void main(){
     if(part==${F.belting}){
       shade+=bandlight*ao*.031;
       strength=.214;
+    }
+    if(part==${F.boot}){
+      strength=.177;
+      shade+=ao*glossy*(.29*bandlight+(.118+.72*light(lightKey,2.))*vec3(.74,.67,.59));
     }
     if(pin){
       shade+=bandlight*ao*(.168+.15*fres);

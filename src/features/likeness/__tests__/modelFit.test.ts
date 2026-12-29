@@ -13,6 +13,7 @@ import {
   type Model,
 } from "../models/format";
 import { boardFile, detailFile } from "../models/packs";
+import { SITTINGS } from "../models/sittings";
 import { garment, MATERIALS, type Pattern } from "../models/wardrobe";
 
 // Compare the delivered vertices after quantization and compression. Two
@@ -200,14 +201,33 @@ describe("neck fit", () => {
     ["board", boardFile],
   ] as const) {
     const points = meshes(tier);
-    it("mounts the " + name + " ear and both piercings on the same two anchors", () => {
+    it("mounts the " + name + " ears, hoops and cuff on the same two anchors", () => {
       const ears = points("head").filter((p) => p.finish === FINISH.face);
       const studs = points("earrings");
-      expect(new Set(ears.map((p) => Math.sign(p.x)))).toEqual(new Set([-1, 1]));
       for (const surface of [ears, studs]) {
+        expect(new Set(surface.map((p) => Math.sign(p.x)))).toEqual(new Set([-1, 1]));
         expect(surface.some((p) => p.z < 1631)).toBe(true);
         expect(surface.some((p) => p.z > 1659)).toBe(true);
         expect(surface.every((p) => p.bone === "head" && p.flex === EAR_FLEX)).toBe(true);
+      }
+    });
+    it("fits the " + name + " optics outside the moving lids and above the cheek", () => {
+      for (const id of ["vex", ...SITTINGS]) {
+        for (const side of ["L", "R"]) {
+          const part = (id === "vex" ? "" : "fitted-" + id + "-") + "optic" + side;
+          const rail = points(part);
+          const sign = side === "R" ? 1 : -1;
+          // The iris centres are 32 mm from midline. Leave the whole
+          // orbital rim free, including the blink and the lower lid.
+          expect(
+            rail.every((p) => p.bone === "head" && sign * p.x > 53 && p.z > 1662),
+            part,
+          ).toBe(true);
+          expect(
+            rail.some((p) => p.finish === FINISH.glow && p.z > 1680),
+            part,
+          ).toBe(true);
+        }
       }
     });
     it("blends the " + name + " throat from the head down into the chest", () => {

@@ -84,16 +84,20 @@ vec3 bootLeather(vec4 uv,inout vec3 normal,inout float gloss){
   float groove=gauss(line,1.69);
   float welt=gauss(line-2.9,2.6);
   float needle=gauss(line-3.8,.86)*band(fract(run*.256),.5,.49)*detail;
-  float wrinkles=gauss(row-956.,12.)*sin((depth+sin(uv.w*.056)*4.)*.33)*(1.-toe);
-  float abrasion=smoothstep(960.,988.,row)*(.31+toe*.66);
-  float dirt=1.-.59*gauss(row-987.,5.)-.28*gauss(row-888.,18.);
-  vec3 dye=mix(vec3(.102,.084,.091),paint[12]*vec3(.49,.403,.36),.49);
-  vec3 finish=dye*(1.+.17*toe-.54*tongue+.22*welt-.55*groove+.093*wrinkles);
-  float scuff=sat((leather-.88)*2.41+grain*.93)*(.1+.31*abrasion);
-  finish=mix(finish,vec3(.323,.266,.227),scuff);
-  finish=finish*(1.+1.03*grain)*leather*dirt+vec3(.174,.134,.113)*needle;
-  normal=raised(normal,.58*grain-.89*groove+.63*welt+.34*wrinkles+.27*needle+.58*leather);
-  gloss=(.067+.117*toe+.032*welt+.118*grain)*(.91-.59*tongue);
+  // The leather compresses at the flex of the foot, with shallow
+  // transverse wrinkles fading at the quarter and the stiff toe box.
+  float flex=depth-108.+.007*at*at;
+  float ripple=sin(.36*flex+1.45*sin(.077*uv.w)+.8*leather);
+  float wrinkles=ripple*gauss(flex,29.)*gauss(row-944.,14.)*(1.-toe);
+  float abrasion=gauss(row-977.,11.)*(.26+.72*toe)+.37*welt;
+  float dirt=1.-.41*gauss(row-987.,4.)-.18*gauss(row-884.,21.);
+  vec3 dye=mix(vec3(.137,.108,.119),paint[12]*vec3(.529,.458,.409),.43);
+  vec3 finish=dye*(1.+.23*toe-.39*tongue+.32*welt-.59*groove+.096*wrinkles);
+  float scuff=sat((leather-.91)*2.41+grain*1.54);
+  finish=mix(finish,vec3(.369,.307,.257),scuff*(.116+.456*abrasion));
+  finish=finish*(1.+1.14*grain)*leather*dirt+vec3(.223,.188,.167)*needle;
+  normal=raised(normal,.58*grain-1.02*groove+.72*welt+.53*wrinkles+.33*needle+.62*leather);
+  gloss=(.066+.067*toe+.032*welt+.097*grain)*(.97-.43*tongue)*(1.-.37*scuff);
   return finish;
 }
 vec3 waistStrap(vec4 uv,float wear,inout vec3 normal,inout float shine){
@@ -182,19 +186,19 @@ vec3 trousers(vec4 uv,float by,bool race,inout vec3 normal,inout float shine){
   vec3 dyeTone=paint[7];
   vec3 base=mix(dye(tex,dyeTone,.205),tex,.14+.69*zip);
   if(race){
-    vec3 ink=mix(vec3(.093,.071,.083),dyeTone*vec3(.738,.628,.471),.49);
-    float value=.53+3.54*highlights+.029*spun;
+    vec3 ink=mix(vec3(.11,.083,.098),dyeTone*vec3(.738,.628,.471),.435);
+    float value=.49+3.93*highlights+.029*spun;
     vec3 leather=mix(ink*value,tex,.084);
     float weather=gauss(p.y-524.,72.)+.81*gauss(p.y-737.,87.)+.43*gauss(p.y-191.,86.);
     float wear=weather*sat(.36+1.53*grain+.68*spun);
-    leather+=vec3(.044,.032,.024)*wear+.19*rib*highlights;
+    leather+=vec3(.059,.048,.038)*wear+.223*rib*highlights;
     base=mix(leather,base,zip);
   }
   base=base*(1.+weave-.28*seam)+vec3(.103,.081,.075)*thread;
   base=mix(base,paint[8]*(.43+1.07*l),trim);
   float score=(race?2.91:2.13)+2.05*rib;
   normal=raised(normal,score*highlights+.364*grain+.118*spun-.46*seam+.47*trim+.28*thread);
-  shine=(race?.032:.019)+.128*zip+.051*l+.015*rib+.026*trim;
+  shine=(race?.039:.019)+.128*zip+.051*l+.015*rib+.026*trim;
   return base;
 }
 // A weave in pattern space and a soft compression ridge in bind

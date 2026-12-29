@@ -305,6 +305,32 @@ function ears(m: Sculpt, side: number) {
   );
   if (side === -1) {
     m.part = "earrings";
+    // On the opposite ear a hinged cuff wraps the rear edge of the
+    // helix. Both clamps sit on the same moving anchors as the hoops.
+    const cuff = (row: number, around: number, lift: number) => {
+      const depth = section(rim, row, 2);
+      const edge = section(rim, row, 4);
+      const reach = 33 + 9 * smooth(421, 467, row);
+      const x = edge - 30 + (30 + lift) * Math.cos(around);
+      return xyz(x, row, depth - reach + (reach + lift) * Math.sin(around));
+    };
+    for (const row of [406, 477]) {
+      m.patch("brushed", 15, 8, (u, t) => {
+        const end = 1 - smooth(0, 0.155, u);
+        const y = row + (2 * t - 1) * (11 - 4 * end) + (1 - u) * (row < 450 ? -5 : 5);
+        const bevel = smooth(0.68, 1, Math.abs(2 * t - 1));
+        return {
+          p: cuff(y, lerp(-0.31, 2.44, u), 4.4 - 3.2 * bevel - 10 * end),
+          uv: [u * 32, t * 7, 0, 0, 0.22 + 0.45 * bevel],
+        };
+      });
+      m.stud("nickel", cuff(row, 0.26, 5.1), [1.73, 1.78, 1.8], {}, 9);
+      m.stud("ink", cuff(row, 0.26, 9.1), [0.73, 0.96, 0.93], {}, 8);
+    }
+    const rail = (t: number, delta = 0, lift = 3) =>
+      cuff(408 + 69 * t, 0.26 + 0.23 * Math.min(1.8 * t, 2.25 * (1 - t)) + delta, lift);
+    m.tube("frame", 8, 13, (t) => rail(t), 2.46);
+    m.tube("nickel", 6, 10, (t) => rail(0.089 + 0.81 * t, 0.127, 8.5), 0.61);
     m.tube(
       "frame",
       9,

@@ -426,7 +426,7 @@ export async function sitting(id: Sitting) {
     if (id === "kaia") braids(m, true);
     facialHair(m, surface, id === "canyon");
     piercing(m, front);
-    ports(m, front, id === "ren" || id === "canyon" ? id : undefined);
+    ports(m, front, id === "ren" || id === "canyon" ? id : undefined, surface);
     if (id === "nia" || id === "kai" || id === "sol" || id === "koa") inlays(m, surface);
     m.remount = undefined;
     signatureGarments(m, id);
