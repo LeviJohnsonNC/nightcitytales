@@ -199,6 +199,12 @@
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto;
   }
+  .hm-top:has(.hm-views) .hm-purse {
+    max-height: clamp(88px, 100dvh - 480px, 28dvh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    pointer-events: auto;
+  }
 }
 .hm-purse {
   display: grid;
@@ -1401,6 +1407,35 @@
   .hm-tools {
     flex: 1;
     max-width: max-content;
+  }
+  /* Share one row in landscape so the room keeps its walking space. */
+  .hm-top:has(.hm-views) {
+    grid-template-areas: "views tools" "money .";
+    grid-template-columns: clamp(220px, 34vw, 280px) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .hm-top:has(.hm-views) .hm-purse {
+    width: 100%;
+  }
+  .hm-top:has(.hm-views) .hm-tools {
+    max-width: 100%;
+    justify-self: stretch;
+    justify-content: flex-end;
+    margin-inline: 0;
+    flex-wrap: nowrap;
+  }
+  .hm-top:has(.hm-views) .hm-tools > .hm-icon {
+    width: 38px;
+    min-width: 30px;
+  }
+  .hm-top:has(.hm-views) .hm-loading {
+    position: static;
+    grid-area: 2 / 2;
+    align-self: center;
+    max-height: 100%;
+    overflow: hidden;
+    padding: 0.25rem;
+    font-size: 0.875rem;
   }
   /* Keep the reply field and the controls on screen even with a
      temporary message. The money panel can scroll independently. */

@@ -1349,6 +1349,14 @@
   opacity: 0.55;
   cursor: wait;
 }
+@media (min-width: 480px) and (max-height: 500px) {
+  .hm-views .life-home-switch button {
+    min-height: 44px;
+    gap: 0.25rem;
+    padding-inline: 0.2rem;
+    font-size: 0.875rem;
+  }
+}
 @media (hover: hover) {
   .life-home-switch button[aria-pressed="false"]:enabled:hover {
     background: #244044;

@@ -268,11 +268,6 @@ function Over({
       data-clear={clear || undefined}
       data-decorating={decorating || undefined}
     >
-      {!seen.ready && (
-        <p className="hm-loading" role="status">
-          {planOf(seen.home.plan).line}
-        </p>
-      )}
       {seen.before && <p className="hm-before">The night you moved in</p>}
       <div className="hm-dark" data-on={seen.dark || undefined} />
       <div
@@ -385,6 +380,11 @@ function Over({
           </button>
           {leave}
         </div>
+        {!seen.ready && (
+          <p className="hm-loading" role="status">
+            {planOf(seen.home.plan).line}
+          </p>
+        )}
       </div>
       {clear && (
         <div className="hm-back">

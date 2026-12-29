@@ -99,8 +99,11 @@ test("switching between Scene and Your place keeps the draft and clock", async (
   expect(box.y + box.height).toBeLessThanOrEqual(passage.y);
   await axe(page, ".life-home-switch");
   await draft.fill("Check the hallway.");
+  // Navigation must work even while the 3D room is still loading.
+  // The powered room test below exercises the same switch after startup.
+  await page.route("**/images/combat/places/grain.webp", () => {});
   await room.press("Enter");
-  await expect(button(page, "Project Night City")).toBeEnabled({ timeout: 50000 });
+  await expect(page.locator(".hm-room canvas")).toBeVisible();
   await expect(view).toBeInViewport({ ratio: 0.98 });
   await expect(scene).toHaveAttribute("aria-pressed", "false");
   await expect(room).toHaveAttribute("aria-pressed", "true");
