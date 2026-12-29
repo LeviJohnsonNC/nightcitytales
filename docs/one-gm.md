@@ -124,8 +124,9 @@ Commitments, and what is between them on the person in Contacts.
 
 ### Somebody who trusts them
 
-Parts 1, 2 and 3 of [the people plan](people-loop-plan.md). The friend can go all the way, and somebody met by chance as far as
-trust (`furthestWith`, over `people-closer.json`, `houseRule: true`). The other five are not switched on yet.
+Parts 1 to 3 of [the people plan](people-loop-plan.md) and the first half of part 4. The friend, the fixer and the ripperdoc can
+go all the way, and somebody met by chance as far as trust (`furthestWith`, over `people-closer.json`, `houseRule: true`). The
+landlord, the old flame and the enemy are not switched on yet.
 
 - **Moments.** Six things two people can have been through: their trouble, a kept word, something found out, a good evening,
   a fight, a job. `closerNow` (`features/campaign/closer.ts`) reads them off rows that are there anyway, each time a campaign is
@@ -137,9 +138,13 @@ trust (`furthestWith`, over `people-closer.json`, `houseRule: true`). The other 
 - **Going to see them.** A friend nobody has given an address lives in a made-up room right by the player, so "take it to
   Nnamdi" gets there.
 - **Once a week** they do one thing, by what they are good at (`features/life/friendOps.ts`): patch the player up, find a way
-  round something on the job, or come when called to a standoff. `offerOf` is the one place that says whether they would and why
+  round something on the job, or come when called to a standoff. A fixer and a ripperdoc do it for who they are instead
+  (`favours.roles`): the fixer has whichever gang or firm is nearest to coming for the player take two steps back, and the
+  ripperdoc puts a lasting injury right for nothing, in their chair, or keeps the chair for the next thing fitted so that it
+  costs no days (`chair_waits`, a campaign flag, spent by the install). `offerOf` is the one place that says whether they would and why
   not. Gone cold, it is all shut until things are put right.
-- **Their trouble** starts by day 2 or 3 and its parts come on their days (`dueForSure`). Talking to them about it makes it what
+- **Their trouble** starts by day 2 or 3 for the friend, day 6 for the fixer and day 8 for the ripperdoc, and its parts come on
+  their days (`dueForSure`, one person a day, whoever was always going to be first). Talking to them about it makes it what
   the scene is about, however loud the week is (`onTheirTrouble`).
 - **Beside the player in a fight** they [talk, and once they would bleed for the player there is a move for
   two](skirmish.md#people-beside-you). The one who came along and the one who stepped in are the same here.
@@ -150,16 +155,20 @@ trust (`furthestWith`, over `people-closer.json`, `houseRule: true`). The other 
   player did (a broken word, or harm). Then a warning on the page and on their card, with a day on it, and feelings that come
   back up in time end it for good. Otherwise they turn, and the week has their grudge in it. The GM is told where it stands
   (`now` on the contact) and decides none of it.
-- **Their night.** Some days after they would bleed for the player, the friend asks them along on something of their own, and
-  days later on another, each once (`life/theirNight.ts`, `nights` in `people-closer.json`). It comes ahead of any other work,
+- **Their night.** Some days after they would bleed for the player, somebody asks them along on something of their own: the
+  friend twice, days apart, the fixer and the ripperdoc once each, and never two people's within days of each other
+  (`life/theirNight.ts`, `nights` in `people-closer.json`). It comes ahead of any other work,
   from them, and nobody pays. Each is a whole [big job](#the-big-jobs) built from its id like
-  [the ones the game puts together](#the-ones-the-game-puts-together), in `engine/theirs/`, written for each of the six friends
-  and whatever they are good at. The friend is somebody in it and the one beside the player at once (`Story.brings`): told to the
+  [the ones the game puts together](#the-ones-the-game-puts-together), in `engine/theirs/`, written for each of the six friends, fixers
+  and ripperdocs and whatever they are good at. The ripperdoc's starts in the rooms they really work out of (`at` in the id). They are somebody in it and the one beside the player at once (`Story.brings`): told to the
   GM as one person, in every fight, and it can be finished if they go down or die. It waits for a quarrel, a bed or trouble to be
   over. Turning it down costs a step of how they feel.
 - **Family** is having been there for it: an ending marked `there`, read off the job's own receipt (`nightsThere`). Nothing else
-  gets there and it is no short cut. What stays is a move the friend showed them ([in fights](skirmish.md#people-beside-you))
-  and something for the home, whatever becomes of the friend.
+  gets there and it is no short cut. What stays is by who they are (`stays`, said on their page): a move the friend showed them, or
+  what a ripperdoc left in their chest ([in fights](skirmish.md#people-beside-you), `leftBy`), and from any of them something
+  for the home. Those are the player's whatever becomes of whoever it was. A fixer who is family has asked around before every
+  job but their own, which starts with one way round found (`asksAround`, `lifeHookOps.ts`), for as long as they are alive and
+  things are right between them.
 - **Keep it a surprise.** What is in those nights is not written down in any doc, commit or pull request.
 - **What is next.** `whatIsNext` says the nearest real thing at bedtime and after a job, or nothing.
 

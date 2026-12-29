@@ -49,7 +49,13 @@ export type Lived = {
   through: readonly { name: string; state: ArcState }[];
   /** Whose night they were there for, first to last: who it was, which of the things people
    * give them it came with, and what was said about it. */
-  nights: readonly { name: string; kind: number; says: string; day: number | null }[];
+  nights: readonly {
+    name: string;
+    role: "friend" | "fixer" | "ripperdoc";
+    kind: number;
+    says: string;
+    day: number | null;
+  }[];
   truths: number;
   places: number;
 };
@@ -244,9 +250,15 @@ export function trophiesFor(life: Lived): Given[] {
   if (friend)
     give("t_photo", line(when(friend.state.lastDay), `You and ${friend.name}, once it was over`));
 
-  const [night, another] = life.nights;
-  if (night)
-    give("t_theirs", line(`From ${night.name}`, when(night.day), night.says), { kind: night.kind });
+  const [night, another] = life.nights.filter((n) => n.role === "friend");
+  const from = (role: "fixer" | "ripperdoc") => life.nights.find((n) => n.role === role);
+  for (const [good, theirs] of [
+    ["t_theirs", night],
+    ["t_fixers", from("fixer")],
+    ["t_docs", from("ripperdoc")],
+  ] as const)
+    if (theirs)
+      give(good, line(`From ${theirs.name}`, when(theirs.day), theirs.says), { kind: theirs.kind });
   if (another)
     give("t_key", line(when(another.day), `To ${another.name}’s. You don’t have to knock`));
 

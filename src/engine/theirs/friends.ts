@@ -4,7 +4,7 @@ import type { MadeUpRoom } from "../indoors";
 import type { FightGround } from "../outdoors";
 import type { PersonLook } from "../personLook";
 
-type Spot = {
+export type Spot = {
   name: string;
   placeKey: string;
   room?: MadeUpRoom;
@@ -66,7 +66,7 @@ export type Own = {
 
 const HOUR = ["lamps", "neon", "dark"] as const;
 type Things = MadeUpRoom["things"];
-const room = (
+export const room = (
   name: string,
   kind: MadeUpRoom["kind"],
   things: Things,

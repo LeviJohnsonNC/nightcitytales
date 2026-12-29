@@ -7,6 +7,7 @@
  */
 
 import {
+  calledBy,
   canAsk,
   getSkill,
   hookAskSpec,
@@ -28,6 +29,7 @@ import {
   BROKER_DEFAULT_SKILL_LEVEL,
   BROKER_DEFAULT_STAT,
   type HookAsk,
+  type JobPart,
   type Opposition,
   nextLead,
   storyNow,
@@ -57,6 +59,7 @@ import {
 import { rememberDeclined } from "@/features/campaign/worldTick";
 import { spendReady } from "@/features/campaign/homeReady";
 import { addToTally } from "@/features/campaign/tally";
+import { hasTurned } from "@/features/campaign/friendState";
 import { keyOf } from "@/features/campaign/people";
 import type { LifeBundle } from "./lifeBundleOps";
 
@@ -131,21 +134,45 @@ export async function acceptHook(bundle: LifeBundle): Promise<void> {
 async function startTheClock(bundle: LifeBundle, hook: LifeHook): Promise<void> {
   const { campaign, clock } = bundle;
   const story = storyOf(hook.missionId);
+  const { ready } = bundle.home;
+  // A fixer who is family has asked around. Nobody has to when it is one of their own nights.
+  const ahead = readTheirId(hook.missionId) ? null : asksAround(bundle);
+  // Read up before there was a job, it was this one they were reading about.
+  const most = (ahead ? 1 : 0) + (ready?.learn ? 1 : 0);
+  /** What they set out knowing, for as long as there is anything to know. */
+  const knows: string[] = [];
+  const used = async () => {
+    if (ahead && knows.length)
+      await appendCampaignEvent({
+        campaign_id: campaign.id,
+        type: "life_action",
+        summary: `${calledBy(ahead.name)} had already asked around. ${knows[0]}`,
+        data: { ahead: ahead.key, day: clock.day },
+      });
+    if (ready?.learn && knows.length === most) await spendReady(campaign.id, ready, hook.missionId);
+  };
   if (story) {
-    const { ready } = bundle.home;
-    // Read up before there was a job, it was this one they were reading about.
-    const lead = ready?.learn
-      ? nextLead(story, storyNow(story, [], clock.day), { placeKey: "" })
-      : null;
-    await startTheStory(campaign.id, story, clock.day, lead?.step.id ?? null);
-    if (lead && ready) await spendReady(campaign.id, ready, hook.missionId);
-    return;
+    const hinted: string[] = [];
+    while (hinted.length < most) {
+      const move = { missionId: story.id, day: clock.day, hinted };
+      const lead = nextLead(story, storyNow(story, [move], clock.day), { placeKey: "" });
+      if (!lead?.step.hint || hinted.includes(lead.step.id)) break;
+      hinted.push(lead.step.id);
+      knows.push(lead.step.hint);
+    }
+    await startTheStory(campaign.id, story, clock.day, hinted);
+    return used();
   }
   const told = JOB_TOLD.filter((ask) => hook.terms.learned.includes(ask));
-  const { ready } = bundle.home;
-  const file = ready?.learn ? jobFile(hook.mission) : null;
-  // Read up before there was a job, it was this one they were reading about.
-  const word = file && nextToLearn(jobNow(file, [], clock.day), false);
+  const file = jobFile(hook.mission);
+  const learned: JobPart[] = [];
+  while (file && learned.length < most) {
+    const move = { missionId: hook.missionId, day: clock.day, learned };
+    const word = nextToLearn(jobNow(file, [move], clock.day), false);
+    if (!word) break;
+    learned.push(word.part);
+    knows.push(word.knack);
+  }
   await appendCampaignEvent({
     campaign_id: campaign.id,
     type: LEDGER_EVENTS.jobMoved,
@@ -154,11 +181,21 @@ async function startTheClock(bundle: LifeBundle, hook: LifeHook): Promise<void> 
       missionId: hook.missionId,
       day: clock.day,
       ...(told.length && { told }),
-      ...(word && { learned: [word.part] }),
+      ...(learned.length && { learned }),
     }) as unknown as Json,
   });
-  if (word && ready) await spendReady(campaign.id, ready, hook.missionId);
+  await used();
 }
+/** The fixer, once they are family and nothing is wrong between them (`people-closer.json`'s
+ * `stays`). */
+const asksAround = (bundle: LifeBundle) =>
+  bundle.closer.find(
+    (c) => c.role === "fixer" && c.step === "family" && !c.cold && !troubledBy(bundle, c.key),
+  );
+const troubledBy = (bundle: LifeBundle, key: string) => {
+  const npc = bundle.npcs.find((n) => keyOf(n) === key);
+  return !npc || hasTurned(npc);
+};
 
 /**
  * Turn the offer down (or let it go cold). The campaign goes back to living. False

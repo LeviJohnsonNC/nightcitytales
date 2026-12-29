@@ -2379,6 +2379,10 @@
     "heals": 8,
     "far": 24
   },
+  "kick": {
+    "note": "What a ripperdoc who would bleed for the player left in their chest. Once a fight, whatever should have put them down leaves them on their feet with `hp` instead, and nothing puts them down before they have had another turn.",
+    "hp": 6
+  },
   "pairs": {
     "note": "What two people who would bleed for each other do together, once a fight, for `cost` actions of the player's and the friend's turn, or one action of theirs when they do as they are told. `trigger`: both of them fire at the same person, the friend first, which leaves them lined up for the player. `bruiser`: they run in and hit somebody from within `reach` turns of running, who loses their footing, and the player fires. `wirehead`: somebody's gun stops working, or whatever else they have throws them off balance, and the player fires. `sawbones`: they get to the player from as far as that, put `heals` back in both of them, and nobody hits either of them well until the player's next turn.",
     "cost": { "trigger": 1, "bruiser": 1, "sawbones": 2, "wirehead": 2 },

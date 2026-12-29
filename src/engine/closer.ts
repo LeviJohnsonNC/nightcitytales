@@ -21,9 +21,9 @@ export const STEPS = ["know", "trust", "bleed", "family"] as const;
 export type CloserStep = (typeof STEPS)[number];
 export const isStep = (s: unknown): s is CloserStep => STEPS.some((x) => x === s);
 
-export type FavourKind = "patch" | "look" | "come";
-export const isFavourKind = (w: unknown): w is FavourKind =>
-  w === "patch" || w === "look" || w === "come";
+export const FAVOURS = ["patch", "look", "come", "call", "chair"] as const;
+export type FavourKind = (typeof FAVOURS)[number];
+export const isFavourKind = (w: unknown): w is FavourKind => FAVOURS.some((x) => x === w);
 
 const fill = (text: string, name: string) => text.replaceAll("{name}", name);
 
@@ -111,6 +111,9 @@ export function hintFor(input: {
 
 /** When somebody asks the player along on a night of their own. */
 export const THEIR_NIGHTS = data.nights;
+/** What the player has for good from somebody who is family, by who that is to them. */
+export const staysSays = (role: string | null | undefined, name: string): string | null =>
+  role && role in data.stays && role !== "note" ? fill(data.stays[role as "friend"], name) : null;
 
 /** Days in a bed for somebody who went down beside the player. */
 export const daysLaidUp = (saved: boolean): number =>
@@ -125,11 +128,15 @@ export type Favour = {
   gm: string;
 };
 export const FAVOUR_EVERY: number = data.favours.every;
-export function favourFor(goodAt: GoodAt, name: string): Favour {
-  const from = data.favours[goodAt];
+/** How far one of a fixer's calls sets somebody back. */
+export const CALL_SEGMENTS: number = data.favours.roles.fixer.segments;
+/** By who they are to the player where that has a thing of its own, and otherwise by what they
+ * are good at. */
+export function favourFor(goodAt: GoodAt, name: string, role?: string | null): Favour {
+  const own = role === "fixer" || role === "ripperdoc" ? data.favours.roles[role] : null;
+  const { what, minutes, gm, ...from } = own ?? data.favours[goodAt];
   return {
-    ...from,
-    what: from.what as FavourKind,
+    ...{ what: what as FavourKind, minutes, gm },
     name: fill(from.name, name),
     says: fill(from.says, name),
   };

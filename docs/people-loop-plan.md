@@ -1,7 +1,8 @@
 # People, all the way up
 
 A plan, written 2026-12-29 at the owner's request and revised the same day after checking it against the code
-([what that changed](#what-a-second-look-changed)). **Parts 1, 2 and 3 are built** ([how](one-gm.md#somebody-who-trusts-them)). The owner has not said they have played any of them. Nothing after them is built, and after part 3 the owner decides whether anything is. Each part is its own pull request and waits for
+([what that changed](#what-a-second-look-changed)). **Parts 1, 2 and 3 are built, and the first half of part 4** ([how](one-gm.md#somebody-who-trusts-them)): the fixer and the
+ripperdoc. The owner asked for part 4 on 2026-12-29, and has not said they have played any of it. Each part is its own pull request and waits for
 the owner to have played the one before.
 
 ## What it is for
@@ -124,6 +125,28 @@ The friend only, up to "They trust you".
 
 The fixer, the ripperdoc, the landlord and the old flame, on what worked. Each needs a favor the game doesn't already give,
 settled before the writing starts. Their own nights, two at a time. People who know each other.
+
+In two pull requests: the fixer and the ripperdoc first (built), then the landlord, the old flame and people who know each
+other. One night each, where the friend has two. The favors, settled before any of it was written:
+
+| Who           | What they do once a week                                                                                                         | Why it isn't there already                                                      |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| **Fixer**     | Makes a call. Whichever gang or firm is nearest to coming for you takes two steps back. Never the police.                        | Nothing else moves one of those clocks back except writing about them           |
+| **Ripperdoc** | Opens up for you. What a fight left you with is put right for nothing, or the next thing they fit costs you no days.             | It costs money and hours, and an implant costs days, however well they like you |
+| **Landlord**  | Tells whoever is asking that nobody of that name lives there. Something with a day on it, the rent first, waits about a week.    | Nothing with a day on it can be put off                                         |
+| **Old flame** | An evening that gives back some Humanity past the point where home stops. Not a romance: somebody who remembers you from before. | Home only gives back about half of what chrome took                             |
+
+And what stays once they are family: a fixer has asked around before every job, so the player starts it knowing one way round.
+A ripperdoc leaves something in the player's chest: once a fight, what should put them down doesn't. The other two are settled
+with their nights.
+
+**Done when**
+
+- Their troubles come one after the other and none is late, over 600 made-up campaigns: the friend's, then the fixer's, then
+  the ripperdoc's.
+- Every one of the twelve people can be played from being asked to family in the real turns, and no two nights come on top of
+  each other.
+- Each favor moves something the player can point to, or is refused in words.
 
 ### Part 5: the one who wants you dead
 
