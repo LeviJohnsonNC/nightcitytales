@@ -239,6 +239,7 @@ describe("turn operations are free of React", () => {
 
   it("finds the ops modules", () => {
     expect(opsModules.map(shortName).sort()).toEqual([
+      "features/creator/saveOps.ts",
       "features/downtime/downtimeOps.ts",
       "features/life/gm/gmFightOps.ts",
       "features/life/gm/gmTurnOps.ts",

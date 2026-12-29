@@ -3,7 +3,6 @@ import { dwellerOf } from "@/features/home/dweller";
 import { exampleFor } from "@/features/likeness/examples";
 import { playerFigure } from "@/features/play/encounterModel";
 import { readPersonLook } from "@/engine/personLook";
-import { STEP_IDS } from "@/features/chargen/steps";
 import type { FullCharacter } from "@/lib/backend";
 import { draftStateFromCharacter, stateFromCharacter } from "../characterState";
 
@@ -125,12 +124,6 @@ describe("a saved character becomes wizard state", () => {
     const state = stateFromCharacter(character({ roleAbility: null }));
     expect(state.roleAbility).not.toBeNull();
     expect(state.roleAbility?.id).toBeTruthy();
-  });
-
-  it("opens every step, so a finished character is not locked out of its own sheet", () => {
-    const state = stateFromCharacter(character());
-    expect(state.visited).toEqual([...STEP_IDS]);
-    expect(state.step).toBe("review");
   });
 });
 

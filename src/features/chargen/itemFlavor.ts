@@ -105,38 +105,6 @@ export const ITEM_FLAVOR: Record<string, string> = {
   video_camera: `Glass, lens, and storage: the Media's oldest weapon. Point it at the thing they told you not to point it at. Footage has toppled more Night City execs than bullets have.`,
 };
 
-/**
- * In-voice descriptions for the specific weapons behind a catalog category
- * (e.g. Light Melee Weapon → Combat Knife or Tomahawk). Keyed by the exact
- * variant string printed in src/data/rules/catalog.json → weapons[].variants.
- * These add colour only: every stat still comes from the parent catalog row.
- */
-export const VARIANT_FLAVOR: Record<string, string> = {
-  // Light Melee Weapon
-  "Combat Knife": `Short, balanced, and boring enough that nobody looks twice at it. A combat knife rides in a boot or a sleeve, clears a zip-tie, opens a ration pack, and goes into a throat without a sound.`,
-  Tomahawk: `A hatchet built for hands, not firewood. Heavier at the head than a knife, so it bites deeper and sticks, and it throws well enough that some people never bother closing the distance.`,
-
-  // Medium Melee Weapon
-  "Baseball Bat": `The most deniable weapon in Night City. Nobody gets arrested for owning a bat. Long reach, plenty of swing, and a sound on impact you don't forget.`,
-  Crowbar: `A tool first, which is exactly why it works. It opens doors, vents, and crates all shift, then opens the guy who objects. Steel all the way through, impossible to break.`,
-  Machete: `A blade long enough to keep someone at arm's length and heavy enough to go through what's in the way. Cheap, common in the Badlands, and it cuts brush as happily as it cuts people.`,
-
-  // Heavy Melee Weapon
-  "Lead Pipe": `Two hands, no edge, all mass. A length of pipe costs nothing, comes off a wall in any abandoned block, and breaks bones through armour that shrugs off a knife.`,
-  Sword: `An anachronism that keeps proving itself. A two-handed blade is a statement about how the next thirty seconds are going to go, and in a city full of gunfire, nobody expects it.`,
-  "Spiked Bat": `A bat somebody improved with a fistful of nails. Same swing, same reach, worse outcome. Booster gangs love it because the damage it leaves is a signature.`,
-
-  // Very Heavy Melee Weapon
-  Chainsaw: `Loud before it touches anything, which is half the point. It's slow, it's heavy, it needs fuel, and the noise clears a room faster than the blade does.`,
-  Sledgehammer: `Built to break concrete, repurposed to break everything else. No edge to dull, no mechanism to fail. Swing it once and whatever it hits stops being structurally sound.`,
-  "Helicopter Blades": `Scrap-yard art: a rotor blade cut down and wrapped with a grip. Absurdly long, absurdly heavy, and it takes a whole doorway to swing in. Pure Nomad theatre with a lethal edge.`,
-  Naginata: `A curved blade on a long shaft, kept alive by Arasaka drill halls and the people who trained in them. Reach, precision, and a discipline that reads as very expensive.`,
-
-  // Bows & Crossbows
-  Bow: `Silent, serial-number-free, and the arrow is still there after. Slow between shots and it takes real arm to draw, but out where ammo costs more than food, that matters.`,
-  Crossbow: `The bow's patient cousin. Slower to load, but it holds at full draw all night, so you can sit on a doorway for an hour and still put a bolt through it.`,
-};
-
 /* ---- Gear: personal electronics, tools, and stage kit ---- */
 Object.assign(ITEM_FLAVOR, {
   agent: `Everyone's got one. A pocket AI that answers your calls, screens your contacts, digs through the data pools for you, and quietly tells you that jacket doesn't work. Lose it and you're nobody.`,
@@ -159,4 +127,52 @@ Object.assign(ITEM_FLAVOR, {
   vial_of_biotoxin: `A sealed vial of something that shouldn't exist outside a lab. 3d6, ignores armour entirely, and only a hard Resist Torture/Drugs keeps you upright. Handle it like it hates you.`,
   vial_of_poison: `Old-fashioned murder in a glass tube. 2d6 straight past armour unless they can tough it out. Quiet, deniable, and very hard to explain if you're searched.`,
   virtuality_goggles: `Lays NET imagery over the real world, so the data floats in the room with you. Netrunners love them. Wearing them while crossing a street is how people die.`,
+});
+
+// ---- Chrome that does its work outside a fight ----
+Object.assign(ITEM_FLAVOR, {
+  neural_link: `Wires your nerves to everything else in here. Half of what a ripperdoc sells plugs into it.`,
+  chipware_socket: `A slot in the back of your neck for chips. Change what you know by changing what's in it.`,
+  interface_plugs: `Plugs in your wrists, for machines. Guns, cars and decks stop needing your thumbs.`,
+  olfactory_boost: `Track somebody by smell, like a dog would. You will also smell the train.`,
+  braindance_recorder: `Records what you live through, feelings and all. There is a market for that.`,
+  skill_chip: `A Skill you never learned, slotted in and working. Take it out and you're you again.`,
+  pain_editor: `Badly hurt stops slowing you down. You'll have to look to see if you're bleeding.`,
+  cybereye: `An eye with room in it for better things. Any color you like.`,
+  chyron: `A small screen in the corner of your eye. Messages, maps, the game.`,
+  color_shift: `Your eyes, any color, whenever you feel like it.`,
+  microoptics: `See what's written on a grain of sand. Evidence hates it.`,
+  virtuality: `Lays the Net over the street in front of you. Mind the traffic.`,
+  microvideo: `Films whatever you look at, sound and all. Nobody sees a camera.`,
+  radiation_detector: `Shows you what glows and shouldn't. In the Hot Zone, that's most of it.`,
+  cyberaudio_suite: `Better ears, with room in them for more. Everything for hearing goes in here.`,
+  internal_agent: `Your phone, inside your head. Nobody can take it off you, and it never stops ringing.`,
+  sensor_array: `Room for five more things in your ears. Looks like antennae, because it is.`,
+  skinwatch: `The time, glowing under your skin. Cheap, and never lost.`,
+  techhair: `Hair that lights up in whatever color you're feeling.`,
+  subdermal_pocket: `A zipped pocket under your skin. Pat-downs don't find it.`,
+  hidden_holster: `A gun put away inside you. No coat needed, and no frisk finds it.`,
+  skin_weave: `Armor woven through your own skin. You can wear a dress to the shootout.`,
+  subdermal_armor: `Plates under your skin, as good as a good vest. It shows, a little.`,
+  toxin_binders: `Drugs and truth serum have to work a lot harder on you.`,
+  audiovox: `Your voice, rebuilt. Sing like somebody else, or sound like them on the phone.`,
+  gills: `Breathe underwater. In this bay, you'll want to rinse.`,
+  grafted_muscle_bone_lace: `Muscle and bone from a vat, laced into yours. You get bigger, and harder to kill.`,
+  implanted_linear_frame_sigma: `A steel frame built into your body. You could lift the front of a car.`,
+  implanted_linear_frame_beta: `The bigger frame. Very few people can carry it, and doors are a problem.`,
+  multioptic_mount: `Room for five more eyes. People will not look at you the same way.`,
+  standard_hand: `A plain steel hand. Holds a cup, holds a gun, never gets cold.`,
+  quick_change_mount: `Take your arm off and put on another one, in seconds.`,
+  subdermal_grip: `Your palm talks to a smart gun. No plugs, no wire.`,
+  tool_hand: `Screwdriver, wrench and drill in your fingers. You'll never look for one again.`,
+  cyberarm_cyberdeck: `A whole cyberdeck folded into your forearm. Hands stay free, and nobody can steal it.`,
+  cyberarm_techscanner: `Finds what's wrong with a machine by holding your arm near it.`,
+  shoulder_cam: `A little camera that sits up on your shoulder and folds flat when they look.`,
+  plastic_covering: `Colored shell for a steel limb. Bright, smooth and nobody's idea of skin.`,
+  realskinn_covering: `Skin for a steel limb. Good enough that a date won't notice.`,
+  superchrome_covering: `Mirror finish for a steel limb. The whole room sees itself in you.`,
+  cyberleg: `A steel leg with room in it. Jumping, climbing and kicking start here.`,
+  standard_foot: `A plain steel foot. Fits a normal shoe, wears through them faster.`,
+  grip_foot: `Climb as fast as you walk. Walls become a way out.`,
+  web_foot: `Swim as fast as you walk. The bay is still the bay.`,
 });

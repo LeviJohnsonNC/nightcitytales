@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Dices } from "lucide-react";
 import { AGE_MAX, AGE_MIN, HANDLES, SEXES, sexLabel } from "@/engine";
+import { HANDLE_LONGEST } from "@/features/chargen/handleSuggestions";
 import { useChargenStore } from "@/features/chargen/store";
 import { ageNow, faceNow, outfitNow, walkIn } from "./answers";
 import { outfitStill } from "./pictures";
@@ -31,7 +32,7 @@ export function Who() {
             <input
               id="handle"
               value={state.handle}
-              maxLength={24}
+              maxLength={HANDLE_LONGEST}
               autoComplete="off"
               autoCapitalize="words"
               spellCheck={false}

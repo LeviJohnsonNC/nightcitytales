@@ -1,6 +1,5 @@
 import { useEffect, useRef } from "react";
-import { appendRoll } from "@/features/chargen/rollLogStore";
-import { useChargenStore } from "@/features/chargen/store";
+import { appendRoll, useChargenStore } from "@/features/chargen/store";
 import { HoloDie } from "@/features/dice/HoloDie";
 import type { Decision } from "./dice";
 import { nextPin } from "./scenes";

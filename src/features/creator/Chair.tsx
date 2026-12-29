@@ -10,12 +10,16 @@ import { NCAmp } from "@/features/music/ncamp/NCAmp";
 import { useGameMusic } from "@/features/music/useGameMusic";
 import { useMinWidth } from "@/hooks/use-min-width";
 import { ageNow, walkIn, youOf } from "./answers";
+import { Carry } from "./Carry";
 import { takePicture } from "./camera";
+import { Chrome } from "./Chrome";
 import { decide } from "./dice";
 import { From } from "./From";
 import { figureOfNow } from "./figureLook";
 import { File, useStory } from "./File";
-import { fixerLine } from "./lines";
+import { Filed } from "./Filed";
+import { Home } from "./Home";
+import { saidTo, sitterNow } from "./lines";
 import { Look } from "./Look";
 import { Loop } from "./Loop";
 import { Meet } from "./Meet";
@@ -27,6 +31,8 @@ import { nightOf } from "@/engine";
 import { nightBeat, nightNow, originNow, wantNow } from "./past";
 import { Pic } from "./Pic";
 import {
+  addressPicture,
+  clinicPicture,
   fixerPictures,
   nightPicture,
   originPicture,
@@ -45,7 +51,7 @@ import {
   askNow,
   isOf,
   showingNow,
-  sitDown,
+  startOver,
   step,
   takeRole,
   throwDice,
@@ -53,6 +59,7 @@ import {
   within,
 } from "./seat";
 import { closeStage, theStage } from "./stage";
+import { homeNow } from "./street";
 import { Tray } from "./Tray";
 import { Skills } from "./Skills";
 import { Want } from "./Want";
@@ -61,8 +68,9 @@ import { Who } from "./Who";
 import "@/features/chargen/interview.css";
 import "./chair.css";
 import "./past.css";
+import "./street.css";
 
-const PAGE: Record<PageId, () => React.JSX.Element | null> = {
+const PAGE: Record<Exclude<PageId, "file">, () => React.JSX.Element | null> = {
   meet: Meet,
   who: Who,
   role: Role,
@@ -75,11 +83,14 @@ const PAGE: Record<PageId, () => React.JSX.Element | null> = {
   skills: Skills,
   night: Night,
   end: ReadBack,
+  chrome: Chrome,
+  carry: Carry,
+  home: Home,
 };
 
 /** What is behind the page: the room it happens in, a blur of what is being picked, or where
  * whatever is being told happened. */
-function useBehind(page: PageId): Picture & { blur?: boolean } {
+function useBehind(page: PageId): Picture & { blur?: boolean; plays?: string | null } {
   const state = useChargenStore();
   const { front, card, came } = useSeat();
   const { castPlan, roleId } = state;
@@ -101,6 +112,12 @@ function useBehind(page: PageId): Picture & { blur?: boolean } {
       return page === "end" && origin ? originPicture(origin) : room;
     case "want":
       return page === "end" && want ? wantPicture(want) : room;
+    case "chrome": {
+      const { film, ...clinic } = clinicPicture();
+      return { ...clinic, plays: film };
+    }
+    case "home":
+      return { ...addressPicture(homeNow(state)), blur: true };
     default:
       return room;
   }
@@ -113,23 +130,34 @@ function useBehind(page: PageId): Picture & { blur?: boolean } {
  * and along the bottom the way back, the music, the dice, how far you have come and the
  * one lit button. The button never moves, and Enter presses it.
  */
-export function Chair() {
+export function Chair({
+  leave,
+  unsaved = false,
+}: {
+  /** Out of the chair with whoever they have made, where there is an account to keep them on. */
+  leave?: (to: "play" | "roster") => void;
+  /** The last answer could not be kept. */
+  unsaved?: boolean;
+}) {
   useGameMusic();
   const state = useChargenStore();
   const seat = useSeat();
-  const { page, photo, looking, painting, throwing, landed, turned } = seat;
+  const { page, photo, looking, painting, trouble, throwing, landed, turned, leaving } = seat;
   const wide = useMinWidth(1000);
   const photographed = isOf(photo, state);
   const showing = showingNow(state, seat);
   const ask = askOf(page, state, showing);
-  const line = fixerLine(page, state, { ...showing, turned, looking });
-  const fixer = state.castPlan?.picks.fixer;
-  const sitter = fixer ? findNpc(fixer) : undefined;
+  const line = saidTo(page, state, { ...showing, turned, looking });
+  const sitting = sitterNow(page, state);
+  const sitter = sitting ? findNpc(sitting) : undefined;
+  // The end of the story and the end of all of it have the whole table to themselves.
+  const whole = page === "end" || page === "file";
   const behind = useBehind(page);
 
   const [taking, setTaking] = useState(false);
   const [sure, setSure] = useState(false);
   const [fileOpen, setFileOpen] = useState(false);
+  const busy = taking || leaving !== null;
   const scene = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const opened = useRef(0);
@@ -183,9 +211,13 @@ export function Chair() {
     if (within()) return;
     if (now.page === "look" && !isOf(now.photo, store)) return void hold("door");
     if (now.page === "night" && !showingNow(store, now).morning) return void hold("morning");
-    if (now.page === "end" && now.card === CARDS.length) return sure ? sitDown() : setSure(true);
+    if (now.page === "carry" && !showingNow(store, now).filed) return void hold("file");
+    if (now.page === "file") {
+      if (leave) return void leave("play");
+      return sure ? startOver() : setSure(true);
+    }
     step(1);
-  }, [sure, hold]);
+  }, [sure, hold, leave]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -204,7 +236,7 @@ export function Chair() {
   }, [press]);
 
   const roll = () => {
-    if (page === "end" || (throwing && !landed)) return skipAll();
+    if (whole || (throwing && !landed)) return skipAll();
     throwDice(decide(page, useChargenStore.getState(), Math.random));
   };
 
@@ -236,14 +268,16 @@ export function Chair() {
     return () => clearTimeout(clear);
   }, [hung]);
 
-  const Scene = PAGE[page];
-  const name = page === "end" ? "Your story, read back" : SCENES.find((s) => s.id === page)!.name;
+  const Scene = page === "file" ? null : PAGE[page];
+  const film = fixerPictures(sitting).face;
+  const name = SCENES.find((s) => s.id === page)?.name ?? "Your story, read back";
   return (
     <div className="chair" data-page={page}>
       <div className="behind" aria-hidden>
         {behind.src && (
           <span key={behind.src} data-blur={behind.blur || undefined}>
             <Pic of={behind} sizes={behind.blur ? "50vw" : "100vw"} />
+            {behind.plays && <Loop src={behind.plays} />}
           </span>
         )}
       </div>
@@ -252,7 +286,7 @@ export function Chair() {
         {sitter && (
           <span className="say-face">
             <img src={npcArtwork(sitter)?.src} alt={fixerShortName(sitter.name)} />
-            {fixerPictures(fixer).face && <Loop src={fixerPictures(fixer).face!} />}
+            {film && <Loop src={film} />}
           </span>
         )}
         <p key={line.key} className="cg-say" aria-live="polite">
@@ -260,12 +294,13 @@ export function Chair() {
         </p>
       </header>
 
-      {!wide && page !== "meet" && page !== "end" && (
+      {!wide && page !== "meet" && !whole && (
         <>
           <button
             type="button"
             className="corner"
-            aria-label={`Your file. ${photoSays(photographed, state.handle, !!painting)}`}
+            data-trouble={!!trouble || undefined}
+            aria-label={`Your file. ${photoSays(photographed, state.handle, !!painting)}. ${trouble ?? ""}`}
             onClick={() => setFileOpen(true)}
           >
             <Photo />
@@ -282,16 +317,16 @@ export function Chair() {
         ref={scene}
         className="scene"
         key={page}
-        // The last page may be taller than a phone, and has nothing else on it to stop at.
-        tabIndex={page === "end" && seat.card === CARDS.length ? 0 : undefined}
+        // A page about all of them may be taller than a phone, with little on it to stop at.
+        tabIndex={page === "file" || (page === "end" && seat.card === CARDS.length) ? 0 : undefined}
       >
         <h1 ref={heading} tabIndex={-1} className="sr-only">
           {name}
         </h1>
-        <Scene />
+        {Scene ? <Scene /> : <Filed later={leave && (() => leave("roster"))} />}
       </main>
 
-      {wide && page !== "end" && (
+      {wide && !whole && (
         <aside className="file" aria-label="Your file">
           <File />
         </aside>
@@ -303,9 +338,20 @@ export function Chair() {
           <i className="flash" />
           <Photo caption={state.handle.trim()} />
           <Darkroom
-            again={() => useSeat.setState({ photo: null, painting: null, looking: false })}
+            // Before the door they can still change how they look. After it, it is the same them.
+            again={
+              page === "look"
+                ? () => useSeat.setState({ photo: null, painting: null, looking: false })
+                : () => void hold(photo.moment)
+            }
           />
         </div>
+      )}
+
+      {unsaved && (
+        <p className="unsaved" role="alert">
+          Your answers aren't saving. Check your connection.
+        </p>
       )}
 
       <nav className="dock" aria-label="Scene">
@@ -327,7 +373,7 @@ export function Chair() {
           className="tool dice"
           aria-label="Let the dice decide this scene"
           title="Let the dice decide this scene"
-          disabled={page === "end"}
+          disabled={whole}
           onClick={roll}
         >
           <Dices aria-hidden />
@@ -335,10 +381,16 @@ export function Chair() {
         <button
           type="button"
           className="go"
-          aria-disabled={!ask.ready || taking}
-          onClick={() => !taking && press()}
+          aria-disabled={!ask.ready || busy}
+          onClick={() => !busy && press()}
         >
-          {taking ? "Hold still…" : sure ? "Yes, start over" : ask.label}
+          {taking
+            ? "Hold still…"
+            : leaving === "play"
+              ? "The city is waking up…"
+              : sure
+                ? "Yes, start over"
+                : ask.label}
         </button>
       </nav>
 

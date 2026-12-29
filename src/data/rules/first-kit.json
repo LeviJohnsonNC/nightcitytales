@@ -1,0 +1,785 @@
+{
+  "houseRule": true,
+  "_source": "Ours, out of the book's own starting packages (gear-packages.json) and priced by the catalog. The book hands a Role everything on its list; here there is one purse, so a Role's list is packed for whoever it is and what they spent in the chair.",
+  "note": "Six slots, a few things that could be in each, the one the Role would rather have first. What is in their hands is whatever the way they work uses. It packs itself: the least of everything that has to be there, then better, slot by slot in the order of `first`, for as long as the money lasts. `must` is what somebody cannot do the work without, and nothing in the chair may cost so much that it, a gun and something to stop a bullet no longer fit. `fitted` is what goes in the slot instead once a piece of chrome does the job. `melee` is what a Role swings when it is not a sword. `sidearms` go on the belt of anybody who fights by hand.",
+  "slots": [
+    {
+      "id": "hands",
+      "name": "In your hands"
+    },
+    {
+      "id": "belt",
+      "name": "On your belt"
+    },
+    {
+      "id": "back",
+      "name": "On your back"
+    },
+    {
+      "id": "trade",
+      "name": "Your trade"
+    },
+    {
+      "id": "pocket",
+      "name": "A pocket"
+    },
+    {
+      "id": "other",
+      "name": "The other pocket"
+    }
+  ],
+  "first": ["hands", "back", "trade", "belt", "pocket", "other"],
+  "hands": {
+    "Handgun": ["vhp", "smg", "pistol"],
+    "Shoulder Arms": ["rifle", "shotgun", "vhp"],
+    "Melee Weapon": ["sword", "chainsaw", "machete"]
+  },
+  "sidearms": ["vhp", "smg", "pistol"],
+  "back": ["jack", "kevlar", "leathers"],
+  "pocket": ["agent", "radio", "burner"],
+  "phoneFitted": {
+    "item": "internal_agent",
+    "pocket": ["radio", "burner", "flashlight"]
+  },
+  "roles": {
+    "rockerboy": {
+      "hands": "Handgun",
+      "belt": ["teargas", "flashbang", "bat"],
+      "trade": ["guitar", "camera", "amp"],
+      "other": ["hypo", "glow", "flashlight"],
+      "melee": ["spiked", "chainsaw", "bat"]
+    },
+    "solo": {
+      "hands": "Handgun",
+      "belt": ["vhp", "flashbang", "shield", "knife"],
+      "trade": ["binoculars", "grapple", "flares"],
+      "other": ["hypo", "hypos", "carepak"]
+    },
+    "netrunner": {
+      "hands": "Handgun",
+      "belt": ["flashbang", "stun_gun", "knife"],
+      "trade": ["deck_goggles", "deck", "computer"],
+      "must": {
+        "trade": "deck"
+      },
+      "fitted": {
+        "item": "cyberarm_cyberdeck",
+        "trade": ["goggles", "bug_detector", "computer"]
+      },
+      "other": ["hypo", "picks", "flashlight"]
+    },
+    "tech": {
+      "hands": "Handgun",
+      "belt": ["flashbang", "pistol", "crowbar"],
+      "trade": ["tech_bag", "techtool_tape", "techtool"],
+      "other": ["mask", "flares", "tape"]
+    },
+    "medtech": {
+      "hands": "Handgun",
+      "belt": ["smoke", "shield", "knife"],
+      "trade": ["bag_hypo", "medscanner", "medtech_bag"],
+      "must": {
+        "trade": "medtech_bag"
+      },
+      "other": ["hypo", "cuffs", "flashlight"]
+    },
+    "media": {
+      "hands": "Handgun",
+      "belt": ["smoke", "stun_gun", "knife"],
+      "trade": ["both_tapes", "camera", "recorder"],
+      "other": ["binoculars", "grapple", "flashlight"]
+    },
+    "exec": {
+      "hands": "Handgun",
+      "belt": ["stun_gun", "flashbang", "knife"],
+      "trade": ["radios", "scrambler", "recorder"],
+      "other": ["hypo", "glasses", "carepak"]
+    },
+    "lawman": {
+      "hands": "Handgun",
+      "belt": ["heavy", "baton", "smoke", "knife"],
+      "trade": ["cuffs_radio", "radio", "cuffs"],
+      "other": ["hypo", "flashlight", "flares"]
+    },
+    "fixer": {
+      "hands": "Handgun",
+      "belt": ["heavy", "flashbang", "knife"],
+      "trade": ["burners", "bug_detector", "computer"],
+      "other": ["hypo", "picks", "mask"]
+    },
+    "nomad": {
+      "hands": "Handgun",
+      "belt": ["crowbar", "heavy", "flares"],
+      "trade": ["grapple_tool", "techtool", "rope"],
+      "other": ["hypo", "tent", "mask"],
+      "melee": ["machete", "sword", "knife"]
+    }
+  },
+  "options": {
+    "vhp": {
+      "name": "Very heavy pistol",
+      "items": [
+        {
+          "kind": "weapon",
+          "item": "very_heavy_pistol"
+        },
+        {
+          "kind": "ammunition",
+          "item": "basic_ammo",
+          "times": 3,
+          "type": "Bullet (Pistol)"
+        }
+      ]
+    },
+    "heavy": {
+      "name": "Heavy pistol",
+      "items": [
+        {
+          "kind": "weapon",
+          "item": "heavy_pistol"
+        },
+        {
+          "kind": "ammunition",
+          "item": "basic_ammo",
+          "times": 3,
+          "type": "Bullet (Pistol)"
+        }
+      ]
+    },
+    "pistol": {
+      "name": "Medium pistol",
+      "items": [
+        {
+          "kind": "weapon",
+          "item": "medium_pistol"
+        },
+        {
+          "kind": "ammunition",
+          "item": "basic_ammo",
+          "times": 2,
+          "type": "Bullet (Pistol)"
+        }
+      ]
+    },
+    "smg": {
+      "name": "SMG",
+      "items": [
+        {
+          "kind": "weapon",
+          "item": "smg"
+        },
+        {
+          "kind": "ammunition",
+          "item": "basic_ammo",
+          "times": 5,
+          "type": "Bullet (Pistol)"
+        }
+      ]
+    },
+    "rifle": {
+      "name": "Assault rifle",
+      "items": [
+        {
+          "kind": "weapon",
+          "item": "assault_rifle"
+        },
+        {
+          "kind": "ammunition",
+          "item": "basic_ammo",
+          "times": 5,
+          "type": "Bullet (Rifle)"
+        }
+      ]
+    },
+    "shotgun": {
+      "name": "Shotgun",
+      "items": [
+        {
+          "kind": "weapon",
+          "item": "shotgun"
+        },
+        {
+          "kind": "ammunition",
+          "item": "basic_ammo",
+          "times": 2,
+          "type": "Shotgun Shell"
+        }
+      ]
+    },
+    "sword": {
+      "name": "Sword",
+      "items": [
+        {
+          "kind": "weapon",
+          "item": "heavy_melee",
+          "variant": "Sword"
+        }
+      ]
+    },
+    "spiked": {
+      "name": "Spiked bat",
+      "items": [
+        {
+          "kind": "weapon",
+          "item": "heavy_melee",
+          "variant": "Spiked Bat"
+        }
+      ]
+    },
+    "chainsaw": {
+      "name": "Chainsaw",
+      "items": [
+        {
+          "kind": "weapon",
+          "item": "very_heavy_melee",
+          "variant": "Chainsaw"
+        }
+      ]
+    },
+    "machete": {
+      "name": "Machete",
+      "items": [
+        {
+          "kind": "weapon",
+          "item": "medium_melee",
+          "variant": "Machete"
+        }
+      ]
+    },
+    "bat": {
+      "name": "Baseball bat",
+      "items": [
+        {
+          "kind": "weapon",
+          "item": "medium_melee",
+          "variant": "Baseball Bat"
+        }
+      ]
+    },
+    "crowbar": {
+      "name": "Crowbar",
+      "items": [
+        {
+          "kind": "weapon",
+          "item": "medium_melee",
+          "variant": "Crowbar"
+        }
+      ]
+    },
+    "knife": {
+      "name": "Combat knife",
+      "items": [
+        {
+          "kind": "weapon",
+          "item": "light_melee",
+          "variant": "Combat Knife"
+        }
+      ]
+    },
+    "baton": {
+      "name": "Stun baton",
+      "items": [
+        {
+          "kind": "weapon",
+          "item": "stun_baton"
+        }
+      ]
+    },
+    "stun_gun": {
+      "name": "Stun gun",
+      "items": [
+        {
+          "kind": "weapon",
+          "item": "stun_gun"
+        }
+      ]
+    },
+    "shield": {
+      "name": "Bulletproof shield",
+      "items": [
+        {
+          "kind": "armor",
+          "item": "bulletproof_shield",
+          "on": "shield"
+        }
+      ]
+    },
+    "flashbang": {
+      "name": "Flashbang",
+      "items": [
+        {
+          "kind": "ammunition",
+          "item": "flashbang_ammo",
+          "times": 1,
+          "type": "Grenade"
+        }
+      ]
+    },
+    "smoke": {
+      "name": "Two smoke grenades",
+      "items": [
+        {
+          "kind": "ammunition",
+          "item": "smoke_ammo",
+          "times": 2,
+          "type": "Grenade"
+        }
+      ]
+    },
+    "teargas": {
+      "name": "Two teargas grenades",
+      "items": [
+        {
+          "kind": "ammunition",
+          "item": "teargas_ammo",
+          "times": 2,
+          "type": "Grenade"
+        }
+      ]
+    },
+    "jack": {
+      "name": "Light armorjack",
+      "items": [
+        {
+          "kind": "armor",
+          "item": "light_armorjack",
+          "on": "body"
+        },
+        {
+          "kind": "armor",
+          "item": "light_armorjack",
+          "on": "head"
+        }
+      ]
+    },
+    "kevlar": {
+      "name": "Kevlar",
+      "items": [
+        {
+          "kind": "armor",
+          "item": "kevlar",
+          "on": "body"
+        },
+        {
+          "kind": "armor",
+          "item": "kevlar",
+          "on": "head"
+        }
+      ]
+    },
+    "leathers": {
+      "name": "Leathers",
+      "items": [
+        {
+          "kind": "armor",
+          "item": "leathers",
+          "on": "body"
+        }
+      ]
+    },
+    "guitar": {
+      "name": "Guitar and amp",
+      "items": [
+        {
+          "kind": "gear",
+          "item": "electric_guitar_other_instrument"
+        },
+        {
+          "kind": "gear",
+          "item": "pocket_amplifier"
+        }
+      ]
+    },
+    "amp": {
+      "name": "Pocket amp",
+      "items": [
+        {
+          "kind": "gear",
+          "item": "pocket_amplifier"
+        }
+      ]
+    },
+    "camera": {
+      "name": "Video camera",
+      "items": [
+        {
+          "kind": "gear",
+          "item": "video_camera"
+        }
+      ]
+    },
+    "recorder": {
+      "name": "Audio recorder",
+      "items": [
+        {
+          "kind": "gear",
+          "item": "audio_recorder"
+        }
+      ]
+    },
+    "both_tapes": {
+      "name": "Camera and recorder",
+      "items": [
+        {
+          "kind": "gear",
+          "item": "video_camera"
+        },
+        {
+          "kind": "gear",
+          "item": "audio_recorder"
+        }
+      ]
+    },
+    "deck": {
+      "name": "Cyberdeck",
+      "items": [
+        {
+          "kind": "gear",
+          "item": "cyberdeck"
+        }
+      ]
+    },
+    "deck_goggles": {
+      "name": "Cyberdeck and goggles",
+      "items": [
+        {
+          "kind": "gear",
+          "item": "cyberdeck"
+        },
+        {
+          "kind": "gear",
+          "item": "virtuality_goggles"
+        }
+      ]
+    },
+    "goggles": {
+      "name": "Virtuality goggles",
+      "items": [
+        {
+          "kind": "gear",
+          "item": "virtuality_goggles"
+        }
+      ]
+    },
+    "computer": {
+      "name": "Computer",
+      "items": [
+        {
+          "kind": "gear",
+          "item": "computer"
+        }
+      ]
+    },
+    "bug_detector": {
+      "name": "Bug detector",
+      "items": [
+        {
+          "kind": "gear",
+          "item": "bug_detector"
+        }
+      ]
+    },
+    "tech_bag": {
+      "name": "Tech bag",
+      "items": [
+        {
+          "kind": "gear",
+          "item": "tech_bag"
+        }
+      ]
+    },
+    "techtool": {
+      "name": "Techtool",
+      "items": [
+        {
+          "kind": "gear",
+          "item": "techtool"
+        }
+      ]
+    },
+    "techtool_tape": {
+      "name": "Techtool and tape",
+      "items": [
+        {
+          "kind": "gear",
+          "item": "techtool"
+        },
+        {
+          "kind": "gear",
+          "item": "duct_tape",
+          "times": 3
+        }
+      ]
+    },
+    "medtech_bag": {
+      "name": "Medtech bag",
+      "items": [
+        {
+          "kind": "gear",
+          "item": "medtech_bag"
+        }
+      ]
+    },
+    "medscanner": {
+      "name": "Bag and medscanner",
+      "items": [
+        {
+          "kind": "gear",
+          "item": "medtech_bag"
+        },
+        {
+          "kind": "gear",
+          "item": "medscanner"
+        }
+      ]
+    },
+    "bag_hypo": {
+      "name": "Bag and two airhypos",
+      "items": [
+        {
+          "kind": "gear",
+          "item": "medtech_bag"
+        },
+        {
+          "kind": "gear",
+          "item": "airhypo",
+          "times": 2
+        }
+      ]
+    },
+    "cuffs_radio": {
+      "name": "Cuffs and a radio",
+      "items": [
+        {
+          "kind": "gear",
+          "item": "handcuffs",
+          "times": 2
+        },
+        {
+          "kind": "gear",
+          "item": "radio_communicator"
+        }
+      ]
+    },
+    "cuffs": {
+      "name": "Handcuffs",
+      "items": [
+        {
+          "kind": "gear",
+          "item": "handcuffs"
+        }
+      ]
+    },
+    "radios": {
+      "name": "Two radios",
+      "items": [
+        {
+          "kind": "gear",
+          "item": "radio_communicator",
+          "times": 2
+        }
+      ]
+    },
+    "radio": {
+      "name": "Radio",
+      "items": [
+        {
+          "kind": "gear",
+          "item": "radio_communicator"
+        }
+      ]
+    },
+    "scrambler": {
+      "name": "Scrambler",
+      "items": [
+        {
+          "kind": "gear",
+          "item": "scrambler_descrambler"
+        }
+      ]
+    },
+    "burners": {
+      "name": "Two burner phones",
+      "items": [
+        {
+          "kind": "gear",
+          "item": "disposable_cell_phone",
+          "times": 2
+        }
+      ]
+    },
+    "burner": {
+      "name": "Burner phone",
+      "items": [
+        {
+          "kind": "gear",
+          "item": "disposable_cell_phone"
+        }
+      ]
+    },
+    "agent": {
+      "name": "Agent",
+      "items": [
+        {
+          "kind": "gear",
+          "item": "agent"
+        }
+      ]
+    },
+    "binoculars": {
+      "name": "Binoculars",
+      "items": [
+        {
+          "kind": "gear",
+          "item": "binoculars"
+        }
+      ]
+    },
+    "grapple": {
+      "name": "Grapple gun",
+      "items": [
+        {
+          "kind": "gear",
+          "item": "grapple_gun"
+        }
+      ]
+    },
+    "grapple_tool": {
+      "name": "Grapple and techtool",
+      "items": [
+        {
+          "kind": "gear",
+          "item": "grapple_gun"
+        },
+        {
+          "kind": "gear",
+          "item": "techtool"
+        }
+      ]
+    },
+    "rope": {
+      "name": "Rope and tape",
+      "items": [
+        {
+          "kind": "gear",
+          "item": "rope_60m_yd"
+        },
+        {
+          "kind": "gear",
+          "item": "duct_tape"
+        }
+      ]
+    },
+    "hypo": {
+      "name": "Airhypo",
+      "items": [
+        {
+          "kind": "gear",
+          "item": "airhypo"
+        }
+      ]
+    },
+    "hypos": {
+      "name": "Two airhypos",
+      "items": [
+        {
+          "kind": "gear",
+          "item": "airhypo",
+          "times": 2
+        }
+      ]
+    },
+    "carepak": {
+      "name": "Personal carepak",
+      "items": [
+        {
+          "kind": "gear",
+          "item": "personal_carepak"
+        }
+      ]
+    },
+    "flashlight": {
+      "name": "Flashlight",
+      "items": [
+        {
+          "kind": "gear",
+          "item": "flashlight"
+        }
+      ]
+    },
+    "flares": {
+      "name": "Three road flares",
+      "items": [
+        {
+          "kind": "gear",
+          "item": "road_flare",
+          "times": 3
+        }
+      ]
+    },
+    "mask": {
+      "name": "Smog mask",
+      "items": [
+        {
+          "kind": "gear",
+          "item": "anti_smog_breathing_mask"
+        }
+      ]
+    },
+    "tape": {
+      "name": "Duct tape",
+      "items": [
+        {
+          "kind": "gear",
+          "item": "duct_tape"
+        }
+      ]
+    },
+    "picks": {
+      "name": "Lock picks",
+      "items": [
+        {
+          "kind": "gear",
+          "item": "lock_picking_set"
+        }
+      ]
+    },
+    "glow": {
+      "name": "Glow paint",
+      "items": [
+        {
+          "kind": "gear",
+          "item": "glow_paint",
+          "times": 3
+        }
+      ]
+    },
+    "glasses": {
+      "name": "Smart glasses",
+      "items": [
+        {
+          "kind": "gear",
+          "item": "smart_glasses"
+        }
+      ]
+    },
+    "tent": {
+      "name": "Tent and stove",
+      "items": [
+        {
+          "kind": "gear",
+          "item": "tent_and_camping_equipment"
+        }
+      ]
+    },
+    "tunes": {
+      "name": "Radio scanner",
+      "items": [
+        {
+          "kind": "gear",
+          "item": "radio_scanner_music_player"
+        }
+      ]
+    }
+  }
+}

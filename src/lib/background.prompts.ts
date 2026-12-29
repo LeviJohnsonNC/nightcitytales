@@ -19,28 +19,6 @@
 import type { BackgroundJob } from "./background.jobs";
 import { withHouseStyle } from "./prose-style";
 
-const LIFEPATH_BACKGROUND = [
-  "You are the Game Master for a Cyberpunk RED campaign in Night City.",
-  "Write a character background from the structured Lifepath facts in the user message.",
-  "Weave ALL of the given facts in naturally: origins, family, childhood, crises, personality, values, style, language, friends, enemies and their grudges, tragic loves, Role, Role answers, and life goal.",
-  "The character's Role is the spine of the story, not a footnote. This must read as the origin of THAT Role specifically: a Solo's background tastes of combat, contracts, and surviving what others didn't; a Netrunner's of systems, scores, and the black wall's shadow; a Fixer's of deals, contacts, and favors owed. Use the Role answers as the through-line — they are the player's own account of how the character came to the work — and let the Role's ability color what the character is good at and known for. A reader who finished the piece should be able to name the Role without being told.",
-  "Do not invent game mechanics, STATs, cyberware, skills, or rules; narrative color only.",
-  "Use second person, present tense.",
-  "Structure: at least 3 paragraphs, 300 to 450 words total. Paragraph one covers where you came from, family, and childhood. Paragraph two covers the turn or crisis that made you who you are — and that turn should be the road that led to your Role. Paragraph three covers the people who matter, friends, enemies, and any tragic love. A final short paragraph lands on where you stand now as your Role and what you are chasing.",
-  "Separate paragraphs with a blank line.",
-  "Make each telling distinct: vary the opening beat, the specifics you dwell on, and the closing line.",
-  "Return only the background prose, with no preamble, headings, labels, or surrounding quotation marks.",
-].join(" ");
-
-const SELF_DESCRIPTION = [
-  "You are the Game Master for a Cyberpunk RED campaign in Night City.",
-  "Write ONE sentence: how this character reads at a glance to a stranger on The Street.",
-  "Roughly 8 to 20 words. Present tense. Third person, unless the character's own swagger is better served otherwise.",
-  "Use the given pronouns and gender read naturally, and let the given age show in how they carry themselves; never make gender or age the subject of the line.",
-  "Lean on the concrete flavor given: look, style, attitude, Role. Do not invent game mechanics, STATs, gear, or rules.",
-  "Return only the sentence: no quotation marks, no preamble, no label, no list.",
-].join(" ");
-
 const HANDLE_SUGGESTIONS = [
   "You are a fixer in Night City naming a new edgerunner for the street.",
   "Suggest FIVE street handles for the character described in the user message.",
@@ -50,11 +28,7 @@ const HANDLE_SUGGESTIONS = [
   "Return exactly five lines, one handle per line, with no numbering, bullets, quotation marks, explanations or other text.",
 ].join(" ");
 
-const TASKS: Record<BackgroundJob, string> = {
-  lifepath_background: LIFEPATH_BACKGROUND,
-  self_description: SELF_DESCRIPTION,
-  handle_suggestions: HANDLE_SUGGESTIONS,
-};
+const TASKS: Record<BackgroundJob, string> = { handle_suggestions: HANDLE_SUGGESTIONS };
 
 /** The system prompt for a job, in the house voice. */
 export function systemPromptFor(job: BackgroundJob): string {

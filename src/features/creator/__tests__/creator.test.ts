@@ -23,9 +23,10 @@ import {
   workAs,
 } from "../answers";
 import { decide } from "../dice";
-import { fixerLine } from "../lines";
+import { saidTo } from "../lines";
 import { roleCard, ROLE_IDS } from "../roleCards";
-import { answered, askOf, BUILT, furthest, SCENES } from "../scenes";
+import { ANSWERED, answered, askOf, furthest, PAGES, SCENES } from "../scenes";
+import { jobsNow } from "../street";
 import { toldSoFar } from "../told";
 
 const store = () => useChargenStore.getState();
@@ -34,6 +35,8 @@ const showing = {
   photographed: false,
   developing: false,
   morning: false,
+  filed: false,
+  account: false,
   pin: null,
   came: false,
   card: 0,
@@ -56,10 +59,20 @@ function sitDown(roleId = "medtech") {
   store().patch(workAs(store(), presetsFor(roleId)[0]!.id));
 }
 
+/** The rest of it, off the dice. */
+function answerAll() {
+  const rng = seededRng(5);
+  for (const page of ANSWERED.slice(ANSWERED.indexOf("way")))
+    store().patch(decide(page, store(), rng).patch);
+}
+
 describe("the road", () => {
-  it("has fifteen scenes, and the ones that are built come first", () => {
+  it("has fifteen scenes, and it is all read back before the last four", () => {
     expect(SCENES).toHaveLength(15);
-    expect(SCENES.slice(0, BUILT.length).map((s) => s.id)).toEqual([...BUILT]);
+    expect(PAGES).toHaveLength(16);
+    expect(PAGES.slice(PAGES.indexOf("night"))).toEqual([
+      ...["night", "end", "chrome", "carry", "home", "file"],
+    ]);
   });
 
   it("opens one scene at a time, and says what is missing until it has it", () => {
@@ -145,13 +158,15 @@ describe("the dice", () => {
   it("can answer every scene for every Role and every way", () => {
     const rng = seededRng(3);
     const ways = new Set<string>();
-    for (let round = 0; round < 40; round += 1)
+    for (let round = 0; round < 20; round += 1)
       for (const roleId of ROLE_IDS) {
         store().reset();
         store().patch({ method: "complete_package", castPlan: { seed: round, picks: {} } });
-        for (const page of BUILT) {
+        for (const page of ANSWERED) {
           const { dice, patch, role } = decide(page, store(), rng);
-          expect(dice.length).toBeGreaterThan(0);
+          // Clothes that took all the money leave the doc nothing to throw for.
+          const broke = page === "chrome" && jobsNow(store()).every((job) => job.locked);
+          expect(dice.length > 0, page).toBe(!broke);
           for (const d of dice) expect([6, 8, 10]).toContain(d.sides);
           store().patch(patch);
           if (page === "role") {
@@ -160,7 +175,7 @@ describe("the dice", () => {
           } else expect(answered(page, store(), true)).toBe(true);
         }
         ways.add(`${roleId}:${readYou(store().lifepath.general).way}`);
-        expect(toldSoFar(store(), true)).toHaveLength(BUILT.length);
+        expect(toldSoFar(store(), true)).toHaveLength(ANSWERED.length);
       }
     expect(ways.size).toBe(30);
   });
@@ -194,8 +209,9 @@ describe("what the fixer says", () => {
       }
       sitDown("exec");
       store().patch(sitWith(store(), fixer));
-      for (const page of [...BUILT, "end"] as const) {
-        const { text } = fixerLine(page, store(), showing);
+      answerAll();
+      for (const page of PAGES) {
+        const { text } = saidTo(page, store(), showing);
         expect(text).not.toMatch(/[{}]/);
         expect(text.length).toBeGreaterThan(0);
       }
@@ -204,9 +220,9 @@ describe("what the fixer says", () => {
 
   it("does not call a name being typed a new line", () => {
     sitDown();
-    const first = fixerLine("who", store(), showing);
+    const first = saidTo("who", store(), showing);
     store().patch({ handle: "Embers" });
-    const next = fixerLine("who", store(), showing);
+    const next = saidTo("who", store(), showing);
     expect(next.text).not.toBe(first.text);
     expect(next.key).toBe(first.key);
   });

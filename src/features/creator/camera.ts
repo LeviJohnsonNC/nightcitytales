@@ -11,17 +11,20 @@
  */
 import { useEffect, useState } from "react";
 import { askForPortrait } from "@/features/chargen/portraitGeneration";
-import { MAX_PORTRAIT_GENERATIONS, type PortraitMoment } from "@/features/chargen/portraitPrompt";
-import { useChargenStore } from "@/features/chargen/store";
+import type { PortraitMoment } from "@/features/chargen/portraitPrompt";
+import { useChargenStore, type Sitting } from "@/features/chargen/store";
 import { playShutter } from "@/features/dice/fx";
-import { getAccessToken, onAuthChange } from "@/lib/backend";
+import { getAccessToken, onAuthChange, setPortrait, uploadPortrait } from "@/lib/backend";
 import { faceNow, lookBasis, lookLike, outfitNow } from "./answers";
 import { figureOfNow } from "./figureLook";
+import { filmLeft } from "./film";
+import { keepPicture } from "./keepPicture";
 import { sitterFacts } from "./painting";
 import { developed, forThePainter, PRINT, printed } from "./developPhoto";
-import { fixerPictures, outfitStill } from "./pictures";
-import { useSeat, type Sitting } from "./seat";
+import { clinicPicture, fixerPictures, outfitStill } from "./pictures";
+import { useSeat, type Photo } from "./seat";
 import { theStage } from "./stage";
+import { chromeIn, weigh } from "./street";
 
 /** Whether there is an account to paint for. Null until it is known. */
 export function useSignedIn(): boolean | null {
@@ -29,8 +32,6 @@ export function useSignedIn(): boolean | null {
   useEffect(() => onAuthChange((user) => setKnown(!!user)), []);
   return known;
 }
-
-export const filmLeft = (used: number): number => Math.max(0, MAX_PORTRAIT_GENERATIONS - used);
 
 /** Done when there is a print on the table, wet or dry. */
 export async function takePicture(moment: PortraitMoment): Promise<void> {
@@ -41,14 +42,18 @@ export async function takePicture(moment: PortraitMoment): Promise<void> {
     store.patch(lookLike(store));
   }
   const now = useChargenStore.getState();
-  const basis = lookBasis(now);
+  const sitting: Sitting = { basis: lookBasis(now), moment, chrome: chromeIn(now) };
+  const { basis } = sitting;
+  const { humanityLost, humanityBefore } = weigh(now).toll;
   const stage = theStage();
   await stage?.dress(figureOfNow(now, moment));
   const up = stage?.state === "up" ? stage : null;
   const [src, signedIn] = await Promise.all([
     developed({
       moment,
-      room: fixerPictures(now.castPlan?.picks.fixer).venue,
+      room:
+        moment === "file" ? clinicPicture().src : fixerPictures(now.castPlan?.picks.fixer).venue,
+      cold: humanityLost / humanityBefore,
       figure: up?.shot(PRINT.width, PRINT.height) ?? null,
       still: outfitStill(outfitNow(now), faceNow(now).frame),
     }),
@@ -62,25 +67,40 @@ export async function takePicture(moment: PortraitMoment): Promise<void> {
       : up && forThePainter(up.shot(640, 960));
   playShutter();
   const film = signedIn && filmLeft(now.portraitGenerations) > 0;
-  const job = film ? { basis, moment } : null;
+  const job = film ? sitting : null;
+  const photo: Photo = { ...sitting, src, painted: false };
   useSeat.setState({
-    photo: { src, basis, moment, painted: false },
+    photo,
     looking: true,
     painting: job,
     trouble:
       signedIn && !film ? "That was the last of the film. This is off the door camera." : null,
   });
+  keepPicture(photo, await fetch(src).then((r) => r.blob()));
   if (!job) return;
   now.patch({ portraitGenerations: now.portraitGenerations + 1 });
   void paint(job, { ...sitterFacts(now, moment), reference: from || null });
 }
 
+/** Whoever went on file while their picture was still being painted. */
+const filed = new WeakMap<Sitting, Promise<{ id: string }>>();
+export const developedLate = (job: Sitting, character: Promise<{ id: string }>) =>
+  void filed.set(job, character);
+
 /** The painting, whenever it comes. Whoever it was of may have left, or had another taken, by then. */
 async function paint(job: Sitting, facts: Parameters<typeof askForPortrait>[0]): Promise<void> {
+  const { account } = useSeat.getState();
   const wanted = () => useSeat.getState().painting === job;
   try {
-    const src = await printed(await askForPortrait(facts));
-    if (wanted()) useSeat.setState({ photo: { ...job, src, painted: true }, painting: null });
+    const whole = await askForPortrait(facts);
+    const character = await filed.get(job)?.catch(() => null);
+    // It has been paid for, so it goes on their file wherever they have got to.
+    if (character && account)
+      return await setPortrait(character.id, await uploadPortrait(account, null, whole));
+    const photo: Photo = { ...job, src: await printed(whole), painted: true };
+    if (!wanted()) return;
+    useSeat.setState({ photo, painting: null });
+    keepPicture(photo, whole);
   } catch (error) {
     if (wanted())
       useSeat.setState({

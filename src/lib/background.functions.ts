@@ -1,5 +1,5 @@
 /**
- * Server-side prose generation for the chargen steps that use the model.
+ * Server-side prose generation for character creation, where it uses the model.
  *
  * The model call and the API key stay on the server. So does the SYSTEM prompt:
  * the browser names a job from the closed list in background.jobs.ts and
@@ -13,17 +13,15 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { BACKGROUND_JOBS } from "./background.jobs";
 
 /**
- * The facts payload is JSON the wizard assembled, so it has a real ceiling. The
- * cap is generous enough for a fully answered Lifepath and small enough that
- * this cannot be used to push an essay to the model.
+ * The facts payload is JSON the creator assembled, so it has a real ceiling: room for every
+ * answer, and small enough that this cannot be used to push an essay to the model.
  */
-const MAX_USER_CHARS = 20_000;
+const MAX_USER_CHARS = 4_000;
 
 /**
- * Backgrounds, one-liners and handle suggestions are asked for a few times in
- * a sitting, and the handle button invites repeated clicks, so the endpoint is
- * metered like the portrait route. See rate-limit.server.ts for what an
- * in-memory limit does and does not promise.
+ * The handle button invites repeated clicks, so the endpoint is metered like the
+ * portrait route. See rate-limit.server.ts for what an in-memory limit does and
+ * does not promise.
  */
 const PROSE_LIMIT = { limit: 30, windowMs: 5 * 60_000 };
 

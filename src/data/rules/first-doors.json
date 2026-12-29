@@ -1,0 +1,76 @@
+{
+  "houseRule": true,
+  "_source": "Ours. The book prints the rents (creation-rules.json) and asks what somebody values most (lifepath-general.json, Most Valued Possession); which buildings rent what is moving-house.json's. What is said of each kind of home here, and what each of the ten things is, is ours.",
+  "note": "`kinds` is what is said of each kind of first home. `shelf` is the first thing somebody puts down in theirs: `value` is the book's own answer, and what stands in the room for it is home-goods.json's `keepsakes.possessions`.",
+  "first": "cargo_container",
+  "kinds": {
+    "cube_hotel": {
+      "name": "A cube",
+      "says": "Warm, clean, and you can't stand up in it."
+    },
+    "cargo_container": {
+      "name": "A container",
+      "says": "A steel box and two hundred neighbors."
+    },
+    "studio_apartment": {
+      "name": "A studio",
+      "says": "A door, a window, a sink. Rent that hurts."
+    },
+    "corporate_conapt": {
+      "name": "A company apartment",
+      "says": "Quiet, spotless, and the lobby knows when you're out."
+    }
+  },
+  "shelf": [
+    {
+      "value": "A weapon",
+      "name": "Your grandmother's sword",
+      "says": "Nobody ever told you what it did."
+    },
+    {
+      "value": "A tool",
+      "name": "Your old work lights",
+      "says": "From the first place that paid you to fix things."
+    },
+    {
+      "value": "A piece of clothing",
+      "name": "The mirror you got dressed in",
+      "says": "Your best jacket still hangs off the corner."
+    },
+    {
+      "value": "A photograph",
+      "name": "One picture, framed",
+      "says": "The mountain the two of you were going to see."
+    },
+    {
+      "value": "A book or diary",
+      "name": "Somebody's diary",
+      "says": "In with the books. You've read it twice. You're in it."
+    },
+    {
+      "value": "A recording",
+      "name": "A tape, and the box it plays on",
+      "says": "Four minutes of a voice you miss."
+    },
+    {
+      "value": "A musical instrument",
+      "name": "The guitar you learned on",
+      "says": "Three of the strings are original."
+    },
+    {
+      "value": "A piece of jewelry",
+      "name": "A ring, hung off a clock",
+      "says": "You see it whenever you check how late you are."
+    },
+    {
+      "value": "A toy",
+      "name": "The neon cat from your bedroom",
+      "says": "Your whole childhood, buzzing."
+    },
+    {
+      "value": "A letter",
+      "name": "A letter, under the good lamp",
+      "says": "You've never opened it. You know who it's from."
+    }
+  ]
+}

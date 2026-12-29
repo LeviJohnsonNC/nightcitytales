@@ -7,6 +7,7 @@ import { faceNow, outfitNow } from "./answers";
 import { figureOfNow } from "./figureLook";
 import { outfitStill } from "./pictures";
 import { theStage, type StageState } from "./stage";
+import { chromeNow, weigh } from "./street";
 
 /** The camera leaves air over a standing figure, so its picture is taller than its place. */
 const HEADROOM = 1.24;
@@ -62,6 +63,9 @@ export function Figure({ close }: { close: boolean }) {
   useEffect(() => {
     void theStage()?.dress(JSON.parse(key));
   }, [key]);
+
+  const cold = chromeNow(state).length > 0 && weigh(state).cold;
+  useEffect(() => theStage()?.chill(cold), [cold]);
 
   useEffect(() => {
     theStage()?.canvas.setAttribute("aria-label", `You, in ${outfitOf(outfit)?.name}`);

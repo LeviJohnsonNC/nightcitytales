@@ -11,7 +11,8 @@ import { priceCategoryContext } from "@/engine";
 import { ArtSlot } from "./ArtSlot";
 import { itemArt } from "./art";
 import { ITEM_FLAVOR } from "./itemFlavor";
-import { eb } from "./market";
+
+const eb = (amount: number) => `${amount.toLocaleString("en-US")}eb`;
 
 export type ItemKindLabel = "weapon" | "armor" | "ammunition" | "cyberware" | "gear";
 

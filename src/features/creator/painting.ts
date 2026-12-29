@@ -5,15 +5,30 @@
  * a service that will not take a picture, or a device that could not draw one, still paints
  * the person who was made and not somebody like them.
  */
-import { getFashion, HAIRCUTS, mannerOf, outfitOf, outfitPieces } from "@/engine";
+import {
+  getCyberware,
+  getFashion,
+  HAIRCUTS,
+  itemName,
+  mannerOf,
+  outfitOf,
+  outfitPieces,
+  wornArmor,
+} from "@/engine";
 import type { Likeness } from "@/engine/likeness";
-import type { PortraitFacts, PortraitMoment } from "@/features/chargen/portraitPrompt";
+import {
+  humanityRead,
+  VISIBLE_CYBERWARE,
+  type PortraitFacts,
+  type PortraitMoment,
+} from "@/features/chargen/portraitPrompt";
 import { genderFromPronouns } from "@/features/chargen/selfDescription";
 import type { ChargenState } from "@/features/chargen/store";
 import { SKIN, SWATCHES } from "@/features/likeness/describe";
 import { ageNow, mannerNow, outfitNow, wayOf } from "./answers";
 import { faceAt } from "./past";
 import { ROLE_NAME } from "./roleCards";
+import { belongings, chromeNow, weigh } from "./street";
 
 /** One for each of `SKIN`, darkest first. */
 const SKIN_SAYS = [
@@ -119,6 +134,29 @@ export function faceSays(face: Likeness): { label: string; value: string }[] {
   ];
 }
 
+/** As much of it as the picture service will read. */
+const MOST_CHROME = 20;
+/** What the last picture has in it that the first two were taken too early for. */
+function geared(
+  state: ChargenState,
+): Pick<PortraitFacts, "chrome" | "armor" | "weapon" | "humanity"> {
+  const { loadout, slots } = belongings(state);
+  const seen = [...new Set(chromeNow(state).map((l) => l.itemId))]
+    .map(getCyberware)
+    .filter((c) => VISIBLE_CYBERWARE.has(c.category));
+  const armor = Object.entries(wornArmor(loadout)).map(
+    ([where, l]) =>
+      `${itemName("armor", l.itemId)}, ${where === "shield" ? "on one arm" : `worn on the ${where}`}`,
+  );
+  const held = slots.find((s) => s.id === "hands")?.in;
+  return {
+    chrome: seen.map((c) => c.name).slice(0, MOST_CHROME),
+    armor,
+    weapon: held?.name.toLowerCase() ?? null,
+    humanity: humanityRead(weigh(state).toll.humanityLost),
+  };
+}
+
 /** Everything the painter is told. Nothing here is a guess: it is all what the player picked. */
 export function sitterFacts(state: ChargenState, moment: PortraitMoment): PortraitFacts {
   const face = faceAt(state, moment);
@@ -131,7 +169,6 @@ export function sitterFacts(state: ChargenState, moment: PortraitMoment): Portra
     gender: genderFromPronouns(state.pronouns),
     age: ageNow(state),
     role: ROLE_NAME[state.roleId ?? ""] ?? null,
-    roleAbility: null,
     facts: [
       ...faceSays(face),
       ...(way
@@ -144,13 +181,9 @@ export function sitterFacts(state: ChargenState, moment: PortraitMoment): Portra
       `${outfitOf(outfit)!.name} style, head to toe`,
       ...outfitPieces(outfit).map((piece) => getFashion(piece).name),
     ],
-    chrome: [],
-    armor: [],
-    weapon: null,
-    humanity: null,
-    home: null,
-    setting: [],
-    selfDescription: "",
+    ...(moment === "file"
+      ? geared(state)
+      : { chrome: [], armor: [], weapon: null, humanity: null }),
     moment,
   };
 }

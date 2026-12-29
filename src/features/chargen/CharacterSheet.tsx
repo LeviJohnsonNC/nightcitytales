@@ -220,37 +220,37 @@ export function CharacterSheet({
       <section
         className={
           stickyIdentity
-            ? "sheet-page-1 sticky top-0 z-10 mt-6 grid grid-cols-[4rem_minmax(0,1fr)] gap-3 border border-hairline bg-surface p-3 pr-12 shadow-[0_8px_12px_-8px_rgba(0,0,0,0.7)]"
-            : "sheet-page-1 grid gap-4 border border-hairline bg-surface p-4 sm:grid-cols-[10rem_minmax(0,1fr)]"
+            ? "sheet-page-1 sticky top-0 z-10 mt-6 grid gap-3 border border-hairline bg-surface p-3 pr-12 shadow-[0_8px_12px_-8px_rgba(0,0,0,0.7)] has-[.neon-frame]:grid-cols-[4rem_minmax(0,1fr)]"
+            : "sheet-page-1 grid gap-4 border border-hairline bg-surface p-4 sm:has-[.neon-frame]:grid-cols-[10rem_minmax(0,1fr)]"
         }
       >
-        <div className="neon-frame aspect-[3/4] w-full overflow-hidden">
-          {generatedPortrait ? (
-            <PortraitLightbox
-              src={generatedPortrait}
-              alt={`${build.name || "Character"} portrait`}
-              subtitle={build.handle ? `"${build.handle}"` : undefined}
-              className="h-full w-full"
-            >
-              <img
+        {(generatedPortrait || portrait) && (
+          <div className="neon-frame aspect-[3/4] w-full overflow-hidden">
+            {generatedPortrait ? (
+              <PortraitLightbox
                 src={generatedPortrait}
                 alt={`${build.name || "Character"} portrait`}
-                className="h-full w-full object-cover"
-              />
-            </PortraitLightbox>
-          ) : portrait ? (
-            <PortraitLightbox
-              src={portraitArt(portrait).src}
-              alt={`${build.name || "Character"} portrait`}
-              subtitle={build.handle ? `"${build.handle}"` : undefined}
-              className="h-full w-full"
-            >
-              <ArtSlot art={portraitArt(portrait)} label={build.name || "Portrait"} />
-            </PortraitLightbox>
-          ) : (
-            <div aria-hidden className="h-full border border-dashed border-hairline" />
-          )}
-        </div>
+                subtitle={build.handle ? `"${build.handle}"` : undefined}
+                className="h-full w-full"
+              >
+                <img
+                  src={generatedPortrait}
+                  alt={`${build.name || "Character"} portrait`}
+                  className="h-full w-full object-cover"
+                />
+              </PortraitLightbox>
+            ) : portrait ? (
+              <PortraitLightbox
+                src={portraitArt(portrait).src}
+                alt={`${build.name || "Character"} portrait`}
+                subtitle={build.handle ? `"${build.handle}"` : undefined}
+                className="h-full w-full"
+              >
+                <ArtSlot art={portraitArt(portrait)} label={build.name || "Portrait"} />
+              </PortraitLightbox>
+            ) : null}
+          </div>
+        )}
         <div className="min-w-0 space-y-1">
           <p
             className={
@@ -465,7 +465,7 @@ export function CharacterSheet({
             {sheet.armor.length > 0 && (
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="font-mono text-[length:max(10px,var(--type-floor,0px))] uppercase tracking-[0.16em] text-text-dim">
+                  <tr className="font-mono text-[length:max(10px,var(--type-floor,0px))] uppercase tracking-normal sm:tracking-[0.16em] text-text-dim">
                     <th className="pb-1 text-left">Location</th>
                     <th className="pb-1 text-left">Armor</th>
                     <th className="pb-1 text-right">SP</th>
@@ -563,15 +563,6 @@ export function CharacterSheet({
               <li key={i}>{line}</li>
             ))}
           </ul>
-        </CollapsiblePanel>
-      )}
-
-      {/* 8b — The woven background, folded away until asked for */}
-      {state.background.trim() !== "" && (
-        <CollapsiblePanel title="Background" note="woven from your Lifepath">
-          <p className="whitespace-pre-line text-sm leading-relaxed text-text">
-            {state.background}
-          </p>
         </CollapsiblePanel>
       )}
 

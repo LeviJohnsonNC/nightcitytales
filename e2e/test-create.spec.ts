@@ -1,13 +1,14 @@
 /**
- * The first two acts of the new character creation, played through in a browser.
+ * Character creation, played through in a browser on the page that needs no account.
+ * `create.spec.ts` is the same chair with an account behind it.
  *
  * What these hold is what somebody with a phone would notice: the lit button never moves,
  * nothing has to be scrolled or is cut off, the dice can do all of it, nothing said is
  * lost, a device that cannot draw the figure still gets to the end, and none of it asks a
  * server for anything.
  */
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { at, go, noFaults, sitForIt, throughActOne, throughTheNight, throwAndGo } from "./creator";
 
 /** The screens it is held to. The scan for faults is one size of each. */
 const SIZES = [
@@ -15,13 +16,6 @@ const SIZES = [
   { on: "phone", width: 360, height: 640, scan: false },
   { on: "desktop", width: 1280, height: 720, scan: true },
 ];
-
-const go = (page: Page) => page.locator(".go");
-/** On this scene, and past the moment in which a second tap is taken for a slip. */
-async function at(page: Page, scene: string) {
-  await expect(page.locator(".chair")).toHaveAttribute("data-page", scene);
-  await page.waitForTimeout(400);
-}
 
 async function sitDown(page: Page) {
   const asked: string[] = [];
@@ -41,36 +35,6 @@ async function sitDown(page: Page) {
   return { asked, thrown };
 }
 
-/** Lets the dice answer the scene, then moves on. The figure is not waited for. */
-async function throwAndGo(page: Page) {
-  await page.getByRole("button", { name: "Let the dice decide this scene" }).click();
-  await expect(page.locator(".tray[data-landed]")).toBeVisible();
-  await expect(go(page)).toHaveAttribute("aria-disabled", "false");
-  await go(page).click();
-}
-
-/** Scenes 1 to 5 by dice, as far as the first question of act two. */
-async function throughActOne(page: Page) {
-  for (const scene of ["meet", "who", "role", "way"]) {
-    await at(page, scene);
-    await throwAndGo(page);
-  }
-  await at(page, "look");
-  await go(page).click();
-  await expect(go(page)).toHaveText("Keep it");
-  await page.waitForTimeout(400);
-  await go(page).click();
-  await at(page, "from");
-}
-
-async function noFaults(page: Page, where: string) {
-  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-  expect(
-    violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`),
-    where,
-  ).toEqual([]);
-}
-
 /** Nothing scrolls, nothing is cut off, and the lit button is where it was. */
 async function sits(page: Page, where: string, button: { x: number; y: number }) {
   const over = await page.evaluate(() => {
@@ -83,7 +47,7 @@ async function sits(page: Page, where: string, button: { x: number; y: number })
         .filter(
           (el) =>
             el.checkVisibility() &&
-            !el.closest(".look-strip, .role-card, .ncamp, .holo-die, .you-are"),
+            !el.closest(".look-strip, .role-card, .ncamp, .holo-die, .you-are, .city"),
         )
         .filter((el) => {
           const box = el.getBoundingClientRect();
@@ -240,6 +204,75 @@ for (const { on, scan, ...size } of SIZES) {
   });
 }
 
+for (const { on, scan, ...size } of SIZES) {
+  test(`act four fits ${size.width} by ${size.height}, and the button never moves`, async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== on, "the other screens are the other project's");
+    test.slow();
+    await page.setViewportSize(size);
+    const { asked, thrown } = await sitDown(page);
+    const { x, y } = (await go(page).boundingBox())!;
+    const check = async (scene: string, part = scene) => {
+      await at(page, scene);
+      await sits(page, `${part} at ${size.width}`, { x, y });
+      if (scan) await noFaults(page, part);
+    };
+    /** Something that opens over the page: scanned while it is up, then put away. */
+    const over = async (what: string, within?: () => Promise<void>) => {
+      await expect(page.getByRole("dialog")).toBeVisible();
+      const spill = (el: Element) => el.scrollWidth - el.clientWidth;
+      expect(await page.getByRole("dialog").evaluate(spill), what).toBeLessThanOrEqual(1);
+      if (scan) await noFaults(page, what);
+      await within?.();
+      if (await page.getByRole("dialog").count()) await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+    };
+    await throughActOne(page);
+    await throughTheNight(page);
+
+    await check("chrome", "the chair");
+    await expect(go(page)).toHaveText("Pick a job, or a part");
+    await page.locator(".job").first().click();
+    await check("chrome", "a job");
+    await expect(go(page)).toHaveText("That's enough of me");
+    await page.getByRole("button", { name: /^Eyes/ }).click();
+    await over("a part of them");
+    await go(page).click();
+
+    await check("carry");
+    await page.locator(".slot").first().click();
+    await over("a slot", () => page.locator(".swap:not(:disabled)").nth(1).click());
+    await page.getByRole("button", { name: "The full shelves" }).click();
+    await over("the full shelves");
+    await check("carry", "packed by hand");
+    await sitForIt(page);
+
+    await check("home");
+    await page.locator(".doorways .card").last().click();
+    await page.locator(".shelf-thing").nth(2).click();
+    await check("home", "a door and a thing on the shelf");
+    await page.getByRole("button", { name: "Somewhere else" }).click();
+    await over("somewhere else");
+    await go(page).click();
+
+    await at(page, "file");
+    const box = (await go(page).boundingBox())!;
+    expect({ x: box.x, y: box.y }).toEqual({ x, y });
+    if (scan) await noFaults(page, "the file");
+    await page.getByRole("button", { name: "Change your handle" }).click();
+    await over("another handle", async () => {
+      await page.getByRole("textbox", { name: "Handle" }).fill("Halfway");
+      await page.getByRole("button", { name: "That's the one" }).click();
+    });
+    await expect(page.locator(".filed h2")).toHaveText("Halfway");
+    await page.getByRole("button", { name: "Every number" }).click();
+    await over("every number");
+    expect(thrown).toEqual([]);
+    expect(asked, "nobody is asked for anything").toEqual([]);
+  });
+}
+
 /** Everything they have said so far, whatever it was. */
 const told = (page: Page) =>
   page.evaluate(() => {
@@ -274,12 +307,7 @@ test("the dice can do all of it, and nothing said is lost", async ({ page }) => 
   await at(page, "night");
   await page.getByRole("button", { name: "Let the dice decide this scene" }).click();
   await expect(go(page)).toHaveText("Take the picture", { timeout: 15_000 });
-  // Dice still turning are nobody's reason to wait.
-  await expect(async () => {
-    await go(page).click();
-    await expect(go(page)).toHaveText("Keep it", { timeout: 1500 });
-  }).toPass({ timeout: 15_000 });
-  await go(page).click();
+  await sitForIt(page);
   await at(page, "end");
 });
 
@@ -331,7 +359,8 @@ test("Enter presses the lit button, and never a button nobody chose", async ({ p
   await at(page, "who");
 });
 
-test("a device that cannot draw the figure still gets its picture", async ({ page }) => {
+test("a device that cannot draw the figure still gets all the way", async ({ page }) => {
+  test.slow();
   await page.addInitScript(() => {
     const real = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string) {
@@ -343,10 +372,12 @@ test("a device that cannot draw the figure still gets its picture", async ({ pag
 });
 
 test("a figure that never arrives is no reason to stop", async ({ page }) => {
+  test.slow();
   await page.route(/\/images\/people\/(models|figures)\//, (route) => route.abort());
   await finish(page);
 });
 
+/** All of it, by somebody whose figure never came. */
 async function finish(page: Page) {
   const { thrown } = await sitDown(page);
   for (const scene of ["meet", "who", "role", "way"]) {
@@ -365,13 +396,16 @@ async function finish(page: Page) {
   await expect(go(page)).toHaveText("Keep it");
   await go(page).click();
   await at(page, "from");
-  for (const scene of ["from", "people", "want"]) {
-    await at(page, scene);
-    await throwAndGo(page);
-  }
-  // The figure stands between the numbers too, and they have to do without it.
-  await at(page, "numbers");
+  // The figure stands between the numbers too, and in the chair, and they have to do without it.
+  await throughTheNight(page);
   await throwAndGo(page);
-  await at(page, "skills");
+  await at(page, "carry");
+  await page.getByRole("button", { name: "Let the dice decide this scene" }).click();
+  await expect(page.locator(".tray")).toHaveCount(0, { timeout: 10_000 });
+  await sitForIt(page);
+  await at(page, "home");
+  await throwAndGo(page);
+  await at(page, "file");
+  await expect(page.locator(".filed")).toBeVisible();
   expect(thrown).toEqual([]);
 }

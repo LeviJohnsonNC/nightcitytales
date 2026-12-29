@@ -1,5 +1,5 @@
 /**
- * Turns the finished wizard state into the single payload the backend writes
+ * Turns a finished ChargenState into the single payload the backend writes
  * in one transaction. Derived columns come from the engine helper only.
  */
 import { profileOf } from "@/features/likeness/profile";
@@ -166,7 +166,7 @@ export function savePayload(
         ...(build.housingId ? { [FIRST_HOME_KEY]: build.housingId } : {}),
       },
       role_specific: state.lifepath.roleSpecific,
-      narrative: state.background.trim() || null,
+      narrative: null,
     },
     finance: {
       eurobucks: sheet.finance.eurobucks,

@@ -638,21 +638,28 @@ not in the JSON, or the next run will drop them. Re-running it should leave
 
 ### Feature layer
 
-- `src/features/chargen/` owns the character-creation wizard, Zustand state,
-  validation orchestration, draft syncing, character-sheet presentation, and
-  save-payload assembly.
-- `src/features/creator/` is the character creation being rebuilt in four parts ([the plan](docs/character-creation-plan.md)),
-  on `/test-create` until the last one; `/create` is still chargen's. It adds no second character: `answers.ts` turns every answer
-  into a patch on chargen's own store, so both creators make the same `ChargenState`. `scenes.ts` is the list of scenes and the only
-  place that says when one is done and what the lit button reads; `Chair.tsx` is the one frame around them all, and its button never
-  moves (`e2e/test-create.spec.ts` measures it). `dice.ts` decides a scene, `Tray.tsx` writes it once the dice land. Rules and lists are
-  `engine/firstLook.ts` over `first-look.json` and `engine/outfits.ts` over `outfits.json` (`houseRule: true`). `stage.ts` holds the one live
-  figure; a device that cannot draw it must still be able to finish. What the fixers say is `sitdown` in `fixer-interview.json`, and a
-  Role's three lines (`roleCards.ts`) name moves the engine really has.
+- `src/features/chargen/` owns the character being made: the Zustand store and its `ChargenState`, the draft kept on the
+  account (`useDraftSync.ts`), the character sheet, what is asked of the portrait painter, and the save payload.
+- `src/features/creator/` is how somebody makes one ([the plan, and what was built](docs/character-creation-plan.md)): fifteen
+  scenes in one frame, on `/create` for keeps (`CreatePage.tsx`) and on `/test-create` with no account. It adds no second
+  character: `answers.ts`, `past.ts` and `street.ts` turn every answer into a patch on chargen's own store. `scenes.ts` is the
+  list of scenes and the only place that says when one is done and what the lit button reads; `Chair.tsx` is the frame around
+  them all, and its button never moves (`e2e/test-create.spec.ts` measures it). `dice.ts` decides a scene, `Tray.tsx` writes it
+  once the dice land. Rules and lists are `engine/firstLook.ts` over `first-look.json` and `engine/outfits.ts` over
+  `outfits.json` (`houseRule: true`). `stage.ts` holds the one live figure; a device that cannot draw it must still be able to
+  finish. What the fixers say is `sitdown` in `fixer-interview.json`, and a Role's three lines (`roleCards.ts`) name moves the
+  engine really has.
   Act two is `past.ts` and `readback.ts` beside it. New answers ride in the general Lifepath under `you` (`readYou`), and each also
   files the book's old rows, so nothing that reads a Lifepath has to change: `past.test.ts` throws the dice for whole characters
   and holds that. Its lists are `engine/origins.ts`, `yourPeople.ts`, `tenDice.ts`, `sayings.ts` and `badNight.ts` over data of the
-  same kind (`houseRule: true`). `/create` goes there in part 4.
+  same kind (`houseRule: true`).
+  Act four is `street.ts`: three jobs in the ripperdoc's chair (`engine/firstChrome.ts` over `first-chrome.json`), a kit that
+  packs itself for the Role, the way they work and what is left (`firstKit.ts`, `first-kit.json`), and three doors
+  (`firstDoors.ts`, `first-doors.json`), all `houseRule: true`. There is one purse (`PURSE`): chrome, clothes that are not the
+  Role's own, the kit and anything off the full shelves (`shelves.ts`) all come out of it, and what is left is what the
+  campaign starts with. Nothing in the chair may cost so much that a gun, armor and the tool of their trade no longer fit
+  (`kitFloor`). The kit is worked out every time from the picks under `you.kit`; only chrome and things off the shelves are
+  lines on the draft. `asSaved` is the whole of them as the save, the sheet and the file see them.
   What a card promises, the game does, for whoever has the answer (`campaign/you.ts` reads it; somebody without one plays exactly as
   before). `engine/startingLife.ts` works out what a campaign starts with (somebody who pays, a shop that knows them, what the enemy
   left, what is owed, the bad night) and `campaign/startingLife.ts` writes it beside `ensureCast`, each thing as a value under an id of
@@ -899,8 +906,8 @@ Public routes:
 - `/test-fight` — the new fight on its own, or `?at=<place>` with the game's own people and maps
   (docs/skirmish.md); no auth data or campaign writes
 - `/test-home` — the home on its own, with play money (docs/home.md); no auth data or campaign writes
-- `/test-create` — the first two acts of the new character creation (docs/character-creation-plan.md); kept in the browser. It works
-  signed out and asks for nothing; somebody signed in can have their picture painted, which is paid
+- `/test-create` — all of character creation (docs/character-creation-plan.md), kept in the browser and never on an account. It
+  works signed out and asks for nothing; somebody signed in can have their picture painted, which is paid
 - `/api/generate-portrait` (server HTTP route)
 
 Routes under `src/routes/_authenticated/` require a Supabase user session:
@@ -960,9 +967,8 @@ The service-role client bypasses RLS and is for trusted server-only operations.
 
 Paid AI calls run in seven authenticated handlers:
 
-- Lifepath background, self-description and handle-suggestion generation
-  through `src/lib/background.functions.ts`, each a named job on the closed
-  list in `background.jobs.ts`.
+- Handle ideas, through `src/lib/background.functions.ts`: a named job on the
+  closed list in `background.jobs.ts`.
 - Life's turns (which are a job's too), the cold open, and the end-of-session I.P. judgement through
   their respective server functions.
 - Reading what the player typed to get out of a fight, through
@@ -1030,42 +1036,40 @@ in `src/engine/stories/index.ts`, in the order they are offered.
 
 ## Character creation and persistence
 
-The creation sequence is the Meet, Role, Method, Lifepath, STATs, Skills,
-Starting Gear or Cyberware, Gear & Armor, Lifestyle, Identity, and the File. Step
-visibility depends on the creation method; use the helpers in
-`src/features/chargen/steps.ts` instead of hardcoding the sequence. Method
-follows Role on purpose, and changing it clears only what it makes — STATs,
-Skills and gear — never the Role, the Lifepath, the name or the fixer.
+There is one way to make a character: fifteen scenes in four acts (`SCENES` in
+`features/creator/scenes.ts`), told as a sit-down with a fixer. Everybody is a
+`complete_package`; Streetrat and Edgerunner are only how some older characters were made,
+and the engine keeps their printed rules for reading those.
 
-Creation is told as an interview. The Meet deals three fixers from the draft's
-cast plan (`fixerCandidates`), the player picks one, and that fixer asks each
-step's question from `src/data/cast/fixer-interview.json` — written per fixer, in
-their own voice, and held by a test to a line for every step and Role. The draft
-carries the plan as `castPlan` (seed and picks); the save writes it into the
-general Lifepath under `castPlan`, and `ensureCast` seeds the campaign's six from
-it, so the fixer who interviewed the character and the people the File shows
-are exactly the people the campaign meets. `meetToCampaign.test.ts` holds those
-two paths together; keep it passing when either one changes. The Lifepath step
-also lets the player choose their enemy, friend and lost love from
-`castCandidates` — only people whose bio fits what was rolled — and
-`generateCast` honours a pick only while it still fits, so editing the Lifepath
-after choosing can never leave a contradiction on the file.
+The first scene deals three fixers from the draft's cast plan (`fixerCandidates`), and the one
+picked says something in every scene after it, from `sitdown` in
+`src/data/cast/fixer-interview.json`, in their own voice. The draft carries the plan as
+`castPlan` (seed and picks); the save writes it into the general Lifepath under `castPlan`,
+and `ensureCast` seeds the campaign's six from it, so the fixer, the friend, the enemy and the
+ripperdoc they met are exactly the people the campaign has. `meet.test.ts` holds that. A pick
+stands only while it still fits what was said (`generateCast`).
 
-The file's portrait develops in three stages (`portraitStages.ts`, driven by
-`useDevelopingPortrait`), each one generation from a capped budget of six: three
-are the stages, the rest allow manual retakes and develop the picture
-again when who it is of changes (`portraitBasis`: Role, sex, age, how they look
-and the seed — never gear). The wizard requests one completed PNG per attempt. After a failure the file shows the reason and waits for Retake. There is no portrait studio
-and the Identity page draws nothing: the file's picture is the only one, and
-`portraitStage` 3 on a saved character means "the picture on the file is final".
-It is one clarity curve (`portraitClarity`) from the first picture to arriving at
-the Identity step, where it is fully clear; a new picture dissolves in over the
-last (`CharacterFile`), and `polaroidCrop.ts` holds how the near-square print
-window crops a 2:3 portrait — anchored high, because the prompt composes the
-head at the top.
+**Saving.** `gate.ts` (`inTheWay`) is the one check: every scene answered, by `scenes.ts`' own
+idea of it, and the numbers, Skills and home held to the engine's validators. `saveOps.ts`
+(`putOnFile`) is the only door out: the picture safe first, autosave stopped, filed once, and
+then the city. Do not add a second, weaker way to save. If the city will not open they are
+already on file, so it sends them to their own page rather than filing them again.
 
-Who a character is on sight — gender (male, female or nonbinary) and age — is asked with the
-Lifepath's "Who you are" chapter and kept in `engine/identity.ts`, with its
+**Drafts.** Supabase keeps the newest draft as JSON, two seconds after a change. `oldDraft.ts`
+is the way back in for every draft there has ever been and for "Make them over" on somebody
+already on file: `takenApart` turns a whole character back into the answers that would make
+them, whatever was rolled or bought is kept, and the first scene with no answer is where it
+opens. Making somebody over is a new draft and never changes the saved character.
+
+**The picture.** Three moments (the fixer's door, the morning after, the file), each painted
+only on a press and out of six in all (`MAX_PORTRAIT_GENERATIONS`). The figure's own shot goes
+with the request and stays on the file if the painting never comes. `keepPicture.ts` sends
+whatever is on the file to the account at once, newest wins; `sitting` on the draft says which
+moment it is of and what they looked like then, so a picture of somebody else is never used.
+`polaroidCrop.ts` holds how the near-square print window crops a 2:3 portrait.
+
+Who a character is on sight — gender (male, female or nonbinary) and age — is asked in the second
+scene and kept in `engine/identity.ts`, with its
 limits and age bands in `data/rules/identity.json` (`houseRule: true`). The field is
 still called `sex`, because that is the key every saved Lifepath and every look file already
 carries and a rename would be a migration for nothing; the picker says "Gender". Pronouns
@@ -1085,35 +1089,22 @@ never the number: a stranger sees a face, not a birth certificate, and
 `APPEARANCE_RULE` colours a stranger's first assumption and says in so many
 words that it never changes a DV, a price or an outcome.
 
-The Complete Package point-buy cannot be overspent, even for a moment:
-`adjustCompletePackageStat` (`engine/statGeneration.ts`) refuses any move below
-the minimum, above the maximum, or past the budget, and the step has no typed
-numbers at all. Every STAT opens at the floor so the pool is simply what is
-left, and `normalizeCompletePackageStats` brings a draft saved under the old
-free-typing controls inside the rules. The STAT cards and the four derived
-numbers open house-voice briefings (`statFlavor.ts`, `derivedFlavor.ts`) whose
-figures are read from `deriveStats` and `creation-rules.json`; the "edge" and
-"weak spot" strip names every STAT in the top band or the bottom two
-(`statHighlights`), and only once the points are spent, so ten sixes get neither.
+The 62 points cannot be overspent, even for a moment: `adjustCompletePackageStat`
+(`engine/statGeneration.ts`) refuses any move below the minimum, above the maximum, or past
+the budget, and nothing is typed. Or all ten are thrown on the Role's own table
+(`engine/tenDice.ts`): each die may be thrown again out of the rerolls
+`src/data/rules/chargen-house-rules.json` allows, the better face stays, and what was thrown
+is kept beside the points for good, so nobody goes out and in again for a better one. The STAT
+cards open house-voice briefings (`statFlavor.ts`) whose figures come from `deriveStats` and
+`creation-rules.json`.
 
-Rolled STATs count: the first roll stands and each character carries the
-rerolls `src/data/rules/chargen-house-rules.json` allows (`statRollCost`),
-counted on the draft as `statRerollsUsed` and kept across a method change.
-
-The Skills step leads with presets and odds rather than points. A preset
+Skills lead with how somebody works and three sayings rather than points. A preset
 (`src/data/rules/skill-presets.json`, `houseRule: true`) names focus and support
 Skills from the Role's printed twenty, and `presetEntries` builds an allocation
 that spends the budget exactly and passes `validateSkillEntries` for both
 methods — `skillPresets.test.ts` holds every preset of every Role to that. The
 odds a player sees are `checkPercent` over their real STAT and Level against a
 DV named in `src/features/chargen/skillTasks.ts`, never a number typed there.
-
-Zustand owns the active wizard state. Supabase stores the newest draft as JSON,
-with a two-second autosave debounce. Editing a saved character creates a new
-draft and does not mutate the original character in place.
-
-Step validation and the final save gate must share the validators in
-`src/features/chargen/validation.ts`; do not create a separate, weaker save path.
 
 ## Campaign data flow
 

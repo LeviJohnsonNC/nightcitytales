@@ -503,12 +503,12 @@ the persistent-consequence layer.
 
 Creation is not a form standing between the player and the game. It is the first
 half hour of the fantasy, and it is where the campaign's cast, debts, enemy and
-old flame come from. The Lifepath answers are not backstory decoration: they are
+first friend come from. The Lifepath answers are not backstory decoration: they are
 grafted into the standing cast verbatim, so what the player wrote in week one is
 still true in week forty.
 
-Streetrat, Edgerunner and Complete Package all lead to the same game. Rolled and
-chosen results are both audited and both legitimate. Whatever else changes here,
+There is one way to make a character, and the dice will answer any of it for you. Rolled and
+chosen results are both kept and both legitimate. Whatever else changes here,
 creation should keep producing a person with specific problems rather than a
 statistically valid character.
 

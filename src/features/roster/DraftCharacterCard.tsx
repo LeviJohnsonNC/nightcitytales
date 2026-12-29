@@ -2,8 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { UserRound } from "lucide-react";
 import rolesData from "@/data/rules/roles.json";
-import { stepDefinition, type ChargenStep } from "@/features/chargen/steps";
 import type { ChargenState } from "@/features/chargen/store";
+import { SCENES } from "@/features/creator/scenes";
 import { getLatestDraft } from "@/lib/backend";
 
 const ROLE_NAMES = rolesData.roles as unknown as Record<string, { name: string }>;
@@ -14,8 +14,7 @@ export function DraftCharacterCard() {
   if (!data) return null;
 
   const state = (data.state ?? {}) as Partial<ChargenState>;
-  const step = (state.step ?? "fixer") as ChargenStep;
-  const def = stepDefinition(step);
+  const scene = SCENES.find((s) => s.id === state.page);
   const roleName = state.roleId ? (ROLE_NAMES[state.roleId]?.name ?? state.roleId) : null;
 
   return (
@@ -38,12 +37,14 @@ export function DraftCharacterCard() {
       <div className="min-w-0 flex-1">
         <p className="font-mono text-[9px] uppercase tracking-[0.34em] text-accent">Unfinished</p>
         <p className="truncate font-display text-base font-bold text-text">
-          {state.name?.trim() || "Unnamed Character"}
+          {state.handle?.trim() || state.name?.trim() || "Nobody yet"}
           {roleName ? <span className="text-text-muted"> · {roleName}</span> : null}
         </p>
-        <p className="truncate font-mono text-[10px] uppercase tracking-[0.18em] text-text-dim">
-          {def.title}
-        </p>
+        {scene && (
+          <p className="truncate font-mono text-[10px] uppercase tracking-[0.18em] text-text-dim">
+            {scene.name}
+          </p>
+        )}
       </div>
 
       <Link

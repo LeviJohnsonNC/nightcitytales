@@ -100,8 +100,10 @@ export function walkIn(state: ChargenState, who: { sex?: Sex; age?: number }): P
 
 export const ageNow = (state: ChargenState): number => state.age ?? AGE_FIRST;
 
-/** The three ways are one Role's, so a new Role takes the old one with it. */
-export const forgetWay = (state: ChargenState): Patch => saying(state, { way: null });
+/** The three ways are one Role's, and so are its jobs in the chair and its kit: a new Role
+ * takes the old ones with it. */
+export const forgetWay = (state: ChargenState): Patch =>
+  saying(state, { way: null, chair: false, kit: null });
 
 export const wayOf = (state: ChargenState) =>
   presetsFor(state.roleId).find((p) => p.id === youOf(state).way) ?? null;

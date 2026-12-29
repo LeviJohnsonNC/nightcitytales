@@ -1088,11 +1088,6 @@
   margin-top: 0 !important;
   font-size: 1.05rem;
 }
-.you-are-next {
-  margin: 0;
-  color: #cfd5ee;
-  font-size: 1rem;
-}
 
 @media (min-width: 1000px) {
   .from {
@@ -1330,9 +1325,6 @@
   }
   .you-are [data-part="want"] {
     grid-area: want;
-  }
-  .you-are-next {
-    grid-area: next;
   }
   .you-are-said {
     font-size: 1.6rem;

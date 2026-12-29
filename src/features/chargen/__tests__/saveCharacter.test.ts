@@ -48,7 +48,6 @@ function makeState(overrides: Partial<ChargenState> = {}): ChargenState {
     handle: "  Ghost  ",
     skills: [{ skillId: "athletics", level: 4, specialization: null }],
     lifepath: { general: {}, roleSpecific: {} },
-    background: "  A merc who owes the wrong people.  ",
     ...overrides,
   } as unknown as ChargenState;
 }
@@ -100,12 +99,11 @@ describe("savePayload", () => {
     expect(payload.stats["hp_current"]).toBe(payload.stats["hp_max"]);
   });
 
-  it("maps skills and the narrative background straight from state", () => {
+  it("maps skills straight from state", () => {
     const build = makeBuild();
     const payload = savePayload(makeState(), build, assembleCharacter(build));
 
     expect(payload.skills).toEqual([{ skill_id: "athletics", level: 4, specialization: null }]);
-    expect(payload.lifepath.narrative).toBe("A merc who owes the wrong people.");
   });
 
   it("records a purchased item's flavor variant as its note", () => {

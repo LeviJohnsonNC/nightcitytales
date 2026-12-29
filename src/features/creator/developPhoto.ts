@@ -41,15 +41,37 @@ export function forThePainter(figure: HTMLCanvasElement): string {
   return canvas.toDataURL("image/jpeg", 0.88);
 }
 
-const KINDS: [string, string][] = [
-  ["iVBOR", "png"],
-  ["/9j/", "jpeg"],
-  ["UklGR", "webp"],
-];
-/** A painting as it came, cut down to what a browser can keep hold of. */
-export async function printed(base64: string): Promise<string> {
-  const kind = KINDS.find(([start]) => base64.startsWith(start))?.[1] ?? "png";
-  const img = await loaded(`data:image/${kind};base64,${base64}`);
+/** A picture somebody sat for: one good lamp, and as much warmth in it as there is in them. */
+function lit(g: CanvasRenderingContext2D, cold: number): void {
+  g.globalCompositeOperation = "saturation";
+  g.fillStyle = `rgb(125 135 150 / ${cold * 0.75})`;
+  g.fillRect(0, 0, WIDTH, HEIGHT);
+  g.globalCompositeOperation = "soft-light";
+  const lamp = g.createLinearGradient(0, 0, WIDTH, HEIGHT * 0.8);
+  const warm = 1 - cold;
+  lamp.addColorStop(0, `rgb(${170 + 85 * warm} ${205} ${255 - 110 * warm} / 0.62)`);
+  lamp.addColorStop(1, `rgb(${40 + 90 * warm} 40 ${120 + 20 * cold} / 0.4)`);
+  g.fillStyle = lamp;
+  g.fillRect(0, 0, WIDTH, HEIGHT);
+  g.globalCompositeOperation = "source-over";
+  const edge = g.createRadialGradient(
+    WIDTH / 2,
+    HEIGHT * 0.4,
+    HEIGHT * 0.34,
+    WIDTH / 2,
+    HEIGHT / 2,
+    HEIGHT * 0.86,
+  );
+  edge.addColorStop(0, "#02060a00");
+  edge.addColorStop(1, "#02060ac8");
+  g.fillStyle = edge;
+  g.fillRect(0, 0, WIDTH, HEIGHT);
+}
+
+/** A painting as it came, cut down to what a page can keep hold of. */
+export async function printed(picture: Blob): Promise<string> {
+  const at = URL.createObjectURL(picture);
+  const img = await loaded(at).finally(() => URL.revokeObjectURL(at));
   if (!img) throw new Error("The picture came back damaged.");
   const { canvas, g } = paper(WIDTH, Math.round((WIDTH / img.naturalWidth) * img.naturalHeight));
   g.imageSmoothingQuality = "high";
@@ -61,17 +83,25 @@ export async function developed(shot: {
   moment: PortraitMoment;
   /** The room behind them. */
   room: string | null;
+  /** How much of them has gone, out of one: the more there is, the less warmth there is in it. */
+  cold?: number;
   /** The live figure, already cut out, or a still of the clothes on somebody else. */
   figure: HTMLCanvasElement | null;
   still: string;
 }): Promise<string> {
   const { canvas: print, g } = paper(WIDTH, HEIGHT);
   const morning = shot.moment === "morning";
+  const sat = shot.moment === "file";
+  const cold = Math.min(1, shot.cold ?? 0);
   g.fillStyle = "#0b1118";
   g.fillRect(0, 0, WIDTH, HEIGHT);
   const room = shot.room ? await loaded(shot.room) : null;
   if (room) {
-    g.filter = morning ? "blur(9px) brightness(1.3) saturate(0.3)" : "blur(7px) brightness(0.8)";
+    g.filter = morning
+      ? "blur(9px) brightness(1.3) saturate(0.3)"
+      : sat
+        ? `blur(8px) brightness(0.62) saturate(${1.15 - cold})`
+        : "blur(7px) brightness(0.8)";
     cover(g, room, 1.25, 0.35);
     g.filter = "none";
   }
@@ -104,6 +134,10 @@ export async function developed(shot: {
       g.drawImage(still, (WIDTH - w) / 2, HEIGHT * 0.15 - h * 0.17, w, h);
       g.filter = "none";
     }
+  }
+  if (sat) {
+    lit(g, cold);
+    return print.toDataURL("image/webp", 0.9);
   }
   // A cheap camera: cold in the shadows, washed out, and drawn in lines.
   g.globalCompositeOperation = "saturation";

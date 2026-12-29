@@ -10,6 +10,7 @@
 import { readNight, type NightSoFar } from "./badNight";
 import type { CastPlan } from "./cast";
 
+import { KIT_SLOTS, type KitPicks } from "./firstKit";
 import { MANNERS, type MannerId } from "./firstLook";
 import { originOf, wantOf } from "./origins";
 import { OUTFITS } from "./outfits";
@@ -35,6 +36,10 @@ export type You = {
   numbers: Numbers | null;
   sayings: string[];
   night: NightSoFar | null;
+  /** Whether they have been in the ripperdoc's chair. What came of it is in the loadout. */
+  chair: boolean;
+  /** What they moved in their kit. Null while it is still as it was packed for them. */
+  kit: KitPicks | null;
   /** What the player made of a line about them, and the line they made it of. */
   lines: Record<string, Rewritten>;
 };
@@ -65,6 +70,13 @@ function readNumbers(raw: unknown): Numbers | null {
   return { by, points: legal ? block : null, dice: readTenDice(dice) };
 }
 
+/** Only what names a slot. What it names in it is held to the list when the kit is packed. */
+function readPicks(raw: unknown): KitPicks | null {
+  const picks = fields(raw);
+  const kept = KIT_SLOTS.filter(({ id }) => typeof picks[id] === "string");
+  return kept.length ? Object.fromEntries(kept.map(({ id }) => [id, picks[id] as string])) : null;
+}
+
 export function readYou(general: Record<string, unknown>): You {
   const v = fields(general[YOU_KEY]);
   return {
@@ -79,6 +91,8 @@ export function readYou(general: Record<string, unknown>): You {
     numbers: readNumbers(v["numbers"]),
     sayings: Array.isArray(v["sayings"]) ? v["sayings"].filter((s) => typeof s === "string") : [],
     night: readNight(v["night"]),
+    chair: v["chair"] === true,
+    kit: readPicks(v["kit"]),
     lines: fields(v["lines"]) as You["lines"],
   };
 }

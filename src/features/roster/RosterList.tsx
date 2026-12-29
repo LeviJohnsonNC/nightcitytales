@@ -12,9 +12,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { CREATION_METHODS } from "@/engine";
-import { METHOD_COPY } from "@/features/chargen/copy";
-import { draftPayload, useChargenStore, type ChargenState } from "@/features/chargen/store";
+import { draftPayload } from "@/features/chargen/store";
 import {
   deleteCharacter,
   getCharacter,
@@ -34,23 +32,15 @@ import { startOrResumeAdventure } from "@/features/play/startAdventure";
 import { CharacterCard } from "./CharacterCard";
 import { DraftCharacterCard } from "./DraftCharacterCard";
 
-const METHOD_LABELS: Record<string, string> = {
-  streetrat: CREATION_METHODS.streetrat.label,
-  edgerunner: CREATION_METHODS.edgerunner.label,
-  complete_package: CREATION_METHODS.completePackage.label,
-};
-
-/** Opens the wizard against a draft seeded from an existing character. */
+/** Opens the creator on a draft made from an existing character. */
 export function useOpenAsDraft(userId: string) {
   const navigate = useNavigate();
   return useMutation({
     mutationFn: async ({ id, name }: { id: string; name?: string }) => {
       const full = await getCharacter(id);
       if (!full) throw new Error("That character no longer exists.");
-      const state: ChargenState = draftStateFromCharacter(full, name);
-      const draft = await saveDraft(userId, draftPayload(state) as unknown as Json);
-      useChargenStore.getState().hydrate({ ...state, draftId: draft.id });
-      return draft.id;
+      const state = draftStateFromCharacter(full, name);
+      return (await saveDraft(userId, draftPayload(state) as unknown as Json)).id;
     },
     onSuccess: () => navigate({ to: "/create" }),
   });
@@ -58,25 +48,13 @@ export function useOpenAsDraft(userId: string) {
 
 function EmptyRoster() {
   return (
-    <section className="space-y-6 border border-hairline/70 bg-surface/50 p-6 backdrop-blur-md">
+    <section className="space-y-4 border border-hairline/70 bg-surface/50 p-6 backdrop-blur-md">
       <div>
         <h2 className="font-display text-xl font-bold tracking-tight">No edgerunners yet</h2>
-        <p className="mt-1 text-sm text-text-muted">
-          Pick how much control you want over the build. You can switch method until you lock a
-          Role.
+        <p className="mt-1 max-w-prose text-sm text-text-muted">
+          Sit down across from a fixer and tell them who you are. You can pick everything yourself
+          or let the dice pick it, and you can leave halfway and come back.
         </p>
-      </div>
-      <div className="grid gap-4 lg:grid-cols-3">
-        {METHOD_COPY.map((method) => (
-          <article key={method.id} className="flex flex-col border border-hairline/70 p-4">
-            <h3 className="text-base font-bold">{METHOD_LABELS[method.id]}</h3>
-            <p className="mt-1 text-sm font-semibold text-accent">{method.headline}</p>
-            <p className="mt-2 flex-1 text-sm leading-relaxed text-text-muted">{method.body}</p>
-            <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.2em] text-text-dim">
-              {method.choice} choice · {method.time}
-            </p>
-          </article>
-        ))}
       </div>
       <Button asChild>
         <Link to="/create">Create your first character</Link>

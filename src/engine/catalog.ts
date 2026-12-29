@@ -19,6 +19,8 @@ export type CatalogWeapon = {
   concealable: boolean;
   cost: number;
   notes?: string | null;
+  /** What a generic weapon can turn out to be: which knife, which bat. */
+  variants?: string[];
 };
 
 export type ArmorLocation = "head" | "body" | "shield";

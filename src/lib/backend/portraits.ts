@@ -1,6 +1,6 @@
 /**
  * Generated portrait storage. Images live in the private "portraits" bucket
- * under ${user_id}/${draft_id}/${take_id}.png, owner-scoped by RLS, and are
+ * under ${user_id}/${draft_id}/${take_id}, owner-scoped by RLS, and are
  * read back through signed URLs. Drafts store the path, never the image bytes.
  */
 import { backendClient } from "./client";
@@ -16,10 +16,11 @@ export async function uploadPortrait(
   blob: Blob,
 ): Promise<string> {
   const takeId = crypto.randomUUID();
-  const path = `${userId}/${draftId ?? "unsaved"}/${takeId}.png`;
+  const kind = blob.type.split("/")[1] ?? "png";
+  const path = `${userId}/${draftId ?? "unsaved"}/${takeId}.${kind}`;
   const { error } = await backendClient.storage
     .from(BUCKET)
-    .upload(path, blob, { contentType: "image/png", upsert: false });
+    .upload(path, blob, { contentType: `image/${kind}`, upsert: false });
   if (error) throw new Error(error.message);
   return path;
 }

@@ -10,28 +10,26 @@ import {
   type RollResult,
   type SkillEntry,
   type StatBlock,
-  type StatKey,
-  sexFromPronouns,
   type Sex,
 } from "@/engine";
-import {
-  clearedByMethodChange,
-  clearedByRoleChange,
-  normalizeStep,
-  resolveStepForMethod,
-  stepIdsFor,
-  type ChargenStep,
-} from "./steps";
-
-export type { ChargenStep };
-export { CHARGEN_STEPS, STEP_IDS } from "./steps";
+import type { Likeness } from "@/engine/likeness";
+import type { PortraitMoment } from "./portraitPrompt";
 
 /** One audited roll. Newest first. Persisted with the draft: it is the trust artifact. */
 export type LoggedRoll = { id: string; label: string; result: RollResult };
 
+/** Who was standing there when a picture was taken, what was in them, and how far along. */
+export type Sitting = { basis: string; moment: PortraitMoment; chrome: string };
+
+/**
+ * One character in the making, and the shape the rest of the game has always been handed a
+ * finished one in. What the creator asks beyond it rides in the Lifepath (`engine/you.ts`).
+ */
 export type ChargenState = {
   draftId: string | null;
-  step: ChargenStep;
+  /** The page of the creator it was left on. Null on one from before there were pages. */
+  page: string | null;
+  /** How they were made. Every new character is one kind; saved ones may be any of the three. */
   method: CreationMethod | null;
   roleId: string | null;
   /** Set by selectRole from roles.json. Rank is the rules starting rank. */
@@ -44,35 +42,15 @@ export type ChargenState = {
   sex: Sex | null;
   age: number | null;
   selfDescription: string;
-  likeness?: import("@/engine/likeness").Likeness | null;
+  likeness: Likeness | null;
   portrait: string | null;
-  /** Storage path of the chosen AI portrait, in the private portraits bucket. */
+  /** Storage path of the picture on the file, in the private portraits bucket. */
   portraitPath: string | null;
-  /** Storage paths of the takes generated so far, newest last. */
-  portraitTakes: string[];
+  /** Who the picture at `portraitPath` is of, and whether anybody has painted it yet. */
+  sitting: (Sitting & { painted: boolean }) | null;
   /** How many images this draft has generated. Caps runaway spend. */
   portraitGenerations: number;
-  /**
-   * How far the file's picture has developed (0 none, 3 file photo). A draft
-   * that already has a picture and no stage is a saved face: it stays.
-   */
-  portraitStage: number;
-  /**
-   * Who the picture was drawn as (`portraitBasis`): Role, sex, age and how they
-   * look. If the answers move away from it the picture is of somebody else and
-   * is developed again. Null on a picture nothing may redraw.
-   */
-  portraitBasis: string | null;
-  /** A paid attempt started for this stage and appearance. Retake explicitly replaces it. */
-  portraitAttempt: { id: string; stage: number; basis: string; message: string } | null;
   stats: Partial<StatBlock>;
-  /**
-   * Which template row each STAT came from. `row` is the single Streetrat row;
-   * `rows` is the per-STAT row for Edgerunner. Empty for Complete Package.
-   */
-  statRolls: { row: number | null; rows: Partial<Record<StatKey, number>> };
-  /** Rerolls spent on rolled STATs (house rule: `statRollCost`). Kept across a method change. */
-  statRerollsUsed: number;
   /** Sheet skill lines. Specialized skills may appear more than once. */
   skills: SkillEntry[];
   lifepath: { general: Record<string, unknown>; roleSpecific: Record<string, unknown> };
@@ -80,12 +58,8 @@ export type ChargenState = {
   loadout: Loadout;
   /** Housing location pick. Housing, rent and Lifestyle themselves are fixed by the rules. */
   lifestyle: LifestyleChoice;
-  /** Steps the player has opened at least once. Drives "in progress" vs "locked". */
-  visited: ChargenStep[];
   /** Every die this app rolled for this character, in reverse order. */
   rollLog: LoggedRoll[];
-  /** AI-woven, hand-editable character background prose from the Lifepath. */
-  background: string;
   /**
    * The campaign's people, decided here: the seed the standing six are drawn
    * from and whoever the player picked, starting with the fixer who is
@@ -96,32 +70,18 @@ export type ChargenState = {
 };
 
 export type ChargenActions = {
-  setStep: (step: ChargenStep) => void;
-  next: () => void;
-  back: () => void;
   patch: (partial: Partial<ChargenState>) => void;
-  /** Changing method clears STATs, Skills and gear; who the character is survives. */
-  selectMethod: (method: CreationMethod) => void;
   /** Changing Role wipes skills, gear, cyberware and Role-specific Lifepath. */
   selectRole: (roleId: string) => void;
+  /** Somebody already begun, instead of whoever is here now. */
   hydrate: (state: Partial<ChargenState>) => void;
   reset: () => void;
 };
 
-/**
- * How many times the wizard has been reset to a blank character. Work that
- * finishes after it started (a portrait still developing when the character
- * was filed) compares this before writing, so it never lands on the next one.
- * Not part of the draft: it means nothing outside this page load.
- */
-let resets = 0;
-export function chargenResets(): number {
-  return resets;
-}
-
-const initialState: ChargenState = {
+/** Nobody yet. */
+export const BLANK: ChargenState = {
   draftId: null,
-  step: "fixer",
+  page: null,
   method: null,
   roleId: null,
   roleAbility: null,
@@ -134,27 +94,16 @@ const initialState: ChargenState = {
   likeness: null,
   portrait: null,
   portraitPath: null,
-  portraitTakes: [],
+  sitting: null,
   portraitGenerations: 0,
-  portraitStage: 0,
-  portraitBasis: null,
-  portraitAttempt: null,
   stats: {},
-  statRolls: { row: null, rows: {} },
-  statRerollsUsed: 0,
   skills: [],
   lifepath: { general: {}, roleSpecific: {} },
   loadout: EMPTY_LOADOUT,
   lifestyle: EMPTY_LIFESTYLE,
-  visited: ["fixer"],
   rollLog: [],
-  background: "",
   castPlan: null,
 };
-
-function withVisit(state: ChargenState, step: ChargenStep): ChargenStep[] {
-  return state.visited.includes(step) ? state.visited : [...state.visited, step];
-}
 
 type RoleRecord = {
   id: string;
@@ -175,63 +124,29 @@ export function roleAbilityForRole(roleId: string): ChargenState["roleAbility"] 
   return { id: role.roleAbility.id, name: role.roleAbility.name, rank };
 }
 
-export const useChargenStore = create<ChargenState & ChargenActions>((set, get) => ({
-  ...initialState,
-  setStep: (step) => set((s) => ({ step, visited: withVisit(s, step) })),
-  next: () => {
-    const ids = stepIdsFor(get().method);
-    const i = ids.indexOf(get().step);
-    get().setStep(ids[Math.min(i + 1, ids.length - 1)]!);
-  },
-  back: () => {
-    const ids = stepIdsFor(get().method);
-    const i = ids.indexOf(get().step);
-    get().setStep(ids[Math.max(i - 1, 0)]!);
-  },
+export const useChargenStore = create<ChargenState & ChargenActions>((set) => ({
+  ...BLANK,
   patch: (partial) => set(partial),
-  selectMethod: (method) =>
-    set((s) =>
-      s.method === method
-        ? { method }
-        : {
-            ...clearedByMethodChange(),
-            method,
-            step: resolveStepForMethod(s.step, method),
-          },
-    ),
   selectRole: (roleId) =>
-    set((s) =>
-      s.roleId === roleId
-        ? { roleId, roleAbility: roleAbilityForRole(roleId) }
-        : { ...clearedByRoleChange(s), roleId, roleAbility: roleAbilityForRole(roleId) },
-    ),
-  hydrate: (state) =>
-    set((s) => {
-      const next = {
-        ...s,
-        ...state,
-        likeness: state.likeness ?? null,
-        portraitAttempt: state.portraitAttempt ?? null,
-      };
-      // A draft saved before the portrait developed in stages carries no
-      // stage; if it already has a portrait, that one is final and nothing
-      // may develop over it.
-      if (state.portraitStage === undefined && next.portraitPath) next.portraitStage = 3;
-      const step = resolveStepForMethod(normalizeStep(next.step), next.method);
-      // A draft saved before the file asked for sex carries only pronouns.
-      if (!next.sex) next.sex = sexFromPronouns(next.pronouns);
-      if (next.age === undefined) next.age = null;
-      return {
-        ...next,
-        step,
-        visited: (next.visited ?? []).map(normalizeStep).filter((v, i, a) => a.indexOf(v) === i),
-      };
-    }),
-  reset: () => {
-    resets += 1;
-    set({ ...initialState });
-  },
+    set((s) => ({
+      ...(s.roleId !== roleId && {
+        skills: [],
+        loadout: EMPTY_LOADOUT,
+        lifepath: { general: s.lifepath.general, roleSpecific: {} },
+      }),
+      roleId,
+      roleAbility: roleAbilityForRole(roleId),
+    })),
+  hydrate: (state) => set({ ...BLANK, ...state }),
+  reset: () => set({ ...BLANK }),
 }));
+
+/** Keep a die that was thrown. A player can always check that what they rolled is what they kept. */
+export function appendRoll(label: string, result: RollResult): void {
+  useChargenStore.setState((s) => ({
+    rollLog: [{ id: `${result.timestamp}-${s.rollLog.length}`, label, result }, ...s.rollLog],
+  }));
+}
 
 /** The exact object persisted to chargen_drafts. */
 export function draftPayload(state: ChargenState) {

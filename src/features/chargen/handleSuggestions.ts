@@ -1,16 +1,16 @@
 /**
- * Handle suggestions for the Identity step.
+ * Handle suggestions, on the last page of creation.
  *
- * The handle is the name the whole game will call the character by, and a
- * blank box at the end of an hour of answers is a hard place to invent one.
- * The model is asked for five, from what the character already is: Role, how
- * they work, their best STAT, their look and their past. The player picks one
- * or ignores them; nothing is written until they choose.
+ * The handle is the name the whole game will call the character by, and it was
+ * asked for before anybody knew who they were. The model is asked for five,
+ * from what the character has become: Role, how they work, their best STAT,
+ * their look and their past. The player picks one or ignores them; nothing is
+ * written until they choose.
  *
- * Same shape as selfDescription: the facts are built here, the instruction
- * lives server-side (background.prompts.ts, job `handle_suggestions`).
+ * The facts are built here; the instruction lives server-side
+ * (background.prompts.ts, job `handle_suggestions`).
  */
-import { STAT_ORDER, getLifepathTable, matchingPreset } from "@/engine";
+import { STAT_ORDER, getLifepathTable, presetsFor, readYou } from "@/engine";
 import { generateBackgroundFn } from "@/lib/background.functions";
 import { displayValue, readGeneralLifepath } from "./lifepathState";
 import type { ChargenState } from "./store";
@@ -32,6 +32,9 @@ const HANDLE_TABLES = [
   "life_goals",
 ];
 
+/** As many letters as a handle can have. */
+export const HANDLE_LONGEST = 24;
+
 /** How many suggestions the screen shows. */
 export const HANDLE_SUGGESTION_COUNT = 5;
 
@@ -42,10 +45,8 @@ export function buildHandleInput(state: ChargenState, roleName?: string): Handle
     const entry = general.entries[id];
     if (entry) facts.push({ label: getLifepathTable(id).label, value: displayValue(entry) });
   }
-  const preset =
-    state.roleId && state.method && state.method !== "streetrat" && state.skills.length
-      ? matchingPreset({ method: state.method, roleId: state.roleId, entries: state.skills })
-      : null;
+  const { way } = readYou(state.lifepath.general);
+  const preset = presetsFor(state.roleId).find((p) => p.id === way);
   const ranked = STAT_ORDER.filter((s) => typeof state.stats[s] === "number").sort(
     (a, b) => (state.stats[b] as number) - (state.stats[a] as number),
   );
@@ -71,7 +72,7 @@ export function parseHandles(text: string, legalName = ""): string[] {
       .replace(/^\s*(?:[-*•]|\d+[.)])\s*/, "")
       .replace(/^["“'‘]+|["”'’]+$/g, "")
       .trim();
-    if (!handle || handle.length > 24 || handle.split(/\s+/).length > 3) continue;
+    if (!handle || handle.length > HANDLE_LONGEST || handle.split(/\s+/).length > 3) continue;
     if (/[:.!?]$/.test(handle)) continue;
     if (legal && handle.toLowerCase() === legal) continue;
     if (out.some((h) => h.toLowerCase() === handle.toLowerCase())) continue;

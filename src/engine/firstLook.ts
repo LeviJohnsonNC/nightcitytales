@@ -35,6 +35,12 @@ export const AGE_FIRST: number = data.age.default;
 export const MANNERS = data.manners as (Manner & { files: string; rolled: string[] })[];
 export const HAIRCUTS = data.hair.cuts as { id: CutId; name: string; files: string }[];
 
+/** The dice there are pictures of. */
+const DICE = [6, 8, 10];
+/** A die over however many there happen to be: a d6 over three, a d8 over four, a d10 over five. */
+export const throwAmong = <T>(list: readonly T[], rng: RNG): Thrown<T> =>
+  throwOver(list, DICE.find((sides) => sides % list.length === 0) ?? list.length, rng);
+
 /** A die over a short list: a d6 over three things, a d10 over ten. */
 export function throwOver<T>(list: readonly T[], sides: number, rng: RNG): Thrown<T> {
   if (sides % list.length !== 0) throw new Error(`d${sides} does not divide over ${list.length}`);
