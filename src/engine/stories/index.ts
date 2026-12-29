@@ -3,6 +3,7 @@ import { advance, type Mission, type MissionRuntime } from "../mission";
 import { districtOfPlace, getPlace } from "../geography";
 import { OPEN_BEAT } from "../missions/generator";
 import { taleStory } from "../tales";
+import { theirStory } from "../theirs";
 import type { Story } from "./storyTypes";
 import { A_NIGHT_AT_THE_OPERA } from "./aNightAtTheOpera";
 import { AGENTS_OF_DESIRE } from "./agentsOfDesire";
@@ -102,7 +103,7 @@ export function storyMission(story: Story): Mission {
 }
 
 export const storyOf = (missionId: string | null | undefined): Story | null =>
-  STORIES.find((s) => s.id === missionId) ?? (missionId ? taleStory(missionId) : null);
+  STORIES.find((s) => s.id === missionId) ?? (missionId ? (taleStory(missionId) ?? theirStory(missionId)) : null);
 
 /** Out of it, one way or the other. */
 export const closeTheStory = (mission: Mission, runtime: MissionRuntime, met: boolean) =>
