@@ -68,8 +68,8 @@ const start = async () => {
   return Math.round(performance.now() - t);
 };
 const leave = async () => {
-  await click("Leave");
-  await button("Your place").waitFor();
+  await click("Scene");
+  await page.getByRole("button", { name: "Scene", exact: true, pressed: true }).waitFor();
   await page.waitForFunction(() => window.homeStage.closed && !window.homeStage.broadcast);
   const released = await page.evaluate(() => {
     const s = window.homeStage;

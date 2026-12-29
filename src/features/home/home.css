@@ -162,6 +162,44 @@
   flex-wrap: wrap;
   justify-content: flex-end;
 }
+/* Keep the campaign switch in the measured header, clear of both the room
+   and the utility buttons. On narrow screens the tools sit below it. */
+.hm-top:has(.hm-views) {
+  display: grid;
+  grid-template-areas: "money views tools";
+  grid-template-columns: 1fr min(29vw, 23rem) 1fr;
+}
+.hm-views {
+  grid-area: views;
+}
+.hm-top:has(.hm-views) .hm-purse {
+  grid-area: money;
+}
+.hm-top:has(.hm-views) .hm-tools {
+  grid-area: tools;
+  justify-self: end;
+}
+.hm-before ~ .hm-top .hm-views {
+  visibility: hidden;
+}
+@media (max-width: 1119px) {
+  .hm-top:has(.hm-views) {
+    grid-template-areas: "money views" "money tools";
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+  .hm-top:has(.hm-views) .hm-tools {
+    margin-inline: auto;
+    justify-content: center;
+  }
+}
+@media (max-width: 760px) and (min-height: 501px), (max-width: 479px) {
+  .hm-top:has(.hm-views) {
+    grid-template-areas: "views" "tools" "money";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+  }
+}
 .hm-purse {
   display: grid;
   gap: 9px;

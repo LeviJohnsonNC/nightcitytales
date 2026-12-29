@@ -55,7 +55,9 @@ export type HomeParts = {
   beside: (stage: HomeStage) => ReactNode;
   /** Buttons at the top, before the ones every home has. */
   tools: (stage: HomeStage, seen: Seen) => ReactNode;
-  leave: ReactNode;
+  /** Campaign views share a switch. The standalone room has a Leave link. */
+  viewSwitch?: ReactNode;
+  leave?: ReactNode;
   /** What living there does for them: nights, and something done before a job. */
   does?: (stage: HomeStage, seen: Seen) => HomeDoes;
   /** Something better to say than how to walk about. */
@@ -137,6 +139,7 @@ function Over({
   beside,
   tools,
   broadcast = offAir,
+  viewSwitch,
   leave,
   planning,
   help,
@@ -188,10 +191,13 @@ function Over({
     if (clear) return stage.room(0, 0);
     const purse = top.current?.querySelector(".hm-purse")?.getBoundingClientRect();
     const tools = top.current?.querySelector(".hm-tools")?.getBoundingClientRect();
+    const views = top.current?.querySelector(".hm-views")?.getBoundingClientRect();
     // A phone turned on its side has the purse down one edge. Measure
     // the actual controls, including any wrapped row or safe-area inset.
     const beside = purse && tools && purse.right <= tools.left;
-    const over = beside ? Math.ceil(tools.bottom + 4) : (top.current?.offsetHeight ?? 0);
+    const over = beside
+      ? Math.ceil(Math.max(tools.bottom, views?.bottom ?? 0) + 4)
+      : (top.current?.offsetHeight ?? 0);
     const left =
       beside && (window.innerHeight <= 500 || (seen.following && window.innerWidth < 940))
         ? Math.ceil(purse.right + 4)
@@ -211,7 +217,9 @@ function Over({
     if (bottom.current) watch.observe(bottom.current);
     if (top.current) {
       watch.observe(top.current);
-      top.current.querySelectorAll(".hm-tools, .hm-purse").forEach((el) => watch.observe(el));
+      top.current
+        .querySelectorAll(".hm-tools, .hm-purse, .hm-views")
+        .forEach((el) => watch.observe(el));
     }
     window.addEventListener("resize", measure);
     return () => {
@@ -235,7 +243,7 @@ function Over({
     return (
       <div className="hm-loading" role="alert">
         <p>{seen.failed}</p>
-        {leave}
+        {viewSwitch ?? leave}
       </div>
     );
   const decorating = seen.mode === "decorate";
@@ -311,6 +319,7 @@ function Over({
       </p>
 
       <div className="hm-top" ref={top}>
+        {viewSwitch && <div className="hm-views">{viewSwitch}</div>}
         <Purse
           seen={seen}
           onShop={shop}

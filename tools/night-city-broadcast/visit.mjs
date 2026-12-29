@@ -59,7 +59,7 @@ try {
     assert.match(fromTV, /Club Atlantis/);
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
-    await click("Leave");
+    await click("Scene");
     await paper();
     assert.equal(await read(), fromTV);
     await page.keyboard.press("Alt+2");

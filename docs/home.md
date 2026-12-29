@@ -67,9 +67,10 @@ Each waits until the owner has played the one before.
 
 Everybody has a room: `planFor` in `goods.ts` says which plan a home has.
 
-- **Getting in:** Home on the character panel, which travels there first if they are out, or "Your
-  place" under the scene. It takes the whole screen, with the story's text box under it. Going
-  somewhere, or a fight, puts them back in the scene.
+- **Getting in:** When you're home, choose **Your place** above the narration to open the room.
+  Choose **Scene** at the top of the room to switch back. Switching keeps the time and your
+  unfinished scene reply. When you're out, **Home** on the character panel travels there first.
+  Travelling elsewhere or getting into a fight returns you to the scene.
 - **Money and saving:** the room is one campaign flag (`home_room`), so no migration. It holds the
   room, a `rev` that a second device is caught by, and the `bill`: what the purse was and should be.
   The flag is written before the purse, and `settleHomeBill` finishes a payment that was cut off the next

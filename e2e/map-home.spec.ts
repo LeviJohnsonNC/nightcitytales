@@ -244,6 +244,7 @@ test("a projector flight reaches Life through one map and honors the remembered 
   await button(page, "Skip travel animation").click();
   const street = button(page, "Open the map of Night City");
   await expect(street).toBeFocused();
+  await expect(page.getByRole("group", { name: "Home view" })).toHaveCount(0);
   await street.click();
   await expect(atlas).toHaveAttribute("data-entrance", "city");
   await expect(atlas.locator(".nc-location")).toHaveText("Club Atlantis");
