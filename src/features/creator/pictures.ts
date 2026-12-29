@@ -125,17 +125,17 @@ function pinPortrait(id: string): PinPortrait | null {
   const src = uploadedAsset(`pin-${id}`);
   if (!src) return null;
   const small = uploadedAsset(`pin-${id}-512`);
-  return { src, srcSet: small ? `${small} 512w, ${src} 1024w` : undefined };
+  return small ? { src, srcSet: `${small} 512w, ${src} 1024w` } : { src };
 }
 
 export function personFace(name: string): PinPortrait {
   const npc = findNpc(name)!;
   return pinPortrait(npc.id) ?? npcArtwork(npc);
 }
-export const payerFace = (payer: Payer): PinPortrait =>
-  payer.face
-    ? (pinPortrait(payer.id) ?? { src: `/images/flavor/${payer.face}-face.webp` })
-    : personFace(payer.name);
+export function payerFace(payer: Payer): PinPortrait {
+  if (!payer.face) return personFace(payer.name);
+  return pinPortrait(payer.id) ?? { src: `/images/flavor/${payer.face}-face.webp` };
+}
 export function supplierFace({ id, shop }: Supplier): PinPortrait {
   if (shop) {
     const portrait = pinPortrait(keeperSlug(id));

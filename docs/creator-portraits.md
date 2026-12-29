@@ -17,5 +17,9 @@ choices and campaign portraits stay the same.
 - First check on `codex/creator-people-portraits` over 247f0092 passed 65 creator
   tests. Repeated the eight-size Chromium check with Nnamdi, Halima and Wren.
   Inspected their 1280 × 720 and 390 × 844 crops.
-- Next finish enemies, payers and suppliers, then verify every candidate and the
-  selected pictures. No blocker.
+- Six enemies complete. Changed Kanu’s pose after seeing him alongside Ha-eun
+  and Mirela. All 12 friend and enemy choices matched their pictures at 12 sizes
+  in Chromium. A missing small painting now omits the optional source set.
+  Typecheck, the portrait test and scoped formatting passed after the correction.
+- Next finish the twelve payers and twelve suppliers, then check every crop and
+  the full creator. No blocker.
