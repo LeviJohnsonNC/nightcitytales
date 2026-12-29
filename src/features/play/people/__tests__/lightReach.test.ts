@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { contactAt, reaches, shadowHeight } from "../lightReach";
+import { battlefieldProjection } from "../../battlefieldProjection";
 import { onFigure } from "../../courtyard/castLight";
 import { figureShadow } from "../../courtyard/nightLighting";
 import { reflectedFlash } from "../../courtyard/flashBounce";
@@ -25,11 +26,32 @@ describe("light reaching a moving body", () => {
     expect(shadowHeight([crate], light, { x: 4, y: 4 })).toBe(-1);
   });
   it("loses contact smoothly when the foot lifts", () => {
-    const sole = contactAt({ ...at, z: 0.08 }),
-      step = contactAt({ ...at, z: 0.2 });
-    expect(sole.alpha).toBeGreaterThan(step.alpha);
-    expect(sole.radius).toBeLessThan(step.radius);
-    expect(contactAt({ ...at, z: 0.6 }).alpha).toBe(0);
+    const step = (z: number) => contactAt({ ...at, z }, { x: at.x + 0.175, y: at.y, z });
+    const sole = step(0);
+    expect(sole.alpha).toBeGreaterThan(step(0.12).alpha);
+    expect(sole.radius).toBeLessThan(step(0.12).radius);
+    expect(step(0.45).alpha).toBe(0);
+  });
+  it("follows the planted end as a boot rolls, without stretching an end-on foot", () => {
+    const heel = { x: 0, y: 0, z: 0 },
+      ball = { x: 0.175, y: 0, z: 0 };
+    const flat = contactAt(heel, ball);
+    const land = contactAt(heel, { ...ball, z: 0.11 });
+    const leave = contactAt({ ...heel, z: 0.11 }, ball);
+    expect(land.x).toBeLessThan(0.03);
+    expect(leave.x).toBeGreaterThan(0.15);
+    expect(leave.alpha).toBeGreaterThan(0.65);
+    expect(leave.length).toBeLessThan(flat.length);
+    const edge = contactAt(heel, { ...heel, z: 0.17 });
+    expect(edge.length).toBe(edge.radius);
+    const { soleEllipse } = battlefieldProjection(20, 20);
+    const front = soleEllipse(contactAt(heel, { x: 0.12, y: -0.12, z: 0 }));
+    const side = soleEllipse(contactAt(heel, { x: 0.12, y: 0.12, z: 0 }));
+    expect(side.width).toBeGreaterThan(front.width);
+    expect(side.height).toBeLessThan(front.height);
+    expect(soleEllipse(edge).height).toBeGreaterThan(0);
+    expect(soleEllipse(flat).angle).toBeGreaterThan(0);
+    expect(soleEllipse(contactAt(heel, { x: 0, y: 0.175, z: 0 })).angle).toBeLessThan(0);
   });
   it("cuts the red pool alone and restores its light as the crate breaks", () => {
     const arena = {

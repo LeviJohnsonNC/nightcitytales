@@ -1,4 +1,5 @@
 import { presenceOf } from "@/features/likeness/models/stance";
+import { ball, heel } from "../figures/stroll";
 import { contactAt } from "../../play/people/lightReach";
 import { builtIn, movingPart, setStroke } from "./implantPlayback";
 import type { Mechanism, Device } from "../../likeness/chrome";
@@ -709,7 +710,7 @@ export class Troupe {
           !(body instanceof Flying) && {
             soles: (["footL", "footR"] as const)
               .filter((b) => !body.gone.has(b))
-              .map((b) => contactAt(body.spot(b, [0, 0.04, 0]))),
+              .map((b) => contactAt(body.spot(b, heel), body.spot(b, ball))),
           }),
         up: body.rag ? Math.max(0, body.rag.lowest) : 0,
       };
