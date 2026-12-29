@@ -190,7 +190,8 @@ function tally(index: number) {
         (index === 2 ? -6.12 : 4.56) * reply(t),
         (first ? 6.5 : 4.93) * reply(t) - 1.7 * tilt(t),
       ],
-      shift: [-2.7 * size * reply(t), 0, 0],
+      // The tilt already carries his beard across the collar.
+      shift: [-1.04 * size * reply(t), 0, 0],
       gaze: table ? 1.1 * beat(t, 0, 0.24, 0.94) : 0.41 * beat(t, 0.1, 0.31, 0.75),
       glance: (index === 2 ? -8 : 4.37) * ease(0.18, 0.42, t),
       mouth: 0.83 * beat(t, 0.61, 1.38, 2.31) + 0.22 * reply(t),

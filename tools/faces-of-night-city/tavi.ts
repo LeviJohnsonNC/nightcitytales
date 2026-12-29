@@ -1,3 +1,4 @@
+import { supported } from "./neck";
 import { head, set, type Features } from "./acting";
 import { add, arc, bell, ease, joint, spot, type Light, type Take, type Vec } from "./stage";
 
@@ -48,7 +49,7 @@ const second: Features = {
   croppedHair: true,
 };
 
-export function tavi(alternate = false): Take {
+export function tavi(alternate = false) {
   const features = alternate ? second : first;
   const beat = (t: number) => bell(t - 0.37, 0.133) + 0.74 * bell(t - 0.89, 0.114);
   const catchEye = (t: number) => ease(0.55, 1.33, t) - 0.13 * ease(1.83, 3.04, t);
@@ -82,7 +83,7 @@ export function tavi(alternate = false): Take {
     light: ([x, y]) =>
       add([0, 0, 0], glint(x, y, t), 0.83 * ease(276, 309, x) + 0.42 * ease(42, 14, y)),
   }));
-  return {
+  const shot: Take = {
     source: "public/images/life-pilot-v1/tavi-yoo" + (alternate ? "-alternate" : "") + ".webp",
     seconds: alternate ? 3.85 : 4.29,
     surfaces: [
@@ -95,21 +96,13 @@ export function tavi(alternate = false): Take {
         path: alternate ? caseSide : loose,
         depth: (x, y) => 14 + 19 * arc((x - 234) / 116) + 7 * arc((y - 184) / 63),
         rig(t) {
-          const pose = body(t),
-            skin = cranium.rig(t).move!;
+          const pose = body(t);
           return {
             move: (p) => {
               const [x, y] = p;
               const left = ease(alternate ? 167 : 91, 213, x);
               const right = ease(alternate ? 382 : 396, 305, x);
-              const seated = pose(p, left * right * ease(alternate ? 287 : 303, 162, y));
-              const weight =
-                ease(222, 246, x) *
-                ease(318, 293, x) *
-                ease(alternate ? 146 : 150, features.jaw - 6, y);
-              if (weight <= 0) return seated;
-              const above = skin([x, y, cranium.depth(x, y)]);
-              return add(seated, [above[0] - seated[0], above[1] - seated[1], 0], weight);
+              return pose(p, left * right * ease(alternate ? 287 : 303, 162, y));
             },
             light: ([x, y]) => {
               const tools = alternate ? spot(x, y, 277, 236, 27, 29) : spot(x, y, 277, 261, 34, 39);
@@ -140,4 +133,10 @@ export function tavi(alternate = false): Take {
       },
     ],
   };
+  return supported(shot, [
+    alternate ? 260 : 253,
+    features.jaw,
+    alternate ? 146 : 150,
+    features.eyes[1][0] - features.eyes[0][0],
+  ]);
 }

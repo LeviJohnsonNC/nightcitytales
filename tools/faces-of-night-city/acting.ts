@@ -165,7 +165,22 @@ export function head(f: Features, act: (time: number) => Acting): Surface {
     },
     rig(t) {
       const { neck, turn, shift, mouth = 0, lid = 0, gaze = 0, glance = 0, free, light } = act(t);
-      const swivel = joint([ox, oy, 54], turn, shift);
+      // The skull rocks at the base of the ears, behind the face plane.
+      // Move that joint with the shoulders. Applying the pitch in camera
+      // space after a leaning torso would give the jaw a second lever.
+      const [pitch, yaw, roll] = turn;
+      const hinge: Vec = [ox, oy + 0.38 * d, 54 + 0.48 * d];
+      const swivel = joint(
+        hinge,
+        [9 * Math.tanh(pitch / 11), 10 * Math.tanh(yaw / 11), 6 * Math.tanh(roll / 7.5)],
+        shift,
+      );
+      // The portrait's face and coat sit on separate depth layers.
+      // Keep that rendering separation out of the length of the neck:
+      // carry the pivot with the same point on the shoulder layer.
+      const pin = neck?.([hinge[0], hinge[1], 25]);
+      const carried = neck?.(hinge);
+      const anchor = pin && carried ? add(pin, carried, -1) : undefined;
       const blinked = Math.max(blink(t, f.blinks), lid);
       return {
         move(p) {
@@ -175,8 +190,12 @@ export function head(f: Features, act: (time: number) => Acting): Surface {
             const muscle = mouth * spot(p[0], p[1], x, y, d * 0.29, d * 0.39);
             next = add(p, [d * 0.037, -d * 0.059, d * 0.015], muscle);
           }
-          const q = neck ? neck(next) : next;
-          const hit = swivel(q);
+          const q = swivel(next);
+          const hit = neck ? neck(q) : q;
+          if (anchor) {
+            hit[0] += anchor[0];
+            hit[1] += anchor[1];
+          }
           if (f.croppedHair && p[1] < 16 && hit[1] > p[1])
             hit[1] = p[1] + (hit[1] - p[1]) * ease(0, 16, p[1]);
           return free ? add(p, [hit[0] - p[0], hit[1] - p[1], hit[2] - p[2]], free(p)) : hit;
