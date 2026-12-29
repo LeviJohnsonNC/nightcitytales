@@ -1,0 +1,197 @@
+{
+  "houseRule": true,
+  "note": "What somebody the player knows says while a fight goes on, by what they are good at. Hand-written, and only words: the fight has already decided what happened. `about` is what the two of them have been through (the moments in people-closer.json), said once a fight and only by somebody who has come to trust the player. No numbers, and nothing the fight does not know.",
+  "lines": {
+    "trigger": {
+      "start": [
+        "I've got the long side. Go.",
+        "Pick one. I'll take whoever you don't.",
+        "Breathe out first. Then make a mess."
+      ],
+      "youHurt": [
+        "You're leaking. Get behind something.",
+        "Stay down a second. I'll keep them busy.",
+        "Hey. Eyes on me. You're still here."
+      ],
+      "theirs": ["One off the board.", "Next.", "That one was for the noise he was making."],
+      "yours": ["Clean.", "Nice. Now move.", "I had that one, but fine."],
+      "down": [
+        "I'm hit. I'm hit bad.",
+        "Leg's gone. Can't see the rifle.",
+        "That's a lot of blood. Is that mine?"
+      ],
+      "last": [
+        "Can't feel my hands.",
+        "If you're coming, come now.",
+        "It's gone very quiet over here."
+      ],
+      "up": [
+        "Okay. Okay. Where's my gun?",
+        "Never do that to me again.",
+        "I owe you. Later. Shoot."
+      ],
+      "other": ["They're down! Somebody get to them!", "Man down. I'll cover."],
+      "more": ["More of them. By the door.", "Company. Reload now if you're going to."],
+      "pair": ["On you. Same one.", "Your call. Now.", "Together. Three, two."],
+      "goal": ["That's it. That's what we came for. Out.", "Done. Let's not hang about."],
+      "won": [
+        "Clear. I think. Yeah, clear.",
+        "That's all of them. Check your pockets, check your holes."
+      ]
+    },
+    "bruiser": {
+      "start": [
+        "Oh, good. I was getting bored.",
+        "Stay behind me. Or don't. I'm going.",
+        "Dibs on the big one."
+      ],
+      "youHurt": [
+        "Hey! Pick on somebody my size!",
+        "Get up, get up, walk it off.",
+        "Who did that to you? Point."
+      ],
+      "theirs": ["Did you see that? Tell me you saw that.", "Stay down, choom.", "Ha! Who's next?"],
+      "yours": [
+        "That's my friend! That's my friend who did that!",
+        "Ooh. That's going to hurt tomorrow.",
+        "Leave some for me."
+      ],
+      "down": [
+        "Ow. Okay. Ow. That's in deep.",
+        "Can't get my legs to do it.",
+        "I'm fine. I'm not fine."
+      ],
+      "last": ["Cold in here, isn't it?", "Hurry up, yeah? Please.", "Don't tell anybody I cried."],
+      "up": [
+        "Right. Now I'm angry.",
+        "You came back for me, you idiot.",
+        "Which one was it? Which one?"
+      ],
+      "other": ["No, no, no. Get up! Get up!", "They got one of ours!"],
+      "more": ["More? Brilliant. MORE!", "Here comes the rest of the family."],
+      "pair": [
+        "I'll hold them. You do the rest.",
+        "Coming through! Shoot when they fly!",
+        "This one's got your name on it."
+      ],
+      "goal": ["We did it! Did we do it? We did it!", "That's the thing done. Can I hit one more?"],
+      "won": ["That's how you do that.", "Anybody else? No? Shame."]
+    },
+    "sawbones": {
+      "start": [
+        "Try not to give me any work.",
+        "I've got two hands and one bag. Bear that in mind.",
+        "Everybody keep their insides inside."
+      ],
+      "youHurt": [
+        "Press on it. Hard. Harder than that.",
+        "That needs closing. Get over here when you can.",
+        "You've got more of that in you. Not much more."
+      ],
+      "theirs": [
+        "I took an oath once. It didn't take.",
+        "He'd have been a nightmare to stitch.",
+        "I know exactly where that went in."
+      ],
+      "yours": [
+        "No pulse from here. Well done, I suppose.",
+        "That's not one I can fix.",
+        "Tidy. Horrible, but tidy."
+      ],
+      "down": [
+        "It's the artery. I know what it is. It's the artery.",
+        "Bag. Get my bag. Get over here.",
+        "Oh, that's not good. I know what that is."
+      ],
+      "last": [
+        "You've got about a minute. I'd know.",
+        "It stops hurting right before. It's stopped hurting.",
+        "Both hands. Lean on it. Please."
+      ],
+      "up": [
+        "That's awful work. It's holding. Don't touch it.",
+        "I'll redo that later. Thank you.",
+        "I hate being on this end of it."
+      ],
+      "other": ["Get me to them! Now!", "They've got a couple of minutes. Move!"],
+      "more": ["Oh, for God's sake, more.", "I haven't got the bandages for this."],
+      "pair": [
+        "Hold still. Both of us, together.",
+        "I've got you. Stay behind my arm.",
+        "Two minutes' work in ten seconds. Go."
+      ],
+      "goal": [
+        "That's what we came for. I'd like to go home.",
+        "Done. Nobody bleeds on the way out."
+      ],
+      "won": ["Sit. Let me look at you.", "Everybody alive? Say something if you aren't."]
+    },
+    "wirehead": {
+      "start": [
+        "I'm in their earpieces. They're scared of you, by the way.",
+        "Cameras are mine. You're welcome.",
+        "Okay okay okay. Doing this. We're doing this."
+      ],
+      "youHurt": [
+        "Your vitals look terrible and I'm not even trying to read them.",
+        "You're red on my screen. All of you. All red.",
+        "Get behind something solid! That's not solid!"
+      ],
+      "theirs": ["Oh wow. I did that. With a gun.", "Offline.", "He's stopped transmitting."],
+      "yours": ["That one's gone dark. Nice.", "I'm saving that clip.", "One less dot."],
+      "down": [
+        "Something's wrong with my legs. Diagnostics say legs.",
+        "Oh. Oh, that's all me on the floor.",
+        "I'm down, I'm down, I'm actually down."
+      ],
+      "last": [
+        "Screen's going grey at the edges.",
+        "If I drop, wipe my drives. Promise.",
+        "Hey, are you coming? I can't see you."
+      ],
+      "up": [
+        "Rebooting. Ow. Rebooting.",
+        "I saw a loading bar. I swear I saw one.",
+        "Never been so glad to see your stupid face."
+      ],
+      "other": [
+        "Their signal's dropping! Somebody do something!",
+        "One of ours is down, down, down."
+      ],
+      "more": [
+        "More pings. Lots of pings. By the door.",
+        "New contacts. That's what I say instead of screaming."
+      ],
+      "pair": [
+        "Guns off in three. Shoot the confused one.",
+        "Killing their triggers. Go go go.",
+        "They're about to have a very bad second."
+      ],
+      "goal": ["Got it. Got it! Can we leave?", "That's the job. Logging off."],
+      "won": ["Nobody left on the channel but us.", "I'm going to be sick. In a good way."]
+    }
+  },
+  "about": {
+    "trouble": [
+      "You turned up for me when I was in it. My turn.",
+      "You didn't have to get into my mess. You did. So here I am."
+    ],
+    "word": [
+      "You said you'd do it and you did it. Hardly anybody does.",
+      "I came because you keep your word. Don't start slipping now."
+    ],
+    "secret": [
+      "You know the worst of me and you still picked up. So.",
+      "There's one person who knows that about me. I'd like to keep you."
+    ],
+    "evening": [
+      "I still think about that night at yours. Let's have another.",
+      "Get through this and I'm coming over. I'm bringing the bottle."
+    ],
+    "fight": [
+      "We've stood here before, you and me.",
+      "Same as last time. Except this time I'm awake."
+    ],
+    "job": ["We finished the last one. We'll finish this.", "You and me have been paid for worse."]
+  }
+}

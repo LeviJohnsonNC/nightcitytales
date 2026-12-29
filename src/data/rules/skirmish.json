@@ -2360,10 +2360,25 @@
     "kinds": { "trigger": "enforcer", "bruiser": "chrome", "sawbones": "pistol", "wirehead": "smg" }
   },
   "mates": {
-    "note": "Somebody who came with the player and does as they are told: `actions` a turn of their own, and rounds for as long as it takes. Whoever goes down can be got back up once, by somebody beside them, with `raises` of their Hit Points. A `sawbones` can do that and patch somebody up for `heals`, `uses` times.",
+    "note": "Somebody who came with the player and does as they are told: `actions` a turn of their own, and rounds for as long as it takes. Whoever goes down can be got back up once, by somebody beside them, with `raises` of their Hit Points, and it takes `cost` actions, or one from somebody whose trade it is. A `sawbones` can do that and patch somebody up for `heals`, `uses` times.",
     "actions": 2,
     "raises": 0.4,
+    "cost": 2,
     "heals": 14,
     "uses": 2
+  },
+  "bleeding": {
+    "note": "Anybody on the player's side who goes down is bleeding: they have so many of the player's turns, `first` the first time and `again` after that, and then they are dead. Nothing else kills them. The first time they are got up. After that whoever reaches them stops the bleeding, and they stay where they are, alive.",
+    "first": 3,
+    "again": 2
+  },
+  "pairs": {
+    "note": "What two people who would bleed for each other do together, once a fight, for `cost` actions of the player's and the friend's turn, or one action of theirs when they do as they are told. `trigger`: both of them fire at the same person, the friend first, which leaves them lined up for the player. `bruiser`: they run in and hit somebody from within `reach` turns of running, who loses their footing, and the player fires. `wirehead`: `most` guns within `metres` of somebody stop working, and the player fires. `sawbones`: they get to the player from as far as that, put `heals` back in both of them, and nobody hits either of them well until the player's next turn.",
+    "cost": { "trigger": 1, "bruiser": 1, "sawbones": 2, "wirehead": 2 },
+    "reach": 2,
+    "most": 2,
+    "metres": 4,
+    "far": 24,
+    "heals": 8
   }
 }

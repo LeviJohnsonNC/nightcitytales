@@ -10,7 +10,18 @@ import type { RNG } from "../types";
 import { crown } from "./bosses";
 import { FLOORS } from "./floors";
 import { doWork, goalOn, headStart, reckon, workRefusal } from "./goals";
-import { doHelp, giveBack, helpRefusal, lend, mateRefusal, newMate, toldOf } from "./mate";
+import {
+  doHelp,
+  giveBack,
+  helpRefusal,
+  leftBehind,
+  lend,
+  mateRefusal,
+  newMate,
+  toldOf,
+} from "./mate";
+import { doPair, pairRefusal } from "./pairs";
+import { spoken } from "./banter";
 import { finishable } from "./foes";
 import { dangerAt, dangersOf, firesIn, toppleFrom } from "./dangers";
 import { blast, costOfThrow, rangeOf, thrown } from "./grenades";
@@ -68,6 +79,7 @@ import type {
   SkirmishEvent,
   Sure,
   Tally,
+  Voice,
   Wave,
 } from "./types";
 import { flies, reachOf, standing, walkTo, youIn } from "./who";
@@ -340,6 +352,9 @@ export function startFight(
     goal?: Asked;
     waves?: Wave[];
     mate?: string;
+    /** Which of `others` would bleed for the player, and who has something to say. */
+    pair?: string;
+    voices?: Voice[];
   },
   rng: RNG = defaultRng,
 ): Skirmish {
@@ -399,6 +414,8 @@ export function startFight(
     street: nearest(self.tile),
     ...(input.waves?.length && { waves: input.waves }),
     ...(input.mate && { mate: newMate(input.mate) }),
+    ...(input.pair && { pair: { id: input.pair } }),
+    ...(input.voices?.length && { voices: input.voices }),
   });
   if (input.goal) setGoal(state, input.goal);
   // One more thing done before anybody can answer it, or nothing until they all have.
@@ -603,7 +620,21 @@ export function refusal(state: Skirmish, action: SkirmishAction): string | null 
       return workRefusal(state);
     case "help":
       return helpRefusal(state, action.targetId);
+    case "pair":
+      return pairRefusal(state, action.targetId);
   }
+}
+/** Over to somebody, and at them with whatever they hit people with. */
+export function goFor(turn: Turn, target: Fighter, luck = 0) {
+  const { state, you } = turn;
+  const path = whips(state, you.blade!, target)
+    ? [you.tile]
+    : lungeTo(state, target, SKIRMISH.strike.squares)!;
+  if (path.length > 1) state.moved = true;
+  turn.say({ type: "charge", id: you.id, targetId: target.id, path });
+  singe(turn, you, path.slice(1));
+  you.tile = path.at(-1)!;
+  turn.strike(you, target, you.blade!, luck);
 }
 /** Whether what they are striking with gets there without them. */
 export const whips = (state: Skirmish, blade: BladeId, target: Fighter): boolean => {
@@ -624,6 +655,7 @@ function loud(state: Skirmish, action: SkirmishAction): boolean {
     case "topple":
     case "talk":
     case "work":
+    case "pair":
       return true;
     case "chrome":
       return pieceOf(state, action) === "wolvers" || pieceOf(state, action) === "cyberarm";
@@ -663,11 +695,19 @@ export function act(
   action: SkirmishAction,
   rng: RNG = defaultRng,
 ): { state: Skirmish; events: SkirmishEvent[] } {
+  const done = does(before, action, rng);
+  return before.lent ? done : spoken(before, done);
+}
+function does(
+  before: Skirmish,
+  action: SkirmishAction,
+  rng: RNG,
+): { state: Skirmish; events: SkirmishEvent[] } {
   const no = refusal(before, action);
   if (no) throw new Error(no);
   if (action.kind === "mate") {
     const view = lend(before);
-    const { state, events } = act(view, action.does, rng);
+    const { state, events } = does(view, action.does, rng);
     return { state: giveBack(state), events: toldOf(events, view.lent!.id) };
   }
   const turn = new Turn(before, rng);
@@ -695,14 +735,7 @@ export function act(
     case "strike": {
       const target = state.fighters[action.targetId]!;
       turn.spend(1);
-      const path = whips(state, you.blade!, target)
-        ? [you.tile]
-        : lungeTo(state, target, SKIRMISH.strike.squares)!;
-      if (path.length > 1) state.moved = true;
-      turn.say({ type: "charge", id: you.id, targetId: target.id, path });
-      singe(turn, you, path.slice(1));
-      you.tile = path.at(-1)!;
-      turn.strike(you, target, you.blade!, luck);
+      goFor(turn, target, luck);
       break;
     }
     case "takedown": {
@@ -745,6 +778,8 @@ export function act(
         state.outcome = "won";
         turn.say({ type: "goal", now: "met" });
       }
+      leftBehind(turn);
+      reckon(turn);
       turn.say({ type: "leave", id: you.id });
       break;
     }
@@ -797,8 +832,10 @@ export function act(
       turn.spend(1);
       doWork(turn);
       break;
+    case "pair":
+      doPair(turn, action.targetId);
+      break;
     case "help":
-      turn.spend(1);
       doHelp(turn, action.targetId);
       break;
     case "watch":
