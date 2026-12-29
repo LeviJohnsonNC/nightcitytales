@@ -22,7 +22,7 @@ vec3 focusEye(vec3 base,vec2 at,float cornea,float implant,inout float glint) {
   radial*=crown*(.61+.51*smoothstep(-7.,10.,at.y));
   vec3 pigment=mix(base,radial,.864);
   vec3 pupil=vec3(.022,.014,.023)+tint*.017;
-  float size=5.88+marks[3].z*.87;
+  float size=5.88+marks[3].z*.87-.93*inflection.w+.53*max(0.,expression.z);
   pigment=mix(pupil,pigment,smoothstep(size-.82,size+1.07,r));
   pigment*=1.-.58*gauss(r-15.1,1.78);
   if(implant>.5||marks[0].z>.5){
@@ -42,7 +42,8 @@ vec3 focusEye(vec3 base,vec2 at,float cornea,float implant,inout float glint) {
 // u runs from the tear duct to the outside corner on both eyes.
 vec3 globeColor(vec4 uv,vec3 n,inout float glint){
   vec2 centre=vec2(uv.x<448.?350.:545.,402.);
-  vec2 gaze=vec2(8.4*expression.y,2.54+1.2*min(0.,expression.z));
+  float converge=(uv.x<448.?1.:-1.)*inflection.w*3.12;
+  vec2 gaze=vec2(13.82*expression.y+converge,2.54+8.9*inflection.x+1.2*min(0.,expression.z));
   vec2 q=uv.xy-centre-gaze;
   float r=length(q);
   vec2 ft=uv.zw/256.;
@@ -59,12 +60,12 @@ vec3 globeColor(vec4 uv,vec3 n,inout float glint){
   white=mix(white,socket,.62*smoothstep(15.,23.,abs(uv.x-centre.x)));
   white*=1.-.28*corner-.34*gauss(ft.y-.064,.46);
   vec3 eye=mix(iris,white,smoothstep(16.,18.7,r));
-  float edge=smoothstep(.0,.32,ft.y-expression.x);
+  float edge=smoothstep(.0,.32,ft.y-closure());
   float meniscus=gauss(ft.y-.903,.046)*gauss(ft.x-.38,.26);
   // A soft reflected window with a bright point on its lower edge.
   // Offset from the pupil as the head and light move independently.
   float side=dot(key,right);
-  vec2 p=q-vec2(-4.41+side*3.7-2.*expression.y,-2.63);
+  vec2 p=q-vec2(-4.41+side*3.7-2.8*expression.y,-2.63-2.1*inflection.x);
   float window=gauss(length(p*vec2(.7,1.)),4.);
   vec2 rim=q-vec2(6.71+1.7*side,-.97);
   eye+=mix(warm,cool,.56)*(.065*gauss(q.y-6.,2.84)+.18*window);

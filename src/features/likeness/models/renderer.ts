@@ -60,7 +60,7 @@ function transforms(out: Float32Array, rest: Bones, pose: Bones, heading: number
 const GRIP = BONES.indexOf("grip");
 const GRIP_MATRIX = "skin[" + GRIP + "]";
 const CLOSED = new Float32Array(8);
-const DARK = [0, 0, 0, 0];
+const DARK = [0, 0, 0, 0] as const;
 const materials = Object.entries(sheets);
 const HARDWARE_SLOT = 7 + materials.findIndex(([name]) => name === "hardware");
 
@@ -251,7 +251,9 @@ export class Models {
     let bound: WebGLVertexArrayObject | undefined;
     gl.uniformMatrix4fv(u("skin"), false, this.skin);
     gl.uniformMatrix4fv(u("view"), false, view);
-    gl.uniform4fv(u("expression"), expression ?? DARK);
+    const [blink, glance, brow, smile, down = 0, arch = 0, jaw = 0, near = 0] = expression ?? DARK;
+    gl.uniform4f(u("expression"), blink, glance, brow, smile);
+    gl.uniform4f(u("inflection"), down, arch, jaw, near);
     gl.uniform4fv(
       u("hand"),
       held && fitting ? gripFingers(held.part, fitting, this.gripping) : (fingers ?? CLOSED),

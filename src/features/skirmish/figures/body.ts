@@ -153,6 +153,15 @@ export class Body {
   }
   get expression() {
     if (!this.bearing) return;
+    // When a particular person has the actor's attention the eyes
+    // take up only the angle left over after the neck has turned.
+    let subject: number | undefined;
+    if (this.look) {
+      const aim = Math.atan2(this.look.y - this.at.y, this.look.x - this.at.x);
+      const forward = this.bones.head.y;
+      const turn = wrap(aim - this.heading + Math.atan2(forward[0], forward[1]));
+      subject = Math.abs(turn) < 2.23 ? Math.tanh(turn * 2.17) : 0;
+    }
     return expression(
       this.bearing,
       this.lived,
@@ -160,6 +169,8 @@ export class Body {
       this.sleeping || !!this.rag,
       this.idleAt,
       this.strolls ? "home" : this.move ? "aim" : this.mode,
+      this.bones,
+      subject,
     );
   }
   /** Seconds they have been walking, this time. */

@@ -3,6 +3,7 @@ import { machinery } from "./machinery";
 import { augment } from "./augment";
 import { enamel } from "./enamel";
 import { textiles } from "./textiles";
+import { features, lids } from "./expression";
 import { eyes } from "./eyes";
 import { hairLight } from "./hair";
 import { skin } from "./skin";
@@ -65,6 +66,7 @@ ${nape}
 uniform mat4 view;
 uniform mat4 skin[${BONES.length}];
 uniform vec4 expression;
+uniform vec4 inflection;
 uniform vec4 hand[2];
 uniform mat2x3 handPlane[2];
 uniform vec4 contact;
@@ -126,6 +128,8 @@ float palmShade(vec3 point,int joint,vec3 wrist,vec3 axis){
   float fade=1.-smoothstep(.027,.127,length(nearHand));
   return (1.-missing[joint])*fade*(.71-.23*smoothstep(.063,.18,reach));
 }
+${lids}
+${features}
 void main() {
   vec3 p=position/16.;
   vec4 flex=vec4(normalFlex.w,travel/32.);
@@ -199,12 +203,7 @@ void main() {
       }
     }else if(j==9)local+=flex.yzw*pocket;
     else if(j==8){
-      float down=expression.x;
-      if(FITTED){
-        // Aiming and smiling both narrow the aperture. They keep a full
-        // blink possible, and at rest the neutral expression is exact.
-        down+= (1.-down)*(.119*max(0.,-expression.z)+.083*max(0.,expression.w));
-      }
+      float down=closure();
       local+=flex.yzw*down;
       if(FITTED){
         local.y+=3.9*down*(1.-down)*smoothstep(2.,9.,-flex.w);
@@ -241,33 +240,7 @@ ${fingers}
   }
   bool scruff=material.z==${F.scruff}.;
   if((scruff||material.z==${F.head}.)&&p.y>33.){
-    // The brow draws inward under strain. Lift the cheek with the corner
-    // of the lip, pulling back toward the ear, with a slightly stronger
-    // dimple on one side. The base map follows this deformation.
-    // The moustache has its own atlas. Recover the registration from
-    // the unposed skull so the corner follows the lip during a smile.
-    vec2 face=scruff?vec2(abs(p.x)/.321,400.+(1666.-p.z)/.321):vec2(abs(uv.x-447.5),uv.y);
-    vec2 brow=(face-vec2(89.,349.))/vec2(72.,29.);
-    vec2 mouth=(face-vec2(62.,602.))/vec2(41.,29.);
-    vec2 cheek=(face-vec2(112.,526.))/vec2(55.,79.);
-    float tension=expression.z*exp(-dot(brow,brow));
-    float grin=expression.w*(p.x>0.?1.12:.87);
-    float pull=grin*exp(-dot(mouth,mouth));
-    float lift=max(0.,grin)*exp(-dot(cheek,cheek));
-    local.x+=sign(p.x)*(1.15*min(tension,0.)+2.22*abs(pull)+.62*lift)*smoothstep(1.,14.,abs(p.x));
-    local.y+=1.35*lift-1.68*abs(pull)-.84*min(tension,0.);
-    local.z+=tension*(3.26-1.09*smoothstep(65.,131.,face.x))+pull*4.24+lift*2.3;
-    if(FITTED){
-      // Draw the outer cheek up with a half smile, purse the lower lip
-      // under strain and let the chin follow it into a flinch.
-      float gather=arch(face.x,90.,54.)*arch(face.y,474.,61.);
-      float chin=arch(face.y,684.,83.)*(1.-smoothstep(35.,162.,face.x));
-      float strain=max(0.,-grin);
-      float crease=max(0.,grin)*gather;
-      local.z+=1.86*crease+1.21*pull+.88*chin*grin;
-      local.y+=.94*crease+.77*chin*strain-.73*abs(pull);
-      n=normalize(n+vec3(sign(p.x)*pull*.08,0.,.12*crease-.087*tension));
-    }
+    expressionShape(p,uv.xy,scruff,local,n);
   }
   if((material.z==${F.head}.||material.z==${F.neck}.)&&reg[2].y<.5){
     vec3 back=normalize(vec3(p.x,p.y+16.,-16.));
@@ -392,6 +365,7 @@ uniform float browTone;
 uniform vec3 paint[13];
 uniform vec4 marks[4];
 uniform vec4 expression;
+uniform vec4 inflection;
 uniform vec4 flash;
 uniform vec3 source, fixture, bounce;
 uniform float cut;
@@ -412,6 +386,7 @@ ${surfaceRelief}
 ${handRelief}
 ${nape}
 ${complexion}
+${lids}
 ${eyes}
 ${detail}
 ${skin}
@@ -517,7 +492,7 @@ void main(){
       // Root the fold in the open-lid photograph. Colour and gloss travel
       // down with the lid while the eye retains its full contrast behind it.
       vec3 quiet=texture(portrait,frontUV(resting)/vec2(1774.,887.),-.21).rgb;
-      float turn=smoothstep(.03,.84,expression.x)*smoothstep(.09,.56,v);
+      float turn=smoothstep(.03,.84,closure())*smoothstep(.09,.56,v);
       vec3 lid=mix(quiet,skin*vec3(.71,.563,.547),.89*turn);
       lid*=1.-.19*gauss(v-.33,.117)*turn;
       lid+=vec3(.057,.028,.023)*gauss(v-.58,.26)*turn;
