@@ -107,12 +107,13 @@ Commitments, and what is between them on the person in Contacts.
 
 ### Somebody who trusts them
 
-Part 1 of [the people plan](people-loop-plan.md). Switched on for the friend only (`roles` in `people-closer.json`,
-`houseRule: true`).
+Parts 1 and 2 of [the people plan](people-loop-plan.md). The friend can go all the way, and somebody met by chance as far as
+trust (`furthestWith`, over `people-closer.json`, `houseRule: true`). The other five are not switched on yet.
 
 - **Moments.** Six things two people can have been through: their trouble, a kept word, something found out, a good evening,
   a fight, a job. `closerNow` (`features/campaign/closer.ts`) reads them off rows that are there anyway, each time a campaign is
-  opened, and writes each down once (`grew_closer`). Two different ones and they trust the player. The GM gives none of it out.
+  opened, and writes each down once (`grew_closer`). Two different ones and they trust the player. Four, their own trouble among them (or five without it), and they would bleed for
+  the player. The GM gives none of it out.
 - **Showing it.** The step counts at once. The next scene the two are in asks the GM to let it show (`trust.showIt`), and the
   card comes under the scene that names them. If it never lands, nothing is lost. "In a scene with them" includes a flat the GM
   made up: the narration keeps who was there in the flesh (`gm_notes.with`), and `besideNow` reads it until the player leaves.
@@ -123,6 +124,15 @@ Part 1 of [the people plan](people-loop-plan.md). Switched on for the friend onl
   not. Gone cold, it is all shut until things are put right.
 - **Their trouble** starts by day 2 or 3 and its parts come on their days (`dueForSure`). Talking to them about it makes it what
   the scene is about, however loud the week is (`onTheirTrouble`).
+- **Beside the player in a fight** they [talk, and once they would bleed for the player there is a move for
+  two](skirmish.md#people-beside-you). The one who came along and the one who stepped in are the same here.
+- **Down is not dead.** Whoever went down and lived is in a bed for some days (`laidUp`, `campaign/friendState.ts`): always
+  findable there, and in no fight, no job and nobody's kitchen until then. The player getting to them in time also leaves them warmer.
+  Whoever the count ran out on is dead for good, and nobody takes the friend's place.
+- **Turning** (`engine/turning.ts`). It takes all three: they trusted the player, feelings at the bottom, and something the
+  player did (a broken word, or harm). Then a warning on the page and on their card, with a day on it, and feelings that come
+  back up in time end it for good. Otherwise they turn, and the week has their grudge in it. The GM is told where it stands
+  (`now` on the contact) and decides none of it.
 - **What is next.** `whatIsNext` says the nearest real thing at bedtime and after a job, or nothing.
 
 ## When they are on a job

@@ -197,4 +197,27 @@ describe("a fight that was saved", () => {
     expect(back).toMatchObject({ clouds: [], fires: [], fuses: [], grenades: { frag: 2 } });
     expect(wardOf(back)).toBeNull();
   });
+
+  it("has the same count over whoever is bleeding, and the same move for two left or gone", () => {
+    const { s, from } = fight([gun("heavy_pistol")]);
+    for (const [bleeding, used] of [
+      [3, false],
+      [1, true],
+    ] as const) {
+      const now: Skirmish = {
+        ...s,
+        fighters: {
+          ...s.fighters,
+          friend: { ...s.fighters["you"]!, id: "friend", down: true, hp: 0, bleeding },
+        },
+        pair: { id: "friend", used },
+        voices: [{ id: "friend", as: "trigger", knows: ["word"] }],
+      } as Skirmish;
+      const kept = JSON.parse(JSON.stringify(savedOf(now, s.arena, from))) as SavedFight;
+      const back = again(kept, s);
+      expect(back.fighters["friend"]).toMatchObject({ down: true, bleeding });
+      expect(back.pair).toEqual(now.pair);
+      expect(back.voices).toEqual(now.voices);
+    }
+  });
 });

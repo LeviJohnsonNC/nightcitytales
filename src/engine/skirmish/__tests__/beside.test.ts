@@ -184,6 +184,8 @@ describe("the two of them", () => {
       const { state, events } = act(s, a, dice());
       expect(events.find((e) => e.type === "pair")).toMatchObject({ withId: "friend", as });
       expect(state.pair?.used).toBe(true);
+      if (as === "wirehead")
+        expect(events.some((e) => e.type === "trouble" || e.type === "stagger")).toBe(true);
       expect(pairRefusal({ ...state, actions: 2 })).toBe("You two have done that already.");
       // Whoever does as they please has had their turn.
       if (!s.mate) {

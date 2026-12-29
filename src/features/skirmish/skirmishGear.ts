@@ -332,8 +332,8 @@ const PAIR = {
   },
   wirehead: {
     name: "Lights out",
-    says: `Every gun near whoever you pick stops working, up to ${P.most} of them. Then you fire.`,
-    does: (at) => `the guns round ${at} go dead, and you fire.`,
+    says: "Whatever gun they have stops working, and anything without one is thrown off balance. Then you fire.",
+    does: (at) => `everything ${at} has goes dead, and you fire.`,
   },
   sawbones: {
     name: "On me",

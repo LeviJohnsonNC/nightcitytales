@@ -83,13 +83,6 @@ export function pairRefusal(state: Skirmish, targetId?: string): string | null {
       return metresOf(friend.tile, target.tile) <= P.far ? null : "Too far off for them.";
   }
 }
-/** Whose guns stop, with somebody in the middle of it. */
-export const jammedBy = (state: Skirmish, target: Fighter): Fighter[] =>
-  standing(state, "them")
-    .filter((f) => metresOf(f.tile, target.tile) <= P.metres)
-    .sort((a, b) => metresOf(a.tile, target.tile) - metresOf(b.tile, target.tile))
-    .slice(0, P.most);
-
 /** The chance each of them would have, or null for whoever is not rolling for anything. */
 export function pairOdds(state: Skirmish, targetId: string) {
   const [friend, target] = [pairWith(state)!, state.fighters[targetId]!];
@@ -145,10 +138,9 @@ export function doPair(turn: Turn, targetId?: string) {
       turn.strike(friend, target!);
       turn.stagger(target!, friend.tile, true);
     }
-  } else
-    for (const f of jammedBy(state, target!))
-      if (metal(f)) turn.stagger(f, friend.tile, false);
-      else if (burnable(f) && f.guns.length) turn.trouble(f, "jammed");
+  } else if (burnable(target!) && target!.guns.length) turn.trouble(target!, "jammed");
+  // No gun to stop, or nothing but machine: it is whoever they are that stops, for a moment.
+  else turn.stagger(target!, friend.tile, false);
   // Whatever became of the first half, and wherever that has left whoever it was done to.
   if (state.outcome || you.down || target!.down) {
     you.marks = null;
