@@ -116,6 +116,12 @@ describe("shoulder fit", () => {
 });
 
 describe("neck fit", () => {
+  it("shades only the four throats inside lined stand collars", () => {
+    const raised = cuts.filter(
+      (special) => garment("clubber", undefined, new Set(), false, false, { special }).highCollar,
+    );
+    expect(raised.sort()).toEqual(["clubber", "field", "shell", "splice"]);
+  });
   for (const [name, tier] of [
     ["close", detailFile],
     ["board", boardFile],

@@ -47,7 +47,7 @@ uniform vec2 handle;
 uniform bool fist;
 uniform float pocket;
 uniform vec4 style;
-uniform float collar;
+uniform vec2 collar;
 uniform bool rigid;
 uniform vec4 dock;
 out vec3 N;
@@ -95,10 +95,10 @@ void main() {
       // Locks flowing over a turned-up collar follow its outer curve.
       // Let only free ends lift. Sweeping a tied root outwards with the
       // rest of the hair leaves a visible wedge above a tall collar.
-      if (collar>.5 && local.z<1684. && local.y<49.){
+      if (collar.x>.5 && local.z<1684. && local.y<49.){
         vec2 arm=local.xy+vec2(0.,16.);
         float span=max(1.,length(arm));
-        bool high=collar>1.5;
+        bool high=collar.x>1.5;
         float drapeOut=high?(1.-smoothstep(1590.,1699.,local.z)):
           (1.-smoothstep(1559.,1684.,local.z))*(1.-smoothstep(-51.,49.,local.y));
         float outwards=high?143.-span*.95:149.-span*.936;
@@ -238,6 +238,15 @@ void main() {
     radial-=axis*max(0.,dot(radial,axis));
     float roll=smoothstep(.0,.22,joints.z)*(1.-smoothstep(.54,1.,joints.z));
     N=mix(N,radial/max(.001,length(radial)),.86*roll*reach);
+  }
+  if(collar.y>.5 && material.z==${F.neck}.){
+    // The lining cuts off light from below while the head can still
+    // turn inside it. Measure the recess in the garment's frame.
+    mat4 torso=skin[${BONES.indexOf("chest")}];
+    vec3 q=1000.*(transpose(mat3(torso))*(world.xyz-torso[3].xyz));
+    float front=normalize(q.xy+vec2(0.,12.)).y;
+    float height=q.z+front*(23.+6.*front);
+    material.y*=.068+.932*smoothstep(1538.,1594.,height);
   }
   gl_Position=view*world;
   W=world.xyz;

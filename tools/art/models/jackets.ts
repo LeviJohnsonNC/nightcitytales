@@ -1,3 +1,4 @@
+import { hasStand } from "@/features/likeness/models/wardrobe";
 import { tailoring } from "./tailoring";
 import { webbing } from "./webbing";
 import { saddle, tags, zip } from "./yoke";
@@ -144,8 +145,7 @@ export const spineDepth = (z: number) => point("street", Math.PI, 1503 - z).p[1]
 
 function collar(m: Sculpt, cut: Cut) {
   if (cut === "formal") return;
-  if (cut === "clubber" || cut === "field" || cut === "shell" || cut === "splice")
-    return standCollar(m, cut, (a, d, h) => point(cut, a, d, h));
+  if (hasStand(cut)) return standCollar(m, cut, (a, d, h) => point(cut, a, d, h));
   if (cut === "ribbed" || cut === "jersey")
     return crewNeck(m, (a, d, h) => point(cut, a, d, h), cut === "ribbed");
   if (cut === "street") return streetCollar(m);

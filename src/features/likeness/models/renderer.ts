@@ -258,7 +258,11 @@ export class Models {
     gl.uniform1f(u("browTone"), outfit.brow);
     gl.uniform4fv(u("style"), outfit.hair);
     const raised = outfit.parts.has("rider") || outfit.parts.has("fur");
-    gl.uniform1f(u("collar"), outfit.parts.has("stand") ? 2 : raised ? 1 : 0);
+    gl.uniform2f(
+      u("collar"),
+      outfit.parts.has("stand") ? 2 : raised ? 1 : 0,
+      Number(outfit.highCollar),
+    );
     const [x, y, z] = bones.handR.o,
       hip = bones.pelvis.o;
     gl.uniform1f(

@@ -33,6 +33,11 @@ export const MATERIALS = {
   shell: [0.202, 0.119, "long", "slim"],
 } as const;
 export type Pattern = keyof typeof MATERIALS;
+// The baker folds these collars over an inner lining. Keep the matching
+// shadow inside the same four neck openings when the head turns.
+export function hasStand(cut: Pattern) {
+  return cut === "clubber" || cut === "field" || cut === "shell" || cut === "splice";
+}
 // Pattern-specific pigment masks in the cloth shader. Most pieces use
 // the ordinary fabric, thread and hardware mapping.
 const pigments: Partial<Record<Pattern, number>> = {
@@ -194,6 +199,7 @@ export function garment(
   return {
     trousers,
     shoes,
+    highCollar: hasStand(cut),
     cloth: cut === "moto" ? "hide" : cut,
     fabric: new Float32Array([middle, gloss, Number(length === "bare"), pigments[cut] ?? 0]),
   };
