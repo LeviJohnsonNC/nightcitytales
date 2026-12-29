@@ -5684,6 +5684,11 @@
       "alt": "Anti-Dazzle art",
       "focalPoint": [0.5, 0.5]
     },
+    "cyberware.artificial_shoulder_mount": {
+      "src": "/images/cyberware/artificial_shoulder_mount.webp",
+      "alt": "Artificial Shoulder Mount art",
+      "focalPoint": [0.5, 0.5]
+    },
     "cyberware.audio_recorder": {
       "src": "/images/cyberware/audio_recorder.webp",
       "alt": "Audio Recorder art",
@@ -5692,6 +5697,11 @@
     "cyberware.audiovox": {
       "src": "/images/cyberware/audiovox.webp",
       "alt": "AudioVox art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.big_knucks": {
+      "src": "/images/cyberware/big_knucks.webp",
+      "alt": "Big Knucks art",
       "focalPoint": [0.5, 0.5]
     },
     "cyberware.biomonitor": {
@@ -5774,6 +5784,16 @@
       "alt": "Gills art",
       "focalPoint": [0.5, 0.5]
     },
+    "cyberware.grafted_muscle_bone_lace": {
+      "src": "/images/cyberware/grafted_muscle_bone_lace.webp",
+      "alt": "Grafted Muscle and Bone Lace art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.hidden_holster": {
+      "src": "/images/cyberware/hidden_holster.webp",
+      "alt": "Hidden Holster art",
+      "focalPoint": [0.5, 0.5]
+    },
     "cyberware.homing_tracer": {
       "src": "/images/cyberware/homing_tracer.webp",
       "alt": "Homing Tracer art",
@@ -5782,6 +5802,21 @@
     "cyberware.image_enhance": {
       "src": "/images/cyberware/image_enhance.webp",
       "alt": "Image Enhance art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.implanted_linear_frame_beta": {
+      "src": "/images/cyberware/implanted_linear_frame_beta.webp",
+      "alt": "Implanted Linear Frame ß (Beta) art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.implanted_linear_frame_sigma": {
+      "src": "/images/cyberware/implanted_linear_frame_sigma.webp",
+      "alt": "Implanted Linear Frame ∑ (Sigma) art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.independent_air_supply": {
+      "src": "/images/cyberware/independent_air_supply.webp",
+      "alt": "Independent Air Supply art",
       "focalPoint": [0.5, 0.5]
     },
     "cyberware.interface_plugs": {
@@ -5834,6 +5869,11 @@
       "alt": "MultiOptic Mount art",
       "focalPoint": [0.5, 0.5]
     },
+    "cyberware.nasal_filters": {
+      "src": "/images/cyberware/nasal_filters.webp",
+      "alt": "Nasal Filters art",
+      "focalPoint": [0.5, 0.5]
+    },
     "cyberware.neural_link": {
       "src": "/images/cyberware/neural_link.webp",
       "alt": "Neural Link art",
@@ -5852,6 +5892,11 @@
     "cyberware.radar_detector": {
       "src": "/images/cyberware/radar_detector.webp",
       "alt": "Radar Detector art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.radar_sonar_implant": {
+      "src": "/images/cyberware/radar_sonar_implant.webp",
+      "alt": "Radar / Sonar Implant art",
       "focalPoint": [0.5, 0.5]
     },
     "cyberware.radiation_detector": {
@@ -5904,6 +5949,21 @@
       "alt": "Skinwatch art",
       "focalPoint": [0.5, 0.5]
     },
+    "cyberware.standard_hand": {
+      "src": "/images/cyberware/standard_hand.webp",
+      "alt": "Standard Hand art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.subdermal_armor": {
+      "src": "/images/cyberware/subdermal_armor.webp",
+      "alt": "Subdermal Armor art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.subdermal_pocket": {
+      "src": "/images/cyberware/subdermal_pocket.webp",
+      "alt": "Subdermal Pocket art",
+      "focalPoint": [0.5, 0.5]
+    },
     "cyberware.tactile_boost": {
       "src": "/images/cyberware/tactile_boost.webp",
       "alt": "Tactile Boost art",
@@ -5924,9 +5984,24 @@
       "alt": "TeleOptics art",
       "focalPoint": [0.5, 0.5]
     },
+    "cyberware.toxin_binders": {
+      "src": "/images/cyberware/toxin_binders.webp",
+      "alt": "Toxin Binders art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.vampyres": {
+      "src": "/images/cyberware/vampyres.webp",
+      "alt": "Vampyres art",
+      "focalPoint": [0.5, 0.5]
+    },
     "cyberware.virtuality": {
       "src": "/images/cyberware/virtuality.webp",
       "alt": "Virtuality art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.voice_stress_analyzer": {
+      "src": "/images/cyberware/voice_stress_analyzer.webp",
+      "alt": "Voice Stress Analyzer art",
       "focalPoint": [0.5, 0.5]
     }
   },
