@@ -1,3 +1,5 @@
+**Totentanz standoff · 2026-12-29 01:08 UTC** · codex/totentanz-facedown over ccf43a7f (#603), isolated in /private/tmp/nct-standoff-01a2af4d. [Progress, checks and remaining work](totentanz-standoff/PROGRESS.md). Build the D4 set, actor performances and live view. Local fixture only. No browser or visual verdict yet. Owner reviews all three before expansion.
+
 **Character cast · 2026-12-28 22:18 UTC** · [PR #603](https://github.com/LeviJohnsonNC/nightcitytales/pull/603) · codex/character-cast-fittings from the approved 487d3933 (#601), isolated checkout in /private/tmp/nct-four-integration-01a2af4d. [Milestone 6 progress, evidence and next steps](character-cast/PROGRESS.md). Integrated main 7691a08e (#604) with 76bd2cfe (both checks green). Combined typecheck, lint, build and 7,046 tests passed. [Review panels and measurements](character-cast/REVIEW.md). See #603 for the combined browser results and final CI. Owner merges.
 
 # Character creation, rebuilt: part 3 built · 28 December 2026 21:20 UTC
