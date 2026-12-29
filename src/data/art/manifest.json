@@ -5674,9 +5674,34 @@
       "alt": "Leathers head armor art",
       "focalPoint": [0.5, 0.5]
     },
+    "cyberware.amplified_hearing": {
+      "src": "/images/cyberware/amplified_hearing.webp",
+      "alt": "Amplified Hearing art",
+      "focalPoint": [0.5, 0.5]
+    },
     "cyberware.anti_dazzle": {
       "src": "/images/cyberware/anti_dazzle.webp",
       "alt": "Anti-Dazzle art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.artificial_shoulder_mount": {
+      "src": "/images/cyberware/artificial_shoulder_mount.webp",
+      "alt": "Artificial Shoulder Mount art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.audio_recorder": {
+      "src": "/images/cyberware/audio_recorder.webp",
+      "alt": "Audio Recorder art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.audiovox": {
+      "src": "/images/cyberware/audiovox.webp",
+      "alt": "AudioVox art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.big_knucks": {
+      "src": "/images/cyberware/big_knucks.webp",
+      "alt": "Big Knucks art",
       "focalPoint": [0.5, 0.5]
     },
     "cyberware.biomonitor": {
@@ -5687,6 +5712,16 @@
     "cyberware.braindance_recorder": {
       "src": "/images/cyberware/braindance_recorder.webp",
       "alt": "Braindance Recorder art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.bug_detector": {
+      "src": "/images/cyberware/bug_detector.webp",
+      "alt": "Bug Detector art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.chemical_analyzer": {
+      "src": "/images/cyberware/chemical_analyzer.webp",
+      "alt": "Chemical Analyzer art",
       "focalPoint": [0.5, 0.5]
     },
     "cyberware.chemskin": {
@@ -5709,6 +5744,31 @@
       "alt": "Color Shift art",
       "focalPoint": [0.5, 0.5]
     },
+    "cyberware.cyberarm": {
+      "src": "/images/cyberware/cyberarm.webp",
+      "alt": "Cyberarm art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.cyberarm_cyberdeck": {
+      "src": "/images/cyberware/cyberarm_cyberdeck.webp",
+      "alt": "Cyberdeck (Cyberarm) art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.cyberarm_medscanner": {
+      "src": "/images/cyberware/cyberarm_medscanner.webp",
+      "alt": "Medscanner (Cyberarm) art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.cyberarm_techscanner": {
+      "src": "/images/cyberware/cyberarm_techscanner.webp",
+      "alt": "Techscanner (Cyberarm) art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.cyberaudio_suite": {
+      "src": "/images/cyberware/cyberaudio_suite.webp",
+      "alt": "Cyberaudio Suite art",
+      "focalPoint": [0.5, 0.5]
+    },
     "cyberware.cybereye": {
       "src": "/images/cyberware/cybereye.webp",
       "alt": "Cybereye art",
@@ -5719,9 +5779,59 @@
       "alt": "Dartgun art",
       "focalPoint": [0.5, 0.5]
     },
+    "cyberware.cyberleg": {
+      "src": "/images/cyberware/cyberleg.webp",
+      "alt": "Cyberleg art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.cybersnake": {
+      "src": "/images/cyberware/cybersnake.webp",
+      "alt": "Cybersnake art",
+      "focalPoint": [0.5, 0.5]
+    },
     "cyberware.emp_threading": {
       "src": "/images/cyberware/emp_threading.webp",
       "alt": "EMP Threading art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.enhanced_antibodies": {
+      "src": "/images/cyberware/enhanced_antibodies.webp",
+      "alt": "Enhanced Antibodies art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.gills": {
+      "src": "/images/cyberware/gills.webp",
+      "alt": "Gills art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.grafted_muscle_bone_lace": {
+      "src": "/images/cyberware/grafted_muscle_bone_lace.webp",
+      "alt": "Grafted Muscle and Bone Lace art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.grapple_hand": {
+      "src": "/images/cyberware/grapple_hand.webp",
+      "alt": "Grapple Hand art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.grip_foot": {
+      "src": "/images/cyberware/grip_foot.webp",
+      "alt": "Grip Foot art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.hardened_shielding": {
+      "src": "/images/cyberware/hardened_shielding.webp",
+      "alt": "Hardened Shielding art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.hidden_holster": {
+      "src": "/images/cyberware/hidden_holster.webp",
+      "alt": "Hidden Holster art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.homing_tracer": {
+      "src": "/images/cyberware/homing_tracer.webp",
+      "alt": "Homing Tracer art",
       "focalPoint": [0.5, 0.5]
     },
     "cyberware.image_enhance": {
@@ -5729,14 +5839,44 @@
       "alt": "Image Enhance art",
       "focalPoint": [0.5, 0.5]
     },
+    "cyberware.implanted_linear_frame_beta": {
+      "src": "/images/cyberware/implanted_linear_frame_beta.webp",
+      "alt": "Implanted Linear Frame ß (Beta) art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.implanted_linear_frame_sigma": {
+      "src": "/images/cyberware/implanted_linear_frame_sigma.webp",
+      "alt": "Implanted Linear Frame ∑ (Sigma) art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.independent_air_supply": {
+      "src": "/images/cyberware/independent_air_supply.webp",
+      "alt": "Independent Air Supply art",
+      "focalPoint": [0.5, 0.5]
+    },
     "cyberware.interface_plugs": {
       "src": "/images/cyberware/interface_plugs.webp",
       "alt": "Interface Plugs art",
       "focalPoint": [0.5, 0.5]
     },
+    "cyberware.internal_agent": {
+      "src": "/images/cyberware/internal_agent.webp",
+      "alt": "Internal Agent art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.jump_booster": {
+      "src": "/images/cyberware/jump_booster.webp",
+      "alt": "Jump Booster art",
+      "focalPoint": [0.5, 0.5]
+    },
     "cyberware.kerenzikov": {
       "src": "/images/cyberware/kerenzikov.webp",
       "alt": "Kerenzikov art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.level_damper": {
+      "src": "/images/cyberware/level_damper.webp",
+      "alt": "Level Damper art",
       "focalPoint": [0.5, 0.5]
     },
     "cyberware.light_tattoo": {
@@ -5749,6 +5889,11 @@
       "alt": "Low Light / Infrared / UV art",
       "focalPoint": [0.5, 0.5]
     },
+    "cyberware.memory_chip": {
+      "src": "/images/cyberware/memory_chip.webp",
+      "alt": "Memory Chip art",
+      "focalPoint": [0.5, 0.5]
+    },
     "cyberware.microoptics": {
       "src": "/images/cyberware/microoptics.webp",
       "alt": "MicroOptics art",
@@ -5757,6 +5902,16 @@
     "cyberware.microvideo": {
       "src": "/images/cyberware/microvideo.webp",
       "alt": "MicroVideo art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.multioptic_mount": {
+      "src": "/images/cyberware/multioptic_mount.webp",
+      "alt": "MultiOptic Mount art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.nasal_filters": {
+      "src": "/images/cyberware/nasal_filters.webp",
+      "alt": "Nasal Filters art",
       "focalPoint": [0.5, 0.5]
     },
     "cyberware.neural_link": {
@@ -5774,9 +5929,69 @@
       "alt": "Pain Editor art",
       "focalPoint": [0.5, 0.5]
     },
+    "cyberware.plastic_covering": {
+      "src": "/images/cyberware/plastic_covering.webp",
+      "alt": "Plastic Covering art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.popup_grenade_launcher": {
+      "src": "/images/cyberware/popup_grenade_launcher.webp",
+      "alt": "Popup Grenade Launcher art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.popup_melee": {
+      "src": "/images/cyberware/popup_melee.webp",
+      "alt": "Popup Melee Weapon art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.popup_ranged": {
+      "src": "/images/cyberware/popup_ranged.webp",
+      "alt": "Popup Ranged Weapon art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.popup_shield": {
+      "src": "/images/cyberware/popup_shield.webp",
+      "alt": "Popup Shield art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.quick_change_mount": {
+      "src": "/images/cyberware/quick_change_mount.webp",
+      "alt": "Quick Change Mount art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.radar_detector": {
+      "src": "/images/cyberware/radar_detector.webp",
+      "alt": "Radar Detector art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.radar_sonar_implant": {
+      "src": "/images/cyberware/radar_sonar_implant.webp",
+      "alt": "Radar / Sonar Implant art",
+      "focalPoint": [0.5, 0.5]
+    },
     "cyberware.radiation_detector": {
       "src": "/images/cyberware/radiation_detector.webp",
       "alt": "Radiation Detector art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.radio_communicator": {
+      "src": "/images/cyberware/radio_communicator.webp",
+      "alt": "Radio Communicator art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.radio_scanner_music_player": {
+      "src": "/images/cyberware/radio_scanner_music_player.webp",
+      "alt": "Radio Scanner / Music Player art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.realskinn_covering": {
+      "src": "/images/cyberware/realskinn_covering.webp",
+      "alt": "Realskinn™ Covering art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.rippers": {
+      "src": "/images/cyberware/rippers.webp",
+      "alt": "Rippers art",
       "focalPoint": [0.5, 0.5]
     },
     "cyberware.sandevistan": {
@@ -5784,9 +5999,34 @@
       "alt": "Sandevistan art",
       "focalPoint": [0.5, 0.5]
     },
+    "cyberware.scrambler_descrambler": {
+      "src": "/images/cyberware/scrambler_descrambler.webp",
+      "alt": "Scrambler / Descrambler art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.scratchers": {
+      "src": "/images/cyberware/scratchers.webp",
+      "alt": "Scratchers art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.sensor_array": {
+      "src": "/images/cyberware/sensor_array.webp",
+      "alt": "Sensor Array art",
+      "focalPoint": [0.5, 0.5]
+    },
     "cyberware.shift_tacts": {
       "src": "/images/cyberware/shift_tacts.webp",
       "alt": "Shift Tacts art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.shoulder_cam": {
+      "src": "/images/cyberware/shoulder_cam.webp",
+      "alt": "Shoulder Cam art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.skate_foot": {
+      "src": "/images/cyberware/skate_foot.webp",
+      "alt": "Skate Foot art",
       "focalPoint": [0.5, 0.5]
     },
     "cyberware.skill_chip": {
@@ -5794,14 +6034,59 @@
       "alt": "Skill Chip art",
       "focalPoint": [0.5, 0.5]
     },
+    "cyberware.skin_weave": {
+      "src": "/images/cyberware/skin_weave.webp",
+      "alt": "Skin Weave art",
+      "focalPoint": [0.5, 0.5]
+    },
     "cyberware.skinwatch": {
       "src": "/images/cyberware/skinwatch.webp",
       "alt": "Skinwatch art",
       "focalPoint": [0.5, 0.5]
     },
+    "cyberware.slice_n_dice": {
+      "src": "/images/cyberware/slice_n_dice.webp",
+      "alt": "Slice 'N Dice art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.standard_foot": {
+      "src": "/images/cyberware/standard_foot.webp",
+      "alt": "Standard Foot art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.standard_hand": {
+      "src": "/images/cyberware/standard_hand.webp",
+      "alt": "Standard Hand art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.subdermal_armor": {
+      "src": "/images/cyberware/subdermal_armor.webp",
+      "alt": "Subdermal Armor art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.subdermal_grip": {
+      "src": "/images/cyberware/subdermal_grip.webp",
+      "alt": "Subdermal Grip art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.subdermal_pocket": {
+      "src": "/images/cyberware/subdermal_pocket.webp",
+      "alt": "Subdermal Pocket art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.superchrome_covering": {
+      "src": "/images/cyberware/superchrome_covering.webp",
+      "alt": "Superchrome® Covering art",
+      "focalPoint": [0.5, 0.5]
+    },
     "cyberware.tactile_boost": {
       "src": "/images/cyberware/tactile_boost.webp",
       "alt": "Tactile Boost art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.talon_foot": {
+      "src": "/images/cyberware/talon_foot.webp",
+      "alt": "Talon Foot art",
       "focalPoint": [0.5, 0.5]
     },
     "cyberware.targeting_scope": {
@@ -5819,9 +6104,39 @@
       "alt": "TeleOptics art",
       "focalPoint": [0.5, 0.5]
     },
+    "cyberware.tool_hand": {
+      "src": "/images/cyberware/tool_hand.webp",
+      "alt": "Tool Hand art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.toxin_binders": {
+      "src": "/images/cyberware/toxin_binders.webp",
+      "alt": "Toxin Binders art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.vampyres": {
+      "src": "/images/cyberware/vampyres.webp",
+      "alt": "Vampyres art",
+      "focalPoint": [0.5, 0.5]
+    },
     "cyberware.virtuality": {
       "src": "/images/cyberware/virtuality.webp",
       "alt": "Virtuality art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.voice_stress_analyzer": {
+      "src": "/images/cyberware/voice_stress_analyzer.webp",
+      "alt": "Voice Stress Analyzer art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.web_foot": {
+      "src": "/images/cyberware/web_foot.webp",
+      "alt": "Web Foot art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.wolvers": {
+      "src": "/images/cyberware/wolvers.webp",
+      "alt": "Wolvers art",
       "focalPoint": [0.5, 0.5]
     }
   },

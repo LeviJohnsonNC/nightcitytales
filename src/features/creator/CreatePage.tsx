@@ -7,9 +7,11 @@ import { putOnFile, type Gone } from "./saveOps";
 import { sitBack, sitDown, useSeat } from "./seat";
 
 /** Character creation, for keeps: the draft and the picture live on the account. */
-export function CreatePage({ userId }: { userId: string }) {
+export function CreatePage({ userId, draftId }: { userId: string; draftId: string }) {
   const navigate = useNavigate();
-  const { opened, unsaved, again, anew } = useDraftSync(userId, (draft) => sitBack(userId, draft));
+  const { opened, unsaved, again } = useDraftSync(userId, draftId, (draft) =>
+    sitBack(userId, draftId, draft),
+  );
   const leaving = useSeat((s) => s.leaving);
 
   const leave = async (to: Gone["to"]) => {
@@ -40,7 +42,7 @@ export function CreatePage({ userId }: { userId: string }) {
         <button type="button" onClick={again}>
           Try again
         </button>
-        <button type="button" onClick={anew}>
+        <button type="button" onClick={() => void navigate({ to: "/create" })}>
           Start somebody new
         </button>
       </div>

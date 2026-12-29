@@ -294,27 +294,70 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
-/* Three people, not three symbols: whoever is picked steps into the light. */
-.person {
-  height: clamp(124px, 23dvh, 208px);
-  background: linear-gradient(172deg, #3b1f5e, #17324f 72%, #0b0f22);
+.who-gender .plate {
+  --cut: 14px;
+  min-height: 64px;
+  padding: 4px 6px;
+  font: 700 1.12rem/1.1 var(--font-display);
 }
-.person > img {
-  object-position: 50% 0;
-  filter: brightness(0.8) saturate(0.85);
+
+/* A plate with a corner off it: ten numbers and three genders. The shape is drawn by two
+ * layers behind the words, so the ring round a focused one is not cut off with the corner. */
+.plate {
+  --cut: 20px;
+  --edge: #6b4780;
+  --line: 1px;
+  --fill:
+    linear-gradient(
+      118deg,
+      transparent 44%,
+      rgb(255 120 220 / 0.07) 44% 62%,
+      transparent 62% 70%,
+      rgb(255 120 220 / 0.05) 70% 74%,
+      transparent 74%
+    ),
+    linear-gradient(165deg, #2b1538, #170d28 46%, #0f0a1e);
+  position: relative;
+  isolation: isolate;
+  color: var(--color-text);
+  transition: filter 0.2s;
 }
-.person .card-words {
-  padding: 44px 6px 10px;
-  text-align: center;
+.plate::before,
+.plate::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--cut)) 0,
+    100% var(--cut),
+    100% calc(100% - 5px),
+    calc(100% - 5px) 100%,
+    5px 100%,
+    0 calc(100% - 5px)
+  );
 }
-.person .card-words b {
-  font-size: 1.05rem;
+.plate::before {
+  background: var(--edge);
 }
-.person[aria-pressed="true"] {
-  background: linear-gradient(172deg, #a5328b, #3b3aa0 60%, #101b3d);
+.plate::after {
+  inset: var(--line);
+  background: var(--fill);
 }
-.person[aria-pressed="true"] > img {
-  filter: none;
+.plate:hover {
+  --edge: #a56cc4;
+}
+.plate[aria-pressed="true"] {
+  --edge: var(--color-cool);
+  --line: 2px;
+  --mark: linear-gradient(var(--color-cool), var(--color-cool)) no-repeat;
+  --fill:
+    var(--mark) 7px 7px / 11px 2px, var(--mark) 7px 7px / 2px 11px,
+    var(--mark) 7px calc(100% - 7px) / 11px 2px, var(--mark) 7px calc(100% - 7px) / 2px 11px,
+    linear-gradient(118deg, transparent 44%, rgb(120 245 255 / 0.12) 44% 62%, transparent 62%),
+    linear-gradient(165deg, #14525f, #0d2b3a 50%, #0b1a2a);
+  filter: drop-shadow(0 0 9px rgb(52 213 230 / 0.45));
 }
 .who-age {
   padding: 10px 14px 12px;
@@ -731,6 +774,7 @@
 
 /* The picture on the file */
 .photo {
+  container-type: inline-size;
   position: relative;
   display: block;
   width: 100%;
@@ -739,7 +783,7 @@
 .photo-window {
   position: absolute;
   overflow: hidden;
-  background: radial-gradient(circle at 50% 34%, #a998dc, #4b3d78 58%, #1f1839);
+  background: #1a1430;
 }
 .photo-shot {
   width: 100%;
@@ -750,16 +794,15 @@
 }
 /* A wet print: something is there, and it is not coming up any faster for being stared at. */
 .photo-shot[data-wet] {
-  filter: brightness(0.7) saturate(0.5) blur(9px);
-  scale: 1.12;
+  scale: 1.08;
   animation: wet 3.4s ease-in-out infinite alternate;
 }
 @keyframes wet {
   from {
-    filter: brightness(0.45) saturate(0.4) blur(12px);
+    filter: brightness(0.7) saturate(0.7) blur(6px);
   }
   to {
-    filter: brightness(1) saturate(0.7) blur(8px);
+    filter: brightness(1.25) saturate(1.15) blur(2.5px);
   }
 }
 .darkroom {
@@ -797,40 +840,81 @@
     filter: brightness(2.4) saturate(0) contrast(0.4);
   }
 }
+/* Before there is one: a shadow, and more of what is behind it with every answer. */
+.photo-latent {
+  --fog: 0.86;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.photo-latent[data-known="1"] {
+  --fog: 0.66;
+}
+.photo-latent[data-known="2"] {
+  --fog: 0.4;
+}
+.photo-latent[data-known="3"] {
+  --fog: 0.12;
+}
+.photo-behind {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 60% 30%;
+  scale: 1.1;
+  filter: blur(calc(2px + 5px * var(--fog))) brightness(1.15);
+  animation: behind 1.2s both;
+}
+/* The light behind them, and the chemicals still on the print. */
+.photo-latent::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    radial-gradient(
+      circle at 50% 34%,
+      rgb(255 143 198 / 0.72),
+      rgb(138 92 255 / 0.34) 42%,
+      transparent 74%
+    ),
+    rgb(58 42 106 / var(--fog));
+  transition: background-color 1.2s;
+}
 .photo-shape {
   position: absolute;
   top: -46%;
   left: 50%;
+  z-index: 2;
   width: 205%;
   max-width: none;
   translate: -50%;
-  filter: brightness(0);
+  filter: brightness(0) drop-shadow(0 0 5px rgb(255 92 171 / 0.8));
   transition: filter 1.2s;
 }
-.photo-shape[data-known="0"] {
-  filter: brightness(0) blur(7px);
-}
-.photo-shape[data-known="2"] {
-  filter: brightness(0.14) saturate(0.6);
-}
-.photo-shape[data-known="3"] {
-  filter: brightness(0.36) saturate(0.7);
+[data-known="0"] > .photo-shape {
+  filter: brightness(0) blur(9px);
+  opacity: 0.6;
 }
 .photo-print {
   position: relative;
   display: block;
   width: 100%;
 }
-.photo-caption {
+/* Marker, on the white of a photograph. Whatever it is written on is the container. */
+.scrawl {
+  display: block;
+  color: #2b2430;
+  font: 400 min(16cqw, calc(82cqw / var(--ems))) / 1.1 var(--font-hand);
+  text-align: center;
+  white-space: nowrap;
+}
+.photo .scrawl {
   position: absolute;
-  inset: 83% 8% 5%;
+  inset: 80% 0 3%;
   display: grid;
   place-items: center;
-  overflow: hidden;
-  color: #2b2430;
-  font: 700 clamp(0.9rem, 1.4vw, 1.15rem) / 1.05 var(--font-display);
-  text-align: center;
-  overflow-wrap: anywhere;
+  rotate: -2deg;
 }
 .corner {
   position: absolute;
@@ -1023,7 +1107,10 @@
   animation: arrive 0.3s both;
 }
 
-/* The camera */
+/* The camera. Dice that have been read are cleared away for the picture. */
+.chair:has(.develop) .tray[data-landed] {
+  display: none;
+}
 .develop {
   position: absolute;
   inset: 0 0 var(--dock, 84px);
@@ -1381,11 +1468,9 @@
   .who-shape[data-known="false"] {
     filter: brightness(0) blur(12px) drop-shadow(0 0 22px rgb(161 92 255 / 0.55));
   }
-  .person {
-    height: clamp(190px, 34dvh, 320px);
-  }
-  .person .card-words b {
-    font-size: 1.25rem;
+  .who-gender .plate {
+    min-height: 84px;
+    font-size: 1.4rem;
   }
   .role-card {
     width: min(70%, 62rem);

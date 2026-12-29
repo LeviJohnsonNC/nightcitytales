@@ -906,7 +906,7 @@ Public routes:
 - `/test-fight` — the new fight on its own, or `?at=<place>` with the game's own people and maps
   (docs/skirmish.md); no auth data or campaign writes
 - `/test-home` — the home on its own, with play money (docs/home.md); no auth data or campaign writes
-- `/test-create` — all of character creation (docs/character-creation-plan.md), kept in the browser and never on an account. It
+- `/test-create` — all of character creation (docs/character-creation-plan.md), kept in its own tab and never on an account. It
   works signed out and asks for nothing; somebody signed in can have their picture painted, which is paid
 - `/api/generate-portrait` (server HTTP route)
 
@@ -1055,15 +1055,22 @@ idea of it, and the numbers, Skills and home held to the engine's validators. `s
 then the city. Do not add a second, weaker way to save. If the city will not open they are
 already on file, so it sends them to their own page rather than filing them again.
 
-**Drafts.** Supabase keeps the newest draft as JSON, two seconds after a change. `oldDraft.ts`
+**Drafts.** `/create` is always somebody new. Whoever is in the chair is named in the address
+(`?draft=<id>`, given by the route), so a reload is the same chair, and Supabase keeps them as JSON
+under that id two seconds after a change. Nobody left unfinished is ever picked up unasked: they
+wait on the roster (`UnfinishedCharacters.tsx`), to be finished or thrown away. `oldDraft.ts`
 is the way back in for every draft there has ever been and for "Make them over" on somebody
 already on file: `takenApart` turns a whole character back into the answers that would make
 them, whatever was rolled or bought is kept, and the first scene with no answer is where it
 opens. Making somebody over is a new draft and never changes the saved character.
 
 **The picture.** Three moments (the fixer's door, the morning after, the file), each painted
-only on a press and out of six in all (`MAX_PORTRAIT_GENERATIONS`). The figure's own shot goes
-with the request and stays on the file if the painting never comes. `keepPicture.ts` sends
+only on a press and out of six in all (`MAX_PORTRAIT_GENERATIONS`). The live
+figure is never on the file: its shot goes to the painter to work from and nobody else sees it. Until
+there is a painting the print is their outline in front of a painted room (`latent`, `undeveloped`),
+and before any picture `Photo.tsx` brings up more of what is behind that outline with each answer.
+Names on photographs are marker (`Scrawl`) and the big one is sized to its longest word (`BigName`),
+both measured in the real typeface by `ems.ts`. `keepPicture.ts` sends
 whatever is on the file to the account at once, newest wins; `sitting` on the draft says which
 moment it is of and what they looked like then, so a picture of somebody else is never used.
 `polaroidCrop.ts` holds how the near-square print window crops a 2:3 portrait.

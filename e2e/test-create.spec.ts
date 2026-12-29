@@ -67,14 +67,40 @@ async function sits(page: Page, where: string, button: { x: number; y: number })
           return box.bottom > card.bottom + 2 || box.top < card.top - 2;
         })
         .map((el) => el.innerText.slice(0, 40)),
+      // Ten numbers over the one being read, and never on top of it.
+      under: [...document.querySelectorAll(".stat")].filter(
+        (el) =>
+          el.getBoundingClientRect().bottom >
+          document.querySelector(".numbers-one")!.getBoundingClientRect().top + 1,
+      ).length,
     };
   });
   // The last page is everything at once, and a phone may turn it.
   if (await page.locator(".you-are").count()) over.scene[1] = 0;
-  expect(over, where).toEqual({ page: [0, 0], scene: [0, 0], cut: [], tall: [] });
+  expect(over, where).toEqual({
+    page: [0, 0],
+    scene: [0, 0],
+    cut: [],
+    tall: [],
+    under: 0,
+  });
   const box = (await go(page).boundingBox())!;
   expect({ x: box.x, y: box.y }, `${where}: the button moved`).toEqual(button);
 }
+
+/** Whether whoever is in the print is the one flat dark all over, from the chin to the chest. */
+const onlyAnOutline = (page: Page) =>
+  page.locator(".develop .photo-shot").evaluate(async (el) => {
+    const print = el as HTMLImageElement;
+    await print.decode();
+    const canvas = document.createElement("canvas");
+    [canvas.width, canvas.height] = [print.naturalWidth, print.naturalHeight];
+    const g = canvas.getContext("2d")!;
+    g.drawImage(print, 0, 0);
+    const { width: w, height: h } = canvas;
+    const { data } = g.getImageData(w * 0.44, h * 0.6, w * 0.12, h * 0.35);
+    return data.every((v, i) => i % 4 === 3 || v < 48);
+  });
 
 for (const { on, scan, ...size } of SIZES) {
   test(`act one fits ${size.width} by ${size.height}, and the button never moves`, async ({
@@ -117,6 +143,7 @@ for (const { on, scan, ...size } of SIZES) {
     await expect(go(page)).toHaveText("Keep it");
     // The button lights up as it changes, and halfway there is nobody's color.
     await page.waitForTimeout(500);
+    expect(await onlyAnOutline(page), "nobody's figure is in the picture").toBe(true);
     if (scan) await noFaults(page, "the picture");
     await go(page).click();
     await at(page, "from");
@@ -152,7 +179,11 @@ for (const { on, scan, ...size } of SIZES) {
     await check("people", "the board");
     await go(page).click();
     await check("want");
-    await page.locator(".want .card").nth(1).click();
+    for (let n = 0; n < 6; n += 1) {
+      await page.locator(".want .card").nth(n).click();
+      await at(page, "want");
+      await sits(page, `want ${n + 1}, picked, at ${size.width}`, { x, y });
+    }
     await check("want", "want, picked");
     await go(page).click();
 
@@ -276,7 +307,7 @@ for (const { on, scan, ...size } of SIZES) {
 /** Everything they have said so far, whatever it was. */
 const told = (page: Page) =>
   page.evaluate(() => {
-    const kept = JSON.parse(localStorage.getItem("nct.test-create.v1")!) as {
+    const kept = JSON.parse(sessionStorage.getItem("nct.test-create.v1")!) as {
       draft: Record<string, unknown>;
     };
     const { handle, sex, age, roleId, castPlan, stats, skills, lifepath } = kept.draft;
