@@ -3,40 +3,6 @@ import { add } from "@/features/play/people/frames";
 import { leather } from "./leather";
 
 type Surface = (a: number, d: number, e?: number) => Vertex;
-/** Ribbed facing around an open armhole. Keep the stitches on the
- * chest so the arm can roll independently under them when aiming. */
-export function binding(m: Sculpt, panel: Surface) {
-  for (const side of [-1, 1]) {
-    const rim = (a: number, t: number, extra = 0): Vertex => {
-      const c = Math.cos(a),
-        s = Math.sin(a);
-      const width = 2 * t - 1;
-      const radius = s > 0 ? 0.532 : 0.637;
-      const d = 83 - (78 + width * 4.9) * c;
-      const swivel = side * (Math.PI * 0.5 - (radius + 0.078 * c + 0.053 * width) * s);
-      const roll = 1.91 * bell(t - 0.32, 0.231) + 0.67 * bell(t - 0.82, 0.1);
-      const v = panel(swivel, d, 1.91 + roll + extra);
-      return {
-        ...v,
-        p: [v.p[0], v.p[1], v.p[2] + (3.75 + roll + extra) * smooth(18, 0, d)],
-        uv: [a * 84, t * 14],
-        occlusion: 0.71 + 0.24 * bell(t - 0.47, 0.34),
-      };
-    };
-    m.ring("knit", 58, 6, rim, side < 0);
-    m.detail = true;
-    m.tube(
-      "frame",
-      5,
-      54,
-      (t) => rim(t * TAU, 0.89, 0.75).p,
-      0.87,
-      (t) => ({ joint: rim(t * TAU, 0.89).joint! }),
-    );
-    m.detail = false;
-  }
-}
-
 /** The two chains and tag faces follow the drawing in the shirt. Read
  * positions back from its front panel so the edges stay on their paint,
  * including when the torso weights change in the middle of the stamp. */

@@ -1,6 +1,7 @@
 import { tailoring } from "./tailoring";
 import { webbing } from "./webbing";
-import { binding, saddle, tags, zip } from "./yoke";
+import { saddle, tags, zip } from "./yoke";
+import { sleeveless, upperBody } from "./armhole";
 import { pressed } from "./pressed";
 import { type V } from "@/features/play/people/frames";
 import { type Cut, patterns } from "./patterns";
@@ -75,14 +76,13 @@ export const point = (cut: Cut, a: number, d: number, extra = 0): Vertex => {
   const hem =
     (b > 0 ? 10 : 3) * bell(d - base + 63, 17) - 5 * bell(d - base + 55, 4) - 8 * bell(d - base, 5);
   const hood = loose && c < 0.08 ? smooth(0.08, -0.4, c) * bell(d - 42, 92) * 48 : 0;
-  const x =
-    spow(s, 0.93) *
-    (section(body, d, 1) +
-      b * closeness +
-      weave +
-      hem +
-      extra -
-      (tank ? 17 : 0) * bell(d - 70, 65));
+  const bare = tank && d < 232 ? upperBody(a, d, extra) : null;
+  const seat = bare ? smooth(232, 174, d) : 0;
+  const x = lerp(
+    spow(s, 0.93) * (section(body, d, 1) + b * closeness + weave + hem + extra),
+    bare?.[0] ?? 0,
+    seat,
+  );
   const seam = frontSeam(cut, d);
   let press = 0;
   if (front) {
@@ -94,7 +94,11 @@ export const point = (cut: Cut, a: number, d: number, extra = 0): Vertex => {
   }
   const radius =
     section(body, d, front ? 2 : 3) + b * closeness + weave + hem + hood + press + extra;
-  const depth = spow(c, armour ? 0.65 : 0.79) * radius - 9;
+  const depth = lerp(
+    spow(c, armour ? 0.65 : 0.79) * radius - 9,
+    (bare?.[1] ?? 0) + press * smooth(0.76, 0.99, c),
+    seat,
+  );
   const drop = lapel ? 8 * bell(x, 45) * smooth(466, 562, d) * clamp(c) : 0;
   const z = 1503 - d + drop;
   const neck = smooth(90, -24, d);
@@ -229,7 +233,8 @@ export function jackets(m: Sculpt) {
     m.detail = false;
     m.part = "coat-" + cut;
     m.joint = "chest";
-    m.ring("fabric", 58, 39, (a, t) => point(cut, a, lerp(-29, end, t)));
+    if (!g.arm) sleeveless(m, cut, end, (a, d, h) => point(cut, a, d, h));
+    else m.ring("fabric", 58, 39, (a, t) => point(cut, a, lerp(-29, end, t)));
     // Recessed hem closes into the trousers, even on a deep lunge.
     m.ring("rubber", 46, 3, (a, t) => {
       const v = point(cut, a, end);
@@ -241,7 +246,6 @@ export function jackets(m: Sculpt) {
     collar(m, cut);
     tailoring(m, cut, (a, d, h) => point(cut, a, d, h));
     if (cut === "ribbed") {
-      binding(m, (a, d, h) => point(cut, a, d, h));
       tags(m, (a, d, h) => point(cut, a, d, h));
     }
     if (cut === "street") {

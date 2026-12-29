@@ -178,7 +178,11 @@ export function garment(
       parts.add("belt");
     for (const side of ["L", "R"] as const) {
       const metal = side === "L" ? metalL : metalR;
-      if (length === "bare" || length === "short") parts.add((metal ? "bionic" : "bare") + side);
+      if (length === "bare" || length === "short") {
+        const arm = metal ? "bionic" : "bare";
+        parts.add(arm + side);
+        if (length === "bare") parts.add(arm + "-shoulder" + side);
+      }
       if (length !== "bare") {
         parts.add("upper-" + cut + side);
         if (cut === "worker" && rolled) parts.add("fold-" + cut + side);

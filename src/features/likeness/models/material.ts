@@ -178,7 +178,15 @@ void main() {
     vec3 back=normalize(vec3(p.x,p.y+16.,-16.));
     n=mix(n,back,nape(p));
   }
-  if(!rigid)local=dock.w>.5?local+dock.xyz:fitTo(local,joints.x,n);
+  if(!rigid){
+    if(dock.w>.5)local+=dock.xyz;
+    else if(joints.x==1.&&(joints.y==3.||joints.y==6.)){
+      // Keep the shared armhole on the fitted chest. By the insertion
+      // the shoulder has the full thickness and roll of the upper arm.
+      vec3 chest=fitTo(local,joints.x,n);
+      local=mix(chest,fitTo(local,joints.y,n),joints.z);
+    }else local=fitTo(local,joints.x,n);
+  }
   mat4 bone=skin[int(joints.x+0.5)]*(1.-joints.z)+skin[int(joints.y+0.5)]*joints.z;
   vec4 world=bone*vec4(local*.001,1.);
   gl_Position=view*world;
@@ -252,6 +260,14 @@ ${complexion}
 ${eyes}
 ${detail}
 ${textiles}
+float dermis(vec2 plane) {
+  vec2 tile=plane*vec2(.013,.0063);
+  vec2 uv=abs(fract(tile)*2.-1.);
+  vec2 size=vec2(63.,139.)/vec2(1536.,1024.);
+  vec3 tone=textureGrad(sleeves,vec2(556./1536.,176./1024.)+uv*size,
+    2.*size*dFdx(tile),2.*size*dFdy(tile)).rgb;
+  return dot(tone,vec3(.24,.64,.12))-.54;
+}
 float noise3d(vec3 p) {
   return sin(p.x*61.+sin(p.y*47.)*1.7)*sin(p.y*53.+p.z*23.)*sin(p.z*71.-p.x*31.);
 }
@@ -784,16 +800,25 @@ void main(){
     if(part==${F.skin}) {
       base*=vex?vec3(.93,.84,.79):(.86*paint[1]+.14*vec3(.63,.4,.31))/vec3(.768,.592,.481);
       if(!vex){
-        // Remove the heavy forearm stubble where the upper arm needs
-        // the same clear complexion as the face. Keep skin highlights.
-        if(reg[2].z>.5){
-          float lightness=dot(base,vec3(.28,.61,.11))/max(.07,dot(paint[1],vec3(.28,.61,.11)));
-          vec3 clean=paint[1]*(1.+(lightness-1.)*.36);
-          base=mix(base,clean,.63*smoothstep(809.,1158.,bound.z));
+        // The same plate covers palms, wrists and shoulders. Reserve its
+        // dorsal hair and scar for the forearm. Keep the upper arm's grain
+        // at skin scale as the cloth edge turns over the deltoid.
+        float arm=1.-smoothstep(418.,482.,uv.y);
+        if(arm>0.){
+          vec3 plane=bound*vec3(.983,1.113,.882);
+          vec3 axis=normalize(cross(dFdx(plane),dFdy(plane)));
+          vec3 weights=axis*axis;
+          vec3 poreID=floor(plane*1.35);
+          float pore=hash2(poreID.xy+poreID.z*vec2(.626,.954))-.5;
+          float pigment=dot(vec3(dermis(plane.yz),dermis(plane.zx),dermis(plane.xy)),weights);
+          float armHair=smoothstep(219.,310.,uv.y)*(reg[2].z>.5?.21:.36);
+          vec3 bare=mix(paint[1],vec3(.65,.377,.272),.24);
+          vec3 exposed=bare*vec3(.979,.932,.906)*(.939+pigment*1.21+pore*.093);
+          base=mix(base, mix(exposed,base,armHair),arm);
         }
         base/=1.+max(0.,max(base.r,base.g)-.821)*.67;
       }
-      glossy=.029;hard=27.;
+      glossy=.052;hard=24.;
     }
     if(part==${F.skin}&&!vex){
       base=tattoo(base);
@@ -891,6 +916,12 @@ void main(){
   edge+=cool*light(dot(normal,normalize(right+up*.26-to*.24)),3.6);
   float strength=part==${F.lining}?.065:metal?.75:hair?.14:part==${F.ink}?.065:part==${F.rubber}?.085:face?.27:.33;
   if(FITTED && part==${F.cornea})strength=.037;
+  if(part==${F.skin}&&!vex){
+    float direct=dot(normal,key);
+    shade*=.775+.223*smoothstep(-.25,.86,direct);
+    shade+=base*vec3(.158,.047,.038)*gauss(direct+.08,.45)*ao;
+    strength=.258;
+  }
   if(FITTED&&face){
     // The broad key lights the cheek, a narrower sheen rolls over the
     // nose and lips. Keep some warm bounce in the turning plane.
