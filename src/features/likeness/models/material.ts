@@ -8,7 +8,8 @@ import { detail } from "./detail";
 import { complexion } from "./complexion";
 import { fit } from "./tailor";
 import { WOUNDS } from "@/features/skirmish/figures/shaders";
-import { COLLAR_FLEX, FINISH as F } from "./format";
+import { bind } from "./hands";
+import { COLLAR_FLEX, SHOULDER_FLEX, FINISH as F } from "./format";
 
 // Back of the neck. The jaw and neck have independent UVs and the neck
 // follows the shoulders. Meet on a single patch of skin behind the ears.
@@ -203,7 +204,7 @@ void main() {
   }
   if(!rigid){
     if(dock.w>.5)local+=dock.xyz;
-    else if(joints.x==1.&&(joints.y==3.||joints.y==6.)){
+    else if(flex.x==${SHOULDER_FLEX}.){
       // Keep the shared armhole on the fitted chest. By the insertion
       // the shoulder has the full thickness and roll of the upper arm.
       vec3 chest=fitTo(local,joints.x,n);
@@ -218,10 +219,29 @@ void main() {
   }
   mat4 bone=skin[int(joints.x+0.5)]*(1.-joints.z)+skin[int(joints.y+0.5)]*joints.z;
   vec4 world=bone*vec4(local*.001,1.);
+  N=mat3(bone)*n;
+  if(flex.x==${SHOULDER_FLEX}. && joints.z>0. && joints.z<1.){
+    // Drive the corrective from the humerus in chest space. Turning
+    // the whole actor or leaning to one side must not flex the arm.
+    mat3 torso=mat3(skin[${BONES.indexOf("chest")}]);
+    mat4 arm=skin[int(joints.y)];
+    vec3 side=vec3(sign(p.x),1.,1.);
+    vec3 axis=mat3(arm)*(side*vec3(${bind.armR.y.join(",")}));
+    vec3 dir=transpose(torso)*axis;
+    float outwards=side.x*dir.x;
+    float reach=smoothstep(.12,.68,dir.y-.77*outwards)*(1.-smoothstep(.06,.44,outwards));
+    world.xyz+=torso*flex.yzw*.001*reach;
+    // Shade across the newly rounded surface, easing back into the
+    // sculpted normals at the lip of the vest and the biceps.
+    vec3 pivot=(arm*vec4(side*vec3(${bind.armR.o.join(",")}),1.)).xyz;
+    vec3 radial=world.xyz-pivot;
+    radial-=axis*max(0.,dot(radial,axis));
+    float roll=smoothstep(.0,.22,joints.z)*(1.-smoothstep(.54,1.,joints.z));
+    N=mix(N,radial/max(.001,length(radial)),.86*roll*reach);
+  }
   gl_Position=view*world;
   W=world.xyz;
   bound=p;
-  N=mat3(bone)*n;
   fibreTangent=vec3(0.);
   if(material.z==${F.strand}. && dot(curl,curl)>0.){
     vec2 q=curl/127.;

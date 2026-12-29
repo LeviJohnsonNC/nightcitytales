@@ -1,6 +1,7 @@
 import { add, sub, mul, mix, unit, cross, dot, type V } from "@/features/play/people/frames";
 import { armSpace } from "./arms";
 import { bind } from "@/features/likeness/models/hands";
+import { SHOULDER_FLEX } from "@/features/likeness/models/format";
 import { type Vertex, type Sculpt, section, smooth, lerp, bell } from "./mesh";
 import { socket, STATIONS } from "./armhole";
 
@@ -23,6 +24,37 @@ function relaxed(side: Side) {
   const lateral = mul(add(mul(out, c), mul(down, s)), side);
   const forward = sub(space(0, 0, 1), pivot);
   const up = sub(mul(out, s), mul(down, c));
+
+  // A second sculpt at the point where the forearm crosses the chest.
+  // A linear bone blend alone folds the front of the cap back on itself
+  // during a large inward roll. Bend it over the leading edge instead.
+  const aim = unit([-side, 3, -3]);
+  const outside = mul(unit(cross([-0.15 * side, 1, 1], aim)), -side);
+  const ahead = mul(cross(outside, aim), side);
+  const reach = (p: V) => {
+    const v = sub(p, pivot);
+    return add(
+      pivot,
+      add(add(mul(outside, dot(v, out)), mul(aim, dot(v, down))), mul(ahead, dot(v, forward))),
+    );
+  };
+  function corrective(a: number, u: number, p: V, w: number, end: V): V {
+    const taper = smooth(0.105, 0.335, u) * smooth(0.99, 0.69, u);
+    // Joint weights are packed as a byte. A row rounded onto a fixed
+    // endpoint must keep its stitched position in both mesh tiers.
+    if (!taper || Math.round(w * 255) === 0) return [0, 0, 0];
+    const s = Math.sin(a),
+      c = Math.cos(a);
+    const top = add(pivot, [side * (19 + 68 * s), 110 * c, 52 * s + 21 * c]);
+    const tip = reach(end);
+    const base = add(sub(tip, mul(aim, 67)), [side * (8 + 29 * s), 8 * c, 9 * s + 17 * c]);
+    const h = 1 - u;
+    const arc = add(
+      add(mul(socket(side, a), h ** 3), mul(tip, u ** 3)),
+      mul(mix(top, base, u), 3 * u * h),
+    );
+    return mul(sub(arc, mix(p, reach(p), w)), taper);
+  }
   function unpose(w: number, vector: V) {
     const x = mix([1, 0, 0], lateral, w);
     const y = mix([0, 1, 0], forward, w);
@@ -33,6 +65,7 @@ function relaxed(side: Side) {
     return mul(add(add(mul(a, vector[0]), mul(b, vector[1])), mul(c, vector[2])), 1 / dot(a, x));
   }
   return {
+    corrective,
     hang: (p: V): V => {
       const v = sub(p, pivot);
       return add(pivot, [dot(v, lateral), dot(v, forward), dot(v, up)]);
@@ -48,7 +81,7 @@ type Arm = (a: number, d: number) => Vertex;
 // the humerus. The front of the shoulder wraps around the biceps. The
 // inside travels only a few centimetres, turning into the axillary fold.
 export function deltoid(m: Sculpt, side: Side, span: Arm, metal: boolean) {
-  const { hang, lift, normal } = relaxed(side);
+  const { hang, lift, normal, corrective } = relaxed(side);
   const part = side === 1 ? "armR" : "armL";
   const end = (a: number) => 118 - 32 * Math.sin(a);
   const surface = (a: number, u: number): V => {
@@ -99,9 +132,11 @@ export function deltoid(m: Sculpt, side: Side, span: Arm, metal: boolean) {
       const down = sub(surface(a, Math.min(1, u + 0.002)), surface(a, Math.max(0, u - 0.002)));
       const n = mul(unit(cross(across, down)), side);
       const v = span(a, end(a));
+      const p = lift(surface(a, u), w);
       const [x, y, bx, by, blend] = v.uv!;
       return {
-        p: lift(surface(a, u), w),
+        p,
+        flex: [SHOULDER_FLEX, ...corrective(a, u, p, w, v.p)],
         normal: normal(n, w),
         joint: ["chest", part, w],
         uv: [x, lerp(111, y, u), bx!, lerp(111, by!, u), blend!],

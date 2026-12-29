@@ -2,7 +2,14 @@ import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { BONES } from "@/features/play/people/bones";
-import { COLLAR_FLEX, FINISH, readModel, STRIDE, type Model } from "../models/format";
+import {
+  COLLAR_FLEX,
+  SHOULDER_FLEX,
+  FINISH,
+  readModel,
+  STRIDE,
+  type Model,
+} from "../models/format";
 import { boardFile, detailFile } from "../models/packs";
 import { garment, MATERIALS, type Pattern } from "../models/wardrobe";
 
@@ -32,6 +39,7 @@ function meshes(fileOf: (part: string) => string) {
         curl: view.getUint16(j + 30, true),
         flexY: view.getInt16(j + 24, true) / 32,
         flexZ: view.getInt16(j + 26, true) / 32,
+        flexW: view.getInt16(j + 28, true) / 32,
         finish: vertices[j + 22],
         bone: w === 0 ? BONES[vertices[j + 6]!] : w === 255 ? BONES[vertices[j + 7]!] : undefined,
       };
@@ -65,6 +73,21 @@ describe("shoulder fit", () => {
             const cap = points(label);
             expect(
               cap.some((p) => !p.bone),
+              label,
+            ).toBe(true);
+            // The reach shape can move only the interior of this cap.
+            // No displacement is allowed at either stitched boundary.
+            const displacement = (p: Point) => Math.hypot(p.flexY, p.flexZ, p.flexW);
+            expect(
+              cap.every((p) => p.flex === SHOULDER_FLEX),
+              label,
+            ).toBe(true);
+            expect(
+              cap.some((p) => displacement(p) > 5),
+              label,
+            ).toBe(true);
+            expect(
+              cap.every((p) => !p.bone || displacement(p) === 0),
               label,
             ).toBe(true);
             const seams = fixed(cap);
