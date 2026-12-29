@@ -223,7 +223,7 @@
   display: flex;
   gap: 2px;
 }
-.chip-in :is(img, span) {
+.chip-in > * {
   width: 26px;
   height: 26px;
 }
@@ -581,7 +581,13 @@
   width: 20px;
 }
 .filed-sheet {
+  grid-template-columns: minmax(0, 1fr);
   max-width: min(72rem, calc(100% - 24px));
+}
+@media (max-width: 479px) {
+  .filed-sheet {
+    padding: 22px 12px 12px;
+  }
 }
 .rename {
   display: grid;
@@ -654,7 +660,7 @@
     gap: 6px;
     margin-left: auto;
   }
-  .chip-in :is(img, span) {
+  .chip-in > * {
     width: 44px;
     height: 44px;
   }

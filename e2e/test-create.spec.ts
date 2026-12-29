@@ -221,6 +221,8 @@ for (const { on, scan, ...size } of SIZES) {
     /** Something that opens over the page: scanned while it is up, then put away. */
     const over = async (what: string, within?: () => Promise<void>) => {
       await expect(page.getByRole("dialog")).toBeVisible();
+      const spill = (el: Element) => el.scrollWidth - el.clientWidth;
+      expect(await page.getByRole("dialog").evaluate(spill), what).toBeLessThanOrEqual(1);
       if (scan) await noFaults(page, what);
       await within?.();
       if (await page.getByRole("dialog").count()) await page.keyboard.press("Escape");

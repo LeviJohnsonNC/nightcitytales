@@ -15,6 +15,36 @@ const png =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l9sAAAAASUVORK5CYII=";
 type Json = Record<string, unknown>;
 
+/** Whoever was filed, as the tables would hand them back. */
+function rowsOf(filed: Json, table: string): Json[] {
+  const list = (key: string) => filed[key] as Json[];
+  const row = (key: string) => [filed[key] as Json];
+  switch (table) {
+    case "characters":
+      return [{ id: characterId, updated_at: new Date().toISOString(), ...row("character")[0] }];
+    case "character_stats":
+      return row("stats");
+    case "character_skills":
+      return list("skills");
+    case "character_role_ability":
+      return row("role_ability");
+    case "character_gear":
+      return list("gear").map((g, i) => ({ id: `gear-${i}`, ...g }));
+    case "character_cyberware":
+      return list("cyberware").map((c) => ({
+        ...c,
+        id: c["key"],
+        foundational_for: c["foundation_key"],
+      }));
+    case "character_lifepath":
+      return row("lifepath");
+    case "character_finance":
+      return row("finance");
+    default:
+      return [];
+  }
+}
+
 /** Signs somebody in to an account that is only here, with whatever they had begun. */
 async function signIn(page: Page, begun: Json | null = null) {
   const account = {
@@ -57,7 +87,8 @@ async function signIn(page: Page, begun: Json | null = null) {
       account.uploads.push(path.replace("/storage/v1/object/portraits/", ""));
       return route.fulfill({ json: { Key: path } });
     }
-    return route.fulfill({ json: [] });
+    const table = path.replace("/rest/v1/", "");
+    return route.fulfill({ json: account.filed[0] ? rowsOf(account.filed[0], table) : [] });
   });
   await page.route("**/api/generate-portrait", async (route) => {
     account.painted.push(route.request().postDataJSON());
@@ -131,7 +162,7 @@ test("somebody made is filed once, picture and all, and walks into the city", as
   expect(account.painted).toHaveLength(3);
 });
 
-test("they can be put away for another night", async ({ page }) => {
+test("they can be put away for another night, and made over later", async ({ page }) => {
   test.slow();
   const account = await signIn(page);
   await throughActOne(page);
@@ -141,6 +172,17 @@ test("they can be put away for another night", async ({ page }) => {
   await expect(page).toHaveURL(new RegExp(`/character/${characterId}`), { timeout: 20_000 });
   expect(account.filed).toHaveLength(1);
   expect(account.started).toHaveLength(0);
+
+  // Their own page, and back into the chair as the same person with nothing left to answer.
+  const { handle } = account.filed[0]!["character"] as { handle: string };
+  await expect(page.getByText(handle).first()).toBeVisible();
+  await page.getByRole("button", { name: "Make them over" }).click();
+  await expect(page).toHaveURL(/\/create$/, { timeout: 20_000 });
+  await at(page, "file");
+  await expect(page.locator(".filed h2")).toHaveText(handle);
+  await expect(go(page)).toHaveText("Enter Night City");
+  expect(account.painted).toHaveLength(3);
+  expect(account.thrown).toEqual([]);
 });
 
 test("coming back is the same chair, the same face and nothing more to pay", async ({ page }) => {
