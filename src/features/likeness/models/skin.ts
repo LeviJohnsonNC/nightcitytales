@@ -34,12 +34,21 @@ void skinFinish(vec4 uv, float by, float scar, inout vec3 tone, inout vec3 norma
 
   // A softer trough below the eye, a firmer plane across the cheekbone.
   float socket=gauss(x-97.,54.)*gauss(y,29.);
-  float cheek=gauss(x-123.,55.)*gauss(y-57.,35.);
+  float cheek=gauss(x-133.,61.)*gauss(y-59.,41.);
   float shade=gauss(x-94.,67.)*gauss(y+2.,28.);
   float bridge=gauss(x,22.)*gauss(y-62.,65.);
   float nose=gauss(x,29.)*gauss(y-105.,18.);
   float brow=gauss(x-97.,54.)*gauss(y+48.,22.);
-  float hollow=gauss(x-148.,39.)*gauss(y-129.,53.);
+  // Follow the sweep of the brow from the roots above the tear duct
+  // to the outer arch. Let existing pale hairs show through as well.
+  float head=smoothstep(42.,121.,x);
+  float rise=y+44.+.33*(x-70.)-.0044*(x-91.)*(x-91.);
+  float drift=mix(x+.39*rise,rise,.28+.69*head)+.029*rise*rise+sin(.291*x+seed);
+  float fibre=sin(2.53*drift+2.1*sin(.6*drift)+.031*x);
+  float pigment=smoothstep(.12,.61,1.-tone.g/max(.07,paint[1].g));
+  float roots=gauss(x-104.,61.)*gauss(rise,17.+3.*browTone)*(.43+.57*pigment);
+  float hair=roots*fine*(.64*fibre+.85*grain);
+  float hollow=gauss(x-153.,47.)*gauss(y-132.,48.);
   float smile=max(0.,expression.w);
   float dimple=gauss(y-212.,27.)*gauss(x-85.,14.);
   float arc=y-35.+.0063*(x-98.)*(x-98.)+sin(x*.091+seed)*1.68;
@@ -52,7 +61,7 @@ void skinFinish(vec4 uv, float by, float scar, inout vec3 tone, inout vec3 norma
   float fan=gauss(x-156.,24.)*gauss(y-16.,16.)*(smile+.56*pinch);
   float corner=gauss(y-6.-.26*(x-139.),2.)+gauss(y-8.-.58*(x-143.),2.);
   float crinkle=trough+strain*fold+knit+.64*fan*corner;
-  float plane=.88*cheek+.34*bridge+.58*nose+.82*brow-.48*hollow;
+  float plane=1.19*cheek+.55*bridge+.94*nose+.92*brow-.64*hollow;
   // Tension lines stop above the brows and break up toward the temples.
   float row=y+124.+sin(.061*x+seed)*2.4+.00061*x*x+2.1*grain;
   float furrow=gauss(row,1.66)+.64*gauss(row-17.-2.4*sin(x*.09),1.6);
@@ -73,18 +82,20 @@ void skinFinish(vec4 uv, float by, float scar, inout vec3 tone, inout vec3 norma
   float wells=(.052-pits)*(.59+.53*jaw+.18*edge);
   float pore=(grain*.78+wells)*textureWeight;
   float broken=sin(2.64*cell.x+sin(cell.y*5.1)+sin(cell.x*4.36+cell.y));
-  float grainFlow=close*broken*(.29*cheek+.64*jaw+.22*edge)*(1.-lip);
-
+  float grainFlow=close*broken*(.31*cheek+.83*jaw+.28*edge)*(1.-lip);
+  vec2 grainCell=cell*.79+vec2(.37*cell.y,-.23*cell.x);
+  float brokenEdge=.08-stipple(grainCell+.36*sin(.74*surface.yx),.17)-.37*pits;
+  float whisker=brokenEdge*jaw*(1.-.71*reg[2].z)*(1.-lip)*close;
 
   float height=plane+scar+.49*lip-.31*seam-.21*crinkle-.043*furrow;
-  height+=.56*contrast+.038*pore+.047*fissure*lip*fine+.015*grainFlow;
+  height+=.56*contrast+.038*pore+.047*fissure*lip*fine+.019*grainFlow+.057*whisker+.043*hair;
   normal=raised(normal,height*fall);
-  float shine=.056*cheek+.108*bridge+.079*nose+.142*wet;
-  gloss=mix(gloss,(.026+shine)*(1.-.84*socket-.6*brow)*(.98+.83*clamp(pore,-1.,1.)),fall);
-  exponent=mix(exponent,35.+51.*lip+27.*nose,fall);
+  float shine=.089*cheek+.145*bridge+.164*nose+.163*wet;
+  gloss=mix(gloss,(.034+shine)*(1.-.84*socket-.6*brow)*(.98+.83*clamp(pore,-1.,1.)),fall);
+  exponent=mix(exponent,31.+47.*lip+29.*nose,fall);
   flush*=fall;
   tone*=vec3(1.+flush*.04,1.-flush*.021,1.-flush*.028);
-  tone*=1.+fall*(-.105*lip+.081*pore+.033*grainFlow-.14*smile*dimple-.121*crinkle-.073*hollow-.241*shade-.068*furrow-.19*seam);
+  tone*=1.+fall*(-.105*lip+.081*pore+.045*grainFlow+.34*whisker+.32*hair-.32*roots-.14*smile*dimple-.121*crinkle-.106*hollow-.215*shade-.068*furrow-.19*seam);
   tone+=fall*(vec3(.047,.031,.027)*gauss(y-228.,5.)*wet+.43*contrast);
 }
 
@@ -98,10 +109,11 @@ void mouthFinish(float x,inout vec3 tone,inout float gloss) {
     float depth=sin(3.14159*v);
     vec3 recess=vec3(.087,.027,.037)*(.71-.47*depth)+.058*tone;
     float join=abs(fract(x/24.+.5)-.5);
-    float edge=.314-.047*smoothstep(19.,39.,x)-.079*gauss(join,.082);
-    float reveal=1.-smoothstep(edge-.06,edge+.09,v);
-    float teeth=reveal*smoothstep(.13,.42,open)*(1.-smoothstep(29.,52.,x));
-    vec3 enamel=vec3(.56,.476,.402)*(.48+.46*smoothstep(.035,.24,v)-.26*gauss(join,.068));
+    float edge=detailCoord.y+1.34*open-.26*gauss(join,.075)-.87*smoothstep(24.,49.,x);
+    float reveal=smoothstep(-.27,.26,edge)*(1.-smoothstep(.73,.88,v));
+    float teeth=reveal*smoothstep(.11,.39,open)*(1.-smoothstep(29.,56.,x));
+    vec3 enamel=vec3(.725,.657,.594)*(.54+.53*smoothstep(.04,.31,v)-.23*gauss(join,.068));
+    recess+=vec3(.102,.031,.038)*gauss(v-.79,.16)*centre*open;
     float opening=(1.-smoothstep(49.,65.,x))*smoothstep(.0,.071,open);
     tone=mix(tone,mix(recess,enamel,teeth*centre),opening);
     gloss=mix(gloss,.015+.069*teeth+.051*gauss(v-.932,.031),opening);

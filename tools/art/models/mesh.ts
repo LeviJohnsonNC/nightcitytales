@@ -64,7 +64,7 @@ export type Vertex = {
   joint?: Joint | undefined;
   normal?: V;
   occlusion?: number;
-  /** Signed pad radius and sideways spread in mm, or thumb progress. */
+  /** Signed pad radius and spread (mm), thumb progress or height above the bite (mm). */
   curl?: readonly [number, number];
   /** Flex index and displacement. Digits 0–7 carry three articulated lengths in mm. */
   flex?: readonly [number, number, number, number];

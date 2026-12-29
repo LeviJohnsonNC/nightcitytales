@@ -298,10 +298,14 @@ function study(id: Sitting, data: SittingData, nostril: Nostril) {
         ? sculpt(d * mm, row, (pivot - forward) * mm, angle, scalp(Math.PI / 2, row)[1])
         : crown[1];
     const jawLift = 9.6 * smooth(19, 67, mm * d) * bell(row - 639, 72);
+    // Lift the centre of the midface without moving the ears or the
+    // point where the jaw meets the throat.
+    const lift =
+      2.72 * smooth(427, 531, row) * smooth(764, 612, row) * bell(mm * d, 48) * Math.max(0, angle);
     const p: V = [
       lerp(crown[0], mm * x, amount),
       lerp(crown[1], f, amount),
-      lerp(crown[2], 1665.36 - y * mm + jawLift, amount),
+      lerp(crown[2], 1665.36 - y * mm + jawLift + lift, amount),
     ];
     const arc = smooth(0.76, 0.23, angle);
     const inner = d * (1 - 0.037 * smooth(0.39, 0.98, arc));

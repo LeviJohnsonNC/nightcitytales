@@ -313,8 +313,8 @@ vec3 characterSkin(vec3 base,vec4 coords,vec2 eye,float cornea,inout float glint
   if(marks[1].y>0.){
     // Light and dark lips on either side of a healed groove.
     bool browScar=marks[1].y==1.;
-    vec2 a=browScar?vec2(143.,-118.):vec2(-167.,27.);
-    vec2 b=browScar?vec2(96.,-28.):vec2(-98.,151.);
+    vec2 a=browScar?vec2(143.,-118.):vec2(-169.,35.);
+    vec2 b=browScar?vec2(96.,-28.):vec2(-105.,130.);
     float seed=marks[3].z;
     float t=sat(dot(uv-a,b-a)/dot(b-a,b-a));
     float seam=sin(t*3.14159);

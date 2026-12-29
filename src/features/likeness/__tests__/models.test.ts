@@ -1115,6 +1115,7 @@ describe("the models packed for Studio", () => {
       const view = new DataView(vertices.buffer, vertices.byteOffset, vertices.byteLength);
       const upper = new Map<string, number>();
       const lower = new Map<string, number>();
+      const bite: number[] = [];
       let depth = 0;
       for (let i = 0; i < vertices.length; i += STRIDE) {
         if (view.getInt8(i + 11) !== LIP_FLEX) continue;
@@ -1124,6 +1125,9 @@ describe("the models packed for Studio", () => {
         const opening = mm(26);
         if (!opening) continue;
         depth = Math.max(depth, -mm(24));
+        // Signed offsets on the curved seam must describe a single
+        // upper bite plane within the two channels' packing precision.
+        bite.push(view.getInt16(i + 4, true) / 16 - view.getInt8(i + 30) / 3);
         // Both loops must meet even after packing. Match the actual
         // xyz and portrait coordinates, not just the number of points.
         const key = [0, 2, 4, 12, 14].map((k) => view.getInt16(i + k, true)).join("/");
@@ -1131,6 +1135,7 @@ describe("the models packed for Studio", () => {
         if (phase === 1) lower.set(key, opening);
       }
       expect(upper.size, file).toBeGreaterThan(4);
+      expect(Math.max(...bite) - Math.min(...bite), file).toBeLessThanOrEqual(1 / 16 + 1 / 3);
       const gaps = [...upper].map(([point, z]) => z - lower.get(point)!);
       expect(
         gaps.every((g) => g > 0 && g < 7.2),
@@ -1185,6 +1190,11 @@ describe("the models packed for Studio", () => {
           // On a hair vertex these same bytes carry the direction of
           // the lock. No finger can be driven by that channel.
           if (flex < 8) throw Error("Strand attached to finger " + flex);
+        } else if (flex === (LIP_FLEX & 0xff)) {
+          // Upper bite alignment occupies just one signed curl byte
+          // on the head. Neither the hand nor a strand may use it.
+          if (bone !== "head" || vertices[i + 22] !== FINISH.head || vertices[i + 31])
+            throw Error("Invalid lip offset on " + bone);
         } else if (vertices[i + 30] || vertices[i + 31]) {
           if (flex >= 8 || bone !== (flex < 4 ? "handR" : "handL"))
             throw Error("Invalid finger on " + bone);

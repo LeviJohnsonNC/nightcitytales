@@ -159,7 +159,7 @@ void main() {
     uv.y-=6.6*lift;
   }else if(flex.x==${LIP_FLEX}.){
     local.yz+=flex.yz*max(0.,inflection.z);
-    detailCoord=vec3(flex.w,flex.z,-1.);
+    detailCoord=vec3(flex.w,curl.x/3.,-1.);
   }else if(flex.x==${CUFF_FLEX}.){
     if(tuck)local+=flex.yzw;
   }else if(flex.x==${EAR_FLEX}.){
@@ -227,7 +227,7 @@ void main() {
       local+=flex.yzw*down;
       if(FITTED){
         float up=startle()*smoothstep(.0,7.,-flex.w);
-        local.y+=3.9*down*(1.-down)*smoothstep(2.,9.,-flex.w)+1.28*up;
+        local.y+=3.9*down*(1.-down)*smoothstep(2.7,9.4,-flex.w)+1.28*up;
         local.z+=1.92*up;
         if(material.z==${F.lid}.){
           n.z-=.43*down;
@@ -263,6 +263,7 @@ ${fingers}
   bool scruff=material.z==${F.scruff}.;
   if((scruff||material.z==${F.head}.)&&p.y>33.){
     expressionShape(p,uv.xy,scruff,local,n);
+    if(flex.x==${LIP_FLEX}.)detailCoord.y+=local.z-p.z;
   }
   if((material.z==${F.head}.||material.z==${F.neck}.)&&reg[2].y<.5){
     vec3 back=normalize(vec3(p.x,p.y+16.,-16.));
@@ -510,7 +511,7 @@ void main(){
     tissue=mix(tissue,tissue*vec3(.55,.51,.56),makeup*.62*(1.-smoothstep(.1,.48,v)));
     base=mix(texture(portrait,uv.xy/vec2(1774.,887.)).rgb,tissue,by);
     if(!vex)base=dyedSkin(base,0.);
-    float width=.042+.072*makeup+.019*u;
+    float width=.067+.062*makeup+.023*u;
     float powder=mix(.16,.41,makeup)*smoothstep(.08,.9,u)*smoothstep(.28,.86,v);
     float seam=smoothstep(1.-width-.031,1.-width*.36,v+.017*(pore-.5));
     base=mix(base,vec3(.047,.032,.043),powder+.91*(1.-powder)*seam);
@@ -518,10 +519,12 @@ void main(){
       // Root the fold in the open-lid photograph. Colour and gloss travel
       // down with the lid while the eye retains its full contrast behind it.
       vec3 quiet=texture(portrait,frontUV(resting)/vec2(1774.,887.),-.21).rgb;
-      float turn=smoothstep(.03,.84,closure())*smoothstep(.09,.56,v);
-      vec3 lid=mix(quiet,skin*vec3(.71,.563,.547),.89*turn);
-      lid*=1.-.19*gauss(v-.33,.117)*turn;
-      lid+=vec3(.057,.028,.023)*gauss(v-.58,.26)*turn;
+      float turn=smoothstep(.06,.84,closure())*smoothstep(.33,.69,v);
+      vec3 lid=mix(quiet,skin*vec3(.64,.477,.465),.87*turn);
+      lid*=1.-(.29-.025*turn)*gauss(v-.53,.068);
+      lid+=vec3(.041,.027,.019)*gauss(v-.72,.117)*(1.-turn);
+      lid+=vec3(.047,.033,.026)*gauss(v-.72,.19)*turn;
+      lid*=.72+.28*smoothstep(.29,.59,v);
       base=mix(dyedSkin(lid,0.),vec3(.043,.024,.037),(.71+.26*makeup)*seam);
     }
     glossy=.015+.032*sweep*gauss(v-.461,.28);
@@ -1127,19 +1130,23 @@ void main(){
     float wrap=gauss(direct+.04,.43);
     float cheek=smoothstep(7.,51.,bound.y)*gauss(bound.z-1644.,54.);
     float bloom=light(dot(normal,halfWay),12.);
-    shade*=vec3(1.022,.996,.939)*(.57+.26*sideLight+.23*sky);
+    shade*=vec3(1.06,1.007,.937)*(.518+.299*sideLight+.253*sky);
     shade+=base*vec3(.116,.056,.028)*wrap*ao*(.29+.71*sky);
-    shade+=.037*bloom*ao*(.23+.77*cheek)*mix(vec3(1.,.75,.61),tint,.44);
+    shade+=.047*bloom*ao*(.19+.81*cheek)*mix(vec3(1.,.75,.61),tint,.44);
+    // The same broad reflection rolls off the forehead and the tip
+    // before it reaches the dark recesses under the brow and nostrils.
+    float box=light(dot(normal,normalize(to+.39*up+.29*key)),16.);
+    shade+=vec3(1.,.82,.67)*.31*glossy*box*sky*ao;
     // Concentrate the gel colour on the silhouette. Scattering at an
     // ear or the edge of a nostril stays warm in the blue light.
     float thin=part==${F.face}?.86:.19;
     shade+=vec3(.192,.038,.021)*thin*wrap*(1.-.53*facing)*ao;
-    strength=(.051+.137*fres)*(1.-.26*lightness);
+    strength=(.044+.114*fres)*(1.-.26*lightness);
     if(neck)strength*=.97-.91*smoothstep(-6.,39.,bound.y);
     if(scalp){
       float underside=(1.-smoothstep(1551.,1603.,bound.z))*(1.-smoothstep(-.86,.31,normal.z));
       strength*=1.-.95*underside;
-      shade*=1.-.57*underside;
+      shade*=1.-.64*underside;
     }
   }
   if(FITTED){

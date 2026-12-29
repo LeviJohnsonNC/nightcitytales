@@ -27,8 +27,9 @@ export function eyes(m: Sculpt, id: Sitting, front: Front, lash = 1) {
       const x = side * lerp(inside + 1.2, outside - 4.3, u);
       const arc = Math.sin(Math.PI * u) ** 0.79;
       const axis = 411.3 - slope * u + 1.9 * smooth(0.72, 1, u);
-      const upper = axis - arc * (top + 0.66 - 0.34 * Math.cos(Math.PI * u));
-      const lower = axis + arc * (bottom - 1.16 - 0.83 * Math.cos(Math.PI * u));
+      const upper =
+        axis - arc * (top + 0.66 - 0.34 * Math.cos(Math.PI * u) - 1.69 * smooth(14, 18, top));
+      const lower = axis + arc * (bottom - 1.58 - 0.83 * Math.cos(Math.PI * u));
       return { x, arc, upper, lower };
     };
     // Same rest-space surface under the iris and both poses of the lid.
@@ -77,12 +78,12 @@ export function eyes(m: Sculpt, id: Sitting, front: Front, lash = 1) {
 
     const lid = (u: number, t: number) => {
       const { x, arc, upper, lower } = aperture(u);
-      const open = upper - arc * 17 * (1 - t);
-      const closed = lerp(open, lower + 3.9 * arc, t);
+      const open = upper - arc * 18.3 * (1 - t);
+      const closed = lerp(open, lower + 3.9 * arc, t * smooth(0.07, 0.65, t));
       const start = front(x, open).p;
       const end = front(x, closed).p;
-      const p = add(start, [0, lerp(-1.68, 0.95, smooth(0.26, 1, t)) * arc - 0.11, 0]);
-      const down = add(end, [0, lerp(-1.4, 1.6, smooth(0.02, 0.31, t)) * arc + 0.11, 0]);
+      const p = add(start, [0, lerp(-0.87, 1.17, smooth(0.23, 0.86, t)) * arc - 0.11, 0]);
+      const down = add(end, [0, lerp(-1.37, 1.64, smooth(0.15, 0.49, t)) * arc + 0.11, 0]);
       return { x, open, p, down, arc };
     };
     m.patch(
@@ -93,10 +94,10 @@ export function eyes(m: Sculpt, id: Sitting, front: Front, lash = 1) {
         const { x, open, p, down, arc } = lid(u, t);
         return {
           p,
-          normal: unit([(x - side * 97.5) * 0.016, 1, 0.63 - 0.84 * t]),
+          normal: unit([(x - side * 97.5) * 0.016, 1, 0.22 - 0.65 * smooth(0.53, 1, t)]),
           uv: [447.5 - x, open, 447.5 - x, 260 + 35 * t, arc],
           flex: [8, ...sub(down, p)],
-          occlusion: 1 - 0.13 * smooth(0.84, 1, t),
+          occlusion: 0.88 - 0.12 * smooth(0.83, 1, t),
         };
       },
       false,

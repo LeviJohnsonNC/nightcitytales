@@ -85,12 +85,12 @@ export function facialPlanes(
     const bias = set + muzzle * bell(y - 57, 25);
     let f = lerp(earTurn, cheek, bony) + taper * bias;
     f += (orbit - 1.6) * mound(pupil - 2, -15 + 0.074 * dx, 19, 8);
-    f -= (0.54 * hollow + 0.22) * mound(48, 43 - 0.47 * (x - 47), 14, 17);
-    f += 2.1 * mound(44, 17 - 0.24 * (x - 45), 18, 12);
+    f -= (0.68 * hollow + 0.42) * mound(48, 43 - 0.47 * (x - 47), 14, 17);
+    f += 3.18 * mound(43, 18 - 0.19 * (x - 45), 20, 13);
     // Beyond the corners of the mouth the cheek turns into the
     // masseter. It retreats more quickly below the hinge.
-    f -= (3.4 + 6.4 * broad) * mound(49, 78 + 0.36 * (42 - x), 26, 32);
-    f += (0.54 + 1.27 * broad) * mound(57, 64, 13, 16);
+    f -= (3.1 + 5.9 * broad) * mound(49, 78 + 0.36 * (42 - x), 26, 32);
+    f += (0.83 + 2.03 * broad) * mound(57, 64, 13, 16);
     f -= 1.88 * mound(59, -8, 12, 22);
 
     // Both lid positions and the cornea live on one globe. Let the
@@ -104,30 +104,37 @@ export function facialPlanes(
       1.31 * mound(pupil + 3, 7.1, 14, 2.96) -
       (0.31 + orbit * 0.31) * mound(pupil - 6, 10.46 + dx * 0.19, 14, 3.4);
     const bridge = smooth(358, 399, row) * smooth(567, 530, row);
-    const tip = (1.02 + 2.52 * short) * bell(y - 36, 5.13);
-    const width = lerp(bridgeWidth, wing * 0.39 + 4.9, smooth(0, 31, y)) - 3.47 * smooth(34, 44, y);
-    // Sweep a rounded tip into two wings. The underside turns under
-    // the measured opening, leaving a central column above the lip.
+    // A rounded tip above two wings. Narrow the central column as the
+    // wings turn underneath, independently of the width of the bridge.
+    const tip = (1.76 + 2.24 * short) * bell(y - 32.53, 6.36);
+    const upper = smooth(1, 34, y);
+    const width =
+      lerp(bridgeWidth * 1.13, 7.72 + 0.154 * wing, upper) -
+      5.32 * smooth(base - 5.87, base + 3.52, y);
+    const r = (x / width) ** 2;
+    const cap = Math.exp(-r) * (1 + r * (0.31 + 0.39 * upper));
     const alar =
-      10.34 * mound(naris + 3.4, base - 2.1, lobe * 0.82, 5.47) -
-      5.38 * mound(naris, base + 0.48 - 0.15 * (x - naris), 3.85, 2.17) +
-      1.24 * mound(0, base + 1.9, 3.97, 4.7) -
-      2.73 * mound(naris + 1.6, base - 7.62 + 0.41 * (x - naris), 3.5, 5.73);
+      12.11 * mound(naris + 3.68, base - 2.78, lobe * 0.78, 6.23) -
+      6.17 * mound(naris - 0.98, base - 0.33 - 0.18 * (x - naris), 4.58, 2.47) +
+      0.97 * mound(0, base + 1.7, 3.78, 4.64) -
+      1.68 * mound(naris - 0.28, base - 5.44 - 0.37 * (x - naris), 3.41, 4.3);
     const crease = 2.23 * mound(wing + 4.5 + (y - 38) * 0.25, 45, 3.6, 11.9);
-    const bow = 1.24 * mound(3.39, 53.3, 2.41, 7.2) - 0.64 * mound(0, 54, 1.9, 6.9);
-    f += alar - crease + bow;
-    const contact = 5.73 * short * bell(y - 61, 20.1) + 7.12 * jaw * bell(y - 94, 22);
+    const bow = 1.35 * mound(3.78, 53.3, 2.92, 7.1) - 0.79 * mound(0, 54, 2.3, 7.5);
+    f += alar * (1 - cap * smooth(23, 32, y) * smooth(base + 4, base, y)) - crease + bow;
+    const contact = 4.38 * short * bell(y - 61, 20.1) + 7.12 * jaw * bell(y - 94, 22);
     const span = lerp(21, chin + 2, smooth(632, 704, row));
-    const cap = bell(x, width) * (1 + 0.46 * (x / width) ** 2 * bell(y - 36, 6.4));
     const shape = lerp(bell(x, span), cap, bridge);
     f += (front - mid - bias - contact + tip) * shape;
     // The corners retreat around the teeth. The lower lip rolls over a
     // shallow furrow above the chin and the jaw flares at the hinge.
     f += 0.95 * mound(15.7, 64, 11, 11) - 2.18 * mound(24.1, 66.1, 5.6, 5.8);
-    f -= 2.12 * mound(0, 80, 14, 4.9);
-    f += 1.33 * mound(10.9, 92, 9, 9.7);
+    f -= 2.56 * mound(0, 80, 14, 4.8);
+    f += 1.56 * mound(10.9, 92, 10.1, 10.9);
     // The outer and inner paths must meet exactly at the ear and chin.
-    const under = lerp(turn, lerp(mid, front, smooth(699, 762, row)), a);
+    // Carry the setback under the chin. Reverting to the original
+    // outline here would turn a strong chin into a vertical ledge.
+    const round = (1.28 + 6.21 * jaw) * smooth(691, 761, row);
+    const under = lerp(turn, lerp(mid, front - round, smooth(699, 762, row)), a);
     return lerp(under, f, taper * (1 - collapse));
   };
 }

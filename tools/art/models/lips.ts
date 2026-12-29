@@ -13,6 +13,8 @@ export function mouth(side: Skull, rows: Sections, seam: Sections) {
     bottom = 0.82;
   const upper = section(rows, top, 1),
     lower = section(rows, bottom, 1);
+  const centre = upper + section(seam, 0, 1) - side(0, upper).uv![1];
+  const bite = side(0, centre).p[2];
   const high = 558,
     low = 691;
   return (a: number, t: number): Vertex => {
@@ -36,13 +38,13 @@ export function mouth(side: Skull, rows: Sections, seam: Sections) {
     const dy = at - line;
     const upperRoll = bell(dy + 12 + 2.8 * bell(Math.abs(x) - 17, 11), 8.7);
     const lowerRoll = bell(dy - 16.4, 10.2);
-    const roll = 1.55 * upperRoll + 1.98 * lowerRoll - 0.86 * bell(dy, 4.8);
+    const roll = 1.97 * upperRoll + 2.13 * lowerRoll - 1.02 * bell(dy, 4.8);
     const [left, forward, up] = src.p;
     const stretch = width * 1.42 * bell(Math.abs(x) - 49, 31) * bell(dy, 20);
     src.p = [
       left + stretch * Math.tanh(left / 6),
       forward + smooth(69, 38, Math.abs(x)) * roll,
-      up,
+      up - 1.04 * smooth(73, 42, Math.abs(x)) * Math.tanh(dy / 13) * bell(dy, 28),
     ];
     // Preserve a smooth surface normal across the rolled edge even
     // when all the inner vertices are coincident in the resting pose.
@@ -57,6 +59,12 @@ export function mouth(side: Skull, rows: Sections, seam: Sections) {
     const fade = row < upper ? smooth(high, upper, row) : smooth(low, lower, row);
     const depth = -3.65 * Math.sin(Math.PI * edge);
     const travel = lerp(1.27, -5.82, edge) * fade;
-    return { ...src, flex: [LIP_FLEX, arc * depth, arc * travel, phase] };
+    // The signed height above the central bite keeps the upper teeth
+    // level as the mouth corners rise. Use the spare curl channel.
+    return {
+      ...src,
+      curl: [src.p[2] - bite, 0],
+      flex: [LIP_FLEX, arc * depth, arc * travel, phase],
+    };
   };
 }
