@@ -179,9 +179,17 @@ test("one skip during the save survives navigation and a held key cannot pick a 
     receipts: 1,
     selections: 1,
   });
+  const reply = page.locator("#life-intent");
+  // A software keyboard can leave a portrait page wider than it is high.
+  await reply.focus();
+  await page.setViewportSize({ width: 390, height: 360 });
+  await reply.fill(
+    "Hear that? The cat fell off the shelf. Hang on. I’ll move closer to the window.",
+  );
+  await expect(reply).toBeInViewport({ ratio: 1 });
+  expect((await reply.boundingBox())!.width).toBeGreaterThan(250);
   await page.setViewportSize({ width: 320, height: 568 });
   await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
-  const reply = page.locator("#life-intent");
   await reply.fill("I can hear you clearly. Can you hear me?");
   await fits(page);
   expect((await reply.boundingBox())!.width).toBeGreaterThan(150);

@@ -1,5 +1,5 @@
 import { ArrowRight } from "lucide-react";
-import { useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Textarea } from "@/components/ui/textarea";
 
 type Props = {
@@ -24,6 +24,26 @@ export function LifeComposer({
   first = false,
 }: Props) {
   const composing = useRef(false);
+  const input = useRef<HTMLTextAreaElement>(null);
+  // The first reply grows in the page. Follow it only while typing, when
+  // a line wraps or the keyboard changes how much of the page is visible.
+  useEffect(() => {
+    const field = input.current;
+    if (!first || !field) return;
+    const viewport = window.visualViewport;
+    const reveal = () => {
+      if (document.activeElement !== field || (viewport && viewport.scale !== 1)) return;
+      field.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+    };
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(reveal) : null;
+    observer?.observe(field);
+    viewport?.addEventListener("resize", reveal);
+    return () => {
+      observer?.disconnect();
+      viewport?.removeEventListener("resize", reveal);
+    };
+  }, [first]);
+
   const hangUp = onHangUp && (
     <button
       type="button"
@@ -59,6 +79,7 @@ export function LifeComposer({
       {!onHangUp && suggestions}
       <div className="life-entry">
         <Textarea
+          ref={input}
           id="life-intent"
           rows={first ? 1 : 2}
           placeholder={first ? (onHangUp ? "What do you say?" : "Say or do anything…") : undefined}

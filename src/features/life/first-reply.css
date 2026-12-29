@@ -282,3 +282,14 @@
     font-size: 0.85rem;
   }
 }
+/* A keyboard can leave a portrait phone wider than it is tall.
+   Give typing the full width even then. */
+@media (orientation: landscape) and (max-width: 480px) {
+  .night-reply .night-content {
+    display: block;
+    padding-top: calc(max(0.625rem, env(safe-area-inset-top)) + 3.75rem);
+  }
+  .night-reply .night-actions {
+    margin-top: 1.125rem;
+  }
+}
