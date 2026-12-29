@@ -237,7 +237,11 @@ void main() {
     vec3 radial=world.xyz-pivot;
     radial-=axis*max(0.,dot(radial,axis));
     float roll=smoothstep(.0,.22,joints.z)*(1.-smoothstep(.54,1.,joints.z));
-    N=mix(N,radial/max(.001,length(radial)),.86*roll*reach);
+    // A high elbow also stretches the front crease, even if the
+    // hand stays on its own side. Only soften the moving skin here.
+    float raised=roll*max(reach,smoothstep(.32,.664,dir.y));
+    N=mix(N,radial/max(.001,length(radial)),.89*raised);
+    if(material.z==${F.skin}.)material.y=mix(material.y,1.,.56*raised);
   }
   if(collar.y>.5 && material.z==${F.neck}.){
     // The lining cuts off light from below while the head can still
