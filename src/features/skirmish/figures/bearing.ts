@@ -664,8 +664,8 @@ export function onGuard(
  * hand then left. Only a hand free of equipment gets the gesture. */
 // A hanging hand curls progressively, little finger first. Leave the
 // fingers in contact with the belt flatter than those beside the thigh.
-const relaxed = [0.574, 0.462, 0.316, 0.218, 0.675, 0.546, 0.411, 0.356];
-const atBuckle = [0.831, 0.703, 0.592, 0.504];
+const relaxed = [0.634, 0.442, 0.339, 0.265, 0.667, 0.54, 0.421, 0.353];
+const atBuckle = [0.809, 0.74, 0.64, 0.528];
 const signs: Record<CharacterId, readonly number[]> = {
   solo: [0.73, 0.8, 0.77, 0.67, 0.38, 0.33, 0.32, 0.31],
   netrunner: [1, 0.78, 0.49, 0.26, 1, 1, 0.98, 0.97],

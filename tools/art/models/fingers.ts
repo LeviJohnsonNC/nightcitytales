@@ -340,9 +340,9 @@ export function fingers(
         0.57 * bell(t - 0.671, 0.061) +
         0.96 * bell(t - 0.886, 0.063);
       const joint = 1.6 * hinge + 1.08 * pip + 0.51 * dip;
-      const radius = scale * (10.8 - 2.51 * t + joint - 0.41 * crease) + (skin ? 0 : 0.92);
+      const radius = scale * (10.8 - 2.51 * t + joint - 0.51 * crease) + (skin ? 0 : 0.92);
       const pad =
-        radius + (skin ? 3.17 * hinge + smooth(0, -1, s) * (callus - crease) : 0.85 * hinge);
+        radius + (skin ? 2.49 * hinge + smooth(0, -1, s) * (callus - crease) : 0.85 * hinge);
       const across = spow(c, metal ? 0.63 : 0.86) * (radius + lift) * tip;
       const high = spow(s, metal ? 0.65 : 0.864) * (pad + lift) * tip;
       const z = shift * (1 - 0.025 * t);
@@ -355,7 +355,7 @@ export function fingers(
       const first = at(0),
         second = at(1),
         third = at(2);
-      const spread = [3.9, 0.52, -1.56, -4.18][i]! * smooth(0.151, 0.856, t);
+      const spread = [5, 0.56, -1.53, -5.05][i]! * smooth(0.151, 0.856, t);
       return {
         p: p(center, 63 + t * length, width),
         joint: [hand, hand, t],
@@ -387,8 +387,8 @@ export function fingers(
             1 -
             0.12 * bell(t - 0.512, 0.031) -
             0.085 * bell(t - 0.764, 0.026) -
-            0.104 * bell(t - 0.288, 0.071) -
-            0.264 * smooth(0.64, 0.994, Math.abs(Math.cos(a))) -
+            (skin ? 0.051 : 0.104) * bell(t - 0.288, 0.071) -
+            (skin ? 0.203 : 0.264) * smooth(0.64, 0.994, Math.abs(Math.cos(a))) -
             0.088 * smooth(0, -1, Math.sin(a));
           if (skin && t < 0.32) {
             const join = root(i, a);

@@ -48,9 +48,9 @@ export function restingWrists(bones: Bones): Bones {
     return turned(
       wrist,
       o,
-      -side * (16 * belt + 2.4 * swing),
-      2.6 * belt,
-      side * (6 * belt - 21 * swing),
+      -side * (17 * belt + 1.8 * swing),
+      2.5 * belt,
+      side * (2 * belt - 31.5 * swing),
     );
   };
   return { ...bones, handR: relax(bones.handR, 1), handL: relax(bones.handL, -1) };

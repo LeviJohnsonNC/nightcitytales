@@ -436,21 +436,22 @@ vec3 limbSkin(vec3 plate,vec4 uv,float inner,inout float gloss,inout vec3 normal
   float stipple=hash2(cell.yz+cell.x*vec2(.896,.307))-.5;
   float grain=stipple*(1.-smoothstep(1.4,5.6,scale));
   float pigment=dot(vec3(dermis(plane.yz),dermis(plane.zx),dermis(plane.xy)),weights);
-  vec3 flesh=mix(paint[1],vec3(.65,.376,.262),.236);
-  vec3 exposed=flesh*vec3(.96,.868,.815)*(.981+pigment*1.58+pore*.127*fine+.055*grain);
-  float hand=smoothstep(422.,492.,uv.y);
-  float fingers=smoothstep(656.,815.,uv.y);
-  float hair=smoothstep(269.,325.,uv.y)*(reg[2].z>.5?.21:.34);
-  // Keep the photographed tendons on the back of the hand, but
-  // lighten the painted shadows where the knuckles actually bend.
-  vec3 mapped=plate*(.86*paint[1]+.14*vec3(.63,.4,.31))/vec3(.768,.592,.481);
-  vec3 skin=mix(exposed,mapped,mix(hair,.54-.17*fingers,hand));
-  skin*=1.-.054*hand;
+  // The two arm cuts use different rows of the atlas. Keep colour and
+  // relief continuous across the cuff by measuring from the wrist bone.
+  float hand=smoothstep(-45.,18.,detailCoord.x);
+  float fingers=smoothstep(.08,.44,abs(detailCoord.z));
+  float hair=smoothstep(-284.,-172.,detailCoord.x)*(reg[2].z>.5?.24:.39);
+  // Both sides of the wrist share the same pigment. Borrow only the
+  // contrast of hairs and tendons from the atlas, with a lower midpoint
+  // for the slender digits where the original plate had deep shadows.
+  float grainLight=dot(plate,vec3(.24,.64,.12))-.493+.053*fingers;
+  float relief=clamp(grainLight,-.148,.13)*mix(hair,.87-.39*fingers,hand);
+  vec3 flesh=mix(paint[1],vec3(.61,.371,.276),.211);
+  vec3 skin=flesh*vec3(.94,.872,.842)*(.966+pigment*1.49+pore*.127*fine+.055*grain+relief);
+  skin*=1.+hand*vec3(.006,.023,.009);
   float cap=1.-smoothstep(85.,240.,uv.y);
-  // The slight relief in exposed skin catches the same highlights as
-  // the face. Keep the larger grain of the painted arms out of the palm.
-  normal=raised(normal,(.91*pigment+.037*grain)*(1.-hand)*fine);
-  gloss=(.05+.061*fine*max(0.,.28+pore)+.043*grain)*(.96+.37*cap-.13*hand);
+  normal=raised(normal,((.91*pigment+.037*grain)*(1.-.56*hand)+.46*relief)*fine);
+  gloss=(.049+.061*fine*max(0.,.28+pore)+.043*grain)*(.96+.41*cap-.31*hand);
   creases(detailCoord,inner,scale,pore,skin,normal,gloss);
   return skin/(1.+max(0.,max(skin.r,skin.g)-.809)*.79);
 }
@@ -1015,12 +1016,12 @@ void main(){
     float edge=abs(st.x-.5)*2.;
     float bed=smoothstep(.12,.23,st.y+.088*edge*edge);
     base=mix(skin,plate,vex?.44+.09*(1.-bed):.27+.09*(1.-bed));
-    if(!vex)base*=vec3(.816,.732,.728);
+    if(!vex)base*=vec3(.902,.761,.714);
     base*=.71+.29*smoothstep(0.,.21,min(st.y,1.-edge));
     float wick=gauss(edge-.77,.114)*gauss(st.y-.49,.391);
     base+=vec3(.127,.113,.096)*smoothstep(.866,.947,st.y+.043*edge);
     base+=vec3(.045,.039,.038)*gauss(st.y+.19*edge-.158,.068);
-    glossy=.116+.063*wick;hard=68.;
+    glossy=vex?.116+.063*wick:.081+.049*wick;hard=68.;
   }else if(part==${F.frame}){
     base=vec3(.112,.115,.129);glossy=.21;hard=71.;
   }else if(part==${F.brass}){
@@ -1100,7 +1101,8 @@ void main(){
   if(FITTED && part==${F.cornea})strength=.037;
   if(part==${F.skin}&&!vex){
     float direct=dot(normal,key);
-    shade*=.601+.398*smoothstep(-.26,.83,direct);
+    float wrap=smoothstep(-54.,32.,detailCoord.x);
+    shade*=mix(.642,.737,wrap)+mix(.351,.259,wrap)*smoothstep(-.28,.84,direct);
     shade+=base*vec3(.158,.047,.038)*gauss(direct+.08,.45)*ao;
     float gleam=light(dot(normal,halfWay),9.)*glossy;
     shade+=gleam*ao*mix(vec3(1.,.78,.57),tint,.38)*.57;

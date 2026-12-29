@@ -48,10 +48,10 @@ void creases(vec3 q,float inner,float scale,float pore, inout vec3 skin,inout ve
   float palm=inner*(gauss(along-44.+.41*across+.014*across*across,.67)+
     .61*gauss(along-55.-.19*across,.76))*fine;
   float flush=knuckle*(.35+.37*back)*show;
-  float height=.761*vein-.156*crease-.17*palm+.058*pore*fine;
+  float height=.637*vein-.156*crease-.17*palm+.058*pore*fine;
   normal=raised(normal,height);
-  skin*=vec3(1.+.064*flush,1.-.122*flush,1.-.127*flush);
-  skin*=(1.-.188*crease-.146*palm)*(1.+vec3(.026,.094,.102)*vein);
-  gloss+=.034*knuckle*back+.017*vein;
+  skin*=vec3(1.+.045*flush,1.-.082*flush,1.-.086*flush);
+  skin*=(1.-.188*crease-.146*palm)*(1.+vec3(.004,.063,.074)*vein);
+  gloss+=.025*knuckle*back+.011*vein;
 }
 `;

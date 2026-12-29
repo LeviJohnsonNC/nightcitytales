@@ -1,5 +1,5 @@
 import { FINISH, elementBlocks, type Model, type Piece, readModel, STRIDE } from "./format";
-import { isBoardFile, needsFittings } from "./packs";
+import { isBoardFile, isMachine, needsFittings } from "./packs";
 import { vertex, fragment, type Lighting, needsEquipment } from "./material";
 import { type Mode, compactSheet, ROOM_WIDTH, ROOM_HEIGHT } from "./room";
 
@@ -16,9 +16,9 @@ export const sheets = {
 } as const;
 
 async function file(name: string) {
-  // Keep the rig and shader together across a cached visit. Finger
-  // lengths and the ear anchors live in these three shared files.
-  const rig = name === "board" || name === "detail" || name === "implants" ? "?rig=2" : "";
+  // The shared body, each fitted lip line, hair and clothing all use
+  // the new vertex channels. Keep the whole rig together on a cached visit.
+  const rig = isMachine(name) ? "" : "?rig=2";
   const response = await fetch(root + name + ".bin" + rig);
   if (!response.ok) throw Error("Missing character surfaces");
   const body = await response.arrayBuffer();
