@@ -26,9 +26,9 @@ vec3 exposed(vec4 uv,float by,bool scalp,bool throat,bool ear){
    face=vec2(a.x+(uv.x-447.5)*.971,reg[2].x+(uv.y-449.)*.94);
    depth=b.w+(uv.z-1447.)*.923;
    y=reg[2].x+(uv.w-443.)*.969;
-   vec3 earColor=swatch(portrait,vec2(1774,887),vec4(face,depth,y),.46+.54*by);
+   vec3 earColor=swatch(portrait,vec2(1774,887),vec4(face,depth,y),.84+.16*by);
    vec3 flush=texture(portrait,vec2(a.x+127.,175.)/vec2(1774.,887.),.4).rgb;
-   return mix(flush*vec3(.94,.69,.66),earColor,.865*smoothstep(.005,.094,earColor.r-earColor.b));
+   return mix(flush*vec3(.94,.69,.66),earColor,.924*smoothstep(.011,.12,earColor.r-earColor.b));
  }else if(throat){
     // Wrap skin from below this person's ear. On short necks, the
     // background begins just behind the nape, before the edge of the photo.

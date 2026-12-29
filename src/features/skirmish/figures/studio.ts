@@ -17,7 +17,7 @@ import { design } from "../../likeness/models/design";
 import { mountFrame } from "../../likeness/mounts";
 import type { Equipment, Mount } from "../../likeness/equipment";
 import { sculptHead } from "@/features/likeness/head";
-import type { Drape } from "./drape";
+import type { Drape, HairTips } from "./drape";
 import { BONES, REST, bonesOf, type Bone, type Bones } from "@/features/play/people/bones";
 import { skeleton } from "@/features/play/people/skeleton";
 import { cross, dot, unit, type Frame, type V } from "@/features/play/people/frames";
@@ -66,6 +66,7 @@ export type Sitter = {
   fingers?: Float32Array | undefined;
   clenched?: boolean;
   drape?: Drape | undefined;
+  hairTips?: HairTips | undefined;
   expression?: import("./bearing").Expression | undefined;
   id: string;
   parts: readonly Dressed[];
@@ -802,7 +803,8 @@ export class Studio {
     gl.uniform1f(this.where("uFade"), fade);
     gl.uniform4fv(this.where("uFingers[0]"), sitter.fingers ?? CLOSED);
     gl.uniform4fv(this.where("uDrape"), sitter.drape ?? [0, 0, 0, 0]);
-    gl.uniform4fv(this.where("uExpression"), sitter.expression ?? [0, 0, 0, 0]);
+    const [blink, glance, brow, smile] = sitter.expression ?? [0, 0, 0, 0];
+    gl.uniform4f(this.where("uExpression"), blink, glance, brow, smile);
     const design = sitter.parts[0]?.print;
     if (design && design.tile >= 0 && !this.atlas && !sitter.falls) this.atlas = printAtlas(gl);
     const rendered = this.models.draw(sitter, view, from, fade, this.rims, this.off, wounds);

@@ -18,6 +18,9 @@ function finishHead(v: Vertex, heavy: boolean): Vertex {
   const face = smooth(10, 71, y);
   const jaw = bell(z - 1570, 39) * face;
   const cheek = bell(d - 43, 23) * bell(z - 1642, 23) * face;
+  // The shared lower face already includes the pad and a fold under
+  // the lip. Keep Ember close to that profile and leave enough of
+  // the fold under Krail's beard.
   const chin = bell(z - 1550, 47) * face;
   const cupid = bell(z - 1600, 11) * bell(x, 18) * face;
   const ridge = bell(z - 1638, 28) * bell(x, 12) * face;
@@ -26,10 +29,10 @@ function finishHead(v: Vertex, heavy: boolean): Vertex {
     p: [
       x *
         (1 +
-          (heavy ? 0.127 : 0.057) * jaw -
+          (heavy ? 0.09 : 0.057) * jaw -
           0.025 * cheek +
           (heavy ? 0.044 : 0) * smooth(20, 55, y)),
-      y - (heavy ? 10.1 : 3.2) * chin + (heavy ? 1.19 : 2.16) * cheek - 0.92 * ridge + 0.91 * cupid,
+      y - (heavy ? 6.9 : 1.6) * chin + (heavy ? 1.19 : 2.16) * cheek - 0.92 * ridge + 0.91 * cupid,
       z + (heavy ? 7.9 : 2.4) * chin - (heavy ? 6.87 : 0) * smooth(1708, 1789, z),
     ],
   };
@@ -179,21 +182,12 @@ export async function railPortrait(id: "rusk" | "kaia", distant: boolean) {
   m.cast = false;
   m.remount = (name) => "fitted-" + id + "-" + name;
   m.part = "base";
-  const rows = [
-    [0, 24],
-    [0.19, 249],
-    [0.4, 393],
-    [0.62, 517],
-    [0.8, 612],
-    [0.94, 723],
-    [1, 767],
-  ];
-  m.ring("head", 176, 158, (a, t) => side(a - 0.37 * Math.sin(a), section(rows, t, 1)));
+  shape.head(m, side, 176);
   eyes(m, id, front, heavy ? 1.24 : 1.98);
   if (!distant) eyebrows(m, (x, y) => front(x, y).p, heavy);
   m.remount = (name) =>
     name === "opticR" || name === "eyeR" ? "fitted-" + id + "-" + name : undefined;
-  ports(m, front);
+  ports(m, front, undefined, (a, row) => side(a, row).p);
   m.remount = (name) => "fitted-" + id + "-" + name;
   m.cast = false;
   if (heavy) beard(m, (a, row) => side(a, row).p);

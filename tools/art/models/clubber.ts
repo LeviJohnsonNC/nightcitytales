@@ -1,6 +1,6 @@
 import type { V } from "@/features/play/people/frames";
 import { opening, upperBody } from "./armhole";
-import { section, smooth, lerp, type Tex, type Sculpt, type Vertex } from "./mesh";
+import { bell, section, smooth, lerp, type Tex, type Sculpt, type Vertex } from "./mesh";
 
 // Drop from the shoulder in millimetres, then the row and two half
 // widths of the front and back pieces on the vest's 1774 x 887 plate.
@@ -24,11 +24,19 @@ const vest = [
   [467, 856, 255, 258],
 ];
 
+// Use the same measure as the zip and raised seams. The opening
+// turns through 90 degrees at the pit. Its projected width eases
+// through that turn, avoiding a point in the middle of the chest.
+function waistToShoulder(d: number) {
+  const s = Math.sin(opening(d));
+  return [0.52 / s, 0.48 / (Math.PI / 2 - 2.68 * (1 - s))] as const;
+}
+
 export function vestUV(a: number, d: number): Tex {
   const s = Math.sin(a),
     c = Math.cos(a);
-  const edge = opening(d);
-  const along = lerp(s / Math.sin(edge), Math.asin(s) / edge, 0.48);
+  const [k, b] = waistToShoulder(d);
+  const along = k * s + b * Math.asin(s);
   const row = section(vest, d, 1);
   return [
     446 - along * section(vest, d, 2),
@@ -41,6 +49,100 @@ export function vestUV(a: number, d: number): Tex {
 
 type Panel = (a: number, d: number, h: number) => Vertex;
 type Seat = (x: number, d: number, h: number) => V;
+
+// Stretch across the ribs, gather at the waist. The tape is stiff, so
+// give the cloth either side more slack. Leave the shared armhole alone.
+export function vestFolds(a: number, d: number) {
+  const edge = opening(d);
+  const span = Math.abs(a) / edge;
+  if (d < 45 || span >= 1) return 0;
+  const side = Math.sign(a);
+  const across = Math.abs(Math.sin(a));
+  const y = d + side * (2.1 + 3.7 * across) * Math.sin(d * 0.047);
+  const pulls = (centre: number, slope: number, width: number) => {
+    const v = y - centre - across * slope;
+    return bell(v, width) - 0.63 * bell(v + width * 1.3, width * 0.65);
+  };
+  const chest = 5.1 * pulls(111, 28, 8) + 3.72 * pulls(137, 13, 7) + 3.6 * pulls(160, -7, 8);
+  const waist =
+    3.56 * pulls(221, 23, 8) +
+    4.63 * pulls(277, -33, 11) +
+    4.85 * pulls(349, -52, 9) +
+    5.28 * pulls(384, -66, 11) +
+    4.38 * pulls(413, -64, 13);
+  const release = smooth(0.01, 0.15, across) * smooth(0.78, 0.27, across);
+  const chestWall =
+    (7.7 * bell(across - 0.44, 0.28) - 3.3 * bell(across, 0.13)) * bell(d - 139, 49);
+  return (chestWall + (chest + waist) * release) * smooth(1, 0.62, span) * smooth(45, 82, d);
+}
+
+// Millimetres below the shoulder, distance from the zip in plate
+// pixels. The rolled seam splits the flexible front from the side mesh.
+const princess = [
+  [38, 42],
+  [56, 49],
+  [76, 72],
+  [92, 122],
+  [112, 149],
+  [129, 161],
+  [141, 159],
+  [154, 155],
+  [181, 143],
+  [209, 125],
+  [235, 110],
+  [271, 99],
+  [311, 96],
+  [342, 105],
+  [382, 122],
+  [422, 146],
+  [457, 151],
+];
+function vestFront(m: Sculpt, panel: Panel) {
+  // Invert vestUV's blend between a flat front and a wrapped side.
+  // Laying the edges directly on the working pattern keeps them seated
+  // on either frame, all the way from the yoke to the belt.
+  const at = (px: number, d: number, rise: number) => {
+    const edge = opening(d);
+    const [k, b] = waistToShoulder(d);
+    const q = px / section(vest, d, 2);
+    let a = edge * q;
+    for (let i = 0; i < 3; i++) a -= (k * Math.sin(a) + b * a - q) / (k * Math.cos(a) + b);
+    return panel(a, d, rise);
+  };
+  for (const side of [-1, 1]) {
+    m.patch(
+      "belting",
+      6,
+      58,
+      (u, t) => {
+        const d = lerp(38, 451, t);
+        const roll = Math.sin(Math.PI * u) ** 0.58;
+        const v = at(side * (section(princess, d, 1) + (u - 0.5) * 15), d, 1.39 + 3.28 * roll);
+        return { ...v, uv: [t * 486, u * 11, 11, 33, 0.22], occlusion: 0.59 + 0.41 * roll };
+      },
+      false,
+      side < 0,
+    );
+  }
+  // The two rows of interlocking teeth share a raised tape, curved
+  // across its width. A filterable finish keeps them legible in motion
+  // without hundreds of subpixel metal quads per coat.
+  m.patch("belting", 14, 62, (u, t) => {
+    const d = lerp(49, 451, t);
+    const edge = Math.min(u, 1 - u);
+    const fold = smooth(0, 0.12, edge);
+    return {
+      ...at((u - 0.5) * 51, d, 0.24 + fold * (1.73 + 1.33 * bell(edge - 0.19, 0.087))),
+      uv: [d, u * 29, 29, 27, 0.29],
+      occlusion: 0.49 + 0.5 * fold - 0.16 * bell(u - 0.5, 0.17),
+    };
+  });
+  m.patch("zipper", 8, 62, (u, t) => {
+    const d = lerp(57, 448, t);
+    const q = 2 * u - 1;
+    return { ...at(q * 7.42, d, 2.8 + 1.67 * (1 - q * q)), uv: [q * 5, d - 57], occlusion: 0.94 };
+  });
+}
 
 // Pairs of traced edges. Travel from the breastplate up over the
 // acromion, ending under the binding across the back.
@@ -213,15 +315,15 @@ function fastener(m: Sculpt, seat: Seat) {
     1.36,
     (t) => ({ uv: [t * 58, 0, 0, 0, 0.83] }),
   );
-  // The slider catches the end of the painted teeth under the plate.
-  m.stud("frame", seat(0, 63, 3), [6.1, 4, 6.4], {}, 10);
+  // Lift the hinged pull clear of the raised track.
+  m.stud("frame", seat(0, 63, 5), [6.1, 4, 6.4], {}, 10);
   m.tube(
     "brushed",
     7,
     22,
     (t) => {
       const a = t * 2 * Math.PI;
-      return seat(4.3 * Math.sin(a), 69 - 6.1 * Math.cos(a), 6.7);
+      return seat(4.3 * Math.sin(a), 69 - 6.1 * Math.cos(a), 9.1);
     },
     1.33,
     (t) => ({ uv: [t * 33, 0, 0, 0, 0.73] }),
@@ -272,6 +374,7 @@ export function clubberFinish(m: Sculpt, panel: Panel) {
     m.tube("rubber", 6, 6, (t) => back(end, t, -3), 4.26);
     m.stud("frame", back(0.5 + side * 0.445, 0.48, 2), [3.12, 3.1, 3.31], {}, 9);
   }
+  vestFront(m, panel);
   fastener(m, seat);
   m.cast = old;
 }

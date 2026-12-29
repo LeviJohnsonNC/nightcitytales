@@ -49,10 +49,13 @@ try {
   const target = tower ? "thing-hunter.bin" : "board.bin";
   let refused = 0;
   if (fallback)
-    await page.route("**/images/people/models/" + target, (r) => {
-      refused++;
-      return r.abort();
-    });
+    await page.route(
+      (url) => url.pathname === "/images/people/models/" + target,
+      (r) => {
+        refused++;
+        return r.abort();
+      },
+    );
   let requests = 0;
   if (review)
     page.on("request", (r) => {

@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 import { BONES } from "@/features/play/people/bones";
 import {
   COLLAR_FLEX,
+  CUFF_FLEX,
+  EAR_FLEX,
   SHOULDER_FLEX,
   FINISH,
   readModel,
@@ -11,6 +13,7 @@ import {
   type Model,
 } from "../models/format";
 import { boardFile, detailFile } from "../models/packs";
+import { SITTINGS } from "../models/sittings";
 import { garment, MATERIALS, type Pattern } from "../models/wardrobe";
 
 // Compare the delivered vertices after quantization and compression. Two
@@ -24,9 +27,15 @@ function meshes(fileOf: (part: string) => string) {
       loaded.set(file, readModel(new Uint8Array(bytes).buffer));
     }
     const { vertices, pieces, indices } = loaded.get(file)!;
-    const piece = pieces.find((p) => p.name === name)!;
+    // A garment may have separate, non-adjacent draw ranges on each side.
+    const used = new Set<number>();
+    for (const piece of pieces) {
+      if (piece.name !== name) continue;
+      for (const i of indices.subarray(piece.first, piece.first + piece.count)) used.add(i);
+    }
+    if (!used.size) throw new Error("Missing mesh " + name);
     const view = new DataView(vertices.buffer, vertices.byteOffset, vertices.byteLength);
-    return [...new Set(indices.subarray(piece.first, piece.first + piece.count))].map((i) => {
+    return [...used].map((i) => {
       const j = i * STRIDE;
       const mm = (offset: number) => view.getInt16(j + offset, true) / 16;
       const w = vertices[j + 23]!;
@@ -37,6 +46,8 @@ function meshes(fileOf: (part: string) => string) {
         flex: view.getInt8(j + 11),
         weight: w,
         curl: view.getUint16(j + 30, true),
+        pad: view.getInt8(j + 30) / 3,
+        spread: view.getInt8(j + 31) / 3,
         flexY: view.getInt16(j + 24, true) / 32,
         flexZ: view.getInt16(j + 26, true) / 32,
         flexW: view.getInt16(j + 28, true) / 32,
@@ -51,6 +62,69 @@ const fixed = (points: Point[]) =>
   new Set(points.filter((p) => p.bone).map((p) => [p.x, p.y, p.z, p.bone].join(",")));
 const shared = (a: Set<string>, b: Set<string>) => [...a].filter((p) => b.has(p)).length;
 const cuts = Object.keys(MATERIALS) as Pattern[];
+
+describe("garment fit", () => {
+  for (const [name, tier] of [
+    ["close", detailFile],
+    ["board", boardFile],
+  ] as const) {
+    it("seats each folded cuff inside the tall uppers in the " + name + " mesh", () => {
+      const points = meshes(tier);
+      for (const side of ["L", "R"]) {
+        const tops = ["boots", "platforms", "heels"].map((last) => {
+          const upper = points(last + side).filter(
+            (p) => p.finish === (last === "heels" ? FINISH.shoe : FINISH.boot),
+          );
+          const height = Math.max(...upper.map((p) => p.z));
+          const lip = upper.filter((p) => p.z === height);
+          expect(lip.length).toBeGreaterThan(8);
+          expect(lip.every((p) => p.bone === "shin" + side)).toBe(true);
+          return height;
+        });
+        for (const style of ["slim", "plain", "pressed", "cargo"]) {
+          const part = "calf-" + style + side;
+          const cuff = points(part).filter((p) => p.flex === CUFF_FLEX);
+          expect(cuff.length, part).toBeGreaterThan(0);
+          expect(
+            cuff.every((p) => p.bone === "shin" + side),
+            part,
+          ).toBe(true);
+          // A low shoe needs the whole hem. The same cut in a boot should
+          // turn in and finish 2–4 cm under its rim, centred on the shin.
+          expect(Math.min(...cuff.map((p) => p.z)), part).toBeLessThan(180);
+          const tucked = cuff.map((p) => ({
+            x: Math.abs(p.x + p.flexY),
+            y: p.y + p.flexZ,
+            z: p.z + p.flexW,
+          }));
+          const hem = Math.min(...tucked.map((p) => p.z));
+          for (const top of tops) {
+            expect(top - hem, part).toBeGreaterThan(20);
+            expect(top - hem, part).toBeLessThan(40);
+          }
+          const edge = tucked.filter((p) => p.z < hem + 5);
+          expect(
+            edge.every((p) => Math.abs(p.x - 161) < 38 && Math.abs(p.y - 26) < 44),
+            part,
+          ).toBe(true);
+        }
+      }
+    });
+    it("keeps the zip, pockets and belt on their own joints in the " + name + " mesh", () => {
+      const points = meshes(tier);
+      const belt = points("belt");
+      expect(belt.some((p) => p.finish === FINISH.waistband)).toBe(true);
+      expect(belt.every((p) => p.bone === "pelvis")).toBe(true);
+      const zip = points("coat-clubber").filter((p) => p.finish === FINISH.zipper);
+      expect(zip.some((p) => p.z > 1420 && p.bone === "chest")).toBe(true);
+      expect(zip.some((p) => p.z < 1060 && p.weight > 220)).toBe(true);
+      const slits = points("slim").filter((p) => p.finish === FINISH.zipper);
+      expect(slits.length).toBeGreaterThan(0);
+      expect(slits.every((p) => p.flex === 9)).toBe(true);
+      expect(slits.some((p) => p.flexY > 12)).toBe(true);
+    });
+  }
+});
 
 describe("shoulder fit", () => {
   for (const [name, tier, stations] of [
@@ -127,6 +201,35 @@ describe("neck fit", () => {
     ["board", boardFile],
   ] as const) {
     const points = meshes(tier);
+    it("mounts the " + name + " ears, hoops and cuff on the same two anchors", () => {
+      const ears = points("head").filter((p) => p.finish === FINISH.face);
+      const studs = points("earrings");
+      for (const surface of [ears, studs]) {
+        expect(new Set(surface.map((p) => Math.sign(p.x)))).toEqual(new Set([-1, 1]));
+        expect(surface.some((p) => p.z < 1631)).toBe(true);
+        expect(surface.some((p) => p.z > 1659)).toBe(true);
+        expect(surface.every((p) => p.bone === "head" && p.flex === EAR_FLEX)).toBe(true);
+      }
+    });
+    it("fits the " + name + " optics outside the moving lids and above the cheek", () => {
+      for (const id of ["vex", ...SITTINGS]) {
+        for (const side of ["L", "R"]) {
+          const part = (id === "vex" ? "" : "fitted-" + id + "-") + "optic" + side;
+          const rail = points(part);
+          const sign = side === "R" ? 1 : -1;
+          // The iris centres are 32 mm from midline. Leave the whole
+          // orbital rim free, including the blink and the lower lid.
+          expect(
+            rail.every((p) => p.bone === "head" && sign * p.x > 53 && p.z > 1662),
+            part,
+          ).toBe(true);
+          expect(
+            rail.some((p) => p.finish === FINISH.glow && p.z > 1680),
+            part,
+          ).toBe(true);
+        }
+      }
+    });
     it("blends the " + name + " throat from the head down into the chest", () => {
       const neck = points("head").filter((p) => p.finish === FINISH.neck);
       expect(new Set(neck.map((p) => p.bone))).toEqual(new Set(["head", undefined, "chest"]));
@@ -165,11 +268,22 @@ describe("neck fit", () => {
   }
 });
 
-describe("high bun", () => {
+describe("hair anchors", () => {
   for (const [name, tier] of [
     ["close", detailFile],
     ["board", boardFile],
   ] as const) {
+    it("shortens the " + name + " face-framing locks by their fall to the collar", () => {
+      const vertices = meshes(tier)("hair-long");
+      // Side locks use the forward length adjustment. A fixed tip
+      // displacement used to turn the shortest ends back over the jaw.
+      const tips = vertices.filter((p) => p.flex === 10 && p.flexZ > 1.1 && p.flexW < -10);
+      expect(tips.length).toBeGreaterThan(50);
+      const atJaw = tips.filter((p) => p.z > 1535);
+      expect(atJaw.length).toBeGreaterThan(10);
+      expect(atJaw.every((p) => p.z - p.flexW < 1640)).toBe(true);
+      expect(tips.every((p) => -p.flexW <= (1660 - p.z) * 0.35 + 8)).toBe(true);
+    });
     it("keeps both pins fixed to the head and the ends loose on the " + name + " mesh", () => {
       const vertices = meshes(tier)("hair-bun");
       // A packed fibre direction keeps the sheen continuous across
@@ -201,6 +315,34 @@ describe("knuckles", () => {
     ["close", detailFile, 16],
     ["board", boardFile, 8],
   ] as const) {
+    it("carries three joint lengths and a signed pad on every " + name + " digit", () => {
+      const points = meshes(tier);
+      for (const material of ["hand", "glove", "alloyHand"])
+        for (const side of ["R", "L"]) {
+          const hand = points(material + side);
+          const offset = side === "R" ? 0 : 4;
+          const length: number[] = [];
+          for (let i = 0; i < 4; i++) {
+            const finger = hand.filter((p) => p.flex === offset + i);
+            const root = finger.filter((p) => p.weight === 0);
+            const tip = finger.find((p) => p.weight === 255)!;
+            const segments = [tip.flexY, tip.flexZ, tip.flexW];
+            expect(segments.every((n) => n > 14)).toBe(true);
+            expect(root.length).toBeGreaterThan(2);
+            expect(root.every((p) => !p.curl && !p.flexY && !p.flexZ && !p.flexW)).toBe(true);
+            expect(finger.some((p) => p.pad > 6) && finger.some((p) => p.pad < -6)).toBe(true);
+            expect(Math.sign(tip.spread)).toBe(i < 2 ? 1 : -1);
+            length.push(segments.reduce((a, b) => a + b, 0));
+            for (const p of finger) {
+              const links = [p.flexY, p.flexZ, p.flexW];
+              if (links.some((n, j) => n < 0 || n > segments[j]!))
+                throw Error("Invalid bend on " + material + side + i);
+            }
+          }
+          expect(length[1]).toBeGreaterThan(length[0]!);
+          expect(length[2]).toBeGreaterThan(length[3]! + 7);
+        }
+    });
     it("joins all four moving digits across the " + name + " palm", () => {
       const points = meshes(tier);
       for (const [side, start] of [
@@ -210,10 +352,12 @@ describe("knuckles", () => {
         const skin = points("hand" + side).filter((p) => p.finish === FINISH.skin);
         const palm = fixed(skin.filter((p) => p.flex === -1));
         const roots = skin.filter((p) => p.flex >= start && p.flex < start + 4 && p.weight === 0);
-        // A fist uses curl and an open hand uses the signed pair in
-        // the first two flex channels. Neither can move this seam.
+        // The joint lengths, radius and splay all vanish here so
+        // neither a closed fist nor an open hand can move this seam.
         expect(roots.length).toBe(4 * loop);
-        expect(roots.every((p) => p.curl === 0 && p.flexY === 0 && p.flexZ === 0)).toBe(true);
+        expect(
+          roots.every((p) => p.curl === 0 && p.flexY === 0 && p.flexZ === 0 && p.flexW === 0),
+        ).toBe(true);
         expect(shared(palm, fixed(roots))).toBe(loop * 2.5);
         const row = (i: number) => fixed(roots.filter((p) => p.flex === start + i));
         for (let i = 1; i <= 3; i++) expect(shared(row(i - 1), row(i))).toBe(1 + loop / 4);

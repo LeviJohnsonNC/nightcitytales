@@ -231,6 +231,7 @@ describe("the moving player", () => {
         fast.bones[key].z.forEach((c, j) => expect(slow.bones[key].z[j]).toBeCloseTo(c, 8));
       }
       fast.drape!.forEach((c, j) => expect(slow.drape![j]).toBeCloseTo(c, 8));
+      fast.hairTips!.forEach((c, j) => expect(slow.hairTips![j]).toBeCloseTo(c, 8));
     }
   });
   it("keeps motion on the body clock and clears it in reduced motion", () => {
@@ -240,14 +241,22 @@ describe("the moving player", () => {
     body.face = 2.2;
     body.update(60);
     const frame = body.drape!.slice();
+    const ends = body.hairTips!.slice();
+    expect(Math.abs(ends[0]!)).toBeLessThan(Math.abs(frame[0]!));
+    expect(Math.abs(ends[3]!)).toBeGreaterThan(0.001);
     expect(Math.abs(frame[0]!)).toBeGreaterThan(0.001);
-    for (let shadow = 0; shadow < 6; shadow++) expect(body.drape).toEqual(frame);
+    for (let shadow = 0; shadow < 6; shadow++) {
+      expect(body.drape).toEqual(frame);
+      expect(body.hairTips).toEqual(ends);
+    }
     body.quiet = true;
     body.update(60);
     expect(body.drape).toBeUndefined();
+    expect(body.hairTips).toBeUndefined();
     body.quiet = false;
     body.update(20);
     expect(body.drape).toEqual([0, 0, 0, 0]);
+    expect(body.hairTips).toEqual([0, 0, 0, 0]);
   });
   it("taps separate keys and leaves weapon hands with their closed grip", () => {
     const pose = bearing("netrunner");

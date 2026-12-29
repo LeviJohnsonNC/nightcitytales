@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { WORLD } from "@/features/play/people/frames";
-import { closeFrame, previewSize, PreviewPace, previewCentre } from "../previewSurface";
+import {
+  closeFrame,
+  portraitView,
+  previewSize,
+  PreviewPace,
+  previewCentre,
+} from "../previewSurface";
 
 describe("the appearance mirror", () => {
   it("sizes the image to the visible portrait and caps larger surfaces", () => {
@@ -28,6 +34,42 @@ describe("the appearance mirror", () => {
     const portrait = closeFrame(tall.width, tall.height);
     expect((portrait.span * tall.width) / tall.height).toBeCloseTo((square.span * 8) / 9);
     expect(portrait.below - square.below).toBeCloseTo((portrait.span - square.span) / 4);
+  });
+  it("keeps framing and depth order through a portrait turn at different body sizes", () => {
+    for (const [width, height] of [
+      [810, 920],
+      [374, 244],
+      [530, 851],
+    ] as const) {
+      const { span, below } = closeFrame(width, height);
+      for (const scale of [0.92, 1.12]) {
+        for (const y of [-0.055, 0, 0.055]) {
+          const { matrix: m, to, up } = portraitView(width, height, [0, y, 1.66], scale);
+          const project = (distance: number) => {
+            // A 30 mm span at cheek height at each of three depths.
+            const p = [
+              0.03 * scale,
+              (y + to[1] * distance) * scale,
+              (1.66 - below + to[2] * distance) * scale,
+              1,
+            ];
+            const row = (r: number) => p.reduce((sum, x, i) => sum + m[4 * i + r]! * x, 0);
+            return { width: -row(0) / row(3), level: row(1) / row(3), depth: row(2) / row(3) };
+          };
+          const nose = project(0.11),
+            cheek = project(0.036),
+            ear = project(-0.02);
+          expect(cheek.width).toBeCloseTo((0.06 * height) / (span * width));
+          expect(nose.level).toBeCloseTo(0);
+          expect(ear.level).toBeCloseTo(0);
+          expect(nose.width).toBeGreaterThan(ear.width);
+          expect(nose.width / ear.width).toBeLessThan(1.1);
+          expect(ear.depth).toBeGreaterThan(cheek.depth);
+          expect(cheek.depth).toBeGreaterThan(nose.depth);
+          expect(to[1] * up[1] + to[2] * up[2]).toBeCloseTo(0);
+        }
+      }
+    }
   });
   it("keeps oversized or rotated close-ups in the existing pixel budget", () => {
     for (const [w, h] of [

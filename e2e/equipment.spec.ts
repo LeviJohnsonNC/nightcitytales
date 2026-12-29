@@ -48,8 +48,8 @@ test("a rifle to pistol to blade swap can play back and return to the rifle", as
   }
   expect(models).toEqual(
     expect.arrayContaining([
-      "board.bin",
-      "detail.bin",
+      "board.bin?rig=2",
+      "detail.bin?rig=2",
       "kaia.webp",
       "field.webp",
       "aegis.webp",
@@ -60,6 +60,8 @@ test("a rifle to pistol to blade swap can play back and return to the rifle", as
       "held-heavyPistol.fig",
     ]),
   );
+  for (const file of models.filter((name) => /\.bin\b/.test(name) && !name.startsWith("thing-")))
+    expect(file).toMatch(/\.bin\?rig=2$/);
   expect(models.filter((name) => /^(body|head)-.+\.fig$/.test(name))).toEqual([]);
   expect(errors).toEqual([]);
 });
