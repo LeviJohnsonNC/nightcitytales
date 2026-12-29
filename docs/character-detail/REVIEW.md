@@ -108,6 +108,22 @@ without a signed-in campaign.
   of the same pose must match. The test checks each thigh separately after
   loading the wardrobe because some panels share a name.
 
+## Production build checks
+
+The production build of `f43fd882` contained all 412 model files and the
+30 creator and combat stills. Each matched its source byte for byte. Two
+independent exports also reproduced all 315 mesh files and all 30 stills.
+The 20 outfit previews kept their 480 × 825 dimensions and the ten combat
+portraits kept theirs at 168 × 192. Both sets retain transparency.
+
+Chromium loaded the local production build on desktop and at phone width.
+The checks took a creator photo, changed outfits, inspected equipment,
+swapped weapons during a fight and saved a room picture. In the apartment,
+Ember loaded the shared board mesh and Kaia’s fitted mesh. The room camera
+saved 1280 × 800 and 824 × 1678 PNGs. The development suite can inspect
+`window.homeStage` directly. Use the on-screen controls and downloaded PNG
+to check the built game, where that object is unavailable.
+
 ## Cost and limits
 
 `bun tools/art/models/sceneCost.ts` compared ten apartment and 120 combat
