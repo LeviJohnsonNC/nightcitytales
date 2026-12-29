@@ -121,11 +121,11 @@ export const placePicture = (place: string): Picture => ({
 
 /** A separate sitting for the creator. A new contact can still use their picture from the city. */
 export type PinPortrait = { src: string; srcSet?: string };
-function pinPortrait(id: string): PinPortrait | null {
+function pinPortrait(id: string, fullWidth = 1024): PinPortrait | null {
   const src = uploadedAsset(`pin-${id}`);
   if (!src) return null;
   const small = uploadedAsset(`pin-${id}-512`);
-  return small ? { src, srcSet: `${small} 512w, ${src} 1024w` } : { src };
+  return small ? { src, srcSet: `${small} 512w, ${src} ${fullWidth}w` } : { src };
 }
 
 export function personFace(name: string): PinPortrait {
@@ -138,7 +138,8 @@ export function payerFace(payer: Payer): PinPortrait {
 }
 export function supplierFace({ id, shop }: Supplier): PinPortrait {
   if (shop) {
-    const portrait = pinPortrait(keeperSlug(id));
+    // A square has to cover the entire height of its strip in the read-back.
+    const portrait = pinPortrait(keeperSlug(id), 1254);
     if (portrait) return portrait;
   }
   return { src: (shop && keeperImage(id)) || itemPictures("gear", id, false)[0]!.url };

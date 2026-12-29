@@ -256,6 +256,10 @@
 }
 .face > img {
   position: relative;
+  /* WebKit resolves 100% against the whole button, including its text row. */
+  height: auto;
+  min-height: 0;
+  align-self: stretch;
   object-position: 50% 14%;
 }
 /* Keep the eyes in frame when a square supplier picture becomes a wide strip. */

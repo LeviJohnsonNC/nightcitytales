@@ -1,9 +1,27 @@
 # The people in the chair
 
+[Compare all 36 portraits](creator-portraits/README.md) · [References and prompts](creator-portraits/prompts.json)
+
 The four questions on the creator’s People screen draw from 36 people. The three
 things you can find for yourself under “Nobody” keep their item pictures. A new
 character can still meet the same people in the city. Their names, likenesses,
 choices and campaign portraits stay the same.
+
+## Art files
+
+Built-in ImageGen used the existing picture of each person as a likeness
+reference. Each person gets a different action and setting. Teo saves a seat
+in the van. Kanu watches through a monocular. Marrow prices a salvaged motor
+by holding it up to his ear.
+
+The creator loads `src/assets/creator/pin-<id>.webp` through `uploadedAsset`.
+Use the cast ID for a friend, enemy or fixer, the payer ID for another client
+and the keeper slug for a shop. Encode each approved master to WebP with
+`cwebp -sharp_yuv -m 6`. Portraits are 1024 × 1536 at quality 82 and the square
+shopkeepers are 1254 × 1254 at quality 80. The matching `-512.webp` comes
+straight from the master with `-resize 512 0 -q 84`. Keep both source widths
+in sync with `pictures.ts`. A new contact can still use the city portrait while
+their creator picture is being made.
 
 ## Progress
 
@@ -36,5 +54,13 @@ choices and campaign portraits stay the same.
   and WebKit. Each of the 39 options matched the expected image and decoded
   without clipped text or scene overflow. The 72 WebPs have the expected
   dimensions. Typecheck and scoped formatting passed.
-- Next check all selections through the board and read-back, run the full
-  checks and publish the comparison. No blocker.
+- The screenshots revealed a WebKit overlap that checking for clipped text
+  missed. The photo now stretches to its own grid cell. Added a browser assertion
+  that fails if a picture covers the words. The supplier master keeps its native
+  width after measuring a 1076 px read-back crop at 2× density. All 39 choices
+  passed the overlap and identity checks at 23 sizes per browser. All 234
+  round trips passed across three viewport and density pairs in two browsers.
+  Typecheck and lint passed with 17 existing Fast Refresh warnings.
+- Next integrate main’s portrait motion update and run combined checks serially.
+  Stopped the initial parallel run after timeouts in the outdoor tests and the
+  creator before the four questions. Browser checks used local fixtures.

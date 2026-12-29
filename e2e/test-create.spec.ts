@@ -172,6 +172,20 @@ for (const { on, scan, ...size } of SIZES) {
     await go(page).click();
     for (const who of ["a friend", "an enemy", "who pays you", "a supplier"]) {
       await check("people", who);
+      // A picture can fill the entire button in WebKit, behind otherwise well-fitted text.
+      const portraits = page.locator(".face > img");
+      await expect(portraits).toHaveCount(who === "a supplier" ? 4 : 3);
+      const obscured = await portraits.evaluateAll(async (images: HTMLImageElement[]) => {
+        await Promise.all(images.map((img) => img.decode()));
+        return images
+          .filter((img) => {
+            const art = img.getBoundingClientRect();
+            const words = img.parentElement!.querySelector(".card-words")!.getBoundingClientRect();
+            return !art.height || (art.right > words.left + 1 && art.bottom > words.top + 1);
+          })
+          .map((img) => img.parentElement!.innerText);
+      });
+      expect(obscured, `portrait space for ${who}`).toEqual([]);
       await page.locator(".face").first().click();
       await go(page).click();
     }

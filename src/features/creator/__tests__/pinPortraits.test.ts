@@ -6,13 +6,13 @@ import { uploadedAsset } from "@/features/chargen/art";
 import { payerFace, personFace, supplierFace, type PinPortrait } from "../pictures";
 
 /** A fallback is useful for a new arrival, but it shouldn't hide a lost painting. */
-function expectPortrait(id: string, picture: PinPortrait | undefined) {
+function expectPortrait(id: string, picture: PinPortrait | undefined, fullWidth = 1024) {
   const full = uploadedAsset(`pin-${id}`);
   const small = uploadedAsset(`pin-${id}-512`);
   expect(full, id).toBeTruthy();
   expect(small, id).toBeTruthy();
   expect(small, id).not.toBe(full);
-  expect(picture, id).toEqual({ src: full, srcSet: `${small} 512w, ${full} 1024w` });
+  expect(picture, id).toEqual({ src: full, srcSet: `${small} 512w, ${full} ${fullWidth}w` });
 }
 
 it("gives every friend and enemy a dedicated portrait in both sizes", () => {
@@ -43,7 +43,8 @@ it("shows each keeper in both sizes and keeps the item picture when you choose N
       portraits.set(supplier.id, supplierFace(supplier));
     }
   }
-  for (const { at } of people.suppliers) expectPortrait(at.replace("@", "-"), portraits.get(at));
+  for (const { at } of people.suppliers)
+    expectPortrait(at.replace("@", "-"), portraits.get(at), 1254);
   for (const id of people.scavenge.finds) {
     expect(portraits.get(id)).toEqual({ src: `/images/items/find-${id.split(".")[1]}.webp` });
   }
