@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import type { Shot } from "./campaign";
+import { lifeMethods } from "../lifeBackend";
 
 export async function localLife(page: Page, shot: Shot = { who: "gio" }) {
   const failures: string[] = [];
@@ -13,10 +14,8 @@ export async function localLife(page: Page, shot: Shot = { who: "gio" }) {
     return route.fallback();
   });
   const fixtures = "/e2e/fixtures/faces-of-night-city";
-  const methods =
-    "getCampaign,getCharacter,updateCampaign,updateCampaignVitals,setCampaignClock,upsertMissionProgress,settleJob,closeAftermath,listCurrentJobEvents,setCampaignPhase,setInventoryQuantity,setInventoryAmmo,listCampaignFlags,setCampaignFlag,listCampaignNpcs,findCampaignNpc,saveCampaignNpc,setNpcDisposition,setNpcStatus,findSavedLifeCheck,recordLifeCheck,appendCampaignEvent,listCampaignEvents,lastCampaignEventOfType,listCampaignEventsOfTypes,listLatestCampaignEventsOfTypes,listCampaignEventsAfter,listSituations,upsertSituation,upsertSituations,markSituationShown,setSituationStatus,resolveTimedHook,listClocks,upsertClock,listCampaignFactions,upsertFactionStanding,listCampaignPlaces,upsertCampaignPlace,listCampaignTruths,recordTruthDiscovery,readCampaignScene";
   const routes = {
-    "/src/lib/backend/index.ts": `import {api} from "${fixtures}/campaign.ts";export const {${methods}}=api;`,
+    "/src/lib/backend/index.ts": `import {api} from "${fixtures}/campaign.ts";export const {${lifeMethods}}=api;`,
     "/src/features/life/lifeOps.ts": `export {liveTurn} from "${fixtures}/campaign.ts";`,
   };
   for (const [path, overrides] of Object.entries(routes)) {

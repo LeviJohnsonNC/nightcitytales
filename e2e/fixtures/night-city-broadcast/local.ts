@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { lifeMethods } from "../lifeBackend";
 
 // Load the real Life loop over the same in-memory backend as the map tests.
 // The application still prepares the bundle, paper, apartment and projector.
@@ -25,8 +26,7 @@ export async function isolate(page: Page) {
 export async function apartment(page: Page, query = "") {
   const errors = await isolate(page);
   const routes = {
-    index:
-      "getCampaign,getCharacter,updateCampaign,updateCampaignVitals,setCampaignClock,upsertMissionProgress,settleJob,closeAftermath,listCurrentJobEvents,setCampaignPhase,setInventoryQuantity,setInventoryAmmo,listCampaignFlags,setCampaignFlag,listCampaignNpcs,findCampaignNpc,saveCampaignNpc,setNpcDisposition,setNpcStatus,findSavedLifeCheck,recordLifeCheck,appendCampaignEvent,listCampaignEvents,lastCampaignEventOfType,listCampaignEventsOfTypes,listLatestCampaignEventsOfTypes,listCampaignEventsAfter,listSituations,upsertSituation,upsertSituations,markSituationShown,setSituationStatus,resolveTimedHook,listClocks,upsertClock,listCampaignFactions,upsertFactionStanding,listCampaignPlaces,upsertCampaignPlace,listCampaignTruths,recordTruthDiscovery,readCampaignScene",
+    index: lifeMethods,
     life: "setCampaignClock",
     campaigns: "appendCampaignEvent,updateCampaign",
   };
