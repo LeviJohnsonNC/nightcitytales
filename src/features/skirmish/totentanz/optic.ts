@@ -152,9 +152,49 @@ export function implant(
     lens,
     40,
   );
+  // Slotted retaining lugs and a phase of tiny machine screws break
+  // the outline, especially against the white side of the bar.
+  for (let i = 0; i < 12; i++) {
+    const a = ((i + 0.5) * Math.PI) / 6;
+    const r = 18.71 * Math.cos(a);
+    plate(
+      [-29 + r * 0.965, 86.8 + r * 0.254, 0.4 + 18.71 * Math.sin(a)],
+      i % 3 === 0 ? 2.52 : 1.28,
+      forward,
+    );
+  }
   const side = unit([-1, 0.25, 0.09]);
-  plate([-56, 55, 11], 14, unit([-0.68, 0.75, 0.16]), true);
-  plate([-57, 52, -10], 9, unit([-0.7, 0.82, 0]), true);
+  const temple = unit([-0.821, 0.57, 0.051]);
+  lathe(
+    [-54, 48, -2.3],
+    temple,
+    [
+      [-14, 14.8],
+      [-5, 21],
+      [1, 21],
+      [5, 17],
+      [5, 0],
+    ],
+    iron,
+    casing,
+    8,
+  );
+  lathe(
+    [-54, 48, -2.3],
+    temple,
+    [
+      [3, 17.1],
+      [5.8, 17.1],
+      [6.4, 16],
+      [6.49, 0],
+    ],
+    blued,
+    casing,
+    8,
+  );
+  plate([-62, 40, -4], 6.4, temple, true);
+  plate([-53, 56, 11], 11.5, unit([-0.68, 0.75, 0.16]), true);
+  plate([-56, 55, -7], 8.3, unit([-0.7, 0.82, 0]), true);
   plate([-67, 27, 18], 13, side);
   plate([-67, 14, 27], 5, side, true);
   plate([-69, 5, 29], 4, side, true);
@@ -162,11 +202,11 @@ export function implant(
     thread(
       [
         [-45, 72, 12 * h],
-        [-57, 53, 13 * h],
-        [-65, 36, 14 * h],
+        [-52, 51, 16 * h],
+        [-63, 35, 19 * h],
         [-68, 21, 15 * h],
       ],
-      5.3,
+      3.1,
       blued,
     );
     thread(
@@ -192,11 +232,11 @@ export function implant(
     [
       [-42, 72, -13],
       [-48, 63, -22],
-      [-62, 44, -29],
-      [-69, 19, -28],
-      [-73, 5, -20],
+      [-61, 42, -29],
+      [-66, 21, -28],
+      [-67, 9, -18],
     ],
-    3.8,
+    2.5,
     blued,
   );
   thread(
@@ -206,12 +246,12 @@ export function implant(
       [-61, 47, -29],
       [-66, 35, -29],
     ],
-    0.91,
+    0.63,
     ruby,
     true,
   );
   for (let i = 0; i < 3; i++) {
-    const h = i * 5;
+    const h = i * 3.9;
     thread(
       [
         [-63, 36, 16 + h],
@@ -222,7 +262,7 @@ export function implant(
         [-36, -65, -44 + h],
         [-24, -48, -70 + h],
       ],
-      2.3,
+      1.68,
       i === 1 ? copper : blued,
     );
   }

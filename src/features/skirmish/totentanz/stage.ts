@@ -55,10 +55,15 @@ function scenery(gl: GL) {
     offset += 4 * size;
   }
   gl.bindVertexArray(null);
-  const count = set.indices.length;
+  const count = set.indices.length,
+    opaque = set.opaque;
   return () => {
     gl.bindVertexArray(vao);
-    gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, 0);
+    gl.drawElements(gl.TRIANGLES, opaque, gl.UNSIGNED_INT, 0);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.drawElements(gl.TRIANGLES, count - opaque, gl.UNSIGNED_INT, opaque * 4);
+    gl.disable(gl.BLEND);
     gl.bindVertexArray(null);
   };
 }
@@ -105,6 +110,7 @@ function patina(gl: GL) {
 async function images(gl: GL) {
   const sources = {
     atlas: "combat/totentanz/surfaces",
+    bottles: "life-wave-two-v1/d4-bar",
     sign: "combat/totentanz/wall",
     hall: "life-wave-five-v1/d4-hall",
     stage: "life-wave-five-v1/d4-performance",
@@ -211,6 +217,11 @@ export async function openClub(gl: GL, game: BarFight) {
     if (!width || !height || gl.isContextLost()) return;
     const scene = tableau(cast, m);
     const shot = film(scene, m, width / height);
+    const feet = Object.values(scene).flatMap(({ sitter, world, id }) =>
+      id === "pin" && m.alone
+        ? [50, 50, 0, 50, 50, 0]
+        : [...world(sitter.bones.footL.o), ...world(sitter.bones.footR.o)],
+    );
     gl.enable(gl.DEPTH_TEST);
     gl.disable(gl.BLEND);
     const draw = (lens: Shot, flipped: boolean) => {
@@ -220,10 +231,11 @@ export async function openClub(gl: GL, game: BarFight) {
       gl.uniform1f(set.u("dilation"), aperture(m));
       gl.uniform3fv(set.u("eye"), lens.eye);
       gl.uniform3fv(set.u("hand"), scene.you.wrist);
+      gl.uniform3fv(set.u("feet[0]"), feet);
       gl.uniform2f(set.u("pixel"), 1 / width, 1 / height);
       gl.uniform1f(set.u("time"), m.clock);
       art.forEach(([key, tex], i) => set.image(key, tex, i));
-      set.image("mirror", flipped ? art[0]![1] : reflection.color, 6);
+      set.image("mirror", flipped ? art[0]![1] : reflection.color, 7);
       props();
       paint(scene, lens, m);
     };
@@ -250,6 +262,8 @@ export async function openClub(gl: GL, game: BarFight) {
     gl.uniform2f(post.u("pixel"), 1 / width, 1 / height);
     gl.uniform1f(post.u("time"), m.clock);
     gl.uniform1f(post.u("focus"), shot.distance);
+    gl.uniformMatrix4fv(post.u("head"), false, socket(scene));
+    gl.uniform1f(post.u("intensity"), aperture(m));
     gl.uniform1f(post.u("iris"), shot.aperture * 0.018);
     gl.uniformMatrix4fv(post.u("view"), false, shot.view);
     gl.drawArrays(gl.TRIANGLES, 0, 3);

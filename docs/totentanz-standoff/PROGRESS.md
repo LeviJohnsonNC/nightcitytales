@@ -14,6 +14,10 @@ Milestone 1 only. Ember, the veteran and the lookout at the bar in D4. A local, 
 
 - 01:37 UTC. Added the isolated /test-fight?standoff=totentanz route, title, free decisions, seeded screenings, club sound, mute, skip and handoff into SkirmishFight. Typecheck, targeted lint and 110 relevant tests passed. All three completed on the desktop Chromium development route and the draw reached combat at phone width in WebKit. Found and corrected a context disposal race and a loading gap. GPU frame timing and visual verification pending on the final build.
 
+- 01:42 UTC. Playable checkpoint 16e38d6c pushed on #605. Verified a standalone HTML build in Chromium with one local file request, both nonviolent branches, enemy-first transition and a further player turn. Tested reduced motion and missing 3D scene as separate routes. Reviewed 52 shot samples.
+
+- 01:51 UTC. Refined the eye exchange, reflective chrome hand and glass, contact shadows, the two distinct retreats and the room mix. Inspected the new close-ups on the development renderer. Focused lint, 53 tests and typecheck passed. GitHub passed both jobs on 16e38d6c.
+
 ## Next
 
-Check reduced motion, failure paths, combat continuity and the offline preview. Finish art and motion review, production checks and recordings. 1a5a8ed9 pushed, next checkpoint on the task branch.
+Keep the fitted lens through the move into combat. Then inspect the final route at phone and desktop widths, verify the fallback paths and prepare the three recordings.

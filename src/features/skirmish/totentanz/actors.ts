@@ -72,22 +72,23 @@ function leave(pose: Pose, id: Role, time: number) {
     const arc = Math.sin(Math.PI * Math.max(0, u - 1));
     return mix(
       [side * 0.17, side * -0.132, 0.08],
-      [side * 0.113, f * 0.56, 0.079 + 0.123 * arc],
+      [side * 0.113, f * 0.56, 0.079 + 0.086 * arc],
       stride,
     );
   };
   pose.rightFoot = foot(1);
   pose.leftFoot = foot(-1);
   pose.hip = [
-    0.022 * sway,
+    -0.028 * sway,
     0.017,
-    0.916 - 0.037 * Math.sin(pivot * Math.PI) - 0.029 * sway * sway * stride,
+    0.916 - 0.037 * Math.sin(pivot * Math.PI) - 0.017 * sway * sway * stride,
   ];
   pose.yaw = -16 * (1 - pivot) + sway * 9 * stride;
   pose.hipYaw = -sway * 5 * stride;
-  pose.lean = 8 + 3 * stride;
-  pose.right = [0.267, 0.07 + 0.193 * sway * stride, 0.94];
-  pose.left = [-0.267, 0.07 - 0.193 * sway * stride, 0.94];
+  pose.lean = 8 - 3 * stride;
+  const swing = 0.149 * Math.cos(pace * Math.PI) * stride;
+  pose.right = [0.257, 0.038 - swing, 0.906 + 0.029 * sway * sway];
+  pose.left = [-0.25, 0.054 + swing, 0.915 + 0.019 * sway * sway];
   pose.head = [-32 * beat(time, 0.08, 0.82, 0.26, 0.35), 5];
   const transfer = ease(0, 0.36, time);
   for (const joint of ["hip", "right", "left", "rightFoot", "leftFoot"] as const)
@@ -150,6 +151,8 @@ function perform(actor: Actor, m: Moment) {
 
   if (id === "you") {
     const down = intro ? 1 - ease(8.8, 9.65, t) : 0;
+    const focus = (win || split || warning) && !m.talk ? beat(t, 0.07, 0.91, 0.38, 0.35) : 0;
+    const brave = intro ? beat(t, 9.35, 10.94, 0.55, 0.47) : 0;
     const touch = intro ? beat(t, 7.46, 8.01, 0.25, 0.35) : 0;
     const check = split ? beat(t, 1.26, 3.47, 0.14, 0.32) : 0;
     const relax = win ? ease(3.52, 4.86, t) : 0;
@@ -164,7 +167,10 @@ function perform(actor: Actor, m: Moment) {
     pose.yaw = 7 + breath - 13 * set;
     pose.hipYaw = -7;
     pose.roll = -3 + breath * 0.55;
-    pose.head = [-9 - 13 * check + 2 * relax, down * 19 - 7 + breath * 0.85 + 5 * relax];
+    pose.head = [
+      -9 - 13 * check + 2 * relax + 0.89 * focus,
+      down * 19 - 7 + breath * 0.85 + 5 * relax - 2.8 * brave + 0.96 * focus,
+    ];
     pose.left = mix(
       [-knuckle[1] / size, (knuckle[0] - base.you[0]) / size, knuckle[2] / size],
       [-0.27, 0.25, 1.15],
@@ -180,11 +186,29 @@ function perform(actor: Actor, m: Moment) {
         0.015 * spread -
         0.108 * (intro ? beat(t, 7.54 + 0.055 * i, 8.04 + 0.045 * i, 0.174, 0.18) : 0);
     if (intro) eyelid = Math.max(blink(t, 8.84), eyelid * (1 - ease(8.5, 9.1, t)));
-    glance += -0.7 * check + 0.31 * down;
-    brow = -0.46 - 0.38 * ease(8.76, 9.76, intro ? t : 12) + relax * 0.8;
-    mouth = -0.2 + 0.84 * relax + 0.23 * check;
+    if (!intro && !m.talk && t < 0.78) eyelid = warning ? blink(t, 0.456) : 0;
+    if (intro && t > 11.34) eyelid = blink((clock - 11.34) % 5.76, 3.4);
+    glance += -0.7 * check + 0.31 * down + 0.23 * beat(t, 9.23, 9.48, 0.06, 0.14) - 0.11 * focus;
+    brow = -0.46 - 0.38 * ease(8.76, 9.76, intro ? t : 12) + relax * 0.8 - 0.22 * focus;
+    mouth = -0.2 + 0.84 * relax + 0.23 * check - 0.26 * focus - 0.11 * brave;
   } else if (id === "krail") {
-    const lean = intro ? ease(0.45, 3.51, t) : 1;
+    const lean = intro ? ease(0.27, 3.51, t) : 1;
+    const stepIn = intro ? 1 - ease(0.23, 1.47, t) : 0;
+    if (stepIn) {
+      offset = [0.307 * stepIn, -0.12 * stepIn, 0];
+      const plant = ease(0.43, 1.03, t);
+      pose.leftFoot = [
+        -0.173,
+        0.123 + 0.307 * (stepIn - (1 - plant)),
+        0.08 + 0.073 * Math.sin(plant * Math.PI),
+      ];
+      const shift = ease(0.96, 1.56, t);
+      pose.rightFoot = [
+        0.169,
+        -0.14 + 0.307 * (stepIn - (1 - shift)),
+        0.08 + 0.064 * Math.sin(shift * Math.PI),
+      ];
+    }
     const pressure = warning ? ease(0.15, 1.3, t) : 0;
     const inspect = intro ? beat(t, 3.9, 4.88, 0.32, 0.34) : 0;
     const back = win ? ease(0.84, 2.69, t) : 0;
@@ -200,19 +224,30 @@ function perform(actor: Actor, m: Moment) {
     pose.hipYaw = -6;
     pose.lean = 6 + lean * 10 + breath * 0.85 + pressure * 4 - 15 * back - 9 * shock - 8 * brace;
     pose.roll = 3.57 + 1.12 * breath + pressure * 3;
-    pose.yaw = 4 + 1.2 * breath + 32 * snap + 24 * glanceAtPin - 6 * aim;
+    pose.yaw = 4 + 1.2 * breath + 41 * snap + 31 * glanceAtPin - 8 * stepIn - 6 * aim;
     pose.head = [
-      -5 + 7 * aim + 58 * snap + 50 * glanceAtPin + 8 * inspect + 2 * pressure,
+      -5 + 7 * aim + 67 * snap + 51 * glanceAtPin + 8 * inspect + 2 * pressure,
       1.8 + 14 * inspect + 10 * dart - 4 * snap + 1.06 * breath + pressure * 4,
     ];
     pose.right = [0.253, 0.126 + 0.017 * breath, 1.026 - 0.023 * inspect];
-    pose.left = [-0.299, 0.104, 0.94 + 0.01 * breath];
+    const yieldHand = win ? beat(t, 1.28, 2.283, 0.46, 0.36) : 0;
+    pose.left = [
+      -0.288 - 0.075 * yieldHand,
+      0.063 + 0.197 * yieldHand + 0.102 * stepIn,
+      0.939 + 0.013 * breath + 0.27 * yieldHand,
+    ];
+    fingers.fill(0.72 + 0.255 * yieldHand - 0.155 * pressure, 4);
+    fingers.fill(0.848 - 0.26 * back - 0.17 * shock, 0, 4);
     pose.leftElbow = [-0.66, -1, -0.31];
     if (draw && !ready) pose.left = mix(pose.left, [-0.28, 0.39, 1.42], brace);
     glance += 0.54 * inspect + 0.86 * (snap + glanceAtPin) - 0.84 * dart;
     eyelid = Math.max(blink(beatTime, 1.28), win ? blink(t, 0.82) : split ? blink(t, 1.62) : 0);
     brow = -0.64 - 0.21 * pressure + 0.84 * shock + 0.69 * dart - 0.25 * pull;
     mouth = warning ? 0.69 : 0.18 - 0.7 * dart - 0.57 * shock - 0.44 * pull;
+    if (intro) {
+      mouth -= 0.53 * beat(t, 3.19, 3.84, 0.24, 0.26) + 0.45 * beat(t, 4.88, 5.49, 0.27, 0.23);
+      brow += 0.61 * beat(t, 4.31, 4.79, 0.19, 0.25);
+    }
     if (draw) eyelid = blink(t, 1.1);
   } else {
     const eye = intro ? beat(t, 5.63, 6.6, 0.13, 0.26) : 0.12;
@@ -223,8 +258,14 @@ function perform(actor: Actor, m: Moment) {
     pose.yaw = -8 + 2 * breath;
     pose.roll = -3.1;
     pose.head = [14 - 10 * eye - 18 * flinch, 2 + 14 * eye - 3 * flinch + breath * 1.73];
-    pose.right = [0.158, 0.162, 1.141 + 0.01 * breath + 0.127 * flinch];
-    pose.left = [-0.213, 0.108, 1.04 - 0.01 * breath];
+    const stop = split ? beat(t, 0.98, 1.72, 0.42, 0.4) : 0;
+    pose.right = [
+      0.158 + 0.104 * stop,
+      0.122 + 0.143 * stop,
+      1.103 + 0.01 * breath + 0.147 * flinch + 0.16 * stop,
+    ];
+    fingers.fill(0.64 + 0.35 * stop, 0, 4);
+    pose.left = [-0.249, 0.024, 0.939 - 0.01 * breath];
     if (draw) pose.right = mix(pose.right, [0.27, 0.03, 0.99], recoil);
     glance += -0.72 * eye + (flinch ? -0.57 : 0.19);
     eyelid = Math.max(eyelid, blink(t, intro ? 6.51 : 1.04), blink(beatTime, 1.48));

@@ -6,7 +6,8 @@ import type { Clip, Moment } from "./score";
 type Cue = readonly [number, SoundName | "glass" | "iris", number, number];
 const sounds: Record<Clip, readonly Cue[]> = {
   enter: [
-    [0.82, "step", 0.4, 0.45],
+    [1.02, "step", 0.4, 0.51],
+    [1.5, "step", 0.26, 0.274],
     [1.35, "cloth", 0.33, 0.23],
     [2.95, "breath", 0.34, 0.19],
     [3.71, "iris", 0.33, 0.054],
@@ -19,6 +20,7 @@ const sounds: Record<Clip, readonly Cue[]> = {
     [9.48, "heart", -0.3, 0.32],
   ],
   win: [
+    [0.057, "iris", -0.32, 0.028],
     [0.36, "heart", -0.23, 0.42],
     [0.88, "iris", 0.24, 0.034],
     [1.54, "breath", 0.3, 0.24],
@@ -31,6 +33,7 @@ const sounds: Record<Clip, readonly Cue[]> = {
     [5.74, "breath", -0.41, 0.23],
   ],
   split: [
+    [0.057, "iris", -0.32, 0.028],
     [0.37, "heart", -0.3, 0.39],
     [1.03, "breath", 0.45, 0.31],
     [1.72, "cloth", 0.59, 0.48],
@@ -42,7 +45,7 @@ const sounds: Record<Clip, readonly Cue[]> = {
   ],
   warn: [
     [0.19, "cloth", 0.4, 0.33],
-    [0.61, "iris", 0.23, 0.05],
+    [0.88, "iris", 0.23, 0.047],
     [1.61, "heart", -0.3, 0.34],
   ],
   draw: [

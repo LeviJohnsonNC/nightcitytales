@@ -17,7 +17,8 @@ uniform sampler2D scene,z;
 uniform mat4 view;
 uniform vec2 pixel;
 uniform vec3 eye;
-uniform float focus, iris, time;
+uniform float focus, iris, time, intensity;
+uniform mat4 head;
 float noise(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
 float at(vec2 p){
   float d=texture(z,p).r;
@@ -31,7 +32,21 @@ vec3 lens(float d,float c,float k){
   float r=abs(c)*iris;
   float radius=min(14.,r/pixel.y);
   // Lift the optical centres slightly for a bright out-of-focus practical.
-  if(radius<.52)return raw;
+  if(radius<.52){
+    // Subpixel strand, beard and eyelash edges. Only soften in the
+    // direction of an edge, never down a crease in the texture.
+    vec3 nw=textureLod(scene,uv-pixel*.625,0.).rgb;
+    vec3 ne=textureLod(scene,uv+vec2(.625,-.625)*pixel,0.).rgb;
+    vec3 sw=textureLod(scene,uv+vec2(-.625,.625)*pixel,0.).rgb;
+    vec3 se=textureLod(scene,uv+pixel*.625,0.).rgb;
+    vec3 luma=vec3(.299,.587,.114);
+    vec2 slope=vec2(dot(nw+ne-sw-se,luma),dot(ne+se-nw-sw,luma));
+    float contrast=length(slope);
+    if(contrast<.098)return raw;
+    vec2 tangent=pixel*slope/contrast;
+    vec3 along=.5*(textureLod(scene,uv+.58*tangent,0.).rgb+textureLod(scene,uv-.58*tangent,0.).rgb);
+    return mix(raw,along,.72*smoothstep(.098,.36,contrast));
+  }
   float bias=clamp(log2(radius*.41),0.,2.63);
   float w=1.;
   vec3 sum=raw;
@@ -88,6 +103,28 @@ void main(){
   c+=indigo*cone(ray,vec3(-3.7,-.51,3.81),normalize(vec3(.41,.28+.27*sin(time*1.31),-1.)),reach)*.58;
   c+=mag*cone(ray,vec3(-1.99,1.44,3.26),normalize(vec3(.37+.207*sin(time*1.63),-.16,-1.)),reach)*.34;
   c+=bloom*vec3(.17,.12,.23)+fog*vec3(.47,.326,.57);
+  // Track the light in the assembly, including occlusion. The housing
+  // throws a narrow shadow onto his skin just outside the socket.
+  vec3 lamp=(head*vec4(-30.5,91.65,.61,1.)).xyz;
+  vec4 clip=view*vec4(lamp,1.);
+  vec2 projected=.5+.5*clip.xy/max(.01,clip.w);
+  if(clip.w>.076&&all(lessThan(abs(projected-.5),vec2(.5)))){
+    float along=clip.w-at(projected);
+    float visible=(1.-smoothstep(.003,.014,along))*smoothstep(-.03,-.004,-along-.008);
+    vec2 d=(uv-projected)*vec2(pixel.y/pixel.x,1.)*(clip.w*2./length(yy))/.011;
+    float facing=smoothstep(.02,.72,dot(-ray,normalize(mat3(head)*vec3(-.263,1.,.073))));
+    float glow=visible*facing;
+    float ring=length(d);
+    vec3 rel=eye+depth*dir-lamp;
+    float local=length(rel);
+    float steel=1.-smoothstep(.02,.047,local);
+    float under=smoothstep(.012,.023,depth-clip.w);
+    c*=1.-.536*steel*under;
+    c+=vec3(.25,.012,.007)*steel*(1.-smoothstep(.041,.06,local))*intensity;
+    float streak=1./(1.+d.y*d.y*81.+d.x*d.x*.025);
+    float lift=.55/(1.+1.32*ring*ring)+.287*streak;
+    c+=vec3(1.,.12,.077)*lift*glow*(.36+.95*intensity);
+  }
   // Shoulder in the highlights, blue-black toe, very fine film grain.
   c=c*(1.267-.181*c)-.038;
   c+=vec3(.021,.019,.044)*(1.-smoothstep(.02,.48,c.g));

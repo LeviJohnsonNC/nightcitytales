@@ -40,12 +40,12 @@ flat out int id;
 void main(){
   id=int(kind);
   P=p;N=normal;C=colour;T=uv;
-  if(id>=${s.socket}){
+  if(id>=${s.socket}&&id<=${s.iris}){
     P=(head*vec4(p,1.)).xyz;
     N=normalize(mat3(head)*normal);
   }
   if(id==${s.patron}){
-    float r=floor(p.x*1.8)+time*3.72;
+    float r=p.x*1.14+time*3.74;
     P.z+=.06*sin(r)*smoothstep(.5,1.7,p.z);
     P.x+=.064*cos(time*2.16+p.y*5.)*smoothstep(.8,1.7,p.z);
   }
@@ -58,7 +58,8 @@ precision highp sampler2D;
 in vec3 P,N,C;
 in vec2 T;
 flat in int id;
-uniform sampler2D atlas, sign, hall, stage, dancers, nick, mirror;
+uniform sampler2D atlas, sign, hall, stage, dancers, nick, mirror, bottles;
+uniform vec3 feet[6];
 uniform vec3 eye,hand;
 uniform float dilation;
 uniform mat4 head;
@@ -100,7 +101,7 @@ vec3 rail(vec3 v){
   float sweep=stripe(P.x+P.y*.61-.76*sin(time*1.624),.39);
   vec3 base=vec3(.33,.301,.32)*(.27+.51*grain.r+.37*pit.g);
   vec3 c=base*.74+(.53+.27*puddle)*reflection+.119*lights;
-  c+=neon*(.043+.16*sweep)+vec3(1.,.59,.32)*(stripe(wet.x+.02,.062)*fall(wet.y*16.)*.42);
+  c+=neon*(.043+.36*sweep)+vec3(1.,.59,.32)*(stripe(wet.x+.02,.062)*fall(wet.y*16.)*.42);
   c*=.78+.22*pit.r+.16*pit.b;
   c+=pit.b*(.1+lights*.57)+ring*vec3(.42,.26,.21);
   vec2 a=(P.xy-hand.xy-vec2(.068,-.017))*vec2(9.,16.);
@@ -113,23 +114,57 @@ void main(){
   float dist=length(eye-P);
   if(dot(n,v)<0.)n=-n;
   vec3 c;
+  float opacity=1.;
   vec3 r=reflect(-v,n);
   float pulse=.5+.5*sin(time*1.69+P.x*.86);
   if(id==${s.iris}||id==${s.emitter}){
     vec3 centre=(head*vec4(-30.5,91.65,.61,1.)).xyz;
     float d=length(P-centre)*99.;
-    float ring=stripe(d-.83,.13)+.84*stripe(d-.47*dilation-.27,.105);
-    float blades=pow(.5+.5*cos(50.265*T.x+dilation*5.19),3.);
-    float glow=(.49*dilation+ring*.72+.19*blades+.31)*(1.-smoothstep(.92,1.2,d));
-    float lit=id==${s.iris}?glow:.52+dilation*.43;
-    c=vec3(1.89,.115,.028)*lit;
-    c+=vec3(.93,.35,.083)*smoothstep(.8,1.42,lit);
-    c+=vec3(.77,.62,.399)*gloss(r,vec3(-1.,-.4,.43),99.);
+    float a=T.x*6.283185;
+    float pupil=.51-dilation*.267;
+    float r=d+.025*sin(8.*a-5.9*dilation);
+    float ring=stripe(r-pupil-.052,.082);
+    float etching=.58+.42*sin(a*39.+5.4*dilation-4.*r);
+    float blades=pow(.5+.5*cos(8.*a+dilation*5.43-1.41*r),4.);
+    float arc=(.28+.53*etching+.42*blades)*smoothstep(pupil,pupil+.08,r)
+              *(1.-smoothstep(.77,.916,d));
+    float rim=stripe(d-.933,.056)*smoothstep(-.7,.05,sin(a*3.+.24));
+    float g=(.91*ring+arc+.773*rim)*(.47+.6*dilation);
+    float tick=smoothstep(-.34,.15,cos(a*11.));
+    float lit=id==${s.iris}?g:(.25+.69*tick)*(.44+.46*dilation);
+    c=vec3(.03,.02,.046)+vec3(1.57,.076,.037)*lit;
+    c+=vec3(.83,.514,.176)*smoothstep(.59,1.24,lit);
+    vec2 window=vec2(cos(a),sin(a))*d;
+    c+=vec3(.99,.844,.766)*stripe(length(window-vec2(.31,.292)),.183);
+    c+=vec3(.37,.442,.612)*stripe(window.y-.468+window.x*.4,.063)*stripe(window.x+.211,.36);
   }else if(id==${s.socket}){
     vec3 streak=polish(r,P);
-    c=C*(.25+.54*sat(n.z))+.44*streak;
-    c+=vec3(1.,.74,.58)*gloss(r,vec3(-.91,-.36,.58),41.);
-    c+=vec3(.28,.61,.92)*pow(1.-sat(dot(n,v)),2.)*.64;
+    vec2 uv=vec2(dot(P,vec3(.13,.665,.57)),dot(P,vec3(-.26,.32,1.)))*6.13;
+    vec3 pits=texture(nick,uv).rgb;
+    float flute=stripe(fract(44.*T.x)-.5,.083);
+    float chamfer=stripe(T.y-.04,.06)+stripe(T.y-.17,.042);
+    c=C*(.129+.31*sat(n.z))+.24*streak;
+    c+=vec3(1.,.59,.37)*gloss(r,vec3(-.91,-.36,.58),41.);
+    c+=vec3(.28,.571,.74)*pow(1.-sat(dot(n,v)),2.)*.381;
+    c+=(.246*chamfer+.09*flute)*vec3(.75,.784,.88);
+    c*=.53+.51*pits.r+pits.b*.6;
+    c+=pits.b*.324;
+  }else if(id==${s.stock}){
+    vec2 uv=vec2(.41+T.x*.232,.088+T.y*.128);
+    c=texture(bottles,uv).rgb*vec3(1.04,.748,.837);
+    c+=amber*smoothstep(.17,.73,c.r)*.61;
+  }else if(id==${s.clear}){
+    // Clear rolled glass, with a thick foot. The whiskey and ice
+    // behind it have already written their depths.
+    float h=P.z-1.046;
+    float edge=pow(sat(1.-dot(n,v)),2.);
+    float sharp=stripe(dot(v,n)-.62,.044)+stripe(T.x-.861,.031);
+    float lip=stripe(h-.103,.0031)+stripe(h-.006,.0091);
+    float cut=stripe(fract(T.x*15.)-.512,.076);
+    c=vec3(.263,.22,.312)+polish(r,P)*.59;
+    c+=vec3(.917,.798,.711)*(sharp+.51*cut+.392*lip);
+    c+=vec3(.232,.42,.52)*stripe(n.x-.418,.112);
+    opacity=sat(.139+.68*edge+.64*sharp+.67*lip+.11*cut);
   }else if(id==${s.sign}){
     c=texture(sign,T).rgb;
     c*=vec3(.938+.13*pulse,.89,.991);
@@ -146,6 +181,13 @@ void main(){
     c=texture(atlas,uv*.496+.002).rgb*vec3(.81,.61,.94);
     c+=polish(r,P)*c.r*.49;
     c*=.48+.51*smoothstep(.0,.6,abs(P.y-.3));
+    for(int i=0;i<6;i++){
+      vec3 p=feet[i];
+      vec2 diff=(P.xy-p.xy)*vec2(6.4,9.1);
+      c*=1.-.806*exp(-dot(diff,diff))*sat(1.32-p.z*4.);
+      vec2 trail=(P.xy-p.xy+vec2(-.094,.213))*vec2(3.6,2.16);
+      c*=1.-.457*exp(-dot(trail,trail));
+    }
   }else if(id==${s.sticker}||id==${s.speaker}){
     c=texture(atlas,T*.481+(id==${s.sticker}?vec2(.008,.509):vec2(.509,.509))).rgb;
     c*=vec3(.54,.237,.39)+.24*polish(r,P);
@@ -166,12 +208,12 @@ void main(){
       if(id==${s.drink}){
         vec3 bg=texture(dancers,vec2(.163+.27*abs(r.x),.22+.5*T.y)).rgb;
         float floor=1.-smoothstep(1.05,1.139,P.z);
-        c=C*vec3(.36,.241,.207)+bg*.55;
+        c=C*vec3(.41,.213,.144)+bg*.49;
         c+=amber*(.22+cut*.13+floor*.34)*smoothstep(1.05,1.101,P.z);
         c+=vec3(.343,.32,.29)*stripe(P.z-1.149,.0038);
         c+=vec3(.32,.18,.073)*stripe(P.z-1.107,.003);
       }else if(id==${s.ice}){
-        c=vec3(.697,.394,.193)+sheen*.18;
+        c=vec3(.792,.653,.526)+.28*vec3(1.,.68,.376)*sin(19.*dot(n,v))+.49*sheen;
       }else{
         c=C*(.88+.2*pulse)+C*C*1.05*stripe(T.y-.925,.23);
       }
@@ -191,8 +233,8 @@ void main(){
   }
   float fog=1.-exp(-max(0.,dist-1.05)*.054);
   if(id<${s.socket}&&id!=${s.tube}&&id!=${s.sign})c*=vec3(.69,.575,.76);
-  if(id==${s.patron})c*=.27;
+  if(id==${s.patron})c*=.61;
   if(id==${s.tube})c*=mix(vec3(.79,.514,.64),vec3(.52,.43,.79),step(C.x,C.b));
   c=mix(c,vec3(.116,.041,.174),fog);
-  color=vec4(c,1.);
+  color=vec4(c,opacity);
 }`;

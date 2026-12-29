@@ -206,6 +206,7 @@ export default function Totentanz() {
     setReceipt({ read, against: o.odds.against });
     setShot({
       clip: reaction(read),
+      talk: read.move === "talk",
       alone: now.against.length === 1,
       stopped: false,
       first: read.now.edge === "first",

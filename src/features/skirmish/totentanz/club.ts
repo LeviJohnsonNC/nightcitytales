@@ -1,6 +1,6 @@
 /** A metre-scale practical set. Only the distant club through the two
  * openings is a painted plate. The rail, lights, stock and glass are
- * solid geometry, including in the reflection. One static draw. */
+ * solid geometry, including in the reflection. Draw the clear shell last. */
 import { add, cross, len, mul, sub, unit, type V } from "@/features/play/people/frames";
 import { implant } from "./optic";
 import { barTop as top } from "./actors";
@@ -26,6 +26,8 @@ export const surface = {
   club: 14,
   patron: 15,
   ice: 16,
+  stock: 0,
+  clear: 20,
 };
 const {
   tube,
@@ -291,13 +293,20 @@ export function metalwork() {
     for (let k = -2; k <= 2; k++) {
       if (j > 1 && Math.abs(k) < 2) continue;
       const x = k * 1.41;
-      box([x, 2.55, z + 0.179], 1.41, 0.064, 0.44, black, rubber);
+      quad(
+        [x - 0.71, 2.526, z - 0.024],
+        [x + 0.71, 2.526, z - 0.024],
+        [x + 0.71, 2.526, z + 0.421],
+        [x - 0.71, 2.526, z + 0.421],
+        white,
+        surface.stock,
+      );
       box([x, 2.286, z - 0.039], 1.413, 0.422, 0.072, metal);
       pipe(
         [x - 0.684, 2.342, z + 0.083],
         [x + 0.684, 2.342, z + 0.083],
-        0.031,
-        k % 2 === 0 ? fire : plum,
+        0.018,
+        k % 2 === 0 ? 0xff741b : 0xe04122,
         tube,
       );
       pipe([x - 0.661, 2.064, z + 0.064], [x + 0.661, 2.064, z + 0.064], 0.012, silver);
@@ -306,11 +315,11 @@ export function metalwork() {
     }
   }
   for (const x of [-3.28, -1.644, 0.0, 1.644, 3.28]) {
-    box([x, 1.556, 2.489], 0.699, 0.22, 0.16, metal);
-    box([x, 1.417, 2.437], 0.56, 0.081, 0.065, 0xff5535, tube);
-    for (let i = -3; i <= 3; i++) box([x + 0.085 * i, 1.389, 2.44], 0.012, 0.058, 0.117, black);
-    pipe([x, 1.53, 2.5], [x, 1.53, 4], 0.053, black);
-    flex([x, 1.57, 2.535], [x + 1.64, 1.57, 2.535], 0.212, 0.021);
+    box([x, 1.556, 2.954], 0.699, 0.22, 0.16, metal);
+    box([x, 1.417, 2.902], 0.56, 0.081, 0.065, 0xff5535, tube);
+    for (let i = -3; i <= 3; i++) box([x + 0.085 * i, 1.389, 2.906], 0.012, 0.058, 0.117, black);
+    pipe([x, 1.53, 2.969], [x, 1.53, 4], 0.053, black);
+    flex([x, 1.57, 3.001], [x + 1.64, 1.57, 3.001], 0.186, 0.016);
   }
   for (const x of [-2.74, -2.53, -1.42, -1.31, 0.637, 0.766, 1.532, 1.775, 3.12])
     bottle(x, 0.691 + 0.19 * dice(), top, 16);
@@ -319,6 +328,105 @@ export function metalwork() {
   const gx = -0.057,
     gy = 0.469;
   const g: V = [gx, gy, top];
+  lathe(
+    g,
+    up,
+    [
+      [0.011, 0.037],
+      [0.063, 0.04],
+      [0.068, 0.038],
+      [0.068, 0],
+    ],
+    0xf77816,
+    drink,
+    44,
+  );
+  for (let i = 0; i < 4; i++) {
+    const side = Math.sin(i * 1.58),
+      back = Math.cos(i * 1.58);
+    lathe(
+      [gx + 0.02 * side, gy + 0.02 * back, top + 0.057],
+      unit([0.25 * back, -0.28 * side, 1]),
+      [
+        [0, 0.013],
+        [0.019, 0.018],
+        [0.021 + 0.008 * (i % 2), 0.016],
+        [0.024 + 0.008 * (i % 2), 0],
+      ],
+      0xe9bf71,
+      ice,
+      5,
+    );
+  }
+  for (const h of [0.013, 0.017, 0.094])
+    pipe([gx, gy, top + h], [gx, gy, top + h + 0.0017], 0.0418 + 0.044 * h, silver, steel, 40);
+
+  // Silhouettes past the opening. Keep the counter clear for the retreat.
+  for (let i = 0; i < 47; i++) {
+    const x = (i % 2 ? 1 : -1) * (3.68 + dice() * 3.61);
+    // Leave a lane down the right wall. Neither exit should pass
+    // through a patron as focus falls away from them.
+    const y = -0.61 - dice() * 4.12;
+    if (x > 0 && y > -2.95 && x < 6.6) continue;
+    const z = 1.44 + dice() * 0.328;
+    const body: V = [x, y, z];
+    const turn = 6.28 * dice(),
+      hair = dice();
+    const local = (a: number, b: number, h: number) =>
+      add(body, [
+        Math.cos(turn) * a - Math.sin(turn) * b,
+        Math.sin(turn) * a + Math.cos(turn) * b,
+        h,
+      ]);
+    lathe(
+      body,
+      up,
+      [
+        [-0.95, 0.129],
+        [-0.791, 0.151],
+        [-0.612, 0.115],
+        [-0.338, 0.173],
+        [-0.23, 0.168],
+        [-0.174, 0.094],
+        [-0.132, 0.065],
+        [-0.097, 0.063],
+        [-0.073, 0.082],
+        [0.052, 0.097],
+        [0.112, 0.071],
+        [0.139, 0],
+      ],
+      black,
+      patron,
+      9,
+    );
+    if (hair < 0.56) pipe(local(0, -0.083, 0.04), local(0, 0.05, 0.173), 0.039, black, patron, 5);
+    else if (hair > 0.72)
+      pipe(local(0, -0.025, 0.041), local(0, -0.098, -0.227), 0.095, black, patron);
+    for (const s of [-1, 1]) {
+      const raise = dice() < 0.36;
+      const shoulder = local(s * 0.145, 0, -0.242);
+      const elbow = local(s * (0.218 + 0.053 * dice()), 0.11, raise ? -0.018 : -0.536);
+      const fist = local(s * 0.252, 0.153, raise ? 0.273 : -0.727);
+      pipe(shoulder, elbow, 0.068, black, patron, 7);
+      pipe(elbow, fist, 0.048, black, patron, 7);
+      pipe(fist, add(fist, [0.018, 0, raise ? 0.082 : -0.082]), 0.057, black, patron, 7);
+      const ankle = local(s * 0.132, 0.06 * s, 0.08 - z);
+      lathe(
+        ankle,
+        unit([s * -0.041, 0.14, 1]),
+        [
+          [0, 0.063],
+          [0.38, 0.077],
+          [z - 0.844, 0.096],
+        ],
+        black,
+        patron,
+        7,
+      );
+    }
+  }
+  implant(lathe, pipe, surface.socket, surface.emitter, surface.iris);
+  const opaque = indices.length;
   lathe(
     g,
     up,
@@ -333,72 +441,9 @@ export function metalwork() {
       [0.011, 0],
     ],
     0x94827f,
-    drink,
+    surface.clear,
     44,
   );
-  lathe(
-    g,
-    up,
-    [
-      [0.011, 0.037],
-      [0.063, 0.04],
-      [0.068, 0.038],
-      [0.068, 0],
-    ],
-    0xf77816,
-    drink,
-    44,
-  );
-  for (let i = 0; i < 3; i++)
-    box(
-      [gx + 0.017 * Math.sin(i * 2), gy + 0.017 * Math.cos(i * 2), top + 0.068 + (i % 2) * 0.007],
-      0.023,
-      0.026,
-      0.02,
-      0xe9bf71,
-      ice,
-    );
-  for (const h of [0.013, 0.018, 0.079, 0.1])
-    pipe([gx, gy, top + h], [gx, gy, top + h + 0.0017], 0.0418 + 0.044 * h, silver, steel, 40);
 
-  // Silhouettes past the opening. Keep the counter clear for the retreat.
-  for (let i = 0; i < 42; i++) {
-    const x = (i % 2 ? 1 : -1) * (3.38 + dice() * 3.69);
-    const y = -0.66 - dice() * 3.92;
-    const z = 1.548 + dice() * 0.26;
-    const p: V = [x, y, z];
-    lathe(
-      p,
-      up,
-      [
-        [-0.92, 0.15],
-        [-0.72, 0.17],
-        [-0.41, 0.212],
-        [-0.243, 0.24],
-        [-0.17, 0.116],
-        [-0.09, 0.074],
-        [0.046, 0.099],
-        [0.131, 0.073],
-        [0.153, 0],
-      ],
-      black,
-      patron,
-      8,
-    );
-    for (const s of [-1, 1]) {
-      pipe([x + s * 0.101, y, z - 0.851], [x + s * 0.147, y - 0.07, 0.02], 0.105, black, patron, 7);
-      const elbow: V = [x + s * 0.28, y - 0.09, z - 0.533 + 0.37 * dice()];
-      pipe([x + s * 0.172, y, z - 0.254], elbow, 0.078, black, patron, 7);
-      pipe(
-        elbow,
-        [elbow[0] + 0.06, elbow[1] + 0.09, elbow[2] + (dice() > 0.62 ? 0.297 : -0.297)],
-        0.056,
-        black,
-        patron,
-        7,
-      );
-    }
-  }
-  implant(lathe, pipe, surface.socket, surface.emitter, surface.iris);
-  return { vertices: new Float32Array(vertices), indices: new Uint32Array(indices) };
+  return { opaque, vertices: new Float32Array(vertices), indices: new Uint32Array(indices) };
 }

@@ -14,6 +14,7 @@ export type Clip = keyof typeof lengthOf;
 export type Moment = {
   clip: Clip;
   title?: boolean;
+  talk?: boolean;
   /** Local time in the clip and continuous time in the room, seconds. */
   t: number;
   clock: number;
@@ -36,7 +37,8 @@ export const ease = (a: number, b: number, t: number) => {
 export const beat = (t: number, a: number, b: number, rise = 0.15, fall = rise) =>
   ease(a, a + rise, t) * (1 - ease(b, b + fall, t));
 
-export function lineAt({ clip, t, alone, first, door }: Moment) {
+export function lineAt({ clip, t, alone, first, door, talk }: Moment) {
+  if (talk && t < 0.9 && clip !== "draw") return ["Ember", "Easy, Krail."] as const;
   switch (clip) {
     case "enter":
       if (t >= 2.74 && t < 6.18) return ["Krail", "Last hand on that rail, I kept."] as const;
@@ -51,7 +53,7 @@ export function lineAt({ clip, t, alone, first, door }: Moment) {
       if (t >= 3.96 && t < 5.65) return ["Krail", "Pin?"] as const;
       break;
     case "warn":
-      if (t >= 0.4 && t < 2.81) return ["Krail", "That was your chance."] as const;
+      if (t >= 0.941 && t < 2.81) return ["Krail", "That was your chance."] as const;
       break;
     case "draw":
       if (t < 1.58 && !first && !door) return ["Krail", "Time’s up."] as const;

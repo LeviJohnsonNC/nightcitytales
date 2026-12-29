@@ -57,7 +57,7 @@ function block({ you, krail, pin }: Tableau, m: Moment, n: number): Lens {
       1.231 - 0.131 * r + 0.523 * n,
     ],
     target: [-0.003, -0.003, 1.585 - 0.128 * r],
-    height: 1.896 - 0.816 * r + 1.291 * n,
+    height: 2.025 - 0.882 * r + 1.419 * n,
     x: 0.458 + 0.038 * n,
     y: 0.48 - 0.1 * n,
     focus: krail.eye,
@@ -84,9 +84,9 @@ function block({ you, krail, pin }: Tableau, m: Moment, n: number): Lens {
       return {
         eye: [0.106 - 0.155 * r, -0.154, 1.333 - 0.065 * r],
         target: hand,
-        height: 0.232 + 0.59 * n,
+        height: 0.28 + 0.53 * n,
         x: 0.394 + 0.013 * n,
-        y: 0.463 - 0.072 * n,
+        y: 0.532 - 0.091 * n,
         roll: -0.094 + 0.045 * r,
         focus: mix([-0.092, 0.47, 1.12], hand, ease(7.23, 7.85, t)),
         key: [0.28, -0.23, 1],
@@ -94,8 +94,23 @@ function block({ you, krail, pin }: Tableau, m: Moment, n: number): Lens {
     }
     return hero(ease(8.11, 11.79, t) + Math.sin(Math.max(0, t - 11.69) * 0.51) * 0.083);
   }
+  // Match Ember's stare to the resolving look. A failed Facedown
+  // catches the blink at precisely the same stage of the move.
+  if ((clip === "win" || clip === "split" || clip === "warn") && t < 0.865) {
+    const p = ease(-0.19, 1.24, t);
+    if (m.talk) return hero(0.83, p * 0.61);
+    return {
+      eye: [0.115 - 0.058 * p, -0.212 + 0.054 * p, 1.615 + 0.032 * p],
+      target: add(you.eye, [0, 0, 0.004]),
+      height: 0.192 - 0.052 * p + 0.194 * n,
+      x: 0.419 + 0.053 * n,
+      y: 0.453 - 0.053 * n,
+      roll: -0.045 + 0.051 * p,
+      key: [0.761, -0.24, 0.421],
+      aperture: 0.59,
+    };
+  }
   if (clip === "win") {
-    if (t < 0.87) return hero(1, ease(0, 1.35, t));
     if (t < 2.67) return heavy(1 - ease(0.71, 3.5, t), 1 - ease(1.05, 2.67, t));
     if (t < 5.61) {
       const r = ease(2.06, 6.49, t);
@@ -113,7 +128,6 @@ function block({ you, krail, pin }: Tableau, m: Moment, n: number): Lens {
     return hero(0.49 + 0.151 * Math.sin((clock - 5.61) * 0.51));
   }
   if (clip === "split") {
-    if (t < 0.88) return hero(1, ease(0, 1.24, t));
     if (t < 1.956) return lookout(ease(0.73, 2.1, t));
     if (t < 4.19) {
       const r = ease(1.45, 4.61, t);
@@ -129,10 +143,20 @@ function block({ you, krail, pin }: Tableau, m: Moment, n: number): Lens {
     }
     return heavy(0.18 + 0.34 * ease(3.61, 6.44, t) + 0.069 * Math.sin(0.72 * t));
   }
-  if (clip === "warn") return heavy(0.52 + 0.45 * ease(-0.46, 3, t), 0.18);
+  if (clip === "warn") return heavy(0.72 + 0.27 * ease(0.64, 3, t), 0.69 - 0.54 * ease(1, 2.95, t));
   if (clip === "flee") return group(1 - ease(0, 2.87, t));
   if (first && t < 0.938) return hero(0.635, 0.61);
-  if (t < 1.11 && !first) return heavy(0.84, 0.53 + 0.43 * ease(-0.35, 1.08, t));
+  if (t < 1.11 && !first) {
+    const r = ease(-0.36, 1.35, t);
+    return {
+      ...heavy(0.94),
+      height: 0.31 - 0.079 * r + 0.194 * n,
+      y: 0.433 - 0.047 * n,
+      target: krail.eye,
+      eye: [-0.467, -0.255 - 0.12 * r, 1.581 + 0.04 * r],
+      roll: 0.033 - 0.09 * r,
+    };
+  }
   if (t < 2.08 && !m.door && !first) {
     const r = ease(1.13, 2.05, t);
     return {
