@@ -21,6 +21,7 @@ import {
   type Json,
 } from "@/lib/backend";
 import { castMemberFrom, markDealtWith } from "./castSeeding";
+import { upAndAbout } from "./friendState";
 import { acquaintanceOf, keyOf } from "./people";
 
 export const HOME_GUESTS_FLAG = "home_guests";
@@ -50,7 +51,7 @@ export const guestsNow = (
   clock: { day: number; minute: number },
   npcs: readonly CampaignNpc[],
 ): AtHomeGuests => {
-  const alive = new Set(callersOf(npcs).map((c) => c.key));
+  const alive = new Set(callersOf(upAndAbout(npcs, clock.day)).map((c) => c.key));
   return {
     kept,
     here: home.here

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  canGetCloser,
+  furthestWith,
   FAVOUR_EVERY,
   favourFor,
   favourWait,
@@ -42,12 +42,20 @@ describe("coming to trust somebody", () => {
       for (const b of MOMENTS) if (a !== b) expect(stepFor([a, b])).toBe("trust");
   });
 
-  it("is the friend and nobody else yet", () => {
-    expect(["friend", "enemy", "fixer", "ripperdoc", undefined].map(canGetCloser)).toEqual([
-      ...[true, false, false, false, false],
+  it("goes to the end with the friend, part of the way with a stranger, and nobody else yet", () => {
+    expect(["friend", "met", "enemy", "fixer", "ripperdoc", undefined].map(furthestWith)).toEqual([
+      ...["bleed", "trust", null, null, null, null],
     ]);
+    expect(stepFor(MOMENTS, "trust")).toBe("trust");
     expect(troubleFrom("friend")).toBeLessThanOrEqual(3);
     expect(troubleFrom("enemy")).toBeNull();
+  });
+
+  it("takes four for the last step with their own trouble among them, and five without", () => {
+    expect(stepFor(["word", "secret", "trouble"])).toBe("trust");
+    expect(stepFor(["word", "secret", "trouble", "job"])).toBe("bleed");
+    expect(stepFor(["word", "secret", "evening", "job"])).toBe("trust");
+    expect(stepFor(["word", "secret", "evening", "job", "fight"])).toBe("bleed");
   });
 
   it("never goes back a step", () => {
@@ -58,9 +66,11 @@ describe("coming to trust somebody", () => {
     const said = [
       ...MOMENTS.map((m) => momentSays(m, "Wren")),
       ...STEPS.map((s) => stepName(s)),
-      stepSays("trust", "Wren"),
-      stepForGm("trust")!.is,
-      stepForGm("trust")!.cue,
+      ...(["trust", "bleed"] as const).flatMap((step) => [
+        stepSays(step, "Wren"),
+        stepForGm(step)!.is,
+        stepForGm(step)!.cue,
+      ]),
     ];
     said.forEach(plain);
     for (const s of said) expect(s).not.toMatch(/\d/);
@@ -73,7 +83,18 @@ describe("coming to trust somebody", () => {
     for (const had of [[], ["word"], ["secret"], ["trouble"]] as const)
       for (const wouldVisit of [true, false])
         plain(hintFor({ ...base, had: [...had], wouldVisit })!);
-    expect(hintFor({ ...base, step: "trust", had: ["word", "secret"] })).toBeNull();
+    // Whatever they have had, short of the end of it.
+    for (let i = 0; i < 1 << MOMENTS.length; i++) {
+      const had = MOMENTS.filter((_, n) => i & (1 << n));
+      for (const met of [true, false]) {
+        const most = met ? ("trust" as const) : ("bleed" as const);
+        const step = stepFor(had, most);
+        const hint = hintFor({ ...base, step, had, met, most, wouldVisit: true });
+        if (step === most) expect(hint).toBeNull();
+        else plain(hint!);
+        if (met) expect(hint ?? "").not.toMatch(/doesn't talk about|need you/);
+      }
+    }
     expect([0, -1].map(wentCold)).toEqual([false, true]);
   });
 

@@ -323,10 +323,10 @@ describe("somebody who came with them", () => {
     s = but(s, "mate", { down: true, hp: 0, tile: beside(s, youIn(s).tile) });
     const { s: up, events } = run(s, [{ kind: "help", targetId: "mate" }]);
     expect(events[0]).toMatchObject({ type: "raise", id: "you", targetId: "mate" });
-    expect(up.fighters["mate"]).toMatchObject({ down: false, beyond: true });
+    expect(up.fighters["mate"]).toMatchObject({ down: false, raised: true, beyond: false });
     expect(up.mate!.actions).toBe(0);
     const again = but({ ...up, actions: 2 }, "mate", { down: true, hp: 0 });
-    expect(refusal(again, { kind: "help", targetId: "mate" })).toMatch(/no getting them up/);
+    expect(refusal(again, { kind: "help", targetId: "mate" })).toMatch(/not getting up again/);
   });
   it("is not the end of it when they go down", () => {
     const s = safe(begin());

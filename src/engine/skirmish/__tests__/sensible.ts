@@ -1,0 +1,132 @@
+/** Somebody who plays a fight the way most people would: shoots at whoever they are likeliest to
+ * hit, gets behind something, and goes back for whoever is on the floor. For measuring with. */
+import type { RNG } from "../../types";
+import {
+  act,
+  beside,
+  bleeding,
+  gunIn,
+  groundOf,
+  lend,
+  mateReady,
+  pairNeeds,
+  pairWith,
+  reachOf,
+  refusal,
+  shieldFrom,
+  shotOdds,
+  sees,
+  standing,
+  youIn,
+  type MateAction,
+  type Skirmish,
+  type SkirmishAction,
+  type SkirmishEvent,
+} from "..";
+
+export type Habits = { pairs?: boolean; saves?: boolean };
+const OPEN = { none: 2.2, half: 0.9, full: 0.2 };
+
+/** What standing somewhere is worth: a shot at somebody from it, and how few have one back. */
+function worth(s: Skirmish, tile: Skirmish["door"]) {
+  const you = { ...youIn(s), tile };
+  const ground = groundOf(s.arena, s.cover);
+  const foes = standing(s, "them");
+  const shot = Math.max(0, ...foes.map((f) => shotOdds(s, you, f)?.tenths ?? 0));
+  const open = foes.reduce(
+    (n, f) => n + (sees(ground, f.tile, tile) ? OPEN[shieldFrom(ground, tile, f.tile).level] : 0),
+    0,
+  );
+  const near = Math.min(
+    ...foes.map((f) => Math.hypot(f.tile.col - tile.col, f.tile.row - tile.row)),
+  );
+  return shot * 0.9 - open - (shot ? 0 : near * 0.35);
+}
+export function sensible(s: Skirmish, { pairs = true, saves = true }: Habits = {}): SkirmishAction {
+  const can = (a: SkirmishAction) => !refusal(s, a);
+  const you = youIn(s);
+  const foes = standing(s, "them");
+  const [hurt] = saves ? bleeding(s) : [];
+  if (hurt) {
+    const help = { kind: "help", targetId: hurt.id } as const;
+    if (can(help)) return help;
+    // Beside them already, and too late in the turn for it: stay there.
+    if (!beside(you.tile, hurt.tile)) {
+      const near = [...reachOf(s, you, 6).values()]
+        .filter((r) => beside(r.tile, hurt.tile))
+        .sort((a, b) => a.cost - b.cost)[0];
+      const field = reachOf(s, you, s.actions);
+      const on = [...field.values()]
+        .filter((r) => r.cost)
+        .sort(
+          (a, b) =>
+            Math.hypot(a.tile.col - hurt.tile.col, a.tile.row - hurt.tile.row) -
+              Math.hypot(b.tile.col - hurt.tile.col, b.tile.row - hurt.tile.row) || a.cost - b.cost,
+        )
+        .find((r) => !near || beside(r.tile, hurt.tile) || r.cost <= you.move);
+      if (near && on && can({ kind: "move", to: on.tile })) return { kind: "move", to: on.tile };
+    }
+  }
+  for (const f of foes)
+    if (can({ kind: "takedown", targetId: f.id })) return { kind: "takedown", targetId: f.id };
+  const friend = pairs ? pairWith(s) : null;
+  if (friend) {
+    if (!pairNeeds(friend.role)) {
+      const poorly = you.hp < you.hpMax * 0.6;
+      if (poorly && can({ kind: "pair" })) return { kind: "pair" };
+    } else {
+      const best = foes
+        .map((f) => ({ f, odds: shotOdds(s, you, f)?.tenths ?? 0 }))
+        .filter(({ f, odds }) => odds >= 5 && f.hp > 8 && can({ kind: "pair", targetId: f.id }))
+        .sort((a, b) => b.f.hp - a.f.hp)[0];
+      if (best) return { kind: "pair", targetId: best.f.id };
+    }
+  }
+  const gun = gunIn(you);
+  const shots = foes
+    .flatMap((f) => {
+      const a = { kind: "shoot", targetId: f.id } as const;
+      const odds = gun && can(a) ? shotOdds(s, you, f) : null;
+      return odds ? [{ a, score: odds.tenths + (f.hp < 12 ? 1.5 : 0), tenths: odds.tenths }] : [];
+    })
+    .sort((a, b) => b.score - a.score);
+  if (shots[0] && shots[0].tenths >= (s.moved ? 2 : 5)) return shots[0].a;
+  if (gun && !you.loaded[you.gun] && can({ kind: "reload" })) return { kind: "reload" };
+  if (!s.moved && s.actions > 0) {
+    const here = worth(s, you.tile);
+    const to = [...reachOf(s, you, 1).values()]
+      .filter((r) => r.cost)
+      .map((r) => ({ to: r.tile, score: worth(s, r.tile) - r.cost * 0.03 }))
+      .sort((a, b) => b.score - a.score)[0];
+    if (to && to.score > here + 0.3 && can({ kind: "move", to: to.to }))
+      return { kind: "move", to: to.to };
+  }
+  if (shots[0]) return shots[0].a;
+  for (const f of foes)
+    if (can({ kind: "strike", targetId: f.id })) return { kind: "strike", targetId: f.id };
+  return s.actions > 0 && !you.hunkered && !s.lent ? { kind: "hunker" } : { kind: "end" };
+}
+/** All of it, from here to the end, with everything that happened. */
+export function playedOut(start: Skirmish, rng: RNG, habits: Habits = {}, rounds = 40) {
+  let s = start;
+  const all: SkirmishEvent[] = [];
+  const step = (a: SkirmishAction) => {
+    const { state, events } = act(s, a, rng);
+    s = state;
+    all.push(...events);
+  };
+  while (!s.outcome && s.round < rounds) {
+    for (let n = 0; n < 9 && !s.outcome && s.actions > 0; n++) {
+      const a = sensible(s, habits);
+      if (a.kind === "end") break;
+      step(a);
+    }
+    for (let n = 0; n < 5 && !s.outcome && mateReady(s); n++) {
+      const does = sensible(lend(s), habits);
+      if (does.kind === "end" || refusal(s, { kind: "mate", does: does as MateAction })) break;
+      step({ kind: "mate", does: does as MateAction });
+    }
+    if (!s.outcome) step({ kind: "end" });
+  }
+  return { state: s, events: all };
+}

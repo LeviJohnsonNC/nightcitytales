@@ -136,7 +136,9 @@ met by chance is a `campaign_npcs` row with `data.met` (`acquaintanceOf`): not o
 dossier, and left out of anything that reads the cast by role. How far the player and somebody have come is `engine/closer.ts` over `people-closer.json` (`houseRule: true`), measured by
 `campaign/closer.ts` off rows that are there anyway and written once (`grew_closer`); what a trusted friend does once a week is
 `life/friendOps.ts` ([how](docs/one-gm.md), "Somebody who trusts them"). It is a count of things that happened, not a feeling, the GM
-never gives it out, and no number of it is shown. It never sets an amount: prices come off the venue's menu,
+never gives it out, and no number of it is shown. Who is laid up in a bed and who is turning on the player is `campaign/friendState.ts`
+(`data` on their own row): ask `upAndAbout` before putting anybody in a fight, a job or a kitchen, and nobody turns without a cause
+the player did, a warning they saw and days to answer it (`engine/turning.ts`). The GM never sets an amount: prices come off the venue's menu,
 or the everyday list elsewhere; what the player pays is a figure they typed; and what a
 won roll turns up, who resists it and how long it took are `engine/lifeGm.ts` over
 `life-gm.json` (`houseRule: true`). A roll states what winning and losing mean
@@ -246,7 +248,8 @@ and a Role move at a Rank is `roleMoveOf(who, rank)`, never `roleMoves` read str
 pocket or folded into an arm is one Items button: a row in `items` and `kit.items`, a case in `items.ts`, words in
 `skirmishGear.ts` and a picture in `stage/pockets.ts`; what is always working is a row in `kit.traits`, asked for by
 name where it counts. What a fight is about, besides who is left standing, is `goals.ts`: meeting it ends the fight,
-missing it never does. A boss is `bosses.ts`, and whoever came with the player is `mate.ts` (`lend` puts them where
+missing it never does. A boss is `bosses.ts`, and whoever is with the player is `mate.ts`: down is a count of turns (`bleeding`) and only the count kills, their move for two is
+`pairs.ts`, what they say is `banter.ts`, and `stage/beside.ts` tells all of it (`lend` puts them where
 the player stands, so every rule and button is the same one). A place is a floor drawn in text (`clubFloor.ts`) and a row in `skirmishPlaces.ts`. A limb
 coming off is a picture and never a rule.
 

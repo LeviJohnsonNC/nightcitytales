@@ -983,6 +983,23 @@ describe("earning eddies in Life", () => {
     expect(types()).not.toContain("check_prompt");
   });
 
+  it("borrows nothing off somebody in a hospital bed", async () => {
+    db = freshDb({ location: "g6", eurobucks: 0 });
+    await loadLife(CAMPAIGN_ID);
+    const friend = db.npcs[0]!;
+    friend.disposition = 2;
+    const { day } = db.campaign;
+    const up = friend.data as object;
+    friend.data = { ...up, laidUp: { at: "g1", day, until: day + 3 } } as never;
+    const borrowed = pitch({ needs: "borrow", contact: friend.npc_id ?? friend.name });
+    turns = [borrowed, borrowed];
+    await say("I borrow a friend's rig to keep the crowd here for pay.");
+    expect(types()).not.toContain("check_prompt");
+    friend.data = up as never;
+    await say("I borrow a friend's rig to keep the crowd here for pay.");
+    expect(types()).toContain("check_prompt");
+  });
+
   it("can sell an unsuggested style consultation for tips under the GM's alternate skill spelling", async () => {
     turns = [pitch({ payer: "crowd", skill: "wardrobe_and_style" }), said()];
     await say("I help the people in line pull a look together for tips.");

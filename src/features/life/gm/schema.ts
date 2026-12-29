@@ -2,6 +2,7 @@
  *
  * The browser never sees a person's private profile or the prompt. It sends what
  * the campaign knows, and gets prose plus things the engine can act on. */
+import type { CloserStep } from "@/engine/closer";
 import { z } from "zod";
 import type { GmNotes, GmStakes, TurnProvenance } from "@/engine/ledger";
 import { CROWDS, FIGHT_AIMS, FIGHTER_KINDS } from "@/engine/lifeFight";
@@ -448,6 +449,8 @@ export const askSchema = z
               ])
               .optional(),
             lately: line.optional(),
+            /** What has become of them: a hospital bed, or that they are turning on the player. */
+            now: line.optional(),
             /** How far the two of them have come, which only the game counts. */
             trust: z
               .object({
@@ -598,5 +601,5 @@ export type GmAnswer = {
   people: PeopleSaid & { numbers: { who: string; name: string; is: string }[] };
   provenance: TurnProvenance;
   /** Somebody who has just shown the player, for the first time, that they trust them. */
-  showed?: { who: string; name: string };
+  showed?: { who: string; name: string; step: CloserStep };
 };

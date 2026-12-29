@@ -84,6 +84,11 @@ export type Fighter = {
   breaches: number;
   /** Not enough left of them to get back up, or they have been got up once already. */
   beyond: boolean;
+  /** On the player's side, down, and with so many of the player's turns left. Without it,
+   * somebody who is down and not `beyond` will live. */
+  bleeding?: number;
+  /** They have been got back up once in this fight already. */
+  raised?: true;
   /** Told to give it up already, and what came of it: down, unhurt by it, and still here. */
   told?: boolean;
   gaveUp?: boolean;
@@ -270,9 +275,19 @@ export type Skirmish = {
   waves?: Wave[];
   omens?: Omen[];
   mate?: Mate;
+  /** Whoever would bleed for the player, and whether the two of them have done what they do. */
+  pair?: { id: string; used?: true; busy?: true };
+  /** Whoever has something to say while it goes on, what they have said, and when they last did. */
+  voices?: Voice[];
+  said?: string[];
+  spoke?: number;
   /** Whoever that is, is the one being told what to do: see `mate.ts`. Never saved. */
   lent?: { id: string; own: Own };
 };
+
+/** Somebody the player knows, what they are good at, and what the two of them have been through
+ * (`people-closer.json`'s moments), once they would say so. */
+export type Voice = { id: string; as: FriendRole; knows: string[] };
 
 /** Something to hit people with, and how good they are with it. */
 export type Arm = { blade: BladeId; hand: number };
@@ -383,7 +398,15 @@ export type SkirmishEvent =
   | { type: "pinned"; id: string; by: string }
   | { type: "freed"; id: string }
   /** `beyond`: there is no getting them back up. */
-  | { type: "down"; id: string; by: string; beyond: boolean }
+  | { type: "down"; id: string; by: string; beyond: boolean; bleeds?: number }
+  /** A turn less of what they had, that being the last of it, and somebody stopping it. */
+  | { type: "bleed"; id: string; left: number }
+  | { type: "lost"; id: string; left?: true }
+  | { type: "staunch"; id: string; targetId: string }
+  /** Two of them at once. What they do comes after it. */
+  | { type: "pair"; id: string; withId: string; as: FriendRole; targetId?: string }
+  /** Somebody says something. */
+  | { type: "word"; id: string; line: string }
   | {
       type: "blast";
       id: string;
@@ -613,6 +636,8 @@ export type SkirmishAction =
   | { kind: "work" }
   /** Get somebody of theirs up off the floor. */
   | { kind: "help"; targetId: string }
+  /** What two of them do together, on somebody where there is anybody to do it to. */
+  | { kind: "pair"; targetId?: string }
   /** Whoever came with them does it instead. */
   | { kind: "mate"; does: MateAction }
   | { kind: "end" };

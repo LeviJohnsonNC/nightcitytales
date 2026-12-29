@@ -26,3 +26,5 @@ export * from "./talk";
 export * from "./goals";
 export * from "./bosses";
 export * from "./mate";
+export * from "./pairs";
+export * from "./banter";

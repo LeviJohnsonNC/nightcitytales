@@ -29,6 +29,7 @@ import {
   type LifeIncomeSave,
 } from "@/lib/backend";
 import { travelTo } from "@/features/atlas/travel";
+import { upAndAbout } from "@/features/campaign/friendState";
 import { keyOf } from "@/features/campaign/people";
 import { notePlaceVisit } from "@/features/campaign/placeState";
 import type { GmAnswer } from "./gm/schema";
@@ -202,7 +203,7 @@ export async function takeLocalTurn(
     kit: bundle.inventory
       .filter((i) => i.quantity > 0 && i.condition !== "broken")
       .map((i) => i.item_id),
-    friends: bundle.npcs
+    friends: upAndAbout(bundle.npcs, bundle.clock.day)
       .filter((n) => {
         if (n.disposition <= 0 || n.status === "dead") return false;
         const relationship = bundle.closer.find((f) => f.key === keyOf(n));

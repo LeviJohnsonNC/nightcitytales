@@ -14,7 +14,7 @@ import { bladeOf, grenadeOf, gunOf, roundOf } from "@/engine/skirmish";
 import { crowdLine } from "@/engine/bystanders";
 import { goalSaid, thing } from "./goalWords";
 import { nameOf } from "./skirmishCast";
-import { INJURY } from "./skirmishGear";
+import { INJURY, pairOf } from "./skirmishGear";
 import { thingName } from "./roomModel";
 import { placeOf } from "./skirmishPlaces";
 
@@ -26,6 +26,8 @@ const landed = (i: Impact) =>
       : "miss";
 const dice = (all: Impact[]) =>
   all.map((i) => `rolled ${i.roll}, needed ${i.need}: ${landed(i)}`).join("; ");
+
+export const turnsLeft = (n: number) => `${n} ${n === 1 ? "turn" : "turns"}`;
 
 /** What people come in by, wherever this is. */
 const waysIn = ({ setup, exit }: Skirmish) =>
@@ -126,7 +128,29 @@ export function wordsFor(events: SkirmishEvent[], after: Skirmish): string[] {
       case "pinned":
         return [e.id === "you" ? "You are pinned." : `${who(e.id)} is pinned.`];
       case "down":
-        return [e.id === "you" ? "You are down." : `${who(e.id)} is down.`];
+        return [
+          e.id === "you"
+            ? "You are down."
+            : e.bleeds
+              ? `${who(e.id)} is down, and bleeding. ${turnsLeft(e.bleeds)} to get to them.`
+              : `${who(e.id)} is down.`,
+        ];
+      case "bleed":
+        return [`${who(e.id)} is bleeding. ${turnsLeft(e.left)} left.`];
+      case "lost":
+        return [
+          e.left
+            ? `You leave ${whom(e.id)} on the floor. They do not get out.`
+            : `Nobody gets to ${whom(e.id)} in time. They are gone.`,
+        ];
+      case "staunch":
+        return [`${did(e.id, "stop", "stops")} the bleeding. ${who(e.targetId)} will live.`];
+      case "pair":
+        return [
+          `You and ${whom(e.withId)}: ${pairOf(e.as).does(e.targetId ? whom(e.targetId) : "")}`,
+        ];
+      case "word":
+        return [`${who(e.id)}: “${e.line}”`];
       case "torch":
         return [
           `${did(e.id, "burn", "burns")} everything that way. ${e.hurt.length ? takes(e.hurt) : "Nobody was in it."}`,
@@ -252,7 +276,7 @@ export function wordsFor(events: SkirmishEvent[], after: Skirmish): string[] {
               : `${who(e.id)} burns ${whom(e.targetId)} from the inside for ${e.damage}.`,
         ];
       case "raise":
-        return [`${who(e.id)} gets ${whom(e.targetId)} back up, with ${e.hp} HP.`];
+        return [`${did(e.id, "get", "gets")} ${whom(e.targetId)} back up, with ${e.hp} HP.`];
       case "mend":
         return [`${who(e.id)} puts ${e.healed} HP back in ${whom(e.targetId)}.`];
       case "wreck":

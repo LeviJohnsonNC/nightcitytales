@@ -142,6 +142,8 @@ export type HauntPerson = {
   role: CastRole | "met";
   /** Their places. Given rather than derived, so a caller can override them. */
   haunts: string[];
+  /** In a bed there, at every hour. */
+  laidUp?: true;
 };
 
 /**
@@ -160,6 +162,7 @@ export function isAtHaunt(args: {
 }): boolean {
   const { person, placeKey, day, minute, seed } = args;
   if (!person.haunts.includes(placeKey)) return false;
+  if (person.laidUp) return true;
   const keeps = person.role === "met" ? KNOWN_PRESENCE : HAUNT_PRESENCE[person.role];
   const chance = keeps[partOfDay(minute)] ?? 0;
   if (chance <= 0) return false;
@@ -195,7 +198,8 @@ export function whoIsAt(input: WhoIsAtInput): HauntPerson | null {
   );
   if (!present.length) return null;
   // The six before anybody met by chance: theirs is the story that has somewhere to go.
-  const met = (p: HauntPerson) => Number(p.role === "met");
+  // And whoever is in a bed there before any of them: they are who the player came for.
+  const met = (p: HauntPerson) => Number(p.role === "met") - 2 * Number(!!p.laidUp);
   return present.sort((a, b) => met(a) - met(b) || a.key.localeCompare(b.key))[0] ?? null;
 }
 

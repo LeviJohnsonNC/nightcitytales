@@ -93,6 +93,8 @@ function every(s: Skirmish, kind: SkirmishAction["kind"]): SkirmishAction[] {
     case "wreck":
     case "topple":
       return [...dangersOf(s.arena).keys()].map((coverId) => ({ kind, coverId }));
+    case "pair":
+      return [{ kind }, ...foes.map((f) => ({ kind, targetId: f.id }))];
     case "help":
       return s.order.map((targetId) => ({ kind, targetId }));
     // Whatever they are told to do is one of the player's own, done by somebody else.
@@ -113,6 +115,7 @@ export function anything(s: Skirmish, rng: RNG): SkirmishAction {
     ...REST,
     ...(s.items ? (["item", "item"] as const) : []),
     ...(s.mate ? (["mate", "mate", "mate"] as const) : []),
+    ...(s.pair ? (["pair"] as const) : []),
     ...(s.goal?.work ? (["work", "work"] as const) : []),
     ...(s.order.some((id) => s.fighters[id]!.side === "you" && s.fighters[id]!.down)
       ? (["help"] as const)

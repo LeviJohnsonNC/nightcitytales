@@ -1,20 +1,34 @@
 {
   "houseRule": true,
-  "note": "How somebody comes to trust the player, and what they do for them once they do. Not a second dial for how they feel: a moment is something that happened, counted once, and a step is how many of them there have been. Only the roles listed are switched on.",
+  "note": "How somebody comes to trust the player, and what they do for them once they do. Not a second dial for how they feel: a moment is something that happened, counted once, and a step is how many of them there have been. Only the roles listed go all the way. Somebody met by chance goes as far as `met` says.",
   "roles": ["friend"],
   "trouble": {
     "note": "The first day somebody's own story is certain to start, by role. From then on each part of it comes on its day, whatever the dice said.",
-    "from": { "friend": 2 }
+    "from": {
+      "friend": 2
+    }
   },
   "steps": {
-    "know": { "name": "You know them", "needs": 0 },
+    "know": {
+      "name": "You know them",
+      "needs": 0
+    },
     "trust": {
       "name": "They trust you",
       "needs": 2,
       "says": "{name} trusts you",
       "gm": "trusts the player, and means it",
       "cue": "They have come to trust the player lately and have not shown it yet. If it fits anywhere in this scene, they do: something small and particular that only somebody they trust would get from them, out of what the two have been through. No speech about trust."
-    }
+    },
+    "bleed": {
+      "name": "They'd bleed for you",
+      "needs": 4,
+      "without": 5,
+      "says": "{name} would bleed for you",
+      "gm": "would bleed for the player, and both of them know it",
+      "cue": "They have come to the point where they would bleed for the player, and it has not been said yet. If it fits anywhere in this scene, it comes out: in one plain thing they do or say, out of what the two have been through, and awkwardly if that is how they are. No speech about friendship."
+    },
+    "note": "`needs` is how many different moments. For the last step one of them has to be their own trouble, or there have to be `without` of the others, for when that came and went without the player."
   },
   "moments": {
     "trouble": {
@@ -34,10 +48,12 @@
       "hint": "Have {name} over, and make it a good evening."
     },
     "fight": {
-      "did": "You and {name} stood in the same fight."
+      "did": "You and {name} stood in the same fight.",
+      "hint": "You haven't stood in the same fight yet, you and {name}. One will come."
     },
     "job": {
-      "did": "You and {name} finished a job together."
+      "did": "You and {name} finished a job together.",
+      "hint": "Bring {name} along on a job."
     }
   },
   "cold": "Things are bad between the two of you. Put that right first.",
@@ -71,6 +87,36 @@
       "says": "{name} comes when it's about to turn into a fight and stands beside you.",
       "minutes": 0,
       "gm": "will come and stand beside the player when it is about to turn into a fight"
+    }
+  },
+  "met": "trust",
+  "later": "{name} will need you for something before long. Be there for it.",
+  "laidUp": {
+    "note": "Days in a bed for somebody who went down on the player's side: once somebody got them up or stopped the bleeding, and when the fight ended with them still on the floor.",
+    "saved": 3,
+    "floor": 5
+  },
+  "turning": {
+    "note": "Somebody who trusted the player going over to the other side. Never for feelings alone: there has to be something the player did. `bottom` is how badly they have to feel, `days` how long there is to answer the warning, `back` how well they have to feel again before somebody who has turned lets it go, `due` the days until they come for the player over it.",
+    "bottom": -2,
+    "days": 4,
+    "back": 0,
+    "due": 1,
+    "causes": {
+      "word": "You told {name} you would do something, and you didn't.",
+      "harm": "You put {name} on the floor.",
+      "caught": "{name} got badly hurt in your fight, and had no part in it."
+    },
+    "warned": {
+      "title": "{name} is about done with you",
+      "says": "{cause} Put it right by day {by}, or {name} is somebody else's friend."
+    },
+    "turned": {
+      "title": "{name} has turned on you",
+      "says": "{name} has gone over to the other side."
+    },
+    "mended": {
+      "says": "{name} has let it go."
     }
   }
 }

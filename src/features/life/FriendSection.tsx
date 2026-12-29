@@ -15,13 +15,23 @@ import type { Asking, HudPerson } from "./hud/PeopleStrip";
 const KICKER = "font-mono text-[11px] uppercase tracking-[0.18em] text-text-dim";
 
 export function FriendSection({ page, asking }: { page: FriendPage; asking?: Asking | undefined }) {
-  const { been, offer, hint } = page;
+  const { been, offer, hint, now } = page;
   const said = asking?.said?.key === page.key ? asking.said : null;
   return (
     <div className="space-y-4 pt-3">
       <p className={cn("text-base font-bold", page.trusts ? "text-accent" : "text-foreground")}>
         {page.step}
       </p>
+      {now && (
+        <p
+          className={cn(
+            "border-l-2 px-3 py-2 text-sm",
+            now.bad ? "border-ember bg-ember/10" : "border-accent bg-accent/5",
+          )}
+        >
+          {now.says}
+        </p>
+      )}
       {been.length > 0 && (
         <div className="space-y-1.5">
           <p className={KICKER}>What you've been through</p>
@@ -60,6 +70,24 @@ export function FriendSection({ page, asking }: { page: FriendPage; asking?: Ask
   );
 }
 
+/** Somebody who trusted the player and is about done with them: there until it is answered. */
+export function WarnedCard({
+  of,
+}: {
+  of: { key: string; name: string; title: string; says: string };
+}) {
+  const npc = findNpc(of.name);
+  return (
+    <aside className="life-trust" data-bad aria-label={of.title}>
+      {npc && <img {...npcArtwork(npc)} sizes="72px" alt="" />}
+      <div>
+        <p className="life-trust-says">{of.title}</p>
+        <p>{of.says}</p>
+      </div>
+    </aside>
+  );
+}
+
 /** Under the scene it happened in, and gone with the next one. */
 export function TrustCard({
   events,
@@ -77,7 +105,9 @@ export function TrustCard({
           const grew = e.seq > after && e.type === "grew_closer" ? readGrewCloser(e.data) : null;
           return !!grew && "shown" in grew;
         });
-  const who = row && readGrewCloser(row.data)?.who;
+  const grew = row && readGrewCloser(row.data);
+  const who = grew?.who;
+  const step = grew && "shown" in grew ? grew.shown : null;
   const person = people.find((p) => p.key === who);
   if (!row || !person) return null;
   const npc = findNpc(person.name);
@@ -87,7 +117,11 @@ export function TrustCard({
       {npc && <img {...npcArtwork(npc)} sizes="72px" alt="" />}
       <div>
         <p className="life-trust-says">{row.summary}</p>
-        {offer && <p>{offer.says} Once a week, from Contacts.</p>}
+        {step === "bleed" ? (
+          <p>If it comes to a fight with them beside you, the two of you have one move together.</p>
+        ) : (
+          offer && <p>{offer.says} Once a week, from Contacts.</p>
+        )}
       </div>
     </aside>
   );

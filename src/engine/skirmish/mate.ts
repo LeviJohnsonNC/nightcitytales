@@ -8,7 +8,7 @@ import { SKIRMISH } from "./rules";
 import type { Turn } from "./turn";
 import type { Fighter, Mate, MateAction, Skirmish, SkirmishAction, SkirmishEvent } from "./types";
 import { beside } from "./odds";
-import { youIn } from "./who";
+import { flies, youIn } from "./who";
 
 const M = SKIRMISH.mates;
 /** Everything on a fight that is the player's and nobody else's. */
@@ -17,7 +17,7 @@ const OWN = [
   ...(["special", "aware", "spare", "items", "traits", "handy", "care", "coat", "popped"] as const),
   ...(["launcher", "quick", "locked", "hidden", "glimpsed", "luck", "quiet", "talk"] as const),
   ...(["rank", "injury", "numb", "stood", "ward", "extra", "sure", "arms", "grenades"] as const),
-  ...(["scope", "stash", "exit", "tally"] as const),
+  ...(["scope", "stash", "exit", "tally", "pair"] as const),
 ];
 export type Own = Partial<Pick<Skirmish, (typeof OWN)[number]>>;
 /** The parts of a fight with somebody's name in them. */
@@ -131,6 +131,48 @@ export function mateRefusal(state: Skirmish, does: MateAction): string | null {
   return CAN.includes(does.kind) ? null : "That is for you to do.";
 }
 
+const B = SKIRMISH.bleeding;
+/** Whether going down could be the end of them, if nobody gets there. Everybody else has
+ * whatever happens to them happen there and then. */
+export const bleeds = (f: Fighter) =>
+  f.side === "you" && f.role !== "you" && f.role !== "turret" && f.role !== "officer" && !flies(f);
+/** Down, and how long they have. Somebody who has only been put to sleep has all day. */
+export function fallen(f: Fighter, spares: boolean) {
+  // In a fight saved before anybody could bleed, that they had been up once was put like this.
+  if (f.beyond) f.raised = true;
+  f.beyond = false;
+  if (!spares) f.bleeding = f.raised ? B.again : B.first;
+}
+/** A turn goes by. */
+export function bleedOut(turn: Turn) {
+  for (const f of Object.values(turn.state.fighters)) {
+    if (!f.down || !f.bleeding) continue;
+    f.bleeding--;
+    if (f.bleeding) turn.say({ type: "bleed", id: f.id, left: f.bleeding });
+    else lost(turn, f);
+  }
+}
+function lost(turn: Turn, f: Fighter, left?: true) {
+  delete f.bleeding;
+  f.beyond = true;
+  turn.say({ type: "lost", id: f.id, ...(left && { left }) });
+}
+/** Whoever still needs somebody to get to them. */
+export const bleeding = (state: Pick<Skirmish, "fighters" | "order">) =>
+  state.order.map((id) => state.fighters[id]!).filter((f) => f.down && !!f.bleeding);
+/** The player is out of the door, and nobody is coming for whoever is on the floor. */
+export function leftBehind(turn: Turn) {
+  for (const f of bleeding(turn.state)) lost(turn, f, true);
+}
+/** What seeing to somebody takes: getting them up is most people's whole turn. */
+export const helpCost = (state: Skirmish, them: Fighter) =>
+  them.down &&
+  !them.raised &&
+  youIn(state).role !== "sawbones" &&
+  (state.lent || state.who !== "medtech")
+    ? M.cost
+    : 1;
+
 /** Whether somebody could be seen to by whoever's turn it is, and what that would come to. */
 export function helpRefusal(state: Skirmish, id: string): string | null {
   const you = youIn(state);
@@ -138,7 +180,11 @@ export function helpRefusal(state: Skirmish, id: string): string | null {
   if (!them || them.side !== "you" || them.id === "you" || them.role === "turret")
     return "Not them.";
   if (!beside(you.tile, them.tile)) return "Get right beside them first.";
-  if (them.down) return them.beyond ? "There is no getting them up again." : null;
+  if (them.down) {
+    if (them.beyond) return "They are gone.";
+    if (them.raised && !them.bleeding) return "They will live. They are not getting up again.";
+    return state.actions < helpCost(state, them) ? "That takes your whole turn." : null;
+  }
   if (you.role !== "sawbones") return "They are on their feet.";
   if (!state.mate?.uses) return "They have nothing left in the bag.";
   return them.hp < them.hpMax ? null : "They're not hurt.";
@@ -146,9 +192,14 @@ export function helpRefusal(state: Skirmish, id: string): string | null {
 export function doHelp(turn: Turn, id: string) {
   const { state, you } = turn;
   const them = state.fighters[id]!;
+  turn.spend(helpCost(state, them));
+  if (them.down && them.raised) {
+    delete them.bleeding;
+    return turn.say({ type: "staunch", id: you.id, targetId: id });
+  }
   if (them.down) {
     turn.getUp(them, M.raises);
-    them.beyond = true;
+    them.raised = true;
     // On their feet, and not much more, until the next turn.
     them.staggered = false;
     if (state.mate?.id === id) state.mate = { ...state.mate, actions: 0 };
