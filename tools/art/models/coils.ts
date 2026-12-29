@@ -21,7 +21,8 @@ export function coils(m: Sculpt, long: boolean) {
     const amount = (long ? 25 : 8) + 10 * rand() - 6 * t;
     const p = add(above(a, y, amount), [long ? 9 : 0, 1, -7 * t * t]);
     const r = (long ? 18 : 10) * (1.18 + rand() * 0.42 - 0.3 * t);
-    if (i % 2 || i < 10) globe(m, p, [r, r * 0.9, r * 1.03], "coil", rand() * 0.24, rand(), 10, 8);
+    if (i % 2 || i < 10)
+      globe(m, p, [r * 0.93, r * 0.84, r * 0.96], "coil", rand() * 0.24, rand(), 10, 8);
     const h = 1 - smooth(0, 0.9, t);
     const dir = unit(add(d, [0, 0, 0.24 + h]));
     const q = add(p, mul(dir, r * 0.81));
@@ -29,18 +30,28 @@ export function coils(m: Sculpt, long: boolean) {
     const axis: V = [Math.cos(a), -Math.sin(a), 0];
     const offset = rand() * TAU;
     function strand(u: number) {
-      const b = offset + u * 11.6 * k;
-      const shape = Math.cos(b) * r * 0.83;
+      const b = offset + u * 11.6 * k + 0.37 * Math.sin(7 * u + offset);
+      const shape = Math.cos(b) * r * 0.74 + 0.19 * r * Math.sin(2 * b);
       return add(
         q,
         add(mul(axis, shape), [
-          1.4 * d[0] * Math.sin(b),
-          1.4 * d[1] * Math.sin(b),
+          0.32 * r * d[0] * Math.sin(b),
+          0.32 * r * d[1] * Math.sin(b),
           r * (0.9 - 1.6 * u + 0.59 * Math.sin(b)),
         ]),
       );
     }
-    lock(m, rand, strand, dir, r * 0.41, i % 6 == 0 ? 0.89 : 0.05, [0, 0, 3], 17, true);
+    lock(
+      m,
+      rand,
+      strand,
+      dir,
+      r * 0.33,
+      i % 6 == 0 ? 0.72 : 0.05,
+      [0, 0, 3],
+      m.room ? 17 : 23,
+      true,
+    );
   }
   // Ease the transition from short shaved hair to the upward-growing curls.
   for (let i = 0; i < 52; i++) {
@@ -95,7 +106,7 @@ export function coils(m: Sculpt, long: boolean) {
       w,
       i % 7 === 1 ? 0.9 : rand() * 0.24,
       [2, 0, -22],
-      30,
+      m.room ? 30 : 41,
       true,
     );
     if (!m.room) {

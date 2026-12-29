@@ -1,7 +1,7 @@
 import { add, type V } from "@/features/play/people/frames";
 import { scalp } from "./head";
 import { spline } from "./weft";
-import { type Sculpt, type Finish, lerp, smooth, bell } from "./mesh";
+import { type Sculpt, type Finish, lerp, smooth, bell, section } from "./mesh";
 
 /** The thin temple terminal and the jaw brace are mounted on the
  * head itself. Leave the lips and the line of the brow free to move. */
@@ -155,4 +155,68 @@ export function inlays(m: Sculpt, surface = scalp) {
   for (const x of [39, 41, 43, 45, 47]) m.stud("ink", [x, 102.25, 1604], [0.58, 0.67, 2.49], {}, 8);
 
   m.cast = true;
+}
+
+/** A flush temple rail. The first coordinate runs back around the skull,
+ * so the rear fork can reach the ear without stretching a front projection.
+ * Keep the two screws and the inset light above the moving eyebrow. */
+export function opticRail(m: Sculpt, side: number, surface: typeof scalp) {
+  // Sweep around the temple, row, and half width across the bend.
+  const stations = [
+    [0, 0.992, 301, 0.001, 4.7],
+    [1, 1.025, 301, 0.008, 8.6],
+    [2, 1.123, 315, 0.011, 7.4],
+    [3, 1.202, 327, 0.016, 7.3],
+    [4, 1.276, 357, 0.022, 4.6],
+    [5, 1.322, 371, 0.018, 3.6],
+    [6, 1.328, 404, 0.009, 0.4],
+  ];
+  const at = (a: number, row: number, height: number): V =>
+    add(surface(side * a, row), [side * height * Math.sin(a), height * Math.cos(a), 0]);
+  const strip = (u: number, t: number, h: number) => {
+    const read = (i: number) => section(stations, u, i, 0);
+    return at(read(1) - read(3) * t, read(2) + read(4) * t, h);
+  };
+  // Black gasket and bevel. The long edge runs from etched metal at
+  // the brow down to the narrow return in front of the ear.
+  for (const backing of [true, false]) {
+    m.patch(
+      backing ? "ink" : "brushed",
+      15,
+      6,
+      (x, t) => {
+        const u = 6 * x;
+        const edge = Math.abs(2 * t - 1);
+        const end = smooth(0, 0.73, Math.min(u, 6 - u));
+        const inset = smooth(0.57, 1, edge);
+        const h = backing ? 0.56 - 1.17 * inset : 0.44 + end * (1.12 - 0.64 * inset);
+        return {
+          p: strip(u, (2 * t - 1) * (backing ? 1.44 : 1), h),
+          uv: [x * 48, t * 5, 0, 0, 0.21 + inset * 0.47],
+        };
+      },
+      false,
+      side < 0,
+    );
+  }
+  m.tube(
+    "ink",
+    6,
+    7,
+    (t) => at(1.318 + 0.119 * t, 368 - 6 * t, 0.46),
+    (t) => 1.49 - 0.95 * t,
+  );
+  m.tube(
+    "frame",
+    6,
+    7,
+    (t) => at(1.318 + 0.119 * t, 368 - 6 * t, 1.58),
+    (t) => 1.02 - 0.71 * t,
+  );
+  m.tube("ink", 6, 6, (t) => strip(1.81 + 1.12 * t, 0, 1.59), 1.27);
+  m.tube("glow", 7, 5, (t) => strip(1.92 + 0.91 * t, 0, 2.51), 0.66);
+  for (const u of [1.04, 4.67]) {
+    m.stud("nickel", strip(u, 0, 1.41), [1.28, 1.51, 1.52], {}, 9);
+    m.stud("ink", strip(u, 0, 2.37), [0.58, 0.77, 0.74], {}, 8);
+  }
 }

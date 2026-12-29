@@ -1,3 +1,6 @@
+import { facialPlanes } from "./facialPlanes";
+import { mouth } from "./lips";
+import { EAR_FLEX } from "@/features/likeness/models/format";
 import { add, mix, sub, mul, unit, cross, type V } from "@/features/play/people/frames";
 import {
   bell,
@@ -8,6 +11,7 @@ import {
   TAU,
   noise,
   Sculpt,
+  type Sections,
   type Tex,
   type Vertex,
 } from "./mesh";
@@ -100,6 +104,18 @@ export const xyz = (x: number, y: number, depth: number): V => [
   1666 + (400 - y) * mm,
 ];
 
+// Vex has a separate hairline, ports and wraparound glasses. Continue
+// his own profile below the frames using the common cheek and jaw fit.
+const pivot = 1360 - 2 / mm;
+const soloProfile = skull.map(([y, , face, , , bridge]) => [y, face - bridge, face]);
+const solo = facialPlanes(
+  { pivot, mm, profile: soloProfile, cornea: pivot - 78 / mm, relief: [52, 27, 76, 6, 6] },
+  97.5 * mm,
+  515,
+  612,
+  { x: 28.5, row: 533.5 },
+);
+
 /** Deviations from a round cross section at the eye sockets, orbital rims,
  * cheekbones, alar cartilage, corners of the mouth and jaw. */
 function plane(x: number, y: number) {
@@ -126,7 +142,11 @@ function plane(x: number, y: number) {
 const span = (y: number) => section(skull, y, 1);
 function point(a: number, y: number, clean = false): Vertex {
   const rows = clean ? bare : skull;
-  const r = clean ? section(bare, y, 1) : span(y),
+  const r = clean
+      ? section(bare, y, 1)
+      : y >= 767
+        ? 0
+        : span(y) * (1 - 0.091 * smooth(687, 759, y)),
     s = Math.sin(a),
     c = Math.cos(a),
     x = r * s;
@@ -160,7 +180,19 @@ function point(a: number, y: number, clean = false): Vertex {
         3.2 * Math.sin(14 * a - y * 0.044) +
         1.3 * Math.cos(19 * a + y * 0.066));
   depth -= rough * c;
-  const lift = rough * smooth(175, 62, y);
+  // Keep the port etched into the profile texture aligned with its
+  // rail. The original projection is independent of the new surface.
+  const photoDepth = depth;
+  let lift = rough * smooth(175, 62, y);
+  if (!clean && y > 414) {
+    const front = (pivot - section(soloProfile, y, 1)) * mm;
+    const fitted = solo(Math.abs(x) * mm, y, front, c, (pivot - (c > 0 ? middle : depth)) * mm);
+    const transition = smooth(414, 491, y - 0.14 * Math.abs(x));
+    depth = lerp(depth, pivot - fitted / mm, transition);
+    if (y < 767)
+      depth -= 10.7 * bell(Math.abs(x) - 159, 62) * bell(y - 535, 53) * smooth(0.03, 0.47, c);
+    lift += 24 * smooth(19, 67, mm * Math.abs(x)) * bell(y - 637, 87);
+  }
   const v = y;
   const u = 447.5 - x;
   const fitPort = clean
@@ -182,9 +214,9 @@ function point(a: number, y: number, clean = false): Vertex {
         1,
       );
   const b =
-    depth +
+    photoDepth +
     fitPort *
-      bell(depth - lerp(1260, 1193, smooth(412, 482, y)), 79) *
+      bell(photoDepth - lerp(1260, 1193, smooth(412, 482, y)), 79) *
       smooth(322, 353, y) *
       (1 - smooth(484, 517, y));
   const q = clamp(b, 1054, back - 12);
@@ -197,6 +229,7 @@ function point(a: number, y: number, clean = false): Vertex {
   const su = Math.max(1082, q);
   return {
     p: xyz(x + s * rough, y - lift, depth),
+    ...(!clean && y >= 767 ? { normal: [0, 0, -1] as V } : {}),
     uv: [fu, fv, su, Math.max(25, v), side],
     occlusion:
       1 -
@@ -209,61 +242,104 @@ export const skin = (x: number, y: number, clean = false) =>
 export const scalp = (a: number, y: number) => point(a, Math.max(24, y), true).p;
 
 function ears(m: Sculpt, side: number) {
+  m.flex = () => [EAR_FLEX, 0, 0, 0];
   // Edge of the helix, then a recess for the concha, tragus and antihelix.
   const rim = [
-    [355, 1463, 1464, 215, 218],
-    [362, 1438, 1486, 214, 243],
+    [355, 1461, 1461, 224, 232],
+    [357, 1441, 1475, 214, 239],
+    [362, 1430, 1488, 214, 243],
     [376, 1412, 1502, 212, 259],
     [394, 1399, 1509, 211, 266],
-    [416, 1397, 1509, 209, 268],
-    [449, 1390, 1500, 202, 261],
-    [473, 1383, 1484, 199, 255],
-    [497, 1381, 1469, 194, 248],
-    [515, 1381, 1459, 191, 243],
-    [529, 1390, 1445, 194, 235],
-    [537, 1401, 1431, 204, 226],
-    [539, 1410, 1411, 221, 211],
+    [414, 1394, 1509, 207, 268],
+    [430, 1398, 1505, 205, 264],
+    [446, 1392, 1499, 203, 262],
+    [457, 1391, 1490, 200, 258],
+    [466, 1394, 1484, 197, 257],
+    [478, 1388, 1479, 194, 255],
+    [501, 1385, 1471, 190, 251],
+    [516, 1390, 1458, 191, 245],
+    [527, 1399, 1444, 195, 236],
+    [532, 1410, 1433, 202, 228],
+    [534, 1418, 1418, 215, 218],
   ];
   m.ring(
     "face",
-    36,
-    33,
+    m.room ? 40 : 56,
+    m.room ? 36 : 50,
     (a, t) => {
-      const y = lerp(355, 539, t),
-        s = Math.sin(a),
-        c = Math.cos(a);
+      // Keep more of the existing grid on the visible cartilage.
+      const arc = a + 0.39 * Math.cos(a);
+      const y = lerp(355, 534, lerp(t, 0.5 - 0.5 * Math.cos(Math.PI * t), 0.77)),
+        s = Math.sin(arc),
+        c = Math.cos(arc);
       const d = lerp(section(rim, y, 1), section(rim, y, 2), 0.5 - 0.5 * c);
+      // The root disappears into the cheek at the front. Curl the rim
+      // forward from the rear edge and split the ridge before it meets
+      // the upper bowl. The lobe has no cartilage below the antitragus.
       const wall = section(rim, y, 4);
-      // The helix curls around a smaller Y-shaped fold. Carve the
-      // scapha just below the lip and a deeper recess at the canal.
-      const edge = Math.hypot((d - 1450 - 0.24 * (422 - y)) / 54, (y - 430) / 76);
-      const outer = smooth(-0.13, 0.83, s);
-      const lip = bell(edge - 0.781, 0.169);
-      const trough = bell(edge - 0.535, 0.169);
-      const canal = bell(d - 1428, 13.6) * bell(y - 440, 18);
-      const bowl = 19 * bell(d - 1433, 32) * bell(y - 439, 51);
-      const fork = bell(d - 1445 - 0.8 * (y - 425), 9.8) * bell(y - 408, 28);
-      const tragus = bell(d - 1402, 9.4) * bell(y - 447, 16);
-      const ridge = 10.6 * bell(d - 1459 + 0.37 * (y - 421), 11.4) * bell(y - 436, 42);
-      const x =
-        lerp(section(rim, y, 3) - 19, wall, 0.5 + 0.5 * s) -
-        (bowl - ridge) * s -
-        7 * bell(d - 1419, 13) * bell(y - 445, 19) +
-        (5.3 * lip - 3.38 * trough - 3.1 * canal + 8.2 * fork + 9.4 * tragus) * outer;
+      const outer = smooth(-0.13, 0.61, s);
+      const upper = smooth(498, 446, y);
+      const slope = d - 1452 + (y - 423) * 0.21;
+      const edge = Math.hypot(slope / 54, (y - 430) / 78);
+      const rimWeight = upper * smooth(426, 383, y - 71 * smooth(1408, 1466, d));
+      const lip = bell(edge - 0.852, 0.157) * rimWeight;
+      const trough = bell(edge - 0.65, 0.152) * rimWeight;
+      // The raised root of the helix descends through the opening.
+      // Opposite it, the ridge divides into two over the concha.
+      const stem = bell(y - 418 - 0.49 * (d - 1420), 7.8) * bell(d - 1420, 22);
+      const canal = bell(d - 1426, 12.6) * bell(y - 440, 17.6);
+      const bowl = bell(d - 1439, 23.4) * bell(y - 435, 28.8);
+      const fork = bell(d - 1445 - 0.64 * (y - 400), 12.1) * bell(y - 399, 20);
+      const turn = bell(y - 421 + 0.31 * (d - 1459), 8.9) * bell(d - 1454, 19.3);
+      const tragus = bell(d - 1418, 14.1) * bell(y - 450, 12.6);
+      const spur = bell(d - 1431, 13.1) * bell(y - 483, 9.8);
+      const ridge = bell(slope - 15.5 + 0.0067 * (y - 430) * (y - 430), 10.7) * bell(y - 440, 46);
+      const inner = section(rim, y, 3) - 14;
+      const root = (28 - 3 * bell(y - 466, 39)) * smooth(0.62, 0.996, c) * smooth(530, 489, y);
+      const lobe = bell(y - 503, 26);
+      const flare = -c * (6.4 * upper + 1.6) - 3.2 * lobe;
+      const end = smooth(355, 364, y) * smooth(534, 501, y);
+      const outside = lerp(inner, wall - 6.1, 0.5 + 0.5 * s) + flare - root - 16.7 * bowl * s;
+      const curl =
+        (12.1 * lip -
+          7.7 * trough -
+          11.3 * canal +
+          8.1 * fork +
+          5.4 * turn +
+          13.2 * tragus +
+          8.6 * spur +
+          12.1 * ridge +
+          8.3 * stem) *
+        outer;
+      const x = lerp(lerp(231, 218, t), outside + curl, Math.pow(end, 0.316));
+      const forward =
+        d -
+        8.9 * smooth(1481, 1403, d) -
+        8.7 * lobe -
+        end * (3.9 * lip + 5.8 * tragus + 1.5 * ridge);
+      const row = y + 8 * smooth(445, 532, y) + end * (-0.94 * lip + 3.3 * stem - 1.12 * spur);
       return {
-        p: xyz(side * x, y, d),
+        p: xyz(side * x, row, forward),
+        ...(t === 0 || t === 1 ? { normal: [0, 0, t ? -1 : 1] as V } : {}),
         uv: [
           447.5 - side * clamp(x, 204, wall - 6),
-          lerp(392, 522, t),
-          d -
-            35 * smooth(1451, 1504, d) * bell(y - 419, 26) +
-            14 * bell(y - 477, 47) * bell(d - 1396, 25),
-          clamp(y + 5, 372, 512),
+          lerp(392, 522, (y - 355) / 179),
+          1447 + (d - 1447) * 1.14 + 7.4 * bell(y - 441, 46),
+          y - 3 + 8 * smooth(430, 511, y),
           smooth(0.78, 0.21, c),
         ],
         occlusion: clamp(
-          lerp(0.42, 1, smooth(189, 235, x)) -
-            (0.012 * bowl + 0.378 * canal + 0.123 * trough - 0.054 * lip) * outer,
+          lerp(0.59, 1, smooth(200, 240, x)) -
+            (0.195 * bowl +
+              0.18 * lobe * smooth(1441, 1468, d) +
+              0.47 * canal +
+              0.29 * trough -
+              0.027 * lip -
+              0.11 * ridge -
+              0.172 * tragus -
+              0.04 * spur -
+              0.09 * stem) *
+              outer,
           0.24,
           1,
         ),
@@ -273,12 +349,38 @@ function ears(m: Sculpt, side: number) {
   );
   if (side === -1) {
     m.part = "earrings";
+    // On the opposite ear a hinged cuff wraps the rear edge of the
+    // helix. Both clamps sit on the same moving anchors as the hoops.
+    const cuff = (row: number, around: number, lift: number) => {
+      const depth = section(rim, row, 2);
+      const edge = section(rim, row, 4);
+      const reach = 33 + 9 * smooth(421, 467, row);
+      const x = edge - 30 + (30 + lift) * Math.cos(around);
+      return xyz(x, row, depth - reach + (reach + lift) * Math.sin(around));
+    };
+    for (const row of [406, 477]) {
+      m.patch("brushed", 15, 8, (u, t) => {
+        const end = 1 - smooth(0, 0.155, u);
+        const y = row + (2 * t - 1) * (11 - 4 * end) + (1 - u) * (row < 450 ? -5 : 5);
+        const bevel = smooth(0.68, 1, Math.abs(2 * t - 1));
+        return {
+          p: cuff(y, lerp(-0.31, 2.44, u), 4.4 - 3.2 * bevel - 10 * end),
+          uv: [u * 32, t * 7, 0, 0, 0.22 + 0.45 * bevel],
+        };
+      });
+      m.stud("nickel", cuff(row, 0.26, 5.1), [1.73, 1.78, 1.8], {}, 9);
+      m.stud("ink", cuff(row, 0.26, 9.1), [0.73, 0.96, 0.93], {}, 8);
+    }
+    const rail = (t: number, delta = 0, lift = 3) =>
+      cuff(408 + 69 * t, 0.26 + 0.23 * Math.min(1.8 * t, 2.25 * (1 - t)) + delta, lift);
+    m.tube("frame", 8, 13, (t) => rail(t), 2.46);
+    m.tube("nickel", 6, 10, (t) => rail(0.089 + 0.81 * t, 0.127, 8.5), 0.61);
     m.tube(
       "frame",
       9,
       26,
       (t) =>
-        add(xyz(-218, 530, 1415), [
+        add(xyz(-218, 538, 1415), [
           4.2 * Math.sin(t * TAU),
           -1.8 * Math.sin(t * TAU),
           5.0 * Math.cos(t * TAU),
@@ -298,6 +400,7 @@ function ears(m: Sculpt, side: number) {
       2.3,
     );
   }
+  m.flex = undefined;
 }
 function throat(m: Sculpt) {
   m.ring("neck", 64, 32, (a, t) => {
@@ -680,7 +783,7 @@ function stubble(
     });
   }
 }
-export function head(m: Sculpt) {
+export function head(m: Sculpt, seam: Sections) {
   m.joint = "head";
   m.part = "head";
   throat(m);
@@ -688,7 +791,20 @@ export function head(m: Sculpt) {
   // Vex is the only face in the shared file. The others mount their
   // own measured heads, eyelids, facial hair and piercings together.
   m.part = "solo";
-  m.ring("head", m.room ? 130 : 164, m.room ? 116 : 143, (a, t) => point(a, lerp(9, 767, t)));
+  m.ring(
+    "head",
+    m.room ? 130 : 164,
+    m.room ? 128 : 150,
+    mouth(
+      point,
+      [
+        [0, 9],
+        [0.8, 612],
+        [1, 767],
+      ],
+      seam,
+    ),
+  );
   for (const side of [-1, 1]) lids(m, side);
   m.part = "vex";
   haircut(m);

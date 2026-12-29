@@ -751,6 +751,7 @@ export class Person {
       id: "you",
       fingers: body.fingers,
       drape: body.drape,
+      hairTips: body.hairTips,
       expression: body.expression,
       parts: this.parts,
       bones: body.bones,

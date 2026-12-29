@@ -93,11 +93,21 @@ try {
           pen.drawImage(this.studio.canvas, 0, 0, 280, 520, 280 * i, 0, 280, 520);
         });
         const pixels = pen.getImageData(0, 0, 560, 520).data;
-        let alpha = [0, 0];
-        for (let i = 0; i < pixels.length; i += 4)
-          if (pixels[i + 3] > 127) alpha[Number((i / 4) % 560 >= 280)]++;
+        const alpha = [0, 0];
+        // These figures stand at x=140 and x=420 with their knees at y=350.
+        // Several trouser panels share a surface name. Dropping the first
+        // panel leaves the overall silhouette count high but a gap above a knee.
+        const thighs = Array.from({ length: 4 }, () => new Uint16Array(36));
+        for (let i = 0; i < pixels.length; i += 4) {
+          if (pixels[i + 3] <= 127) continue;
+          const x = (i / 4) % 560;
+          const y = Math.floor(i / (4 * 560));
+          alpha[Number(x >= 280)]++;
+          if (y >= 304 && y < 340) thighs[Math.floor(x / 140)][y - 304]++;
+        }
         return {
           alpha,
+          widths: thighs.map((rows) => Math.min(...rows)),
           ready: this.ready(),
           picture: pair.toDataURL().split(",")[1],
         };
@@ -252,7 +262,8 @@ try {
     await test.load();
     const bank = test.studio.models.bank;
     const first = bank.light.kind;
-    const before = test.render().alpha;
+    const firstFrame = test.render();
+    const steady = test.render().picture === firstFrame.picture;
     test.show([pair[0], CAST.bulwark.look]);
     await test.load();
     const second = bank.light;
@@ -263,13 +274,20 @@ try {
       kinds: [first, second.kind],
       retained: bank.light === second,
       equipped: armored.ready.every(Boolean) && armored.alpha.every((n) => n > 12000),
-      before,
+      before: firstFrame.alpha,
+      steady,
+      widths: firstFrame.widths,
       after: test.render().alpha,
     };
   });
   assert.deepEqual(fitting.kinds, ["portrait", "mixed"]);
   assert.ok(fitting.retained && fitting.equipped);
   assert.deepEqual(fitting.after, fitting.before);
+  assert.ok(fitting.steady, "Repeated stills changed");
+  assert.ok(
+    fitting.widths.every((w) => w >= 12),
+    "Missing trouser panel " + fitting.widths,
+  );
   assert.deepEqual(errors, []);
   console.log(JSON.stringify({ results, restored }));
 } finally {

@@ -1,4 +1,4 @@
-import type { Frame } from "@/features/play/people/frames";
+import type { Frame, V } from "@/features/play/people/frames";
 
 /** Move the centre of a full-length mirror towards a projected tip.
  * Reserve space for both the prop and the opposite shoulder. Small movements in a
@@ -44,6 +44,34 @@ export function closeFrame(width: number, height: number) {
   const span = 0.548;
   const extra = span * Math.max(0, (8 * height) / (9 * width) - 1);
   return { span: span + extra, below: 0.034 + extra * 0.25 };
+}
+
+/** Camera just above eye height. Perspective separates the tip of the
+ * nose, the brow and the ears during a turn. Keep a plane 36 mm in front
+ * of the head pivot at the original framing size. Studio applies the
+ * actor's scale to all three world axes, including perspective W. */
+export function portraitView(width: number, height: number, head: V, scale: number) {
+  const { span, below } = closeFrame(width, height);
+  const sy = 2 / span,
+    sx = (sy * height) / width;
+  const distance = 1.58;
+  const tilt = (3.5 * Math.PI) / 180;
+  const c = Math.cos(tilt),
+    s = Math.sin(tilt);
+  const [x, y, z] = head;
+  const level = z - below;
+  const depth = y * c + level * s;
+  const up: V = [0, -s, c];
+  const to: V = [0, c, s];
+  // Column-major. Z and W both use distance along the same optical axis.
+  // prettier-ignore
+  const matrix = [
+    -sx / scale, 0, 0, 0,
+    0, -sy * s / scale, -0.37 * c / scale, -c / (scale * distance),
+    0, sy * c / scale, -0.37 * s / scale, -s / (scale * distance),
+    sx * x * 0.84, -sy * (level * c - y * s), 0.37 * depth, 1 + (depth + 0.036) / distance,
+  ];
+  return { matrix, up, to };
 }
 
 /** Automatic breathing is ornamental in the editor. Below five frames per

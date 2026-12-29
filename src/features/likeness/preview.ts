@@ -7,11 +7,11 @@ import { castBearing } from "../skirmish/figures/castBearing";
 import { Studio, type Rgb } from "../skirmish/figures/studio";
 import { bearing } from "../skirmish/figures/bearing";
 import { changeHands, EXCHANGE } from "../skirmish/figures/handling";
-import { Body } from "../skirmish/figures/body";
+import { Body, turnBy } from "../skirmish/figures/body";
 import { CAST, figureOf, type Look } from "../skirmish/skirmishCast";
 import { IDLE } from "../home/stage/acts";
 import { clothing } from "./dress";
-import { closeFrame, PreviewPace, previewCentre } from "./previewSurface";
+import { portraitView, PreviewPace, previewCentre } from "./previewSurface";
 
 export type Light = "day" | "neon" | "amber" | "frost";
 export type Pose = "still" | "idle" | "walk" | "ready";
@@ -261,24 +261,38 @@ export class Preview {
       }
     gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    const k = zoom ? body.size : 1;
-    const portrait = zoom ? closeFrame(gl.canvas.width, gl.canvas.height) : null;
-    const v = portrait?.span ?? 2.31;
-    const sx = ((2 / v) * gl.canvas.height) / gl.canvas.width;
-    const sy = 2 / v;
     const heading = Math.PI / 2 + (this.angle * Math.PI) / 180;
-    const head = body.bones.head.o;
+    const { width, height } = gl.canvas;
+    const portrait = zoom
+      ? portraitView(width, height, turnBy(heading)(body.bones.head.o), body.size)
+      : null;
+    const sy = 2 / 2.31,
+      sx = (sy * height) / width;
     const held =
       !zoom && body.kind
         ? this.parts.find((p) => !p.mount && p.part.startsWith("held-"))
         : undefined;
-    const x = zoom
-      ? (head[0] * Math.sin(heading) + head[1] * Math.cos(heading)) * 0.84
-      : held
-        ? previewCentre(body.bones.grip, studio.tip(held.part), heading, body.size, 1 / sx)
-        : 0;
-    const y = portrait ? head[2] - portrait.below : 1.038;
-    const matrix = [-sx / k, 0, 0, 0, 0, 0, -0.37, 0, 0, sy / k, 0, 0, x * sx, -y * sy, 0, 1];
+    const x = held
+      ? previewCentre(body.bones.grip, studio.tip(held.part), heading, body.size, 1 / sx)
+      : 0;
+    const matrix = portrait?.matrix ?? [
+      -sx,
+      0,
+      0,
+      0,
+      0,
+      0,
+      -0.37,
+      0,
+      0,
+      sy,
+      0,
+      0,
+      x * sx,
+      -1.038 * sy,
+      0,
+      1,
+    ];
     const { rims, low, high, key } = lights[this.light];
     studio.rims = rims;
     studio.into(
@@ -292,13 +306,19 @@ export class Preview {
         fingers: body.fingers,
         clenched: body.clenched,
         drape: body.drape,
+        hairTips: body.hairTips,
         expression: body.expression,
         low,
         high,
       },
       matrix,
       [0, 0, 0],
-      { right: [-1, 0, 0], up: [0, 0, 1], to: [0, 1, 0], key: unit(key) },
+      {
+        right: [-1, 0, 0],
+        up: portrait?.up ?? [0, 0, 1],
+        to: portrait?.to ?? [0, 1, 0],
+        key: unit(key),
+      },
     );
     if (animate) this.frame = requestAnimationFrame(this.tick);
   };

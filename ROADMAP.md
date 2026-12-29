@@ -63,9 +63,11 @@ portraits show the fighter in front of you. [Milestone 6](docs/character-cast/RE
 extends the approved four-character pilot to the rest of the cast. Each head follows
 its own front and side studies. Saved features, gear and Role gestures travel with
 the wearer. The [shoulder and neck refit](docs/character-fit/REVIEW.md) brings the
-armhole, collar and moving shoulder together on both mesh tiers. Compare the same
-player at home and in a resumed fight on a physical phone before further camera
-or texture tuning.
+armhole, collar and moving shoulder together on both mesh tiers. The
+[character detail review](docs/character-detail/REVIEW.md) follows the cheek and
+jaw through a turn and shows the changes to hands, hair, clothing and expression.
+Compare the same player at home and in a resumed fight on a physical phone before
+further camera or texture tuning.
 
 [Night City After Dark](docs/after-dark.md) ties light and shadow to the windows, cover and
 gunfire. The moving board and seven homes show wear, weather and working fixtures.

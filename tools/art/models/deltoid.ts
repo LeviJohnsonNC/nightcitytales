@@ -109,7 +109,7 @@ export function deltoid(m: Sculpt, side: Side, span: Arm, metal: boolean) {
     const arch = bell(u - 0.45, 0.185) * roll;
     const relief = metal
       ? 0
-      : (4.6 * arch - 5.6 * fold + 1.88 * bell(u - 0.435, 0.27)) * Math.sin(Math.PI * u);
+      : (4.9 * arch - 4.1 * fold + 1.88 * bell(u - 0.435, 0.27)) * Math.sin(Math.PI * u);
     return [
       section(rows, u, 1) + side * s * relief,
       section(rows, u, 2) + c * relief,
@@ -143,7 +143,7 @@ export function deltoid(m: Sculpt, side: Side, span: Arm, metal: boolean) {
         occlusion:
           (v.occlusion! - 0.36 * smooth(-0.06, -0.89, s) * smooth(0.87, 0.12, u)) *
           (1 - 0.51 * bell(u, 0.106)) *
-          (metal ? 1 : 1 - 0.229 * bell(u - 0.695 - 0.111 * s, 0.099) * Math.cos(a) ** 2),
+          (metal ? 1 : 1 - 0.199 * bell(u - 0.695 - 0.111 * s, 0.104) * Math.cos(a) ** 2),
       };
     },
     side < 0,

@@ -5,7 +5,15 @@ import { type V, dot } from "@/features/play/people/frames";
 import { turnBy } from "@/features/skirmish/figures/body";
 import type { Sitter, Dressed } from "@/features/skirmish/figures/studio";
 import type { Look } from "@/features/skirmish/skirmishCast";
-import { bind, handPlanes, smooth, supporting, heldFits } from "./hands";
+import {
+  bind,
+  handPlanes,
+  smooth,
+  supporting,
+  heldFits,
+  restingWrists,
+  gripFingers,
+} from "./hands";
 import { design, type Design } from "./design";
 import { library, sheets, type GL } from "./library";
 import { singleModel, type Mode } from "./room";
@@ -52,7 +60,7 @@ function transforms(out: Float32Array, rest: Bones, pose: Bones, heading: number
 const GRIP = BONES.indexOf("grip");
 const GRIP_MATRIX = "skin[" + GRIP + "]";
 const CLOSED = new Float32Array(8);
-const DARK = [0, 0, 0, 0];
+const DARK = [0, 0, 0, 0] as const;
 const materials = Object.entries(sheets);
 const HARDWARE_SLOT = 7 + materials.findIndex(([name]) => name === "hardware");
 
@@ -91,6 +99,7 @@ export class Models {
   private ready = false;
   private warned = false;
   private bank?: Bank;
+  private readonly gripping = new Float32Array(8);
   private readonly skin = new Float32Array(BONES.length * 16);
   private mode: Mode = "board";
   // Remember only bounded file ids for context restoration. A player can
@@ -264,21 +273,40 @@ export class Models {
             who.parts.some((p) => p.part === "held-shield"),
           )
         : undefined;
-    transforms(this.skin, bind, fitting?.bones ?? bones, heading);
+    const pose =
+      fitting?.bones ?? (fingers && !who.clenched && !held ? restingWrists(bones) : bones);
+    transforms(this.skin, bind, pose, heading);
     gl.useProgram(program);
     gl.uniform1i(u("rigid"), 0);
     let bound: WebGLVertexArrayObject | undefined;
     gl.uniformMatrix4fv(u("skin"), false, this.skin);
     gl.uniformMatrix4fv(u("view"), false, view);
-    gl.uniform4fv(u("expression"), expression ?? DARK);
-    gl.uniform4fv(u("hand"), fingers ?? CLOSED);
+    const [blink, glance, brow, smile, down = 0, arch = 0, jaw = 0, near = 0] = expression ?? DARK;
+    gl.uniform4f(u("expression"), blink, glance, brow, smile);
+    gl.uniform4f(u("inflection"), down, arch, jaw, near);
+    gl.uniform4fv(
+      u("hand"),
+      held && fitting ? gripFingers(held.part, fitting, this.gripping) : (fingers ?? CLOSED),
+    );
     gl.uniformMatrix2x3fv(u("handPlane"), false, handPlanes);
     gl.uniform2f(u("handle"), fitting?.handle?.[0] ?? 0, fitting?.handle?.[1] ?? 0);
-    gl.uniform3f(u("contact"), fitting?.primary ?? 0, fitting?.brace ?? 0, fitting?.support ?? 0);
-    gl.uniform1i(u("fist"), who.clenched ? 1 : 0);
+    gl.uniform4f(
+      u("contact"),
+      fitting?.primary ?? 0,
+      fitting?.brace ?? 0,
+      fitting?.support ?? 0,
+      fitting?.thumbTravel ?? 0,
+    );
+    const claws = who.parts.some((p) => !p.mount && p.part === "held-claws");
+    gl.uniform1i(u("fist"), who.clenched || claws ? 1 : 0);
     gl.uniform1fv(u("missing"), off);
     gl.uniform4fv(u("drape"), who.drape ?? DARK);
+    gl.uniform4fv(u("hairTips"), who.hairTips ?? DARK);
     gl.uniform4fv(u("reg"), outfit.registration);
+    const ears = outfit.sitting
+      ? shape.byName.get("fitted-" + outfit.sitting + "-base")?.ears
+      : undefined;
+    gl.uniform2f(u("earOffset"), ears?.[0] ?? 0, ears?.[1] ?? 0);
     // The leather yoke sits on the arm joint. The work shirt reaches
     // over the sleeve and keeps most of its width on narrower shoulders.
     const overlap = outfit.cloth === "hide" ? 1 : outfit.cloth === "worker" ? 0.1 : 0.67;
@@ -287,6 +315,10 @@ export class Models {
     gl.uniform4fv(u("relief"), outfit.relief);
     gl.uniform1f(u("browTone"), outfit.brow);
     gl.uniform4fv(u("style"), outfit.hair);
+    gl.uniform1i(
+      u("tuck"),
+      outfit.shoes === "boots" || outfit.shoes === "platforms" || outfit.shoes === "heels" ? 1 : 0,
+    );
     const raised = outfit.parts.has("rider") || outfit.parts.has("fur");
     gl.uniform2f(
       u("collar"),

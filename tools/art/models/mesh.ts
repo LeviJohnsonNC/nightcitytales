@@ -1,5 +1,6 @@
 /** Measured in millimetres in the game's bind pose. Points on a seam share
  * a normal even when the two artists' projections have different UVs. */
+import { visibility } from "./ambient";
 import { BONES, type Bone } from "@/features/play/people/bones";
 import { add, sub, cross, unit, mul, type V } from "@/features/play/people/frames";
 
@@ -63,9 +64,9 @@ export type Vertex = {
   joint?: Joint | undefined;
   normal?: V;
   occlusion?: number;
-  /** In-plane offset from gripping to a fist, in mm. */
+  /** Signed pad radius and spread (mm), thumb progress or height above the bite (mm). */
   curl?: readonly [number, number];
-  /** Flex index and displacement. Digits 0–7 carry in-plane travel and a signed radius in mm. */
+  /** Flex index and displacement. Digits 0–7 carry three articulated lengths in mm. */
   flex?: readonly [number, number, number, number];
 };
 export type Surface = (u: number, v: number) => Vertex;
@@ -174,7 +175,7 @@ export class Sculpt {
           s,
           z,
           k,
-          point.occlusion ?? 1,
+          (point.occlusion ?? 1) * (finish === "head" ? visibility(p, x, y, n) : 1),
           FINISH[finish],
           BONES.indexOf(a),
           BONES.indexOf(b),
