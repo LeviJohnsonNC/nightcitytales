@@ -77,7 +77,8 @@ export async function startTheStory(
   campaignId: string,
   { id, days, brings, people }: Pick<Story, "id" | "days" | "brings" | "people">,
   day: number,
-  hinted: string | null,
+  /** Where they already know to look. */
+  hinted: string[],
 ): Promise<void> {
   const crew = people.find((p) => p.id === brings);
   await appendCampaignEvent({
@@ -87,7 +88,7 @@ export async function startTheStory(
     data: storyMovedEventData({
       missionId: id,
       day,
-      ...(hinted && { hinted: [hinted] }),
+      ...(hinted.length && { hinted }),
       ...(crew && { crew: { id: crew.id, name: crew.name } }),
     }) as unknown as Json,
   });

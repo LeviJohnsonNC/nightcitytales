@@ -153,6 +153,11 @@ export function reviewFight(p: URLSearchParams, scene: AuthoredScene, jump?: "fi
   // `learned=wirehead:Sam` is what somebody once showed them how to do.
   const [taught, from = "Sam"] = (p.get("learned") ?? "").split(":") as [FriendRole, string?];
   if (taught) saved.state.learned = { as: taught, from };
+  // `kick=Ana` is whose work is in their chest, and `hp=5` is how little they have left.
+  const work = p.get("kick");
+  if (work) saved.state.kick = { from: work };
+  const left = Number(p.get("hp"));
+  if (left > 0) Object.values(saved.state.fighters).find((f) => f.id === "you")!.hp = left;
   // `bleeding=2` has whoever came along on the floor, with that many turns left.
   const hurt = Object.values(saved.state.fighters).find(
     (f) => f.side === "you" && f.role !== "you" && number("bleeding", 0) > 0,

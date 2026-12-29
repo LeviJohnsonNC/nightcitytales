@@ -539,6 +539,11 @@ void main(){
     shade*=uInk.xy;
     float alpha=(1.-(1.-shade.x)*(1.-shade.y))*(1.-.15*smoothstep(.38,2.54,d));
     o=vec4(vec3(.009,.009,.024)*alpha,alpha);
+  } else if(uKind==7){ // A planted tread and a wider penumbra, in one quad.
+    vec2 p=abs(2.*vUv-1.);
+    float tread=length(vec2(max(0.,p.x-.27)*1.39,p.y));
+    float a=uInk.a*(.44*(1.-smoothstep(.27,.74,tread))+.56*(1.-smoothstep(.12,1.,length(p))));
+    o=vec4(uInk.rgb*a,a);
   } else if(uKind==3){ // A soft round shade under somebody.
     float d=length(vUv-0.5)*2.0; float a=uInk.a*(1.0-smoothstep(0.0,1.0,d)); o=vec4(uInk.rgb*a,a);
   } else { // Dust, sparks and light.

@@ -14,6 +14,15 @@ import { advanceClock, atPractice, LEDGER_EVENTS, phaseOf } from "@/engine";
 import { SKIRMISH, type Injury } from "@/engine/skirmish";
 
 export const INJURY_FLAG = "lasting_injury";
+/** Their ripperdoc has said to come whenever they like, and by whose word (`callFriend`): the
+ * next thing fitted costs them no days. */
+export const CHAIR_FLAG = "chair_waits";
+export function chairWaits(flags: readonly Pick<CampaignFlag, "flag" | "value">[]): string | null {
+  const who = flags.find((f) => f.flag === CHAIR_FLAG)?.value;
+  return typeof who === "string" && who ? who : null;
+}
+export const keepChair = (campaignId: string, who: string | null) =>
+  setCampaignFlag(campaignId, CHAIR_FLAG, who ?? false);
 export type LastingInjury = { part: Injury; day: number };
 
 const PARTS: readonly Injury[] = ["arm", "leg", "eye"];
@@ -71,14 +80,22 @@ export async function mendInjury(input: {
     campaign.id,
     advanceClock({ day, minute: campaign.minute }, MENDING.hours * 60),
   );
-  await appendCampaignEvent({
-    campaign_id: campaign.id,
-    type: LEDGER_EVENTS.injuryMended,
-    summary: `${injuryName(injury)} put right for ${MENDING.cost}eb.`,
-    data: { part: injury.part, cost: MENDING.cost, hours: MENDING.hours, day } as Json,
-  });
+  await noteMended(campaign.id, injury, day, MENDING.cost);
   return injury;
 }
+/** That it was put right, for whatever it cost: a trophy is made of these. */
+export const noteMended = (
+  campaignId: string,
+  injury: LastingInjury,
+  day: number,
+  cost: number,
+): Promise<unknown> =>
+  appendCampaignEvent({
+    campaign_id: campaignId,
+    type: LEDGER_EVENTS.injuryMended,
+    summary: `${injuryName(injury)} put right for ${cost ? `${cost}eb` : "nothing"}.`,
+    data: { part: injury.part, cost, hours: MENDING.hours, day } as Json,
+  });
 /** For whoever is telling the story: it is there to be seen, and nothing else fixes it. */
 export const injuryLine = (injury: Pick<LastingInjury, "part">): string =>
   `a ${injuryName(injury).toLowerCase()} that stays that way until their ripperdoc puts it right`;

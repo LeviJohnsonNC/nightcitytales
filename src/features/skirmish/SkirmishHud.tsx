@@ -335,6 +335,21 @@ export function SkirmishHud({
                 </span>
               </Tip>
             )}
+            {state.kick && !state.kick.used && !state.lent && (
+              <Tip
+                title={`${state.kick.from}’s work`}
+                text={`The first thing that should put you down doesn’t. You get another turn, on ${SKIRMISH.kick.hp} HP.`}
+              >
+                <span
+                  className="sk-ward sk-kick"
+                  tabIndex={0}
+                  role="img"
+                  aria-label={`${state.kick.from}’s work: once, what should put you down doesn’t`}
+                >
+                  <HeartPulse aria-hidden />
+                </span>
+              </Tip>
+            )}
             {ward && (
               <Tip
                 title={ward.left ? "Shield" : "Shield gone"}

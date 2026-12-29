@@ -1,21 +1,39 @@
-/** The nights that are about the player's friend, as stories (`engine/stories`).
+/** The nights that are about somebody the player knows, as stories (`engine/stories`).
  *
- * One is written by hand (`firstNight.ts`, `secondNight.ts`) for whichever of the friends a
- * player has, out of what there is behind that one (`friends.ts`). What is really going on in
- * it, and who else is in it, are drawn from the number in its id, which also carries the friend
- * and how the last one came out, so nothing is stored but that. The friend brings it, comes
- * along on it, and is somebody in it. House rule. Pure. */
+ * Each is written by hand for whichever of the six a player has: two for the friend
+ * (`firstNight.ts`, `secondNight.ts`), and one each for the fixer and the ripperdoc
+ * (`fixerNight.ts`, `docNight.ts`), out of what there is behind that one (`friends.ts`,
+ * `fixers.ts`, `docs.ts`). What is really going on in
+ * it, and who else is in it, are drawn from the number in its id, which also carries whose it is,
+ * where they work and how the last one came out, so nothing is stored but that. Whoever it is
+ * brings it, comes along on it, and is somebody in it. House rule. Pure. */
+import { getPlace } from "../geography";
 import { stableKey } from "../mission";
 import type { Story } from "../stories/storyTypes";
 import { named, packed, unpacked } from "../tales";
 import { dealer, wordsFor, type TaleTier } from "../tales/deal";
 import { calledBy, type GoodAt } from "../yourPeople";
+import { THEIR_NIGHTS } from "../closer";
+import { DOC_TRUTHS, docNight } from "./docNight";
+import { docOf, nightDocs } from "./docs";
 import { FIRST_TRUTHS, firstNight } from "./firstNight";
-import { nightFriends, ownOf } from "./friends";
-import type { Before } from "./night";
+import { FIXER_TRUTHS, fixerNight } from "./fixerNight";
+import { fixerOf, nightFixers } from "./fixers";
+import { nightFriends, ownOf as friendOf } from "./friends";
+import type { Before, Night, NightRole } from "./night";
 import { SECOND_TRUTHS, secondNight } from "./secondNight";
 
-export { nightFriends, ownOf };
+export { nightDocs, nightFixers, nightFriends };
+/** Who somebody would be to the player, for having a night of their own. */
+export const whoseNight = (name: string): NightRole | null =>
+  friendOf(name) ? "friend" : fixerOf(name) ? "fixer" : docOf(name) ? "ripperdoc" : null;
+/** How many of them somebody has. */
+export function nightsWith(name: string): number {
+  const role = whoseNight(name);
+  return role ? THEIR_NIGHTS.each[role] : 0;
+}
+/** What there is behind somebody, whichever of the three they are. */
+export const ownOf = (name: string) => friendOf(name) ?? fixerOf(name) ?? docOf(name);
 export type { Before };
 
 export type TheirSeed = {
@@ -23,9 +41,12 @@ export type TheirSeed = {
   night: 1 | 2;
   seed: number;
   tier: TaleTier;
+  /** Whoever it is about. */
   friend: { key: string; name: string; good: GoodAt };
   /** How the first came out. */
   before?: Before;
+  /** Where this one works, when it is not where they would be found by default. */
+  at?: string;
 };
 
 export const THEIRS_PREFIX = "theirs-";
@@ -33,12 +54,13 @@ const SHAPE = /^theirs-([12])-([0-9a-f]{8})-([012])-([A-Za-z0-9_.]+)$/;
 const GOOD: readonly GoodAt[] = ["trigger", "bruiser", "sawbones", "wirehead"];
 const BEFORE = ["home", "bye", "paid", "gone"] as const;
 
-export const theirId = ({ night, seed, tier, friend, before }: TheirSeed): string =>
+export const theirId = ({ night, seed, tier, friend, before, at }: TheirSeed): string =>
   `${THEIRS_PREFIX}${night}-${(seed >>> 0).toString(16).padStart(8, "0")}-${tier}-${packed([
     friend.key,
     friend.name,
     friend.good,
     before ?? 0,
+    ...(at ? [at] : []),
   ])}`;
 
 /** The other way about. Null for anything that is not one of these. */
@@ -46,7 +68,7 @@ export function readTheirId(id: string | null | undefined): TheirSeed | null {
   const [, night, seed, tier, rest] = SHAPE.exec(id ?? "") ?? [];
   const about = rest && unpacked(rest);
   if (!Array.isArray(about)) return null;
-  const [key, name, good, before] = about as unknown[];
+  const [key, name, good, before, at] = about as unknown[];
   if (typeof key !== "string" || typeof name !== "string" || !key || !ownOf(name)) return null;
   return {
     night: night === "2" ? 2 : 1,
@@ -54,28 +76,41 @@ export function readTheirId(id: string | null | undefined): TheirSeed | null {
     tier: Number(tier) as TaleTier,
     friend: { key, name, good: GOOD.find((g) => g === good) ?? "trigger" },
     before: BEFORE.find((b) => b === before) ?? null,
+    ...(typeof at === "string" && getPlace(at) && { at }),
   };
 }
 export const isTheirs = (id: string | null | undefined): boolean => !!readTheirId(id);
 
 function told(id: string, from: TheirSeed): Story {
-  const { night, seed, tier, friend, before = null } = from;
-  const own = ownOf(friend.name)!;
-  const pal = {
+  const { night, seed, tier, friend, before = null, at } = from;
+  const { name, good } = friend;
+  /** Them, with what is behind them, at wherever it is that this one works. */
+  const as = <
+    O extends {
+      gender: "male" | "female";
+      home: { placeKey: string };
+      away?: { placeKey: string };
+    },
+  >(
+    own: O,
+  ) => ({
     ...wordsFor(own.gender),
-    name: friend.name,
-    first: calledBy(friend.name),
-    good: friend.good,
-    own,
-  };
-  const deal = (n: number) => {
+    ...{ name, good, first: calledBy(name) },
+    own: at && at !== own.away?.placeKey ? { ...own, home: { ...own.home, placeKey: at } } : own,
+  });
+  const deal = (n: number): Night => {
     const d = dealer(n, tier);
+    const [doc, fixer] = [docOf(name), fixerOf(name)];
+    if (doc) return docNight(d, as(doc), d.pick(DOC_TRUTHS));
+    if (fixer) return fixerNight(d, as(fixer), d.pick(FIXER_TRUTHS));
+    const pal = as(friendOf(name)!);
     return night === 1
       ? firstNight(d, pal, d.pick(FIRST_TRUTHS))
       : secondNight(d, pal, d.pick(SECOND_TRUTHS), before);
   };
+  const own = ownOf(name)!;
   // Nobody dealt into it has a name that somebody who belongs in it has already.
-  const taken = [pal.first, own.one.first, own.near.name];
+  const taken = [calledBy(name), own.one.first, own.near.name];
   const clash = (n: ReturnType<typeof deal>) =>
     n.people.some(
       (p) => !["pal", "one", "near"].includes(p.id) && taken.includes(p.name.split(" ")[0]!),

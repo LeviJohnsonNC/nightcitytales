@@ -1,3 +1,4 @@
+import { castsFringe } from "./fringe";
 import { outfit, TOPPED, headOf, type HeadName } from "@/features/play/people/costumes";
 import { proportions } from "./proportions";
 import { loadout } from "./loadout";
@@ -327,6 +328,7 @@ function cut(look: Look) {
     plate,
     sitting,
     surfaces,
+    hairPieces: Array.from(surfaces).filter(castsFringe),
     limbs,
     ...clothesCut,
     trouserSheet: ({ cargo: null, pressed: "tailored", plain: "denim", slim: "carbon" } as const)[

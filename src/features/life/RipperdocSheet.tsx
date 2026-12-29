@@ -219,6 +219,11 @@ export function RipperdocSheet({
                   {quote.appointmentDays ?? "—"} day wait · {formatDuration(quote.procedureMinutes)}{" "}
                   surgery · {quote.recoveryDays} recovery day{quote.recoveryDays === 1 ? "" : "s"}
                 </p>
+                {quote.waiting && (
+                  <p className="border-l-2 border-accent px-2 text-sm">
+                    {clinic.ripperdoc.name} is opening up for you. This costs you no days.
+                  </p>
+                )}
                 {bundle.phase === "hook" && (
                   <p className="border-l-2 border-destructive px-2 text-sm text-destructive">
                     Going under means passing on the job currently on the table.

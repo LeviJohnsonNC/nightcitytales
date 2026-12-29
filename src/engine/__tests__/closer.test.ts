@@ -6,6 +6,7 @@ import {
   favourWait,
   furthest,
   hintFor,
+  staysSays,
   MOMENTS,
   momentSays,
   STEPS,
@@ -45,12 +46,16 @@ describe("coming to trust somebody", () => {
       for (const b of ORDINARY) if (a !== b) expect(stepFor([a, b])).toBe("trust");
   });
 
-  it("goes to the end with the friend, part of the way with a stranger, and nobody else yet", () => {
+  it("goes to the end with three of them, part of the way with a stranger, and nobody else yet", () => {
     expect(["friend", "met", "enemy", "fixer", "ripperdoc", undefined].map(furthestWith)).toEqual([
-      ...["family", "trust", null, null, null, null],
+      ...["family", "trust", null, "family", "family", null],
     ]);
     expect(stepFor(MOMENTS, "trust")).toBe("trust");
     expect(troubleFrom("friend")).toBeLessThanOrEqual(3);
+    // One at a time, so the first two weeks have one person in them and then another.
+    const [fixer, doc] = [troubleFrom("fixer")!, troubleFrom("ripperdoc")!];
+    expect(fixer).toBeGreaterThan(troubleFrom("friend")!);
+    expect(doc).toBeGreaterThan(fixer);
     expect(troubleFrom("enemy")).toBeNull();
   });
 
@@ -122,9 +127,30 @@ describe("coming to trust somebody", () => {
       return favour.what;
     });
     expect(whats).toEqual(["patch", "look", "look", "come"]);
+    // Two of them do it for who they are, and it does not matter what they are good at.
+    for (const [role, what] of [
+      ["fixer", "call"],
+      ["ripperdoc", "chair"],
+    ] as const)
+      for (const good of ["sawbones", "trigger", "wirehead", "bruiser"] as const) {
+        const favour = favourFor(good, "Ana", role);
+        [favour.name, favour.says, favour.gm].forEach(plain);
+        expect(favour.what).toBe(what);
+      }
+    expect(favourFor("trigger", "Wren", "friend").what).toBe("look");
     expect(favourWait(null, 3)).toBe(0);
     expect(favourWait(3, 3)).toBe(FAVOUR_EVERY);
     expect(favourWait(3, 3 + FAVOUR_EVERY)).toBe(0);
+  });
+});
+
+describe("what stays once they are family", () => {
+  it("is said in words, by who they are, and by nobody who has nothing to leave", () => {
+    const said = (["friend", "fixer", "ripperdoc"] as const).map((r) => staysSays(r, "Ana")!);
+    said.forEach(plain);
+    for (const s of said) expect(s).not.toMatch(/\d/);
+    expect(new Set(said).size).toBe(3);
+    expect([staysSays("enemy", "Ana"), staysSays("met", "Ana")]).toEqual([null, null]);
   });
 });
 

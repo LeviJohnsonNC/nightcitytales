@@ -1,11 +1,16 @@
 /**
- * The nights that are about the player's friend, played from being asked to what stays, for
- * every friend there is. Reads none of it out loud. Only the model is scripted and the database
+ * The nights that are about somebody the player knows, played from being asked to what stays,
+ * for every friend, fixer and ripperdoc there is. Reads none of it out loud. Only the model is scripted and the database
  * is a stand-in, so every row is one the game wrote.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   eventsHere,
+  factionClock,
+  nightDocs,
+  nightFixers,
+  type CastRole,
+  calledBy,
   readTheirId,
   seededRng,
   STORIES,
@@ -19,8 +24,9 @@ import {
 import { friendsOffered } from "@/engine";
 import { LEDGER_EVENTS, readGrewCloser, readStoryEnd } from "@/engine/ledger";
 import { castMemberFrom } from "@/features/campaign/castSeeding";
-import { noteCloser, taughtBy } from "@/features/campaign/closer";
+import { leftBy, noteCloser } from "@/features/campaign/closer";
 import { madeCharacter, seedWhere } from "@/features/campaign/__tests__/startingCharacter";
+import { homeTurf } from "@/features/campaign/you";
 import { pendingChecksFrom } from "@/features/play/checkPrompt";
 import { rollPendingCheck } from "@/features/play/rollCheck";
 import { resume, savedFight } from "@/features/skirmish/fightState";
@@ -76,7 +82,10 @@ vi.mock("@/features/campaign/worldTick", async (original) => ({
 }));
 const { commitLifeCheck, liveTurn, loadLife, declineHook, settleOpenJob, takeTheJob } =
   await import("../../lifeOps");
-const { friendPage } = await import("../../friendOps");
+const { callFriend, friendPage } = await import("../../friendOps");
+const { prepareRipperdocInstall } = await import("@/features/campaign/cyberware");
+const { keepChair } = await import("@/features/campaign/injury");
+const { ripperdocPractice } = await import("../../lifeModel");
 const { storyCard } = await import("../../lifeStory");
 const { pendingFight, startLifeFight, settleLifeFight } = await import("../gmFightOps");
 const { loadLiveEncounter } = await import("../../__tests__/fightHarness");
@@ -97,7 +106,9 @@ const say = async (words: string, turn: Partial<GmTurn> = {}) => {
   await liveTurn(await load(), words);
   return asked.at(-1)!;
 };
-const row = () => db.npcs.find((n) => castMemberFrom(n)?.role === "friend")!;
+/** Which of the player's people it is about. */
+let role: CastRole = "friend";
+const row = () => db.npcs.find((n) => castMemberFrom(n)?.role === role)!;
 const key = () => row().npc_id!;
 const page = async () => friendPage(await load(), key())!;
 const grew = () =>
@@ -106,11 +117,16 @@ const wire = async () => readTheirId((await load()).wireMissionId);
 /** Every other way a job can come to be settled is somebody else's test. */
 const DAY = 5;
 
-/** The friend and the player, four things in, on a quiet day. */
+/** One of them and the player, four things in, on a quiet day. */
 async function close(friend: string) {
-  const seed = seedWhere((s) => friendsOffered(s).includes(friend));
+  role = nightFixers.includes(friend)
+    ? "fixer"
+    : nightDocs.includes(friend)
+      ? "ripperdoc"
+      : "friend";
+  const seed = role === "friend" ? seedWhere((s) => friendsOffered(s).includes(friend)) : 41;
   db = freshDb({ day: DAY, location: "g6" });
-  db.character = madeCharacter({ seed, friend });
+  db.character = madeCharacter({ seed, [role]: friend });
   ground = { scene: null, fight: null };
   // The big jobs have all been and gone.
   for (const s of STORIES) offeredBefore(s.id);
@@ -346,7 +362,9 @@ describe.each(FRIENDS.map((f, n) => [f, n] as const))("%s", (friend, n) => {
     expect(grew().filter((g) => "step" in g && g.step === "family")).toHaveLength(1);
     expect(now.been.at(-1)!.day).toBe(db.campaign.day);
     const jobs = db.events.filter((e) => e.type === LEDGER_EVENTS.jobSettled);
-    expect(taughtBy(jobs as never)).toMatchObject({ as: one.about.friend.good });
+    expect(leftBy(jobs as never)).toMatchObject({
+      ...{ learned: { as: one.about.friend.good }, kick: null },
+    });
 
     db.campaign.day += THEIR_NIGHTS.second;
     row().disposition = Math.max(1, row().disposition);
@@ -366,12 +384,232 @@ describe.each(FRIENDS.map((f, n) => [f, n] as const))("%s", (friend, n) => {
   });
 });
 
+describe.each([...nightFixers, ...nightDocs].map((f, n) => [f, n] as const))("%s", (who, n) => {
+  it("has a night of their own, and what comes of it stays", async () => {
+    await close(who);
+    db.campaign.day = DAY + THEIR_NIGHTS.first;
+    const id = (await load()).wireMissionId!;
+    const good = thereAt(id);
+    if (role === "ripperdoc") {
+      // It begins in the rooms they really work out of, and not where somebody wrote them down.
+      const home = storyOf(id)!.spots.find((s) => s.id === "home")!.placeKey;
+      const { npcs, campaign, character, places } = await load();
+      const [at] = ripperdocPractice(npcs, campaign, homeTurf(character), places);
+      expect(readTheirId(id)!.at).toBe(at);
+      expect(home).toBe(at);
+    }
+    const { end, about } = await theNight(n + 1, { wants: (e) => good.includes(e) });
+    expect([about.night, end.there]).toEqual([1, true]);
+    const now = await page();
+    expect(now.step).toBe("Family");
+    expect(now.stays).toBeTruthy();
+    const jobs = db.events.filter((e) => e.type === LEDGER_EVENTS.jobSettled);
+    const kick = role === "ripperdoc" ? { from: calledBy(who) } : null;
+    expect(leftBy(jobs as never)).toEqual({ learned: null, kick });
+    const given = givenFrom({
+      ...{ campaign: db.campaign, character: db.character, npcs: db.npcs, flags: [] },
+      ...{ events: jobs, memories: [], sheet: [], reputation: 0, truths: 0, places: 0 },
+    } as never);
+    expect(given.map((g) => g.good)).toContain(role === "fixer" ? "t_fixers" : "t_docs");
+    // One is all there is.
+    db.campaign.day += 60;
+    row().disposition = 2;
+    for (const s of db.situations) if (s.category !== "hook") s.status = "resolved";
+    expect(await wire()).toBeNull();
+  });
+});
+
+const punch = {
+  ...{
+    because: "attacked",
+    words: "punch the bouncer",
+    wants: "beat",
+    crowd: "few",
+    others: [],
+  },
+  against: [
+    {
+      ...{ who: "the bouncer", kind: "fists", as: "street" },
+      ...{ gender: "", color: "", hair: "", hair_color: "", by: "" },
+    },
+  ],
+  ground: {
+    ...{ at: "here", light: "lamps", walls: "brick", state: "worn", weather: "dry" },
+    things: [],
+  },
+} as never;
+
+/** The two of them were there for each other, and it is on the books. */
+async function family(who: string) {
+  await close(who);
+  const id = theirId({
+    ...{ night: 1, seed: 7, tier: 1 },
+    friend: { key: key(), name: who, good: "wirehead" },
+  });
+  db.events.push({
+    ...({} as (typeof db.events)[number]),
+    ...{ id: "settled", seq: 9000, campaign_id: CAMPAIGN_ID, type: LEDGER_EVENTS.jobSettled },
+    summary: "",
+    data: {
+      ...{ payment: { agreed: 0 }, findings: [], day: DAY, missionId: id, placeKey: "a13" },
+      story: { id: "x", title: "X", name: "X", there: true, after: ["So."], headline: "" },
+    },
+  });
+  await load();
+  expect((await page()).step).toBe("Family");
+}
+
+describe("what somebody does for who they are", () => {
+  const angry = (id: "arasaka" | "maelstrom") => factionClock(id).key;
+  const clock = (key: string, filled: number, factionId?: string) =>
+    void db.clocks.push({
+      ...({} as (typeof db.clocks)[number]),
+      ...{ id: key, campaign_id: CAMPAIGN_ID, clock_key: key, label: key, filled, segments: 6 },
+      ...{ hidden: false, data: factionId ? { factionId } : {} },
+    });
+  const filled = () => Object.fromEntries(db.clocks.map((c) => [c.clock_key, c.filled]));
+
+  it("a fixer takes the heat out of whoever is nearest, once a week, and never the police", async () => {
+    await close(nightFixers[0]!);
+    clock("heat", 5);
+    expect((await page()).offer).toMatchObject({ what: "call", reason: expect.any(String) });
+    expect(await callFriend(CAMPAIGN_ID, key())).toMatchObject({ ok: false });
+    clock(angry("arasaka"), 4, "arasaka");
+    clock(angry("maelstrom"), 1, "maelstrom");
+    const before = filled();
+    expect((await page()).offer!.reason).toBeNull();
+    const minute = db.campaign.minute;
+    const out = await callFriend(CAMPAIGN_ID, key());
+    expect(out.ok).toBe(true);
+    const after = filled();
+    const moved = Object.keys(after).filter((k) => after[k] !== before[k]);
+    expect(moved).toEqual([angry("arasaka")]);
+    expect(after[angry("arasaka")]).toBe(2);
+    expect(db.campaign.minute).toBe(minute + 10);
+    expect(await callFriend(CAMPAIGN_ID, key())).toMatchObject({
+      ok: false,
+      reason: expect.stringContaining("this week"),
+    });
+    db.campaign.day += 7;
+    await callFriend(CAMPAIGN_ID, key());
+    db.campaign.day += 7;
+    await callFriend(CAMPAIGN_ID, key());
+    expect(Math.min(...Object.values(filled()))).toBe(0);
+  });
+
+  it("a ripperdoc puts right what a fight did, in the chair and for nothing", async () => {
+    await close(nightDocs[0]!);
+    db.flags.push({
+      ...({} as (typeof db.flags)[number]),
+      ...{ campaign_id: CAMPAIGN_ID, flag: "lasting_injury", value: { part: "arm", day: 2 } },
+    });
+    const { npcs, campaign, character, places } = await load();
+    const [at] = ripperdocPractice(npcs, campaign, homeTurf(character), places);
+    db.campaign.location_key = at === "g6" ? "a1" : "g6";
+    expect((await page()).offer!.reason).toContain("It takes the chair");
+    expect(await callFriend(CAMPAIGN_ID, key())).toMatchObject({ ok: false });
+    db.campaign.location_key = at!;
+    const cash = db.vitals.eurobucks;
+    expect(await callFriend(CAMPAIGN_ID, key())).toMatchObject({ ok: true });
+    const now = await load();
+    expect([now.injury, now.chairWaits]).toEqual([null, null]);
+    expect(db.vitals.eurobucks).toBe(cash);
+    expect(db.events.some((e) => e.type === LEDGER_EVENTS.injuryMended)).toBe(true);
+  });
+
+  it("or waits for them, once, with nothing to put right", async () => {
+    await close(nightDocs[1]!);
+    const [day, minute] = [db.campaign.day, db.campaign.minute];
+    expect(await callFriend(CAMPAIGN_ID, key())).toMatchObject({ ok: true });
+    expect([db.campaign.day, db.campaign.minute]).toEqual([day, minute]);
+    expect((await load()).chairWaits).toBe(key());
+    db.campaign.day += 7;
+    // It keeps, and is not a second one.
+    expect((await page()).offer!.reason).toContain("already waiting");
+    const fitted = (waiting: boolean) =>
+      prepareRipperdocInstall({
+        ...{ campaign: db.campaign, vitals: { ...db.vitals, eurobucks: 5000 }, cyberware: [] },
+        ...{ ripperdoc: row(), phase: "life", hookSituationKey: null, itemId: "cyberarm" },
+        ...{ waiting, rng: seededRng(4) },
+      });
+    expect(fitted(false).outcome.plan.clockAfter.day).toBeGreaterThan(db.campaign.day);
+    const { outcome, waited } = fitted(true);
+    expect(outcome.plan.clockAfter.day).toBe(db.campaign.day);
+    expect(waited).toBe(CAMPAIGN_ID);
+    await keepChair(CAMPAIGN_ID, null);
+    expect((await load()).chairWaits).toBeNull();
+  });
+
+  it("a fixer who is family has asked around before any job but their own", async () => {
+    const aboutIt = () => db.events.filter((e) => (e.data as { ahead?: string } | null)?.ahead);
+    for (const cold of [false, true]) {
+      await family(nightFixers[1]!);
+      // Whatever comes next, that is somebody else's.
+      db.campaign.day = DAY + 1;
+      if (cold) row().disposition = -1;
+      await say("I pick up", { offer: "made" });
+      const offered = await load();
+      expect(readTheirId(offered.hook!.missionId)).toBeNull();
+      turns = [];
+      await takeTheJob(offered);
+      expect(aboutIt()).toHaveLength(cold ? 0 : 1);
+      const told = db.events.flatMap((e) => {
+        const d = e.data as { story?: { hinted?: string[] }; job?: { learned?: string[] } } | null;
+        return [...(d?.story?.hinted ?? []), ...(d?.job?.learned ?? [])];
+      });
+      expect(told).toHaveLength(cold ? 0 : 1);
+    }
+    await close(nightFixers[1]!);
+    db.campaign.day = DAY + THEIR_NIGHTS.first;
+    await say("I pick up", { offer: "made" });
+    turns = [];
+    await takeTheJob(await load());
+    expect(aboutIt()).toHaveLength(0);
+  });
+
+  it("a ripperdoc who is family is in the fight with them, whoever else is", async () => {
+    await family(nightDocs[2]!);
+    await say("punch the bouncer", { fight: punch });
+    await startLifeFight(CAMPAIGN_ID);
+    const live = (await loadLiveEncounter())!;
+    const saved = savedFight(live)!;
+    expect(resume(live, saved).kick).toEqual({ from: calledBy(row().name) });
+    expect(resume(live, saved).learned).toBeUndefined();
+  });
+});
+
+describe("two people's nights", () => {
+  it("are never one on top of the other", async () => {
+    await close("Wren Kovalenko");
+    const keyIn = (r: CastRole) =>
+      db.npcs.find((n) => castMemberFrom(n)?.role === r && n.status !== "dead")!;
+    expect(nightFixers).toContain(keyIn("fixer").name);
+    const their = keyIn("fixer");
+    for (const moment of ["word", "secret", "job", "fight", "evening"] as const)
+      await noteCloser(CAMPAIGN_ID, { who: their.npc_id!, day: DAY - 1, moment }, their.name);
+    await load();
+    their.disposition = 2;
+    for (const s of db.situations) if (s.category !== "hook") s.status = "resolved";
+    const on = (db.campaign.day = DAY + THEIR_NIGHTS.first);
+    const first = (await wire())!;
+    offeredBefore((await load()).wireMissionId!, on);
+    for (let day = on; day < on + THEIR_NIGHTS.apart; day++) {
+      db.campaign.day = day;
+      expect(await wire(), `day ${day}`).toBeNull();
+    }
+    db.campaign.day = on + THEIR_NIGHTS.apart;
+    const next = (await wire())!;
+    expect(next.friend.key).not.toBe(first.friend.key);
+    expect([key(), their.npc_id]).toContain(next.friend.key);
+  });
+});
+
 describe("going down on their own night", () => {
   it.each(["down", "dead"] as const)(
     "%s in the first fight there is, it can be finished",
     async (how) => {
       for (let n = 1; n < 12; n++) {
-        await close(FRIENDS[n % 6]!);
+        await close([...FRIENDS, ...nightFixers, ...nightDocs][(n * 5) % 18]!);
         const [who, name] = [key(), row().name];
         db.campaign.day = DAY + THEIR_NIGHTS.first;
         const { fights, end } = await theNight(n, { first: how });
@@ -410,33 +648,13 @@ describe("going down on their own night", () => {
     });
     row().status = "dead";
     const jobs = db.events.filter((e) => e.type === LEDGER_EVENTS.jobSettled);
-    expect(taughtBy(jobs as never)).toEqual({ as: "wirehead", from: "Teo" });
+    expect(leftBy(jobs as never)).toEqual({ learned: { as: "wirehead", from: "Teo" }, kick: null });
     const given = givenFrom({
       ...{ campaign: db.campaign, character: db.character, npcs: db.npcs, flags: [] },
       ...{ events: jobs, memories: [], sheet: [], reputation: 0, truths: 0, places: 0 },
     } as never);
     expect(given.map((g) => g.good)).toContain("t_theirs");
-    await say("punch the bouncer", {
-      fight: {
-        ...{
-          because: "attacked",
-          words: "punch the bouncer",
-          wants: "beat",
-          crowd: "few",
-          others: [],
-        },
-        against: [
-          {
-            ...{ who: "the bouncer", kind: "fists", as: "street" },
-            ...{ gender: "", color: "", hair: "", hair_color: "", by: "" },
-          },
-        ],
-        ground: {
-          ...{ at: "here", light: "lamps", walls: "brick", state: "worn", weather: "dry" },
-          things: [],
-        },
-      } as never,
-    });
+    await say("punch the bouncer", { fight: punch });
     await startLifeFight(CAMPAIGN_ID);
     const live = (await loadLiveEncounter())!;
     expect(resume(live, savedFight(live)!).learned).toEqual({ as: "wirehead", from: "Teo" });

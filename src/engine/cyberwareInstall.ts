@@ -230,6 +230,8 @@ export type PlanCyberwareInstallInput = {
   disposition: number;
   phase: GamePhase;
   clock: GameClock;
+  /** They have opened up for the player, who loses no days over it. */
+  waiting?: boolean;
   rng: RNG;
 };
 
@@ -246,7 +248,8 @@ export function planCyberwareInstall(input: PlanCyberwareInstallInput): Cyberwar
   if (cost > input.eurobucks) {
     throw new Error(`${item.name} costs ${cost}eb and you have ${input.eurobucks}eb.`);
   }
-  const delay = appointmentDelayDays(input.disposition);
+  const wait = appointmentDelayDays(input.disposition);
+  const delay = wait && input.waiting ? 0 : wait;
   if (delay === null) throw new Error("Your ripperdoc will not put you on the table.");
   const installLevel = item.install as InstallLevel;
   if (!(installLevel in RIPPERDOC_RULES.recoveryDays)) {
@@ -260,7 +263,7 @@ export function planCyberwareInstall(input: PlanCyberwareInstallInput): Cyberwar
     humanityRolls.map((roll) => roll.total),
   );
   const procedureMinutes = RIPPERDOC_RULES.procedureMinutesPerInstall * quantity;
-  const recoveryDays = RIPPERDOC_RULES.recoveryDays[installLevel];
+  const recoveryDays = input.waiting ? 0 : RIPPERDOC_RULES.recoveryDays[installLevel];
   const totalMinutes = (delay + recoveryDays) * 24 * 60 + procedureMinutes;
   return {
     itemId: item.id,

@@ -2,27 +2,32 @@
  * What somebody who trusts the player does for them when they are asked (`engine/closer.ts`).
  *
  * Each goes through something the game already does: a medic's hands (`patchUp`), reading up on
- * the job they are on (`readUpOnJob`), or somebody beside them before a fight starts
- * (`pendingFight` reads the row back). Asked again on fresh rows, like a place's favour, and
- * refused in words when it would be no use, which costs nothing. No React in here.
+ * the job they are on (`readUpOnJob`), somebody beside them before a fight starts
+ * (`pendingFight` reads the row back), the clock of whoever is after them, or the ripperdoc's
+ * chair. Asked again on fresh rows, like a place's favour, and refused in words when it would
+ * be no use, which costs nothing. No React in here.
  */
 import {
   advanceClock,
+  atPractice,
   calledBy,
   describePosition,
   favourFor,
   favourWait,
+  getFaction,
   hintFor,
   isPlayersWord,
   isAbout,
   matterLine,
   momentSays,
-  nightFriends,
+  nightsWith,
   openMatters,
   patchUp,
   stepForGm,
   stepName,
-  THEIR_NIGHTS,
+  staysSays,
+  tickClock,
+  CALL_SEGMENTS,
   turningSays,
   type Favour,
   type GoodAt,
@@ -33,17 +38,31 @@ import { LEDGER_EVENTS, friendCameEventData } from "@/engine/ledger";
 import { arcSituationKey } from "@/features/campaign/arcs";
 import { castMemberFrom } from "@/features/campaign/castSeeding";
 import type { Closeness } from "@/features/campaign/closer";
+import { standingAt } from "@/features/campaign/favours";
 import { goodAtOf } from "@/features/campaign/fromBefore";
 import { hasTurned, laidUp, turningOf, type LaidUp } from "@/features/campaign/friendState";
 import { callersOf } from "@/features/campaign/homeGuests";
+import {
+  injuryName,
+  keepChair,
+  MENDING,
+  noteMended,
+  readInjury,
+  setInjury,
+} from "@/features/campaign/injury";
 import { keyOf, knownAs, peopleRemember } from "@/features/campaign/people";
+import { pressureFrom } from "@/features/campaign/pressure";
+import { homeTurf } from "@/features/campaign/you";
 import { downtimeView, recoveredVitals } from "@/features/downtime/downtimeModel";
 import { currentAgentCall } from "./lifeAgentCall";
 import { loadDowntime } from "@/features/downtime/downtimeOps";
 import { PACKET_BUDGET, withinBudget } from "@/features/narration/packetBudget";
 import {
   appendCampaignEvent,
+  listCampaignFlags,
+  listClocks,
   updateCampaignVitals,
+  upsertClock,
   type CampaignNpc,
   type Json,
 } from "@/lib/backend";
@@ -53,6 +72,7 @@ import { moveClock } from "./lifeApplyOps";
 import { loadLife, type LifeBundle } from "./lifeBundleOps";
 import { onTheJob } from "./lifeJob";
 import { readUpOnJob } from "./lifeJobOps";
+import { ripperdocPractice } from "./lifeModel";
 import { askedBefore } from "./theirNight";
 import { callsBy, onTheStory } from "./lifeStory";
 
@@ -68,6 +88,8 @@ export type FriendPage = {
   been: { says: string; day: number }[];
   offer: FriendOffer | null;
   hint: string | null;
+  /** What the player has from them for good, once they are family. */
+  stays: string | null;
   /** What is wrong just now: a hospital bed, or that they are about done with the player. */
   now: { says: string; bad: boolean } | null;
 };
@@ -86,7 +108,7 @@ export function offerOf(bundle: LifeBundle, friend: Closeness): FriendOffer | nu
   const id = friend.key;
   const name = calledBy(friend.name);
   const role = castMemberFrom(npc)?.role ?? "";
-  const favour = favourFor(goodAt({ id, role, good: goodAtOf(npc) }) as GoodAt, name);
+  const favour = favourFor(goodAt({ id, role, good: goodAtOf(npc) }) as GoodAt, name, role);
   const wait = favourWait(friend.lastCame, bundle.clock.day);
   const why = () => {
     const bed = laidUp(npc, bundle.clock.day);
@@ -103,10 +125,32 @@ export function offerOf(bundle: LifeBundle, friend: Closeness): FriendOffer | nu
         ? "You've been patched up once today. There's no more to be done until tomorrow."
         : null;
     }
+    if (favour.what === "call")
+      return closestToThem(bundle) ? null : "Nobody is after you badly enough to be worth a call.";
+    if (favour.what === "chair") {
+      if (bundle.injury) return whyNotTheChair(bundle, name);
+      return bundle.chairWaits === id
+        ? `${name} is already waiting for you. Pick something to have fitted.`
+        : null;
+    }
     return onTheJob(bundle) || onTheStory(bundle) ? null : "You're not on a job.";
   };
   return { ...favour, reason: why() };
 }
+
+/** Putting somebody right takes the chair, wherever this one has it. */
+function whyNotTheChair({ npcs, campaign, character, places }: LifeBundle, name: string) {
+  const rooms = ripperdocPractice(npcs, campaign, homeTurf(character), places);
+  if (atPractice(rooms, standingAt(campaign))) return null;
+  return `It takes the chair. ${name} works out of ${rooms.map(describePosition).join(" or ")}.`;
+}
+
+/** Whichever gang or firm is nearest to coming for the player. The police are nobody's to ring. */
+const closestToThem = ({ pressure }: Pick<LifeBundle, "pressure">) =>
+  pressure.find(
+    ({ clock, definition }) =>
+      clock.filled > 0 && !clock.hidden && definition.factionId && definition.factionId !== "ncpd",
+  ) ?? null;
 
 function whyNotCome(
   bundle: LifeBundle,
@@ -211,6 +255,7 @@ export function friendPage(bundle: LifeBundle, key: string): FriendPage | null {
       day: h.day,
     })),
     offer: offerOf(bundle, friend),
+    stays: friend.step === "family" ? staysSays(friend.role, calledBy(friend.name)) : null,
     hint: hintFor({
       name: calledBy(friend.name),
       disposition: npc.disposition,
@@ -220,9 +265,7 @@ export function friendPage(bundle: LifeBundle, key: string): FriendPage | null {
       promised: promised ? matterLine(promised) : null,
       wouldVisit: !!bundle.homeRoom && friendly(callersOf([npc])).length > 0,
       most: friend.most,
-      nights:
-        nightFriends.includes(friend.name) &&
-        askedBefore(key, bundle.work.offered).length < THEIR_NIGHTS.each,
+      nights: askedBefore(key, bundle.work.offered).length < nightsWith(friend.name),
       met: friend.met,
     }),
   };
@@ -280,7 +323,34 @@ export async function callFriend(campaignId: string, key: string): Promise<Came>
       data: friendCameEventData({ ...came, ...more }) as unknown as Json,
     });
   let summary: string;
-  if (offer.what === "patch") {
+  let { minutes } = offer;
+  if (offer.what === "call") {
+    const after = pressureFrom(await listClocks(campaignId));
+    const them = closestToThem({ pressure: after });
+    if (!them) return { ok: false, reason: "They have thought better of it already." };
+    const { clock, definition } = them;
+    const { filled } = tickClock(clock, -CALL_SEGMENTS);
+    await upsertClock(campaignId, {
+      ...{ clockKey: clock.key, label: definition.label, filled },
+      ...{ segments: definition.segments, hidden: definition.hidden },
+      data: { kind: definition.kind, factionId: definition.factionId } as unknown as Json,
+    });
+    summary = `${name} made a call. ${getFaction(definition.factionId!).name} will leave it for now. ${definition.label}: ${filled}/${definition.segments}.`;
+    await file(summary);
+  } else if (offer.what === "chair") {
+    const injury = readInjury(await listCampaignFlags(campaignId));
+    if (injury) {
+      await setInjury(campaignId, null);
+      await noteMended(campaignId, injury, day, 0);
+      minutes = MENDING.hours * 60;
+      summary = `${name} opened up for you and put it right: ${injuryName(injury).toLowerCase()}, as good as it was, and nothing to pay.`;
+    } else {
+      await keepChair(campaignId, key);
+      minutes = 0;
+      summary = `${name} says to come whenever you like. The next thing you have fitted costs you no days.`;
+    }
+    await file(summary);
+  } else if (offer.what === "patch") {
     const now = await loadDowntime(campaignId);
     const { vitals } = now;
     const healed = patchUp({
@@ -305,6 +375,6 @@ export async function callFriend(campaignId: string, key: string): Promise<Came>
     summary = `You called ${name}, and ${name} came.`;
     await file(summary, "id" in facing ? { fight: facing.id } : {});
   }
-  if (offer.minutes) await moveClock(bundle, advanceClock(bundle.clock, offer.minutes));
+  if (minutes) await moveClock(bundle, advanceClock(bundle.clock, minutes));
   return { ok: true, summary };
 }

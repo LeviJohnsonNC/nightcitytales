@@ -5,9 +5,9 @@ import {
   cameTo,
   isTheirs,
   JOB_TIERS,
-  nightFriends,
   readTheirId,
   theirId,
+  nightsWith,
   THEIR_NIGHTS,
   type GoodAt,
   type JobTier,
@@ -35,19 +35,24 @@ export function nextTheirNight(on: {
   tier: JobTier;
   npcs: readonly CampaignNpc[];
   closer: readonly Closeness[];
+  /** Where the ripperdoc works in this campaign, which is where theirs starts. */
+  practice?: string | undefined;
   offered: readonly Offered[];
   settledJobs: readonly Pick<CampaignEvent, "data">[];
 }): { id: string; caller: { key: string; name: string; standing: string } } | null {
   const { day, offered, settledJobs } = on;
+  // Never one on top of another, whoever it is that asks.
+  const last = Math.max(-Infinity, ...offered.flatMap((o) => (isTheirs(o.id) ? [o.on ?? 0] : [])));
+  if (day < last + THEIR_NIGHTS.apart) return null;
   for (const friend of on.closer) {
     const { key, name, since } = friend;
-    if (!nightFriends.includes(name) || !cameTo(friend.step, "bleed") || since === null) continue;
+    if (!nightsWith(name) || !cameTo(friend.step, "bleed") || since === null) continue;
     const npc = upAndAbout(on.npcs, day).find((n) => keyOf(n) === key);
     // Somebody who has a quarrel with the player, or trouble of the ordinary sort, waits.
     const turning = npc && turningOf(npc);
     if (!npc || friend.cold || friend.inTrouble || (turning && turning.at !== "over")) continue;
     const before = offered.filter((o) => readTheirId(o.id)?.friend.key === key);
-    if (before.length >= THEIR_NIGHTS.each) continue;
+    if (before.length >= nightsWith(name)) continue;
     const [first] = before;
     const over =
       first && settledJobs.find((r) => readJobSettledMeta(r.data).missionId === first.id);
@@ -69,6 +74,7 @@ export function nextTheirNight(on: {
         ) as TaleTier,
         friend: { key, name, good: goodAt({ id: key, role, good: goodAtOf(npc) }) as GoodAt },
         before: ended?.there ? (ended.id as "home") : null,
+        ...(role === "ripperdoc" && on.practice && { at: on.practice }),
       }),
       caller: { key, name, standing: "who is asking you and nobody else" },
     };

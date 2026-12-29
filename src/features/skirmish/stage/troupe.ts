@@ -1,4 +1,5 @@
 import { presenceOf } from "@/features/likeness/models/stance";
+import { ball, heel } from "../figures/stroll";
 import { contactAt } from "../../play/people/lightReach";
 import { builtIn, movingPart, setStroke } from "./implantPlayback";
 import type { Mechanism, Device } from "../../likeness/chrome";
@@ -14,7 +15,7 @@ import {
   type Tile,
 } from "@/engine";
 import { groundOf, shieldsAt, wardUp, type Fighter, type Skirmish } from "@/engine/skirmish";
-import type { StageBoard, StagePerson } from "@/features/play/courtyard/boardStage";
+import type { StageBoard, StageLight, StagePerson } from "@/features/play/courtyard/boardStage";
 import { composedUnitMetrics } from "@/features/play/courtyard/courtyardPresentation";
 import { CASTER_HEIGHT } from "@/features/play/courtyard/lampShadow";
 import { SCENE_PERSON_HEIGHT } from "@/features/play/courtyard/sceneArtMetrics";
@@ -677,7 +678,8 @@ export class Troupe {
     this.ghosts = this.ghosts.filter((g) => now - g.born < LINGER);
     const sitters: Sitter[] = [];
     const shades = new Map<string, number>();
-    const light = (at: Point) => board?.light(at) ?? { low: [1, 1, 1], high: [1, 1, 1] };
+    const light = (at: Point): StageLight =>
+      board?.light(at) ?? { low: [1, 1, 1], high: [1, 1, 1] };
     for (const g of this.trail.length ? this.ghosts.concat(this.trail) : this.ghosts) {
       const t = Math.min(1, (now - g.born) / (g.sprint ? 270 : LINGER));
       const i = Math.min(FADE.length - 1.001, t * (FADE.length - 1) * (g.sprint ? 1.7 : 1));
@@ -696,7 +698,7 @@ export class Troupe {
     }
     for (const actor of this.actors.values()) {
       const { body } = actor;
-      const lit = light(body.at) as { low: V; high: V };
+      const lit = light(body.at);
       const flash = effects?.lightOn(body.at) ?? null;
       people[actor.id] = {
         at: body.at,
@@ -708,7 +710,7 @@ export class Troupe {
           !(body instanceof Flying) && {
             soles: (["footL", "footR"] as const)
               .filter((b) => !body.gone.has(b))
-              .map((b) => contactAt(body.spot(b, [0, 0.04, 0]))),
+              .map((b) => contactAt(body.spot(b, heel), body.spot(b, ball))),
           }),
         up: body.rag ? Math.max(0, body.rag.lowest) : 0,
       };
@@ -803,7 +805,7 @@ export class Troupe {
     }
     for (const [id, prop] of this.props) {
       const { at, heading, colors, spin, high, tip, steer } = prop;
-      const lit = light(at) as { low: V; high: V };
+      const lit = light(at);
       const falls = board?.shadow(at) ?? { x: -KEY[0] * 0.42, y: -KEY[1] * 0.42 };
       const self = {
         parts: [{ part: `thing-${prop.kind}` as const, colors }],

@@ -82,6 +82,24 @@ describe("cyberware installation", () => {
   });
 });
 
+describe("when they have opened up for the player", () => {
+  const at = { installed: [], itemId: "cyberarm", humanityCurrent: 50, eurobucks: 500 };
+  const on = { phase: "life" as const, clock: { day: 4, minute: 600 }, rng: () => 0 };
+  it("costs the same and hurts the same, and takes no days whatever they think of them", () => {
+    for (const disposition of [-1, 0, 2]) {
+      const usual = planCyberwareInstall({ ...at, ...on, disposition });
+      const plan = planCyberwareInstall({ ...at, ...on, disposition, waiting: true });
+      expect([plan.appointmentDays, plan.recoveryDays]).toEqual([0, 0]);
+      expect(plan.clockAfter).toEqual({ day: 4, minute: 600 + plan.procedureMinutes });
+      expect([plan.cost, plan.humanity]).toEqual([usual.cost, usual.humanity]);
+      expect(usual.clockAfter.day).toBeGreaterThan(plan.clockAfter.day);
+    }
+  });
+  it("is no way in for somebody they will not see at all", () => {
+    expect(() => planCyberwareInstall({ ...at, ...on, disposition: -3, waiting: true })).toThrow();
+  });
+});
+
 describe("where chrome goes in", () => {
   it("is only at a place the ripperdoc works out of", () => {
     expect(atPractice(["i3", "j5"], "i3")).toBe(true);

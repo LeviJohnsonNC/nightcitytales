@@ -57,8 +57,10 @@ const status = async (page: Page) => {
     await more.click();
   await expect(button(page, "Broadcast")).toBeVisible();
 };
+const homeEntry = (page: Page) =>
+  page.getByRole("button", { name: "Your place", exact: true, pressed: false });
 const home = async (page: Page) => {
-  await button(page, "Your place").click();
+  await homeEntry(page).click();
   await expect(button(page, "Project Night City")).toBeEnabled({ timeout: 50000 });
   await page.waitForFunction(() => window.homeStage.read().ready);
 };
@@ -81,6 +83,42 @@ const axe = async (page: Page, target: string) => {
   expect(report.violations.map((v) => [v.id, v.nodes.map((n) => n.failureSummary)])).toEqual([]);
 };
 
+test("switching between Scene and Your place keeps the draft and clock", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const errors = await apartment(page);
+  const view = page.getByRole("group", { name: "Home view" });
+  const scene = view.getByRole("button", { name: "Scene", exact: true });
+  const room = view.getByRole("button", { name: "Your place", exact: true });
+  const draft = page.getByRole("textbox", { name: "What do you do?" });
+  const clock = (await state(page)).clock;
+  await expect(view).toBeInViewport({ ratio: 0.98 });
+  await expect(scene).toHaveAttribute("aria-pressed", "true");
+  await expect(room).toHaveAttribute("aria-pressed", "false");
+  const box = (await view.boundingBox())!;
+  const passage = (await page.locator(".life-passage").boundingBox())!;
+  expect(box.y + box.height).toBeLessThanOrEqual(passage.y);
+  await axe(page, ".life-home-switch");
+  await draft.fill("Check the hallway.");
+  // Navigation must work even while the 3D room is still loading.
+  // The powered room test below exercises the same switch after startup.
+  await page.route("**/images/combat/places/grain.webp", () => {});
+  await room.press("Enter");
+  await expect(page.locator(".hm-room canvas")).toBeVisible();
+  await expect(view).toBeInViewport({ ratio: 0.98 });
+  await expect(scene).toHaveAttribute("aria-pressed", "false");
+  await expect(room).toHaveAttribute("aria-pressed", "true");
+  await expect(room).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(scene).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(scene).toHaveAttribute("aria-pressed", "true");
+  await expect(scene).toBeFocused();
+  await expect(room).toHaveAttribute("aria-pressed", "false");
+  await expect(draft).toHaveValue("Check the hallway.");
+  expect((await state(page)).clock).toEqual(clock);
+  expect(errors).toEqual([]);
+});
+
 test("one powered room, one real story and a matching cutting without a paper read", async ({
   page,
   isMobile,
@@ -99,7 +137,8 @@ test("one powered room, one real story and a matching cutting without a paper re
     const original = page.viewportSize()!;
     for (const width of [320, 338, 360, 375, 568]) {
       await page.setViewportSize({ width, height: width === 568 ? 320 : 710 });
-      await expect(button(page, "Leave")).toBeInViewport({ ratio: 0.98 });
+      await expect(button(page, "Scene")).toBeInViewport({ ratio: 0.98 });
+      await expect(button(page, "Your place")).toBeInViewport({ ratio: 0.98 });
       const row = await page.locator(".hm-tools").evaluate((tray) => {
         const ys = Array.from(tray.querySelectorAll("button"))
           .filter((b) => b.offsetWidth > 0)
@@ -143,7 +182,7 @@ test("one powered room, one real story and a matching cutting without a paper re
   await expect(watch).toBeFocused();
   expect(await state(page)).toEqual(from);
   expect(await page.evaluate(() => window.homeStage.read().doing)).toBeNull();
-  await button(page, "Leave").click();
+  await button(page, "Scene").click();
   await status(page);
   const dock = button(page, /^Screamsheet/);
   await expect(dock).toContainText("new");
@@ -252,7 +291,7 @@ test("an open apartment refreshes its cutting and releases the set on a campaign
   await page.evaluate(() => window.broadcastFixture.swap());
   await expect(clip).toHaveCount(0);
   await expect(tv).toHaveCount(0);
-  await expect(button(page, "Your place")).toBeVisible();
+  await expect(homeEntry(page)).toBeVisible();
   await page.waitForFunction(() => {
     const old = window.homeStage;
     return old.closed && !old.broadcast && old.gl?.isContextLost();
@@ -442,7 +481,7 @@ for (const [screens, paper] of [
     await home(page);
     await expect(button(page, "Watch TV")).toHaveCount(0);
     expect(await page.evaluate(() => window.homeStage.broadcast)).toBeNull();
-    await button(page, "Leave").click();
+    await button(page, "Scene").click();
     await status(page);
     expect(loads).toEqual([]);
     expect(await headlines(page)).toEqual([]);
@@ -611,8 +650,8 @@ test("a shared texture follows both power switches, moving, packing and a room r
   await expect(watch).toHaveCount(0);
   const packed = { wall: null, wallX: null, tube: false, linked: false, texture: false, error: 0 };
   await expect.poll(() => sets(page)).toEqual(packed);
-  await button(page, "Leave").click();
-  await expect(button(page, "Your place")).toBeVisible();
+  await button(page, "Scene").click();
+  await expect(homeEntry(page)).toBeVisible();
   await page.reload({ waitUntil: "domcontentloaded" });
   await home(page);
   await expect.poll(() => sets(page)).toEqual(packed);
@@ -847,7 +886,7 @@ test("a failed room texture leaves the real controls and an anonymous desk intac
   await pickSet(page, "tv");
   await page.locator(".hm-card").getByRole("button", { name: "Turn off" }).click();
   await expect(watch).toHaveCount(0);
-  await button(page, "Leave").click();
-  await expect(button(page, "Your place")).toBeVisible();
+  await button(page, "Scene").click();
+  await expect(homeEntry(page)).toBeVisible();
   expect(errors).toEqual([]);
 });

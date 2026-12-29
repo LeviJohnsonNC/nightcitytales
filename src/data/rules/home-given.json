@@ -252,6 +252,31 @@
       "glow": ["#ffcf7a"]
     },
     {
+      "id": "t_fixers",
+      "given": "trophy",
+      "name": "Something that isn't in the book",
+      "cat": "decor",
+      "price": 100,
+      "size": [0.3, 0.26, 0.24],
+      "on": "top",
+      "want": "art",
+      "line": "It has no price on it. You were told not to ask, and then told anyway.",
+      "colors": ["#c8453a", "#3d5fa8", "#d8a441", "#4f7f62"],
+      "glow": ["#8fd8ff"]
+    },
+    {
+      "id": "t_docs",
+      "given": "trophy",
+      "name": "Something out of a drawer",
+      "cat": "decor",
+      "price": 100,
+      "size": [0.24, 0.24, 0.26],
+      "on": "top",
+      "want": "art",
+      "line": "It's clean. You can be very sure that it's clean.",
+      "colors": ["#c8453a", "#3d5fa8", "#d8a441", "#4f7f62"]
+    },
+    {
       "id": "t_key",
       "given": "trophy",
       "name": "Key to somebody else's place",

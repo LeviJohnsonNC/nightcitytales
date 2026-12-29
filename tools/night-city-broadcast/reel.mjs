@@ -148,7 +148,7 @@ try {
   const printed = await page.locator(".nc-cutting article").innerText();
   await esc();
   await esc();
-  await click("Leave");
+  await click("Scene");
   const paper = async () => {
     await click(/open full status/);
     if (!(await page.getByRole("button", { name: /^Screamsheet/ }).isVisible()))

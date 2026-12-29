@@ -4,7 +4,6 @@
  * card under the scene where that person first showed it. Presentation only: every line is the
  * engine's (`friendOps.ts`).
  */
-import { calledBy } from "@/engine";
 import { readGrewCloser } from "@/engine/ledger";
 import { npcArtwork, findNpc } from "@/features/cast/npcDirectory";
 import { Button } from "@/components/ui/button";
@@ -16,7 +15,7 @@ import type { Asking, HudPerson } from "./hud/PeopleStrip";
 const KICKER = "font-mono text-[11px] uppercase tracking-[0.18em] text-text-dim";
 
 export function FriendSection({ page, asking }: { page: FriendPage; asking?: Asking | undefined }) {
-  const { been, offer, hint, now } = page;
+  const { been, offer, hint, now, stays } = page;
   const said = asking?.said?.key === page.key ? asking.said : null;
   return (
     <div className="space-y-4 pt-3">
@@ -33,6 +32,7 @@ export function FriendSection({ page, asking }: { page: FriendPage; asking?: Ask
           {now.says}
         </p>
       )}
+      {stays && <p className="border-l-2 border-accent bg-accent/5 px-3 py-2 text-sm">{stays}</p>}
       {been.length > 0 && (
         <div className="space-y-1.5">
           <p className={KICKER}>What you've been through</p>
@@ -119,10 +119,7 @@ export function TrustCard({
       <div>
         <p className="life-trust-says">{row.summary}</p>
         {step === "family" ? (
-          <p>
-            What {calledBy(person.name)} showed you is yours now, with or without them. You can do
-            it once in any fight.
-          </p>
+          person.page?.stays && <p>{person.page.stays}</p>
         ) : step === "bleed" ? (
           <p>If it comes to a fight with them beside you, the two of you have one move together.</p>
         ) : (

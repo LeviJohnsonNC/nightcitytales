@@ -357,6 +357,8 @@ export function startFight(
     pair?: string;
     /** What somebody showed the player how to do, and who. */
     learned?: { as: FriendRole; from: string };
+    /** Whose work is in their chest, if anybody's. */
+    kick?: { from: string };
     voices?: Voice[];
   },
   rng: RNG = defaultRng,
@@ -419,6 +421,7 @@ export function startFight(
     ...(input.mate && { mate: newMate(input.mate) }),
     ...(input.pair && { pair: { id: input.pair } }),
     ...(input.learned && { learned: input.learned }),
+    ...(input.kick && { kick: input.kick }),
     ...(input.voices?.length && { voices: input.voices }),
   });
   if (input.goal) setGoal(state, input.goal);

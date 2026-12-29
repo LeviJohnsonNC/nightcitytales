@@ -28,6 +28,9 @@ const DOWN = 0.62;
 /** The ankle from the heel and from the ball of the foot, ahead and up. */
 const HEEL = [0.05, 0.08] as const,
   BALL = [-0.125, 0.08] as const;
+// Sample the same two pivots in the posed foot for contact shadows.
+export const heel: V = [0, -HEEL[0], -HEEL[1]];
+export const ball: V = [0, -BALL[0], -BALL[1]];
 const smooth = (t: number) => {
   const k = Math.max(0, Math.min(1, t));
   return k * k * (3 - 2 * k);

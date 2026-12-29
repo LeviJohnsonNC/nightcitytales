@@ -1,16 +1,23 @@
-/** What both of the friend's nights are written with. House rule. Whoever plays this game
+/** What all of these nights are written with. House rule. Whoever plays this game
  * should not read on. */
 import type { Story, StoryEnding, StoryPerson } from "../stories/storyTypes";
 import type { wordsFor } from "../tales/deal";
 import type { GoodAt } from "../yourPeople";
 import type { Own } from "./friends";
 
-/** The friend, with the words for talking about them. */
-export type Pal = ReturnType<typeof wordsFor> & {
+/** Whoever’s night it is, with the words for talking about them and what is behind them. */
+export type Pal<O = Own> = ReturnType<typeof wordsFor> & {
   name: string;
   first: string;
   good: GoodAt;
-  own: Own;
+  own: O;
+};
+/** Who that is to the player. */
+export type NightRole = "friend" | "fixer" | "ripperdoc";
+const WHO: Record<NightRole, string> = {
+  friend: "friend",
+  fixer: "fixer, and a friend by now",
+  ripperdoc: "ripperdoc, and a friend by now",
 };
 /** How the first of them came out, for the second to remember. */
 export type Before = "home" | "bye" | "paid" | "gone" | null;
@@ -23,17 +30,18 @@ export type Night = Pick<
 /** What is put for whichever of the four things they are good at. */
 export const good = <T>(as: GoodAt, all: Record<GoodAt, T>): T => all[as];
 
-/** The friend in their own story: what is so between them and the player is the game's to say,
+/** Somebody in their own story: what is so between them and the player is the game's to say,
  * and how they are tonight is the story's. */
 export const asThemselves = (
-  pal: Pal,
+  pal: Pal<{ tell: string }>,
   wants: string,
   front: StoryPerson["front"],
+  role: NightRole = "friend",
 ): StoryPerson => ({
   id: "pal",
   name: pal.name,
-  card: "Your friend",
-  is: `the player’s friend, whose night this is. As a rule ${pal.he} ${pal.own.tell}`,
+  card: `Your ${role}`,
+  is: `the player’s ${WHO[role]}, whose night this is. As a rule ${pal.he} ${pal.own.tell}`,
   voice: "the way they have always talked to the player, only with less put on",
   wants,
   front,
