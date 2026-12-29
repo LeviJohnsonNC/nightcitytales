@@ -1,7 +1,7 @@
 # People, all the way up
 
 A plan, written 2026-12-29 at the owner's request and revised the same day after checking it against the code
-([what that changed](#what-a-second-look-changed)). **Nothing here is built.** Each part is its own pull request and waits for
+([what that changed](#what-a-second-look-changed)). **Part 1 is built** ([how](one-gm.md#somebody-who-trusts-them)), and the owner has not played it yet. Nothing after it is built. Each part is its own pull request and waits for
 the owner to have played the one before.
 
 ## What it is for

@@ -50,7 +50,6 @@ it("starts by the third day every time, and is over by the fifteenth nine times 
     started.push(first);
     over.push(last);
   }
-  console.log("started", Math.max(...started), "over", over.sort((a, b) => a - b)[RUNS * 0.9]);
   expect(Math.max(...started)).toBeLessThanOrEqual(3);
   expect(over.filter((d) => d <= 15).length).toBeGreaterThanOrEqual(RUNS * 0.9);
 });

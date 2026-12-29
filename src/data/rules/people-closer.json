@@ -47,7 +47,7 @@
     "sawbones": {
       "what": "patch",
       "name": "Have {name} see to you",
-      "says": "{name} comes to wherever you are and does it properly. Your wounds, about an hour.",
+      "says": "{name} comes to wherever you are and patches you up properly. It takes about an hour.",
       "minutes": 60,
       "gm": "will come to wherever the player is and see to their wounds properly"
     },

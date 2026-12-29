@@ -7,6 +7,7 @@
  * are long gone. The Game Master never hands any of it out.
  */
 import {
+  calledBy,
   canGetCloser,
   everyMatter,
   furthest,
@@ -144,8 +145,9 @@ function read(npc: CampaignNpc, on: Measured, rows: readonly CampaignEvent[]): C
 export async function noteCloser(
   campaignId: string,
   grew: GrewCloser,
-  name: string,
+  fullName: string,
 ): Promise<void> {
+  const name = calledBy(fullName);
   const [what, summary] =
     "moment" in grew
       ? [grew.moment, momentSays(grew.moment, name)]

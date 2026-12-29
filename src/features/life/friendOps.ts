@@ -8,6 +8,7 @@
  */
 import {
   advanceClock,
+  calledBy,
   favourFor,
   favourWait,
   hintFor,
@@ -66,7 +67,8 @@ const waitSays = (name: string, days: number) =>
 export function offerOf(bundle: LifeBundle, friend: Closeness): FriendOffer | null {
   const npc = bundle.npcs.find((n) => keyOf(n) === friend.key);
   if (!npc || friend.step !== "trust") return null;
-  const { key: id, name } = friend;
+  const id = friend.key;
+  const name = calledBy(friend.name);
   const role = castMemberFrom(npc)?.role ?? "";
   const favour = favourFor(goodAt({ id, role, good: goodAtOf(npc) }) as GoodAt, name);
   const wait = favourWait(friend.lastCame, bundle.clock.day);
@@ -91,8 +93,10 @@ export function offerOf(bundle: LifeBundle, friend: Closeness): FriendOffer | nu
 function whyNotCome(
   bundle: LifeBundle,
   facing: ReturnType<typeof pendingFight>,
-  { key, name }: Closeness,
+  friend: Closeness,
 ): string | null {
+  const { key } = friend;
+  const name = calledBy(friend.name);
   if (facing?.stage !== "start") return `Call when it's about to come to a fight.`;
   const { fight, standoff } = facing;
   if (standoff.edge) return "It's too late to call anybody.";
@@ -136,10 +140,13 @@ export function friendPage(bundle: LifeBundle, key: string): FriendPage | null {
     key,
     step: stepName(friend.step),
     trusts: friend.step === "trust",
-    been: friend.had.map((h) => ({ says: momentSays(h.moment, friend.name), day: h.day })),
+    been: friend.had.map((h) => ({
+      says: momentSays(h.moment, calledBy(friend.name)),
+      day: h.day,
+    })),
     offer: offerOf(bundle, friend),
     hint: hintFor({
-      name: friend.name,
+      name: calledBy(friend.name),
       disposition: npc.disposition,
       step: friend.step,
       had: friend.had.map((h) => h.moment),
@@ -184,9 +191,9 @@ export async function callFriend(campaignId: string, key: string): Promise<Came>
   if (!friend || !offer) return { ok: false, reason: "They don't know you that well yet." };
   if (bundle.campaign.status !== "active") return { ok: false, reason: "It's too late for that." };
   if (offer.reason) return { ok: false, reason: offer.reason };
-  const { name } = friend;
+  const name = calledBy(friend.name);
   const { day } = bundle.clock;
-  const came = { who: key, name, what: offer.what, day };
+  const came = { who: key, name: friend.name, what: offer.what, day };
   const file = (summary: string, more: object = {}) =>
     appendCampaignEvent({
       campaign_id: campaignId,
