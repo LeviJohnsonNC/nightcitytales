@@ -1,0 +1,302 @@
+{
+  "workflow": "Built-in ImageGen. Append direction directly to the indicated format prompt and use reference as the likeness image. If present, apply edit to that result. Save the approved painting in the two sizes described in creator-portraits.md.",
+  "format": {
+    "portrait": "Repaint this existing Night City Tales NPC in a completely new moment as an exceptionally polished illustrated character card. The input is a likeness reference ONLY. Preserve that person's facial anatomy, age, complexion, haircut, personal style and signature augmentations exactly. Radically change the staging, viewing angle, posture, expression and background as directed. Single original game artwork. Vertical 2:3 portrait, edge to edge. Framed mid-torso. Compact composition, keep eyes near 32% down and face center near the vertical axis with air above hair. Shoulders and the visual clue to their trade already visible IN THE UPPER TWO THIRDS, so a square crop still tells the story. Make their head big, at least 36 percent of frame height. \nHouse style: late-80s / 90s neo-noir cyberpunk painted with beautifully controlled DIGITAL OILS. Evocative, grounded human scale. Crisp, opulent, expressive brush marks carving planes of color, confident hard edges and softer lost edges, exquisite tiny painted glints and reflections on used metal. Luminous fresh color design, sculptural bounced light, tactile worn surfaces, big graphic silhouette. Razor-sharp eyes, natural skin and precise details. Make the face luminous and instantly legible small. Specific Night City technology built into the room and their life. No soft or fuzzy focus, no lens blur, no muddy grain, no plastic render or photo, no anime, no generic neon bokeh skyline. No lettering, writing, numbers, logos, borders, captions or watermark. One person only. ",
+    "square": "Repaint this existing Night City Tales NPC in a completely new moment as an exceptionally polished illustrated character card. The input is a likeness reference ONLY. Preserve that person's facial anatomy, age, complexion, haircut, personal style and signature augmentations exactly. Radically change the staging, viewing angle, posture, expression and background as directed. Single original game artwork. SQUARE 1:1 format. A bold close environmental portrait, filling the frame from mid chest up. Anchor the face at or very close to horizontal CENTER; eyes at about 40 percent from the top. The height from crown to chin is about 51 percent of the frame. The face and one prop should read well even when cropped to the MIDDLE horizontal half of the image as a wide 2:1 card. Widescreen storytelling, use both sides of the space, no borders. \nHouse style: late-80s / 90s neo-noir cyberpunk painted with beautifully controlled DIGITAL OILS. Evocative, grounded human scale. Crisp, opulent, expressive brush marks carving planes of color, confident hard edges and softer lost edges, exquisite tiny painted glints and reflections on used metal. Luminous fresh color design, sculptural bounced light, tactile worn surfaces, big graphic silhouette. Razor-sharp eyes, natural skin and precise details. Make the face luminous and instantly legible small. Specific Night City technology built into the room and their life. No soft or fuzzy focus, no lens blur, no muddy grain, no plastic render or photo, no anime, no generic neon bokeh skyline. No lettering, writing, numbers, logos, borders, captions or watermark. One person only. "
+  },
+  "portraits": [
+    {
+      "name": "Teo",
+      "pin": "friend",
+      "id": "teodora-teo-vasquez",
+      "reference": "public/images/cast/teodora-teo-vasquez.webp",
+      "format": "portrait",
+      "direction": "Teo, the ride home at four in the morning. A candid close passenger-seat view across the inside of her battered delivery van as she twists around in the driver seat, glancing back over her near shoulder toward us, breaking into a real crinkly, conspiratorial laugh mid-sentence. One hand stays over the top of a bulky retro wheel at lower right. Keep the shaved side and glowing tangerine cheek implant visible, freckles, asymmetrical long dark curls blown loose toward camera, her beat-up patched flight jacket with orange lining, worn pins. Amber sunrise rakes across her skin between hard shadows. A turquoise industrial cab interior with home-wired dash lights, rearview mirror with a tiny hanging pair of pink fuzzy dice, a single gold stripe on the door. Outside the driver window a huge double-deck elevated maglev slicing through stacked megablocks in peach dawn haze. Powerful diagonal framing, open, warm, wild and very much alive. Be unmistakably a person AT THE WHEEL, different from the source pose."
+    },
+    {
+      "name": "Nnamdi",
+      "pin": "friend",
+      "id": "nnamdi-cole",
+      "reference": "public/images/cast/nnamdi-cole.webp",
+      "format": "portrait",
+      "direction": "Nnamdi Cole, 35. Stop fussing, let me see that. The camera looks straight UP from a medical cot. He leans OVER us from frame right, strong diagonal across his big shoulders, chin dropped, eyebrows gently pinched as he looks down into the lens, a tiny comforting smile. A bright dented circular multi-lens surgical light tilted behind his tied locs forms a graphic broken white halo. At image right his articulated silver left forearm bends up as he holds a miniature amber penlight alongside his own temple with a steady hand. Preserve the short beard, sweat, bare strong shoulders, black utility vest with faded red hood, metal goggles at the neck. A cramped improvised ambulance, teal quilted ceiling, yellow coiled cables, an old cyan heart trace on one squat cathode screen. Ice mint and warm sienna, one red accent. Really clear human connection beneath the technology. No patient visible."
+    },
+    {
+      "name": "Sasha",
+      "pin": "friend",
+      "id": "sasha-bright-ito",
+      "reference": "public/images/cast/sasha-bright-ito.webp",
+      "format": "portrait",
+      "direction": "Sasha Bright-Ito, 27. A piercing live-concert still from right in the pit, not a pose. Catch Sasha leaning far BACK, angled toward picture LEFT, lifting her chin as she belts one extraordinary sustained note into a wired stage microphone just below her lips. Profile turning to 3/4 view, eyes shut with wild joy. She owns the stage. Short sweaty black hair flung back toward right. Distinct lilac angular luminous lines inlaid in cheeks, many earrings, black choker, translucent iridescent slicker over magenta mesh and black stage gear, rings. One fist around a heavy chrome mic at the left edge of her jaw, trailing cable curls into the foreground. Enormous vermilion disc of LED stage lights with diagonal banks of white spots behind her, violet spill from huge battered black speakers and overhead truss cabling. Bright white rim cuts the blue shadows on her cheek and picks out beads of sweat. Rich scarlet and electric lilac. A single electrifying moment on stage."
+    },
+    {
+      "name": "Wren",
+      "pin": "friend",
+      "id": "wren-kovalenko",
+      "reference": "public/images/cast/wren-kovalenko.webp",
+      "format": "portrait",
+      "direction": "Wren Kovalenko, 24, cyberpunk locksmith. Intimate, quiet, almost extreme three-quarter profile facing RIGHT with her head angled down and one narrowed steel grey eye intently studying a tiny mechanical insect-sized lockpick with an antenna on the chrome fingertips of her right hand, just to the right of her nose at cheek height. Chipped segmented metal fingers, believable and precise. A clever half-grin like the lock just told her a secret. Keep her dark tousled asymmetric short crop, freckles, slim neck with visible jack behind the ear and worn charcoal hooded jacket. An open maglock with exposed green circuit wafers mounted at right edge. She is tucked into a deep industrial access hatch one floor above a shadowy server vault, patterned rows of teal LEDs, loops of yellow service cable, two black and yellow hazard-stripes on a hatch. Acid chartreuse spilling up on her face, petrol blue shadows, a shaft of warm skylight slicing diagonally through. Face and hand crystal clear, nothing obscures her eye."
+    },
+    {
+      "name": "Benny",
+      "pin": "friend",
+      "id": "beniamino-benny-sarto",
+      "reference": "public/images/cast/beniamino-benny-sarto.webp",
+      "format": "portrait",
+      "direction": "Benny Sarto, 50, old neighborhood medic who makes sure you eat. Look straight across the narrow pass of a tiny Night City diner. Big man leaning forward, head tipped toward picture right, very broad torso, amused eyes and a mock-stern raised eyebrow, the tip of his tongue pressed into one cheek as if to say \"You're too thin\". He is pushing a big chipped ceramic bowl of yellow noodles and sliced red peppers toward us, chrome fingers gently around the rim, steam curling up beside his face. Important: his eyes must be clear above the bowl. Render his close dark stubble, black wavy hair silver at the sides, chrome cyberoptic surround over his LEFT eye at picture right, gold jewelry, tattoos, dark red shirt and battered leather vest, dirty cream apron looped over. Behind: a cramped counter of old rounded red enamel appliances retrofitted with aqua LEDs, an auto-stitcher with coiled lead and red cross panel clipped to the shelf, stacked bowls and hanging copper ladles. Honey light off the steam, cherry reds, tender warm ochres and a subtle mint highlight on chrome. Exuberant warmth and wit.",
+      "edit": "Single precise correction to this original vertical 2:3 digital oil painting. Preserve this same man's exact likeness, body, skin texture, hair, gold jewelry, metal fingers, apron, the bowl, all colors, skin highlights, detailed impasto, perspective, and every other detail. Change his mouth to a warm and genuinely fatherly smile, lips together, smile lines by his eyes. Absolutely NO visible tongue. He cares for you. Replace the red cross on the small device in the upper left with a turquoise heart pulse symbol. No text or logos anywhere. Keep the exact previous framing, do not crop. "
+    },
+    {
+      "name": "Halima",
+      "pin": "friend",
+      "id": "halima-osei",
+      "reference": "public/images/cast/halima-osei.webp",
+      "format": "portrait",
+      "direction": "Halima Osei, 38, has spotted the bad clause in your contract. Camera high 3/4 view from across her cramped legal aid table on a sunny skybridge. Her shoulders turned hard to the LEFT, nose points LEFT and slightly down, eyes CUT UP to meet ours with one very skeptical, arched eyebrow. She has brought a pen up toward her lips, letter-sized wafer of amber transparent contract glass catching light at lower left with just abstract little horizontal bars and an irregular red thumbprint. No legible marks. Real weight and dignity. Hair in a heavy ponytail of coiled twists, little gold hoops, well-worn moss field jacket with rust knit underneath, small chrome throat connector. A broken venetian blind paints diagonal ivory stripes across the warm surface behind her, tiny file stacks clipped into the wall at left. Bright ivory and ochre concrete stacks with an elevated skywalk and small hovering courier visible outside in the bleached afternoon light. Elegant cool indigo shadows and hard warm highlights on her brown skin. Keep her eyes out of shadow. A sharp moment with a real person, no glamour pose."
+    },
+    {
+      "name": "Razor",
+      "pin": "enemy",
+      "id": "corrado-razor-villanueva",
+      "reference": "public/images/cast/corrado-razor-villanueva.webp",
+      "format": "portrait",
+      "direction": "Razor Villanueva, 45. Seen from INSIDE the open trunk of a wreck at his abandoned auto dealership. He bends down to peer in from the side, his massive body angled, his head cocked about 20 degrees toward the right, lips curled in contempt. A dark-gloved fist holding the top of the trunk above him. A face like a chisel, battle scars, graying buzz cut, tight beard, exact worn metal chin/jaw and narrow chrome wraparound ocular implants with two ominous RED slits gleaming. Battered black leather and red underarmor. Behind the silhouette: vivid searing midday sulphur yellow sky, dying streamers of triangular red sale pennants, a skeletal retro wedge-shaped sports car perched on an old dealer pylon, stacked car hulks and giant half-demolished Night City structural pylons. Brutal graphic yellow-black poster-like contrast with a hot red reflection streaking across chrome. Dust hanging in daylight. A little backlight from inside the trunk sculpts menace into the face. No signage or letters. A dramatic overbearing low angle."
+    },
+    {
+      "name": "Ha-eun",
+      "pin": "enemy",
+      "id": "song-ha-eun",
+      "reference": "public/images/cast/song-ha-eun.webp",
+      "format": "portrait",
+      "direction": "Song Ha-eun, 30. A Korean executive signs away a life without missing her tea. Let the camera look down obliquely from the upper left of her white lacquer desk. Turned in sharply defined near profile to picture RIGHT, precise blunt jet bob, porcelain grey tailoring over hard black high collar, silver traced cybernetic seams on her right neck and stacked ear jewelry. Slight chilly closed-lip smile, eyes lowered, crimson light reflecting on the lower eyelids. Forearm sweeps on a diagonal to sign with a slim red lacquer stylus on a glowing pale glass slate just beneath the chin in perspective, just a red circular seal with no text or readable marks. In the tall window of her private capsule, the many stacked, stepped terraces of a colossal white concrete corporate pyramid and the silhouette of a pair of small hovering VTOL supply drones. A single branch of red waxy orchids cutting in from the top right. A cool milky celadon and alabaster image with inky black and tiny electric vermilion accents, bright luxurious precision with sinister intent. Restrained, rich gouache and digital oil. No guns, no skyline at night."
+    },
+    {
+      "name": "the Deacon",
+      "pin": "enemy",
+      "id": "deacon-ferris",
+      "reference": "public/images/cast/deacon-ferris.webp",
+      "format": "portrait",
+      "direction": "The Deacon, 52, a formidable anti-chrome firebrand with one conspicuously artificial eye, delivering a fiery sermon at the peak of his powers. Low, off-axis view to capture his SHOUT, mouth open, brow clenched and sweat flying, his chin raised towards picture LEFT, his open palm thrust up at one edge of the picture and his other hand clutching the lectern. Bald skull, neat salt and pepper goatee, distinctive embedded black mechanical optic over his left eye at picture right and dark circuit lines up his scalp, navy high-collared heavy preacher's coat with the pale panel from reference. Thin retro gooseneck microphones rising from below. Backlit by an enormous towering stained-glass window of a broken mechanical hand in a converted Night City power station, ribbed heat pipes and thick black bundled power cables overhead. Cut glass in pools of honey gold, hot blood orange and dark cobalt. Candlelight, shaft of light through dust, luminous rays on sweaty skin. Make this searing, solemn and viscerally angry, an arresting human face with charismatic menace. No guns, no supernatural elements, no crowd or text."
+    },
+    {
+      "name": "Mirela",
+      "pin": "enemy",
+      "id": "mirela-ionescu",
+      "reference": "public/images/cast/mirela-ionescu.webp",
+      "format": "portrait",
+      "direction": "Mirela Ionescu, 38, the fixer who sells crews out. A private call from a midnight hotel payphone. She turns AWAY in her wet black longcoat, then throws a piercing sideways look over her NEAR raised shoulder to us while talking softly into a vintage translucent dark jade telephone handset pressed to her ear. Coiling green cable, fine gold earchains, one side of head braided very close to expose metal temple hardware, wine-black side-parted hair streaming down her back, sharp cheekbones, dark berry lips parted, a knowing hint of a smile. Keep both her eyes visible and lit. Cramped, opulent, distinctly cyberpunk dirty booth interior: forest-green fluted glass, brass trim, black ceramic grid with red indicator lights, little surveillance lens at top looking down, wet vertical neon from a nocturnal elevated tram beyond the glass. Sharp-edged pool of sickly emerald green and champagne gold light cutting into inky aubergine. No skyline. A stolen glimpse of a very bad deal. Candid and very noir."
+    },
+    {
+      "name": "Kanu",
+      "pin": "enemy",
+      "id": "tobias-kanu",
+      "reference": "public/images/cast/tobias-kanu.webp",
+      "format": "portrait",
+      "direction": "Tobias Kanu, the patient bounty hunter, 30. He has spotted YOU. Bold, head-on and confrontational. The view is close and slightly above him as he aims one SINGLE handheld optical monocular at us from a high windswept roof. Center his face and turn it very slightly to the LEFT. His visible eye looks RIGHT AT THE VIEWER with laser focus, his brows furrowed, nostrils flared just a touch. The other eye is pressed against the device. Hugely graphic round amber-gold glass of the monocular with the tiny reflection of a city block in the center, held by black segmented fingertips on the picture LEFT. His matte black cybernetic RIGHT forearm rises diagonally up the LEFT side of the painting to hold the lens. This is a battered handheld surveillance instrument, not a weapon. Cornrows, tied dreads whipping in the wind, faint scar across nose, sleeveless black tactical vest over a faded orange shirt. Huge satellite dishes, dark navy roof with electric cyan warning stripes, one hard slash of golden hour light cutting across his eyes. High shutter-speed, the wild wind is obvious, subject dead still, patient. A strong inky blue shadow and a few pinpricks of beacon lights. No gun, no text, not a distant gaze."
+    },
+    {
+      "name": "Lark",
+      "pin": "enemy",
+      "id": "lark-ferreira",
+      "reference": "public/images/cast/lark-ferreira.webp",
+      "format": "portrait",
+      "direction": "Lark Ferreira, 24. A gleeful malicious prank caught live on a security camera, slight fish eye wide-angle from the upper corner of a tiny data pirate nest. She is leaning UP into our space, chin tucked, looking straight up into lens with teeth bared in a mischievous broad grin, one ringed index finger held upright to her lower lip in a shush gesture. Keep both eyes sharp, her LEFT eye ice-blue glowing at picture right. Asymmetrical black pixie with bleached white ragged fringe, septum ring and lip stud, earrings, black and luminous blue implant on her throat, cracked white leather jacket over torn red and black mesh top. Behind her a wall of stacked battered CRTs showing graphic magenta and purple street maps with one pulsing red location target, tangled braindance leads, small bright pink foil heart sticker on one monitor. Controlled hot ultraviolet and toxic bubblegum pink color with a cool wash across her face, playful and extremely threatening. No recording overlay, no borders, no HUD or characters, only physical monitors. The lights on her neck should also show in the top square crop."
+    },
+    {
+      "name": "Ilsa",
+      "pin": "payer",
+      "id": "ilsa-braun",
+      "reference": "public/images/cast/ilsa-braun.webp",
+      "format": "portrait",
+      "direction": "Ilsa Bräun, 52, a freight fixer who has no time to waste. In this new portrait she has stepped outside on the narrow gantry above the Northside freight yard. Full crisp side profile facing LEFT, chin high, windswept short steel-grey hair, the ice-blue cyberoptic in her visible left eye lights the skin at her temple. Heavy black tailored leather high-collared coat. Glancing at the distant stacks for a late convoy, one wrist with an old steel analog watch raised in the lower foreground at chest level. A sweeping strip of white steam across a huge safety orange container gantry behind her, layered cyan metal containers stenciled only with abstract blocks, hovering cargo tugs and suspended cable winch. Sunrise in freezing steel air, droplets on her cheek and collar. Medium cobalt, safety orange and cold silver dawn. Hard, architectural shapes, severe, exquisitely grim and dignified. This industrial port is 2045, no modern trucks or signs. No office chair."
+    },
+    {
+      "name": "Tally",
+      "pin": "payer",
+      "id": "marcus-tally-oyelaran",
+      "reference": "public/images/cast/marcus-tally-oyelaran.webp",
+      "format": "portrait",
+      "direction": "Tally, 45. A view from INSIDE a retired industrial tumble dryer in a disused Heywood laundromat that is now his office. Candid low 24mm angle. He is leaning into the circular opening toward the viewer, shoulders pitched forward, laughing mid-negotiation with warm squinted eyes and a wide dazzling smile. One businesslike hand holding a slim hard case of neatly slotted blue and gold cred chips up close to us at chest level, his black chrome LEFT forearm and natural hand with rings on image right. Preserve the square transparent tech in his left eyebrow, sharp beard, compact hair, gold earrings, worn leather over a maroon paisley shirt. Smoked brass arcs of a drum at the edges lead us to a beautiful pattern of retro teal enamel stacked circular laundry ports with their panels torn off and retrofitted data cables and indicator lamps, pink-yellow tube lights bouncing off the machines. Vivid turquoise and coral; eye-catching diagonal perspective. The pose should make us like him straight away, even as we know he is selling us something.",
+      "edit": "Targeted anatomical correction to the attached original game artwork. Keep EXACTLY his lively smile, gold teeth glints, face, eyebrow implant, hair, jacket, pose, black metal left hand on picture right holding the open credchip case, dryer frame, background, colorful oil painting style, angles, colors, bright lights, sharp detail and 2:3 portrait framing. Remove his entire outstretched flesh hand at lower LEFT OF IMAGE which is currently missing fingers. Tuck that arm down out of sight behind the left side of the opening. Fill that space naturally with his black leather sleeve and the folds of his paisley shirt. No bare human fingers or human hand at all on the left side of the painting, no new objects. Only visible hand must be the black cybernetic one cradling the case at lower right. No text, logos or marks."
+    },
+    {
+      "name": "Dinh",
+      "pin": "payer",
+      "id": "dinh-bao-tran",
+      "reference": "public/images/cast/dinh-bao-tran.webp",
+      "format": "portrait",
+      "direction": "Dinh Bao Tran, 65. Sitting VERY still, centered, staring OVER low amber cybernetic spectacles at a late arrival, chin down and eyes cutting to the far left, lips pursed. Sleight of hand. He toys with a single black Go stone between thumb and forefinger at cheek height, grounded, economical gesture. Natural fingers with correct joints. Weathered Vietnamese fixer with fine silver crop, heavy lids and a thousand wrinkles, olive old field jacket, black Mandarin collar, a visible chromed hearing implant. We are at table level in a steaming, old-world food court on the mezzanine of a retrofitted shopping arcade. Behind his head, a red lacquer rail, cream fluorescent fish tanks with one vivid orange koi suspended beside his head, bright old round lanterns, diagonal moving escalators under a steel glass dome, fat electrical feeder cables. No people. Tranquil, watchful. Ink black, hot cinnabar, translucent jade and tungsten yellow. A chipped white teacup in the foreground and a corner of a Go board at the very bottom. Keep his face uncompromising and very sharp."
+    },
+    {
+      "name": "Rosalind",
+      "pin": "payer",
+      "id": "rosalind-achebe",
+      "reference": "public/images/cast/rosalind-achebe.webp",
+      "format": "portrait",
+      "direction": "Rosalind Achebe, 45, in a members-only Executive Zone lounge. Monumental symmetrical, eye-level portrait, head upright. She looks SOLEMNLY and directly into our eyes while calmly toasting us with a low, wide faceted crystal coupe of rich ruby liquid in her long, gold-ringed fingers at the base of her chin. Glass stem centered, just below her lips, not obscuring her expression. Her locs are fine tight braids bound with brass cuffs down picture left. Slim cyan cyberoptic left eye on picture right. Deep plum tailored jacket with armored shoulders, metallic throat circuitry and sculpted blue manicure. Dark brown skin luminous under a yellow pool of light. Behind the silhouette, five slender concentric brass Art Deco arches embedded with slim warm light strips, glossy wine-red velvet booth, inlaid server sockets in the brass, a sliver of a private night landing pad with luxury aerodyne. Elegance and chilly control; an outrageous composition of gold, dark red-violet, obsidian and brilliant small turquoise highlights. Sharp quiet strength."
+    },
+    {
+      "name": "Yuri",
+      "pin": "payer",
+      "id": "yuri-pastrana",
+      "reference": "public/images/cast/yuri-pastrana.webp",
+      "format": "portrait",
+      "direction": "Yuri Pastrana, 30, lean male punk fixer outside a Badlands truck stop at dusk. Dynamic over-the-shoulder snapshot. He straddles a chipped sunburned crimson street bike, one arm stretched away to a black handlebar, turning back to us with a wolfish laughing grin, head tipped, hair blown diagonally by the desert wind. His LEFT cheek plate and pink shaved circuit lines at picture right, one blue optic, messy black side fringe, gold hoops and dangling piercings, black leather with a mess of pendants, magenta ampoules and mesh. A motorcycle side mirror catching a hot white pinprick, black handle cables in foreground, a huge neon outline of a pink flamingo tubed on the building beside him, spiked silhouettes of armored tractor-trailers, immense parched rust mountains and rows of wind turbines against a deep apricot and violet evening sky. Fizzing pink neon glittering on cheek, side light in dusty air. Should have wit, grit and movie-star swagger. We can feel the gust of wind as he turns. No helmets, no visible writing."
+    },
+    {
+      "name": "Kit",
+      "pin": "payer",
+      "id": "kit-mwangi",
+      "reference": "public/images/cast/kit-mwangi.webp",
+      "format": "portrait",
+      "direction": "Kit Mwangi, 26. An epiphany midway through the noodles. Sharply angled candid shot looking slightly down the rail of a packed Night City noodle bar. Kit is hunched over a deep cobalt ceramic bowl on the right side of the frame, nose pointing right, with her sticker-covered ivory bionic RIGHT hand at picture left, holding black chopsticks with a few golden noodles hanging from them just short of her lips. She shoots us a knowing amused side-eye. Keep her dark skin, short asymmetrical curls, tight shaved side, small stud on her temple, burnt orange hoodie, black utility vest. A little steam picking up the light beside her cheek, not in front. Saturated teal patterned tiling, fluttering blue curtain, suspended green glass fishing floats and a row of self-serve chrome noodle dispensers with exposed filaments reflecting ruby light. Night market glimpsed at frame edge, no words. One large cold cyan cast across the wall and amber pool on face. Clean anatomically believable grip. Fresh, bright, funny, life in a camera frame."
+    },
+    {
+      "name": "Rosa Quintero",
+      "pin": "payer",
+      "id": "rosa",
+      "reference": "public/images/flavor/auto-mechanic-female-older.webp",
+      "format": "portrait",
+      "direction": "Rosa Quintero, 58. The Valentinos' veteran mechanic. Singular tight vertical portrait, different pose from source. Turn the camera on its side by a lively 20 degrees with her. At work UNDER a raised claret-red armored street car looking up toward the upper RIGHT, one strong arm disappears into engine housing above, the other holds a long steel ratchet by her shoulder. She is grinning in delight having found the loose connection, crow's feet bright. Dirty gray blond hair twisted up under copper-finish welding goggles PUSHED ON TOP OF HER HEAD. Weathered amused face, motor grease on her chin, chrome comms and brass screw set in her ear, red work rag, dark overalls with a gold embroidered rose. One single bright Art Deco yellow-gold neon rose on the back wall. Reflect the rose in the pneumatic chromed suspension and vivid metallic red fender of the car, big braided neon ignition cables, hoist chains. Graphic asymmetry. Warm ruby, flaming gold and pure white mechanic work light. Grease and cybernetic technology, the heat of a garage that belongs to a gang. No tattoos or text on her face."
+    },
+    {
+      "name": "Umeko Tan",
+      "pin": "payer",
+      "id": "umeko",
+      "reference": "public/images/flavor/tattoo-piercing-artist-female-young.webp",
+      "format": "portrait",
+      "direction": "Umeko Tan, 26, tattooist to the Tyger Claws. An intimate diagonal from slightly ABOVE and close. Her head tipped forward, face half turned toward picture LEFT, glancing directly up at us out of the corner of her eye. As if a client just spoke out of turn. Her black-gloved hand holds a wicked little chrome tattoo pen with a glowing magenta cartridge at the edge of the frame, level with her cheek. A crimson tiger tattoo curls up her arm, black hair coiled and pinned up with two red metal pins, wisps across forehead, two lip piercings, black hooded sweater and apron. Delicate black and chrome cybernetic ear implant. Hot orchid purple task lighting on skin and a crisp mint-green rim. Bold wall mural of ONE giant Japanese woodblock-style snarling cybernetic white tiger emerging out of indigo waves above her, lacquered ink pots and a broken neon tube. Intense, knowing, no other people, no client limb, no stencil lettering, no second hand. Her face dominates, that tiger is unmistakably flat hand-painted tattoo flash on the wall."
+    },
+    {
+      "name": "Dutch Mallory",
+      "pin": "payer",
+      "id": "dutch",
+      "reference": "public/images/flavor/gym-trainer-male-older.webp",
+      "format": "portrait",
+      "direction": "Dutch Mallory, 60. A brutal boxing corner. Draw the old trainer leaning heavily into the top cobalt rope from OUTSIDE the ring as if addressing his fighter between rounds, body on the right, face angled down and LEFT in tight expressive three-quarter view, barking an urgent few words, stern and unflinching. Forearms folded over the rope at chest height, worn dark boxing wraps streaked with white gym chalk, the arc of a brushed chrome elbow brace and old service tattoos, scarred sinewy arms. Damp grey crew cut, silver mustache with short beard, black singlet, a rough white towel draped over the shoulder, an industrial carbon hearing implant. A huge round electric red bell, white concrete, vented punching bags with luminous sensor targets, high-beam windows in a converted steel bunker. Graphic diagonal blue ropes below his chin, electric cobalt, white spots from overhead and flare red. Skin brilliantly lit with textured planes. Old boxer who never quite left the ring. Never hide his face or put ropes across it."
+    },
+    {
+      "name": "Martin Sung",
+      "pin": "payer",
+      "id": "sung",
+      "reference": "public/images/flavor/corpo-mid-manager-male.webp",
+      "format": "portrait",
+      "direction": "Martin Sung, 40, doing the company’s off-the-books work. A razor sharp VERTICAL portrait with skewed, reflected lighting. Seen from the opposite seat of an armored autonomous limousine on a rainy evening; he is sitting deeply reclined in red leather upholstery with his head tilted against the seat, chin high, meeting our eyes with a dry wry smirk as his right hand tugs at the expensive burgundy necktie at his collar. Black side-parted hair shaved at sides, fine dark mustache, thin gold circuit trace under the right temple, dark expensive armored suit over white shirt, a metal data port behind ear catching the light. Below, on his lap a plain matte black dossier secured by a bright red electronic clasp. A sharply defined bright scarlet kanji-like abstract neon reflection with no actual symbols races diagonally across the rain covered side window revealing a gigantic overhead freeway and armoured taxis beneath a high-rise overhang. An austere, striking graphic painting in carbon black, signal red, white and a fragile ice blue reflection, red light raking one cheek, still handsome and legible, rich. No typography or logos."
+    },
+    {
+      "name": "Dana Prewitt",
+      "pin": "payer",
+      "id": "dana",
+      "reference": "public/images/flavor/corpo-mid-manager-female-older.webp",
+      "format": "portrait",
+      "direction": "Dana Prewitt, 57, the face of officially deniable military contracts. A white-haired woman in a razor black suit with a tiny gold pin, pressed ivory shirt, single pale opaline cyberoptic in her LEFT eye at picture right. Turned in 3/4 profile toward picture LEFT with head lowered and gaze focused on the glowing miniature wireframe of a military aircraft hanging in the air at cheek height just over a planning table. Cool hard eyes and pinched brows. Behind her, beyond the glass of a military command gallery, an immense graphite VTOL gunship is being wheeled into a monumental industrial hangar on a dull pale morning, two yellow-white warning stripes scored into concrete, an array of angular mech clamps from the rafters. The lovely bright cyan wireframe reflection climbs the tips of her fingers on the table and touches her lower cheek without obscuring her face, sharp white side lighting cuts her silver hair out of the shadows. Crisp short silver hair, wrinkles earned, unmistakably her age and in control. Pearl grey, deep blue-green, turquoise, small flashes of yellow, no city skyline, no floating HUD text or markings."
+    },
+    {
+      "name": "Colette Ambrose",
+      "pin": "payer",
+      "id": "vane",
+      "reference": "public/images/flavor/corpo-lobby-receptionist-female.webp",
+      "format": "portrait",
+      "direction": "Colette Ambrose, 32, who calls you about the people the aeromedical rescue crews left behind. Repaint as an urgent intimate 2:3 close portrait. She sits alone behind the glass of an emergency dispatch booth at night, head snapped toward picture RIGHT with eyes on a landing medical tiltjet, sharply alert, lips parted mid-sentence. One hand presses a tiny glowing chrome dispatch headset to her ear. Tall glossy dark messy chignon, sweeping fringe, long slender gold drop earrings, tailored charcoal suit with small brass shoulder bars, gold pendant. Keep her dramatic eye shape, vulnerable and concerned. The upper right background through glass: unmistakable compact white armored flying ambulance banking to land, twin turbines throwing light through slanting rain on a yellow-and-black rooftop pad. Crimson and mint-green emergency strobes. One bold electric cyan waveform reflected in her booth glass along the lower left side and the base of her hand, white orchids along the window. A red light falls across the back of her hair. No insignia, no letters or logos. High stakes against immaculate professionalism."
+    },
+    {
+      "name": "Toggle",
+      "pin": "supplier",
+      "id": "gun_shop-d3",
+      "reference": "public/images/keepers/gun_shop-d3.webp",
+      "format": "square",
+      "direction": "Toggle, 50. A gritty, prickly range supervisor caught in an instant of paranoia. One bright red ear cup of his ear defenders lifted to his ear with a worn hand, the other by his neck. Brows knitted, mouth pressed into a thin line, darting a fierce SIDEWAYS glance up toward a bulky robotic surveillance camera with a glowing ruby lens in the upper left corner. Standing in the glass booth of his firing range. Lean weathered face, tousled salt and pepper hair, heavy stubble, green work shirt and oil-black apron. At right in the middle of the frame a row of three golden backlit hanging silhouette targets with yellow mechanical transport rails, scuffed safety glass. At left edge a rack of compact chunky futuristic sidearms on a steel wall lit by ice-white strips, nothing pointed at viewer. Strong clear face, gunmetal blue institutional light and lemon yellow danger stripes. Uneasy humor. Square composition.",
+      "edit": "Single surgical revision to this square painted character portrait of Toggle. Redraw ONLY the two eyeballs within the lids. He is giving the CUSTOMER (viewer) a suspicious, intense, laser-focused look right ahead and slightly to the viewer's left while listening. TWO realistic human eyes, ONE normal large dark hazel iris in each with one dark pupil and a small sharp white catchlight. Both irises nearly centered in their respective eyes, aimed at the same point. These are completely natural human eyes, no pale or blank eyes, no double iris, no looking upwards. Keep his entire likeness, eyebrows, tense expression, clothing, hand, headset, security camera and rest of room, strong square composition, color, lighting, fine brushwork and razor-sharp image quality identical to this original portrait. No text."
+    },
+    {
+      "name": "Skiv",
+      "pin": "supplier",
+      "id": "gun_shop-s4",
+      "reference": "public/images/keepers/gun_shop-s4.webp",
+      "format": "square",
+      "direction": "Skiv, 60, across the back room of his gunrunner's dockside bar at 2 am. Tight across-the-bar view. His rough head slightly tipped toward picture RIGHT and a wry one-eye squint as he holds up a faceted old crystal tumbler of amber whisky in a silent toast at cheek level on our LEFT. He is daring us to match him. His silver hair slicked back and tied into a grizzled ponytail, worn face, wiry grey beard, tattoos and a chipped brass hearing aid prominent, black shirt, huge frame. Old swinging green enamel lamp reflected in the tumbler. A green neon anchor, weapon silhouettes hanging from a steel rack on our left, huge automated container cranes carrying lights across the harbor behind a salt-rimed porthole to the right, a hovering cargo lighter descending to the water. Rich emerald, warm amber light refracted on his face and dark sea greens. Wet, smoky and very salty character. No other people, no ashtray, no logos or words, square picture."
+    },
+    {
+      "name": "Dot",
+      "pin": "supplier",
+      "id": "gun_shop-l5",
+      "reference": "public/images/keepers/gun_shop-l5.webp",
+      "format": "square",
+      "direction": "DOT, the Night City quarter-cage keeper, 55, plus-size woman in loose work overalls with tawny, graying curls in a very messy high bun, distinctive oversized rose aviators. A wisecracking, memorably cheeky straight-on confrontation. We are standing over her, she surges up from her chair toward camera with her chin tipped DOWN to give us a mock-serious appraising look up OVER the tops of those aviators, one eyebrow arched high, mid-blow with a round pink gum bubble the size of a plum slightly to one side of her lips, joy in her eyes. Both arms braced wide on the counter out of frame. Light streaming from a brilliant hot tangerine strip splitting the open gun lockers immediately to viewer left reveals chunky red guns and stacked cylinders with luminous yellow indicator lights. On viewer right a little articulated chromed automatic loader on a rail with luminous teal sensors among bright aquamarine batons. Thick bolted gun-cage grilled window frame spans the extreme edges. Full of life, bold fuchsia gleam through her pink translucent glasses, striking against a deep petrol blue vault."
+    },
+    {
+      "name": "Mr. Leung",
+      "pin": "supplier",
+      "id": "gun_shop-e7",
+      "reference": "public/images/keepers/gun_shop-e7.webp",
+      "format": "square",
+      "direction": "Night City pawnshop in a long arcade at night. MR LEUNG, 72, elderly Chinese man with narrow angular face, slicked-back salt and pepper hair, tiny gold wire-rimmed glasses, white shirt and tailored brocade black waistcoat. We catch him as he quietly slips through a hanging curtain of long JADE beads into his workshop, reaching up to part one side of the curtain with a single slim wrinkled hand at viewer RIGHT. His black-vested BACK is partly to us, his head turning back over that shoulder to look briefly to viewer LEFT with a secretive glimmer, gold filigree optical circuitry and tiny glowing emerald gemstone behind one ear. You weren't meant to see where he keeps those. Stunning atmospheric depth: bright green jade round bead strands glint in the foreground bracketing his face like glowing strings of pearls, behind him a burnished amber vault with a suspended articulated cybernetic hand for sale and the sharp black silhouettes of pawned sci-fi firearms under glass against antique red lacquer. Bead strands at the edges, nothing across his face. Lapis blacks, lantern yellow and deep jewel emerald."
+    },
+    {
+      "name": "Mr. Blake",
+      "pin": "supplier",
+      "id": "armorer-g15",
+      "reference": "public/images/keepers/armorer-g15.webp",
+      "format": "square",
+      "direction": "The fitting. MR BLAKE, 58, silver swept back wavy hair and sculpted cheekbones, fine charcoal three-piece suit with a single tiny gold lapel pin. A dazzling gallery of bespoke armored evening wear in a corporate Night City tower in the white light of day. Very close over-the-client point of view, a pronounced near PROFILE of the tailor facing screen RIGHT looking up to make an exacting measurement, his unyielding eyes nearly level with a slender sliding armature in burnished gold with a tiny red scanning beam descending from its tip parallel with the far-right edge. His nearer hand and perfect white cuff with gold cufflink reaching up with one finger on that sliding caliper beside his eye level. A striking daffodil-yellow tailor's tape with simple black ticks draped around his neck. Black lacquered sculptural mechanical body armor mannequins like abstract knights at left, an articulated black breastplate glints at right. A white luminous circular panel almost like a painterly halo behind him, white marble, warm gold inlay, blue-gray geometric towers and a slim sliver of skybridge visible through the glass. Elegant icy negative space, graphically precise. No clipboard."
+    },
+    {
+      "name": "Sarge Okafor",
+      "pin": "supplier",
+      "id": "armorer-m6",
+      "reference": "public/images/keepers/armorer-m6.webp",
+      "format": "square",
+      "direction": "SARGE OKAFOR, 55, Black ex-army man in olive beanie, salt-and-pepper beard and a soaked old field jacket. He's under a tarp at a surplus post outside the wire. Turn his body away from us, leaning forward, left arm up very high braced on a post pulling a dripping khaki canvas edge above his head, forming a strong diagonal frame across the top left. Sharp three-quarter view as his head turns suddenly to the viewer's RIGHT toward the sentry gate. Wary eyes narrowed on something in the distance, lips about to call out. Tattered dog tags hang from his neck, double scar through one brow. Vivid, stormy blue-hour sky with diagonal sliver of cold rain driving sideways. A massive wheeled autonomous checkpoint walker with angular black ceramic armor and a single glaring amber headlight passes the brutalist gate at far right; parallel bars of golden scanning light cut across wet asphalt, concertina wire and floodlights. A rack of battered ballistic vests hang at left with yellow paint patches. Amber rim light on his soaked sleeve, ice blue on his strong brow, warm hurricane lamp bounce on his face. Focus hard on the human. Tense, physically immediate."
+    },
+    {
+      "name": "Quartermaster Inés Ruiz",
+      "pin": "supplier",
+      "id": "armorer-t2",
+      "reference": "public/images/keepers/armorer-t2.webp",
+      "format": "square",
+      "direction": "QUARTERMASTER INÉS RUIZ, 42, Latina woman, olive uniform with dark olive webbing and short messy dark curls bound up behind her head, sharp confident brows. A memorably boisterous character caught at work. From slightly below the level of a waist-high packing table: she is in the middle of a brisk stride to the viewer's LEFT, then half turns to US with a glorious self-satisfied crooked smile and a quick raised eyebrow, handing us one curving pearly off-white kevlar chest plate with beveled edges, panel seams, a tiny red light and heavy black straps, plate entering very close from lower left. Worn dark graphite clipboard under her other arm. A high sunny drill hall with bold diagonals of orange and white military stripes, bright pools of light falling through overhead slats, SAFETY ORANGE articulated factory robot arms handling stacks of ivory and gunmetal armored plates on racks along a long conveyor. Shards of pale blue sky and immense concrete megastructures through high windows. Commanding, assured, economical and fast. No beanie, no neon nightlife, no other people.",
+      "edit": "COMPOSITION EDIT for the attached square painting. Preserve this same character, face, moment, proud smile and style. Reframe the scene so that this woman's face is LOWER IN THE FRAME. This is absolutely crucial. Keep a SQUARE 1:1 canvas, pan camera UP by 17 percent, giving us a whole band of beautifully painted sunny clerestory windows and ceiling girders OVER her head, clear room above the hair bun. Move her entire head and body DOWN such that her eyes are 36 to 39 percent down from the TOP edge. Her chin should be at the center of the square. This is a bust portrait with the same proportions as the original. Still extending the off-white composite armor plate toward us, but raise it and her clipboard higher into the picture, keeping the hand and the plate at the lower LEFT. Keep her face and detailed light, her middle-aged mature features, skin tone, hair, fatigues, the sharp sunny high-tech world of orange industrial robot arms and racks of armor plate, painterly impasto detail, and all original colors unchanged. One image. No text, logos or border."
+    },
+    {
+      "name": "Mrs. Suzuki",
+      "pin": "supplier",
+      "id": "street-h4",
+      "reference": "public/images/keepers/street-h4.webp",
+      "format": "square",
+      "direction": "MRS. SUZUKI, the gentle 75-year-old Japanese woman who has run the Old Japantown bodega on the corner for thirty years, silver hair piled untidily on her head with her reading glasses tucked in it as always. Round dimpled face, soft dark eyes and genuine laugh lines. Warm and tender in the strong sunlight of early morning. A shot from INSIDE the fridge past two tall out-of-focus orange pop bottles at the far left, opening onto her in a patterned old floral apron, tilting her head slightly to viewer RIGHT to give us a conspiratorial closed-lipped, crinkly smile as she slides an ice-cold melon-green drink with cold condensation beads on its ridged chrome can down the shelf toward us with one hand. Big illuminated white ceramic robotic waving cat with a brass bell, pink ears and LED eyes perched up beside her at viewer RIGHT. A window behind filled with a passing turquoise suspended bullet train between monstrous sun-bleached megatowers, tiers of brightly coloured synth cans with graphic fruit emblems in the shadows. Marigold sunlight against radiant mint fridge light. The heart of a neighborhood even in cyberpunk Night City."
+    },
+    {
+      "name": "Mama Ishii",
+      "pin": "supplier",
+      "id": "street-o3",
+      "reference": "public/images/keepers/street-o3.webp",
+      "format": "square",
+      "direction": "MAMA ISHII, 70, sharp-jawed elderly Japanese market lady with a striking chin-length asymmetrical streaky silver-and-black bob and patched burgundy quilted vest. We catch her in mid-furious sales pitch. A powerful diagonal close shot across her street booth. Profile three quarters toward viewer LEFT as she's tilting her head back and giving the best booming laugh you've heard in a year, eyes creased with delight, mouth open showing a single gold canine. A glittery vintage open folding fan with an aggressive orange robotic tiger on a deep red background snaps out beside her right cheek in the lower right, the fan a bold graphic shape. Huge crimson paper lanterns in upper left; at right a deep navy open nighttime street of Night City stalls under vermilion awnings, a glowing cyan hologram of a gigantic translucent koi fish swimming between the suspended power cables and scaffold of the covered market right behind her. In the lower foreground a cracked glass counter with tiny black-market chips. Hot, lively, entertaining, red and turquoise reflections and bold rhythm of shapes. No writing on anything.",
+      "edit": "Anatomical correction to a single small area in this SQUARE painted cyberpunk portrait. The woman's outstretched hand at the left side of the picture has the wrong number of fingers. Redraw ONLY that outstretched right hand on the viewer's left with anatomically correct digits, FIVE visible total. Show her open weathered human palm as she reaches out in a natural relaxed fingers-spread, palm-up gesture, one thumb extending up to viewer left and FOUR slightly curled fingers with natural foreshortening fanning out to the right. Make it look like a real older woman's hand. Keep the rest EXACTLY the same, including the other hand which holds a fan, her face, her joyous expression and her single golden tooth, pose, original composition, lanterns, holographic fish, cyber tiger, background figures, colors, fine texture and crisp digital oil brushwork. No letters, writing or numbers. Do not crop."
+    },
+    {
+      "name": "Lenny Ostrowski",
+      "pin": "supplier",
+      "id": "street-w1",
+      "reference": "public/images/keepers/street-w1.webp",
+      "format": "square",
+      "direction": "LENNY OSTROWSKI, 28. Dishevelled cool young repairman with dark messy hair and stubble, black work clothes. Unusual, very intimate workbench-level camera angle looking directly down his small delicate electronics bench. He's bent over the bench close to us, his head tilted far sideways, one eye screwed tight, staring through the big round black-rimmed MAGNIFIER flipped down over his other eye on its mechanical headband. The lens shines ice blue and slightly magnifies a beautifully painted, focused brown eye. At viewer left his practiced hand with a precision soldering iron like a pen, its tip making a tiny cyan-white spark as he touches a circuit inside an opened, iridescent chrome mechanical bird wing. A thin spiral of white smoke catches the light. Cramped warren of impossibly high rows of little parts drawers in Night City, analog CRT diagnostics with neon green oscilloscope waves and magenta-backlit spools of wires all around. Keep all the storytelling at face level. Fine amber pools from work lamps on face, mint green and ultraviolet bouncing off parts, one bright spark for focus. Strange and quiet."
+    },
+    {
+      "name": "Marrow",
+      "pin": "supplier",
+      "id": "street-k3",
+      "reference": "public/images/keepers/street-k3.webp",
+      "format": "square",
+      "direction": "MARROW, the scavenger at the Swap. Fifty, lean and hollow-cheeked, angular face and thin dark mustache, frayed, stitched charcoal hood and rough patched scarf wrapped in layers. A dramatic intimate three-quarter pose: he leans deeply sideways toward viewer LEFT, his normal eye CLOSED in concentration, the single metal eye socket on VIEWER RIGHT set with a glowing amber mechanical lens. A small, perfectly round disassembled industrial chrome gyro motor with delicate broken copper windings is pressed right to his ordinary ear with careful dirty fingertips. Listening for its rattle with sudden delight, a lopsided sly half-smile. Extreme contrast of scale. This is a daytime junk bazaar in the shadow of an elevated freeway. Bright dusty shafts of sun pierce tears in a deep plum and oxblood canvas tarp stretched between massive columns. Piles of severed robot prosthetics, looped cables, enormous broken machinery with vinelike wires, a column of tall grim mega-buildings tinted pale blue-white by bright sun, a distant futuristic bullet train on the track that cuts high across the frame. Amber mechanical eye glows in cool shadow below hood. Sunlight igniting the copper coil and the opposite side of his face, bold ochre, deep petrol and muted wine. A haggard human face with real character."
+    },
+    {
+      "name": "Hollis Ruggels",
+      "pin": "supplier",
+      "id": "street-b14",
+      "reference": "public/images/keepers/street-b14.webp",
+      "format": "square",
+      "direction": "HOLLIS RUGGELS. 62, huge, ruddy, full wild gray beard, wavy silver hair, sea-worn fair face, massive shoulders in the navy knitted sweater and brown leather fishing bib. Out on the harbor in broad DAYLIGHT, very low viewpoint from inside a big orange shipping crate whose steel lip just peeks into the bottom. He is leaning over to look down at us as he heaves the heavy steel lid overhead with one outstretched arm. Wind whipping his hair. Almost looking the viewer in the eye, grinning like a born liar about to tell an unrepeatable yarn, crooked teeth, heavy crow's feet. One dangling brass fishhook earring. Spectacular SALT WHITE sun, turquoise open bay and deep marine blue shadows. Big bright red buoys and salt-crusted rope hang at left. To the right a monster industrial six-legged autonomous cargo lifter strides through the glittering shallows offloading a container ship, battle-scarred megatowers behind, a tiny gull cuts across the glaring blue sky. Camera canted with the motion of a tilting boat. You can feel the brine and spray. Graphic sunny maritime cyberpunk, avoid nighttime. No raised drink."
+    }
+  ]
+}

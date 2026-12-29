@@ -26,5 +26,15 @@ choices and campaign portraits stay the same.
   shows people in pairs on tall screens so all four faces fit. Rechecked the
   board and read-back at 390 × 844. All 67 creator tests and scoped formatting
   passed.
-- Next finish all twelve suppliers, check the full creator and publish the
-  side-by-side review. No blocker.
+- Painted the twelve shopkeepers square. Checked each one at four sizes, then
+  reworked Toggle’s gaze, Mama Ishii’s hand and the framing of Inés Ruiz. The
+  supplier test covers the twelve keepers and all three scavenged items. Inés’s
+  two-line name left her eyes outside the picture at 1280 × 720. Her new
+  composition and the compact laptop layout work together to keep her in shot.
+  Portrait tablets keep the stacked choices and two-by-two supplier grid.
+- Verified the revised pictures and layouts at 23 viewport sizes in Chromium
+  and WebKit. Each of the 39 options matched the expected image and decoded
+  without clipped text or scene overflow. The 72 WebPs have the expected
+  dimensions. Typecheck and scoped formatting passed.
+- Next check all selections through the board and read-back, run the full
+  checks and publish the comparison. No blocker.

@@ -515,6 +515,9 @@ It replaced a first pass (the meet with a fixer, Skills as "how do you work?", t
 portrait that develops, music and backdrops) and kept what worked: the fixers, the ways to work, the odds shown
 off the real STATs, the music. [Life sound](docs/life-sound.md) carries room and street ambience on into the game.
 
+The [36 people you can pin to the board](docs/creator-portraits.md) now have portraits painted for the four
+questions. The same pictures follow your choices through the read-back. Their pictures in the city stay as they were.
+
 **Open:**
 
 - Nobody has played it to the end on the real site yet, and how the figure runs on a real phone is not known.

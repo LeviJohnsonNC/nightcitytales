@@ -128,7 +128,7 @@ function Faces({ pin }: { pin: Pin }) {
               {...face.portrait}
               sizes={
                 pin === "supplier"
-                  ? "(min-width: 1000px) 26vw, 50vw"
+                  ? "(min-width: 1000px) and (orientation: landscape) 26vw, 50vw"
                   : "(min-width: 1000px) 26vw, 34vw"
               }
               alt=""

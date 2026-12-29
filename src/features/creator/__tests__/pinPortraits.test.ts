@@ -1,9 +1,9 @@
 import { expect, it } from "vitest";
 import people from "@/data/rules/your-people.json";
-import { fixerCandidates, payersOffered } from "@/engine";
+import { fixerCandidates, payersOffered, suppliersOffered } from "@/engine";
 import { findNpc } from "@/features/cast/npcDirectory";
 import { uploadedAsset } from "@/features/chargen/art";
-import { payerFace, personFace, type PinPortrait } from "../pictures";
+import { payerFace, personFace, supplierFace, type PinPortrait } from "../pictures";
 
 /** A fallback is useful for a new arrival, but it shouldn't hide a lost painting. */
 function expectPortrait(id: string, picture: PinPortrait | undefined) {
@@ -34,4 +34,17 @@ it("shows the other fixer and every named client without enlarging a street thum
     expectPortrait(findNpc(name)!.id, portraits.get(`fixer:${name}`));
   }
   for (const { id } of people.payers) expectPortrait(id, portraits.get(id));
+});
+
+it("shows each keeper in both sizes and keeps the item picture when you choose Nobody", () => {
+  const portraits = new Map<string, PinPortrait>();
+  for (let seed = 1; seed <= 100; seed++) {
+    for (const supplier of suppliersOffered(seed)) {
+      portraits.set(supplier.id, supplierFace(supplier));
+    }
+  }
+  for (const { at } of people.suppliers) expectPortrait(at.replace("@", "-"), portraits.get(at));
+  for (const id of people.scavenge.finds) {
+    expect(portraits.get(id)).toEqual({ src: `/images/items/find-${id.split(".")[1]}.webp` });
+  }
 });

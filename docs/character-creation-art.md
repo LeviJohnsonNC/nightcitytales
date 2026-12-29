@@ -22,8 +22,9 @@ looks at them in the first part of the new creator, and the rest are made once t
 **Set 3 is already written**: thirty prompts under "Must-have: the ways to work" in [art-style.md](art-style.md), and none
 of the thirty has been drawn yet. The cards that show them are in the game today, plain.
 
-Not needed, because the game has them: people's faces, shopkeepers, weapons, armor, gear, and the ten outfits
-(the 3D figure wears those). Of the chrome, 63 pieces have no picture and are drawn as the part of the body they go in.
+The four questions about [your people](creator-portraits.md) have their own portraits of the cast and shopkeepers.
+Weapons, armor, gear and the ten outfits the 3D figure wears use the game's existing pictures. Of the chrome,
+63 pieces have no picture and are drawn as the part of the body they go in.
 
 - **Pictures** are landscape. Webp or png, 1536 × 1024 unless it says otherwise.
 - **Loops** are H.264 MP4 without sound, 1280 wide, under 3 MB, plus the still they came from. A phone on a slow line, and
