@@ -23,6 +23,11 @@ that knows you are all there on the first day. Drafts save themselves, and makin
 over starts a new draft rather than changing the one on file. `/test-create` is the same thing
 with no account and nothing kept.
 
+**[Night One](docs/night-one.md)** follows a light on the city map to the window
+of the home you picked. Inside, ask your fixer for work, call someone you know,
+stay home or follow a Role instinct. Your first reply opens in Life, with room
+to type whatever you do next. Asking about a job leaves you free to pass.
+
 **The campaign** is a loop of four explicit phases:
 
 ```

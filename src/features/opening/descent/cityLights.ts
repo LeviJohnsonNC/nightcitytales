@@ -127,7 +127,7 @@ export function cityLights(input: {
     );
   }
 
-  const you = make(at.u, at.v, youDistrict, { you: true, hue: 2, size: 3, r: 0, q: 0 });
+  const you = make(at.u, at.v, youDistrict, { you: true, hue: 3, size: 3, r: 0, q: 0 });
   lights.push(you);
   return { lights, you };
 }

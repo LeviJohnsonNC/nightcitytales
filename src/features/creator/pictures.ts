@@ -6,6 +6,7 @@
  * nobody has painted yet shows something the game already owns, never an empty box.
  */
 import { placeDossier } from "@/features/atlas/placeDossiers";
+import { roomPicture } from "@/features/campaign/homeArt";
 import { uploadedAsset } from "@/features/chargen/art";
 import { fixerVoice } from "@/features/chargen/interview";
 import type { BadNight, Origin, Payer, Supplier, Want } from "@/engine";
@@ -106,14 +107,8 @@ export const clinicPicture = (): Picture & { film: string | null } => ({
   film: film("chair-clinic.mp4"),
 });
 /** What is behind each kind of door. */
-const DOORS: Record<string, string> = {
-  cube_hotel: "cube",
-  cargo_container: "container",
-  studio_apartment: "studio",
-  corporate_conapt: "corporate",
-};
 export const doorPicture = (kind: string): Picture => ({
-  src: uploadedAsset(`door-${DOORS[kind]}`) ?? `/images/homes/${DOORS[kind]}.webp`,
+  src: roomPicture(kind) ?? "/images/homes/container.webp",
 });
 /** Somewhere by its key in the atlas. Until it has a painting, the kind of place it is. */
 export function addressPicture({ placeKey, kind }: { placeKey: string; kind: string }): Picture {

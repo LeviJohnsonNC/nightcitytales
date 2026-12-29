@@ -36,6 +36,7 @@ import {
   saveCampaignNpc,
   setCampaignFlag,
   fileStartingNpcs,
+  type StartingNpc,
   type CampaignFlag,
   type CampaignNpc,
   type FullCharacter,
@@ -235,6 +236,7 @@ export async function ensureCast(input: {
   const { campaignId, character, day = 1 } = input;
   const start = startingLifeFor({ character, plan, cast, campaignId, day });
 
+  const newPeople: StartingNpc[] = [];
   for (const member of cast) {
     const row = castRowFor(member);
     const { feels, ...theirs } = start.cast[member.key] ?? {};
@@ -251,15 +253,14 @@ export async function ensureCast(input: {
     // campaign had formed no view about gets an opening disposition written:
     // a person it already knows keeps whatever it thinks of them.
     else
-      await fileStartingNpcs(campaignId, [
-        {
-          key: member.key,
-          name: row.name,
-          disposition: feels ?? member.disposition,
-          data: data as unknown as Json,
-        },
-      ]);
+      newPeople.push({
+        key: member.key,
+        name: row.name,
+        disposition: feels ?? member.disposition,
+        data: data as unknown as Json,
+      });
   }
+  if (newPeople.length) await fileStartingNpcs(campaignId, newPeople);
   await writeStartingLife(campaignId, start, character, day);
 
   await setCampaignFlag(input.campaignId, CAST_SEED_FLAG, seed as unknown as Json);

@@ -74,6 +74,7 @@ export async function upsertSituation(
 export async function upsertSituations(
   campaignId: string,
   inputs: SituationUpsert[],
+  options?: { ignoreDuplicates: boolean },
 ): Promise<CampaignSituation[]> {
   if (!inputs.length) return [];
   const rows = inputs.map((input) => ({
@@ -93,7 +94,7 @@ export async function upsertSituations(
     unwrap(
       await backendClient
         .from("campaign_situations")
-        .upsert(rows, { onConflict: "campaign_id,situation_key" })
+        .upsert(rows, { onConflict: "campaign_id,situation_key", ...options })
         .select("*"),
     ) ?? []
   );

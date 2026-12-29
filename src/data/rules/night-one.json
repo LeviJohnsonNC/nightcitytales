@@ -1,0 +1,66 @@
+{
+  "houseRule": true,
+  "_source": "Our first evening. These are invitations, with no automatic checks or rewards. Only offer the second move with a working piece of kit.",
+  "roles": {
+    "rockerboy": {
+      "move": ["Join in", "Sing the next part."],
+      "cue": "A neighbor taps a rhythm a person could answer.",
+      "with": ["electric_guitar_other_instrument", "Join in", "Play along on guitar."]
+    },
+    "solo": {
+      "move": ["Read the footsteps", "Count the people in the hall."],
+      "cue": "Someone passes outside the door. Give the steps a distinctive sound. Nobody is in danger."
+    },
+    "netrunner": {
+      "move": ["Find the dead spot", "Trace where the signal drops."],
+      "cue": "The building signal falters somewhere in the room. No intrusion."
+    },
+    "tech": {
+      "move": ["Listen for the fault", "Find the source of the hum."],
+      "cue": "A new hum starts up in the wall.",
+      "with": ["techscanner", "Scan the wall", "Trace the hum with your scanner."]
+    },
+    "medtech": {
+      "move": ["Check in next door", "Ask about that cough."],
+      "cue": "An ordinary, stubborn cough next door. No emergency and no diagnosis."
+    },
+    "media": {
+      "move": ["Listen closely", "Pick out the voice behind it."],
+      "cue": "A sound outside, then a stranger's voice answering it. No scoop yet.",
+      "with": ["audio_recorder", "Record the sound", "Catch the next one on tape."]
+    },
+    "exec": {
+      "move": ["Read the room", "Work out who runs the meeting."],
+      "cue": "A building meeting is audible through the wall. Someone keeps interrupting."
+    },
+    "lawman": {
+      "move": ["Take a statement", "Hear both sides from the door."],
+      "cue": "Two neighbors disagree about some trivial point. No crime."
+    },
+    "fixer": {
+      "move": ["Find a match", "Ask who needs a spare part."],
+      "cue": "Somebody in the building has a spare part to give away. No sale has happened."
+    },
+    "nomad": {
+      "move": ["Name the engine", "Listen to the way it idles."],
+      "cue": "An engine idles close enough to hear. It is not the player's vehicle."
+    }
+  },
+  "yard": {
+    "place": "u2",
+    "cue": "In the yard below the Ironworks, someone whistles back at the shift whistle.",
+    "label": "Record the yard"
+  },
+  "quiet": {
+    "A weapon": "Polish the old sword.",
+    "A tool": "Switch on the work lights.",
+    "A piece of clothing": "Try the jacket on.",
+    "A photograph": "Look at the mountain again.",
+    "A book or diary": "Read your page again.",
+    "A recording": "Rewind the tape.",
+    "A musical instrument": "Tune the old guitar.",
+    "A piece of jewelry": "Turn the ring in your fingers.",
+    "A toy": "Let the neon cat hum.",
+    "A letter": "Hold the letter up to the light."
+  }
+}

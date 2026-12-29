@@ -1,178 +1,472 @@
-/*
- * The descent. Everything here is a fade, a flicker or a slow drift; the global
- * prefers-reduced-motion block in styles.css collapses the animations, and the
- * component itself starts a reduced-motion player at the window.
- */
-
-.dsc-canvas {
-  transition:
-    filter 1400ms ease,
-    transform 1400ms ease;
-}
-
-/* Through the glass: the lights go soft and the whole picture dims. */
-.dsc-canvas-glass {
-  filter: blur(9px) brightness(0.8) saturate(1.2);
-  transform: scale(1.04);
-}
-
-.dsc-vignette {
-  position: absolute;
+/* A single point on the map and the building. Keep --x and --y paired
+   with target() in descentRender.ts. Only the art ever bleeds off screen. */
+.descent {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  --x: 66%;
+  --y: 31.6%;
+  --pad: max(5.4vw, 2.625rem, env(safe-area-inset-left));
+  --foot: max(4.5dvh, 1.25rem, env(safe-area-inset-bottom));
+  position: fixed;
   inset: 0;
-  pointer-events: none;
-  background: radial-gradient(ellipse at center, transparent 45%, rgba(3, 2, 10, 0.85) 100%);
+  display: grid;
+  grid-template-columns: 100%;
+  grid-template-rows: minmax(0, 1fr) auto;
+  z-index: 30;
+  isolation: isolate;
+  overflow: hidden;
+  color: #fffaf6;
+  background: #060710;
+  font-family: var(--font-sans);
 }
-
-.dsc-scan {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.25;
-  background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.5) 0 1px, transparent 1px 3px);
-  mix-blend-mode: multiply;
-}
-
-/* The rain is a canvas of its own (rain.ts), over the lights and under the glass's grime. */
-.dsc-rain-canvas {
+.dsc-world,
+.dsc-city,
+.dsc-rain,
+.dsc-map,
+.night-room,
+.night-room > *,
+.dsc-shade {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
 }
-
-.dsc-hud {
-  transition: opacity 600ms ease;
+.dsc-world {
+  z-index: -1;
 }
-
-.dsc-hud-off {
-  opacity: 0;
+.dsc-map {
+  background: no-repeat 69% 49% / auto 133%;
+  opacity: 0.7;
 }
-
-/* A filter being stamped onto the search. */
-.dsc-filter {
-  opacity: 0;
-  transform: translateX(-0.6rem);
-  transition:
-    opacity 380ms ease,
-    transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+.descent[data-still] canvas:is(.dsc-city, .dsc-rain) {
+  display: none;
 }
-
-.dsc-filter-on {
-  opacity: 1;
-  transform: none;
+.night-room {
+  overflow: hidden;
+  background: radial-gradient(ellipse at 65% 32%, #261836, #080718 69%);
 }
-
-.dsc-tagline {
-  text-shadow: 0 0 12px rgba(255, 61, 154, 0.55);
-  transition: opacity 600ms ease;
+.night-room img {
+  object-fit: cover;
+  object-position: 65% 41%;
 }
-
-.dsc-tagline-off {
-  opacity: 0;
-}
-
-/* The room: a frame around the glass, and the photograph on the sill. */
-.dsc-window {
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 1200ms ease 200ms;
-}
-
-.dsc-window-on {
-  opacity: 1;
-}
-
-.dsc-frame {
-  position: absolute;
-  inset: 0;
-  box-shadow:
-    inset 0 0 0 2.2vmin #05040c,
-    inset 0 0 0 2.6vmin rgba(255, 61, 154, 0.25),
-    inset 0 -22vh 22vh -6vh rgba(2, 1, 8, 0.95);
+.dsc-shade {
   background:
     linear-gradient(
-      to right,
-      transparent calc(62% - 0.6vmin),
-      #05040c calc(62% - 0.6vmin) calc(62% + 0.6vmin),
-      transparent calc(62% + 0.6vmin)
+      90deg,
+      #040510 5%,
+      #040413e6 27%,
+      #0606165e 49%,
+      transparent 69%,
+      #0a0a1bcc 101%
     ),
+    radial-gradient(ellipse 43% 70% at 69% 48%, transparent 26%, #06071038 53%, #060710 96%),
+    repeating-linear-gradient(0deg, #04021429 0px, transparent 1.5px, transparent 4px);
+}
+.descent[data-beat="pin"] .dsc-shade {
+  background:
     linear-gradient(
-      to bottom,
-      transparent calc(46% - 0.5vmin),
-      #05040c calc(46% - 0.5vmin) calc(46% + 0.5vmin),
-      transparent calc(46% + 0.5vmin)
+      90deg,
+      #060710 3%,
+      #060710ec 20%,
+      #06071080 41%,
+      #0c0a1919 65%,
+      #0607102a 91%,
+      #060710 100%
+    ),
+    radial-gradient(
+      ellipse 59% 77% at var(--x) var(--y),
+      transparent 15%,
+      #06071052 54%,
+      #060710ef 96%
+    ),
+    linear-gradient(180deg, #03030d6b, transparent 20%, transparent 75%, #03030d75);
+}
+.descent[data-beat="roof"] .dsc-shade {
+  background:
+    linear-gradient(to top, #040410f7 -8%, #06091991 24%, #03000a17 53%, transparent 100%),
+    radial-gradient(
+      ellipse 64% 89% at var(--x) var(--y),
+      transparent 22%,
+      #0b081547 66%,
+      #050511af 102%
     );
-  opacity: 0.92;
 }
-
-.dsc-polaroid {
-  animation: dsc-develop 2600ms ease-out 900ms backwards;
+.descent:not([data-beat="room"], [data-beat="hold"]) :is(.night-room, .night-photo),
+.descent:is([data-beat="room"], [data-beat="hold"]) :is(.dsc-city, .dsc-map, .dsc-rain),
+.night-photo[data-developed="false"] {
+  visibility: hidden;
 }
-
-@keyframes dsc-develop {
-  from {
-    opacity: 0;
-    filter: blur(6px) brightness(0.4);
-    transform: translateY(0.8rem) rotate(-3deg);
-  }
-  to {
-    opacity: 1;
-    filter: none;
-  }
+.descent:is([data-beat="room"], [data-beat="hold"]) .dsc-shade {
+  background:
+    linear-gradient(0deg, #050510f2 1%, #080715bc 16%, transparent 49%),
+    linear-gradient(90deg, #05050c5e, transparent 63%);
 }
-
-.dsc-line {
-  animation: dsc-line 700ms ease backwards;
+.night-photo {
+  position: absolute;
+  right: 10%;
+  bottom: 21%;
+  width: min(17vw, 23dvh);
+  aspect-ratio: 1;
+  object-fit: cover;
+  box-sizing: content-box;
+  transform: rotate(5deg);
+  box-shadow: 2px 8px 23px #03020bd1;
+  border: 0.65rem solid #f1e8d6;
+  border-bottom-width: 2.1rem;
 }
-
-@keyframes dsc-line {
-  from {
-    opacity: 0;
-    transform: translateY(0.3rem);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+.dsc-signal {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: clamp(54px, 6vw, 102px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  color: #ffdeac;
 }
-
-/* The cut to the prose: a flash that splits, then black. */
-.dsc-hinge {
+.dsc-signal::before {
+  content: "";
   position: absolute;
   inset: 0;
-  pointer-events: none;
-  animation: dsc-hinge 900ms ease-in forwards;
+  background: radial-gradient(circle, #ffda88a2 2%, #ffae4482 23%, #ff87451c 64%, transparent 74%);
+  transform: scale(1.55);
 }
-
-@keyframes dsc-hinge {
+.dsc-signal span {
+  background: #fffbdf;
+  width: 19%;
+  aspect-ratio: 1;
+  border-radius: 2px;
+  box-shadow:
+    0 0 5px 3px #fff1d0,
+    0 0 14px 7px #ffad39,
+    0 0 30px 18px #ffa32b77;
+  z-index: 1;
+}
+.dsc-signal svg {
+  position: absolute;
+  inset: 0;
+  filter: drop-shadow(0 0 6px #ffb254);
+}
+.descent[data-painted] .dsc-signal span {
+  visibility: hidden;
+}
+.descent[data-painted] .dsc-signal::before {
+  opacity: 0.55;
+}
+.descent[data-painted] .dsc-signal svg {
+  opacity: 0.72;
+  transform: scale(1.15);
+}
+.dsc-type {
+  align-self: center;
+  justify-self: start;
+  margin-left: var(--pad);
+  max-width: 51%;
+  text-shadow:
+    0 1px 12px #03000a,
+    0 1px 3px #040311;
+  overflow-wrap: anywhere;
+}
+.dsc-label,
+.dsc-skip,
+.dsc-place em {
+  font: 500 clamp(0.875rem, 1.1vw, 1.375rem)/1.45 var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  display: flex;
+  align-items: center;
+}
+.dsc-label {
+  color: #72e5ea;
+  gap: 0.85rem;
+}
+.dsc-label::before {
+  content: "";
+  display: block;
+  flex: none;
+  width: 1.75rem;
+  height: 0.17rem;
+  background: currentColor;
+}
+.dsc-label span {
+  margin-inline: 0.6em;
+}
+.dsc-type h1 {
+  font: 800 clamp(3.625rem, 7.4vw, 11rem)/0.96 var(--font-display);
+  letter-spacing: -0.052em;
+  margin: 0.2em 0 0 -0.035em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+.dsc-type h1[data-long] {
+  font-size: clamp(min(2rem, 5.4vw), 4vw, 5.5rem);
+}
+.descent[data-beat="city"] h1 {
+  font-size: clamp(min(3.3rem, 9vw), 6.8vw, 10.625rem);
+  letter-spacing: -0.036em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.dsc-place {
+  font-size: clamp(min(1.25rem, 3.45vw), 1.62vw, 2.25rem);
+  line-height: 1.3;
+  color: #e1e1ea;
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  margin-top: 0.8em;
+}
+.dsc-place em {
+  font-size: 0.65em;
+  color: #ff8bae;
+  border-right: 1px solid #eaa8cd81;
+  padding: 0.1em 1.1em 0.1em 0;
+}
+.descent:is([data-beat="roof"], [data-beat="room"], [data-beat="hold"]) .dsc-type {
+  align-self: end;
+  margin-bottom: max(1rem, calc(10dvh - var(--foot) - 46px));
+  max-width: 68%;
+}
+.descent:is([data-beat="roof"], [data-beat="room"], [data-beat="hold"]) .dsc-label {
+  color: #ffd296;
+}
+.descent[data-beat="roof"] h1 {
+  font-size: clamp(2.625rem, 4.3vw, 5.625rem);
+  letter-spacing: -0.04em;
+  text-transform: none;
+}
+.dsc-line {
+  font-size: clamp(1.625rem, 2.6vw, 3.75rem);
+  font-weight: 500;
+  letter-spacing: -0.023em;
+  line-height: 1.23;
+  max-width: 30ch;
+  margin-top: 0.5em;
+  text-wrap: balance;
+}
+/* At larger type sizes the status gets its own line above Skip. Reserve
+   the space below the picture even when the story arrives immediately. */
+.dsc-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.8rem;
+  margin: 0 max(3.1vw, env(safe-area-inset-right)) var(--foot) var(--pad);
+  min-height: 46px;
+}
+.dsc-skip {
+  margin-left: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+  color: #f6f4ff;
+  background: #080a16dc;
+  justify-content: center;
+  gap: 0.8rem;
+  min-height: 46px;
+  padding: 0 1.2rem;
+  font-size: 0.875rem;
+  letter-spacing: 0.11em;
+  border: 1px solid #b2b8d37d;
+}
+.dsc-skip kbd {
+  border: 1px solid #adaec177;
+  border-radius: 2px;
+  font-size: 0.7rem;
+  padding: 0.15rem 0.3rem;
+  color: #d5d4de;
+}
+.dsc-skip:focus-visible {
+  outline: 2px solid #7af6ff;
+  outline-offset: 4px;
+}
+.dsc-skip:hover {
+  background: #161728;
+  border-color: #fff6ed;
+}
+.dsc-status {
+  flex: 1 1 6em;
+  font-size: clamp(1rem, 1.25vw, 1.4rem);
+  color: #e8e7ed;
+  line-height: 1.35;
+  text-shadow: 0 1px 6px #05030d;
+}
+@media (max-aspect-ratio: 1/1) {
+  .descent {
+    --x: 54%;
+    --y: 33%;
+    --pad: max(6vw, env(safe-area-inset-left), env(safe-area-inset-right));
+    --foot: max(4dvh, 1.375rem, env(safe-area-inset-bottom));
+  }
+  .dsc-map {
+    background-size: 121% auto;
+    background-position: 52% 25%;
+  }
+  .descent:is([data-beat="city"], [data-beat="pin"]) .dsc-shade {
+    background:
+      linear-gradient(
+        180deg,
+        #0406158c,
+        transparent 24%,
+        #07061229 41%,
+        #060710e8 69%,
+        #060710 95%
+      ),
+      radial-gradient(
+        ellipse 72% 58% at var(--x) var(--y),
+        transparent 27%,
+        #06071095 87%,
+        #060710 100%
+      );
+  }
+  .descent .dsc-world + .dsc-type {
+    width: calc(100% - 2 * var(--pad));
+    max-width: none;
+    align-self: end;
+    margin-bottom: max(1.75rem, calc(17dvh - var(--foot) - 46px));
+  }
+  .descent[data-beat="city"] h1 {
+    font-size: 15.1vw;
+  }
+  .dsc-type h1 {
+    font-size: 17.5vw;
+  }
+  .dsc-type h1[data-long] {
+    font-size: 9.1vw;
+  }
+  .descent[data-beat="roof"] h1 {
+    font-size: clamp(min(2.1rem, 13vw), 10vw, 4.25rem);
+    max-width: 14ch;
+    line-height: 1;
+  }
+  .dsc-label {
+    font-size: clamp(0.71rem, 3vw, 1.3125rem);
+    gap: 0.625rem;
+    letter-spacing: 0.12em;
+  }
+  .dsc-label::before {
+    width: 1.2rem;
+    height: 2px;
+  }
+  .dsc-signal {
+    width: clamp(52px, 15vw, 80px);
+  }
+  .dsc-place {
+    font-size: clamp(1rem, 4.9vw, 1.875rem);
+    margin-top: 0.5em;
+    gap: 0.65em;
+  }
+  .dsc-line {
+    font-size: clamp(min(1.35rem, 10vw), 6.5vw, 2.375rem);
+    max-width: 24ch;
+  }
+  .dsc-controls {
+    margin-inline-end: var(--pad);
+  }
+  .dsc-skip {
+    min-height: 44px;
+    padding: 0 0.875rem;
+    gap: 0.625rem;
+    font-size: 0.75rem;
+  }
+  .dsc-skip kbd {
+    display: none;
+  }
+  .dsc-status {
+    font-size: 0.92rem;
+  }
+  .night-photo {
+    right: 11%;
+    bottom: 41%;
+    width: min(22vw, 19dvh);
+    border-width: 0.37rem;
+    border-bottom-width: 1.3rem;
+  }
+}
+@media (orientation: landscape) and (max-height: 550px) {
+  .descent {
+    --pad: max(5vw, env(safe-area-inset-left));
+    --foot: max(3dvh, 0.875rem, env(safe-area-inset-bottom));
+  }
+  .dsc-type {
+    max-width: 53%;
+  }
+  .dsc-type h1,
+  .descent[data-beat="city"] h1 {
+    font-size: 7.6vw;
+  }
+  .dsc-type h1[data-long] {
+    font-size: 4.2vw;
+  }
+  .dsc-type .dsc-label {
+    font-size: clamp(0.65rem, 1.6vw, 0.94rem);
+    letter-spacing: 0.11em;
+    gap: 0.55rem;
+  }
+  .dsc-label::before {
+    width: 1rem;
+    height: 2px;
+  }
+  .dsc-place {
+    font-size: clamp(min(0.94rem, 3.6vw), 2.3vw, 1.25rem);
+  }
+  .descent[data-beat="roof"] h1 {
+    font-size: 4.3vw;
+  }
+  .dsc-line {
+    font-size: clamp(1.125rem, 3.25vw, 1.5rem);
+  }
+  .dsc-skip {
+    font-size: 0.72rem;
+    padding: 0 0.8rem;
+    gap: 0.6rem;
+    min-height: 44px;
+  }
+  .dsc-skip kbd {
+    display: none;
+  }
+  .dsc-status {
+    font-size: 0.875rem;
+  }
+  .night-photo {
+    bottom: 32%;
+    border-width: 0.35rem;
+    border-bottom-width: 1.1rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .descent:not([data-still]) .dsc-type {
+    animation: night-ink 0.21s ease-out;
+  }
+  .descent[data-painted] .dsc-signal svg {
+    animation: night-match 1.36s ease-out forwards;
+  }
+  .descent:not([data-still]) .night-photo[data-developed="true"] {
+    animation: night-ink 0.35s ease-out;
+  }
+  .dsc-skip {
+    transition:
+      background-color 0.16s,
+      border-color 0.16s;
+  }
+}
+@keyframes night-ink {
+  from {
+    opacity: 0.5;
+    translate: 0 4px;
+  }
+}
+@keyframes night-match {
   0% {
-    background: rgba(255, 61, 154, 0);
+    transform: scale(1);
+    opacity: 0.99;
   }
-  18% {
-    background: rgba(255, 140, 210, 0.85);
-    backdrop-filter: blur(0);
-  }
-  45% {
-    background: rgba(6, 4, 15, 0.7);
-    backdrop-filter: blur(10px);
+  55% {
+    opacity: 0.72;
   }
   100% {
-    background: rgba(6, 4, 15, 1);
-    backdrop-filter: blur(14px);
-  }
-}
-
-/* The screen before it going out. */
-.dsc-curtain {
-  animation: dsc-curtain 700ms ease forwards;
-}
-
-@keyframes dsc-curtain {
-  from {
+    transform: scale(1.2);
     opacity: 0;
-  }
-  to {
-    opacity: 1;
   }
 }

@@ -745,22 +745,22 @@ not in the JSON, or the next run will drop them. Re-running it should leave
   and the faction standings behind "All". `hudModel.ts` holds the bands, pips and
   who is worth a tile; they are a look, not a rule. Vitals flash and the
   balance counts when they change (`useChange.ts`), and stay still under reduced motion.
-- `src/features/opening/` owns the cold open: the first screen of a campaign,
-  written once by the model, whose four doors are the engine's. `descent/` is
-  the ten seconds while it is written — the neon map's lights narrowed by the
-  player's own facts, a fall into their window, a hold there for as long as the
-  model needs, then a cut to the prose — and it has a score, synthesised in Web
-  Audio (`descentSoundPlan` is what and when, `descentAudio` how; silent with the
-  music off). The prose then arrives on the same window (`LandingBackdrop`,
-  tinted for the hour), typed at reading pace, with doors that come on like
-  signs. All of it is presentation only: no paid call, no rule, no write. The
-  descent is a pure function of the time since "Enter Night City" was pressed
-  (`descentClock`), so the screens that render it in turn never restart it, and
-  the counter's numbers are theatre, which `cityLights.ts` says.
-  The rain is canvas, not CSS: `rainModel.ts` is the storm as seeded numbers
-  (depth layers, wind, lightning timed a beat before the score's thunder, drops
-  and their trails) and `rain.ts` draws it, including beads on the glass that
-  refract the bokeh canvas. `LandingBackdrop` runs the same storm under the prose.
+- [Night One](docs/night-one.md) runs from Enter Night City through the first reply in Life.
+  `engine/opening.ts` selects all four actions, including the person and gear, from
+  the same plan the model receives. `features/opening/` makes one metered request for the
+  room and three possible replies. Work uses the existing offer. Keep only unfinished
+  prose in the browser tab (`openingDraft.ts`). Rebuild the choices from the saved
+  campaign. Reserve one event with `fileStartingEvent`, read back the winner, then
+  finish the situation, phase and `opening_choice` flag in that order. The first
+  passage in Life (`FirstReply.tsx`) uses the existing composer and decisions.
+  The roster shortcut opens the four actions directly.
+  `descent/` shares a clock and skip across the creator, route and opening.
+  A ready scene takes seven seconds. Hold the city wide until the character saves,
+  wait for late writing inside the room, and reveal the whole passage and all
+  four actions together. `windows.ts` locates the lit window on each painting.
+  `LandingBackdrop` keeps the same home through the reply. The rain, lights and
+  population count are presentation only. `descentAudio` shares one Web Audio
+  context through the cuts and respects the music setting.
 - `src/features/music/` owns the soundtrack: the director (one shuffled playlist,
   a module that outlives any screen), `soundtrack.ts`/`trackTitles.ts` (three
   playlists told apart by file name — `music-…` is NIGHT SHIFT, the instrumental

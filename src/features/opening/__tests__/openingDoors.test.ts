@@ -37,7 +37,6 @@ const appendCampaignEvent = vi.fn(async (_row: Record<string, unknown>) => {
 const getCampaign = vi.fn();
 const getCharacter = vi.fn();
 const listCampaignFlags = vi.fn(async () => []);
-const listCampaignNpcs = vi.fn(async () => []);
 const ensureCast = vi.fn(async () => ({ npcs: [] }));
 const openingFn = vi.fn(async (_input: { data: { userPrompt: string } }) => ({ prose: "x" }));
 
@@ -45,17 +44,19 @@ vi.mock("@/lib/backend", () => ({
   upsertSituations: (id: string, rows: Situation[]) => upsertSituations(id, rows),
   setCampaignFlag: (id: string, flag: string, value: unknown) => setCampaignFlag(id, flag, value),
   setCampaignPhase: (id: string, phase: string) => setCampaignPhase(id, phase),
-  appendCampaignEvent: (row: Record<string, unknown>) => appendCampaignEvent(row),
+  getStartingEvent: async () => appendCampaignEvent.mock.calls.at(-1)?.[0] ?? null,
+  fileStartingEvent: (_id: string, _key: string, row: Record<string, unknown>) =>
+    appendCampaignEvent(row),
   getCampaign: (id: string) => getCampaign(id),
   getCharacter: (id: string) => getCharacter(id),
   listCampaignFlags: () => listCampaignFlags(),
-  listCampaignNpcs: () => listCampaignNpcs(),
 }));
 vi.mock("@/features/campaign/castSeeding", () => ({
   castFrom: () => [],
   ensureCast: () => ensureCast(),
 }));
-vi.mock("../openingContext", () => ({
+vi.mock("../openingContext", async (original) => ({
+  ...(await original<typeof import("../openingContext")>()),
   buildOpeningFacts: () => ({ facts: true }),
   renderOpeningPrompt: () => "THE PROMPT",
 }));
@@ -134,7 +135,7 @@ describe("chooseOpening", () => {
 
   it("take_work offers the authored opener and records the offer before the phase moves", async () => {
     await chooseOpening(bundle(), "take_work");
-    expect(calls).toEqual(["situations", "event", "phase", "flag"]);
+    expect(calls).toEqual(["event", "situations", "phase", "flag"]);
     const event = appendCampaignEvent.mock.calls[0]![0];
     expect(event).toMatchObject({ campaign_id: "c1", type: "hook_offered" });
     expect((event["data"] as { missionId: string }).missionId).toBe(A_NIGHT_AT_THE_OPERA.id);
@@ -176,14 +177,14 @@ describe("chooseOpening", () => {
     expect(keys).toEqual(["opening_see_someone", "opening_just_living", "opening_role_action"]);
   });
 
-  it("dates see_someone and role_action to today, and leaves just_living undated as a premise", async () => {
+  it("keeps the role opportunity alive tonight and leaves just_living undated as a premise", async () => {
     const rowFor = async (door: OpeningChoice) => {
       upsertSituations.mockClear();
       await chooseOpening(bundle({ day: 9 }), door);
       return upsertSituations.mock.calls[0]![1][0]!;
     };
     expect((await rowFor("see_someone")).dueDay).toBe(9);
-    expect((await rowFor("role_action")).dueDay).toBe(9);
+    expect((await rowFor("role_action")).dueDay).toBe(10);
     const living = await rowFor("just_living");
     expect(living.dueDay).toBeUndefined();
     expect(living.data).toEqual({ premise: true });
@@ -214,7 +215,12 @@ describe("loadOpeningBundle", () => {
 
   it("seeds the cast before handing the bundle back", async () => {
     ensureCast.mockClear();
-    getCampaign.mockResolvedValueOnce({ campaign: campaign(), vitals: { hp: 1 } });
+    getCampaign.mockResolvedValueOnce({
+      campaign: campaign(),
+      vitals: { hp: 1 },
+      flags: [],
+      npcs: [],
+    });
     getCharacter.mockResolvedValueOnce({ character: { role: "solo" } });
     const out = await loadOpeningBundle("c1");
     expect(ensureCast).toHaveBeenCalledTimes(1);

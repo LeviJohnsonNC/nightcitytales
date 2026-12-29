@@ -1,60 +1,60 @@
 import { describe, expect, it } from "vitest";
+import { existsSync } from "node:fs";
+import { everyDoor } from "@/engine";
+import { cameraAt, paintingAt } from "../descentRender";
+import { homeOnMap } from "../cityLights";
+import { windowArt } from "../windows";
 import {
-  BLACK_END_MS,
   CITY_END_MS,
-  DIVE_END_MS,
   SEARCH_END_MS,
-  SKIP_TO_MS,
-  ZOOM_DEEP,
-  ZOOM_SEARCH,
+  ROOF_MS,
+  DIVE_END_MS,
+  CHOICES_MS,
   beatAt,
-  beatProgress,
-  populationAt,
   virtualTime,
-  zoomAt,
+  populationAt,
 } from "../descentTimeline";
-import { scrambled, typed } from "../descentText";
 
-describe("the shape of the descent", () => {
-  it("runs black, city, search, dive, then holds", () => {
-    expect(beatAt(0)).toBe("black");
-    expect(beatAt(BLACK_END_MS)).toBe("city");
-    expect(beatAt(CITY_END_MS)).toBe("search");
-    expect(beatAt(SEARCH_END_MS)).toBe("dive");
-    expect(beatAt(DIVE_END_MS)).toBe("hold");
-    expect(beatAt(60_000)).toBe("hold");
+describe("from Enter to the four doors", () => {
+  it("starts in the city, gives the name a clean read, and lands within seven seconds", () => {
+    expect(beatAt(0)).toBe("city");
+    expect(beatAt(1500)).toBe("pin");
+    expect(ROOF_MS - SEARCH_END_MS).toBeGreaterThanOrEqual(1300);
+    expect(beatAt(3200)).toBe("roof");
+    expect(beatAt(4600)).toBe("room");
+    expect(CHOICES_MS).toBeLessThan(7000);
+    expect(beatAt(7000)).toBe("hold");
   });
-
-  it("is about ten seconds to the window, and a skip still lands in the dive", () => {
-    expect(DIVE_END_MS).toBeGreaterThanOrEqual(8000);
-    expect(DIVE_END_MS).toBeLessThanOrEqual(10_000);
-    expect(beatAt(SKIP_TO_MS)).toBe("dive");
+  it("stays wide through a slow save, and goes straight inside after a late address", () => {
+    expect(virtualTime(8100, false)).toBe(CITY_END_MS);
+    expect(beatAt(virtualTime(8100, true))).toBe("hold");
   });
-
-  it("measures progress through a beat, and a hold never finishes", () => {
-    expect(beatProgress(0)).toBe(0);
-    expect(beatProgress((BLACK_END_MS + CITY_END_MS) / 2)).toBeCloseTo(0.5);
-    expect(beatProgress(DIVE_END_MS + 5000)).toBe(1);
-  });
-
-  it("waits at the end of the city for the player's facts, and not otherwise", () => {
-    expect(virtualTime(8000, false)).toBe(CITY_END_MS);
-    expect(virtualTime(2000, false)).toBe(2000);
-    expect(virtualTime(8000, true)).toBe(8000);
-  });
-});
-
-describe("the camera", () => {
-  it("only ever moves in, and falls the furthest in the dive", () => {
-    let last = 0;
-    for (let ms = 0; ms <= DIVE_END_MS + 1000; ms += 100) {
-      const z = zoomAt(ms);
-      expect(z).toBeGreaterThanOrEqual(last);
-      last = z;
+  it("holds every home at the same point in both shots, covering every edge of the viewport", () => {
+    const doors = new Set(
+      ["media", "exec"].flatMap((role) => everyDoor(role).map((door) => door.placeKey)),
+    );
+    expect(doors.size).toBeGreaterThanOrEqual(46);
+    for (const key of doors) {
+      const window = windowArt(key)!;
+      const onMap = homeOnMap(key, null)!;
+      expect(window, key).toBeTruthy();
+      expect(existsSync("public" + window.src), key).toBe(true);
+      for (const [width, height] of [
+        [320, 568],
+        [1440, 900],
+        [844, 390],
+        [768, 1024],
+        [2560, 1080],
+      ] as const) {
+        const map = cameraAt(ROOF_MS, onMap, width, height);
+        const art = paintingAt(ROOF_MS, window.focus, 1.5, width, height);
+        expect(map.left + onMap.u * map.w).toBeCloseTo(art.left + (art.w * window.focus[0]) / 100);
+        expect(map.top + onMap.v * map.h).toBeCloseTo(art.top + (art.h * window.focus[1]) / 100);
+        expect(
+          Math.max(art.left, art.top, width - art.w - art.left, height - art.h - art.top),
+        ).toBeLessThan(0.001);
+      }
     }
-    expect(zoomAt(SEARCH_END_MS)).toBeCloseTo(ZOOM_SEARCH);
-    expect(zoomAt(DIVE_END_MS)).toBeCloseTo(ZOOM_DEEP);
-    expect(zoomAt(0)).toBe(1);
   });
 });
 
@@ -72,22 +72,5 @@ describe("the population counter", () => {
     }
     expect(populationAt(SEARCH_END_MS, 7_000_000, counts)).toBe(1);
     expect(populationAt(DIVE_END_MS, 7_000_000, counts)).toBe(1);
-  });
-});
-
-describe("the text it writes", () => {
-  it("types at a rate and stops at the end", () => {
-    expect(typed("abcdef", 0, 100)).toBe("");
-    expect(typed("abcdef", 1100, 100, 4)).toBe("abcd");
-    expect(typed("abcdef", 99_999, 100)).toBe("abcdef");
-  });
-
-  it("decodes a name into place, leaving spaces alone", () => {
-    expect(scrambled("KIT MWANGI", 1, 3)).toBe("KIT MWANGI");
-    const half = scrambled("KIT MWANGI", 0.5, 3);
-    expect(half.slice(0, 5)).toBe("KIT M");
-    expect(half[3]).toBe(" ");
-    expect(half).toHaveLength(10);
-    expect(scrambled("KIT", 0, 3)).not.toBe("KIT");
   });
 });

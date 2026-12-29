@@ -3,7 +3,7 @@
  * network, no React: everything here is a translation or a derivation, so the
  * Life loop can be reasoned about (and tested) without a campaign in the cloud.
  */
-import { AGENT_CALL_ENDED } from "@/engine";
+import { AGENT_CALL_ENDED, readFirstNight } from "@/engine";
 import {
   DEFAULT_START,
   clampSeverity,
@@ -52,6 +52,17 @@ import type { SituationUpsert } from "@/lib/backend";
 import { flavorFace } from "@/features/cast/flavorArt";
 import { seenAsFor } from "@/features/cast/npcLooks";
 import type { LifePersonSummary } from "./lifeContext";
+
+/** The first answer lasts until the player actually does something. The
+ * roster trigger and looking at suggestions do not replace the scene. */
+export function firstMoment(events: readonly Pick<CampaignEvent, "type" | "data">[]) {
+  for (let i = events.length - 1; i >= 0; i--) {
+    const event = events[i]!;
+    if (event.type === "opening_selected" || event.type === "life_options") continue;
+    return readFirstNight(event.data);
+  }
+  return null;
+}
 
 /** Read a persisted situation row back into the engine's shape. */
 export function situationFromRow(row: CampaignSituation): LifeSituation {

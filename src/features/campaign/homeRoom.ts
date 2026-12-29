@@ -47,7 +47,7 @@ const keep = (campaignId: string, kept: KeptHome) =>
   setCampaignFlag(campaignId, HOME_ROOM_FLAG, kept as unknown as Json);
 
 /** What they would run back into a fire for, as their Lifepath has it. */
-function possessionOf(character: Pick<FullCharacter, "lifepath">): string | null {
+export function possessionOf(character: Pick<FullCharacter, "lifepath">): string | null {
   const general = character.lifepath?.general as
     { entries?: Record<string, { value?: unknown } | undefined> } | null | undefined;
   const value = general?.entries?.["most_valued_possession"]?.value;

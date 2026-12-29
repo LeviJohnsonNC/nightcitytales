@@ -1,6 +1,10 @@
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { DISTRICTS } from "@/engine";
-import { buildDescentFacts, waitingLines } from "../descentFacts";
+import { HOME_PLANS } from "@/engine/homeRoom";
+import { roomPicture } from "@/features/campaign/homeArt";
+import { uploadedAsset } from "@/features/chargen/art";
+import { buildDescentFacts, factsForHome } from "../descentFacts";
 
 const district = DISTRICTS.find((d) => d.key === "pacifica_playground")!;
 const place = district.locations[0]!;
@@ -28,24 +32,14 @@ function bundle(over: { sex?: string; age?: number; role?: string; handle?: stri
 describe("what the descent narrows the city by", () => {
   const facts = buildDescentFacts(bundle());
 
-  it("says where they sleep, what they do and who they are on sight", () => {
-    expect(facts.filters.map((f) => f.label)).toEqual(["Area", "District", "Does", "Reads as"]);
-    expect(facts.filters[1]!.value).toBe(district.name);
-    expect(facts.filters[2]!.value).toBe("Lawman");
+  it("shows the address, handle and role without a demographic profile", () => {
     expect(facts.districtKey).toBe(district.key);
     expect(facts.placeKey).toBe(place.key);
-    expect(facts.handle).toBe("Sundown");
+    expect(facts.name).toBe("Sundown");
+    expect(facts.role).toBe("Lawman");
     expect(facts.portraitPath).toBe("u/c/p.png");
-  });
-
-  it("gives the band, never the age: a stranger sees a face, not a birth certificate", () => {
-    const line = facts.filters[3]!.value;
-    expect(line).toMatch(/woman/i);
-    expect(line).not.toMatch(/\d/);
-  });
-
-  it("reads a Role id as its printed name", () => {
-    expect(buildDescentFacts(bundle({ role: "netrunner" })).filters[2]!.value).toBe("Netrunner");
+    expect(facts).toEqual(buildDescentFacts(bundle({ sex: "male", age: 19 })));
+    expect(buildDescentFacts(bundle({ role: "netrunner" })).role).toBe("Netrunner");
   });
 
   it("copes with a character the atlas cannot place, and with no handle", () => {
@@ -58,8 +52,8 @@ describe("what the descent narrows the city by", () => {
       },
     } as never);
     expect(lost.districtKey).toBeNull();
-    expect(lost.handle).toBeNull();
-    expect(lost.filters[1]!.value).toBeTruthy();
+    expect(lost.exterior).toBeNull();
+    expect(lost.name).toBe("Mara Vance");
   });
 
   it("says what time of night it is in words", () => {
@@ -67,16 +61,21 @@ describe("what the descent narrows the city by", () => {
   });
 });
 
-describe("what the window says while it waits", () => {
-  it("mixes the Role's own habits with the room's, and never states a number", () => {
-    const lines = waitingLines("Solo", "The Ivory Needle");
-    expect(lines).toContain("Counting the exits.");
-    expect(lines.some((l) => l.includes("The Ivory Needle"))).toBe(true);
-    expect(lines.length).toBeGreaterThan(4);
-    for (const line of lines) expect(line).not.toMatch(/\d/);
-  });
+it("uses the creator painting when present and has a fallback for every floor plan", () => {
+  for (const [id, plan] of Object.entries(HOME_PLANS)) {
+    const fallback = `/images/homes/${id}.webp`;
+    expect(roomPicture(plan.housing), plan.housing).toBe(uploadedAsset(`door-${id}`) ?? fallback);
+    expect(existsSync("public" + fallback), id).toBe(true);
+  }
+});
 
-  it("still has something to say for a Role it has no lines for", () => {
-    expect(waitingLines("Cook", null).length).toBeGreaterThan(3);
-  });
+it("takes two tenants to the same window, then to their own rooms", () => {
+  const address = { key: "u2", name: "", handle: "", shelf: null, role: null };
+  const relay = factsForHome({ ...address, kind: "cargo_container" });
+  const other = factsForHome({ ...address, kind: "studio_apartment" });
+  expect(relay.name).toBe("You");
+  expect(relay.exterior?.src).toContain("old-ironworks-building");
+  expect(other.exterior).toEqual(relay.exterior);
+  expect(other.interior).not.toBe(relay.interior);
+  expect(factsForHome({ ...address, kind: "unknown" }).interior).toBeNull();
 });

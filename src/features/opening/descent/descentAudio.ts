@@ -10,7 +10,13 @@
  * The audio outlives the screen on purpose. `landed()` leaves a little rain
  * under the prose for a while, and a later screen can still reach it.
  */
-import { duckMusic, isMusicEnabled, releaseDuck } from "@/features/music/musicDirector";
+import {
+  duckMusic,
+  isMusicEnabled,
+  releaseDuck,
+  subscribePlayer,
+  getPlayerState,
+} from "@/features/music/musicDirector";
 import {
   HEARTBEATS,
   cuesBetween,
@@ -25,21 +31,16 @@ import { ease } from "./descentTimeline";
 export type DescentAudio = {
   /** Advance to `ms` into the descent, having last been at `prev`. */
   update(ms: number, prev: number): void;
-  /** The cut to the prose begins: the world drops away. */
-  hinge(): void;
-  /** The prose has landed: one low note, and rain left under it. */
+  /** A familiar sound just inside the door. */
+  inside(keepsake?: string): void;
   landed(): void;
-  /** A key struck: the prose being typed. */
-  type(): void;
-  /** A neon sign catching: a door coming on. */
-  sign(): void;
   /** A door taken: a breath of rain, then all of it gone, and the music back. */
   door(): void;
   dispose(fadeMs?: number): void;
 };
 
 /** Everything sits under the reading and under the music; this is the top of it. */
-const MASTER = 0.7;
+const level = () => Math.min(0.7, 2 * getPlayerState().volume);
 /** How long the rain stays under the prose before the context is let go. */
 const AMBIENT_MS = 40_000;
 /** After a door: how long the swell lasts before the rain goes, and how long the door's own note rings. */
@@ -56,7 +57,7 @@ export function liveDescentAudio(): DescentAudio | null {
 type AudioCtor = typeof AudioContext;
 
 export function createDescentAudio(): DescentAudio | null {
-  if (typeof window === "undefined" || !isMusicEnabled()) return null;
+  if (typeof window === "undefined" || !isMusicEnabled() || level() === 0) return null;
   const Ctor: AudioCtor | undefined =
     window.AudioContext ??
     (window as unknown as { webkitAudioContext?: AudioCtor }).webkitAudioContext;
@@ -72,7 +73,7 @@ export function createDescentAudio(): DescentAudio | null {
   const master = ctx.createGain();
   master.gain.value = 0;
   master.connect(ctx.destination);
-  master.gain.linearRampToValueAtTime(MASTER, ctx.currentTime + 1.2);
+  master.gain.linearRampToValueAtTime(level(), ctx.currentTime + 1.2);
 
   const noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
   const samples = noiseBuffer.getChannelData(0);
@@ -194,15 +195,15 @@ export function createDescentAudio(): DescentAudio | null {
       );
     },
     lock: () => {
-      note({ type: "sine", from: 120, to: 38, peak: 0.45, decay: 1.4 });
+      note({ type: "sine", from: 120, to: 38, peak: 0.21, decay: 1.2 });
       shimmer(1245, 0.05, 1.9);
       burst({ type: "highpass", from: 3000, peak: 0.12, attack: 0.005, decay: 0.2 });
     },
     whoosh: () => {
-      burst({ type: "bandpass", from: 250, to: 5200, q: 1.4, peak: 0.2, attack: 1.0, decay: 1.3 });
+      burst({ type: "bandpass", from: 250, to: 5200, q: 1.4, peak: 0.1, attack: 0.66, decay: 0.7 });
     },
     thunder: () => {
-      burst({ type: "lowpass", from: 170, to: 60, peak: 0.5, attack: 0.12, decay: 2.4 });
+      burst({ type: "lowpass", from: 170, to: 60, peak: 0.17, attack: 0.12, decay: 2.4 });
     },
     window: () => {
       note({ type: "sine", from: 82, to: 70, peak: 0.16, decay: 1.2 });
@@ -232,7 +233,7 @@ export function createDescentAudio(): DescentAudio | null {
       for (const kind of due.oneShots) oneShot[kind]();
       for (const beat of due.heartbeats) {
         const along = HEARTBEATS.indexOf(beat) / Math.max(1, HEARTBEATS.length - 1);
-        const peak = 0.16 + 0.26 * along;
+        const peak = 0.06 + 0.08 * along;
         note({ type: "sine", from: 62, to: 44, peak, decay: 0.2 });
         note({ type: "sine", from: 70, to: 48, peak: peak * 0.7, decay: 0.18, delay: 0.17 });
       }
@@ -241,19 +242,44 @@ export function createDescentAudio(): DescentAudio | null {
           type: "bandpass",
           from: 1700 + 2800 * tick.along,
           q: 6,
-          peak: 0.06,
+          peak: 0.038,
           attack: 0.002,
           decay: 0.03,
         });
       }
     },
 
-    hinge() {
+    inside(keepsake) {
       if (disposed) return;
-      const now = ctx.currentTime;
-      master.gain.cancelScheduledValues(now);
-      master.gain.setTargetAtTime(0.04, now, 0.12);
-      burst({ type: "highpass", from: 4000, peak: 0.2, attack: 0.002, decay: 0.05 });
+      if (keepsake === "A recording") {
+        // The latch and the capstan, a fraction of a second apart.
+        burst({
+          type: "bandpass",
+          from: 2150,
+          to: 900,
+          q: 2,
+          peak: 0.35,
+          attack: 0.002,
+          decay: 0.048,
+          delay: 0.12,
+        });
+        burst({
+          type: "bandpass",
+          from: 910,
+          to: 410,
+          q: 3,
+          peak: 0.24,
+          attack: 0.004,
+          decay: 0.09,
+          delay: 0.2,
+        });
+        burst({ type: "highpass", from: 4400, peak: 0.019, attack: 0.12, decay: 1.4, delay: 0.22 });
+      } else if (keepsake === "A toy") {
+        burst({ type: "highpass", from: 5200, peak: 0.05, attack: 0.002, decay: 0.07 });
+        note({ type: "sawtooth", from: 118, peak: 0.012, decay: 1.8 });
+      } else {
+        burst({ type: "lowpass", from: 820, to: 240, peak: 0.18, attack: 0.012, decay: 0.28 });
+      }
     },
 
     landed() {
@@ -261,9 +287,8 @@ export function createDescentAudio(): DescentAudio | null {
       landedAt = performance.now();
       const now = ctx.currentTime;
       master.gain.cancelScheduledValues(now);
-      master.gain.setTargetAtTime(MASTER, now, 0.05);
-      note({ type: "sine", from: 98, to: 36, peak: 0.42, decay: 2.2 });
-      shimmer(880, 0.04, 2.6);
+      master.gain.setTargetAtTime(level(), now, 0.05);
+      releaseDuck();
       // Leave the rain, and take the rest away.
       droneGain.gain.setTargetAtTime(0, now, 0.6);
       roomGain.gain.setTargetAtTime(0, now, 0.6);
@@ -271,24 +296,6 @@ export function createDescentAudio(): DescentAudio | null {
       rainLow.frequency.setTargetAtTime(2400, now, 0.8);
       current = audio;
       ambientTimer = window.setTimeout(() => audio.dispose(2500), AMBIENT_MS);
-    },
-
-    type() {
-      if (disposed) return;
-      burst({
-        type: "bandpass",
-        from: 2300 + Math.random() * 900,
-        q: 5,
-        peak: 0.022,
-        attack: 0.001,
-        decay: 0.022,
-      });
-    },
-
-    sign() {
-      if (disposed) return;
-      burst({ type: "highpass", from: 5200, peak: 0.05, attack: 0.002, decay: 0.07 });
-      note({ type: "sawtooth", from: 118, peak: 0.012, decay: 0.5 });
     },
 
     door() {
@@ -316,12 +323,13 @@ export function createDescentAudio(): DescentAudio | null {
     dispose(fadeMs = 600) {
       if (disposed) return;
       disposed = true;
+      unsubscribe();
       if (ambientTimer !== null) window.clearTimeout(ambientTimer);
       if (current === audio) current = null;
       // The descent's sound held the music down; going, it lets it back.
       if (shared === audio) {
         shared = null;
-        releaseDuck();
+        if (landedAt === null) releaseDuck();
       }
       const now = ctx.currentTime;
       master.gain.cancelScheduledValues(now);
@@ -338,6 +346,10 @@ export function createDescentAudio(): DescentAudio | null {
       }, fadeMs + 200);
     },
   };
+  const unsubscribe = subscribePlayer(() => {
+    if (!isMusicEnabled() || !level()) audio.dispose(90);
+    else master.gain.setTargetAtTime(level(), ctx.currentTime, 0.08);
+  });
   return audio;
 }
 
@@ -376,15 +388,21 @@ export function landDescentAudio(): void {
 
 /** A screen is done with the sound. It goes unless the next screen takes it up first. */
 export function releaseDescentAudio(): void {
-  if (sharedLanded || typeof window === "undefined") return;
+  if (!shared || sharedLanded || typeof window === "undefined") return;
   if (releaseTimer !== null) window.clearTimeout(releaseTimer);
   releaseTimer = window.setTimeout(() => {
     releaseTimer = null;
-    const going = shared;
-    shared = null;
-    going?.dispose();
-    releaseDuck();
+    shared?.dispose();
   }, HANDOVER_GRACE_MS);
+}
+
+/** A skip or a switch to reduced motion cannot be a handover. */
+export function silenceDescentAudio(): void {
+  if (releaseTimer !== null) {
+    window.clearTimeout(releaseTimer);
+    releaseTimer = null;
+  }
+  shared?.dispose(90);
 }
 
 /** The screen under the prose is gone: whatever rain is left goes with it. */

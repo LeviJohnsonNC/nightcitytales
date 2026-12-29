@@ -29,6 +29,7 @@ DECLARE
   previous_id uuid := '00000000-0000-0000-0000-000000000003';
   pending_character uuid := '00000000-0000-0000-0000-000000000004';
   pending_run uuid := '00000000-0000-0000-0000-000000000005';
+  first_night uuid := '00000000-0000-0000-0000-000000000006';
   replacement uuid;
   home jsonb := '{"placeKey":"p4","dials":{},"flags":[],"visits":6,"firstVisitDay":1,"lastVisitDay":1}';
   types text[] := ARRAY['job_settled', 'opening_selected'];
@@ -108,7 +109,39 @@ BEGIN
     ) THEN
     RAISE EXCEPTION 'an unpicked opening was not reused';
   END IF;
-  INSERT INTO public.campaign_flags(campaign_id, flag, value) VALUES (pending_run, 'opening_choice', '"just_living"');
+  -- Night One reserves the same event id for all doors. Run these as
+  -- the player, including the read-back after a lost acknowledgement.
+  INSERT INTO public.campaign_events(id, campaign_id, type, summary)
+    VALUES (first_night, pending_run, 'life_narration', 'The tape winds back.')
+    ON CONFLICT(id) DO NOTHING;
+  INSERT INTO public.campaign_events(id, campaign_id, type, summary)
+    VALUES (first_night, pending_run, 'hook_offered', 'A different choice in another tab.')
+    ON CONFLICT(id) DO NOTHING;
+  IF NOT EXISTS (SELECT 1 FROM public.campaign_events WHERE campaign_id = pending_run
+    AND id = first_night AND type = 'life_narration' AND summary = 'The tape winds back.') THEN
+    RAISE EXCEPTION 'a second opening replaced the first or the player could not read it';
+  END IF;
+  INSERT INTO public.campaign_situations(campaign_id, situation_key, category, title)
+    VALUES (pending_run, 'opening_just_living', 'need', 'Stay home')
+    ON CONFLICT(campaign_id, situation_key) DO NOTHING;
+  UPDATE public.campaign_situations SET last_shown_day = 1
+    WHERE campaign_id = pending_run AND situation_key = 'opening_just_living';
+  INSERT INTO public.campaign_situations(campaign_id, situation_key, category, title)
+    VALUES (pending_run, 'opening_just_living', 'need', 'Stay home')
+    ON CONFLICT(campaign_id, situation_key) DO NOTHING;
+  IF NOT EXISTS (SELECT 1 FROM public.campaign_situations WHERE campaign_id = pending_run
+    AND situation_key = 'opening_just_living' AND last_shown_day = 1) THEN
+    RAISE EXCEPTION 'retrying a choice reset the situation';
+  END IF;
+  FOR attempt IN 1..2 LOOP
+    INSERT INTO public.campaign_flags(campaign_id, flag, value)
+      VALUES (pending_run, 'opening_choice', '"just_living"')
+      ON CONFLICT(campaign_id, flag) DO UPDATE SET value = excluded.value;
+  END LOOP;
+  IF (SELECT count(*) FROM public.campaign_events WHERE campaign_id = pending_run
+    AND type = 'opening_selected') <> 1 THEN
+    RAISE EXCEPTION 'a retry registered more than one opening';
+  END IF;
   IF NOT EXISTS (SELECT 1 FROM public.roster_adventures(types) r WHERE r.campaign_id = pending_run
     AND NOT r.opening_pending AND r.played_at IS NOT NULL AND r.recent_events->0->'data'->>'choice' = 'just_living') THEN
     RAISE EXCEPTION 'opening choice was not registered as play activity';

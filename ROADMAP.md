@@ -198,6 +198,12 @@ Visual review is the next gate; a real campaign persistence playthrough remains 
 
 ## Roster and first-night playtesting
 
+[Night One](docs/night-one.md) connects Enter Night City to the first reply in
+Life. Compare the two tenants at the Ironworks, check the handoff on a real
+phone and ask five new players what came back from creation, how their first
+action changed the scene and whether they can pass on work. Keep live writing
+review separate from the free browser fixtures.
+
 The signed-in roster shows the latest useful event and where each character will
 resume, sorted by play activity. Restart at opening choices archives the active
 run, snapshots the saved character into a new adventure, and opens the four

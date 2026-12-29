@@ -170,7 +170,8 @@ export function freshDb(over: { location?: string; day?: number; eurobucks?: num
 export function fakeBackend(db: () => Db) {
   const clone = <T>(value: T): T => structuredClone(value);
   const event = (row: Record<string, unknown>): CampaignEvent => {
-    seq += 1;
+    // A browser fixture can resume the same ledger in a fresh page.
+    seq = Math.max(seq, db().events.at(-1)?.seq ?? 0) + 1;
     const stored = {
       id: `ev-${seq}`,
       seq,
@@ -397,6 +398,8 @@ export function fakeBackend(db: () => Db) {
         } as CampaignInventoryItem);
       }
     },
+    getStartingEvent: async (id: string, what: string) =>
+      clone(db().events.find((e) => e.id === onceId(id, `event:${what}`)) ?? null),
     fileStartingEvent: async (id: string, what: string, row: Record<string, unknown>) => {
       const once = onceId(id, `event:${what}`);
       if (!db().events.some((e) => e.id === once))
@@ -491,7 +494,18 @@ export function fakeBackend(db: () => Db) {
     // --- situations, clocks, factions ------------------------------------
     listSituations: async () => clone(db().situations),
     upsertSituation: async (_id: string, input: SituationUpsert) => situationRow(input),
-    upsertSituations: async (_id: string, inputs: SituationUpsert[]) => inputs.map(situationRow),
+    upsertSituations: async (
+      _id: string,
+      inputs: SituationUpsert[],
+      options?: { ignoreDuplicates: boolean },
+    ) =>
+      inputs
+        .filter(
+          (input) =>
+            !options?.ignoreDuplicates ||
+            !db().situations.some((s) => s.situation_key === input.situationKey),
+        )
+        .map(situationRow),
     markSituationShown: async (_id: string, key: string, day: number) => {
       const row = db().situations.find((s) => s.situation_key === key);
       if (row && (row.last_shown_day === null || row.last_shown_day < day))
