@@ -38,15 +38,11 @@ export function File() {
   const state = useChargenStore();
   const photo = useSeat((s) => s.photo);
   const wet = useSeat((s) => s.painting !== null);
-  const handle = state.handle.trim();
+  const painted = isOf(photo, state) && photo!.painted;
   return (
     <>
-      <div
-        role="img"
-        aria-label={photoSays(isOf(photo, state), handle, wet)}
-        className="file-photo"
-      >
-        <Photo caption={handle || "Who's this?"} />
+      <div role="img" aria-label={photoSays(painted, state.handle, wet)} className="file-photo">
+        <Photo />
       </div>
       <Darkroom />
       <h2>Your story so far</h2>

@@ -33,7 +33,7 @@ export function Night() {
     return (
       <div className="night" data-over>
         <div className="night-after">
-          <Photo caption={state.handle.trim()} />
+          <Photo />
           <h2>
             {showingNow(state, seat).morning ? "The morning after" : "And then it was morning"}
           </h2>
@@ -78,12 +78,7 @@ export function Night() {
                   onSettled={actLanded}
                 />
                 <p role="status" data-won={landed ? !!result.success : undefined}>
-                  {landed && (
-                    <>
-                      <b>{result.success ? "Made it" : "Not this time"}</b>
-                      <small>{result.formula}</small>
-                    </>
-                  )}
+                  {landed && <b>{result.success ? "Made it" : "Not this time"}</b>}
                 </p>
               </div>
             )}

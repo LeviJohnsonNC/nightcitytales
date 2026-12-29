@@ -9,7 +9,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { at, go, sitForIt, throughActOne, throughTheNight, throwAndGo } from "./creator";
 
 const id = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
-const [userId, draftId, characterId, campaignId] = [id(1), id(2), id(3), id(4)] as const;
+const [userId, begunId, characterId, campaignId] = [id(1), id(2), id(3), id(4)] as const;
 const user = { id: userId, aud: "authenticated", email: "solo@example.test" };
 const png =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l9sAAAAASUVORK5CYII=";
@@ -45,10 +45,15 @@ function rowsOf(filed: Json, table: string): Json[] {
   }
 }
 
-/** Signs somebody in to an account that is only here, with whatever they had begun. */
+/** Signs somebody in to an account that is only here, and back to whoever they had begun. */
 async function signIn(page: Page, begun: Json | null = null) {
   const account = {
-    draft: begun as Json | null,
+    /** Everybody begun and not finished, by the id of their draft. */
+    drafts: new Map<string, Json>(begun ? [[begunId, begun]] : []),
+    /** Whoever was written down last. */
+    get draft(): Json | null {
+      return [...account.drafts.values()].at(-1) ?? null;
+    },
     painted: [] as Json[],
     uploads: [] as string[],
     filed: [] as Json[],
@@ -62,20 +67,31 @@ async function signIn(page: Page, begun: Json | null = null) {
   const no = { status: 400, json: { message: "No line." } };
   await page.route("**/*.supabase.co/**", async (route) => {
     const request = route.request();
-    const path = new URL(request.url()).pathname;
+    const { pathname: path, searchParams } = new URL(request.url());
     const get = request.method() === "GET";
     if (path === "/auth/v1/user") return route.fulfill({ json: user });
     if (path === "/rest/v1/chargen_drafts") {
       if (account.refuse.has(get ? "read" : "write")) return route.fulfill(no);
-      const row = () => ({ id: draftId, state: account.draft });
-      if (get) return route.fulfill({ json: account.draft ? [row()] : [] });
-      account.draft = request.postDataJSON().state;
-      return route.fulfill({ json: row() });
+      const asked = searchParams.get("id")?.replace("eq.", "");
+      if (get) {
+        const rows = [...account.drafts].map(([id, state]) => ({ id, state })).reverse();
+        return route.fulfill({ json: rows.filter((r) => !asked || r.id === asked) });
+      }
+      if (request.method() === "DELETE") {
+        account.drafts.delete(asked!);
+        return route.fulfill({ json: [] });
+      }
+      // The account gives a name to whatever comes without one.
+      const { id: written = id(5), state } = request.postDataJSON() as { id?: string; state: Json };
+      account.drafts.delete(written);
+      account.drafts.set(written, state);
+      return route.fulfill({ json: { id: written, state } });
     }
     if (path === "/rest/v1/rpc/save_character") {
       if (account.refuse.has("file")) return route.fulfill(no);
-      account.filed.push(request.postDataJSON().payload);
-      account.draft = null;
+      const { payload } = request.postDataJSON() as { payload: Json };
+      account.filed.push(payload);
+      account.drafts.delete(payload["draft_id"] as string);
       return route.fulfill({ json: characterId });
     }
     if (path === "/rest/v1/rpc/start_campaign") {
@@ -108,7 +124,7 @@ async function signIn(page: Page, begun: Json | null = null) {
     localStorage.setItem("nct.music", "off");
   }, user);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/create");
+  await page.goto(begun ? `/create?draft=${begunId}` : "/create");
   return account;
 }
 type Account = Awaited<ReturnType<typeof signIn>>;
@@ -131,6 +147,8 @@ async function throughTheStreet(page: Page) {
 test("somebody made is filed once, picture and all, and walks into the city", async ({ page }) => {
   test.slow();
   const account = await signIn(page);
+  await at(page, "meet");
+  const chair = new URL(page.url()).searchParams.get("draft");
   await throughActOne(page);
   await throughTheNight(page);
   await throughTheStreet(page);
@@ -151,7 +169,7 @@ test("somebody made is filed once, picture and all, and walks into the city", as
 
   expect(account.filed).toHaveLength(1);
   const [saved] = account.filed as [{ draft_id: string; character: Json; finance: Json }];
-  expect(saved.draft_id).toBe(draftId);
+  expect(saved.draft_id).toBe(chair);
   expect(saved.character).toMatchObject({ name: handle, handle });
   // The painting they saw on the file, not the shot it was painted from.
   expect(saved.character["portrait_path"]).toBe(account.uploads.at(-1));
@@ -177,7 +195,7 @@ test("they can be put away for another night, and made over later", async ({ pag
   const { handle } = account.filed[0]!["character"] as { handle: string };
   await expect(page.getByText(handle).first()).toBeVisible();
   await page.getByRole("button", { name: "Make them over" }).click();
-  await expect(page).toHaveURL(/\/create$/, { timeout: 20_000 });
+  await expect(page).toHaveURL(/\/create\?draft=/, { timeout: 20_000 });
   await at(page, "file");
   await expect(page.locator(".filed h2")).toHaveText(handle);
   await expect(go(page)).toHaveText("Enter Night City");
@@ -192,12 +210,49 @@ test("coming back is the same chair, the same face and nothing more to pay", asy
   await keptOn(account, "from");
   await expect.poll(() => account.draft?.["sitting"]).toMatchObject({ painted: true });
   const { handle, roleId, portraitPath, castPlan } = account.draft!;
+  const chair = page.url();
   await page.reload();
   await at(page, "from");
   await page.waitForTimeout(2500);
+  expect(page.url()).toBe(chair);
   expect(account.draft).toMatchObject({ handle, roleId, portraitPath, castPlan });
   await expect(page.locator(".photo-shot").first()).toHaveAttribute("src", /^(blob|data):/);
   expect(account.painted).toHaveLength(1);
+  expect(account.thrown).toEqual([]);
+});
+
+test("a new character is nobody you left, and nobody you left is lost", async ({ page }) => {
+  const account = await signIn(page);
+  await page.locator(".meet .card").first().click();
+  await at(page, "meet");
+  await go(page).click();
+  await at(page, "who");
+  await page.getByLabel("What they call you").fill("Left Behind");
+  await expect.poll(() => account.draft?.["handle"], { timeout: 15_000 }).toBe("Left Behind");
+  const [left] = [...account.drafts.keys()];
+
+  await page.goto("/roster");
+  await expect(page.getByText("Left Behind")).toBeVisible();
+  await page.goto("/create");
+  await at(page, "meet");
+  await expect(page.locator(".meet [aria-pressed=true]")).toHaveCount(0);
+  await page.locator(".meet .card").first().click();
+  await at(page, "meet");
+  await go(page).click();
+  await expect(page.getByLabel("What they call you")).toHaveValue("");
+  await page.getByLabel("What they call you").fill("Somebody New");
+  await expect.poll(() => account.drafts.size, { timeout: 15_000 }).toBe(2);
+  expect(account.drafts.get(left!)).toMatchObject({ handle: "Left Behind" });
+
+  // Both are on the roster: one is thrown away, and the other sits back down.
+  await page.goto("/roster");
+  await page.getByRole("button", { name: "Throw away Somebody New" }).click();
+  await page.getByRole("button", { name: "Throw away", exact: true }).click();
+  await expect(page.getByText("Somebody New")).toHaveCount(0);
+  expect([...account.drafts.keys()]).toEqual([left]);
+  await page.getByRole("link", { name: "Finish Left Behind" }).click();
+  await at(page, "who");
+  await expect(page.getByLabel("What they call you")).toHaveValue("Left Behind");
   expect(account.thrown).toEqual([]);
 });
 
@@ -213,7 +268,7 @@ test("a picture that will not come is only asked for again by a press", async ({
   await page.waitForTimeout(4000);
   expect(account.painted).toHaveLength(1);
   await keptOn(account, "from");
-  // The shot it would have been painted from is on their file, so nothing is missing.
+  // Their outline is on the file, so nothing is missing.
   await expect.poll(() => account.uploads.length).toBe(1);
   expect(account.draft).toMatchObject({ portraitPath: account.uploads[0] });
 

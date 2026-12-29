@@ -12,6 +12,7 @@ import {
   STREET_LEVELS,
   TEN_DICE_REROLLS,
   WANTS,
+  wantSteps,
   dangerOf,
   enemiesOffered,
   enemyOf,
@@ -87,7 +88,11 @@ describe("where you're from", () => {
       ]);
     }
     for (const w of WANTS) {
+      // Said in so many words, with something to do for each rung and every number filled in.
+      expect(w.plain, w.id).toMatch(/^[A-Z].*\.$/);
       expect(w.rungs).toHaveLength(3);
+      expect(w.how).toHaveLength(3);
+      for (const { how } of wantSteps(w)) expect(how, w.id).toMatch(/^[A-Z][^{}]*[^ {}]\.$/);
       expect(Object.keys(filedAs(w)).sort()).toEqual([
         "feel_about_people",
         "life_goals",

@@ -300,10 +300,10 @@ export function Chair({
             type="button"
             className="corner"
             data-trouble={!!trouble || undefined}
-            aria-label={`Your file. ${photoSays(photographed, state.handle, !!painting)}. ${trouble ?? ""}`}
+            aria-label={`Your file. ${photoSays(photographed && !!photo?.painted, state.handle, !!painting)}. ${trouble ?? ""}`}
             onClick={() => setFileOpen(true)}
           >
-            <Photo />
+            <Photo bare />
           </button>
           {note && (
             <p key={note} className="corner-note" aria-hidden>
@@ -336,7 +336,7 @@ export function Chair({
       {looking && photo && (
         <div className="develop">
           <i className="flash" />
-          <Photo caption={state.handle.trim()} />
+          <Photo />
           <Darkroom
             // Before the door they can still change how they look. After it, it is the same them.
             again={

@@ -1,12 +1,21 @@
 import { backendClient } from "./client";
 import type { ChargenDraft, ChargenDraftInsert, Json } from "./types";
 
-export async function getLatestDraft(): Promise<ChargenDraft | null> {
+/** Everybody begun and not finished, the last one worked on first. */
+export async function listDrafts(): Promise<ChargenDraft[]> {
   const { data, error } = await backendClient
     .from("chargen_drafts")
     .select("*")
-    .order("updated_at", { ascending: false })
-    .limit(1)
+    .order("updated_at", { ascending: false });
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export async function getDraft(id: string): Promise<ChargenDraft | null> {
+  const { data, error } = await backendClient
+    .from("chargen_drafts")
+    .select("*")
+    .eq("id", id)
     .maybeSingle();
   if (error) throw new Error(error.message);
   return data;

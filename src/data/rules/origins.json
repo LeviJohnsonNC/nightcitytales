@@ -1,6 +1,6 @@
 {
   "houseRule": true,
-  "note": "Where a character comes from and what they want. Eight origins stand in for the book's Cultural Origin, Family Background and Childhood Environment tables, and six wants for its Life Goals. Both file real rows of the old tables (`files`), every one the old wizard asked for and this one does not, so everything that reads those goes on working. `street` is how many free Levels the street teaches in `skill`, never past what a new character may have; what does not fit goes to `second`. It takes the place of the book's free Language at Rank 4, which is still given, quietly. `cold` is the organization that starts one step colder, and `price` says so on the card. `told` is the line on the file; **stars** mark the words that matter. A want's `rungs` are what the game will measure.",
+  "note": "Where a character comes from and what they want. Eight origins stand in for the book's Cultural Origin, Family Background and Childhood Environment tables, and six wants for its Life Goals. Both file real rows of the old tables (`files`), every one the old wizard asked for and this one does not, so everything that reads those goes on working. `street` is how many free Levels the street teaches in `skill`, never past what a new character may have; what does not fit goes to `second`. It takes the place of the book's free Language at Rank 4, which is still given, quietly. `cold` is the organization that starts one step colder, and `price` says so on the card. `told` is the line on the file; **stars** mark the words that matter. A want's `rungs` are what the game will measure. `plain` says the want in so many words, and `how` says what to do for each rung; {n} is the number the game asks for, filled in from wants.json.",
   "streetLevels": 2,
   "colder": -1,
   "from": [
@@ -145,9 +145,15 @@
     {
       "id": "name",
       "name": "A name",
+      "plain": "Get famous.",
       "line": "Everybody dies here. Not everybody gets a drink named after them.",
       "place": "silverhand-studios",
       "rungs": ["The block knows you", "The city knows you", "They put you on a drink menu"],
+      "how": [
+        "Reach Reputation {n}. Loud jobs, big pay.",
+        "Reach Reputation {n}. Bigger jobs.",
+        "Reach Reputation {n}. Two huge nights."
+      ],
       "told": "You want **a name**. The kind that gets said in rooms you aren't in, and ends up on a drink menu.",
       "files": {
         "life_goals": "Gain fame and recognition.",
@@ -160,9 +166,15 @@
     {
       "id": "door",
       "name": "A door that locks",
+      "plain": "Own a good home.",
       "line": "Four walls, a view, and nobody else has the key.",
       "place": "converted-motel-studio-apartments",
       "rungs": ["Move somewhere better", "Own it", "Own somewhere good"],
+      "how": [
+        "Rent a home that's better than your first.",
+        "Buy one, so nobody can raise the rent.",
+        "Buy one with two bedrooms or better."
+      ],
       "told": "You want **a door that locks**, four walls behind it, and nobody else with a key.",
       "files": {
         "life_goals": "Get off The Street no matter what it takes.",
@@ -175,9 +187,15 @@
     {
       "id": "blood",
       "name": "Blood",
+      "plain": "Get even with whoever wants you dead.",
       "line": "Somebody out there sleeps fine. That's the problem.",
       "place": "the-hot-zone",
       "rungs": ["Find out where they are", "Look them in the eye", "End it, your way"],
+      "how": [
+        "Ask around until somebody talks.",
+        "Be where they're going to be.",
+        "Beat them, make peace, or help them."
+      ],
       "told": "You want **{enemy}**. Found, faced and finished, in that order.",
       "files": {
         "life_goals": "Hunt down those responsible for your miserable life and make them pay.",
@@ -190,9 +208,15 @@
     {
       "id": "inside",
       "name": "The inside",
+      "plain": "Get in with a gang or a corporation.",
       "line": "It's warm in there. They've got a chair with your name on it.",
       "place": "ziggurat-offices",
       "rungs": ["They take your call", "They send you a car", "You're one of theirs"],
+      "how": [
+        "Pick one. Do jobs, never against them.",
+        "Get your standing with them to {n}.",
+        "Get your standing with them to {n}."
+      ],
       "told": "You want **in**. Warm lobby, clean water, a car that comes when you call it.",
       "files": {
         "life_goals": "Gain power and control.",
@@ -205,12 +229,18 @@
     {
       "id": "truth",
       "name": "The truth",
+      "plain": "Dig up what this city is hiding.",
       "line": "Everybody in this city is sitting on something.",
       "place": "network-54-offices",
       "rungs": [
         "One thing somebody hid",
         "Everything hidden in one district",
         "Three districts, no secrets"
+      ],
+      "how": [
+        "Look closer at a place, and win the roll.",
+        "Find every secret in a single district.",
+        "Do the same in {n} districts."
       ],
       "told": "You want **the truth**. Somebody buried something in every district of this city, and you've got a shovel.",
       "files": {
@@ -224,12 +254,18 @@
     {
       "id": "nobody",
       "name": "Nobody left behind",
+      "plain": "Keep your people close, and alive.",
       "line": "You've lost count of the empty chairs. No more.",
       "place": "city-medical-center",
       "rungs": [
         "Somebody who'd do anything for you",
         "A big job where everybody comes home",
         "Every debt paid"
+      ],
+      "how": [
+        "Help one person until they would.",
+        "Take a friend on one. Lose nobody.",
+        "Keep {n} promises. Leave none open."
       ],
       "told": "You want **everybody home**. All of them, breathing, with every debt paid.",
       "files": {

@@ -1,10 +1,11 @@
 /**
  * The camera over the fixer's door, and whoever paints what it saw.
  *
- * The shutter goes at once: a shot of the live figure, on this device, for nothing. For
- * somebody signed in that shot is only the negative. A real picture is painted from it, and
- * the print stays wet until it comes. Nobody has to wait: it arrives on the file wherever the
- * player has got to. If it never does, the shot off the door is what the file keeps.
+ * The shutter goes at once, on this device and for nothing, and what comes out is a print
+ * with only their shadow on it. For somebody signed in a real picture is painted, and the
+ * print stays wet until it comes. The live figure goes to the painter to work from and is
+ * never shown. Nobody has to wait: the painting arrives on the file wherever the player has
+ * got to. If it never does, the shadow is what the file keeps.
  *
  * A painting costs money, so one is only ever asked for by a press of the button, and a
  * character has so many of them (`MAX_PORTRAIT_GENERATIONS`).
@@ -15,16 +16,15 @@ import type { PortraitMoment } from "@/features/chargen/portraitPrompt";
 import { useChargenStore, type Sitting } from "@/features/chargen/store";
 import { playShutter } from "@/features/dice/fx";
 import { getAccessToken, onAuthChange, setPortrait, uploadPortrait } from "@/lib/backend";
-import { faceNow, lookBasis, lookLike, outfitNow } from "./answers";
+import { lookBasis, lookLike } from "./answers";
 import { figureOfNow } from "./figureLook";
 import { filmLeft } from "./film";
 import { keepPicture } from "./keepPicture";
 import { sitterFacts } from "./painting";
-import { developed, forThePainter, PRINT, printed } from "./developPhoto";
-import { clinicPicture, fixerPictures, outfitStill } from "./pictures";
-import { useSeat, type Photo } from "./seat";
+import { forThePainter, PRINT, printed } from "./developPhoto";
+import { latent, useSeat, type Photo } from "./seat";
 import { theStage } from "./stage";
-import { chromeIn, weigh } from "./street";
+import { chromeIn } from "./street";
 
 /** Whether there is an account to paint for. Null until it is known. */
 export function useSignedIn(): boolean | null {
@@ -44,19 +44,11 @@ export async function takePicture(moment: PortraitMoment): Promise<void> {
   const now = useChargenStore.getState();
   const sitting: Sitting = { basis: lookBasis(now), moment, chrome: chromeIn(now) };
   const { basis } = sitting;
-  const { humanityLost, humanityBefore } = weigh(now).toll;
   const stage = theStage();
   await stage?.dress(figureOfNow(now, moment));
   const up = stage?.state === "up" ? stage : null;
   const [src, signedIn] = await Promise.all([
-    developed({
-      moment,
-      room:
-        moment === "file" ? clinicPicture().src : fixerPictures(now.castPlan?.picks.fixer).venue,
-      cold: humanityLost / humanityBefore,
-      figure: up?.shot(PRINT.width, PRINT.height) ?? null,
-      still: outfitStill(outfitNow(now), faceNow(now).frame),
-    }),
+    latent(now, moment, up?.shot(PRINT.width, PRINT.height)),
     getAccessToken().then(Boolean, () => false),
   ]);
   // The one before it is the best likeness there is, as long as it is still of them.
@@ -73,8 +65,7 @@ export async function takePicture(moment: PortraitMoment): Promise<void> {
     photo,
     looking: true,
     painting: job,
-    trouble:
-      signedIn && !film ? "That was the last of the film. This is off the door camera." : null,
+    trouble: signedIn && !film ? "That was the last of the film. This one won't come up." : null,
   });
   keepPicture(photo, await fetch(src).then((r) => r.blob()));
   if (!job) return;
