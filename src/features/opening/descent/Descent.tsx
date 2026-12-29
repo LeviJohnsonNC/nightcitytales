@@ -5,7 +5,12 @@ import { PHOTO_ANCHOR_Y } from "@/features/chargen/polaroidCrop";
 import { LandingBackdrop } from "../LandingBackdrop";
 import { firstSentence } from "../landingText";
 import { cityLights, searchCounts } from "./cityLights";
-import { acquireDescentAudio, landDescentAudio, releaseDescentAudio } from "./descentAudio";
+import {
+  acquireDescentAudio,
+  landDescentAudio,
+  releaseDescentAudio,
+  silenceDescentAudio,
+} from "./descentAudio";
 import { descentArmed, descentElapsed, descentSkipped, skipDescent } from "./descentClock";
 import {
   CITY_SEED,
@@ -69,26 +74,29 @@ export function Descent({ facts, ready = false, saving = false, paragraph, onDon
   const [waiting, setWaiting] = useState(elapsed >= SEARCH_END_MS);
   const [painted, setPainted] = useState(false);
   const low = useMemo(weakDevice, []);
+  const outside = !still && beat !== "room" && beat !== "hold";
   const city = useMemo(
     () =>
-      cityLights({
-        count: lightCount(low),
-        seed: CITY_SEED,
-        placeKey: facts?.placeKey ?? null,
-        districtKey: facts?.districtKey ?? null,
-      }),
-    [low, facts?.placeKey, facts?.districtKey],
+      outside
+        ? cityLights({
+            count: lightCount(low),
+            seed: CITY_SEED,
+            placeKey: facts?.placeKey ?? null,
+            districtKey: facts?.districtKey ?? null,
+          })
+        : null,
+    [low, outside, facts?.placeKey, facts?.districtKey],
   );
-  const counts = useMemo(() => searchCounts(city, POPULATION), [city]);
+  const counts = useMemo(() => (city ? searchCounts(city, POPULATION) : []), [city]);
   const view = useRef({ facts, city, counts });
   const renderer = useRef<ReturnType<typeof createRenderer> | null>(null);
   useLayoutEffect(() => {
     view.current = { facts, city, counts };
-    renderer.current?.setCity(city, facts?.exterior ?? null);
+    if (city) renderer.current?.setCity(city, facts?.exterior ?? null);
   }, [facts, city, counts]);
 
-  function skip() {
-    skipDescent();
+  function skip(tap?: React.MouseEvent) {
+    skipDescent(performance.now(), tap?.detail ? tap : undefined);
     setStill(true);
   }
   useEffect(() => {
@@ -119,13 +127,17 @@ export function Descent({ facts, ready = false, saving = false, paragraph, onDon
   }, [still]);
 
   useLayoutEffect(() => {
-    if (still) return;
+    if (still) {
+      silenceDescentAudio();
+      return;
+    }
     const node = canvas.current,
       rainNode = weather.current;
     const cap = low ? 1.25 : 2;
-    const draw = node?.getContext("2d") ? createRenderer(node, view.current.city, cap) : null;
+    const sky = view.current.city;
+    const draw = sky && node?.getContext("2d") ? createRenderer(node, sky, cap) : null;
     renderer.current = draw;
-    draw?.setCity(view.current.city, view.current.facts?.exterior ?? null);
+    if (sky) draw?.setCity(sky, view.current.facts?.exterior ?? null);
     const rain =
       draw && node && rainNode?.getContext("2d")
         ? createRain(rainNode, {
@@ -145,7 +157,9 @@ export function Descent({ facts, ready = false, saving = false, paragraph, onDon
     let raf = 0;
     let previous = virtualTime(descentElapsed(), !!view.current.facts);
     let lastPaint = -Infinity;
-    let shown = beatAt(previous);
+    // The route can mount across a cut. Reconcile the very first frame
+    // with the committed DOM, even if the clock already reached the hold.
+    let shown: ReturnType<typeof beatAt> | undefined;
     let roof = false;
     let slow = false;
     const frame = (now: number) => {

@@ -124,10 +124,14 @@ describe("the chosen answer becomes the first Life scene", () => {
     ).toBe(selected.label);
     expect(firstMoment([...loaded.events, { type: "player_input", data: {} }])).toBeNull();
     expect(db.campaign.current_mission_id).toBeNull();
+    const seen = tonightFrom(loaded.events, "u2", 1).at(-1);
+    expect(seen?.player).toContain(selected.label);
+    expect(seen?.scene).toContain(scene.paragraphs[0]);
     if (choice === "take_work") {
       expect(loaded.phase).toBe("hook");
       expect(loaded.hook?.offer.brokerKey).toBe(selected.person?.key);
       expect(event.type).toBe("hook_offered");
+      expect(seen?.scene).toContain(loaded.hook!.offer.brokerName);
       expect(JSON.stringify(event)).not.toContain(scene.replies.role_action);
       return;
     }
@@ -138,9 +142,6 @@ describe("the chosen answer becomes the first Life scene", () => {
     expect(event.summary).toContain(scene.replies[choice]);
     for (const [key, text] of Object.entries(scene.replies))
       if (key !== choice) expect(JSON.stringify(db.events)).not.toContain(text);
-    const seen = tonightFrom(loaded.events, "u2", 1).at(-1);
-    expect(seen?.player).toContain(selected.label);
-    expect(seen?.scene).toContain(scene.paragraphs[0]);
     expect(seen?.scene).toContain(scene.replies[choice]);
     const call = currentAgentCall(loaded.events);
     if (choice === "see_someone") {
@@ -159,6 +160,14 @@ describe("the chosen answer becomes the first Life scene", () => {
     expect((await loadLife(id)).current?.key).toBe("opening_see_someone");
     expect(db.events.filter((e) => readFirstNight(e.data))).toHaveLength(1);
     expect(db.campaign.phase).toBe("life");
+  });
+  it("finishes the marker if the browser closed between the offer and the opening flag", async () => {
+    await chooseOpening(await loadOpeningBundle(id), "take_work", scene);
+    db.flags = db.flags.filter((f) => f.flag !== OPENING_FLAG);
+    const offer = (await loadLife(id)).hook;
+    expect(db.flags.find((f) => f.flag === OPENING_FLAG)?.value).toBe("take_work");
+    expect((await loadLife(id)).hook).toEqual(offer);
+    expect(db.events.filter((e) => e.type === "hook_offered")).toHaveLength(1);
   });
   it("two different taps from stale tabs can only commit the winning door", async () => {
     const b = await loadOpeningBundle(id);

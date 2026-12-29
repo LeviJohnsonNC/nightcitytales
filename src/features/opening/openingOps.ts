@@ -3,6 +3,7 @@
 import {
   A_NIGHT_AT_THE_OPERA,
   DEFAULT_START,
+  OPENING_FLAG,
   agentCallEventData,
   firstNightEventData,
   nextPhase,
@@ -41,7 +42,7 @@ import { openingFn } from "./opening.server";
 import type { OpeningScene } from "./openingResponse";
 
 const FIRST_NIGHT = "night-one";
-export const OPENING_FLAG = "opening_choice";
+export { OPENING_FLAG };
 export const QUICK_OPENING_FLAG = "opening_quick";
 
 export type OpeningBundle = {
@@ -157,7 +158,7 @@ function firstEvent(bundle: OpeningBundle, door: OpeningDoor, scene?: OpeningSce
   });
   if (choice === "take_work") {
     const { event } = firstOffer(bundle, first.firstNight.person);
-    return { ...event, data: { ...event.data, ...first } };
+    return { ...event, data: { ...event.data, ...first, day: campaign.day } };
   }
   const base = {
     campaign_id: campaign.id,
@@ -199,10 +200,15 @@ export async function chooseOpening(
   bundle: OpeningBundle,
   choice: OpeningChoice,
   scene?: OpeningScene,
+  recover = false,
 ): Promise<void> {
   const door = (bundle.plan ?? planForOpening(bundle)).doors.find((d) => d.choice === choice);
   if (!door) throw new Error("That choice is unavailable.");
   const id = bundle.campaign.id;
+  if (recover) {
+    const saved = await getStartingEvent(id, FIRST_NIGHT);
+    if (saved) return finishOpening(bundle, saved);
+  }
   await fileStartingEvent(id, FIRST_NIGHT, firstEvent(bundle, door, scene));
   const event = await getStartingEvent(id, FIRST_NIGHT);
   if (!event) throw new Error("Couldn’t confirm your choice. Try again.");

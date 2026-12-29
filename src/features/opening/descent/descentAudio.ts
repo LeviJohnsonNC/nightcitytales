@@ -388,15 +388,21 @@ export function landDescentAudio(): void {
 
 /** A screen is done with the sound. It goes unless the next screen takes it up first. */
 export function releaseDescentAudio(): void {
-  if (sharedLanded || typeof window === "undefined") return;
+  if (!shared || sharedLanded || typeof window === "undefined") return;
   if (releaseTimer !== null) window.clearTimeout(releaseTimer);
   releaseTimer = window.setTimeout(() => {
     releaseTimer = null;
-    const going = shared;
-    shared = null;
-    going?.dispose();
-    releaseDuck();
+    shared?.dispose();
   }, HANDOVER_GRACE_MS);
+}
+
+/** A skip or a switch to reduced motion cannot be a handover. */
+export function silenceDescentAudio(): void {
+  if (releaseTimer !== null) {
+    window.clearTimeout(releaseTimer);
+    releaseTimer = null;
+  }
+  shared?.dispose(90);
 }
 
 /** The screen under the prose is gone: whatever rain is left goes with it. */

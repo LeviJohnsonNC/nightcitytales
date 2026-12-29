@@ -3,8 +3,9 @@ import { ChevronRight, Check, RotateCcw } from "lucide-react";
 import { Descent } from "./descent/Descent";
 import { leaveDescentAudio, liveDescentAudio } from "./descent/descentAudio";
 import { justSkipped, savedHome } from "./descent/descentClock";
-import { buildDescentFacts } from "./descent/descentFacts";
+import { buildDescentFacts, type DescentFacts } from "./descent/descentFacts";
 import { DoorArt } from "./DoorArt";
+import { warmDoors } from "./doorPicture";
 import { LandingBackdrop } from "./LandingBackdrop";
 import { useOpening } from "./useOpening";
 import "./opening.css";
@@ -26,12 +27,13 @@ function Retry({ error, retry }: { error: Error; retry: () => void }) {
 export function OpeningStage({
   open,
   quick = false,
+  facts = open.bundle ? buildDescentFacts(open.bundle) : null,
 }: {
   open: ReturnType<typeof useOpening>;
   quick?: boolean;
+  facts?: DescentFacts | null;
 }) {
   const { opening, choose, choosing, taken, chooseError, error, retry } = open;
-  const facts = useMemo(() => (open.bundle ? buildDescentFacts(open.bundle) : null), [open.bundle]);
   const heading = useRef<HTMLHeadingElement>(null);
   const notice = useRef<HTMLDivElement>(null);
   const character = open.character?.character;
@@ -83,7 +85,14 @@ export function OpeningStage({
   const role = facts?.role ?? character?.role;
   const failure = chooseError ?? error;
   return (
-    <main className="night-scene" data-quick={quick || undefined}>
+    <main
+      className="night-scene"
+      data-quick={quick || undefined}
+      onPointerDownCapture={(event) => {
+        // Keep focus on the newly announced passage on a second tap of Skip.
+        if (justSkipped(event)) event.preventDefault();
+      }}
+    >
       <LandingBackdrop facts={facts} />
       <div className="night-content">
         <div className="night-copy">
@@ -138,13 +147,13 @@ export function OpeningStage({
                     data-taken={selected || undefined}
                     aria-keyshortcuts={String(i + 1)}
                     onClick={(event) => {
-                      if (event.detail && justSkipped()) return;
+                      if (event.detail && justSkipped(event)) return;
                       choose(door.choice);
                     }}
                   >
                     <kbd aria-hidden>{i + 1}</kbd>
                     <DoorArt door={door} role={character?.role ?? null} />
-                    <span className="night-words">
+                    <span className="night-choice-copy">
                       <strong>{door.label}</strong>
                       <small>{door.line}</small>
                     </span>
@@ -197,7 +206,10 @@ export function OpeningScreen({
   useEffect(() => {
     if (open.error) setLanded(true);
   }, [open.error]);
-  if (!quick && !landed && !open.error && !open.bundle?.continued) {
+  useEffect(() => {
+    if (open.bundle?.plan && !open.bundle.continued && !quick) warmDoors(open.bundle.plan.doors);
+  }, [open.bundle, quick]);
+  if (!quick && !landed && !open.restored && !open.error && !open.bundle?.continued) {
     return (
       <Descent
         facts={facts}
@@ -207,5 +219,5 @@ export function OpeningScreen({
       />
     );
   }
-  return <OpeningStage open={open} quick={quick} />;
+  return <OpeningStage open={open} quick={quick} facts={facts} />;
 }

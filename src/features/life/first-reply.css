@@ -53,6 +53,8 @@
   justify-content: start;
 }
 .night-reply .life-link {
+  min-height: 44px;
+  text-shadow: 0 1px 3px #040410;
   font-size: clamp(1rem, 1.08vw, 1.188rem);
   text-underline-offset: 0.22em;
   text-decoration-color: transparent;
@@ -64,6 +66,7 @@
 }
 .night-reply .life-entry {
   display: flex;
+  flex-direction: row;
   gap: 0;
   align-items: stretch;
   border: 1px solid #c7d3e27d;
@@ -73,6 +76,7 @@
 .night-reply .life-entry textarea {
   /* One line at rest. Keep longer actions scrollable on older engines. */
   resize: vertical;
+  flex: 1 1 auto;
   min-width: 0;
   min-height: 3.65rem;
   max-height: 30dvh;
@@ -87,6 +91,9 @@
   background: none;
   field-sizing: content;
   scroll-margin: 1.5rem;
+}
+.night-reply .life-entry-actions {
+  flex: none;
 }
 .night-reply .life-entry textarea::placeholder {
   color: #dddde8;
@@ -192,7 +199,7 @@
   }
   .night-show {
     top: max(1rem, env(safe-area-inset-top));
-    right: 5vw;
+    right: max(5vw, env(safe-area-inset-right));
     font-size: 0.83rem;
     padding-inline: 0.75rem;
     background: #080913de;
@@ -210,10 +217,19 @@
   .night-reply .life-link {
     font-size: 0.96rem;
   }
+  .night-reply[data-choice="take_work"] .night-content {
+    padding-top: max(19dvh, calc(env(safe-area-inset-top) + 4.25rem));
+  }
+  .night-reply[data-choice="take_work"] .night-passage {
+    font-size: clamp(1.0625rem, 4.55vw, 1.3rem);
+  }
 }
 @media (max-aspect-ratio: 1/1) and (max-height: 750px) {
   .night-reply .night-content {
-    padding-top: max(17dvh, 5.5rem);
+    padding-top: max(17dvh, calc(env(safe-area-inset-top) + 5.5rem));
+  }
+  .night-reply[data-choice="take_work"] .night-content {
+    padding-top: max(12dvh, calc(env(safe-area-inset-top) + 4.5rem));
   }
   .night-reply .night-passage {
     font-size: 1.05rem;
@@ -246,6 +262,8 @@
   }
   .night-reply .night-actions {
     align-self: center;
+    background: #070711bf;
+    box-shadow: 0 0 1.5rem 1rem #070711bf;
   }
   .night-reply .life-entry textarea {
     font-size: 1rem;

@@ -1,5 +1,5 @@
 /** One request writes the room and three possible first replies. Work has
- * its own real pitch. Only the chosen reply ever leaves this query. */
+ * its own real pitch. Only the chosen reply enters the campaign ledger. */
 import { z } from "zod";
 import type { OpeningDoor, TurnProvenance } from "@/engine";
 

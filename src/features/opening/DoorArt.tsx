@@ -14,10 +14,7 @@ import {
   MessagesSquare,
   Handshake,
 } from "lucide-react";
-import type { OpeningDoor } from "@/engine";
-import { findNpc, npcArtwork } from "@/features/cast/npcDirectory";
-import { uploadedAsset } from "@/features/chargen/art";
-import { itemPictures } from "@/features/life/shop/itemArt";
+import { illustration, type IllustratedDoor } from "./doorPicture";
 
 const FALLBACK = {
   take_work: BriefcaseBusiness,
@@ -37,29 +34,19 @@ const ROLES: Record<string, typeof AudioLines> = {
   nomad: CarFront,
 };
 
-/** Use the same sitting as the creator, or the contact's city portrait.
- * Only genuine objects get product pictures. A verb can stand on its own. */
-export function DoorArt({
-  door,
-  role,
-}: {
-  door: Pick<OpeningDoor, "choice" | "gear" | "good"> & { person?: { name: string } };
-  role?: string | null;
-}) {
-  const npc = door.person && findNpc(door.person.name);
-  const src = npc
-    ? (uploadedAsset(`pin-${npc.id}-512`) ?? uploadedAsset(`pin-${npc.id}`) ?? npcArtwork(npc).src)
-    : door.good
-      ? itemPictures("home", door.good)[0]?.url
-      : door.gear
-        ? itemPictures("gear", door.gear)[0]?.url
-        : null;
+export function DoorArt({ door, role }: { door: IllustratedDoor; role?: string | null }) {
+  const { src, portrait } = illustration(door);
   const [failed, setFailed] = useState<string | null>(null);
   const Icon = (door.choice === "role_action" && role && ROLES[role]) || FALLBACK[door.choice];
   return (
     <span className="night-icon" aria-hidden>
       {src && src !== failed ? (
-        <img alt="" src={src} data-portrait={!!npc || undefined} onError={() => setFailed(src)} />
+        <img
+          alt=""
+          src={src}
+          data-portrait={portrait || undefined}
+          onError={() => setFailed(src)}
+        />
       ) : (
         <Icon strokeWidth={1.5} />
       )}

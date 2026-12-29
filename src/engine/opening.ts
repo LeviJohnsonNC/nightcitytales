@@ -5,6 +5,7 @@ import type { CastMember } from "./cast";
 import type { ShelfThing } from "./firstDoors";
 
 export const OPENING_CHOICES = ["take_work", "see_someone", "just_living", "role_action"] as const;
+export const OPENING_FLAG = "opening_choice";
 
 export type OpeningChoice = (typeof OPENING_CHOICES)[number];
 

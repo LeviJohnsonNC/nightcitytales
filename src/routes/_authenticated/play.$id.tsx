@@ -63,7 +63,8 @@ function PlayPage() {
       <p className="p-8 text-sm text-muted-foreground">Loading the campaign…</p>
     );
   }
-  if (error) return <p className="p-8 text-sm text-destructive">{(error as Error).message}</p>;
+  // A failed phase refresh can still have a recoverable choice on screen.
+  if (error && !data) return <p className="p-8 text-sm text-destructive">{error.message}</p>;
   if (data.phase === undefined) {
     return (
       <main className="mx-auto max-w-xl space-y-3 p-6">

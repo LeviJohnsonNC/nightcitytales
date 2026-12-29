@@ -78,13 +78,16 @@ function lived(events: readonly Row[], here: string): Lived[] {
       open(e.summary ?? "");
       continue;
     }
-    if (e.type !== "life_narration" && !HAPPENED.has(e.type) && e.type !== "check_prompt") continue;
+    const first =
+      e.type === "life_narration" || e.type === "hook_offered" ? readFirstNight(e.data) : null;
+    if (!first && e.type !== "life_narration" && !HAPPENED.has(e.type) && e.type !== "check_prompt")
+      continue;
     // An evening kept its own account of itself, in words nobody typed here.
     if (e.type === "life_action" && isEveningAction(e.data)) continue;
     const row = out.at(-1) ?? open("");
     if (e.type === "check_prompt") stakes = readGmStakes(e.data);
     if (e.type === "check_prompt" || !e.summary) continue;
-    if (e.type !== "life_narration") {
+    if (e.type !== "life_narration" && !first) {
       (row.then ??= []).push(e.type === "skill_check" ? rolledLine(e, stakes) : e.summary);
       continue;
     }
@@ -92,7 +95,6 @@ function lived(events: readonly Row[], here: string): Lived[] {
     if (typeof data?.at === "string" && data.at !== here)
       row.at = getPlace(data.at)?.name ?? data.at;
     if (typeof data?.day === "number") row.day = data.day;
-    const first = readFirstNight(e.data);
     if (first) row.player = `${first.label}. ${first.line}`;
     row.scene = [row.scene, first?.lead, e.summary].filter(Boolean).join("\n\n");
   }

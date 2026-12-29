@@ -9,6 +9,7 @@ import { favoritePlaces } from "@/features/campaign/mapRecord";
 import { readStoryEnd } from "@/engine/ledger";
 import { readNeighborhood, type Neighborhood } from "@/engine/neighborhood";
 import {
+  OPENING_FLAG,
   incomeOn,
   readGmStakes,
   readLifeFightMarks,
@@ -333,6 +334,14 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
   ]);
 
   if (reconcileOffer && full.campaign.phase === "hook") {
+    // The offer can be durable a write before opening_choice. A refresh
+    // then lands here directly. Finish the marker without posting again.
+    if (
+      !full.flags.some((flag) => flag.flag === OPENING_FLAG) &&
+      firstMoment(recent)?.choice === "take_work"
+    ) {
+      await setCampaignFlag(campaignId, OPENING_FLAG, "take_work");
+    }
     const elapsed = situationRows.find(
       (row) =>
         row.category === "hook" &&

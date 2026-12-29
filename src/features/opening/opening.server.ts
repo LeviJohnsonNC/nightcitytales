@@ -36,6 +36,7 @@ export const openingFn = createServerFn({ method: "POST" })
     try {
       const { object, response } = await generateObject({
         model: openai(model),
+        maxRetries: 0,
         schema: OpeningWireSchema,
         system: OPENING_SYSTEM_PROMPT,
         prompt: data.userPrompt,

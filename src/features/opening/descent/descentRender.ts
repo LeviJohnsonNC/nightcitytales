@@ -199,7 +199,7 @@ export function createRenderer(canvas: HTMLCanvasElement, initial: City, dprCap 
         if (x < 0 || x > width || y < 0 || y > height) continue;
         const step = dropStep[i] || SEARCH_STEPS.length + 1;
         const goes = CITY_END_MS + (step - 1) * stepSpan + light.r * 70;
-        const alpha = 1 - ease((ms - goes) / 135);
+        const alpha = light.you ? 1 : 1 - ease((ms - goes) / 135);
         if (alpha < 0.01) continue;
         ctx.globalAlpha = alpha * (0.62 + 0.28 * Math.sin(t * light.speed + light.phase));
         const r = 1.4 + light.size * 1.55;

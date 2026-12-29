@@ -170,7 +170,8 @@ export function freshDb(over: { location?: string; day?: number; eurobucks?: num
 export function fakeBackend(db: () => Db) {
   const clone = <T>(value: T): T => structuredClone(value);
   const event = (row: Record<string, unknown>): CampaignEvent => {
-    seq += 1;
+    // A browser fixture can resume the same ledger in a fresh page.
+    seq = Math.max(seq, db().events.at(-1)?.seq ?? 0) + 1;
     const stored = {
       id: `ev-${seq}`,
       seq,

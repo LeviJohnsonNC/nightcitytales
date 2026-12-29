@@ -19,6 +19,8 @@ const FRESH_MS = 120_000;
 
 let armedAt: number | null = null;
 let skippedAt: number | null = null;
+type Point = { clientX: number; clientY: number };
+let skipPoint: Point | null = null;
 let saved: { id: string; home: DescentFacts } | null = null;
 
 /** The saved sheet can guide the camera during the campaign read. Never
@@ -32,23 +34,31 @@ export function savedHome(id: string) {
 }
 
 /** A skip belongs to the press, not to one of the screens that displays it. */
-export function skipDescent(now = performance.now()) {
+export function skipDescent(now = performance.now(), point?: Point) {
   skippedAt = now;
+  skipPoint = point ? { clientX: point.clientX, clientY: point.clientY } : null;
 }
 
 export function descentSkipped() {
   return skippedAt !== null;
 }
 
-/** Eat the second tap of a double tap if a door appeared under Skip. */
-export function justSkipped(now = performance.now()) {
-  return skippedAt !== null && now - skippedAt < 350;
+/** Only suppress the second tap if a door appeared under the same
+ * fingertip. A deliberate tap elsewhere (or after a key) works immediately. */
+export function justSkipped(tap: Point, now = performance.now()) {
+  return (
+    skipPoint !== null &&
+    skippedAt !== null &&
+    now - skippedAt < 350 &&
+    Math.hypot(tap.clientX - skipPoint.clientX, tap.clientY - skipPoint.clientY) < 44
+  );
 }
 
 /** The player has pressed the button. Everything is measured from now. */
 export function armDescent(now: number = performance.now()): void {
   armedAt = now;
   skippedAt = null;
+  skipPoint = null;
   saved = null;
 }
 
@@ -56,6 +66,7 @@ export function armDescent(now: number = performance.now()): void {
 export function disarmDescent(): void {
   armedAt = null;
   skippedAt = null;
+  skipPoint = null;
   saved = null;
 }
 

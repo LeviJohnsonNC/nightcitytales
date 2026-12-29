@@ -43,7 +43,7 @@ async function file(): Promise<{ id: string; name: string; handle: string }> {
   }
 }
 
-export async function putOnFile(to: Gone["to"]): Promise<Gone> {
+export async function putOnFile(to: Gone["to"], onFiled?: () => void): Promise<Gone> {
   const [first] = inTheWay(useChargenStore.getState());
   if (first) throw new Error(first.why);
   const filing = file();
@@ -54,6 +54,9 @@ export async function putOnFile(to: Gone["to"]): Promise<Gone> {
   const { id } = them;
   if (to === "roster") return { to, id, opens: false };
   try {
+    // The address is now on the saved sheet. The camera can move while
+    // the campaign is created, stocked and opened.
+    onFiled?.();
     const adventure = await startAdventure(them);
     return { to, id: adventure.id, opens: adventure.created };
   } catch (error) {

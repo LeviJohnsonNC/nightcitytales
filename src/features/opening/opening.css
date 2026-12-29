@@ -12,6 +12,8 @@
   color: #f6f5f1;
   font-family: var(--font-sans);
   overflow-wrap: anywhere;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 .night-scene .night-room {
   z-index: -1;
@@ -126,16 +128,16 @@
   flex-direction: column;
   gap: 0.56rem;
 }
-.night-scene [data-choice="take_work"] {
+:is(.night-reply, .night-choice)[data-choice="take_work"] {
   --mark: var(--night-cool);
 }
-.night-scene [data-choice="see_someone"] {
+:is(.night-reply, .night-choice)[data-choice="see_someone"] {
   --mark: #ff568d;
 }
-.night-scene [data-choice="just_living"] {
+:is(.night-reply, .night-choice)[data-choice="just_living"] {
   --mark: #b194ff;
 }
-.night-scene [data-choice="role_action"] {
+:is(.night-reply, .night-choice)[data-choice="role_action"] {
   --mark: var(--night-warm);
 }
 .night-choice {
@@ -188,16 +190,16 @@
   width: 65%;
   height: 65%;
 }
-.night-words {
+.night-choice-copy {
   display: flex;
   flex-direction: column;
   gap: 0.17rem;
 }
-.night-words strong {
+.night-choice-copy strong {
   font: 700 clamp(1.17rem, 1.48vw, 1.5rem)/1.23 var(--font-display);
   letter-spacing: -0.015em;
 }
-.night-words small {
+.night-choice-copy small {
   color: #c5c9d9;
   font-size: clamp(0.9375rem, 1.08vw, 1.3125rem);
   line-height: 1.35;
@@ -312,10 +314,10 @@
     font-size: 0.75rem;
     line-height: 1.5rem;
   }
-  .night-words strong {
+  .night-choice-copy strong {
     font-size: 1.125rem;
   }
-  .night-words small {
+  .night-choice-copy small {
     font-size: 0.9rem;
   }
   .night-options {
@@ -325,7 +327,7 @@
 @media (max-aspect-ratio: 1/1) {
   .night-scene {
     --night-photo: clamp(2.875rem, 11vw, 4.375rem);
-    --night-pad: 5vw;
+    --night-pad: max(5vw, env(safe-area-inset-left), env(safe-area-inset-right));
     --art-height: clamp(194px, 49dvh, 610px);
   }
   .night-scene .night-room {
@@ -381,11 +383,33 @@
     gap: 0.75rem;
     background: #10111f;
   }
-  .night-words strong {
+  .night-choice-copy strong {
     font-size: clamp(1rem, 4.55vw, 1.5rem);
   }
-  .night-words small {
+  .night-choice-copy small {
     font-size: clamp(0.84rem, 3.65vw, 1.1875rem);
+  }
+}
+@media (max-aspect-ratio: 1/1) and (min-width: 480px) and (max-height: 920px) {
+  .night-scene {
+    --art-height: 43dvh;
+    --night-photo: 3.125rem;
+  }
+  .night-content {
+    padding-top: max(18dvh, env(safe-area-inset-top));
+  }
+  .night-content h1 {
+    font-size: 3.5rem;
+  }
+  .night-passage {
+    font-size: 1.225rem;
+    margin: 0.8em 0 1em;
+  }
+  .night-choice-copy strong {
+    font-size: 1.25rem;
+  }
+  .night-choice-copy small {
+    font-size: 1rem;
   }
 }
 @media (max-aspect-ratio: 1/1) and (max-height: 750px) {
@@ -412,10 +436,10 @@
   .night-options {
     gap: 0.3125rem;
   }
-  .night-words strong {
+  .night-choice-copy strong {
     font-size: 1.04rem;
   }
-  .night-words small {
+  .night-choice-copy small {
     font-size: 0.83rem;
   }
 }
@@ -476,10 +500,10 @@
     padding: 0.435rem 0.75rem 0.435rem 0.5rem;
     background: #0b0b18eb;
   }
-  .night-words strong {
+  .night-choice-copy strong {
     font-size: 1.0625rem;
   }
-  .night-words small {
+  .night-choice-copy small {
     font-size: 0.875rem;
   }
   .night-address,
@@ -495,10 +519,10 @@
     gap: 0.375rem;
     padding: 0.3125rem 0.5rem 0.3125rem 0.375rem;
   }
-  .night-words strong {
+  .night-choice-copy strong {
     font-size: 1rem;
   }
-  .night-words small {
+  .night-choice-copy small {
     font-size: 0.8125rem;
   }
   .night-content {

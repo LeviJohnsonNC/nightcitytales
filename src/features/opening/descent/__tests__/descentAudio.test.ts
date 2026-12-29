@@ -166,6 +166,18 @@ describe("the sound of the descent", () => {
     expect(made.closed).toBe(0);
   });
 
+  it("cuts the sound on a skip even during handover and restores music only once", async () => {
+    const { acquireDescentAudio, releaseDescentAudio, silenceDescentAudio } =
+      await import("../descentAudio");
+    acquireDescentAudio();
+    releaseDescentAudio();
+    silenceDescentAudio();
+    vi.advanceTimersByTime(300);
+    expect(made.closed).toBe(1);
+    vi.runAllTimers();
+    expect(music.releases).toBe(1);
+  });
+
   it("lets go, and lets the music back, when nobody takes it up", async () => {
     const { acquireDescentAudio, releaseDescentAudio } = await import("../descentAudio");
     acquireDescentAudio();
