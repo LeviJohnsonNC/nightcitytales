@@ -4,8 +4,11 @@ import {
   calledBy,
   everyMatter,
   isPlayersWord,
+  nightDocs,
+  nightFixers,
   nightFriends,
   ownOf,
+  whoseNight,
   WEAPONS,
   type SheetItem,
 } from "@/engine";
@@ -39,6 +42,12 @@ type From = {
   truths: number;
   places: number;
 };
+/** What kind of thing it is, by whose it was. */
+const whichOf = (name: string) => {
+  const role = whoseNight(name) ?? "friend";
+  const all = { friend: nightFriends, fixer: nightFixers, ripperdoc: nightDocs }[role];
+  return { role, kind: Math.max(0, all.indexOf(name)) };
+};
 export function givenFrom({ campaign, character, npcs, flags, ...from }: From): Given[] {
   const { name, handle, role } = character.character;
   const dead = readTheDead(flags);
@@ -61,7 +70,7 @@ export function givenFrom({ campaign, character, npcs, flags, ...from }: From): 
         .map((m) => ({ name: called(m.who) ?? m.name, day: m.day })),
       nights: nightsThere(from.events).map(({ friend, day }) => ({
         name: calledBy(friend.name),
-        kind: Math.max(0, nightFriends.indexOf(friend.name)),
+        ...whichOf(friend.name),
         says: ownOf(friend.name)?.gift ?? "",
         day,
       })),

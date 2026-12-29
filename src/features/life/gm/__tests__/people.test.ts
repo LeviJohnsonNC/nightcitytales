@@ -375,10 +375,15 @@ describe("the day it is due", () => {
       npc_key: "met_ines",
     });
     tomorrow();
-    expect((await tick()).personName).toBeNull();
+    // Whoever else is about that day, it is not Ines again.
+    expect((await tick()).personName).not.toBe("Ines");
     tomorrow();
     expect((await tick()).personName).toBe("Ines");
-    expect(live()[0]!.title).toBe("You let Ines down");
+    expect(
+      live()
+        .filter((s) => s.npc_key === "met_ines")
+        .map((s) => s.title),
+    ).toEqual(["You let Ines down"]);
     expect(row("met_ines").disposition).toBe(0);
   });
 

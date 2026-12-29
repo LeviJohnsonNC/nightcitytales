@@ -39,6 +39,7 @@ export async function beginFight(input: {
         mate?: string;
         known?: readonly KnownBeside[];
         learned?: Taught | null;
+        kick?: { from: string } | null;
       }
     | undefined;
 }): Promise<LiveEncounter> {
@@ -85,6 +86,7 @@ export async function beginFight(input: {
     ...(about?.mate && { mate: about.mate }),
     ...(about?.known && { known: about.known }),
     ...(about?.learned && { learned: about.learned }),
+    ...(about?.kick && { kick: about.kick }),
     profiles: new Map(actors.flatMap((a) => (a.profile ? [[a.id, a.profile] as const] : []))),
     toKill: goal === "kill",
   }) as unknown as Json;

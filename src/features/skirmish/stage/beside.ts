@@ -28,6 +28,8 @@ export function* besides(d: Director, e: SkirmishEvent): Beat {
       return yield* together(d, e);
     case "learned":
       return yield* shown(d, e);
+    case "kick":
+      return yield* kicks(d, e);
   }
 }
 
@@ -113,6 +115,26 @@ function* shown(d: Director, e: Of<"learned">): Beat {
   yield 80;
 }
 
+/** Everything stops, and then it does not. */
+function* kicks(d: Director, e: Of<"kick">): Beat {
+  const you = d.troupe.get(e.id);
+  d.cinema(true);
+  d.acting = e.id;
+  d.lens?.set({ dark: 0.75, cold: 0.6 });
+  d.camera.frame([you.body.at], 2.5, 300, { snap: true, roll: 2.4, creep: 0.03 });
+  d.sound.play("heart", d.pan(e.id), 0.8);
+  yield 620;
+  d.tell((f) => (f[e.id]!.hp = e.hp), { kick: { from: e.from, used: d.told.round } });
+  d.sound.play("revive", d.pan(e.id));
+  d.lens?.set({ dark: 0.2, cold: 0 });
+  d.effects?.ring(you.body.at, 2.2, OURS, 640);
+  d.camera.frame([you.body.at], 1.9, 180, { snap: true });
+  d.pop(e.id, `Up. ${e.from}’s work`, "good");
+  yield 760;
+  done(d);
+  yield 80;
+}
+
 /** One look between them, and the name of it. What it comes to is told after, as it happens. */
 function* together(d: Director, e: Of<"pair">): Beat {
   const [you, friend] = [d.troupe.get(e.id), d.troupe.get(e.withId)];
@@ -130,6 +152,7 @@ function* together(d: Director, e: Of<"pair">): Beat {
   d.sound.play("rush");
   for (const one of [you, friend]) d.effects?.ring(one.body.at, 1.5, OURS, 460);
   d.pop(e.id, pairOf(e.as).name, "good");
+  d.sound.play("heart", d.pan(e.id), 0.8);
   yield 620;
   if (target) {
     face(you, target.body.at);

@@ -16,6 +16,7 @@ import {
   type RNG,
 } from "@/engine";
 import { standingAt } from "./favours";
+import { keepChair } from "./injury";
 import {
   installCyberware,
   setInventoryQuantity,
@@ -42,6 +43,8 @@ export type RipperdocInstallInput = {
    * one; omitted, the place is not checked (a caller with no atlas to ask).
    */
   practice?: string[];
+  /** They have opened up for the player, who loses no days over it. */
+  waiting?: boolean;
   requestId?: string;
   rng?: RNG;
 };
@@ -58,6 +61,8 @@ export type PreparedRipperdocInstall = {
   payload: Parameters<typeof installCyberware>[0];
   /** The row a part comes out of, and what is left in it afterwards. */
   used: { id: string; left: number } | null;
+  /** Whose campaign it was, when their ripperdoc had opened up for them, which was the once. */
+  waited?: string;
   outcome: RipperdocInstallOutcome;
 };
 
@@ -148,6 +153,7 @@ export function prepareRipperdocInstall(input: RipperdocInstallInput): PreparedR
     disposition: input.ripperdoc.disposition,
     phase: input.phase,
     clock: { day: input.campaign.day, minute: input.campaign.minute },
+    ...(input.waiting && { waiting: true }),
     rng: input.rng ?? defaultRng,
   });
   const implants = plan.placements.map((placement, index) => ({
@@ -178,10 +184,20 @@ export function prepareRipperdocInstall(input: RipperdocInstallInput): PreparedR
     requestId,
     plan,
     ripperdocName: input.ripperdoc.name,
-    narrationFacts: describeRipperdocResult(plan, input.ripperdoc.name),
+    narrationFacts:
+      describeRipperdocResult(plan, input.ripperdoc.name) +
+      (input.waiting
+        ? `\n${input.ripperdoc.name} opened after hours for the player and sat up with them, which is why it cost no days.`
+        : ""),
   };
   const used = loose ? { id: loose.id, left: loose.quantity - plan.brought } : null;
-  return { itemId: input.itemId, payload, used, outcome };
+  return {
+    itemId: input.itemId,
+    payload,
+    used,
+    outcome,
+    ...(input.waiting && { waited: input.campaign.id }),
+  };
 }
 
 export async function commitRipperdocInstall(
@@ -189,6 +205,7 @@ export async function commitRipperdocInstall(
 ): Promise<RipperdocInstallOutcome> {
   await installCyberware(prepared.payload);
   // What is left and not what is gone: sent again after a dropped line, it says the same.
+  if (prepared.waited) await keepChair(prepared.waited, null);
   if (prepared.used) await setInventoryQuantity(prepared.used.id, prepared.used.left);
   return prepared.outcome;
 }

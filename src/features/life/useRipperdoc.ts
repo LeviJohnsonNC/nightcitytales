@@ -20,6 +20,8 @@ import {
   prepareRipperdocInstall,
   type PreparedRipperdocInstall,
 } from "@/features/campaign/cyberware";
+import { keyOf } from "@/features/campaign/people";
+import type { CampaignNpc } from "@/lib/backend";
 import type { LifeBundle } from "./lifeOps";
 import { ripperdocPractice } from "./lifeModel";
 
@@ -27,6 +29,11 @@ import { ripperdocPractice } from "./lifeModel";
 export function practiceOf(bundle: LifeBundle): string[] {
   return ripperdocPractice(bundle.npcs, bundle.campaign, homeTurf(bundle.character), bundle.places);
 }
+
+/** Whether it is this one who said to come whenever they liked. Somebody who has their chair by
+ * now said nothing of the sort. */
+const waitsFor = (bundle: LifeBundle, ripperdoc: CampaignNpc | null) =>
+  !!ripperdoc && bundle.chairWaits === keyOf(ripperdoc);
 
 export type RipperdocQuote = {
   cost: number;
@@ -36,6 +43,8 @@ export type RipperdocQuote = {
   appointmentDays: number | null;
   procedureMinutes: number;
   recoveryDays: number;
+  /** They have opened up for the player, so it costs no days. */
+  waiting: boolean;
   available: boolean;
   reason: string | null;
 };
@@ -47,7 +56,9 @@ export function quoteCyberware(bundle: LifeBundle, itemId: string): RipperdocQuo
   const ripperdoc = castMember
     ? (bundle.npcs.find((npc) => (npc.npc_id ?? npc.name) === castMember.key) ?? null)
     : null;
-  const appointmentDays = ripperdoc ? appointmentDelayDays(ripperdoc.disposition) : null;
+  const wait = ripperdoc ? appointmentDelayDays(ripperdoc.disposition) : null;
+  const waiting = waitsFor(bundle, ripperdoc);
+  const appointmentDays = wait && waiting ? 0 : wait;
   const placement = planCyberwarePlacement(
     // A legacy row can hold a printed label instead of a catalog id. Dropping
     // it keeps the ripperdoc usable instead of crashing the Life screen.
@@ -80,8 +91,11 @@ export function quoteCyberware(bundle: LifeBundle, itemId: string): RipperdocQuo
     quantity,
     appointmentDays,
     procedureMinutes: RIPPERDOC_RULES.procedureMinutesPerInstall * quantity,
-    recoveryDays:
-      RIPPERDOC_RULES.recoveryDays[item.install as keyof typeof RIPPERDOC_RULES.recoveryDays] ?? 0,
+    recoveryDays: waiting
+      ? 0
+      : (RIPPERDOC_RULES.recoveryDays[item.install as keyof typeof RIPPERDOC_RULES.recoveryDays] ??
+        0),
+    waiting,
     available: reason === null,
     reason,
   };
@@ -110,6 +124,7 @@ export function useRipperdoc(bundle: LifeBundle, narrate: (facts: string) => Pro
           phase: bundle.phase,
           hookSituationKey: bundle.hook?.situationKey ?? null,
           itemId,
+          waiting: waitsFor(bundle, ripperdoc),
           practice: practiceOf(bundle),
         });
       }

@@ -358,6 +358,8 @@ export function openFight(input: {
   /** Whoever of the player's own side they know, by the key they have in the scene. */
   known?: readonly KnownBeside[];
   learned?: Taught | null;
+  /** The ripperdoc whose work is in their chest. */
+  kick?: { from: string } | null;
 }): SavedFight {
   const { arena, data, injury, ready, jump, plan, known = [] } = input;
   const actors = Object.values(input.state.combatants);
@@ -416,6 +418,7 @@ export function openFight(input: {
     ...(close && { pair: keyed(close.key)! }),
     ...(voices.length && { voices }),
     ...(input.learned && { learned: input.learned }),
+    ...(input.kick && { kick: input.kick }),
   });
   return savedOf(state, arena, {
     sp: player.spBody,

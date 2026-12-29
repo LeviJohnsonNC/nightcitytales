@@ -196,15 +196,15 @@ describe("whoever hates them", () => {
   );
   it("moves once and not every day after", async () => {
     const day = (await firstMove(enemiesOffered(41)[0]!.name, 3, 41))!;
-    const moved = db.events.filter((e) => e.type === "world_moved").length;
+    const { name } = castMemberInRole(db.npcs, "enemy")!;
     db.campaign.day = day + 1;
     const { npcs, memories, events, dead } = await load();
     const ran = await runWorldTick({
       ...{ campaignId: CAMPAIGN_ID, day: day + 1, minute: 600, npcs, situations: [] },
       ...{ people: peopleRemember({ npcs, memories, events, dead }), eurobucks: 0 },
     });
-    expect(ran.move).toBeNull();
-    expect(db.events.filter((e) => e.type === "world_moved")).toHaveLength(moved);
+    // Somebody else's own trouble may have its day. Theirs does not come round again.
+    expect(ran.personName).not.toBe(name);
   });
   it.each(DANGERS.map((d) => d.level))(
     "at danger %i, is in that many times the jobs",

@@ -138,6 +138,8 @@ export class Turn {
   readonly due: { id: string; by: Fighter }[] = [];
   /** Something ought to have put the player down just now, and has not. */
   private held = false;
+  /** The same, for what a ripperdoc left in them. */
+  private kicked = false;
   /** Whoever has just been taken through one of their bars. */
   private through: Fighter | null = null;
   constructor(
@@ -167,7 +169,7 @@ export class Turn {
 
   /** Take Hit Points off somebody. `settleDown` sees to it if that was the last of them. */
   hurt(target: Fighter, damage: number, by: Fighter) {
-    const { tally, numb, round, stood = round, extra = 0 } = this.state;
+    const { tally, numb, round, stood = round, extra = 0, kick } = this.state;
     // What they ate or took beforehand goes first.
     if (target.id === "you" && extra && damage) {
       this.state.extra = Math.max(0, extra - damage);
@@ -178,6 +180,15 @@ export class Turn {
       this.held = this.state.stood === undefined;
       this.state.stood = round;
       target.hp = 1;
+    } else if (
+      target.id === "you" &&
+      kick &&
+      damage >= target.hp &&
+      (kick.used ?? round) === round
+    ) {
+      this.kicked ||= !kick.used;
+      this.state.kick = { ...kick, used: round };
+      target.hp = kick.used ? 1 : Math.min(SKIRMISH.kick.hp, target.hpMax);
     } else if (target.boss) {
       const ends = barEnds(target);
       if (this.through === target) return;
@@ -228,6 +239,10 @@ export class Turn {
     if (target.id === "you" && this.held) {
       this.held = false;
       this.say({ type: "stood", id: target.id });
+    }
+    if (target.id === "you" && this.kicked) {
+      this.kicked = false;
+      this.say({ type: "kick", id: target.id, from: this.state.kick!.from, hp: target.hp });
     }
     if (this.through === target) {
       this.through = null;
@@ -944,7 +959,9 @@ export class Turn {
     state.round++;
     reckon(this);
     if (state.outcome) return;
-    state.actions = SKIRMISH.actions;
+    // Getting up off the floor is half of a turn, whoever's work it was that did it.
+    const { kick } = state;
+    state.actions = SKIRMISH.actions - (kick?.used === state.round - 1 ? SKIRMISH.kick.costs : 0);
     state.shots = 0;
     state.rushed = state.boosted = state.moved = false;
     if (state.quick) state.quick = false;

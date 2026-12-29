@@ -1,5 +1,5 @@
 /**
- * How soon a friend's own trouble comes, over six hundred made-up campaigns: the real cast, the
+ * How soon the trouble of the friend, the fixer and the ripperdoc comes, over six hundred made-up campaigns: the real cast, the
  * real first day and the real world tick, with nobody playing. Only the database is a stand-in.
  */
 import { expect, it, vi } from "vitest";
@@ -24,17 +24,19 @@ const { runWorldTick } = await import("../worldTick");
 
 vi.setConfig({ testTimeout: 120_000 });
 
-it("starts by the third day every time, and is over by the fifteenth nine times in ten", async () => {
+it("comes to the friend, then the fixer, then the ripperdoc, and is over in good time", async () => {
   const RUNS = 600;
-  const started: number[] = [];
-  const over: number[] = [];
+  const ROLES = ["friend", "fixer", "ripperdoc"] as const;
+  const started = ROLES.map((): number[] => []);
+  const over = ROLES.map((): number[] => []);
   for (let seed = 1; seed <= RUNS; seed += 1) {
     vi.spyOn(Math, "random").mockImplementation(seededRng(seed));
     db = freshDb({ day: 1, location: "g6" });
     db.character = madeCharacter({ seed });
     const { situations } = await loadLife(CAMPAIGN_ID);
-    let [first, last] = [Infinity, Infinity];
-    for (let day = 1; day <= 25 && last === Infinity; day += 1) {
+    const first = ROLES.map(() => Infinity);
+    const last = ROLES.map(() => Infinity);
+    for (let day = 1; day <= 40 && last.includes(Infinity); day += 1) {
       const live = day === 1 ? situations : (db.situations as unknown as LifeSituation[]);
       const memories = db.events.filter((e) => e.type === "people_remember");
       await runWorldTick({
@@ -42,14 +44,33 @@ it("starts by the third day every time, and is over by the fifteenth nine times 
         people: peopleRemember({ memories, events: [], npcs: db.npcs, dead: [] }),
         eurobucks: 500,
       });
-      const npc = db.npcs.find((n) => castMemberFrom(n)?.role === "friend")!;
-      const { arc, state } = arcPersonFor(npc, CAMPAIGN_ID)!;
-      if (state.stage) first = Math.min(first, day);
-      if (arcDone(arc, state)) last = day;
+      for (const [i, role] of ROLES.entries()) {
+        const npc = db.npcs.find((n) => castMemberFrom(n)?.role === role)!;
+        const { arc, state } = arcPersonFor(npc, CAMPAIGN_ID)!;
+        if (state.stage) first[i] = Math.min(first[i]!, day);
+        if (arcDone(arc, state)) last[i] = Math.min(last[i]!, day);
+      }
     }
-    started.push(first);
-    over.push(last);
+    ROLES.forEach((_, i) => {
+      started[i]!.push(first[i]!);
+      over[i]!.push(last[i]!);
+    });
   }
-  expect(Math.max(...started)).toBeLessThanOrEqual(3);
-  expect(over.filter((d) => d <= 15).length).toBeGreaterThanOrEqual(RUNS * 0.9);
+  const by = (all: number[], day: number) => all.filter((d) => d <= day).length / RUNS;
+  if (process.env["SEE_PACE"])
+    for (const [i, role] of ROLES.entries())
+      for (const [what, all] of [
+        ["starts", started[i]!],
+        ["is over", over[i]!],
+      ] as const) {
+        const days = [...all].sort((a, b) => a - b);
+        const at = [0, 0.1, 0.5, 0.9, 1].map((p) => days[Math.floor(p * (RUNS - 1))]);
+        console.log(role, what, at.join(" "));
+      }
+  expect(Math.max(...started[0]!)).toBeLessThanOrEqual(3);
+  expect(by(over[0]!, 15)).toBeGreaterThanOrEqual(0.9);
+  expect(Math.max(...started[1]!)).toBeLessThanOrEqual(8);
+  expect(by(over[1]!, 20)).toBeGreaterThanOrEqual(0.9);
+  expect(Math.max(...started[2]!)).toBeLessThanOrEqual(12);
+  expect(by(over[2]!, 24)).toBeGreaterThanOrEqual(0.9);
 });

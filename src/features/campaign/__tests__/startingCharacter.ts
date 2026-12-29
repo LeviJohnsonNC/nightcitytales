@@ -27,12 +27,13 @@ type Answers = Partial<Omit<You, "payer" | "supplier">> & {
   fixer?: string;
   friend?: string;
   enemy?: string;
+  ripperdoc?: string;
   payer?: string | null;
   supplier?: string | null;
 };
 
 export function madeCharacter(said: Answers = {}): FullCharacter {
-  const { seed = 41, fixer = fixerCandidates(seed)[0]!, ...more } = said;
+  const { seed = 41, fixer = fixerCandidates(seed)[0]!, ripperdoc, ...more } = said;
   const { friend = friendsOffered(seed)[0]!, enemy = enemiesOffered(seed)[0]!.name, ...you } = more;
   const danger = you.danger ?? DANGERS[0]!.level;
   const base = makeCharacter();
@@ -43,7 +44,7 @@ export function madeCharacter(said: Answers = {}): FullCharacter {
       general: {
         friends: [friendEntry(friendOf(friend)!)],
         enemies: [enemyRecord(enemyOf(enemy)!, danger)],
-        [CAST_PLAN_KEY]: { seed, picks: { fixer, friend, enemy } },
+        [CAST_PLAN_KEY]: { seed, picks: { fixer, friend, enemy, ...(ripperdoc && { ripperdoc }) } },
         [YOU_KEY]: {
           from: ORIGINS[0]!.id,
           want: WANTS[0]!.id,

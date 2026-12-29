@@ -19,6 +19,8 @@ import {
   stepFor,
   stepSays,
   wentCold,
+  whoseNight,
+  type CastRole,
   type CloserStep,
   type Moment,
 } from "@/engine";
@@ -55,6 +57,8 @@ export const CLOSER_EVENTS = [
 export type Closeness = {
   key: string;
   name: string;
+  /** Which of the six they are, or null for somebody the player ran into. */
+  role: CastRole | null;
   step: CloserStep;
   /** The day they came to it. Null while they only know each other. */
   since: number | null;
@@ -94,11 +98,17 @@ export const nightsThere = (settledJobs: readonly Pick<CampaignEvent, "data">[])
     return theirs && readStoryEnd(r.data)?.there ? [{ ...theirs, day }] : [];
   });
 
-/** What one of them showed the player how to do, which stays with the player whatever has
- * become of whoever it was. */
-export function taughtBy(settledJobs: readonly Pick<CampaignEvent, "data">[]) {
-  const [first] = nightsThere(settledJobs);
-  return first ? { as: first.friend.good, from: calledBy(first.friend.name) } : null;
+/** What the player has for good from whoever they were there for, whatever has become of them
+ * since (`people-closer.json`'s `stays`): something a friend showed them how to do, and
+ * something that a ripperdoc put in. */
+export function leftBy(settledJobs: readonly Pick<CampaignEvent, "data">[]) {
+  const first = (role: CastRole) =>
+    nightsThere(settledJobs).find((n) => whoseNight(n.friend.name) === role)?.friend;
+  const [friend, doc] = [first("friend"), first("ripperdoc")];
+  return {
+    learned: friend ? { as: friend.good, from: calledBy(friend.name) } : null,
+    kick: doc ? { from: calledBy(doc.name) } : null,
+  };
 }
 
 /** Every different thing the two of them have been through, off the campaign as it stands. */
@@ -179,6 +189,7 @@ function read(
   return {
     key,
     name: npc.name,
+    role: castMemberFrom(npc)?.role ?? null,
     step,
     since: about.reduce<number | null>(
       (day, g) => ("step" in g && g.step === step ? (day ?? g.day) : day),

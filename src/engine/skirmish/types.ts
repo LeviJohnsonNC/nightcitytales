@@ -279,6 +279,8 @@ export type Skirmish = {
   pair?: { id: string; used?: true; busy?: true };
   /** What somebody once showed the player how to do, who that was, and whether it is spent. */
   learned?: { as: FriendRole; from: string; used?: true };
+  /** What a ripperdoc left in the player's chest, whose work it is, and the round it went off. */
+  kick?: { from: string; used?: number };
   /** Whoever has something to say while it goes on, what they have said, and when they last did. */
   voices?: Voice[];
   said?: string[];
@@ -467,6 +469,7 @@ export type SkirmishEvent =
     }
   | { type: "rush"; id: string }
   | { type: "stood"; id: string }
+  | { type: "kick"; id: string; from: string; hp: number }
   | { type: "trouble"; id: string; what: Trouble }
   | { type: "recover"; id: string; what: "dropped" | "jammed" }
   | { type: "injury"; id: string; part: Injury }

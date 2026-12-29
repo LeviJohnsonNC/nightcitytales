@@ -80,7 +80,7 @@ import { guestsIn, guestsNow, type AtHomeGuests } from "@/features/campaign/home
 import { homeOf } from "@/features/campaign/home";
 import { homeDoes, type AtHome } from "@/features/campaign/homeReady";
 import { givenTo } from "@/features/campaign/homeGiven";
-import { readInjury, type LastingInjury } from "@/features/campaign/injury";
+import { chairWaits, readInjury, type LastingInjury } from "@/features/campaign/injury";
 import { latestClosingFrame, type LatestFrame } from "@/features/campaign/previously";
 import { localExpertIn } from "@/features/play/playModel";
 import type { LifeWireOffer } from "./lifeContext";
@@ -117,6 +117,7 @@ import { loadPlaceStates } from "@/features/campaign/placeState";
 import { tallyFrom, type CampaignTally } from "@/features/campaign/tally";
 import { doorOf } from "@/features/campaign/wants";
 import { CLOSER_EVENTS, closerNow, type Closeness } from "@/features/campaign/closer";
+import { homeTurf } from "@/features/campaign/you";
 import { wantsNow } from "./wantOps";
 import {
   judgeAndAward,
@@ -130,7 +131,13 @@ import {
   pressureFrom,
   type LivePressure,
 } from "@/features/campaign/pressure";
-import { campaignPhase, derivedSituations, situationFromRow, situationToUpsert } from "./lifeModel";
+import {
+  campaignPhase,
+  derivedSituations,
+  ripperdocPractice,
+  situationFromRow,
+  situationToUpsert,
+} from "./lifeModel";
 
 export type { LifeHook };
 
@@ -143,6 +150,8 @@ export type LifeBundle = {
   mapEvents?: CampaignEvent[];
   /** What a fight left them with, until a ripperdoc sees to it. */
   injury: LastingInjury | null;
+  /** Which ripperdoc has said to come whenever the player likes. */
+  chairWaits: string | null;
   neighborhood: Neighborhood;
   /** The room they live in, or null where it has not been drawn yet. */
   homeRoom: LivedIn | null;
@@ -455,6 +464,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     tier: climb.tier.tier,
     npcs: cast.npcs,
     closer: closer.now,
+    practice: ripperdocPractice(cast.npcs, full.campaign, homeTurf(character), places)[0],
     offered: situationRows.flatMap((row) => {
       const { missionId: id, offeredOn } = (row.data ?? {}) as Record<string, unknown>;
       return typeof id === "string"
@@ -545,6 +555,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     want: wants.now,
     insideWith: wants.now?.id === "inside" ? doorOf(full.flags) : null,
     injury: readInjury(full.flags),
+    chairWaits: chairWaits(full.flags),
     home: homeDoes(full, character, home?.room, pets.here),
     pets,
     homeVisit,

@@ -83,17 +83,18 @@ export function overdueFoe(npcs: CampaignNpc[], campaignId: string, day: number)
 }
 
 /** Somebody whose story does not wait on the dice (`troubleFrom`), when the next part of it is
- * due today. The first part is due on the day it was always going to start by. */
+ * due today. The first part is due on the day it was always going to start by. When it is due
+ * for two of them, it is whoever was always going to be first. */
 export function dueForSure(npcs: CampaignNpc[], campaignId: string, day: number): ArcPerson | null {
-  for (const npc of npcs) {
+  const due = npcs.flatMap((npc) => {
     const role = castMemberFrom(npc)?.role;
     const from = role ? troubleFrom(role) : null;
     const person = from === null ? null : arcPersonFor(npc, campaignId);
-    if (!person) continue;
-    const until = person.state.stage ? daysUntilDue(person.arc, person.state, day) : from! - day;
-    if (until !== null && until <= 0) return person;
-  }
-  return null;
+    if (!person || from === null) return [];
+    const until = person.state.stage ? daysUntilDue(person.arc, person.state, day) : from - day;
+    return until !== null && until <= 0 ? [{ person, from }] : [];
+  });
+  return due.sort((a, b) => a.from - b.from)[0]?.person ?? null;
 }
 
 /** What somebody looks like tonight, if they have a story. */
