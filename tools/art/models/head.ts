@@ -234,12 +234,22 @@ function ears(m: Sculpt, side: number) {
         c = Math.cos(a);
       const d = lerp(section(rim, y, 1), section(rim, y, 2), 0.5 - 0.5 * c);
       const wall = section(rim, y, 4);
-      const bowl = 22 * bell(d - 1433, 32) * bell(y - 439, 52);
-      const ridge = 9.3 * bell(d - 1463 + 0.37 * (y - 421), 11.5) * bell(y - 437, 37);
+      // The helix curls around a smaller Y-shaped fold. Carve the
+      // scapha just below the lip and a deeper recess at the canal.
+      const edge = Math.hypot((d - 1450 - 0.24 * (422 - y)) / 54, (y - 430) / 76);
+      const outer = smooth(-0.13, 0.83, s);
+      const lip = bell(edge - 0.781, 0.169);
+      const trough = bell(edge - 0.535, 0.169);
+      const canal = bell(d - 1428, 13.6) * bell(y - 440, 18);
+      const bowl = 19 * bell(d - 1433, 32) * bell(y - 439, 51);
+      const fork = bell(d - 1445 - 0.8 * (y - 425), 9.8) * bell(y - 408, 28);
+      const tragus = bell(d - 1402, 9.4) * bell(y - 447, 16);
+      const ridge = 10.6 * bell(d - 1459 + 0.37 * (y - 421), 11.4) * bell(y - 436, 42);
       const x =
         lerp(section(rim, y, 3) - 19, wall, 0.5 + 0.5 * s) -
         (bowl - ridge) * s -
-        12 * bell(d - 1419, 13) * bell(y - 445, 19);
+        7 * bell(d - 1419, 13) * bell(y - 445, 19) +
+        (5.3 * lip - 3.38 * trough - 3.1 * canal + 8.2 * fork + 9.4 * tragus) * outer;
       return {
         p: xyz(side * x, y, d),
         uv: [
@@ -251,7 +261,12 @@ function ears(m: Sculpt, side: number) {
           clamp(y + 5, 372, 512),
           smooth(0.78, 0.21, c),
         ],
-        occlusion: lerp(0.48, 1, smooth(189, 231, x)) - 0.013 * bowl * Math.max(0, s),
+        occlusion: clamp(
+          lerp(0.42, 1, smooth(189, 235, x)) -
+            (0.012 * bowl + 0.378 * canal + 0.123 * trough - 0.054 * lip) * outer,
+          0.24,
+          1,
+        ),
       };
     },
     side < 0,

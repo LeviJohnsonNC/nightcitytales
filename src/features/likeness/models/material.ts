@@ -335,10 +335,13 @@ vec3 limbSkin(vec3 plate,vec4 uv,float inner,inout float gloss){
   vec3 poreID=floor(plane*1.58);
   float pore=hash2(poreID.xy+poreID.z*vec2(.626,.954))-.5;
   float scale=length(fwidth(plane));
-  float fine=1.-smoothstep(.82,2.87,scale);
+  float fine=1.-smoothstep(1.,3.51,scale);
+  vec3 cell=floor(plane*.89);
+  float stipple=hash2(cell.yz+cell.x*vec2(.896,.307))-.5;
+  float grain=stipple*(1.-smoothstep(1.4,5.6,scale));
   float pigment=dot(vec3(dermis(plane.yz),dermis(plane.zx),dermis(plane.xy)),weights);
   vec3 flesh=mix(paint[1],vec3(.65,.376,.262),.236);
-  vec3 exposed=flesh*vec3(.96,.868,.815)*(.978+pigment*1.41+pore*.129*fine);
+  vec3 exposed=flesh*vec3(.96,.868,.815)*(.981+pigment*1.58+pore*.127*fine+.055*grain);
   float hand=smoothstep(422.,492.,uv.y);
   float fingers=smoothstep(656.,815.,uv.y);
   float hair=smoothstep(269.,325.,uv.y)*(reg[2].z>.5?.21:.34);
@@ -358,8 +361,8 @@ vec3 limbSkin(vec3 plate,vec4 uv,float inner,inout float gloss){
   float shade=gauss(along-2.7,width)+.65*gauss(branch-2.,width*.66)*gauss(d-357.,34.);
   float show=(1.-inner)*smoothstep(153.,194.,d)*(1.-smoothstep(394.,423.,d));
   show*=(1.-smoothstep(2.,6.7,scale))*(reg[2].z>.5?.47:.93);
-  skin*=1.+show*(vec3(.049,.078,.082)*relief-.087*shade);
-  gloss=(.042+.04*fine*max(0.,.3+pore))*(1.-.16*hand);
+  skin*=1.+show*(vec3(.065,.102,.11)*relief-.096*shade);
+  gloss=(.042+.047*fine*max(0.,.28+pore)+.035*grain)*(1.-.16*hand);
   return skin/(1.+max(0.,max(skin.r,skin.g)-.809)*.79);
 }
 float noise3d(vec3 p) {
@@ -630,6 +633,11 @@ void main(){
         ao=mix(ao,.877,blend);
         if(neck)base=mix(base,scalpHair(base,bound-vec3(0.,-2.,1666.)),blend);
       }
+      if(part==${F.face}){
+        // Blood under the thin rim and the lobe shows through.
+        float warmth=gauss(bound.z-1661.,16.)+gauss(bound.z-1628.,9.);
+        base*=vec3(1.+.026*warmth,1.-.07*warmth,1.-.058*warmth);
+      }
       if(scalp) {
          base=characterSkin(base,uv,eye,cornea,glint);
          vec3 whisker=bound-vec3(0.,-2.,1666.);
@@ -896,7 +904,10 @@ void main(){
       // highlights already in the trousers plate before relighting it.
       float band=smoothstep(.13,.48,lightness);
       base*=1.-(.1+.29*band)*(1.-piping);
-      glossy*=.57;
+      float nap=hideGrain(mix(uv.xy,uv.zw,by)*.64);
+      vec3 leather=mix(base,vec3(dot(base,vec3(.24,.68,.08))),.273);
+      base=mix(leather*vec3(1.164,.927,.83),base,zip)*(.96*nap+.069);
+      glossy*=.312;
     }
   }else if(part==${F.dress}||part==${F.shoe}){
     vec3 tex=part==${F.shoe}?swatch(hide,vec2(1774,887),uv,by):swatch(trouserMap,vec2(1254),uv,by);
@@ -1036,9 +1047,9 @@ void main(){
   if(FITTED && part==${F.cornea})strength=.037;
   if(part==${F.skin}&&!vex){
     float direct=dot(normal,key);
-    shade*=.655+.337*smoothstep(-.28,.85,direct);
+    shade*=.601+.398*smoothstep(-.26,.83,direct);
     shade+=base*vec3(.158,.047,.038)*gauss(direct+.08,.45)*ao;
-    strength=.202;
+    strength=.185;
   }
   if(FITTED&&face){
     // The broad key lights the cheek, a narrower sheen rolls over the
@@ -1050,7 +1061,7 @@ void main(){
     shade*=.91+.08*smoothstep(-.25,.94,facingKey);
     shade+=base*vec3(.16,.065,.046)*wrap*ao;
     shade+=.24*sheen*ao*(.23+.77*cheek)*mix(vec3(1.,.75,.61),tint,.44);
-    strength=.43;
+    strength=part==${F.face}?.267:.43;
     if(neck)strength*=.97-.84*smoothstep(-6.,39.,bound.y);
     if(scalp){
       float underside=(1.-smoothstep(1551.,1603.,bound.z))*(1.-smoothstep(-.86,.31,normal.z));
@@ -1073,7 +1084,7 @@ void main(){
       float reflectance=glossy*mix(.47,1.14,fold);
       shade*=depth;
       shade+=bandlight*reflectance*(.36+1.08*grazing)*ao;
-      strength=outer?.52:.299;
+      strength=outer?.52:part==${F.carbon}?.212:.299;
       if(outer&&fabric.w==13.)strength=.279;
       // Soft pool of shadow from the collar and the belt at their joins.
       float meet=gauss(bound.z-990.,29.)+gauss(bound.z-1486.,38.);

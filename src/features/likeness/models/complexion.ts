@@ -48,6 +48,15 @@ vec3 exposed(vec4 uv,float by,bool scalp,bool throat,bool ear){
  }else if(scalp){
     if(FITTED){
       vec3 skin=swatch(portrait,vec2(1774,887),vec4(face,uv.zw),by);
+      // The profile ends above the bottom of the jaw. Continue the
+      // wearer's skin across the underside instead of stretching the
+      // last usable row down to the throat. Facial hair is laid on top.
+      float jaw=smoothstep(628.,731.,uv.y)*smoothstep(.021,.66,by);
+      if(jaw>0.){
+        vec2 patchUV=vec2(a.x+bound.x*1.27-1.86*bound.y,a.y-162.+(bound.z-1577.)*1.81+.35*bound.y);
+        vec3 pigment=texture(portrait,patchUV/vec2(1774.,887.),.08).rgb;
+        skin=mix(skin,pigment*vec3(.772,.732,.714),.91*jaw);
+      }
       // Switch between samples, never interpolate UVs across the matte.
       // The two portrait views stop at the ear. Wrap a clean patch over
       // the back, crossing to the profile at the temple and over the top.
