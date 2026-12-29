@@ -292,6 +292,7 @@ export class Preview {
         fingers: body.fingers,
         clenched: body.clenched,
         drape: body.drape,
+        hairTips: body.hairTips,
         expression: body.expression,
         low,
         high,

@@ -1280,8 +1280,10 @@ describe("the models packed for Studio", () => {
           blocks.flatMap((b) => b.pieces),
           file,
         ).toEqual(pieces);
-        if (tier === "board") {
-          expect(elements.byteLength).toBe(indices.byteLength / 2);
+        // Keep all single-cut portrait packs on the same compact indices as
+        // board. A few extra flyaways can otherwise double the element buffer.
+        if (tier === "board" || pieces.every((piece) => piece.name.startsWith("hair-"))) {
+          expect(elements.byteLength, file).toBe(indices.byteLength / 2);
           expect(blocks.length).toBeLessThan(8);
         }
         for (const block of blocks)

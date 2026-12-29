@@ -269,6 +269,7 @@ export class Models {
     gl.uniform1i(u("fist"), who.clenched || claws ? 1 : 0);
     gl.uniform1fv(u("missing"), off);
     gl.uniform4fv(u("drape"), who.drape ?? DARK);
+    gl.uniform4fv(u("hairTips"), who.hairTips ?? DARK);
     gl.uniform4fv(u("reg"), outfit.registration);
     const ears = outfit.sitting
       ? shape.byName.get("fitted-" + outfit.sitting + "-base")?.ears

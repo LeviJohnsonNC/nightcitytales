@@ -25,6 +25,21 @@ vec3 cropTint(vec3 p){
   float stripe=.83*band(x,0.,11.)+.66*band(x,14.,3.);
   return mix(paint[3],paint[4],style.y*stripe);
 }
+// Project the short growth around the skull, following the pull back
+// from each temple. Individual tapered hairs dissolve into a continuous
+// shadow at room scale. The two sides meet behind the head.
+float shortHairs(vec3 p,float seed) {
+  float around=79.*atan(abs(p.x),p.y+13.);
+  float x=around-p.z*(.19+.23*sin(.013*around))+.88*sin(.14*p.z+.09*around);
+  vec2 q=vec2(2.46*x,.55*p.z+.3*x);
+  vec2 tile=floor(q);
+  float id=hash2(tile);
+  vec2 f=fract(q);
+  float width=.27-.19*f.y;
+  float filament=gauss(f.x-.23-.56*id,width)*sin(3.14159*f.y);
+  float close=1.-smoothstep(.44,1.99,length(fwidth(p)));
+  return .49+close*((filament-.19)*.84+(seed-.5)*.26);
+}
 vec3 scalpHair(vec3 base,vec3 p){
   float styleId=marks[0].x;
   if(styleId<.5)return base;
@@ -69,16 +84,16 @@ vec3 scalpHair(vec3 base,vec3 p){
   float density=mix(.84,.39,shortCut);
   density+=shortCut*(.54*smoothstep(3.,36.,d)+.045*gauss(d-6.,4.));
   vec3 tint=paint[3];
+  float combed=shortHairs(p,seed);
   if(cut==9.){
     // A shaved temple under the high bun. Diffuse stubble follows the
     // wearer’s skin all the way down to the nape, even with a bright dye.
     float rear=1.-smoothstep(-93.,-12.,p.y);
     float rise=d+9.*side+13.*rear-6.*side*gauss(p.y-33.,16.);
-    float cover=smoothstep(-4.,22.,rise+seed*6.);
-    float grit=hash2(floor(p.zy*1.6+.42*p.x));
-    float hair=sat(.17+.61*cover+.21*seed+.12*(grit-.57));
-    vec3 roots=mix(vec3(.052,.032,.04),paint[3],.067+.026*grit);
-    return mix(base*(1.-.14*above),roots,hair*smoothstep(-11.,13.,rise+seed*4.));
+    float cover=smoothstep(-6.,19.,rise+combed*4.);
+    float hair=sat(.16+.59*cover+.434*combed);
+    vec3 roots=mix(vec3(.051,.035,.041),paint[3],.041+.034*combed);
+    return mix(base*(1.-.16*above),roots,hair*smoothstep(-12.,15.,rise+combed*5.));
   }
   if(cut==7.&&style.w>0.){
     // Between the feed-in rows the actual scalp shows through. Dark,
@@ -102,14 +117,14 @@ vec3 scalpHair(vec3 base,vec3 p){
     if(cut==8.)density=smoothstep(-6.,mix(23.,38.,slope),hairline+seed*3.);
     float nap=hash2(floor(vec2(p.y,p.z+p.x*.52)*1.75));
     float contrast=1.-.8*smoothstep(.48,2.86,length(fwidth(p)));
-    float dye=.35+.36*density+contrast*(.12*(nap-.5)+.09*(seed-.5));
+    float dye=.35+.36*density+contrast*(.09*(nap-.5)+.25*(.5-combed));
     vec3 source=cut==8.?mix(vec3(.045,.031,.038),paint[3],.43+.32*density):cropTint(p);
     vec3 colour=source*dye+vec3((nap+seed-1.)*.055*contrast);
-    return mix(base,colour,sat(density*(.95+.16*contrast*(seed-.5))+.065*seed*smoothstep(-11.,10.,d)));
+    return mix(base,colour,sat(density*(.91+.43*contrast*(combed-.5))+.138*combed*smoothstep(-13.,9.,d)));
   }
   float grow=smoothstep(-12.,14.,d);
   float trim=smoothstep(0.,18.,d)*shortCut;
-  float root=(.88+.14*seed)*density*grow;
+  float root=(.76+.38*combed)*density*grow;
   float nap=hash2(floor(vec2(p.y,p.z+p.x*.52)*1.16));
   root+=trim*(nap-.45)*.101;
   root+=side*gauss(p.y-6.,9.4)*smoothstep(-6.,17.,p.z)*.083;

@@ -17,7 +17,7 @@ import { design } from "../../likeness/models/design";
 import { mountFrame } from "../../likeness/mounts";
 import type { Equipment, Mount } from "../../likeness/equipment";
 import { sculptHead } from "@/features/likeness/head";
-import type { Drape } from "./drape";
+import type { Drape, HairTips } from "./drape";
 import { BONES, REST, bonesOf, type Bone, type Bones } from "@/features/play/people/bones";
 import { skeleton } from "@/features/play/people/skeleton";
 import { cross, dot, unit, type Frame, type V } from "@/features/play/people/frames";
@@ -66,6 +66,7 @@ export type Sitter = {
   fingers?: Float32Array | undefined;
   clenched?: boolean;
   drape?: Drape | undefined;
+  hairTips?: HairTips | undefined;
   expression?: import("./bearing").Expression | undefined;
   id: string;
   parts: readonly Dressed[];

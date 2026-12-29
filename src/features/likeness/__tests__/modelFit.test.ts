@@ -178,11 +178,22 @@ describe("neck fit", () => {
   }
 });
 
-describe("high bun", () => {
+describe("hair anchors", () => {
   for (const [name, tier] of [
     ["close", detailFile],
     ["board", boardFile],
   ] as const) {
+    it("shortens the " + name + " face-framing locks by their fall to the collar", () => {
+      const vertices = meshes(tier)("hair-long");
+      // Side locks use the forward length adjustment. A fixed tip
+      // displacement used to turn the shortest ends back over the jaw.
+      const tips = vertices.filter((p) => p.flex === 10 && p.flexZ > 1.1 && p.flexW < -10);
+      expect(tips.length).toBeGreaterThan(50);
+      const atJaw = tips.filter((p) => p.z > 1535);
+      expect(atJaw.length).toBeGreaterThan(10);
+      expect(atJaw.every((p) => p.z - p.flexW < 1640)).toBe(true);
+      expect(tips.every((p) => -p.flexW <= (1660 - p.z) * 0.35 + 8)).toBe(true);
+    });
     it("keeps both pins fixed to the head and the ends loose on the " + name + " mesh", () => {
       const vertices = meshes(tier)("hair-bun");
       // A packed fibre direction keeps the sheen continuous across

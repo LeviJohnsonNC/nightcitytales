@@ -4,6 +4,7 @@ import { augment } from "./augment";
 import { enamel } from "./enamel";
 import { textiles } from "./textiles";
 import { eyes } from "./eyes";
+import { hairLight } from "./hair";
 import { skin } from "./skin";
 import { detail } from "./detail";
 import { complexion } from "./complexion";
@@ -73,6 +74,7 @@ uniform float pocket;
 uniform vec4 style;
 uniform vec2 collar;
 uniform vec2 earOffset;
+uniform vec4 hairTips;
 uniform bool rigid;
 uniform vec4 dock;
 out vec3 N;
@@ -121,16 +123,30 @@ void main() {
     int j=int(flex.x+0.5);
     if(j==10){
       if(style.w<0.){local.x=-local.x; n.x=-n.x;}
-      float sway=min(1.,length(flex.yzw)/62.);
-      local+=flex.yzw*style.x+sway*1000.*vec3(drape.x,-drape.y,drape.z);
+      float reach=length(flex.yzw);
+      float sway=1.-exp(-reach/37.);
+      local+=flex.yzw*style.x;
+      // A turn moves a lock in front of the ear the other way from a
+      // plait tied behind the head. Blend the lagging ends by distance
+      // down the guide. Cuffs on a braid share the same weight.
+      float end=smoothstep(0.,82.,reach);
+      vec3 pull=mix(drape.xyz,hairTips.xyz,.16+.63*end);
+      vec2 lever=clamp(local.xy/143.,-1.,1.);
+      vec3 swing=vec3(pull.x,-pull.y,pull.z);
+      swing.xy+=hairTips.w*vec2(-lever.y-1.,lever.x);
+      swing.z+=dot(swing.xy,swing.xy)*4.6;
+      // Let a lock skim across the face without swinging into it.
+      float cheek=smoothstep(15.,67.,local.y)*smoothstep(1502.,1633.,local.z);
+      swing.xy-=cheek*min(0.,dot(swing.xy,lever))*lever*1.24;
+      local+=sway*1000.*swing;
       // Locks flowing over a turned-up collar follow its outer curve.
       // Let only free ends lift. Sweeping a tied root outwards with the
       // rest of the hair leaves a visible wedge above a tall collar.
-      if (collar.x>.5 && local.z<1684. && local.y<49.){
+      if (collar.x>.5 && local.z<1699. && local.y<65.){
         vec2 arm=local.xy+vec2(0.,16.);
         float span=max(1.,length(arm));
         bool high=collar.x>1.5;
-        float drapeOut=high?(1.-smoothstep(1590.,1699.,local.z)):
+        float drapeOut=high?(1.-smoothstep(1590.,1699.,local.z))*(1.-smoothstep(29.,65.,local.y)):
           (1.-smoothstep(1559.,1684.,local.z))*(1.-smoothstep(-51.,49.,local.y));
         float outwards=high?143.-span*.95:149.-span*.936;
         float freeEnd=max(smoothstep(.022,.22,sway),1.-smoothstep(1560.,1624.,local.z));
@@ -343,6 +359,7 @@ ${complexion}
 ${eyes}
 ${detail}
 ${skin}
+${hairLight}
 ${textiles}
 float dermis(vec2 plane) {
   vec2 tile=plane*vec2(.013,.0063);
@@ -484,99 +501,26 @@ void main(){
     if(part==${F.strand}){
       vec3 cap=vec3(bound.xy-vec2(0.,-6.),max(0.,bound.z-1680.))/vec3(73.,99.,107.);
       float reach=length(cap)-1.;
-      // Light fades where a lock is leaving the scalp or crossing a
-      // darker underlayer. The ends and loose fibres catch the key.
-      // Bleached locks still have a dark seam where they touch the
-      // scalp. Weave in the base dye before evaluating the colored ends.
-      float chalk=smoothstep(.36,.75,min(min(paint[3].r,paint[3].g),paint[3].b));
-      float weave=chalk*mix(.33+.67*rootLight,.92,max(0.,style.w));
-      weave*=1.-.36*accent*(1.-lightHair);
       float contact=(1.-smoothstep(.01,.25,reach))*smoothstep(1608.,1710.,bound.z);
-      base*=1.-contact*mix(.36,.68,smoothstep(.11,.55,value))*(1.-.55*weave);
-      float cavity=1.-smoothstep(.06,.44,by);
-      base*=mix(.66+.34*strands,1.,cavity);
-      base+=vec3(.032,.026,.02)*abs(.5-strands);
-      // A second, finer highlight follows the individual strands in
-      // each broad lock. Integrate it away under minification.
-      float twist=.62*sin(.019*uv.y+.082*uv.x)+1.1*sin(.009*uv.y);
-      float line=uv.x*.426+twist;
-      float separate=1.-smoothstep(.21,1.39,fwidth(line));
-      float fibreId=hash2(vec2(floor(line),floor(uv.x/627.)));
-      float striation=sin(6.283185*line)*.5+.5;
-      float stray=pow(striation,3.7)*fibreId;
-      float streakLight=(stray-.094)*separate;
-      float groove=sin(uv.x*.19+sin(uv.y*.021))*.5+.5;
-      base*=.91+.16*groove+.3*streakLight;
-      base+=vec3(.15,.13,.12)*streakLight*(.58+sheen+.21*rootLight);
-      float frizz=smoothstep(.32,.78,tip)*(.34+.66*groove);
-      base+=mix(vec3(.129,.115,.109),tint*.24,.42)*frizz*sheen;
-      base+=.086*sheen*strands*vec3(1.01,.91,.82)*(.61+.74*glimmer);
-      // Pale dyes leave the individual roots dark. Soften the specular
-      // response in the middle of the lock and retain fine highlights.
-      float bleach=lightHair*(1.-.69*groove);
-      float paleWeight=smoothstep(.14,.85,uv.z/256.);
-      base*=1.-bleach*.33*(1.-paleWeight*.8)*(1.-weave);
-      base+=tint*weave*(.22+.33*fibre+.15*strands+.12*sheen);
-      // A red or violet streak on near-black hair needs to keep its
-      // color when several fibres land in a single screen pixel.
-      float contrast=smoothstep(.23,.73,length(paint[4]-paint[3]));
-      base+=paint[4]*contrast*accent*(.16+.16*fibre)*(.56+.44*rootLight)*(1.-.55*chalk);
-      base=mix(base,base/(.87+.45*max(max(base.r,base.g),base.b)),lightHair*.68);
-      if(marks[3].w==9.){
-        // On the pinned cut most of the colour is in the light on
-        // the fibres. Keep the crowns of the waves broad and soft.
-        float tone=smoothstep(.02,.81,hue);
-        float peak=gauss(along+.13+.037*(groove-.5),.15);
-        float rise=smoothstep(.0,.21,uv.z/256.);
-        float comb=.5+.5*sin(.26*uv.x+1.3*sin(.018*uv.y+.017*uv.x));
-        float bank=.68+.276*comb+.38*groove+.69*streakLight;
-        // Vary the specular width along a single curl. These finer
-        // glints disappear once adjacent fibres share a pixel.
-        float silkLine=.63*uv.x+2.2*twist;
-        float sparkle=pow(.5+.5*sin(silkLine),5.)*(1.-smoothstep(.66,3.5,fwidth(silkLine)));
-        base*=mix(.72,.336,tone)*bank*(.48+.52*rise);
-        base*=1.-.38*by;
-        base+=mix(vec3(.229,.209,.19),tint*.36,.51)*sparkle*rise*(.54+peak+.29*comb);
-        base+=mix(vec3(.026,.021,.024),tint,.178)*bank*peak*(.19+.33*comb+.59*groove);
-        base+=vec3(.106,.098,.088)*(peak+.79*sheen)*(.28+.78*groove+.84*streakLight)*rise;
-        // The narrow flyaways use their own geometric tangent.
-        if(dot(detailCoord,detailCoord)<.09)base+=tint*(.052+.23*peak+.086*groove)*smoothstep(.0,.26,uv.z/256.);
-      }
-      if(FITTED && marks[3].w==7. && style.w<.5) {
-        // A narrow blue sheen follows the combed surface through the twist.
+      vec3 lit=strandLight(uv,tint,normal,along,by,strands,lightHair,contact,accent);
+      float chalk=smoothstep(.35,.8,min(min(paint[3].r,paint[3].g),paint[3].b));
+      float weave=chalk*(.38+.62*rootLight);
+      base*=1.-.59*contact*(1.-.52*weave);
+      base+=tint*weave*(.24+.28*fibre+.12*sheen);
+      base*=1.-.26*by;
+      base=mix(base,lit,marks[3].w==9.?1.:.64);
+      // A soft reflection rolls down a long side part. The tied cuts
+      // pick up a narrow, cooler light as the bank twists into the tie.
+      if(marks[3].w==5.){
+        float parting=smoothstep(1730.,1794.,bound.z)*gauss(bound.x+19.,31.);
+        float lift=smoothstep(.08,.67,uv.z/256.);
+        float bank=1.-.21*by-.15*parting;
+        base*=mix(.71,.95,lift)*bank;
+        base=mix(base,base*mix(vec3(.74,.59,.48),vec3(.98,.98,1.04),lift),lightHair);
+        base+=mix(vec3(.136,.146,.164),tint*.21,.37)*sheen*(.23+1.07*strands)*bank;
+      }else if(FITTED && marks[3].w==7. && style.w<.5){
         float sail=exp(-24.*(along-.13)*(along-.13))*sat(dot(normal,key)+.42);
-        base+=vec3(.072,.097,.131)*(.16+1.27*sail)*(.5+.63*groove+.72*strands);
-      }
-      if(marks[3].w==5.) {
-        // Long straight locks retain dark lowlights between lifted layers
-        // and a deeper root. Keep pale dye out of the shadows below a part.
-        float wave=.5+.5*sin(uv.x*.079+1.8*sin(uv.y*.027+uv.x*.015)+.39*sin(uv.x*.26));
-        float lift=smoothstep(.032,.52,uv.z/256.);
-        float pale=smoothstep(.41,.77,value)*(1.-smoothstep(.23,.61,hue));
-        float bank=smoothstep(.15,.94,by);
-        base*=mix(.71,.95,lift)*(.83+.22*wave+.092*groove);
-        base*=1.-pale*(.104+.092*wave)-bank*.15;
-        base=mix(base,base/(.75+.547*max(max(base.r,base.g),base.b)),.87*pale);
-        // Toner is cooler at the lifted ends, with a warm root underneath.
-        base=mix(base,base*mix(vec3(.72,.57,.433),vec3(1.,.982,1.052),lift),pale);
-        base+=pale*tint*(.017+.094*lift)*(.55+strands*.92);
-        base*=1.+(groove-.5)*.162+(wave-.5)*.152;
-        base/=1.+.46*pale*max(0.,max(max(base.r,base.g),base.b)-.67);
-        // Pale locks pick up two narrow reflections along the fibres.
-        // Offset the reflected and transmitted highlights with the
-        // local bend so they never form a single polished stripe.
-        float sep=along+.061*(wave-.51)+.024*(strands-.4);
-        float primary=gauss(sep-.092,.139);
-        float scatter=gauss(sep+.186,.236);
-        float root=smoothstep(1730.,1794.,bound.z);
-        float fall=1.-smoothstep(1490.,1637.,bound.z);
-        float split=abs(bound.x+19.)*.041;
-        float parting=root*(1.-smoothstep(.24,1.86,split));
-        float depth=.74+.23*smoothstep(.16,.66,strands)+.1*wave;
-        base*=mix(1., depth*(1.-.25*bank-.17*fall-.15*root-.21*parting),pale);
-        vec3 reflect=vec3(.88,.92,1.)*primary+tint*scatter*.76;
-        base+=reflect*(.08+.11*wave)*(.38+.62*groove)*(.32+.68*lift)*(.4+.6*sat(dot(normal,key)+.19));
-        base+=vec3(1.,.86,.78)*(.038+.062*wave)*pow(sheen,2.1)*(.41+.59*groove)*(.56+.44*lift);
+        base+=vec3(.072,.097,.131)*(.16+1.27*sail)*(.72+.72*strands);
       }
     }
     if(part==${F.roots}){
@@ -1154,7 +1098,7 @@ void main(){
       shade+=bandlight*ao*(.168+.15*fres);
       strength=.66;
     }
-    if(hair)strength=.24;
+    if(hair)strength=part==${F.strand}?.169:.21;
   }
   shade+=(edge+fres*mix(warm,cool,smoothstep(-.55,.55,turn))*.36)*strength*ao;
   if(metal)shade+=bandlight*.25+vec3(.17,.16,.14)*band(y,.85,.32);

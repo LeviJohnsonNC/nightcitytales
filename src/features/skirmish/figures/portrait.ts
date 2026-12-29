@@ -86,6 +86,7 @@ const sitterOf = (who: CharacterId, body: Body, armed: boolean): Sitter => ({
   fingers: body.fingers,
   expression: body.expression,
   drape: body.drape,
+  hairTips: body.hairTips,
   rest: body.rest,
   heading: body.heading,
   size: body.size,

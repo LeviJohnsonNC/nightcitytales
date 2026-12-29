@@ -133,6 +133,9 @@ export class Body {
   get drape() {
     return this.quiet || this.rag ? undefined : this.follow?.offset;
   }
+  get hairTips() {
+    return this.quiet || this.rag ? undefined : this.follow?.tips;
+  }
   /** A fist folds to the palm. A grip leaves space for a handle. */
   get clenched() {
     return (
