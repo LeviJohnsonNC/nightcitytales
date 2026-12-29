@@ -21,5 +21,10 @@ choices and campaign portraits stay the same.
   and Mirela. All 12 friend and enemy choices matched their pictures at 12 sizes
   in Chromium. A missing small painting now omits the optional source set.
   Typecheck, the portrait test and scoped formatting passed after the correction.
-- Next finish the twelve payers and twelve suppliers, then check every crop and
-  the full creator. No blocker.
+- Finished all twelve payers. Six use the familiar fixers and six replace street
+  thumbnails. All twelve matched at twelve browser sizes. The read-back now
+  shows people in pairs on tall screens so all four faces fit. Rechecked the
+  board and read-back at 390 × 844. All 67 creator tests and scoped formatting
+  passed.
+- Next finish all twelve suppliers, check the full creator and publish the
+  side-by-side review. No blocker.

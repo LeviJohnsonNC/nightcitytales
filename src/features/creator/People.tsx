@@ -128,8 +128,8 @@ function Faces({ pin }: { pin: Pin }) {
               {...face.portrait}
               sizes={
                 pin === "supplier"
-                  ? "(min-width: 900px) 26vw, 50vw"
-                  : "(min-width: 900px) 26vw, 34vw"
+                  ? "(min-width: 1000px) 26vw, 50vw"
+                  : "(min-width: 1000px) 26vw, 34vw"
               }
               alt=""
             />
@@ -177,7 +177,7 @@ function Board() {
             <span className="snap">
               {who && (
                 <>
-                  <img {...who.portrait} sizes="(min-width: 900px) 260px, 42vw" alt="" />
+                  <img {...who.portrait} sizes="(min-width: 1000px) 260px, 42vw" alt="" />
                   <Scrawl>{who.name}</Scrawl>
                 </>
               )}

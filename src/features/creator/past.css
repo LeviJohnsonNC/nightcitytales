@@ -1060,6 +1060,16 @@
 .read > .crowd img {
   border-radius: 0;
 }
+/* In portrait orientation four tall slivers can cut a face in half. Keep the board's pairs. */
+@media (max-aspect-ratio: 4/5) {
+  .read > .crowd {
+    grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
+    mask: linear-gradient(transparent, #000 6% 78%, transparent);
+  }
+  .read > .crowd > span {
+    min-height: 0;
+  }
+}
 
 /* All of it, on one page */
 .you-are {
