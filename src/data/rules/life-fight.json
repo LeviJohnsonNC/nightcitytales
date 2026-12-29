@@ -74,6 +74,11 @@
       "cashMost": 150,
       "to": "clinic",
       "line": "They were shot down, and somebody called it in. They came round in a clinic bed, stitched up and billed for it."
+    },
+    "note": "What going down costs, by what the people who did it were after. `fetched` is instead of any of it but an arrest, for somebody whose landlord is family.",
+    "fetched": {
+      "hours": 2,
+      "line": "They were left where they fell, and not for long. {name} came for them with half the building, wrapped them in somebody’s good coat and carried them home. They came round in their own bed, patched up, with everything still in their pockets."
     }
   }
 }

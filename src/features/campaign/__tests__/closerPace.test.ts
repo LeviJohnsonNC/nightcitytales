@@ -1,5 +1,5 @@
 /**
- * How soon the trouble of the friend, the fixer and the ripperdoc comes, over six hundred made-up campaigns: the real cast, the
+ * How soon the trouble of all five of them comes, over six hundred made-up campaigns: the real cast, the
  * real first day and the real world tick, with nobody playing. Only the database is a stand-in.
  */
 import { expect, it, vi } from "vitest";
@@ -24,9 +24,9 @@ const { runWorldTick } = await import("../worldTick");
 
 vi.setConfig({ testTimeout: 120_000 });
 
-it("comes to the friend, then the fixer, then the ripperdoc, and is over in good time", async () => {
+it("comes to one of them and then the next, and is over in good time", async () => {
   const RUNS = 600;
-  const ROLES = ["friend", "fixer", "ripperdoc"] as const;
+  const ROLES = ["friend", "fixer", "ripperdoc", "landlord", "old_flame"] as const;
   const started = ROLES.map((): number[] => []);
   const over = ROLES.map((): number[] => []);
   for (let seed = 1; seed <= RUNS; seed += 1) {
@@ -36,7 +36,7 @@ it("comes to the friend, then the fixer, then the ripperdoc, and is over in good
     const { situations } = await loadLife(CAMPAIGN_ID);
     const first = ROLES.map(() => Infinity);
     const last = ROLES.map(() => Infinity);
-    for (let day = 1; day <= 40 && last.includes(Infinity); day += 1) {
+    for (let day = 1; day <= 60 && last.includes(Infinity); day += 1) {
       const live = day === 1 ? situations : (db.situations as unknown as LifeSituation[]);
       const memories = db.events.filter((e) => e.type === "people_remember");
       await runWorldTick({

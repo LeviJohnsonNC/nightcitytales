@@ -46,16 +46,19 @@ describe("coming to trust somebody", () => {
       for (const b of ORDINARY) if (a !== b) expect(stepFor([a, b])).toBe("trust");
   });
 
-  it("goes to the end with three of them, part of the way with a stranger, and nobody else yet", () => {
-    expect(["friend", "met", "enemy", "fixer", "ripperdoc", undefined].map(furthestWith)).toEqual([
-      ...["family", "trust", null, "family", "family", null],
-    ]);
+  it("goes to the end with five of them, part of the way with a stranger, and nobody else yet", () => {
+    expect(
+      ["friend", "met", "enemy", "fixer", "ripperdoc", "landlord", "old_flame", undefined].map(
+        furthestWith,
+      ),
+    ).toEqual([...["family", "trust", null, "family", "family", "family", "family", null]]);
     expect(stepFor(MOMENTS, "trust")).toBe("trust");
     expect(troubleFrom("friend")).toBeLessThanOrEqual(3);
     // One at a time, so the first two weeks have one person in them and then another.
-    const [fixer, doc] = [troubleFrom("fixer")!, troubleFrom("ripperdoc")!];
-    expect(fixer).toBeGreaterThan(troubleFrom("friend")!);
-    expect(doc).toBeGreaterThan(fixer);
+    const from = (["friend", "fixer", "ripperdoc", "landlord", "old_flame"] as const).map((r) =>
+      troubleFrom(r)!,
+    );
+    expect(from).toEqual([...new Set(from)].sort((a, b) => a - b));
     expect(troubleFrom("enemy")).toBeNull();
   });
 
@@ -127,10 +130,12 @@ describe("coming to trust somebody", () => {
       return favour.what;
     });
     expect(whats).toEqual(["patch", "look", "look", "come"]);
-    // Two of them do it for who they are, and it does not matter what they are good at.
+    // Four of them do it for who they are, and it does not matter what they are good at.
     for (const [role, what] of [
       ["fixer", "call"],
       ["ripperdoc", "chair"],
+      ["landlord", "cover"],
+      ["old_flame", "evening"],
     ] as const)
       for (const good of ["sawbones", "trigger", "wirehead", "bruiser"] as const) {
         const favour = favourFor(good, "Ana", role);
@@ -146,10 +151,12 @@ describe("coming to trust somebody", () => {
 
 describe("what stays once they are family", () => {
   it("is said in words, by who they are, and by nobody who has nothing to leave", () => {
-    const said = (["friend", "fixer", "ripperdoc"] as const).map((r) => staysSays(r, "Ana")!);
+    const said = (["friend", "fixer", "ripperdoc", "landlord", "old_flame"] as const).map((r) =>
+      staysSays(r, "Ana")!,
+    );
     said.forEach(plain);
     for (const s of said) expect(s).not.toMatch(/\d/);
-    expect(new Set(said).size).toBe(3);
+    expect(new Set(said).size).toBe(5);
     expect([staysSays("enemy", "Ana"), staysSays("met", "Ana")]).toEqual([null, null]);
   });
 });

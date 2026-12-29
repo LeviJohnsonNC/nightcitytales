@@ -95,6 +95,26 @@ describe("when they have opened up for the player", () => {
       expect(usual.clockAfter.day).toBeGreaterThan(plan.clockAfter.day);
     }
   });
+  it("takes the lighter of two rolls for somebody who has a person to hold on to", () => {
+    const dice = () => {
+      const faces = [0.95, 0.95, 0.1, 0.1];
+      let n = 0;
+      return () => faces[n++ % 4]!;
+    };
+    const plain = planCyberwareInstall({ ...at, ...on, disposition: 1, rng: dice() });
+    const steady = planCyberwareInstall({
+      ...at,
+      ...on,
+      disposition: 1,
+      rng: dice(),
+      steady: true,
+    });
+    const [was] = plain.humanityRolls;
+    expect(steady.humanityRolls[0]!.total).toBeLessThan(was!.total);
+    expect(steady.humanityRolls[0]!.heavier).toBeGreaterThan(steady.humanityRolls[0]!.total);
+    expect(steady.humanity.humanityCurrent).toBeGreaterThan(plain.humanity.humanityCurrent);
+    expect(steady.cost).toBe(plain.cost);
+  });
   it("is no way in for somebody they will not see at all", () => {
     expect(() => planCyberwareInstall({ ...at, ...on, disposition: -3, waiting: true })).toThrow();
   });

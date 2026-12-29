@@ -15,7 +15,7 @@ import type { Asking, HudPerson } from "./hud/PeopleStrip";
 const KICKER = "font-mono text-[11px] uppercase tracking-[0.18em] text-text-dim";
 
 export function FriendSection({ page, asking }: { page: FriendPage; asking?: Asking | undefined }) {
-  const { been, offer, hint, now, stays } = page;
+  const { been, offer, hint, now, stays, knows, heard } = page;
   const said = asking?.said?.key === page.key ? asking.said : null;
   return (
     <div className="space-y-4 pt-3">
@@ -43,6 +43,25 @@ export function FriendSection({ page, asking }: { page: FriendPage; asking?: Ask
                 <span className="num shrink-0 text-xs text-muted-foreground">Day {day}</span>
               </li>
             ))}
+          </ul>
+        </div>
+      )}
+      {(knows.length > 0 || heard) && (
+        <div className="space-y-1.5">
+          <p className={KICKER}>Who else they know</p>
+          <ul className="space-y-1.5">
+            {knows.map(({ who, says, bad, hint: put }) => (
+              <li key={who} className="text-sm">
+                <span className={cn(bad && "text-ember")}>{says}</span>
+                {put && <span className="block text-muted-foreground">{put}</span>}
+              </li>
+            ))}
+            {heard && (
+              <li className="flex items-baseline justify-between gap-3 text-sm">
+                <span>{heard.says}</span>
+                <span className="num shrink-0 text-xs text-muted-foreground">Day {heard.day}</span>
+              </li>
+            )}
           </ul>
         </div>
       )}

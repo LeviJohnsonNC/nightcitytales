@@ -8,7 +8,9 @@ import {
   isTheirs,
   nightDocs,
   nightFixers,
+  nightFlames,
   nightFriends,
+  nightLandlords,
   nightsWith,
   ownOf,
   readTheirId,
@@ -42,7 +44,9 @@ const some = (night: 1 | 2, name: string, most: number): Story[] =>
 
 const EVERY = [
   ...nightFriends.flatMap((name) => ([1, 2] as const).map((n) => [name, n] as const)),
-  ...[...nightFixers, ...nightDocs].map((name) => [name, 1] as const),
+  ...[...nightFixers, ...nightDocs, ...nightLandlords, ...nightFlames].map(
+    (name) => [name, 1] as const,
+  ),
 ];
 describe.each(EVERY)("%s, %i", (name, night) => {
   const all = some(night, name, 20);
@@ -96,8 +100,10 @@ it("is a job like any other to the rest of the game, and nobody is paid for it",
 });
 
 it("knows whose it is, how many they have, and what they would give the player", () => {
-  const all = [nightFriends, nightFixers, nightDocs] as const;
-  for (const [i, role] of (["friend", "fixer", "ripperdoc"] as const).entries()) {
+  const all = [nightFriends, nightFixers, nightDocs, nightLandlords, nightFlames] as const;
+  for (const [i, role] of (
+    ["friend", "fixer", "ripperdoc", "landlord", "old_flame"] as const
+  ).entries()) {
     expect(all[i]!.length).toBe(6);
     for (const name of all[i]!) {
       expect(whoseNight(name)).toBe(role);
@@ -114,7 +120,7 @@ it("is where that one works, when it is told, and nowhere it cannot be", () => {
     const id = theirId({ night: 1, seed: 7, tier: 0, friend, ...(place && { at: place }) });
     return theirStory(id)!.spots.find((s) => s.id === "home")!.placeKey;
   };
-  for (const name of [...nightFixers, ...nightDocs]) {
+  for (const name of [...nightFixers, ...nightDocs, ...nightLandlords]) {
     expect(at(name, "w9")).toBe("w9");
     expect(at(name, "nowhere")).toBe(at(name));
   }

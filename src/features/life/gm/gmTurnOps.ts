@@ -69,6 +69,7 @@ import { localForGm } from "../localWork";
 import { feeInWords, jobForGm } from "../lifeJob";
 import { callsBy, partnerNow, storyForGm } from "../lifeStory";
 import { closenessForGm, stateForGm } from "../friendOps";
+import { tiesForGm } from "@/features/campaign/ties";
 import { settleJobRoll } from "../lifeJobOps";
 import type { LifeProposedAction } from "../lifeResponse";
 import type { LifeTurnResult } from "../lifeTurn.server";
@@ -342,7 +343,16 @@ async function askFor(
         readsAs: p.seenAs ?? atWork(p.key)?.seenAs,
         standing: p.standing,
         tie: p.tie,
-        known: some(p.known, PACKET_BUDGET.npcKnown),
+        known: some(
+          [
+            ...withinBudget(p.known ?? [], PACKET_BUDGET.npcKnown),
+            ...tiesForGm(
+              bundle.ties,
+              bundle.npcs.find((n) => keyOf(n) === p.key),
+            ),
+          ],
+          PACKET_BUDGET.npcKnown + PACKET_BUDGET.ties,
+        ),
         guarded: p.guarded ? (true as const) : undefined,
         feelsAboutThem: p.disposition,
         hereTonight: atWork(p.key) ? ("yes" as const) : undefined,

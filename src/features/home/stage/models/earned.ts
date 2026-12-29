@@ -1330,6 +1330,438 @@ export const EARNED: Record<string, Make> = {
       },
     ][k.kind]?.();
   },
+  /** By whose it was, in the order of `engine/theirs/landlords.ts`. */
+  t_landlords(b, k) {
+    const body = enamel(k.color);
+    const card = matt("#ece6d6");
+    [
+      () => {
+        // The rules, laminated, with one more written in at the bottom.
+        b.box(0, 0.03, 0, 0.2, 0.08, 0.016, black, 0.005);
+        b.at(
+          0,
+          0,
+          0.016,
+          () => {
+            b.box(0, 0, 0, 0.18, 0.003, 0.24, card, 0.002);
+            b.box(0, -0.002, 0.2, 0.16, 0.001, 0.022, body, 0);
+            for (let i = 0; i < 6; i++) {
+              const z = 0.17 - i * 0.021;
+              b.drum(-0.07, -0.0022, z + 0.003, 0.0035, 0.001, black, { sides: 8 });
+              b.box(
+                0.008 - (i % 3) * 0.008,
+                -0.002,
+                z,
+                0.126 - (i % 3) * 0.016,
+                0.001,
+                0.005,
+                black,
+                0,
+              );
+            }
+            const pen = Array.from({ length: 24 }, (_, i): V3 => {
+              const t = i / 23;
+              return [-0.066 + t * 0.12, -0.0026, 0.026 + Math.sin(t * 31) * 0.007];
+            });
+            b.tube(pen, 0.0016, matt("#2f58b0"), { sides: 4 });
+            b.box(0, -0.0036, -0.002, 0.19, 0.001, 0.25, glass("#dfeaf0", 0.1), 0.002);
+          },
+          { tip: -13 },
+        );
+      },
+      () => {
+        // A one and a nine, in brass, and the envelope with the screws.
+        b.box(0, 0.03, 0, 0.24, 0.05, 0.022, wood("#3a2a20"), 0.006);
+        b.box(0, 0.034, 0.022, 0.21, 0.016, 0.17, wood("#4f7f62", "woodZ"), 0.006);
+        b.box(-0.045, 0.02, 0.05, 0.02, 0.012, 0.115, BRASS, 0.003);
+        b.at(-0.053, 0.02, 0.146, () => b.box(0, 0, 0, 0.026, 0.012, 0.014, BRASS, 0.003), {
+          roll: -34,
+        });
+        b.box(-0.045, 0.02, 0.044, 0.05, 0.012, 0.014, BRASS, 0.003);
+        const nine = Array.from({ length: 24 }, (_, i): V3 => {
+          const a = (i / 23) * Math.PI * 2;
+          return [0.045 + Math.sin(a) * 0.026, 0.018, 0.132 + Math.cos(a) * 0.028];
+        });
+        b.tube(nine, 0.0095, BRASS, { sides: 8, shut: true });
+        b.tube(
+          [
+            [0.071, 0.018, 0.132],
+            [0.07, 0.018, 0.095],
+            [0.058, 0.018, 0.062],
+            [0.03, 0.018, 0.05],
+          ],
+          0.0095,
+          BRASS,
+          { sides: 8 },
+        );
+        b.at(0.03, -0.055, 0, () => b.box(0, 0, 0, 0.11, 0.065, 0.005, card, 0.001), { spin: 14 });
+        for (const [x, long] of [
+          [-0.05, 0.02],
+          [-0.075, 0.02],
+          [-0.1, 0.036],
+        ] as const)
+          b.at(x, -0.05, 0.005, () => {
+            b.drum(0, 0, 0, 0.0065, 0.003, BRASS, { sides: 12 });
+            b.drum(0, 0, 0.003, 0.0026, long, BRASS, { sides: 8 });
+          });
+      },
+      () => {
+        // A pan, with a dent in it the size of a fist.
+        const iron = steel("#4a4a50", 0.45);
+        b.box(0, 0.05, 0, 0.16, 0.05, 0.02, wood("#5a4030"), 0.005);
+        b.at(
+          -0.03,
+          0.02,
+          0.128,
+          () => {
+            b.drum(0, 0, 0, 0.108, 0.006, iron, { sides: 34 });
+            b.lathe(
+              0,
+              0,
+              0,
+              [
+                [0.1, 0],
+                [0.118, 0.034],
+                [0.121, 0.034],
+                [0.108, 0],
+              ],
+              iron,
+              34,
+            );
+            b.cushion(0.028, 0.02, 0.004, 0.07, 0.064, 0.02, steel("#6c6c74", 0.5), 2);
+            b.cushion(0.028, 0.02, 0.011, 0.048, 0.044, 0.016, steel("#34343a", 0.4), 2);
+            b.at(0.112, 0, 0.026, () => b.box(0.045, 0, 0, 0.1, 0.022, 0.012, body, 0.005), {
+              roll: -9,
+            });
+            b.ball(0.19, 0, 0.04, 0.007, black);
+          },
+          { tip: 78 },
+        );
+      },
+      () => {
+        // A brass tag on a ring, with a number punched in it, on the desk it came from.
+        b.box(0, 0.02, 0, 0.19, 0.12, 0.02, wood("#3a2a20"), 0.006);
+        for (const s of TWICE) b.drum(s * 0.06, 0.03, 0.02, 0.005, 0.15, BRASS, { sides: 12 });
+        b.box(0, 0.03, 0.166, 0.136, 0.01, 0.01, BRASS, 0.003);
+        const ring = Array.from({ length: 16 }, (_, i): V3 => {
+          const a = (i / 16) * Math.PI * 2;
+          return [Math.sin(a) * 0.014, 0.024, 0.154 + Math.cos(a) * 0.014];
+        });
+        b.tube(ring, 0.0024, chrome, { sides: 6, shut: true });
+        b.at(
+          0,
+          0.022,
+          0.056,
+          () => {
+            b.box(0, 0, 0, 0.09, 0.006, 0.07, BRASS, 0.004);
+            b.box(0, 0, 0.068, 0.05, 0.006, 0.022, BRASS, 0.004);
+            b.box(0, -0.004, 0.046, 0.07, 0.001, 0.009, body, 0);
+            for (let i = 0; i < 8; i++)
+              b.box(
+                (i - 3.5) * 0.0088,
+                -0.0038,
+                0.02,
+                0.0044,
+                0.001,
+                0.014 - (i % 3) * 0.002,
+                black,
+                0,
+              );
+          },
+          { roll: 4 },
+        );
+      },
+      () => {
+        // A lease, on good paper, with a ribbon and a seal, paid up for good.
+        b.at(0.012, 0.03, 0, () => b.box(0, 0, 0, 0.19, 0.17, 0.004, matt("#d8c9ae"), 0.001), {
+          spin: 6,
+        });
+        b.at(
+          0,
+          0.02,
+          0.004,
+          () => {
+            b.box(0, 0, 0, 0.18, 0.16, 0.005, card, 0.001);
+            b.box(0, 0.06, 0.0052, 0.1, 0.01, 0.0006, black, 0);
+            for (let i = 0; i < 6; i++)
+              b.box(
+                -0.004 * (i % 2),
+                0.036 - i * 0.012,
+                0.0052,
+                0.14 - (i % 3) * 0.02,
+                0.003,
+                0.0006,
+                black,
+                0,
+              );
+            b.box(-0.07, 0, 0.0054, 0.014, 0.16, 0.0008, body, 0);
+            b.drum(0.05, -0.052, 0.005, 0.021, 0.006, enamel("#8e2030"), { sides: 20 });
+            b.drum(0.05, -0.052, 0.011, 0.014, 0.002, enamel("#a82c3e"), { sides: 6 });
+          },
+          { spin: -5 },
+        );
+        // The key to nowhere.
+        b.at(
+          -0.03,
+          -0.06,
+          0.012,
+          () => {
+            b.tube(
+              Array.from({ length: 14 }, (_, i): V3 => {
+                const a = (i / 14) * Math.PI * 2;
+                return [Math.sin(a) * 0.014, Math.cos(a) * 0.014, 0];
+              }),
+              0.0032,
+              BRASS,
+              { sides: 6, shut: true },
+            );
+            b.box(0.046, 0, -0.003, 0.064, 0.006, 0.006, BRASS, 0.002);
+            for (const x of [0.066, 0.076])
+              b.box(x, -0.008, -0.003, 0.005, 0.014, 0.006, BRASS, 0.001);
+          },
+          { spin: 18 },
+        );
+      },
+      () => {
+        // A bar glass, upside down so that you can read the bottom of it.
+        b.box(0, 0, 0, 0.17, 0.17, 0.014, wood("#5a2f22"), 0.005);
+        b.box(0, 0, 0.014, 0.13, 0.13, 0.004, cloth(k.color), 0.002);
+        b.lathe(
+          0,
+          0,
+          0.018,
+          [
+            [0.05, 0],
+            [0.052, 0.003],
+            [0.04, 0.13],
+            [0.036, 0.137],
+            [0, 0.137],
+          ],
+          glass("#dfeaf0", 0.24),
+          28,
+        );
+        for (let i = 0; i < 10; i++) {
+          const a = (i / 10) * Math.PI * 2;
+          b.at(Math.sin(a) * 0.0475, Math.cos(a) * 0.0475, 0.04, () =>
+            b.box(0, 0, 0, 0.004, 0.004, 0.06, glass("#ffffff", 0.3), 0.001),
+          );
+        }
+        const name = Array.from({ length: 20 }, (_, i): V3 => {
+          const t = i / 19;
+          return [-0.024 + t * 0.048, Math.sin(t * 23) * 0.008, 0.156];
+        });
+        b.tube(name, 0.0013, matt("#ffffff"), { sides: 4 });
+      },
+    ][k.kind]?.();
+  },
+  /** By whose it was, in the order of `engine/theirs/flames.ts`. */
+  t_flames(b, k) {
+    const body = enamel(k.color);
+    const card = matt("#ece6d6");
+    [
+      () => {
+        // Half of a pear, in brass, with its flat side out.
+        b.box(0, 0.01, 0, 0.13, 0.1, 0.024, wood("#3a2a20"), 0.006);
+        plate(b, -0.041, 0.002, 0.07);
+        b.at(0, 0.02, 0.026, () => {
+          b.lathe(
+            0,
+            0,
+            0,
+            [
+              [0, 0],
+              [0.034, 0.004],
+              [0.052, 0.03],
+              [0.053, 0.05],
+              [0.038, 0.088],
+              [0.024, 0.114],
+              [0.02, 0.132],
+              [0.01, 0.142],
+              [0, 0.143],
+            ],
+            BRASS,
+            30,
+          );
+          b.cushion(0, -0.05, 0.004, 0.08, 0.018, 0.1, steel("#e2c67a", 0.9), 2);
+          b.cushion(0, -0.0585, 0.034, 0.022, 0.006, 0.034, body, 2);
+          for (const s of TWICE) b.ball(s * 0.005, -0.061, 0.05, 0.004, black);
+          b.at(0, 0, 0.14, () => b.drum(0, 0, 0, 0.0034, 0.034, wood("#4a2f22"), { sides: 8 }), {
+            roll: 16,
+          });
+        });
+      },
+      () => {
+        // A battery, by itself, that isn't in anything.
+        b.box(0, 0, 0, 0.13, 0.09, 0.02, black, 0.006);
+        b.box(0, 0, 0.02, 0.1, 0.06, 0.003, cloth(k.color), 0.002);
+        for (const s of TWICE) b.box(s * 0.036, 0, 0.023, 0.012, 0.03, 0.016, chrome, 0.003);
+        b.at(
+          -0.05,
+          0,
+          0.054,
+          () => {
+            b.drum(0, 0, 0, 0.021, 0.07, black, { sides: 24 });
+            b.drum(0, 0, 0.07, 0.0212, 0.024, body, { sides: 24 });
+            b.drum(0, 0, 0.094, 0.018, 0.003, chrome, { sides: 24 });
+            b.drum(0, 0, 0.097, 0.007, 0.006, BRASS, { sides: 14 });
+            b.box(0, -0.0212, 0.024, 0.02, 0.001, 0.004, card, 0);
+            b.box(0, -0.0212, 0.016, 0.004, 0.001, 0.02, card, 0);
+          },
+          { roll: 90 },
+        );
+      },
+      () => {
+        // Two tickets, never clipped, stood up side by side.
+        b.box(0, 0.01, 0, 0.17, 0.06, 0.022, wood("#5a4030"), 0.006);
+        for (const s of TWICE)
+          b.at(
+            s * 0.036,
+            0.008 - s * 0.006,
+            0.018,
+            () => {
+              b.box(0, 0, 0, 0.064, 0.002, 0.13, s < 0 ? card : matt("#dccfae"), 0.001);
+              b.box(0, -0.0016, 0.104, 0.064, 0.001, 0.02, body, 0);
+              for (const z of [0.08, 0.068, 0.056])
+                b.box(-0.006, -0.0016, z, 0.044, 0.001, 0.004, black, 0);
+              for (let i = 0; i < 7; i++)
+                b.box((i - 3) * 0.0088, -0.0016, 0.034, 0.0042, 0.001, 0.0016, black, 0);
+              for (let i = 0; i < 9; i++)
+                b.box(
+                  (i - 4) * 0.0058,
+                  -0.0016,
+                  0.01,
+                  i % 3 ? 0.0014 : 0.003,
+                  0.001,
+                  0.018,
+                  black,
+                  0,
+                );
+            },
+            { tip: -9, roll: s * 3 },
+          );
+      },
+      () => {
+        // An arm, up on its elbow, that nobody needs yet.
+        const joint = steel("#8d949c", 0.6);
+        b.drum(0, 0.01, 0, 0.066, 0.016, black, { sides: 26 });
+        b.drum(0, 0.01, 0.016, 0.03, 0.026, joint, { sides: 20 });
+        b.lathe(
+          0,
+          0.01,
+          0.038,
+          [
+            [0.024, 0],
+            [0.036, 0.018],
+            [0.039, 0.06],
+            [0.031, 0.12],
+            [0.022, 0.15],
+            [0, 0.151],
+          ],
+          body,
+          24,
+        );
+        for (const z of [0.066, 0.13])
+          b.drum(0, 0.01, z, 0.0405 - (z > 0.1 ? 0.004 : 0), 0.005, BRASS, { sides: 24 });
+        b.drum(0, 0.01, 0.186, 0.019, 0.016, joint, { sides: 18 });
+        b.cushion(0, 0.01, 0.198, 0.062, 0.03, 0.06, body, 2.6);
+        for (const [x, long, roll] of [
+          [-0.023, 0.042, -8],
+          [-0.008, 0.052, -3],
+          [0.008, 0.049, 3],
+          [0.022, 0.037, 9],
+        ] as const)
+          b.at(
+            x,
+            0.01,
+            0.25,
+            () => {
+              b.drum(0, 0, 0, 0.007, long * 0.55, body, { sides: 12 });
+              b.ball(0, 0, long * 0.55, 0.0074, joint);
+              b.at(
+                0,
+                0,
+                long * 0.55,
+                () => b.drum(0, 0, 0, 0.0063, long * 0.45, body, { sides: 12 }),
+                {
+                  tip: 22,
+                },
+              );
+            },
+            { roll },
+          );
+        b.at(0.03, 0.006, 0.216, () => b.drum(0, 0, 0, 0.0078, 0.036, body, { sides: 12 }), {
+          roll: 42,
+        });
+      },
+      () => {
+        // A list, on a clip, with every line of it crossed off, and some glitter.
+        b.box(0, 0.03, 0, 0.12, 0.07, 0.014, black, 0.005);
+        b.at(
+          0,
+          0,
+          0.014,
+          () => {
+            b.box(0, 0.004, 0, 0.13, 0.005, 0.2, wood("#7a5a3a"), 0.003);
+            b.box(0, 0, 0.008, 0.112, 0.002, 0.172, card, 0.001);
+            b.box(0, -0.003, 0.178, 0.05, 0.01, 0.018, chrome, 0.004);
+            for (let i = 0; i < 9; i++) {
+              const z = 0.16 - i * 0.0172;
+              const w = [0.07, 0.05, 0.08, 0.06, 0.074, 0.044, 0.066, 0.056, 0.08][i]!;
+              b.box(-0.044 + w / 2, -0.0016, z, w, 0.001, 0.004, black, 0);
+              b.at(
+                -0.044 + w / 2,
+                -0.0024,
+                z + 0.002,
+                () => b.box(0, 0, 0, w + 0.014, 0.001, 0.0022, body, 0),
+                {
+                  roll: i % 2 ? 2 : -3,
+                },
+              );
+            }
+          },
+          { tip: -14 },
+        );
+        const sparks = ["#ff5fd0", "#ffd24a", "#7fe0ff"];
+        for (let i = 0; i < 14; i++)
+          b.at(Math.sin(i * 2.4) * 0.075, -0.045 + Math.cos(i * 3.1) * 0.02, 0, () =>
+            b.box(0, 0, 0, 0.004, 0.004, 0.001, enamel(sparks[i % 3]!), 0),
+          );
+      },
+      () => {
+        // A kitchen clock that somebody has stopped.
+        b.box(0, 0.02, 0, 0.12, 0.07, 0.02, body, 0.006);
+        b.at(
+          0,
+          0.02,
+          0.115,
+          () => {
+            b.drum(0, 0, -0.018, 0.094, 0.034, body, { sides: 40 });
+            b.drum(0, 0, 0.0162, 0.082, 0.001, card, { sides: 40 });
+            for (let i = 0; i < 12; i++) {
+              const a = (i / 12) * Math.PI * 2;
+              b.at(
+                Math.sin(a) * 0.069,
+                Math.cos(a) * 0.069,
+                0.0173,
+                () => b.box(0, 0, 0, 0.004, i % 3 ? 0.009 : 0.017, 0.0008, black, 0),
+                { spin: (-a * 180) / Math.PI },
+              );
+            }
+            for (const [turn, long, wide] of [
+              [340, 0.04, 0.006],
+              [120, 0.062, 0.0042],
+            ] as const)
+              b.at(0, 0, 0.0184, () => b.box(0, long / 2 - 0.006, 0, wide, long, 0.001, black, 0), {
+                spin: -turn,
+              });
+            b.drum(0, 0, 0.0184, 0.006, 0.004, BRASS, { sides: 14 });
+            b.drum(0, 0, 0.022, 0.083, 0.002, glass("#dfeaf0", 0.08), { sides: 40 });
+          },
+          { tip: 82 },
+        );
+      },
+    ][k.kind]?.();
+  },
   t_key(b, k) {
     b.box(0, 0.01, 0.06, 0.09, 0.02, 0.05, wood("#5a4030"), 0.005);
     b.tube(

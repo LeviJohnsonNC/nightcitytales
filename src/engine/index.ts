@@ -31,6 +31,7 @@ export * from "./you";
 export * from "./readBack";
 export * from "./wants";
 export * from "./closer";
+export * from "./ties";
 export * from "./turning";
 export * from "./startingLife";
 export * from "./roleLifepath";

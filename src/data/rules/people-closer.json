@@ -1,13 +1,15 @@
 {
   "houseRule": true,
   "note": "How somebody comes to trust the player, and what they do for them once they do. Not a second dial for how they feel: a moment is something that happened, counted once, and a step is how many of them there have been. Only the roles listed go all the way. Somebody met by chance goes as far as `met` says.",
-  "roles": ["friend", "fixer", "ripperdoc"],
+  "roles": ["friend", "fixer", "ripperdoc", "landlord", "old_flame"],
   "trouble": {
     "note": "The first day somebody's own story is certain to start, by role. From then on each part of it comes on its day, whatever the dice said.",
     "from": {
       "friend": 2,
       "fixer": 5,
-      "ripperdoc": 8
+      "ripperdoc": 8,
+      "landlord": 11,
+      "old_flame": 14
     }
   },
   "steps": {
@@ -73,7 +75,7 @@
     "note": "What somebody who trusts the player does for them, by what they are good at. Once in this many days, and each through something the game already does.",
     "every": 7,
     "roles": {
-      "note": "What somebody does because of who they are to the player, whatever they are good at. `call`: `segments` off whichever gang or firm is nearest to coming for the player. `chair`: what a fight left them with put right on the spot for nothing, and with nothing to put right, no days lost the next time they have something fitted.",
+      "note": "What somebody does because of who they are to the player, whatever they are good at. `call`: `segments` off whichever gang or firm is nearest to coming for the player. `chair`: what a fight left them with put right on the spot for nothing, and with nothing to put right, no days lost the next time they have something fitted. `cover`: whoever is nearest to turning up on the player, or failing that a promise or a debt with a day on it, put off by `days`, and no one thing twice. Never the rent: a week off every week is no rent. `evening`: `humanity` back, past what nights at home can do, and never more than chrome has taken.",
       "fixer": {
         "what": "call",
         "name": "Have {name} make a call",
@@ -88,6 +90,22 @@
         "says": "{name} opens after hours. What a fight left you with gets put right for nothing. With nothing to put right, the next thing {name} fits costs you no days.",
         "minutes": 60,
         "gm": "will open after hours and put right whatever a fight left the player with, for nothing, or sit up with them the next time something is fitted so that it costs them no days"
+      },
+      "landlord": {
+        "what": "cover",
+        "name": "Have {name} say you're out",
+        "says": "Nobody of that name lives here, says {name}, to whoever is asking. Somebody coming for you, or something you owe by a certain day, waits another week. Not the rent. {name} knows where you live.",
+        "minutes": 10,
+        "days": 7,
+        "gm": "will tell whoever comes asking that nobody of the player's name lives there, which puts off somebody coming for them, or something they owe by a certain day, for a week, and never the rent"
+      },
+      "old_flame": {
+        "what": "evening",
+        "name": "Spend an evening with {name}",
+        "says": "{name} knew you before most of it was metal, and an evening with them brings some of that back. It's worth more Humanity than a night at home, and it goes past what home can do. It takes the evening.",
+        "minutes": 240,
+        "humanity": 4,
+        "gm": "will spend an evening with the player doing something ordinary the two of them used to do, as old friends, which brings back some of the person they were before the chrome"
       }
     },
     "sawbones": {
@@ -124,15 +142,17 @@
     "note": "When somebody asks the player along on a night of their own: days after they would bleed for the player, and days between the first and the second, however the first one went. `each` is how many somebody has, by who they are, and `apart` the days between one of these and the next, whoever asks. `passed` is what being told no does to how they feel.",
     "first": 2,
     "second": 8,
-    "each": { "friend": 2, "fixer": 1, "ripperdoc": 1 },
+    "each": { "friend": 2, "fixer": 1, "ripperdoc": 1, "landlord": 1, "old_flame": 1 },
     "apart": 4,
     "passed": -1
   },
   "stays": {
-    "note": "What the player has for good from somebody who is family, as they read it. The friend's is `skirmish.json`'s `learned`, the ripperdoc's its `kick`, and the fixer's is one way round something on every job, found before they have started.",
+    "note": "What the player has for good from somebody who is family, as they read it. The friend's is `skirmish.json`'s `learned`, the ripperdoc's its `kick`, the fixer's is one way round something on every job, found before they have started, the landlord's is what losing a fight costs (`lifeLoss`), unless it was the police, and the old flame's is Humanity Loss rolled twice for anything fitted, with the lighter roll kept.",
     "friend": "What {name} showed you is yours now, with or without them. You can do it once in any fight.",
     "fixer": "{name} asks around before you do. Every job you take, you start out knowing one way round something.",
-    "ripperdoc": "There is something of {name}'s in your chest now. Once in any fight, when it ought to put you down, it doesn't."
+    "ripperdoc": "There is something of {name}'s in your chest now. Once in any fight, when it ought to put you down, it doesn't.",
+    "landlord": "You're one of {name}'s. When you lose a fight and get left there, the building comes and fetches you home, with what was in your pockets still in them. They can't do anything about the police.",
+    "old_flame": "{name} holds on to who you were. Anything you have fitted from now on, the Humanity it takes is rolled twice, and the lighter roll counts."
   },
   "laidUp": {
     "note": "Days in a bed for somebody who went down on the player's side: once somebody got them up or stopped the bleeding, and when the fight ended with them still on the floor.",

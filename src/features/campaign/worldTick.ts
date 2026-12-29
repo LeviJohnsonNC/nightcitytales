@@ -47,6 +47,7 @@ import { arcPeopleFor, dueForSure, overdueFoe, saveFiredBeat, situationForBeat }
 import type { Closeness } from "./closer";
 import { turnToday, upAndAbout } from "./friendState";
 import { acquaintanceOf, rememberDay } from "./people";
+import { wordToday, type Ties } from "./ties";
 
 /** The last in-world day the world was allowed to move. */
 export const WORLD_TICK_FLAG = "world_tick_day";
@@ -213,6 +214,8 @@ export type WorldTickInput = {
   /** Whoever had come to trust the player, and what their feelings might be about. */
   closer?: readonly Closeness[];
   memories?: readonly CampaignEvent[];
+  /** Which of them know each other, and what each has heard. */
+  ties?: Ties;
 };
 
 /**
@@ -231,6 +234,18 @@ export async function runWorldTick(input: WorldTickInput): Promise<WorldTickResu
 
   // Claimed before anything is rolled, so a second caller finds the day spent.
   await setCampaignFlag(input.campaignId, WORLD_TICK_FLAG, input.day as unknown as Json);
+
+  // Two of them talking to each other is not a thing that happens to the player, so it takes
+  // nobody's day.
+  const { ties, closer = [] } = input;
+  const word = ties && (await wordToday({ ...input, closer, ties }));
+  if (word?.by)
+    input = {
+      ...input,
+      npcs: input.npcs.map((n) =>
+        (n.npc_id ?? n.name) === word.who ? { ...n, disposition: n.disposition + word.by } : n,
+      ),
+    };
 
   // Somebody going over to the other side is the one thing that day.
   const turned = await turnToday({ closer: [], memories: [], ...input });

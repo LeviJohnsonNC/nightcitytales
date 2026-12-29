@@ -3,8 +3,8 @@
  *
  * Each goes through something the game already does: a medic's hands (`patchUp`), reading up on
  * the job they are on (`readUpOnJob`), somebody beside them before a fight starts
- * (`pendingFight` reads the row back), the clock of whoever is after them, or the ripperdoc's
- * chair. Asked again on fresh rows, like a place's favour, and refused in words when it would
+ * (`pendingFight` reads the row back), the clock of whoever is after them, the ripperdoc's
+ * chair, another day for whoever was coming, or some of what the chrome took. Asked again on fresh rows, like a place's favour, and refused in words when it would
  * be no use, which costs nothing. No React in here.
  */
 import {
@@ -28,6 +28,8 @@ import {
   staysSays,
   tickClock,
   CALL_SEGMENTS,
+  COVER_DAYS,
+  EVENING_HUMANITY,
   turningSays,
   type Favour,
   type GoodAt,
@@ -50,7 +52,8 @@ import {
   readInjury,
   setInjury,
 } from "@/features/campaign/injury";
-import { keyOf, knownAs, peopleRemember } from "@/features/campaign/people";
+import { keyOf, knownAs, peopleRemember, putOffMatter } from "@/features/campaign/people";
+import { knowsLines, lastHeard, type KnowsLine } from "@/features/campaign/ties";
 import { pressureFrom } from "@/features/campaign/pressure";
 import { homeTurf } from "@/features/campaign/you";
 import { downtimeView, recoveredVitals } from "@/features/downtime/downtimeModel";
@@ -63,6 +66,7 @@ import {
   listClocks,
   updateCampaignVitals,
   upsertClock,
+  upsertSituations,
   type CampaignNpc,
   type Json,
 } from "@/lib/backend";
@@ -72,7 +76,7 @@ import { moveClock } from "./lifeApplyOps";
 import { loadLife, type LifeBundle } from "./lifeBundleOps";
 import { onTheJob } from "./lifeJob";
 import { readUpOnJob } from "./lifeJobOps";
-import { ripperdocPractice } from "./lifeModel";
+import { ripperdocPractice, situationToUpsert } from "./lifeModel";
 import { askedBefore } from "./theirNight";
 import { callsBy, onTheStory } from "./lifeStory";
 
@@ -92,6 +96,9 @@ export type FriendPage = {
   stays: string | null;
   /** What is wrong just now: a hospital bed, or that they are about done with the player. */
   now: { says: string; bad: boolean } | null;
+  /** Who else of the player's people they know, and what they last heard about the player. */
+  knows: KnowsLine[];
+  heard: { says: string; day: number } | null;
 };
 
 const waitSays = (name: string, days: number) =>
@@ -127,6 +134,12 @@ export function offerOf(bundle: LifeBundle, friend: Closeness): FriendOffer | nu
     }
     if (favour.what === "call")
       return closestToThem(bundle) ? null : "Nobody is after you badly enough to be worth a call.";
+    if (favour.what === "cover")
+      return nearestToTheDoor(bundle, friend)
+        ? null
+        : "Nobody is coming for you, and there's nothing with a day on it that you haven't already put off.";
+    if (favour.what === "evening")
+      return missingOf(bundle.vitals) > 0 ? null : "There's nothing of you missing.";
     if (favour.what === "chair") {
       if (bundle.injury) return whyNotTheChair(bundle, name);
       return bundle.chairWaits === id
@@ -151,6 +164,60 @@ const closestToThem = ({ pressure }: Pick<LifeBundle, "pressure">) =>
     ({ clock, definition }) =>
       clock.filled > 0 && !clock.hidden && definition.factionId && definition.factionId !== "ncpd",
   ) ?? null;
+
+/** What chrome has taken that has not come back. */
+const missingOf = (v: Pick<LifeBundle["vitals"], "humanity_current" | "humanity_max">) =>
+  v.humanity_max - v.humanity_current;
+
+/** What is next to land on the player with a day on it: somebody coming for them, and failing
+ * that something they said they would do or owe. Nothing the same person has put off before,
+ * and nothing between the player and them: there is no saying you are out to somebody you
+ * have asked to say it. */
+function nearestToTheDoor(bundle: LifeBundle, { key, putOff }: Closeness) {
+  const { day } = bundle.clock;
+  const later = (due: number) => Math.max(due, day) + COVER_DAYS;
+  const coming = bundle.situations
+    .filter(
+      (s) =>
+        s.key.startsWith("grudge_") &&
+        s.status === "live" &&
+        typeof s.dueDay === "number" &&
+        s.npcKey !== key &&
+        !putOff.includes(s.key),
+    )
+    .sort((a, b) => a.dueDay! - b.dueDay!)[0];
+  if (coming) {
+    const who = bundle.npcs.find((n) => keyOf(n) === coming.npcKey)?.name;
+    const due = later(coming.dueDay!);
+    return {
+      about: coming.key,
+      due,
+      who: who ?? "Whoever it was",
+      says: `${who ?? "Somebody"} was asking for you`,
+      put: (campaignId: string) =>
+        upsertSituations(campaignId, [{ ...situationToUpsert(coming), dueDay: due }]),
+    };
+  }
+  const them = bundle.npcs.find((n) => keyOf(n) === key);
+  const owed = openMatters(peopleRemember(bundle), day)
+    .filter(
+      (m) =>
+        (m.kind === "promise" || m.kind === "you_owe") &&
+        m.due !== undefined &&
+        !putOff.includes(m.id) &&
+        !(them && isAbout(m, knownAs(them))),
+    )
+    .sort((a, b) => a.due! - b.due!)[0];
+  if (!owed) return null;
+  const due = later(owed.due!);
+  return {
+    about: owed.id,
+    due,
+    who: owed.name,
+    says: matterLine(owed),
+    put: (campaignId: string) => putOffMatter(campaignId, owed, day, due),
+  };
+}
 
 function whyNotCome(
   bundle: LifeBundle,
@@ -250,6 +317,8 @@ export function friendPage(bundle: LifeBundle, key: string): FriendPage | null {
           : stepName(friend.step),
     trusts: friend.step !== "know" && turning !== "turned" && turning !== "warned",
     now: stateOf(npc, bundle.clock.day),
+    knows: knowsLines(bundle.ties, npc, !!bundle.homeRoom),
+    heard: lastHeard(bundle.ties, npc),
     been: friend.had.map((h) => ({
       says: momentSays(h.moment, calledBy(friend.name)),
       day: h.day,
@@ -350,6 +419,19 @@ export async function callFriend(campaignId: string, key: string): Promise<Came>
       summary = `${name} says to come whenever you like. The next thing you have fitted costs you no days.`;
     }
     await file(summary);
+  } else if (offer.what === "cover") {
+    const it = nearestToTheDoor(bundle, friend);
+    if (!it) return { ok: false, reason: "Nobody is asking for you any more." };
+    await it.put(campaignId);
+    summary = `“Nobody of that name lives here,” said ${name}. ${it.says}. That waits until day ${it.due} now.`;
+    await file(summary, { about: it.about });
+  } else if (offer.what === "evening") {
+    const { humanity_current: was, humanity_max: max } = bundle.vitals;
+    const back = Math.min(EVENING_HUMANITY, missingOf(bundle.vitals));
+    // The week is spent first, so a line that drops can never give the evening twice.
+    summary = `You had an evening with ${name}, and none of it was about work. ${back} Humanity back, now ${was + back}/${max}.`;
+    await file(summary);
+    await updateCampaignVitals(campaignId, { humanity_current: was + back });
   } else if (offer.what === "patch") {
     const now = await loadDowntime(campaignId);
     const { vitals } = now;

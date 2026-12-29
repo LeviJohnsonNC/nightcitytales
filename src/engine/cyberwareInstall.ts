@@ -165,6 +165,8 @@ export type HumanityRoll = {
   rolls: number[];
   divisor: number;
   total: number;
+  /** The heavier of the two, for somebody who has it rolled twice. */
+  heavier?: number;
 };
 
 /** Post-creation Humanity Loss, including RED's round-up `1d6/2` form. */
@@ -182,6 +184,15 @@ export function rollHumanityLoss(expression: string | null, rng: RNG): HumanityR
     divisor,
     total: Math.ceil(rolls.reduce((sum, value) => sum + value, 0) / divisor),
   };
+}
+
+/** Rolled twice, and the lighter one kept. */
+export function steadyHumanityLoss(expression: string | null, rng: RNG): HumanityRoll {
+  const [light, heavy] = [
+    rollHumanityLoss(expression, rng),
+    rollHumanityLoss(expression, rng),
+  ].sort((a, b) => a.total - b.total) as [HumanityRoll, HumanityRoll];
+  return { ...light, ...(expression && { heavier: heavy.total }) };
 }
 
 export function appointmentDelayDays(disposition: number): number | null {
@@ -232,6 +243,8 @@ export type PlanCyberwareInstallInput = {
   clock: GameClock;
   /** They have opened up for the player, who loses no days over it. */
   waiting?: boolean;
+  /** Somebody holds on to who they were, so what it takes is rolled twice (`stays`). */
+  steady?: boolean;
   rng: RNG;
 };
 
@@ -256,7 +269,7 @@ export function planCyberwareInstall(input: PlanCyberwareInstallInput): Cyberwar
     throw new Error(`${item.name} has an unsupported installation level: ${item.install}.`);
   }
   const humanityRolls = Array.from({ length: quantity }, () =>
-    rollHumanityLoss(item.humanityLossDice, input.rng),
+    (input.steady ? steadyHumanityLoss : rollHumanityLoss)(item.humanityLossDice, input.rng),
   );
   const humanity = applyCyberwareHumanityLoss(
     input.humanityCurrent,

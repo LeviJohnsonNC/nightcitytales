@@ -136,7 +136,7 @@ met by chance is a `campaign_npcs` row with `data.met` (`acquaintanceOf`): not o
 dossier, and left out of anything that reads the cast by role. How far the player and somebody have come is `engine/closer.ts` over `people-closer.json` (`houseRule: true`), measured by
 `campaign/closer.ts` off rows that are there anyway and written once (`grew_closer`); what a trusted friend does once a week is
 `life/friendOps.ts` ([how](docs/one-gm.md), "Somebody who trusts them"). It is a count of things that happened, not a feeling, the GM
-never gives it out, and no number of it is shown. What a fixer and a ripperdoc do is by who they are (`favours.roles`). The friend's, the fixer's and the ripperdoc's own nights are big jobs in `engine/theirs/`
+never gives it out, and no number of it is shown. What the fixer, ripperdoc, landlord and old flame do is by who they are (`favours.roles`), and which of the five know each other is `engine/ties.ts` (drawn from the campaign's id: changing any list in `people-ties.json` redraws it for campaigns in play). Their own nights are big jobs in `engine/theirs/`
 (`theirId`, rebuilt from the id like the generated ones, so the same rule holds: add to the ends of lists). `life/theirNight.ts` says when one is asked, `Story.brings` makes who
 asked the partner in it, an ending marked `there` is what makes family, and nobody but the owner's own play should tell the owner what is in them.
 Who is laid up in a bed and who is turning on the player is `campaign/friendState.ts`

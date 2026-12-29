@@ -482,8 +482,16 @@ async function settle(
   };
   const outside =
     !fight.room && ((fight.fight.ground?.at ?? "here") !== "here" || !!ownGround(fight.at));
-  const loss = result.ending === "lost" ? lifeLoss(fight.fight, vitals.eurobucks, outside) : null;
-  const to = loss?.to ? nearestWithTag(fight.at, loss.to, { limit: 1 })[0]?.key : undefined;
+  const loss =
+    result.ending === "lost"
+      ? lifeLoss(fight.fight, vitals.eurobucks, outside, bundle.left.fetched?.from)
+      : null;
+  const to =
+    loss?.to === "home"
+      ? homeOf(bundle).at
+      : loss?.to
+        ? nearestWithTag(fight.at, loss.to, { limit: 1 })[0]?.key
+        : undefined;
   const wokeAt = to ?? fight.at;
   const hp = loss ? Math.max(1, vitals.hp_current) : vitals.hp_current;
   const after = fightAftermath({

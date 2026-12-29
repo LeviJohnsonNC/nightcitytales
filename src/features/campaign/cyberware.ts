@@ -45,6 +45,8 @@ export type RipperdocInstallInput = {
   practice?: string[];
   /** They have opened up for the player, who loses no days over it. */
   waiting?: boolean;
+  /** Who holds on to who the player was before any of it, if anybody does. */
+  steady?: string | undefined;
   requestId?: string;
   rng?: RNG;
 };
@@ -73,6 +75,7 @@ function rollJson(plan: CyberwareInstallPlan): Json {
       rolls: roll.rolls,
       divisor: roll.divisor,
       total: roll.total,
+      ...(roll.heavier !== undefined && { heavier: roll.heavier }),
     })),
     humanityBefore: plan.humanity.humanityBefore,
     humanityLost: plan.humanity.humanityLost,
@@ -154,6 +157,7 @@ export function prepareRipperdocInstall(input: RipperdocInstallInput): PreparedR
     phase: input.phase,
     clock: { day: input.campaign.day, minute: input.campaign.minute },
     ...(input.waiting && { waiting: true }),
+    ...(input.steady && { steady: true }),
     rng: input.rng ?? defaultRng,
   });
   const implants = plan.placements.map((placement, index) => ({
@@ -188,6 +192,9 @@ export function prepareRipperdocInstall(input: RipperdocInstallInput): PreparedR
       describeRipperdocResult(plan, input.ripperdoc.name) +
       (input.waiting
         ? `\n${input.ripperdoc.name} opened after hours for the player and sat up with them, which is why it cost no days.`
+        : "") +
+      (input.steady
+        ? `\nIt took less of them than it might have. ${input.steady} knew them before any of this, and has not let go of who that was.`
         : ""),
   };
   const used = loose ? { id: loose.id, left: loose.quantity - plan.brought } : null;

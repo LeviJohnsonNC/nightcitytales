@@ -6,7 +6,9 @@ import {
   isPlayersWord,
   nightDocs,
   nightFixers,
+  nightFlames,
   nightFriends,
+  nightLandlords,
   ownOf,
   whoseNight,
   WEAPONS,
@@ -45,7 +47,13 @@ type From = {
 /** What kind of thing it is, by whose it was. */
 const whichOf = (name: string) => {
   const role = whoseNight(name) ?? "friend";
-  const all = { friend: nightFriends, fixer: nightFixers, ripperdoc: nightDocs }[role];
+  const all = {
+    friend: nightFriends,
+    fixer: nightFixers,
+    ripperdoc: nightDocs,
+    landlord: nightLandlords,
+    old_flame: nightFlames,
+  }[role];
   return { role, kind: Math.max(0, all.indexOf(name)) };
 };
 export function givenFrom({ campaign, character, npcs, flags, ...from }: From): Given[] {

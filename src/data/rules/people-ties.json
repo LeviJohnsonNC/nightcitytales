@@ -1,0 +1,64 @@
+{
+  "houseRule": true,
+  "note": "Which of the player's own people know each other, and what comes of it (`engine/ties.ts`). `close` and `bad` are how many of each a campaign has, drawn from its own number and never stored. {a} and {b} are the two of them, whichever way round it is told. Neither says anything about it until one of them trusts the player. Word travels between two who are close, one piece of it a day: `heard` is what there is to hear and what it does to how they feel, no further up than `upTo` and no further down than `downTo`. Two with bad blood hear about it as well, and mind. It is mended by giving both of them a good evening at home on the same day, and from then on they are close.",
+  "roles": ["friend", "fixer", "ripperdoc", "landlord", "old_flame"],
+  "close": 2,
+  "bad": 1,
+  "upTo": 2,
+  "downTo": -1,
+  "heard": {
+    "bleed": { "close": 1, "bad": -1 },
+    "family": { "close": 1, "bad": 0 },
+    "turned": { "close": -1, "bad": 0 },
+    "dead": { "close": -1, "bad": 0 },
+    "mended": { "close": 1, "bad": 0 }
+  },
+  "says": {
+    "close": "{b} knows {a}. {why}",
+    "bad": "{b} won't be in a room with {a}. {why}",
+    "mended": "{b} and {a} are talking again, and that was you. {why}"
+  },
+  "why": {
+    "close": [
+      "They play cards on the first of the month, for matches, and have both been cheating for years.",
+      "They got stuck in a lift together for eleven hours once. Neither of them will say what about.",
+      "One of them once lent the other a car. It was a very good car.",
+      "They were in the same line for the same doctor, the winter there was only the one doctor.",
+      "They ring each other up when it rains, to complain about it.",
+      "They carried somebody down nine floors between them, in a blackout. They still send each other flowers on the day.",
+      "They learned to cook out of the same bad book, and argue about the soup.",
+      "Each of them has the other's spare key, and each of them has had to use it."
+    ],
+    "bad": [
+      "It was over a loan. It was so long ago that they've each got it down as the other's.",
+      "One of them gave the other's name to somebody with a badge. They'd had to give somebody's.",
+      "They went in on a bar together. It lasted nine days, and it had only the one till.",
+      "It was at a funeral, and it was about who'd stood where.",
+      "One of them said something about the other's mother. It was true, which hasn't helped.",
+      "They each say the other one drove off."
+    ]
+  },
+  "word": {
+    "bleed": {
+      "close": "{b} heard from {a} what you've been to each other, and thinks better of you for it.",
+      "bad": "{b} heard how thick you are with {a}, and thinks less of you for it."
+    },
+    "family": {
+      "close": "{b} heard from {a} about that night, all of it.",
+      "bad": "{b} heard how far you'd go for {a}, and didn't say anything."
+    },
+    "turned": {
+      "close": "{b} has had {a}'s side of it.",
+      "bad": "{b} heard about you and {a}, and isn't surprised at {a}."
+    },
+    "dead": {
+      "close": "{b} went to say goodbye to {a}, and asked who had been there when it happened.",
+      "bad": "{b} heard that {a} is dead, and went very quiet."
+    },
+    "mended": {
+      "close": "{b} rang {a} the next day. They'd each been about to.",
+      "bad": ""
+    }
+  },
+  "hint": "Have {b} and {a} over on the same day, and make it a good evening for both of them."
+}

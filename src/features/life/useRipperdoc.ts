@@ -45,6 +45,8 @@ export type RipperdocQuote = {
   recoveryDays: number;
   /** They have opened up for the player, so it costs no days. */
   waiting: boolean;
+  /** Whoever it is that has what it takes rolled twice for them. */
+  steady: string | null;
   available: boolean;
   reason: string | null;
 };
@@ -96,6 +98,7 @@ export function quoteCyberware(bundle: LifeBundle, itemId: string): RipperdocQuo
       : (RIPPERDOC_RULES.recoveryDays[item.install as keyof typeof RIPPERDOC_RULES.recoveryDays] ??
         0),
     waiting,
+    steady: bundle.left.steady?.from ?? null,
     available: reason === null,
     reason,
   };
@@ -126,6 +129,7 @@ export function useRipperdoc(bundle: LifeBundle, narrate: (facts: string) => Pro
           itemId,
           waiting: waitsFor(bundle, ripperdoc),
           practice: practiceOf(bundle),
+          steady: bundle.left.steady?.from,
         });
       }
       return commitRipperdocInstall(pendingInstall.current);
