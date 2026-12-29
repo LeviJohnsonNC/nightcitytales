@@ -19,7 +19,7 @@ import {
   type CombatantData,
 } from "@/features/play/encounterModel";
 import type { FullCampaign, FullCharacter, Json } from "@/lib/backend";
-import { openFight, type KnownBeside } from "./fightState";
+import { openFight, type KnownBeside, type Taught } from "./fightState";
 
 export async function beginFight(input: {
   full: FullCampaign;
@@ -33,7 +33,14 @@ export async function beginFight(input: {
   /** Who got the jump on whom, when somebody did. */
   jump?: "first" | "late" | undefined;
   /** What a story's own fight is about, and who does as the player says in it. */
-  about?: { plan?: PlanNow | null; mate?: string; known?: readonly KnownBeside[] } | undefined;
+  about?:
+    | {
+        plan?: PlanNow | null;
+        mate?: string;
+        known?: readonly KnownBeside[];
+        learned?: Taught | null;
+      }
+    | undefined;
 }): Promise<LiveEncounter> {
   const { full, character, scene, goal, roleEffects, jump, about } = input;
   const { vitals, inventory, cyberware, flags } = full;
@@ -77,6 +84,7 @@ export async function beginFight(input: {
     ...(about?.plan && { plan: about.plan }),
     ...(about?.mate && { mate: about.mate }),
     ...(about?.known && { known: about.known }),
+    ...(about?.learned && { learned: about.learned }),
     profiles: new Map(actors.flatMap((a) => (a.profile ? [[a.id, a.profile] as const] : []))),
     toKill: goal === "kill",
   }) as unknown as Json;

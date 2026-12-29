@@ -66,7 +66,7 @@ import type { AgentCallSignal } from "../lifeAgentCall";
 import { onLiveState, type LifeBundle, type TurnOptions } from "../lifeBundleOps";
 import type { LifeContext } from "../lifeContext";
 import { localForGm } from "../localWork";
-import { jobForGm } from "../lifeJob";
+import { feeInWords, jobForGm } from "../lifeJob";
 import { callsBy, partnerNow, storyForGm } from "../lifeStory";
 import { closenessForGm, stateForGm } from "../friendOps";
 import { settleJobRoll } from "../lifeJobOps";
@@ -432,7 +432,7 @@ async function askFor(
           title: wire.title,
           broker: wire.brokerName,
           brokerId: wire.brokerKey,
-          pays: `${wire.payout}eb`,
+          pays: feeInWords(wire.payout),
           asks: wire.ask,
           pitch: `${wire.brokerLine}\n${wire.pitch}`,
           where: wire.placeName ? `${wire.placeName}, ${wire.district}` : wire.district,
@@ -448,7 +448,7 @@ async function askFor(
           title: hookOnTable.title,
           broker: hookOnTable.brokerName,
           brokerId: hookOnTable.brokerKey,
-          pays: `${hookOnTable.payout}eb`,
+          pays: feeInWords(hookOnTable.payout),
           asks: hookOnTable.ask,
           answerBy:
             hookOnTable.dueDay !== undefined

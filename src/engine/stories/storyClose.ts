@@ -29,6 +29,8 @@ export type StoryEnd = {
   title: string;
   after: string[];
   news?: StoryNews;
+  /** It was somebody's own night, and the player was there for it. */
+  there?: true;
   /** Whoever came along went home, and nobody died who had not come at them. */
   home?: true;
 };
@@ -56,6 +58,7 @@ export function closeStory(
     story: {
       id: ending.id,
       title: ending.title,
+      ...(ending.there && { there: true as const }),
       after: allOf(ending.after, now).map((a) => a.is),
       ...(news && { news: { headline: news.headline, deck: news.deck } }),
       keeps: allOf(ending.keeps ?? [], now).flatMap(({ who, by, is }) => {

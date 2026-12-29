@@ -277,6 +277,8 @@ export type Skirmish = {
   mate?: Mate;
   /** Whoever would bleed for the player, and whether the two of them have done what they do. */
   pair?: { id: string; used?: true; busy?: true };
+  /** What somebody once showed the player how to do, who that was, and whether it is spent. */
+  learned?: { as: FriendRole; from: string; used?: true };
   /** Whoever has something to say while it goes on, what they have said, and when they last did. */
   voices?: Voice[];
   said?: string[];
@@ -404,6 +406,7 @@ export type SkirmishEvent =
   | { type: "lost"; id: string; left?: true }
   | { type: "staunch"; id: string; targetId: string }
   /** Two of them at once. What they do comes after it. */
+  | { type: "learned"; id: string; as: FriendRole; from: string; targetId?: string }
   | { type: "pair"; id: string; withId: string; as: FriendRole; targetId?: string }
   /** Somebody says something. */
   | { type: "word"; id: string; line: string }
@@ -638,6 +641,8 @@ export type SkirmishAction =
   | { kind: "help"; targetId: string }
   /** What two of them do together, on somebody where there is anybody to do it to. */
   | { kind: "pair"; targetId?: string }
+  /** What somebody showed them how to do, whether or not they are here. */
+  | { kind: "learned"; targetId?: string }
   /** Whoever came with them does it instead. */
   | { kind: "mate"; does: MateAction }
   | { kind: "end" };

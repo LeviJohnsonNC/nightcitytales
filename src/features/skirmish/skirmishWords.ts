@@ -14,7 +14,7 @@ import { bladeOf, grenadeOf, gunOf, roundOf } from "@/engine/skirmish";
 import { crowdLine } from "@/engine/bystanders";
 import { goalSaid, thing } from "./goalWords";
 import { nameOf } from "./skirmishCast";
-import { INJURY, pairOf } from "./skirmishGear";
+import { INJURY, learnedOf, pairOf } from "./skirmishGear";
 import { thingName } from "./roomModel";
 import { placeOf } from "./skirmishPlaces";
 
@@ -148,6 +148,10 @@ export function wordsFor(events: SkirmishEvent[], after: Skirmish): string[] {
       case "pair":
         return [
           `You and ${whom(e.withId)}: ${pairOf(e.as).does(e.targetId ? whom(e.targetId) : "")}`,
+        ];
+      case "learned":
+        return [
+          `The way ${e.from} showed you: ${learnedOf(e.as).does(e.targetId ? whom(e.targetId) : "")}`,
         ];
       case "word":
         return [`${who(e.id)}: “${e.line}”`];

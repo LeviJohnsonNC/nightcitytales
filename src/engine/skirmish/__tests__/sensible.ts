@@ -82,6 +82,22 @@ export function sensible(s: Skirmish, { pairs = true, saves = true }: Habits = {
       if (best) return { kind: "pair", targetId: best.f.id };
     }
   }
+  if (s.learned) {
+    const how = s.learned.as;
+    if (how === "sawbones") {
+      if (you.hp < you.hpMax * 0.6 && can({ kind: "learned" })) return { kind: "learned" };
+    } else {
+      const worth = foes
+        .filter((f) => can({ kind: "learned", targetId: f.id }) && f.hp > 8)
+        .filter((f) =>
+          how === "bruiser"
+            ? s.actions === 1
+            : how !== "trigger" || (shotOdds(s, you, f)?.tenths ?? 0) <= 7,
+        )
+        .sort((a, b) => b.hp - a.hp)[0];
+      if (worth) return { kind: "learned", targetId: worth.id };
+    }
+  }
   const gun = gunIn(you);
   const shots = foes
     .flatMap((f) => {

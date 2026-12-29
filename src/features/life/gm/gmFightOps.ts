@@ -63,7 +63,7 @@ import {
 import { enterSceneCombat, stageScene } from "@/features/scenes/sceneOps";
 import { injuryLine, type LastingInjury } from "@/features/campaign/injury";
 import { castMemberFrom } from "@/features/campaign/castSeeding";
-import { besideIn } from "@/features/campaign/closer";
+import { besideIn, taughtBy } from "@/features/campaign/closer";
 import { hasTurned, layUp, upAndAbout, type LaidUp } from "@/features/campaign/friendState";
 import { acquaintanceOf, keyOf } from "@/features/campaign/people";
 import type { KnownBeside } from "@/features/skirmish/fightState";
@@ -73,6 +73,7 @@ import { notePlaceVisit } from "@/features/campaign/placeState";
 import { addToTally } from "@/features/campaign/tally";
 import { buryTheDead } from "@/features/campaign/theDead";
 import {
+  listCampaignEventsOfTypes,
   appendCampaignEvent,
   getCampaign,
   listCampaignEvents,
@@ -281,6 +282,7 @@ export async function startLifeFight(campaignId: string): Promise<void> {
       ...((plan || as) && { plan: { ...plan, as: { ...plan?.as, ...as } } }),
       ...(fight.mate && { mate: fight.mate }),
       ...(known.length && { known }),
+      learned: taughtBy(await listCampaignEventsOfTypes(campaignId, [LEDGER_EVENTS.jobSettled])),
     },
   );
 }

@@ -81,7 +81,9 @@ export function JobShell({
                 <span id="life-job" className="text-base font-bold">
                   {title}
                 </span>
-                <span className="num font-mono text-sm font-bold text-neon-pink">{pays}eb</span>
+                {pays > 0 && (
+                  <span className="num font-mono text-sm font-bold text-neon-pink">{pays}eb</span>
+                )}
                 {by && <span className="text-xs text-amber-400">{by}</span>}
               </span>
             </span>

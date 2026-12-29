@@ -94,6 +94,7 @@ function every(s: Skirmish, kind: SkirmishAction["kind"]): SkirmishAction[] {
     case "topple":
       return [...dangersOf(s.arena).keys()].map((coverId) => ({ kind, coverId }));
     case "pair":
+    case "learned":
       return [{ kind }, ...foes.map((f) => ({ kind, targetId: f.id }))];
     case "help":
       return s.order.map((targetId) => ({ kind, targetId }));
@@ -116,6 +117,7 @@ export function anything(s: Skirmish, rng: RNG): SkirmishAction {
     ...(s.items ? (["item", "item"] as const) : []),
     ...(s.mate ? (["mate", "mate", "mate"] as const) : []),
     ...(s.pair ? (["pair"] as const) : []),
+    ...(s.learned ? (["learned"] as const) : []),
     ...(s.goal?.work ? (["work", "work"] as const) : []),
     ...(s.order.some((id) => s.fighters[id]!.side === "you" && s.fighters[id]!.down)
       ? (["help"] as const)

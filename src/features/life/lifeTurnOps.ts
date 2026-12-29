@@ -18,6 +18,7 @@ import { travelTo } from "@/features/atlas/travel";
 import { currentAgentCall, resolveAgentCall } from "./lifeAgentCall";
 import { checkResolvedLine } from "./checkResult";
 import {
+  readTheirId,
   asksForLocalWork,
   clampActionMinutes,
   looksForWork,
@@ -437,10 +438,14 @@ export async function declineHook(bundle: LifeBundle, reason: string): Promise<v
   const { hook } = bundle;
   if (!hook || !(await passOnHook(bundle, reason))) return;
   const events = await listCampaignEvents(bundle.campaign.id);
-  await liveTurn({ ...bundle, events, hook: null }, `I turn the work down. ${reason}`.trim(), {
-    minutes: TIME_COSTS.conversation,
-    resolved: `The player DECLINED the offer "${hook.mission.title}". Let ${hook.offer.brokerName} react in character and move on. That job is gone; do not offer it again.`,
-  });
+  await liveTurn(
+    { ...bundle, events, hook: null },
+    `${hook.terms.basePayout ? "I turn the work down." : "I tell them not tonight."} ${reason}`.trim(),
+    {
+      minutes: TIME_COSTS.conversation,
+      resolved: `The player DECLINED the offer "${hook.mission.title}". Let ${hook.offer.brokerName} react in character and move on.${readTheirId(hook.missionId) ? " It was no job: it was a friend asking for the player, and they are going on their own." : ""} That job is gone; do not offer it again.`,
+    },
+  );
 }
 
 /**

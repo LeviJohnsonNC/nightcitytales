@@ -329,6 +329,9 @@ export type KnownBeside = {
   pair?: boolean;
 };
 
+/** What a friend showed the player how to do, and who that was. */
+export type Taught = { as: FriendRole; from: string };
+
 /** The start of one, on the map of the place, with whoever was there. */
 export function openFight(input: {
   character: FullCharacter;
@@ -354,6 +357,7 @@ export function openFight(input: {
   mate?: string;
   /** Whoever of the player's own side they know, by the key they have in the scene. */
   known?: readonly KnownBeside[];
+  learned?: Taught | null;
 }): SavedFight {
   const { arena, data, injury, ready, jump, plan, known = [] } = input;
   const actors = Object.values(input.state.combatants);
@@ -411,6 +415,7 @@ export function openFight(input: {
     ...(mate && { mate }),
     ...(close && { pair: keyed(close.key)! }),
     ...(voices.length && { voices }),
+    ...(input.learned && { learned: input.learned }),
   });
   return savedOf(state, arena, {
     sp: player.spBody,

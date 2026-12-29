@@ -47,6 +47,9 @@ export type Lived = {
   kept: readonly { name: string; day: number }[];
   /** Whose trouble they saw through to its end. */
   through: readonly { name: string; state: ArcState }[];
+  /** Whose night they were there for, first to last: who it was, which of the things people
+   * give them it came with, and what was said about it. */
+  nights: readonly { name: string; kind: number; says: string; day: number | null }[];
   truths: number;
   places: number;
 };
@@ -240,6 +243,12 @@ export function trophiesFor(life: Lived): Given[] {
   const friend = life.through[0];
   if (friend)
     give("t_photo", line(when(friend.state.lastDay), `You and ${friend.name}, once it was over`));
+
+  const [night, another] = life.nights;
+  if (night)
+    give("t_theirs", line(`From ${night.name}`, when(night.day), night.says), { kind: night.kind });
+  if (another)
+    give("t_key", line(when(another.day), `To ${another.name}’s. You don’t have to knock`));
 
   const found = step(AFTER.board, life.truths);
   if (found >= 0)
