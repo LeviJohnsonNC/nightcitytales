@@ -1,0 +1,237 @@
+/**
+ * Character creation for keeps, with an account behind it. The account, its pictures and the
+ * painter are all this file: nothing here reaches a real server or costs anything.
+ *
+ * What these hold is what somebody would be angry to lose: their answers, their picture, the
+ * money a picture costs, and a character filed twice or not at all.
+ */
+import { expect, test, type Page } from "@playwright/test";
+import { at, go, sitForIt, throughActOne, throughTheNight, throwAndGo } from "./creator";
+
+const id = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
+const [userId, draftId, characterId, campaignId] = [id(1), id(2), id(3), id(4)] as const;
+const user = { id: userId, aud: "authenticated", email: "solo@example.test" };
+const png =
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l9sAAAAASUVORK5CYII=";
+type Json = Record<string, unknown>;
+
+/** Signs somebody in to an account that is only here, with whatever they had begun. */
+async function signIn(page: Page, begun: Json | null = null) {
+  const account = {
+    draft: begun as Json | null,
+    painted: [] as Json[],
+    uploads: [] as string[],
+    filed: [] as Json[],
+    started: [] as Json[],
+    /** What the account is refusing to do, and what the painter says instead of painting. */
+    refuse: new Set<"read" | "write" | "file">(),
+    painter: null as string | null,
+    thrown: [] as string[],
+  };
+  page.on("pageerror", (e) => account.thrown.push(e.message));
+  const no = { status: 400, json: { message: "No line." } };
+  await page.route("**/*.supabase.co/**", async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    const get = request.method() === "GET";
+    if (path === "/auth/v1/user") return route.fulfill({ json: user });
+    if (path === "/rest/v1/chargen_drafts") {
+      if (account.refuse.has(get ? "read" : "write")) return route.fulfill(no);
+      const row = () => ({ id: draftId, state: account.draft });
+      if (get) return route.fulfill({ json: account.draft ? [row()] : [] });
+      account.draft = request.postDataJSON().state;
+      return route.fulfill({ json: row() });
+    }
+    if (path === "/rest/v1/rpc/save_character") {
+      if (account.refuse.has("file")) return route.fulfill(no);
+      account.filed.push(request.postDataJSON().payload);
+      account.draft = null;
+      return route.fulfill({ json: characterId });
+    }
+    if (path === "/rest/v1/rpc/start_campaign") {
+      account.started.push(request.postDataJSON().payload);
+      return route.fulfill({ json: campaignId });
+    }
+    if (path.startsWith("/storage/v1/object/portraits/")) {
+      if (get) return route.fulfill({ contentType: "image/png", body: Buffer.from(png, "base64") });
+      account.uploads.push(path.replace("/storage/v1/object/portraits/", ""));
+      return route.fulfill({ json: { Key: path } });
+    }
+    return route.fulfill({ json: [] });
+  });
+  await page.route("**/api/generate-portrait", async (route) => {
+    account.painted.push(route.request().postDataJSON());
+    return account.painter
+      ? route.fulfill({ status: 400, contentType: "text/plain", body: account.painter })
+      : route.fulfill({ json: { data: [{ b64_json: png }] } });
+  });
+  await page.addInitScript((user) => {
+    const session = {
+      access_token: "fixture-session",
+      refresh_token: "fixture-refresh",
+      token_type: "bearer",
+      expires_at: Math.floor(Date.now() / 1000) + 3600,
+      user,
+    };
+    localStorage.setItem("sb-vkgunavjsgmwnfiikavd-auth-token", JSON.stringify(session));
+    localStorage.setItem("nct.music", "off");
+  }, user);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/create");
+  return account;
+}
+type Account = Awaited<ReturnType<typeof signIn>>;
+/** The draft the account has, once it has caught up with this page. */
+const keptOn = (account: Account, scene: string) =>
+  expect.poll(() => account.draft?.["page"], { timeout: 15_000 }).toBe(scene);
+
+/** The last four scenes by dice, as far as the way out. */
+async function throughTheStreet(page: Page) {
+  await throwAndGo(page);
+  await at(page, "carry");
+  await page.getByRole("button", { name: "Let the dice decide this scene" }).click();
+  await expect(page.locator(".tray")).toHaveCount(0, { timeout: 10_000 });
+  await sitForIt(page);
+  await at(page, "home");
+  await throwAndGo(page);
+  await at(page, "file");
+}
+
+test("somebody made is filed once, picture and all, and walks into the city", async ({ page }) => {
+  test.slow();
+  const account = await signIn(page);
+  await throughActOne(page);
+  await throughTheNight(page);
+  await throughTheStreet(page);
+  // Three pictures were pressed for, and three were painted.
+  await expect.poll(() => account.painted.length).toBe(3);
+  expect(account.painted.map((p) => p["moment"])).toEqual(["door", "morning", "file"]);
+  await expect(page.locator(".photo-shot[data-wet]")).toHaveCount(0);
+  await expect(go(page)).toHaveText("Enter Night City");
+  const handle = await page.locator(".filed h2").innerText();
+
+  account.refuse.add("file");
+  await go(page).click();
+  await expect(page.locator(".filed [role=alert]")).toContainText("No line.");
+  await at(page, "file");
+  account.refuse.delete("file");
+  await go(page).click();
+  await expect(page).toHaveURL(new RegExp(`/play/${campaignId}`), { timeout: 20_000 });
+
+  expect(account.filed).toHaveLength(1);
+  const [saved] = account.filed as [{ draft_id: string; character: Json; finance: Json }];
+  expect(saved.draft_id).toBe(draftId);
+  expect(saved.character).toMatchObject({ name: handle, handle });
+  // The painting they saw on the file, not the shot it was painted from.
+  expect(saved.character["portrait_path"]).toBe(account.uploads.at(-1));
+  expect(account.started).toHaveLength(1);
+  // The draft went with them, and nothing wrote it back.
+  await page.waitForTimeout(2500);
+  expect(account.draft).toBeNull();
+  expect(account.painted).toHaveLength(3);
+});
+
+test("they can be put away for another night", async ({ page }) => {
+  test.slow();
+  const account = await signIn(page);
+  await throughActOne(page);
+  await throughTheNight(page);
+  await throughTheStreet(page);
+  await page.getByRole("button", { name: "Save for later" }).click();
+  await expect(page).toHaveURL(new RegExp(`/character/${characterId}`), { timeout: 20_000 });
+  expect(account.filed).toHaveLength(1);
+  expect(account.started).toHaveLength(0);
+});
+
+test("coming back is the same chair, the same face and nothing more to pay", async ({ page }) => {
+  test.slow();
+  const account = await signIn(page);
+  await throughActOne(page);
+  await keptOn(account, "from");
+  await expect.poll(() => account.draft?.["sitting"]).toMatchObject({ painted: true });
+  const { handle, roleId, portraitPath, castPlan } = account.draft!;
+  await page.reload();
+  await at(page, "from");
+  await page.waitForTimeout(2500);
+  expect(account.draft).toMatchObject({ handle, roleId, portraitPath, castPlan });
+  await expect(page.locator(".photo-shot").first()).toHaveAttribute("src", /^(blob|data):/);
+  expect(account.painted).toHaveLength(1);
+  expect(account.thrown).toEqual([]);
+});
+
+test("a picture that will not come is only asked for again by a press", async ({ page }) => {
+  const account = await signIn(page);
+  account.painter = "This app cannot reach its painter. Reference: req_portrait";
+  await throughActOne(page);
+  // Said beside the picture on a desktop, and on the picture itself on a phone.
+  const said = page
+    .getByText("Reference: req_portrait")
+    .or(page.getByRole("button", { name: /Reference: req_portrait/ }));
+  await expect(said.first()).toBeVisible();
+  await page.waitForTimeout(4000);
+  expect(account.painted).toHaveLength(1);
+  await keptOn(account, "from");
+  // The shot it would have been painted from is on their file, so nothing is missing.
+  await expect.poll(() => account.uploads.length).toBe(1);
+  expect(account.draft).toMatchObject({ portraitPath: account.uploads[0] });
+
+  await page.reload();
+  await at(page, "from");
+  await page.waitForTimeout(2500);
+  expect(account.painted).toHaveLength(1);
+  account.painter = null;
+  // On a phone the file is behind its picture.
+  const file = page.getByRole("button", { name: /^Your file/ });
+  if (await file.isVisible()) await file.click();
+  await page.getByRole("button", { name: /Have it painted/ }).click();
+  await expect.poll(() => account.painted.length).toBe(2);
+  await expect.poll(() => account.uploads.length).toBe(3);
+  await expect(said).toHaveCount(0);
+});
+
+test("a draft from the creator before keeps its numbers and asks what it never did", async ({
+  page,
+}) => {
+  const stats = { int: 7, ref: 6, dex: 7, tech: 3, cool: 4, will: 7, luck: 6, move: 5, body: 7 };
+  const account = await signIn(page, {
+    roleId: "solo",
+    method: "streetrat",
+    pronouns: "she/her",
+    age: 30,
+    name: "Vic Salas",
+    handle: "Static",
+    stats: { ...stats, emp: 5 },
+    statRolls: { row: 3, rows: {} },
+    skills: [],
+    step: "skills",
+    castPlan: { seed: 1234, picks: { fixer: "Kit Mwangi" } },
+    lifepath: { general: { entries: {} }, roleSpecific: {} },
+  });
+  await at(page, "way");
+  await throwAndGo(page);
+  await at(page, "look");
+  await keptOn(account, "look");
+  expect(account.draft).toMatchObject({ handle: "Static", roleId: "solo", sex: "female" });
+  expect(account.thrown).toEqual([]);
+});
+
+test("an account that cannot be reached says so, and nothing is written over", async ({ page }) => {
+  const account = await signIn(page, { handle: "Static", roleId: "solo" });
+  await expect(page.locator(".chair")).toBeVisible();
+  account.refuse.add("write");
+  await page.locator(".meet .card").first().click();
+  await expect(page.locator(".unsaved")).toContainText("aren't saving", { timeout: 15_000 });
+  account.refuse.delete("write");
+  await page.locator(".meet .card").nth(1).click();
+  await expect(page.locator(".unsaved")).toHaveCount(0, { timeout: 15_000 });
+
+  account.refuse.add("read");
+  await page.reload();
+  await expect(page.getByRole("alert")).toContainText("Nothing on it has been touched");
+  const before = account.draft;
+  await page.waitForTimeout(2500);
+  expect(account.draft).toEqual(before);
+  account.refuse.delete("read");
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.locator(".chair")).toBeVisible();
+});

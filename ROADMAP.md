@@ -499,81 +499,24 @@ facade variety, final artwork, lighting and deployed playtest acceptance remain.
 
 ## Character creation as act one
 
-A second, larger pass is planned in four parts:
-[Character creation, rebuilt](docs/character-creation-plan.md). It replaces most of what the phases below
-made, keeping the interview. Parts 1 and 2, from the fixer to the story read back, are
-built at `/test-create`. Part 3 has the game act on every answer: who they know, who wants them dead, who pays and supplies
-them, what they wear and what they want. Nobody can be saved with those answers yet, so it is first played with the last part,
-which is the street (gear, chrome, clothes, a home) and the switch. `/create` is unchanged until then.
+**Shipped, in four parts:** [Character creation, rebuilt](docs/character-creation-plan.md). Fifteen scenes with one
+button that never moves, one way to make a character, dice for any of it, one purse, a figure that shows every
+choice, and three pictures of the same person. Everything a card promises is in the first campaign. `/create` is it,
+drafts and characters made before it still open, and the old wizard is deleted.
 
-Creation was faithful, reasonably stylish, and a form: step one asked how much
-paperwork you wanted, twenty Lifepath tables sat in compact rows behind a "roll
-all remaining" button, the character had no face or name until step nine, and
-it ended on "Save to roster". The player it is for has played Cyberpunk 2077 and
-never opened the book, and the step that lost them was Skills.
+It replaced a first pass (the meet with a fixer, Skills as "how do you work?", the Lifepath as an interview, a
+portrait that develops, music and backdrops) and kept what worked: the fixers, the ways to work, the odds shown
+off the real STATs, the music. [Life sound](docs/life-sound.md) carries room and street ambience on into the game.
 
-The plan, in phases:
+**Open:**
 
-1. **The meet and the launch — shipped.** Three fixers, one chair: the one you
-   pick asks every question in their own voice and becomes your campaign's
-   fixer. Method follows Role and no longer wipes the character. The rail is
-   topped by the file the fixer is keeping on you. The last screen reads the
-   file back, shows the three people already waiting in the city, and "Enter
-   Night City" saves, starts the campaign and goes straight into the cold open.
-2. **Skills that mean something — shipped.** The step asks "how do you work?":
-   three ways to be each Role (`skill-presets.json`, a house rule only in which
-   three are offered) that `engine/skillPresets.ts` turns into an ordinary,
-   exactly-spent allocation the printed validators accept under Edgerunner and
-   Complete Package alike. What that makes the character good at is shown as
-   tasks with their real odds — `engine/checkOdds.ts`, exact over the crit
-   rules, against a DV named on the printed ladder — and every Level by hand
-   lives in a fine-tune drawer, where each row shows its odds too. A Streetrat
-   sees their fixed package as things they can already do.
-3. **The Lifepath as an interview — shipped.** Five chapters asked one at a
-   time — where you come from, who you are, who is still out there, what you
-   want, about the work — each opened by the fixer in their own voice, each
-   with its own roll. In "who is still out there" the enemy, friend and lost
-   love become faces: `castCandidates` offers the people whose bio fits what
-   was rolled, always including the dice's own choice, and the pick rides the
-   cast plan into the campaign. A pick only stands while it still fits the
-   Lifepath; change what was rolled and it gives way to the dice.
-4. **A portrait that develops — shipped.** The file gets a picture as soon as
-   there is something to picture: a grainy surveillance still once the Role,
-   pronouns and look are known (pronouns are now asked with who you are), a
-   better one under the lights once the STATs say how they are built, and a
-   file photo once the kit is chosen. Each is one generation from the cap of six;
-   the other three retry a failed stage or redraw a picture whose Role, sex, age
-   or look changed. It sharpens along one curve and is fully clear on reaching the
-   Identity step, which has no portrait of its own. `faceFact` pins age, face
-   shape, eyes and one mark from the draft's seed so every stage describes the
-   same person. Still open: the stages are fresh generations, so pose and
-   composition can drift between them.
-5. **Music and backdrops — shipped.** The creator plays every `music-…` track
-   in a shuffled order, each crossfading into the next; the per-step cues it
-   started with were dropped because steps last thirty seconds or ten minutes
-   and the music could not fit either. It starts on arrival from the roster,
-   waits for a touch where the browser insists, is remembered on or off, and
-   the track playing at "Enter Night City" carries on into the game. It is played
-   through NCAmp, a from-scratch Winamp 2 homage: windowshade
-   strip, main window, a real ten-band EQ, playlist, and three skins — Street
-   (the default, drawn in the page's own panels and type), Classic and Neon. Its
-   strip also carries the one dice-sound switch. It sits in the creator's top
-   bar and, in the game, under the campaign header (in the status bar on a
-   phone), with the playlist stepping aside for a fight's own track. Each fixer's
-   venue sits behind their questions, and the meet, the reveal and each
-   Lifepath chapter have backdrops. Every file is named in `docs/soundtrack.md`
-   or `docs/art-style.md`, and a slot with no file keeps the plain look.
-   [Life sound](docs/life-sound.md) adds optional room and street ambience, effects
-   for confirmed actions, and a separate quiet reply cue in the Life radio.
-6. **Polish — partly shipped.** Rolled STATs now count: the first roll stands
-   and each character carries one reroll (`chargen-house-rules.json`, a house
-   rule; the creator used to allow unlimited rerolls, which made the dice
-   decorative). Once the STATs are in, the step names your edge and your weak
-   spot in a line each. The Identity step asks the fixer for five handles (a
-   `handle_suggestions` job on the closed list). Still open: one-click
-   loadouts for Complete Package, which need a legality-checked shopping list
-   per preset against both budgets. (The shareable character card shipped as the
-   Rap Sheet — see "Also shipped: the Screamsheet and the Rap Sheet".)
+- Nobody has played it to the end on the real site yet, and how the figure runs on a real phone is not known.
+- Pictures still to be made are in [the art list](docs/character-creation-art.md): seven doors, the ripperdoc's
+  clinic, eight places somebody can be from, and most of the chrome. Each has a stand-in.
+- Whether the painter keeps one face across three pictures, and what the Game Master does with who they said they
+  were, have only been checked without a real model. Both checks cost money.
+- The numbers are ours and unplayed: what a job in the chair costs, what an enemy leaves behind, how often
+  whoever pays them calls.
 
 ---
 

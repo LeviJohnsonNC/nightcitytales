@@ -142,7 +142,7 @@ export function Chair({
   useGameMusic();
   const state = useChargenStore();
   const seat = useSeat();
-  const { page, photo, looking, painting, throwing, landed, turned, leaving } = seat;
+  const { page, photo, looking, painting, trouble, throwing, landed, turned, leaving } = seat;
   const wide = useMinWidth(1000);
   const photographed = isOf(photo, state);
   const showing = showingNow(state, seat);
@@ -299,7 +299,8 @@ export function Chair({
           <button
             type="button"
             className="corner"
-            aria-label={`Your file. ${photoSays(photographed, state.handle, !!painting)}`}
+            data-trouble={!!trouble || undefined}
+            aria-label={`Your file. ${photoSays(photographed, state.handle, !!painting)}. ${trouble ?? ""}`}
             onClick={() => setFileOpen(true)}
           >
             <Photo />

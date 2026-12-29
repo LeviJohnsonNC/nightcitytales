@@ -57,7 +57,7 @@ export function Photo({ caption }: { caption?: string }) {
 /** What the picture shows, for somebody who is told about it rather than seeing it. */
 export function photoSays(taken: boolean, handle: string, wet: boolean): string {
   if (taken && wet) return "Your picture, still developing";
-  return taken ? `A picture of ${handle.trim() || "you"}` : "Your outline. No picture yet.";
+  return taken ? `A picture of ${handle.trim() || "you"}` : "Your outline. No picture yet";
 }
 
 /** Where the painting has got to, and what can be done about it. */

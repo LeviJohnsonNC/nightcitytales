@@ -845,6 +845,20 @@
 .corner:active {
   rotate: 0deg;
 }
+.corner[data-trouble]::after {
+  content: "!";
+  position: absolute;
+  top: -4px;
+  left: -8px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--color-amber);
+  color: #221b2b;
+  font: 800 1rem var(--font-sans);
+}
 /* Low on the scene, because the question is at the top of it. */
 .corner-note {
   position: absolute;

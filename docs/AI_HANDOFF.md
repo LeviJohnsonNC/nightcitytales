@@ -1,14 +1,15 @@
 **Character cast · 2026-12-28 22:18 UTC** · [PR #603](https://github.com/LeviJohnsonNC/nightcitytales/pull/603) · codex/character-cast-fittings from the approved 487d3933 (#601), isolated checkout in /private/tmp/nct-four-integration-01a2af4d. [Milestone 6 progress, evidence and next steps](character-cast/PROGRESS.md). Integrated main 7691a08e (#604) with 76bd2cfe (both checks green). Combined typecheck, lint, build and 7,046 tests passed. [Review panels and measurements](character-cast/REVIEW.md). See #603 for the combined browser results and final CI. Owner merges.
 
-# Character creation, rebuilt: part 3 built · 28 December 2026 21:20 UTC
+# Character creation, rebuilt: all four parts · 29 December 2026
 
-- claude/determined-bell-747kiy from main 5649f76c, [PR #604](https://github.com/LeviJohnsonNC/nightcitytales/pull/604). [What each answer does now](character-creation-plan.md#part-3-as-built) ·
-  [every picture it needs, as prompts](character-creation-art.md). Parts 1 and 2 are merged (#600, #602). `/create` is not touched.
-- `src/engine/{startingLife,wants,outfits}.ts`, `src/features/campaign/{startingLife,fromBefore,wants,you}.ts`, `src/features/life/{wantOps,WantCard}`. No migration.
-- **Nobody can save a character with the new answers yet**, so it is played with part 4: scenes 12 to 15, saving, old drafts, `/create`.
-- One rule changed for everybody: Reputation 7 can be earned (a second big night at 6).
-- Prompts changed (`one-3.12.0`, opening `1.2.0`) and were not run with a real model: that costs money, so ask first.
-- **Part 4 waits for the owner's word.** Fresh prompt: "Read docs/AI_HANDOFF.md and docs/character-creation-plan.md. Start part 4."
+- claude/determined-bell-747kiy, merged with main ccf43a7f. [What part 4 did](character-creation-plan.md#part-4-as-built) ·
+  [every picture it still needs, as prompts](character-creation-art.md). Parts 1 to 3 are merged (#600, #602, #604).
+- `/create` is the new chair on the account; the old wizard is deleted. `src/features/creator/` (`street`, `gate`, `saveOps`,
+  `oldDraft`, `keepPicture`), `src/engine/first{Chrome,Kit,Doors}.ts` and their data. No migration.
+- Everything a card promises (part 3) can be played for the first time, by a character made on the new `/create`.
+- Not checked: the real image service, the changed prompts with a real model (both cost money, so ask first), the real
+  site, a real phone.
+- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/character-creation-plan.md. Fix what the owner found making a character."
 
 **Four characters · 2026-12-28 18:51:19 UTC** · [PR #601](https://github.com/LeviJohnsonNC/nightcitytales/pull/601), codex/character-likeness-pilot over main 5649f76c. [Progress](character-pilot/PROGRESS.md) · [Comparisons](character-pilot/REVIEW.md). Verified 58f3d7c5 in the isolated checkout. The head, clothing, rest poses and firing camera are limited to Null, Sterling, Diesel and Ember’s fitted structure. The offline comparison and videos are separate. Check the PR for the final run. The owner approved these four and requested milestone 6.
 

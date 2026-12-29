@@ -1,9 +1,9 @@
 # Character creation, rebuilt
 
 A plan, written 2026-12-28 at the owner's request, and revised the same day after checking its promises against the code
-([what that changed](#what-a-second-look-changed)). **Parts 1 to 3 are built**: the first eleven scenes on `/test-create`
-([part 1](#part-1-as-built), [part 2](#part-2-as-built)), and a game that acts on every answer ([part 3](#part-3-as-built)).
-Part 4 is not. The paste-ready image prompts are in [character-creation-art.md](character-creation-art.md).
+([what that changed](#what-a-second-look-changed)). **All four parts are built**: the first eleven scenes
+([part 1](#part-1-as-built), [part 2](#part-2-as-built)), a game that acts on every answer ([part 3](#part-3-as-built)), and
+the last four scenes with saving and the switch of `/create` ([part 4](#part-4-as-built)). The paste-ready image prompts are in [character-creation-art.md](character-creation-art.md).
 
 ## The idea
 
@@ -317,7 +317,7 @@ The rest of the art lands whenever it is ready. Every picture has a named slot a
 **Checked by machine, on every part**
 
 - A browser walks every scene at 390×664, 360×640 and 1280×720: the button is in the same place, the page does not scroll,
-  nothing is cut off, no script error, axe is clean. It uses the fake session `e2e/portrait.spec.ts` already has.
+  nothing is cut off, no script error, axe is clean. `e2e/create.spec.ts` does it with a pretend account.
 - No scene shows more than 80 words before a tap (the mock-up's worst is 85, "Where you're from").
 - All-dice from any scene, for ten Roles and thirty ways, ends in a character the save accepts.
 - Reload, Back and a second tab: nothing lost, no roll given twice, nothing granted twice.
@@ -441,3 +441,43 @@ The last rung is a headline, something for the home, and people who have heard.
 and what the card said is looked for (`startingLife.test.ts`). Every rung of every want is reached by all ten Roles
 (`wants.test.ts`). A write that fails halfway, a second tab and a second load give nothing twice. **Not checked:** the changed
 prompts have not been run with a real model, which costs money.
+
+## Part 4, as built
+
+`/create` is the new chair, and the old wizard is gone. Pictures: [a phone](character-creation/part-4-phone.jpg) and
+[a desktop](character-creation/part-4-desktop.jpg), beside [what it replaced](character-creation/before.jpg).
+
+- **The chair**: the campaign's own ripperdoc. Three jobs for every Role, or a part of the figure and one piece at a time.
+  What it costs is said in Humanity, in eurobucks and in how often you catch somebody lying, and once a lot of you has gone,
+  your friend says something.
+- **What you carry**: six places to put things, already full. It packs itself for the Role, the way they work and what the
+  chair left. Three swaps a tap away, and everything else on the full shelves.
+- **Where you sleep**: three doors on the city's own map, any other door for the asking, and the first thing on the shelf.
+- **The file**: the picture as they walk out, their people, what is in them and on them, and **Enter Night City**. Every
+  number is a tap away. Or save them for another night.
+
+**Going on file.** One check stands in front of it, and it names the scene that is missing something. The draft and the
+picture are kept on the account as they go. A picture still being painted when they walk out goes on their file when it
+comes. A picture that will not save holds the door once, and then lets them through without it.
+
+**From before.** A draft from the old creator opens on the first scene it has no answer for, with whatever was rolled,
+bought or picked. "Make them over" on a saved character takes them apart into the answers that would make them; the saved
+one is not touched. Old characters open everywhere they did.
+
+**Different from the plan**
+
+- The way out is one button on the account and none on `/test-create`, where the last scene only starts over.
+- Handle ideas are on the file, on a press, rather than beside the first name.
+- Clothes that are not the Role's own come out of the same purse as everything else. Most cost little.
+- A Netrunner in expensive business clothes can price themselves out of all three jobs. One piece at a time still works.
+
+**Checked.** Ten Roles, thirty ways of working and six throws of all the dice each: every one goes on file, and what the
+page said was in their pocket is what the campaign opens with. Every one of them, saved and made over, comes back as the same
+person. Two browser walks (`e2e/test-create.spec.ts`, `e2e/create.spec.ts`) hold the button, the fit, the scan for faults,
+the way through without a figure, and an account that says no at every step.
+
+**Not checked.** No picture was painted by the real service and nothing was saved to the real site: that is the owner's
+first evening. Nor has any of it been on a real phone.
+
+**Stand-ins.** Seven doors (set 6 of [the art list](character-creation-art.md)), the clinic (set 7), and the 63 pieces of
+chrome with no picture of their own, which are drawn as the part of the body they go in.

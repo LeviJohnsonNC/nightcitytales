@@ -13,15 +13,15 @@ where it does.
 
 ## The two halves
 
-**Character creation** implements the published creation methods — Streetrat,
-Edgerunner and Complete Package — as a validated wizard told as a meet with a
-fixer: you pick which of three fixers to see, and they ask every question after
-that — Role, how you want to build (the method), Lifepath, STATs, Skills,
-starting gear or cyberware, Gear & Armor, Lifestyle, Identity — before reading
-the file back. The last screen shows the three people already waiting for you in
-the city and walks you straight into the campaign; the fixer you picked is your
-fixer there. Drafts autosave, so a refresh costs nothing. Editing a saved
-character opens a new draft rather than mutating the original.
+**Character creation** is [a sit-down with a fixer](docs/character-creation-plan.md), in
+fifteen short scenes: who you are, what you do and how you do it, how you look, where you
+come from and who knows you, the worst night of your life, and then the ripperdoc's chair,
+what you carry and which door is yours. One lit button moves it along, any scene can be left
+to the dice, and it is the book's own character underneath: its Roles, points, Skills, prices
+and Humanity. What you answer is used. Your friend, your enemy, whoever pays you and the shop
+that knows you are all there on the first day. Drafts save themselves, and making somebody
+over starts a new draft rather than changing the one on file. `/test-create` is the same thing
+with no account and nothing kept.
 
 **The campaign** is a loop of four explicit phases:
 
@@ -67,9 +67,6 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   gesture. The moving combat board uses your equipped gear. The
   [3D cast](docs/character-cast/REVIEW.md) shows what carries between the mirror,
   the apartment, the people you meet and the close-ups in a fight.
-- A new way to make a character is being built beside the old one: [the plan](docs/character-creation-plan.md). Try the first
-  two acts in `/test-create`, with no account. With one, your picture is painted. The game already acts on every answer,
-  and `/create` moves over with the last part.
 - [Night City After Dark](docs/after-dark.md) lights the moving board and the apartment.
   Follow the flash of a shot across nearby cover or watch a passing vehicle light the room.
   At home, press F or use the focus button to follow your character. Hide the controls to
@@ -165,7 +162,7 @@ city model is built.
 ## Stack
 
 React 19 and TypeScript on TanStack Start, Tailwind v4 with shadcn/ui, Zustand
-for wizard state, Supabase (via Lovable Cloud) for auth and persistence, the direct
+for the character being made, Supabase (via Lovable Cloud) for auth and persistence, the direct
 OpenAI API for narration and portraits, and Vitest
 for tests. Phaser 4 draws the painted ground and buildings a fight stands on, with the moving figures over them.
 Bun is the package manager — `bun.lock` is what CI installs from.
