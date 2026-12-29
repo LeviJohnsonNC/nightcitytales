@@ -1,13 +1,14 @@
 import { SkirmishSound, type SoundName } from "../sound/skirmishSound";
 import type { Clip, Moment } from "./score";
+import { approach, contact } from "./steps";
 
 // Near-field effects are the fight's own recordings. A pair of short,
 // inharmonic resonances in the tumbler answers the tap on the counter.
 type Cue = readonly [number, SoundName | "glass" | "iris", number, number];
 const sounds: Record<Clip, readonly Cue[]> = {
   enter: [
-    [1.02, "step", 0.4, 0.51],
-    [1.5, "step", 0.26, 0.274],
+    [approach[0], "step", 0.4, 0.51],
+    [approach[1], "step", 0.26, 0.274],
     [1.35, "cloth", 0.33, 0.23],
     [2.95, "breath", 0.34, 0.19],
     [3.71, "iris", 0.33, 0.054],
@@ -25,11 +26,6 @@ const sounds: Record<Clip, readonly Cue[]> = {
     [0.88, "iris", 0.24, 0.034],
     [1.54, "breath", 0.3, 0.24],
     [2.72, "cloth", 0.48, 0.37],
-    [3.23, "step", 0.6, 0.46],
-    [3.68, "step", 0.26, 0.38],
-    [3.96, "step", 0.52, 0.34],
-    [4.47, "step", 0.46, 0.3],
-    [4.93, "step", 0.53, 0.18],
     [5.74, "breath", -0.41, 0.23],
   ],
   split: [
@@ -37,10 +33,6 @@ const sounds: Record<Clip, readonly Cue[]> = {
     [0.37, "heart", -0.3, 0.39],
     [1.03, "breath", 0.45, 0.31],
     [1.72, "cloth", 0.59, 0.48],
-    [2.21, "step", 0.64, 0.52],
-    [2.73, "step", 0.6, 0.39],
-    [3.14, "step", 0.57, 0.36],
-    [3.58, "step", 0.52, 0.21],
     [4.41, "iris", 0.32, 0.037],
   ],
   warn: [
@@ -57,12 +49,7 @@ const sounds: Record<Clip, readonly Cue[]> = {
     [2.29, "breath", -0.17, 0.43],
     [3.2, "rush", 0, 0.36],
   ],
-  flee: [
-    [0.24, "cloth", -0.33, 0.39],
-    [0.87, "step", -0.32, 0.47],
-    [1.33, "step", -0.43, 0.31],
-    [1.82, "step", -0.5, 0.29],
-  ],
+  flee: [[0.24, "cloth", -0.33, 0.39]],
 };
 const first: Cue[] = [
   [0.23, "cloth", -0.24, 0.41],
@@ -208,10 +195,22 @@ export function soundstage() {
       if (m.clip === "enter" && from < 6.99 && m.t >= 6.99) this.bed(0.19);
       if (m.clip === "enter" && from < 9.19 && m.t >= 9.19) this.bed(0.41);
       if ((m.clip === "win" || m.clip === "split") && from < 1.59 && m.t >= 1.59) this.bed(0.56);
+      // The same heel marks drive the rig and the foley. Nobody
+      // makes a sound after they have left the confrontation.
+      for (const id of ["pin", "krail", "you"] as const) {
+        const heavier = id === "krail";
+        for (let step = 0; step < 6; step++) {
+          const at = contact(id, m, step);
+          if (at > m.t) break;
+          if (at > from) {
+            const gain = (heavier ? 0.81 : id === "pin" ? 0.57 : 0.74) * Math.pow(0.79, step);
+            sound.play("step", heavier ? 0.24 : id === "pin" ? 0.61 : -0.45, gain);
+          }
+        }
+      }
       const list = m.door ? sounds.flee : m.first ? first : sounds[m.clip];
       for (const [time, name, pan, gain] of list) {
         if (time <= from || time > m.t) continue;
-        if (m.alone && name === "step" && m.clip === "win" && time < 3.4) continue;
         if (name === "glass" || name === "iris") effect(name === "glass", pan, gain);
         else {
           const near = name === "cloth" || name === "breath" || name === "step";

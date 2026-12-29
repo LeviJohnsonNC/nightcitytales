@@ -81,7 +81,7 @@ their creator picture is being made.
 - The new 320 × 568 regression test passed in the real creator. All 73 creator
   tests, typecheck, lint and repository formatting passed, with the same 17
   Fast Refresh warnings.
-- Final implementation 408cf651 passed all 24 applicable creator browser
+- Implementation 408cf651 passed all 24 applicable creator browser
   cases, including accessibility checks. Playwright skipped the ten cases
   assigned to the other screen size. The production build passed. All 72 new
   files, 54 city images and three item pictures matched their sources byte for
@@ -92,6 +92,19 @@ their creator picture is being made.
   creator at 1280 × 720 (1×) and 390 × 844 (3×). Every run showed 12 matching
   portraits, carried four selected images to the board and kept the button
   fixed. No accounts, hosted saves or paid endpoints were used.
-- Review [PR #613](https://github.com/LeviJohnsonNC/nightcitytales/pull/613)
-  for the final push and CI. The owner reviews and merges. A physical phone
-  and a signed-in character were outside the local checks.
+- Main advanced through #612 and #614 while the checks were running. Merged
+  3d115586. The only conflict was in `People.tsx`. Preserved main’s description
+  and benefit for friends, both costs for enemies, and the original business
+  terms. The portrait lookup and responsive sources remain local to the creator.
+  All 158 targeted creator, past and starting Life tests passed.
+- Compared an isolated 3d115586 creator with the integrated branch at eight
+  sizes. The same names appeared in the same order across all 32 screens.
+  The longer costs could run off an enemy card at 390 × 676. Kept the larger
+  picture and tightened the text on narrow phones.
+- On the combined code Chromium and WebKit each checked 70 viewport sizes,
+  with 4,550 card appearances per engine. Covered the 39 options and all 18
+  enemy and danger combinations. Matched the benefit and cost counts as well
+  as the pictures. No clipping or overlap. All 234 round trips through the
+  board and read-back passed again. Typecheck, formatting and lint passed with
+  16 Fast Refresh warnings.
+- Next finish the merged creator walkthrough, build and production checks.

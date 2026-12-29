@@ -189,61 +189,166 @@
 .chrome .numbers-you {
   grid-template-columns: minmax(0, 0.94fr) minmax(0, 1fr) minmax(0, 0.94fr);
 }
-.chip {
-  display: flex;
-  flex-wrap: wrap;
+/* A dark plate with every corner off it, for a part of them. */
+.part {
+  --cut: 10px;
+  --edge: #6d7590;
+  --line: 1px;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr) 18px;
   align-items: center;
-  align-content: center;
-  gap: 2px 7px;
+  gap: 2px 4px;
   min-height: 44px;
-  padding: 4px 9px;
-  overflow: hidden;
-  border-radius: 4px;
-  background: var(--glass);
-  box-shadow: inset 0 0 0 1px var(--color-hairline);
-  font: 600 0.98rem var(--font-sans);
-  text-align: left;
+  padding: 6px 6px 6px 10px;
+  text-align: right;
 }
-.chip:hover {
-  background: rgb(52 213 230 / 0.16);
+.part::before,
+.part::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  clip-path: polygon(
+    var(--cut) 0,
+    calc(100% - var(--cut)) 0,
+    100% var(--cut),
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    var(--cut) 100%,
+    0 calc(100% - var(--cut)),
+    0 var(--cut)
+  );
 }
-.chip svg {
-  width: 20px;
+.part::before {
+  background: var(--edge);
+}
+.part::after {
+  --hatch: repeating-linear-gradient(115deg, var(--edge) 0 3px, transparent 3px 6px);
+  inset: var(--line);
+  background:
+    var(--hatch) 14px 5px / 26px 4px no-repeat,
+    linear-gradient(var(--edge), var(--edge)) calc(100% - 16px) calc(100% - 5px) / 44px 1px
+      no-repeat,
+    linear-gradient(165deg, #0d131f, #080b14);
+}
+.part b {
+  font: 700 1.06rem/1.1 var(--font-sans);
+}
+.part > svg {
+  justify-self: end;
+  width: 18px;
   height: 20px;
   color: var(--color-cool);
 }
-.chip[data-has] {
-  background: rgb(122 31 90 / 0.72);
-  box-shadow: inset 0 0 0 2px var(--color-ember);
+.part:is(:hover, :focus-visible, [data-on]) {
+  --edge: var(--color-cool);
+  --line: 2px;
+  filter: drop-shadow(0 0 9px rgb(52 213 230 / 0.5));
 }
-.chip[data-has] svg {
-  color: #ff9ccb;
+.part[data-has] {
+  --edge: #35a9bb;
 }
-.chip-in {
+.part-in {
   display: flex;
-  gap: 2px;
+  gap: 4px;
+  min-width: 0;
 }
-.chip-in > * {
-  width: 26px;
+.part-in > * {
+  flex: 0 0 26px;
+  min-width: 0;
   height: 26px;
+  padding: 2px;
+  border-radius: 4px;
+  background: #0b1220;
+  box-shadow: inset 0 0 0 1px #59627e;
+  object-fit: contain;
 }
-.chip-none {
-  justify-content: center;
-  color: #cfd5ee;
+/* A phone has room for one picture beside the name, and says how many more there are. */
+.part[data-has] {
+  grid-template-columns: auto minmax(0, 1fr) 14px;
 }
-.chip-none[aria-pressed="true"] {
-  box-shadow: inset 0 0 0 2px var(--color-ember);
-  color: var(--color-text);
+.part-in > :nth-child(n + 2):not(small) {
+  display: none;
 }
-/* What it takes, warm while there is plenty of them left and cold when there is not. */
+.part-in {
+  position: relative;
+}
+.part-in small {
+  position: absolute;
+  inset: -6px auto auto -7px;
+  min-width: 17px;
+  height: 17px;
+  flex: none;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--color-cool);
+  box-shadow: none;
+  color: #06232a;
+  font: 700 0.74rem/17px var(--font-sans);
+  text-align: center;
+}
+.part-none {
+  align-self: center;
+}
+.part-none b {
+  font-weight: 500;
+}
+.part-none[aria-pressed="true"] {
+  --edge: var(--color-ember);
+  --line: 2px;
+}
+.chrome .numbers-you {
+  position: relative;
+}
+.part-line {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  filter: drop-shadow(0 0 5px var(--color-cool));
+}
+.part-line path {
+  fill: none;
+  stroke: var(--color-cool);
+  stroke-width: 2;
+  stroke-dasharray: 1;
+  animation: part-line 0.35s ease-out both;
+}
+@keyframes part-line {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.part-line circle {
+  fill: #dffaff;
+}
+.part-line [data-ring] {
+  fill: rgb(52 213 230 / 0.25);
+  stroke: var(--color-cool);
+  stroke-width: 2;
+}
+@media (prefers-reduced-motion: reduce) {
+  .part-line path {
+    animation: none;
+  }
+}
+/* What it takes: how much of them, warm while there is plenty and cold when there is not, and
+ * the money, which is the money for everything after this too. */
 .toll {
-  --c: #ff8fc2;
+  --c: #ff6fb4;
   display: grid;
-  gap: 5px;
+  grid-template: "soul money" auto "bar bar" auto "keep keep" auto "said said" auto / 1fr auto;
+  align-items: baseline;
+  gap: 5px 12px;
   padding: 9px 12px;
   border-radius: 4px;
-  background: var(--glass);
-  box-shadow: inset 0 0 0 1px var(--color-hairline);
+  background: rgb(8 11 20 / 0.88);
+  box-shadow: inset 0 0 0 1px #59627e;
 }
 .toll[data-cold] {
   --c: #a9d8ff;
@@ -252,27 +357,30 @@
   margin: 0;
   font-size: 0.98rem;
   line-height: 1.3;
+  text-wrap: pretty;
 }
-.toll b {
+.toll-soul b {
+  white-space: nowrap;
+}
+.toll-soul b,
+.toll-money b {
   color: var(--c);
-  font-weight: 700;
-}
-.toll > p:first-child {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-.toll > p:first-child b {
   font: 800 1.35rem/1 var(--font-display);
 }
-.toll > p:first-child span {
-  margin-left: auto;
-  color: #cfd5ee;
-  font-size: 0.9rem;
+.toll-money {
+  grid-area: money;
+}
+.toll-money b,
+.goods-sheet .money {
+  color: #8df0b9;
+}
+.toll-money b {
+  font-size: 1.7rem;
 }
 .toll > i {
+  grid-area: bar;
   display: block;
-  height: 8px;
+  height: 7px;
   overflow: hidden;
   border-radius: 4px;
   background: rgb(169 216 255 / 0.2);
@@ -281,14 +389,19 @@
   display: block;
   height: 100%;
   border-radius: 4px;
-  background: linear-gradient(90deg, #a15cff, var(--c));
+  background: linear-gradient(90deg, #d13c8e, var(--c));
   transform-origin: 0;
   transition: scale 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
+.toll .toll-keep {
+  grid-area: keep;
+  color: #c9f5dc;
+  font-size: 0.92rem;
+}
 .toll .toll-said {
-  min-height: 2.6em;
+  grid-area: said;
+  min-height: 1.3em;
   color: #cfd5ee;
-  text-wrap: pretty;
 }
 .toll-said b {
   color: var(--color-text);
@@ -306,7 +419,7 @@
   padding: 7px 8px;
   border-radius: 4px;
   background: linear-gradient(165deg, #3b2a7c, #1b1546 75%);
-  box-shadow: inset 0 0 0 1px var(--color-hairline);
+  box-shadow: inset 0 0 0 1px rgb(236 241 255 / 0.4);
   text-align: center;
 }
 .job:nth-child(2) {
@@ -507,13 +620,54 @@
   color: var(--color-text);
   font: 700 1.05rem var(--font-display);
 }
-.home-shelf .look-strip {
-  height: 80px;
+.home-shelf {
+  padding: 9px 12px 0;
+  border-radius: 4px;
+  background: var(--glass);
+  box-shadow: inset 0 0 0 1px rgb(255 61 154 / 0.6);
 }
-.home-shelf .shelf-thing {
+.home-shelf h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 10px;
+  font: 800 1.2rem/1.2 var(--font-display);
+}
+.home-shelf h2 small {
+  color: #8df0b9;
+  font: 600 0.92rem var(--font-sans);
+}
+.home-shelf .look-strip {
+  height: 82px;
+  margin-inline: -12px;
+  padding: 4px 12px 10px;
+}
+.shelf-thing {
+  --cut: 12px;
+  --fill: radial-gradient(circle at 50% 34%, #4a3a92, #1b1546 78%);
   flex: 0 0 72px;
   display: block;
-  padding: 5px;
+  padding: 6px;
+  scroll-snap-align: start;
+}
+.shelf-thing[aria-pressed="true"] {
+  --edge: var(--color-ember);
+  --line: 3px;
+  --fill: radial-gradient(circle at 50% 34%, #8a2f78, #2a1650 78%);
+  filter: drop-shadow(0 0 8px rgb(255 61 154 / 0.6));
+}
+.shelf-thing > svg {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 22px;
+  height: 22px;
+  padding: 3px;
+  border-radius: 50%;
+  background: var(--color-ember);
+  color: #17061c;
+  stroke-width: 4;
 }
 .shelf-thing img {
   width: 100%;
@@ -560,9 +714,33 @@
   background: rgb(120 20 50 / 0.7);
 }
 .filed-more {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 10px;
+}
+.filed-more .plate {
+  --cut: 14px;
+  --edge: #35a9bb;
+  --fill: linear-gradient(165deg, #15394a, #0c1a2c 60%);
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 54px;
+  padding: 6px 12px;
+  font: 700 1.1rem/1.1 var(--font-display);
+}
+.filed-more .plate:hover {
+  --edge: var(--color-cool);
+  filter: brightness(1.25);
+}
+.filed-more svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--color-cool);
 }
 .big-name button {
   flex: none;
@@ -616,6 +794,12 @@
   .toll p {
     font-size: 0.94rem;
   }
+  .toll-soul b {
+    font-size: 1.15rem;
+  }
+  .toll-money b {
+    font-size: 1.45rem;
+  }
   .job {
     min-height: 64px;
   }
@@ -623,11 +807,14 @@
     grid-template-rows: minmax(76px, 1fr) minmax(108px, 1.3fr) auto auto;
     gap: 6px;
   }
+  .home-shelf {
+    padding-top: 6px;
+  }
   .home-shelf .look-strip {
     height: 72px;
   }
-  .home-shelf .shelf-thing {
-    flex-basis: 64px;
+  .shelf-thing {
+    flex-basis: 62px;
   }
 }
 
@@ -642,43 +829,76 @@
   .chrome {
     gap: 12px;
   }
-  .chip {
-    gap: 4px 12px;
-    padding: 6px 18px;
-    font-size: 1.12rem;
+  .chrome .numbers-you {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr) minmax(0, 1fr);
+    gap: 14px;
   }
-  .chip svg {
-    width: 26px;
-    height: 26px;
+  .chrome .stat-column {
+    gap: 14px;
+    justify-self: end;
+    width: min(100%, 320px);
   }
-  .chip-in {
-    gap: 6px;
-    margin-left: auto;
+  .chrome .stat-column:last-of-type {
+    justify-self: start;
   }
-  .chip-in > * {
-    width: 44px;
-    height: 44px;
+  .part {
+    --cut: 14px;
+    grid-template: minmax(0, 1fr) / auto minmax(0, 1fr) 24px;
+    gap: 10px;
+    padding: 10px 14px 10px 20px;
+  }
+  .part b {
+    grid-column: 2;
+    font-size: 1.32rem;
+  }
+  .part > svg {
+    width: 24px;
+    height: 24px;
+  }
+  .part-in {
+    grid-area: 1 / 1;
+    gap: 8px;
+  }
+  .part[data-has] {
+    grid-template-columns: auto minmax(0, 1fr) 24px;
+  }
+  .part-in > :nth-child(n + 2):not(small) {
+    display: block;
+  }
+  .part-in small {
+    display: none;
+  }
+  .part-in > * {
+    flex: 0 1 62px;
+    width: 62px;
+    height: 62px;
+    padding: 4px;
+  }
+  .part-none {
+    justify-self: center;
+    height: 54px;
+    min-width: 220px;
   }
   .toll {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-    gap: 6px 30px;
-    padding: 14px 20px;
+    grid-template:
+      "soul bar money said" auto "keep keep keep keep" auto / auto minmax(0, 0.8fr)
+      auto minmax(0, 1.1fr);
+    align-items: center;
+    gap: 6px 22px;
+    padding: 10px 20px;
   }
   .toll p {
-    font-size: 1.08rem;
+    font-size: 1.05rem;
   }
-  .toll > p:first-child {
-    grid-area: 1 / 1;
+  .toll .toll-keep {
+    font-size: 1rem;
   }
-  .toll > i {
-    grid-area: 2 / 1;
-    align-self: center;
-  }
-  .toll > p:nth-of-type(2) {
-    grid-area: 1 / 2;
+  .toll-money b {
+    font-size: 2rem;
   }
   .toll .toll-said {
-    grid-area: 2 / 2;
+    padding-left: 22px;
+    border-left: 1px solid #59627e;
   }
   .jobs {
     gap: 12px;
@@ -739,10 +959,21 @@
     margin-bottom: 8px;
     font-size: 1.1rem;
   }
+  .home-shelf {
+    padding: 12px 18px 16px;
+  }
+  .home-shelf h2 {
+    justify-content: flex-start;
+    font-size: 1.5rem;
+  }
+  .home-shelf h2 small {
+    font-size: 1.05rem;
+  }
   .home-shelf .look-strip {
     display: grid;
-    grid-template: 104px / repeat(10, minmax(0, 1fr));
+    grid-template: 92px / repeat(10, minmax(0, 1fr));
     height: auto;
+    margin: 0;
     padding: 0;
     overflow: visible;
   }

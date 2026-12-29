@@ -1,6 +1,15 @@
 import { useEffect, useRef } from "react";
-import { Moon } from "lucide-react";
-import { nightCame, nightLeft, nightOf, nightOptions, nightWords } from "@/engine";
+import { Check, Eye, Moon, Slash, Wallet, type LucideIcon } from "lucide-react";
+import {
+  nightCame,
+  NIGHT_DEBT,
+  nightLeft,
+  nightOf,
+  nightOptions,
+  nightWords,
+  type NightLeft,
+  type Saw,
+} from "@/engine";
 import { useChargenStore } from "@/features/chargen/store";
 import { HoloDie } from "@/features/dice/HoloDie";
 import { nightBeat, nightNow } from "./past";
@@ -9,14 +18,56 @@ import { lineNow } from "./readback";
 import { Photo } from "./Photo";
 import { act, actLanded, showingNow, useSeat } from "./seat";
 
+/** Who knows, in as few words as go on a button. */
+const KNOWS: Record<Saw, string> = {
+  friend: "{friend} knows",
+  stranger: "A stranger knows",
+  enemy: "{enemy^} knows",
+};
+/** What each moment can leave them with, said before they pick and again once it has. */
+const STAKES: { icon: LucideIcon; risk: string; lost: string; kept: string }[] = [
+  { icon: Slash, risk: "If it goes wrong: a scar", lost: "You have a scar", kept: "No scar" },
+  {
+    icon: Wallet,
+    risk: `If it goes wrong: you owe ${NIGHT_DEBT}eb`,
+    lost: `You owe ${NIGHT_DEBT}eb`,
+    kept: "You owe nobody",
+  },
+  { icon: Eye, risk: "No roll. Pick who knows about it", lost: "", kept: "" },
+];
+
+/** What they have come out of it with so far, one mark for each moment that is over. */
+function Kept({
+  left,
+  played,
+  say,
+}: {
+  left: NightLeft;
+  played: number;
+  say: (t: string) => string;
+}) {
+  const bad = [left.scar, left.debt > 0, false];
+  return (
+    <ul className="night-kept" aria-label="What stays with you">
+      {STAKES.slice(0, played).map(({ icon: Icon, lost, kept }, i) => (
+        <li key={i} data-lost={bad[i] || undefined}>
+          {bad[i] || i === 2 ? <Icon aria-hidden /> : <Check aria-hidden />}
+          {i === 2 ? say(left.saw ? KNOWS[left.saw] : "") : bad[i] ? lost : kept}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /**
- * Scene 11. The night it went wrong, played: three moments, three things to do in each, and
- * one real roll. It has happened once it has been played, and it is not played again.
+ * Scene 11. The night it went wrong, played: what it is first, then three moments with three
+ * things to do in each and one real roll. It has happened once it has been played, and it is
+ * not played again.
  */
 export function Night() {
   const state = useChargenStore();
   const seat = useSeat();
-  const { came } = seat;
+  const { came, back } = seat;
   const now = nightNow(state);
   const words = useRef<HTMLDivElement>(null);
   const shown = nightBeat(state, !!came);
@@ -42,23 +93,44 @@ export function Night() {
               <Marked line={line} />
             </p>
           )}
+          <Kept left={nightLeft(soFar)} played={3} say={say} />
         </div>
       </div>
     );
   }
 
+  if (!back && !soFar.turns.length)
+    return (
+      <div className="night">
+        <div className="night-words night-first">
+          <p className="night-where">
+            <Moon aria-hidden /> One night from your past
+          </p>
+          <h2>Everybody has one bad night. This is yours.</h2>
+          <p className="night-text">
+            It already happened. You decide how. Pick what you did, three times over, and the dice
+            say how it went. The number beside each one is your chance.
+          </p>
+          <p className="night-text">
+            You get through it either way. <b>What goes wrong stays with you.</b>
+          </p>
+        </div>
+      </div>
+    );
+
   const beat = night.beats[shown]!;
   const turn = came && soFar.turns[shown];
   const { result = null, landed = false } = came ?? {};
-  // What it cost, which is only ever the first two of them: a mark, and then money.
-  const { debt } = nightLeft(soFar);
-  const cost = shown === 0 ? "This one leaves a scar." : `That's ${debt}eb you owe.`;
+  const { icon: Stake, risk } = STAKES[shown]!;
   return (
     <div className="night">
       <div ref={words} className="night-words" key={`${shown}${!!came}`}>
         <p className="night-where">
           <Moon aria-hidden /> {night.name}
-          <span aria-label={`Part ${shown + 1} of ${night.beats.length}`} role="img">
+          <span>
+            <small>
+              Moment {shown + 1} of {night.beats.length}
+            </small>
             {night.beats.map((_, i) => (
               <i key={i} data-on={i <= shown || undefined} />
             ))}
@@ -85,17 +157,24 @@ export function Night() {
             {landed && (
               <p className="night-text" aria-live="polite">
                 {say(nightCame(night, shown, turn, actor.roleId))}
-                {turn.won === false && <b> {cost}</b>}
               </p>
             )}
+            {landed && <Kept left={nightLeft(soFar)} played={shown + 1} say={say} />}
           </>
         ) : (
           <>
             <p className="night-text">{say(beat.text)}</p>
-            <div className="night-do" role="group" aria-label="What do you do?" data-missing>
+            <p className="night-ask">
+              <b>What did you do?</b>
+              <span>
+                <Stake aria-hidden /> {risk}
+              </span>
+            </p>
+            <div className="night-do" role="group" aria-label="What did you do?" data-missing>
               {nightOptions(night, shown, actor).map((option, i) => (
                 <button key={option.do} type="button" onClick={() => act(i)}>
                   <b>{say(option.do)}</b>
+                  {option.saw && <small className="night-knows">{say(KNOWS[option.saw])}</small>}
                   {option.roll && (
                     <small>
                       {option.roll.skill}{" "}

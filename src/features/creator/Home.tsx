@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { MapPin } from "lucide-react";
+import { Check, MapPin } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { everyDoor, mapPointOf, SHELF, type Door } from "@/engine";
 import { useChargenStore } from "@/features/chargen/store";
@@ -89,8 +89,17 @@ export function Home() {
         </button>
       </div>
       <div className="home-shelf" data-missing={!thing || undefined}>
+        <h2>
+          Pick one thing to keep there <small>It's yours, free</small>
+        </h2>
         <p aria-live="polite">
-          <b>{thing?.name ?? "What goes on the shelf first?"}</b> {thing?.says}
+          {thing ? (
+            <>
+              <b>{thing.name}.</b> {thing.says}
+            </>
+          ) : (
+            "Tap one of these. It's on your shelf when you move in."
+          )}
         </p>
         <div
           ref={strip}
@@ -102,12 +111,13 @@ export function Home() {
             <button
               key={it.value}
               type="button"
-              className="thumb shelf-thing"
+              className="shelf-thing plate"
               aria-pressed={thing?.value === it.value}
               aria-label={it.name}
               onClick={() => state.patch(putDown(state, it.value))}
             >
               <img src={`/images/home-goods/${it.stands}.webp`} alt="" />
+              {thing?.value === it.value && <Check aria-hidden />}
             </button>
           ))}
         </div>

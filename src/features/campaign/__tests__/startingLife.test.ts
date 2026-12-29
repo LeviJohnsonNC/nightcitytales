@@ -99,16 +99,17 @@ describe("where you're from", () => {
 });
 
 describe("whoever has your back", () => {
-  it.each(Object.keys(people.friends))("%s is the friend, and is waiting on it", async (name) => {
-    const seed = seedWhere((s) => friendsOffered(s).includes(name));
-    await begin(madeCharacter({ seed, friend: name }));
-    const friend = castMemberInRole(db.npcs, "friend")!;
-    expect(friend.name).toBe(name);
-    expect(friend.disposition).toBe(2);
-    const [promise] = matters().filter((m) => m.who === friend.key);
-    expect(promise).toMatchObject({ kind: "promise", name });
-    expect(promise!.fact.toLowerCase()).toBe(friendOf(name)!.asks.toLowerCase());
-  });
+  it.each(Object.keys(people.friends))(
+    "%s is the friend, and is owed nothing for it",
+    async (name) => {
+      const seed = seedWhere((s) => friendsOffered(s).includes(name));
+      await begin(madeCharacter({ seed, friend: name }));
+      const friend = castMemberInRole(db.npcs, "friend")!;
+      expect(friend.name).toBe(name);
+      expect(friend.disposition).toBe(2);
+      expect(matters().filter((m) => m.who === friend.key)).toEqual([]);
+    },
+  );
 });
 
 describe("whoever wants you dead", () => {

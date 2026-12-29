@@ -7,8 +7,11 @@
  */
 import {
   nightLeft,
+  NOT_THROWN,
   PINS,
   SAYINGS_PICKED,
+  STAT_ORDER,
+  toThrow,
   validateCompletePackageStats,
   validateSkillEntries,
   type Pin,
@@ -67,6 +70,8 @@ export type Showing = {
   pin: Pin | null;
   /** Something has just happened in the bad night, and they are still reading it. */
   came: boolean;
+  /** They have been told what the bad night is, and are in it. */
+  back: boolean;
   /** How far the reading back has got. One past the last card is everything at once. */
   card: number;
   /** Whether there is a city to walk into from here: somebody signed in, on the real page. */
@@ -81,6 +86,7 @@ export const NOTHING: Showing = {
   developing: false,
   pin: null,
   came: false,
+  back: false,
   card: 0,
   account: false,
 };
@@ -132,8 +138,11 @@ export function askOf(page: PageId, state: ChargenState, showing: Showing): Ask 
     case "numbers": {
       const { numbers } = youOf(state);
       if (!numbers) return missing("Points or dice?");
-      if (numbers.by === "dice")
-        return numbers.dice ? ready("Those are my numbers") : ready("Throw all ten");
+      if (numbers.by === "dice") {
+        const left = toThrow(numbers.dice ?? NOT_THROWN).length;
+        if (left === STAT_ORDER.length) return ready("Throw all ten");
+        return ready(left ? `Throw the other ${left}` : "Those are my numbers");
+      }
       const { pointsRemaining: left } = validateCompletePackageStats(state.stats);
       return left > 0 ? missing(`Spend ${left} more`) : ready("Those are my numbers");
     }
@@ -145,7 +154,8 @@ export function askOf(page: PageId, state: ChargenState, showing: Showing): Ask 
     }
     case "night": {
       if (showing.came) return ready("Go on");
-      if (!nightLeft(youOf(state).night).over) return missing("What do you do?");
+      if (!showing.back && !youOf(state).night?.turns.length) return ready("Go back to it");
+      if (!nightLeft(youOf(state).night).over) return missing("Pick what you did");
       return picture(showing.morning);
     }
     case "end":
@@ -158,7 +168,7 @@ export function askOf(page: PageId, state: ChargenState, showing: Showing): Ask 
     case "carry":
       return paidFor(state) ? picture(showing.filed) : missing("Put something back");
     case "home":
-      return shelfThingNow(state) ? ready("That's my door") : missing("Put something on the shelf");
+      return shelfThingNow(state) ? ready("That's my door") : missing("Pick one thing to keep");
     case "file":
       return ready(showing.account ? "Enter Night City" : "Start over");
   }
@@ -196,7 +206,7 @@ export function answered(page: PageId, state: ChargenState, photographed: boolea
 function numbersFit(state: ChargenState): boolean {
   const { numbers } = youOf(state);
   return numbers?.by === "dice"
-    ? !!numbers.dice
+    ? !!numbers.dice && !toThrow(numbers.dice).length
     : !!numbers && validateCompletePackageStats(state.stats).valid;
 }
 

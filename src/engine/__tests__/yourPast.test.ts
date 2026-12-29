@@ -35,12 +35,12 @@ import {
   presetsFor,
   quietLanguage,
   readNight,
+  asTheyStood,
   readTenDice,
   sayingsFor,
   seededRng,
   skillPointsSpent,
   spentOnSayings,
-  statThrown,
   statsThrown,
   suggestedStats,
   suppliersOffered,
@@ -152,23 +152,43 @@ describe("your people", () => {
 });
 
 describe("ten dice", () => {
-  it("keeps the better throw, stops at the rerolls there are, and reads the same on any Role", () => {
+  it("keeps the last throw, stops at the rerolls there are, and reads the same on any Role", () => {
     const rng = seededRng(11);
     for (const role of roles) {
       let { dice } = throwTenDice(role, rng);
-      const first = statsThrown(role, dice);
       expect(tenDiceLeft(dice)).toBe(TEN_DICE_REROLLS);
       for (let i = 0; i < TEN_DICE_REROLLS; i += 1) dice = throwAgain(role, dice, "ref", rng)!.dice;
       expect(throwAgain(role, dice, "body", rng)).toBeNull();
-      expect(statsThrown(role, dice).ref).toBeGreaterThanOrEqual(first.ref);
-      expect(statThrown(role, "ref", dice.ref)).toBe(
-        Math.max(...dice.ref.map((face) => getStatTemplateRow(role, face).ref)),
-      );
+      expect(dice.ref).toHaveLength(1 + TEN_DICE_REROLLS);
+      expect(statsThrown(role, dice).ref).toBe(getStatTemplateRow(role, dice.ref.at(-1)!).ref);
       expect(readTenDice(JSON.parse(JSON.stringify(dice)))).toEqual(dice);
     }
-    expect(readTenDice({ int: [3] })).toBeNull();
+    // Some of them can still be waiting, but there has to be something there.
+    expect(statsThrown("solo", readTenDice({ int: [3] })!)).toEqual({
+      int: getStatTemplateRow("solo", 3).int,
+    });
+    expect(readTenDice({})).toBeNull();
+    expect(readTenDice({ int: [11] })).toBeNull();
     const cheat = throwTenDice("solo", rng).dice;
     expect(readTenDice({ ...cheat, body: [1, 2, 3, 4] })).toBeNull();
+  });
+});
+
+describe("dice from when the better of two was kept", () => {
+  it("still say what they said, whoever has them", () => {
+    const { dice } = throwTenDice("solo", seededRng(5));
+    const best = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].reduce((a, b) =>
+      getStatTemplateRow("solo", b).ref > getStatTemplateRow("solo", a).ref ? b : a,
+    );
+    const worst = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].reduce((a, b) =>
+      getStatTemplateRow("solo", b).ref < getStatTemplateRow("solo", a).ref ? b : a,
+    );
+    const old = { ...dice, ref: [best, worst] };
+    const stats = { ...statsThrown("solo", old), ref: getStatTemplateRow("solo", best).ref };
+    const now = asTheyStood("solo", old, stats);
+    expect(statsThrown("solo", now)).toEqual(stats);
+    expect(now.ref).toEqual([worst, best]);
+    expect(asTheyStood("solo", now, stats)).toEqual(now);
   });
 });
 

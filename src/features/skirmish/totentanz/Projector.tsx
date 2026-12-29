@@ -109,7 +109,7 @@ export function Projector({ game, reel, quiet, paused, audio, ready, done }: Pro
             clock += step;
             if (!current.stopped) local = Math.min(length, local + step);
             const moment = { ...current, t: local, clock: s.quiet ? local : clock };
-            paint(moment);
+            paint(moment, lean);
             if (starting && gl.getError() !== gl.NO_ERROR) {
               fail();
               return;

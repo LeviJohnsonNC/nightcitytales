@@ -176,7 +176,7 @@ export const ROLE_ABILITY_SHOWCASE: Record<string, AbilityShowcase> = {
       {
         rank: 5,
         title: "The whole pharmacy",
-        body: "Antibiotic, Rapidetox, Speedheal, Stim, Surge — or Surgery deep enough to install chrome.",
+        body: "Antibiotic, Rapidetox, Speedheal, Stim, Surge, or Surgery deep enough to install chrome.",
       },
       {
         rank: 10,
@@ -236,7 +236,7 @@ export const ROLE_ABILITY_SHOWCASE: Record<string, AbilityShowcase> = {
       {
         rank: 3,
         title: "Your first hire",
-        body: "A Team Member — bodyguard, driver, netrunner, technician — loyal while you treat them right.",
+        body: "A Team Member (bodyguard, driver, netrunner or technician), loyal while you treat them right.",
       },
       { rank: 5, title: "A second hire", body: "Now you have a team, not an assistant." },
       {
@@ -255,7 +255,7 @@ export const ROLE_ABILITY_SHOWCASE: Record<string, AbilityShowcase> = {
     ],
   },
   lawman: {
-    pitch: "Call it in, and the law comes running — with guns.",
+    pitch: "Call it in, and the law comes running, with guns.",
     moment:
       "Six gangers corner you in a parking garage. You key your radio. Seconds later two patrol cars scream down the ramp and suddenly they are the ones who are cornered.",
     tiers: [

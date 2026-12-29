@@ -1100,7 +1100,7 @@ The 62 points cannot be overspent, even for a moment: `adjustCompletePackageStat
 (`engine/statGeneration.ts`) refuses any move below the minimum, above the maximum, or past
 the budget, and nothing is typed. Or all ten are thrown on the Role's own table
 (`engine/tenDice.ts`): each die may be thrown again out of the rerolls
-`src/data/rules/chargen-house-rules.json` allows, the better face stays, and what was thrown
+`src/data/rules/chargen-house-rules.json` allows, the last face stands, and what was thrown
 is kept beside the points for good, so nobody goes out and in again for a better one. The STAT
 cards open house-voice briefings (`statFlavor.ts`) whose figures come from `deriveStats` and
 `creation-rules.json`.
