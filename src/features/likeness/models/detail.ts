@@ -232,27 +232,9 @@ vec3 beard(vec3 base,vec3 p){
   float opacity=sat(mass*mix(.6,.99,step(1.5,mode))*(.29+.51*darker+.18*seed+.183*grain));
   return mix(base,whiskerDye(original,p,fleck),opacity);
 }
-// A different highlight on the cheek, bridge and lower lip. Sample
-// in the same facial coordinates so the broken highlight moves with it.
-void skinFinish(vec4 uv, inout vec3 tone, inout float gloss, inout float exponent){
-  if(bound.y<19.)return;
-  vec2 q=vec2(abs(uv.x-447.5),uv.y-402.);
-  float fall=smoothstep(12.,51.,bound.y);
-  float lip=gauss(q.y-231.,12.)*(1.-smoothstep(20.,57.,q.x));
-  float plane=gauss(q.x-114.,41.)*gauss(q.y-61.,21.);
-  float bridge=gauss(q.x,19.)*gauss(q.y-65.,67.);
-  float fold=gauss(q.x-92.,48.)*gauss(q.y-2.,25.);
-  float shine=(.034*plane+.039*bridge+.106*lip)*fall;
-  float pore=(hash2(floor(uv.xy*.92))-.5)*(1.-smoothstep(.69,3.1,length(fwidth(uv.xy))));
-  gloss=(.036+shine*(1.+pore*.84))*(1.-fold*.84);
-  exponent=29.+37.*lip;
-  float flush=gauss(q.y-77.,47.)*gauss(q.x-107.,59.);
-  float smile=max(0.,expression.w)*gauss(q.y-211.,28.)*gauss(q.x-83.,15.);
-  tone*=vec3(1.+flush*.043,1.-flush*.031,1.-flush*.014)*(1.-.14*smile+.054*pore);
-  tone+=vec3(.042,.028,.026)*gauss(q.y-228.,5.)*lip*(1.+pore);
-}
 
-vec3 characterSkin(vec3 base,vec4 coords,vec2 eye,float cornea,inout float glint){
+vec3 characterSkin(vec3 base,vec4 coords,vec2 eye,float cornea,inout float glint, out float scar){
+  scar=0.;
   vec3 p=bound-vec3(0.,-2.,1666.);
   base=scalpHair(base,p);
   if(p.y<6.)return base;
@@ -327,6 +309,7 @@ vec3 characterSkin(vec3 base,vec4 coords,vec2 eye,float cornea,inout float glint
     float edge=stroke(q+vec2(2.25+seam,0.),a,b);
     float span=1.38+seam*(3.3+.52*sin(y*.33));
     float fade=smoothstep(.0,.37,seam)*(.77+.21*chip);
+    scar=fade*(.31*gauss(edge,.68*span)-.58*gauss(cut,.71*span));
     vec3 flush=base*vec3(1.09,.89,.911);
     base=mix(base,flush,fade*gauss(cut,9.));
     vec3 recess=base*vec3(.65,.4,.46);

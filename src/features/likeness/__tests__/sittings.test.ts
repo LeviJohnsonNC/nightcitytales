@@ -9,6 +9,7 @@ import { inMirror } from "../style";
 import { AS_WORN } from "@/engine/homeRoom/wardrobe";
 import { design } from "../models/design";
 import { FINISH, readModel, STRIDE, type Model } from "../models/format";
+import { earOffsets } from "../models/library";
 import { needsEquipment } from "../models/material";
 import { boardFile, detailFile, needsFittings } from "../models/packs";
 import { fittedPiece, SITTINGS } from "../models/sittings";
@@ -263,6 +264,23 @@ describe("paired portrait fittings", () => {
     expect(design(inMirror(outfits, { ...street, cut: "duster" })).surfaces.has(racing)).toBe(
       false,
     );
+  });
+  it("seats the shared ears at the temple and jaw of every head at both levels", () => {
+    const widths = SITTINGS.map((id) => {
+      const name = fittedPiece(id, "base")!;
+      const high = earOffsets(file(detailFile(name)).vertices);
+      const low = earOffsets(file(boardFile(name)).vertices);
+      for (const i of [0, 1] as const) {
+        expect(Math.abs(high[i]), id).toBeLessThan(9);
+        expect(Math.abs(high[i] - low[i]), id).toBeLessThan(0.75);
+      }
+      return high;
+    });
+    // In particular the lower anchor must fit both the light Tech's
+    // narrow jaw and the square jaw under the same high bun.
+    const width = (id: (typeof SITTINGS)[number]) => widths[SITTINGS.indexOf(id)]!;
+    expect(width("koa")[0] - width("cy")[0]).toBeGreaterThan(3);
+    expect(width("koa")[1] - width("cy")[1]).toBeGreaterThan(8);
   });
   it.each(SITTINGS)("keeps %s on the same landmarks across detail levels", (id) => {
     const name = fittedPiece(id, "base")!;

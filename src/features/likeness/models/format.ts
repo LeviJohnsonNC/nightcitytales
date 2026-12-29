@@ -89,6 +89,8 @@ export type Finish = keyof typeof FINISH;
 export const COLLAR_FLEX = -2;
 // Corrective shoulder shape for a reach across the chest, in mm.
 export const SHOULDER_FLEX = -3;
+// Shared ear cartilage and its piercings follow the skull at two heights.
+export const EAR_FLEX = -4;
 export const STRIDE = 32;
 export const MAGIC = 0x014d434e; // NCM 1
 export type Piece = {

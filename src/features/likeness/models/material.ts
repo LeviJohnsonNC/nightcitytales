@@ -4,6 +4,7 @@ import { augment } from "./augment";
 import { enamel } from "./enamel";
 import { textiles } from "./textiles";
 import { eyes } from "./eyes";
+import { skin } from "./skin";
 import { detail } from "./detail";
 import { complexion } from "./complexion";
 import { fit } from "./tailor";
@@ -11,7 +12,7 @@ import { WOUNDS } from "@/features/skirmish/figures/shaders";
 import { bind } from "./hands";
 import { surfaceRelief, handRelief } from "./surfaceRelief";
 import { fingers } from "./digits";
-import { COLLAR_FLEX, SHOULDER_FLEX, FINISH as F, STRIDE } from "./format";
+import { COLLAR_FLEX, EAR_FLEX, SHOULDER_FLEX, FINISH as F, STRIDE } from "./format";
 
 // Back of the neck. The jaw and neck have independent UVs and the neck
 // follows the shoulders. Meet on a single patch of skin behind the ears.
@@ -71,6 +72,7 @@ uniform bool fist;
 uniform float pocket;
 uniform vec4 style;
 uniform vec2 collar;
+uniform vec2 earOffset;
 uniform bool rigid;
 uniform vec4 dock;
 out vec3 N;
@@ -89,7 +91,13 @@ void main() {
   vec4 uv=pixel/8.;
   lost=mix(missing[int(bones.x)],missing[int(bones.y)],joints.z);
   vec3 local=p;
-  if(flex.x==${COLLAR_FLEX}.){
+  if(flex.x==${EAR_FLEX}.){
+    float t=smoothstep(1631.,1659.,p.z);
+    local.x+=sign(p.x)*mix(earOffset.y,earOffset.x,t);
+    // Correct the normal as the lobe follows a narrower jaw.
+    float dz=clamp((p.z-1631.)/28.,0.,1.);
+    n=normalize(n-vec3(0.,0.,sign(p.x)*n.x*(earOffset.x-earOffset.y)*6.*dz*(1.-dz)/28.));
+  }else if(flex.x==${COLLAR_FLEX}.){
     // The measured heads share a point under the jaw. Project it into
     // chest space, letting the high side of a turned collar yield too.
     float jaw=1.548+.0028*reg[2].z-.096*profileShape.w;
@@ -334,6 +342,7 @@ ${nape}
 ${complexion}
 ${eyes}
 ${detail}
+${skin}
 ${textiles}
 float dermis(vec2 plane) {
   vec2 tile=plane*vec2(.013,.0063);
@@ -367,7 +376,11 @@ vec3 limbSkin(vec3 plate,vec4 uv,float inner,inout float gloss,inout vec3 normal
   vec3 mapped=plate*(.86*paint[1]+.14*vec3(.63,.4,.31))/vec3(.768,.592,.481);
   vec3 skin=mix(exposed,mapped,mix(hair,.54-.17*fingers,hand));
   skin*=1.-.054*hand;
-  gloss=(.047+.052*fine*max(0.,.28+pore)+.035*grain)*(1.-.12*hand);
+  float cap=1.-smoothstep(85.,240.,uv.y);
+  // The slight relief in exposed skin catches the same highlights as
+  // the face. Keep the larger grain of the painted arms out of the palm.
+  normal=raised(normal,(.91*pigment+.037*grain)*(1.-hand)*fine);
+  gloss=(.05+.061*fine*max(0.,.28+pore)+.043*grain)*(.96+.37*cap-.13*hand);
   creases(detailCoord,inner,scale,pore,skin,normal,gloss);
   return skin/(1.+max(0.,max(skin.r,skin.g)-.809)*.79);
 }
@@ -393,7 +406,7 @@ void main(){
   bool face=part==${F.face}||scalp||neck;
   bool hair=part==${F.hair};
   bool metal=part==${F.alloy} || part==${F.bright};
-  float cornea=0.;
+  float cornea=0.,scar=0.;
   bool vex=${light === "portrait" ? "false" : "reg[2].y>0."};
 #if EQUIPMENT
   if(part>=${F.chassis} && part<=${F.turbine}){
@@ -645,10 +658,19 @@ void main(){
       if(part==${F.face}){
         // Blood under the thin rim and the lobe shows through.
         float warmth=gauss(bound.z-1661.,16.)+gauss(bound.z-1628.,9.);
-        base*=vec3(1.+.026*warmth,1.-.07*warmth,1.-.058*warmth);
+        float root=1.-smoothstep(68.,78.,abs(bound.x));
+        float scale=length(fwidth(bound));
+        vec3 cell=floor(bound*2.1);
+        float grain=(hash2(cell.yz+cell.x*vec2(.917,.624))-.5)*(1.-smoothstep(.66,2.1,scale));
+        base=mix(base,paint[1]*vec3(.87,.76,.71),.16+.44*root);
+        base*=vec3(1.+.034*warmth,1.-.051*warmth,1.-.044*warmth)*(1.+.138*grain);
+        normal=raised(normal,.041*grain);
       }
       if(scalp) {
-         base=characterSkin(base,uv,eye,cornea,glint);
+         base=characterSkin(base,uv,eye,cornea,glint,scar);
+         // The ear casts a short contact shadow on the temple.
+         float pinna=gauss(bound.y+17.+.23*(bound.z-1651.),12.)*gauss(bound.z-1651.,28.);
+         ao*=1.-.281*pinna*smoothstep(45.,62.,abs(bound.x));
          vec3 whisker=bound-vec3(0.,-2.,1666.);
          if(FITTED)whisker.z=(400.-uv.y)*.321;
          base=beard(base,whisker);
@@ -675,7 +697,7 @@ void main(){
       glint+=cornea*wet*band(point,0.,vex?2.6:3.52)*(vex?.55:.68);
       glossy=.039+cornea*.16;hard=28.+cornea*67.;
       base*=vec3(1.036,1.006,.993);
-      if(scalp&&FITTED)skinFinish(uv,base,glossy,hard);
+      if(scalp&&FITTED)skinFinish(uv,by,scar,base,normal,glossy,hard);
       if(marks[2].w>.5){
          float shimmer=pow(1.-facing,1.71);
          base+=paint[9]*.26*shimmer*(1.-cornea);
@@ -1072,7 +1094,9 @@ void main(){
     float direct=dot(normal,key);
     shade*=.601+.398*smoothstep(-.26,.83,direct);
     shade+=base*vec3(.158,.047,.038)*gauss(direct+.08,.45)*ao;
-    strength=.185;
+    float gleam=light(dot(normal,halfWay),9.)*glossy;
+    shade+=gleam*ao*mix(vec3(1.,.78,.57),tint,.38)*.57;
+    strength=.159+.092*fres;
   }
   if(FITTED&&face){
     // The broad key lights the cheek, a narrower sheen rolls over the
@@ -1080,11 +1104,16 @@ void main(){
     float facingKey=dot(normal,key);
     float wrap=gauss(facingKey+.12,.43);
     float cheek=smoothstep(7.,51.,bound.y)*gauss(bound.z-1644.,54.);
-    float sheen=.14*light(dot(normal,halfWay),9.);
-    shade*=.91+.08*smoothstep(-.25,.94,facingKey);
-    shade+=base*vec3(.16,.065,.046)*wrap*ao;
+    float sheen=.19*light(dot(normal,halfWay),9.);
+    shade*=.726+.287*smoothstep(-.39,.89,facingKey);
+    shade+=base*vec3(.146,.051,.035)*wrap*ao;
     shade+=.24*sheen*ao*(.23+.77*cheek)*mix(vec3(1.,.75,.61),tint,.44);
-    strength=part==${F.face}?.267:.43;
+    strength=part==${F.face}?.243:.275;
+    // Rim light penetrates thin tissue. Keep the colour of the
+    // far cheek, with a narrow accent at grazing angles.
+    float thin=part==${F.face}?.82:.23;
+    shade+=vec3(.213,.044,.021)*thin*wrap*(1.-.53*facing)*ao;
+    strength*=(.71+.7*fres)*(1.-.26*lightness);
     if(neck)strength*=.97-.84*smoothstep(-6.,39.,bound.y);
     if(scalp){
       float underside=(1.-smoothstep(1551.,1603.,bound.z))*(1.-smoothstep(-.86,.31,normal.z));

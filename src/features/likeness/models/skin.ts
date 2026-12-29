@@ -1,0 +1,64 @@
+/** The portrait supplies a person's fine lines. Isolate the high
+ * frequencies of the registered sample for relief, keeping the shadows
+ * from the original sitting out of the normal. Geometry, colour, scars
+ * and relief use the same coordinates through a blink or a smile. */
+export const skin = `
+void skinFinish(vec4 uv, float by, float scar, inout vec3 tone, inout vec3 normal,
+                inout float gloss, inout float exponent){
+  if(bound.y<19.)return;
+  vec2 q=uv.xy-vec2(447.5,402.);
+  float x=abs(q.x),y=q.y;
+  float fall=smoothstep(19.,49.,bound.y);
+  float scale=length(fwidth(q));
+  float fine=1.-smoothstep(1.4,4.6,scale);
+  float age=marks[2].z;
+  float seed=marks[3].z;
+  float grain=(hash2(floor(uv.xy*1.22))-.5)*fine;
+  vec2 cell=uv.xy*vec2(.414,.488)+seed;
+  float pits=stipple(cell,.15)*fine;
+  vec2 atlas=frontUV(uv.xy)/vec2(1774.,887.);
+  vec3 grainMap=texture(portrait,atlas,-.32).rgb-textureLod(portrait,atlas,2.6).rgb;
+  float contrast=clamp(dot(grainMap,vec3(.29,.56,.15)),-.11,.11);
+  contrast*=(1.-by)*(1.-smoothstep(2.7,7.3,scale));
+
+  // A softer trough below the eye, a firmer plane across the cheekbone.
+  float socket=gauss(x-97.,54.)*gauss(y,29.);
+  float cheek=gauss(x-123.,48.)*gauss(y-58.,32.);
+  float bridge=gauss(x,22.)*gauss(y-62.,65.);
+  float nose=gauss(x,31.)*gauss(y-95.,18.);
+  float brow=gauss(x-97.,54.)*gauss(y+48.,22.);
+  float hollow=gauss(x-148.,39.)*gauss(y-129.,53.);
+  float smile=max(0.,expression.w);
+  float dimple=gauss(y-212.,27.)*gauss(x-85.,14.);
+  float arc=y-35.+.0063*(x-98.)*(x-98.)+sin(x*.091+seed)*1.68;
+  float trough=gauss(arc,4.1)*gauss(x-101.,38.);
+  float fold=gauss(x-66.-.423*(y-150.)+.0019*(y-157.)*(y-157.),5.4)*gauss(y-161.,42.);
+  float flush=gauss(y-79.,52.)*gauss(x-107.,62.);
+  float strain=.33+.29*age+.67*smile;
+  float crinkle=trough+strain*fold;
+  float plane=.88*cheek+.34*bridge+.58*nose+.82*brow-.48*hollow;
+  // Tension lines stop above the brows and break up toward the temples.
+  float row=y+124.+sin(.061*x+seed)*2.4+.00061*x*x+2.1*grain;
+  float furrow=gauss(row,1.66)+.64*gauss(row-17.-2.4*sin(x*.09),1.6);
+  furrow*=age*gauss(x-46.,69.)*fine;
+
+  // Broken specular on the lower lip, with fine folds radiating
+  // out from the inner edge. Keep the corners and seam in shadow.
+  float lip=gauss(y-229.+.0016*x*x,14.)*(1.-smoothstep(25.,63.,x));
+  float seam=gauss(y-210.-2.3*gauss(x,11.)+.054*x,3.1)*(1.-smoothstep(43.,77.,x));
+  float lines=q.x*(1.-.002*(y-210.))+.64*sin(.137*y+.35*x)+.33*grain;
+  float fissure=sin(lines*1.45+sin(lines*.66))+sin(lines*.73+.9);
+  float wet=lip*(1.+.17*fissure+.77*grain);
+  float pore=(grain-.51*pits)*(1.+cheek*.61+.65*nose);
+
+  float height=plane+scar+.49*lip-.31*seam-.21*crinkle-.043*furrow;
+  height+=.48*contrast+.035*pore+.039*fissure*lip*fine;
+  normal=raised(normal,height*fall);
+  float shine=.052*cheek+.051*bridge+.044*nose+.156*wet;
+  gloss=(.039+shine*fall)*(1.-.84*socket-.6*brow)*(1.+.79*pore);
+  exponent=35.+51.*lip+27.*nose;
+  tone*=vec3(1.+flush*.047,1.-flush*.042,1.-flush*.026);
+  tone*=1.+fall*(.067*pore-.14*smile*dimple-.115*crinkle-.091*hollow-.068*furrow-.19*seam);
+  tone+=fall*(vec3(.047,.031,.027)*gauss(y-228.,5.)*wet+.39*contrast);
+}
+`;

@@ -1,3 +1,4 @@
+import { EAR_FLEX } from "@/features/likeness/models/format";
 import { add, mix, sub, mul, unit, cross, type V } from "@/features/play/people/frames";
 import {
   bell,
@@ -209,52 +210,74 @@ export const skin = (x: number, y: number, clean = false) =>
 export const scalp = (a: number, y: number) => point(a, Math.max(24, y), true).p;
 
 function ears(m: Sculpt, side: number) {
+  m.flex = () => [EAR_FLEX, 0, 0, 0];
   // Edge of the helix, then a recess for the concha, tragus and antihelix.
   const rim = [
-    [355, 1463, 1464, 215, 218],
-    [362, 1438, 1486, 214, 243],
+    [355, 1458, 1463, 224, 232],
+    [357, 1441, 1475, 214, 239],
+    [362, 1430, 1488, 214, 243],
     [376, 1412, 1502, 212, 259],
     [394, 1399, 1509, 211, 266],
-    [416, 1397, 1509, 209, 268],
-    [449, 1390, 1500, 202, 261],
-    [473, 1383, 1484, 199, 255],
-    [497, 1381, 1469, 194, 248],
-    [515, 1381, 1459, 191, 243],
-    [529, 1390, 1445, 194, 235],
-    [537, 1401, 1431, 204, 226],
-    [539, 1410, 1411, 221, 211],
+    [414, 1394, 1509, 207, 268],
+    [430, 1398, 1505, 205, 264],
+    [446, 1392, 1499, 203, 262],
+    [457, 1391, 1490, 200, 258],
+    [466, 1394, 1484, 197, 257],
+    [478, 1388, 1479, 194, 255],
+    [501, 1387, 1469, 192, 249],
+    [516, 1394, 1456, 191, 241],
+    [527, 1401, 1445, 193, 233],
+    [532, 1407, 1433, 204, 226],
+    [534, 1417, 1421, 215, 218],
   ];
   m.ring(
     "face",
-    36,
-    33,
+    m.room ? 39 : 52,
+    m.room ? 35 : 47,
     (a, t) => {
-      const y = lerp(355, 539, t),
+      const y = lerp(355, 534, 0.5 - 0.5 * Math.cos(Math.PI * t)),
         s = Math.sin(a),
         c = Math.cos(a);
       const d = lerp(section(rim, y, 1), section(rim, y, 2), 0.5 - 0.5 * c);
+      // The root disappears into the cheek at the front. Curl the rim
+      // forward from the rear edge and split the ridge before it meets
+      // the upper bowl. The lobe has no cartilage below the antitragus.
       const wall = section(rim, y, 4);
-      // The helix curls around a smaller Y-shaped fold. Carve the
-      // scapha just below the lip and a deeper recess at the canal.
-      const edge = Math.hypot((d - 1450 - 0.24 * (422 - y)) / 54, (y - 430) / 76);
-      const outer = smooth(-0.13, 0.83, s);
-      const lip = bell(edge - 0.781, 0.169);
-      const trough = bell(edge - 0.535, 0.169);
-      const canal = bell(d - 1428, 13.6) * bell(y - 440, 18);
-      const bowl = 19 * bell(d - 1433, 32) * bell(y - 439, 51);
-      const fork = bell(d - 1445 - 0.8 * (y - 425), 9.8) * bell(y - 408, 28);
-      const tragus = bell(d - 1402, 9.4) * bell(y - 447, 16);
-      const ridge = 10.6 * bell(d - 1459 + 0.37 * (y - 421), 11.4) * bell(y - 436, 42);
+      const across = 0.5 - 0.5 * c;
+      const outer = smooth(-0.14, 0.74, s);
+      const upper = 1 - smooth(472, 513, y);
+      const slope = d - 1451 + (y - 420) * 0.31;
+      const edge = Math.hypot(slope / 54, (y - 431) / 78);
+      const rimWeight = upper * smooth(431, 395, y - 61 * smooth(1406, 1459, d));
+      const lip = bell(edge - 0.883, 0.147) * rimWeight;
+      const trough = bell(edge - 0.652, 0.135) * rimWeight;
+      const canal = bell(d - 1428, 11.3) * bell(y - 449, 16);
+      const bowl = bell(d - 1432, 28) * bell(y - 439, 32);
+      const fork = bell(d - 1442 - 0.82 * (y - 406), 8.6) * bell(y - 402, 18.6);
+      const tragus = bell(d - 1412, 10.7) * bell(y - 448, 13.2);
+      const spur = bell(d - 1431, 10) * bell(y - 469, 8.6);
+      const ridge = bell(slope - 12 - 10 * bell(y - 436, 24), 9.1) * bell(y - 426, 41);
+      const inner = section(rim, y, 3) - 15;
+      const flare = 15 * (across - 0.54) * upper * (1 - Math.max(0, s));
+      const root = (30 + 11 * bell(y - 455, 57)) * smooth(0.41, 1, c) * (1 - smooth(477, 526, y));
       const x =
-        lerp(section(rim, y, 3) - 19, wall, 0.5 + 0.5 * s) -
-        (bowl - ridge) * s -
-        7 * bell(d - 1419, 13) * bell(y - 445, 19) +
-        (5.3 * lip - 3.38 * trough - 3.1 * canal + 8.2 * fork + 9.4 * tragus) * outer;
+        lerp(inner, wall - 3, 0.5 + 0.5 * s) +
+        flare -
+        root -
+        12.6 * bowl * s +
+        (7.7 * lip -
+          4.7 * trough -
+          9.6 * canal +
+          7.9 * fork +
+          13.1 * tragus +
+          8.4 * spur +
+          9.8 * ridge) *
+          outer;
       return {
         p: xyz(side * x, y, d),
         uv: [
           447.5 - side * clamp(x, 204, wall - 6),
-          lerp(392, 522, t),
+          lerp(392, 522, (y - 355) / 179),
           d -
             35 * smooth(1451, 1504, d) * bell(y - 419, 26) +
             14 * bell(y - 477, 47) * bell(d - 1396, 25),
@@ -262,8 +285,15 @@ function ears(m: Sculpt, side: number) {
           smooth(0.78, 0.21, c),
         ],
         occlusion: clamp(
-          lerp(0.42, 1, smooth(189, 235, x)) -
-            (0.012 * bowl + 0.378 * canal + 0.123 * trough - 0.054 * lip) * outer,
+          lerp(0.59, 1, smooth(200, 240, x)) -
+            (0.23 * bowl +
+              0.44 * canal +
+              0.211 * trough -
+              0.08 * lip -
+              0.11 * ridge -
+              0.26 * tragus -
+              0.23 * spur) *
+              outer,
           0.24,
           1,
         ),
@@ -298,6 +328,7 @@ function ears(m: Sculpt, side: number) {
       2.3,
     );
   }
+  m.flex = undefined;
 }
 function throat(m: Sculpt) {
   m.ring("neck", 64, 32, (a, t) => {

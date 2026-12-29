@@ -270,6 +270,10 @@ export class Models {
     gl.uniform1fv(u("missing"), off);
     gl.uniform4fv(u("drape"), who.drape ?? DARK);
     gl.uniform4fv(u("reg"), outfit.registration);
+    const ears = outfit.sitting
+      ? shape.byName.get("fitted-" + outfit.sitting + "-base")?.ears
+      : undefined;
+    gl.uniform2f(u("earOffset"), ears?.[0] ?? 0, ears?.[1] ?? 0);
     // The leather yoke sits on the arm joint. The work shirt reaches
     // over the sleeve and keeps most of its width on narrower shoulders.
     const overlap = outfit.cloth === "hide" ? 1 : outfit.cloth === "worker" ? 0.1 : 0.67;

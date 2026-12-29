@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { BONES } from "@/features/play/people/bones";
 import {
   COLLAR_FLEX,
+  EAR_FLEX,
   SHOULDER_FLEX,
   FINISH,
   readModel,
@@ -129,6 +130,16 @@ describe("neck fit", () => {
     ["board", boardFile],
   ] as const) {
     const points = meshes(tier);
+    it("mounts the " + name + " ear and both piercings on the same two anchors", () => {
+      const ears = points("head").filter((p) => p.finish === FINISH.face);
+      const studs = points("earrings");
+      expect(new Set(ears.map((p) => Math.sign(p.x)))).toEqual(new Set([-1, 1]));
+      for (const surface of [ears, studs]) {
+        expect(surface.some((p) => p.z < 1631)).toBe(true);
+        expect(surface.some((p) => p.z > 1659)).toBe(true);
+        expect(surface.every((p) => p.bone === "head" && p.flex === EAR_FLEX)).toBe(true);
+      }
+    });
     it("blends the " + name + " throat from the head down into the chest", () => {
       const neck = points("head").filter((p) => p.finish === FINISH.neck);
       expect(new Set(neck.map((p) => p.bone))).toEqual(new Set(["head", undefined, "chest"]));
