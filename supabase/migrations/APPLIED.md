@@ -272,3 +272,7 @@ these tables must tolerate their absence until the line moves up to Applied.
   `20261220010000_evening_recovery.sql` and before publishing either half of
   campaign milestone 1. Adds `commit_evening_fight`, which commits an evening
   turn, its scene and initiative together. Nothing existing is altered.
+
+- `20261229010000_life_income.sql` — pending deployment. Apply after
+  `20261118020000_life_check_record.sql`. Verify both RPCs before enabling paid
+  Life work. This reads the existing ledger and adds no table.

@@ -28,6 +28,7 @@ const turn = (over: Partial<GmTurn> = {}): GmTurn => ({
   after: "a chat",
   scene: "Gio nods.",
   roll: null,
+  earn: null,
   go: null,
   does: [],
   buys: [],

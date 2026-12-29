@@ -52,7 +52,15 @@ vi.mock("../gmTurn.server", async () => {
   const { answerGm } = await import("../answer.server");
   const { askSchema, turnSchema } = await import("../schema");
   const quiet = {
-    ...{ speaker: "", area: "", after: "a look", scene: "Nothing stirs.", roll: null, go: null },
+    ...{
+      speaker: "",
+      area: "",
+      after: "a look",
+      scene: "Nothing stirs.",
+      roll: null,
+      earn: null,
+      go: null,
+    },
     ...{ does: [], buys: [], pays: [], hands: [], call: "", offer: "none", job: null, story: null },
     ...{ time: "moments", where: "the door", met: [], remember: [], settled: [], numbers: [] },
     ...{ warmer: [], room: null, faces: [], noticed: [], threat: null, fight: null },

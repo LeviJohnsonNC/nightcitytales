@@ -12,6 +12,14 @@
  * Downtime operations price bills against.
  */
 import { slotFor, type ItemKind } from "@/engine";
+import {
+  endsAt,
+  incomeOn,
+  readGmStakes,
+  readLifeIncome,
+  readCashFound,
+  unavailable,
+} from "@/engine";
 import { onceId } from "@/lib/onceId";
 import type {
   Campaign,
@@ -22,6 +30,7 @@ import type {
   CampaignFaction,
   CampaignFlag,
   CampaignInventoryItem,
+  LifeIncomeSave,
   CampaignNpc,
   CampaignPlace,
   CampaignSituation,
@@ -213,6 +222,42 @@ export function fakeBackend(db: () => Db) {
     }) as unknown as CampaignNpc;
   const findNpc = (key: string) => db().npcs.find((n) => (n.npc_id ?? n.name) === key) ?? null;
 
+  const recordLifeCheck = async (row: CampaignEventInsert, expected: number | null) => {
+    if (!["life", "hook"].includes(db().campaign.phase))
+      throw new Error("active Life campaign not found");
+    const data = row.data as { prompt_event_id: string; luck_spent?: number };
+    if (
+      db().events.some(
+        (saved) =>
+          saved.type === "skill_check" &&
+          (saved.data as { prompt_event_id?: string })?.prompt_event_id === data.prompt_event_id,
+      )
+    )
+      return false;
+    if (data.luck_spent) {
+      if (db().vitals.luck_current !== expected) throw new Error("the Luck pool changed");
+      const maxLuck = db().character.stats?.luck ?? 0;
+      db().vitals.luck_current = Math.min(maxLuck, expected ?? maxLuck) - data.luck_spent;
+    }
+    event(row);
+    return true;
+  };
+  const incomeRows = (day: number) =>
+    db().events.filter(
+      (e) =>
+        (e.type === "life_action" &&
+          (readLifeIncome(e.data)?.day === day || readCashFound(e.data)?.day === day)) ||
+        (e.type === "check_prompt" &&
+          readGmStakes(e.data)?.income?.day === day &&
+          readGmStakes(e.data)?.income?.minute === db().campaign.minute &&
+          readGmStakes(e.data)?.income?.at === db().campaign.location_key?.split("@")[0] &&
+          (db().campaign.phase === "hook" || db().campaign.phase === "life") &&
+          !db().events.some(
+            (s) =>
+              s.type === "skill_check" &&
+              (s.data as { prompt_event_id?: string })?.prompt_event_id === e.id,
+          )),
+    );
   return {
     // --- campaign ---------------------------------------------------------
     getCampaign: async () => ({
@@ -394,28 +439,47 @@ export function fakeBackend(db: () => Db) {
             (e.data as { prompt_event_id?: string }).prompt_event_id === prompt,
         ) ?? null,
       ),
-    recordLifeCheck: async (row: CampaignEventInsert, expected: number | null) => {
-      if (!["life", "hook"].includes(db().campaign.phase))
-        throw new Error("active Life campaign not found");
-      const data = row.data as { prompt_event_id: string; luck_spent?: number };
+    legacyLifeFinds: async (_id: string, day: number) => clone(incomeRows(day)),
+    lifeIncomeDay: async (_id: string, day: number) => clone(incomeRows(day)),
+    async applyLifeIncome(p: LifeIncomeSave) {
+      const { campaign, vitals, events } = db();
+      const { income, check, receipt, scene, prompt } = p;
       if (
-        db().events.some(
-          (saved) =>
-            saved.type === "skill_check" &&
-            (saved.data as { prompt_event_id?: string })?.prompt_event_id === data.prompt_event_id,
+        events.some(
+          (e) =>
+            (e.type === "life_action" && readLifeIncome(e.data)?.requestId === income.requestId) ||
+            (!check &&
+              e.type === "check_prompt" &&
+              readGmStakes(e.data)?.income?.requestId === income.requestId),
         )
       )
         return false;
-      if (data.luck_spent) {
-        if (db().vitals.luck_current !== expected) throw new Error("the Luck pool changed");
-        const maxLuck = db().character.stats?.luck ?? 0;
-        db().vitals.luck_current = Math.min(maxLuck, expected ?? maxLuck) - data.luck_spent;
+      if (
+        campaign.day !== income.day ||
+        campaign.minute !== income.minute ||
+        p.location !== campaign.location_key ||
+        campaign.phase !== p.phase ||
+        p.expected_cash !== vitals.eurobucks
+      )
+        throw new Error("Life changed");
+      const today = incomeOn(incomeRows(income.day), income.day);
+      if (check && today.pending?.requestId === income.requestId) delete today.pending;
+      const refused = unavailable(today, income);
+      if (refused) throw new Error(refused);
+      if (check && !(await recordLifeCheck(check, check.expected_luck))) return false;
+      if (scene) event(scene);
+      if (prompt) event(prompt);
+      if (receipt) {
+        event(receipt);
+        vitals.eurobucks += (receipt.data as { change: number }).change;
+        Object.assign(campaign, endsAt(income));
+        if (p.brief) event({ type: "day_began", summary: "Day " + campaign.day, data: p.brief });
       }
-      event(row);
       return true;
     },
+    recordLifeCheck,
     appendCampaignEvent: async (row: Record<string, unknown>) => clone(event(row)),
-    listCampaignEvents: async () => clone(db().events),
+    listCampaignEvents: async (_id: string, limit = 200) => clone(db().events.slice(-limit)),
     lastCampaignEventOfType: async (_id: string, type: string) =>
       clone([...db().events].reverse().find((e) => e.type === type) ?? null),
     listCampaignEventsOfTypes: async (_id: string, types: readonly string[]) =>

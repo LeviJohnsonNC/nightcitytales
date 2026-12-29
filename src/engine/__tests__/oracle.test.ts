@@ -12,6 +12,7 @@ import {
   getOracleTable,
   isAnswerableQuestion,
   looksForWork,
+  asksForLocalWork,
   rollOracle,
   streetIntrudes,
   wireOffersWork,
@@ -306,6 +307,20 @@ describe("looksForWork", () => {
       "I'm after a quick, quiet gig.",
     ])
       expect(looksForWork(said), said).toBe(true);
+  });
+
+  it("separates counter work, fixer calls and other uses of the same words", () => {
+    for (const request of ["I ask the bar for a gig tonight", "Any work here?", "Take the shift"]) {
+      expect(asksForLocalWork(request)).toBe(true);
+      expect(looksForWork(request)).toBe(false);
+    }
+    for (const ordinary of [
+      "I shift my weight",
+      "Does the radio work here?",
+      "We work at the bar.",
+    ])
+      expect(asksForLocalWork(ordinary)).toBe(false);
+    expect(looksForWork("At the bar I call my fixer about a gig")).toBe(true);
   });
 
   it("does not fire on work merely being mentioned", () => {

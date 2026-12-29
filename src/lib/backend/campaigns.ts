@@ -3,7 +3,7 @@
  * /src/lib/backend, this is the only layer allowed to touch the Cloud client;
  * features and components call these functions, never the client directly.
  */
-import { sameStack, slotFor, vitalsWith, type ItemKind } from "@/engine";
+import { type LifeIncome, sameStack, slotFor, vitalsWith, type ItemKind } from "@/engine";
 import { backendClient } from "./client";
 import type {
   Campaign,
@@ -423,6 +423,50 @@ export async function setNpcStatus(
 /** Append one entry to a campaign's immutable event ledger. */
 export async function appendCampaignEvent(event: CampaignEventInsert): Promise<CampaignEvent> {
   return unwrap(await backendClient.from("campaign_events").insert(event).select("*").single());
+}
+
+/** This read also gates the new writer during a rolling deployment. A missing
+ * RPC means the old database is still serving this build. Other errors surface. */
+export async function lifeIncomeDay(campaignId: string, day: number) {
+  const response = await backendClient.rpc("life_income_day", {
+    p_campaign: campaignId,
+    p_day: day,
+  });
+  if (response.error?.code === "PGRST202") return null;
+  return unwrap(response) as unknown as CampaignEvent[];
+}
+
+/** While the RPC is awaiting deployment, still count the entire day's
+ * pre-existing finds and wager wins. Even 1eb wins are bounded by the cap. */
+export async function legacyLifeFinds(campaignId: string, day: number) {
+  const rows = await backendClient
+    .from("campaign_events")
+    .select("*")
+    .eq("campaign_id", campaignId)
+    .eq("type", "life_action")
+    .eq("data->>day", String(day))
+    .not("data->found", "is", null);
+  return unwrap(rows) ?? [];
+}
+
+export type LifeIncomeSave = {
+  campaign_id: string;
+  phase: string;
+  location: string | null;
+  expected_cash: number;
+  income: LifeIncome;
+  scene?: CampaignEventInsert;
+  prompt?: CampaignEventInsert;
+  check?: CampaignEventInsert & { expected_luck: number | null };
+  receipt?: CampaignEventInsert;
+  brief?: Json;
+};
+
+/** False means the same request or roll is already durable. */
+export async function applyLifeIncome(payload: LifeIncomeSave): Promise<boolean> {
+  return unwrap(
+    await backendClient.rpc("apply_life_income", { payload: payload as unknown as Json }),
+  );
 }
 
 /** Save the check and its Luck together. False means this prompt already has a roll. */

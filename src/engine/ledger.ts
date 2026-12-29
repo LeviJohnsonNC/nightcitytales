@@ -1931,8 +1931,66 @@ export function readOldMemories(data: unknown): Pick<LifeFightMarks, "remember" 
   return { remember: remembersIn(bag), warmer: warmerIn(bag) };
 }
 
+/** Terms put on a prompt by the engine, and copied onto the receipt even on a miss.
+ * The key is the need. A different verb, Skill or customer name never reopens it. */
+export type LifeIncome = {
+  source: "shift" | "house" | "crowd" | "find" | "bet" | "search";
+  key: string;
+  at: string;
+  day: number;
+  minute: number;
+  minutes: number;
+  fee: number;
+  requestId: string;
+};
+
+export function readLifeIncome(data: unknown): LifeIncome | null {
+  const d = payloadOf({ data: payloadOf({ data })["income"] });
+  const source = d["source"];
+  if (
+    source !== "shift" &&
+    source !== "house" &&
+    source !== "crowd" &&
+    source !== "find" &&
+    source !== "bet" &&
+    source !== "search"
+  )
+    return null;
+  const key = str(d["key"]),
+    at = str(d["at"]),
+    requestId = str(d["requestId"]);
+  const day = num(d["day"]),
+    minute = num(d["minute"]),
+    minutes = num(d["minutes"]),
+    fee = num(d["fee"]);
+  if (
+    !key ||
+    !at ||
+    !requestId ||
+    day === null ||
+    minute === null ||
+    minutes === null ||
+    fee === null
+  )
+    return null;
+  return { source, key, at, requestId, day, minute, minutes, fee };
+}
+
+export function incomeEventData(income: LifeIncome, change: number) {
+  return {
+    income,
+    day: income.day,
+    change,
+    ...(change > 0 && cashFoundEventData({ day: income.day, amount: change })),
+  };
+}
+
 /** What a roll the GM asked for is about, settled before the dice are thrown. */
 export type GmStakes = {
+  /** An accepted local fee is held until this roll settles it. */
+  income?: LifeIncome;
+  /** Time priced before the dice and charged with them, for a find or bet. */
+  incomeMinutes?: number;
   win: string;
   lose: string;
   cash: "none" | "small" | "decent";
@@ -1958,8 +2016,12 @@ export function readGmStakes(data: unknown): GmStakes | null {
   const [win, lose] = [str(d["win"]), str(d["lose"])];
   if (win === null || lose === null) return null;
   const cash = d["cash"];
+  const income = readLifeIncome(d);
+  const incomeMinutes = num(d["incomeMinutes"]);
   const past = Array.isArray(d["past"]) ? d["past"].filter(isJobPart) : [];
   return {
+    ...(income && { income }),
+    ...(incomeMinutes !== null && { incomeMinutes }),
     ...(past.length && { past }),
     ...(d["learns"] === true && { learns: true as const }),
     ...(str(d["step"]) && { step: str(d["step"])! }),

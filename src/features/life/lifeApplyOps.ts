@@ -62,6 +62,7 @@ import {
   setCampaignFlag,
   updateCampaignVitals,
   upsertSituations,
+  type CampaignEventInsert,
   type Json,
 } from "@/lib/backend";
 import { homeOf } from "@/features/campaign/home";
@@ -967,13 +968,17 @@ export async function moveClock(bundle: LifeBundle, clock: LifeBundle["clock"]):
   if (clock.day === bundle.clock.day && clock.minute === bundle.clock.minute) return;
   await setCampaignClock(campaignId, clock);
   if (clock.day <= bundle.clock.day) return;
-  const brief = dayBrief(clock.day, waitingOn(bundle, clock.day));
-  await appendCampaignEvent({
-    campaign_id: campaignId,
+  await appendCampaignEvent(dayBegan(bundle, clock.day));
+}
+
+export function dayBegan(bundle: LifeBundle, day: number): CampaignEventInsert {
+  const brief = dayBrief(day, waitingOn(bundle, day));
+  return {
+    campaign_id: bundle.campaign.id,
     type: "day_began",
     summary: `Day ${brief.day}`,
     data: brief as unknown as Json,
-  });
+  };
 }
 
 /**

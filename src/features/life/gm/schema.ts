@@ -25,6 +25,7 @@ import {
 import { MATTER_ENDS, MEMORY_KINDS, type PeopleSaid } from "@/engine/memories";
 import { CLOTH_COLORS, HAIR_DYES, HAIR_IDS, LOOK_GENDERS, LOOK_IDS } from "@/engine/personLook";
 import type { Observation } from "@/engine/clocks";
+import { SERVICES } from "@/engine/lifeEarnings";
 import { HAULS, TURN_LENGTHS } from "@/engine/lifeGm";
 import { JOB_PARTS, JOB_THINGS, type JobPart, type JobThing } from "@/engine/jobMoves";
 import { PACKET_BUDGET } from "@/features/narration/packetBudget";
@@ -66,6 +67,16 @@ export const turnSchema = z
     after: text,
     scene: text,
     speaker: text,
+    earn: z
+      .object({
+        payer: z.enum(["house", "crowd", "shift", "ask"]),
+        skill: text,
+        needs: z.enum(SERVICES),
+        contact: text,
+        fits: z.boolean(),
+      })
+      .strict()
+      .nullable(),
     roll: z
       .object({
         skill: text,
@@ -508,6 +519,7 @@ export const askSchema = z
       .optional(),
     /** They are looking for work, and the game has none for them tonight. */
     noWork: z.literal(true).optional(),
+    local: z.array(line).max(3).optional(),
     tonight: z.array(exchange).max(20),
     player: z.string().max(4000),
     /** They have only just got here, and how. */
@@ -557,6 +569,7 @@ export type GmAnswer = {
   scene: string;
   after: string;
   check: GmCheck | null;
+  earn?: NonNullable<GmTurn["earn"]>;
   /** Priced off the menu, or an amount the player named themselves. */
   costs: { what: string; amount: number }[];
   /** Money they tried to hand over without saying how much. */

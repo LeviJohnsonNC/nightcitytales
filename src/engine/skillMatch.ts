@@ -60,6 +60,8 @@ const ALIASES: Record<string, string> = {
   run: "athletics",
   drive: "drive_land_vehicle",
   driving: "drive_land_vehicle",
+  "wardrobe and style": "wardrobe_style",
+  "photography and film": "photography_film",
   "first aid": "first_aid",
   medicine: "paramedic",
   "street knowledge": "streetwise",
@@ -75,7 +77,7 @@ const ALIASES: Record<string, string> = {
  * Resolve whatever the GM called a skill into a real skill id, or null when no
  * printed skill matches. Order: exact id, exact name, alias, prefix/substring.
  */
-export function resolveSkillId(raw: string | null | undefined): string | null {
+export function resolveSkillId(raw: string | null | undefined, exact = false): string | null {
   if (!raw) return null;
   const trimmed = raw.trim();
   if (!trimmed) return null;
@@ -89,6 +91,8 @@ export function resolveSkillId(raw: string | null | undefined): string | null {
 
   const alias = ALIASES[key];
   if (alias && BY_ID.has(alias)) return alias;
+
+  if (exact) return null;
 
   // A containment match, longest printed name first so "melee weapon" beats "melee".
   const candidates = [...SKILLS]

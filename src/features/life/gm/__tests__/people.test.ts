@@ -78,6 +78,7 @@ const said = (over: Partial<GmTurn> = {}): GmTurn => ({
   after: "a chat",
   scene: "A glass slides across the bar.",
   roll: null,
+  earn: null,
   go: null,
   does: [],
   buys: [],
