@@ -74,6 +74,7 @@ import { buildContext } from "./lifeContextOps";
 import { applyResponse } from "./lifeApplyOps";
 import { consultOracles } from "./lifeOracleOps";
 import { acceptHook, passOnHook, pushHook } from "./lifeHookOps";
+import { onTheirTrouble } from "./friendOps";
 import { applyJobScene } from "./lifeJobOps";
 import { enemyKeyOf, noteHunt } from "./wantOps";
 import { applyStoryScene } from "./lifeStoryOps";
@@ -121,6 +122,7 @@ export async function liveTurn(
     recognition: turn.recognition ?? recognitionRoll(bundle.climb.reputation.level),
     ...(input.trim() && !turn.said ? { said: input.trim() } : {}),
   };
+  bundle = onTheirTrouble(bundle, input);
   const context = buildContext(bundle, asked);
   // The GM answers for all of Life. What it wants done is applied below exactly as the
   // old narrator's proposals were: that one is left with the list of options, which is

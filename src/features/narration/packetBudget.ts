@@ -97,6 +97,8 @@ export const PACKET_BUDGET = {
   /** Promises, plans and debts still open with whoever is here or in their phone. */
   between: 10,
   rememberedEach: 8,
+  /** What the player and somebody who trusts them have been through. */
+  closer: 3,
   /** Who has died, among the people here or the people they knew. */
   dead: 8,
   /** Prose about where they are standing, in characters, not lines. */

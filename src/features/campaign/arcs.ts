@@ -15,12 +15,14 @@ import {
   arcFor,
   clampDisposition,
   currentTell,
+  daysUntilDue,
   fillArc,
   freshArcState,
   getArc,
   involve,
   lastBeat,
   readArcState,
+  troubleFrom,
   type ArcPerson,
   type ArcState,
   type FiredBeat,
@@ -78,6 +80,20 @@ export function overdueFoe(npcs: CampaignNpc[], campaignId: string, day: number)
   const npc = npcs.find((n) => (movesOnOf(n) ?? Infinity) <= day);
   const person = npc && arcPersonFor(npc, campaignId);
   return person && person.state.stage === 0 ? person : null;
+}
+
+/** Somebody whose story does not wait on the dice (`troubleFrom`), when the next part of it is
+ * due today. The first part is due on the day it was always going to start by. */
+export function dueForSure(npcs: CampaignNpc[], campaignId: string, day: number): ArcPerson | null {
+  for (const npc of npcs) {
+    const role = castMemberFrom(npc)?.role;
+    const from = role ? troubleFrom(role) : null;
+    const person = from === null ? null : arcPersonFor(npc, campaignId);
+    if (!person) continue;
+    const until = person.state.stage ? daysUntilDue(person.arc, person.state, day) : from! - day;
+    if (until !== null && until <= 0) return person;
+  }
+  return null;
 }
 
 /** What somebody looks like tonight, if they have a story. */

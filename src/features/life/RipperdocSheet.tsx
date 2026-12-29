@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DockTile } from "./hud/DockTile";
+import { dispositionBand } from "./hud/hudModel";
 import { Cpu } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import {
@@ -74,9 +75,9 @@ export function RipperdocSheet({
         {clinic.ripperdoc ? (
           <>
             <p className="text-sm text-muted-foreground">
-              Disposition {clinic.ripperdoc.disposition >= 0 ? "+" : ""}
-              {clinic.ripperdoc.disposition}. Printed prices include surgery; your history changes
-              how long you wait, not what the chrome costs.
+              How they feel about you: {dispositionBand(clinic.ripperdoc.disposition).label}.
+              Printed prices include surgery; your history changes how long you wait, not what the
+              chrome costs.
             </p>
             <p className="num text-sm font-bold">{bundle.vitals.eurobucks}eb on hand</p>
 

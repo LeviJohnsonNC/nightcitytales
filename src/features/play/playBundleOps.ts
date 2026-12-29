@@ -14,6 +14,8 @@ import {
   type MissionRuntime,
   type PlaceState,
   type ReputationStanding,
+  ageSituations,
+  openMatters,
 } from "@/engine";
 import type { Ready } from "@/engine/homeRoom";
 import { readNeighborhood, type Neighborhood } from "@/engine/neighborhood";
@@ -28,6 +30,10 @@ import {
   standingLines,
   type LivePressure,
 } from "@/features/campaign/pressure";
+import { peopleRemember } from "@/features/campaign/people";
+import { readTheDead } from "@/features/campaign/theDead";
+import { situationFromRow } from "@/features/life/lifeModel";
+import { commitmentsStatus, whatIsNext } from "@/features/status/statusModel";
 import { tallyFrom, type CampaignTally } from "@/features/campaign/tally";
 import { JOB_PAYOUT_FLAG } from "@/features/life/hookOffer";
 import {
@@ -35,6 +41,8 @@ import {
   getCharacter,
   listCampaignEvents,
   listCampaignEventsOfTypes,
+  listLatestCampaignEventsOfTypes,
+  listSituations,
   listClocks,
   type Campaign,
   type CampaignCyberware,
@@ -86,6 +94,8 @@ export type PlayBundle = {
   standings: string[];
   /** The same opinions unworded, for the chronicle to rank and count. */
   factionStandings: FactionStanding[];
+  /** The nearest thing waiting for them back in Life, once a job is over. */
+  next: string | null;
   /** Running totals that outlive a turn's ledger window. */
   tally: CampaignTally;
 };
@@ -112,10 +122,13 @@ export async function loadPlay(campaignId: string): Promise<PlayBundle> {
 
   // Independent reads in this refresh. Keep the reputation ledger
   // (all settled jobs and milestones) distinct from the recent event log.
-  const [places, climbEvents, clocks] = await Promise.all([
+  const over = full.campaign.phase === "aftermath";
+  const [places, climbEvents, clocks, situations, memories] = await Promise.all([
     loadPlaceStates(campaignId),
     listCampaignEventsOfTypes(campaignId, [LEDGER_EVENTS.jobSettled, LEDGER_EVENTS.milestone]),
     listClocks(campaignId),
+    over ? listSituations(campaignId) : [],
+    over ? listLatestCampaignEventsOfTypes(campaignId, [LEDGER_EVENTS.peopleRemember], 800) : [],
   ]);
   const reputation = reputationFromLedger(climbEvents);
   return {
@@ -142,6 +155,26 @@ export async function loadPlay(campaignId: string): Promise<PlayBundle> {
     standings: standingLines(notableFrom(full.factions)),
     factionStandings: notableFrom(full.factions),
     tally: tallyFrom(full.flags),
+    next: over
+      ? whatIsNext(
+          commitmentsStatus({
+            day: full.campaign.day,
+            situations: ageSituations(situations.map(situationFromRow), full.campaign.day),
+            clocks: pressureFrom(clocks)
+              .map((p) => p.clock)
+              .filter((c) => !c.hidden),
+            promised: openMatters(
+              peopleRemember({
+                memories,
+                events,
+                npcs: full.npcs,
+                dead: readTheDead(full.flags),
+              }),
+              full.campaign.day,
+            ),
+          }),
+        )
+      : null,
   };
 }
 

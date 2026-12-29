@@ -65,8 +65,9 @@ import { castHere } from "./lifeContextOps";
 import { inventoryPlayerInput } from "@/features/campaign/chatInventory";
 import { acquaintanceOf } from "@/features/campaign/people";
 import { SceneFaces } from "./SceneFaces";
+import { TrustCard } from "./FriendSection";
 import { sceneFaces } from "./sceneFaceModel";
-import { JOB_TIERS, readWalkOnsEventData } from "@/engine";
+import { JOB_TIERS, readGrewCloser, readWalkOnsEventData } from "@/engine";
 import { StandoffCard } from "./StandoffCard";
 import { refusedService } from "./gm/tonight";
 import { standoffCheck, standoffOwn, type Facing } from "./gm/standoffOps";
@@ -231,6 +232,19 @@ function LifeEvent({
           <span aria-hidden>▲</span> {climbLogLine(event, climber ?? NO_CLIMBER) ?? text}
         </p>
       );
+    case "grew_closer": {
+      const grew = readGrewCloser(event.data);
+      if (!grew || "step" in grew) return null;
+      return "shown" in grew ? (
+        <p className="my-1 border-l-2 border-accent bg-accent/10 px-3 py-2 text-sm font-semibold text-accent">
+          {text}
+        </p>
+      ) : (
+        <p className="font-mono text-xs text-muted-foreground">
+          <span className="text-accent">◆</span> {text}
+        </p>
+      );
+    }
     case "pressure_moved":
       return (
         <p className="font-mono text-xs text-muted-foreground">
@@ -259,6 +273,7 @@ function LifeEvent({
     case "moved_house":
     case "home_furnished":
     case "home_visit":
+    case "friend_came":
     case "favour_called":
       return (
         <p className="font-mono text-xs text-muted-foreground">
@@ -361,6 +376,8 @@ const LIFE_EVENT_TYPES = new Set([
   "home_furnished",
   // Somebody came round, and it was a good evening.
   "home_visit",
+  "friend_came",
+  "grew_closer",
   // A place that was glad to see them did something about it.
   "favour_called",
   // The climb: what went up, and what paid for it.
@@ -391,7 +408,9 @@ function shownLifeEvents(events: CampaignEvent[], suppressText?: string): Campai
     .filter(
       (e) =>
         LIFE_EVENT_TYPES.has(e.type) &&
-        (e.type !== "encounter_ended" || readSceneCombatEnd(e.data)),
+        (e.type !== "encounter_ended" || readSceneCombatEnd(e.data)) &&
+        // That somebody trusts them is said once it has been shown.
+        !(e.type === "grew_closer" && "step" in (readGrewCloser(e.data) ?? {})),
     )
     .filter(
       (e) =>
@@ -722,7 +741,15 @@ function LifeRail({
       ) : (
         <HomeSheet life={life} />
       )}
-      <PeopleStrip people={life.people} standings={life.standings} />
+      <PeopleStrip
+        people={life.people}
+        standings={life.standings}
+        asking={{
+          onAsk: life.callFriend,
+          busy: life.busy,
+          said: life.friendSaid,
+        }}
+      />
       <RecordSheet bundle={bundle} journal={journal} />
       {!compact && <ScreamsheetSheet bundle={bundle} />}
     </nav>
@@ -1014,6 +1041,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
           },
           sheet: bundle.sheet,
           want: bundle.want,
+          been: life.people.flatMap((p) => p.page?.been.map((b) => b.says) ?? []),
           ...(bundle.homeRoom ? { given: givenIn(bundle.homeRoom.room) } : {}),
         })
       : null,
@@ -1239,6 +1267,12 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
       busy={waiting}
       luckRemaining={luckLeft}
       own={standoffOwn(bundle, facing)}
+      calls={life.people.flatMap(({ key, page }) =>
+        page?.offer?.what === "come" && !page.offer.reason
+          ? [{ key, name: page.offer.name, says: page.offer.says }]
+          : [],
+      )}
+      onCall={life.callFriend}
       check={(move, idea, own) => standoffCheck(bundle, facing, move, idea, own)}
       odds={checkOdds}
       roll={rollCheck}
@@ -1674,7 +1708,16 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                       </>
                     }
                     outcome={
-                      !outcome && !life.checkBusy ? <ReceiptBar receipts={receipts} /> : null
+                      !outcome && !life.checkBusy ? (
+                        <>
+                          <ReceiptBar receipts={receipts} />
+                          <TrustCard
+                            events={bundle.events}
+                            after={life.narration?.event.seq}
+                            people={life.people}
+                          />
+                        </>
+                      ) : null
                     }
                     controls={
                       <>

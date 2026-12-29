@@ -45,6 +45,7 @@ const HAPPENED = new Set([
   "action_refused",
   "encounter_ended",
   "life_fight_settled",
+  "friend_came",
   "hook_declined",
   "skill_check",
 ]);

@@ -1,0 +1,106 @@
+/**
+ * How somebody comes to trust the player, and what they do for them once they do.
+ *
+ * This is not a second dial beside disposition, which says how somebody feels tonight and goes
+ * down as well as up. A moment is something that happened between the two of them, read off
+ * rows that are there for reasons of their own, and it counts once. A step is how many
+ * different ones there have been, so it is never handed out and never taken back. If things go
+ * bad between them, what the step opened is shut until they are put right.
+ *
+ * House rule (`people-closer.json`). Pure.
+ */
+import data from "@/data/rules/people-closer.json";
+import type { CastRole } from "./cast";
+import type { GoodAt } from "./yourPeople";
+
+export const MOMENTS = ["trouble", "word", "secret", "evening", "fight", "job"] as const;
+export type Moment = (typeof MOMENTS)[number];
+export const isMoment = (m: unknown): m is Moment => MOMENTS.some((x) => x === m);
+
+export const STEPS = ["know", "trust"] as const;
+export type CloserStep = (typeof STEPS)[number];
+export const isStep = (s: unknown): s is CloserStep => STEPS.some((x) => x === s);
+
+export type FavourKind = "patch" | "look" | "come";
+export const isFavourKind = (w: unknown): w is FavourKind =>
+  w === "patch" || w === "look" || w === "come";
+
+const fill = (text: string, name: string) => text.replaceAll("{name}", name);
+
+/** Whether this is somebody the player can get closer to. */
+export const canGetCloser = (role: string | null | undefined): boolean =>
+  !!role && data.roles.includes(role);
+
+/** The day somebody's own story is certain to have started by, or null for whoever waits on
+ * the dice. */
+export const troubleFrom = (role: CastRole): number | null =>
+  (data.trouble.from as Partial<Record<CastRole, number>>)[role] ?? null;
+
+/** Which step that many different moments come to. */
+export function stepFor(moments: readonly Moment[]): CloserStep {
+  const had = new Set(moments).size;
+  return [...STEPS].reverse().find((s) => had >= data.steps[s].needs) ?? "know";
+}
+const rank = (step: CloserStep) => STEPS.indexOf(step);
+export const furthest = (a: CloserStep, b: CloserStep): CloserStep => (rank(a) >= rank(b) ? a : b);
+
+export const stepName = (step: CloserStep): string => data.steps[step].name;
+/** What the player reads when somebody first shows it. */
+export const stepSays = (step: CloserStep, name: string): string =>
+  step === "know" ? "" : fill(data.steps[step].says, name);
+/** The step as the Game Master is told it, and what they are asked to show the first time. */
+export const stepForGm = (step: CloserStep): { is: string; cue: string } | null =>
+  step === "know" ? null : { is: data.steps[step].gm, cue: data.steps[step].cue };
+
+export const momentSays = (moment: Moment, name: string): string =>
+  fill(data.moments[moment].did, name);
+
+/** Too cold for anything the two of them have to be any use. */
+export const wentCold = (disposition: number): boolean => disposition < 0;
+
+/** The one thing most worth doing next about somebody, out of what could be done now. Null
+ * once there is nothing further to get to, so nobody is teased with a step that is not there. */
+export function hintFor(input: {
+  name: string;
+  disposition: number;
+  step: CloserStep;
+  had: readonly Moment[];
+  /** Whether they have trouble the player has not got into yet. */
+  inTrouble: boolean;
+  /** What the player has told them they would do and has not, as `matterLine` has it. */
+  promised: string | null;
+  /** They would come if the player asked them over. */
+  wouldVisit: boolean;
+}): string | null {
+  const { name, disposition, step, had, inTrouble, promised, wouldVisit } = input;
+  if (wentCold(disposition)) return data.cold;
+  if (step === "trust") return null;
+  const open = (m: Moment) => !had.includes(m);
+  const { moments } = data;
+  if (inTrouble && open("trouble")) return fill(moments.trouble.hint, name);
+  if (promised && open("word")) return `${promised}.`;
+  if (open("secret")) return fill(moments.secret.hint, name);
+  return fill(wouldVisit && open("evening") ? moments.evening.hint : moments.word.hint, name);
+}
+
+/** What somebody does for the player once they trust them. */
+export type Favour = {
+  what: FavourKind;
+  name: string;
+  says: string;
+  minutes: number;
+  gm: string;
+};
+export const FAVOUR_EVERY: number = data.favours.every;
+export function favourFor(goodAt: GoodAt, name: string): Favour {
+  const from = data.favours[goodAt];
+  return {
+    ...from,
+    what: from.what as FavourKind,
+    name: fill(from.name, name),
+    says: fill(from.says, name),
+  };
+}
+/** Days until they would do it again, or nought when they would now. */
+export const favourWait = (last: number | null, day: number): number =>
+  last === null ? 0 : Math.max(0, last + FAVOUR_EVERY - day);

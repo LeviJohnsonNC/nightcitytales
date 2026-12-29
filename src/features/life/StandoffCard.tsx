@@ -38,6 +38,8 @@ export function StandoffCard({
   about,
   mate,
   own,
+  calls = [],
+  onCall,
   cash,
   said = "",
   busy,
@@ -60,6 +62,9 @@ export function StandoffCard({
   mate?: string | undefined;
   /** What only they could do about it: their Role's move, a friend, something in the room. */
   own: readonly OwnMove[];
+  /** Whoever would come if they were called, which takes no roll. */
+  calls?: readonly { key: string; name: string; says: string }[];
+  onCall?: (key: string) => void;
   cash: number;
   /** What they had just typed when it came to this, which nobody has answered yet. */
   said?: string | undefined;
@@ -161,6 +166,10 @@ export function StandoffCard({
         },
       };
     });
+  const coming = calls.map(({ key, name, says }) => ({
+    ...{ key: `call:${key}`, name, says, can: true, percent: undefined, helps: undefined },
+    pick: () => onCall?.(key),
+  }));
   const mine = own.flatMap((o) => {
     const as = check(o.move, undefined, o);
     return as
@@ -178,7 +187,7 @@ export function StandoffCard({
   });
   // What only they could do comes first, and then whatever is most likely to work.
   const likely = (o: (typeof usual)[number]) => (o.can ? (o.percent ?? 100) : -1);
-  const offers = [...mine, ...usual.sort((a, b) => likely(b) - likely(a))];
+  const offers = [...coming, ...mine, ...usual.sort((a, b) => likely(b) - likely(a))];
   const hidden = offers.length > SHOWN + 1 && !all ? offers.length - SHOWN : 0;
   const quiet = moves.filter((move) => move === "leave" || move === "undo");
   const picked = asked && moveWords(asked, facing, cash, "");
@@ -240,7 +249,7 @@ export function StandoffCard({
                   <li key={o.key}>
                     <button
                       type="button"
-                      data-own={i < mine.length}
+                      data-own={i < coming.length + mine.length}
                       disabled={waiting || !o.can}
                       onClick={o.pick}
                     >

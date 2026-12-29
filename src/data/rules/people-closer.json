@@ -1,0 +1,76 @@
+{
+  "houseRule": true,
+  "note": "How somebody comes to trust the player, and what they do for them once they do. Not a second dial for how they feel: a moment is something that happened, counted once, and a step is how many of them there have been. Only the roles listed are switched on.",
+  "roles": ["friend"],
+  "trouble": {
+    "note": "The first day somebody's own story is certain to start, by role. From then on each part of it comes on its day, whatever the dice said.",
+    "from": { "friend": 2 }
+  },
+  "steps": {
+    "know": { "name": "You know them", "needs": 0 },
+    "trust": {
+      "name": "They trust you",
+      "needs": 2,
+      "says": "{name} trusts you",
+      "gm": "trusts the player, and means it",
+      "cue": "They have come to trust the player lately and have not shown it yet. If it fits anywhere in this scene, they do: something small and particular that only somebody they trust would get from them, out of what the two have been through. No speech about trust."
+    }
+  },
+  "moments": {
+    "trouble": {
+      "did": "Something was going on with {name}, and you got into it with them.",
+      "hint": "Something is going on with {name}. Ask about it, and get into it with them."
+    },
+    "word": {
+      "did": "You told {name} you would do something, and you did it.",
+      "hint": "Tell {name} you'll do something for them, and then do it."
+    },
+    "secret": {
+      "did": "You found out something {name} doesn't tell people.",
+      "hint": "There are things {name} doesn't talk about. Spend some time with them and get them talking."
+    },
+    "evening": {
+      "did": "You gave {name} a good evening at your place.",
+      "hint": "Have {name} over, and make it a good evening."
+    },
+    "fight": {
+      "did": "You and {name} stood in the same fight."
+    },
+    "job": {
+      "did": "You and {name} finished a job together."
+    }
+  },
+  "cold": "Things are bad between the two of you. Put that right first.",
+  "favours": {
+    "note": "What somebody who trusts the player does for them, by what they are good at. Once in this many days, and each through something the game already does.",
+    "every": 7,
+    "sawbones": {
+      "what": "patch",
+      "name": "Have {name} see to you",
+      "says": "{name} comes to wherever you are and does it properly. Your wounds, about an hour.",
+      "minutes": 60,
+      "gm": "will come to wherever the player is and see to their wounds properly"
+    },
+    "trigger": {
+      "what": "look",
+      "name": "Have {name} look the job over",
+      "says": "{name} finds one way round something on the job you're on. About an hour.",
+      "minutes": 60,
+      "gm": "will look over the job the player is on and find one way round something"
+    },
+    "wirehead": {
+      "what": "look",
+      "name": "Have {name} look the job over",
+      "says": "{name} gets into what they can and finds one way round something on the job you're on. About an hour.",
+      "minutes": 60,
+      "gm": "will get into what they can and find one way round something on the job the player is on"
+    },
+    "bruiser": {
+      "what": "come",
+      "name": "Call {name}",
+      "says": "{name} comes when it's about to turn into a fight and stands beside you.",
+      "minutes": 0,
+      "gm": "will come and stand beside the player when it is about to turn into a fight"
+    }
+  }
+}

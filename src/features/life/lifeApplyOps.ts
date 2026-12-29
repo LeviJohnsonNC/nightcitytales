@@ -37,6 +37,7 @@ import {
   type NearbyPlace,
   type PlaceTag,
   LEDGER_EVENTS,
+  friendCameEventData,
   gmNotesEventData,
   gmStakesEventData,
   roomMadeUpEventData,
@@ -49,7 +50,7 @@ import { resolveWalkOns } from "@/features/cast/walkOnMention";
 import { knownWalkOnNames } from "@/features/cast/walkOnNames";
 import { alsoHereAt } from "./alsoHere";
 import { roomToKeep } from "./gm/tonight";
-import { peopleRemember, rememberScene } from "@/features/campaign/people";
+import { keyOf, peopleRemember, rememberScene } from "@/features/campaign/people";
 import {
   appendCampaignEvent,
   getCampaign,
@@ -103,7 +104,9 @@ import { standingAt } from "@/features/campaign/favours";
 import { hookKeyFor, hookUpsert, offerTerms } from "./hookOffer";
 import { isWritten } from "./nextJob";
 import { askOracle, spendWire } from "@/features/campaign/oracles";
-import { commitmentsStatus, dayBrief } from "@/features/status/statusModel";
+import { commitmentsStatus, dayBrief, whatIsNext } from "@/features/status/statusModel";
+import { noteCloser } from "@/features/campaign/closer";
+import { offerOf } from "./friendOps";
 import { travelTo } from "@/features/atlas/travel";
 import { applyPlaceObservations, notePlaceVisit } from "@/features/campaign/placeState";
 import { recognitionRecord } from "@/features/campaign/recognition";
@@ -147,7 +150,7 @@ export async function applyResponse(
   turn: TurnOptions,
   agentCall: AgentCall | null = null,
   /** What only the GM brings: what it made up, what changed hands, what is at stake. */
-  gm: Pick<GmAnswer, "notes" | "people" | "hands" | "check" | "unsaid"> | null = null,
+  gm: Pick<GmAnswer, "notes" | "people" | "hands" | "check" | "unsaid" | "showed"> | null = null,
 ): Promise<TurnOutcome> {
   const campaignId = bundle.campaign.id;
   const outcome: TurnOutcome = {};
@@ -257,6 +260,13 @@ export async function applyResponse(
       ...(turn.recognition ? recognitionRecord(turn.recognition) : {}),
     } as unknown as Json,
   });
+
+  if (gm?.showed)
+    await noteCloser(
+      campaignId,
+      { who: gm.showed.who, day: bundle.clock.day, shown: "trust" },
+      gm.showed.name,
+    );
 
   // Somewhere the GM made up is there for good, on a row that outlives this one.
   const kept = gm?.notes.room && roomToKeep(bundle.rooms, at, gm.notes.room);
@@ -551,21 +561,32 @@ export async function applyResponse(
       const by = action.by ? findNpcByKey(bundle.npcs, action.by, action.by) : null;
       const { bag, roles } = RECOVERY_RULES.patchUp;
       const hands = by ? castMemberFrom(by)?.role : bundle.character.character.role;
+      // A friend who knows how, and has not done it for them yet this week, does it properly.
+      const friend = by && bundle.closer.find((c) => c.key === keyOf(by));
+      const offer = friend && offerOf(bundle, friend);
+      const properly = offer?.what === "patch" && !offer.reason;
       const healed = patchUp({
         hpCurrent: vitals.hp_current,
         hpMax: vitals.hp_max,
         body: downtimeView({ ...now, restDays: 0 }).body,
         medic:
-          roles.includes(hands ?? "") || kit.some((row) => row.item_id === bag && row.quantity > 0),
+          properly ||
+          roles.includes(hands ?? "") ||
+          kit.some((row) => row.item_id === bag && row.quantity > 0),
       });
       if (!healed) continue;
       const hp = vitals.hp_current + healed;
       await updateCampaignVitals(campaignId, recoveredVitals(vitals, hp));
       await appendCampaignEvent({
         campaign_id: campaignId,
-        type: "life_action",
+        type: properly ? LEDGER_EVENTS.friendCame : "life_action",
         summary: `Patched up${by ? ` by ${by.name}` : ""}: ${healed} HP back, now ${hp}/${vitals.hp_max}`,
-        data: { patchedUp: clock.day, healed } as unknown as Json,
+        data: (properly
+          ? friendCameEventData({
+              ...{ who: friend!.key, name: friend!.name, what: "patch", day: clock.day },
+              ...{ patchedUp: clock.day, healed },
+            })
+          : { patchedUp: clock.day, healed }) as unknown as Json,
       });
       // Whatever this turn does next starts from there.
       downtime = null;
@@ -930,20 +951,23 @@ async function changeHands(
  * What they wake up to is written into the log where the night ended. It is the
  * moment "what now?" gets asked, so it gets an answer.
  */
+const waitingOn = (bundle: LifeBundle, day: number) =>
+  commitmentsStatus({
+    day,
+    situations: ageSituations(bundle.situations, day),
+    clocks: bundle.pressure.map((p) => p.clock).filter((c) => !c.hidden),
+    promised: openMatters(peopleRemember(bundle), day),
+  });
+/** The nearest thing that is really waiting for them, for somebody about to call it a night. */
+export const nextFor = (bundle: LifeBundle): string | null =>
+  whatIsNext(waitingOn(bundle, bundle.clock.day));
+
 export async function moveClock(bundle: LifeBundle, clock: LifeBundle["clock"]): Promise<void> {
   const campaignId = bundle.campaign.id;
   if (clock.day === bundle.clock.day && clock.minute === bundle.clock.minute) return;
   await setCampaignClock(campaignId, clock);
   if (clock.day <= bundle.clock.day) return;
-  const brief = dayBrief(
-    clock.day,
-    commitmentsStatus({
-      day: clock.day,
-      situations: ageSituations(bundle.situations, clock.day),
-      clocks: bundle.pressure.map((p) => p.clock).filter((c) => !c.hidden),
-      promised: openMatters(peopleRemember(bundle), clock.day),
-    }),
-  );
+  const brief = dayBrief(clock.day, waitingOn(bundle, clock.day));
   await appendCampaignEvent({
     campaign_id: campaignId,
     type: "day_began",

@@ -557,6 +557,25 @@ export function readDayBrief(data: unknown): DayBrief | null {
   return lines.length ? { day: d.day, lines } : null;
 }
 
+/** The most days off a thing can be and still be the next thing. */
+const NEXT_WITHIN = 3;
+/**
+ * The one nearest thing that is really waiting, for the end of a night or of a job. A day that
+ * has been named first, then somebody who is waiting on them. Nothing at all when there is
+ * nothing: a quiet week is said to be one by not being dressed up.
+ */
+export function whatIsNext(status: CommitmentsStatus): string | null {
+  const open = status.commitments.filter((c) => c.status === "active" && c.kind !== "job");
+  const dated = open.find((c) => c.dueInDays !== null && c.dueInDays <= NEXT_WITHIN);
+  if (dated) {
+    if (dated.dueInDays === 1) return `Tomorrow: ${dated.title}.`;
+    return `${dated.title}. ${capital(dueLabel(dated.dueInDays)!)}.`;
+  }
+  const waiting = open.find((c) => c.kind === "people" && c.dueInDays === null && c.severity >= 2);
+  return waiting ? `Still waiting for you: ${waiting.title}.` : null;
+}
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
 /** Real hours away before coming back gets a "where you left off" card. */
 export const WELCOME_BACK_AFTER_HOURS = 3;
 

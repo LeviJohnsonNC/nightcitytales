@@ -37,6 +37,7 @@ import type { TripRequest } from "@/engine/mapTravel";
 import { press, readyDoes, slept } from "@/features/home/homeWords";
 import { HomeStage } from "@/features/home/stage/stage";
 import { HomeSheet } from "./HomeSheet";
+import { nextFor } from "./lifeApplyOps";
 import { TalkAcross, type Talk } from "./TalkAcross";
 import type { useLife } from "./useLife";
 import { WorkshopSheet } from "./WorkshopSheet";
@@ -198,6 +199,9 @@ export function AtHome({
     stage.night = async () => {
       if (!(await keeper.current!.flush()) || !(await kept.flush()) || !(await round.flush()))
         return null;
+      // What is waiting for them, as they lie down.
+      const next = nextFor(now.current.bundle!);
+      if (next) stage.tell(next);
       const night = await now.current.home.sleep();
       const { up } = night;
       stage.tell(`Day ${up.day}, ${formatTimeOfDay(up.minute)}.${slept(night)}`);

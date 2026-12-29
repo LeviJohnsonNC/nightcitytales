@@ -58,6 +58,8 @@ export type TurnSnapshot = {
   given?: Record<string, string>;
   /** What each rung of what they want says once it is reached. Nothing for one that is not. */
   want?: (string | null)[];
+  /** What the player and their friends have been through, a sentence each. */
+  been?: string[];
 };
 
 export function snapshotOf(input: {
@@ -73,6 +75,7 @@ export function snapshotOf(input: {
   sheet?: { key: string; headline: string; tone: ReceiptTone }[];
   given?: Record<string, string>;
   want?: { rungs: { done: boolean }[]; landed: string[] } | null;
+  been?: string[];
 }): TurnSnapshot {
   const people: TurnSnapshot["people"] = {};
   for (const npc of input.npcs) {
@@ -113,6 +116,7 @@ export function snapshotOf(input: {
       : {}),
     ...(input.climb ? { climb: input.climb } : {}),
     ...(input.given ? { given: input.given } : {}),
+    ...(input.been ? { been: input.been } : {}),
     ...(input.want
       ? { want: input.want.rungs.map((r, i) => (r.done ? input.want!.landed[i]! : null)) }
       : {}),
@@ -264,6 +268,10 @@ export function receiptsBetween(before: TurnSnapshot, after: TurnSnapshot): Rece
     (after.want ?? []).forEach((says, i) => {
       if (says && !before.want![i]) out.push({ key: `want:${i}`, text: says, tone: "good" });
     });
+
+  if (before.been)
+    for (const says of after.been ?? [])
+      if (!before.been.includes(says)) out.push({ key: `been:${says}`, text: says, tone: "good" });
 
   // What the city printed about it. A headline the sheet did not carry a moment
   // ago is the world answering what the turn just did, and the one place that

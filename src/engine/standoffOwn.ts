@@ -208,7 +208,7 @@ export function ownMoves(input: {
     own.push({
       ...made("friend", data.friend, { friend: listed([friend.name]) }),
       bend: { crowd: "ignored" },
-      edges: [{ label: friend.name, value: friend.feels }],
+      edges: friend.feels > 0 ? [{ label: friend.name, value: friend.feels }] : [],
     });
   // One is plenty to choose from: whatever is nearest to hand.
   // Nobody who came to kill sits down for a drink first.

@@ -516,6 +516,9 @@ function WrapUpCard({
           The run continues — your eurobucks, wounds and gear carry over. Take the downtime here if
           you want it, then go back to the street. The next job has to find you.
         </p>
+        {bundle.next && (
+          <p className="border-l-2 border-accent bg-accent/5 px-3 py-2 text-sm">{bundle.next}</p>
+        )}
         <DowntimePanel campaignId={bundle.campaign.id} character={bundle.character} />
         {play.ipAwarded === null && (
           <p id="street-requirement" className="text-sm">

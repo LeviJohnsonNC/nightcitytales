@@ -64,7 +64,8 @@ import type { AgentCallSignal } from "../lifeAgentCall";
 import { onLiveState, type LifeBundle, type TurnOptions } from "../lifeBundleOps";
 import type { LifeContext } from "../lifeContext";
 import { jobForGm } from "../lifeJob";
-import { storyForGm } from "../lifeStory";
+import { callsBy, partnerNow, storyForGm } from "../lifeStory";
+import { closenessForGm } from "../friendOps";
 import { settleJobRoll } from "../lifeJobOps";
 import type { LifeProposedAction } from "../lifeResponse";
 import type { LifeTurnResult } from "../lifeTurn.server";
@@ -166,6 +167,17 @@ async function askFor(
     [...context.people.filter(matters), ...context.people.filter((p) => !matters(p))],
     PACKET_BUDGET.people,
   );
+  // Somebody newly come to trust them shows it the next time the two are together, in a scene
+  // somebody is living and not one that is only being told.
+  const lived = !settled && !turn.options && !turn.resolved;
+  const along = partnerNow(bundle)?.id;
+  const together = (key: string) =>
+    lived &&
+    (key === met?.key ||
+      !!atWork(key) ||
+      key === along ||
+      key === context.agentCall?.contactKey ||
+      bundle.guests.here.some((g) => g.key === key));
   const inTouch = contacts.flatMap((p) => knownIn(rows, p.key));
   const familiar = place?.familiarity;
   const kit = buildCapabilitySnapshot({
@@ -339,6 +351,7 @@ async function askFor(
         ...(bundle.guests.here.some((g) => g.key === p.key) && {
           hereTonight: "their guest, asked in to their home" as const,
         }),
+        trust: closenessForGm(bundle, p.key, together(p.key)),
       }),
     ),
     dead: some(
@@ -526,7 +539,10 @@ export async function gmTurn(
   turn: TurnOptions,
 ): Promise<{ answer: GmAnswer; response: LifeTurnResult }> {
   const ask = await askFor(bundle, context, input, turn);
-  const answer = await gmLifeTurnFn({ data: ask });
+  const said = await gmLifeTurnFn({ data: ask });
+  // It has been shown once whoever it is really was in the scene.
+  const shows = ask.contacts.find((c) => c.trust?.showIt && callsBy(said.scene, c.name));
+  const answer = { ...said, ...(shows && { showed: { who: shows.id, name: shows.name } }) };
   return { answer, response: asLifeTurn(bundle, context, ask, answer, turn.settled?.heard) };
 }
 
