@@ -1,5 +1,5 @@
 import { ArrowRight } from "lucide-react";
-import { useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Textarea } from "@/components/ui/textarea";
 
 type Props = {
@@ -10,6 +10,7 @@ type Props = {
   onHangUp?: ((keyboard: boolean) => void) | undefined;
   busy: boolean;
   suggestions: ReactNode;
+  first?: boolean;
 };
 
 export function LifeComposer({
@@ -20,8 +21,52 @@ export function LifeComposer({
   onHangUp,
   busy,
   suggestions,
+  first = false,
 }: Props) {
   const composing = useRef(false);
+  const input = useRef<HTMLTextAreaElement>(null);
+  // The first reply grows in the page. Follow it only while typing, when
+  // a line wraps or the keyboard changes how much of the page is visible.
+  useEffect(() => {
+    const field = input.current;
+    if (!first || !field) return;
+    const viewport = window.visualViewport;
+    const reveal = () => {
+      if (document.activeElement !== field || (viewport && viewport.scale !== 1)) return;
+      field.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+    };
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(reveal) : null;
+    observer?.observe(field);
+    viewport?.addEventListener("resize", reveal);
+    return () => {
+      observer?.disconnect();
+      viewport?.removeEventListener("resize", reveal);
+    };
+  }, [first]);
+
+  const hangUp = onHangUp && (
+    <button
+      type="button"
+      className="life-link life-hang-up"
+      onClick={(event) => onHangUp(event.detail === 0)}
+      disabled={busy}
+    >
+      Hang up
+    </button>
+  );
+  const heading = (
+    <div className="life-composer-heading">
+      <label htmlFor="life-intent" className={first ? "sr-only" : undefined}>
+        {onHangUp ? "What do you say?" : "What do you do?"}
+      </label>
+      {first && hangUp}
+      {!onHangUp && onSuggest && (
+        <button type="button" className="life-link" onClick={onSuggest} disabled={busy}>
+          Suggest actions
+        </button>
+      )}
+    </div>
+  );
   return (
     <form
       className="life-composer"
@@ -30,19 +75,14 @@ export function LifeComposer({
         if (!busy && draft.trim()) onAct();
       }}
     >
-      <div className="life-composer-heading">
-        <label htmlFor="life-intent">{onHangUp ? "What do you say?" : "What do you do?"}</label>
-        {!onHangUp && onSuggest && (
-          <button type="button" className="life-link" onClick={onSuggest} disabled={busy}>
-            Suggest actions
-          </button>
-        )}
-      </div>
+      {!first && heading}
       {!onHangUp && suggestions}
       <div className="life-entry">
         <Textarea
+          ref={input}
           id="life-intent"
-          rows={2}
+          rows={first ? 1 : 2}
+          placeholder={first ? (onHangUp ? "What do you say?" : "Say or do anything…") : undefined}
           value={draft}
           readOnly={busy}
           onChange={(e) => onDraft(e.target.value)}
@@ -67,21 +107,13 @@ export function LifeComposer({
         />
         <div className="life-entry-actions">
           <button type="submit" className="life-act" disabled={busy || !draft.trim()}>
-            {onHangUp ? "Reply" : "Act"}{" "}
+            <span className={first ? "sr-only" : undefined}>{onHangUp ? "Reply" : "Act"}</span>{" "}
             <ArrowRight size={18} aria-hidden="true" className="life-act-arrow" />
           </button>
-          {onHangUp && (
-            <button
-              type="button"
-              className="life-link life-hang-up"
-              onClick={(event) => onHangUp(event.detail === 0)}
-              disabled={busy}
-            >
-              Hang up
-            </button>
-          )}
+          {!first && hangUp}
         </div>
       </div>
+      {first && heading}
       <p className="life-composer-keys">
         Enter to {onHangUp ? "reply" : "act"} <span aria-hidden="true">/</span> Shift + Enter for a
         new line

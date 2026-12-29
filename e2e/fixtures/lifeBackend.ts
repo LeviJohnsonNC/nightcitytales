@@ -9,6 +9,7 @@ const methods = {
   fileStartingNpcs: true,
   fileStartingItems: true,
   fileStartingEvent: true,
+  getStartingEvent: true,
   fileStartingStandings: true,
   fileStartingCash: true,
   moveHouse: true,

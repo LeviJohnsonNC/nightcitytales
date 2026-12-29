@@ -1,6 +1,8 @@
 import { homeTurf } from "@/features/campaign/you";
 import { givenIn } from "@/engine/homeRoom";
-import { LucyOffer } from "./LucyOffer";
+import { LucyOffer, OfferDecisions } from "./LucyOffer";
+import { FirstReply } from "./FirstReply";
+import { firstMoment } from "./lifeModel";
 import { atArrival, sceneBeforeTrip } from "./lifeArrival";
 import { NeighborhoodCard } from "./NeighborhoodCard";
 import { neighborhoodContext } from "./neighborhoodOps";
@@ -860,6 +862,7 @@ export function LifeScreen(props: { campaignId: string }) {
 
 function CampaignLife({ campaignId }: { campaignId: string }) {
   const life = useLife(campaignId);
+  const [showAll, setShowAll] = useState(false);
   const [homeOpen, setHomeOpen] = useState(false);
   const switchingView = useRef(false);
   const bundle = life.bundle;
@@ -1466,8 +1469,15 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
     </div>
   );
   const showComposer = !canRoll && !life.checkBusy && !unresolved && !life.fight;
+  const first =
+    !showAll && showComposer && !life.held && !inside && !life.atNeighborhoodScene
+      ? firstMoment(bundle.events)
+      : null;
+  const arrival =
+    first?.lead && (first.choice === "take_work" ? lucyHook : life.narration) ? first : null;
   const composer = (
     <LifeComposer
+      first={!!arrival}
       draft={draft}
       onDraft={setDraft}
       busy={waiting}
@@ -1498,6 +1508,33 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
     offered: !!life.hook,
     onScene,
   });
+  if (arrival)
+    return (
+      <TooltipProvider delayDuration={150}>
+        <FirstReply
+          bundle={bundle}
+          first={arrival}
+          text={lucyHook?.offer.pitch ?? life.narration?.text ?? ""}
+          speaker={lucyHook?.offer.brokerName ?? call?.name ?? null}
+          composer={composer}
+          busy={waiting}
+          error={life.actionError}
+          onShowAll={() => setShowAll(true)}
+          offer={
+            lucyHook ? (
+              <OfferDecisions
+                hook={lucyHook}
+                busy={waiting}
+                composer={null}
+                onAccept={life.acceptHook}
+                onPass={life.declineHook}
+                onAsk={life.pushHook}
+              />
+            ) : null
+          }
+        />
+      </TooltipProvider>
+    );
   if (inside)
     return (
       <TooltipProvider delayDuration={150}>

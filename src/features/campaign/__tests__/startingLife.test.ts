@@ -300,7 +300,10 @@ describe("once", () => {
     await begin(somebody());
     const whole = holds();
     const total = writes;
-    expect(total).toBeGreaterThan(10);
+    // The six cast rows share a single request. Still drop the line on
+    // every write, including the contacts, inventory and final seed flag.
+    expect(total).toBe(9);
+    expect(whole.npcs.length).toBeGreaterThanOrEqual(6);
     for (let at = 1; at <= total; at += 1) {
       writes = 0;
       dropsAt = at;

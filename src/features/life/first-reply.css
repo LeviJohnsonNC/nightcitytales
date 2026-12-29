@@ -1,0 +1,295 @@
+/* This is the first exchange in Life, with the same textarea and actions. */
+.night-reply {
+  --lucy-signal: var(--night-cool);
+}
+.night-reply h1 {
+  font-size: clamp(3.125rem, 4.7vw, 5.38rem);
+}
+.night-reply .night-passage {
+  font-size: clamp(1.3rem, 1.87vw, 2.18rem);
+  margin: 1em 0 1.3em;
+}
+.night-move {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1.5rem;
+  color: var(--mark);
+  font-size: clamp(1.25rem, 1.6vw, 1.625rem);
+}
+.night-move strong {
+  font-weight: 600;
+}
+.night-move p {
+  font-size: 0.75em;
+  color: #f3eef9;
+}
+.night-show {
+  position: absolute;
+  max-inline-size: calc(100% - 2 * var(--night-pad));
+  right: max(3.5vw, env(safe-area-inset-right));
+  top: max(3.5dvh, env(safe-area-inset-top));
+  min-height: 44px;
+  cursor: pointer;
+  font: 500 0.935rem/1.3 var(--font-sans);
+  color: #ebebf6;
+  text-shadow: 0 1px 3px #000;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.4rem 1rem;
+  background: #080913b8;
+  border: 1px solid #e8e1ff54;
+}
+.night-show:hover {
+  background: #090913e0;
+  border-color: currentColor;
+}
+.night-reply .life-composer {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.night-reply .life-composer-heading {
+  justify-content: start;
+}
+.night-reply .life-link {
+  min-height: 44px;
+  text-shadow: 0 1px 3px #040410;
+  font-size: clamp(1rem, 1.08vw, 1.188rem);
+  text-underline-offset: 0.22em;
+  text-decoration-color: transparent;
+  color: #8cebf0;
+  cursor: pointer;
+}
+.night-reply .life-link:hover {
+  text-decoration-color: currentColor;
+}
+.night-reply .life-entry {
+  display: flex;
+  flex-direction: row;
+  gap: 0;
+  align-items: stretch;
+  border: 1px solid #c7d3e27d;
+  border-inline-start: 3px solid var(--night-cool);
+  background: #090b15db;
+}
+.night-reply .life-entry textarea {
+  /* One line at rest. Keep longer actions scrollable on older engines. */
+  resize: vertical;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 3.65rem;
+  max-height: 30dvh;
+  padding: 1rem 0.5rem 1rem 1.1rem;
+  line-height: 1.4;
+  font-family: var(--font-sans);
+  color: #fff9f6;
+  font-size: clamp(1.125rem, 1.4vw, 1.38rem);
+  border: none;
+  box-shadow: none;
+  outline: 0;
+  background: none;
+  field-sizing: content;
+  scroll-margin: 1.5rem;
+}
+.night-reply .life-entry-actions {
+  flex: none;
+}
+.night-reply .life-entry textarea::placeholder {
+  color: #dddde8;
+}
+.night-reply .life-entry:focus-within {
+  outline: 2px solid var(--night-cool);
+  outline-offset: 3px;
+}
+.night-reply .life-act {
+  min-width: 3.5rem;
+  border: 0;
+  display: grid;
+  place-items: center;
+  background: var(--night-cool);
+  color: #040712;
+  cursor: pointer;
+}
+.night-reply .life-act:disabled {
+  color: var(--night-cool);
+  background: transparent;
+  cursor: default;
+}
+.night-reply .life-act-arrow {
+  display: block;
+  width: 1.4rem;
+  height: 1.4rem;
+}
+.night-reply .life-hang-up {
+  padding-inline: 0;
+  white-space: normal;
+}
+.night-reply .life-suggestions {
+  margin-bottom: 1rem;
+}
+.night-reply .life-composer-keys {
+  display: none;
+}
+.night-reply .life-suggestion {
+  text-align: left;
+}
+.night-job {
+  background: #0b0c18df;
+  padding: 0.9rem 1rem 0.35rem;
+  border-block: 1px solid #bbbfd636;
+  margin-bottom: 1rem;
+}
+.night-job > p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 1.05rem;
+}
+.night-job > p strong {
+  font: 600 1.2rem var(--font-mono);
+  color: #fff4d7;
+}
+.night-job summary {
+  min-height: 44px;
+  color: #8cebf0;
+  cursor: pointer;
+  align-content: center;
+}
+.night-job details[open] {
+  padding-bottom: 0.8rem;
+}
+.night-job #lucy-options {
+  margin-top: 0.5rem;
+}
+.night-job .lucy-asks {
+  grid-template-columns: minmax(0, 1fr);
+}
+.night-job .lucy-asks button {
+  width: 100%;
+}
+.night-job .lucy-asks span,
+.night-job .lucy-asks small {
+  grid-column: 2/-1;
+}
+.night-job .lucy-asks button,
+.night-job .lucy-answer {
+  gap: 0.15rem 0.5rem;
+  padding: 0.65rem 0.8rem;
+}
+.night-job .lucy-pass button {
+  white-space: normal;
+  height: auto;
+}
+@media (max-aspect-ratio: 1/1) {
+  .night-reply .night-content {
+    padding-top: max(min(24dvh, 300px), 6.5rem);
+  }
+  .night-reply h1 {
+    font-size: clamp(2.15rem, 11.4vw, 4rem);
+  }
+  .night-reply .night-passage {
+    font-size: clamp(1.1rem, 4.7vw, 1.45rem);
+    margin: 1em 0 1.25em;
+  }
+  .night-move {
+    font-size: clamp(1.17rem, 4.9vw, 1.4rem);
+    margin-top: 1.3rem;
+  }
+  .night-show {
+    top: max(1rem, env(safe-area-inset-top));
+    right: max(5vw, env(safe-area-inset-right));
+    font-size: 0.83rem;
+    padding-inline: 0.75rem;
+    background: #080913de;
+  }
+  .night-reply .life-entry textarea {
+    padding: 0.99rem 0.25rem 0.99rem 0.85rem;
+    font-size: 1.075rem;
+  }
+  .night-reply .life-entry-actions {
+    gap: 0.15rem;
+  }
+  .night-reply .life-act {
+    min-width: 3rem;
+  }
+  .night-reply .life-link {
+    font-size: 0.96rem;
+  }
+  .night-reply[data-choice="take_work"] .night-content {
+    padding-top: max(19dvh, calc(env(safe-area-inset-top) + 4.25rem));
+  }
+  .night-reply[data-choice="take_work"] .night-passage {
+    font-size: clamp(1.0625rem, 4.55vw, 1.3rem);
+  }
+}
+@media (max-aspect-ratio: 1/1) and (max-height: 750px) {
+  .night-reply .night-content {
+    padding-top: max(17dvh, calc(env(safe-area-inset-top) + 5.5rem));
+  }
+  .night-reply[data-choice="take_work"] .night-content {
+    padding-top: max(12dvh, calc(env(safe-area-inset-top) + 4.5rem));
+  }
+  .night-reply .night-passage {
+    font-size: 1.05rem;
+    line-height: 1.42;
+  }
+  .night-move {
+    margin-top: 0.875rem;
+  }
+}
+@media (orientation: landscape) and (max-height: 550px) {
+  .night-reply .night-content {
+    display: grid;
+    align-items: start;
+    align-content: center;
+    grid-template-columns: 47% 49%;
+    gap: 4%;
+    padding-top: max(4.3rem, env(safe-area-inset-top));
+  }
+  .night-reply h1 {
+    font-size: clamp(1.75rem, 4.5vw, 2.8rem);
+  }
+  .night-reply .night-passage {
+    font-size: clamp(0.98rem, 2.05vw, 1.25rem);
+    margin: 0.65em 0 0;
+  }
+  .night-move {
+    font-size: 1.1rem;
+    margin-top: 0.7rem;
+    gap: 0.65rem;
+  }
+  .night-reply .night-actions {
+    align-self: center;
+    background: #070711bf;
+    box-shadow: 0 0 1.5rem 1rem #070711bf;
+  }
+  .night-reply .life-entry textarea {
+    font-size: 1rem;
+    padding: 0.98rem 0.25rem 0.88rem 0.8rem;
+  }
+  .night-reply .life-entry-actions {
+    gap: 0;
+  }
+  .night-reply .life-act {
+    min-width: 2.8rem;
+  }
+  .night-show {
+    top: max(0.625rem, env(safe-area-inset-top));
+    font-size: 0.85rem;
+  }
+}
+/* A keyboard can leave a portrait phone wider than it is tall.
+   Give typing the full width even then. */
+@media (orientation: landscape) and (max-width: 480px) {
+  .night-reply .night-content {
+    display: block;
+    padding-top: calc(max(0.625rem, env(safe-area-inset-top)) + 3.75rem);
+  }
+  .night-reply .night-actions {
+    margin-top: 1.125rem;
+  }
+}

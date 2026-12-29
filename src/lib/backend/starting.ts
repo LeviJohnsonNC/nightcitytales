@@ -11,7 +11,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { slotFor, type ItemKind } from "@/engine";
 import { onceId } from "../onceId";
 import { backendClient } from "./client";
-import type { Json } from "./types";
+import type { CampaignEvent, Json } from "./types";
 
 type Tables = Database["public"]["Tables"];
 type Failed = { error: { message: string } | null };
@@ -68,6 +68,21 @@ export async function fileStartingEvent(
         { onConflict: "id", ignoreDuplicates: true },
       ),
   );
+}
+
+/** The same first-night receipt for every tab, door and attempt. */
+export async function getStartingEvent(
+  campaignId: string,
+  what: string,
+): Promise<CampaignEvent | null> {
+  const result = await backendClient
+    .from("campaign_events")
+    .select("*")
+    .eq("campaign_id", campaignId)
+    .eq("id", onceId(campaignId, `event:${what}`))
+    .maybeSingle();
+  filed(result);
+  return result.data;
 }
 
 /** Where organizations start. One the campaign has already dealt with keeps what it thinks. */

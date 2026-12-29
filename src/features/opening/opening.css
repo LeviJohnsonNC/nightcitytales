@@ -1,299 +1,533 @@
-/*
- * The cold open.
- *
- * Deliberately the slowest screen in the game. Everything else in Night City
- * Tales appears at once because the player is mid-decision; here they have just
- * finished a character sheet and have nothing to do but read, so the prose
- * arrives a paragraph at a time and the doors arrive after it. The pacing IS
- * the welcome.
- *
- * Every animation here is a fade and a short rise, which the global
- * prefers-reduced-motion block in styles.css already collapses to nothing.
- */
-
-.open-rise {
-  animation: open-rise 700ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+/* Night One. Only the room is cropped. All text and controls stay in
+   normal document flow, including at large text sizes. */
+.night-scene {
+  --night-cool: #72e5ea;
+  --night-warm: #ffc575;
+  --night-pad: max(5.4vw, 2.625rem, env(safe-area-inset-left));
+  --night-photo: 3.625rem;
+  isolation: isolate;
+  position: relative;
+  min-height: 100dvh;
+  background: #060710;
+  color: #f6f5f1;
+  font-family: var(--font-sans);
+  overflow-wrap: anywhere;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
-
-@keyframes open-rise {
-  from {
-    opacity: 0;
-    transform: translateY(0.6rem);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+.night-scene .night-room {
+  z-index: -1;
+  position: fixed;
+  height: 100dvh;
 }
-
-/* The line under the title, drawn left to right as the scene settles. */
-.open-rule {
-  transform-origin: left;
-  animation: open-rule 900ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-}
-
-@keyframes open-rule {
-  from {
-    transform: scaleX(0);
-    opacity: 0;
-  }
-  to {
-    transform: scaleX(1);
-    opacity: 1;
-  }
-}
-
-/* While the city is deciding what kind of night this is. */
-.open-breathe {
-  animation: open-breathe 2.4s ease-in-out infinite;
-}
-
-@keyframes open-breathe {
-  0%,
-  100% {
-    opacity: 0.35;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
-/*
- * A door. The frame lights on hover and focus rather than the background
- * shifting, so the card reads as a sign coming on instead of a button greying.
- */
-.open-door {
-  transition:
-    border-color 180ms ease,
-    box-shadow 180ms ease,
-    transform 180ms ease;
-}
-
-.open-door:hover:not(:disabled),
-.open-door:focus-visible {
-  border-color: rgba(255, 61, 154, 0.55);
-  box-shadow:
-    0 0 14px -2px rgba(255, 61, 154, 0.45),
-    inset 0 0 14px -8px rgba(255, 61, 154, 0.35);
-  transform: translateY(-2px);
-}
-
-/* The one they picked stays lit while the rest step back. */
-.open-door-taken {
-  border-color: rgba(52, 213, 230, 0.6);
-  box-shadow:
-    0 0 16px -2px rgba(52, 213, 230, 0.5),
-    inset 0 0 16px -8px rgba(52, 213, 230, 0.4);
-}
-
-.open-door-passed {
-  opacity: 0.35;
-}
-
-/*
- * The landing: the window kept behind the prose, a title that slams, text that
- * is typed, and doors that come on like signs.
- */
-
-.open-backdrop {
-  background: #06040f;
-  transition: opacity 600ms ease-in;
-}
-
-/* A door taken: the window goes dark a beat behind the rain stopping. */
-.open-backdrop[data-leaving] {
-  opacity: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .open-backdrop {
-    transition: none;
-  }
-}
-
-/* The same glass the descent held on, a little dimmer so the prose is readable. */
-.open-backdrop-canvas {
-  filter: blur(9px) brightness(0.62) saturate(1.2);
-  transform: scale(1.04);
-}
-
-.open-backdrop-frame {
-  opacity: 0.55;
-}
-
-.open-backdrop-veil {
+.night-scene .night-room::after {
+  content: "";
+  position: absolute;
+  inset: 0;
   background:
-    linear-gradient(to bottom, rgba(6, 4, 15, 0.55), rgba(6, 4, 15, 0.1) 30%, rgba(6, 4, 15, 0.45)),
-    radial-gradient(ellipse at center, transparent 40%, rgba(3, 2, 10, 0.7) 100%);
+    linear-gradient(
+      90deg,
+      #06060ffc 0%,
+      #06060ff7 21%,
+      #06060fd9 36%,
+      #06060f97 45%,
+      #06060f1a 58%,
+      #06060f05 100%
+    ),
+    linear-gradient(0deg, #060611a6, transparent 50%, #0606111f);
 }
-
-/* The cut from the descent: the new scene comes up out of the dark. */
-.open-arrive {
-  animation: open-arrive 900ms ease-out backwards;
+.night-content {
+  margin-left: var(--night-pad);
+  width: min(42vw, 40rem);
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  flex-flow: column;
+  padding-block: max(4dvh, env(safe-area-inset-top)) max(4dvh, env(safe-area-inset-bottom));
 }
-
-@keyframes open-arrive {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+.night-phase,
+.night-address,
+.night-choice kbd {
+  font: 500 clamp(0.75rem, 1vw, 1.0625rem)/1.4 var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
 }
-
-/* The title card, slammed down: it lands hard, with the colour split catching up. */
-.open-slam {
-  animation: open-slam 950ms cubic-bezier(0.16, 1, 0.3, 1) 200ms backwards;
+.night-phase {
+  color: var(--night-cool);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em 0.85em;
+  align-items: center;
+  text-shadow: 0 1px 5px #030409;
 }
-
-@keyframes open-slam {
-  0% {
-    opacity: 0;
-    transform: scale(1.14);
-    letter-spacing: 0.18em;
-    filter: blur(8px);
-    text-shadow:
-      -8px 0 rgba(0, 240, 255, 0.9),
-      8px 0 rgba(255, 40, 140, 0.9);
-  }
-  35% {
-    opacity: 1;
-    filter: blur(0);
-  }
-  100% {
-    transform: none;
-    letter-spacing: normal;
-    filter: none;
-  }
+.night-phase span {
+  color: #f5f2f0;
+  letter-spacing: 0.1em;
+  min-width: 0;
 }
-
-/* The prose sits on dark glass so it reads over lights. */
-.open-glass {
-  cursor: pointer;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-left: 2px solid rgba(255, 61, 154, 0.55);
-  background: rgba(6, 4, 15, 0.52);
-  backdrop-filter: blur(3px);
+.night-phase i {
+  width: 1.7em;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.75;
 }
-
-.open-doors {
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 300ms ease;
+.night-phase b {
+  margin-inline: 0.75em;
+  color: #e3dfe9;
+  font-weight: inherit;
 }
-
-.open-doors-on {
-  opacity: 1;
-  pointer-events: auto;
+.night-content h1 {
+  font: 800 clamp(3.3rem, 5.55vw, 6.25rem)/1 var(--font-display);
+  margin: 0.21em 0 0 -0.043em;
+  letter-spacing: -0.05em;
+  color: #fff8f3;
+  text-wrap: balance;
 }
-
-/* A door, as a neon sign. It flickers on, then hums. */
-.open-sign {
-  --sign: 64, 224, 255;
-  border: 1px solid rgba(var(--sign), 0.5);
-  background: rgba(6, 4, 15, 0.6);
-  opacity: 0;
-  transition:
-    box-shadow 160ms ease,
-    transform 160ms ease,
-    border-color 160ms ease;
-}
-
-.open-sign[data-hue="pink"] {
-  --sign: 255, 61, 154;
-}
-
-.open-sign[data-hue="violet"] {
-  --sign: 170, 110, 255;
-}
-
-.open-sign[data-hue="amber"] {
-  --sign: 255, 176, 70;
-}
-
-.open-sign[data-lit="yes"] {
-  opacity: 1;
-  animation: open-flicker 700ms steps(1, end) backwards;
-  box-shadow:
-    0 0 14px -4px rgba(var(--sign), 0.55),
-    inset 0 0 14px -9px rgba(var(--sign), 0.5);
-}
-
-.open-sign[data-quick="true"] {
-  animation: none;
-}
-
-@keyframes open-flicker {
-  0% {
-    opacity: 0;
-  }
-  8% {
-    opacity: 0.95;
-  }
-  14% {
-    opacity: 0.1;
-  }
-  26% {
-    opacity: 1;
-  }
-  34% {
-    opacity: 0.3;
-  }
-  46% {
-    opacity: 0.9;
-  }
-  52% {
-    opacity: 0.55;
-  }
-  100% {
-    opacity: 1;
-  }
-}
-
-.open-sign[data-lit="yes"]:hover:not(:disabled),
-.open-sign[data-lit="yes"]:focus-visible {
-  border-color: rgba(var(--sign), 0.95);
-  box-shadow:
-    0 0 22px -2px rgba(var(--sign), 0.8),
-    inset 0 0 18px -6px rgba(var(--sign), 0.6);
-  transform: translateY(-2px);
+.night-content h1:focus {
   outline: none;
 }
-
-.open-sign-taken {
-  border-color: rgba(var(--sign), 1) !important;
-  box-shadow:
-    0 0 28px 0 rgba(var(--sign), 0.9),
-    inset 0 0 20px -4px rgba(var(--sign), 0.7) !important;
+.night-passage {
+  margin: 3dvh 0 4dvh;
+  font-size: clamp(1.1875rem, 1.52vw, 1.6875rem);
+  line-height: 1.43;
+  color: #f2f1f7;
+  text-shadow: 0 1px 5px #05050a;
+  max-width: 41ch;
+  text-wrap: pretty;
 }
-
-/* The ones not taken go dark, like a street's lights failing one by one. */
-.open-sign-passed {
-  opacity: 0.12 !important;
-  box-shadow: none !important;
-  transition: opacity 500ms ease;
+.night-passage p + p {
+  margin-top: 0.67em;
 }
-
-.open-key {
-  min-width: 1.35rem;
-  border: 1px solid rgba(var(--sign), 0.7);
-  border-bottom-width: 2px;
-  padding: 0 0.3rem;
+.night-scene[data-quick] h1 {
+  font-size: clamp(2rem, 3.7vw, 4rem);
+  margin-bottom: 0.65em;
+}
+.night-address {
+  position: absolute;
+  right: max(4vw, env(safe-area-inset-right));
+  bottom: max(5dvh, env(safe-area-inset-bottom));
+  color: #f9ece1;
+  display: flex;
+  align-items: center;
+  max-width: 42%;
+  font-size: clamp(0.825rem, 1vw, 1.12rem);
+  gap: 0.9em;
+  text-shadow: 0 2px 5px #000;
+}
+.night-address::before {
+  content: "";
+  display: block;
+  width: 2em;
+  height: 0.18em;
+  background: var(--night-warm);
+  flex: none;
+}
+.night-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.56rem;
+}
+:is(.night-reply, .night-choice)[data-choice="take_work"] {
+  --mark: var(--night-cool);
+}
+:is(.night-reply, .night-choice)[data-choice="see_someone"] {
+  --mark: #ff568d;
+}
+:is(.night-reply, .night-choice)[data-choice="just_living"] {
+  --mark: #b194ff;
+}
+:is(.night-reply, .night-choice)[data-choice="role_action"] {
+  --mark: var(--night-warm);
+}
+.night-choice {
+  display: grid;
+  grid-template-columns: 2.1rem var(--night-photo) minmax(0, 1fr) 1.25rem;
+  align-items: center;
+  text-align: left;
+  gap: 1rem;
+  min-height: 4.9rem;
+  padding: 0.57rem 1rem 0.57rem 0.8125rem;
+  color: #faf9f6;
+  background: #0c0d1beb;
+  box-shadow: 0 3px 12px #03050b5c;
+  border-block: 1px solid #c4d0f83e;
+  border-left: 3px solid var(--mark);
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.night-choice kbd {
+  font-size: 0.875rem;
+  letter-spacing: 0;
+  line-height: 1.75rem;
+  border: 1px solid #8690ac76;
   text-align: center;
-  font-size: 10px;
-  line-height: 1.35rem;
-  color: rgb(var(--sign));
+  color: #e0e6f1;
+  border-radius: 2px;
 }
-
-/* Taking a door: the scene pulls back into the dark. */
-.open-exit {
-  animation: open-exit 700ms ease-in forwards;
+.night-icon {
+  display: grid;
+  place-items: center;
+  width: var(--night-photo);
+  aspect-ratio: 1;
+  position: relative;
+  isolation: isolate;
+  color: var(--mark);
 }
-
-@keyframes open-exit {
-  to {
-    opacity: 0;
-    filter: blur(6px);
-    transform: scale(0.985);
+.night-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  position: absolute;
+  inset: 0;
+  border-radius: 2px;
+}
+.night-icon[data-portrait] img {
+  object-fit: cover;
+  object-position: 50% 25%;
+}
+.night-icon svg {
+  width: 65%;
+  height: 65%;
+}
+.night-choice-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.17rem;
+}
+.night-choice-copy strong {
+  font: 700 clamp(1.17rem, 1.48vw, 1.5rem)/1.23 var(--font-display);
+  letter-spacing: -0.015em;
+}
+.night-choice-copy small {
+  color: #c5c9d9;
+  font-size: clamp(0.9375rem, 1.08vw, 1.3125rem);
+  line-height: 1.35;
+}
+.night-arrow {
+  width: 1.25rem;
+  height: 1.45rem;
+  justify-self: end;
+  color: #d2d3de;
+  stroke-width: 1.65;
+}
+.night-choice:disabled {
+  cursor: default;
+}
+.night-choice:disabled:not([data-taken]) {
+  opacity: 0.55;
+}
+.night-choice:is(:focus-visible, [data-taken], :enabled:active) {
+  background: color-mix(in srgb, var(--mark) 13%, #0c0d1b);
+  border-block-color: var(--mark);
+}
+.night-choice[data-taken] .night-arrow {
+  color: var(--mark);
+}
+.night-scene button:focus-visible,
+.night-scene textarea:focus-visible {
+  outline: 2px solid var(--night-cool);
+  outline-offset: 3px;
+}
+@media (hover: hover) {
+  .night-choice:enabled:hover {
+    background: color-mix(in srgb, var(--mark) 12%, #0c0d1b);
+    border-block-color: var(--mark);
+  }
+  .night-choice:enabled:hover :is(.night-arrow, kbd) {
+    color: var(--mark);
+    border-color: currentColor;
+  }
+}
+.night-notice:not(:empty) {
+  margin-top: 1.1rem;
+  line-height: 1.45;
+  color: #e7e7ef;
+}
+.night-failed button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.7rem;
+  min-height: 46px;
+  cursor: pointer;
+  background: var(--night-cool);
+  color: #060710;
+  padding: 0.75rem 1.35rem;
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .night-choice {
+    transition:
+      background-color 0.18s,
+      border-color 0.18s,
+      opacity 0.18s;
+  }
+  .night-arrow {
+    transition: transform 0.18s;
+  }
+  .night-choice:enabled:is(:hover, :focus-visible) .night-arrow {
+    transform: translateX(3px);
+  }
+}
+@media (min-aspect-ratio: 1/1) and (max-width: 1100px) {
+  .night-scene {
+    --night-photo: 3rem;
+  }
+  .night-scene .night-room::after {
+    background:
+      linear-gradient(90deg, #06060ffc 0%, #06060fea 34%, #06060fb3 54%, #06060f20 85%),
+      linear-gradient(0deg, #060611ab, transparent 42%);
+  }
+  .night-content {
+    width: 52vw;
+  }
+  .night-choice {
+    gap: 0.75rem;
+    min-height: 4.4rem;
+  }
+  .night-address {
+    max-width: 32%;
+  }
+}
+@media (min-aspect-ratio: 1/1) and (max-height: 760px) {
+  .night-scene {
+    --night-photo: 2.625rem;
+  }
+  .night-content {
+    width: clamp(28rem, 45vw, 40rem);
+  }
+  .night-content h1 {
+    font-size: clamp(2.6rem, 3.8vw, 3.5rem);
+  }
+  .night-passage {
+    font-size: 1.12rem;
+    margin: 0.93rem 0 1.25rem;
+  }
+  .night-choice {
+    min-height: 3.75rem;
+    grid-template-columns: 1.7rem var(--night-photo) minmax(0, 1fr) 1.1rem;
+    gap: 0.75rem;
+    padding: 0.46rem 0.75rem;
+  }
+  .night-choice kbd {
+    font-size: 0.75rem;
+    line-height: 1.5rem;
+  }
+  .night-choice-copy strong {
+    font-size: 1.125rem;
+  }
+  .night-choice-copy small {
+    font-size: 0.9rem;
+  }
+  .night-options {
+    gap: 0.375rem;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .night-scene {
+    --night-photo: clamp(2.875rem, 11vw, 4.375rem);
+    --night-pad: max(5vw, env(safe-area-inset-left), env(safe-area-inset-right));
+    --art-height: clamp(194px, 49dvh, 610px);
+  }
+  .night-scene .night-room {
+    position: absolute;
+    height: var(--art-height);
+  }
+  .night-scene .night-room img {
+    object-position: 60% 37%;
+  }
+  .night-scene .night-room::after {
+    background: linear-gradient(180deg, transparent 0%, #07071150 23%, #060710e8 83%, #060710 99%);
+  }
+  .night-content {
+    width: auto;
+    margin: 0;
+    display: block;
+    min-height: auto;
+    padding: max(min(24dvh, 300px), env(safe-area-inset-top)) var(--night-pad)
+      max(1.25rem, calc(env(safe-area-inset-bottom) + 0.75rem));
+  }
+  .night-phase {
+    font-size: clamp(0.69rem, 3vw, 1rem);
+    letter-spacing: 0.12em;
+  }
+  .night-phase i {
+    width: 1.65em;
+  }
+  .night-content h1 {
+    font-size: clamp(2.36rem, 11.8vw, 4.625rem);
+    margin-top: 0.225em;
+    text-shadow: 0 1px 5px #04030a9e;
+  }
+  .night-passage {
+    font-size: clamp(1rem, 4.5vw, 1.4375rem);
+    line-height: 1.42;
+    margin: 0.875em 0 1.2em;
+    max-width: 50ch;
+  }
+  .night-passage p + p {
+    margin-top: 0.6em;
+  }
+  .night-address,
+  .night-choice kbd {
+    display: none;
+  }
+  .night-options {
+    gap: 0.4375rem;
+  }
+  .night-choice {
+    min-height: clamp(4rem, 8.9dvh, 5.45rem);
+    padding: 0.46rem 0.75rem 0.46rem 0.52rem;
+    grid-template-columns: var(--night-photo) minmax(0, 1fr) 1rem;
+    gap: 0.75rem;
+    background: #10111f;
+  }
+  .night-choice-copy strong {
+    font-size: clamp(1rem, 4.55vw, 1.5rem);
+  }
+  .night-choice-copy small {
+    font-size: clamp(0.84rem, 3.65vw, 1.1875rem);
+  }
+}
+@media (max-aspect-ratio: 1/1) and (min-width: 480px) and (max-height: 920px) {
+  .night-scene {
+    --art-height: 43dvh;
+    --night-photo: 3.125rem;
+  }
+  .night-content {
+    padding-top: max(18dvh, env(safe-area-inset-top));
+  }
+  .night-content h1 {
+    font-size: 3.5rem;
+  }
+  .night-passage {
+    font-size: 1.225rem;
+    margin: 0.8em 0 1em;
+  }
+  .night-choice-copy strong {
+    font-size: 1.25rem;
+  }
+  .night-choice-copy small {
+    font-size: 1rem;
+  }
+}
+@media (max-aspect-ratio: 1/1) and (max-height: 750px) {
+  .night-scene {
+    --night-photo: 2.56rem;
+    --art-height: 39dvh;
+  }
+  .night-content {
+    padding-top: max(18dvh, env(safe-area-inset-top));
+  }
+  .night-passage {
+    margin: 0.78rem 0 1rem;
+    font-size: 1rem;
+    line-height: 1.36;
+  }
+  .night-content h1 {
+    font-size: 2.375rem;
+  }
+  .night-choice {
+    min-height: 4.125rem;
+    gap: 0.625rem;
+    padding: 0.375rem 0.5rem;
+  }
+  .night-options {
+    gap: 0.3125rem;
+  }
+  .night-choice-copy strong {
+    font-size: 1.04rem;
+  }
+  .night-choice-copy small {
+    font-size: 0.83rem;
+  }
+}
+@media (max-aspect-ratio: 1/1) and (max-height: 649px) {
+  .night-content {
+    padding-top: max(10dvh, env(safe-area-inset-top));
+  }
+  .night-choice {
+    min-height: 3.75rem;
+  }
+  .night-phase {
+    letter-spacing: 0.065em;
+    gap: 0.5em;
+  }
+  .night-phase b {
+    margin-inline: 0.33em;
+  }
+  .night-phase i {
+    width: 1em;
+  }
+}
+@media (orientation: landscape) and (max-height: 550px) {
+  .night-scene {
+    --night-photo: 2.875rem;
+  }
+  .night-scene .night-room::after {
+    background: linear-gradient(90deg, #060710ed, #060710a6 44%, #07051138 62%, #070511b3);
+  }
+  .night-content {
+    display: grid;
+    align-content: center;
+    align-items: center;
+    grid-template-columns: 44% 51%;
+    column-gap: 5%;
+    margin: 0;
+    width: auto;
+    padding: max(1.25rem, env(safe-area-inset-top)) max(4vw, env(safe-area-inset-right))
+      max(1.25rem, env(safe-area-inset-bottom)) max(4vw, env(safe-area-inset-left));
+  }
+  .night-phase {
+    font-size: 0.69rem;
+    gap: 0.5rem;
+  }
+  .night-content h1 {
+    margin: 0.3em 0 0.23em -0.04em;
+    font-size: clamp(2rem, 5vw, 3rem);
+  }
+  .night-passage {
+    margin: 0;
+    font-size: clamp(0.9375rem, 2.04vw, 1.25rem);
+    line-height: 1.39;
+    max-width: 37ch;
+  }
+  .night-choice {
+    min-height: 3.75rem;
+    grid-template-columns: var(--night-photo) minmax(0, 1fr) 0.875rem;
+    gap: 0.625rem;
+    padding: 0.435rem 0.75rem 0.435rem 0.5rem;
+    background: #0b0b18eb;
+  }
+  .night-choice-copy strong {
+    font-size: 1.0625rem;
+  }
+  .night-choice-copy small {
+    font-size: 0.875rem;
+  }
+  .night-address,
+  .night-choice kbd {
+    display: none;
+  }
+}
+@media (orientation: landscape) and (max-height: 550px) and (max-width: 710px) {
+  .night-scene {
+    --night-photo: 2.25rem;
+  }
+  .night-choice {
+    gap: 0.375rem;
+    padding: 0.3125rem 0.5rem 0.3125rem 0.375rem;
+  }
+  .night-choice-copy strong {
+    font-size: 1rem;
+  }
+  .night-choice-copy small {
+    font-size: 0.8125rem;
+  }
+  .night-content {
+    padding-block: max(0.75rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-bottom));
+    grid-template-columns: 43% 54%;
+    column-gap: 3%;
   }
 }

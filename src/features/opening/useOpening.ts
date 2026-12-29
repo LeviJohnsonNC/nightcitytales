@@ -1,85 +1,106 @@
-/**
- * The cold open, bound to the query client.
- *
- * Every attempt here costs a paid AI call, so this is built to fire exactly
- * once per campaign and never on its own initiative:
- *
- *  - `staleTime`/`gcTime` of Infinity, so a remount re-reads the cache rather
- *    than the model. A route that remounts must not re-bill the player.
- *  - `retry: false`, so a failure surfaces instead of quietly costing three.
- *  - every refetch trigger off, so tabbing away and back is free.
- *
- * Retrying is the player's, through the button on the failure screen. That is
- * the whole of the recovery story: there is no canned opening behind this.
- */
-import { useCallback } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { openingChoiceList, OPENING_FALLBACK, type OpeningChoice } from "@/engine";
+import type { OpeningChoice } from "@/engine";
+import { loadLife } from "@/features/life/lifeBundleOps";
 import { chooseOpening, generateOpening, loadOpeningBundle } from "./openingOps";
-
-/** How long the scene takes to fall away when a door is taken. */
-const EXIT_MS = 750;
-const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
-
-const quickOpening = {
-  title: "Night one",
-  paragraphs: [],
-  doors: openingChoiceList().map((choice) => ({ choice, ...OPENING_FALLBACK[choice] })),
-};
+import { forgetOpening, openingInTab } from "./openingDraft";
+import { disarmDescent, savedHome } from "./descent/descentClock";
+import type { Opening } from "./openingResponse";
 
 export function useOpening(campaignId: string, quick = false) {
-  const queryClient = useQueryClient();
-
+  const client = useQueryClient();
   const bundle = useQuery({
     queryKey: ["opening-bundle", campaignId],
     queryFn: () => loadOpeningBundle(campaignId),
     staleTime: Infinity,
+    retry: false,
   });
 
-  const opening = useQuery({
+  // Generation costs money. Remounting, reconnecting, switching tabs and
+  // retrying a save must all be free. Only the explicit retry can rewrite.
+  const writing = useQuery({
     queryKey: ["opening", campaignId],
-    queryFn: () => generateOpening(bundle.data!),
-    enabled: !quick && bundle.data !== undefined,
+    queryFn: () => openingInTab(campaignId, () => generateOpening(bundle.data!)),
+    enabled: !quick && !!bundle.data && !bundle.data.continued,
     staleTime: Infinity,
-    gcTime: Infinity,
     retry: false,
+    retryOnMount: false,
     refetchOnMount: false,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
+  const opening = useMemo<Opening | null>(() => {
+    const plan = bundle.data?.plan;
+    if (!plan || bundle.data?.continued) return null;
+    const scene = writing.data?.scene;
+    if (quick) return { title: "Night one", paragraphs: [], doors: plan.doors };
+    return scene
+      ? { title: scene.title, paragraphs: scene.paragraphs, scene, doors: plan.doors }
+      : null;
+  }, [bundle.data, quick, writing.data]);
 
-  const choose = useMutation({
-    mutationFn: async (choice: OpeningChoice) => {
-      if (!bundle.data) throw new Error("The campaign is still loading.");
-      // The scene pulls back into the dark while the door is applied; the next
-      // screen must not arrive before that has been seen.
-      await Promise.all([chooseOpening(bundle.data, choice), quick ? undefined : pause(EXIT_MS)]);
+  // Leave the room and selected door up until Life can paint the first
+  // reply. A remount after a broken connection goes directly there, too.
+  const arrive = useCallback(async () => {
+    forgetOpening(campaignId);
+    if (savedHome(campaignId)) disarmDescent();
+    await client.fetchQuery({
+      queryKey: ["life", campaignId],
+      queryFn: () => loadLife(campaignId),
+      retry: false,
+    });
+    await client.invalidateQueries(
+      { queryKey: ["campaign-phase", campaignId] },
+      { throwOnError: true },
+    );
+  }, [campaignId, client]);
+  const saving = useMutation({
+    mutationFn: async ({
+      choice,
+      recover,
+    }: {
+      choice: OpeningChoice | null;
+      recover?: boolean;
+    }) => {
+      if (choice && bundle.data && opening) {
+        await chooseOpening(bundle.data, choice, opening.scene, recover);
+      }
+      await arrive();
     },
-    onSuccess: async () => {
-      // The phase may have moved and the situations certainly have, so
-      // everything the next screen reads is now stale.
-      await queryClient.invalidateQueries({ queryKey: ["campaign-phase", campaignId] });
-      await queryClient.invalidateQueries({ queryKey: ["life", campaignId] });
-    },
+    retry: false,
   });
+  const { mutate } = saving;
+  const started = useRef(false);
+  useEffect(() => {
+    if (!bundle.data?.continued || started.current) return;
+    started.current = true;
+    mutate({ choice: null });
+  }, [bundle.data, mutate]);
 
-  const retry = useCallback(() => {
-    if (bundle.error) void bundle.refetch();
-    else if (!quick) void opening.refetch();
-  }, [bundle, opening, quick]);
+  const retry = () => {
+    if (saving.error) mutate({ choice: saving.variables?.choice ?? null, recover: true });
+    else if (bundle.error) void bundle.refetch();
+    else if (!quick && writing.error && !writing.isFetching) {
+      forgetOpening(campaignId);
+      void writing.refetch();
+    }
+  };
 
   return {
-    opening: quick ? (bundle.data ? quickOpening : null) : (opening.data ?? null),
-    /** True while there is nothing to show yet and nothing to report. */
-    writing: bundle.isPending || (!quick && opening.isFetching && !opening.data),
-    error: (bundle.error ?? (quick ? null : opening.error)) as Error | null,
+    opening,
+    restored: writing.data?.restored,
+    writing: bundle.isPending || (!quick && writing.isFetching && !writing.data),
+    error: (bundle.error ?? (quick ? null : writing.error)) as Error | null,
     retry,
-    choose: (choice: OpeningChoice) => choose.mutate(choice),
-    choosing: choose.isPending,
-    chooseError: choose.error as Error | null,
-    /** The character whose night this is, for the screen's own furniture. */
+    choose: (choice: OpeningChoice) => {
+      if (started.current || !opening) return;
+      started.current = true;
+      mutate({ choice });
+    },
+    taken: saving.variables?.choice ?? null,
+    choosing: saving.isPending || saving.isSuccess,
+    chooseError: saving.error as Error | null,
     character: bundle.data?.character ?? null,
-    /** Everything the opening is written from, which the descent narrows the city by. */
     bundle: bundle.data ?? null,
   };
 }

@@ -80,7 +80,12 @@ type EndedStandoff = Parameters<typeof endStandoff>[1];
 
 export function useLife(campaignId: string) {
   const queryClient = useQueryClient();
-  const query = useQuery({ queryKey: ["life", campaignId], queryFn: () => loadLife(campaignId) });
+  const query = useQuery({
+    queryKey: ["life", campaignId],
+    queryFn: () => loadLife(campaignId),
+    // Night One just loaded this exact reply under the selected door.
+    staleTime: ({ state }) => (state.data?.events.at(-1)?.type === "opening_selected" ? 2000 : 0),
+  });
   const invalidate = () => {
     return Promise.all(
       ["life", "play", "campaign-phase", "scene"].map((key) =>

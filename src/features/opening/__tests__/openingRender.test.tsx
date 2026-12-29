@@ -79,30 +79,13 @@ describe("the cold open draws", () => {
     expect(html.indexOf("Sundown")).toBeLessThan(html.indexOf("The Sixth Floor"));
   });
 
-  it("keeps the doors dark until the prose has been read to the end", () => {
-    // The pacing is the welcome: a player who has just built a character should
-    // read the scene before being asked to act in it. Nothing has been typed yet.
-    expect(html.match(/data-lit="no"/g)).toHaveLength(4);
-    expect(html).not.toContain('data-lit="yes"');
-    expect(html).not.toContain("open-doors-on");
-    expect(html).toContain("open-doors");
-  });
-
-  it("types the prose for eyes and gives screen readers all of it", () => {
-    for (const paragraph of opening.paragraphs) {
-      expect(html).toContain(`<span class="sr-only">${paragraph}</span>`);
-    }
-    expect(html).toContain('aria-hidden="true"');
-  });
-
-  it("slams the title down and numbers the doors on key caps", () => {
-    expect(html).toContain("open-slam");
-    for (let n = 1; n <= 4; n++) expect(html).toContain(`<kbd class="open-key num">${n}</kbd>`);
-  });
-
-  it("lights each door in its own colour", () => {
-    for (const hue of ["cyan", "pink", "violet", "amber"])
-      expect(html).toContain(`data-hue="${hue}"`);
+  it("shows each complete paragraph once and enables all four doors together", () => {
+    expect(html).not.toContain("disabled");
+    expect(html.match(/class="night-choice"/g)).toHaveLength(4);
+    for (const paragraph of opening.paragraphs) expect(html.split(paragraph)).toHaveLength(2);
+    expect(html).toContain('aria-describedby="night-passage"');
+    for (let n = 1; n <= 4; n++) expect(html).toContain(`aria-keyshortcuts="${n}"`);
+    for (const choice of OPENING_CHOICES) expect(html).toContain(`data-choice="${choice}"`);
   });
 });
 
@@ -111,7 +94,7 @@ describe("while the city is deciding", () => {
     state.opening = null;
     state.writing = true;
     const html = render();
-    expect(html).toContain("Night City is deciding what kind of night this is");
+    expect(html).toContain("Skip intro");
     expect(html).toContain("Population");
     expect(html).not.toContain("What do you do first?");
   });
@@ -128,8 +111,8 @@ describe("while the city is deciding", () => {
 it("shows four actionable choices immediately on a playtest restart", () => {
   state.opening = { ...opening, paragraphs: [] };
   const html = renderToStaticMarkup(<OpeningScreen campaignId="c1" quick />);
-  expect(html.match(/data-lit="yes"/g)).toHaveLength(4);
-  expect(html.match(/data-quick="true"/g)).toHaveLength(4);
+  expect(html.match(/class="night-choice"/g)).toHaveLength(4);
+  expect(html).toContain('data-quick="true"');
   expect(html).not.toContain("Population");
   expect(html).not.toContain("open-arrive");
 });

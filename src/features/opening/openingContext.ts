@@ -14,13 +14,17 @@ import {
   billsDue,
   districtOfPlace,
   getCyberware,
+  getGear,
   getPlace,
+  nightOne,
+  shelfThing,
   roleAffordance,
-  type CastMember,
 } from "@/engine";
+import { possessionOf } from "@/features/campaign/homeRoom";
+import type { OpeningBundle } from "./openingOps";
 import { storyOf } from "@/features/campaign/you";
 import { lifestyleRates, paidThroughDay } from "@/features/downtime/downtimeModel";
-import type { Campaign, CampaignVitals, FullCharacter } from "@/lib/backend";
+import type { FullCharacter } from "@/lib/backend";
 
 /**
  * How the money feels, rather than what it is.
@@ -70,12 +74,12 @@ export type OpeningFacts = {
     tragicLove: string | null;
     language: string | null;
   };
+  keepsake: { name: string; says: string } | null;
+  cue: string;
+  doors: { choice: string; label: string; line: string; contact?: string; gear?: string }[];
   /** Who they already know, so a door can point at a real name. */
   people: { name: string; role: string; standing: string; tie: string | null }[];
-  /**
-   * Chrome, by name. Gear is deliberately not sent: a pistol in a drawer is a
-   * prop, and chrome is on the body, cost Humanity to get, and shows.
-   */
+  /** Chrome, by name. Only the gear the Role action actually uses is on its door. */
   cyberware: string[];
   hour: string;
   /**
@@ -167,12 +171,20 @@ export function hourWords(minute: number): string {
   return "late evening";
 }
 
-export function buildOpeningFacts(input: {
-  campaign: Campaign;
-  vitals: CampaignVitals;
-  character: FullCharacter;
-  cast: CastMember[];
-}): OpeningFacts {
+export function planForOpening(bundle: OpeningBundle) {
+  const { campaign, character, inventory, cast } = bundle;
+  return nightOne({
+    role: character.character.role ?? null,
+    home:
+      campaign.home_place_key ?? character.finance?.home_place_key ?? campaign.location_key ?? null,
+    shelf: shelfThing(possessionOf(character)),
+    inventory: inventory ?? [],
+    cast,
+  });
+}
+
+export function buildOpeningFacts(input: OpeningBundle): OpeningFacts {
+  const { doors, shelf, cue } = input.plan ?? planForOpening(input);
   const { campaign, vitals, character } = input;
   const rates = lifestyleRates(character, campaign);
   const bills = billsDue({
@@ -183,7 +195,8 @@ export function buildOpeningFacts(input: {
   });
   const band = moneyBand(vitals.eurobucks, rates.perMonth);
 
-  const homeKey = character.finance?.home_place_key ?? campaign.location_key ?? null;
+  const homeKey =
+    campaign.home_place_key ?? character.finance?.home_place_key ?? campaign.location_key ?? null;
   const place = homeKey ? getPlace(homeKey) : undefined;
   const district = homeKey ? districtOfPlace(homeKey) : undefined;
   const ties = lifepathTies(character);
@@ -217,6 +230,15 @@ export function buildOpeningFacts(input: {
       tragicLove: ties.tragicLove,
       language: ties.language,
     },
+    cue,
+    keepsake: shelf && { name: shelf.name, says: shelf.says },
+    doors: doors.map(({ choice, label, line, person, gear }) => ({
+      choice,
+      label,
+      line,
+      ...(person && { contact: person.name }),
+      ...(gear && { gear: getGear(gear).name }),
+    })),
     people: input.cast.map((member) => ({
       name: member.name,
       role: member.role,

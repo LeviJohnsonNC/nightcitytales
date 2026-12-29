@@ -11,21 +11,35 @@ export async function postHookOffer(
   /** Whoever in this campaign rings up with it, when somebody does. */
   broker: CastMember | null = null,
 ): Promise<void> {
+  const { row, event } = hookPosting(campaignId, mission, dueDay, broker);
+  await upsertSituations(campaignId, [row]);
+  await appendCampaignEvent(event);
+  const to = nextPhase(phase, "offer_hook");
+  if (to) await setCampaignPhase(campaignId, to);
+}
+
+/** The opening reserves the event before applying the same offer. */
+export function hookPosting(
+  campaignId: string,
+  mission: Mission,
+  dueDay?: number,
+  broker: CastMember | null = null,
+) {
   const offer = offerThrough(missionOffer(mission), broker);
   const terms = offerTerms(mission);
   const key = hookKeyFor(offer, mission.id);
-  await upsertSituations(campaignId, [hookUpsert(key, mission, offer, terms, dueDay)]);
-  await appendCampaignEvent({
-    campaign_id: campaignId,
-    type: "hook_offered",
-    summary: `${offer.brokerName} offers work: ${mission.title} (${terms.payout}eb)`,
-    data: {
-      situationKey: key,
-      missionId: mission.id,
-      payout: terms.payout,
-      ...(dueDay !== undefined ? { dueDay } : {}),
+  return {
+    row: hookUpsert(key, mission, offer, terms, dueDay),
+    event: {
+      campaign_id: campaignId,
+      type: "hook_offered",
+      summary: `${offer.brokerName} offers work: ${mission.title} (${terms.payout}eb)`,
+      data: {
+        situationKey: key,
+        missionId: mission.id,
+        payout: terms.payout,
+        ...(dueDay !== undefined ? { dueDay } : {}),
+      },
     },
-  });
-  const to = nextPhase(phase, "offer_hook");
-  if (to) await setCampaignPhase(campaignId, to);
+  };
 }

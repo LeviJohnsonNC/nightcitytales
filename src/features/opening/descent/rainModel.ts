@@ -9,7 +9,7 @@
  * and run — and each of which, being a lens, shows the city upside down.
  */
 import { glassAmount } from "./descentSoundPlan";
-import { BLACK_END_MS, CITY_END_MS, DIVE_END_MS, SEARCH_END_MS, ease } from "./descentTimeline";
+import { CITY_END_MS, DIVE_END_MS, ROOF_MS, SEARCH_END_MS, ease } from "./descentTimeline";
 
 /** A seeded random, as the engine's is: a function of nothing, returning [0, 1). */
 export type Rand = () => number;
@@ -21,9 +21,7 @@ export const WIND_DEGREES = 11;
 
 /** How hard it is raining, 0 to 1: a drizzle in the dark, a downpour by the glass. */
 export function rainIntensity(ms: number): number {
-  if (ms < BLACK_END_MS) return 0.16 + 0.2 * ease(ms / BLACK_END_MS);
-  if (ms < CITY_END_MS)
-    return 0.36 + 0.06 * ease((ms - BLACK_END_MS) / (CITY_END_MS - BLACK_END_MS));
+  if (ms < CITY_END_MS) return 0.3 + 0.12 * ease(ms / CITY_END_MS);
   if (ms < SEARCH_END_MS)
     return 0.42 + 0.16 * ease((ms - CITY_END_MS) / (SEARCH_END_MS - CITY_END_MS));
   if (ms < DIVE_END_MS)
@@ -44,9 +42,7 @@ export function leanDegrees(ms: number): number {
 
 /** A bolt: when it strikes, how long the flash takes to fade, how bright it is. */
 const BOLTS = [
-  { at: 4300, fade: 260, power: 0.22 }, // far off, over the city, before anything is wrong
-  { at: 7600, fade: 150, power: 1 }, // the one overhead: thunder follows 150ms behind, in the score
-  { at: 7710, fade: 320, power: 0.55 },
+  { at: ROOF_MS + 430, fade: 350, power: 0.32 }, // distant, just before thunder
 ];
 
 /** How lit the sky is by lightning at a moment, 0 to 1. */
