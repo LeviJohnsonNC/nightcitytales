@@ -390,17 +390,13 @@ function study(id: Sitting, data: SittingData) {
   return { front, side };
 }
 
-export async function fittedHead(id: Sitting) {
+export async function sitting(id: Sitting) {
   const data =
     id === "ren" || id === "nia" || id === "canyon" || id === "kaia"
       ? measured[id]
       : await measure(id);
-  return study(id, data);
-}
-
-export async function sitting(id: Sitting) {
-  const { front, side } = await fittedHead(id);
-  return (m: Sculpt) => {
+  const { front, side } = study(id, data);
+  const build = (m: Sculpt) => {
     m.joint = "head";
     m.remount = (name) => fittedPiece(id, name);
     const surface = (a: number, y: number) => side(a, y).p;
@@ -432,4 +428,7 @@ export async function sitting(id: Sitting) {
     signatureGarments(m, id);
     m.cast = true;
   };
+  // A second sculpt can use the same registered surfaces without duplicating
+  // how this portrait is measured or changing the usual mesh builder.
+  return { front, side, build };
 }

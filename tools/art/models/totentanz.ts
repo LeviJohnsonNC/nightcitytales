@@ -3,7 +3,7 @@
  * Each actor goes into a single pack. No work here runs in the player's browser. */
 import { add, cross, mul, sub, unit, type V } from "@/features/play/people/frames";
 import { Sculpt, bell, clamp, lerp, noise, section, smooth, TAU, type Vertex } from "./mesh";
-import { fittedHead } from "./sittings";
+import { sitting } from "./sittings";
 import { eyes } from "./eyes";
 import { ports } from "./ports";
 import { tiedHair } from "./totentanzHair";
@@ -172,7 +172,7 @@ function eyebrows(m: Sculpt, front: Surface, heavy: boolean) {
 
 export async function railPortrait(id: "rusk" | "kaia", distant: boolean) {
   const heavy = id === "rusk";
-  const shape = await fittedHead(id);
+  const shape = await sitting(id);
   const side = (a: number, row: number) => finishHead(shape.side(a, row), heavy);
   const front = (x: number, row: number) => finishHead(shape.front(x, row), heavy);
   const m = new Sculpt(distant);

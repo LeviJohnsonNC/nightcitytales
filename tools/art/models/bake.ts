@@ -230,7 +230,7 @@ if (all || requested.includes("common")) {
 }
 for (const id of SITTINGS) {
   if (!all && !requested.includes(id)) continue;
-  const build = await sitting(id);
+  const { build } = await sitting(id);
   for (const room of [true, false]) {
     const m = new Sculpt(room);
     build(m);
