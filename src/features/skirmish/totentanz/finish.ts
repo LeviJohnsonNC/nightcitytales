@@ -66,6 +66,17 @@ vec3 lens(float d,float c,float k){
   }
   return mix(raw,sum/w,smoothstep(.52,1.75,radius));
 }
+// A pair of samples on either side cancels a sloping cheek. A lip,
+// eyelash, cable or collar that stands proud occludes one side. Work
+// in metres so the shade does not crawl as a portrait fills the frame.
+float recess(float d,vec2 delta,float width){
+  vec2 diff=d-vec2(at(uv+delta),at(uv-delta));
+  vec2 slopes=diff*inversesqrt(width*width+diff*diff);
+  // Ignore the pair at silhouettes. One-sided rejection would ink a rim
+  // along an otherwise smooth skull or a shoulder against the room.
+  float valid=1.-smoothstep(.021,.058,max(abs(diff.x),abs(diff.y)));
+  return valid*max(0.,slopes.x+slopes.y-.22);
+}
 vec3 hot(vec2 p,float level){
   vec3 c=textureLod(scene,p,level).rgb;
   return c*smoothstep(.424,.888,max(c.r,max(c.g,c.b)));
@@ -95,6 +106,16 @@ void main(){
   vec3 axisX=vec3(view[0].x,view[1].x,view[2].x);
   vec3 axisY=vec3(view[0].y,view[1].y,view[2].y);
   vec3 axisW=vec3(view[0].w,view[1].w,view[2].w);
+  float span=2.*depth/length(axisY-dot(axisY,axisW)*axisW);
+  if(span<1.09&&abs(depth-focus)<.37){
+    vec2 unitUV=vec2(pixel.x/pixel.y,1.)/max(span,.1);
+    float shade=recess(depth,unitUV*vec2(.0019,.00083),.0021)
+               +recess(depth,unitUV*vec2(-.0014,.0034),.0037)
+               +recess(depth,unitUV*vec2(.00327,-.0052),.0062)
+               +recess(depth,unitUV*vec2(.007,.0031),.0078);
+    float contact=(1.-smoothstep(.72,1.09,span))*(1.-smoothstep(.14,.37,abs(depth-focus)));
+    c*=1.-min(.32,shade*.117)*contact;
+  }
   vec3 xx=axisX-dot(axisX,axisW)*axisW;
   vec3 yy=axisY-dot(axisY,axisW)*axisW;
   vec3 dir=axisW+xx*((2.*uv.x-1.)-dot(axisX,axisW))/dot(xx,xx)

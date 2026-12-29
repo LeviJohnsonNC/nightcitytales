@@ -6,7 +6,7 @@ import { Sculpt, bell, clamp, lerp, noise, section, smooth, TAU, type Vertex } f
 import { fittedHead } from "./sittings";
 import { eyes } from "./eyes";
 import { ports } from "./ports";
-import { braids } from "./braids";
+import { tiedHair } from "./totentanzHair";
 
 type Surface = (angle: number, row: number) => V;
 
@@ -114,27 +114,35 @@ function beard(m: Sculpt, surface: Surface) {
       const s = Math.abs(a),
         sign = Math.sign(a);
       const start = roll() * (lip ? 0.783 : 1.06) - (lip ? 0.057 : 0.161);
-      const salt = lip ? 0.103 : 0.26 + 0.29 * bell(s - 0.324, 0.56) * smooth(0.239, 0.86, start);
+      const salt = lip ? 0.103 : 0.231 + 0.345 * bell(s - 0.324, 0.56) * smooth(0.239, 0.86, start);
       const grey = roll() < salt;
       const tone = grey ? 0.379 + 0.578 * roll() : 0.023 + 0.389 * roll();
-      const width = (grey ? 0.186 : 0.32) + 0.221 * roll();
-      const flow = lip ? sign * (0.058 + 0.097 * roll()) : -0.052 * sign + 0.139 * (roll() - 0.47);
+      const width = (grey ? 0.228 : 0.303) + 0.205 * roll();
+      const flow = lip ? sign * (0.058 + 0.097 * roll()) : -0.017 * sign + 0.147 * (roll() - 0.5);
       const extent = lip ? 0.271 + roll() * 0.457 : 0.115 + 0.166 * roll();
       const height = roll() * 2.36;
       const phase = TAU * roll();
+      const turns = (lip ? 5.1 : 7.4) + 4 * roll();
+      const radius = (lip ? 0.3 : 1.46) * (0.88 + roll());
       const startLift = roll() * 0.97 - 0.68;
       const path = (t: number) => {
-        const coil =
-          (lip ? 0.021 : 0.044) * Math.sin(phase + t * (lip ? 6.7 : 10.8)) * (0.45 + t * 0.71);
+        // The grain changes around the jaw. Curl in a plane across the cheek
+        // as well as around the head, so a three-quarter view still shows it.
+        const turn = phase + t * turns;
+        const coil = (lip ? 0.017 : 0.027) * Math.sin(turn) * (0.39 + t * 0.66);
         const root = form(
           a + t * flow + coil,
           Math.min(1.071, start + t * extent),
           startLift + height * t + Math.sin(t * 2.3),
         );
-        const bend = 0.77 * t * Math.cos(phase + 6.66 * t);
-        return add(root, [bend * sign, bend, -t * (lip ? 1.58 : 3.73)]);
+        const bend = radius * (0.38 + t * 0.87);
+        return add(root, [
+          bend * Math.cos(turn) * sign,
+          bend * Math.sin(turn),
+          -t * (lip ? 1.58 : 3.73) - bend * Math.sin(turn + 0.83),
+        ]);
       };
-      hair(m, path, unit([Math.sin(a), Math.cos(a), -0.17]), width, tone, thread, lip ? 5 : 7);
+      hair(m, path, unit([Math.sin(a), Math.cos(a), -0.17]), width, tone, thread, lip ? 6 : 9);
     }
   }
 }
@@ -146,8 +154,9 @@ function eyebrows(m: Sculpt, front: Surface, heavy: boolean) {
     for (let j = 0; j < 128; j++) {
       const u = (j + random()) / 128;
       const x = 45 + 123 * u;
-      const line = 358 - 17 * Math.sin(2.78 * u) + 5 * smooth(0.72, 1, u);
-      const root = line + (random() - 0.42) * (heavy ? 20 : 14) * (1 - u * 0.66);
+      const line =
+        (heavy ? 357 : 355) - (heavy ? 19 : 21) * Math.sin(2.58 * u) + 5 * smooth(0.72, 1, u);
+      const root = line + (random() - 0.42) * (heavy ? 20 : 17) * (1 - u * 0.66);
       const length = 8 + 11 * random();
       const rise = length * (0.71 - 0.87 * u);
       const p = (t: number) =>
@@ -156,7 +165,7 @@ function eyebrows(m: Sculpt, front: Surface, heavy: boolean) {
           0.11 + 1.52 * Math.sin(t * 2.74),
           0,
         ]);
-      hair(m, p, unit([s * 0.46, 1, 0.25]), 0.34 + 0.272 * random(), random() * 0.42, brow, 3);
+      hair(m, p, unit([s * 0.46, 1, 0.25]), 0.29 + 0.252 * random(), random() * 0.27, brow, 3);
     }
   }
 }
@@ -180,7 +189,7 @@ export async function railPortrait(id: "rusk" | "kaia", distant: boolean) {
     [1, 767],
   ];
   m.ring("head", 176, 158, (a, t) => side(a - 0.37 * Math.sin(a), section(rows, t, 1)));
-  eyes(m, id, front);
+  eyes(m, id, front, heavy ? 1.24 : 1.98);
   if (!distant) eyebrows(m, (x, y) => front(x, y).p, heavy);
   m.remount = (name) =>
     name === "opticR" || name === "eyeR" ? "fitted-" + id + "-" + name : undefined;
@@ -188,6 +197,18 @@ export async function railPortrait(id: "rusk" | "kaia", distant: boolean) {
   m.remount = (name) => "fitted-" + id + "-" + name;
   m.cast = false;
   if (heavy) beard(m, (a, row) => side(a, row).p);
-  else braids(m, true);
+  else {
+    // The six cap screws on the far-side audio implant are outside the
+    // luminous insert. A backing ring seats them at the edge of the shell.
+    m.part = "eyeR";
+    m.ring("frame", 48, 4, (a, t) => {
+      const r = lerp(15.9, 23.4, t);
+      return {
+        p: [-93.55 + 1.9 * t, -18 + r * Math.cos(a), 1653 + r * Math.sin(a)],
+        normal: [-1, 0, 0],
+      };
+    });
+    tiedHair(m, (a, row) => side(a, row).p);
+  }
   return m;
 }

@@ -14,6 +14,8 @@ The owner's review of #605 called out the turn and walk in both departures and t
 
 - 14:18 UTC. Close-up checkpoint. The isolated camera uses custom portrait and distance meshes for each lead. Only close shots use multisampling when both renderbuffer formats support it and the frame budget permits. Scoped model loader and bake extensions leave other scenes on their original assets. All 68 model and scene tests, targeted lint and typecheck passed. A paired local Metal sample of the walk on the new packs measured 79 vs 66 fps over 2.6 s. It is a lab sample, not a phone or production guarantee.
 
+- 14:31 UTC. Added fitted braids with finer edges and trailing tips, individual brow and beard strands, temple wiring, a covered earpiece and depth-aware contact shading. Corrected a rim artifact. Reviewed actual Metal close-ups and the fixed-camera turn. All 68 targeted tests, targeted lint and typecheck passed. An early combined render against the parallel #611 (633b96c2) caught a renamed lighting input. Fixed and checked both shader variants locally.
+
 ## Next
 
-Refine Ember’s braids, check Krail’s temple cabling, then verify the final revision and collect comparison media before requesting review.
+Push this checkpoint. Recheck compatibility on the recorded tree, profile the final pass, exercise the route and failover, and prepare comparison reels and frames. Draft #612 is not ready for owner review yet.

@@ -223,7 +223,6 @@ export function implant(
     if (i % 3 === 0) plate(seat, 2.38, forward);
     else screw(add(seat, mul(forward, 0.41)), forward, 1.29);
   }
-  const side = unit([-1, 0.25, 0.09]);
   const temple = unit([-0.821, 0.57, 0.051]);
   lathe(
     [-54, 48, -2.3],
@@ -272,8 +271,34 @@ export function implant(
   );
   plate(hinge, 10.9, hub, true);
   for (const z of [-8.7, 9.2]) screw([-62.3, 46.1, z], temple, 1.88);
-  plate([-65.7, 28, 12], 9, side);
-  screw([-68, 29, 12], side, 2.7);
+  // Ribbed coupler between the rail and the three leads over his ear.
+  const bridge = unit([-1, 0.28, 0.18]);
+  lathe(
+    [-66.5, 30, 13],
+    bridge,
+    [
+      [-6, 12.7],
+      [0, 13.7],
+      [2.3, 12],
+      [2.3, 0],
+    ],
+    blued,
+    casing,
+    7,
+  );
+  plate([-68.15, 30.6, 13.2], 8.8, bridge);
+  screw([-70.6, 31.3, 13.6], bridge, 2.6);
+  for (const h of [0, 1, 2]) {
+    thread(
+      [
+        [-67.9, 31.3, 13.1 + h * 2.96],
+        [-69, 24.4, 19 + h * 3.2],
+        [-68, 20, 25 + h * 3.9],
+      ],
+      1.96,
+      iron,
+    );
+  }
   for (const h of [-1, 1]) {
     thread(
       [
@@ -330,7 +355,7 @@ export function implant(
     const h = i * 3.9;
     thread(
       [
-        [-63, 36, 16 + h],
+        [-65.67, 32, 15.3 + h],
         [-68, 20, 25 + h],
         [-71, -11, 28 + h],
         [-62, -44, 17 + h],
@@ -347,7 +372,7 @@ export function implant(
       [-43, 77, 9 * h],
       [-54, 66, 10.8 * h],
       [-60.2, 54, 11 * h],
-      [-65, 40, 10.1 * h],
+      [-65, 40, 11.94 * h],
       [-67, 25, 12 * h],
     ];
     thread(spine, 2.41, 0x27252d);

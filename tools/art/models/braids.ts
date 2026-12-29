@@ -4,7 +4,7 @@ import { above, line, radial, spline, uv } from "./weft";
 
 /** Raised plaits interlock around the spine. A wide and a fine metallic
  * cuff sit on the same curve, so the strand and crimp move together. */
-function rope(
+export function rope(
   m: Sculpt,
   curve: (t: number) => V,
   r: number,

@@ -70,7 +70,7 @@ function block({ you, krail, pin }: Tableau, m: Moment, n: number): Lens {
   });
   if (m.title)
     return {
-      eye: [0.529, -0.625, 1.681 + 0.018 * n],
+      eye: [0.479, -0.692, 1.671 + 0.018 * n],
       target: her,
       height: 0.448 + 0.465 * n,
       x: 0.71 - 0.155 * n,

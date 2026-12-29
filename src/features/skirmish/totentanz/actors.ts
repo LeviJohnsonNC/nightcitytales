@@ -257,6 +257,21 @@ function perform(actor: Actor, m: Moment) {
     low: [0.27, 0.22, 0.4],
     high: [0.75, 0.54, 0.69],
     source: { way: [-0.34, 0.75, 0.56], color: [0.32 + 0.46 * pulse, 0.03, 0.076 + 0.16 * pulse] },
+    // Free ends lag the lifted chin and the glance past Krail. The
+    // tie, braid roots and cuffs stay on their own moving strands.
+    drape:
+      id === "you"
+        ? [
+            0.0028 * Math.sin(shift * 2.18 - 0.49) +
+              (split
+                ? 0.014 * beat(t, 1.49, 1.86, 0.22, 0.39) - 0.011 * beat(t, 3.7, 4.04, 0.24, 0.37)
+                : 0) +
+              (run ? 0.015 * ease(0, 0.55, walk) * Math.sin((walk - 0.14) * 8.8) : 0),
+            0.0021 * breath + (intro ? -0.012 * beat(t, 9.27, 9.78, 0.39, 0.48) : 0.014 * brace),
+            0.0015 * breath + (run ? 0.014 * ease(0, 0.65, walk) : 0),
+            0,
+          ]
+        : undefined,
     expression: [eyelid, glance, brow, mouth],
     fingers,
   };
