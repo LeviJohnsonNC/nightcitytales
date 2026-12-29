@@ -132,6 +132,7 @@ desktop size and a phone size. It does not require a production account.
 ## Saves and deployment
 
 The change requires [the income migration](../supabase/migrations/20261229010000_life_income.sql).
+It was applied to the live project on 29 December 2026 as `drizzle/migrations/0040_life_income.sql`.
 Apply it through the normal deployment process and confirm both authenticated
 RPCs on the target before testing there. The app checks for `life_income_day`
 before offering paid work. A missing RPC leaves the older find and wager path

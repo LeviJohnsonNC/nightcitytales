@@ -51,7 +51,7 @@ describe.each(nightFriends.flatMap((name) => ([1, 2] as const).map((n) => [name,
         const firsts = story.people.map((p) => p.name.split(" ")[0]).filter((n) => n !== "The");
         expect(new Set(firsts).size, firsts.join()).toBe(firsts.length);
         const words = JSON.stringify(story);
-        expect(words).not.toMatch(/undefined|\[object|NaN|\$\{|—|  /);
+        expect(words).not.toMatch(/undefined|\[object|NaN|\$\{|—| {2}/);
         // In every line that is read to somebody, a quotation is shut that was opened.
         for (const said of words.match(/"(?:[^"\\]|\\.)*"/g)!)
           expect(said.split("“").length, said).toBe(said.split("”").length);
