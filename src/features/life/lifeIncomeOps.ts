@@ -3,6 +3,7 @@
 import {
   SHIFT_SEARCH,
   endsAt,
+  favourWait,
   formatDuration,
   getSkill,
   gmStakesEventData,
@@ -10,6 +11,7 @@ import {
   incomeForRoll,
   placeKeyOf,
   pricePitch,
+  readLifeIncome,
   quoteFor,
   shiftNear,
   terms,
@@ -27,6 +29,7 @@ import {
   type LifeIncomeSave,
 } from "@/lib/backend";
 import { travelTo } from "@/features/atlas/travel";
+import { keyOf } from "@/features/campaign/people";
 import { notePlaceVisit } from "@/features/campaign/placeState";
 import type { GmAnswer } from "./gm/schema";
 import { loadLife, type LifeBundle } from "./lifeBundleOps";
@@ -49,6 +52,7 @@ function paid(
   income: LifeIncome,
   change: number,
   summary: string,
+  promptId?: string,
 ): LifeIncomeSave {
   const end = endsAt(income);
   return {
@@ -57,7 +61,10 @@ function paid(
       campaign_id: bundle.campaign.id,
       type: "life_action",
       summary,
-      data: incomeEventData(income, change) as unknown as Json,
+      data: {
+        ...incomeEventData(income, change),
+        ...(promptId && { prompt_event_id: promptId }),
+      } as unknown as Json,
     },
     ...(end.day > income.day && { brief: dayBegan(bundle, end.day).data! }),
   };
@@ -117,8 +124,27 @@ export async function takeLocalTurn(
     const refused = unavailable(here.today, shift);
     if (refused) return say(refused);
     if (placeKeyOf(here.from) !== shift.at) {
-      if (!named && kind === "shift")
-        return say(terms(shift) + " Tell me if you want to walk over.");
+      if (!named) return say(terms(shift) + " Tell me if you want to walk over.");
+      // Travel has its own receipt. A retry after the walk must not rewind
+      // the clock using the original tab's stale departure time.
+      const live = await loadLife(bundle.campaign.id);
+      if (
+        live.events.some(
+          (e) => e.type === "life_action" && readLifeIncome(e.data)?.requestId === requestId,
+        )
+      )
+        return;
+      if (
+        live.campaign.location_key !== bundle.campaign.location_key ||
+        live.clock.day !== bundle.clock.day ||
+        live.clock.minute !== bundle.clock.minute ||
+        live.campaign.phase !== bundle.campaign.phase ||
+        live.vitals.eurobucks !== bundle.vitals.eurobucks
+      ) {
+        if (placeKeyOf(live.campaign.location_key) === shift.at)
+          return takeLocalTurn(live, requestId, { kind, at: shift.at });
+        throw new Error("Things changed before you left. Reload to check the shift.");
+      }
       const moved = await travelTo({
         campaign: bundle.campaign,
         clock: bundle.clock,
@@ -177,8 +203,17 @@ export async function takeLocalTurn(
       .filter((i) => i.quantity > 0 && i.condition !== "broken")
       .map((i) => i.item_id),
     friends: bundle.npcs
-      .filter((n) => n.disposition > 0 && n.status !== "dead")
-      .map((n) => n.npc_id ?? n.name),
+      .filter((n) => {
+        if (n.disposition <= 0 || n.status === "dead") return false;
+        const relationship = bundle.closer.find((f) => f.key === keyOf(n));
+        return (
+          !relationship ||
+          (!relationship.cold &&
+            !relationship.inTrouble &&
+            !favourWait(relationship.lastCame, bundle.clock.day))
+        );
+      })
+      .map(keyOf),
   });
   if ("refused" in decision) return say(decision.refused);
   const { need, skill, dv } = decision;
@@ -204,7 +239,8 @@ export async function takeLocalTurn(
     income.fee +
     "eb if you pull it off. Win or lose, it takes " +
     duration +
-    " and this is your one shot today.";
+    " and this is your one shot today." +
+    (command.needs === "borrow" ? " You give the borrowed kit back when you’re done." : "");
   await applyLifeIncome({
     ...expected(bundle, income),
     scene: passage(bundle, line, gm),
@@ -254,7 +290,7 @@ export async function saveIncomeRoll(
           " · " +
           formatDuration(income.minutes);
   const saved = await applyLifeIncome({
-    ...paid(bundle, income, change, summary),
+    ...paid(bundle, income, change, summary, promptId),
     check: { ...event, expected_luck: bundle.vitals.luck_current },
   });
   return saved && income;

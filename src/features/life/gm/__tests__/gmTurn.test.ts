@@ -981,6 +981,49 @@ describe("earning eddies in Life", () => {
     expect((await loadLife(CAMPAIGN_ID)).income?.earned).toBe(0);
   });
 
+  it("all three sources share one budget and a failed bet never reopens it", async () => {
+    db = freshDb({ location: "u8", eurobucks: 50 });
+    db.campaign.minute = 480;
+    await say("Work a shift.");
+    const bet = () =>
+      said({ roll: lift({ skill: "athletics", against: "", dv: 13, bet: 60, item: "" }) });
+    turns = [bet(), said(), bet(), said(), said({ roll: lift({ item: "" }) }), said()];
+    await say("I wager 60eb in a race.");
+    await press(9);
+    await say("Another race, I bet 60eb.");
+    await press(2);
+    expect(db.vitals.eurobucks).toBe(120);
+    await say("I go through a dropped wallet.");
+    await press(9);
+    const full = await loadLife(CAMPAIGN_ID);
+    expect(full.income?.earned).toBe(150);
+    expect(full.vitals.eurobucks).toBe(160);
+    expect(
+      full.events
+        .filter((e) => e.type === "life_action")
+        .map((r) => (r.data as { change: number }).change),
+    ).toEqual([50, 60, -40, 40]);
+  });
+
+  it("rejects a stale roll and releases the reservation after another tab moved on", async () => {
+    turns = [pitch(), pitch(), said()];
+    await say("I offer to keep the audience with a comedy routine for pay.");
+    const old = await loadLife(CAMPAIGN_ID);
+    const pending = pendingChecksFrom(old.events, old.character)[0]!;
+    const roll = rollPendingCheck({ ...old, pending }, () => 0.95);
+    db.campaign.minute += 15;
+    await expect(commitLifeCheck(old, pending, roll)).rejects.toThrow(/Life changed/);
+    const fresh = await loadLife(CAMPAIGN_ID);
+    expect(fresh.vitals.eurobucks).toBe(500);
+    expect(fresh.vitals.luck_current).toBe(old.vitals.luck_current);
+    expect(fresh.income?.pending).toBeUndefined();
+    expect(pendingChecksFrom(fresh.events, fresh.character)).toHaveLength(0);
+    await say("Can I still tell jokes to keep the customers here for a fee?");
+    await press(9);
+    expect(db.vitals.eurobucks).toBe(600);
+    expect(types().filter((t) => t === "skill_check")).toHaveLength(1);
+  });
+
   it("payment survives a failed narration across midnight with no extra minutes", async () => {
     db.campaign.minute = 23 * 60;
     turns = [pitch()];

@@ -29,8 +29,8 @@ import type {
 import { CAMPAIGN_ID as id, freshDb, type Db } from "./lifeTurnHarness";
 import { liveTurn, loadLife, setPinnedGoals, commitLifeCheck, type LifeBundle } from "../lifeOps";
 import { takeLocalTurn } from "../lifeIncomeOps";
-import { workCard } from "../localWork";
-import { cardInput } from "../lifeOptions";
+import { availableCard, shiftCommand, shiftSearchCard, workCard } from "../localWork";
+import { cardInput, mergeOptions } from "../lifeOptions";
 
 let db: Db;
 vi.mock("@/lib/backend", async () => {
@@ -142,6 +142,74 @@ describe("what an empty wallet can do", () => {
       expect(back.clock).toEqual(advanceClock(b.clock, minutes + 240));
       expect(back.vitals.eurobucks).toBe(50);
     }
+  });
+
+  it("preserves the search next to the direct shift and quotes the walk once", async () => {
+    db = freshDb({ location: "p4", eurobucks: 0 });
+    db.campaign.minute = 600;
+    const b = await loadLife(id);
+    const shift = workCard(b)!;
+    const at = shift.local!.at;
+    const walk = travelMinutes("p4", at, "foot");
+    const [search] = availableCard(
+      b,
+      shiftSearchCard(
+        {
+          ...shift,
+          label: "Look for a shift",
+          timeMinutes: 60,
+        },
+        at,
+      ),
+    );
+    expect(mergeOptions([shift], [search!], [shift.label.split(" at ")[1]!])).toHaveLength(2);
+    expect(search!.timeMinutes).toBe(60 + walk);
+    await liveTurn(b, cardInput(search!), {
+      local: search!.local,
+      requestId: "search",
+      oracle: {},
+    });
+    expect(db.campaign.minute).toBe(660 + walk);
+    expect(db.vitals.eurobucks).toBe(0);
+    await liveTurn(await loadLife(id), cardInput(search!), {
+      local: search!.local,
+      requestId: "search",
+      oracle: {},
+    });
+    expect(db.campaign.minute).toBe(660 + walk);
+    await liveTurn(await loadLife(id), "I'll take the shift.", { oracle: {} });
+    expect(db.campaign.minute).toBe(900 + walk);
+    expect(db.vitals.eurobucks).toBe(50);
+  });
+
+  it("never rewinds another tab to take a stale remote shift", async () => {
+    db = freshDb({ location: "p4", eurobucks: 0 });
+    const b = await loadLife(id);
+    const card = workCard(b)!;
+    db.campaign.minute += 30;
+    await expect(liveTurn(b, cardInput(card), { local: card.local, oracle: {} })).rejects.toThrow(
+      /before you left/,
+    );
+    expect(db.campaign.location_key).toBe("p4");
+    expect(db.campaign.minute).toBe(b.clock.minute + 30);
+    expect(db.vitals.eurobucks).toBe(0);
+  });
+
+  it("only takes a shift on an explicit choice of workplace", () => {
+    expect(shiftCommand("I'll walk to the Tool Crib and take the shift")).toEqual({
+      kind: "shift",
+      at: "u8",
+    });
+    expect(shiftCommand("Take the shift at Yang's Wheels.")).toEqual({ kind: "shift", at: "u3" });
+    for (const input of [
+      "I don't take a shift",
+      "I might take the shift",
+      "What if I take a shift?",
+      "I ask if I can work a shift",
+      "Take a shift at an imaginary factory",
+      "Do you work a shift here?",
+    ])
+      expect(shiftCommand(input), input).toBeNull();
   });
 
   it("skips a barred or closed workplace", async () => {

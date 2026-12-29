@@ -249,6 +249,9 @@ export function fakeBackend(db: () => Db) {
           (readLifeIncome(e.data)?.day === day || readCashFound(e.data)?.day === day)) ||
         (e.type === "check_prompt" &&
           readGmStakes(e.data)?.income?.day === day &&
+          readGmStakes(e.data)?.income?.minute === db().campaign.minute &&
+          readGmStakes(e.data)?.income?.at === db().campaign.location_key?.split("@")[0] &&
+          (db().campaign.phase === "hook" || db().campaign.phase === "life") &&
           !db().events.some(
             (s) =>
               s.type === "skill_check" &&
@@ -436,6 +439,7 @@ export function fakeBackend(db: () => Db) {
             (e.data as { prompt_event_id?: string }).prompt_event_id === prompt,
         ) ?? null,
       ),
+    legacyLifeFinds: async (_id: string, day: number) => clone(incomeRows(day)),
     lifeIncomeDay: async (_id: string, day: number) => clone(incomeRows(day)),
     async applyLifeIncome(p: LifeIncomeSave) {
       const { campaign, vitals, events } = db();

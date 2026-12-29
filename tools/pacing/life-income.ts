@@ -52,11 +52,13 @@ const repair = armorRepairCost({
   currentSp: 9,
 }).cost;
 const ammunition = purchaseCost("ammunition", "basic_ammo", 1);
-const policies = ["Life", "Jobs", "Mixed", "Repeat", "Hard Jobs"] as const;
+const policies = ["Life", "Jobs", "Mixed", "Repeat", "Expert Jobs", "Hard Jobs"] as const;
 type Policy = (typeof policies)[number];
 
 function run(seed: number, policy: Policy) {
   // Separate random streams so extra local rolls cannot reroll the wire.
+  const expert = policy === "Repeat" || policy === "Expert Jobs";
+  const skillBase = expert ? 14 : policy === "Hard Jobs" ? 8 : 10;
   const calendar = seededRng(seed * 10 + 1);
   const jobs = seededRng(seed * 10 + 2);
   const outcomes = seededRng(seed * 10 + 3);
@@ -79,6 +81,7 @@ function run(seed: number, policy: Policy) {
     failures = 0,
     idle = 0,
     recovery = 0;
+  let short = 0;
   let first100 = Infinity,
     first500 = Infinity;
 
@@ -128,7 +131,7 @@ function run(seed: number, policy: Policy) {
         promptId: String(attempts),
         at: club,
         rng: pitches,
-        won: !!statSkillCheck(policy === "Repeat" ? 14 : 10, pitches, { dv }).success,
+        won: !!statSkillCheck(skillBase, pitches, { dv }).success,
       });
       here.today.earned += change;
       here.today.used.push(need.key);
@@ -152,7 +155,7 @@ function run(seed: number, policy: Policy) {
       recovery++;
       rest--;
       turns++;
-    } else if (busy && policy !== "Repeat") {
+    } else if (busy && !expert) {
       idle++;
     } else if (policy === "Life" || policy === "Repeat") {
       local(day);
@@ -198,7 +201,7 @@ function run(seed: number, policy: Policy) {
       }
       if (pending && --pending.days === 0) {
         const agreed = pending.fee;
-        const met = !!statSkillCheck(policy === "Hard Jobs" ? 8 : 10, outcomes, { dv: 13 }).success;
+        const met = !!statSkillCheck(skillBase, outcomes, { dv: 13 }).success;
         gross += jobPayment({
           agreed,
           met,
@@ -225,6 +228,7 @@ function run(seed: number, policy: Policy) {
       lifestyleCost: living.lifestyleCost,
     }).total;
     net = gross - costs - bills;
+    if (day >= 60 && day % 30 === 0 && net < 0) short++;
     if (net >= 100) first100 = Math.min(first100, day);
     if (net >= 500) first500 = Math.min(first500, day);
     if (day % 30 === 0)
@@ -245,6 +249,7 @@ function run(seed: number, policy: Policy) {
         recovery,
         costs,
         bills,
+        short,
         walks,
         turns,
       });
@@ -262,9 +267,23 @@ for (const i of [0, 1, 2]) {
   const table = runs.map((group, index) => {
     const rows = group.map((s) => s[i]!);
     const values = Object.keys(rows[0]!).map((key) => [key, median(rows, key as keyof Row)]);
-    return { policy: policies[index], ...Object.fromEntries(values) };
+    return {
+      policy: policies[index],
+      ...Object.fromEntries(values),
+      behind: rows.filter((row) => row.short > 0).length,
+      missed500: rows.filter((row) => !Number.isFinite(row.first500)).length,
+    };
   });
   console.table(table);
-  if (table[1]!["perDay"] <= table[0]!["perDay"] || 600 < 4 * LIFE_INCOME_LIMIT)
+  const rate = (policy: Policy) =>
+    median(
+      runs[policies.indexOf(policy)]!.map((s) => s[i]!),
+      "perDay",
+    );
+  if (
+    rate("Jobs") <= rate("Life") ||
+    rate("Expert Jobs") <= rate("Repeat") ||
+    600 < 4 * LIFE_INCOME_LIMIT
+  )
     throw Error("Jobs lost the daily earnings lead or the four-day floor");
 }

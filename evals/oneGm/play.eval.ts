@@ -16,6 +16,7 @@ import { dueArcBeat, resolvePosition, seededRng } from "@/engine";
 import { CAMPAIGN_ID, fakeBackend, reply } from "@/features/life/__tests__/lifeTurnHarness";
 import { LifeWireResponseSchema, normalizeLifeResponse } from "@/features/life/lifeResponse";
 import { LIFE_PROMPT_VERSION, LIFE_SYSTEM_PROMPT } from "@/features/life/lifeSystemPrompt";
+import type { GmTurn } from "@/features/life/gm/schema";
 import { ONE_GM } from "@/features/life/gm/prompt";
 import type { SceneItem } from "@/lib/backend/chatInventory";
 import { actorFor } from "@/features/play/playModel";
@@ -109,6 +110,10 @@ function canned(body: { messages: { role: string; content: string }[] }): unknow
     const { rolled, prices } = JSON.parse(user) as { rolled?: object; prices: { id: string }[] };
     return {
       after: "a favour",
+      area: "",
+      speaker: "",
+      job: null,
+      story: null,
       earn: null,
       go: null,
       does: [],
@@ -134,6 +139,9 @@ function canned(body: { messages: { role: string; content: string }[] }): unknow
             cash: "small",
             item: "",
             bet: 0,
+            past: [],
+            learns: false,
+            step: "",
           },
       buys: rolled ? [] : [{ item: prices[0]!.id, quantity: 1 }],
       time: "a while",
@@ -142,7 +150,7 @@ function canned(body: { messages: { role: string; content: string }[] }): unknow
       settled: [],
       numbers: [],
       warmer: [],
-    };
+    } satisfies GmTurn;
   }
   if (system === LIFE_SYSTEM_PROMPT)
     return user.includes("ALREADY RESOLVED")

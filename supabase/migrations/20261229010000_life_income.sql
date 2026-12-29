@@ -10,6 +10,14 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY INVOKER SET search_path = public AS $
     (e.type = 'life_action' AND e.data @> jsonb_build_object('day', p_day)
       AND (e.data ? 'income' OR jsonb_typeof(e.data->'found') = 'number'))
     OR (e.type = 'check_prompt' AND e.data#>>'{at_stake,income,day}' = p_day::text
+      -- The player can leave in another tab. Never strand an unrollable
+      -- prompt or hold its money after the location or time has changed.
+      AND EXISTS (
+        SELECT 1 FROM public.campaigns c
+        WHERE c.id = p_campaign AND c.phase IN ('life','hook') AND c.day = p_day
+          AND e.data#>'{at_stake,income,minute}' = to_jsonb(c.minute)
+          AND e.data#>>'{at_stake,income,at}' = lower(trim(split_part(c.location_key, '@', 1)))
+      )
       AND NOT EXISTS (
         SELECT 1 FROM public.campaign_events s
         WHERE s.campaign_id = p_campaign AND s.type = 'skill_check'

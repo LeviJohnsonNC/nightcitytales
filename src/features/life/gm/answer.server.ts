@@ -732,7 +732,12 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
       !settled &&
       !fight &&
       !trip &&
-      turn.earn && { earn: turn.earn }),
+      turn.earn && {
+        earn:
+          turn.earn.needs === "borrow"
+            ? { ...turn.earn, contact: among(ask.contacts, turn.earn.contact)?.id ?? "" }
+            : turn.earn,
+      }),
     after: short(turn.after, 120),
     check,
     costs,

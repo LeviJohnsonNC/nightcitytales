@@ -40,6 +40,7 @@ import {
 import {
   appendCampaignEvent,
   listCampaignEvents,
+  legacyLifeFinds,
   updateCampaignVitals,
   type Json,
 } from "@/lib/backend";
@@ -595,8 +596,12 @@ export async function settleGmCheck(
       rolled.found = money.fee ? money.fee + "eb" : "nothing. There was no money in it after all";
   }
   // Saves on a database awaiting the income migration keep the old find / bet path.
-  if (!money && worked && stakes.cash !== "none") {
-    const amount = rollHaul(stakes.cash, foundOn(events, live.clock.day), Math.random);
+  const legacy =
+    !money && !live.job && !live.story && (stakes.bet || (worked && stakes.cash !== "none"))
+      ? foundOn(await legacyLifeFinds(campaignId, live.clock.day), live.clock.day)
+      : null;
+  if (legacy !== null && !stakes.bet && worked && stakes.cash !== "none") {
+    const amount = rollHaul(stakes.cash, legacy, Math.random);
     rolled.found = amount ? `${amount}eb` : "nothing. There was no money in it after all";
     if (amount) {
       await updateCampaignVitals(campaignId, { eurobucks: live.vitals.eurobucks + amount });
@@ -620,8 +625,8 @@ export async function settleGmCheck(
     if (got) rolled.got = got;
     else rolled.kept = stakes.item;
   }
-  if (!money && stakes.bet) {
-    const amount = betCovered(stakes.bet, live.vitals.eurobucks, foundOn(events, live.clock.day));
+  if (legacy !== null && stakes.bet) {
+    const amount = betCovered(stakes.bet, live.vitals.eurobucks, legacy);
     rolled.bet = amount ? `${amount}eb` : "nothing. Nobody here would cover it";
     if (amount) {
       await updateCampaignVitals(campaignId, {

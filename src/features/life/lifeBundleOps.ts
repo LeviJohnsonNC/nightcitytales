@@ -8,8 +8,10 @@
 import { favoritePlaces } from "@/features/campaign/mapRecord";
 import { readStoryEnd } from "@/engine/ledger";
 import { readNeighborhood, type Neighborhood } from "@/engine/neighborhood";
-import { incomeOn, readLifeFightMarks } from "@/engine";
 import {
+  incomeOn,
+  readGmStakes,
+  readLifeFightMarks,
   ageSituations,
   getMission,
   mergeSituations,
@@ -270,7 +272,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
   if (!full.vitals) throw new Error("Campaign has no vitals to live with.");
 
   const [
-    events,
+    recent,
     situationRows,
     clockRows,
     factionRows,
@@ -341,6 +343,18 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
   const barredToday = newsRows.flatMap((row) => {
     const mark = row.type === LEDGER_EVENTS.lifeFightSettled ? readLifeFightMarks(row.data) : null;
     return mark?.day === clock.day && mark.barred && !mark.room ? [mark.at] : [];
+  });
+  // Another tab may have moved on. Keep historical rolls and the active
+  // reservation. An abandoned quote can no longer be rolled at this place/time.
+  const events = recent.filter((event) => {
+    if (event.type !== "check_prompt" || !incomeRows) return true;
+    const quote = readGmStakes(event.data)?.income;
+    if (!quote || quote.requestId === income?.pending?.requestId) return true;
+    return recent.some(
+      (row) =>
+        row.type === "skill_check" &&
+        (row.data as { prompt_event_id?: string } | null)?.prompt_event_id === event.id,
+    );
   });
   // Keep a reserved check reachable even on a very long day.
   for (const row of incomeRows ?? []) {

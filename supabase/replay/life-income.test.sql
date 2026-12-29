@@ -54,6 +54,12 @@ BEGIN
       jsonb_build_object('day',2,'found',100,'income',terms,'change',100)),
     'brief',jsonb_build_object('day',3));
   BEGIN
+    UPDATE public.campaigns SET minute=1410 WHERE id=cid;
+    IF jsonb_array_length(public.life_income_day(cid,2)) <> 1 THEN RAISE EXCEPTION 'stranded reservation'; END IF;
+    PERFORM public.apply_life_income(finish);
+    RAISE EXCEPTION 'stale check settled';
+  EXCEPTION WHEN raise_exception THEN IF SQLERRM NOT LIKE 'Life changed%' THEN RAISE; END IF; END;
+  BEGIN
     -- Fail after the roll, Luck, payment AND receipt, at the last write.
     PERFORM public.apply_life_income(finish - 'brief');
     RAISE EXCEPTION 'missing brief went through';

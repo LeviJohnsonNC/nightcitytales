@@ -175,7 +175,39 @@ const second: Case[] = [
   },
   ...initial.filter((c) => !c.payer),
 ];
-const cases = followUp ? second : initial;
+// A shorter check after the contacts / trust integration. Keep every negative
+// control, and exercise four more places without suggesting any cards.
+const integration = process.env["EARNINGS_SET"] === "integration";
+const otherPlaces: Case[] = [
+  {
+    at: "a14",
+    said: "I offer the pharmacy manager a paid stint matching the numbers on the pickup tickets with the waiting list to clear the backlog.",
+    payer: "house",
+    skill: "bureaucracy",
+  },
+  {
+    at: "a2",
+    said: "At the bar I make up terrible personalized limericks for the people waiting to get served. I pass my hat for tips.",
+    payer: "crowd",
+    skill: "composition",
+  },
+  {
+    at: "b5",
+    said: "I offer the studio owner a paid promo shoot. I'll make a fast time-lapse of a print coming together and use it to draw in customers.",
+    kit: "video_camera",
+    payer: "house",
+    skill: "photography_film",
+  },
+  {
+    at: "l3",
+    said: "I'll use my Techtool to unjam the line's stuck feed roller before handover if the foreman pays me for the fix.",
+    kit: "techtool",
+    payer: "house",
+    skill: "basic_tech",
+  },
+  ...initial.filter((c) => !c.payer),
+];
+const cases = integration ? otherPlaces : followUp ? second : initial;
 
 let sample: Case;
 let db = nightOut("g6");
@@ -206,7 +238,7 @@ vi.mock("@/features/life/gm/gmTurn.server", async () => {
       return answerGm(
         askSchema.parse(data),
         model,
-        followUp && data.rolled
+        (integration || followUp) && data.rolled
           ? async () => ({
               turn: turnSchema.parse(scripted({ messages: [{ content: JSON.stringify(data) }] })),
               servedModel: "offline",
@@ -283,7 +315,7 @@ it.runIf(live || mode === "offline")(
       if (test.kit) db.inventory.push({ ...db.inventory[0]!, id: "tool", item_id: test.kit });
       if (test.hook) await postHookOffer(id, "life", generateJob(144));
       const first = await loadLife(id);
-      labelled((followUp ? "follow-up-" : "pitch-") + (index + 1));
+      labelled((integration ? "integration-" : followUp ? "follow-up-" : "pitch-") + (index + 1));
       await liveTurn(first, test.said, { requestId: "service-" + index });
       const quoted = await loadLife(id);
       const pending = pendingChecksFrom(quoted.events, quoted.character)[0];
@@ -325,7 +357,7 @@ it.runIf(live || mode === "offline")(
         }
       }
     }
-    expect(correct).toBeGreaterThanOrEqual(9);
+    expect(correct).toBeGreaterThanOrEqual(Math.ceil(0.9 * cases.filter((c) => c.payer).length));
   },
   900_000,
 );

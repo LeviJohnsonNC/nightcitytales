@@ -7,14 +7,19 @@ import rules from "@/data/rules/life-gm.json";
 import type { GameClock } from "./campaign";
 import { advanceClock, formatDuration } from "./clock";
 import { placeKeyOf } from "./geography";
-import { readCashFound, readGmStakes, readLifeIncome, type LifeIncome } from "./ledger";
+import {
+  readCashFound,
+  readGmStakes,
+  readLifeIncome,
+  type GmStakes,
+  type LifeIncome,
+} from "./ledger";
 import { betCovered, rollHaul } from "./lifeGm";
 import { PLACE_ACTION_TEMPLATES } from "./placeActions";
 import { SILENCING_FLAGS, startingState, type PlaceState } from "./placeState";
 import { nearestWithTag, placeProfile } from "./places";
 import { resolveSkillId } from "./skillMatch";
 import type { RNG } from "./types";
-import type { GmStakes } from "./ledger";
 
 const { work } = rules;
 export const LIFE_INCOME_LIMIT = rules.found.perDay;

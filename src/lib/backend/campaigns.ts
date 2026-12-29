@@ -436,6 +436,19 @@ export async function lifeIncomeDay(campaignId: string, day: number) {
   return unwrap(response) as unknown as CampaignEvent[];
 }
 
+/** While the RPC is awaiting deployment, still count the entire day's
+ * pre-existing finds and wager wins. Even 1eb wins are bounded by the cap. */
+export async function legacyLifeFinds(campaignId: string, day: number) {
+  const rows = await backendClient
+    .from("campaign_events")
+    .select("*")
+    .eq("campaign_id", campaignId)
+    .eq("type", "life_action")
+    .eq("data->>day", String(day))
+    .not("data->found", "is", null);
+  return unwrap(rows) ?? [];
+}
+
 export type LifeIncomeSave = {
   campaign_id: string;
   phase: string;

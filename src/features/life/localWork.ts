@@ -2,6 +2,7 @@
 import {
   DEFAULT_START,
   SHIFT_SEARCH,
+  formatDuration,
   localNeeds,
   placeKeyOf,
   placesWithTag,
@@ -11,6 +12,7 @@ import {
   type LocalNeed,
   type WorkHere,
 } from "@/engine";
+import { pendingFight } from "./gm/gmFightOps";
 import { roomNow } from "./gm/tonight";
 import type { LifeBundle } from "./lifeBundleOps";
 import type { LifeActionCard } from "./lifeResponse";
@@ -18,6 +20,7 @@ import type { LifeActionCard } from "./lifeResponse";
 export function workHere(bundle: LifeBundle): WorkHere | null {
   if (
     !bundle.income ||
+    pendingFight(bundle.events) ||
     bundle.job ||
     bundle.story ||
     (bundle.phase !== "life" && bundle.phase !== "hook")
@@ -91,15 +94,20 @@ export function shiftCommand(input: string): LocalCommand | null {
       /^(?:(?:yes|yeah|okay|sure|please|ok|then)[,!. ]+)*(?:i(?:['’]ll| will| want to| agree to)? )?/i,
       "",
     );
-  const named = placesWithTag("factory").find((p) =>
-    input.toLowerCase().includes(p.name.toLowerCase().replace(/^the /, "")),
-  );
+  const name = (s: string) => s.toLowerCase().replaceAll("’", "'").replace(/^the /, "");
+  const named = placesWithTag("factory").find((p) => name(input).includes(name(p.name)));
+  // A named workplace must be the one the player chose. Never substitute a
+  // different local shift because the place in their message was unknown.
+  if (!named && /\bshift (?:at|over at|in) (?!here\b)/i.test(choice)) return null;
   const where = named ? { at: named.key } : {};
   if (/^(?:look|search|hunt)(?:ing)? for (?:a |an? open |the )?shift\b/i.test(choice))
     return { kind: "search", ...where };
+  const accept = named
+    ? choice.replace(/^(?:walk|go|head)(?: over)? to .{1,65}?(?: to | and | then )/i, "")
+    : choice;
   if (
     /^(?:take|work|accept|start|do|cover|sign up for|clock in for|pick up) (?:[\w-]+ ){0,4}shift\b/i.test(
-      choice,
+      accept,
     )
   )
     return { kind: "shift", ...where };
@@ -117,10 +125,26 @@ export function shiftSearchCard(card: LifeActionCard, at: string): LifeActionCar
 }
 
 /** The engine never offers a trip to a shut door or an exhausted purse. */
-export function canSearch(bundle: LifeBundle, at: string): boolean {
+export function availableCard(bundle: LifeBundle, card: LifeActionCard): LifeActionCard[] {
+  if (card.local?.kind !== "search") return [card];
   const here = workHere(bundle);
-  const shift = here && shiftNear(here, at);
-  return !!shift && !unavailable(here!.today, shift);
+  if (!here) return [];
+  const shift = shiftNear(here, card.local.at);
+  if (!shift || unavailable(here.today, shift)) return [];
+  if (!shift.walk) return [card];
+  return [
+    {
+      ...card,
+      description:
+        card.description +
+        " " +
+        formatDuration(shift.walk) +
+        " on foot, then " +
+        formatDuration(SHIFT_SEARCH.minutes) +
+        " asking around.",
+      timeMinutes: SHIFT_SEARCH.minutes + shift.walk,
+    },
+  ];
 }
 
 export function workCardInput(card: LifeActionCard): string {

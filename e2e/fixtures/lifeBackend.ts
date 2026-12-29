@@ -30,6 +30,7 @@ const methods = {
   setNpcDisposition: true,
   setNpcStatus: true,
   findSavedLifeCheck: true,
+  legacyLifeFinds: true,
   lifeIncomeDay: true,
   applyLifeIncome: true,
   recordLifeCheck: true,

@@ -42,7 +42,9 @@ export const lifeTurnFn = async () => ({
 });
 export const gmLifeTurnFn = async ({ data }: { data: GmAsk }) => ({
   scene: data.rolled
-    ? "The floor erupts. The manager pays you at the door."
+    ? data.rolled.worked
+      ? "The floor erupts. The manager pays you at the door."
+      : "The crowd drifts away. No pay. The manager calls someone else."
     : "The manager offers you the stage.",
   ...(data.player &&
     !data.rolled && {

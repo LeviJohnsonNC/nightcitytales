@@ -12,7 +12,7 @@ const balances = (page: Page) =>
     ];
   });
 
-async function open(page: Page, place: string) {
+async function open(page: Page, place: string, die = 0.85) {
   // The first cold Vite load fetches the whole signed-in route in CI.
   test.setTimeout(215_000);
   const failures: string[] = [];
@@ -32,7 +32,9 @@ async function open(page: Page, place: string) {
     "/src/features/life/lifeOracleOps.ts":
       "export const consultOracles=async()=>({wireOffers:false});",
     "/src/features/play/rollCheck.ts":
-      'import {rollPendingCheck as roll} from "/src/features/play/rollCheck.ts?earningBase"; export const rollPendingCheck=input=>roll(input,()=>0.85);',
+      'import {rollPendingCheck as roll} from "/src/features/play/rollCheck.ts?earningBase"; export const rollPendingCheck=input=>roll(input,()=>' +
+      die +
+      ");",
   };
   for (const [path, overrides] of Object.entries(substitutions))
     await page.route("**" + path + "*", (route) =>
@@ -110,5 +112,28 @@ test("pitch an idea in the composer, see the terms and roll once", async ({ page
   await expect(page.locator("#life-intent")).toBeVisible({ timeout: 85_000 });
   await expect(roll).toHaveCount(0);
   expect(await balances(page)).toEqual([100, 1200, 1]);
+  await clean();
+});
+
+test("reload a quote, miss the roll, and see why offering again cannot pay", async ({ page }) => {
+  const clean = await open(page, "g6", 0.15);
+  const act = page.getByRole("button", { name: "Act", exact: true });
+  const composer = page.locator("#life-intent");
+  await composer.fill("I pitch an improvised whodunit to the club for pay.");
+  await act.click();
+  const roll = page.getByRole("button", { name: "Roll d10" });
+  await expect(roll).toBeVisible();
+  await page.reload();
+  await expect(roll).toBeVisible({ timeout: 85_000 });
+  await expect(page.locator("body")).toContainText("100eb");
+  expect(await balances(page)).toEqual([0, 1080, 0]);
+  await roll.click();
+  await expect.poll(() => balances(page)).toEqual([0, 1200, 1]);
+  await expect(page.locator("body")).toContainText("No pay");
+  await composer.fill("Instead I put on a one-person show to keep the same crowd. Pay me.");
+  await act.click();
+  await expect(page.locator("body")).toContainText("gone for today");
+  await expect(roll).toHaveCount(0);
+  expect(await balances(page)).toEqual([0, 1200, 1]);
   await clean();
 });

@@ -87,7 +87,8 @@ export function lifeRollOutcome(saved: SavedLifeRoll, events: CampaignEvent[]) {
     (event) =>
       event.type === "life_action" &&
       event.seq > saved.event.seq &&
-      readLifeIncome(event.data)?.requestId === requestId,
+      (readLifeIncome(event.data)?.requestId === requestId ||
+        (event.data as { prompt_event_id?: string } | null)?.prompt_event_id === saved.promptId),
   );
   return (
     linked ??

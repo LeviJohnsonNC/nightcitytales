@@ -1,4 +1,4 @@
-import { canSearch, workCard } from "./localWork";
+import { availableCard, workCard } from "./localWork";
 import { currentAgentCall } from "./lifeAgentCall";
 import { newestBrowse } from "./browseIntent";
 import { sceneBeforeTrip } from "./lifeArrival";
@@ -438,7 +438,7 @@ export function useLife(campaignId: string) {
         localExpertLevel: localExpertIn(bundle.character, district.key),
         conclusionAvailable,
         roleId: bundle.character.character.role,
-      }).filter((card) => !card.local || canSearch(bundle, card.local.at)),
+      }).flatMap((card) => availableCard(bundle, card)),
       district.locations.map((l) => l.name),
       requested,
     );
