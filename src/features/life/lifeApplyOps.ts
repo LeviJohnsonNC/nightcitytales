@@ -61,6 +61,7 @@ import {
   setCampaignFlag,
   updateCampaignVitals,
   upsertSituations,
+  type CampaignEventInsert,
   type Json,
 } from "@/lib/backend";
 import { homeOf } from "@/features/campaign/home";
@@ -935,21 +936,25 @@ export async function moveClock(bundle: LifeBundle, clock: LifeBundle["clock"]):
   if (clock.day === bundle.clock.day && clock.minute === bundle.clock.minute) return;
   await setCampaignClock(campaignId, clock);
   if (clock.day <= bundle.clock.day) return;
+  await appendCampaignEvent(dayBegan(bundle, clock.day));
+}
+
+export function dayBegan(bundle: LifeBundle, day: number): CampaignEventInsert {
   const brief = dayBrief(
-    clock.day,
+    day,
     commitmentsStatus({
-      day: clock.day,
-      situations: ageSituations(bundle.situations, clock.day),
+      day,
+      situations: ageSituations(bundle.situations, day),
       clocks: bundle.pressure.map((p) => p.clock).filter((c) => !c.hidden),
-      promised: openMatters(peopleRemember(bundle), clock.day),
+      promised: openMatters(peopleRemember(bundle), day),
     }),
   );
-  await appendCampaignEvent({
-    campaign_id: campaignId,
+  return {
+    campaign_id: bundle.campaign.id,
     type: "day_began",
     summary: `Day ${brief.day}`,
     data: brief as unknown as Json,
-  });
+  };
 }
 
 /**

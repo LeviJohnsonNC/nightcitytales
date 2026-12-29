@@ -8,6 +8,7 @@
 import { favoritePlaces } from "@/features/campaign/mapRecord";
 import { readStoryEnd } from "@/engine/ledger";
 import { readNeighborhood, type Neighborhood } from "@/engine/neighborhood";
+import { incomeOn, readLifeFightMarks } from "@/engine";
 import {
   ageSituations,
   getMission,
@@ -50,6 +51,7 @@ import {
   listCampaignEventsOfTypes,
   listLatestCampaignEventsOfTypes,
   listCampaignEvents,
+  lifeIncomeDay,
   listCampaignTruths,
   listCampaignFactions,
   listClocks,
@@ -152,6 +154,9 @@ export type LifeBundle = {
   cyberware: CampaignCyberware[];
   npcs: CampaignNpc[];
   events: CampaignEvent[];
+  /** All of today's eligible receipts and any open paid prompt. Null before deployment. */
+  income?: import("@/engine").IncomeDay | null;
+  barredToday?: string[];
   /** The rows that keep the rooms the GM made up, however long ago. */
   rooms: CampaignEvent[];
   /** The rows that keep what people remember, however long ago (`campaign/people.ts`). */
@@ -276,6 +281,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     trophyRows,
     wantRows,
     jobRows,
+    incomeRows,
   ] = await Promise.all([
     listCampaignEvents(campaignId),
     listSituations(campaignId),
@@ -307,6 +313,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
           LEDGER_EVENTS.storyMoved,
         ])
       : [],
+    lifeIncomeDay(campaignId, full.campaign.day),
   ]);
 
   if (reconcileOffer && full.campaign.phase === "hook") {
@@ -325,6 +332,15 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
   }
 
   const clock: GameClock = { day: full.campaign.day, minute: full.campaign.minute };
+  const income = incomeRows && incomeOn(incomeRows, clock.day);
+  const barredToday = newsRows.flatMap((row) => {
+    const mark = row.type === LEDGER_EVENTS.lifeFightSettled ? readLifeFightMarks(row.data) : null;
+    return mark?.day === clock.day && mark.barred && !mark.room ? [mark.at] : [];
+  });
+  // Keep a reserved check reachable even on a very long day.
+  for (const row of incomeRows ?? []) {
+    if (row.type === "check_prompt" && !events.some((e) => e.id === row.id)) events.unshift(row);
+  }
   const input = {
     campaign: full.campaign,
     vitals: full.vitals,
@@ -457,6 +473,8 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
   const homeVisit = places[lives.at]?.visits ?? 0;
 
   return {
+    income,
+    barredToday,
     favoritePlaces: favoritePlaces(full.flags),
     mapEvents: [
       ...settledJobs,
@@ -676,6 +694,7 @@ export type SettledRoll = {
 
 /** What a single Life turn is: what the player did, and what already happened. */
 export type TurnOptions = {
+  local?: LifeActionCard["local"];
   /** Stable across a retry and throughout this command's follow-ups. */
   requestId?: string;
   inventoryCheckSucceeded?: boolean;

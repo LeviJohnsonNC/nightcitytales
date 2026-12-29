@@ -109,6 +109,7 @@ function canned(body: { messages: { role: string; content: string }[] }): unknow
     const { rolled, prices } = JSON.parse(user) as { rolled?: object; prices: { id: string }[] };
     return {
       after: "a favour",
+      earn: null,
       go: null,
       does: [],
       pays: [],

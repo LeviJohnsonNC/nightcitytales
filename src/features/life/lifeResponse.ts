@@ -142,6 +142,8 @@ export type LifeDelta = z.infer<typeof LifeDeltaSchema>;
 
 /** One of the three offered actions, as the player sees it on a card. */
 export type LifeActionCard = {
+  /** Only an engine card can carry a mapped local opening. */
+  local?: { kind: "shift" | "ask" | "search"; at: string };
   label: string;
   description: string;
   timeMinutes: number;

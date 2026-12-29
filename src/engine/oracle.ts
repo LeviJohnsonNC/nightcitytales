@@ -293,12 +293,28 @@ const CHASING_WORK =
 const SAID_SO = [
   /\bhiring\b/i,
   /\bneeds? (?:any|some)(?:thing|one|body) (?:do(?:ing|ne)|for a job)\b/i,
-  /\bmak(?:e|ing) (?:some |any |a (?:little|bit of) |quick |easy )?(?:money|cash|eddies|eurobucks)\b/i,
+  /\b(?:mak(?:e|ing)|earn(?:ing)?) (?:some |any |a (?:little|bit of) |quick |easy )?(?:money|cash|eddies|eurobucks)\b/i,
   /\bi(?:['’]m| am)? (?:really )?(?:need|want|could use|could do with|after) (?!to )(?:[\w-]+,? ){0,3}(?:work|jobs?|gigs?)\b/i,
   /\b(?:any|some|a|got) (?!the )(?:[\w-]+ ){0,2}(?:work|jobs?|gigs?) (?:for me|going|tonight|on offer)\b/i,
   /\bany (?:[\w-]+ )?(?:work|jobs?|gigs?)\s*\?/i,
   /\bwhat(?:['’]s| is) the (?:job|gig|work)\b/i,
 ];
+
+/** A shift or a gig at this counter is not a call to a fixer. "I shift
+ * my weight" and "Does the radio work here?" are ordinary conversation. */
+export function asksForLocalWork(input: string): boolean {
+  if (/\b(?:fixer|broker|contract)\b/i.test(input)) return false;
+  if (
+    /\b(?:odd jobs?|side work|(?:a|the|any|another|open|paid|night|day|my|that|this) shifts?)\b/i.test(
+      input,
+    )
+  )
+    return true;
+  const local = /\b(?:bar|club|shop|bartender|manager|owner|venue|here|counter)\b/i;
+  const asking =
+    /\b(?:hiring|gigs?|paid work|(?:some|any|for|need|find|offer|want) work|work (?:for me|going|tonight))\b/i;
+  return input.split(/[.?!]/).some((part) => local.test(part) && asking.test(part));
+}
 
 /**
  * True when the player's turn was them going out to find work.
@@ -308,5 +324,6 @@ const SAID_SO = [
  * decide it saw.
  */
 export function looksForWork(input: string): boolean {
+  if (asksForLocalWork(input)) return false;
   return CHASING_WORK.test(input) || SAID_SO.some((way) => way.test(input));
 }

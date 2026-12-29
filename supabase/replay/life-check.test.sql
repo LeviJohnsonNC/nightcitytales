@@ -42,3 +42,6 @@ BEGIN
 END;
 $$;
 ROLLBACK;
+
+-- The paid use of a Life check must be just as atomic as an ordinary roll.
+\ir life-income.test.sql

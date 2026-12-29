@@ -641,8 +641,8 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
     const stakes = {
       win: short(win, 600),
       lose: short(lose, 600),
-      cash: inStory ? ("none" as const) : cash,
-      bet,
+      cash: ask.job || ask.story ? ("none" as const) : cash,
+      bet: ask.job || ask.story ? 0 : bet,
       item: inStory ? "" : short(item, 60),
       ...(inStory && { step: inStory.step }),
       ...(onJob.past.length && { past: onJob.past }),
@@ -723,6 +723,14 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
 
   return {
     scene: tidy(turn.scene),
+    ...(ask.local &&
+      ask.player &&
+      !ask.job &&
+      !ask.story &&
+      !settled &&
+      !fight &&
+      !trip &&
+      turn.earn && { earn: turn.earn }),
     after: short(turn.after, 120),
     check,
     costs,

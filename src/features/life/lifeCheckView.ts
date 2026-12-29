@@ -1,4 +1,4 @@
-import { readStandoffRolled } from "@/engine/ledger";
+import { readGmStakes, readLifeIncome, readStandoffRolled } from "@/engine/ledger";
 import type { CampaignEvent } from "@/lib/backend";
 import type { CheckRoll } from "@/features/play/checkPrompt";
 
@@ -81,8 +81,17 @@ export function lifeRollOutcome(saved: SavedLifeRoll, events: CampaignEvent[]) {
     .at(-1);
   // Existing saves recorded the roll immediately before its follow-up passage.
   const prompt = events.find((event) => event.id === saved.promptId);
+  // The wallet and its receipt can outlive a lost response from the GM.
+  const requestId = readGmStakes(prompt?.data)?.income?.requestId ?? saved.promptId;
+  const receipt = events.find(
+    (event) =>
+      event.type === "life_action" &&
+      event.seq > saved.event.seq &&
+      readLifeIncome(event.data)?.requestId === requestId,
+  );
   return (
     linked ??
+    receipt ??
     (prompt &&
     passages.length === 1 &&
     !(passages[0]!.data as { resolvedCheckId?: unknown } | null)?.resolvedCheckId

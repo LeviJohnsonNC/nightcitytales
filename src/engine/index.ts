@@ -130,6 +130,7 @@ export * from "./placeSignals";
 export * from "./placeActions";
 export * from "./favours";
 export * from "./lifeGm";
+export * from "./lifeEarnings";
 export * from "./haunts";
 export * from "./placeState";
 export * from "./placeIntel";
