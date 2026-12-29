@@ -234,9 +234,12 @@ test("a reduced-motion arrival is still, stays home and recovers a lost acknowle
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.locator("#night-answer")).toContainText("The tape winds back.");
   expect(await saved(page)).toMatchObject({ ...once, phase: "life" });
+  const draft = page.locator("#life-intent");
+  await draft.fill("Play it again.");
   await page.getByRole("button", { name: "Show full campaign" }).click();
   await expect(page.locator(".night-reply")).toHaveCount(0);
-  await expect(page.locator("#life-intent")).toBeVisible();
+  await expect(draft).toHaveValue("Play it again.");
+  await expect(page.getByRole("group", { name: "Home view" })).toBeVisible();
   expect((await saved(page)).gm).toBe(0);
   expect(errors).toEqual([]);
 });
