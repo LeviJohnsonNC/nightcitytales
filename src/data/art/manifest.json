@@ -5749,6 +5749,21 @@
       "alt": "Cyberarm art",
       "focalPoint": [0.5, 0.5]
     },
+    "cyberware.cyberarm_cyberdeck": {
+      "src": "/images/cyberware/cyberarm_cyberdeck.webp",
+      "alt": "Cyberdeck (Cyberarm) art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.cyberarm_medscanner": {
+      "src": "/images/cyberware/cyberarm_medscanner.webp",
+      "alt": "Medscanner (Cyberarm) art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.cyberarm_techscanner": {
+      "src": "/images/cyberware/cyberarm_techscanner.webp",
+      "alt": "Techscanner (Cyberarm) art",
+      "focalPoint": [0.5, 0.5]
+    },
     "cyberware.cyberaudio_suite": {
       "src": "/images/cyberware/cyberaudio_suite.webp",
       "alt": "Cyberaudio Suite art",
@@ -5787,6 +5802,11 @@
     "cyberware.grafted_muscle_bone_lace": {
       "src": "/images/cyberware/grafted_muscle_bone_lace.webp",
       "alt": "Grafted Muscle and Bone Lace art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.grapple_hand": {
+      "src": "/images/cyberware/grapple_hand.webp",
+      "alt": "Grapple Hand art",
       "focalPoint": [0.5, 0.5]
     },
     "cyberware.hidden_holster": {
@@ -5889,6 +5909,31 @@
       "alt": "Pain Editor art",
       "focalPoint": [0.5, 0.5]
     },
+    "cyberware.popup_grenade_launcher": {
+      "src": "/images/cyberware/popup_grenade_launcher.webp",
+      "alt": "Popup Grenade Launcher art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.popup_melee": {
+      "src": "/images/cyberware/popup_melee.webp",
+      "alt": "Popup Melee Weapon art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.popup_ranged": {
+      "src": "/images/cyberware/popup_ranged.webp",
+      "alt": "Popup Ranged Weapon art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.popup_shield": {
+      "src": "/images/cyberware/popup_shield.webp",
+      "alt": "Popup Shield art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.quick_change_mount": {
+      "src": "/images/cyberware/quick_change_mount.webp",
+      "alt": "Quick Change Mount art",
+      "focalPoint": [0.5, 0.5]
+    },
     "cyberware.radar_detector": {
       "src": "/images/cyberware/radar_detector.webp",
       "alt": "Radar Detector art",
@@ -5914,6 +5959,11 @@
       "alt": "Radio Scanner / Music Player art",
       "focalPoint": [0.5, 0.5]
     },
+    "cyberware.rippers": {
+      "src": "/images/cyberware/rippers.webp",
+      "alt": "Rippers art",
+      "focalPoint": [0.5, 0.5]
+    },
     "cyberware.sandevistan": {
       "src": "/images/cyberware/sandevistan.webp",
       "alt": "Sandevistan art",
@@ -5924,6 +5974,11 @@
       "alt": "Scrambler / Descrambler art",
       "focalPoint": [0.5, 0.5]
     },
+    "cyberware.scratchers": {
+      "src": "/images/cyberware/scratchers.webp",
+      "alt": "Scratchers art",
+      "focalPoint": [0.5, 0.5]
+    },
     "cyberware.sensor_array": {
       "src": "/images/cyberware/sensor_array.webp",
       "alt": "Sensor Array art",
@@ -5932,6 +5987,11 @@
     "cyberware.shift_tacts": {
       "src": "/images/cyberware/shift_tacts.webp",
       "alt": "Shift Tacts art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.shoulder_cam": {
+      "src": "/images/cyberware/shoulder_cam.webp",
+      "alt": "Shoulder Cam art",
       "focalPoint": [0.5, 0.5]
     },
     "cyberware.skill_chip": {
@@ -5947,6 +6007,11 @@
     "cyberware.skinwatch": {
       "src": "/images/cyberware/skinwatch.webp",
       "alt": "Skinwatch art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.slice_n_dice": {
+      "src": "/images/cyberware/slice_n_dice.webp",
+      "alt": "Slice 'N Dice art",
       "focalPoint": [0.5, 0.5]
     },
     "cyberware.standard_hand": {
@@ -5982,6 +6047,11 @@
     "cyberware.teleoptics": {
       "src": "/images/cyberware/teleoptics.webp",
       "alt": "TeleOptics art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.tool_hand": {
+      "src": "/images/cyberware/tool_hand.webp",
+      "alt": "Tool Hand art",
       "focalPoint": [0.5, 0.5]
     },
     "cyberware.toxin_binders": {
