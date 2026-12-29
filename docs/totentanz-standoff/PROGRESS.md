@@ -12,6 +12,8 @@ Milestone 1 only. Ember, the veteran and the lookout at the bar in D4. A local, 
 
 - 01:24 UTC. Local second checkpoint. Built and inspected the metre-scale club, reflections, fitted optic, asymmetric character lighting and six performance clips on Metal at desktop and phone widths. Reframed Pin’s exit and the optional player-first draw. Verified 53 targeted case, model and blocking tests, lint on changed files, and full typecheck. Last lens refinements still need in-game inspection.
 
+- 01:37 UTC. Added the isolated /test-fight?standoff=totentanz route, title, free decisions, seeded screenings, club sound, mute, skip and handoff into SkirmishFight. Typecheck, targeted lint and 110 relevant tests passed. All three completed on the desktop Chromium development route and the draw reached combat at phone width in WebKit. Found and corrected a context disposal race and a loading gap. GPU frame timing and visual verification pending on the final build.
+
 ## Next
 
-Mount the unsaved /test-fight scene and controls, sound and handoff. Then refine the shots, profile, verify and prepare the three takes. Draft #605 currently starts with 73ee63e0.
+Check reduced motion, failure paths, combat continuity and the offline preview. Finish art and motion review, production checks and recordings. 1a5a8ed9 pushed, next checkpoint on the task branch.

@@ -64,6 +64,16 @@ function block({ you, krail, pin }: Tableau, m: Moment, n: number): Lens {
     aperture: 0.23 + 0.44 * r,
     roll: -0.037 + 0.042 * r,
   });
+  if (m.title)
+    return {
+      eye: [0.39, -0.674, 1.648 + 0.04 * n],
+      target: her,
+      height: 0.491 + 0.487 * n,
+      x: 0.71 - 0.155 * n,
+      y: 0.374 - 0.138 * n,
+      key: [0.83, -0.24, 0.6],
+      roll: -0.032,
+    };
   if (clip === "enter") {
     if (t < 2.95) return group(ease(-0.69, 3.47, t));
     if (t < 5.79) return heavy(ease(2, 6.56, t));

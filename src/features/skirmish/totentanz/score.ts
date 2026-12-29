@@ -13,6 +13,7 @@ export const lengthOf = {
 export type Clip = keyof typeof lengthOf;
 export type Moment = {
   clip: Clip;
+  title?: boolean;
   /** Local time in the clip and continuous time in the room, seconds. */
   t: number;
   clock: number;

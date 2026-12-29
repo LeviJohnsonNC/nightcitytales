@@ -198,14 +198,13 @@ function reflected(shot: Shot): Shot {
 
 export async function openClub(gl: GL, game: BarFight) {
   const cast = company(game);
-  const resources = Promise.all([images(gl), castModels(gl, cast)]);
   const set = program(gl, vertex, fragment),
     post = program(gl, cover, grade),
     dust = program(gl, dustVertex, dustFragment);
   const reflection = target(gl, false),
     frame = target(gl, true),
     props = scenery(gl);
-  const [art, paint] = await resources;
+  const [art, paint] = await Promise.all([images(gl), castModels(gl, cast)]);
   return (m: Moment) => {
     const width = gl.drawingBufferWidth,
       height = gl.drawingBufferHeight;
