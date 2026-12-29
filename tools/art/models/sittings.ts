@@ -298,12 +298,12 @@ function study(id: Sitting, data: SittingData, nostril: Nostril) {
     const soften = smooth(395, 459, row) * smooth(680, 607, row);
     const flank = section(outline, native - sample, 1) + section(outline, native + sample, 1);
     const radius = r + 0.291 * soften * (flank - 2 * r);
-    const fullness = hollow * 3.21 * bell(row - 547, 86) * smooth(688, 602, row);
+    const fullness = hollow * 3.62 * bell(row - 547, 86) * smooth(688, 602, row);
     // Keep a strong jaw from bulging below the ear as the chin narrows.
     const mandible =
-      (3.47 + 2.52 * hollow - 2.61 * strongJaw) * bell(row - 655, 78) * smooth(750, 705, row);
+      (3.7 + 2.26 * hollow - 2.4 * strongJaw) * bell(row - 655, 78) * smooth(750, 705, row);
     const taper = smooth(19, 28, data.relief[2] * mm) * smooth(686, 761, row);
-    return (radius + (fullness + mandible) / mm) * (1 - 0.079 * taper);
+    return (radius + (fullness + mandible) / mm) * (1 - 0.067 * taper);
   };
   const side = (a: number, row: number): Vertex => {
     const angle = Math.cos(a),
@@ -322,14 +322,20 @@ function study(id: Sitting, data: SittingData, nostril: Nostril) {
       0.21 * (section(profile, native - 3.6, 1) + section(profile, native + 3.6, 1));
     const turn = angle > 0 ? scalp(Math.PI / 2, row)[1] : crown[1];
     const f = sculpt(d * mm, row, (pivot - forward) * mm, angle, turn);
-    const jawLift = (2.13 + 0.62 * strongJaw) * smooth(18, 62, mm * d) * bell(row - 652, 87);
+    // The hinge sits lower on a long jaw. Only move the sides so the
+    // chin still meets the throat at the measured height.
+    const jawLift =
+      (0.12 + 0.81 * strongJaw - 0.62 * longChin) * smooth(18, 62, mm * d) * bell(row - 652, 87);
     // Lift the centre of the midface without moving the ears or the
     // point where the jaw meets the throat.
     const lift =
       1.48 * smooth(415, 532, row) * smooth(764, 612, row) * bell(mm * d, 48) * Math.max(0, angle);
     const balance =
       (3.21 * longChin - 2.68) * smooth(607, 737, row) -
-      (1.51 * longChin - mouthLift) * bell(row - 615, 51) * bell(mm * d, 50) * Math.max(0, angle);
+      (1.92 * longChin - mouthLift - 0.13) *
+        bell(row - 615, 51) *
+        bell(mm * d, 50) *
+        Math.max(0, angle);
     const orbit = bell(row - 411, 61) * bell(mm * d - 32, 23) * smooth(0.28, 0.8, angle);
     const p: V = [
       lerp(crown[0], mm * x + shift * orbit * Math.tanh((x * mm) / 12), amount),
@@ -369,7 +375,7 @@ function study(id: Sitting, data: SittingData, nostril: Nostril) {
       uv: [across, down, safe / k, clear / k, arc],
       occlusion:
         1 -
-        0.29 * bell(row - 701, 64) * smooth(0.84, -0.07, angle) -
+        0.294 * bell(row - 701, 64) * smooth(0.84, -0.07, angle) -
         0.23 * bell(f + 21, 21) * bell(row - 456, 75),
     };
   };

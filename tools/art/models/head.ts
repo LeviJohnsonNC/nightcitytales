@@ -268,7 +268,7 @@ function ears(m: Sculpt, side: number) {
     m.room ? 36 : 50,
     (a, t) => {
       // Keep more of the existing grid on the visible cartilage.
-      const arc = a + 0.32 * Math.cos(a);
+      const arc = a + 0.39 * Math.cos(a);
       const y = lerp(355, 534, lerp(t, 0.5 - 0.5 * Math.cos(Math.PI * t), 0.77)),
         s = Math.sin(arc),
         c = Math.cos(arc);
@@ -282,42 +282,42 @@ function ears(m: Sculpt, side: number) {
       const slope = d - 1452 + (y - 423) * 0.21;
       const edge = Math.hypot(slope / 54, (y - 430) / 78);
       const rimWeight = upper * smooth(426, 383, y - 71 * smooth(1408, 1466, d));
-      const lip = bell(edge - 0.84, 0.161) * rimWeight;
-      const trough = bell(edge - 0.65, 0.143) * rimWeight;
+      const lip = bell(edge - 0.852, 0.157) * rimWeight;
+      const trough = bell(edge - 0.65, 0.152) * rimWeight;
       // The raised root of the helix descends through the opening.
       // Opposite it, the ridge divides into two over the concha.
-      const stem = bell(y - 418 - 0.61 * (d - 1420), 8.6) * bell(d - 1420, 22);
-      const canal = bell(d - 1422, 13.1) * bell(y - 450, 17.6);
-      const bowl = bell(d - 1438, 24.7) * bell(y - 438, 29.5);
-      const fork = bell(d - 1448 - 0.81 * (y - 400), 10.1) * bell(y - 399, 20);
-      const turn = bell(y - 419 + 0.46 * (d - 1459), 7.9) * bell(d - 1454, 19.3);
-      const tragus = bell(d - 1411, 13.42) * bell(y - 452, 13.2);
-      const spur = bell(d - 1436, 13.1) * bell(y - 475, 11.6);
-      const ridge = bell(slope - 18.4 + 0.0064 * (y - 431) * (y - 431), 11.31) * bell(y - 440, 46);
+      const stem = bell(y - 418 - 0.49 * (d - 1420), 7.8) * bell(d - 1420, 22);
+      const canal = bell(d - 1426, 12.6) * bell(y - 440, 17.6);
+      const bowl = bell(d - 1439, 23.4) * bell(y - 435, 28.8);
+      const fork = bell(d - 1445 - 0.64 * (y - 400), 12.1) * bell(y - 399, 20);
+      const turn = bell(y - 421 + 0.31 * (d - 1459), 8.9) * bell(d - 1454, 19.3);
+      const tragus = bell(d - 1418, 14.1) * bell(y - 450, 12.6);
+      const spur = bell(d - 1431, 13.1) * bell(y - 483, 9.8);
+      const ridge = bell(slope - 15.5 + 0.0067 * (y - 430) * (y - 430), 10.7) * bell(y - 440, 46);
       const inner = section(rim, y, 3) - 14;
-      const root = (27 + 4 * bell(y - 461, 57)) * smooth(0.67, 0.996, c) * smooth(530, 489, y);
+      const root = (28 - 3 * bell(y - 466, 39)) * smooth(0.62, 0.996, c) * smooth(530, 489, y);
       const lobe = bell(y - 503, 26);
-      const flare = -c * (6.8 * upper + 1.7) - 0.6 * lobe;
+      const flare = -c * (6.4 * upper + 1.6) - 3.2 * lobe;
       const end = smooth(355, 364, y) * smooth(534, 501, y);
-      const outside = lerp(inner, wall - 6.1, 0.5 + 0.5 * s) + flare - root - 17.9 * bowl * s;
+      const outside = lerp(inner, wall - 6.1, 0.5 + 0.5 * s) + flare - root - 16.7 * bowl * s;
       const curl =
-        (11.6 * lip -
-          6.3 * trough -
-          12.2 * canal +
-          7.5 * fork +
-          4.3 * turn +
-          14.1 * tragus +
-          10.2 * spur +
-          13.7 * ridge +
-          8.4 * stem) *
+        (12.1 * lip -
+          7.7 * trough -
+          11.3 * canal +
+          8.1 * fork +
+          5.4 * turn +
+          13.2 * tragus +
+          8.6 * spur +
+          12.1 * ridge +
+          8.3 * stem) *
         outer;
       const x = lerp(lerp(231, 218, t), outside + curl, Math.pow(end, 0.316));
       const forward =
         d -
-        8.4 * smooth(1481, 1403, d) -
-        4.7 * lobe -
-        end * (5.4 * lip + 2.2 * tragus - 0.4 * ridge);
-      const row = y + end * (-1.2 * lip - 0.39 * lobe + 1.5 * stem - 0.81 * spur);
+        8.9 * smooth(1481, 1403, d) -
+        8.7 * lobe -
+        end * (3.9 * lip + 5.8 * tragus + 1.5 * ridge);
+      const row = y + 8 * smooth(445, 532, y) + end * (-0.94 * lip + 3.3 * stem - 1.12 * spur);
       return {
         p: xyz(side * x, row, forward),
         ...(t === 0 || t === 1 ? { normal: [0, 0, t ? -1 : 1] as V } : {}),
@@ -330,13 +330,15 @@ function ears(m: Sculpt, side: number) {
         ],
         occlusion: clamp(
           lerp(0.59, 1, smooth(200, 240, x)) -
-            (0.27 * bowl +
-              0.44 * canal +
-              0.271 * trough -
+            (0.195 * bowl +
+              0.18 * lobe * smooth(1441, 1468, d) +
+              0.47 * canal +
+              0.29 * trough -
               0.027 * lip -
-              0.117 * ridge -
+              0.11 * ridge -
               0.172 * tragus -
-              0.15 * spur) *
+              0.04 * spur -
+              0.09 * stem) *
               outer,
           0.24,
           1,
@@ -378,7 +380,7 @@ function ears(m: Sculpt, side: number) {
       9,
       26,
       (t) =>
-        add(xyz(-218, 530, 1415), [
+        add(xyz(-218, 538, 1415), [
           4.2 * Math.sin(t * TAU),
           -1.8 * Math.sin(t * TAU),
           5.0 * Math.cos(t * TAU),

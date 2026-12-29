@@ -645,7 +645,7 @@ void main(){
         vec3 tone=paint[1]*vec3(.876,.789,.757)*(1.+.102*tendon+.085*pore);
         base=mix(base,tone,throat*.49);
         float beneath=smoothstep(-46.,19.,bound.y)*smoothstep(1514.,1568.,bound.z);
-        ao*=1.-.434*beneath-.148*below;
+        ao*=1.-.49*beneath-.144*below;
       }
       if(blend>0.){
         // Both surfaces turn through the same colour below the ear.
@@ -669,14 +669,14 @@ void main(){
         vec3 cell=floor(bound*2.1);
         float grain=(hash2(cell.yz+cell.x*vec2(.917,.624))-.5)*(1.-smoothstep(.66,2.1,scale));
         base=mix(base,paint[1]*vec3(.74,.629,.594),.28+.31*root);
-        base*=vec3(1.-.028*warmth,1.-.108*warmth,1.-.083*warmth)*(1.+.077*grain);
-        normal=raised(normal,.022*grain);
+        base*=vec3(1.-.029*warmth,1.-.11*warmth,1.-.095*warmth)*(1.+.116*grain);
+        normal=raised(normal,.032*grain);
       }
       if(scalp) {
          base=characterSkin(base,uv,eye,cornea,glint,scar);
          // The ear casts a short contact shadow on the temple.
-         float pinna=gauss(bound.y+14.+.17*(bound.z-1651.),15.5)*gauss(bound.z-1651.,29.);
-         ao*=1.-.332*pinna*smoothstep(45.,62.,abs(bound.x));
+         float pinna=gauss(bound.y+14.+.19*(bound.z-1651.),14.3)*gauss(bound.z-1651.,29.);
+         ao*=1.-.361*pinna*smoothstep(45.,62.,abs(bound.x));
          vec3 whisker=bound-vec3(0.,-2.,1666.);
          if(FITTED)whisker.z=(400.-uv.y)*.321;
          base=beard(base,whisker);
@@ -1144,14 +1144,14 @@ void main(){
     shade+=vec3(1.,.82,.67)*.31*glossy*box*sky*ao;
     // Concentrate the gel colour on the silhouette. Scattering at an
     // ear or the edge of a nostril stays warm in the blue light.
-    float thin=part==${F.face}?.86:.19;
+    float thin=part==${F.face}?.71:.19;
     shade+=vec3(.192,.038,.021)*thin*wrap*(1.-.53*facing)*ao;
     strength=(.044+.114*fres)*(1.-.26*lightness);
     if(neck)strength*=.97-.91*smoothstep(-6.,39.,bound.y);
     if(scalp){
       float underside=(1.-smoothstep(1551.,1603.,bound.z))*(1.-smoothstep(-.86,.31,normal.z));
       strength*=1.-.95*underside;
-      shade*=1.-.49*underside;
+      shade*=1.-.366*underside;
       float lower=gauss(bound.z-1588.,33.)*smoothstep(16.,51.,bound.y);
       shade+=lower*vec3(.017,.021,.022)*ao*(1.-sky);
     }

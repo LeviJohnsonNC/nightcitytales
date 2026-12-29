@@ -17,7 +17,7 @@ vec3 focusEye(vec3 base,vec2 at,float cornea,float implant,inout float glint) {
   float ring=gauss(r-8.6-1.9*spokes,1.1);
   float fibres=sin(89.*a+3.*spokes+.25*r)*gauss(r-11.,4.);
   float sunburst=.24*spokes+.118*ring+.097*fibres;
-  vec3 radial=tint*(.345+.678*shade+.96*sunburst);
+  vec3 radial=tint*(.405+.66*shade+1.11*sunburst);
   radial+=vec3(.179,.074,.017)*ring*spokes;
   radial*=crown*(.59+.63*smoothstep(-8.,9.,at.y));
   vec3 pigment=mix(base,radial,.939);
@@ -63,15 +63,15 @@ vec3 globeColor(vec4 uv,vec3 n,inout float glint){
   float corner=smoothstep(.19,.52,abs(ft.x-.5));
   float duct=1.-smoothstep(.066,.162,ft.x);
   vec3 red=mix(paint[1],vec3(.62,.26,.26),.53);
-  vec3 white=mix(vec3(.459,.402,.386),red,.103+.386*corner+.52*duct);
+  vec3 white=mix(vec3(.421,.362,.347),red,.103+.386*corner+.52*duct);
   // The sclera turns into the socket at both corners. Shade the
   // iris and white together underneath the advancing upper lid.
   float v=ft.y-closure();
   float edge=smoothstep(.0,.241,v);
-  float shadow=.57+.43*smoothstep(.06,.64,v);
+  float shadow=.476+.524*smoothstep(.14,.71,v);
   float bevel=smoothstep(.75,1.,ft.y);
   vec3 tissue=texture(portrait,frontUV(uv.xy)/vec2(1774.,887.),-.32).rgb;
-  white=mix(white,tissue,.57*corner);
+  white=mix(white,tissue,.63*corner);
   white*=1.-.49*corner-.19*bevel+.074*startle();
   vec3 eye=mix(iris,white,smoothstep(18.75,21.4,r));
   float meniscus=gauss(ft.y-.952,.041)*gauss(ft.x-.36,.217);
@@ -82,7 +82,7 @@ vec3 globeColor(vec4 uv,vec3 n,inout float glint){
   float window=gauss(length(p*vec2(.7,1.)),4.);
   vec2 rim=q-vec2(6.71+1.7*side,-.97);
   eye+=mix(warm,cool,.56)*(.029*gauss(q.y-6.,3.1)+.212*window);
-  glint+=.21*meniscus+.077*window+.612*gauss(length(p),1.96);
+  glint+=.21*meniscus+.077*window+.462*gauss(length(p),1.99);
   glint+=.083*gauss(length(rim*vec2(1.06,.72)),1.73);
   glint+=.073*light(dot(n,normalize(key+to)),103.);
   glint*=edge*(1.-.47*corner);

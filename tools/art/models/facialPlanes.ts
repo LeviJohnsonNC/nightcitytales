@@ -54,8 +54,8 @@ export function facialPlanes(
   // separates the two, even on very broad or forward-projecting jaws.
   const lowerLip = depth(lip + 0.11 * length) - 4.04 * short - jaw;
   const point = mentum - 7.12 * jaw;
-  const projection = lerp(point, lowerLip - 4.3, 0.41) - 1.65 + 0.22 * broad;
-  const creaseDepth = 1.63 + 0.46 * broad + 0.169 * hollow;
+  const projection = lerp(point, lowerLip - 4.3, 0.41) - 2.17 + 0.39 * broad;
+  const creaseDepth = 1.72 + 0.68 * broad + 0.169 * hollow;
   const peak = 699 + 6.7 * broad - 4 * jaw;
   const roundness = 18.58 + 4.2 * broad + 0.76 * hollow;
   const pad = [
@@ -75,8 +75,10 @@ export function facialPlanes(
   // The profile traces the leading edge of the tip. Let its dome
   // turn into the wings before reaching the two nostrils.
   const reach = Math.max(apex, depth(nose - 2.74 / mm), depth(nose - 5.3 / mm));
-  const bulb = reach + 3.63 - 2.7 * longBridge + 1.51 * short;
-  const heightTip = 11.57 + 0.51 * base;
+  // A long profile already includes the full projection of the tip.
+  const bulb =
+    reach + 3.11 - 2.25 * longBridge + 1.77 * short + 1.41 * broad * smooth(115, 110, reach);
+  const heightTip = 11.4 + 0.531 * base;
   const muzzle = 0.17 * (depth(lip - 14) - 94) - short * 1.03;
   const set = (iris - 77) * 0.42;
 
@@ -122,13 +124,13 @@ export function facialPlanes(
     f += (orbit - 1.6) * mound(pupil - 2, -15 + 0.074 * dx, 19, 8);
     // The cheek pad continues below the bone. Blend out the hollow
     // towards the mouth instead of cutting a groove across the face.
-    f -= 0.21 * hollow * mound(49, 46 - 0.26 * (x - 47), 21, 22);
-    f += (1.19 + 0.58 * broad) * mound(41, 21 - 0.14 * (x - 45), 22, 19);
+    f -= 0.205 * hollow * mound(49, 43 - 0.24 * (x - 47), 22, 23);
+    f += (1.23 + 0.54 * broad) * mound(43, 20 - 0.18 * (x - 45), 21, 19);
     f += (1.34 + 0.22 * hollow) * mound(44, 44, 24, 27);
     // Beyond the corners of the mouth the cheek turns into the
     // masseter. It retreats more quickly below the hinge.
-    f -= (3.1 + 5.9 * broad) * mound(49, 78 + 0.28 * (42 - x), 28, 36);
-    f += (0.47 + 0.68 * broad) * mound(57, 64, 13, 16);
+    f -= (2.74 + 5.34 * broad) * mound(49, 78 + 0.28 * (42 - x), 28, 36);
+    f += (0.53 + 0.87 * broad) * mound(56, 65, 14, 19);
     f -= 1.28 * mound(59, -7, 13, 22);
 
     // Both lid positions and the cornea live on one globe. Let the
@@ -142,8 +144,8 @@ export function facialPlanes(
     const globe = iris + 0.37 - dx * (0.147 + dx / 47) - (height * height) / 58;
     f = lerp(f, globe, fit);
     f +=
-      1.09 * mound(pupil + 3, 7.81, 15, 4.12) -
-      (0.33 + orbit * 0.24) * mound(pupil - 6, 12.8 + dx * 0.18, 16, 4.4);
+      0.89 * mound(pupil + 4, 7.82, 16, 4.52) -
+      (0.33 + orbit * 0.19) * mound(pupil - 6, 12.8 + dx * 0.18, 16, 4.4);
     const bridge = smooth(358, 399, row) * smooth(567, 530, row);
     // A rounded tip above two wings. Narrow the central column as the
     // wings turn underneath, independently of the width of the bridge.
@@ -151,17 +153,19 @@ export function facialPlanes(
     const upper = smooth(2, 35, y);
     const width =
       lerp(bridgeWidth * 1.13, 7.56 + 0.164 * wing, upper) -
-      5.21 * smooth(base - 6.63, base + 4.23, y);
+      4.63 * smooth(base - 7.42, base + 4.42, y);
     const r = (x / width) ** 2;
     const cap = Math.exp(-r) * (1 + r * (0.29 + 0.22 * upper));
+    // Roll the sill around the measured nostril. Keep its hollow wider
+    // than a single sample so the upward-facing wall stays in shadow.
     const alar =
-      14.03 * mound(naris + 4.28, base - 3.53, lobe * 0.955, 6.86) -
-      6.4 * mound(naris - 0.37, base - 0.23 - 0.19 * (x - naris), 4.43, 2.47) +
-      0.97 * mound(0, base + 1.7, 3.78, 4.64) -
-      2.27 * mound(naris - 0.28, base - 5.44 - 0.31 * (x - naris), 3.28, 4.7);
+      13.84 * mound(naris + 4.69, base - 3.14, lobe * 0.985, 7.49) -
+      3.91 * mound(naris - 0.39, base - 0.47 - 0.17 * (x - naris), 4.65, 3.37) +
+      2.21 * mound(0, base + 1.1, 3.8, 5.1) -
+      1.68 * mound(naris - 0.32, base - 4.96 - 0.25 * (x - naris), 3.27, 4.41);
     const crease = 2.62 * mound(wing + 5.21 + (y - 38) * 0.333, 45, 4.64, 13.9);
     const bow = 1.35 * mound(3.78, 53.3, 2.92, 7.1) - 0.79 * mound(0, 54, 2.3, 7.5);
-    f += alar * (1 - cap * smooth(23, 32, y) * smooth(base + 4, base, y)) - crease + bow;
+    f += alar * (1 - cap * smooth(22, 30, y) * smooth(base + 6, base - 2, y)) - crease + bow;
     const contact = 4.38 * short * bell(y - 61, 20.1) + 7.12 * jaw * bell(y - 94, 22);
     const span = lerp(21, chin + 2, smooth(632, 704, row));
     const lips = bell(x, span);
@@ -172,7 +176,7 @@ export function facialPlanes(
     const edge = smooth(520, 546, row) * smooth(580, 553, row);
     const excess = Math.max(0, front - upperLip);
     const bottom = lerp(apex, upperLip, smooth(511, 550, row));
-    const ease = 0.85 * Math.max(0, front - bottom) * smooth(498, 515, row) * smooth(579, 557, row);
+    const ease = 0.76 * Math.max(0, front - bottom) * smooth(498, 515, row) * smooth(579, 557, row);
     const tipRoll = 2.31 * longBridge * bell(y - 32, 11.5);
     const noseOnly = shape - cap;
     f += (front - mid - bias - contact + tip) * shape - excess * edge * noseOnly;
@@ -180,15 +184,15 @@ export function facialPlanes(
     const ry = y - heightTip;
     const dome =
       bulb - (x * x) / (12.53 + 0.513 * wing) - (ry * ry) / (17.4 - 4.61 * smooth(0, 8, ry));
-    const blend = smooth(19, 28, y) * smooth(base + 1.5, base - 4.5, y);
-    f = lerp(f, dome, 0.83 * blend * smooth(7.57 + wing * 0.39, 3.28, x));
+    const blend = smooth(19, 28, y) * smooth(base + 3.05, base - 3.54, y);
+    f = lerp(f, dome, 0.83 * blend * smooth(7.62 + wing * 0.38, 2.73, x));
     // The corners retreat around the teeth. The lower lip rolls over a
     // shallow furrow above the chin and the jaw flares at the hinge.
-    f += 1.21 * mound(14, 63, 11.3, 12.7) - 1.93 * mound(23, 66.1, 7.7, 7.3);
-    f -= (1.28 - 2.44 * broad) * mound(0, 62, 23, 13);
+    f += 1.21 * mound(14, 63, 11.3, 12.7) - 1.51 * mound(23, 66.1, 7.4, 7.6);
+    f -= (1.3 - 3.2 * broad) * mound(0, 62, 23, 13);
     f -= 1.31 * (1 - broad) * mound(20, 66, 10, 9);
     f -= 1.39 * mound(0, 80, 14, 6.4);
-    const spread = 68 + 3.66 * broad;
+    const spread = 73 + 5 * broad;
     const rounded = outline - (x * x) / spread;
     f = lerp(f, rounded, smooth(637, 669, row) * bell(x, chin * 1.13));
     // Continue around the hinge with a tangent. Stopping the front

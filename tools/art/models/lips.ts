@@ -38,14 +38,14 @@ export function mouth(side: Skull, rows: Sections, seam: Sections) {
     const dy = at - line;
     const upperRoll = bell(dy + 12 + 2.8 * bell(Math.abs(x) - 17, 11), 8.7);
     const lowerRoll = bell(dy - 16.4, 10.2);
-    const roll = 1.68 * upperRoll + 1.98 * lowerRoll - 1.02 * bell(dy, 4.8);
+    const roll = 1.57 * upperRoll + 1.8 * lowerRoll - 0.91 * bell(dy, 4.33);
     const [left, forward, up] = src.p;
     const shell = smooth(high, 581, row) * smooth(low, 666, row);
-    const stretch = shell * width * 4.56 * bell(Math.abs(x) - 56, 42) * bell(dy, 34);
+    const stretch = shell * width * 4.42 * bell(Math.abs(x) - 54, 43) * bell(dy, 34);
     src.p = [
       left + stretch * Math.tanh(left / 11),
       forward + shell * smooth(69, 38, Math.abs(x)) * roll,
-      up - shell * 1.4 * smooth(78, 49, Math.abs(x)) * Math.tanh(dy / 11) * bell(dy, 33),
+      up - shell * 1.56 * smooth(78, 49, Math.abs(x)) * Math.tanh(dy / 11) * bell(dy, 33),
     ];
     // Preserve a smooth surface normal across the rolled edge even
     // when all the inner vertices are coincident in the resting pose.

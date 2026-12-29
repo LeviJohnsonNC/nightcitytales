@@ -45,9 +45,6 @@ export async function trace(id: Plate) {
   // Filter out single highlights and lashes before looking for extrema.
   const sample = (y: number, measure: (v: number) => number) =>
     median([-2, -1, 0, 1, 2].map((d) => measure(y + d)));
-  // The crease is a local minimum, not necessarily horizontal or
-  // symmetric. Compare it with the two lips so a dark area of pigment
-  // or a whisker cannot pull the line too far from the registered row.
   const [centre, eye, half, nose, lip, chin] = PLATES[id];
   const light = (x: number, dy: number) => {
     const u = Math.round((centre + (half * x) / 97.5) * k);
@@ -85,6 +82,8 @@ export async function trace(id: Plate) {
       b = brow[Math.min(i + 1, brow.length - 1)]!;
     return [u, 0.48 * rise + 0.26 * (a[1] + b[1]), 0.48 * strength + 0.26 * (a[2] + b[2])];
   });
+  // Measure the lip seam against the rolls above and below it. This
+  // keeps a dark freckle or whisker from pulling it away from the bite.
   const seam = Array.from({ length: 17 }, (_, i) => {
     const x = (i - 8) * 8;
     let best = Infinity,
@@ -169,9 +168,11 @@ export function measure(id: Traced, scan: Awaited<ReturnType<typeof trace>>): Si
     [lerp(lip, chin, 0.23), corner - 3.2],
     [lerp(lip, chin, 0.4), corner * 0.873],
     [lerp(lip, chin, 0.59), lerp(corner, point, 0.45)],
-    [lerp(lip, chin, 0.77), point * 1.43],
-    [chin - 14, point],
-    [chin - 5, point * 0.58],
+    // Taper the bony point over a rounded pad. Even a narrow chin needs
+    // some breadth in the last few millimetres before it turns under.
+    [lerp(lip, chin, 0.77), point * 1.42 + 1.9],
+    [chin - 14, 0.77 * point + 7.3],
+    [chin - 5, point * 0.42 + 6.1],
     [chin, 0.32],
   ].map(([y, x]) => [y! * k, x! / mm]);
   // The profile can be a few rows above or below the front. Register

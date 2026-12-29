@@ -14,6 +14,7 @@ import { needsEquipment } from "../models/material";
 import { boardFile, detailFile, needsFittings } from "../models/packs";
 import { proportions } from "../models/proportions";
 import { fittedPiece, SITTINGS } from "../models/sittings";
+import { landmarks, type Traced } from "../../../../tools/art/models/landmarks";
 
 const cache = new Map<string, Model>();
 function file(name: string) {
@@ -403,14 +404,16 @@ describe("paired portrait fittings", () => {
     ["totentanz/ember", "board-totentanz/ember"] as const,
   ];
   it("keeps wide noses at their measured width and leaves the other controls available", () => {
-    for (const id of ["koa", "onyx", "jax", "zuri"] as const) {
+    // The runtime doesn't load the tracing tables. Check every registration
+    // against them here, including narrow and average starting widths.
+    for (const id of SITTINGS) {
       const width = (nose: typeof BASE_FACE.nose) =>
         proportions(id, { ...BASE_FACE, nose }).relief[0]!;
-      expect(width("wide")).toBe(0);
+      const broad = id === "canyon" || (id in landmarks && landmarks[id as Traced][4] >= 15);
+      expect(width(broad ? "wide" : "straight"), id).toBe(0);
       expect(width("straight")).toBeLessThan(width("wide"));
       expect(width("narrow")).toBeLessThan(width("straight"));
     }
-    expect(proportions("cy", { ...BASE_FACE, nose: "wide" }).relief[0]).toBeGreaterThan(0);
   });
   it("carries each brow's arch and pigment on the forehead at both distances", () => {
     const profiles = new Map<string, number>();
