@@ -146,7 +146,7 @@ export type How = {
   edge?: number;
 };
 const showsArms = (id: string) => goodOf(id)!.shows === "guns" || id === "r_tech";
-export type Flat = "ink" | "screen" | "shade";
+export type Flat = "ink" | "screen" | "shade" | "sole";
 
 const halton = (i: number, base: number) => {
   let [f, r] = [1, 0];
@@ -1272,7 +1272,8 @@ export class Painter {
           },
         };
       },
-      flat: (corners, kind, ink) => flat(corners, { ink: 0, screen: 2, shade: 3 }[kind], ink),
+      flat: (corners, kind, ink) =>
+        flat(corners, { ink: 0, screen: 2, shade: 3, sole: 7 }[kind], ink),
       finish: (corners, what, text, uv) => {
         const key = `${what}/${text}`;
         let tex = this.samples.get(key);

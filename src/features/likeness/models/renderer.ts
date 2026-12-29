@@ -17,6 +17,8 @@ import {
 import { design, type Design } from "./design";
 import { library, sheets, type GL } from "./library";
 import { singleModel, type Mode } from "./room";
+import { SECTORS } from "./fringe";
+import { PANEL_COUNT, reflectors, writePanels } from "./reflectedLight";
 import { finishOf } from "./machinery";
 import { boardFile, detailFile, heldSurface, isMachine } from "./packs";
 
@@ -99,6 +101,8 @@ export class Models {
   private ready = false;
   private warned = false;
   private bank?: Bank;
+  private readonly panels = new Float32Array(3 * PANEL_COUNT);
+  private readonly fringe = new Float32Array(SECTORS);
   private readonly gripping = new Float32Array(8);
   private readonly skin = new Float32Array(BONES.length * 16);
   private mode: Mode = "board";
@@ -343,6 +347,15 @@ export class Models {
     gl.uniform1i(u("flatPass"), falls ? 1 : 0);
     gl.uniform4fv(u("flatColor"), flat ? [...flat.color, flat.by] : DARK);
     if (!falls) {
+      // A separate forelock can extend the cut. Reset between people,
+      // especially when the next person is bald or wearing a hat.
+      this.fringe.fill(120);
+      for (const name of outfit.hairPieces) {
+        const edge = shape.byName.get(name)?.fringe;
+        if (edge)
+          for (let i = 0; i < SECTORS; i++) this.fringe[i] = Math.min(this.fringe[i]!, edge[i]!);
+      }
+      gl.uniform4fv(u("fringe"), this.fringe);
       this.light(outfit, who, from, rims, wounds);
       const bindSampler = (slot: number, name: string, texture: WebGLTexture) => {
         gl.activeTexture(gl.TEXTURE0 + slot);
@@ -508,17 +521,26 @@ export class Models {
     wounds: Float32Array,
   ) {
     const gl = this.gl,
-      { u } = this.bank!.light;
+      { u, combat } = this.bank!.light;
     const { right, up, key, to } = from;
-    const { flash } = who;
-    gl.uniform4fv(u("wound"), wounds);
+    if (combat) {
+      const { flash } = who;
+      const count = Math.min(wounds.length / 4, who.wounds?.length ?? 0);
+      gl.uniform1i(u("woundCount"), count);
+      if (count) gl.uniform4fv(u("wound"), wounds, 0, count * 4);
+      gl.uniform2f(u("insert"), from.side ?? 0, from.t ?? 0);
+      if (flash) {
+        gl.uniform4f(u("flash"), ...flash.color, flash.power);
+        gl.uniform3fv(u("source"), flash.at);
+        gl.uniform1f(u("cut"), flash.cut ?? -1);
+      } else gl.uniform4f(u("flash"), 0, 0, 0, 0);
+    }
     if (outfit) {
       gl.uniform3fv(u("paint"), outfit.palette);
       gl.uniform3fv(u("headDye"), outfit.headDye);
       gl.uniform4fv(u("headFit"), outfit.headFit);
       gl.uniform4fv(u("marks"), outfit.marks);
     }
-    gl.uniform2f(u("insert"), from.side ?? 0, from.t ?? 0);
     gl.uniform3fv(u("key"), key);
     gl.uniform3fv(u("to"), to);
     gl.uniform3fv(u("right"), right);
@@ -527,9 +549,10 @@ export class Models {
     gl.uniform3fv(u("high"), who.high);
     gl.uniform3fv(u("warm"), rims[0]);
     gl.uniform3fv(u("cool"), rims[1]);
-    gl.uniform4fv(u("flash"), flash ? [...flash.color, flash.power] : [0, 0, 0, 0]);
-    gl.uniform3fv(u("source"), flash?.at ?? [0, 0, 1]);
-    gl.uniform1f(u("cut"), flash?.cut ?? -1);
+    if (outfit && !this.finish) {
+      writePanels(this.panels, reflectors(from, rims, who.source));
+      gl.uniform3fv(u("panels"), this.panels);
+    }
     gl.uniform3fv(u("fixture"), who.source?.color ?? [0, 0, 0]);
     gl.uniform3fv(u("bounce"), who.source?.way ?? [0, 0, 1]);
   }

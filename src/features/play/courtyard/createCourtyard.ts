@@ -99,7 +99,7 @@ export function createCourtyard(
   } = sources;
   /** How tall somebody is drawn, in the board's own units. */
   let unitTop = 0;
-  const { project, unproject, pixelsPerMetre } = battlefieldProjection(
+  const { project, unproject, pixelsPerMetre, soleEllipse } = battlefieldProjection(
     arena.extent.width,
     arena.extent.height,
   );
@@ -339,7 +339,7 @@ export function createCourtyard(
         unit.shadow
           .setVisible(!person.echo && !person.shade && !!frame)
           .setSize((person.lying ? 1.25 : 0.72) * mine, (person.lying ? 0.5 : 0.36) * mine);
-        // Independent of the projected mesh. The ankles use the same
+        // Independent of the projected mesh. The soles use the same
         // enlargement as the sprite at tactical zoom.
         const bootScale = unitTop / (SCENE_PERSON_HEIGHT * mine);
         if (person.soles?.length && !unit.contacts.length) {
@@ -347,6 +347,8 @@ export function createCourtyard(
             const c = this.textures.createCanvas("sole-shade", 48, 48)!;
             const g = c.context.createRadialGradient(24, 24, 2, 24, 24, 24);
             g.addColorStop(0, "#030510");
+            g.addColorStop(0.26, "#030510ef");
+            g.addColorStop(0.62, "#03051057");
             g.addColorStop(1, "#03051000");
             c.context.fillStyle = g;
             c.context.fillRect(0, 0, 48, 48);
@@ -364,10 +366,11 @@ export function createCourtyard(
           stamp.setVisible(!!sole && !!frame && sole.alpha > 0);
           if (!sole) return;
           const ground = project(sole);
-          const diameter = sole.radius * mine * bootScale * 3;
+          const { angle, width, height } = soleEllipse(sole);
           stamp
             .setPosition((ground.x - p.x) * bootScale, (ground.y - p.y) * bootScale)
-            .setDisplaySize(diameter, diameter * 0.56)
+            .setRotation(angle)
+            .setDisplaySize(width * bootScale, height * bootScale)
             .setAlpha(sole.alpha);
         });
         if (!frame || !patch) {

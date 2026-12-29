@@ -1,4 +1,5 @@
 import { FINISH, elementBlocks, type Model, type Piece, readModel, STRIDE } from "./format";
+import { castsFringe, fringeOf } from "./fringe";
 import { isBoardFile, isMachine, needsFittings } from "./packs";
 import { vertex, fragment, type Lighting, needsEquipment } from "./material";
 import { type Mode, compactSheet, ROOM_WIDTH, ROOM_HEIGHT } from "./room";
@@ -62,6 +63,7 @@ export function earOffsets(v: Uint8Array): [number, number] {
 type Range = Piece & {
   file: string;
   ears?: [number, number];
+  fringe?: Float32Array;
   vao: WebGLVertexArrayObject;
   indexType: number;
   indexSize: number;
@@ -112,6 +114,7 @@ class Shapes {
         const range: Range = { ...piece, file: id, vao, indexType, indexSize };
         if (piece.name.startsWith("fitted-") && piece.name.endsWith("-base"))
           range.ears = earOffsets(vertices);
+        if (castsFringe(piece.name)) range.fringe = fringeOf(model, piece);
         this.pieces.push(range);
         this.byName.set(range.name, range);
       }
@@ -147,11 +150,11 @@ class Shapes {
   }
 }
 
-function lighting(gl: GL, kind: Lighting, finish: string) {
+function lighting(gl: GL, kind: Lighting, finish: string, combat: boolean) {
   const program = gl.createProgram();
   for (const [stage, code] of [
     [gl.VERTEX_SHADER, vertex(kind)],
-    [gl.FRAGMENT_SHADER, fragment(kind, finish)],
+    [gl.FRAGMENT_SHADER, fragment(kind, finish, combat)],
   ] as const) {
     const shader = gl.createShader(stage)!;
     gl.shaderSource(shader, code);
@@ -170,7 +173,7 @@ function lighting(gl: GL, kind: Lighting, finish: string) {
     return locations.get(name)!;
   };
 
-  return { program, u, kind };
+  return { program, u, kind, combat };
 }
 
 async function decode(path: string) {
@@ -230,17 +233,19 @@ class Library {
     private gl: GL,
     kind: Lighting,
     private readonly finish: string,
+    combat: boolean,
   ) {
-    this.light = lighting(gl, kind, finish);
+    this.light = lighting(gl, kind, finish, combat);
   }
-  /** A visitor, new outfit or new piece of gear can require both kinds of
-   * head or the full set of finishes. Upgrade at most once per context.
-   * Compile before installing the new meshes so failures leave the current
-   * program and the old portrait intact. */
-  include(kind: Lighting) {
+  /** Promote a shared context once per capability. A new outfit may
+   * need the full range of surfaces. Taking the same context to the
+   * board also enables cuts and wounds. Compile before retiring the
+   * current program, so failure keeps the mounted person intact. */
+  include(kind: Lighting, combat = false) {
     const old = this.light;
-    if (old.kind === "mixed" || old.kind === kind) return;
-    this.light = lighting(this.gl, "mixed", this.finish);
+    const surfaces = old.kind === kind ? kind : "mixed";
+    if (old.kind === surfaces && (!combat || old.combat)) return;
+    this.light = lighting(this.gl, surfaces, this.finish, old.combat || combat);
     this.gl.deleteProgram(old.program);
   }
   private once(name: string, task: () => Promise<void>) {
@@ -292,6 +297,15 @@ class Library {
     return results.find((r) => r.status === "rejected");
   }
 }
+// The hunter stores red and cyan visor lights on separate joints.
+// A standalone machine portrait needs the same visibility mask as
+// the board, even though it never takes damage in that view.
+export function needsCombatShader(mode: Mode, packs: ReadonlySet<string>) {
+  if (mode === "board" || mode === "brief") return true;
+  for (const pack of packs) if (isMachine(pack)) return true;
+  return false;
+}
+
 const catalogs = new WeakMap<GL, Library>();
 export function library(gl: GL, packs: ReadonlySet<string>, mode: Mode, finish = "") {
   // The signature file carries the Solo's original head. Any selection
@@ -301,11 +315,12 @@ export function library(gl: GL, packs: ReadonlySet<string>, mode: Mode, finish =
     : mode === "portrait" && !packs.has("signature")
       ? "portrait"
       : "mixed";
+  const combat = needsCombatShader(mode, packs);
   let store = catalogs.get(gl);
   if (!store) {
-    store = new Library(gl, kind, finish);
+    store = new Library(gl, kind, finish, combat);
     catalogs.set(gl, store);
     gl.canvas.addEventListener("webglcontextlost", () => catalogs.delete(gl), { once: true });
-  } else store.include(kind);
+  } else store.include(kind, combat);
   return store;
 }
