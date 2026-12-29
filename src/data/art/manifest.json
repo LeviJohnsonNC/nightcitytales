@@ -5709,6 +5709,16 @@
       "alt": "Color Shift art",
       "focalPoint": [0.5, 0.5]
     },
+    "cyberware.cyberarm": {
+      "src": "/images/cyberware/cyberarm.webp",
+      "alt": "Cyberarm art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.cyberaudio_suite": {
+      "src": "/images/cyberware/cyberaudio_suite.webp",
+      "alt": "Cyberaudio Suite art",
+      "focalPoint": [0.5, 0.5]
+    },
     "cyberware.cybereye": {
       "src": "/images/cyberware/cybereye.webp",
       "alt": "Cybereye art",
@@ -5792,6 +5802,11 @@
     "cyberware.skill_chip": {
       "src": "/images/cyberware/skill_chip.webp",
       "alt": "Skill Chip art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.skin_weave": {
+      "src": "/images/cyberware/skin_weave.webp",
+      "alt": "Skin Weave art",
       "focalPoint": [0.5, 0.5]
     },
     "cyberware.skinwatch": {
