@@ -255,7 +255,9 @@ export function fittedRest(
     case "personal": {
       // A personal likeness may have any Role or wardrobe. Retain their
       // chosen stance and clearance around the rig, including a sidearm.
-      row[AT.head + 1]! -= 8.6 + rise * 1.16;
+      // Keep the gaze near eye level so the jaw rests in front of
+      // the throat instead of lifting away from it.
+      row[AT.head + 1]! -= 1.4 + rise * 1.16;
       if (p.role === "solo" && clear) {
         row[AT.hip]! += 0.056;
         row[AT.hipYaw] = 8;

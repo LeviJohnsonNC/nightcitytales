@@ -430,6 +430,24 @@ function rest(row: Row, p: Bearing, shift: number) {
       moveHand(row, AT.left, [hip - 0.273 - (p.waist ?? 0), 0.061 + shift, 0.925], free);
       continue;
     }
+    // A Tech without tools rests the fingertips just below the buckle.
+    // Follow the waist as the hips sway and leave the padded target for kit.
+    if (
+      key === "left" &&
+      p.role === "tech" &&
+      p.waist !== undefined &&
+      free === 1 &&
+      !p.beltRig &&
+      !p.injury
+    ) {
+      moveHand(
+        row,
+        AT.left,
+        [hip - 0.15 - 0.64 * p.waist, 0.12 + 0.5 * p.waist, row[AT.hip + 2]! + 0.082],
+        free,
+      );
+      continue;
+    }
     const handX = hip * (Math.abs(x) < 0.22 ? 1 : 0.65) + x;
     moveHand(row, AT[key], [handX, y + shift * 0.16, z + row[AT.hip + 2]!], free);
   }

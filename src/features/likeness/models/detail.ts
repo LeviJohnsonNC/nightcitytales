@@ -69,6 +69,17 @@ vec3 scalpHair(vec3 base,vec3 p){
   float density=mix(.84,.39,shortCut);
   density+=shortCut*(.54*smoothstep(3.,36.,d)+.045*gauss(d-6.,4.));
   vec3 tint=paint[3];
+  if(cut==9.){
+    // A shaved temple under the high bun. Diffuse stubble follows the
+    // wearer’s skin all the way down to the nape, even with a bright dye.
+    float rear=1.-smoothstep(-93.,-12.,p.y);
+    float rise=d+9.*side+13.*rear-6.*side*gauss(p.y-33.,16.);
+    float cover=smoothstep(-4.,22.,rise+seed*6.);
+    float grit=hash2(floor(p.zy*1.6+.42*p.x));
+    float hair=sat(.17+.61*cover+.21*seed+.12*(grit-.57));
+    vec3 roots=mix(vec3(.052,.032,.04),paint[3],.067+.026*grit);
+    return mix(base*(1.-.14*above),roots,hair*smoothstep(-11.,13.,rise+seed*4.));
+  }
   if(cut==7.&&style.w>0.){
     // Between the feed-in rows the actual scalp shows through. Dark,
     // short roots at the nape lengthen as the plaits reach the band.

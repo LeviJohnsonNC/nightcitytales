@@ -190,7 +190,8 @@ for (const [where, warning] of [
     await expect(page.getByText(warning)).toBeVisible({ timeout: 30_000 });
     await page.getByRole("button", { name: /End turn/ }).click();
     await page.keyboard.down(" ");
-    await expect(page.getByText(/Round\s*2/)).toBeVisible({ timeout: 120_000 });
+    // The live region repeats the round in a longer turn announcement.
+    await expect(page.getByText("Round 2", { exact: true })).toBeVisible({ timeout: 120_000 });
     await expect(page.getByText("2 actions")).toBeVisible({ timeout: 60_000 });
     expect(wrong).toEqual([]);
   });

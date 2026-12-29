@@ -28,11 +28,16 @@ export const MATERIALS = {
   field: [0.239, 0.093, "long", "cargo"],
   formal: [0.166, 0.038, "long", "pressed"],
   ribbed: [0.204, 0.019, "bare", "plain"],
-  clubber: [0.195, 0.164, "bare", "slim"],
+  clubber: [0.195, 0.052, "bare", "slim"],
   hoodie: [0.224, 0.025, "long", "plain"],
   shell: [0.202, 0.119, "long", "slim"],
 } as const;
 export type Pattern = keyof typeof MATERIALS;
+// The baker folds these collars over an inner lining. Keep the matching
+// shadow inside the same four neck openings when the head turns.
+export function hasStand(cut: Pattern) {
+  return cut === "clubber" || cut === "field" || cut === "shell" || cut === "splice";
+}
 // Pattern-specific pigment masks in the cloth shader. Most pieces use
 // the ordinary fabric, thread and hardware mapping.
 const pigments: Partial<Record<Pattern, number>> = {
@@ -49,6 +54,7 @@ const pigments: Partial<Record<Pattern, number>> = {
   outlaw: 10,
   duster: 11,
   ribbed: 12,
+  clubber: 13,
 };
 export type Wear = Look["wear"] | Equipment["layer"];
 export const cuts = {
@@ -178,7 +184,11 @@ export function garment(
       parts.add("belt");
     for (const side of ["L", "R"] as const) {
       const metal = side === "L" ? metalL : metalR;
-      if (length === "bare" || length === "short") parts.add((metal ? "bionic" : "bare") + side);
+      if (length === "bare" || length === "short") {
+        const arm = metal ? "bionic" : "bare";
+        parts.add(arm + side);
+        if (length === "bare") parts.add(arm + "-shoulder" + side);
+      }
       if (length !== "bare") {
         parts.add("upper-" + cut + side);
         if (cut === "worker" && rolled) parts.add("fold-" + cut + side);
@@ -189,6 +199,7 @@ export function garment(
   return {
     trousers,
     shoes,
+    highCollar: hasStand(cut),
     cloth: cut === "moto" ? "hide" : cut,
     fabric: new Float32Array([middle, gloss, Number(length === "bare"), pigments[cut] ?? 0]),
   };

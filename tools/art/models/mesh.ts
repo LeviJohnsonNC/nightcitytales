@@ -82,6 +82,8 @@ export class Sculpt {
   remount: ((name: string) => string | undefined) | undefined;
   cast = true;
   detail = false;
+  /** A compound part can share one deformation across all its trims. */
+  flex: ((point: V) => Vertex["flex"]) | undefined;
   get vertices() {
     return new Float32Array(this.data);
   }
@@ -156,7 +158,10 @@ export class Sculpt {
         const [u, v, s = u, z = v, k = 0] = uv;
         // One direction for the short cross section of each ribbon.
         // A thread only a single quad wide still uses its native tangent.
-        const strand = finish === "strand" && cols > 1 && (!this.room || cols > 8);
+        // The pinned bun has a directional sheen even on the low tier.
+        // Derivatives across two quads would light a whole flat stripe.
+        const strand =
+          finish === "strand" && cols > 1 && (!this.room || cols > 8 || name === "hair-bun");
         const lane = cols > 7 ? x : Math.floor(cols / 2);
         const motion = strand
           ? fibreAxis(sub(p(lane, y + 1), p(lane, y - 1)))
@@ -174,7 +179,7 @@ export class Sculpt {
           BONES.indexOf(a),
           BONES.indexOf(b),
           clamp(t),
-          ...(point.flex ?? [-1, 0, 0, 0]),
+          ...(point.flex ?? this.flex?.(point.p) ?? [-1, 0, 0, 0]),
           ...motion,
         );
         if (y === rows || x === cols) continue;

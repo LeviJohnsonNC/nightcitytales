@@ -5,9 +5,24 @@ import { edge } from "./waves";
 
 /** Pull each lock from the actual nape to the tie. Ponytails and
  * wrapped buns have different fasteners but the same line of tension. */
-export function gather(m: Sculpt, knot: V, rand: () => number, streaks = false) {
+export function gather(
+  m: Sculpt,
+  knot: V,
+  rand: () => number,
+  style: "updo" | "bun" | "ponytail" = "updo",
+) {
+  const high = style === "bun";
   const hairline = (a: number) => {
     const c = Math.cos(a);
+    // Leave a little of the short undercut in view along the temples.
+    if (high)
+      return (
+        196 +
+        12 * bell(a, 0.244) +
+        71 * smooth(0.87, 0.14, c) +
+        179 * smooth(0.12, -0.97, c) +
+        4 * Math.sin(a * 9)
+      );
     const rear = lerp(315, 506, smooth(0.09, -0.98, c)) - 16 * bell(Math.abs(a) - 2.14, 0.35);
     return (
       lerp(line(a) - 10 - 13 * bell(a + 0.51, 0.22), rear, smooth(0.28, -0.29, c)) +
@@ -17,7 +32,7 @@ export function gather(m: Sculpt, knot: V, rand: () => number, streaks = false) 
   };
   cap(m, "straight", 4.12, hairline, 0.31);
   edge(m, hairline, 492, Math.PI);
-  const locks = 88;
+  const locks = high ? 69 : 88;
   for (let i = 0; i < locks * 2; i++) {
     const fine = i >= locks;
     m.detail = fine;
@@ -26,14 +41,18 @@ export function gather(m: Sculpt, knot: V, rand: () => number, streaks = false) 
       c = Math.cos(a),
       back = smooth(0.5, -0.7, c);
     const row = hairline(a) - rand() * 10;
+    // The two sides of the part are laid over the front separately.
+    if (high && Math.abs(a) < 1.63) continue;
     const off = rand();
     // Sweep inward around the back, letting wisps cross the larger locks.
-    const pull = 0.37 * s + 0.115 * Math.sin(6 * a) + 0.041 * Math.cos(14 * a) + 0.17 * (off - 0.5);
+    const pull = high
+      ? 0.33 * s + 0.047 * Math.sin(4 * a) + 0.076 * off
+      : 0.37 * s + 0.115 * Math.sin(6 * a) + 0.041 * Math.cos(14 * a) + 0.17 * (off - 0.5);
     const path = spline(
-      above(a, row + 2, -2),
+      above(a, row + 2, high ? -4.1 : -2),
       above(a + 0.02 + pull * 0.077, row - 24, 0.96 + 2.93 * off),
       above(a + 0.065 + pull * 0.73, row * 0.74, 4.3 + off * 6),
-      above(a + 0.16 + pull * 1.31, row * 0.41 + 22, 6.4 + off * 8.7),
+      above(a + (high ? 0 : 0.16) + pull * 1.31, row * 0.41 + 22, (high ? 2.5 : 6.4) + off * 8.7),
       [s * (62 - 10 * back) + off * 6, 42 * c - 16 - 57 * back, 1777 + 24 * c + 6 * off],
       [s * 38 - 3, 26 * c - 49 - 25 * back, 1787 + 16 * c],
       add(knot, [s * 16, 13 * c, -9]),
@@ -45,7 +64,7 @@ export function gather(m: Sculpt, knot: V, rand: () => number, streaks = false) 
       fine ? 0.13 + rand() * 0.41 : 1.96 + rand() * 3.86,
       "straight",
       rand(),
-      streaks && i % 9 === 0 ? 0.79 : 0,
+      style !== "updo" && i % 9 === 0 ? 0.79 : 0,
       0.41,
       [0, 0, 1],
       24,

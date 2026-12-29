@@ -79,9 +79,16 @@ export const FINISH = {
   carbon: 75,
   cornea: 76,
   satin: 77,
+  belting: 78,
+  brushed: 79,
 } as const;
 export type Finish = keyof typeof FINISH;
 
+// A negative flex value keeps a collar out of the facial and finger
+// channels. Its two heights are in millimetres relative to the yoke.
+export const COLLAR_FLEX = -2;
+// Corrective shoulder shape for a reach across the chest, in mm.
+export const SHOULDER_FLEX = -3;
 export const STRIDE = 32;
 export const MAGIC = 0x014d434e; // NCM 1
 export type Piece = {

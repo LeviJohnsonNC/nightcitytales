@@ -33,6 +33,69 @@ vec3 ribbed(vec2 uv){
   vec3 yarn=mix(vec3(.096,.092,.113),paint[6],.32);
   return yarn*(.9+separate*(.49*(knit-.35)+.26*loops));
 }
+// An uninterrupted piece of hide below the shoulder strap on the back
+// of the jacket. Sample it in millimetres across both garment and belts.
+float hideGrain(vec2 p){
+  vec2 size=vec2(87.,222.)/vec2(1774.,887.);
+  vec2 cell=vec2(p.x+.27*p.y,p.y-.27*p.x)*vec2(.0167,.0067);
+  vec2 f=abs(fract(cell)-.5)*2.;
+  vec3 hideSample=textureGrad(hide,vec2(1221./1774.,448./887.)+f*size,
+      dFdx(cell)*size*1.44,dFdy(cell)*size*1.44).rgb;
+  float l=dot(hideSample,vec3(.28,.63,.09));
+  float grain=hash2(floor(p*2.02))-.5;
+  return 1.+(l-.164)*2.03+.185*grain;
+}
+vec3 belting(vec4 uv,float wear,inout float shine){
+  vec2 p=uv.xy;
+  float grain=hideGrain(p);
+  float rim=0.;
+  float thread=0.;
+  if(uv.z>0.){
+    float edge=min(p.y,uv.z-p.y);
+    float detail=1.-smoothstep(.85,4.6,max(fwidth(p.x),fwidth(p.y)));
+    float holes=band(edge,2.19,1.12);
+    float stitch=band(fract(.245*p.x),.5,.48);
+    thread=detail*band(edge,2.26,.61)*stitch;
+    rim=.23*band(edge,.74,1.29)-.41*holes*detail;
+  }
+  vec3 tint=mix(vec3(.049,.042,.061),paint[5],uv.w*.0083);
+  vec3 strap=tint*(.87+rim)*grain;
+  shine=(.018+.034*wear)*grain;
+  return strap+.062*wear*grain+vec3(.228,.157,.133)*thread;
+}
+vec3 brushed(vec2 uv,float wear,inout float shine){
+  float grain=hideGrain(uv*.83);
+  float flecks=hash2(floor(uv*1.58))-.5;
+  vec2 line=vec2(.4*uv.x,uv.y*3.21+.046*uv.x);
+  float streak=(hash2(floor(line))-.5)*(1.-smoothstep(1.6,4.2,fwidth(line.y)));
+  vec3 nickel=mix(vec3(.081,.073,.088),vec3(.442,.416,.384),wear);
+  shine=.111+.13*wear;
+  return nickel*(.63+.42*grain+.16*streak+.26*flecks);
+}
+vec3 vest(vec4 uv,float by,vec3 tex,float l) {
+  float grain=hideGrain(mix(uv.xy,uv.zw,by)*.66);
+  float tape=smoothstep(.075,.29,tex.r-tex.b)*smoothstep(.039,.184,tex.r-tex.g);
+  float zip=1.-smoothstep(6.,11.,abs(uv.x-446.));
+  vec2 keeper=abs(uv.xy-vec2(446.,143.));
+  // The metal loop is now a separate part. Continue plain hide below
+  // that footprint, with a narrow shadow just beyond the mounted plate.
+  float clasp=(1.-smoothstep(65.,81.,keeper.x))*(1.-smoothstep(44.,55.,keeper.y))*(1.-by);
+  float steel=zip*(1.-clasp)*(1.-by);
+  tape*=1.-max(clasp,(1.-smoothstep(160.,195.,uv.y))*(1.-by));
+  l=mix(l,.121,clasp);
+  tex=mix(tex,vec3(l),clasp);
+  // The panels take dye. Keep a neutral cut edge on the clasp and
+  // zipper and let the tape pick up only the selected trim.
+  float fold=.19+.89*pow(max(.01,l/fabric.x),.89);
+  fold=mix(fold,1.+(fold-1.)*.41,smoothstep(1.,2.1,fold));
+  vec3 dye=mix(vec3(.044,.035,.056),paint[5]*vec3(.987,.908,.807),.264);
+  vec3 cloth=mix(dye*fold,tex*.82,.24)*grain;
+  cloth+=vec3(.022,.012,.017)*grain;
+  cloth=mix(cloth,tex*.792,steel);
+  float shade=gauss(bound.z-1456.,21.)*gauss(bound.x,53.);
+  cloth*=1.-.54*shade*(1.-by);
+  return mix(cloth,paint[8]*(.49+.49*tex.r),tape);
+}
 vec3 cutCloth(vec4 uv,float by){
   vec3 tex=swatch(clothMap,vec2(1774,887),uv,by);
   if(fabric.w==6.){
@@ -44,6 +107,7 @@ vec3 cutCloth(vec4 uv,float by){
     tex=mix(tex,thread,limit.x*limit.y*(1.-by));
   }
   float l=dot(tex,vec3(.24,.64,.12));
+  if(fabric.w==13.)return vest(uv,by,tex,l);
   // Protect contrast stitching, watch chains, black waistcoats and
   // ivory racing stripes. Keep the dye on the intended fabric layer.
   if(fabric.w>0.&&fabric.w<6.){

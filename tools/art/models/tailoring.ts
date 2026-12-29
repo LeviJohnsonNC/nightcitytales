@@ -103,7 +103,7 @@ export function tailoring(m: Sculpt, cut: Cut, body: Surface) {
           pipe(m, (t) => front(0.53 + t * 0.128, d * 272 + 32, 7), "nickel", 1.96, 6);
       }
     }
-    if (cut === "clubber" || cut === "satin" || cut === "ribbed" || cut === "jersey") {
+    if (cut === "satin" || cut === "ribbed" || cut === "jersey") {
       // Reflective panel seams run from the armhole to the hip.
       const line = (t: number, h: number) =>
         front(0.89 + 0.132 * Math.sin(t * 5.62), lerp(161, 433, t), h + 2.7);

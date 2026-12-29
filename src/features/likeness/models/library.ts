@@ -1,6 +1,6 @@
 import { elementBlocks, type Model, type Piece, readModel, STRIDE } from "./format";
 import { isBoardFile, needsFittings } from "./packs";
-import { vertex, fragment } from "./material";
+import { vertex, fragment, type Lighting, needsEquipment } from "./material";
 import { type Mode, compactSheet, ROOM_WIDTH, ROOM_HEIGHT } from "./room";
 
 const root = "/images/people/models/";
@@ -102,13 +102,13 @@ class Shapes {
   }
 }
 
-function lighting(gl: GL, mixed: boolean, finish: string) {
+function lighting(gl: GL, kind: Lighting, finish: string) {
   const program = gl.createProgram();
-  for (const [kind, code] of [
-    [gl.VERTEX_SHADER, vertex(mixed)],
-    [gl.FRAGMENT_SHADER, fragment(mixed, finish)],
+  for (const [stage, code] of [
+    [gl.VERTEX_SHADER, vertex(kind)],
+    [gl.FRAGMENT_SHADER, fragment(kind, finish)],
   ] as const) {
-    const shader = gl.createShader(kind)!;
+    const shader = gl.createShader(stage)!;
     gl.shaderSource(shader, code);
     gl.compileShader(shader);
     if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS))
@@ -125,7 +125,7 @@ function lighting(gl: GL, mixed: boolean, finish: string) {
     return locations.get(name)!;
   };
 
-  return { program, u, mixed };
+  return { program, u, kind };
 }
 
 async function decode(path: string) {
@@ -183,10 +183,20 @@ class Library {
   readonly detail = new Shapes();
   constructor(
     private gl: GL,
-    mixed: boolean,
-    readonly finish: string,
+    kind: Lighting,
+    private readonly finish: string,
   ) {
-    this.light = lighting(gl, mixed, finish);
+    this.light = lighting(gl, kind, finish);
+  }
+  /** A visitor, new outfit or new piece of gear can require both kinds of
+   * head or the full set of finishes. Upgrade at most once per context.
+   * Compile before installing the new meshes so failures leave the current
+   * program and the old portrait intact. */
+  include(kind: Lighting) {
+    const old = this.light;
+    if (old.kind === "mixed" || old.kind === kind) return;
+    this.light = lighting(this.gl, "mixed", this.finish);
+    this.gl.deleteProgram(old.program);
   }
   private once(name: string, task: () => Promise<void>) {
     let pending = this.calls.get(name);
@@ -225,6 +235,8 @@ class Library {
         this.once(id + ".bin", async () => {
           const shape = await file(id);
           if (this.gl.isContextLost()) throw Error("Character context lost");
+          if (this.light.kind === "portrait" && needsEquipment(shape.vertices))
+            this.include("mixed");
           (isBoardFile(id) ? this.board : this.detail).add(this.gl, id, shape);
         }),
       );
@@ -236,19 +248,19 @@ class Library {
   }
 }
 const catalogs = new WeakMap<GL, Library>();
-export function library(gl: GL, packs: ReadonlySet<string>, finish = "") {
+export function library(gl: GL, packs: ReadonlySet<string>, mode: Mode, finish = "") {
+  // The signature file carries the Solo's original head. Any selection
+  // that could mix it with a fitted face must keep both branches.
+  const kind: Lighting = !needsFittings(packs)
+    ? "standard"
+    : mode === "portrait" && !packs.has("signature")
+      ? "portrait"
+      : "mixed";
   let store = catalogs.get(gl);
   if (!store) {
-    store = new Library(gl, needsFittings(packs), finish);
+    store = new Library(gl, kind, finish);
     catalogs.set(gl, store);
     gl.canvas.addEventListener("webglcontextlost", () => catalogs.delete(gl), { once: true });
-  } else if (!store.light.mixed && needsFittings(packs)) {
-    // A fitted visitor or a wardrobe edit can arrive after the first
-    // load. Upgrade once, before their meshes are installed. Compile
-    // first so an error leaves the current program intact.
-    const old = store.light;
-    store.light = lighting(gl, true, store.finish);
-    gl.deleteProgram(old.program);
-  }
+  } else store.include(kind);
   return store;
 }

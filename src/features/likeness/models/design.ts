@@ -127,7 +127,10 @@ function fromHead(look: Look, pattern: ReturnType<typeof headOf>, lit: boolean):
 const rgb = (c: string) => hex(c).map((n) => n / 255);
 // Where this style leaves stubble on the shaved side, or casts a
 // shadow on the forehead. The authored Solo carries his own hairline.
-function hairline(style: string) {
+function hairline(style: string, surfaces: Set<string>) {
+  // The shared high bun has a close undercut. Keep Sterling’s fitted
+  // updo, the longer knot and the ponytail on their own hairlines.
+  if (surfaces.has("hair-bun")) return 9;
   if (style === "fade" || style === "spikes") return 1;
   if (style === "mohawk") return 2;
   if (style === "fall") return 3;
@@ -368,7 +371,7 @@ function cut(look: Look) {
           ? mirror
             ? 3
             : 4
-          : hairline(style),
+          : hairline(style, surfaces),
     ]),
     hair: new Float32Array([
       f.length === "shorter" ? -1 : f.length === "longer" ? 1 : 0,

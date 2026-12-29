@@ -50,7 +50,18 @@ async function open(page: Page, path: string) {
   // Use a still scene for repeatable checks. The motion lifecycle is tested separately.
   await page.emulateMedia({ reducedMotion: "reduce" });
   const response = await page.goto(path, { waitUntil: "load" });
-  await page.waitForLoadState("networkidle").catch(() => {});
+  if (path === "/test-create") {
+    // The radio can hold a media request open long after the creator is
+    // usable. Check the actual choices and their artwork before measuring.
+    const choices = page.getByRole("group", { name: "Fixers" }).getByRole("button");
+    await expect(choices).toHaveCount(3);
+    await page.evaluate(async () => {
+      await Promise.all([
+        document.fonts.ready,
+        ...Array.from(document.images, (img) => img.decode()),
+      ]);
+    });
+  } else await page.waitForLoadState("networkidle").catch(() => {});
   return { response, pageErrors, failed };
 }
 

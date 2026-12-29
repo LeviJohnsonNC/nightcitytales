@@ -9,6 +9,7 @@ import { inMirror } from "../style";
 import { AS_WORN } from "@/engine/homeRoom/wardrobe";
 import { design } from "../models/design";
 import { FINISH, readModel, STRIDE, type Model } from "../models/format";
+import { needsEquipment } from "../models/material";
 import { boardFile, detailFile, needsFittings } from "../models/packs";
 import { fittedPiece, SITTINGS } from "../models/sittings";
 
@@ -41,6 +42,41 @@ describe("paired portrait fittings", () => {
         expect(needsFittings(new Set([...standard, ...extra]))).toBe(true);
       }
     }
+  });
+  it("can light a fitted sitting without the equipment branches until the first piece needs one", () => {
+    for (const id of [
+      "detail",
+      "fitted-sol",
+      "fitted-koa",
+      "footwear",
+      "clubber",
+      "evening",
+      "ties",
+    ])
+      expect(needsEquipment(file(id).vertices), id).toBe(false);
+    for (const id of [
+      "board",
+      "thing-drone",
+      "thing-hunter",
+      "thing-turret",
+      "cyberlegs",
+      "vest-kevlar",
+      "guards",
+      "visors",
+      "faceplates",
+      "hats",
+      "loadout",
+      "spectacles",
+    ])
+      expect(needsEquipment(file(id).vertices), id).toBe(true);
+    // A shared file can contain skin, a garment and just one optional
+    // finish at the very end. Ignore the rest of the packed attributes.
+    const vertices = new Uint8Array(3 * STRIDE).fill(FINISH.vest);
+    for (const [i, id] of [FINISH.skin, FINISH.fabric, FINISH.belting].entries())
+      vertices[i * STRIDE + 22] = id;
+    expect(needsEquipment(vertices)).toBe(false);
+    vertices[2 * STRIDE + 22] = FINISH.titanium;
+    expect(needsEquipment(vertices)).toBe(true);
   });
   it("loads only the worn cut and fits each board look inside the pilot's shared body budget", () => {
     const pilotBoard = 1_504_416;
@@ -164,6 +200,7 @@ describe("paired portrait fittings", () => {
       }),
     );
     expect(custom.surfaces).toContain("hair-bun");
+    expect(custom.marks[15]).not.toBe(sterling.marks[15]);
     expect(custom.surfaces).toContain("fitted-kaia-beard-goatee");
     expect(custom.marks[3]).toBe(0);
     expect([...custom.surfaces].some((s) => s.includes("canyon") || s.includes("ren-"))).toBe(

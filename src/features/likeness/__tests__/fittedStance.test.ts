@@ -53,6 +53,11 @@ const fitted = (presence: (typeof directed)[number]): Bearing => ({
   presence,
 });
 describe("stance and handoff for the fitted cast", () => {
+  it("keeps a personal Tech's eyes level at rest", () => {
+    const tech: Bearing = { ...bearing("tech", undefined, "steady"), presence: "personal" };
+    for (const still of [true, false])
+      expect(Math.abs(idle(tech, 0, still)[AT.head + 1]!)).toBeLessThan(4);
+  });
   it.each(directed)(
     "keeps %s planted from rest through the personal gesture, with an independent still pose",
     (id) => {
@@ -138,6 +143,30 @@ describe("stance and handoff for the fitted cast", () => {
       expect(guard(injured, 1, "ready"), id).toEqual(
         guard({ ...original, injury: "arm" }, 1, "ready"),
       );
+    }
+  });
+  it("brings the Tech's free hand in to the belt without moving kit, injury or gesture targets", () => {
+    const base = bearing("tech", undefined, "steady");
+    const standard = { ...base, waist: 0 };
+    const fitted = { ...standard, presence: "personal" as const };
+    const left = (person: Bearing, t = 0) => idle(person, t).slice(AT.left, AT.left + 3);
+    const rest = left(fitted);
+    expect(rest[1]).toBeLessThan(left(base)[1]! - 0.025);
+    expect(left({ ...fitted, waist: -0.016 })[1]).toBeLessThan(rest[1]!);
+    expect(left({ ...fitted, waist: 0.034 })[1]).toBeGreaterThan(rest[1]!);
+    expect(left(fitted, 3)).toEqual(left(base, 3));
+    for (const kit of [
+      { beltRig: true },
+      { toolRoll: true },
+      { load: 0.4 },
+      { coat: true },
+      { injury: "leg" as const },
+      { injury: "arm" as const },
+    ]) {
+      expect(left({ ...fitted, ...kit })).toEqual(left({ ...base, ...kit }));
+    }
+    for (const t of [0, 1, 2.4, 7]) {
+      expect(left(standard, t)).toEqual(left(fitted, t));
     }
   });
   it("carries the player's role and attitude through a change of clothes", () => {

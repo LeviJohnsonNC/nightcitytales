@@ -113,7 +113,7 @@ export class Stage {
   }
   /** One frame of them from the chest up, for the camera over the door. */
   shot(width: number, height: number): HTMLCanvasElement {
-    const { canvas, angle, close, still } = this;
+    const { canvas } = this;
     const [w, h] = [canvas.width, canvas.height];
     const print = document.createElement("canvas");
     [print.width, print.height] = [width, height];
@@ -121,8 +121,9 @@ export class Stage {
     this.view.view(24, true, this.light, true);
     print.getContext("2d")!.drawImage(canvas, 0, 0);
     [canvas.width, canvas.height] = [w, h];
-    [this.angle, this.close, this.still] = [angle, close, still];
-    this.look();
+    // A restored file can request both prints offscreen. Only redraw
+    // the mirror if it is actually open. Figure sets the view on mount.
+    if (canvas.isConnected) this.look();
     return print;
   }
   dispose() {
