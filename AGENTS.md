@@ -133,7 +133,10 @@ debts and favours in `people_remember` rows, read back by `tonight.ts` ([how](do
 who remember"). The model says what was said; the engine decides whether it counts, when it is due and
 what breaking it costs, and disposition stays the only feeling dial. Never add a second one. A person
 met by chance is a `campaign_npcs` row with `data.met` (`acquaintanceOf`): not one of the six, no
-dossier, and left out of anything that reads the cast by role. It never sets an amount: prices come off the venue's menu,
+dossier, and left out of anything that reads the cast by role. How far the player and somebody have come is `engine/closer.ts` over `people-closer.json` (`houseRule: true`), measured by
+`campaign/closer.ts` off rows that are there anyway and written once (`grew_closer`); what a trusted friend does once a week is
+`life/friendOps.ts` ([how](docs/one-gm.md), "Somebody who trusts them"). It is a count of things that happened, not a feeling, the GM
+never gives it out, and no number of it is shown. It never sets an amount: prices come off the venue's menu,
 or the everyday list elsewhere; what the player pays is a figure they typed; and what a
 won roll turns up, who resists it and how long it took are `engine/lifeGm.ts` over
 `life-gm.json` (`houseRule: true`). A roll states what winning and losing mean

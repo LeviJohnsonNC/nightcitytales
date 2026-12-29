@@ -716,6 +716,8 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
   });
 
   const met = [...new Set(turn.met.flatMap((who) => among(ask.contacts, who)?.id ?? []))];
+  const phoned = [among(known, turn.call)?.id, ask.onTheLine];
+  const beside = met.filter((id) => !phoned.includes(id));
   // The bartender still has the bartender's face once they are a friend.
   const friendly = ask.contacts.flatMap(({ id, name, alsoId }) =>
     alsoId && met.includes(id) ? [{ id: alsoId, gender: "" as const, name }] : [],
@@ -754,6 +756,7 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
       ...threatFrom(ask, turn, fight, nameOf),
       ...(fight && { fight }),
       ...(room && { room }),
+      ...(beside.length && !trip && { with: beside }),
       where: short(turn.where, 80),
       view: sceneView(ask, turn, room, !!trip),
     },

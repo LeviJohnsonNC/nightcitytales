@@ -13,6 +13,7 @@ import { NpcName } from "@/features/cast/NpcName";
 import { THEN_AND_NOW_EVENTS, thenAndNow, type ClimbSection } from "@/features/campaign/thenAndNow";
 import { listCampaignEventsOfTypes } from "@/lib/backend";
 import { DockTile } from "./hud/DockTile";
+import { dispositionBand } from "./hud/hudModel";
 import { ScrollText } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { getFaction, isFactionId, standingBand } from "@/engine";
@@ -194,7 +195,7 @@ export function RecordSheet({
                 <Row
                   key={npc.id}
                   label={<NpcName name={npc.name} />}
-                  value={npc.disposition > 0 ? `+${npc.disposition}` : `${npc.disposition}`}
+                  value={dispositionBand(npc.disposition).label}
                   {...(npc.disposition <= -2
                     ? { tone: "bad" as const }
                     : npc.disposition >= 2

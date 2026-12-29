@@ -42,7 +42,7 @@ import {
   type SituationUpsert,
 } from "@/lib/backend";
 import { logOpenOracle } from "./oracles";
-import { arcPeopleFor, overdueFoe, saveFiredBeat, situationForBeat } from "./arcs";
+import { arcPeopleFor, dueForSure, overdueFoe, saveFiredBeat, situationForBeat } from "./arcs";
 import { acquaintanceOf, rememberDay } from "./people";
 
 /** The last in-world day the world was allowed to move. */
@@ -238,11 +238,14 @@ export async function runWorldTick(input: WorldTickInput): Promise<WorldTickResu
   const busy = !!decision.person?.grudgeDue;
   // Somebody who said they were coming comes, whatever the roll said.
   const foe = busy ? null : overdueFoe(input.npcs, input.campaignId, input.day);
-  const fired = foe
-    ? fireBeat(foe, input.day)
-    : somebodyMoves(decision.roll) && !busy
-      ? dueArcBeat(arcPeopleFor(input.npcs, input.campaignId), input.day)
-      : null;
+  // And a friend's trouble comes on its day.
+  const sure = busy || foe ? null : dueForSure(input.npcs, input.campaignId, input.day);
+  const fired =
+    (foe ?? sure)
+      ? fireBeat((foe ?? sure)!, input.day)
+      : somebodyMoves(decision.roll) && !busy
+        ? dueArcBeat(arcPeopleFor(input.npcs, input.campaignId), input.day)
+        : null;
   // A day the player named with somebody is that day, whatever the roll said, and the one
   // person in touch is them. A favour nobody put a day on waits behind a story.
   const matter = await rememberDay({
