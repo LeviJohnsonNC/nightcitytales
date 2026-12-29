@@ -1,3 +1,4 @@
+import { belt } from "./belt";
 import { webbing } from "./webbing";
 import { arms } from "./arms";
 import { add, mix, sub, cross, unit, mul, type V } from "@/features/play/people/frames";
@@ -418,57 +419,6 @@ function front(m: Sculpt) {
     add(web(u, 0.403 + 0.211 * t + 0.16 * (u - 0.5)).p, [0, 3, 0]);
   for (const t of [0, 1]) m.tube("frame", 7, 9, (u) => keeper(u, t), 2.08);
   for (const u of [0.075, 0.925]) m.tube("frame", 7, 9, (t) => keeper(u, t), 2.18);
-}
-function belt(m: Sculpt) {
-  m.joint = "pelvis";
-  m.ring("jacket", 72, 12, (a, t) => {
-    const s = Math.sin(a),
-      c = Math.cos(a);
-    const y = lerp(414, 450, t);
-    const r = 1 - 0.043 * (bell(t, 0.07) + bell(t - 1, 0.07));
-    return {
-      p: [s * 168 * r, spow(c, 0.73) * 126 * r - 5, height(y)],
-      uv: [
-        448 - s * 211,
-        lerp(807, 864, t),
-        1329 + s * 198,
-        lerp(835, 869, t),
-        smooth(0.08, -0.08, c),
-      ],
-      occlusion: 0.89,
-    };
-  });
-  const frame = (t: number): V => {
-    const a = t * 2 * Math.PI;
-    return [spow(Math.sin(a), 0.26) * 31, 124, height(433) + spow(Math.cos(a), 0.26) * 26];
-  };
-  m.tube("frame", 10, 56, frame, 4.5);
-  m.tube(
-    "bright",
-    6,
-    44,
-    (t) => add(frame(t), [0, 3.54, 0]),
-    1.53,
-    () => ({ uv: [920, 289] }),
-  );
-  m.tube("frame", 8, 5, (t) => [lerp(31, 1, t), 128, height(433)], 2.75);
-  for (const s of [1, -1])
-    m.patch(
-      "hide",
-      6,
-      10,
-      (u, t) => {
-        const x = 48 + 14 * u,
-          y = lerp(415, 452, t),
-          c = Math.sqrt(1 - (x / 91) ** 2);
-        return {
-          p: [s * width(x), c * 131 - 2 + Math.sin(Math.PI * t) * 6, height(y)],
-          uv: [303 - s * x, y],
-        };
-      },
-      false,
-      s < 0,
-    );
 }
 export function outfit(m: Sculpt) {
   m.part = "rider";

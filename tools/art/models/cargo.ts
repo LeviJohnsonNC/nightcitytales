@@ -1,6 +1,7 @@
 import type { Bone } from "@/features/play/people/bones";
-import { footwear } from "./footwear";
-import { add, mul, type V } from "@/features/play/people/frames";
+import { CUFF_FLEX } from "@/features/likeness/models/format";
+import { footwear, shaftAxis, SHAFT_HEIGHT } from "./footwear";
+import { add, mul, sub, type V } from "@/features/play/people/frames";
 import {
   Sculpt,
   section,
@@ -70,9 +71,28 @@ function weight(side: Side, y: number, inside: number): Joint {
     ? [top, lower, smooth(676, 767, y)]
     : ["pelvis", top, smooth(lerp(457, 562, inside), lerp(574, 625, inside), y)];
 }
+// The ankle and the shin point in different directions. Keep the last
+// folds of a tucked leg centred on the boot opening as they gather and
+// turn inward. On low shoes or trainers use the longer, untucked hem.
+function tuck(v: Vertex, side: Side, u: number, row: number, drop = 90): Vertex {
+  if (row <= 767) return v;
+  const a = TAU * u;
+  const s = -Math.cos(a),
+    c = Math.sin(a);
+  const width = smooth(822, 854, row);
+  const collect = bell(row - 832 + 4 * c, 6.2);
+  const h = SHAFT_HEIGHT + z(row) - z(847) + 3.9 * collect;
+  const r = lerp(61, 36, width) + 7.7 * collect;
+  const target = add(shaftAxis(side, h), [s * side * r, c * r * 1.15, 0]);
+  const t = smooth(767, 846, row);
+  const loose = smooth(768, 863, row);
+  const hem = add(v.p, [0, -0.18 * loose * drop, -drop * loose]);
+  const gathered = sub(add(v.p, mul(sub(target, v.p), t)), hem);
+  return { ...v, p: hem, flex: [CUFF_FLEX, ...gathered] };
+}
 /** The two sides share the fly and rise. Only at the inseam do the two
  * halves close into their own tubes, allowing a long stride without gaps. */
-export function trousers(side: Side, t: number, y: number): Vertex {
+export function trousers(side: Side, t: number, y: number, cargo = true): Vertex {
   const s = -Math.cos(TAU * t),
     c = Math.sin(TAU * t);
   const split = smooth(495, 562, y);
@@ -80,7 +100,18 @@ export function trousers(side: Side, t: number, y: number): Vertex {
     d = section(cut, y, 2),
     rx = section(cut, y, 3),
     ry = section(cut, y, 4);
-  const fold = bell(y - 706, 37) + 0.81 * bell(y - 816, 28) + 0.5 * bell(y - 533, 16);
+  // A shallow fan pulls out of each pocket. Continue the ridges
+  // behind the bent knee and let them die on the front stretch panel.
+  const pinched = y + side * 5.7 + 11 * s * s + 2.7 * c;
+  const ridges = (at: number, slope: number, spread: number) => {
+    const q = pinched - at - s * slope;
+    return bell(q, spread) - 0.78 * bell(q - 1.12 * spread, spread * 0.59);
+  };
+  const fan = 4.7 * ridges(492, 8, 8) + 6.4 * ridges(521, -17, 9) + 5.2 * ridges(550, 21, 11);
+  const knee =
+    (5.9 * ridges(668, 13, 10) + 7.5 * ridges(687, -13, 9) + 5.6 * ridges(720, 11, 8)) *
+    (0.7 - 0.36 * c);
+  const fold = bell(y - 706, 37) * (0.84 - 0.46 * c) + 0.97 * bell(y - 816, 31);
   const surface =
     1.5 * Math.sin(5.7 * t * TAU + 0.057 * y + side) + 1.4 * Math.cos(7 * t * TAU - 0.049 * y);
   const ripple =
@@ -89,7 +120,10 @@ export function trousers(side: Side, t: number, y: number): Vertex {
       3.2 * Math.cos(0.409 * y + 2 * c) +
       4.7 * Math.sin(0.141 * y + 1.6 * s + 0.8 * side));
   const gather = 3.8 * bell(y - 841 + 6 * c, 3.7) - 2.1 * bell(y - 848 + 6 * c, 3.1);
-  const distortion = (surface + ripple + gather) * smooth(439, 492, y) * smooth(-1, -0.56, s);
+  const distortion =
+    (surface + ripple + gather + knee + fan * smooth(-0.24, 0.54, c)) *
+    smooth(439, 492, y) *
+    smooth(-1, -0.56, s);
   const radius = lerp((x + rx) * Math.sin(Math.PI * t), x + s * rx, split);
   const reach = lerp(Math.cos(t * Math.PI), spow(c, 0.85), split);
   const fox = section(cut, y, 5),
@@ -104,7 +138,7 @@ export function trousers(side: Side, t: number, y: number): Vertex {
       side * lerp(a, b, clamp((lateral - (fox - half) * split) / lerp(fox + half, 2 * half, split)))
     );
   };
-  return {
+  const surfacePoint: Vertex = {
     p: [side * width, depth, z(y) + 0.4 * distortion],
     joint: weight(side, y, smooth(0.55, 1, -s)),
     uv: [302 - project(1), y, 791 + project(3), Math.min(y, 855), smooth(0.068, -0.068, reach)],
@@ -114,6 +148,7 @@ export function trousers(side: Side, t: number, y: number): Vertex {
       0.11 * bell(y - 538, 50) * bell(s - 0.88, 0.32) -
       0.22 * smooth(476, 436, y),
   };
+  return cargo ? tuck(surfacePoint, side, t, y) : surfacePoint;
 }
 /** The slashed hip pocket has a raised lip and a recessed opening.
  * It can receive the relaxed hand without changing hand geometry. */
@@ -123,8 +158,9 @@ function hipPocket(
   tail?: (u: number, t: number) => Vertex,
   finish: "denim" | "carbon" | "dress" | "cloth" = "cloth",
 ) {
-  const rim = (u: number, t: number): Vertex => {
-    const at = lerp(0.248, 0.535, u);
+  const leather = finish === "carbon";
+  const rim = (u: number, t: number) => {
+    const at = leather ? lerp(0.183, 0.421, u) : lerp(0.248, 0.535, u);
     const row = lerp(449, 512, u) + t * (66 - 29 * u);
     const panel = tail ? tail(at, (row - 425) / 438) : trousers(side, at, row);
     const fold = Math.sin(Math.PI * u) ** 0.56;
@@ -136,19 +172,59 @@ function hipPocket(
       flex: [9, stretch * 0.87, stretch * 0.78, 0],
       p: add(panel.p, [side * amount * lift * 0.87, amount * lift * 0.78, 3 * lift]),
       occlusion: (panel.occlusion ?? 1) - 0.14 * bell(t - 0.14, 0.045),
-    };
+    } satisfies Vertex;
   };
   m.patch(finish, 26, 12, rim, false, side < 0);
+  if (leather) {
+    // Give the zip and pull the same pocket opening and thigh weights.
+    const tape = (u: number, v: number) => {
+      const edge = rim(0.036 + 0.921 * u, 0.014 + 0.092 * v);
+      const lift = 3.82 + 1.74 * Math.sin(Math.PI * v);
+      return {
+        ...edge,
+        p: add(edge.p, [side * lift, 0.75 * lift, 0.6]),
+        uv: [(v - 0.5) * 10, 164 * u],
+      } satisfies Vertex;
+    };
+    m.patch("zipper", 22, 5, tape, false, side < 0);
+    const pull = (v: number) => {
+      const base = tape(0.077 + 0.14 * v, 0.49);
+      return {
+        ...base,
+        p: add(base.p, [3 * side, 3 + v, 0]),
+        uv: [v * 26, 0, 0, 0, 0.69] as const,
+      };
+    };
+    const top = pull(0);
+    m.stud(
+      "brushed",
+      top.p,
+      [4.8, 4.1, 5.1],
+      { joint: top.joint, flex: top.flex, uv: [0, 0, 0, 0, 0.74] },
+      7,
+    );
+    m.tube(
+      "brushed",
+      6,
+      5,
+      (t) => pull(t).p,
+      2.43,
+      (t) => {
+        const q = pull(t);
+        return { joint: q.joint, flex: q.flex, uv: q.uv };
+      },
+    );
+  }
   for (const t of [0, 0.111]) {
     m.tube(
       "rubber",
       7,
       28,
       (u) => rim(u, t).p,
-      t === 0 ? 3.9 : 1.8,
+      t === 0 ? (leather ? 2.45 : 3.9) : 1.8,
       (u) => {
         const v = rim(u, t);
-        return { joint: v.joint!, flex: v.flex! };
+        return { joint: v.joint, flex: v.flex };
       },
     );
   }
@@ -160,8 +236,8 @@ function hipPocket(
       const upper = rim(u, 0);
       return {
         p: add(upper.p, [-side * t * 12, -t * 9, t * 1.5]),
-        joint: upper.joint!,
-        flex: [9, upper.flex![1] * (1 - t), upper.flex![2] * (1 - t), 0],
+        joint: upper.joint,
+        flex: [9, upper.flex[1] * (1 - t), upper.flex[2] * (1 - t), 0],
       };
     },
     false,
@@ -349,10 +425,18 @@ export function cargo(m: Sculpt) {
       const pattern = (u: number, t: number): Vertex => {
         const y = lerp(425, length, t),
           row = lerp(425, 863, t);
-        const v = trousers(side, u, row);
+        const v = trousers(side, u, row, false);
         const [x, depth] = v.p;
         const by = v.uv![4] ?? 0;
-        const pixel = formal ? lerp(23, 1221, t) : section(register, row, snug ? 2 : 1);
+        const original = formal ? lerp(23, 1221, t) : section(register, row, snug ? 2 : 1);
+        // Leave the fly, zip and knee ribs in place. Only displace
+        // the soft folds where the leg would otherwise mirror its twin.
+        const asymmetry =
+          side *
+          Math.sin(u * TAU) *
+          Math.sin(u * TAU * 2 + 0.88 * side) *
+          (16 * bell(row - 503, 51) + 19 * bell(row - 766, 25) + 23 * bell(row - 816, 27));
+        const pixel = original + (formal ? 0 : asymmetry);
         const inside = section(scan, pixel, 1),
           outside = section(scan, pixel, 2);
         const projected = lerp(
@@ -373,7 +457,7 @@ export function cargo(m: Sculpt) {
         const fold = formal ? 0.15 : 0.04;
         const press = bell(u - 0.245, 0.026) - bell(u - 0.755, 0.026);
         const straight = smooth(537, 738, row);
-        const taper = snug ? 0.78 : formal ? 0.88 + 0.236 * calf : 0.91;
+        const taper = snug ? 0.829 : formal ? 0.88 + 0.236 * calf : 0.91;
         const x1 = lerp(
           x,
           side * (axis - section(cut, row, 3) * Math.cos(TAU * u)),
@@ -383,15 +467,21 @@ export function cargo(m: Sculpt) {
         const p = lerp(depth, offset, split * (1 - taper));
         const fall = lerp(z(row), z(y), smooth(719, 867, row));
         const ankle = formal ? smooth(782, 850, row) : 0;
-        return {
-          ...v,
-          p: [
-            lerp(leg, side * (166 - 66 * Math.cos(TAU * u)), ankle),
-            lerp(p, 12 + Math.sin(TAU * u) * 79, ankle) + (formal ? press * 6 * split : 0),
-            fall,
-          ],
-          uv: [338 - px, pixel, 921 + px, pixel, by],
-        };
+        return tuck(
+          {
+            ...v,
+            p: [
+              lerp(leg, side * (166 - 66 * Math.cos(TAU * u)), ankle),
+              lerp(p, 12 + Math.sin(TAU * u) * 79, ankle) + (formal ? press * 6 * split : 0),
+              fall,
+            ],
+            uv: [338 - px, pixel, 921 + px, pixel, by],
+          },
+          side,
+          u,
+          row,
+          formal ? 0 : snug ? 43 : 32,
+        );
       };
       const knee = (695 - 425) / (863 - 425);
       m.patch(finish, 32, 37, (u, t) => pattern(u, t * knee), false, side < 0);
@@ -408,7 +498,10 @@ export function cargo(m: Sculpt) {
           Math.ceil((end - start) * 60),
           (t) => edge(t).p,
           snug ? 1.91 : 2.45,
-          (t) => ({ joint: edge(t).joint, uv: [7, edge(t).p[2]] }),
+          (t) => {
+            const { joint, flex, p } = edge(t);
+            return { joint, ...(flex && { flex }), uv: [7, p[2]] };
+          },
         );
         m.cast = true;
       };

@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { BONES } from "@/features/play/people/bones";
 import {
   COLLAR_FLEX,
+  CUFF_FLEX,
   EAR_FLEX,
   SHOULDER_FLEX,
   FINISH,
@@ -25,9 +26,15 @@ function meshes(fileOf: (part: string) => string) {
       loaded.set(file, readModel(new Uint8Array(bytes).buffer));
     }
     const { vertices, pieces, indices } = loaded.get(file)!;
-    const piece = pieces.find((p) => p.name === name)!;
+    // A garment may have separate, non-adjacent draw ranges on each side.
+    const used = new Set<number>();
+    for (const piece of pieces) {
+      if (piece.name !== name) continue;
+      for (const i of indices.subarray(piece.first, piece.first + piece.count)) used.add(i);
+    }
+    if (!used.size) throw new Error("Missing mesh " + name);
     const view = new DataView(vertices.buffer, vertices.byteOffset, vertices.byteLength);
-    return [...new Set(indices.subarray(piece.first, piece.first + piece.count))].map((i) => {
+    return [...used].map((i) => {
       const j = i * STRIDE;
       const mm = (offset: number) => view.getInt16(j + offset, true) / 16;
       const w = vertices[j + 23]!;
@@ -54,6 +61,69 @@ const fixed = (points: Point[]) =>
   new Set(points.filter((p) => p.bone).map((p) => [p.x, p.y, p.z, p.bone].join(",")));
 const shared = (a: Set<string>, b: Set<string>) => [...a].filter((p) => b.has(p)).length;
 const cuts = Object.keys(MATERIALS) as Pattern[];
+
+describe("garment fit", () => {
+  for (const [name, tier] of [
+    ["close", detailFile],
+    ["board", boardFile],
+  ] as const) {
+    it("seats each folded cuff inside the tall uppers in the " + name + " mesh", () => {
+      const points = meshes(tier);
+      for (const side of ["L", "R"]) {
+        const tops = ["boots", "platforms", "heels"].map((last) => {
+          const upper = points(last + side).filter(
+            (p) => p.finish === (last === "heels" ? FINISH.shoe : FINISH.boot),
+          );
+          const height = Math.max(...upper.map((p) => p.z));
+          const lip = upper.filter((p) => p.z === height);
+          expect(lip.length).toBeGreaterThan(8);
+          expect(lip.every((p) => p.bone === "shin" + side)).toBe(true);
+          return height;
+        });
+        for (const style of ["slim", "plain", "pressed", "cargo"]) {
+          const part = "calf-" + style + side;
+          const cuff = points(part).filter((p) => p.flex === CUFF_FLEX);
+          expect(cuff.length, part).toBeGreaterThan(0);
+          expect(
+            cuff.every((p) => p.bone === "shin" + side),
+            part,
+          ).toBe(true);
+          // A low shoe needs the whole hem. The same cut in a boot should
+          // turn in and finish 2–4 cm under its rim, centred on the shin.
+          expect(Math.min(...cuff.map((p) => p.z)), part).toBeLessThan(180);
+          const tucked = cuff.map((p) => ({
+            x: Math.abs(p.x + p.flexY),
+            y: p.y + p.flexZ,
+            z: p.z + p.flexW,
+          }));
+          const hem = Math.min(...tucked.map((p) => p.z));
+          for (const top of tops) {
+            expect(top - hem, part).toBeGreaterThan(20);
+            expect(top - hem, part).toBeLessThan(40);
+          }
+          const edge = tucked.filter((p) => p.z < hem + 5);
+          expect(
+            edge.every((p) => Math.abs(p.x - 161) < 38 && Math.abs(p.y - 26) < 44),
+            part,
+          ).toBe(true);
+        }
+      }
+    });
+    it("keeps the zip, pockets and belt on their own joints in the " + name + " mesh", () => {
+      const points = meshes(tier);
+      const belt = points("belt");
+      expect(belt.some((p) => p.finish === FINISH.waistband)).toBe(true);
+      expect(belt.every((p) => p.bone === "pelvis")).toBe(true);
+      const zip = points("coat-clubber").filter((p) => p.finish === FINISH.zipper);
+      expect(zip.some((p) => p.z > 1420 && p.bone === "chest")).toBe(true);
+      expect(zip.some((p) => p.z < 1060 && p.weight > 220)).toBe(true);
+      const slits = points("slim").filter((p) => p.finish === FINISH.zipper);
+      expect(slits.length).toBeGreaterThan(0);
+      expect(slits.every((p) => p.flex === 9)).toBe(true);
+      expect(slits.some((p) => p.flexY > 12)).toBe(true);
+    });
+  }
+});
 
 describe("shoulder fit", () => {
   for (const [name, tier, stations] of [

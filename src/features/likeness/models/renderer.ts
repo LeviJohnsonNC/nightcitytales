@@ -283,6 +283,10 @@ export class Models {
     gl.uniform4fv(u("relief"), outfit.relief);
     gl.uniform1f(u("browTone"), outfit.brow);
     gl.uniform4fv(u("style"), outfit.hair);
+    gl.uniform1i(
+      u("tuck"),
+      outfit.shoes === "boots" || outfit.shoes === "platforms" || outfit.shoes === "heels" ? 1 : 0,
+    );
     const raised = outfit.parts.has("rider") || outfit.parts.has("fur");
     gl.uniform2f(
       u("collar"),

@@ -13,7 +13,7 @@ import { WOUNDS } from "@/features/skirmish/figures/shaders";
 import { bind } from "./hands";
 import { surfaceRelief, handRelief } from "./surfaceRelief";
 import { fingers } from "./digits";
-import { COLLAR_FLEX, EAR_FLEX, SHOULDER_FLEX, FINISH as F, STRIDE } from "./format";
+import { COLLAR_FLEX, CUFF_FLEX, EAR_FLEX, SHOULDER_FLEX, FINISH as F, STRIDE } from "./format";
 
 // Back of the neck. The jaw and neck have independent UVs and the neck
 // follows the shoulders. Meet on a single patch of skin behind the ears.
@@ -71,6 +71,7 @@ uniform vec4 contact;
 uniform vec2 handle;
 uniform bool fist;
 uniform float pocket;
+uniform bool tuck;
 uniform vec4 style;
 uniform vec2 collar;
 uniform vec2 earOffset;
@@ -84,6 +85,47 @@ out vec3 detailCoord;
 out vec4 map;
 out vec2 finish;
 flat out int part;
+// Project the actual bend onto the unposed cloth. Only the compressed
+// side gathers. An actor turning in place cannot drive the creases.
+vec3 gather(vec3 p, float material){
+  if(material==${F.fabric}.||material==${F.jacket}.){
+    mat3 waist=mat3(skin[${BONES.indexOf("pelvis")}]);
+    mat3 trunk=mat3(skin[${BONES.indexOf("chest")}]);
+    vec3 lean=transpose(waist)*trunk[2];
+    float turn=dot(waist[1],trunk[0]);
+    vec2 span=p.xy*.006;
+    float bend=dot(lean.xy,span);
+    float stretch=turn*span.x*span.y;
+    return vec3(clamp(1.8*bend+abs(stretch),0.,1.),p.z-1150.+p.x*turn*.42,0.);
+  }
+  if(material==${F.sleeve}. && abs(p.x)>116. && p.z<1390.){
+    bool right=p.x>0.;
+    mat3 upper=mat3(skin[right?${BONES.indexOf("armR")}:${BONES.indexOf("armL")}]);
+    mat3 fore=mat3(skin[right?${BONES.indexOf("foreR")}:${BONES.indexOf("foreL")}]);
+    vec3 side=vec3(right?1.:-1.,1.,1.);
+    vec3 along=side*vec3(${bind.armR.y.join(",")});
+    vec3 bend=transpose(upper)*fore*(side*vec3(${bind.foreR.y.join(",")}));
+    vec3 elbow=p-side*vec3(${bind.foreR.o.join(",")})*1000.;
+    float d=dot(elbow,along);
+    float press=dot(elbow-d*along,bend);
+    float tension=1.-dot(along,bend);
+    float gather=clamp((.38+.85*tension)*smoothstep(-25.,48.,press),0.,1.);
+    return vec3(gather,d+.21*side.x*elbow.x,1.);
+  }
+  return vec3(0.);
+}
+// Estimate contact along each palm in the actual posed frame. Vertex
+// shading falls off before the hand clears the clothes. No shadow pass,
+// and no hand print left on a raised guard or a missing limb.
+float palmShade(vec3 point,int joint,vec3 wrist,vec3 axis){
+  mat4 m=skin[joint];
+  vec3 delta=point-(m*vec4(wrist,1.)).xyz;
+  vec3 down=mat3(m)*axis;
+  float reach=dot(delta,down);
+  vec3 nearHand=delta-down*clamp(reach,.006,.155);
+  float fade=1.-smoothstep(.027,.127,length(nearHand));
+  return (1.-missing[joint])*fade*(.71-.23*smoothstep(.063,.18,reach));
+}
 void main() {
   vec3 p=position/16.;
   vec4 flex=vec4(normalFlex.w,travel/32.);
@@ -93,7 +135,10 @@ void main() {
   vec4 uv=pixel/8.;
   lost=mix(missing[int(bones.x)],missing[int(bones.y)],joints.z);
   vec3 local=p;
-  if(flex.x==${EAR_FLEX}.){
+  detailCoord=gather(p,material.z);
+  if(flex.x==${CUFF_FLEX}.){
+    if(tuck)local+=flex.yzw;
+  }else if(flex.x==${EAR_FLEX}.){
     float t=smoothstep(1631.,1659.,p.z);
     local.x+=sign(p.x)*mix(earOffset.y,earOffset.x,t);
     // Correct the normal as the lobe follows a narrower jaw.
@@ -229,6 +274,13 @@ ${fingers}
     n=mix(n,back,nape(p));
   }
   if(!rigid){
+    if(detailCoord.z>0.){
+      // Compress the inside of the elbow. The two ridges disappear
+      // before the cuff or the fixed shoulder seam can move.
+      float d=detailCoord.y;
+      float fold=5.6*arch(d,-24.,13.)-4.3*arch(d,-6.,8.)+4.72*arch(d,17.,14.);
+      local+=n*(detailCoord.x*fold);
+    }
     if(dock.w>.5)local+=dock.xyz;
     else if(flex.x==${SHOULDER_FLEX}.){
       // Keep the shared armhole on the fitted chest. By the insertion
@@ -278,10 +330,14 @@ ${fingers}
     float height=q.z+front*(23.+6.*front);
     material.y*=.068+.932*smoothstep(1538.,1594.,height);
   }
+  if((bones.x<2.||bones.x==${BONES.indexOf("thighR")}.||bones.x==${BONES.indexOf("thighL")}.)&&p.z>590.&&p.z<1470.){
+    float right=palmShade(world.xyz,${BONES.indexOf("handR")},vec3(${bind.handR.o.join(",")}),handPlane[0][1]);
+    float left=palmShade(world.xyz,${BONES.indexOf("handL")},vec3(${bind.handL.o.join(",")}),handPlane[1][1]);
+    material.y*=1.-max(right,left);
+  }
   gl_Position=view*world;
   W=world.xyz;
   bound=p;
-  detailCoord=vec3(0.);
   // Hair and exposed arms never share a vertex. Reuse the tangent
   // varying for a continuous wrist frame from elbow to fingertip.
   if(material.z==${F.skin}.||material.z==${F.glove}.){
@@ -709,7 +765,12 @@ void main(){
 #if EQUIPMENT
   }else if(part==${F.vest}||part==${F.guard}){
     base=lamination(uv,by);
-    glossy=condition.x;hard=29.+166.*condition.x;
+    float substrate=dot(base,vec3(.25,.64,.11));
+    float plate=smoothstep(.046,.154,condition.x);
+    float textureHeight=mix(yarns(uv.xy)*.123,0.,plate);
+    normal=raised(normal,1.68*substrate+textureHeight);
+    base*=.989+textureHeight*1.19;
+    glossy=condition.x*(.72+1.03*substrate);hard=29.+166.*condition.x;
     if(part==${F.vest})badge(base,glossy);
     base=abrasion(base,bound);
 #endif
@@ -834,6 +895,12 @@ void main(){
     base=mix(paint[5],vec3(.024,.027,.042),.44)*nap;
     base+=vec3(.042,.068,.096)*pow(sat(facing),.86);
     glossy=.155;hard=38.;
+  }else if(part==${F.boot}){
+    base=bootLeather(uv,normal,glossy);hard=39.;
+  }else if(part==${F.waistband}){
+    base=waistStrap(uv,by,normal,glossy);hard=39.;
+  }else if(part==${F.zipper}){
+    base=zipTrack(uv.xy,normal,glossy);hard=54.;
   }else if(part==${F.belting}){
     base=belting(uv,by,glossy);hard=39.;
   }else if(part==${F.brushed}){
@@ -844,8 +911,9 @@ void main(){
     base=hideFold(uv,by,glossy); hard=38.;
     if(condition.x>0.)base=abrasion(base,bound);
   }else if(part==${F.fabric}||part==${F.sleeve}){
-    base=cutCloth(uv,by);
-    glossy=fabric.y; hard=22.+glossy*176.;
+    glossy=fabric.y;
+    base=cutCloth(uv,by,normal,glossy);
+    hard=22.+glossy*176.;
     if(FITTED && fabric.w==7.){
       // Keep the collar pearlescent while separating the brushed shirt
       // from the low-sheen wool. The weave follows the original cut.
@@ -877,30 +945,15 @@ void main(){
   }else if(part==${F.trim}){
     base=paint[8];glossy=.066;hard=37.;
   }else if(part==${F.denim}||part==${F.carbon}){
-    vec3 tex=swatch(trouserMap,vec2(1254),uv,by);
     bool race=part==${F.carbon};
-    float piping=smoothstep(.088,.264,tex.r-tex.b);
-    float zip=smoothstep(.31,.59,tex.g);
-    float lightness=dot(tex,vec3(.28,.62,.1));
-    vec3 raw=dye(tex,paint[7],race?.18:.205);
-    base=mix(raw,tex,.12+zip*.72);
-    base=mix(base,paint[8]*(.38+1.11*lightness),piping);
-    glossy=(race?.066:.034)+zip*.111;hard=race?49.:29.;
-    if(FITTED && race) {
-      // Matte carbon panels between the brushed zippers. Control the
-      // highlights already in the trousers plate before relighting it.
-      float band=smoothstep(.13,.48,lightness);
-      base*=1.-(.1+.29*band)*(1.-piping);
-      float nap=hideGrain(mix(uv.xy,uv.zw,by)*.64);
-      vec3 leather=mix(base,vec3(dot(base,vec3(.24,.68,.08))),.273);
-      base=mix(leather*vec3(1.164,.927,.83),base,zip)*(.96*nap+.069);
-      glossy*=.312;
-    }
+    base=trousers(uv,by,race,normal,glossy);
+    hard=race?42.:26.;
   }else if(part==${F.dress}||part==${F.shoe}){
     vec3 tex=part==${F.shoe}?swatch(hide,vec2(1774,887),uv,by):swatch(trouserMap,vec2(1254),uv,by);
     if(part==${F.shoe}){base=mix(tex*.73,dye(tex,paint[12],.138),.72);glossy=.2;hard=58.;}
     else{
       base=dye(tex,paint[7],.208);glossy=.032;hard=26.;
+      base=jacketFinish(base,uv.xy,dot(tex,vec3(.25,.63,.12)),0.,normal,glossy);
       if(FITTED && fabric.w==7.){
         float x=uv.x*.073;
         float stripe=pow(.5+.5*cos(x*6.283185),12.)*(1.-smoothstep(.22,.7,fwidth(x)));
@@ -909,7 +962,12 @@ void main(){
     }
   }else if(part==${F.jacket}){
     base=swatch(hide,vec2(1774,887),uv,by);
-    glossy=.044;hard=36.;
+    float grain=hideGrain(uv.xy*.61)-1.;
+    float shine=dot(base,vec3(.244,.68,.076));
+    float pinched=wrinkles();
+    base*=1.+.237*pinched+.63*grain;
+    normal=raised(normal,1.67*shine+1.26*pinched+.29*grain);
+    glossy=.034+.071*shine+.073*grain;hard=41.;
     float red=smoothstep(.024,.19,base.r-base.g);
     if(vex)base*=mix(vec3(1.),vec3(1.033,.907,.829),red);
     else {
@@ -929,7 +987,13 @@ void main(){
     else base=swatch(outfit,vec2(1536,1024),uv,by);
     if(part==${F.hide}) {if(!vex&&bound.z<332.)base=mix(base,dye(base,paint[12],.243),.69);glossy=.072;hard=34.;}
     if(part==${F.cloth}) {glossy=.019;hard=13.;}
-    if(!vex&&part==${F.cloth})base=dye(base,paint[7],.238);
+    if(part==${F.cloth}){
+      float l=dot(base,vec3(.24,.68,.08));
+      if(!vex)base=dye(base,paint[7],.238);
+      float canvas=yarns(uv.xy);
+      base*=1.+.224*canvas;
+      normal=raised(normal,1.94*l+.159*canvas);
+    }
     if(part==${F.skin}) {
       glossy=.052;hard=24.;
       if(vex)base*=vec3(.93,.84,.79);

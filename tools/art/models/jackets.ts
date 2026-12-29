@@ -1,9 +1,10 @@
+import { hood } from "./hood";
 import { hasStand } from "@/features/likeness/models/wardrobe";
 import { tailoring } from "./tailoring";
 import { webbing } from "./webbing";
 import { saddle, tags, zip } from "./yoke";
 import { sleeveless, upperBody } from "./armhole";
-import { clubberFinish, vestUV } from "./clubber";
+import { clubberFinish, vestFolds, vestUV } from "./clubber";
 import { standCollar } from "./stand";
 import { pressed } from "./pressed";
 import { type V } from "@/features/play/people/frames";
@@ -78,7 +79,6 @@ export const point = (cut: Cut, a: number, d: number, extra = 0): Vertex => {
     billow;
   const hem =
     (b > 0 ? 10 : 3) * bell(d - base + 63, 17) - 5 * bell(d - base + 55, 4) - 8 * bell(d - base, 5);
-  const hood = loose && c < 0.08 ? smooth(0.08, -0.4, c) * bell(d - 42, 92) * 48 : 0;
   const bare = tank && d < 232 ? upperBody(a, d, extra) : null;
   const seat = bare ? smooth(232, 174, d) : 0;
   const x = lerp(
@@ -95,13 +95,14 @@ export const point = (cut: Cut, a: number, d: number, extra = 0): Vertex => {
     if (cut === "field") press = (6 * bell(d - 128, 57) + bell(d - 345, 59) * 15) * bell(x, 125);
     if (cut === "ribbed") press = bell(d - 129, 41) * bell(x, 29) * 4;
   }
-  const radius =
-    section(body, d, front ? 2 : 3) + b * closeness + weave + hem + hood + press + extra;
-  const depth = lerp(
-    spow(c, armour ? 0.65 : 0.79) * radius - 9,
-    (bare?.[1] ?? 0) + press * smooth(0.76, 0.99, c),
-    seat,
-  );
+  const radius = section(body, d, front ? 2 : 3) + b * closeness + weave + hem + press + extra;
+  const depth =
+    (cut === "clubber" ? vestFolds(a, d) : 0) +
+    lerp(
+      spow(c, armour ? 0.65 : 0.79) * radius - 9,
+      (bare?.[1] ?? 0) + press * smooth(0.76, 0.99, c),
+      seat,
+    );
   const drop = lapel ? 8 * bell(x, 45) * smooth(466, 562, d) * clamp(c) : 0;
   const z = 1503 - d + drop;
   const neck = smooth(90, -24, d);
@@ -116,7 +117,10 @@ export const point = (cut: Cut, a: number, d: number, extra = 0): Vertex => {
     1,
   );
   const uvY = lerp(g.shoulder, g.hem, clamp((d - 20) / (base - 20)));
-  const u = spow(s, 0.965) * lerp(uvX, Math.min(91, g.span[0]), smooth(55, -18, d));
+  // Both sides of the jersey narrow at the waist. Trim the sampling
+  // region at the flanks, leaving the two tags exactly where they were.
+  const margin = cut === "ribbed" ? 38 * bell(d - 274, 118) * smooth(0.43, 1, Math.abs(s)) : 0;
+  const u = spow(s, 0.965) * (lerp(uvX, Math.min(91, g.span[0]), smooth(55, -18, d)) - margin);
   // Keep the fibre direction through the shoulder. Each row of the neck
   // opening needs real height on the garment, even above the front yoke.
   const turtleneck = cut === "field" || cut === "shell" || cut === "worker";
@@ -153,15 +157,15 @@ function collar(m: Sculpt, cut: Cut) {
   if (cut === "duster") return sweater(m, 1558);
   const g = patterns[cut];
   const high = cut === "pulse";
-  const hoodie = cut === "hoodie";
+  if (cut === "hoodie") return hood(m, (a, d, h) => point(cut, a, d, h));
   const neck = (a: number, t: number, extra = 0): Vertex => {
     const s = Math.sin(a),
       c = Math.cos(a);
     const front = smooth(0, 1, c);
-    const dip = hoodie ? 63 : high ? 40 : 15;
+    const dip = high ? 40 : 15;
     const top = g.top + 6 - front * dip;
-    const edge = 2 * bell(t - 0.12, 0.06) - (high || hoodie ? 13 : 6) * bell(t, 0.075);
-    const size = high ? 112 : hoodie ? 134 : 78;
+    const edge = 2 * bell(t - 0.12, 0.06) - (high ? 13 : 6) * bell(t, 0.075);
+    const size = high ? 112 : 78;
     const r = lerp(size + edge, high ? 109 : 88, smooth(0.37, 1, t)) + extra;
     const z = lerp(top, 1469 - 20 * c * c, t);
     const u = s * (r - 4) * 1.38;
@@ -201,20 +205,6 @@ function collar(m: Sculpt, cut: Cut) {
         2.87,
       );
     }
-  }
-  if (hoodie) {
-    const hood = (a: number, t: number): Vertex => {
-      const s = Math.sin(a),
-        c = Math.cos(a);
-      const r = 117 + 40 * Math.sin(Math.PI * t) - 17 * c;
-      const z = lerp(1571, 1430 + 40 * c, t) + 10 * Math.cos(6 * a) * t;
-      return {
-        p: [s * r, c * (r * 0.95) - 15, z],
-        uv: [444 - 216 * s, 43 + 120 * t, 1331 + 184 * s, 18 + 239 * t, smooth(0.15, -0.15, c)],
-      };
-    };
-    m.patch("sleeve", 48, 17, (u, t) => hood(lerp(0.72 + 1.25 * t, TAU - 0.72 - 1.25 * t, u), t));
-    m.tube("rubber", 6, 52, (t) => hood(lerp(0.72, TAU - 0.72, t), 0).p, 3);
   }
 }
 export function jackets(m: Sculpt) {
