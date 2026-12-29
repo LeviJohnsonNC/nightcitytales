@@ -61,6 +61,24 @@ their creator picture is being made.
   passed the overlap and identity checks at 23 sizes per browser. All 234
   round trips passed across three viewport and density pairs in two browsers.
   Typecheck and lint passed with 17 existing Fast Refresh warnings.
-- Next integrate main’s portrait motion update and run combined checks serially.
-  Stopped the initial parallel run after timeouts in the outdoor tests and the
-  creator before the four questions. Browser checks used local fixtures.
+- Integrated main d9bd4cdc with the creator motion from #610 in 797d1ebc.
+  The handoff header was the only conflict. Compared the same choices in the
+  original and revised cards at eight sizes after integration. Both GitHub jobs
+  passed. Local runs initially timed out under concurrent load, including tests
+  before these questions. The serial run passed all 6,995 unit tests. The
+  creator passed its 23 applicable browser cases in Chromium with one worker,
+  hardware rendering and tracing off. The existing timeouts stayed in place.
+- Additional short-window checks found a supplier reduced to zero height and
+  a clipped name at 320 × 568. Allowing the choices to scroll inside the scene
+  keeps the dock fixed. Tested all 39 options at 46 sizes per browser, including
+  the 360 × 640 and 1280 × 720 layouts that must still fit without scrolling.
+  Every picture decoded and matched. The last card was reachable, with no
+  clipped text or portrait overlap in Chromium or WebKit.
+- Tapping the bottom choice left the next question above the visible area.
+  The chair now scrolls to the top when the pin changes without changing the
+  press delay. Both engines passed all four taps through to the board at
+  320 × 568, 375 × 556, 844 × 390, 360 × 640 and 390 × 664.
+- The new 320 × 568 regression test passed in the real creator. All 73 creator
+  tests, typecheck, lint and repository formatting passed, with the same 17
+  Fast Refresh warnings.
+- Next complete the combined browser run and verify the production files.

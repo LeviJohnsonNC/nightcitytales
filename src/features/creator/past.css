@@ -225,7 +225,9 @@
   gap: 8px;
 }
 /* On a short, narrow phone the words come first and the picture gives way a little. */
-@media (max-width: 899px) and (max-height: 675px) {
+@media (max-width: 899px) and (max-height: 675px),
+  (max-width: 379px) and (max-height: 740px),
+  (max-width: 359px) {
   .faces-list .face .card-words {
     padding: 3px 8px 4px 10px;
     font-size: 0.85rem;
@@ -236,6 +238,21 @@
   }
   .faces-list .face b {
     font-size: 1.05rem;
+  }
+}
+/* Below the 360 × 640 layout, let the scene scroll before a long name or
+ * deal can squeeze the picture out of its row. The dock stays fixed. */
+@media (min-height: 541px) and (max-height: 639px) {
+  .scene > .faces {
+    min-height: 432px;
+  }
+}
+@media (max-width: 359px) {
+  .scene > .faces {
+    min-height: 512px;
+  }
+  .faces-list .face .card-words b {
+    font-size: 1rem;
   }
 }
 /* Four of them stand two by two on a phone, each under its own picture. */

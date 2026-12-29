@@ -170,8 +170,12 @@ export function Chair({
     setSure(false);
     if (first.current) first.current = false;
     else heading.current?.focus({ preventScroll: true });
-    scene.current?.scrollTo(0, 0);
   }, [page]);
+
+  // Each pin has a new question, even though all four share a page.
+  useEffect(() => {
+    scene.current?.scrollTo(0, 0);
+  }, [page, seat.pin]);
 
   // The figure is warmed up while the scenes before it are being played.
   const warm = page === "role" || page === "way";

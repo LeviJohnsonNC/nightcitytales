@@ -201,6 +201,33 @@ test("a late portrait joins the running crop, even after switching fixers", asyn
   await expect.poll(gap, { timeout: 3500 }).toBeLessThan(1 / 24);
 });
 
+test("a short phone shows the next question after picking the bottom portrait", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "phone", "only a short phone needs to scroll");
+  await page.setViewportSize({ width: 360, height: 640 });
+  const { asked, thrown } = await sitDown(page);
+  await throughActOne(page);
+  await page.locator(".from .card").nth(3).click();
+  await go(page).click();
+  await at(page, "people");
+  await page.setViewportSize({ width: 320, height: 568 });
+  const scene = page.locator(".scene");
+  for (let pin = 0; pin < 4; pin++) {
+    await expect(page.locator(".pins button").nth(pin)).toHaveAttribute("aria-pressed", "true");
+    await expect(scene).toHaveJSProperty("scrollTop", 0);
+    const portraits = page.locator(".face > img");
+    await expect(portraits).toHaveCount(pin === 3 ? 4 : 3);
+    for (const portrait of await portraits.all()) await expect(portrait).toBeVisible();
+    await scene.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+    await page.locator(".face").last().tap();
+    await go(page).tap();
+  }
+  await expect(page.locator(".board")).toBeVisible();
+  expect(thrown).toEqual([]);
+  expect(asked).toEqual([]);
+});
+
 for (const { on, scan, ...size } of SIZES) {
   test(`act one fits ${size.width} by ${size.height}, and the button never moves`, async ({
     page,
