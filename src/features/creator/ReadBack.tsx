@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from "react";
 import { Pencil, Strikethrough, Undo2 } from "lucide-react";
-import { PINS } from "@/engine";
+import { PINS, wantSteps } from "@/engine";
 import { useChargenStore } from "@/features/chargen/store";
 import { wayOf } from "./answers";
 import { Marked } from "./Marked";
+import { BigName } from "./Name";
 import { originNow, saidNow, wantNow } from "./past";
 import { behind } from "./People";
 import { Photo } from "./Photo";
@@ -149,7 +150,7 @@ function Everything() {
           <Photo />
         </span>
         <div>
-          <h2>{state.handle.trim()}</h2>
+          <BigName name={state.handle.trim()} />
           <p>
             {ROLE_NAME[state.roleId ?? ""]}
             <br />
@@ -168,7 +169,8 @@ function Everything() {
           ))}
         </ul>,
       )}
-      {want && part("want", `What you want: ${want.name.toLowerCase()}`, <Rungs of={want.rungs} />)}
+      {want &&
+        part("want", `What you want: ${want.name.toLowerCase()}`, <Rungs of={wantSteps(want)} />)}
     </div>
   );
 }

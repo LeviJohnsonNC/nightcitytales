@@ -1,6 +1,7 @@
 import { DANGERS, dangerOf, enemyOf, friendOf, PINS, type Pin } from "@/engine";
 import { useChargenStore, type ChargenState } from "@/features/chargen/store";
 import { Deal } from "./Deal";
+import { Scrawl } from "./Name";
 import { facesFor, lootOf, peopleNow, pinUp, shortName } from "./past";
 import { Photo } from "./Photo";
 import { payerFace, personFace, supplierFace } from "./pictures";
@@ -166,8 +167,12 @@ function Board() {
             onClick={() => useSeat.setState({ pin })}
           >
             <span className="snap">
-              {who && <img src={who.src} alt="" />}
-              <b>{who?.name}</b>
+              {who && (
+                <>
+                  <img src={who.src} alt="" />
+                  <Scrawl>{who.name}</Scrawl>
+                </>
+              )}
             </span>
             <small>{PIN_SAYS[pin].name}</small>
           </button>

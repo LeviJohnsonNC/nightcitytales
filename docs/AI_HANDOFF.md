@@ -2,13 +2,12 @@
 
 **Character cast · 2026-12-28 22:18 UTC** · [PR #603](https://github.com/LeviJohnsonNC/nightcitytales/pull/603) · codex/character-cast-fittings from the approved 487d3933 (#601), isolated checkout in /private/tmp/nct-four-integration-01a2af4d. [Milestone 6 progress, evidence and next steps](character-cast/PROGRESS.md). Integrated main 7691a08e (#604) with 76bd2cfe (both checks green). Combined typecheck, lint, build and 7,046 tests passed. [Review panels and measurements](character-cast/REVIEW.md). See #603 for the combined browser results and final CI. Owner merges.
 
-# Character creation, rebuilt: all four parts · 29 December 2026
+# Character creation: the owner's nine points · 29 December 2026
 
-- claude/determined-bell-747kiy, merged with main ccf43a7f. [What part 4 did](character-creation-plan.md#part-4-as-built) ·
-  [every picture it still needs, as prompts](character-creation-art.md). Parts 1 to 3 are merged (#600, #602, #604).
-- `/create` is the new chair on the account; the old wizard is deleted. `src/features/creator/` (`street`, `gate`, `saveOps`,
-  `oldDraft`, `keepPicture`), `src/engine/first{Chrome,Kit,Doors}.ts` and their data. No migration.
-- Everything a card promises (part 3) can be played for the first time, by a character made on the new `/create`.
+- claude/determined-bell-747kiy over main 25cefd80 (#606 and #605 merged). [What was found and done](character-creation-plan.md#what-playing-it-found) ·
+  [every picture it still needs, as prompts](character-creation-art.md). All four parts are merged (#600, #602, #604, #606).
+- `/create` is always somebody new (`?draft=<id>` names the chair); unfinished ones wait on the roster. The photo never shows
+  the 3D figure. Wants say what they mean. STAT plates, marker names. No rule, prompt or migration changed.
 - Not checked: the real image service, the changed prompts with a real model (both cost money, so ask first), the real
   site, a real phone.
 - Fresh prompt: "Read docs/AI_HANDOFF.md and docs/character-creation-plan.md. Fix what the owner found making a character."

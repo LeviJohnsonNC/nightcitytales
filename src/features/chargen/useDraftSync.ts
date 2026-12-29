@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getLatestDraft, saveDraft, type Json } from "@/lib/backend";
+import { getDraft, saveDraft, type Json } from "@/lib/backend";
 import { createDraftAutosave, type DraftAutosave } from "./draftAutosave";
 import { draftPayload, useChargenStore, type ChargenState } from "./store";
 
@@ -25,11 +25,15 @@ export function resumeDraftSync(): void {
 export type KeptDraft = { id: string; state: unknown };
 
 /**
- * Hands `open` whatever draft there is, or null, and once it is open keeps the store on the
- * account as it changes. A draft that could not be read is never written over: `again` asks
- * for it once more.
+ * Hands `open` the draft with this id, or null for somebody nobody has met yet, and once it is
+ * open keeps the store on the account as it changes. A draft that could not be read is never
+ * written over: `again` asks for it once more.
  */
-export function useDraftSync(userId: string, open: (draft: KeptDraft | null) => Promise<void>) {
+export function useDraftSync(
+  userId: string,
+  draftId: string,
+  open: (draft: KeptDraft | null) => Promise<void>,
+) {
   const [opened, setOpened] = useState<"loading" | "failed" | "open">("loading");
   const [unsaved, setUnsaved] = useState(false);
   const [asked, setAsked] = useState(0);
@@ -39,7 +43,7 @@ export function useDraftSync(userId: string, open: (draft: KeptDraft | null) => 
     setOpened("loading");
     void (async () => {
       try {
-        const draft = await getLatestDraft();
+        const draft = await getDraft(draftId);
         if (here) await open(draft);
         if (here) setOpened("open");
       } catch (error) {
@@ -52,7 +56,7 @@ export function useDraftSync(userId: string, open: (draft: KeptDraft | null) => 
     };
     // The same account opens the same draft.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId, asked]);
+  }, [userId, draftId, asked]);
 
   useEffect(() => {
     if (opened !== "open") return;
@@ -81,11 +85,5 @@ export function useDraftSync(userId: string, open: (draft: KeptDraft | null) => 
     };
   }, [userId, opened]);
 
-  return {
-    opened,
-    unsaved,
-    again: () => setAsked((n) => n + 1),
-    /** Somebody new instead, on a draft of their own. The one that will not open is left alone. */
-    anew: () => void open(null).then(() => setOpened("open")),
-  };
+  return { opened, unsaved, again: () => setAsked((n) => n + 1) };
 }

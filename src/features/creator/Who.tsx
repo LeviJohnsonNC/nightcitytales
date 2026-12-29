@@ -57,14 +57,11 @@ export function Who() {
             <button
               key={sex}
               type="button"
-              className="card person"
+              className="plate"
               aria-pressed={state.sex === sex}
               onClick={() => state.patch(walkIn(state, { sex }))}
             >
-              <img src={`/images/creator/sex-${sex}.webp`} alt="" />
-              <span className="card-words">
-                <b>{sexLabel(sex)}</b>
-              </span>
+              {sexLabel(sex)}
             </button>
           ))}
         </div>

@@ -94,6 +94,20 @@ export type WantNow = {
   heard: string | null;
 };
 
+/** The numbers the game asks for on each rung, where a rung has one. */
+const ASKED: Partial<Record<WantId, readonly (number | null)[]>> = {
+  name: data.name.reputation,
+  inside: data.inside.standing,
+  truth: [null, null, data.truth.districts],
+  nobody: [null, null, data.nobody.kept],
+};
+/** The three rungs of a want and what to do for each, for somebody who has not started. */
+export const wantSteps = (want: Want): { name: string; how: string }[] =>
+  want.rungs.map((name, i) => ({
+    name,
+    how: fill(want.how[i]!, { n: ASKED[want.id as WantId]?.[i] ?? "" }),
+  }));
+
 const rentOf = (housingId: string) => Math.max(0, housingById(housingId)?.rent ?? 0);
 const eb = (n: number) => `${n.toLocaleString("en-US")}eb`;
 const fill = (words: string, tokens: Record<string, string | number>) =>

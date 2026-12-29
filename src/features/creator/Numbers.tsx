@@ -10,7 +10,7 @@ import {
   type StatBlock,
   type StatKey,
 } from "@/engine";
-import { statColor, statFraction } from "@/features/chargen/statBands";
+import { STAT_SCALE, statColor } from "@/features/chargen/statBands";
 import { STAT_ICONS } from "@/features/chargen/statIcons";
 import { useChargenStore } from "@/features/chargen/store";
 import { numbered, pointsNow, youOf } from "./answers";
@@ -83,7 +83,7 @@ export function Numbers() {
           <button
             key={stat}
             type="button"
-            className="stat"
+            className="stat plate"
             data-stay
             aria-pressed={open === stat}
             aria-label={`${STATS[stat].name}: ${now ?? "not thrown yet"}`}
@@ -93,7 +93,11 @@ export function Numbers() {
             <Icon aria-hidden />
             <span>{stat}</span>
             <b>{now ?? "?"}</b>
-            <i style={{ scale: `${now === undefined ? 0 : statFraction(now)} 1` }} />
+            <i>
+              {Array.from({ length: STAT_SCALE.max }, (_, i) => (
+                <i key={i} data-on={i < (now ?? 0) || undefined} />
+              ))}
+            </i>
           </button>
         );
       })}
@@ -179,8 +183,8 @@ export function Numbers() {
                 <Dices aria-hidden />
               </i>
             ))}
-            <b>{tenDiceLeft(dice)}</b> {tenDiceLeft(dice) === 1 ? "reroll" : "rerolls"} left. The
-            better throw stands.
+            <b>{tenDiceLeft(dice)}</b> {tenDiceLeft(dice) === 1 ? "reroll" : "rerolls"} left. You
+            keep the best.
           </>
         ) : (
           "Ten dice, one for each of these."

@@ -30,7 +30,7 @@ import { ROSTER_RECAP_EVENTS } from "./rosterActivity";
 import { draftStateFromCharacter } from "./characterState";
 import { startOrResumeAdventure } from "@/features/play/startAdventure";
 import { CharacterCard } from "./CharacterCard";
-import { DraftCharacterCard } from "./DraftCharacterCard";
+import { UnfinishedCharacters } from "./UnfinishedCharacters";
 
 /** Opens the creator on a draft made from an existing character. */
 export function useOpenAsDraft(userId: string) {
@@ -42,7 +42,7 @@ export function useOpenAsDraft(userId: string) {
       const state = draftStateFromCharacter(full, name);
       return (await saveDraft(userId, draftPayload(state) as unknown as Json)).id;
     },
-    onSuccess: () => navigate({ to: "/create" }),
+    onSuccess: (draft) => navigate({ to: "/create", search: { draft } }),
   });
 }
 
@@ -163,7 +163,7 @@ export function RosterList({ userId }: { userId: string }) {
           ))}
         </div>
       )}
-      <DraftCharacterCard />
+      <UnfinishedCharacters />
 
       <AlertDialog
         open={pendingDelete !== null}

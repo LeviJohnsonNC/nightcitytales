@@ -564,12 +564,7 @@
   flex-wrap: wrap;
   gap: 8px;
 }
-.filed-name {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.filed-name button {
+.big-name button {
   flex: none;
   display: grid;
   place-items: center;
@@ -577,7 +572,7 @@
   height: 44px;
   color: #cfd5ee;
 }
-.filed-name svg {
+.big-name svg {
   width: 20px;
 }
 .filed-sheet {

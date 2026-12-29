@@ -8,7 +8,7 @@ const backend = vi.hoisted(() => ({
   saveCompleteCharacter: vi.fn(),
   uploadPortrait: vi.fn(),
   setPortrait: vi.fn(),
-  getLatestDraft: vi.fn(),
+  getDraft: vi.fn(),
   downloadPortrait: vi.fn(),
   getAccessToken: vi.fn(),
   onAuthChange: vi.fn(),

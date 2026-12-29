@@ -42,9 +42,13 @@ export type Origin = {
 export type Want = {
   id: string;
   name: string;
+  /** The same thing in so many words. */
+  plain: string;
   line: string;
   place: string;
   rungs: string[];
+  /** What to do for each of them. Read through `wantSteps`, which knows the numbers. */
+  how: string[];
   told: string;
   files: Record<string, string>;
 };

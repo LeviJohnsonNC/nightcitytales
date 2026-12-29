@@ -8,6 +8,7 @@ import { HANDLE_LONGEST, suggestHandles } from "@/features/chargen/handleSuggest
 import { assembledFromState, buildFromState } from "@/features/chargen/sheetModel";
 import { useChargenStore } from "@/features/chargen/store";
 import { wayOf } from "./answers";
+import { BigName } from "./Name";
 import { originNow, wantNow } from "./past";
 import { Photo } from "./Photo";
 import { Crowd } from "./ReadBack.tsx";
@@ -100,12 +101,11 @@ export function Filed({ later }: { later: (() => void) | undefined }) {
           <Photo />
         </span>
         <div>
-          <div className="filed-name">
-            <h2>{state.handle.trim()}</h2>
+          <BigName name={state.handle.trim()}>
             <button type="button" aria-label="Change your handle" onClick={() => setNaming(true)}>
               <Pencil aria-hidden />
             </button>
-          </div>
+          </BigName>
           <p>
             {ROLE_NAME[state.roleId ?? ""]}
             <br />

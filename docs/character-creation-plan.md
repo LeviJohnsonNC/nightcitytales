@@ -208,8 +208,8 @@ is on the cards goes to the GM. No AI call.
 | 14 Where you sleep | One question: which door is yours. Three addresses on a small map, one already picked. Then the first thing you put on the shelf.                                                                             | Home, rent, district. The thing on the shelf is in the room (`most_valued_possession`, already wired). |
 | 15 The file        | The last photo, your board, the fixer's verdict, and one button: **Enter Night City**.                                                                                                                        | The save, as now.                                                                                      |
 
-**The trade, made visible.** As Humanity goes, the figure gains metal, the light in the room goes colder, the photo loses
-warmth, and the numbers are said in human terms: "reading a liar: 7 in 10, now 3 in 10". Your friend has a line about it.
+**The trade, made visible.** As Humanity goes, the figure gains metal, the light in the room goes colder,
+and the numbers are said in human terms: "reading a liar: 7 in 10, now 3 in 10". Your friend has a line about it.
 The other price is what you walk out carrying. For a Medtech the three jobs take 300, 1,300 and 1,900eb of the 2,550, and
 the kit in the next scene packs itself to fit what is left. No job may take so much that a gun, armor and the tool of your
 trade no longer fit. A Netrunner's lightest one still has what they need to work.
@@ -224,7 +224,8 @@ that.) The separate clothing money and the "money about to evaporate" panel go w
 
 Three pictures of the same person at three moments, where today there is one picture that gets less blurred. After playing
 part 1 the owner asked for "an actual AI generated image, not a photo of the 3d model", so for somebody signed in every one
-of them is painted: the figure's own shot goes with the request, and it is what the file shows until the painting arrives.
+of them is painted: the figure's own shot goes with the request. (Since changed again: the figure is never shown on the
+file. Until the painting arrives it is their outline. See [what playing it found](#what-playing-it-found).)
 
 | When             | What it is                                                                  |
 | ---------------- | --------------------------------------------------------------------------- |
@@ -240,7 +241,7 @@ costs money, a handful of pictures, asked for with a price first. If it does not
 than it gets today. Today's guessed age goes either way.
 
 **Nothing waits for one.** It is ordered by a press of the button and never by itself, it arrives wherever the player has got
-to, and a character has six in all. If it is late or fails, or nobody is signed in, the shot of the figure is what the file
+to, and a character has six in all. If it is late or fails, or nobody is signed in, their outline is what the file
 keeps, with Retake where it is now. The last one is ordered when the player leaves scene 13, so it has two scenes to arrive.
 
 ## What stays the book's
@@ -378,7 +379,7 @@ and [a desktop](character-creation/part-2-desktop.jpg).
 
 - The fixer you pick stays moving, in a film that runs forward and back without a seam (`tools/creator/fixers.mjs`).
 - Male, female and nonbinary are three people to pick from, instead of three words in boxes.
-- The picture is painted by the image service, from a shot of the figure (`camera.ts`). Signed out, it is the shot itself.
+- The picture is painted by the image service, from a shot of the figure (`camera.ts`). Signed out, it is their outline.
 - The last page is gone. The story is read back one card at a time, large, on its own picture, and then all of it on one page.
 
 **What each answer does.** Everything is an answer on the draft, and the old Lifepath rows are filed with it, so the save,
@@ -481,3 +482,29 @@ first evening. Nor has any of it been on a real phone.
 
 **Stand-ins.** Seven doors (set 6 of [the art list](character-creation-art.md)), the clinic (set 7), and the 63 pieces of
 chrome with no picture of their own, which are drawn as the part of the body they go in.
+
+## What playing it found
+
+The owner's list after making a character on the finished thing, 29 December 2026, and what was done.
+Pictures: [a phone](character-creation/fixes-phone.jpg) and [a desktop](character-creation/fixes-desktop.jpg).
+
+1. **The three pictures on the gender buttons were bad.** They are gone. The buttons are words, on the same cut plates as
+   the STATs.
+2. **A new character came up as the last one.** `/create` opened the newest unfinished draft. Now it is always somebody new,
+   and everybody unfinished waits on the roster with a way to finish them and a way to throw them away. Beginning somebody
+   new never writes over them. `/test-create` forgets when its tab is closed.
+3. **The photo never shows the 3D figure.** It is their outline against the light, with more of the room, their Role and
+   their way of working coming up behind it as they answer, and then the painting. Signed out, or if the painter cannot be
+   reached, the outline is what stays. The figure's shot still goes to the painter so the painting looks like them.
+4. **Names on the photographs are in marker**, as big as they will go on one line.
+5. **The board of people too**, and the photo in the middle has the player's own name on it.
+6. **What you want says what it means.** Each one has a plain line ("Get famous."), and each rung says what to do for it
+   ("Reach Reputation 3. Loud jobs, big pay."), with the numbers the game measures by (`plain` and `how` in `origins.json`,
+   filled in from `wants.json` by `wantSteps`).
+7. **The STATs are the plates in the owner's picture**: a cut corner, the icon, the name, the number, and eight slanted
+   notches.
+8. **No arithmetic under a throw in the bad night.** It says whether they made it.
+9. **A name is never broken in the middle of a word**, however long it is.
+
+Found on the way and mended: dice that had been read lay over the bottom of the picture, and on the shortest phones the
+last two STATs sat on the panel under them.
