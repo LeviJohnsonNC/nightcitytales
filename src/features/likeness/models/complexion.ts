@@ -52,18 +52,17 @@ vec3 exposed(vec4 uv,float by,bool scalp,bool throat,bool ear){
       // wearer's skin across the underside instead of stretching the
       // last usable row down to the throat. Facial hair is laid on top.
       float jaw=smoothstep(628.,731.,uv.y)*smoothstep(.021,.66,by);
-      if(jaw>0.){
-        vec2 patchUV=vec2(a.x+bound.x*1.27-1.86*bound.y,a.y-162.+(bound.z-1577.)*1.81+.35*bound.y);
-        vec3 pigment=texture(portrait,patchUV/vec2(1774.,887.),.08).rgb;
-        skin=mix(skin,pigment*vec3(.772,.732,.714),.91*jaw);
-      }
+      // Sample across the whole quad. Masking the lookup instead of
+      // the result leaves the mip level undefined along a turning jaw.
+      vec2 patchUV=vec2(a.x+bound.x*1.27-1.86*bound.y,a.y-162.+(bound.z-1577.)*1.81+.35*bound.y);
+      vec3 pigment=texture(portrait,patchUV/vec2(1774.,887.),.08).rgb;
+      skin=mix(skin,pigment*vec3(.772,.732,.714),.91*jaw);
       // Switch between samples, never interpolate UVs across the matte.
       // The two portrait views stop at the ear. Wrap a clean patch over
       // the back, crossing to the profile at the temple and over the top.
       float back=1.-smoothstep(-32.,23.,bound.y);
       float rise=smoothstep(1712.,1770.,bound.z);
       float area=max(back,rise);
-      if(area<=0.)return skin;
       vec2 atlas=vec2(1774.,887.);
       vec2 rear=vec2(b.w-114.+bound.x*2.14,176.-(bound.z-1672.)*1.36);
       vec2 side=vec2(b.w-126.-bound.y*1.81,173.-(bound.z-1710.)*1.49-.88*max(0.,1662.-bound.z));

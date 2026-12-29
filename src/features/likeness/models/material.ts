@@ -665,7 +665,8 @@ void main(){
         float beneath=smoothstep(-46.,19.,bound.y)*smoothstep(1514.,1568.,bound.z);
         ao*=1.-.32*beneath-.125*below;
       }
-      if(blend>0.){
+      // Keep the texture derivatives live on both sides of the fade.
+      if(scalp||neck){
         // Both surfaces turn through the same colour below the ear.
         // The profile carries pigment, the grain stays at skin scale.
         vec2 patchUV=vec2(reg[1].w-110.+bound.x*1.42,170.-(bound.z-1623.)*1.44);
@@ -1261,7 +1262,12 @@ void main(){
     vec3 incoming=d*inversesqrt(max(.0001,d2));
     vec3 reflected=flash.rgb*flash.a*mix(.16,1.,smoothstep(cut-.18,cut+.18,W.z));
     float spark=light(dot(normal,normalize(incoming+to)),hard);
-    shade+=reflected*ao*((.21+.8*base)*(.21+.79*sat(dot(normal,incoming)))/(.38+1.4*d2)
+    // Limit only the diffuse return at close range. Let the small
+    // reflections of the hottest source stand out on lenses and metal.
+    float diffuse=sat(dot(normal,incoming));
+    float pulse=${finish ? "0." : "rigid?0.:flash.a"};
+    float direct=smoothstep(0.,.8,pulse);
+    shade+=reflected*ao*((.21-.074*direct+.8*base)*mix(.21-.088*direct,1.,diffuse)/(.38+1.4*d2+.18*pulse)
       +glossy*spark*4./(.8+d2));
   }
   if(insert.x!=0.){
@@ -1270,13 +1276,15 @@ void main(){
   }
 #endif
   ${finish}
-  if(${finish ? "face&&FITTED" : `face||part==${F.skin}`}){
-    const float knee=${finish ? ".79" : ".74"};
-    // Protect the bright side of a face in the muzzle flash without
-    // crushing the shadow colour of the other cheek.
+  bool flesh=face||part==${F.skin};
+  if(${finish ? "face&&FITTED" : `!rigid&&(flesh||(glint==0.&&part!=${F.prism}))`}){
+    // A single shoulder for all channels preserves the hue of the
+    // brightest folds under a flash. Leave glowing fittings alone.
+    float knee=${finish ? ".79" : "flesh?.74:.79"};
     float peak=max(shade.r,max(shade.g,shade.b));
     float above=max(0.,peak-knee);
     shade*=1.-(above-above/(1.+above*5.))/max(knee,peak);
+    if(!flesh)shade=mix(shade,vec3(.991),.75*smoothstep(.28,2.,above));
   }
   if(flatColor.a>0.){
     float stripe=smoothstep(.28,.8,sin(106.*W.z+W.x*8.));
