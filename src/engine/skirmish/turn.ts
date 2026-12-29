@@ -959,7 +959,9 @@ export class Turn {
     state.round++;
     reckon(this);
     if (state.outcome) return;
-    state.actions = SKIRMISH.actions;
+    // Getting up off the floor is half of a turn, whoever's work it was that did it.
+    const { kick } = state;
+    state.actions = SKIRMISH.actions - (kick?.used === state.round - 1 ? SKIRMISH.kick.costs : 0);
     state.shots = 0;
     state.rushed = state.boosted = state.moved = false;
     if (state.quick) state.quick = false;

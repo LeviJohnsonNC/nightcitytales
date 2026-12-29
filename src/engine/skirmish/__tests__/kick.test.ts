@@ -46,9 +46,25 @@ describe("a ripperdoc's work", () => {
       const mine = events.findIndex((e, i) => i > at && e.type === "turn" && e.side === "you");
       const down = events.findIndex((e) => e.type === "down" && e.id === "you");
       expect(mine).toBeGreaterThan(at);
+      expect(kicks[0]).toMatchObject({ hp: 1 });
       if (down >= 0) expect(down).toBeGreaterThan(mine);
     }
     expect(kicked).toBeGreaterThan(20);
+  });
+
+  it("leaves them one action for the turn after, and the usual two from then on", () => {
+    let seen = 0;
+    for (let seed = 1; seed < 20; seed++) {
+      const rng = seededRng(seed);
+      let s = start(seed, { from: "Ana" }, 4);
+      while (!s.outcome && !s.kick?.used) s = act(s, { kind: "end" }, rng).state;
+      if (s.outcome) continue;
+      seen++;
+      expect(s.actions).toBe(SKIRMISH.actions - SKIRMISH.kick.costs);
+      s = act(s, { kind: "end" }, rng).state;
+      if (!s.outcome) expect(s.actions).toBe(SKIRMISH.actions);
+    }
+    expect(seen).toBeGreaterThan(5);
   });
 
   it("is only ever the player's, and leaves a fight without it as it was", () => {
@@ -61,7 +77,7 @@ describe("a ripperdoc's work", () => {
   });
 
   it("wins fights that would have been lost, and not all of them", () => {
-    const FIGHTS = 60;
+    const FIGHTS = 120;
     const won = (kick?: { from: string }) => {
       let n = 0;
       for (let seed = 1; seed <= FIGHTS; seed++) {

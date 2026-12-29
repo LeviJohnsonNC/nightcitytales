@@ -199,7 +199,7 @@ export function wordsFor(events: SkirmishEvent[], after: Skirmish): string[] {
         return ["That should have put you down. You do not feel it."];
       case "kick":
         return [
-          `That should have put you down. Something in your chest kicks, and you’re up on ${e.hp} HP. It’s ${e.from}’s work.`,
+          `That should have put you down. Something in your chest kicks, and you’re up on ${e.hp} HP, with one action when it’s your turn. It’s ${e.from}’s work.`,
         ];
       case "rush":
         return ["You have one more action."];

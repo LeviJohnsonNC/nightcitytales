@@ -80,8 +80,9 @@ Whoever came along and whoever stepped in, the same way (`mate.ts`, `bleeding` i
   friend is good at (`leftBy`). In 1,200 hard fights played alone by the computer it was worth 5 to 10 more wins in a hundred.
   `/test-fight?at=g2&learned=wirehead:Sam` tries one.
 - **A ripperdoc's work** (`kick` in `skirmish.json`, `Turn.hurt`), for a player who was there on their ripperdoc's own night.
-  Once a fight, what should have put the player down leaves them on their feet on a few HP, and nothing puts them down before
-  they have had another turn. A heart beside their HP says it is there. A Pain Editor goes first, and then this.
+  Once a fight, what should have put the player down leaves them on their feet on 1 HP, and nothing puts them down before
+  they have had another turn, with one action in it. A heart beside their HP says it is there. A Pain Editor goes first, and then this. Over 1,200
+  ordinary fights played alone by the computer it won about 8 more in a hundred (the first version, with more HP and a whole turn, won 16).
   `/test-fight?at=g2&kick=Ana&hp=3` tries it.
 - **They talk** (`banter.ts`, `people-fight-talk.json`): about this fight, and about what the two have been through.
 - `/test-fight?at=g6&beside=Sam:trigger&told=1&knows=trouble,word&bleeding=2` shows all of it.
