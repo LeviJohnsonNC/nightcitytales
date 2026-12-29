@@ -10,6 +10,7 @@ type Lens = {
   eye: V;
   target: V;
   height: number;
+  wide?: boolean;
   x?: number;
   y?: number;
   focus?: V;
@@ -24,21 +25,21 @@ function block({ you, krail, pin }: Tableau, m: Moment, n: number): Lens {
   const her = head(you.eye, [-0.511, 0.02, 1.637]);
   const his = head(krail.eye, [0.292, -0.04, 1.68]);
   const hero = (r: number, push = 0): Lens => ({
-    eye: [0.962 - 0.225 * r - 0.11 * push, -0.588 + 0.207 * r - 0.024 * push, 1.578 + 0.034 * r],
+    eye: [0.962 - 0.225 * r - 0.11 * push, -0.663 + 0.102 * r - 0.024 * push, 1.629 + 0.026 * r],
     target: her,
-    height: 0.633 - 0.152 * r - 0.062 * push + 0.36 * n,
+    height: 0.58 - 0.151 * r - 0.042 * push + 0.328 * n,
     x: 0.364 + 0.128 * n,
-    y: 0.363 - 0.056 * n,
-    key: [0.87, -0.32, 0.54],
+    y: 0.398 - 0.103 * n,
+    key: [0.87, -0.51, 0.52],
     roll: -0.018 + 0.03 * r,
   });
   const heavy = (r: number, hard = 0): Lens => ({
-    eye: [-1.112 + 0.163 * r + 0.09 * hard, -0.548 + 0.24 * r, 1.508 + 0.08 * r],
+    eye: [-1.112 + 0.163 * r + 0.09 * hard, -0.532 + 0.119 * r, 1.63 + 0.056 * r],
     target: his,
-    height: 0.627 - 0.111 * r - 0.12 * hard + 0.36 * n,
+    height: 0.552 - 0.126 * r - 0.056 * hard + 0.334 * n,
     x: 0.61 - 0.106 * n,
-    y: 0.38 - 0.055 * n,
-    key: [-0.95, -0.28, 0.71],
+    y: 0.376 - 0.069 * n,
+    key: [-0.91, -0.48, 0.58],
     roll: 0.016 - 0.044 * r,
   });
   const lookout = (r: number): Lens => ({
@@ -59,6 +60,7 @@ function block({ you, krail, pin }: Tableau, m: Moment, n: number): Lens {
       1.231 - 0.131 * r + 0.523 * n + 0.53 * wide,
     ],
     target: [-0.003 + 0.359 * wide, -0.003 - 0.15 * wide, 1.585 - 0.128 * r],
+    wide: true,
     height: 2.025 - 0.882 * r + 1.419 * n + 1.823 * wide,
     x: 0.458 + 0.038 * n,
     y: 0.48 - 0.1 * n + 0.045 * wide,
@@ -68,12 +70,12 @@ function block({ you, krail, pin }: Tableau, m: Moment, n: number): Lens {
   });
   if (m.title)
     return {
-      eye: [0.39, -0.674, 1.648 + 0.04 * n],
+      eye: [0.529, -0.625, 1.681 + 0.018 * n],
       target: her,
-      height: 0.491 + 0.487 * n,
+      height: 0.448 + 0.465 * n,
       x: 0.71 - 0.155 * n,
-      y: 0.374 - 0.138 * n,
-      key: [0.83, -0.24, 0.6],
+      y: 0.394 - 0.153 * n,
+      key: [0.81, -0.44, 0.58],
       roll: -0.032,
     };
   if (clip === "enter") {
@@ -120,6 +122,7 @@ function block({ you, krail, pin }: Tableau, m: Moment, n: number): Lens {
       return {
         eye: [-1.73 + 0.21 * r, -0.57 - 0.47 * r, 1.626 - 0.24 * r + 0.281 * n],
         target: [0.646 + r * 0.65, -0.57 - 0.17 * n, 1.39 - 0.323 * widen],
+        wide: true,
         height: 1.56 + 0.435 * r + 0.625 * widen + (1.91 - 0.97 * widen) * n,
         x: 0.541 - 0.022 * r + n * (0.141 - 0.174 * ease(2.56, 4.21, t) - 0.27 * r),
         y: 0.451 + 0.053 * widen - 0.042 * n,
@@ -137,6 +140,7 @@ function block({ you, krail, pin }: Tableau, m: Moment, n: number): Lens {
       return {
         eye: [-0.361 - 0.413 * n, -0.749 - 0.114 * r + 0.446 * n, 1.598 + 0.192 * r],
         target: [0.921 + 0.372 * r, -0.398 - 0.186 * r, 1.41],
+        wide: true,
         height: 1.37 + 0.38 * r + 1.92 * n,
         x:
           0.482 -
@@ -196,6 +200,7 @@ function block({ you, krail, pin }: Tableau, m: Moment, n: number): Lens {
   return {
     eye: mix([-0.47, -1.91, 1.34], [-2.425, -3.32, 5.63], r),
     target: [0.04, -0.091, 0.92 - 0.17 * r],
+    wide: true,
     height: 1.87 + r * 2.57 + 1.43 * n,
     y: 0.5 - 0.129 * n,
     aperture: 0.19,
@@ -235,6 +240,7 @@ export function film(scene: Tableau, m: Moment, aspect: number) {
   }
   return {
     view,
+    close: !shot.wide,
     eye,
     to,
     right,

@@ -390,12 +390,16 @@ function study(id: Sitting, data: SittingData) {
   return { front, side };
 }
 
-export async function sitting(id: Sitting) {
+export async function fittedHead(id: Sitting) {
   const data =
     id === "ren" || id === "nia" || id === "canyon" || id === "kaia"
       ? measured[id]
       : await measure(id);
-  const { front, side } = study(id, data);
+  return study(id, data);
+}
+
+export async function sitting(id: Sitting) {
+  const { front, side } = await fittedHead(id);
   return (m: Sculpt) => {
     m.joint = "head";
     m.remount = (name) => fittedPiece(id, name);

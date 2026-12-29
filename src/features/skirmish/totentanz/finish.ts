@@ -25,12 +25,15 @@ float at(vec2 p){
   return ${near * far}/(${far.toFixed(1)}-d*${far - near});
 }
 float coc(float d){
-  return clamp((d-focus)/d,-1.,1.);
+  // Hold the near braid, far iris and the cheek between them.
+  // Continue to rack to the gun and the opposing shoulder beyond that.
+  float offset=d-focus;
+  return sign(offset)*min(1.,max(0.,abs(offset)-.059)/d);
 }
 vec3 lens(float d,float c,float k){
   vec3 raw=textureLod(scene,uv,0.).rgb;
   float r=abs(c)*iris;
-  float radius=min(14.,r/pixel.y);
+  float radius=min(19.,r/pixel.y);
   // Lift the optical centres slightly for a bright out-of-focus practical.
   if(radius<.52){
     // Subpixel strand, beard and eyelash edges. Only soften in the
@@ -83,11 +86,11 @@ void main(){
   float depth=at(uv);
   float g=noise(gl_FragCoord.xy);
   vec3 c=lens(depth,coc(depth),g*6.28);
-  vec3 fog=hot(uv,3.)*.26;
+  vec3 fog=hot(uv,3.)*.20;
   vec3 bloom=hot(uv,4.);
   for(int j=1;j<=3;j++){
     vec2 o=vec2(float(j)*13.*pixel.x,0.);
-    fog+=.049*(hot(uv+o,2.8)+hot(uv-o,2.8));
+    fog+=.034*(hot(uv+o,2.8)+hot(uv-o,2.8));
   }
   vec3 axisX=vec3(view[0].x,view[1].x,view[2].x);
   vec3 axisY=vec3(view[0].y,view[1].y,view[2].y);
@@ -102,7 +105,7 @@ void main(){
   c+=mag*cone(ray,vec3(3.21,.24,3.43),normalize(vec3(-.34+.37*sin(time*1.21),.09,-1.)),reach)*.43;
   c+=indigo*cone(ray,vec3(-3.7,-.51,3.81),normalize(vec3(.41,.28+.27*sin(time*1.31),-1.)),reach)*.58;
   c+=mag*cone(ray,vec3(-1.99,1.44,3.26),normalize(vec3(.37+.207*sin(time*1.63),-.16,-1.)),reach)*.34;
-  c+=bloom*vec3(.17,.12,.23)+fog*vec3(.47,.326,.57);
+  c+=bloom*vec3(.13,.083,.175)+fog*vec3(.39,.261,.447);
   // Track the light in the assembly, including occlusion. The housing
   // throws a narrow shadow onto his skin just outside the socket.
   vec3 lamp=(head*vec4(-30.5,91.65,.61,1.)).xyz;
@@ -119,18 +122,18 @@ void main(){
     float local=length(rel);
     float steel=1.-smoothstep(.02,.047,local);
     float under=smoothstep(.012,.023,depth-clip.w);
-    c*=1.-.536*steel*under;
-    c+=vec3(.25,.012,.007)*steel*(1.-smoothstep(.041,.06,local))*intensity;
+    c*=1.-.47*steel*under;
+    c+=vec3(.076,.007,.004)*steel*(1.-smoothstep(.041,.06,local))*intensity;
     float streak=1./(1.+d.y*d.y*81.+d.x*d.x*.025);
-    float lift=.55/(1.+1.32*ring*ring)+.287*streak;
-    c+=vec3(1.,.12,.077)*lift*glow*(.36+.95*intensity);
+    float lift=.17/(1.+1.62*ring*ring)+.061*streak;
+    c+=vec3(1.,.12,.077)*lift*glow*(.29+.82*intensity);
   }
   // Shoulder in the highlights, blue-black toe, very fine film grain.
   c=c*(1.267-.181*c)-.038;
   c+=vec3(.021,.019,.044)*(1.-smoothstep(.02,.48,c.g));
   vec2 a=(uv-.5)*vec2(.96,1.);
   c*=1.-.42*smoothstep(.056,.64,dot(a,a));
-  c+=(g-.5)*.021;
+  c+=(g-.5)*.012;
   color=vec4(c,1.);
 }`;
 

@@ -13,7 +13,7 @@ import type { Sitter, Dressed } from "../figures/studio";
 import { figureOf, type Look } from "../skirmishCast";
 import type { BarFight } from "./case";
 import { beat, ease, type Moment } from "./score";
-import { footlights } from "./lighting";
+import { footlights } from "./portraitLight";
 import type { Shot } from "./lens";
 import {
   stance,
@@ -115,7 +115,7 @@ function perform(actor: Actor, m: Moment) {
     pose.roll = -3 + breath * 0.55;
     pose.head = [
       -9 - 13 * check + 2 * relax + 0.89 * focus,
-      down * 19 - 7 + breath * 0.85 + 5 * relax - 2.8 * brave + 0.96 * focus,
+      down * 17 - 5.2 + breath * 0.72 + 3 * relax - 1.7 * brave + 0.96 * focus,
     ];
     pose.left = mix(
       [-knuckle[1] / size, (knuckle[0] - base.you[0]) / size, knuckle[2] / size],
@@ -158,8 +158,8 @@ function perform(actor: Actor, m: Moment) {
     pose.roll = 3.57 + 1.12 * breath + pressure * 3;
     pose.yaw = 4 + 1.2 * breath + 39 * snap + 31 * glanceAtPin - 8 * stepIn - 6 * aim;
     pose.head = [
-      -5 + 7 * aim + 67 * snap + 51 * glanceAtPin + 8 * inspect + 2 * pressure,
-      1.8 + 14 * inspect + 10 * dart - 4 * snap + 1.06 * breath + pressure * 4,
+      -5 + 7 * aim + 67 * snap + 51 * glanceAtPin - 2 * inspect + 2 * pressure,
+      -3.1 + 4 * inspect + 3 * dart + 1.06 * breath + pressure * 1.5,
     ];
     pose.right = [0.253, 0.126 + 0.017 * breath, 1.026 - 0.023 * inspect];
     const yieldHand = win ? beat(t, 1.28, 2.283, 0.46, 0.36) : 0;
@@ -189,7 +189,7 @@ function perform(actor: Actor, m: Moment) {
     pose.lean = 9 + breath * 1.52 - 11 * flinch - 4 * recoil;
     pose.yaw = -8 + 2 * breath;
     pose.roll = -3.1;
-    pose.head = [14 - 10 * eye - 18 * flinch, 2 + 14 * eye - 3 * flinch + breath * 1.73];
+    pose.head = [14 - 10 * eye - 18 * flinch, -1 + 10 * eye - 1 * flinch + breath * 1.36];
     const stop = split ? beat(t, 0.98, 1.72, 0.42, 0.4) : 0;
     pose.right = [
       0.158 + 0.104 * stop,
@@ -282,11 +282,23 @@ export function tableau(company: Company, m: Moment) {
 }
 export type Tableau = ReturnType<typeof tableau>;
 
+export const fittings = new Map([
+  ["board-kaia", "board-totentanz/ember"],
+  ["board-rusk", "board-totentanz/krail"],
+  ["fitted-kaia", "totentanz/ember"],
+  ["fitted-kaia-braids", "totentanz/ember"],
+  ["fitted-kaia-optics", "totentanz/ember"],
+  ["fitted-rusk", "totentanz/krail"],
+  ["fitted-rusk-whiskers", "totentanz/krail"],
+  ["fitted-rusk-optics", "totentanz/krail"],
+]);
+
 export async function castModels(gl: WebGL2RenderingContext, company: Company) {
   const bank = new Models(gl, footlights);
   const looks = Object.values(company).map((a) => a.look);
-  const select = await bank.load(looks, "portrait", ["held-heavyPistol"]);
-  select?.();
+  // Both camera distances use the same sculpt. The far pack leaves out
+  // individual fibres that only the portrait lens can resolve.
+  await bank.load(looks, "board", ["held-heavyPistol"], fittings);
   if (!looks.every((look) => bank.covers(look))) throw new Error("Missing cast");
   printAtlas(gl);
   const limbs = new Float32Array(BONES.length),
@@ -303,11 +315,13 @@ export async function castModels(gl: WebGL2RenderingContext, company: Company) {
       bank.draw(
         sitter,
         mat,
-        shot,
+        // The existing insert path selects the full mesh. Side zero keeps
+        // its generic combat flash off the dedicated club lighting.
+        shot.close ? { ...shot, side: 0 } : shot,
         1,
         [
-          [1.24, 0.126, 0.1],
-          [0.067, 0.46, 1.09],
+          [1.01, 0.18, 0.37],
+          [0.282, 0.33, 0.878],
         ],
         limbs,
         wounds,

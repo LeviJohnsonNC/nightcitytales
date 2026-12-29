@@ -10,6 +10,10 @@ The owner's review of #605 called out the turn and walk in both departures and t
 
 - 13:57 UTC. Verified both belt-to-hand transitions after correcting a 5–6 cm pop. Sampled floor contact, hand travel, hip acceleration and framing tests pass on both exits including the solo branch. All 19 scene tests, targeted ESLint and typecheck passed. Reviewed rendered samples on Metal. Motion is ready to checkpoint.
 
+- 14:11 UTC. Pushed motion b717be9c and opened draft #612. Local close-up work includes isolated fitted head packs, portrait material, focus, camera and fitted optics. The scene loads two packs in place of six. Bake round-trip, 65 tests across scene + models, targeted lint and typecheck pass. Metal Chromium renders inspected. Initial full-scene MSAA trial improved strands but slowed the 1680 × 945 walk from 65 to 36 fps. Do not ship that version.
+
+- 14:18 UTC. Close-up checkpoint. The isolated camera uses custom portrait and distance meshes for each lead. Only close shots use multisampling when both renderbuffer formats support it and the frame budget permits. Scoped model loader and bake extensions leave other scenes on their original assets. All 68 model and scene tests, targeted lint and typecheck passed. A paired local Metal sample of the walk on the new packs measured 79 vs 66 fps over 2.6 s. It is a lab sample, not a phone or production guarantee.
+
 ## Next
 
-Refine the physical close-ups and inspect them in motion before assembling final comparisons and running the full gates.
+Refine Ember’s braids, check Krail’s temple cabling, then verify the final revision and collect comparison media before requesting review.
