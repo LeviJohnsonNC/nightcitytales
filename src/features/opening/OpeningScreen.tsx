@@ -6,6 +6,7 @@ import { justSkipped, savedHome, skipDescent } from "./descent/descentClock";
 import { buildDescentFacts, type DescentFacts } from "./descent/descentFacts";
 import { DoorArt } from "./DoorArt";
 import { warmDoors } from "./doorPicture";
+import { useNightScene } from "./nightPictures";
 import { LandingBackdrop } from "./LandingBackdrop";
 import { useOpening } from "./useOpening";
 import "./opening.css";
@@ -65,6 +66,7 @@ export function OpeningStage({
 }) {
   const { opening, choose, choosing, taken, chooseError, error, retry } = open;
   const heading = useRef<HTMLHeadingElement>(null);
+  const scene = useNightScene(leaveDescentAudio);
   const notice = useRef<HTMLDivElement>(null);
   const character = open.character?.character;
   const busy = choosing || !!chooseError;
@@ -75,7 +77,6 @@ export function OpeningStage({
   useEffect(() => {
     if (choosing && taken) liveDescentAudio()?.door();
   }, [choosing, taken]);
-  useEffect(() => () => leaveDescentAudio(), []);
 
   useEffect(() => {
     if (chooseError || error) notice.current?.scrollIntoView({ block: "nearest" });
@@ -116,6 +117,7 @@ export function OpeningStage({
   const failure = chooseError ?? error;
   return (
     <main
+      ref={scene}
       className="night-scene"
       data-quick={quick || undefined}
       onPointerDownCapture={keepReading}

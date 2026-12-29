@@ -6,7 +6,8 @@
  * descent and the lights, so a remount, a skip or a reduced-motion still all
  * draw the same picture for the same moment. No React in here.
  */
-import { canvasPicture, type WindowArt } from "./windows";
+import type { WindowArt } from "./windows";
+import { warmPicture } from "../nightPictures";
 import { MAP_PICTURE } from "@/features/atlas/mapWarp";
 import { CITY_END_MS, DIVE_END_MS, SEARCH_END_MS, ease, ROOF_MS } from "./descentTimeline";
 import { SEARCH_STEPS, survives, type City, type Hue } from "./cityLights";
@@ -131,7 +132,7 @@ export function drawWindow(canvas: HTMLCanvasElement, city: City) {
 export function createRenderer(canvas: HTMLCanvasElement, initial: City, dprCap = 2) {
   const ctx = canvas.getContext("2d")!;
   const sprites = ([0, 1, 2, 3] as Hue[]).map((h) => sprite(HUES[h]));
-  const map = canvasPicture(MAP_PICTURE.src);
+  const map = warmPicture("map", MAP_PICTURE.src);
   let building: HTMLImageElement | null = null;
   let windowArt: WindowArt | null = null;
   let city = initial;
@@ -142,7 +143,7 @@ export function createRenderer(canvas: HTMLCanvasElement, initial: City, dprCap 
 
   function setCity(next: City, home: WindowArt | null) {
     city = next;
-    if (home && windowArt?.src !== home.src) building = canvasPicture(home.src);
+    if (home && windowArt?.src !== home.src) building = warmPicture("building", home.src);
     windowArt = home;
     dropStep = new Uint8Array(city.lights.length);
     city.lights.forEach((light, i) => {

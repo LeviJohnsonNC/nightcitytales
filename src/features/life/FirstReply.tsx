@@ -4,6 +4,7 @@ import type { FirstNight } from "@/engine";
 import { buildDescentFacts } from "@/features/opening/descent/descentFacts";
 import { DoorArt } from "@/features/opening/DoorArt";
 import { LandingBackdrop } from "@/features/opening/LandingBackdrop";
+import { useNightScene } from "@/features/opening/nightPictures";
 import type { LifeBundle } from "./lifeBundleOps";
 import "@/features/opening/opening.css";
 import "./first-reply.css";
@@ -33,6 +34,7 @@ export function FirstReply({
   error,
   onShowAll,
 }: Props) {
+  const scene = useNightScene();
   const home = buildDescentFacts(bundle);
   const heading = useRef<HTMLHeadingElement>(null);
   useLayoutEffect(() => {
@@ -49,7 +51,7 @@ export function FirstReply({
   const paragraphs = text.split(/\n\s*\n|\s+(?=[“"][^"“]*[”"]$)/u);
   return (
     <div className="life-play">
-      <main className="night-scene night-reply" data-choice={first.choice}>
+      <main ref={scene} className="night-scene night-reply" data-choice={first.choice}>
         <LandingBackdrop facts={home} />
         <div className="night-content">
           <div className="night-copy">

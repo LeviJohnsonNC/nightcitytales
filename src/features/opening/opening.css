@@ -182,7 +182,7 @@
   inset: 0;
   border-radius: 2px;
 }
-.night-icon img[data-portrait] {
+.night-icon[data-portrait] img {
   object-fit: cover;
   object-position: 50% 25%;
 }

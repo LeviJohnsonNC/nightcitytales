@@ -1,5 +1,6 @@
 import { placeDossier } from "@/features/atlas/placeDossiers";
 import { MAP_PICTURE } from "@/features/atlas/mapWarp";
+import { warmPicture } from "../nightPictures";
 import { roomPicture } from "@/features/campaign/homeArt";
 
 /** A lit window, porch or tent in each starting address painting. Percent from
@@ -60,24 +61,10 @@ export function windowArt(key: string | null): WindowArt | null {
   return slug && focus ? { src: `/images/places/${slug}.webp`, focus } : null;
 }
 
-// A new Image is incomplete for at least one frame even on a cache hit.
-// Share the two canvas sources across the creator, route and opening so
-// a remount partway through a shot never paints an empty sky.
-const pictures: Partial<Record<"map" | "building", HTMLImageElement>> = {};
-export function canvasPicture(src: string) {
-  const slot = src === MAP_PICTURE.src ? "map" : "building";
-  const image = pictures[slot];
-  if (image?.getAttribute("src") === src && (!image.complete || image.naturalWidth)) return image;
-  const next = new Image();
-  next.src = src;
-  pictures[slot] = next;
-  return next;
-}
-
 export function warmHome({ placeKey, kind }: { placeKey: string; kind: string }) {
-  canvasPicture(MAP_PICTURE.src);
+  warmPicture("map", MAP_PICTURE.src);
   const exterior = windowArt(placeKey);
-  if (exterior) canvasPicture(exterior.src);
+  if (exterior) warmPicture("building", exterior.src);
   const inside = roomPicture(kind);
-  if (inside) new Image().src = inside;
+  if (inside) warmPicture("room", inside);
 }

@@ -85,6 +85,8 @@ test("the saved address leads to the chosen room, then a real action and free te
   );
   await expect(page.locator(".dsc-line")).toHaveText("The tape ends on a breath.");
   await expect(page.locator(".night-photo")).toHaveCount(0);
+  // A new element with the same URL can paint blank for two frames.
+  const room = await page.locator(".night-room img").elementHandle();
   const doors = await choices(page);
   expect(
     await flashes.evaluate(({ watch, empty }) => {
@@ -93,12 +95,16 @@ test("the saved address leads to the chosen room, then a real action and free te
     }),
   ).toEqual([]);
   await expect(page.locator(".night-room img")).toHaveAttribute("src", /container/);
+  expect(await room?.isVisible()).toBe(true);
   await expect(doors.nth(3)).toContainText("Record the yard");
+  const recorder = await doors.nth(3).locator("img").elementHandle();
   await page.keyboard.press("4");
   await page.keyboard.press("2");
   await expect(page.locator(".night-choice[data-taken]")).toContainText("Record the yard");
   await expect(page.locator(".night-choice:enabled")).toHaveCount(0);
   await expect(page.locator("#night-answer")).toContainText("Is that thing on?");
+  expect(await room?.isVisible()).toBe(true);
+  expect(await recorder?.isVisible()).toBe(true);
   expect(await saved(page)).toMatchObject({ ...once, phase: "life" });
   await fits(page);
   const input = page.locator("#life-intent");
@@ -110,6 +116,22 @@ test("the saved address leads to the chosen room, then a real action and free te
     page.getByText("She leans out a little farther.", { exact: false }).first(),
   ).toBeVisible();
   expect((await saved(page)).gm).toBe(1);
+  expect(errors).toEqual([]);
+});
+
+test("missing pictures keep the room and Role action playable", async ({ page }) => {
+  await page.route(/\/(door-container|audio_recorder[^/]*)\.webp/, (route) =>
+    route.request().resourceType() === "image" ? route.abort() : route.fallback(),
+  );
+  const errors = await enter(page);
+  const doors = await choices(page);
+  await expect(page.locator(".night-room canvas")).toBeVisible();
+  await expect(doors.last().locator(".night-icon svg")).toBeVisible();
+  await doors.last().click();
+  await expect(page.locator("#night-answer")).toContainText("Is that thing on?");
+  await expect(page.locator("#night-answer .night-icon svg")).toBeVisible();
+  await expect(page.locator(".night-room canvas")).toBeVisible();
+  expect(await saved(page)).toMatchObject(once);
   expect(errors).toEqual([]);
 });
 
