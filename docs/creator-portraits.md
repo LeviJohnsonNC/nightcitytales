@@ -81,4 +81,17 @@ their creator picture is being made.
 - The new 320 × 568 regression test passed in the real creator. All 73 creator
   tests, typecheck, lint and repository formatting passed, with the same 17
   Fast Refresh warnings.
-- Next complete the combined browser run and verify the production files.
+- Final implementation 408cf651 passed all 24 applicable creator browser
+  cases, including accessibility checks. Playwright skipped the ten cases
+  assigned to the other screen size. The production build passed. All 72 new
+  files, 54 city images and three item pictures matched their sources byte for
+  byte.
+- The stock preview looked for `dist/server/server.js`. The build emits a
+  Nitro worker in `.output/server/index.mjs`. Served its fetch handler and
+  `.output/public` on loopback. Chromium and WebKit each played the packaged
+  creator at 1280 × 720 (1×) and 390 × 844 (3×). Every run showed 12 matching
+  portraits, carried four selected images to the board and kept the button
+  fixed. No accounts, hosted saves or paid endpoints were used.
+- Review [PR #613](https://github.com/LeviJohnsonNC/nightcitytales/pull/613)
+  for the final push and CI. The owner reviews and merges. A physical phone
+  and a signed-in character were outside the local checks.
