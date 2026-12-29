@@ -271,6 +271,10 @@ function study(id: Sitting, data: SittingData, nostril: Nostril) {
   const k = width / 1774;
   const sculpt = facialPlanes(data, half * k * mm, nose * k, lip * k, nostril);
   const bottom = outline.at(-1)![0]!;
+  // The midface lift exaggerates the longest mouth-to-chin distances.
+  // Share the correction between the lips and chin. Keep the eye line
+  // and the nose in their original positions.
+  const longChin = smooth(44, 56, (bottom - lip * k) * mm);
   const levels = [
     [24, 24 * k],
     [402, eye * k],
@@ -278,6 +282,13 @@ function study(id: Sitting, data: SittingData, nostril: Nostril) {
     [612, lip * k],
     [767, bottom],
   ];
+  const breadth = (native: number, row: number) => {
+    const radius = section(outline, native, 1);
+    const narrow = smooth(66, 53, radius * mm);
+    const fullness = 2.81 * narrow * bell(row - 550, 67) * smooth(647, 563, row);
+    const taper = smooth(19, 28, data.relief[2] * mm) * smooth(686, 761, row);
+    return (radius + fullness / mm) * (1 - 0.136 * taper);
+  };
   const side = (a: number, row: number): Vertex => {
     const angle = Math.cos(a),
       l = Math.sin(a);
@@ -285,27 +296,29 @@ function study(id: Sitting, data: SittingData, nostril: Nostril) {
     const y = native - eye * k;
     const crown = scalp(a, row);
     const amount = smooth(219, 366, row);
-    const radius = section(outline, native, 1);
-    const x = radius * l,
+    const radius = breadth(native, row);
+    const x = row >= 767 ? 0 : radius * l,
       d = Math.abs(x);
     // The underside of the nose and the lip seam turn within a few
     // source pixels. Filter just those changes of direction at mesh scale.
     const forward =
       0.58 * section(profile, native, 1) +
       0.21 * (section(profile, native - 3.6, 1) + section(profile, native + 3.6, 1));
-    const f =
-      angle > 0
-        ? sculpt(d * mm, row, (pivot - forward) * mm, angle, scalp(Math.PI / 2, row)[1])
-        : crown[1];
-    const jawLift = 9.6 * smooth(19, 67, mm * d) * bell(row - 639, 72);
+    const turn = angle > 0 ? scalp(Math.PI / 2, row)[1] : crown[1];
+    const f = sculpt(d * mm, row, (pivot - forward) * mm, angle, turn);
+    const jawLift = 7.6 * smooth(19, 67, mm * d) * bell(row - 635, 87);
     // Lift the centre of the midface without moving the ears or the
     // point where the jaw meets the throat.
     const lift =
       2.72 * smooth(427, 531, row) * smooth(764, 612, row) * bell(mm * d, 48) * Math.max(0, angle);
+    const balance =
+      longChin *
+      (4.48 * smooth(646, 767, row) -
+        1.87 * bell(row - 615, 51) * bell(mm * d, 50) * Math.max(0, angle));
     const p: V = [
       lerp(crown[0], mm * x, amount),
       lerp(crown[1], f, amount),
-      lerp(crown[2], 1665.36 - y * mm + jawLift + lift, amount),
+      lerp(crown[2], 1665.36 - y * mm + jawLift + lift + balance, amount),
     ];
     const arc = smooth(0.76, 0.23, angle);
     const inner = d * (1 - 0.037 * smooth(0.39, 0.98, arc));
@@ -334,6 +347,9 @@ function study(id: Sitting, data: SittingData, nostril: Nostril) {
     const clear = clamp(planeY, 32 + 67 * (1 - smooth(38, 172, row)), 568);
     return {
       p,
+      // The final ring closes to one point, with no incident edge along
+      // the ring from which the mesh can infer a consistent normal.
+      ...(row >= 767 ? { normal: [0, 0, -1] as V } : {}),
       uv: [across, down, safe / k, clear / k, arc],
       occlusion:
         1 -
@@ -342,7 +358,7 @@ function study(id: Sitting, data: SittingData, nostril: Nostril) {
     };
   };
   const front = (x: number, row: number): Vertex => {
-    const reach = section(outline, section(levels, row, 1, 0), 1);
+    const reach = breadth(section(levels, row, 1, 0), row);
     return side(Math.asin(clamp((x * half * k) / 97.5 / reach, -0.966, 0.966)), row);
   };
   return { front, side };

@@ -394,4 +394,58 @@ describe("paired portrait fittings", () => {
     // A different camera must not give the same person a different profile.
     for (const [i, mm] of full.entries()) expect(Math.abs(room[i]! - mm)).toBeLessThan(1.6);
   });
+
+  it.each(SITTINGS)("rounds the cheek and closes the underside of %s in both meshes", (id) => {
+    const name = fittedPiece(id, "base")!;
+    for (const tier of [detailFile(name), boardFile(name)]) {
+      const { vertices } = file(tier);
+      const view = new DataView(vertices.buffer, vertices.byteOffset, vertices.byteLength);
+      const pole = new Set<number>();
+      let bottom = Infinity,
+        closed = true;
+      let ridge = -Infinity,
+        pad = -Infinity,
+        lip = -Infinity,
+        chin = -Infinity,
+        fold = Infinity;
+      for (let i = 0; i < vertices.length; i += STRIDE) {
+        if (vertices[i + 22] !== FINISH.head) continue;
+        const row = view.getInt16(i + 14, true) / 8;
+        if (row < 454) continue;
+        const side = Math.abs(view.getInt16(i, true)) / 16;
+        const forward = view.getInt16(i + 2, true) / 16;
+        // The last texture row can cover several rings. A split point
+        // or a flipped normal on the lowest one is visible from below.
+        const up = view.getInt16(i + 4, true);
+        if (up < bottom) {
+          bottom = up;
+          closed = true;
+          pole.clear();
+        }
+        if (up === bottom) {
+          closed &&= side === 0 && view.getInt8(i + 10) === -127;
+          pole.add(forward);
+        }
+        // Compare the bone and the cheek beneath it along the same oblique
+        // viewing direction. Exclude the nose, lips and the temple.
+        if (side > 23 && side < 64) {
+          const projection = 0.6 * side + 0.8 * forward;
+          if (Math.abs(row - 463) < 9) ridge = Math.max(ridge, projection);
+          if (Math.abs(row - 552) < 9) pad = Math.max(pad, projection);
+        }
+        if (side || forward < 56) continue;
+        if (row > 575 && row < 645) lip = Math.max(lip, forward);
+        if (row > 649 && row < 681) fold = Math.min(fold, forward);
+        if (row > 675 && row < 729) chin = Math.max(chin, forward);
+      }
+      expect(pole.size).toBe(1);
+      expect(closed).toBe(true);
+      expect(ridge - pad).toBeGreaterThan(-3);
+      expect(ridge - pad).toBeLessThan(3.5);
+      expect(chin - fold).toBeGreaterThan(0.5);
+      expect(chin - fold).toBeLessThan(4);
+      expect(lip - chin).toBeGreaterThan(2);
+      expect(lip - chin).toBeLessThan(11);
+    }
+  });
 });

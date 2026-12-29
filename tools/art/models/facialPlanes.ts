@@ -45,10 +45,27 @@ export function facialPlanes(
   const depth = (at: number) => (pivot - section(profile, at, 1)) * mm;
   const apex = depth(nose);
   const short = clamp((13 - (apex - depth(lip - 5))) / 10);
-  const mentum = depth(lip + (profile.at(-1)![0]! - lip) * 0.55);
+  const length = profile.at(-1)![0]! - lip;
+  const mentum = depth(lip + 0.55 * length);
   const jaw = clamp((13 - (apex - mentum)) / 11);
   const iris = (pivot - cornea) * mm;
   const broad = smooth(17, 27, chin);
+  // Fit the pad to this person's lower lip and chin. A shallow fold
+  // separates the two, even on very broad or forward-projecting jaws.
+  const lowerLip = depth(lip + 0.11 * length) - 4.04 * short - jaw;
+  const point = mentum - 7.12 * jaw;
+  const projection = lerp(point, lowerLip - 4.3, 0.41) + 0.36 - 1.59 * broad;
+  const creaseDepth = 1.81 + 0.57 * broad + 0.224 * hollow;
+  const peak = 699 + 6.7 * broad - 4 * jaw;
+  const roundness = 18.58 + 4.2 * broad + 0.76 * hollow;
+  const pad = [
+    [637, lowerLip - 1.6],
+    [657, projection - creaseDepth + 0.39],
+    [665, projection - creaseDepth],
+    [683, projection - 0.86],
+    [peak, projection],
+    [peak + 17, projection - 0.71],
+  ];
   const arch = (section(profile, nose, 2) - section(profile, nose, 1)) * mm;
   const bridgeWidth = lerp(7.4, 9.3, smooth(13, 25, arch));
   const naris = clamp((nostril.x * pupil) / 97.5, 0.61 * wing, 0.92 * wing);
@@ -61,6 +78,18 @@ export function facialPlanes(
   const sectionAt = turns.map((u) => [u, 0]);
   let lastRow = NaN;
   return (x: number, row: number, front: number, a: number, turn: number) => {
+    // The front and back of the last rings share one rounded underside.
+    // End the arc at a single point regardless of the angle of approach.
+    if (row >= 767) return projection - roundness;
+    if (a <= 0 && row <= 682) return turn;
+    const fall = clamp((row - peak) / (767 - peak));
+    const outline =
+      row < peak ? section(pad, row, 1) : projection - roundness * (1 - Math.sqrt(1 - fall * fall));
+    const collapse = smooth(682, 744, row);
+    const depthAround = 41 + (2.91 + 12.03 * broad) * (1 + a);
+    const under = outline - (1 - a) * depthAround * Math.sqrt(1 - fall);
+    if (collapse === 1) return under;
+    if (a <= 0) return lerp(turn, under, collapse);
     if (row !== lastRow) {
       for (let i = 0; i < turns.length; i++) sectionAt[i]![1] = section(planes, row, i + 1);
       lastRow = row;
@@ -77,21 +106,23 @@ export function facialPlanes(
     // Maintain the breadth of the sitter's own jaw without extruding
     // the profile of the mouth across the whole cheek.
     const taper = smooth(0, 0.42, a);
-    const collapse = smooth(678, 765, row);
     const earTurn = crest + (turn - ear) * (1 - smooth(0, 0.66, a));
     const lower = smooth(455, 623, row);
     const cheek = lerp(turn, mid, a ** (1.02 - 0.21 * lower));
-    const bony = 0.23 + 0.31 * lower;
+    const bony = 0.31 + 0.26 * lower;
     const bias = set + muzzle * bell(y - 57, 25);
     let f = lerp(earTurn, cheek, bony) + taper * bias;
     f += (orbit - 1.6) * mound(pupil - 2, -15 + 0.074 * dx, 19, 8);
-    f -= (0.68 * hollow + 0.42) * mound(48, 43 - 0.47 * (x - 47), 14, 17);
-    f += 3.18 * mound(43, 18 - 0.19 * (x - 45), 20, 13);
+    // The cheek pad continues below the bone. Blend out the hollow
+    // towards the mouth instead of cutting a groove across the face.
+    f -= 0.29 * hollow * mound(49, 46 - 0.26 * (x - 47), 21, 22);
+    f += (1.19 + 0.58 * broad) * mound(41, 21 - 0.14 * (x - 45), 22, 19);
+    f += 1.69 * mound(42, 46, 24, 21);
     // Beyond the corners of the mouth the cheek turns into the
     // masseter. It retreats more quickly below the hinge.
-    f -= (3.1 + 5.9 * broad) * mound(49, 78 + 0.36 * (42 - x), 26, 32);
-    f += (0.83 + 2.03 * broad) * mound(57, 64, 13, 16);
-    f -= 1.88 * mound(59, -8, 12, 22);
+    f -= (3.1 + 5.9 * broad) * mound(49, 78 + 0.28 * (42 - x), 28, 36);
+    f += (0.27 + 0.87 * broad) * mound(57, 64, 13, 16);
+    f -= 1.28 * mound(59, -7, 13, 22);
 
     // Both lid positions and the cornea live on one globe. Let the
     // lateral canthus sit behind the tear duct and meet the orbital rim
@@ -128,13 +159,13 @@ export function facialPlanes(
     // The corners retreat around the teeth. The lower lip rolls over a
     // shallow furrow above the chin and the jaw flares at the hinge.
     f += 0.95 * mound(15.7, 64, 11, 11) - 2.18 * mound(24.1, 66.1, 5.6, 5.8);
-    f -= 2.56 * mound(0, 80, 14, 4.8);
-    f += 1.56 * mound(10.9, 92, 10.1, 10.9);
-    // The outer and inner paths must meet exactly at the ear and chin.
-    // Carry the setback under the chin. Reverting to the original
-    // outline here would turn a strong chin into a vertical ledge.
-    const round = (1.28 + 6.21 * jaw) * smooth(691, 761, row);
-    const under = lerp(turn, lerp(mid, front - round, smooth(699, 762, row)), a);
-    return lerp(under, f, taper * (1 - collapse));
+    f -= 1.39 * mound(0, 80, 14, 6.4);
+    const spread = 58 + 6 * broad;
+    const rounded = outline - (x * x) / spread;
+    f = lerp(f, rounded, smooth(637, 669, row) * bell(x, chin * 1.13));
+    // Continue around the hinge with a tangent. Stopping the front
+    // at the widest point would leave a ridge under the jaw.
+    const hinge = turn + a * (mid - turn) * (1 - 0.34 * lower);
+    return lerp(lerp(hinge, f, taper), under, collapse);
   };
 }

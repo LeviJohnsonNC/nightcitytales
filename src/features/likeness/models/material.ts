@@ -1130,7 +1130,10 @@ void main(){
     float wrap=gauss(direct+.04,.43);
     float cheek=smoothstep(7.,51.,bound.y)*gauss(bound.z-1644.,54.);
     float bloom=light(dot(normal,halfWay),12.);
+    float cheekFill=smoothstep(27.,52.,abs(bound.x))*smoothstep(16.,47.,bound.y);
+    cheekFill*=gauss(bound.z-1620.,36.)*cheek;
     shade*=vec3(1.06,1.007,.937)*(.518+.299*sideLight+.253*sky);
+    shade+=cheekFill*(.167-.126*sky)*base*ao;
     shade+=base*vec3(.116,.056,.028)*wrap*ao*(.29+.71*sky);
     shade+=.047*bloom*ao*(.19+.81*cheek)*mix(vec3(1.,.75,.61),tint,.44);
     // The same broad reflection rolls off the forehead and the tip
