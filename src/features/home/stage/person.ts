@@ -1,7 +1,7 @@
 import { presenceOf } from "@/features/likeness/models/stance";
 import { shadowPlane, soleContact } from "./shadows";
 import { skyOf } from "./lamps";
-import { AMBLE } from "@/features/skirmish/figures/stroll";
+import { AMBLE, ball, heel } from "@/features/skirmish/figures/stroll";
 import { pocket, pivot } from "@/features/likeness/models/stance";
 import { clothing } from "@/features/likeness/dress";
 /** Whoever lives here: walking about, using what there is, and lit by the room they are in. */
@@ -793,8 +793,8 @@ export class Person {
     gl.disable(gl.CULL_FACE);
     if (on < 0.04) {
       for (const bone of ["footR", "footL"] as const) {
-        const contact = soleContact(body.spot(bone), body.spot(bone, [0, 0.19, 0]));
-        if (contact) live.flat(contact.corners, "shade", [0.01, 0.012, 0.026, contact.opacity]);
+        const contact = soleContact(body.spot(bone, heel), body.spot(bone, ball));
+        if (contact) live.flat(contact.corners, "sole", [0.01, 0.012, 0.026, contact.opacity]);
       }
     }
     const plane = shadowPlane(at, on, head.each, body.size, on > 0.04);

@@ -1320,6 +1320,57 @@
 .life-scene-heading .life-scene-clock {
   color: #d1d1cb;
 }
+.life-home-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+  border-radius: 4px;
+  background: #152329;
+  box-shadow: inset 0 0 0 1px #689496;
+}
+.life-home-switch button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 49px;
+  padding: 0.4rem;
+  border-radius: inherit;
+  color: #a4e7e6;
+  font: 600 1rem/1.25 var(--font-sans);
+  cursor: pointer;
+}
+.life-home-switch button[aria-pressed="true"] {
+  background: #a3e2df;
+  color: #0d2024;
+  cursor: default;
+}
+.life-home-switch button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+@media (min-width: 480px) and (max-height: 500px) {
+  .hm-views .life-home-switch button {
+    min-height: 44px;
+    gap: 0.25rem;
+    padding-inline: 0.2rem;
+    font-size: 0.875rem;
+  }
+}
+@media (hover: hover) {
+  .life-home-switch button[aria-pressed="false"]:enabled:hover {
+    background: #244044;
+    box-shadow: inset 0 0 0 1px #a3e2df;
+  }
+}
+@media (forced-colors: active) {
+  .life-home-switch button {
+    border: 1px solid ButtonText;
+  }
+  .life-home-switch button[aria-pressed="true"] {
+    border: 3px solid Highlight;
+  }
+}
 .life-spread .life-scene {
   flex: 1;
   gap: 0.5rem;

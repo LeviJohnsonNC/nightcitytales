@@ -1,4 +1,5 @@
 import type { Arena, Point } from "@/engine";
+import type { StageLight } from "./boardStage";
 import { reaches, shadowHeight, type ShadeBox } from "../people/lightReach";
 import { shadowCasters, LAMP_SHADOW } from "./lampShadow";
 import { blocksLight, figureLight, lightAmount, type GroundLight, type Rgb } from "./nightLighting";
@@ -48,7 +49,7 @@ export function onFigure(
   lights: readonly GroundLight[],
   gain: number,
   rig = true,
-) {
+): StageLight {
   if (
     !lights.length ||
     arena.environment?.structures.some((s) => {
@@ -59,8 +60,8 @@ export function onFigure(
     })
   )
     return figureLight(ambient);
-  const foot = [0, 0, 0],
-    head = [0, 0, 0];
+  const foot: [number, number, number] = [0, 0, 0];
+  const head: [number, number, number] = [0, 0, 0];
   let dx = 0,
     dy = 0,
     dz = 0;
@@ -87,13 +88,15 @@ export function onFigure(
     dz += weight * z;
   }
   const magnitude = Math.hypot(dx, dy, dz);
+  // Reflections see the lamp itself. Preserve its RGB ratios independently
+  // of the ambient fill and fade to zero when directions cancel.
+  const energy = Math.min(1, 3 * magnitude) * (1.25 / Math.max(1.25, ...head));
   return {
-    low: figureLight(ambient, foot).low,
-    high: figureLight(ambient, head).high,
+    ...figureLight(ambient, head, foot),
     ...(magnitude > 0.001 && {
       source: {
-        way: [dx / magnitude, dy / magnitude, dz / magnitude] as Rgb,
-        color: head.map((v) => Math.min(1.25, v) * Math.min(1, 3 * magnitude)) as unknown as Rgb,
+        way: [dx / magnitude, dy / magnitude, dz / magnitude],
+        color: [head[0] * energy, head[1] * energy, head[2] * energy],
       },
     }),
   };

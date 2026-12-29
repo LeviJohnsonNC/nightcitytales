@@ -81,23 +81,16 @@ export function shadowPlane(
 type Spot = { x: number; y: number; z: number };
 /** A narrow contact along the sole, strongest at a planted foot. A
  * raised knee or a foot seen end-on cannot leave a long dark streak. */
-export function soleContact(ankle: Spot, toe: Spot): { corners: Quad; opacity: number } | null {
-  const { alpha, radius } = contactAt(ankle);
+export function soleContact(heel: Spot, ball: Spot): { corners: Quad; opacity: number } | null {
+  const { x, y, ux, uy, radius, length, alpha } = contactAt(heel, ball);
   if (alpha <= 0.001) return null;
-  const dx = toe.x - ankle.x,
-    dy = toe.y - ankle.y;
-  const len = Math.hypot(dx, dy);
-  const ux = len > 0.001 ? dx / len : 0,
-    uy = len > 0.001 ? dy / len : 1;
-  const width = radius * 0.69;
-  const length = width + len * 0.61;
   const p = (side: number, end: number): V3 => [
-    ankle.x + dx * 0.31 + ux * end * length - uy * side * width,
-    ankle.y + dy * 0.31 + uy * end * length + ux * side * width,
+    x + ux * end * length - uy * side * radius,
+    y + uy * end * length + ux * side * radius,
     0.022,
   ];
   return {
     corners: [p(-1, -1), p(-1, 1), p(1, 1), p(1, -1)],
-    opacity: Math.min(0.78, alpha * 1.15),
+    opacity: alpha,
   };
 }

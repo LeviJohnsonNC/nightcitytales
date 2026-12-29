@@ -5,6 +5,7 @@
  * people too, drawn afresh for every frame on a canvas of its own (`StageFrame.sheet`). The
  * room, its light, the sorting and the way a thing in front of somebody fades stay the
  * board's. */
+import type { SoleContact } from "../people/lightReach";
 import type Phaser from "phaser";
 import type { CoverDamage, Point } from "@/engine";
 
@@ -33,8 +34,8 @@ export type StagePerson = {
   of?: string;
   /** How far off the floor the lowest of them is, in metres. */
   up?: number;
+  soles?: readonly SoleContact[];
   /** Their shadow on the floor, drawn as they are, and how dark it is. */
-  soles?: readonly { x: number; y: number; radius: number; alpha: number }[];
   shade?: { patch: StagePatch; alpha: number };
 };
 export type StageFrame = {

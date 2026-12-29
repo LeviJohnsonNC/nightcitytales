@@ -1,3 +1,4 @@
+import { contacts } from "./contacts";
 import { BONES } from "@/features/play/people/bones";
 import { machinery } from "./machinery";
 import { augment } from "./augment";
@@ -5,6 +6,7 @@ import { enamel } from "./enamel";
 import { textiles } from "./textiles";
 import { features, lids } from "./expression";
 import { eyes } from "./eyes";
+import { fixtureLight, PANEL_COUNT, reflectedLight } from "./reflectedLight";
 import { hairLight } from "./hair";
 import { skin } from "./skin";
 import { detail } from "./detail";
@@ -124,18 +126,7 @@ vec3 gather(vec3 p, float material){
   }
   return vec3(0.);
 }
-// Estimate contact along each palm in the actual posed frame. Vertex
-// shading falls off before the hand clears the clothes. No shadow pass,
-// and no hand print left on a raised guard or a missing limb.
-float palmShade(vec3 point,int joint,vec3 wrist,vec3 axis){
-  mat4 m=skin[joint];
-  vec3 delta=point-(m*vec4(wrist,1.)).xyz;
-  vec3 down=mat3(m)*axis;
-  float reach=dot(delta,down);
-  vec3 nearHand=delta-down*clamp(reach,.006,.155);
-  float fade=1.-smoothstep(.027,.127,length(nearHand));
-  return (1.-missing[joint])*fade*(.71-.23*smoothstep(.063,.18,reach));
-}
+${contacts}
 ${lids}
 ${features}
 void main() {
@@ -171,7 +162,7 @@ void main() {
   }else if(flex.x==${COLLAR_FLEX}.){
     // The measured heads share a point under the jaw. Project it into
     // chest space, letting the high side of a turned collar yield too.
-    float jaw=1.548+.0028*reg[2].z-.096*profileShape.w;
+    float jaw=chinHeight();
     vec3 point=(skin[${BONES.indexOf("head")}]*vec4(0.,.074,jaw,1.)).xyz;
     mat4 torso=skin[${BONES.indexOf("chest")}];
     vec3 chin=1000.*(transpose(mat3(torso))*(point-torso[3].xyz));
@@ -265,6 +256,13 @@ ${fingers}
     expressionShape(p,uv.xy,scruff,local,n);
     if(flex.x==${LIP_FLEX}.)detailCoord.y+=local.z-p.z;
   }
+  if(!FITTED && reg[2].y>0. && material.z==${F.head}.){
+    // The signature skull changes profiles just below the frames. Let
+    // the light roll across that seam without moving the temple implant.
+    float side=smoothstep(42.,63.,abs(p.x))*arch(p.z,1628.,30.);
+    vec3 cheek=normalize(vec3(p.x,p.y*.67,-8.));
+    n=normalize(mix(n,cheek,.69*side));
+  }
   if((material.z==${F.head}.||material.z==${F.neck}.)&&reg[2].y<.5){
     vec3 back=normalize(vec3(p.x,p.y+16.,-16.));
     n=mix(n,back,nape(p));
@@ -326,11 +324,8 @@ ${fingers}
     float height=q.z+front*(23.+6.*front);
     material.y*=.068+.932*smoothstep(1538.,1594.,height);
   }
-  if((bones.x<2.||bones.x==${BONES.indexOf("thighR")}.||bones.x==${BONES.indexOf("thighL")}.)&&p.z>590.&&p.z<1470.){
-    float right=palmShade(world.xyz,${BONES.indexOf("handR")},vec3(${bind.handR.o.join(",")}),handPlane[0][1]);
-    float left=palmShade(world.xyz,${BONES.indexOf("handL")},vec3(${bind.handL.o.join(",")}),handPlane[1][1]);
-    material.y*=1.-max(right,left);
-  }
+  if(!rigid && !flatPass)
+    material.y*=contactLight(world.xyz,local,int(bones.x),int(material.z));
   gl_Position=view*world;
   W=world.xyz;
   bound=p;
@@ -360,9 +355,14 @@ ${fingers}
   surfaceId=FITTED && part==${F.lid} && uv.w<0.?-part:part;
 }`;
 
-export const fragment = (light: Lighting, finish = "") => `#version 300 es
+export const fragment = (
+  light: Lighting,
+  finish = "",
+  combat = light !== "portrait",
+) => `#version 300 es
 #define FITTED ${fitting(light)}
 #define EQUIPMENT ${light === "portrait" ? 0 : 1}
+#define COMBAT ${combat ? 1 : 0}
 precision highp float;
 in vec3 N;
 in vec3 W;
@@ -385,9 +385,10 @@ uniform vec4 style;
 uniform vec3 key, to, right, up, low, high, warm, cool;
 uniform float alpha;
 in float lost;
-uniform bool flatPass;
+uniform bool flatPass, rigid;
 uniform vec4 flatColor;
 uniform vec4 wound[${WOUNDS}];
+uniform int woundCount;
 uniform vec2 insert;
 uniform vec4 reg[3];
 uniform float browTone;
@@ -396,7 +397,13 @@ uniform vec4 marks[4];
 uniform vec4 expression;
 uniform vec4 inflection;
 uniform vec4 flash;
-uniform vec3 source, fixture, bounce;
+uniform vec3 source;
+uniform vec3 panels[${PANEL_COUNT}];
+#if EQUIPMENT
+uniform vec3 fixture, bounce;
+#else
+const vec3 fixture=vec3(0.), bounce=vec3(0.,0.,1.);
+#endif
 uniform float cut;
 out vec4 color;
 float sat(float f){return clamp(f,0.,1.);}
@@ -469,8 +476,12 @@ ${enamel}
 ${augment}
 ${machinery}
 void main(){
+  // Outside combat, omitting discard allows early depth rejection
+  // within dense haircuts. Room silhouettes still use the flat pass.
+#if COMBAT
   vec3 rest=bound*.001;
   if(lost>0.003 && lost+noise3d(rest*1.4)*.13>.5)discard;
+#endif
   if(flatPass||flatColor.a==1.){color=vec4(flatColor.rgb*alpha,alpha);return;}
   vec3 normal=normalize(N);
   float facing=sat(dot(normal,to));
@@ -478,7 +489,7 @@ void main(){
   vec4 uv=map;
   float by=finish.x, ao=finish.y;
   vec3 base=vec3(.085,.073,.076);
-  float glossy=.04, hard=24., glint=0.;
+  float glossy=.04, hard=24., glint=0., cuticle=0.;
   int part=abs(surfaceId);
   bool scalp=part==${F.head};
   bool neck=part==${F.neck};
@@ -566,6 +577,8 @@ void main(){
     float glimmer=pow(max(.001,strands),1.49);
     base+=mix(vec3(.173,.171,.169),dye*.47,.4)*glimmer*(.19+sheen*(2.7-lightHair*1.46))*(1.-.25*hue);
     if(part==${F.strand}){
+      float slant=dot(axis,panels[5])+.08;
+      cuticle=exp(-24.*slant*slant)*(.21+.79*smoothstep(.08,.58,uv.z/256.));
       vec3 cap=vec3(bound.xy-vec2(0.,-6.),max(0.,bound.z-1680.))/vec3(73.,99.,107.);
       float reach=length(cap)-1.;
       float contact=(1.-smoothstep(.01,.25,reach))*smoothstep(1608.,1710.,bound.z);
@@ -650,9 +663,10 @@ void main(){
         vec3 tone=paint[1]*vec3(.876,.789,.757)*(1.+.102*tendon+.085*pore);
         base=mix(base,tone,throat*.49);
         float beneath=smoothstep(-46.,19.,bound.y)*smoothstep(1514.,1568.,bound.z);
-        ao*=1.-.49*beneath-.144*below;
+        ao*=1.-.32*beneath-.125*below;
       }
-      if(blend>0.){
+      // Keep the texture derivatives live on both sides of the fade.
+      if(scalp||neck){
         // Both surfaces turn through the same colour below the ear.
         // The profile carries pigment, the grain stays at skin scale.
         vec2 patchUV=vec2(reg[1].w-110.+bound.x*1.42,170.-(bound.z-1623.)*1.44);
@@ -717,7 +731,13 @@ void main(){
          base+=paint[9]*.26*shimmer*(1.-cornea);
          glossy+=.072;
       }
-    }else{base=mix(base,vec3(.079,.058,.051),.28);glossy=.016;hard=24.;}
+    }else{
+      vec3 strand=dFdy(W)*dFdx(uv.x)-dFdx(W)*dFdy(uv.x);
+      strand*=inversesqrt(max(1.e-15,dot(strand,strand)));
+      float slant=dot(strand,panels[5])+.08;
+      cuticle=.62*exp(-24.*slant*slant);
+      base=mix(base,vec3(.079,.058,.051),.28);glossy=.016;hard=24.;
+    }
 #if EQUIPMENT
   }else if(part==${F.utility}){
     base=swatch(utilityMap,vec2(1254),uv,by);
@@ -1052,16 +1072,21 @@ void main(){
   else if(part==${F.ink}){base=vec3(.047,.035,.032);glossy=.041;}
   else if(part==${F.optic}) {base=paint[2];glint=.23;}
   else if(part==${F.glow}) {base=vex?vec3(0.,.72,.92):paint[9];glint=.26;}
+#if COMBAT
   float wet=0.;
-  for(int i=0;i<${WOUNDS};i++)if(wound[i].w>0.){
+  for(int i=0;i<woundCount;i++)if(wound[i].w>0.){
     vec3 d=rest-wound[i].xyz;
     d.z*=d.z<0.?.52:1.15;
-    float radius=length(d)/wound[i].w+noise3d(rest)*.34+noise3d(rest*2.7)*.16;
+    float radius=length(d)/wound[i].w;
+    // The two noise terms together can move the boundary by at most .5.
+    if(radius>=1.5)continue;
+    radius+=noise3d(rest)*.34+noise3d(rest*2.7)*.16;
     wet=max(wet,1.-smoothstep(.72,1.,radius));
   }
   if(lost>.22)wet=1.;
   base=mix(base,mix(vec3(.34,.032,.026),vec3(.16,.004,.021),wet),.94*wet);
   glossy=mix(glossy,.21,wet);
+#endif
   vec3 r=reflect(-to,normal);
   float x=dot(r,right),y=dot(r,up);
   vec3 bandlight=vec3(.69,.79,.86)*band(y,.42,.087)+
@@ -1115,8 +1140,12 @@ void main(){
   shade+=mix(tint,vec3(1.,.92,.84),.65)*spec*ao*(.42+min(lightness*2.3,1.));
 
   float turn=dot(normal,right);
-  vec3 edge=warm*light(dot(normal,normalize(-right+up*.46-to*.26)),3.6);
-  edge+=cool*light(dot(normal,normalize(right+up*.26-to*.24)),3.6);
+  // Project the normal once. The two rim axes and the bands reflected
+  // in cloth, metal and skin are fixed in this orthonormal camera frame.
+  vec3 cameraN=vec3(turn,dot(normal,up),dot(normal,to));
+  float leftEdge=light(dot(cameraN,normalize(vec3(-1.,.46,-.26))),3.6);
+  float rightEdge=light(dot(cameraN,normalize(vec3(1.,.26,-.24))),3.6);
+  vec3 edge=warm*leftEdge+cool*rightEdge;
   float strength=part==${F.lining}?.065:metal?.75:hair?.14:part==${F.ink}?.065:part==${F.rubber}?.085:face?.27:.33;
   if(FITTED && (part==${F.cornea}||part==${F.lid}))strength=.027;
   if(part==${F.skin}&&!vex){
@@ -1227,28 +1256,38 @@ void main(){
      float underMask=smoothstep(-6.,41.,bound.y)*smoothstep(1512.,1586.,bound.z);
      shade*=1.-.26*headFit.z*(1.-smoothstep(1618.,1669.,bound.z))*underMask;
   }
+  ${finish ? fixtureLight : reflectedLight}
   shade+=glint;
-  shade+=ao*fixture*(light(dot(normal,bounce),2.)*(.28*base+.19*fres)+glossy*light(dot(r,bounce),10.));
+#if COMBAT
   if(flash.w>0.){
     vec3 d=source-W;
     float d2=dot(d,d);
     vec3 incoming=d*inversesqrt(max(.0001,d2));
     vec3 reflected=flash.rgb*flash.a*mix(.16,1.,smoothstep(cut-.18,cut+.18,W.z));
     float spark=light(dot(normal,normalize(incoming+to)),hard);
-    shade+=reflected*ao*((.21+.8*base)*(.21+.79*sat(dot(normal,incoming)))/(.38+1.4*d2)
+    // Limit only the diffuse return at close range. Let the small
+    // reflections of the hottest source stand out on lenses and metal.
+    float diffuse=sat(dot(normal,incoming));
+    float pulse=${finish ? "0." : "rigid?0.:flash.a"};
+    float direct=smoothstep(0.,.8,pulse);
+    shade+=reflected*ao*((.21-.074*direct+.8*base)*mix(.21-.088*direct,1.,diffuse)/(.38+1.4*d2+.18*pulse)
       +glossy*spark*4./(.8+d2));
   }
   if(insert.x!=0.){
     float gleam=band(r.z,.6-insert.y,.18);
     shade+=mix(warm,cool,step(0.,insert.x))*(.031+.16*gleam)*fres;
   }
+#endif
   ${finish}
-  if(face&&FITTED){
-    // Protect the bright side of a face in the muzzle flash without
-    // crushing the shadow colour of the other cheek.
+  bool flesh=face||part==${F.skin};
+  if(${finish ? "face&&FITTED" : `!rigid&&(flesh||(glint==0.&&part!=${F.prism}))`}){
+    // A single shoulder for all channels preserves the hue of the
+    // brightest folds under a flash. Leave glowing fittings alone.
+    float knee=${finish ? ".79" : "flesh?.74:.79"};
     float peak=max(shade.r,max(shade.g,shade.b));
-    float above=max(0.,peak-.79);
-    shade*=1.-(above-above/(1.+above*5.))/max(.79,peak);
+    float above=max(0.,peak-knee);
+    shade*=1.-(above-above/(1.+above*5.))/max(knee,peak);
+    if(!flesh)shade=mix(shade,vec3(.991),.75*smoothstep(.28,2.,above));
   }
   if(flatColor.a>0.){
     float stripe=smoothstep(.28,.8,sin(106.*W.z+W.x*8.));
