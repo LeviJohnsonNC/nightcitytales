@@ -26,7 +26,8 @@ if (!process.versions.bun) {
         filter: `scale=864:1152:flags=lanczos,crop=560:560:${x}:${y},scale=176:176:flags=lanczos`,
         // At 176px the default mode can code a small movement as a held
         // frame. Preserve the gentle movement through the cut in this crop.
-        crf: 26,
+        // Rosalind has a particularly quiet turn under the end of her braid.
+        crf: who === "rosalind" ? 24 : 26,
         deadline: "realtime",
       },
     ];

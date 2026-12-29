@@ -102,6 +102,53 @@ const onlyAnOutline = (page: Page) =>
     return data.every((v, i) => i % 4 === 3 || v < 48);
   });
 
+test("the selected fixer loops in both crops and stays in the corner on the next page", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/test-create");
+  await at(page, "meet");
+  await page.locator(".meet .card").first().click();
+  const card = page.locator(".meet video.loop");
+  const corner = page.locator(".say-face video.loop");
+  for (const video of [card, corner]) {
+    await expect(video).toHaveAttribute("data-playing", "true");
+    await expect(video).toHaveJSProperty("loop", true);
+    await expect(video).toHaveJSProperty("muted", true);
+  }
+  const src = await card.getAttribute("src");
+  expect(src).toMatch(/\/fixer-\w+\.webm$/);
+  await expect(corner).toHaveAttribute("src", src!.replace(".webm", "-face.webm"));
+  const duration = await card.evaluate((v: HTMLVideoElement) => v.duration);
+  await expect(corner).toHaveJSProperty("duration", duration);
+
+  // Let each decoder cross its own cut. The film must stay over the still.
+  for (const video of [card, corner]) {
+    await video.evaluate((v: HTMLVideoElement) => {
+      v.currentTime = v.duration - 0.4;
+    });
+  }
+  for (const video of [card, corner]) {
+    await expect
+      .poll(() =>
+        video.evaluate(
+          (v: HTMLVideoElement) =>
+            !v.paused &&
+            !v.seeking &&
+            v.currentTime > 0 &&
+            v.currentTime < 2 &&
+            v.dataset["playing"] === "true",
+        ),
+      )
+      .toBe(true);
+  }
+  const face = await corner.elementHandle();
+  await go(page).click();
+  await at(page, "who");
+  expect(await face!.evaluate((v: HTMLVideoElement) => v.isConnected && !v.paused)).toBe(true);
+  await face!.dispose();
+});
+
 for (const { on, scan, ...size } of SIZES) {
   test(`act one fits ${size.width} by ${size.height}, and the button never moves`, async ({
     page,
@@ -118,6 +165,7 @@ for (const { on, scan, ...size } of SIZES) {
     await check("meet");
     await page.locator(".meet .card").first().click();
     await check("meet");
+    await expect(page.locator(".meet video[src], .say-face video[src]")).toHaveCount(0);
     await go(page).click();
     await check("who");
     await page.getByLabel("What they call you").fill("Ember");
