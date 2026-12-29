@@ -4,8 +4,9 @@
  * Profile X at the mouth must come forward again after the philtrum. */
 import type { V } from "@/features/play/people/frames";
 import { PLATES } from "@/features/likeness/models/plates";
+import { facialPlanes } from "./facialPlanes";
 import { mouth } from "./lips";
-import { measure, trace, type SittingData } from "./measure";
+import { measure, trace, type Nostril, type SittingData } from "./measure";
 import type { Traced } from "./landmarks";
 import { fittedPiece, type Sitting } from "@/features/likeness/models/sittings";
 import {
@@ -264,11 +265,11 @@ const measured: Record<Exclude<Sitting, Traced>, SittingData> = {
 /** A row in the shared expression coordinates maps to a specific line
  * in this sitter's front view. Keep the head mounting points on the
  * original crown, but move the facial features into photograph space. */
-function study(id: Sitting, data: SittingData) {
-  const { width, mm, pivot, outline, profile, relief } = data;
+function study(id: Sitting, data: SittingData, nostril: Nostril) {
+  const { width, mm, pivot, outline, profile } = data;
   const [centre, eye, half, nose, lip, chin] = PLATES[id];
   const k = width / 1774;
-  const [wing, alar, jaw, orbit, hollow] = relief;
+  const sculpt = facialPlanes(data, half * k * mm, nose * k, lip * k, nostril);
   const bottom = outline.at(-1)![0]!;
   const levels = [
     [24, 24 * k],
@@ -289,62 +290,14 @@ function study(id: Sitting, data: SittingData) {
       d = Math.abs(x);
     // The underside of the nose and the lip seam turn within a few
     // source pixels. Filter just those changes of direction at mesh scale.
-    const edge = (column: number) =>
-      0.58 * section(profile, native, column) +
-      0.21 * (section(profile, native - 3.6, column) + section(profile, native + 3.6, column));
-    const forward = edge(1);
-    const plane = edge(2);
-    const noseWidth = lerp(20, alar * 1.42 + 4, smooth(0, 105, y));
-    const nasal = bell(d, noseWidth) * (plane - forward);
-    // At the centre sample the lip and nostril profile exactly. Crossfade
-    // depths, never rows. Dragging lip rows across the cheek cuts horizontal
-    // furrows into the skin as far as the ear.
-    const cheekPlane = section(profile, eye * k + 18, 2) - 6 * bell(y - 184, 76);
-    const spread = lerp(48, jaw + 22, smooth((nose - eye) * k + 2, (nose - eye) * k + 48, y));
-    const lateral = smooth(6, spread, d) * smooth(50, 95, y) * (1 - smooth(218, 292, y));
-    const base = lerp(plane, cheekPlane, lateral);
-    const mound = (h: number, v: number, rx: number, ry: number) =>
-      bell(d - h, rx) * bell(y - v, ry);
-    const malar = 10 * mound(96, 51, 52, 39);
-    const socket = orbit * mound(half * k, 3, 53, 30);
-    const upper = 9 * mound(88, -40, 61, 25);
-    const tip = (nose - eye) * k;
-    const mouth = (lip - eye) * k;
-    const wingPlane = 20 * mound(wing, tip + 5, alar + 2, 17) - 5 * mound(wing - 5, tip + 15, 9, 6);
-    const philtrum = 4 * mound(0, tip + 34, 7, 17);
-    const corner = 3.1 * mound(61, mouth + 2, 36, 31);
-    const chinShape = 3.8 * mound(jaw * 0.7, mouth + 69, jaw * 0.46, 34);
-    const cheek = hollow * mound(129, 134, 48, 55);
-    const eyeSurface = 7 * mound(half * k, 1, 26, 15);
-    const depth =
-      (pivot -
-        base +
-        nasal +
-        wingPlane +
-        upper -
-        socket +
-        eyeSurface +
-        malar -
-        philtrum -
-        corner -
-        cheek +
-        chinShape) *
-      mm;
-    // The rear arc hinges onto the soft plane that runs back to the
-    // ears. The varying exponent flattens the front across the jaw.
-    const turn = scalp(Math.PI * 0.5, row)[1];
-    const round = 1.03 - 0.17 * smooth(52, 136, y) * (1 - smooth(190, 282, y));
-    let f = angle > 0 ? lerp(turn, depth, angle ** round) : crown[1];
-    if (angle > 0.42 && Math.abs(y) < 42) {
-      // Turn the orbital plane forwards. A pronounced cheek can otherwise
-      // point each iris towards a different side of the room.
-      const dx = (d - half * k) * mm,
-        dz = y * mm;
-      const globe = (pivot - data.cornea) * mm - (dx * dx + dz * dz) / 29;
-      const centre = (1 - smooth(3, 15, Math.abs(dx))) * (1 - smooth(3.5, 14, Math.abs(dz)));
-      f += 0.94 * centre * clamp(globe - f, -5.8, 5.8);
-    }
-    const jawLift = 3.7 * smooth(44, 129, d) * bell(y - 206, 54);
+    const forward =
+      0.58 * section(profile, native, 1) +
+      0.21 * (section(profile, native - 3.6, 1) + section(profile, native + 3.6, 1));
+    const f =
+      angle > 0
+        ? sculpt(d * mm, row, (pivot - forward) * mm, angle, scalp(Math.PI / 2, row)[1])
+        : crown[1];
+    const jawLift = 9.6 * smooth(19, 67, mm * d) * bell(row - 639, 72);
     const p: V = [
       lerp(crown[0], mm * x, amount),
       lerp(crown[1], f, amount),
@@ -397,13 +350,10 @@ export async function sitting(id: Sitting) {
     id === "ren" || id === "nia" || id === "canyon" || id === "kaia"
       ? measured[id]
       : measure(id, scan);
-  const { front, side } = study(id, data);
-  const build = (m: Sculpt) => {
-    m.joint = "head";
-    m.remount = (name) => fittedPiece(id, name);
-    const surface = (a: number, y: number) => side(a, y).p;
-    m.cast = true;
-    m.part = "base";
+  const { front, side } = study(id, data, scan.nostril);
+  // Use even column counts in both meshes. After the room cut (40%),
+  // 135 becomes 54. Both meshes sample the nose tip on the centreline.
+  const head = (m: Sculpt, skull = side, width = m.room ? 135 : 164) => {
     // Spend the existing vertex budget on the eyelids and lip seam.
     const rows = [
       [0, 24],
@@ -414,11 +364,19 @@ export async function sitting(id: Sitting) {
       [0.94, 723],
       [1, 767],
     ];
-    const surfaceAt = mouth(side, rows, scan.seam);
+    const surfaceAt = mouth(skull, rows, scan.seam);
     // The lip boundaries at 80% and 82% land on rows in both tiers.
-    m.ring("head", m.room ? 132 : 164, m.room ? 128 : 150, (angle, t) =>
+    m.ring("head", width, m.room ? 128 : 150, (angle, t) =>
       surfaceAt(angle - 0.37 * Math.sin(angle), t),
     );
+  };
+  const build = (m: Sculpt) => {
+    m.joint = "head";
+    m.remount = (name) => fittedPiece(id, name);
+    const surface = (a: number, y: number) => side(a, y).p;
+    m.cast = true;
+    m.part = "base";
+    head(m);
     eyes(m, id, front);
     if (id === "ren") updo(m);
     if (id === "nia") fringe(m);
@@ -434,5 +392,5 @@ export async function sitting(id: Sitting) {
   };
   // A second sculpt can use the same registered surfaces without duplicating
   // how this portrait is measured or changing the usual mesh builder.
-  return { front, side, build };
+  return { front, side, head, build };
 }

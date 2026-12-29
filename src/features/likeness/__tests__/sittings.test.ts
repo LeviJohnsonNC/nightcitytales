@@ -282,6 +282,56 @@ describe("paired portrait fittings", () => {
     expect(width("koa")[0] - width("cy")[0]).toBeGreaterThan(3);
     expect(width("koa")[1] - width("cy")[1]).toBeGreaterThan(8);
   });
+  it.each(SITTINGS)("keeps %s's far eye on the face as the head turns", (id) => {
+    // Measure the shipped points, including the lower resolution used
+    // on the board. A round skull used to pull the outside corners
+    // 18–34 mm behind the tear ducts and hide most of the far iris.
+    const name = fittedPiece(id, "base")!;
+    const yaw = (32 * Math.PI) / 180;
+    for (const tier of [detailFile(name), boardFile(name)]) {
+      const { vertices } = file(tier);
+      const view = new DataView(vertices.buffer, vertices.byteOffset, vertices.byteLength);
+      const eyes = [-1, 1].map(() => ({
+        inside: { x: 0, depth: 0 },
+        outside: { x: 0, depth: 0 },
+        lowerRim: false,
+        socket: 0,
+        samples: 0,
+      }));
+      for (let i = 0; i < vertices.length; i += STRIDE) {
+        const mm = (offset: number) => view.getInt16(i + offset, true) / 16;
+        const x = mm(0);
+        const eye = eyes[x < 0 ? 0 : 1]!;
+        const finish = vertices[i + 22];
+        if (finish === FINISH.cornea) {
+          const u = view.getInt16(i + 16, true) / 8;
+          if (u === 0) eye.inside = { x: Math.abs(x), depth: mm(2) };
+          if (u === 256) eye.outside = { x: Math.abs(x), depth: mm(2) };
+        } else if (finish === FINISH.lid && view.getInt16(i + 18, true) < 0) {
+          eye.lowerRim = true;
+        } else if (finish === FINISH.head && mm(2) > 48 && Math.abs(x) > 6 && Math.abs(x) < 36) {
+          const row = view.getInt16(i + 14, true) / 8;
+          if (row >= 395 && row < 426) {
+            eye.socket += vertices[i + 21]! / 255;
+            eye.samples++;
+          }
+        }
+      }
+      for (const { inside, outside, lowerRim, socket, samples } of eyes) {
+        const width = outside.x - inside.x;
+        const fall = inside.depth - outside.depth;
+        const across = width * Math.cos(yaw);
+        const retreat = fall * Math.sin(yaw);
+        expect(width, tier).toBeGreaterThan(24);
+        expect(fall, tier).toBeGreaterThan(1);
+        expect(fall, tier).toBeLessThan(12);
+        expect((across - retreat) / (across + retreat), tier).toBeGreaterThan(0.62);
+        expect(lowerRim, tier).toBe(true);
+        expect(socket / samples, tier).toBeGreaterThan(0.6);
+        expect(socket / samples, tier).toBeLessThan(0.94);
+      }
+    }
+  });
   it.each(SITTINGS)("keeps %s on the same landmarks across detail levels", (id) => {
     const name = fittedPiece(id, "base")!;
     function landmarks(tier: string) {

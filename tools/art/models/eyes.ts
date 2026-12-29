@@ -24,11 +24,11 @@ export function eyes(m: Sculpt, id: Sitting, front: Front, lash = 1) {
   m.cast = false;
   for (const side of [-1, 1]) {
     const aperture = (u: number) => {
-      const x = side * lerp(inside, outside, u);
+      const x = side * lerp(inside + 1.2, outside - 4.3, u);
       const arc = Math.sin(Math.PI * u) ** 0.79;
-      const axis = 414 - slope * u;
-      const upper = axis - arc * (top + 0.72 - 0.68 * Math.cos(Math.PI * u));
-      const lower = axis + arc * (bottom - 1.76 + 0.48 * Math.cos(Math.PI * u));
+      const axis = 411.3 - slope * u + 1.9 * smooth(0.72, 1, u);
+      const upper = axis - arc * (top + 0.66 - 0.34 * Math.cos(Math.PI * u));
+      const lower = axis + arc * (bottom - 1.16 - 0.83 * Math.cos(Math.PI * u));
       return { x, arc, upper, lower };
     };
     // Same rest-space surface under the iris and both poses of the lid.
@@ -41,11 +41,34 @@ export function eyes(m: Sculpt, id: Sitting, front: Front, lash = 1) {
         const { x, arc, upper, lower } = aperture(u);
         const row = lerp(upper, lower, t);
         const { p } = front(x, row);
-        const h = arc * (0.17 + 0.28 * Math.sin(Math.PI * t));
+        const h = arc * (0.29 + 0.6 * Math.sin(Math.PI * t));
         return {
           p: add(p, [0, 0.17 + h, 0]),
           normal: unit([(x - side * 97.5) * 0.027, 1, (402 - row) * 0.027]),
           uv: [447.5 - x, row, u * 256, t * 256, 0],
+        };
+      },
+      false,
+      side < 0,
+    );
+
+    // A rolled lower rim stands just in front of the cornea, then
+    // returns into the cheek. Negative W distinguishes the fixed rim
+    // from the moving upper lid without another draw or vertex field.
+    m.patch(
+      "lid",
+      28,
+      6,
+      (u, t) => {
+        const { x, arc, lower } = aperture(u);
+        const row = lower + (t * 11.2 - 0.82) * arc;
+        const p = front(x, row).p;
+        const roll = 0.48 + 0.59 * bell(t - 0.24, 0.29) - 1.12 * smooth(0.32, 1, t);
+        return {
+          p: add(p, [0, roll * arc + 0.07, 0]),
+          normal: unit([(x - side * 97.5) * 0.016, 1, 0.74 - 1.38 * smooth(0, 0.83, t)]),
+          uv: [447.5 - x, row, u * 256, -1 - t * 256, arc],
+          occlusion: 0.93 - 0.21 * (1 - arc),
         };
       },
       false,

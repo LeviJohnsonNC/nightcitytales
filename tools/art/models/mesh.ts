@@ -1,5 +1,6 @@
 /** Measured in millimetres in the game's bind pose. Points on a seam share
  * a normal even when the two artists' projections have different UVs. */
+import { visibility } from "./ambient";
 import { BONES, type Bone } from "@/features/play/people/bones";
 import { add, sub, cross, unit, mul, type V } from "@/features/play/people/frames";
 
@@ -174,7 +175,7 @@ export class Sculpt {
           s,
           z,
           k,
-          point.occlusion ?? 1,
+          (point.occlusion ?? 1) * (finish === "head" ? visibility(p, x, y, n) : 1),
           FINISH[finish],
           BONES.indexOf(a),
           BONES.indexOf(b),

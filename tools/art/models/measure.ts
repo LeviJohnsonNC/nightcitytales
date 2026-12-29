@@ -6,6 +6,7 @@ import { PLATES, type Plate } from "@/features/likeness/models/plates";
 import { clamp, lerp, section, smooth, type Sections } from "./mesh";
 import { landmarks, type Traced } from "./landmarks";
 
+export type Nostril = { x: number; row: number };
 export type SittingData = {
   width: number;
   mm: number;
@@ -69,7 +70,31 @@ export async function trace(id: Plate) {
     const scale = offset < 0 ? 97 / (lip - nose) : 155 / (chin - lip);
     return [x, 612 + offset * scale];
   });
+  // Locate each nostril below the tip in the front view. Average a
+  // small patch and use both sides so a mole can't pull an entire wing.
+  const nostril = (side: number) => {
+    let best = Infinity,
+      x = 0,
+      y = 0;
+    for (let u = 15; u <= 47; u++)
+      for (let v = 0; v <= 33; v++) {
+        const dy = nose - lip + v;
+        const shade = tone(side * u, dy) + 0.5 * (tone(side * u, dy - 2) + tone(side * u, dy + 2));
+        if (shade < best) {
+          best = shade;
+          x = u;
+          y = v;
+        }
+      }
+    return { x, y };
+  };
+  const left = nostril(-1);
+  const right = nostril(1);
   return {
+    nostril: {
+      x: (left.x + right.x) / 2,
+      row: 515 + (97 * (left.y + right.y)) / (2 * (lip - nose)),
+    },
     seam,
     profile: (y: number) => sample(y, (v) => edge(v, 893, 1330)),
     front: (y: number) => sample(y, (v) => (edge(v, 842, 461) - edge(v, 57, 398)) * 0.5),

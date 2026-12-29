@@ -488,6 +488,9 @@ void main(){
     base=globeColor(uv,normal,glint);
     hard=108.;
     glossy=.028;
+  }else if(FITTED && part==${F.lid} && uv.w<0.){
+    base=lowerRim(uv,glossy,glint);
+    hard=96.;
   }else if(part==${F.lid}){
     // v is distance from the crease to the moving rim, encoded in
     // the forehead sample on both heads. Keep the fold in this space
@@ -636,8 +639,8 @@ void main(){
         float pore=hash2(floor(bound.xz*1.63+bound.y*vec2(.67,1.21)))-.5;
         vec3 tone=paint[1]*vec3(.876,.789,.757)*(1.+.102*tendon+.085*pore);
         base=mix(base,tone,throat*.49);
-        float beneath=smoothstep(-42.,33.,bound.y)*smoothstep(1514.,1568.,bound.z);
-        ao*=1.-.213*beneath-.086*below;
+        float beneath=smoothstep(-46.,19.,bound.y)*smoothstep(1514.,1568.,bound.z);
+        ao*=1.-.434*beneath-.148*below;
       }
       if(blend>0.){
         // Both surfaces turn through the same colour below the ear.
@@ -1105,7 +1108,7 @@ void main(){
   vec3 edge=warm*light(dot(normal,normalize(-right+up*.46-to*.26)),3.6);
   edge+=cool*light(dot(normal,normalize(right+up*.26-to*.24)),3.6);
   float strength=part==${F.lining}?.065:metal?.75:hair?.14:part==${F.ink}?.065:part==${F.rubber}?.085:face?.27:.33;
-  if(FITTED && part==${F.cornea})strength=.037;
+  if(FITTED && (part==${F.cornea}||part==${F.lid}))strength=.027;
   if(part==${F.skin}&&!vex){
     float direct=dot(normal,key);
     float wrap=smoothstep(-54.,32.,detailCoord.x);
@@ -1115,27 +1118,28 @@ void main(){
     shade+=gleam*ao*mix(vec3(1.,.78,.57),tint,.38)*.57;
     strength=.159+.092*fres;
   }
-  if(FITTED&&face){
-    // The broad key lights the cheek, a narrower sheen rolls over the
-    // nose and lips. Keep some warm bounce in the turning plane.
-    float facingKey=dot(normal,key);
-    float wrap=gauss(facingKey+.12,.43);
+  if(face){
+    // A broad source fills the turning plane. The eye sockets and
+    // nostrils receive less sky than the top of the cheek or nose.
+    float direct=dot(normal,key);
+    float sky=smoothstep(-.61,.52,normal.z);
+    float sideLight=smoothstep(-.54,.86,direct);
+    float wrap=gauss(direct+.04,.43);
     float cheek=smoothstep(7.,51.,bound.y)*gauss(bound.z-1644.,54.);
-    float sheen=.19*light(dot(normal,halfWay),9.);
-    shade*=.726+.287*smoothstep(-.39,.89,facingKey);
-    shade+=base*vec3(.146,.051,.035)*wrap*ao;
-    shade+=.24*sheen*ao*(.23+.77*cheek)*mix(vec3(1.,.75,.61),tint,.44);
-    strength=part==${F.face}?.243:.275;
-    // Rim light penetrates thin tissue. Keep the colour of the
-    // far cheek, with a narrow accent at grazing angles.
-    float thin=part==${F.face}?.82:.23;
-    shade+=vec3(.213,.044,.021)*thin*wrap*(1.-.53*facing)*ao;
-    strength*=(.71+.7*fres)*(1.-.26*lightness);
-    if(neck)strength*=.97-.84*smoothstep(-6.,39.,bound.y);
+    float bloom=light(dot(normal,halfWay),12.);
+    shade*=vec3(1.022,.996,.939)*(.57+.26*sideLight+.23*sky);
+    shade+=base*vec3(.116,.056,.028)*wrap*ao*(.29+.71*sky);
+    shade+=.037*bloom*ao*(.23+.77*cheek)*mix(vec3(1.,.75,.61),tint,.44);
+    // Concentrate the gel colour on the silhouette. Scattering at an
+    // ear or the edge of a nostril stays warm in the blue light.
+    float thin=part==${F.face}?.86:.19;
+    shade+=vec3(.192,.038,.021)*thin*wrap*(1.-.53*facing)*ao;
+    strength=(.051+.137*fres)*(1.-.26*lightness);
+    if(neck)strength*=.97-.91*smoothstep(-6.,39.,bound.y);
     if(scalp){
       float underside=(1.-smoothstep(1551.,1603.,bound.z))*(1.-smoothstep(-.86,.31,normal.z));
       strength*=1.-.95*underside;
-      shade*=1.-.36*underside;
+      shade*=1.-.57*underside;
     }
   }
   if(FITTED){

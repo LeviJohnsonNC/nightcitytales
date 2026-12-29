@@ -1,6 +1,6 @@
 import { cross, sub, unit } from "@/features/play/people/frames";
 import { LIP_FLEX } from "@/features/likeness/models/format";
-import { clamp, lerp, section, smooth, type Sections, type Vertex } from "./mesh";
+import { bell, clamp, lerp, section, smooth, type Sections, type Vertex } from "./mesh";
 
 type Skull = (angle: number, row: number) => Vertex;
 
@@ -31,6 +31,19 @@ export function mouth(side: Skull, rows: Sections, seam: Sections) {
           : line;
     const at = lerp(row, outer, width);
     const src = side(a, at);
+    // Seat the opening inside two rounded edges. Follow the measured
+    // seam, including the dip under the Cupid's bow on both sides.
+    const dy = at - line;
+    const upperRoll = bell(dy + 12 + 2.8 * bell(Math.abs(x) - 17, 11), 8.7);
+    const lowerRoll = bell(dy - 16.4, 10.2);
+    const roll = 1.55 * upperRoll + 1.98 * lowerRoll - 0.86 * bell(dy, 4.8);
+    const [left, forward, up] = src.p;
+    const stretch = width * 1.42 * bell(Math.abs(x) - 49, 31) * bell(dy, 20);
+    src.p = [
+      left + stretch * Math.tanh(left / 6),
+      forward + smooth(69, 38, Math.abs(x)) * roll,
+      up,
+    ];
     // Preserve a smooth surface normal across the rolled edge even
     // when all the inner vertices are coincident in the resting pose.
     if (t >= top && t <= bottom) {

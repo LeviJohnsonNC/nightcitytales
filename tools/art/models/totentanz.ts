@@ -179,16 +179,7 @@ export async function railPortrait(id: "rusk" | "kaia", distant: boolean) {
   m.cast = false;
   m.remount = (name) => "fitted-" + id + "-" + name;
   m.part = "base";
-  const rows = [
-    [0, 24],
-    [0.19, 249],
-    [0.4, 393],
-    [0.62, 517],
-    [0.8, 612],
-    [0.94, 723],
-    [1, 767],
-  ];
-  m.ring("head", 176, 158, (a, t) => side(a - 0.37 * Math.sin(a), section(rows, t, 1)));
+  shape.head(m, side, 176);
   eyes(m, id, front, heavy ? 1.24 : 1.98);
   if (!distant) eyebrows(m, (x, y) => front(x, y).p, heavy);
   m.remount = (name) =>
