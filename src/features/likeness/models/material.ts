@@ -504,18 +504,18 @@ void main(){
         float peak=gauss(along+.13+.037*(groove-.5),.15);
         float rise=smoothstep(.0,.21,uv.z/256.);
         float comb=.5+.5*sin(.26*uv.x+1.3*sin(.018*uv.y+.017*uv.x));
-        float bank=.69+.21*comb+.33*groove+.64*streakLight;
+        float bank=.68+.276*comb+.38*groove+.69*streakLight;
         // Vary the specular width along a single curl. These finer
         // glints disappear once adjacent fibres share a pixel.
         float silkLine=.63*uv.x+2.2*twist;
         float sparkle=pow(.5+.5*sin(silkLine),5.)*(1.-smoothstep(.66,3.5,fwidth(silkLine)));
-        base*=mix(.72,.29,tone)*bank*(.44+.56*rise);
-        base*=1.-.31*by;
-        base+=mix(vec3(.229,.209,.19),tint*.36,.51)*sparkle*rise*(.47+peak+.22*comb);
+        base*=mix(.72,.336,tone)*bank*(.48+.52*rise);
+        base*=1.-.38*by;
+        base+=mix(vec3(.229,.209,.19),tint*.36,.51)*sparkle*rise*(.54+peak+.29*comb);
         base+=mix(vec3(.026,.021,.024),tint,.178)*bank*peak*(.19+.33*comb+.59*groove);
         base+=vec3(.106,.098,.088)*(peak+.79*sheen)*(.28+.78*groove+.84*streakLight)*rise;
         // The narrow flyaways use their own geometric tangent.
-        if(dot(fibreTangent,fibreTangent)<.09)base+=tint*(.044+.19*peak+.076*groove)*smoothstep(.0,.26,uv.z/256.);
+        if(dot(fibreTangent,fibreTangent)<.09)base+=tint*(.052+.23*peak+.086*groove)*smoothstep(.0,.26,uv.z/256.);
       }
       if(FITTED && marks[3].w==7. && style.w<.5) {
         // A narrow blue sheen follows the combed surface through the twist.

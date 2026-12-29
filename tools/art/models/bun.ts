@@ -1,5 +1,5 @@
 import { add, mul, unit, type V } from "@/features/play/people/frames";
-import { TAU, noise, lerp, smooth, type Sculpt } from "./mesh";
+import { TAU, bell, noise, lerp, smooth, type Sculpt } from "./mesh";
 import { gather } from "./signatureHair";
 import { globe, ribbon, spline } from "./weft";
 
@@ -7,7 +7,7 @@ import { globe, ribbon, spline } from "./weft";
 // Each wave crosses the forehead, dips at the temple and turns inward
 // into the binding. The crown and the free ends stay on the head rig.
 function sweep(m: Sculpt, side: number, random: () => number) {
-  const span = side > 0 ? 1 : 0.82;
+  const span = side > 0 ? 1.012 : 0.866;
   const locks = side > 0 ? 29 : 26;
   for (let i = 0; i < locks * 2; i++) {
     const fine = i >= locks;
@@ -18,17 +18,17 @@ function sweep(m: Sculpt, side: number, random: () => number) {
     const wave = 3.67 * Math.sin(u * 17 + side * 0.6) + peak;
     const wind = random() * 4 + (fine ? 3 : 0);
     const top = smooth(0.68, 1, u);
-    const part = -5 + 3.8 * Math.sin(u * 6) - 12 * top;
+    const part = -5 + 7.8 * Math.sin(u * 6.2) - 9.4 * top;
     const curl = Math.sin(19 * u + side * 1.2);
     const bend = 4.1 * curl + 0.85 * wind;
     const offset = wind + 3.8 * Math.sin(19 * u + 1.2);
-    const crown = 6 * crest + 4 * top;
+    const crown = 7 * crest + 5 * top;
     const x = (v: number) => -5 + side * span * v;
     const lift = 6 * Math.sin(Math.PI * u * 1.46) + 3 * side;
     const curve = spline(
-      [part - side * (3.3 + 11 * u), 85 - 48 * u * u, 1726 + 62 * u],
+      [part - side * (4.4 + 11 * u), 83 - 48 * u * u, 1720 + 64 * u],
       [
-        part + side * (2 + 7 * u) + 0.5 * curl,
+        part + side * (3 + 6 * u) + 0.5 * curl,
         92 - 51 * u * u + 0.81 * wave,
         1731 + 64 * u + wave * 0.47 + crown,
       ],
@@ -65,16 +65,26 @@ function sweep(m: Sculpt, side: number, random: () => number) {
       m,
       (t) => {
         const p = curve(t);
-        const loft = Math.sin(t * Math.PI) * (fine ? 3.7 : 0.93);
+        // Let adjacent ribbons travel in loose groups, breaking the
+        // even parting and rolling the front edge under the next one.
+        const bank = Math.cos(16 * u + 1.68 * side + 5.3 * t);
+        const ridge = Math.sin(20 * u + 2.15 * side - 7.2 * t);
+        const parting = bell(t - 0.19, 0.166) * smooth(0, 0.12, t);
+        const temple = bell(t - 0.462, 0.167);
+        const loft = Math.sin(t * Math.PI) * (fine ? 5.4 : 1.36);
         const a = 19 * t + 13.3 * u;
         return add(p, [
-          side * loft * Math.cos(a),
-          loft * (0.56 + Math.sin(a)),
-          loft * Math.sin(a - 0.21),
+          side * (loft * Math.cos(a) + parting * (4.6 * bank - 6.1 * u) + 3.1 * ridge * temple),
+          loft * (0.56 + Math.sin(a)) + parting * (1.8 + 3.2 * ridge) + temple * (1.8 + 4 * bank),
+          loft * Math.sin(a - 0.21) +
+            parting * (4.4 * ridge - 1.8 * bank + 4 * crest + 1.3 * side) +
+            temple * (6.1 * bank - 1.91 * ridge),
         ]);
       },
       outward,
-      fine ? 0.12 + 0.21 * random() : (t) => width * (0.035 + 0.97 * Math.sin(Math.PI * t) ** 0.52),
+      fine
+        ? 0.143 + 0.26 * random()
+        : (t) => width * (0.035 + 0.97 * Math.sin(Math.PI * t) ** 0.52),
       "straight",
       random(),
       i % 8 === 4 ? 0.74 : 0.018,
@@ -85,33 +95,34 @@ function sweep(m: Sculpt, side: number, random: () => number) {
   }
   m.detail = false;
   // A loose S curl and fine split ends can swing in front of the ear.
-  for (let i = 0; i < 27; i++) {
+  for (let i = 0; i < 22; i++) {
     const r = random();
-    const length = side > 0 ? 1614 + 17 * r : 1623 + 16 * r;
-    const end = side * (66 + 10 * r);
-    const roll = 8.8 * random();
+    const length = (side > 0 ? 1609 : 1618) + 16 * r + 7 * Math.sin(i);
+    const end = side * (63 + 8.6 * r);
+    const roll = 9 * random();
+    const tail = 7.4 * Math.cos(i * 2.4);
     const curve = spline(
       [side * 39, 74, 1742],
       [side * (49 + roll), 72 + 5 * r, 1723],
-      [side * (51 + roll), 75 + 6 * r, 1707],
-      [side * (54 + roll), 75 + roll * 0.64, 1689 + 7 * r],
-      [side * (61 + roll), 71 + 4 * r, 1670 + 7 * r],
-      [side * (66 + roll), 66 + 5 * r, 1653 + 8 * r],
-      [end + side * 1.28, 64 + roll, length + 11],
-      [end - side * (3 - 4 * r), 69 + roll, length - 4],
+      [side * (49 + roll), 76 + 7 * r, 1707],
+      [side * (52 + roll), 77 + roll * 0.74, 1689 + 7 * r],
+      [side * (59 + roll), 74 + 7 * r, 1668 + 7 * r],
+      [side * (65 + roll + tail * 0.23), 68 + 8 * r, 1645 + 9 * r],
+      [end + side * (5 + 0.7 * tail), 66 + roll, length + 12],
+      [end - side * (3 - 7 * r + 0.55 * tail), 68 + roll, length - 5],
     );
     m.detail = i > 2;
     ribbon(
       m,
       curve,
       [side, 0.84, 0],
-      i < 3 ? 1.63 + 0.91 * r : 0.119 + 0.206 * r,
+      i < 3 ? 1.48 + 0.81 * r : 0.118 + 0.257 * r,
       "straight",
       random(),
       0.14,
       0.47,
-      [side * 4, 5, -13],
-      21,
+      [side * 6, 8, -11],
+      m.room ? 24 : 33,
     );
   }
   m.detail = false;
@@ -119,7 +130,7 @@ function sweep(m: Sculpt, side: number, random: () => number) {
 
 function hairstick(m: Sculpt, side: number) {
   const axis = unit([-side, 0.117, -0.699]);
-  const at = (d: number): V => add([side * 74, -68, 1828 + side * 2], mul(axis, d));
+  const at = (d: number): V => add([side * 82, -68, 1829 + side * 2], mul(axis, d));
   m.tube(
     "brushed",
     12,
@@ -129,7 +140,8 @@ function hairstick(m: Sculpt, side: number) {
     (t) => ({ uv: [t * 154, 0, 0, 0, 0.48] }),
   );
   m.tube("frame", 11, 6, (t) => at(17 * t), 3.37);
-  m.stud("brushed", at(0), [5.73, 5.73, 5.73], { uv: [0, 0, 0, 0, 0.63] });
+  m.stud("brushed", at(0), [6, 6, 6], { uv: [0, 0, 0, 0, 0.87] }, 14);
+  m.tube("nickel", 12, 4, (t) => at(-1.5 + 1.4 * t), 6.1);
   for (const d of [3.4, 7.2, 14.6, 16.8]) {
     m.detail = d === 7.2 || d === 16.8;
     m.tube(
@@ -150,28 +162,28 @@ export function bun(m: Sculpt) {
   for (const side of [-1, 1]) sweep(m, side, random);
   // Overlapping twists wrap around a compact centre, entering and
   // leaving through the tie. Pull a few ends away from the contour.
-  const centre: V = [0, -98, 1794];
+  const centre: V = [1, -99, 1793];
   globe(m, centre, [44, 37, 40], "straight", 0.08, random(), 30, 22);
   for (let i = 0; i < 115; i++) {
     const fine = i >= 39;
     m.detail = fine;
     const phase = ((i + random() * 0.61) * TAU) / 39;
-    const lift = (fine ? 2 + 13 * random() : 0) + 5 * random();
+    const lift = (fine ? 4 + 13 * random() : 0) + 5 * random();
     const height = 47 + 4 * Math.sin(phase * 5) + 0.59 * lift;
     const angle = (t: number) =>
       phase +
-      2.05 * t +
+      3.45 * t +
       (fine ? 0.14 * Math.sin(phase * 7 + t * 17) : 0) +
-      0.21 * Math.sin(7 * t + phase * 3) +
+      0.28 * Math.sin(7.33 * t + phase * 3) +
       0.093 * Math.sin(13 * t + phase);
-    const width = 48 + 4.2 * Math.sin(phase * 6) + lift;
+    const width = 51 + 5.2 * Math.sin(phase * 6) + lift;
     const at = (t: number): V => {
       const a = angle(t);
       const r = Math.sin(t * Math.PI) ** 0.77 * width;
       return add(centre, [
-        Math.cos(a) * r,
-        Math.sin(a) * r * 0.89 + 9 * t,
-        height * Math.cos(Math.PI * t) - 3 + 3.2 * Math.sin(a * 2) + lift * 0.33 * Math.cos(a * 5),
+        Math.cos(a) * r * 1.03 + 7.8 * Math.cos(6.3 * t),
+        Math.sin(a) * r * 0.95 + 9 * t + 9 * Math.sin(6.3 * t),
+        height * Math.cos(Math.PI * t) - 3 + 5.9 * Math.sin(a * 2) + lift * 0.33 * Math.cos(a * 5),
       ]);
     };
     const out = (t: number): V => unit([Math.cos(angle(t)), Math.sin(angle(t)), 1.3 - 2.6 * t]);
@@ -179,13 +191,13 @@ export function bun(m: Sculpt) {
       m,
       at,
       out,
-      fine ? 0.115 + 0.22 * random() : lerp(5.8, 8.3, random()),
+      fine ? 0.146 + 0.246 * random() : lerp(5.8, 8.3, random()),
       "straight",
       random(),
       i % 10 === 4 ? 0.81 : 0.016,
       0.48,
       [0, -1, 2],
-      m.room ? 18 : 23,
+      m.room ? 19 : 26,
     );
   }
   m.detail = false;

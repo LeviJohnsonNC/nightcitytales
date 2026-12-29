@@ -172,6 +172,11 @@ describe("high bun", () => {
   ] as const) {
     it("keeps both pins fixed to the head and the ends loose on the " + name + " mesh", () => {
       const vertices = meshes(tier)("hair-bun");
+      // A packed fibre direction keeps the sheen continuous across
+      // the low-poly ribbons in a room as well as in a close-up.
+      expect(vertices.some((p) => p.finish === FINISH.strand && p.curl !== 0 && p.z > 1780)).toBe(
+        true,
+      );
       const pins = vertices.filter((p) => p.finish === FINISH.brushed);
       expect(pins.every((p) => p.bone === "head" && p.flex < 0)).toBe(true);
       for (const side of [-1, 1]) {

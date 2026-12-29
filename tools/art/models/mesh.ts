@@ -158,7 +158,10 @@ export class Sculpt {
         const [u, v, s = u, z = v, k = 0] = uv;
         // One direction for the short cross section of each ribbon.
         // A thread only a single quad wide still uses its native tangent.
-        const strand = finish === "strand" && cols > 1 && (!this.room || cols > 8);
+        // The pinned bun has a directional sheen even on the low tier.
+        // Derivatives across two quads would light a whole flat stripe.
+        const strand =
+          finish === "strand" && cols > 1 && (!this.room || cols > 8 || name === "hair-bun");
         const lane = cols > 7 ? x : Math.floor(cols / 2);
         const motion = strand
           ? fibreAxis(sub(p(lane, y + 1), p(lane, y - 1)))
