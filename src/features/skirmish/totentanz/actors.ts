@@ -3,6 +3,7 @@ import { BUILT } from "@/features/play/people/figureParts";
 import { add, along, at, mix, mul, rad, type V } from "@/features/play/people/frames";
 import { skeleton, type Pose } from "@/features/play/people/skeleton";
 import { clothing } from "@/features/likeness/dress";
+import { supporting } from "@/features/likeness/models/hands";
 import { holsterFrame } from "@/features/likeness/mounts";
 import { Models } from "@/features/likeness/models/renderer";
 import { printAtlas } from "@/features/likeness/prints";
@@ -14,18 +15,28 @@ import type { BarFight } from "./case";
 import { beat, ease, type Moment } from "./score";
 import { footlights } from "./lighting";
 import type { Shot } from "./lens";
+import {
+  stance,
+  leave,
+  measure,
+  departure,
+  facing,
+  stepIn as approachRail,
+  type Role,
+} from "./steps";
 
-type Role = "you" | "krail" | "pin";
 function dress(role: Role, look: Look) {
   const { body, head } = figureOf(look, null),
     build = BUILT[body]!;
+  const rest = restOf(build);
   const pieces = clothing(look, body, head);
   const gun: Dressed = { part: "held-heavyPistol", colors: look.colors };
   return {
     role,
     look,
     build,
-    rest: restOf(build),
+    rest,
+    measures: measure(rest),
     holstered: [...pieces, { ...gun, mount: "hip" as const }],
     drawn: [...pieces, gun],
   };
@@ -44,67 +55,14 @@ const base: Record<Role, V> = {
   krail: [0.55, -0.025, 0],
   pin: [1.24, -0.77, 0],
 };
-const facing: Record<Role, number> = { you: 0, krail: 180, pin: 148 };
 const still: Pose = {
   hip: [0, 0, 0.92],
-  rightFoot: [0.169, -0.14, 0.08],
-  leftFoot: [-0.173, 0.123, 0.08],
+  ...stance,
   right: [0.282, 0.052, 0.91],
   left: [-0.29, 0.054, 0.92],
   give: 0.55,
-  rightToe: [0.38, 1, 0],
-  leftToe: [-0.19, 1, 0],
 };
 
-// Turn out of the confrontation, then transfer weight over alternate feet.
-// Slide the planted ankle back relative to the pelvis at the walking speed.
-function leave(pose: Pose, id: Role, time: number) {
-  const from = { ...pose };
-  const sign = id === "you" ? -1 : 1;
-  const pivot = ease(0.04, 0.88, time),
-    step = Math.max(0, time - 0.52);
-  const pace = step * (id === "pin" ? 2.65 : 2.21),
-    sway = Math.sin(pace * Math.PI);
-  const stride = ease(0, 0.6, pace);
-  const foot = (side: 1 | -1): V => {
-    const u = (pace + (side === 1 ? 0 : 1)) % 2;
-    const f = u <= 1 ? 0.5 - u : -0.5 + ease(1, 2, u);
-    const arc = Math.sin(Math.PI * Math.max(0, u - 1));
-    return mix(
-      [side * 0.17, side * -0.132, 0.08],
-      [side * 0.113, f * 0.56, 0.079 + 0.086 * arc],
-      stride,
-    );
-  };
-  pose.rightFoot = foot(1);
-  pose.leftFoot = foot(-1);
-  pose.hip = [
-    -0.028 * sway,
-    0.017,
-    0.916 - 0.037 * Math.sin(pivot * Math.PI) - 0.017 * sway * sway * stride,
-  ];
-  pose.yaw = -16 * (1 - pivot) + sway * 9 * stride;
-  pose.hipYaw = -sway * 5 * stride;
-  pose.lean = 8 - 3 * stride;
-  const swing = 0.149 * Math.cos(pace * Math.PI) * stride;
-  pose.right = [0.257, 0.038 - swing, 0.906 + 0.029 * sway * sway];
-  pose.left = [-0.25, 0.054 + swing, 0.915 + 0.019 * sway * sway];
-  pose.head = [-32 * beat(time, 0.08, 0.82, 0.26, 0.35), 5];
-  const transfer = ease(0, 0.36, time);
-  for (const joint of ["hip", "right", "left", "rightFoot", "leftFoot"] as const)
-    pose[joint] = mix(from[joint], pose[joint], transfer);
-  for (const joint of ["yaw", "hipYaw", "lean"] as const)
-    pose[joint] = (from[joint] ?? 0) * (1 - transfer) + pose[joint]! * transfer;
-  pose.head = [
-    (from.head?.[0] ?? 0) * (1 - transfer) + pose.head[0] * transfer,
-    (from.head?.[1] ?? 0) * (1 - transfer) + pose.head[1] * transfer,
-  ];
-  const angle = id === "pin" ? -26 : id === "you" ? 208 : -9;
-  const dir = turnBy(angle * rad)([0, 0.56 * pace, 0]);
-  const offset = add(mul([0.33 * sign, -0.21, 0], pivot), dir);
-  const heading = (facing[id] + (angle + (id === "you" ? -360 : 360) - facing[id]) * pivot) * rad;
-  return { offset, heading };
-}
 const blink = (t: number, v: number) => beat(t, v, v + 0.079, 0.065, 0.109);
 
 function perform(actor: Actor, m: Moment) {
@@ -117,19 +75,7 @@ function perform(actor: Actor, m: Moment) {
     warning = clip === "warn";
   const draw = clip === "draw",
     run = clip === "flee" || door;
-  const pivot =
-    id === "pin"
-      ? split
-        ? 1.75
-        : win
-          ? 2.45
-          : Infinity
-      : id === "krail" && win
-        ? 2.64
-        : id === "you" && run
-          ? 0.42
-          : Infinity;
-  const walk = t - pivot;
+  const walk = t - departure(id, m);
   const shift = clock + (id === "pin" ? 7.41 : id === "you" ? 0 : 3.06);
   const breath = Math.sin(shift * 2.18 + 0.32 * Math.sin(shift * 1.1));
   const beatTime = shift % 6.71;
@@ -193,29 +139,14 @@ function perform(actor: Actor, m: Moment) {
     mouth = -0.2 + 0.84 * relax + 0.23 * check - 0.26 * focus - 0.11 * brave;
   } else if (id === "krail") {
     const lean = intro ? ease(0.27, 3.51, t) : 1;
-    const stepIn = intro ? 1 - ease(0.23, 1.47, t) : 0;
-    if (stepIn) {
-      offset = [0.307 * stepIn, -0.12 * stepIn, 0];
-      const plant = ease(0.43, 1.03, t);
-      pose.leftFoot = [
-        -0.173,
-        0.123 + 0.307 * (stepIn - (1 - plant)),
-        0.08 + 0.073 * Math.sin(plant * Math.PI),
-      ];
-      const shift = ease(0.96, 1.56, t);
-      pose.rightFoot = [
-        0.169,
-        -0.14 + 0.307 * (stepIn - (1 - shift)),
-        0.08 + 0.064 * Math.sin(shift * Math.PI),
-      ];
-    }
+    const stepIn = intro ? 1 - ease(0.23, 1.61, t) : 0;
     const pressure = warning ? ease(0.15, 1.3, t) : 0;
     const inspect = intro ? beat(t, 3.9, 4.88, 0.32, 0.34) : 0;
     const back = win ? ease(0.84, 2.69, t) : 0;
-    const snap = split ? beat(t, 1.65, 3.92, 0.34, 0.58) : 0;
+    const snap = split ? beat(t, 1.59, 4.16, 0.623, 0.871) : 0;
     const shock = split ? ease(1.5, 2.26, t) : 0;
     const dart = win ? ease(0.79, 1.34, t) : 0;
-    const glanceAtPin = !alone && win ? beat(t, 1.65, 2.68, 0.42, 0.27) : 0;
+    const glanceAtPin = !alone && win ? beat(t, 1.65, 2.98, 0.53, 0.34) : 0;
     pose.hip = [
       -0.015 + 0.01 * breath,
       0.019 + 0.039 * lean - 0.065 * shock - 0.062 * back - 0.083 * brace,
@@ -223,8 +154,9 @@ function perform(actor: Actor, m: Moment) {
     ];
     pose.hipYaw = -6;
     pose.lean = 6 + lean * 10 + breath * 0.85 + pressure * 4 - 15 * back - 9 * shock - 8 * brace;
+    if (intro && t < 1.7) offset = approachRail(pose, t, size, stepIn, actor.measures);
     pose.roll = 3.57 + 1.12 * breath + pressure * 3;
-    pose.yaw = 4 + 1.2 * breath + 41 * snap + 31 * glanceAtPin - 8 * stepIn - 6 * aim;
+    pose.yaw = 4 + 1.2 * breath + 39 * snap + 31 * glanceAtPin - 8 * stepIn - 6 * aim;
     pose.head = [
       -5 + 7 * aim + 67 * snap + 51 * glanceAtPin + 8 * inspect + 2 * pressure,
       1.8 + 14 * inspect + 10 * dart - 4 * snap + 1.06 * breath + pressure * 4,
@@ -253,7 +185,7 @@ function perform(actor: Actor, m: Moment) {
     const eye = intro ? beat(t, 5.63, 6.6, 0.13, 0.26) : 0.12;
     const flinch = split || win ? ease(0.8, 1.35, t) : 0;
     const recoil = draw ? ease(1.42, 2.11, t) : 0;
-    pose.hip = [0.042, -0.061 * flinch, 0.912 + 0.008 * breath - 0.095 * recoil];
+    pose.hip = [0.042, -0.061 * flinch, 0.907 + 0.006 * breath - 0.095 * recoil];
     pose.lean = 9 + breath * 1.52 - 11 * flinch - 4 * recoil;
     pose.yaw = -8 + 2 * breath;
     pose.roll = -3.1;
@@ -278,16 +210,41 @@ function perform(actor: Actor, m: Moment) {
       [0.091, 0.503, 1.341],
       aim,
     );
-    pose.rightElbow = [0.56, -0.74, -1];
+    pose.rightElbow = mix([0.55, -0.55, -1], [0.56, -0.74, -1], reaching);
     pose.aim = mix([0, -0.15, -1], [-0.176, 1, 0.113], ease(0.1, 1, pull * 0.65 + aim * 0.35));
     fingers.fill(1 - reaching, 0, 4);
   }
-  if (walk >= 0) ({ offset, heading } = leave(pose, id, walk));
+  if (walk >= 0) ({ offset, heading } = leave(pose, id, walk, size, actor.measures));
   const bones = bonesOf(skeleton(pose, build), undefined, drawing ? 0.17 : undefined);
-  if (!drawing) bones.grip = holsterFrame(bones.pelvis);
-  if (id === "you" && walk < 0 && (!draw || t < 1.95)) {
-    const onBar = along(bones.handL.o, [0.11, 1, 0.094], [-1, 0, -0.34]);
-    bones.handL = onBar;
+  // Use the very same grip on the last frame on the belt and the first
+  // frame in the hand. Ease into the renderer's fitted grasp before lifting.
+  const belt = holsterFrame(bones.pelvis);
+  if (!drawing) {
+    bones.grip = belt;
+    if (ready && reaching > 0) {
+      const fit = supporting(bones, "held-heavyPistol").bones;
+      for (const joint of ["armR", "foreR", "handR"] as const) {
+        const from = bones[joint],
+          to = fit[joint];
+        bones[joint] = along(
+          mix(from.o, to.o, reaching),
+          mix(from.y, to.y, reaching),
+          mix(from.z, to.z, reaching),
+        );
+      }
+    }
+  } else if (pull < 1) {
+    const u = pull * (2 - pull);
+    const to = bones.grip;
+    bones.grip = along(mix(belt.o, to.o, u), mix(belt.y, to.y, u), mix(belt.z, to.z, u));
+  }
+  if (id === "you") {
+    const release = run ? ease(0, 0.376, walk) : draw ? ease(1.41, 1.95, t) : 0;
+    if (release < 1) {
+      const hand = bones.handL;
+      const hold = along(hand.o, [0.11, 1, 0.094], [-1, 0, -0.34]);
+      bones.handL = along(hand.o, mix(hold.y, hand.y, release), mix(hold.z, hand.z, release));
+    }
   }
   const pulse = Math.pow(0.5 + 0.5 * Math.cos(clock * 2.62 + base[id][0] * 1.92), 3);
   const sitter: Sitter = {

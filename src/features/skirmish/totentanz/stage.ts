@@ -1,10 +1,11 @@
 import { fitHeadpiece } from "@/features/likeness/models/renderer";
-import { mul, type V } from "@/features/play/people/frames";
+import { at, mul, type V } from "@/features/play/people/frames";
 import { turnBy } from "../figures/body";
 import { CAST } from "../skirmishCast";
 import type { BarFight } from "./case";
 import { socket, aperture } from "./optic";
 import type { Moment } from "./score";
+import { sole } from "./steps";
 import { barTop, castModels, company, tableau } from "./actors";
 import { film, type Shot } from "./lens";
 import { metalwork } from "./club";
@@ -278,9 +279,9 @@ export async function openClub(gl: GL, game: BarFight) {
     const scene = tableau(cast, m);
     const shot = film(scene, m, width / height);
     const feet = Object.values(scene).flatMap(({ sitter, world, id }) =>
-      id === "pin" && m.alone
-        ? [50, 50, 0, 50, 50, 0]
-        : [...world(sitter.bones.footL.o), ...world(sitter.bones.footR.o)],
+      [sitter.bones.footL, sitter.bones.footR].flatMap((boot) =>
+        sole.flatMap((p) => (id === "pin" && m.alone ? [50, 50, 0] : world(at(boot, p)))),
+      ),
     );
     gl.enable(gl.DEPTH_TEST);
     gl.disable(gl.BLEND);

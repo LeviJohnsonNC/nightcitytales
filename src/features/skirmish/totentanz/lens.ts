@@ -116,14 +116,15 @@ function block({ you, krail, pin }: Tableau, m: Moment, n: number): Lens {
     if (t < 2.67) return heavy(1 - ease(0.71, 3.5, t), 1 - ease(1.05, 2.67, t));
     if (t < 5.61) {
       const r = ease(2.06, 6.49, t);
+      const widen = ease(2.51, 4.22, t);
       return {
         eye: [-1.73 + 0.21 * r, -0.57 - 0.47 * r, 1.626 - 0.24 * r + 0.281 * n],
-        target: [0.646 + r * 0.65, -0.48 - 0.23 * n, 1.42],
-        height: 1.272 + r * 0.715 + 1.387 * n,
-        x: 0.54 - 0.044 * n,
-        y: 0.42 - 0.068 * n,
-        focus: mix(krail.eye, you.eye, ease(4.43, 5.56, t)),
-        aperture: 0.48,
+        target: [0.646 + r * 0.65, -0.57 - 0.17 * n, 1.39 - 0.323 * widen],
+        height: 1.56 + 0.435 * r + 0.625 * widen + (1.91 - 0.97 * widen) * n,
+        x: 0.541 - 0.022 * r + n * (0.141 - 0.174 * ease(2.56, 4.21, t) - 0.27 * r),
+        y: 0.451 + 0.053 * widen - 0.042 * n,
+        focus: mix(krail.eye, you.eye, ease(4.92, 5.66, t) * (1 - n)),
+        aperture: 0.268 + 0.19 * ease(4.88, 5.57, t),
         roll: -0.014,
       };
     }
@@ -136,9 +137,13 @@ function block({ you, krail, pin }: Tableau, m: Moment, n: number): Lens {
       return {
         eye: [-0.361 - 0.413 * n, -0.749 - 0.114 * r + 0.446 * n, 1.598 + 0.192 * r],
         target: [0.921 + 0.372 * r, -0.398 - 0.186 * r, 1.41],
-        height: 1.32 + 0.36 * r + 1.48 * n,
-        x: 0.482 - 0.037 * n + (0.101 + 0.294 * n) * ease(2.95, 4.28, t),
-        y: 0.44 - n * 0.052,
+        height: 1.37 + 0.38 * r + 1.92 * n,
+        x:
+          0.482 -
+          0.044 * n +
+          0.047 * n * ease(2.32, 3.21, t) +
+          (0.151 + 0.246 * n) * ease(3.24, 4.36, t),
+        y: 0.49 - 0.057 * n,
         focus: mix(pin.eye, krail.eye, ease(2.87, 3.56, t)),
         aperture: 0.54,
       };

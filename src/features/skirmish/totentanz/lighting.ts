@@ -102,7 +102,7 @@ in vec3 P,N,C;
 in vec2 T;
 flat in int id;
 uniform sampler2D atlas, sign, hall, stage, dancers, nick, mirror, bottles;
-uniform vec3 feet[6];
+uniform vec3 feet[12];
 uniform vec3 eye,hand;
 uniform float dilation;
 uniform mat4 head;
@@ -206,12 +206,14 @@ void main(){
     c=texture(atlas,uv*.496+.002).rgb*vec3(.81,.61,.94);
     c+=polish(r,P)*c.r*.49;
     c*=.48+.51*smoothstep(.0,.6,abs(P.y-.3));
-    for(int i=0;i<6;i++){
-      vec3 p=feet[i];
-      vec2 diff=(P.xy-p.xy)*vec2(6.4,9.1);
-      c*=1.-.806*exp(-dot(diff,diff))*sat(1.32-p.z*4.);
-      vec2 trail=(P.xy-p.xy+vec2(-.094,.213))*vec2(3.6,2.16);
-      c*=1.-.457*exp(-dot(trail,trail));
+    for(int i=0;i<12;i+=2){
+      vec3 heel=feet[i],line=feet[i+1]-heel;
+      float s=clamp(dot(P.xy-heel.xy,line.xy)/max(.0001,dot(line.xy,line.xy)),.14,.89);
+      vec3 p=heel+s*line;
+      vec2 diff=(P.xy-p.xy)/(0.089+.58*p.z);
+      float contact=.88*exp(-dot(diff,diff))/(1.+24.*p.z);
+      vec2 trail=(P.xy-heel.xy-.41*line.xy+vec2(-.094,.213))*vec2(3.6,2.16);
+      c*=(1.-contact)*(1.-.47*exp(-dot(trail,trail)));
     }
   }else if(id==${s.sticker}||id==${s.speaker}){
     c=texture(atlas,T*.481+(id==${s.sticker}?vec2(.008,.509):vec2(.509,.509))).rgb;
