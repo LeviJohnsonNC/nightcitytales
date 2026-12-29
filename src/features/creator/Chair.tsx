@@ -18,6 +18,7 @@ import { From } from "./From";
 import { figureOfNow } from "./figureLook";
 import { File, useStory } from "./File";
 import { Filed } from "./Filed";
+import { syncFixer } from "./fixerSync";
 import { Home } from "./Home";
 import { saidTo, sitterNow } from "./lines";
 import { Look } from "./Look";
@@ -270,6 +271,16 @@ export function Chair({
 
   const Scene = page === "file" ? null : PAGE[page];
   const film = fixerPictures(sitting).face;
+  const corner = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (page !== "meet" || !film) return;
+    const face = corner.current?.querySelector("video");
+    const card = scene.current?.querySelector("video");
+    // Reduced motion leaves both players without a source.
+    if (!card?.src || !face?.src) return;
+    return syncFixer(card, face);
+  }, [page, film]);
+
   const name = SCENES.find((s) => s.id === page)?.name ?? "Your story, read back";
   return (
     <div className="chair" data-page={page}>
@@ -284,7 +295,7 @@ export function Chair({
 
       <header className="say">
         {sitter && (
-          <span className="say-face">
+          <span ref={corner} className="say-face">
             <img src={npcArtwork(sitter)?.src} alt={fixerShortName(sitter.name)} />
             {film && <Loop src={film} />}
           </span>

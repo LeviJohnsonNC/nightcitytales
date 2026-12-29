@@ -377,7 +377,7 @@ and [a desktop](character-creation/part-2-desktop.jpg).
 
 **The four things**
 
-- The fixer you pick stays moving, in a film that runs forward and back without a seam (`tools/creator/fixers.mjs`).
+- The selected fixer stays in close-up. Each gesture resolves into the next breath. The card and the corner portrait come from the same [loop](../tools/creator/fixerLoops.ts).
 - Male, female and nonbinary are three people to pick from, instead of three words in boxes.
 - The picture is painted by the image service, from a shot of the figure (`camera.ts`). Signed out, it is their outline.
 - The last page is gone. The story is read back one card at a time, large, on its own picture, and then all of it on one page.

@@ -1,5 +1,6 @@
+import { supported } from "./neck";
 import { blink, chest, head, set } from "./acting";
-import { add, arc, bell, ease, joint, mix, spot, type Light, type Take } from "./stage";
+import { add, arc, bell, ease, joint, mix, spot, type Light, type Take, type Vec } from "./stage";
 
 const jacket = `M21 201 Q22 186 29 175 L37 158 L51 151 L56 146 L69 141 L81 132 L89 131 L91 127 L96 127
  L104 118 L119 114 L131 109 L145 111 L162 105 L179 83 L184 68 L244 75 L245 96 L258 102 L283 118 L282 125
@@ -35,7 +36,6 @@ const shoulders = (t: number) => {
     [3.1 * w, 4.0 * w - 0.98 * air, 7.5 * w + 1.25 * air],
   );
 };
-const crane = (t: number) => joint([217, 52, 54], turn(t));
 const turn = (t: number): [number, number, number] => {
   const level = ease(0.18, 1.14, t) - 0.25 * ease(2.62, 4.53, t);
   return [3.5 * level - 1.85 * bell(t - 1.63, 0.38), -4.8 * level, -6.95 * level];
@@ -46,7 +46,32 @@ const rim = (x: number, y: number, t: number): Light => {
   return [lamp * 28, -lamp * 3, lamp * 14];
 };
 
-export const merle: Take = {
+const skull = head(
+  {
+    eyes: [
+      [219, 47.7, 6.5],
+      [246.9, 51.6, 5.9],
+    ],
+    nose: [233, 64],
+    jaw: 101,
+    centre: [215, 53],
+    head: face,
+    croppedHair: true,
+    blinks: [],
+    fringe: (x, y) => Math.max(ease(181, 165, x), ease(49, 22, y), ease(250, 263, x)),
+  },
+  (t) => ({
+    neck: shoulders(t),
+    turn: turn(t),
+    lid: blink(t * 0.78, [2.64]),
+    light: ([x, y]) => {
+      const halo = spot(x, y, 169, 47, 16, 48);
+      const a = bell(t - 0.68, 0.35) * halo;
+      return add([12 * a, 11 * a, 3 * a], rim(x, y, t), 0.22 * ease(232, 267, x));
+    },
+  }),
+);
+const shot: Take = {
   source: "public/images/life-pilot-v1/merle-cade.webp",
   seconds: 5.25,
   surfaces: [
@@ -86,31 +111,7 @@ export const merle: Take = {
         };
       },
     },
-    head(
-      {
-        eyes: [
-          [219, 47.7, 6.5],
-          [246.9, 51.6, 5.9],
-        ],
-        nose: [233, 64],
-        jaw: 101,
-        centre: [215, 53],
-        head: face,
-        croppedHair: true,
-        blinks: [],
-        fringe: (x, y) => Math.max(ease(181, 165, x), ease(49, 22, y), ease(250, 263, x)),
-      },
-      (t) => ({
-        neck: shoulders(t),
-        turn: turn(t),
-        lid: blink(t * 0.78, [2.64]),
-        light: ([x, y]) => {
-          const halo = spot(x, y, 169, 47, 16, 48);
-          const a = bell(t - 0.68, 0.35) * halo;
-          return add([12 * a, 11 * a, 3 * a], rim(x, y, t), 0.22 * ease(232, 267, x));
-        },
-      }),
-    ),
+    skull,
     {
       name: "braid",
       path: plait,
@@ -119,7 +120,9 @@ export const merle: Take = {
       depth: (x, y) => 68 + arc((x - 181 - 12 * ease(90, 154, y)) / 14) * 9 + bell(y - 180, 50) * 8,
       rig(t) {
         const base = shoulders(t),
-          root = crane(t);
+          root = skull.rig(t).move!;
+        const tie: Vec = [174, 94, skull.depth(174, 94)];
+        const pull = add(root(tie), base(tie), -1);
         const follow = shoulders(t - 0.22);
         const swing =
           6.1 * bell(t - 1.85, 0.39) -
@@ -130,7 +133,7 @@ export const merle: Take = {
         return {
           move(p) {
             const k = ease(98, 215, p[1]);
-            const top = root(base(p), ease(115, 83, p[1]));
+            const top = add(base(p), pull, ease(126, 94, p[1]));
             return fall(mix(top, follow(p), k), k);
           },
           light: ([x, y], q) => {
@@ -157,3 +160,5 @@ export const merle: Take = {
     },
   ],
 };
+
+export const merle = supported(shot, [219, 101, 136, 28]);
