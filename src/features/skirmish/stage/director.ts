@@ -53,6 +53,7 @@ import { aboutIt } from "./goals";
 import { goesOff } from "./grenades";
 import { drawGrenade, toss, type Grenade } from "./toss";
 import { hazard } from "./hazards";
+import { besides, bleeds } from "./beside";
 import { done, fromTheShoulder, special } from "./special";
 import { DIM, unseen } from "./unseen";
 import { bash, LASER, theirs } from "./theirs";
@@ -781,6 +782,10 @@ export class Director implements Stage {
   }
 
   /** Said over something that is not anybody. */
+  /** Somebody saying it, while everything else goes on. */
+  speak(id: string, line: string) {
+    this.words.say(this.troupe.get(id).body.at, line, "said", this.last);
+  }
   shout(at: Spot, text: string, kind: PopKind) {
     this.words.say(at, text, kind, this.last, at.z);
   }
@@ -852,7 +857,8 @@ export class Director implements Stage {
     );
     const mate = this.told.mate?.id;
     for (const e of events)
-      if (e.type === "down" && !e.beyond && (raises || e.id === mate)) this.whole.add(e.id);
+      if (e.type === "down" && !e.beyond && (raises || e.bleeds || e.id === mate))
+        this.whole.add(e.id);
   }
   private *story(events: SkirmishEvent[], after: Skirmish): Beat {
     this.keep(events);
@@ -915,6 +921,7 @@ export class Director implements Stage {
           break;
         case "down":
           yield* this.fall(event.id);
+          if (event.bleeds) yield* bleeds(this, event.id, event.bleeds);
           break;
         case "stagger":
           yield* this.stagger(event);
@@ -991,6 +998,7 @@ export class Director implements Stage {
           yield* arsenal(this, event, after);
           yield* pockets(this, event, after);
           yield* aboutIt(this, event, after);
+          yield* besides(this, event);
       }
       if (actor) actor.deploy = undefined;
     }

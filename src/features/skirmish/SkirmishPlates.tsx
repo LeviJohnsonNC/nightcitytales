@@ -28,7 +28,7 @@ import {
 } from "lucide-react";
 import type { Plan } from "@/engine/skirmish";
 import { nameOf } from "./skirmishCast";
-import { ailing, intentOf } from "./skirmishWords";
+import { ailing, intentOf, turnsLeft } from "./skirmishWords";
 import type { Controller } from "./useSkirmish";
 
 export const INTENT_ICON = {
@@ -205,6 +205,22 @@ export function Plates({ game }: { game: Controller }) {
       )}
       {told.order.map((id) => {
         const foe = told.fighters[id]!;
+        if (foe.down && foe.bleeding && id !== "you")
+          return (
+            <div
+              key={id}
+              ref={hold(id)}
+              className="sk-plate sk-you sk-bleeds"
+              data-last={foe.bleeding === 1 || undefined}
+              aria-hidden
+            >
+              <span className="sk-count">
+                <HeartPulse />
+                <span>{nameOf(foe)}</span>
+                <b>{turnsLeft(foe.bleeding)}</b>
+              </span>
+            </div>
+          );
         if (id === "you" || foe.down || foe.hp <= 0 || foe.side === "nobody") return null;
         if (foe.side === "you")
           return (

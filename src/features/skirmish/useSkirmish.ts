@@ -14,6 +14,7 @@ import type { RNG } from "@/engine";
 import {
   act,
   bagged,
+  bleeding,
   gunIn,
   itemsIn,
   lend,
@@ -54,7 +55,7 @@ import { NOTHING_NEAR, rigged, rigsAt, type RigWay } from "./roomModel";
 import { dockRain } from "./dockWeather";
 import { SkirmishSound } from "./sound/skirmishSound";
 import { Director } from "./stage/director";
-import { partOf, type Casting } from "./skirmishCast";
+import { nameOf, partOf, type Casting } from "./skirmishCast";
 import { wordsFor } from "./skirmishWords";
 
 const calmly = () =>
@@ -129,6 +130,8 @@ export function useSkirmish(
   const [no, setNo] = useState<{ text: string; key: number } | null>(null);
   const working = useRef(false);
   const current = useRef(whole);
+  /** The round they were last told who they would be leaving behind. */
+  const leaving = useRef(0);
 
   useEffect(() => {
     director.chance = setDie;
@@ -163,6 +166,15 @@ export function useSkirmish(
       if (why) {
         sound.play(does.kind === "shoot" ? "empty" : "tick");
         setNo({ text: why, key: Date.now() });
+        return;
+      }
+      // Walking out on somebody is not something to do by accident.
+      const left = does.kind === "leave" ? bleeding(current.current) : [];
+      if (left.length && leaving.current !== current.current.round) {
+        leaving.current = current.current.round;
+        sound.play("heart");
+        const who = left.map(nameOf).join(" and ");
+        setNo({ text: `${who} will die in here if you go. Do it again to go.`, key: Date.now() });
         return;
       }
       working.current = true;

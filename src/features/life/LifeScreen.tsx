@@ -65,7 +65,7 @@ import { castHere } from "./lifeContextOps";
 import { inventoryPlayerInput } from "@/features/campaign/chatInventory";
 import { acquaintanceOf } from "@/features/campaign/people";
 import { SceneFaces } from "./SceneFaces";
-import { TrustCard } from "./FriendSection";
+import { TrustCard, WarnedCard } from "./FriendSection";
 import { sceneFaces } from "./sceneFaceModel";
 import { JOB_TIERS, readGrewCloser, readWalkOnsEventData } from "@/engine";
 import { StandoffCard } from "./StandoffCard";
@@ -1712,6 +1712,9 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                       !outcome && !life.checkBusy ? (
                         <>
                           <ReceiptBar receipts={receipts} />
+                          {life.warned.map((w) => (
+                            <WarnedCard key={w.key} of={w} />
+                          ))}
                           <TrustCard
                             events={bundle.events}
                             after={life.narration?.event.seq}

@@ -44,6 +44,8 @@ export async function consultOracles(
     situations: bundle.situations,
     people: peopleRemember(bundle),
     eurobucks: bundle.vitals.eurobucks,
+    closer: bundle.closer,
+    memories: bundle.memories,
   });
   const oracle: NonNullable<TurnOptions["oracle"]> = {};
 

@@ -112,8 +112,9 @@ export function blast(
   const reaction = by === "floor" && who.side === "them";
   for (const { id, damage: done } of hurt) {
     const f = state.fighters[id]!;
-    turn.settleDown(f, who, { reaction, ...(gently && { whole: true }) });
-    if (slept.includes(id)) f.dozing = true;
+    const spares = slept.includes(id);
+    turn.settleDown(f, who, { reaction, spares, ...(gently && { whole: true }) });
+    if (spares) f.dozing = true;
     else if (f.side === "them" && !kind.straight && done >= f.hpMax * SKIRMISH.stagger.share)
       turn.stagger(f, at, tileKey(f.tile) !== tileKey(at));
   }

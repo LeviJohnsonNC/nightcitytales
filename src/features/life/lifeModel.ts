@@ -33,6 +33,7 @@ import {
 import { PACKET_BUDGET } from "@/features/narration/packetBudget";
 import type { LifeActionCard } from "./lifeResponse";
 import { downtimeView } from "@/features/downtime/downtimeModel";
+import { laidUp } from "@/features/campaign/friendState";
 import { castMemberFrom, guardednessOf, knownFactsOf } from "@/features/campaign/castSeeding";
 import { arcLearnedOf } from "@/features/campaign/arcs";
 import { acquaintanceOf, hauntsOfContact, introduced } from "@/features/campaign/people";
@@ -541,6 +542,18 @@ export function hauntPeople(
     const member = castMemberFrom(npc);
     const key = npc.npc_id ?? npc.name;
     if (seen.has(key)) continue;
+    const bed = laidUp(npc, campaign.day);
+    if (bed) {
+      seen.add(key);
+      out.push({
+        key,
+        name: npc.name,
+        role: member?.role ?? "met",
+        haunts: [bed.at],
+        laidUp: true,
+      });
+      continue;
+    }
     if (!member) {
       const haunts = hauntsOfContact(npc, campaign.id);
       if (haunts.length) out.push({ key, name: npc.name, role: "met", haunts });
@@ -576,7 +589,9 @@ export function ripperdocPractice(
   places?: Record<string, PlaceState>,
 ): string[] {
   return (
-    hauntPeople(npcs, campaign, homeDistrictKey, places).find((p) => p.role === "ripperdoc")
-      ?.haunts ?? []
+    // Their own rooms, whoever's bed they are lying in themselves this week.
+    hauntPeople(npcs, { ...campaign, day: Infinity }, homeDistrictKey, places).find(
+      (p) => p.role === "ripperdoc",
+    )?.haunts ?? []
   );
 }

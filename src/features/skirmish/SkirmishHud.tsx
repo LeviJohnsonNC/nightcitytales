@@ -12,6 +12,7 @@ import {
   EyeOff,
   FireExtinguisher,
   Flame,
+  Handshake,
   HeartPulse,
   MessageSquareWarning,
   PlugZap,
@@ -25,12 +26,14 @@ import {
 import {
   bagged,
   bladeOf,
+  bleeding,
   dealt,
   dangersOf,
   grenadeOf,
   gunIn,
   gunOf,
   groundOf,
+  helpCost,
   inBag,
   inGun,
   leaveBy,
@@ -38,6 +41,8 @@ import {
   mateIn,
   metresOf,
   nextGun,
+  pairOdds,
+  pairWith,
   roundOf,
   shieldsAt,
   SKIRMISH,
@@ -53,7 +58,7 @@ import {
 import { useMinWidth } from "@/hooks/use-min-width";
 import { faceOf, nameOf, partOf } from "./skirmishCast";
 import { BLADE_ICON, CHROME_ICON, ROLE_ICON } from "./skirmishIcons";
-import { inWords } from "./skirmishWords";
+import { inWords, turnsLeft } from "./skirmishWords";
 import {
   bladeDoes,
   INJURY,
@@ -107,9 +112,11 @@ export const keyOf = (id: GearId, fitted: readonly GearId[]) =>
     ? "g"
     : id === "talk"
       ? "y"
-      : id === "role"
-        ? "7"
-        : (KEYS[fitted.indexOf(id)] ?? "");
+      : id === "pair"
+        ? "b"
+        : id === "role"
+          ? "7"
+          : (KEYS[fitted.indexOf(id)] ?? "");
 
 /** The telling of it, with whoever is being told what to do as `you`. */
 const toldAs = ({ told, state }: Controller) => (state.lent ? lend(told) : told);
@@ -122,7 +129,13 @@ function Other({ game, face }: { game: Controller; face: ReactNode }) {
   const who = state.lent ? youIn(told) : mate;
   const left = state.lent ? whole.actions : whole.mate!.actions;
   const name = state.lent ? "You" : nameOf(mate);
-  const why = who.down ? "Down" : left < 1 ? "Done for this turn" : null;
+  const why = who.bleeding
+    ? `Bleeding, ${turnsLeft(who.bleeding)} left`
+    : who.down
+      ? "Down"
+      : left < 1
+        ? "Done for this turn"
+        : null;
   return (
     <Tip
       title={state.lent ? "Back to you" : `Tell ${name} what to do`}
@@ -143,7 +156,10 @@ function Other({ game, face }: { game: Controller; face: ReactNode }) {
         aria-label={`${state.lent ? "Back to you" : `Tell ${name} what to do`}. ${who.hp} of ${who.hpMax} HP. ${why ?? `${left} left`}.`}
       >
         <span className="sk-other-face">{face}</span>
-        <span className="sk-other-name">{name}</span>
+        <span className="sk-other-name">
+          {name}
+          {!!who.bleeding && <em>{turnsLeft(who.bleeding)}</em>}
+        </span>
         <span className="sk-other-pips">
           {Array.from({ length: Math.max(2, left) }, (_, i) => (
             <i key={i} data-left={(!who.down && i < left) || undefined} />
@@ -264,7 +280,7 @@ export function SkirmishHud({
       tip: it.does,
       next: it.next,
       why: it.why,
-      hot: it.id === "talk",
+      hot: it.id === "talk" || (it.id === "pair" && !it.why),
       do: () => pick(it.id),
     });
   const iconOf = (id: Exclude<GearId, "item">) =>
@@ -274,12 +290,14 @@ export function SkirmishHud({
         ? BLADE_ICON[bladeOf(mine.blade ?? "fists").kind]
         : id === "talk"
           ? MessageSquareWarning
-          : CHROME_ICON[id];
+          : id === "pair"
+            ? Handshake
+            : CHROME_ICON[id];
   // As many as there could be, so that the strip does not jump about when one comes or goes.
   const rooms = dangersOf(state.arena).size > 0;
   const most =
     7 +
-    kitOf(state).filter((id) => id !== "talk").length +
+    kitOf(state).filter((id) => id !== "talk" && id !== "pair").length +
     (state.exit?.yours ? 1 : 0) +
     (items.length ? 1 : 0) +
     (rooms ? 1 : 0);
@@ -287,6 +305,7 @@ export function SkirmishHud({
   const useful = handy(state, items);
   const anyShot = targets.some((t) => t.odds) && mine.loaded[mine.gun]! > 0;
   const out = leaveBy(state);
+  const dying = bleeding(state);
   return (
     <div className="sk-strip" data-stacked={!oneLine || undefined} data-two={!!mate || undefined}>
       <div className="sk-me">
@@ -392,12 +411,15 @@ export function SkirmishHud({
           {hurt
             ? button(
                 "c",
-                hurt.down ? "Get up" : "Patch up",
+                hurt.raised && hurt.down ? "Stop bleeding" : hurt.down ? "Get up" : "Patch up",
                 HeartPulse,
                 { kind: "help", targetId: hurt.id },
                 {
+                  cost: helpCost(state, hurt) > 1 ? "The turn" : "1 action",
                   tip: hurt.down
-                    ? `Get ${state.lent && hurt.id === state.lent.id ? "you" : nameOf(hurt)} back on their feet, once, with some of it left in them.`
+                    ? hurt.raised
+                      ? `${nameOf(hurt)} is not getting up again. This is so that they live.`
+                      : `Get ${state.lent && hurt.id === state.lent.id ? "you" : nameOf(hurt)} back on their feet, once, with some of it left in them.`
                     : `${SKIRMISH.mates.heals} HP back, out of the bag. ${state.mate!.uses} left.`,
                   hot: true,
                 },
@@ -411,6 +433,7 @@ export function SkirmishHud({
               { kind: "work" },
               { tip: work.tip, next: work.next || null, hot: !refuse({ kind: "work" }) },
             )}
+          {gear.has("pair") && !busy && special(gear.get("pair")!)}
           {gear.has("talk") && !busy && special(gear.get("talk")!)}
           {!state.hidden && !state.lent && !busy && !refuse({ kind: "hide" })
             ? button(
@@ -543,7 +566,9 @@ export function SkirmishHud({
               { kind: "leave" },
               {
                 cost: out ? COST[out.actions]! : "The turn",
-                tip: "Run for it, and leave them to it. Whoever is waiting for you to move gets a shot.",
+                tip: dying.length
+                  ? `${dying.map(nameOf).join(" and ")} ${dying.length > 1 ? "are" : "is"} still on the floor, and will not get out without you.`
+                  : "Run for it, and leave them to it. Whoever is waiting for you to move gets a shot.",
               },
             )}
         </div>
@@ -1004,6 +1029,7 @@ function Using({ game, gear }: { game: Controller; gear: Gear }) {
   const others = gear.can.filter((a) => a.targetId && a.targetId !== at.person).length > 0;
   const arms = gear.id === "strike" && foe ? (state.arms ?? []) : [];
   const { blade } = youIn(state);
+  const both = gear.id === "pair" && foe && pairWith(state) ? pairOdds(state, foe.id) : null;
   return (
     <section className="sk-target" aria-label={gear.name}>
       {others && at.how !== "patch" && (
@@ -1060,6 +1086,20 @@ function Using({ game, gear }: { game: Controller; gear: Gear }) {
           })}
           <p>{bladeDoes(blade!, state)}</p>
         </div>
+      )}
+      {both && (
+        <dl className="sk-figures">
+          {both.theirs !== undefined && (
+            <div>
+              <dt>{nameOf(pairWith(state)!)}</dt>
+              <dd>{both.theirs * 10}%</dd>
+            </div>
+          )}
+          <div>
+            <dt>Then you</dt>
+            <dd>{(both.yours ?? 0) * 10}%</dd>
+          </div>
+        </dl>
       )}
       {does && arms.length < 2 && (
         <dl className="sk-figures">

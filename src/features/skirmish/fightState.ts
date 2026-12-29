@@ -38,6 +38,7 @@ import {
   roundsLeft,
   SKIRMISH,
   startFight,
+  type FriendRole,
   takesOf,
   theOthers,
   unload,
@@ -319,6 +320,15 @@ function aboutThem(
   return { ...goal, ...(whom && { who: whom }), ...(ward && { guard: ward }) };
 }
 
+/** Somebody on the player's side who is more than that to them: what they are good at, what
+ * the two of them have been through, and whether they would do one thing together. */
+export type KnownBeside = {
+  key: string;
+  as: FriendRole;
+  knows: readonly string[];
+  pair?: boolean;
+};
+
 /** The start of one, on the map of the place, with whoever was there. */
 export function openFight(input: {
   character: FullCharacter;
@@ -342,12 +352,19 @@ export function openFight(input: {
   plan?: PlanNow | null;
   /** Which of the player's own side does as they say. */
   mate?: string;
+  /** Whoever of the player's own side they know, by the key they have in the scene. */
+  known?: readonly KnownBeside[];
 }): SavedFight {
-  const { arena, data, injury, ready, jump, plan } = input;
+  const { arena, data, injury, ready, jump, plan, known = [] } = input;
   const actors = Object.values(input.state.combatants);
   const keyed = (key: string | undefined) => actors.find((c) => data[c.id]!.key === key)?.id;
   const mate = keyed(input.mate);
   const goal = plan?.goal && aboutThem(plan.goal, keyed);
+  const voices = known.flatMap(({ key, as, knows }) => {
+    const id = keyed(key);
+    return id ? [{ id, as, knows: [...knows] }] : [];
+  });
+  const close = known.find((k) => k.pair && keyed(k.key));
   const player = actors.find((c) => c.isPlayer)!;
   const on = (c: Combatant) => tileOf(arena, data[c.id]!.position);
   const {
@@ -380,7 +397,10 @@ export function openFight(input: {
           hpMax: c.hpMax,
           sp: c.spBody,
           profile: c.side === "neutral" ? null : (input.profiles.get(data[c.id]!.key) ?? null),
-          ...foughtAs(plan?.as?.[data[c.id]!.key] ?? (c.id === mate ? "trigger" : undefined)),
+          ...foughtAs(
+            plan?.as?.[data[c.id]!.key] ??
+              (close?.key === data[c.id]!.key ? close.as : c.id === mate ? "trigger" : undefined),
+          ),
         })),
     ),
     exit: { ...exitsOf(arena), yours: true },
@@ -389,6 +409,8 @@ export function openFight(input: {
     ...(goal && { goal }),
     ...(plan?.waves && { waves: plan.waves }),
     ...(mate && { mate }),
+    ...(close && { pair: keyed(close.key)! }),
+    ...(voices.length && { voices }),
   });
   return savedOf(state, arena, {
     sp: player.spBody,

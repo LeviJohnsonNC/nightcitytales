@@ -2,9 +2,11 @@
 import type { Point } from "@/engine";
 import type { Camera } from "./camera";
 
-export type PopKind = "hurt" | "critical" | "graze" | "miss" | "good" | "bad" | "note";
+export type PopKind = "hurt" | "critical" | "graze" | "miss" | "good" | "bad" | "note" | "said";
 /** Metres up that words start, just clear of the plate with somebody's Hit Points on it. */
 const OVER_HEAD = 2.15;
+/** Milliseconds a line somebody says is there to be read. */
+const SAID = 3400;
 type Pop = {
   node: HTMLElement;
   at: Point;
@@ -61,7 +63,7 @@ export class Words {
       tall,
       wide: words.offsetWidth,
       born: now,
-      life: kind === "critical" ? 1500 : 1150,
+      life: kind === "said" ? SAID : kind === "critical" ? 1500 : 1150,
     });
   }
   place(now: number, intents: boolean) {

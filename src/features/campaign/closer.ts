@@ -8,9 +8,10 @@
  */
 import {
   calledBy,
-  canGetCloser,
   everyMatter,
+  cameTo,
   furthest,
+  furthestWith,
   isAbout,
   isPlayersWord,
   momentSays,
@@ -39,7 +40,7 @@ import {
 import { arcPersonFor, arcSituationKey } from "./arcs";
 import { castMemberFrom, knownFactsOf } from "./castSeeding";
 import { HOME_VISIT } from "./homeGuests";
-import { keyOf, knownAs, peopleIn } from "./people";
+import { acquaintanceOf, keyOf, knownAs, peopleIn } from "./people";
 
 /** Rows of these are all that is read back about it, besides what it is measured from. */
 export const CLOSER_EVENTS = [
@@ -54,7 +55,11 @@ export type Closeness = {
   step: CloserStep;
   /** What the two of them have been through, oldest first. */
   had: { moment: Moment; day: number }[];
-  /** They have shown it in a scene. */
+  /** As far as the two of them can get. */
+  most: CloserStep;
+  /** Somebody they ran into, and not one of the six. */
+  met: boolean;
+  /** They have shown how far they have come in a scene. */
   shown: boolean;
   /** Things are bad enough between them that none of it is any use just now. */
   cold: boolean;
@@ -110,28 +115,53 @@ const aboutOf = (rows: readonly CampaignEvent[], key: string): GrewCloser[] =>
     return grew?.who === key ? [grew] : [];
   });
 
+/** How far the player can get with somebody. */
+const mostWith = (npc: CampaignNpc): CloserStep | null =>
+  furthestWith(castMemberFrom(npc)?.role ?? (acquaintanceOf(npc) ? "met" : null));
+
 /** Everybody who could come to trust the player, still alive, each of them once. */
 function friendsIn(npcs: readonly CampaignNpc[]): CampaignNpc[] {
   const seen = new Set<string>();
   return npcs.filter((n) => {
     const key = keyOf(n);
-    if (n.status === "dead" || seen.has(key) || !canGetCloser(castMemberFrom(n)?.role))
-      return false;
+    if (n.status === "dead" || seen.has(key) || !mostWith(n)) return false;
     seen.add(key);
     return true;
   });
 }
 
-function read(npc: CampaignNpc, on: Measured, rows: readonly CampaignEvent[]): Closeness {
+const stepOn = (about: readonly GrewCloser[]) =>
+  about.reduce<CloserStep>((s, g) => ("step" in g ? furthest(s, g.step) : s), "know");
+
+/** Where one person stands, off the rows alone, for a fight that has no more than those. */
+export async function besideIn(campaignId: string) {
+  const rows = await listCampaignEventsOfTypes(campaignId, [LEDGER_EVENTS.grewCloser]);
+  return (key: string) => {
+    const about = aboutOf(rows, key);
+    return {
+      step: stepOn(about),
+      had: about.flatMap((g) => ("moment" in g ? [g.moment] : [])),
+    };
+  };
+}
+
+function read(
+  npc: CampaignNpc,
+  on: Pick<Measured, "live">,
+  rows: readonly CampaignEvent[],
+): Closeness {
   const key = keyOf(npc);
   const about = aboutOf(rows, key);
+  const step = stepOn(about);
   const had = about.flatMap((g) => ("moment" in g ? [{ moment: g.moment, day: g.day }] : []));
   return {
     key,
     name: npc.name,
-    step: about.reduce<CloserStep>((s, g) => ("step" in g ? furthest(s, g.step) : s), "know"),
+    step,
+    most: mostWith(npc)!,
+    met: !castMemberFrom(npc),
     had: had.filter((h, i) => had.findIndex((o) => o.moment === h.moment) === i),
-    shown: about.some((g) => "shown" in g),
+    shown: about.some((g) => "shown" in g && cameTo(g.shown, step)),
     cold: wentCold(npc.disposition),
     inTrouble: on.live.includes(arcSituationKey(key)),
     lastCame: rows.reduce<number | null>((last, r) => {
@@ -175,7 +205,7 @@ export async function closerNow(
     const fresh = momentsWith(npc, on, rows).filter((m) => !had.includes(m));
     for (const moment of fresh)
       await noteCloser(on.campaignId, { who: was.key, day: on.day, moment }, npc.name);
-    const step = stepFor([...had, ...fresh]);
+    const step = stepFor([...had, ...fresh], was.most);
     const up = !was.cold && furthest(was.step, step) !== was.step;
     if (up) await noteCloser(on.campaignId, { who: was.key, day: on.day, step }, npc.name);
     wrote ||= fresh.length > 0 || up;

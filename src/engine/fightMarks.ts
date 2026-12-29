@@ -7,7 +7,13 @@
 import data from "@/data/rules/life-fight.json";
 import type { Observation, ObservationReport } from "./clocks";
 import { findFactionIn, type FactionId } from "./factions";
-import { LEDGER_EVENTS, readThingWent, type LifeFightMarks, type ThingWent } from "./ledger";
+import {
+  LEDGER_EVENTS,
+  readSomebodySaved,
+  readThingWent,
+  type LifeFightMarks,
+  type ThingWent,
+} from "./ledger";
 import { counted, isExtra, listed, type LifeFight, type LifeFightResult } from "./lifeFight";
 import type { Response } from "./places";
 import {
@@ -37,6 +43,10 @@ function whoseAre(fight: LifeFight): FactionId | null {
   return null;
 }
 
+/** Whoever is dead of it that the player might have killed: nobody who stood beside them. */
+const theirDead = ({ dead, beside }: LifeFightResult) =>
+  dead.filter((d) => !beside.some((b) => b.id === d.id));
+
 /** What the city noticed. A fist fight nobody died in is not police business. */
 function noticedBy(
   fight: LifeFight,
@@ -49,7 +59,7 @@ function noticedBy(
   const { shots, cover } = settlementAttackCounts(events);
   const armed = shots + cover > 0 || events.some(isBlast) || result.dead.length > 0;
   if (!armed && !factionId) return { reports: [], armed };
-  const counts = new Map<Observation, number>([["killed", result.dead.length]]);
+  const counts = new Map<Observation, number>([["killed", theirDead(result).length]]);
   for (const { observation, count } of readSettlement({ events, playerName }))
     if (observation === "wounded" || observation === "loud") counts.set(observation, count);
   // Somebody with no part in it got a good look, and went home to tell it.
@@ -69,6 +79,7 @@ function rememberedBy(
   fight: LifeFight,
   result: LifeFightResult,
   day: number,
+  saved: readonly Person[],
 ): LifeFightMarks["remember"] {
   const has = (list: readonly Person[], id: string) => list.some((p) => p.id === id);
   const said = (who: string, fact: string) => ({ who, fact: `${fact}, day ${day}` });
@@ -81,7 +92,7 @@ function rememberedBy(
     if (has(beside, id))
       return said(
         id,
-        `took the player’s side in a fight${has(down, id) ? " and was badly hurt for it" : ""}`,
+        `took the player’s side in a fight${has(saved, id) ? ", went down bleeding, and the player got to them in time" : has(down, id) ? " and was badly hurt for it" : ""}`,
       );
     if (has(fight.against, id))
       return said(
@@ -135,10 +146,24 @@ function calledIn(response: Response | undefined): string {
   return line?.replace("{who}", response.who.replace(/ \(.*\)$/, "")) ?? "";
 }
 
+/** Whoever on the player's side went down and was got to, by anybody or by the player. */
+export function savedIn(
+  result: Pick<LifeFightResult, "beside">,
+  events: readonly SettlementEvent[],
+  by?: string,
+): Person[] {
+  const rows = events.flatMap((e) =>
+    e.type === LEDGER_EVENTS.fightGoal ? (readSomebodySaved(e.data) ?? []) : [],
+  );
+  return result.beside.filter((p) =>
+    rows.some((r) => r.combatant === p.name && (!by || r.savedBy === by)),
+  );
+}
+
 export type FightAftermath = {
   /** People who are dead for good. Strangers nobody can name are only counted. */
   deaths: Person[];
-  /** Everybody dead, strangers included. */
+  /** Everybody dead, strangers included, but for whoever died on the player's side. */
   bodies: number;
   /** The one person who will come looking for the player over it. */
   grudge: Person | null;
@@ -161,13 +186,22 @@ export function fightAftermath(input: {
   response: Response | undefined;
 }): FightAftermath {
   const { fight, result, day } = input;
+  const saved = savedIn(result, input.events, input.playerName);
+  const named = (people: readonly Person[]) => people.map((p) => p.id).filter((id) => !isExtra(id));
+  const hurt = named(result.down);
+  const [harm, caught] = [
+    hurt.filter((id) => fight.against.some((p) => p.id === id)),
+    hurt.filter(
+      (id) => fight.others.some((p) => p.id === id) && !result.beside.some((p) => p.id === id),
+    ),
+  ];
   const { reports, armed } = noticedBy(fight, result, input.events, input.playerName);
   const deaths = result.dead.filter((p) => !isExtra(p.id));
   const alive = (p: Person) => !result.dead.some((d) => d.id === p.id);
   const count = (what: Observation) => reports.filter((r) => r.observation === what).length;
   return {
     deaths,
-    bodies: result.dead.length,
+    bodies: theirDead(result).length,
     // Whoever won has nothing to settle, and a grudge needs somebody to have it.
     grudge:
       result.ending === "won"
@@ -179,10 +213,14 @@ export function fightAftermath(input: {
     police: armed && result.ending !== "lost" ? calledIn(input.response) : "",
     marks: {
       at: input.at,
-      remember: rememberedBy(fight, result, day),
-      warmer: fight.against
-        .filter((p) => !isExtra(p.id) && alive(p))
-        .map((p) => ({ who: p.id, by: FIGHT_SOURS })),
+      remember: rememberedBy(fight, result, day, saved),
+      warmer: [
+        ...fight.against
+          .filter((p) => !isExtra(p.id) && alive(p))
+          .map((p) => ({ who: p.id, by: FIGHT_SOURS })),
+        // Nobody forgets who came back for them.
+        ...saved.filter(alive).map((p) => ({ who: p.id, by: 1 })),
+      ],
       killed: count("killed"),
       loud: count("loud") > 0,
       seen: count("witness") > 0,
@@ -192,6 +230,9 @@ export function fightAftermath(input: {
       ...(input.room && { room: input.room }),
       ...(result.ending === "won" && { stayed: true }),
       ...(result.beside.length && { beside: result.beside.map((p) => p.id) }),
+      ...(saved.length && { saved: named(saved) }),
+      ...(harm.length && { harm }),
+      ...(caught.length && { caught }),
     },
   };
 }

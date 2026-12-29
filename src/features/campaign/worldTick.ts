@@ -36,6 +36,7 @@ import {
   setCampaignFlag,
   setSituationStatus,
   upsertSituations,
+  type CampaignEvent,
   type CampaignFlag,
   type CampaignNpc,
   type Json,
@@ -43,6 +44,8 @@ import {
 } from "@/lib/backend";
 import { logOpenOracle } from "./oracles";
 import { arcPeopleFor, dueForSure, overdueFoe, saveFiredBeat, situationForBeat } from "./arcs";
+import type { Closeness } from "./closer";
+import { turnToday, upAndAbout } from "./friendState";
 import { acquaintanceOf, rememberDay } from "./people";
 
 /** The last in-world day the world was allowed to move. */
@@ -207,6 +210,9 @@ export type WorldTickInput = {
   /** What everybody is holding on to, and what the player has on them if one of them pays up. */
   people: PeopleMemory;
   eurobucks: number;
+  /** Whoever had come to trust the player, and what their feelings might be about. */
+  closer?: readonly Closeness[];
+  memories?: readonly CampaignEvent[];
 };
 
 /**
@@ -226,8 +232,14 @@ export async function runWorldTick(input: WorldTickInput): Promise<WorldTickResu
   // Claimed before anything is rolled, so a second caller finds the day spent.
   await setCampaignFlag(input.campaignId, WORLD_TICK_FLAG, input.day as unknown as Json);
 
+  // Somebody going over to the other side is the one thing that day.
+  const turned = await turnToday({ closer: [], memories: [], ...input });
+  if (turned) return { ran: true, personName: turned.npc.name, move: null, gigTaken: null };
+
+  // Nobody gets out of a hospital bed to come and see the player.
+  const about = upAndAbout(input.npcs, input.day);
   const decision = tickTheWorld({
-    people: peopleFor(input.npcs, input.day, input.situations),
+    people: peopleFor(about, input.day, input.situations),
     minute: input.minute,
   });
   await logOpenOracle(input.campaignId, decision.roll);
@@ -237,14 +249,14 @@ export async function runWorldTick(input: WorldTickInput): Promise<WorldTickResu
   // anybody's subplot. Still one person: an arc beat IS the day's move.
   const busy = !!decision.person?.grudgeDue;
   // Somebody who said they were coming comes, whatever the roll said.
-  const foe = busy ? null : overdueFoe(input.npcs, input.campaignId, input.day);
+  const foe = busy ? null : overdueFoe(about, input.campaignId, input.day);
   // And a friend's trouble comes on its day.
-  const sure = busy || foe ? null : dueForSure(input.npcs, input.campaignId, input.day);
+  const sure = busy || foe ? null : dueForSure(about, input.campaignId, input.day);
   const fired =
     (foe ?? sure)
       ? fireBeat((foe ?? sure)!, input.day)
       : somebodyMoves(decision.roll) && !busy
-        ? dueArcBeat(arcPeopleFor(input.npcs, input.campaignId), input.day)
+        ? dueArcBeat(arcPeopleFor(about, input.campaignId), input.day)
         : null;
   // A day the player named with somebody is that day, whatever the roll said, and the one
   // person in touch is them. A favour nobody put a day on waits behind a story.

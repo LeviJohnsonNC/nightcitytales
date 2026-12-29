@@ -17,7 +17,7 @@ export const MOMENTS = ["trouble", "word", "secret", "evening", "fight", "job"] 
 export type Moment = (typeof MOMENTS)[number];
 export const isMoment = (m: unknown): m is Moment => MOMENTS.some((x) => x === m);
 
-export const STEPS = ["know", "trust"] as const;
+export const STEPS = ["know", "trust", "bleed"] as const;
 export type CloserStep = (typeof STEPS)[number];
 export const isStep = (s: unknown): s is CloserStep => STEPS.some((x) => x === s);
 
@@ -27,21 +27,35 @@ export const isFavourKind = (w: unknown): w is FavourKind =>
 
 const fill = (text: string, name: string) => text.replaceAll("{name}", name);
 
-/** Whether this is somebody the player can get closer to. */
-export const canGetCloser = (role: string | null | undefined): boolean =>
-  !!role && data.roles.includes(role);
+/** How far the player can get with somebody: one of the six by their role, or `met` for
+ * whoever they ran into. Null for nobody they can get closer to. */
+export const furthestWith = (role: string | null | undefined): CloserStep | null =>
+  role === "met"
+    ? (data.met as CloserStep)
+    : role && data.roles.includes(role)
+      ? STEPS.at(-1)!
+      : null;
 
 /** The day somebody's own story is certain to have started by, or null for whoever waits on
  * the dice. */
 export const troubleFrom = (role: CastRole): number | null =>
   (data.trouble.from as Partial<Record<CastRole, number>>)[role] ?? null;
 
-/** Which step that many different moments come to. */
-export function stepFor(moments: readonly Moment[]): CloserStep {
-  const had = new Set(moments).size;
-  return [...STEPS].reverse().find((s) => had >= data.steps[s].needs) ?? "know";
+/** Which step that many different moments come to, for somebody who goes as far as `most`. */
+export function stepFor(moments: readonly Moment[], most: CloserStep = "bleed"): CloserStep {
+  const had = new Set(moments);
+  const { needs, without } = data.steps.bleed;
+  const step: CloserStep =
+    had.size >= (had.has("trouble") ? needs : without)
+      ? "bleed"
+      : had.size >= data.steps.trust.needs
+        ? "trust"
+        : "know";
+  return rank(step) <= rank(most) ? step : most;
 }
 const rank = (step: CloserStep) => STEPS.indexOf(step);
+/** Whether they have come at least that far. */
+export const cameTo = (step: CloserStep, to: CloserStep) => rank(step) >= rank(to);
 export const furthest = (a: CloserStep, b: CloserStep): CloserStep => (rank(a) >= rank(b) ? a : b);
 
 export const stepName = (step: CloserStep): string => data.steps[step].name;
@@ -71,17 +85,27 @@ export function hintFor(input: {
   promised: string | null;
   /** They would come if the player asked them over. */
   wouldVisit: boolean;
+  /** As far as the two of them can get. */
+  most?: CloserStep;
+  /** Somebody met by chance has no story of their own, and nothing on file to find out. */
+  met?: boolean;
 }): string | null {
-  const { name, disposition, step, had, inTrouble, promised, wouldVisit } = input;
+  const { name, disposition, step, had, inTrouble, promised, wouldVisit, met } = input;
   if (wentCold(disposition)) return data.cold;
-  if (step === "trust") return null;
+  if (cameTo(step, input.most ?? "bleed")) return null;
   const open = (m: Moment) => !had.includes(m);
   const { moments } = data;
   if (inTrouble && open("trouble")) return fill(moments.trouble.hint, name);
   if (promised && open("word")) return `${promised}.`;
-  if (open("secret")) return fill(moments.secret.hint, name);
-  return fill(wouldVisit && open("evening") ? moments.evening.hint : moments.word.hint, name);
+  const next = (["secret", "evening", "word", "job", "fight"] as const).find(
+    (m) => open(m) && (m !== "secret" || !met) && (m !== "evening" || wouldVisit),
+  );
+  return fill(next ? moments[next].hint : data.later, name);
 }
+
+/** Days in a bed for somebody who went down beside the player. */
+export const daysLaidUp = (saved: boolean): number =>
+  saved ? data.laidUp.saved : data.laidUp.floor;
 
 /** What somebody does for the player once they trust them. */
 export type Favour = {

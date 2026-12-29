@@ -34,14 +34,14 @@ import { reckon } from "./goals";
 import { blast, choke } from "./grenades";
 import { holdsVenom } from "./items";
 import { goOffLobs, lobbed } from "./lobs";
-import { mateIn, newMate } from "./mate";
+import { bleedOut, bleeds, fallen, mateIn, newMate } from "./mate";
 import { bite, inGun } from "./rounds";
 import { alight, behindThem, torch } from "./streams";
 import { burn, burnDown, fallout, goOff, putOut, singe, topple, wreck } from "./room";
 import type { Fighter, Impact, Late, Odds, Plan, Skirmish, SkirmishEvent, Trouble } from "./types";
 import { noticing, notices } from "./stealth";
 import { burnOf } from "./tactics";
-import { flies, isMate, mannerIn, moreComing, standing, wardUp, youIn } from "./who";
+import { flies, mannerIn, moreComing, standing, wardUp, youIn } from "./who";
 
 /** What is in their hands to shoot with, when anything is. */
 export const gunIn = (f: Fighter): GunId | null => f.guns[f.gun] ?? null;
@@ -219,7 +219,11 @@ export class Turn {
   settleDown(
     target: Fighter,
     by: Fighter,
-    { reaction = false, whole = false }: { reaction?: boolean; whole?: boolean } = {},
+    {
+      reaction = false,
+      whole = false,
+      spares = false,
+    }: { reaction?: boolean; whole?: boolean; spares?: boolean } = {},
   ) {
     if (target.id === "you" && this.held) {
       this.held = false;
@@ -234,13 +238,21 @@ export class Turn {
     target.staggered = false;
     target.marks = null;
     // An ordinary bullet leaves somebody who can be got back up. Nothing else does.
-    target.beyond ||= isMate(target) ? false : !whole || flies(target) || target.role === "minded";
-    this.say({ type: "down", id: target.id, by: by.id, beyond: target.beyond });
+    if (bleeds(target)) fallen(target, spares);
+    else target.beyond ||= !whole || flies(target);
+    this.say({
+      type: "down",
+      id: target.id,
+      by: by.id,
+      beyond: target.beyond,
+      ...(target.bleeding && { bleeds: target.bleeding }),
+    });
     this.free(target.id);
     if (target.boss) letGo(this, target);
     const { state } = this;
-    if (target.id === "you" && state.lent) state.actions = 0;
-    else if (target.id === "you") this.lose(target);
+    // Whoever is being told what to do may have caught the player with something.
+    if (target.role === "you") this.lose(target);
+    else if (target.id === "you") state.actions = 0;
     else if (by.id === "you" && target.side === "them" && !reaction && !state.rushed) {
       state.rushed = true;
       state.actions += SKIRMISH.rush.actions;
@@ -514,7 +526,7 @@ export class Turn {
         gun.kind !== "sniper" &&
         !gun.rails &&
         !(gun.kind === "shotgun" && odds.metres <= 6));
-    this.settleDown(target, shooter, { ...(reaction && { reaction }), whole });
+    this.settleDown(target, shooter, { ...(reaction && { reaction }), whole, spares });
     if (target.down) return void (spares && !flies(target) && (target.dozing = true));
     if (how === "tank" && lands) {
       if (target.boss) return hitTheBox(this, target, best === "critical");
@@ -577,7 +589,7 @@ export class Turn {
       return this.stagger(target, by.tile, false);
     this.say({ type: "slept", id: target.id, by: by.id });
     this.hurt(target, target.hp, by);
-    this.settleDown(target, by, { whole: true });
+    this.settleDown(target, by, { whole: true, spares: true });
     target.dozing = true;
   }
   /** What is in them already goes on working. */
@@ -634,7 +646,7 @@ export class Turn {
       },
     });
     const { spares } = bladeOf(blade);
-    this.settleDown(target, striker, { whole: !!spares });
+    this.settleDown(target, striker, { whole: !!spares, spares: !!spares });
     const { coat } = this.state;
     if (coat && damage && striker.id === "you" && holdsVenom(blade) && burnable(target)) {
       if (!target.down)
@@ -861,6 +873,7 @@ export class Turn {
     target.trouble = target.dazed = target.pinnedBy = null;
     target.turned = target.spent = target.dozing = false;
     target.burning = target.sick = null;
+    delete target.bleeding;
     target.marks = null;
     target.staggered = true;
   }
@@ -881,6 +894,7 @@ export class Turn {
   everybodyElse() {
     const { state } = this;
     state.locked = false;
+    bleedOut(this);
     // The player is still alight, or left something burning behind them.
     if (this.you.burning) burn(this, this.you);
     const mate = mateIn(state);
@@ -896,11 +910,14 @@ export class Turn {
       if (state.outcome) return;
       const friend = state.fighters[id]!;
       if (friend.down) continue;
+      // They have had their turn, with the player.
+      if (state.pair?.busy && state.pair.id === id) continue;
       this.go(friend);
       // Head down, wherever they have got to.
       if (friend.role === "minded") friend.hunkered = !friend.down;
       friend.dazed = null;
     }
+    if (state.pair?.busy) state.pair = { id: state.pair.id, used: true };
     if (state.outcome) return;
     this.say({ type: "turn", side: "them", round: state.round });
     for (const { id } of standing(state, "them")) {
@@ -941,6 +958,7 @@ export class Turn {
     if (state.aware) state.aware = { spot: state.aware.spot, deflect: state.aware.deflect };
     this.free("you");
     choke(this, you);
+    for (const f of standing(state, "you")) f.dodging = false;
     const mate = mateIn(state);
     if (mate) {
       const { id, uses } = state.mate!;

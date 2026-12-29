@@ -60,9 +60,22 @@ Winning is not always being the last one standing. A fight can have a goal (`eng
   where you were standing. The other runs everybody in the room off a box on their back, and gets them up
   again until somebody gets behind it.
 - **Somebody who came with you** (`mate.ts`) has two actions of their own every turn. Tab, their picture or a
-  click on them, and the buttons are theirs. Down is not dead: anybody beside them can get them up once.
+  click on them, and the buttons are theirs. Down is [not dead yet](#people-beside-you).
   No more than one, and never more than you can keep in your head.
 - Six of the fights on `/test-fight` are these.
+
+## People beside you
+
+Whoever came along and whoever stepped in, the same way (`mate.ts`, `bleeding` in `skirmish.json`).
+
+- **Nobody is lost to one roll.** Whoever goes down has three of the player's turns, shown over them on the board, and two the next
+  time. The count is the only thing that kills them. It is in the saved fight.
+- **Getting them up costs a turn:** both actions, or one from a medic. The second time they stay down, and live.
+- **Walking out on somebody who is bleeding** asks once more first, and they die of it.
+- **A move for two** (`pairs.ts`), once a fight, with somebody who would bleed for the player: both fire at one person, one holds
+  them still, somebody's gun goes dead, or somebody gets to the player and patches both up. The chances are on the panel first.
+- **They talk** (`banter.ts`, `people-fight-talk.json`): about this fight, and about what the two have been through.
+- `/test-fight?at=g6&beside=Sam:trigger&told=1&knows=trouble,word&bleeding=2` shows all of it.
 
 ## Who you are
 

@@ -1869,6 +1869,12 @@
   object-fit: cover;
   object-position: top;
 }
+.life-trust[data-bad] {
+  border-left-color: var(--color-ember);
+}
+.life-trust[data-bad] .life-trust-says {
+  color: var(--color-ember);
+}
 .life-trust > :only-child {
   grid-column: 1 / -1;
 }

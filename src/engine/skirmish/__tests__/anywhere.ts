@@ -4,6 +4,7 @@ import type { FighterKind, LifeFight } from "../../lifeFight";
 import { tileOf } from "../../grid";
 import type { RNG } from "../../types";
 import type { Asked } from "../fight";
+import type { FriendRole, Voice } from "..";
 import { enlist, exitsOf, startFight, theOthers, type Sheet, type Skirmish } from "..";
 
 export const SHEET: Omit<Sheet, "tile"> = {
@@ -35,12 +36,22 @@ export function fightAt(
     friend,
     deadly = null,
     goal,
+    as,
+    told = false,
+    pair = false,
+    voices,
   }: {
     sheet?: Partial<Sheet>;
     ground?: LifeFight["ground"];
     friend?: FighterKind;
     deadly?: number | null;
     goal?: Asked;
+    /** What the friend is good at, whether they do as they are told, and whether they and the
+     * player would bleed for each other. */
+    as?: FriendRole;
+    told?: boolean;
+    pair?: boolean;
+    voices?: Voice[];
   } = {},
 ): Skirmish {
   const { layout, actors } = composeLifeFight({
@@ -72,11 +83,15 @@ export function fightAt(
           hpMax: a.profile?.hp ?? 20,
           sp: a.profile?.sp ?? 0,
           profile: a.profile,
+          ...(a.id === "friend" && as && { as }),
         })),
       ),
       exit: { ...exitsOf(arena), yours: true },
       deadly,
       ...(goal && { goal }),
+      ...(told && { mate: "friend" }),
+      ...(pair && { pair: "friend" }),
+      ...(voices && { voices }),
     },
     rng,
   );

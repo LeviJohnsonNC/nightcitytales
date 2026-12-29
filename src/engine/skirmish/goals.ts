@@ -94,6 +94,11 @@ export function reckon(turn: Turn) {
     state.goal = { ...goal, lost: true };
     turn.say({ type: "goal", now: "lost" });
   }
+  // Somebody got to them in time.
+  if (ward && !ward.down && goal.lost) {
+    const { lost: _, ...rest } = goal;
+    state.goal = rest;
+  }
   if (state.goal!.now !== "on") return;
   const now = verdict(state, goal);
   if (!now) return;

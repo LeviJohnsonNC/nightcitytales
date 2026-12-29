@@ -23,6 +23,7 @@ import { homeOf } from "@/features/campaign/home";
 import { gunsOf } from "@/features/campaign/homeGiven";
 import { couldGetReady, humanityIn } from "@/features/campaign/homeReady";
 import { FlagKeeper } from "@/features/campaign/flagKeeper";
+import { hasTurned, upAndAbout } from "@/features/campaign/friendState";
 import { callersOf } from "@/features/campaign/homeGuests";
 import type { LivedIn } from "@/features/campaign/homeRoom";
 import { loadShopContext } from "@/features/campaign/shopping";
@@ -111,7 +112,9 @@ export function AtHome({
   const { npcs, homeVisit } = bundle;
   const visiting = useMemo(
     () => ({
-      friends: dressed(friendly(callersOf(npcs))),
+      friends: dressed(
+        friendly(callersOf(upAndAbout(npcs, clock.day).filter((n) => !hasTurned(n)))),
+      ),
       when: { day: clock.day, minute: clock.minute, visit: homeVisit, seed: id },
       // Nobody drops in on somebody in the middle of something.
       open: bundle.phase === "life" && !bundle.job && !bundle.story && !life.held,
