@@ -765,7 +765,7 @@
     min-height: 48px;
   }
   .tz-hand {
-    bottom: 12px;
+    bottom: max(12px, calc(env(safe-area-inset-bottom) + 4px));
     gap: 10px;
   }
   .tz-hand:has(.tz-result) .tz-info strong {
@@ -775,13 +775,45 @@
     display: none;
   }
 }
+@media (max-height: 500px) and (min-width: 485px) {
+  .tz-menu[open] {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px 18px;
+    padding: 10px 17px;
+    width: min(94vw, 634px);
+  }
+  .tz-menu .tz-tools,
+  .tz-menu > p,
+  .tz-menu .tz-select {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+  .tz-menu > p {
+    font-size: 14px;
+    line-height: 1.35;
+  }
+  .tz-menu .tz-back {
+    grid-area: 3 / 2;
+    margin-top: 0;
+  }
+  .tz-menu .tz-select > div {
+    margin-top: 4px;
+  }
+  .tz-menu .tz-select button {
+    min-height: 44px;
+    padding: 5px 10px;
+    flex-direction: row;
+    align-items: center;
+  }
+}
 @media (max-height: 580px) and (min-aspect-ratio: 4/5) {
   .tz-top {
-    top: 9px;
+    top: max(9px, env(safe-area-inset-top));
   }
   .tz-title {
     width: min(52vw, 470px);
-    bottom: 4vh;
+    bottom: max(4vh, calc(env(safe-area-inset-bottom) + 4px));
   }
   .tz-title h1 {
     width: min(54vh, 75%);
@@ -806,9 +838,9 @@
     gap: 4px;
   }
   .tz-hand {
-    bottom: 10px;
+    bottom: max(10px, calc(env(safe-area-inset-bottom) + 4px));
     gap: 5px;
-    inset-inline: 2.5%;
+    inset-inline: max(2.5%, env(safe-area-inset-left), env(safe-area-inset-right));
   }
   .tz-hand .tz-info {
     margin-bottom: 5px;

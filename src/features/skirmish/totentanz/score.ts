@@ -41,7 +41,8 @@ export function lineAt({ clip, t, alone, first, door, talk }: Moment) {
   if (talk && t < 0.9 && clip !== "draw") return ["Ember", "Easy, Krail."] as const;
   switch (clip) {
     case "enter":
-      if (t >= 2.74 && t < 6.18) return ["Krail", "Last hand on that rail, I kept."] as const;
+      if (t >= 2.74 && t < 6.18)
+        return ["Krail", "I kept the last hand that touched my drink."] as const;
       if (t >= 8.67 && t < 11.15) return ["Ember", "Look me in the eye."] as const;
       break;
     case "win":

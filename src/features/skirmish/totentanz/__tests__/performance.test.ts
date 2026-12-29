@@ -44,6 +44,22 @@ describe("Totentanz blocking", () => {
       }
     }
   });
+  it("introduces both threats in the same frame as Ember on phones", () => {
+    for (const t of [0, 0.48, 0.86]) {
+      const m = mark("enter", t),
+        scene = tableau(actors, m);
+      for (const aspect of [0.45, 0.46, 0.56, 0.63]) {
+        const view = film(scene, m, aspect).view;
+        for (const actor of Object.values(scene)) {
+          const [x, y] = project(actor.eye, view);
+          expect(x, actor.id + " at " + aspect).toBeGreaterThan(0.07);
+          expect(x, actor.id + " at " + aspect).toBeLessThan(0.937);
+          expect(y).toBeGreaterThan(0.28);
+          expect(y).toBeLessThan(0.64);
+        }
+      }
+    }
+  });
   it("keeps each close-up in frame including Pin leaving in portrait", () => {
     for (const [clip, t, who] of [
       ["enter", 4.1, "krail"],

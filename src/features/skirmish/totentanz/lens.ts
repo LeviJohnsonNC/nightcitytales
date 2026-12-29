@@ -50,16 +50,18 @@ function block({ you, krail, pin }: Tableau, m: Moment, n: number): Lens {
     key: [-0.68, -0.33, 0.67],
     roll: 0.031,
   });
-  const group = (r: number): Lens => ({
+  // A portrait opening needs to introduce the lookout, too. Start
+  // square to the club sign, then move inside to isolate the two leads.
+  const group = (r: number, wide = 0): Lens => ({
     eye: [
-      -1.034 + 0.79 * r - 1.51 * n,
-      -2.866 + 1.153 * r - 0.146 * n,
-      1.231 - 0.131 * r + 0.523 * n,
+      -1.034 + 0.79 * r - 1.51 * n + 3.45 * wide,
+      -2.866 + 1.153 * r - 0.146 * n - 1.43 * wide,
+      1.231 - 0.131 * r + 0.523 * n + 0.53 * wide,
     ],
-    target: [-0.003, -0.003, 1.585 - 0.128 * r],
-    height: 2.025 - 0.882 * r + 1.419 * n,
+    target: [-0.003 + 0.359 * wide, -0.003 - 0.15 * wide, 1.585 - 0.128 * r],
+    height: 2.025 - 0.882 * r + 1.419 * n + 1.823 * wide,
     x: 0.458 + 0.038 * n,
-    y: 0.48 - 0.1 * n,
+    y: 0.48 - 0.1 * n + 0.045 * wide,
     focus: krail.eye,
     aperture: 0.23 + 0.44 * r,
     roll: -0.037 + 0.042 * r,
@@ -75,7 +77,7 @@ function block({ you, krail, pin }: Tableau, m: Moment, n: number): Lens {
       roll: -0.032,
     };
   if (clip === "enter") {
-    if (t < 2.95) return group(ease(-0.69, 3.47, t));
+    if (t < 2.95) return group(ease(-0.69, 3.47, t), n ** 4 * (1 - ease(0.46, 3.32, t)));
     if (t < 5.79) return heavy(ease(2, 6.56, t));
     if (t < 7.26 && !alone) return lookout(ease(5.18, 7.73, t));
     if (t < 8.79) {

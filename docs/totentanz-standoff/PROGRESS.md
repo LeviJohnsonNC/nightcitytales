@@ -20,6 +20,10 @@ Milestone 1 only. Ember, the veteran and the lookout at the bar in D4. A local, 
 
 - 02:03 UTC. 0c9506b5 pushed to #605. The private Krail fitting now survives the switch to combat. Verified the fitted and ordinary portraits side by side. The phone-width WebKit route ran all three branches. A Chromium timeline exposed a 2.7 second false player-turn label. Corrected both visible and spoken turn announcements and checked the sequence from first board frame through round 2. Idle rendering capped at 30 Hz, offscreen rail reflections culled. Typecheck and 95 focused tests passed. Lint had only existing refresh warnings.
 
+- 02:14 UTC. Pushed a9bacd90. Locally reframed the portrait opening to include Pin and the full sign. Retuned the sound after listening to the recording, using the existing unscored club ambience, close foley and a short motor sound. Fixed a short landscape menu after measuring 14 viewport sizes across four screens. New shot test and 55 focused checks passed. Verified fresh choices and a lost context in a local build. Desktop recordings complete. Corrected the motor helper’s input from AudioContext to BaseAudioContext after a typecheck diagnostic, pending another check.
+
+- 02:16 UTC. Confirmed the motor type fix with full typecheck. Added the local Playwright check in tools/scenes/totentanz-standoff.mjs. Six real-time captures used the disconnected preview, three desktop and three in a 414 × 896 CSS viewport at 2×. Inspected the same three transitions in the portrait material. The new framing keeps the full group in the first phone shot. Full suite and built-browser checks outstanding.
+
 ## Next
 
-Check the interactive choices and narrow layouts, capture the desktop and portrait runs, and exercise the production route, standalone copy and full regression suite.
+Run the automated review against the production build, inspect the encoded motion, finish the review guide and report CI.
