@@ -151,6 +151,16 @@ describe("stance and handoff for the fitted cast", () => {
     const fitted = { ...standard, presence: "personal" as const };
     const left = (person: Bearing, t = 0) => idle(person, t).slice(AT.left, AT.left + 3);
     const rest = left(fitted);
+    // The palm resting against the buckle stays flatter than the one
+    // hanging at the thigh. Each little finger curls furthest.
+    const fingers = hand(fitted, 0);
+    for (let i = 0; i < 4; i++) {
+      expect(fingers[i + 4]).toBeGreaterThan(fingers[i]!);
+      if (i > 0) {
+        expect(fingers[i]).toBeLessThan(fingers[i - 1]!);
+        expect(fingers[i + 4]).toBeLessThan(fingers[i + 3]!);
+      }
+    }
     expect(rest[1]).toBeLessThan(left(base)[1]! - 0.025);
     expect(left({ ...fitted, waist: -0.016 })[1]).toBeLessThan(rest[1]!);
     expect(left({ ...fitted, waist: 0.034 })[1]).toBeGreaterThan(rest[1]!);

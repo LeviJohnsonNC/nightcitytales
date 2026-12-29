@@ -3,6 +3,20 @@ import { bell, lerp, smooth, TAU, noise, type Sculpt } from "./mesh";
 import { above, cap, globe, line, ribbon, spline } from "./weft";
 import { edge } from "./waves";
 
+// The short growth and long locks share a boundary around the
+// temples. Dip into the widow's peak and lift over each ear.
+export function bunLine(a: number) {
+  const c = Math.cos(a);
+  return (
+    194 +
+    15 * bell(a + 0.061, 0.194) +
+    76 * smooth(0.87, 0.14, c) +
+    173 * smooth(0.12, -0.97, c) +
+    3.2 * Math.sin(a * 9) +
+    1.67 * Math.sin(15 * a)
+  );
+}
+
 /** Pull each lock from the actual nape to the tie. Ponytails and
  * wrapped buns have different fasteners but the same line of tension. */
 export function gather(
@@ -14,15 +28,7 @@ export function gather(
   const high = style === "bun";
   const hairline = (a: number) => {
     const c = Math.cos(a);
-    // Leave a little of the short undercut in view along the temples.
-    if (high)
-      return (
-        196 +
-        12 * bell(a, 0.244) +
-        71 * smooth(0.87, 0.14, c) +
-        179 * smooth(0.12, -0.97, c) +
-        4 * Math.sin(a * 9)
-      );
+    if (high) return bunLine(a);
     const rear = lerp(315, 506, smooth(0.09, -0.98, c)) - 16 * bell(Math.abs(a) - 2.14, 0.35);
     return (
       lerp(line(a) - 10 - 13 * bell(a + 0.51, 0.22), rear, smooth(0.28, -0.29, c)) +

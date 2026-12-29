@@ -1,0 +1,174 @@
+/** One clock for a person's gaze, posture and hand movements.
+ * All cues sample the current pose and playback time. No animation
+ * state is carried across a seek, a costume change or a new encounter. */
+import type { Bones } from "@/features/play/people/bones";
+import { dot, sub } from "@/features/play/people/frames";
+import type { Bearing } from "./bearing";
+import type { Mode } from "./moves";
+
+export function rhythm(p: Bearing, time: number) {
+  return time * (p.tempo ?? 1) + (p.offset ?? 0);
+}
+
+export const character = {
+  steady: { cadence: 0.86, shift: 0.022, gaze: 16, hip: 0.022, twist: 8, forward: -1.5 },
+  loose: { cadence: 0.96, shift: 0.042, gaze: 27, hip: -0.049, twist: -15, forward: -3 },
+  restless: { cadence: 1.32, shift: 0.033, gaze: 32, hip: 0.018, twist: 8, forward: 5 },
+  watchful: { cadence: 1.04, shift: 0.024, gaze: 38, hip: -0.019, twist: 14, forward: 3 },
+};
+
+export const ease = (t: number) => {
+  const k = Math.max(0, Math.min(1, t));
+  return k * k * (3 - 2 * k);
+};
+export const hold = (time: number, start: number, end: number, edge: number) =>
+  ease((time - start) / edge) * ease((end - time) / edge);
+
+const limit = (a: number) => Math.min(1, Math.max(-1, a));
+
+export function idleBeat(p: Bearing, seconds: number | null, quiet: boolean) {
+  const time = seconds ?? 0;
+  const t = quiet ? 0 : rhythm(p, time) * character[p.mood].cadence;
+  const cycle = t % 17.7;
+  const arrived = quiet || seconds === null ? 0 : p.offset === undefined ? 1 : ease(time / 0.72);
+  const free = p.injury === "arm" ? 0 : arrived;
+  const gesture = free * hold(cycle, 1.6, 4.95, 0.77);
+  return { t, cycle, arrived, free, gesture };
+}
+
+// For a glance, let the eyes dart first. The head catches up, followed
+// by the chest. Release in that order, too, before the next look.
+export function glance(cycle: number, start: number, end: number, easeIn: number, easeOut: number) {
+  const turn = (a: number, b: number) =>
+    ease((cycle - a - start) / easeIn) * ease((b + end - cycle) / easeOut);
+  return turn(6.2, 9.1) - turn(11.5, 14.05);
+}
+
+/** The original four channels also drive the distant figures. Close
+ * views resolve vertical gaze, unilateral brow lift, lip parting (or
+ * negative for compression) and near focus. Down and viewer-right
+ * are positive in the front projection. */
+type Face = readonly [blink: number, glance: number, brow: number, smile: number];
+export type Expression =
+  Face | readonly [...Face, down: number, arch: number, jaw: number, near: number];
+
+type Attention = Pick<Bones, "head" | "handR" | "handL">;
+
+// Take the target from the solved wrist, after arm reach and springs.
+// Use the midpoint between the eyes, forward of the head pivot. A
+// nearer point needs both pupils to travel slightly toward the nose.
+function follow(bones: Attention, right: number) {
+  const { head, handL, handR } = bones;
+  const delta = sub(
+    [
+      handL.o[0] + right * (handR.o[0] - handL.o[0]),
+      handL.o[1] + right * (handR.o[1] - handL.o[1]),
+      handL.o[2] + right * (handR.o[2] - handL.o[2]),
+    ],
+    head.o,
+  );
+  const x = -dot(head.x, delta);
+  const ahead = Math.max(0.07, dot(head.y, delta) - 0.072);
+  const z = -dot(head.z, delta);
+  const distance = Math.hypot(x, ahead, z);
+  return {
+    across: limit((2.39 * x) / distance),
+    down: limit((2.93 * z) / distance),
+    near: Math.min(1, 0.29 / distance),
+  };
+}
+
+/** A blink closes quickly and reopens over twice as many frames. */
+export function expression(
+  p: Bearing,
+  time: number,
+  quiet: boolean,
+  asleep: boolean,
+  idleAt: number | null,
+  mode: Mode | "home" = idleAt === null ? "ready" : "home",
+  bones?: Attention,
+  subject?: number,
+): Expression {
+  if (asleep) return [1, 0, 0, 0];
+  if (quiet) return [0, 0, 0, 0];
+  const clock = rhythm(p, time);
+  const blinkAt = (start: number) => {
+    const t = (clock % 14.2) - start;
+    return ease(t / 0.07) * (1 - ease((t - 0.084) / 0.13));
+  };
+  const blink = blinkAt(1.24) + blinkAt(5.9) + blinkAt(6.2) + blinkAt(10.87);
+  const { mood, hurt, role } = p;
+  const focus = mode === "aim" || mode === "lowAim";
+  const fear = mode === "fright" || mode === "yield";
+  const flinch = mode === "stagger";
+  const inhale = 0.5 + 0.5 * Math.sin(clock * 2.05 - 0.63);
+  // Recorded actions already own both the muzzle and the line of sight.
+  if (focus) return [blink, 0, -0.94, -0.23, 0, -0.19, -0.82, 0];
+  if (flinch) return [Math.max(blink, 0.73), 0, -0.97, -0.65, 0.08, 0.34, 0.35 + 0.36 * hurt, 0];
+  const beat = clock % 6.43;
+  const seek = hold(beat, 0.68, 1.62, 0.085) - 0.8 * hold(beat, 3.42, 4.15, 0.096);
+  if (fear)
+    return [
+      blink,
+      subject ?? 0.35 * seek,
+      0.96,
+      -0.42,
+      -0.22,
+      0.19,
+      (mode === "fright" ? 0.73 : 0.42) + 0.22 * inhale,
+      0,
+    ];
+  const home = mode === "home";
+  const { cycle, arrived, free } = idleBeat(p, home ? idleAt : null, false);
+  const cheek = free * hold(cycle, 1.98, 4.95, 0.72);
+  const lift = free * (0.62 * hold(cycle, 1.43, 2.61, 0.31) + 0.45 * hold(cycle, 1.59, 4.58, 0.59));
+  const loose = mood === "loose";
+  const wary = mood === "watchful";
+  const restless = mood === "restless";
+  const inspecting =
+    role === "tech" || role === "netrunner" || role === "medtech" || role === "exec";
+  const attend = free * hold(cycle, 1.39, 4.57, 0.35);
+  const press = inspecting ? attend * hold(cycle, 2.1, 3.66, 0.41) : 0;
+  const brow =
+    (home ? -0.06 : -0.42) -
+    hurt * 0.4 +
+    seek * 0.095 +
+    (wary ? -0.65 : 0.67) * lift -
+    0.52 * press;
+  const smile =
+    cheek * (loose ? 0.96 : restless ? 0.47 : wary ? -0.26 : 0.24) * (1 - hurt) - hurt * 0.56;
+  const arch =
+    free * hold(cycle, 1.52, 3.2, 0.32) * (role === "fixer" || role === "exec" ? -0.91 : 0.78);
+  const jaw =
+    0.19 * hold(beat, 2.13, 4.64, 0.65) + 0.22 * hurt - 0.53 * press - 0.38 * Number(!home);
+  let across = seek * (restless ? 0.34 : 0.22);
+  let down = -0.133 * seek;
+  let near = 0;
+  if (subject !== undefined) {
+    across = subject;
+    down = 0;
+  } else if (attend > 0 && inspecting) {
+    const point =
+      bones && follow(bones, role === "netrunner" ? 0.52 : role === "medtech" ? 0.13 : 1);
+    across += ((point?.across ?? 0) - across) * attend;
+    down += ((point?.down ?? 1) - down) * attend;
+    near = (point?.near ?? 0.87) * attend;
+  } else if (arrived > 0) {
+    const lead = glance(cycle, -0.19, -0.61, 0.092, 0.1);
+    const head = glance(cycle, 0, 0, 0.59, 0.7);
+    across += arrived * (lead - 0.84 * head);
+    down += arrived * 0.22 * head;
+    if (role === "fixer" || role === "media") down += attend * (0.33 + 0.34 * seek);
+    if (role === "solo") across += attend * -0.6;
+  }
+  return [
+    blink,
+    limit(across),
+    limit(brow),
+    limit(smile),
+    limit(down),
+    limit(arch + 0.21 * across),
+    limit(jaw),
+    near,
+  ];
+}

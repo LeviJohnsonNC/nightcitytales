@@ -5,12 +5,17 @@ import type { Skeleton } from "../../play/people/skeleton";
 /** Displacement in metres at the loose end of a lock or pendant. The
  * body advances this once per simulation step, never per draw/light. */
 export type Drape = [side: number, back: number, rise: number, chain: number];
+export type HairTips = [side: number, back: number, rise: number, turn: number];
 const bounded = (v: number, limit: number) => Math.max(-limit, Math.min(limit, v));
 const still = (): Drape => [0, 0, 0, 0];
 const limits = [0.046, 0.039, 0.019, 0.022] as const;
 const stiffness = [124, 150, 198, 168] as const;
 export class FollowThrough {
   readonly offset = still();
+  // A lighter section follows each guide. The last component isolates
+  // the turning impulse so a forelock can swing opposite a ponytail.
+  readonly tips: HairTips = [0, 0, 0, 0];
+  private readonly tipVelocity: HairTips = [0, 0, 0, 0];
   private velocity = still();
   private previous: { heading: number; head: V; ahead: number; right: number } | null = null;
 
@@ -26,6 +31,7 @@ export class FollowThrough {
     const side = bounded(right - last.right, 3);
     const change = bounded(ahead - last.ahead, 3);
     const v = this.velocity;
+    this.tipVelocity[3] -= turn * 0.59;
     v[0] -= turn * 0.59 + 4.05 * dx + 0.065 * side;
     v[1] += 0.062 * change - 2.8 * (head[1] - last.head[1]);
     v[2] -= 3.7 * dz;
@@ -45,6 +51,17 @@ export class FollowThrough {
         const next = this.offset[i]! + v[i]! * h;
         this.offset[i] = bounded(next, limits[i]!);
         if (this.offset[i] !== next) v[i] = 0;
+
+        const target = i === 3 ? 0 : this.offset[i]!;
+        const limit = limits[i === 3 ? 0 : i]!;
+        const speed =
+          this.tipVelocity[i]! +
+          ((target - this.tips[i]!) * (i === 3 ? stiffness[0] : 210) -
+            this.tipVelocity[i]! * (i === 3 ? 12 : 16)) *
+            h;
+        const tip = this.tips[i]! + speed * h;
+        this.tips[i] = bounded(tip, limit);
+        this.tipVelocity[i] = this.tips[i] === tip ? speed : 0;
       }
   }
 }

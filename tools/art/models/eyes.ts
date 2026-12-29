@@ -24,11 +24,12 @@ export function eyes(m: Sculpt, id: Sitting, front: Front, lash = 1) {
   m.cast = false;
   for (const side of [-1, 1]) {
     const aperture = (u: number) => {
-      const x = side * lerp(inside, outside, u);
+      const x = side * lerp(inside + 0.14, outside - 1.83, u);
       const arc = Math.sin(Math.PI * u) ** 0.79;
-      const axis = 414 - slope * u;
-      const upper = axis - arc * (top + 0.72 - 0.68 * Math.cos(Math.PI * u));
-      const lower = axis + arc * (bottom - 1.76 + 0.48 * Math.cos(Math.PI * u));
+      const axis = 411.3 - slope * u + 1.9 * smooth(0.72, 1, u);
+      const upper =
+        axis - arc * (top + 1.52 - 0.34 * Math.cos(Math.PI * u) - 1.69 * smooth(14, 18, top));
+      const lower = axis + arc * (bottom - 0.47 - 0.83 * Math.cos(Math.PI * u));
       return { x, arc, upper, lower };
     };
     // Same rest-space surface under the iris and both poses of the lid.
@@ -41,7 +42,7 @@ export function eyes(m: Sculpt, id: Sitting, front: Front, lash = 1) {
         const { x, arc, upper, lower } = aperture(u);
         const row = lerp(upper, lower, t);
         const { p } = front(x, row);
-        const h = arc * (0.17 + 0.28 * Math.sin(Math.PI * t));
+        const h = arc * (0.29 + 0.6 * Math.sin(Math.PI * t));
         return {
           p: add(p, [0, 0.17 + h, 0]),
           normal: unit([(x - side * 97.5) * 0.027, 1, (402 - row) * 0.027]),
@@ -52,14 +53,37 @@ export function eyes(m: Sculpt, id: Sitting, front: Front, lash = 1) {
       side < 0,
     );
 
+    // A rolled lower rim stands just in front of the cornea, then
+    // returns into the cheek. Negative W distinguishes the fixed rim
+    // from the moving upper lid without another draw or vertex field.
+    m.patch(
+      "lid",
+      28,
+      6,
+      (u, t) => {
+        const { x, arc, lower } = aperture(u);
+        const row = lower + (t * 11.2 - 0.82) * arc;
+        const p = front(x, row).p;
+        const roll = 0.48 + 0.59 * bell(t - 0.24, 0.29) - 1.12 * smooth(0.32, 1, t);
+        return {
+          p: add(p, [0, roll * arc + 0.07, 0]),
+          normal: unit([(x - side * 97.5) * 0.016, 1, 0.74 - 1.38 * smooth(0, 0.83, t)]),
+          uv: [447.5 - x, row, u * 256, -1 - t * 256, arc],
+          occlusion: 0.93 - 0.21 * (1 - arc),
+        };
+      },
+      false,
+      side < 0,
+    );
+
     const lid = (u: number, t: number) => {
       const { x, arc, upper, lower } = aperture(u);
-      const open = upper - arc * 17 * (1 - t);
-      const closed = lerp(open, lower + 3.9 * arc, t);
+      const open = upper - arc * 18.3 * (1 - t);
+      const closed = lerp(open, lower + 3.9 * arc, t * smooth(0.07, 0.65, t));
       const start = front(x, open).p;
       const end = front(x, closed).p;
-      const p = add(start, [0, lerp(-1.68, 0.95, smooth(0.26, 1, t)) * arc - 0.11, 0]);
-      const down = add(end, [0, lerp(-1.4, 1.6, smooth(0.02, 0.31, t)) * arc + 0.11, 0]);
+      const p = add(start, [0, lerp(-0.87, 1.17, smooth(0.23, 0.86, t)) * arc - 0.11, 0]);
+      const down = add(end, [0, lerp(-1.37, 1.64, smooth(0.15, 0.49, t)) * arc + 0.11, 0]);
       return { x, open, p, down, arc };
     };
     m.patch(
@@ -70,10 +94,10 @@ export function eyes(m: Sculpt, id: Sitting, front: Front, lash = 1) {
         const { x, open, p, down, arc } = lid(u, t);
         return {
           p,
-          normal: unit([(x - side * 97.5) * 0.016, 1, 0.63 - 0.84 * t]),
+          normal: unit([(x - side * 97.5) * 0.016, 1, 0.22 - 0.65 * smooth(0.53, 1, t)]),
           uv: [447.5 - x, open, 447.5 - x, 260 + 35 * t, arc],
           flex: [8, ...sub(down, p)],
-          occlusion: 1 - 0.13 * smooth(0.84, 1, t),
+          occlusion: 0.88 - 0.12 * smooth(0.83, 1, t),
         };
       },
       false,

@@ -25,6 +25,21 @@ vec3 cropTint(vec3 p){
   float stripe=.83*band(x,0.,11.)+.66*band(x,14.,3.);
   return mix(paint[3],paint[4],style.y*stripe);
 }
+// Project the short growth around the skull, following the pull back
+// from each temple. Individual tapered hairs dissolve into a continuous
+// shadow at room scale. The two sides meet behind the head.
+float shortHairs(vec3 p,float seed) {
+  float around=79.*atan(abs(p.x),p.y+13.);
+  float x=around-p.z*(.19+.23*sin(.013*around))+.88*sin(.14*p.z+.09*around);
+  vec2 q=vec2(2.46*x,.55*p.z+.3*x);
+  vec2 tile=floor(q);
+  float id=hash2(tile);
+  vec2 f=fract(q);
+  float width=.27-.19*f.y;
+  float filament=gauss(f.x-.23-.56*id,width)*sin(3.14159*f.y);
+  float close=1.-smoothstep(.44,1.99,length(fwidth(p)));
+  return .49+close*((filament-.19)*.84+(seed-.5)*.26);
+}
 vec3 scalpHair(vec3 base,vec3 p){
   float styleId=marks[0].x;
   if(styleId<.5)return base;
@@ -41,6 +56,10 @@ vec3 scalpHair(vec3 base,vec3 p){
   level+=1.52*side*sin(.101*p.y+.23*p.x)+marks[3].z*3.;
   vec3 rootCell=floor(p*2.7);
   float seed=hash2(rootCell.xz+vec2(.794,.366)*rootCell.y);
+  if(FITTED && cut!=8.) {
+    // Continue the cut onto the temple just ahead of the ear.
+    level-=side*(5.4+10.7*gauss(p.y+4.,15.5))*gauss(p.y+6.,32.);
+  }
   if(cut==8.){
     // A close temple and nape stay visible under a cap. The sideburn
     // follows the ear without any loose geometry passing through it.
@@ -69,16 +88,16 @@ vec3 scalpHair(vec3 base,vec3 p){
   float density=mix(.84,.39,shortCut);
   density+=shortCut*(.54*smoothstep(3.,36.,d)+.045*gauss(d-6.,4.));
   vec3 tint=paint[3];
+  float combed=shortHairs(p,seed);
   if(cut==9.){
     // A shaved temple under the high bun. Diffuse stubble follows the
     // wearer’s skin all the way down to the nape, even with a bright dye.
     float rear=1.-smoothstep(-93.,-12.,p.y);
     float rise=d+9.*side+13.*rear-6.*side*gauss(p.y-33.,16.);
-    float cover=smoothstep(-4.,22.,rise+seed*6.);
-    float grit=hash2(floor(p.zy*1.6+.42*p.x));
-    float hair=sat(.17+.61*cover+.21*seed+.12*(grit-.57));
-    vec3 roots=mix(vec3(.052,.032,.04),paint[3],.067+.026*grit);
-    return mix(base*(1.-.14*above),roots,hair*smoothstep(-11.,13.,rise+seed*4.));
+    float cover=smoothstep(-6.,19.,rise+combed*4.);
+    float hair=sat(.16+.59*cover+.434*combed);
+    vec3 roots=mix(vec3(.051,.035,.041),paint[3],.041+.034*combed);
+    return mix(base*(1.-.16*above),roots,hair*smoothstep(-12.,15.,rise+combed*5.));
   }
   if(cut==7.&&style.w>0.){
     // Between the feed-in rows the actual scalp shows through. Dark,
@@ -102,14 +121,14 @@ vec3 scalpHair(vec3 base,vec3 p){
     if(cut==8.)density=smoothstep(-6.,mix(23.,38.,slope),hairline+seed*3.);
     float nap=hash2(floor(vec2(p.y,p.z+p.x*.52)*1.75));
     float contrast=1.-.8*smoothstep(.48,2.86,length(fwidth(p)));
-    float dye=.35+.36*density+contrast*(.12*(nap-.5)+.09*(seed-.5));
+    float dye=.35+.36*density+contrast*(.09*(nap-.5)+.25*(.5-combed));
     vec3 source=cut==8.?mix(vec3(.045,.031,.038),paint[3],.43+.32*density):cropTint(p);
     vec3 colour=source*dye+vec3((nap+seed-1.)*.055*contrast);
-    return mix(base,colour,sat(density*(.95+.16*contrast*(seed-.5))+.065*seed*smoothstep(-11.,10.,d)));
+    return mix(base,colour,sat(density*(.91+.43*contrast*(combed-.5))+.138*combed*smoothstep(-13.,9.,d)));
   }
   float grow=smoothstep(-12.,14.,d);
   float trim=smoothstep(0.,18.,d)*shortCut;
-  float root=(.88+.14*seed)*density*grow;
+  float root=(.76+.38*combed)*density*grow;
   float nap=hash2(floor(vec2(p.y,p.z+p.x*.52)*1.16));
   root+=trim*(nap-.45)*.101;
   root+=side*gauss(p.y-6.,9.4)*smoothstep(-6.,17.,p.z)*.083;
@@ -232,27 +251,9 @@ vec3 beard(vec3 base,vec3 p){
   float opacity=sat(mass*mix(.6,.99,step(1.5,mode))*(.29+.51*darker+.18*seed+.183*grain));
   return mix(base,whiskerDye(original,p,fleck),opacity);
 }
-// A different highlight on the cheek, bridge and lower lip. Sample
-// in the same facial coordinates so the broken highlight moves with it.
-void skinFinish(vec4 uv, inout vec3 tone, inout float gloss, inout float exponent){
-  if(bound.y<19.)return;
-  vec2 q=vec2(abs(uv.x-447.5),uv.y-402.);
-  float fall=smoothstep(12.,51.,bound.y);
-  float lip=gauss(q.y-231.,12.)*(1.-smoothstep(20.,57.,q.x));
-  float plane=gauss(q.x-114.,41.)*gauss(q.y-61.,21.);
-  float bridge=gauss(q.x,19.)*gauss(q.y-65.,67.);
-  float fold=gauss(q.x-92.,48.)*gauss(q.y-2.,25.);
-  float shine=(.034*plane+.039*bridge+.106*lip)*fall;
-  float pore=(hash2(floor(uv.xy*.92))-.5)*(1.-smoothstep(.69,3.1,length(fwidth(uv.xy))));
-  gloss=(.036+shine*(1.+pore*.84))*(1.-fold*.84);
-  exponent=29.+37.*lip;
-  float flush=gauss(q.y-77.,47.)*gauss(q.x-107.,59.);
-  float smile=max(0.,expression.w)*gauss(q.y-211.,28.)*gauss(q.x-83.,15.);
-  tone*=vec3(1.+flush*.043,1.-flush*.031,1.-flush*.014)*(1.-.14*smile+.054*pore);
-  tone+=vec3(.042,.028,.026)*gauss(q.y-228.,5.)*lip*(1.+pore);
-}
 
-vec3 characterSkin(vec3 base,vec4 coords,vec2 eye,float cornea,inout float glint){
+vec3 characterSkin(vec3 base,vec4 coords,vec2 eye,float cornea,inout float glint, out float scar){
+  scar=0.;
   vec3 p=bound-vec3(0.,-2.,1666.);
   base=scalpHair(base,p);
   if(p.y<6.)return base;
@@ -316,8 +317,8 @@ vec3 characterSkin(vec3 base,vec4 coords,vec2 eye,float cornea,inout float glint
   if(marks[1].y>0.){
     // Light and dark lips on either side of a healed groove.
     bool browScar=marks[1].y==1.;
-    vec2 a=browScar?vec2(143.,-118.):vec2(-167.,27.);
-    vec2 b=browScar?vec2(96.,-28.):vec2(-98.,151.);
+    vec2 a=browScar?vec2(143.,-118.):vec2(-169.,35.);
+    vec2 b=browScar?vec2(96.,-28.):vec2(-105.,130.);
     float seed=marks[3].z;
     float t=sat(dot(uv-a,b-a)/dot(b-a,b-a));
     float seam=sin(t*3.14159);
@@ -327,6 +328,7 @@ vec3 characterSkin(vec3 base,vec4 coords,vec2 eye,float cornea,inout float glint
     float edge=stroke(q+vec2(2.25+seam,0.),a,b);
     float span=1.38+seam*(3.3+.52*sin(y*.33));
     float fade=smoothstep(.0,.37,seam)*(.77+.21*chip);
+    scar=fade*(.31*gauss(edge,.68*span)-.58*gauss(cut,.71*span));
     vec3 flush=base*vec3(1.09,.89,.911);
     base=mix(base,flush,fade*gauss(cut,9.));
     vec3 recess=base*vec3(.65,.4,.46);

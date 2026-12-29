@@ -1,5 +1,5 @@
-import { elementBlocks, type Model, type Piece, readModel, STRIDE } from "./format";
-import { isBoardFile, needsFittings } from "./packs";
+import { FINISH, elementBlocks, type Model, type Piece, readModel, STRIDE } from "./format";
+import { isBoardFile, isMachine, needsFittings } from "./packs";
 import { vertex, fragment, type Lighting, needsEquipment } from "./material";
 import { type Mode, compactSheet, ROOM_WIDTH, ROOM_HEIGHT } from "./room";
 
@@ -16,7 +16,10 @@ export const sheets = {
 } as const;
 
 async function file(name: string) {
-  const response = await fetch(root + name + ".bin");
+  // The shared body, each fitted lip line, hair and clothing all use
+  // the new vertex channels. Keep the whole rig together on a cached visit.
+  const rig = isMachine(name) ? "" : "?rig=2";
+  const response = await fetch(root + name + ".bin" + rig);
   if (!response.ok) throw Error("Missing character surfaces");
   const body = await response.arrayBuffer();
   // Static hosts can set content-encoding, in which case fetch already decoded it.
@@ -26,7 +29,43 @@ async function file(name: string) {
   return readModel(await new Response(stream).arrayBuffer());
 }
 
-type Range = Piece & { vao: WebGLVertexArrayObject; indexType: number; indexSize: number };
+// Fit the shared ear to this person's temple and jaw once, while the
+// rest mesh is still in memory. The casting passes through x=70 and
+// x=68 mm there. Use the nearest point on the side of the actual skull
+// rather than guessing its width from a front-facing photograph.
+export function earOffsets(v: Uint8Array): [number, number] {
+  const data = new DataView(v.buffer, v.byteOffset, v.byteLength);
+  let upper = 70,
+    lower = 68,
+    top = Infinity,
+    bottom = Infinity;
+  for (let i = 0; i < v.length; i += STRIDE) {
+    if (v[i + 22] !== FINISH.head) continue;
+    const x = data.getInt16(i, true) / 16;
+    if (x < 48) continue;
+    const y = data.getInt16(i + 2, true) / 16 + 17;
+    const z = data.getInt16(i + 4, true) / 16;
+    const temple = y * y + (z - 1659) ** 2;
+    const jaw = y * y + (z - 1631) ** 2;
+    if (temple < top) {
+      top = temple;
+      upper = x;
+    }
+    if (jaw < bottom) {
+      bottom = jaw;
+      lower = x;
+    }
+  }
+  return [upper - 70, lower - 68];
+}
+
+type Range = Piece & {
+  file: string;
+  ears?: [number, number];
+  vao: WebGLVertexArrayObject;
+  indexType: number;
+  indexSize: number;
+};
 class Shapes {
   pieces: Range[] = [];
   private readonly buffers = new Map<
@@ -70,11 +109,17 @@ class Shapes {
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ebo);
       if (i === 0) gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, elements, gl.STATIC_DRAW);
       for (const piece of pieces) {
-        const range = { ...piece, vao, indexType, indexSize };
+        const range: Range = { ...piece, file: id, vao, indexType, indexSize };
+        if (piece.name.startsWith("fitted-") && piece.name.endsWith("-base"))
+          range.ears = earOffsets(vertices);
         this.pieces.push(range);
         this.byName.set(range.name, range);
       }
     }
+    // Break depth ties at flush seams in a fixed order regardless of which
+    // file arrived first. A stable sort keeps the authored order within
+    // each file, including multiple ranges for one leg or facial seam.
+    this.pieces.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0));
     gl.bindVertexArray(old);
     gl.bindBuffer(gl.ARRAY_BUFFER, oldArray);
     const size = vertices.byteLength + elements.byteLength;

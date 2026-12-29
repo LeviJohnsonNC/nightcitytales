@@ -1,4 +1,5 @@
 import { BONES } from "@/features/play/people/bones";
+import { bind } from "./hands";
 
 /** The neutral mesh was fitted to REST. Sculpt before skinning so current
  * equipment, seated poses and cut limbs all use the same reference axes. */
@@ -91,12 +92,19 @@ vec3 fitTo(vec3 p,float bone, inout vec3 n){
       p.x-=sign(p.x)*seam*(shoulderInset.x+.86*bulk*width*x);
       p.y*=1.-seam*(.53*bulk+.063*float(woman));
     } else if(bone>=3.&&bone<=8.){
-      // The shoulder is already placed by the skeleton. Taper about
-      // the actual upper-arm line so the sleeve meets it at every width.
-      if(bone==3.||bone==6.){
-        float q=mix(192.,351.,clamp((1449.-p.z)/250.,0.,1.));
-        p.x+=(p.x-sign(p.x)*q)*(bulk*.46-float(woman)*.125);
-        p.y+=(p.y+20.)*(bulk*.55-float(woman)*.095);
+      // Both halves of a sleeve use this same centre line, even where
+      // the baker drops the last zero-weight upper arm influence.
+      // Taper the radius through the elbow and ease back to the fixed
+      // wrist before a separate cuff, watch or hand needs to meet it.
+      if(bone!=5.&&bone!=8.){
+        vec3 side=vec3(bone<6.?1.:-1.,1.,1.);
+        vec3 q=side*p-1000.*vec3(${bind.foreR.o.join(",")});
+        vec3 upper=vec3(${bind.armR.y.join(",")});
+        vec3 lower=vec3(${bind.foreR.y.join(",")});
+        float d=.5*dot(q,upper+lower);
+        vec3 axis=normalize(mix(upper,lower,smoothstep(-73.,72.,d)));
+        float scale=(bulk*.51-float(woman)*.119)*(1.-smoothstep(107.,190.,d));
+        p+=side*(q-axis*dot(q,axis))*scale;
       }
     } else {
       float scale=1.+(bulk*.58-float(woman)*.1)*smoothstep(195.,655.,z);

@@ -64,8 +64,21 @@ const silhouettes = {
 export function proportions(id: Plate, f: Likeness) {
   const base = silhouettes[original[id]];
   const shape = new Float32Array(silhouettes[f.face].map((v, i) => v - base[i]!));
-  const wide =
-    id === "canyon" || id === "morrow" || id === "rusk" || id === "zuri" || id === "raya";
+  // The fitted wings on the broad noses (15–17 mm) and the original
+  // Nomad are already at full width before the player chooses a nose.
+  const wide = [
+    "canyon",
+    "morrow",
+    "rusk",
+    "zuri",
+    "raya",
+    "koa",
+    "onyx",
+    "serge",
+    "rio",
+    "jax",
+    "sage",
+  ].includes(id);
   const hooded = id === "canyon" || id === "oscar" || id === "vera";
   const brow = { natural: 0, fine: -1, heavy: 1, arched: 0.55 }[f.brow];
   const relief = new Float32Array([

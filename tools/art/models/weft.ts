@@ -14,6 +14,11 @@ import {
 import { scalp } from "./head";
 
 type Curve = (t: number) => V;
+
+// Keep these denser, single-piece silhouettes addressable with 16-bit
+// indices. Preserve guide bends. Spend fewer samples across a lock and
+// along fine hairs, particularly those buried within a larger clump.
+const denseCuts = new Set(["hair-bun", "hair-long", "hair-afro", "hair-cascade"]);
 export const radial = (a: number): V => [Math.sin(a), Math.cos(a), 0];
 export function spline(...knots: V[]): Curve {
   const samples = knots.map((k, i) => [i / (knots.length - 1), ...k]);
@@ -61,7 +66,13 @@ export function ribbon(
   growth: V = [0, 0, 0],
   n = 13,
   finish: Finish = "strand",
+  {
+    combed,
+    start = 0,
+    drop,
+  }: { combed?: boolean; start?: number; drop?: readonly [number, number] } = {},
 ) {
+  const along = (t: number) => lerp(start, 1, t);
   const random = (v: number) => 0.5 + 0.5 * Math.sin(choice * 24.718 + v * 17.912);
   const x = 0.023 + random(1) * 0.69,
     shift = random(3) * 0.34;
@@ -69,8 +80,15 @@ export function ribbon(
     centre: V = [0, 0, 0],
     normal = centre,
     side = centre;
+  // The front layers fall different distances to the collar. Drive
+  // those by actual height so a short setting never turns the shortest
+  // layer up at the end. Wisps inherit the guide's weight.
+  const travel = (t: number) =>
+    mul(growth, drop ? smooth(drop[0], drop[1], centre[2]) : along(t) ** 2);
   const whisp = typeof width === "number" && width < 1;
-  const steps = whisp ? 1 : m.room ? 5 : 4;
+  const dense = !m.room && !m.remount && denseCuts.has(m.part);
+  const steps = whisp ? 1 : m.room ? 5 : dense ? 3 : 4;
+  if (dense && whisp) n = Math.max(4, Math.round(n * 0.79));
   const frame = (t: number) => {
     if (last === t) return;
     centre = path(t);
@@ -104,18 +122,18 @@ export function ribbon(
           x + u * (0.066 + 0.16 * random(2)),
           shift + 0.59 * t,
           streak,
-          t,
+          along(t),
           whisp ? 0 : Math.pow(Math.abs(u - 0.5) * 2, 1.45),
         ),
         occlusion: (0.73 + random(7) * 0.29) * (0.84 + 0.16 * Math.cos(arc)),
-        flex: [10, ...mul(growth, t * t)],
+        flex: [10, ...travel(t)],
       };
     },
     false,
     true,
   );
 
-  // Comb one or two fine strands off a lock. The roots share the guide,
+  // Comb fine strands off a lock. The roots share the guide,
   // while the tips separate, catch the rim light and follow its momentum.
   // They add neither geometry nor shadow work to the apartment mesh.
   if (m.room || whisp || radius(0.42) < 3.1 || n < 9 || finish !== "strand") return;
@@ -132,7 +150,7 @@ export function ribbon(
     m.patch(
       finish,
       1,
-      Math.max(8, Math.round(0.79 * n)),
+      Math.max(8, Math.round((dense ? 0.64 : 0.79) * n)),
       (u, v) => {
         const t = lerp(start, 1, v);
         frame(t);
@@ -148,14 +166,56 @@ export function ribbon(
           p,
           joint: settle(p),
           normal: unit(add(normal, mul(side, 0.46 * lane))),
-          uv: uv(texture, x + 0.116 * lane + u * 0.004, shift + 0.59 * t, streak, t, 0),
+          uv: uv(texture, x + 0.116 * lane + u * 0.004, shift + 0.59 * t, streak, along(t), 0),
           occlusion: 0.86 + v * 0.14,
-          flex: [10, ...mul(growth, t * t)],
+          flex: [10, ...travel(t)],
         };
       },
       false,
       true,
     );
+  }
+  if (combed) {
+    // Low crossing hairs skim the crown of the guide. Offset in its
+    // local frame so the separation survives mirrored and curved banks.
+    for (const lane of [-1, 1]) {
+      const phase = TAU * random(48 + lane);
+      const start = 0.017 + random(37 + lane) * 0.128;
+      const end = 0.63 + 0.34 * random(44 + lane);
+      const width = 0.125 + 0.14 * random(40 + lane);
+      m.patch(
+        finish,
+        1,
+        Math.ceil(n * (dense ? 0.61 : 0.72)),
+        (u, v) => {
+          const t = lerp(start, end, v);
+          frame(t);
+          const envelope = Math.sin(v * Math.PI) ** 0.41;
+          const arc = 0.49 * lane + 0.82 * Math.cos(7.7 * v + phase);
+          const offset = radius(t) * Math.sin(arc) + (u - 0.5) * 2 * width * envelope;
+          const lift =
+            depth * radius(t) * Math.cos(arc) +
+            envelope * (1.34 + 1.46 * Math.sin(10.1 * v + phase));
+          const p = add(centre, add(mul(side, offset), mul(normal, lift)));
+          return {
+            p,
+            joint: settle(p),
+            normal: unit(add(normal, mul(side, 0.63 * arc))),
+            uv: uv(
+              texture,
+              x + 0.094 + 0.052 * lane + u * 0.002,
+              shift + 0.59 * t,
+              streak,
+              along(t),
+            ),
+            flex: [10, ...travel(t)],
+            occlusion: 0.78 + 0.17 * envelope,
+          };
+        },
+        false,
+        true,
+      );
+    }
   }
   m.cast = cast;
 }

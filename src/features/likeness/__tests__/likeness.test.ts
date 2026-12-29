@@ -133,7 +133,13 @@ describe("a player's appearance", () => {
     expect(motion.offset[0]).toBeLessThan(0);
     expect(motion.offset[1]).toBeGreaterThan(0);
     expect(motion.offset[3]).toBeGreaterThan(0);
+    expect(motion.tips[0]).toBeLessThan(0);
+    expect(motion.tips[0]).toBeGreaterThan(motion.offset[0]);
+    expect(motion.tips[3]).toBeCloseTo(motion.offset[0], 8);
+    // The loose ends keep moving while the heavier section slows.
+    for (let step = 0; step < 9; step++) motion.step(0.02, 1, head, 0, 0);
+    expect(motion.tips[0]).toBeLessThan(motion.offset[0]);
     for (let step = 0; step < 95; step++) motion.step(0.02, 1, head, 0, 0);
-    for (const n of motion.offset) expect(n).toBeCloseTo(0, 4);
+    for (const n of [...motion.offset, ...motion.tips]) expect(n).toBeCloseTo(0, 4);
   });
 });

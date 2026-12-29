@@ -1,12 +1,13 @@
 import { add, mul, unit, type V } from "@/features/play/people/frames";
 import { TAU, type Sculpt, type Finish, lerp } from "./mesh";
-import { skin } from "./head";
+import { scalp, skin } from "./head";
+import { opticRail } from "./inlays";
 import { spline } from "./weft";
 type Way = readonly (readonly [number, number])[];
 
 /** Machined optic rails, seams and audio sockets. Each item follows
  * the same moving surface as the tissue beneath it. */
-export function ports(m: Sculpt, surface = skin, cut?: "ren" | "canyon") {
+export function ports(m: Sculpt, surface = skin, cut?: "ren" | "canyon", around = scalp) {
   m.joint = "head";
   m.cast = false;
   for (const side of [-1, 1]) {
@@ -23,29 +24,7 @@ export function ports(m: Sculpt, surface = skin, cut?: "ren" | "canyon") {
       }
     };
     m.part = "optic" + id;
-    const way: Way = [
-      [155, 365],
-      [178, 379],
-      [183, 418],
-      [152, 451],
-      [113, 456],
-    ];
-    trace(way, "ink", 1.46, 0.25);
-    trace(way, "nickel", 0.83, 1.16);
-    trace(
-      [
-        [152, 451],
-        [128, 454],
-      ],
-      "optic",
-      0.62,
-      1.98,
-    );
-    for (const [x, y] of [way[0]!, way[2]!, way[4]!]) {
-      m.stud("frame", at(x, y, 1), [2.42, 2.32, 2.45], {}, 9);
-      m.stud("brass", at(x, y, 2.7), [1.34, 1.42, 1.57], {}, 9);
-      m.stud("optic", at(x, y, 3.9), [0.64, 0.73, 0.74], {}, 7);
-    }
+    opticRail(m, side, around);
     m.part = "eye" + id;
     const lower: Way = [
       [183, 416],
@@ -216,11 +195,12 @@ export function ports(m: Sculpt, surface = skin, cut?: "ren" | "canyon") {
       );
       m.stud(material, out(h + 2, -18, -13), [2.1, r - 1, r - 1]);
     }
+    // Seat each screw on the 23 mm flange. The centre cap is narrower.
     for (let i = 0; i < 6; i++) {
       const a = (i * TAU) / 6;
       m.stud(
         "nickel",
-        out(94, -18 + 20 * Math.cos(a), -13 + 20 * Math.sin(a)),
+        out(88.2, -18 + 20 * Math.cos(a), -13 + 20 * Math.sin(a)),
         [1.1, 1.7, 1.66],
         {},
         9,
@@ -234,7 +214,7 @@ export function ports(m: Sculpt, surface = skin, cut?: "ren" | "canyon") {
       "nickel",
       9,
       8,
-      (t) => out(93, -28 - 21 * t, 7 + 51 * t),
+      (t) => out(87 + 6 * t, -28 - 21 * t, 4 + 54 * t),
       (t) => 3.49 - 2.4 * t,
     );
     m.stud("glow", out(93, -49, 58), [1.71, 1.72, 2.9]);

@@ -81,6 +81,9 @@ export const FINISH = {
   satin: 77,
   belting: 78,
   brushed: 79,
+  zipper: 80,
+  waistband: 81,
+  boot: 82,
 } as const;
 export type Finish = keyof typeof FINISH;
 
@@ -89,6 +92,15 @@ export type Finish = keyof typeof FINISH;
 export const COLLAR_FLEX = -2;
 // Corrective shoulder shape for a reach across the chest, in mm.
 export const SHOULDER_FLEX = -3;
+// Shared ear cartilage and its piercings follow the skull at two heights.
+export const EAR_FLEX = -4;
+// Offset from the full length trouser leg to the gathered boot cuff.
+export const CUFF_FLEX = -5;
+// Lip depth, signed travel (mm) and position between the lips.
+// The first curl byte carries height above the bite in thirds of a mm.
+export const LIP_FLEX = -6;
+// On fitted foreheads the last two signed bytes store the local
+// brow height and pigment instead of finger curl weights.
 export const STRIDE = 32;
 export const MAGIC = 0x014d434e; // NCM 1
 export type Piece = {

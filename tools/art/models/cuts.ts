@@ -193,22 +193,38 @@ function curls(m: Sculpt, afro = false) {
     const r = (afro ? 18 : 13.5) * lerp(1.19, 0.65, u ** 2) * lerp(0.75, 1.36, rand());
     const p = add(above(a, at, d), [top * (afro ? -6 : 9), -2, -(1 - inset) * 5]);
     const tone = rand() < 0.16 ? 0.64 : 0.04;
-    globe(m, p, [r, r * 0.9, r * 1.09], "coil", tone, rand(), 10, 7);
+    // Keep a dark core under the curls. Give the outline to the
+    // individual loops instead of ending each clump on a sphere.
+    globe(
+      m,
+      p,
+      [0.85 * r, 0.79 * r, 0.89 * r],
+      "coil",
+      tone,
+      rand(),
+      afro && !m.room ? 7 : 9,
+      afro && !m.room ? 5 : 6,
+    );
     const coils = afro ? 3 : 2;
     for (let j = 0; j < coils; j++) {
       const spin = rand() < 0.44 ? -1 : 1;
       const phase = rand() * TAU;
-      const width = r * (afro ? 0.24 : 0.38) * (0.72 + rand() * 0.62);
-      const n = (afro ? 1.72 : 1.32) + 0.68 * rand();
+      const width = r * (afro ? 0.206 : 0.32) * (0.72 + rand() * 0.62);
+      // The room keeps only one loop per cluster. Trace a complete,
+      // readable curl with its eight segments instead of two triangles.
+      const n = m.room ? 1.06 + 0.29 * rand() : (afro ? 1.72 : 1.32) + 0.68 * rand();
       const lane = (j / (coils - 1) - 0.5) * r * 0.93;
-      const diameter = lerp(0.36, 0.86, rand()) * r;
+      const diameter = lerp(0.48, 0.94, rand()) * r;
       const path = (t: number): V => {
-        const s = phase + t * spin * n * TAU;
+        const s = phase + (t + 0.033 * Math.sin(6.7 * t + phase)) * spin * n * TAU;
         const fade = Math.sin(Math.PI * t);
-        const span = diameter * fade ** 0.4;
+        const span = diameter * fade ** 0.4 * (0.97 + 0.19 * Math.sin(11 * t + phase));
         const xx = lane + Math.cos(s) * span;
         const yy = (t - 0.49) * r * 1.86 + Math.sin(s) * span * 0.77;
-        const zz = r * (0.46 + fade * 0.61) + 0.33 * span * Math.sin(s + 1);
+        const zz =
+          r * (0.38 + fade * 0.74) +
+          0.43 * span * Math.sin(s + 1) +
+          2.6 * t * Math.cos(11 * t + phase);
         return add(p, add(mul(dir, zz), add(mul(axis, xx), mul(down, yy))));
       };
       m.detail = j !== 0;
@@ -217,14 +233,41 @@ function curls(m: Sculpt, afro = false) {
         m,
         path,
         dir,
-        fine ? 0.35 : width,
+        fine ? 0.31 : width,
         "coil",
         rand(),
         tone,
         0.64,
-        [0, 0, -3],
-        fine ? 19 : 14,
+        [v * 2, w * 2, -3],
+        fine || m.room ? 21 : 16,
       );
+      if (j === 0 && !m.room) {
+        m.detail = true;
+        // A looser spiral crosses the main lock, picking up the rim.
+        ribbon(
+          m,
+          (t) => {
+            const lift = Math.sin(t * Math.PI);
+            const angle = phase + t * spin * n * TAU;
+            const loose = r * 0.45 * lift;
+            return add(
+              path(t),
+              add(
+                mul(axis, loose * Math.sin(1.1 * angle)),
+                add(mul(dir, loose * 0.72), mul(down, loose * Math.cos(angle + 0.24))),
+              ),
+            );
+          },
+          dir,
+          0.21 + 0.09 * Math.cos(phase),
+          "coil",
+          i * 0.271,
+          tone,
+          0.46,
+          [v * 2, w * 2, -3],
+          21,
+        );
+      }
     }
     m.detail = false;
   }
@@ -263,8 +306,10 @@ function ponytail(m: Sculpt) {
       rand(),
       i % 9 === 0 ? 0.76 : 0.06,
       0.52,
-      [0, 1, -5],
-      19,
+      [0, 1, -6],
+      23,
+      "strand",
+      { combed: true },
     );
   }
   m.detail = false;
@@ -322,23 +367,25 @@ function ponytail(m: Sculpt) {
       [s * 47 - 23 + 9 * Math.cos(3 * a), -184 + c * 35, 1548],
       [s * 36 + 13 * Math.sin(a * 3), -178 + c * 30 - 13 * Math.sin(4 * a), 1417 - 102 * amount],
     );
-    const scale = lerp(0.63, 1, rand());
+    const scale = lerp(0.65, 1, rand());
     ribbon(
       m,
       (t) =>
         add(path(t * scale), [
-          6 * t * Math.sin(11 * t + a * 3),
-          4 * t * Math.sin(10 * t + a * 2),
+          9 * t * Math.sin(11 * t + a * 3) + 13 * t * t * Math.cos(7 * t + a),
+          6 * t * Math.sin(10 * t + a * 2) + 7.6 * t * t * Math.sin(a + 13 * t),
           0,
         ]),
       (t) => unit([s, c * t, c * (1 - t)]),
-      fine ? 0.28 : 5.2 + 6.6 * rand(),
+      fine ? 0.31 : 4.3 + 6.4 * rand(),
       "straight",
       rand(),
       i % 5 === 0 ? 0.7 : 0.05,
       0.57,
-      [4, -28, -94],
-      26,
+      [4 * scale, -28 * scale, -94 * scale],
+      30,
+      "strand",
+      { combed: true },
     );
   }
   m.detail = false;
@@ -353,7 +400,18 @@ function ponytail(m: Sculpt) {
         [s * (side + 5), 49 + 6 * rand(), end + 6],
         [s * (side + 6), 57 + 6 * rand(), end],
       );
-      ribbon(m, curve, [s, 1, 0], i === 1 ? 2.5 : 0.61, "straight", rand(), 0.1);
+      ribbon(
+        m,
+        curve,
+        [s, 1, 0],
+        i === 1 ? 2.1 : 0.42,
+        "straight",
+        rand(),
+        0.1,
+        0.38,
+        [s * 3, 2, -11],
+        18,
+      );
     }
 }
 

@@ -35,7 +35,7 @@ export function lengths(m: Sculpt, long = false) {
       const drift = smooth(0.22, 0.91, t) * (1 - front) * length;
       const outer = lerp(90, 83, face) + Math.sin(face * Math.PI) * 6 + layer + ripple + 15 * drift;
       const edge = lerp(110, 82, face) + 5 * Math.sin(face * 4) + layer + ripple;
-      const z = h + 3.8 * Math.sin(28 * u + layer * 6) * t ** 6 + 7 * bell(u - 0.08, 0.06) * t;
+      const z = h + 5.2 * Math.sin(28 * u + layer * 6) * t ** 6 + 8 * bell(u - 0.08, 0.06) * t;
       let p = mix(
         roots,
         [
@@ -82,7 +82,9 @@ export function lengths(m: Sculpt, long = false) {
       62,
       38,
       (u, t) => {
-        const layer = curtain(u, t * (1 - (long ? 0.081 : 0.059) * smooth(0.46, 1, t)));
+        const tip = long ? 0.114 : 0.13;
+        const lift = tip + 0.022 * Math.sin(76 * u + 3 * s) + 0.015 * Math.cos(119 * u);
+        const layer = curtain(u, t * (1 - lift * smooth(0.53, 1, t)));
         return {
           ...layer,
           occlusion: (layer.occlusion ?? 1) * (0.67 + 0.19 * Math.cos(u * 33 + t * 3.7) ** 2),
@@ -98,7 +100,7 @@ export function lengths(m: Sculpt, long = false) {
       const u = ((i % count) + rand()) / count;
       const phase = rand() * 6.28;
       const offset = (rand() - 0.5) * 0.105;
-      const delta = (rand() - 0.39) * (long ? 63 : 32);
+      const delta = (rand() - 0.48) * (long ? 66 : 30);
       const lift = rand() * (fine ? 9 : 7) + (fine ? 6 : 3.6);
       const pitch = rand() * 0.91 + 0.68;
       const out = (t: number) => radial(s * lerp(0.67, 3.12, u + offset * t));
@@ -106,16 +108,18 @@ export function lengths(m: Sculpt, long = false) {
         const wave = Math.sin(t * (long ? 12 : 7.3) * pitch + phase);
         const channel = clamp(u + t * offset + t * wave * (fine ? 0.031 : 0.014));
         const base = curtain(channel, t, 0);
-        const bend = (0.67 + wave * 0.31) * smooth(0, 0.23, t);
+        const bend = (0.73 + wave * 0.39) * smooth(0, 0.23, t);
+        const flick = smooth(0.72, 1, t) * (long ? 6.3 : 4.4);
+        const taper = long ? Math.sin(11 * u) : 0.9;
         return add(add(base.p, mul(out(t), lift * bend)), [
-          s * wave * (long ? 4.8 : 2.8) * t,
-          (5 * wave + 5 * Math.sin(phase)) * t * t,
+          s * (wave * (long ? 5.8 : 3.7) * t + flick * (wave - taper)),
+          (5 * wave + 5 * Math.sin(phase)) * t * t + flick * Math.sin(phase + 8 * t),
           delta * t ** 3 + 1.93 * wave,
         ]);
       };
-      const w = (long ? 3.17 : 3.9) + rand() * 5.74;
+      const w = (long ? 3.4 : 3.85) + rand() * 4.9;
       const radius = (t: number) =>
-        w * (0.018 + smooth(0, 0.19, t) * (1 - smooth(0.59 + 0.18 * pitch, 1, t)));
+        w * (0.018 + smooth(0, 0.19, t) * (1 - smooth(0.49 + 0.16 * pitch, 1, t)));
       ribbon(
         m,
         path,
@@ -126,8 +130,49 @@ export function lengths(m: Sculpt, long = false) {
         i % 7 === 0 ? 0.97 : rand() * 0.21,
         0.56,
         [0, long ? -25 : 0, long ? -86 : -37],
-        long ? 27 : 19,
+        long ? 29 : 23,
+        "strand",
+        { combed: i % 3 === 1 },
       );
+      // The last few centimetres split away from each guide. Keep the
+      // fork in the same length setting and the same head/chest blend.
+      if (!fine) {
+        const split = noise((s + 3) * 3123 + i + (long ? 330 : 0));
+        for (let j = 0; j < 3; j++) {
+          m.detail = j > 0;
+          const spread = (split() - 0.5) * (long ? 14 : 10);
+          const start = 0.59 + split() * 0.17;
+          const end = split() * (long ? 19 : 11);
+          const offset = split() * 8 - 2;
+          ribbon(
+            m,
+            (t) => {
+              const v = start + (1 - start) * t;
+              const side =
+                smooth(0, 0.34, t) * (spread * (0.38 + 0.93 * t) + 3.6 * Math.sin(5.8 * t + phase));
+              const layer = add(
+                path(v),
+                mul(out(v), smooth(0, 0.26, t) * (offset + 1.8 * Math.sin(4 * t))),
+              );
+              return add(layer, [
+                s * side,
+                -side * 0.53 + 3.4 * t * t * Math.cos(6 * t + phase),
+                -end * t,
+              ]);
+            },
+            (t) => out(start + (1 - start) * t),
+            j === 0 ? 0.89 + 1.13 * split() : 0.16 + 0.25 * split(),
+            "straight",
+            split(),
+            i % 7 === 0 ? 0.97 : 0.04,
+            0.36,
+            [0, long ? -25 : 0, long ? -86 : -37],
+            long ? 14 : 11,
+            "strand",
+            { start },
+          );
+        }
+      }
     }
     // Lift fine groups out of the parting and let them twist over the
     // temple. A second layer trails the outline, clear of the collar.
@@ -209,7 +254,9 @@ export function lengths(m: Sculpt, long = false) {
           i % 6 === 0 ? 0.64 : 0.07,
           0.54,
           [s * 4, 7, -72],
-          23,
+          24,
+          "strand",
+          { drop: [1660, 1370] },
         );
       }
     }
@@ -224,7 +271,7 @@ export function lengths(m: Sculpt, long = false) {
       m.detail = fine;
       const slide = rand() * 17;
       const flick = (rand() - 0.5) * 14;
-      const extent = lerp(1553, 1628, rand());
+      const extent = 1607 + u * 28 - lerp(37, long ? 93 : 58, rand());
       const sweeps = s > 0;
       const guide = spline(
         [-24 + 4 * s + flick * 0.48, 61 - u * 89, 1769 + u * 14],
@@ -232,8 +279,8 @@ export function lengths(m: Sculpt, long = false) {
         [s * (sweeps ? 40 : 69), 106 - u * 38 + flick * 0.51, (sweeps ? 1721 : 1751) + u * 27],
         [s * (sweeps ? 62 : 76), 86 - u * 51 + flick * 0.75, (sweeps ? 1684 : 1728) + u * 29],
         [s * (sweeps ? 76 : 86), 64 - u * 46 + flick, 1665 + u * 24],
-        [s * (69 + u * 15), 52 - u * 37 + slide, 1607 + u * 28],
-        [s * (55 + u * 32), 42 - u * 32 + slide, extent],
+        [s * (77 + u * 12), 53 - u * 37 + slide, 1607 + u * 28],
+        [s * (72 + u * 17 + flick * 0.51), 47 - u * 36 + slide, extent],
       );
       const length = lerp(sweeps ? 0.6 : 0.71, 1, rand()) - 0.062 * u;
       const w = fine ? 0.22 + 0.49 * rand() : 3.86 + rand() * 7.41;
@@ -246,8 +293,8 @@ export function lengths(m: Sculpt, long = false) {
         rand(),
         i % 6 === 0 ? 0.95 : 0.07 + rand() * 0.14,
         0.5,
-        [0, 0, -20 * length],
-        19,
+        [0, 0, -18 * length],
+        24,
       );
     }
   }
