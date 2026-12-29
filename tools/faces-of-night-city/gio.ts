@@ -1,3 +1,4 @@
+import { supported } from "./neck";
 import { chest, head, set } from "./acting";
 import { add, arc, bell, ease, joint, spot, type Light, type Vec, type Take } from "./stage";
 
@@ -104,7 +105,7 @@ function spiral(t: number, steel: boolean) {
     return [p, add(rind, [64, 98, 73], pith)];
   };
 }
-export const gio: Take = {
+const shot: Take = {
   source: "public/images/life-pilot-v1/gio-katz.webp",
   seconds: 4.75,
   surfaces: [
@@ -210,3 +211,5 @@ export const gio: Take = {
     },
   ],
 };
+
+export const gio = supported(shot, [237, 131, 167, 33]);
