@@ -19,14 +19,23 @@ import {
 } from "@/features/chargen/store";
 import type { KeptDraft } from "@/features/chargen/useDraftSync";
 import { downloadPortrait } from "@/lib/backend";
-import { faceNow, forgetWay, lookBasis, outfitNow } from "./answers";
+import { faceNow, forgetWay, lookBasis, outfitNow, youOf } from "./answers";
 import { decide, type Decision } from "./dice";
 import { actOut, nightNow } from "./past";
 import { clinicPicture, fixerPictures, outfitStill, THE_ROOM } from "./pictures";
 import { CARDS } from "./readback";
 import { ROLE_IDS } from "./roleCards";
 import { filmLeft } from "./film";
-import { askOf, furthest, isPage, nextPin, PAGES, type PageId, type Showing } from "./scenes";
+import {
+  answered,
+  askOf,
+  furthest,
+  isPage,
+  nextPin,
+  PAGES,
+  type PageId,
+  type Showing,
+} from "./scenes";
 import { reopened } from "./oldDraft";
 import { printed, undeveloped } from "./developPhoto";
 import { chromeIn } from "./street";
@@ -52,6 +61,8 @@ type Seat = {
   pin: Pin | null;
   /** What just happened in the bad night, until they have read it. */
   came: { result: SkillCheckResult | null; landed: boolean } | null;
+  /** They have read what the bad night is, and gone back to it. */
+  back: boolean;
   /** The card being read back. */
   card: number;
   /** Who is signed in, on the page that makes characters for keeps. Null on the test page. */
@@ -73,6 +84,7 @@ const EMPTY: Seat = {
   landed: false,
   pin: null,
   came: null,
+  back: false,
   card: 0,
   account: null,
   leaving: null,
@@ -113,6 +125,7 @@ export function showingNow(state: ChargenState, seat: Seat): Showing {
     developing: seat.painting !== null,
     pin: seat.pin,
     came: seat.came !== null,
+    back: seat.back,
     card: seat.card,
     account: !!seat.account,
   };
@@ -198,6 +211,7 @@ export function goTo(page: PageId) {
     front: page === "role" && state.roleId ? state.roleId : front,
     pin: nextPin(state),
     came: null,
+    back: false,
     refused: null,
     // Coming back to the end of the story, it has been read.
     card: page === "end" && PAGES.indexOf(from) > end ? CARDS.length : 0,
@@ -222,12 +236,19 @@ export function within(): boolean {
     useSeat.setState({ pin: next });
     return true;
   }
-  if (page === "numbers" && !state.stats.int) {
+  if (page === "numbers" && !answered(page, state, true) && youOf(state).numbers?.by === "dice") {
     throwDice(decide(page, state, Math.random));
     return true;
   }
-  if (came) useSeat.setState({ came: null });
-  return came !== null;
+  if (came) {
+    useSeat.setState({ came: null });
+    return true;
+  }
+  if (page === "night" && !useSeat.getState().back && !youOf(state).night?.turns.length) {
+    useSeat.setState({ back: true });
+    return true;
+  }
+  return false;
 }
 
 /** Put dice in the air. A scene with nothing left to throw has only something to write. */

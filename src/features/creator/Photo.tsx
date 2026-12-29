@@ -79,8 +79,8 @@ export function photoSays(painted: boolean, handle: string, wet: boolean): strin
   return painted ? `A picture of ${handle.trim() || "you"}` : "Only your outline. No picture yet";
 }
 
-/** Where the painting has got to, and what can be done about it. */
-export function Darkroom({ again }: { again?: () => void }) {
+/** Where the painting has got to, and a way to ask for one that never came. */
+export function Darkroom() {
   const state = useChargenStore();
   const { photo, painting, trouble } = useSeat();
   const signedIn = useSignedIn();
@@ -104,14 +104,10 @@ export function Darkroom({ again }: { again?: () => void }) {
           to have your picture painted.
         </p>
       )}
-      {(again || (signedIn && !photo!.painted && left > 0)) && (
-        <button
-          type="button"
-          className="quiet"
-          onClick={again ?? (() => void takePicture(photo!.moment))}
-        >
-          {again ? "Take another" : "Have it painted"}
-          {signedIn && <small>{left} left</small>}
+      {signedIn && !photo!.painted && left > 0 && (
+        <button type="button" className="quiet" onClick={() => void takePicture(photo!.moment)}>
+          Have it painted
+          <small>{left} left</small>
         </button>
       )}
     </div>

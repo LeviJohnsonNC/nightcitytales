@@ -153,6 +153,8 @@ export function Chair({
   const sitter = sitting ? findNpc(sitting) : undefined;
   // The end of the story and the end of all of it have the whole table to themselves.
   const whole = page === "end" || page === "file";
+  // The chair takes the whole room, so there the file is only its picture in the corner.
+  const beside = wide && !whole && page !== "chrome";
   const behind = useBehind(page);
 
   const [taking, setTaking] = useState(false);
@@ -305,7 +307,7 @@ export function Chair({
         </p>
       </header>
 
-      {!wide && page !== "meet" && !whole && (
+      {!beside && page !== "meet" && !whole && (
         <>
           <button
             type="button"
@@ -337,7 +339,7 @@ export function Chair({
         {Scene ? <Scene /> : <Filed later={leave && (() => leave("roster"))} />}
       </main>
 
-      {wide && !whole && (
+      {beside && (
         <aside className="file" aria-label="Your file">
           <File />
         </aside>
@@ -348,14 +350,7 @@ export function Chair({
         <div className="develop">
           <i className="flash" />
           <Photo />
-          <Darkroom
-            // Before the door they can still change how they look. After it, it is the same them.
-            again={
-              page === "look"
-                ? () => useSeat.setState({ photo: null, painting: null, looking: false })
-                : () => void hold(photo.moment)
-            }
-          />
+          <Darkroom />
         </div>
       )}
 

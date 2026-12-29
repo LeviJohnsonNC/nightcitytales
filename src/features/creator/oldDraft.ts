@@ -8,6 +8,7 @@
  * somebody wants to make them over. Pure.
  */
 import {
+  asTheyStood,
   beforeStreet,
   CAST_PLAN_KEY,
   FIRST_HOME_KEY,
@@ -53,6 +54,18 @@ function numbersFrom(state: ChargenState, method: CreationMethod | null, rolled:
     DIE.find((row) => getStatTemplateRow(roleId, row)[stat] === stats[stat]);
   const dice = readTenDice(Object.fromEntries(STAT_ORDER.map((stat) => [stat, [face(stat)]])));
   return dice ? numbered(state, { by: "dice", dice }) : { stats: {} };
+}
+
+/** Whatever their dice gave them, they keep, even under the rule before this one. */
+function withTheirDice(state: ChargenState) {
+  const { roleId, stats } = state;
+  const { numbers } = youOf(state);
+  if (!roleId || !numbers) return {};
+  const { dice } = numbers;
+  return numbered(
+    state,
+    numbers.by === "dice" && dice ? { dice: asTheyStood(roleId, dice, stats) } : undefined,
+  );
 }
 
 /** One thing less of these, or null when it is not among them. */
@@ -157,7 +170,7 @@ export function reopened(raw: unknown, seed: number): ChargenState {
     sex: kept.sex ?? sexFromPronouns(kept.pronouns),
     castPlan: readCastPlan(kept.castPlan) ?? { seed, picks: {} },
   };
-  if (YOU_KEY in state.lifepath.general) return state;
+  if (YOU_KEY in state.lifepath.general) return { ...state, ...withTheirDice(state) };
 
   const { method, skills } = kept;
   const way =
@@ -202,7 +215,7 @@ export function takenApart(filed: ChargenState): ChargenState {
     name: state.name === state.handle ? "" : state.name,
     page: "file",
   };
-  state = { ...state, ...numbered(state) };
+  state = { ...state, ...withTheirDice(state) };
   // Whatever they have learned since is theirs, and not where somebody new begins.
   if (!validateSkillEntries({ method: "complete_package", entries: skills }).valid && wayOf(state))
     state = { ...state, ...saidOf(state, youOf(state).sayings) };

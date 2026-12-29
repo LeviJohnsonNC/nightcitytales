@@ -84,6 +84,8 @@ export type NightOption = {
     dv: number;
     percent: number;
   } | null;
+  /** Who it leaves knowing, for the last thing in it. */
+  saw: Saw | null;
 };
 
 const choicesIn = (night: BadNight, beat: number, roleId: string): Choice[] => {
@@ -96,7 +98,7 @@ const choicesIn = (night: BadNight, beat: number, roleId: string): Choice[] => {
 /** What can be done now, with each one rolled on whichever of its Skills this person is best at. */
 export function nightOptions(night: BadNight, beat: number, actor: NightActor): NightOption[] {
   return choicesIn(night, beat, actor.roleId).map((choice) => {
-    if (!choice.skills) return { do: choice.do, roll: null };
+    if (!choice.skills) return { do: choice.do, roll: null, saw: choice.saw ?? null };
     const dv = getDV(choice.dv!);
     const best = choice.skills
       .map((name) => {
@@ -111,6 +113,7 @@ export function nightOptions(night: BadNight, beat: number, actor: NightActor): 
       .reduce((a, b) => (b.statValue + b.level > a.statValue + a.level ? b : a));
     return {
       do: choice.do,
+      saw: null,
       roll: { ...best, dv, percent: checkPercent(skillBase(best.statValue, best.level), dv) },
     };
   });
@@ -146,6 +149,9 @@ export function nightCame(night: BadNight, beat: number, turn: NightTurn, roleId
   const choice = choicesIn(night, beat, roleId)[turn.pick];
   return (turn.won === null ? choice?.then : turn.won ? choice?.won : choice?.lost) ?? "";
 }
+
+/** What losing the second of them costs. */
+export const NIGHT_DEBT: number = data.debt;
 
 /** What somebody has to show for it. */
 export type NightLeft = { over: boolean; scar: boolean; debt: number; saw: Saw | null };

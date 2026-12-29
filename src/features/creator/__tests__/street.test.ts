@@ -34,7 +34,6 @@ import {
   haveNone,
   homeNow,
   jobsNow,
-  liarsCaught,
   pack,
   paidFor,
   putIn,
@@ -144,11 +143,9 @@ describe("in the chair", () => {
     expect([...why].some((w) => /short/.test(w))).toBe(true);
   });
 
-  it("costs them something: a colder read of anybody lying to them", () => {
+  it("costs them something: some of what they read people with", () => {
     make("fixer", presetsFor("fixer")[0]!.id, 7, "chrome");
     const metal = jobsNow(store()).at(-1)!;
-    const { before, after } = liarsCaught(store(), metal.lines);
-    expect(after).toBeLessThanOrEqual(before);
     expect(weigh(store(), metal.lines).toll.emp).toBeLessThan(store().stats.emp!);
   });
 });

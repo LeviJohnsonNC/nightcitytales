@@ -14,6 +14,7 @@ import {
   presetsFor,
   SAYINGS_PICKED,
   seededRng,
+  getStatTemplateRow,
   statsThrown,
   STREET_LEVELS,
   validateCompletePackageStats,
@@ -26,7 +27,7 @@ import { generalLifepathComplete, readGeneralLifepath } from "@/features/chargen
 import { useChargenStore, type ChargenState } from "@/features/chargen/store";
 import type { FullCharacter } from "@/lib/backend";
 import { faceNow, lookLike, numbered, sitWith, walkIn, workAs, youOf } from "../answers";
-import { again, decide } from "../dice";
+import { again, decide, throwStats } from "../dice";
 import {
   actOut,
   bornIn,
@@ -58,6 +59,7 @@ const showing = {
   account: false,
   pin: null,
   came: false,
+  back: false,
   card: 0,
 };
 const ID: { [P in Pin]: (face: never) => string } = {
@@ -179,7 +181,7 @@ describe("the people", () => {
 });
 
 describe("the numbers and the Skills", () => {
-  it("keeps the better of two throws, and there are only so many", () => {
+  it("keeps whatever a reroll comes to, and there are only so many", () => {
     patch(numbered(store(), { by: "dice" }));
     expect(askOf("numbers", store(), showing)).toEqual({ ready: true, label: "Throw all ten" });
     patch(decide("numbers", store(), rng).patch);
@@ -189,9 +191,29 @@ describe("the numbers and the Skills", () => {
     expect(decide("numbers", store(), rng).dice).toEqual([]);
     for (const stat of ["int", "body"] as const) {
       patch(again(store(), stat, rng)!.patch);
-      expect(store().stats[stat]).toBeGreaterThanOrEqual(first[stat]!);
+      const face = youOf(store()).numbers!.dice![stat].at(-1)!;
+      expect(store().stats[stat]).toBe(getStatTemplateRow("medtech", face)[stat]);
     }
     expect(again(store(), "ref", rng)).toBeNull();
+  });
+
+  it("throws them one at a time, or whatever is left all together", () => {
+    patch(numbered(store(), { by: "dice" }));
+    const one = throwStats(store(), rng, "body");
+    expect(one.dice.map((d) => d.label)).toEqual(["BODY"]);
+    patch(one.patch);
+    expect(Object.keys(store().stats)).toEqual(["body"]);
+    expect(answered("numbers", store(), true)).toBe(false);
+    expect(askOf("numbers", store(), showing)).toEqual({ ready: true, label: "Throw the other 9" });
+    // It is not thrown twice by pressing it again: that is what a reroll is for.
+    expect(throwStats(store(), rng, "body").dice).toEqual([]);
+    expect(again(store(), "int", rng)).toBeNull();
+    const { body } = store().stats;
+    const rest = decide("numbers", store(), rng);
+    expect(rest.dice).toHaveLength(9);
+    patch(rest.patch);
+    expect(store().stats.body).toBe(body);
+    expect(answered("numbers", store(), true)).toBe(true);
   });
 
   it("keeps the dice and the points apart, and neither is lost by looking at the other", () => {

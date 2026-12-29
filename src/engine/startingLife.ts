@@ -19,7 +19,7 @@ import { looseId, type ItemKind } from "./catalog";
 import { seededRng } from "./dice";
 import type { FactionId } from "./factions";
 import type { Sex } from "./identity";
-import { asDeed, memoryId, type Memory, type MemoryKind } from "./memories";
+import { memoryId, type Memory, type MemoryKind } from "./memories";
 import { stableKey } from "./mission";
 import { ORIGIN_COLDER, originOf } from "./origins";
 import { nightOfTheirs } from "./readBack";
@@ -98,8 +98,6 @@ const metKey = (name: string) => `met_${stableKey(name)}`;
 /** The key somebody who calls with work goes by once there is a campaign. */
 export const payerKey = (payer: Pick<Payer, "name">): string => metKey(payer.name);
 
-const lower = (words: string) => words.charAt(0).toLowerCase() + words.slice(1);
-
 /** The day somebody that dangerous is sure to have moved by: the same one after a reload. */
 function movesOn(danger: number, seed: number, today: number): number | undefined {
   const row = dangers.find((d) => d.level === danger);
@@ -157,9 +155,7 @@ export function startingLife(input: {
 
   const friend = people.friend ? member("friend") : undefined;
   if (friend) {
-    const { asks, goodAt } = friendOf(people.friend)!;
-    out.cast[friend.key] = { goodAt };
-    remember(friend, "promise", asDeed(lower(asks)));
+    out.cast[friend.key] = { goodAt: friendOf(people.friend)!.goodAt };
   }
 
   const enemy = people.enemy ? member("enemy") : undefined;

@@ -1,7 +1,7 @@
 {
   "houseRule": true,
   "note": "Character-creation rules this project bends on purpose. Tune them here.",
-  "tenDiceNote": "The book has no rerolls for rolled STATs. Character creation throws ten dice at once, each on the Role's own table, and gives this many rerolls to spend on any of them. The better of the two throws is kept, so a reroll never makes anything worse.",
+  "tenDiceNote": "The book has no rerolls for rolled STATs. Character creation throws ten dice, one by one or all together, each on the Role's own table, and gives this many rerolls to spend on any of them. A reroll stands, better or worse.",
   "tenDiceRerolls": 2,
   "firstHomesNote": "The book starts everybody but the Exec in a rented Cargo Container with the first month free. Ours: the first month is free in any of these, so the choice is what the second month costs. The container keeps the book's two printed categories; the others are wherever that kind of home is rented (moving-house.json).",
   "firstHomes": ["cube_hotel", "cargo_container", "studio_apartment"]

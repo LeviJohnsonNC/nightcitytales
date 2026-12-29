@@ -1,13 +1,11 @@
 {
   "houseRule": true,
-  "note": "The four people a new character already knows, and what each is worth and costs. Friends and enemies are two of the campaign's own cast (cast-content.json); what is here is only what this screen adds: what a friend is good at in a fight (a kind from skirmish.json's crew), the promise you already made them (`asks`), what an enemy lost to you (`takes`). `dangers` is what the size of a grudge leaves in your hands and what it costs: how the enemy feels about you (`feels`), how many days further along their own story starts (`ahead`), and for the worst of them the days they are sure to have moved between (`movesOn`), which always falls inside the `opensWithin` the card promises. How dangerous they are is also how many times over they are in the draw for a job (life/nextJob.ts). A payer is a second fixer, somebody in a gang or somebody in a company; `rival` is who starts cold because of it, `at` is where they can be found and `is` is how the phone has them. A supplier is a real seller from place-shops.json. `starts` is what the campaign opens with: how a payer feels, what the rival takes off, how often you have been to your supplier's, the favor you owe them, and what your first fixer thinks when they find out about a second. engine/startingLife.ts reads all of it, once, as a campaign begins.",
+  "note": "The four people a new character already knows, and what each is worth or costs: a friend only helps, an enemy only costs, and the two you do business with do both. Friends and enemies are two of the campaign's own cast (cast-content.json); what is here is only what this screen adds: what a friend is good at in a fight (a kind from skirmish.json's crew), what an enemy lost to you (`takes`). `dangers` is what the size of a grudge leaves in your hands and what it costs: how the enemy feels about you (`feels`), how many days further along their own story starts (`ahead`), and for the worst of them the days they are sure to have moved between (`movesOn`), which always falls inside the `opensWithin` the card promises. How dangerous they are is also how many times over they are in the draw for a job (life/nextJob.ts). A payer is a second fixer, somebody in a gang or somebody in a company; `rival` is who starts cold because of it, `at` is where they can be found and `is` is how the phone has them. A supplier is a real seller from place-shops.json. `starts` is what the campaign opens with: how a payer feels, what the rival takes off, how often you have been to your supplier's, the favor you owe them, and what your first fixer thinks when they find out about a second. engine/startingLife.ts reads all of it, once, as a campaign begins.",
   "friends": {
     "Teodora \"Teo\" Vasquez": {
       "calls": "Teo",
       "goodAt": "trigger",
       "gain": "A rifle behind the van seats, and a steady hand",
-      "price": "Already asked you for something. You said yes",
-      "asks": "Ride along on one of Teo's late deliveries",
       "told": "answers at four in the morning",
       "files": "Like an older sibling to you."
     },
@@ -15,8 +13,6 @@
       "calls": "Nnamdi",
       "goodAt": "sawbones",
       "gain": "Patches you up, and nothing goes on the form",
-      "price": "Has a patient who needs a favor. You said yes",
-      "asks": "Look in on one of Nnamdi's patients",
       "told": "knows what made every hole in you",
       "files": "Someone with a common interest or goal."
     },
@@ -24,8 +20,6 @@
       "calls": "Sasha",
       "goodAt": "bruiser",
       "gain": "Gets you in anywhere, and hits first",
-      "price": "You promised to be at the next show. All of it",
-      "asks": "Be at Sasha's next show, all of it",
       "told": "put you in a song",
       "files": "Someone you know from The Street."
     },
@@ -33,8 +27,6 @@
       "calls": "Wren",
       "goodAt": "wirehead",
       "gain": "Talks to locks, cameras, anything with a board in it",
-      "price": "Wants something strange and broken for it",
-      "asks": "Bring Wren something strange and broken",
       "told": "talks to locks and forgets to eat",
       "files": "Like a younger sibling to you."
     },
@@ -42,8 +34,6 @@
       "calls": "Benny",
       "goodAt": "sawbones",
       "gain": "Stitches you up, then feeds you",
-      "price": "Needs a hand at the counter one night. You said yes",
-      "asks": "Work one night behind Benny's counter",
       "told": "says you look thin",
       "files": "Like a parent to you."
     },
@@ -51,8 +41,6 @@
       "calls": "Halima",
       "goodAt": "trigger",
       "gain": "Reads the contract. Shoots straighter than you'd think",
-      "price": "Needs a witness for a client. You said yes",
-      "asks": "Stand up for one of Halima's clients",
       "told": "reads what you sign",
       "files": "An old childhood friend."
     }

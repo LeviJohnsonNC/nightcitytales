@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Pencil, ScrollText, Sparkles } from "lucide-react";
+import { Bookmark, Pencil, ScrollText, Sparkles } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { leftIn } from "@/engine";
 import { CharacterSheet } from "@/features/chargen/CharacterSheet";
@@ -140,11 +140,12 @@ export function Filed({ later }: { later: (() => void) | undefined }) {
       </dl>
       {refused && <p role="alert">{refused}</p>}
       <div className="filed-more">
-        <button type="button" className="quiet" onClick={() => setOpen(true)}>
+        <button type="button" className="plate" onClick={() => setOpen(true)}>
           <ScrollText aria-hidden /> Every number
         </button>
         {later && (
-          <button type="button" className="quiet" disabled={!!leaving} onClick={later}>
+          <button type="button" className="plate" disabled={!!leaving} onClick={later}>
+            <Bookmark aria-hidden />
             {leaving === "roster" ? "Saving…" : "Save for later"}
           </button>
         )}

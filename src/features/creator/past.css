@@ -309,7 +309,7 @@
   width: 100%;
   height: 100%;
 }
-.pinned:nth-of-type(-n + 2) small {
+.pinned:nth-of-type(-n + 2) > b {
   order: -1;
 }
 .board line {
@@ -324,12 +324,22 @@
   max-height: 100%;
   font-size: 0.95rem;
 }
-.pinned small {
-  padding: 2px 8px;
-  border-radius: 3px;
-  background: rgb(9 7 22 / 0.86);
-  color: var(--color-cool);
-  font-size: 0.9rem;
+/* What they are to you, on a strip of tape. */
+.pinned > b {
+  padding: 5px 14px 6px;
+  background: linear-gradient(100deg, #12353f, #0b1a2a);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 100%, 9px 100%);
+  color: #7df0ff;
+  font: 800 clamp(1.12rem, 4.9vw, 1.6rem) / 1.1 var(--font-display);
+  white-space: nowrap;
+}
+.pinned[data-pin="enemy"] > b {
+  background: linear-gradient(100deg, #5c1230, #260a1e);
+  color: #ffc2d0;
+}
+.pinned[data-pin="friend"] > b {
+  background: linear-gradient(100deg, #0f4a35, #08231f);
+  color: #9df7c6;
 }
 .snap {
   container-type: inline-size;
@@ -372,38 +382,18 @@
   display: grid;
   gap: 12px;
 }
-.door {
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 8px;
-  padding: 16px 22px;
-  border-radius: 6px;
-  background: linear-gradient(160deg, #14446b, #1c1950 70%);
-  box-shadow: inset 0 0 0 1px rgb(52 213 230 / 0.45);
-  text-align: center;
-  font-size: 1.08rem;
-  line-height: 1.4;
+.door .card-words {
+  padding: 90px 18px 18px;
+  background: linear-gradient(transparent, rgb(9 7 22 / 0.86) 52%, rgb(9 7 22 / 0.95));
+  font-size: 1.04rem;
+  line-height: 1.35;
 }
-.door[data-dice] {
-  background: linear-gradient(160deg, #7a1f6b, #2a1650 70%);
-  box-shadow: inset 0 0 0 1px rgb(255 61 154 / 0.5);
+.door .card-words b {
+  font-size: clamp(1.8rem, 7vw, 2.6rem);
+  line-height: 1.1;
 }
-.door:hover {
-  filter: brightness(1.2);
-}
-.door svg {
-  width: 58px;
-  height: 58px;
-  stroke-width: 1.4;
-}
-.door b {
-  font: 800 clamp(1.8rem, 7vw, 2.6rem) / 1.1 var(--font-display);
-}
-.door span {
-  max-width: 24em;
-  color: #dfe4f8;
-  text-wrap: balance;
+.door:hover > img {
+  filter: brightness(1.15);
 }
 .numbers {
   display: grid;
@@ -465,9 +455,27 @@
   font: 700 0.98rem/1 var(--font-sans);
   text-transform: uppercase;
 }
+@media (max-width: 999px) {
+  .stat[data-throw] {
+    gap: 5px;
+    padding-inline: 9px;
+  }
+}
+.numbers .stat-column {
+  grid-auto-rows: 1fr;
+}
 .stat b {
   color: var(--c, #cfd5ee);
   font: 800 1.6rem/1 var(--font-display);
+}
+/* One nobody has thrown yet: a die to press, where the number will be. */
+.stat b svg {
+  width: 20px;
+  height: 20px;
+  color: var(--color-ember);
+}
+.stat[data-throw] {
+  --edge: var(--color-ember);
 }
 /* Eight notches, slanted, as many of them lit as the number says. */
 .stat > i {
@@ -545,6 +553,11 @@
   color: var(--color-cool);
   font: 800 1.35rem/1 var(--font-display);
 }
+.numbers-left > svg {
+  flex: none;
+  width: 22px;
+  color: var(--color-ember);
+}
 .numbers-left i {
   display: grid;
   place-items: center;
@@ -566,6 +579,10 @@
 @media (max-height: 655px) and (max-width: 999px) {
   .numbers {
     gap: 5px;
+  }
+  .night .night-words {
+    gap: 8px;
+    padding-block: 8px 12px;
   }
   .stat-column {
     gap: 4px;
@@ -859,6 +876,11 @@
     rgb(9 7 22 / 0.96)
   );
 }
+@media (max-width: 999px) {
+  .chair:has(.night-do) .behind::after {
+    background: linear-gradient(rgb(9 7 22 / 0.86), rgb(9 7 22 / 0.7) 30%, rgb(9 7 22 / 0.94) 70%);
+  }
+}
 .chair:has(.night-after, .you-are) .behind::after {
   background: linear-gradient(rgb(9 7 22 / 0.86), rgb(9 7 22 / 0.66) 30%, rgb(9 7 22 / 0.94));
 }
@@ -888,9 +910,15 @@
 .night-where svg {
   width: 18px;
 }
+.night-where small {
+  margin-right: 6px;
+  color: #cfd5ee;
+  font-size: 0.92rem;
+}
 .night-where span,
 .read-where span {
   display: flex;
+  align-items: center;
   gap: 5px;
   margin-left: auto;
 }
@@ -914,6 +942,63 @@
 }
 .night-text b {
   color: #ff6fb4;
+}
+.night-first h2 {
+  font: 800 clamp(1.9rem, 8vw, 3.2rem) / 1.08 var(--font-display);
+  text-wrap: balance;
+}
+.night-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 12px;
+  margin: 2px 0 -4px;
+}
+.night-ask b {
+  font: 800 1.2rem/1.2 var(--font-display);
+}
+.night-ask span,
+.night-kept li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #ffb3c4;
+  font-size: 0.98rem;
+  font-weight: 600;
+}
+.night-ask svg,
+.night-kept svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+/* What is still with them in the morning. */
+.night-kept {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.night-kept li {
+  padding: 6px 12px;
+  border-radius: 4px;
+  background: rgb(9 7 22 / 0.86);
+  box-shadow: inset 0 0 0 1px currentcolor;
+  color: #8df0b9;
+}
+.night-kept li[data-lost] {
+  color: #ff9fb0;
+}
+.night-kept li:nth-child(3) {
+  color: #9adfff;
+}
+.night-after .night-kept {
+  position: relative;
+  z-index: 1;
+  justify-content: center;
 }
 .night-do {
   display: grid;
@@ -945,6 +1030,10 @@
   color: #cfd5ee;
   font-size: 0.86rem;
   text-align: right;
+}
+.night-do .night-knows {
+  color: #9adfff;
+  font-size: 0.95rem;
 }
 .night-roll {
   display: flex;
@@ -1292,6 +1381,10 @@
     border-left: 1px solid rgb(207 213 238 / 0.45);
     font-size: 1.25rem;
     line-height: 1.35;
+  }
+  .stat b svg {
+    width: 26px;
+    height: 26px;
   }
   .stat b {
     font-size: clamp(1.8rem, 4dvh, 2.5rem);

@@ -36,8 +36,10 @@ export function From() {
               {(on || !picked) && <span>{origin.line}</span>}
               {on && (
                 <Deal
-                  gain={`+${STREET_LEVELS} ${getSkill(origin.skill).name}, and you know ${getDistrict(origin.district)!.name}`}
-                  price={origin.price}
+                  gains={[
+                    `+${STREET_LEVELS} ${getSkill(origin.skill).name}, and you know ${getDistrict(origin.district)!.name}`,
+                  ]}
+                  prices={[origin.price]}
                 />
               )}
             </span>
